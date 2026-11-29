@@ -54,6 +54,15 @@ export class Physics {
     return this.world.createCollider(d.setCollisionGroups(G_WORLD));
   }
 
+  /** static triangle mesh collider (world-space geometry) */
+  addStaticTrimesh(g: THREE.BufferGeometry) {
+    const pos = g.getAttribute('position');
+    const v = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { v[i * 3] = pos.getX(i); v[i * 3 + 1] = pos.getY(i); v[i * 3 + 2] = pos.getZ(i); }
+    const idx = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: pos.count }, (_, i) => i);
+    return this.world.createCollider(RAPIER.ColliderDesc.trimesh(v, idx).setCollisionGroups(G_WORLD));
+  }
+
   ray(origin: THREE.Vector3, dir: THREE.Vector3, max: number, filter: number, exclude?: RAPIER.Collider): RayHit | null {
     const r = new RAPIER.Ray(origin, dir);
     const h = this.world.castRayAndGetNormal(r, max, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);

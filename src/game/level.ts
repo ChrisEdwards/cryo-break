@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MatName } from '../render/materials';
-import { norm, plan, cbox, lathe, at } from '../render/models';
+import { norm, plan, cbox, lathe, at, prof, torus } from '../render/models';
 import type { Physics } from './physics';
 
 export type V3 = [number, number, number];
@@ -18,12 +18,14 @@ export interface SpawnDef { type: 'wasp' | 'bulwark' | 'strider' | 'prime'; pos:
 export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onDone?: string }
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
+/** wall display: 'lullaby' status board, 'pods' resident grid, 'holo' rotating hologram */
+export interface ScreenDef { kind: 'lullaby' | 'pods' | 'holo'; pos: V3; w: number; h: number; yaw: number }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: boolean }
 
 export interface LevelData {
   zones: Zone[]; doors: DoorDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
   lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[]; dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
-  pits: { min: V3; max: V3; respawn: V3 }[];
+  pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   start: V3; startYaw: number;
 }
 
@@ -34,12 +36,24 @@ type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y
 export class LevelBuilder {
   private geos = new Map<string, THREE.BufferGeometry[]>();
   emissive = new Map<string, THREE.MeshStandardMaterial>();
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
   /** arbitrary (already world-placed) geometry, world-UV mapped, no collider */
   geo(mat: MatName | string, g: THREE.BufferGeometry) { const n = norm(g, 1); this.worldUV(n); this.push(mat, n); }
+  /** world-placed geometry with a collider: 'mesh' = exact triangle mesh, 'hull' = convex hull */
+  solid(mat: MatName | string, g: THREE.BufferGeometry, collide: 'mesh' | 'hull' = 'mesh') {
+    const n = norm(g, 1); this.worldUV(n); this.push(mat, n);
+    if (collide === 'mesh') this.physics.addStaticTrimesh(n);
+    else this.physics.addStaticHull(new Float32Array(n.getAttribute('position').array));
+  }
+  /** emissive geometry (bloom does the glow) */
+  glow(g: THREE.BufferGeometry, color: number, intensity = 4) {
+    const key = `emi_${color.toString(16)}_${intensity}`;
+    if (!this.emissive.has(key)) this.emissive.set(key, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity, roughness: 0.4 }));
+    this.geo(key, g);
+  }
   /** lathe profile [radius, height] standing at base */
   lathe(base: V3, pts: [number, number][], mat: MatName, seg = 32) { this.geo(mat, at(lathe(pts, seg), base[0], base[1], base[2])); }
 
@@ -407,51 +421,136 @@ export function buildLevel1(b: LevelBuilder) {
 
   door('dB', [0, 0, -60.5], 'x');
 
-  // ---------------- C. GRAND ATRIUM ----------------
-  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, 0, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
-  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5,
-    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 'e', c: -81, w: 3, h: 3.5 }] });
+  // ---------------- C. GRAND ATRIUM: LULLABY's core hall, the hub every keyed door opens off ----------------
+  // Sunken reactor well (terraced, lit step lips) under the core hologram, bridges from the entry to the core and on to a
+  // raised command dais (consoles, holo-table, the amber exit door). Status boards on the walls, radial girders overhead.
+  const AC = -81; // hall centre z
+  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
+  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5, noFloor: true,
+    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5, y0: 1.2 }, { wall: 'w', c: AC, w: 3, h: 3.5 }, { wall: 'e', c: AC, w: 3, h: 3.5 }] });
+  // main deck (y 0) with the well cut out of it
+  {
+    const sh = new THREE.Shape(); sh.moveTo(-20.5, 60.5); sh.lineTo(20.5, 60.5); sh.lineTo(20.5, 101.5); sh.lineTo(-20.5, 101.5); sh.closePath();
+    const hole = new THREE.Path(); hole.absarc(0, -AC, 11, 0, Math.PI * 2, true); sh.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 72 });
+    g.rotateX(-Math.PI / 2); g.translate(0, -0.5, 0);
+    b.solid('floor', g);
+  }
+  // reactor well: five 0.4 m terraces down to y -2.4 (walkable steps for player and robots)
+  const WELL: [number, number][] = [[11, 0], [11, -0.4], [10, -0.4], [10, -0.8], [9, -0.8], [9, -1.2], [8, -1.2], [8, -1.6], [7, -1.6], [7, -2.0], [6, -2.0], [6, -2.4], [0, -2.4]];
+  b.physics.addStaticTrimesh(at(lathe(WELL, 72), 0, 0, AC));
+  for (let k = 0; k < 6; k++) {
+    const r = 11 - k, yt = -0.4 * k;
+    b.geo('steel', at(lathe([[r, yt], [r, yt - 0.4]], 72), 0, 0, AC)); // riser
+    b.geo('floor', at(lathe([[r, yt - 0.4], [k === 5 ? 0 : r - 1, yt - 0.4]], 72), 0, 0, AC)); // tread
+    b.glow(at(lathe([[r - 0.01, yt - 0.05], [r - 0.01, yt - 0.11]], 72), 0, 0, AC), CY, 4); // lit step lip
+  }
+  // energy channels radiating across the well floor into the core
+  for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; b.glow(at(cbox(2.9, 0.03, 0.1, 0.01), Math.cos(a) * 4.55, -2.385, AC + Math.sin(a) * 4.55, 0, -a), LB, 4); }
+  // core pedestal rising from the well floor, top flush with the bridges
+  b.solid('steel', at(lathe([[3.0, -2.4], [3.0, -1.1], [3.35, -0.9], [3.35, -0.12], [3.2, 0], [0, 0]], 64), 0, 0, AC));
+  for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; b.geo('hullDark', at(cbox(0.42, 1.15, 0.12, 0.02), Math.cos(a) * 3.12, -1.75, AC + Math.sin(a) * 3.12, 0, -a)); }
+  b.glow(at(lathe([[3.365, -0.55], [3.365, -0.42]], 64), 0, 0, AC), LB, 4);
+  b.glowRing([0, 0, AC], 2.55, 2.85, LB, 3); b.glowRing([0, 0, AC], 1.15, 1.3, LB, 4);
+  // bridges: entry -> core -> dais. No rails: lit edges, girders below
+  const bridge = (z0: number, z1: number, pz: number) => {
+    b.box([-1.5, -0.35, z0], [1.5, 0, z1], 'grate');
+    b.box([-1.62, -0.7, z0], [-1.42, -0.3, z1], 'steel', false); b.box([1.42, -0.7, z0], [1.62, -0.3, z1], 'steel', false);
+    b.strip([-1.64, -0.13, z0], [-1.6, -0.05, z1], CY, 5); b.strip([1.6, -0.13, z0], [1.64, -0.05, z1], CY, 5);
+    for (const x of [-1.05, 1.05]) b.column(x, pz, -2.0, -0.35, 0.4, 'steel');
+  };
+  bridge(-77.95, -70.05, -74.3); bridge(-91.95, -84.05, -87.7);
+  // light pylons flanking each bridge end
+  for (const [x, z] of [[-3.6, -69.2], [3.6, -69.2], [-3.6, -92.8], [3.6, -92.8]]) {
+    b.solid('hullDark', at(lathe([[0.5, 0], [0.5, 0.35], [0.38, 0.5], [0.3, 3.4], [0.42, 3.6], [0.42, 3.9], [0.25, 4.05], [0, 4.05]], 8), x, 0, z), 'hull');
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 8; b.glow(at(cbox(0.07, 2.6, 0.03, 0.01), x + Math.cos(a) * 0.32, 2.0, z + Math.sin(a) * 0.32, 0, -a + Math.PI / 2), AMB, 4); }
+    b.glow(at(lathe([[0.43, 3.65], [0.43, 3.85]], 8), x, 0, z), AMB, 5);
+  }
+  // command dais (+1.2) with chamfered front, front stairs, side stairs
+  b.solid('floor', plan([[-14, 101], [14, 101], [14, 97], [9, 95], [-9, 95], [-14, 97]], 1.2, 0.04), 'hull');
+  b.strip([-9, 0.95, -94.97], [9, 1.03, -94.9], AMB, 4);
+  for (const sg of [-1, 1]) {
+    b.glow(at(cbox(5.39, 0.08, 0.06, 0.01), sg * 11.5, 0.99, -95.98, 0, sg * 0.3805), AMB, 4);
+    for (let k = 0; k < 3; k++) { const x0 = sg * 14, x1 = sg * (15.8 - k * 0.6); b.box([Math.min(x0, x1), 0.4 * k, -98.9], [Math.max(x0, x1), 0.4 * (k + 1), -97.1], 'grate'); b.strip([Math.min(x1, x1 - sg * 0.04), 0.4 * k + 0.33, -98.9], [Math.max(x1, x1 - sg * 0.04), 0.4 * (k + 1), -97.1], CY, 3); }
+  }
+  for (let x = -8.25; x <= 8.3; x += 1.5) if (Math.abs(x) > 3.3) b.geo('steel', at(cbox(0.12, 1.0, 0.08, 0.02), x, 0.55, -94.96));
+  for (let k = 0; k < 3; k++) { const zf = -93.2 - 0.6 * k; b.box([-3, 0.4 * k, -95], [3, 0.4 * (k + 1), zf], 'grate'); b.strip([-3, 0.4 * k + 0.33, zf], [3, 0.4 * (k + 1), zf + 0.04], CY, 3); }
+  // wall consoles along the back of the dais, facing the core
+  for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const x = sg * (5.6 + i * 1.25), col = [CY, 0x5cf0a0, AMB][i % 3];
+    b.geo('hullDark', at(prof([[-0.4, 0], [0.3, 0], [0.32, 0.72], [0.05, 1.05], [-0.4, 1.12]], 1.15, 0.02), x, 1.2, -100.35, 0, Math.PI));
+    b.glow(at(prof([[0.325, 0.735], [0.34, 0.745], [0.07, 1.075], [0.055, 1.065]], 1.0, 0), x, 1.2, -100.35, 0, Math.PI), col, 2.5);
+    b.physics_box([x, 1.76, -100.39], [0.58, 0.56, 0.36]);
+  }
+  // holo-table at the front of the dais
+  b.solid('steel', at(lathe([[0.5, 0], [0.55, 0.1], [0.3, 0.25], [0.25, 0.8], [0.75, 0.95], [0.8, 1.0], [0, 1.0]], 24), 0, 1.2, -97.6), 'hull');
+  b.glowRing([0, 2.2, -97.6], 0.55, 0.7, LB, 4); b.glowRing([0, 2.2, -97.6], 0, 0.35, LB, 2);
+  D.screens.push({ kind: 'holo', pos: [0, 3.1, -97.6], w: 1.5, h: 1.5, yaw: 0 });
   // catwalk ring at +6
   const cw = (min: V3, max: V3) => { b.box(min, max, 'grate'); };
   cw([-20, 5.7, -64], [20, 6, -61]); cw([-20, 5.7, -101], [20, 6, -98]); cw([-20, 5.7, -98], [-17, 6, -64]); cw([17, 5.7, -98], [20, 6, -64]);
-  // railings (with ramp gaps on the south side)
   const rail = (min: V3, max: V3) => { b.box(min, max, 'steel'); b.strip([min[0], max[1], min[2]], [max[0], max[1] + 0.04, max[2]], 0xffb040, 1.2); };
   rail([-14, 6, -64.08], [14, 7.05, -63.92]); rail([-17, 6, -98.08], [17, 7.05, -97.92]);
   rail([-17.08, 6, -98], [-16.92, 7.05, -64]); rail([16.92, 6, -98], [17.08, 7.05, -64]);
-  // support beams under catwalk
-  for (const x of [-18.5, 18.5]) for (let z = -95; z > -100 + 0 && z < -60; z += 10) b.column(x, z, 0, 5.7, 0.5, 'steel');
+  for (const x of [-18.5, 18.5]) for (let z = -95; z < -60; z += 10) b.column(x, z, 0, 5.7, 0.5, 'steel');
   for (let x = -15; x <= 15; x += 10) { b.column(x, -62.5, 0, 5.7, 0.5, 'steel', Math.PI / 2); b.column(x, -99.5, 0, 5.7, 0.5, 'steel', Math.PI / 2); }
-  // ramps up to the catwalk
   b.ramp([-15.25, 0, -77], [-15.25, 6, -64], 2.5, 'grate'); b.ramp([15.25, 0, -77], [15.25, 6, -64], 2.5, 'grate');
-  // grav lifts
-  const lift = (from: V3, to: V3) => { D.lifts.push({ from, to }); b.lathe([from[0], 0, from[2]], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel'); b.glowRing([from[0], 0.08, from[2]], 0.55, 0.85, CY, 5); b.glowRing([from[0], 0.08, from[2]], 0.2, 0.3, CY, 5); };
-  lift([-9, 0, -88], [-18.5, 6, -88]); lift([9, 0, -88], [18.5, 6, -88]); lift([-6, 0, -95], [-6, 6, -99.5]); lift([6, 0, -95], [6, 6, -99.5]);
-  // central core-array pedestal
-  b.cylinder([0, 0, -81], 3.2, 0.6, 'steel', true, 40); b.cylinder([0, 0.6, -81], 2.4, 0.5, 'hullDark', true, 40);
-  b.glowRing([0, 1.09, -81], 1.9, 2.25, LB, 3); b.glowRing([0, 1.09, -81], 1.1, 1.25, LB, 3);
-  b.cylinder([0, 13.2, -81], 2.6, 0.8, 'hullDark', false, 40);
-  // cover blocks on the ground floor
+  // grav lifts (deck -> side catwalks, dais -> north catwalk)
+  const lift = (from: V3, to: V3) => { D.lifts.push({ from, to }); const y = from[1]; b.lathe([from[0], y, from[2]], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel'); b.glowRing([from[0], y + 0.08, from[2]], 0.55, 0.85, CY, 5); b.glowRing([from[0], y + 0.08, from[2]], 0.2, 0.3, CY, 5); };
+  lift([-13, 0, -88], [-18.5, 6, -88]); lift([13, 0, -88], [18.5, 6, -88]); lift([-6, 1.2, -96.6], [-6, 6, -99.5]); lift([6, 1.2, -96.6], [6, 6, -99.5]);
+  // status boards: LULLABY over the exit, resident grids on the side walls
+  D.screens.push({ kind: 'lullaby', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
+  b.box([-6.8, 7.1, -100.8], [6.8, 7.3, -100.5], 'steel', false); b.box([-6.8, 11.9, -100.8], [6.8, 12.1, -100.5], 'steel', false);
+  b.box([-6.8, 7.3, -100.8], [-6.6, 11.9, -100.5], 'steel', false); b.box([6.6, 7.3, -100.8], [6.8, 11.9, -100.5], 'steel', false);
+  b.strip([-6.5, 7.02, -100.52], [6.5, 7.08, -100.46], LB, 4);
+  for (const sg of [-1, 1]) {
+    const xw = sg * 20, xi = sg * 19.7;
+    D.screens.push({ kind: 'pods', pos: [sg * 19.88, 9.6, AC], w: 9, h: 3.6, yaw: -sg * Math.PI / 2 });
+    b.box([Math.min(xw, xi), 7.6, AC - 4.7], [Math.max(xw, xi), 7.8, AC + 4.7], 'steel', false); b.box([Math.min(xw, xi), 11.4, AC - 4.7], [Math.max(xw, xi), 11.6, AC + 4.7], 'steel', false);
+    b.box([Math.min(xw, xi), 7.8, AC - 4.7], [Math.max(xw, xi), 11.4, AC - 4.5], 'steel', false); b.box([Math.min(xw, xi), 7.8, AC + 4.5], [Math.max(xw, xi), 11.4, AC + 4.7], 'steel', false);
+    // lit wall slits under the catwalk
+    for (const z of [-71, -91]) {
+      const xs = sg * 19.9;
+      b.strip([Math.min(xw, xs), 0.6, z - 0.12], [Math.max(xw, xs), 5.0, z + 0.12], AMB, 4);
+      b.box([Math.min(xw, sg * 19.82), 0.45, z - 0.32], [Math.max(xw, sg * 19.82), 5.15, z - 0.12], 'steel', false);
+      b.box([Math.min(xw, sg * 19.82), 0.45, z + 0.12], [Math.max(xw, sg * 19.82), 5.15, z + 0.32], 'steel', false);
+    }
+    // floor guide lines from the side doors to the well rim, and from the entry to the bridge
+    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC - 1.35], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC - 1.2], CY, 3);
+    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC + 1.2], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC + 1.35], CY, 3);
+    b.strip([Math.min(sg * 1.2, sg * 1.35), 0, -70], [Math.max(sg * 1.2, sg * 1.35), 0.02, -61.2], CY, 3);
+  }
+  for (const x of [-10, 10]) { b.strip([x - 0.12, 0.6, -61.1], [x + 0.12, 5.0, -61], AMB, 4); b.box([x - 0.32, 0.45, -61.18], [x - 0.12, 5.15, -61], 'steel', false); b.box([x + 0.12, 0.45, -61.18], [x + 0.32, 5.15, -61], 'steel', false); }
+  // overhead: radial girders converging on a ring around the core shaft
+  b.geo('steel', at(torus(5.6, 0.35, 8, 64), 0, 13.3, AC, Math.PI / 2));
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4, L = 20 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), mid = (5.6 + L) / 2;
+    b.geo('hullDark', at(cbox(L - 5.6, 0.7, 0.45, 0.04), Math.cos(a) * mid, 13.3, AC + Math.sin(a) * mid, 0, -a));
+  }
+  b.cylinder([0, 13.2, AC], 2.6, 0.8, 'hullDark', false, 40); b.glowRing([0, 13.15, AC], 2.0, 2.45, LB, 3);
+  // cover on the deck
   const crate = (x: number, z: number, h = 1.2, w = 1.6) => b.crate(x, z, h, w);
-  crate(-8, -72); crate(8, -74, 1.0, 2.2); crate(-6, -90, 1.4); crate(11, -82, 1.2, 1.4); crate(-11, -79, 1.0, 2.4); crate(5, -68, 0.9, 1.4);
-  b.box([-4, 0, -71], [4, 1.1, -70.4], 'steel', true); // low barrier
-  // lighting: warm uplights + cool ceiling + lavender core
-  for (const [x, z] of [[-19.8, -71], [-19.8, -91], [19.8, -71], [19.8, -91]]) b.strip([x - 0.05, 0.2, z - 1], [x + 0.05, 0.4, z + 1], AMB, 5);
+  crate(-8, -65.5); crate(8, -66.5, 1.0, 2.0); crate(-12.5, -71, 1.4, 1.4); crate(12.2, -72, 1.0, 1.4); crate(-16, -86, 1.2, 1.6); crate(16, -86, 1.0, 1.6);
+  D.canisters.push([4.6, -2.4, AC], [-4.6, -2.4, AC]);
+  // lighting: lavender core, cyan well uplights, red-orange dais, cool ceiling, warm sides
   for (let x = -16; x <= 16; x += 8) { b.fixture([x - 1.5, 13.9, -71], [x + 1.5, 14, -70.6], WHITE, 3); b.fixture([x - 1.5, 13.9, -91.4], [x + 1.5, 14, -91], WHITE, 3); }
-  b.lamp([0, 9, -81], LB, 60, 22); b.lamp([-14, 4, -70], 0xffb060, 25, 14); b.lamp([14, 4, -92], 0xffb060, 25, 14);
+  b.lamp([0, 9, AC], LB, 60, 22); b.lamp([-6.5, -1.3, AC], CY, 14, 9); b.lamp([6.5, -1.3, AC], CY, 14, 9);
+  b.lamp([0, 4, -98], 0xff7040, 16, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 14, 12);
+  b.lamp([-14, 4, -70], 0xffb060, 25, 14); b.lamp([14, 4, -92], 0xffb060, 25, 14);
   b.lamp([14, 12, -70], 0xcfe0ff, 30, 18); b.lamp([-14, 12, -92], 0xcfe0ff, 30, 18);
   b.pipe([-19.5, 12.5, -61], [-19.5, 12.5, -101], 0.4, 'pipe'); b.pipe([19.5, 12.0, -61], [19.5, 12.0, -101], 0.3, 'pipe');
-  D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [0, 0, -92] }]] });
+  D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
-  D.triggers.push({ id: 'lockdown', min: [-14, 0, -95], max: [14, 8, -66], once: true });
+  D.triggers.push({ id: 'lockdown', min: [-14, -3, -95], max: [14, 8, -66], once: true });
   D.waves.push({ id: 'purge', trigger: 'lockdown_go', onDone: 'purge_done', waves: [
     [{ type: 'wasp', pos: [-10, 11, -75] }, { type: 'wasp', pos: [10, 11, -75] }, { type: 'wasp', pos: [-10, 11, -88] }, { type: 'wasp', pos: [10, 11, -88] }, { type: 'wasp', pos: [0, 12, -70] }, { type: 'wasp', pos: [0, 12, -94] }],
     [{ type: 'bulwark', pos: [-12, 0, -95] }, { type: 'bulwark', pos: [12, 0, -95] }, { type: 'strider', pos: [0, 6, -99.5] }, { type: 'wasp', pos: [0, 10, -66] }],
-    [{ type: 'prime', pos: [0, 0, -74] }],
+    [{ type: 'prime', pos: [0, 0, -65.5] }],
   ] });
 
-  door('dCD', [-20.5, 0, -81], 'z');
-  door('dCE', [20.5, 0, -81], 'z', 'cyan');
-  door('dCG', [0, 0, -101.5], 'x', 'amber', 'purge_done');
+  door('dCD', [-20.5, 0, AC], 'z');
+  door('dCE', [20.5, 0, AC], 'z', 'cyan');
+  door('dCG', [0, 1.2, -101.5], 'x', 'amber', 'purge_done');
 
   // ---------------- D. MED-DECK ----------------
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x161b1c, fogDensity: 0.025, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.0 });
@@ -546,11 +645,11 @@ export function buildLevel1(b: LevelBuilder) {
   b.lamp([44, 2.4, -65], 0xffd8a0, 8, 5);
 
   // ---------------- G. SPIRE LIFT ----------------
-  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 0, -108], max: [3, 5, -102], reverb: 'corridor', fog: 0x0a0d12, fogDensity: 0.03, checkpoint: [0, 0, -104], yaw: 0, exposure: 1.0 });
-  b.room([-3, 0, -108], [3, 5, -102], { wall: 'steel', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: 0, w: 3, h: 3.5 }] });
-  b.strip([-2.9, 0.05, -107.9], [2.9, 0.1, -107.8], AMB, 4);
-  b.lamp([0, 4.5, -105], AMB, 14, 8);
-  D.triggers.push({ id: 'exit', min: [-3, 0, -108], max: [3, 5, -103.5], once: true });
+  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 1.2, -108], max: [3, 6.2, -102], reverb: 'corridor', fog: 0x0a0d12, fogDensity: 0.03, checkpoint: [0, 1.2, -104], yaw: 0, exposure: 1.0 });
+  b.room([-3, 1.2, -108], [3, 6.2, -102], { wall: 'steel', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: 0, w: 3, h: 3.5 }] });
+  b.strip([-2.9, 1.25, -107.9], [2.9, 1.3, -107.8], AMB, 4);
+  b.lamp([0, 5.7, -105], AMB, 14, 8);
+  D.triggers.push({ id: 'exit', min: [-3, 1.2, -108], max: [3, 6.2, -103.5], once: true });
 
   // a couple of supply pickups along the critical path
   D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
+import { buildScreen, type Screen } from '../render/screens';
 import { T, type Difficulty } from '../tuning';
-import { Physics, RAPIER } from './physics';
+import { Physics, RAPIER, Q_WORLD } from './physics';
 import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
@@ -52,6 +53,7 @@ export class Game {
   finished = false;
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   lightPool: THREE.PointLight[] = [];
+  screens: Screen[] = [];
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
   coreArray!: THREE.Group;
@@ -90,6 +92,7 @@ export class Game {
     this.scene.add(b.build(mats));
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
     for (const def of this.level.lamps) this.addLamp(def);
+    for (const def of this.level.screens) { const sc = buildScreen(def); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
     for (const f of this.level.fracts) this.addFract(f);
     for (const c of this.level.canisters) this.addCanister(v3(c));
@@ -224,6 +227,8 @@ export class Game {
   dropCanister() {
     const c = this.addCanister(new THREE.Vector3(rnd(-10, 10), 9, rnd(-92, -70)));
     c.mesh.userData.fall = 0;
+    const hit = this.physics.ray(c.mesh.position.clone(), new THREE.Vector3(0, -1, 0), 30, Q_WORLD, c.collider ?? undefined);
+    c.mesh.userData.floorY = hit ? hit.point.y : 0;
     this.say('spark', 'Coolant drop incoming — use it!');
   }
   burstCanister(c: Canister) {
@@ -500,7 +505,7 @@ export class Game {
     audio.play('lockdown_alarm'); this.fx.addTrauma(0.3);
     this.say('lullaby', 'You have been given every opportunity to rest. I am withdrawing that option.');
     this.hud.toast('PURGE PROTOCOL', 3);
-    for (const l of this.lamps) if (inBox(l.pos, [-20, 0, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
+    for (const l of this.lamps) if (inBox(l.pos, [-20, -3, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
     this.lampTimer = 0;
   }
   startExit() {
@@ -569,10 +574,10 @@ export class Game {
       if (c.dead) continue;
       if (c.mesh.userData.fall !== undefined) {
         c.mesh.userData.fall += dt * 14;
-        c.mesh.position.y = Math.max(0, c.mesh.position.y - c.mesh.userData.fall * dt);
+        c.mesh.position.y = Math.max(c.mesh.userData.floorY ?? 0, c.mesh.position.y - c.mesh.userData.fall * dt);
         c.pos.y = c.mesh.position.y + 0.6;
         if (c.collider) c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z });
-        if (c.mesh.position.y <= 0) { delete c.mesh.userData.fall; audio.play('land_heavy', { pos: c.pos }); }
+        if (c.mesh.position.y <= (c.mesh.userData.floorY ?? 0)) { delete c.mesh.userData.fall; audio.play('land_heavy', { pos: c.pos }); }
       }
       if (c.vent >= 0) {
         c.vent += dt; c.spin += dt * 14;
@@ -654,6 +659,7 @@ export class Game {
     const cm = ca.userData.mat as THREE.MeshBasicMaterial;
     const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(2.4) : new THREE.Color(0xa9c7ff).multiplyScalar(2.2);
     cm.color.lerp(target, Math.min(1, dt * 2));
+    for (const sc of this.screens) sc.update(dt, this.flags.has('lockdown_active'));
     if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
     // lamps -> nearest pooled lights
     this.lampTimer -= dt;
