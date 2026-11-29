@@ -1,0 +1,45 @@
+// Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
+export const T = {
+  player: {
+    speed: 11, // m/s ground speed
+    accel: 120,
+    decel: 140,
+    airControl: 0.45,
+    gravity: 26,
+    jumpHeight: 1.35, // meters
+    coyote: 0.11, // seconds you can still jump after leaving a ledge
+    jumpBuffer: 0.13,
+    dashDist: 6,
+    dashTime: 0.14,
+    dashCharges: 2,
+    dashRecharge: 1.1,
+    radius: 0.4,
+    halfHeight: 0.5, // capsule cylinder half height -> total height 1.8
+    eye: 1.62,
+    maxHealth: 100,
+    maxOvercharge: 200,
+    shieldAbsorb: 2 / 3,
+    fov: 100,
+    sensitivity: 0.0022,
+  },
+  combat: {
+    hitstopKill: 0.035,
+    hitstopCryo: 0.07,
+    cryoSlowmo: 0.4,
+    cryoSlowmoTime: 0.5,
+    chainWindow: 3,
+    overclockAt: 5,
+    overclockTime: 6,
+    attackTokens: 2,
+    frostThreshold: 100,
+    frozenTime: 4,
+    shatterMinDamage: 10,
+    magnetRadius: 4,
+  },
+  difficulty: {
+    operator: { dmg: 0.6, projSpeed: 0.85, drops: 1.4 },
+    veteran: { dmg: 1, projSpeed: 1, drops: 1 },
+    ironclad: { dmg: 1.6, projSpeed: 1.2, drops: 0.75 },
+  },
+};
+export type Difficulty = keyof typeof T.difficulty;

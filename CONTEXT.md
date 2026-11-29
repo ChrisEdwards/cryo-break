@@ -1,0 +1,24 @@
+# CRYO-BREAK — Context
+
+Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite). Full design: `docs/DESIGN.md`.
+
+## Ubiquitous language
+- **Cryo-Break** — shattering a FROZEN robot (double drops, Chain ×2, frost cascade).
+- **Frost gauge / FROZEN** — per-robot brittleness meter; full = any ≥10 dmg hit shatters it.
+- **Chain** — kill combo ×1–×8, resets 3 s after last kill. **Overclock** — 6 s buff at Chain ×5.
+- **Heat** — weapon overheat meter (no reloads).
+- **Part** — separately damageable robot component (limb, rotor, plate, sensor, power cell).
+- **Fracturable** — prop pre-split into Voronoi fragments that become debris.
+- **Grav-Lift** — magnetic launch pad, fixed arc. **Thruster Dash** — 2-charge burst move.
+- **Telegraph** — visible + audible warning before an enemy attack.
+- **Attack token** — permission an enemy needs to fire; caps simultaneous shooters.
+- **Zone** — level area A–G with own lighting, reverb, checkpoint.
+- **Director** — sim system running waves and scripted events (e.g. Lockdown).
+- **Photo spot** — fixed camera pose for screenshot regression tests.
+- **SPARK** — maintenance-unit companion. **LULLABY** — rogue sleep-management AI.
+
+## Rules
+- All tunable numbers live in `src/tuning.ts`.
+- v0.1 game logic (`src/game/`) still holds three.js objects directly. The pure headless `sim/` split in DESIGN.md §9 is not done yet; do it before writing the autoplay bot.
+- Bun fallback build: `./build.sh` (no Vite needed).
+- Audio samples: CC0 only, logged in `assets/audio/MANIFEST.md`.

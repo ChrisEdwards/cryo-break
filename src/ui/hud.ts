@@ -1,0 +1,82 @@
+import type { Game, Speaker } from '../game/game';
+import type { Player } from '../game/player';
+import * as THREE from 'three';
+
+const $ = (id: string) => document.getElementById(id)!;
+
+export class Hud {
+  private el = {
+    hp: $('hp-fill'), hpLag: $('hp-lag'), hpNum: $('hp-num'), sh: $('sh-fill'), shNum: $('sh-num'),
+    ammo: $('ammo'), weapon: $('weapon'), chain: $('chain'), chainBar: $('chain-bar'), cards: $('cards'),
+    toast: $('toast'), sub: $('subtitle'), subWho: $('sub-who'), subText: $('sub-text'), prompt: $('prompt'),
+    hit: $('hitmarker'), sticker: $('sticker'), frost: $('frost'), vignette: $('hurt'), zone: $('zone'),
+    boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
+    dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
+  };
+  private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
+  private bossMax = 1; private bossOn = false; private dmgArcs: { el: HTMLElement; t: number }[] = [];
+
+  show(on: boolean) { this.el.hudRoot.style.display = on ? 'block' : 'none'; }
+  weapon(name: string) { this.el.weapon.textContent = name; }
+  toast(text: string, t: number) { this.el.toast.textContent = text; this.toastT = t; this.el.toast.style.opacity = '1'; this.el.toast.classList.remove('pop'); void this.el.toast.offsetWidth; this.el.toast.classList.add('pop'); }
+  prompt(text: string) { this.el.prompt.textContent = text; this.el.prompt.style.opacity = text ? '1' : '0'; }
+  setFrost(v: number) { this.frostTarget = v; }
+  zone(name: string) { this.el.zone.textContent = name; this.zoneT = 3.5; }
+  fade(v: number) { this.el.fade.style.opacity = String(v); }
+  hitmarker(kind: 'hit' | 'weak' | 'kill' | 'cryo' | 'blocked') {
+    this.el.hit.className = 'hm ' + kind; this.hitT = kind === 'kill' || kind === 'cryo' ? 0.3 : 0.12;
+  }
+  sticker(text: string) { const s = this.el.sticker; s.textContent = text; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); this.stickerT = 1.2; }
+  cards(set: Set<string>) {
+    this.el.cards.innerHTML = '';
+    for (const c of set) { const d = document.createElement('div'); d.className = 'card ' + c; d.textContent = c === 'cyan' ? '●' : '▲'; this.el.cards.appendChild(d); }
+  }
+  boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
+  subtitle(s: { who: Speaker; text: string } | null) {
+    if (!s) { this.el.sub.style.opacity = '0'; return; }
+    this.el.sub.style.opacity = '1';
+    this.el.subWho.textContent = s.who === 'spark' ? 'SPARK' : 'LULLABY';
+    this.el.subWho.className = s.who;
+    this.el.subText.textContent = s.text;
+  }
+  damageFrom(from: THREE.Vector3, p: Player) {
+    const d = from.clone().sub(p.pos);
+    const ang = Math.atan2(d.x, -d.z) + p.yaw; // relative to view
+    const el = document.createElement('div'); el.className = 'arc';
+    el.style.transform = `translate(-50%,-50%) rotate(${-ang}rad)`;
+    this.el.dmg.appendChild(el); this.dmgArcs.push({ el, t: 0.9 });
+  }
+
+  update(g: Game, dt: number) {
+    const p = g.player, w = g.weapons;
+    const hp = Math.max(0, p.health);
+    this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp)).padStart(3, '0');
+    this.hpLagV = Math.max(hp, this.hpLagV - dt * 40); this.el.hpLag.style.width = `${this.hpLagV}%`;
+    this.el.sh.style.width = `${Math.min(100, p.shield)}%`; this.el.shNum.textContent = String(Math.ceil(p.shield)).padStart(3, '0');
+    this.el.hp.classList.toggle('low', hp < 30);
+    this.el.ammo.textContent = w.ammoText();
+    this.el.heat.style.width = `${w.current === 'pulse' ? w.heat * 100 : 0}%`;
+    this.el.heat.classList.toggle('over', w.overheated > 0);
+    this.el.dash.innerHTML = '▮'.repeat(p.dashCharges) + '<span>' + '▯'.repeat(2 - p.dashCharges) + '</span>';
+    // chain
+    if (g.chain > 1) { this.el.chain.style.opacity = '1'; this.el.chain.firstChild!.textContent = `CHAIN ×${g.chain} `; this.el.chainBar.style.width = `${(g.chainT / 3) * 100}%`; }
+    else this.el.chain.style.opacity = '0';
+    this.el.overclock.style.display = g.overclock > 0 ? 'block' : 'none';
+    // toast & markers
+    this.toastT -= dt; if (this.toastT <= 0) this.el.toast.style.opacity = '0';
+    this.hitT -= dt; if (this.hitT <= 0) this.el.hit.className = 'hm';
+    this.zoneT -= dt; this.el.zone.style.opacity = this.zoneT > 0 ? String(Math.min(1, this.zoneT)) : '0';
+    // frost overlay + hurt vignette
+    const lowHp = hp < 30 ? 0.35 + Math.sin(g.time.real * 6) * 0.15 : 0;
+    this.frostV += (Math.max(this.frostTarget, p.frostSlow > 0 ? 0.5 : 0, p.dead ? 1 : 0) - this.frostV) * Math.min(1, dt * 3);
+    this.el.frost.style.opacity = String(this.frostV);
+    this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
+    for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
+    // boss
+    if (this.bossOn) { const prime = g.enemies.find((e) => e.type === 'prime'); if (prime) this.el.bossFill.style.width = `${(prime.hp / prime.maxHp) * 100}%`; }
+    // crosshair spread
+    const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
+    this.el.cross.style.setProperty('--s', `${spread}px`);
+    this.el.cross.classList.toggle('charged', w.current === 'wrench' && w.charge >= 1);
+  }
+}

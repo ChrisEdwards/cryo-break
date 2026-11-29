@@ -1,0 +1,302 @@
+import * as THREE from 'three';
+import { Physics, RAPIER, G_DEBRIS } from './physics';
+
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const _v = new THREE.Vector3();
+
+// ---------- Point particles (glow / smoke / frost) ----------
+class PointSystem {
+  max: number;
+  count = 0;
+  pos: Float32Array; vel: Float32Array; col: Float32Array; size: Float32Array; alpha: Float32Array;
+  life: Float32Array; maxLife: Float32Array; grav: Float32Array; drag: Float32Array; grow: Float32Array; baseA: Float32Array;
+  geo = new THREE.BufferGeometry();
+  points: THREE.Points;
+  constructor(max: number, blending: THREE.Blending, soft: number) {
+    this.max = max;
+    this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
+    this.size = new Float32Array(max); this.alpha = new Float32Array(max); this.life = new Float32Array(max);
+    this.maxLife = new Float32Array(max); this.grav = new Float32Array(max); this.drag = new Float32Array(max);
+    this.grow = new Float32Array(max); this.baseA = new Float32Array(max);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 600 }, uSoft: { value: soft } },
+      vertexShader: /* glsl */ `
+        attribute float size; attribute float alpha; attribute vec3 color;
+        varying vec3 vCol; varying float vA; uniform float uScale;
+        void main(){ vCol=color; vA=alpha; vec4 mv=modelViewMatrix*vec4(position,1.);
+          gl_PointSize=size*uScale/max(-mv.z,0.1); gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vCol; varying float vA; uniform float uSoft;
+        void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); if(d>1.) discard;
+          float a=pow(1.-d, uSoft)*vA; gl_FragColor=vec4(vCol*(uSoft<1.5?a:1.), uSoft<1.5?a:a); }`,
+      transparent: true, depthWrite: false, blending,
+    });
+    this.points = new THREE.Points(this.geo, mat);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 10;
+  }
+  spawn(p: THREE.Vector3, v: THREE.Vector3, color: THREE.Color, size: number, life: number, grav = 0, drag = 0, grow = 0, alpha = 1) {
+    let i = this.count;
+    if (i >= this.max) i = Math.floor(Math.random() * this.max);
+    else this.count++;
+    this.pos.set([p.x, p.y, p.z], i * 3); this.vel.set([v.x, v.y, v.z], i * 3);
+    this.col.set([color.r, color.g, color.b], i * 3);
+    this.size[i] = size; this.life[i] = life; this.maxLife[i] = life; this.grav[i] = grav; this.drag[i] = drag;
+    this.grow[i] = grow; this.baseA[i] = alpha; this.alpha[i] = alpha;
+  }
+  update(dt: number) {
+    for (let i = 0; i < this.count; i++) {
+      this.life[i] -= dt;
+      if (this.life[i] <= 0) {
+        const j = --this.count;
+        if (i !== j) {
+          this.pos.copyWithin(i * 3, j * 3, j * 3 + 3); this.vel.copyWithin(i * 3, j * 3, j * 3 + 3); this.col.copyWithin(i * 3, j * 3, j * 3 + 3);
+          this.size[i] = this.size[j]; this.life[i] = this.life[j]; this.maxLife[i] = this.maxLife[j]; this.grav[i] = this.grav[j];
+          this.drag[i] = this.drag[j]; this.grow[i] = this.grow[j]; this.baseA[i] = this.baseA[j];
+        }
+        i--; continue;
+      }
+      const k = i * 3, dr = Math.max(0, 1 - this.drag[i] * dt);
+      this.vel[k] *= dr; this.vel[k + 1] = this.vel[k + 1] * dr - this.grav[i] * dt; this.vel[k + 2] *= dr;
+      this.pos[k] += this.vel[k] * dt; this.pos[k + 1] += this.vel[k + 1] * dt; this.pos[k + 2] += this.vel[k + 2] * dt;
+      this.size[i] += this.grow[i] * dt;
+      const t = this.life[i] / this.maxLife[i];
+      this.alpha[i] = this.baseA[i] * Math.min(1, t * 2.5) * Math.min(1, (1 - t) * 12 + 0.2);
+    }
+    this.geo.setDrawRange(0, this.count);
+    for (const n of ['position', 'color', 'size', 'alpha']) (this.geo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
+  }
+}
+
+// ---------- Sparks: motion-stretched additive line segments with floor bounce ----------
+class SparkSystem {
+  max = 1500; count = 0;
+  p = new Float32Array(this.max * 3); v = new Float32Array(this.max * 3); c = new Float32Array(this.max * 3);
+  life = new Float32Array(this.max); maxLife = new Float32Array(this.max); floor = new Float32Array(this.max);
+  verts = new Float32Array(this.max * 6); cols = new Float32Array(this.max * 6);
+  geo = new THREE.BufferGeometry(); lines: THREE.LineSegments;
+  constructor() {
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.verts, 3).setUsage(THREE.DynamicDrawUsage));
+    this.geo.setAttribute('color', new THREE.BufferAttribute(this.cols, 3).setUsage(THREE.DynamicDrawUsage));
+    this.lines = new THREE.LineSegments(this.geo, new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+    this.lines.frustumCulled = false;
+    this.lines.renderOrder = 11;
+  }
+  spawn(p: THREE.Vector3, v: THREE.Vector3, col: THREE.Color, life: number, floorY: number) {
+    let i = this.count;
+    if (i >= this.max) i = Math.floor(Math.random() * this.max); else this.count++;
+    this.p.set([p.x, p.y, p.z], i * 3); this.v.set([v.x, v.y, v.z], i * 3); this.c.set([col.r, col.g, col.b], i * 3);
+    this.life[i] = life; this.maxLife[i] = life; this.floor[i] = floorY;
+  }
+  update(dt: number) {
+    for (let i = 0; i < this.count; i++) {
+      this.life[i] -= dt;
+      if (this.life[i] <= 0) {
+        const j = --this.count;
+        if (i !== j) {
+          this.p.copyWithin(i * 3, j * 3, j * 3 + 3); this.v.copyWithin(i * 3, j * 3, j * 3 + 3); this.c.copyWithin(i * 3, j * 3, j * 3 + 3);
+          this.life[i] = this.life[j]; this.maxLife[i] = this.maxLife[j]; this.floor[i] = this.floor[j];
+        }
+        i--; continue;
+      }
+      const k = i * 3;
+      this.v[k + 1] -= 18 * dt;
+      this.p[k] += this.v[k] * dt; this.p[k + 1] += this.v[k + 1] * dt; this.p[k + 2] += this.v[k + 2] * dt;
+      if (this.p[k + 1] < this.floor[i] && this.v[k + 1] < 0) { this.p[k + 1] = this.floor[i]; this.v[k + 1] *= -0.35; this.v[k] *= 0.6; this.v[k + 2] *= 0.6; }
+      const t = this.life[i] / this.maxLife[i], b = t * t * 3;
+      const o = i * 6, s = 0.022;
+      this.verts[o] = this.p[k]; this.verts[o + 1] = this.p[k + 1]; this.verts[o + 2] = this.p[k + 2];
+      this.verts[o + 3] = this.p[k] - this.v[k] * s; this.verts[o + 4] = this.p[k + 1] - this.v[k + 1] * s; this.verts[o + 5] = this.p[k + 2] - this.v[k + 2] * s;
+      this.cols[o] = this.c[k] * b; this.cols[o + 1] = this.c[k + 1] * b; this.cols[o + 2] = this.c[k + 2] * b;
+      this.cols[o + 3] = 0; this.cols[o + 4] = 0; this.cols[o + 5] = 0;
+    }
+    this.geo.setDrawRange(0, this.count * 2);
+    (this.geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+    (this.geo.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
+  }
+}
+
+// ---------- Physical debris ----------
+interface Debris { mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; settled: number; emissiveFade?: THREE.MeshStandardMaterial }
+
+// ---------- Light pool ----------
+interface PooledLight { light: THREE.PointLight; life: number; max: number; peak: number }
+
+export class FX {
+  glow = new PointSystem(3000, THREE.AdditiveBlending, 1.0);
+  smoke = new PointSystem(1200, THREE.NormalBlending, 2.0);
+  sparks = new SparkSystem();
+  debris: Debris[] = [];
+  lights: PooledLight[] = [];
+  decals: THREE.Mesh[] = [];
+  decalIdx = 0;
+  trauma = 0;
+  fovPunch = 0;
+  private decalMat: THREE.MeshStandardMaterial;
+  private decalGeo = new THREE.PlaneGeometry(0.32, 0.32);
+  private shardGeos: THREE.BufferGeometry[] = [];
+  iceMat = new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.08, metalness: 0, transmission: 0, clearcoat: 1, emissive: 0x1a6f8a, emissiveIntensity: 0.6 });
+  glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.45, clearcoat: 1 });
+
+  constructor(public scene: THREE.Scene, public physics: Physics) {
+    scene.add(this.glow.points, this.smoke.points, this.sparks.lines);
+    for (let i = 0; i < 6; i++) {
+      const light = new THREE.PointLight(0xffffff, 0, 12, 2);
+      scene.add(light);
+      this.lights.push({ light, life: 0, max: 1, peak: 0 });
+    }
+    // scorch decal texture
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d')!;
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0, 'rgba(10,8,6,0.95)'); g.addColorStop(0.35, 'rgba(25,20,16,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.4})`; x.beginPath(); x.arc(64 + rnd(-40, 40), 64 + rnd(-40, 40), rnd(1, 5), 0, 7); x.fill(); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    this.decalMat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.9, metalness: 0 });
+    // shard geometries (irregular tetra-ish shapes)
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.TetrahedronGeometry(1, 0);
+      const p = g.getAttribute('position') as THREE.BufferAttribute;
+      for (let j = 0; j < p.count; j++) p.setXYZ(j, p.getX(j) * rnd(0.5, 1.4), p.getY(j) * rnd(0.3, 1.6), p.getZ(j) * rnd(0.4, 1.2));
+      g.computeVertexNormals();
+      this.shardGeos.push(g);
+    }
+  }
+
+  addTrauma(t: number) { this.trauma = Math.min(1, this.trauma + t); }
+
+  flash(pos: THREE.Vector3, color: THREE.ColorRepresentation, intensity: number, dist: number, time: number) {
+    let best = this.lights[0];
+    for (const l of this.lights) if (l.life <= 0 || l.life / l.max < best.life / best.max) { best = l; if (l.life <= 0) break; }
+    best.light.position.copy(pos); best.light.color.set(color); best.light.distance = dist;
+    best.life = best.max = time; best.peak = intensity; best.light.intensity = intensity;
+  }
+
+  sparkBurst(p: THREE.Vector3, n: THREEVecLike, count: number, color: THREE.ColorRepresentation = 0xffb060, speed = 9) {
+    const col = new THREE.Color(color), nn = new THREE.Vector3(n.x, n.y, n.z);
+    for (let i = 0; i < count; i++) {
+      _v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().add(nn).normalize().multiplyScalar(speed * rnd(0.3, 1.2));
+      this.sparks.spawn(p, _v, col, rnd(0.25, 0.7), p.y - 3 < -50 ? -50 : this.floorBelow(p));
+    }
+  }
+  private floorBelow(p: THREE.Vector3) {
+    const h = this.physics.ray(p, new THREE.Vector3(0, -1, 0), 20, (0xffff << 16) | 1);
+    return h ? h.point.y + 0.01 : p.y - 20;
+  }
+
+  impact(p: THREE.Vector3, n: THREE.Vector3, color: THREE.ColorRepresentation, big = false, decal = true) {
+    this.sparkBurst(p, n, big ? 30 : 10, 0xffc080, big ? 12 : 8);
+    const c = new THREE.Color(color);
+    for (let i = 0; i < (big ? 10 : 4); i++) this.glow.spawn(p, _v.copy(n).multiplyScalar(rnd(0.5, 2)).add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1))), c, rnd(0.15, 0.35), rnd(0.08, 0.2), 0, 4);
+    for (let i = 0; i < (big ? 6 : 2); i++) this.smoke.spawn(p.clone().addScaledVector(n, 0.1), _v.copy(n).multiplyScalar(rnd(0.3, 1)), new THREE.Color(0.25, 0.25, 0.27), rnd(0.2, 0.4), rnd(0.8, 1.6), -0.3, 1.5, 0.6, 0.35);
+    this.flash(p.clone().addScaledVector(n, 0.3), color, big ? 40 : 8, big ? 10 : 5, big ? 0.18 : 0.07);
+    if (decal) this.decal(p, n);
+  }
+
+  decal(p: THREE.Vector3, n: THREE.Vector3, scale = 1) {
+    let m = this.decals[this.decalIdx];
+    if (!m) { m = new THREE.Mesh(this.decalGeo, this.decalMat); m.renderOrder = 2; this.scene.add(m); this.decals[this.decalIdx] = m; }
+    this.decalIdx = (this.decalIdx + 1) % 220;
+    m.position.copy(p).addScaledVector(n, 0.012);
+    m.lookAt(p.clone().add(n));
+    m.rotateZ(Math.random() * 6.28);
+    m.scale.setScalar(scale * rnd(0.7, 1.3));
+  }
+
+  explosion(p: THREE.Vector3, color: THREE.ColorRepresentation, radius: number) {
+    const c = new THREE.Color(color);
+    for (let i = 0; i < 40; i++) this.glow.spawn(p, _v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 9) * radius / 3), c, rnd(0.4, 1.0), rnd(0.15, 0.45), 2, 3.5, -0.5);
+    for (let i = 0; i < 18; i++) this.smoke.spawn(p, _v.set(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).multiplyScalar(rnd(1, 3.5)), new THREE.Color(0.18, 0.18, 0.2), rnd(0.6, 1.4), rnd(1.5, 3), -0.4, 1.8, 1.2, 0.5);
+    this.sparkBurst(p, { x: 0, y: 0.5, z: 0 }, 50, 0xffd090, 14);
+    this.flash(p, color, 140, radius * 4, 0.35);
+    this.addTrauma(0.35);
+  }
+
+  frostCloud(p: THREE.Vector3, radius: number) {
+    const c = new THREE.Color(0.7, 0.92, 1);
+    for (let i = 0; i < 70; i++) {
+      _v.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(1, 6) * radius / 4);
+      this.smoke.spawn(p, _v, new THREE.Color(0.75, 0.88, 0.95), rnd(0.5, 1.2), rnd(1.0, 2.2), -0.2, 2.2, 0.8, 0.22);
+    }
+    for (let i = 0; i < 60; i++) this.glow.spawn(p, _v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 8)), c, rnd(0.05, 0.14), rnd(0.6, 1.6), 1, 1.2);
+    this.flash(p, 0x7fe8ff, 90, radius * 3.5, 0.4);
+    this.addTrauma(0.25);
+  }
+
+  /** Turn an object hierarchy's meshes into flying physical debris. */
+  breakApart(root: THREE.Object3D, origin: THREE.Vector3, force: number, extraMat?: THREE.Material) {
+    root.updateMatrixWorld(true);
+    const meshes: THREE.Mesh[] = [];
+    root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noDebris) meshes.push(o as THREE.Mesh); });
+    for (const m of meshes) {
+      const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
+      m.matrixWorld.decompose(wp, wq, ws);
+      const clone = new THREE.Mesh(m.geometry, extraMat && Math.random() < 0.35 ? extraMat : m.material);
+      clone.position.copy(wp); clone.quaternion.copy(wq); clone.scale.copy(ws);
+      clone.castShadow = true;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(ws);
+      const dir = wp.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
+      this.addDebris(clone, size, dir.multiplyScalar(force * rnd(0.6, 1.3)));
+    }
+    root.removeFromParent();
+  }
+
+  shards(p: THREE.Vector3, count: number, mat: THREE.Material, scale: number, force: number, spread = 1) {
+    for (let i = 0; i < count; i++) {
+      const g = this.shardGeos[i % this.shardGeos.length];
+      const m = new THREE.Mesh(g, mat);
+      const s = scale * rnd(0.35, 1.1);
+      m.scale.setScalar(s);
+      m.position.set(p.x + rnd(-0.4, 0.4) * spread, p.y + rnd(-0.5, 0.5) * spread, p.z + rnd(-0.4, 0.4) * spread);
+      m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
+      const v = new THREE.Vector3(rnd(-1, 1), rnd(-0.1, 1.2), rnd(-1, 1)).normalize().multiplyScalar(force * rnd(0.4, 1.3));
+      this.addDebris(m, new THREE.Vector3(s, s, s).multiplyScalar(1.2), v);
+    }
+  }
+
+  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3) {
+    this.scene.add(mesh);
+    const hx = Math.max(0.03, size.x / 2), hy = Math.max(0.03, size.y / 2), hz = Math.max(0.03, size.z / 2);
+    const bd = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(mesh.position.x, mesh.position.y, mesh.position.z)
+      .setRotation({ x: mesh.quaternion.x, y: mesh.quaternion.y, z: mesh.quaternion.z, w: mesh.quaternion.w })
+      .setLinvel(vel.x, vel.y, vel.z)
+      .setAngvel({ x: rnd(-12, 12), y: rnd(-12, 12), z: rnd(-12, 12) })
+      .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(vel.length() > 12);
+    const body = this.physics.world.createRigidBody(bd);
+    this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
+    this.debris.push({ mesh, body, age: 0, settled: 0 });
+    // budget: oldest active debris gets frozen to static, oldest static gets removed
+    let active = 0;
+    for (const d of this.debris) if (d.body) active++;
+    if (active > 260) for (const d of this.debris) if (d.body) { this.freezeDebris(d); break; }
+    if (this.debris.length > 700) { const d = this.debris.shift()!; if (d.body) this.physics.world.removeRigidBody(d.body); d.mesh.removeFromParent(); }
+  }
+  private freezeDebris(d: Debris) { if (d.body) { this.physics.world.removeRigidBody(d.body); d.body = null; } }
+
+  update(dt: number, camera: THREE.Camera) {
+    this.glow.update(dt); this.smoke.update(dt); this.sparks.update(dt);
+    for (const l of this.lights) {
+      if (l.life > 0) { l.life -= dt; const t = Math.max(0, l.life / l.max); l.light.intensity = l.peak * t * t; }
+      else l.light.intensity = 0;
+    }
+    for (const d of this.debris) {
+      if (!d.body) continue;
+      d.age += dt;
+      const t = d.body.translation(), r = d.body.rotation();
+      d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+      if (t.y < -60) { this.freezeDebris(d); d.mesh.visible = false; continue; }
+      if (d.body.isSleeping() || d.age > 10) this.freezeDebris(d);
+    }
+    this.trauma = Math.max(0, this.trauma - dt * 1.6);
+    this.fovPunch *= Math.max(0, 1 - dt * 8);
+    void camera;
+  }
+}
+type THREEVecLike = { x: number; y: number; z: number };

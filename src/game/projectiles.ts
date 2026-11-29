@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import { Q_SHOT_ENEMY, Q_SHOT_PLAYER, RAPIER } from './physics';
+import type { Game } from './game';
+import type { DamageInfo } from './enemies';
+import { audio } from '../audio';
+
+interface Proj {
+  mesh: THREE.Mesh; pos: THREE.Vector3; vel: THREE.Vector3; life: number; dmg: number;
+  enemy: boolean; kind: DamageInfo['kind']; color: number; size: number; active: boolean; trail: number;
+}
+
+export class Projectiles {
+  list: Proj[] = [];
+  private boltGeo = new THREE.CapsuleGeometry(0.035, 0.7, 4, 8);
+  private pelletGeo = new THREE.CapsuleGeometry(0.025, 0.35, 3, 6);
+  private orbGeo = new THREE.SphereGeometry(1, 16, 12);
+  private mats = new Map<string, THREE.Material>();
+  beams: { mesh: THREE.Mesh; life: number }[] = [];
+  constructor(private g: Game) {
+    this.boltGeo.rotateX(Math.PI / 2); this.pelletGeo.rotateX(Math.PI / 2);
+  }
+  private mat(color: number, k = 8) {
+    const key = color + ':' + k;
+    if (!this.mats.has(key)) this.mats.set(key, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false }));
+    return this.mats.get(key)!;
+  }
+  private get(geo: THREE.BufferGeometry, mat: THREE.Material) {
+    let p = this.list.find((x) => !x.active && x.mesh.geometry === geo);
+    if (!p) {
+      p = { mesh: new THREE.Mesh(geo, mat), pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0, enemy: false, kind: 'bolt', color: 0, size: 0, active: false, trail: 0 };
+      this.g.scene.add(p.mesh); this.list.push(p);
+    }
+    p.mesh.material = mat; p.mesh.visible = true; p.active = true; p.trail = 0;
+    return p;
+  }
+
+  playerShot(from: THREE.Vector3, vel: THREE.Vector3, dmg: number, kind: 'bolt' | 'pellet', color: number) {
+    const p = this.get(kind === 'bolt' ? this.boltGeo : this.pelletGeo, this.mat(color, 6));
+    p.pos.copy(from); p.vel.copy(vel); p.life = 1.2; p.dmg = dmg; p.enemy = false; p.kind = kind; p.color = color; p.size = 0.05;
+    p.mesh.scale.setScalar(1);
+    this.orient(p);
+  }
+  enemyOrb(from: THREE.Vector3, vel: THREE.Vector3, dmg: number, color: number, size: number) {
+    const p = this.get(this.orbGeo, this.mat(color, 5));
+    p.pos.copy(from); p.vel.copy(vel); p.life = 5; p.dmg = dmg; p.enemy = true; p.kind = 'bolt'; p.color = color; p.size = size;
+    p.mesh.scale.setScalar(size);
+  }
+  private orient(p: Proj) { p.mesh.position.copy(p.pos); p.mesh.lookAt(p.pos.clone().add(p.vel)); }
+
+  /** Volt-Lance: instant piercing rail */
+  lance(from: THREE.Vector3, dir: THREE.Vector3, dmg: number, pierce: number) {
+    let origin = from.clone(); const hitColliders: RAPIER.Collider[] = []; let end = from.clone().addScaledVector(dir, 120);
+    for (let i = 0; i < pierce + 1; i++) {
+      const hit = this.g.physics.ray(origin, dir, 120, Q_SHOT_PLAYER, hitColliders[hitColliders.length - 1]);
+      if (!hit) break;
+      const owner = this.g.physics.owners.get(hit.collider.handle);
+      if (this.hitOwner(owner, { amount: dmg, point: hit.point, dir, kind: 'lance' }, hit.normal)) {
+        hitColliders.push(hit.collider); origin = hit.point.clone().addScaledVector(dir, 0.05); continue;
+      }
+      end = hit.point; this.g.fx.impact(hit.point, hit.normal, 0x9fe8ff, true); break;
+    }
+    // ionized trail
+    const L = from.distanceTo(end);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fe8ff).multiplyScalar(6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    m.position.copy(from).add(end).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    this.g.scene.add(m); this.beams.push({ mesh: m, life: 0.6 });
+    for (let t = 0; t < L; t += 0.6) this.g.fx.glow.spawn(from.clone().addScaledVector(dir, t), new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4), new THREE.Color(0.5, 0.85, 1), 0.08, 0.5 + Math.random() * 0.5, -0.2, 1);
+  }
+
+  /** returns true if the owner absorbed the hit as a target (so a lance may keep going) */
+  hitOwner(owner: unknown, d: DamageInfo, normal: THREE.Vector3): boolean {
+    const g = this.g;
+    if (!owner) return false;
+    if (g.isEnemy(owner)) { owner.damage(d); g.fx.impact(d.point, normal, 0xffb060, d.kind === 'pellet' ? false : true, false); audio.play('impact_metal', { pos: d.point, volume: 0.5 }); return true; }
+    const o = owner as { segmentOf?: { segmentHit(i: number, d: DamageInfo): void }; index?: number; onHit?: (d: DamageInfo, n: THREE.Vector3) => void };
+    if (o.segmentOf) { o.segmentOf.segmentHit(o.index!, d); g.fx.sparkBurst(d.point, normal, 10, 0xffb040, 7); return true; }
+    if (o.onHit) { o.onHit(d, normal); return false; }
+    return false;
+  }
+
+  update(dt: number) {
+    const g = this.g;
+    for (const p of this.list) {
+      if (!p.active) continue;
+      p.life -= dt;
+      if (p.life <= 0) { this.kill(p); continue; }
+      const step = p.vel.length() * dt;
+      const dir = p.vel.clone().normalize();
+      const hit = g.physics.ray(p.pos, dir, step + p.size, p.enemy ? Q_SHOT_ENEMY : Q_SHOT_PLAYER);
+      if (hit) {
+        const owner = g.physics.owners.get(hit.collider.handle);
+        const d: DamageInfo = { amount: p.dmg, point: hit.point, dir, kind: p.kind };
+        if (p.enemy) {
+          if (owner === g.player) { g.player.damage(p.dmg, p.pos.clone().sub(p.vel)); g.fx.sparkBurst(hit.point, hit.normal, 8, p.color, 5); }
+          else { const o = owner as { onHit?: (d: DamageInfo, n: THREE.Vector3) => void } | undefined; o?.onHit?.(d, hit.normal); g.fx.impact(hit.point, hit.normal, p.color, false); audio.play('enemy_projectile_impact', { pos: hit.point, volume: 0.6 }); }
+        } else if (!this.hitOwner(owner, d, hit.normal)) {
+          g.fx.impact(hit.point, hit.normal, p.color, p.kind !== 'pellet');
+          audio.play(owner ? 'impact_glass' : 'impact_wall', { pos: hit.point, volume: p.kind === 'pellet' ? 0.25 : 0.45 });
+        }
+        this.kill(p); continue;
+      }
+      p.pos.addScaledVector(p.vel, dt);
+      this.orient(p);
+      // trails
+      p.trail += dt;
+      if (p.enemy) {
+        if (p.trail > 0.016) { p.trail = 0; g.fx.glow.spawn(p.pos, new THREE.Vector3(), new THREE.Color(p.color), p.size * 2.6, 0.22, 0, 0, -0.5, 0.8); }
+        // near-miss whoosh
+        const ep = g.player.eye();
+        if (!p.mesh.userData.whooshed && p.pos.distanceTo(ep) < 1.6) { p.mesh.userData.whooshed = true; audio.play('dash', { pos: p.pos, volume: 0.2, pitch: 1.8 }); }
+      } else if (p.trail > 0.02) { p.trail = 0; g.fx.glow.spawn(p.pos, new THREE.Vector3(), new THREE.Color(p.color).multiplyScalar(0.6), 0.06, 0.12, 0, 0, 0, 0.8); }
+    }
+    for (let i = this.beams.length - 1; i >= 0; i--) {
+      const b = this.beams[i]; b.life -= dt;
+      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, b.life / 0.6) ** 2;
+      b.mesh.scale.x = b.mesh.scale.z = 1 + (0.6 - b.life) * 3;
+      if (b.life <= 0) { b.mesh.removeFromParent(); b.mesh.geometry.dispose(); this.beams.splice(i, 1); }
+    }
+  }
+  kill(p: Proj) { p.active = false; p.mesh.visible = false; p.mesh.userData.whooshed = false; }
+  clearEnemy() { for (const p of this.list) if (p.enemy) this.kill(p); }
+}

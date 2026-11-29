@@ -1,0 +1,263 @@
+import * as THREE from 'three';
+import { T } from '../tuning';
+import { RAPIER, G_PLAYER, Q_MOVE_PLAYER, Q_WORLD } from './physics';
+import type { Game } from './game';
+import { audio } from '../audio';
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+export class Input {
+  keys = new Set<string>();
+  mouseDX = 0; mouseDY = 0;
+  fire = false; fire2 = false; firePressed = false;
+  wheel = 0;
+  pressed = new Set<string>();
+  locked = false;
+  constructor(el: HTMLElement) {
+    addEventListener('keydown', (e) => { if (!this.keys.has(e.code)) this.pressed.add(e.code); this.keys.add(e.code); if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('mousemove', (e) => { if (this.locked) { this.mouseDX += e.movementX; this.mouseDY += e.movementY; } });
+    addEventListener('mousedown', (e) => { if (!this.locked) return; if (e.button === 0) { this.fire = true; this.firePressed = true; } if (e.button === 2) this.fire2 = true; });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.fire = false; if (e.button === 2) this.fire2 = false; });
+    addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
+    addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (!this.locked) { this.fire = false; this.keys.clear(); } });
+  }
+  down(c: string) { return this.keys.has(c); }
+  hit(c: string) { return this.pressed.has(c); }
+  endFrame() { this.pressed.clear(); this.firePressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
+}
+
+export class Player {
+  pos = new THREE.Vector3(); // feet
+  vel = new THREE.Vector3();
+  yaw = 0; pitch = 0;
+  body!: RAPIER.RigidBody;
+  collider!: RAPIER.Collider;
+  cc!: RAPIER.KinematicCharacterController;
+  grounded = false; lastGrounded = 0; jumpBuffered = -1;
+  dashCharges = T.player.dashCharges; dashRecharge = 0; dashTime = 0; dashDir = new THREE.Vector3();
+  launched = false;
+  mantle: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  health: number = T.player.maxHealth; shield = 0;
+  dead = false;
+  frostSlow = 0;
+  onIce = false;
+  // camera feel
+  landDip = 0; landVel = 0; bobPhase = 0; stepDist = 0; fovKick = 0; roll = 0;
+  hurtFlash = 0;
+  god = false;
+  private _wish = new THREE.Vector3();
+
+  constructor(private g: Game) {}
+
+  init(start: THREE.Vector3, yaw: number) {
+    const w = this.g.physics.world;
+    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x, start.y + 0.9, start.z));
+    this.collider = w.createCollider(RAPIER.ColliderDesc.capsule(T.player.halfHeight, T.player.radius).setCollisionGroups(G_PLAYER), this.body);
+    this.g.physics.owners.set(this.collider.handle, this);
+    this.cc = w.createCharacterController(0.02);
+    this.cc.setUp({ x: 0, y: 1, z: 0 });
+    this.cc.enableAutostep(0.4, 0.25, false);
+    this.cc.enableSnapToGround(0.35);
+    this.cc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    this.cc.setMinSlopeSlideAngle((55 * Math.PI) / 180);
+    this.cc.setApplyImpulsesToDynamicBodies(true);
+    this.teleport(start, yaw);
+  }
+
+  teleport(p: THREE.Vector3, yaw: number) {
+    this.pos.copy(p); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0;
+    this.body.setTranslation({ x: p.x, y: p.y + 0.9, z: p.z }, true);
+    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + 0.9, z: p.z });
+    this.mantle = null; this.launched = false;
+  }
+
+  forward() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
+  eye() { return new THREE.Vector3(this.pos.x, this.pos.y + T.player.eye, this.pos.z); }
+
+  launch(to: THREE.Vector3) {
+    const g = T.player.gravity, y0 = this.pos.y;
+    const apex = Math.max(y0, to.y) + 2.5;
+    const vy = Math.sqrt(2 * g * (apex - y0));
+    const t = vy / g + Math.sqrt((2 * (apex - to.y)) / g);
+    this.vel.set((to.x - this.pos.x) / t, vy, (to.z - this.pos.z) / t);
+    this.launched = true; this.grounded = false; this.lastGrounded = -1;
+    this.fovKick = 12;
+    this.g.fx.addTrauma(0.15);
+    audio.play('gravlift');
+  }
+
+  damage(amount: number, from?: THREE.Vector3) {
+    if (this.dead || this.god) return;
+    amount *= this.g.diff.dmg;
+    if (this.shield > 0) {
+      const absorbed = Math.min(this.shield, amount * T.player.shieldAbsorb);
+      this.shield -= absorbed; amount -= absorbed;
+      audio.play('shield_hit');
+    }
+    this.health -= amount;
+    this.hurtFlash = Math.min(1, this.hurtFlash + amount / 30);
+    this.g.fx.addTrauma(Math.min(0.5, amount / 40));
+    this.g.post.aberration(0.6);
+    audio.play('player_hurt', { volume: Math.min(1, 0.4 + amount / 30) });
+    if (from) this.g.hud.damageFrom(from, this);
+    this.g.stats.damageTaken += amount;
+    if (this.health <= 0) { this.health = 0; this.g.playerDied(); }
+  }
+
+  update(dt: number, input: Input) {
+    if (this.dead) return;
+    const P = T.player;
+    // look
+    const sens = this.g.settings.sensitivity;
+    this.yaw -= input.mouseDX * sens;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - input.mouseDY * sens, -1.5, 1.5);
+
+    if (this.mantle) {
+      this.mantle.t += dt / 0.2;
+      const t = Math.min(1, this.mantle.t), e = t * t * (3 - 2 * t);
+      this.pos.lerpVectors(this.mantle.from, this.mantle.to, e);
+      this.pos.y = THREE.MathUtils.lerp(this.mantle.from.y, this.mantle.to.y, Math.min(1, e * 1.6));
+      this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z });
+      if (t >= 1) { this.mantle = null; this.vel.set(0, 0, 0); this.landDip = -0.08; }
+      return;
+    }
+
+    // wish direction
+    const f = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const r = new THREE.Vector3(-f.z, 0, f.x);
+    const wish = this._wish.set(0, 0, 0);
+    if (input.down('KeyW')) wish.add(f);
+    if (input.down('KeyS')) wish.sub(f);
+    if (input.down('KeyD')) wish.add(r);
+    if (input.down('KeyA')) wish.sub(r);
+    if (wish.lengthSq() > 0) wish.normalize();
+
+    const now = this.g.time.now;
+    if (input.hit('Space')) this.jumpBuffered = now;
+
+    // dash
+    this.dashRecharge -= dt;
+    if (this.dashCharges < P.dashCharges && this.dashRecharge <= 0) { this.dashCharges++; this.dashRecharge = P.dashRecharge; }
+    if ((input.hit('ShiftLeft') || input.hit('ShiftRight')) && this.dashCharges > 0 && this.dashTime <= 0) {
+      this.dashCharges--; if (this.dashRecharge <= 0) this.dashRecharge = P.dashRecharge;
+      this.dashDir.copy(wish.lengthSq() > 0 ? wish : f);
+      this.dashTime = P.dashTime; this.launched = false;
+      this.fovKick = 8;
+      audio.play('dash');
+      this.g.fx.addTrauma(0.08);
+      for (let i = 0; i < 14; i++) this.g.fx.smoke.spawn(this.pos.clone().add(new THREE.Vector3(Math.random() - 0.5, 0.3 + Math.random(), Math.random() - 0.5)), this.dashDir.clone().multiplyScalar(-3), new THREE.Color(0.5, 0.55, 0.6), 0.3, 0.5, 0, 3, 1.5, 0.25);
+    }
+
+    const speedMul = this.frostSlow > 0 ? 0.5 : 1;
+    this.frostSlow -= dt;
+    if (this.dashTime > 0) {
+      this.dashTime -= dt;
+      const sp = P.dashDist / P.dashTime;
+      this.vel.set(this.dashDir.x * sp, 0, this.dashDir.z * sp);
+      if (this.dashTime <= 0) this.vel.multiplyScalar((P.speed * 1.15) / sp);
+    } else {
+      const target = wish.clone().multiplyScalar(P.speed * speedMul * this.g.overclockMove());
+      const hv = new THREE.Vector3(this.vel.x, 0, this.vel.z);
+      if (this.grounded) {
+        const rate = this.onIce ? 9 : wish.lengthSq() > 0 ? P.accel : P.decel;
+        hv.add(target.sub(hv).clampLength(0, rate * dt));
+      } else if (!this.launched && wish.lengthSq() > 0) {
+        // air control: steer toward wish without killing momentum beyond speed
+        const cur = hv.length();
+        const add = wish.clone().multiplyScalar(P.accel * P.airControl * dt);
+        hv.add(add);
+        const cap = Math.max(cur, P.speed * speedMul);
+        if (hv.length() > cap) hv.setLength(cap);
+      }
+      this.vel.x = hv.x; this.vel.z = hv.z;
+      this.vel.y -= P.gravity * dt;
+    }
+
+    // jump (coyote + buffer)
+    const canJump = this.grounded || now - this.lastGrounded < P.coyote;
+    if (this.jumpBuffered > 0 && now - this.jumpBuffered < P.jumpBuffer && canJump && this.dashTime <= 0) {
+      this.vel.y = Math.sqrt(2 * P.gravity * P.jumpHeight);
+      this.grounded = false; this.lastGrounded = -1; this.jumpBuffered = -1;
+      audio.play('jump', { volume: 0.6 });
+    }
+
+    // mantle check
+    if (!this.grounded && wish.dot(f) > 0.5 && this.vel.y < 5 && this.dashTime <= 0) this.tryMantle(f);
+
+    // move with KCC
+    const desired = this.vel.clone().multiplyScalar(dt);
+    const wasGrounded = this.grounded;
+    const fallSpeed = -this.vel.y;
+    this.cc.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
+    const m = this.cc.computedMovement();
+    this.grounded = this.cc.computedGrounded();
+    this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z });
+    if (this.dashTime <= 0) { this.vel.x = m.x / dt; this.vel.z = m.z / dt; }
+    if (desired.y > 0 && m.y < desired.y * 0.3) this.vel.y = Math.min(this.vel.y, 0);
+    if (this.grounded) {
+      this.lastGrounded = now;
+      if (this.vel.y < 0) this.vel.y = -1;
+      this.launched = false;
+      if (!wasGrounded && fallSpeed > 4) {
+        const k = Math.min(1, (fallSpeed - 4) / 14);
+        this.landVel -= 0.6 + k * 2.2;
+        audio.play(k > 0.5 ? 'land_heavy' : 'land', { volume: 0.4 + k * 0.6 });
+        if (k > 0.5) this.g.fx.addTrauma(0.1 + k * 0.15);
+      }
+    }
+
+    // footsteps + bob
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (this.grounded && hs > 1) {
+      this.stepDist += hs * dt;
+      this.bobPhase += hs * dt * 1.1;
+      if (this.stepDist > 2.4) { this.stepDist = 0; audio.play('footstep', { volume: 0.35 }); }
+    }
+    // landing spring
+    this.landVel += (-this.landDip * 120 - this.landVel * 14) * dt;
+    this.landDip += this.landVel * dt;
+    this.landDip = Math.max(-0.16, this.landDip);
+    this.fovKick *= Math.max(0, 1 - dt * 6);
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
+    // strafe roll
+    const side = this.vel.dot(r) / P.speed;
+    this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);
+  }
+
+  private tryMantle(f: THREE.Vector3) {
+    const ph = this.g.physics;
+    const chest = this.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
+    const hit = ph.ray(chest, f, 0.75, Q_WORLD);
+    if (!hit || hit.normal.y > 0.3) return;
+    const probe = hit.point.clone().addScaledVector(f, 0.35); probe.y = this.pos.y + 2.4;
+    const down = ph.ray(probe, new THREE.Vector3(0, -1, 0), 2.4, Q_WORLD);
+    if (!down || down.normal.y < 0.7) return;
+    const top = down.point.y, rise = top - this.pos.y;
+    if (rise < 0.45 || rise > 2.0) return;
+    // head clearance
+    if (ph.ray(new THREE.Vector3(probe.x, top + 0.05, probe.z), UP, 1.85, Q_WORLD)) return;
+    this.mantle = { t: 0, from: this.pos.clone(), to: new THREE.Vector3(probe.x, top + 0.02, probe.z) };
+    this.vel.set(0, 0, 0);
+    audio.play('land', { volume: 0.35 });
+    this.g.fx.addTrauma(0.05);
+  }
+
+  applyCamera(cam: THREE.PerspectiveCamera, alpha: number) {
+    void alpha;
+    const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
+    const t = this.g.time.real;
+    const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
+    cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt, this.pos.z);
+    cam.rotation.order = 'YXZ';
+    cam.rotation.set(
+      this.pitch + shake * 0.05 * Math.sin(t * 37.1),
+      this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
+      this.roll + shake * 0.06 * Math.sin(t * 23.7 + 2),
+    );
+    cam.fov = this.g.settings.fov + this.fovKick + this.g.fx.fovPunch;
+    cam.updateProjectionMatrix();
+  }
+}

@@ -1,0 +1,19 @@
+export type Vec3 = { x: number; y: number; z: number };
+
+export type SfxName =
+  | 'pulse_fire' | 'scatter_fire' | 'lance_fire' | 'wrench_swing' | 'wrench_hit' | 'wrench_charge' | 'wrench_release'
+  | 'weapon_switch' | 'overheat' | 'impact_metal' | 'impact_wall' | 'impact_glass'
+  | 'enemy_hit' | 'enemy_part_break' | 'enemy_die' | 'enemy_alert' | 'cryo_break' | 'freeze' | 'canister_burst' | 'explosion'
+  | 'glass_shatter' | 'light_pop' | 'pickup_health' | 'pickup_ammo' | 'pickup_key' | 'pickup_weapon'
+  | 'door_open' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
+  | 'player_hurt' | 'player_die' | 'shield_hit'
+  | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
+  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice';
+
+export interface PlayOpts {
+  pos?: Vec3;
+  volume?: number;
+  pitch?: number;
+}
+
+export type ReverbKind = 'corridor' | 'hall' | 'vault' | 'ward';

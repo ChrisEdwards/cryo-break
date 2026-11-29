@@ -1,0 +1,435 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { MatName } from '../render/materials';
+import type { Physics } from './physics';
+
+export type V3 = [number, number, number];
+const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
+
+export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
+export interface Zone { id: string; name: string; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number }
+export type Card = 'cyan' | 'amber';
+export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string }
+export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate'; hp: number; secret?: string }
+export interface PickupDef { kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string }
+export interface SpawnDef { type: 'wasp' | 'bulwark' | 'strider' | 'prime'; pos: V3 }
+export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onDone?: string }
+export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
+export interface LiftDef { from: V3; to: V3 }
+export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: boolean }
+
+export interface LevelData {
+  zones: Zone[]; doors: DoorDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
+  lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[]; dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
+  pits: { min: V3; max: V3; respawn: V3 }[];
+  start: V3; startYaw: number;
+}
+
+const WALL_T = 0.5;
+type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y0?: number };
+
+/** Collects geometry by material, merges it into a handful of draw calls, and creates colliders. */
+export class LevelBuilder {
+  private geos = new Map<string, THREE.BufferGeometry[]>();
+  emissive = new Map<string, THREE.MeshStandardMaterial>();
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], start: [0, 0, 0], startYaw: 0 };
+  constructor(public physics: Physics) {}
+  physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
+
+  private push(mat: string, g: THREE.BufferGeometry) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    if (!ng.getAttribute('uv')) throw new Error('uv');
+    for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv'].includes(k)) ng.deleteAttribute(k);
+    if (!this.geos.has(mat)) this.geos.set(mat, []);
+    this.geos.get(mat)!.push(ng);
+  }
+
+  /** world-space UVs (1 uv = 2 m) along the dominant normal axis */
+  private worldUV(g: THREE.BufferGeometry) {
+    const p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      let u, w;
+      if (ay >= ax && ay >= az) { u = p.getX(i); w = p.getZ(i); }
+      else if (ax >= az) { u = p.getZ(i); w = p.getY(i); }
+      else { u = p.getX(i); w = p.getY(i); }
+      uv.setXY(i, u * 0.5, w * 0.5);
+    }
+  }
+
+  box(min: V3, max: V3, mat: MatName | string, collide = true, rounded = 0) {
+    const s = v(max).sub(v(min)), c = v(min).add(v(max)).multiplyScalar(0.5);
+    if (s.x <= 0 || s.y <= 0 || s.z <= 0) return;
+    const g = rounded > 0 ? new RoundedBoxGeometry(s.x, s.y, s.z, 2, Math.min(rounded, s.x / 2, s.y / 2, s.z / 2)) : new THREE.BoxGeometry(s.x, s.y, s.z);
+    g.translate(c.x, c.y, c.z);
+    this.worldUV(g);
+    this.push(mat, g);
+    if (collide) this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
+  }
+
+  /** Inclined slab from bottom-edge center a to top-edge center b. */
+  ramp(a: V3, b: V3, width: number, mat: MatName, thick = 0.3) {
+    const A = v(a), B = v(b), d = B.clone().sub(A), len = d.length();
+    const g = new THREE.BoxGeometry(width, thick, len);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
+    // keep ramp "up" roughly up: rotation from z axis to d can roll; correct by lookAt style matrix
+    const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), d, new THREE.Vector3(0, 1, 0));
+    q.setFromRotationMatrix(m);
+    // lookAt makes -z point along d, flip
+    const flip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+    q.multiply(flip);
+    const c = A.clone().add(B).multiplyScalar(0.5);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    c.addScaledVector(up, -thick / 2);
+    g.applyQuaternion(q); g.translate(c.x, c.y, c.z);
+    this.worldUV(g); this.push(mat, g);
+    this.physics.addStaticBox(c, new THREE.Vector3(width / 2, thick / 2, len / 2), q);
+  }
+
+  pipe(a: V3, b: V3, r: number, mat: MatName) {
+    const A = v(a), B = v(b), d = B.clone().sub(A);
+    const g = new THREE.CylinderGeometry(r, r, d.length(), 14, 1, false);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    const c = A.add(B).multiplyScalar(0.5);
+    g.translate(c.x, c.y, c.z);
+    this.push(mat, g);
+  }
+
+  cylinder(base: V3, r: number, h: number, mat: MatName | string, collide = false, seg = 24) {
+    const g = new THREE.CylinderGeometry(r, r, h, seg);
+    g.translate(base[0], base[1] + h / 2, base[2]);
+    this.push(mat, g);
+    if (collide) this.physics.addStaticBox(new THREE.Vector3(base[0], base[1] + h / 2, base[2]), new THREE.Vector3(r * 0.85, h / 2, r * 0.85));
+  }
+
+  /** emissive strip — reads as a light fixture; bloom does the glow. */
+  strip(min: V3, max: V3, color: number, intensity = 4) {
+    const key = `emi_${color.toString(16)}_${intensity}`;
+    if (!this.emissive.has(key)) this.emissive.set(key, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity, roughness: 0.4 }));
+    this.box(min, max, key, false);
+  }
+
+  lamp(pos: V3, color: number, intensity: number, dist: number, extra: Partial<LampDef> = {}) {
+    this.data.lamps.push({ pos, color, intensity, dist, ...extra });
+  }
+
+  room(min: V3, max: V3, o: { wall: MatName; floor: MatName; ceil: MatName; open?: Opening[]; noFloor?: boolean; floorY0?: number; wallY0?: number; trim?: number; ribs?: number }) {
+    const t = WALL_T, [x0, y0, z0] = min, [x1, y1, z1] = max, wy0 = o.wallY0 ?? y0;
+    if (!o.noFloor) this.box([x0 - t, (o.floorY0 ?? y0) - t, z0 - t], [x1 + t, o.floorY0 ?? y0, z1 + t], o.floor);
+    this.box([x0 - t, y1, z0 - t], [x1 + t, y1 + t, z1 + t], o.ceil);
+    const open = o.open ?? [];
+    const wall = (side: Opening['wall']) => {
+      const ops = open.filter((p) => p.wall === side).sort((a, b) => a.c - b.c);
+      const alongX = side === 'n' || side === 's';
+      const a0 = alongX ? x0 - t : z0, a1 = alongX ? x1 + t : z1;
+      const mk = (s0: number, s1: number, yy0: number, yy1: number) => {
+        if (s1 - s0 < 0.01 || yy1 - yy0 < 0.01) return;
+        if (side === 'n') this.box([s0, yy0, z0 - t], [s1, yy1, z0], o.wall);
+        if (side === 's') this.box([s0, yy0, z1], [s1, yy1, z1 + t], o.wall);
+        if (side === 'w') this.box([x0 - t, yy0, s0], [x0, yy1, s1], o.wall);
+        if (side === 'e') this.box([x1, yy0, s0], [x1 + t, yy1, s1], o.wall);
+      };
+      let cur = a0;
+      for (const p of ops) {
+        const b0 = p.c - p.w / 2, b1 = p.c + p.w / 2, py0 = y0 + (p.y0 ?? 0);
+        mk(cur, b0, wy0, y1);
+        mk(b0, b1, py0 + p.h, y1);
+        if (py0 > wy0) mk(b0, b1, wy0, py0);
+        cur = b1;
+      }
+      mk(cur, a1, wy0, y1);
+      // structural ribs + baseboard trim for scale and detail
+      const ribs = o.ribs ?? 4;
+      if (ribs > 0) {
+        for (let s = a0 + 1.5; s < a1 - 1; s += ribs) {
+          if (ops.some((p) => Math.abs(s - p.c) < p.w / 2 + 0.6)) continue;
+          const d = 0.25;
+          if (side === 'n') this.box([s - 0.3, y0, z0], [s + 0.3, y1, z0 + d], 'hullDark');
+          if (side === 's') this.box([s - 0.3, y0, z1 - d], [s + 0.3, y1, z1], 'hullDark');
+          if (side === 'w') this.box([x0, y0, s - 0.3], [x0 + d, y1, s + 0.3], 'hullDark');
+          if (side === 'e') this.box([x1 - d, y0, s - 0.3], [x1, y1, s + 0.3], 'hullDark');
+        }
+      }
+    };
+    (['n', 's', 'e', 'w'] as const).forEach(wall);
+  }
+
+  /** door frame dressing: steel jambs + glowing access strip colour-coded by card */
+  doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number) {
+    const [x, y, z] = pos;
+    const jt = 0.25, hw = w / 2;
+    if (axis === 'x') {
+      this.box([x - hw - jt, y, z - 0.6], [x - hw, y + h + jt, z + 0.6], 'steel');
+      this.box([x + hw, y, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
+      this.box([x - hw - jt, y + h, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
+      this.strip([x - hw - 0.05, y + h + 0.05, z - 0.62], [x + hw + 0.05, y + h + 0.12, z - 0.6], color, 6);
+      this.strip([x - hw - 0.05, y + h + 0.05, z + 0.6], [x + hw + 0.05, y + h + 0.12, z + 0.62], color, 6);
+    } else {
+      this.box([x - 0.6, y, z - hw - jt], [x + 0.6, y + h + jt, z - hw], 'steel');
+      this.box([x - 0.6, y, z + hw], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
+      this.box([x - 0.6, y + h, z - hw - jt], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
+      this.strip([x - 0.62, y + h + 0.05, z - hw - 0.05], [x - 0.6, y + h + 0.12, z + hw + 0.05], color, 6);
+      this.strip([x + 0.6, y + h + 0.05, z - hw - 0.05], [x + 0.62, y + h + 0.12, z + hw + 0.05], color, 6);
+    }
+  }
+
+  build(materials: Record<string, THREE.Material>): THREE.Group {
+    const group = new THREE.Group();
+    for (const [mat, list] of this.geos) {
+      const m = materials[mat] ?? this.emissive.get(mat);
+      if (!m) throw new Error('missing material ' + mat);
+      const merged = mergeGeometries(list, false)!;
+      merged.computeBoundingSphere();
+      const mesh = new THREE.Mesh(merged, m);
+      mesh.receiveShadow = true; mesh.castShadow = true;
+      mesh.matrixAutoUpdate = false;
+      group.add(mesh);
+    }
+    return group;
+  }
+}
+
+// =====================================================================================
+//                                   LEVEL 1 — WAKE CYCLE
+// =====================================================================================
+export function buildLevel1(b: LevelBuilder) {
+  const D = b.data;
+  const CY = 0x5fe3f0, AMB = 0xffa030, WHITE = 0xdfe8ff, RED = 0xff2b3a, LB = 0xa9c7ff;
+  const door = (id: string, pos: V3, axis: 'x' | 'z', card?: Card, lockedUntil?: string) => {
+    D.doors.push({ id, pos: [pos[0], pos[1] + 1.75, pos[2]], size: axis === 'x' ? [3, 3.5, 0.3] : [0.3, 3.5, 3], axis, card, lockedUntil });
+    b.doorFrame(pos, axis, 3, 3.5, card === 'cyan' ? CY : card === 'amber' ? AMB : 0x9fb0c0);
+  };
+
+  // ---------------- A. POD BAY ----------------
+  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x0c1824, fogDensity: 0.035, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.0 });
+  b.room([-8, 0, -24], [8, 6, 0], { wall: 'hull', floor: 'floor', ceil: 'hullDark', open: [{ wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -19, w: 1.4, h: 2.5 }] });
+  // the player's pod (start). Glass front is a fracturable.
+  b.box([-1.1, 0, -1.6], [-0.85, 2.6, 0], 'steel'); b.box([0.85, 0, -1.6], [1.1, 2.6, 0], 'steel');
+  b.box([-1.1, 2.6, -1.6], [1.1, 2.9, 0], 'steel'); b.box([-1.1, 0, -0.3], [1.1, 2.6, 0], 'hullDark');
+  b.strip([-0.85, 2.5, -1.5], [0.85, 2.55, -0.4], CY, 3);
+  D.fracts.push({ id: 'podGlass', min: [-0.85, 0, -1.65], max: [0.85, 2.6, -1.55], kind: 'glass', hp: 3 });
+  D.start = [0, 0, -0.9]; D.startYaw = 0;
+  // rows of occupied pods
+  for (let i = 0; i < 5; i++) {
+    const z = -5 - i * 3.6;
+    for (const side of [-1, 1]) {
+      const x = side * 6.6;
+      const secret = side === -1 && i === 4;
+      b.cylinder([x, 0, z], 1.0, 0.4, 'steel', true);
+      b.cylinder([x, 2.6, z], 1.0, 0.35, 'steel');
+      if (!secret) b.box([Math.min(side * 7.2, side * 7.75), 0, z - 0.7], [Math.max(side * 7.2, side * 7.75), 3.0, z + 0.7], 'hullDark');
+      if (!secret) {
+        b.cylinder([x, 0.4, z], 0.82, 2.2, 'glass', false);
+        b.physics_box([x, 1.5, z], [0.8, 1.1, 0.8]);
+        // frozen occupant silhouette
+        b.cylinder([x, 0.55, z], 0.24, 1.6, 'rubber', false, 10);
+        b.strip([x - 0.5, 0.42, z - 0.5], [x + 0.5, 0.46, z + 0.5], i % 2 ? LB : CY, 2.5);
+      } else {
+        D.fracts.push({ id: 'pod13', min: [x + 0.6, 0.4, z - 0.85], max: [x + 0.8, 2.6, z + 0.85], kind: 'glass', hp: 2, secret: 'S1' });
+        b.box([x - 0.9, 0.4, z - 0.95], [x + 0.6, 2.6, z - 0.85], 'hullDark');
+        b.box([x - 0.9, 0.4, z + 0.85], [x + 0.6, 2.6, z + 0.95], 'hullDark');
+      }
+      b.strip([x + 0.98 * -side, 1.0, z - 0.25], [x + 1.02 * -side, 1.5, z + 0.25], secret ? 0x222222 : CY, 3);
+    }
+  }
+  // secret S1 crawlspace
+  b.room([-12, 0, -21], [-9, 2.7, -17], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'e', c: -19, w: 1.4, h: 2.5 }] });
+  b.lamp([-10, 2, -19], 0x5fe3f0, 6, 5);
+  D.pickups.push({ kind: 'overcharge', pos: [-10.5, 0.8, -19], flag: 'S1' });
+  D.triggers.push({ id: 'secret_S1', min: [-12, 0, -21], max: [-9, 2.7, -17], once: true });
+  // maintenance station with the Arc-Wrench
+  b.box([3.2, 0, -11.5], [5.2, 0.95, -9.5], 'steel', true, 0.05);
+  b.box([4.8, 0.95, -11.5], [5.2, 2.4, -9.5], 'hullDark');
+  b.strip([4.75, 1.6, -11.2], [4.8, 2.2, -9.8], 0x5cf0a0, 2);
+  D.pickups.push({ kind: 'wrench', pos: [4.2, 1.25, -10.5] });
+  D.dormant.push({ type: 'wasp', pos: [0, 3.2, -19] });
+  // ceiling lights & dressing
+  for (let z = -4; z > -24; z -= 6) b.strip([-2.5, 5.9, z - 0.15], [2.5, 6, z + 0.15], WHITE, 5);
+  b.lamp([0, 5, -6], 0xbfdcff, 18, 14); b.lamp([0, 5, -17], 0xbfdcff, 18, 14); b.lamp([4.2, 2.6, -10.5], 0xfff0d8, 10, 5);
+  b.pipe([-7.6, 5.4, 0], [-7.6, 5.4, -24], 0.18, 'pipe'); b.pipe([7.6, 5.0, 0], [7.6, 5.0, -24], 0.25, 'pipe'); b.pipe([7.3, 5.6, 0], [7.3, 5.6, -24], 0.12, 'pipe');
+  b.box([-8, 0, -24], [8, 0.05, 0], 'floor', false);
+
+  door('dA', [0, 0, -24.5], 'x');
+
+  // ---------------- B. THAW CORRIDOR ----------------
+  D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x141418, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0 });
+  b.room([-2.5, 0, -60], [2.5, 4.5, -25], { wall: 'hull', floor: 'floor', ceil: 'hullDark', noFloor: true, wallY0: -3.5, ribs: 3,
+    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'e', c: -52, w: 2, h: 2.3 }, { wall: 'e', c: -30, w: 1.6, h: 2.4 }] });
+  b.box([-3, -0.5, -36], [3, 0, -24.5], 'floor');
+  b.box([-3, -0.5, -60.5], [3, 0, -44], 'floor');
+  b.box([-3, -4, -44], [3, -3.5, -36], 'concrete');
+  b.strip([-2.4, -3.45, -43.8], [2.4, -3.4, -36.2], CY, 3);
+  b.lamp([0, -2.5, -40], CY, 14, 9);
+  D.pits.push({ min: [-2.5, -4, -44], max: [2.5, -1.2, -36], respawn: [0, 0, -34.5] });
+  b.box([-2.5, -0.15, -36.3], [2.5, 0.02, -36], 'hazard', false); b.box([-2.5, -0.15, -44], [2.5, 0.02, -43.7], 'hazard', false);
+  // locker alcove with the Pulse Repeater
+  b.room([3.5, 0, -31], [4.7, 2.6, -29], { wall: 'hullDark', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -30, w: 1.6, h: 2.4 }] });
+  b.box([3.9, 0, -30.8], [4.7, 0.9, -29.2], 'steel', true, 0.04);
+  b.lamp([4.1, 2.2, -30], 0xffe2b0, 6, 4);
+  D.pickups.push({ kind: 'pulse', pos: [4.0, 1.25, -30] });
+  // secret S4 cache behind a bolted panel
+  D.fracts.push({ id: 'S4panel', min: [2.5, 0, -53], max: [2.75, 2.3, -51], kind: 'panel', hp: 40, secret: 'S4' });
+  b.room([3.5, 0, -54], [6.5, 2.6, -50], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -52, w: 2, h: 2.3 }] });
+  D.pickups.push({ kind: 'cells', pos: [4.5, 0.6, -52], amount: 60, flag: 'S4' }, { kind: 'health', pos: [5.2, 0.6, -53], amount: 25 });
+  D.triggers.push({ id: 'secret_S4', min: [3.5, 0, -54], max: [6.5, 2.6, -50], once: true });
+  b.lamp([4.5, 2.2, -52], 0xffa060, 5, 4);
+  // corridor dressing
+  for (let z = -27; z > -60; z -= 5) { if (z < -35 && z > -45) continue; b.strip([-2.4, 4.4, z - 1], [-2.3, 4.45, z + 1], 0xd8e6ff, 4); }
+  b.pipe([-2.2, 3.9, -25], [-2.2, 3.9, -60], 0.16, 'pipe'); b.pipe([2.2, 4.1, -25], [2.2, 4.1, -60], 0.2, 'pipe'); b.pipe([2.0, 0.4, -44], [2.0, 0.4, -60], 0.1, 'pipe');
+  b.lamp([0, 4, -28], 0xd8e6ff, 10, 10); b.lamp([0, 4, -50], 0xffc890, 12, 12); b.lamp([0, 4, -57], 0xd8e6ff, 8, 9);
+  D.canisters.push([1.6, 0, -55.5], [-1.7, 0, -57.5]);
+  D.triggers.push({ id: 'corridor_fight', min: [-2.5, 0, -48], max: [2.5, 4, -44], once: true });
+  D.waves.push({ id: 'corridorW', trigger: 'corridor_fight', waves: [[{ type: 'wasp', pos: [-1, 2.5, -54] }, { type: 'wasp', pos: [1, 3, -56] }, { type: 'wasp', pos: [0, 2.8, -58] }]] });
+
+  door('dB', [0, 0, -60.5], 'x');
+
+  // ---------------- C. GRAND ATRIUM ----------------
+  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, 0, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
+  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5,
+    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 'e', c: -81, w: 3, h: 3.5 }] });
+  // catwalk ring at +6
+  const cw = (min: V3, max: V3) => { b.box(min, max, 'grate'); };
+  cw([-20, 5.7, -64], [20, 6, -61]); cw([-20, 5.7, -101], [20, 6, -98]); cw([-20, 5.7, -98], [-17, 6, -64]); cw([17, 5.7, -98], [20, 6, -64]);
+  // railings (with ramp gaps on the south side)
+  const rail = (min: V3, max: V3) => { b.box(min, max, 'steel'); b.strip([min[0], max[1], min[2]], [max[0], max[1] + 0.04, max[2]], 0xffb040, 1.2); };
+  rail([-14, 6, -64.08], [14, 7.05, -63.92]); rail([-17, 6, -98.08], [17, 7.05, -97.92]);
+  rail([-17.08, 6, -98], [-16.92, 7.05, -64]); rail([16.92, 6, -98], [17.08, 7.05, -64]);
+  // support beams under catwalk
+  for (const x of [-18.5, 18.5]) for (let z = -95; z > -100 + 0 && z < -60; z += 10) b.box([x - 0.25, 0, z - 0.25], [x + 0.25, 5.7, z + 0.25], 'steel');
+  for (let x = -15; x <= 15; x += 10) { b.box([x - 0.25, 0, -62.75], [x + 0.25, 5.7, -62.25], 'steel'); b.box([x - 0.25, 0, -99.75], [x + 0.25, 5.7, -99.25], 'steel'); }
+  // ramps up to the catwalk
+  b.ramp([-15.25, 0, -77], [-15.25, 6, -64], 2.5, 'grate'); b.ramp([15.25, 0, -77], [15.25, 6, -64], 2.5, 'grate');
+  // grav lifts
+  const lift = (from: V3, to: V3) => { D.lifts.push({ from, to }); b.cylinder([from[0], 0, from[2]], 1.1, 0.12, 'steel', false); b.strip([from[0] - 0.8, 0.12, from[2] - 0.8], [from[0] + 0.8, 0.14, from[2] + 0.8], CY, 5); };
+  lift([-9, 0, -88], [-18.5, 6, -88]); lift([9, 0, -88], [18.5, 6, -88]); lift([-6, 0, -95], [-6, 6, -99.5]); lift([6, 0, -95], [6, 6, -99.5]);
+  // central core-array pedestal
+  b.cylinder([0, 0, -81], 3.2, 0.6, 'steel', true, 40); b.cylinder([0, 0.6, -81], 2.4, 0.5, 'hullDark', true, 40);
+  b.strip([-2.3, 1.1, -83.3], [2.3, 1.14, -78.7], LB, 3);
+  b.cylinder([0, 13.2, -81], 2.6, 0.8, 'hullDark', false, 40);
+  // cover blocks on the ground floor
+  const crate = (x: number, z: number, h = 1.2, w = 1.6) => b.box([x - w / 2, 0, z - w / 2], [x + w / 2, h, z + w / 2], 'hullDark', true, 0.06);
+  crate(-8, -72); crate(8, -74, 1.0, 2.2); crate(-6, -90, 1.4); crate(11, -82, 1.2, 1.4); crate(-11, -79, 1.0, 2.4); crate(5, -68, 0.9, 1.4);
+  b.box([-4, 0, -71], [4, 1.1, -70.4], 'steel', true); // low barrier
+  // lighting: warm uplights + cool ceiling + lavender core
+  for (const [x, z] of [[-19.8, -71], [-19.8, -91], [19.8, -71], [19.8, -91]]) b.strip([x - 0.05, 0.2, z - 1], [x + 0.05, 0.4, z + 1], AMB, 5);
+  for (let x = -16; x <= 16; x += 8) { b.strip([x - 1.5, 13.9, -71], [x + 1.5, 14, -70.6], WHITE, 3); b.strip([x - 1.5, 13.9, -91.4], [x + 1.5, 14, -91], WHITE, 3); }
+  b.lamp([0, 9, -81], LB, 60, 22); b.lamp([-14, 4, -70], 0xffb060, 25, 14); b.lamp([14, 4, -92], 0xffb060, 25, 14);
+  b.lamp([14, 12, -70], 0xcfe0ff, 30, 18); b.lamp([-14, 12, -92], 0xcfe0ff, 30, 18);
+  b.pipe([-19.5, 12.5, -61], [-19.5, 12.5, -101], 0.4, 'pipe'); b.pipe([19.5, 12.0, -61], [19.5, 12.0, -101], 0.3, 'pipe');
+  D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [0, 0, -92] }]] });
+  D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
+  D.triggers.push({ id: 'lockdown', min: [-14, 0, -95], max: [14, 8, -66], once: true });
+  D.waves.push({ id: 'purge', trigger: 'lockdown_go', onDone: 'purge_done', waves: [
+    [{ type: 'wasp', pos: [-10, 11, -75] }, { type: 'wasp', pos: [10, 11, -75] }, { type: 'wasp', pos: [-10, 11, -88] }, { type: 'wasp', pos: [10, 11, -88] }, { type: 'wasp', pos: [0, 12, -70] }, { type: 'wasp', pos: [0, 12, -94] }],
+    [{ type: 'bulwark', pos: [-12, 0, -95] }, { type: 'bulwark', pos: [12, 0, -95] }, { type: 'strider', pos: [0, 6, -99.5] }, { type: 'wasp', pos: [0, 10, -66] }],
+    [{ type: 'prime', pos: [0, 0, -74] }],
+  ] });
+
+  door('dCD', [-20.5, 0, -81], 'z');
+  door('dCE', [20.5, 0, -81], 'z', 'cyan');
+  door('dCG', [0, 0, -101.5], 'x', 'amber', 'purge_done');
+
+  // ---------------- D. MED-DECK ----------------
+  D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x161b1c, fogDensity: 0.025, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.0 });
+  b.room([-46, 0, -93], [-21, 5, -69], { wall: 'tileWhite', floor: 'tileWhite', ceil: 'hull', ribs: 0,
+    open: [{ wall: 'e', c: -81, w: 3, h: 3.5 }, { wall: 'n', c: -27, w: 2.2, h: 2.3 }] });
+  // partition between ward and theatre (2 openings)
+  const part = (z0: number, z1: number) => b.box([-33.3, 0, z0], [-32.7, 5, z1], 'tileWhite');
+  part(-93, -88.5); part(-85.5, -76.5); part(-73.5, -69);
+  // ward beds with glass partitions
+  for (const z of [-73, -79, -85, -91]) {
+    for (const x of [-30.5, -24.5]) {
+      if (z === -85 && x === -24.5) continue;
+      b.box([x - 1.0, 0, z - 0.5], [x + 1.0, 0.65, z + 0.5], 'steel', true, 0.04);
+      b.box([x - 0.95, 0.65, z - 0.45], [x + 0.95, 0.8, z + 0.45], 'rubber', false, 0.06);
+      b.strip([x - 1.0, 1.9, z - 0.55], [x - 0.95, 2.3, z - 0.45], 0x5cf0a0, 2.5);
+    }
+  }
+  for (const z of [-76, -88]) for (const x of [-30.5, -24.5]) D.fracts.push({ id: `wardGlass${x}${z}`, min: [x - 1.4, 0, z - 0.05], max: [x + 1.4, 2.4, z + 0.05], kind: 'glass', hp: 1 });
+  for (let z = -71; z > -93; z -= 5) b.strip([-28, 4.9, z - 0.8], [-26, 5, z + 0.8], 0xeef4ff, 3.5);
+  b.lamp([-27, 4.3, -74], 0xeef4ff, 14, 10); b.lamp([-27, 4.3, -88], 0xeef4ff, 14, 10); b.lamp([-22, 3, -81], RED, 10, 9);
+  // theatre: gallery + ramp + surgical table
+  b.box([-46, 2.5, -93], [-42, 2.8, -69], 'grate');
+  b.box([-42.05, 2.8, -93], [-41.95, 3.8, -82], 'steel'); b.box([-42.05, 2.8, -79], [-41.95, 3.8, -69], 'steel');
+  for (let z = -91; z > -70; z -= 6) b.box([-42.3, 0, z - 0.2], [-41.9, 2.5, z + 0.2], 'steel');
+  b.ramp([-40.5, 0, -89], [-40.5, 2.8, -80.5], 2.4, 'grate');
+  b.box([-42, 2.5, -80.5], [-39.3, 2.8, -79], 'grate');
+  b.box([-38.5, 0, -82], [-35.5, 0.9, -80], 'steel', true, 0.05);
+  b.cylinder([-37, 0.9, -81], 0.45, 0.3, 'hullDark', true);
+  D.pickups.push({ kind: 'card_cyan', pos: [-37, 1.6, -81], lockedUntil: 'theatre_done' });
+  b.lamp([-37, 4.5, -81], 0xfff6e8, 40, 10, { shootable: true });
+  b.lamp([-44, 4.4, -75], 0x5cf0a0, 10, 9); b.lamp([-44, 4.4, -88], 0xff2b3a, 10, 9);
+  D.waves.push({ id: 'ward', trigger: 'enter_D', waves: [[{ type: 'bulwark', pos: [-27.5, 0, -90] }, { type: 'wasp', pos: [-27, 3, -84] }, { type: 'wasp', pos: [-28, 3, -76] }]] });
+  D.triggers.push({ id: 'enter_D', min: [-33, 0, -93], max: [-21, 5, -69], once: true });
+  D.triggers.push({ id: 'theatre', min: [-46, 0, -93], max: [-33.5, 5, -69], once: true });
+  D.waves.push({ id: 'theatreW', trigger: 'theatre', onDone: 'theatre_done', waves: [
+    [{ type: 'wasp', pos: [-38, 4.2, -72] }, { type: 'wasp', pos: [-38, 4.2, -90] }, { type: 'wasp', pos: [-44, 4.3, -81] }],
+    [{ type: 'bulwark', pos: [-44, 2.8, -91] }, { type: 'wasp', pos: [-36, 4, -76] }, { type: 'wasp', pos: [-36, 4, -86] }],
+  ] });
+  D.pickups.push({ kind: 'health', pos: [-31, 0.5, -70.5], amount: 25 }, { kind: 'cells', pos: [-22.5, 0.5, -92], amount: 40 });
+  D.canisters.push([-33.9, 0, -78], [-44.5, 2.8, -84]);
+  // secret S2: loose grate -> maintenance passage -> Volt-Lance
+  D.fracts.push({ id: 'S2grate', min: [-28.1, 0, -93.3], max: [-25.9, 2.3, -93.05], kind: 'panel', hp: 30, secret: 'S2' });
+  b.room([-29.5, 0, -99], [-24.5, 2.6, -94], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: -27, w: 2.2, h: 2.3 }] });
+  b.box([-27.6, 0, -98.6], [-26.4, 0.9, -97.4], 'steel', true, 0.05);
+  D.pickups.push({ kind: 'lance', pos: [-27, 1.25, -98], flag: 'S2' });
+  D.triggers.push({ id: 'secret_S2', min: [-29.5, 0, -99], max: [-24.5, 2.6, -94.5], once: true });
+  b.lamp([-27, 2.3, -98], 0xffffff, 10, 5);
+
+  // ---------------- E. COLD STORAGE ----------------
+  D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
+  b.room([21, 0, -94], [47, 10, -68], { wall: 'hullDark', floor: 'floor', ceil: 'hullDark', ribs: 4, open: [{ wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 's', c: 44, w: 2.2, h: 2.6 }] });
+  D.iceFloors.push({ min: [28, -0.1, -90], max: [40, 0.3, -72] });
+  b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
+  // gantry on the east wall + access ramp
+  b.box([43, 4.7, -94], [47, 5, -68], 'grate');
+  b.box([42.92, 5, -94], [43.08, 6.05, -84], 'steel'); b.box([42.92, 5, -81], [43.08, 6.05, -68], 'steel');
+  for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
+  b.ramp([41.75, 0, -72], [41.75, 5, -83.5], 2.5, 'grate');
+  // pod racks (columns) + hanging pods
+  for (const x of [31, 37]) for (const z of [-75, -81, -87]) {
+    b.box([x - 0.35, 0, z - 0.35], [x + 0.35, 10, z + 0.35], 'steel');
+    b.cylinder([x, 3.2, z + 1.4], 0.7, 2.4, 'ice', false); b.cylinder([x, 5.6, z + 1.4], 0.2, 4.4, 'steel', false, 8);
+  }
+  for (const x of [31, 37]) b.box([x - 0.2, 9.4, -94], [x + 0.2, 9.8, -68], 'steel', false);
+  // platforming route to the amber card: lift -> pod tops -> crane platform
+  D.lifts.push({ from: [24.5, 0, -91], to: [28.5, 4.4, -91] });
+  b.cylinder([24.5, 0, -91], 1.1, 0.12, 'steel'); b.strip([23.7, 0.12, -91.8], [25.3, 0.14, -90.2], CY, 5);
+  b.box([27.5, 3.9, -92], [29.5, 4.4, -90], 'hullDark', true, 0.05);
+  b.box([30.8, 4.7, -91.8], [32.4, 5.1, -90.2], 'ice', true, 0.05);
+  b.box([33.8, 5.5, -92.2], [36.2, 5.8, -89.8], 'grate'); b.box([34.9, 5.8, -91.1], [35.1, 9.8, -90.9], 'steel', false);
+  b.strip([33.8, 5.45, -92.2], [36.2, 5.5, -89.8], AMB, 3);
+  D.pickups.push({ kind: 'card_amber', pos: [35, 6.6, -91] });
+  // scatter-blaster frozen in ice
+  b.box([23.4, 0, -77.4], [25, 0.8, -75.6], 'steel', true, 0.05);
+  D.fracts.push({ id: 'scatterIce', min: [23.3, 0.8, -77.5], max: [25.1, 1.9, -75.5], kind: 'ice', hp: 30 });
+  D.pickups.push({ kind: 'scatter', pos: [24.2, 1.2, -76.5] });
+  D.canisters.push([30, 0, -78], [34, 0, -84], [38.5, 0, -76], [28.5, 0, -86], [39, 0, -89], [44.5, 5, -78]);
+  D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
+  // lights: cold white spotlights through fog
+  for (const [x, z] of [[28, -74], [40, -74], [28, -88], [40, -88]]) { b.strip([x - 1, 9.9, z - 0.3], [x + 1, 10, z + 0.3], 0xd8f0ff, 5); }
+  b.lamp([28, 8.5, -74], 0xbfe4ff, 30, 16); b.lamp([40, 8.5, -88], 0xbfe4ff, 30, 16); b.lamp([45, 6.5, -80], 0x5fe3f0, 16, 10); b.lamp([35, 7.5, -91], AMB, 12, 7);
+  D.triggers.push({ id: 'enter_E', min: [26, 0, -94], max: [47, 10, -68], once: true });
+  D.waves.push({ id: 'coldA', trigger: 'enter_E', waves: [
+    [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
+    [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [30, 6, -90] }, { type: 'wasp', pos: [30, 6, -72] }],
+  ] });
+  // secret S3 behind frozen coolant
+  D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });
+  b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] });
+  D.pickups.push({ kind: 'health', pos: [43, 0.5, -64], amount: 25 }, { kind: 'cells', pos: [45, 0.5, -64], amount: 60, flag: 'S3' });
+  D.triggers.push({ id: 'secret_S3', min: [41.5, 0, -67], max: [46.5, 2.8, -63], once: true });
+  b.lamp([44, 2.4, -65], 0xffd8a0, 8, 5);
+
+  // ---------------- G. SPIRE LIFT ----------------
+  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 0, -108], max: [3, 5, -102], reverb: 'corridor', fog: 0x0a0d12, fogDensity: 0.03, checkpoint: [0, 0, -104], yaw: 0, exposure: 1.0 });
+  b.room([-3, 0, -108], [3, 5, -102], { wall: 'steel', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: 0, w: 3, h: 3.5 }] });
+  b.strip([-2.9, 0.05, -107.9], [2.9, 0.1, -107.8], AMB, 4);
+  b.lamp([0, 4.5, -105], AMB, 14, 8);
+  D.triggers.push({ id: 'exit', min: [-3, 0, -108], max: [3, 5, -103.5], once: true });
+
+  // a couple of supply pickups along the critical path
+  D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });
+}
+

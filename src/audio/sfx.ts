@@ -1,0 +1,653 @@
+// SFX recipes. Each is layered: transient + body + tail (+ reverb send via `wet`).
+import type { SfxName } from './types';
+import { Voice, rand, pick } from './synth';
+
+export interface SfxDef {
+  run: (v: Voice) => void;
+  /** loudness trim */
+  gain?: number;
+  /** don't randomise pitch (musical sounds) */
+  precise?: boolean;
+  /** minimum seconds between triggers of this sound */
+  minGap?: number;
+}
+
+const bp = (f: number | [number, number], q = 1) => ({ type: 'bandpass' as const, f, q });
+const lp = (f: number | [number, number], q = 0.7) => ({ type: 'lowpass' as const, f, q });
+const hp = (f: number | [number, number], q = 0.7) => ({ type: 'highpass' as const, f, q });
+
+/** short broadband click */
+function click(v: Voice, t: number, g: number, f = 3500): void {
+  v.noise({ t, dur: 0.012, g, a: 0.0003, filter: [hp(f * 0.5), bp(f, 0.8)] });
+}
+/** low-end thump */
+function thump(v: Voice, t: number, f0: number, f1: number, dur: number, g: number, wet = 0): void {
+  v.tone({ t, f: [f0, f1], dur, g, a: 0.002, wet, shape: 'soft' });
+}
+/** metallic ring (inharmonic FM) */
+function ring(v: Voice, t: number, f: number, dur: number, g: number, wet = 0.5): void {
+  v.tone({ t, f, dur, g, a: 0.001, wet, fm: { ratio: pick([2.76, 3.14, 1.48, 2.32]), index: rand(2.5, 5), decay: dur * 0.5 } });
+  v.tone({ t, f: f * 1.51, dur: dur * 0.6, g: g * 0.5, a: 0.001, wet, fm: { ratio: 2.1, index: 2, decay: dur * 0.3 } });
+}
+/** rattling debris: bursts of filtered noise + tinks */
+function debris(v: Voice, t: number, n: number, spread: number, g: number, wet = 0.3): void {
+  for (let i = 0; i < n; i++) {
+    const at = t + Math.pow(Math.random(), 1.3) * spread;
+    v.noise({ t: at, dur: rand(0.02, 0.07), g: g * rand(0.4, 1), a: 0.0005, wet, filter: bp(rand(1200, 6500), rand(2, 7)) });
+    if (Math.random() < 0.55) {
+      v.tone({ t: at, f: rand(1800, 6500), dur: rand(0.04, 0.16), g: g * rand(0.15, 0.4), a: 0.0005, wet, fm: { ratio: 2.3, index: 1, decay: 0.05 } });
+    }
+  }
+}
+function vent(v: Voice, t: number, dur: number, g: number, wet = 0.4, a = 0.02): void {
+  v.noise({ t, dur, g, a, wet, filter: [hp(2200), bp([5200, 2800], 0.6)] });
+  v.noise({ t, dur: dur * 0.8, g: g * 0.6, a, kind: 'pink', filter: bp([1800, 900], 0.8) });
+}
+function whoosh(v: Voice, t: number, dur: number, g: number, f0: number, f1: number, wet = 0.1): void {
+  v.noise({ t, dur, g, a: dur * 0.4, kind: 'pink', wet, filter: bp([f0, f1], 1.8) });
+}
+/** short vocal-ish grunt (formant filtered saw) */
+function grunt(v: Voice, t: number, f: number, dur: number, g: number): void {
+  for (const [ff, q] of [[700, 5], [1150, 6]] as const) {
+    v.tone({ t, type: 'sawtooth', f: [f, f * 0.7], dur, g, a: 0.015, filter: [{ type: 'bandpass', f: ff, q }] });
+  }
+  v.noise({ t, dur: dur * 0.8, g: g * 0.8, a: 0.02, kind: 'pink', filter: bp(900, 2) });
+}
+function glassCascade(v: Voice, t: number, n: number, spread: number, g: number): void {
+  v.grains(n, t, spread, 2500, 12500, g * 0.9, 0.5, 12);
+  v.tinkles(Math.floor(n * 0.45), t + 0.01, spread * 1.2, 3200, 11000, g * 0.5, 0.65);
+}
+
+export const SFX: Record<SfxName, SfxDef> = {
+  pulse_fire: {
+    gain: 0.9, minGap: 0.02,
+    run: (v) => {
+      click(v, 0, 0.7, 4200);
+      v.tone({ f: [2600, 520], dur: 0.09, g: 0.32, type: 'sawtooth', filter: lp([7000, 1500], 1), wet: 0.15 });
+      v.tone({ f: [1300, 320], dur: 0.06, g: 0.2, type: 'square', filter: lp(3000) });
+      v.tone({ f: [950, 200], dur: 0.14, g: 0.28, fm: { ratio: 2.01, index: 5, decay: 0.08 }, wet: 0.2 });
+      thump(v, 0, 150, 48, 0.17, 0.75);
+      v.noise({ dur: 0.12, g: 0.3, kind: 'pink', filter: lp([3200, 500]), wet: 0.2 });
+      // mechanical click of the action
+      click(v, 0.045, 0.28, 1900);
+      v.tone({ t: 0.045, f: 320, dur: 0.02, g: 0.12, type: 'square' });
+      v.noise({ t: 0.02, dur: 0.38, g: 0.11, kind: 'pink', filter: bp([2600, 900], 1), wet: 0.7 });
+    },
+  },
+  scatter_fire: {
+    gain: 1.0, minGap: 0.05,
+    run: (v) => {
+      click(v, 0, 0.9, 2600);
+      v.noise({ dur: 0.06, g: 0.8, filter: bp(2000, 0.7) });
+      v.noise({ dur: 0.6, g: 1.0, kind: 'brown', filter: lp([1900, 110]), wet: 0.4 });
+      v.noise({ dur: 0.38, g: 0.6, kind: 'pink', filter: lp([5200, 280]), wet: 0.5 });
+      thump(v, 0, 95, 30, 0.55, 1.0, 0.1);
+      v.tone({ f: [120, 40], dur: 0.32, g: 0.4, type: 'sawtooth', filter: lp(420), shape: 'soft' });
+      v.noise({ dur: 1.3, g: 0.28, kind: 'pink', filter: lp([2600, 200]), wet: 1 });
+      // pump action + steam vent
+      v.noise({ t: 0.27, dur: 0.4, g: 0.2, a: 0.03, filter: [hp(1800), bp([4200, 2400], 0.7)], wet: 0.3 });
+      v.tone({ t: 0.33, f: [210, 90], dur: 0.09, g: 0.3, type: 'square', filter: lp(900) });
+      v.noise({ t: 0.33, dur: 0.05, g: 0.45, filter: bp(900, 1.5) });
+      click(v, 0.34, 0.4, 2400);
+      v.tone({ t: 0.5, f: [260, 120], dur: 0.07, g: 0.25, type: 'square', filter: lp(1100) });
+      click(v, 0.5, 0.45, 3000);
+    },
+  },
+  lance_fire: {
+    gain: 1.0, minGap: 0.1,
+    run: (v) => {
+      v.tone({ f: [180, 1500], dur: 0.12, g: 0.22, type: 'sawtooth', filter: lp([500, 4000]) });
+      v.noise({ t: 0.01, dur: 0.03, g: 0.85, filter: hp(4000) });
+      v.tone({ t: 0.01, f: [9500, 3000], dur: 0.05, g: 0.2 });
+      thump(v, 0.02, 62, 36, 0.7, 1.0, 0.2);
+      v.tone({ t: 0.02, f: [58, 40], dur: 0.6, g: 0.4, type: 'sawtooth', filter: lp(380), shape: 'soft' });
+      v.noise({ t: 0.02, dur: 0.75, g: 0.9, kind: 'brown', filter: lp([650, 80]), wet: 0.3 });
+      v.tone({ t: 0.03, f: [3200, 1800], dur: 0.4, g: 0.12, wet: 0.7, fm: { ratio: 1.4, index: 3, decay: 0.3 } });
+      v.noise({ t: 0.05, dur: 1.1, g: 0.15, kind: 'pink', filter: bp([5000, 1500], 0.8), wet: 1 });
+    },
+  },
+  wrench_swing: {
+    gain: 0.8, minGap: 0.08,
+    run: (v) => {
+      whoosh(v, 0, 0.32, 0.38, 380, 2000, 0.12);
+      v.tone({ f: [320, 760], dur: 0.25, g: 0.04, a: 0.1 });
+      v.tone({ t: 0.03, f: [90, 140], dur: 0.2, g: 0.08, a: 0.08 });
+    },
+  },
+  wrench_hit: {
+    gain: 1.0,
+    run: (v) => {
+      click(v, 0, 0.8, 3000);
+      thump(v, 0, 125, 58, 0.14, 0.65);
+      ring(v, 0, rand(320, 380), 0.55, 0.32, 0.5);
+      ring(v, 0.005, rand(880, 960), 0.35, 0.18, 0.5);
+      v.tone({ f: [3200, 300], dur: 0.1, g: 0.2, type: 'sawtooth', filter: lp([6000, 800]) });
+      v.noise({ dur: 0.18, g: 0.35, filter: bp([8000, 2000], 0.8), shape: 'hard', wet: 0.2 });
+      debris(v, 0.02, 4, 0.2, 0.15);
+    },
+  },
+  wrench_charge: {
+    gain: 0.85,
+    run: (v) => {
+      v.tone({ f: [110, 880], dur: 0.9, a: 0.6, g: 0.22, type: 'sawtooth', filter: lp([400, 3200], 1.2), wet: 0.2 });
+      v.tone({ f: [320, 1800], dur: 0.9, a: 0.6, g: 0.1, wet: 0.2, fm: { ratio: 3, index: 1, decay: 0.9 } });
+      v.noise({ dur: 0.9, a: 0.7, g: 0.12, filter: hp([2000, 8000]), shape: 'hard' });
+      for (let i = 0; i < 9; i++) v.noise({ t: 0.25 + i * 0.07, dur: 0.012, g: 0.1, filter: bp(rand(4000, 9000), 3) });
+    },
+  },
+  wrench_release: {
+    gain: 1.0,
+    run: (v) => {
+      thump(v, 0, 190, 38, 0.45, 1.0, 0.15);
+      v.noise({ dur: 0.28, g: 0.6, filter: bp([6500, 900], 0.8), shape: 'hard', wet: 0.3 });
+      v.tone({ f: [2600, 90], dur: 0.17, g: 0.3, type: 'sawtooth', filter: lp([5000, 400]) });
+      ring(v, 0, 240, 0.8, 0.25, 0.7);
+      v.noise({ dur: 0.35, g: 0.45, kind: 'brown', filter: lp([1600, 120]), wet: 0.4 });
+      v.noise({ t: 0.04, dur: 0.9, g: 0.12, kind: 'pink', filter: bp([4500, 1500]), wet: 1 });
+    },
+  },
+  weapon_switch: {
+    gain: 0.8, minGap: 0.05,
+    run: (v) => {
+      click(v, 0, 0.5, 2200);
+      v.tone({ f: [180, 90], dur: 0.04, g: 0.2, type: 'square', filter: lp(900) });
+      whoosh(v, 0.01, 0.12, 0.1, 900, 1600);
+      click(v, 0.095, 0.42, 3600);
+      v.tone({ t: 0.095, f: [900, 600], dur: 0.03, g: 0.08 });
+      thump(v, 0.095, 110, 60, 0.06, 0.2);
+    },
+  },
+  overheat: {
+    gain: 0.8,
+    run: (v) => {
+      v.noise({ dur: 0.6, a: 0.02, g: 0.26, filter: [hp(3000), bp([6500, 3500], 0.7)], wet: 0.2 });
+      v.tone({ f: 1850, dur: 0.09, g: 0.14, type: 'square', filter: lp(3500), fixed: true });
+      v.tone({ t: 0.15, f: 1850, dur: 0.09, g: 0.14, type: 'square', filter: lp(3500), fixed: true });
+      v.tone({ f: [900, 300], dur: 0.45, g: 0.1, type: 'sawtooth', filter: lp(1200) });
+      for (let i = 0; i < 6; i++) click(v, 0.05 + i * 0.07, 0.1, rand(3500, 7000));
+    },
+  },
+  impact_metal: {
+    gain: 0.9,
+    run: (v) => {
+      click(v, 0, 0.7, 3500);
+      ring(v, 0, rand(600, 1200), 0.6, 0.3, 0.5);
+      thump(v, 0, 160, 80, 0.07, 0.35);
+      v.tone({ t: 0.01, f: rand(4000, 7000), dur: 0.08, g: 0.1, wet: 0.3 });
+      debris(v, 0.03, 2, 0.15, 0.08);
+    },
+  },
+  impact_wall: {
+    gain: 0.85,
+    run: (v) => {
+      thump(v, 0, 230, 70, 0.13, 0.6);
+      v.noise({ dur: 0.16, g: 0.6, kind: 'pink', filter: lp([3200, 300]), wet: 0.15 });
+      click(v, 0, 0.3, 4200);
+      debris(v, 0.04, 4, 0.25, 0.1);
+    },
+  },
+  impact_glass: {
+    gain: 0.9,
+    run: (v) => {
+      v.noise({ dur: 0.035, g: 0.55, filter: bp(6200, 1.5) });
+      thump(v, 0, 300, 120, 0.05, 0.2);
+      glassCascade(v, 0.01, 10, 0.3, 0.4);
+    },
+  },
+  enemy_hit: {
+    gain: 0.95, minGap: 0.025,
+    run: (v) => {
+      click(v, 0, 0.55, 2600);
+      thump(v, 0, 210, 80, 0.1, 0.5);
+      v.tone({ t: 0, f: rand(1300, 1500), dur: 0.25, g: 0.2, wet: 0.3, fm: { ratio: 1.6, index: 3, decay: 0.12 } });
+      v.noise({ dur: 0.09, g: 0.15, filter: bp(6000, 1.2), shape: 'hard' });
+      v.noise({ t: 0.02, dur: 0.08, g: 0.2, filter: bp([3000, 1200], 2) });
+    },
+  },
+  enemy_part_break: {
+    gain: 1.0,
+    run: (v) => {
+      thump(v, 0, 300, 65, 0.15, 0.6);
+      v.noise({ dur: 0.26, g: 0.6, filter: lp([5200, 700]), shape: 'hard', wet: 0.2 });
+      for (let i = 0; i < 6; i++) v.noise({ t: rand(0.01, 0.18), dur: 0.03, g: 0.4, filter: bp(rand(700, 2400), 3), shape: 'hard' });
+      ring(v, 0.02, rand(500, 800), 0.4, 0.2, 0.5);
+      v.noise({ t: 0.03, dur: 0.14, g: 0.15, filter: bp(7000, 1), shape: 'crush' });
+      debris(v, 0.05, 6, 0.35, 0.12);
+    },
+  },
+  enemy_die: {
+    gain: 1.0,
+    run: (v) => {
+      click(v, 0, 0.7, 2500);
+      thump(v, 0, 160, 36, 0.38, 0.85, 0.1);
+      v.noise({ dur: 0.34, g: 0.6, filter: lp([6000, 500]), shape: 'hard', wet: 0.25 });
+      for (let i = 0; i < 9; i++) v.noise({ t: rand(0.01, 0.3), dur: 0.035, g: 0.35, filter: bp(rand(500, 2800), 3), shape: 'hard' });
+      v.tone({ f: [820, 55], dur: 0.55, g: 0.18, type: 'sawtooth', filter: lp([2600, 200]), wet: 0.2 });
+      ring(v, 0.02, rand(300, 520), 0.7, 0.2, 0.6);
+      v.noise({ t: 0.05, dur: 0.6, g: 0.1, kind: 'brown', filter: lp(700), wet: 0.5 });
+      debris(v, 0.08, 11, 0.7, 0.14, 0.4);
+    },
+  },
+  enemy_alert: {
+    gain: 0.8, precise: true,
+    run: (v) => {
+      const f = rand(0.96, 1.04);
+      v.tone({ f: 880 * f, dur: 0.1, g: 0.2, type: 'square', filter: lp(3200), wet: 0.3, fixed: true, a: 0.004 });
+      v.tone({ t: 0.11, f: 1175 * f, dur: 0.1, g: 0.2, type: 'square', filter: lp(3200), wet: 0.3, fixed: true, a: 0.004 });
+      v.tone({ t: 0.22, f: 1568 * f, dur: 0.16, g: 0.2, type: 'square', filter: lp(3400), wet: 0.4, fixed: true, a: 0.004 });
+      v.noise({ dur: 0.38, g: 0.04, filter: bp(3000, 3), wet: 0.3 });
+    },
+  },
+  cryo_break: {
+    gain: 1.15,
+    run: (v) => {
+      // crack
+      v.noise({ dur: 0.045, g: 1.0, a: 0.0004, filter: [hp(3000), bp(5200, 0.6)] });
+      v.tone({ f: [7500, 2200], dur: 0.07, g: 0.3 });
+      click(v, 0, 0.8, 6000);
+      // shatter cascade
+      v.grains(46, 0.01, 0.75, 2500, 13000, 0.34, 0.55, 14, 1.4);
+      v.tinkles(18, 0.02, 0.95, 3200, 11500, 0.2, 0.7, 1.5);
+      v.tinkles(6, 0.0, 0.2, 5000, 12000, 0.22, 0.6);
+      // low impact
+      thump(v, 0.005, 115, 36, 0.5, 0.95, 0.1);
+      v.noise({ dur: 0.32, g: 0.7, kind: 'brown', filter: lp([850, 90]), wet: 0.3 });
+      v.noise({ t: 0.01, dur: 0.2, g: 0.35, kind: 'pink', filter: lp([4000, 400]) });
+      // icy creak under the break
+      v.tone({ t: 0.02, f: [1500, 380], dur: 0.25, g: 0.1, wet: 0.5, fm: { ratio: 2.7, index: 4, decay: 0.2 } });
+      // long bright tail
+      v.noise({ t: 0.05, dur: 2.2, a: 0.06, g: 0.13, filter: [hp(5000), bp([10000, 5000], 0.5)], wet: 1 });
+      v.noise({ t: 0.05, dur: 1.5, a: 0.04, g: 0.1, kind: 'pink', filter: bp([4200, 2800], 0.8), wet: 1 });
+      v.tinkles(8, 0.4, 1.4, 4500, 10500, 0.07, 1, 1);
+    },
+  },
+  freeze: {
+    gain: 0.9,
+    run: (v) => {
+      v.noise({ dur: 0.7, a: 0.15, g: 0.16, filter: hp([5000, 8500]), wet: 0.5 });
+      v.tinkles(14, 0.02, 0.6, 3000, 9500, 0.16, 0.7, 0.7);
+      v.tone({ f: [260, 130], dur: 0.45, g: 0.2, a: 0.05, wet: 0.3, shape: 'soft' });
+      v.tone({ f: [2200, 4400], dur: 0.5, g: 0.06, a: 0.2, wet: 0.7, fm: { ratio: 1.5, index: 1.5, decay: 0.4 } });
+      for (let i = 0; i < 14; i++) click(v, rand(0.05, 0.6), 0.14, rand(3000, 7500));
+    },
+  },
+  canister_burst: {
+    gain: 1.05,
+    run: (v) => {
+      v.noise({ dur: 0.05, g: 0.7, filter: bp(2500, 0.8) });
+      v.noise({ dur: 0.95, g: 0.9, kind: 'brown', filter: lp([2600, 90]), wet: 0.4 });
+      thump(v, 0, 85, 28, 0.7, 1.0, 0.1);
+      vent(v, 0, 1.7, 0.34, 0.5);
+      ring(v, 0.01, 190, 0.9, 0.25, 0.6);
+      debris(v, 0.04, 8, 0.6, 0.12);
+      v.noise({ t: 0.1, dur: 1.4, g: 0.1, filter: bp([9000, 5000], 0.5), wet: 1 });
+    },
+  },
+  explosion: {
+    gain: 1.1,
+    run: (v) => {
+      v.noise({ dur: 0.07, g: 0.9, filter: bp(2200, 0.6) });
+      v.noise({ dur: 1.5, g: 1.0, kind: 'brown', filter: lp([3200, 55]), wet: 0.5 });
+      thump(v, 0, 72, 22, 1.3, 1.1, 0.15);
+      v.noise({ dur: 1.0, g: 0.6, kind: 'pink', filter: lp([6500, 180]), wet: 0.6 });
+      v.tone({ t: 0.03, f: [140, 40], dur: 0.6, g: 0.3, type: 'sawtooth', filter: lp(350), shape: 'soft' });
+      debris(v, 0.12, 16, 1.2, 0.14, 0.5);
+      v.noise({ t: 0.2, dur: 2.4, a: 0.2, g: 0.35, kind: 'brown', filter: lp(220), wet: 1 });
+    },
+  },
+  glass_shatter: {
+    gain: 1.0,
+    run: (v) => {
+      v.noise({ dur: 0.04, g: 0.8, filter: [hp(3000), bp(5500, 0.7)] });
+      click(v, 0, 0.5, 6500);
+      thump(v, 0, 260, 110, 0.07, 0.25);
+      glassCascade(v, 0.01, 34, 0.7, 0.34);
+      v.noise({ t: 0.05, dur: 1.2, a: 0.04, g: 0.07, filter: bp([9500, 5500], 0.6), wet: 1 });
+    },
+  },
+  light_pop: {
+    gain: 0.85,
+    run: (v) => {
+      v.noise({ dur: 0.025, g: 0.9, filter: bp(1600, 0.8) });
+      thump(v, 0, 320, 100, 0.06, 0.4);
+      v.tone({ f: [2200, 200], dur: 0.1, g: 0.14, type: 'sawtooth', filter: lp(3500) });
+      for (let i = 0; i < 4; i++) v.noise({ t: 0.03 + i * 0.045, dur: 0.02, g: 0.22, filter: bp(rand(5000, 9000), 4), shape: 'hard' });
+      v.tinkles(4, 0.03, 0.2, 3500, 8000, 0.1, 0.5);
+      v.noise({ t: 0.02, dur: 0.3, g: 0.1, kind: 'pink', filter: bp(2500, 2), wet: 0.4 });
+    },
+  },
+  pickup_health: {
+    gain: 0.8, precise: true,
+    run: (v) => {
+      v.tone({ f: 1568, dur: 0.28, g: 0.26, wet: 0.45, fm: { ratio: 2, index: 0.8, decay: 0.1 } });
+      v.tone({ t: 0.07, f: 2093, dur: 0.38, g: 0.26, wet: 0.5, fm: { ratio: 2, index: 0.8, decay: 0.1 } });
+      v.tone({ t: 0.13, f: 3136, dur: 0.4, g: 0.08, wet: 0.6 });
+      v.noise({ dur: 0.012, g: 0.2, filter: hp(6000) });
+    },
+  },
+  pickup_ammo: {
+    gain: 0.85,
+    run: (v) => {
+      click(v, 0, 0.55, 2000);
+      v.tone({ f: [240, 120], dur: 0.04, g: 0.2, type: 'square', filter: lp(1200) });
+      v.tone({ t: 0.05, f: 1760, dur: 0.18, g: 0.2, wet: 0.4, fm: { ratio: 2.5, index: 0.6, decay: 0.08 } });
+      v.tone({ t: 0.09, f: 2637, dur: 0.22, g: 0.14, wet: 0.5 });
+    },
+  },
+  pickup_key: {
+    gain: 0.85, precise: true,
+    run: (v) => {
+      [1319, 1568, 2093, 2637].forEach((f, i) => {
+        v.tone({ t: i * 0.075, f, dur: 0.5, g: 0.2, wet: 0.7, fm: { ratio: 2, index: 1, decay: 0.12 } });
+      });
+      v.tone({ t: 0.3, f: 3951, dur: 0.8, g: 0.08, wet: 0.9 });
+      v.noise({ t: 0.2, dur: 0.6, a: 0.05, g: 0.05, filter: hp(7000), wet: 0.8 });
+    },
+  },
+  pickup_weapon: {
+    gain: 0.95,
+    run: (v) => {
+      thump(v, 0, 130, 55, 0.25, 0.7);
+      click(v, 0, 0.6, 2500);
+      v.tone({ t: 0.02, f: [110, 440], dur: 0.45, g: 0.18, type: 'sawtooth', filter: lp([500, 3000]), a: 0.2, wet: 0.2 });
+      [880, 1175, 1568].forEach((f, i) => v.tone({ t: 0.12 + i * 0.07, f, dur: 0.5, g: 0.18, wet: 0.6, fm: { ratio: 2, index: 1.2, decay: 0.15 } }));
+      v.tone({ t: 0.04, f: [300, 90], dur: 0.06, g: 0.2, type: 'square', filter: lp(1100) });
+      click(v, 0.07, 0.4, 3600);
+    },
+  },
+  door_open: {
+    gain: 0.95,
+    run: (v) => {
+      // latch clunk
+      thump(v, 0, 105, 45, 0.25, 0.8);
+      v.noise({ dur: 0.08, g: 0.6, filter: bp(700, 1.2) });
+      // hydraulic hiss + servo
+      v.noise({ t: 0.05, dur: 1.0, a: 0.04, g: 0.34, filter: [hp(2200), bp([5200, 2400], 0.6)], wet: 0.3 });
+      v.noise({ t: 0.05, dur: 0.7, a: 0.05, g: 0.3, kind: 'pink', filter: bp([900, 550], 1.5) });
+      v.tone({ t: 0.06, f: [120, 230], dur: 1.1, g: 0.1, type: 'sawtooth', filter: lp(900), a: 0.1, wet: 0.2 });
+      v.tone({ t: 0.06, f: [240, 460], dur: 1.1, g: 0.04, a: 0.1 });
+      for (let i = 0; i < 5; i++) click(v, 0.2 + i * 0.17, 0.12, rand(1200, 2500));
+      // end stop
+      thump(v, 1.15, 75, 32, 0.34, 1.0, 0.2);
+      v.noise({ t: 1.15, dur: 0.22, g: 0.55, kind: 'pink', filter: lp([1400, 200]), wet: 0.5 });
+      ring(v, 1.15, 150, 0.7, 0.18, 0.7);
+    },
+  },
+  door_locked: {
+    gain: 0.8, minGap: 0.2,
+    run: (v) => {
+      v.tone({ f: 130, dur: 0.12, g: 0.28, type: 'square', filter: lp(1500), fixed: true, a: 0.005, shape: 'soft' });
+      v.tone({ f: 138, dur: 0.12, g: 0.2, type: 'sawtooth', filter: lp(1500), fixed: true, a: 0.005 });
+      v.tone({ t: 0.16, f: 130, dur: 0.2, g: 0.28, type: 'square', filter: lp(1400), fixed: true, a: 0.005, shape: 'soft' });
+      v.tone({ t: 0.16, f: 138, dur: 0.2, g: 0.2, type: 'sawtooth', filter: lp(1400), fixed: true, a: 0.005 });
+      click(v, 0, 0.35, 1500);
+      thump(v, 0.16, 100, 60, 0.1, 0.3);
+    },
+  },
+  jump: {
+    gain: 0.7, minGap: 0.1,
+    run: (v) => {
+      thump(v, 0, 130, 70, 0.08, 0.3);
+      v.noise({ dur: 0.15, g: 0.2, kind: 'pink', filter: bp([300, 1300], 1.2) });
+      click(v, 0, 0.1, 2200);
+    },
+  },
+  land: {
+    gain: 0.8, minGap: 0.1,
+    run: (v) => {
+      thump(v, 0, 105, 50, 0.13, 0.55);
+      v.noise({ dur: 0.12, g: 0.35, kind: 'pink', filter: lp([800, 200]) });
+      click(v, 0, 0.18, 2500);
+      v.tone({ t: 0.01, f: rand(900, 1500), dur: 0.1, g: 0.05, fm: { ratio: 2.4, index: 2, decay: 0.05 }, wet: 0.3 });
+    },
+  },
+  land_heavy: {
+    gain: 1.0,
+    run: (v) => {
+      thump(v, 0, 85, 30, 0.38, 0.95, 0.1);
+      v.noise({ dur: 0.32, g: 0.6, kind: 'brown', filter: lp([1300, 100]), wet: 0.2 });
+      ring(v, 0.005, 260, 0.45, 0.22, 0.5);
+      click(v, 0, 0.4, 2300);
+      grunt(v, 0.06, 135, 0.24, 0.1);
+      debris(v, 0.05, 3, 0.2, 0.08);
+    },
+  },
+  dash: {
+    gain: 0.9, minGap: 0.1,
+    run: (v) => {
+      whoosh(v, 0, 0.38, 0.5, 700, 3400, 0.2);
+      v.noise({ dur: 0.34, g: 0.4, kind: 'pink', filter: lp([1100, 260]) });
+      thump(v, 0, 230, 62, 0.16, 0.45);
+      v.noise({ dur: 0.3, g: 0.12, filter: hp(5000), a: 0.04 });
+    },
+  },
+  gravlift: {
+    gain: 0.9,
+    run: (v) => {
+      v.tone({ f: [80, 270], dur: 1.2, a: 0.35, g: 0.28, type: 'sawtooth', filter: lp([300, 1600]), wet: 0.4 });
+      v.tone({ f: [160, 540], dur: 1.2, a: 0.35, g: 0.12, wet: 0.5, fm: { ratio: 2, index: 1.5, decay: 1.2 } });
+      whoosh(v, 0, 1.2, 0.3, 300, 2000, 0.3);
+      thump(v, 0, 110, 40, 0.3, 0.6);
+      v.tone({ t: 0.3, f: [1200, 3200], dur: 0.9, a: 0.4, g: 0.05, wet: 0.8 });
+    },
+  },
+  footstep: {
+    gain: 0.6,
+    run: (v) => {
+      thump(v, 0, rand(130, 175), 65, 0.09, 0.5);
+      v.noise({ dur: 0.07, g: 0.4, kind: 'pink', filter: lp(rand(600, 1100)) });
+      click(v, rand(0, 0.01), rand(0.1, 0.24), rand(1800, 3000));
+      v.tone({ t: 0.005, f: rand(700, 1400), dur: 0.06, g: 0.025, fm: { ratio: 2.7, index: 1.5, decay: 0.03 }, wet: 0.3 });
+    },
+  },
+  player_hurt: {
+    gain: 1.0, minGap: 0.08,
+    run: (v) => {
+      thump(v, 0, 160, 48, 0.22, 0.85);
+      v.noise({ dur: 0.11, g: 0.4, filter: bp(1500, 0.8) });
+      v.noise({ dur: 0.2, g: 0.3, kind: 'pink', filter: lp([2200, 300]), shape: 'soft' });
+      grunt(v, 0.02, 150, 0.22, 0.14);
+      v.tone({ t: 0.03, f: 3300, dur: 0.9, a: 0.03, g: 0.035, wet: 0.3, fixed: true });
+    },
+  },
+  player_die: {
+    gain: 1.0,
+    run: (v) => {
+      thump(v, 0, 120, 22, 1.5, 0.95, 0.2);
+      v.noise({ dur: 1.2, g: 0.6, kind: 'brown', filter: lp([1600, 70]), wet: 0.4 });
+      grunt(v, 0.02, 130, 0.45, 0.14);
+      v.tone({ t: 0.1, f: 880, dur: 1.8, a: 0.15, g: 0.07, wet: 0.7, filter: lp([4000, 500]), fixed: true });
+      v.noise({ t: 0.1, dur: 1.6, g: 0.12, kind: 'pink', filter: lp([4000, 150]), wet: 0.8 });
+    },
+  },
+  shield_hit: {
+    gain: 0.9, minGap: 0.04,
+    run: (v) => {
+      v.tone({ f: [1300, 520], dur: 0.3, g: 0.22, wet: 0.4, fm: { ratio: 1.5, index: 4, decay: 0.2 } });
+      v.noise({ dur: 0.22, g: 0.3, filter: bp([7000, 3500], 1.2), shape: 'hard', wet: 0.2 });
+      v.tone({ f: 150, dur: 0.3, g: 0.3, type: 'sawtooth', filter: lp(700), shape: 'soft' });
+      v.tone({ f: [3800, 400], dur: 0.1, g: 0.14, type: 'sawtooth', filter: lp(5000) });
+      thump(v, 0, 190, 80, 0.12, 0.35);
+      for (let i = 0; i < 5; i++) click(v, rand(0, 0.2), 0.12, rand(5000, 9000));
+    },
+  },
+  wasp_charge: {
+    gain: 0.85,
+    run: (v) => {
+      v.tone({ f: [420, 2500], dur: 0.55, a: 0.45, g: 0.2, type: 'sawtooth', filter: bp([800, 3500], 3), wet: 0.3 });
+      v.tone({ f: [800, 3600], dur: 0.55, a: 0.45, g: 0.1, wet: 0.2, fm: { ratio: 2, index: 1, decay: 0.5 } });
+      v.noise({ dur: 0.5, a: 0.4, g: 0.06, filter: hp(4500) });
+    },
+  },
+  wasp_fire: {
+    gain: 0.85, minGap: 0.03,
+    run: (v) => {
+      click(v, 0, 0.4, 4500);
+      v.tone({ f: [2800, 300], dur: 0.12, g: 0.3, type: 'sawtooth', filter: lp([6000, 800]), wet: 0.2 });
+      v.tone({ f: [1900, 600], dur: 0.16, g: 0.16, wet: 0.2, fm: { ratio: 2, index: 5, decay: 0.1 } });
+      thump(v, 0, 210, 70, 0.1, 0.45);
+      v.noise({ dur: 0.25, g: 0.07, filter: bp([5000, 2500], 1), wet: 0.6 });
+    },
+  },
+  bulwark_windup: {
+    gain: 1.0,
+    run: (v) => {
+      v.tone({ f: [48, 170], dur: 1.1, a: 0.85, g: 0.4, type: 'sawtooth', filter: lp([200, 1000], 1.5), shape: 'soft', wet: 0.2 });
+      v.tone({ f: [45, 70], dur: 1.1, a: 0.7, g: 0.5 });
+      v.noise({ dur: 1.1, a: 0.85, g: 0.3, kind: 'pink', filter: bp([200, 1600], 1.5), wet: 0.2 });
+      for (let i = 0; i < 6; i++) {
+        const t = 0.1 + i * 0.16 - i * i * 0.008;
+        click(v, t, 0.2 + i * 0.05, rand(900, 1800));
+        thump(v, t, 120, 60, 0.07, 0.25 + i * 0.05);
+      }
+      ring(v, 0.6, 130, 0.5, 0.1, 0.6);
+    },
+  },
+  bulwark_slam: {
+    gain: 1.15,
+    run: (v) => {
+      v.noise({ dur: 0.05, g: 0.7, filter: bp(1800, 0.8) });
+      thump(v, 0, 92, 24, 1.0, 1.1, 0.2);
+      v.noise({ dur: 0.9, g: 0.9, kind: 'brown', filter: lp([1600, 55]), wet: 0.5 });
+      v.tone({ f: 140, dur: 1.2, g: 0.35, wet: 0.7, fm: { ratio: 2.4, index: 5, decay: 0.8 } });
+      v.tone({ f: 330, dur: 0.8, g: 0.18, wet: 0.7, fm: { ratio: 3.1, index: 3, decay: 0.5 } });
+      debris(v, 0.06, 10, 0.6, 0.13);
+      v.noise({ t: 0.05, dur: 1.6, a: 0.1, g: 0.3, kind: 'brown', filter: lp(240), wet: 1 });
+    },
+  },
+  bulwark_stomp: {
+    gain: 1.0, minGap: 0.1,
+    run: (v) => {
+      thump(v, 0, 100, 36, 0.5, 0.95, 0.1);
+      v.noise({ dur: 0.35, g: 0.6, kind: 'brown', filter: lp([950, 80]), wet: 0.3 });
+      ring(v, 0.005, 170, 0.55, 0.22, 0.6);
+      click(v, 0, 0.45, 1800);
+      debris(v, 0.04, 3, 0.2, 0.07);
+    },
+  },
+  strider_laser: {
+    gain: 0.85,
+    run: (v) => {
+      // charge hum: detuned saw pair + shimmering whine
+      v.tone({ f: [180, 330], dur: 1.2, a: 0.2, g: 0.16, type: 'sawtooth', filter: lp([800, 2200], 2), wet: 0.4, detune: -6 });
+      v.tone({ f: [182, 334], dur: 1.2, a: 0.2, g: 0.16, type: 'sawtooth', filter: lp([800, 2200], 2), wet: 0.4, detune: 7 });
+      v.tone({ f: [1100, 2300], dur: 1.2, a: 0.3, g: 0.07, vib: { rate: 9, depth: 0.012 }, wet: 0.5 });
+      v.noise({ dur: 1.2, a: 0.5, g: 0.06, filter: hp([4000, 8000]), shape: 'hard' });
+      v.tone({ f: 60, dur: 1.2, a: 0.4, g: 0.25 });
+    },
+  },
+  strider_fire: {
+    gain: 1.0,
+    run: (v) => {
+      v.noise({ dur: 0.025, g: 0.7, filter: hp(4000) });
+      v.tone({ f: [4200, 700], dur: 0.35, g: 0.22, type: 'sawtooth', filter: lp([8000, 1200]), wet: 0.4 });
+      v.tone({ f: [3000, 1600], dur: 0.4, g: 0.14, wet: 0.5, fm: { ratio: 1.5, index: 4, decay: 0.25 } });
+      thump(v, 0, 140, 42, 0.3, 0.85, 0.1);
+      v.noise({ t: 0.02, dur: 0.5, g: 0.25, kind: 'pink', filter: lp([5000, 400]), wet: 0.6 });
+      v.noise({ t: 0.03, dur: 0.9, g: 0.08, filter: bp([8000, 4000], 0.6), wet: 1 });
+    },
+  },
+  enemy_projectile_impact: {
+    gain: 0.9, minGap: 0.02,
+    run: (v) => {
+      v.noise({ dur: 0.12, g: 0.5, filter: bp([4500, 1500], 1), shape: 'hard', wet: 0.2 });
+      thump(v, 0, 420, 100, 0.13, 0.5);
+      v.noise({ t: 0.01, dur: 0.18, g: 0.15, filter: hp(7000) });
+      v.tone({ f: [2600, 300], dur: 0.12, g: 0.15, type: 'sawtooth', filter: lp(4000) });
+      for (let i = 0; i < 4; i++) click(v, rand(0.02, 0.15), 0.12, rand(4500, 9000));
+    },
+  },
+  chain_up: {
+    gain: 0.85, precise: true,
+    run: (v) => {
+      v.tone({ f: 880, dur: 0.55, g: 0.24, wet: 0.5, fm: { ratio: 2, index: 1.5, decay: 0.15 } });
+      v.tone({ t: 0.05, f: 1319, dur: 0.6, g: 0.22, wet: 0.6, fm: { ratio: 2, index: 1.5, decay: 0.15 } });
+      v.tone({ t: 0.05, f: 1760, dur: 0.4, g: 0.1, wet: 0.5 });
+      v.noise({ dur: 0.18, a: 0.14, g: 0.12, filter: hp([3500, 9000]) });
+      thump(v, 0, 140, 70, 0.1, 0.3);
+    },
+  },
+  overclock: {
+    gain: 1.0,
+    run: (v) => {
+      v.tone({ f: [90, 900], dur: 0.9, a: 0.5, g: 0.25, type: 'sawtooth', filter: lp([300, 5000], 1.5), wet: 0.4 });
+      v.tone({ f: [55, 220], dur: 0.9, a: 0.4, g: 0.35 });
+      whoosh(v, 0, 0.9, 0.3, 400, 5000, 0.4);
+      thump(v, 0.85, 90, 32, 0.5, 0.9, 0.3);
+      [523, 784, 1047, 1568].forEach((f, i) => v.tone({ t: 0.85 + i * 0.035, f, dur: 0.9, g: 0.14, wet: 0.7, type: 'sawtooth', filter: lp(5000) }));
+      for (let i = 0; i < 18; i++) click(v, rand(0.1, 0.9), 0.12, rand(4000, 9000));
+      v.noise({ t: 0.85, dur: 0.8, g: 0.2, filter: [hp(3000)], wet: 0.8 });
+    },
+  },
+  lockdown_alarm: {
+    gain: 0.85, precise: true,
+    run: (v) => {
+      for (let i = 0; i < 3; i++) {
+        const t = i * 0.68;
+        v.tone({ t, f: [392, 440], dur: 0.58, a: 0.03, rel: 0.1, g: 0.2, type: 'sawtooth', filter: lp(1700, 1), shape: 'soft', wet: 0.35, detune: -8, sweep: 0.5 });
+        v.tone({ t, f: [392, 440], dur: 0.58, a: 0.03, rel: 0.1, g: 0.2, type: 'sawtooth', filter: lp(1700, 1), shape: 'soft', wet: 0.35, detune: 9, sweep: 0.5 });
+        v.tone({ t, f: 196, dur: 0.58, a: 0.03, rel: 0.1, g: 0.16, type: 'square', filter: lp(600), wet: 0.2 });
+        v.noise({ t, dur: 0.5, a: 0.03, rel: 0.1, g: 0.03, kind: 'pink', filter: bp(1200, 1) });
+      }
+    },
+  },
+  boss_slam: {
+    gain: 1.2,
+    run: (v) => {
+      v.noise({ dur: 0.06, g: 0.8, filter: bp(1500, 0.7) });
+      thump(v, 0, 72, 18, 1.8, 1.2, 0.3);
+      v.noise({ dur: 1.6, g: 1.0, kind: 'brown', filter: lp([2200, 45]), wet: 0.6 });
+      v.tone({ f: 90, dur: 1.8, g: 0.35, wet: 0.8, fm: { ratio: 2.5, index: 6, decay: 1.2 } });
+      v.tone({ t: 0.02, f: 220, dur: 1.2, g: 0.2, wet: 0.8, fm: { ratio: 3.3, index: 4, decay: 0.8 } });
+      debris(v, 0.1, 20, 1.5, 0.15, 0.5);
+      v.noise({ t: 0.3, dur: 2.8, a: 0.4, g: 0.35, kind: 'brown', filter: lp(180), wet: 1 });
+      v.tinkles(8, 0.2, 1.5, 2500, 7000, 0.07, 0.8);
+    },
+  },
+  ui_click: {
+    gain: 0.7, precise: true, minGap: 0.03,
+    run: (v) => {
+      v.tone({ f: 1900, dur: 0.035, g: 0.2, fixed: true });
+      v.noise({ dur: 0.012, g: 0.1, filter: bp(4500, 1) });
+    },
+  },
+  ui_confirm: {
+    gain: 0.75, precise: true,
+    run: (v) => {
+      v.tone({ f: 880, dur: 0.18, g: 0.2, wet: 0.3, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
+      v.tone({ t: 0.07, f: 1320, dur: 0.3, g: 0.2, wet: 0.4, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
+    },
+  },
+  spark_chirp: {
+    gain: 0.8,
+    run: (v) => {
+      const notes = [1.0, 1.26, 0.84, 1.5, 1.12].slice(0, 4 + Math.floor(Math.random() * 2));
+      let t = 0;
+      for (const n of notes) {
+        const f = 1100 * n * rand(0.97, 1.03);
+        const d = rand(0.045, 0.085);
+        v.tone({ t, f: [f * rand(0.8, 1.1), f * rand(1.0, 1.3)], dur: d, g: 0.2, type: 'square', filter: bp(2200, 1.2), shape: 'crush', a: 0.003, wet: 0.2 });
+        t += d + rand(0.01, 0.04);
+      }
+      v.noise({ dur: t, g: 0.03, filter: bp(3500, 2), shape: 'crush' });
+    },
+  },
+  lullaby_voice: {
+    gain: 0.7, precise: true,
+    run: (v) => {
+      // breathy formant pad: two detuned saws -> three vowel formants, slow vibrato, breath noise
+      const f0 = 311;
+      const formants: Array<[number, number, number]> = [[750, 8, 1], [1150, 9, 0.6], [2800, 10, 0.25]];
+      for (const [ff, q, g] of formants) {
+        for (const [mul, det] of [[1, -9], [1, 8], [1.2, 3]] as const) {
+          v.tone({
+            f: f0 * mul, dur: 1.6, a: 0.45, rel: 0.7, g: 0.1 * g, type: 'sawtooth', detune: det, wet: 0.8,
+            filter: [{ type: 'bandpass', f: ff, q }], vib: { rate: 5.2, depth: 0.006 }, fixed: true,
+          });
+        }
+      }
+      v.noise({ dur: 1.6, a: 0.5, rel: 0.7, g: 0.07, kind: 'pink', filter: [bp(1500, 1.5), hp(500)], wet: 0.8 });
+      v.noise({ dur: 1.6, a: 0.5, rel: 0.7, g: 0.04, filter: bp(3600, 3), wet: 0.9 });
+    },
+  },
+};

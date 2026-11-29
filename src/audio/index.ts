@@ -1,0 +1,305 @@
+// CRYO-BREAK audio engine: pure Web Audio, everything synthesized (no sample files).
+// Public API: `audio` singleton. See DESIGN.md section 8.
+import type { PlayOpts, ReverbKind, SfxName, Vec3 } from './types';
+import { NoiseBank, Voice, clamp, dbToGain, lerp } from './synth';
+import { SFX } from './sfx';
+import { Reverb } from './reverb';
+import { Music } from './music';
+import { Ambience } from './ambience';
+
+export type { Vec3, SfxName, PlayOpts } from './types';
+
+const MAX_VOICES = 48;
+/** -1 dBFS ceiling */
+const CEILING = 0.891;
+
+interface ActiveVoice {
+  voice: Voice;
+  out: GainNode;
+  send: GainNode;
+  tail: AudioNode[];
+  end: number;
+}
+
+class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private initPromise: Promise<void> | null = null;
+  private isReady = false;
+
+  private masterIn!: GainNode;
+  private slowLp!: BiquadFilterNode;
+  private duckBus!: GainNode;
+  private sfxBus!: GainNode;
+  private musicBus!: GainNode;
+  private ambBus!: GainNode;
+  private reverbSend!: GainNode;
+  private reverb!: Reverb;
+  private noises!: NoiseBank;
+  private music!: Music;
+  private ambience!: Ambience;
+
+  private voices: ActiveVoice[] = [];
+  private lastPlayed = new Map<SfxName, number>();
+
+  private vol = { master: 1, music: 0.8, sfx: 1 };
+  private listenerPos: Vec3 = { x: 0, y: 0, z: 0 };
+  private timePitch = 1;
+  private wantMusic = false;
+  private wantAmbience = false;
+  private intensity = 0;
+  private pendingReverb: ReverbKind = 'corridor';
+
+  get ready(): boolean {
+    return this.isReady;
+  }
+
+  init(): Promise<void> {
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = this.doInit().catch((err) => {
+      this.initPromise = null; // allow retry
+      console.warn('[audio] init failed', err);
+    });
+    return this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const Ctor: typeof AudioContext | undefined =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) throw new Error('Web Audio unavailable');
+    const ctx = new Ctor({ latencyHint: 'interactive' });
+    this.ctx = ctx;
+    if (ctx.state === 'suspended') void ctx.resume(); // never await: resume() hangs until a real user gesture
+
+    // ---- master chain: volume -> slow-mo lowpass -> compressor -> limiter -> soft ceiling
+    this.masterIn = ctx.createGain();
+    this.masterIn.gain.value = this.vol.master;
+    this.slowLp = ctx.createBiquadFilter();
+    this.slowLp.type = 'lowpass';
+    this.slowLp.frequency.value = 20000;
+    this.slowLp.Q.value = 0.5;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.08;
+    const clip = ctx.createWaveShaper(); // guarantees peak <= -1 dBFS
+    const n = 4096;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      // transparent below the knee, then soft-saturates toward the -1 dBFS ceiling
+      const a = Math.abs(x);
+      const knee = 0.6;
+      const y = a < knee ? a : knee + (CEILING - knee) * Math.tanh((a - knee) / (CEILING - knee));
+      curve[i] = x < 0 ? -y : y;
+    }
+    clip.curve = curve;
+    clip.oversample = '2x';
+    this.masterIn.connect(this.slowLp);
+    this.slowLp.connect(comp);
+    comp.connect(limiter);
+    limiter.connect(clip);
+    clip.connect(ctx.destination);
+
+    // ---- buses
+    this.duckBus = ctx.createGain();
+    this.duckBus.connect(this.masterIn);
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = this.vol.music * 0.6;
+    this.musicBus.connect(this.duckBus);
+    this.ambBus = ctx.createGain();
+    this.ambBus.gain.value = 0.55 * this.vol.sfx;
+    this.ambBus.connect(this.duckBus);
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = this.vol.sfx;
+    this.sfxBus.connect(this.masterIn);
+
+    // ---- reverb (shared send; return goes to master)
+    this.reverb = new Reverb(ctx, this.pendingReverb);
+    this.reverbSend = ctx.createGain();
+    this.reverbSend.gain.value = 1;
+    this.reverbSend.connect(this.reverb.input);
+    const rvReturn = ctx.createGain();
+    rvReturn.gain.value = 0.85;
+    this.reverb.output.connect(rvReturn);
+    rvReturn.connect(this.masterIn);
+
+    this.noises = new NoiseBank(ctx);
+    const musicSend = ctx.createGain();
+    musicSend.gain.value = 0.5;
+    musicSend.connect(this.reverb.input);
+    this.music = new Music(ctx, this.musicBus, musicSend, this.noises);
+    this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
+    this.music.setIntensity(this.intensity);
+    this.isReady = true;
+
+    setInterval(() => this.prune(), 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+    });
+    if (this.wantMusic) this.music.start();
+    if (this.wantAmbience) this.ambience.start();
+  }
+
+  // ------------------------------------------------------------------ SFX
+
+  play(name: SfxName, opts?: PlayOpts): void {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const def = SFX[name];
+    if (!def) return;
+    if (ctx.state === 'suspended') void ctx.resume();
+    const now = ctx.currentTime;
+    if (def.minGap !== undefined) {
+      const last = this.lastPlayed.get(name) ?? -1;
+      if (now - last < def.minGap) return;
+      this.lastPlayed.set(name, now);
+    }
+    this.prune();
+    while (this.voices.length >= MAX_VOICES) this.steal(this.voices.shift() as ActiveVoice, now);
+
+    const pitchOpt = clamp(opts?.pitch ?? 1, 0.25, 4);
+    const rate = (def.precise ? 1 : 1 + (Math.random() * 2 - 1) * 0.05) * pitchOpt * this.timePitch;
+    const out = ctx.createGain();
+    out.gain.value = (opts?.volume ?? 1) * (def.gain ?? 1);
+    const send = ctx.createGain();
+    const tail: AudioNode[] = [];
+    const pos = opts?.pos;
+    if (pos) {
+      const dx = pos.x - this.listenerPos.x;
+      const dy = pos.y - this.listenerPos.y;
+      const dz = pos.z - this.listenerPos.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      // distance low-pass (air absorption) then HRTF panner
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = clamp(22000 / (1 + d * 0.12), 1800, 20000);
+      lp.Q.value = 0.5;
+      const pan = ctx.createPanner();
+      pan.panningModel = 'HRTF';
+      pan.distanceModel = 'inverse';
+      pan.refDistance = 2.5;
+      pan.maxDistance = 120;
+      pan.rolloffFactor = 1.25;
+      if (pan.positionX) {
+        pan.positionX.value = pos.x; pan.positionY.value = pos.y; pan.positionZ.value = pos.z;
+      } else {
+        pan.setPosition(pos.x, pos.y, pos.z);
+      }
+      out.connect(lp);
+      lp.connect(pan);
+      pan.connect(this.sfxBus);
+      send.gain.value = 1 / (1 + d * 0.04);
+      tail.push(lp, pan);
+    } else {
+      out.connect(this.sfxBus);
+      send.gain.value = 1;
+    }
+    send.connect(this.reverbSend);
+
+    const voice = new Voice(ctx, this.noises, now + 0.004, rate, out, send);
+    def.run(voice);
+    this.voices.push({ voice, out, send, tail, end: voice.end });
+  }
+
+  private steal(v: ActiveVoice, now: number): void {
+    v.out.gain.cancelScheduledValues(now);
+    v.out.gain.setTargetAtTime(0, now, 0.008);
+    for (const s of v.voice.sources) { try { s.stop(now + 0.05); } catch { /* not started / already stopped */ } }
+    setTimeout(() => this.release(v), 120);
+  }
+
+  private release(v: ActiveVoice): void {
+    try { v.out.disconnect(); v.send.disconnect(); for (const n of v.tail) n.disconnect(); } catch { /* ignore */ }
+  }
+
+  private prune(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.voices = this.voices.filter((v) => {
+      if (v.end > now) return true;
+      this.release(v);
+      return false;
+    });
+  }
+
+  setListener(pos: Vec3, forward: Vec3, up: Vec3): void {
+    this.listenerPos = pos;
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const l = ctx.listener;
+    if (l.positionX) {
+      const t = ctx.currentTime;
+      l.positionX.setValueAtTime(pos.x, t); l.positionY.setValueAtTime(pos.y, t); l.positionZ.setValueAtTime(pos.z, t);
+      l.forwardX.setValueAtTime(forward.x, t); l.forwardY.setValueAtTime(forward.y, t); l.forwardZ.setValueAtTime(forward.z, t);
+      l.upX.setValueAtTime(up.x, t); l.upY.setValueAtTime(up.y, t); l.upZ.setValueAtTime(up.z, t);
+    } else {
+      l.setPosition(pos.x, pos.y, pos.z);
+      l.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+    }
+  }
+
+  // ------------------------------------------------------------------ music / ambience
+
+  startMusic(): void {
+    this.wantMusic = true;
+    if (this.isReady) this.music.start();
+  }
+
+  stopMusic(): void {
+    this.wantMusic = false;
+    if (this.isReady) this.music.stop();
+  }
+
+  setMusicIntensity(v: number): void {
+    this.intensity = clamp(v, 0, 1);
+    if (this.isReady) this.music.setIntensity(this.intensity);
+  }
+
+  startAmbience(): void {
+    this.wantAmbience = true;
+    if (this.isReady) this.ambience.start();
+  }
+
+  setReverb(kind: ReverbKind): void {
+    this.pendingReverb = kind;
+    if (this.isReady) this.reverb.set(kind);
+  }
+
+  duck(amountDb: number, seconds: number): void {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const g = this.duckBus.gain;
+    const now = ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(dbToGain(-Math.abs(amountDb)), now, 0.025);
+    g.setTargetAtTime(1, now + Math.max(0.05, seconds), 0.25);
+  }
+
+  setVolumes(v: { master?: number; music?: number; sfx?: number }): void {
+    if (v.master !== undefined) this.vol.master = clamp(v.master, 0, 1.5);
+    if (v.music !== undefined) this.vol.music = clamp(v.music, 0, 1.5);
+    if (v.sfx !== undefined) this.vol.sfx = clamp(v.sfx, 0, 1.5);
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const t = ctx.currentTime;
+    this.masterIn.gain.setTargetAtTime(this.vol.master, t, 0.03);
+    this.musicBus.gain.setTargetAtTime(this.vol.music * 0.6, t, 0.03);
+    this.sfxBus.gain.setTargetAtTime(this.vol.sfx, t, 0.03);
+    this.ambBus.gain.setTargetAtTime(0.55 * this.vol.sfx, t, 0.03);
+  }
+
+  setTimeScale(s: number): void {
+    const sc = clamp(s, 0.1, 2);
+    // new SFX voices pitch down / up a touch; whole mix gets a gentle lowpass while slowed
+    this.timePitch = sc < 1 ? 1 - (1 - sc) * 0.25 : 1 + (sc - 1) * 0.15;
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const k = clamp((1 - sc) / 0.7, 0, 1);
+    const f = Math.exp(lerp(Math.log(20000), Math.log(4500), k));
+    this.slowLp.frequency.setTargetAtTime(f, ctx.currentTime, 0.08);
+  }
+}
+
+export const audio = new AudioEngine();

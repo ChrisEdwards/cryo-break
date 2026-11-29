@@ -1,0 +1,704 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { T, type Difficulty } from '../tuning';
+import { Physics, RAPIER } from './physics';
+import { FX } from './fx';
+import { Player, Input } from './player';
+import { Weapons, type WeaponId } from './weapons';
+import { Projectiles } from './projectiles';
+import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
+import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
+import { audio } from '../audio';
+import type { Hud } from '../ui/hud';
+import type { Post } from '../render/post';
+
+const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
+
+interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number }
+interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
+interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
+interface Pickup { kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
+interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh }
+interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean }
+
+export type Speaker = 'spark' | 'lullaby';
+
+export class Game {
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(T.player.fov, innerWidth / innerHeight, 0.03, 400);
+  vmScene = new THREE.Scene();
+  vmCam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.01, 10);
+  vmLight = new THREE.PointLight(0xffffff, 0, 3, 2);
+  physics = new Physics();
+  fx!: FX; kit!: RobotKit; player!: Player; weapons!: Weapons; projectiles!: Projectiles; enemyCC!: RAPIER.KinematicCharacterController;
+  input: Input; hud: Hud; post!: Post;
+  mats!: Record<string, THREE.Material>;
+  level!: LevelData;
+  enemies: Enemy[] = [];
+  difficulty: Difficulty = 'veteran';
+  get diff() { return T.difficulty[this.difficulty]; }
+  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1 };
+  time = { now: 0, real: 0, scale: 1, slowmo: 0, hitstop: 0 };
+  stats = { kills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
+  flags = new Set<string>();
+  cards = new Set<Card>();
+  chain = 0; chainT = 0; overclock = 0;
+  inputEnabled = false;
+  started = false;
+  finished = false;
+  doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
+  lightPool: THREE.PointLight[] = [];
+  zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
+  spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
+  coreArray!: THREE.Group;
+  musicIntensity = 0;
+  private lampTimer = 0;
+  private deathT = 0;
+  private lockdownT = -1;
+  private exitT = -1;
+  private sayQueue: { who: Speaker; text: string; t: number }[] = [];
+  private sayT = 0;
+  private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
+  onFinish?: () => void;
+
+  constructor(input: Input, hud: Hud) { this.input = input; this.hud = hud; }
+
+  async init(renderer: THREE.WebGLRenderer, mats: Record<string, THREE.Material>, env: THREE.Texture, post: Post) {
+    this.mats = mats; this.post = post;
+    this.scene.add(this.camera);
+    this.vmScene.add(this.vmCam, new THREE.HemisphereLight(0xbfd4ea, 0x2a2420, 0.9), this.vmLight);
+    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1, 2, 1); this.vmScene.add(key);
+    this.vmScene.environment = env; this.vmScene.environmentIntensity = 0.6;
+    this.vmLight.position.set(0.1, -0.05, -0.6);
+    this.scene.environment = env; this.scene.environmentIntensity = 0.35;
+    this.scene.background = new THREE.Color(0x020305);
+    this.scene.fog = new THREE.FogExp2(this.fogColor, this.fogDensity);
+    this.scene.add(new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35));
+    this.fx = new FX(this.scene, this.physics);
+    this.kit = new RobotKit(mats);
+    this.enemyCC = this.physics.world.createCharacterController(0.03);
+    this.enemyCC.setUp({ x: 0, y: 1, z: 0 }); this.enemyCC.enableAutostep(0.5, 0.2, false); this.enemyCC.enableSnapToGround(0.4);
+    this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    // level
+    const b = new LevelBuilder(this.physics);
+    buildLevel1(b);
+    this.level = b.data;
+    this.scene.add(b.build(mats));
+    for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
+    for (const def of this.level.lamps) this.addLamp(def);
+    for (const d of this.level.doors) this.addDoor(d);
+    for (const f of this.level.fracts) this.addFract(f);
+    for (const c of this.level.canisters) this.addCanister(v3(c));
+    this.projectiles = new Projectiles(this);
+    this.weapons = new Weapons(this, mats);
+    for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag);
+    for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false });
+    this.buildCoreArray();
+    this.buildSpark();
+    this.player = new Player(this);
+    this.player.init(v3(this.level.start), this.level.startYaw);
+    this.checkpoint.pos.copy(v3(this.level.zones[0].checkpoint)); this.checkpoint.yaw = 0;
+    void renderer;
+  }
+
+  // ------------------------------------------------------------------ level entities
+  addLamp(def: LevelData['lamps'][0]) {
+    const lamp: Lamp = { def, pos: v3(def.pos), on: true };
+    if (def.shootable) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x222, emissive: def.color, emissiveIntensity: 6, toneMapped: false }));
+      mesh.position.copy(lamp.pos); this.scene.add(mesh); lamp.mesh = mesh;
+      const col = this.physics.addStaticBox(lamp.pos, new THREE.Vector3(0.6, 0.15, 0.6));
+      this.physics.owners.set(col.handle, { onHit: () => this.breakLamp(lamp, col) });
+    }
+    this.lamps.push(lamp);
+  }
+  breakLamp(l: Lamp, col: RAPIER.Collider | null) {
+    if (!l.on) return;
+    l.on = false;
+    audio.play('light_pop', { pos: l.pos }); audio.play('glass_shatter', { pos: l.pos, volume: 0.5 });
+    this.fx.sparkBurst(l.pos, { x: 0, y: -1, z: 0 } as THREE.Vector3, 60, 0xfff0d0, 6);
+    this.fx.shards(l.pos, 10, this.fx.glassMat, 0.06, 3);
+    (l.mesh!.material as THREE.MeshStandardMaterial).emissiveIntensity = 0;
+    if (col) this.physics.owners.delete(col.handle);
+    this.lampTimer = 0;
+  }
+  addDoor(def: LevelData['doors'][0]) {
+    const s = v3(def.size), base = v3(def.pos);
+    const mesh = new THREE.Group();
+    const panel = new THREE.Mesh(new RoundedBoxGeometry(s.x, s.y, s.z, 2, 0.04), this.mats.hullDark); mesh.add(panel);
+    const stripeMat = this.mats.hazard;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.98 : s.x + 0.02, 0.3, def.axis === 'x' ? s.z + 0.02 : s.z * 0.98), stripeMat); stripe.position.y = -s.y / 2 + 0.35; mesh.add(stripe);
+    const col = def.card === 'cyan' ? 0x5fe3f0 : def.card === 'amber' ? 0xffa030 : 0x5cf0a0;
+    const glyph = this.glyphMesh(def.card, col); glyph.position.y = 0.4; mesh.add(glyph);
+    const glyph2 = glyph.clone(); glyph2.rotation.y = Math.PI; mesh.add(glyph2);
+    if (def.axis === 'z') { glyph.rotation.y = Math.PI / 2; glyph2.rotation.y = -Math.PI / 2; glyph.position.x = s.x / 2 + 0.01; glyph2.position.x = -s.x / 2 - 0.01; }
+    else { glyph.position.z = s.z / 2 + 0.01; glyph2.position.z = -s.z / 2 - 0.01; }
+    mesh.position.copy(base); this.scene.add(mesh);
+    const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
+    this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setCollisionGroups((1 << 16) | 0xffff), body);
+    this.doors.push({ def, mesh, body, open: 0, base, warned: 0 });
+  }
+  glyphMesh(card: Card | undefined, color: number) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
+    x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 9;
+    x.beginPath();
+    if (card === 'cyan') x.arc(64, 64, 40, 0, Math.PI * 2);
+    else if (card === 'amber') { x.moveTo(64, 20); x.lineTo(106, 100); x.lineTo(22, 100); x.closePath(); }
+    else { x.moveTo(30, 64); x.lineTo(98, 64); x.moveTo(64, 30); x.lineTo(64, 98); }
+    x.stroke();
+    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(color).multiplyScalar(3), transparent: true, depthWrite: false, toneMapped: false });
+    return new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), mat);
+  }
+  doorAllowed(d: Door) {
+    if (this.flags.has('lockdown_active') && ['dB', 'dCD', 'dCE', 'dCG'].includes(d.def.id)) return false;
+    if (d.def.card && !this.cards.has(d.def.card)) return false;
+    if (d.def.lockedUntil && !this.flags.has(d.def.lockedUntil)) return false;
+    if (this.exitT >= 0 && d.def.id === 'dCG') return false;
+    return true;
+  }
+  addFract(def: LevelData['fracts'][0]) {
+    const min = v3(def.min), max = v3(def.max), s = max.clone().sub(min), c = min.clone().add(max).multiplyScalar(0.5);
+    const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : this.mats.hullDark;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat);
+    mesh.position.copy(c); this.scene.add(mesh);
+    if (def.id === 'podGlass') {
+      // frosted cryo glass the player has to punch out of
+      mesh.material = new THREE.MeshPhysicalMaterial({ color: 0xd8eeff, roughness: 0.55, transparent: true, opacity: 0.55, emissive: 0x16303c, emissiveIntensity: 0.4, depthWrite: false });
+    }
+    const collider = this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
+    const f: Fract = { def, mesh, collider, hp: def.hp, broken: false };
+    this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => this.hitFract(f, d) });
+    this.fracts.push(f);
+  }
+  hitFract(f: Fract, d: DamageInfo) {
+    if (f.broken) return;
+    const dmg = f.def.id === 'podGlass' ? 1 : d.amount;
+    f.hp -= dmg;
+    if (f.def.id === 'podGlass') {
+      audio.play('impact_glass', { volume: 0.9 }); this.fx.addTrauma(0.2);
+      this.hud.setFrost(Math.max(0, f.hp / f.def.hp) * 0.8);
+      this.fx.sparkBurst(d.point, { x: 0, y: 0, z: 1 } as THREE.Vector3, 8, 0xcfefff, 3);
+    }
+    if (f.hp > 0) { if (f.def.kind !== 'glass') audio.play('impact_metal', { pos: d.point, volume: 0.5 }); return; }
+    f.broken = true;
+    const c = f.mesh.position.clone(), s = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3());
+    f.mesh.removeFromParent();
+    this.physics.owners.delete(f.collider.handle); this.physics.world.removeCollider(f.collider, false);
+    const vol = s.x * s.y * s.z;
+    if (f.def.kind === 'glass') {
+      audio.play('glass_shatter', { pos: c });
+      const n = Math.min(40, 14 + Math.floor(s.x * s.y * 6));
+      for (let i = 0; i < n; i++) this.fx.shards(c.clone().add(new THREE.Vector3(rnd(-s.x / 2, s.x / 2), rnd(-s.y / 2, s.y / 2), rnd(-s.z / 2, s.z / 2))), 1, this.fx.glassMat, rnd(0.06, 0.16), 4, 0.1);
+    } else if (f.def.kind === 'ice') {
+      audio.play('cryo_break', { pos: c, volume: 0.7 });
+      this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2); this.fx.frostCloud(c, 1.5);
+    } else {
+      audio.play('enemy_part_break', { pos: c }); audio.play('impact_metal', { pos: c });
+      this.fx.shards(c, 10, this.mats.hull, 0.22, 5, 0.8); this.fx.sparkBurst(c, d.dir.clone().negate(), 30, 0xffc080, 7);
+    }
+    if (f.def.id === 'podGlass') this.onPodBroken();
+    if (f.def.secret) this.say('spark', 'Structural gap. Something back there.');
+    void vol;
+  }
+  addCanister(p: THREE.Vector3) {
+    const mesh = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.1, 20), this.mats.pipe); body.position.y = 0.55; mesh.add(body);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.18, 16), this.mats.steel); cap.position.y = 1.19; mesh.add(cap);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false }));
+    band.position.y = 0.7; mesh.add(band);
+    const band2 = band.clone(); band2.position.y = 0.35; mesh.add(band2);
+    mesh.position.copy(p); this.scene.add(mesh);
+    const collider = this.physics.addStaticBox(p.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3(0.3, 0.6, 0.3));
+    const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
+    this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
+    this.canisters.push(c);
+    return c;
+  }
+  dropCanister() {
+    const c = this.addCanister(new THREE.Vector3(rnd(-10, 10), 9, rnd(-92, -70)));
+    c.mesh.userData.fall = 0;
+    this.say('spark', 'Coolant drop incoming — use it!');
+  }
+  burstCanister(c: Canister) {
+    if (c.dead) return;
+    c.dead = true; c.mesh.removeFromParent();
+    if (c.collider) { this.physics.owners.delete(c.collider.handle); this.physics.world.removeCollider(c.collider, false); }
+    audio.play('canister_burst', { pos: c.pos }); audio.play('explosion', { pos: c.pos, volume: 0.6 });
+    this.fx.frostCloud(c.pos, 4); this.fx.shards(c.pos, 12, this.mats.pipe, 0.16, 9, 0.3);
+    this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = e.chest.distanceTo(c.pos);
+      if (d < 6) e.applyFrost(d < 3.2 ? 200 : 200 * (1 - (d - 3.2) / 2.8)); // full freeze inside 3.2 m
+    }
+    const pd = this.player.eye().distanceTo(c.pos);
+    if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); this.hud.setFrost(0.5); }
+    for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) setTimeout(() => this.burstCanister(o), 150);
+  }
+  addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string) {
+    const mesh = this.pickupMesh(kind);
+    mesh.position.copy(pos); this.scene.add(mesh);
+    if (lockedUntil) mesh.visible = false;
+    const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y };
+    if (drop) p.vel = new THREE.Vector3(rnd(-3, 3), rnd(3, 6), rnd(-3, 3));
+    this.pickups.push(p);
+  }
+  pickupMesh(kind: string): THREE.Object3D {
+    const g = new THREE.Group();
+    const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
+    if (kind === 'health') { const m = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.22, 0.22, 2, 0.03), emi(0x5cf0a0, 2.5)); g.add(m); const c = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.08, 0.26, 2, 0.02), this.mats.steel); g.add(c); }
+    else if (kind === 'cells') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), emi(0xffc040, 2.5)); g.add(m); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 12), this.mats.steel); c.position.y = 0.13; g.add(c); g.rotation.z = 0.5; }
+    else if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
+    else if (kind.startsWith('card_')) { const col = kind === 'card_cyan' ? 0x5fe3f0 : 0xffa030; const m = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.22, 0.02, 2, 0.01), emi(col, 3)); g.add(m); const gl = this.glyphMesh(kind === 'card_cyan' ? 'cyan' : 'amber', 0x111111); gl.scale.setScalar(0.25); gl.position.z = 0.012; (gl.material as THREE.MeshBasicMaterial).color.set(0x000000); g.add(gl); }
+    else {
+      // weapon pickups: show the viewmodel on a holo ring
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.015, 8, 40), emi(0x5fe3f0, 3)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
+      const w = this.weapons?.vms.get(kind as WeaponId);
+      if (w) { const c = w.group.clone(); c.visible = true; c.scale.setScalar(2.2); c.rotation.set(0, Math.PI / 2, 0); c.position.set(0, 0, 0); g.add(c); }
+      g.userData.weapon = true;
+    }
+    return g;
+  }
+  collectPickup(p: Pickup) {
+    const pl = this.player, w = this.weapons;
+    const k = p.kind;
+    let msg = '';
+    if (k === 'health') { if (pl.health >= T.player.maxHealth) return false; pl.health = Math.min(T.player.maxHealth, pl.health + (p.amount || 10)); audio.play('pickup_health'); msg = `+${p.amount || 10} HEALTH`; }
+    else if (k === 'cells') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + (p.amount || 20)); audio.play('pickup_ammo'); msg = `+${p.amount || 20} CELLS`; }
+    else if (k === 'overcharge') { pl.shield = Math.min(T.player.maxOvercharge - pl.health, pl.shield + 50); pl.shield = Math.max(pl.shield, 50); audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
+    else if (k === 'card_cyan' || k === 'card_amber') {
+      const card = k === 'card_cyan' ? 'cyan' : 'amber';
+      this.cards.add(card); audio.play('pickup_key'); this.time.slowmo = 0.25; this.hud.cards(this.cards);
+      msg = card === 'cyan' ? 'CYAN CLEARANCE ●' : 'AMBER CLEARANCE ▲';
+      if (card === 'cyan') this.say('spark', 'Cyan clearance. Cold Storage is through the atrium, east side.');
+      else { this.say('spark', 'Amber clearance. That opens the Spire Lift. Back to the atrium.'); this.flags.add('has_amber'); }
+    } else {
+      const fresh = w.give(k as WeaponId);
+      if (!fresh && k !== 'lance') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
+      audio.play('pickup_weapon');
+      msg = (k === 'wrench' ? 'ARC-WRENCH' : k === 'pulse' ? 'PULSE REPEATER' : k === 'scatter' ? 'SCATTER-BLASTER' : 'VOLT-LANCE') + (fresh ? '' : ' AMMO');
+      if (fresh) this.onWeapon(k as WeaponId);
+    }
+    this.hud.toast(msg, 1.6);
+    return true;
+  }
+
+  buildCoreArray() {
+    // LULLABY's core array: hundreds of orbiting vital-sign panels
+    const g = new THREE.Group(); g.position.set(0, 8, -81);
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!;
+    x.fillStyle = 'rgba(169,199,255,0.12)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(200,220,255,0.9)'; x.lineWidth = 3;
+    x.beginPath(); for (let i = 0; i <= 128; i += 4) { const y = 34 + (i > 50 && i < 62 ? (i % 8 ? -24 : 18) : Math.sin(i * 0.3) * 2); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
+    x.strokeRect(2, 2, 124, 60);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xa9c7ff).multiplyScalar(2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const geo = new THREE.PlaneGeometry(0.9, 0.45);
+    const inst = new THREE.InstancedMesh(geo, mat, 260);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (let i = 0; i < 260; i++) {
+      const ring = i % 5, a = (i / 260) * Math.PI * 2 * 7 + ring, r = 2.5 + ring * 1.1, y = Math.sin(i * 1.7) * 2.4;
+      const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+      q.setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0));
+      m.compose(p, q, new THREE.Vector3(1, 1, 1)); inst.setMatrixAt(i, m);
+    }
+    g.add(inst);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.25), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    column.position.y = -1.5; g.add(column);
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 4, toneMapped: false, wireframe: true }));
+    g.add(core); g.userData.core = core; g.userData.mat = mat;
+    this.scene.add(g); this.coreArray = g;
+  }
+  buildSpark() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), this.mats.robotArmor); g.add(body);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), this.mats.robotDark); band.rotation.x = Math.PI / 2; g.add(band);
+    this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd060, emissiveIntensity: 5, toneMapped: false });
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), this.sparkEye); eye.position.z = -0.11; g.add(eye);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14), this.mats.steel); ant.position.set(0.05, 0.16, 0.02); g.add(ant);
+    g.scale.setScalar(0.75); this.scene.add(g); this.spark = g;
+  }
+
+  // ------------------------------------------------------------------ combat API used by entities
+  isEnemy(o: unknown): o is Enemy { return o instanceof Enemy; }
+  tokensInUse() { let n = 0; for (const e of this.enemies) if (e.token && !e.dead) n++; return n; }
+  maxTokens() { return this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens; }
+  overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
+  hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
+  alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
+  spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun) {
+    const e = type === 'wasp' ? new Wasp(this) : type === 'bulwark' ? new Bulwark(this) : type === 'strider' ? new Strider(this) : new Prime(this);
+    e.spawn(pos);
+    if (alerted) e.alerted = true;
+    (e as Enemy & { wave?: WaveRun }).wave = wave;
+    wave?.alive.add(e);
+    this.enemies.push(e);
+    // arrival effect
+    this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
+    this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
+    if (type === 'prime') this.onPrimeSpawn(e as Prime);
+    return e;
+  }
+  private drops(e: Enemy, mult: number) {
+    const n = Math.round((e.type === 'wasp' ? 1.5 : e.type === 'prime' ? 12 : 3) * this.diff.drops * mult * (1 + Math.min(this.chain, 8) * 0.08));
+    for (let i = 0; i < n; i++) {
+      const lowHp = this.player.health < 50;
+      const kind = Math.random() < (lowHp ? 0.6 : 0.4) ? 'health' : 'cells';
+      this.addPickup(kind, e.chest.clone(), kind === 'health' ? 10 : 20, true);
+    }
+    if (e.type !== 'wasp' && this.weapons.owned.has('lance') && Math.random() < 0.3) this.addPickup('lance', e.chest.clone(), 0, true);
+  }
+  private addChain(n: number) {
+    this.chain = this.chainT > 0 ? this.chain + n : n;
+    this.chainT = T.combat.chainWindow;
+    this.stats.bestChain = Math.max(this.stats.bestChain, this.chain);
+    if (this.chain >= T.combat.overclockAt && this.overclock <= 0) { this.overclock = T.combat.overclockTime; audio.play('overclock'); this.hud.toast('OVERCLOCK', 1.5); }
+    audio.play('chain_up', { pitch: 1 + Math.min(this.chain, 8) * 0.08, volume: 0.5 });
+  }
+  killEnemy(e: Enemy, d: DamageInfo) {
+    if (e.dead) return;
+    e.destroy();
+    const c = e.chest.clone();
+    this.stats.kills++;
+    this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.6), e.type === 'wasp' ? 6 : 8);
+    this.fx.explosion(c, 0xff9a40, e.type === 'wasp' ? 1.2 : 2);
+    this.fx.decal(new THREE.Vector3(c.x, e.pos.y + 0.01, c.z), new THREE.Vector3(0, 1, 0), e.type === 'wasp' ? 1.5 : 3);
+    for (let i = 0; i < 6; i++) this.fx.smoke.spawn(c, new THREE.Vector3(rnd(-1, 1), rnd(1, 3), rnd(-1, 1)), new THREE.Color(0.12, 0.12, 0.13), rnd(0.5, 1.2), rnd(2, 4), -0.5, 1, 1.2, 0.6);
+    audio.play('enemy_die', { pos: c });
+    this.hitstop(T.combat.hitstopKill);
+    this.drops(e, 1);
+    this.addChain(1);
+    this.hud.hitmarker('kill');
+    this.afterDeath(e);
+  }
+  cryoBreak(e: Enemy, d: DamageInfo) {
+    if (e.dead) return;
+    e.destroy();
+    const c = e.chest.clone();
+    this.stats.kills++; this.stats.cryo++;
+    this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
+    this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
+    this.fx.frostCloud(c, 3);
+    this.fx.flash(c, 0xdff6ff, 160, 14, 0.3);
+    this.fx.addTrauma(0.45); this.fx.fovPunch = -5;
+    audio.play('cryo_break', { pos: c }); audio.duck(-6, 0.6);
+    this.hitstop(T.combat.hitstopCryo); this.time.slowmo = T.combat.cryoSlowmoTime;
+    this.drops(e, 2);
+    this.addChain(2);
+    this.hud.hitmarker('cryo'); this.hud.sticker('CRYO-BREAK');
+    // cascade: frozen shrapnel frosts neighbours
+    for (const o of this.enemies) if (!o.dead && o.chest.distanceTo(c) < 2.8) o.applyFrost(55);
+    if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.');
+    this.afterDeath(e);
+  }
+  private afterDeath(e: Enemy) {
+    const w = (e as Enemy & { wave?: WaveRun }).wave;
+    w?.alive.delete(e);
+    if (e.type === 'prime') this.onPrimeDeath(e as Prime);
+  }
+  onWallSlam(e: Enemy, _p: THREE.Vector3) { if (!this.flags.has('slam_hint')) { this.flags.add('slam_hint'); this.say('spark', "It's stunned — hit the power cell on its back!"); } void e; }
+
+  // ------------------------------------------------------------------ narrative
+  say(who: Speaker, text: string) { this.sayQueue.push({ who, text, t: 0 }); }
+  start() {
+    this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
+    this.hud.setFrost(0.85);
+    this.hud.prompt('CLICK — STRIKE THE GLASS');
+    this.say('spark', "Coolant failure on your pod. I can't stop it. You'll need to get out yourself.");
+    audio.setReverb('hall'); audio.startAmbience(); audio.startMusic();
+  }
+  onPodBroken() {
+    this.hud.prompt(''); this.hud.setFrost(0); this.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
+    this.flags.add('awake');
+    this.say('lullaby', 'Pod fourteen reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
+    this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.');
+  }
+  onWeapon(id: WeaponId) {
+    if (id === 'wrench') {
+      this.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.');
+      setTimeout(() => { const e = this.spawnEnemy('wasp', v3(this.level.dormant[0].pos)); e.alert(); this.say('lullaby', 'Hold still, Engineer. This will not hurt.'); }, 1400);
+    }
+    if (id === 'pulse') this.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.");
+    if (id === 'scatter') this.say('spark', 'Scatter-Blaster. Get close. Very close.');
+    if (id === 'lance') this.say('spark', 'A Volt-Lance prototype. It goes through things. Several things.');
+  }
+  onPrimeSpawn(p: Prime) {
+    this.fx.explosion(p.chest, 0xff7a30, 4); this.fx.addTrauma(0.8);
+    this.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, this.mats.floor, 0.3, 12, 2);
+    audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
+    this.hud.boss('BULWARK PRIME', 1);
+    this.say('spark', "That's a heavy security frame. Strip the shield segments first!");
+  }
+  onPrimePhase(n: number) {
+    if (n === 2) { this.say('lullaby', 'You are exhausting yourself. Lie down.'); this.dropCanister(); this.dropCanister(); }
+    if (n === 3) { this.say('spark', "It's overloading — keep moving!"); this.fx.addTrauma(0.4); }
+  }
+  onPrimeDeath(p: Prime) {
+    this.time.hitstop = 0.8; this.time.slowmo = 2.2;
+    const c = p.chest;
+    this.fx.shards(c, 120, this.fx.iceMat, 0.2, 16, 1.5);
+    this.fx.explosion(c, 0xffffff, 6);
+    for (const l of this.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) setTimeout(() => this.breakLamp(l, null), 200);
+    this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.duck(-10, 2);
+    this.hud.boss('', 0);
+    this.coreArray.userData.dim = true;
+    setTimeout(() => { this.say('lullaby', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
+  }
+  playerDied() {
+    const p = this.player;
+    p.dead = true; this.deathT = 2.2; this.stats.deaths++;
+    this.time.slowmo = 1.2;
+    this.hud.setFrost(1); this.hud.toast('VITALS LOST', 2);
+    audio.play('player_die'); audio.duck(-12, 2);
+    this.say('lullaby', 'There. Rest.');
+    this.chain = 0;
+  }
+  respawn() {
+    const p = this.player;
+    p.dead = false; p.health = T.player.maxHealth; p.shield = 0; p.frostSlow = 0;
+    p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
+    this.weapons.cells = Math.max(this.weapons.cells, 60);
+    this.projectiles.clearEnemy();
+    for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { e.pos.addScaledVector(e.pos.clone().sub(p.pos).setY(0).normalize(), 6); } }
+    this.hud.setFrost(0);
+  }
+
+  emit(id: string) {
+    if (this.flags.has('ev:' + id)) return;
+    this.flags.add('ev:' + id);
+    this.flags.add(id);
+    if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/4`, 2); audio.play('ui_confirm'); }
+    if (id === 'corridor_fight') this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.');
+    if (id === 'enter_C') { this.say('lullaby', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift needs Amber clearance. Try the Med-Deck, west side.'), 3500); }
+    if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.');
+    if (id === 'theatre') this.say('lullaby', 'Surgical theatre sealed. Please lie on the table.');
+    if (id === 'theatre_done') { this.say('spark', 'Scanner cradle released the Cyan card.'); }
+    if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.");
+    if (id === 'lockdown' && !this.cards.has('amber')) { this.flags.delete('ev:lockdown'); this.flags.delete('lockdown'); return; }
+    if (id === 'lockdown') this.startLockdown();
+    if (id === 'purge_done') { this.flags.delete('lockdown_active'); audio.play('door_open'); this.hud.toast('LOCKDOWN LIFTED', 2); }
+    if (id === 'exit' && this.flags.has('purge_done')) this.startExit();
+    else if (id === 'exit') { this.flags.delete('ev:exit'); this.flags.delete('exit'); }
+    for (const w of this.waves) if (w.def.trigger === id && w.idx < 0) { w.idx = 0; w.delay = id === 'lockdown_go' ? 0.5 : 0.2; }
+    if (['theatre_done', 'purge_done'].includes(id)) for (const p of this.pickups) if (p.lockedUntil === id) { p.mesh.visible = true; this.fx.flash(p.pos, 0x5fe3f0, 30, 6, 0.4); }
+  }
+  startLockdown() {
+    this.flags.add('lockdown_active'); this.lockdownT = 0;
+    audio.play('lockdown_alarm'); this.fx.addTrauma(0.3);
+    this.say('lullaby', 'You have been given every opportunity to rest. I am withdrawing that option.');
+    this.hud.toast('PURGE PROTOCOL', 3);
+    for (const l of this.lamps) if (inBox(l.pos, [-20, 0, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
+    this.lampTimer = 0;
+  }
+  startExit() {
+    this.exitT = 0; this.inputEnabled = false; this.stats.end = this.time.now;
+    this.say('spark', "…That's the foundry loader. We're not equipped for that. Yet.");
+    audio.play('door_open');
+  }
+
+  // ------------------------------------------------------------------ main update
+  update(rawDt: number) {
+    const dtReal = Math.min(rawDt, 1 / 20);
+    this.time.real += dtReal;
+    if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
+    if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
+    audio.setTimeScale(this.time.scale);
+    const dt = dtReal * this.time.scale;
+    this.time.now += dt;
+
+    if (this.started) {
+      if (this.inputEnabled) this.player.update(dt, this.input);
+      this.weapons.update(dt, this.input);
+    }
+    this.physics.world.timestep = Math.max(1 / 240, dt);
+    this.physics.step();
+    for (const e of this.enemies) if (!e.dead) e.update(dt);
+    this.enemies = this.enemies.filter((e) => !e.dead);
+    this.projectiles.update(dt);
+    this.updateWorld(dt);
+    this.updateNarrative(dtReal);
+    this.render_only(dtReal);
+    this.input.endFrame();
+  }
+  private render_only(dt: number) {
+    this.fx.update(dt * this.time.scale, this.camera);
+    this.player.applyCamera(this.camera, 1);
+    const fw = this.player.forward();
+    audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
+    this.hud.update(this, dt);
+  }
+
+  private updateWorld(dt: number) {
+    const p = this.player, eye = p.eye();
+    // chain / overclock
+    this.chainT -= dt; if (this.chainT <= 0) this.chain = 0;
+    this.overclock = Math.max(0, this.overclock - dt);
+    // shield decay above 100
+    if (p.shield > 0 && p.health + p.shield > 100) p.shield = Math.max(0, p.shield - dt * 2);
+    // doors
+    for (const d of this.doors) {
+      const near = eye.distanceTo(d.base) < 4.6;
+      const allowed = this.doorAllowed(d);
+      const want = near && allowed ? 1 : 0;
+      const prev = d.open;
+      d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
+      if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
+      if (near && !allowed && this.time.now - d.warned > 4) {
+        d.warned = this.time.now; audio.play('door_locked', { pos: d.base });
+        if (d.def.card && !this.cards.has(d.def.card)) this.hud.toast(`REQUIRES ${d.def.card.toUpperCase()} CLEARANCE ${d.def.card === 'cyan' ? '●' : '▲'}`, 2);
+        else if (this.flags.has('lockdown_active')) this.hud.toast('LOCKDOWN', 1.5);
+      }
+      const y = d.base.y + d.open * 3.45;
+      d.mesh.position.y = y; d.body.setNextKinematicTranslation({ x: d.base.x, y, z: d.base.z });
+    }
+    // canisters (venting spin, falling drops)
+    for (const c of this.canisters) {
+      if (c.dead) continue;
+      if (c.mesh.userData.fall !== undefined) {
+        c.mesh.userData.fall += dt * 14;
+        c.mesh.position.y = Math.max(0, c.mesh.position.y - c.mesh.userData.fall * dt);
+        c.pos.y = c.mesh.position.y + 0.6;
+        if (c.collider) c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z });
+        if (c.mesh.position.y <= 0) { delete c.mesh.userData.fall; audio.play('land_heavy', { pos: c.pos }); }
+      }
+      if (c.vent >= 0) {
+        c.vent += dt; c.spin += dt * 14;
+        c.mesh.rotation.y = c.spin; c.mesh.rotation.z = Math.sin(c.spin) * 0.1;
+        this.fx.smoke.spawn(c.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3(Math.cos(c.spin) * 4, 1, Math.sin(c.spin) * 4), new THREE.Color(0.8, 0.92, 1), 0.3, 0.6, 0, 2, 2, 0.5);
+        for (const e of this.enemies) if (!e.dead && e.chest.distanceTo(c.pos) < 2) e.applyFrost(dt * 60);
+        if (c.vent > 0.9) this.burstCanister(c);
+      }
+    }
+    // pickups
+    for (const pk of this.pickups) {
+      if (pk.taken || (pk.lockedUntil && !this.flags.has(pk.lockedUntil))) continue;
+      pk.age += dt;
+      if (pk.drop && pk.vel) {
+        pk.vel.y -= 18 * dt; pk.pos.addScaledVector(pk.vel, dt);
+        const h = this.physics.ray(pk.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), new THREE.Vector3(0, -1, 0), 0.5, (0xffff << 16) | 1);
+        if (h && pk.vel.y < 0) { pk.pos.y = h.point.y + 0.25; pk.vel.multiplyScalar(0.4); pk.vel.y = Math.abs(pk.vel.y) > 1 ? -pk.vel.y * 0.4 : 0; if (pk.vel.length() < 0.5) { pk.vel = undefined; pk.baseY = pk.pos.y; } }
+      }
+      const d = pk.pos.distanceTo(p.pos.clone().add(new THREE.Vector3(0, 0.9, 0)));
+      const magnet = pk.drop || pk.kind === 'health' || pk.kind === 'cells';
+      if (magnet && d < T.combat.magnetRadius && pk.age > 0.4 && !p.dead) {
+        pk.vel = undefined;
+        pk.pos.lerp(p.pos.clone().add(new THREE.Vector3(0, 1, 0)), Math.min(1, dt * (14 / Math.max(0.5, d))));
+      }
+      if (d < (pk.drop ? 1.3 : 2.0) && !p.dead) { if (this.collectPickup(pk)) { pk.taken = true; pk.mesh.removeFromParent(); if (pk.flag === 'S2') this.say('spark', 'Prototype hardware. Somebody hid this on purpose.'); continue; } }
+      pk.mesh.position.copy(pk.pos);
+      if (!pk.vel) pk.mesh.position.y = pk.baseY + Math.sin(this.time.now * 2.5 + pk.pos.x) * 0.08;
+      pk.mesh.rotation.y += dt * (pk.mesh.userData.weapon ? 0.8 : 2.2);
+      if (pk.drop && pk.age > 30) { pk.taken = true; pk.mesh.removeFromParent(); }
+    }
+    this.pickups = this.pickups.filter((x) => !x.taken);
+    // triggers, zones, lifts, pits, ice
+    for (const t of this.level.triggers) if (inBox(p.pos, t.min, t.max)) this.emit(t.id);
+    const z = this.level.zones.find((zz) => inBox(p.pos, zz.min, zz.max, 0.2));
+    if (z && z !== this.zone) {
+      this.zone = z;
+      audio.setReverb(z.reverb);
+      this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
+      if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (z.id !== 'A') this.hud.zone(z.name); }
+      if (!this.flags.has('lockdown_active') || z.id === 'C') { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }
+    }
+    (this.scene.fog as THREE.FogExp2).color.lerp(this.fogTarget, Math.min(1, dt * 1.5));
+    const fog = this.scene.fog as THREE.FogExp2; fog.density += (this.fogDensityTarget - fog.density) * Math.min(1, dt * 1.5);
+    (this.scene.background as THREE.Color).copy(fog.color).multiplyScalar(0.3);
+    for (const l of this.level.lifts) if (p.grounded && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.1 && Math.abs(p.pos.y - l.from[1]) < 0.5) {
+      p.launch(v3(l.to));
+      this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 20, 0x5fe3f0, 6);
+      for (let i = 0; i < 20; i++) this.fx.glow.spawn(p.pos.clone().add(new THREE.Vector3(rnd(-0.8, 0.8), 0.1, rnd(-0.8, 0.8))), new THREE.Vector3(0, rnd(6, 12), 0), new THREE.Color(0x5fe3f0), 0.1, 0.5, 0, 1);
+    }
+    for (const pit of this.level.pits) if (inBox(p.pos, pit.min, pit.max) && !p.dead) {
+      p.damage(15); p.teleport(v3(pit.respawn), 0);
+      if (!this.flags.has('pit_hint')) { this.flags.add('pit_hint'); this.say('spark', 'Your suit has thrusters. SHIFT to dash — jump, then dash across.'); }
+    }
+    p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
+    if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
+    // waves
+    for (const w of this.waves) {
+      if (w.idx < 0 || w.done) continue;
+      if (w.alive.size === 0) {
+        w.delay -= dt;
+        if (w.delay <= 0) {
+          if (w.idx >= w.def.waves.length) { w.done = true; if (w.def.onDone) this.emit(w.def.onDone); continue; }
+          for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
+          w.idx++; w.delay = 1.6;
+          if (w.def.id === 'purge' && w.idx === 2) this.dropCanister();
+        }
+      }
+    }
+    // lockdown visuals
+    if (this.flags.has('lockdown_active')) {
+      this.lockdownT += dt;
+      if (this.lockdownT > 2.5 && !this.flags.has('ev:lockdown_go')) this.emit('lockdown_go');
+    }
+    // core array
+    const ca = this.coreArray;
+    ca.rotation.y += dt * (this.flags.has('lockdown_active') ? 0.6 : 0.08);
+    (ca.userData.core as THREE.Mesh).rotation.x += dt * 0.5;
+    const cm = ca.userData.mat as THREE.MeshBasicMaterial;
+    const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(2.4) : new THREE.Color(0xa9c7ff).multiplyScalar(2.2);
+    cm.color.lerp(target, Math.min(1, dt * 2));
+    if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
+    // lamps -> nearest pooled lights
+    this.lampTimer -= dt;
+    if (this.lampTimer <= 0) {
+      this.lampTimer = 0.2;
+      const sorted = this.lamps.filter((l) => l.on).map((l) => ({ l, d: l.pos.distanceTo(eye) - l.def.dist * 0.5 })).sort((a, b) => a.d - b.d);
+      this.lightPool.forEach((light, i) => {
+        const s = sorted[i];
+        if (!s) { light.intensity = 0; return; }
+        light.position.copy(s.l.pos); light.color.set(s.l.def.color); light.distance = s.l.def.dist * 1.4; light.intensity = s.l.def.intensity;
+      });
+    }
+    if (this.flags.has('lockdown_active')) for (const light of this.lightPool) if (light.color.r > 0.9 && light.color.g < 0.3) light.intensity = 30 * (0.55 + 0.45 * Math.sin(this.time.now * 6));
+    // spark companion
+    const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
+    const fwd = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
+    const st = eye.clone().addScaledVector(right, 1.25).addScaledVector(fwd, 1.5).add(new THREE.Vector3(0, 0.55 + Math.sin(this.time.now * 2) * 0.06, 0));
+    if (this.physics.los(eye, st)) this.spark.position.lerp(st, Math.min(1, dt * 4)); else this.spark.position.lerp(eye.clone().add(new THREE.Vector3(0, 0.4, 0)), Math.min(1, dt * 6));
+    this.spark.lookAt(this.spark.position.clone().add(fwd));
+    this.sparkEye.emissiveIntensity = 3 + (this.sayQueue[0]?.who === 'spark' ? Math.abs(Math.sin(this.time.real * 18)) * 6 : 0);
+    // music intensity
+    let threat = 0;
+    for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : 0.3;
+    let want = Math.min(0.75, threat) + Math.min(0.2, this.chain * 0.04);
+    if (this.flags.has('lockdown_active')) want = Math.max(want, 0.85);
+    if (!this.flags.has('awake')) want = 0;
+    this.musicIntensity += (want - this.musicIntensity) * Math.min(1, dt * (want > this.musicIntensity ? 2 : 0.25));
+    audio.setMusicIntensity(this.musicIntensity);
+    // exit sequence: lift rises
+    if (this.exitT >= 0) {
+      this.exitT += dt;
+      p.pos.y += dt * 2.2; p.body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z });
+      this.hud.fade(Math.min(1, Math.max(0, (this.exitT - 3) / 2)));
+      if (this.exitT > 5.5 && !this.finished) { this.finished = true; this.onFinish?.(); }
+    }
+    // death
+    if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
+  }
+  private fogDensityTarget = 0.03;
+
+  private updateNarrative(dt: number) {
+    const s = this.sayQueue[0];
+    if (!s) { this.hud.subtitle(null); return; }
+    if (s.t === 0) { this.hud.subtitle(s); audio.play(s.who === 'spark' ? 'spark_chirp' : 'lullaby_voice', { volume: 0.6 }); }
+    s.t += dt;
+    if (s.t > 1.6 + s.text.length * 0.045) { this.sayQueue.shift(); this.sayT = 0; }
+    void this.sayT;
+  }
+
+  grade() {
+    const t = this.stats.end - this.stats.start, par = 6 * 60;
+    let score = 0;
+    score += Math.min(30, this.stats.kills * 0.7);
+    score += this.stats.secrets.size * 6;
+    score += Math.min(15, this.stats.cryo * 2);
+    score += Math.min(10, this.stats.bestChain);
+    score += t < par ? 15 : Math.max(0, 15 - (t - par) / 20);
+    score -= this.stats.deaths * 4;
+    return score >= 70 ? 'S' : score >= 55 ? 'A' : score >= 40 ? 'B' : score >= 25 ? 'C' : 'D';
+  }
+}
