@@ -68,8 +68,13 @@ export class LevelBuilder {
     if (collide) this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
   }
 
-  /** Inclined slab from bottom-edge center a to top-edge center b. */
-  ramp(a: V3, b: V3, width: number, mat: MatName, thick = 0.3) {
+  /**
+   * Inclined slab from bottom-edge center a to top-edge center b.
+   * `solidBase`: fills the low, cramped space under the slab (where a player would wedge in) with a solid block.
+   * `rails`: side guard rails so you can't fall off; each value is the gap (m) left before the top end on the
+   * +x / -x side of the slab's local frame (use a gap where a side exit onto a walkway is needed). false = none.
+   */
+  ramp(a: V3, b: V3, width: number, mat: MatName, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
     const A = v(a), B = v(b), d = B.clone().sub(A), len = d.length();
     const g = new THREE.BoxGeometry(width, thick, len);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
@@ -81,10 +86,46 @@ export class LevelBuilder {
     q.multiply(flip);
     const c = A.clone().add(B).multiplyScalar(0.5);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+    const dn = d.clone().normalize();
     c.addScaledVector(up, -thick / 2);
     g.applyQuaternion(q); g.translate(c.x, c.y, c.z);
     this.worldUV(g); this.push(mat, g);
     this.physics.addStaticBox(c, new THREE.Vector3(width / 2, thick / 2, len / 2), q);
+
+    if (rails) for (const [sign, gap] of [[1, rails.pos], [-1, rails.neg]] as const) {
+      const rl = len - gap; if (rl < 0.5) continue;
+      const rc = A.clone().addScaledVector(dn, rl / 2).addScaledVector(up, 0.45).addScaledVector(side, sign * (width / 2 + 0.05));
+      const rg = new THREE.BoxGeometry(0.08, 0.9, rl); rg.applyQuaternion(q); rg.translate(rc.x, rc.y, rc.z);
+      this.worldUV(rg); this.push('steel', rg);
+      this.physics.addStaticBox(rc, new THREE.Vector3(0.04, 0.45, rl / 2), q);
+    }
+
+    if (solidBase) {
+      const hd = new THREE.Vector3(d.x, 0, d.z), L = hd.length(); hd.divideScalar(L);
+      const sd = new THREE.Vector3(side.x, 0, side.z).normalize();
+      const tan = d.y / L;
+      if (tan > 0.05) {
+        const S = Math.min(L, 2.5 / tan), hw = width / 2 - 0.01;
+        const pt = (s: number, h: number, t: number) => A.clone().addScaledVector(hd, s).addScaledVector(sd, t).add(new THREE.Vector3(0, h, 0));
+        const P = [pt(0, 0, -hw), pt(S, 0, -hw), pt(S, S * tan - 0.005, -hw), pt(0, 0, hw), pt(S, 0, hw), pt(S, S * tan - 0.005, hw)];
+        const tris = [[0, 2, 1], [3, 4, 5], [0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]];
+        const ctr = P.reduce((acc, x) => acc.add(x), new THREE.Vector3()).divideScalar(P.length);
+        const pos: number[] = [];
+        for (const t of tris) {
+          const [p0, p1, p2] = t.map((i) => P[i]);
+          const n = p1.clone().sub(p0).cross(p2.clone().sub(p0));
+          const o = n.dot(p0.clone().sub(ctr)) < 0 ? [p0, p2, p1] : [p0, p1, p2]; // wind outward
+          for (const x of o) pos.push(x.x, x.y, x.z);
+        }
+        const bg = new THREE.BufferGeometry();
+        bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        bg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+        bg.computeVertexNormals();
+        this.worldUV(bg); this.push('steel', bg);
+        this.physics.addStaticHull(new Float32Array(P.flatMap((x) => [x.x, x.y, x.z])));
+      }
+    }
   }
 
   pipe(a: V3, b: V3, r: number, mat: MatName) {
@@ -353,7 +394,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([-46, 2.5, -93], [-42, 2.8, -69], 'grate');
   b.box([-42.05, 2.8, -93], [-41.95, 3.8, -82], 'steel'); b.box([-42.05, 2.8, -79], [-41.95, 3.8, -69], 'steel');
   for (let z = -91; z > -70; z -= 6) b.box([-42.3, 0, z - 0.2], [-41.9, 2.5, z + 0.2], 'steel');
-  b.ramp([-40.5, 0, -89], [-40.5, 2.8, -80.5], 2.4, 'grate');
+  b.ramp([-40.5, 0, -89], [-40.5, 2.8, -80.5], 2.4, 'grate', 0.3, { pos: 0, neg: 2.2 }); // west side open at the top: gallery entrance
   b.box([-42, 2.5, -80.5], [-39.3, 2.8, -79], 'grate');
   b.box([-38.5, 0, -82], [-35.5, 0.9, -80], 'steel', true, 0.05);
   b.cylinder([-37, 0.9, -81], 0.45, 0.3, 'hullDark', true);
@@ -386,7 +427,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([43, 4.7, -94], [47, 5, -68], 'grate');
   b.box([42.92, 5, -94], [43.08, 6.05, -84], 'steel'); b.box([42.92, 5, -81], [43.08, 6.05, -68], 'steel');
   for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
-  b.ramp([41.75, 0, -72], [41.75, 5, -83.5], 2.5, 'grate');
+  b.ramp([41.75, 0, -72], [41.75, 5, -83.5], 2.5, 'grate', 0.3, { pos: 0, neg: 3 }); // east side open at the top: gantry entrance
   // pod racks (columns) + hanging pods
   for (const x of [31, 37]) for (const z of [-75, -81, -87]) {
     b.box([x - 0.35, 0, z - 0.35], [x + 0.35, 10, z + 0.35], 'steel');

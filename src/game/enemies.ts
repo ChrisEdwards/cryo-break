@@ -30,6 +30,8 @@ export abstract class Enemy {
   root = new THREE.Group();
   body!: RAPIER.RigidBody; collider!: RAPIER.Collider;
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0;
+  /** pre-placed reinforcement: stands passive and ignores the player until its wave releases it */
+  hold = false;
   hp: number; maxHp: number; frost = 0; frozen = 0; dead = false; alerted = false; alertT = 0;
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
   eyeMat = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: PASSIVE.clone(), emissiveIntensity: 6, toneMapped: false });
@@ -118,7 +120,7 @@ export abstract class Enemy {
     this.eyeMat.emissive.lerp(col, Math.min(1, dt * 10));
     if (!this.alerted) {
       const d = this.toPlayer().length();
-      if (d < 26 && Math.random() < dt * 6 && this.canSee()) this.alert();
+      if (!this.hold && d < 26 && Math.random() < dt * 6 && this.canSee()) this.alert();
     } else this.alertT += dt;
   }
   update(dt: number) {

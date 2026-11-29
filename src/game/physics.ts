@@ -47,6 +47,13 @@ export class Physics {
     return c;
   }
 
+  /** static convex solid from a point cloud (xyz triples) */
+  addStaticHull(points: Float32Array) {
+    const d = RAPIER.ColliderDesc.convexHull(points);
+    if (!d) return null;
+    return this.world.createCollider(d.setCollisionGroups(G_WORLD));
+  }
+
   ray(origin: THREE.Vector3, dir: THREE.Vector3, max: number, filter: number, exclude?: RAPIER.Collider): RayHit | null {
     const r = new RAPIER.Ray(origin, dir);
     const h = this.world.castRayAndGetNormal(r, max, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);

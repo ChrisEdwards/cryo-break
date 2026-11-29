@@ -32,6 +32,7 @@ beforeEach(async () => {
   b.box([-50, -1, -200], [50, 0, 10], 'floor'); // floor: a long runway
   b.box([-50, -1, -120], [50, 0, -100], 'floor');
   b.box([-5, 0, -66], [5, 1.7, -59], 'floor'); // 1.7 m platform: too high to jump, must mantle
+  b.ramp([30, 0, -20], [30, 5, -33], 2.5, 'grate'); // ~21 deg ramp running -Z
   physics.world.step();
   g = fakeGame(physics);
   p = new Player(g as never);
@@ -106,5 +107,46 @@ describe('health regen', () => {
     expect(p.health).toBeGreaterThan(50);
     step(fakeInput(), Math.floor(30 / DT));
     expect(p.health).toBe(T.player.maxHealth);
+  });
+});
+
+describe('ramps', () => {
+  it('walks down a ramp without launching into the air', () => {
+    p.teleport(new THREE.Vector3(30, 4.6, -31.5), 0);
+    step(fakeInput(), 10);
+    let airborne = 0;
+    for (let i = 0; i < 90 && p.pos.y > 0.3; i++) { step(fakeInput(['KeyS'])); if (!p.grounded) airborne++; }
+    expect(p.pos.y).toBeLessThan(1.5); // got down
+    expect(airborne).toBeLessThan(4);
+  });
+
+  it('climbs at full ground speed', () => {
+    p.teleport(new THREE.Vector3(30, 0, -14), 0);
+    step(fakeInput(), 3);
+    const speeds: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      step(fakeInput(['KeyW']));
+      if (p.pos.y > 0.6 && p.pos.y < 4.2) speeds.push(Math.hypot(p.vel.x, p.vel.z));
+    }
+    expect(speeds.length).toBeGreaterThan(20);
+    const avg = speeds.reduce((a, c) => a + c, 0) / speeds.length;
+    expect(avg).toBeGreaterThan(T.player.speed * 0.95);
+  });
+
+  it('side rails keep you from walking off the ramp', () => {
+    p.teleport(new THREE.Vector3(30, 2.5, -26.5), 0);
+    step(fakeInput(), 10);
+    expect(p.pos.y).toBeGreaterThan(2);
+    step(fakeInput(['KeyD']), 90); // strafe hard to the side
+    expect(p.pos.y).toBeGreaterThan(2);
+    expect(Math.abs(p.pos.x - 30)).toBeLessThan(1.3);
+  });
+
+  it('you cannot wedge into the cramped space under a ramp', () => {
+    p.teleport(new THREE.Vector3(33.5, 0, -22), Math.PI / 2); // facing -X, toward the ramp side
+    step(fakeInput(), 3);
+    step(fakeInput(['KeyW']), 90);
+    expect(p.pos.x).toBeGreaterThan(31.3);
+    expect(p.pos.y).toBeLessThan(0.2);
   });
 });

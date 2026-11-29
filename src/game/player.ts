@@ -58,8 +58,8 @@ export class Player {
     this.g.physics.owners.set(this.collider.handle, this);
     this.cc = w.createCharacterController(0.02);
     this.cc.setUp({ x: 0, y: 1, z: 0 });
-    this.cc.enableAutostep(0.4, 0.25, false);
-    this.cc.enableSnapToGround(0.35);
+    this.cc.enableAutostep(0.45, 0.2, false); // forgiving: small lips/edges are stepped over
+    this.cc.enableSnapToGround(0.5); // stay glued to ramps going down
     this.cc.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.cc.setMinSlopeSlideAngle((55 * Math.PI) / 180);
     this.cc.setApplyImpulsesToDynamicBodies(true);
@@ -189,6 +189,12 @@ export class Player {
 
     // move with KCC
     const desired = this.vel.clone().multiplyScalar(dt);
+    // on a slope, travel along the surface so the slope doesn't clip your ground speed (same pace up a ramp as on the flat)
+    if (this.grounded && this.dashTime <= 0 && !this.launched) {
+      desired.y = Math.max(desired.y, 0); // snap-to-ground keeps you glued; a downward nudge would slide you down a ramp when pressed against a wall
+      const gh = this.g.physics.ray(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Vector3(0, -1, 0), 1.2, Q_WORLD);
+      if (gh && gh.normal.y > 0.55 && gh.normal.y < 0.995) desired.y += -(gh.normal.x * desired.x + gh.normal.z * desired.z) / gh.normal.y;
+    }
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
     this.cc.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);

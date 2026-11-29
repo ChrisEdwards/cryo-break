@@ -6,6 +6,7 @@ import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
+import { healthPickup, ammoPickup, cardPickup } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
 import { audio } from '../audio';
@@ -21,7 +22,8 @@ interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIE
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 interface Pickup { kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
 interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh }
-interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean }
+/** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
+interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][] }
 
 export type Speaker = 'spark' | 'lullaby';
 
@@ -94,12 +96,20 @@ export class Game {
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag);
-    for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false });
+    for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [] });
     this.buildCoreArray();
     this.buildSpark();
     this.player = new Player(this);
     this.player.init(v3(this.level.start), this.level.startYaw);
     this.checkpoint.pos.copy(v3(this.level.zones[0].checkpoint)); this.checkpoint.yaw = 0;
+    // robots are already standing in their rooms: nothing appears out of thin air when you walk in
+    for (const w of this.waves) if (w.def.trigger !== 'lockdown_go') {
+      w.stages = w.def.waves.map((stage, i) => stage.map((sp) => {
+        const e = this.spawnEnemy(sp.type, v3(sp.pos), false, undefined, false);
+        e.hold = i > 0; (e as Enemy & { wave?: WaveRun }).wave = w;
+        return e;
+      }));
+    }
     void renderer;
   }
 
@@ -127,11 +137,14 @@ export class Game {
   addDoor(def: LevelData['doors'][0]) {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
-    const panel = new THREE.Mesh(new RoundedBoxGeometry(s.x, s.y, s.z, 2, 0.04), this.mats.hullDark); mesh.add(panel);
+    // lower + upper panels with a glass window at eye height, so you can see the room beyond before the door opens
+    const part = (h: number, y: number, mat: THREE.Material) => { const m = new THREE.Mesh(new RoundedBoxGeometry(s.x, h, s.z, 2, 0.04), mat); m.position.y = y; mesh.add(m); };
+    part(1.25, -1.125, this.mats.hullDark); part(1.05, 1.225, this.mats.hullDark);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.94 : s.x * 0.5, 1.2, def.axis === 'x' ? s.z * 0.5 : s.z * 0.94), this.mats.glass); win.position.y = 0.1; mesh.add(win);
     const stripeMat = this.mats.hazard;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.98 : s.x + 0.02, 0.3, def.axis === 'x' ? s.z + 0.02 : s.z * 0.98), stripeMat); stripe.position.y = -s.y / 2 + 0.35; mesh.add(stripe);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.98 : s.x + 0.02, 0.3, def.axis === 'x' ? s.z + 0.02 : s.z * 0.98), stripeMat); stripe.position.y = -s.y / 2 + 0.2; mesh.add(stripe);
     const col = def.card === 'cyan' ? 0x5fe3f0 : def.card === 'amber' ? 0xffa030 : 0x5cf0a0;
-    const glyph = this.glyphMesh(def.card, col); glyph.position.y = 0.4; mesh.add(glyph);
+    const glyph = this.glyphMesh(def.card, col); glyph.position.y = -0.95; mesh.add(glyph);
     const glyph2 = glyph.clone(); glyph2.rotation.y = Math.PI; mesh.add(glyph2);
     if (def.axis === 'z') { glyph.rotation.y = Math.PI / 2; glyph2.rotation.y = -Math.PI / 2; glyph.position.x = s.x / 2 + 0.01; glyph2.position.x = -s.x / 2 - 0.01; }
     else { glyph.position.z = s.z / 2 + 0.01; glyph2.position.z = -s.z / 2 - 0.01; }
@@ -239,6 +252,7 @@ export class Game {
   }
   addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string) {
     const mesh = this.pickupMesh(kind);
+    if (drop) mesh.scale.setScalar(0.75); // dropped loot is smaller than placed loot
     mesh.position.copy(pos); this.scene.add(mesh);
     if (lockedUntil) mesh.visible = false;
     const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y };
@@ -248,10 +262,10 @@ export class Game {
   pickupMesh(kind: string): THREE.Object3D {
     const g = new THREE.Group();
     const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
-    if (kind === 'health') { const m = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.22, 0.22, 2, 0.03), emi(0x5cf0a0, 2.5)); g.add(m); const c = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.08, 0.26, 2, 0.02), this.mats.steel); g.add(c); }
-    else if (kind === 'cells') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), emi(0xffc040, 2.5)); g.add(m); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 12), this.mats.steel); c.position.y = 0.13; g.add(c); g.rotation.z = 0.5; }
-    else if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
-    else if (kind.startsWith('card_')) { const col = kind === 'card_cyan' ? 0x5fe3f0 : 0xffa030; const m = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.22, 0.02, 2, 0.01), emi(col, 3)); g.add(m); const gl = this.glyphMesh(kind === 'card_cyan' ? 'cyan' : 'amber', 0x111111); gl.scale.setScalar(0.25); gl.position.z = 0.012; (gl.material as THREE.MeshBasicMaterial).color.set(0x000000); g.add(gl); }
+    if (kind === 'health') return healthPickup(this.mats.steel);
+    if (kind === 'cells') return ammoPickup(this.mats.steel);
+    if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(kind === 'card_cyan' ? 'cyan' : 'amber');
+    if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
     else {
       // weapon pickups: show the viewmodel on a holo ring
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.015, 8, 40), emi(0x5fe3f0, 3)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
@@ -333,16 +347,17 @@ export class Game {
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
-  spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun) {
+  spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun, arrival = true) {
     const e = type === 'wasp' ? new Wasp(this) : type === 'bulwark' ? new Bulwark(this) : type === 'strider' ? new Strider(this) : new Prime(this);
     e.spawn(pos);
     if (alerted) e.alerted = true;
     (e as Enemy & { wave?: WaveRun }).wave = wave;
     wave?.alive.add(e);
     this.enemies.push(e);
-    // arrival effect
-    this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
-    this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
+    if (arrival) {
+      this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
+      this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
+    }
     if (type === 'prime') this.onPrimeSpawn(e as Prime);
     return e;
   }
@@ -629,7 +644,8 @@ export class Game {
         w.delay -= dt;
         if (w.delay <= 0) {
           if (w.idx >= w.def.waves.length) { w.done = true; if (w.def.onDone) this.emit(w.def.onDone); continue; }
-          for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
+          if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.alert(); }
+          else for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
           w.idx++; w.delay = 1.6;
           if (w.def.id === 'purge' && w.idx === 2) this.dropCanister();
         }
