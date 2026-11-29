@@ -5,7 +5,10 @@ import { T } from '../tuning';
 import type { Game } from './game';
 import { audio } from '../audio';
 import { frostify } from '../render/materials';
+import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
+import { buildWasp, buildBulwarkLeg, buildBulwarkTorso, buildPrimeExtras, buildStriderHull, buildStriderSegment, type RobotMats } from '../render/robots';
+import { sphere } from '../render/models';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -36,6 +39,8 @@ export abstract class Enemy {
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
   eyeMat = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: PASSIVE.clone(), emissiveIntensity: 6, toneMapped: false });
   armorMat: THREE.MeshStandardMaterial; darkMat: THREE.MeshStandardMaterial;
+  /** energy-armor layer: tinted by the eye state, flares on hits, powers down when frozen */
+  energy = energyUniforms();
   abstract type: EnemyType;
   abstract radius: number; abstract halfH: number; flying = false;
   centerY = 1; // collider center above pos
@@ -44,6 +49,7 @@ export abstract class Enemy {
     this.armorMat = frostify(g.kit.armor) as THREE.MeshStandardMaterial;
     this.darkMat = frostify(g.kit.dark) as THREE.MeshStandardMaterial;
     this.armorMat.emissive = new THREE.Color(0xffffff); this.armorMat.emissiveIntensity = 0;
+    energize(this.armorMat, this.energy, 1); energize(this.darkMat, this.energy, 0.4);
   }
   spawn(p: THREE.Vector3) {
     this.pos.copy(p);
@@ -56,6 +62,8 @@ export abstract class Enemy {
     this.g.scene.add(this.root);
     this.root.traverse((o) => { o.castShadow = true; });
   }
+  /** materials handed to the model builders */
+  get rm(): RobotMats { const k = this.g.kit; return { armor: this.armorMat, dark: this.darkMat, steel: k.steel, rubber: k.rubber, eye: this.eyeMat }; }
   get center() { return _v2.set(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
   get chest() { return new THREE.Vector3(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
 
@@ -111,7 +119,11 @@ export abstract class Enemy {
 
   baseUpdate(dt: number) {
     this.hitFlash = Math.max(0, this.hitFlash - dt * 14);
-    this.armorMat.emissiveIntensity = this.hitFlash * 1.5;
+    this.armorMat.emissiveIntensity = this.hitFlash * 0.6;
+    const en = this.energy;
+    en.uETime.value += dt; en.uEHit.value = this.hitFlash;
+    en.uEPower.value += ((this.frozen > 0 ? 0 : 1) - en.uEPower.value) * Math.min(1, dt * 5);
+    en.uEColor.value.copy(this.eyeMat.emissive).multiplyScalar(0.55);
     const f = this.armorMat.userData.uFrost as { value: number } | undefined;
     const target = this.frozen > 0 ? 1 : this.frost / 140;
     if (f) { f.value += (target - f.value) * Math.min(1, dt * 6); (this.darkMat.userData.uFrost as { value: number }).value = f.value; }
@@ -146,7 +158,7 @@ export abstract class Enemy {
   }
   forward() { return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
   destroy() {
-    this.dead = true; this.releaseToken();
+    this.dead = true; this.releaseToken(); this.energy.uEPower.value = 0; this.energy.uEHit.value = 0;
     this.g.physics.owners.delete(this.collider.handle);
     this.g.physics.world.removeRigidBody(this.body);
   }
@@ -167,22 +179,12 @@ export class Wasp extends Enemy {
   rotors: THREE.Object3D[] = []; nose: THREE.Mesh; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
   constructor(g: Game) {
     super(g, 30);
-    const k = g.kit;
-    const body = new THREE.Mesh(k.rbox(0.62, 0.26, 0.74, 0.08), this.armorMat); this.root.add(body);
-    const belly = new THREE.Mesh(k.rbox(0.42, 0.18, 0.5, 0.06), this.darkMat); belly.position.y = -0.17; this.root.add(belly);
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.02), this.eyeMat); eye.position.set(0, 0.03, -0.375); this.root.add(eye);
-    this.nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff7a1a, emissiveIntensity: 0, toneMapped: false }));
-    this.nose.position.set(0, -0.2, -0.3); this.root.add(this.nose);
-    for (const [x, z] of [[-0.5, -0.38], [0.5, -0.38], [-0.5, 0.38], [0.5, 0.38]]) {
-      const arm = new THREE.Mesh(k.rbox(0.42, 0.05, 0.07, 0.02), this.darkMat); arm.position.set(x * 0.6, 0.02, z * 0.85); arm.rotation.y = Math.atan2(z, x); this.root.add(arm);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 10), k.steel); hub.position.set(x, 0.06, z); this.root.add(hub);
-      const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.008, 20), new THREE.MeshStandardMaterial({ color: 0x222428, transparent: true, opacity: 0.35, roughness: 0.4, metalness: 0.6 }));
-      rotor.position.set(x, 0.12, z); rotor.userData.noDebris = true; this.root.add(rotor); this.rotors.push(rotor);
-    }
+    const w = buildWasp(this.root, this.rm);
+    this.rotors = w.rotors; this.nose = w.nose;
   }
   onFreeze() { this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
   think(dt: number) {
-    for (const r of this.rotors) r.rotation.y += dt * 60;
+    for (const r of this.rotors) r.rotation.y += dt * 40;
     const t = this.g.time.now;
     const pl = this.g.player.pos;
     let target: THREE.Vector3;
@@ -248,27 +250,13 @@ export class Bulwark extends Enemy {
   constructor(g: Game, hp = 140, scale = 1) {
     super(g, hp);
     this.scale = scale;
-    const k = g.kit;
     for (const side of [-1, 1]) {
       const leg = new THREE.Group(); leg.position.set(side * 0.32, 1.0, 0);
-      const thigh = new THREE.Mesh(k.rbox(0.26, 0.55, 0.32), this.darkMat); thigh.position.y = -0.25; leg.add(thigh);
-      const shin = new THREE.Mesh(k.rbox(0.3, 0.5, 0.36), this.armorMat); shin.position.set(0, -0.72, 0.04); leg.add(shin);
-      const foot = new THREE.Mesh(k.rbox(0.36, 0.12, 0.55), this.darkMat); foot.position.set(0, -0.96, -0.06); leg.add(foot);
-      const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), k.steel); piston.position.set(side * 0.16, -0.45, 0.14); leg.add(piston);
+      buildBulwarkLeg(leg, side, this.rm);
       this.root.add(leg); this.legs.push(leg);
     }
     this.torso.position.y = 1.0; this.root.add(this.torso);
-    const hips = new THREE.Mesh(k.rbox(0.8, 0.22, 0.45), this.darkMat); hips.position.y = 0.05; this.torso.add(hips);
-    const chest = new THREE.Mesh(k.rbox(1.05, 0.75, 0.68, 0.08), this.armorMat); chest.position.y = 0.55; this.torso.add(chest);
-    const plate = new THREE.Mesh(k.rbox(0.8, 0.45, 0.1, 0.03), this.armorMat); plate.position.set(0, 0.6, -0.38); this.torso.add(plate);
-    const head = new THREE.Mesh(k.rbox(0.42, 0.28, 0.4, 0.06), this.darkMat); head.position.set(0, 1.05, -0.08); this.torso.add(head);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.02), this.eyeMat); visor.position.set(0, 1.07, -0.29); this.torso.add(visor);
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(k.rbox(0.24, 0.75, 0.3), this.darkMat); arm.position.set(side * 0.66, 0.35, -0.05); this.torso.add(arm);
-      const fist = new THREE.Mesh(k.rbox(0.3, 0.3, 0.34), this.armorMat); fist.position.set(side * 0.66, -0.1, -0.12); this.torso.add(fist);
-    }
-    this.cell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
-    this.cell.rotation.x = Math.PI / 2; this.cell.position.set(0, 0.6, 0.42); this.torso.add(this.cell);
+    this.cell = buildBulwarkTorso(this.torso, this.rm, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
     this.shield = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial());
     this.shieldFx = new ShieldFx(g, this.shield);
     this.shield.position.set(0, 0.6, 0.35); this.shield.userData.noDebris = true; this.torso.add(this.shield);
@@ -398,24 +386,21 @@ export class Bulwark extends Enemy {
 // ======================================================= STRIDER
 export class Strider extends Enemy {
   type = 'strider' as const; radius = 0.55; halfH = 0.5; centerY = 1.8;
-  legs: { hip: THREE.Object3D; upper: THREE.Mesh; lower: THREE.Mesh; foot: THREE.Vector3; angle: number }[] = [];
+  legs: { hip: THREE.Object3D; upper: THREE.Object3D; lower: THREE.Object3D; knee: THREE.Mesh; foot: THREE.Vector3; angle: number }[] = [];
   hull = new THREE.Group(); lens: THREE.Mesh; laser: THREE.Mesh; aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
   laserMat = new THREE.MeshBasicMaterial({ color: 0xff2b3a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   constructor(g: Game) {
     super(g, 90);
-    const k = g.kit;
     this.hull.position.y = 2.0; this.root.add(this.hull);
-    const shell = new THREE.Mesh(k.rbox(0.9, 0.5, 1.0, 0.12), this.armorMat); this.hull.add(shell);
-    const under = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.3, 16), this.darkMat); under.position.y = -0.35; this.hull.add(under);
-    const head = new THREE.Mesh(k.rbox(0.36, 0.3, 0.5, 0.06), this.darkMat); head.position.set(0, 0.25, -0.5); this.hull.add(head);
+    const angles = [0, 1, 2].map((i) => (i / 3) * Math.PI * 2 + Math.PI / 3);
+    buildStriderHull(this.hull, this.rm, angles);
     this.lens = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), this.eyeMat); this.lens.position.set(0, 0.25, -0.76); this.hull.add(this.lens);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.7, 10), k.steel); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.05, -0.75); this.hull.add(barrel);
-    for (let i = 0; i < 3; i++) {
-      const angle = (i / 3) * Math.PI * 2 + Math.PI / 3;
+    for (const angle of angles) {
       const hip = new THREE.Object3D(); this.root.add(hip);
-      const upper = new THREE.Mesh(k.rbox(0.14, 1.4, 0.14), this.darkMat); const lower = new THREE.Mesh(k.rbox(0.11, 1.6, 0.11), this.armorMat);
-      this.root.add(upper, lower);
-      this.legs.push({ hip, upper, lower, foot: new THREE.Vector3(), angle });
+      const upper = buildStriderSegment(false, this.rm, 1.4), lower = buildStriderSegment(true, this.rm, 1.6);
+      const knee = new THREE.Mesh(sphere(0.12, 12, 10), this.g.kit.steel);
+      this.root.add(upper, lower, knee);
+      this.legs.push({ hip, upper, lower, knee, foot: new THREE.Vector3(), angle });
     }
     this.laser = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6, 1, true), this.laserMat);
     this.laser.userData.noDebris = true; this.laser.visible = false;
@@ -489,16 +474,17 @@ export class Strider extends Enemy {
       const hipW = new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 0.45, this.pos.y + hipY, this.pos.z + Math.cos(l.angle + this.yaw) * 0.45);
       const mid = hipW.clone().lerp(l.foot, 0.5); mid.add(hipW.clone().sub(this.pos).setY(0).normalize().multiplyScalar(0.5)); mid.y += 0.7;
       place(l.upper, hipW, mid); place(l.lower, mid, l.foot);
+      l.knee.position.copy(l.upper.position).add(_v.set(0, l.upper.userData.len * l.upper.scale.y, 0).applyQuaternion(l.upper.quaternion));
     }
-    function place(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
+    function place(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
       // meshes are children of root (which moves/rotates); convert to root-local
       const root = m.parent!;
       root.updateMatrixWorld();
       const inv = root.matrixWorld.clone().invert();
       const la = a.clone().applyMatrix4(inv), lb = b.clone().applyMatrix4(inv);
-      m.position.copy(la).add(lb).multiplyScalar(0.5);
+      m.position.copy(la);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lb.clone().sub(la).normalize());
-      m.scale.set(1, la.distanceTo(lb) / ((m.geometry as THREE.BufferGeometry & { parameters?: { height?: number } }).parameters?.height ?? 1.4), 1);
+      m.scale.set(1, la.distanceTo(lb) / m.userData.len, 1);
     }
   }
   modifyDamage(d: DamageInfo) { if (this.phase === 'roam') this.pt = Math.max(this.pt, 1); return d.amount; }
@@ -512,6 +498,7 @@ export class Prime extends Bulwark {
   constructor(g: Game) {
     super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75);
     this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
+    buildPrimeExtras(this.torso, this.rm, this.cell.material as THREE.Material);
   }
   spawn(p: THREE.Vector3) {
     super.spawn(p);

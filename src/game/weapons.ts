@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildViewmodels } from '../render/viewmodels';
 import type { Game } from './game';
 import type { Input } from './player';
 import { audio } from '../audio';
@@ -36,62 +36,8 @@ export class Weapons {
     this.holder.position.set(0.15, -0.135, -0.33);
     const steel = mats.steel, dark = mats.robotDark, rubber = mats.rubber, hull = mats.hullDark;
     const cyan = new THREE.MeshStandardMaterial({ color: 0x021014, emissive: 0x5fe3f0, emissiveIntensity: 1.4, toneMapped: false });
-    const rb = (w: number, h: number, d: number, r = 0.008) => new RoundedBoxGeometry(w, h, d, 2, r);
-    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
-      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
-    };
-    const cyl = (r: number, h: number, s = 16) => new THREE.CylinderGeometry(r, r, h, s);
-    // ---- Arc-Wrench
-    {
-      const gr = new THREE.Group(); const muzzle = new THREE.Object3D();
-      add(gr, cyl(0.022, 0.16), rubber, 0, -0.04, 0.05, 0.3, 0, 0);
-      add(gr, rb(0.03, 0.04, 0.32, 0.01), steel, 0, 0.02, -0.12, 0.3, 0, 0);
-      const head = new THREE.Group(); head.position.set(0, 0.08, -0.28); head.rotation.x = 0.3; gr.add(head);
-      add(head, rb(0.09, 0.05, 0.08, 0.01), steel, 0, 0, 0);
-      add(head, rb(0.025, 0.05, 0.07, 0.006), dark, -0.045, 0, -0.06);
-      add(head, rb(0.025, 0.05, 0.07, 0.006), dark, 0.045, 0, -0.06);
-      add(head, cyl(0.008, 0.06, 8), cyan, -0.045, 0.03, -0.09); add(head, cyl(0.008, 0.06, 8), cyan, 0.045, 0.03, -0.09);
-      muzzle.position.set(0, 0.08, -0.38); gr.add(muzzle);
-      gr.position.set(0.03, -0.02, 0.06); gr.rotation.set(0, 0, -0.25);
-      this.vms.set('wrench', { group: gr, muzzle, coils: cyan });
-    }
-    // ---- Pulse Repeater
-    {
-      const gr = new THREE.Group(); const muzzle = new THREE.Object3D();
-      const coil = cyan.clone();
-      add(gr, rb(0.07, 0.08, 0.3, 0.012), dark, 0, 0, -0.08);
-      add(gr, rb(0.05, 0.03, 0.22, 0.008), hull, 0, 0.05, -0.1);
-      add(gr, rb(0.04, 0.11, 0.05, 0.01), rubber, 0, -0.08, 0.02, -0.25);
-      add(gr, cyl(0.02, 0.22, 14), steel, 0, 0.005, -0.32, Math.PI / 2);
-      for (let i = 0; i < 4; i++) add(gr, new THREE.TorusGeometry(0.026, 0.006, 6, 16), coil, 0, 0.005, -0.26 - i * 0.04);
-      for (let i = 0; i < 5; i++) add(gr, rb(0.085, 0.012, 0.012, 0.003), steel, 0, 0.02 - i * 0.012, 0.04 - 0 * i);
-      const heat = add(gr, new THREE.BoxGeometry(0.006, 0.018, 0.12), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x5cf0a0, emissiveIntensity: 0.9, toneMapped: false }), -0.037, 0.02, -0.08);
-      muzzle.position.set(0, 0.005, -0.44); gr.add(muzzle);
-      this.vms.set('pulse', { group: gr, muzzle, heat, coils: coil });
-    }
-    // ---- Scatter-Blaster
-    {
-      const gr = new THREE.Group(); const muzzle = new THREE.Object3D();
-      add(gr, rb(0.11, 0.1, 0.34, 0.015), dark, 0, 0, -0.08);
-      add(gr, cyl(0.026, 0.34, 16), steel, -0.028, 0.02, -0.3, Math.PI / 2); add(gr, cyl(0.026, 0.34, 16), steel, 0.028, 0.02, -0.3, Math.PI / 2);
-      add(gr, rb(0.12, 0.02, 0.05, 0.005), mats.hazard, 0, 0.055, -0.4);
-      const pump = new THREE.Group(); gr.add(pump);
-      add(pump, rb(0.09, 0.05, 0.12, 0.01), rubber, 0, -0.045, -0.3);
-      add(gr, rb(0.05, 0.12, 0.06, 0.01), rubber, 0, -0.1, 0.03, -0.3);
-      add(gr, new THREE.BoxGeometry(0.1, 0.012, 0.08), cyan, 0, 0.052, -0.05);
-      muzzle.position.set(0, 0.02, -0.5); gr.add(muzzle);
-      this.vms.set('scatter', { group: gr, muzzle, pump, coils: cyan });
-    }
-    // ---- Volt-Lance
-    {
-      const gr = new THREE.Group(); const muzzle = new THREE.Object3D(); const coil = cyan.clone(); coil.emissive.set(0x9fe8ff);
-      add(gr, rb(0.08, 0.09, 0.26, 0.012), hull, 0, 0, 0);
-      add(gr, rb(0.018, 0.035, 0.5, 0.006), steel, -0.03, 0.01, -0.3); add(gr, rb(0.018, 0.035, 0.5, 0.006), steel, 0.03, 0.01, -0.3);
-      add(gr, new THREE.BoxGeometry(0.03, 0.012, 0.46), coil, 0, 0.01, -0.3);
-      add(gr, rb(0.045, 0.12, 0.05, 0.01), rubber, 0, -0.09, 0.06, -0.25);
-      muzzle.position.set(0, 0.01, -0.56); gr.add(muzzle);
-      this.vms.set('lance', { group: gr, muzzle, coils: coil });
-    }
+    const built = buildViewmodels({ steel, dark, rubber, hull, hazard: mats.hazard, cyan });
+    for (const id of ORDER) this.vms.set(id, built[id]);
     for (const vm of this.vms.values()) { vm.group.visible = false; this.holder.add(vm.group); vm.group.traverse((o) => { o.frustumCulled = false; }); }
     // muzzle flash sprite
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!;

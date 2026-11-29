@@ -406,7 +406,7 @@ function robotArmor(): PBRPixels {
   const stencil = new Float32Array(n * n);
   sevenSeg(stencil, n, 90, 90, 22, 44, 5, '07');
   sevenSeg(stencil, n, 620, 640, 16, 32, 4, '3-19');
-  fillColor(s, hex(0xc9ccd0));
+  fillColor(s, hex(0x86909c));
   shadePaint(s, {
     seed: 51, rough: 0.5, metal: 0.18, wearThr: 0.9, edgeWear: 1.1, grime: 0.5, rust: 0.35, scratchCount: 320,
     metalMask: bolts, metalColor: [0.45, 0.46, 0.48], drip, stencil, stencilColor: [0.1, 0.1, 0.11],

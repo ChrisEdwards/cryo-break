@@ -10,7 +10,19 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 /** integrity fractions that trigger a visible fracture event */
 export const SHIELD_STAGES = [0.66, 0.33];
 
-export const shieldGeometry = () => new THREE.CylinderGeometry(R, R, H, 24, 1, true, THETA0, THETA_LEN);
+/** lens bulge: the barrier bows outward in the middle, so it reads as a projected field, not a sheet */
+const BULGE = 0.22;
+const radiusAt = (v: number) => R + BULGE * (1 - (2 * v - 1) ** 2);
+/** doubly-curved lens, uv = (along the arc, up) */
+export const shieldGeometry = () => {
+  const g = new THREE.PlaneGeometry(1, 1, 36, 22), p = g.getAttribute('position') as THREE.BufferAttribute, uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) {
+    const u = uv.getX(i), v = uv.getY(i), th = THETA0 + u * THETA_LEN, r = radiusAt(v);
+    p.setXYZ(i, Math.sin(th) * r, (v - 0.5) * H, Math.cos(th) * r);
+  }
+  g.computeVertexNormals();
+  return g;
+};
 
 export interface ShieldHit { stage: number; broken: boolean }
 
@@ -31,67 +43,117 @@ export class ShieldState {
 }
 
 const VERT = /* glsl */`
+uniform float uTime, uInteg;
+uniform vec2 uHitP[3];
+uniform float uHitT[3];
+uniform float uLayer;
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+varying vec3 vN, vV;
+const vec2 SZ = vec2(${ARC_LEN.toFixed(4)}, ${H.toFixed(4)});
+void main() {
+  vUv = uv;
+  vec2 pm = uv * SZ;
+  // hit ripples physically push the surface out, plus a slow idle undulation
+  float push = sin(pm.x * 4.0 + uTime * 2.3) * sin(pm.y * 3.0 - uTime * 1.7) * 0.012;
+  for (int i = 0; i < 3; i++) {
+    float t = uHitT[i], d = distance(pm, uHitP[i]);
+    push += sin((d - t * 3.0) * 14.0) * exp(-abs(d - t * 3.0) * 6.0) * exp(-t * 4.0) * 0.07;
+  }
+  vec3 p = position + normal * (push - uLayer * 0.08);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vN = normalize(normalMatrix * normal); vV = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
 
 const FRAG = /* glsl */`
-uniform float uTime, uInteg, uFlash, uBreak;
+uniform float uTime, uInteg, uFlash, uBreak, uLayer;
 uniform vec2 uHitP[3];
 uniform float uHitT[3];
 varying vec2 vUv;
+varying vec3 vN, vV;
 const vec2 SZ = vec2(${ARC_LEN.toFixed(4)}, ${H.toFixed(4)});
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1 + 3.7) * 0.3 + vn(p * 4.3 + 9.1) * 0.15; }
 void main() {
   vec2 pm = vUv * SZ;
-  vec2 hp = pm / 0.24;
-  const vec2 r = vec2(1.0, 1.7320508);
-  vec2 h = r * 0.5;
-  vec2 a0 = mod(hp, r) - h, b0 = mod(hp - h, r) - h;
-  vec2 gv = dot(a0, a0) < dot(b0, b0) ? a0 : b0;
-  vec2 id = hp - gv;
-  vec2 q = abs(gv);
-  float edge = 0.5 - max(dot(q, vec2(0.5, 0.8660254)), q.x);   // 0 on the cell border, grows inward
-  float rn = h21(id);
   float dmg = 1.0 - uInteg;
-  float thr = 0.1 + uInteg * 0.9;                                // cells with rn above thr have fractured away
-  float alive = step(rn, thr);
-  float sick = smoothstep(0.0, 0.1, dmg);
-  float weak = smoothstep(thr - 0.3, thr, rn) * alive * sick;     // next to fail: cracked and flickering
-  float ember = (1.0 - alive) * (1.0 - smoothstep(thr, thr + 0.12, rn));  // just fractured: glowing rim
-  float tick = floor(uTime * (9.0 + dmg * 16.0));
-  float cellOn = mix(1.0, step(0.38, h21(id + tick * 0.37)), weak * 0.9);
-  float border = 1.0 - smoothstep(0.0, 0.07, edge);
+  // rounded outline (superellipse) with a hard bright rim
+  vec2 c = abs(vUv * 2.0 - 1.0);
+  float q = pow(c.x, 5.0) + pow(c.y, 3.2);
+  float inside = 1.0 - smoothstep(0.9, 1.0, q);
+  float rim = smoothstep(0.62, 0.9, q) * inside;
+  if (inside <= 0.001) discard;
+  float fres = pow(1.0 - clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
+  // flowing plasma
+  vec2 fp = pm * 2.2;
+  float flow = fbm(fp + vec2(uTime * 0.25, -uTime * 0.6) + fbm(fp * 0.7 - uTime * 0.2) * 1.6);
+  float veins = 1.0 - smoothstep(0.0, 0.06, abs(flow - 0.52));
 
   float ripple = 0.0, glow = 0.0;
   for (int i = 0; i < 3; i++) {
     float t = uHitT[i];
     float d = distance(pm, uHitP[i]);
-    ripple += (1.0 - smoothstep(0.0, 0.12, abs(d - t * 3.0))) * exp(-t * 5.0);
-    glow += exp(-d * 4.0) * exp(-t * 10.0);
+    ripple += (1.0 - smoothstep(0.0, 0.14, abs(d - t * 3.0))) * exp(-t * 4.0);
+    glow += exp(-d * 4.0) * exp(-t * 9.0);
   }
+  vec3 healthy = vec3(1.0, 0.55, 0.16), dying = vec3(1.0, 0.16, 0.07), elec = vec3(0.55, 0.85, 1.0);
+  vec3 base = mix(healthy, dying, smoothstep(0.7, 0.0, uInteg));
+  float stut = smoothstep(0.45, 0.0, uInteg) * step(0.65, h21(vec2(floor(uTime * 22.0), 7.0))) * 0.75;
+
+  if (uLayer > 0.5) {
+    // inner plasma layer: depth and churn behind the hex skin
+    float a = (0.008 + flow * flow * 0.05 + veins * 0.16 + fres * 0.22) * inside * (1.0 - rim * 0.5);
+    a += glow * 0.5 + ripple * 0.25 + uFlash * 0.12;
+    a *= (0.55 + 0.45 * uInteg) * (1.0 - uBreak) * (1.0 - stut);
+    vec3 col = mix(base * 0.8, vec3(1.0, 0.85, 0.5), veins * 0.5) * (1.0 + glow * 2.0);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+    return;
+  }
+
+  vec2 hp = pm / 0.2;
+  const vec2 r = vec2(1.0, 1.7320508);
+  vec2 h = r * 0.5;
+  vec2 a0 = mod(hp, r) - h, b0 = mod(hp - h, r) - h;
+  vec2 gv = dot(a0, a0) < dot(b0, b0) ? a0 : b0;
+  vec2 id = hp - gv;
+  vec2 hq = abs(gv);
+  float edge = 0.5 - max(dot(hq, vec2(0.5, 0.8660254)), hq.x);
+  float rn = h21(id);
+  float thr = 0.1 + uInteg * 0.9;
+  float alive = step(rn, thr);
+  float sick = smoothstep(0.0, 0.1, dmg);
+  float weak = smoothstep(thr - 0.3, thr, rn) * alive * sick;
+  float ember = (1.0 - alive) * (1.0 - smoothstep(thr, thr + 0.12, rn));
+  float tick = floor(uTime * (9.0 + dmg * 16.0));
+  float cellOn = mix(1.0, step(0.38, h21(id + tick * 0.37)), weak * 0.9);
+  float border = 1.0 - smoothstep(0.0, 0.06, edge);
+  float bevel = smoothstep(0.0, 0.25, edge) * (1.0 - smoothstep(0.25, 0.5, edge)); // soft lit cell face
+
+  // a scan band sweeping upward, and a per-cell breathing pulse
+  float band = fract(vUv.y - uTime * 0.45);
+  float sweep = smoothstep(0.0, 0.05, band) * (1.0 - smoothstep(0.05, 0.22, band));
+  float pulse = 0.6 + 0.4 * sin(uTime * 2.5 - rn * 6.2831 - pm.y * 1.5);
 
   float ang = rn * 6.2831;
   vec2 dir = vec2(cos(ang), sin(ang));
   float cd = abs(dot(gv, vec2(-dir.y, dir.x)) + 0.05 * sin(dot(gv, dir) * 19.0 + rn * 40.0));
   float crack = (1.0 - smoothstep(0.0, 0.035, cd)) * weak * step(0.0, edge);
 
-  vec3 healthy = vec3(1.0, 0.62, 0.2), dying = vec3(1.0, 0.16, 0.07), elec = vec3(0.55, 0.85, 1.0);
-  vec3 col = mix(healthy, dying, smoothstep(0.7, 0.0, uInteg));
-  float al = (0.06 + border * (0.45 + 0.4 * weak)) * alive * cellOn;
-  al += crack * 0.9 + glow * 0.5 + uFlash * 0.35 * alive + ripple * 0.8;
+  float al = (0.012 + bevel * 0.025 * pulse + border * (0.22 + 0.28 * pulse + 0.4 * weak)) * alive * cellOn;
+  al += (border * 0.7 + bevel * 0.25) * sweep * alive;
+  al += fres * 0.45 * alive + rim * (0.9 + 0.5 * sin(uTime * 7.0 + vUv.x * 20.0) * 0.3);
+  al += crack * 0.9 + glow * 0.6 + uFlash * 0.35 * alive + ripple * 0.9;
   al += ember * border * 0.9;
+  vec3 col = base;
+  col = mix(col, vec3(1.0, 0.85, 0.55), clamp(sweep * border + rim * 0.6, 0.0, 1.0));
   col = mix(col, elec, clamp(crack + weak * border * 0.6 + glow * 0.7, 0.0, 1.0));
   col = mix(col, vec3(1.0, 0.35, 0.1), ember);
   col = mix(col, vec3(1.0), clamp(ripple * 0.6 + uFlash * 0.4, 0.0, 1.0));
-
-  float sx = smoothstep(0.0, 0.05, vUv.x) * (1.0 - smoothstep(0.95, 1.0, vUv.x));
-  float sy = smoothstep(0.0, 0.05, vUv.y) * (1.0 - smoothstep(0.95, 1.0, vUv.y));
-  al += (1.0 - sx * sy) * 0.35 * (1.0 - 0.5 * dmg) * (1.0 - uBreak);
   al *= 0.93 + 0.07 * sin(pm.y * 60.0 - uTime * 4.0);
-  float stut = smoothstep(0.45, 0.0, uInteg);
-  al *= 1.0 - stut * step(0.65, h21(vec2(floor(uTime * 22.0), 7.0))) * 0.75;
-  al *= 1.0 - uBreak;
-  col *= 1.0 + (crack + ripple + glow + uFlash) * 1.5;
+  al *= (1.0 - stut) * (1.0 - uBreak) * inside;
+  col *= 1.0 + (crack + ripple + glow + uFlash + rim * 0.6 + sweep * border) * 1.5;
   gl_FragColor = vec4(col, clamp(al, 0.0, 1.0));
 }`;
 
@@ -111,14 +173,30 @@ export class ShieldFx {
   private pts: THREE.Vector3[] = Array.from({ length: PTS }, () => new THREE.Vector3());
 
   constructor(private g: Game, private mesh: THREE.Mesh) {
-    this.mat = new THREE.ShaderMaterial({
+    const uniforms = {
+      uTime: { value: 0 }, uInteg: { value: 1 }, uFlash: { value: 0 }, uBreak: { value: 0 }, uLayer: { value: 0 },
+      uHitP: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] }, uHitT: { value: [9, 9, 9] },
+    };
+    const mk = (layer: number) => new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 }, uInteg: { value: 1 }, uFlash: { value: 0 }, uBreak: { value: 0 },
-        uHitP: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] }, uHitT: { value: [9, 9, 9] },
-      },
+      uniforms: { ...uniforms, uLayer: { value: layer } },
     });
+    this.mat = mk(0);
     mesh.material = this.mat;
+    // inner plasma layer, drawn first so the hex skin sits on top
+    const inner = new THREE.Mesh(mesh.geometry, mk(1)); inner.renderOrder = -1; inner.userData.noDebris = true; mesh.add(inner);
+    // projector nodes on each flank, where the field is emitted from
+    const nodeMat = new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xffa040, emissiveIntensity: 4, toneMapped: false });
+    const shell = new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.8, roughness: 0.35 });
+    for (const u of [0.035, 0.965]) {
+      const th = THETA0 + u * THETA_LEN, r = radiusAt(0.5) - 0.04;
+      for (const [y, s] of [[0, 1], [-0.62, 0.7], [0.62, 0.7]] as const) {
+        const n = new THREE.Mesh(new THREE.CapsuleGeometry(0.035 * s, 0.14 * s, 4, 10), nodeMat);
+        n.position.set(Math.sin(th) * r, y, Math.cos(th) * r); n.userData.noDebris = true; mesh.add(n);
+        const c = new THREE.Mesh(new THREE.TorusGeometry(0.05 * s, 0.012, 6, 14), shell);
+        c.rotation.x = Math.PI / 2; n.add(c); c.userData.noDebris = true;
+      }
+    }
     for (let i = 0; i < ARCS; i++) this.arcs.push({ life: 0, u0: 0, v0: 0, u1: 0, v1: 0 });
     this.arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARCS * (PTS - 1) * 6), 3));
     const lm = new THREE.LineBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -130,8 +208,8 @@ export class ShieldFx {
   get shattering() { return this.breakT >= 0 && this.breakT < 0.4; }
 
   private surface(u: number, v: number, out: THREE.Vector3, lift = 0.02) {
-    const th = THETA0 + u * THETA_LEN;
-    return out.set(Math.sin(th) * (R + lift), (v - 0.5) * H, Math.cos(th) * (R + lift));
+    const th = THETA0 + u * THETA_LEN, r = radiusAt(v) + lift;
+    return out.set(Math.sin(th) * r, (v - 0.5) * H, Math.cos(th) * r);
   }
   private world(u: number, v: number, out: THREE.Vector3) { return this.surface(u, v, out).applyMatrix4(this.mesh.matrixWorld); }
   private normal(u: number, out: THREE.Vector3) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER } from './physics';
 import { FX } from './fx';
@@ -118,7 +118,7 @@ export class Game {
     const lamp: Lamp = { def, pos: v3(def.pos), on: true };
     if (def.shootable) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x222, emissive: def.color, emissiveIntensity: 6, toneMapped: false }));
-      mesh.position.copy(lamp.pos); this.scene.add(mesh); lamp.mesh = mesh;
+      mesh.position.copy(lamp.pos); mesh.add(buildLampHousing(this.mats)); this.scene.add(mesh); lamp.mesh = mesh;
       const col = this.physics.addStaticBox(lamp.pos, new THREE.Vector3(0.6, 0.15, 0.6));
       this.physics.owners.set(col.handle, { onHit: () => this.breakLamp(lamp, col) });
     }
@@ -138,16 +138,12 @@ export class Game {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
     // lower + upper panels with a glass window at eye height, so you can see the room beyond before the door opens
-    const part = (h: number, y: number, mat: THREE.Material) => { const m = new THREE.Mesh(new RoundedBoxGeometry(s.x, h, s.z, 2, 0.04), mat); m.position.y = y; mesh.add(m); };
-    part(1.25, -1.125, this.mats.hullDark); part(1.05, 1.225, this.mats.hullDark);
-    const win = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.94 : s.x * 0.5, 1.2, def.axis === 'x' ? s.z * 0.5 : s.z * 0.94), this.mats.glass); win.position.y = 0.1; mesh.add(win);
-    const stripeMat = this.mats.hazard;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(def.axis === 'x' ? s.x * 0.98 : s.x + 0.02, 0.3, def.axis === 'x' ? s.z + 0.02 : s.z * 0.98), stripeMat); stripe.position.y = -s.y / 2 + 0.2; mesh.add(stripe);
+    const w = def.axis === 'x' ? s.x : s.z, t = def.axis === 'x' ? s.z : s.x;
+    const leaf = buildDoorLeaf(this.mats, w, s.y, t); mesh.add(leaf);
+    if (def.axis === 'z') leaf.rotation.y = Math.PI / 2;
     const col = def.card === 'cyan' ? 0x5fe3f0 : def.card === 'amber' ? 0xffa030 : 0x5cf0a0;
-    const glyph = this.glyphMesh(def.card, col); glyph.position.y = -0.95; mesh.add(glyph);
-    const glyph2 = glyph.clone(); glyph2.rotation.y = Math.PI; mesh.add(glyph2);
-    if (def.axis === 'z') { glyph.rotation.y = Math.PI / 2; glyph2.rotation.y = -Math.PI / 2; glyph.position.x = s.x / 2 + 0.01; glyph2.position.x = -s.x / 2 - 0.01; }
-    else { glyph.position.z = s.z / 2 + 0.01; glyph2.position.z = -s.z / 2 - 0.01; }
+    const glyph = this.glyphMesh(def.card, col); glyph.position.set(0, -0.95, t / 2 + 0.045); leaf.add(glyph);
+    const glyph2 = glyph.clone(); glyph2.rotation.y = Math.PI; glyph2.position.z = -t / 2 - 0.045; leaf.add(glyph2);
     mesh.position.copy(base); this.scene.add(mesh);
     const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setCollisionGroups((1 << 16) | 0xffff), body);
@@ -217,11 +213,7 @@ export class Game {
   }
   addCanister(p: THREE.Vector3) {
     const mesh = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.1, 20), this.mats.pipe); body.position.y = 0.55; mesh.add(body);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.18, 16), this.mats.steel); cap.position.y = 1.19; mesh.add(cap);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false }));
-    band.position.y = 0.7; mesh.add(band);
-    const band2 = band.clone(); band2.position.y = 0.35; mesh.add(band2);
+    mesh.add(buildCanister(this.mats, new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false })));
     mesh.position.copy(p); this.scene.add(mesh);
     const collider = this.physics.addStaticBox(p.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3(0.3, 0.6, 0.3));
     const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
@@ -333,13 +325,8 @@ export class Game {
   /** SPARK: bright mint-green and glowing, so it can never be mistaken for the grey/orange enemy robots */
   buildSpark() {
     const MINT = 0x3dffb0;
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), new THREE.MeshStandardMaterial({ color: 0x1fcf86, roughness: 0.3, metalness: 0.2, emissive: MINT, emissiveIntensity: 0.5, toneMapped: false })); g.add(body);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf2fff9, emissive: MINT, emissiveIntensity: 2.5, toneMapped: false })); band.rotation.x = Math.PI / 2; g.add(band);
     this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xd8fff0, emissiveIntensity: 5, toneMapped: false });
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), this.sparkEye); eye.position.z = -0.11; g.add(eye);
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14), this.mats.steel); ant.position.set(0.05, 0.16, 0.02); g.add(ant);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(MINT).multiplyScalar(4), toneMapped: false })); tip.position.set(0.05, 0.235, 0.02); g.add(tip);
+    const g = buildSpark(this.mats, MINT, this.sparkEye);
     g.add(halo(MINT, 0.5, 1.4, 0.2));
     g.scale.setScalar(0.75); this.scene.add(g); this.spark = g;
   }
