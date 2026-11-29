@@ -15,7 +15,7 @@ function radial() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   return (glowTex = new THREE.CanvasTexture(c));
 }
-function halo(color: number, size: number, k = 2, opacity = 0.55) {
+export function halo(color: number, size: number, k = 2, opacity = 0.55) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), color: hdr(color, k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity, toneMapped: false }));
   s.scale.setScalar(size); return s;
 }

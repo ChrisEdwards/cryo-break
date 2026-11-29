@@ -6,7 +6,7 @@ import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
-import { healthPickup, ammoPickup, cardPickup } from './pickups';
+import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
 import { audio } from '../audio';
@@ -330,13 +330,17 @@ export class Game {
     g.add(core); g.userData.core = core; g.userData.mat = mat;
     this.scene.add(g); this.coreArray = g;
   }
+  /** SPARK: bright mint-green and glowing, so it can never be mistaken for the grey/orange enemy robots */
   buildSpark() {
+    const MINT = 0x3dffb0;
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), this.mats.robotArmor); g.add(body);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), this.mats.robotDark); band.rotation.x = Math.PI / 2; g.add(band);
-    this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffd060, emissiveIntensity: 5, toneMapped: false });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), new THREE.MeshStandardMaterial({ color: 0x1fcf86, roughness: 0.3, metalness: 0.2, emissive: MINT, emissiveIntensity: 0.9, toneMapped: false })); g.add(body);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.02, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf2fff9, emissive: MINT, emissiveIntensity: 2.5, toneMapped: false })); band.rotation.x = Math.PI / 2; g.add(band);
+    this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xd8fff0, emissiveIntensity: 5, toneMapped: false });
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), this.sparkEye); eye.position.z = -0.11; g.add(eye);
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14), this.mats.steel); ant.position.set(0.05, 0.16, 0.02); g.add(ant);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(MINT).multiplyScalar(4), toneMapped: false })); tip.position.set(0.05, 0.235, 0.02); g.add(tip);
+    g.add(halo(MINT, 1.1, 1.8, 0.5));
     g.scale.setScalar(0.75); this.scene.add(g); this.spark = g;
   }
 
