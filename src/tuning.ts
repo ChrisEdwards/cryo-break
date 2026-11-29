@@ -19,6 +19,8 @@ export const T = {
     maxHealth: 100,
     maxOvercharge: 200,
     shieldAbsorb: 2 / 3,
+    regenDelay: 4, // seconds without taking damage before health starts regenerating
+    regenRate: 5, // health per second once regenerating
     fov: 100,
     sensitivity: 0.0022,
   },
@@ -35,6 +37,10 @@ export const T = {
     frozenTime: 4,
     shatterMinDamage: 10,
     magnetRadius: 4,
+  },
+  bulwark: {
+    shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
+    chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s
   },
   difficulty: {
     operator: { dmg: 0.6, projSpeed: 0.85, drops: 1.4 },

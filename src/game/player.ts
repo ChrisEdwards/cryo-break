@@ -45,7 +45,7 @@ export class Player {
   onIce = false;
   // camera feel
   landDip = 0; landVel = 0; bobPhase = 0; stepDist = 0; fovKick = 0; roll = 0;
-  hurtFlash = 0;
+  hurtFlash = 0; sinceHurt = 99;
   god = false;
   private _wish = new THREE.Vector3();
 
@@ -91,6 +91,7 @@ export class Player {
   damage(amount: number, from?: THREE.Vector3) {
     if (this.dead || this.god) return;
     amount *= this.g.diff.dmg;
+    this.sinceHurt = 0;
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, amount * T.player.shieldAbsorb);
       this.shield -= absorbed; amount -= absorbed;
@@ -222,6 +223,8 @@ export class Player {
     this.landDip = Math.max(-0.16, this.landDip);
     this.fovKick *= Math.max(0, 1 - dt * 6);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
+    this.sinceHurt += dt;
+    if (this.sinceHurt > P.regenDelay && this.health < P.maxHealth) this.health = Math.min(P.maxHealth, this.health + P.regenRate * dt);
     // strafe roll
     const side = this.vel.dot(r) / P.speed;
     this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);

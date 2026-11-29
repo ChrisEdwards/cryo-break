@@ -96,3 +96,15 @@ describe('player movement feel', () => {
     expect(p.pos.distanceTo(to)).toBeLessThan(1.5);
   });
 });
+
+describe('health regen', () => {
+  it('regenerates after the delay, not before', () => {
+    p.health = 50; p.damage(0);
+    step(fakeInput(), Math.floor((T.player.regenDelay - 0.5) / DT));
+    expect(p.health).toBe(50);
+    step(fakeInput(), Math.floor(2 / DT));
+    expect(p.health).toBeGreaterThan(50);
+    step(fakeInput(), Math.floor(30 / DT));
+    expect(p.health).toBe(T.player.maxHealth);
+  });
+});

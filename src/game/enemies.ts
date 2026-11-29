@@ -5,6 +5,7 @@ import { T } from '../tuning';
 import type { Game } from './game';
 import { audio } from '../audio';
 import { frostify } from '../render/materials';
+import { ShieldState, ShieldFx, shieldGeometry } from './shield';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -235,9 +236,11 @@ export class Wasp extends Enemy {
 }
 
 // ======================================================= BULWARK
+let toldShieldBreak = false;
 export class Bulwark extends Enemy {
   type: EnemyType = 'bulwark'; radius = 0.6; halfH = 0.5; centerY = 1.1;
   legs: THREE.Group[] = []; torso = new THREE.Group(); shield: THREE.Mesh; shieldUp = true; shieldDown = 0;
+  shieldState = new ShieldState(T.bulwark.shieldHp); shieldFx: ShieldFx; frontShield = true;
   mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3(); walkPhase = 0;
   scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
   constructor(g: Game, hp = 140, scale = 1) {
@@ -264,8 +267,8 @@ export class Bulwark extends Enemy {
     }
     this.cell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
     this.cell.rotation.x = Math.PI / 2; this.cell.position.set(0, 0.6, 0.42); this.torso.add(this.cell);
-    const sm = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff9a30, emissiveIntensity: 0.35, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-    this.shield = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.9, 24, 1, true, Math.PI - 0.75, 1.5), sm);
+    this.shield = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial());
+    this.shieldFx = new ShieldFx(g, this.shield);
     this.shield.position.set(0, 0.6, 0.35); this.shield.userData.noDebris = true; this.torso.add(this.shield);
     this.root.scale.setScalar(scale);
     this.radius *= scale; this.halfH *= scale; this.centerY *= scale;
@@ -277,9 +280,9 @@ export class Bulwark extends Enemy {
     const dist = toP.length();
     this.mt += dt;
     this.shieldDown -= dt;
-    this.shieldUp = this.shieldDown <= 0 && this.mode !== 'stunned';
-    this.shield.visible = this.shieldUp;
-    (this.shield.material as THREE.MeshStandardMaterial).opacity = 0.07 + Math.sin(this.g.time.now * 20) * 0.02 + this.hitFlash * 0.4;
+    this.shieldUp = this.frontShield && !this.shieldState.broken && this.shieldDown <= 0 && this.mode !== 'stunned';
+    this.shield.visible = this.shieldUp || this.shieldFx.shattering;
+    this.shieldFx.update(dt, this.shieldState.frac, this.shieldUp);
     let delta = new THREE.Vector3(0, -9 * dt, 0);
     const s = this.scale;
     if (!this.alerted) { this.animLegs(dt, 0); this.move(delta); return; }
@@ -362,14 +365,24 @@ export class Bulwark extends Enemy {
     this.torso.position.y = 1.0 - Math.abs(Math.sin(this.walkPhase)) * 0.05 * Math.min(1, speed);
     if (speed > 0.5 && Math.sin(this.walkPhase) * Math.sin(this.walkPhase - dt * speed * 1.6) < 0) audio.play('bulwark_stomp', { pos: this.pos, volume: 0.35 * this.scale });
   }
+  private hitShield(d: DamageInfo, amount: number) {
+    const r = this.shieldState.hit(amount);
+    this.shieldFx.impact(d.point, r, this.shieldState.frac);
+    this.g.hud.hitmarker(r.broken ? 'weak' : 'blocked');
+    if (r.broken) {
+      this.stagger = 0.8;
+      if (!toldShieldBreak) { toldShieldBreak = true; this.g.say('spark', "Its shield overloaded — it's exposed. Hit it now!"); }
+    }
+  }
   modifyDamage(d: DamageInfo) {
     const f = this.forward();
     const fromFront = d.dir.dot(f) < -0.35;
-    if (d.kind === 'charged') { this.shieldDown = 4; this.stagger = 0.5; }
-    if (this.shieldUp && fromFront && d.kind !== 'charged' && d.kind !== 'lance' && d.kind !== 'blast') {
-      this.g.fx.sparkBurst(d.point, d.dir.clone().negate(), 6, 0xffb040, 6);
-      audio.play('impact_metal', { pos: d.point, volume: 0.5, pitch: 1.4 });
-      this.g.hud.hitmarker('blocked');
+    const guarded = this.shieldUp && fromFront;
+    if (d.kind === 'charged') {
+      if (guarded) this.hitShield(d, T.bulwark.chargedShieldDmg);
+      this.shieldDown = 4; this.stagger = 0.5;
+    } else if (guarded && d.kind !== 'lance' && d.kind !== 'blast') {
+      this.hitShield(d, d.amount); // the shield soaks it, but only so many times
       return 0;
     }
     // rear power cell is a weak point
@@ -496,7 +509,7 @@ export class Prime extends Bulwark {
   ring: THREE.Mesh | null = null; ringR = 0; slamWind = -1; phaseN = 1; spin = 0;
   constructor(g: Game) {
     super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75);
-    this.chargeSpeed = 18; this.windup = 0.75;
+    this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
   }
   spawn(p: THREE.Vector3) {
     super.spawn(p);

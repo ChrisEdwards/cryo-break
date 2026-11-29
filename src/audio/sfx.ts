@@ -471,6 +471,36 @@ export const SFX: Record<SfxName, SfxDef> = {
       for (let i = 0; i < 5; i++) click(v, rand(0, 0.2), 0.12, rand(5000, 9000));
     },
   },
+  shield_zap: {
+    gain: 0.7, minGap: 0.07,
+    run: (v) => {
+      for (let i = 0; i < 4; i++) click(v, rand(0, 0.1), rand(0.15, 0.3), rand(4500, 9000));
+      v.tone({ f: [rand(1800, 3200), rand(300, 700)], dur: 0.09, g: 0.1, type: 'sawtooth', filter: bp(3000, 2), shape: 'crush', wet: 0.2 });
+      v.noise({ dur: 0.1, g: 0.08, filter: hp(5000) });
+    },
+  },
+  shield_crack: {
+    gain: 0.95, minGap: 0.1,
+    run: (v) => {
+      thump(v, 0, 180, 50, 0.2, 0.5, 0.1);
+      glassCascade(v, 0.01, 14, 0.25, 0.3);
+      v.tone({ f: [4200, 200], dur: 0.25, g: 0.14, type: 'sawtooth', filter: lp([6000, 500]), shape: 'crush', wet: 0.3 });
+      for (let i = 0; i < 6; i++) click(v, rand(0, 0.3), rand(0.15, 0.3), rand(4000, 9000));
+      v.noise({ dur: 0.3, g: 0.12, filter: bp([6000, 2500], 1), wet: 0.4 });
+    },
+  },
+  shield_break: {
+    gain: 1, minGap: 0.1,
+    run: (v) => {
+      thump(v, 0, 120, 30, 0.6, 0.9, 0.3);
+      v.noise({ dur: 0.7, g: 0.4, kind: 'brown', filter: lp([2400, 120]), wet: 0.4 });
+      glassCascade(v, 0.02, 30, 0.6, 0.5);
+      debris(v, 0.05, 10, 0.5, 0.25);
+      ring(v, 0.05, 1400, 1.2, 0.12);
+      v.tone({ f: [3000, 60], dur: 0.7, g: 0.2, type: 'sawtooth', filter: lp([5000, 300]), shape: 'crush', wet: 0.4 });
+      for (let i = 0; i < 12; i++) click(v, rand(0, 0.5), rand(0.15, 0.35), rand(3500, 9000));
+    },
+  },
   wasp_charge: {
     gain: 0.85,
     run: (v) => {

@@ -234,7 +234,7 @@ export class Game {
       if (d < 6) e.applyFrost(d < 3.2 ? 200 : 200 * (1 - (d - 3.2) / 2.8)); // full freeze inside 3.2 m
     }
     const pd = this.player.eye().distanceTo(c.pos);
-    if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); this.hud.setFrost(0.5); }
+    if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); } // the HUD frost overlay follows frostSlow, so it clears on its own
     for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) setTimeout(() => this.burstCanister(o), 150);
   }
   addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string) {
@@ -260,6 +260,12 @@ export class Game {
       g.userData.weapon = true;
     }
     return g;
+  }
+  /** false when collecting would be refused (full health/ammo): such pickups stay on the floor instead of being magnetised into your face */
+  canCollect(p: Pickup) {
+    if (p.kind === 'health') return this.player.health < T.player.maxHealth;
+    if (p.kind === 'cells') return this.weapons.cells < this.weapons.maxCells;
+    return true;
   }
   collectPickup(p: Pickup) {
     const pl = this.player, w = this.weapons;
@@ -581,7 +587,7 @@ export class Game {
       }
       const d = pk.pos.distanceTo(p.pos.clone().add(new THREE.Vector3(0, 0.9, 0)));
       const magnet = pk.drop || pk.kind === 'health' || pk.kind === 'cells';
-      if (magnet && d < T.combat.magnetRadius && pk.age > 0.4 && !p.dead) {
+      if (magnet && d < T.combat.magnetRadius && pk.age > 0.4 && !p.dead && this.canCollect(pk)) {
         pk.vel = undefined;
         pk.pos.lerp(p.pos.clone().add(new THREE.Vector3(0, 1, 0)), Math.min(1, dt * (14 / Math.max(0.5, d))));
       }

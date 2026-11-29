@@ -78,6 +78,10 @@
   .btn { display: inline-block; margin: 6px; padding: 12px 26px; border: 1px solid rgba(160,220,255,.35); background: rgba(95,227,240,.06); color: var(--ink); font: inherit; font-size: 16px; letter-spacing: 5px; cursor: pointer; transition: all .15s; }
   .btn:hover, .btn.sel { background: rgba(95,227,240,.2); border-color: var(--cyan); box-shadow: 0 0 18px rgba(95,227,240,.35); }
   .diff .btn { font-size: 13px; padding: 8px 16px; }
+  .help { display: grid; grid-template-columns: auto auto; gap: 8px 40px; margin: 26px auto 10px; font-size: 15px; letter-spacing: 3px; text-align: left; justify-content: center; }
+  .help kbd { font: inherit; font-weight: 700; color: var(--cyan); border: 1px solid rgba(95,227,240,.45); padding: 2px 9px; margin-right: 4px; background: rgba(95,227,240,.08); }
+  .help div:nth-child(odd) { text-align: right; } .help div:nth-child(even) { opacity: .8; }
+  .tips { max-width: 640px; margin: 18px auto 0; font-size: 12px; letter-spacing: 2px; line-height: 1.9; opacity: .6; }
   .small { font-size: 12px; letter-spacing: 3px; opacity: .55; margin-top: 26px; line-height: 2; }
   .opt { margin: 18px auto; font-size: 13px; letter-spacing: 3px; display: flex; gap: 12px; align-items: center; justify-content: center; }
   input[type=range] { width: 200px; accent-color: var(--cyan); }
@@ -133,6 +137,16 @@
 
 <div id="pause" class="screen"><div class="panel">
   <h1 style="font-size:60px;letter-spacing:16px">PAUSED</h1>
+  <div class="help">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>MOVE</div>
+    <div><kbd>MOUSE</kbd></div><div>LOOK</div>
+    <div><kbd>SPACE</kbd></div><div>JUMP (JUMP INTO A LEDGE TO MANTLE)</div>
+    <div><kbd>SHIFT</kbd></div><div>THRUSTER DASH (2 CHARGES)</div>
+    <div><kbd>LEFT CLICK</kbd></div><div>FIRE / STRIKE (HOLD WRENCH TO CHARGE)</div>
+    <div><kbd>1</kbd>–<kbd>4</kbd> <kbd>WHEEL</kbd></div><div>SWITCH WEAPON</div>
+    <div><kbd>ESC</kbd></div><div>PAUSE / THIS SCREEN</div>
+  </div>
+  <div class="tips">A CHARGED WRENCH STRIKE FREEZES ROBOTS — SHATTER THEM FOR CHAINS · BULWARK SHIELDS BREAK AFTER ENOUGH HITS — OR FLANK THEM · HEALTH REGENERATES WHEN YOU STAY OUT OF DAMAGE</div>
   <div class="opt">SENSITIVITY <input id="sens2" type="range" min="0.5" max="3" step="0.05" value="1" /></div>
   <div class="opt">MUSIC <input id="vmusic" type="range" min="0" max="1" step="0.05" value="0.8" /> SFX <input id="vsfx" type="range" min="0" max="1" step="0.05" value="1" /></div>
   <button class="btn" id="resumeBtn">RESUME</button>
