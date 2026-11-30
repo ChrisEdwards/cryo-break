@@ -2,7 +2,9 @@
 
 [![CRYO-BREAK: a frozen Bulwark and a Strider under the holo core of the Grand Atrium](docs/img/screenshot.jpg)](https://chrisedwards.github.io/cryo-break/)
 
-**[▶ Play in your browser](https://chrisedwards.github.io/cryo-break/)** (desktop Chrome, Edge or Firefox; mouse and keyboard; headphones recommended)
+**[▶ Play in your browser](https://chrisedwards.github.io/cryo-break/)**: https://chrisedwards.github.io/cryo-break/
+
+Desktop Chrome, Edge or Firefox, with mouse and keyboard. Headphones recommended.
 
 Browser FPS: industrial hard sci-fi, heavy destruction, freeze-then-shatter combat. Level 1 "WAKE CYCLE" is playable start to finish. Design: [`docs/DESIGN.md`](docs/DESIGN.md).
 
