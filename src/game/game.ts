@@ -482,6 +482,12 @@ export class Game {
     this.hud.setFrost(0);
   }
 
+  /** pause-menu RESTART CHECKPOINT: back to the last checkpoint at full health (not counted as a death) */
+  restartCheckpoint() {
+    if (!this.started || this.finished) return;
+    this.deathT = 0; this.respawn(); this.hud.toast('CHECKPOINT RESTORED', 1.6);
+  }
+
   emit(id: string) {
     if (this.flags.has('ev:' + id)) return;
     this.flags.add('ev:' + id);

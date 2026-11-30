@@ -59,12 +59,27 @@ async function boot() {
     lock();
     game.start();
   });
-  $('resumeBtn').addEventListener('click', () => { lock(); });
-  $('againBtn').addEventListener('click', () => location.reload());
+  // pointer lock can be refused for ~1 s after Esc (browser rule): say so instead of silently doing nothing
+  const lock2 = () => { const r = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { $('relock').style.opacity = '.8'; }); };
+  $('resumeBtn').addEventListener('click', lock2);
+  // two-step confirm for anything that throws progress away
+  const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {
+    if (!b.classList.contains('armed')) { b.dataset.label = b.textContent ?? ''; b.textContent = b.dataset.confirm ?? 'SURE?'; b.classList.add('armed'); return; }
+    go();
+  });
+  const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.textContent = b.dataset.label ?? b.textContent; });
+  const restartLevel = () => { sessionStorage.setItem('cb.restart', difficulty); location.reload(); };
+  armed($('cpBtn'), () => { disarm(); game.restartCheckpoint(); lock2(); });
+  armed($('restartBtn'), restartLevel);
+  armed($('quitBtn'), () => location.reload());
+  $('againBtn').addEventListener('click', restartLevel);
+  $('titleBtn').addEventListener('click', () => location.reload());
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === renderer.domElement;
     if (!game.started || game.finished) return;
     paused = !locked;
+    if (paused) { disarm(); $('relock').style.opacity = '0'; }
+    hud.show(!paused);
     $('pause').classList.toggle('on', paused);
   });
   renderer.domElement.addEventListener('click', () => {
@@ -81,6 +96,15 @@ async function boot() {
     ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
     hud.show(false); $('report').classList.add('on');
   };
+
+  // RESTART LEVEL reloads the page; come straight back to a one-click start with the same difficulty
+  const again = sessionStorage.getItem('cb.restart') as Difficulty | null;
+  if (again) {
+    sessionStorage.removeItem('cb.restart');
+    difficulty = again;
+    document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((x) => x.classList.toggle('sel', x.dataset.d === again));
+    $('startBtn').textContent = 'WAKE UP AGAIN';
+  }
 
   // ---- debug API
   const zones = Object.fromEntries(game.level.zones.map((z) => [z.id, z]));
