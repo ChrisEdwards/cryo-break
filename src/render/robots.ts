@@ -55,27 +55,37 @@ export function buildWasp(root: THREE.Object3D, m: RobotMats) {
 }
 
 // ------------------------------------------------------------------ BULWARK (shield brute)
-export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats) {
+/**
+ * Bulwark leg as a jointed chain: thigh (pivots at the hip, the `leg` group), shin (pivots at the knee, y -0.56),
+ * foot (pivots at the ankle, y -0.9). Parts are modelled in hip space and offset into their joint's frame.
+ * Returns the knee and ankle groups for the gait to drive.
+ */
+export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats): { knee: THREE.Group; ankle: THREE.Group } {
+  const KY = -0.56, AY = -0.9;
+  const knee = new THREE.Group(); knee.position.y = KY; leg.add(knee);
+  const ankle = new THREE.Group(); ankle.position.y = AY - KY; knee.add(ankle);
+  const into = (kit: Kit, g: THREE.Object3D, oy: number) => { for (const mesh of kit.into(g)) mesh.position.y = -oy; };
+  // thigh
+  const t = new Kit();
+  t.add(m.steel, at(cyl(0.12, 0.24, 14), 0, 0, 0, 0, 0, Math.PI / 2));
+  t.add(m.dark, at(taper(0.24, 0.48, 0.3, 0.2, 0.24, 0.02), 0, -0.28, 0));
+  t.add(m.steel, ...piston([0, -0.12, 0.18], [0, -0.5, 0.18], 0.035));
+  t.add(m.armor, at(prof([[0.17, -0.04], [0.13, -0.44], [-0.08, -0.5], [-0.16, -0.12], [-0.06, 0.04]], 0.06, 0.012), side * 0.15, 0, 0));
+  into(t, leg, 0);
+  // shin: knee joint, kneecap, greave, the lower hydraulic, ankle axle
   const k = new Kit();
-  k.add(m.steel, at(cyl(0.12, 0.24, 14), 0, 0, 0, 0, 0, Math.PI / 2));
-  k.add(m.dark, at(taper(0.24, 0.48, 0.3, 0.2, 0.24, 0.02), 0, -0.28, 0));
   k.add(m.steel, at(sphere(0.11, 12, 10), 0, -0.56, 0), at(cyl(0.085, 0.38, 12), 0, -0.9, 0.02, 0, 0, Math.PI / 2));
-  // hydraulics behind the knee
-  k.add(m.steel, ...piston([0, -0.12, 0.18], [0, -0.82, 0.17], 0.035));
-  k.into(leg);
-  const a = new Kit();
-  // outer thigh plate
-  a.add(m.armor, at(prof([[0.17, -0.04], [0.13, -0.44], [-0.08, -0.5], [-0.16, -0.12], [-0.06, 0.04]], 0.06, 0.012), side * 0.15, 0, 0));
-  // knee cap
-  a.add(m.armor, prof([[0.1, -0.44], [0.2, -0.5], [0.2, -0.64], [0.1, -0.7]], 0.2, 0.02));
-  // shin: sloped front greave
-  a.add(m.armor, prof([[0.16, -0.6], [0.19, -0.72], [0.15, -0.88], [-0.12, -0.88], [-0.15, -0.62], [-0.04, -0.56]], 0.3, 0.025));
-  a.into(leg);
+  k.add(m.steel, ...piston([0, -0.6, 0.17], [0, -0.84, 0.15], 0.03));
+  k.add(m.armor, prof([[0.1, -0.44], [0.2, -0.5], [0.2, -0.64], [0.1, -0.7]], 0.2, 0.02));
+  k.add(m.armor, prof([[0.16, -0.6], [0.19, -0.72], [0.15, -0.88], [-0.12, -0.88], [-0.15, -0.62], [-0.04, -0.56]], 0.3, 0.025));
+  into(k, knee, KY);
+  // foot
   const f = new Kit();
   f.add(m.dark, prof([[-0.18, -1.0], [0.3, -1.0], [0.34, -0.96], [0.22, -0.88], [-0.08, -0.85], [-0.2, -0.92]], 0.36, 0.02));
   for (const x of [-0.1, 0.1]) f.add(m.armor, at(prof([[0.18, -1.0], [0.37, -1.0], [0.35, -0.95], [0.2, -0.9]], 0.15, 0.015), x, 0, 0));
   f.add(m.rubber, at(cbox(0.38, 0.03, 0.56, 0.01), 0, -0.99, -0.06));
-  f.into(leg);
+  into(f, ankle, AY);
+  return { knee, ankle };
 }
 
 export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, cellMat: THREE.Material) {

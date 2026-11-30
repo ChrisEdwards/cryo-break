@@ -258,12 +258,13 @@ export class Bulwark extends Enemy {
   shieldState = new ShieldState(T.bulwark.shieldHp); shieldFx: ShieldFx; frontShield = true;
   mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3(); walkPhase = 0;
   scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
+  joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; gaitAmp = 0; drop = 0; idleT = rnd(0, 6);
   constructor(g: Game, hp = 140, scale = 1) {
     super(g, hp);
     this.scale = scale;
     for (const side of [-1, 1]) {
       const leg = new THREE.Group(); leg.position.set(side * 0.32, 1.0, 0);
-      buildBulwarkLeg(leg, side, this.rm);
+      this.joints.push(buildBulwarkLeg(leg, side, this.rm));
       this.root.add(leg); this.legs.push(leg);
     }
     this.torso.position.y = 1.0; this.root.add(this.torso);
@@ -359,12 +360,56 @@ export class Bulwark extends Enemy {
     }
     if (delta.lengthSq() > 0) this.move(delta);
   }
+  /**
+   * Gait. Each leg's phase φ: hip swings forward while cos φ > 0 (swing) with the knee bent to clear the floor, and
+   * pushes back with a near-straight knee while cos φ < 0 (stance). The ankle counter-rotates so the sole stays flat,
+   * and the whole body drops by however much the planted leg's angle shortens it, so the stance foot never floats.
+   * The stride rate is tied to ground speed, so feet don't skate. Weight shifts over the planted foot, the torso
+   * twists against the stride and leans into it, and starts/stops ease in.
+   */
   animLegs(dt: number, speed: number) {
-    this.walkPhase += dt * speed * 1.6;
-    const a = Math.sin(this.walkPhase) * Math.min(0.5, speed * 0.1);
-    this.legs[0].rotation.x = a; this.legs[1].rotation.x = -a;
-    this.torso.position.y = 1.0 - Math.abs(Math.sin(this.walkPhase)) * 0.05 * Math.min(1, speed);
-    if (speed > 0.5 && Math.sin(this.walkPhase) * Math.sin(this.walkPhase - dt * speed * 1.6) < 0) audio.play('bulwark_stomp', { pos: this.pos, volume: 0.35 * this.scale });
+    const L = 1.0 * this.scale, DUTY = 0.6;
+    const ampT = speed < 0.3 ? 0 : Math.min(0.55, 0.28 + speed * 0.035);
+    this.gaitAmp += (ampT - this.gaitAmp) * Math.min(1, dt * 6);
+    const A = this.gaitAmp;
+    const prev = this.walkPhase;
+    // cycles per second so the planted foot sweeps back exactly as fast as the body moves forward
+    if (A > 0.02) this.walkPhase += dt * Math.min(3.2, (speed * DUTY) / (2 * Math.sin(A) * L));
+    let stanceDrop = 0;
+    const frac = (x: number) => x - Math.floor(x);
+    this.legs.forEach((leg, i) => {
+      const u = frac(this.walkPhase + i * 0.5), up = frac(prev + i * 0.5);
+      let th: number, kneeB: number, toe = 0;
+      if (u < DUTY) { // stance: straight-ish leg sweeping back at constant ground speed (linear in the foot's position)
+        const k = u / DUTY; th = Math.asin(Math.sin(A) * (1 - 2 * k)); kneeB = 0.12 * A * Math.sin(Math.PI * k); toe = k > 0.75 ? (k - 0.75) * 4 * A * 0.6 : 0;
+        stanceDrop = Math.max(stanceDrop, 1 - Math.cos(th));
+      } else { // swing: lift the knee, carry the foot forward, reach for the next step
+        const k = (u - DUTY) / (1 - DUTY), e = k * k * (3 - 2 * k);
+        th = -A + 2 * A * e; kneeB = (1.5 * A + 0.25) * Math.sin(Math.PI * k);
+      }
+      // the robot's local front is -z: +x rotation swings a foot forward, the knee folds the other way
+      leg.rotation.x = th;
+      const j = this.joints[i]!;
+      j.knee.rotation.x = -kneeB;
+      j.ankle.rotation.x = -th + kneeB - toe;
+      // footfall: the cycle wrapped back to the start of stance
+      if (A > 0.15 && u < up) {
+        audio.play('bulwark_stomp', { pos: this.pos, volume: 0.35 * this.scale });
+        const fp = new THREE.Vector3(i ? 0.32 : -0.32, 0, -0.3).multiplyScalar(this.scale).applyQuaternion(this.root.quaternion).add(this.pos);
+        for (let k = 0; k < 5; k++) this.g.fx.smoke.spawn(fp.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.05, rnd(-0.2, 0.2))), new THREE.Vector3(rnd(-0.8, 0.8), rnd(0.1, 0.4), rnd(-0.8, 0.8)), new THREE.Color(0.35, 0.36, 0.38), 0.25 * this.scale, rnd(0.5, 0.9), 0, 1.5, 1, 0.22);
+        if (this.scale > 1.2) this.g.fx.addTrauma(0.05);
+      }
+    });
+    if (A <= 0.02) for (let i = 0; i < 2; i++) { const leg = this.legs[i]!, j = this.joints[i]!; leg.rotation.x *= 0.9; j.knee.rotation.x *= 0.9; j.ankle.rotation.x *= 0.9; }
+    this.drop += (stanceDrop - this.drop) * Math.min(1, dt * 20);
+    this.idleT += dt;
+    const idle = A < 0.05 ? Math.sin(this.idleT * 1.8) * 0.012 : 0; // hydraulics breathing while it stands
+    const sway = Math.sin(this.walkPhase * Math.PI * 2);
+    for (const leg of this.legs) leg.position.y = 1.0 - this.drop;
+    this.torso.position.y = 1.0 - this.drop + idle;
+    this.torso.rotation.z = sway * A * 0.09;          // weight over the planted foot
+    this.torso.rotation.y = -sway * A * 0.12;         // counter-twist against the stride
+    this.torso.rotation.x = -Math.min(0.14, speed * 0.012) * Math.min(1, A * 3); // lean into the walk
   }
   private hitShield(d: DamageInfo, amount: number) {
     const r = this.shieldState.hit(amount);
@@ -418,7 +463,7 @@ export class Strider extends Enemy {
     g.scene.add(this.laser);
   }
   spawn(p: THREE.Vector3) { super.spawn(p); this.onWarp(); }
-  onWarp() { const p = this.pos; for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle) * 1.3, p.y, p.z + Math.cos(l.angle) * 1.3); }
+  onWarp() { const p = this.pos; this.lastPos.copy(p); this.stepping = null; for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle + this.yaw) * 1.4, p.y, p.z + Math.cos(l.angle + this.yaw) * 1.4); }
   destroy() { super.destroy(); this.laser.removeFromParent(); }
   onFreeze() { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; }
   think(dt: number) {
@@ -478,11 +523,34 @@ export class Strider extends Enemy {
     this.laser.scale.set(r / 0.012, L, r / 0.012);
     this.laserMat.color.set(color); this.laserMat.opacity = op;
   }
+  /**
+   * Legs step, they don't slide: a foot stays planted until its body has moved it too far from home, then it lifts in
+   * an arc and plants a little ahead of where the body is going. One foot in the air at a time (a tripod keeps its
+   * balance), unless the body has run far ahead.
+   */
+  private stepping: { leg: number; t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  private lastPos = new THREE.Vector3();
   ik(dt: number) {
     const hipY = this.hull.position.y - 0.2;
+    const vel = this.pos.clone().sub(this.lastPos).divideScalar(Math.max(1e-3, dt)); vel.y = 0; this.lastPos.copy(this.pos);
+    const homeOf = (l: typeof this.legs[0]) => new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 1.4, this.pos.y, this.pos.z + Math.cos(l.angle + this.yaw) * 1.4);
+    if (this.stepping) {
+      const st = this.stepping, l = this.legs[st.leg]!;
+      st.t = Math.min(1, st.t + dt / 0.2);
+      const e = st.t * st.t * (3 - 2 * st.t);
+      l.foot.lerpVectors(st.from, st.to, e); l.foot.y += Math.sin(st.t * Math.PI) * 0.45;
+      if (st.t >= 1) { this.stepping = null; audio.play('bulwark_stomp', { pos: l.foot, volume: 0.18, pitch: 1.9 }); }
+    }
+    if (!this.stepping) {
+      let worst = -1, wd = 0.6;
+      this.legs.forEach((l, i) => { const d = l.foot.distanceTo(homeOf(l)); if (d > wd) { wd = d; worst = i; } });
+      if (worst >= 0) { const l = this.legs[worst]!; this.stepping = { leg: worst, t: 0, from: l.foot.clone(), to: homeOf(l).addScaledVector(vel, 0.22) }; }
+    }
+    // a foot left behind by a lunge or warp catches up at once
+    for (const l of this.legs) if (l.foot.distanceTo(homeOf(l)) > 2.6) l.foot.copy(homeOf(l));
+    // the hull sways a little toward the planted feet and bobs as the step lands
+    this.hull.rotation.z = this.stepping ? Math.sin(this.stepping.t * Math.PI) * 0.04 * (this.stepping.leg % 2 ? 1 : -1) : this.hull.rotation.z * 0.9;
     for (const l of this.legs) {
-      const home = new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 1.4, this.pos.y, this.pos.z + Math.cos(l.angle + this.yaw) * 1.4);
-      if (l.foot.distanceTo(home) > 0.9) l.foot.lerp(home, Math.min(1, dt * 10));
       const hipW = new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 0.45, this.pos.y + hipY, this.pos.z + Math.cos(l.angle + this.yaw) * 0.45);
       const mid = hipW.clone().lerp(l.foot, 0.5); mid.add(hipW.clone().sub(this.pos).setY(0).normalize().multiplyScalar(0.5)); mid.y += 0.7;
       place(l.upper, hipW, mid); place(l.lower, mid, l.foot);

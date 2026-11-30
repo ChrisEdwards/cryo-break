@@ -22,7 +22,7 @@
 - [ ] Jumping feels a little artificial and too smooth.  Feels fake. It shoudl be more real. Maybe it needs some sounds. 
 - [x] The whole game needs better sounds. explosions, gun firing, hits, jumps, maybe even some light walking or running sounds. environment sounds of the stuff around you...light bulbs humming, wires sparking, etc. This shoudl match the actual environment. Like a fan...making fan noises, etc.
 - [x] When in a doorway to the atrium, when I move back and forth or through it, I see pillated color ghosts. Very odd flickering. Needs fixed.
-- [ ] The walking robots have really bad animations. They walk but its really not realistic.
+- [x] The walking robots have really bad animations. They walk but its really not realistic.
 - [x] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
 - [x] When you are almost dead, it shoudl be obvious, red pulsing vignett, heartbeat sound, etc.
 - [x] Ceilings should not all be flat. Make the environment interesting and visually appealing.
