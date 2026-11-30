@@ -1,6 +1,6 @@
 - [ ] The atrium neon highlights are too bright. Tone them down. Its too bright. Shoudl be dimmer.
 - [x] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
-- [ ] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
+- [x] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
 - [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.
 - [ ] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
 - [ ] the floors need varying textures, even in the same room. Walls too. Everything is too uniform of a texture. 

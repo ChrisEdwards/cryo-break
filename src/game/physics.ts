@@ -2,15 +2,17 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 
 export { RAPIER };
-export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8 } as const;
+/** ENEMY_BLOCK: invisible keep-out volumes only robots collide with (closed doors) */
+export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8, ENEMY_BLOCK: 16 } as const;
 export const groups = (member: number, filter: number) => (member << 16) | filter;
 export const G_WORLD = groups(GROUP.WORLD, 0xffff);
 export const G_PLAYER = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.ENEMY);
 export const G_ENEMY = groups(GROUP.ENEMY, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY);
 export const G_DEBRIS = groups(GROUP.DEBRIS, GROUP.WORLD | GROUP.DEBRIS);
+export const G_ENEMY_BLOCK = groups(GROUP.ENEMY_BLOCK, GROUP.ENEMY);
 /** Movement queries: only world geometry blocks (enemies don't stop the player / each other in KCC). */
 export const Q_MOVE_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
-export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
+export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY_BLOCK);
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
 export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);

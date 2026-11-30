@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen } from '../render/screens';
 import { T, type Difficulty } from '../tuning';
-import { Physics, RAPIER, Q_WORLD } from './physics';
+import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
@@ -21,7 +21,7 @@ const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
-interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number }
+interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
@@ -159,7 +159,12 @@ export class Game {
     lamp.userData.fixed = true;
     const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setCollisionGroups((1 << 16) | 0xffff), body);
-    this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0 });
+    // Robot models reach well past their colliders (drone rotor arms 0.85 m vs a 0.45 m ball), so a 0.3 m door let them
+    // press their centre close enough to poke through it. A closed door also projects this keep-out slab that only
+    // robots collide with: 1 m deep each side, door-wide plus the jambs.
+    const blockHalf = def.axis === 'x' ? new THREE.Vector3(s.x / 2 + 0.3, s.y / 2 + 0.3, 1.0) : new THREE.Vector3(1.0, s.y / 2 + 0.3, s.z / 2 + 0.3);
+    const block = this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(blockHalf.x, blockHalf.y, blockHalf.z).setTranslation(base.x, base.y, base.z).setCollisionGroups(G_ENEMY_BLOCK));
+    this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf });
   }
   /** door access plate: key glyph + "BLUE KEYCARD" in the key colour on a dark panel */
   accessPlate(card: Card) {
@@ -629,6 +634,12 @@ export class Game {
       d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
       const y = d.base.y + d.open * 3.45;
       d.mesh.position.y = y; d.body.setNextKinematicTranslation({ x: d.base.x, y, z: d.base.z });
+      // keep-out is live only while the door is (nearly) shut, and never switches on around a robot already inside it
+      const wantBlock = d.open < 0.6;
+      if (wantBlock !== d.block.isEnabled()) {
+        const inside = wantBlock && this.enemies.some((e) => !e.dead && Math.abs(e.pos.x - d.base.x) < d.blockHalf.x + e.radius && Math.abs(e.center.y - d.base.y) < d.blockHalf.y + e.radius + e.halfH && Math.abs(e.pos.z - d.base.z) < d.blockHalf.z + e.radius);
+        if (!inside) d.block.setEnabled(wantBlock);
+      }
     }
     // canisters (venting spin, falling drops)
     for (const c of this.canisters) {
