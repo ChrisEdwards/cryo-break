@@ -3,6 +3,7 @@ import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../r
 import { buildScreen, type Screen } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
+import { ViewLight } from '../render/viewlight';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
@@ -41,6 +42,8 @@ export class Game {
   vmScene = new THREE.Scene();
   vmCam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.01, 10);
   vmLight = new THREE.PointLight(0xffffff, 0, 3, 2);
+  viewLight!: ViewLight;
+  private lightSources: (THREE.PointLight | THREE.SpotLight)[] = [];
   physics = new Physics();
   fx!: FX; kit!: RobotKit; player!: Player; weapons!: Weapons; projectiles!: Projectiles; enemyCC!: RAPIER.KinematicCharacterController;
   input: Input; hud: Hud; post!: Post;
@@ -88,9 +91,10 @@ export class Game {
   async init(renderer: THREE.WebGLRenderer, mats: Record<string, THREE.Material>, env: THREE.Texture, post: Post) {
     this.mats = mats; this.post = post;
     this.scene.add(this.camera);
-    this.vmScene.add(this.vmCam, new THREE.HemisphereLight(0xbfd4ea, 0x2a2420, 0.9), this.vmLight);
-    const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1, 2, 1); this.vmScene.add(key);
-    this.vmScene.environment = env; this.vmScene.environmentIntensity = 0.6;
+    // the weapons are lit by the room you're standing in (see ViewLight), not a fixed studio rig
+    this.vmScene.add(this.vmCam, this.vmLight);
+    this.vmScene.environment = env;
+    this.viewLight = new ViewLight(this.vmScene);
     this.vmLight.position.set(0.1, -0.05, -0.6);
     this.scene.environment = env; this.scene.environmentIntensity = 0.35;
     this.scene.background = new THREE.Color(0x020305);
@@ -669,10 +673,17 @@ export class Game {
   private render_only(dt: number) {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
+    this.lightWeapons(dt);
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
     audio.updateEmitters(dt);
     this.hud.update(this, dt);
+  }
+
+  /** every world light that can fall on your weapon: the lamp pool, the shadowed spots and transient flashes */
+  private lightWeapons(dt: number) {
+    if (!this.lightSources.length) this.lightSources = [...this.lightPool, ...this.spotPool, ...this.fx.lights.map((l) => l.light)];
+    this.viewLight.update(dt, this.camera, this.lightSources, this.hemi, (a, b) => this.physics.los(a, b));
   }
 
   private updateWorld(dt: number) {
