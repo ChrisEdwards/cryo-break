@@ -138,12 +138,13 @@ export class Weapons {
     const wv = this.vms.get('wrench')!;
     if (this.swing >= 0) {
       this.swing += dt / (this.charge >= 1 ? 0.32 : 0.26);
-      const s = Math.min(1, this.swing), e = Math.sin(s * Math.PI);
-      wv.group.rotation.set(-e * 1.3, e * 0.5, -0.25 - e * 0.9); wv.group.position.set(0.03 - e * 0.12, -0.02 + e * 0.05, 0.06 - e * 0.1);
+      const s = Math.min(1, this.swing);
+      Weapons.swingPose(s, this.charge, wv.group);
+      this.updateTrail(s, wv);
       if (s >= 1) { this.swing = -1; this.charge = 0; }
     } else {
-      const c = this.charge;
-      wv.group.rotation.set(c * 0.6, -c * 0.3, -0.25 + c * 0.3); wv.group.position.set(0.03 + c * 0.03, -0.02 - c * 0.03, 0.06 + c * 0.08);
+      Weapons.swingPose(0, this.charge, wv.group);
+      this.updateTrail(-1, wv);
     }
     wv.coils!.emissiveIntensity = 1.2 + this.charge * 10 + (this.charge >= 1 ? Math.sin(g.time.real * 60) * 4 : 0);
     if (this.charge > 0.2 && Math.random() < dt * 30) g.fx.sparks.spawn(this.muzzleWorld(), new THREE.Vector3(rnd(-1, 1), rnd(0, 2), rnd(-1, 1)), new THREE.Color(0x9fe8ff), 0.2, -99);
@@ -211,6 +212,58 @@ export class Weapons {
     const alt = ORDER.find((w) => w !== id && this.owned.has(w) && w !== 'wrench' && (w === 'lance' ? this.lanceAmmo > 0 : this.cells >= (w === 'scatter' ? 4 : 1)));
     this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : 'CELLS'} — PRESS ${ORDER.indexOf(alt) + 1}` : 'NO CELLS — PRESS 1 FOR THE WRENCH', 1.4);
     if (this.dryN >= 3) { this.select(alt ?? 'wrench'); this.dryN = 0; } // keep squeezing and we swap for you
+  }
+
+  /**
+   * The wrench swing as keyframes in the viewmodel's space: [s, x, y, z, pitch, yaw, roll]. A diagonal slash from
+   * raised-right to low-left that keeps the head out in front of you; it used to pivot the whole tool about the grip
+   * so far (-1.3 rad) that the head swept back through the camera and the wrench looked like it flew apart.
+   * The strike passes the centre of the screen at s≈0.3, when meleeHit lands (70 ms into a 0.26 s swing).
+   */
+  private static SWING: number[][] = [
+    [0.00, 0.03, -0.02, 0.06, 0, 0, -0.25],          // rest (or the charged pose: see swingPose)
+    [0.13, 0.09, 0.05, 0.09, 0.55, -0.3, -0.5],      // wind-up: drawn back over the right shoulder
+    [0.32, -0.02, 0.03, -0.1, -0.12, 0.45, 0.3],      // strike: across the middle, reaching forward
+    [0.52, -0.13, -0.1, -0.02, -0.65, 0.8, 0.55],    // follow-through, low left
+    [1.00, 0.03, -0.02, 0.06, 0, 0, -0.25],          // recover
+  ];
+  private static swingPose(s: number, charge: number, o: THREE.Object3D) {
+    const K = Weapons.SWING, start = [0, 0.03 + charge * 0.03, -0.02 - charge * 0.03, 0.06 + charge * 0.08, charge * 0.6, -charge * 0.3, -0.25 + charge * 0.3];
+    let i = 0; while (i < K.length - 2 && s > K[i + 1][0]) i++;
+    const a = i === 0 ? start : K[i], b = K[i + 1], u = THREE.MathUtils.clamp((s - K[i][0]) / (b[0] - K[i][0]), 0, 1);
+    // the strike accelerates into the hit; everything else eases in and out
+    const e = i === 1 ? u * u : u * u * (3 - 2 * u);
+    const L = (k: number) => a[k] + (b[k] - a[k]) * e;
+    o.position.set(L(1), L(2), L(3)); o.rotation.set(L(4), L(5), L(6));
+  }
+  /** a short additive smear behind the jaw while it's moving fast: reads as speed, not as a broken model */
+  private trail: THREE.Mesh | null = null; private trailPts: THREE.Vector3[] = [];
+  private updateTrail(s: number, wv: VM) {
+    const N = 10;
+    if (!this.trail) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3));
+      const idx: number[] = []; for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+      this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      this.trail.frustumCulled = false; this.holder.add(this.trail);
+    }
+    const live = s > 0.08 && s < 0.6;
+    this.trail.visible = live;
+    if (!live) { this.trailPts.length = 0; return; }
+    wv.group.updateMatrix();
+    const tip = new THREE.Vector3(0, 0.08, -0.4).applyMatrix4(wv.group.matrix), base = new THREE.Vector3(0, 0.07, -0.25).applyMatrix4(wv.group.matrix);
+    this.trailPts.unshift(tip, base); if (this.trailPts.length > N * 2) this.trailPts.length = N * 2;
+    const pos = this.trail.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.trail.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const strike = Math.sin(THREE.MathUtils.clamp((s - 0.1) / 0.45, 0, 1) * Math.PI), hot = this.charge >= 1;
+    const c = new THREE.Color(hot ? 0x9fe8ff : 0xb8c4cc);
+    for (let i = 0; i < N * 2; i++) {
+      const p = this.trailPts[Math.min(i, this.trailPts.length - 1)] ?? tip;
+      pos.setXYZ(i, p.x, p.y, p.z);
+      const k = (1 - Math.floor(i / 2) / (N - 1)) ** 1.5 * strike * (i % 2 ? 0.25 : 1) * (hot ? 0.5 : 0.22);
+      col.setXYZ(i, c.r * k, c.g * k, c.b * k);
+    }
+    pos.needsUpdate = true; col.needsUpdate = true;
   }
 
   private updateWrench(dt: number, input: Input) {
