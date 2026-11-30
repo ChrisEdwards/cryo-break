@@ -2,13 +2,21 @@
   "model": "eleven_v4",
   "designModel": "eleven_ttv_v3",
   "spark": {
-    "voiceId": "",
+    "voiceId": "wmZgte0azESObUltXPxr",
     "description": "A small, quick-witted maintenance drone that has become the only friend of a stranded engineer. Young adult male voice, bright and alert but under pressure, slightly breathless, clipped and fast like a capable field technician on a short-range radio. Warm and loyal underneath. Neutral North American accent. Clean studio recording.",
-    "settings": { "stability": 0.45, "similarity_boost": 0.8, "use_speaker_boost": true }
+    "settings": {
+      "stability": 0.45,
+      "similarity_boost": 0.8,
+      "use_speaker_boost": true
+    }
   },
   "halcyon": {
-    "voiceId": "",
-    "description": "The serene artificial intelligence that runs a deep-space cryogenic sleep station. Mature female voice, very calm, soft and slow, perfectly even and soothing like a hospice nurse, with something cold and quietly menacing beneath the kindness. Precise, intimate diction. Soft British accent. Clean studio recording.",
-    "settings": { "stability": 0.75, "similarity_boost": 0.85, "use_speaker_boost": true }
+    "voiceId": "edEuw37qXc5fDSvoarfI",
+    "description": "The station-wide public address voice of a deep-space cryogenic storage facility's governing AI. Mature woman, clear mid-range voice, projected and fully voiced, never breathy, never whispering, not sultry. Measured, polite and perfectly composed like an airport or hospital announcement system: crisp professional diction, impersonal, institutional calm with a cold, unblinking authority underneath. Neutral British accent. Clean studio recording.",
+    "settings": {
+      "stability": 0.7,
+      "similarity_boost": 0.85,
+      "use_speaker_boost": true
+    }
   }
 }

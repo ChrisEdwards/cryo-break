@@ -317,10 +317,15 @@ class AudioEngine {
     } else {
       hp.frequency.value = 320; tone.frequency.value = 1700; tone.gain.value = 4; tone.Q.value = 0.7; lp.frequency.value = 6500;
       out.gain.value = 1.0 * volume; out.connect(this.masterIn);
-      // the other PA horns down the hall, a beat late
-      const d = ctx.createDelay(0.3); d.delayTime.value = 0.075; const dg = ctx.createGain(); dg.gain.value = 0.28;
-      out.connect(d); d.connect(dg); dg.connect(this.masterIn);
-      send.gain.value = 0.55;
+      // the other PA horns down the station's halls, each a beat later and duller, left/right alternating
+      for (const [dt, g, pan] of [[0.075, 0.3, -0.4], [0.19, 0.16, 0.5], [0.42, 0.07, -0.6]] as const) {
+        const d = ctx.createDelay(1); d.delayTime.value = dt;
+        const dl = ctx.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 5000 - dt * 3000;
+        const dg = ctx.createGain(); dg.gain.value = g;
+        const p = ctx.createStereoPanner(); p.pan.value = pan;
+        out.connect(d); d.connect(dl); dl.connect(dg); dg.connect(p); p.connect(this.masterIn);
+      }
+      send.gain.value = 0.6;
     }
     out.connect(send); send.connect(this.reverb.input);
     src.start(t + 0.02);

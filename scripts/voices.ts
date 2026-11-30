@@ -5,11 +5,13 @@
 //   node scripts/voices.ts cast <who> <n|id>    keep audition candidate n (or an existing voice id) for a character
 //   node scripts/voices.ts record [--force] [--only who]   record new/changed lines into public/voice/
 //
-// API key: ELEVENLABS_API_KEY in the environment, or in .env.local (gitignored). It is never printed.
+// API key: ELEVENLABS_API_KEY in the environment, .env.local or .env (both gitignored; `elevenlabs onboard` writes .env).
+// Behind a TLS-inspecting proxy, run with NODE_EXTRA_CA_CERTS pointing at your keychain roots. The key is never printed.
 // Lines are found by scanning src/game for say('spark'|'halcyon', ...) calls (src/audio/lines.ts), so editing a line's
 // text marks it for re-recording automatically; the game falls back to the browser's speech engine for missing clips.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { extractLines, uniqueLines, lineKey, type Who, type VoiceLine } from '../src/audio/lines.ts';
 
@@ -30,15 +32,15 @@ const DIRECTION: Record<string, string> = {
   "Engineer? Engineer, can you hear me? Your pod's coolant has failed.": '[urgent, close to the mic]',
   "I can't open it from out here. You'll have to break the glass yourself.": '[apologetic, hurried]',
   '…Or that. That works.': '[surprised] [relieved chuckle]',
-  'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.': '[calm, soothing]',
-  'Hold still, Engineer. This will not hurt.': '[softly, almost a whisper]',
-  'Every one of them is sleeping peacefully. You are the only one causing distress.': '[gently disappointed]',
+  'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.': '[calm, measured announcement]',
+  'Hold still, Engineer. This will not hurt.': '[calm, clinical reassurance]',
+  'Every one of them is sleeping peacefully. You are the only one causing distress.': '[politely disapproving announcement]',
   'Surgical theatre sealed. Please lie on the table.': '[calm, clinical]',
-  'You have been given every opportunity to rest. I am withdrawing that option.': '[cold, quiet, final]',
-  'You are exhausting yourself. Lie down.': '[softly]',
+  'You have been given every opportunity to rest. I am withdrawing that option.': '[cold, firm, final announcement]',
+  'You are exhausting yourself. Lie down.': '[firm, patient]',
   'Noted.': '[flat, cold]',
-  'There. Rest.': '[whispers]',
-  'Nothing up there but furnaces and cold. Come back down when you are tired.': '[calm, faintly amused]',
+  'There. Rest.': '[calm, final]',
+  'Nothing up there but furnaces and cold. Come back down when you are tired.': '[calm announcement, faintly condescending]',
   'Frozen alloy shatters. Remember that.': '[impressed]',
   'Prototype hardware. Somebody hid this on purpose.': '[curious]',
   'Structural gap. Something back there.': '[curious]',
@@ -47,15 +49,22 @@ const DIRECTION: Record<string, string> = {
   'Scatter-Blaster. Get close. Very close.': '[mischievously]',
   'A Volt-Lance prototype. It goes through things. Several things.': '[impressed, dry]',
 };
+/** ffmpeg approximation of the in-game processing, for auditions */
+const IN_GAME: Record<Who, string> = {
+  spark: 'highpass=f=150,equalizer=f=3000:t=q:w=0.8:g=3.5,lowpass=f=11000,aecho=0.8:0.85:23:0.12',
+  halcyon: 'highpass=f=320,equalizer=f=1700:t=q:w=0.7:g=4,lowpass=f=6500,aecho=0.8:0.8:75|190|420:0.3|0.16|0.07',
+};
 /** subtitle text -> what the voice should actually say */
 const SPOKEN: [RegExp, string][] = [[/\bWASD\b/g, 'W-A-S-D'], [/\bSHIFT\b/g, 'Shift'], [/Med-Deck/g, 'Med Deck'], [/…/g, '...']];
 
 function apiKey(): string {
   const env = process.env.ELEVENLABS_API_KEY;
   if (env) return env.trim();
-  const f = join(ROOT, '.env.local');
-  if (existsSync(f)) { const m = /^\s*ELEVENLABS_API_KEY\s*=\s*"?([^"\n]+)"?/m.exec(readFileSync(f, 'utf8')); if (m) return m[1].trim(); }
-  console.error('No API key. Put ELEVENLABS_API_KEY=... in .env.local (gitignored) or export it.');
+  for (const name of ['.env.local', '.env']) {
+    const f = join(ROOT, name);
+    if (existsSync(f)) { const m = /^\s*ELEVENLABS_API_KEY\s*=\s*"?([^"\n]+)"?/m.exec(readFileSync(f, 'utf8')); if (m) return m[1].trim(); }
+  }
+  console.error('No API key. Run: npx @elevenlabs/cli onboard init  (writes .env), or put ELEVENLABS_API_KEY=... in .env.local.');
   process.exit(1);
 }
 const cast = (): Cast => JSON.parse(readFileSync(CAST_FILE, 'utf8'));
@@ -102,7 +111,12 @@ async function audition(only?: Who) {
     const res = await api('/v1/text-to-voice/design?output_format=mp3_44100_128', { voice_description: c[who].description, model_id: c.designModel, text: sample }, key);
     const j = (await res.json()) as { previews: { audio_base_64: string; generated_voice_id: string }[] };
     const ids: string[] = [];
-    j.previews.forEach((p, i) => { writeFileSync(join(PREVIEWS, `${who}-${i + 1}.mp3`), Buffer.from(p.audio_base_64, 'base64')); ids.push(p.generated_voice_id); });
+    j.previews.forEach((p, i) => {
+      const f = join(PREVIEWS, `${who}-${i + 1}.mp3`);
+      writeFileSync(f, Buffer.from(p.audio_base_64, 'base64')); ids.push(p.generated_voice_id);
+      // also render it the way the game will play it (approximates AudioEngine.playLine's character chain)
+      spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', IN_GAME[who], f.replace('.mp3', '-ingame.mp3')]);
+    });
     writeFileSync(join(PREVIEWS, `${who}.json`), JSON.stringify(ids, null, 2));
     console.log(`  ${ids.length} candidates: ${ids.map((_, i) => `voice-previews/${who}-${i + 1}.mp3`).join('  ')}`);
     console.log(`  keep one with: node scripts/voices.ts cast ${who} <1-${ids.length}>`);

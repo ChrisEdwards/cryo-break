@@ -1,0 +1,256 @@
+{
+ "lines": {
+  "749db7fc": {
+   "who": "spark",
+   "text": "Coolant drop incoming — use it!",
+   "file": "spark-749db7fc.mp3",
+   "sig": "6d0e095b"
+  },
+  "ebabcecc": {
+   "who": "spark",
+   "text": "Structural gap. Something back there.",
+   "file": "spark-ebabcecc.mp3",
+   "sig": "4c30b149"
+  },
+  "407e591a": {
+   "who": "spark",
+   "text": "Blue keycard. The blue door to Cold Storage is across the atrium, east side.",
+   "file": "spark-407e591a.mp3",
+   "sig": "c5c4b3e5"
+  },
+  "8a5cb37f": {
+   "who": "spark",
+   "text": "Frozen alloy shatters. Remember that.",
+   "file": "spark-8a5cb37f.mp3",
+   "sig": "5683f4e4"
+  },
+  "2daad8dc": {
+   "who": "spark",
+   "text": "It's stunned — hit the power cell on its back!",
+   "file": "spark-2daad8dc.mp3",
+   "sig": "76932af5"
+  },
+  "8f3f9a8a": {
+   "who": "spark",
+   "text": "Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.",
+   "file": "spark-8f3f9a8a.mp3",
+   "sig": "d014be5d"
+  },
+  "61cdb17e": {
+   "who": "spark",
+   "text": "Engineer? Engineer, can you hear me? Your pod's coolant has failed.",
+   "file": "spark-61cdb17e.mp3",
+   "sig": "baae362d"
+  },
+  "a704be4f": {
+   "who": "spark",
+   "text": "I can't open it from out here. You'll have to break the glass yourself.",
+   "file": "spark-a704be4f.mp3",
+   "sig": "8a974db8"
+  },
+  "d8966bbf": {
+   "who": "spark",
+   "text": "…Or that. That works.",
+   "file": "spark-d8966bbf.mp3",
+   "sig": "2f334de2"
+  },
+  "a042a890": {
+   "who": "spark",
+   "text": "Pulse Repeater. It runs hot — don't hold the trigger forever.",
+   "file": "spark-a042a890.mp3",
+   "sig": "1f8ccc21"
+  },
+  "7a1dd96f": {
+   "who": "spark",
+   "text": "Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.",
+   "file": "spark-7a1dd96f.mp3",
+   "sig": "47468b9e"
+  },
+  "d7481d50": {
+   "who": "spark",
+   "text": "Maintenance station on your right. Grab the wrench. WASD to move.",
+   "file": "spark-d7481d50.mp3",
+   "sig": "e892330e"
+  },
+  "334219ea": {
+   "who": "spark",
+   "text": "Scatter-Blaster. Get close. Very close.",
+   "file": "spark-334219ea.mp3",
+   "sig": "876ea0f7"
+  },
+  "332da097": {
+   "who": "spark",
+   "text": "That's a heavy security frame. Strip the shield segments first!",
+   "file": "spark-332da097.mp3",
+   "sig": "16f456e0"
+  },
+  "2857200e": {
+   "who": "spark",
+   "text": "A Volt-Lance prototype. It goes through things. Several things.",
+   "file": "spark-2857200e.mp3",
+   "sig": "0adc1ac2"
+  },
+  "8d10bf0d": {
+   "who": "spark",
+   "text": "It's overloading — keep moving!",
+   "file": "spark-8d10bf0d.mp3",
+   "sig": "e7665c9e"
+  },
+  "bd13e28d": {
+   "who": "spark",
+   "text": "Shutters are opening. The lift — go!",
+   "file": "spark-bd13e28d.mp3",
+   "sig": "8a1b4f96"
+  },
+  "16b9dec0": {
+   "who": "spark",
+   "text": "Pressurized coolant canister ahead. Rupture it near them.",
+   "file": "spark-16b9dec0.mp3",
+   "sig": "f3620de7"
+  },
+  "eedc536f": {
+   "who": "spark",
+   "text": "The scanner cradle released a blue keycard.",
+   "file": "spark-eedc536f.mp3",
+   "sig": "f030d9e6"
+  },
+  "d7e9f90c": {
+   "who": "spark",
+   "text": "Med-Deck. Their shields only cover the front — get around them.",
+   "file": "spark-d7e9f90c.mp3",
+   "sig": "2157a090"
+  },
+  "34ce58e1": {
+   "who": "spark",
+   "text": "The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.",
+   "file": "spark-34ce58e1.mp3",
+   "sig": "729b87e7"
+  },
+  "81d6d498": {
+   "who": "spark",
+   "text": "It's minus sixty in here. Watch the ice — and the canisters.",
+   "file": "spark-81d6d498.mp3",
+   "sig": "1517a217"
+  },
+  "9f0e70ca": {
+   "who": "spark",
+   "text": "Prototype hardware. Somebody hid this on purpose.",
+   "file": "spark-9f0e70ca.mp3",
+   "sig": "6b4617d7"
+  },
+  "2fd8926a": {
+   "who": "spark",
+   "text": "There — the amber keycard, up on the crane platform. Find a way up.",
+   "file": "spark-2fd8926a.mp3",
+   "sig": "3a02097f"
+  },
+  "1a0533ce": {
+   "who": "spark",
+   "text": "It's frozen — one hard hit and it shatters!",
+   "file": "spark-1a0533ce.mp3",
+   "sig": "cab849bd"
+  },
+  "b8ae3bd5": {
+   "who": "spark",
+   "text": "Your suit has thrusters. SHIFT to dash — jump, then dash across.",
+   "file": "spark-b8ae3bd5.mp3",
+   "sig": "ad41a3a8"
+  },
+  "97a13962": {
+   "who": "spark",
+   "text": "Its shield overloaded — it's exposed. Hit it now!",
+   "file": "spark-97a13962.mp3",
+   "sig": "304267d1"
+  },
+  "6768b6e7": {
+   "who": "spark",
+   "text": "Shields are down — hit it!",
+   "file": "spark-6768b6e7.mp3",
+   "sig": "3c3e8fd2"
+  },
+  "783ea654": {
+   "who": "spark",
+   "text": "Shield segment down.",
+   "file": "spark-783ea654.mp3",
+   "sig": "1d83c7a1"
+  },
+  "3b9e8bd7": {
+   "who": "spark",
+   "text": "It's frozen — the core takes triple damage!",
+   "file": "spark-3b9e8bd7.mp3",
+   "sig": "fe60d8f8"
+  },
+  "b630cad8": {
+   "who": "spark",
+   "text": "Gate's down. Hold on to something — it's a long way up.",
+   "file": "spark-b630cad8.mp3",
+   "sig": "52b1f47a"
+  },
+  "a989ca06": {
+   "who": "spark",
+   "text": "…That's the foundry loader. We're not equipped for that. Yet.",
+   "file": "spark-a989ca06.mp3",
+   "sig": "6a45351f"
+  },
+  "2fea82ab": {
+   "who": "spark",
+   "text": "It's venting — switch weapons while it cools.",
+   "file": "spark-2fea82ab.mp3",
+   "sig": "b5656070"
+  },
+  "637ccedd": {
+   "who": "halcyon",
+   "text": "You are exhausting yourself. Lie down.",
+   "file": "halcyon-637ccedd.mp3",
+   "sig": "fc854952"
+  },
+  "30aaf0c3": {
+   "who": "halcyon",
+   "text": "Hold still, Engineer. This will not hurt.",
+   "file": "halcyon-30aaf0c3.mp3",
+   "sig": "14713621"
+  },
+  "028baf23": {
+   "who": "halcyon",
+   "text": "Noted.",
+   "file": "halcyon-028baf23.mp3",
+   "sig": "c07b076c"
+  },
+  "0ea8b545": {
+   "who": "halcyon",
+   "text": "There. Rest.",
+   "file": "halcyon-0ea8b545.mp3",
+   "sig": "987c0742"
+  },
+  "229645d5": {
+   "who": "halcyon",
+   "text": "Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.",
+   "file": "halcyon-229645d5.mp3",
+   "sig": "1f5c4799"
+  },
+  "4fb0074e": {
+   "who": "halcyon",
+   "text": "Surgical theatre sealed. Please lie on the table.",
+   "file": "halcyon-4fb0074e.mp3",
+   "sig": "e57b17d2"
+  },
+  "9d87052b": {
+   "who": "halcyon",
+   "text": "Every one of them is sleeping peacefully. You are the only one causing distress.",
+   "file": "halcyon-9d87052b.mp3",
+   "sig": "eca00fd6"
+  },
+  "fdead1d3": {
+   "who": "halcyon",
+   "text": "You have been given every opportunity to rest. I am withdrawing that option.",
+   "file": "halcyon-fdead1d3.mp3",
+   "sig": "64f89448"
+  },
+  "3e1a4280": {
+   "who": "halcyon",
+   "text": "Nothing up there but furnaces and cold. Come back down when you are tired.",
+   "file": "halcyon-3e1a4280.mp3",
+   "sig": "97551d27"
+  }
+ }
+}
