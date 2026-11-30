@@ -240,6 +240,16 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: 0.38, g: 0.04, filter: bp(3000, 3), wet: 0.3 });
     },
   },
+  /** drones: a quick rising chirp-whistle instead of the walkers' three-tone alert */
+  drone_alert: {
+    gain: 0.7, precise: true,
+    run: (v) => {
+      const f = rand(0.96, 1.04);
+      v.tone({ f: [1400 * f, 2600 * f], dur: 0.12, g: 0.16, type: 'triangle', filter: lp(5200), wet: 0.3, fixed: true, a: 0.003 });
+      v.tone({ t: 0.13, f: [1800 * f, 3300 * f], dur: 0.16, g: 0.16, type: 'triangle', filter: lp(5600), wet: 0.35, fixed: true, a: 0.003 });
+      v.noise({ dur: 0.3, g: 0.03, filter: bp(4200, 2), wet: 0.2 });
+    },
+  },
   cryo_break: {
     slap: 0.5, gain: 1.15,
     run: (v) => {

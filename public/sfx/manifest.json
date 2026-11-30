@@ -35,22 +35,20 @@
     "wrench_swing-1.mp3",
     "wrench_swing-2.mp3",
     "wrench_swing-3.mp3",
-    "wrench_swing-4.mp3",
-    "wrench_swing-5.mp3"
+    "wrench_swing-4.mp3"
    ],
-   "gain": 0.5,
-   "sig": "112786ca"
+   "gain": 0.6,
+   "sig": "7ac0b509"
   },
   "wrench_hit": {
    "files": [
     "wrench_hit-1.mp3",
     "wrench_hit-2.mp3",
     "wrench_hit-3.mp3",
-    "wrench_hit-4.mp3",
-    "wrench_hit-5.mp3"
+    "wrench_hit-4.mp3"
    ],
-   "gain": 0.85,
-   "sig": "244c6ee4"
+   "gain": 0.9,
+   "sig": "7110424f"
   },
   "wrench_charge": {
    "files": [
@@ -66,25 +64,24 @@
     "wrench_release-2.mp3",
     "wrench_release-3.mp3"
    ],
-   "gain": 0.9,
-   "sig": "7de59805"
+   "gain": 0.85,
+   "sig": "d4be8149"
   },
   "overheat": {
    "files": [
     "overheat-1.mp3",
     "overheat-2.mp3"
    ],
-   "gain": 0.7,
-   "sig": "447f6e60"
+   "gain": 0.6,
+   "sig": "a19dabb4"
   },
   "weapon_switch": {
    "files": [
     "weapon_switch-1.mp3",
-    "weapon_switch-2.mp3",
-    "weapon_switch-3.mp3"
+    "weapon_switch-2.mp3"
    ],
    "gain": 0.45,
-   "sig": "9073f91a"
+   "sig": "3d36254d"
   },
   "impact_glass": {
    "files": [
@@ -93,8 +90,8 @@
     "impact_glass-3.mp3",
     "impact_glass-4.mp3"
    ],
-   "gain": 0.7,
-   "sig": "714b6f00"
+   "gain": 0.75,
+   "sig": "5d5f72d4"
   },
   "impact_wall": {
    "files": [
@@ -116,7 +113,7 @@
     "impact_metal-5.mp3"
    ],
    "gain": 0.5,
-   "sig": "e0ce6dae"
+   "sig": "2fdcc2bd"
   },
   "enemy_hit": {
    "files": [
@@ -142,21 +139,19 @@
   "enemy_alert": {
    "files": [
     "enemy_alert-1.mp3",
-    "enemy_alert-2.mp3",
-    "enemy_alert-3.mp3"
+    "enemy_alert-2.mp3"
    ],
    "gain": 0.55,
-   "sig": "7b9eb83a"
+   "sig": "a7dffac3"
   },
   "enemy_die": {
    "files": [
     "enemy_die-1.mp3",
     "enemy_die-2.mp3",
-    "enemy_die-3.mp3",
-    "enemy_die-4.mp3"
+    "enemy_die-3.mp3"
    ],
    "gain": 0.85,
-   "sig": "62ddcbcd"
+   "sig": "c388abcc"
   },
   "cryo_break": {
    "files": [
@@ -166,7 +161,7 @@
     "cryo_break-4.mp3"
    ],
    "gain": 1,
-   "sig": "4f2f8265"
+   "sig": "30f47586"
   },
   "canister_burst": {
    "files": [
@@ -204,14 +199,6 @@
    "gain": 0.6,
    "sig": "738984af"
   },
-  "pickup_health": {
-   "files": [
-    "pickup_health-1.mp3",
-    "pickup_health-2.mp3"
-   ],
-   "gain": 0.5,
-   "sig": "714dea57"
-  },
   "light_pop": {
    "files": [
     "light_pop-1.mp3",
@@ -230,13 +217,6 @@
    "gain": 0.85,
    "sig": "fa4aabb3"
   },
-  "pickup_key": {
-   "files": [
-    "pickup_key-1.mp3"
-   ],
-   "gain": 0.6,
-   "sig": "3ae4a5cb"
-  },
   "pickup_ammo": {
    "files": [
     "pickup_ammo-1.mp3",
@@ -244,13 +224,6 @@
    ],
    "gain": 0.5,
    "sig": "b8608599"
-  },
-  "key_release": {
-   "files": [
-    "key_release-1.mp3"
-   ],
-   "gain": 0.75,
-   "sig": "cf2936f1"
   },
   "access_granted": {
    "files": [
@@ -270,10 +243,11 @@
   "door_locked": {
    "files": [
     "door_locked-1.mp3",
-    "door_locked-2.mp3"
+    "door_locked-2.mp3",
+    "door_locked-3.mp3"
    ],
    "gain": 0.6,
-   "sig": "ff7328de"
+   "sig": "3a3b8611"
   },
   "door_open": {
    "files": [
@@ -316,10 +290,11 @@
   "gravlift": {
    "files": [
     "gravlift-1.mp3",
-    "gravlift-2.mp3"
+    "gravlift-2.mp3",
+    "gravlift-3.mp3"
    ],
    "gain": 0.8,
-   "sig": "2f67b63b"
+   "sig": "d76c6883"
   },
   "dash": {
    "files": [
@@ -403,7 +378,7 @@
     "wasp_fire-4.mp3"
    ],
    "gain": 0.5,
-   "sig": "c82ec8b2"
+   "sig": "f0d08485"
   },
   "bulwark_windup": {
    "files": [
@@ -474,14 +449,7 @@
     "vent_close-2.mp3"
    ],
    "gain": 0.45,
-   "sig": "75b89bb8"
-  },
-  "lockdown_alarm": {
-   "files": [
-    "lockdown_alarm-1.mp3"
-   ],
-   "gain": 0.8,
-   "sig": "95d75561"
+   "sig": "7e6e5e6b"
   },
   "heartbeat": {
    "files": [
@@ -576,7 +544,7 @@
     "jump_effort-3.mp3"
    ],
    "gain": 0.3,
-   "sig": "f7341482"
+   "sig": "48b895df"
   },
   "suit_foley": {
    "files": [
@@ -601,16 +569,6 @@
    "gain": 0.42,
    "sig": "9b7c5c6b"
   },
-  "tube_zap": {
-   "files": [
-    "tube_zap-1.mp3",
-    "tube_zap-2.mp3",
-    "tube_zap-3.mp3",
-    "tube_zap-4.mp3"
-   ],
-   "gain": 0.45,
-   "sig": "5e6ba4d0"
-  },
   "arc_crackle": {
    "files": [
     "arc_crackle-1.mp3",
@@ -620,7 +578,7 @@
     "arc_crackle-5.mp3"
    ],
    "gain": 0.55,
-   "sig": "5cad26bb"
+   "sig": "d87c18b4"
   },
   "steam_burst": {
    "files": [
@@ -658,31 +616,12 @@
    "gain": 0.45,
    "sig": "9c89df19"
   },
-  "terminal_beep": {
-   "files": [
-    "terminal_beep-1.mp3",
-    "terminal_beep-2.mp3",
-    "terminal_beep-3.mp3",
-    "terminal_beep-4.mp3"
-   ],
-   "gain": 0.35,
-   "sig": "ff3c721a"
-  },
   "lift_klaxon": {
    "files": [
     "lift_klaxon-1.mp3"
    ],
    "gain": 0.75,
    "sig": "19cb84c9"
-  },
-  "ice_creak": {
-   "files": [
-    "ice_creak-1.mp3",
-    "ice_creak-2.mp3",
-    "ice_creak-3.mp3"
-   ],
-   "gain": 0.55,
-   "sig": "c4b8063c"
   },
   "lift_start": {
    "files": [
@@ -715,6 +654,15 @@
    ],
    "gain": 0.5,
    "sig": "fc1690fb"
+  },
+  "drone_alert": {
+   "files": [
+    "drone_alert-1.mp3",
+    "drone_alert-2.mp3",
+    "drone_alert-3.mp3"
+   ],
+   "gain": 0.5,
+   "sig": "98e1db6e"
   }
  },
  "loops": {

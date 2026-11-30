@@ -3,7 +3,7 @@ export type Vec3 = { x: number; y: number; z: number };
 export type SfxName =
   | 'pulse_fire' | 'scatter_fire' | 'lance_fire' | 'wrench_swing' | 'wrench_hit' | 'wrench_charge' | 'wrench_release'
   | 'weapon_switch' | 'overheat' | 'impact_metal' | 'impact_wall' | 'impact_glass'
-  | 'enemy_hit' | 'enemy_part_break' | 'enemy_die' | 'enemy_alert' | 'cryo_break' | 'freeze' | 'canister_burst' | 'explosion'
+  | 'enemy_hit' | 'enemy_part_break' | 'enemy_die' | 'enemy_alert' | 'drone_alert' | 'cryo_break' | 'freeze' | 'canister_burst' | 'explosion'
   | 'glass_shatter' | 'light_pop' | 'pickup_health' | 'pickup_ammo' | 'pickup_key' | 'pickup_weapon'
   | 'door_open' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
   | 'player_hurt' | 'player_die' | 'shield_hit' | 'shield_zap' | 'shield_crack' | 'shield_break'

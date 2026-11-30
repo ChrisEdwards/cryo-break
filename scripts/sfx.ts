@@ -2,6 +2,8 @@
 //
 //   node scripts/sfx.ts list                     every sound, takes, and the credit cost of what's missing
 //   node scripts/sfx.ts record [names…] [--force]  record new/changed sounds into public/sfx/
+//   node scripts/sfx.ts keep <name> <n…>          keep only those takes (1-based) as approved under the CURRENT brief;
+//                                                 the next record tops the sound back up to its take count
 //   node scripts/sfx.ts audition                 write sfx-previews/index.html to listen to every take
 //
 // The brief is scripts/sfx-brief.json. Several takes per one-shot: the game picks one at random (never the same twice
@@ -9,7 +11,7 @@
 // (the game positions them in 3D), trimmed and peak-normalised; loops are seamless WAV (no MP3 padding click).
 // Key: ELEVENLABS_API_KEY from the environment, .env.local or .env (never printed). Behind a TLS-inspecting proxy, run
 // with NODE_EXTRA_CA_CERTS pointing at your keychain roots.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, readdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -73,8 +75,8 @@ function list() {
   const b = brief(), m = manifest();
   let cost = 0;
   for (const [n, [, s, takes]] of Object.entries(b.oneShots)) {
-    const e = m.oneShots[n], st = !e ? 'MISSING' : e.sig !== sigOf(b, b.oneShots[n]) ? 'STALE  ' : 'ok     ';
-    if (st !== 'ok     ') cost += s * takes * CREDITS_PER_SEC;
+    const e = m.oneShots[n], st = !e ? 'MISSING' : e.sig !== sigOf(b, b.oneShots[n]) ? 'STALE  ' : e.files.length < takes ? 'TOP-UP ' : 'ok     ';
+    if (st !== 'ok     ') cost += s * (st === 'TOP-UP ' ? takes - e!.files.length : takes) * CREDITS_PER_SEC;
     console.log(`${st} ${n.padEnd(24)} ${takes} × ${s}s`);
   }
   for (const [n, [, s]] of Object.entries(b.loops)) {
@@ -93,11 +95,16 @@ async function record(only: string[], force: boolean) {
   const want = (n: string) => !only.length || only.includes(n);
   for (const [n, spec] of Object.entries(b.oneShots)) {
     const sig = sigOf(b, spec);
-    if (!want(n) || (!force && m.oneShots[n]?.sig === sig)) continue;
+    const have = m.oneShots[n];
+    const topUp = !force && have?.sig === sig;
+    if (!want(n) || (topUp && have.files.length >= spec[2])) continue;
     const [prompt, secs, takes, gain] = spec;
     jobs.push(async () => {
-      const files: string[] = [];
-      for (let i = 1; i <= takes; i++) {
+      // top-up keeps the approved takes and records only the missing ones
+      const files: string[] = topUp ? [...have.files] : [];
+      const used = new Set(files.map((f) => +/-(\d+)\.mp3$/.exec(f)![1]));
+      for (let i = 1; files.length < takes; i++) {
+        if (used.has(i)) continue;
         const raw = join(RAW, `${n}-${i}.mp3`), file = `${n}-${i}.mp3`;
         writeFileSync(raw, await generate(key, b, prompt, secs, false));
         finishOneShot(raw, join(OUT, file));
@@ -105,7 +112,7 @@ async function record(only: string[], force: boolean) {
       }
       m.oneShots[n] = { files, gain, sig };
       save(m);
-      console.log(`  ✓ ${n} (${takes})`);
+      console.log(`  ✓ ${n} (${takes}${topUp ? `, ${takes - have.files.length} new` : ''})`);
     });
   }
   for (const [n, spec] of Object.entries(b.loops)) {
@@ -134,6 +141,18 @@ async function record(only: string[], force: boolean) {
   save(m);
   if (failed) { console.log(`${failed} failed; run again to retry them`); process.exitCode = 1; }
 }
+function keep(name: string, picks: number[]) {
+  const b = brief(), m = manifest(), e = m.oneShots[name], spec = b.oneShots[name];
+  if (!e || !spec) throw new Error(`no recorded sound '${name}' in the brief`);
+  const kept = picks.map((n) => e.files[n - 1]).filter(Boolean);
+  // two-step rename so keeping take 2 as take 1 can't clobber anything
+  kept.forEach((f, i) => renameSync(join(OUT, f), join(OUT, `${name}-keep${i + 1}.tmp`)));
+  for (const f of e.files) if (existsSync(join(OUT, f))) rmSync(join(OUT, f));
+  const files = kept.map((_, i) => { const f = `${name}-${i + 1}.mp3`; renameSync(join(OUT, `${name}-keep${i + 1}.tmp`), join(OUT, f)); return f; });
+  m.oneShots[name] = { files, gain: spec[3], sig: sigOf(b, spec) };
+  save(m);
+  console.log(`${name}: kept ${files.length}, ${Math.max(0, spec[2] - files.length)} to record`);
+}
 function save(m: Manifest) { writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n'); }
 
 function audition() {
@@ -150,6 +169,7 @@ const main = async () => {
   if (!cmd || cmd === 'list') return list();
   if (cmd === 'record') return record(rest.filter((a) => !a.startsWith('--')), rest.includes('--force'));
   if (cmd === 'audition') return audition();
-  console.log('usage: node scripts/sfx.ts list | record [names…] [--force] | audition');
+  if (cmd === 'keep') return keep(rest[0], rest.slice(1).map(Number));
+  console.log('usage: node scripts/sfx.ts list | record [names…] [--force] | keep <name> <n…> | audition');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

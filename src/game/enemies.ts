@@ -92,7 +92,7 @@ export abstract class Enemy {
   alert() {
     if (this.alerted || this.dead) return;
     this.alerted = true; this.alertT = 0;
-    audio.play('enemy_alert', { pos: this.chest, volume: 0.7 });
+    audio.play(this.type === 'wasp' ? 'drone_alert' : 'enemy_alert', { pos: this.chest, volume: 0.7 });
   }
   wantToken() {
     if (this.token) return true;

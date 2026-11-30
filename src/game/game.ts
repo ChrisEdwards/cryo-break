@@ -943,7 +943,7 @@ export class Game {
             e.warp(spot); e.alert();
             this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
             this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
-            audio.play('enemy_alert', { pos: e.chest, volume: 0.8 });
+            audio.play(e.type === 'wasp' ? 'drone_alert' : 'enemy_alert', { pos: e.chest, volume: 0.8 });
           }
         }
       }

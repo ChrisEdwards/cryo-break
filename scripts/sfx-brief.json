@@ -1,94 +1,475 @@
 {
-  "model": "eleven_text_to_sound_v3",
-  "style": "Single sound effect for a realistic science-fiction first-person shooter, clean close-miked recording, punchy and detailed, no music, no voices, no background ambience, no reverb tail beyond the sound itself.",
-  "_doc": "name: [prompt, seconds, takes, gain]. gain = in-game level after peak normalisation. Sounds not listed keep their synth recipe (musical cues, UI beeps, warning tones).",
-  "oneShots": {
-    "pulse_fire": ["Compact energy rifle firing a single plasma bolt: sharp electric crack, punchy low thump, short zappy tail", 0.6, 5, 0.55],
-    "scatter_fire": ["Heavy energy shotgun blast: huge low boom, crackling electric spray, metallic mechanism clack", 1.2, 4, 0.9],
-    "lance_fire": ["Railgun-like lightning lance discharge: rising capacitor whine then a violent searing electric crack and thunderous zap", 1.6, 3, 1.0],
-    "wrench_swing": ["Heavy steel wrench swung fast through the air, strong whoosh", 0.5, 5, 0.5],
-    "wrench_hit": ["Heavy steel wrench smashing into a metal robot body: hard clang, crunch and rattle", 0.8, 5, 0.85],
-    "wrench_charge": ["Electric tool charging up: rising icy electrical hum with crackles, building tension", 1.4, 2, 0.45],
-    "wrench_release": ["Charged wrench strike releasing a thermal shock: whoosh into a freezing electric blast with ice crackle", 1.0, 3, 0.9],
-    "weapon_switch": ["Futuristic gun being raised and readied: metallic slide, latch click, short servo whir", 0.6, 3, 0.45],
-    "overheat": ["Overheated energy weapon venting: harsh steam blast from vents, metal pinging as it cools, warning buzz", 1.6, 2, 0.7],
-    "impact_metal": ["Energy bolt hitting a steel wall: bright metallic ping and sizzle with tiny sparks", 0.6, 5, 0.5],
-    "impact_wall": ["Energy bolt hitting a concrete and composite wall: dull crack, crumble and electric fizz", 0.6, 5, 0.45],
-    "impact_glass": ["Fist striking thick reinforced frozen glass: hard knock, ice crunch and a small crack forming", 0.7, 4, 0.7],
-    "enemy_hit": ["Energy bolt hitting an armored robot: metallic clank, electrical sparks, tiny servo glitch", 0.5, 5, 0.55],
-    "enemy_part_break": ["Robot limb or armor plate being blown off: metal tearing, sparks crackling, bolts pinging away", 0.9, 4, 0.7],
-    "enemy_die": ["Security robot destroyed: electrical overload pop, metal collapse and rattle, power-down whine", 1.6, 4, 0.85],
-    "enemy_alert": ["Hostile security robot detects intruder: sharp synthetic two-tone electronic alert chirp, mechanical", 0.6, 3, 0.55],
-    "cryo_break": ["Frozen robot shattering like ice: huge crystalline ice explosion, glassy shards scattering, deep impact", 1.8, 4, 1.0],
-    "freeze": ["Something flash-freezing solid: rapid crackling ice formation, frosty hiss and a creak", 1.0, 3, 0.65],
-    "canister_burst": ["Pressurized coolant canister rupturing: violent gas blast, freezing hiss and metal clang", 1.6, 3, 0.9],
-    "explosion": ["Large explosion inside a metal space station: deep boom, metal debris, crackling fire", 2.5, 4, 1.0],
-    "explosion_tail": ["Distant rumbling aftermath of an explosion echoing through metal corridors, debris settling", 3.0, 2, 0.6],
-    "glass_shatter": ["Large pane of thick glass shattering and shards falling on metal floor", 1.6, 3, 0.85],
-    "light_pop": ["Fluorescent tube light bursting: electric pop, glass tinkle, crackle", 0.9, 3, 0.6],
-    "pickup_health": ["Medical injector hiss into a suit, soft pleasant electronic confirmation", 0.8, 2, 0.5],
-    "pickup_ammo": ["Energy cell clicked into a weapon: solid mechanical snap and a short charge-up hum", 0.7, 2, 0.5],
-    "pickup_key": ["Keycard picked up and clipped into a suit: crisp plastic clack and a bright electronic ping", 0.8, 1, 0.6],
-    "key_release": ["Mechanical cradle releasing a keycard: magnetic clunk, servo whir rising, bright reveal shimmer", 1.6, 1, 0.75],
-    "access_granted": ["Security panel access granted: two-tone positive electronic chime with magnetic lock release thunk", 1.0, 1, 0.6],
-    "pickup_weapon": ["Picking up a heavy sci-fi weapon: metallic handling, magnetic lock clamp, power-on whine", 1.2, 2, 0.65],
-    "door_open": ["Heavy sci-fi bulkhead door sliding open: pneumatic hiss, motor servo, metal slide and thump", 1.6, 3, 0.7],
-    "door_locked": ["Locked sci-fi door denying access: harsh electronic buzz and a heavy mechanical clunk", 0.8, 2, 0.6],
-    "jump": ["Armored boots pushing off a metal floor, cloth and gear rustle", 0.4, 4, 0.35],
-    "land": ["Armored boots landing on a metal deck: solid thud, gear rattle", 0.5, 4, 0.45],
-    "land_heavy": ["Heavy armored person landing hard from a height onto metal grating: big thud, clank, gear shake", 0.8, 3, 0.75],
-    "dash": ["Suit thruster burst: short powerful jet whoosh with hiss and rumble", 0.7, 4, 0.65],
-    "gravlift": ["Magnetic launch pad firing: deep electromagnetic thump, rising whoosh, air rush", 1.4, 2, 0.8],
-    "player_hurt": ["Armored suit taking a hit: dull impact on armor plating, electric crackle, suit alarm blip", 0.6, 5, 0.6],
-    "player_die": ["Suit systems failing: heavy body collapse on metal floor, electrical fizzle, power-down whine", 2.0, 2, 0.8],
-    "shield_hit": ["Energy bolt hitting a force-field shield: resonant electric hum ripple and crackle", 0.7, 4, 0.55],
-    "shield_zap": ["Force-field shield zapping: sharp electric discharge snap", 0.5, 3, 0.5],
-    "shield_crack": ["Energy shield cracking under strain: crystalline electric crack and unstable flicker", 0.9, 3, 0.65],
-    "shield_break": ["Energy shield shattering: loud glassy electric explosion, discharge and power-down", 1.6, 2, 0.9],
-    "wasp_charge": ["Small hovering drone charging an attack: rising high-pitched rotor whine and electric build-up", 1.0, 3, 0.6],
-    "wasp_fire": ["Small drone firing an energy bolt: short sharp electronic zap", 0.5, 4, 0.5],
-    "bulwark_windup": ["Heavy robot winding up a charge: hydraulic pistons pressurizing, motors revving, metal grinding", 1.4, 2, 0.75],
-    "bulwark_slam": ["Huge robot slamming into a wall at speed: enormous metal crash, crunch and rattle", 1.4, 3, 1.0],
-    "bulwark_stomp": ["Heavy robot footstep on a metal deck: deep hydraulic thud with servo whine", 0.6, 5, 0.6],
-    "strider_laser": ["Sci-fi targeting laser charging: rising focused electronic tone with crackle", 1.2, 2, 0.6],
-    "strider_fire": ["Powerful laser cannon blast from a walker robot: searing beam discharge with a bass punch", 1.2, 3, 0.85],
-    "enemy_projectile_impact": ["Hostile energy projectile hitting the floor nearby: electric splash, sizzle and crackle", 0.7, 4, 0.5],
-    "lockdown_alarm": ["Space station lockdown alarm: loud pulsing two-tone klaxon with heavy blast doors slamming shut", 3.0, 1, 0.8],
-    "boss_slam": ["Massive war machine landing or slamming the floor: colossal metal impact, deep rumble, debris", 2.2, 2, 1.0],
-    "vent_close": ["Weapon cooling vents snapping shut: quick mechanical clack and fading hiss", 0.6, 2, 0.45],
-    "dry_fire": ["Empty energy weapon trigger pulled: dry mechanical click and a dead electronic blip", 0.4, 3, 0.45],
-    "heartbeat": ["Single heavy human heartbeat, low and muffled, lub-dub", 0.9, 2, 0.7],
-    "exhale": ["Exhausted person exhaling hard inside a helmet, muffled breath", 1.2, 3, 0.4],
-    "step_plate": ["Single armored boot footstep on a steel deck plate", 0.4, 6, 0.4],
-    "step_grate": ["Single armored boot footstep on a metal grating walkway, slight rattle", 0.4, 6, 0.4],
-    "step_rubber": ["Single armored boot footstep on a rubber floor mat, soft", 0.4, 6, 0.35],
-    "step_tile": ["Single armored boot footstep on hard hospital floor tiles, crisp", 0.4, 6, 0.38],
-    "step_concrete": ["Single armored boot footstep on bare concrete, gritty", 0.4, 6, 0.4],
-    "step_ice": ["Single armored boot footstep on frozen ice and frost, crunch and creak", 0.5, 6, 0.42],
-    "suit_foley": ["Armored suit gear rustle: fabric, straps and small metal buckles moving", 0.4, 5, 0.25],
-    "jump_effort": ["Short muffled effort breath through a helmet as someone jumps", 0.4, 3, 0.3],
-    "arc_crackle": ["Exposed live electrical cable arcing: violent short crackle and snap with buzz", 0.8, 5, 0.55],
-    "tube_zap": ["Fluorescent light tube flickering: electric tick and stuttering buzz", 0.5, 4, 0.45],
-    "drip": ["Single water drop falling into a small puddle in a metal room", 0.6, 5, 0.35],
-    "steam_burst": ["Steam escaping from a burst pipe: sudden loud hiss that tapers off", 2.0, 3, 0.6],
-    "pod_hiss": ["Cryogenic sleep pod releasing pressure: soft pneumatic hiss and a gentle mechanical click", 1.6, 3, 0.45],
-    "terminal_beep": ["Computer terminal status chirp: short gentle electronic beeps", 0.6, 4, 0.35],
-    "ice_creak": ["Huge sheet of ice creaking and groaning under stress, deep and slow", 2.0, 3, 0.55],
-    "lift_gate": ["Heavy freight elevator scissor gate rattling down and locking with a clang", 1.6, 1, 0.8],
-    "lift_klaxon": ["Industrial freight elevator two-tone horn sounding before departure", 1.6, 1, 0.75],
-    "lift_start": ["Huge freight elevator hoist motor starting: brake release clunk, motor winding up, cables tensioning", 2.5, 1, 0.85],
-    "lift_clack": ["Freight elevator guide rollers clacking over a rail joint", 0.4, 4, 0.5],
-    "lift_pass": ["Freight elevator passing a floor landing: rushing air whoosh and metal frame rattle", 1.2, 2, 0.6],
-    "lift_stop": ["Huge freight elevator braking to a stop: motor winding down, heavy brake clamp, cables settling", 2.0, 1, 0.85]
-  },
-  "loops": {
-    "buzz": ["Fluorescent tube light hum: steady 60 Hz electrical buzz", 10, 0.5],
-    "fan": ["Industrial ventilation fan running steadily: whooshing air and low motor hum", 12, 0.55],
-    "pod": ["Cryogenic sleep pod running: low refrigeration compressor hum with faint coolant gurgle", 12, 0.45],
-    "core": ["Massive power reactor core humming: deep throbbing electrical drone with subtle pulsing", 15, 0.7],
-    "terminal": ["Computer terminal running: quiet cooling fan whir and faint electronic hum", 8, 0.3],
-    "transformer": ["Electrical transformer humming loudly: deep mains buzz with slight crackle", 10, 0.5],
-    "ice": ["Frozen storage hall: cold wind whistling through metal and distant ice settling", 15, 0.5],
-    "station": ["Interior room tone of a deep-space station: distant air handling, low mechanical rumble, faint hull creaks", 25, 0.5]
-  }
+ "model": "eleven_text_to_sound_v3",
+ "style": "Single sound effect for a realistic science-fiction first-person shooter, clean close-miked recording, punchy and detailed, no music, no voices, no background ambience, no reverb tail beyond the sound itself.",
+ "_doc": "name: [prompt, seconds, takes, gain]. gain = in-game level after peak normalisation. Sounds not listed keep their synth recipe (musical cues, UI beeps, warning tones).",
+ "oneShots": {
+  "pulse_fire": [
+   "Compact energy rifle firing a single plasma bolt: sharp electric crack, punchy low thump, short zappy tail",
+   0.6,
+   5,
+   0.55
+  ],
+  "scatter_fire": [
+   "Heavy energy shotgun blast: huge low boom, crackling electric spray, metallic mechanism clack",
+   1.2,
+   4,
+   0.9
+  ],
+  "lance_fire": [
+   "Railgun-like lightning lance discharge: rising capacitor whine then a violent searing electric crack and thunderous zap",
+   1.6,
+   3,
+   1.0
+  ],
+  "wrench_swing": [
+   "Heavy steel wrench swung with full force: loud, deep, powerful whoosh cutting the air",
+   0.6,
+   4,
+   0.6
+  ],
+  "wrench_hit": [
+   "Brutal heavy steel wrench strike on an armored robot: massive metallic CLANG, crunching impact and ringing steel",
+   0.9,
+   4,
+   0.9
+  ],
+  "wrench_charge": [
+   "Electric tool charging up: rising icy electrical hum with crackles, building tension",
+   1.4,
+   2,
+   0.45
+  ],
+  "wrench_release": [
+   "Powerful charged melee swing: deep heavy whoosh trailing crackling blue electricity and a freezing frost hiss",
+   0.9,
+   3,
+   0.85
+  ],
+  "weapon_switch": [
+   "Futuristic gun being raised and readied: metallic slide, latch click, short servo whir",
+   0.6,
+   2,
+   0.45
+  ],
+  "overheat": [
+   "Overheated energy rifle venting: short sharp steam release from side vents, metal ticking as it cools",
+   1.3,
+   2,
+   0.6
+  ],
+  "impact_metal": [
+   "Bullet ricochet off a steel wall: hard sharp metallic ping and clank, bright and loud",
+   0.5,
+   5,
+   0.5
+  ],
+  "impact_wall": [
+   "Energy bolt hitting a concrete and composite wall: dull crack, crumble and electric fizz",
+   0.6,
+   5,
+   0.45
+  ],
+  "impact_glass": [
+   "Hard strike on thick reinforced glass: sharp glassy knock, glass cracking and splintering, crystalline ring",
+   0.8,
+   4,
+   0.75
+  ],
+  "enemy_hit": [
+   "Energy bolt hitting an armored robot: metallic clank, electrical sparks, tiny servo glitch",
+   0.5,
+   5,
+   0.55
+  ],
+  "enemy_part_break": [
+   "Robot limb or armor plate being blown off: metal tearing, sparks crackling, bolts pinging away",
+   0.9,
+   4,
+   0.7
+  ],
+  "enemy_die": [
+   "Security robot destroyed: electrical overload pop, metal collapse and rattle, power-down whine",
+   1.6,
+   3,
+   0.85
+  ],
+  "enemy_alert": [
+   "Heavy security robot detects an intruder: deep synthetic two-tone mechanical alert, servo whir",
+   0.7,
+   2,
+   0.55
+  ],
+  "cryo_break": [
+   "Enormous frozen statue exploding into thousands of ice shards: huge violent crash, deep boom, cascading glassy shatter and crystalline debris raining down",
+   2.5,
+   4,
+   1.0
+  ],
+  "freeze": [
+   "Something flash-freezing solid: rapid crackling ice formation, frosty hiss and a creak",
+   1.0,
+   3,
+   0.65
+  ],
+  "canister_burst": [
+   "Pressurized coolant canister rupturing: violent gas blast, freezing hiss and metal clang",
+   1.6,
+   3,
+   0.9
+  ],
+  "explosion": [
+   "Large explosion inside a metal space station: deep boom, metal debris, crackling fire",
+   2.5,
+   4,
+   1.0
+  ],
+  "explosion_tail": [
+   "Distant rumbling aftermath of an explosion echoing through metal corridors, debris settling",
+   3.0,
+   2,
+   0.6
+  ],
+  "glass_shatter": [
+   "Large pane of thick glass shattering and shards falling on metal floor",
+   1.6,
+   3,
+   0.85
+  ],
+  "light_pop": [
+   "Fluorescent tube light bursting: electric pop, glass tinkle, crackle",
+   0.9,
+   3,
+   0.6
+  ],
+  "pickup_ammo": [
+   "Energy cell clicked into a weapon: solid mechanical snap and a short charge-up hum",
+   0.7,
+   2,
+   0.5
+  ],
+  "access_granted": [
+   "Security panel access granted: two-tone positive electronic chime with magnetic lock release thunk",
+   1.0,
+   1,
+   0.6
+  ],
+  "pickup_weapon": [
+   "Picking up a heavy sci-fi weapon: metallic handling, magnetic lock clamp, power-on whine",
+   1.2,
+   2,
+   0.65
+  ],
+  "door_open": [
+   "Heavy sci-fi bulkhead door sliding open: pneumatic hiss, motor servo, metal slide and thump",
+   1.6,
+   3,
+   0.7
+  ],
+  "door_locked": [
+   "Access denied buzzer: loud harsh electronic error buzz, BZZZT BZZZT, two short buzzes",
+   0.8,
+   3,
+   0.6
+  ],
+  "jump": [
+   "Armored boots pushing off a metal floor, cloth and gear rustle",
+   0.4,
+   4,
+   0.35
+  ],
+  "land": [
+   "Armored boots landing on a metal deck: solid thud, gear rattle",
+   0.5,
+   4,
+   0.45
+  ],
+  "land_heavy": [
+   "Heavy armored person landing hard from a height onto metal grating: big thud, clank, gear shake",
+   0.8,
+   3,
+   0.75
+  ],
+  "dash": [
+   "Suit thruster burst: short powerful jet whoosh with hiss and rumble",
+   0.7,
+   4,
+   0.65
+  ],
+  "gravlift": [
+   "Powerful pneumatic launcher firing a person into the air: loud deep air blast boom followed by a rising rushing whoosh",
+   1.3,
+   3,
+   0.8
+  ],
+  "player_hurt": [
+   "Armored suit taking a hit: dull impact on armor plating, electric crackle, suit alarm blip",
+   0.6,
+   5,
+   0.6
+  ],
+  "player_die": [
+   "Suit systems failing: heavy body collapse on metal floor, electrical fizzle, power-down whine",
+   2.0,
+   2,
+   0.8
+  ],
+  "shield_hit": [
+   "Energy bolt hitting a force-field shield: resonant electric hum ripple and crackle",
+   0.7,
+   4,
+   0.55
+  ],
+  "shield_zap": [
+   "Force-field shield zapping: sharp electric discharge snap",
+   0.5,
+   3,
+   0.5
+  ],
+  "shield_crack": [
+   "Energy shield cracking under strain: crystalline electric crack and unstable flicker",
+   0.9,
+   3,
+   0.65
+  ],
+  "shield_break": [
+   "Energy shield shattering: loud glassy electric explosion, discharge and power-down",
+   1.6,
+   2,
+   0.9
+  ],
+  "wasp_charge": [
+   "Small hovering drone charging an attack: rising high-pitched rotor whine and electric build-up",
+   1.0,
+   3,
+   0.6
+  ],
+  "wasp_fire": [
+   "Small sci-fi laser blaster shot: sharp high-pitched pew laser zap with a quick electric snap",
+   0.4,
+   4,
+   0.5
+  ],
+  "bulwark_windup": [
+   "Heavy robot winding up a charge: hydraulic pistons pressurizing, motors revving, metal grinding",
+   1.4,
+   2,
+   0.75
+  ],
+  "bulwark_slam": [
+   "Huge robot slamming into a wall at speed: enormous metal crash, crunch and rattle",
+   1.4,
+   3,
+   1.0
+  ],
+  "bulwark_stomp": [
+   "Heavy robot footstep on a metal deck: deep hydraulic thud with servo whine",
+   0.6,
+   5,
+   0.6
+  ],
+  "strider_laser": [
+   "Sci-fi targeting laser charging: rising focused electronic tone with crackle",
+   1.2,
+   2,
+   0.6
+  ],
+  "strider_fire": [
+   "Powerful laser cannon blast from a walker robot: searing beam discharge with a bass punch",
+   1.2,
+   3,
+   0.85
+  ],
+  "enemy_projectile_impact": [
+   "Hostile energy projectile hitting the floor nearby: electric splash, sizzle and crackle",
+   0.7,
+   4,
+   0.5
+  ],
+  "boss_slam": [
+   "Massive war machine landing or slamming the floor: colossal metal impact, deep rumble, debris",
+   2.2,
+   2,
+   1.0
+  ],
+  "vent_close": [
+   "Short burst of hissing steam that cuts off as metal vents snap shut with a click",
+   0.8,
+   2,
+   0.45
+  ],
+  "dry_fire": [
+   "Empty energy weapon trigger pulled: dry mechanical click and a dead electronic blip",
+   0.4,
+   3,
+   0.45
+  ],
+  "heartbeat": [
+   "Single heavy human heartbeat, low and muffled, lub-dub",
+   0.9,
+   2,
+   0.7
+  ],
+  "exhale": [
+   "Exhausted person exhaling hard inside a helmet, muffled breath",
+   1.2,
+   3,
+   0.4
+  ],
+  "step_plate": [
+   "Single armored boot footstep on a steel deck plate",
+   0.4,
+   6,
+   0.4
+  ],
+  "step_grate": [
+   "Single armored boot footstep on a metal grating walkway, slight rattle",
+   0.4,
+   6,
+   0.4
+  ],
+  "step_rubber": [
+   "Single armored boot footstep on a rubber floor mat, soft",
+   0.4,
+   6,
+   0.35
+  ],
+  "step_tile": [
+   "Single armored boot footstep on hard hospital floor tiles, crisp",
+   0.4,
+   6,
+   0.38
+  ],
+  "step_concrete": [
+   "Single armored boot footstep on bare concrete, gritty",
+   0.4,
+   6,
+   0.4
+  ],
+  "step_ice": [
+   "Single armored boot footstep on frozen ice and frost, crunch and creak",
+   0.5,
+   6,
+   0.42
+  ],
+  "suit_foley": [
+   "Armored suit gear rustle: fabric, straps and small metal buckles moving",
+   0.4,
+   5,
+   0.25
+  ],
+  "jump_effort": [
+   "Short male exertion grunt as he jumps, muffled inside a helmet, quick 'hup'",
+   0.4,
+   3,
+   0.3
+  ],
+  "arc_crackle": [
+   "Electrical arc spitting: loud violent irregular sparking crackles, snaps and pops like a welding arc",
+   1.0,
+   5,
+   0.55
+  ],
+  "drip": [
+   "Single water drop falling into a small puddle in a metal room",
+   0.6,
+   5,
+   0.35
+  ],
+  "steam_burst": [
+   "Steam escaping from a burst pipe: sudden loud hiss that tapers off",
+   2.0,
+   3,
+   0.6
+  ],
+  "pod_hiss": [
+   "Cryogenic sleep pod releasing pressure: soft pneumatic hiss and a gentle mechanical click",
+   1.6,
+   3,
+   0.45
+  ],
+  "lift_gate": [
+   "Heavy freight elevator scissor gate rattling down and locking with a clang",
+   1.6,
+   1,
+   0.8
+  ],
+  "lift_klaxon": [
+   "Industrial freight elevator two-tone horn sounding before departure",
+   1.6,
+   1,
+   0.75
+  ],
+  "lift_start": [
+   "Huge freight elevator hoist motor starting: brake release clunk, motor winding up, cables tensioning",
+   2.5,
+   1,
+   0.85
+  ],
+  "lift_clack": [
+   "Freight elevator guide rollers clacking over a rail joint",
+   0.4,
+   4,
+   0.5
+  ],
+  "lift_pass": [
+   "Freight elevator passing a floor landing: rushing air whoosh and metal frame rattle",
+   1.2,
+   2,
+   0.6
+  ],
+  "lift_stop": [
+   "Huge freight elevator braking to a stop: motor winding down, heavy brake clamp, cables settling",
+   2.0,
+   1,
+   0.85
+  ],
+  "drone_alert": [
+   "Small flying surveillance drone detects a target: quick high-pitched electronic chirp-whistle and rotor whine rising",
+   0.6,
+   3,
+   0.5
+  ]
+ },
+ "loops": {
+  "buzz": [
+   "Fluorescent tube light hum: steady 60 Hz electrical buzz",
+   10,
+   0.5
+  ],
+  "fan": [
+   "Industrial ventilation fan running steadily: whooshing air and low motor hum",
+   12,
+   0.55
+  ],
+  "pod": [
+   "Cryogenic sleep pod running: low refrigeration compressor hum with faint coolant gurgle",
+   12,
+   0.45
+  ],
+  "core": [
+   "Massive power reactor core humming: deep throbbing electrical drone with subtle pulsing",
+   15,
+   0.7
+  ],
+  "terminal": [
+   "Computer terminal running: quiet cooling fan whir and faint electronic hum",
+   8,
+   0.3
+  ],
+  "transformer": [
+   "Electrical transformer humming loudly: deep mains buzz with slight crackle",
+   10,
+   0.5
+  ],
+  "ice": [
+   "Frozen storage hall: cold wind whistling through metal and distant ice settling",
+   15,
+   0.5
+  ],
+  "station": [
+   "Interior room tone of a deep-space station: distant air handling, low mechanical rumble, faint hull creaks",
+   25,
+   0.5
+  ]
+ }
 }
