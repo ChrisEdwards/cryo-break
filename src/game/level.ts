@@ -837,10 +837,12 @@ export function buildLevel1(b: LevelBuilder) {
     b.glow(at(prof([[0.325, 0.735], [0.34, 0.745], [0.07, 1.075], [0.055, 1.065]], 1.0, 0), x, 1.2, -100.35, 0, Math.PI), col, 2.5);
     b.physics_box([x, 1.76, -100.39], [0.58, 0.56, 0.36]);
   }
-  // holo-table at the front of the dais
-  b.solid('steel', at(lathe([[0.5, 0], [0.55, 0.1], [0.3, 0.25], [0.25, 0.8], [0.75, 0.95], [0.8, 1.0], [0, 1.0]], 24), 0, 1.2, -97.6), 'hull');
-  b.glowRing([0, 2.2, -97.6], 0.55, 0.7, LB, dim(4)); b.glowRing([0, 2.2, -97.6], 0, 0.35, LB, dim(2));
-  D.screens.push({ kind: 'holo', pos: [0, 3.1, -97.6], w: 1.5, h: 1.5, yaw: 0 });
+  // planning table at the front of the dais: a slab console projecting a flat holographic plan of the deck
+  b.box([-1.25, 1.2, -98.35], [1.25, 1.95, -96.85], 'hullDark', true, 0.04);
+  b.box([-1.35, 1.95, -98.45], [1.35, 2.05, -96.75], 'steel', true, 0.02);
+  b.strip([-1.2, 2.051, -98.3], [1.2, 2.056, -96.9], 0x203850, 0.6); // projector glass
+  for (const x of [-1.32, 1.32]) b.strip([x - 0.015, 1.97, -98.4], [x + 0.015, 2.03, -96.8], LB, dim(3));
+  D.screens.push({ kind: 'holo', pos: [0, 2.45, -97.8], w: 2.3, h: 1.4, yaw: 0 });
   // catwalk ring at +6
   const cw = (min: V3, max: V3) => { b.box(min, max, 'grate'); };
   { // catwalk ring: the hall's plan with the deck's rectangle cut out

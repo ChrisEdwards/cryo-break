@@ -4,7 +4,7 @@ import type { ScreenDef } from '../game/level';
 
 const hdr = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k);
 
-export interface Screen { root: THREE.Object3D; tint: THREE.MeshBasicMaterial[]; update(dt: number, alarm: boolean): void }
+export interface Screen { root: THREE.Object3D; tint: THREE.MeshBasicMaterial[]; update(dt: number, alarm: boolean): void; track?(p: THREE.Vector3): void }
 
 function canvas(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -74,30 +74,66 @@ function podGrid(w: number, h: number): Screen {
   };
 }
 
-/** miniature of the hall turning over the holo-table: terraces, core, bridges */
-function hologram(w: number): Screen {
+/**
+ * Flat holographic plan of the deck hovering over the planning table: every room's outline, the reactor well, the
+ * doors, a sweeping scan line, and a blip that tracks you. Layered slightly in height so it reads as a projection.
+ */
+const PLAN: { pts: [number, number][]; label?: string }[] = [
+  { pts: [[-8, -3], [-5.5, 0], [5.5, 0], [8, -2.6], [8, -21], [5, -24], [-5, -24], [-8, -21]], label: 'CRYO-BAY 2' },
+  { pts: [[-2.5, -25], [2.5, -25], [2.5, -33], [4, -35.5], [4, -44.5], [2.5, -47], [2.5, -60], [-2.5, -60], [-2.5, -47], [-4, -44.5], [-4, -35.5], [-2.5, -33]] },
+  { pts: [[-16, -61], [16, -61], [20, -65], [20, -97], [16, -101], [-16, -101], [-20, -97], [-20, -65]], label: 'ATRIUM' },
+  { pts: [[-46, -93], [-21, -93], [-21, -69], [-46, -69]], label: 'MED' },
+  { pts: [[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], label: 'COLD' },
+  { pts: [[-3, -108], [3, -108], [3, -102], [-3, -102]], label: 'SPIRE' },
+];
+function hologram(w: number, d: number): Screen {
   const root = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: hdr(0x8fc8ff, 1.0), wireframe: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const model = new THREE.Group(); root.add(model);
-  for (let k = 0; k < 4; k++) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(w * (0.5 - k * 0.08), w * (0.5 - k * 0.08), 0.02, 32, 1, true), m); ring.position.y = -k * 0.06; model.add(ring); }
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.08, w * 0.1, 0.6, 12, 4, true), m); core.position.y = 0.2; model.add(core);
-  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(w * 0.12, 1), m); orb.position.y = 0.6; model.add(orb);
-  const br = new THREE.Mesh(new THREE.BoxGeometry(w * 0.1, 0.02, w * 1.1), m); model.add(br);
-  const cm = new THREE.MeshBasicMaterial({ color: hdr(0x6f9fff, 0.25), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.55, w * 0.3, 0.9, 24, 1, true), cm); cone.position.y = -0.45; root.add(cone);
+  const xs = PLAN.flatMap((r) => r.pts.map((p) => p[0])), zs = PLAN.flatMap((r) => r.pts.map((p) => p[1]));
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const k = Math.min(w / (Math.max(...xs) - Math.min(...xs)), d / (Math.max(...zs) - Math.min(...zs))) * 0.95;
+  // the plan is rotated so the map's "north" (the spire) points away from someone standing at the front of the table
+  const map = (x: number, z: number) => new THREE.Vector3((x - cx) * k, 0, (z - cz) * k);
+  const lineMat = new THREE.LineBasicMaterial({ color: hdr(0x8fd0ff, 1.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const fillMat = new THREE.MeshBasicMaterial({ color: hdr(0x2a6aa0, 0.6), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  for (const [i, r] of PLAN.entries()) {
+    const y = 0.02 * (i % 3);
+    const pts = r.pts.map(([x, z]) => map(x, z).setY(y));
+    root.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    const sh = new THREE.Shape(r.pts.map(([x, z]) => { const v = map(x, z); return new THREE.Vector2(v.x, -v.z); }));
+    const fg = new THREE.ShapeGeometry(sh); fg.rotateX(-Math.PI / 2); fg.translate(0, y - 0.005, 0);
+    root.add(new THREE.Mesh(fg, fillMat));
+  }
+  // the reactor well and core, as rings
+  const ringMat = new THREE.MeshBasicMaterial({ color: hdr(0xa9c7ff, 1.4), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  for (const r of [11, 6, 3]) { const c = map(0, -81); const ring = new THREE.Mesh(new THREE.RingGeometry(r * k - 0.004, r * k, 48), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.copy(c).setY(0.01); root.add(ring); }
+  // grid floor of the projection
+  const grid = new THREE.GridHelper(Math.max(w, d), 24, 0x4f88c0, 0x2a4a70); (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.18; grid.position.y = -0.03; root.add(grid);
+  // scan line sweeping across
+  const scanMat = new THREE.MeshBasicMaterial({ color: hdr(0x9fe8ff, 1.0), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const scan = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.12), scanMat); scan.rotation.x = -Math.PI / 2; scan.position.y = 0.04; root.add(scan);
+  // you-are-here blip with a ping ring
+  const blipMat = new THREE.MeshBasicMaterial({ color: hdr(0xffd36a, 3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const blip = new THREE.Mesh(new THREE.CircleGeometry(0.025, 16), blipMat); blip.rotation.x = -Math.PI / 2; root.add(blip);
+  const ping = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.04, 24), blipMat.clone()); ping.rotation.x = -Math.PI / 2; root.add(ping);
+  root.rotation.x = 0.6; // tilted toward whoever stands at the front of the table, like a drafting display
   let t = 0;
+  const base = lineMat.color.clone();
   return {
-    root, tint: [m],
+    root, tint: [lineMat as unknown as THREE.MeshBasicMaterial],
+    track(p: THREE.Vector3) { const v = map(p.x, p.z); blip.position.set(v.x, 0.06, v.z); ping.position.set(v.x, 0.06, v.z); },
     update(dt, alarm) {
-      t += dt; model.rotation.y += dt * 0.4; orb.rotation.x += dt;
-      m.opacity = 0.55 + 0.15 * Math.sin(t * 9) * Math.sin(t * 2.3) + (Math.random() < 0.02 ? -0.4 : 0);
-      m.color.lerp(alarm ? hdr(0xff4a3a, 1.1) : hdr(0x8fc8ff, 1.0), Math.min(1, dt * 3));
+      t += dt;
+      scan.position.z = ((t * 0.25) % 1 - 0.5) * d;
+      lineMat.opacity = 0.75 + 0.1 * Math.sin(t * 7) * Math.sin(t * 2.3) + (Math.random() < 0.02 ? -0.4 : 0);
+      lineMat.color.lerp(alarm ? hdr(0xff4a3a, 1.4) : base, Math.min(1, dt * 3));
+      fillMat.color.lerp(alarm ? hdr(0x802020, 0.6) : hdr(0x2a6aa0, 0.6), Math.min(1, dt * 3));
+      const pk = (t % 1.4) / 1.4; ping.scale.setScalar(1 + pk * 3); (ping.material as THREE.MeshBasicMaterial).opacity = 1 - pk;
     },
   };
 }
 
 export function buildScreen(def: ScreenDef): Screen {
-  const s = def.kind === 'lullaby' ? lullabyBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : hologram(def.w);
+  const s = def.kind === 'lullaby' ? lullabyBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : hologram(def.w, def.h);
   s.root.position.set(...def.pos); s.root.rotation.y = def.yaw;
   return s;
 }

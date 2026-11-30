@@ -795,7 +795,7 @@ export class Game {
     const cm = ca.userData.mat as THREE.MeshBasicMaterial;
     const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(1.3) : new THREE.Color(0xa9c7ff).multiplyScalar(0.85);
     cm.color.lerp(target, Math.min(1, dt * 2));
-    for (const sc of this.screens) sc.update(dt, this.flags.has('lockdown_active'));
+    for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active')); sc.track?.(p.pos); }
     if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
     this.updateLightPool(dt, eye);

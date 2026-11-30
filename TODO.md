@@ -2,7 +2,7 @@
 - [x] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
 - [x] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
 - [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.
-- [ ] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
+- [x] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
 - [x] the floors need varying textures, even in the same room. Walls too. Everything is too uniform of a texture. 
 - [x] I don't want just square rooms. They should be differnent shapes. passages, etc shoudl be organic and not all at right angles. Research great level design if you need to. It shoudl be visually pleasing and awesome to look at.
 - [x] The space should have varying props arond it to tell the story. Computer terminals, and chairs. make it a believable space for a space station. 
