@@ -28,6 +28,8 @@ class AudioEngine {
 
   private masterIn!: GainNode;
   private slowLp!: BiquadFilterNode;
+  private critLp!: BiquadFilterNode;
+  private bypassBus!: GainNode;
   private duckBus!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
@@ -96,7 +98,12 @@ class AudioEngine {
     }
     clip.curve = curve;
     clip.oversample = '2x';
-    this.masterIn.connect(this.slowLp);
+    // near-death muffle sits before the slow-mo filter; the heartbeat enters after it via bypassBus
+    this.critLp = ctx.createBiquadFilter(); this.critLp.type = 'lowpass'; this.critLp.frequency.value = 20000; this.critLp.Q.value = 0.9;
+    this.bypassBus = ctx.createGain();
+    this.masterIn.connect(this.critLp);
+    this.critLp.connect(this.slowLp);
+    this.bypassBus.connect(this.slowLp);
     this.slowLp.connect(comp);
     comp.connect(limiter);
     limiter.connect(clip);
@@ -209,12 +216,12 @@ class AudioEngine {
       }
       out.connect(lp);
       lp.connect(pan);
-      pan.connect(this.sfxBus);
+      pan.connect(opts?.bypass ? this.bypassBus : this.sfxBus);
       send.gain.value = 1 / (1 + d * 0.04);
       tail.push(lp, pan);
     } else {
-      out.connect(this.sfxBus);
-      send.gain.value = 1;
+      out.connect(opts?.bypass ? this.bypassBus : this.sfxBus);
+      send.gain.value = opts?.bypass ? 0 : 1;
     }
     send.connect(this.reverbSend);
 
@@ -309,6 +316,15 @@ class AudioEngine {
     this.musicBus.gain.setTargetAtTime(this.vol.music * 0.6, t, 0.03);
     this.sfxBus.gain.setTargetAtTime(this.vol.sfx, t, 0.03);
     this.ambBus.gain.setTargetAtTime(0.55 * this.vol.sfx, t, 0.03);
+  }
+
+  /** 0 = healthy, 1 = about to die: the world goes muffled and distant */
+  setCritical(k: number): void {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const f = Math.exp(lerp(Math.log(20000), Math.log(900), clamp(k, 0, 1)));
+    this.critLp.frequency.setTargetAtTime(f, ctx.currentTime, 0.15);
+    this.bypassBus.gain.setTargetAtTime(this.vol.sfx * this.vol.master, ctx.currentTime, 0.05);
   }
 
   setTimeScale(s: number): void {

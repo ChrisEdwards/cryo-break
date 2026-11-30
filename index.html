@@ -41,6 +41,9 @@
   .bar > div { position: absolute; left: 0; top: 0; bottom: 0; transition: width .08s; }
   #hp-lag { background: rgba(255,255,255,.55); } #hp-fill { background: linear-gradient(90deg,#d8ecf5,#fff); box-shadow: 0 0 12px rgba(255,255,255,.5); }
   #hp-fill.low { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  #crit { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 14px; font-weight: 800; letter-spacing: 10px; color: #ff4050; text-shadow: 0 0 12px rgba(255,40,60,.8); opacity: 0; }
+  #hud.critical #crit { opacity: 1; animation: blink .45s infinite alternate; }
+  #hud.critical #hp-num { color: #ff4050; animation: blink .45s infinite alternate; }
   #sh-fill { background: linear-gradient(90deg,#3f88ff,var(--lb)); box-shadow: 0 0 12px #3f88ff; }
   .num { width: 44px; text-align: right; font-size: 22px; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(160,220,255,.5); }
   #dash { font-size: 14px; letter-spacing: 3px; color: var(--cyan); margin-left: 48px; } #dash span { opacity: .3; }
@@ -160,6 +163,7 @@
   <div id="sticker"></div>
   <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
   <div id="subtitle"><span id="sub-who"></span><span id="sub-text"></span></div>
+  <div id="crit">VITALS CRITICAL — GET TO COVER</div>
   <div id="vitals">
     <div id="dash"></div>
     <div class="row"><label>SHLD</label><div class="bar"><div id="sh-fill"></div></div><span class="num" id="sh-num">000</span></div>

@@ -648,6 +648,23 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.07, f: 1320, dur: 0.3, g: 0.2, wet: 0.4, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
     },
   },
+  heartbeat: {
+    // lub-dub: two sub thumps with a chest-cavity knock, felt more than heard
+    gain: 1.1, precise: true,
+    run: (v) => {
+      thump(v, 0, 62, 38, 0.16, 0.9);
+      v.noise({ dur: 0.05, g: 0.18, kind: 'pink', filter: lp(180) });
+      thump(v, 0.17, 54, 34, 0.2, 0.65);
+      v.noise({ t: 0.17, dur: 0.05, g: 0.12, kind: 'pink', filter: lp(160) });
+    },
+  },
+  exhale: {
+    gain: 0.7,
+    run: (v) => {
+      v.noise({ dur: 0.9, g: 0.25, a: 0.12, kind: 'pink', filter: [bp([900, 500], 1.2), lp(2400)] });
+      v.noise({ t: 0.05, dur: 0.7, g: 0.08, a: 0.1, filter: bp([3200, 1800], 2) });
+    },
+  },
   spark_chirp: {
     gain: 0.8,
     run: (v) => {

@@ -58,6 +58,8 @@ export class Player {
   landDip = 0; landVel = 0; bobPhase = 0; stepDist = 0; fovKick = 0; roll = 0;
   hurtFlash = 0; sinceHurt = 99;
   god = false;
+  /** 0..1 how close to death (drives heartbeat, muffle, colour drain); smoothed */
+  critical = 0; private beatT = 0; beatPulse = 0;
   private _wish = new THREE.Vector3();
 
   constructor(private g: Game) {}
@@ -249,9 +251,30 @@ export class Player {
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
     this.sinceHurt += dt;
     if (this.sinceHurt > P.regenDelay && this.health < P.maxHealth) this.health = Math.min(P.maxHealth, this.health + P.regenRate * dt);
+    this.updateCritical(dt);
     // strafe roll
     const side = this.vel.dot(r) / P.speed;
     this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);
+  }
+
+  /** heartbeat that quickens as health falls; the rest of the world muffles under it */
+  updateCritical(dt: number) {
+    const want = this.dead ? 0 : THREE.MathUtils.clamp((35 - this.health) / 30, 0, 1);
+    const was = this.critical;
+    this.critical += (want - this.critical) * Math.min(1, dt * (want > this.critical ? 6 : 1.5));
+    if (was > 0.25 && this.critical <= 0.25 && !this.dead) audio.play('exhale', { bypass: true });
+    this.beatPulse = Math.max(0, this.beatPulse - dt * 3.2);
+    if (this.critical > 0.05) {
+      this.beatT -= dt;
+      if (this.beatT <= 0) {
+        const bpm = 72 + this.critical * 68;
+        this.beatT = 60 / bpm;
+        this.beatPulse = 1;
+        audio.play('heartbeat', { bypass: true, volume: 0.45 + this.critical * 0.55 });
+      }
+    } else this.beatT = 0;
+    audio.setCritical(this.critical);
+    this.g.post.setCritical(this.critical, this.beatPulse);
   }
 
   private tryMantle(f: THREE.Vector3) {

@@ -8,12 +8,14 @@ export type SfxName =
   | 'door_open' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
   | 'player_hurt' | 'player_die' | 'shield_hit' | 'shield_zap' | 'shield_crack' | 'shield_break'
   | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
-  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice';
+  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice' | 'heartbeat' | 'exhale';
 
 export interface PlayOpts {
   pos?: Vec3;
   volume?: number;
   pitch?: number;
+  /** skip the critical-health muffle (the heartbeat itself) */
+  bypass?: boolean;
 }
 
 export type ReverbKind = 'corridor' | 'hall' | 'vault' | 'ward';

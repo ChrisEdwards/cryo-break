@@ -120,7 +120,8 @@ export class Hud {
     this.hitT -= dt; if (this.hitT <= 0) this.el.hit.className = 'hm';
     this.zoneT -= dt; this.el.zone.style.opacity = this.zoneT > 0 ? String(Math.min(1, this.zoneT)) : '0';
     // frost overlay + hurt vignette
-    const lowHp = hp < 30 ? 0.35 + Math.sin(g.time.real * 6) * 0.15 : 0;
+    const lowHp = p.critical * (0.08 + p.beatPulse * 0.18);
+    this.el.hudRoot.classList.toggle('critical', p.critical > 0.3 && !p.dead);
     this.frostV += (Math.max(this.frostTarget, p.frostSlow > 0 ? 0.5 : 0, p.dead ? 1 : 0) - this.frostV) * Math.min(1, dt * 3);
     this.el.frost.style.opacity = String(this.frostV);
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));

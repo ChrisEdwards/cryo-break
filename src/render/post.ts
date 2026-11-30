@@ -14,12 +14,31 @@ class GammaEffect extends Effect {
   }
 }
 
+/** near-death look: drains colour, darkens and reddens the edges, throbbing with the heartbeat */
+class CriticalEffect extends Effect {
+  constructor() {
+    super('CriticalEffect', /* glsl */ `uniform float amount; uniform float pulse;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+        vec3 c = inputColor.rgb;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(c, vec3(l), amount * 0.75);
+        vec2 d = uv - 0.5; float r = length(d * vec2(1.25, 1.0));
+        float edge = smoothstep(0.25, 0.85, r);
+        c *= 1.0 - edge * amount * (0.55 + 0.25 * pulse);
+        c += vec3(0.42, 0.015, 0.02) * edge * edge * amount * (0.25 + 0.6 * pulse);
+        outputColor = vec4(c, inputColor.a);
+      }`,
+    { uniforms: new Map([['amount', new THREE.Uniform(0)], ['pulse', new THREE.Uniform(0)]]) });
+  }
+}
+
 export class Post {
   composer: EffectComposer;
   private ca: ChromaticAberrationEffect;
   private caAmt = 0;
   bloom: BloomEffect;
   private gamma = new GammaEffect();
+  private critical = new CriticalEffect();
   private noise!: NoiseEffect;
   private caOn = true;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
@@ -45,7 +64,7 @@ export class Post {
     const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
     const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
-    this.composer.addPass(new EffectPass(camera, tone, this.gamma, vig, noise, new SMAAEffect()));
+    this.composer.addPass(new EffectPass(camera, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
   }
   aberration(a: number) { if (this.caOn) this.caAmt = Math.min(1.5, this.caAmt + a); }
   configure(o: { gamma: number; bloom: number; grain: boolean; aberration: boolean; ao: boolean }) {
@@ -54,6 +73,10 @@ export class Post {
     this.noise.blendMode.opacity.value = o.grain ? 0.18 : 0;
     this.caOn = o.aberration; if (!o.aberration) this.caAmt = 0;
     if (this.ao) (this.ao as unknown as { enabled: boolean }).enabled = o.ao;
+  }
+  setCritical(amount: number, pulse: number) {
+    (this.critical.uniforms.get('amount') as THREE.Uniform<number>).value = amount;
+    (this.critical.uniforms.get('pulse') as THREE.Uniform<number>).value = pulse;
   }
   setSize(w: number, h: number) { this.composer.setSize(w, h); }
   render(dt: number) {
