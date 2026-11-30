@@ -2,17 +2,17 @@
  "tracks": {
   "cryobay": {
    "file": "cryobay.mp3",
-   "sig": "9d5b44d6",
-   "bpm": 60,
+   "sig": "023ab0a6",
+   "bpm": 100,
    "seconds": 120,
-   "body": 30
+   "body": 0
   },
   "thaw": {
    "file": "thaw.mp3",
-   "sig": "6401a903",
-   "bpm": 90,
+   "sig": "c5b50aea",
+   "bpm": 116,
    "seconds": 120,
-   "body": 60
+   "body": 0
   },
   "atrium": {
    "file": "atrium.mp3",

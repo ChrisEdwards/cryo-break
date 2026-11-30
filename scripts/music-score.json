@@ -4,17 +4,17 @@
   "tracks": {
     "cryobay": {
       "seconds": 120,
-      "bpm": 60,
-      "lufs": -21,
-      "prompt": "AWAKENING. 60 BPM, D minor, free and slow. Opens on frozen, glassy synth pads and a faint breath-like noise swell, like waking inside an iced-over pod. A slow sub-bass heartbeat pulse. A sparse crystalline bell motif of four falling notes (the station AI's theme) drifts over it, distant and cold. Gradually a low cello-like synth line and soft granular shimmer join, then thin back out to the opening ice.",
-      "startAt": 30
+      "bpm": 100,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "AWAKENING. 100 BPM, D minor, moving to F minor in the second half. You have just smashed your way out of a frozen cryo pod and the station is hostile. Urgent and propulsive from the very first beat: a driving pulsing synth bass, a fast icy sixteenth-note arpeggio that sparkles like frost, tight electronic drums with a heartbeat-like kick, rising cinematic string ostinatos, and a cold analog lead stating a four-note falling motif. Alert, tense and moving, the sound of adrenaline after a long sleep."
     },
     "thaw": {
       "seconds": 120,
-      "bpm": 90,
-      "lufs": -20,
-      "prompt": "MAINTENANCE CORRIDORS. 90 BPM, D phrygian. Tense and watchful. A muted ticking analog pulse like a failing machine, a low drone, a filtered sequenced arpeggio that slowly opens up, soft hisses and metallic clicks used as percussion. Something is moving in the vents. Builds a careful layer of unease with low string tremolo, never fully releasing, then returns to the ticking pulse.",
-      "startAt": 60
+      "bpm": 116,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "MAINTENANCE CORRIDORS. 116 BPM, D phrygian, shifting to E phrygian halfway. Tense, fast and hunted: something is moving in the vents. A relentless ticking sequenced synth pulse, punchy driving drums with metallic hits, a gritty sidechained bass riff, staccato low strings, and down-tuned guitar swells building pressure. Stealthy but driving, always pushing forward."
     },
     "atrium": {
       "seconds": 150,
