@@ -9,6 +9,7 @@ import type { CueId } from './score';
 import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
 import { Ambience } from './ambience';
 import { RecordedScore } from './recorded';
+import { samples } from './samples';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
 
@@ -146,6 +147,7 @@ class AudioEngine {
     const recGain = ctx.createGain(); recGain.gain.value = 1.5; recGain.connect(this.musicBus); // mastered quieter than the synth score
     this.recorded = new RecordedScore(ctx, recGain, (import.meta.env?.BASE_URL ?? '/') + 'music/');
     await this.recorded.load();
+    void samples.load(ctx); // recorded SFX arrive in the background; synth recipes cover anything not yet decoded
     this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
     this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
     // environment emitters (hum, fans, pods, sparks...) on the ambience bus
@@ -248,7 +250,17 @@ class AudioEngine {
     if (def.slap && this.slapIn) { const sl = ctx.createGain(); sl.gain.value = def.slap; out.connect(sl); sl.connect(this.slapIn); tail.push(sl); }
 
     const voice = new Voice(ctx, this.noises, now + 0.004, rate, out, send);
-    def.run(voice);
+    const take = samples.take(name);
+    if (take) {
+      // recorded take: same positioning, reverb and slapback as a synth recipe; level from the recording brief
+      const src = ctx.createBufferSource(); src.buffer = take.buf; src.playbackRate.value = rate;
+      out.gain.value = (opts?.volume ?? 1) * take.gain;
+      const wet = ctx.createGain(); wet.gain.value = 0.35;
+      src.connect(out); out.connect(wet); wet.connect(send);
+      src.start(now + 0.002, take.offset);
+      voice.sources.push(src); voice.end = now + (take.buf.duration - take.offset) / rate + 0.05;
+      tail.push(wet);
+    } else def.run(voice);
     this.voices.push({ voice, out, send, tail, end: voice.end });
   }
 

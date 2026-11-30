@@ -25,3 +25,4 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - Voice lines: `node scripts/voices.ts list|audition|cast|record` (ElevenLabs; key in gitignored `.env`). Re-run `record` after editing any line. Clips in `public/voice/`, keyed by speaker+text; missing clips fall back to browser TTS.
 - Dialogue goes through `Game.say(who, text, opts)`: give hints a `valid()` check so they never play after the player already did the thing.
 - Music: recorded score (`node scripts/music.ts list|compose|master|audition`, brief in `scripts/music-score.json`) plays via `src/audio/recorded.ts`; the synth score (`music.ts`) is the fallback for any cue without a recording.
+- SFX: recorded takes (`node scripts/sfx.ts list|record|audition`, brief in `scripts/sfx-brief.json`) via `src/audio/samples.ts`; synth recipes in `sfx.ts` cover anything not recorded (musical cues, UI beeps, warning tones).

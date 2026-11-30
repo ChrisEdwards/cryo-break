@@ -10,3 +10,5 @@ voice-previews
 /.env
 music-previews
 music-raw
+sfx-raw
+sfx-previews

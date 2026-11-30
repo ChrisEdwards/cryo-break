@@ -1,5 +1,6 @@
 // Station ambience: mains hum drone, air handling, distant machinery + occasional far-off clanks. Subtle.
 import { NoiseBank, Voice, rand } from './synth';
+import { samples } from './samples';
 
 export class Ambience {
   private nodes: AudioNode[] = [];
@@ -24,6 +25,16 @@ export class Ambience {
     bus.gain.setValueAtTime(0.0001, t);
     bus.gain.linearRampToValueAtTime(1, t + 3);
     bus.connect(this.out);
+    // the recorded station room tone (when it has decoded) fades in on top, and the synth bed thins out under it
+    const synthBed = mk(ctx.createGain()); synthBed.connect(bus);
+    samples.onLoop((name) => {
+      const rec = name === 'station' && this.running ? samples.loop('station') : null;
+      if (!rec) return;
+      const s = ctx.createBufferSource(); s.buffer = rec.buf; s.loop = true;
+      const lg = mk(ctx.createGain()); lg.gain.setValueAtTime(0.0001, ctx.currentTime); lg.gain.linearRampToValueAtTime(rec.gain * 0.9, ctx.currentTime + 4);
+      s.connect(lg); lg.connect(bus); s.start(ctx.currentTime, Math.random() * rec.buf.duration); this.sources.push(s);
+      synthBed.gain.setTargetAtTime(0.35, ctx.currentTime, 1.5);
+    });
 
     const lfo = (rate: number, depth: number, target: AudioParam): void => {
       const o = ctx.createOscillator();
@@ -60,7 +71,7 @@ export class Ambience {
     const humG = mk(ctx.createGain());
     humG.gain.value = 0.14;
     humLp.connect(humG);
-    humG.connect(bus);
+    humG.connect(synthBed);
     osc('sawtooth', 55, 0.5, humLp, -4);
     osc('sawtooth', 55, 0.5, humLp, 5);
     osc('sine', 110, 0.35, humG);
@@ -77,7 +88,7 @@ export class Ambience {
     airG.gain.value = 0.1;
     air.connect(airBp);
     airBp.connect(airG);
-    airG.connect(bus);
+    airG.connect(synthBed);
     lfo(0.045, 220, airBp.frequency);
     lfo(0.09, 0.03, airG.gain);
     const hiss = noiseLoop('white');
@@ -87,7 +98,7 @@ export class Ambience {
     hissG.gain.value = 0.012;
     hiss.connect(hissHp);
     hissHp.connect(hissG);
-    hissG.connect(bus);
+    hissG.connect(synthBed);
     lfo(0.11, 0.008, hissG.gain);
 
     // distant machinery: pulsing low rumble
@@ -98,7 +109,7 @@ export class Ambience {
     machG.gain.value = 0.2;
     mach.connect(machLp);
     machLp.connect(machG);
-    machG.connect(bus);
+    machG.connect(synthBed);
     lfo(1.7, 0.12, machG.gain);
     lfo(0.23, 0.05, machG.gain);
 

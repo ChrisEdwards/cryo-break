@@ -3,6 +3,7 @@
 // fade, when you leave), so a level can have hundreds. Fluorescent buzz follows its lamp's flicker and zaps when a tube
 // stutters; event emitters (sparks, steam, drips...) fire one-shots and tell the game so it can show sparks or steam.
 import { NoiseBank, rand } from './synth';
+import { samples } from './samples';
 import type { SfxName, Vec3 } from './types';
 
 export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice';
@@ -75,7 +76,13 @@ export class Emitters {
     const noise = (kind: 'white' | 'pink' | 'brown', to: AudioNode) => { const s = ctx.createBufferSource(); s.buffer = this.noises.get(kind); s.loop = true; s.connect(to); s.start(now, Math.random() * 3); srcs.push(s); return s; };
     const lfo = (rate: number, depth: number, param: AudioParam) => { const o = ctx.createOscillator(); o.frequency.value = rate; const k = ctx.createGain(); k.gain.value = depth; o.connect(k); k.connect(param); o.start(now); srcs.push(o); nodes.push(k); };
     let level = 0.9;
-    switch (d.kind) {
+    const rec = samples.loop(d.kind);
+    if (rec) {
+      // recorded loop, started at a random point so neighbouring emitters of a kind never phase together
+      const s = ctx.createBufferSource(); s.buffer = rec.buf; s.loop = true; s.playbackRate.value = 1 + rand(-0.03, 0.03);
+      s.connect(g(rec.gain * 0.5)); s.start(now, Math.random() * rec.buf.duration); srcs.push(s);
+      level = 1;
+    } else switch (d.kind) {
       case 'buzz': { // 120 Hz mains buzz with harmonics, through a resonant body; faint ballast whine
         const body = f('bandpass', 1400, 0.9, g(0.035));
         osc('sawtooth', 120, body); osc('square', 240, g(0.3, body));
