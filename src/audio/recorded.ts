@@ -50,6 +50,8 @@ class Deck {
   /** seconds since this deck was last faded out (0 while audible) */
   get silentFor() { return this.target > 0 ? 0 : (performance.now() - this.quietSince) / 1000; }
   tick() {
+    // play() refused (autoplay policy before the first real click): keep asking until the page is allowed sound
+    if (!this.playing && this.target > 0) { this.playing = true; void this.els[this.cur].play().catch(() => { this.playing = false; }); }
     if (!this.playing) return;
     // parked: fully faded out for a while -> stop decoding
     if (this.target === 0 && (performance.now() - this.quietSince) / 1000 > ZONE_FADE * 3) { this.els.forEach((e) => e.pause()); this.playing = false; return; }
