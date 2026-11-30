@@ -59,6 +59,17 @@
   .card.have em, .card.have span { text-shadow: 0 0 8px currentColor; }
   #lockmsg { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 800; letter-spacing: 6px; opacity: 0; white-space: nowrap; text-shadow: 0 0 16px currentColor; background: rgba(0,0,0,.55); padding: 10px 28px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; }
   #lockmsg .ki { font-size: 38px; }
+  #banner { position: fixed; left: 0; right: 0; top: 22%; text-align: center; opacity: 0; pointer-events: none; }
+  #banner .bg { font-size: 64px; line-height: 1; text-shadow: 0 0 30px currentColor, 0 0 60px currentColor; }
+  #banner .bt { display: inline-block; margin-top: 8px; font-size: 40px; font-weight: 800; letter-spacing: 10px; padding: 8px 40px; text-shadow: 0 0 18px currentColor; background: linear-gradient(90deg, transparent, rgba(0,0,0,.6) 20%, rgba(0,0,0,.6) 80%, transparent); border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; }
+  #banner .bs { margin-top: 10px; font-size: 16px; letter-spacing: 8px; color: #e6eef5; opacity: .85; }
+  #banner.go { animation: banner 3.4s cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes banner { 0% { opacity: 0; transform: scale(1.6); filter: blur(6px) } 7% { opacity: 1; transform: scale(1); filter: none } 82% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.96) } }
+  #objective { position: fixed; left: 0; top: 0; display: none; }
+  #objective i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border: 3px solid currentColor; transform: rotate(45deg); box-shadow: 0 0 12px currentColor; animation: blink .5s infinite alternate; }
+  #objective .ol { position: absolute; left: 0; top: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 0 6px #000, 0 0 10px currentColor; }
+  .card.fresh { animation: cardin .9s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes cardin { 0% { transform: translate(-40vw, 40vh) scale(4); opacity: 0 } 60% { transform: none; opacity: 1 } 75% { transform: scale(1.3) } 100% { transform: none } }
   #lockmsg.go { animation: lockmsg 2.2s ease-out forwards; }
   @keyframes lockmsg { 0% { opacity: 0; transform: translateX(-50%) scale(1.15) } 8% { opacity: 1; transform: translateX(-50%) scale(1) } 12% { transform: translateX(calc(-50% - 8px)) } 16% { transform: translateX(calc(-50% + 8px)) } 20% { transform: translateX(-50%) } 80% { opacity: 1 } 100% { opacity: 0 } }
   #chain { position: fixed; left: 34px; top: 30px; font-size: 24px; font-weight: 700; letter-spacing: 3px; opacity: 0; transition: opacity .2s; color: var(--amber); text-shadow: 0 0 10px rgba(255,160,48,.6); }
@@ -161,6 +172,8 @@
   <div id="overclock">OVERCLOCK</div>
   <div id="cards"></div>
   <div id="lockmsg"></div>
+  <div id="banner"></div>
+  <div id="objective"><i></i><span class="ol"></span></div>
   <div id="boss"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
   <div id="zone"></div>
   <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>

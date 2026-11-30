@@ -8,7 +8,7 @@ export type SfxName =
   | 'door_open' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
   | 'player_hurt' | 'player_die' | 'shield_hit' | 'shield_zap' | 'shield_crack' | 'shield_break'
   | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
-  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice' | 'heartbeat' | 'exhale';
+  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted';
 
 export interface PlayOpts {
   pos?: Vec3;

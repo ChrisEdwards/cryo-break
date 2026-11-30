@@ -344,6 +344,25 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ t: 0.2, dur: 0.6, a: 0.05, g: 0.05, filter: hp(7000), wet: 0.8 });
     },
   },
+  key_release: {
+    // cradle unlatches (clunk + hydraulic hiss), then a rising four-note chime announces the card
+    gain: 1, precise: true,
+    run: (v) => {
+      thump(v, 0, 140, 55, 0.25, 0.8, 0.3);
+      click(v, 0, 0.6, 2200); click(v, 0.06, 0.45, 1800);
+      vent(v, 0.08, 0.55, 0.22, 0.4);
+      [784, 988, 1175, 1568].forEach((f, i) => v.tone({ t: 0.35 + i * 0.11, f, dur: 0.9, g: 0.16, wet: 0.8, fm: { ratio: 2, index: 0.8, decay: 0.2 } }));
+      v.tone({ t: 0.8, f: 2349, dur: 1.4, g: 0.06, wet: 0.9 });
+    },
+  },
+  access_granted: {
+    // warm major chord swell under the pickup chime: unmistakably "you got the important thing"
+    gain: 0.8, precise: true,
+    run: (v) => {
+      for (const [f, g] of [[196, 0.16], [247, 0.12], [294, 0.12], [392, 0.1], [587, 0.06]] as const) v.tone({ f, dur: 1.8, a: 0.04, g, wet: 0.7, type: 'triangle' });
+      v.noise({ dur: 1.2, a: 0.3, g: 0.05, kind: 'pink', filter: bp([600, 4000], 1.5), wet: 0.8 });
+    },
+  },
   pickup_weapon: {
     gain: 0.95,
     run: (v) => {

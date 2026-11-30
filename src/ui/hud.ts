@@ -62,7 +62,7 @@ export class Hud {
     this.el.hit.className = 'hm ' + kind; this.hitT = kind === 'kill' || kind === 'cryo' ? 0.3 : 0.12;
   }
   sticker(text: string) { const s = this.el.sticker; s.textContent = text; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); this.stickerT = 1.2; }
-  cards(set: Set<string>) {
+  cards(set: Set<string>, fresh?: Card) {
     this.el.cards.innerHTML = '';
     // both slots always visible (dim outline until collected), like a classic key HUD
     for (const c of ['cyan', 'amber'] as Card[]) {
@@ -76,6 +76,30 @@ export class Hud {
     if (card) { const i = document.createElement('span'); i.className = 'ki'; i.textContent = KEYS[card].glyph; m.append(i); m.style.color = KEYS[card].css; } else m.style.color = '#ff5a5a';
     m.append(document.createTextNode(text));
     m.classList.remove('go'); void m.offsetWidth; m.classList.add('go');
+  }
+  /** big two-line announcement for story-critical moments (keycards) */
+  banner(title: string, sub: string, card?: Card) {
+    const b = $('banner'); b.style.color = card ? KEYS[card].css : '#dff8ff';
+    b.innerHTML = ''; const g = document.createElement('div'); g.className = 'bg'; g.textContent = card ? KEYS[card].glyph : '';
+    const t = document.createElement('div'); t.className = 'bt'; t.textContent = title;
+    const s = document.createElement('div'); s.className = 'bs'; s.textContent = sub;
+    b.append(g, t, s); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  }
+  private obj: { pos: THREE.Vector3; label: string } | null = null;
+  /** world-space objective marker (diamond + label + distance); null clears it */
+  objective(pos: THREE.Vector3 | null, css = '#fff', label = '') {
+    this.obj = pos ? { pos, label } : null;
+    const o = $('objective'); o.style.display = pos ? 'block' : 'none'; o.style.color = css;
+  }
+  private updateObjective(g: Game) {
+    if (!this.obj) return;
+    const o = $('objective'), W = innerWidth, H = innerHeight;
+    const p = this._p.copy(this.obj.pos).project(g.camera);
+    let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
+    if (p.z > 1) { x = W - x; y = H - 40; }
+    x = Math.min(W - 60, Math.max(60, x)); y = Math.min(H - 80, Math.max(60, y));
+    o.style.transform = `translate(${x}px, ${y}px)`;
+    o.querySelector('.ol')!.textContent = `${this.obj.label}  ${Math.round(this.obj.pos.distanceTo(g.player.pos))} M`;
   }
   boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
   private subFull = ''; private subN = 0; private subOn = false;
@@ -139,7 +163,7 @@ export class Hud {
     this.el.frost.style.opacity = String(this.frostV);
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
-    this.updateMarkers(g);
+    this.updateMarkers(g); this.updateObjective(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss
     if (this.bossOn) { const prime = g.enemies.find((e) => e.type === 'prime'); if (prime) this.el.bossFill.style.width = `${(prime.hp / prime.maxHp) * 100}%`; }

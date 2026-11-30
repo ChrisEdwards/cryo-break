@@ -26,7 +26,7 @@
 - [ ] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
 - [x] When you are almost dead, it shoudl be obvious, red pulsing vignett, heartbeat sound, etc.
 - [ ] Ceilings should not all be flat. Make the environment interesting and visually appealing.
-- [ ] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
+- [x] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
 - [x] I got into lockown mode, and killd all the drones, but no robots showed up or the boss, so it stayed in lockdown and I was stuck.
 - [x] There is no way to restart the game or quit. Maybe if you complete it, but hitting esc only lets. you resume.
 - [ ] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.

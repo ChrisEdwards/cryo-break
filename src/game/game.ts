@@ -24,7 +24,7 @@ const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - p
 interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
-interface Pickup { kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
+interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
 interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh }
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
@@ -298,8 +298,10 @@ export class Game {
     else if (k === 'overcharge') { pl.shield = Math.min(T.player.maxOvercharge - pl.health, pl.shield + 50); pl.shield = Math.max(pl.shield, 50); audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';
-      this.cards.add(card); audio.play('pickup_key'); this.time.slowmo = 0.25; this.hud.cards(this.cards);
-      msg = keyLabel(card);
+      this.cards.add(card); audio.play('pickup_key'); audio.play('access_granted'); audio.duck(-8, 1.6); this.time.slowmo = 0.35; this.hud.cards(this.cards, card);
+      this.hud.objective(null); this.fx.flash(this.player.eye(), KEYS[card].color, 25, 6, 0.5); this.post.aberration(0.4);
+      this.hud.banner(`${KEYS[card].name} KEYCARD ACQUIRED`, `OPENS ${KEYS[card].name} DOORS ${KEYS[card].glyph}`, card);
+      msg = '';
       if (card === 'cyan') this.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.');
       else { this.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.'); this.flags.add('has_amber'); }
     } else {
@@ -309,7 +311,7 @@ export class Game {
       msg = (k === 'wrench' ? 'ARC-WRENCH' : k === 'pulse' ? 'PULSE REPEATER' : k === 'scatter' ? 'SCATTER-BLASTER' : 'VOLT-LANCE') + (fresh ? '' : ' AMMO');
       if (fresh) this.onWeapon(k as WeaponId);
     }
-    this.hud.toast(msg, 1.6);
+    if (msg) this.hud.toast(msg, 1.6);
     return true;
   }
 
@@ -536,7 +538,22 @@ export class Game {
     if (id === 'exit' && this.flags.has('purge_done')) this.startExit();
     else if (id === 'exit') { this.flags.delete('ev:exit'); this.flags.delete('exit'); }
     for (const w of this.waves) if (w.def.trigger === id && w.idx < 0) { w.idx = 0; w.delay = id === 'lockdown_go' ? 0.5 : 0.2; }
-    if (['theatre_done', 'purge_done'].includes(id)) for (const p of this.pickups) if (p.lockedUntil === id) { p.mesh.visible = true; this.fx.flash(p.pos, 0x5fe3f0, 30, 6, 0.4); }
+    if (['theatre_done', 'purge_done'].includes(id)) for (const p of this.pickups) if (p.lockedUntil === id) this.releasePickup(p);
+    if (id === 'enter_E') { const amber = this.pickups.find((p) => p.kind === 'card_amber'); if (amber) setTimeout(() => { if (!amber.taken) { this.hud.objective(amber.pos, KEYS.amber.css, 'AMBER KEYCARD'); this.say('spark', "There — the amber keycard, up on the crane platform. Find a way up."); } }, 4500); }
+  }
+  /** a locked pickup appears: keycards get the full treatment (rise from the cradle, light burst, banner, marker) */
+  private releasePickup(p: Pickup) {
+    p.mesh.visible = true;
+    const card = p.kind === 'card_cyan' ? 'cyan' : p.kind === 'card_amber' ? 'amber' : null;
+    if (!card) { this.fx.flash(p.pos, 0x5fe3f0, 30, 6, 0.4); return; }
+    const k = KEYS[card], col = new THREE.Color(k.color);
+    p.rise = 1; // animates up out of the cradle in updateWorld
+    audio.play('key_release', { pos: p.pos }); audio.duck(-6, 1.5);
+    this.fx.flash(p.pos, k.color, 80, 12, 0.8); this.fx.addTrauma(0.2);
+    this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 70, k.color, 9);
+    for (let i = 0; i < 50; i++) this.fx.glow.spawn(p.pos.clone().add(new THREE.Vector3(rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4))), new THREE.Vector3(rnd(-0.5, 0.5), rnd(3, 9), rnd(-0.5, 0.5)), col, rnd(0.06, 0.14), rnd(0.6, 1.4), -1, 1);
+    this.hud.banner(`${k.name} KEYCARD RELEASED`, 'PICK IT UP', card);
+    this.hud.objective(p.pos, k.css, `${k.name} KEYCARD`);
   }
   startLockdown() {
     this.flags.add('lockdown_active'); this.lockdownT = 0;
@@ -649,6 +666,7 @@ export class Game {
       if (d < (pk.drop ? 1.3 : 2.0) && !p.dead) { if (this.collectPickup(pk)) { pk.taken = true; pk.mesh.removeFromParent(); if (pk.flag === 'S2') this.say('spark', 'Prototype hardware. Somebody hid this on purpose.'); continue; } }
       pk.mesh.position.copy(pk.pos);
       if (!pk.vel) pk.mesh.position.y = pk.baseY + Math.sin(this.time.now * 2.5 + pk.pos.x) * 0.08;
+      if (pk.rise) { pk.rise = Math.max(0, pk.rise - dt * 0.9); const e = pk.rise * pk.rise; pk.mesh.position.y -= e * 0.7; pk.mesh.scale.setScalar(1 - e * 0.6); pk.mesh.rotation.y += dt * 12 * e; }
       pk.mesh.rotation.y += dt * (pk.mesh.userData.weapon ? 0.8 : 2.2);
       if (pk.drop && pk.age > 30) { pk.taken = true; pk.mesh.removeFromParent(); }
     }
