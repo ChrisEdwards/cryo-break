@@ -18,6 +18,21 @@ export class Hud {
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'),
   };
+  constructor() {
+    // frost creeping in from the visor's edges (no sunrays): crystals drawn once into a texture
+    const c = document.createElement('canvas'); c.width = 800; c.height = 450; const x = c.getContext('2d')!;
+    let seed = 31; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const g = x.createRadialGradient(400, 225, 120, 400, 225, 470); g.addColorStop(0, 'rgba(220,240,255,0)'); g.addColorStop(0.7, 'rgba(220,240,255,.35)'); g.addColorStop(1, 'rgba(235,248,255,.9)');
+    x.fillStyle = g; x.fillRect(0, 0, 800, 450); x.lineCap = 'round';
+    const fern = (px: number, py: number, a: number, len: number, w: number, d: number): void => {
+      if (d <= 0) return; const ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len;
+      x.strokeStyle = `rgba(245,252,255,${0.2 + d * 0.12})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke();
+      for (let k = 1; k <= 3; k++) { const t = k / 4, bx = px + (ex - px) * t, by = py + (ey - py) * t; fern(bx, by, a + 1, len * 0.4, w * 0.6, d - 1); fern(bx, by, a - 1, len * 0.4, w * 0.6, d - 1); }
+      fern(ex, ey, a + (r() - 0.5) * 0.4, len * 0.65, w * 0.8, d - 1);
+    };
+    for (let i = 0; i < 40; i++) { const s = Math.floor(r() * 4), t = r(); const [px, py, a] = s === 0 ? [t * 800, 0, Math.PI / 2] : s === 1 ? [t * 800, 450, -Math.PI / 2] : s === 2 ? [0, t * 450, 0] : [800, t * 450, Math.PI]; fern(px, py, a + (r() - 0.5), 30 + r() * 60, 2, 4); }
+    this.el.frost.style.background = `url(${c.toDataURL()}) center / 100% 100% no-repeat`;
+  }
   private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
   private bossMax = 1; private bossOn = false; private dmgArcs: { el: HTMLElement; t: number }[] = [];
 

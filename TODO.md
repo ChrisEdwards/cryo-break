@@ -29,5 +29,5 @@
 - [x] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
 - [x] I got into lockown mode, and killd all the drones, but no robots showed up or the boss, so it stayed in lockdown and I was stuck.
 - [x] There is no way to restart the game or quit. Maybe if you complete it, but hitting esc only lets. you resume.
-- [ ] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.
+- [x] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.
 - [ ] The guns you hold should reflect the light from the room so they look realistically in the room.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
+import { PodWindow } from '../render/podwindow';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
@@ -221,12 +222,13 @@ export class Game {
   addFract(def: LevelData['fracts'][0]) {
     const min = v3(def.min), max = v3(def.max), s = max.clone().sub(min), c = min.clone().add(max).multiplyScalar(0.5);
     const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : this.mats.hullDark;
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat);
-    mesh.position.copy(c); this.scene.add(mesh);
+    let mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat);
     if (def.id === 'podGlass') {
-      // frosted cryo glass the player has to punch out of
-      mesh.material = new THREE.MeshPhysicalMaterial({ color: 0xd8eeff, roughness: 0.55, transparent: true, opacity: 0.55, emissive: 0x16303c, emissiveIntensity: 0.4, depthWrite: false });
-    }
+      // the frosted window of your own pod, seen from inside: you have to break out through it
+      this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y);
+      mesh = this.podWindow.mesh;
+    } else mesh.position.copy(c);
+    this.scene.add(mesh);
     const collider = this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
     const f: Fract = { def, mesh, collider, hp: def.hp, broken: false };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => this.hitFract(f, d) });
@@ -238,7 +240,8 @@ export class Game {
     f.hp -= dmg;
     if (f.def.id === 'podGlass') {
       audio.play('impact_glass', { volume: 0.9 }); this.fx.addTrauma(0.2);
-      this.hud.setFrost(Math.max(0, f.hp / f.def.hp) * 0.8);
+      this.hud.setFrost(Math.max(0, f.hp / f.def.hp) * 0.25);
+      this.podWindow?.hit(d.point, f.def.hp - f.hp);
       this.fx.sparkBurst(d.point, { x: 0, y: 0, z: 1 } as THREE.Vector3, 8, 0xcfefff, 3);
     }
     if (f.hp > 0) { if (f.def.kind !== 'glass') audio.play('impact_metal', { pos: d.point, volume: 0.5 }); return; }
@@ -471,13 +474,15 @@ export class Game {
   start() {
     this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
     this.hud.cards(this.cards);
-    this.hud.setFrost(0.85);
+    this.hud.setFrost(0.3); // the visor's edges are iced; the real frost is on the pod window in front of you
     // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
     this.introT = 0; this.hud.fade(1);
     this.hud.caption(['AEGIS-9 DEEP STORAGE STATION', 'CRYO-BAY 2  ·  POD 2-07', 'CYCLE 0447  ·  03:12 STATION TIME']);
     audio.setReverb('hall'); audio.startAmbience(); audio.startMusic();
   }
   private introT = -1;
+  podWindow: PodWindow | null = null;
+  private breathN = -1;
   private updateIntro(dt: number) {
     if (this.introT < 0) return;
     const t = (this.introT += dt);
@@ -817,6 +822,10 @@ export class Game {
       if (this.exitT > 5.5 && !this.finished) { this.finished = true; this.onFinish?.(); }
     }
     // death
+    if (this.podWindow && !this.flags.has('awake')) {
+      this.podWindow.update(dt);
+      const n = Math.floor(this.time.now / 3.2); if (n !== this.breathN) { this.breathN = n; if (this.started) audio.play('exhale', { volume: 0.22, bypass: true }); }
+    }
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
   private fogDensityTarget = 0.03;

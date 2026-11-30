@@ -135,8 +135,7 @@
   #boss { position: fixed; left: 50%; top: 34px; transform: translateX(-50%); width: 520px; text-align: center; opacity: 0; transition: opacity .5s; }
   #boss-name { font-size: 14px; letter-spacing: 8px; color: var(--amber); margin-bottom: 6px; }
   #boss .bar { height: 8px; } #boss-fill { background: linear-gradient(90deg,#ff5a20,var(--amber)); width: 100%; box-shadow: 0 0 12px var(--amber); }
-  #frost { background: radial-gradient(ellipse at center, rgba(200,235,255,0) 30%, rgba(200,235,255,.55) 70%, rgba(230,248,255,.95) 100%); opacity: 0; mix-blend-mode: screen; }
-  #frost::after { content:''; position:absolute; inset:0; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.04) 0 2deg, transparent 2deg 5deg); }
+  #frost { opacity: 0; mix-blend-mode: screen; }
   #hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(255,20,40,.55) 100%); opacity: 0; }
   #dmgdir { position: fixed; left: 50%; top: 50%; }
   .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(255,50,60,.85); filter: blur(1px); }

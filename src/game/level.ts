@@ -660,6 +660,11 @@ export function buildLevel1(b: LevelBuilder) {
   b.strip([-0.85, 2.5, -1.5], [0.85, 2.55, -0.4], CY, 3);
   D.fracts.push({ id: 'podGlass', min: [-0.85, 0, -1.65], max: [0.85, 2.6, -1.55], kind: 'glass', hp: 3 });
   D.start = [0, 0, -0.9]; D.startYaw = 0;
+  // inside the pod: a padded cradle behind you, a status readout by your shoulder, a dim interior light on the frost
+  b.box([-0.8, 0.3, -0.32], [0.8, 2.3, -0.24], 'padded', false);
+  b.box([-0.86, 1.15, -1.5], [-0.84, 2.45, -1.45], 'steel', false); b.box([0.84, 1.15, -1.5], [0.86, 2.45, -1.45], 'steel', false);
+  F.wallScreen(b, 0.845, 1.6, -1.15, Math.PI / 2, 'pod', 0.3);
+  b.lamp([0, 2.3, -1.05], 0x9fd8ff, 2.2, 2.4, { flicker: 'breathe', seed: 9 });
   // rows of occupied pods
   for (let i = 0; i < 5; i++) {
     const z = -5 - i * 3.6;
