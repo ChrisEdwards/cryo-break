@@ -52,7 +52,19 @@ export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter
     const heat = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.018, 0.12), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x5cf0a0, emissiveIntensity: 0.9, toneMapped: false }));
     heat.position.set(-0.036, 0.02, -0.08); gr.add(heat);
     muzzle.position.set(0, 0.005, -0.44); gr.add(muzzle);
-    return { group: gr, muzzle, heat, coils: coil };
+    // heat glow shell over the barrel + muzzle (blackbody colour driven by the heat meter)
+    const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const gb = new THREE.Mesh(cyl(0.0215, 0.2, 14), glow); gb.position.set(0, 0.005, -0.33); gb.rotation.x = Math.PI / 2; gr.add(gb);
+    const gm = new THREE.Mesh(cyl(0.035, 0.04, 14), glow); gm.position.set(0, 0.005, -0.42); gm.rotation.x = Math.PI / 2; gr.add(gm);
+    // side vent flaps: hinged at the top edge, blow open on overheat to show the glowing heat sink behind them
+    const vents: THREE.Object3D[] = [];
+    for (const sx of [-1, 1]) {
+      const sink = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.03, 0.09), glow); sink.position.set(sx * 0.034, 0.012, -0.17); gr.add(sink);
+      const hinge = new THREE.Object3D(); hinge.position.set(sx * 0.037, 0.03, -0.17);
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.032, 0.1), m.steel); flap.position.y = -0.016; hinge.add(flap);
+      hinge.userData.side = sx; gr.add(hinge); vents.push(hinge);
+    }
+    return { group: gr, muzzle, heat, coils: coil, glow, vents };
   })();
 
   // ---- Scatter-Blaster: twin barrels, pump slide, glowing shells in a side caddy

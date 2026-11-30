@@ -653,6 +653,30 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tinkles(8, 0.2, 1.5, 2500, 7000, 0.07, 0.8);
     },
   },
+  heat_warn: {
+    gain: 0.6, precise: true, minGap: 0.1,
+    run: (v) => { v.tone({ f: 2400, dur: 0.05, g: 0.12, type: 'square', filter: lp(5000), fixed: true }); v.noise({ dur: 0.08, g: 0.05, filter: hp(6000) }); },
+  },
+  vent_close: {
+    gain: 0.8,
+    run: (v) => {
+      click(v, 0, 0.5, 2600); thump(v, 0.005, 300, 120, 0.08, 0.35);
+      v.noise({ dur: 0.25, g: 0.08, a: 0.01, filter: [hp(4000), bp([7000, 5000], 0.8)] });
+      v.tone({ t: 0.07, f: 1760, dur: 0.35, g: 0.12, wet: 0.5, fm: { ratio: 2.01, index: 1.2, decay: 0.1 }, fixed: true });
+    },
+  },
+  dry_fire: {
+    gain: 0.8, minGap: 0.08,
+    run: (v) => {
+      click(v, 0, 0.55, 3000); click(v, 0.03, 0.3, 1800);
+      v.noise({ t: 0.02, dur: 0.14, g: 0.08, filter: bp([5200, 2400], 3) }); // dying electrical fizzle
+      v.tone({ t: 0.01, f: [420, 140], dur: 0.12, g: 0.06, type: 'sawtooth', filter: lp(900) });
+    },
+  },
+  low_ammo: {
+    gain: 0.6, precise: true,
+    run: (v) => { for (const [t, f] of [[0, 1320], [0.12, 990]] as const) v.tone({ t, f, dur: 0.1, g: 0.12, type: 'triangle', fixed: true }); },
+  },
   ui_click: {
     gain: 0.7, precise: true, minGap: 0.03,
     run: (v) => {

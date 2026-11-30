@@ -16,7 +16,7 @@ class Spring {
   step(dt: number) { this.v.addScaledVector(this.x, -this.k * dt).multiplyScalar(Math.max(0, 1 - this.d * dt)); this.x.addScaledVector(this.v, dt); }
 }
 
-interface VM { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D }
+interface VM { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D; glow?: THREE.MeshBasicMaterial; vents?: THREE.Object3D[] }
 
 export class Weapons {
   owned = new Set<WeaponId>();
@@ -93,7 +93,7 @@ export class Weapons {
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
           this.cells--; this.cooldown = 1 / (oc ? 12 : 9); this.burst++;
-          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; audio.play('overheat'); g.hud.toast('OVERHEAT', 0.8); } }
+          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; audio.play('overheat'); audio.play('canister_burst', { volume: 0.35, pitch: 1.6 }); g.hud.toast('OVERHEAT — VENTING', 1.1); g.fx.addTrauma(0.12); } }
           const spread = Math.max(0, this.burst - 6) * 0.004;
           this.fireBolt(12, 140, spread, 'bolt', oc ? 0xffffff : 0x5fe3f0);
           audio.play('pulse_fire', { volume: 0.7 });
@@ -115,14 +115,10 @@ export class Weapons {
           audio.play('lance_fire');
           this.kick(0.07, 0.12); g.fx.addTrauma(0.25); g.fx.fovPunch = -5;
           this.muzzleFlash(0x9fe8ff, 1.6);
-        } else if (input.firePressed) audio.play('ui_click', { volume: 0.5 });
+        } else if (input.firePressed) this.dryFire(id);
       }
     }
-    // pulse heat display / coil glow
-    const pv = this.vms.get('pulse')!;
-    (pv.heat!.material as THREE.MeshStandardMaterial).emissive.setHSL(0.38 - this.heat * 0.38, 1, 0.5);
-    pv.heat!.scale.z = Math.max(0.05, 1 - this.heat);
-    pv.coils!.emissiveIntensity = 0.9 + this.heat * 6 + (this.overheated > 0 ? Math.sin(g.time.real * 40) * 3 : 0);
+    this.updateHeat(dt);
     const sv = this.vms.get('scatter')!; sv.pump!.position.z *= Math.max(0, 1 - dt * 8);
 
     // view model motion: sway (mouse), bob (walk), recoil (springs), switch
@@ -133,7 +129,11 @@ export class Weapons {
     const bx = Math.sin(p.bobPhase * 0.7) * 0.012 * sp, by = -Math.abs(Math.cos(p.bobPhase * 0.7)) * 0.01 * sp;
     const sw = this.switchT / 0.18;
     this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.25, -0.33 + this.pos.x.z);
-    this.holder.rotation.set(this.rot.x.x, this.rot.x.y + 0.06, this.rot.x.z + bx * 2);
+    // venting pose (overheat) and the 'check the cell' twitch (dry fire) blend on top of everything else
+    const vent = this.ventPose, chk = Math.sin(Math.min(1, this.checkT / 0.45) * Math.PI) * (this.checkT > 0 ? 1 : 0);
+    const tremor = this.current === 'pulse' && this.heat > 0.7 && this.overheated <= 0 ? (this.heat - 0.7) * 0.012 : 0;
+    this.holder.position.x += vent * 0.03 + rnd(-tremor, tremor); this.holder.position.y += -vent * 0.04 - chk * 0.02 + rnd(-tremor, tremor);
+    this.holder.rotation.set(this.rot.x.x + vent * 0.25 + chk * 0.2, this.rot.x.y + 0.06 + vent * 0.35, this.rot.x.z + bx * 2 - vent * 0.7 - chk * 0.5);
     // wrench swing animation
     const wv = this.vms.get('wrench')!;
     if (this.swing >= 0) {
@@ -151,6 +151,66 @@ export class Weapons {
     this.flashT -= dt; this.flash.visible = this.flashT > 0;
     this.g.vmLight.intensity *= Math.max(0, 1 - dt * 25);
     this.updateCasings(dt);
+  }
+
+  private _c = new THREE.Color();
+  private ventPose = 0; private checkT = 0; private warnT = 0; private dryN = 0; private dryT = 0; private lowWarned = false;
+  /** blackbody ramp: dull red -> orange -> yellow -> white-hot */
+  private static blackbody(t: number, out: THREE.Color) {
+    const k = THREE.MathUtils.clamp(t, 0, 1);
+    if (k < 0.45) out.setRGB(0.6 * (k / 0.45), 0.03 * (k / 0.45), 0);
+    else if (k < 0.75) { const u = (k - 0.45) / 0.3; out.setRGB(0.6 + 0.6 * u, 0.03 + 0.37 * u, 0.02 * u); }
+    else { const u = (k - 0.75) / 0.25; out.setRGB(1.2 + 0.6 * u, 0.4 + 0.75 * u, 0.02 + 0.6 * u); }
+    return out;
+  }
+  private updateHeat(dt: number) {
+    const g = this.g, pv = this.vms.get('pulse')!, h = this.heat, over = this.overheated > 0;
+    const was = (this as { _over?: boolean })._over ?? false;
+    (this as { _over?: boolean })._over = over;
+    if (was && !over) { audio.play('vent_close'); g.hud.toast('VENTS CLOSED', 0.6); }
+    (pv.heat!.material as THREE.MeshStandardMaterial).emissive.setHSL(0.38 - h * 0.38, 1, 0.5);
+    pv.heat!.scale.z = Math.max(0.05, 1 - h);
+    const empty = this.cells <= 0;
+    // coils shift cyan -> orange -> white-hot as heat builds; dead red when the cells are gone
+    if (empty) pv.coils!.emissive.setHex(0x400000);
+    else pv.coils!.emissive.setHex(0x5fe3f0).lerp(Weapons.blackbody(0.55 + h * 0.45, this._c).multiplyScalar(0.8), THREE.MathUtils.smoothstep(h, 0.25, 0.8));
+    pv.coils!.emissiveIntensity = empty ? 0.6 + Math.sin(g.time.real * 4) * 0.3 : 0.9 + h * 2.5 + (over ? Math.sin(g.time.real * 40) * 1.2 : 0);
+    // barrel glows through the blackbody ramp (only really visible past ~30% heat)
+    Weapons.blackbody(h * 1.05, pv.glow!.color).multiplyScalar(Math.max(0, (h - 0.2) / 0.8) * 1.6 * (over ? 0.85 + Math.sin(g.time.real * 25) * 0.15 : 1));
+    // vent flaps
+    const ventTarget = over ? 1 : 0;
+    this.ventPose += (ventTarget * (this.current === 'pulse' ? 1 : 0) - this.ventPose) * Math.min(1, dt * (over ? 9 : 5));
+    for (const v of pv.vents!) v.rotation.z = (v.userData.side as number) * this.ventPose * 1.3;
+    // warning ticks, faster and higher as you approach the limit
+    if (this.current === 'pulse' && h > 0.7 && !over) { this.warnT -= dt; if (this.warnT <= 0) { this.warnT = 0.32 - (h - 0.7) * 0.75; audio.play('heat_warn', { pitch: 0.9 + (h - 0.7) * 1.6 }); } } else this.warnT = 0;
+    // steam jets while venting, heat-haze wisps off a hot barrel
+    if (this.current === 'pulse' && (over || h > 0.55)) {
+      const mw = this.muzzleWorld(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(g.camera.quaternion);
+      // particles live in the world scene, so keep them small and ahead of the muzzle or they fill the screen
+      const n = Math.random() < dt * (over ? 22 : 8 * h) ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        const side = Math.random() < 0.5 ? -1 : 1, from = mw.clone().addScaledVector(g.player.forward(), 0.25);
+        const vel = over ? right.clone().multiplyScalar(side * rnd(0.8, 1.6)).add(new THREE.Vector3(0, rnd(0.6, 1.2), 0)) : new THREE.Vector3(rnd(-0.1, 0.1), rnd(0.4, 0.8), rnd(-0.1, 0.1));
+        g.fx.smoke.spawn(from, vel, over ? new THREE.Color(0.8, 0.83, 0.86) : new THREE.Color(0.35, 0.3, 0.28), over ? 0.035 : 0.02, over ? 0.6 : 0.8, -0.5, 2, over ? 0.12 : 0.05, over ? 0.16 : 0.08);
+      }
+    }
+    // low / empty ammo warnings
+    const low = this.cells <= this.maxCells * 0.2;
+    if (low && !this.lowWarned && this.cells > 0 && (this.current === 'pulse' || this.current === 'scatter')) { this.lowWarned = true; audio.play('low_ammo'); }
+    if (this.cells > this.maxCells * 0.3) this.lowWarned = false;
+    this.checkT = Math.max(0, this.checkT - dt); this.dryT -= dt; if (this.dryT <= 0) this.dryN = 0;
+    g.hud.ammoState(this.current === 'wrench' || !this.current ? 'ok' : this.ammoCount() <= 0 ? 'empty' : this.current !== 'lance' && low ? 'low' : 'ok');
+    g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
+  }
+  ammoCount() { return this.current === 'lance' ? this.lanceAmmo : this.current === 'scatter' ? Math.floor(this.cells / 4) : this.cells; }
+  /** trigger pulled with nothing to fire: click, fizzle, look at the cell, tell the player what to do */
+  private dryFire(id: WeaponId) {
+    if (id === 'pulse' && this.overheated > 0) { audio.play('heat_warn', { pitch: 0.7 }); return; }
+    audio.play('dry_fire'); this.checkT = 0.45; this.kick(0.01, -0.02);
+    this.dryN++; this.dryT = 1.2;
+    const alt = ORDER.find((w) => w !== id && this.owned.has(w) && w !== 'wrench' && (w === 'lance' ? this.lanceAmmo > 0 : this.cells >= (w === 'scatter' ? 4 : 1)));
+    this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : 'CELLS'} — PRESS ${ORDER.indexOf(alt) + 1}` : 'NO CELLS — PRESS 1 FOR THE WRENCH', 1.4);
+    if (this.dryN >= 3) { this.select(alt ?? 'wrench'); this.dryN = 0; } // keep squeezing and we swap for you
   }
 
   private updateWrench(dt: number, input: Input) {

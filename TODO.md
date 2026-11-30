@@ -14,7 +14,7 @@
 - [x] The pause screen should not play the music. It shoudl mute.
 - [ ] I am not sure the use of the thruster. It doesn't feel natural to use. Probaly worth a discussion.
 - [ ] When you exit the level in the elevator, you go up, but the elevator floor doesnt.
-- [ ] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.
+- [x] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.
 - [ ] The HUD could really be improved. The two lines at the bottom are not easy to see...What guns you have is not obvious (maybe that's fine)
 - [x] When spark talks to you, the text goes away really fast. I often can't read it. How do other games handle this? Should we add an actual voice? Or require clicking ok to dismiss the message? not sure. Because the this, the start of the game doesn't really feel like a story. the dialog feels more in the way. 
 - [x] Needs a settings page to control field of view, brightness, and all the other normal game settings a game like this would have.

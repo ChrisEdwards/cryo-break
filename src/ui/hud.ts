@@ -101,6 +101,15 @@ export class Hud {
     o.style.transform = `translate(${x}px, ${y}px)`;
     o.querySelector('.ol')!.textContent = `${this.obj.label}  ${Math.round(this.obj.pos.distanceTo(g.player.pos))} M`;
   }
+  private ammoSt = '';
+  ammoState(st: 'ok' | 'low' | 'empty') { if (st === this.ammoSt) return; this.ammoSt = st; $('armament').dataset.st = st; }
+  /** heat arc around the crosshair; while overheated it shows the cooldown draining */
+  heatRing(h: number, over: boolean, cool: number) {
+    const r = $('heatring');
+    r.style.opacity = h > 0.05 || over ? '1' : '0';
+    r.style.setProperty('--h', String(over ? cool : h));
+    r.classList.toggle('over', over); r.classList.toggle('hot', !over && h > 0.7);
+  }
   boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
   private subFull = ''; private subN = 0; private subOn = false;
   subtitle(s: { who: Speaker; text: string } | null) {
