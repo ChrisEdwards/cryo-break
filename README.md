@@ -1,5 +1,7 @@
 # CRYO-BREAK
 
+![CRYO-BREAK: a frozen Bulwark and a Strider under the holo core of the Grand Atrium](docs/img/screenshot.jpg)
+
 Browser FPS: industrial hard sci-fi, heavy destruction, freeze-then-shatter combat. Level 1 "WAKE CYCLE" is playable start to finish. Design: [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Run
@@ -29,7 +31,8 @@ WASD move · Space jump · Shift dash (2 charges, works in air) · Mouse fire ·
 | `src/game/enemies.ts` | Wasp, Bulwark, Strider, Bulwark Prime |
 | `src/game/fx.ts` | Particles, sparks, physical debris, decals, light pool, shake |
 | `src/render/` | Post-processing (AO, bloom, AgX), procedural PBR materials |
-| `src/audio/` | Synthesized SFX + adaptive industrial-metal score |
+| `src/audio/` | Recorded SFX, voices and adaptive score (ElevenLabs), with synthesized fallbacks |
+| `scripts/` | `voices.ts`, `music.ts`, `sfx.ts`: regenerate recorded audio from the briefs beside them |
 
 ## Debug API (browser console)
 
