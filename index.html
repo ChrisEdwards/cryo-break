@@ -69,6 +69,13 @@
   #dmgdir { position: fixed; left: 50%; top: 50%; }
   .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(255,50,60,.85); filter: blur(1px); }
   #fade { background: #000; opacity: 0; }
+  #hostiles { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); display: flex; gap: 10px; align-items: baseline; font-weight: 700; letter-spacing: 4px; color: #ff6a5a; text-shadow: 0 0 10px rgba(255,60,50,.5); opacity: 0; transition: opacity .4s; }
+  #hostiles.on { opacity: 1; } #hostiles .lbl { font-size: 12px; opacity: .8; } #host-n { font-size: 26px; font-variant-numeric: tabular-nums; }
+  #hostiles.tick #host-n { animation: tick .35s ease-out; }
+  @keyframes tick { from { color: #fff; text-shadow: 0 0 18px #fff; transform: scale(1.5) } to { transform: scale(1) } }
+  .mk { position: fixed; left: 0; top: 0; width: 0; height: 0; }
+  .mk i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2px solid #ff5040; transform: rotate(45deg); box-shadow: 0 0 8px rgba(255,60,50,.8); animation: blink .6s infinite alternate; }
+  .mk.off i { border: none; box-shadow: none; width: 0; height: 0; left: -9px; top: -14px; transform: none; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #ff5040; filter: drop-shadow(0 0 6px rgba(255,60,50,.9)); }
   /* menus */
   .screen { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, rgba(5,12,20,.55), rgba(0,0,0,.92)); pointer-events: auto; }
   .screen.on { display: grid; }
@@ -106,6 +113,8 @@
   <div id="cards"></div>
   <div id="boss"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
   <div id="zone"></div>
+  <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>
+  <div id="markers"></div>
   <div id="prompt"></div>
   <div id="toast"></div>
   <div id="sticker"></div>

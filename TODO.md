@@ -1,0 +1,32 @@
+- [ ] The atrium neon highlights are too bright. Tone them down. Its too bright. Shoudl be dimmer.
+- [ ] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
+- [ ] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
+- [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.
+- [ ] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
+- [ ] the floors need varying textures, even in the same room. Walls too. Everything is too uniform of a texture. 
+- [ ] I don't want just square rooms. They should be differnent shapes. passages, etc shoudl be organic and not all at right angles. Research great level design if you need to. It shoudl be visually pleasing and awesome to look at.
+- [ ] The space should have varying props arond it to tell the story. Computer terminals, and chairs. make it a believable space for a space station. 
+- [ ] Not all spaces shoudl be dark and black. Maybe this is for other levels, but we need other types/colors of rooms. The levels shoudl have purpose. The stuff in them should tell the story of that purpose.
+- [ ] The game is nice, but its not as playable as some first person shooters I have played. Reserach how to make them very playable. Is it mouse accelleration? Is it something else? Not sure. I overshoot when I mouse. I miss doors I mean to go through. I think there is some secret sauce we are missing.
+- [ ] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
+- [ ] The game has too much neon and not enough other kinds of lighting. All lights are super bright...white or neon. i thinkwe need variation.
+- [ ] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
+- [ ] The pause screen should not play the music. It shoudl mute.
+- [ ] I am not sure the use of the thruster. It doesn't feel natural to use. Probaly worth a discussion.
+- [ ] When you exit the level in the elevator, you go up, but the elevator floor doesnt.
+- [ ] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.
+- [ ] The HUD could really be improved. The two lines at the bottom are not easy to see...What guns you have is not obvious (maybe that's fine)
+- [ ] When spark talks to you, the text goes away really fast. I often can't read it. How do other games handle this? Should we add an actual voice? Or require clicking ok to dismiss the message? not sure. Because the this, the start of the game doesn't really feel like a story. the dialog feels more in the way. 
+- [ ] Needs a settings page to control field of view, brightness, and all the other normal game settings a game like this would have.
+- [ ] The color of key card should CLEARLY match the door. Right now doors seem much the same color. Not sure what the symbols mean on the doors either. Doom has colored doors and says you need the color keycard to open when you try to open it. The colors are very distinct in the came. I only see white and amber color doors.
+- [ ] Jumping feels a little artificial and too smooth.  Feels fake. It shoudl be more real. Maybe it needs some sounds. 
+- [ ] The whole game needs better sounds. explosions, gun firing, hits, jumps, maybe even some light walking or running sounds. environment sounds of the stuff around you...light bulbs humming, wires sparking, etc. This shoudl match the actual environment. Like a fan...making fan noises, etc.
+- [ ] When in a doorway to the atrium, when I move back and forth or through it, I see pillated color ghosts. Very odd flickering. Needs fixed.
+- [ ] The walking robots have really bad animations. They walk but its really not realistic.
+- [ ] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
+- [ ] When you are almost dead, it shoudl be obvious, red pulsing vignett, heartbeat sound, etc.
+- [ ] Ceilings should not all be flat. Make the environment interesting and visually appealing.
+- [ ] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
+- [x] I got into lockown mode, and killd all the drones, but no robots showed up or the boss, so it stayed in lockdown and I was stuck.
+- [ ] There is no way to restart the game or quit. Maybe if you complete it, but hitting esc only lets. you resume.
+- [ ] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.

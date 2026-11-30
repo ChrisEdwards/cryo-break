@@ -37,6 +37,8 @@ export abstract class Enemy {
   hold = false;
   hp: number; maxHp: number; frost = 0; frozen = 0; dead = false; alerted = false; alertT = 0;
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
+  /** seconds this enemy has been out of the player's sight while its wave is live (director watchdog) */
+  unseen = 0;
   eyeMat = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: PASSIVE.clone(), emissiveIntensity: 6, toneMapped: false });
   armorMat: THREE.MeshStandardMaterial; darkMat: THREE.MeshStandardMaterial;
   /** energy-armor layer: tinted by the eye state, flares on hits, powers down when frozen */
@@ -76,6 +78,15 @@ export abstract class Enemy {
     return { moved: new THREE.Vector3(m.x, m.y, m.z), grounded: cc.computedGrounded() };
   }
 
+  /** hard reposition (director recovery, respawn clearance): moves the physics body too, so it can't desync into a wall */
+  warp(p: THREE.Vector3) {
+    this.pos.copy(p); this.vel.set(0, 0, 0); this.unseen = 0;
+    const t = { x: p.x, y: p.y + this.centerY, z: p.z };
+    this.body.setTranslation(t, true); this.body.setNextKinematicTranslation(t);
+    this.root.position.copy(p);
+    this.onWarp();
+  }
+  onWarp() {}
   toPlayer() { return this.g.player.eye().sub(this.chest); }
   canSee() { return this.g.physics.los(this.chest, this.g.player.eye()); }
   alert() {
@@ -406,7 +417,8 @@ export class Strider extends Enemy {
     this.laser.userData.noDebris = true; this.laser.visible = false;
     g.scene.add(this.laser);
   }
-  spawn(p: THREE.Vector3) { super.spawn(p); for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle) * 1.3, p.y, p.z + Math.cos(l.angle) * 1.3); }
+  spawn(p: THREE.Vector3) { super.spawn(p); this.onWarp(); }
+  onWarp() { const p = this.pos; for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle) * 1.3, p.y, p.z + Math.cos(l.angle) * 1.3); }
   destroy() { super.destroy(); this.laser.removeFromParent(); }
   onFreeze() { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; }
   think(dt: number) {

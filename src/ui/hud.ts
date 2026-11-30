@@ -1,4 +1,5 @@
 import type { Game, Speaker } from '../game/game';
+import type { Enemy } from '../game/enemies';
 import type { Player } from '../game/player';
 import * as THREE from 'three';
 
@@ -12,9 +13,41 @@ export class Hud {
     hit: $('hitmarker'), sticker: $('sticker'), frost: $('frost'), vignette: $('hurt'), zone: $('zone'),
     boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
+    hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'),
   };
   private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
   private bossMax = 1; private bossOn = false; private dmgArcs: { el: HTMLElement; t: number }[] = [];
+
+  private hostCount = -1; private tracked: Enemy[] = []; private markerEls: HTMLElement[] = [];
+  /** n < 0 hides the counter (no fight running). `track` = stragglers to point at. */
+  hostiles(n: number, track: Enemy[]) {
+    this.tracked = track;
+    if (n === this.hostCount) return;
+    if (n >= 0 && this.hostCount >= 0 && n < this.hostCount) { const h = this.el.hostiles; h.classList.remove('tick'); void h.offsetWidth; h.classList.add('tick'); }
+    this.hostCount = n;
+    this.el.hostiles.classList.toggle('on', n > 0);
+    this.el.hostN.textContent = String(Math.max(0, n));
+  }
+  private _p = new THREE.Vector3();
+  private updateMarkers(g: Game) {
+    while (this.markerEls.length < this.tracked.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
+    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
+    this.markerEls.forEach((el, i) => {
+      const e = this.tracked[i];
+      if (!e || e.dead) { el.style.display = 'none'; return; }
+      el.style.display = 'block';
+      const p = this._p.copy(e.chest).project(g.camera);
+      let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
+      const behind = p.z > 1;
+      if (behind) { x = W - x; y = H - y; }
+      const mx = W * 0.44, my = H * 0.4;
+      let dx = x - cx, dy = y - cy;
+      const off = behind || Math.abs(dx) > mx || Math.abs(dy) > my;
+      if (off) { const k = 1 / Math.max(Math.abs(dx) / mx, Math.abs(dy) / my, 1e-3); dx *= k; dy *= k; if (behind && Math.hypot(dx, dy) < 1) dy = my; }
+      el.classList.toggle('off', off);
+      el.style.transform = `translate(${cx + dx}px, ${cy + dy}px)` + (off ? ` rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)` : '');
+    });
+  }
 
   show(on: boolean) { this.el.hudRoot.style.display = on ? 'block' : 'none'; }
   weapon(name: string) { this.el.weapon.textContent = name; }
@@ -72,6 +105,7 @@ export class Hud {
     this.el.frost.style.opacity = String(this.frostV);
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
+    this.updateMarkers(g);
     // boss
     if (this.bossOn) { const prime = g.enemies.find((e) => e.type === 'prime'); if (prime) this.el.bossFill.style.width = `${(prime.hp / prime.maxHp) * 100}%`; }
     // crosshair spread

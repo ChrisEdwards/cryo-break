@@ -24,7 +24,7 @@ interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: T
 interface Pickup { kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
 interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh }
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
-interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][] }
+interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
 
 export type Speaker = 'spark' | 'lullaby';
 
@@ -99,7 +99,7 @@ export class Game {
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag);
-    for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [] });
+    for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
     this.buildCoreArray();
     this.buildSpark();
     this.player = new Player(this);
@@ -477,7 +477,8 @@ export class Game {
     p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
-    for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { e.pos.addScaledVector(e.pos.clone().sub(p.pos).setY(0).normalize(), 6); } }
+    // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
+    for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
   }
 
@@ -634,6 +635,7 @@ export class Game {
     p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
     if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     // waves
+    this.superviseWaves(dt);
     for (const w of this.waves) {
       if (w.idx < 0 || w.done) continue;
       if (w.alive.size === 0) {
@@ -699,6 +701,60 @@ export class Game {
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
   private fogDensityTarget = 0.03;
+
+  // ------------------------------------------------------------------ director watchdog
+  // A wave only advances when every robot in it is dead, so one robot wedged in geometry, knocked out of the arena,
+  // or hovering somewhere unreachable used to stall the fight forever (lockdown softlock). The director now
+  // (1) drops stale entries, (2) relocates any wave robot that has been out of the player's sight too long back to one of
+  // its wave's own spawn points that the player can see, and (3) hands the HUD a hostile count + straggler markers.
+  private watchT = 0;
+  private superviseWaves(dt: number) {
+    this.watchT -= dt;
+    const check = this.watchT <= 0;
+    if (check) this.watchT = 0.25;
+    const eye = this.player.eye();
+    let remaining = 0, active = false;
+    const live: Enemy[] = [];
+    for (const w of this.waves) {
+      if (w.idx < 0 || w.done) continue;
+      active = true;
+      for (const e of [...w.alive]) if (e.dead || !this.enemies.includes(e)) w.alive.delete(e);
+      remaining += w.alive.size;
+      // robots still to come in later stages count too, so the number never lies
+      for (let i = w.idx; i < w.def.waves.length; i++) remaining += w.stages.length ? w.stages[i].filter((e) => !e.dead).length : w.def.waves[i].length;
+      for (const e of w.alive) live.push(e);
+      if (!check || this.player.dead) continue;
+      const stragglers = w.alive.size <= 2;
+      for (const e of w.alive) {
+        const lost = !Number.isFinite(e.pos.x + e.pos.y + e.pos.z) || e.pos.y < -20;
+        const seen = !lost && e.pos.distanceTo(this.player.pos) < 45 && this.physics.los(e.chest, eye);
+        e.unseen = seen ? 0 : e.unseen + 0.25;
+        if (lost || e.unseen > (stragglers ? 5 : 9)) {
+          const spot = this.recoverySpot(w, e, 6);
+          if (spot) {
+            e.warp(spot); e.alert();
+            this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
+            this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
+            audio.play('enemy_alert', { pos: e.chest, volume: 0.8 });
+          }
+        }
+      }
+    }
+    this.hud.hostiles(active ? remaining : -1, remaining > 0 && remaining <= 3 ? live : []);
+  }
+  /** a spawn point from this robot's own wave (known-valid, inside the arena), preferring ones the player can see at fighting range */
+  recoverySpot(w: WaveRun, e: Enemy, minDist: number): THREE.Vector3 | null {
+    const flying = e.type === 'wasp';
+    const pts = w.def.waves.flat().filter((s) => (s.type === 'wasp') === flying).map((s) => v3(s.pos));
+    if (!pts.length) return null;
+    const eye = this.player.eye();
+    const score = (p: THREE.Vector3) => {
+      const d = p.distanceTo(this.player.pos);
+      const c = p.clone().add(new THREE.Vector3(0, e.centerY + 0.2, 0));
+      return (d < minDist ? 50 : 0) + Math.abs(d - 12) + (this.physics.los(c, eye) ? 0 : 30);
+    };
+    return pts.sort((a, b) => score(a) - score(b))[0];
+  }
 
   private updateNarrative(dt: number) {
     const s = this.sayQueue[0];
