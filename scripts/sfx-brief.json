@@ -24,13 +24,13 @@
   "wrench_swing": [
    "Heavy steel wrench swung with full force: loud, deep, powerful whoosh cutting the air",
    0.6,
-   4,
+   1,
    0.6
   ],
   "wrench_hit": [
    "Brutal heavy steel wrench strike on an armored robot: massive metallic CLANG, crunching impact and ringing steel",
    0.9,
-   4,
+   1,
    0.9
   ],
   "wrench_charge": [
@@ -96,7 +96,7 @@
   "enemy_alert": [
    "Heavy security robot detects an intruder: deep synthetic two-tone mechanical alert, servo whir",
    0.7,
-   2,
+   1,
    0.55
   ],
   "cryo_break": [
@@ -168,7 +168,7 @@
   "door_locked": [
    "Access denied buzzer: loud harsh electronic error buzz, BZZZT BZZZT, two short buzzes",
    0.8,
-   3,
+   1,
    0.6
   ],
   "jump": [
@@ -294,7 +294,7 @@
   "vent_close": [
    "Short burst of hissing steam that cuts off as metal vents snap shut with a click",
    0.8,
-   2,
+   1,
    0.45
   ],
   "dry_fire": [
@@ -366,7 +366,7 @@
   "arc_crackle": [
    "Electrical arc spitting: loud violent irregular sparking crackles, snaps and pops like a welding arc",
    1.0,
-   5,
+   4,
    0.55
   ],
   "drip": [
@@ -422,12 +422,6 @@
    2.0,
    1,
    0.85
-  ],
-  "drone_alert": [
-   "Small flying surveillance drone detects a target: quick high-pitched electronic chirp-whistle and rotor whine rising",
-   0.6,
-   3,
-   0.5
   ]
  },
  "loops": {
