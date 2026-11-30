@@ -2,3 +2,7 @@ node_modules
 dist
 .DS_Store
 dist-bun
+
+# ElevenLabs key + voice auditions (scripts/voices.ts)
+.env.local
+voice-previews

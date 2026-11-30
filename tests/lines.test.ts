@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { extractLines, uniqueLines, lineKey } from '../src/audio/lines';
+
+const sources = Object.values(import.meta.glob('../src/game/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>);
+const manifests = import.meta.glob('../public/voice/manifest.json', { import: 'default', eager: true }) as Record<string, { lines: Record<string, { file: string }> }>;
+const clips = new Set(Object.keys(import.meta.glob('../public/voice/*.mp3')).map((p) => p.split('/').pop()));
+
+describe('voice line extraction', () => {
+  it('finds both branches of a conditional line and the `instead` fallback', () => {
+    const src = `g.say('spark', all ? 'Shields are down — hit it!' : 'Shield segment down.', all ? { priority: 'urgent' } : {});
+      this.say('spark', "I can't open it.", { valid: asleep, instead: { text: '…Or that. That works.' } });
+      this.say('halcyon', 'Noted.', { after: 2.2 });`;
+    expect(extractLines(src).map((l) => `${l.who}:${l.text}:${l.urgent}`)).toEqual([
+      'spark:Shields are down — hit it!:true', 'spark:Shield segment down.:true',
+      "spark:I can't open it.:false", 'spark:…Or that. That works.:false', 'halcyon:Noted.:false',
+    ]);
+  });
+
+  it('accounts for every say() call in the game', () => {
+    const calls = sources.reduce((n, s) => n + (s.match(/\bsay\(\s*'(spark|halcyon)'/g)?.length ?? 0), 0);
+    const lines = sources.flatMap(extractLines);
+    expect(calls).toBeGreaterThan(30);
+    expect(lines.length).toBeGreaterThanOrEqual(calls);
+    for (const l of lines) expect(l.text.length).toBeGreaterThan(1);
+  });
+
+  it('keys are stable and speaker-specific', () => {
+    expect(lineKey('spark', 'Noted.')).toBe(lineKey('spark', 'Noted.'));
+    expect(lineKey('spark', 'Noted.')).not.toBe(lineKey('halcyon', 'Noted.'));
+    expect(lineKey('halcyon', 'Noted.')).toMatch(/^[0-9a-f]{8}$/);
+  });
+
+  it('every recorded line in the manifest has its clip on disk', () => {
+    const m = Object.values(manifests)[0];
+    if (!m) return;
+    const live = new Set(uniqueLines(sources.flatMap(extractLines)).map((l) => lineKey(l.who, l.text)));
+    for (const [k, e] of Object.entries(m.lines)) {
+      expect(clips.has(e.file)).toBe(true);
+      expect(live.has(k)).toBe(true);
+    }
+  });
+});

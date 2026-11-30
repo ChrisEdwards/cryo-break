@@ -22,3 +22,5 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - v0.1 game logic (`src/game/`) still holds three.js objects directly. The pure headless `sim/` split in DESIGN.md §9 is not done yet; do it before writing the autoplay bot.
 - Bun fallback build: `./build.sh` (no Vite needed).
 - Audio samples: CC0 only, logged in `assets/audio/MANIFEST.md`.
+- Voice lines: `node scripts/voices.ts` (ElevenLabs; key in gitignored `.env.local`). Clips in `public/voice/`, keyed by speaker+text; missing clips fall back to browser TTS.
+- Dialogue goes through `Game.say(who, text, opts)`: give hints a `valid()` check so they never play after the player already did the thing.

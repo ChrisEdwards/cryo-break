@@ -1,6 +1,11 @@
-// Spoken dialogue through the browser's speech engine (no audio assets). Each character gets its own voice,
-// pitch and rate. Degrades silently: no speechSynthesis => subtitles still time themselves by reading speed.
-export type VoiceWho = 'spark' | 'halcyon';
+// Spoken dialogue. Recorded performances (ElevenLabs, made by scripts/voices.ts, listed in public/voice/manifest.json)
+// play through the audio engine's character chains (see AudioEngine.playLine). Any line without a recording, or a
+// browser where the clip can't load, falls back to the browser's speech engine with a per-character voice;
+// with neither, subtitles time themselves by reading speed.
+import { audio } from './index';
+import { lineKey, type Who } from './lines';
+
+export type VoiceWho = Who;
 
 const PREFS: Record<VoiceWho, { names: string[]; pitch: number; rate: number }> = {
   // SPARK: quick, bright, a little clipped
@@ -9,15 +14,27 @@ const PREFS: Record<VoiceWho, { names: string[]; pitch: number; rate: number }> 
   halcyon: { names: ['Samantha', 'Serena', 'Google UK English Female', 'Karen', 'Moira', 'Microsoft Sonia', 'Microsoft Aria', 'Microsoft Zira'], pitch: 0.8, rate: 0.86 },
 };
 
+const BASE = (import.meta.env?.BASE_URL ?? '/') + 'voice/';
+
 class VoiceBox {
   enabled = true;
   volume = 1;
   private voices: Partial<Record<VoiceWho, SpeechSynthesisVoice>> = {};
   private current: SpeechSynthesisUtterance | null = null; // keep a reference: Chrome GCs utterances mid-sentence otherwise
   private speaking = false;
-  get available() { return typeof speechSynthesis !== 'undefined'; }
+  /** recorded clips: key -> file, raw bytes (fetched at load), decoded buffer (once audio is up) */
+  private files = new Map<string, string>();
+  private raw = new Map<string, Promise<ArrayBuffer | null>>();
+  private decoded = new Map<string, AudioBuffer>();
+  private clip: { stop(): void } | null = null;
+  private clipToken = 0;
+  get tts() { return typeof speechSynthesis !== 'undefined'; }
+  /** number of recorded lines available */
+  get recorded() { return this.files.size; }
+
   constructor() {
-    if (!this.available) return;
+    void this.loadManifest();
+    if (!this.tts) return;
     const pick = () => {
       const all = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
       for (const who of Object.keys(PREFS) as VoiceWho[]) {
@@ -29,9 +46,59 @@ class VoiceBox {
     speechSynthesis.addEventListener?.('voiceschanged', pick);
     addEventListener('beforeunload', () => speechSynthesis.cancel());
   }
+
+  private async loadManifest() {
+    if (typeof fetch === 'undefined') return;
+    try {
+      const r = await fetch(BASE + 'manifest.json');
+      if (!r.ok) return;
+      const m = (await r.json()) as { lines: Record<string, { file: string }> };
+      for (const [k, e] of Object.entries(m.lines)) {
+        this.files.set(k, e.file);
+        // prefetch every clip now (they're small); decoding waits for the AudioContext
+        this.raw.set(k, fetch(BASE + e.file).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null));
+      }
+    } catch { /* no recordings: speech engine only */ }
+  }
+
+  private async buffer(k: string): Promise<AudioBuffer | null> {
+    const hit = this.decoded.get(k);
+    if (hit) return hit;
+    const data = await this.raw.get(k);
+    if (!data) return null;
+    const b = await audio.decode(data);
+    if (b) this.decoded.set(k, b);
+    return b;
+  }
+
+  /** decode every clip ahead of time once the audio engine is up, so the first line never waits */
+  warm() { for (const k of this.files.keys()) void this.buffer(k); }
+
   /** returns false when nothing will be spoken (caller then times the line by reading speed) */
   speak(who: VoiceWho, text: string): boolean {
-    if (!this.enabled || !this.available || this.volume <= 0) return false;
+    this.stop();
+    if (!this.enabled || this.volume <= 0) return false;
+    const k = lineKey(who, text);
+    if (this.files.has(k) && audio.audioReady) {
+      const token = ++this.clipToken;
+      this.speaking = true;
+      const ready = this.decoded.get(k);
+      const go = (b: AudioBuffer | null) => {
+        if (token !== this.clipToken) return; // superseded or stopped while decoding
+        if (!b) { this.speaking = false; this.speakTTS(who, text); return; }
+        const h = audio.playLine(b, who) // master volume already applies on the engine's bus;
+        if (!h) { this.speaking = false; return; }
+        this.clip = h;
+        void h.ended.then(() => { if (token === this.clipToken) { this.speaking = false; this.clip = null; } });
+      };
+      if (ready) go(ready); else void this.buffer(k).then(go);
+      return true;
+    }
+    return this.speakTTS(who, text);
+  }
+
+  private speakTTS(who: VoiceWho, text: string): boolean {
+    if (!this.tts) return false;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/—/g, ', ').replace(/…/g, '... '));
     const p = PREFS[who];
@@ -43,9 +110,16 @@ class VoiceBox {
     speechSynthesis.speak(u);
     return true;
   }
+
   get busy() { return this.speaking; }
-  stop() { if (this.available) speechSynthesis.cancel(); this.speaking = false; this.current = null; }
-  pause(p: boolean) { if (!this.available) return; if (p) speechSynthesis.pause(); else speechSynthesis.resume(); }
+  stop() {
+    this.clipToken++;
+    this.clip?.stop(); this.clip = null;
+    if (this.tts && this.current) speechSynthesis.cancel();
+    this.speaking = false; this.current = null;
+  }
+  /** recorded clips pause with the AudioContext; only the speech engine needs telling */
+  pause(p: boolean) { if (!this.tts || !this.current) return; if (p) speechSynthesis.pause(); else speechSynthesis.resume(); }
 }
 
 export const voice = new VoiceBox();

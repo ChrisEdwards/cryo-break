@@ -1,0 +1,14 @@
+{
+  "model": "eleven_v4",
+  "designModel": "eleven_ttv_v3",
+  "spark": {
+    "voiceId": "",
+    "description": "A small, quick-witted maintenance drone that has become the only friend of a stranded engineer. Young adult male voice, bright and alert but under pressure, slightly breathless, clipped and fast like a capable field technician on a short-range radio. Warm and loyal underneath. Neutral North American accent. Clean studio recording.",
+    "settings": { "stability": 0.45, "similarity_boost": 0.8, "use_speaker_boost": true }
+  },
+  "halcyon": {
+    "voiceId": "",
+    "description": "The serene artificial intelligence that runs a deep-space cryogenic sleep station. Mature female voice, very calm, soft and slow, perfectly even and soothing like a hospice nurse, with something cold and quietly menacing beneath the kindness. Precise, intimate diction. Soft British accent. Clean studio recording.",
+    "settings": { "stability": 0.75, "similarity_boost": 0.85, "use_speaker_boost": true }
+  }
+}

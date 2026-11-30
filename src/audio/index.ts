@@ -282,6 +282,55 @@ class AudioEngine {
     }
   }
 
+  // ------------------------------------------------------------------ recorded dialogue
+
+  /** decode a recorded clip once the context exists (null before the first click) */
+  async decode(data: ArrayBuffer): Promise<AudioBuffer | null> {
+    if (!this.ctx) return null;
+    try { return await this.ctx.decodeAudioData(data.slice(0)); } catch { return null; }
+  }
+  get audioReady() { return this.isReady; }
+
+  /**
+   * Play a recorded voice line through its character's chain and duck the music/ambience under it.
+   * SPARK is a drone hovering at your right shoulder: close, dry, a touch of comms-speaker presence, panned right.
+   * HALCYON is the station itself, on the PA: band-limited, multi-speaker slapback, a big wet send into the room.
+   * Pausing suspends the context, so the line pauses mid-word and resumes with the game.
+   */
+  playLine(buf: AudioBuffer, who: 'spark' | 'halcyon', volume = 1): { stop(): void; ended: Promise<void> } | null {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return null;
+    if (ctx.state === 'suspended' && !this.paused) void ctx.resume();
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass';
+    const tone = ctx.createBiquadFilter(); tone.type = 'peaking';
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    const out = ctx.createGain();
+    const send = ctx.createGain();
+    src.connect(hp); hp.connect(tone); tone.connect(lp); lp.connect(out);
+    if (who === 'spark') {
+      hp.frequency.value = 150; tone.frequency.value = 3000; tone.gain.value = 3.5; tone.Q.value = 0.8; lp.frequency.value = 11000;
+      const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
+      out.gain.value = 1.15 * volume; out.connect(pan); pan.connect(this.masterIn);
+      send.gain.value = 0.1;
+    } else {
+      hp.frequency.value = 320; tone.frequency.value = 1700; tone.gain.value = 4; tone.Q.value = 0.7; lp.frequency.value = 6500;
+      out.gain.value = 1.0 * volume; out.connect(this.masterIn);
+      // the other PA horns down the hall, a beat late
+      const d = ctx.createDelay(0.3); d.delayTime.value = 0.075; const dg = ctx.createGain(); dg.gain.value = 0.28;
+      out.connect(d); d.connect(dg); dg.connect(this.masterIn);
+      send.gain.value = 0.55;
+    }
+    out.connect(send); send.connect(this.reverb.input);
+    src.start(t + 0.02);
+    this.duck(7, buf.duration + 0.2);
+    let resolve!: () => void;
+    const ended = new Promise<void>((r) => (resolve = r));
+    src.onended = () => { resolve(); setTimeout(() => { out.disconnect(); send.disconnect(); }, 3000); };
+    return { stop: () => { const n = ctx.currentTime; out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
+  }
+
   // ------------------------------------------------------------------ music / ambience
 
   startMusic(): void {

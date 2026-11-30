@@ -80,7 +80,7 @@ async function boot() {
   let paused = false;
   $('startBtn').addEventListener('click', async () => {
     game.difficulty = difficulty;
-    void audio.init(); // never block the game on audio
+    void audio.init().then(() => voice.warm()); // never block the game on audio
     $('title').classList.remove('on');
     hud.show(true);
     void lock().catch(() => {});
@@ -118,7 +118,7 @@ async function boot() {
     }
   });
   renderer.domElement.addEventListener('click', () => {
-    void audio.init(); if (game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
+    void audio.init().then(() => voice.warm()); if (game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
 
   // switching tabs mid-game pauses too (pointer lock drops), but also keep silence if the tab hides while on a menu
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.setPaused(true); else audio.setPaused(paused && game.started && !game.finished); });
@@ -147,7 +147,7 @@ async function boot() {
   // ---- debug API
   const zones = Object.fromEntries(game.level.zones.map((z) => [z.id, z]));
   (window as unknown as { __cryo: unknown }).__cryo = {
-    game, audio,
+    game, audio, voice,
     teleport(id: string) { const z = zones[id]; if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
     god(on = true) { game.player.god = on; },
     give() { for (const w of ['wrench', 'pulse', 'scatter', 'lance'] as WeaponId[]) game.weapons.give(w); game.weapons.cells = 200; game.weapons.lanceAmmo = 20; game.cards.add('cyan'); game.cards.add('amber'); game.flags.add('has_amber'); hud.cards(game.cards); },
