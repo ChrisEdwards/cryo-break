@@ -37,6 +37,8 @@ export const SCHEMA: Setting[] = [
 
   { id: 'shake', tab: 'gameplay', label: 'CAMERA SHAKE', kind: 'range', min: 0, max: 1.5, step: 0.05, def: 1, fmt: pct },
   { id: 'bob', tab: 'gameplay', label: 'HEAD BOB', kind: 'range', min: 0, max: 1.5, step: 0.05, def: 1, fmt: pct },
+  { id: 'voice', tab: 'audio', label: 'SPOKEN DIALOGUE', kind: 'toggle', def: true, hint: "Characters speak their lines aloud using your system's voices." },
+  { id: 'pace', tab: 'gameplay', label: 'DIALOGUE PACE', kind: 'choice', options: [['1.5', 'RELAXED'], ['1', 'NORMAL'], ['0.75', 'FAST']], def: '1', hint: 'How long unvoiced subtitles stay on screen. Hold TAB any time to reread the comms log.' },
   { id: 'subs', tab: 'gameplay', label: 'SUBTITLE SIZE', kind: 'choice', options: [['s', 'SMALL'], ['m', 'MEDIUM'], ['l', 'LARGE'], ['xl', 'HUGE']], def: 'm' },
   { id: 'xhair', tab: 'gameplay', label: 'CROSSHAIR', kind: 'choice', options: [['cross', 'CROSS'], ['dot', 'DOT'], ['both', 'CROSS + DOT']], def: 'cross' },
   { id: 'xcolor', tab: 'gameplay', label: 'CROSSHAIR COLOUR', kind: 'choice', options: [['#e6f5ff', 'WHITE'], ['#5fe3f0', 'CYAN'], ['#7dff6a', 'GREEN'], ['#ffe14a', 'YELLOW'], ['#ff5ad2', 'MAGENTA']], def: '#e6f5ff' },

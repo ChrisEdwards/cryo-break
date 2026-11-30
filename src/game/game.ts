@@ -12,6 +12,7 @@ import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
 import { audio } from '../audio';
+import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
 import type { Post } from '../render/post';
 
@@ -43,7 +44,7 @@ export class Game {
   enemies: Enemy[] = [];
   difficulty: Difficulty = 'veteran';
   get diff() { return T.difficulty[this.difficulty]; }
-  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false, bob: 1, doorAssist: true };
+  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false, bob: 1, doorAssist: true, pace: 1 };
   time = { now: 0, real: 0, scale: 1, slowmo: 0, hitstop: 0 };
   stats = { kills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
   flags = new Set<string>();
@@ -64,7 +65,6 @@ export class Game {
   private lockdownT = -1;
   private exitT = -1;
   private sayQueue: { who: Speaker; text: string; t: number }[] = [];
-  private sayT = 0;
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
 
@@ -422,14 +422,28 @@ export class Game {
   start() {
     this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
     this.hud.setFrost(0.85);
-    this.hud.prompt('CLICK — STRIKE THE GLASS');
-    this.say('spark', "Coolant failure on your pod. I can't stop it. You'll need to get out yourself.");
+    // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
+    this.introT = 0; this.hud.fade(1);
+    this.hud.caption(['AEGIS-9 DEEP STORAGE STATION', 'CRYO-BAY 2  ·  POD 2-07', 'CYCLE 0447  ·  03:12 STATION TIME']);
     audio.setReverb('hall'); audio.startAmbience(); audio.startMusic();
+  }
+  private introT = -1;
+  private updateIntro(dt: number) {
+    if (this.introT < 0) return;
+    const t = (this.introT += dt);
+    this.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
+    if (t > 2.4 && !this.flags.has('intro_spark')) {
+      this.flags.add('intro_spark');
+      this.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.");
+      this.say('spark', "I can't open it from out here. You'll have to break the glass yourself.");
+    }
+    if (t > 5 && !this.flags.has('awake')) this.hud.prompt('CLICK — STRIKE THE GLASS');
+    if (t > 6 || this.flags.has('awake')) { this.introT = -1; this.hud.fade(0); }
   }
   onPodBroken() {
     this.hud.prompt(''); this.hud.setFrost(0); this.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
     this.flags.add('awake');
-    this.say('lullaby', 'Pod fourteen reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
+    this.say('lullaby', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
     this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.');
   }
   onWeapon(id: WeaponId) {
@@ -548,6 +562,7 @@ export class Game {
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.projectiles.update(dt);
     this.updateWorld(dt);
+    this.updateIntro(dtReal);
     this.updateNarrative(dtReal);
     this.render_only(dtReal);
     this.input.endFrame();
@@ -769,13 +784,26 @@ export class Game {
     return pts.sort((a, b) => score(a) - score(b))[0];
   }
 
+  /**
+   * Dialogue: one line at a time. A line stays up for the longer of (a) its reading time (~15 chars/s, 3 s floor,
+   * scaled by the DIALOGUE PACE setting) and (b) the spoken voice finishing, then a short beat before the next.
+   */
+  private sayHold = 0;
   private updateNarrative(dt: number) {
+    this.hud.commsLog(this.input.down('Tab'));
+    if (this.sayHold > 0) { this.sayHold -= dt; return; }
     const s = this.sayQueue[0];
     if (!s) { this.hud.subtitle(null); return; }
-    if (s.t === 0) { this.hud.subtitle(s); audio.play(s.who === 'spark' ? 'spark_chirp' : 'lullaby_voice', { volume: 0.6 }); }
+    if (s.t === 0) {
+      this.hud.subtitle(s); this.hud.logLine(s.who, s.text);
+      audio.play(s.who === 'spark' ? 'spark_chirp' : 'lullaby_voice', { volume: 0.6 });
+      (s as typeof s & { voiced?: boolean }).voiced = voice.speak(s.who, s.text);
+    }
     s.t += dt;
-    if (s.t > 1.6 + s.text.length * 0.045) { this.sayQueue.shift(); this.sayT = 0; }
-    void this.sayT;
+    const read = Math.max(3, 1.2 + s.text.length / 15) * this.settings.pace;
+    const voiced = (s as typeof s & { voiced?: boolean }).voiced;
+    const done = voiced ? (!voice.busy && s.t > 1) || s.t > read * 2.5 : s.t > read;
+    if (done) { this.sayQueue.shift(); this.sayHold = this.sayQueue.length ? 0.35 : 0; if (!this.sayQueue.length) this.hud.subtitle(null); }
   }
 
   grade() {

@@ -59,7 +59,15 @@
   #toast.pop { animation: pop .25s ease-out; }
   #zone { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); font-size: 30px; letter-spacing: 14px; font-weight: 300; opacity: 0; transition: opacity .5s; }
   #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); font-size: 16px; letter-spacing: 6px; opacity: 0; animation: blink 1s infinite alternate; }
-  #subtitle { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); max-width: 760px; text-align: center; font-size: 19px; line-height: 1.35; background: rgba(0,0,0,.45); padding: 8px 16px; opacity: 0; transition: opacity .25s; font-family: system-ui, sans-serif; }
+  #subtitle { position: fixed; left: 50%; bottom: 118px; transform: translate(-50%, 8px); width: max-content; max-width: 780px; font-size: 20px; line-height: 1.4; background: linear-gradient(90deg, rgba(2,8,10,.82), rgba(2,8,10,.62)); padding: 10px 20px 12px 18px; opacity: 0; transition: opacity .3s, transform .3s; font-family: system-ui, sans-serif; border-left: 3px solid #5cffb4; }
+  #sub-text .rest { color: transparent; }
+  #subtitle.on { opacity: 1; transform: translate(-50%, 0); } #subtitle.lullaby { border-left-color: var(--lb); }
+  #sub-who { display: block; font-family: 'Rajdhani', 'DIN Condensed', 'Arial Narrow', sans-serif; margin-bottom: 2px; }
+  #commslog { position: fixed; left: 34px; top: 120px; width: 460px; max-height: 60vh; overflow: hidden; background: rgba(2,8,10,.8); border: 1px solid rgba(95,227,240,.2); padding: 14px 18px; opacity: 0; transition: opacity .15s; }
+  #commslog.on { opacity: 1; } #commslog .hd { font-size: 12px; letter-spacing: 5px; opacity: .6; margin-bottom: 8px; }
+  .cl { font: 14px/1.4 system-ui, sans-serif; margin: 6px 0; opacity: .9; } .cl b { font-size: 11px; letter-spacing: 3px; margin-right: 8px; color: #5cffb4; } .cl.lullaby b { color: var(--lb); }
+  #caption { position: fixed; left: 8%; bottom: 22%; font-size: 20px; letter-spacing: 6px; line-height: 1.9; font-weight: 600; color: #cfe8f2; text-shadow: 0 0 12px rgba(95,227,240,.35); opacity: 0; transition: opacity 1.2s; z-index: 3; }
+  #caption.on { opacity: 1; } #caption div:first-child { font-size: 13px; letter-spacing: 8px; opacity: .65; }
   body[data-subs=s] #subtitle { font-size: 16px; } body[data-subs=l] #subtitle { font-size: 24px; max-width: 900px; } body[data-subs=xl] #subtitle { font-size: 30px; max-width: 1050px; }
   #sub-who { font-weight: 700; letter-spacing: 3px; margin-right: 10px; font-size: 14px; } #sub-who.spark { color: #5cffb4; } #sub-who.lullaby { color: var(--lb); }
   #sticker { position: fixed; left: 50%; top: 40%; transform: translate(-50%,-50%); font-size: 46px; font-weight: 800; letter-spacing: 8px; color: #dff8ff; text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan); opacity: 0; }
@@ -150,6 +158,7 @@
   <div id="prompt"></div>
   <div id="toast"></div>
   <div id="sticker"></div>
+  <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
   <div id="subtitle"><span id="sub-who"></span><span id="sub-text"></span></div>
   <div id="vitals">
     <div id="dash"></div>
@@ -159,6 +168,7 @@
   <div id="armament"><div id="ammo">—</div><div id="weapon"></div><div id="heatwrap"><div id="heat"></div></div></div>
 </div>
 <div id="fade" class="layer"></div>
+<div id="caption"></div>
 
 <div id="title" class="screen on"><div class="panel">
   <h1>CRYO-BREAK</h1>
@@ -184,6 +194,7 @@
     <div><kbd>SHIFT</kbd></div><div>THRUSTER DASH (2 CHARGES)</div>
     <div><kbd>LEFT CLICK</kbd></div><div>FIRE / STRIKE (HOLD WRENCH TO CHARGE)</div>
     <div><kbd>1</kbd>–<kbd>4</kbd> <kbd>WHEEL</kbd></div><div>SWITCH WEAPON</div>
+    <div><kbd>TAB</kbd></div><div>HOLD FOR COMMS LOG (MISSED A LINE?)</div>
     <div><kbd>ESC</kbd></div><div>PAUSE / THIS SCREEN</div>
   </div>
   <div class="tips">A CHARGED WRENCH STRIKE FREEZES ROBOTS — SHATTER THEM FOR CHAINS · BULWARK SHIELDS BREAK AFTER ENOUGH HITS — OR FLANK THEM · HEALTH REGENERATES WHEN YOU STAY OUT OF DAMAGE</div>

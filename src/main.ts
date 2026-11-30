@@ -5,6 +5,7 @@ import { Hud } from './ui/hud';
 import { Post } from './render/post';
 import { createMaterials, createEnvironment } from './render/materials';
 import { audio } from './audio';
+import { voice } from './audio/voice';
 import { type Difficulty } from './tuning';
 import { SettingsScreen, SENS_BASE } from './ui/settings';
 import type { WeaponId } from './game/weapons';
@@ -53,6 +54,8 @@ async function boot() {
     game.settings.fov = v.fov as number; game.settings.invertY = v.invertY as boolean;
     game.settings.shake = v.shake as number; game.settings.bob = v.bob as number; game.settings.doorAssist = v.doorAssist as boolean;
     rawInput = v.raw as boolean;
+    game.settings.pace = Number(v.pace); voice.enabled = v.voice as boolean; voice.volume = v.master as number;
+    if (!voice.enabled) voice.stop();
     audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
     post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
     const ratio = Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1) * (v.scale as number);
@@ -103,7 +106,7 @@ async function boot() {
     if (!paused) $('settings').classList.remove('on');
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
     hud.show(!paused);
-    audio.setPaused(paused);
+    audio.setPaused(paused); voice.pause(paused);
     $('pause').classList.toggle('on', paused);
   });
   renderer.domElement.addEventListener('click', () => {

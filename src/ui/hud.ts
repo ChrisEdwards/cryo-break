@@ -65,12 +65,32 @@ export class Hud {
     for (const c of set) { const d = document.createElement('div'); d.className = 'card ' + c; d.textContent = c === 'cyan' ? '●' : '▲'; this.el.cards.appendChild(d); }
   }
   boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
+  private subFull = ''; private subN = 0; private subOn = false;
   subtitle(s: { who: Speaker; text: string } | null) {
-    if (!s) { this.el.sub.style.opacity = '0'; return; }
-    this.el.sub.style.opacity = '1';
+    if (!s) { if (this.subOn) { this.el.sub.classList.remove('on'); this.subOn = false; } return; }
+    this.subOn = true;
+    this.el.sub.classList.add('on');
+    this.el.sub.className = 'on ' + s.who;
     this.el.subWho.textContent = s.who === 'spark' ? 'SPARK' : 'LULLABY';
-    this.el.subWho.className = s.who;
-    this.el.subText.textContent = s.text;
+    this.subFull = s.text; this.subN = 0; this.el.subText.textContent = '';
+  }
+  private log: { who: Speaker; text: string }[] = [];
+  logLine(who: Speaker, text: string) {
+    this.log.push({ who, text }); if (this.log.length > 14) this.log.shift();
+    const el = $('commslog-list'); el.innerHTML = '';
+    for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${l.who === 'spark' ? 'SPARK' : 'LULLABY'}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
+  }
+  commsLog(show: boolean) { $('commslog').classList.toggle('on', show && this.log.length > 0); }
+  /** typed caption card (cold open) */
+  caption(lines: string[]) {
+    const c = $('caption'); c.innerHTML = ''; c.classList.add('on');
+    let delay = 0.3;
+    for (const l of lines) {
+      const d = document.createElement('div'); c.appendChild(d);
+      setTimeout(() => { let i = 0; const iv = setInterval(() => { d.textContent = l.slice(0, ++i) + (i < l.length ? '▌' : ''); if (i >= l.length) clearInterval(iv); }, 28); }, delay * 1000);
+      delay += l.length * 0.028 + 0.35;
+    }
+    setTimeout(() => c.classList.remove('on'), (delay + 2.6) * 1000);
   }
   damageFrom(from: THREE.Vector3, p: Player) {
     const d = from.clone().sub(p.pos);
@@ -106,6 +126,7 @@ export class Hud {
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
     this.updateMarkers(g);
+    if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss
     if (this.bossOn) { const prime = g.enemies.find((e) => e.type === 'prime'); if (prime) this.el.bossFill.style.width = `${(prime.hp / prime.maxHp) * 100}%`; }
     // crosshair spread
