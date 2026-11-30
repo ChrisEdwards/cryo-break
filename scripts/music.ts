@@ -21,9 +21,9 @@ const MANIFEST = join(OUT, 'manifest.json');
 const RAW = join(ROOT, 'music-raw'); // untouched takes from the API (gitignored), so re-mastering costs nothing
 const LUFS = -18; // default; each track may set its own (calm zones sit lower than combat)
 
-interface Track { seconds: number; bpm: number; lufs?: number; prompt: string }
-interface Score { model: string; global: string; tracks: Record<string, Track> }
-interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number }> }
+interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number }
+interface Score { model: string; global: string; global2: string; tracks: Record<string, Track> }
+interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number; body?: number }> }
 
 function apiKey(): string {
   if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY.trim();
@@ -35,7 +35,7 @@ function apiKey(): string {
 }
 const score = (): Score => JSON.parse(readFileSync(SCORE, 'utf8'));
 const manifest = (): Manifest => (existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { tracks: {} });
-const prompt = (s: Score, t: Track) => `${t.prompt}\n\n${s.global}`;
+const prompt = (s: Score, t: Track) => `${t.prompt}\n\n${s[t.style ?? 'global']}`;
 const sig = (s: Score, t: Track) => lineKey('spark', [s.model, t.seconds, prompt(s, t)].join('|'));
 
 function list() {
@@ -64,8 +64,7 @@ async function compose(ids: string[], force: boolean) {
           const file = `${id}.mp3`;
           mkdirSync(RAW, { recursive: true });
           writeFileSync(join(RAW, file), Buffer.from(await res.arrayBuffer()));
-          master(id);
-          m.tracks[id] = { file, sig: sig(s, t), bpm: t.bpm, seconds: t.seconds };
+          m.tracks[id] = { file, sig: sig(s, t), bpm: t.bpm, seconds: t.seconds, body: master(id) };
           writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n');
           console.log(`  ✓ ${id}`);
           break;
@@ -81,17 +80,29 @@ async function compose(ids: string[], force: boolean) {
 }
 
 /** trim leading/trailing silence and level to LUFS with a two-pass linear loudnorm (dynamics untouched) */
-function master(id: string) {
+/** returns where the track should start playing (seconds) */
+function master(id: string): number {
   const LUFS = score().tracks[id]?.lufs ?? -18;
   const raw = join(RAW, `${id}.mp3`), out = join(OUT, `${id}.mp3`);
-  if (!existsSync(raw)) { if (!existsSync(out)) return; mkdirSync(RAW, { recursive: true }); copyFileSync(out, raw); }
+  if (!existsSync(raw)) { if (!existsSync(out)) return 0; mkdirSync(RAW, { recursive: true }); copyFileSync(out, raw); }
   const trim = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse';
   const probe = spawnSync('ffmpeg', ['-hide_banner', '-i', raw, '-af', `${trim},loudnorm=I=${LUFS}:TP=-1.5:LRA=18:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
   const j = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(probe.stderr)![0]);
   const ln = `loudnorm=I=${LUFS}:TP=-1.5:LRA=18:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', `${trim},${ln}`, '-ar', '44100', '-b:a', '192k', out], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`ffmpeg failed for ${id}: ${r.stderr}`);
-  console.log(`    mastered ${id}: ${(+j.input_i).toFixed(1)} -> ${LUFS} LUFS`);
+  const body = score().tracks[id]?.startAt ?? findBody(out);
+  console.log(`    mastered ${id}: ${(+j.input_i).toFixed(1)} -> ${LUFS} LUFS, plays from ${body.toFixed(1)}s`);
+  return body;
+}
+
+/** where the track gets going: the first moment its 3 s loudness reaches within 5 LU of the whole track's (capped at 40% in) */
+function findBody(file: string): number {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'ebur128=framelog=verbose', '-f', 'null', '-'], { encoding: 'utf8' });
+  const I = +(/I:\s+(-?[\d.]+) LUFS/.exec(r.stderr.split('Summary:')[1] ?? '')?.[1] ?? -18);
+  const dur = +(/Duration: (\d+):(\d+):([\d.]+)/.exec(r.stderr) ?? []).slice(1).reduce((a, v, i) => a + +v * [3600, 60, 1][i], 0);
+  for (const m of r.stderr.matchAll(/t:\s*([\d.]+)\s+TARGET.*?S:\s*(-?[\d.]+)/g)) if (+m[2] >= I - 5) return Math.max(0, Math.min(+m[1] - 3, dur * 0.4));
+  return 0;
 }
 
 function audition() {
@@ -107,7 +118,11 @@ const main = async () => {
   if (!cmd || cmd === 'list') return list();
   if (cmd === 'compose') return compose(rest.filter((a) => !a.startsWith('--')), rest.includes('--force'));
   if (cmd === 'audition') return audition();
-  if (cmd === 'master') { for (const id of rest.length ? rest : Object.keys(score().tracks)) master(id); return; }
+  if (cmd === 'master') {
+    const m = manifest();
+    for (const id of rest.length ? rest : Object.keys(score().tracks)) { const b = master(id); if (m.tracks[id]) m.tracks[id].body = b; }
+    writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n'); return;
+  }
   console.log('usage: node scripts/music.ts list | compose [ids…] [--force] | audition');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

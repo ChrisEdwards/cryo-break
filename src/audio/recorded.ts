@@ -3,8 +3,9 @@
 //  - every zone's EXPLORE track crossfades with the COMBAT track as threat rises and falls (with hysteresis, so a
 //    single wasp doesn't flip the music back and forth);
 //  - zone changes crossfade over a few seconds; a zone you return to resumes where it left off;
-//  - tracks loop seamlessly by crossfading a second copy in from the top a few seconds before the end;
-//  - combat that has been quiet for a minute restarts from its intro instead of mid-bar.
+//  - tracks start, and loop back, at their BODY (where the music is already going: slow intros are skipped, so a
+//    zone change never fades into near-silence); loops crossfade a second copy in a few seconds before the end;
+//  - combat that has been quiet for a minute restarts from its body instead of mid-bar.
 // Audio streams through <audio> elements (decoding ~20 minutes of music to PCM would cost ~400 MB of RAM).
 import type { CueId } from './score';
 
@@ -14,7 +15,7 @@ const COMBAT_IN = 0.28, COMBAT_OUT = 0.12, COMBAT_HOLD = 6; // intensity thresho
 /** which combat track each zone's fights use (null: this cue is the whole story, e.g. the purge itself) */
 const COMBAT_FOR: Record<CueId, string | null> = { cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null };
 
-interface Manifest { tracks: Record<string, { file: string; bpm: number; seconds: number }> }
+interface Manifest { tracks: Record<string, { file: string; bpm: number; seconds: number; body?: number }> }
 
 /** one track: two media elements leapfrogging for a seamless loop, through one level-controlled gain */
 class Deck {
@@ -25,10 +26,11 @@ class Deck {
   private target = 0;
   private quietSince = -1e12;
   playing = false;
-  constructor(private ctx: AudioContext, out: AudioNode, url: string) {
+  constructor(private ctx: AudioContext, out: AudioNode, url: string, private body = 0) {
     this.level = ctx.createGain(); this.level.gain.value = 0; this.level.connect(out);
     for (let i = 0; i < 2; i++) {
       const el = new Audio(); el.src = url; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      el.addEventListener('loadedmetadata', () => { if (el.currentTime < this.body) el.currentTime = this.body; }, { once: true });
       const g = ctx.createGain(); g.gain.value = i === 0 ? 1 : 0;
       ctx.createMediaElementSource(el).connect(g); g.connect(this.level);
       this.els.push(el); this.gains.push(g);
@@ -40,7 +42,7 @@ class Deck {
     this.target = to;
     this.level.gain.setTargetAtTime(to, this.ctx.currentTime, tc);
     if (to > 0 && !this.playing) {
-      if (restart) { this.els.forEach((e) => (e.currentTime = 0)); this.cur = 0; this.gains[0].gain.value = 1; this.gains[1].gain.value = 0; }
+      if (restart) { this.els.forEach((e) => (e.currentTime = this.body)); this.cur = 0; this.gains[0].gain.value = 1; this.gains[1].gain.value = 0; }
       this.playing = true;
       void this.els[this.cur].play().catch(() => { this.playing = false; });
     }
@@ -54,7 +56,7 @@ class Deck {
     const a = this.els[this.cur];
     if (a.duration && a.currentTime > a.duration - XF) {
       const n = 1 - this.cur, b = this.els[n], t = this.ctx.currentTime;
-      b.currentTime = 0; void b.play().catch(() => {});
+      b.currentTime = this.body; void b.play().catch(() => {});
       this.gains[n].gain.cancelScheduledValues(t); this.gains[n].gain.setValueAtTime(0, t); this.gains[n].gain.linearRampToValueAtTime(1, t + XF);
       this.gains[this.cur].gain.cancelScheduledValues(t); this.gains[this.cur].gain.setValueAtTime(1, t); this.gains[this.cur].gain.linearRampToValueAtTime(0, t + XF);
       const old = a; setTimeout(() => old.pause(), XF * 1000 + 200);
@@ -90,7 +92,7 @@ export class RecordedScore {
   private deck(id: string | null): Deck | null {
     if (!id || !this.manifest?.tracks[id]) return null;
     let d = this.decks.get(id);
-    if (!d) { d = new Deck(this.ctx, this.out, this.base + this.manifest.tracks[id].file); this.decks.set(id, d); }
+    if (!d) { const t = this.manifest.tracks[id]; d = new Deck(this.ctx, this.out, this.base + t.file, t.body ?? 0); this.decks.set(id, d); }
     return d;
   }
 

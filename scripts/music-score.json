@@ -6,43 +6,50 @@
       "seconds": 120,
       "bpm": 60,
       "lufs": -21,
-      "prompt": "AWAKENING. 60 BPM, D minor, free and slow. Opens on frozen, glassy synth pads and a faint breath-like noise swell, like waking inside an iced-over pod. A slow sub-bass heartbeat pulse. A sparse crystalline bell motif of four falling notes (the station AI's theme) drifts over it, distant and cold. Gradually a low cello-like synth line and soft granular shimmer join, then thin back out to the opening ice."
+      "prompt": "AWAKENING. 60 BPM, D minor, free and slow. Opens on frozen, glassy synth pads and a faint breath-like noise swell, like waking inside an iced-over pod. A slow sub-bass heartbeat pulse. A sparse crystalline bell motif of four falling notes (the station AI's theme) drifts over it, distant and cold. Gradually a low cello-like synth line and soft granular shimmer join, then thin back out to the opening ice.",
+      "startAt": 30
     },
     "thaw": {
       "seconds": 120,
       "bpm": 90,
       "lufs": -20,
-      "prompt": "MAINTENANCE CORRIDORS. 90 BPM, D phrygian. Tense and watchful. A muted ticking analog pulse like a failing machine, a low drone, a filtered sequenced arpeggio that slowly opens up, soft hisses and metallic clicks used as percussion. Something is moving in the vents. Builds a careful layer of unease with low string tremolo, never fully releasing, then returns to the ticking pulse."
+      "prompt": "MAINTENANCE CORRIDORS. 90 BPM, D phrygian. Tense and watchful. A muted ticking analog pulse like a failing machine, a low drone, a filtered sequenced arpeggio that slowly opens up, soft hisses and metallic clicks used as percussion. Something is moving in the vents. Builds a careful layer of unease with low string tremolo, never fully releasing, then returns to the ticking pulse.",
+      "startAt": 60
     },
     "atrium": {
       "seconds": 150,
-      "bpm": 72,
-      "lufs": -19,
-      "prompt": "THE GRAND ATRIUM. 72 BPM, D minor. Vast, melancholic and awe-struck: a cathedral-sized hall of sleeping colonists in glowing pods. Slow evolving synth strings and soft wordless synthetic choir pads (no words), a deep warm sub bass, a lonely analog lead playing a long-breathed elegy built on a four-note falling motif. Distant, sparse low percussion like far-off machinery. Swells to a beautiful, sad peak in the middle, then settles back to the opening pads."
+      "bpm": 112,
+      "lufs": -17,
+      "style": "global2",
+      "prompt": "THE GRAND ATRIUM. 112 BPM, D minor, modulating up to E minor for the final third. Epic, propulsive and awe-struck: a cathedral-sized hall of thousands of sleeping colonists in glowing pods. A driving sixteenth-note synth arpeggio and pulsing bass from bar one, big tom-heavy cinematic drums, soaring synth strings and a heroic analog lead carrying a four-note falling motif, huge and exciting rather than sad."
     },
     "ward": {
       "seconds": 120,
-      "bpm": 80,
-      "lufs": -21,
-      "prompt": "MED-DECK. 80 BPM, D minor. Clinical, sterile and quietly wrong. A detuned celesta / music-box figure plays a lullaby-like four-note falling motif slightly out of tune, over cold high sine tones and a soft electronic pulse like a patient monitor. Glassy pads, sparse sub-bass, occasional unsettling reversed swells. Uneasy, intimate, never loud."
+      "bpm": 104,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "MED-DECK. 104 BPM, D minor, shifting to F minor in the middle. Tense, clinical and paranoid but driving: a fast ticking electronic pulse like a racing heart monitor, skittering glitchy percussion, a pumping sidechained bass, and an eerie detuned music-box figure playing a four-note falling lullaby motif over the groove. Nervous energy, always moving."
     },
     "cold": {
       "seconds": 120,
-      "bpm": 70,
-      "lufs": -21,
-      "prompt": "COLD STORAGE. 70 BPM, D minor. Desolate and frozen: minus sixty degrees, cranes and ice. Icy granular drones, bowed-metal scrapes and creaks, slow deep brass-like synth swells, wind-like filtered noise, a heavy slow sub pulse. Sparse, huge and lonely, with one slow rising swell of dread through the middle, then back to the frozen drone."
+      "bpm": 100,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "COLD STORAGE. 100 BPM, D minor, half-time heavy groove. Menacing and massive: minus sixty degrees, cranes and ice. Crushing half-time drums with metallic anvil hits, a grinding distorted synth bass riff, icy glittering arpeggios, down-tuned electric guitar swells. Heavy, dangerous momentum that never lets up, with a key change up a semitone for the final section."
     },
     "lift": {
       "seconds": 90,
-      "bpm": 100,
-      "lufs": -18,
-      "prompt": "THE SPIRE LIFT ASCENT. 100 BPM, D minor rising toward F major. A long upward build: a rising sequenced synth arpeggio, steadily thickening pads, a pulsing sub bass, mechanical rhythmic percussion like a lift car climbing a shaft. Hopeful but ominous, gaining momentum and height, then relaxing back to the arpeggio for a seamless loop."
+      "bpm": 120,
+      "lufs": -17,
+      "style": "global2",
+      "prompt": "THE SPIRE LIFT ASCENT. 120 BPM, D minor rising to F major. Adrenaline and lift-off: a rising driving synth arpeggio, four-on-the-floor pulse, mechanical rhythmic percussion like a lift car climbing a shaft at speed, power-chord guitar swells and soaring pads that climb and climb, triumphant and ominous."
     },
     "combat": {
       "seconds": 150,
-      "bpm": 124,
-      "lufs": -16,
-      "prompt": "COMBAT. 124 BPM, D minor. Driving, relentless action against security robots. Industrial processed percussion (no rock drum kit), a gritty distorted analog synth-bass ostinato, aggressive sequenced synth arpeggios, staccato low strings, heavy sub hits on downbeats, metallic impacts. Constant forward momentum with sections that intensify and pull back slightly, never stopping."
+      "bpm": 150,
+      "lufs": -15,
+      "style": "global2",
+      "prompt": "COMBAT. 150 BPM, D minor, modulating to E minor halfway. Ferocious industrial metal meets darksynth: heavy down-tuned palm-muted electric guitars chugging in tight riffs, pounding double-kick drums, an aggressive distorted synth bass, frantic sequenced arpeggios, stabbing brass-like synths and big impacts. Full intensity from the very first beat, relentless and fast, with harder breakdowns and blistering sections."
     },
     "purge": {
       "seconds": 150,
@@ -52,9 +59,11 @@
     },
     "aftermath": {
       "seconds": 90,
-      "bpm": 60,
-      "lufs": -21,
-      "prompt": "AFTERMATH. 60 BPM, D minor resolving to D major. Quiet, exhausted, bittersweet relief after the fight: warm soft analog pads, a slow gentle felt-piano-like synth melody echoing the four-note falling motif now resolved upward, faint embers of distorted texture fading in and out, a low heartbeat slowing down. Hopeful but heavy."
+      "bpm": 96,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "AFTERMATH. 96 BPM, D minor resolving to D major. Victory with weight: the boss is dead and the lift is open. A steady confident groove, warm driving synth bass, a big uplifting analog lead playing a four-note motif now resolved upward, punchy drums, shimmering arpeggios. Bittersweet but energised and triumphant, heading for the exit at pace."
     }
-  }
+  },
+  "global2": "Original high-energy score for a fast, intense science-fiction action shooter set aboard a frozen deep-space cryogenic station run by a cold, controlling AI. Instrumental only. Starts IMMEDIATELY at full groove and full tempo from the very first second: no slow intro, no ambient build-up, no fade-in, no sparse opening. Constant rhythmic drive and forward momentum throughout, punchy modern drums, pumping sidechained synth bass, aggressive analog synthesizers and arpeggios, cinematic hits. Evolves every 20 to 30 seconds with new sections and at least one key change, never static. Big, polished, loud modern game-soundtrack production, wide stereo. Seamless loop: ends at full energy and flows back into the opening, no fade-out, no final hit. Avoid: slow tempo, sleepy, ambient drone, meditative, lo-fi, vocals, lyrics, cheesy chiptune, comedic."
 }

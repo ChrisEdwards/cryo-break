@@ -4,55 +4,64 @@
    "file": "cryobay.mp3",
    "sig": "9d5b44d6",
    "bpm": 60,
-   "seconds": 120
+   "seconds": 120,
+   "body": 30
   },
   "thaw": {
    "file": "thaw.mp3",
    "sig": "6401a903",
    "bpm": 90,
-   "seconds": 120
+   "seconds": 120,
+   "body": 60
   },
   "atrium": {
    "file": "atrium.mp3",
-   "sig": "21dfa21a",
-   "bpm": 72,
-   "seconds": 150
+   "sig": "25738bfe",
+   "bpm": 112,
+   "seconds": 150,
+   "body": 0
   },
   "ward": {
    "file": "ward.mp3",
-   "sig": "cf1ba99d",
-   "bpm": 80,
-   "seconds": 120
+   "sig": "afb6d441",
+   "bpm": 104,
+   "seconds": 120,
+   "body": 0
   },
   "cold": {
    "file": "cold.mp3",
-   "sig": "c436235d",
-   "bpm": 70,
-   "seconds": 120
+   "sig": "76ba14e1",
+   "bpm": 100,
+   "seconds": 120,
+   "body": 0
   },
   "lift": {
    "file": "lift.mp3",
-   "sig": "34fb8f65",
-   "bpm": 100,
-   "seconds": 90
+   "sig": "f482eebd",
+   "bpm": 120,
+   "seconds": 90,
+   "body": 0
   },
   "combat": {
    "file": "combat.mp3",
-   "sig": "64178492",
-   "bpm": 124,
-   "seconds": 150
+   "sig": "5507407f",
+   "bpm": 150,
+   "seconds": 150,
+   "body": 0
   },
   "purge": {
    "file": "purge.mp3",
    "sig": "58501a6d",
    "bpm": 140,
-   "seconds": 150
+   "seconds": 150,
+   "body": 0
   },
   "aftermath": {
    "file": "aftermath.mp3",
-   "sig": "8f079f4c",
-   "bpm": 60,
-   "seconds": 90
+   "sig": "2bbedde8",
+   "bpm": 96,
+   "seconds": 90,
+   "body": 0
   }
  }
 }
