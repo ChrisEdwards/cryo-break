@@ -121,7 +121,7 @@ class SparkSystem {
 }
 
 // ---------- Physical debris ----------
-interface Debris { mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; settled: number; emissiveFade?: THREE.MeshStandardMaterial }
+interface Debris { mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; settled: number; life: number; die: number; scale0: THREE.Vector3 }
 
 // ---------- Light pool ----------
 interface PooledLight { light: THREE.PointLight; life: number; max: number; peak: number }
@@ -228,39 +228,68 @@ export class FX {
     this.addTrauma(0.25);
   }
 
+  /**
+   * Dead machinery must not keep glowing: every material on a wreck becomes 'scrap' — dull, darker, no energy shader —
+   * that starts ember-hot where it tore and cools to black in a couple of seconds.
+   */
+  private cooling: { mat: THREE.MeshStandardMaterial; t: number; max: number; k: number }[] = [];
+  private scrapify(src: THREE.Material | THREE.Material[], cache: Map<THREE.Material, THREE.Material>): THREE.Material {
+    const m0 = Array.isArray(src) ? src[0] : src;
+    if (m0 === this.iceMat || m0 === this.glassMat) return m0;
+    let out = cache.get(m0);
+    if (out) return out;
+    const sm = m0 as THREE.MeshStandardMaterial;
+    const base = sm.color ? sm.color.clone() : new THREE.Color(0.2, 0.2, 0.22);
+    const glowing = (sm.emissiveIntensity ?? 0) > 0.05 && sm.emissive && sm.emissive.getHex() !== 0 || (m0 as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+    if (glowing) base.setRGB(0.05, 0.05, 0.055); // burnt-out lights and cells go dark
+    const mat = new THREE.MeshStandardMaterial({
+      color: base.multiplyScalar(0.55), map: sm.map ?? null, normalMap: sm.normalMap ?? null, roughnessMap: sm.roughnessMap ?? null,
+      roughness: Math.min(1, (sm.roughness ?? 0.6) + 0.25), metalness: sm.metalness ?? 0.6,
+      emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0,
+    });
+    this.cooling.push({ mat, t: 0, max: rnd(1.6, 2.8), k: glowing ? 1.2 : 0.7 });
+    cache.set(m0, mat); out = mat;
+    return out;
+  }
+
   /** Turn an object hierarchy's meshes into flying physical debris. */
   breakApart(root: THREE.Object3D, origin: THREE.Vector3, force: number, extraMat?: THREE.Material) {
     root.updateMatrixWorld(true);
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noDebris) meshes.push(o as THREE.Mesh); });
+    const cache = new Map<THREE.Material, THREE.Material>();
     for (const m of meshes) {
       const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
       m.matrixWorld.decompose(wp, wq, ws);
-      const clone = new THREE.Mesh(m.geometry, extraMat && Math.random() < 0.35 ? extraMat : m.material);
+      const clone = new THREE.Mesh(m.geometry, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.material, cache));
       clone.position.copy(wp); clone.quaternion.copy(wq); clone.scale.copy(ws);
       clone.castShadow = true;
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(ws);
       const dir = wp.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
-      this.addDebris(clone, size, dir.multiplyScalar(force * rnd(0.6, 1.3)));
+      this.addDebris(clone, size, dir.multiplyScalar(force * rnd(0.6, 1.3)), rnd(13, 19));
     }
     root.removeFromParent();
   }
 
   shards(p: THREE.Vector3, count: number, mat: THREE.Material, scale: number, force: number, spread = 1) {
+    const cache = new Map<THREE.Material, THREE.Material>();
+    const sm = mat as THREE.MeshStandardMaterial, hot = sm.emissiveIntensity > 0.05 && mat !== this.iceMat && mat !== this.glassMat;
+    const use = hot ? this.scrapify(mat, cache) : mat; // glowing fragments (e.g. boss shield segments) cool too
+    const life = mat === this.iceMat || mat === this.glassMat ? [6, 10] : [10, 16];
     for (let i = 0; i < count; i++) {
       const g = this.shardGeos[i % this.shardGeos.length];
-      const m = new THREE.Mesh(g, mat);
+      const m = new THREE.Mesh(g, use);
       const s = scale * rnd(0.35, 1.1);
       m.scale.setScalar(s);
       m.position.set(p.x + rnd(-0.4, 0.4) * spread, p.y + rnd(-0.5, 0.5) * spread, p.z + rnd(-0.4, 0.4) * spread);
       m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
       const v = new THREE.Vector3(rnd(-1, 1), rnd(-0.1, 1.2), rnd(-1, 1)).normalize().multiplyScalar(force * rnd(0.4, 1.3));
-      this.addDebris(m, new THREE.Vector3(s, s, s).multiplyScalar(1.2), v);
+      this.addDebris(m, new THREE.Vector3(s, s, s).multiplyScalar(1.2), v, rnd(life[0], life[1]));
     }
   }
 
-  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3) {
+  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15) {
     this.scene.add(mesh);
     const hx = Math.max(0.03, size.x / 2), hy = Math.max(0.03, size.y / 2), hz = Math.max(0.03, size.z / 2);
     const bd = RAPIER.RigidBodyDesc.dynamic()
@@ -271,7 +300,7 @@ export class FX {
       .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(vel.length() > 12);
     const body = this.physics.world.createRigidBody(bd);
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
-    this.debris.push({ mesh, body, age: 0, settled: 0 });
+    this.debris.push({ mesh, body, age: 0, settled: 0, life, die: -1, scale0: mesh.scale.clone() });
     // budget: oldest active debris gets frozen to static, oldest static gets removed
     let active = 0;
     for (const d of this.debris) if (d.body) active++;
@@ -286,13 +315,39 @@ export class FX {
       if (l.life > 0) { l.life -= dt; const t = Math.max(0, l.life / l.max); l.light.intensity = l.peak * t * t; }
       else l.light.intensity = 0;
     }
-    for (const d of this.debris) {
-      if (!d.body) continue;
+    // wrecks cool from ember-orange to black
+    for (let i = this.cooling.length - 1; i >= 0; i--) {
+      const c = this.cooling[i]; c.t += dt;
+      const k = Math.max(0, 1 - c.t / c.max);
+      c.mat.emissiveIntensity = k * k * c.k;
+      c.mat.emissive.setRGB(1, 0.18 + 0.25 * k, 0.03 * k);
+      if (k <= 0) { c.mat.emissiveIntensity = 0; this.cooling.splice(i, 1); }
+    }
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
       d.age += dt;
-      const t = d.body.translation(), r = d.body.rotation();
-      d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
-      if (t.y < -60) { this.freezeDebris(d); d.mesh.visible = false; continue; }
-      if (d.body.isSleeping() || d.age > 10) this.freezeDebris(d);
+      if (d.body) {
+        const t = d.body.translation(), r = d.body.rotation();
+        d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+        if (t.y < -60) { this.freezeDebris(d); d.mesh.visible = false; }
+        else if (d.body.isSleeping() || d.age > 10) this.freezeDebris(d);
+      }
+      // end of life: crumble — shrink and sink with a last ember and a wisp of smoke, then go
+      if (d.die < 0 && d.age > d.life) {
+        d.die = 0;
+        this.freezeDebris(d);
+        if (d.mesh.visible) {
+          const p = d.mesh.position;
+          if (Math.random() < 0.5) this.sparks.spawn(p, new THREE.Vector3(rnd(-0.5, 0.5), rnd(0.5, 1.5), rnd(-0.5, 0.5)), new THREE.Color(1, 0.45, 0.15), rnd(0.3, 0.6), p.y - 0.2);
+          this.smoke.spawn(p, new THREE.Vector3(0, 0.4, 0), new THREE.Color(0.2, 0.19, 0.18), Math.min(0.6, d.scale0.x * 0.8 + 0.05), rnd(0.8, 1.4), -0.3, 1, 0.3, 0.25);
+        }
+      }
+      if (d.die >= 0) {
+        d.die += dt;
+        const k = Math.max(0, 1 - d.die / 1.1);
+        d.mesh.scale.copy(d.scale0).multiplyScalar(k); d.mesh.position.y -= dt * 0.06;
+        if (k <= 0) { d.mesh.removeFromParent(); this.debris.splice(i, 1); }
+      }
     }
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
     this.fovPunch *= Math.max(0, 1 - dt * 8);

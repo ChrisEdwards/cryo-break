@@ -1,5 +1,5 @@
 - [ ] The atrium neon highlights are too bright. Tone them down. Its too bright. Shoudl be dimmer.
-- [ ] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
+- [x] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
 - [ ] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
 - [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.
 - [ ] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
@@ -8,7 +8,7 @@
 - [ ] The space should have varying props arond it to tell the story. Computer terminals, and chairs. make it a believable space for a space station. 
 - [ ] Not all spaces shoudl be dark and black. Maybe this is for other levels, but we need other types/colors of rooms. The levels shoudl have purpose. The stuff in them should tell the story of that purpose.
 - [x] The game is nice, but its not as playable as some first person shooters I have played. Reserach how to make them very playable. Is it mouse accelleration? Is it something else? Not sure. I overshoot when I mouse. I miss doors I mean to go through. I think there is some secret sauce we are missing.
-- [ ] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
+- [x] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
 - [ ] The game has too much neon and not enough other kinds of lighting. All lights are super bright...white or neon. i thinkwe need variation.
 - [ ] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
 - [x] The pause screen should not play the music. It shoudl mute.
