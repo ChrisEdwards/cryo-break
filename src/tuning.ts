@@ -21,8 +21,9 @@ export const T = {
     shieldAbsorb: 2 / 3,
     regenDelay: 4, // seconds without taking damage before health starts regenerating
     regenRate: 5, // health per second once regenerating
-    fov: 100,
-    sensitivity: 0.0022,
+    fov: 100, // HORIZONTAL degrees (converted to three.js vertical FOV per aspect ratio)
+    sensitivity: 0.0009, // radians per mouse count at 1.0x (~25 cm/360° at 800 DPI, a typical shooter default)
+    doorAssist: 5, // m/s of sideways nudge that funnels you through a doorway you're running at slightly off-centre
   },
   combat: {
     hitstopKill: 0.035,

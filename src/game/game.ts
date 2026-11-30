@@ -7,6 +7,7 @@ import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
+import { doorFunnel } from './assist';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
@@ -42,7 +43,7 @@ export class Game {
   enemies: Enemy[] = [];
   difficulty: Difficulty = 'veteran';
   get diff() { return T.difficulty[this.difficulty]; }
-  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1 };
+  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false };
   time = { now: 0, real: 0, scale: 1, slowmo: 0, hitstop: 0 };
   stats = { kills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
   flags = new Set<string>();
@@ -482,6 +483,10 @@ export class Game {
     this.hud.setFrost(0);
   }
 
+  doorFunnel(pos: THREE.Vector3, vel: THREE.Vector3) {
+    return doorFunnel(this.doors.map((d) => ({ axis: d.def.axis, base: d.base, open: d.open, halfWidth: (d.def.axis === 'x' ? d.def.size[0] : d.def.size[2]) / 2 })), pos, vel, T.player.radius, T.player.doorAssist);
+  }
+
   /** pause-menu RESTART CHECKPOINT: back to the last checkpoint at full health (not counted as a death) */
   restartCheckpoint() {
     if (!this.started || this.finished) return;
@@ -525,6 +530,7 @@ export class Game {
   update(rawDt: number) {
     const dtReal = Math.min(rawDt, 1 / 20);
     this.time.real += dtReal;
+    if (this.started && this.inputEnabled) this.player.look(this.input);
     if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);

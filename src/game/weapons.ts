@@ -127,7 +127,7 @@ export class Weapons {
 
     // view model motion: sway (mouse), bob (walk), recoil (springs), switch
     const p = g.player;
-    this.rot.x.x += input.mouseDY * 0.00025; this.rot.x.y += input.mouseDX * 0.00025;
+    this.rot.x.x += input.lookDY * 0.00025; this.rot.x.y += input.lookDX * 0.00025;
     this.pos.step(dt); this.rot.step(dt);
     const sp = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 11) * (p.grounded ? 1 : 0.2);
     const bx = Math.sin(p.bobPhase * 0.7) * 0.012 * sp, by = -Math.abs(Math.cos(p.bobPhase * 0.7)) * 0.01 * sp;

@@ -49,18 +49,24 @@ async function boot() {
   $('vmusic').addEventListener('input', (e) => audio.setVolumes({ music: Number((e.target as HTMLInputElement).value) }));
   $('vsfx').addEventListener('input', (e) => audio.setVolumes({ sfx: Number((e.target as HTMLInputElement).value) }));
 
-  const lock = () => renderer.domElement.requestPointerLock();
+  // raw mouse input (bypasses OS pointer acceleration) where the browser supports it; fall back silently
+  const lock = () => {
+    const el = renderer.domElement as HTMLCanvasElement & { requestPointerLock(o?: { unadjustedMovement?: boolean }): Promise<void> | void };
+    const r = el.requestPointerLock({ unadjustedMovement: true });
+    if (r && 'catch' in r) return r.catch(() => el.requestPointerLock());
+    return Promise.resolve();
+  };
   let paused = false;
   $('startBtn').addEventListener('click', async () => {
     game.difficulty = difficulty;
     void audio.init(); // never block the game on audio
     $('title').classList.remove('on');
     hud.show(true);
-    lock();
+    void lock().catch(() => {});
     game.start();
   });
   // pointer lock can be refused for ~1 s after Esc (browser rule): say so instead of silently doing nothing
-  const lock2 = () => { const r = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { $('relock').style.opacity = '.8'; }); };
+  const lock2 = () => { void lock().catch(() => { $('relock').style.opacity = '.8'; }); };
   $('resumeBtn').addEventListener('click', lock2);
   // two-step confirm for anything that throws progress away
   const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {
@@ -84,7 +90,7 @@ async function boot() {
     $('pause').classList.toggle('on', paused);
   });
   renderer.domElement.addEventListener('click', () => {
-    void audio.init(); if (game.started && !game.finished && !document.pointerLockElement) lock(); });
+    void audio.init(); if (game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
 
   // switching tabs mid-game pauses too (pointer lock drops), but also keep silence if the tab hides while on a menu
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.setPaused(true); else audio.setPaused(paused && game.started && !game.finished); });

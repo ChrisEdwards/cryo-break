@@ -13,10 +13,18 @@ export class Input {
   wheel = 0;
   pressed = new Set<string>();
   locked = false;
+  private avg = 4;
   constructor(el: HTMLElement) {
     addEventListener('keydown', (e) => { if (!this.keys.has(e.code)) this.pressed.add(e.code); this.keys.add(e.code); if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('mousemove', (e) => { if (this.locked) { this.mouseDX += e.movementX; this.mouseDY += e.movementY; } });
+    addEventListener('mousemove', (e) => {
+      if (!this.locked) return;
+      // Chrome occasionally reports a bogus huge jump under pointer lock (esp. right after locking): drop outliers
+      const m = Math.abs(e.movementX) + Math.abs(e.movementY);
+      if (m > 250 && m > this.avg * 12) return;
+      this.avg += (m - this.avg) * 0.1;
+      this.mouseDX += e.movementX; this.mouseDY += e.movementY;
+    });
     addEventListener('mousedown', (e) => { if (!this.locked) return; if (e.button === 0) { this.fire = true; this.firePressed = true; } if (e.button === 2) this.fire2 = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.fire = false; if (e.button === 2) this.fire2 = false; });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
@@ -26,6 +34,9 @@ export class Input {
   down(c: string) { return this.keys.has(c); }
   hit(c: string) { return this.pressed.has(c); }
   endFrame() { this.pressed.clear(); this.firePressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
+  /** take the accumulated mouse motion (consumed once, every rendered frame) */
+  takeLook() { const r = [this.mouseDX, this.mouseDY]; this.mouseDX = 0; this.mouseDY = 0; return r; }
+  lookDX = 0; lookDY = 0; // last frame's applied look, for weapon sway
 }
 
 export class Player {
@@ -107,13 +118,19 @@ export class Player {
     if (this.health <= 0) { this.health = 0; this.g.playerDied(); }
   }
 
+  /** Mouse look runs every rendered frame, independent of game time: hitstop/slow-mo never freeze or batch up your aim. */
+  look(input: Input) {
+    const [dx, dy] = input.takeLook();
+    input.lookDX = dx; input.lookDY = dy;
+    if (this.dead) return;
+    const s = this.g.settings, sens = s.sensitivity;
+    this.yaw -= dx * sens;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens * (s.invertY ? -1 : 1), -1.5, 1.5);
+  }
+
   update(dt: number, input: Input) {
     if (this.dead) return;
     const P = T.player;
-    // look
-    const sens = this.g.settings.sensitivity;
-    this.yaw -= input.mouseDX * sens;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - input.mouseDY * sens, -1.5, 1.5);
 
     if (this.mantle) {
       this.mantle.t += dt / 0.2;
@@ -189,6 +206,7 @@ export class Player {
 
     // move with KCC
     const desired = this.vel.clone().multiplyScalar(dt);
+    if (this.dashTime <= 0 && !this.launched) desired.add(this.g.doorFunnel(this.pos, this.vel).multiplyScalar(dt));
     // on a slope, travel along the surface so the slope doesn't clip your ground speed (same pace up a ramp as on the flat)
     if (this.grounded && this.dashTime <= 0 && !this.launched) {
       desired.y = Math.max(desired.y, 0); // snap-to-ground keeps you glued; a downward nudge would slide you down a ramp when pressed against a wall
@@ -266,7 +284,9 @@ export class Player {
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
       this.roll + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
-    cam.fov = this.g.settings.fov + this.fovKick + this.g.fx.fovPunch;
+    // settings.fov is horizontal (what players expect); three.js wants vertical
+    const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));
+    cam.fov = vfov + (this.fovKick + this.g.fx.fovPunch) * 0.7;
     cam.updateProjectionMatrix();
   }
 }
