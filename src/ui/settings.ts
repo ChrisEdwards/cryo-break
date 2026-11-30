@@ -30,6 +30,7 @@ export const SCHEMA: Setting[] = [
   { id: 'grain', tab: 'video', label: 'FILM GRAIN', kind: 'toggle', def: true },
   { id: 'aberration', tab: 'video', label: 'DAMAGE LENS DISTORTION', kind: 'toggle', def: true },
   { id: 'fps', tab: 'video', label: 'SHOW FPS', kind: 'toggle', def: false },
+  { id: 'hud', tab: 'video', label: 'HUD SIZE', kind: 'range', min: 0.7, max: 1.4, step: 0.05, def: 1, fmt: pct },
 
   { id: 'master', tab: 'audio', label: 'MASTER VOLUME', kind: 'range', min: 0, max: 1, step: 0.01, def: 1, fmt: pct },
   { id: 'music', tab: 'audio', label: 'MUSIC', kind: 'range', min: 0, max: 1, step: 0.01, def: 0.8, fmt: pct },

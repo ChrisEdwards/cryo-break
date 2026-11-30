@@ -33,29 +33,60 @@
   .hm.kill::before, .hm.kill::after { background: #ff5040; }
   .hm.cryo { width: 52px; height: 52px; } .hm.cryo::before { left: 25px; height: 52px; background: var(--cyan); } .hm.cryo::after { top: 25px; width: 52px; background: var(--cyan); }
   .hm.blocked::before, .hm.blocked::after { background: #777; }
-  /* bars */
-  #vitals { position: fixed; left: 34px; bottom: 30px; width: 300px; transform: perspective(600px) rotateY(8deg); transform-origin: left; }
-  .row { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-weight: 700; letter-spacing: 2px; font-size: 13px; }
-  .row label { width: 38px; opacity: .7; }
-  .bar { position: relative; flex: 1; height: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); clip-path: polygon(0 0,100% 0,97% 100%,0 100%); }
-  .bar > div { position: absolute; left: 0; top: 0; bottom: 0; transition: width .08s; }
-  #hp-lag { background: rgba(255,255,255,.55); } #hp-fill { background: linear-gradient(90deg,#d8ecf5,#fff); box-shadow: 0 0 12px rgba(255,255,255,.5); }
-  #hp-fill.low { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  /* ---- HUD plates: backed + blurred so the readouts stay legible over any scene ---- */
+  #hud { --hud: 1; }
+  .plate { position: fixed; bottom: 26px; padding: 12px 16px 12px; background: linear-gradient(180deg, rgba(6,12,18,.42), rgba(4,8,12,.72)); backdrop-filter: blur(7px) saturate(1.2); -webkit-backdrop-filter: blur(7px);
+    border: 1px solid rgba(170,215,240,.16); clip-path: polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .plate::before { content: ''; position: absolute; left: 0; top: 0; width: 14px; height: 2px; background: rgba(170,215,240,.5); transform: rotate(-45deg) translate(-5px,4px); }
+  #vitals { left: 26px; width: 340px; transform: scale(var(--hud)); transform-origin: left bottom; }
+  #armament { right: 26px; min-width: 330px; text-align: right; transform: scale(var(--hud)); transform-origin: right bottom; }
+  .vrow { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 2px; }
+  .vrow + .vrow { margin-top: 8px; }
+  .ic { width: 26px; height: 26px; display: grid; place-items: center; font-size: 20px; line-height: 1; color: var(--hpc, #e8f6ff); text-shadow: 0 0 10px currentColor; }
+  .big { width: 64px; font-size: 38px; line-height: .9; font-variant-numeric: tabular-nums; color: var(--hpc, #f2fbff); text-shadow: 0 0 12px rgba(0,0,0,.9), 0 0 14px var(--hpg, rgba(170,230,255,.45)); }
+  .mid { width: 64px; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; color: #bcd8ff; text-shadow: 0 0 10px rgba(63,136,255,.6); }
+  .segbar { position: relative; flex: 1; height: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.22); clip-path: polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%); }
+  .segbar.thin { height: 9px; }
+  .segbar > div { position: absolute; left: 0; top: 0; bottom: 0; transition: width .08s; }
+  .segbar .ticks { right: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(4,8,12,.85) calc(10% - 2px) 10%); }
+  #hp-lag { background: rgba(255,240,220,.5); }
+  #hp-fill { background: linear-gradient(90deg, var(--hpc2, #9fe8ff), var(--hpc, #f2fbff)); box-shadow: 0 0 14px var(--hpg, rgba(170,230,255,.5)); }
+  #hp-fill.low { animation: blink .45s infinite alternate; }
+  #sh-fill { background: linear-gradient(90deg,#3f88ff,var(--lb)); box-shadow: 0 0 12px #3f88ff; }
+  .vrow.sh { transition: opacity .3s; } .vrow.sh.off { opacity: .28; }
+  .vrow.dashrow { margin-top: 10px; font-size: 12px; } .vrow.dashrow label { opacity: .65; width: 36px; }
+  #dash { display: flex; gap: 6px; }
+  #dash i { position: relative; display: block; width: 46px; height: 8px; border: 1px solid rgba(95,227,240,.55); background: rgba(95,227,240,.08); overflow: hidden; transform: skewX(-20deg); }
+  #dash i b { position: absolute; inset: 0; width: 0; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  #dash i.full b { width: 100%; }
+  #dash i.fill b { background: rgba(95,227,240,.5); box-shadow: none; }
+  .hint { opacity: .4 !important; font-size: 10px; letter-spacing: 3px; margin-left: auto; width: auto !important; }
   #crit { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 14px; font-weight: 800; letter-spacing: 10px; color: #ff4050; text-shadow: 0 0 12px rgba(255,40,60,.8); opacity: 0; }
   #hud.critical #crit { opacity: 1; animation: blink .45s infinite alternate; }
-  #hud.critical #hp-num { color: #ff4050; animation: blink .45s infinite alternate; }
-  #sh-fill { background: linear-gradient(90deg,#3f88ff,var(--lb)); box-shadow: 0 0 12px #3f88ff; }
-  .num { width: 44px; text-align: right; font-size: 22px; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(160,220,255,.5); }
-  #dash { font-size: 14px; letter-spacing: 3px; color: var(--cyan); margin-left: 48px; } #dash span { opacity: .3; }
-  #armament { position: fixed; right: 40px; bottom: 30px; text-align: right; transform: perspective(600px) rotateY(-8deg); transform-origin: right; }
-  #ammo { font-size: 54px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(95,227,240,.55); }
-  #weapon { font-size: 13px; letter-spacing: 4px; opacity: .75; margin-top: 4px; }
-  #heatwrap { width: 160px; height: 4px; background: rgba(255,255,255,.08); margin: 6px 0 0 auto; }
-  #heat { height: 100%; width: 0; background: var(--amber); } #heat.over { background: var(--red); animation: blink .1s infinite; }
+  #hud.critical #hp-num { animation: blink .45s infinite alternate; }
+  /* weapon slots: what you own (bright), what you hold (framed), what you haven't found (dim) */
+  #slots { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 10px; transition: opacity .4s; opacity: .62; }
+  #slots.flash { opacity: 1; }
+  .slot { position: relative; width: 74px; height: 38px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.03); display: grid; place-items: center; transition: all .15s; }
+  .slot svg { width: 60px; height: 24px; fill: rgba(220,240,255,.85); }
+  .slot .k { position: absolute; left: 4px; top: 2px; font-size: 10px; font-weight: 800; opacity: .7; }
+  .slot.none svg { fill: rgba(255,255,255,.12); } .slot.none .k { opacity: .25; }
+  .slot.cur { border-color: var(--cyan); background: rgba(95,227,240,.14); box-shadow: 0 0 14px rgba(95,227,240,.35), inset 0 0 10px rgba(95,227,240,.2); }
+  .slot.cur svg { fill: #fff; filter: drop-shadow(0 0 4px var(--cyan)); }
+  .slot.dry svg { fill: rgba(255,90,80,.7); }
+  .arow { display: flex; align-items: flex-end; justify-content: flex-end; gap: 12px; }
+  #ammo { font-size: 58px; font-weight: 700; line-height: .82; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(0,0,0,.9), 0 0 16px rgba(95,227,240,.5); }
+  .ammocol { text-align: left; padding-bottom: 2px; }
+  #ammo-unit { font-size: 12px; letter-spacing: 3px; opacity: .65; font-weight: 700; }
+  #weapon { font-size: 15px; letter-spacing: 3px; font-weight: 800; margin-top: 2px; color: #dff6ff; }
+  #heatwrap { position: relative; width: 100%; height: 8px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); margin-top: 10px; display: none; }
+  #armament[data-w=pulse] #heatwrap { display: block; }
+  #heatwrap span { position: absolute; right: 0; top: -15px; font-size: 10px; letter-spacing: 3px; opacity: .5; }
+  #heat { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), #ff5020); box-shadow: 0 0 10px rgba(255,120,40,.6); } #heat.over { background: var(--red); animation: blink .1s infinite; }
   #armament[data-st=low] #ammo { color: var(--amber); text-shadow: 0 0 14px rgba(255,160,48,.7); }
-  #armament[data-st=low] #ammo::after { content: ' LOW'; font-size: 16px; letter-spacing: 3px; }
+  #armament[data-st=low] #ammo-unit::after { content: ' · LOW'; color: var(--amber); opacity: 1; }
   #armament[data-st=empty] #ammo { color: var(--red); text-shadow: 0 0 14px rgba(255,43,58,.8); animation: blink .25s infinite alternate; }
-  #armament[data-st=empty] #ammo::after { content: ' EMPTY'; font-size: 16px; letter-spacing: 3px; }
+  #armament[data-st=empty] #ammo-unit::after { content: ' · EMPTY'; color: var(--red); }
   #heatring { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; opacity: 0; transition: opacity .2s; --h: 0;
     background: conic-gradient(from 200deg, var(--amber) 0 calc(var(--h) * 140deg), rgba(255,255,255,.12) calc(var(--h) * 140deg) 140deg, transparent 140deg);
     -webkit-mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); }
@@ -194,12 +225,12 @@
   <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
   <div id="subtitle"><span id="sub-who"></span><span id="sub-text"></span></div>
   <div id="crit">VITALS CRITICAL — GET TO COVER</div>
-  <div id="vitals">
-    <div id="dash"></div>
-    <div class="row"><label>SHLD</label><div class="bar"><div id="sh-fill"></div></div><span class="num" id="sh-num">000</span></div>
-    <div class="row"><label>HLTH</label><div class="bar"><div id="hp-lag"></div><div id="hp-fill"></div></div><span class="num" id="hp-num">100</span></div>
+  <div id="vitals" class="plate">
+    <div class="vrow hp"><div class="ic">✚</div><div class="big" id="hp-num">100</div><div class="segbar"><div id="hp-lag"></div><div id="hp-fill"></div><div class="ticks"></div></div></div>
+    <div class="vrow sh off"><div class="ic" style="color:#8fb8ff;font-size:17px">⬢</div><div class="mid" id="sh-num">0</div><div class="segbar thin"><div id="sh-fill"></div><div class="ticks"></div></div></div>
+    <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint">SHIFT</label></div>
   </div>
-  <div id="armament"><div id="ammo">—</div><div id="weapon"></div><div id="heatwrap"><div id="heat"></div></div></div>
+  <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span>HEAT</span><div id="heat"></div></div></div>
 </div>
 <div id="fade" class="layer"></div>
 <div id="caption"></div>

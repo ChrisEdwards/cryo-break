@@ -4,6 +4,7 @@ import type { Card } from '../game/level';
 import { KEYS } from '../game/keys';
 import type { Player } from '../game/player';
 import * as THREE from 'three';
+import { T } from '../tuning';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -52,7 +53,9 @@ export class Hud {
   }
 
   show(on: boolean) { this.el.hudRoot.style.display = on ? 'block' : 'none'; }
-  weapon(name: string) { this.el.weapon.textContent = name; }
+  private slotT = 0;
+  /** weapon switched: name under the ammo, and the slot strip brightens for a moment so you see what you carry */
+  weapon(name: string) { this.el.weapon.textContent = name; this.slotT = 2; }
   toast(text: string, t: number) { this.el.toast.textContent = text; this.toastT = t; this.el.toast.style.opacity = '1'; this.el.toast.classList.remove('pop'); void this.el.toast.offsetWidth; this.el.toast.classList.add('pop'); }
   prompt(text: string) { this.el.prompt.textContent = text; this.el.prompt.style.opacity = text ? '1' : '0'; }
   setFrost(v: number) { this.frostTarget = v; }
@@ -149,14 +152,34 @@ export class Hud {
   update(g: Game, dt: number) {
     const p = g.player, w = g.weapons;
     const hp = Math.max(0, p.health);
-    this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp)).padStart(3, '0');
+    this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp));
+    // health colour: cool white when healthy, amber when hurt, red when critical
+    const vit = this.el.hudRoot.querySelector('#vitals') as HTMLElement;
+    const [c1, c2, gl] = hp > 60 ? ['#f2fbff', '#9fe8ff', 'rgba(170,230,255,.5)'] : hp > 30 ? ['#ffd27a', '#ff9a30', 'rgba(255,160,48,.55)'] : ['#ff5a5a', '#ff2b3a', 'rgba(255,43,58,.7)'];
+    vit.style.setProperty('--hpc', c1); vit.style.setProperty('--hpc2', c2); vit.style.setProperty('--hpg', gl);
+    (this.el.sh.closest('.vrow') as HTMLElement).classList.toggle('off', p.shield <= 0.5);
     this.hpLagV = Math.max(hp, this.hpLagV - dt * 40); this.el.hpLag.style.width = `${this.hpLagV}%`;
-    this.el.sh.style.width = `${Math.min(100, p.shield)}%`; this.el.shNum.textContent = String(Math.ceil(p.shield)).padStart(3, '0');
+    this.el.sh.style.width = `${Math.min(100, p.shield)}%`; this.el.shNum.textContent = String(Math.ceil(p.shield));
     this.el.hp.classList.toggle('low', hp < 30);
-    this.el.ammo.textContent = w.ammoText();
+    this.el.ammo.textContent = w.current === 'wrench' ? '∞' : w.ammoText();
+    const arm = $('armament'); if (arm.dataset.w !== (w.current ?? '')) arm.dataset.w = w.current ?? '';
+    $('ammo-unit').textContent = w.current === 'wrench' ? 'MELEE · HOLD TO CHARGE' : w.current === 'scatter' ? 'SHELLS' : w.current === 'lance' ? 'LANCE ROUNDS' : w.current ? 'CELLS' : '';
+    this.slotT -= dt; $('slots').classList.toggle('flash', this.slotT > 0);
+    for (const el of $('slots').children as HTMLCollectionOf<HTMLElement>) {
+      const id = el.dataset.w as typeof w.current, own = w.owned.has(id!);
+      const dry = own && id !== 'wrench' && (id === 'lance' ? w.lanceAmmo <= 0 : w.cells < (id === 'scatter' ? 4 : 1));
+      el.className = 'slot' + (own ? '' : ' none') + (id === w.current ? ' cur' : '') + (dry ? ' dry' : '');
+    }
     this.el.heat.style.width = `${w.current === 'pulse' ? w.heat * 100 : 0}%`;
     this.el.heat.classList.toggle('over', w.overheated > 0);
-    this.el.dash.innerHTML = '▮'.repeat(p.dashCharges) + '<span>' + '▯'.repeat(2 - p.dashCharges) + '</span>';
+    // dash pips: full charges lit, the recharging one fills up
+    const pips = this.el.dash.children;
+    for (let i = 0; i < pips.length; i++) {
+      const pip = pips[i] as HTMLElement, b = pip.firstElementChild as HTMLElement;
+      const full = i < p.dashCharges, filling = i === p.dashCharges;
+      pip.className = full ? 'full' : filling ? 'fill' : '';
+      b.style.width = full ? '100%' : filling ? `${Math.max(0, 1 - p.dashRecharge / T.player.dashRecharge) * 100}%` : '0';
+    }
     // chain
     if (g.chain > 1) { this.el.chain.style.opacity = '1'; this.el.chain.firstChild!.textContent = `CHAIN ×${g.chain} `; this.el.chainBar.style.width = `${(g.chainT / 3) * 100}%`; }
     else this.el.chain.style.opacity = '0';

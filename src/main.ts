@@ -62,6 +62,7 @@ async function boot() {
     if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) { renderer.setPixelRatio(ratio); post.setSize(innerWidth, innerHeight); }
     showFps = v.fps as boolean; fpsEl.style.display = showFps ? 'block' : 'none';
     document.body.dataset.subs = v.subs as string;
+    $('hud').style.setProperty('--hud', String(v.hud ?? 1));
     const xh = $('crosshair'); xh.dataset.style = v.xhair as string; xh.style.setProperty('--xc', v.xcolor as string);
   }, () => { $('settings').classList.remove('on'); settingsReturn?.classList.add('on'); });
   const openSettings = (from: HTMLElement) => { settingsReturn = from; from.classList.remove('on'); settings.render(); $('settings').classList.add('on'); };
