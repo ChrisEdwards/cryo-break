@@ -183,14 +183,14 @@ export class Game {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
     const w = def.axis === 'x' ? s.x : s.z, t = def.axis === 'x' ? s.z : s.x;
-    const leaf = buildDoorLeaf(this.mats, w, s.y, t); mesh.add(leaf);
+    const leaf = buildDoorLeaf(this.mats, w, s.y, t, def.window ?? false); mesh.add(leaf);
     if (def.axis === 'z') leaf.rotation.y = Math.PI / 2;
-    // keycard doors are PAINTED in their key's colour (Doom-style: readable from across a room) and carry an access plate
+    // keycard doors are PAINTED in their key's colour (Doom-style: readable from across a room). No lettering on the
+    // door itself: walk up to it and the HUD tells you which card it wants.
     if (def.card) {
       const k = KEYS[def.card];
       const paint = new THREE.MeshStandardMaterial({ color: k.color, roughness: 0.45, metalness: 0.3, emissive: k.color, emissiveIntensity: 0.35 });
       for (const y of [-1.0, 1.25]) { const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.55, t + 0.03), paint); band.position.y = y; leaf.add(band); }
-      for (const side of [1, -1]) { const plate = this.accessPlate(def.card); plate.position.set(0, -1.0, side * (t / 2 + 0.03)); if (side < 0) plate.rotation.y = Math.PI; leaf.add(plate); }
     }
     // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
     const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });
@@ -205,19 +205,6 @@ export class Game {
     const blockHalf = def.axis === 'x' ? new THREE.Vector3(s.x / 2 + 0.3, s.y / 2 + 0.3, 1.0) : new THREE.Vector3(1.0, s.y / 2 + 0.3, s.z / 2 + 0.3);
     const block = this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(blockHalf.x, blockHalf.y, blockHalf.z).setTranslation(base.x, base.y, base.z).setCollisionGroups(G_ENEMY_BLOCK));
     this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf });
-  }
-  /** door access plate: key glyph + "BLUE KEYCARD" in the key colour on a dark panel */
-  accessPlate(card: Card) {
-    const k = KEYS[card];
-    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d')!;
-    x.fillStyle = '#07090c'; x.fillRect(0, 0, 512, 160);
-    x.strokeStyle = k.css; x.lineWidth = 8; x.strokeRect(6, 6, 500, 148);
-    x.fillStyle = k.css; x.lineWidth = 12; x.beginPath();
-    if (card === 'cyan') { x.arc(86, 80, 42, 0, Math.PI * 2); x.fill(); } else { x.moveTo(86, 32); x.lineTo(132, 124); x.lineTo(40, 124); x.closePath(); x.fill(); }
-    x.font = 'bold 54px "DIN Condensed", "Arial Narrow", sans-serif'; x.textBaseline = 'middle';
-    x.fillText(k.name, 160, 58); x.font = 'bold 34px "DIN Condensed", "Arial Narrow", sans-serif'; x.fillStyle = '#d8e2ea'; x.fillText('KEYCARD REQUIRED', 160, 112);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    return new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.6), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }));
   }
   doorAllowed(d: Door) {
     if (this.flags.has('lockdown_active') && ['dB', 'dCD', 'dCE', 'dCG'].includes(d.def.id)) return false;

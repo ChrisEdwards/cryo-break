@@ -15,7 +15,7 @@ const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 export interface Zone { id: string; name: string; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number }
 export type Card = 'cyan' | 'amber';
-export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string }
+export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean }
 export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate'; hp: number; secret?: string }
 export interface PickupDef { kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string }
 export interface SpawnDef { type: 'wasp' | 'bulwark' | 'strider' | 'prime'; pos: V3 }
@@ -642,8 +642,9 @@ export class LevelBuilder {
 export function buildLevel1(b: LevelBuilder) {
   const D = b.data;
   const CY = 0x5fe3f0, AMB = 0xffa030, WHITE = 0xdfe8ff, RED = 0xff2b3a, LB = 0xa9c7ff;
-  const door = (id: string, pos: V3, axis: 'x' | 'z', card?: Card, lockedUntil?: string) => {
-    D.doors.push({ id, pos: [pos[0], pos[1] + 1.75, pos[2]], size: axis === 'x' ? [3, 3.5, 0.3] : [0.3, 3.5, 3], axis, card, lockedUntil });
+  // only some doors have vision panels: the ones you'd want to see through (into the atrium, onto the ward)
+  const door = (id: string, pos: V3, axis: 'x' | 'z', card?: Card, lockedUntil?: string, window = false) => {
+    D.doors.push({ id, pos: [pos[0], pos[1] + 1.75, pos[2]], size: axis === 'x' ? [3, 3.5, 0.3] : [0.3, 3.5, 3], axis, card, lockedUntil, window });
     b.doorFrame(pos, axis, 3, 3.5, card ? KEYS[card].color : 0x9fb0c0, card ? 1.3 : 2.5);
   };
 
@@ -756,7 +757,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.triggers.push({ id: 'corridor_fight', min: [-2.5, 0, -48], max: [2.5, 4, -44], once: true });
   D.waves.push({ id: 'corridorW', trigger: 'corridor_fight', waves: [[{ type: 'wasp', pos: [-1, 2.5, -54] }, { type: 'wasp', pos: [1, 3, -56] }, { type: 'wasp', pos: [0, 2.8, -58] }]] });
 
-  door('dB', [0, 0, -60.5], 'x');
+  door('dB', [0, 0, -60.5], 'x', undefined, undefined, true);
 
   // ---------------- C. GRAND ATRIUM: HALCYON's core hall, the hub every keyed door opens off ----------------
   // Sunken reactor well (terraced, lit step lips) under the core hologram, bridges from the entry to the core and on to a
@@ -909,7 +910,7 @@ export function buildLevel1(b: LevelBuilder) {
     [{ type: 'prime', pos: [0, 0, -65.5] }],
   ] });
 
-  door('dCD', [-20.5, 0, AC], 'z');
+  door('dCD', [-20.5, 0, AC], 'z', undefined, undefined, true);
   door('dCE', [20.5, 0, AC], 'z', 'cyan');
   door('dCG', [0, 1.2, -101.5], 'x', 'amber', 'purge_done');
 

@@ -32,6 +32,6 @@
 - [x] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.
 - [x] The guns you hold should reflect the light from the room so they look realistically in the room.
 - [x] When you swing the wrench, it distorts. It looks like it comes apart in pieces or something.
-- [ ] The doors should not have "amber keycard required" on the door. That is odd. Just the color and a message when you approach it. Also, not all doors need windows in them. I think I mentioned once that you should be able to see enemies in other rooms, this resulted in all doors having windows. I think a mix of some with windows is nice, but not all.
+- [x] The doors should not have "amber keycard required" on the door. That is odd. Just the color and a message when you approach it. Also, not all doors need windows in them. I think I mentioned once that you should be able to see enemies in other rooms, this resulted in all doors having windows. I think a mix of some with windows is nice, but not all.
 - [x] The main page has text "AEGIS-9 DEEP..." that overlaps and cuts off the top of the game title "CRYO-BREAK"
 - [ ] 
