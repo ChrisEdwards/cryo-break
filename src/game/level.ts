@@ -471,6 +471,132 @@ export class LevelBuilder {
     if (border) { const b = 0.05; this.box([min[0] - b, y, min[1] - b], [max[0] + b, y + 0.006, min[1]], border, false); this.box([min[0] - b, y, max[1]], [max[0] + b, y + 0.006, max[1] + b], border, false); this.box([min[0] - b, y, min[1]], [min[0], y + 0.006, max[1]], border, false); this.box([max[0], y, min[1]], [max[0] + b, y + 0.006, max[1]], border, false); }
   }
 
+  // ------------------------------------------------------------------ shaped rooms
+  /**
+   * A room of any (convex-ish) floor plan: walls along every polygon edge (angled, chamfered, faceted curves), a
+   * height-field ceiling (vault, dome, gable, sawtooth... any ceil(x, z)), trim, structural ribs, wall bays and grime.
+   * poly: [x, z] corners in order. Openings are given by a world point on the wall: the nearest edge is cut there.
+   * Walls rise to the highest point of the ceiling, so it always meets them; the part above the ceiling is never seen.
+   */
+  shell(poly: [number, number][], y0: number, o: {
+    wall: MatName; floor: MatName; ceil: MatName; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
+    noFloor?: boolean; wallY0?: number; ribs?: number; panels?: MatName[]; wainscot?: MatName; stains?: number; res?: number; conduit?: boolean;
+  }) {
+    const t = WALL_T, n = poly.length, wy0 = o.wallY0 ?? y0, rnd = this.rng(poly[0]![0] * 11 + poly[0]![1] * 5 + n);
+    const cx = poly.reduce((a, p) => a + p[0], 0) / n, cz = poly.reduce((a, p) => a + p[1], 0) / n;
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+    const bx0 = Math.min(...xs) - t - 0.3, bx1 = Math.max(...xs) + t + 0.3, bz0 = Math.min(...zs) - t - 0.3, bz1 = Math.max(...zs) + t + 0.3;
+    const res = o.res ?? 0.75;
+    let top = y0;
+    for (let x = bx0; x <= bx1; x += res) for (let z = bz0; z <= bz1; z += res) top = Math.max(top, o.ceilAt(x, z));
+    const edges = poly.map((p, i) => {
+      const q = poly[(i + 1) % n]!, dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+      const d: [number, number] = [dx / L, dz / L];
+      let nn: [number, number] = [-d[1], d[0]];
+      const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+      if (nn[0] * (cx - mx) + nn[1] * (cz - mz) < 0) nn = [-nn[0], -nn[1]];
+      return { p, q, d, n: nn, L, yaw: Math.atan2(-d[1], d[0]) };
+    });
+    /** box in an edge's frame: s along the wall [s0,s1], height [ya,yb], depth [d0,d1] measured INTO the room (negative = into the wall) */
+    const ebox = (e: typeof edges[0], s0: number, s1: number, ya: number, yb: number, d0: number, d1: number, mat: string, collide: boolean) => {
+      if (s1 - s0 < 0.01 || yb - ya < 0.01 || d1 - d0 < 0.005) return;
+      const sm = (s0 + s1) / 2, dm = (d0 + d1) / 2;
+      const c = new THREE.Vector3(e.p[0] + e.d[0] * sm + e.n[0] * dm, (ya + yb) / 2, e.p[1] + e.d[1] * sm + e.n[1] * dm);
+      const g = new THREE.BoxGeometry(s1 - s0, yb - ya, d1 - d0);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.yaw);
+      g.applyQuaternion(q); g.translate(c.x, c.y, c.z);
+      this.worldUV(g); this.push(mat, g);
+      if (collide) this.physics.addStaticBox(c, new THREE.Vector3((s1 - s0) / 2, (yb - ya) / 2, (d1 - d0) / 2), q);
+    };
+    const ops = (o.open ?? []).map((op) => {
+      let best = 0, bd = 1e9, bs = 0;
+      edges.forEach((e, i) => { const s = Math.max(0, Math.min(e.L, (op.at[0] - e.p[0]) * e.d[0] + (op.at[1] - e.p[1]) * e.d[1])); const px = e.p[0] + e.d[0] * s - op.at[0], pz = e.p[1] + e.d[1] * s - op.at[1]; const dd = Math.hypot(px, pz); if (dd < bd) { bd = dd; best = i; bs = s; } });
+      return { e: best, c: bs, w: op.w, h: op.h, y0: op.y0 ?? 0 };
+    });
+    const conduitY = Math.min(...edges.map((e) => Math.min(o.ceilAt(e.p[0] + e.n[0] * 0.3, e.p[1] + e.n[1] * 0.3), o.ceilAt(e.q[0] + e.n[0] * 0.3, e.q[1] + e.n[1] * 0.3)))) - 0.75;
+    edges.forEach((e, i) => {
+      const eo = ops.filter((op) => op.e === i).sort((a, b) => a.c - b.c);
+      const ext = t; // run past the corners so angled joints close on the outside
+      const piece = (s0: number, s1: number, ya: number, yb: number) => {
+        ebox(e, s0, s1, ya, yb, -t, 0, o.wall, true);
+        const c0 = Math.max(s0, 0.05), c1 = Math.min(s1, e.L - 0.05);
+        if (c1 - c0 < 0.1) return;
+        if (ya === wy0) { ebox(e, c0, c1, ya, ya + 0.32, 0, 0.06, 'hullDark', false); if (o.wainscot && yb - ya > 1.3) { ebox(e, c0, c1, ya + 0.32, ya + 1.1, 0, 0.035, o.wainscot, false); ebox(e, c0, c1, ya + 1.1, ya + 1.16, 0, 0.06, 'steel', false); } }
+        if (o.conduit !== false && ya <= conduitY - 0.2 && yb >= conduitY + 0.2) { ebox(e, c0, c1, conduitY - 0.07, conduitY + 0.07, 0, 0.16, 'pipe', false); ebox(e, c0, c1, conduitY - 0.11, conduitY - 0.07, 0, 0.18, 'steel', false); }
+      };
+      let cur = -ext;
+      for (const op of eo) {
+        const b0 = op.c - op.w / 2, b1 = op.c + op.w / 2, py0 = y0 + op.y0;
+        piece(cur, b0, wy0, top); piece(b0, b1, py0 + op.h, top); if (py0 > wy0) piece(b0, b1, wy0, py0);
+        cur = b1;
+      }
+      piece(cur, e.L + ext, wy0, top);
+      // ribs + bays
+      const ribs = o.ribs ?? 0;
+      if (ribs > 0) {
+        const marks: number[] = []; for (let s = 1.2; s < e.L - 0.9; s += ribs) marks.push(s);
+        if (marks.length === 0 && e.L > 2.6) marks.push(e.L / 2);
+        for (const s of marks) {
+          if (eo.some((op) => Math.abs(s - op.c) < op.w / 2 + 0.6)) continue;
+          const hTop = Math.min(o.ceilAt(e.p[0] + e.d[0] * s + e.n[0] * 0.2, e.p[1] + e.d[1] * s + e.n[1] * 0.2), top);
+          ebox(e, s - 0.3, s + 0.3, wy0, hTop, 0, 0.07, 'hullDark', false); ebox(e, s - 0.17, s + 0.17, wy0, hTop, 0.07, 0.25, 'hullDark', true);
+          ebox(e, s - 0.35, s + 0.35, wy0, wy0 + 0.42, 0, 0.32, 'steel', false); ebox(e, s - 0.32, s + 0.32, hTop - 0.5, hTop, 0, 0.36, 'steel', false);
+        }
+        if (o.panels?.length) for (let k = 0; k < marks.length - 1; k++) {
+          const p0 = marks[k]! + 0.45, p1 = marks[k + 1]! - 0.45;
+          if (eo.some((op) => op.c + op.w / 2 > p0 - 0.3 && op.c - op.w / 2 < p1 + 0.3)) continue;
+          const bot = wy0 + (o.wainscot ? 1.3 : 0.5), tp = conduitY - 0.3;
+          if (tp - bot < 0.8) continue;
+          ebox(e, p0, p1, bot, tp, 0, 0.04, o.panels[Math.floor(rnd() * o.panels.length)]!, false);
+          ebox(e, p0, p1, tp, tp + 0.06, 0, 0.07, 'steel', false); ebox(e, p0, p1, bot - 0.06, bot, 0, 0.07, 'steel', false);
+        }
+      }
+      for (let k = 0; k < (o.stains ?? 0) / n; k++) {
+        const sa = 0.8 + rnd() * (e.L - 1.6);
+        if (eo.some((op) => Math.abs(sa - op.c) < op.w / 2 + 0.8)) continue;
+        const hh = 1.5 + rnd() * 2.5, cy = conduitY - 0.2 - hh / 2, w = 0.5 + rnd() * 0.8;
+        const g = new THREE.PlaneGeometry(w, hh); g.rotateY(Math.atan2(e.n[0], e.n[1])); g.translate(e.p[0] + e.d[0] * sa + e.n[0] * 0.05, cy, e.p[1] + e.d[1] * sa + e.n[1] * 0.05);
+        this.push('decalStreak', g);
+      }
+    });
+    // floor slab cut to the plan
+    if (!o.noFloor) {
+      const sh = new THREE.Shape(); poly.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0 - t, 0);
+      this.solid(o.floor, g, 'hull');
+      for (let k = 0; k < (o.stains ?? 0); k++) {
+        const kind = (['decalOil', 'decalScuff', 'decalScuff', 'decalLeak'] as const)[Math.floor(rnd() * 4)], sz = kind === 'decalScuff' ? 1.5 + rnd() * 2.5 : 0.8 + rnd() * 1.6;
+        const px = cx + (rnd() - 0.5) * (Math.max(...xs) - Math.min(...xs)) * 0.75, pz = cz + (rnd() - 0.5) * (Math.max(...zs) - Math.min(...zs)) * 0.75;
+        this.decal(kind, [px, y0, pz], 'y', sz, sz * (0.7 + rnd() * 0.5), rnd() * 6.28);
+      }
+    }
+    // height-field ceiling over the whole footprint (facing down), with a collider so shots stop on it
+    const nx = Math.ceil((bx1 - bx0) / res), nz = Math.ceil((bz1 - bz0) / res), pos: number[] = [];
+    const H = (x: number, z: number) => o.ceilAt(x, z);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x0 = bx0 + i * res, x1 = x0 + res, z0 = bz0 + j * res, z1 = z0 + res;
+      const a = [x0, H(x0, z0), z0], b = [x1, H(x1, z0), z0], c = [x1, H(x1, z1), z1], d = [x0, H(x0, z1), z1];
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    cg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); cg.computeVertexNormals();
+    this.worldUV(cg); this.push(o.ceil, cg); this.physics.addStaticTrimesh(cg);
+  }
+  /** a structural beam hugging a ceiling surface from (x0,z0) to (x1,z1), sampled every `step` m, hanging `drop` below it */
+  ceilingRib(ceilAt: (x: number, z: number) => number, a: [number, number], b: [number, number], w = 0.3, d = 0.35, mat: MatName = 'hullDark', step = 0.6) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(L / step));
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n;
+      const p0 = new THREE.Vector3(a[0] + (b[0] - a[0]) * t0, 0, a[1] + (b[1] - a[1]) * t0), p1 = new THREE.Vector3(a[0] + (b[0] - a[0]) * t1, 0, a[1] + (b[1] - a[1]) * t1);
+      p0.y = ceilAt(p0.x, p0.z) - d / 2; p1.y = ceilAt(p1.x, p1.z) - d / 2;
+      const dir = p1.clone().sub(p0), len = dir.length() + 0.04;
+      const g = new THREE.BoxGeometry(w, d, len);
+      const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), dir, new THREE.Vector3(0, 1, 0));
+      g.applyMatrix4(m); g.translate((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, (p0.z + p1.z) / 2);
+      this.worldUV(g); this.push(mat, g);
+    }
+  }
+
   /** door frame dressing: steel jambs + glowing access strip colour-coded by card */
   doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number, k = 6) {
     const [x, y, z] = pos;
@@ -521,7 +647,13 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- A. POD BAY ----------------
   D.zones.push({ id: 'A', name: 'CRYO-BAY 2', min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x0c1824, fogDensity: 0.035, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.0 });
-  b.room([-8, 0, -24], [8, 6, 0], { wall: 'hull', floor: 'floor', ceil: 'hullDark', panels: ['padded', 'padded', 'vent', 'hull'], stains: 10, open: [{ wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -19, w: 1.4, h: 2.5 }] });
+  // a long hall with chamfered ends under a ribbed barrel vault: the sleepers lie in two rows beneath the arch
+  const podVault = (x: number, z: number) => { void z; return 5.2 + 2.3 * Math.sqrt(Math.max(0, 1 - (x / 8.5) ** 2)); };
+  b.shell([[-8, -3], [-5.5, 0], [5.5, 0], [8, -2.6], [8, -21], [5, -24], [-5, -24], [-8, -21]], 0, {
+    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: podVault, ribs: 3.6, panels: ['padded', 'padded', 'vent', 'hull'], stains: 10,
+    open: [{ at: [0, -24], w: 3, h: 3.5 }, { at: [-8, -19], w: 1.4, h: 2.5 }] });
+  for (let z = -3.2; z > -22; z -= 3.6) b.ceilingRib(podVault, [-8.2, z], [8.2, z], 0.32, 0.4);
+  b.ceilingRib(podVault, [0, 0], [0, -24], 0.5, 0.18, 'steel');
   // the player's pod (start). Glass front is a fracturable.
   b.box([-1.1, 0, -1.6], [-0.85, 2.6, 0], 'steel'); b.box([0.85, 0, -1.6], [1.1, 2.6, 0], 'steel');
   b.box([-1.1, 2.6, -1.6], [1.1, 2.9, 0], 'steel'); b.box([-1.1, 0, -0.3], [1.1, 2.6, 0], 'hullDark');
@@ -537,7 +669,7 @@ export function buildLevel1(b: LevelBuilder) {
       b.lathe([x, 0, z], [[1.02, 0], [1.04, 0.06], [1.0, 0.24], [0.9, 0.32], [0.88, 0.4]], 'steel');
       b.physics_box([x, 0.2, z], [0.85, 0.2, 0.85]);
       b.lathe([x, 2.6, z], [[0.86, 0], [0.98, 0.05], [1.02, 0.16], [0.94, 0.3], [0.55, 0.4], [0.32, 0.46], [0.3, 0.8]], 'steel');
-      b.lathe([x, 3.4, z], [[0.34, 0], [0.36, 0.08], [0.2, 0.14], [0.14, 0.4], [0.14, 2.6]], 'pipe', 16);
+      b.lathe([x, 3.4, z], [[0.34, 0], [0.36, 0.08], [0.2, 0.14], [0.14, 0.4], [0.14, podVault(x, z) - 3.3]], 'pipe', 16);
       if (!secret) b.box([Math.min(side * 7.2, side * 7.75), 0, z - 0.7], [Math.max(side * 7.2, side * 7.75), 3.0, z + 0.7], 'hullDark');
       if (!secret) {
         b.cylinder([x, 0.4, z], 0.82, 2.2, 'glass', false);
@@ -567,12 +699,12 @@ export function buildLevel1(b: LevelBuilder) {
   // ceiling lights & dressing
   // night cycle: the bay runs on its cool standby troffers (one with a failing starter), a warm work lamp over the
   // maintenance bench, and the red sweep of the wake alarm by the exit
-  b.troffer(0, 6, -5, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11 });
-  b.troffer(0, 6, -12, 2.4, 'z', { color: 0xcfe0f4, intensity: 8, dist: 10, flicker: 'faulty' });
-  b.troffer(0, 6, -19, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11 });
+  b.batten(0, 7.45, -5, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11, drop: 1.45 });
+  b.batten(0, 7.45, -12, 2.4, 'z', { color: 0xcfe0f4, intensity: 8, dist: 10, flicker: 'faulty', drop: 1.45 });
+  b.batten(0, 7.45, -19, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11, drop: 1.45 });
   b.bulb(4.79, 2.9, -10.5, Math.PI / 2, { intensity: 7, dist: 6 });
   b.beacon(1.62, 3.75, -24.0, { intensity: 10, dist: 10 });
-  b.pipe([-7.6, 5.4, 0], [-7.6, 5.4, -24], 0.18, 'pipe'); b.pipe([7.6, 5.0, 0], [7.6, 5.0, -24], 0.25, 'pipe'); b.pipe([7.3, 5.6, 0], [7.3, 5.6, -24], 0.12, 'pipe');
+  b.pipe([-7.6, 5.4, -2.4], [-7.6, 5.4, -21.4], 0.18, 'pipe'); b.pipe([7.6, 5.0, -2.1], [7.6, 5.0, -21.4], 0.25, 'pipe'); b.pipe([7.3, 5.6, -1.8], [7.3, 5.6, -21.7], 0.12, 'pipe');
   b.box([-8, 0, -24], [8, 0.05, 0], 'floor', false);
   b.floorInset([-1.9, -23.4], [1.9, -2.2], 0.05, 'rubberTile'); // studded walkway down the middle of the bay
   for (const z of [-5, -8.6, -12.2, -15.8, -19.4]) for (const x of [-4.6, 4.6]) b.floorInset([x - 0.5, z - 0.9], [x + 0.5, z + 0.9], 0.05, 'deckPaint', null); // service bays in front of each pod
@@ -581,17 +713,22 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- B. THAW CORRIDOR ----------------
   D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x141418, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0 });
-  b.room([-2.5, 0, -60], [2.5, 4.5, -25], { wall: 'hull', floor: 'floor', ceil: 'hullDark', noFloor: true, wallY0: -3.5, ribs: 3, panels: ['paintTeal', 'paintTeal', 'vent'], stains: 10,
-    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'e', c: -52, w: 2, h: 2.3 }, { wall: 'e', c: -30, w: 1.6, h: 2.4 }] });
-  b.box([-3, -0.5, -36], [3, 0, -24.5], 'floor');
-  b.box([-3, -0.5, -60.5], [3, 0, -44], 'floor');
+  // the corridor pinches at the ends and bulges around the trench, under a gabled roof
+  const gable = (x: number, z: number) => { void z; return 4.5 + 1.0 * Math.max(0, 1 - Math.abs(x) / 4.5); };
+  b.shell([[-2.5, -25], [2.5, -25], [2.5, -33], [4, -35.5], [4, -44.5], [2.5, -47], [2.5, -60], [-2.5, -60], [-2.5, -47], [-4, -44.5], [-4, -35.5], [-2.5, -33]], 0, {
+    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: gable, noFloor: true, wallY0: -3.5, ribs: 3, panels: ['paintTeal', 'paintTeal', 'vent'], stains: 10,
+    open: [{ at: [0, -25], w: 3, h: 3.5 }, { at: [0, -60], w: 3, h: 3.5 }, { at: [2.5, -52], w: 2, h: 2.3 }, { at: [2.5, -30], w: 1.6, h: 2.4 }] });
+  b.ceilingRib(gable, [0, -25], [0, -60], 0.35, 0.3, 'steel');
+  for (let z = -27; z > -60; z -= 4) b.ceilingRib(gable, [-4.2, z], [4.2, z], 0.25, 0.3);
+  b.box([-4.5, -0.5, -36], [4.5, 0, -24.5], 'floor');
+  b.box([-4.5, -0.5, -60.5], [4.5, 0, -44], 'floor');
   b.floorInset([-1.3, -35.6], [1.3, -25.4], 0, 'deckPaint'); b.floorInset([-1.3, -59.6], [1.3, -44.5], 0, 'deckPaint');
   b.decal('decalOil', [0.8, 0.008, -31], 'y', 1.4, 1.1, 0.4); b.decal('decalScuff', [-0.5, 0.008, -49], 'y', 2.2, 1.6, 1.2); b.decal('decalLeak', [1.2, 0.008, -56.5], 'y', 1.6, 1.4, 2);
-  b.box([-3, -4, -44], [3, -3.5, -36], 'concrete');
+  b.box([-4.5, -4, -44], [4.5, -3.5, -36], 'concrete');
   // the pit is a maintenance trench: sodium wall-packs light it orange from below
-  b.wallpack(-2.45, -1.2, -40, -Math.PI / 2, { intensity: 10, dist: 8 }); b.wallpack(2.45, -1.6, -38, Math.PI / 2, { intensity: 6, dist: 7, flicker: 'dying' });
-  D.pits.push({ min: [-2.5, -4, -44], max: [2.5, -1.2, -36], respawn: [0, 0, -34.5] });
-  b.box([-2.5, -0.15, -36.3], [2.5, 0.02, -36], 'hazard', false); b.box([-2.5, -0.15, -44], [2.5, 0.02, -43.7], 'hazard', false);
+  b.wallpack(-3.95, -1.2, -40, -Math.PI / 2, { intensity: 10, dist: 8 }); b.wallpack(3.95, -1.6, -38, Math.PI / 2, { intensity: 6, dist: 7, flicker: 'dying' });
+  D.pits.push({ min: [-4, -4, -44], max: [4, -1.2, -36], respawn: [0, 0, -34.5] });
+  b.box([-4, -0.15, -36.3], [4, 0.02, -36], 'hazard', false); b.box([-4, -0.15, -44], [4, 0.02, -43.7], 'hazard', false);
   // locker alcove with the Pulse Repeater
   b.room([3.5, 0, -31], [4.7, 2.6, -29], { wall: 'hullDark', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -30, w: 1.6, h: 2.4 }] });
   b.box([3.9, 0, -30.8], [4.7, 0.9, -29.2], 'steel', true, 0.04);
@@ -605,7 +742,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(6.49, 2.2, -52, Math.PI / 2, { flicker: 'dying', intensity: 6, dist: 5 });
   // corridor dressing
   // bare battens down the corridor: one has given up, one stutters right where the robots come at you
-  for (const [z, fl] of [[-28, 'hum'], [-33, 'hum'], [-47, 'faulty'], [-52, 'dying'], [-57, 'hum']] as const) b.batten(0, 4.5, z, 1.6, 'z', { flicker: fl, intensity: fl === 'dying' ? 7 : 9, dist: 9, drop: 0.35 });
+  for (const [z, fl] of [[-28, 'hum'], [-33, 'hum'], [-47, 'faulty'], [-52, 'dying'], [-57, 'hum']] as const) b.batten(0, 5.5, z, 1.6, 'z', { flicker: fl, intensity: fl === 'dying' ? 7 : 9, dist: 9, drop: 1.3 });
   b.pipe([-2.2, 3.9, -25], [-2.2, 3.9, -60], 0.16, 'pipe'); b.pipe([2.2, 4.1, -25], [2.2, 4.1, -60], 0.2, 'pipe'); b.pipe([2.0, 0.4, -44], [2.0, 0.4, -60], 0.1, 'pipe');
 
   D.canisters.push([1.6, 0, -55.5], [-1.7, 0, -57.5]);
@@ -621,11 +758,23 @@ export function buildLevel1(b: LevelBuilder) {
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
   D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
-  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5, noFloor: true, panels: ['vent', 'padded', 'hullDark', 'vent', 'paintTeal'], wainscot: 'hullDark', stains: 18,
-    open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5, y0: 1.2 }, { wall: 'w', c: AC, w: 3, h: 3.5 }, { wall: 'e', c: AC, w: 3, h: 3.5 }] });
+  // an octagonal hall under a ribbed dome; at its crown an oculus looks straight out into space over the core
+  const OCUL = 4.6;
+  const dome = (x: number, z: number) => { const r2 = x * x + (z - AC) ** 2; return r2 < OCUL * OCUL ? 23 : 14 + 5.5 * Math.sqrt(Math.max(0, 1 - r2 / (26 * 26))); };
+  const OCT: [number, number][] = [[-16, -61], [16, -61], [20, -65], [20, -97], [16, -101], [-16, -101], [-20, -97], [-20, -65]];
+  b.shell(OCT, 0, {
+    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: dome, res: 0.5, ribs: 5, noFloor: true, panels: ['vent', 'padded', 'hullDark', 'vent', 'paintTeal'], wainscot: 'hullDark', stains: 18,
+    open: [{ at: [0, -61], w: 3, h: 3.5 }, { at: [0, -101], w: 3, h: 3.5, y0: 1.2 }, { at: [-20, AC], w: 3, h: 3.5 }, { at: [20, AC], w: 3, h: 3.5 }] });
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, R = k % 2 ? 23 : 27; b.ceilingRib(dome, [Math.cos(a) * (OCUL + 0.6), AC + Math.sin(a) * (OCUL + 0.6)], [Math.cos(a) * R, AC + Math.sin(a) * R], 0.4, 0.5, 'hullDark', 0.5); }
+  for (const R of [9, 15]) for (let k = 0; k < 48; k++) { const a0 = (k / 48) * Math.PI * 2, a1 = ((k + 1) / 48) * Math.PI * 2; b.ceilingRib(dome, [Math.cos(a0) * R, AC + Math.sin(a0) * R], [Math.cos(a1) * R, AC + Math.sin(a1) * R], 0.3, 0.3, 'steel', 2); }
+  // the oculus: a steel collar, a window frame, and the sky beyond (stars and the gas giant the station orbits)
+  b.geo('steel', at(torus(OCUL + 0.15, 0.3, 10, 64), 0, dome(OCUL + 0.5, AC) - 0.1, AC, Math.PI / 2));
+  for (let k = 0; k < 6; k++) b.geo('hullDark', at(cbox(OCUL * 2.05, 0.18, 0.14, 0.02), 0, 22.6, AC, 0, (k / 6) * Math.PI));
+  { const g = new THREE.CircleGeometry(OCUL + 0.4, 48); g.rotateX(Math.PI / 2); g.translate(0, 22.85, AC); b.raw('sky', g); }
+  b.lamp([0, 22, AC], 0xbfd4ff, 260, 30, { spot: { dir: [0, -1, 0], angle: 0.2, len: 22, beam: 0.12, motes: true }, seed: 3 }); // planet-light through the oculus
   // main deck (y 0) with the well cut out of it
   {
-    const sh = new THREE.Shape(); sh.moveTo(-20.5, 60.5); sh.lineTo(20.5, 60.5); sh.lineTo(20.5, 101.5); sh.lineTo(-20.5, 101.5); sh.closePath();
+    const sh = new THREE.Shape(); OCT.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
     const hole = new THREE.Path(); hole.absarc(0, -AC, 11, 0, Math.PI * 2, true); sh.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 72 });
     g.rotateX(-Math.PI / 2); g.translate(0, -0.5, 0);
@@ -634,7 +783,7 @@ export function buildLevel1(b: LevelBuilder) {
   // deck finishes: rubber walkways from each door to the well rim, painted service bays in the corners, grime
   for (const sg of [-1, 1]) b.floorInset([Math.min(sg * 11.6, sg * 19.6), AC - 1.1], [Math.max(sg * 11.6, sg * 19.6), AC + 1.1], 0, 'rubberTile', null);
   b.floorInset([-1.1, -69.8], [1.1, -61.4], 0, 'rubberTile', null);
-  b.floorInset([-19.4, -69.5], [-13.5, -62.2], 0, 'deckPaint'); b.floorInset([13.5, -69.5], [19.4, -62.2], 0, 'deckPaint');
+  b.floorInset([-19.4, -71], [-15.2, -66.2], 0, 'deckPaint'); b.floorInset([15.2, -71], [19.4, -66.2], 0, 'deckPaint');
   b.floorInset([-19.4, -96.5], [-15.6, -84], 0, 'deckPaint'); b.floorInset([15.6, -96.5], [19.4, -84], 0, 'deckPaint');
   for (const [x, z, k, sz, r] of [[-6, -66, 'decalOil', 1.8, 0.3], [9, -69, 'decalScuff', 3, 1], [-14, -78, 'decalScuff', 3.5, 2], [13, -90, 'decalOil', 1.4, 2.2], [-16, -92, 'decalLeak', 2, 0.6], [4, -62.5, 'decalScuff', 2.6, 0.2]] as const) b.decal(k, [x, 0.012, z], 'y', sz, sz * 0.8, r);
   // reactor well: five 0.4 m terraces down to y -2.4 (walkable steps for player and robots)
@@ -689,7 +838,12 @@ export function buildLevel1(b: LevelBuilder) {
   D.screens.push({ kind: 'holo', pos: [0, 3.1, -97.6], w: 1.5, h: 1.5, yaw: 0 });
   // catwalk ring at +6
   const cw = (min: V3, max: V3) => { b.box(min, max, 'grate'); };
-  cw([-20, 5.7, -64], [20, 6, -61]); cw([-20, 5.7, -101], [20, 6, -98]); cw([-20, 5.7, -98], [-17, 6, -64]); cw([17, 5.7, -98], [20, 6, -64]);
+  { // catwalk ring: the hall's plan with the deck's rectangle cut out
+    const sh = new THREE.Shape(); OCT.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
+    const hole = new THREE.Path(); hole.moveTo(-17, 64); hole.lineTo(-17, 98); hole.lineTo(17, 98); hole.lineTo(17, 64); hole.closePath(); sh.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, 5.7, 0);
+    b.solid('grate', g); void cw;
+  }
   const rail = (min: V3, max: V3) => { b.box(min, max, 'steel'); b.strip([min[0], max[1], min[2]], [max[0], max[1] + 0.04, max[2]], 0xffb040, dim(1.2)); };
   rail([-14, 6, -64.08], [14, 7.05, -63.92]); rail([-17, 6, -98.08], [17, 7.05, -97.92]);
   rail([-17.08, 6, -98], [-16.92, 7.05, -64]); rail([16.92, 6, -98], [17.08, 7.05, -64]);
@@ -720,7 +874,7 @@ export function buildLevel1(b: LevelBuilder) {
   // overhead: radial girders converging on a ring around the core shaft
   b.geo('steel', at(torus(5.6, 0.35, 8, 64), 0, 13.3, AC, Math.PI / 2));
   for (let k = 0; k < 8; k++) {
-    const a = k * Math.PI / 4, L = 20 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), mid = (5.6 + L) / 2;
+    const a = k * Math.PI / 4, L = k % 2 ? 25 : 20 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), mid = (5.6 + L) / 2;
     b.geo('hullDark', at(cbox(L - 5.6, 0.7, 0.45, 0.04), Math.cos(a) * mid, 13.3, AC + Math.sin(a) * mid, 0, -a));
   }
   b.cylinder([0, 13.2, AC], 2.6, 0.8, 'hullDark', false, 40); b.glowRing([0, 13.15, AC], 2.0, 2.45, LB, dim(3));
@@ -731,12 +885,12 @@ export function buildLevel1(b: LevelBuilder) {
   // lighting: lavender core, cyan well uplights, red-orange dais, cool ceiling, warm sides
   // lighting: mercury high-bays hang from the girders and cut visible shafts through the haze; halogen floods on the
   // catwalk rake the core; the AI's own lavender glow comes up out of the well; tungsten work light on the dais
-  for (const [x, z] of [[-10, -70.8], [10, -70.8], [-10, -91.2], [10, -91.2]]) b.highbay(x, 14, z, 2.2, { intensity: 520, angle: 0.42, beam: 0.13, flicker: x > 0 && z < -90 ? 'faulty' : 'hum' });
+  for (const [x, z] of [[-10, -70.8], [10, -70.8], [-10, -91.2], [10, -91.2]]) b.highbay(x, dome(x, z), z, dome(x, z) - 11.8, { intensity: 520, angle: 0.42, beam: 0.13, flicker: x > 0 && z < -90 ? 'faulty' : 'hum' });
   b.flood([-16.5, 7.4, -63.5], [0.75, -0.42, -0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
   b.flood([16.5, 7.4, -98.5], [-0.75, -0.42, 0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
   b.lamp([0, 9, AC], LB, 32, 22, { flicker: 'breathe', seed: 2 }); b.lamp([-6.5, -1.3, AC], LB, 9, 9); b.lamp([6.5, -1.3, AC], LB, 9, 9);
   b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 10, 12, { flicker: 'breathe', seed: 5 });
-  b.pipe([-19.5, 12.5, -61], [-19.5, 12.5, -101], 0.4, 'pipe'); b.pipe([19.5, 12.0, -61], [19.5, 12.0, -101], 0.3, 'pipe');
+  b.pipe([-19.5, 12.5, -65.6], [-19.5, 12.5, -96.4], 0.4, 'pipe'); b.pipe([19.5, 12.0, -65.6], [19.5, 12.0, -96.4], 0.3, 'pipe');
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
   D.triggers.push({ id: 'lockdown', min: [-14, -3, -95], max: [14, 8, -66], once: true });
@@ -752,8 +906,16 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- D. MED-DECK ----------------
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x161b1c, fogDensity: 0.025, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.0 });
-  b.room([-46, 0, -93], [-21, 5, -69], { wall: 'tileWhite', floor: 'lino', ceil: 'hull', ribs: 0, wainscot: 'paintCream', stains: 8,
-    open: [{ wall: 'e', c: -81, w: 3, h: 3.5 }, { wall: 'n', c: -27, w: 2.2, h: 2.3 }] });
+  // the ward under a coffered ceiling (a recessed bay over each bed row); the operating theatre under its own dome
+  const medCeil = (x: number, z: number) => {
+    if (x < -33) { const d2 = (x + 37.5) ** 2 + (z + 81) ** 2; return 5 + 2.6 * Math.sqrt(Math.max(0, 1 - d2 / 49)); }
+    const cz = ((z + 1000) % 6) - 3, cxx = Math.abs(x + 27.5);
+    return 5 + (Math.abs(cz) < 2.3 && cxx < 4.6 ? 0.45 : 0);
+  };
+  b.shell([[-46, -93], [-21, -93], [-21, -69], [-46, -69]], 0, {
+    wall: 'tileWhite', floor: 'lino', ceil: 'hull', ceilAt: medCeil, res: 0.5, wainscot: 'paintCream', stains: 8,
+    open: [{ at: [-21, -81], w: 3, h: 3.5 }, { at: [-27, -93], w: 2.2, h: 2.3 }] });
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; b.ceilingRib(medCeil, [-37.5 + Math.cos(a) * 1.2, -81 + Math.sin(a) * 1.2], [-37.5 + Math.cos(a) * 6.9, -81 + Math.sin(a) * 6.9], 0.16, 0.2, 'steel', 0.4); }
   // partition between ward and theatre (2 openings)
   const part = (z0: number, z1: number) => { b.box([-33.3, 0, z0], [-32.7, 5, z1], 'tileWhite'); b.box([-33.34, 0.3, z0], [-32.66, 1.1, z1], 'paintCream', false); };
   part(-93, -88.5); part(-85.5, -76.5); part(-73.5, -69);
@@ -768,7 +930,7 @@ export function buildLevel1(b: LevelBuilder) {
   }
   for (const z of [-76, -88]) for (const x of [-30.5, -24.5]) D.fracts.push({ id: `wardGlass${x}${z}`, min: [x - 1.4, 0, z - 0.05], max: [x + 1.4, 2.4, z + 0.05], kind: 'glass', hp: 1 });
   // clinical 6500 K panels over the ward, a red emergency sweep at the entrance
-  for (const [z, fl] of [[-73, 'hum'], [-79, 'hum'], [-85, 'faulty'], [-91, 'hum']] as const) b.troffer(-27.5, 5, z, 1.2, 'x', { color: LIGHT.daylight, intensity: 9, dist: 8, flicker: fl });
+  for (const [z, fl] of [[-73, 'hum'], [-79, 'hum'], [-85, 'faulty'], [-91, 'hum']] as const) b.troffer(-27.5, medCeil(-27.5, z), z, 1.2, 'x', { color: LIGHT.daylight, intensity: 9, dist: 8, flicker: fl });
   b.beacon(-21.8, 5, -78.4, { intensity: 8, dist: 8, under: true });
   // theatre: gallery + ramp + surgical table
   b.box([-46, 2.5, -93], [-42, 2.8, -69], 'grate');
@@ -801,7 +963,12 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- E. COLD STORAGE ----------------
   D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
-  b.room([21, 0, -94], [47, 10, -68], { wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12, open: [{ wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 's', c: 44, w: 2.2, h: 2.6 }] });
+  // a warehouse: chamfered west corners, a sawtooth roof whose steep faces are glazed light panels
+  const saw = (x: number, z: number) => { void z; const u = (x - 21) / 6.5; return 10 + 1.8 * (u - Math.floor(u)); };
+  b.shell([[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], 0, {
+    wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: saw, res: 0.5, ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12,
+    open: [{ at: [21, -81], w: 3, h: 3.5 }, { at: [44, -68], w: 2.2, h: 2.6 }] });
+  for (const xb of [27.5, 34, 40.5]) { b.strip([xb - 0.06, 10.15, -93.6], [xb - 0.01, 11.6, -68.4], LIGHT.mercury, 0.9); for (let z = -92; z > -69; z -= 3) b.box([xb - 0.12, 10, z - 0.06], [xb, 11.8, z + 0.06], 'steel', false); }
   D.iceFloors.push({ min: [28, -0.1, -90], max: [40, 0.3, -72] });
   b.surface([28, 0, -90], [40, 0.06, -72], 'ice');
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
@@ -833,9 +1000,9 @@ export function buildLevel1(b: LevelBuilder) {
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   // lights: cold white spotlights through fog
   // mercury-vapour high-bays: cold shafts through the freezing fog. One is dying. A sodium pack lights the gantry.
-  for (const [x, z, fl] of [[28, -74, 'hum'], [40, -74, 'hum'], [28, -88, 'dying'], [40, -88, 'hum']] as const) b.highbay(x, 10, z, 1.4, { intensity: 320, angle: 0.48, beam: 0.2, flicker: fl, fill: 10 });
+  for (const [x, z, fl] of [[28, -74, 'hum'], [40, -74, 'hum'], [28, -88, 'dying'], [40, -88, 'hum']] as const) b.highbay(x, saw(x, z), z, saw(x, z) - 8.6, { intensity: 320, angle: 0.48, beam: 0.2, flicker: fl, fill: 10 });
   b.wallpack(46.98, 8, -80, Math.PI / 2, { intensity: 12, dist: 10 });
-  b.flood([35, 9.2, -93.5], [0, -0.75, 0.66], { mount: 10, color: LIGHT.halogen, intensity: 110, angle: 0.25, len: 6, beam: 0.12 });
+  b.flood([35, 9.2, -93.5], [0, -0.75, 0.66], { mount: saw(35, -93.5), color: LIGHT.halogen, intensity: 110, angle: 0.25, len: 6, beam: 0.12 });
   D.triggers.push({ id: 'enter_E', min: [26, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
@@ -864,7 +1031,7 @@ export function buildLevel1(b: LevelBuilder) {
   F.cable(b, [[1.05, 0.08, -1.7], [1.9, 0.07, -2.6], [2.3, 0.07, -6], [2.5, 0.07, -9.8], [3.2, 0.3, -10.6]]);
   F.cable(b, [[-3.2, 0.07, -22.2], [-2.6, 0.07, -19], [-2.4, 0.07, -12], [-5.3, 0.07, -11.6], [-5.7, 0.25, -12.2]], 0.025);
   F.sign(b, -3.2, 4.3, -23.98, Math.PI, 'cryobay', 1.4);
-  F.sign(b, -7.95, 2.0, -2.6, -Math.PI / 2, 'quiet', 1.1);
+  F.sign(b, -6.73, 2.2, -1.53, -0.877, 'quiet', 1.1); // on the chamfer by the pods
   F.extinguisher(b, 7.98, 0.05, -14, Math.PI / 2);
   F.wallScreen(b, 4.78, 1.95, -10.5, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
   F.bedroll(b, -11.3, 0, -19.2, 0); // somebody hid in the crawlspace and lived here for a while
@@ -892,7 +1059,7 @@ export function buildLevel1(b: LevelBuilder) {
   F.sign(b, -21.02, 2.6, -84.5, Math.PI / 2, 'oxygen', 0.9); F.sign(b, -32.68, 1.8, -80, -Math.PI / 2, 'eyewash', 0.7);
   F.wallScreen(b, -29.48, 1.4, -96.4, -Math.PI / 2, 'note', 0.6); // Halversen's hidden note in the S2 passage
   // E. racks of cryo cassettes, the manifest (two missing), cold warning
-  F.shelving(b, 21.4, 0, -70.5, -Math.PI / 2, 2.4, 3); F.shelving(b, 21.4, 0, -73.6, -Math.PI / 2, 2.4, 5); F.shelving(b, 21.4, 0, -86.8, -Math.PI / 2, 2.4, 7);
+  F.shelving(b, 21.4, 0, -74.4, -Math.PI / 2, 2.4, 3); F.shelving(b, 21.4, 0, -77.3, -Math.PI / 2, 2.4, 5); F.shelving(b, 21.4, 0, -86.8, -Math.PI / 2, 2.4, 7);
   F.wallScreen(b, 46.98, 6.4, -86, Math.PI / 2, 'inventory', 1.0);
   F.chair(b, 45.6, 5, -84.6, 1.2, true);
   F.sign(b, 21.02, 2.7, -84.2, -Math.PI / 2, 'hazardCold', 1.1);
@@ -905,7 +1072,7 @@ export function buildLevel1(b: LevelBuilder) {
   for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) if (!(sd === -1 && i === 4)) snd('pod', [sd * 6.6, 2.2, -5 - i * 3.6]); // pod compressors
   snd('fan', [-7.9, 4.6, -10], [7.9, 4.6, -18]);
   snd('drip', [7.4, 5.0, -21]);                                   // condensation off the coolant pipe
-  snd('spark', [0.3, 4.1, -52], [-2.2, 3.3, -46.5]);              // the dead batten's torn feed + a split conduit
+  snd('spark', [0.3, 4.15, -52], [-2.2, 3.3, -48.5]);              // the dead batten's torn feed + a split conduit
   snd('steam', [2.1, 4.0, -38.5]);                                // leaking pipe over the pit
   snd('drip', [-1.5, -3.4, -41], [1.2, -3.4, -38.6]);             // water pooling in the trench
   snd('fan', [0, 4.4, -26.5], [0, 4.4, -58.5]);
@@ -917,9 +1084,9 @@ export function buildLevel1(b: LevelBuilder) {
   snd('drip', [-44, 2.4, -92.5]);
   snd('ice', [34, 3, -81], [30, 6, -88], [38, 6, -73]);           // the cold storage groans as it contracts
   snd('fan', [21.2, 8.5, -80], [46.8, 8.5, -74], [34, 9.8, -94]);
-  snd('steam', [46.6, 1.2, -69.5], [21.4, 6, -92]);               // coolant venting
+  snd('steam', [46.6, 1.2, -69.5], [22.6, 6, -89.5]);               // coolant venting
   snd('spark', [-11.8, 2.5, -20.8]);                              // S1 hideout: rigged power tap
-  F.cable(b, [[-2.48, 3.75, -46.7], [-2.25, 3.5, -46.55], [-2.05, 3.05, -46.4], [-1.98, 2.75, -46.35]], 0.022); // torn conduit feed, still live
+  F.cable(b, [[-2.48, 3.75, -48.7], [-2.25, 3.5, -48.55], [-2.05, 3.05, -48.4], [-1.98, 2.75, -48.35]], 0.022); // torn conduit feed, still live
   F.cable(b, [[-11.9, 2.7, -20.9], [-11.8, 2.4, -20.8], [-11.6, 1.2, -20.5], [-11.2, 0.05, -20.1], [-10.6, 0.05, -19.6]], 0.02); // spliced into the conduit for a lamp
   snd('transformer', [0, 3, -107.6]);
   snd('fan', [-9.2, 2.4, -19]);

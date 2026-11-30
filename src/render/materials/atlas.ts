@@ -108,7 +108,20 @@ function atlas(cols: number, rows: number, cw: number, ch: number, ids: string[]
 export function createAtlases(): Record<string, THREE.Material> {
   const screens = atlas(SCREEN_COLS, SCREEN_ROWS, 512, 480, SCREENS, drawScreen);
   const signs = atlas(SIGN_COLS, SIGN_ROWS, 512, 256, SIGNS, drawSign);
+  // the view through the atrium oculus: deep starfield, a band of galaxy, and the limb of the gas giant below
+  const sky = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!;
+    x.fillStyle = '#010206'; x.fillRect(0, 0, 1024, 1024);
+    let seed = 11; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2600; i++) { const b = Math.pow(r(), 3); x.fillStyle = `rgba(${200 + r() * 55 | 0},${210 + r() * 45 | 0},255,${0.25 + b * 0.75})`; const s = b > 0.9 ? 2.4 : b > 0.6 ? 1.6 : 1; x.fillRect(r() * 1024, r() * 1024, s, s); }
+    const band = x.createLinearGradient(0, 300, 1024, 700); band.addColorStop(0, 'rgba(80,60,120,0)'); band.addColorStop(0.5, 'rgba(120,100,170,0.22)'); band.addColorStop(1, 'rgba(80,60,120,0)'); x.fillStyle = band; x.fillRect(0, 0, 1024, 1024);
+    const pg = x.createRadialGradient(780, 1250, 300, 780, 1250, 760); pg.addColorStop(0, '#c8875a'); pg.addColorStop(0.55, '#8a5a3a'); pg.addColorStop(0.83, '#3a2a30'); pg.addColorStop(0.9, 'rgba(120,170,255,0.55)'); pg.addColorStop(1, 'rgba(80,120,255,0)');
+    x.fillStyle = pg; x.beginPath(); x.arc(780, 1250, 760, 0, 7); x.fill();
+    x.globalAlpha = 0.25; for (let i = 0; i < 14; i++) { x.strokeStyle = i % 2 ? '#e8b080' : '#6a4a3a'; x.lineWidth = 8 + r() * 20; x.beginPath(); x.arc(780, 1250, 300 + i * 30, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } x.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
   return {
+    sky: new THREE.MeshBasicMaterial({ map: sky, color: new THREE.Color(1.4, 1.4, 1.4), toneMapped: false }),
     screenAtlas: new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: screens, emissiveIntensity: 1.25, roughness: 0.15, metalness: 0 }),
     signAtlas: new THREE.MeshStandardMaterial({ map: signs, roughness: 0.55, metalness: 0.1 }),
   };

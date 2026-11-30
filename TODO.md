@@ -4,7 +4,7 @@
 - [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.
 - [ ] The stick with a ball on top sitting on a pedestal in the atrium looks like a fallic symbol. I am not sure what it is supposed to be, but it doesn't look good.
 - [x] the floors need varying textures, even in the same room. Walls too. Everything is too uniform of a texture. 
-- [ ] I don't want just square rooms. They should be differnent shapes. passages, etc shoudl be organic and not all at right angles. Research great level design if you need to. It shoudl be visually pleasing and awesome to look at.
+- [x] I don't want just square rooms. They should be differnent shapes. passages, etc shoudl be organic and not all at right angles. Research great level design if you need to. It shoudl be visually pleasing and awesome to look at.
 - [x] The space should have varying props arond it to tell the story. Computer terminals, and chairs. make it a believable space for a space station. 
 - [ ] Not all spaces shoudl be dark and black. Maybe this is for other levels, but we need other types/colors of rooms. The levels shoudl have purpose. The stuff in them should tell the story of that purpose.
 - [x] The game is nice, but its not as playable as some first person shooters I have played. Reserach how to make them very playable. Is it mouse accelleration? Is it something else? Not sure. I overshoot when I mouse. I miss doors I mean to go through. I think there is some secret sauce we are missing.
@@ -25,7 +25,7 @@
 - [ ] The walking robots have really bad animations. They walk but its really not realistic.
 - [ ] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
 - [x] When you are almost dead, it shoudl be obvious, red pulsing vignett, heartbeat sound, etc.
-- [ ] Ceilings should not all be flat. Make the environment interesting and visually appealing.
+- [x] Ceilings should not all be flat. Make the environment interesting and visually appealing.
 - [x] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
 - [x] I got into lockown mode, and killd all the drones, but no robots showed up or the boss, so it stayed in lockdown and I was stuck.
 - [x] There is no way to restart the game or quit. Maybe if you complete it, but hitting esc only lets. you resume.
