@@ -10,6 +10,8 @@ export interface SfxDef {
   precise?: boolean;
   /** minimum seconds between triggers of this sound */
   minGap?: number;
+  /** send to the room slapback (early reflections), 0..1 */
+  slap?: number;
 }
 
 const bp = (f: number | [number, number], q = 1) => ({ type: 'bandpass' as const, f, q });
@@ -60,7 +62,7 @@ function glassCascade(v: Voice, t: number, n: number, spread: number, g: number)
 
 export const SFX: Record<SfxName, SfxDef> = {
   pulse_fire: {
-    gain: 0.9, minGap: 0.02,
+    slap: 0.6, gain: 0.9, minGap: 0.02,
     run: (v) => {
       click(v, 0, 0.7, 4200);
       v.tone({ f: [2600, 520], dur: 0.09, g: 0.32, type: 'sawtooth', filter: lp([7000, 1500], 1), wet: 0.15 });
@@ -75,7 +77,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   scatter_fire: {
-    gain: 1.0, minGap: 0.05,
+    slap: 0.9, gain: 1.0, minGap: 0.05,
     run: (v) => {
       click(v, 0, 0.9, 2600);
       v.noise({ dur: 0.06, g: 0.8, filter: bp(2000, 0.7) });
@@ -94,7 +96,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   lance_fire: {
-    gain: 1.0, minGap: 0.1,
+    slap: 0.9, gain: 1.0, minGap: 0.1,
     run: (v) => {
       v.tone({ f: [180, 1500], dur: 0.12, g: 0.22, type: 'sawtooth', filter: lp([500, 4000]) });
       v.noise({ t: 0.01, dur: 0.03, g: 0.85, filter: hp(4000) });
@@ -115,7 +117,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   wrench_hit: {
-    gain: 1.0,
+    slap: 0.4, gain: 1.0,
     run: (v) => {
       click(v, 0, 0.8, 3000);
       thump(v, 0, 125, 58, 0.14, 0.65);
@@ -216,7 +218,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   enemy_die: {
-    gain: 1.0,
+    slap: 0.5, gain: 1.0,
     run: (v) => {
       click(v, 0, 0.7, 2500);
       thump(v, 0, 160, 36, 0.38, 0.85, 0.1);
@@ -239,7 +241,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   cryo_break: {
-    gain: 1.15,
+    slap: 0.5, gain: 1.15,
     run: (v) => {
       // crack
       v.noise({ dur: 0.045, g: 1.0, a: 0.0004, filter: [hp(3000), bp(5200, 0.6)] });
@@ -272,7 +274,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   canister_burst: {
-    gain: 1.05,
+    slap: 0.7, gain: 1.05,
     run: (v) => {
       v.noise({ dur: 0.05, g: 0.7, filter: bp(2500, 0.8) });
       v.noise({ dur: 0.95, g: 0.9, kind: 'brown', filter: lp([2600, 90]), wet: 0.4 });
@@ -284,7 +286,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   explosion: {
-    gain: 1.1,
+    slap: 1, gain: 1.1,
     run: (v) => {
       v.noise({ dur: 0.07, g: 0.9, filter: bp(2200, 0.6) });
       v.noise({ dur: 1.5, g: 1.0, kind: 'brown', filter: lp([3200, 55]), wet: 0.5 });
@@ -293,6 +295,11 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.03, f: [140, 40], dur: 0.6, g: 0.3, type: 'sawtooth', filter: lp(350), shape: 'soft' });
       debris(v, 0.12, 16, 1.2, 0.14, 0.5);
       v.noise({ t: 0.2, dur: 2.4, a: 0.2, g: 0.35, kind: 'brown', filter: lp(220), wet: 1 });
+      // sub-bass push you feel in the chest, then a rolling rumble and crackling fire/metal settling
+      v.tone({ f: [48, 26], dur: 1.6, g: 0.75, a: 0.004, shape: 'soft' });
+      v.noise({ t: 0.35, dur: 2.8, a: 0.6, g: 0.22, kind: 'brown', filter: [lp([380, 90]), { type: 'peaking', f: 70, q: 1, gain: 6 }], wet: 0.8 });
+      v.grains(26, 0.25, 2.2, 900, 5200, 0.12, 0.3, 6);
+      v.tinkles(8, 0.5, 2.0, 2200, 6500, 0.07, 0.6);
     },
   },
   glass_shatter: {
@@ -529,7 +536,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   wasp_fire: {
-    gain: 0.85, minGap: 0.03,
+    slap: 0.4, gain: 0.85, minGap: 0.03,
     run: (v) => {
       click(v, 0, 0.4, 4500);
       v.tone({ f: [2800, 300], dur: 0.12, g: 0.3, type: 'sawtooth', filter: lp([6000, 800]), wet: 0.2 });
@@ -553,7 +560,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   bulwark_slam: {
-    gain: 1.15,
+    slap: 0.6, gain: 1.15,
     run: (v) => {
       v.noise({ dur: 0.05, g: 0.7, filter: bp(1800, 0.8) });
       thump(v, 0, 92, 24, 1.0, 1.1, 0.2);
@@ -586,7 +593,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   strider_fire: {
-    gain: 1.0,
+    slap: 0.5, gain: 1.0,
     run: (v) => {
       v.noise({ dur: 0.025, g: 0.7, filter: hp(4000) });
       v.tone({ f: [4200, 700], dur: 0.35, g: 0.22, type: 'sawtooth', filter: lp([8000, 1200]), wet: 0.4 });
@@ -641,7 +648,7 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   boss_slam: {
-    gain: 1.2,
+    slap: 0.8, gain: 1.2,
     run: (v) => {
       v.noise({ dur: 0.06, g: 0.8, filter: bp(1500, 0.7) });
       thump(v, 0, 72, 18, 1.8, 1.2, 0.3);
@@ -739,5 +746,134 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: 1.6, a: 0.5, rel: 0.7, g: 0.07, kind: 'pink', filter: [bp(1500, 1.5), hp(500)], wet: 0.8 });
       v.noise({ dur: 1.6, a: 0.5, rel: 0.7, g: 0.04, filter: bp(3600, 3), wet: 0.9 });
     },
+  },
+
+  // ---------------------------------------------------------------- surface-aware footsteps
+  // heel + toe layers; the surface decides the character. All slightly randomised so no two steps match.
+  step_plate: {
+    gain: 0.7,
+    run: (v) => {
+      thump(v, 0, rand(120, 160), 55, 0.09, 0.5);
+      ring(v, 0.003, rand(380, 620), rand(0.12, 0.2), 0.06, 0.35); // hollow deck plate
+      click(v, rand(0.0, 0.008), rand(0.12, 0.22), rand(1600, 2600));
+      v.noise({ t: 0.05, dur: 0.05, g: 0.12, kind: 'pink', filter: bp(rand(1500, 2600), 1.5) }); // toe
+    },
+  },
+  step_grate: {
+    gain: 0.75,
+    run: (v) => {
+      thump(v, 0, rand(140, 180), 70, 0.07, 0.35);
+      for (let i = 0; i < 4; i++) v.tone({ t: 0.004 + i * rand(0.012, 0.025), f: rand(900, 2600), dur: rand(0.05, 0.12), g: 0.06, fm: { ratio: rand(2.1, 3.3), index: 2, decay: 0.04 }, wet: 0.3 }); // bars rattle
+      v.noise({ dur: 0.08, g: 0.25, filter: bp(rand(2500, 4000), 2) });
+      ring(v, 0.01, rand(200, 300), 0.3, 0.05, 0.6); // the open space below rings
+    },
+  },
+  step_rubber: {
+    gain: 0.65,
+    run: (v) => {
+      thump(v, 0, rand(100, 130), 50, 0.1, 0.55);
+      v.noise({ dur: 0.06, g: 0.3, kind: 'pink', filter: lp(rand(500, 800)) });
+      v.noise({ t: 0.045, dur: 0.04, g: 0.08, kind: 'pink', filter: bp(1200, 2) });
+    },
+  },
+  step_tile: {
+    gain: 0.65,
+    run: (v) => {
+      click(v, 0, rand(0.3, 0.42), rand(2600, 3600)); // hard heel tap
+      thump(v, 0, rand(150, 190), 80, 0.06, 0.32);
+      v.noise({ t: 0.002, dur: 0.05, g: 0.15, filter: bp(rand(3000, 4500), 3), wet: 0.4 });
+      if (Math.random() < 0.18) v.tone({ t: 0.05, f: [rand(2600, 3200), rand(3400, 4200)], dur: 0.07, g: 0.025, type: 'sawtooth', filter: bp(3500, 6) }); // sole squeak
+    },
+  },
+  step_concrete: {
+    gain: 0.7,
+    run: (v) => {
+      thump(v, 0, rand(110, 140), 50, 0.08, 0.5);
+      v.grains(7, 0.0, 0.07, 2500, 7000, 0.12, 0.1, 4); // grit under the boot
+      v.noise({ dur: 0.09, g: 0.25, kind: 'pink', filter: lp(rand(900, 1400)) });
+    },
+  },
+  step_ice: {
+    gain: 0.75,
+    run: (v) => {
+      thump(v, 0, rand(120, 150), 60, 0.07, 0.4);
+      v.grains(12, 0.0, 0.12, 3000, 9500, 0.16, 0.2, 7); // frost crunch
+      v.noise({ t: 0.02, dur: 0.14, g: 0.12, filter: [hp(4000), bp(rand(6000, 8000), 1)] });
+      if (Math.random() < 0.15) v.tone({ t: 0.05, f: [rand(1200, 2000), rand(500, 800)], dur: 0.25, g: 0.05, wet: 0.6, fm: { ratio: 3.7, index: 2, decay: 0.15 } }); // ice sheet pings
+    },
+  },
+  /** hardsuit foley: fabric swish, buckles, a pouch rattle */
+  suit_foley: {
+    gain: 0.5, minGap: 0.1,
+    run: (v) => {
+      v.noise({ dur: rand(0.12, 0.2), a: 0.04, g: 0.12, kind: 'pink', filter: [hp(1200), bp(rand(2500, 4000), 0.8)] });
+      if (Math.random() < 0.6) v.tinkles(2, 0.03, 0.08, 3500, 6500, 0.05, 0.1);
+    },
+  },
+  /** push-off: short exhale through the helmet + suit servo whine */
+  jump_effort: {
+    gain: 0.55, minGap: 0.15,
+    run: (v) => {
+      v.noise({ dur: 0.16, a: 0.015, g: 0.18, kind: 'pink', filter: [bp(1100, 1.2), lp(3200)] });
+      v.tone({ f: [420, 900], dur: 0.18, g: 0.03, type: 'sawtooth', filter: bp(1800, 4) });
+    },
+  },
+  // ---------------------------------------------------------------- environment one-shots (positional emitters)
+  arc_crackle: {
+    gain: 0.8,
+    run: (v) => {
+      const n = 6 + Math.floor(Math.random() * 10);
+      for (let i = 0; i < n; i++) { const t = Math.pow(Math.random(), 1.6) * 0.35; v.noise({ t, dur: rand(0.004, 0.02), g: rand(0.2, 0.6), a: 0.0002, filter: hp(rand(1500, 4000)) }); }
+      v.tone({ f: 120, dur: 0.3, g: 0.08, type: 'sawtooth', filter: bp(2400, 3), shape: 'hard' });
+    },
+  },
+  tube_zap: {
+    gain: 0.6, minGap: 0.05,
+    run: (v) => {
+      v.noise({ dur: 0.03, g: 0.35, a: 0.0003, filter: [hp(2000), bp(5000, 1.2)] });
+      v.tone({ f: 120, dur: 0.06, g: 0.12, type: 'square', filter: bp(1800, 2) });
+    },
+  },
+  drip: {
+    gain: 0.5,
+    run: (v) => {
+      v.tone({ f: [rand(1400, 2200), rand(700, 1000)], dur: 0.06, g: 0.12, a: 0.001, wet: 0.7, sweep: 0.03 });
+      v.noise({ t: 0.004, dur: 0.03, g: 0.05, filter: bp(3000, 2), wet: 0.5 });
+    },
+  },
+  steam_burst: {
+    gain: 0.6,
+    run: (v) => {
+      const d = rand(0.8, 2.2);
+      v.noise({ dur: d, a: 0.05, g: 0.3, filter: [hp(2500), bp([6000, 3500], 0.6)], wet: 0.4, rel: d * 0.5 });
+      v.noise({ dur: d * 0.7, a: 0.05, g: 0.15, kind: 'pink', filter: bp(900, 0.8) });
+    },
+  },
+  pod_hiss: {
+    gain: 0.45,
+    run: (v) => {
+      v.noise({ dur: 1.2, a: 0.08, g: 0.2, filter: [hp(3000), bp([5000, 2500], 0.7)], wet: 0.5 });
+      v.tone({ t: 0.0, f: [90, 60], dur: 0.5, g: 0.12, shape: 'soft' });
+      click(v, 1.1, 0.12, 1800); // valve seats
+    },
+  },
+  terminal_beep: {
+    gain: 0.35, precise: true,
+    run: (v) => {
+      const f = pick([880, 1046, 1318, 1568]);
+      v.tone({ f, dur: 0.07, g: 0.15, type: 'square', filter: lp(3000), rel: 0.01 });
+      if (Math.random() < 0.5) v.tone({ t: 0.1, f: f * pick([0.75, 1.25, 1.5]), dur: 0.07, g: 0.12, type: 'square', filter: lp(3000), rel: 0.01 });
+    },
+  },
+  ice_creak: {
+    gain: 0.7,
+    run: (v) => {
+      v.tone({ f: [rand(140, 260), rand(80, 120)], dur: rand(0.4, 0.9), g: 0.12, type: 'sawtooth', filter: bp(rand(600, 1200), 4), vib: { rate: rand(18, 35), depth: 30 }, wet: 0.8 });
+      if (Math.random() < 0.4) v.noise({ t: rand(0.2, 0.5), dur: 0.04, g: 0.3, filter: hp(2000), wet: 0.8 }); // crack
+    },
+  },
+  explosion_tail: {
+    gain: 0.6,
+    run: (v) => { v.noise({ dur: 3.5, a: 0.3, g: 0.25, kind: 'brown', filter: lp([500, 80]), wet: 1 }); },
   },
 };

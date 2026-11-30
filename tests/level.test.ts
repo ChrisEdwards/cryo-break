@@ -89,4 +89,14 @@ describe('Level 1 integrity', () => {
     // locked pickups and doors are released by some wave
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
   });
+  it('knows what you are standing on (footstep sounds)', () => {
+    const at = (x: number, y: number, z: number) => LevelBuilder.surfaceAt(level, x, y, z);
+    expect(at(0, 0.05, -10)).toBe('rubberTile'); // pod bay walkway
+    expect(at(0, 0, -74)).toBe('grate');         // atrium bridge
+    expect(at(-27, 0, -81)).toBe('lino');        // med-deck
+    expect(at(35, 0.06, -80)).toBe('ice');       // cold storage ice sheet
+    expect(at(-15.25, 3, -70.5)).toBe('grate');  // halfway up the catwalk ramp
+    expect(level.sounds.length).toBeGreaterThan(40);
+    for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
+  });
 });

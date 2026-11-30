@@ -117,6 +117,12 @@ export class Game {
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag);
+    // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
+    audio.setEmitters(this.level.sounds, (i) => this.lamps[i]?.level ?? 1, (kind, p) => {
+      const pos = new THREE.Vector3(p.x, p.y, p.z);
+      if (kind === 'spark') { this.fx.sparkBurst(pos, { x: 0, y: -1, z: 0 } as THREE.Vector3, 14 + Math.floor(Math.random() * 20), 0xffd8a0, 4); this.fx.flash(pos, 0xbfd8ff, 12, 4, 0.08); }
+      if (kind === 'steam') for (let i = 0; i < 16; i++) this.fx.smoke.spawn(pos, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)).multiplyScalar(2.5), new THREE.Color(0.75, 0.8, 0.85), rnd(0.25, 0.5), rnd(1.2, 2.2), 0.1, 1.5, 1.2, 0.18);
+    });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
     this.buildCoreArray();
     this.buildSpark();
@@ -512,7 +518,7 @@ export class Game {
     this.fx.shards(c, 120, this.fx.iceMat, 0.2, 16, 1.5);
     this.fx.explosion(c, 0xffffff, 6);
     for (const l of this.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) setTimeout(() => this.breakLamp(l, null), 200);
-    this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.duck(-10, 2);
+    this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
     this.hud.boss('', 0);
     this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
     setTimeout(() => { this.say('lullaby', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
@@ -535,6 +541,13 @@ export class Game {
     // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
     for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
+  }
+
+  /** footstep sound for the surface under a point */
+  stepSound(p: THREE.Vector3): 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' {
+    if (this.player.onIce) return 'step_ice';
+    const m = LevelBuilder.surfaceAt(this.level, p.x, p.y, p.z);
+    return m === 'grate' ? 'step_grate' : m === 'rubberTile' || m === 'rubber' || m === 'padded' ? 'step_rubber' : m === 'lino' || m === 'tileWhite' ? 'step_tile' : m === 'concrete' ? 'step_concrete' : m === 'ice' ? 'step_ice' : 'step_plate';
   }
 
   doorFunnel(pos: THREE.Vector3, vel: THREE.Vector3) {
@@ -627,6 +640,7 @@ export class Game {
     this.player.applyCamera(this.camera, 1);
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
+    audio.updateEmitters(dt);
     this.hud.update(this, dt);
   }
 

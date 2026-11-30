@@ -6,6 +6,7 @@ import { SFX } from './sfx';
 import { Reverb } from './reverb';
 import { Music } from './music';
 import type { CueId } from './score';
+import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
 import { Ambience } from './ambience';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
@@ -140,6 +141,17 @@ class AudioEngine {
     this.music = new Music(ctx, this.musicBus, musicSend, this.noises);
     this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
     this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
+    // environment emitters (hum, fans, pods, sparks...) on the ambience bus
+    this.emitters = new Emitters(ctx, this.ambBus, this.noises, (name, pos, volume) => this.play(name, { pos, volume }));
+    if (this.pendingEmitters) { this.emitters.defs = this.pendingEmitters.defs; this.emitters.lampLevel = this.pendingEmitters.lamp; this.emitters.onEvent = this.pendingEmitters.ev; }
+    // early reflections: a stereo slapback off the room's walls for gunfire and blasts (timing follows the zone)
+    this.slapIn = ctx.createGain();
+    const slapLp = ctx.createBiquadFilter(); slapLp.type = 'lowpass'; slapLp.frequency.value = 2600;
+    const slapOut = ctx.createGain(); slapOut.gain.value = 0.3;
+    const merger = ctx.createChannelMerger(2);
+    for (let ch = 0; ch < 2; ch++) { const d = ctx.createDelay(0.5); this.slapDelays.push(d); this.slapIn.connect(d); d.connect(merger, 0, ch); }
+    merger.connect(slapLp); slapLp.connect(slapOut); slapOut.connect(this.sfxBus);
+    this.setSlap(this.pendingReverb);
     this.isReady = true;
 
     setInterval(() => this.prune(), 1000);
@@ -225,6 +237,7 @@ class AudioEngine {
       send.gain.value = opts?.bypass ? 0 : 1;
     }
     send.connect(this.reverbSend);
+    if (def.slap && this.slapIn) { const sl = ctx.createGain(); sl.gain.value = def.slap; out.connect(sl); sl.connect(this.slapIn); tail.push(sl); }
 
     const voice = new Voice(ctx, this.noises, now + 0.004, rate, out, send);
     def.run(voice);
@@ -300,8 +313,24 @@ class AudioEngine {
 
   setReverb(kind: ReverbKind): void {
     this.pendingReverb = kind;
-    if (this.isReady) this.reverb.set(kind);
+    if (this.isReady) { this.reverb.set(kind); this.setSlap(kind); }
   }
+  private slapIn!: GainNode;
+  private slapDelays: DelayNode[] = [];
+  private setSlap(kind: ReverbKind) {
+    const [a, b] = ({ corridor: [0.028, 0.051], hall: [0.115, 0.19], vault: [0.15, 0.27], ward: [0.045, 0.078] } as const)[kind];
+    const t = this.ctx!.currentTime;
+    this.slapDelays[0]?.delayTime.setTargetAtTime(a, t, 0.2); this.slapDelays[1]?.delayTime.setTargetAtTime(b, t, 0.2);
+  }
+
+  // ------------------------------------------------------------------ positional environment emitters
+  private emitters: Emitters | null = null;
+  private pendingEmitters: { defs: EmitterDef[]; lamp: (i: number) => number; ev: (k: EmitterKind, p: Vec3) => void } | null = null;
+  setEmitters(defs: EmitterDef[], lamp: (i: number) => number, ev: (k: EmitterKind, p: Vec3) => void): void {
+    this.pendingEmitters = { defs, lamp, ev };
+    if (this.emitters) { this.emitters.defs = defs; this.emitters.lampLevel = lamp; this.emitters.onEvent = ev; }
+  }
+  updateEmitters(dt: number): void { if (this.isReady && !this.paused && this.emitters) this.emitters.update(dt, this.listenerPos); }
 
   duck(amountDb: number, seconds: number): void {
     const ctx = this.ctx;

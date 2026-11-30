@@ -7,6 +7,7 @@ import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
 import { KEYS } from './keys';
 import * as F from './furniture';
+import type { EmitterDef } from '../audio/emitters';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -31,6 +32,10 @@ export interface LevelData {
   zones: Zone[]; doors: DoorDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
   lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[]; dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
+  /** positional environment sound emitters */
+  sounds: EmitterDef[];
+  /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
+  surfaces: { min: [number, number]; max: [number, number]; y0: number; y1: number; mat: string }[];
   start: V3; startYaw: number;
 }
 
@@ -41,7 +46,7 @@ type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y
 export class LevelBuilder {
   private geos = new Map<string, THREE.BufferGeometry[]>();
   emissive = new Map<string, THREE.MeshStandardMaterial>();
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -50,6 +55,7 @@ export class LevelBuilder {
   /** world-placed geometry with a collider: 'mesh' = exact triangle mesh, 'hull' = convex hull */
   solid(mat: MatName | string, g: THREE.BufferGeometry, collide: 'mesh' | 'hull' = 'mesh') {
     const n = norm(g, 1); this.worldUV(n); this.push(mat, n);
+    n.computeBoundingBox(); const bb = n.boundingBox!; this.surface([bb.min.x, bb.min.y, bb.min.z], [bb.max.x, bb.max.y, bb.max.z], String(mat));
     if (collide === 'mesh') this.physics.addStaticTrimesh(n);
     else this.physics.addStaticHull(new Float32Array(n.getAttribute('position').array));
   }
@@ -118,6 +124,7 @@ export class LevelBuilder {
     // louvre bars across the diffuser
     for (let t = -len / 2 + 0.4; t < len / 2 - 0.2; t += 0.4) this.geo('steel', at(axis === 'x' ? cbox(0.02, 0.03, w - 0.04, 0.004) : cbox(w - 0.04, 0.03, 0.02, 0.004), axis === 'x' ? x + t : x, y - 0.1, axis === 'x' ? z : z + t));
     this.lamp([x, y - 0.5, z], color, o.intensity ?? 9, o.dist ?? 9, { flicker: fl, fx, seed: x * 3.1 + z * 1.7 });
+    this.data.sounds.push({ kind: 'buzz', pos: [x, y - 0.1, z], lamp: this.data.lamps.length - 1 });
   }
   /** industrial twin-tube batten hung below a ceiling on drop rods (bare tubes: harsher, greener) */
   batten(x: number, y: number, z: number, len: number, axis: 'x' | 'z', o: { color?: number; k?: number; intensity?: number; dist?: number; flicker?: Flicker; drop?: number } = {}) {
@@ -133,6 +140,7 @@ export class LevelBuilder {
       else this.geo(fx ?? `emi_${color.toString(16)}_${k}`, at(t, x + s, yb - 0.03, z, rx, 0, rz));
     }
     this.lamp([x, yb - 0.4, z], color, o.intensity ?? 10, o.dist ?? 10, { flicker: fl, fx, seed: x * 2.3 + z * 5.1 });
+    this.data.sounds.push({ kind: 'buzz', pos: [x, yb, z], lamp: this.data.lamps.length - 1 });
   }
   /** caged tungsten bulb on a wall bracket. (x,y,z) on the wall face, yaw = direction the bracket points into the room */
   bulb(x: number, y: number, z: number, yaw: number, o: { color?: number; intensity?: number; dist?: number; flicker?: Flicker } = {}) {
@@ -158,6 +166,7 @@ export class LevelBuilder {
     this.geo(fx ?? `emi_${color.toString(16)}_3`, at(lathe([[0, 0], [0.38, 0], [0.37, 0.02], [0, 0.06]], 24), x, y - 0.41, z));
     const len = o.len ?? y - 0.4;
     this.lamp([x, y - 0.45, z], color, o.intensity ?? 60, len * 1.3, { flicker: fl, fx, seed: x * 1.3 + z, spot: { dir: [0, -1, 0], angle: o.angle ?? 0.5, len, beam: o.beam ?? 0.16, motes: true } });
+    this.data.sounds.push({ kind: 'buzz', pos: [x, y - 0.4, z], lamp: this.data.lamps.length - 1 });
     if (o.fill) this.lamp([x, y - 1.5, z], color, o.fill, len, { flicker: fl, seed: x * 1.3 + z });
   }
   /** sodium wall-pack: a slanted lens throwing orange light down a wall */
@@ -229,7 +238,17 @@ export class LevelBuilder {
     g.translate(c.x, c.y, c.z);
     this.worldUV(g);
     this.push(mat, g);
-    if (collide) this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
+    if (collide) { this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5)); this.surface(min, max, String(mat)); }
+  }
+  /** remember a walkable top for footstep sounds */
+  surface(min: V3, max: V3, mat: string, y0 = max[1]) { this.data.surfaces.push({ min: [min[0], min[2]], max: [max[0], max[2]], y0, y1: max[1], mat }); }
+  /** the material under a point (last-registered wins: insets sit on top of floors) */
+  static surfaceAt(d: LevelData, x: number, y: number, z: number): string {
+    for (let i = d.surfaces.length - 1; i >= 0; i--) {
+      const s = d.surfaces[i]!;
+      if (x >= s.min[0] && x <= s.max[0] && z >= s.min[1] && z <= s.max[1] && y >= s.y0 - 0.35 && y <= s.y1 + 0.15) return s.mat;
+    }
+    return 'floor';
   }
 
   /**
@@ -256,6 +275,7 @@ export class LevelBuilder {
     g.applyQuaternion(q); g.translate(c.x, c.y, c.z);
     this.worldUV(g); this.push(mat, g);
     this.physics.addStaticBox(c, new THREE.Vector3(width / 2, thick / 2, len / 2), q);
+    { const hw = width / 2 + 0.1; this.surface([Math.min(A.x, B.x) - hw, 0, Math.min(A.z, B.z) - hw], [Math.max(A.x, B.x) + hw, Math.max(A.y, B.y), Math.max(A.z, B.z) + hw], mat, Math.min(A.y, B.y)); }
 
     if (rails) for (const [sign, gap] of [[1, rails.pos], [-1, rails.neg]] as const) {
       const rl = len - gap; if (rl < 0.5) continue;
@@ -447,6 +467,7 @@ export class LevelBuilder {
   /** a thin inset of another floor material (walkway, painted bay, rubber mat). Purely visual, sits 8 mm proud. */
   floorInset(min: [number, number], max: [number, number], y: number, mat: MatName, border: MatName | null = 'steel') {
     this.box([min[0], y, min[1]], [max[0], y + 0.008, max[1]], mat, false);
+    this.surface([min[0], y, min[1]], [max[0], y + 0.008, max[1]], mat);
     if (border) { const b = 0.05; this.box([min[0] - b, y, min[1] - b], [max[0] + b, y + 0.006, min[1]], border, false); this.box([min[0] - b, y, max[1]], [max[0] + b, y + 0.006, max[1] + b], border, false); this.box([min[0] - b, y, min[1]], [min[0], y + 0.006, max[1]], border, false); this.box([max[0], y, min[1]], [max[0] + b, y + 0.006, max[1]], border, false); }
   }
 
@@ -782,6 +803,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
   b.room([21, 0, -94], [47, 10, -68], { wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12, open: [{ wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 's', c: 44, w: 2.2, h: 2.6 }] });
   D.iceFloors.push({ min: [28, -0.1, -90], max: [40, 0.3, -72] });
+  b.surface([28, 0, -90], [40, 0.06, -72], 'ice');
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
   b.floorInset([21.6, -93.4], [26.5, -68.6], 0, 'floor'); b.floorInset([43.4, -93.4], [46.6, -68.6], 0, 'deckPaint');
   // gantry on the east wall + access ramp
@@ -877,6 +899,30 @@ export function buildLevel1(b: LevelBuilder) {
   F.toolCart(b, 45.2, 0, -90.5, 1.4);
   // G. lift controls
   F.wallScreen(b, -2.98, 2.8, -105, -Math.PI / 2, 'lift', 0.9);
+
+  // ---------------- SOUNDSCAPE: what each space sounds like up close ----------------
+  const snd = (kind: EmitterDef['kind'], ...ps: V3[]) => { for (const pos of ps) D.sounds.push({ kind, pos }); };
+  for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) if (!(sd === -1 && i === 4)) snd('pod', [sd * 6.6, 2.2, -5 - i * 3.6]); // pod compressors
+  snd('fan', [-7.9, 4.6, -10], [7.9, 4.6, -18]);
+  snd('drip', [7.4, 5.0, -21]);                                   // condensation off the coolant pipe
+  snd('spark', [0.3, 4.1, -52], [-2.2, 3.3, -46.5]);              // the dead batten's torn feed + a split conduit
+  snd('steam', [2.1, 4.0, -38.5]);                                // leaking pipe over the pit
+  snd('drip', [-1.5, -3.4, -41], [1.2, -3.4, -38.6]);             // water pooling in the trench
+  snd('fan', [0, 4.4, -26.5], [0, 4.4, -58.5]);
+  snd('core', [0, 4, AC]);                                        // the AI's core: you hear it across the hall
+  snd('transformer', [-19.5, 1.5, -66], [19.5, 1.5, -96]);
+  snd('fan', [-19.8, 9, -75], [19.8, 9, -88], [0, 13.5, -66], [0, 13.5, -96]);
+  snd('steam', [19.5, 12, -70]);
+  snd('fan', [-33, 4.8, -70.2], [-45.8, 4.5, -81]);
+  snd('drip', [-44, 2.4, -92.5]);
+  snd('ice', [34, 3, -81], [30, 6, -88], [38, 6, -73]);           // the cold storage groans as it contracts
+  snd('fan', [21.2, 8.5, -80], [46.8, 8.5, -74], [34, 9.8, -94]);
+  snd('steam', [46.6, 1.2, -69.5], [21.4, 6, -92]);               // coolant venting
+  snd('spark', [-11.8, 2.5, -20.8]);                              // S1 hideout: rigged power tap
+  F.cable(b, [[-2.48, 3.75, -46.7], [-2.25, 3.5, -46.55], [-2.05, 3.05, -46.4], [-1.98, 2.75, -46.35]], 0.022); // torn conduit feed, still live
+  F.cable(b, [[-11.9, 2.7, -20.9], [-11.8, 2.4, -20.8], [-11.6, 1.2, -20.5], [-11.2, 0.05, -20.1], [-10.6, 0.05, -19.6]], 0.02); // spliced into the conduit for a lamp
+  snd('transformer', [0, 3, -107.6]);
+  snd('fan', [-9.2, 2.4, -19]);
 
   // a couple of supply pickups along the critical path
   D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });

@@ -200,7 +200,8 @@ export class Player {
     if (this.jumpBuffered > 0 && now - this.jumpBuffered < P.jumpBuffer && canJump && this.dashTime <= 0) {
       this.vel.y = Math.sqrt(2 * P.gravity * P.jumpHeight);
       this.grounded = false; this.lastGrounded = -1; this.jumpBuffered = -1;
-      audio.play('jump', { volume: 0.6 });
+      audio.play('jump', { volume: 0.6 }); audio.play('jump_effort', { volume: 0.7 });
+      audio.play(this.g.stepSound(this.pos), { volume: 0.5, pitch: 1.1 }); audio.play('suit_foley', { volume: 0.7 });
     }
 
     // mantle check
@@ -232,6 +233,7 @@ export class Player {
         const k = Math.min(1, (fallSpeed - 4) / 14);
         this.landVel -= 0.6 + k * 2.2;
         audio.play(k > 0.5 ? 'land_heavy' : 'land', { volume: 0.4 + k * 0.6 });
+        audio.play(this.g.stepSound(this.pos), { volume: 0.6 + k * 0.5, pitch: 0.85 }); audio.play('suit_foley', { volume: 0.6 + k * 0.4 });
         if (k > 0.5) this.g.fx.addTrauma(0.1 + k * 0.15);
       }
     }
@@ -241,7 +243,13 @@ export class Player {
     if (this.grounded && hs > 1) {
       this.stepDist += hs * dt;
       this.bobPhase += hs * dt * 1.1;
-      if (this.stepDist > 2.4) { this.stepDist = 0; audio.play('footstep', { volume: 0.35 }); }
+      // stride: ~1.9 m when walking, longer when sprinting; left/right feet pitched a hair apart, suit foley every other step
+      const stride = 1.6 + Math.min(1, hs / T.player.speed) * 0.8;
+      if (this.stepDist > stride) {
+        this.stepDist = 0; this.stepFoot = -this.stepFoot;
+        audio.play(this.g.stepSound(this.pos), { volume: 0.22 + 0.2 * Math.min(1, hs / T.player.speed), pitch: 1 + this.stepFoot * 0.04 });
+        if (this.stepFoot > 0) audio.play('suit_foley', { volume: 0.35 });
+      }
     }
     // landing spring
     this.landVel += (-this.landDip * 120 - this.landVel * 14) * dt;
@@ -258,6 +266,7 @@ export class Player {
   }
 
   /** heartbeat that quickens as health falls; the rest of the world muffles under it */
+  private stepFoot = 1;
   updateCritical(dt: number) {
     const want = this.dead ? 0 : THREE.MathUtils.clamp((35 - this.health) / 30, 0, 1);
     const was = this.critical;

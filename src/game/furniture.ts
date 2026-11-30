@@ -71,6 +71,7 @@ export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: 
   if (screens[1]) monitor(p, 0.36, 0.79, 0.12, screens[1], 0.62, 0.1, -0.18);
   p.solid([0, 0.45, 0.02], [0.8, 0.45, 0.38]);
   p.place(b, x, y, z, yaw);
+  b.data.sounds.push({ kind: 'terminal', pos: [x, y + 0.9, z] });
   if (o.chair !== false) {
     const c = new THREE.Vector3(o.chair === 'pushed' ? 0.4 : 0, 0, o.chair === 'pushed' ? -1.05 : -0.75).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     chair(b, x + c.x, y, z + c.z, yaw + (o.chair === 'pushed' ? 0.7 : 0), o.chair === 'tipped');
@@ -175,6 +176,7 @@ export function wallScreen(b: LevelBuilder, x: number, y: number, z: number, yaw
   p.add('robotDark', at(cbox(w + 0.08, h + 0.08, 0.06, 0.01), 0, 0, -0.03));
   p.quad('screenAtlas', sUV(id), [0, 0, -0.062], w, h);
   p.place(b, x, y, z, yaw);
+  b.data.sounds.push({ kind: 'terminal', pos: [x, y, z] });
 }
 
 /** red fire-extinguisher cabinet + sign. wall face at (x,y,z) facing yaw */

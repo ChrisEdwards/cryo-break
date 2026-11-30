@@ -8,7 +8,9 @@ export type SfxName =
   | 'door_open' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
   | 'player_hurt' | 'player_die' | 'shield_hit' | 'shield_zap' | 'shield_crack' | 'shield_break'
   | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
-  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo';
+  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'spark_chirp' | 'lullaby_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo'
+  | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
+  | 'arc_crackle' | 'tube_zap' | 'drip' | 'steam_burst' | 'pod_hiss' | 'terminal_beep' | 'ice_creak' | 'explosion_tail';
 
 export interface PlayOpts {
   pos?: Vec3;

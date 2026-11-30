@@ -11,7 +11,7 @@ function fakeGame(physics: Physics) {
     physics, time: { now: 0, real: 0 }, settings: { sensitivity: 0.002, fov: 100, shake: 1 },
     diff: T.difficulty.veteran, stats: { damageTaken: 0 },
     fx: { addTrauma() {}, smoke: { spawn() {} }, trauma: 0, fovPunch: 0 },
-    post: { aberration() {}, setCritical() {} }, hud: { damageFrom() {} }, overclockMove: () => 1, playerDied() {}, doorFunnel: () => new THREE.Vector3(),
+    post: { aberration() {}, setCritical() {} }, hud: { damageFrom() {} }, overclockMove: () => 1, playerDied() {}, doorFunnel: () => new THREE.Vector3(), stepSound: () => 'step_plate' as const,
   };
 }
 function fakeInput(keys: string[] = [], hits: string[] = []): Input {

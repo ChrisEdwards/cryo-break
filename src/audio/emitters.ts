@@ -1,0 +1,107 @@
+// Positional environment sound: every humming tube, fan, pod compressor, sparking wire, leak and terminal in the level
+// is an emitter. Only the nearest few are alive at once (their loops are built when you approach and torn down, with a
+// fade, when you leave), so a level can have hundreds. Fluorescent buzz follows its lamp's flicker and zaps when a tube
+// stutters; event emitters (sparks, steam, drips...) fire one-shots and tell the game so it can show sparks or steam.
+import { NoiseBank, rand } from './synth';
+import type { SfxName, Vec3 } from './types';
+
+export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice';
+export interface EmitterDef { kind: EmitterKind; pos: [number, number, number]; lamp?: number }
+
+/** audible radius per kind */
+const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24 };
+/** one-shot cadence for event kinds [min, max] seconds */
+const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName }>> = {
+  spark: { gap: [0.8, 4.5], sfx: 'arc_crackle' }, drip: { gap: [0.7, 2.6], sfx: 'drip' }, steam: { gap: [3, 9], sfx: 'steam_burst' },
+  pod: { gap: [9, 22], sfx: 'pod_hiss' }, terminal: { gap: [4, 14], sfx: 'terminal_beep' }, ice: { gap: [5, 14], sfx: 'ice_creak' },
+};
+const MAX_LIVE = 12;
+
+interface Live { def: EmitterDef; out: GainNode; pan: PannerNode; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; next: number; level: number }
+
+export class Emitters {
+  defs: EmitterDef[] = [];
+  private live = new Map<EmitterDef, Live>();
+  private timer = 0;
+  /** game hooks: lamp level for buzz, and visual for event emitters */
+  lampLevel: (i: number) => number = () => 1;
+  onEvent: (kind: EmitterKind, pos: Vec3) => void = () => {};
+
+  constructor(private ctx: AudioContext, private bus: AudioNode, private noises: NoiseBank, private play: (name: SfxName, pos: Vec3, vol: number) => void) {}
+
+  update(dt: number, ear: Vec3): void {
+    const now = this.ctx.currentTime;
+    this.timer -= dt;
+    if (this.timer <= 0) {
+      this.timer = 0.3;
+      const d2 = (d: EmitterDef) => (d.pos[0] - ear.x) ** 2 + (d.pos[1] - ear.y) ** 2 + (d.pos[2] - ear.z) ** 2;
+      const want = this.defs.filter((d) => d2(d) < RANGE[d.kind] ** 2).sort((a, b) => d2(a) / RANGE[a.kind] ** 2 - d2(b) / RANGE[b.kind] ** 2).slice(0, MAX_LIVE);
+      const ws = new Set(want);
+      for (const [d, l] of this.live) if (!ws.has(d)) { this.kill(l, now); this.live.delete(d); }
+      for (const d of want) if (!this.live.has(d)) this.live.set(d, this.spawn(d, now));
+    }
+    for (const l of this.live.values()) {
+      const d = l.def;
+      if (d.kind === 'buzz' && d.lamp !== undefined) {
+        const lv = this.lampLevel(d.lamp);
+        if (Math.abs(lv - l.level) > 0.45) this.play('tube_zap', vec(d.pos), 0.5); // the tube stutters: you hear it before you see it
+        l.level = lv;
+        l.out.gain.setTargetAtTime(0.9 * lv, now, 0.015);
+      }
+      const ev = EVENTS[d.kind];
+      if (ev && now >= l.next) {
+        l.next = now + rand(ev.gap[0], ev.gap[1]);
+        this.play(ev.sfx, vec(d.pos), 1);
+        this.onEvent(d.kind, vec(d.pos));
+      }
+    }
+  }
+
+  stopAll(): void { const now = this.ctx.currentTime; for (const l of this.live.values()) this.kill(l, now); this.live.clear(); }
+
+  private kill(l: Live, now: number) {
+    l.out.gain.cancelScheduledValues(now); l.out.gain.setTargetAtTime(0, now, 0.15);
+    setTimeout(() => { for (const s of l.srcs) { try { s.stop(); } catch { /* */ } } for (const n of l.nodes) { try { n.disconnect(); } catch { /* */ } } }, 900);
+  }
+
+  private spawn(d: EmitterDef, now: number): Live {
+    const ctx = this.ctx, nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
+    const pan = ctx.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.5; pan.rolloffFactor = 1.6; pan.maxDistance = 60;
+    pan.positionX.value = d.pos[0]; pan.positionY.value = d.pos[1]; pan.positionZ.value = d.pos[2];
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(pan); pan.connect(this.bus); nodes.push(out, pan);
+    const g = (v: number, to: AudioNode = out) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); nodes.push(n); return n; };
+    const f = (type: BiquadFilterType, fr: number, q: number, to: AudioNode) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = fr; n.Q.value = q; n.connect(to); nodes.push(n); return n; };
+    const osc = (type: OscillatorType, fr: number, to: AudioNode, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det; o.connect(to); o.start(now); srcs.push(o); return o; };
+    const noise = (kind: 'white' | 'pink' | 'brown', to: AudioNode) => { const s = ctx.createBufferSource(); s.buffer = this.noises.get(kind); s.loop = true; s.connect(to); s.start(now, Math.random() * 3); srcs.push(s); return s; };
+    const lfo = (rate: number, depth: number, param: AudioParam) => { const o = ctx.createOscillator(); o.frequency.value = rate; const k = ctx.createGain(); k.gain.value = depth; o.connect(k); k.connect(param); o.start(now); srcs.push(o); nodes.push(k); };
+    let level = 0.9;
+    switch (d.kind) {
+      case 'buzz': { // 120 Hz mains buzz with harmonics, through a resonant body; faint ballast whine
+        const body = f('bandpass', 1400, 0.9, g(0.035));
+        osc('sawtooth', 120, body); osc('square', 240, g(0.3, body));
+        osc('sine', 9800, g(0.004));
+        break;
+      }
+      case 'fan': { // moving air with blade-rate flutter and a motor tone
+        const air = g(0.16), bp = f('bandpass', 520, 0.7, air); noise('pink', bp); lfo(17 + Math.random() * 6, 0.05, air.gain);
+        osc('triangle', 96, g(0.03)); level = 1; break;
+      }
+      case 'pod': { // compressor: low hum cycling slowly
+        const h = g(0.05); osc('sine', 62, h); osc('sine', 124, g(0.4, h), 3); lfo(0.12, 0.025, h.gain); level = 1; break;
+      }
+      case 'core': { // the AI's core: a deep chorused drone and a glassy shimmer that breathes
+        const lowp = f('lowpass', 260, 0.8, g(0.11)); for (const det of [-12, 0, 9]) osc('sawtooth', 41.2, lowp, det);
+        const sh = g(0.018); osc('sine', 659, sh); osc('sine', 988, g(0.6, sh), 5); lfo(0.07, 0.012, sh.gain); level = 1; break;
+      }
+      case 'terminal': { const n = f('highpass', 2600, 0.7, g(0.012)); noise('white', n); osc('sine', 15600, g(0.002)); level = 1; break; }
+      case 'transformer': { const h = g(0.04); osc('sine', 60, h); osc('sawtooth', 120, g(0.15, f('lowpass', 600, 1, h))); level = 1; break; }
+      case 'steam': { const h = f('highpass', 3500, 0.6, g(0.02)); noise('white', h); level = 1; break; }
+      default: level = 1;
+    }
+    out.gain.setTargetAtTime(level, now, 0.3);
+    const ev = EVENTS[d.kind];
+    return { def: d, out, pan, nodes, srcs, next: now + (ev ? rand(0.2, ev.gap[1]) : 1e9), level: d.kind === 'buzz' ? 1 : level };
+  }
+}
+
+const vec = (p: [number, number, number]): Vec3 => ({ x: p[0], y: p[1], z: p[2] });
