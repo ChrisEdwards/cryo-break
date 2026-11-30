@@ -25,7 +25,7 @@ function lullabyBoard(w: number, h: number): Screen {
     x.fillText('RESIDENTS IN CRYOSLEEP   2,184', 36, 104); x.fillText('CYCLE 0447   ·   STATE: NOMINAL', 560, 104);
     x.fillStyle = '#ff5a4a'; x.fillText('▲ UNSCHEDULED WAKE EVENT — POD 2-07', 36, 340);
   });
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: bg, color: hdr(0xffffff, 1.6), toneMapped: false }));
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: bg, color: hdr(0xffffff, 0.85), toneMapped: false }));
   root.add(panel);
   // scrolling delta-wave trace across the lower half
   const wave = canvas(1024, 128, (x) => {
@@ -34,7 +34,7 @@ function lullabyBoard(w: number, h: number): Screen {
     x.stroke();
   });
   wave.wrapS = THREE.RepeatWrapping;
-  const wm = new THREE.MeshBasicMaterial({ map: wave, color: hdr(0x7fd8ff, 3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const wm = new THREE.MeshBasicMaterial({ map: wave, color: hdr(0x7fd8ff, 1.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const trace = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.94, h * 0.42), wm); trace.position.set(0, -h * 0.1, 0.02); root.add(trace);
   const tint = [panel.material as THREE.MeshBasicMaterial, wm];
   const base = tint.map((m) => m.color.clone());
@@ -42,7 +42,7 @@ function lullabyBoard(w: number, h: number): Screen {
     root, tint,
     update(dt, alarm) {
       wave.offset.x += dt * (alarm ? 0.5 : 0.08);
-      tint.forEach((m, i) => m.color.lerp(alarm ? hdr(0xff3a30, i ? 3 : 1.4) : base[i], Math.min(1, dt * 3)));
+      tint.forEach((m, i) => m.color.lerp(alarm ? hdr(0xff3a30, i ? 1.4 : 0.9) : base[i], Math.min(1, dt * 3)));
     },
   };
 }
@@ -60,7 +60,7 @@ function podGrid(w: number, h: number): Screen {
       x.fillRect(24 + i * 27.5, 56 + j * 28.5, 22, 22);
     }
   });
-  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: hdr(0xffffff, 1.4), toneMapped: false }));
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: hdr(0xffffff, 0.8), toneMapped: false }));
   root.add(panel);
   const sm = new THREE.MeshBasicMaterial({ color: hdr(0x9fe8ff, 1.2), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const scan = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.03, h * 0.96), sm); scan.position.z = 0.02; root.add(scan);
@@ -69,7 +69,7 @@ function podGrid(w: number, h: number): Screen {
     root, tint,
     update(dt, alarm) {
       t += dt * (alarm ? 1.2 : 0.25); scan.position.x = ((t % 1) - 0.5) * w * 0.95;
-      tint[0].color.lerp(alarm ? hdr(0xff6050, 1.4) : hdr(0xffffff, 1.4), Math.min(1, dt * 3));
+      tint[0].color.lerp(alarm ? hdr(0xff6050, 0.9) : hdr(0xffffff, 0.8), Math.min(1, dt * 3));
     },
   };
 }
@@ -77,13 +77,13 @@ function podGrid(w: number, h: number): Screen {
 /** miniature of the hall turning over the holo-table: terraces, core, bridges */
 function hologram(w: number): Screen {
   const root = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: hdr(0x8fc8ff, 2.2), wireframe: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const m = new THREE.MeshBasicMaterial({ color: hdr(0x8fc8ff, 1.0), wireframe: true, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const model = new THREE.Group(); root.add(model);
   for (let k = 0; k < 4; k++) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(w * (0.5 - k * 0.08), w * (0.5 - k * 0.08), 0.02, 32, 1, true), m); ring.position.y = -k * 0.06; model.add(ring); }
   const core = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.08, w * 0.1, 0.6, 12, 4, true), m); core.position.y = 0.2; model.add(core);
   const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(w * 0.12, 1), m); orb.position.y = 0.6; model.add(orb);
   const br = new THREE.Mesh(new THREE.BoxGeometry(w * 0.1, 0.02, w * 1.1), m); model.add(br);
-  const cm = new THREE.MeshBasicMaterial({ color: hdr(0x6f9fff, 0.5), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const cm = new THREE.MeshBasicMaterial({ color: hdr(0x6f9fff, 0.25), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.55, w * 0.3, 0.9, 24, 1, true), cm); cone.position.y = -0.45; root.add(cone);
   let t = 0;
   return {
@@ -91,7 +91,7 @@ function hologram(w: number): Screen {
     update(dt, alarm) {
       t += dt; model.rotation.y += dt * 0.4; orb.rotation.x += dt;
       m.opacity = 0.55 + 0.15 * Math.sin(t * 9) * Math.sin(t * 2.3) + (Math.random() < 0.02 ? -0.4 : 0);
-      m.color.lerp(alarm ? hdr(0xff4a3a, 2.2) : hdr(0x8fc8ff, 2.2), Math.min(1, dt * 3));
+      m.color.lerp(alarm ? hdr(0xff4a3a, 1.1) : hdr(0x8fc8ff, 1.0), Math.min(1, dt * 3));
     },
   };
 }

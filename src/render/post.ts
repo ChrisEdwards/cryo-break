@@ -58,7 +58,7 @@ export class Post {
       const vp = new RenderPass(vmScene, vmCam); vp.clearPass.enabled = false; vp.ignoreBackground = true;
       this.composer.addPass(vp);
     }
-    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.85, luminanceSmoothing: 0.2, intensity: 1.35, radius: 0.72, kernelSize: KernelSize.LARGE });
+    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, intensity: 1.1, radius: 0.72, kernelSize: KernelSize.LARGE });
     this.ca = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.25 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
@@ -69,7 +69,7 @@ export class Post {
   aberration(a: number) { if (this.caOn) this.caAmt = Math.min(1.5, this.caAmt + a); }
   configure(o: { gamma: number; bloom: number; grain: boolean; aberration: boolean; ao: boolean }) {
     (this.gamma.uniforms.get('gamma') as THREE.Uniform<number>).value = o.gamma;
-    this.bloom.intensity = 1.35 * o.bloom;
+    this.bloom.intensity = 1.1 * o.bloom;
     this.noise.blendMode.opacity.value = o.grain ? 0.18 : 0;
     this.caOn = o.aberration; if (!o.aberration) this.caAmt = 0;
     if (this.ao) (this.ao as unknown as { enabled: boolean }).enabled = o.ao;

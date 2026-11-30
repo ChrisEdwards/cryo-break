@@ -1,4 +1,4 @@
-- [ ] The atrium neon highlights are too bright. Tone them down. Its too bright. Shoudl be dimmer.
+- [x] The atrium neon highlights are too bright. Tone them down. Its too bright. Shoudl be dimmer.
 - [x] Dead robot parts left on the floor should fade away or disintigrate after a certain amount of time. 
 - [x] Some robots trying to come through the door when its closed show through the door...not clipping properly. (drones do this).
 - [ ] Lullaby is a cheesy name to see up on the wall. Remove it, or remane it to something more adult.

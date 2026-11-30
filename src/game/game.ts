@@ -330,7 +330,7 @@ export class Game {
     x.beginPath(); for (let i = 0; i <= 128; i += 4) { const y = 34 + (i > 50 && i < 62 ? (i % 8 ? -24 : 18) : Math.sin(i * 0.3) * 2); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
     x.strokeRect(2, 2, 124, 60);
     const tex = new THREE.CanvasTexture(c);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xa9c7ff).multiplyScalar(2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xa9c7ff).multiplyScalar(0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     const geo = new THREE.PlaneGeometry(0.9, 0.45);
     const inst = new THREE.InstancedMesh(geo, mat, 260);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
@@ -341,9 +341,9 @@ export class Game {
       m.compose(p, q, new THREE.Vector3(1, 1, 1)); inst.setMatrixAt(i, m);
     }
     g.add(inst);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.25), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     column.position.y = -1.5; g.add(column);
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 4, toneMapped: false, wireframe: true }));
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 1.5, toneMapped: false, wireframe: true }));
     g.add(core); g.userData.core = core; g.userData.mat = mat;
     this.scene.add(g); this.coreArray = g;
   }
@@ -733,7 +733,7 @@ export class Game {
     ca.rotation.y += dt * (this.flags.has('lockdown_active') ? 0.6 : 0.08);
     (ca.userData.core as THREE.Mesh).rotation.x += dt * 0.5;
     const cm = ca.userData.mat as THREE.MeshBasicMaterial;
-    const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(2.4) : new THREE.Color(0xa9c7ff).multiplyScalar(2.2);
+    const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(1.3) : new THREE.Color(0xa9c7ff).multiplyScalar(0.85);
     cm.color.lerp(target, Math.min(1, dt * 2));
     for (const sc of this.screens) sc.update(dt, this.flags.has('lockdown_active'));
     if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
