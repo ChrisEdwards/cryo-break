@@ -6,6 +6,7 @@ import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../r
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
 import { KEYS } from './keys';
+import * as F from './furniture';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -344,6 +345,8 @@ export class LevelBuilder {
     }
     this.push(mat, g);
   }
+  /** world-placed geometry keeping its own UVs (screens, signs: atlas-mapped) */
+  raw(mat: string, g: THREE.BufferGeometry) { this.push(mat, norm(g, 1)); }
   private rng(seed: number) { let a = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280 || 1; return () => ((a = (a * 9301 + 49297) % 233280) / 233280); }
 
   /**
@@ -830,6 +833,50 @@ export function buildLevel1(b: LevelBuilder) {
   b.batten(0, 6.2, -105, 1.4, 'x', { intensity: 8, dist: 7, drop: 0.2 });
   b.beacon(-2.4, 6.2, -107.5, { color: 0xffa020, intensity: 9, dist: 8, under: true }); b.beacon(2.4, 6.2, -107.5, { color: 0xffa020, intensity: 9, dist: 8, under: true });
   D.triggers.push({ id: 'exit', min: [-3, 1.2, -108], max: [3, 6.2, -103.5], once: true });
+
+  // ---------------- SET DRESSING: a station that was lived and worked in ----------------
+  // A. night-watch desk at the far end of the bay (roster: everyone ASLEEP but you), lockers, tool cart, cabling
+  F.terminal(b, -3.8, 0.05, -22.6, Math.PI, ['status', 'roster'], { chair: 'pushed' });
+  F.lockers(b, 4.4, 0.05, -0.27, 0, 4, 2);
+  F.toolCart(b, 2.9, 0.05, -13.6, 0.3);
+  F.cable(b, [[1.05, 0.08, -1.7], [1.9, 0.07, -2.6], [2.3, 0.07, -6], [2.5, 0.07, -9.8], [3.2, 0.3, -10.6]]);
+  F.cable(b, [[-3.2, 0.07, -22.2], [-2.6, 0.07, -19], [-2.4, 0.07, -12], [-5.3, 0.07, -11.6], [-5.7, 0.25, -12.2]], 0.025);
+  F.sign(b, -3.2, 4.3, -23.98, Math.PI, 'cryobay', 1.4);
+  F.sign(b, -7.95, 2.0, -2.6, -Math.PI / 2, 'quiet', 1.1);
+  F.extinguisher(b, 7.98, 0.05, -14, Math.PI / 2);
+  F.wallScreen(b, 4.78, 1.95, -10.5, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
+  F.bedroll(b, -11.3, 0, -19.2, 0); // somebody hid in the crawlspace and lived here for a while
+  // B. a barricade that didn't hold, wall screen refusing the override, signage
+  b.crate(-1.95, -32.2, 1.0, 1.0); b.crate(1.95, -31.8, 0.8, 0.9); F.chair(b, 0.95, 0, -33.2, 2.4, true);
+  F.wallScreen(b, -2.48, 1.7, -49.5, -Math.PI / 2, 'denied', 0.8);
+  F.sign(b, -2.48, 2.3, -27.5, -Math.PI / 2, 'muster', 1.0);
+  F.sign(b, 0, 4.1, -59.97, Math.PI, 'atrium', 1.0);
+  F.extinguisher(b, 2.48, 0, -57.5, Math.PI / 2);
+  // C. security desk facing the entrance, chairs at the dais consoles (some knocked over in a hurry), benches, signs
+  F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
+  for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {
+    if ((i + (sg > 0 ? 1 : 0)) % 3 === 2) continue; // some seats are gone
+    const x = sg * (5.6 + i * 1.25);
+    F.chair(b, x + (i % 2 ? 0.15 : -0.1), 1.2, -99.35 + (i % 3) * 0.12, Math.PI + (i - 2.5) * 0.15 * sg, i === 4 && sg < 0);
+  }
+  F.bench(b, -19.3, 0, -80, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2);
+  F.sign(b, -19.98, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.98, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
+  F.sign(b, -6, 2.4, -61.02, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.02, 0, 'deck2', 0.8);
+  // D. nurse station with the sedation order, a gurney with a loose restraint, med cabinets, theatre monitor
+  F.terminal(b, -22.3, 0, -71.5, Math.PI / 2, ['sedation', 'vitals'], { chair: 'ok' });
+  F.gurney(b, -24.3, 0, -85.2, 0.45);
+  F.medCabinet(b, -28.6, 0, -69.26, 0); F.medCabinet(b, -26.2, 0, -69.26, 0);
+  F.wallScreen(b, -33.32, 2.2, -81, Math.PI / 2, 'vitals', 0.9);
+  F.sign(b, -21.02, 2.6, -84.5, Math.PI / 2, 'oxygen', 0.9); F.sign(b, -32.68, 1.8, -80, -Math.PI / 2, 'eyewash', 0.7);
+  F.wallScreen(b, -29.48, 1.4, -96.4, -Math.PI / 2, 'note', 0.6); // Halversen's hidden note in the S2 passage
+  // E. racks of cryo cassettes, the manifest (two missing), cold warning
+  F.shelving(b, 21.4, 0, -70.5, -Math.PI / 2, 2.4, 3); F.shelving(b, 21.4, 0, -73.6, -Math.PI / 2, 2.4, 5); F.shelving(b, 21.4, 0, -86.8, -Math.PI / 2, 2.4, 7);
+  F.wallScreen(b, 46.98, 6.4, -86, Math.PI / 2, 'inventory', 1.0);
+  F.chair(b, 45.6, 5, -84.6, 1.2, true);
+  F.sign(b, 21.02, 2.7, -84.2, -Math.PI / 2, 'hazardCold', 1.1);
+  F.toolCart(b, 45.2, 0, -90.5, 1.4);
+  // G. lift controls
+  F.wallScreen(b, -2.98, 2.8, -105, -Math.PI / 2, 'lift', 0.9);
 
   // a couple of supply pickups along the critical path
   D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });

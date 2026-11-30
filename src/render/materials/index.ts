@@ -3,6 +3,7 @@ import { RECIPES, type MatName } from './recipes';
 import { clearNoiseCache, releaseSurfPool } from './noise';
 import { applyMacro, type MacroOpts } from './macro';
 import { createDecals } from './decals';
+import { createAtlases } from './atlas';
 
 export type { MatName };
 export { frostify } from './frost';
@@ -75,7 +76,7 @@ export function createMaterials(renderer: THREE.WebGLRenderer): Record<MatName, 
     const macro = MACRO[name];
     if (macro && m instanceof THREE.MeshStandardMaterial) applyMacro(m, macro);
   }
-  Object.assign(out, createDecals());
+  Object.assign(out, createDecals(), createAtlases());
   clearNoiseCache();
   releaseSurfPool();
   return out;

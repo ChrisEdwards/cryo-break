@@ -612,7 +612,7 @@ function paintedWall(upper: number, lower: number, stripe: number, seed: number,
   }
   const stencil = new Float32Array(n * n);
   sevenSeg(stencil, n, 120, 520, 20, 40, 5, label);
-  shadePaint(s, { seed: seed + 1, rough: 0.55, metal: 0.05, wearThr: 0.84, edgeWear: 1.2, bias: 0.03, grime: 0.7, rust: 0.6, scratchCount: 160, drip, stencil, metalMask: bolts, metalColor: [0.4, 0.4, 0.42] });
+  shadePaint(s, { seed: seed + 1, rough: 0.55, metal: 0.05, wearThr: 0.9, edgeWear: 1.1, bias: 0.0, grime: 0.7, rust: 0.6, scratchCount: 160, drip, stencil, metalMask: bolts, metalColor: [0.4, 0.4, 0.42] });
   return finalize(s, 5);
 }
 
