@@ -18,7 +18,7 @@ export interface Section {
   perc: 0 | 1 | 2; // exploration percussion density
 }
 export interface Cue {
-  id: CueId; bpm: number; tonic: number; // tonic = guitar-octave midi (33..44)
+  id: CueId; bpm: number; tonic: number; // tonic = bass-octave midi (33..44)
   mode: 'minor' | 'major' | 'phrygian';
   voice: Voice; voice2?: Voice;
   form: Section[];
@@ -113,15 +113,15 @@ export function makeRng(seed: number): Rng {
 }
 const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)] as T;
 
-/** fold a root into the drop-C guitar range */
-export function guitarRoot(tonic: number, off: number) { let r = tonic + off; while (r > 46) r -= 12; while (r < 33) r += 12; return r; }
+/** fold a root into the synth-bass range (A1..A#2) */
+export function bassRoot(tonic: number, off: number) { let r = tonic + off; while (r > 46) r -= 12; while (r < 33) r += 12; return r; }
 
-/** every guitar root any cue can ask for (pre-rendered once) */
-export function allGuitarRoots(): number[] {
+/** every bass root any cue can ask for */
+export function allBassRoots(): number[] {
   const set = new Set<number>();
   for (const c of Object.values(CUES)) {
-    for (const p of PROGS[c.mode]) for (const [o] of p) set.add(guitarRoot(c.tonic, o));
-    for (const o of SCALES[c.mode]) for (const oct of [0, 12]) set.add(guitarRoot(c.tonic, o + oct));
+    for (const p of PROGS[c.mode]) for (const [o] of p) set.add(bassRoot(c.tonic, o));
+    for (const o of SCALES[c.mode]) for (const oct of [0, 12]) set.add(bassRoot(c.tonic, o + oct));
   }
   return [...set].sort((a, b) => a - b);
 }
@@ -206,7 +206,7 @@ export class Composer {
     if (pi === this.lastProg) pi = (pi + 1) % progs.length;
     if (this.formPos === 0 || this.idx === 0) pi = 0; // a cue opens on its home progression
     this.lastProg = pi;
-    const chords: Chord[] = progs[pi]!.map(([o, third]) => ({ root: guitarRoot(cue.tonic, o), third }));
+    const chords: Chord[] = progs[pi]!.map(([o, third]) => ({ root: bassRoot(cue.tonic, o), third }));
     const section = cue.form[this.formPos % cue.form.length] as Section;
     this.formPos++;
     // after a full pass of the form, shuffle the middle so the next pass is different

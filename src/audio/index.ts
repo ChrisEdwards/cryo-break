@@ -8,6 +8,7 @@ import { Music } from './music';
 import type { CueId } from './score';
 import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
 import { Ambience } from './ambience';
+import { RecordedScore } from './recorded';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
 
@@ -40,6 +41,9 @@ class AudioEngine {
   private reverb!: Reverb;
   private noises!: NoiseBank;
   private music!: Music;
+  /** the ElevenLabs-composed score; the synth score (Music) covers any cue without a recording */
+  private recorded: RecordedScore | null = null;
+  private usingRecorded = false;
   private ambience!: Ambience;
 
   private voices: ActiveVoice[] = [];
@@ -139,6 +143,9 @@ class AudioEngine {
     musicSend.gain.value = 0.5;
     musicSend.connect(this.reverb.input);
     this.music = new Music(ctx, this.musicBus, musicSend, this.noises);
+    const recGain = ctx.createGain(); recGain.gain.value = 1.5; recGain.connect(this.musicBus); // mastered quieter than the synth score
+    this.recorded = new RecordedScore(ctx, recGain, (import.meta.env?.BASE_URL ?? '/') + 'music/');
+    await this.recorded.load();
     this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
     this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
     // environment emitters (hum, fans, pods, sparks...) on the ambience bus
@@ -158,7 +165,7 @@ class AudioEngine {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !this.paused && this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
     });
-    if (this.wantMusic) this.music.start();
+    if (this.wantMusic) this.startMusicNow();
     if (this.wantAmbience) this.ambience.start();
     if (this.paused) { this.masterIn.gain.value = 0; void ctx.suspend(); }
   }
@@ -174,6 +181,7 @@ class AudioEngine {
     if (!this.isReady || !ctx) return;
     const g = this.masterIn.gain, t = ctx.currentTime;
     g.cancelScheduledValues(t);
+    this.recorded?.pause(p);
     if (p) {
       g.setTargetAtTime(0, t, 0.04);
       setTimeout(() => { if (this.paused) void ctx.suspend(); }, 220);
@@ -340,24 +348,34 @@ class AudioEngine {
 
   startMusic(): void {
     this.wantMusic = true;
-    if (this.isReady) this.music.start();
+    if (this.isReady) this.startMusicNow();
+  }
+  /** recorded score when this cue has a recording, else the synth score; switching crossfades */
+  private startMusicNow(): void {
+    const rec = !!this.recorded?.has(this.cue);
+    this.usingRecorded = rec;
+    this.music.setCue(this.cue); this.music.setIntensity(this.intensity);
+    this.recorded?.setCue(this.cue); this.recorded?.setIntensity(this.intensity);
+    if (rec) { this.music.stop(); this.recorded!.start(); } else { this.recorded?.stop(); this.music.start(); }
   }
 
   stopMusic(): void {
     this.wantMusic = false;
-    if (this.isReady) this.music.stop();
+    if (this.isReady) { this.music.stop(); this.recorded?.stop(); }
   }
 
-  /** which zone's score plays (switches on the next half-phrase, with a swell) */
+  /** which zone's score plays */
   setMusicCue(id: CueId): void {
     this.cue = id;
-    if (this.isReady) this.music.setCue(id);
+    if (!this.isReady) return;
+    if (this.wantMusic && !!this.recorded?.has(id) !== this.usingRecorded) { this.startMusicNow(); return; }
+    this.music.setCue(id); this.recorded?.setCue(id);
   }
   private cue: CueId = 'cryobay';
 
   setMusicIntensity(v: number): void {
     this.intensity = clamp(v, 0, 1);
-    if (this.isReady) this.music.setIntensity(this.intensity);
+    if (this.isReady) { this.music.setIntensity(this.intensity); this.recorded?.setIntensity(this.intensity); }
   }
 
   startAmbience(): void {

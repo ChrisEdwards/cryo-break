@@ -6,3 +6,7 @@ dist-bun
 # ElevenLabs key + voice auditions (scripts/voices.ts)
 .env.local
 voice-previews
+# Local secrets written by `elevenlabs onboard`
+/.env
+music-previews
+music-raw

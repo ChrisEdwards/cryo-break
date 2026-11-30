@@ -36,6 +36,6 @@
 - [x] The main page has text "AEGIS-9 DEEP..." that overlaps and cuts off the top of the game title "CRYO-BREAK"
 - [x] The words from SPARK come after I am done. It tells me to grab the wrench after I grabbed it. Maybe don't say something if I already did it and its not relevant?
 - [x] I have an elevenlabs account. The voices are rather poor. Use elevenlabs to generate high quality voices for the sounds. You can ask me to sign in if you need me to. I think they have an mcp server if you need that.
-- [ ] The music is really bad. It think the fake electric guitar is horrible. Redo it from scratch. Go all out on this. Make it amazing and exceed my expectations by 1000x!
+- [x] The music is really bad. It think the fake electric guitar is horrible. Redo it from scratch. Go all out on this. Make it amazing and exceed my expectations by 1000x!
 - [ ] Use elevenlabs to get much better sound effects for the game. exceed expectations by 1000x!
 - [ ] 

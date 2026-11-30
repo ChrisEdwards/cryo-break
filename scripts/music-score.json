@@ -1,0 +1,60 @@
+{
+  "model": "music_v2_5",
+  "global": "Original cinematic score for a serious, grounded science-fiction survival shooter set aboard a frozen deep-space cryogenic storage station run by a calm, controlling AI. Instrumental only. Dark, cold, analog synthesizers, deep sub bass, granular textures, processed metallic percussion, low strings. Modern film and game score production: wide stereo, plate reverb, subtle tape saturation, dynamic and cinematic. Seamless loop: the ending returns to the opening texture and energy, no fade-out, no final hit, no silence at the start or end. Avoid: electric guitar, distorted guitar, rock band, drum kit fills, vocals, lyrics, retro chiptune, EDM drops, cheerful or heroic fanfares.",
+  "tracks": {
+    "cryobay": {
+      "seconds": 120,
+      "bpm": 60,
+      "lufs": -21,
+      "prompt": "AWAKENING. 60 BPM, D minor, free and slow. Opens on frozen, glassy synth pads and a faint breath-like noise swell, like waking inside an iced-over pod. A slow sub-bass heartbeat pulse. A sparse crystalline bell motif of four falling notes (the station AI's theme) drifts over it, distant and cold. Gradually a low cello-like synth line and soft granular shimmer join, then thin back out to the opening ice."
+    },
+    "thaw": {
+      "seconds": 120,
+      "bpm": 90,
+      "lufs": -20,
+      "prompt": "MAINTENANCE CORRIDORS. 90 BPM, D phrygian. Tense and watchful. A muted ticking analog pulse like a failing machine, a low drone, a filtered sequenced arpeggio that slowly opens up, soft hisses and metallic clicks used as percussion. Something is moving in the vents. Builds a careful layer of unease with low string tremolo, never fully releasing, then returns to the ticking pulse."
+    },
+    "atrium": {
+      "seconds": 150,
+      "bpm": 72,
+      "lufs": -19,
+      "prompt": "THE GRAND ATRIUM. 72 BPM, D minor. Vast, melancholic and awe-struck: a cathedral-sized hall of sleeping colonists in glowing pods. Slow evolving synth strings and soft wordless synthetic choir pads (no words), a deep warm sub bass, a lonely analog lead playing a long-breathed elegy built on a four-note falling motif. Distant, sparse low percussion like far-off machinery. Swells to a beautiful, sad peak in the middle, then settles back to the opening pads."
+    },
+    "ward": {
+      "seconds": 120,
+      "bpm": 80,
+      "lufs": -21,
+      "prompt": "MED-DECK. 80 BPM, D minor. Clinical, sterile and quietly wrong. A detuned celesta / music-box figure plays a lullaby-like four-note falling motif slightly out of tune, over cold high sine tones and a soft electronic pulse like a patient monitor. Glassy pads, sparse sub-bass, occasional unsettling reversed swells. Uneasy, intimate, never loud."
+    },
+    "cold": {
+      "seconds": 120,
+      "bpm": 70,
+      "lufs": -21,
+      "prompt": "COLD STORAGE. 70 BPM, D minor. Desolate and frozen: minus sixty degrees, cranes and ice. Icy granular drones, bowed-metal scrapes and creaks, slow deep brass-like synth swells, wind-like filtered noise, a heavy slow sub pulse. Sparse, huge and lonely, with one slow rising swell of dread through the middle, then back to the frozen drone."
+    },
+    "lift": {
+      "seconds": 90,
+      "bpm": 100,
+      "lufs": -18,
+      "prompt": "THE SPIRE LIFT ASCENT. 100 BPM, D minor rising toward F major. A long upward build: a rising sequenced synth arpeggio, steadily thickening pads, a pulsing sub bass, mechanical rhythmic percussion like a lift car climbing a shaft. Hopeful but ominous, gaining momentum and height, then relaxing back to the arpeggio for a seamless loop."
+    },
+    "combat": {
+      "seconds": 150,
+      "bpm": 124,
+      "lufs": -16,
+      "prompt": "COMBAT. 124 BPM, D minor. Driving, relentless action against security robots. Industrial processed percussion (no rock drum kit), a gritty distorted analog synth-bass ostinato, aggressive sequenced synth arpeggios, staccato low strings, heavy sub hits on downbeats, metallic impacts. Constant forward momentum with sections that intensify and pull back slightly, never stopping."
+    },
+    "purge": {
+      "seconds": 150,
+      "bpm": 140,
+      "lufs": -15,
+      "prompt": "PURGE PROTOCOL BOSS FIGHT. 140 BPM, D minor. The station is in lockdown and the AI is trying to kill you. Alarm-like pulsing synth stabs, pounding taiko-style and industrial drums, a massive distorted sub bass, frantic arpeggios, dark brass-like synth blasts playing a four-note falling motif, rising dread and huge impact. Maximum intensity throughout, with brief breath-like dips before slamming back in."
+    },
+    "aftermath": {
+      "seconds": 90,
+      "bpm": 60,
+      "lufs": -21,
+      "prompt": "AFTERMATH. 60 BPM, D minor resolving to D major. Quiet, exhausted, bittersweet relief after the fight: warm soft analog pads, a slow gentle felt-piano-like synth melody echoing the four-note falling motif now resolved upward, faint embers of distorted texture fading in and out, a low heartbeat slowing down. Hopeful but heavy."
+    }
+  }
+}

@@ -1,15 +1,15 @@
-// Adaptive industrial-metal x darksynth score. Lookahead scheduler on the AudioContext clock; 4 stems mixed by
+// Fallback synth score (the recorded score in recorded.ts plays wherever a recording exists). Adaptive darksynth: Lookahead scheduler on the AudioContext clock; 4 stems mixed by
 // intensity, switched on bar lines. WHAT to play comes from the Composer (score.ts): every zone has its own cue (key,
 // tempo, instruments, song form) and every 8-bar phrase is freshly written, so the score never loops.
 import { NoiseBank, clamp, mtof, rand } from './synth';
-import { Composer, allGuitarRoots, type CueId, type Phrase, type Voice } from './score';
-import { createAmpChannel, makeAmpCurve, renderGuitarBuffers, type GuitarKind } from './guitar';
+import { Composer, type CueId, type Phrase, type Voice } from './score';
 
 const LOOKAHEAD = 0.1;
 const TICK_MS = 25;
 const MIN = 0.0001;
 
-interface GHit { kind: GuitarKind; root: number; vel: number }
+/** a combat-section hit: pm = short muted bass stab, pc = accented root-fifth-octave stab, open = ringing filtered chord */
+interface GHit { kind: 'pm' | 'pc' | 'open'; root: number; vel: number }
 
 interface Flags { tension: boolean; combat: boolean; peak: boolean }
 
@@ -20,7 +20,7 @@ interface Graph {
   padBus: GainNode; bassBus: GainNode; bellBus: GainNode; tickBus: GainNode;
   drumBus: GainNode; fillBus: GainNode; leadBus: GainNode; kickShaper: WaveShaperNode;
   revSend: GainNode;
-  amps: [{ input: AudioNode }, { input: AudioNode }];
+  synthBus: AudioNode;
   all: AudioNode[];
 }
 
@@ -34,8 +34,6 @@ export class Music {
   private target = 0;
   private cur = 0;
   private lastSmooth = 0;
-  private guitar: Map<string, AudioBuffer> | null = null;
-  private readonly ampCurve = makeAmpCurve();
   private composer = new Composer();
   private phrase: Phrase = this.composer.next();
   private pendingCue: CueId | null = null;
@@ -64,7 +62,6 @@ export class Music {
   start(): void {
     if (this.timer !== null) return;
     if (this.stopTimer) { clearTimeout(this.stopTimer); this.stopTimer = null; this.teardown(); }
-    if (!this.guitar) this.guitar = renderGuitarBuffers(this.ctx, allGuitarRoots());
     this.build();
     const now = this.ctx.currentTime;
     this.cur = this.target;
@@ -150,23 +147,20 @@ export class Music {
     kickShaper.curve = kc;
     kickShaper.connect(drumBus);
     all.push(kickShaper);
-    // guitars: double-tracked, hard L/R
-    const guitarBus = gain(0.55, combat);
-    const amps: Array<{ input: AudioNode }> = [];
-    for (let ch = 0; ch < 2; ch++) {
-      const amp = createAmpChannel(ctx, this.ampCurve);
-      const pan = ctx.createStereoPanner();
-      pan.pan.value = ch === 0 ? -1 : 1;
-      amp.output.connect(pan);
-      pan.connect(guitarBus);
-      all.push(amp.input, amp.output, pan);
-      amps.push(amp);
-    }
+    // combat synth section: analog-style stabs through a warm tanh saturator (no guitars)
+    const synthOut = gain(0.5, combat);
+    const sat = ctx.createWaveShaper();
+    const sc = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) { const x = (i / 2047) * 2 - 1; sc[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
+    sat.curve = sc; sat.oversample = '2x';
+    const synthBus = ctx.createGain(); synthBus.gain.value = 0.7;
+    synthBus.connect(sat); sat.connect(synthOut);
+    all.push(sat, synthBus);
     const leadBus = gain(0.9, peak);
     leadBus.connect(revSend);
     this.g = {
       master, explore, tension, combat, peak, scPad, scBass, padBus, bassBus, bellBus, tickBus, drumBus, fillBus, leadBus, kickShaper, revSend,
-      amps: amps as Graph['amps'], all,
+      synthBus, all,
     };
   }
 
@@ -271,7 +265,7 @@ export class Music {
         if (s % 4 === 0) this.pump(t, 0.7);
       }
     }
-    // ---- combat: drums + guitars
+    // ---- combat: drums + synth stabs
     if (f.combat) this.scheduleCombat(s, t, bip);
     else if (s >= 12 && this.nextFlags?.combat) this.entryFill(s, t);
   }
@@ -326,13 +320,13 @@ export class Music {
 
   private scheduleCombat(s: number, t: number, bip: number): void {
     const g = this.g;
-    if (!g || !this.guitar) return;
+    if (!g) return;
     const ph = this.phrase, kind = ph.combat, chord = ph.chords[bip]!;
     const c = (ph.riff[bip] ?? '')[s];
     // chorus: ring the melody's long notes as open chords on top of the progression
     let hit: GHit | null = c === 'X' ? { kind: 'pc', root: chord.root, vel: 1 } : c === 'x' ? { kind: 'pm', root: chord.root, vel: 0.72 } : c === 'o' ? { kind: 'open', root: chord.root, vel: 1 } : null;
     if (kind === 'verse' && !hit) { const n = ph.melody.find((m) => m.step === bip * 16 + s && m.len < 4); if (n) hit = { kind: 'pm', root: this.fold(n.midi - 36), vel: 0.9 }; }
-    if (hit) this.gtr(t, hit);
+    if (hit) this.stab(t, hit);
 
     const peak = this.flags.peak;
     const accent = hit?.kind === 'pc' || hit?.kind === 'open';
@@ -771,20 +765,29 @@ export class Music {
     vib.stop(t + dur + 0.3);
   }
 
-  private gtr(t: number, hit: GHit): void {
+  /** analog synth stab: two detuned saws + a sub square through a resonant lowpass with a plucked envelope */
+  private stab(t: number, hit: GHit): void {
     const g = this.g;
-    if (!g || !this.guitar) return;
-    const buf = this.guitar.get(`${hit.kind}:${hit.root}`);
-    if (!buf) return;
-    for (let ch = 0; ch < 2; ch++) {
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      src.detune.value = (ch === 0 ? -1 : 1) * rand(2, 7);
-      const gn = this.ctx.createGain();
-      gn.gain.value = hit.vel * (ch === 0 ? 1 : 0.93);
-      src.connect(gn);
-      gn.connect((g.amps[ch] as { input: AudioNode }).input);
-      src.start(t + (ch === 0 ? rand(0, 0.004) : rand(0.005, 0.013)));
+    if (!g) return;
+    const ctx = this.ctx;
+    const len = hit.kind === 'pm' ? 0.16 : hit.kind === 'pc' ? 0.42 : 1.6;
+    const notes = hit.kind === 'pm' ? [hit.root] : [hit.root, hit.root + 7, hit.root + 12];
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = hit.kind === 'pm' ? 6 : 3;
+    const top = hit.kind === 'pm' ? 1900 : hit.kind === 'pc' ? 3200 : 2600, floor = hit.kind === 'open' ? 380 : 220;
+    f.frequency.setValueAtTime(top * (0.8 + hit.vel * 0.3), t);
+    f.frequency.exponentialRampToValueAtTime(floor, t + len * (hit.kind === 'open' ? 0.9 : 0.6));
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(MIN, t);
+    amp.gain.exponentialRampToValueAtTime(0.32 * hit.vel, t + 0.004);
+    amp.gain.exponentialRampToValueAtTime(hit.kind === 'open' ? 0.12 * hit.vel : MIN, t + len * 0.7);
+    amp.gain.exponentialRampToValueAtTime(MIN, t + len);
+    f.connect(amp); amp.connect(g.synthBus);
+    const end = t + len + 0.05;
+    for (const n of notes) {
+      const hz = mtof(n);
+      for (const d of [-9, 9]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.detune.value = d + rand(-3, 3); o.connect(f); o.start(t); o.stop(end); }
     }
+    const sub = ctx.createOscillator(); sub.type = 'square'; sub.frequency.value = mtof(hit.root - 12);
+    const sg = ctx.createGain(); sg.gain.value = 0.45; sub.connect(sg); sg.connect(f); sub.start(t); sub.stop(end);
   }
 }

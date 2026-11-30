@@ -1,0 +1,58 @@
+{
+ "tracks": {
+  "cryobay": {
+   "file": "cryobay.mp3",
+   "sig": "9d5b44d6",
+   "bpm": 60,
+   "seconds": 120
+  },
+  "thaw": {
+   "file": "thaw.mp3",
+   "sig": "6401a903",
+   "bpm": 90,
+   "seconds": 120
+  },
+  "atrium": {
+   "file": "atrium.mp3",
+   "sig": "21dfa21a",
+   "bpm": 72,
+   "seconds": 150
+  },
+  "ward": {
+   "file": "ward.mp3",
+   "sig": "cf1ba99d",
+   "bpm": 80,
+   "seconds": 120
+  },
+  "cold": {
+   "file": "cold.mp3",
+   "sig": "c436235d",
+   "bpm": 70,
+   "seconds": 120
+  },
+  "lift": {
+   "file": "lift.mp3",
+   "sig": "34fb8f65",
+   "bpm": 100,
+   "seconds": 90
+  },
+  "combat": {
+   "file": "combat.mp3",
+   "sig": "64178492",
+   "bpm": 124,
+   "seconds": 150
+  },
+  "purge": {
+   "file": "purge.mp3",
+   "sig": "58501a6d",
+   "bpm": 140,
+   "seconds": 150
+  },
+  "aftermath": {
+   "file": "aftermath.mp3",
+   "sig": "8f079f4c",
+   "bpm": 60,
+   "seconds": 90
+  }
+ }
+}

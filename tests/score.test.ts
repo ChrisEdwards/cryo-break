@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Composer, CUES, allGuitarRoots, guitarRoot, type CueId } from '../src/audio/score';
+import { Composer, CUES, allBassRoots, bassRoot, type CueId } from '../src/audio/score';
 
 const SCALE = { minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10] };
 
@@ -12,8 +12,8 @@ describe('composer', () => {
     expect(new Set(sigs).size).toBeGreaterThan(25); // ~9 minutes of music, overwhelmingly unique phrases
   });
 
-  it('every cue writes in its own key: melody notes stay in the scale, chords use pre-rendered guitar roots', () => {
-    const roots = new Set(allGuitarRoots());
+  it('every cue writes in its own key: melody notes stay in the scale, chord roots stay in the bass range', () => {
+    const roots = new Set(allBassRoots());
     for (const id of Object.keys(CUES) as CueId[]) {
       const c = new Composer(7); c.setCue(id);
       const cue = CUES[id];
@@ -35,7 +35,7 @@ describe('composer', () => {
     expect(new Set(ids.map((i) => CUES[i].tonic)).size).toBeGreaterThan(4);
   });
 
-  it('folds roots into the drop-C guitar range', () => {
-    for (let o = -12; o < 24; o++) { const r = guitarRoot(36, o); expect(r).toBeGreaterThanOrEqual(33); expect(r).toBeLessThanOrEqual(46); }
+  it('folds roots into the synth-bass range (A1..A#2)', () => {
+    for (let o = -12; o < 24; o++) { const r = bassRoot(36, o); expect(r).toBeGreaterThanOrEqual(33); expect(r).toBeLessThanOrEqual(46); }
   });
 });
