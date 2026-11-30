@@ -8,6 +8,7 @@ import { Player, Input } from './player';
 import { Weapons, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel } from './assist';
+import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
@@ -20,7 +21,7 @@ const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
-interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number }
+interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 interface Pickup { kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
@@ -141,28 +142,37 @@ export class Game {
   addDoor(def: LevelData['doors'][0]) {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
-    // lower + upper panels with a glass window at eye height, so you can see the room beyond before the door opens
     const w = def.axis === 'x' ? s.x : s.z, t = def.axis === 'x' ? s.z : s.x;
     const leaf = buildDoorLeaf(this.mats, w, s.y, t); mesh.add(leaf);
     if (def.axis === 'z') leaf.rotation.y = Math.PI / 2;
-    const col = def.card === 'cyan' ? 0x5fe3f0 : def.card === 'amber' ? 0xffa030 : 0x5cf0a0;
-    const glyph = this.glyphMesh(def.card, col); glyph.position.set(0, -0.95, t / 2 + 0.045); leaf.add(glyph);
-    const glyph2 = glyph.clone(); glyph2.rotation.y = Math.PI; glyph2.position.z = -t / 2 - 0.045; leaf.add(glyph2);
+    // keycard doors are PAINTED in their key's colour (Doom-style: readable from across a room) and carry an access plate
+    if (def.card) {
+      const k = KEYS[def.card];
+      const paint = new THREE.MeshStandardMaterial({ color: k.color, roughness: 0.45, metalness: 0.3, emissive: k.color, emissiveIntensity: 0.35 });
+      for (const y of [-1.0, 1.25]) { const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.55, t + 0.03), paint); band.position.y = y; leaf.add(band); }
+      for (const side of [1, -1]) { const plate = this.accessPlate(def.card); plate.position.set(0, -1.0, side * (t / 2 + 0.03)); if (side < 0) plate.rotation.y = Math.PI; leaf.add(plate); }
+    }
+    // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
+    const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });
+    for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); }
     mesh.position.copy(base); this.scene.add(mesh);
+    lamp.userData.fixed = true;
     const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setCollisionGroups((1 << 16) | 0xffff), body);
-    this.doors.push({ def, mesh, body, open: 0, base, warned: 0 });
+    this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0 });
   }
-  glyphMesh(card: Card | undefined, color: number) {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
-    x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 9;
-    x.beginPath();
-    if (card === 'cyan') x.arc(64, 64, 40, 0, Math.PI * 2);
-    else if (card === 'amber') { x.moveTo(64, 20); x.lineTo(106, 100); x.lineTo(22, 100); x.closePath(); }
-    else { x.moveTo(30, 64); x.lineTo(98, 64); x.moveTo(64, 30); x.lineTo(64, 98); }
-    x.stroke();
-    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(color).multiplyScalar(3), transparent: true, depthWrite: false, toneMapped: false });
-    return new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), mat);
+  /** door access plate: key glyph + "BLUE KEYCARD" in the key colour on a dark panel */
+  accessPlate(card: Card) {
+    const k = KEYS[card];
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d')!;
+    x.fillStyle = '#07090c'; x.fillRect(0, 0, 512, 160);
+    x.strokeStyle = k.css; x.lineWidth = 8; x.strokeRect(6, 6, 500, 148);
+    x.fillStyle = k.css; x.lineWidth = 12; x.beginPath();
+    if (card === 'cyan') { x.arc(86, 80, 42, 0, Math.PI * 2); x.fill(); } else { x.moveTo(86, 32); x.lineTo(132, 124); x.lineTo(40, 124); x.closePath(); x.fill(); }
+    x.font = 'bold 54px "DIN Condensed", "Arial Narrow", sans-serif'; x.textBaseline = 'middle';
+    x.fillText(k.name, 160, 58); x.font = 'bold 34px "DIN Condensed", "Arial Narrow", sans-serif'; x.fillStyle = '#d8e2ea'; x.fillText('KEYCARD REQUIRED', 160, 112);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    return new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.6), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0.85, 0.85, 0.85), toneMapped: false }));
   }
   doorAllowed(d: Door) {
     if (this.flags.has('lockdown_active') && ['dB', 'dCD', 'dCE', 'dCG'].includes(d.def.id)) return false;
@@ -262,7 +272,7 @@ export class Game {
     const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
     if (kind === 'health') return healthPickup(this.mats.steel);
     if (kind === 'cells') return ammoPickup(this.mats.steel);
-    if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(kind === 'card_cyan' ? 'cyan' : 'amber');
+    if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(KEYS[kind === 'card_cyan' ? 'cyan' : 'amber']);
     if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
     else {
       // weapon pickups: show the viewmodel on a holo ring
@@ -289,9 +299,9 @@ export class Game {
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';
       this.cards.add(card); audio.play('pickup_key'); this.time.slowmo = 0.25; this.hud.cards(this.cards);
-      msg = card === 'cyan' ? 'CYAN CLEARANCE ●' : 'AMBER CLEARANCE ▲';
-      if (card === 'cyan') this.say('spark', 'Cyan clearance. Cold Storage is through the atrium, east side.');
-      else { this.say('spark', 'Amber clearance. That opens the Spire Lift. Back to the atrium.'); this.flags.add('has_amber'); }
+      msg = keyLabel(card);
+      if (card === 'cyan') this.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.');
+      else { this.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.'); this.flags.add('has_amber'); }
     } else {
       const fresh = w.give(k as WeaponId);
       if (!fresh && k !== 'lance') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
@@ -421,6 +431,7 @@ export class Game {
   say(who: Speaker, text: string) { this.sayQueue.push({ who, text, t: 0 }); }
   start() {
     this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
+    this.hud.cards(this.cards);
     this.hud.setFrost(0.85);
     // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
     this.introT = 0; this.hud.fade(1);
@@ -514,10 +525,10 @@ export class Game {
     this.flags.add(id);
     if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/4`, 2); audio.play('ui_confirm'); }
     if (id === 'corridor_fight') this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.');
-    if (id === 'enter_C') { this.say('lullaby', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift needs Amber clearance. Try the Med-Deck, west side.'), 3500); }
+    if (id === 'enter_C') { this.say('lullaby', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.'), 3500); }
     if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.');
     if (id === 'theatre') this.say('lullaby', 'Surgical theatre sealed. Please lie on the table.');
-    if (id === 'theatre_done') { this.say('spark', 'Scanner cradle released the Cyan card.'); }
+    if (id === 'theatre_done') { this.say('spark', 'The scanner cradle released a blue keycard.'); }
     if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.");
     if (id === 'lockdown' && !this.cards.has('amber')) { this.flags.delete('ev:lockdown'); this.flags.delete('lockdown'); return; }
     if (id === 'lockdown') this.startLockdown();
@@ -590,11 +601,15 @@ export class Game {
       const prev = d.open;
       d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
       if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
-      if (near && !allowed && this.time.now - d.warned > 4) {
-        d.warned = this.time.now; audio.play('door_locked', { pos: d.base });
-        if (d.def.card && !this.cards.has(d.def.card)) this.hud.toast(`REQUIRES ${d.def.card.toUpperCase()} CLEARANCE ${d.def.card === 'cyan' ? '●' : '▲'}`, 2);
-        else if (this.flags.has('lockdown_active')) this.hud.toast('LOCKDOWN', 1.5);
+      if (near && !allowed && this.time.now - d.warned > 2.5) {
+        d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });
+        if (d.def.card && !this.cards.has(d.def.card)) this.hud.lockMsg(`${KEYS[d.def.card].name} KEYCARD REQUIRED`, d.def.card);
+        else if (this.flags.has('lockdown_active')) this.hud.lockMsg('SEALED — LOCKDOWN IN PROGRESS');
+        else if (d.def.lockedUntil) this.hud.lockMsg('SEALED — CLEAR THE AREA FIRST');
       }
+      d.denied = Math.max(0, d.denied - dt);
+      const red = !allowed, blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
+      d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
       const y = d.base.y + d.open * 3.45;
       d.mesh.position.y = y; d.body.setNextKinematicTranslation({ x: d.base.x, y, z: d.base.z });
     }

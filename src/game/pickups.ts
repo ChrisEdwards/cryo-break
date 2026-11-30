@@ -64,19 +64,19 @@ function beamTexture() {
   return (beamTex = new THREE.CanvasTexture(c));
 }
 
-export function cardPickup(which: 'cyan' | 'amber'): THREE.Object3D {
+export function cardPickup(key: { color: number; glyph: string }): THREE.Object3D {
   const g = new THREE.Group();
-  const col = which === 'cyan' ? 0x5fe3f0 : 0xffa030;
-  const frame = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.36, 0.03, 3, 0.02), emi(col, 4)); g.add(frame);
+  const col = key.color, which = key.glyph === '●' ? 'circle' : 'triangle';
+  const frame = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.36, 0.03, 3, 0.02), emi(col, 1.8)); g.add(frame);
   const inset = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.28, 0.04, 3, 0.015), new THREE.MeshStandardMaterial({ color: 0x06090c, roughness: 0.3, metalness: 0.6 })); g.add(inset);
-  // glyph matches the door it opens: cyan = circle, amber = triangle
+  // glyph + colour match the door it opens (blue = circle, amber = triangle)
   bothFaces(g, () => icon(0.24, 0.24, (x) => {
     x.lineWidth = 12; x.beginPath();
-    if (which === 'cyan') x.arc(64, 64, 42, 0, Math.PI * 2); else { x.moveTo(64, 18); x.lineTo(108, 102); x.lineTo(20, 102); x.closePath(); }
+    if (which === 'circle') x.arc(64, 64, 42, 0, Math.PI * 2); else { x.moveTo(64, 18); x.lineTo(108, 102); x.lineTo(20, 102); x.closePath(); }
     x.stroke();
-  }, col, 4), 0.022);
+  }, col, 1.6), 0.022);
   for (const [tilt, r] of [[1.2, 0.5], [-1.2, 0.62]] as const) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 6, 48), emi(col, 4)); ring.rotation.x = tilt; g.add(ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 6, 48), emi(col, 1.8)); ring.rotation.x = tilt; g.add(ring);
   }
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.2, 16, 1, true), new THREE.MeshBasicMaterial({ map: beamTexture(), color: hdr(col, 1.6), transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, fog: false }));
   g.add(beam);

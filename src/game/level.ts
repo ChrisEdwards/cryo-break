@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { MatName } from '../render/materials';
 import { norm, plan, cbox, lathe, at, prof, torus } from '../render/models';
 import type { Physics } from './physics';
+import { KEYS } from './keys';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -291,21 +292,23 @@ export class LevelBuilder {
   }
 
   /** door frame dressing: steel jambs + glowing access strip colour-coded by card */
-  doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number) {
+  doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number, k = 6) {
     const [x, y, z] = pos;
     const jt = 0.25, hw = w / 2;
     if (axis === 'x') {
       this.box([x - hw - jt, y, z - 0.6], [x - hw, y + h + jt, z + 0.6], 'steel');
       this.box([x + hw, y, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
       this.box([x - hw - jt, y + h, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
-      this.strip([x - hw - 0.05, y + h + 0.05, z - 0.62], [x + hw + 0.05, y + h + 0.12, z - 0.6], color, 6);
-      this.strip([x - hw - 0.05, y + h + 0.05, z + 0.6], [x + hw + 0.05, y + h + 0.12, z + 0.62], color, 6);
+      this.strip([x - hw - 0.05, y + h + 0.05, z - 0.62], [x + hw + 0.05, y + h + 0.12, z - 0.6], color, k);
+      this.strip([x - hw - 0.05, y + h + 0.05, z + 0.6], [x + hw + 0.05, y + h + 0.12, z + 0.62], color, k);
+      for (const zz of [-0.62, 0.6]) for (const xx of [x - hw - jt - 0.02, x + hw + jt - 0.06]) this.strip([xx, y + 0.1, z + zz], [xx + 0.08, y + h, z + zz + 0.02], color, k * 0.8);
     } else {
       this.box([x - 0.6, y, z - hw - jt], [x + 0.6, y + h + jt, z - hw], 'steel');
       this.box([x - 0.6, y, z + hw], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
       this.box([x - 0.6, y + h, z - hw - jt], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
-      this.strip([x - 0.62, y + h + 0.05, z - hw - 0.05], [x - 0.6, y + h + 0.12, z + hw + 0.05], color, 6);
-      this.strip([x + 0.6, y + h + 0.05, z - hw - 0.05], [x + 0.62, y + h + 0.12, z + hw + 0.05], color, 6);
+      this.strip([x - 0.62, y + h + 0.05, z - hw - 0.05], [x - 0.6, y + h + 0.12, z + hw + 0.05], color, k);
+      this.strip([x + 0.6, y + h + 0.05, z - hw - 0.05], [x + 0.62, y + h + 0.12, z + hw + 0.05], color, k);
+      for (const xx of [-0.62, 0.6]) for (const zz of [z - hw - jt - 0.02, z + hw + jt - 0.06]) this.strip([x + xx, y + 0.1, zz], [x + xx + 0.02, y + h, zz + 0.08], color, k * 0.8);
     }
   }
 
@@ -333,7 +336,7 @@ export function buildLevel1(b: LevelBuilder) {
   const CY = 0x5fe3f0, AMB = 0xffa030, WHITE = 0xdfe8ff, RED = 0xff2b3a, LB = 0xa9c7ff;
   const door = (id: string, pos: V3, axis: 'x' | 'z', card?: Card, lockedUntil?: string) => {
     D.doors.push({ id, pos: [pos[0], pos[1] + 1.75, pos[2]], size: axis === 'x' ? [3, 3.5, 0.3] : [0.3, 3.5, 3], axis, card, lockedUntil });
-    b.doorFrame(pos, axis, 3, 3.5, card === 'cyan' ? CY : card === 'amber' ? AMB : 0x9fb0c0);
+    b.doorFrame(pos, axis, 3, 3.5, card ? KEYS[card].color : 0x9fb0c0, card ? 1.3 : 2.5);
   };
 
   // ---------------- A. POD BAY ----------------

@@ -53,8 +53,14 @@
   #heatwrap { width: 160px; height: 4px; background: rgba(255,255,255,.08); margin: 6px 0 0 auto; }
   #heat { height: 100%; width: 0; background: var(--amber); } #heat.over { background: var(--red); animation: blink .1s infinite; }
   #cards { position: fixed; right: 40px; top: 30px; display: flex; gap: 8px; }
-  .card { width: 40px; height: 26px; border: 1px solid currentColor; display: grid; place-items: center; font-size: 15px; box-shadow: 0 0 12px currentColor inset; }
-  .card.cyan { color: var(--cyan); } .card.amber { color: var(--amber); }
+  .card { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid currentColor; font-size: 13px; font-weight: 800; letter-spacing: 3px; opacity: .28; filter: grayscale(.6); }
+  .card span { font-size: 18px; } .card em { font-style: normal; }
+  .card.have { opacity: 1; filter: none; box-shadow: 0 0 14px currentColor inset, 0 0 10px currentColor; background: rgba(0,0,0,.35); }
+  .card.have em, .card.have span { text-shadow: 0 0 8px currentColor; }
+  #lockmsg { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 800; letter-spacing: 6px; opacity: 0; white-space: nowrap; text-shadow: 0 0 16px currentColor; background: rgba(0,0,0,.55); padding: 10px 28px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; }
+  #lockmsg .ki { font-size: 38px; }
+  #lockmsg.go { animation: lockmsg 2.2s ease-out forwards; }
+  @keyframes lockmsg { 0% { opacity: 0; transform: translateX(-50%) scale(1.15) } 8% { opacity: 1; transform: translateX(-50%) scale(1) } 12% { transform: translateX(calc(-50% - 8px)) } 16% { transform: translateX(calc(-50% + 8px)) } 20% { transform: translateX(-50%) } 80% { opacity: 1 } 100% { opacity: 0 } }
   #chain { position: fixed; left: 34px; top: 30px; font-size: 24px; font-weight: 700; letter-spacing: 3px; opacity: 0; transition: opacity .2s; color: var(--amber); text-shadow: 0 0 10px rgba(255,160,48,.6); }
   #chain .cb { width: 160px; height: 3px; background: rgba(255,255,255,.1); margin-top: 4px; } #chain-bar { height: 100%; background: var(--amber); }
   #overclock { position: fixed; left: 34px; top: 74px; font-size: 13px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 10px #fff, 0 0 20px var(--cyan); display: none; animation: blink .3s infinite alternate; }
@@ -154,6 +160,7 @@
   <div id="chain">CHAIN ×2 <div class="cb"><div id="chain-bar"></div></div></div>
   <div id="overclock">OVERCLOCK</div>
   <div id="cards"></div>
+  <div id="lockmsg"></div>
   <div id="boss"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
   <div id="zone"></div>
   <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>

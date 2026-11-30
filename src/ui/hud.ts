@@ -1,5 +1,7 @@
 import type { Game, Speaker } from '../game/game';
 import type { Enemy } from '../game/enemies';
+import type { Card } from '../game/level';
+import { KEYS } from '../game/keys';
 import type { Player } from '../game/player';
 import * as THREE from 'three';
 
@@ -62,7 +64,18 @@ export class Hud {
   sticker(text: string) { const s = this.el.sticker; s.textContent = text; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); this.stickerT = 1.2; }
   cards(set: Set<string>) {
     this.el.cards.innerHTML = '';
-    for (const c of set) { const d = document.createElement('div'); d.className = 'card ' + c; d.textContent = c === 'cyan' ? '●' : '▲'; this.el.cards.appendChild(d); }
+    // both slots always visible (dim outline until collected), like a classic key HUD
+    for (const c of ['cyan', 'amber'] as Card[]) {
+      const k = KEYS[c], d = document.createElement('div'); d.className = 'card' + (set.has(c as never) ? ' have' : '');
+      d.style.color = k.css; d.innerHTML = `<span>${k.glyph}</span><em>${k.name}</em>`; this.el.cards.appendChild(d);
+    }
+  }
+  /** big centred refusal, e.g. BLUE KEYCARD REQUIRED, with the key's icon and colour */
+  lockMsg(text: string, card?: Card) {
+    const m = $('lockmsg'); m.replaceChildren();
+    if (card) { const i = document.createElement('span'); i.className = 'ki'; i.textContent = KEYS[card].glyph; m.append(i); m.style.color = KEYS[card].css; } else m.style.color = '#ff5a5a';
+    m.append(document.createTextNode(text));
+    m.classList.remove('go'); void m.offsetWidth; m.classList.add('go');
   }
   boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
   private subFull = ''; private subN = 0; private subOn = false;
