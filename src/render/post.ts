@@ -14,6 +14,15 @@ class GammaEffect extends Effect {
   }
 }
 
+/** scene exposure before tone mapping: each zone sets its own (the med-deck is bright, the cold store misty-bright) */
+class ExposureEffect extends Effect {
+  constructor() {
+    super('ExposureEffect', /* glsl */ `uniform float exposure;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(inputColor.rgb * exposure, inputColor.a); }`,
+    { uniforms: new Map([['exposure', new THREE.Uniform(1)]]) });
+  }
+}
+
 /** near-death look: drains colour, darkens and reddens the edges, throbbing with the heartbeat */
 class CriticalEffect extends Effect {
   constructor() {
@@ -39,6 +48,7 @@ export class Post {
   bloom: BloomEffect;
   private gamma = new GammaEffect();
   private critical = new CriticalEffect();
+  private exposureFx = new ExposureEffect();
   private noise!: NoiseEffect;
   private caOn = true;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
@@ -64,7 +74,7 @@ export class Post {
     const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
     const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
-    this.composer.addPass(new EffectPass(camera, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
+    this.composer.addPass(new EffectPass(camera, this.exposureFx, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
   }
   aberration(a: number) { if (this.caOn) this.caAmt = Math.min(1.5, this.caAmt + a); }
   configure(o: { gamma: number; bloom: number; grain: boolean; aberration: boolean; ao: boolean }) {
@@ -78,6 +88,7 @@ export class Post {
     (this.critical.uniforms.get('amount') as THREE.Uniform<number>).value = amount;
     (this.critical.uniforms.get('pulse') as THREE.Uniform<number>).value = pulse;
   }
+  setExposure(e: number) { (this.exposureFx.uniforms.get('exposure') as THREE.Uniform<number>).value = e; }
   setSize(w: number, h: number) { this.composer.setSize(w, h); }
   render(dt: number) {
     this.caAmt = Math.max(0, this.caAmt - dt * 3);

@@ -6,7 +6,7 @@
 - [x] the floors need varying textures, even in the same room. Walls too. Everything is too uniform of a texture. 
 - [x] I don't want just square rooms. They should be differnent shapes. passages, etc shoudl be organic and not all at right angles. Research great level design if you need to. It shoudl be visually pleasing and awesome to look at.
 - [x] The space should have varying props arond it to tell the story. Computer terminals, and chairs. make it a believable space for a space station. 
-- [ ] Not all spaces shoudl be dark and black. Maybe this is for other levels, but we need other types/colors of rooms. The levels shoudl have purpose. The stuff in them should tell the story of that purpose.
+- [x] Not all spaces shoudl be dark and black. Maybe this is for other levels, but we need other types/colors of rooms. The levels shoudl have purpose. The stuff in them should tell the story of that purpose.
 - [x] The game is nice, but its not as playable as some first person shooters I have played. Reserach how to make them very playable. Is it mouse accelleration? Is it something else? Not sure. I overshoot when I mouse. I miss doors I mean to go through. I think there is some secret sauce we are missing.
 - [x] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
 - [x] The game has too much neon and not enough other kinds of lighting. All lights are super bright...white or neon. i thinkwe need variation.

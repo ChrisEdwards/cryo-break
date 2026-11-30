@@ -44,5 +44,8 @@ export function createDecals(): Record<string, THREE.MeshStandardMaterial> {
     for (let a = 0; a <= 6.3; a += 0.15) { const r = 92 + Math.sin(a * 5) * 10 + rnd() * 6; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; a ? x.lineTo(px, py) : x.moveTo(px, py); }
     x.closePath(); x.stroke();
   });
-  return { decalOil: mk(oil, 0.08), decalStreak: mk(streak, 0.75), decalScuff: mk(scuff, 0.8), decalLeak: mk(leak, 0.5) };
+  // living things and soft furnishings: no textures needed, colour does the work
+  const plain = (c: number, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, ...extra });
+  const soft = { leaf: plain(0x3d7a2e, 0.55, { side: THREE.DoubleSide }), leaf2: plain(0x86a83a, 0.6, { side: THREE.DoubleSide }), soil: plain(0x2a1d14, 0.95), curtain: plain(0x8fc8b4, 0.85, { side: THREE.DoubleSide }), brass: new THREE.MeshStandardMaterial({ color: 0xb8893a, roughness: 0.35, metalness: 1 }) };
+  return { ...soft, decalOil: mk(oil, 0.08), decalStreak: mk(streak, 0.75), decalScuff: mk(scuff, 0.8), decalLeak: mk(leak, 0.5) };
 }

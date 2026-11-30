@@ -251,3 +251,75 @@ export function barricade(b: LevelBuilder, x: number, z: number, yaw: number) {
   chair(b, x + 0.2, 0, z + 0.6, yaw + 2.2, true);
   toolCart(b, x - 0.2, 0, z - 0.9, yaw + 0.4);
 }
+
+/** hydroponic trough: soil, rows of leafy crops and trailing vines, a magenta grow-light bar hung above. faces -z */
+export function planter(b: LevelBuilder, x: number, y: number, z: number, yaw: number, len = 6, lightY = 3.2, seed = 1) {
+  const p = new Prop(), D = 0.9;
+  let r = seed * 7.13; const rnd = () => (r = (r * 16807 + 3) % 2147483647) / 2147483647;
+  p.add('deckPaint', at(cbox(len, 0.75, D, 0.03), 0, 0.375, 0));
+  p.add('brass', at(cbox(len + 0.06, 0.06, D + 0.06, 0.01), 0, 0.78, 0));
+  p.add('soil', at(cbox(len - 0.1, 0.04, D - 0.12, 0.01), 0, 0.74, 0));
+  for (let t = -len / 2 + 0.3; t < len / 2 - 0.2; t += 0.42) for (const row of [-0.2, 0.2]) {
+    const n = 7 + Math.floor(rnd() * 6), mat = rnd() < 0.7 ? 'leaf' : 'leaf2', h = 0.25 + rnd() * 0.35;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + rnd(), tilt = 0.5 + rnd() * 0.7, L = h * (0.7 + rnd() * 0.5);
+      const leaf = sphere(1, 6, 4); leaf.scale(0.07, L, 0.012); leaf.translate(0, L, 0);
+      leaf.rotateZ(tilt); leaf.rotateY(a); leaf.translate(t + (rnd() - 0.5) * 0.08, 0.76, row + (rnd() - 0.5) * 0.08);
+      p.add(mat, leaf);
+    }
+  }
+  // vines trailing over the front lip
+  for (let t = -len / 2 + 0.5; t < len / 2 - 0.3; t += 0.9 + rnd() * 0.6) for (let k = 0; k < 6; k++) { const leaf = sphere(1, 5, 3); leaf.scale(0.05, 0.06, 0.012); leaf.translate(t + (rnd() - 0.5) * 0.1, 0.72 - k * 0.09, -D / 2 - 0.02); p.add('leaf', leaf); }
+  // grow light: rods, bar, magenta LEDs
+  for (const s of [-len / 2 + 0.4, len / 2 - 0.4]) p.add('steel', rod([s, 1.9, 0], [s, lightY, 0], 0.012, 5));
+  p.add('hullDark', at(cbox(len - 0.4, 0.06, 0.22, 0.01), 0, 1.9, 0));
+  p.add('emi_ff3fd0_3', at(cbox(len - 0.6, 0.012, 0.12, 0.003), 0, 1.865, 0));
+  p.solid([0, 0.4, 0], [len / 2, 0.4, D / 2]);
+  p.place(b, x, y, z, yaw);
+  const c = new THREE.Vector3(0, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  b.lamp([x + c.x, y + 1.6, z + c.z], 0xff5ad8, 7, 5, { flicker: 'steady' });
+}
+
+/** privacy curtain around a hospital bed: ceiling rail on three sides, pleated fabric drawn along one side */
+export function bedCurtain(b: LevelBuilder, x: number, z: number, yaw: number, w = 2.6, d = 1.8, open = 0.4, y = 2.35) {
+  const p = new Prop();
+  const rail = (a: V3, c: V3) => p.add('steel', rod(a, c, 0.015, 5));
+  rail([-w / 2, y, -d / 2], [w / 2, y, -d / 2]); rail([-w / 2, y, -d / 2], [-w / 2, y, d / 2]); rail([w / 2, y, -d / 2], [w / 2, y, d / 2]);
+  for (const sx of [-w / 2, w / 2]) p.add('steel', rod([sx, y, -d / 2], [sx, y + 0.6, -d / 2], 0.01, 4));
+  // pleated panels: drawn along the long side for (1 - open) of its length, bunched near the head on the short sides
+  const panel = (x0: number, x1: number, zz: number, along: 'x' | 'z') => {
+    const L = Math.abs(x1 - x0), g = new THREE.PlaneGeometry(L, y - 0.35, Math.max(2, Math.ceil(L * 10)), 1);
+    const pa = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 26) * 0.045);
+    g.computeVertexNormals();
+    if (along === 'z') g.rotateY(Math.PI / 2);
+    g.translate(along === 'x' ? (x0 + x1) / 2 : zz, (y - 0.35) / 2 + 0.3, along === 'x' ? zz : (x0 + x1) / 2);
+    p.add('curtain', g);
+  };
+  panel(-w / 2, -w / 2 + w * (1 - open), -d / 2, 'x');
+  panel(-d / 2, -d / 2 + 0.6, -w / 2, 'z');
+  p.place(b, x, 0, z, yaw);
+}
+
+/** decontamination arch: hazard-striped posts, a header with spray nozzles, a drain grate */
+export function deconArch(b: LevelBuilder, z: number, half: number, h = 3.2) {
+  const p = new Prop();
+  for (const s of [-1, 1]) { p.add('hazard', at(cbox(0.3, h, 0.4, 0.02), s * half, h / 2, 0)); for (let k = 0; k < 4; k++) p.add('steel', at(cyl(0.035, 0.08, 8), s * (half - 0.18), 0.9 + k * 0.55, 0, 0, 0, Math.PI / 2)); }
+  p.add('hazard', at(cbox(half * 2 + 0.3, 0.3, 0.4, 0.02), 0, h, 0));
+  for (let k = -3; k <= 3; k++) p.add('steel', at(cyl(0.03, 0.1, 8), k * half / 3.6, h - 0.2, 0));
+  p.add('emi_ffb020_1.6', at(cbox(half * 2 - 0.3, 0.04, 0.05, 0.005), 0, h - 0.16, -0.21));
+  p.add('grate', at(cbox(half * 2 - 0.4, 0.02, 1.2, 0.005), 0, 0.012, 0));
+  for (const s of [-1, 1]) p.solid([s * half, h / 2, 0], [0.15, h / 2, 0.2]);
+  p.place(b, 0, 0, z, 0);
+}
+
+/** a cryo cassette: frosted capsule in a steel cradle with banding and a status strip, hanging from a rack */
+export function cassette(b: LevelBuilder, x: number, y: number, z: number, h = 2.4, status = 0x5fe3f0) {
+  const p = new Prop(), r = 0.62;
+  p.add('ice', lathe([[0, 0], [r * 0.6, 0.05], [r * 0.92, 0.22], [r, 0.5], [r, h - 0.5], [r * 0.92, h - 0.22], [r * 0.6, h - 0.05], [0, h]], 24));
+  for (const yy of [0.35, h / 2, h - 0.35]) p.add('steel', at(torus(r + 0.02, 0.035, 6, 28), 0, yy, 0, Math.PI / 2));
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; p.add('hullDark', at(cbox(0.08, h + 0.2, 0.08, 0.01), Math.cos(a) * (r + 0.06), h / 2, Math.sin(a) * (r + 0.06))); }
+  p.add('steel', at(cyl(0.2, 0.25, 12), 0, h + 0.12, 0), at(cyl(0.06, 2.2, 8), 0, h + 1.3, 0));
+  p.add(`emi_${status.toString(16)}_1.4`, at(cbox(0.05, 0.5, 0.02, 0.005), 0, h / 2, -(r + 0.03)));
+  p.place(b, x, y, z, 0);
+}

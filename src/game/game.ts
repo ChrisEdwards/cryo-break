@@ -74,6 +74,10 @@ export class Game {
   private lockdownT = -1;
   private exitT = -1;
   private sayQueue: { who: Speaker; text: string; t: number }[] = [];
+  /** zone ambience: sky/ground fill and exposure ease toward the current zone's (bright med-deck, warm atrium...) */
+  private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
+  private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1 };
+  private exposure = 1;
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
 
@@ -89,7 +93,7 @@ export class Game {
     this.scene.environment = env; this.scene.environmentIntensity = 0.35;
     this.scene.background = new THREE.Color(0x020305);
     this.scene.fog = new THREE.FogExp2(this.fogColor, this.fogDensity);
-    this.scene.add(new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35));
+    this.scene.add(this.hemi);
     this.fx = new FX(this.scene, this.physics);
     this.kit = new RobotKit(mats);
     this.enemyCC = this.physics.world.createCharacterController(0.03);
@@ -726,12 +730,16 @@ export class Game {
       audio.setReverb(z.reverb);
       if (!this.flags.has('lockdown_active') && !this.coreArray.userData.dim) audio.setMusicCue(({ A: 'cryobay', B: 'thaw', C: 'atrium', D: 'ward', E: 'cold', G: 'lift' } as const)[z.id as 'A'] ?? 'cryobay');
       this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
+      this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure;
       if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (z.id !== 'A') this.hud.zone(z.name); }
       if (!this.flags.has('lockdown_active') || z.id === 'C') { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }
     }
     (this.scene.fog as THREE.FogExp2).color.lerp(this.fogTarget, Math.min(1, dt * 1.5));
     const fog = this.scene.fog as THREE.FogExp2; fog.density += (this.fogDensityTarget - fog.density) * Math.min(1, dt * 1.5);
     (this.scene.background as THREE.Color).copy(fog.color).multiplyScalar(0.3);
+    const ka = Math.min(1, dt * 1.2);
+    this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemi.intensity += (this.ambTarget.k - this.hemi.intensity) * ka;
+    this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.post.setExposure(this.exposure);
     for (const l of this.level.lifts) if (p.grounded && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.1 && Math.abs(p.pos.y - l.from[1]) < 0.5) {
       p.launch(v3(l.to));
       this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 20, 0x5fe3f0, 6);

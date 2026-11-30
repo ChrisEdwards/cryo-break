@@ -13,7 +13,7 @@ export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
-export interface Zone { id: string; name: string; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number }
+export interface Zone { id: string; name: string; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number }
 export type Card = 'cyan' | 'amber';
 export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string }
 export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate'; hp: number; secret?: string }
@@ -646,7 +646,7 @@ export function buildLevel1(b: LevelBuilder) {
   };
 
   // ---------------- A. POD BAY ----------------
-  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x0c1824, fogDensity: 0.035, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.0 });
+  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x14263a, fogDensity: 0.03, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.05, sky: 0x9fc0e0, ground: 0x1a2028, amb: 0.45 });
   // a long hall with chamfered ends under a ribbed barrel vault: the sleepers lie in two rows beneath the arch
   const podVault = (x: number, z: number) => { void z; return 5.2 + 2.3 * Math.sqrt(Math.max(0, 1 - (x / 8.5) ** 2)); };
   b.shell([[-8, -3], [-5.5, 0], [5.5, 0], [8, -2.6], [8, -21], [5, -24], [-5, -24], [-8, -21]], 0, {
@@ -712,7 +712,7 @@ export function buildLevel1(b: LevelBuilder) {
   door('dA', [0, 0, -24.5], 'x');
 
   // ---------------- B. THAW CORRIDOR ----------------
-  D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x141418, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0 });
+  D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x1a1c16, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0, sky: 0xc0c8a8, ground: 0x201a10, amb: 0.35 });
   // the corridor pinches at the ends and bulges around the trench, under a gabled roof
   const gable = (x: number, z: number) => { void z; return 4.5 + 1.0 * Math.max(0, 1 - Math.abs(x) / 4.5); };
   b.shell([[-2.5, -25], [2.5, -25], [2.5, -33], [4, -35.5], [4, -44.5], [2.5, -47], [2.5, -60], [-2.5, -60], [-2.5, -47], [-4, -44.5], [-4, -35.5], [-2.5, -33]], 0, {
@@ -757,7 +757,7 @@ export function buildLevel1(b: LevelBuilder) {
   const AC = -81; // hall centre z
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
-  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
+  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x221a16, fogDensity: 0.016, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.15, sky: 0xffd8b0, ground: 0x2a1e14, amb: 0.5 });
   // an octagonal hall under a ribbed dome; at its crown an oculus looks straight out into space over the core
   const OCUL = 4.6;
   const dome = (x: number, z: number) => { const r2 = x * x + (z - AC) ** 2; return r2 < OCUL * OCUL ? 23 : 14 + 5.5 * Math.sqrt(Math.max(0, 1 - r2 / (26 * 26))); };
@@ -905,7 +905,7 @@ export function buildLevel1(b: LevelBuilder) {
   door('dCG', [0, 1.2, -101.5], 'x', 'amber', 'purge_done');
 
   // ---------------- D. MED-DECK ----------------
-  D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x161b1c, fogDensity: 0.025, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.0 });
+  D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x9fb4b0, fogDensity: 0.012, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.45, sky: 0xeef8f4, ground: 0x8a9a94, amb: 1.1 });
   // the ward under a coffered ceiling (a recessed bay over each bed row); the operating theatre under its own dome
   const medCeil = (x: number, z: number) => {
     if (x < -33) { const d2 = (x + 37.5) ** 2 + (z + 81) ** 2; return 5 + 2.6 * Math.sqrt(Math.max(0, 1 - d2 / 49)); }
@@ -962,7 +962,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(-27, 2.3, -98.98, Math.PI, { intensity: 8, dist: 5 });
 
   // ---------------- E. COLD STORAGE ----------------
-  D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
+  D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x5a7a98, fogDensity: 0.04, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xd8ecff, ground: 0x4a6078, amb: 0.85 });
   // a warehouse: chamfered west corners, a sawtooth roof whose steep faces are glazed light panels
   const saw = (x: number, z: number) => { void z; const u = (x - 21) / 6.5; return 10 + 1.8 * (u - Math.floor(u)); };
   b.shell([[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], 0, {
@@ -981,7 +981,7 @@ export function buildLevel1(b: LevelBuilder) {
   // pod racks (columns) + hanging pods
   for (const x of [31, 37]) for (const z of [-75, -81, -87]) {
     b.column(x, z, 0, 10, 0.7, 'steel');
-    b.cylinder([x, 3.2, z + 1.4], 0.7, 2.4, 'ice', false); b.cylinder([x, 5.6, z + 1.4], 0.2, 4.4, 'steel', false, 8);
+    F.cassette(b, x, 3.2, z + 1.4, 2.4, (x + z) % 4 === 0 ? 0xff6a4a : 0x5fe3f0); b.cylinder([x, 7.9, z + 1.4], 0.12, 1.6, 'steel', false, 8);
   }
   for (const x of [31, 37]) b.box([x - 0.2, 9.4, -94], [x + 0.2, 9.8, -68], 'steel', false);
   // platforming route to the amber card: lift -> pod tops -> crane platform
@@ -1016,7 +1016,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(44, 2.4, -63.02, 0, { intensity: 7, dist: 5, flicker: 'faulty' });
 
   // ---------------- G. SPIRE LIFT ----------------
-  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 1.2, -108], max: [3, 6.2, -102], reverb: 'corridor', fog: 0x0a0d12, fogDensity: 0.03, checkpoint: [0, 1.2, -104], yaw: 0, exposure: 1.0 });
+  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 1.2, -108], max: [3, 6.2, -102], reverb: 'corridor', fog: 0x1a120a, fogDensity: 0.03, checkpoint: [0, 1.2, -104], yaw: 0, exposure: 1.05, sky: 0xffc890, ground: 0x201408, amb: 0.4 });
   b.room([-3, 1.2, -108], [3, 6.2, -102], { wall: 'steel', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: 0, w: 3, h: 3.5 }] });
   b.strip([-2.9, 1.25, -107.9], [2.9, 1.3, -107.8], AMB, 2);
   b.batten(0, 6.2, -105, 1.4, 'x', { intensity: 8, dist: 7, drop: 0.2 });
@@ -1038,7 +1038,7 @@ export function buildLevel1(b: LevelBuilder) {
   // B. a barricade that didn't hold, wall screen refusing the override, signage
   b.crate(-1.95, -32.2, 1.0, 1.0); b.crate(1.95, -31.8, 0.8, 0.9); F.chair(b, 0.95, 0, -33.2, 2.4, true);
   F.wallScreen(b, -2.48, 1.7, -49.5, -Math.PI / 2, 'denied', 0.8);
-  F.sign(b, -2.48, 2.3, -27.5, -Math.PI / 2, 'muster', 1.0);
+  F.sign(b, -2.48, 2.4, -30.4, -Math.PI / 2, 'muster', 1.0);
   F.sign(b, 0, 4.1, -59.97, Math.PI, 'atrium', 1.0);
   F.extinguisher(b, 2.48, 0, -57.5, Math.PI / 2);
   // C. security desk facing the entrance, chairs at the dais consoles (some knocked over in a hurry), benches, signs
@@ -1064,6 +1064,13 @@ export function buildLevel1(b: LevelBuilder) {
   F.chair(b, 45.6, 5, -84.6, 1.2, true);
   F.sign(b, 21.02, 2.7, -84.2, -Math.PI / 2, 'hazardCold', 1.1);
   F.toolCart(b, 45.2, 0, -90.5, 1.4);
+  // PURPOSE: the atrium was the crew's commons, with a hydroponic garden under magenta grow-lights along the south wall
+  F.planter(b, -10, 0, -62.1, 0, 7.6, 5.7, 2); F.planter(b, 10, 0, -62.1, 0, 7.6, 5.7, 5);
+  // the ward: privacy curtains half-drawn round the beds
+  for (const [x, z, o] of [[-30.5, -73, 0.5], [-24.5, -79, 0.3], [-30.5, -85, 0.6], [-24.5, -91, 0.2]] as const) F.bedCurtain(b, x, z, 0, 2.6, 1.8, o);
+  // the thaw corridor: a decontamination arch every waking sleeper walks through; it still mists on its cycle
+  F.deconArch(b, -27.4, 2.3); D.sounds.push({ kind: 'steam', pos: [0, 3.0, -27.4] });
+
   // G. lift controls
   F.wallScreen(b, -2.98, 2.8, -105, -Math.PI / 2, 'lift', 0.9);
 
