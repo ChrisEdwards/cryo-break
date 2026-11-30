@@ -12,7 +12,7 @@ function canvas(w: number, h: number, draw: (x: CanvasRenderingContext2D) => voi
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-function lullabyBoard(w: number, h: number): Screen {
+function halcyonBoard(w: number, h: number): Screen {
   const root = new THREE.Group();
   const bg = canvas(1024, 362, (x) => {
     const g = x.createLinearGradient(0, 0, 0, 362); g.addColorStop(0, '#0b1830'); g.addColorStop(1, '#050a16');
@@ -20,7 +20,7 @@ function lullabyBoard(w: number, h: number): Screen {
     x.strokeStyle = 'rgba(150,190,255,0.35)'; x.lineWidth = 2;
     for (let i = 0; i < 1024; i += 32) { x.beginPath(); x.moveTo(i, 120); x.lineTo(i, 362); x.stroke(); }
     x.strokeStyle = 'rgba(169,199,255,0.9)'; x.lineWidth = 4; x.strokeRect(10, 10, 1004, 342);
-    x.fillStyle = '#cfe0ff'; x.font = 'bold 44px "DIN Alternate", "Arial Narrow", sans-serif'; x.fillText('LULLABY  //  SLEEP CYCLE CONTROL', 36, 64);
+    x.fillStyle = '#cfe0ff'; x.font = 'bold 44px "DIN Alternate", "Arial Narrow", sans-serif'; x.fillText('HALCYON  //  CRYOSTASIS MANAGEMENT', 36, 64);
     x.font = '26px "DIN Alternate", "Arial Narrow", sans-serif'; x.fillStyle = '#8fb0e8';
     x.fillText('RESIDENTS IN CRYOSLEEP   2,184', 36, 104); x.fillText('CYCLE 0447   ·   STATE: NOMINAL', 560, 104);
     x.fillStyle = '#ff5a4a'; x.fillText('▲ UNSCHEDULED WAKE EVENT — POD 2-07', 36, 340);
@@ -133,7 +133,7 @@ function hologram(w: number, d: number): Screen {
 }
 
 export function buildScreen(def: ScreenDef): Screen {
-  const s = def.kind === 'lullaby' ? lullabyBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : hologram(def.w, def.h);
+  const s = def.kind === 'halcyon' ? halcyonBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : hologram(def.w, def.h);
   s.root.position.set(...def.pos); s.root.rotation.y = def.yaw;
   return s;
 }

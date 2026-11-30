@@ -1,12 +1,12 @@
 // Spoken dialogue through the browser's speech engine (no audio assets). Each character gets its own voice,
 // pitch and rate. Degrades silently: no speechSynthesis => subtitles still time themselves by reading speed.
-export type VoiceWho = 'spark' | 'lullaby';
+export type VoiceWho = 'spark' | 'halcyon';
 
 const PREFS: Record<VoiceWho, { names: string[]; pitch: number; rate: number }> = {
   // SPARK: quick, bright, a little clipped
   spark: { names: ['Daniel', 'Google UK English Male', 'Aaron', 'Arthur', 'Alex', 'Tom', 'Microsoft Ryan', 'Microsoft Guy', 'Microsoft David'], pitch: 1.2, rate: 1.08 },
   // the station AI: slow, soft, unhurried
-  lullaby: { names: ['Samantha', 'Serena', 'Google UK English Female', 'Karen', 'Moira', 'Microsoft Sonia', 'Microsoft Aria', 'Microsoft Zira'], pitch: 0.8, rate: 0.86 },
+  halcyon: { names: ['Samantha', 'Serena', 'Google UK English Female', 'Karen', 'Moira', 'Microsoft Sonia', 'Microsoft Aria', 'Microsoft Zira'], pitch: 0.8, rate: 0.86 },
 };
 
 class VoiceBox {

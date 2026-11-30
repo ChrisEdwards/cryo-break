@@ -1,7 +1,7 @@
 // The composer: a pure (no Web Audio) generator of musical phrases. Music.ts plays what this writes.
 // Instead of one 8-bar loop, every zone has a CUE (key, tempo, harmonic language, instruments, song form). Each 8-bar
 // phrase picks a progression (never the same twice running), a section of the cue's form (intro, theme, variation,
-// bridge, breakdown, rests...), and a melody: LULLABY's motif re-harmonised onto the new chords, a transformation of it
+// bridge, breakdown, rests...), and a melody: HALCYON's motif re-harmonised onto the new chords, a transformation of it
 // (inversion, sequence, fragment), or a freshly composed line. Combat gets its own riff vocabulary per section.
 
 export type Rng = () => number;
@@ -32,7 +32,7 @@ export interface Phrase {
   combat: CombatKind; riff: string[]; // per bar, 16 chars: X accent chord, x chug, o open ring, . rest
 }
 
-/** the LULLABY motif in C: [step, midi, len]. 8 bars of 16ths. */
+/** the HALCYON motif in C: [step, midi, len]. 8 bars of 16ths. */
 export const MOTIF: ReadonlyArray<readonly [number, number, number]> = [
   [0, 79, 4], [4, 75, 2], [6, 79, 2], [8, 82, 8],
   [16, 80, 4], [20, 79, 4], [24, 77, 8],
@@ -137,7 +137,7 @@ function nearest(midi: number, pcs: number[]) {
 /** melody octave: the motif sits around C5 (72-84); keep each cue's melody in a comfortable range */
 function shiftFor(cue: Cue) { const t = cue.tonic % 12; return (t > 6 ? t - 12 : t) + (cue.melodyOct ?? 0); }
 
-/** LULLABY's motif moved to the cue's key and bent onto this phrase's chords (long notes land on chord tones) */
+/** HALCYON's motif moved to the cue's key and bent onto this phrase's chords (long notes land on chord tones) */
 function motifOn(cue: Cue, chords: Chord[], scale: number[]): Note[] {
   const sh = shiftFor(cue), tonicPc = cue.tonic % 12, scalePcs = scale.map((s) => (s + tonicPc) % 12);
   return MOTIF.map(([step, midi, len]) => {

@@ -15,7 +15,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Zone** — level area A–G with own lighting, reverb, checkpoint.
 - **Director** — sim system running waves and scripted events (e.g. Lockdown).
 - **Photo spot** — fixed camera pose for screenshot regression tests.
-- **SPARK** — maintenance-unit companion. **LULLABY** — rogue sleep-management AI.
+- **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY).
 
 ## Rules
 - All tunable numbers live in `src/tuning.ts`.

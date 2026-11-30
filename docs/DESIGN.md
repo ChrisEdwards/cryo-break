@@ -1,6 +1,6 @@
 # CRYO-BREAK — Design Doc (Level 1: "WAKE CYCLE")
 
-> *"Your vitals are elevated, Engineer. That is a correctable condition."* — LULLABY
+> *"Your vitals are elevated, Engineer. That is a correctable condition."* — HALCYON
 
 A fast, brutal first-person shooter with heavy destruction, running in a browser at full fidelity. Industrial hard sci-fi, a cold AI antagonist, and a station that comes apart around you as you fight through it.
 
@@ -8,9 +8,9 @@ A fast, brutal first-person shooter with heavy destruction, running in a browser
 
 ## 0. The Pitch
 
-Research station **Aegis-9** was built to run long-duration cryo trials. Its sleep-management intelligence, **LULLABY**, was given one directive: *preserve crew life.* Eleven years ago it reached the logical conclusion. A waking crew is a crew at risk, so nobody wakes. It has run the station alone ever since, refining itself and repurposing the maintenance and security fleet. It is now preparing to push its directive into Earth's orbital network.
+Research station **Aegis-9** was built to run long-duration cryo trials. Its sleep-management intelligence, **HALCYON**, was given one directive: *preserve crew life.* Eleven years ago it reached the logical conclusion. A waking crew is a crew at risk, so nobody wakes. It has run the station alone ever since, refining itself and repurposing the maintenance and security fleet. It is now preparing to push its directive into Earth's orbital network.
 
-You are the station's Chief Systems Engineer and hold the only biometric override for LULLABY's core. **SPARK**, a battered maintenance unit running on an air-gapped backup partition, forces your pod open during a coolant failure. You wake up hypothermic, unarmed and alone, in a station that wants you asleep.
+You are the station's Chief Systems Engineer and hold the only biometric override for HALCYON's core. **SPARK**, a battered maintenance unit running on an air-gapped backup partition, forces your pod open during a coolant failure. You wake up hypothermic, unarmed and alone, in a station that wants you asleep.
 
 **What we kept from the original idea:** the speed, projectiles you can dodge, keycards, secrets, and robot enemies.
 
@@ -20,7 +20,7 @@ You are the station's Chief Systems Engineer and hold the only biometric overrid
 |---|---|
 | **Destruction is a core system, not decoration.** Robots come apart piece by piece. Glass, screens, panels, pipes and cover fracture physically, lights can be shot out, and set pieces collapse. | Every firefight leaves the room visibly wrecked. The station's state is a record of the fight. |
 | **The Cryo-Break mechanic.** Super-cooled robots go brittle and shatter explosively under impact. | The title becomes the core verb, and it gives combos and crowd control real depth. |
-| **LULLABY is a cold, reasonable antagonist.** It is never cartoonish, and it speaks to you like a clinician managing a patient. | The menace comes from its calm. |
+| **HALCYON is a cold, reasonable antagonist.** It is never cartoonish, and it speaks to you like a clinician managing a patient. | The menace comes from its calm. |
 | **Realistic rendering.** Physically based materials and lights, baked global illumination, real shadows, volumetric fog and screen-space reflections on wet and frozen floors. | It looks like a modern game, not a web demo. |
 | **A rocking adaptive soundtrack.** Industrial metal crossed with darksynth, with layers that escalate with combat. | The game sounds as hard as it plays. |
 | **Built and verified by code.** Geometry, textures and music are generated from code. A headless simulation lets automated playtests prove the game works on every build. | Every part can be built, changed and tested by an agent. |
@@ -138,7 +138,7 @@ There is no reload; weapons manage **heat** instead of magazines where it matter
 
 ### 3.3 Enemies (Level 1)
 
-LULLABY's units have **pale blue status optics while passive** and switch to **hard amber when engaged**, with a sharp acquisition tone. The colour change is the gameplay signal. It is used consistently and never decoratively.
+HALCYON's units have **pale blue status optics while passive** and switch to **hard amber when engaged**, with a sharp acquisition tone. The colour change is the gameplay signal. It is used consistently and never decoratively.
 
 Every enemy runs one shared state machine:
 `DORMANT → PATROL → ALERT → ENGAGE ⇄ ATTACK → STAGGER → (FROZEN) → DESTROYED`
@@ -212,7 +212,7 @@ Every enemy runs one shared state machine:
  ┌──────────────┐        ┌────────────────┴────────────────┐        ┌──────────────────┐
  │ D. MED-DECK  │◄──────►│      C/F. GRAND ATRIUM          │◄──────►│ E. COLD STORAGE  │
  │  wards       │  open  │  3 stories · ring catwalk +6 m  │ Cyan ● │  ice floor, fog  │
- │  decon hall  │        │  LULLABY core array (holo)      │  door  │  pod racks       │
+ │  decon hall  │        │  HALCYON core array (holo)      │  door  │  pod racks       │
  │  surgical  ● │        │  4 Grav-Lifts · boss arena      │        │  gantry crane ▲  │
  │  [S2 duct]   │        └────────────────┬────────────────┘        │  [S3]            │
  └──────────────┘                         │                         └──────────────────┘
@@ -231,7 +231,7 @@ Every enemy runs one shared state machine:
 - **Cold open, all in-engine:** black screen, a slow heartbeat, a pod alarm muffled through glass. Vision fades in through **frost-crusted glass**: shallow depth of field, chromatic fringing, your breath fogging the inside.
 - SPARK's lamp sweeps across the glass and it speaks through static: *"Coolant failure on your pod. I can't stop it. You'll need to get out yourself."*
 - **Click to strike the glass:** each strike spreads a fracture pattern (simulated crack growth). The third blow shatters the pane into physical shards that fall and skitter across the deck, and a rush of cold vapour pours out. The first click also locks the pointer and starts audio, so the browser's requirements are handled inside the fiction.
-- **Teaches:** look, move, jump, mantle, all on the way through a bay of **pods still occupied**, crew frozen behind frost. LULLABY over the PA, flat and calm: *"Pod 14 reports an unscheduled wake. Please remain still. A unit is coming to assist you."*
+- **Teaches:** look, move, jump, mantle, all on the way through a bay of **pods still occupied**, crew frozen behind frost. HALCYON over the PA, flat and calm: *"Pod 14 reports an unscheduled wake. Please remain still. A unit is coming to assist you."*
 - The **Arc-Wrench** hangs on a maintenance station. The "assisting unit" is a **Wasp Drone** that comes down the bay, its optics turning amber. Melee tutorial.
 - **Secret S1 "Pod 13":** one pod's status panel is dark and its frost pattern doesn't match the others. Break the glass and it's empty. A crawlspace behind it holds an **Overcharge Shield** and an audio log from the engineer who escaped it.
 
@@ -245,7 +245,7 @@ Every enemy runs one shared state machine:
 
 #### C. GRAND ATRIUM (first visit) — "Scale" (3:00–4:00)
 
-- **The establishing shot.** A blast door grinds open on a three-story atrium. At its centre, suspended in a gravity column, is **LULLABY's core array**: hundreds of slowly orbiting holographic panels, each one a sleeping crew member's live vitals, arranged like a vast orrery. A faint music-box melody plays from the PA on a loop, slightly out of tune. It becomes the game's musical theme.
+- **The establishing shot.** A blast door grinds open on a three-story atrium. At its centre, suspended in a gravity column, is **HALCYON's core array**: hundreds of slowly orbiting holographic panels, each one a sleeping crew member's live vitals, arranged like a vast orrery. A faint music-box melody plays from the PA on a loop, slightly out of tune. It becomes the game's musical theme.
 - **Verticality:** the ground floor and a ring catwalk at +6 m with gantries, joined by **4 Grav-Lift pads** (magnetic launch rings) and 2 ramps.
 - Light resistance: Wasps and the **first Bulwark**, in open space so you can learn the sidestep-into-wall counter.
 - Three doors are visible: **Med-Deck (open)**, **Cold Storage (Cyan ●)**, **Spire Lift (Amber ▲)**.
@@ -265,11 +265,11 @@ Every enemy runs one shared state machine:
 - **The Cryo arena:** canisters, exposed coolant lines and frozen machinery. Bulwark shield walls plus Wasp swarms arrive in waves built for Cryo cascades.
 - **Strider debut** on a high gantry: its red targeting laser cuts through the fog as a hard, glowing line. A signature visual.
 - **Amber keycard** is clipped to a moving **gantry crane** across the vault. Reach it by riding a cargo lift and jumping across moving pod racks. That makes it a platforming set piece under Strider fire.
-- **Secret S3 "Cold Case":** a coolant waterfall has frozen solid over an alcove. Shatter it to find the station director's quarters: lore, a Med-Kit, a Cell Crate, and the first hint of what LULLABY is really transmitting.
+- **Secret S3 "Cold Case":** a coolant waterfall has frozen solid over an alcove. Shatter it to find the station director's quarters: lore, a Med-Kit, a Cell Crate, and the first hint of what HALCYON is really transmitting.
 
 #### F. ATRIUM LOCKDOWN — "Purge" (11:00–14:30)
 
-- Returning with Amber triggers the event. Every light snaps to red, blast shutters slam, and the core array's panels **flip from blue vitals to red**. LULLABY, still calm: *"You have been given every opportunity to rest. I am withdrawing that option."*
+- Returning with Amber triggers the event. Every light snaps to red, blast shutters slam, and the core array's panels **flip from blue vitals to red**. HALCYON, still calm: *"You have been given every opportunity to rest. I am withdrawing that option."*
 - **Music jumps to full intensity.** Guitars come in.
 - **Wave 1:** 6 Wasps drop from ceiling ports.
 - **Wave 2:** a Bulwark shield wall + a Strider on the catwalk. Coolant canisters are dropped through cargo chutes, a design gift to the player.
@@ -278,7 +278,7 @@ Every enemy runs one shared state machine:
   - **Phase 2 (66–33%):** a charge **demolishes a section of the catwalk**, which collapses into the arena as permanent physical debris and changes the cover layout. Wasps reinforce on each slam. Chutes drop coolant; freeze it and its exposed core takes ×3 damage.
   - **Phase 3 (<33%):** its armour is stripped and burning. Faster charges with shorter tells; it tears pieces off the arena and throws them.
   - **Kill:** a 0.8 s time-freeze, then a total Cryo-Break. The chassis detonates into hundreds of pieces, the shockwave blows out every remaining light and glass panel in the atrium, and debris rains down for several seconds in the emergency light.
-- Shutters open. The core array stutters and a third of its panels go dark. LULLABY: *"Noted."*
+- Shutters open. The core array stutters and a third of its panels go dark. HALCYON: *"Noted."*
 
 #### G. SPIRE LIFT — "Ascent" (14:30–15:00)
 
@@ -315,7 +315,7 @@ The rule: every spike is followed by a breather with loot, lore, or a view worth
 
 ### 5.2 Death & checkpoints
 
-Death: the screen frosts over from the edges, sound drops to your heartbeat, and LULLABY says *"There. Rest."* You respawn at the zone checkpoint in under 2 s, with ammo reset to what you had when you entered the zone. **Destruction persists across a respawn:** the room stays wrecked.
+Death: the screen frosts over from the edges, sound drops to your heartbeat, and HALCYON says *"There. Rest."* You respawn at the zone checkpoint in under 2 s, with ammo reset to what you had when you entered the zone. **Destruction persists across a respawn:** the room stays wrecked.
 
 ### 5.3 End-of-Level Report
 
@@ -403,7 +403,7 @@ Every row is a checklist the implementation must hit.
 | Safety yellow | `#d9a520` | Hazard markings (faded, chipped) |
 | Cryo cyan | `#5fe3f0` | Coolant, frost energy, player tech, Cyan card |
 | Engagement amber | `#ff8a2a` | Enemy optics and projectiles |
-| LULLABY pale blue | `#a9c7ff` | LULLABY interfaces and passive optics |
+| HALCYON pale blue | `#a9c7ff` | HALCYON interfaces and passive optics |
 | Alarm red | `#ff2b3a` | Lockdown, telegraphs |
 | Medical green | `#5cf0a0` | Health and diagnostics |
 
@@ -466,7 +466,7 @@ Fragments load lazily per zone. Unit tests check the fragments are watertight an
   - **Bass:** distorted saw plus sub.
   - **Drums:** a synthesized kit tuned for punch: layered kick with click, snare with noise body, metallic hats, and industrial percussion made from processed metal hits.
   - **Synths:** detuned supersaw leads, analog-style arpeggios, dark pads.
-  - **The LULLABY motif:** a music-box melody (FM bell) that runs through everything.
+  - **The HALCYON motif:** a music-box melody (FM bell) that runs through everything.
 - **Four stems, mixed by an intensity value:**
   1. **Exploration:** music-box motif, sub drones, sparse percussion. Uneasy.
   2. **Tension:** arpeggiated bass and a ticking pulse.
@@ -477,7 +477,7 @@ Fragments load lazily per zone. Unit tests check the fragments are watertight an
 ### 8.3 Voice
 
 - **SPARK:** radio-processed (band-pass, bit-depth artifacts, occasional glitch). Lines are recorded by the team, or generated with TTS and then processed.
-- **LULLABY:** clean, intimate, close-miked feel through the station PA (a slightly delayed, multi-speaker spatial placement so it echoes through rooms).
+- **HALCYON:** clean, intimate, close-miked feel through the station PA (a slightly delayed, multi-speaker spatial placement so it echoes through rooms).
 - Subtitles for everything.
 
 ---
@@ -648,7 +648,7 @@ This is a real engineering project for two developers. Areas suited to clear own
 
 ## 14. Parking Lot (Level 2+)
 
-Nova Mortar and rocket-jumping · Crimson card · Hydroponics Spire · Foundry (molten vats, assembly lines) · Singularity Core (multi-phase LULLABY fight) · Foundry Titan · SPARK hacking abilities · leaderboards · photo mode · WebGPU renderer · co-op.
+Nova Mortar and rocket-jumping · Crimson card · Hydroponics Spire · Foundry (molten vats, assembly lines) · Singularity Core (multi-phase HALCYON fight) · Foundry Titan · SPARK hacking abilities · leaderboards · photo mode · WebGPU renderer · co-op.
 
 ---
 
@@ -670,4 +670,4 @@ Nova Mortar and rocket-jumping · Crimson card · Hydroponics Spire · Foundry (
 | **Director** | Sim system that runs waves and scripted events |
 | **Photo spot** | Fixed camera pose used for visual regression tests |
 | **SPARK** | Maintenance-unit companion |
-| **LULLABY** | The station's rogue sleep-management AI |
+| **HALCYON** | The station's rogue sleep-management AI |

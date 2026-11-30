@@ -32,7 +32,7 @@ type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
 
-export type Speaker = 'spark' | 'lullaby';
+export type Speaker = 'spark' | 'halcyon';
 
 export class Game {
   scene = new THREE.Scene();
@@ -356,7 +356,7 @@ export class Game {
   }
 
   buildCoreArray() {
-    // LULLABY's core array: hundreds of orbiting vital-sign panels
+    // HALCYON's core array: hundreds of orbiting vital-sign panels
     const g = new THREE.Group(); g.position.set(0, 8, -81);
     const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!;
     x.fillStyle = 'rgba(169,199,255,0.12)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(200,220,255,0.9)'; x.lineWidth = 3;
@@ -498,13 +498,13 @@ export class Game {
   onPodBroken() {
     this.hud.prompt(''); this.hud.setFrost(0); this.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
     this.flags.add('awake');
-    this.say('lullaby', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
+    this.say('halcyon', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
     this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.');
   }
   onWeapon(id: WeaponId) {
     if (id === 'wrench') {
       this.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.');
-      setTimeout(() => { const e = this.spawnEnemy('wasp', v3(this.level.dormant[0].pos)); e.alert(); this.say('lullaby', 'Hold still, Engineer. This will not hurt.'); }, 1400);
+      setTimeout(() => { const e = this.spawnEnemy('wasp', v3(this.level.dormant[0].pos)); e.alert(); this.say('halcyon', 'Hold still, Engineer. This will not hurt.'); }, 1400);
     }
     if (id === 'pulse') this.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.");
     if (id === 'scatter') this.say('spark', 'Scatter-Blaster. Get close. Very close.');
@@ -518,7 +518,7 @@ export class Game {
     this.say('spark', "That's a heavy security frame. Strip the shield segments first!");
   }
   onPrimePhase(n: number) {
-    if (n === 2) { this.say('lullaby', 'You are exhausting yourself. Lie down.'); this.dropCanister(); this.dropCanister(); }
+    if (n === 2) { this.say('halcyon', 'You are exhausting yourself. Lie down.'); this.dropCanister(); this.dropCanister(); }
     if (n === 3) { this.say('spark', "It's overloading — keep moving!"); this.fx.addTrauma(0.4); }
   }
   onPrimeDeath(p: Prime) {
@@ -530,7 +530,7 @@ export class Game {
     this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
     this.hud.boss('', 0);
     this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
-    setTimeout(() => { this.say('lullaby', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
+    setTimeout(() => { this.say('halcyon', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
   }
   playerDied() {
     const p = this.player;
@@ -538,7 +538,7 @@ export class Game {
     this.time.slowmo = 1.2;
     this.hud.setFrost(1); this.hud.toast('VITALS LOST', 2);
     audio.play('player_die'); audio.duck(-12, 2);
-    this.say('lullaby', 'There. Rest.');
+    this.say('halcyon', 'There. Rest.');
     this.chain = 0;
   }
   respawn() {
@@ -588,9 +588,9 @@ export class Game {
     this.flags.add(id);
     if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/4`, 2); audio.play('ui_confirm'); }
     if (id === 'corridor_fight') this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.');
-    if (id === 'enter_C') { this.say('lullaby', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.'), 3500); }
+    if (id === 'enter_C') { this.say('halcyon', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.'), 3500); }
     if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.');
-    if (id === 'theatre') this.say('lullaby', 'Surgical theatre sealed. Please lie on the table.');
+    if (id === 'theatre') this.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
     if (id === 'theatre_done') { this.say('spark', 'The scanner cradle released a blue keycard.'); }
     if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.");
     if (id === 'lockdown' && !this.cards.has('amber')) { this.flags.delete('ev:lockdown'); this.flags.delete('lockdown'); return; }
@@ -619,7 +619,7 @@ export class Game {
   startLockdown() {
     this.flags.add('lockdown_active'); this.lockdownT = 0; audio.setMusicCue('purge');
     audio.play('lockdown_alarm'); this.fx.addTrauma(0.3);
-    this.say('lullaby', 'You have been given every opportunity to rest. I am withdrawing that option.');
+    this.say('halcyon', 'You have been given every opportunity to rest. I am withdrawing that option.');
     this.hud.toast('PURGE PROTOCOL', 3);
     for (const l of this.lamps) if (inBox(l.pos, [-20, -3, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
     this.lampTimer = 0;
@@ -949,7 +949,7 @@ export class Game {
     if (!s) { this.hud.subtitle(null); return; }
     if (s.t === 0) {
       this.hud.subtitle(s); this.hud.logLine(s.who, s.text);
-      audio.play(s.who === 'spark' ? 'spark_chirp' : 'lullaby_voice', { volume: 0.6 });
+      audio.play(s.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
       (s as typeof s & { voiced?: boolean }).voiced = voice.speak(s.who, s.text);
     }
     s.t += dt;

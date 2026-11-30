@@ -135,14 +135,14 @@ export class Hud {
     this.subOn = true;
     this.el.sub.classList.add('on');
     this.el.sub.className = 'on ' + s.who;
-    this.el.subWho.textContent = s.who === 'spark' ? 'SPARK' : 'LULLABY';
+    this.el.subWho.textContent = s.who === 'spark' ? 'SPARK' : 'HALCYON';
     this.subFull = s.text; this.subN = 0; this.el.subText.textContent = '';
   }
   private log: { who: Speaker; text: string }[] = [];
   logLine(who: Speaker, text: string) {
     this.log.push({ who, text }); if (this.log.length > 14) this.log.shift();
     const el = $('commslog-list'); el.innerHTML = '';
-    for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${l.who === 'spark' ? 'SPARK' : 'LULLABY'}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
+    for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${l.who === 'spark' ? 'SPARK' : 'HALCYON'}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
   }
   commsLog(show: boolean) { $('commslog').classList.toggle('on', show && this.log.length > 0); }
   /** typed caption card (cold open) */

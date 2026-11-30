@@ -729,7 +729,7 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: t, g: 0.03, filter: bp(3500, 2), shape: 'crush' });
     },
   },
-  lullaby_voice: {
+  halcyon_voice: {
     gain: 0.7, precise: true,
     run: (v) => {
       // breathy formant pad: two detuned saws -> three vowel formants, slow vibrato, breath noise

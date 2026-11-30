@@ -22,8 +22,8 @@ export interface SpawnDef { type: 'wasp' | 'bulwark' | 'strider' | 'prime'; pos:
 export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onDone?: string }
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
-/** wall display: 'lullaby' status board, 'pods' resident grid, 'holo' rotating hologram */
-export interface ScreenDef { kind: 'lullaby' | 'pods' | 'holo'; pos: V3; w: number; h: number; yaw: number }
+/** wall display: 'halcyon' status board, 'pods' resident grid, 'holo' rotating hologram */
+export interface ScreenDef { kind: 'halcyon' | 'pods' | 'holo'; pos: V3; w: number; h: number; yaw: number }
 /** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
 export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }
@@ -756,7 +756,7 @@ export function buildLevel1(b: LevelBuilder) {
 
   door('dB', [0, 0, -60.5], 'x');
 
-  // ---------------- C. GRAND ATRIUM: LULLABY's core hall, the hub every keyed door opens off ----------------
+  // ---------------- C. GRAND ATRIUM: HALCYON's core hall, the hub every keyed door opens off ----------------
   // Sunken reactor well (terraced, lit step lips) under the core hologram, bridges from the entry to the core and on to a
   // raised command dais (consoles, holo-table, the amber exit door). Status boards on the walls, radial girders overhead.
   const AC = -81; // hall centre z
@@ -860,8 +860,8 @@ export function buildLevel1(b: LevelBuilder) {
   // grav lifts (deck -> side catwalks, dais -> north catwalk)
   const lift = (from: V3, to: V3) => { D.lifts.push({ from, to }); const y = from[1]; b.lathe([from[0], y, from[2]], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel'); b.glowRing([from[0], y + 0.08, from[2]], 0.55, 0.85, CY, dim(5)); b.glowRing([from[0], y + 0.08, from[2]], 0.2, 0.3, CY, dim(5)); };
   lift([-13, 0, -88], [-18.5, 6, -88]); lift([13, 0, -88], [18.5, 6, -88]); lift([-6, 1.2, -96.6], [-6, 6, -99.5]); lift([6, 1.2, -96.6], [6, 6, -99.5]);
-  // status boards: LULLABY over the exit, resident grids on the side walls
-  D.screens.push({ kind: 'lullaby', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
+  // status boards: HALCYON over the exit, resident grids on the side walls
+  D.screens.push({ kind: 'halcyon', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
   b.box([-6.8, 7.1, -100.8], [6.8, 7.3, -100.5], 'steel', false); b.box([-6.8, 11.9, -100.8], [6.8, 12.1, -100.5], 'steel', false);
   b.box([-6.8, 7.3, -100.8], [-6.6, 11.9, -100.5], 'steel', false); b.box([6.6, 7.3, -100.8], [6.8, 11.9, -100.5], 'steel', false);
   b.strip([-6.5, 7.02, -100.52], [6.5, 7.08, -100.46], LB, dim(2));
