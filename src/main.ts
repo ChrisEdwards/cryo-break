@@ -45,6 +45,7 @@ async function boot() {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;
   }));
+  document.querySelectorAll<HTMLElement>('.btn').forEach((b) => b.addEventListener('mouseenter', () => audio.play('ui_click', { volume: 0.25 })));
   // ---- settings (schema-driven, persisted, applied live)
   const fpsEl = $('fps');
   let showFps = false, rawInput = true;
@@ -90,10 +91,10 @@ async function boot() {
   $('resumeBtn').addEventListener('click', lock2);
   // two-step confirm for anything that throws progress away
   const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {
-    if (!b.classList.contains('armed')) { b.dataset.label = b.textContent ?? ''; b.textContent = b.dataset.confirm ?? 'SURE?'; b.classList.add('armed'); return; }
+    if (!b.classList.contains('armed')) { b.dataset.label = b.innerHTML; b.innerHTML = `<b>${b.dataset.confirm ?? 'SURE?'}</b><small>Click again to confirm</small>`; b.classList.add('armed'); return; }
     go();
   });
-  const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.textContent = b.dataset.label ?? b.textContent; });
+  const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.innerHTML = b.dataset.label ?? b.innerHTML; });
   const restartLevel = () => { sessionStorage.setItem('cb.restart', difficulty); location.reload(); };
   armed($('cpBtn'), () => { disarm(); game.restartCheckpoint(); lock2(); });
   armed($('restartBtn'), restartLevel);
@@ -109,6 +110,12 @@ async function boot() {
     hud.show(!paused);
     audio.setPaused(paused); voice.pause(paused);
     $('pause').classList.toggle('on', paused);
+    if (paused) {
+      const st = game.stats, t = game.time.now - st.start, mm = Math.floor(t / 60), ss = Math.floor(t % 60).toString().padStart(2, '0');
+      $('p-zone').textContent = game.zone ? game.zone.name : 'PAUSED';
+      $('p-obj').textContent = game.objectiveText();
+      $('p-stats').innerHTML = [['Time', `${mm}:${ss}`], ['Robots', st.kills], ['Cryo-breaks', st.cryo], ['Secrets', `${st.secrets.size}/4`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+    }
   });
   renderer.domElement.addEventListener('click', () => {
     void audio.init(); if (game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
@@ -134,7 +141,7 @@ async function boot() {
     sessionStorage.removeItem('cb.restart');
     difficulty = again;
     document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((x) => x.classList.toggle('sel', x.dataset.d === again));
-    $('startBtn').textContent = 'WAKE UP AGAIN';
+    $('startBtn').querySelector('b')!.textContent = 'Wake up again';
   }
 
   // ---- debug API

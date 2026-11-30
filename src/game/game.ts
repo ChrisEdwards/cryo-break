@@ -547,6 +547,18 @@ export class Game {
     this.hud.setFrost(0);
   }
 
+  /** one-line "what now" for the pause screen */
+  objectiveText(): string {
+    if (!this.flags.has('awake')) return 'Break the glass of your pod.';
+    if (!this.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
+    if (this.flags.has('lockdown_active')) return 'Survive the purge. Destroy every robot in the atrium.';
+    if (this.flags.has('purge_done')) return 'The amber door on the command dais is open. Take the Spire Lift.';
+    if (this.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
+    if (this.cards.has('cyan')) return 'Use the blue keycard on the blue door, east side of the atrium. Find the amber keycard in Cold Storage.';
+    if (this.flags.has('zone:C')) return 'Search the Med-Deck, west of the atrium, for a way into the locked doors.';
+    return 'Follow the corridor to the Grand Atrium.';
+  }
+
   /** footstep sound for the surface under a point */
   stepSound(p: THREE.Vector3): 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' {
     if (this.player.onIce) return 'step_ice';

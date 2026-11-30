@@ -23,7 +23,7 @@
 - [x] The whole game needs better sounds. explosions, gun firing, hits, jumps, maybe even some light walking or running sounds. environment sounds of the stuff around you...light bulbs humming, wires sparking, etc. This shoudl match the actual environment. Like a fan...making fan noises, etc.
 - [x] When in a doorway to the atrium, when I move back and forth or through it, I see pillated color ghosts. Very odd flickering. Needs fixed.
 - [ ] The walking robots have really bad animations. They walk but its really not realistic.
-- [ ] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
+- [x] The start screen and the pause scren look kindof lame with the tiny all caps font and buttons that don't look great. The operator, veteran, ironlclad buttons have no meaning...is that difficulty?
 - [x] When you are almost dead, it shoudl be obvious, red pulsing vignett, heartbeat sound, etc.
 - [x] Ceilings should not all be flat. Make the environment interesting and visually appealing.
 - [x] When a keycard is released, a sound should be made and the noticication shoudl pop...have moure juice, so you KNOW you have the keycard available now. Too easy to miss with the current messages.
