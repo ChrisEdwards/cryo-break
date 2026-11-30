@@ -5,7 +5,8 @@ import { Hud } from './ui/hud';
 import { Post } from './render/post';
 import { createMaterials, createEnvironment } from './render/materials';
 import { audio } from './audio';
-import { T, type Difficulty } from './tuning';
+import { type Difficulty } from './tuning';
+import { SettingsScreen, SENS_BASE } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -43,16 +44,31 @@ async function boot() {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;
   }));
-  const setSens = (v: number) => { game.settings.sensitivity = T.player.sensitivity * v; (document.getElementById('sens') as HTMLInputElement).value = String(v); (document.getElementById('sens2') as HTMLInputElement).value = String(v); localStorage.setItem('cb.sens', String(v)); };
-  setSens(Number(localStorage.getItem('cb.sens') ?? 1));
-  for (const id of ['sens', 'sens2']) $(id).addEventListener('input', (e) => setSens(Number((e.target as HTMLInputElement).value)));
-  $('vmusic').addEventListener('input', (e) => audio.setVolumes({ music: Number((e.target as HTMLInputElement).value) }));
-  $('vsfx').addEventListener('input', (e) => audio.setVolumes({ sfx: Number((e.target as HTMLInputElement).value) }));
+  // ---- settings (schema-driven, persisted, applied live)
+  const fpsEl = $('fps');
+  let showFps = false, rawInput = true;
+  let settingsReturn: HTMLElement | null = null;
+  const settings = new SettingsScreen($('settings'), (v) => {
+    game.settings.sensitivity = SENS_BASE * (v.sens as number);
+    game.settings.fov = v.fov as number; game.settings.invertY = v.invertY as boolean;
+    game.settings.shake = v.shake as number; game.settings.bob = v.bob as number; game.settings.doorAssist = v.doorAssist as boolean;
+    rawInput = v.raw as boolean;
+    audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
+    post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
+    const ratio = Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1) * (v.scale as number);
+    if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) { renderer.setPixelRatio(ratio); post.setSize(innerWidth, innerHeight); }
+    showFps = v.fps as boolean; fpsEl.style.display = showFps ? 'block' : 'none';
+    document.body.dataset.subs = v.subs as string;
+    const xh = $('crosshair'); xh.dataset.style = v.xhair as string; xh.style.setProperty('--xc', v.xcolor as string);
+  }, () => { $('settings').classList.remove('on'); settingsReturn?.classList.add('on'); });
+  const openSettings = (from: HTMLElement) => { settingsReturn = from; from.classList.remove('on'); settings.render(); $('settings').classList.add('on'); };
+  $('setBtn').addEventListener('click', () => openSettings($('title')));
+  $('setBtn2').addEventListener('click', () => openSettings($('pause')));
 
   // raw mouse input (bypasses OS pointer acceleration) where the browser supports it; fall back silently
   const lock = () => {
     const el = renderer.domElement as HTMLCanvasElement & { requestPointerLock(o?: { unadjustedMovement?: boolean }): Promise<void> | void };
-    const r = el.requestPointerLock({ unadjustedMovement: true });
+    const r = el.requestPointerLock(rawInput ? { unadjustedMovement: true } : undefined);
     if (r && 'catch' in r) return r.catch(() => el.requestPointerLock());
     return Promise.resolve();
   };
@@ -84,6 +100,7 @@ async function boot() {
     const locked = document.pointerLockElement === renderer.domElement;
     if (!game.started || game.finished) return;
     paused = !locked;
+    if (!paused) $('settings').classList.remove('on');
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
     hud.show(!paused);
     audio.setPaused(paused);
@@ -133,9 +150,10 @@ async function boot() {
   };
 
   // ---- loop
-  let last = performance.now();
+  let last = performance.now(), fpsAcc = 0, fpsN = 0;
   const frame = (now: number) => {
     const dt = (now - last) / 1000; last = now;
+    if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} FPS`; fpsAcc = 0; fpsN = 0; } }
     if (!paused || !game.started) {
       if (!game.started) { game.time.real += dt; game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
       else game.update(dt);

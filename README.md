@@ -11,7 +11,7 @@ npm run dev           # http://localhost:5173
 
 No Vite? Bun fallback: `./build.sh && cd dist-bun && python3 -m http.server 5199`.
 
-`?q=medium` / `?q=low` lowers quality (halves AO, or drops it).
+`?q=medium` / `?q=low` lowers quality (halves AO, or drops it). Everything else (FOV, brightness, sensitivity, volumes, render scale, AO, crosshair, subtitles…) is in **Settings**, saved to localStorage; add a setting with one entry in `src/ui/settings.ts`.
 
 ## Controls
 

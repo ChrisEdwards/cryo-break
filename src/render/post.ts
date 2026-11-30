@@ -1,15 +1,27 @@
 import * as THREE from 'three';
 import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect,
-  ChromaticAberrationEffect, SMAAEffect, NoiseEffect, BlendFunction, KernelSize, ClearPass,
+  ChromaticAberrationEffect, SMAAEffect, NoiseEffect, BlendFunction, KernelSize, ClearPass, Effect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+
+/** display gamma after tone mapping: the BRIGHTNESS setting (lifts shadows without washing out highlights) */
+class GammaEffect extends Effect {
+  constructor() {
+    super('GammaEffect', /* glsl */ `uniform float gamma;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(pow(max(inputColor.rgb, 0.0), vec3(1.0 / gamma)), inputColor.a); }`,
+    { uniforms: new Map([['gamma', new THREE.Uniform(1)]]) });
+  }
+}
 
 export class Post {
   composer: EffectComposer;
   private ca: ChromaticAberrationEffect;
   private caAmt = 0;
   bloom: BloomEffect;
+  private gamma = new GammaEffect();
+  private noise!: NoiseEffect;
+  private caOn = true;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
   constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
@@ -31,11 +43,18 @@ export class Post {
     this.ca = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.25 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
-    const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18;
+    const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
-    this.composer.addPass(new EffectPass(camera, tone, vig, noise, new SMAAEffect()));
+    this.composer.addPass(new EffectPass(camera, tone, this.gamma, vig, noise, new SMAAEffect()));
   }
-  aberration(a: number) { this.caAmt = Math.min(1.5, this.caAmt + a); }
+  aberration(a: number) { if (this.caOn) this.caAmt = Math.min(1.5, this.caAmt + a); }
+  configure(o: { gamma: number; bloom: number; grain: boolean; aberration: boolean; ao: boolean }) {
+    (this.gamma.uniforms.get('gamma') as THREE.Uniform<number>).value = o.gamma;
+    this.bloom.intensity = 1.35 * o.bloom;
+    this.noise.blendMode.opacity.value = o.grain ? 0.18 : 0;
+    this.caOn = o.aberration; if (!o.aberration) this.caAmt = 0;
+    if (this.ao) (this.ao as unknown as { enabled: boolean }).enabled = o.ao;
+  }
   setSize(w: number, h: number) { this.composer.setSize(w, h); }
   render(dt: number) {
     this.caAmt = Math.max(0, this.caAmt - dt * 3);

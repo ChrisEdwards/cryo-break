@@ -43,7 +43,7 @@ export class Game {
   enemies: Enemy[] = [];
   difficulty: Difficulty = 'veteran';
   get diff() { return T.difficulty[this.difficulty]; }
-  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false };
+  settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false, bob: 1, doorAssist: true };
   time = { now: 0, real: 0, scale: 1, slowmo: 0, hitstop: 0 };
   stats = { kills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
   flags = new Set<string>();
@@ -484,6 +484,7 @@ export class Game {
   }
 
   doorFunnel(pos: THREE.Vector3, vel: THREE.Vector3) {
+    if (!this.settings.doorAssist) return new THREE.Vector3();
     return doorFunnel(this.doors.map((d) => ({ axis: d.def.axis, base: d.base, open: d.open, halfWidth: (d.def.axis === 'x' ? d.def.size[0] : d.def.size[2]) / 2 })), pos, vel, T.player.radius, T.player.doorAssist);
   }
 

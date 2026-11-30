@@ -17,7 +17,7 @@
 - [ ] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.
 - [ ] The HUD could really be improved. The two lines at the bottom are not easy to see...What guns you have is not obvious (maybe that's fine)
 - [ ] When spark talks to you, the text goes away really fast. I often can't read it. How do other games handle this? Should we add an actual voice? Or require clicking ok to dismiss the message? not sure. Because the this, the start of the game doesn't really feel like a story. the dialog feels more in the way. 
-- [ ] Needs a settings page to control field of view, brightness, and all the other normal game settings a game like this would have.
+- [x] Needs a settings page to control field of view, brightness, and all the other normal game settings a game like this would have.
 - [ ] The color of key card should CLEARLY match the door. Right now doors seem much the same color. Not sure what the symbols mean on the doors either. Doom has colored doors and says you need the color keycard to open when you try to open it. The colors are very distinct in the came. I only see white and amber color doors.
 - [ ] Jumping feels a little artificial and too smooth.  Feels fake. It shoudl be more real. Maybe it needs some sounds. 
 - [ ] The whole game needs better sounds. explosions, gun firing, hits, jumps, maybe even some light walking or running sounds. environment sounds of the stuff around you...light bulbs humming, wires sparking, etc. This shoudl match the actual environment. Like a fan...making fan noises, etc.

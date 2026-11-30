@@ -277,7 +277,7 @@ export class Player {
     const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
     const t = this.g.time.real;
     const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
-    cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt, this.pos.z);
+    cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
       this.pitch + shake * 0.05 * Math.sin(t * 37.1),
