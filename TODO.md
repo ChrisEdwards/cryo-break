@@ -13,7 +13,7 @@
 - [x] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
 - [x] The pause screen should not play the music. It shoudl mute.
 - [ ] I am not sure the use of the thruster. It doesn't feel natural to use. Probaly worth a discussion.
-- [ ] When you exit the level in the elevator, you go up, but the elevator floor doesnt.
+- [x] When you exit the level in the elevator, you go up, but the elevator floor doesnt.
 - [x] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.
 - [x] The HUD could really be improved. The two lines at the bottom are not easy to see...What guns you have is not obvious (maybe that's fine)
 - [x] When spark talks to you, the text goes away really fast. I often can't read it. How do other games handle this? Should we add an actual voice? Or require clicking ok to dismiss the message? not sure. Because the this, the start of the game doesn't really feel like a story. the dialog feels more in the way. 
@@ -31,3 +31,7 @@
 - [x] There is no way to restart the game or quit. Maybe if you complete it, but hitting esc only lets. you resume.
 - [x] The "ice" at the beginning of the game is very unrealistic. You should be looking out an ice-encrusted window of a pod. Instaed it loks like weierd sunrays and its not obvious you are in a pod.
 - [ ] The guns you hold should reflect the light from the room so they look realistically in the room.
+- [ ] When you swing the wrench, it distorts. It looks like it comes apart in pieces or something.
+- [ ] The doors should not have "amber keycard required" on the door. That is odd. Just the color and a message when you approach it. Also, not all doors need windows in them. I think I mentioned once that you should be able to see enemies in other rooms, this resulted in all doors having windows. I think a mix of some with windows is nice, but not all.
+- [ ] The main page has text "AEGIS-9 DEEP..." that overlaps and cuts off the top of the game title "CRYO-BREAK"
+- [ ] 

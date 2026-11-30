@@ -14,6 +14,7 @@ import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
+import { SpireLift } from './spirelift';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -27,7 +28,7 @@ interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.Rig
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
-interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
+export interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
 type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
@@ -73,7 +74,7 @@ export class Game {
   private lampTimer = 0;
   private deathT = 0;
   private lockdownT = -1;
-  private exitT = -1;
+  lift!: SpireLift;
   private sayQueue: { who: Speaker; text: string; t: number }[] = [];
   /** zone ambience: sky/ground fill and exposure ease toward the current zone's (bright med-deck, warm atrium...) */
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
@@ -130,6 +131,7 @@ export class Game {
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
     this.buildCoreArray();
+    this.lift = new SpireLift(this);
     this.buildSpark();
     this.player = new Player(this);
     this.player.init(v3(this.level.start), this.level.startYaw);
@@ -146,7 +148,7 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ level entities
-  addLamp(def: LevelData['lamps'][0]) {
+  addLamp(def: LevelData['lamps'][0]): Lamp {
     const lamp: Lamp = { def, pos: v3(def.pos), on: true, level: 1, matK: 0 };
     if (def.fx) { lamp.mat = this.builder.emissive.get(def.fx); lamp.matK = lamp.mat?.emissiveIntensity ?? 0; }
     if (def.spot?.beam) {
@@ -161,6 +163,7 @@ export class Game {
       this.physics.owners.set(col.handle, { onHit: () => this.breakLamp(lamp, col) });
     }
     this.lamps.push(lamp);
+    return lamp;
   }
   breakLamp(l: Lamp, col: RAPIER.Collider | null) {
     if (!l.on) return;
@@ -216,7 +219,7 @@ export class Game {
     if (this.flags.has('lockdown_active') && ['dB', 'dCD', 'dCE', 'dCG'].includes(d.def.id)) return false;
     if (d.def.card && !this.cards.has(d.def.card)) return false;
     if (d.def.lockedUntil && !this.flags.has(d.def.lockedUntil)) return false;
-    if (this.exitT >= 0 && d.def.id === 'dCG') return false;
+    if (this.lift.active && d.def.id === 'dCG') return false;
     return true;
   }
   addFract(def: LevelData['fracts'][0]) {
@@ -625,16 +628,23 @@ export class Game {
     this.lampTimer = 0;
   }
   startExit() {
-    this.exitT = 0; this.inputEnabled = false; this.stats.end = this.time.now;
-    this.say('spark', "…That's the foundry loader. We're not equipped for that. Yet.");
-    audio.play('door_open');
+    this.inputEnabled = false; this.stats.end = this.time.now;
+    this.lift.start();
+  }
+  /** the lift has arrived and the screen is black: show the report */
+  finishLevel() { if (!this.finished) { this.finished = true; this.onFinish?.(); } }
+  /** the foundry's furnace light seeping into the shaft (0 = the shaft's own sodium murk, 1 = furnace-lit) */
+  tintAtmosphere(k: number) {
+    this.fogTarget.set(0x1a120a).lerp(new THREE.Color(0x3a1806), k);
+    this.ambTarget.sky.set(0xffc890).lerp(new THREE.Color(0xff8a40), k); this.ambTarget.k = 0.4 + k * 0.25; this.ambTarget.exposure = 1.05 + k * 0.1;
   }
 
   // ------------------------------------------------------------------ main update
   update(rawDt: number) {
     const dtReal = Math.min(rawDt, 1 / 20);
     this.time.real += dtReal;
-    if (this.started && this.inputEnabled) this.player.look(this.input);
+    const control = this.inputEnabled || this.lift.riding; // aboard the lift you can still walk the car and look around
+    if (this.started && control) this.player.look(this.input);
     if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);
@@ -642,7 +652,7 @@ export class Game {
     this.time.now += dt;
 
     if (this.started) {
-      if (this.inputEnabled) this.player.update(dt, this.input);
+      if (control) this.player.update(dt, this.input);
       this.weapons.update(dt, this.input);
     }
     this.physics.world.timestep = Math.max(1 / 240, dt);
@@ -814,13 +824,8 @@ export class Game {
     if (!this.flags.has('awake')) want = 0;
     this.musicIntensity += (want - this.musicIntensity) * Math.min(1, dt * (want > this.musicIntensity ? 2 : 0.25));
     audio.setMusicIntensity(this.musicIntensity);
-    // exit sequence: lift rises
-    if (this.exitT >= 0) {
-      this.exitT += dt;
-      p.pos.y += dt * 2.2; p.body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + 0.9, z: p.pos.z });
-      this.hud.fade(Math.min(1, Math.max(0, (this.exitT - 3) / 2)));
-      if (this.exitT > 5.5 && !this.finished) { this.finished = true; this.onFinish?.(); }
-    }
+    // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
+    this.lift.update(dt);
     // death
     if (this.podWindow && !this.flags.has('awake')) {
       this.podWindow.update(dt);

@@ -876,4 +876,71 @@ export const SFX: Record<SfxName, SfxDef> = {
     gain: 0.6,
     run: (v) => { v.noise({ dur: 3.5, a: 0.3, g: 0.25, kind: 'brown', filter: lp([500, 80]), wet: 1 }); },
   },
+  // ---- the Spire Lift: a freight car with a scissor gate, a two-tone horn, a big hoist motor and jointed rails
+  lift_gate: {
+    gain: 0.95, slap: 0.6,
+    run: (v) => {
+      // the gate rattles down its channels: bars chattering, then the bottom rail slams on the sill
+      v.noise({ dur: 0.9, a: 0.05, g: 0.18, kind: 'pink', filter: bp([1400, 700], 1.2), wet: 0.3 });
+      debris(v, 0, 16, 0.85, 0.12, 0.3);
+      thump(v, 0.92, 120, 40, 0.35, 0.9, 0.3);
+      v.noise({ t: 0.92, dur: 0.18, g: 0.5, filter: bp(900, 0.9), wet: 0.4 });
+      ring(v, 0.92, 210, 1.1, 0.22, 0.7);
+      ring(v, 0.95, 333, 0.7, 0.12, 0.7);
+      click(v, 1.05, 0.4, 2600); // latch
+    },
+  },
+  lift_klaxon: {
+    gain: 0.7, precise: true, slap: 0.8,
+    run: (v) => {
+      for (let i = 0; i < 2; i++) for (const [dt, f] of [[0, 466], [0.42, 370]] as const) {
+        const t = i * 0.95 + dt;
+        v.tone({ t, f, dur: 0.38, a: 0.01, rel: 0.05, g: 0.16, type: 'square', filter: lp(2200, 2), shape: 'soft', wet: 0.5, fixed: true });
+        v.tone({ t, f: f * 1.5, dur: 0.38, a: 0.01, rel: 0.05, g: 0.06, type: 'sawtooth', filter: lp(1800), wet: 0.5, fixed: true });
+      }
+    },
+  },
+  lift_start: {
+    gain: 1.0, precise: true,
+    run: (v) => {
+      // brake release: a pneumatic dump and a heavy clunk through the whole car
+      v.noise({ dur: 0.5, a: 0.005, g: 0.3, filter: [hp(1800), bp([4200, 2000], 0.7)], wet: 0.4 });
+      thump(v, 0.05, 80, 28, 0.6, 1.0, 0.3);
+      ring(v, 0.05, 150, 1.4, 0.2, 0.8);
+      debris(v, 0.06, 6, 0.3, 0.1, 0.4);
+      // the hoist motor spins up and holds: a deep three-phase growl, an inverter whine climbing with speed
+      v.tone({ t: 0.2, f: [24, 50], sweep: 2.4, dur: 9.6, a: 1.2, rel: 1.6, g: 0.34, type: 'sawtooth', filter: lp(320, 1.5), shape: 'soft', wet: 0.3 });
+      v.tone({ t: 0.2, f: [48, 100], sweep: 2.4, dur: 9.6, a: 1.2, rel: 1.6, g: 0.12, type: 'square', filter: lp(500), wet: 0.3 });
+      v.tone({ t: 0.3, f: [180, 720], sweep: 2.6, dur: 9.4, a: 1.6, rel: 2.2, g: 0.028, type: 'sawtooth', filter: bp(900, 3), vib: { rate: 5.5, depth: 0.006 }, wet: 0.5 });
+      v.noise({ t: 0.4, dur: 9.4, a: 2.2, rel: 1.6, g: 0.09, kind: 'brown', filter: lp(240), wet: 0.4 }); // air in the shaft
+    },
+  },
+  lift_clack: {
+    gain: 0.8, minGap: 0.08,
+    run: (v) => {
+      // a guide shoe crossing a rail joint
+      click(v, 0, 0.35, 1900);
+      thump(v, 0, 140, 60, 0.09, 0.35);
+      v.tone({ t: 0.005, f: rand(520, 700), dur: 0.22, g: 0.05, fm: { ratio: 2.7, index: 3, decay: 0.08 }, wet: 0.6 });
+      click(v, rand(0.07, 0.1), 0.2, 1500); // the second shoe, a beat later
+    },
+  },
+  lift_pass: {
+    gain: 0.75, minGap: 0.4,
+    run: (v) => {
+      // something big goes past in the dark: air pressure and a downward Doppler sweep
+      whoosh(v, 0, 0.9, 0.45, 1600, 260, 0.4);
+      v.noise({ dur: 0.7, a: 0.25, g: 0.3, kind: 'brown', filter: lp([500, 120]), wet: 0.3 });
+    },
+  },
+  lift_stop: {
+    gain: 1.0, slap: 0.8,
+    run: (v) => {
+      v.tone({ f: [70, 22], dur: 1.0, g: 0.3, type: 'sawtooth', filter: lp(260), wet: 0.3 }); // motor winding down
+      thump(v, 0.25, 70, 24, 0.8, 1.0, 0.4);
+      ring(v, 0.26, 120, 2.2, 0.22, 0.9);
+      v.noise({ t: 0.3, dur: 0.8, a: 0.01, g: 0.22, filter: [hp(2000), bp([4000, 1800], 0.7)], wet: 0.5 }); // brakes set
+      debris(v, 0.28, 8, 0.5, 0.09, 0.5);
+    },
+  },
 };
