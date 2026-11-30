@@ -332,8 +332,29 @@ export class LevelBuilder {
     this.data.lamps.push({ pos, color, intensity, dist, ...extra });
   }
 
-  room(min: V3, max: V3, o: { wall: MatName; floor: MatName; ceil: MatName; open?: Opening[]; noFloor?: boolean; floorY0?: number; wallY0?: number; trim?: number; ribs?: number }) {
+  /** a stain laid flat on a surface: axis = the surface normal ('y' floor, '+x'/'-x'/'+z'/'-z' wall facing that way) */
+  decal(mat: 'decalOil' | 'decalStreak' | 'decalScuff' | 'decalLeak', c: V3, axis: 'y' | '+x' | '-x' | '+z' | '-z', w: number, h: number, rot = 0) {
+    const g = new THREE.PlaneGeometry(w, h);
+    if (axis === 'y') { g.rotateX(-Math.PI / 2); g.rotateY(rot); g.translate(c[0], c[1] + 0.006, c[2]); }
+    else {
+      g.rotateZ(rot);
+      g.rotateY(axis === '+z' ? 0 : axis === '-z' ? Math.PI : axis === '+x' ? Math.PI / 2 : -Math.PI / 2);
+      const o = 0.006, d = axis === '+x' ? [o, 0, 0] : axis === '-x' ? [-o, 0, 0] : axis === '+z' ? [0, 0, o] : [0, 0, -o];
+      g.translate(c[0] + d[0], c[1] + d[1], c[2] + d[2]);
+    }
+    this.push(mat, g);
+  }
+  private rng(seed: number) { let a = Math.abs(Math.floor(seed * 9301 + 49297)) % 233280 || 1; return () => ((a = (a * 9301 + 49297) % 233280) / 233280); }
+
+  /**
+   * A room shell. Surface variety options:
+   *  wainscot: a kick-plate band of another material along the bottom of every wall (with a steel capping rail)
+   *  panels: infill panels between the structural ribs, picked per bay from this list (so walls alternate)
+   *  stains: how many grime decals to scatter (floor puddles/scuffs + run-off streaks down the walls)
+   */
+  room(min: V3, max: V3, o: { wall: MatName; floor: MatName; ceil: MatName; open?: Opening[]; noFloor?: boolean; floorY0?: number; wallY0?: number; trim?: number; ribs?: number; wainscot?: MatName; panels?: MatName[]; stains?: number }) {
     const t = WALL_T, [x0, y0, z0] = min, [x1, y1, z1] = max, wy0 = o.wallY0 ?? y0;
+    const rnd = this.rng(x0 * 13 + z0 * 7 + y1);
     if (!o.noFloor) this.box([x0 - t, (o.floorY0 ?? y0) - t, z0 - t], [x1 + t, o.floorY0 ?? y0, z1 + t], o.floor);
     this.box([x0 - t, y1, z0 - t], [x1 + t, y1 + t, z1 + t], o.ceil);
     const open = o.open ?? [];
@@ -355,6 +376,7 @@ export class LevelBuilder {
         const c0 = Math.max(s0, alongX ? x0 : z0), c1 = Math.min(s1, alongX ? x1 : z1);
         if (c1 - c0 > 0.05) {
           if (yy0 === wy0) along(c0, c1, yy0, yy0 + 0.32, 0.06, 'hullDark');
+          if (yy0 === wy0 && o.wainscot && yy1 - yy0 > 1.3) { along(c0, c1, yy0 + 0.32, yy0 + 1.1, 0.035, o.wainscot); along(c0, c1, yy0 + 1.1, yy0 + 1.16, 0.06, 'steel'); }
           if (yy1 === y1) { along(c0, c1, y1 - 0.22, y1, 0.14, 'hullDark'); along(c0, c1, y1 - 0.27, y1 - 0.22, 0.08, 'steel'); }
           if (tall && yy0 <= conduitY - 0.2 && yy1 >= conduitY + 0.2) { along(c0, c1, conduitY - 0.07, conduitY + 0.07, 0.16, 'pipe'); along(c0, c1, conduitY - 0.11, conduitY - 0.07, 0.18, 'steel'); }
         }
@@ -374,6 +396,26 @@ export class LevelBuilder {
       mk(cur, a1, wy0, y1);
       // structural ribs + baseboard trim for scale and detail
       const ribs = o.ribs ?? 4;
+      if (ribs > 0 && o.panels?.length) {
+        const top = tall ? conduitY - 0.3 : y1 - 0.5, bot = wy0 + (o.wainscot ? 1.3 : 0.5);
+        for (let s = a0 + 1.5; s + ribs < a1 - 1; s += ribs) {
+          const p0 = s + 0.45, p1 = s + ribs - 0.45;
+          if (ops.some((p) => p.c + p.w / 2 > p0 - 0.3 && p.c - p.w / 2 < p1 + 0.3) || top - bot < 0.8) continue;
+          const mat = o.panels[Math.floor(rnd() * o.panels.length)];
+          along(p0, p1, bot, top, 0.04, mat);
+          along(p0, p1, top, top + 0.06, 0.07, 'steel'); along(p0, p1, bot - 0.06, bot, 0.07, 'steel');
+        }
+      }
+      // run-off streaks from the ceiling seam
+      for (let k = 0; k < (o.stains ?? 0) / 4; k++) {
+        const sa = a0 + 1 + rnd() * (a1 - a0 - 2);
+        if (ops.some((p) => Math.abs(sa - p.c) < p.w / 2 + 0.8)) continue;
+        const hh = Math.min(y1 - wy0 - 0.4, 1.5 + rnd() * 2.5), cy = y1 - 0.3 - hh / 2, ww = 0.5 + rnd() * 0.8;
+        if (side === 'n') this.decal('decalStreak', [sa, cy, z0 + 0.05], '+z', ww, hh);
+        if (side === 's') this.decal('decalStreak', [sa, cy, z1 - 0.05], '-z', ww, hh);
+        if (side === 'w') this.decal('decalStreak', [x0 + 0.05, cy, sa], '+x', ww, hh);
+        if (side === 'e') this.decal('decalStreak', [x1 - 0.05, cy, sa], '-x', ww, hh);
+      }
       if (ribs > 0) {
         for (let s = a0 + 1.5; s < a1 - 1; s += ribs) {
           if (ops.some((p) => Math.abs(s - p.c) < p.w / 2 + 0.6)) continue;
@@ -393,6 +435,16 @@ export class LevelBuilder {
       }
     };
     (['n', 's', 'e', 'w'] as const).forEach(wall);
+    // floor grime: oil / coolant puddles, boot scuffs, leak tide-marks
+    if (!o.noFloor) for (let k = 0; k < (o.stains ?? 0); k++) {
+      const kind = (['decalOil', 'decalScuff', 'decalScuff', 'decalLeak'] as const)[Math.floor(rnd() * 4)], sz = kind === 'decalScuff' ? 1.5 + rnd() * 2.5 : 0.8 + rnd() * 1.6;
+      this.decal(kind, [x0 + 0.8 + rnd() * (x1 - x0 - 1.6), o.floorY0 ?? y0, z0 + 0.8 + rnd() * (z1 - z0 - 1.6)], 'y', sz, sz * (0.7 + rnd() * 0.5), rnd() * 6.28);
+    }
+  }
+  /** a thin inset of another floor material (walkway, painted bay, rubber mat). Purely visual, sits 8 mm proud. */
+  floorInset(min: [number, number], max: [number, number], y: number, mat: MatName, border: MatName | null = 'steel') {
+    this.box([min[0], y, min[1]], [max[0], y + 0.008, max[1]], mat, false);
+    if (border) { const b = 0.05; this.box([min[0] - b, y, min[1] - b], [max[0] + b, y + 0.006, min[1]], border, false); this.box([min[0] - b, y, max[1]], [max[0] + b, y + 0.006, max[1] + b], border, false); this.box([min[0] - b, y, min[1]], [min[0], y + 0.006, max[1]], border, false); this.box([max[0], y, min[1]], [max[0] + b, y + 0.006, max[1]], border, false); }
   }
 
   /** door frame dressing: steel jambs + glowing access strip colour-coded by card */
@@ -445,7 +497,7 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- A. POD BAY ----------------
   D.zones.push({ id: 'A', name: 'CRYO-BAY 2', min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x0c1824, fogDensity: 0.035, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.0 });
-  b.room([-8, 0, -24], [8, 6, 0], { wall: 'hull', floor: 'floor', ceil: 'hullDark', open: [{ wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -19, w: 1.4, h: 2.5 }] });
+  b.room([-8, 0, -24], [8, 6, 0], { wall: 'hull', floor: 'floor', ceil: 'hullDark', panels: ['padded', 'padded', 'vent', 'hull'], stains: 10, open: [{ wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'w', c: -19, w: 1.4, h: 2.5 }] });
   // the player's pod (start). Glass front is a fracturable.
   b.box([-1.1, 0, -1.6], [-0.85, 2.6, 0], 'steel'); b.box([0.85, 0, -1.6], [1.1, 2.6, 0], 'steel');
   b.box([-1.1, 2.6, -1.6], [1.1, 2.9, 0], 'steel'); b.box([-1.1, 0, -0.3], [1.1, 2.6, 0], 'hullDark');
@@ -478,7 +530,7 @@ export function buildLevel1(b: LevelBuilder) {
     }
   }
   // secret S1 crawlspace
-  b.room([-12, 0, -21], [-9, 2.7, -17], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'e', c: -19, w: 1.4, h: 2.5 }] });
+  b.room([-12, 0, -21], [-9, 2.7, -17], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 'e', c: -19, w: 1.4, h: 2.5 }] });
   b.bulb(-10.5, 2.4, -17.02, 0, { flicker: 'faulty', intensity: 4 });
   D.pickups.push({ kind: 'overcharge', pos: [-10.5, 0.8, -19], flag: 'S1' });
   D.triggers.push({ id: 'secret_S1', min: [-12, 0, -21], max: [-9, 2.7, -17], once: true });
@@ -498,15 +550,19 @@ export function buildLevel1(b: LevelBuilder) {
   b.beacon(1.62, 3.75, -24.0, { intensity: 10, dist: 10 });
   b.pipe([-7.6, 5.4, 0], [-7.6, 5.4, -24], 0.18, 'pipe'); b.pipe([7.6, 5.0, 0], [7.6, 5.0, -24], 0.25, 'pipe'); b.pipe([7.3, 5.6, 0], [7.3, 5.6, -24], 0.12, 'pipe');
   b.box([-8, 0, -24], [8, 0.05, 0], 'floor', false);
+  b.floorInset([-1.9, -23.4], [1.9, -2.2], 0.05, 'rubberTile'); // studded walkway down the middle of the bay
+  for (const z of [-5, -8.6, -12.2, -15.8, -19.4]) for (const x of [-4.6, 4.6]) b.floorInset([x - 0.5, z - 0.9], [x + 0.5, z + 0.9], 0.05, 'deckPaint', null); // service bays in front of each pod
 
   door('dA', [0, 0, -24.5], 'x');
 
   // ---------------- B. THAW CORRIDOR ----------------
   D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x141418, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0 });
-  b.room([-2.5, 0, -60], [2.5, 4.5, -25], { wall: 'hull', floor: 'floor', ceil: 'hullDark', noFloor: true, wallY0: -3.5, ribs: 3,
+  b.room([-2.5, 0, -60], [2.5, 4.5, -25], { wall: 'hull', floor: 'floor', ceil: 'hullDark', noFloor: true, wallY0: -3.5, ribs: 3, panels: ['paintTeal', 'paintTeal', 'vent'], stains: 10,
     open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5 }, { wall: 'e', c: -52, w: 2, h: 2.3 }, { wall: 'e', c: -30, w: 1.6, h: 2.4 }] });
   b.box([-3, -0.5, -36], [3, 0, -24.5], 'floor');
   b.box([-3, -0.5, -60.5], [3, 0, -44], 'floor');
+  b.floorInset([-1.3, -35.6], [1.3, -25.4], 0, 'deckPaint'); b.floorInset([-1.3, -59.6], [1.3, -44.5], 0, 'deckPaint');
+  b.decal('decalOil', [0.8, 0.008, -31], 'y', 1.4, 1.1, 0.4); b.decal('decalScuff', [-0.5, 0.008, -49], 'y', 2.2, 1.6, 1.2); b.decal('decalLeak', [1.2, 0.008, -56.5], 'y', 1.6, 1.4, 2);
   b.box([-3, -4, -44], [3, -3.5, -36], 'concrete');
   // the pit is a maintenance trench: sodium wall-packs light it orange from below
   b.wallpack(-2.45, -1.2, -40, -Math.PI / 2, { intensity: 10, dist: 8 }); b.wallpack(2.45, -1.6, -38, Math.PI / 2, { intensity: 6, dist: 7, flicker: 'dying' });
@@ -519,7 +575,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.pickups.push({ kind: 'pulse', pos: [4.0, 1.25, -30] });
   // secret S4 cache behind a bolted panel
   D.fracts.push({ id: 'S4panel', min: [2.5, 0, -53], max: [2.75, 2.3, -51], kind: 'panel', hp: 40, secret: 'S4' });
-  b.room([3.5, 0, -54], [6.5, 2.6, -50], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -52, w: 2, h: 2.3 }] });
+  b.room([3.5, 0, -54], [6.5, 2.6, -50], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 'w', c: -52, w: 2, h: 2.3 }] });
   D.pickups.push({ kind: 'cells', pos: [4.5, 0.6, -52], amount: 60, flag: 'S4' }, { kind: 'health', pos: [5.2, 0.6, -53], amount: 25 });
   D.triggers.push({ id: 'secret_S4', min: [3.5, 0, -54], max: [6.5, 2.6, -50], once: true });
   b.bulb(6.49, 2.2, -52, Math.PI / 2, { flicker: 'dying', intensity: 6, dist: 5 });
@@ -541,7 +597,7 @@ export function buildLevel1(b: LevelBuilder) {
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
   D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x10141c, fogDensity: 0.018, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.0 });
-  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5, noFloor: true,
+  b.room([-20, 0, -101], [20, 14, -61], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 5, noFloor: true, panels: ['vent', 'padded', 'hullDark', 'vent', 'paintTeal'], wainscot: 'hullDark', stains: 18,
     open: [{ wall: 's', c: 0, w: 3, h: 3.5 }, { wall: 'n', c: 0, w: 3, h: 3.5, y0: 1.2 }, { wall: 'w', c: AC, w: 3, h: 3.5 }, { wall: 'e', c: AC, w: 3, h: 3.5 }] });
   // main deck (y 0) with the well cut out of it
   {
@@ -551,6 +607,12 @@ export function buildLevel1(b: LevelBuilder) {
     g.rotateX(-Math.PI / 2); g.translate(0, -0.5, 0);
     b.solid('floor', g);
   }
+  // deck finishes: rubber walkways from each door to the well rim, painted service bays in the corners, grime
+  for (const sg of [-1, 1]) b.floorInset([Math.min(sg * 11.6, sg * 19.6), AC - 1.1], [Math.max(sg * 11.6, sg * 19.6), AC + 1.1], 0, 'rubberTile', null);
+  b.floorInset([-1.1, -69.8], [1.1, -61.4], 0, 'rubberTile', null);
+  b.floorInset([-19.4, -69.5], [-13.5, -62.2], 0, 'deckPaint'); b.floorInset([13.5, -69.5], [19.4, -62.2], 0, 'deckPaint');
+  b.floorInset([-19.4, -96.5], [-15.6, -84], 0, 'deckPaint'); b.floorInset([15.6, -96.5], [19.4, -84], 0, 'deckPaint');
+  for (const [x, z, k, sz, r] of [[-6, -66, 'decalOil', 1.8, 0.3], [9, -69, 'decalScuff', 3, 1], [-14, -78, 'decalScuff', 3.5, 2], [13, -90, 'decalOil', 1.4, 2.2], [-16, -92, 'decalLeak', 2, 0.6], [4, -62.5, 'decalScuff', 2.6, 0.2]] as const) b.decal(k, [x, 0.012, z], 'y', sz, sz * 0.8, r);
   // reactor well: five 0.4 m terraces down to y -2.4 (walkable steps for player and robots)
   const WELL: [number, number][] = [[11, 0], [11, -0.4], [10, -0.4], [10, -0.8], [9, -0.8], [9, -1.2], [8, -1.2], [8, -1.6], [7, -1.6], [7, -2.0], [6, -2.0], [6, -2.4], [0, -2.4]];
   b.physics.addStaticTrimesh(at(lathe(WELL, 72), 0, 0, AC));
@@ -666,10 +728,10 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- D. MED-DECK ----------------
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x161b1c, fogDensity: 0.025, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.0 });
-  b.room([-46, 0, -93], [-21, 5, -69], { wall: 'tileWhite', floor: 'tileWhite', ceil: 'hull', ribs: 0,
+  b.room([-46, 0, -93], [-21, 5, -69], { wall: 'tileWhite', floor: 'lino', ceil: 'hull', ribs: 0, wainscot: 'paintCream', stains: 8,
     open: [{ wall: 'e', c: -81, w: 3, h: 3.5 }, { wall: 'n', c: -27, w: 2.2, h: 2.3 }] });
   // partition between ward and theatre (2 openings)
-  const part = (z0: number, z1: number) => b.box([-33.3, 0, z0], [-32.7, 5, z1], 'tileWhite');
+  const part = (z0: number, z1: number) => { b.box([-33.3, 0, z0], [-32.7, 5, z1], 'tileWhite'); b.box([-33.34, 0.3, z0], [-32.66, 1.1, z1], 'paintCream', false); };
   part(-93, -88.5); part(-85.5, -76.5); part(-73.5, -69);
   // ward beds with glass partitions
   for (const z of [-73, -79, -85, -91]) {
@@ -707,7 +769,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.canisters.push([-33.9, 0, -78], [-44.5, 2.8, -84]);
   // secret S2: loose grate -> maintenance passage -> Volt-Lance
   D.fracts.push({ id: 'S2grate', min: [-28.1, 0, -93.3], max: [-25.9, 2.3, -93.05], kind: 'panel', hp: 30, secret: 'S2' });
-  b.room([-29.5, 0, -99], [-24.5, 2.6, -94], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: -27, w: 2.2, h: 2.3 }] });
+  b.room([-29.5, 0, -99], [-24.5, 2.6, -94], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 's', c: -27, w: 2.2, h: 2.3 }] });
   b.box([-27.6, 0, -98.6], [-26.4, 0.9, -97.4], 'steel', true, 0.05);
   D.pickups.push({ kind: 'lance', pos: [-27, 1.25, -98], flag: 'S2' });
   D.triggers.push({ id: 'secret_S2', min: [-29.5, 0, -99], max: [-24.5, 2.6, -94.5], once: true });
@@ -715,9 +777,10 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- E. COLD STORAGE ----------------
   D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
-  b.room([21, 0, -94], [47, 10, -68], { wall: 'hullDark', floor: 'floor', ceil: 'hullDark', ribs: 4, open: [{ wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 's', c: 44, w: 2.2, h: 2.6 }] });
+  b.room([21, 0, -94], [47, 10, -68], { wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12, open: [{ wall: 'w', c: -81, w: 3, h: 3.5 }, { wall: 's', c: 44, w: 2.2, h: 2.6 }] });
   D.iceFloors.push({ min: [28, -0.1, -90], max: [40, 0.3, -72] });
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
+  b.floorInset([21.6, -93.4], [26.5, -68.6], 0, 'floor'); b.floorInset([43.4, -93.4], [46.6, -68.6], 0, 'deckPaint');
   // gantry on the east wall + access ramp
   b.box([43, 4.7, -94], [47, 5, -68], 'grate');
   b.box([42.92, 5, -94], [43.08, 6.05, -84], 'steel'); b.box([42.92, 5, -81], [43.08, 6.05, -68], 'steel');
@@ -755,7 +818,7 @@ export function buildLevel1(b: LevelBuilder) {
   ] });
   // secret S3 behind frozen coolant
   D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });
-  b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] });
+  b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] });
   D.pickups.push({ kind: 'health', pos: [43, 0.5, -64], amount: 25 }, { kind: 'cells', pos: [45, 0.5, -64], amount: 60, flag: 'S3' });
   D.triggers.push({ id: 'secret_S3', min: [41.5, 0, -67], max: [46.5, 2.8, -63], once: true });
   b.bulb(44, 2.4, -63.02, 0, { intensity: 7, dist: 5, flicker: 'faulty' });

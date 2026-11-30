@@ -8,7 +8,8 @@ import {
 
 export type MatName =
   | 'hull' | 'hullDark' | 'floor' | 'grate' | 'steel' | 'hazard' | 'tileWhite'
-  | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete';
+  | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete'
+  | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream';
 
 type RGB = readonly [number, number, number];
 const hex = (c: number): RGB => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
@@ -483,7 +484,142 @@ function concrete(): PBRPixels {
   return finalize(s, 7);
 }
 
+
+// ---------------------------------------------------------------------------
+// Surface variety: floors and walls that aren't all the same steel plate
+// ---------------------------------------------------------------------------
+
+/** 50 cm studded rubber floor tiles (crew walkways). Every tile has its own tone; a few are replacements. */
+function rubberTile(): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(1301);
+  const { h, r, g, b, ro, me, ao } = s;
+  const T = 256, tiles = n / T, tv = Array.from({ length: tiles * tiles }, () => rnd());
+  const dust = noise(n, 4, 4, 3, 1302), fine = noise(n, 128, 128, 2, 1303), scuffN = noise(n, 10, 10, 3, 1304);
+  const scr = new Float32Array(n * n); scratches(scr, n, rnd, 60, 20, 120);
+  const S = 32; // stud pitch
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, lx = x % T, ly = y % T, d = Math.min(Math.min(lx, T - 1 - lx), Math.min(ly, T - 1 - ly));
+    const t = tv[((y / T) | 0) * tiles + ((x / T) | 0)];
+    const seam = 1 - smooth(1, 3, d);
+    const sx = (lx % S) - S / 2, sy = (ly % S) - S / 2, sd = Math.sqrt(sx * sx + sy * sy) / 7.5;
+    const stud = d > 10 ? Math.max(0, 1 - sd * sd) : 0;
+    h[i] = 0.5 + 0.22 * Math.sqrt(stud) + (fine[i] - 0.5) * 0.05 - seam * 0.4;
+    const replaced = t > 0.86, worn = smooth(0.55, 0.8, scuffN[i]);
+    let v = 0.11 + 0.035 * (t - 0.5) + (replaced ? 0.05 : 0) + stud * worn * 0.06;
+    v = mix(v, 0.05, seam * 0.8);
+    const dd = smooth(0.5, 0.85, dust[i]) * 0.5;
+    r[i] = mix(v, 0.2, dd * 0.4) * (replaced ? 0.95 : 1); g[i] = mix(v, 0.19, dd * 0.4); b[i] = mix(v * 1.05, 0.17, dd * 0.4) * (replaced ? 1.12 : 1);
+    r[i] += scr[i] * 0.08; g[i] += scr[i] * 0.08; b[i] += scr[i] * 0.08;
+    ro[i] = clamp(0.82 - stud * worn * 0.3 + dd * 0.1 - scr[i] * 0.2, 0.3, 1); me[i] = 0; ao[i] = 1 - seam * 0.6;
+  }
+  return finalize(s, 6);
+}
+
+/** sheet vinyl (med-deck): pale blue-grey with terrazzo flecks, heat-welded seams every metre, scuffs, polished */
+function lino(): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(1401);
+  const { h, r, g, b, ro, me, ao } = s;
+  const blot = noise(n, 3, 3, 3, 1402), fine = noise(n, 160, 160, 2, 1403), scuffN = noise(n, 8, 8, 4, 1404);
+  const fleck = new Float32Array(n * n), fleckC = new Float32Array(n * n);
+  for (let k = 0; k < 2600; k++) { const c = rnd(); stamp(fleck, n, rnd() * n, rnd() * n, 1 + rnd() * 2.5, (d) => 1 - d, 'max'); stamp(fleckC, n, rnd() * n, rnd() * n, 1 + rnd() * 2, () => c, 'max'); }
+  const scr = new Float32Array(n * n); scratches(scr, n, rnd, 120, 30, 220);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, d = Math.min(x % 512, 511 - (x % 512));
+    const seam = 1 - smooth(0.5, 2.2, d);
+    h[i] = 0.5 + (fine[i] - 0.5) * 0.02 - seam * 0.2 - scr[i] * 0.01;
+    const sc = smooth(0.6, 0.85, scuffN[i]);
+    let R = 0.56 + 0.05 * (blot[i] - 0.5), G = 0.62 + 0.05 * (blot[i] - 0.5), B = 0.66 + 0.04 * (blot[i] - 0.5);
+    const f = fleck[i] * 0.55, fc = fleckC[i];
+    R = mix(R, fc > 0.5 ? 0.85 : 0.3, f); G = mix(G, fc > 0.5 ? 0.87 : 0.34, f); B = mix(B, fc > 0.5 ? 0.88 : 0.4, f);
+    R = mix(R, 0.2, sc * 0.35 + seam * 0.4); G = mix(G, 0.21, sc * 0.35 + seam * 0.4); B = mix(B, 0.22, sc * 0.35 + seam * 0.4);
+    r[i] = R; g[i] = G; b[i] = B;
+    ro[i] = clamp(0.22 + sc * 0.35 + scr[i] * 0.3 + (fine[i] - 0.5) * 0.06, 0.1, 1); me[i] = 0; ao[i] = 1 - seam * 0.4;
+  }
+  return finalize(s, 3);
+}
+
+/** epoxy-painted steel deck (utility areas): grey-green paint worn through to metal along traffic, painted guide line */
+function deckPaint(): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(1501);
+  const { h } = s;
+  const pebble = noise(n, 120, 120, 2, 1502), weld = noise(n, 2, 2, 2, 1503);
+  for (let i = 0; i < n * n; i++) { const x = i % n, y = (i / n) | 0, bd = Math.min(Math.min(x, n - x), Math.min(y, n - y)); h[i] = 0.55 + (pebble[i] - 0.5) * 0.06 - 0.35 * Math.exp(-(bd * bd) / 8) + (weld[i] - 0.5) * 0.02; }
+  fillColor(s, hex(0x48544e));
+  const stencil = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 40; x < 72; x++) stencil[y * n + x] = 1; // painted lane line
+  sevenSeg(stencil, n, 700, 760, 26, 52, 6, '02');
+  shadePaint(s, { seed: 1504, rough: 0.6, metal: 0.05, wearThr: 0.74, edgeWear: 1.2, bias: 0.02, grime: 0.8, rust: 0.7, scratchCount: 200, stencil, stencilColor: [0.75, 0.62, 0.2], bare: [0.42, 0.43, 0.45] });
+  void rnd;
+  return finalize(s, 5);
+}
+
+/** quilted thermal insulation blankets (pod bays, cold storage): puffy stitched cushions, stained fabric */
+function padded(): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(1601);
+  const { h, r, g, b, ro, me, ao } = s;
+  const weave = noise(n, 256, 256, 1, 1602), stain = noise(n, 4, 4, 4, 1603), streak = noise(n, 24, 2, 3, 1604);
+  const cw = 256, ch = 256; // square 50 cm pillows, diamond-stitched through the middle
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    const lx = x % cw, ly = y % ch;
+    const u = lx / cw * 2 - 1, v = ly / ch * 2 - 1;
+    const puff = Math.max(0, 1 - Math.pow(Math.abs(u), 6)) * Math.max(0, 1 - Math.pow(Math.abs(v), 6));
+    const diamond = Math.abs(Math.abs(u) + Math.abs(v) - 1) < 0.025 ? 1 : 0; // quilting line
+    const stitch = ((Math.abs(u) > 0.97 || Math.abs(v) > 0.96 || diamond) && (x + y) % 9 < 5) ? 1 : 0;
+    const dip = Math.exp(-Math.pow((Math.abs(u) + Math.abs(v) - 1) / 0.08, 2)) * 0.25;
+    h[i] = 0.2 + 0.6 * Math.sqrt(puff) - dip * puff + (weave[i] - 0.5) * 0.03 - stitch * 0.05;
+    const st = smooth(0.6, 0.85, stain[i]) * 0.5 + smooth(0.6, 0.85, streak[i]) * 0.3 * (1 - v * 0.5);
+    const base = 0.64 + 0.04 * (weave[i] - 0.5);
+    let R = base * 0.95, G = base * 0.92, B = base * 0.82; // off-white beta cloth
+    R = mix(R, 0.36, st); G = mix(G, 0.31, st); B = mix(B, 0.22, st);
+    const crease = 1 - puff;
+    r[i] = R * (1 - crease * 0.35); g[i] = G * (1 - crease * 0.35); b[i] = B * (1 - crease * 0.35);
+    ro[i] = clamp(0.85 - (weave[i] - 0.5) * 0.1, 0.5, 1); me[i] = 0; ao[i] = 1 - crease * 0.5;
+  }
+  void rnd;
+  return finalize(s, 9);
+}
+
+/** louvred ventilation grille panels with dark ducts behind */
+function vent(): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(1701);
+  const { h, r, g, b } = s;
+  const ps = 512, frame = 34;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, lx = x % ps, ly = y % ps, d = Math.min(Math.min(lx, ps - 1 - lx), Math.min(ly, ps - 1 - ly));
+    const inFrame = d < frame;
+    const slat = (ly % 28) / 28; // each slat slopes: rises then drops
+    const louvre = inFrame ? 0 : slat < 0.8 ? slat / 0.8 : 0;
+    h[i] = inFrame ? 0.7 - 0.25 * Math.exp(-((d - 1) * (d - 1)) / 20) : 0.15 + 0.5 * louvre;
+    const dark = inFrame ? 0 : slat > 0.8 ? 1 : 0;
+    r[i] = mix(0.36, 0.02, dark); g[i] = mix(0.38, 0.02, dark); b[i] = mix(0.4, 0.025, dark);
+  }
+  shadePaint(s, { seed: 1702, rough: 0.5, metal: 0.4, wearThr: 0.9, edgeWear: 1.0, grime: 1.2, rust: 0.5, scratchCount: 40, streakH: false });
+  void rnd;
+  return finalize(s, 6);
+}
+
+/** institutional two-tone paint over plate: dark lower band, light upper, a coloured stripe, chips and stencils */
+function paintedWall(upper: number, lower: number, stripe: number, seed: number, label: string): PBRPixels {
+  const n = 1024, s = getSurf(n), rnd = makeRng(seed);
+  const { bolts, drip } = panelGrid(s, rnd, { panels: 1, sigma: 2.5, depth: 0.35, lip: 0.05, inset: 0.02, insetW: 60, boltInset: 28, boltsPerSide: 3, boltR: 5, boltH: 0.2 });
+  const U = hex(upper), L = hex(lower), S = hex(stripe);
+  // row index grows with v (up the wall): rows below 30% = lower band, a stripe just above it
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, f = y / n;
+    const c = f < 0.3 ? L : f < 0.345 ? S : U;
+    s.r[i] = c[0]; s.g[i] = c[1]; s.b[i] = c[2];
+  }
+  const stencil = new Float32Array(n * n);
+  sevenSeg(stencil, n, 120, 520, 20, 40, 5, label);
+  shadePaint(s, { seed: seed + 1, rough: 0.55, metal: 0.05, wearThr: 0.84, edgeWear: 1.2, bias: 0.03, grime: 0.7, rust: 0.6, scratchCount: 160, drip, stencil, metalMask: bolts, metalColor: [0.4, 0.4, 0.42] });
+  return finalize(s, 5);
+}
+
 export const RECIPES: Record<MatName, () => PBRPixels> = {
   hull: () => hull(false), hullDark: () => hull(true), floor, grate, steel, hazard, tileWhite,
   ice, glass, pipe, robotArmor, robotDark, rubber, concrete,
+  rubberTile, lino, deckPaint, padded, vent,
+  paintTeal: () => paintedWall(0x7f9a98, 0x2f3c3e, 0xc9a640, 1801, '4-07'),
+  paintCream: () => paintedWall(0xb9b4a4, 0x4a5658, 0x3f8f7a, 1901, '3-11'),
 };

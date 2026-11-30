@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
 import { clearNoiseCache, releaseSurfPool } from './noise';
+import { applyMacro, type MacroOpts } from './macro';
+import { createDecals } from './decals';
 
 export type { MatName };
 export { frostify } from './frost';
@@ -22,6 +24,17 @@ function makeTexture(data: Uint8ClampedArray, size: number, srgb: boolean, aniso
 }
 
 const ENV = 0.6;
+
+/** which surfaces get world-space macro variation, and how much of each layer (tone, wall grime, floor wet, wear) */
+const MACRO: Partial<Record<MatName, MacroOpts>> = {
+  hull: { tone: 0.35, grime: 0.4, wet: 0 }, hullDark: { tone: 0.3, grime: 0.35, wet: 0 },
+  floor: { tone: 0.3, grime: 0.3, wet: 0.7, wear: 0.3 }, grate: { tone: 0.25, grime: 0.2, wet: 0.3 },
+  tileWhite: { tone: 0.18, grime: 0.3, wet: 0.5 }, concrete: { tone: 0.35, grime: 0.4, wet: 0.8 },
+  rubberTile: { tone: 0.2, grime: 0.25, wet: 0.6, wear: 0.4 }, lino: { tone: 0.12, grime: 0.25, wet: 0.35, wear: 0.4 },
+  deckPaint: { tone: 0.3, grime: 0.35, wet: 0.6, wear: 0.3 }, padded: { tone: 0.3, grime: 0.5, wet: 0 },
+  vent: { tone: 0.25, grime: 0.4, wet: 0 }, paintTeal: { tone: 0.25, grime: 0.4, wet: 0 }, paintCream: { tone: 0.2, grime: 0.4, wet: 0 },
+  steel: { tone: 0.15, grime: 0.2, wet: 0.2 },
+};
 
 /**
  * Generates every procedural PBR set (albedo + normal + packed ORM: R=AO, G=roughness,
@@ -59,7 +72,10 @@ export function createMaterials(renderer: THREE.WebGLRenderer): Record<MatName, 
     }
     m.name = name;
     out[name] = m;
+    const macro = MACRO[name];
+    if (macro && m instanceof THREE.MeshStandardMaterial) applyMacro(m, macro);
   }
+  Object.assign(out, createDecals());
   clearNoiseCache();
   releaseSurfPool();
   return out;
