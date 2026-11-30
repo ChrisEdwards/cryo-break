@@ -128,7 +128,7 @@ export class Weapons {
     const sp = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 11) * (p.grounded ? 1 : 0.2) * (g.settings.bob ?? 1);
     const bx = Math.sin(p.bobPhase * 0.7) * 0.012 * sp, by = -Math.abs(Math.cos(p.bobPhase * 0.7)) * 0.01 * sp;
     const sw = this.switchT / 0.18;
-    this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.25, -0.33 + this.pos.x.z);
+    this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.45 - p.airLag * 0.6, -0.33 + this.pos.x.z);
     // venting pose (overheat) and the 'check the cell' twitch (dry fire) blend on top of everything else
     const vent = this.ventPose, chk = Math.sin(Math.min(1, this.checkT / 0.45) * Math.PI) * (this.checkT > 0 ? 1 : 0);
     const tremor = this.current === 'pulse' && this.heat > 0.7 && this.overheated <= 0 ? (this.heat - 0.7) * 0.012 : 0;

@@ -19,7 +19,7 @@
 - [x] When spark talks to you, the text goes away really fast. I often can't read it. How do other games handle this? Should we add an actual voice? Or require clicking ok to dismiss the message? not sure. Because the this, the start of the game doesn't really feel like a story. the dialog feels more in the way. 
 - [x] Needs a settings page to control field of view, brightness, and all the other normal game settings a game like this would have.
 - [x] The color of key card should CLEARLY match the door. Right now doors seem much the same color. Not sure what the symbols mean on the doors either. Doom has colored doors and says you need the color keycard to open when you try to open it. The colors are very distinct in the came. I only see white and amber color doors.
-- [ ] Jumping feels a little artificial and too smooth.  Feels fake. It shoudl be more real. Maybe it needs some sounds. 
+- [x] Jumping feels a little artificial and too smooth.  Feels fake. It shoudl be more real. Maybe it needs some sounds. 
 - [x] The whole game needs better sounds. explosions, gun firing, hits, jumps, maybe even some light walking or running sounds. environment sounds of the stuff around you...light bulbs humming, wires sparking, etc. This shoudl match the actual environment. Like a fan...making fan noises, etc.
 - [x] When in a doorway to the atrium, when I move back and forth or through it, I see pillated color ghosts. Very odd flickering. Needs fixed.
 - [x] The walking robots have really bad animations. They walk but its really not realistic.

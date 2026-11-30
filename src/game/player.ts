@@ -55,6 +55,7 @@ export class Player {
   frostSlow = 0;
   onIce = false;
   // camera feel
+  nod = 0; nodVel = 0; rollKick = 0; airLag = 0;
   landDip = 0; landVel = 0; bobPhase = 0; stepDist = 0; fovKick = 0; roll = 0;
   hurtFlash = 0; sinceHurt = 99;
   god = false;
@@ -192,7 +193,8 @@ export class Player {
         if (hv.length() > cap) hv.setLength(cap);
       }
       this.vel.x = hv.x; this.vel.z = hv.z;
-      this.vel.y -= P.gravity * dt;
+      // a body in a hardsuit rises against gravity and drops heavier than it rose (grav-lift arcs keep true gravity)
+      this.vel.y -= P.gravity * dt * (this.vel.y < 0 && !this.launched ? 1.25 : 1);
     }
 
     // jump (coyote + buffer)
@@ -201,6 +203,7 @@ export class Player {
       this.vel.y = Math.sqrt(2 * P.gravity * P.jumpHeight);
       this.grounded = false; this.lastGrounded = -1; this.jumpBuffered = -1;
       audio.play('jump', { volume: 0.6 }); audio.play('jump_effort', { volume: 0.7 });
+      this.landVel -= 0.55; this.nodVel -= 0.9; // legs drive off the floor: a quick dip, the head tips back
       audio.play(this.g.stepSound(this.pos), { volume: 0.5, pitch: 1.1 }); audio.play('suit_foley', { volume: 0.7 });
     }
 
@@ -232,6 +235,7 @@ export class Player {
       if (!wasGrounded && fallSpeed > 4) {
         const k = Math.min(1, (fallSpeed - 4) / 14);
         this.landVel -= 0.6 + k * 2.2;
+        this.nodVel += 1.2 + k * 3.5; this.rollKick = (Math.random() < 0.5 ? -1 : 1) * (0.004 + k * 0.012); // head nods down with the impact
         audio.play(k > 0.5 ? 'land_heavy' : 'land', { volume: 0.4 + k * 0.6 });
         audio.play(this.g.stepSound(this.pos), { volume: 0.6 + k * 0.5, pitch: 0.85 }); audio.play('suit_foley', { volume: 0.6 + k * 0.4 });
         if (k > 0.5) this.g.fx.addTrauma(0.1 + k * 0.15);
@@ -254,7 +258,13 @@ export class Player {
     // landing spring
     this.landVel += (-this.landDip * 120 - this.landVel * 14) * dt;
     this.landDip += this.landVel * dt;
-    this.landDip = Math.max(-0.16, this.landDip);
+    this.landDip = Math.max(-0.22, this.landDip);
+    // head nod spring (pitch offset) and a little roll wobble on hard landings
+    this.nodVel += (-this.nod * 170 - this.nodVel * 16) * dt; this.nod += this.nodVel * dt * 0.1;
+    this.rollKick *= Math.max(0, 1 - dt * 7);
+    // in the air the eye trails the body a touch: low while rising, high while falling
+    const lagT = this.grounded ? 0 : THREE.MathUtils.clamp(-this.vel.y * 0.006, -0.05, 0.05);
+    this.airLag += (lagT - this.airLag) * Math.min(1, dt * 10);
     this.fovKick *= Math.max(0, 1 - dt * 6);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
     this.sinceHurt += dt;
@@ -309,12 +319,12 @@ export class Player {
     const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
     const t = this.g.time.real;
     const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
-    cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
+    cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
-      this.pitch + shake * 0.05 * Math.sin(t * 37.1),
+      this.pitch - this.nod + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
-      this.roll + shake * 0.06 * Math.sin(t * 23.7 + 2),
+      this.roll + this.rollKick + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));
