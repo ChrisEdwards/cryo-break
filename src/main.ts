@@ -80,10 +80,14 @@ async function boot() {
     paused = !locked;
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
     hud.show(!paused);
+    audio.setPaused(paused);
     $('pause').classList.toggle('on', paused);
   });
   renderer.domElement.addEventListener('click', () => {
     void audio.init(); if (game.started && !game.finished && !document.pointerLockElement) lock(); });
+
+  // switching tabs mid-game pauses too (pointer lock drops), but also keep silence if the tab hides while on a menu
+  document.addEventListener('visibilitychange', () => { if (document.hidden) audio.setPaused(true); else audio.setPaused(paused && game.started && !game.finished); });
 
   game.onFinish = () => {
     document.exitPointerLock();

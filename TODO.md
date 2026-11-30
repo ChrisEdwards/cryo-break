@@ -11,7 +11,7 @@
 - [ ] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
 - [ ] The game has too much neon and not enough other kinds of lighting. All lights are super bright...white or neon. i thinkwe need variation.
 - [ ] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
-- [ ] The pause screen should not play the music. It shoudl mute.
+- [x] The pause screen should not play the music. It shoudl mute.
 - [ ] I am not sure the use of the thruster. It doesn't feel natural to use. Probaly worth a discussion.
 - [ ] When you exit the level in the elevator, you go up, but the elevator floor doesnt.
 - [ ] when you run out of ammo, or over head, the gun should have a special animation and noise to indicate it. Maybe the gun starts glowing red as it gets hotter, be super createive here.

@@ -48,6 +48,7 @@ class AudioEngine {
   private wantAmbience = false;
   private intensity = 0;
   private pendingReverb: ReverbKind = 'corridor';
+  private paused = false;
 
   get ready(): boolean {
     return this.isReady;
@@ -135,17 +136,37 @@ class AudioEngine {
 
     setInterval(() => this.prune(), 1000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+      if (!document.hidden && !this.paused && this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
     });
     if (this.wantMusic) this.music.start();
     if (this.wantAmbience) this.ambience.start();
+    if (this.paused) { this.masterIn.gain.value = 0; void ctx.suspend(); }
+  }
+
+  /**
+   * Pause: fade the whole mix out, then suspend the AudioContext. Suspending freezes the audio clock, so the
+   * lookahead music scheduler and every tail resume exactly where they stopped instead of jumping ahead.
+   */
+  setPaused(p: boolean): void {
+    if (p === this.paused) return;
+    this.paused = p;
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const g = this.masterIn.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    if (p) {
+      g.setTargetAtTime(0, t, 0.04);
+      setTimeout(() => { if (this.paused) void ctx.suspend(); }, 220);
+    } else {
+      void ctx.resume().then(() => { if (!this.paused) g.setTargetAtTime(this.vol.master, ctx.currentTime, 0.08); });
+    }
   }
 
   // ------------------------------------------------------------------ SFX
 
   play(name: SfxName, opts?: PlayOpts): void {
     const ctx = this.ctx;
-    if (!this.isReady || !ctx) return;
+    if (!this.isReady || !ctx || this.paused) return;
     const def = SFX[name];
     if (!def) return;
     if (ctx.state === 'suspended') void ctx.resume();
@@ -284,7 +305,7 @@ class AudioEngine {
     const ctx = this.ctx;
     if (!this.isReady || !ctx) return;
     const t = ctx.currentTime;
-    this.masterIn.gain.setTargetAtTime(this.vol.master, t, 0.03);
+    if (!this.paused) this.masterIn.gain.setTargetAtTime(this.vol.master, t, 0.03);
     this.musicBus.gain.setTargetAtTime(this.vol.music * 0.6, t, 0.03);
     this.sfxBus.gain.setTargetAtTime(this.vol.sfx, t, 0.03);
     this.ambBus.gain.setTargetAtTime(0.55 * this.vol.sfx, t, 0.03);
