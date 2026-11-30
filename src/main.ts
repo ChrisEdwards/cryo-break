@@ -19,7 +19,7 @@ async function boot() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // only the 4 pooled spots cast shadows
   document.body.prepend(renderer.domElement);
 
   const input = new Input(renderer.domElement);
@@ -158,7 +158,7 @@ async function boot() {
     const dt = (now - last) / 1000; last = now;
     if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} FPS`; fpsAcc = 0; fpsN = 0; } }
     if (!paused || !game.started) {
-      if (!game.started) { game.time.real += dt; game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
+      if (!game.started) { game.idle(dt); game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
       else game.update(dt);
     }
     post.render(dt);

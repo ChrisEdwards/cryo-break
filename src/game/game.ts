@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen } from '../render/screens';
+import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
@@ -25,7 +26,8 @@ interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.Rig
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
-interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh }
+interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
+type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
 
@@ -56,8 +58,12 @@ export class Game {
   finished = false;
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   lightPool: THREE.PointLight[] = [];
+  /** cone lights for high-bays and floods: fewer, and they cast shadows */
+  spotPool: THREE.SpotLight[] = [];
   /** which lamp each pooled light is showing, and its fade weight */
-  private slots: { lamp: Lamp | null; w: number; leaving: boolean }[] = [];
+  private slots: Slot[] = [];
+  private spotSlots: Slot[] = [];
+  private builder!: LevelBuilder;
   screens: Screen[] = [];
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
@@ -94,7 +100,15 @@ export class Game {
     buildLevel1(b);
     this.level = b.data;
     this.scene.add(b.build(mats));
+    this.builder = b;
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
+    for (let i = 0; i < 4; i++) {
+      const l = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.55, 2);
+      l.castShadow = renderer.shadowMap.enabled; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.3;
+      this.scene.add(l, l.target); this.spotPool.push(l);
+    }
+    this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
+    this.spotSlots = this.spotPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     for (const def of this.level.lamps) this.addLamp(def);
     for (const def of this.level.screens) { const sc = buildScreen(def); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
@@ -122,7 +136,13 @@ export class Game {
 
   // ------------------------------------------------------------------ level entities
   addLamp(def: LevelData['lamps'][0]) {
-    const lamp: Lamp = { def, pos: v3(def.pos), on: true };
+    const lamp: Lamp = { def, pos: v3(def.pos), on: true, level: 1, matK: 0 };
+    if (def.fx) { lamp.mat = this.builder.emissive.get(def.fx); lamp.matK = lamp.mat?.emissiveIntensity ?? 0; }
+    if (def.spot?.beam) {
+      const dir = v3(def.spot.dir).normalize();
+      lamp.beam = buildBeam(lamp.pos, dir, def.spot.angle * 0.8, def.spot.len, def.color, def.spot.beam); this.scene.add(lamp.beam);
+      if (def.spot.motes) { lamp.motes = buildMotes(lamp.pos, dir, def.spot.angle * 0.8, def.spot.len, def.color); this.scene.add(lamp.motes); }
+    }
     if (def.shootable) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x222, emissive: def.color, emissiveIntensity: 6, toneMapped: false }));
       mesh.position.copy(lamp.pos); mesh.add(buildLampHousing(this.mats)); this.scene.add(mesh); lamp.mesh = mesh;
@@ -767,39 +787,56 @@ export class Game {
   private fogDensityTarget = 0.03;
 
   // ------------------------------------------------------------------ light pool
-  // ~40 lamps share 10 real lights. The old pool re-sorted every 0.2 s and teleported lights between lamps instantly,
-  // so wherever the nearest-lamp ranking churned (doorways!) coloured light popped on and off the walls and pilasters.
-  // Now a lamp keeps its slot while it stays relevant (hysteresis), leaving lamps fade out, arriving lamps fade in.
+  // ~40 lamps share 10 point lights (+4 shadow-casting spots). A lamp keeps its slot while it stays relevant (hysteresis),
+  // leaving lamps fade out, arriving lamps fade in, so the nearest-lamp ranking churning (doorways!) never pops light.
+  // Each lamp also runs its fixture's flicker pattern, which drives the light, the glowing tube and any beam together.
+  /** title screen: the station is already alive behind the menu (fixtures hum and flicker) */
+  idle(dt: number) { this.time.real += dt; this.updateLightPool(dt, this.player.eye()); }
   private updateLightPool(dt: number, eye: THREE.Vector3) {
-    if (!this.slots.length) this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
+    const t = this.time.real;
+    for (const l of this.lamps) {
+      l.level = l.on ? flickerLevel(l.def.flicker ?? 'steady', t, l.def.seed ?? 0) : 0;
+      if (l.mat) l.mat.emissiveIntensity = l.matK * Math.max(0.03, l.level);
+      if (l.beam) { const m = l.beam.material as THREE.ShaderMaterial; m.uniforms.strength.value = l.beam.userData.base * l.level; m.uniforms.time.value = t; m.uniforms.color.value.set(l.def.color); }
+      if (l.motes) { const m = l.motes.material as THREE.ShaderMaterial; m.uniforms.strength.value = l.level; m.uniforms.time.value = t; m.uniforms.color.value.set(l.def.color); }
+    }
     this.lampTimer -= dt;
     if (this.lampTimer <= 0) {
       this.lampTimer = 0.15;
-      const held = new Set(this.slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
-      const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0); // incumbents get a 4 m head start
-      const want = this.lamps.filter((l) => l.on).sort((a, b) => score(a) - score(b)).slice(0, this.lightPool.length);
-      const wantSet = new Set(want);
-      for (const s of this.slots) if (s.lamp && (!wantSet.has(s.lamp) || !s.lamp.on)) s.leaving = true;
-      const shown = new Set(this.slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
-      for (const l of want) {
-        if (shown.has(l)) continue;
-        const free = this.slots.find((s) => !s.lamp) ?? this.slots.filter((s) => s.leaving).sort((a, b) => a.w - b.w)[0];
-        if (!free) break;
-        if (free.lamp && free.w > 0.05) continue; // wait for it to finish fading before reusing the slot
-        free.lamp = l; free.w = 0; free.leaving = false;
-      }
+      this.assignSlots(this.slots, this.lamps.filter((l) => l.on && !l.def.spot), eye);
+      this.assignSlots(this.spotSlots, this.lamps.filter((l) => l.on && l.def.spot), eye);
     }
     const lockPulse = this.flags.has('lockdown_active') ? 0.55 + 0.45 * Math.sin(this.time.now * 6) : 1;
-    this.slots.forEach((s, i) => {
-      const light = this.lightPool[i];
+    const drive = (s: Slot, light: THREE.PointLight | THREE.SpotLight) => {
       if (!s.lamp) { light.intensity = 0; return; }
       s.w = s.leaving ? Math.max(0, s.w - dt / 0.35) : Math.min(1, s.w + dt / 0.35);
       const d = s.lamp.def;
       light.position.copy(s.lamp.pos); light.color.set(d.color); light.distance = d.dist * 1.4;
       const red = light.color.r > 0.9 && light.color.g < 0.3;
-      light.intensity = (red && lockPulse < 1 ? 30 * lockPulse : d.intensity) * s.w * s.w * (3 - 2 * s.w);
+      light.intensity = (red && lockPulse < 1 ? 30 * lockPulse : d.intensity * s.lamp.level) * s.w * s.w * (3 - 2 * s.w);
+      if (light instanceof THREE.SpotLight && d.spot) {
+        light.angle = d.spot.angle; light.distance = d.spot.len * 1.5;
+        light.target.position.set(s.lamp.pos.x + d.spot.dir[0], s.lamp.pos.y + d.spot.dir[1], s.lamp.pos.z + d.spot.dir[2]);
+      }
       if (s.leaving && s.w <= 0) { s.lamp = null; s.leaving = false; light.intensity = 0; }
-    });
+    };
+    this.slots.forEach((s, i) => drive(s, this.lightPool[i]));
+    this.spotSlots.forEach((s, i) => drive(s, this.spotPool[i]));
+  }
+  private assignSlots(slots: Slot[], lamps: Lamp[], eye: THREE.Vector3) {
+    const held = new Set(slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
+    const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0); // incumbents get a 4 m head start
+    const want = lamps.sort((a, b) => score(a) - score(b)).slice(0, slots.length);
+    const wantSet = new Set(want);
+    for (const s of slots) if (s.lamp && (!wantSet.has(s.lamp) || !s.lamp.on)) s.leaving = true;
+    const shown = new Set(slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
+    for (const l of want) {
+      if (shown.has(l)) continue;
+      const free = slots.find((s) => !s.lamp) ?? slots.filter((s) => s.leaving).sort((a, b) => a.w - b.w)[0];
+      if (!free) break;
+      if (free.lamp && free.w > 0.05) continue; // wait for it to finish fading before reusing the slot
+      free.lamp = l; free.w = 0; free.leaving = false;
+    }
   }
 
   // ------------------------------------------------------------------ director watchdog

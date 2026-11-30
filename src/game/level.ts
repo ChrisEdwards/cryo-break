@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MatName } from '../render/materials';
-import { norm, plan, cbox, lathe, at, prof, torus } from '../render/models';
+import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
+import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
 import { KEYS } from './keys';
 
@@ -21,7 +22,9 @@ export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
 /** wall display: 'lullaby' status board, 'pods' resident grid, 'holo' rotating hologram */
 export interface ScreenDef { kind: 'lullaby' | 'pods' | 'holo'; pos: V3; w: number; h: number; yaw: number }
-export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: boolean }
+/** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
+export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
+export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }
 
 export interface LevelData {
   zones: Zone[]; doors: DoorDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
@@ -90,6 +93,107 @@ export class LevelBuilder {
       this.box([x0, yb, z0 - r], [x1, y1, z0], 'steel', false); this.box([x0, yb, z1], [x1, y1, z1 + r], 'steel', false);
       for (let z = z0 + 0.5; z < z1 - 0.2; z += 0.5) this.box([x0, yb, z - 0.015], [x1, y0 - 0.01, z + 0.015], 'steel', false);
     }
+  }
+
+
+  // ------------------------------------------------------------------ practical light fixtures
+  // Every light in the station comes from a fixture you can see, with the colour of the tech behind it. Neon strips
+  // stay for signage and machine status only. Flickering fixtures get their own emissive material so the tube itself
+  // dims with the light it casts.
+  private lampSeq = 0;
+  private fixKey(color: number, k: number, flicker: Flicker) {
+    const animated = flicker !== 'steady' && flicker !== 'hum';
+    const key = `emi_${color.toString(16)}_${k}${animated ? '_L' + this.lampSeq++ : ''}`;
+    if (!this.emissive.has(key)) this.emissive.set(key, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: k, roughness: 0.4 }));
+    return animated ? key : undefined;
+  }
+  /** recessed fluorescent troffer flush with a ceiling at y: steel housing, prismatic diffuser, cool-white light */
+  troffer(x: number, y: number, z: number, len: number, axis: 'x' | 'z', o: { color?: number; k?: number; intensity?: number; dist?: number; flicker?: Flicker } = {}) {
+    const color = o.color ?? LIGHT.fluoro, k = o.k ?? 1.6, fl = o.flicker ?? 'hum', w = 0.6;
+    const [lx, lz] = axis === 'x' ? [len, w] : [w, len];
+    this.geo('steel', at(cbox(lx + 0.12, 0.08, lz + 0.12, 0.015), x, y - 0.04, z));
+    const fx = this.fixKey(color, k, fl);
+    this.geo(fx ?? `emi_${color.toString(16)}_${k}`, at(cbox(lx - 0.06, 0.02, lz - 0.06, 0.004), x, y - 0.085, z));
+    // louvre bars across the diffuser
+    for (let t = -len / 2 + 0.4; t < len / 2 - 0.2; t += 0.4) this.geo('steel', at(axis === 'x' ? cbox(0.02, 0.03, w - 0.04, 0.004) : cbox(w - 0.04, 0.03, 0.02, 0.004), axis === 'x' ? x + t : x, y - 0.1, axis === 'x' ? z : z + t));
+    this.lamp([x, y - 0.5, z], color, o.intensity ?? 9, o.dist ?? 9, { flicker: fl, fx, seed: x * 3.1 + z * 1.7 });
+  }
+  /** industrial twin-tube batten hung below a ceiling on drop rods (bare tubes: harsher, greener) */
+  batten(x: number, y: number, z: number, len: number, axis: 'x' | 'z', o: { color?: number; k?: number; intensity?: number; dist?: number; flicker?: Flicker; drop?: number } = {}) {
+    const color = o.color ?? LIGHT.fluoro, k = o.k ?? 2.2, fl = o.flicker ?? 'hum', d = o.drop ?? 0.5, yb = y - d;
+    const rx = axis === 'x' ? Math.PI / 2 : 0, rz = axis === 'x' ? 0 : 0;
+    const chan = axis === 'x' ? cbox(len, 0.07, 0.22, 0.01) : cbox(0.22, 0.07, len, 0.01);
+    this.geo('steel', at(chan, x, yb + 0.035, z));
+    for (const s of [-0.4, 0.4]) { const px = axis === 'x' ? x + s * len : x, pz = axis === 'x' ? z : z + s * len; this.geo('steel', at(cyl(0.012, d, 6), px, y - d / 2, pz)); }
+    const fx = this.fixKey(color, k, fl);
+    for (const s of [-0.055, 0.055]) {
+      const t = cyl(0.026, len - 0.12, 10);
+      if (axis === 'x') this.geo(fx ?? `emi_${color.toString(16)}_${k}`, at(t, x, yb - 0.03, z + s, 0, 0, Math.PI / 2));
+      else this.geo(fx ?? `emi_${color.toString(16)}_${k}`, at(t, x + s, yb - 0.03, z, rx, 0, rz));
+    }
+    this.lamp([x, yb - 0.4, z], color, o.intensity ?? 10, o.dist ?? 10, { flicker: fl, fx, seed: x * 2.3 + z * 5.1 });
+  }
+  /** caged tungsten bulb on a wall bracket. (x,y,z) on the wall face, yaw = direction the bracket points into the room */
+  bulb(x: number, y: number, z: number, yaw: number, o: { color?: number; intensity?: number; dist?: number; flicker?: Flicker } = {}) {
+    const color = o.color ?? LIGHT.tungsten, fl = o.flicker ?? 'steady';
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw), p = (d: number, dy = 0): V3 => [x + dx * d, y + dy, z + dz * d];
+    this.geo('hullDark', at(cbox(0.22, 0.3, 0.05, 0.01), ...p(0.025), 0, yaw));
+    this.geo('steel', rod(p(0.05, -0.08), p(0.2, -0.08), 0.018, 6));
+    this.geo('steel', at(cyl(0.05, 0.08, 10), ...p(0.22, -0.04)));
+    const fx = this.fixKey(color, 5, fl);
+    this.geo(fx ?? `emi_${color.toString(16)}_5`, at(sphere(0.055, 10, 8), ...p(0.22, -0.13)));
+    // wire cage: two hoops and four ribs
+    const c = p(0.22, -0.14);
+    for (const yy of [-0.06, 0.03]) this.geo('steel', at(torus(0.085, 0.006, 4, 16), c[0], c[1] + yy, c[2], Math.PI / 2));
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; this.geo('steel', rod([c[0] + Math.cos(a) * 0.085, c[1] + 0.03, c[2] + Math.sin(a) * 0.085], [c[0] + Math.cos(a) * 0.03, c[1] - 0.12, c[2] + Math.sin(a) * 0.03], 0.005, 4)); }
+    this.lamp(p(0.35, -0.15), color, o.intensity ?? 5, o.dist ?? 6, { flicker: fl, fx, seed: x + z * 3.3 });
+  }
+  /** mercury / sodium high-bay pendant: dome shade on a drop rod, a down-cone of light with a visible beam in hazy air */
+  highbay(x: number, ceil: number, z: number, drop: number, o: { color?: number; intensity?: number; angle?: number; len?: number; beam?: number; flicker?: Flicker; fill?: number } = {}) {
+    const color = o.color ?? LIGHT.mercury, fl = o.flicker ?? 'hum', y = ceil - drop;
+    this.geo('steel', at(cyl(0.018, drop, 6), x, ceil - drop / 2, z));
+    this.geo('hullDark', at(lathe([[0.04, 0.42], [0.12, 0.4], [0.2, 0.3], [0.42, 0.06], [0.46, 0], [0.44, -0.02], [0.4, 0.04], [0.18, 0.26], [0.1, 0.32], [0.04, 0.33]], 24), x, y - 0.42, z));
+    const fx = this.fixKey(color, 3, fl);
+    this.geo(fx ?? `emi_${color.toString(16)}_3`, at(lathe([[0, 0], [0.38, 0], [0.37, 0.02], [0, 0.06]], 24), x, y - 0.41, z));
+    const len = o.len ?? y - 0.4;
+    this.lamp([x, y - 0.45, z], color, o.intensity ?? 60, len * 1.3, { flicker: fl, fx, seed: x * 1.3 + z, spot: { dir: [0, -1, 0], angle: o.angle ?? 0.5, len, beam: o.beam ?? 0.16, motes: true } });
+    if (o.fill) this.lamp([x, y - 1.5, z], color, o.fill, len, { flicker: fl, seed: x * 1.3 + z });
+  }
+  /** sodium wall-pack: a slanted lens throwing orange light down a wall */
+  wallpack(x: number, y: number, z: number, yaw: number, o: { color?: number; intensity?: number; dist?: number; flicker?: Flicker } = {}) {
+    const color = o.color ?? LIGHT.sodium, fl = o.flicker ?? 'hum';
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+    this.geo('hullDark', at(prof([[0, 0], [0.24, 0], [0.24, 0.1], [0.12, 0.26], [0, 0.26]], 0.34, 0.015), x, y - 0.13, z, 0, yaw));
+    const fx = this.fixKey(color, 3.2, fl);
+    this.geo(fx ?? `emi_${color.toString(16)}_3.2`, at(cbox(0.28, 0.02, 0.18, 0.004), x + dx * 0.12, y - 0.14, z + dz * 0.12, 0, yaw));
+    this.lamp([x + dx * 0.6, y - 0.5, z + dz * 0.6], color, o.intensity ?? 8, o.dist ?? 8, { flicker: fl, fx, seed: x * 4 + z });
+  }
+  /** rotating emergency beacon (red dome). Lit only when `flicker` says so; default slow sweep */
+  beacon(x: number, y: number, z: number, o: { color?: number; intensity?: number; dist?: number; under?: boolean } = {}) {
+    const color = o.color ?? LIGHT.emergency, s = o.under ? -1 : 1;
+    this.geo('hullDark', at(cyl(0.11, 0.06, 14), x, y + s * 0.03, z));
+    const fx = this.fixKey(color, 4, 'beacon');
+    this.geo(fx!, at(lathe([[0.085, 0], [0.085, 0.08], [0.06, 0.14], [0, 0.16]], 14), x, y + s * 0.06, z, o.under ? Math.PI : 0));
+    this.lamp([x, y + s * 0.3, z], color, o.intensity ?? 12, o.dist ?? 9, { flicker: 'beacon', fx, seed: x + z });
+  }
+  /** focusable flood on a yoke (theatre, inspection): aims along dir with a visible beam */
+  flood(pos: V3, dir: V3, o: { color?: number; intensity?: number; angle?: number; len?: number; beam?: number; flicker?: Flicker; mount?: number } = {}) {
+    const color = o.color ?? LIGHT.halogen, fl = o.flicker ?? 'steady';
+    // mount: a pole from y=mount (floor below, or ceiling above) to a yoke behind the can
+    if (o.mount !== undefined) {
+      const a = Math.min(o.mount, pos[1] - 0.25), b2 = Math.max(o.mount, pos[1] + 0.25);
+      this.geo('steel', at(cyl(0.035, b2 - a, 8), pos[0], (a + b2) / 2, pos[2]));
+      this.geo('steel', at(torus(0.24, 0.025, 6, 16, Math.PI), pos[0], pos[1], pos[2], 0, Math.atan2(dir[0], dir[2]) + Math.PI / 2, 0));
+      if (o.mount < pos[1]) this.geo('hullDark', at(cyl(0.18, 0.06, 12), pos[0], o.mount + 0.03, pos[2]));
+    }
+    const d = v(dir).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d);
+    const can = lathe([[0.16, -0.05], [0.2, 0.0], [0.2, 0.3], [0.12, 0.38], [0.0, 0.4]], 18); can.applyQuaternion(q); can.translate(pos[0], pos[1], pos[2]);
+    this.geo('hullDark', can);
+    const fx = this.fixKey(color, 4, fl);
+    const lens = cyl(0.17, 0.02, 18); lens.translate(0, -0.06, 0); lens.applyQuaternion(q); lens.translate(pos[0], pos[1], pos[2]);
+    this.geo(fx ?? `emi_${color.toString(16)}_4`, lens);
+    const len = o.len ?? 10;
+    this.lamp([pos[0] + d.x * 0.3, pos[1] + d.y * 0.3, pos[2] + d.z * 0.3], color, o.intensity ?? 80, len * 1.3, { flicker: fl, fx, seed: pos[0] + pos[2], spot: { dir, angle: o.angle ?? 0.35, len, beam: o.beam ?? 0.2, motes: true } });
   }
 
   private push(mat: string, g: THREE.BufferGeometry) {
@@ -364,29 +468,34 @@ export function buildLevel1(b: LevelBuilder) {
         b.physics_box([x, 1.5, z], [0.8, 1.1, 0.8]);
         // frozen occupant silhouette
         b.cylinder([x, 0.55, z], 0.24, 1.6, 'rubber', false, 10);
-        b.strip([x - 0.5, 0.42, z - 0.5], [x + 0.5, 0.46, z + 0.5], i % 2 ? LB : CY, 2.5);
+        b.strip([x - 0.5, 0.42, z - 0.5], [x + 0.5, 0.46, z + 0.5], 0xbfe6ff, 0.9); // pod interior light: pale, not neon
       } else {
         D.fracts.push({ id: 'pod13', min: [x + 0.6, 0.4, z - 0.85], max: [x + 0.8, 2.6, z + 0.85], kind: 'glass', hp: 2, secret: 'S1' });
         b.box([x - 0.9, 0.4, z - 0.95], [x + 0.6, 2.6, z - 0.85], 'hullDark');
         b.box([x - 0.9, 0.4, z + 0.85], [x + 0.6, 2.6, z + 0.95], 'hullDark');
       }
-      b.strip([x + 0.98 * -side, 1.0, z - 0.25], [x + 1.02 * -side, 1.5, z + 0.25], secret ? 0x222222 : CY, 3);
+      b.strip([x + 0.98 * -side, 1.0, z - 0.25], [x + 1.02 * -side, 1.5, z + 0.25], secret ? 0x222222 : 0x5cf0a0, 1.2); // vitals readout
     }
   }
   // secret S1 crawlspace
   b.room([-12, 0, -21], [-9, 2.7, -17], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'e', c: -19, w: 1.4, h: 2.5 }] });
-  b.lamp([-10, 2, -19], 0x5fe3f0, 6, 5);
+  b.bulb(-10.5, 2.4, -17.02, 0, { flicker: 'faulty', intensity: 4 });
   D.pickups.push({ kind: 'overcharge', pos: [-10.5, 0.8, -19], flag: 'S1' });
   D.triggers.push({ id: 'secret_S1', min: [-12, 0, -21], max: [-9, 2.7, -17], once: true });
   // maintenance station with the Arc-Wrench
   b.box([3.2, 0, -11.5], [5.2, 0.95, -9.5], 'steel', true, 0.05);
   b.box([4.8, 0.95, -11.5], [5.2, 2.4, -9.5], 'hullDark');
-  b.strip([4.75, 1.6, -11.2], [4.8, 2.2, -9.8], 0x5cf0a0, 2);
+  b.strip([4.75, 1.6, -11.2], [4.8, 2.2, -9.8], 0x5cf0a0, 1.1);
   D.pickups.push({ kind: 'wrench', pos: [4.2, 1.25, -10.5] });
   D.dormant.push({ type: 'wasp', pos: [0, 3.2, -19] });
   // ceiling lights & dressing
-  for (let z = -4; z > -24; z -= 6) b.fixture([-2.5, 5.9, z - 0.15], [2.5, 6, z + 0.15], WHITE, 5);
-  b.lamp([0, 5, -6], 0xbfdcff, 18, 14); b.lamp([0, 5, -17], 0xbfdcff, 18, 14); b.lamp([4.2, 2.6, -10.5], 0xfff0d8, 10, 5);
+  // night cycle: the bay runs on its cool standby troffers (one with a failing starter), a warm work lamp over the
+  // maintenance bench, and the red sweep of the wake alarm by the exit
+  b.troffer(0, 6, -5, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11 });
+  b.troffer(0, 6, -12, 2.4, 'z', { color: 0xcfe0f4, intensity: 8, dist: 10, flicker: 'faulty' });
+  b.troffer(0, 6, -19, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11 });
+  b.bulb(4.79, 2.9, -10.5, Math.PI / 2, { intensity: 7, dist: 6 });
+  b.beacon(1.62, 3.75, -24.0, { intensity: 10, dist: 10 });
   b.pipe([-7.6, 5.4, 0], [-7.6, 5.4, -24], 0.18, 'pipe'); b.pipe([7.6, 5.0, 0], [7.6, 5.0, -24], 0.25, 'pipe'); b.pipe([7.3, 5.6, 0], [7.3, 5.6, -24], 0.12, 'pipe');
   b.box([-8, 0, -24], [8, 0.05, 0], 'floor', false);
 
@@ -399,25 +508,26 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([-3, -0.5, -36], [3, 0, -24.5], 'floor');
   b.box([-3, -0.5, -60.5], [3, 0, -44], 'floor');
   b.box([-3, -4, -44], [3, -3.5, -36], 'concrete');
-  b.strip([-2.4, -3.45, -43.8], [2.4, -3.4, -36.2], CY, 3);
-  b.lamp([0, -2.5, -40], CY, 14, 9);
+  // the pit is a maintenance trench: sodium wall-packs light it orange from below
+  b.wallpack(-2.45, -1.2, -40, -Math.PI / 2, { intensity: 10, dist: 8 }); b.wallpack(2.45, -1.6, -38, Math.PI / 2, { intensity: 6, dist: 7, flicker: 'dying' });
   D.pits.push({ min: [-2.5, -4, -44], max: [2.5, -1.2, -36], respawn: [0, 0, -34.5] });
   b.box([-2.5, -0.15, -36.3], [2.5, 0.02, -36], 'hazard', false); b.box([-2.5, -0.15, -44], [2.5, 0.02, -43.7], 'hazard', false);
   // locker alcove with the Pulse Repeater
   b.room([3.5, 0, -31], [4.7, 2.6, -29], { wall: 'hullDark', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -30, w: 1.6, h: 2.4 }] });
   b.box([3.9, 0, -30.8], [4.7, 0.9, -29.2], 'steel', true, 0.04);
-  b.lamp([4.1, 2.2, -30], 0xffe2b0, 6, 4);
+  b.bulb(4.69, 2.2, -30, Math.PI / 2, { intensity: 5, dist: 4 });
   D.pickups.push({ kind: 'pulse', pos: [4.0, 1.25, -30] });
   // secret S4 cache behind a bolted panel
   D.fracts.push({ id: 'S4panel', min: [2.5, 0, -53], max: [2.75, 2.3, -51], kind: 'panel', hp: 40, secret: 'S4' });
   b.room([3.5, 0, -54], [6.5, 2.6, -50], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 'w', c: -52, w: 2, h: 2.3 }] });
   D.pickups.push({ kind: 'cells', pos: [4.5, 0.6, -52], amount: 60, flag: 'S4' }, { kind: 'health', pos: [5.2, 0.6, -53], amount: 25 });
   D.triggers.push({ id: 'secret_S4', min: [3.5, 0, -54], max: [6.5, 2.6, -50], once: true });
-  b.lamp([4.5, 2.2, -52], 0xffa060, 5, 4);
+  b.bulb(6.49, 2.2, -52, Math.PI / 2, { flicker: 'dying', intensity: 6, dist: 5 });
   // corridor dressing
-  for (let z = -27; z > -60; z -= 5) { if (z < -35 && z > -45) continue; b.fixture([-2.4, 4.4, z - 1], [-2.25, 4.45, z + 1], 0xd8e6ff, 4); }
+  // bare battens down the corridor: one has given up, one stutters right where the robots come at you
+  for (const [z, fl] of [[-28, 'hum'], [-33, 'hum'], [-47, 'faulty'], [-52, 'dying'], [-57, 'hum']] as const) b.batten(0, 4.5, z, 1.6, 'z', { flicker: fl, intensity: fl === 'dying' ? 7 : 9, dist: 9, drop: 0.35 });
   b.pipe([-2.2, 3.9, -25], [-2.2, 3.9, -60], 0.16, 'pipe'); b.pipe([2.2, 4.1, -25], [2.2, 4.1, -60], 0.2, 'pipe'); b.pipe([2.0, 0.4, -44], [2.0, 0.4, -60], 0.1, 'pipe');
-  b.lamp([0, 4, -28], 0xd8e6ff, 10, 10); b.lamp([0, 4, -50], 0xffc890, 12, 12); b.lamp([0, 4, -57], 0xd8e6ff, 8, 9);
+
   D.canisters.push([1.6, 0, -55.5], [-1.7, 0, -57.5]);
   D.triggers.push({ id: 'corridor_fight', min: [-2.5, 0, -48], max: [2.5, 4, -44], once: true });
   D.waves.push({ id: 'corridorW', trigger: 'corridor_fight', waves: [[{ type: 'wasp', pos: [-1, 2.5, -54] }, { type: 'wasp', pos: [1, 3, -56] }, { type: 'wasp', pos: [0, 2.8, -58] }]] });
@@ -448,7 +558,7 @@ export function buildLevel1(b: LevelBuilder) {
     const r = 11 - k, yt = -0.4 * k;
     b.geo('steel', at(lathe([[r, yt], [r, yt - 0.4]], 72), 0, 0, AC)); // riser
     b.geo('floor', at(lathe([[r, yt - 0.4], [k === 5 ? 0 : r - 1, yt - 0.4]], 72), 0, 0, AC)); // tread
-    b.glow(at(lathe([[r - 0.01, yt - 0.05], [r - 0.01, yt - 0.11]], 72), 0, 0, AC), CY, dim(4)); // lit step lip
+    b.glow(at(lathe([[r - 0.01, yt - 0.05], [r - 0.01, yt - 0.11]], 72), 0, 0, AC), 0xcfdcea, dim(2)); // step lip: pale safety light, not neon
   }
   // energy channels radiating across the well floor into the core
   for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; b.glow(at(cbox(2.9, 0.03, 0.1, 0.01), Math.cos(a) * 4.55, -2.385, AC + Math.sin(a) * 4.55, 0, -a), LB, dim(4)); }
@@ -461,15 +571,15 @@ export function buildLevel1(b: LevelBuilder) {
   const bridge = (z0: number, z1: number, pz: number) => {
     b.box([-1.5, -0.35, z0], [1.5, 0, z1], 'grate');
     b.box([-1.62, -0.7, z0], [-1.42, -0.3, z1], 'steel', false); b.box([1.42, -0.7, z0], [1.62, -0.3, z1], 'steel', false);
-    b.strip([-1.64, -0.13, z0], [-1.6, -0.05, z1], CY, dim(5)); b.strip([1.6, -0.13, z0], [1.64, -0.05, z1], CY, dim(5));
+    b.strip([-1.64, -0.13, z0], [-1.6, -0.05, z1], 0xffe0b0, dim(2.5)); b.strip([1.6, -0.13, z0], [1.64, -0.05, z1], 0xffe0b0, dim(2.5));
     for (const x of [-1.05, 1.05]) b.column(x, pz, -2.0, -0.35, 0.4, 'steel');
   };
   bridge(-77.95, -70.05, -74.3); bridge(-91.95, -84.05, -87.7);
   // light pylons flanking each bridge end
   for (const [x, z] of [[-3.6, -69.2], [3.6, -69.2], [-3.6, -92.8], [3.6, -92.8]]) {
     b.solid('hullDark', at(lathe([[0.5, 0], [0.5, 0.35], [0.38, 0.5], [0.3, 3.4], [0.42, 3.6], [0.42, 3.9], [0.25, 4.05], [0, 4.05]], 8), x, 0, z), 'hull');
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 8; b.glow(at(cbox(0.07, 2.6, 0.03, 0.01), x + Math.cos(a) * 0.32, 2.0, z + Math.sin(a) * 0.32, 0, -a + Math.PI / 2), AMB, dim(4)); }
-    b.glow(at(lathe([[0.43, 3.65], [0.43, 3.85]], 8), x, 0, z), AMB, dim(5));
+    // bollard lantern: a frosted warm-white band at the top, not a neon tube
+    b.glow(at(lathe([[0.425, 3.62], [0.425, 3.88]], 8), x, 0, z), LIGHT.halogen, 1.6);
   }
   // command dais (+1.2) with chamfered front, front stairs, side stairs
   b.solid('floor', plan([[-14, 101], [14, 101], [14, 97], [9, 95], [-9, 95], [-14, 97]], 1.2, 0.04), 'hull');
@@ -507,25 +617,20 @@ export function buildLevel1(b: LevelBuilder) {
   D.screens.push({ kind: 'lullaby', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
   b.box([-6.8, 7.1, -100.8], [6.8, 7.3, -100.5], 'steel', false); b.box([-6.8, 11.9, -100.8], [6.8, 12.1, -100.5], 'steel', false);
   b.box([-6.8, 7.3, -100.8], [-6.6, 11.9, -100.5], 'steel', false); b.box([6.6, 7.3, -100.8], [6.8, 11.9, -100.5], 'steel', false);
-  b.strip([-6.5, 7.02, -100.52], [6.5, 7.08, -100.46], LB, dim(4));
+  b.strip([-6.5, 7.02, -100.52], [6.5, 7.08, -100.46], LB, dim(2));
   for (const sg of [-1, 1]) {
     const xw = sg * 20, xi = sg * 19.7;
     D.screens.push({ kind: 'pods', pos: [sg * 19.88, 9.6, AC], w: 9, h: 3.6, yaw: -sg * Math.PI / 2 });
     b.box([Math.min(xw, xi), 7.6, AC - 4.7], [Math.max(xw, xi), 7.8, AC + 4.7], 'steel', false); b.box([Math.min(xw, xi), 11.4, AC - 4.7], [Math.max(xw, xi), 11.6, AC + 4.7], 'steel', false);
     b.box([Math.min(xw, xi), 7.8, AC - 4.7], [Math.max(xw, xi), 11.4, AC - 4.5], 'steel', false); b.box([Math.min(xw, xi), 7.8, AC + 4.5], [Math.max(xw, xi), 11.4, AC + 4.7], 'steel', false);
-    // lit wall slits under the catwalk
-    for (const z of [-71, -91]) {
-      const xs = sg * 19.9;
-      b.strip([Math.min(xw, xs), 0.6, z - 0.12], [Math.max(xw, xs), 5.0, z + 0.12], AMB, dim(4));
-      b.box([Math.min(xw, sg * 19.82), 0.45, z - 0.32], [Math.max(xw, sg * 19.82), 5.15, z - 0.12], 'steel', false);
-      b.box([Math.min(xw, sg * 19.82), 0.45, z + 0.12], [Math.max(xw, sg * 19.82), 5.15, z + 0.32], 'steel', false);
-    }
+    // sodium wall-packs under the catwalk: warm working light along the side walls
+    for (const z of [-71, -91]) b.wallpack(sg * 19.98, 4.9, z, sg * Math.PI / 2, { intensity: 14, dist: 12, flicker: sg > 0 && z === -91 ? 'faulty' : 'hum' });
     // floor guide lines from the side doors to the well rim, and from the entry to the bridge
-    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC - 1.35], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC - 1.2], CY, dim(3));
-    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC + 1.2], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC + 1.35], CY, dim(3));
-    b.strip([Math.min(sg * 1.2, sg * 1.35), 0, -70], [Math.max(sg * 1.2, sg * 1.35), 0.02, -61.2], CY, dim(3));
+    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC - 1.35], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC - 1.2], CY, dim(1.5));
+    b.strip([Math.min(sg * 19.9, sg * 11.05), 0, AC + 1.2], [Math.max(sg * 19.9, sg * 11.05), 0.02, AC + 1.35], CY, dim(1.5));
+    b.strip([Math.min(sg * 1.2, sg * 1.35), 0, -70], [Math.max(sg * 1.2, sg * 1.35), 0.02, -61.2], CY, dim(1.5));
   }
-  for (const x of [-10, 10]) { b.strip([x - 0.12, 0.6, -61.1], [x + 0.12, 5.0, -61], AMB, dim(4)); b.box([x - 0.32, 0.45, -61.18], [x - 0.12, 5.15, -61], 'steel', false); b.box([x + 0.12, 0.45, -61.18], [x + 0.32, 5.15, -61], 'steel', false); }
+  for (const x of [-10, 10]) b.bulb(x, 3.2, -61.02, 0, { intensity: 6, dist: 6 });
   // overhead: radial girders converging on a ring around the core shaft
   b.geo('steel', at(torus(5.6, 0.35, 8, 64), 0, 13.3, AC, Math.PI / 2));
   for (let k = 0; k < 8; k++) {
@@ -538,11 +643,13 @@ export function buildLevel1(b: LevelBuilder) {
   crate(-8, -65.5); crate(8, -66.5, 1.0, 2.0); crate(-12.5, -71, 1.4, 1.4); crate(12.2, -72, 1.0, 1.4); crate(-16, -86, 1.2, 1.6); crate(16, -86, 1.0, 1.6);
   D.canisters.push([4.6, -2.4, AC], [-4.6, -2.4, AC]);
   // lighting: lavender core, cyan well uplights, red-orange dais, cool ceiling, warm sides
-  for (let x = -16; x <= 16; x += 8) { b.fixture([x - 1.5, 13.9, -71], [x + 1.5, 14, -70.6], WHITE, 3); b.fixture([x - 1.5, 13.9, -91.4], [x + 1.5, 14, -91], WHITE, 3); }
-  b.lamp([0, 9, AC], LB, 40, 22); b.lamp([-6.5, -1.3, AC], CY, 14, 9); b.lamp([6.5, -1.3, AC], CY, 14, 9);
-  b.lamp([0, 4, -98], 0xff7040, 16, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 14, 12);
-  b.lamp([-14, 4, -70], 0xffb060, 25, 14); b.lamp([14, 4, -92], 0xffb060, 25, 14);
-  b.lamp([14, 12, -70], 0xcfe0ff, 30, 18); b.lamp([-14, 12, -92], 0xcfe0ff, 30, 18);
+  // lighting: mercury high-bays hang from the girders and cut visible shafts through the haze; halogen floods on the
+  // catwalk rake the core; the AI's own lavender glow comes up out of the well; tungsten work light on the dais
+  for (const [x, z] of [[-10, -70.8], [10, -70.8], [-10, -91.2], [10, -91.2]]) b.highbay(x, 14, z, 2.2, { intensity: 520, angle: 0.42, beam: 0.13, flicker: x > 0 && z < -90 ? 'faulty' : 'hum' });
+  b.flood([-16.5, 7.4, -63.5], [0.75, -0.42, -0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
+  b.flood([16.5, 7.4, -98.5], [-0.75, -0.42, 0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
+  b.lamp([0, 9, AC], LB, 32, 22, { flicker: 'breathe', seed: 2 }); b.lamp([-6.5, -1.3, AC], LB, 9, 9); b.lamp([6.5, -1.3, AC], LB, 9, 9);
+  b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 10, 12, { flicker: 'breathe', seed: 5 });
   b.pipe([-19.5, 12.5, -61], [-19.5, 12.5, -101], 0.4, 'pipe'); b.pipe([19.5, 12.0, -61], [19.5, 12.0, -101], 0.3, 'pipe');
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
@@ -574,8 +681,9 @@ export function buildLevel1(b: LevelBuilder) {
     }
   }
   for (const z of [-76, -88]) for (const x of [-30.5, -24.5]) D.fracts.push({ id: `wardGlass${x}${z}`, min: [x - 1.4, 0, z - 0.05], max: [x + 1.4, 2.4, z + 0.05], kind: 'glass', hp: 1 });
-  for (let z = -71; z > -93; z -= 5) b.fixture([-28, 4.9, z - 0.8], [-26, 5, z + 0.8], 0xeef4ff, 3.5);
-  b.lamp([-27, 4.3, -74], 0xeef4ff, 14, 10); b.lamp([-27, 4.3, -88], 0xeef4ff, 14, 10); b.lamp([-22, 3, -81], RED, 10, 9);
+  // clinical 6500 K panels over the ward, a red emergency sweep at the entrance
+  for (const [z, fl] of [[-73, 'hum'], [-79, 'hum'], [-85, 'faulty'], [-91, 'hum']] as const) b.troffer(-27.5, 5, z, 1.2, 'x', { color: LIGHT.daylight, intensity: 9, dist: 8, flicker: fl });
+  b.beacon(-21.8, 5, -78.4, { intensity: 8, dist: 8, under: true });
   // theatre: gallery + ramp + surgical table
   b.box([-46, 2.5, -93], [-42, 2.8, -69], 'grate');
   b.box([-42.05, 2.8, -93], [-41.95, 3.8, -82], 'steel'); b.box([-42.05, 2.8, -79], [-41.95, 3.8, -69], 'steel');
@@ -585,8 +693,9 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([-38.5, 0, -82], [-35.5, 0.9, -80], 'steel', true, 0.05);
   b.cylinder([-37, 0.9, -81], 0.45, 0.3, 'hullDark', true);
   D.pickups.push({ kind: 'card_cyan', pos: [-37, 1.6, -81], lockedUntil: 'theatre_done' });
-  b.lamp([-37, 4.5, -81], 0xfff6e8, 40, 10, { shootable: true });
-  b.lamp([-44, 4.4, -75], 0x5cf0a0, 10, 9); b.lamp([-44, 4.4, -88], 0xff2b3a, 10, 9);
+  b.lamp([-37, 4.5, -81], 0xfff6e8, 140, 10, { shootable: true, spot: { dir: [0, -1, 0], angle: 0.55, len: 4.4, beam: 0.18 } });
+  // the viewing gallery is lit only by the monitors' standby glow
+  b.lamp([-44, 4.4, -75], 0x7fd8c0, 6, 8, { flicker: 'breathe', seed: 1 }); b.lamp([-44, 4.4, -88], 0x7fd8c0, 6, 8, { flicker: 'breathe', seed: 4 });
   D.waves.push({ id: 'ward', trigger: 'enter_D', waves: [[{ type: 'bulwark', pos: [-27.5, 0, -90] }, { type: 'wasp', pos: [-27, 3, -84] }, { type: 'wasp', pos: [-28, 3, -76] }]] });
   D.triggers.push({ id: 'enter_D', min: [-33, 0, -93], max: [-21, 5, -69], once: true });
   D.triggers.push({ id: 'theatre', min: [-46, 0, -93], max: [-33.5, 5, -69], once: true });
@@ -602,7 +711,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([-27.6, 0, -98.6], [-26.4, 0.9, -97.4], 'steel', true, 0.05);
   D.pickups.push({ kind: 'lance', pos: [-27, 1.25, -98], flag: 'S2' });
   D.triggers.push({ id: 'secret_S2', min: [-29.5, 0, -99], max: [-24.5, 2.6, -94.5], once: true });
-  b.lamp([-27, 2.3, -98], 0xffffff, 10, 5);
+  b.bulb(-27, 2.3, -98.98, Math.PI, { intensity: 8, dist: 5 });
 
   // ---------------- E. COLD STORAGE ----------------
   D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x0a1a2a, fogDensity: 0.045, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.0 });
@@ -626,7 +735,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([27.5, 3.9, -92], [29.5, 4.4, -90], 'hullDark', true, 0.05);
   b.box([30.8, 4.7, -91.8], [32.4, 5.1, -90.2], 'ice', true, 0.05);
   b.box([33.8, 5.5, -92.2], [36.2, 5.8, -89.8], 'grate'); b.box([34.9, 5.8, -91.1], [35.1, 9.8, -90.9], 'steel', false);
-  b.strip([33.8, 5.45, -92.2], [36.2, 5.5, -89.8], AMB, 3);
+  b.strip([33.8, 5.45, -92.2], [36.2, 5.5, -89.8], AMB, 1.2);
   D.pickups.push({ kind: 'card_amber', pos: [35, 6.6, -91] });
   // scatter-blaster frozen in ice
   b.box([23.4, 0, -77.4], [25, 0.8, -75.6], 'steel', true, 0.05);
@@ -635,8 +744,10 @@ export function buildLevel1(b: LevelBuilder) {
   D.canisters.push([30, 0, -78], [34, 0, -84], [38.5, 0, -76], [28.5, 0, -86], [39, 0, -89], [44.5, 5, -78]);
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   // lights: cold white spotlights through fog
-  for (const [x, z] of [[28, -74], [40, -74], [28, -88], [40, -88]]) { b.fixture([x - 1, 9.9, z - 0.3], [x + 1, 10, z + 0.3], 0xd8f0ff, 5); }
-  b.lamp([28, 8.5, -74], 0xbfe4ff, 30, 16); b.lamp([40, 8.5, -88], 0xbfe4ff, 30, 16); b.lamp([45, 6.5, -80], 0x5fe3f0, 16, 10); b.lamp([35, 7.5, -91], AMB, 12, 7);
+  // mercury-vapour high-bays: cold shafts through the freezing fog. One is dying. A sodium pack lights the gantry.
+  for (const [x, z, fl] of [[28, -74, 'hum'], [40, -74, 'hum'], [28, -88, 'dying'], [40, -88, 'hum']] as const) b.highbay(x, 10, z, 1.4, { intensity: 320, angle: 0.48, beam: 0.2, flicker: fl, fill: 10 });
+  b.wallpack(46.98, 8, -80, Math.PI / 2, { intensity: 12, dist: 10 });
+  b.flood([35, 9.2, -93.5], [0, -0.75, 0.66], { mount: 10, color: LIGHT.halogen, intensity: 110, angle: 0.25, len: 6, beam: 0.12 });
   D.triggers.push({ id: 'enter_E', min: [26, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
@@ -647,13 +758,14 @@ export function buildLevel1(b: LevelBuilder) {
   b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] });
   D.pickups.push({ kind: 'health', pos: [43, 0.5, -64], amount: 25 }, { kind: 'cells', pos: [45, 0.5, -64], amount: 60, flag: 'S3' });
   D.triggers.push({ id: 'secret_S3', min: [41.5, 0, -67], max: [46.5, 2.8, -63], once: true });
-  b.lamp([44, 2.4, -65], 0xffd8a0, 8, 5);
+  b.bulb(44, 2.4, -63.02, 0, { intensity: 7, dist: 5, flicker: 'faulty' });
 
   // ---------------- G. SPIRE LIFT ----------------
   D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 1.2, -108], max: [3, 6.2, -102], reverb: 'corridor', fog: 0x0a0d12, fogDensity: 0.03, checkpoint: [0, 1.2, -104], yaw: 0, exposure: 1.0 });
   b.room([-3, 1.2, -108], [3, 6.2, -102], { wall: 'steel', floor: 'grate', ceil: 'hullDark', ribs: 0, open: [{ wall: 's', c: 0, w: 3, h: 3.5 }] });
-  b.strip([-2.9, 1.25, -107.9], [2.9, 1.3, -107.8], AMB, 4);
-  b.lamp([0, 5.7, -105], AMB, 14, 8);
+  b.strip([-2.9, 1.25, -107.9], [2.9, 1.3, -107.8], AMB, 2);
+  b.batten(0, 6.2, -105, 1.4, 'x', { intensity: 8, dist: 7, drop: 0.2 });
+  b.beacon(-2.4, 6.2, -107.5, { color: 0xffa020, intensity: 9, dist: 8, under: true }); b.beacon(2.4, 6.2, -107.5, { color: 0xffa020, intensity: 9, dist: 8, under: true });
   D.triggers.push({ id: 'exit', min: [-3, 1.2, -108], max: [3, 6.2, -103.5], once: true });
 
   // a couple of supply pickups along the critical path
