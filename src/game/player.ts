@@ -47,6 +47,8 @@ export class Player {
   collider!: RAPIER.Collider;
   cc!: RAPIER.KinematicCharacterController;
   grounded = false; lastGrounded = 0; jumpBuffered = -1;
+  /** last time the feet touched down; unlike lastGrounded, a jump doesn't clear it (Grav-Lifts use it) */
+  landedAt = -1;
   dashCharges = T.player.dashCharges; dashRecharge = 0; dashTime = 0; dashDir = new THREE.Vector3();
   launched = false;
   mantle: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
@@ -229,7 +231,7 @@ export class Player {
     if (this.dashTime <= 0) { this.vel.x = m.x / dt; this.vel.z = m.z / dt; }
     if (desired.y > 0 && m.y < desired.y * 0.3) this.vel.y = Math.min(this.vel.y, 0);
     if (this.grounded) {
-      this.lastGrounded = now;
+      this.lastGrounded = now; this.landedAt = now;
       if (this.vel.y < 0) this.vel.y = -1;
       this.launched = false;
       if (!wasGrounded && fallSpeed > 4) {

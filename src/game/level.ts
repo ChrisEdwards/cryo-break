@@ -1090,7 +1090,8 @@ export function buildLevel1(b: LevelBuilder) {
     b.box([-0.45, foundry + 1.2, -101.5], [0.4, foundry + 1.75, -101.25], 'hullDark', false);    // the claw
     b.box([-1.5, foundry - 0.12, -102.5], [1.5, foundry + 0.006, -102.2], 'hazard', false);
     b.lamp([0, foundry + 1.8, -101.0], 0xff7a30, 26, 16, { flicker: 'breathe', seed: 3 });
-    D.triggers.push({ id: 'exit', min: [-3, y0, -108], max: [3, y0 + 5, -103.5], once: true });
+    // the whole car floor inside the gate line (the car spans z -107.5..-102.5; the gate is at -102.5)
+    D.triggers.push({ id: 'exit', min: [-2.6, y0 - 0.3, -107.6], max: [2.6, y0 + 5, -102.85], once: true });
   }
   // ---------------- SET DRESSING: a station that was lived and worked in ----------------
   // A. night-watch desk at the far end of the bay (roster: everyone ASLEEP but you), lockers, tool cart, cabling

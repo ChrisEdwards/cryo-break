@@ -786,7 +786,10 @@ export class Game {
     const ka = Math.min(1, dt * 1.2);
     this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemi.intensity += (this.ambTarget.k - this.hemi.intensity) * ka;
     this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.post.setExposure(this.exposure);
-    for (const l of this.level.lifts) if (p.grounded && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.1 && Math.abs(p.pos.y - l.from[1]) < 0.5) {
+    // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
+    // same frame you land, so 'grounded' alone would miss it)
+    const touched = p.grounded || this.time.now - p.landedAt < 0.15;
+    for (const l of this.level.lifts) if (touched && !p.launched && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.2 && Math.abs(p.pos.y - l.from[1]) < 0.6) {
       p.launch(v3(l.to));
       this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 20, 0x5fe3f0, 6);
       for (let i = 0; i < 20; i++) this.fx.glow.spawn(p.pos.clone().add(new THREE.Vector3(rnd(-0.8, 0.8), 0.1, rnd(-0.8, 0.8))), new THREE.Vector3(0, rnd(6, 12), 0), new THREE.Color(0x5fe3f0), 0.1, 0.5, 0, 1);

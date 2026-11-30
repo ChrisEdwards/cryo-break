@@ -100,3 +100,17 @@ describe('Level 1 integrity', () => {
     for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
   });
 });
+
+describe('spire lift start trigger', () => {
+  it('covers the whole car floor inside the gate, so stepping just aboard starts the lift', async () => {
+    const { SPIRE } = await import('../src/game/level');
+    const t = level.triggers.find((x) => x.id === 'exit')!;
+    const exact = (p: THREE.Vector3) => p.x >= t.min[0] && p.x <= t.max[0] && p.y >= t.min[1] && p.y <= t.max[1] && p.z >= t.min[2] && p.z <= t.max[2];
+    // a player (0.4 m radius) standing anywhere on the 5 x 5 m deck, feet a hair below or above the deck surface
+    for (const x of [-2.1, 0, 2.1]) for (const z of [-107.1, -105, -103.0]) for (const dy of [-0.05, 0.02]) {
+      expect(exact(new THREE.Vector3(x, SPIRE.y0 + dy, z))).toBe(true);
+    }
+    // ...but not out on the dais before the gate
+    expect(exact(new THREE.Vector3(0, SPIRE.y0, -102.2))).toBe(false);
+  });
+});
