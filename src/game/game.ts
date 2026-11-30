@@ -56,6 +56,8 @@ export class Game {
   finished = false;
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   lightPool: THREE.PointLight[] = [];
+  /** which lamp each pooled light is showing, and its fade weight */
+  private slots: { lamp: Lamp | null; w: number; leaving: boolean }[] = [];
   screens: Screen[] = [];
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
@@ -735,18 +737,8 @@ export class Game {
     cm.color.lerp(target, Math.min(1, dt * 2));
     for (const sc of this.screens) sc.update(dt, this.flags.has('lockdown_active'));
     if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
-    // lamps -> nearest pooled lights
-    this.lampTimer -= dt;
-    if (this.lampTimer <= 0) {
-      this.lampTimer = 0.2;
-      const sorted = this.lamps.filter((l) => l.on).map((l) => ({ l, d: l.pos.distanceTo(eye) - l.def.dist * 0.5 })).sort((a, b) => a.d - b.d);
-      this.lightPool.forEach((light, i) => {
-        const s = sorted[i];
-        if (!s) { light.intensity = 0; return; }
-        light.position.copy(s.l.pos); light.color.set(s.l.def.color); light.distance = s.l.def.dist * 1.4; light.intensity = s.l.def.intensity;
-      });
-    }
-    if (this.flags.has('lockdown_active')) for (const light of this.lightPool) if (light.color.r > 0.9 && light.color.g < 0.3) light.intensity = 30 * (0.55 + 0.45 * Math.sin(this.time.now * 6));
+    // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
+    this.updateLightPool(dt, eye);
     // spark companion
     const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
     const fwd = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
@@ -773,6 +765,42 @@ export class Game {
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
   private fogDensityTarget = 0.03;
+
+  // ------------------------------------------------------------------ light pool
+  // ~40 lamps share 10 real lights. The old pool re-sorted every 0.2 s and teleported lights between lamps instantly,
+  // so wherever the nearest-lamp ranking churned (doorways!) coloured light popped on and off the walls and pilasters.
+  // Now a lamp keeps its slot while it stays relevant (hysteresis), leaving lamps fade out, arriving lamps fade in.
+  private updateLightPool(dt: number, eye: THREE.Vector3) {
+    if (!this.slots.length) this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
+    this.lampTimer -= dt;
+    if (this.lampTimer <= 0) {
+      this.lampTimer = 0.15;
+      const held = new Set(this.slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
+      const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0); // incumbents get a 4 m head start
+      const want = this.lamps.filter((l) => l.on).sort((a, b) => score(a) - score(b)).slice(0, this.lightPool.length);
+      const wantSet = new Set(want);
+      for (const s of this.slots) if (s.lamp && (!wantSet.has(s.lamp) || !s.lamp.on)) s.leaving = true;
+      const shown = new Set(this.slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
+      for (const l of want) {
+        if (shown.has(l)) continue;
+        const free = this.slots.find((s) => !s.lamp) ?? this.slots.filter((s) => s.leaving).sort((a, b) => a.w - b.w)[0];
+        if (!free) break;
+        if (free.lamp && free.w > 0.05) continue; // wait for it to finish fading before reusing the slot
+        free.lamp = l; free.w = 0; free.leaving = false;
+      }
+    }
+    const lockPulse = this.flags.has('lockdown_active') ? 0.55 + 0.45 * Math.sin(this.time.now * 6) : 1;
+    this.slots.forEach((s, i) => {
+      const light = this.lightPool[i];
+      if (!s.lamp) { light.intensity = 0; return; }
+      s.w = s.leaving ? Math.max(0, s.w - dt / 0.35) : Math.min(1, s.w + dt / 0.35);
+      const d = s.lamp.def;
+      light.position.copy(s.lamp.pos); light.color.set(d.color); light.distance = d.dist * 1.4;
+      const red = light.color.r > 0.9 && light.color.g < 0.3;
+      light.intensity = (red && lockPulse < 1 ? 30 * lockPulse : d.intensity) * s.w * s.w * (3 - 2 * s.w);
+      if (s.leaving && s.w <= 0) { s.lamp = null; s.leaving = false; light.intensity = 0; }
+    });
+  }
 
   // ------------------------------------------------------------------ director watchdog
   // A wave only advances when every robot in it is dead, so one robot wedged in geometry, knocked out of the arena,
