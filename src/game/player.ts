@@ -162,7 +162,7 @@ export class Player {
     this.dashRecharge -= dt;
     if (this.dashCharges < P.dashCharges && this.dashRecharge <= 0) { this.dashCharges++; this.dashRecharge = P.dashRecharge; }
     if ((input.hit('ShiftLeft') || input.hit('ShiftRight')) && this.dashCharges > 0 && this.dashTime <= 0) {
-      this.dashCharges--; if (this.dashRecharge <= 0) this.dashRecharge = P.dashRecharge;
+      this.dashCharges--; this.g.flags?.add('did_dash'); if (this.dashRecharge <= 0) this.dashRecharge = P.dashRecharge;
       this.dashDir.copy(wish.lengthSq() > 0 ? wish : f);
       this.dashTime = P.dashTime; this.launched = false;
       this.fovKick = 8;

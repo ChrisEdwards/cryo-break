@@ -110,6 +110,8 @@ export abstract class Enemy {
     this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze();
     audio.play('freeze', { pos: this.chest });
     this.g.fx.frostCloud(this.chest, 1.2);
+    // teach the core mechanic at the moment it matters, until the player has shattered a couple themselves
+    if (this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
   }
   onFreeze() {}
 
@@ -417,7 +419,7 @@ export class Bulwark extends Enemy {
     this.g.hud.hitmarker(r.broken ? 'weak' : 'blocked');
     if (r.broken) {
       this.stagger = 0.8;
-      if (!toldShieldBreak) { toldShieldBreak = true; this.g.say('spark', "Its shield overloaded — it's exposed. Hit it now!"); }
+      if (!toldShieldBreak) { toldShieldBreak = true; this.g.say('spark', "Its shield overloaded — it's exposed. Hit it now!", { priority: 'urgent', maxWait: 1.5, valid: () => !this.dead && this.shieldState.broken }); }
     }
   }
   modifyDamage(d: DamageInfo) {
@@ -604,7 +606,8 @@ export class Prime extends Bulwark {
       this.g.fx.shards(s.mesh.position.clone(), 24, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xffa040, emissiveIntensity: 3, toneMapped: false }), 0.14, 9);
       this.g.fx.flash(s.mesh.position, 0xffa040, 60, 10, 0.2); this.g.fx.addTrauma(0.25);
       s.mesh.removeFromParent(); this.g.physics.owners.delete(s.collider.handle); this.g.physics.world.removeRigidBody(s.body);
-      this.g.say('spark', this.segs.every((x) => x.hp <= 0) ? 'Shields are down — hit it!' : 'Shield segment down.');
+      const all = this.segs.every((x) => x.hp <= 0);
+      this.g.say('spark', all ? 'Shields are down — hit it!' : 'Shield segment down.', all ? { priority: 'urgent', valid: () => !this.dead } : { key: 'prime_seg', cooldown: 12, priority: 'chatter', maxWait: 1.5, valid: () => !this.dead });
     }
   }
   destroy() { super.destroy(); for (const s of this.segs) if (s.hp > 0) { s.mesh.removeFromParent(); this.g.physics.world.removeRigidBody(s.body); } this.ring?.removeFromParent(); }
@@ -663,6 +666,6 @@ export class Prime extends Bulwark {
     if (this.frozen > 0) return d.amount * 3;
     return base * (shielded ? 0.15 : 1);
   }
-  freeze() { this.frozen = 3; this.frost = 0; this.releaseToken(); this.onFreeze(); audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 2.5); this.g.say('spark', "It's frozen — the core takes triple damage!"); }
+  freeze() { this.frozen = 3; this.frost = 0; this.releaseToken(); this.onFreeze(); audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 2.5); this.g.say('spark', "It's frozen — the core takes triple damage!", { key: 'prime_frozen', cooldown: 25, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead }); }
   applyFrost(amount: number) { super.applyFrost(amount * 0.45); }
 }

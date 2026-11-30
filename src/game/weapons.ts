@@ -93,7 +93,7 @@ export class Weapons {
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
           this.cells--; this.cooldown = 1 / (oc ? 12 : 9); this.burst++;
-          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; audio.play('overheat'); audio.play('canister_burst', { volume: 0.35, pitch: 1.6 }); g.hud.toast('OVERHEAT — VENTING', 1.1); g.fx.addTrauma(0.12); } }
+          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; if (!g.flags.has('overheated')) { g.flags.add('overheated'); g.say('spark', "It's venting — switch weapons while it cools.", { priority: 'urgent', maxWait: 1, valid: () => this.overheated > 0.3 && this.current === 'pulse' }); } audio.play('overheat'); audio.play('canister_burst', { volume: 0.35, pitch: 1.6 }); g.hud.toast('OVERHEAT — VENTING', 1.1); g.fx.addTrauma(0.12); } }
           const spread = Math.max(0, this.burst - 6) * 0.004;
           this.fireBolt(12, 140, spread, 'bolt', oc ? 0xffffff : 0x5fe3f0);
           audio.play('pulse_fire', { volume: 0.7 });
@@ -279,6 +279,7 @@ export class Weapons {
     }
     if (!input.fire && this.held > 0 && this.swing < 0 && this.cooldown <= 0) {
       const charged = this.charge >= 1;
+      if (charged) this.g.flags.add('did_charge');
       this.held = 0;
       if (this.charge > 0 && !charged) { this.charge = 0; return; }
       this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;

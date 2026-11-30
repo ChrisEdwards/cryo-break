@@ -16,6 +16,7 @@ import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
 import { SpireLift } from './spirelift';
+import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -34,7 +35,7 @@ type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
 
-export type Speaker = 'spark' | 'halcyon';
+export type { Speaker };
 
 export class Game {
   scene = new THREE.Scene();
@@ -78,7 +79,16 @@ export class Game {
   private deathT = 0;
   private lockdownT = -1;
   lift!: SpireLift;
-  private sayQueue: { who: Speaker; text: string; t: number }[] = [];
+  /** who says what, when, and whether it is still worth saying (see dialogue.ts) */
+  dialogue = new Dialogue({
+    start: (l) => {
+      this.hud.subtitle(l); this.hud.logLine(l.who, l.text);
+      audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
+      return voice.speak(l.who, l.text);
+    },
+    end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },
+    voiceBusy: () => voice.busy,
+  });
   /** zone ambience: sky/ground fill and exposure ease toward the current zone's (bright med-deck, warm atrium...) */
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
   private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1 };
@@ -256,7 +266,8 @@ export class Game {
       this.fx.shards(c, 10, this.mats.hull, 0.22, 5, 0.8); this.fx.sparkBurst(c, d.dir.clone().negate(), 30, 0xffc080, 7);
     }
     if (f.def.id === 'podGlass') this.onPodBroken();
-    if (f.def.secret) this.say('spark', 'Structural gap. Something back there.');
+    const sid = f.def.secret;
+    if (sid) this.say('spark', 'Structural gap. Something back there.', { valid: () => !this.stats.secrets.has(sid) });
     void vol;
   }
   addCanister(p: THREE.Vector3) {
@@ -274,7 +285,7 @@ export class Game {
     c.mesh.userData.fall = 0;
     const hit = this.physics.ray(c.mesh.position.clone(), new THREE.Vector3(0, -1, 0), 30, Q_WORLD, c.collider ?? undefined);
     c.mesh.userData.floorY = hit ? hit.point.y : 0;
-    this.say('spark', 'Coolant drop incoming — use it!');
+    this.say('spark', 'Coolant drop incoming — use it!', { key: 'coolant_drop', cooldown: 20, priority: 'urgent', valid: () => !c.dead });
   }
   burstCanister(c: Canister) {
     if (c.dead) return;
@@ -336,8 +347,8 @@ export class Game {
       this.hud.objective(null); this.fx.flash(this.player.eye(), KEYS[card].color, 25, 6, 0.5); this.post.aberration(0.4);
       this.hud.banner(`${KEYS[card].name} KEYCARD ACQUIRED`, `OPENS ${KEYS[card].name} DOORS ${KEYS[card].glyph}`, card);
       msg = '';
-      if (card === 'cyan') this.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.');
-      else { this.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.'); this.flags.add('has_amber'); }
+      if (card === 'cyan') this.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.', { priority: 'story', valid: () => !this.doorOpened('cyan') });
+      else { this.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.', { priority: 'story', valid: () => !this.flags.has('lockdown') && !this.lift.riding }); this.flags.add('has_amber'); }
     } else {
       const fresh = w.give(k as WeaponId);
       if (!fresh && k !== 'lance') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
@@ -453,7 +464,7 @@ export class Game {
     this.hud.hitmarker('cryo'); this.hud.sticker('CRYO-BREAK');
     // cascade: frozen shrapnel frosts neighbours
     for (const o of this.enemies) if (!o.dead && o.chest.distanceTo(c) < 2.8) o.applyFrost(55);
-    if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.');
+    if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
     this.afterDeath(e);
   }
   private afterDeath(e: Enemy) {
@@ -461,10 +472,12 @@ export class Game {
     w?.alive.delete(e);
     if (e.type === 'prime') this.onPrimeDeath(e as Prime);
   }
-  onWallSlam(e: Enemy, _p: THREE.Vector3) { if (!this.flags.has('slam_hint')) { this.flags.add('slam_hint'); this.say('spark', "It's stunned — hit the power cell on its back!"); } void e; }
+  onWallSlam(e: Enemy, _p: THREE.Vector3) { if (!this.flags.has('slam_hint')) { this.flags.add('slam_hint'); this.say('spark', "It's stunned — hit the power cell on its back!", { priority: 'urgent', valid: () => !e.dead && (e as Bulwark).mode === 'stunned' }); } void e; }
 
   // ------------------------------------------------------------------ narrative
-  say(who: Speaker, text: string) { this.sayQueue.push({ who, text, t: 0 }); }
+  say(who: Speaker, text: string, opts?: LineOpts) { return this.dialogue.say(who, text, opts); }
+  /** has a door keyed to this card been opened yet? */
+  doorOpened(card: Card) { return this.doors.some((d) => d.def.card === card && d.open > 0.5); }
   start() {
     this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
     this.hud.cards(this.cards);
@@ -481,10 +494,11 @@ export class Game {
     if (this.introT < 0) return;
     const t = (this.introT += dt);
     this.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
-    if (t > 2.4 && !this.flags.has('intro_spark')) {
+    if (t > 2.4 && !this.flags.has('intro_spark') && !this.flags.has('awake')) {
       this.flags.add('intro_spark');
-      this.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.");
-      this.say('spark', "I can't open it from out here. You'll have to break the glass yourself.");
+      const asleep = () => !this.flags.has('awake');
+      this.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.", { priority: 'story', valid: asleep });
+      this.say('spark', "I can't open it from out here. You'll have to break the glass yourself.", { priority: 'story', valid: asleep, instead: { text: '…Or that. That works.' } });
     }
     if (t > 5 && !this.flags.has('awake')) this.hud.prompt('CLICK — STRIKE THE GLASS');
     if (t > 6 || this.flags.has('awake')) { this.introT = -1; this.hud.fade(0); }
@@ -493,27 +507,28 @@ export class Game {
     this.hud.prompt(''); this.hud.setFrost(0); this.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
     this.flags.add('awake');
     this.say('halcyon', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
-    this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.');
+    this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !this.weapons.owned.has('wrench'), maxWait: Infinity });
   }
   onWeapon(id: WeaponId) {
     if (id === 'wrench') {
-      this.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.');
+      this.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.', { priority: 'story', valid: () => !this.flags.has('did_charge') });
       setTimeout(() => { const e = this.spawnEnemy('wasp', v3(this.level.dormant[0].pos)); e.alert(); this.say('halcyon', 'Hold still, Engineer. This will not hurt.'); }, 1400);
     }
-    if (id === 'pulse') this.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.");
-    if (id === 'scatter') this.say('spark', 'Scatter-Blaster. Get close. Very close.');
-    if (id === 'lance') this.say('spark', 'A Volt-Lance prototype. It goes through things. Several things.');
+    if (id === 'pulse') this.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.", { valid: () => !this.flags.has('overheated'), maxWait: 10 });
+    if (id === 'scatter') this.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 10 });
+    if (id === 'lance') this.say('spark', 'A Volt-Lance prototype. It goes through things. Several things.', { maxWait: 10 });
   }
   onPrimeSpawn(p: Prime) {
     this.fx.explosion(p.chest, 0xff7a30, 4); this.fx.addTrauma(0.8);
     this.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, this.mats.floor, 0.3, 12, 2);
     audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
     this.hud.boss('BULWARK PRIME', 1);
-    this.say('spark', "That's a heavy security frame. Strip the shield segments first!");
+    this.say('spark', "That's a heavy security frame. Strip the shield segments first!", { priority: 'urgent', maxWait: 6, valid: () => !p.dead && p.segs.some((x) => x.hp > 0) });
   }
   onPrimePhase(n: number) {
-    if (n === 2) { this.say('halcyon', 'You are exhausting yourself. Lie down.'); this.dropCanister(); this.dropCanister(); }
-    if (n === 3) { this.say('spark', "It's overloading — keep moving!"); this.fx.addTrauma(0.4); }
+    const alive = () => this.enemies.some((e) => e.type === 'prime' && !e.dead);
+    if (n === 2) { this.say('halcyon', 'You are exhausting yourself. Lie down.', { valid: alive, maxWait: 6 }); this.dropCanister(); this.dropCanister(); }
+    if (n === 3) { this.say('spark', "It's overloading — keep moving!", { priority: 'urgent', valid: alive }); this.fx.addTrauma(0.4); }
   }
   onPrimeDeath(p: Prime) {
     this.time.hitstop = 0.8; this.time.slowmo = 2.2;
@@ -524,7 +539,9 @@ export class Game {
     this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
     this.hud.boss('', 0);
     this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
-    setTimeout(() => { this.say('halcyon', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
+    this.dialogue.flush('story');
+    this.say('halcyon', 'Noted.', { after: 2.2 });
+    this.say('spark', 'Shutters are opening. The lift — go!', { after: 2.2, priority: 'story', valid: () => !this.lift.riding });
   }
   playerDied() {
     const p = this.player;
@@ -532,7 +549,8 @@ export class Game {
     this.time.slowmo = 1.2;
     this.hud.setFrost(1); this.hud.toast('VITALS LOST', 2);
     audio.play('player_die'); audio.duck(-12, 2);
-    this.say('halcyon', 'There. Rest.');
+    this.dialogue.flush('story'); // pending hints mean nothing to a dead engineer
+    this.say('halcyon', 'There. Rest.', { priority: 'urgent' });
     this.chain = 0;
   }
   respawn() {
@@ -581,12 +599,15 @@ export class Game {
     this.flags.add('ev:' + id);
     this.flags.add(id);
     if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/4`, 2); audio.play('ui_confirm'); }
-    if (id === 'corridor_fight') this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.');
-    if (id === 'enter_C') { this.say('halcyon', 'Every one of them is sleeping peacefully. You are the only one causing distress.'); setTimeout(() => this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.'), 3500); }
-    if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.');
+    if (id === 'corridor_fight') { const near = this.canisters.filter((c) => !c.dead && c.pos.distanceTo(this.player.pos) < 25); if (near.length) this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.', { priority: 'urgent', maxWait: 4, valid: () => near.some((c) => !c.dead) }); }
+    if (id === 'enter_C') {
+      this.say('halcyon', 'Every one of them is sleeping peacefully. You are the only one causing distress.');
+      this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.', { priority: 'story', after: 3.5, valid: () => !this.flags.has('zone:D') && !this.cards.size });
+    }
+    if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.', { maxWait: 10 });
     if (id === 'theatre') this.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
-    if (id === 'theatre_done') { this.say('spark', 'The scanner cradle released a blue keycard.'); }
-    if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.");
+    if (id === 'theatre_done') this.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !this.cards.has('cyan') });
+    if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.", { maxWait: 10 });
     if (id === 'lockdown' && !this.cards.has('amber')) { this.flags.delete('ev:lockdown'); this.flags.delete('lockdown'); return; }
     if (id === 'lockdown') this.startLockdown();
     if (id === 'purge_done') { this.flags.delete('lockdown_active'); audio.play('door_open'); this.hud.toast('LOCKDOWN LIFTED', 2); }
@@ -594,7 +615,7 @@ export class Game {
     else if (id === 'exit') { this.flags.delete('ev:exit'); this.flags.delete('exit'); }
     for (const w of this.waves) if (w.def.trigger === id && w.idx < 0) { w.idx = 0; w.delay = id === 'lockdown_go' ? 0.5 : 0.2; }
     if (['theatre_done', 'purge_done'].includes(id)) for (const p of this.pickups) if (p.lockedUntil === id) this.releasePickup(p);
-    if (id === 'enter_E') { const amber = this.pickups.find((p) => p.kind === 'card_amber'); if (amber) setTimeout(() => { if (!amber.taken) { this.hud.objective(amber.pos, KEYS.amber.css, 'AMBER KEYCARD'); this.say('spark', "There — the amber keycard, up on the crane platform. Find a way up."); } }, 4500); }
+    if (id === 'enter_E') { const amber = this.pickups.find((p) => p.kind === 'card_amber'); if (amber) setTimeout(() => { if (!amber.taken) { this.hud.objective(amber.pos, KEYS.amber.css, 'AMBER KEYCARD'); this.say('spark', 'There — the amber keycard, up on the crane platform. Find a way up.', { priority: 'story', valid: () => !amber.taken && this.player.pos.distanceTo(amber.pos) > 4 }); } }, 4500); }
   }
   /** a locked pickup appears: keycards get the full treatment (rise from the cradle, light burst, banner, marker) */
   private releasePickup(p: Pickup) {
@@ -739,7 +760,7 @@ export class Game {
         pk.vel = undefined;
         pk.pos.lerp(p.pos.clone().add(new THREE.Vector3(0, 1, 0)), Math.min(1, dt * (14 / Math.max(0.5, d))));
       }
-      if (d < (pk.drop ? 1.3 : 2.0) && !p.dead) { if (this.collectPickup(pk)) { pk.taken = true; pk.mesh.removeFromParent(); if (pk.flag === 'S2') this.say('spark', 'Prototype hardware. Somebody hid this on purpose.'); continue; } }
+      if (d < (pk.drop ? 1.3 : 2.0) && !p.dead) { if (this.collectPickup(pk)) { pk.taken = true; pk.mesh.removeFromParent(); if (pk.flag === 'S2') this.say('spark', 'Prototype hardware. Somebody hid this on purpose.', { priority: 'chatter' }); continue; } }
       pk.mesh.position.copy(pk.pos);
       if (!pk.vel) pk.mesh.position.y = pk.baseY + Math.sin(this.time.now * 2.5 + pk.pos.x) * 0.08;
       if (pk.rise) { pk.rise = Math.max(0, pk.rise - dt * 0.9); const e = pk.rise * pk.rise; pk.mesh.position.y -= e * 0.7; pk.mesh.scale.setScalar(1 - e * 0.6); pk.mesh.rotation.y += dt * 12 * e; }
@@ -772,7 +793,7 @@ export class Game {
     }
     for (const pit of this.level.pits) if (inBox(p.pos, pit.min, pit.max) && !p.dead) {
       p.damage(15); p.teleport(v3(pit.respawn), 0);
-      if (!this.flags.has('pit_hint')) { this.flags.add('pit_hint'); this.say('spark', 'Your suit has thrusters. SHIFT to dash — jump, then dash across.'); }
+      if (!this.flags.has('pit_hint')) { this.flags.add('pit_hint'); this.say('spark', 'Your suit has thrusters. SHIFT to dash — jump, then dash across.', { priority: 'urgent', maxWait: 5, valid: () => !this.flags.has('did_dash') }); }
     }
     p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
     if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
@@ -813,7 +834,7 @@ export class Game {
     const st = eye.clone().addScaledVector(right, 1.25).addScaledVector(fwd, 1.5).add(new THREE.Vector3(0, 0.55 + Math.sin(this.time.now * 2) * 0.06, 0));
     if (this.physics.los(eye, st)) this.spark.position.lerp(st, Math.min(1, dt * 4)); else this.spark.position.lerp(eye.clone().add(new THREE.Vector3(0, 0.4, 0)), Math.min(1, dt * 6));
     this.spark.lookAt(this.spark.position.clone().add(fwd));
-    this.sparkEye.emissiveIntensity = 3 + (this.sayQueue[0]?.who === 'spark' ? Math.abs(Math.sin(this.time.real * 18)) * 6 : 0);
+    this.sparkEye.emissiveIntensity = 3 + (this.dialogue.speaking === 'spark' ? Math.abs(Math.sin(this.time.real * 18)) * 6 : 0);
     // music intensity
     let threat = 0;
     for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : 0.3;
@@ -940,26 +961,10 @@ export class Game {
     return pts.sort((a, b) => score(a) - score(b))[0];
   }
 
-  /**
-   * Dialogue: one line at a time. A line stays up for the longer of (a) its reading time (~15 chars/s, 3 s floor,
-   * scaled by the DIALOGUE PACE setting) and (b) the spoken voice finishing, then a short beat before the next.
-   */
-  private sayHold = 0;
   private updateNarrative(dt: number) {
     this.hud.commsLog(this.input.down('Tab'));
-    if (this.sayHold > 0) { this.sayHold -= dt; return; }
-    const s = this.sayQueue[0];
-    if (!s) { this.hud.subtitle(null); return; }
-    if (s.t === 0) {
-      this.hud.subtitle(s); this.hud.logLine(s.who, s.text);
-      audio.play(s.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
-      (s as typeof s & { voiced?: boolean }).voiced = voice.speak(s.who, s.text);
-    }
-    s.t += dt;
-    const read = Math.max(3, 1.2 + s.text.length / 15) * this.settings.pace;
-    const voiced = (s as typeof s & { voiced?: boolean }).voiced;
-    const done = voiced ? (!voice.busy && s.t > 1) || s.t > read * 2.5 : s.t > read;
-    if (done) { this.sayQueue.shift(); this.sayHold = this.sayQueue.length ? 0.35 : 0; if (!this.sayQueue.length) this.hud.subtitle(null); }
+    this.dialogue.pace = this.settings.pace;
+    this.dialogue.update(dt);
   }
 
   grade() {

@@ -208,7 +208,8 @@ export class SpireLift {
     if (this.active) return;
     this.active = true; this.t = 0;
     audio.play('lift_gate', { pos: this.gatePos() });
-    this.g.say('spark', "Gate's down. Hold on to something — it's a long way up.");
+    this.g.dialogue.flush('urgent'); // nothing from the atrium matters now
+    this.g.say('spark', "Gate's down. Hold on to something — it's a long way up.", { priority: 'story' });
   }
 
   /** call once per frame (game time). Moves the car, the counterweight and the ropes; owns the rider while it runs. */
