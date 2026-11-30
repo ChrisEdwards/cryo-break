@@ -514,7 +514,7 @@ export class Game {
     for (const l of this.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) setTimeout(() => this.breakLamp(l, null), 200);
     this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.duck(-10, 2);
     this.hud.boss('', 0);
-    this.coreArray.userData.dim = true;
+    this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
     setTimeout(() => { this.say('lullaby', 'Noted.'); this.say('spark', "Shutters are opening. The lift — go!"); }, 2200);
   }
   playerDied() {
@@ -583,7 +583,7 @@ export class Game {
     this.hud.objective(p.pos, k.css, `${k.name} KEYCARD`);
   }
   startLockdown() {
-    this.flags.add('lockdown_active'); this.lockdownT = 0;
+    this.flags.add('lockdown_active'); this.lockdownT = 0; audio.setMusicCue('purge');
     audio.play('lockdown_alarm'); this.fx.addTrauma(0.3);
     this.say('lullaby', 'You have been given every opportunity to rest. I am withdrawing that option.');
     this.hud.toast('PURGE PROTOCOL', 3);
@@ -710,6 +710,7 @@ export class Game {
     if (z && z !== this.zone) {
       this.zone = z;
       audio.setReverb(z.reverb);
+      if (!this.flags.has('lockdown_active') && !this.coreArray.userData.dim) audio.setMusicCue(({ A: 'cryobay', B: 'thaw', C: 'atrium', D: 'ward', E: 'cold', G: 'lift' } as const)[z.id as 'A'] ?? 'cryobay');
       this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
       if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (z.id !== 'A') this.hud.zone(z.name); }
       if (!this.flags.has('lockdown_active') || z.id === 'C') { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }

@@ -10,7 +10,7 @@
 - [x] The game is nice, but its not as playable as some first person shooters I have played. Reserach how to make them very playable. Is it mouse accelleration? Is it something else? Not sure. I overshoot when I mouse. I miss doors I mean to go through. I think there is some secret sauce we are missing.
 - [x] When I kill a robot it sometimes drops neon glowiing parts that don't do anything and can't be picked up. If its not meant to be picked up, don't make it stand out so much and look neon.
 - [x] The game has too much neon and not enough other kinds of lighting. All lights are super bright...white or neon. i thinkwe need variation.
-- [ ] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
+- [x] The music is really monotonous. Need varying tracks, and longer tracks. The one track is like only 15 seconds and repeats. Too repetitive.
 - [x] The pause screen should not play the music. It shoudl mute.
 - [ ] I am not sure the use of the thruster. It doesn't feel natural to use. Probaly worth a discussion.
 - [ ] When you exit the level in the elevator, you go up, but the elevator floor doesnt.

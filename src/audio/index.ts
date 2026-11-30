@@ -5,6 +5,7 @@ import { NoiseBank, Voice, clamp, dbToGain, lerp } from './synth';
 import { SFX } from './sfx';
 import { Reverb } from './reverb';
 import { Music } from './music';
+import type { CueId } from './score';
 import { Ambience } from './ambience';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
@@ -138,7 +139,7 @@ class AudioEngine {
     musicSend.connect(this.reverb.input);
     this.music = new Music(ctx, this.musicBus, musicSend, this.noises);
     this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
-    this.music.setIntensity(this.intensity);
+    this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
     this.isReady = true;
 
     setInterval(() => this.prune(), 1000);
@@ -279,6 +280,13 @@ class AudioEngine {
     this.wantMusic = false;
     if (this.isReady) this.music.stop();
   }
+
+  /** which zone's score plays (switches on the next half-phrase, with a swell) */
+  setMusicCue(id: CueId): void {
+    this.cue = id;
+    if (this.isReady) this.music.setCue(id);
+  }
+  private cue: CueId = 'cryobay';
 
   setMusicIntensity(v: number): void {
     this.intensity = clamp(v, 0, 1);

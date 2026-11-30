@@ -139,7 +139,7 @@ async function boot() {
   // ---- debug API
   const zones = Object.fromEntries(game.level.zones.map((z) => [z.id, z]));
   (window as unknown as { __cryo: unknown }).__cryo = {
-    game,
+    game, audio,
     teleport(id: string) { const z = zones[id]; if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
     god(on = true) { game.player.god = on; },
     give() { for (const w of ['wrench', 'pulse', 'scatter', 'lance'] as WeaponId[]) game.weapons.give(w); game.weapons.cells = 200; game.weapons.lanceAmmo = 20; game.cards.add('cyan'); game.cards.add('amber'); game.flags.add('has_amber'); hud.cards(game.cards); },
