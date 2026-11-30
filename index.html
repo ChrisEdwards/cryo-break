@@ -148,7 +148,7 @@
   .mk i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2px solid #ff5040; transform: rotate(45deg); box-shadow: 0 0 8px rgba(255,60,50,.8); animation: blink .6s infinite alternate; }
   .mk.off i { border: none; box-shadow: none; width: 0; height: 0; left: -9px; top: -14px; transform: none; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #ff5040; filter: drop-shadow(0 0 6px rgba(255,60,50,.9)); }
   /* menus */
-  .screen { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, rgba(5,12,20,.55), rgba(0,0,0,.92)); pointer-events: auto; }
+  .screen { position: fixed; inset: 0; display: none; place-items: safe center; overflow-y: auto; padding: 24px 0; background: radial-gradient(ellipse at center, rgba(5,12,20,.55), rgba(0,0,0,.92)); pointer-events: auto; }
   .screen.on { display: grid; }
   .panel { text-align: center; }
   h1 { font-size: 110px; letter-spacing: 26px; margin: 0; font-weight: 800; color: transparent; background: linear-gradient(180deg,#f4fbff 0%,#9fd8ef 48%,#4b7a92 52%,#cfefff 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 22px rgba(95,227,240,.35)); }
@@ -173,10 +173,10 @@
   #grade { font-size: 130px; font-weight: 800; color: var(--amber); text-shadow: 0 0 40px var(--amber); line-height: 1; }
   #fps { position: fixed; right: 10px; top: 6px; font: 12px ui-monospace, monospace; color: #9fe8ff; opacity: .8; display: none; z-index: 5; }
   /* ---- title + pause: left column over the live scene, readable sentence-case copy ---- */
-  .menu-screen { place-items: center start; background: linear-gradient(90deg, rgba(1,4,8,.92) 0%, rgba(1,4,8,.78) 36%, rgba(1,4,8,.15) 70%, rgba(0,0,0,.35) 100%); }
+  .menu-screen { place-items: safe center start; background: linear-gradient(90deg, rgba(1,4,8,.92) 0%, rgba(1,4,8,.78) 36%, rgba(1,4,8,.15) 70%, rgba(0,0,0,.35) 100%); }
   .mcol { width: min(620px, 92vw); margin-left: clamp(24px, 7vw, 120px); }
   .kicker { font-size: 13px; letter-spacing: 6px; color: var(--cyan); opacity: .85; font-weight: 700; }
-  .logo { font-size: clamp(52px, 6.6vw, 104px); white-space: nowrap; letter-spacing: 6px; margin: 4px 0 8px; line-height: .95; text-align: left; }
+  .logo { font-size: clamp(52px, 6.6vw, 104px); white-space: nowrap; letter-spacing: 6px; margin: 10px 0 6px; padding: .1em 0 .06em; line-height: 1.1; text-align: left; } /* gradient text is clipped to the box: keep the glyphs inside it */
   .logo span { -webkit-text-fill-color: rgba(95,227,240,.7); margin: 0 4px; }
   .logo.small { font-size: 64px; letter-spacing: 4px; }
   .lede { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.55; color: #c9d9e3; max-width: 520px; margin-bottom: 26px; }
