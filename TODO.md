@@ -39,4 +39,5 @@
 - [x] The music is really bad. It think the fake electric guitar is horrible. Redo it from scratch. Go all out on this. Make it amazing and exceed my expectations by 1000x!
 - [x] Use elevenlabs to get much better sound effects for the game. exceed expectations by 1000x!
 - [x] When I jumped on the lift, it didn't go up.
+- [ ] When the lift goes up, it goes right throught a crossmember that should not be there.
 - [ ] 
