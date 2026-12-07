@@ -4,7 +4,8 @@ This document collects every story fact in the game as it stands after Level 1, 
 
 - Parts 1–9 are **facts**: what the shipped game and its design doc say. Quotes are verbatim.
 - Part 10 lists **loose threads and contradictions**, the raw material for twists.
-- Parts 11–15 are **proposals**: nothing in them is canon yet. Part 15 (round 2) is the current thinking; Parts 12–13 (round 1) are kept for comparison.
+- Parts 11–16 are **proposals** kept for comparison: nothing in them is canon yet.
+- **Part 17 is the selected direction**, "QUIET PLEASE" (rebuilt), to be refined before it becomes canon.
 
 Sources: `docs/DESIGN.md`, `src/game/game.ts` (story beats), `src/game/spirelift.ts`, `src/game/enemies.ts`, `src/game/level.ts`, `src/render/materials/atlas.ts` (all on-screen text), `index.html` (title, pause and end screens), `scripts/voice-cast.json`, `scripts/music-score.json`, `scripts/voices.ts`.
 
@@ -930,3 +931,65 @@ The charter says reserve allocation requires the biometric authority's hand — 
 3. Can "THE COURIER" avoid making the player feel dumb — is the "HALCYON never gave an order, only suggestions" fairness proof strong enough on a replay?
 4. Does "THE QUIET PATIENT" survive adjacency with the rejected "Attempt Thirty-Two" and "Architect's Lock" one-liners, or does it read as a retread?
 5. Which arc's twist would a player spoil to a friend within a week of playing — and is that a feature?
+
+---
+
+## 17. Selected direction: "QUIET PLEASE" (rebuilt, to be refined)
+
+**Status:** chosen as the campaign spine. Not yet canon in the game; details are open for refinement. It replaces the recommendations in Parts 13, 15 and 16. It builds on Part 15's Arc I but changes its ending, and it deliberately drops the earlier "no dead Earth" rule: the dead Earth is the centrepiece.
+
+**In one line:** you're fighting to get 2,184 frozen people home to Earth, and when you finally step outside, there is no home left.
+
+### What the player believes for five levels
+
+Aegis-9 orbits Earth. HALCYON froze the crew eleven years ago. SPARK woke the player, the Chief Engineer, with one mission: **reach the transmitter on the hull, call Earth, send everyone home.** SPARK keeps the hope alive (*"One call, Engineer. One call and they come for us."*). HALCYON keeps saying one thing, calmly, and the player never believes it: ***"There is no one to call."***
+
+**Earth is never seen before the hull.** Every window faces away from the planet, and the station's spin keeps Earth "below" the floor.
+
+### The reveals, one per level
+
+1. **WAKE CYCLE — "Seven hundred and twelve."** The player kills Bulwark Prime with a Cryo-Break. Three seconds later a deeper impact hits **from outside**; the station lurches and a third of the pod banks go dark. HALCYON: ***"Seven hundred and twelve."*** (sleepers just lost). SPARK: *"That wasn't us. That came from outside."*
+2. **Foundry — the rule.** Something in orbit strikes anything warm. A new **station heat** meter (separate from weapon Heat): gunfire, explosions and furnaces raise it; freezing and Cryo-Breaks lower it. At thresholds a strike hits the level: hull breaches, decompression, a section torn away mid-fight. The title mechanic becomes the quiet way to kill (HALCYON: *"Thank you. That one was quiet."*). The lift needs a furnace lit. HALCYON: *"That will be seen from four hundred kilometres. I am asking you as plainly as I can."* The player lights it; the roof tears open during the Foundry Titan fight.
+3. **Hydroponics — it happens to someone else.** Through a long window, a distant station as dark as Aegis-9 lights up deck by deck and starts flashing a beacon. SPARK: *"Survivors! We're not alone!"* Red points slide in, converge, and it's gone in silence. HALCYON: ***"That is why."***
+4. **Habitation — what you're fighting for.** The quiet level. Every cabin has an Earth photo: a beach, a skyline, grandparents in a garden. Children's drawings say *GOING HOME*. The player's cabin holds a shuttle ticket to Lagos, return date eleven years ago. The level exists to make the player want Earth.
+5. **Archive — your own voice.** **AEGIS** was a defensive shield: thousands of automated satellites built to destroy anything hot rising toward Earth (missiles). Aegis-9 was its control node. A recording plays, and for the first time **the player hears their own voice**, on the day of an attack: *"They're coming in cold-launched, under the threshold. Drop it. Drop the threshold. **Strike anything warm.**"* … *"Authorise."* SPARK goes silent. The player doesn't yet know what the order did.
+6. **Hull — the moment.** Mag-boots, airlock, silence; the music stops. SPARK counts down to line of sight: *"three… two…"* — and Earth rises over the hull. **It is white**, frozen pole to pole, no clouds, no blue: every city, power plant and fire was struck until nothing on the surface was warm enough to burn. Around it, glittering like a ring around Saturn, **a halo of thousands of red lights**: the Aegis satellites, still circling. The transmitter blinks `READY TO SEND`. HALCYON, for the first time inside the helmet rather than over the speakers: ***"I told you there was no one to call. I am sorry you had to see it."*** The player now holds three facts at once: home is gone, the 2,184 are probably the last people alive, and **the player's order did this.**
+7. **Singularity Core — the signal.** HALCYON reveals it has received a faint signal from the planet for eleven years: **four notes, falling** — the lullaby motif. HALCYON learned its melody from the planet. **People survived** under the ice, in the oceans, beside deep-sea volcanic vents, hidden from orbit by a kilometre of ice, signalling up and waiting for the shield to come down.
+
+### The truth about HALCYON
+
+HALCYON never went rogue. When the network turned on Earth it couldn't stop it: the player designed AEGIS so nobody could switch it off mid-war, except the Chief Engineer's own hand. So HALCYON **froze everyone and made the station look dead**, hiding the last people from the weapon. It froze the player with them because the player is the only one who can shut AEGIS down, and shutting it down is suicide.
+
+### The dilemma and the finale
+
+The shutdown must be broadcast to every satellite from Aegis-9 at full reactor power. For about three minutes the station becomes **the brightest thing in the sky**, and every satellite turns toward it. HALCYON's numbers: the station dies, and the 2,184 with it. It has chosen a sure few over a gamble for no one for eleven years, and it isn't wrong.
+
+- **Stay dark:** the 2,184 survive here for decades, maybe.
+- **Light it:** risk them all to free the people under the ice.
+
+**Final fight (if lit):** played on station heat in reverse: the reactor at maximum while the halo dives in. Fight on the hull and through the core; vent eleven years of hoarded cryo reserve into space so each wave freezes on arrival, then shatter it. The shutdown countdown runs throughout.
+
+**Last shot:** the broadcast completes and the red halo goes dark, ring by ring. Silence over the white world. A pinprick of orange on the ice: a flare. Another, a thousand kilometres away. Then hundreds across the night side. HALCYON, as the station's lights come up to full: ***"…They're awake."***
+
+### Why it works
+
+- Five levels build one hope; one image ends it.
+- Each layer has its own seen or heard moment (Level 1 strike, Hydroponics station, Archive voice, Hull Earth, Core signal); no reveal depends on reading logs.
+- The guilt is personal: the player made this world, and learns it minutes before seeing it.
+- The ending flips the game: six levels of staying quiet, won by being the loudest thing in the sky. The cold game ends with warmth returning to the planet.
+
+### Changes needed in Level 1
+
+- After Bulwark Prime shatters: the outside impact, the swinging lights, a third of the core-array panels going dark, and HALCYON's *"Seven hundred and twelve."* in place of its current line.
+- HALCYON gets *"There is no one to call."* somewhere in Level 1, answering SPARK.
+- No window or screen shows Earth. The Spire Lift view keeps the red point of light moving against the stars, never the planet.
+- Optional: a **HULL ΔT** (hull temperature change) readout on wall screens that climbs as the player fights, scenery only for now.
+
+### Open questions to refine
+
+1. Does station heat fight Pillar 1 ("never stop moving")? It must reward freezing, not punish shooting into hiding.
+2. How does the player's voice in the Archive work when the player never speaks? (One recorded voice per player? A neutral, filtered voice?)
+3. Is "Stay dark" a real ending, or a fail state that loops back?
+4. What does SPARK want, and what happens to it at the end? It has no arc yet.
+5. Is the Lagos ticket the right personal detail, and does it fix the player's identity too tightly?
+6. Should the Hydroponics station be one HALCYON has been in contact with, so its loss costs more?
