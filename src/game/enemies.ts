@@ -58,6 +58,8 @@ export abstract class Enemy {
   threat = 0.3; dropValue = 3;
   /** a boss: the HUD shows its bar, it can't be Cryo-Broken outright (it handles a frozen hit itself) */
   boss = false;
+  /** level of detail the Game last applied (see Game.applyLod) */
+  lod = 0;
   constructor(public g: Game, hp: number, paint?: THREE.MeshStandardMaterial) {
     this.hp = this.maxHp = hp;
     // turn first, then pitch and roll about the robot's own axes: with three's default XYZ order a lean applied to a

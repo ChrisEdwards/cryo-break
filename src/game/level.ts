@@ -657,13 +657,15 @@ export class LevelBuilder {
       let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
       const buckets = new Map<string, THREE.BufferGeometry[]>();
       const byCell = verts >= 24000 && this.cell > 0;
+      // with zone visibility doing the coarse culling, cells only need to split the biggest zones: twice the size
+      const cell = pvs ? this.cell * 2 : this.cell;
       if (!byCell && !pvs) buckets.set('*', list);
       else for (const g of list) {
         g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
         // door frames and the walls round them are seen from both sides: always drawn
         const nearDoor = pvs && this.data.doors.some((d) => Math.abs(d.pos[0] - cx) < 2.2 && Math.abs(d.pos[2] - cz) < 2.2 && Math.abs(d.pos[1] - cy) < 4);
         const zone = pvs && !nearDoor ? zoneFor(this.data.zones, cx, cy, cz) : '';
-        const key = zone + '|' + (byCell ? `${Math.floor(cx / this.cell)},${Math.floor(cz / this.cell)}` : '*');
+        const key = zone + '|' + (byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');
         let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(g);
       }
       for (const [key, parts] of buckets) {

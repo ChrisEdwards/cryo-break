@@ -243,8 +243,12 @@ async function boot() {
     /** stand anywhere: x, y, z (feet), looking yaw / pitch */
     tp(x: number, y: number, z: number, yaw = game.player.yaw, pitch = 0) { game.player.teleport(new THREE.Vector3(x, y, z), yaw); game.player.pitch = pitch; },
     /** what the last frame cost: draw calls and triangles */
-    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent }; },
+    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: shadowCalls }; },
+    renderer,
   };
+  // how many of the frame's draw calls the shadow maps take (read by __cryo.render())
+  let shadowCalls = 0;
+  { const sm = renderer.shadowMap as unknown as { render: (...a: unknown[]) => void }, base = sm.render.bind(sm); sm.render = (...a: unknown[]) => { const c0 = renderer.info.render.calls; base(...a); shadowCalls = renderer.info.render.calls - c0; }; }
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;

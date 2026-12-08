@@ -36,7 +36,7 @@ const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
-interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
+interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
 export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
@@ -435,6 +435,12 @@ export class Game {
     const show = (zone: string) => !vis || zone === '' || vis.has(zone);
     for (const m of this.zoneMeshes) m.visible = show(m.userData.zone as string);
     for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
+    // a door belongs to the zones on both its faces: drawn while either is
+    for (const d of this.doors) {
+      if (!d.zones) { const n = d.def.axis === 'x' ? [0, 0, 2.5] : [2.5, 0, 0], p = d.def.pos; d.zones = [1, -1].map((k) => zoneFor(this.level.zones, p[0] + n[0]! * k, p[1], p[2] + n[2]! * k)); }
+      const on = d.zones.some(show);
+      d.mesh.traverse((o) => o.layers.set(on ? 0 : 7));
+    }
   }
   /** per-level world systems that outlive the enemy that made them (slag pools, ...): made on first use, ticked each frame */
   private systems = new Map<string, { update(dt: number): void; clear?(): void }>();
@@ -839,7 +845,21 @@ export class Game {
       e.hidden = seen ? 0 : e.hidden + dt;
       const show = e.hidden < 0.4;
       if (e.root.visible !== show) e.root.visible = show;
+      // far robots: no shadow (a 2 m shadow 25 m away is a few pixels, and every caster is another call per shadow map),
+      // and beyond 38 m their small parts (bolts, hoses, lenses) drop out. Bosses keep everything.
+      const lod = e.boss ? 0 : d > 38 ? 2 : d > 24 ? 1 : 0;
+      if (show && lod !== e.lod) { e.lod = lod; this.applyLod(e); }
     }
+  }
+  /** enemy level of detail: 0 full, 1 no shadows, 2 no shadows and no small parts */
+  private applyLod(e: Enemy) {
+    e.root.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      if (m.userData.castShadow0 === undefined) { m.userData.castShadow0 = m.castShadow; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); m.userData.small = (g.boundingSphere?.radius ?? 1) * Math.max(m.scale.x, m.scale.y, m.scale.z) < 0.16 && !(m as THREE.SkinnedMesh).isSkinnedMesh; }
+      m.castShadow = e.lod === 0 && m.userData.castShadow0;
+      // through the render layer, not .visible: scripts toggle .visible on parts (blades, shields) and must keep winning
+      if (m.userData.small) { if (e.lod < 2) m.layers.enable(0); else m.layers.disable(0); }
+    });
   }
 
   // ------------------------------------------------------------------ light pool
