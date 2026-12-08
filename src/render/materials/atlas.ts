@@ -3,13 +3,16 @@
 import * as THREE from 'three';
 import { AI_NAME, STATION } from '../../game/lore';
 
-export const SCREEN_COLS = 4, SCREEN_ROWS = 4;
-export type ScreenId = 'status' | 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod';
-export const SCREENS: ScreenId[] = ['status', 'crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod'];
+export const SCREEN_COLS = 4, SCREEN_ROWS = 5;
+export type ScreenId = 'status' | 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod'
+  | 'hullDT' | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
+export const SCREENS: ScreenId[] = ['status', 'crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'hullDT', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
 
-export const SIGN_COLS = 4, SIGN_ROWS = 4;
-export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen';
-export const SIGNS: SignId[] = ['cryobay', 'medDeck', 'coldStore', 'atrium', 'authorized', 'hazardCold', 'noEntry', 'fireExt', 'podNum', 'muster', 'spire', 'quiet', 'deck2', 'eyewash', 'poster', 'oxygen'];
+export const SIGN_COLS = 4, SIGN_ROWS = 8;
+export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
+  | 'hotWork' | 'ladleRoute' | 'deck6' | 'thermalOff' | 'repairLine' | 'castFloor' | 'furnaceHall' | 'toolCrib' | 'quench' | 'freight' | 'highVolt' | 'swl' | 'molten' | 'lowerDecks' | 'qaBay' | 'ppe';
+export const SIGNS: SignId[] = ['cryobay', 'medDeck', 'coldStore', 'atrium', 'authorized', 'hazardCold', 'noEntry', 'fireExt', 'podNum', 'muster', 'spire', 'quiet', 'deck2', 'eyewash', 'poster', 'oxygen',
+  'hotWork', 'ladleRoute', 'deck6', 'thermalOff', 'repairLine', 'castFloor', 'furnaceHall', 'toolCrib', 'quench', 'freight', 'highVolt', 'swl', 'molten', 'lowerDecks', 'qaBay', 'ppe'];
 
 const FONT = '"DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -69,6 +72,36 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
       x.font = `26px ${MONO}`; lines(x, ['CORE TEMP   4.1°C', 'HEART RATE  41', 'CYCLE       0447'], 26, 100, 40);
       x.fillStyle = '#ff5a4a'; x.font = `bold 34px ${FONT}`; x.fillText('▲ COOLANT FAULT', 26, 260); x.fillText('▲ THAW IN PROGRESS', 26, 310);
       x.fillStyle = '#ffd36a'; x.font = `24px ${MONO}`; x.fillText('LID RELEASE: LOCKED', 26, 380); break;
+    case 'hullDT': {
+      bg('#0a0c10', '#040508'); x.fillStyle = '#9fb6c8'; x.font = `bold 30px ${FONT}`; x.fillText('HULL ΔT · DECK 6', 24, 20);
+      x.strokeStyle = '#2a3a4a'; x.lineWidth = 1; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(24, 90 + i * 60); x.lineTo(W - 24, 90 + i * 60); x.stroke(); }
+      x.strokeStyle = '#5fe3f0'; x.lineWidth = 3; x.beginPath();
+      for (let i = 0; i <= 60; i++) { const xx = 24 + i * ((W - 48) / 60), y = 380 - Math.max(0, Math.sin(i * 0.4) * 6) - (i > 52 ? (i - 52) * 2 : 0); i ? x.lineTo(xx, y) : x.moveTo(xx, y); } x.stroke();
+      x.font = `22px ${MONO}`; x.fillStyle = '#9fb6c8'; lines(x, ['ΔT ......... +0.02 K', 'SIGNATURE ... NOMINAL', 'FURNACES ... BANKED'], 24, 404, 26);
+      x.fillStyle = '#ffb347'; x.fillText('HOLD THERMAL OUTPUT AT ZERO', 24, 70); break;
+    }
+    case 'shift':
+      bg('#10100c', '#080806'); x.fillStyle = '#e8e2c0'; x.font = `bold 30px ${FONT}`; x.fillText('FOUNDRY · SHIFT BOARD', 22, 18);
+      x.font = `20px ${MONO}`; ['SHIFT C   CASTING     —', 'POUR 4471  LADLE 2    HELD', 'MOULD LINE 3          COLD', 'ARC FURNACE           BANKED', 'CRANE 1  SWL 40 T     PARKED', 'REPAIR LINE  (HALCYON) RUNNING', '', 'LAST SHIFT LOGGED', '  CYCLE 0012  BRIGGS T.'].forEach((l, i) => { x.fillStyle = l.includes('RUNNING') ? '#7fd8ff' : l.includes('BRIGGS') ? '#ffd36a' : '#c8c2a0'; x.fillText(l, 22, 74 + i * 34); }); break;
+    case 'mimic': {
+      bg('#06100c', '#030806'); x.fillStyle = '#5cf0a0'; x.font = `bold 26px ${FONT}`; x.fillText('EAF-1 · ELECTRODE SYSTEM', 22, 18);
+      x.strokeStyle = '#2c6a4a'; x.lineWidth = 4; x.strokeRect(150, 260, 210, 150); x.beginPath(); x.arc(255, 260, 105, Math.PI, 0); x.stroke();
+      for (let i = 0; i < 3; i++) { const ex = 195 + i * 60; x.fillStyle = '#1a3a2a'; x.fillRect(ex - 10, 90, 20, 170); x.fillStyle = '#ff5a4a'; x.fillRect(ex - 10, 90, 20, 18); x.font = `16px ${MONO}`; x.fillText(['CLAMP A', 'CLAMP B', 'CLAMP C'][i]!, ex - 32, 66 - (i % 2) * 18); }
+      x.font = `20px ${MONO}`; x.fillStyle = '#5cf0a0'; x.fillText('TRANSFORMER  33 kV  OFF', 22, 430); x.fillStyle = '#ffb347'; x.fillText('IGNITION INTERLOCK: CLAMPS', 22, 456); break;
+    }
+    case 'qa':
+      bg('#04101c', '#02070d'); x.fillStyle = '#7fd8ff'; x.font = `bold 32px ${FONT}`; x.fillText('QA TEST BAY · RIG 2', 22, 20);
+      x.font = `21px ${MONO}`; x.fillStyle = '#bfe6ff'; lines(x, ['ITEM ..... NOVA MORTAR (PROTO)', 'ROLE ..... DEMOLITION / SLAG', 'ROUNDS ... 6 / 12', 'RANGE .... 0–60 M  (ARCING)', '', 'RESULT ... ACCEPTED', 'RELEASE .. WITHHELD', '  BY ORDER OF HALCYON:', '  "NOT REQUIRED."'], 22, 84, 34); break;
+    case 'thermal':
+      bg('#0c1424', '#060a14'); x.fillStyle = '#a9c7ff'; x.font = `bold 34px ${FONT}`; x.fillText(`NOTICE FROM ${AI_NAME}`, 24, 24);
+      x.font = `23px ${MONO}`; x.fillStyle = '#c8d8f0'; lines(x, ['THERMAL OPERATIONS', 'ARE SUSPENDED.', '', 'Do not light furnaces.', 'Do not run arc equipment.', 'Keep the station cold.', '', 'This keeps everyone safe.'], 24, 92, 36);
+      x.fillStyle = '#ffd36a'; x.fillText('— ' + AI_NAME, 24, 420); break;
+    case 'crib':
+      bg('#0f0d0a', '#080705'); x.fillStyle = '#e8d8b0'; x.font = `bold 28px ${FONT}`; x.fillText('TOOL CRIB · CHECK-OUT', 22, 20);
+      x.font = `19px ${MONO}`; ['TORCH SET 4    REYES J.    OUT', 'IMPACT DRV 2   BRANDT L.   OUT', 'PYROMETER      BRIGGS T.   OUT', 'ARC WRENCH 7   BRIGGS T.   OUT', 'CHAIN HOIST    —           IN', 'FAB CRADLE     —           EMPTY', '', 'ALL TOOLS DUE BACK', 'END OF CYCLE 0012'].forEach((l, i) => { x.fillStyle = l.includes('BRIGGS') ? '#ffd36a' : l.includes('EMPTY') ? '#ff9a5a' : '#c8b890'; x.fillText(l, 22, 76 + i * 32); }); break;
+    case 'craneCab':
+      bg('#140e02', '#0a0701'); x.fillStyle = '#ffb030'; x.font = `bold 34px ${FONT}`; x.fillText('CRANE 1 · CAB', 24, 22);
+      x.font = `22px ${MONO}`; lines(x, ['LOAD ...... MOULD BOX 3', '           18.4 T', 'HOIST ..... HELD', 'BRAKE ..... FROZEN?', 'TROLLEY ... PARKED', '', 'RELEASE: SHOOT THE', 'HOOK LATCH (MANUAL)'], 24, 90, 36); break;
     case 'off':
       bg('#020304', '#010203'); x.fillStyle = 'rgba(120,140,160,0.25)'; x.font = `18px ${MONO}`; x.fillText('NO SIGNAL', W / 2 - 50, H / 2 - 10); break;
   }
@@ -100,6 +133,22 @@ function drawSign(x: CanvasRenderingContext2D, id: SignId, W: number, H: number)
       lines(x, ['A rested crew is a safe crew.', `${AI_NAME} watches over you.`], 34, 185, 30); break;
     }
     case 'oxygen': plate('#e8e8e8', '#2a5a2a'); big('O₂ STATION', 100, 56); big('MASKS · 12', 190, 34); break;
+    case 'hotWork': plate('#d8a020', '#141414'); big('⚠ HOT WORK', 92, 62); big('PERMIT REQUIRED', 178, 46); break;
+    case 'ladleRoute': plate('#141414', '#e8b030'); big('LADLE ROUTE', 92, 64); big('KEEP CLEAR', 180, 48); break;
+    case 'deck6': plate('#2a1a0a', '#ffb040'); big('DECK 6 · FOUNDRY', 100, 56); big('AEGIS-9', 188, 34); break;
+    case 'thermalOff': plate('#1a2238', '#a9c7ff'); big('THERMAL OPERATIONS', 86, 44); big('SUSPENDED', 152, 50); x.font = `24px ${FONT}`; x.textAlign = 'center'; x.fillText(`— ${AI_NAME}`, W / 2, 214); x.textAlign = 'left'; break;
+    case 'repairLine': plate('#1a3040', '#d8eef8'); big('REPAIR LINE', 100, 62); big('UNIT SERVICE · QA ▲', 190, 34); break;
+    case 'castFloor': plate('#3a2a10', '#f0d8a0'); big('CASTING FLOOR', 100, 58); big('MOULD LINES 1–4', 190, 34); break;
+    case 'furnaceHall': plate('#3a1606', '#ffb070'); big('ARC FURNACE HALL', 100, 52); big('EAF-1 · 33 kV', 190, 34); break;
+    case 'toolCrib': plate('#202428', '#e0e0e0'); big('TOOL CRIB', 100, 64); big('SIGN OUT ALL TOOLS', 190, 32); break;
+    case 'quench': plate('#0e2a38', '#cfefff'); big('QUENCH CHANNEL', 100, 54); big('NO ENTRY DURING POUR', 190, 32); break;
+    case 'freight': plate('#2a2a10', '#f0e060'); big('HEAVY FREIGHT LIFT', 96, 50); big('SWL 60 T · NO RIDERS', 188, 32); break;
+    case 'highVolt': plate('#e8e8e8', '#c81818'); big('⚡ DANGER', 92, 66); big('33 000 VOLTS', 182, 46); break;
+    case 'swl': plate('#d8a020', '#141414', false); big('SWL 40 T', 128, 96); break;
+    case 'molten': plate('#b01818', '#ffffff'); big('MOLTEN METAL', 96, 58); big('FACE SHIELDS · ALUMINISED PPE', 184, 28); break;
+    case 'lowerDecks': plate('#101418', '#ffc040'); big('▼ LOWER DECKS', 104, 66); big('FREIGHT ONLY', 190, 34); break;
+    case 'qaBay': plate('#0e2030', '#7fd8ff'); big('QA TEST BAY', 100, 60); big('LIVE FIRE · KEEP BEHIND LINE', 190, 28); break;
+    case 'ppe': plate('#1a5a2a', '#ffffff'); big('EYE + EAR', 92, 60); big('PROTECTION REQUIRED', 178, 40); break;
   }
 }
 

@@ -10,7 +10,7 @@ type G = THREE.BufferGeometry;
 type Piece = { mat: string; g: G; raw?: boolean };
 
 /** a prop under construction in its local frame */
-class Prop {
+export class Prop {
   parts: Piece[] = [];
   boxes: { c: V3; h: V3 }[] = [];
   add(mat: string, ...gs: G[]) { for (const g of gs) this.parts.push({ mat, g }); return this; }
