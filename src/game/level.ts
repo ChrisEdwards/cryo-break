@@ -618,24 +618,31 @@ export class LevelBuilder {
     }
   }
 
-  /** door frame dressing: steel jambs + glowing access strip colour-coded by card */
+  /**
+   * door frame dressing: steel jambs + glowing access strip colour-coded by card. The wall opening is cut exactly w x h,
+   * so the frame stands LIP proud of the cut on every inner face: it wraps the wall's end instead of sharing its plane
+   * (coplanar faces z-fight: the old doorway shimmer).
+   */
   doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number, k = 6) {
     const [x, y, z] = pos;
-    const jt = 0.25, hw = w / 2;
-    if (axis === 'x') {
-      this.box([x - hw - jt, y, z - 0.6], [x - hw, y + h + jt, z + 0.6], 'steel');
-      this.box([x + hw, y, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
-      this.box([x - hw - jt, y + h, z - 0.6], [x + hw + jt, y + h + jt, z + 0.6], 'steel');
-      this.strip([x - hw - 0.05, y + h + 0.05, z - 0.62], [x + hw + 0.05, y + h + 0.12, z - 0.6], color, k);
-      this.strip([x - hw - 0.05, y + h + 0.05, z + 0.6], [x + hw + 0.05, y + h + 0.12, z + 0.62], color, k);
-      for (const zz of [-0.62, 0.6]) for (const xx of [x - hw - jt - 0.02, x + hw + jt - 0.06]) this.strip([xx, y + 0.1, z + zz], [xx + 0.08, y + h, z + zz + 0.02], color, k * 0.8);
-    } else {
-      this.box([x - 0.6, y, z - hw - jt], [x + 0.6, y + h + jt, z - hw], 'steel');
-      this.box([x - 0.6, y, z + hw], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
-      this.box([x - 0.6, y + h, z - hw - jt], [x + 0.6, y + h + jt, z + hw + jt], 'steel');
-      this.strip([x - 0.62, y + h + 0.05, z - hw - 0.05], [x - 0.6, y + h + 0.12, z + hw + 0.05], color, k);
-      this.strip([x + 0.6, y + h + 0.05, z - hw - 0.05], [x + 0.62, y + h + 0.12, z + hw + 0.05], color, k);
-      for (const xx of [-0.62, 0.6]) for (const zz of [z - hw - jt - 0.02, z + hw + jt - 0.06]) this.strip([x + xx, y + 0.1, zz], [x + xx + 0.02, y + h, zz + 0.08], color, k * 0.8);
+    const jt = 0.25, hw = w / 2, LIP = 0.04, d = 0.6;
+    // build in the door's own frame (u along the leaf, v through the wall), then map to world
+    const at = (u: number, yy: number, vv: number): V3 => (axis === 'x' ? [x + u, yy, z + vv] : [x + vv, yy, z + u]);
+    const box = (u0: number, u1: number, y0: number, y1: number, v0: number, v1: number) => {
+      const a = at(u0, y0, v0), b = at(u1, y1, v1);
+      this.box([Math.min(a[0], b[0]), y0, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])], 'steel');
+    };
+    const strip = (u0: number, u1: number, y0: number, y1: number, v0: number, v1: number, kk: number) => {
+      const a = at(u0, y0, v0), b = at(u1, y1, v1);
+      this.strip([Math.min(a[0], b[0]), y0, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])], color, kk);
+    };
+    box(-hw - jt, -hw + LIP, y, y + h + jt, -d, d);
+    box(hw - LIP, hw + jt, y, y + h + jt, -d, d);
+    box(-hw - jt, hw + jt, y + h - LIP, y + h + jt, -d, d);
+    for (const s of [-1, 1]) {
+      const v0 = s < 0 ? -d - 0.02 : d, v1 = v0 + 0.02;
+      strip(-hw - 0.05, hw + 0.05, y + h + 0.05, y + h + 0.12, v0, v1, k);
+      for (const u of [-hw - jt - 0.02, hw + jt - 0.06]) strip(u, u + 0.08, y + 0.1, y + h, v0, v1, k * 0.8);
     }
   }
 

@@ -254,23 +254,44 @@ function grate(): PBRPixels {
   return finalize(s, 7);
 }
 
+/**
+ * Worn structural steel (door jambs, racks, brackets): not a mirror. Real frame steel is cut from different stock and
+ * finished by hand, so the grain changes direction patch to patch and stays faint; mill scale and oxide blotch it,
+ * handling smudges and fine multi-angle scratches break up the sheen, and pits catch grime.
+ */
 function steel(): PBRPixels {
   const n = 1024, s = getSurf(n), rnd = makeRng(88);
   const { h, r, g, b, ro, me, ao } = s;
-  const brushA = noise(n, 3, 300, 3, 501), brushB = noise(n, 6, 700, 2, 502), lowN = noise(n, 4, 4, 3, 503);
-  const smudge = noise(n, 6, 6, 4, 504);
+  // grain: fine, short-run brushing in two directions, chosen per patch by a low-frequency mask
+  const grainH = noise(n, 24, 640, 2, 501), grainV = noise(n, 640, 24, 2, 502);
+  const dirMask = noise(n, 5, 5, 2, 503), patchTone = noise(n, 7, 7, 2, 504);
+  // mill scale (dark, rough, blue-grey islands), oxide bloom, smudges, sub-mm grit
+  const scale = noise(n, 6, 6, 4, 505), oxide = noise(n, 9, 9, 4, 506), smudge = noise(n, 10, 10, 3, 507);
+  const grit = noise(n, 256, 256, 2, 508), lowN = noise(n, 3, 3, 3, 509);
+  const pits = worley(n, 90, 510).f1;
   for (let i = 0; i < n * n; i++) {
-    const br = brushA[i] * 0.6 + brushB[i] * 0.4;
-    h[i] = 0.5 + (br - 0.5) * 0.25;
-    const v = 0.88 + 0.28 * (br - 0.5) + 0.12 * (lowN[i] - 0.5);
-    const sm = smooth(0.55, 0.8, smudge[i]);
-    r[i] = BARE[0] * v * (1 - sm * 0.07); g[i] = BARE[1] * v * (1 - sm * 0.07); b[i] = BARE[2] * v * (1 - sm * 0.05);
-    ro[i] = clamp(0.28 + 0.12 * (br - 0.5) * 2 + sm * 0.18, 0.15, 1);
-    me[i] = 1; ao[i] = 1;
+    const dm = smooth(0.42, 0.58, dirMask[i]);
+    const gr = mix(grainH[i], grainV[i], dm);
+    const grain = (gr - 0.5) * (0.5 + patchTone[i] * 0.7); // some patches brushed hard, some nearly plain
+    const mill = smooth(0.56, 0.72, scale[i] * 0.8 + lowN[i] * 0.3);
+    const ox = smooth(0.62, 0.8, oxide[i]) * (1 - mill * 0.5);
+    const sm = smooth(0.55, 0.78, smudge[i]);
+    // corrosion pits cluster where oxide has bitten, never an even grid
+    const pit = (1 - smooth(0.03, 0.09, pits[i])) * smooth(0.55, 0.75, oxide[i] * 0.7 + smudge[i] * 0.3);
+    const tone = 0.78 + 0.16 * (patchTone[i] - 0.5) + 0.1 * (lowN[i] - 0.5) + 0.1 * grain + 0.06 * (grit[i] - 0.5);
+    let R = BARE[0] * tone, G = BARE[1] * tone, B = BARE[2] * tone * 1.02;
+    R = mix(R, 0.22, mill * 0.45); G = mix(G, 0.235, mill * 0.45); B = mix(B, 0.26, mill * 0.45);
+    R = mix(R, 0.34, ox * 0.45); G = mix(G, 0.27, ox * 0.45); B = mix(B, 0.22, ox * 0.45);
+    R = mix(R, 0.08, pit * 0.6 + sm * 0.06); G = mix(G, 0.075, pit * 0.6 + sm * 0.06); B = mix(B, 0.07, pit * 0.6 + sm * 0.06);
+    r[i] = R; g[i] = G; b[i] = B;
+    h[i] = 0.5 + grain * 0.05 + (grit[i] - 0.5) * 0.03 - pit * 0.06 - mill * 0.015;
+    ro[i] = clamp(0.4 + 0.1 * Math.abs(grain) * 2 + 0.08 * (grit[i] - 0.5) + mill * 0.3 + ox * 0.22 + sm * 0.16 + pit * 0.2, 0.3, 0.9);
+    me[i] = clamp(1 - mill * 0.35 - ox * 0.4 - pit * 0.3);
+    ao[i] = 1 - pit * 0.5;
   }
-  scratchPass(s, rnd, 260, 1, 0, 0.35);
-  scratchPass(s, rnd, 40, 1);
-  return finalize(s, 3);
+  scratchPass(s, rnd, 140, 0.55);
+  scratchPass(s, rnd, 50, 0.8, 0, 0.5);
+  return finalize(s, 1.6);
 }
 
 function hazard(): PBRPixels {

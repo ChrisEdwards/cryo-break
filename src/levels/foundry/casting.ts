@@ -30,8 +30,10 @@ export function buildCasting(b: LevelBuilder) {
   slab(b, poly, 0, 'concreteScorch', { holes: [rect(PIT1.x0, PIT1.z0, PIT1.x1, PIT1.z1), rect(PIT2.x0, PIT2.z0, PIT2.x1, PIT2.z1)] });
   for (const P of [PIT1, PIT2]) {
     b.box([P.x0, -3.5, P.z0], [P.x1, -3, P.z1], 'slag2');
-    b.box([P.x0 - 0.3, -3, P.z0 - 0.3], [P.x1 + 0.3, 0, P.z0], 'castIron2'); b.box([P.x0 - 0.3, -3, P.z1], [P.x1 + 0.3, 0, P.z1 + 0.3], 'castIron2');
-    b.box([P.x0 - 0.3, -3, P.z0], [P.x0, 0, P.z1], 'castIron2'); b.box([P.x1, -3, P.z0], [P.x1 + 0.3, 0, P.z1], 'castIron2');
+    // liners stand L proud of the slab's cut edge: sharing its plane would z-fight along the rim
+    const L = 0.03;
+    b.box([P.x0 - 0.3, -3, P.z0 - 0.3], [P.x1 + 0.3, 0, P.z0 + L], 'castIron2'); b.box([P.x0 - 0.3, -3, P.z1 - L], [P.x1 + 0.3, 0, P.z1 + 0.3], 'castIron2');
+    b.box([P.x0 - 0.3, -3, P.z0], [P.x0 + L, 0, P.z1], 'castIron2'); b.box([P.x1 - L, -3, P.z0], [P.x1 + 0.3, 0, P.z1], 'castIron2');
     for (const [a, c] of [[[P.x0, P.z0], [P.x1, P.z0]], [[P.x0, P.z1], [P.x1, P.z1]], [[P.x0, P.z0], [P.x0, P.z1]], [[P.x1, P.z0], [P.x1, P.z1]]] as const) b.box([Math.min(a[0], c[0]) - 0.32, -0.01, Math.min(a[1], c[1]) - 0.32], [Math.max(a[0], c[0]) + 0.32, 0.015, Math.max(a[1], c[1]) + 0.32], 'hazard', false);
     railing(b, [P.x0, 0, P.z0 - 0.25], [P.x1, 0, P.z0 - 0.25]);
     D.surfaces.push({ min: [P.x0, P.z0], max: [P.x1, P.z1], y0: -3.2, y1: -3, mat: 'slag2' });

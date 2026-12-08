@@ -25,8 +25,10 @@ if (uFrost > 0.0001) {
   vec3 fp = vFrostWorld * 90.0;
   float fb = fNoise(fp);
   vec3 fg = vec3(fNoise(fp + vec3(0.7,0,0)) - fb, fNoise(fp + vec3(0,0.7,0)) - fb, fNoise(fp + vec3(0,0,0.7)) - fb);
-  // the relief and glints are finer than a pixel past ~10 m: fade them out there or they shimmer as noise
-  fNear = 1.0 - smoothstep(6.0, 16.0, length(vViewPosition));
+  // the relief and glints must never be finer than a pixel or they shimmer as noise (a starfield on far surfaces):
+  // fade them by the world size of this pixel, which also catches grazing angles a distance fade misses
+  float fPx = length(fwidth(vFrostWorld));
+  fNear = 1.0 - smoothstep(0.006, 0.016, fPx);
   normal = normalize(normal + (viewMatrix * vec4(fg, 0.0)).xyz * 0.9 * frostAmt * fNear);
   vec3 frostCol = mix(vec3(0.74, 0.88, 1.0), vec3(1.0), frostN * frostN);
   diffuseColor.rgb = mix(diffuseColor.rgb, frostCol, frostAmt * 0.92);
@@ -37,10 +39,12 @@ if (uFrost > 0.0001) {
 
 const SPARKLE_FRAG = /* glsl */ `
 if (frostAmt > 0.0) {
-  vec3 sc = floor(vFrostWorld * 150.0);
+  // ice crystals ~2.5 cm across, a few in each hand's width, glinting only when they span several pixels
+  vec3 sc = floor(vFrostWorld * 40.0);
   vec3 sdir = normalize(vec3(fHash(sc), fHash(sc + 3.1), fHash(sc + 7.7)) - 0.5);
-  float spark = pow(max(dot(sdir, normalize(vViewPosition)), 0.0), 48.0) * step(0.78, fHash(sc + 11.3));
-  totalEmissiveRadiance += vec3(0.75, 0.93, 1.0) * spark * frostAmt * 2.5 * fNear;
+  float sFade = 1.0 - smoothstep(0.004, 0.009, length(fwidth(vFrostWorld)));
+  float spark = pow(max(dot(sdir, normalize(vViewPosition)), 0.0), 40.0) * step(0.9, fHash(sc + 11.3));
+  totalEmissiveRadiance += vec3(0.75, 0.93, 1.0) * spark * frostAmt * 1.6 * sFade;
 }
 `;
 
@@ -72,7 +76,7 @@ vFrostWorld = (modelMatrix * frostP).xyz;`,
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FROST_FRAG)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPARKLE_FRAG);
   };
-  m.customProgramCacheKey = () => 'cryo-frost-v1';
+  m.customProgramCacheKey = () => 'cryo-frost-v2';
   m.needsUpdate = true;
   return m;
 }

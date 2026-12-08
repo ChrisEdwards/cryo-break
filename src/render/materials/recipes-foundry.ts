@@ -295,15 +295,16 @@ function concreteScorch(kind: 'scorch' | 'heavy' | 'lane'): FoundryPixels {
 // ---------------------------------------------------------------------------------------------- checker plate
 /** heavy diamond tread plate: elongated lugs in alternating directions, tops polished by boots, grime in the valleys */
 function checker(kind: 'worn' | 'oily'): FoundryPixels {
-  const n = 512, s = getSurf(n), seed = kind === 'worn' ? 4701 : 4801, rnd = makeRng(seed);
+  // real tread plate: lugs ~30 mm long on a ~40 mm pitch. 1024 px over the 2 m tile keeps each lug a few pixels wide
+  const n = 1024, s = getSurf(n), seed = kind === 'worn' ? 4701 : 4801, rnd = makeRng(seed);
   const { h, ro, me, ao } = s;
-  const P = 32; // lug pitch (125 mm)
+  const P = 20; // lug pitch (39 mm)
   const low = noise(n, 4, 4, 3, seed + 1), dirt = noise(n, 12, 12, 3, seed + 2), fine = noise(n, 96, 96, 2, seed + 3), rustN = noise(n, 8, 8, 3, seed + 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const i = y * n + x, cx = Math.floor(x / P), cy = Math.floor(y / P);
     const lx = (x % P) - P / 2, ly = (y % P) - P / 2, a = ((cx + cy) & 1) ? Math.PI / 4 : -Math.PI / 4;
     const u = lx * Math.cos(a) + ly * Math.sin(a), v = -lx * Math.sin(a) + ly * Math.cos(a);
-    const lug = Math.max(0, 1 - Math.pow(Math.abs(u) / 12, 2) - Math.pow(Math.abs(v) / 2.6, 2));
+    const lug = Math.max(0, 1 - Math.pow(Math.abs(u) / 7.6, 2) - Math.pow(Math.abs(v) / 2, 2));
     const top = smooth(0, 0.35, lug);
     const worn = smooth(0.45, 0.7, low[i]);
     h[i] = 0.35 + top * 0.5 * (1 - worn * 0.3) + (fine[i] - 0.5) * 0.03;
@@ -319,8 +320,8 @@ function checker(kind: 'worn' | 'oily'): FoundryPixels {
     if (kind === 'oily') { const o = smooth(0.5, 0.75, dirt[i]) * 0.8; blend(s, i, [0.03, 0.03, 0.028], o * 0.6); rough = mix(rough, 0.12, o * 0.7); }
     ro[i] = clamp(rough, 0.1, 1); me[i] = clamp(metal); ao[i] = 1 - (1 - top) * 0.25 - dr * 0.3;
   }
-  scratchPass(s, rnd, 120, 0.5);
-  return finalize(s, 7);
+  scratchPass(s, rnd, 160, 0.5);
+  return finalize(s, 5);
 }
 
 // ---------------------------------------------------------------------------------------------- copper busbar
