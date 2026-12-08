@@ -643,6 +643,253 @@
    ],
    "gain": 0.5,
    "sig": "fc1690fb"
+  },
+  "nova_cycle": {
+   "files": [
+    "nova_cycle-1.mp3",
+    "nova_cycle-2.mp3",
+    "nova_cycle-3.mp3"
+   ],
+   "gain": 0.45,
+   "sig": "d3334c11"
+  },
+  "nova_fire": {
+   "files": [
+    "nova_fire-1.mp3",
+    "nova_fire-2.mp3",
+    "nova_fire-3.mp3",
+    "nova_fire-4.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "3f807760"
+  },
+  "nova_bounce": {
+   "files": [
+    "nova_bounce-1.mp3",
+    "nova_bounce-2.mp3",
+    "nova_bounce-3.mp3",
+    "nova_bounce-4.mp3"
+   ],
+   "gain": 0.5,
+   "sig": "4f6dadbc"
+  },
+  "nova_blast": {
+   "files": [
+    "nova_blast-1.mp3",
+    "nova_blast-2.mp3",
+    "nova_blast-3.mp3",
+    "nova_blast-4.mp3"
+   ],
+   "gain": 1,
+   "sig": "2ea31775"
+  },
+  "slag_lob": {
+   "files": [
+    "slag_lob-1.mp3",
+    "slag_lob-2.mp3",
+    "slag_lob-3.mp3",
+    "slag_lob-4.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "8e25d6a4"
+  },
+  "slag_gurgle": {
+   "files": [
+    "slag_gurgle-1.mp3",
+    "slag_gurgle-2.mp3",
+    "slag_gurgle-3.mp3"
+   ],
+   "gain": 0.45,
+   "sig": "cb30ce00"
+  },
+  "slag_freeze": {
+   "files": [
+    "slag_freeze-1.mp3",
+    "slag_freeze-2.mp3",
+    "slag_freeze-3.mp3"
+   ],
+   "gain": 0.65,
+   "sig": "d0f9c94c"
+  },
+  "slag_sizzle": {
+   "files": [
+    "slag_sizzle-1.mp3",
+    "slag_sizzle-2.mp3",
+    "slag_sizzle-3.mp3",
+    "slag_sizzle-4.mp3"
+   ],
+   "gain": 0.65,
+   "sig": "f51dc6e3"
+  },
+  "torch_ignite": {
+   "files": [
+    "torch_ignite-1.mp3",
+    "torch_ignite-2.mp3",
+    "torch_ignite-3.mp3",
+    "torch_ignite-4.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "eab8352f"
+  },
+  "torch_sweep": {
+   "files": [
+    "torch_sweep-1.mp3",
+    "torch_sweep-2.mp3",
+    "torch_sweep-3.mp3",
+    "torch_sweep-4.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "f8869dd1"
+  },
+  "crawler_skitter": {
+   "files": [
+    "crawler_skitter-1.mp3",
+    "crawler_skitter-2.mp3",
+    "crawler_skitter-3.mp3",
+    "crawler_skitter-4.mp3"
+   ],
+   "gain": 0.45,
+   "sig": "c15dcb9d"
+  },
+  "crawler_rivet": {
+   "files": [
+    "crawler_rivet-1.mp3",
+    "crawler_rivet-2.mp3",
+    "crawler_rivet-3.mp3",
+    "crawler_rivet-4.mp3"
+   ],
+   "gain": 0.6,
+   "sig": "cd89262a"
+  },
+  "hauler_track": {
+   "files": [
+    "hauler_track-1.mp3",
+    "hauler_track-2.mp3",
+    "hauler_track-3.mp3"
+   ],
+   "gain": 0.55,
+   "sig": "0b002fcb"
+  },
+  "titan_step": {
+   "files": [
+    "titan_step-1.mp3",
+    "titan_step-2.mp3",
+    "titan_step-3.mp3",
+    "titan_step-4.mp3",
+    "titan_step-5.mp3"
+   ],
+   "gain": 1,
+   "sig": "11267408"
+  },
+  "titan_pour": {
+   "files": [
+    "titan_pour-1.mp3",
+    "titan_pour-2.mp3",
+    "titan_pour-3.mp3"
+   ],
+   "gain": 0.85,
+   "sig": "6ea3bad8"
+  },
+  "titan_groan": {
+   "files": [
+    "titan_groan-1.mp3",
+    "titan_groan-2.mp3",
+    "titan_groan-3.mp3",
+    "titan_groan-4.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "7f7f3b2f"
+  },
+  "titan_horn": {
+   "files": [
+    "titan_horn-1.mp3",
+    "titan_horn-2.mp3",
+    "titan_horn-3.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "e40794fa"
+  },
+  "furnace_roar": {
+   "files": [
+    "furnace_roar-1.mp3",
+    "furnace_roar-2.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "839cc7a3"
+  },
+  "breaker_throw": {
+   "files": [
+    "breaker_throw-1.mp3",
+    "breaker_throw-2.mp3",
+    "breaker_throw-3.mp3",
+    "breaker_throw-4.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "0332a6c4"
+  },
+  "arc_ignite": {
+   "files": [
+    "arc_ignite-1.mp3",
+    "arc_ignite-2.mp3",
+    "arc_ignite-3.mp3"
+   ],
+   "gain": 1,
+   "sig": "cc3a8612"
+  },
+  "coolant_jet": {
+   "files": [
+    "coolant_jet-1.mp3",
+    "coolant_jet-2.mp3",
+    "coolant_jet-3.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "433929ec"
+  },
+  "door_burst": {
+   "files": [
+    "door_burst-1.mp3",
+    "door_burst-2.mp3",
+    "door_burst-3.mp3"
+   ],
+   "gain": 1,
+   "sig": "08834103"
+  },
+  "door_bang": {
+   "files": [
+    "door_bang-1.mp3",
+    "door_bang-2.mp3",
+    "door_bang-3.mp3",
+    "door_bang-4.mp3"
+   ],
+   "gain": 1,
+   "sig": "c42f06c0"
+  },
+  "strike_impact": {
+   "files": [
+    "strike_impact-1.mp3",
+    "strike_impact-2.mp3",
+    "strike_impact-3.mp3"
+   ],
+   "gain": 1.1,
+   "sig": "c1f42e18"
+  },
+  "decompress_rush": {
+   "files": [
+    "decompress_rush-1.mp3",
+    "decompress_rush-2.mp3",
+    "decompress_rush-3.mp3"
+   ],
+   "gain": 0.9,
+   "sig": "13bae63a"
+  },
+  "curtain_inflate": {
+   "files": [
+    "curtain_inflate-1.mp3",
+    "curtain_inflate-2.mp3",
+    "curtain_inflate-3.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "798dc3ab"
   }
  },
  "loops": {

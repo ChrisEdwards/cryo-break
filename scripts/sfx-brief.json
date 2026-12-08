@@ -422,6 +422,162 @@
    2.0,
    1,
    0.85
+  ],
+  "nova_fire": [
+   "Heavy grenade launcher firing: deep hollow thunk, compressed gas chuff, metallic drum clack",
+   0.9,
+   4,
+   0.8
+  ],
+  "nova_bounce": [
+   "Heavy metal grenade shell bouncing once on a steel floor: dull clank with a short skitter",
+   0.4,
+   4,
+   0.5
+  ],
+  "nova_blast": [
+   "Big cold plasma explosion: sharp crack, deep concussive boom, icy crystalline shimmer and debris tail",
+   1.8,
+   4,
+   1.0
+  ],
+  "nova_cycle": [
+   "Heavy revolver drum on a launcher rotating one chamber: ratchet click and solid mechanical clunk",
+   0.5,
+   3,
+   0.45
+  ],
+  "slag_lob": [
+   "Molten slag blob flung from a crucible: heavy wet glop, hiss and spitting sparks",
+   0.8,
+   4,
+   0.7
+  ],
+  "slag_sizzle": [
+   "Molten metal splashing onto a steel floor: violent sizzle, spitting and crackling",
+   1.4,
+   4,
+   0.65
+  ],
+  "slag_gurgle": [
+   "Crucible of molten metal sloshing: thick bubbling gurgle with low rumble",
+   1.2,
+   3,
+   0.45
+  ],
+  "slag_freeze": [
+   "Molten metal flash-frozen by cryogenic spray: loud hiss, cracking crust, steam burst",
+   1.2,
+   3,
+   0.65
+  ],
+  "torch_ignite": [
+   "Industrial plasma cutting torch igniting: pilot click, gas whoosh, rising electric roar",
+   1.0,
+   4,
+   0.7
+  ],
+  "torch_sweep": [
+   "Plasma torch blade sweeping fast through the air: searing whoosh with crackling hiss",
+   0.7,
+   4,
+   0.7
+  ],
+  "crawler_skitter": [
+   "Small heavy metal robot scuttling on six legs over steel: rapid clicking footfalls",
+   0.6,
+   4,
+   0.45
+  ],
+  "crawler_rivet": [
+   "Pneumatic rivet gun firing a hot rivet: sharp pneumatic bang and metallic ping",
+   0.4,
+   4,
+   0.6
+  ],
+  "hauler_track": [
+   "Heavy tracked industrial vehicle moving on concrete: clanking steel treads and diesel-electric whine",
+   1.5,
+   3,
+   0.55
+  ],
+  "titan_step": [
+   "Giant eight-metre industrial walking machine putting a foot down: massive sub-bass thud, steel frame ringing, grit, hydraulic sigh",
+   1.2,
+   5,
+   1.0
+  ],
+  "titan_groan": [
+   "Enormous hydraulic machine straining: long metallic groan bending upward, rams hissing and creaking",
+   1.3,
+   4,
+   0.8
+  ],
+  "titan_pour": [
+   "Huge ladle pouring molten steel: roaring molten stream, spitting sparks, heavy sizzle",
+   2.5,
+   3,
+   0.85
+  ],
+  "titan_horn": [
+   "Industrial plant floor warning horn: two harsh blaring notes",
+   0.8,
+   3,
+   0.7
+  ],
+  "breaker_throw": [
+   "Heavy industrial knife switch thrown: lever clunk, fat electric arc snap and contactor bang",
+   0.8,
+   4,
+   0.7
+  ],
+  "arc_ignite": [
+   "Electric arc furnace striking its arc: staccato violent electrical cracks over a swelling 50 Hz roar",
+   3.5,
+   3,
+   1.0
+  ],
+  "furnace_roar": [
+   "Huge industrial furnace coming up to heat: wide deep rising roar",
+   6,
+   2,
+   0.8
+  ],
+  "coolant_jet": [
+   "High-pressure cryogenic pipe flange bursting: bang then a screaming gas jet",
+   5,
+   3,
+   0.8
+  ],
+  "door_bang": [
+   "Something enormous slamming into the far side of a huge steel blast door: deep boom, ringing steel, dust",
+   1.6,
+   4,
+   1.0
+  ],
+  "door_burst": [
+   "Huge steel blast doors smashed open and crashing down: tearing metal, enormous impact, clattering debris",
+   2.5,
+   3,
+   1.0
+  ],
+  "strike_impact": [
+   "Massive impact on a space station hull: enormous crash, structure lurching and groaning, debris",
+   4,
+   3,
+   1.1
+  ],
+  "decompress_rush": [
+   "Explosive decompression: roaring rush of air escaping through a hull breach that thins away to nothing",
+   5,
+   3,
+   0.9
+  ],
+  "curtain_inflate": [
+   "Emergency breach curtains deploying: gas charges popping, heavy membranes snapping taut, filling hiss",
+   2.5,
+   3,
+   0.8
   ]
  },
  "loops": {
