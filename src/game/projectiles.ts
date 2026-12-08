@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { Q_SHOT_ENEMY, Q_SHOT_PLAYER, RAPIER } from './physics';
 import type { Game } from './game';
-import type { DamageInfo } from './enemies';
+import type { DamageInfo, Enemy } from './enemies';
+
+const _end = new THREE.Vector3();
 import { audio } from '../audio';
 
 interface Proj {
@@ -50,10 +52,18 @@ export class Projectiles {
   /** Volt-Lance: instant piercing rail */
   lance(from: THREE.Vector3, dir: THREE.Vector3, dmg: number, pierce: number) {
     let origin = from.clone(); const hitColliders: RAPIER.Collider[] = []; let end = from.clone().addScaledVector(dir, 120);
+    const pierced = new Set<Enemy>();
     for (let i = 0; i < pierce + 1; i++) {
       const hit = this.g.physics.ray(origin, dir, 120, Q_SHOT_PLAYER, hitColliders[hitColliders.length - 1]);
+      const owner = hit && this.g.physics.owners.get(hit.collider.handle);
+      // a robot grazed by the rail (inside its pad) before whatever the ray struck: it takes the hit and the rail goes on
+      const ph = this.g.padHit(origin, hit ? hit.point : _end.copy(origin).addScaledVector(dir, 120), 0, pierced);
+      if (ph && ph.e !== owner) {
+        this.hitOwner(ph.e, { amount: dmg, point: ph.point, dir, kind: 'lance' }, dir.clone().negate()); pierced.add(ph.e);
+        origin = origin.clone().lerp(hit ? hit.point : _end, ph.s).addScaledVector(dir, 0.05); continue;
+      }
       if (!hit) break;
-      const owner = this.g.physics.owners.get(hit.collider.handle);
+      if (this.g.isEnemy(owner)) pierced.add(owner);
       if (this.hitOwner(owner, { amount: dmg, point: hit.point, dir, kind: 'lance' }, hit.normal)) {
         hitColliders.push(hit.collider); origin = hit.point.clone().addScaledVector(dir, 0.05); continue;
       }
@@ -87,6 +97,11 @@ export class Projectiles {
       const step = p.vel.length() * dt;
       const dir = p.vel.clone().normalize();
       const hit = g.physics.ray(p.pos, dir, step + p.size, p.enemy ? Q_SHOT_ENEMY : Q_SHOT_PLAYER);
+      // your shots: a near miss on a robot (inside its difficulty pad, short of any wall) counts as a hit
+      if (!p.enemy && !g.isEnemy(hit && g.physics.owners.get(hit.collider.handle))) {
+        const ph = g.padHit(p.pos, hit ? hit.point : _end.copy(p.pos).addScaledVector(dir, step + p.size), p.size);
+        if (ph) { this.hitOwner(ph.e, { amount: p.dmg, point: ph.point, dir, kind: p.kind }, dir.clone().negate()); this.kill(p); continue; }
+      }
       if (hit) {
         const owner = g.physics.owners.get(hit.collider.handle);
         const d: DamageInfo = { amount: p.dmg, point: hit.point, dir, kind: p.kind };

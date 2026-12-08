@@ -148,6 +148,8 @@
   .mk { position: fixed; left: 0; top: 0; width: 0; height: 0; }
   .mk i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2px solid #ff5040; transform: rotate(45deg); box-shadow: 0 0 8px rgba(255,60,50,.8); animation: blink .6s infinite alternate; }
   .mk.off i { border: none; box-shadow: none; width: 0; height: 0; left: -9px; top: -14px; transform: none; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #ff5040; filter: drop-shadow(0 0 6px rgba(255,60,50,.9)); }
+  .mk.hot i { animation-duration: .18s; filter: drop-shadow(0 0 10px rgba(255,40,30,1)) brightness(1.3); }
+  .mk.far i { opacity: .55; animation: none; }
   /* menus */
   .screen { position: fixed; inset: 0; display: none; place-items: safe center; overflow-y: auto; padding: 24px 0; background: radial-gradient(ellipse at center, rgba(5,12,20,.55), rgba(0,0,0,.92)); pointer-events: auto; }
   .screen.on { display: grid; }

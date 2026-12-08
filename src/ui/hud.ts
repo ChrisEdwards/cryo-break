@@ -47,13 +47,21 @@ export class Hud {
     this.el.hostN.textContent = String(Math.max(0, n));
   }
   private _p = new THREE.Vector3();
+  /**
+   * Two kinds of marker: the last stragglers of a wave get a diamond wherever they are (find them), and every robot
+   * engaging you gets an arrow at the screen edge while it's off-screen or behind you (know where the threat is,
+   * crawlers included). Arrows grow as the robot closes and pulse hot when it holds an attack token or is in reach.
+   */
   private updateMarkers(g: Game) {
-    while (this.markerEls.length < this.tracked.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
+    const eye = g.player.eye();
+    const threats = g.enemies.filter((e) => !e.dead && e.alerted && !e.hold && !e.suspended && e.chest.distanceTo(eye) < 38 && !this.tracked.includes(e))
+      .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye)).slice(0, 8);
+    const list = [...this.tracked.filter((e) => e && !e.dead), ...threats];
+    while (this.markerEls.length < list.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
     const W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
     this.markerEls.forEach((el, i) => {
-      const e = this.tracked[i];
-      if (!e || e.dead) { el.style.display = 'none'; return; }
-      el.style.display = 'block';
+      const e = list[i];
+      if (!e) { el.style.display = 'none'; return; }
       const p = this._p.copy(e.chest).project(g.camera);
       let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
       const behind = p.z > 1;
@@ -61,9 +69,14 @@ export class Hud {
       const mx = W * 0.44, my = H * 0.4;
       let dx = x - cx, dy = y - cy;
       const off = behind || Math.abs(dx) > mx || Math.abs(dy) > my;
+      const straggler = i < list.length - threats.length;
+      if (!straggler && !off) { el.style.display = 'none'; return; } // on screen: you can see it
+      el.style.display = 'block';
       if (off) { const k = 1 / Math.max(Math.abs(dx) / mx, Math.abs(dy) / my, 1e-3); dx *= k; dy *= k; if (behind && Math.hypot(dx, dy) < 1) dy = my; }
-      el.classList.toggle('off', off);
-      el.style.transform = `translate(${cx + dx}px, ${cy + dy}px)` + (off ? ` rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)` : '');
+      const dist = e.chest.distanceTo(eye), hot = e.token || dist < 7;
+      el.classList.toggle('off', off); el.classList.toggle('hot', !straggler && hot); el.classList.toggle('far', !straggler && !hot && dist > 20);
+      el.style.setProperty('--ms', String(straggler ? 1 : 0.8 + 0.7 * Math.max(0, 1 - dist / 25)));
+      el.style.transform = `translate(${cx + dx}px, ${cy + dy}px)` + (off ? ` rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)` : '') + ' scale(var(--ms))';
     });
   }
 

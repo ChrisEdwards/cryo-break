@@ -11,7 +11,7 @@ import { FX } from './fx';
 import { Player, Input } from './player';
 import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
-import { doorFunnel } from './assist';
+import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
@@ -34,6 +34,7 @@ export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
 interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
@@ -408,6 +409,26 @@ export class Game {
 
   // ------------------------------------------------------------------ combat API used by entities
   isEnemy(o: unknown): o is Enemy { return o instanceof Enemy; }
+  /**
+   * Generous hit volumes: the first robot whose collider the shot a->b passes within its pad of (T.difficulty hitPad,
+   * more for small ones; bosses none). s = fraction along a->b, point = on the robot's surface facing the shot.
+   * Callers end b at the first wall, so it never hits through cover.
+   */
+  padHit(a: THREE.Vector3, b: THREE.Vector3, extra = 0, skip?: Set<Enemy>): { e: Enemy; s: number; point: THREE.Vector3 } | null {
+    const base = this.diff.hitPad; let best: { e: Enemy; s: number; point: THREE.Vector3 } | null = null;
+    const len = a.distanceTo(b);
+    for (const e of this.enemies) {
+      if (e.dead || e.type === 'titan' || e.type === 'prime' || skip?.has(e)) continue;
+      const c = e.chest, R = e.radius + base * (e.radius < 0.5 ? 1.35 : 1) + extra;
+      if (c.distanceTo(a) > len + R + e.halfH + 1) continue;
+      _q0.set(c.x, c.y - e.halfH, c.z); _q1.set(c.x, c.y + e.halfH, c.z);
+      const h = segSegClosest(a, b, _q0, _q1);
+      if (h.d2 > R * R || (best && h.s >= best.s)) continue;
+      const onShot = a.clone().lerp(b, h.s), axis = _q0.clone().lerp(_q1, h.t), out = onShot.clone().sub(axis);
+      best = { e, s: h.s, point: axis.addScaledVector(out.lengthSq() > 1e-6 ? out.normalize() : b.clone().sub(a).normalize().negate(), e.radius) };
+    }
+    return best;
+  }
   /** the level's static geometry, tagged by zone when the level lists what each zone sees */
   private zoneMeshes: THREE.Object3D[] = [];
   /** live objects (pickups, doors, lamps, canisters, breakables) by zone: hidden through render layers, so their own

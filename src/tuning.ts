@@ -43,10 +43,12 @@ export const T = {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s
   },
+  // hitPad (m): how far outside a robot's collider your shot may pass and still hit it (generous hit volumes, scaled
+  // up x1.35 for the small ones: drones and crawlers). Bosses never get it: where you hit them matters.
   difficulty: {
-    operator: { dmg: 0.6, projSpeed: 0.85, drops: 1.4 },
-    veteran: { dmg: 1, projSpeed: 1, drops: 1 },
-    ironclad: { dmg: 1.6, projSpeed: 1.2, drops: 0.75 },
+    operator: { dmg: 0.6, projSpeed: 0.85, drops: 1.4, hitPad: 0.45 },
+    veteran: { dmg: 1, projSpeed: 1, drops: 1, hitPad: 0.28 },
+    ironclad: { dmg: 1.6, projSpeed: 1.2, drops: 0.75, hitPad: 0.12 },
   },
 };
 export type Difficulty = keyof typeof T.difficulty;
