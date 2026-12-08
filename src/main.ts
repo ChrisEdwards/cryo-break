@@ -33,7 +33,7 @@ async function boot() {
   const hud = new Hud();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
-  const keepMats = new Set(Object.values(mats)), keepTex = new Set<THREE.Texture>([env]);
+  const keepTex = new Set<THREE.Texture>([env]);
 
   // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
   let game!: Game, post!: Post, loading = false;
@@ -44,7 +44,8 @@ async function boot() {
   /** tear down the current level (if any) and build `def`, carrying `loadout` */
   async function loadLevel(def: LevelDef, loadout: Loadout) {
     loading = true;
-    if (game) { game.dispose(keepMats, keepTex); post.dispose(); }
+    // the shared set grows as levels generate their own surfaces: everything in it survives the swap
+    if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;

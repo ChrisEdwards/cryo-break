@@ -48,9 +48,9 @@ if (frostAmt > 0.0) {
  * whitens toward pale blue frost, strongest on silhouettes, with view-dependent sparkle.
  * The clone shares the original's textures.
  */
-export function frostify(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function frostify(mat: THREE.MeshStandardMaterial, shared?: { value: number }): THREE.MeshStandardMaterial {
   const m = mat.clone();
-  const uFrost = { value: 0 };
+  const uFrost = shared ?? { value: 0 };
   m.userData.uFrost = uFrost;
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFrost = uFrost;
@@ -74,3 +74,10 @@ vFrostWorld = (modelMatrix * frostP).xyz;`,
   m.needsUpdate = true;
   return m;
 }
+
+/**
+ * Shared frost levels for whole sets of level surfaces (materials named 'x~f' and 'x~c'). hall: frost that a level
+ * script can thaw (the Foundry's furnace hall melts as the furnace lights); cold: frost that stays.
+ * Levels set these when they start (they persist across level loads with the shared material set).
+ */
+export const FROST = { hall: { value: 0 }, cold: { value: 0 } };

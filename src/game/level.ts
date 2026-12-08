@@ -483,20 +483,26 @@ export class LevelBuilder {
   shell(poly: [number, number][], y0: number, o: {
     wall: MatName; floor: MatName; ceil: MatName; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
     noFloor?: boolean; wallY0?: number; ribs?: number; panels?: MatName[]; wainscot?: MatName; stains?: number; res?: number; conduit?: boolean;
+    /** the outline may be concave (L-shapes, arcs): walls face inward by winding, the floor collider is a mesh, the ceiling is clipped to the outline */
+    concave?: boolean; trimMat?: MatName;
   }) {
     const t = WALL_T, n = poly.length, wy0 = o.wallY0 ?? y0, rnd = this.rng(poly[0]![0] * 11 + poly[0]![1] * 5 + n);
     const cx = poly.reduce((a, p) => a + p[0], 0) / n, cz = poly.reduce((a, p) => a + p[1], 0) / n;
     const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
     const bx0 = Math.min(...xs) - t - 0.3, bx1 = Math.max(...xs) + t + 0.3, bz0 = Math.min(...zs) - t - 0.3, bz1 = Math.max(...zs) + t + 0.3;
     const res = o.res ?? 0.75;
+    const area = poly.reduce((a, p, i) => { const q = poly[(i + 1) % n]!; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+    /** inside the outline, or within `pad` of it (concave rooms clip their ceiling to this) */
+    const near = (x: number, z: number, pad: number) => insidePoly(poly, x, z) || distPoly(poly, x, z) < pad;
     let top = y0;
-    for (let x = bx0; x <= bx1; x += res) for (let z = bz0; z <= bz1; z += res) top = Math.max(top, o.ceilAt(x, z));
+    for (let x = bx0; x <= bx1; x += res) for (let z = bz0; z <= bz1; z += res) if (!o.concave || near(x, z, t)) top = Math.max(top, o.ceilAt(x, z));
     const edges = poly.map((p, i) => {
       const q = poly[(i + 1) % n]!, dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
       const d: [number, number] = [dx / L, dz / L];
       let nn: [number, number] = [-d[1], d[0]];
       const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
-      if (nn[0] * (cx - mx) + nn[1] * (cz - mz) < 0) nn = [-nn[0], -nn[1]];
+      if (o.concave) { if (area < 0) nn = [-nn[0], -nn[1]]; }
+      else if (nn[0] * (cx - mx) + nn[1] * (cz - mz) < 0) nn = [-nn[0], -nn[1]];
       return { p, q, d, n: nn, L, yaw: Math.atan2(-d[1], d[0]) };
     });
     /** box in an edge's frame: s along the wall [s0,s1], height [ya,yb], depth [d0,d1] measured INTO the room (negative = into the wall) */
@@ -565,10 +571,11 @@ export class LevelBuilder {
     if (!o.noFloor) {
       const sh = new THREE.Shape(); poly.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0 - t, 0);
-      this.solid(o.floor, g, 'hull');
+      this.solid(o.floor, g, o.concave ? 'mesh' : 'hull');
       for (let k = 0; k < (o.stains ?? 0); k++) {
         const kind = (['decalOil', 'decalScuff', 'decalScuff', 'decalLeak'] as const)[Math.floor(rnd() * 4)], sz = kind === 'decalScuff' ? 1.5 + rnd() * 2.5 : 0.8 + rnd() * 1.6;
         const px = cx + (rnd() - 0.5) * (Math.max(...xs) - Math.min(...xs)) * 0.75, pz = cz + (rnd() - 0.5) * (Math.max(...zs) - Math.min(...zs)) * 0.75;
+        if (o.concave && !insidePoly(poly, px, pz)) continue;
         this.decal(kind, [px, y0, pz], 'y', sz, sz * (0.7 + rnd() * 0.5), rnd() * 6.28);
       }
     }
@@ -577,6 +584,7 @@ export class LevelBuilder {
     const H = (x: number, z: number) => o.ceilAt(x, z);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const x0 = bx0 + i * res, x1 = x0 + res, z0 = bz0 + j * res, z1 = z0 + res;
+      if (o.concave && !near(x0 + res / 2, z0 + res / 2, res * 0.75 + t)) continue;
       const a = [x0, H(x0, z0), z0], b = [x1, H(x1, z0), z0], c = [x1, H(x1, z1), z1], d = [x0, H(x0, z1), z1];
       pos.push(...a, ...b, ...c, ...a, ...c, ...d);
     }
@@ -620,19 +628,60 @@ export class LevelBuilder {
     }
   }
 
+  /**
+   * Spatial cell size (m) for merging. Geometry is merged per material per cell, so the parts of a big level that are
+   * off-screen are frustum-culled (and skipped by the shadow passes). Small material sets (trim, emissive strips) stay
+   * as one mesh: culling them would cost more draw calls than it saves.
+   */
+  cell = 32;
+  /** materials a level asks for that the shared set may not have generated yet */
+  materialNames() { return [...this.geos.keys()]; }
+
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
     for (const [mat, list] of this.geos) {
       const m = materials[mat] ?? this.emissive.get(mat);
       if (!m) throw new Error('missing material ' + mat);
-      const merged = mergeGeometries(list, false)!;
-      merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, m);
-      mesh.receiveShadow = true; mesh.castShadow = true;
-      mesh.matrixAutoUpdate = false;
-      group.add(mesh);
+      let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
+      const buckets = new Map<string, THREE.BufferGeometry[]>();
+      if (verts < 24000 || !(this.cell > 0)) buckets.set('*', list);
+      else for (const g of list) {
+        g.computeBoundingBox(); const bb = g.boundingBox!;
+        const key = `${Math.floor((bb.min.x + bb.max.x) / 2 / this.cell)},${Math.floor((bb.min.z + bb.max.z) / 2 / this.cell)}`;
+        let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(g);
+      }
+      for (const parts of buckets.values()) {
+        const merged = mergeGeometries(parts, false)!;
+        merged.computeBoundingSphere(); merged.computeBoundingBox();
+        const mesh = new THREE.Mesh(merged, m);
+        mesh.receiveShadow = true; mesh.castShadow = true;
+        mesh.matrixAutoUpdate = false;
+        mesh.name = mat;
+        group.add(mesh);
+      }
     }
     return group;
   }
 }
 
+
+/** point in polygon (x, z outline), even-odd rule */
+export function insidePoly(poly: [number, number][], x: number, z: number) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i]!, [xj, zj] = poly[j]!;
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** distance from a point to the nearest edge of an outline */
+export function distPoly(poly: [number, number][], x: number, z: number) {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i]!, [bx, bz] = poly[(i + 1) % poly.length]!;
+    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
+    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+  }
+  return best;
+}

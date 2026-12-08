@@ -6,24 +6,25 @@ import {
   blur, clamp, drawLine, finalize, getSurf, makeRng, noise, scratches, sevenSeg, smooth, stamp, worley,
 } from './noise';
 
-export type MatName =
+import type { FoundryMat } from './recipes-foundry';
+export type MatName = FoundryMat
   | 'hull' | 'hullDark' | 'floor' | 'grate' | 'steel' | 'hazard' | 'tileWhite'
   | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete'
   | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream';
 
-type RGB = readonly [number, number, number];
-const hex = (c: number): RGB => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
+export type RGB = readonly [number, number, number];
+export const hex = (c: number): RGB => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 const BARE: RGB = hex(0x9aa1a8);
 const GRIME: RGB = [0.055, 0.05, 0.045];
-const RUST: RGB = [0.3, 0.14, 0.065];
+export const RUST: RGB = [0.3, 0.14, 0.065];
 
 // ---------------------------------------------------------------------------
 // Painted metal shading: curvature-driven edge wear, chips, scratches, cavity grime,
 // streaks, drips, stencils. Expects base paint in s.r/g/b and geometry in s.h.
 // ---------------------------------------------------------------------------
-interface PaintOpts {
+export interface PaintOpts {
   seed: number;
   rough: number; metal: number;
   bare?: RGB;
@@ -36,7 +37,7 @@ interface PaintOpts {
   drip?: Field; stencil?: Field;
 }
 
-function shadePaint(s: Surf, o: PaintOpts): void {
+export function shadePaint(s: Surf, o: PaintOpts): void {
   const { n } = s, N = n * n;
   const rnd = makeRng(o.seed * 7 + 1);
   const bl = blur(s.h, n, 4);
@@ -92,7 +93,7 @@ interface GridOpts {
   panels: number; sigma: number; depth: number; lip: number; inset: number; insetW: number;
   boltInset: number; boltsPerSide: number; boltR: number; boltH: number;
 }
-function panelGrid(s: Surf, rnd: () => number, o: GridOpts): { bolts: Field; drip: Field } {
+export function panelGrid(s: Surf, rnd: () => number, o: GridOpts): { bolts: Field; drip: Field } {
   const { n, h } = s;
   const ps = n / o.panels, sg = o.sigma;
   for (let y = 0; y < n; y++) {
@@ -137,7 +138,7 @@ function placeBolts(s: Surf, mask: Field, drip: Field, pts: [number, number][], 
   }
 }
 
-function fillColor(s: Surf, c: RGB): void { s.r.fill(c[0]); s.g.fill(c[1]); s.b.fill(c[2]); }
+export function fillColor(s: Surf, c: RGB): void { s.r.fill(c[0]); s.g.fill(c[1]); s.b.fill(c[2]); }
 
 // ---------------------------------------------------------------------------
 // Recipes
@@ -208,7 +209,7 @@ function floor(): PBRPixels {
 }
 
 /** Light metallic scratches into albedo/rough/height (no paint). */
-function scratchPass(s: Surf, rnd: () => number, count: number, strength: number, angle = -1, spread = Math.PI): void {
+export function scratchPass(s: Surf, rnd: () => number, count: number, strength: number, angle = -1, spread = Math.PI): void {
   const { n } = s, scr = new Float32Array(n * n);
   scratches(scr, n, rnd, count, n * 0.02, n * 0.18, angle, spread);
   for (let i = 0; i < n * n; i++) {
@@ -616,7 +617,7 @@ function paintedWall(upper: number, lower: number, stripe: number, seed: number,
   return finalize(s, 5);
 }
 
-export const RECIPES: Record<MatName, () => PBRPixels> = {
+export const RECIPES: Record<Exclude<MatName, FoundryMat>, () => PBRPixels> = {
   hull: () => hull(false), hullDark: () => hull(true), floor, grate, steel, hazard, tileWhite,
   ice, glass, pipe, robotArmor, robotDark, rubber, concrete,
   rubberTile, lino, deckPaint, padded, vent,

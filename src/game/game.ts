@@ -3,6 +3,7 @@ import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../r
 import { buildScreen, type Screen } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
+import { ensureMaterials } from '../render/materials';
 import { ViewLight } from '../render/viewlight';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
@@ -124,6 +125,7 @@ export class Game {
     // level
     const b = new LevelBuilder(this.physics);
     this.def.build(b);
+    ensureMaterials(mats, b.materialNames());
     this.level = b.data;
     this.scene.add(b.build(mats));
     this.builder = b;

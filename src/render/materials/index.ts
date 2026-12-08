@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
+import { FOUNDRY_RECIPES, FOUNDRY_MACRO, type FoundryPixels } from './recipes-foundry';
+import { frostify, FROST } from './frost';
 import { clearNoiseCache, releaseSurfPool } from './noise';
 import { applyMacro, type MacroOpts } from './macro';
 import { createDecals } from './decals';
 import { createAtlases } from './atlas';
 
 export type { MatName };
-export { frostify } from './frost';
+export { frostify, FROST } from './frost';
 export { createEnvironment } from './environment';
 
 type Mat = THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
@@ -43,10 +45,45 @@ const MACRO: Partial<Record<MatName, MacroOpts>> = {
  * Material scalar roughness/metalness are 1 so the maps carry the real values.
  */
 export function createMaterials(renderer: THREE.WebGLRenderer): Record<MatName, Mat> {
-  const aniso = renderer.capabilities.getMaxAnisotropy();
+  aniso = renderer.capabilities.getMaxAnisotropy();
   const out = {} as Record<MatName, Mat>;
-  for (const name of Object.keys(RECIPES) as MatName[]) {
-    const px = RECIPES[name]();
+  for (const name of BASE) out[name] = makeMaterial(name);
+  Object.assign(out, createDecals(), createAtlases());
+  clearNoiseCache();
+  releaseSurfPool();
+  return out;
+}
+
+/** the station set every level shares, generated at boot. Everything else in RECIPES is made the first time a level asks. */
+const BASE: MatName[] = ['hull', 'hullDark', 'floor', 'grate', 'steel', 'hazard', 'tileWhite', 'ice', 'glass', 'pipe', 'robotArmor', 'robotDark', 'rubber', 'concrete', 'rubberTile', 'lino', 'deckPaint', 'padded', 'vent', 'paintTeal', 'paintCream'];
+let aniso = 8;
+
+/**
+ * Make sure every named material exists in the shared set (a level's own surfaces: firebrick, slag, cast iron...).
+ * Generated once, on the level load that first needs them, then kept for the session. Returns the ones it made.
+ */
+export function ensureMaterials(mats: Record<string, THREE.Material>, names: Iterable<string>): THREE.Material[] {
+  const made: THREE.Material[] = [];
+  for (const n of names) {
+    if (mats[n]) continue;
+    // 'castIron~f': the furnace hall's frosted copy (thaws when the furnace is lit); '~c': frosted for good (cold zones)
+    const [base, f] = n.split('~') as [string, string | undefined];
+    if (f) {
+      if (!mats[base]) ensureMaterials(mats, [base]);
+      const src = mats[base] as THREE.MeshStandardMaterial | undefined;
+      if (!src) continue;
+      const m = frostify(src, f === 'f' ? FROST.hall : FROST.cold); m.name = n;
+      mats[n] = m; made.push(m); continue;
+    }
+    if (n in RECIPES || n in FOUNDRY_RECIPES) { const m = makeMaterial(n as MatName); mats[n] = m; made.push(m); }
+  }
+  if (made.length) { clearNoiseCache(); releaseSurfPool(); }
+  return made;
+}
+
+function makeMaterial(name: MatName): Mat {
+  {
+    const px: FoundryPixels = name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
     const map = makeTexture(px.albedo, px.size, true, aniso);
     const normalMap = makeTexture(px.normal, px.size, false, aniso);
     const orm = makeTexture(px.orm, px.size, false, aniso);
@@ -72,12 +109,9 @@ export function createMaterials(renderer: THREE.WebGLRenderer): Record<MatName, 
         m = new THREE.MeshStandardMaterial(pbr);
     }
     m.name = name;
-    out[name] = m;
-    const macro = MACRO[name];
+    if (px.emissive) { m.emissiveMap = makeTexture(px.emissive, px.size, true, aniso); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.2; }
+    const macro = MACRO[name] ?? FOUNDRY_MACRO[name as keyof typeof FOUNDRY_MACRO];
     if (macro && m instanceof THREE.MeshStandardMaterial) applyMacro(m, macro);
+    return m;
   }
-  Object.assign(out, createDecals(), createAtlases());
-  clearNoiseCache();
-  releaseSurfPool();
-  return out;
 }
