@@ -433,8 +433,9 @@ function sand(): FoundryPixels {
   for (let k = 0; k < 260; k++) stamp(shot, n, rnd() * n, rnd() * n, 1 + rnd() * 1.6, (d) => Math.sqrt(1 - d * d), 'max');
   for (let i = 0; i < n * n; i++) {
     h[i] = 0.5 + (grain[i] - 0.5) * 0.25 + (clump[i] - 0.5) * 0.12 + ram[i] * 0.12 + shot[i] * 0.15;
-    const v = 0.07 + 0.05 * grain[i] + 0.03 * low[i];
-    s.r[i] = v * 1.02; s.g[i] = v; s.b[i] = v * 0.9;
+    // used green sand: dark, but a readable charcoal-brown (at 0.07 it read as a black void)
+    const v = 0.15 + 0.07 * grain[i] + 0.05 * low[i];
+    s.r[i] = v * 1.06; s.g[i] = v; s.b[i] = v * 0.86;
     const pd = smooth(0.55, 0.8, dust[i]); // pale parting dust
     blend(s, i, [0.42, 0.38, 0.31], pd * 0.45);
     blend(s, i, [0.3, 0.3, 0.31], shot[i] * 0.8);

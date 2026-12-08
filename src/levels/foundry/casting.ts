@@ -10,7 +10,7 @@ import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { CAST } from './layout';
 import { door, snd, slab, rect, starQuad } from './kit';
-import { ladle, flask, mouldLine, bundle, bridgeCrane, hookBlock, catwalk, stair, railing, rails, slagPot, skip, drum, mcc, ibeam, main, valve, weldArmParts, transformer } from './props';
+import { ladle, flask, mouldLine, bundle, bridgeCrane, hookBlock, catwalk, stair, railing, rails, slagPot, skip, drum, sandHeap, mcc, ibeam, main, valve, weldArmParts, transformer } from './props';
 
 const PIT1 = { x0: -70, x1: -56, z0: -46, z1: -32 }, PIT2 = { x0: -46, x1: -32, z0: -42, z1: -28 };
 /** where HALCYON's crucible glows (the light the player saw from the lift at the end of Level 1) */
@@ -112,9 +112,9 @@ export function buildCasting(b: LevelBuilder) {
   F.sign(b, x0 + 0.03, 2.8, -34, Math.PI / 2, 'molten', 1.0); F.sign(b, -26.5, 3, z1 - 0.03, Math.PI, 'ppe', 1.0);
   // stock and returns: flask stacks, bundles, skips, sand heaps, drums
   for (const [x, z, n] of [[-62, -8, 3], [-58.5, -9.4, 2], [-40, -6, 4], [-36.5, -47, 2]] as const) for (let k = 0; k < n; k++) flask(2.2, 1.6, 0.6, { top: k === n - 1 }).tint('~c').place(b, x, k * 0.6, z, 0.06 * k);
-  for (const [x, z, r] of [[-66, -2, 0.2], [-44, -2.5, 1.1], [-30, -9, 2.4], [-71, -52, 0.4]] as const) bundle(6, 5, 'castIron').place(b, x, 0, z, r);
+  for (const [x, z, r] of [[-66, -2, 0.2], [-44, -2.5, 1.1], [-30, -9, 2.4], [-71, -52, 0.4]] as const) bundle(6, 'castIron').place(b, x, 0, z, r);
   skip('~c', 2).place(b, -54, 0, 0.5, 0.1); skip('', 5).place(b, -80.4, 0, -44, Math.PI / 2);
-  for (const [x, z, r] of [[-64, -26, 2.2], [-41, -48, 1.6], [-27, -1, 1.4]] as const) b.solid('sand', at(lathe([[r, 0], [r * 0.85, 0.35], [r * 0.5, 0.75], [0, 0.95]], 16), x, 0, z), 'hull');
+  for (const [x, z, r, h, k] of [[-64, -26, 2.4, 1.15, 1], [-41, -48, 1.8, 0.85, 2], [-27, -1, 1.6, 0.75, 3]] as const) sandHeap(b, x, z, r, h, k);
   drum('castIron2', false).place(b, -80.8, 0, -2.5, 0); drum('paintYellow2', true).place(b, -79.5, 0, -1.8, 0.7); drum('deckPaint', false).place(b, -22, 0, -50, 0);
   mcc(4, false).tint('~c').place(b, -18.7, 0, -30, -Math.PI / 2);
   // the cooling main hugs the walls 0.8 m out, round the chamfered corner, and dives into the north wall

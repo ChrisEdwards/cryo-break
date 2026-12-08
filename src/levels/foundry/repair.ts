@@ -152,7 +152,7 @@ export function buildRepair(b: LevelBuilder) {
   F.wallScreen(b, -87.4, 1.8, 3.95, Math.PI, 'crib', 0.9);
   toolCage(2.6).place(b, -97.6, 0, 3.4, Math.PI); toolCage(2.6, { open: true }).place(b, -94.6, 0, 3.4, Math.PI); toolCage(2.4).place(b, -99.5, 0, -0.5, -Math.PI / 2);
   gasCage(6).place(b, -95.5, 0, -9.5, 0);
-  bundle(3, 4, 'castIron3').place(b, -97.8, 0, -7.6, 0.4);
+  bundle(3, 'castIron3').place(b, -97.8, 0, -7.6, 0.4);
   // STORY TODO: what the Foundry gives you. The cradle takes any pickup; place it here when the story decides
   fabCradle().place(b, -96.5, 0, -3.2, 0);
   b.lamp([-96.5, 2.2, -3.2], 0x5fe3f0, 4, 4, { flicker: 'breathe', seed: 3 });

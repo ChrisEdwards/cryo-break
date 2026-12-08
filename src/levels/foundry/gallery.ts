@@ -62,7 +62,7 @@ export function buildGallery(b: LevelBuilder) {
     for (const dz of [-0.15, 0.15]) { const o = new THREE.Vector3(0, 0, dz).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); b.geo('chain', rod([hk[0] + o.x, 9.9, hk[2] + o.z], [hk[0] + o.x, hy, hk[2] + o.z], 0.022, 6)); }
     hookBlock().tint('~c').place(b, hk[0], hy, hk[2], yaw);
     const p = new Prop(); for (const s of [-1, 1]) chain(p, [0, hy - 2.05, 0], [s * 0.55, hy - 3.3, 0], 0.12); p.place(b, hk[0], 0, hk[2], yaw);
-    bundle(6, 5, 'castIron').tint('~c').place(b, hk[0], hy - 4.15, hk[2], yaw + 0.3);
+    bundle(6, 'castIron').tint('~c').place(b, hk[0], hy - 4.15, hk[2], yaw + 0.3);
   }
 
   // racks: cantilever racks along the outer and inner walls, gaps between them to flank through
@@ -72,7 +72,7 @@ export function buildGallery(b: LevelBuilder) {
   }
   // loose stock on the lane: bundles, drums, a stacked block someone half-loaded onto a pallet truck
   for (const [r, a, n] of [[GL.R + 1.4, -19, 7], [GL.R - 0.6, -18.2, 5], [GL.R + 0.8, 13.5, 6], [GL.R - 1.2, 22, 7], [GL.R + 2.2, -27, 5]] as const) {
-    const c = P(r, a, floorY(a)); bundle(n, 5, n % 2 ? 'castIron3' : 'castIron').place(b, c[0], c[1], c[2], tanYaw(a) + n * 0.4);
+    const c = P(r, a, floorY(a)); bundle(n, n % 2 ? 'castIron3' : 'castIron').place(b, c[0], c[1], c[2], tanYaw(a) + n * 0.4);
   }
   for (const [r, a, m, l] of [[RI + 3.6, -10.5, 'castIron2', false], [RI + 3.2, 4.5, 'paintYellow2', true], [RO - 3.6, 15, 'deckPaint', false], [RO - 3.4, 15.8, 'deckPaint', false]] as const) {
     const c = P(r, a, floorY(a)); drum(m, l).place(b, c[0], c[1], c[2], a);

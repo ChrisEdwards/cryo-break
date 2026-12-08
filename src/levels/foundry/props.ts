@@ -3,6 +3,7 @@
 // live object for a moving set piece (`.object`). Frosted copies come from `.tint('~c')` (frozen for good) or
 // `.tint('~f')` (thaws when the furnace is lit).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, lathe, rod, sphere, torus, taper, prof, front, fins, type P2 } from '../../render/models';
@@ -132,21 +133,41 @@ export function mouldLine(b: LevelBuilder, x0: number, z0: number, len: number, 
 }
 
 // ================================================================== INGOTS
-/** one cast ingot: a tapered bar with a domed top, 0.62 m long */
-export function ingotGeo(): G { const g = taper(0.62, 0.13, 0.17, 0.56, 0.12, 0.02); return g; }
-/** an ingot bundle: cross-hatched layers tied with steel straps. layers, per = ingots per layer */
-export function bundle(layers = 6, per = 5, mat = 'castIron3'): Prop {
-  const p = new Prop(), L = 0.62, pitch = 0.19, w = per * pitch;
+/** ingot size: a fat trapezoid three widths long, so three side by side make a square layer (the interlocking stack) */
+export const INGOT = { L: 0.6, W: 0.2, H: 0.12 };
+/**
+ * One cast iron ingot (see reference-images/ingot-stack.jpeg): a draft-tapered bar, wider at the foot, with the two
+ * stacking notches cast across its top near each end and a stamped heat-number boss on one end. Built along local x.
+ */
+export function ingotGeo(): G {
+  const { L, W, H } = INGOT, body = H * 0.8, land = H - body, tw = W * 0.8, tl = L * 0.9;
+  const parts: G[] = [at(taper(L, body, W, tl, tw, 0.012), 0, body / 2, 0)];
+  // the top: three raised lands with the two notches between them
+  for (const [x, w] of [[-tl / 2 + 0.035, 0.07], [0, tl - 0.27], [tl / 2 - 0.035, 0.07]] as const) parts.push(at(taper(w, land, tw, w * 0.94, tw * 0.9, 0.006), x, body + land / 2, 0));
+  parts.push(at(cbox(0.012, 0.05, 0.08, 0.004), L / 2 - 0.01, H * 0.4, 0)); // the stamp boss on the end
+  return mergeParts(parts);
+}
+const mergeParts = (gs: G[]): G => { const m = mergeGeometries(gs.map((g) => (g.index ? g.toNonIndexed() : g)), false)!; return m; };
+/**
+ * An interlocking ingot stack on a steel skid: three ingots a layer, each layer turned 90 degrees to the one under it and
+ * resting on it, banded with steel straps. Every layer shares the same square footprint, so nothing overhangs.
+ */
+export function bundle(layers = 6, mat = 'castIron3'): Prop {
+  const p = new Prop(), { L, W, H } = INGOT, per = 3, S = per * W; // three widths = one length: the square layer
+  // the skid: deck plate on three runners, fork pockets between them
+  p.add('hullDark', at(cbox(S + 0.08, 0.025, S + 0.08, 0.006), 0, 0.1125, 0));
+  for (const z of [-(S / 2 - 0.02), 0, S / 2 - 0.02]) p.add('castIron2', at(cbox(S + 0.08, 0.1, 0.06, 0.01), 0, 0.05, z));
+  const y0 = 0.125;
   for (let k = 0; k < layers; k++) {
-    const y = 0.065 + k * 0.135;
+    const y = y0 + k * H;
     for (let i = 0; i < per; i++) {
-      const o = -w / 2 + pitch / 2 + i * pitch;
-      p.add(k % 2 && mat === 'castIron3' ? 'heatSteel3' : mat, k % 2 ? at(ingotGeo(), o, y, 0, 0, Math.PI / 2) : at(ingotGeo(), 0, y, o));
+      const o = -S / 2 + W / 2 + i * W, m = (k + i) % 3 === 1 && mat === 'castIron3' ? 'castIron2' : mat; // a rustier casting here and there (gunmetal and rust, as in the reference)
+      p.add(m, k % 2 ? at(ingotGeo(), o, y, 0, 0, Math.PI / 2 + (i % 2) * Math.PI) : at(ingotGeo(), 0, y, o, 0, (i % 2) * Math.PI));
     }
   }
-  const H = layers * 0.135 + 0.02, S = Math.max(L, w) + 0.02;
-  for (const s of [-0.18, 0.18]) { p.add('steel', at(cbox(0.035, H, S, 0.004), s, H / 2, 0), at(cbox(S, 0.012, 0.035, 0.003), 0, H, s), at(cbox(0.035, 0.012, S, 0.003), s, H, 0)); }
-  p.solid([0, H / 2, 0], [S / 2, H / 2, S / 2]);
+  const T = y0 + layers * H; void L;
+  for (const s of [-0.16, 0.16]) p.add('steel', at(cbox(0.03, T - 0.1, S + 0.02, 0.004), s, (T + 0.1) / 2, 0), at(cbox(0.03, 0.008, S + 0.02, 0.002), s, T + 0.004, 0));
+  p.solid([0, T / 2, 0], [S / 2 + 0.04, T / 2, S / 2 + 0.04]);
   return p;
 }
 /** heavy cantilever storage rack: columns with arms both sides at four levels, loaded with bundles. Runs along local z */
@@ -163,16 +184,25 @@ export function ingotRack(b: LevelBuilder, x: number, y: number, z: number, yaw:
     }
   }
   for (let i = 0; i + 1 < cols.length; i++) { const a = cols[i]!, c = cols[i + 1]!; p.add('steel', rod([0, 0.4, a], [0, H - 0.4, c], 0.025, 6), rod([0, H - 0.4, a], [0, 0.4, c], 0.025, 6)); }
+  // decking: two box bearers along each arm level and a slotted plate over them, so loads span the arms
+  const DECK = 0.09 + 0.08; // arm top + bearer
+  for (const ly of levels) for (const s of [-1, 1]) {
+    for (const off of [0.45, 1.25]) p.add('paintYellow2', at(cbox(0.1, 0.08, len + 0.3, 0.01), s * off, ly + 0.13, 0));
+    p.add('grate', at(cbox(arm - 0.1, 0.025, len + 0.3, 0.005), s * (arm / 2 + 0.15), ly + DECK + 0.0125, 0));
+    p.add('hazard', at(cbox(0.02, 0.06, len + 0.3, 0.004), s * (arm + 0.15), ly + DECK + 0.03, 0));
+  }
   p.add('paintYellow2', at(cbox(0.3, 0.3, len + 0.4, 0.02), 0, H, 0));
   p.solid([0, H / 2, 0], [arm + 0.2, H / 2, len / 2 + 0.2]);
   p.tint(f).place(b, x, y, z, yaw);
   // bundles on the arms (a few missing, one slipped)
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  for (const ly of levels) for (const sd of [-1, 1]) for (let i = 0; i + 1 < cols.length; i++) {
-    if (rnd() < 0.22) continue;
-    const t = (cols[i]! + cols[i + 1]!) / 2, lx = sd * (arm / 2 + 0.2);
+  // stacks on the decking: two per bay, a few bays short, heights varied; never taller than the level above allows
+  for (const [li, ly] of levels.entries()) for (const sd of [-1, 1]) for (let i = 0; i + 1 < cols.length; i++) for (const q of [0.3, 0.7]) {
+    if (rnd() < 0.25) continue;
+    const t = cols[i]! + (cols[i + 1]! - cols[i]!) * q, lx = sd * (arm / 2 + 0.2);
     const wx = x + lx * c + t * s, wz = z - lx * s + t * c;
-    bundle(rnd() < 0.5 ? 5 : 7, 5, rnd() < 0.5 ? 'castIron3' : 'castIron').tint(f).place(b, wx, y + ly + 0.09, wz, yaw + (rnd() - 0.5) * 0.08);
+    const room = li + 1 < levels.length ? levels[li + 1]! - ly - 0.45 : 1.2, n = Math.max(2, Math.min(Math.floor(room / INGOT.H), 4 + Math.floor(rnd() * 5)));
+    bundle(n, rnd() < 0.5 ? 'castIron3' : 'castIron').tint(f).place(b, wx, y + ly + 0.195, wz, yaw + (rnd() - 0.5) * 0.06);
   }
 }
 
@@ -562,4 +592,57 @@ export function fabCradle(): Prop {
   p.add('steel', at(cbox(0.08, 1.4, 0.08, 0.01), 0, 1.65, 0.55), at(cbox(0.7, 0.08, 0.08, 0.01), 0, 2.32, 0.55), at(cyl(0.08, 0.2, 12), 0, 2.2, 0.3, Math.PI / 2 - 0.5));
   p.solid([0, 0.5, 0], [0.85, 0.5, 0.6]);
   return p;
+}
+
+// ================================================================== SAND HEAPS
+/**
+ * A heap of moulding sand dumped and half dug out: an irregular, slumped outline, the crest pushed off-centre, a
+ * shovel cut on one side, toe lobes where it slid, lumps and spilled clods. Its shading is baked into vertex colours
+ * (the sand itself is near-black): a pale dried crust on the crest and ridges, damp dark toe and hollows, the cut face
+ * fresh and banded with the layers it was dumped in, downhill slump streaks. So the form reads from across the hall.
+ */
+export function sandHeap(b: LevelBuilder, x: number, z: number, r: number, h: number, seed = 1) {
+  const mat = b.derive('sandHeap', 'sand', (m) => { const c = m.clone(); c.vertexColors = true; c.name = 'sandHeap'; return c; });
+  const R = 26, S = 48, rnd = ((a: number) => () => (a = (a * 16807) % 2147483647) / 2147483647)(Math.floor(seed * 7919) + 11);
+  const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28, rnd() * 6.28], cutA = rnd() * 6.28, crest: [number, number] = [(rnd() - 0.5) * r * 0.35, (rnd() - 0.5) * r * 0.35];
+  const rim = (a: number) => r * (1 + 0.16 * Math.sin(2 * a + ph[0]!) + 0.09 * Math.sin(3 * a + ph[1]!) + 0.05 * Math.sin(7 * a + ph[2]!));
+  const lump = (px: number, pz: number) => Math.sin(px * 3.1 + ph[3]!) * Math.sin(pz * 2.7 - ph[0]!) * 0.05 + Math.sin(px * 9.3 + pz * 7.1) * 0.018;
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= R; i++) for (let j = 0; j < S; j++) {
+    const a = (j / S) * Math.PI * 2, rho = (i / R) * 1.08, rr = rim(a) * rho;
+    // pull the summit toward the off-centre crest (strongest at the middle)
+    const px = x + Math.cos(a) * rr + crest[0] * (1 - Math.min(1, rho)), pz = z + Math.sin(a) * rr + crest[1] * (1 - Math.min(1, rho));
+    const q = Math.min(1, rho);
+    let y = h * Math.pow(Math.max(0, 1 - Math.pow(q, 1.7)), 0.85); // rounded crest, slopes at the angle of repose
+    y += h * 0.1 * Math.exp(-((q - 0.82) ** 2) / 0.008) * Math.max(0, Math.sin(3 * a + ph[1]!)); // toe lobes where it slid
+    y += lump(px, pz) * (0.4 + q) * Math.min(1, h);
+    // the shovel cut: a steep scooped face on one side
+    const da = Math.atan2(Math.sin(a - cutA), Math.cos(a - cutA)), inCut = Math.max(0, 1 - Math.abs(da) / 0.7) * Math.max(0, Math.min(1, (q - 0.25) / 0.3));
+    const cutY = h * (0.15 + 0.9 * Math.max(0, 0.75 - q));
+    let cut = 0; if (inCut > 0 && y > cutY) { cut = inCut; y = y * (1 - inCut) + cutY * inCut; }
+    if (rho > 1) y = -0.06 * (rho - 1) / 0.08; // the skirt tucks under the floor: no seam
+    pos.push(px, y, pz);
+    // baked shading
+    const crust = Math.max(0, 1 - q * 1.6) * 0.9 + Math.max(0, lump(px, pz)) * 6;
+    const toe = Math.max(0, (q - 0.7) / 0.3);
+    const streak = 0.92 + 0.08 * Math.sin(a * 37 + Math.sin(a * 5 + ph[2]!) * 3);
+    const band = cut > 0.2 ? 0.8 + 0.25 * Math.sin(y * 38) : 1;
+    let k = (1 + crust * 0.9) * (1 - toe * 0.35) * streak * band;
+    if (cut > 0.2) k *= 0.78; // fresh, damp
+    col.push(k * 1.04, k, k * 0.94);
+  }
+  for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) {
+    const a = i * S + j, bq = i * S + ((j + 1) % S), c = (i + 1) * S + j, d = (i + 1) * S + ((j + 1) % S);
+    idx.push(a, bq, c, bq, d, c); // counter-clockwise seen from above: faces up
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.computeVertexNormals(); // smooth, before the builder flattens the index
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  b.solid(mat, g, 'mesh');
+  // spilled clods round the toe
+  for (let k = 0; k < Math.round(r * 9); k++) {
+    const a = rnd() * 6.28, d = rim(a) * (1.02 + rnd() * 0.3), s = 0.05 + rnd() * 0.09;
+    b.geo('sand', at(sphere(s, 7, 5), x + Math.cos(a) * d, s * 0.35, z + Math.sin(a) * d, rnd(), rnd() * 6, 0, [1, 0.6, 1.1]));
+  }
 }

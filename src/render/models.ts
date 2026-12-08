@@ -10,7 +10,7 @@ export type P2 = [number, number];
 /** non-indexed, position/normal/uv only, uv scaled to roughly `uvk` repeats per metre */
 export function norm(g: G, uvk = 3): G {
   const n = g.index ? g.toNonIndexed() : g;
-  for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k);
+  for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) n.deleteAttribute(k); // color: baked shading (LevelBuilder.derive)
   if (!n.getAttribute('normal')) n.computeVertexNormals();
   if (!n.getAttribute('uv')) n.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n.getAttribute('position').count * 2), 2));
   if (uvk !== 1) { const uv = n.getAttribute('uv') as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * uvk, uv.getY(i) * uvk); }

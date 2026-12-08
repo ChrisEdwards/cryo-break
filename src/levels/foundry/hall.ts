@@ -232,7 +232,7 @@ export function buildHall(b: LevelBuilder) {
   { const [x, z] = hallPt(214, 0.6); F.sign(b, x, 3, z, hallInYaw(214), 'furnaceHall', 2); }
   { const [x, z] = hallPt(100, 0.55); F.sign(b, x, 2.6, z, hallInYaw(100), 'molten', 1.4); }
   { const [x, z] = hallPt(250, 0.55); F.sign(b, x, 2.6, z, hallInYaw(250), 'ladleRoute', 1.4); }
-  F.wallScreen(b, FU.mastX - 0.5, 2.2, FU.z + 3.2, -Math.PI / 2, 'mimic', 1.1);
+  electrodePulpit(b, FU.mastX - 3.4, FU.z + 2);
 
   // ---------------- the charging bay behind its doors (dark: the Titan waits in there)
   b.shell([[CB.x0, CB.z0 + 0.6], [CB.x1, CB.z0 + 0.6], [CB.x1, CB.z1], [CB.x0, CB.z1]], 0, { wall: 'concrete', floor: 'concreteScorch2', ceil: 'hullDark', ceilAt: () => 13, ribs: 3, panels: ['castIron2'], open: [{ at: [CB.x, CB.z0 + 0.6], w: 10.4, h: CB.h }], stains: 6 });
@@ -342,7 +342,8 @@ function buildControl(b: LevelBuilder) {
   { const [p0x, p0z] = at2(door0 - 0.2, -1.4), [p1x, p1z] = at2(door0 + 2.6, -1.4), [p2x, p2z] = at2(door0 + 2.6, 0.7), [p3x, p3z] = at2(door0 - 0.2, 0.7); slab(b, [[p0x, p0z], [p1x, p1z], [p2x, p2z], [p3x, p3z]], Y, 'grate~f', { thick: 0.12 }); }
   // consoles in an arc facing the window, the ignition console at the centre (operators face the glass)
   const c = CONTROL.console, face = Math.atan2(nx, nz);
-  for (const s of [-3.2, -1.6, 1.6, 3.2]) F.terminal(b, c[0] + dir[0] * s - nx * 0.3, Y, c[2] + dir[1] * s - nz * 0.3, face, [s < 0 ? 'mimic' : 'thermal', 'hullDT'], { chair: s === 1.6 ? 'tipped' : 'pushed' });
+  // the operator desks clear the 2.2 m ignition console in the middle (at 1.6 they ran 30 cm into it)
+  for (const s of [-3.9, -2.15, 2.15, 3.9]) F.terminal(b, c[0] + dir[0] * s - nx * 0.3, Y, c[2] + dir[1] * s - nz * 0.3, face, [s < 0 ? 'mimic' : 'thermal', 'hullDT'], { chair: s === 2.15 ? 'tipped' : 'pushed' });
   {
     const p = new Prop();
     p.add('hullDark', at(cbox(2.2, 1.0, 1.2, 0.05), 0, 0.5, 0)); p.add('castIron3', at(cbox(2.3, 0.08, 1.3, 0.02), 0, 1.04, -0.05, -0.25));
@@ -377,3 +378,46 @@ function buildControl(b: LevelBuilder) {
   snd(b, 'terminal', [c[0], Y + 1.2, c[2]]); snd(b, 'buzz', [c[0], Y + 4.6, c[2]]);
   void rect;
 }
+
+/**
+ * The electrode regulation pulpit: where an operator stood to trim the three electrodes during a melt. A plinth with a
+ * hazard edge, a cabinet with a sloped control desk (a raise/lower lever per electrode, lit push-buttons, three arc
+ * ammeters, a key switch and a mushroom stop), a twin-post stand carrying the big mimic screen of the electrode rig
+ * and its clamps under a sun hood, a fixed stool, and a cable tray across to the mast platform. It faces west: you
+ * see it as you come into the hall, the masts behind it. Frosted with the rest of the hall until the furnace lights.
+ */
+function electrodePulpit(b: LevelBuilder, x: number, z: number) {
+  const p = new Prop(), yaw = Math.PI / 2; // local -z (the operator's side) faces west
+  p.add('castIron2', at(cbox(2.3, 0.12, 1.7, 0.02), 0, 0.06, 0.15));
+  p.add('hazard', at(cbox(2.32, 0.04, 0.12, 0.005), 0, 0.1, -0.66));
+  p.add('hullDark', at(cbox(1.9, 0.82, 0.7, 0.03), 0, 0.53, 0.2)); // the cabinet
+  for (const sx of [-0.62, 0, 0.62]) p.add('steel', at(cbox(0.56, 0.6, 0.02, 0.006), sx, 0.5, -0.155), at(cbox(0.03, 0.12, 0.03, 0.006), sx + 0.22, 0.55, -0.17));
+  p.add('castIron3', at(cbox(1.96, 0.06, 0.82, 0.015), 0, 0.98, 0.12, -0.32)); // the sloped desk
+  // per electrode: an ammeter above, its raise/lower lever below, a row of three lit buttons
+  for (const [i, sx] of [-0.6, 0, 0.6].entries()) {
+    p.add('robotDark', at(cyl(0.11, 0.04, 20), sx, 1.06, 0.3, Math.PI / 2 - 0.32), at(cyl(0.12, 0.02, 20), sx, 1.06, 0.31, Math.PI / 2 - 0.32));
+    p.add('emi_e8f0ff_0.9', at(cyl(0.095, 0.005, 20), sx, 1.075, 0.275, Math.PI / 2 - 0.32)); // the dial face
+    p.add('robotDark', at(cbox(0.006, 0.08, 0.004, 0.001), sx + 0.02, 1.09, 0.262, -0.32, 0, -0.6 + i * 0.5)); // the needle
+    p.add('steel', at(cbox(0.06, 0.02, 0.2, 0.005), sx, 0.99, -0.02, -0.32)); p.add('steel', rod([sx, 1.0, -0.04], [sx, 1.17, -0.08], 0.014, 6));
+    p.add('emi_ff3020_1.6', at(sphere(0.035, 10, 8), sx, 1.18, -0.085));
+    for (let k = 0; k < 3; k++) p.add((['emi_30ff70_2', 'emi_ffb020_2', 'emi_5fe3f0_1.6'] as const)[k]!, at(cyl(0.022, 0.02, 10), sx - 0.12 + k * 0.12, 0.965, -0.17, -0.32));
+  }
+  p.add('emi_ff2b1a_2', at(cyl(0.06, 0.05, 16), 0.88, 0.97, -0.16, -0.32)); p.add('paintYellow2', at(cyl(0.08, 0.02, 16), 0.88, 0.945, -0.16, -0.32)); // the stop
+  p.add('steel', at(cyl(0.025, 0.03, 10), -0.88, 0.96, -0.16, -0.32), at(cbox(0.012, 0.02, 0.05, 0.002), -0.88, 0.985, -0.16, -0.32)); // the key
+  // the mimic stand: twin posts, a cross-head, the hood
+  for (const sx of [-0.62, 0.62]) p.add('paintYellow2', at(cbox(0.1, 1.3, 0.1, 0.015), sx, 1.55, 0.52));
+  p.add('hullDark', at(cbox(1.5, 0.1, 0.14, 0.015), 0, 2.25, 0.5), at(cbox(1.56, 0.04, 0.42, 0.01), 0, 2.42, 0.34, 0.25));
+  p.add('robotDark', at(cbox(1.42, 0.98, 0.1, 0.02), 0, 1.72, 0.48)); // the screen housing
+  // conduit down the back into the floor, a cable tray to the mast platform
+  p.add('pipe', rod([0.75, 0.9, 0.58], [0.75, 0.12, 0.58], 0.05, 8), rod([-0.75, 2.2, 0.6], [-0.75, 0.12, 0.6], 0.04, 8));
+  p.add('steel', at(cbox(0.4, 0.08, 1.4, 0.01), 0.75, 0.04, 1.3)); p.add('rubber', at(cbox(0.3, 0.06, 1.4, 0.02), 0.75, 0.09, 1.3));
+  p.solid([0, 0.5, 0.2], [0.98, 0.5, 0.42]); p.solid([0, 1.72, 0.48], [0.76, 0.6, 0.08]);
+  p.tint('~f').place(b, x, 0, z, yaw);
+  // the screen on the stand (front face 0.05 out of the housing toward the operator), the stool, a lamp
+  const lx = (lz: number) => x + lz; // local z maps to world +x at this yaw
+  F.wallScreen(b, lx(0.42), 1.72, z, yaw, 'mimic', 1.3); // faces west, with the operator
+  F.chair(b, x - 1.05, 0.12, z + 0.3, -yaw); // backrest to the west: the operator faces the desk
+  b.lamp([x - 0.6, 2.2, z], 0x9fe8ff, 3, 4, { flicker: 'hum', seed: 5 });
+  F.sign(b, x, 0.6, z + 0.96, Math.PI, 'highVolt', 0.6);
+}
+

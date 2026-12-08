@@ -53,6 +53,10 @@ type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y
 export class LevelBuilder {
   private geos = new Map<string, THREE.BufferGeometry[]>();
   emissive = new Map<string, THREE.MeshStandardMaterial>();
+  /** level-made variants of shared materials (name -> base + how to make it), resolved when the level is built */
+  private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
+  /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
+  derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
   data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
@@ -216,7 +220,7 @@ export class LevelBuilder {
   private push(mat: string, g: THREE.BufferGeometry) {
     const ng = g.index ? g.toNonIndexed() : g;
     if (!ng.getAttribute('uv')) throw new Error('uv');
-    for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv'].includes(k)) ng.deleteAttribute(k);
+    for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) ng.deleteAttribute(k);
     if (!this.geos.has(mat)) this.geos.set(mat, []);
     this.geos.get(mat)!.push(ng);
   }
@@ -687,13 +691,14 @@ export class LevelBuilder {
    */
   cell = 32;
   /** materials a level asks for that the shared set may not have generated yet */
-  materialNames() { return [...this.geos.keys()]; }
+  materialNames() { return [...this.geos.keys(), ...[...this.derived.values()].map((d) => d.base)]; }
 
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
     const pvs = this.data.zones.some((z) => z.sees);
     for (const [mat, list] of this.geos) {
-      const m = materials[mat] ?? this.emissive.get(mat);
+      const d = this.derived.get(mat);
+      const m = materials[mat] ?? this.emissive.get(mat) ?? (d && materials[d.base] ? (materials[mat] = d.make(materials[d.base] as THREE.MeshStandardMaterial)) : undefined);
       if (!m) throw new Error('missing material ' + mat);
       let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
       const buckets = new Map<string, THREE.BufferGeometry[]>();
