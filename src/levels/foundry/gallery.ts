@@ -10,7 +10,7 @@ import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { GALLERY as GL, arcPt } from './layout';
 import { door, snd, slab, arc } from './kit';
-import { ingotRack, bundle, bridgeCrane, hookBlock, chain, stair, drum, main, valve, along } from './props';
+import { ingotRack, bundle, bridgeCrane, hookBlock, chain, stair, drum, main, valve, along, zcyl } from './props';
 
 const RI = GL.R - GL.W / 2, RO = GL.R + GL.W / 2;
 /** yaw that turns a prop's local z along the arc's tangent at angle deg (pointing east) */
@@ -81,8 +81,8 @@ export function buildGallery(b: LevelBuilder) {
   {
     main(b, [P(RI + 0.7, GL.A0 + 1, 5.6), P(RI + 0.7, -14, 5.6)], 0.32, { brackets: true });
     main(b, [P(RI + 0.7, -9.6, 5.6), P(RI + 0.7, GL.A1 - 1, 5.6)], 0.32, { brackets: true });
-    b.geo('cladding~c', along(cyl(0.32, 1.6, 20, 0.4), P(RI + 0.7, -14, 5.6), P(RI + 0.7, -12.6, 5.6)));
-    b.geo('ice', along(cyl(0.5, 2.2, 16, 0.38), P(RI + 0.7, -12.6, 5.6), P(RI + 0.7, -9.6, 5.6))); // the rupture, sheathed in ice
+    b.geo('cladding~c', along(zcyl(0.32, 1.6, 20, 0.4), P(RI + 0.7, -14, 5.6), P(RI + 0.7, -12.6, 5.6)));
+    b.geo('ice', along(zcyl(0.5, 2.2, 16, 0.38), P(RI + 0.7, -12.6, 5.6), P(RI + 0.7, -9.6, 5.6))); // the rupture, sheathed in ice
     for (let k = 0; k < 14; k++) { const a = -12.6 + k * 0.22, len = 0.4 + ((k * 37) % 11) * 0.12, t = P(RI + 0.7 + (k % 3) * 0.12, a, 5.2); b.geo('ice', at(cyl(0.04, len, 6, 0.001), t[0], 5.2 - len / 2, t[2], Math.PI)); }
     for (let k = 0; k < 5; k++) { const t = P(RI + 0.8, -12.4 + k * 0.6, 0); b.geo('ice', at(cyl(0.18 - k * 0.02, 5.6 - k * 0.3, 8, 0.32), t[0], 2.8 - k * 0.15, t[2])); } // a frozen cascade down the wall
     const icePoly = [...arc(RI + 0.4, -14.5, -7.5, 8), ...arc(RO - 2.4, -7.5, -14.5, 8)];

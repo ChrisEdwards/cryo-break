@@ -356,6 +356,40 @@ export class LevelBuilder {
     this.geo(key, at(lathe([[r0, 0], [r1, 0], [r1, 0.03], [r0, 0.03]], 48), c[0], c[1], c[2]));
   }
 
+  /**
+   * A Grav-Lift: the launch zone plus its pad. A chamfered steel housing with a hazard collar, eight magnet coil blocks
+   * round a recessed emitter, the field rings glowing in it and a chevron pointing where it throws you. The game adds
+   * the rising motes over it (game.ts). Every pad in every level comes from here, so none is ever invisible.
+   */
+  gravLift(from: V3, to: V3, o: { color?: number; k?: number } = {}) {
+    this.data.lifts.push({ from, to });
+    const [x, y, z] = from, col = o.color ?? 0x5fe3f0, k = o.k ?? 5;
+    const emi = (kk: number) => { const key = `emi_${col.toString(16)}_${kk}`; if (!this.emissive.has(key)) this.emissive.set(key, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: col, emissiveIntensity: kk, roughness: 0.4 })); return key; };
+    // housing: a low chamfered collar you step up onto, the emitter dished into it
+    this.geo('steel', at(lathe([[1.3, 0], [1.3, 0.03], [1.22, 0.09], [1.06, 0.1], [1.02, 0.05], [0, 0.05]], 40), x, y, z));
+    this.geo('hazard', at(lathe([[1.06, 0.1], [1.22, 0.09], [1.22, 0.095], [1.06, 0.105]], 40), x, y + 0.002, z));
+    this.geo('hullDark', at(lathe([[0.98, 0.05], [0.98, 0.06], [0, 0.03]], 40), x, y, z));
+    // coil blocks: eight wound magnets in a ring, each under a steel cap with a lit gap
+    for (let i = 0; i < 8; i++) {
+      const t = (i / 8) * Math.PI * 2 + Math.PI / 8, cx = x + Math.cos(t) * 0.86, cz = z + Math.sin(t) * 0.86, ry = -t + Math.PI / 2;
+      this.geo('pipe', at(cbox(0.3, 0.09, 0.16, 0.02), cx, y + 0.07, cz, 0, ry));
+      this.geo('steel', at(cbox(0.34, 0.025, 0.2, 0.008), cx, y + 0.125, cz, 0, ry));
+      this.geo(emi(k * 0.8), at(cbox(0.24, 0.012, 0.04, 0.004), cx, y + 0.1, cz, 0, ry));
+    }
+    // field rings in the dish
+    for (const [r0, r1, kk] of [[0.62, 0.7, k], [0.4, 0.44, k * 0.7], [0.12, 0.18, k * 1.2]] as const) this.geo(emi(kk), at(lathe([[r0, 0], [r1, 0], [r1, 0.012], [r0, 0.012]], 40), x, y + 0.045, z));
+    // the chevron: which way you'll fly
+    const dx = to[0] - x, dz = to[2] - z;
+    if (Math.hypot(dx, dz) > 0.5) {
+      const ry = Math.atan2(dx, dz);
+      for (const off of [-0.1, 0.12]) for (const s of [-1, 1]) {
+        const g = cbox(0.05, 0.012, 0.24, 0.004); g.rotateY(-s * 0.7); g.translate(s * 0.08, 0, off); // arms meet at the front: a '^' pointing along +z g.rotateY(ry); g.translate(x, y + 0.06, z);
+        this.geo(emi(k * 1.3), g);
+      }
+    }
+    this.lamp([x, y + 0.9, z], col, 4, 5, { flicker: 'breathe', seed: x * 0.13 + z * 0.07 });
+  }
+
   lamp(pos: V3, color: number, intensity: number, dist: number, extra: Partial<LampDef> = {}) {
     this.data.lamps.push({ pos, color, intensity, dist, ...extra });
   }

@@ -788,6 +788,12 @@ export class Game {
       this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 20, 0x5fe3f0, 6);
       for (let i = 0; i < 20; i++) this.fx.glow.spawn(p.pos.clone().add(new THREE.Vector3(rnd(-0.8, 0.8), 0.1, rnd(-0.8, 0.8))), new THREE.Vector3(0, rnd(6, 12), 0), new THREE.Color(0x5fe3f0), 0.1, 0.5, 0, 1);
     }
+    // every pad breathes a slow column of motes, so you can read a Grav-Lift from across the room
+    for (const l of this.level.lifts) {
+      if (Math.abs(l.from[0] - p.pos.x) + Math.abs(l.from[2] - p.pos.z) > 40 || Math.random() > dt * 14) continue;
+      const a = rnd(0, Math.PI * 2), r = rnd(0.1, 0.75);
+      this.fx.glow.spawn(new THREE.Vector3(l.from[0] + Math.cos(a) * r, l.from[1] + 0.1, l.from[2] + Math.sin(a) * r), new THREE.Vector3(0, rnd(1.2, 2.6), 0), new THREE.Color(0x5fe3f0), rnd(0.025, 0.05), rnd(0.9, 1.5), 0, 1);
+    }
     for (const pit of this.level.pits) if (inBox(p.pos, pit.min, pit.max) && !p.dead) {
       p.damage(15); p.teleport(v3(pit.respawn), 0);
       if (!this.flags.has('pit_hint')) { this.flags.add('pit_hint'); this.say('spark', 'Your suit has thrusters. SHIFT to dash — jump, then dash across.', { priority: 'urgent', maxWait: 5, valid: () => !this.flags.has('did_dash') }); }

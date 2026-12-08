@@ -59,7 +59,7 @@ export function buildCasting(b: LevelBuilder) {
   for (const rx of [-76, -36]) {
     b.geo('paintYellow2', ibeam([rx, 13.9, z0 + 1], [rx, 13.9, z1 - 1], 1.2, 0.6));
     b.geo('heatSteel3', at(cbox(0.12, 0.12, z1 - z0 - 2, 0.01), rx, 14.56, (z0 + z1) / 2));
-    for (let z = z0 + 3; z < z1; z += 10) if (!(rx === -36 && z > -44 && z < -26)) b.column(rx, z, 0, 13.3, 0.6, 'hullDark');
+    for (let z = z0 + 5; z < z1; z += 10) if (!(rx === -36 && z > -44 && z < -26)) b.column(rx, z, 0, 13.3, 0.6, 'hullDark'); // first ones clear of the corner catwalk
   }
   const CZ = -22;
   bridgeCrane(40, { trolley: [-6, 8], mat: 'paintYellow' }).tint('~c').place(b, -56, 14.6, CZ, 0);
@@ -79,22 +79,28 @@ export function buildCasting(b: LevelBuilder) {
     b.bulb(cx + 1.75, cy + 1.6, CZ, Math.PI / 2, { intensity: 4, dist: 5, flicker: 'faulty' });
   }
 
-  // catwalk at +6 round the north, west and east walls; stairs up from the floor at both ends; a Grav-Lift to the cab
+  // catwalk at +6 round the west, north and east walls, following the chamfered corners 1.8 m off the wall; stairs up
+  // from the floor at both ends, a Grav-Lift balcony to the crane cab. Railed both sides: the wall side is a 1 m drop
+  // too. The rails open only where a landing or the balcony joins.
   const CW = 6;
-  catwalk(b, [[-81.2, -6], [-81.2, -54.2], [-38, -54.2]], CW, 1.6, { rails: ['l', 'l'], supports: 0 });
-  catwalk(b, [[-18.8, -48], [-18.8, -12]], CW, 1.6, { rails: 'r' });
-  for (let z = -52; z < -6; z += 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), -81.9, CW - 0.35, z, 0, 0)); // wall brackets
-  for (let x = -76; x < -38; x += 6) b.geo('hullDark', at(cbox(0.2, 0.2, 1.4, 0.02), x, CW - 0.35, -54.9));
+  catwalk(b, [[-81.2, -6], [-81.2, -48.26], [-75.26, -54.2], [-22.74, -54.2], [-18.8, -50.26], [-18.8, -12]], CW, 1.6, {
+    rails: 'lr', supports: 0, ends: true,
+    gaps: [{ at: [-80.4, -21.5], w: 2 }, { at: [-80.4, -30], w: 3 }, { at: [-19.6, -23], w: 2 }],
+  });
+  for (let z = -46; z < -6; z += 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), -81.9, CW - 0.35, z, 0, 0)); // wall brackets
+  for (let x = -72; x < -24; x += 6) b.geo('hullDark', at(cbox(0.2, 0.2, 1.4, 0.02), x, CW - 0.35, -54.9));
   for (let z = -46; z < -12; z += 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), -18.1, CW - 0.35, z));
-  stair(b, [-78.6, 0, -6.5], [-78.6, CW, -20.5], 1.6, { rails: 'r' });
-  stair(b, [-21.4, 0, -8], [-21.4, CW, -22], 1.6, { rails: 'l' });
-  b.box([-80.4, CW - 0.2, -22.5], [-77.4, CW, -20.5], 'grate'); b.box([-22.6, CW - 0.2, -24], [-18, CW, -22], 'grate');
+  // stairs: railed both sides, their top landings railed round the open edges
+  stair(b, [-78.6, 0, -6.5], [-78.6, CW, -20.5], 1.6, { rails: 'lr' });
+  stair(b, [-21.4, 0, -8], [-21.4, CW, -22], 1.6, { rails: 'lr' });
+  b.box([-80.4, CW - 0.2, -22.5], [-77.4, CW, -20.5], 'grate'); b.box([-22.6, CW - 0.2, -24], [-19.6, CW, -22], 'grate');
+  railing(b, [-80.4, CW, -22.5], [-77.4, CW, -22.5]); railing(b, [-77.4, CW, -22.5], [-77.4, CW, -20.5]); railing(b, [-77.4, CW, -20.5], [-77.8, CW, -20.5]); railing(b, [-80.4, CW, -20.5], [-79.4, CW, -20.5]);
+  railing(b, [-22.6, CW, -24], [-19.6, CW, -24]); railing(b, [-22.6, CW, -24], [-22.6, CW, -22]); railing(b, [-22.6, CW, -22], [-22.2, CW, -22]); railing(b, [-20.6, CW, -22], [-19.6, CW, -22]);
   {
-    const L: V3 = [-79.6, CW, -30];
-    b.box([L[0] - 1.6, CW - 0.2, L[2] - 1.6], [L[0] + 1.6, CW, L[2] + 1.6], 'grate'); // the lift balcony
-    D.lifts.push({ from: L, to: [-75, 16.3, CZ - 0.4] });
-    b.lathe([L[0], CW, L[2]], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel');
-    b.glowRing([L[0], CW + 0.08, L[2]], 0.55, 0.85, 0x5fe3f0, 3); b.glowRing([L[0], CW + 0.08, L[2]], 0.2, 0.3, 0x5fe3f0, 3);
+    const L: V3 = [-78.8, CW, -30]; // the pad stands clear of the catwalk: walking past never launches you
+    b.box([-80.4, CW - 0.2, L[2] - 1.6], [L[0] + 1.6, CW, L[2] + 1.6], 'grate'); // the lift balcony, off the catwalk
+    railing(b, [L[0] + 1.6, CW, L[2] - 1.6], [L[0] + 1.6, CW, L[2] + 1.6]); railing(b, [-80.4, CW, L[2] - 1.6], [L[0] + 1.6, CW, L[2] - 1.6]); railing(b, [-80.4, CW, L[2] + 1.6], [L[0] + 1.6, CW, L[2] + 1.6]);
+    b.gravLift(L, [-75, 16.3, CZ - 0.4]);
   }
 
   // the mould line down the east side, the ladle route across the floor with its rails and a slag pot
@@ -111,8 +117,13 @@ export function buildCasting(b: LevelBuilder) {
   for (const [x, z, r] of [[-64, -26, 2.2], [-41, -48, 1.6], [-27, -1, 1.4]] as const) b.solid('sand', at(lathe([[r, 0], [r * 0.85, 0.35], [r * 0.5, 0.75], [0, 0.95]], 16), x, 0, z), 'hull');
   drum('castIron2', false).place(b, -80.8, 0, -2.5, 0); drum('paintYellow2', true).place(b, -79.5, 0, -1.8, 0.7); drum('deckPaint', false).place(b, -22, 0, -50, 0);
   mcc(4, false).tint('~c').place(b, -18.7, 0, -30, -Math.PI / 2);
-  main(b, [[-81.8, 9.5, 2], [-81.8, 9.5, -53], [-20, 9.5, -55.2]], 0.35, {});
-  valve(0.3).place(b, -81.6, 1.5, -46, Math.PI / 2);
+  // the cooling main hugs the walls 0.8 m out, round the chamfered corner, and dives into the north wall
+  main(b, [[-82.2, 9.5, 2], [-82.2, 9.5, -48.66], [-75.66, 9.5, -55.2], [-24, 9.5, -55.2], [-24, 9.5, -56.6]], 0.35, {});
+  // its drain-down: a branch from the main to an isolation valve at hand height, then into the floor; wheel to the room
+  main(b, [[-82.2, 9.4, -47.2], [-82.2, 1.5, -47.2], [-82.2, 1.5, -44.8], [-82.2, -0.2, -44.8]], 0.12, { mat: 'pipe' });
+  valve(0.3).place(b, -82.2, 1.5, -46, -Math.PI / 2);
+  for (const y of [3.2, 8.2]) { b.geo('hullDark', at(cbox(0.8, 0.12, 0.3, 0.02), -82.6, y, -47.2)); b.geo('hullDark', at(cbox(0.04, 0.3, 0.34, 0.01), -82.98, y, -47.2)); }
+  b.geo('castIron3', at(cyl(0.3, 0.05, 18), -82.2, 0.02, -44.8));
   // decals: a big oil-and-scale field round the pits, scorch where the ladles poured
   for (const [x, z, k, s, r] of [[-63, -28, 'decalOil', 4, 0.3], [-39, -24, 'decalScuff', 5, 1.2], [-52, -12, 'decalOil', 3, 2], [-70, -6, 'decalLeak', 3, 0.6], [-30, -40, 'decalScuff', 4, 0.2]] as const) b.decal(k, [x, 0.012, z], 'y', s, s * 0.8, r);
 

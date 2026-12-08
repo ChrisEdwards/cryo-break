@@ -232,7 +232,7 @@ export function buildLevel1(b: LevelBuilder) {
   for (let x = -15; x <= 15; x += 10) { b.column(x, -62.5, 0, 5.7, 0.5, 'steel', Math.PI / 2); b.column(x, -99.5, 0, 5.7, 0.5, 'steel', Math.PI / 2); }
   b.ramp([-15.25, 0, -77], [-15.25, 6, -64], 2.5, 'grate'); b.ramp([15.25, 0, -77], [15.25, 6, -64], 2.5, 'grate');
   // grav lifts (deck -> side catwalks, dais -> north catwalk)
-  const lift = (from: V3, to: V3) => { D.lifts.push({ from, to }); const y = from[1]; b.lathe([from[0], y, from[2]], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel'); b.glowRing([from[0], y + 0.08, from[2]], 0.55, 0.85, CY, dim(5)); b.glowRing([from[0], y + 0.08, from[2]], 0.2, 0.3, CY, dim(5)); };
+  const lift = (from: V3, to: V3) => b.gravLift(from, to, { color: CY, k: dim(5) });
   lift([-13, 0, -88], [-18.5, 6, -88]); lift([13, 0, -88], [18.5, 6, -88]); lift([-6, 1.2, -96.6], [-6, 6, -99.5]); lift([6, 1.2, -96.6], [6, 6, -99.5]);
   // status boards: HALCYON over the exit, resident grids on the side walls
   D.screens.push({ kind: 'halcyon', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
@@ -366,8 +366,7 @@ export function buildLevel1(b: LevelBuilder) {
   }
   for (const x of [31, 37]) b.box([x - 0.2, 9.4, -94], [x + 0.2, 9.8, -68], 'steel', false);
   // platforming route to the amber card: lift -> pod tops -> crane platform
-  D.lifts.push({ from: [24.5, 0, -91], to: [28.5, 4.4, -91] });
-  b.lathe([24.5, 0, -91], [[1.15, 0], [1.15, 0.06], [1.05, 0.12], [0.9, 0.12], [0.88, 0.08], [0, 0.08]], 'steel'); b.glowRing([24.5, 0.08, -91], 0.55, 0.85, CY, 5); b.glowRing([24.5, 0.08, -91], 0.2, 0.3, CY, 5);
+  b.gravLift([24.5, 0, -91], [28.5, 4.4, -91], { color: CY });
   b.box([27.5, 3.9, -92], [29.5, 4.4, -90], 'hullDark', true, 0.05);
   b.box([30.8, 4.7, -91.8], [32.4, 5.1, -90.2], 'ice', true, 0.05);
   b.box([33.8, 5.5, -92.2], [36.2, 5.8, -89.8], 'grate'); b.box([34.9, 5.8, -91.1], [35.1, 9.8, -90.9], 'steel', false);

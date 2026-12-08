@@ -2,7 +2,7 @@
 // quench-water channel down its middle (frozen for eleven years; once the furnace runs the ice cracks and smokes),
 // pumps, valve manifolds, pipe racks overhead. At the end, the freight shaft: a 12 x 10 m platform under a heavy
 // headframe, its plate reading LOWER DECKS. The platform itself is a live object (./script.ts lowers it).
-import { at, cbox, cyl, rod } from '../../render/models';
+import { at, cbox, cyl } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import * as F from '../../game/furniture';
 import type { LevelBuilder } from '../../game/level';
@@ -59,7 +59,7 @@ export function buildQuench(b: LevelBuilder) {
   snd(b, 'fan', [-40, 4.5, -165], [16, 4.5, -155]);
 
   // ---------------- I. HEAVY FREIGHT LIFT ----------------
-  D.zones.push({ id: 'I', sees: ['H'], name: 'HEAVY FREIGHT LIFT', min: [18.2, -2, -166], max: [34, 18, -148], reverb: 'hall', fog: 0x16120e, fogDensity: 0.03, checkpoint: [21, 0, -158], yaw: -Math.PI / 2, exposure: 1.2, sky: 0xffc890, ground: 0x201610, amb: 0.5 });
+  D.zones.push({ id: 'I', sees: ['H'], name: 'HEAVY FREIGHT LIFT', min: [18.2, -2, -166], max: [34, 18, -148], reverb: 'hall', fog: 0x16120e, fogDensity: 0.03, checkpoint: [19.4, 0, -158], yaw: -Math.PI / 2, exposure: 1.2, sky: 0xffc890, ground: 0x201610, amb: 0.5 });
   // the shaft: tall walls dropping away into the dark below the platform
   b.shell([[18, -147.5], [33.5, -147.5], [33.5, -168.5], [18, -168.5]], 0, {
     wall: 'concrete', floor: 'checker', ceil: 'hullDark', ceilAt: () => 16, noFloor: true, wallY0: -30, ribs: 3.5, panels: ['castIron2', 'brick3'], stains: 8,
@@ -71,14 +71,13 @@ export function buildQuench(b: LevelBuilder) {
   for (const x of [20.6, 32.6]) for (const z of [-166.4, -149.6]) b.column(x, z, -30, 15.6, 0.5, 'paintYellow2');
   for (const z of [-166.4, -149.6]) b.geo('paintYellow2', ibeam([20.2, 14.6, z], [33, 14.6, z], 0.8, 0.4));
   b.geo('paintYellow2', ibeam([26.6, 14.6, -167], [26.6, 14.6, -149], 0.8, 0.4));
-  for (const [x, z] of [[24, -162], [29, -162], [24, -154], [29, -154]]) { b.geo('castIron3', at(cyl(0.9, 0.3, 28), x, 13.6, z, 0, 0, Math.PI / 2)); b.geo('chain', rod([x, 12.7, z], [x, 3.3, z], 0.04, 6)); }
+  for (const [x, z] of [[24, -162], [29, -162], [24, -154], [29, -154]]) b.geo('castIron3', at(cyl(0.9, 0.3, 28), x, 13.6, z, 0, 0, Math.PI / 2)); // sheaves (the ropes are the platform's: ./freight.ts)
   // what you see down the gap: the shaft wall's lit rungs fading into the depth
   for (let y = -3; y > -30; y -= 4) b.strip([33.4, y, -162], [33.5, y + 0.12, -154], 0xff8a30, 1.4);
   F.sign(b, 26.6, 4.6, -147.52, Math.PI, 'lowerDecks', 2.2);
   b.highbay(26.6, 16, -158, 2.5, { color: LIGHT.sodium, intensity: 240, angle: 0.62, beam: 0.15, flicker: 'hum' });
   b.wallpack(33.48, 6, -158, Math.PI / 2, { intensity: 9, dist: 10 });
   snd(b, 'transformer', [26.6, 13, -158]); snd(b, 'fan', [33, 10, -150]);
-  // the platform's collider (the live platform model and its descent are the script's)
-  b.physics_box([FR.cx, FR.y - 0.15, FR.cz], [FR.hx, 0.15, FR.hz]);
+  // the platform itself is live (./freight.ts): built and run by the script
   D.triggers.push({ id: 'exit', min: [21.5, -0.5, -162.5], max: [31.5, 3, -153.5], once: true });
 }

@@ -185,10 +185,20 @@ export function buildHall(b: LevelBuilder) {
   }
 
   // ---------------- the ring catwalks: +7 all the way round bar the charging bay, +14 round the north and east
-  const R1: [number, number][] = ring(328, 652 - 360 + 360 - 0, 1.7); // 328 -> 652 (= 292), counter-clockwise past north and west
-  catwalk(b, R1, HALL.ring1, 1.6, { rails: 'r', deck: 'grate~f', mat: 'hullDark~f' });
+  // Railed both sides ('l' = the wall side, 'r' = the hall side): the hall side opens only where a stair or the
+  // Grav-Lift deck comes in, the wall side only at the control-room door and the breakers' service landings
+  const near = (d: number, list: number[], half: number) => list.some((c) => Math.abs(((d - c + 540) % 360) - 180) < half);
+  const ringRails = (d0: number, d1: number, open: { hall: number[]; wall: number[] }, n: number) => Array.from({ length: n }, (_, i) => {
+    const dm = d0 + ((d1 - d0) * (i + 0.5)) / n;
+    return (near(dm, open.wall, 2.5) ? '' : 'l') + (near(dm, open.hall, 2.5) ? '' : 'r');
+  });
+  const STAIRS = [262, 128], DECK = [154, 158], CTRL_DOOR = [57, 61];
+  const R1: [number, number][] = ring(328, 652, 1.7); // 328 -> 652 (= 292), counter-clockwise past north and west
+  catwalk(b, R1, HALL.ring1, 1.6, { rails: ringRails(328, 652, { hall: [...STAIRS, ...DECK], wall: [170, 174] }, R1.length - 1), deck: 'grate~f', mat: 'hullDark~f' });
   const R2: [number, number][] = ring(-32, 172, 1.7);
-  catwalk(b, R2, HALL.ring2, 1.6, { rails: R2.map((_, i) => { const dm = -32 + ((172 + 32) * (i + 0.5)) / (R2.length - 1); return dm > CONTROL.deg1 - 7 && dm < CONTROL.deg1 + 1 ? '' : 'r'; }), deck: 'grate~f', mat: 'hullDark~f' });
+  catwalk(b, R2, HALL.ring2, 1.6, { rails: ringRails(-32, 172, { hall: [], wall: [...CTRL_DOOR, 70] }, R2.length - 1), deck: 'grate~f', mat: 'hullDark~f' });
+  // the breakers' service landings: grating from the walkway to the wall, so the gap the wall rail leaves is floored
+  for (const [d, y] of [[172, HALL.ring1], [70, HALL.ring2]] as const) slab(b, [hallPt(d - 4, 0), hallPt(d + 4, 0), hallPt(d + 4, 1), hallPt(d - 4, 1)], y, 'grate~f', { thick: 0.12 });
   // wall brackets under both rings, and end rails
   for (const [y, d0, d1] of [[HALL.ring1, 330, 650], [HALL.ring2, -30, 170]] as const) for (let d = d0; d <= d1; d += 9) {
     if (d > CONTROL.deg0 - 2 && d < CONTROL.deg1 + 2) continue;
@@ -197,7 +207,8 @@ export function buildHall(b: LevelBuilder) {
   }
   for (const [y, d] of [[HALL.ring1, 328], [HALL.ring1, 292], [HALL.ring2, -32], [HALL.ring2, 172]] as const) { const [ax, az] = hallPt(d, 0.9), [cx, cz] = hallPt(d, 2.5); railing(b, [ax, y, az], [cx, y, cz]); }
   // stairs up to +7 (south and north-west), radial from the floor
-  for (const d of [262, 118]) {
+  // (the north-west one stands at 128: at 118 its foot was in the slag pit's guard rail)
+  for (const d of STAIRS) {
     const [tx, tz] = hallPt(d, 2.55), [bx, bz] = hallPt(d, 13.2);
     stair(b, [bx, 0, bz], [tx, HALL.ring1, tz], 1.6, { rails: 'lr', mat: 'paintYellow2~f' });
     const n = 4; for (let i = 1; i < n; i++) { const t = i / n; b.column(bx + (tx - bx) * t, bz + (tz - bz) * t, 0, HALL.ring1 * t - 0.4, 0.2, 'hullDark~f'); }
@@ -209,11 +220,11 @@ export function buildHall(b: LevelBuilder) {
     slab(b, [[ax, az], [bx2, bz2], [cx, cz], [dx, dz]], HALL.ring1, 'grate~f', { thick: 0.12 });
     railing(b, [bx2, HALL.ring1, bz2], [cx, HALL.ring1, cz]); railing(b, [cx, HALL.ring1, cz], [dx, HALL.ring1, dz]); railing(b, [dx, HALL.ring1, dz], [ax, HALL.ring1, az]);
     b.geo('hullDark~f', bar([ax, HALL.ring1 - 0.2, az], [dx, HALL.ring1 - 0.2, dz], 0.2, 0.3)); b.geo('hullDark~f', bar([bx2, HALL.ring1 - 0.2, bz2], [cx, HALL.ring1 - 0.2, cz], 0.2, 0.3));
-    D.lifts.push({ from: [px, HALL.ring1, pz], to: [lx, HALL.ring2 + 0.1, lz] });
+    b.gravLift([px, HALL.ring1, pz], [lx, HALL.ring2 + 0.1, lz]);
   }
 
   // ---------------- dressing on the floor: pumps and valves by the mains, gas cages, drums, an MCC run, signage
-  for (const d of [126, 200, 248, 352]) { const [x, z] = hallPt(d, 2.2); pump().tint('~f').place(b, x, 0, z, hallInYaw(d)); }
+  for (const d of [137, 200, 248, 352]) { const [x, z] = hallPt(d, 2.2); pump().tint('~f').place(b, x, 0, z, hallInYaw(d)); }
   for (const d of [140, 222, 278, 8]) { const [x, z] = hallPt(d, 0.7); valve(0.4, '~f').place(b, x, 1.5, z, hallInYaw(d)); }
   { const [x, z] = hallPt(110, 2.6); gasCage(5).place(b, x, 0, z, hallInYaw(110)); }
   { const [x, z] = hallPt(232, 3.5); drum('castIron2', true).place(b, x, 0, z, 0.3); drum('paintYellow2', false).place(b, x + 1.4, 0, z - 0.6, 0); }

@@ -24,6 +24,7 @@ import { Strike, strikeDue } from '../../game/strike';
 import { CAR, BREAKERS, CHARGING as CB, FURNACE as FU, MAINS, BREACH, HALL, hallPt, hallInYaw, inHall, CONTROL, FREIGHT } from './layout';
 import { electrodeRig, breakerCabinet, breakerLever, chargingLeaf, ELECTRODES, RIG } from './furnace';
 import { BREACH_CELLS, dome } from './hall';
+import { FreightLift } from './freight';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
@@ -44,6 +45,7 @@ export class Foundry implements LevelScript {
   /** arrival: seconds since start, -1 once you've stepped out */
   private arriveT = -1;
   car!: LiftCar;
+  freight!: FreightLift;
   private gateBlock: import('@dimforge/rapier3d-compat').Collider | null = null;
   // the furnace hall
   private breakers: Breaker[] = [];
@@ -82,6 +84,7 @@ export class Foundry implements LevelScript {
     this.gateBlock = box([CAR.x - 2.55, CAR.y + 1.3, CAR.z], [0.06, 1.3, 1.7]);
     this.buildHallSet();
     this.buildCameo();
+    this.freight = new FreightLift(g);
   }
 
   // ------------------------------------------------------------------ the cameo
@@ -450,9 +453,9 @@ export class Foundry implements LevelScript {
   private exitTick(dt: number) {
     if (this.exitT < 0) return;
     const g = this.g; this.exitT += dt;
-    // the freight platform starts down: the deck drops away under you, then black
-    g.player.wind.set(0, -1.2 * Math.min(1, this.exitT), 0);
-    if (this.exitT > 2.2 && this.fadeOut < 0 && !g.finished) { g.inputEnabled = false; g.stats.end = g.time.now; this.fadeOut = 0; }
+    // the gate drops, the brake lets go, the platform sinks down the shaft with you on it, then black
+    this.freight.update(dt);
+    if (this.exitT > 4.2 && this.fadeOut < 0 && !g.finished) { g.inputEnabled = false; g.stats.end = g.time.now; this.fadeOut = 0; }
   }
 
   onEmit(id: string): boolean | void {
@@ -464,7 +467,7 @@ export class Foundry implements LevelScript {
     }
     if (id === 'exit') {
       if (!g.flags.has('titan_dead')) return false;
-      audio.play('lift_start', { pos: v3([FREIGHT.cx, 1, FREIGHT.cz]) }); g.fx.addTrauma(0.3); this.exitT = 0;
+      audio.play('lift_start', { pos: v3([FREIGHT.cx, 1, FREIGHT.cz]) }); g.fx.addTrauma(0.3); this.exitT = 0; this.freight.go();
       // LINE TODO (spark): going down: lower decks
     }
   }

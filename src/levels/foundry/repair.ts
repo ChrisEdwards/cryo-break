@@ -7,7 +7,8 @@ import { at, cbox, cyl, rod } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import * as F from '../../game/furniture';
 import { Prop } from '../../game/furniture';
-import type { LevelBuilder, V3 } from '../../game/level';
+import * as THREE from 'three';
+import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import { REPAIR as R, CRIB } from './layout';
 import { door, snd, rect, slab } from './kit';
 import { weldArm, toolCage, gasCage, catwalk, railing, drum, mcc, ibeam, hoseReel, fabCradle, chassis, bundle, skip, main } from './props';
@@ -56,7 +57,7 @@ export function buildRepair(b: LevelBuilder) {
     b.box([x - 0.8, 0, z - 0.8], [x + 0.8, 0.35, z + 0.8], 'castIron', true, 0.03);
     weldArm(pose).tint('~c').place(b, x, 0.35, z, 0);
     b.box([x - 0.9, 0.35, z - 0.9], [x + 0.9, 0.36, z + 0.9], 'hazard', false);
-    mcc(1, k % 3 !== 1).place(b, MID + s * 5.9, 0, z + 1.6, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    mcc(1, k % 3 !== 1).place(b, MID + s * 5.9, 0, z + 1.6, s > 0 ? Math.PI / 2 : -Math.PI / 2); // lamps and gauge to the aisle
     b.geo('rubber', rod([MID + s * 5.8, 2.6, z + 1.6], [x, 0.9, z + 0.3], 0.03, 6));
   }
   // side aisles: parts racks, spare panels leaning on the walls, skips of scrap plating
@@ -68,8 +69,11 @@ export function buildRepair(b: LevelBuilder) {
   F.sign(b, MID, 5.2, R.z1 - 0.03, Math.PI, 'repairLine', 2.4); F.sign(b, R.x1 - 0.03, 2.8, -28, -Math.PI / 2, 'hotWork', 1.1);
   F.wallScreen(b, MID - 4, 3.2, R.z0 + 0.05, 0, 'qa', 1.4); F.sign(b, MID + 4, 3.2, R.z0 + 0.03, 0, 'ppe', 1.1);
   // a gallery along the west wall at +6 for a flanking route (Torches below, you above)
-  catwalk(b, [[R.x0 + 0.9, -20], [R.x0 + 0.9, -96]], 6, 1.6, { rails: 'r' });
-  for (let z = -22; z > -96; z -= 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), R.x0 + 0.5, 5.65, z));
+  // the ramp at the north end climbs to the gallery's end (the gallery stops where the ramp arrives), railed on the aisle
+  // side; the wall side is flush to the brick
+  catwalk(b, [[R.x0 + 0.9, -20], [R.x0 + 0.9, -86]], 6, 1.6, { rails: 'l' });
+  railing(b, [R.x0 + 0.1, 6, -20], [R.x0 + 1.7, 6, -20]);
+  for (let z = -22; z > -86; z -= 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), R.x0 + 0.5, 5.65, z));
   b.ramp([R.x0 + 0.9, 0, -97], [R.x0 + 0.9, 6, -86], 1.6, 'grate', 0.3, { pos: 0, neg: 0 });
 
   // secret S3: one hook carries a loader's chest casing, hung low over the south aisle. Jump into it from the plinth
@@ -105,7 +109,8 @@ export function buildRepair(b: LevelBuilder) {
   {
     const qx0 = R.x1, qx1 = -64, qz0 = -101, qz1 = -89;
     D.zones.push({ id: 'Q', sees: ['D'], name: 'QA TEST BAY', min: [qx0 + 0.2, -1, qz0], max: [qx1, 8, qz1], reverb: 'ward', fog: 0x141820, fogDensity: 0.02, checkpoint: [-83, 0, -95], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xc8d4e4, ground: 0x24262a, amb: 0.6 });
-    b.shell([[qx0, qz1], [qx1 + 3, qz1], [qx1, qz1 - 3], [qx1, qz0 + 3], [qx1 + 3, qz0], [qx0, qz0]], 0, {
+    const qPoly: [number, number][] = [[qx0, qz1], [qx1 - 3, qz1], [qx1, qz1 - 3], [qx1, qz0 + 3], [qx1 - 3, qz0], [qx0, qz0]];
+    b.shell(qPoly, 0, {
       wall: 'concrete', floor: 'concreteScorch2', ceil: 'hullDark', ceilAt: (x: number) => (x < -78 ? 5.5 : 7), ribs: 4, panels: ['padded', 'castIron2', 'padded'], wainscot: 'brick3', stains: 10,
       open: [{ at: [qx0, -95], w: 6, h: 4.5 }],
     });
@@ -120,11 +125,11 @@ export function buildRepair(b: LevelBuilder) {
     p.place(b, -82, 0, -95, 0);
     D.pickups.push({ kind: 'nova', pos: [-82, 1.55, -95] }, { kind: 'shells', pos: [-81.2, 0.5, -98.6], amount: 6 }, { kind: 'shells', pos: [-82.8, 0.5, -98.6], amount: 6 });
     // the range: a berm of sand at the far end, target frames, distance boards, a lane line
-    for (const [x, z] of [[-72, -92.5], [-69, -97], [-66.5, -93.5]] as const) {
+    for (const [x, z] of [[-73, -92.5], [-70.6, -97], [-69.3, -93.5]] as const) { // in front of the berm's toe
       b.box([x - 0.08, 0, z - 0.6], [x + 0.08, 1.6, z - 0.5], 'steel'); b.box([x - 0.08, 0, z + 0.5], [x + 0.08, 1.6, z + 0.6], 'steel');
       D.fracts.push({ id: `qaTarget${x}`, min: [x - 0.1, 0.5, z - 0.5], max: [x + 0.1, 2.2, z + 0.5], kind: 'panel', hp: 25 });
     }
-    b.solid('sand', at(cbox(3, 2.2, 11, 0.6), -65.6, 1.1, -95), 'hull');
+    rangeBerm(b, qPoly, qx1, qz0, qz1);
     for (const x of [-79, -74, -69]) b.box([x - 0.04, 0, -100.9], [x + 0.04, 0.01, -89.1], 'paintYellow', false);
     // the supervisor's desk with the amber card, and a terminal logging the proof shots
     F.terminal(b, -84.6, 0, -99.6, Math.PI, ['qa', 'shift'], { chair: 'tipped' });
@@ -168,3 +173,46 @@ export function buildRepair(b: LevelBuilder) {
   D.canisters.push([MID - 1.5, 0, -46], [MID + 1.5, 0, -68], [R.x1 - 1, 0, -78], [R.x0 + 1.2, 0, -32]);
   void rect; void railing;
 }
+
+/**
+ * The range's bullet trap: sand banked against the end walls at its angle of repose (~35 degrees), crest against the
+ * brick, lumpy, cratered where the proof rounds struck behind each target. A steel kick plate at the toe, an angled
+ * deflector baffle hung over the crest, and a flood grazing the face so its shape reads.
+ */
+function rangeBerm(b: LevelBuilder, poly: [number, number][], xEnd: number, z0: number, z1: number) {
+  const H = 2.7, RUN = 3.9, step = 0.2, x0 = xEnd - 6;
+  // distance to the end walls only (the flat end and its two chamfers)
+  const ends = poly.filter(([x]) => x > xEnd - 3.5);
+  const segs: [[number, number], [number, number]][] = [];
+  for (let i = 0; i < poly.length; i++) { const a = poly[i]!, c = poly[(i + 1) % poly.length]!; if (ends.includes(a) && ends.includes(c)) segs.push([a, c]); }
+  const dist = (x: number, z: number) => Math.min(...segs.map(([a, c]) => { const dx = c[0] - a[0], dz = c[1] - a[1], L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2)); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); }));
+  const craters: [number, number, number][] = [[-64.6, 1.6, -92.6], [-64.6, 1.3, -97.1], [-64.6, 1.9, -93.7], [-64.6, 1.1, -95.4], [-64.6, 2.1, -96.2]];
+  const lump = (x: number, z: number) => Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 3.1 - x * 0.7) * 0.05 + Math.sin(x * 7.9 + z * 5.3) * 0.015;
+  const h = (x: number, z: number) => {
+    const d = dist(x, z), u = Math.max(0, Math.min(1, (d - 0.5) / RUN));
+    let y = H * (1 - u * u * (3 - 2 * u)) * (1 - 0.06 * Math.max(0, 1 - d / 0.5)) - 0.05 + lump(x, z) * (1 - u * 0.4);
+    // each crater: a dished hit in the face at the height the rounds struck it
+    for (const [, cy, cz] of craters) { const ex = xEnd - 0.5 - (H - cy) * (RUN / H) * 0.62; const r2 = ((x - ex) ** 2) + ((z - cz) ** 2); y -= 0.16 * Math.exp(-r2 / 0.09) - 0.05 * Math.exp(-r2 / 0.4); }
+    return y;
+  };
+  const nx = Math.ceil((xEnd - x0) / step), nz = Math.ceil((z1 - z0) / step), pos: number[] = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const xa = x0 + i * step, xb = xa + step, za = z0 + j * step, zb = za + step;
+    if (!insidePoly(poly, (xa + xb) / 2, (za + zb) / 2)) continue;
+    const A = [xa, h(xa, za), za], B = [xb, h(xb, za), za], C = [xb, h(xb, zb), zb], D = [xa, h(xa, zb), zb];
+    if (A[1]! < 0 && B[1]! < 0 && C[1]! < 0 && D[1]! < 0) continue;
+    pos.push(...A, ...D, ...C, ...A, ...C, ...B);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  b.solid('sand', g, 'mesh');
+  // the kick plate along the toe of the flat face, and the baffle: a bolted steel plate angled down over the crest
+  const toe = xEnd - 0.5 - RUN - 0.15;
+  b.box([toe - 0.04, 0, z0 + 3.4], [toe + 0.04, 0.32, z1 - 3.4], 'castIron2', true, 0.01);
+  for (let z = z0 + 3.6; z < z1 - 3.4; z += 0.8) b.geo('steel', at(cyl(0.025, 0.03, 8), toe - 0.05, 0.22, z, 0, 0, Math.PI / 2));
+  const baffle = at(cbox(0.06, 1.6, z1 - z0 - 4.2, 0.01), xEnd - 1.6, 5.6, (z0 + z1) / 2, 0, 0, -0.75);
+  b.geo('castIron2', baffle);
+  for (const z of [z0 + 3, (z0 + z1) / 2, z1 - 3]) b.geo('hullDark', rod([xEnd - 1.2, 6.2, z], [xEnd - 1.2, 7, z], 0.035, 6));
+  b.flood([xEnd - 9, 6.6, (z0 + z1) / 2], [0.85, -0.5, 0], { mount: 7, color: LIGHT.halogen, intensity: 60, angle: 0.5, len: 7, beam: 0.06, flicker: 'hum' });
+}
+

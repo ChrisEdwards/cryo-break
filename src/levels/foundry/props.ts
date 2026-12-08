@@ -21,6 +21,8 @@ export function along(g: G, a: V3, b: V3, roll = 0): G {
   m.setPosition(A.add(B).multiplyScalar(0.5));
   g.applyMatrix4(m); return g;
 }
+/** a cylinder built along local +z, for along() (cyl() stands on y: passed to along() raw it stood every pipe on end) */
+export const zcyl = (r: number, h: number, seg = 16, r2 = r): G => cyl(r, h, seg, r2).rotateX(Math.PI / 2);
 /** rolled-steel I-beam from a to b (web vertical) */
 export function ibeam(a: V3, b: V3, h = 0.4, w = 0.22, tf = 0.035, tw = 0.022): G {
   const H = h / 2, W = w / 2, T = tw / 2;
@@ -403,15 +405,31 @@ export function railing(b: LevelBuilder, a: V3, c: V3, o: { collide?: boolean; m
   b.geo(M, rod([A.x, A.y + 0.55, A.z], [C.x, C.y + 0.55, C.z], 0.018, 6));
   b.geo('hullDark', bar([A.x, A.y + 0.06, A.z], [C.x, C.y + 0.06, C.z], 0.012, 0.12, 0.003));
   if (o.collide !== false) {
-    const mid = A.clone().add(C).multiplyScalar(0.5), q = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-(C.z - A.z), C.x - A.x));
+    // follows the rail's slope (a stair's rail climbs with it), so it guards the whole flight, top to bottom
+    const mid = A.clone().add(C).multiplyScalar(0.5), dx = C.x - A.x, dz = C.z - A.z;
+    const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(-dz, dx))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(C.y - A.y, Math.hypot(dx, dz))));
     b.physics.addStaticBox(new THREE.Vector3(mid.x, mid.y + 0.6, mid.z), new THREE.Vector3(L / 2, 0.6, 0.04), q);
   }
 }
+/** a guard rail from a to c with openings: each gap is a point on the rail line and the clear width there */
+export function railRun(b: LevelBuilder, a: V3, c: V3, gaps: { at: [number, number]; w: number }[] = []) {
+  const A = vec(a), C = vec(c), L = Math.hypot(C.x - A.x, C.z - A.z), dx = (C.x - A.x) / L, dz = (C.z - A.z) / L;
+  const P = (t: number): V3 => [A.x + dx * t, A.y + ((C.y - A.y) * t) / L, A.z + dz * t];
+  const cuts = gaps.map((g) => {
+    const t = (g.at[0] - A.x) * dx + (g.at[1] - A.z) * dz, off = Math.abs((g.at[0] - A.x) * -dz + (g.at[1] - A.z) * dx);
+    return off < 0.5 && t > -g.w / 2 && t < L + g.w / 2 ? [t - g.w / 2, t + g.w / 2] as const : null;
+  }).filter((x): x is readonly [number, number] => !!x).sort((p, q) => p[0] - q[0]);
+  let t0 = 0;
+  for (const [g0, g1] of cuts) { if (g0 - t0 > 0.3) railing(b, P(t0), P(Math.min(g0, L))); t0 = Math.max(t0, g1); }
+  if (L - t0 > 0.3) railing(b, P(t0), P(L));
+}
 /**
  * A catwalk along a polyline at height y: checker-plate or grating deck on cross-members, a stringer either side, rails
- * on the sides named in `rails` ('l'/'r' looking along the path; per segment, or one value for all).
+ * on the sides named in `rails` ('l'/'r' looking along the path; per segment, or one value for all). `gaps` open the
+ * rails where a stair landing or a balcony joins (points on the rail line); `ends` closes the two ends with a rail.
  */
-export function catwalk(b: LevelBuilder, pts: [number, number][], y: number, w = 1.6, o: { rails?: string | string[]; deck?: string; supports?: number; mat?: string } = {}) {
+export function catwalk(b: LevelBuilder, pts: [number, number][], y: number, w = 1.6, o: { rails?: string | string[]; deck?: string; supports?: number; mat?: string; gaps?: { at: [number, number]; w: number }[]; ends?: boolean } = {}) {
   const deck = o.deck ?? 'grate', M = o.mat ?? 'hullDark';
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i]!, [cx, cz] = pts[i + 1]!, L = Math.hypot(cx - ax, cz - az), dx = (cx - ax) / L, dz = (cz - az) / L, nx = -dz, nz = dx;
@@ -422,7 +440,8 @@ export function catwalk(b: LevelBuilder, pts: [number, number][], y: number, w =
     for (const s of [-1, 1]) b.geo(M, bar([a2[0] + nx * s * (w / 2 + 0.04), y - 0.14, a2[2] + nz * s * (w / 2 + 0.04)], [c2[0] + nx * s * (w / 2 + 0.04), y - 0.14, c2[2] + nz * s * (w / 2 + 0.04)], 0.08, 0.26, 0.008));
     for (let t = 0.6; t < L; t += 1.5) b.geo(M, at(cbox(w, 0.08, 0.08, 0.01), ax + dx * t, y - 0.2, az + dz * t, 0, Math.atan2(-dz, dx) + Math.PI / 2));
     const r = Array.isArray(o.rails) ? o.rails[i] ?? '' : o.rails ?? 'lr';
-    for (const [ch, s] of [['l', 1], ['r', -1]] as const) if (r.includes(ch)) railing(b, [ax + nx * s * (w / 2), y, az + nz * s * (w / 2)], [cx + nx * s * (w / 2), y, cz + nz * s * (w / 2)]);
+    for (const [ch, s] of [['l', 1], ['r', -1]] as const) if (r.includes(ch)) railRun(b, [ax + nx * s * (w / 2), y, az + nz * s * (w / 2)], [cx + nx * s * (w / 2), y, cz + nz * s * (w / 2)], o.gaps);
+    if (o.ends) for (const [ex, ez, end] of [[ax, az, i === 0], [cx, cz, i === pts.length - 2]] as const) if (end) railing(b, [ex + nx * (w / 2), y, ez + nz * (w / 2)], [ex - nx * (w / 2), y, ez - nz * (w / 2)]);
     if (o.supports && y > 0.5) for (let t = 0; t <= L + 0.01; t += o.supports) { const px = ax + dx * Math.min(t, L), pz = az + dz * Math.min(t, L); b.column(px, pz, 0, y - 0.18, 0.22, 'hullDark', Math.atan2(-dz, dx)); }
   }
 }
@@ -452,8 +471,8 @@ export function main(b: LevelBuilder, pts: V3[], r = 0.45, o: { mat?: string; fl
   const M = o.mat ?? 'cladding', FM = o.flangeMat ?? 'castIron3';
   for (let i = 0; i + 1 < pts.length; i++) {
     const A = vec(pts[i]!), C = vec(pts[i + 1]!), L = A.distanceTo(C), d = C.clone().sub(A).normalize();
-    b.geo(M, along(cyl(r, L + (i + 2 < pts.length ? r : 0), 24), A.toArray() as V3, C.clone().addScaledVector(d, i + 2 < pts.length ? r : 0).toArray() as V3));
-    for (let t = 2; t < L - 0.5; t += 4) { const P = A.clone().addScaledVector(d, t); b.geo(FM, along(cyl(r * 1.22, 0.12, 24), P.clone().addScaledVector(d, -0.06).toArray() as V3, P.clone().addScaledVector(d, 0.06).toArray() as V3)); }
+    b.geo(M, along(zcyl(r, L + (i + 2 < pts.length ? r : 0), 24), A.toArray() as V3, C.clone().addScaledVector(d, i + 2 < pts.length ? r : 0).toArray() as V3));
+    for (let t = 2; t < L - 0.5; t += 4) { const P = A.clone().addScaledVector(d, t); b.geo(FM, along(zcyl(r * 1.22, 0.12, 24), P.clone().addScaledVector(d, -0.06).toArray() as V3, P.clone().addScaledVector(d, 0.06).toArray() as V3)); }
     if (i > 0) b.geo(FM, at(sphere(r * 1.08, 20, 14), A.x, A.y, A.z)); // elbow
     if (o.brackets) for (let t = 1; t < L; t += 6) { const P = A.clone().addScaledVector(d, t); b.geo('hullDark', at(cbox(r * 2.6, 0.12, 0.3, 0.01), P.x, P.y - r - 0.06, P.z, 0, Math.atan2(-d.z, d.x))); }
   }
