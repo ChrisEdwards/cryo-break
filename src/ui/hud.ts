@@ -67,7 +67,9 @@ export class Hud {
     });
   }
 
-  show(on: boolean) { this.el.hudRoot.style.display = on ? 'block' : 'none'; }
+  /** hidden HUD keeps its layout and its animations frozen mid-flight: display:none would replay every finished
+   *  one-shot animation (keycard banner, lock message) when the HUD comes back after a pause */
+  show(on: boolean) { const r = this.el.hudRoot; r.style.display = 'block'; r.style.visibility = on ? 'visible' : 'hidden'; r.classList.toggle('held', !on); }
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
     this.boss('', 0); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');

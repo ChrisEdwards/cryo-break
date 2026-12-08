@@ -11,6 +11,7 @@
   canvas { display: block; }
   .layer { position: fixed; inset: 0; pointer-events: none; }
   #hud { display: none; }
+  #hud.held, #hud.held * { animation-play-state: paused !important; transition: none !important; }
   /* crosshair */
   #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; --s: 6px; }
   #crosshair { --xc: #e6f5ff; }
@@ -191,7 +192,9 @@
   .btn.big { margin: 0; padding: 14px 22px; text-align: left; letter-spacing: 0; clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
   .btn.big b { display: block; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; }
   .btn.big small { display: block; font-family: system-ui, sans-serif; font-size: 12px; color: #9fb8c6; margin-top: 2px; }
-  .mbtns .btn { flex: 1; }
+  .mbtns .btn { flex: 1; min-width: 0; }
+  .mbtns .btn:not(.primary) b { font-size: 18px; white-space: nowrap; }
+  .mbtns .btn.big { padding: 14px 16px; }
   .btn.big.primary { flex: 1.7; background: linear-gradient(90deg, rgba(95,227,240,.32), rgba(95,227,240,.12)); }
   .btn.big.primary b { font-size: 28px; }
   .btn:hover { transform: translateX(3px); }
@@ -216,6 +219,20 @@
   .ccard .tips li + li { margin-top: 5px; }
   .note { font-family: system-ui, sans-serif; font-size: 13px; color: #ffd27a; margin-top: 12px; }
   @media (max-width: 1000px) { .ccard { display: none } .diff { grid-template-columns: 1fr } .dcard { min-height: 0 } }
+  /* level select: screenshot cards, hidden until LEVELS is clicked */
+  #lvlsel { display: none; margin-top: 6px; } #lvlsel.on { display: block; animation: lvlin .25s ease-out; }
+  #lvlsel .sect span { letter-spacing: 1px; font-weight: 400; text-transform: none; font-family: system-ui, sans-serif; opacity: .7; }
+  #lvlgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .btn.lcard { margin: 0; padding: 0; text-align: left; letter-spacing: 0; display: flex; flex-direction: column; overflow: hidden; clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
+  .lcard .shot { position: relative; height: 92px; background: #071018 center/cover no-repeat; filter: saturate(.8) brightness(.8); transition: filter .2s; }
+  .lcard:hover .shot { filter: saturate(1.1) brightness(1.05); }
+  .lcard .shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(2,6,10,.9)); }
+  .lcard .num { position: absolute; left: 10px; bottom: 4px; z-index: 1; font-size: 34px; font-weight: 800; line-height: 1; color: #eaf6ff; text-shadow: 0 0 14px rgba(95,227,240,.6); }
+  .lcard .body { padding: 8px 12px 11px; display: flex; flex-direction: column; gap: 4px; }
+  .lcard b { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; }
+  .lcard small { font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.35; color: #b4c8d4; }
+  .lcard.busy b::after { content: ' · LOADING'; color: var(--cyan); animation: blink .4s infinite alternate; }
+  @keyframes lvlin { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
   /* settings */
   #settings { z-index: 4; }
   .set-panel { width: min(860px, 92vw); max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(8,16,24,.96), rgba(4,8,12,.96)); border: 1px solid rgba(95,227,240,.25); box-shadow: 0 0 60px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05); clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
@@ -290,7 +307,8 @@
       <button class="btn dcard sel" data-d="veteran"><b>Veteran</b><small>The intended fight. Use cover, freeze and shatter, keep moving.</small><em>NORMAL</em></button>
       <button class="btn dcard" data-d="ironclad"><b>Ironclad</b><small>Robots hit 60% harder with faster shots, three can fire at once, supplies are scarce.</small><em>HARD</em></button>
     </div>
-    <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Mouse, video, audio</small></button></div>
+    <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="lvlBtn"><b>Levels</b><small>Jump to any level</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Mouse, video, audio</small></button></div>
+    <div id="lvlsel"><div class="sect">Level select <span>· starts fresh with that level's standard loadout</span></div><div id="lvlgrid"></div></div>
     <div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">Headphones recommended</span></div>
   </div>
 </div></div>

@@ -234,8 +234,10 @@ export class Player {
     }
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
-    this.cc.computeColliderMovement(this.collider, desired, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
-    const m = this.cc.computedMovement();
+    let m = this.move(desired);
+    // Rapier's controller can pin a capsule resting on a flat cuboid floor at exactly its skin offset: every sideways
+    // move comes back zero against a floor-facing normal. A 2 mm lift frees it (snap-to-ground puts it back down).
+    if (this.grounded && desired.x * desired.x + desired.z * desired.z > 1e-8 && m.x * m.x + m.z * m.z < 1e-10 && this.floorOnly()) m = this.move(desired.setY(desired.y + 0.002));
     this.grounded = this.cc.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z });
@@ -286,6 +288,18 @@ export class Player {
     // strafe roll
     const side = this.vel.dot(r) / P.speed;
     this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);
+  }
+
+  private move(d: THREE.Vector3) {
+    this.cc.computeColliderMovement(this.collider, d, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
+    const m = this.cc.computedMovement();
+    return { x: m.x, y: m.y, z: m.z };
+  }
+  /** did the last move only touch floors (no wall in the way)? */
+  private floorOnly() {
+    const n = this.cc.numComputedCollisions();
+    for (let i = 0; i < n; i++) if ((this.cc.computedCollision(i)?.normal1.y ?? 1) < 0.7) return false;
+    return true;
   }
 
   /** heartbeat that quickens as health falls; the rest of the world muffles under it */

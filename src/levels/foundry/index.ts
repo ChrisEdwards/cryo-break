@@ -6,7 +6,8 @@ export const foundry: LevelDef = {
   id: 'foundry',
   number: 2,
   name: 'FOUNDRY',
-  status: 'blockout',
+  blurb: 'Deck 6, eleven years cold. Light the arc furnace and survive what answers.',
+  status: 'playable',
   par: 5 * 60,
   secrets: 4,
   // everything Level 1 hands you, with a fair amount of charge

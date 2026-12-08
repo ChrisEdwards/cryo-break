@@ -152,6 +152,23 @@ async function boot() {
   }
   startBtn.addEventListener('click', () => void play(first, newRun(first.id, difficulty, first.coldLoadout)));
 
+  // level select: any level, a fresh run from its start with the loadout it expects you to carry in
+  const grid = $('lvlgrid');
+  for (const d of LEVELS) {
+    if (!reachable(d, dev)) continue;
+    const b = document.createElement('button');
+    b.className = 'btn lcard';
+    b.innerHTML = `<div class="shot" style="background-image:url('${import.meta.env.BASE_URL}levels/${d.id}.jpg')"><span class="num">${String(d.number).padStart(2, '0')}</span></div><div class="body"><b>${d.name}</b><small>${d.blurb}</small></div>`;
+    b.addEventListener('mouseenter', () => audio.play('ui_click', { volume: 0.25 }));
+    b.addEventListener('click', () => {
+      if (loading) return;
+      b.classList.add('busy');
+      void play(d, newRun(d.id, difficulty, d.coldLoadout)).finally(() => b.classList.remove('busy'));
+    });
+    grid.append(b);
+  }
+  $('lvlBtn').addEventListener('click', () => $('lvlsel').classList.toggle('on'));
+
   $('resumeBtn').addEventListener('click', lock2);
   // two-step confirm for anything that throws progress away
   const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {

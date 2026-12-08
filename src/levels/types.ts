@@ -26,6 +26,8 @@ export interface LevelDef {
   number: number;
   /** shown on the title button, pause screen and report: "WAKE CYCLE" */
   name: string;
+  /** one line for the level-select card: where you are and what you're there to do */
+  blurb: string;
   status: LevelStatus;
   /** par time in seconds (report and grade) */
   par: number;
