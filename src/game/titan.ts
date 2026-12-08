@@ -96,6 +96,22 @@ export class TitanMotor {
 /** where a servo is heading (the AI sets it; the motor steps toward it) */
 interface Servo { target?: number }
 
+/** the Titan's health by difficulty (~2400, ~1700 on Operator) */
+export const titanHp = (difficulty: string) => Math.round(2400 * (difficulty === 'operator' ? 0.71 : 1));
+/** phase thresholds: 2 is the strike (the level fires it once the fight is under way), 3 starts when it is over */
+export const TITAN_PHASE = { armourFloor: 0.5 };
+/**
+ * What a hit actually takes off. Until the strike has happened its armour holds at half health (it can be chipped below
+ * that only by a trickle), so the fight can't skip the set piece; after the strike everything lands.
+ */
+export function titanArmour(hp: number, maxHp: number, dmg: number, strikeDone: boolean) {
+  const floor = maxHp * TITAN_PHASE.armourFloor;
+  if (strikeDone || hp - dmg >= floor) return dmg;
+  // the trickle fades out toward 30%: it can't be whittled down past the set piece
+  const trickle = 0.04 * THREE.MathUtils.clamp((Math.min(hp, floor) / maxHp - 0.3) / 0.2, 0, 1);
+  return Math.max(0, hp - floor) + dmg * trickle;
+}
+
 type Mode = 'idle' | 'enter' | 'walk' | 'pourWind' | 'pour' | 'sweepWind' | 'sweep' | 'stompWind' | 'stomp' | 'chargeWind' | 'charge' | 'staggered' | 'anchored';
 
 export class Titan extends Enemy {
@@ -113,7 +129,7 @@ export class Titan extends Enemy {
   private stream: THREE.Group | null = null; private ring: THREE.Mesh | null = null; private ringR = 0;
   private chargeDir = new THREE.Vector3(); private stepN = 0; private lightHot = 0;
   constructor(g: Game) {
-    super(g, 2400 * (g.difficulty === 'operator' ? 0.71 : 1), g.kit.white);
+    super(g, titanHp(g.difficulty), g.kit.white);
     this.boss = true; this.threat = 1.6; this.dropValue = 14;
     this.rig = buildTitan(this.root, this.rm, g.kit.mat('hazard'));
   }
@@ -393,9 +409,7 @@ export class Titan extends Enemy {
       // a Cryo-Break on a boss: not the end, a great chunk off
       if (d.amount >= T.combat.shatterMinDamage * 4) { this.frozen = 0; this.cryoChunk(d); return d.amount * k + this.maxHp * 0.06; }
     }
-    // phase 1 armour holds at half: the strike has to come first
-    if (!this.strikeDone && this.hp - d.amount * k < this.maxHp * 0.5) return Math.max(0, this.hp - this.maxHp * 0.5) + d.amount * k * 0.04;
-    return d.amount * k;
+    return titanArmour(this.hp, this.maxHp, d.amount * k, this.strikeDone);
   }
   private cryoChunk(d: DamageInfo) {
     const g = this.g, p = d.point.clone();
