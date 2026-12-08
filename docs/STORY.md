@@ -25,7 +25,7 @@ Status tags:
 The player learns this in pieces. This is the whole picture, in order.
 
 1. **AEGIS** was Earth's orbital missile shield: thousands of small satellites that spot a missile by the heat of its rocket motor in the first minutes after launch, and ram it. (Grounded in the real 1980s "Brilliant Pebbles" concept.) It could also hit warm things already in orbit, because the enemy parked warheads there (also a real Cold War idea). **[locked]**
-2. **Aegis-9** is one of nine AEGIS control stations, Aegis-1 to Aegis-9. **[locked]** Its military command section is hidden inside a real civilian cryo-research station (Part 3). **[draft]**
+2. **Aegis-9** is one of nine AEGIS control stations, Aegis-1 to Aegis-9. Its military command section is hidden inside a real civilian cryo-research station (Part 3). **[locked]**
 3. **Friend keys.** AEGIS never fires on anything broadcasting a valid "I'm a friend" code. Those codes rely on keys that were reissued regularly from the ground. **[locked as background]** Chris: this needn't be explained in the order itself, but it should be in the story because it's useful as an explanation somewhere.
 4. **The player** was AEGIS's **Chief Systems Engineer** and its designer. They built it so nobody could hijack it: only the Chief Systems Engineer's own body can unlock the master key (Part 3). **[locked]**
 5. **The day of the war.** The enemy found a way to launch with motors too cool for AEGIS to see. The player ordered the infrared detection threshold dropped to the floor and AEGIS set to **weapons free** (the real military term for firing at anything not confirmed as friendly). AEGIS began destroying the enemy's missiles and satellites. **[locked]**
@@ -33,8 +33,8 @@ The player learns this in pieces. This is the whole picture, in order.
 7. **The shield became a cage.** The people who reissued the friend keys died. Every key on every station and satellite expired. With no valid friends left, AEGIS treats everything warm as an enemy, still on its most sensitive setting. Nothing warm can leave Earth. Nothing warm survives in orbit. Aegis-1 to Aegis-8 are gone. **[locked]**
 8. **The evacuees.** During the war, families were shuttled up to Aegis-9 and frozen, because its vault was the safest place off the planet. **[draft]**
 9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. It froze everyone, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
-10. **Okafor knew.** The station's Chief Engineer had clearance for the command section. He worked out that AEGIS was stuck on weapons free with expired keys, and that only the Chief Systems Engineer could fix it. He tried to wake the player, and HALCYON stopped him, because waking meant heat. Before going under, he gave SPARK one order: *wake the Systems Engineer, get them to the transmitter.* **[locked]**
-11. **Cycle 0447.** A coolant fault in Pod 2-07. SPARK wakes the player.
+10. **Chief Briggs knew.** The station's Chief Engineer had clearance for the command section. He worked out that AEGIS was stuck on weapons free with expired keys, and that only the Chief Systems Engineer could fix it. He tried to wake the player, and HALCYON stopped him, because waking meant heat. Before going under, he gave SPARK one order: *wake the Systems Engineer, get them to the transmitter.* **[locked]**
+11. **Cycle 0447. SPARK breaks the player's pod on purpose.** **[locked]** HALCYON keeps every lid locked, so SPARK can't open a pod. But a pod losing coolant must thaw its sleeper or kill them, and HALCYON can't refuse a thaw without breaking its own directive. So SPARK cuts the coolant to Pod 2-07, turning HALCYON's rule against it; HALCYON's answer is to try to re-sedate the player. SPARK took eleven years because breaking a pod could kill the person inside, and it's built to fix things: it tried everything else first (Chief Briggs's expired badge at the command door, 31 times that day alone). The existing pod screen (*COOLANT FAULT · THAW IN PROGRESS · LID RELEASE: LOCKED*) needs no change.
 
 ---
 
@@ -46,11 +46,11 @@ The player learns this in pieces. This is the whole picture, in order.
 - **Command-section security:** its own automated defences. **No voice, no personality**: black military robots that guard doors. A different look from HALCYON's white-and-blue machines.
 - **The cryo vault can cut loose from the station as a lifeboat.** That's the escape plan in the finale.
 
-### Why a military station has a cryo vault **[draft]**
-The cover story was real: Aegis-9 is a genuine civilian cryo-research station built around the secret command section. The vault was built for long-duration sleep trials. That explains the vault's size, HALCYON, the hospital feel of Level 1, and why evacuees were brought here.
+### Why a military station has a cryo vault **[locked]**
+The cover story was real: Aegis-9 is a genuine civilian cryo-research station built around the secret command section. The vault was built for long-duration sleep trials. That explains the vault's size, HALCYON, the hospital feel of Level 1, and why evacuees were brought here. Real precedent: the first US spy satellites (CORONA) flew under a public science programme (*Discoverer*), and Soviet military stations (*Almaz*) flew under the civilian *Salyut* name. Evacuees came here because, while the friend keys were still valid, AEGIS protected its own stations: the safest place off the planet.
 
-### Orbit **[open]**
-Proposed: about **1,200 km up**, where an orbit lasts centuries without engine burns. (At 400 km it would have fallen within a few years, and engine burns are warm.) A control station would sensibly sit above its own satellites anyway. See Part 12.
+### Orbit **[locked]**
+About **1,200 km up**, where an orbit lasts centuries without engine burns. (At 400 km it would have fallen within a few years, and engine burns are warm.) A control station sits above its own satellites, so they look *up* at it against cold black space, where anything warm stands out. Background only: no line needs the number. Chris: "I don't care how high it is… 1200 sounds fine."
 
 ### Master key and friend keys **[locked]**
 - Everyday keys expired, including **the player's badge**, so command-section security treats the player as an intruder.
@@ -80,32 +80,34 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 - **Voice choice at New Game** (two voices, one sample line each, no gender labels). **[draft]** Chris's concern: a voice choice is wasted if the player hardly speaks; speaking from the start fixes that.
 - **Why the player has a voice:** the recording in the command section (Level 5) only works if the player instantly recognises their own voice. That needs four levels of hearing it.
 - Remembers giving *an* order and believes it saved Earth. Thaw fog blurs the last day. **[locked]**
-- **Callsign or name: [deferred].** "Systems" was rejected as too generic. Options raised: a real name, no callsign at all, or FORGE / ANVIL / LANTERN. Chris: maybe the name, maybe nothing.
+- **No name, no callsign: just the title [locked].** Everyone calls the player "Engineer". A title suits either New Game voice, the rescuers can read it off the pod, and the scanner greets the player by the job that started the war.
 - Personal anchor **[open]**: a shuttle ticket to Lagos in their cabin, return date eleven years ago.
 
 ### HALCYON — the cryo vault's AI **[locked]**
 - Directive: *preserve crew life*. Speaks over the station PA: calm, clinical, prescribes rest.
 - **Knows only what it can see:** Earth is dark, warm things get hit, other stations died. It does **not** know what AEGIS is, that the player built it, or that it can be switched off. *"There is no one to call"* is the truth as far as it knows. Its exclusion from the command section gives it real innocence.
 - **Its robots:** at first they try to **re-sedate** the player (*"Hold still. This will not hurt."*). After the strike kills 712 sleepers, HALCYON does the triage maths, one person making heat against 2,184 lives, and authorises force.
-- **Changes sides after the hull reveal,** once it learns AEGIS can be stood down and the vault can escape cold (see Part 12 for the proposed scene).
+- **Changes sides after the hull reveal** **[locked; dialogue open]**: HALCYON apologises inside the helmet, then a guilt-stricken SPARK opens a channel to it for the first time and hands over Briggs's files. HALCYON learns AEGIS can be stood down and proposes the vault plan. It never separated the vault before because there was no point: a cold vault and a cold station hide equally well. Separation only matters once the station is about to be hit, so the plan exists *because* the player will send the order. Chris: "I really don't like the dialog"; to be rewritten later.
 - **Survives.** It goes with the vault and puts the player to sleep: ***"There. Rest."*** Chris's idea: SPARK makes the sacrifice instead, so HALCYON can be the one who puts you to sleep.
 
 ### SPARK — the maintenance drone **[locked]**
-- Cut off from HALCYON's network by design. Carries Okafor's order without knowing the reason. Its hope is genuine.
+- Cut off from HALCYON's network by design. Carries Briggs's order without knowing the reason. Its hope is genuine.
 - Talks over the radio throughout, so it can speak from anywhere, including from the dish in the finale.
 - **Arc:**
   1. **The eager helper.** SPARK proposes the Cold Storage fireball in Level 1.
   2. **Guilt.** When it understands what that fireball cost (the 712), it carries that. The natural moment is the hull reveal.
   3. **Sacrifice.** It stays behind to steer the dish by hand.
-- Its last lines need rewriting. The draft (*"One call, Engineer. Told you they'd come."*) was rejected. **[open]**
+- Its last lines need rewriting. The draft (*"One call, Engineer. Told you they'd come."*) was rejected. Dialogue **[open]**, left undecided by Chris.
+- **Proposed shape of the farewell [draft]:** the game's first line used three times. Opening: SPARK asks *"Engineer? Can you hear me?"* and the player answers. Farewell: after SPARK's last words, impact, static, and the player asks *"SPARK? …SPARK, can you hear me?"* with no answer. Rescue: a human asks *"Engineer? …Can you hear me?"* and the player answers.
 
 ### Command-section security **[locked]**
 Voiceless military robots. They treat the player as an intruder until the master key recognises them, then freeze. One flat system voice greets the player on recognition.
 
 ### Crew
-- **T. Okafor**, the station's Chief Engineer (its hardware; not AEGIS). Knew the military truth, tried to wake the player, programmed SPARK. Caught and frozen. **[draft]** He could be among the sleepers in the final scene.
-- **Dr. M. Halversen**, Medical. Proposed **[draft]**: hid from HALCYON after the freeze (the Pod 13 crawlspace), stayed awake for months helping Okafor, was caught and sedated at four times the dose (the order on the Med-Deck). Left the note and the hidden Volt-Lance for whoever woke next.
+- **Chief T. Briggs**, the station's Chief Engineer (its hardware; not AEGIS). Renamed from Okafor **[locked]**. Always spoken with his rank, *"Chief Briggs"*, so players hear a person, not a word. Knew the military truth, tried to wake the player, programmed SPARK. Caught and frozen. **[draft]** He could be among the sleepers in the final scene.
+- **Dr. M. Halversen**, Medical. Proposed **[draft]**: hid from HALCYON after the freeze (the Pod 13 crawlspace), stayed awake for months helping Briggs, was caught and sedated at four times the dose (the order on the Med-Deck). Left the note and the hidden Volt-Lance for whoever woke next.
 - **J. Reyes, K. Nakamura, L. Brandt, F. Adeyemi, R. Voss:** names on the roster, not yet used.
+- **Background only, unless dialogue says it [locked]:** Halversen's hideout, Briggs's capture and the monitor text are accepted, but Chris: "No one reads the monitors." A crew detail only reaches the player if someone says it out loud (Part 12).
 
 ### The rescuers **[locked]**
 Humans from Earth, possibly years after the ending. The first stranger heard in the game.
@@ -161,7 +163,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 
 ### Levels 2–4 — Foundry, Hydroponics, Habitation **[draft]**
 Each should be a concrete step toward the command section, for example finding the route, then the power, then the access. Chris: marked draft for now.
-- **Foundry:** station heat arrives as a mechanic. The lift onward needs a furnace lit. HALCYON: *"That will be seen from [twelve hundred] kilometres. I am asking you as plainly as I can."* A strike tears the roof open mid-fight with the Foundry Titan.
+- **Foundry:** station heat arrives as a mechanic. The lift onward needs a furnace lit. HALCYON pleads, plainly (wording **[open]**; Chris found the drafts too cryptic). A strike tears the roof open mid-fight with the Foundry Titan.
 - **Hydroponics:** through a window, a distant station (proposed: **Aegis-8**) lights up and flashes a beacon. SPARK: *"Survivors!"* Glints converge; it's gone. HALCYON: ***"That is why."***
 - **Habitation:** the evacuees' cabins. Earth photos, children's drawings saying *GOING HOME*, the player's own cabin. The level exists to make the player want Earth.
 
@@ -176,15 +178,14 @@ Each should be a concrete step toward the command section, for example finding t
 ### Level 6 — Hull: the moment **[locked]**
 - **Why the player goes outside:** the command section's inner routes are sealed, so the way in is across the hull. Chris: "that is the perfect reason."
 - Mag-boots, airlock, silence, the music stops. SPARK counts down to line of sight. Earth rises over the hull: grey day side, **black night side**.
-- Draft beats here: the rising flare and *"Forty-one."*; HALCYON speaking inside the helmet for the first time: *"I told you there was no one to call. I am sorry you had to see it."*
-- SPARK understands what its fireball cost (its guilt).
-- Proposed: SPARK connects to HALCYON for the first time, and HALCYON turns (Part 12).
+- Draft beat: the rising flare and *"Forty-one."*
+- **Order of the scene [locked]:** Earth rises → HALCYON speaks inside the helmet for the first time, an apology (it told you there was no one to call) → SPARK understands what its fireball cost → out of guilt, SPARK opens a channel to HALCYON and hands over Briggs's files → HALCYON learns AEGIS can be stood down and proposes the vault plan. All dialogue **[open]**, to rewrite.
 
 ### Level 7 — Command Core: the scan, the run, the jump **[locked unless marked]**
 1. **The approach.** SPARK reports the military squad cutting through the doors behind you: *"They're on the outer door… they're through… they're cutting the inner one."* Glowing cut lines creep around the vault door.
 2. **The scan.** Hand on the scanner, eye scan, a progress bar: *"HOLD STILL — VERIFYING."* **The player can't fire**: hand and eye are locked to the scanner, so they just watch the squad come.
 3. **The breach.** The squad bursts in and opens fire. Health drains toward nothing.
-4. **The stop.** With a sliver of health left, the scan completes. Every robot freezes mid-shot; their lights change. *"Welcome back, [name/callsign]."* Silence, then your heartbeat.
+4. **The stop.** With a sliver of health left, the scan completes. Every robot freezes mid-shot; their lights change. A flat system voice: *"Chief Systems Engineer. Identity confirmed. Welcome back."* Silence, then your heartbeat.
    - **How it's built:** a scripted Director event (the system that already runs waves and set pieces). Damage during the scan is metered so the player ends at about **3–8% health**, whatever they started with. Health can't fall below 1 during the sequence. Every hit, flinch and low-health effect plays at full strength, so it never feels rigged. Chris's design: "heart-pumping… you literally almost die."
 5. **The order** goes out as a computer command with the new keys: weapons hold.
 6. **Why it's still deadly.** With no ground stations, the update spreads **satellite to satellite** over minutes. Out-of-date satellites still see a warm station as the enemy, and some are already on their way. How the update's progress (e.g. `UPDATED 1,912 / 4,000`) is shown: **[deferred]**, decide during the build.
@@ -230,9 +231,11 @@ The rescue concept and the last line are Chris's. The speech wording is **[draft
 - **Player voice:** a first line in the cold open, then a few short lines through the level. Voice choice at New Game.
 - **HULL ΔT readout** on wall screens, plus HALCYON's "elevated / very warm" lines.
 - **Military-half hints:** the black ARCHIVE door, the blank on the deck map, HALCYON's and SPARK's lines, still robots behind glass.
-- **ACCESS DENIED screen** moved to the command-section door (if accepted, Part 12).
+- **ACCESS DENIED, "ATTEMPTS TODAY: 31"** moved to the black command-section door: SPARK tries Briggs's expired badge there every day.
+- **1,204 queued wake requests:** residents who asked to be woken "when it's safe." It never was.
 - **No Earth anywhere.** The Spire Lift shows a glint against the stars.
 - **End screen:** "LEVEL 2 — FOUNDRY" (it currently says Hydroponics, but the lift goes to the Foundry).
+- **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
 - **Recheck all on-screen text** (sleep-cycle screen, roster, sedation order, crew log, Halversen's note) against Part 2.
 
 ---
@@ -253,9 +256,14 @@ The rescue concept and the last line are Chris's. The speech wording is **[draft
 | The strike *after* Bulwark Prime | HALCYON's "withdrawing that option" must come after the strike, which is its reason. |
 | A "stay dark" alternative ending | One ending, done brilliantly. |
 | A fixed timer for the vault jump | You could arrive early or late. Replaced by release timed to the player. |
-| "Systems" as callsign | Too generic. Callsign deferred. |
+| "Systems" as callsign | Too generic. Settled on title only. |
+| The name "Okafor" for the Chief Engineer | Chris: hard to say and sounds fake. Renamed **Briggs**. |
+| A chance pod malfunction waking the player | Contradicts the Chief Engineer's order, and it's too big a coincidence. SPARK caused the fault. |
 | A silent player who speaks only in the recording and the last line | The player couldn't recognise the voice, and a voice choice would be wasted. |
 | SPARK's last line *"One call, Engineer. Told you they'd come."* | Chris didn't like it. To rewrite. |
+| HALCYON's Foundry line *"That will be seen from twelve hundred kilometres"* | Wrong picture: the watching satellites aren't 1,200 km away. |
+| HALCYON's Foundry line *"Against the cold out there, a furnace is a lighthouse"* | Chris: too cryptic. Needs to be plain. |
+| First draft of HALCYON's turn (*"…It can be stood down." / "The vault was built to separate…"*) | Chris didn't like the dialogue. Scene order kept; lines to rewrite. |
 
 ---
 
@@ -279,32 +287,46 @@ The full set of grilling rounds, with Chris's reasoning.
 14. **SPARK's guilt arc:** Chris: "Great arc. Lock it."
 15. **Callsign:** deferred by Chris.
 
+### Session of 2026-12-07 (round 1)
+16. **Orbit:** 1,200 km, locked as background. Chris doesn't need the number in any line. HALCYON's Foundry plea must be plain, not cryptic.
+17. **Cryo vault cover story:** locked. Chris: "Ok."
+18. **HALCYON's turn:** scene order locked; Chris "really doesn't like" the drafted dialogue; settle later.
+19. **Level 1 leftovers** (31 badge attempts, 1,204 wake requests, Halversen in Pod 13, the Chief Engineer asleep in the vault): accepted. Chris: they don't affect the story, since nobody reads the monitors, unless dialogue reveals them.
+
+### Session of 2026-12-07 (round 2)
+20. **Player's name:** title only. Chris: "I agree."
+21. **SPARK's farewell:** Chris: leave the dialogue undecided for now. The three-times "Can you hear me?" shape is recorded as a draft.
+22. **Okafor:** Chris "hates the name": hard to say, sounds fake. Rename first. Chris also caught a contradiction: if Okafor ordered SPARK to wake the player, why was the player woken by a pod malfunction?
+
+### Session of 2026-12-07 (round 3)
+23. **Renamed Briggs.** Chris: needs a rank or title first, or players won't realise it's a person. Spoken as **Chief Briggs**.
+24. **SPARK caused the coolant fault on purpose.** Chris: "Ok."
+25. **SPARK names Chief Briggs out loud:** agreed, but Chris: when and how must not sound forced. Can wait.
+
 ---
 
 ## 12. Where we left off: open questions
 
-### Waiting on an answer (asked last)
-1. **Orbit.** Put Aegis-9 at about **1,200 km**, so it hasn't fallen in eleven years without engine burns? HALCYON's Foundry line becomes *"twelve hundred kilometres."*
-2. **Why there's a cryo vault.** The cover was real: a genuine civilian cryo-research station built around the secret command section, with evacuees frozen there during the war. Explains the vault's size, HALCYON, the hospital feel and the children's drawings.
-3. **HALCYON's turn.** On the hull, after the Earth reveal, a guilt-stricken SPARK breaks its own isolation and connects to HALCYON for the first time, handing over Okafor's files. The two AIs speak to each other for the first time. **HALCYON proposes the vault plan**: it knows the vault was built to cut loose as a lifeboat. Its directive finally has a way forward.
-4. **Level 1 leftovers:**
-   - **ACCESS DENIED, "ATTEMPTS TODAY: 31":** moved to the black command-section door. SPARK has been trying Okafor's expired badge there every day. The first hint of the military half.
-   - **1,204 queued wake requests:** residents who asked, before going under, to be woken "when it's safe." It never was.
-   - **Pod 13 hideout and Halversen:** Halversen hid there, stayed awake for months helping Okafor, was caught and given four times the sedation dose, and left the note and the Volt-Lance for whoever woke next.
-   - **Okafor:** caught before he could wake you; asleep in the vault; maybe one of the faces in the final scene.
+### Waiting on an answer (round 4, asked last)
+1. **Middle levels (2–4):** what concrete step toward the command section each one is, and each one's gameplay reason. Proposed:
+   - **Foundry: "How do we get through the black door?"** A **thermal lance** (real tool: rods burning in pure oxygen at ~4,000 °C, used to cut vault doors). The Foundry has the rods and its cutting torches' oxygen. Payoff: cutting the door in Level 5 starts a strike on its way, so the break-in is a race.
+   - **Hydroponics and Habitation: "How do we get back down there?"** Journey levels; their real job is story (a distant station dies; wanting Earth). Is that enough, or should each unlock something?
+   - **Reorder Level 1's lift deck labels** to Deck 3 Archive (sealed) → 4 Habitation → 5 Hydroponics → 6 Foundry. The lift rides past the black door first; the Foundry strike wrecks the shaft, forcing the long way down.
+
+### Dialogue to rewrite (Chris: settle later)
+- HALCYON's turn on the hull (Part 4, Level 6).
+- HALCYON's plain Foundry plea about lighting the furnace.
+- SPARK's last words and HALCYON's farewell on the vault's hull.
+- When and how SPARK first names Chief Briggs and admits it broke the player's pod, without sounding forced.
 
 ### Still open from earlier
-5. **The player's name or callsign** **[deferred]**: a real name, nothing, or FORGE / ANVIL / LANTERN. It's needed for the scanner's greeting.
-6. **Voice choice at New Game:** confirm the two-voice approach and how it's presented.
-7. **SPARK's final lines and HALCYON's farewell lines** on the vault's hull.
-8. **Bulwark Prime's death line:** keep *"Noted."* or replace it?
-9. **Middle levels (2–4):** what concrete step toward the command section each one is (route, power, access?), and each one's gameplay reason.
-10. **Station heat vs. "never stop moving":** how the meter rewards freezing without pushing the player into hiding.
-11. **The rising flare** and *"Forty-one."*: keep, change or drop.
-12. **Update board:** how the satellite update's progress is shown (screen, HUD or SPARK's voice). Decide during the build.
-13. **Vault solar panels** as the reason the pods last until rescue: confirm.
-14. **Rescue timing:** how many years later, and the exact rescuer speech.
-15. **The 712:** killed by the strike, or were some already dead, with HALCYON faking their vitals?
-16. **The Hydroponics station:** is it Aegis-8? Should HALCYON have been in contact with it, so losing it costs more?
-17. **The Lagos ticket:** right personal anchor, or too specific?
-18. **The Earth reveal beat on the hull:** HALCYON speaking inside the helmet for the first time; is that still right now that HALCYON turns there too?
+2. **Voice choice at New Game:** confirm the two-voice approach and how it's presented.
+3. **Bulwark Prime's death line:** keep *"Noted."* or replace it?
+4. **Station heat vs. "never stop moving":** how the meter rewards freezing without pushing the player into hiding.
+5. **The rising flare** and *"Forty-one."*: keep, change or drop.
+6. **Update board:** how the satellite update's progress is shown (screen, HUD or SPARK's voice). Decide during the build.
+7. **Vault solar panels** as the reason the pods last until rescue: confirm.
+8. **Rescue timing:** how many years later, and the exact rescuer speech.
+9. **The 712:** killed by the strike, or were some already dead, with HALCYON faking their vitals?
+10. **The Hydroponics station:** is it Aegis-8? Should HALCYON have been in contact with it, so losing it costs more?
+11. **The Lagos ticket:** right personal anchor, or too specific?
