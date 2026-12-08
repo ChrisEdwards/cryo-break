@@ -84,6 +84,7 @@ async function boot() {
   document.querySelectorAll<HTMLElement>('.btn').forEach((b) => b.addEventListener('mouseenter', () => audio.play('ui_click', { volume: 0.25 })));
   // ---- settings (schema-driven, persisted, applied live to whichever level is loaded)
   const fpsEl = $('fps');
+  renderer.info.autoReset = false;
   let showFps = false, rawInput = true;
   let settingsReturn: HTMLElement | null = null;
   function applySettings(v: Values) {
@@ -237,6 +238,12 @@ async function boot() {
     state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
     start() { startBtn.click(); },
+    /** run without pointer lock (screenshots, automated checks): un-pause and hide the menu */
+    resume() { paused = false; $('pause').classList.remove('on'); hud.show(true); audio.setPaused(false); },
+    /** stand anywhere: x, y, z (feet), looking yaw / pitch */
+    tp(x: number, y: number, z: number, yaw = game.player.yaw, pitch = 0) { game.player.teleport(new THREE.Vector3(x, y, z), yaw); game.player.pitch = pitch; },
+    /** what the last frame cost: draw calls and triangles */
+    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent }; },
   };
 
   // ---- loop
@@ -249,6 +256,7 @@ async function boot() {
       if (!game.started) { game.idle(dt); game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
       else if (!game.finished) game.update(dt);
     }
+    renderer.info.reset(); // counted across every pass of the frame (scene, shadows, post), read by __cryo.render()
     post.render(dt);
     requestAnimationFrame(frame);
   };

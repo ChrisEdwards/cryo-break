@@ -11,6 +11,8 @@ export const foundry: LevelDef = {
   secrets: 0,
   // everything Level 1 hands you, with a fair amount of charge
   coldLoadout: { weapons: ['wrench', 'pulse', 'scatter', 'lance'], current: 'pulse', cells: 120, lanceAmmo: 6 },
+  // set pieces the script fires: the furnace lights, the Titan falls
+  events: ['furnace_lit', 'titan_dead'],
   build: buildFoundry,
   script: (g) => new Foundry(g),
 };

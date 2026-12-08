@@ -4,13 +4,13 @@ import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY } from './physics';
 import { T } from '../tuning';
 import type { Game } from './game';
 import { audio } from '../audio';
-import { frostify } from '../render/materials';
+import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
 import { buildWasp, buildBulwarkLeg, buildBulwarkTorso, buildPrimeExtras, buildStriderHull, buildStriderSegment, type RobotMats } from '../render/robots';
 import { sphere } from '../render/models';
 
-export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime';
+export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -20,7 +20,11 @@ export interface DamageInfo { amount: number; point: THREE.Vector3; dir: THREE.V
 /** Shared kit of geometries/materials for robot construction */
 export class RobotKit {
   armor: THREE.MeshStandardMaterial; dark: THREE.MeshStandardMaterial; steel: THREE.MeshStandardMaterial; rubber: THREE.MeshStandardMaterial;
-  constructor(mats: Record<string, THREE.Material>) {
+  /** HALCYON's civilian livery (white enamel, blue service bands), generated the first time a level fields one */
+  get white(): THREE.MeshStandardMaterial { ensureMaterials(this.mats, ['robotWhite']); return this.mats.robotWhite as THREE.MeshStandardMaterial; }
+  /** any shared surface by name (generated on demand) */
+  mat(name: string): THREE.MeshStandardMaterial { ensureMaterials(this.mats, [name]); return this.mats[name] as THREE.MeshStandardMaterial; }
+  constructor(private mats: Record<string, THREE.Material>) {
     this.armor = mats.robotArmor as THREE.MeshStandardMaterial; this.dark = mats.robotDark as THREE.MeshStandardMaterial;
     this.steel = mats.steel as THREE.MeshStandardMaterial; this.rubber = mats.rubber as THREE.MeshStandardMaterial;
   }
@@ -35,10 +39,14 @@ export abstract class Enemy {
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0;
   /** pre-placed reinforcement: stands passive and ignores the player until its wave releases it */
   hold = false;
+  /** hanging where it was placed (on a conveyor hook, inside a vent): no gravity, no thinking, until released */
+  suspended = false;
   hp: number; maxHp: number; frost = 0; frozen = 0; dead = false; alerted = false; alertT = 0;
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
   /** seconds this enemy has been out of the player's sight while its wave is live (director watchdog) */
   unseen = 0;
+  /** seconds with no line of sight from the camera (renderer culling, see Game.cullEnemies) */
+  hidden = 0;
   eyeMat = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: PASSIVE.clone(), emissiveIntensity: 6, toneMapped: false });
   armorMat: THREE.MeshStandardMaterial; darkMat: THREE.MeshStandardMaterial;
   /** energy-armor layer: tinted by the eye state, flares on hits, powers down when frozen */
@@ -46,9 +54,14 @@ export abstract class Enemy {
   abstract type: EnemyType;
   abstract radius: number; abstract halfH: number; flying = false;
   centerY = 1; // collider center above pos
-  constructor(public g: Game, hp: number) {
+  /** threat weight for the music's intensity, and how many supply drops it leaves */
+  threat = 0.3; dropValue = 3;
+  constructor(public g: Game, hp: number, paint?: THREE.MeshStandardMaterial) {
     this.hp = this.maxHp = hp;
-    this.armorMat = frostify(g.kit.armor) as THREE.MeshStandardMaterial;
+    // turn first, then pitch and roll about the robot's own axes: with three's default XYZ order a lean applied to a
+    // robot facing along x became a sideways roll (a lunging crawler showed you one side of its legs)
+    this.root.rotation.order = 'YXZ';
+    this.armorMat = frostify(paint ?? g.kit.armor) as THREE.MeshStandardMaterial;
     this.darkMat = frostify(g.kit.dark) as THREE.MeshStandardMaterial;
     this.armorMat.emissive = new THREE.Color(0xffffff); this.armorMat.emissiveIntensity = 0;
     energize(this.armorMat, this.energy, 1); energize(this.darkMat, this.energy, 0.4);
@@ -62,7 +75,7 @@ export abstract class Enemy {
     this.g.physics.owners.set(this.collider.handle, this);
     this.root.position.copy(p);
     this.g.scene.add(this.root);
-    this.root.traverse((o) => { o.castShadow = true; });
+    this.root.traverse((o) => { o.castShadow = !o.userData.noShadow; });
   }
   /** materials handed to the model builders */
   get rm(): RobotMats { const k = this.g.kit; return { armor: this.armorMat, dark: this.darkMat, steel: k.steel, rubber: k.rubber, eye: this.eyeMat }; }
@@ -149,6 +162,7 @@ export abstract class Enemy {
     } else this.alertT += dt;
   }
   update(dt: number) {
+    if (this.suspended) { this.baseUpdate(dt); this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; this.hang(dt); return; }
     this.baseUpdate(dt);
     if (this.frozen > 0) {
       this.frozen -= dt;
@@ -163,6 +177,11 @@ export abstract class Enemy {
     this.root.rotation.y = this.yaw;
   }
   abstract think(dt: number): void;
+  /** while suspended: a slow sway on the hook (override for a better idle) */
+  hang(_dt: number) { this.root.rotation.z = Math.sin(this.g.time.now * 0.7 + this.id) * 0.03; }
+  /** let go of the hook: it drops and fights */
+  release() { if (!this.suspended) return; this.suspended = false; this.root.rotation.z = 0; this.vel.set(0, 0, 0); this.onRelease(); }
+  onRelease() {}
   faceToward(target: THREE.Vector3, rate: number, dt: number) {
     const want = Math.atan2(-(target.x - this.pos.x), -(target.z - this.pos.z));
     let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));

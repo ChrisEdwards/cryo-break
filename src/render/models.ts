@@ -119,3 +119,75 @@ export class Kit {
     const g = new THREE.Group(); g.position.set(x, y, z); this.into(g); parent?.add(g); return g;
   }
 }
+
+/**
+ * Skinned kit: an articulated model drawn as ONE skinned mesh per material. Every rigid part is bound 100% to one bone
+ * (the joint Group it hangs from), so a six-legged robot costs a handful of draw calls instead of one per segment.
+ * Add parts in their bone's local space, then `into(root)` once the bones are posed at rest. Geometry can be shared
+ * between instances: pass a cache key and the merged buffers are reused (bones are per-instance).
+ */
+export class SkinKit {
+  private parts = new Map<THREE.Material, { g: G; bone: number }[]>();
+  bones: THREE.Bone[] = [];
+  /** a joint: a Bone at local position under parent (another bone, or the model root) */
+  bone(parent: THREE.Object3D, x = 0, y = 0, z = 0): THREE.Bone { const b = new THREE.Bone(); b.position.set(x, y, z); parent.add(b); this.bones.push(b); return b; }
+  add(mat: THREE.Material, bone: THREE.Bone, ...gs: G[]) {
+    const i = this.bones.indexOf(bone); if (i < 0) throw new Error('unknown bone');
+    if (!this.parts.has(mat)) this.parts.set(mat, []);
+    for (const g of gs) this.parts.get(mat)!.push({ g: norm(g, 1), bone: i });
+    return this;
+  }
+  into(root: THREE.Object3D, cacheKey?: string): THREE.SkinnedMesh[] {
+    root.updateMatrixWorld(true);
+    const rootInv = root.matrixWorld.clone().invert(), skeleton = new THREE.Skeleton(this.bones), out: THREE.SkinnedMesh[] = [];
+    let k = 0;
+    for (const [mat, list] of this.parts) {
+      const key = cacheKey ? `${cacheKey}:${k++}` : '';
+      let geo = key ? SKIN_CACHE.get(key) : undefined;
+      if (!geo) {
+        const gs = list.map(({ g, bone }) => {
+          const c = g.clone(); c.applyMatrix4(rootInv.clone().multiply(this.bones[bone]!.matrixWorld));
+          const n = c.getAttribute('position').count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+          for (let v = 0; v < n; v++) { si[v * 4] = bone; sw[v * 4] = 1; }
+          c.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); c.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+          return c;
+        });
+        geo = gs.length === 1 ? gs[0]! : mergeGeometries(gs, false)!;
+        geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.boundingSphere!.radius *= 1.4; // room for the limbs to swing
+        if (key) SKIN_CACHE.set(key, geo);
+      }
+      const mesh = new THREE.SkinnedMesh(geo, mat);
+      root.add(mesh); mesh.bind(skeleton, new THREE.Matrix4());
+      out.push(mesh);
+    }
+    this.parts.clear();
+    return out;
+  }
+}
+const SKIN_CACHE = new Map<string, G>();
+/**
+ * A rigidly-skinned mesh cut back into its parts (one per bone), each placed where its bone is now: what a skinned
+ * robot breaks into when it dies.
+ */
+export function splitSkinned(m: THREE.SkinnedMesh): { geo: G; matrix: THREE.Matrix4 }[] {
+  let parts = SPLIT_CACHE.get(m.geometry);
+  if (!parts) {
+    const g = m.geometry, si = g.getAttribute('skinIndex'), by = new Map<number, number[]>();
+    for (let v = 0; v < si.count; v += 3) { const b = si.getX(v); if (!by.has(b)) by.set(b, []); by.get(b)!.push(v); }
+    parts = [...by].map(([bone, verts]) => {
+      const out = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'uv'] as const) {
+        const a = g.getAttribute(name); if (!a) continue;
+        const arr = new Float32Array(verts.length * 3 * a.itemSize);
+        verts.forEach((v, i) => { for (let t = 0; t < 3; t++) for (let c = 0; c < a.itemSize; c++) arr[(i * 3 + t) * a.itemSize + c] = a.getComponent(v + t, c); });
+        out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
+      }
+      // bind pose -> bone space
+      out.applyMatrix4(m.skeleton.boneInverses[bone]!.clone().multiply(m.bindMatrix));
+      return { bone, geo: out };
+    });
+    SPLIT_CACHE.set(g, parts);
+  }
+  return parts.map(({ bone, geo }) => ({ geo, matrix: m.skeleton.bones[bone]!.matrixWorld.clone() }));
+}
+const SPLIT_CACHE = new WeakMap<G, { bone: number; geo: G }[]>();

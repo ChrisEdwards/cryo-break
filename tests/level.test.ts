@@ -54,7 +54,9 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
   it('every spawn point is in open space; walkers have a floor', () => {
     for (const s of [...level.waves.flatMap((w) => w.waves.flat()), ...level.dormant]) {
       expect(insideSolid(v(s.pos).add(new THREE.Vector3(0, s.type === 'wasp' ? 0 : 1.1, 0))), `${s.type} at ${s.pos} inside solid`).toBe(false);
-      if (s.type !== 'wasp') expect(floorBelow(v(s.pos).add(new THREE.Vector3(0, 0.5, 0))), `${s.type} at ${s.pos} no floor`).toBeLessThan(0.8);
+      // hanging robots (on a hook, in a vent) drop when released: they need a floor somewhere under them, not at their feet
+      if (s.hang) expect(floorBelow(v(s.pos), 30), `${s.type} hanging at ${s.pos} over nothing`).toBeLessThan(30);
+      else if (s.type !== 'wasp') expect(floorBelow(v(s.pos).add(new THREE.Vector3(0, 0.5, 0))), `${s.type} at ${s.pos} no floor`).toBeLessThan(0.8);
     }
   });
   it('every grav-lift lands on a floor', () => {
@@ -62,7 +64,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
   });
   it('wave and unlock references resolve', () => {
     // a wave starts from a trigger volume, a scripted event, or another wave finishing
-    const ids = new Set([...level.triggers.map((t) => t.id), ...level.waves.filter((w) => w.arrive).map((w) => w.trigger), ...level.waves.map((w) => w.onDone).filter((x): x is string => !!x)]);
+    const ids = new Set([...(def.events ?? []), ...level.triggers.map((t) => t.id), ...level.waves.filter((w) => w.arrive).map((w) => w.trigger), ...level.waves.map((w) => w.onDone).filter((x): x is string => !!x)]);
     for (const w of level.waves) expect(ids.has(w.trigger), `trigger ${w.trigger}`).toBe(true);
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
   });

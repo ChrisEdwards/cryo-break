@@ -15,6 +15,7 @@ import { doorFunnel } from './assist';
 import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
+import { Crawler } from './crawler';
 import { LevelBuilder, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
@@ -23,6 +24,11 @@ import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
 import type { Post } from '../render/post';
 
+/** every robot the Director can field. New types register here (constructor takes the Game) */
+export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
+  wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
+  crawler: (g) => new Crawler(g),
+};
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
@@ -162,6 +168,8 @@ export class Game {
       w.stages = w.def.waves.map((stage, i) => stage.map((sp) => {
         const e = this.spawnEnemy(sp.type, v3(sp.pos), false, undefined, false);
         e.hold = i > 0; (e as Enemy & { wave?: WaveRun }).wave = w;
+        if (sp.yaw !== undefined) e.yaw = sp.yaw;
+        if (sp.hang) e.suspended = true;
         return e;
       }));
     }
@@ -231,7 +239,8 @@ export class Game {
   }
   addFract(def: LevelData['fracts'][0]) {
     const min = v3(def.min), max = v3(def.max), s = max.clone().sub(min), c = min.clone().add(max).multiplyScalar(0.5);
-    const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : this.mats.hullDark;
+    if (def.kind === 'stack') ensureMaterials(this.mats, ['castIron3']);
+    const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : def.kind === 'stack' ? this.mats.castIron3 : this.mats.hullDark;
     let mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat);
     if (def.id === 'podGlass') {
       // the frosted window of your own pod, seen from inside: you have to break out through it
@@ -267,6 +276,11 @@ export class Game {
     } else if (f.def.kind === 'ice') {
       audio.play('cryo_break', { pos: c, volume: 0.7 });
       this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2); this.fx.frostCloud(c, 1.5);
+    } else if (f.def.kind === 'stack') {
+      // a wall of stacked ingots comes down: heavy bars tumbling, dust
+      audio.play('impact_metal', { pos: c }); audio.play('land_heavy', { pos: c }); this.fx.addTrauma(0.25);
+      this.fx.shards(c, 26, this.mats.castIron3, 0.3, 4, Math.max(s.x, s.z) / 2);
+      for (let i = 0; i < 14; i++) this.fx.smoke.spawn(c.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 0.5), rnd(-1, 1))), new THREE.Vector3(rnd(-1, 1), rnd(0, 1.5), rnd(-1, 1)), new THREE.Color(0.32, 0.3, 0.28), rnd(0.5, 1), rnd(1.5, 3), 0, 1.5, 1.2, 0.35);
     } else {
       audio.play('enemy_part_break', { pos: c }); audio.play('impact_metal', { pos: c });
       this.fx.shards(c, 10, this.mats.hull, 0.22, 5, 0.8); this.fx.sparkBurst(c, d.dir.clone().negate(), 30, 0xffc080, 7);
@@ -387,7 +401,9 @@ export class Game {
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
   spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun, arrival = true) {
-    const e = type === 'wasp' ? new Wasp(this) : type === 'bulwark' ? new Bulwark(this) : type === 'strider' ? new Strider(this) : new Prime(this);
+    const make = ENEMY_TYPES[type];
+    if (!make) throw new Error('unknown enemy type ' + type);
+    const e = make(this);
     e.spawn(pos);
     if (alerted) e.alerted = true;
     (e as Enemy & { wave?: WaveRun }).wave = wave;
@@ -401,7 +417,7 @@ export class Game {
     return e;
   }
   private drops(e: Enemy, mult: number) {
-    const n = Math.round((e.type === 'wasp' ? 1.5 : e.type === 'prime' ? 12 : 3) * this.diff.drops * mult * (1 + Math.min(this.chain, 8) * 0.08));
+    const n = Math.round((e.type === 'wasp' ? 1.5 : e.type === 'prime' ? 12 : e.dropValue) * this.diff.drops * mult * (1 + Math.min(this.chain, 8) * 0.08));
     for (let i = 0; i < n; i++) {
       const lowHp = this.player.health < 50;
       const kind = Math.random() < (lowHp ? 0.6 : 0.4) ? 'health' : 'cells';
@@ -576,6 +592,7 @@ export class Game {
     this.physics.step();
     for (const e of this.enemies) if (!e.dead) e.update(dt);
     this.enemies = this.enemies.filter((e) => !e.dead);
+    this.cullEnemies(dtReal);
     this.projectiles.update(dt);
     this.updateWorld(dt);
     this.runTimers(dt);
@@ -714,7 +731,7 @@ export class Game {
         w.delay -= dt;
         if (w.delay <= 0) {
           if (w.idx >= w.def.waves.length) { w.done = true; if (w.def.onDone) this.emit(w.def.onDone); continue; }
-          if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.alert(); }
+          if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.release(); e.alert(); }
           else for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
           w.idx++; w.delay = 1.6;
           this.script.onWaveStage?.(w.def.id, w.idx);
@@ -733,7 +750,7 @@ export class Game {
     this.sparkEye.emissiveIntensity = 3 + (this.dialogue.speaking === 'spark' ? Math.abs(Math.sin(this.time.real * 18)) * 6 : 0);
     // music intensity
     let threat = 0;
-    for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : 0.3;
+    for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : e.threat;
     let want = Math.min(0.75, threat) + Math.min(0.2, this.chain * 0.04);
     if (this.flags.has('lockdown_active')) want = Math.max(want, 0.85);
     if (this.script.musicHeld?.()) want = 0;
@@ -742,6 +759,23 @@ export class Game {
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
   private fogDensityTarget = 0.03;
+
+  /**
+   * Occlusion culling for robots: a swarm behind a wall still costs a draw call per part (and again per shadow map).
+   * A few rays from the eye to points on each robot (top, middle, feet): if none has a clear line, it isn't drawn.
+   * It shows the frame a line opens, and hides only after 0.4 s out of sight, so nothing pops in at a doorway.
+   */
+  private cullEnemies(dt: number) {
+    const eye = this.player.eye(), pts = [0.95, 0.5, 0.08];
+    for (const e of this.enemies) {
+      const d = e.pos.distanceTo(eye), r = Math.max(e.radius, 0.4), h = e.centerY * 2 + e.halfH;
+      let seen = d < 6;
+      if (!seen && d < 160) for (const k of pts) { const p = new THREE.Vector3(e.pos.x, e.pos.y + h * k + (k > 0.9 ? r * 0.5 : 0), e.pos.z); if (this.physics.los(eye, p)) { seen = true; break; } }
+      e.hidden = seen ? 0 : e.hidden + dt;
+      const show = e.hidden < 0.4;
+      if (e.root.visible !== show) e.root.visible = show;
+    }
+  }
 
   // ------------------------------------------------------------------ light pool
   // ~40 lamps share 10 point lights (+4 shadow-casting spots). A lamp keeps its slot while it stays relevant (hysteresis),

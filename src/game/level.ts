@@ -8,6 +8,7 @@ import type { Physics } from './physics';
 import { KEYS } from './keys';
 import * as F from './furniture';
 import type { EmitterDef } from '../audio/emitters';
+import type { EnemyType } from './enemies';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -17,9 +18,11 @@ export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number }
 export type Card = 'cyan' | 'amber';
 export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean }
-export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate'; hp: number; secret?: string }
+/** stack: a pile of cast ingots (breaks into ingots) */
+export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string }
 export interface PickupDef { kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string }
-export interface SpawnDef { type: 'wasp' | 'bulwark' | 'strider' | 'prime'; pos: V3 }
+/** hang: held up where it was placed (on a hook, in a vent) until its stage is released, then it drops */
+export interface SpawnDef { type: EnemyType; pos: V3; hang?: boolean; yaw?: number }
 /** arrive: robots arrive mid-event (spawned with a flash when the wave starts) instead of standing in the room from load */
 export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onDone?: string; arrive?: boolean }
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }

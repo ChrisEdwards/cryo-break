@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Physics, RAPIER, G_DEBRIS } from './physics';
+import { splitSkinned } from '../render/models';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
@@ -258,14 +259,20 @@ export class FX {
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noDebris) meshes.push(o as THREE.Mesh); });
     const cache = new Map<THREE.Material, THREE.Material>();
+    // skinned models come apart at their joints: one chunk per bone
+    const pieces: { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; mat: THREE.Material | THREE.Material[] }[] = [];
     for (const m of meshes) {
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) { for (const p of splitSkinned(m as THREE.SkinnedMesh)) pieces.push({ ...p, mat: m.material }); }
+      else pieces.push({ geo: m.geometry, matrix: m.matrixWorld, mat: m.material });
+    }
+    for (const m of pieces) {
       const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
-      m.matrixWorld.decompose(wp, wq, ws);
-      const clone = new THREE.Mesh(m.geometry, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.material, cache));
+      m.matrix.decompose(wp, wq, ws);
+      const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache));
       clone.position.copy(wp); clone.quaternion.copy(wq); clone.scale.copy(ws);
       clone.castShadow = true;
-      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      const size = m.geometry.boundingBox!.getSize(new THREE.Vector3()).multiply(ws);
+      if (!m.geo.boundingBox) m.geo.computeBoundingBox();
+      const size = m.geo.boundingBox!.getSize(new THREE.Vector3()).multiply(ws);
       const dir = wp.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
       this.addDebris(clone, size, dir.multiplyScalar(force * rnd(0.6, 1.3)), rnd(13, 19));
     }

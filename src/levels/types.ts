@@ -31,6 +31,8 @@ export interface LevelDef {
   secrets: number;
   /** what you carry when starting here without having played the levels before it (dev jumps, a lost save) */
   coldLoadout: Loadout;
+  /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
+  events?: string[];
   build(b: LevelBuilder): void;
   script(g: Game): LevelScript;
 }

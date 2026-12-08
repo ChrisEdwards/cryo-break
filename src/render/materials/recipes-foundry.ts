@@ -16,7 +16,8 @@ export type FoundryMat =
   | 'copper' | 'copper2'
   | 'belt' | 'chain'
   | 'paintYellow' | 'paintYellow2'
-  | 'robotWhite';
+  | 'robotWhite'
+  | 'sand' | 'cladding';
 
 /** a PBR set with an optional emissive mask (hot slag cracks) */
 export type FoundryPixels = PBRPixels & { emissive?: Uint8ClampedArray };
@@ -420,7 +421,49 @@ function robotWhite(): FoundryPixels {
   return finalize(s, 5);
 }
 
+// ---------------------------------------------------------------------------------------------- moulding sand, lagging
+/** green moulding sand, rammed: near-black bentonite sand, rammer marks, parting dust, a scatter of spilled shot */
+function sand(): FoundryPixels {
+  const n = 512, s = getSurf(n), rnd = makeRng(5601);
+  const { h, ro, me, ao } = s;
+  const grain = noise(n, 160, 160, 2, 5602), clump = noise(n, 24, 24, 3, 5603), low = noise(n, 4, 4, 3, 5604), dust = noise(n, 6, 6, 4, 5605);
+  const ram = new Float32Array(n * n), shot = new Float32Array(n * n);
+  for (let k = 0; k < 90; k++) { const r = 10 + rnd() * 22; stamp(ram, n, rnd() * n, rnd() * n, r, (d) => (d > 0.8 ? (d - 0.8) * 5 : 0) - (1 - d) * 0.25, 'add'); }
+  for (let k = 0; k < 260; k++) stamp(shot, n, rnd() * n, rnd() * n, 1 + rnd() * 1.6, (d) => Math.sqrt(1 - d * d), 'max');
+  for (let i = 0; i < n * n; i++) {
+    h[i] = 0.5 + (grain[i] - 0.5) * 0.25 + (clump[i] - 0.5) * 0.12 + ram[i] * 0.12 + shot[i] * 0.15;
+    const v = 0.07 + 0.05 * grain[i] + 0.03 * low[i];
+    s.r[i] = v * 1.02; s.g[i] = v; s.b[i] = v * 0.9;
+    const pd = smooth(0.55, 0.8, dust[i]); // pale parting dust
+    blend(s, i, [0.42, 0.38, 0.31], pd * 0.45);
+    blend(s, i, [0.3, 0.3, 0.31], shot[i] * 0.8);
+    ro[i] = clamp(0.95 - shot[i] * 0.5, 0.3, 1); me[i] = shot[i] * 0.7; ao[i] = 1 - (1 - grain[i]) * 0.25;
+  }
+  return finalize(s, 5);
+}
+/** pipe lagging: aluminium cladding sheets with overlapping seams and bands, dented, chalky oxide, stained under drips */
+function cladding(): FoundryPixels {
+  const n = 512, s = getSurf(n), rnd = makeRng(5701);
+  const { h, ro, me, ao } = s;
+  const low = noise(n, 4, 4, 3, 5702), dent = noise(n, 10, 10, 3, 5703), fine = noise(n, 96, 96, 2, 5704), streak = noise(n, 40, 3, 3, 5705);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    const ly = y % 256, lap = smooth(0, 6, ly) * (1 - smooth(250, 256, ly));
+    const band = Math.exp(-(((y % 256) - 128) ** 2) / 30);
+    h[i] = 0.5 + (1 - lap) * -0.2 + band * 0.35 + (dent[i] - 0.5) * 0.18 + (fine[i] - 0.5) * 0.02;
+    const v = 0.58 + 0.1 * low[i] + 0.05 * fine[i];
+    s.r[i] = v; s.g[i] = v * 1.01; s.b[i] = v * 1.02;
+    const ch = smooth(0.55, 0.85, low[i] * 0.6 + fine[i] * 0.4); blend(s, i, [0.75, 0.75, 0.72], ch * 0.35); // chalky oxide
+    const st = smooth(0.6, 0.85, streak[i]) * smooth(0.3, 0.7, low[i]); blend(s, i, [0.25, 0.2, 0.15], st * 0.5);
+    blend(s, i, [0.3, 0.31, 0.33], band * 0.4);
+    ro[i] = clamp(0.38 + ch * 0.35 + st * 0.2, 0.15, 1); me[i] = clamp(0.85 - ch * 0.4); ao[i] = 1 - (1 - lap) * 0.4;
+  }
+  scratchPass(s, rnd, 50, 0.4);
+  return finalize(s, 4);
+}
+
 export const FOUNDRY_RECIPES: Record<FoundryMat, () => FoundryPixels> = {
+  sand, cladding,
   brick: () => brick('glazed'), brick2: () => brick('cracked'), brick3: () => brick('sooty'),
   castIron: () => castIron('plain'), castIron2: () => castIron('rust'), castIron3: () => castIron('machined'),
   heatSteel: () => heatSteel('weld'), heatSteel2: () => heatSteel('bands'), heatSteel3: () => heatSteel('blued'),

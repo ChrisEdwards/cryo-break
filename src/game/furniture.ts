@@ -2,12 +2,29 @@
 // modelled in a local frame (origin on the floor, front = -z) and placed with (x, y, z, yaw). Props with a footprint
 // get a collider. Screens and signs are atlas-mapped so they carry readable story text.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ensureMaterials } from '../render/materials';
 import type { LevelBuilder, V3 } from './level';
 import { at, cbox, cyl, lathe, rod, sphere, torus, taper } from '../render/models';
 import { SCREENS, SIGNS, SCREEN_COLS, SCREEN_ROWS, SIGN_COLS, SIGN_ROWS, cellUV, type ScreenId, type SignId } from '../render/materials/atlas';
 
 type G = THREE.BufferGeometry;
 type Piece = { mat: string; g: G; raw?: boolean };
+
+/** planar UVs per triangle along its face normal, in the object's own space (1 uv = 2 m) */
+function localUV(g: G) {
+  const p = g.getAttribute('position'), uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i + 2 < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    n.copy(c).sub(b).cross(a.clone().sub(b));
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    for (let k = 0; k < 3; k++) {
+      const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k);
+      if (ay >= ax && ay >= az) uv.setXY(i + k, x * 0.5, z * 0.5); else if (ax >= az) uv.setXY(i + k, z * 0.5, y * 0.5); else uv.setXY(i + k, x * 0.5, y * 0.5);
+    }
+  }
+}
 
 /** a prop under construction in its local frame */
 export class Prop {
@@ -28,6 +45,40 @@ export class Prop {
     this.parts.push({ mat, g, raw: true });
     return this;
   }
+  /** every part's material renamed (a frosted '~f' / '~c' copy of the whole prop); emissive and atlas parts keep theirs */
+  tint(suffix: string) { if (suffix) for (const p of this.parts) if (!p.raw && !p.mat.startsWith('emi_') && !p.mat.includes('~')) p.mat += suffix; return this; }
+  /** turn the prop's local frame (applied to everything added so far) */
+  turn(rx: number, ry: number, rz: number, x = 0, y = 0, z = 0) {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz));
+    for (const p of this.parts) { p.g.applyQuaternion(q); p.g.translate(x, y, z); }
+    return this;
+  }
+  /**
+   * The prop as a live object for moving set pieces (cranes, welding arms, electrodes): merged per material, UVs projected
+   * in the prop's own space at the level's 1 uv = 2 m. Missing recipe materials are generated on the spot.
+   */
+  object(mats: Record<string, THREE.Material>): THREE.Group {
+    const group = new THREE.Group(), by = new Map<string, G[]>();
+    ensureMaterials(mats, this.parts.map((p) => p.mat).filter((m) => !m.startsWith('emi_')));
+    for (const p of this.parts) {
+      const g = p.g.index ? p.g.toNonIndexed() : p.g.clone();
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      if (!g.getAttribute('normal')) g.computeVertexNormals();
+      if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
+      if (!p.raw) localUV(g);
+      if (!by.has(p.mat)) by.set(p.mat, []);
+      by.get(p.mat)!.push(g);
+    }
+    for (const [name, gs] of by) {
+      let m = mats[name];
+      if (!m && name.startsWith('emi_')) { const [, c, k] = name.split('_'); m = mats[name] = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: parseInt(c!, 16), emissiveIntensity: Number(k), roughness: 0.4 }); }
+      if (!m) throw new Error('missing material ' + name);
+      const mesh = new THREE.Mesh(gs.length === 1 ? gs[0] : mergeGeometries(gs, false)!, m);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = name;
+      group.add(mesh);
+    }
+    return group;
+  }
   place(b: LevelBuilder, x: number, y: number, z: number, yaw = 0) {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     for (const p of this.parts) {
@@ -35,11 +86,12 @@ export class Prop {
       const g = p.g.clone(); g.applyQuaternion(q); g.translate(x, y, z);
       if (p.raw) b.raw(p.mat, g); else b.geo(p.mat, g);
     }
-    const c = Math.cos(yaw), s = Math.sin(yaw);
+    // colliders turn with the prop (exact oriented boxes, not a loose axis-aligned bound)
+    const c = Math.cos(yaw), s = Math.sin(yaw), square = Math.abs(s) < 1e-6 || Math.abs(c) < 1e-6;
     for (const bx of this.boxes) {
       const cx = bx.c[0] * c + bx.c[2] * s, cz = -bx.c[0] * s + bx.c[2] * c;
-      const hx = Math.abs(bx.h[0] * c) + Math.abs(bx.h[2] * s), hz = Math.abs(bx.h[0] * s) + Math.abs(bx.h[2] * c);
-      b.physics_box([x + cx, y + bx.c[1], z + cz], [hx, bx.h[1], hz]);
+      if (square) { const hx = Math.abs(bx.h[0] * c) + Math.abs(bx.h[2] * s), hz = Math.abs(bx.h[0] * s) + Math.abs(bx.h[2] * c); b.physics_box([x + cx, y + bx.c[1], z + cz], [hx, bx.h[1], hz]); }
+      else b.physics.addStaticBox(new THREE.Vector3(x + cx, y + bx.c[1], z + cz), new THREE.Vector3(...bx.h), q);
     }
   }
 }
