@@ -64,6 +64,7 @@ export class Foundry implements LevelScript {
   strike: Strike | null = null;
   private fragments: THREE.Object3D[] = [];
   private addT = 0;
+  private alarmT = 0;
   private exitT = -1;
   /** the cameo: the Titan seen through the hoist house window, crossing the casting floor in the dark */
   private cameo: { root: THREE.Object3D; motor: TitanMotor; t: number; gone: boolean } | null = null;
@@ -120,6 +121,11 @@ export class Foundry implements LevelScript {
     if (this.ignT < 9 || g.zone?.id !== 'H') return;
     if (Math.random() < dt * 14) { const x = rnd(-40, 16), z = rnd(-161, -158.8); g.fx.smoke.spawn(new THREE.Vector3(x, -0.2, z), _v.set(rnd(-0.2, 0.2), rnd(0.4, 0.9), rnd(-0.2, 0.2)), new THREE.Color(0.8, 0.82, 0.85), rnd(1.2, 2.4), rnd(2.5, 4), -0.05, 1, 1.4, 0.09); }
     if (Math.random() < dt * 0.5) audio.play('ice_creak', { pos: new THREE.Vector3(rnd(-40, 16), 0, -160), volume: 0.6 });
+    // after the strike the station's alarms run down here too, and air vents from the pipe racks
+    if (this.strike) {
+      this.alarmT -= dt; if (this.alarmT <= 0) { this.alarmT = 3.2; audio.play('hull_alarm', { pos: new THREE.Vector3(g.player.pos.x + 10, 4, -160), volume: 0.6 }); }
+      if (Math.random() < dt * 3) { const x = rnd(-38, 14); g.fx.smoke.spawn(new THREE.Vector3(x, 4.2, -160), _v.set(rnd(-1, 1), -rnd(1, 3), rnd(-1, 1)), new THREE.Color(0.7, 0.72, 0.75), rnd(0.4, 0.8), rnd(0.8, 1.4), 0, 2, 1.5, 0.12); }
+    }
   }
 
   // ------------------------------------------------------------------ the hall's live pieces
@@ -331,7 +337,7 @@ export class Foundry implements LevelScript {
     g.refreshLights();
     g.hud.boss('FOUNDRY TITAN', t.maxHp);
     audio.setMusicCue('titan');
-    // LINE TODO (halcyon): the Titan arrives: HALCYON's loader, sent to take the melt (and you) back
+    // LINE TODO (halcyon): the Titan arrives through the charging bay
     // LINE TODO (spark): what is that
   }
   private doorsTick(dt: number) {
@@ -417,7 +423,7 @@ export class Foundry implements LevelScript {
         audio.setMusicCue('breach');
         // something to drag out: two crawlers caught on the apron
         for (let i = 0; i < 2; i++) g.spawnEnemy('crawler', new THREE.Vector3(CB.x + rnd(-4, 4), 0.1, CB.z0 - rnd(4, 9)), true);
-        // LINE TODO (spark): what hit us (a satellite? debris?) -- STORY TODO: what the strike is, and who sent it
+        // LINE TODO (spark): the satellite strike: the furnace's heat drew it
       },
       onBreach: () => { g.after(1.0, () => { if (!t.dead) t.flash(new THREE.Vector3(cx, 20, cz)); }); },
       onSealed: () => { /* LINE TODO (spark): curtains holding: breathe */ },

@@ -21,13 +21,20 @@ Companion to `foundry-level-2.md`. Read that first; this file records what is do
 - **H Quench Channel**: from G wall near (-44,-154) NE then east ~60 m to x~20, z~-156..-166; 4-6 m tall, water/ice channel in the middle.
 - **I Heavy Freight Lift**: x[18,32] z[-162,-150], 12x10 platform, plate `LOWER DECKS`, `exit` trigger.
 
-## Remaining (in order)
-1. `src/levels/foundry/props.ts` kit (ladle, mould flasks, ingot stacks/racks, bridge crane, weld arm (dynamic), conveyor + chassis, transformer bank, gas cages, valve wheels, pumps, hose reels, tool cages, catwalk/railing, stairs with ramp colliders, coolant mains). Maybe a plain 'sand' recipe.
-2. Zones A-I geometry in split files, lighting per zone (pre/post ignition).
-3. `script.ts`: arrival in the car (gate rises, brake sets, caption `AEGIS-9 · DECK 6 · FOUNDRY`), Titan cameo, breakers + ignition, strike (generic Director event in `src/game/`), exit lift.
-4. Enemies (`EnemyType` registry in Game.spawnEnemy; generic part hit-zones; `suspended` flag for hanging chassis): Rivet Crawler, Torch, Slag Hauler, Foundry Titan (boss; HUD boss bar must be generic, not `prime`).
-5. Nova Mortar: WeaponId `nova`, slot 5 (index.html slot SVG), `novaAmmo` max 12 (Loadout + coldLoadout), `shells` pickup, arcing bounce-once projectile, rocket jump, viewmodel with shell counter.
-6. Player wind/push vector for decompression; camera roll for the lurch.
-7. Audio: SFX names + synth recipes, briefs in `scripts/sfx-brief.json`, MANIFEST; cues foundry_cold, foundry_combat, furnace, titan, breach in `CueId`/CUES + `scripts/music-score.json`. `.env` exists for recording.
-8. Tests (keycard softlock, zones reachable, arena floor, breakers reachable, strike timing, Titan phases), browser verification + screenshots to `docs/img/foundry/`, report with all LINE TODO / STORY TODO.
+## Built since (all committed)
+- All zones A–I in `src/levels/foundry/*.ts`, props kit, per-zone lighting. Zone visibility: each `Zone.sees` lists the zones drawn from it (`'D@dDG'` = only while door dDG is open); static meshes are merged per zone (64 m cells under zone visibility), doors draw with either of their two zones, robots drop shadows past 24 m and small parts past 38 m.
+- `script.ts`: arrival, Titan cameo through A's window, clamp breakers (shoot or wrench), ignition (electrodes drop, arc, thaw blue to orange over ~6 s), door bangs then the Titan through the charging bay, coolant rupture valves, the strike, quench steam and alarms, freight exit.
+- `game/titan.ts` + `render/titan.ts`: the Foundry Titan (`TitanMotor` = gait, two-bone IK, servo springs; reused by the cameo). `titanHp`, `titanArmour` (armour floor at 50% until the strike) are pure and tested.
+- `game/strike.ts`: the reusable strike (`Strike(g, {origin, breach, breachY, surface, force, duration, fragments, ...})`, `strikeDue`, `STRIKE_TIMING`). Player `wind` and `worldRoll`; `audio.setVacuum(k)`.
+- Nova Mortar (`game/nova.ts`), Rivet Crawler, Torch, Slag Hauler.
+- Audio: 26 new SFX recorded (`public/sfx`), 5 music cues recorded (`public/music`), synth fallbacks in `sfx.ts` / `score.ts`.
+- Tests: `tests/foundry.test.ts`. Screenshots: `docs/img/foundry/`.
+- Debug: `__cryo.render()` also reports `shadowCalls`; `__cryo.renderer`.
+
+## Draw calls (steady state, every pass of the frame: scene, shadows, post ≈ 30)
+A 536 · B 240 · C 455 · D 570 (12 robots awake) · G 293 · H 171 · I 116. Level 1 measures 600–800 the same way. Triangles stay under 0.7 M everywhere.
+
+## Open
+- A, C and D are over 300 calls: A looks through its window across all of C. Next steps would be merging rarely used materials per zone, instancing repeated props, and fewer parts per robot.
+- The Titan model is a blockout made of boxes; the fight needs playtesting for balance.
 - Rules: no `say()` calls (leave `// LINE TODO (who): ...`), keep `status: 'blockout'`, `game.after()` not setTimeout, commit with attribution line.

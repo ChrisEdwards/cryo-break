@@ -49,6 +49,12 @@ export function buildQuench(b: LevelBuilder) {
   // lighting: caged bulkhead lamps along the walls (two out), red emergency beacons that run after the strike
   for (const [x, z, fl] of [[-34, -153.65, 'hum'], [-24, -153.65, 'faulty'], [-8, -156.45, 'hum'], [10, -153.65, 'hum'], [-30, -165.95, 'hum'], [-6, -163.65, 'dying'], [14, -165.95, 'hum']] as const) b.bulb(x, 3.4, z, z < -160 ? 0 : Math.PI, { color: LIGHT.sodium, intensity: 7, dist: 9, flicker: fl });
   for (const x of [-32, -12, 8]) b.beacon(x, 5.0, -160, { under: true, intensity: 9, dist: 10 });
+  // light resistance on the way out: crawlers that came down the channel after the strike, a Torch at the far bridge
+  D.triggers.push({ id: 'quench', min: [-44, -1, -168], max: [-38, 5, -153], once: true });
+  D.waves.push({ id: 'quenchW', trigger: 'quench', onDone: 'quench_clear', arrive: true, waves: [
+    [{ type: 'crawler', pos: [-18, 0, -155] }, { type: 'crawler', pos: [-27, 0, -164.6] }],
+    [{ type: 'torch', pos: [12, 0, -155.2] }, { type: 'crawler', pos: [9, 0, -165] }],
+  ] });
   snd(b, 'ice', [-30, 0, -160], [-10, 0, -160], [8, 0, -160]); snd(b, 'drip', [-20, 3, -162], [2, 3, -157]); snd(b, 'steam', [-14, 3.8, -160.8], [6, 3.8, -159.2]);
   snd(b, 'fan', [-40, 4.5, -165], [16, 4.5, -155]);
 
