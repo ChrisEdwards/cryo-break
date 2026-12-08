@@ -13,7 +13,9 @@ export type SfxName =
   | 'arc_crackle' | 'tube_zap' | 'drip' | 'steam_burst' | 'pod_hiss' | 'terminal_beep' | 'ice_creak' | 'explosion_tail'
   | 'lift_gate' | 'lift_klaxon' | 'lift_start' | 'lift_clack' | 'lift_pass' | 'lift_stop'
   | 'nova_fire' | 'nova_bounce' | 'nova_blast' | 'nova_cycle' | 'slag_lob' | 'slag_sizzle' | 'slag_gurgle' | 'slag_freeze'
-  | 'torch_ignite' | 'torch_sweep' | 'crawler_skitter' | 'crawler_rivet' | 'hauler_track';
+  | 'torch_ignite' | 'torch_sweep' | 'crawler_skitter' | 'crawler_rivet' | 'hauler_track'
+  | 'titan_step' | 'titan_groan' | 'titan_pour' | 'titan_horn' | 'breaker_throw' | 'arc_ignite' | 'furnace_roar' | 'coolant_jet'
+  | 'door_bang' | 'door_burst' | 'strike_impact' | 'decompress_rush' | 'curtain_inflate' | 'hull_alarm';
 
 export interface PlayOpts {
   pos?: Vec3;

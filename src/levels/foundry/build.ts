@@ -6,6 +6,7 @@ import { buildGallery } from './gallery';
 import { buildQuench } from './quench';
 import { buildCasting } from './casting';
 import { buildRepair } from './repair';
+import { buildHall } from './hall';
 
 export function buildFoundry(b: LevelBuilder) {
   buildHoist(b);
@@ -13,4 +14,5 @@ export function buildFoundry(b: LevelBuilder) {
   buildCasting(b);
   buildRepair(b);
   buildQuench(b);
+  buildHall(b); // after the quench channel: its zone boxes must win where they overlap the hall's
 }

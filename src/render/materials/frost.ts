@@ -13,7 +13,7 @@ float fFbm(vec3 p){ return fNoise(p) * 0.6 + fNoise(p * 2.3 + 7.1) * 0.4; }
 `;
 
 const FROST_FRAG = /* glsl */ `
-float frostAmt = 0.0;
+float frostAmt = 0.0, fNear = 1.0;
 if (uFrost > 0.0001) {
   vec3 fvd = normalize(vViewPosition);
   float frostN = fFbm(vFrostWorld * 5.0) * 0.65 + fFbm(vFrostWorld * 21.0) * 0.35;
@@ -25,7 +25,9 @@ if (uFrost > 0.0001) {
   vec3 fp = vFrostWorld * 90.0;
   float fb = fNoise(fp);
   vec3 fg = vec3(fNoise(fp + vec3(0.7,0,0)) - fb, fNoise(fp + vec3(0,0.7,0)) - fb, fNoise(fp + vec3(0,0,0.7)) - fb);
-  normal = normalize(normal + (viewMatrix * vec4(fg, 0.0)).xyz * 0.9 * frostAmt);
+  // the relief and glints are finer than a pixel past ~10 m: fade them out there or they shimmer as noise
+  fNear = 1.0 - smoothstep(6.0, 16.0, length(vViewPosition));
+  normal = normalize(normal + (viewMatrix * vec4(fg, 0.0)).xyz * 0.9 * frostAmt * fNear);
   vec3 frostCol = mix(vec3(0.74, 0.88, 1.0), vec3(1.0), frostN * frostN);
   diffuseColor.rgb = mix(diffuseColor.rgb, frostCol, frostAmt * 0.92);
   roughnessFactor = mix(roughnessFactor, clamp(0.22 + 0.3 * frostN, 0.0, 1.0), frostAmt * 0.85);
@@ -38,7 +40,7 @@ if (frostAmt > 0.0) {
   vec3 sc = floor(vFrostWorld * 150.0);
   vec3 sdir = normalize(vec3(fHash(sc), fHash(sc + 3.1), fHash(sc + 7.7)) - 0.5);
   float spark = pow(max(dot(sdir, normalize(vViewPosition)), 0.0), 48.0) * step(0.78, fHash(sc + 11.3));
-  totalEmissiveRadiance += vec3(0.75, 0.93, 1.0) * spark * frostAmt * 2.5;
+  totalEmissiveRadiance += vec3(0.75, 0.93, 1.0) * spark * frostAmt * 2.5 * fNear;
 }
 `;
 

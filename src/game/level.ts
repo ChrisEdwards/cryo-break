@@ -15,7 +15,9 @@ const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 /** quiet: no name banner when you first walk in (the opening room) */
-export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number }
+/** sees: the other zones visible from this one (through openings; 'D@dDG': only while door dDG is open). When a level's zones list them, its static geometry is
+ *  merged per zone and only the zones in view are drawn (a hand-written potentially-visible set) */
+export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number; sees?: string[] }
 export type Card = 'cyan' | 'amber';
 export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean }
 /** stack: a pile of cast ingots (breaks into ingots) */
@@ -74,7 +76,7 @@ export class LevelBuilder {
   lathe(base: V3, pts: [number, number][], mat: MatName, seg = 32) { this.geo(mat, at(lathe(pts, seg), base[0], base[1], base[2])); }
 
   /** I-beam column with chamfered flanges, collider = its bounding box */
-  column(x: number, z: number, y0: number, y1: number, w: number, mat: MatName, rot = 0) {
+  column(x: number, z: number, y0: number, y1: number, w: number, mat: MatName | string, rot = 0) {
     const a = w / 2, f = w * 0.18, web = w * 0.14;
     const pts: [number, number][] = [[-a, -a], [a, -a], [a, -a + f], [web, -a + f], [web, a - f], [a, a - f], [a, a], [-a, a], [-a, a - f], [-web, a - f], [-web, -a + f], [-a, -a + f]];
     this.geo(mat, at(plan(pts, y1 - y0, 0.015), x, y0, z, 0, rot));
@@ -317,7 +319,7 @@ export class LevelBuilder {
     }
   }
 
-  pipe(a: V3, b: V3, r: number, mat: MatName) {
+  pipe(a: V3, b: V3, r: number, mat: MatName | string) {
     const A = v(a), B = v(b), d = B.clone().sub(A);
     const g = new THREE.CylinderGeometry(r, r, d.length(), 14, 1, false);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
@@ -484,10 +486,14 @@ export class LevelBuilder {
    * Walls rise to the highest point of the ceiling, so it always meets them; the part above the ceiling is never seen.
    */
   shell(poly: [number, number][], y0: number, o: {
-    wall: MatName; floor: MatName; ceil: MatName; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
+    wall: MatName; floor: MatName; ceil: MatName | string; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
     noFloor?: boolean; wallY0?: number; ribs?: number; panels?: MatName[]; wainscot?: MatName; stains?: number; res?: number; conduit?: boolean;
     /** the outline may be concave (L-shapes, arcs): walls face inward by winding, the floor collider is a mesh, the ceiling is clipped to the outline */
     concave?: boolean; trimMat?: MatName;
+    /** cap the walls here (a dome springs off them; the default runs every wall up to the highest ceiling point) */
+    wallTop?: number;
+    /** leave these ceiling cells out (a section built separately, such as one that breaks away) */
+    ceilSkip?: (x: number, z: number) => boolean;
   }) {
     const t = WALL_T, n = poly.length, wy0 = o.wallY0 ?? y0, rnd = this.rng(poly[0]![0] * 11 + poly[0]![1] * 5 + n);
     const cx = poly.reduce((a, p) => a + p[0], 0) / n, cz = poly.reduce((a, p) => a + p[1], 0) / n;
@@ -499,6 +505,7 @@ export class LevelBuilder {
     const near = (x: number, z: number, pad: number) => insidePoly(poly, x, z) || distPoly(poly, x, z) < pad;
     let top = y0;
     for (let x = bx0; x <= bx1; x += res) for (let z = bz0; z <= bz1; z += res) if (!o.concave || near(x, z, t)) top = Math.max(top, o.ceilAt(x, z));
+    if (o.wallTop !== undefined) top = o.wallTop;
     const edges = poly.map((p, i) => {
       const q = poly[(i + 1) % n]!, dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
       const d: [number, number] = [dx / L, dz / L];
@@ -588,6 +595,7 @@ export class LevelBuilder {
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const x0 = bx0 + i * res, x1 = x0 + res, z0 = bz0 + j * res, z1 = z0 + res;
       if (o.concave && !near(x0 + res / 2, z0 + res / 2, res * 0.75 + t)) continue;
+      if (o.ceilSkip?.(x0 + res / 2, z0 + res / 2)) continue;
       const a = [x0, H(x0, z0), z0], b = [x1, H(x1, z0), z0], c = [x1, H(x1, z1), z1], d = [x0, H(x0, z1), z1];
       pos.push(...a, ...b, ...c, ...a, ...c, ...d);
     }
@@ -642,24 +650,30 @@ export class LevelBuilder {
 
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
+    const pvs = this.data.zones.some((z) => z.sees);
     for (const [mat, list] of this.geos) {
       const m = materials[mat] ?? this.emissive.get(mat);
       if (!m) throw new Error('missing material ' + mat);
       let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
       const buckets = new Map<string, THREE.BufferGeometry[]>();
-      if (verts < 24000 || !(this.cell > 0)) buckets.set('*', list);
+      const byCell = verts >= 24000 && this.cell > 0;
+      if (!byCell && !pvs) buckets.set('*', list);
       else for (const g of list) {
-        g.computeBoundingBox(); const bb = g.boundingBox!;
-        const key = `${Math.floor((bb.min.x + bb.max.x) / 2 / this.cell)},${Math.floor((bb.min.z + bb.max.z) / 2 / this.cell)}`;
+        g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
+        // door frames and the walls round them are seen from both sides: always drawn
+        const nearDoor = pvs && this.data.doors.some((d) => Math.abs(d.pos[0] - cx) < 2.2 && Math.abs(d.pos[2] - cz) < 2.2 && Math.abs(d.pos[1] - cy) < 4);
+        const zone = pvs && !nearDoor ? zoneFor(this.data.zones, cx, cy, cz) : '';
+        const key = zone + '|' + (byCell ? `${Math.floor(cx / this.cell)},${Math.floor(cz / this.cell)}` : '*');
         let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(g);
       }
-      for (const parts of buckets.values()) {
+      for (const [key, parts] of buckets) {
         const merged = mergeGeometries(parts, false)!;
         merged.computeBoundingSphere(); merged.computeBoundingBox();
         const mesh = new THREE.Mesh(merged, m);
         mesh.receiveShadow = true; mesh.castShadow = true;
         mesh.matrixAutoUpdate = false;
         mesh.name = mat;
+        if (pvs) mesh.userData.zone = key.split('|')[0];
         group.add(mesh);
       }
     }
@@ -668,6 +682,17 @@ export class LevelBuilder {
 }
 
 
+/** the zone a point belongs to for drawing: the first box it is in, else the nearest box within 16 m, else '' (always drawn) */
+export function zoneFor(zones: Zone[], x: number, y: number, z: number): string {
+  let best = '', bd = 16;
+  for (const zz of zones) {
+    const dx = Math.max(zz.min[0] - x, 0, x - zz.max[0]), dy = Math.max(zz.min[1] - y, 0, y - zz.max[1]), dz = Math.max(zz.min[2] - z, 0, z - zz.max[2]);
+    const d = Math.hypot(dx, dy, dz);
+    if (d <= 0.5) return zz.id;
+    if (d < bd) { bd = d; best = zz.id; }
+  }
+  return best;
+}
 /** point in polygon (x, z outline), even-odd rule */
 export function insidePoly(poly: [number, number][], x: number, z: number) {
   let inside = false;

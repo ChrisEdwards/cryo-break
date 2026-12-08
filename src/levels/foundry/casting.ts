@@ -18,7 +18,7 @@ export const CRUCIBLE: V3 = [-74.5, 0, -13];
 
 export function buildCasting(b: LevelBuilder) {
   const D = b.data, { x0, x1, z0, z1 } = CAST;
-  D.zones.push({ id: 'C', name: 'CASTING FLOOR', min: [x0, -4, z0], max: [x1, 23, z1], reverb: 'hall', fog: 0x141a22, fogDensity: 0.018, checkpoint: [-70, 0, 1.5], yaw: 0, exposure: 1.25, sky: 0xa0b8d4, ground: 0x221a14, amb: 0.5 });
+  D.zones.push({ id: 'C', sees: ['A', 'B', 'D@dCD', 'E@dCE'], name: 'CASTING FLOOR', min: [x0, -4, z0], max: [x1, 23, z1], reverb: 'hall', fog: 0x141a22, fogDensity: 0.018, checkpoint: [-70, 0, 1.5], yaw: 0, exposure: 1.25, sky: 0xa0b8d4, ground: 0x221a14, amb: 0.5 });
   const poly: [number, number][] = [[-78, z1], [-21, z1], [x1, 0], [x1, -51], [-22, z0], [-76, z0], [x0, -49], [x0, -1]];
   // the sawtooth: each 7.5 m tooth slopes up toward the south, then drops back with a glazed vertical face
   const TOOTH = 7.5, saw = (x: number, z: number) => { void x; const u = (z - z0) / TOOTH; return 17.5 + 4.5 * (u - Math.floor(u)); };

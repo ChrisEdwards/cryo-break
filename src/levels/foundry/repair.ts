@@ -23,7 +23,7 @@ export const hangSpots = () => HUNG.map((h) => ({ ...h, pos: [TRACK.x, TRACK.y -
 
 export function buildRepair(b: LevelBuilder) {
   const D = b.data, MID = (R.x0 + R.x1) / 2, HW = (R.x1 - R.x0) / 2;
-  D.zones.push({ id: 'D', name: 'REPAIR LINE', min: [R.x0, -1, R.z0], max: [R.x1, 27, R.z1], reverb: 'vault', fog: 0x10161e, fogDensity: 0.02, checkpoint: [-88, 0, -24], yaw: Math.PI / 2, exposure: 1.3, sky: 0xa8c0dc, ground: 0x1c1e24, amb: 0.5 });
+  D.zones.push({ id: 'D', sees: ['C@dCD', 'Q', 'G@dDG'], name: 'REPAIR LINE', min: [R.x0, -1, R.z0], max: [R.x1, 27, R.z1], reverb: 'vault', fog: 0x10161e, fogDensity: 0.02, checkpoint: [-88, 0, -24], yaw: Math.PI / 2, exposure: 1.3, sky: 0xa8c0dc, ground: 0x1c1e24, amb: 0.5 });
   // a pointed (gothic) arch: two arcs of radius 10 springing at 16.5 from the walls, meeting at the 26 m crown
   const ARCH_R = 10, spring = R.crown - Math.sqrt(ARCH_R ** 2 - (ARCH_R - HW) ** 2);
   const arch = (x: number, z: number) => { void z; const d = Math.min(HW, Math.abs(x - MID)); return spring + Math.sqrt(Math.max(0, ARCH_R ** 2 - (d + ARCH_R - HW) ** 2)); };
@@ -98,16 +98,13 @@ export function buildRepair(b: LevelBuilder) {
   b.box([R.x1 - 0.1, 3.6, -25.6], [-82.9, 4.0, -22.4], 'hullDark');
   for (const zz of [-25.6, -22.4]) b.box([R.x1 - 0.1, 0, zz - 0.25], [-82.9, 3.6, zz + 0.25], 'concrete');
   door(b, 'dCD', [-84.5, 0, -24], 'z', { card: 'cyan' });
-  // the transfer passage north to the furnace hall, behind the amber door
-  b.shell([[-94.8, -104], [-91.2, -104], [-91.2, -121.4], [-94.8, -121.4]], 0, { wall: 'concrete', floor: 'checker2', ceil: 'hullDark', ceilAt: () => 5, wainscot: 'brick3', ribs: 3, panels: ['castIron2'], open: [{ at: [-93, -104], w: 3, h: 3.5 }, { at: [-93, -121.4], w: 3.2, h: 4 }], stains: 8 });
+  // north to the furnace hall: the amber door (the corridor beyond is part of the hall's outline, ./hall.ts)
   door(b, 'dDG', [-93, 0, R.z0 - 0.25], 'x', { card: 'amber' });
-  F.sign(b, -91.25, 2.8, -112, -Math.PI / 2, 'furnaceHall', 1.4); F.sign(b, -94.75, 2.8, -116, Math.PI / 2, 'highVolt', 1.0);
-  b.wallpack(-91.22, 4.2, -108, -Math.PI / 2, { color: 0xff3a20, intensity: 6, dist: 8, flicker: 'breathe' });
 
   // ---------------- QA TEST BAY: the Nova Mortar on its proof rig, a 20 m range, the supervisor's desk
   {
     const qx0 = R.x1, qx1 = -64, qz0 = -101, qz1 = -89;
-    D.zones.push({ id: 'Q', name: 'QA TEST BAY', min: [qx0 + 0.2, -1, qz0], max: [qx1, 8, qz1], reverb: 'ward', fog: 0x141820, fogDensity: 0.02, checkpoint: [-83, 0, -95], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xc8d4e4, ground: 0x24262a, amb: 0.6 });
+    D.zones.push({ id: 'Q', sees: ['D'], name: 'QA TEST BAY', min: [qx0 + 0.2, -1, qz0], max: [qx1, 8, qz1], reverb: 'ward', fog: 0x141820, fogDensity: 0.02, checkpoint: [-83, 0, -95], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xc8d4e4, ground: 0x24262a, amb: 0.6 });
     b.shell([[qx0, qz1], [qx1 + 3, qz1], [qx1, qz1 - 3], [qx1, qz0 + 3], [qx1 + 3, qz0], [qx0, qz0]], 0, {
       wall: 'concrete', floor: 'concreteScorch2', ceil: 'hullDark', ceilAt: (x: number) => (x < -78 ? 5.5 : 7), ribs: 4, panels: ['padded', 'castIron2', 'padded'], wainscot: 'brick3', stains: 10,
       open: [{ at: [qx0, -95], w: 6, h: 4.5 }],
@@ -140,7 +137,7 @@ export function buildRepair(b: LevelBuilder) {
   }
 
   // ---------------- E. TOOL CRIB (an L off the casting floor's west wall)
-  D.zones.push({ id: 'E', name: 'TOOL CRIB', min: [CRIB.x0, -1, CRIB.z0], max: [CRIB.x1 + 0.6, 4.5, CRIB.z1], reverb: 'ward', fog: 0x12161c, fogDensity: 0.025, checkpoint: [-86, 0, -2], yaw: Math.PI / 2, exposure: 1.3, sky: 0xb0c4dc, ground: 0x20222a, amb: 0.6 });
+  D.zones.push({ id: 'E', sees: ['C@dCE'], name: 'TOOL CRIB', min: [CRIB.x0, -1, CRIB.z0], max: [CRIB.x1 + 0.6, 4.5, CRIB.z1], reverb: 'ward', fog: 0x12161c, fogDensity: 0.025, checkpoint: [-86, 0, -2], yaw: Math.PI / 2, exposure: 1.3, sky: 0xb0c4dc, ground: 0x20222a, amb: 0.6 });
   const crib: [number, number][] = [[CRIB.x0, CRIB.z0], [-91, CRIB.z0], [-91, -5], [CRIB.x1, -5], [CRIB.x1, CRIB.z1], [CRIB.x0, CRIB.z1]];
   b.shell(crib, 0, { wall: 'concrete', floor: 'checker', ceil: 'hullDark', ceilAt: () => 3.8, noFloor: true, concave: true, ribs: 3, panels: ['castIron2', 'padded'], wainscot: 'brick3', stains: 10, open: [{ at: [CRIB.x1, -2], w: 3.4, h: 3.4 }] });
   slab(b, crib, 0, 'checker2');

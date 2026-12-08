@@ -56,6 +56,8 @@ export abstract class Enemy {
   centerY = 1; // collider center above pos
   /** threat weight for the music's intensity, and how many supply drops it leaves */
   threat = 0.3; dropValue = 3;
+  /** a boss: the HUD shows its bar, it can't be Cryo-Broken outright (it handles a frozen hit itself) */
+  boss = false;
   constructor(public g: Game, hp: number, paint?: THREE.MeshStandardMaterial) {
     this.hp = this.maxHp = hp;
     // turn first, then pitch and roll about the robot's own axes: with three's default XYZ order a lean applied to a
@@ -136,7 +138,7 @@ export abstract class Enemy {
   damage(d: DamageInfo) {
     if (this.dead) return;
     this.alert();
-    if (this.frozen > 0 && d.amount >= T.combat.shatterMinDamage && this.type !== 'prime') { this.g.cryoBreak(this, d); return; }
+    if (this.frozen > 0 && d.amount >= T.combat.shatterMinDamage && !this.boss) { this.g.cryoBreak(this, d); return; }
     const amt = this.modifyDamage(d);
     if (amt <= 0) return;
     this.hp -= amt;
@@ -608,6 +610,7 @@ export class Prime extends Bulwark {
   constructor(g: Game) {
     super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75);
     this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
+    this.boss = true;
     buildPrimeExtras(this.torso, this.rm, this.cell.material as THREE.Material);
   }
   spawn(p: THREE.Vector3) {

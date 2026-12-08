@@ -20,7 +20,7 @@ const P = (r: number, deg: number, y = 0): V3 => { const [x, z] = arcPt(r, deg);
 export function buildGallery(b: LevelBuilder) {
   const D = b.data;
   const floorY = (deg: number) => (deg > 0 ? 1.5 : 0);
-  D.zones.push({ id: 'B', name: 'INGOT GALLERY', min: [-84, -1, 8.6], max: [5, 16, 30], reverb: 'hall', fog: 0x101a26, fogDensity: 0.024, checkpoint: [-6.5, 1.5, 18], yaw: Math.PI / 2, exposure: 1.2, sky: 0x9ab8d8, ground: 0x161a20, amb: 0.48 });
+  D.zones.push({ id: 'B', sees: ['A', 'C'], name: 'INGOT GALLERY', min: [-84, -1, 8.6], max: [5, 16, 30], reverb: 'hall', fog: 0x101a26, fogDensity: 0.024, checkpoint: [-6.5, 1.5, 18], yaw: Math.PI / 2, exposure: 1.2, sky: 0x9ab8d8, ground: 0x161a20, amb: 0.48 });
 
   // outline: outer arc west to east, the tall stair-hall at the east end under the hoist house, inner arc back
   const east: [number, number][] = [[2, 21.5], [4.5, 19], [4.5, 9]];

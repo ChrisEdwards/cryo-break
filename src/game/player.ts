@@ -55,6 +55,10 @@ export class Player {
   health: number = T.player.maxHealth; shield = 0;
   dead = false;
   frostSlow = 0;
+  /** an outside push (decompression, wind) in m/s: it moves you on top of your own speed; a dash outruns it */
+  wind = new THREE.Vector3();
+  /** a world tilt on the camera (the station lurching), radians */
+  worldRoll = 0;
   onIce = false;
   // camera feel
   nod = 0; nodVel = 0; rollKick = 0; airLag = 0;
@@ -221,6 +225,7 @@ export class Player {
     // move with KCC
     const desired = this.vel.clone().multiplyScalar(dt);
     if (this.dashTime <= 0 && !this.launched) desired.add(this.g.doorFunnel(this.pos, this.vel).multiplyScalar(dt));
+    if (this.dashTime <= 0) desired.addScaledVector(this.wind, dt);
     // on a slope, travel along the surface so the slope doesn't clip your ground speed (same pace up a ramp as on the flat)
     if (this.grounded && this.dashTime <= 0 && !this.launched) {
       desired.y = Math.max(desired.y, 0); // snap-to-ground keeps you glued; a downward nudge would slide you down a ramp when pressed against a wall
@@ -332,7 +337,7 @@ export class Player {
     cam.rotation.set(
       this.pitch - this.nod + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
-      this.roll + this.rollKick + shake * 0.06 * Math.sin(t * 23.7 + 2),
+      this.roll + this.rollKick + this.worldRoll + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));

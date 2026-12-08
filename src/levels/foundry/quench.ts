@@ -6,20 +6,23 @@ import { at, cbox, cyl, rod } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import * as F from '../../game/furniture';
 import type { LevelBuilder } from '../../game/level';
-import { FREIGHT as FR } from './layout';
+import { FREIGHT as FR, QUENCH } from './layout';
 import { door, snd, slab, rect } from './kit';
 import { pump, valve, main, railing, hoseReel, drum, ibeam, gasCage } from './props';
 
 export function buildQuench(b: LevelBuilder) {
   const D = b.data;
   // ---------------- H. QUENCH CHANNEL ----------------
-  D.zones.push({ id: 'H', name: 'QUENCH CHANNEL', min: [-47, -2, -167], max: [18, 7, -150], reverb: 'corridor', fog: 0x121820, fogDensity: 0.035, checkpoint: [-30, 0, -155.5], yaw: -Math.PI / 2, exposure: 1.25, sky: 0x9cb4cc, ground: 0x1a1d22, amb: 0.5 });
-  const poly: [number, number][] = [[-46, -151.2], [-36, -153.6], [-20, -153.6], [-15, -156.4], [2, -156.4], [7, -153.6], [18, -153.6], [18, -166], [6, -166], [1, -163.6], [-16, -163.6], [-21, -166], [-38, -166], [-47, -160]];
+  // two boxes: the west vestibule off the hall's north door, and the main run (kept clear of the hall's own box)
+  D.zones.push({ id: 'H', sees: ['G@dGH', 'I'], name: 'QUENCH CHANNEL', min: [-61, -2, -168], max: [-43, 7, -160.8], reverb: 'corridor', fog: 0x121820, fogDensity: 0.035, checkpoint: [-56, 0, -163.5], yaw: Math.PI / 2, exposure: 1.25, sky: 0x9cb4cc, ground: 0x1a1d22, amb: 0.5 });
+  D.zones.push({ id: 'H', sees: ['G@dGH', 'I'], name: 'QUENCH CHANNEL', min: [-43, -2, -168], max: [18, 7, -153.3], reverb: 'corridor', fog: 0x121820, fogDensity: 0.035, checkpoint: [-30, 0, -155.5], yaw: -Math.PI / 2, exposure: 1.25, sky: 0x9cb4cc, ground: 0x1a1d22, amb: 0.5 });
+  const DX = QUENCH.door[0], DZ = QUENCH.door[1] - 0.6; // the vestibule's south wall, just north of the hall's notch
+  const poly: [number, number][] = [[DX - 4, DZ], [DX + 4, DZ], [-44, -156], [-36, -153.6], [-20, -153.6], [-15, -156.4], [2, -156.4], [7, -153.6], [18, -153.6], [18, -166], [6, -166], [1, -163.6], [-16, -163.6], [-21, -166], [-38, -166], [-48, -167.5], [DX - 4, -167.5]];
   // a low ceiling with a lowered spine where the pipe racks run
   const ceil = (x: number, z: number) => { void x; return 5.4 - (Math.abs(z + 160) < 1.8 ? 0.6 : 0); };
   b.shell(poly, 0, {
-    wall: 'concrete', floor: 'concreteScorch2', ceil: 'hullDark', ceilAt: ceil, noFloor: true, ribs: 3.2, panels: ['brick3', 'vent', 'castIron2'], wainscot: 'brick3', stains: 22,
-    open: [{ at: [-46.5, -155.6], w: 4, h: 4 }, { at: [18, -158], w: 6, h: 4.2 }],
+    wall: 'concrete', floor: 'concreteScorch2', ceil: 'hullDark', ceilAt: ceil, noFloor: true, concave: true, ribs: 3.2, panels: ['brick3', 'vent', 'castIron2'], wainscot: 'brick3', stains: 22,
+    open: [{ at: [DX, DZ], w: 3.4, h: 3.8 }, { at: [18, -158], w: 6, h: 4.2 }],
   });
   // the quench channel: a trench full of old quench water, frozen to a dirty sheet 0.25 m below the walkways
   const CH = rect(-40, -161.2, 16, -158.8);
@@ -44,14 +47,13 @@ export function buildQuench(b: LevelBuilder) {
   F.sign(b, -35, 3.2, -153.62, Math.PI, 'quench', 1.2); F.sign(b, 6.4, 3.0, -153.95, Math.PI, 'freight', 1.2);
   F.extinguisher(b, -20.5, 0, -153.62, Math.PI);
   // lighting: caged bulkhead lamps along the walls (two out), red emergency beacons that run after the strike
-  for (const [x, z, fl] of [[-38, -153.65, 'hum'], [-24, -153.65, 'faulty'], [-8, -156.45, 'hum'], [10, -153.65, 'hum'], [-30, -165.95, 'hum'], [-6, -163.65, 'dying'], [14, -165.95, 'hum']] as const) b.bulb(x, 3.4, z, z < -160 ? 0 : Math.PI, { color: LIGHT.sodium, intensity: 7, dist: 9, flicker: fl });
+  for (const [x, z, fl] of [[-34, -153.65, 'hum'], [-24, -153.65, 'faulty'], [-8, -156.45, 'hum'], [10, -153.65, 'hum'], [-30, -165.95, 'hum'], [-6, -163.65, 'dying'], [14, -165.95, 'hum']] as const) b.bulb(x, 3.4, z, z < -160 ? 0 : Math.PI, { color: LIGHT.sodium, intensity: 7, dist: 9, flicker: fl });
   for (const x of [-32, -12, 8]) b.beacon(x, 5.0, -160, { under: true, intensity: 9, dist: 10 });
   snd(b, 'ice', [-30, 0, -160], [-10, 0, -160], [8, 0, -160]); snd(b, 'drip', [-20, 3, -162], [2, 3, -157]); snd(b, 'steam', [-14, 3.8, -160.8], [6, 3.8, -159.2]);
   snd(b, 'fan', [-40, 4.5, -165], [16, 4.5, -155]);
-  door(b, 'dGH', [-46.6, 0, -155.6], 'z', { lockedUntil: 'titan_dead', w: 3.4, h: 3.8 });
 
   // ---------------- I. HEAVY FREIGHT LIFT ----------------
-  D.zones.push({ id: 'I', name: 'HEAVY FREIGHT LIFT', min: [18.2, -2, -166], max: [34, 18, -148], reverb: 'hall', fog: 0x16120e, fogDensity: 0.03, checkpoint: [21, 0, -158], yaw: -Math.PI / 2, exposure: 1.2, sky: 0xffc890, ground: 0x201610, amb: 0.5 });
+  D.zones.push({ id: 'I', sees: ['H'], name: 'HEAVY FREIGHT LIFT', min: [18.2, -2, -166], max: [34, 18, -148], reverb: 'hall', fog: 0x16120e, fogDensity: 0.03, checkpoint: [21, 0, -158], yaw: -Math.PI / 2, exposure: 1.2, sky: 0xffc890, ground: 0x201610, amb: 0.5 });
   // the shaft: tall walls dropping away into the dark below the platform
   b.shell([[18, -147.5], [33.5, -147.5], [33.5, -168.5], [18, -168.5]], 0, {
     wall: 'concrete', floor: 'checker', ceil: 'hullDark', ceilAt: () => 16, noFloor: true, wallY0: -30, ribs: 3.5, panels: ['castIron2', 'brick3'], stains: 8,

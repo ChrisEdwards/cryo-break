@@ -33,6 +33,8 @@ class AudioEngine {
   private masterIn!: GainNode;
   private slowLp!: BiquadFilterNode;
   private critLp!: BiquadFilterNode;
+  private vacLp!: BiquadFilterNode;
+  private vacGain!: GainNode;
   private bypassBus!: GainNode;
   private duckBus!: GainNode;
   private sfxBus!: GainNode;
@@ -108,8 +110,12 @@ class AudioEngine {
     // near-death muffle sits before the slow-mo filter; the heartbeat enters after it via bypassBus
     this.critLp = ctx.createBiquadFilter(); this.critLp.type = 'lowpass'; this.critLp.frequency.value = 20000; this.critLp.Q.value = 0.9;
     this.bypassBus = ctx.createGain();
+    // vacuum: the air going out of a room (only what reaches you through your suit and the deck stays)
+    this.vacLp = ctx.createBiquadFilter(); this.vacLp.type = 'lowpass'; this.vacLp.frequency.value = 20000; this.vacLp.Q.value = 0.7;
+    this.vacGain = ctx.createGain();
     this.masterIn.connect(this.critLp);
-    this.critLp.connect(this.slowLp);
+    this.critLp.connect(this.vacLp); this.vacLp.connect(this.vacGain);
+    this.vacGain.connect(this.slowLp);
     this.bypassBus.connect(this.slowLp);
     this.slowLp.connect(comp);
     comp.connect(limiter);
@@ -446,6 +452,15 @@ class AudioEngine {
     const f = Math.exp(lerp(Math.log(20000), Math.log(900), clamp(k, 0, 1)));
     this.critLp.frequency.setTargetAtTime(f, ctx.currentTime, 0.15);
     this.bypassBus.gain.setTargetAtTime(this.vol.sfx * this.vol.master, ctx.currentTime, 0.05);
+  }
+
+  /** 0 = air, 1 = near-vacuum: everything muffles to a thud through the deck and nearly vanishes */
+  setVacuum(k: number, seconds = 0.4): void {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx) return;
+    const c = clamp(k, 0, 1), t = ctx.currentTime;
+    this.vacLp.frequency.setTargetAtTime(Math.exp(lerp(Math.log(20000), Math.log(220), c)), t, seconds / 3);
+    this.vacGain.gain.setTargetAtTime(lerp(1, 0.1, c), t, seconds / 3);
   }
 
   setTimeScale(s: number): void {

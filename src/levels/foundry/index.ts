@@ -8,7 +8,7 @@ export const foundry: LevelDef = {
   name: 'FOUNDRY',
   status: 'blockout',
   par: 5 * 60,
-  secrets: 0,
+  secrets: 4,
   // everything Level 1 hands you, with a fair amount of charge
   coldLoadout: { weapons: ['wrench', 'pulse', 'scatter', 'lance'], current: 'pulse', cells: 120, lanceAmmo: 6 },
   // set pieces the script fires: the furnace lights, the Titan falls

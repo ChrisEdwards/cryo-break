@@ -13,7 +13,7 @@ import { ibeam, railing, stair, drum, mcc, chain } from './props';
 
 export function buildHoist(b: LevelBuilder) {
   const D = b.data, Y = HOIST.y;
-  D.zones.push({ id: 'A', name: 'HOIST HOUSE', quiet: true, min: [-16, 7.5, -8], max: [6, 21, 8.5], reverb: 'hall', fog: 0x0c141e, fogDensity: 0.022, checkpoint: [-4, Y, 0], yaw: Math.PI / 2, exposure: 1.35, sky: 0x9ab8dc, ground: 0x1c2027, amb: 0.62 });
+  D.zones.push({ id: 'A', sees: ['B', 'C'], name: 'HOIST HOUSE', quiet: true, min: [-16, 7.5, -8], max: [6, 21, 8.5], reverb: 'hall', fog: 0x0c141e, fogDensity: 0.022, checkpoint: [-4, Y, 0], yaw: Math.PI / 2, exposure: 1.35, sky: 0x9ab8dc, ground: 0x1c2027, amb: 0.62 });
   D.start = [CAR.x, CAR.y, CAR.z]; D.startYaw = Math.PI / 2;
   b.physics_box([CAR.x, CAR.y - 0.15, CAR.z], [2.5, 0.15, 2.5]); // the car's deck as the level knows it (the live deck sits on top)
 

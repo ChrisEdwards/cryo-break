@@ -63,6 +63,41 @@
       "lufs": -18,
       "style": "global2",
       "prompt": "AFTERMATH. 96 BPM, D minor resolving to D major. Victory with weight: the boss is dead and the lift is open. A steady confident groove, warm driving synth bass, a big uplifting analog lead playing a four-note motif now resolved upward, punchy drums, shimmering arpeggios. Bittersweet but energised and triumphant, heading for the exit at pace."
+    },
+    "foundry_cold": {
+      "seconds": 120,
+      "bpm": 116,
+      "lufs": -18,
+      "style": "global2",
+      "prompt": "FOUNDRY, COLD. 116 BPM, B phrygian. A vast steel works frozen for eleven years: dark and heavy, not sleepy. Slow pounding industrial drums with forge-hammer and anvil hits, a grinding low synth bass ostinato, bowed metal and low string swells, icy granular shimmer above. Weight and menace that keeps moving, the sound of huge cold machines waiting."
+    },
+    "foundry_combat": {
+      "seconds": 150,
+      "bpm": 146,
+      "lufs": -15,
+      "style": "global2",
+      "prompt": "FOUNDRY COMBAT. 146 BPM, D minor. Ferocious industrial darksynth: pounding double-kick drums layered with metal-shop percussion and hammer strikes, a distorted driving synth bass, fast sequenced arpeggios, stabbing brass-like synths, hissing steam bursts as transitions. Full intensity from the first beat, relentless, with harder breakdowns."
+    },
+    "furnace": {
+      "seconds": 90,
+      "bpm": 104,
+      "lufs": -16,
+      "style": "global2",
+      "prompt": "FURNACE IGNITION. 104 BPM, A phrygian. The arc furnace lights: a swelling wall of low choir and bowed strings over a deep 50 Hz electrical drone, crackling electric textures, a slow massive drum pulse that builds with every bar, rising brass-like synth chords. Awe and dread at once, huge heat, building toward something about to arrive."
+    },
+    "titan": {
+      "seconds": 150,
+      "bpm": 152,
+      "lufs": -14,
+      "style": "global2",
+      "prompt": "THE FOUNDRY TITAN, BOSS FIGHT. 152 BPM, B-flat phrygian. An eight-metre industrial loader trying to kill you. Massive taiko and industrial drums, giant metallic impacts on the downbeats, a crushing distorted sub bass, frantic arpeggios, a dark choir and brass-like synths stating a slow, tender four-note falling lullaby motif turned huge and menacing. Maximum intensity, brief breath-like dips before slamming back in."
+    },
+    "breach": {
+      "seconds": 45,
+      "bpm": 92,
+      "lufs": -20,
+      "style": "global2",
+      "prompt": "HULL BREACH STING. 92 BPM, F minor. The roof is torn open to space: a sudden enormous impact, then the air goes and the music thins to almost nothing, high glassy tones, a sub-bass heartbeat, a distant held choir chord, then the drums slowly return under rising strings. Stunned, weightless, then resolve."
     }
   },
   "global2": "Original high-energy score for a fast, intense science-fiction action shooter set aboard a frozen deep-space cryogenic station run by a cold, controlling AI. Instrumental only. Starts IMMEDIATELY at full groove and full tempo from the very first second: no slow intro, no ambient build-up, no fade-in, no sparse opening. Constant rhythmic drive and forward momentum throughout, punchy modern drums, pumping sidechained synth bass, aggressive analog synthesizers and arpeggios, cinematic hits. Evolves every 20 to 30 seconds with new sections and at least one key change, never static. Big, polished, loud modern game-soundtrack production, wide stereo. Seamless loop: ends at full energy and flows back into the opening, no fade-out, no final hit. Avoid: slow tempo, sleepy, ambient drone, meditative, lo-fi, vocals, lyrics, cheesy chiptune, comedic."

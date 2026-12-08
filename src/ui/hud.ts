@@ -221,7 +221,7 @@ export class Hud {
     this.updateMarkers(g); this.updateObjective(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss
-    if (this.bossOn) { const prime = g.enemies.find((e) => e.type === 'prime'); if (prime) this.el.bossFill.style.width = `${(prime.hp / prime.maxHp) * 100}%`; }
+    if (this.bossOn) { const boss = g.enemies.find((e) => e.boss && !e.dead); if (boss) this.el.bossFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
     // crosshair spread
     const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
     this.el.cross.style.setProperty('--s', `${spread}px`);

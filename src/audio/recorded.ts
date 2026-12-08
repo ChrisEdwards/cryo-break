@@ -13,7 +13,8 @@ const XF = 3.5;            // loop crossfade, seconds
 const ZONE_FADE = 2.5;     // zone change crossfade time constant-ish, seconds
 const COMBAT_IN = 0.28, COMBAT_OUT = 0.12, COMBAT_HOLD = 6; // intensity thresholds + seconds held after it drops
 /** which combat track each zone's fights use (null: this cue is the whole story, e.g. the purge itself) */
-const COMBAT_FOR: Record<CueId, string | null> = { cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null };
+const COMBAT_FOR: Record<CueId, string | null> = { cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null,
+  foundry_cold: 'foundry_combat', foundry_combat: null, furnace: 'foundry_combat', titan: null, breach: null };
 
 interface Manifest { tracks: Record<string, { file: string; bpm: number; seconds: number; body?: number }> }
 

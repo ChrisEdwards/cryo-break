@@ -1068,4 +1068,129 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ f: 46, dur: 0.6, g: 0.25, type: 'sawtooth', filter: lp(200), shape: 'soft' });
     },
   },
+  titan_step: {
+    slap: 1, gain: 1.1, minGap: 0.12,
+    run: (v) => {
+      // eight metres of loader putting a foot down: a sub thump, the frame ringing, grit, a hydraulic sigh
+      thump(v, 0, 58, 22, 0.9, 1.1, 0.3);
+      v.noise({ dur: 0.12, g: 0.6, kind: 'brown', filter: lp(900) });
+      ring(v, 0.01, 96, 1.2, 0.18, 0.7);
+      v.grains(14, 0.0, 0.25, 900, 4500, 0.12, 0.3, 5);
+      vent(v, 0.12, 0.5, 0.12, 0.3);
+    },
+  },
+  titan_groan: {
+    slap: 0.8, gain: 1.0, minGap: 0.3,
+    run: (v) => {
+      // the wind-up tell: hydraulics straining, a long metallic groan bending upward
+      v.tone({ f: [70, 120], dur: 1.2, g: 0.35, type: 'sawtooth', filter: lp([300, 900]), wet: 0.4 });
+      v.tone({ f: [210, 330], dur: 1.1, g: 0.08, fm: { ratio: 1.41, index: 3, decay: 0.8 }, wet: 0.6 });
+      v.noise({ dur: 1.2, a: 0.3, g: 0.18, kind: 'pink', filter: bp([600, 1400], 2), wet: 0.4 });
+      for (let i = 0; i < 5; i++) click(v, 0.15 + i * 0.18 + rand(0, 0.05), 0.12, rand(900, 1600));
+    },
+  },
+  titan_pour: {
+    slap: 0.9, gain: 1.0,
+    run: (v) => {
+      // the ladle tips: a molten roar with spitting
+      v.noise({ dur: 2.4, a: 0.25, g: 0.5, kind: 'brown', filter: lp([700, 1500]), wet: 0.4 });
+      v.noise({ dur: 2.2, a: 0.3, g: 0.2, filter: [hp(2000), bp([5000, 3000], 0.6)], wet: 0.5 });
+      v.grains(60, 0.1, 2.2, 700, 4000, 0.18, 0.4, 5);
+      thump(v, 0, 80, 40, 0.5, 0.5, 0.3);
+    },
+  },
+  titan_horn: {
+    slap: 1, gain: 1.0, minGap: 0.5,
+    run: (v) => {
+      // a plant-floor warning horn, two harsh notes: it is about to charge
+      for (const [t, f] of [[0, 196], [0.32, 165]] as const) { v.tone({ t, f, dur: 0.3, g: 0.3, type: 'square', filter: lp(1800), wet: 0.6 }); v.tone({ t, f: f * 1.26, dur: 0.3, g: 0.18, type: 'sawtooth', filter: lp(1500), wet: 0.6 }); }
+    },
+  },
+  breaker_throw: {
+    slap: 0.9, gain: 1.0,
+    run: (v) => {
+      // a heavy knife breaker thrown: the lever clunk, a fat arc and the contactor's bang
+      click(v, 0, 0.6, 1600); thump(v, 0, 160, 60, 0.18, 0.6);
+      v.noise({ t: 0.06, dur: 0.18, g: 0.5, filter: [hp(1200), bp(3800, 0.8)] });
+      v.tone({ t: 0.06, f: [50, 50], dur: 0.25, g: 0.3, type: 'sawtooth', filter: lp(600) });
+      ring(v, 0.08, 420, 0.6, 0.12, 0.6);
+    },
+  },
+  arc_ignite: {
+    slap: 1, gain: 1.15,
+    run: (v) => {
+      // three electrodes strike their arcs: staccato cracks over a 50 Hz roar that swells
+      for (let i = 0; i < 16; i++) { const t = i * 0.09 + rand(0, 0.04); v.noise({ t, dur: 0.03, g: 0.8, filter: hp(3000) }); thump(v, t, 120, 50, 0.08, 0.4); }
+      v.tone({ t: 0.1, f: 50, dur: 3.2, a: 0.6, g: 0.5, type: 'sawtooth', filter: lp(400), wet: 0.4 });
+      v.tone({ t: 0.1, f: 100, dur: 3.0, a: 0.8, g: 0.2, type: 'square', filter: lp(700), wet: 0.4 });
+      v.noise({ t: 0.2, dur: 3.0, a: 0.8, g: 0.45, kind: 'pink', filter: bp([1200, 2600], 0.7), wet: 0.6 });
+    },
+  },
+  furnace_roar: {
+    slap: 0.8, gain: 0.9,
+    run: (v) => {
+      // the bath coming up to heat: a wide, rising roar
+      v.noise({ dur: 6, a: 2.5, g: 0.5, kind: 'brown', filter: lp([200, 900]), wet: 0.7 });
+      v.noise({ t: 1, dur: 5, a: 2, g: 0.18, kind: 'pink', filter: bp([800, 2400], 0.6), wet: 0.8 });
+      v.tone({ f: [40, 55], dur: 6, a: 2, g: 0.25, type: 'sawtooth', filter: lp(250), wet: 0.5 });
+    },
+  },
+  coolant_jet: {
+    slap: 0.8, gain: 1.0, minGap: 0.4,
+    run: (v) => {
+      // a flange blows: the bang, then a screaming cryogenic jet
+      thump(v, 0, 140, 50, 0.3, 0.8); click(v, 0, 0.6, 2000);
+      v.noise({ t: 0.02, dur: 5.5, a: 0.05, g: 0.45, filter: [hp(1500), bp([6000, 4200], 0.5)], wet: 0.5 });
+      v.noise({ t: 0.02, dur: 5.5, a: 0.1, g: 0.25, kind: 'pink', filter: lp(1600), wet: 0.4 });
+    },
+  },
+  door_bang: {
+    slap: 1, gain: 1.15, minGap: 0.2,
+    run: (v) => {
+      // something huge hitting the far side of a blast door
+      thump(v, 0, 70, 25, 1.0, 1.2, 0.4); ring(v, 0.005, 140, 1.8, 0.3, 0.8); ring(v, 0.01, 233, 1.2, 0.15, 0.8);
+      v.noise({ dur: 0.2, g: 0.6, kind: 'brown', filter: lp(1400) }); debris(v, 0.05, 10, 0.8, 0.1, 0.6);
+    },
+  },
+  door_burst: {
+    slap: 1, gain: 1.2,
+    run: (v) => {
+      thump(v, 0, 60, 20, 1.4, 1.3, 0.4); v.noise({ dur: 1.4, g: 0.8, kind: 'brown', filter: lp([3000, 120]), wet: 0.5 });
+      ring(v, 0.02, 110, 2.6, 0.3, 0.9); ring(v, 0.3, 90, 2.0, 0.2, 0.9); debris(v, 0.1, 22, 1.6, 0.14, 0.6);
+    },
+  },
+  strike_impact: {
+    slap: 1, gain: 1.3,
+    run: (v) => {
+      // the satellite hits: everything at once, then the structure groaning as it lurches
+      v.noise({ dur: 0.1, g: 1.0, filter: bp(1800, 0.5) });
+      thump(v, 0, 45, 14, 2.6, 1.4, 0.5);
+      v.noise({ dur: 3.5, g: 1.0, kind: 'brown', filter: lp([2400, 60]), wet: 0.7 });
+      ring(v, 0.05, 70, 4, 0.35, 1); ring(v, 0.4, 52, 4, 0.25, 1);
+      debris(v, 0.2, 40, 3, 0.16, 0.8);
+      v.tone({ t: 0.8, f: [90, 60], dur: 3, a: 0.6, g: 0.2, fm: { ratio: 1.33, index: 4, decay: 2 }, wet: 1 });
+    },
+  },
+  decompress_rush: {
+    slap: 0.5, gain: 1.0,
+    run: (v) => {
+      // air going: a roaring rush that thins to nothing (the vacuum moment is the silence after)
+      v.noise({ dur: 5.5, a: 0.05, g: 0.9, kind: 'pink', filter: lp([5000, 250]), wet: 0.3 });
+      v.noise({ dur: 4, a: 0.05, g: 0.4, filter: [hp(800), bp([3000, 500], 0.6)], wet: 0.3 });
+      whoosh(v, 0, 3.5, 0.4, 2600, 300, 0.3);
+    },
+  },
+  curtain_inflate: {
+    slap: 0.6, gain: 0.9,
+    run: (v) => {
+      // breach curtains deploy: gas charges pop, membrane slapping taut, a fill hiss
+      for (let i = 0; i < 6; i++) { click(v, i * 0.12, 0.5, 1200); thump(v, i * 0.12, 200, 90, 0.1, 0.35); }
+      vent(v, 0.1, 2.2, 0.35, 0.5);
+      v.noise({ t: 0.8, dur: 0.4, g: 0.3, kind: 'brown', filter: lp(700) });
+    },
+  },
+  hull_alarm: {
+    slap: 0.7, gain: 0.8, minGap: 1,
+    run: (v) => { for (let i = 0; i < 3; i++) { v.tone({ t: i * 0.42, f: [880, 660], dur: 0.36, g: 0.18, type: 'square', filter: lp(2400), wet: 0.6 }); } },
+  },
 };

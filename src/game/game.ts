@@ -18,7 +18,8 @@ import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type E
 import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
-import { LevelBuilder, type LevelData, type Zone, type V3, type Card } from './level';
+import { Titan } from './titan';
+import { LevelBuilder, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { audio } from '../audio';
@@ -29,7 +30,7 @@ import type { Post } from '../render/post';
 /** every robot the Director can field. New types register here (constructor takes the Game) */
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
-  crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g),
+  crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g), titan: (g) => new Titan(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -135,7 +136,8 @@ export class Game {
     this.def.build(b);
     ensureMaterials(mats, b.materialNames());
     this.level = b.data;
-    this.scene.add(b.build(mats));
+    const built = b.build(mats); this.scene.add(built);
+    this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     this.builder = b;
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
     for (let i = 0; i < 4; i++) {
@@ -194,6 +196,7 @@ export class Game {
       const col = this.physics.addStaticBox(lamp.pos, new THREE.Vector3(0.6, 0.15, 0.6));
       this.physics.owners.set(col.handle, { onHit: () => this.breakLamp(lamp, col) });
     }
+    for (const o of [lamp.beam, lamp.motes, lamp.mesh]) if (o) this.tagZone(o, lamp.pos);
     this.lamps.push(lamp);
     return lamp;
   }
@@ -232,7 +235,7 @@ export class Game {
     // robots collide with: 1 m deep each side, door-wide plus the jambs.
     const blockHalf = def.axis === 'x' ? new THREE.Vector3(s.x / 2 + 0.3, s.y / 2 + 0.3, 1.0) : new THREE.Vector3(1.0, s.y / 2 + 0.3, s.z / 2 + 0.3);
     const block = this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(blockHalf.x, blockHalf.y, blockHalf.z).setTranslation(base.x, base.y, base.z).setCollisionGroups(G_ENEMY_BLOCK));
-    this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf });
+    this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf }); // never zone-hidden: a door is seen from both sides
   }
   doorAllowed(d: Door) {
     if (d.def.card && !this.cards.has(d.def.card)) return false;
@@ -255,6 +258,7 @@ export class Game {
     const f: Fract = { def, mesh, collider, hp: def.hp, broken: false };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => this.hitFract(f, d) });
     this.fracts.push(f);
+    this.tagZone(mesh, c);
   }
   hitFract(f: Fract, d: DamageInfo) {
     if (f.broken) return;
@@ -301,6 +305,7 @@ export class Game {
     const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
     this.canisters.push(c);
+    this.tagZone(mesh, p);
     return c;
   }
   /** where coolant canisters fall from during set pieces (the level script sets it): a box, y = the height they drop from */
@@ -338,6 +343,7 @@ export class Game {
     mesh.position.copy(pos); this.scene.add(mesh);
     if (lockedUntil) mesh.visible = false;
     const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y };
+    if (!drop) this.tagZone(mesh, pos);
     if (drop) p.vel = new THREE.Vector3(rnd(-3, 3), rnd(3, 6), rnd(-3, 3));
     this.pickups.push(p);
   }
@@ -402,6 +408,34 @@ export class Game {
 
   // ------------------------------------------------------------------ combat API used by entities
   isEnemy(o: unknown): o is Enemy { return o instanceof Enemy; }
+  /** the level's static geometry, tagged by zone when the level lists what each zone sees */
+  private zoneMeshes: THREE.Object3D[] = [];
+  /** live objects (pickups, doors, lamps, canisters, breakables) by zone: hidden through render layers, so their own
+   *  visibility logic (a locked pickup, a flickering beam) is left alone */
+  private zoned: { parts: THREE.Object3D[]; zone: string }[] = [];
+  private shownKey = '';
+  /** tag a live object with the zone it stands in (only in levels that list what each zone sees) */
+  tagZone(obj: THREE.Object3D, at: THREE.Vector3) {
+    if (!this.zoneMeshes.length) return;
+    const parts: THREE.Object3D[] = []; obj.traverse((o) => parts.push(o));
+    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z) });
+    this.shownKey = '';
+  }
+  /** draw only the zone you're in and the ones it can see (and those behind open doors); null: everything */
+  showZones(z: Zone | null) {
+    if (!this.zoneMeshes.length) return;
+    let vis: Set<string> | null = null;
+    if (z?.sees) {
+      vis = new Set([z.id]);
+      for (const s of z.sees) { const [id, door] = s.split('@'); if (!door || (this.doors.find((d) => d.def.id === door)?.open ?? 1) > 0.02) vis.add(id!); }
+    }
+    const key = vis ? [...vis].sort().join() : '*';
+    if (key === this.shownKey) return;
+    this.shownKey = key;
+    const show = (zone: string) => !vis || zone === '' || vis.has(zone);
+    for (const m of this.zoneMeshes) m.visible = show(m.userData.zone as string);
+    for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
+  }
   /** per-level world systems that outlive the enemy that made them (slag pools, ...): made on first use, ticked each frame */
   private systems = new Map<string, { update(dt: number): void; clear?(): void }>();
   system<S extends { update(dt: number): void; clear?(): void }>(key: string, make: () => S): S {
@@ -480,6 +514,14 @@ export class Game {
     // cascade: frozen shrapnel frosts neighbours
     for (const o of this.enemies) if (!o.dead && o.chest.distanceTo(c) < 2.8) o.applyFrost(55);
     if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
+    this.afterDeath(e);
+  }
+  /** a robot torn away by something the level does (decompression): it breaks up flying along `dir`, no drops */
+  ventEnemy(e: Enemy, dir: THREE.Vector3) {
+    if (e.dead) return;
+    e.destroy(); this.stats.kills++;
+    this.fx.breakApart(e.root, e.chest.clone().addScaledVector(dir, -1), 9);
+    audio.play('enemy_part_break', { pos: e.chest });
     this.afterDeath(e);
   }
   private afterDeath(e: Enemy) {
@@ -576,6 +618,12 @@ export class Game {
     if (this.finished) return;
     if (!this.stats.end) this.stats.end = this.time.now;
     this.finished = true; this.onFinish?.();
+  }
+  /** steer fog, ambient and exposure to a zone's (call again after a script changes the zone's look) */
+  zoneAtmosphere(z: Zone | null = this.zone) {
+    if (!z) return;
+    this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
+    this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure;
   }
   /** re-pick which lamps the pooled lights show now (after recolouring or moving lamps) */
   refreshLights() { this.lampTimer = 0; }
@@ -710,12 +758,13 @@ export class Game {
     // triggers, zones, lifts, pits, ice
     for (const t of this.level.triggers) if (inBox(p.pos, t.min, t.max)) this.emit(t.id);
     const z = this.level.zones.find((zz) => inBox(p.pos, zz.min, zz.max, 0.2));
+    this.showZones(z ?? this.zone);
     if (z && z !== this.zone) {
       this.zone = z;
+      this.showZones(z);
       audio.setReverb(z.reverb);
       const cue = this.script.musicCue?.(z); if (cue) audio.setMusicCue(cue);
-      this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
-      this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure;
+      this.zoneAtmosphere(z);
       if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (!z.quiet) this.hud.zone(z.name); }
       if (this.script.checkpointAllowed ? this.script.checkpointAllowed(z) : !this.flags.has('lockdown_active')) { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }
     }
@@ -785,7 +834,7 @@ export class Game {
     const eye = this.player.eye(), pts = [0.95, 0.5, 0.08];
     for (const e of this.enemies) {
       const d = e.pos.distanceTo(eye), r = Math.max(e.radius, 0.4), h = e.centerY * 2 + e.halfH;
-      let seen = d < 6;
+      let seen = d < 6 || e.boss; // a boss is too big for three rays to judge (and the fight is about seeing it)
       if (!seen && d < 160) for (const k of pts) { const p = new THREE.Vector3(e.pos.x, e.pos.y + h * k + (k > 0.9 ? r * 0.5 : 0), e.pos.z); if (this.physics.los(eye, p)) { seen = true; break; } }
       e.hidden = seen ? 0 : e.hidden + dt;
       const show = e.hidden < 0.4;
