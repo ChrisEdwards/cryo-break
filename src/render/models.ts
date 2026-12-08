@@ -191,3 +191,43 @@ export function splitSkinned(m: THREE.SkinnedMesh): { geo: G; matrix: THREE.Matr
   return parts.map(({ bone, geo }) => ({ geo, matrix: m.skeleton.bones[bone]!.matrixWorld.clone() }));
 }
 const SPLIT_CACHE = new WeakMap<G, { bone: number; geo: G }[]>();
+
+/**
+ * Collapse a built model's rigid meshes into one skinned mesh per material. Each mesh is bound to its parent node
+ * (which becomes a bone), so the model animates exactly as before: rotating a leg group still swings the leg. Meshes
+ * the game drives on their own (visibility, scale, a unique material) are left alone: `keep` says which, and any
+ * mesh with userData.noMerge or a material outside `mats` is kept too.
+ */
+export function skinify(root: THREE.Object3D, mats: Set<THREE.Material>): THREE.SkinnedMesh[] {
+  root.updateMatrixWorld(true);
+  const rootInv = root.matrixWorld.clone().invert(), take: THREE.Mesh[] = [];
+  root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && !m.userData.noMerge && !Array.isArray(m.material) && mats.has(m.material) && m.visible) take.push(m); });
+  if (take.length < 2) return [];
+  const bones: THREE.Object3D[] = [], boneOf = new Map<THREE.Object3D, number>();
+  const by = new Map<THREE.Material, G[]>();
+  for (const m of take) {
+    const parent = m.parent!;
+    let bi = boneOf.get(parent); if (bi === undefined) { bi = bones.length; bones.push(parent); boneOf.set(parent, bi); }
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone());
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
+    g.applyMatrix4(rootInv.clone().multiply(m.matrixWorld));
+    const n = g.getAttribute('position').count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) { si[v * 4] = bi; sw[v * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    const mat = m.material as THREE.Material;
+    if (!by.has(mat)) by.set(mat, []);
+    by.get(mat)!.push(g);
+    m.removeFromParent();
+  }
+  // any Object3D works as a bone: the skeleton reads only matrixWorld
+  const skeleton = new THREE.Skeleton(bones as THREE.Bone[]), out: THREE.SkinnedMesh[] = [];
+  for (const [mat, gs] of by) {
+    const geo = gs.length === 1 ? gs[0]! : mergeGeometries(gs, false)!;
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const sm = new THREE.SkinnedMesh(geo, mat);
+    root.add(sm); sm.bind(skeleton, new THREE.Matrix4());
+    out.push(sm);
+  }
+  return out;
+}

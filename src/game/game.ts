@@ -16,6 +16,7 @@ import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { Crawler } from './crawler';
+import { Torch } from './torch';
 import { LevelBuilder, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
@@ -27,7 +28,7 @@ import type { Post } from '../render/post';
 /** every robot the Director can field. New types register here (constructor takes the Game) */
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
-  crawler: (g) => new Crawler(g),
+  crawler: (g) => new Crawler(g), torch: (g) => new Torch(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -139,6 +140,7 @@ export class Game {
     for (let i = 0; i < 4; i++) {
       const l = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.55, 2);
       l.castShadow = renderer.shadowMap.enabled; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.3;
+      l.shadow.autoUpdate = false; // refreshed round-robin in updateLightPool
       this.scene.add(l, l.target); this.spotPool.push(l);
     }
     this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
@@ -813,7 +815,16 @@ export class Game {
     };
     this.slots.forEach((s, i) => drive(s, this.lightPool[i]));
     this.spotSlots.forEach((s, i) => drive(s, this.spotPool[i]));
+    // Shadow maps: re-rendering all four every frame was most of the frame's draw calls. A spot that just took a new
+    // lamp renders at once; otherwise one spot refreshes per frame (moving robots' shadows lag by a few frames at most).
+    this.shadowTurn = (this.shadowTurn + 1) % this.spotPool.length;
+    this.spotPool.forEach((l, i) => {
+      const s = this.spotSlots[i]!, fresh = s.lamp !== this.shadowLamp[i];
+      if (fresh) this.shadowLamp[i] = s.lamp;
+      if (l.intensity > 0 && (fresh || i === this.shadowTurn)) l.shadow.needsUpdate = true;
+    });
   }
+  private shadowTurn = 0; private shadowLamp: (Lamp | null)[] = [];
   private assignSlots(slots: Slot[], lamps: Lamp[], eye: THREE.Vector3) {
     const held = new Set(slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
     const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0); // incumbents get a 4 m head start

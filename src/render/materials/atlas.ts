@@ -174,7 +174,17 @@ export function createAtlases(): Record<string, THREE.Material> {
     x.globalAlpha = 0.25; for (let i = 0; i < 14; i++) { x.strokeStyle = i % 2 ? '#e8b080' : '#6a4a3a'; x.lineWidth = 8 + r() * 20; x.beginPath(); x.arc(780, 1250, 300 + i * 30, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } x.globalAlpha = 1;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
+  // stars only: what the foundry's dead skylights and the torn roof look out on (never a planet: they face away from it)
+  const stars = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!;
+    x.fillStyle = '#000104'; x.fillRect(0, 0, 1024, 1024);
+    let seed = 29; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const band = x.createLinearGradient(0, 700, 1024, 200); band.addColorStop(0, 'rgba(60,70,120,0)'); band.addColorStop(0.5, 'rgba(110,105,160,0.16)'); band.addColorStop(1, 'rgba(60,70,120,0)'); x.fillStyle = band; x.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 3200; i++) { const b = Math.pow(r(), 3.4); x.fillStyle = `rgba(${190 + r() * 65 | 0},${200 + r() * 55 | 0},255,${0.2 + b * 0.8})`; const s = b > 0.92 ? 2.4 : b > 0.6 ? 1.5 : 1; x.fillRect(r() * 1024, r() * 1024, s, s); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  })();
   return {
+    stars: new THREE.MeshBasicMaterial({ map: stars, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false, side: THREE.DoubleSide, fog: false }),
     sky: new THREE.MeshBasicMaterial({ map: sky, color: new THREE.Color(1.4, 1.4, 1.4), toneMapped: false }),
     screenAtlas: new THREE.MeshStandardMaterial({ color: 0x020202, emissive: 0xffffff, emissiveMap: screens, emissiveIntensity: 1.25, roughness: 0.15, metalness: 0 }),
     signAtlas: new THREE.MeshStandardMaterial({ map: signs, roughness: 0.55, metalness: 0.1 }),

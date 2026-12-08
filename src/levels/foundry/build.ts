@@ -4,9 +4,11 @@ import type { LevelBuilder } from '../../game/level';
 import { buildHoist } from './hoist';
 import { buildGallery } from './gallery';
 import { buildQuench } from './quench';
+import { buildCasting } from './casting';
 
 export function buildFoundry(b: LevelBuilder) {
   buildHoist(b);
   buildGallery(b);
+  buildCasting(b);
   buildQuench(b);
 }

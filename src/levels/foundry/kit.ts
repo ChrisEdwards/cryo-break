@@ -34,3 +34,12 @@ export function wall(b: LevelBuilder, a: [number, number], c: [number, number], 
   b.geo(mat, g);
   b.physics.addStaticBox(new THREE.Vector3((a[0] + c[0]) / 2, (y0 + y1) / 2, (a[1] + c[1]) / 2), new THREE.Vector3(L / 2, (y1 - y0) / 2, t / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
 }
+/** a window onto open space: a quad of the stars material (p0..p3 corners, any order: it is two-sided), 1 repeat per 24 m */
+export function starQuad(b: LevelBuilder, p0: V3, p1: V3, p2: V3, p3: V3) {
+  const g = new THREE.BufferGeometry(), P = [p0, p1, p2, p0, p2, p3];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3));
+  const uv = (p: V3) => [(p[0] + p[2]) / 24, p[1] / 24];
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(P.flatMap(uv), 2));
+  g.computeVertexNormals();
+  b.raw('stars', g);
+}

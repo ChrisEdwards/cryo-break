@@ -180,8 +180,8 @@ export function ingotRack(b: LevelBuilder, x: number, y: number, z: number, yaw:
  * Twin box girders, end trucks with wheels, trolley with the hoist drum and motor, a walkway with rails, the festoon
  * cable looping along its messenger wire. The hook block is separate (hookBlock) so it can be lowered.
  */
-export function bridgeCrane(span: number, o: { trolley?: number; cab?: boolean; mat?: string } = {}): Prop {
-  const p = new Prop(), M = o.mat ?? 'paintYellow', tx = o.trolley ?? 0, G = 1.1, gH = 1.4;
+export function bridgeCrane(span: number, o: { trolley?: number | number[]; cab?: boolean; mat?: string } = {}): Prop {
+  const p = new Prop(), M = o.mat ?? 'paintYellow', tl = Array.isArray(o.trolley) ? o.trolley : [o.trolley ?? 0], tx = tl[0]!, G = 1.1, gH = 1.4;
   for (const s of [-1, 1]) {
     p.add(M, at(cbox(span - 0.8, gH, 0.55, 0.03), 0, gH / 2 + 0.2, s * G));
     for (let x = -span / 2 + 1.2; x < span / 2 - 0.8; x += 1.6) p.add('hullDark', at(cbox(0.04, gH - 0.2, 0.06, 0.005), x, gH / 2 + 0.2, s * (G + 0.29))); // diaphragm ribs
@@ -198,12 +198,14 @@ export function bridgeCrane(span: number, o: { trolley?: number; cab?: boolean; 
   p.add('grate', at(cbox(span - 1.6, 0.05, 0.8, 0.005), 0, 0.5, G + 0.75));
   for (let x = -span / 2 + 1; x <= span / 2 - 1; x += 2) p.add('steel', rod([x, 0.5, G + 1.12], [x, 1.55, G + 1.12], 0.02, 6));
   p.add('steel', rod([-span / 2 + 1, 1.55, G + 1.12], [span / 2 - 1, 1.55, G + 1.12], 0.022, 6), rod([-span / 2 + 1, 1.05, G + 1.12], [span / 2 - 1, 1.05, G + 1.12], 0.016, 6));
-  // trolley: frame, hoist drum with rope wraps, motor, gearbox
-  p.add(M, at(cbox(3.0, 0.6, 2.9, 0.04), tx, gH + 0.6, 0));
-  p.add('castIron3', at(cyl(0.5, 1.8, 24), tx, gH + 1.25, 0, Math.PI / 2));
-  for (let k = 0; k < 10; k++) p.add('chain', at(torus(0.52, 0.025, 4, 24), tx, gH + 1.25, -0.8 + k * 0.17));
-  p.add('hullDark', at(cyl(0.38, 0.9, 16), tx - 1.0, gH + 1.25, 1.15, 0, 0, Math.PI / 2), at(cbox(0.8, 0.8, 0.6, 0.04), tx + 1.05, gH + 1.25, 1.1));
-  p.add('hullDark', at(fins(5, 0.5, 0.05, 0.02, 0.12), tx - 1.0, gH + 1.25, 1.15, 0, 0, Math.PI / 2));
+  // trolleys: frame, hoist drum with rope wraps, motor, gearbox
+  for (const t of tl) {
+    p.add(M, at(cbox(3.0, 0.6, 2.9, 0.04), t, gH + 0.6, 0));
+    p.add('castIron3', at(cyl(0.5, 1.8, 24), t, gH + 1.25, 0, Math.PI / 2));
+    for (let k = 0; k < 10; k++) p.add('chain', at(torus(0.52, 0.025, 4, 24), t, gH + 1.25, -0.8 + k * 0.17));
+    p.add('hullDark', at(cyl(0.38, 0.9, 16), t - 1.0, gH + 1.25, 1.15, 0, 0, Math.PI / 2), at(cbox(0.8, 0.8, 0.6, 0.04), t + 1.05, gH + 1.25, 1.1));
+    p.add('hullDark', at(fins(5, 0.5, 0.05, 0.02, 0.12), t - 1.0, gH + 1.25, 1.15, 0, 0, Math.PI / 2));
+  }
   // festoon: messenger wire along the far girder, flat cable hanging in loops from little trolleys
   p.add('steel', rod([-span / 2 + 0.8, gH + 0.3, -G - 0.5], [span / 2 - 0.8, gH + 0.3, -G - 0.5], 0.012, 5));
   const fe = tx - 1.4, n = 7;

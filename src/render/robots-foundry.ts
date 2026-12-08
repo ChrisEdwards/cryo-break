@@ -43,4 +43,54 @@ export function buildCrawler(root: THREE.Object3D, m: RobotMats): CrawlerRig {
   return { hull, legs, mag, magMat, muzzle };
 }
 const CRAWLER_MAG = lathe([[0, -0.15], [0.1, -0.15], [0.115, -0.12], [0.115, 0.12], [0.1, 0.15], [0, 0.15]], 16);
-void taper; void piston; void fins;
+void piston; void fins;
+
+// ------------------------------------------------------------------ TORCH (biped welder: gas-torch arm, back tanks)
+export interface TorchRig { tank: THREE.Mesh; tankMat: THREE.MeshStandardMaterial; arm: THREE.Group; nozzle: THREE.Object3D; hoses: THREE.Mesh[] }
+/** the upper body on Bulwark-type legs (torso origin at the hips). Returns the parts the AI drives */
+export function buildTorchTorso(torso: THREE.Object3D, m: RobotMats): TorchRig {
+  const k = new Kit();
+  k.add(m.dark, at(taper(0.62, 0.2, 0.38, 0.7, 0.42, 0.03), 0, 0.05, 0));
+  k.add(m.steel, lathe([[0.18, 0.14], [0.2, 0.18], [0.17, 0.2], [0.2, 0.24], [0.17, 0.26], [0.19, 0.3]], 16));
+  // chest: an upright, slab-sided body with a sloped bib
+  k.add(m.armor, prof([[-0.26, 0.28], [0.18, 0.28], [0.27, 0.46], [0.26, 0.8], [0.14, 0.92], [-0.24, 0.92], [-0.3, 0.6]], 0.82, 0.045));
+  k.add(m.dark, prof([[0.27, 0.5], [0.3, 0.52], [0.29, 0.76], [0.26, 0.78]], 0.5, 0.01));
+  for (let i = 0; i < 3; i++) k.add(m.dark, at(cbox(0.42, 0.05, 0.05, 0.012), 0, 0.36 + i * 0.07, -0.22 - i * 0.012, 0.3));
+  // welding hood head: a deep box with a dark lens plate
+  k.add(m.armor, at(cbox(0.34, 0.32, 0.38, 0.05), 0, 1.1, -0.04));
+  k.add(m.dark, at(cbox(0.3, 0.16, 0.04, 0.02), 0, 1.11, -0.24, -0.15));
+  k.add(m.dark, at(cbox(0.26, 0.08, 0.3, 0.02), 0, 0.96, 0));
+  // left arm: shoulder, a clamp hand for holding work
+  k.add(m.steel, at(sphere(0.11, 12, 8), -0.47, 0.82, 0));
+  k.add(m.dark, rod([-0.47, 0.8, 0], [-0.52, 0.45, -0.05], 0.07, 10));
+  k.add(m.armor, at(taper(0.2, 0.36, 0.22, 0.17, 0.2, 0.03), -0.53, 0.3, -0.1, -0.3));
+  for (const s of [-1, 1]) k.add(m.steel, at(cbox(0.04, 0.2, 0.08, 0.01), -0.53 + s * 0.06, 0.08, -0.2, -0.4));
+  k.into(torso);
+  // back tanks: oxygen and fuel, domed, strapped on, with a regulator: the weak point
+  const tankMat = new THREE.MeshStandardMaterial({ color: 0x3a1a14, roughness: 0.45, metalness: 0.6, emissive: 0xff5a10, emissiveIntensity: 0 });
+  const tk = new Kit();
+  for (const s of [-1, 1]) tk.add(tankMat, lathe([[0, -0.32], [0.08, -0.31], [0.12, -0.26], [0.12, 0.26], [0.08, 0.31], [0.03, 0.34], [0, 0.34]], 14).translate(s * 0.13, 0.62, 0.36));
+  const tank = tk.into(torso)[0]!;
+  const st = new Kit(); st.add(m.steel, at(cbox(0.45, 0.04, 0.3, 0.01), 0, 0.42, 0.36), at(cbox(0.45, 0.04, 0.3, 0.01), 0, 0.8, 0.36), at(cyl(0.04, 0.12, 8), 0, 1.0, 0.36)); st.into(torso);
+  // the torch arm: shoulder pivot, upper arm, forearm, the lance and its copper nozzle
+  const arm = new THREE.Group(); arm.position.set(0.47, 0.82, 0); torso.add(arm);
+  const a = new Kit();
+  a.add(m.steel, at(sphere(0.12, 12, 8), 0, 0, 0));
+  a.add(m.armor, at(taper(0.22, 0.36, 0.24, 0.18, 0.2, 0.03), 0.04, -0.2, 0));
+  a.add(m.dark, rod([0.05, -0.36, 0], [0.05, -0.38, -0.36], 0.075, 10));
+  a.add(m.armor, at(cbox(0.18, 0.16, 0.36, 0.03), 0.05, -0.38, -0.42));
+  a.add(m.steel, rod([0.05, -0.38, -0.6], [0.05, -0.38, -1.08], 0.03, 10));
+  a.add(m.steel, at(cyl(0.05, 0.08, 10), 0.05, -0.38, -0.66, Math.PI / 2));
+  for (const mesh of a.into(arm)) mesh.userData.noMerge = true; // the arm can be shot off whole
+  const ck = new Kit(); ck.add(m.eye, at(cyl(0.032, 0.1, 10, 0.022), 0.05, -0.38, -1.12, Math.PI / 2)); for (const mesh of ck.into(arm)) mesh.userData.noMerge = true;
+  const nozzle = new THREE.Object3D(); nozzle.position.set(0.05, -0.38, -1.18); arm.add(nozzle);
+  // gas hoses from the tanks round to the arm
+  const hoses: THREE.Mesh[] = [];
+  for (const [dx, col] of [[-0.02, m.rubber], [0.04, m.dark]] as const) {
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.1 + dx, 0.95, 0.38), new THREE.Vector3(0.45, 1.0, 0.2), new THREE.Vector3(0.62, 0.6, 0.05), new THREE.Vector3(0.55, 0.42, -0.35)]);
+    const h = new THREE.Mesh(new THREE.TubeGeometry(c, 14, 0.022, 6), col); h.userData.noDebris = true; h.userData.noMerge = true; torso.add(h); hoses.push(h);
+  }
+  // visor: a narrow slit in the hood
+  const eye = new THREE.Mesh(cbox(0.22, 0.03, 0.02, 0.006), m.eye); eye.position.set(0, 1.12, -0.27); torso.add(eye);
+  return { tank, tankMat, arm, nozzle, hoses };
+}

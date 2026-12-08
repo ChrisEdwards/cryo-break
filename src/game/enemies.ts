@@ -8,7 +8,7 @@ import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
 import { buildWasp, buildBulwarkLeg, buildBulwarkTorso, buildPrimeExtras, buildStriderHull, buildStriderSegment, type RobotMats } from '../render/robots';
-import { sphere } from '../render/models';
+import { sphere, skinify } from '../render/models';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -67,6 +67,9 @@ export abstract class Enemy {
     energize(this.armorMat, this.energy, 1); energize(this.darkMat, this.energy, 0.4);
   }
   spawn(p: THREE.Vector3) {
+    // one skinned mesh per shared material instead of one mesh per part: a robot costs a handful of draw calls
+    const k = this.g.kit;
+    skinify(this.root, new Set<THREE.Material>([this.armorMat, this.darkMat, k.steel, k.rubber, this.eyeMat]));
     this.pos.copy(p);
     const w = this.g.physics.world;
     this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + this.centerY, p.z));
@@ -280,8 +283,9 @@ export class Bulwark extends Enemy {
   mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3(); walkPhase = 0;
   scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
   joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; gaitAmp = 0; drop = 0; idleT = rnd(0, 6);
-  constructor(g: Game, hp = 140, scale = 1) {
-    super(g, hp);
+  /** torso: build a different upper body on the same legs (returns its glowing weak point); paint: armour livery */
+  constructor(g: Game, hp = 140, scale = 1, o: { torso?: (torso: THREE.Group, m: RobotMats) => THREE.Mesh; paint?: THREE.MeshStandardMaterial } = {}) {
+    super(g, hp, o.paint);
     this.scale = scale;
     for (const side of [-1, 1]) {
       const leg = new THREE.Group(); leg.position.set(side * 0.32, 1.0, 0);
@@ -289,7 +293,7 @@ export class Bulwark extends Enemy {
       this.root.add(leg); this.legs.push(leg);
     }
     this.torso.position.y = 1.0; this.root.add(this.torso);
-    this.cell = buildBulwarkTorso(this.torso, this.rm, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
+    this.cell = o.torso ? o.torso(this.torso, this.rm) : buildBulwarkTorso(this.torso, this.rm, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
     this.shield = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial());
     this.shieldFx = new ShieldFx(g, this.shield);
     this.shield.position.set(0, 0.6, 0.35); this.shield.userData.noDebris = true; this.torso.add(this.shield);
@@ -476,6 +480,7 @@ export class Strider extends Enemy {
       const hip = new THREE.Object3D(); this.root.add(hip);
       const upper = buildStriderSegment(false, this.rm, 1.4), lower = buildStriderSegment(true, this.rm, 1.6);
       const knee = new THREE.Mesh(sphere(0.12, 12, 10), this.g.kit.steel);
+      knee.userData.noMerge = true; // moved every frame by the IK, not by a parent bone
       this.root.add(upper, lower, knee);
       this.legs.push({ hip, upper, lower, knee, foot: new THREE.Vector3(), angle });
     }
