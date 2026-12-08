@@ -14,7 +14,7 @@ import { Q_WORLD } from './physics';
 import type { Game } from './game';
 import { audio } from '../audio';
 import { T } from '../tuning';
-import { buildTitan, solveLeg, aimPiston, type TitanRig } from '../render/titan';
+import { buildTitan, titanSkin, solveLeg, aimPiston, type TitanRig } from '../render/titan';
 import { slag } from './hauler';
 import { ladle } from '../levels/foundry/props';
 
@@ -129,9 +129,13 @@ export class Titan extends Enemy {
   private stream: THREE.Group | null = null; private ring: THREE.Mesh | null = null; private ringR = 0;
   private chargeDir = new THREE.Vector3(); private stepN = 0; private lightHot = 0;
   constructor(g: Game) {
-    super(g, titanHp(g.difficulty), g.kit.white);
+    // its own skin: one generated atlas painted piece by piece (render/titan-skin.ts)
+    super(g, titanHp(g.difficulty), titanSkin().paint, titanSkin().frame);
     this.boss = true; this.threat = 1.6; this.dropValue = 14;
-    this.rig = buildTitan(this.root, this.rm, g.kit.mat('hazard'));
+    this.rig = buildTitan(this.root, this.rm);
+    // an industrial loader, not a shielded combat frame: the energy lattice (sized for 2 m robots) would hang over its
+    // skin like chain-link, so it keeps only a faint rim and the flare on a hit
+    (this.armorMat.userData.uEAmt as { value: number }).value = 0.06; (this.darkMat.userData.uEAmt as { value: number }).value = 0.03;
   }
   spawn(p: THREE.Vector3) {
     super.spawn(p);

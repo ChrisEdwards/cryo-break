@@ -19,7 +19,7 @@ import { audio } from '../../audio';
 import { FROST, ensureMaterials } from '../../render/materials';
 import { LiftCar, GATE_UP } from '../shared/liftcar';
 import { Titan, TitanMotor } from '../../game/titan';
-import { buildTitan } from '../../render/titan';
+import { buildTitan, titanSkin } from '../../render/titan';
 import { Strike, strikeDue } from '../../game/strike';
 import { CAR, BREAKERS, CHARGING as CB, FURNACE as FU, MAINS, BREACH, HALL, hallPt, hallInYaw, inHall, CONTROL, FREIGHT } from './layout';
 import { electrodeRig, breakerCabinet, breakerLever, chargingLeaf, ELECTRODES, RIG } from './furnace';
@@ -90,11 +90,12 @@ export class Foundry implements LevelScript {
   // ------------------------------------------------------------------ the cameo
   /** the Titan, unarmed and passive (pale-blue optics), walking the length of the casting floor, seen from A */
   private buildCameo() {
-    const g = this.g, k = g.kit;
+    const g = this.g;
     const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x9fd8ff, emissiveIntensity: 4, toneMapped: false });
     // it crosses in front of the window from the south and walks away west, into the casting floor's dark
     const root = new THREE.Group(); root.position.set(-26, 0, -18); root.rotation.y = Math.atan2(-CAMEO_DIR.x, -CAMEO_DIR.z);
-    const rig = buildTitan(root, { armor: k.white, dark: k.dark, steel: k.steel, rubber: k.rubber, eye }, g.kit.mat('hazard'));
+    const { paint, frame } = titanSkin();
+    const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye });
     rig.lensMat.emissive.setHex(0x9fd8ff);
     root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
     root.visible = false; g.scene.add(root);

@@ -60,13 +60,14 @@ export abstract class Enemy {
   boss = false;
   /** level of detail the Game last applied (see Game.applyLod) */
   lod = 0;
-  constructor(public g: Game, hp: number, paint?: THREE.MeshStandardMaterial) {
+  /** paint: the armour's material (default the station grey); frame: the frame's (default the dark robot steel) */
+  constructor(public g: Game, hp: number, paint?: THREE.MeshStandardMaterial, frame?: THREE.MeshStandardMaterial) {
     this.hp = this.maxHp = hp;
     // turn first, then pitch and roll about the robot's own axes: with three's default XYZ order a lean applied to a
     // robot facing along x became a sideways roll (a lunging crawler showed you one side of its legs)
     this.root.rotation.order = 'YXZ';
     this.armorMat = frostify(paint ?? g.kit.armor) as THREE.MeshStandardMaterial;
-    this.darkMat = frostify(g.kit.dark) as THREE.MeshStandardMaterial;
+    this.darkMat = frostify(frame ?? g.kit.dark) as THREE.MeshStandardMaterial;
     this.armorMat.emissive = new THREE.Color(0xffffff); this.armorMat.emissiveIntensity = 0;
     energize(this.armorMat, this.energy, 1); energize(this.darkMat, this.energy, 0.4);
   }

@@ -50,6 +50,7 @@ const FRAG_BODY = /* glsl */ `
 export function energize(m: THREE.MeshStandardMaterial, u: EnergyUniforms, amt: number) {
   const prev = m.onBeforeCompile.bind(m);
   const uEAmt = { value: amt };
+  m.userData.uEAmt = uEAmt; // retunable per robot after the fact
   m.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     Object.assign(shader.uniforms, u, { uEAmt });
