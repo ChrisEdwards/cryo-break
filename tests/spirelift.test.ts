@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { liftTravel } from '../src/game/spirelift';
-import { SPIRE } from '../src/game/level';
+import { liftTravel } from '../src/levels/wake-cycle/spirelift';
+import { SPIRE } from '../src/levels/wake-cycle/build';
 
 describe('Spire Lift travel profile', () => {
   const H = SPIRE.foundry - SPIRE.y0;

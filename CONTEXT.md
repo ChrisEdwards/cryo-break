@@ -15,9 +15,14 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Zone** — level area A–G with own lighting, reverb, checkpoint.
 - **Director** — sim system running waves and scripted events (e.g. Lockdown).
 - **Photo spot** — fixed camera pose for screenshot regression tests.
+- **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
+- **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).
 - **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY).
 
 ## Rules
+- Levels live in `src/levels/<id>/`: `build.ts` (geometry), `script.ts` (story beats), `index.ts` (`LevelDef`); order in `src/levels/index.ts`. Keep `src/game/` level-agnostic.
+- Each level runs in a fresh `Game` (own scene + physics world), disposed on exit. Delays use `game.after()`, never `setTimeout`.
+- Dev: `?dev` unlocks blockouts, `?level=<id>` starts there, `__cryo.load(id)` / `__cryo.gpu()` in the console.
 - All tunable numbers live in `src/tuning.ts`.
 - v0.1 game logic (`src/game/`) still holds three.js objects directly. The pure headless `sim/` split in DESIGN.md §9 is not done yet; do it before writing the autoplay bot.
 - Bun fallback build: `./build.sh` (no Vite needed).

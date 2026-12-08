@@ -8,14 +8,14 @@ import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
 import { Player, Input } from './player';
-import { Weapons, type WeaponId } from './weapons';
+import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel } from './assist';
 import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
-import { LevelBuilder, buildLevel1, type LevelData, type Zone, type V3, type Card } from './level';
-import { SpireLift } from './spirelift';
+import { LevelBuilder, type LevelData, type Zone, type V3, type Card } from './level';
+import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
@@ -28,8 +28,8 @@ const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - p
 
 interface Door { def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
-interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
-interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
+export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
+export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
 export interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
 type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
@@ -49,6 +49,9 @@ export class Game {
   fx!: FX; kit!: RobotKit; player!: Player; weapons!: Weapons; projectiles!: Projectiles; enemyCC!: RAPIER.KinematicCharacterController;
   input: Input; hud: Hud; post!: Post;
   mats!: Record<string, THREE.Material>;
+  /** the level being played, and its story script */
+  def: LevelDef; script: LevelScript;
+  /** the level's built data (zones, doors, waves...) */
   level!: LevelData;
   enemies: Enemy[] = [];
   difficulty: Difficulty = 'veteran';
@@ -73,12 +76,15 @@ export class Game {
   screens: Screen[] = [];
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
-  coreArray!: THREE.Group;
   musicIntensity = 0;
+  /** a vehicle (the Spire Lift) owns the player: input is off, but you can still walk the car and look around */
+  carried = false;
+  /** torn down: the next level has replaced this one */
+  disposed = false;
   private lampTimer = 0;
   private deathT = 0;
-  private lockdownT = -1;
-  lift!: SpireLift;
+  /** delayed actions on the game clock: they pause with the game and die with the level (never setTimeout) */
+  private timers: { t: number; fn: () => void }[] = [];
   /** who says what, when, and whether it is still worth saying (see dialogue.ts) */
   dialogue = new Dialogue({
     start: (l) => {
@@ -96,7 +102,7 @@ export class Game {
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
 
-  constructor(input: Input, hud: Hud) { this.input = input; this.hud = hud; }
+  constructor(input: Input, hud: Hud, def: LevelDef) { this.input = input; this.hud = hud; this.def = def; this.script = def.script(this); }
 
   async init(renderer: THREE.WebGLRenderer, mats: Record<string, THREE.Material>, env: THREE.Texture, post: Post) {
     this.mats = mats; this.post = post;
@@ -117,7 +123,7 @@ export class Game {
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     // level
     const b = new LevelBuilder(this.physics);
-    buildLevel1(b);
+    this.def.build(b);
     this.level = b.data;
     this.scene.add(b.build(mats));
     this.builder = b;
@@ -144,14 +150,13 @@ export class Game {
       if (kind === 'steam') for (let i = 0; i < 16; i++) this.fx.smoke.spawn(pos, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)).multiplyScalar(2.5), new THREE.Color(0.75, 0.8, 0.85), rnd(0.25, 0.5), rnd(1.2, 2.2), 0.1, 1.5, 1.2, 0.18);
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
-    this.buildCoreArray();
-    this.lift = new SpireLift(this);
+    this.script.init?.();
     this.buildSpark();
     this.player = new Player(this);
     this.player.init(v3(this.level.start), this.level.startYaw);
-    this.checkpoint.pos.copy(v3(this.level.zones[0].checkpoint)); this.checkpoint.yaw = 0;
+    this.checkpoint.pos.copy(v3(this.level.zones[0].checkpoint)); this.checkpoint.yaw = this.level.zones[0].yaw;
     // robots are already standing in their rooms: nothing appears out of thin air when you walk in
-    for (const w of this.waves) if (w.def.trigger !== 'lockdown_go') {
+    for (const w of this.waves) if (!w.def.arrive) {
       w.stages = w.def.waves.map((stage, i) => stage.map((sp) => {
         const e = this.spawnEnemy(sp.type, v3(sp.pos), false, undefined, false);
         e.hold = i > 0; (e as Enemy & { wave?: WaveRun }).wave = w;
@@ -217,10 +222,9 @@ export class Game {
     this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf });
   }
   doorAllowed(d: Door) {
-    if (this.flags.has('lockdown_active') && ['dB', 'dCD', 'dCE', 'dCG'].includes(d.def.id)) return false;
     if (d.def.card && !this.cards.has(d.def.card)) return false;
     if (d.def.lockedUntil && !this.flags.has(d.def.lockedUntil)) return false;
-    if (this.lift.active && d.def.id === 'dCG') return false;
+    if (this.script.doorAllowed && !this.script.doorAllowed(d.def.id)) return false;
     return true;
   }
   addFract(def: LevelData['fracts'][0]) {
@@ -265,7 +269,7 @@ export class Game {
       audio.play('enemy_part_break', { pos: c }); audio.play('impact_metal', { pos: c });
       this.fx.shards(c, 10, this.mats.hull, 0.22, 5, 0.8); this.fx.sparkBurst(c, d.dir.clone().negate(), 30, 0xffc080, 7);
     }
-    if (f.def.id === 'podGlass') this.onPodBroken();
+    if (f.def.id === 'podGlass') this.emit('pod_broken');
     const sid = f.def.secret;
     if (sid) this.say('spark', 'Structural gap. Something back there.', { valid: () => !this.stats.secrets.has(sid) });
     void vol;
@@ -280,8 +284,13 @@ export class Game {
     this.canisters.push(c);
     return c;
   }
+  /** where coolant canisters fall from during set pieces (the level script sets it): a box, y = the height they drop from */
+  canisterArea: [V3, V3] | null = null;
+  /** a coolant canister dropped from the ceiling somewhere in canisterArea */
   dropCanister() {
-    const c = this.addCanister(new THREE.Vector3(rnd(-10, 10), 9, rnd(-92, -70)));
+    if (!this.canisterArea) return;
+    const [min, max] = this.canisterArea;
+    const c = this.addCanister(new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])));
     c.mesh.userData.fall = 0;
     const hit = this.physics.ray(c.mesh.position.clone(), new THREE.Vector3(0, -1, 0), 30, Q_WORLD, c.collider ?? undefined);
     c.mesh.userData.floorY = hit ? hit.point.y : 0;
@@ -301,7 +310,7 @@ export class Game {
     }
     const pd = this.player.eye().distanceTo(c.pos);
     if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); } // the HUD frost overlay follows frostSlow, so it clears on its own
-    for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) setTimeout(() => this.burstCanister(o), 150);
+    for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) this.after(0.15, () => this.burstCanister(o));
   }
   addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string) {
     const mesh = this.pickupMesh(kind);
@@ -347,8 +356,7 @@ export class Game {
       this.hud.objective(null); this.fx.flash(this.player.eye(), KEYS[card].color, 25, 6, 0.5); this.post.aberration(0.4);
       this.hud.banner(`${KEYS[card].name} KEYCARD ACQUIRED`, `OPENS ${KEYS[card].name} DOORS ${KEYS[card].glyph}`, card);
       msg = '';
-      if (card === 'cyan') this.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.', { priority: 'story', valid: () => !this.doorOpened('cyan') });
-      else { this.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.', { priority: 'story', valid: () => !this.flags.has('lockdown') && !this.lift.riding }); this.flags.add('has_amber'); }
+      this.script.onCard?.(card);
     } else {
       const fresh = w.give(k as WeaponId);
       if (!fresh && k !== 'lance') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
@@ -360,31 +368,6 @@ export class Game {
     return true;
   }
 
-  buildCoreArray() {
-    // HALCYON's core array: hundreds of orbiting vital-sign panels
-    const g = new THREE.Group(); g.position.set(0, 8, -81);
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!;
-    x.fillStyle = 'rgba(169,199,255,0.12)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(200,220,255,0.9)'; x.lineWidth = 3;
-    x.beginPath(); for (let i = 0; i <= 128; i += 4) { const y = 34 + (i > 50 && i < 62 ? (i % 8 ? -24 : 18) : Math.sin(i * 0.3) * 2); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
-    x.strokeRect(2, 2, 124, 60);
-    const tex = new THREE.CanvasTexture(c);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xa9c7ff).multiplyScalar(0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const geo = new THREE.PlaneGeometry(0.9, 0.45);
-    const inst = new THREE.InstancedMesh(geo, mat, 260);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
-    for (let i = 0; i < 260; i++) {
-      const ring = i % 5, a = (i / 260) * Math.PI * 2 * 7 + ring, r = 2.5 + ring * 1.1, y = Math.sin(i * 1.7) * 2.4;
-      const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-      q.setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0));
-      m.compose(p, q, new THREE.Vector3(1, 1, 1)); inst.setMatrixAt(i, m);
-    }
-    g.add(inst);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    column.position.y = -1.5; g.add(column);
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 1.5, toneMapped: false, wireframe: true }));
-    g.add(core); g.userData.core = core; g.userData.mat = mat;
-    this.scene.add(g); this.coreArray = g;
-  }
   /** SPARK: bright mint-green and glowing, so it can never be mistaken for the grey/orange enemy robots */
   buildSpark() {
     const MINT = 0x3dffb0;
@@ -412,7 +395,7 @@ export class Game {
       this.fx.sparkBurst(e.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 20, 0xa9c7ff, 5);
       this.fx.flash(e.chest, 0xa9c7ff, 15, 6, 0.2);
     }
-    if (type === 'prime') this.onPrimeSpawn(e as Prime);
+    this.script.onEnemySpawn?.(e);
     return e;
   }
   private drops(e: Enemy, mult: number) {
@@ -470,7 +453,7 @@ export class Game {
   private afterDeath(e: Enemy) {
     const w = (e as Enemy & { wave?: WaveRun }).wave;
     w?.alive.delete(e);
-    if (e.type === 'prime') this.onPrimeDeath(e as Prime);
+    this.script.onEnemyDeath?.(e);
   }
   onWallSlam(e: Enemy, _p: THREE.Vector3) { if (!this.flags.has('slam_hint')) { this.flags.add('slam_hint'); this.say('spark', "It's stunned — hit the power cell on its back!", { priority: 'urgent', valid: () => !e.dead && (e as Bulwark).mode === 'stunned' }); } void e; }
 
@@ -481,68 +464,14 @@ export class Game {
   start() {
     this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
     this.hud.cards(this.cards);
-    this.hud.setFrost(0.3); // the visor's edges are iced; the real frost is on the pod window in front of you
-    // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
-    this.introT = 0; this.hud.fade(1);
-    this.hud.caption(['AEGIS-9 DEEP STORAGE STATION', 'CRYO-BAY 2  ·  POD 2-07', 'CYCLE 0447  ·  03:12 STATION TIME']);
-    audio.setReverb('hall'); audio.startAmbience(); audio.startMusic();
+    this.script.start?.();
+    audio.startAmbience(); audio.startMusic();
   }
-  private introT = -1;
   podWindow: PodWindow | null = null;
-  private breathN = -1;
-  private updateIntro(dt: number) {
-    if (this.introT < 0) return;
-    const t = (this.introT += dt);
-    this.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
-    if (t > 2.4 && !this.flags.has('intro_spark') && !this.flags.has('awake')) {
-      this.flags.add('intro_spark');
-      const asleep = () => !this.flags.has('awake');
-      this.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.", { priority: 'story', valid: asleep });
-      this.say('spark', "I can't open it from out here. You'll have to break the glass yourself.", { priority: 'story', valid: asleep, instead: { text: '…Or that. That works.' } });
-    }
-    if (t > 5 && !this.flags.has('awake')) this.hud.prompt('CLICK — STRIKE THE GLASS');
-    if (t > 6 || this.flags.has('awake')) { this.introT = -1; this.hud.fade(0); }
-  }
-  onPodBroken() {
-    this.hud.prompt(''); this.hud.setFrost(0); this.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
-    this.flags.add('awake');
-    this.say('halcyon', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
-    this.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !this.weapons.owned.has('wrench'), maxWait: Infinity });
-  }
-  onWeapon(id: WeaponId) {
-    if (id === 'wrench') {
-      this.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.', { priority: 'story', valid: () => !this.flags.has('did_charge') });
-      setTimeout(() => { const e = this.spawnEnemy('wasp', v3(this.level.dormant[0].pos)); e.alert(); this.say('halcyon', 'Hold still, Engineer. This will not hurt.'); }, 1400);
-    }
-    if (id === 'pulse') this.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.", { valid: () => !this.flags.has('overheated'), maxWait: 10 });
-    if (id === 'scatter') this.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 10 });
-    if (id === 'lance') this.say('spark', 'A Volt-Lance prototype. It goes through things. Several things.', { maxWait: 10 });
-  }
-  onPrimeSpawn(p: Prime) {
-    this.fx.explosion(p.chest, 0xff7a30, 4); this.fx.addTrauma(0.8);
-    this.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, this.mats.floor, 0.3, 12, 2);
-    audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
-    this.hud.boss('BULWARK PRIME', 1);
-    this.say('spark', "That's a heavy security frame. Strip the shield segments first!", { priority: 'urgent', maxWait: 6, valid: () => !p.dead && p.segs.some((x) => x.hp > 0) });
-  }
-  onPrimePhase(n: number) {
-    const alive = () => this.enemies.some((e) => e.type === 'prime' && !e.dead);
-    if (n === 2) { this.say('halcyon', 'You are exhausting yourself. Lie down.', { valid: alive, maxWait: 6 }); this.dropCanister(); this.dropCanister(); }
-    if (n === 3) { this.say('spark', "It's overloading — keep moving!", { priority: 'urgent', valid: alive }); this.fx.addTrauma(0.4); }
-  }
-  onPrimeDeath(p: Prime) {
-    this.time.hitstop = 0.8; this.time.slowmo = 2.2;
-    const c = p.chest;
-    this.fx.shards(c, 120, this.fx.iceMat, 0.2, 16, 1.5);
-    this.fx.explosion(c, 0xffffff, 6);
-    for (const l of this.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) setTimeout(() => this.breakLamp(l, null), 200);
-    this.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
-    this.hud.boss('', 0);
-    this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
-    this.dialogue.flush('story');
-    this.say('halcyon', 'Noted.', { after: 2.2 });
-    this.say('spark', 'Shutters are opening. The lift — go!', { after: 2.2, priority: 'story', valid: () => !this.lift.riding });
-  }
+  /** a weapon picked up for the first time */
+  onWeapon(id: WeaponId) { this.script.onWeapon?.(id); }
+  /** a boss (enemies.ts) entered a new phase */
+  onBossPhase(e: Enemy, phase: number) { this.script.onBossPhase?.(e, phase); }
   playerDied() {
     const p = this.player;
     p.dead = true; this.deathT = 2.2; this.stats.deaths++;
@@ -565,16 +494,7 @@ export class Game {
   }
 
   /** one-line "what now" for the pause screen */
-  objectiveText(): string {
-    if (!this.flags.has('awake')) return 'Break the glass of your pod.';
-    if (!this.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
-    if (this.flags.has('lockdown_active')) return 'Survive the purge. Destroy every robot in the atrium.';
-    if (this.flags.has('purge_done')) return 'The amber door on the command dais is open. Take the Spire Lift.';
-    if (this.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
-    if (this.cards.has('cyan')) return 'Use the blue keycard on the blue door, east side of the atrium. Find the amber keycard in Cold Storage.';
-    if (this.flags.has('zone:C')) return 'Search the Med-Deck, west of the atrium, for a way into the locked doors.';
-    return 'Follow the corridor to the Grand Atrium.';
-  }
+  objectiveText(): string { return this.script.objective?.() ?? ''; }
 
   /** footstep sound for the surface under a point */
   stepSound(p: THREE.Vector3): 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' {
@@ -598,24 +518,11 @@ export class Game {
     if (this.flags.has('ev:' + id)) return;
     this.flags.add('ev:' + id);
     this.flags.add(id);
-    if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/4`, 2); audio.play('ui_confirm'); }
-    if (id === 'corridor_fight') { const near = this.canisters.filter((c) => !c.dead && c.pos.distanceTo(this.player.pos) < 25); if (near.length) this.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.', { priority: 'urgent', maxWait: 4, valid: () => near.some((c) => !c.dead) }); }
-    if (id === 'enter_C') {
-      this.say('halcyon', 'Every one of them is sleeping peacefully. You are the only one causing distress.');
-      this.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.', { priority: 'story', after: 3.5, valid: () => !this.flags.has('zone:D') && !this.cards.size });
-    }
-    if (id === 'enter_D') this.say('spark', 'Med-Deck. Their shields only cover the front — get around them.', { maxWait: 10 });
-    if (id === 'theatre') this.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
-    if (id === 'theatre_done') this.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !this.cards.has('cyan') });
-    if (id === 'enter_E') this.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.", { maxWait: 10 });
-    if (id === 'lockdown' && !this.cards.has('amber')) { this.flags.delete('ev:lockdown'); this.flags.delete('lockdown'); return; }
-    if (id === 'lockdown') this.startLockdown();
-    if (id === 'purge_done') { this.flags.delete('lockdown_active'); audio.play('door_open'); this.hud.toast('LOCKDOWN LIFTED', 2); }
-    if (id === 'exit' && this.flags.has('purge_done')) this.startExit();
-    else if (id === 'exit') { this.flags.delete('ev:exit'); this.flags.delete('exit'); }
-    for (const w of this.waves) if (w.def.trigger === id && w.idx < 0) { w.idx = 0; w.delay = id === 'lockdown_go' ? 0.5 : 0.2; }
-    if (['theatre_done', 'purge_done'].includes(id)) for (const p of this.pickups) if (p.lockedUntil === id) this.releasePickup(p);
-    if (id === 'enter_E') { const amber = this.pickups.find((p) => p.kind === 'card_amber'); if (amber) setTimeout(() => { if (!amber.taken) { this.hud.objective(amber.pos, KEYS.amber.css, 'AMBER KEYCARD'); this.say('spark', 'There — the amber keycard, up on the crane platform. Find a way up.', { priority: 'story', valid: () => !amber.taken && this.player.pos.distanceTo(amber.pos) > 4 }); } }, 4500); }
+    if (id.startsWith('secret_')) { const s = id.slice(7); this.stats.secrets.add(s); this.hud.toast(`SECRET FOUND  ${this.stats.secrets.size}/${this.def.secrets}`, 2); audio.play('ui_confirm'); }
+    // the level may refuse an event that isn't ready yet (the lift before the purge is over): it stays un-fired
+    if (this.script.onEmit?.(id) === false) { this.flags.delete('ev:' + id); this.flags.delete(id); return; }
+    for (const w of this.waves) if (w.def.trigger === id && w.idx < 0) { w.idx = 0; w.delay = w.def.arrive ? 0.5 : 0.2; }
+    for (const p of this.pickups) if (p.lockedUntil === id) this.releasePickup(p);
   }
   /** a locked pickup appears: keycards get the full treatment (rise from the cradle, light burst, banner, marker) */
   private releasePickup(p: Pickup) {
@@ -631,20 +538,16 @@ export class Game {
     this.hud.banner(`${k.name} KEYCARD RELEASED`, 'PICK IT UP', card);
     this.hud.objective(p.pos, k.css, `${k.name} KEYCARD`);
   }
-  startLockdown() {
-    this.flags.add('lockdown_active'); this.lockdownT = 0; audio.setMusicCue('purge');
-    audio.play('lockdown_alarm'); this.fx.addTrauma(0.3);
-    this.say('halcyon', 'You have been given every opportunity to rest. I am withdrawing that option.');
-    this.hud.toast('PURGE PROTOCOL', 3);
-    for (const l of this.lamps) if (inBox(l.pos, [-20, -3, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
-    this.lampTimer = 0;
+  /** the level is over (the screen is black): show the report */
+  finishLevel() {
+    if (this.finished) return;
+    if (!this.stats.end) this.stats.end = this.time.now;
+    this.finished = true; this.onFinish?.();
   }
-  startExit() {
-    this.inputEnabled = false; this.stats.end = this.time.now;
-    this.lift.start();
-  }
-  /** the lift has arrived and the screen is black: show the report */
-  finishLevel() { if (!this.finished) { this.finished = true; this.onFinish?.(); } }
+  /** re-pick which lamps the pooled lights show now (after recolouring or moving lamps) */
+  refreshLights() { this.lampTimer = 0; }
+  /** run fn after `seconds` of game time */
+  after(seconds: number, fn: () => void) { this.timers.push({ t: seconds, fn }); }
   /** the foundry's furnace light seeping into the shaft (0 = the shaft's own sodium murk, 1 = furnace-lit) */
   tintAtmosphere(k: number) {
     this.fogTarget.set(0x1a120a).lerp(new THREE.Color(0x3a1806), k);
@@ -655,7 +558,7 @@ export class Game {
   update(rawDt: number) {
     const dtReal = Math.min(rawDt, 1 / 20);
     this.time.real += dtReal;
-    const control = this.inputEnabled || this.lift.riding; // aboard the lift you can still walk the car and look around
+    const control = this.inputEnabled || this.carried;
     if (this.started && control) this.player.look(this.input);
     if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
@@ -673,7 +576,8 @@ export class Game {
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.projectiles.update(dt);
     this.updateWorld(dt);
-    this.updateIntro(dtReal);
+    this.runTimers(dt);
+    this.script.update?.(dt, dtReal);
     this.updateNarrative(dtReal);
     this.render_only(dtReal);
     this.input.endFrame();
@@ -774,11 +678,11 @@ export class Game {
     if (z && z !== this.zone) {
       this.zone = z;
       audio.setReverb(z.reverb);
-      if (!this.flags.has('lockdown_active') && !this.coreArray.userData.dim) audio.setMusicCue(({ A: 'cryobay', B: 'thaw', C: 'atrium', D: 'ward', E: 'cold', G: 'lift' } as const)[z.id as 'A'] ?? 'cryobay');
+      const cue = this.script.musicCue?.(z); if (cue) audio.setMusicCue(cue);
       this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
       this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure;
-      if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (z.id !== 'A') this.hud.zone(z.name); }
-      if (!this.flags.has('lockdown_active') || z.id === 'C') { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }
+      if (!this.flags.has('zone:' + z.id)) { this.flags.add('zone:' + z.id); if (!z.quiet) this.hud.zone(z.name); }
+      if (this.script.checkpointAllowed ? this.script.checkpointAllowed(z) : !this.flags.has('lockdown_active')) { this.checkpoint.pos.copy(v3(z.checkpoint)); this.checkpoint.yaw = z.yaw; }
     }
     (this.scene.fog as THREE.FogExp2).color.lerp(this.fogTarget, Math.min(1, dt * 1.5));
     const fog = this.scene.fog as THREE.FogExp2; fog.density += (this.fogDensityTarget - fog.density) * Math.min(1, dt * 1.5);
@@ -811,24 +715,11 @@ export class Game {
           if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.alert(); }
           else for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
           w.idx++; w.delay = 1.6;
-          if (w.def.id === 'purge' && w.idx === 2) this.dropCanister();
+          this.script.onWaveStage?.(w.def.id, w.idx);
         }
       }
     }
-    // lockdown visuals
-    if (this.flags.has('lockdown_active')) {
-      this.lockdownT += dt;
-      if (this.lockdownT > 2.5 && !this.flags.has('ev:lockdown_go')) this.emit('lockdown_go');
-    }
-    // core array
-    const ca = this.coreArray;
-    ca.rotation.y += dt * (this.flags.has('lockdown_active') ? 0.6 : 0.08);
-    (ca.userData.core as THREE.Mesh).rotation.x += dt * 0.5;
-    const cm = ca.userData.mat as THREE.MeshBasicMaterial;
-    const target = ca.userData.dim ? new THREE.Color(0x30406a) : this.flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(1.3) : new THREE.Color(0xa9c7ff).multiplyScalar(0.85);
-    cm.color.lerp(target, Math.min(1, dt * 2));
     for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active')); sc.track?.(p.pos); }
-    if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
     this.updateLightPool(dt, eye);
     // spark companion
@@ -843,16 +734,9 @@ export class Game {
     for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : 0.3;
     let want = Math.min(0.75, threat) + Math.min(0.2, this.chain * 0.04);
     if (this.flags.has('lockdown_active')) want = Math.max(want, 0.85);
-    if (!this.flags.has('awake')) want = 0;
+    if (this.script.musicHeld?.()) want = 0;
     this.musicIntensity += (want - this.musicIntensity) * Math.min(1, dt * (want > this.musicIntensity ? 2 : 0.25));
     audio.setMusicIntensity(this.musicIntensity);
-    // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
-    this.lift.update(dt);
-    // death
-    if (this.podWindow && !this.flags.has('awake')) {
-      this.podWindow.update(dt);
-      const n = Math.floor(this.time.now / 3.2); if (n !== this.breathN) { this.breathN = n; if (this.started) audio.play('exhale', { volume: 0.22, bypass: true }); }
-    }
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
   private fogDensityTarget = 0.03;
@@ -970,8 +854,62 @@ export class Game {
     this.dialogue.update(dt);
   }
 
+  private runTimers(dt: number) {
+    if (!this.timers.length) return;
+    const due: (() => void)[] = [];
+    this.timers = this.timers.filter((x) => ((x.t -= dt) > 0 ? true : (due.push(x.fn), false)));
+    for (const fn of due) fn();
+  }
+
+  // ------------------------------------------------------------------ carrying gear between levels
+  /** what you're carrying right now (saved as you leave a level) */
+  loadout(): Loadout {
+    const w = this.weapons;
+    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo };
+  }
+  /** arrive carrying this: quietly, with no pickup fanfare or SPARK's first-time lines */
+  applyLoadout(l: Loadout) {
+    const w = this.weapons;
+    for (const id of l.weapons) w.owned.add(id);
+    w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo);
+    const cur = l.current && w.owned.has(l.current) ? l.current : l.weapons[l.weapons.length - 1];
+    if (cur) { w.current = cur; w.vms.get(cur)!.group.visible = true; this.hud.weapon(WEAPON_NAMES[cur]); }
+  }
+
+  // ------------------------------------------------------------------ teardown
+  /**
+   * Free this level: its physics world, and every GPU geometry, material and texture it made. Shared materials
+   * (`keep`: the station material set and the environment map) and their textures survive for the next level.
+   */
+  dispose(keep: Set<THREE.Material>, keepTex: Set<THREE.Texture>) {
+    if (this.disposed) return;
+    this.disposed = true; this.timers = [];
+    voice.stop();
+    audio.setEmitters([], () => 1, () => {});
+    const texKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap'] as const;
+    for (const m of keep) for (const k of texKeys) { const t = (m as unknown as Record<string, unknown>)[k]; if (t instanceof THREE.Texture) keepTex.add(t); }
+    const mats = new Set<THREE.Material>(), geos = new Set<THREE.BufferGeometry>();
+    for (const root of [this.scene, this.vmScene]) root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) geos.add(m.geometry);
+      if (m.material) for (const mm of Array.isArray(m.material) ? m.material : [m.material]) if (!keep.has(mm)) mats.add(mm);
+      if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+      if ((o as THREE.Light).isLight) (o as THREE.Light).dispose();
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) {
+      for (const k of texKeys) { const t = (m as unknown as Record<string, unknown>)[k]; if (t instanceof THREE.Texture && !keepTex.has(t)) t.dispose(); }
+      const u = (m as THREE.ShaderMaterial).uniforms;
+      if (u) for (const x of Object.values(u)) if (x?.value instanceof THREE.Texture && !keepTex.has(x.value)) x.value.dispose();
+      m.dispose();
+    }
+    this.scene.clear(); this.vmScene.clear();
+    this.physics.owners.clear();
+    this.physics.world.free();
+  }
+
   grade() {
-    const t = this.stats.end - this.stats.start, par = 6 * 60;
+    const t = this.stats.end - this.stats.start, par = this.def.par;
     let score = 0;
     score += Math.min(30, this.stats.kills * 0.7);
     score += this.stats.secrets.size * 6;

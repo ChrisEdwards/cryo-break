@@ -616,7 +616,7 @@ export class Prime extends Bulwark {
     const newPhase = frac < 0.33 ? 3 : frac < 0.66 ? 2 : 1;
     if (newPhase !== this.phaseN) {
       this.phaseN = newPhase;
-      this.g.onPrimePhase(newPhase);
+      this.g.onBossPhase(this, newPhase);
       this.chargeSpeed = newPhase === 3 ? 22 : 19; this.windup = newPhase === 3 ? 0.5 : 0.65;
     }
     // orbiting shield segments

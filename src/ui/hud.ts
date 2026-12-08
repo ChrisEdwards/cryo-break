@@ -68,6 +68,14 @@ export class Hud {
   }
 
   show(on: boolean) { this.el.hudRoot.style.display = on ? 'block' : 'none'; }
+  /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
+  reset() {
+    this.boss('', 0); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
+    this.frostTarget = 0; this.frostV = 0; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
+    this.el.toast.style.opacity = '0'; this.hpLagV = 100;
+    for (const el of this.markerEls) el.style.display = 'none';
+    $('caption').classList.remove('on');
+  }
   private slotT = 0;
   /** weapon switched: name under the ammo, and the slot strip brightens for a moment so you see what you carry */
   weapon(name: string) { this.el.weapon.textContent = name; this.slotT = 2; }

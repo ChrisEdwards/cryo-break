@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { extractLines, uniqueLines, lineKey } from '../src/audio/lines';
 
-const sources = Object.values(import.meta.glob('../src/game/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>);
+// spoken lines live in the engine (src/game) and in each level's script (src/levels/<level>/)
+const sources = Object.values(import.meta.glob(['../src/game/*.ts', '../src/levels/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>);
 const manifests = import.meta.glob('../public/voice/manifest.json', { import: 'default', eager: true }) as Record<string, { lines: Record<string, { file: string }> }>;
 const clips = new Set(Object.keys(import.meta.glob('../public/voice/*.mp3')).map((p) => p.split('/').pop()));
 

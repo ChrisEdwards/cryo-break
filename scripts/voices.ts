@@ -7,7 +7,7 @@
 //
 // API key: ELEVENLABS_API_KEY in the environment, .env.local or .env (both gitignored; `elevenlabs onboard` writes .env).
 // Behind a TLS-inspecting proxy, run with NODE_EXTRA_CA_CERTS pointing at your keychain roots. The key is never printed.
-// Lines are found by scanning src/game for say('spark'|'halcyon', ...) calls (src/audio/lines.ts), so editing a line's
+// Lines are found by scanning src/game and src/levels for say('spark'|'halcyon', ...) calls (src/audio/lines.ts), so editing a line's
 // text marks it for re-recording automatically; the game falls back to the browser's speech engine for missing clips.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -70,10 +70,12 @@ function apiKey(): string {
 const cast = (): Cast => JSON.parse(readFileSync(CAST_FILE, 'utf8'));
 const manifest = (): Manifest => (existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { lines: {} });
 
+/** every spoken line: the engine (src/game, game.ts first), then each level's scripts (src/levels/**), in campaign order */
 function gameLines(): VoiceLine[] {
-  const dir = join(ROOT, 'src/game');
-  return uniqueLines(readdirSync(dir).filter((f) => f.endsWith('.ts')).sort((a, b) => (a === 'game.ts' ? -1 : b === 'game.ts' ? 1 : a.localeCompare(b)))
-    .flatMap((f) => extractLines(readFileSync(join(dir, f), 'utf8'))));
+  const ts = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((e) => (e.isDirectory() ? ts(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : []));
+  const game = ts(join(ROOT, 'src/game')).sort((a, b) => (a.endsWith('/game.ts') ? -1 : b.endsWith('/game.ts') ? 1 : a.localeCompare(b)));
+  return uniqueLines([...game, ...ts(join(ROOT, 'src/levels'))].flatMap((f) => extractLines(readFileSync(f, 'utf8'))));
 }
 function performance(l: VoiceLine): string {
   let t = l.text; for (const [re, s] of SPOKEN) t = t.replace(re, s);

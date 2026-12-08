@@ -290,7 +290,7 @@
       <button class="btn dcard sel" data-d="veteran"><b>Veteran</b><small>The intended fight. Use cover, freeze and shatter, keep moving.</small><em>NORMAL</em></button>
       <button class="btn dcard" data-d="ironclad"><b>Ironclad</b><small>Robots hit 60% harder with faster shots, three can fire at once, supplies are scarce.</small><em>HARD</em></button>
     </div>
-    <div class="mbtns"><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Mouse, video, audio</small></button></div>
+    <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Mouse, video, audio</small></button></div>
     <div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–4</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">Headphones recommended</span></div>
   </div>
 </div></div>
@@ -331,11 +331,11 @@
 <div id="fps"></div>
 
 <div id="report" class="screen"><div class="panel">
-  <div class="tag" style="margin-bottom:10px">LEVEL 1 COMPLETE · WAKE CYCLE</div>
+  <div class="tag" id="r-title" style="margin-bottom:10px">LEVEL 1 COMPLETE · WAKE CYCLE</div>
   <div id="grade">S</div>
   <table id="stats"></table>
-  <button class="btn" id="againBtn">PLAY AGAIN</button> <button class="btn" id="titleBtn">TITLE SCREEN</button>
-  <div class="small">LEVEL 2 — HYDROPONICS SPIRE — COMING SOON</div>
+  <button class="btn primary" id="nextBtn" style="display:none">CONTINUE</button> <button class="btn" id="againBtn">PLAY AGAIN</button> <button class="btn" id="titleBtn">TITLE SCREEN</button>
+  <div class="small" id="r-next">LEVEL 2 — FOUNDRY — COMING SOON</div>
 </div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

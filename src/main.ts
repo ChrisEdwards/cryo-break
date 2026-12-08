@@ -7,12 +7,18 @@ import { createMaterials, createEnvironment } from './render/materials';
 import { audio } from './audio';
 import { voice } from './audio/voice';
 import { type Difficulty } from './tuning';
-import { SettingsScreen, SENS_BASE } from './ui/settings';
+import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
+import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
+import type { LevelDef, Loadout } from './levels/types';
+import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
 
 const $ = (id: string) => document.getElementById(id)!;
 const params = new URLSearchParams(location.search);
 const quality = (params.get('q') as 'high' | 'medium' | 'low') ?? 'high';
+/** dev mode: work-in-progress (blockout) levels are reachable. ?dev, or jump straight in with ?level=<id> */
+const dev = params.has('dev') || params.has('level');
+const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
 async function boot() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -22,16 +28,43 @@ async function boot() {
   renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // only the 4 pooled spots cast shadows
   document.body.prepend(renderer.domElement);
 
+  // ---- shared across every level: input, HUD, the station's material set and environment map, audio
   const input = new Input(renderer.domElement);
   const hud = new Hud();
-  const game = new Game(input, hud);
-  await game.physics.init();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
-  const post = new Post(renderer, game.scene, game.camera, quality, game.vmScene, game.vmCam);
-  await game.init(renderer, mats, env, post);
-  // precompile shaders so the first fight doesn't hitch
-  renderer.compile(game.scene, game.camera);
+  const keepMats = new Set(Object.values(mats)), keepTex = new Set<THREE.Texture>([env]);
+
+  // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
+  let game!: Game, post!: Post, loading = false;
+  let difficulty: Difficulty = 'veteran';
+  let run: RunState | null = null;
+  let settings: SettingsScreen | null = null;
+
+  /** tear down the current level (if any) and build `def`, carrying `loadout` */
+  async function loadLevel(def: LevelDef, loadout: Loadout) {
+    loading = true;
+    if (game) { game.dispose(keepMats, keepTex); post.dispose(); }
+    hud.reset();
+    const g = new Game(input, hud, def);
+    g.difficulty = difficulty;
+    await g.physics.init();
+    const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
+    await g.init(renderer, mats, env, p);
+    g.applyLoadout(loadout);
+    g.onFinish = onFinish;
+    game = g; post = p;
+    if (settings) applySettings(settings.values);
+    g.camera.aspect = g.vmCam.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix(); g.vmCam.updateProjectionMatrix();
+    // precompile shaders so the first fight doesn't hitch
+    renderer.compile(g.scene, g.camera);
+    loading = false;
+  }
+
+  // the level shown behind the title (and started by its first button)
+  const asked = levelById(params.get('level') ?? '');
+  const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
+  await loadLevel(first, first.coldLoadout);
 
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
@@ -40,17 +73,19 @@ async function boot() {
 
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
-  let difficulty: Difficulty = 'veteran';
+  const startBtn = $('startBtn');
+  startBtn.querySelector('small')!.textContent = `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;
   }));
+  const pickDifficulty = (d: Difficulty) => { difficulty = d; document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((x) => x.classList.toggle('sel', x.dataset.d === d)); };
   document.querySelectorAll<HTMLElement>('.btn').forEach((b) => b.addEventListener('mouseenter', () => audio.play('ui_click', { volume: 0.25 })));
-  // ---- settings (schema-driven, persisted, applied live)
+  // ---- settings (schema-driven, persisted, applied live to whichever level is loaded)
   const fpsEl = $('fps');
   let showFps = false, rawInput = true;
   let settingsReturn: HTMLElement | null = null;
-  const settings = new SettingsScreen($('settings'), (v) => {
+  function applySettings(v: Values) {
     game.settings.sensitivity = SENS_BASE * (v.sens as number);
     game.settings.fov = v.fov as number; game.settings.invertY = v.invertY as boolean;
     game.settings.shake = v.shake as number; game.settings.bob = v.bob as number; game.settings.doorAssist = v.doorAssist as boolean;
@@ -60,13 +95,15 @@ async function boot() {
     audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
     post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
     const ratio = Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1) * (v.scale as number);
-    if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) { renderer.setPixelRatio(ratio); post.setSize(innerWidth, innerHeight); }
+    if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) renderer.setPixelRatio(ratio);
+    post.setSize(innerWidth, innerHeight);
     showFps = v.fps as boolean; fpsEl.style.display = showFps ? 'block' : 'none';
     document.body.dataset.subs = v.subs as string;
     $('hud').style.setProperty('--hud', String(v.hud ?? 1));
     const xh = $('crosshair'); xh.dataset.style = v.xhair as string; xh.style.setProperty('--xc', v.xcolor as string);
-  }, () => { $('settings').classList.remove('on'); settingsReturn?.classList.add('on'); });
-  const openSettings = (from: HTMLElement) => { settingsReturn = from; from.classList.remove('on'); settings.render(); $('settings').classList.add('on'); };
+  }
+  settings = new SettingsScreen($('settings'), applySettings, () => { $('settings').classList.remove('on'); settingsReturn?.classList.add('on'); });
+  const openSettings = (from: HTMLElement) => { settingsReturn = from; from.classList.remove('on'); settings!.render(); $('settings').classList.add('on'); };
   $('setBtn').addEventListener('click', () => openSettings($('title')));
   $('setBtn2').addEventListener('click', () => openSettings($('pause')));
 
@@ -77,17 +114,42 @@ async function boot() {
     if (r && 'catch' in r) return r.catch(() => el.requestPointerLock());
     return Promise.resolve();
   };
-  let paused = false;
-  $('startBtn').addEventListener('click', async () => {
-    game.difficulty = difficulty;
-    void audio.init().then(() => voice.warm()); // never block the game on audio
-    $('title').classList.remove('on');
-    hud.show(true);
-    void lock().catch(() => {});
-    game.start();
-  });
   // pointer lock can be refused for ~1 s after Esc (browser rule): say so instead of silently doing nothing
   const lock2 = () => { void lock().catch(() => { $('relock').style.opacity = '.8'; }); };
+  let paused = false;
+
+  /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
+  function begin() {
+    if (!run) return;
+    saveRun(run);
+    game.difficulty = run.difficulty;
+    void audio.init().then(() => voice.warm()); // never block the game on audio
+    for (const id of ['title', 'report', 'pause', 'settings']) $(id).classList.remove('on');
+    paused = false; audio.setPaused(false); voice.pause(false);
+    hud.show(true);
+    game.start();
+    // after a level load the click that asked for it may have gone stale: then wait on the pause screen for a fresh click
+    void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
+  }
+  /** load a level and go straight into it (next level, restart, continue) */
+  async function play(def: LevelDef, r: RunState) {
+    run = r; pickDifficulty(r.difficulty);
+    if (game.started || game.def !== def) await loadLevel(def, r.loadout);
+    begin();
+  }
+
+  // Continue: the saved run, at the start of the level you'd reached (only offered beyond level 1)
+  const saved = loadRun((id) => { const d = levelById(id); return !!d && reachable(d, dev); });
+  if (saved && saved.level !== LEVELS[0]!.id && !asked) {
+    const d = levelById(saved.level)!;
+    const c = $('contBtn'); c.style.display = '';
+    c.querySelector('small')!.textContent = `Level ${d.number} · ${d.name[0]}${d.name.slice(1).toLowerCase()}`;
+    startBtn.classList.remove('primary'); startBtn.querySelector('b')!.textContent = 'New game';
+    pickDifficulty(saved.difficulty);
+    c.addEventListener('click', () => { c.querySelector('small')!.textContent = 'Loading…'; void play(d, saved); });
+  }
+  startBtn.addEventListener('click', () => void play(first, newRun(first.id, difficulty, first.coldLoadout)));
+
   $('resumeBtn').addEventListener('click', lock2);
   // two-step confirm for anything that throws progress away
   const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {
@@ -95,79 +157,96 @@ async function boot() {
     go();
   });
   const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.innerHTML = b.dataset.label ?? b.innerHTML; });
-  const restartLevel = () => { sessionStorage.setItem('cb.restart', difficulty); location.reload(); };
+  // restart: this level again, carrying what you carried in
+  const restartLevel = () => { disarm(); if (run) void play(game.def, { ...run, level: game.def.id }); };
   armed($('cpBtn'), () => { disarm(); game.restartCheckpoint(); lock2(); });
   armed($('restartBtn'), restartLevel);
   armed($('quitBtn'), () => location.reload());
-  $('againBtn').addEventListener('click', restartLevel);
+  $('againBtn').addEventListener('click', () => { if (run) void play(game.def, entry ?? run); });
   $('titleBtn').addEventListener('click', () => location.reload());
-  document.addEventListener('pointerlockchange', () => {
-    const locked = document.pointerLockElement === renderer.domElement;
-    if (!game.started || game.finished) return;
-    paused = !locked;
+  /** pause (pointer released) or resume (pointer captured) */
+  function setPaused(p: boolean) {
+    if (loading || !game.started || game.finished) return;
+    paused = p;
     if (!paused) $('settings').classList.remove('on');
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
     hud.show(!paused);
     audio.setPaused(paused); voice.pause(paused);
     $('pause').classList.toggle('on', paused);
     if (paused) {
-      const st = game.stats, t = game.time.now - st.start, mm = Math.floor(t / 60), ss = Math.floor(t % 60).toString().padStart(2, '0');
+      const st = game.stats, t = game.time.now - st.start;
       $('p-zone').textContent = game.zone ? game.zone.name : 'PAUSED';
       $('p-obj').textContent = game.objectiveText();
-      $('p-stats').innerHTML = [['Time', `${mm}:${ss}`], ['Robots', st.kills], ['Cryo-breaks', st.cryo], ['Secrets', `${st.secrets.size}/4`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+      $('p-stats').innerHTML = [['Time', mmss(t)], ['Robots', st.kills], ['Cryo-breaks', st.cryo], ['Secrets', `${st.secrets.size}/${game.def.secrets}`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
     }
-  });
+  }
+  document.addEventListener('pointerlockchange', () => setPaused(document.pointerLockElement !== renderer.domElement));
   renderer.domElement.addEventListener('click', () => {
-    void audio.init().then(() => voice.warm()); if (game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
+    void audio.init().then(() => voice.warm()); if (!loading && game.started && !game.finished && !document.pointerLockElement) void lock().catch(() => {}); });
 
   // switching tabs mid-game pauses too (pointer lock drops), but also keep silence if the tab hides while on a menu
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.setPaused(true); else audio.setPaused(paused && game.started && !game.finished); });
 
-  game.onFinish = () => {
+  // ---- end of a level: the report, and the way on
+  /** the run as it was when the finished level began (PLAY AGAIN replays it from there) */
+  let entry: RunState | null = null;
+  function onFinish() {
     document.exitPointerLock();
-    const s = game.stats, t = s.end - s.start;
-    const mm = Math.floor(t / 60), ss = Math.floor(t % 60).toString().padStart(2, '0');
-    $('grade').textContent = game.grade();
+    const g = game, def = g.def, s = g.stats, t = s.end - s.start, grade = g.grade();
+    const result: LevelResult = { grade, time: t, kills: s.kills, cryo: s.cryo, secrets: s.secrets.size, deaths: s.deaths };
+    $('r-title').textContent = `LEVEL ${def.number} COMPLETE · ${def.name}`;
+    $('grade').textContent = grade;
     $('stats').innerHTML = [
-      ['TIME', `${mm}:${ss}  (PAR 6:00)`], ['ROBOTS DESTROYED', s.kills], ['CRYO-BREAKS', s.cryo], ['BEST CHAIN', `×${s.bestChain}`],
-      ['SECRETS', `${s.secrets.size} / 4`], ['DAMAGE TAKEN', Math.round(s.damageTaken)], ['DEATHS', s.deaths],
+      ['TIME', `${mmss(t)}  (PAR ${mmss(def.par)})`], ['ROBOTS DESTROYED', s.kills], ['CRYO-BREAKS', s.cryo], ['BEST CHAIN', `×${s.bestChain}`],
+      ['SECRETS', `${s.secrets.size} / ${def.secrets}`], ['DAMAGE TAKEN', Math.round(s.damageTaken)], ['DEATHS', s.deaths],
     ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+    const next = nextLevel(def.id, dev), later = upcoming(def.id), nextBtn = $('nextBtn');
+    entry = run;
+    if (run && next) {
+      // save now: closing the tab on the report still lets you Continue into the next level
+      run = advance(run, def.id, result, next.id, g.loadout());
+      saveRun(run);
+      nextBtn.style.display = ''; nextBtn.textContent = `CONTINUE — LEVEL ${next.number} · ${next.name}`;
+      $('r-next').textContent = next.status === 'blockout' ? 'DEV BUILD: THE NEXT LEVEL IS A BLOCKOUT' : '';
+      nextBtn.onclick = () => { nextBtn.textContent = 'LOADING…'; void play(next, run!); };
+    } else {
+      if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; saveRun(run); }
+      nextBtn.style.display = 'none';
+      $('r-next').textContent = later ? `LEVEL ${later.number} — ${later.name} — COMING SOON` : 'END OF THE CAMPAIGN SO FAR';
+    }
     hud.show(false); $('report').classList.add('on');
-  };
-
-  // RESTART LEVEL reloads the page; come straight back to a one-click start with the same difficulty
-  const again = sessionStorage.getItem('cb.restart') as Difficulty | null;
-  if (again) {
-    sessionStorage.removeItem('cb.restart');
-    difficulty = again;
-    document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((x) => x.classList.toggle('sel', x.dataset.d === again));
-    $('startBtn').querySelector('b')!.textContent = 'Wake up again';
   }
 
   // ---- debug API
-  const zones = Object.fromEntries(game.level.zones.map((z) => [z.id, z]));
+  const loadout = (): Loadout => game.loadout();
   (window as unknown as { __cryo: unknown }).__cryo = {
-    game, audio, voice,
-    teleport(id: string) { const z = zones[id]; if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
+    get game() { return game; }, get post() { return post; }, audio, voice, levels: LEVELS.map((l) => l.id),
+    teleport(id: string) { const z = game.level.zones.find((zz) => zz.id === id); if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
     god(on = true) { game.player.god = on; },
     give() { for (const w of ['wrench', 'pulse', 'scatter', 'lance'] as WeaponId[]) game.weapons.give(w); game.weapons.cells = 200; game.weapons.lanceAmmo = 20; game.cards.add('cyan'); game.cards.add('amber'); game.flags.add('has_amber'); hud.cards(game.cards); },
     spawn(type: 'wasp' | 'bulwark' | 'strider' | 'prime', x: number, y: number, z: number) { return game.spawnEnemy(type, new THREE.Vector3(x, y, z), true); },
     freezeAll() { for (const e of game.enemies) e.freeze(); },
     killAll() { for (const e of game.enemies) e.damage({ amount: 9999, point: e.chest, dir: new THREE.Vector3(0, 0, -1), kind: 'lance' }); },
     emit(id: string) { game.emit(id); },
-    state() { const p = game.player; return { pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
+    /** jump into any level (blockouts too), carrying what you have now, or its cold loadout before you've started */
+    async load(id: string) { const d = levelById(id); if (!d) return false; await play(d, newRun(d.id, difficulty, game.started ? loadout() : d.coldLoadout)); return true; },
+    finish() { game.finishLevel(); },
+    /** GPU memory in use (geometries, textures): should not grow as levels are swapped */
+    gpu() { return { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; },
+    state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
-    start() { $('startBtn').click(); },
+    start() { startBtn.click(); },
   };
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
   const frame = (now: number) => {
     const dt = (now - last) / 1000; last = now;
+    if (loading) { requestAnimationFrame(frame); return; } // a level is being swapped in: hold the last frame
     if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} FPS`; fpsAcc = 0; fpsN = 0; } }
     if (!paused || !game.started) {
       if (!game.started) { game.idle(dt); game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
-      else game.update(dt);
+      else if (!game.finished) game.update(dt);
     }
     post.render(dt);
     requestAnimationFrame(frame);

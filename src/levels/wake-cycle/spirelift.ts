@@ -3,12 +3,12 @@
 // hoist takes the weight. You can walk around and look about while it climbs past sealed landings, the ladder, the rail
 // brackets and the counterweight coming the other way, until the foundry's furnace light floods in from above.
 import * as THREE from 'three';
-import { Kit, cbox, cyl, at, rod, sphere, lathe } from '../render/models';
-import { LIGHT } from '../render/lighting';
-import { SPIRE } from './level';
-import { RAPIER } from './physics';
-import { audio } from '../audio';
-import type { Game, Lamp } from './game';
+import { Kit, cbox, cyl, at, rod, sphere, lathe } from '../../render/models';
+import { LIGHT } from '../../render/lighting';
+import { SPIRE } from './build';
+import { RAPIER } from '../../game/physics';
+import { audio } from '../../audio';
+import type { Game, Lamp } from '../../game/game';
 
 const HALF = 2.5;                       // car is 5 m x 5 m
 const GATE_W = 3.2, GATE_H = 2.2, GATE_UP = 2.35;

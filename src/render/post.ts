@@ -90,6 +90,15 @@ export class Post {
   }
   setExposure(e: number) { (this.exposureFx.uniforms.get('exposure') as THREE.Uniform<number>).value = e; }
   setSize(w: number, h: number) { this.composer.setSize(w, h); }
+  /** free the render targets and passes (a new level brings a new scene, and a new Post to draw it) */
+  dispose() {
+    this.composer.dispose();
+    // N8AO's dispose leaves its own textures (blue noise, AO targets) behind: free whatever it still holds
+    // (duck-typed: n8ao may be bundled against its own copy of three, so instanceof can miss)
+    type Disposable = { dispose?: () => void; isTexture?: boolean; isRenderTarget?: boolean; isWebGLRenderTarget?: boolean };
+    const ao = this.ao as unknown as Record<string, Disposable | null> | null;
+    if (ao) for (const [k, v] of Object.entries(ao)) if (v && typeof v.dispose === 'function' && (v.isTexture || v.isRenderTarget || v.isWebGLRenderTarget || k === 'depthMipAtlas')) v.dispose();
+  }
   render(dt: number) {
     this.caAmt = Math.max(0, this.caAmt - dt * 3);
     const o = 0.0006 + this.caAmt * 0.006;

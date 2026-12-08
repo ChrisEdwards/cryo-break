@@ -1,0 +1,70 @@
+// What a level is, to the rest of the game.
+// A level is data (built by `build` into a LevelBuilder) plus a script (its story beats and set pieces, attached to the
+// Game through the optional hooks below). The Game itself knows nothing about any particular level.
+import type { LevelBuilder, Zone, Card } from '../game/level';
+import type { Game } from '../game/game';
+import type { Enemy } from '../game/enemies';
+import type { WeaponId } from '../game/weapons';
+import type { CueId } from '../audio/score';
+
+/** what you carry from one level into the next (health is not carried: it regenerates, and every level starts you whole) */
+export interface Loadout {
+  weapons: WeaponId[];
+  current: WeaponId | null;
+  cells: number;
+  lanceAmmo: number;
+}
+
+/** playable: part of the campaign. blockout: work in progress, reachable only in dev mode (?dev or ?level=<id>) */
+export type LevelStatus = 'playable' | 'blockout';
+
+export interface LevelDef {
+  /** stable id used in saves and URLs (?level=foundry) */
+  id: string;
+  number: number;
+  /** shown on the title button, pause screen and report: "WAKE CYCLE" */
+  name: string;
+  status: LevelStatus;
+  /** par time in seconds (report and grade) */
+  par: number;
+  /** number of secrets placed in the level */
+  secrets: number;
+  /** what you carry when starting here without having played the levels before it (dev jumps, a lost save) */
+  coldLoadout: Loadout;
+  build(b: LevelBuilder): void;
+  script(g: Game): LevelScript;
+}
+
+/**
+ * A level's story and set pieces. Every hook is optional; the Game calls them at fixed points.
+ * Keep generic mechanics in the Game and only this level's beats here.
+ */
+export interface LevelScript {
+  /** after the level's entities exist, before the first frame (build set-piece props: the core array, the lift car) */
+  init?(): void;
+  /** the player has clicked start: cold open, arrival, opening lines, music */
+  start?(): void;
+  /** every frame while playing. dt = game time (slowed by slow-mo), real = wall-clock seconds */
+  update?(dt: number, real: number): void;
+  /** an event fired (trigger volume, wave finished, scripted). Return false to refuse it: it stays un-fired and can fire again */
+  onEmit?(id: string): boolean | void;
+  /** extra rule for a door on top of cards and lockedUntil: return false to keep it shut */
+  doorAllowed?(doorId: string): boolean;
+  /** the "what now" line on the pause screen */
+  objective?(): string;
+  /** music for a zone you just walked into (null: leave the music as it is) */
+  musicCue?(zone: Zone): CueId | null;
+  /** the music stays silent while this is true (before the player is awake) */
+  musicHeld?(): boolean;
+  /** may entering this zone move your checkpoint? (default: not during a lockdown) */
+  checkpointAllowed?(zone: Zone): boolean;
+  onCard?(card: Card): void;
+  /** a weapon picked up for the first time */
+  onWeapon?(id: WeaponId): void;
+  onEnemySpawn?(e: Enemy): void;
+  onEnemyDeath?(e: Enemy): void;
+  /** a boss entered a new phase */
+  onBossPhase?(e: Enemy, phase: number): void;
+  /** a wave advanced to stage `stage` (1 = first stage released) */
+  onWaveStage?(waveId: string, stage: number): void;
+}
