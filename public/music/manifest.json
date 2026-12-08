@@ -62,6 +62,41 @@
    "bpm": 96,
    "seconds": 90,
    "body": 0
+  },
+  "foundry_combat": {
+   "file": "foundry_combat.mp3",
+   "sig": "517418fa",
+   "bpm": 146,
+   "seconds": 150,
+   "body": 0
+  },
+  "foundry_cold": {
+   "file": "foundry_cold.mp3",
+   "sig": "0807653f",
+   "bpm": 116,
+   "seconds": 120,
+   "body": 0
+  },
+  "furnace": {
+   "file": "furnace.mp3",
+   "sig": "5d4578f7",
+   "bpm": 104,
+   "seconds": 90,
+   "body": 0
+  },
+  "titan": {
+   "file": "titan.mp3",
+   "sig": "8ba4d01f",
+   "bpm": 152,
+   "seconds": 150,
+   "body": 0
+  },
+  "breach": {
+   "file": "breach.mp3",
+   "sig": "d4182e15",
+   "bpm": 92,
+   "seconds": 45,
+   "body": 0
   }
  }
 }
