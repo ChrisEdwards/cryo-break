@@ -13,6 +13,8 @@ export interface Loadout {
   current: WeaponId | null;
   cells: number;
   lanceAmmo: number;
+  /** Nova Mortar shells (from Level 2 on; absent in older saves) */
+  novaAmmo?: number;
 }
 
 /** playable: part of the campaign. blockout: work in progress, reachable only in dev mode (?dev or ?level=<id>) */

@@ -24,8 +24,8 @@ export class Torch extends Bulwark {
     this.frontShield = false; this.threat = 0.45; this.dropValue = 3;
     this.coneMat = new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     this.cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.25), this.coneMat);
-    this.bladeMat = new THREE.MeshBasicMaterial({ color: 0xdff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-    this.blade = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.12, 1, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5), this.bladeMat);
+    this.bladeMat = new THREE.MeshBasicMaterial({ color: 0x9fd2ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    this.blade = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.05, 1, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5), this.bladeMat);
     for (const m of [this.cone, this.blade]) { m.userData.noDebris = true; m.visible = false; this.rig.nozzle.add(m); }
   }
   onFreeze() { super.onFreeze(); this.douse(); this.tmode = 'walk'; this.torso.rotation.y = 0; }
@@ -48,7 +48,7 @@ export class Torch extends Bulwark {
         else d.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x).normalize(), Math.sin(this.tt * 0.7 + this.id) * 1.2 * dt);
         this.move(d); this.animLegs(dt, dist > want ? sp : 0.8);
         if (this.cooldown <= 0 && this.canSee()) {
-          if (!this.armOff && dist < REACH + 0.3 && this.wantToken()) { this.tmode = 'ignite'; this.tt = 0; this.cone.visible = true; audio.play('steam_burst', { pos: this.chest, pitch: 1.7, volume: 0.7 }); audio.play('arc_crackle', { pos: this.chest, volume: 0.5 }); }
+          if (!this.armOff && dist < REACH + 0.3 && this.wantToken()) { this.tmode = 'ignite'; this.tt = 0; this.cone.visible = true; audio.play('torch_ignite', { pos: this.chest }); audio.play('arc_crackle', { pos: this.chest, volume: 0.5 }); }
           else if (this.armOff && dist < 2.4 && this.wantToken()) { this.tmode = 'shove'; this.tt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.4 }); }
         }
         break;
@@ -66,7 +66,7 @@ export class Torch extends Bulwark {
           this.tmode = 'sweep'; this.tt = 0; this.sweepHit = false; this.prevSide = 0;
           this.cone.visible = false; this.blade.visible = true; this.bladeMat.opacity = 1; this.coneMat.color.setHex(0x6fb8ff);
           const n = this.rig.nozzle.getWorldPosition(new THREE.Vector3());
-          this.g.fx.flash(n, 0xcfe6ff, 90, 9, 0.12); audio.play('strider_fire', { pos: n, pitch: 0.55, volume: 0.9 });
+          this.g.fx.flash(n, 0xcfe6ff, 90, 9, 0.12); audio.play('torch_sweep', { pos: n }); audio.play('strider_fire', { pos: n, pitch: 0.55, volume: 0.5 });
         }
         break;
       }
@@ -80,7 +80,7 @@ export class Torch extends Bulwark {
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q); dir.y = 0; dir.normalize();
         const hit = this.g.physics.ray(o, dir, REACH, Q_WORLD);
         const len = hit ? hit.dist : REACH;
-        this.blade.scale.set(1, 1, len); this.bladeMat.opacity = 0.75 + Math.random() * 0.25;
+        this.blade.scale.set(1, 1, len); this.bladeMat.opacity = 0.45 + Math.random() * 0.3;
         if (hit && Math.random() < 0.7) this.g.fx.sparkBurst(hit.point, hit.normal, 6, 0xbfe0ff, 7);
         if (Math.random() < 0.5) this.g.fx.flash(o.clone().addScaledVector(dir, len * 0.5), 0x9fd0ff, 30, 8, 0.05);
         // did the blade pass through the player? (sign change of their side of the blade, within reach, at blade height)
@@ -140,14 +140,22 @@ export class Torch extends Bulwark {
       const a = this.rig.arm.getWorldPosition(new THREE.Vector3()), fw = a.clone().addScaledVector(f, 0.6).add(new THREE.Vector3(0, -0.38, 0));
       if (d.point.distanceTo(fw) < 0.5 || d.point.distanceTo(a) < 0.3) {
         this.armHp -= d.amount;
-        if (this.armHp <= 0) {
-          this.armOff = true; this.douse(); if (this.tmode === 'ignite' || this.tmode === 'sweep') { this.tmode = 'cool'; this.tt = 0; this.releaseToken(); }
-          for (const h of this.rig.hoses) h.visible = false;
-          audio.play('enemy_part_break', { pos: d.point }); this.g.fx.sparkBurst(a, f, 40, 0x9fd0ff, 8); this.g.hud.hitmarker('weak');
-          this.g.fx.breakApart(this.rig.arm, a, 6);
-        }
+        if (this.armHp <= 0) this.loseArm(d.point);
       }
     }
     return d.amount;
+  }
+  private loseArm(at: THREE.Vector3) {
+    if (this.armOff) return;
+    const a = this.rig.arm.getWorldPosition(new THREE.Vector3()), f = this.forward();
+    this.armOff = true; this.douse(); if (this.tmode === 'ignite' || this.tmode === 'sweep') { this.tmode = 'cool'; this.tt = 0; this.releaseToken(); }
+    for (const h of this.rig.hoses) h.visible = false;
+    audio.play('enemy_part_break', { pos: at }); this.g.fx.sparkBurst(a, f, 40, 0x9fd0ff, 8); this.g.hud.hitmarker('weak');
+    this.g.fx.breakApart(this.rig.arm, a, 6);
+  }
+  /** a Nova blast close by tears the torch arm off and can split the tanks */
+  onBlast(at: THREE.Vector3, k: number) {
+    if (k > 0.55) this.loseArm(at);
+    if (k > 0.4 && this.venting < 0 && this.tankHp > 0) { this.tankHp = 0; this.venting = 0; audio.play('steam_burst', { pos: this.chest, pitch: 0.8 }); }
   }
 }

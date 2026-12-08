@@ -13,6 +13,7 @@ const GRAV = 26;
 
 export class Crawler extends Enemy {
   type = 'crawler' as const; radius = 0.34; halfH = 0; centerY = 0.36;
+  private lastX = 0; private lastZ = 0; private stuck = 0;
   rig: CrawlerRig; mode: 'skitter' | 'crouch' | 'leap' | 'latched' | 'recover' | 'burst' = 'skitter'; mt = 0;
   walk = rnd(0, 6); legHp = 12; crippled = false; ranged = false; shots = 0; air = false;
   constructor(g: Game) {
@@ -56,6 +57,16 @@ export class Crawler extends Enemy {
         this.move(new THREE.Vector3(this.vel.x * dt, -6 * dt, this.vel.z * dt));
         this.faceToward(this.pos.clone().add(this.vel), 10, dt);
         this.gait(dt, this.vel.length(), 0);
+        if (Math.random() < dt * 2.5 && this.vel.lengthSq() > 4) audio.play('crawler_skitter', { pos: this.pos, volume: 0.6 });
+        // stuck at the foot of a wall with you up on the ledge (a casting pit, a rack): jump up after you
+        const moved = Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ); this.lastX = this.pos.x; this.lastZ = this.pos.z;
+        this.stuck = moved < sp * dt * 0.25 && pl.pos.y > this.pos.y + 1.2 ? this.stuck + dt : 0;
+        if (this.stuck > 0.5 && !this.crippled) {
+          const climb = pl.pos.y - this.pos.y + 1.4, h = toP.clone().setY(0).normalize();
+          this.vel.set(h.x * 4.5, Math.sqrt(2 * GRAV * climb), h.z * 4.5);
+          this.mode = 'leap'; this.mt = 0; this.stuck = 0; audio.play('wasp_fire', { pos: this.chest, pitch: 0.8, volume: 0.4 });
+          break;
+        }
         const see = dist < 22 && this.canSee();
         if (this.cooldown <= 0 && see && this.wantToken()) {
           if (!this.crippled && dist > 2 && dist < 7.5) { this.mode = 'crouch'; this.ranged = false; }
@@ -104,7 +115,7 @@ export class Crawler extends Enemy {
         this.faceToward(pl.pos, 30, dt); this.root.rotation.x = 1.15; // belly to your visor, legs wrapped round the view
         this.gait(dt, 6, 0);
         if (Math.floor(this.mt / 0.17) !== Math.floor((this.mt - dt) / 0.17)) {
-          pl.damage(3.2, this.chest); audio.play('impact_metal', { pos: p, pitch: 1.6, volume: 0.7 });
+          pl.damage(3.2, this.chest); audio.play('crawler_rivet', { pos: p });
           mm.emissiveIntensity = 8; this.g.fx.sparkBurst(this.rig.muzzle.getWorldPosition(new THREE.Vector3()), f.clone().negate(), 8, 0xffd080, 5);
           this.g.fx.addTrauma(0.06);
         }

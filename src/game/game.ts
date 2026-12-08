@@ -13,10 +13,11 @@ import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel } from './assist';
 import { KEYS, keyLabel } from './keys';
-import { healthPickup, ammoPickup, cardPickup, halo } from './pickups';
+import { healthPickup, ammoPickup, cardPickup, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
 import { Crawler } from './crawler';
 import { Torch } from './torch';
+import { Hauler, slag } from './hauler';
 import { LevelBuilder, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
@@ -28,7 +29,7 @@ import type { Post } from '../render/post';
 /** every robot the Director can field. New types register here (constructor takes the Game) */
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
-  crawler: (g) => new Crawler(g), torch: (g) => new Torch(g),
+  crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -320,6 +321,7 @@ export class Game {
     if (c.collider) { this.physics.owners.delete(c.collider.handle); this.physics.world.removeCollider(c.collider, false); }
     audio.play('canister_burst', { pos: c.pos }); audio.play('explosion', { pos: c.pos, volume: 0.6 });
     this.fx.frostCloud(c.pos, 4); this.fx.shards(c.pos, 12, this.mats.pipe, 0.16, 9, 0.3);
+    slag(this).freezeNear(c.pos, 4.5); // coolant sets burning slag into a plate
     this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -345,6 +347,7 @@ export class Game {
     if (kind === 'health') return healthPickup(this.mats.steel);
     if (kind === 'cells') return ammoPickup(this.mats.steel);
     if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(KEYS[kind === 'card_cyan' ? 'cyan' : 'amber']);
+    if (kind === 'shells') return shellsPickup(this.mats.steel, this.mats.hazard);
     if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
     else {
       // weapon pickups: show the viewmodel on a holo ring
@@ -359,6 +362,7 @@ export class Game {
   canCollect(p: Pickup) {
     if (p.kind === 'health') return this.player.health < T.player.maxHealth;
     if (p.kind === 'cells') return this.weapons.cells < this.weapons.maxCells;
+    if (p.kind === 'shells') return this.weapons.novaAmmo < this.weapons.maxNova;
     return true;
   }
   collectPickup(p: Pickup) {
@@ -367,6 +371,7 @@ export class Game {
     let msg = '';
     if (k === 'health') { if (pl.health >= T.player.maxHealth) return false; pl.health = Math.min(T.player.maxHealth, pl.health + (p.amount || 10)); audio.play('pickup_health'); msg = `+${p.amount || 10} HEALTH`; }
     else if (k === 'cells') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + (p.amount || 20)); audio.play('pickup_ammo'); msg = `+${p.amount || 20} CELLS`; }
+    else if (k === 'shells') { if (w.novaAmmo >= w.maxNova) return false; const n = p.amount || 2; w.novaAmmo = Math.min(w.maxNova, w.novaAmmo + n); audio.play('pickup_ammo', { pitch: 0.8 }); audio.play('nova_cycle', { volume: 0.6 }); msg = `+${n} NOVA SHELL${n > 1 ? 'S' : ''}`; }
     else if (k === 'overcharge') { pl.shield = Math.min(T.player.maxOvercharge - pl.health, pl.shield + 50); pl.shield = Math.max(pl.shield, 50); audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';
@@ -377,9 +382,9 @@ export class Game {
       this.script.onCard?.(card);
     } else {
       const fresh = w.give(k as WeaponId);
-      if (!fresh && k !== 'lance') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
+      if (!fresh && k !== 'lance' && k !== 'nova') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + 20); }
       audio.play('pickup_weapon');
-      msg = (k === 'wrench' ? 'ARC-WRENCH' : k === 'pulse' ? 'PULSE REPEATER' : k === 'scatter' ? 'SCATTER-BLASTER' : 'VOLT-LANCE') + (fresh ? '' : ' AMMO');
+      msg = (WEAPON_NAMES[k as WeaponId] ?? k.toUpperCase()) + (fresh ? '' : ' AMMO');
       if (fresh) this.onWeapon(k as WeaponId);
     }
     if (msg) this.hud.toast(msg, 1.6);
@@ -397,6 +402,11 @@ export class Game {
 
   // ------------------------------------------------------------------ combat API used by entities
   isEnemy(o: unknown): o is Enemy { return o instanceof Enemy; }
+  /** per-level world systems that outlive the enemy that made them (slag pools, ...): made on first use, ticked each frame */
+  private systems = new Map<string, { update(dt: number): void; clear?(): void }>();
+  system<S extends { update(dt: number): void; clear?(): void }>(key: string, make: () => S): S {
+    let x = this.systems.get(key); if (!x) this.systems.set(key, (x = make())); return x as S;
+  }
   tokensInUse() { let n = 0; for (const e of this.enemies) if (e.token && !e.dead) n++; return n; }
   maxTokens() { return this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens; }
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
@@ -426,6 +436,8 @@ export class Game {
       this.addPickup(kind, e.chest.clone(), kind === 'health' ? 10 : 20, true);
     }
     if (e.type !== 'wasp' && this.weapons.owned.has('lance') && Math.random() < 0.3) this.addPickup('lance', e.chest.clone(), 0, true);
+    // heavies carry Nova shells once you have the launcher
+    if (this.weapons.owned.has('nova') && (e.type === 'hauler' || e.type === 'torch' || e.type === 'bulwark') && Math.random() < (e.type === 'hauler' ? 1 : 0.25)) this.addPickup('shells', e.chest.clone(), e.type === 'hauler' ? 3 : 1, true);
   }
   private addChain(n: number) {
     this.chain = this.chainT > 0 ? this.chain + n : n;
@@ -508,6 +520,7 @@ export class Game {
     p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
+    for (const x of this.systems.values()) x.clear?.();
     // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
     for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
@@ -596,6 +609,7 @@ export class Game {
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.cullEnemies(dtReal);
     this.projectiles.update(dt);
+    for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.runTimers(dt);
     this.script.update?.(dt, dtReal);
@@ -912,13 +926,13 @@ export class Game {
   /** what you're carrying right now (saved as you leave a level) */
   loadout(): Loadout {
     const w = this.weapons;
-    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo };
+    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo, novaAmmo: w.novaAmmo };
   }
   /** arrive carrying this: quietly, with no pickup fanfare or SPARK's first-time lines */
   applyLoadout(l: Loadout) {
     const w = this.weapons;
     for (const id of l.weapons) w.owned.add(id);
-    w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo);
+    w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo); w.novaAmmo = Math.min(w.maxNova, l.novaAmmo ?? 0);
     const cur = l.current && w.owned.has(l.current) ? l.current : l.weapons[l.weapons.length - 1];
     if (cur) { w.current = cur; w.vms.get(cur)!.group.visible = true; this.hud.weapon(WEAPON_NAMES[cur]); }
   }

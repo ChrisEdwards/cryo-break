@@ -490,3 +490,57 @@ export function skip(f = '', seed = 1): Prop {
   p.solid([0, 0.6, 0], [1.2, 0.6, 0.8]);
   return p.tint(f);
 }
+
+// ================================================================== REPAIR LINE
+/** a welding robot posed at joint angles [turret yaw, shoulder, elbow, wrist] (radians), assembled into one Prop */
+export const WELD = { turretY: 0.6, shoulderY: 0.55, upper: 1.25, wrist: [0, 0.05, -1.04] as V3 };
+export function weldArm(a: [number, number, number, number]): Prop {
+  const P = weldArmParts(), out = new Prop();
+  const T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+  const Ry = (r: number) => new THREE.Matrix4().makeRotationY(r), Rx = (r: number) => new THREE.Matrix4().makeRotationX(r);
+  const mt = T(0, WELD.turretY, 0).multiply(Ry(a[0])), mu = mt.clone().multiply(T(0, WELD.shoulderY, 0)).multiply(Rx(a[1]));
+  const mf = mu.clone().multiply(T(0, WELD.upper, 0)).multiply(Rx(a[2])), mw = mf.clone().multiply(T(...WELD.wrist)).multiply(Rx(a[3]));
+  for (const [prop, m] of [[P.base, new THREE.Matrix4()], [P.turret, mt], [P.upper, mu], [P.fore, mf], [P.torch, mw]] as const) for (const part of prop.parts) out.add(part.mat, part.g.clone().applyMatrix4(m));
+  out.solid([0, 0.5, 0], [0.45, 0.5, 0.45]);
+  return out;
+}
+/**
+ * A robot chassis on the repair line's conveyor hook: hook trolley at the origin (on the track), hanging below it.
+ * v 0: a complete torso waiting for its arms; 1: front plates off, the frame and cabling showing; 2: a bare frame and head.
+ */
+export function chassis(v: number): Prop {
+  const p = new Prop(), W = 'robotWhite', K = 'hullDark';
+  p.add(K, at(cbox(0.36, 0.18, 0.5, 0.03), 0, 0.1, 0));
+  for (const s of [-1, 1]) p.add('steel', at(cyl(0.08, 0.06, 12), s * 0.12, 0.22, 0, 0, 0, Math.PI / 2));
+  p.add('steel', rod([0, 0, 0], [0, -0.75, 0], 0.03, 6), at(cbox(0.9, 0.08, 0.1, 0.01), 0, -0.78, 0));
+  for (const s of [-1, 1]) p.add('chain', rod([s * 0.42, -0.8, 0], [s * 0.3, -1.25, 0], 0.016, 5));
+  const Y = -2.35; // chassis hips
+  // spine frame and the pelvis
+  p.add(K, at(cbox(0.18, 1.1, 0.14, 0.02), 0, Y + 0.65, 0.12), at(cbox(0.55, 0.18, 0.36, 0.03), 0, Y, 0));
+  if (v < 2) {
+    p.add(W, prof([[-0.3, Y + 0.26], [0.2, Y + 0.26], [0.32, Y + 0.48], [0.3, Y + 0.78], [0.18, Y + 0.95], [-0.26, Y + 0.96], [-0.36, Y + 0.7], [-0.36, Y + 0.42]], v === 0 ? 1.0 : 0.6, 0.04).translate(0, 0, 0));
+    if (v === 1) { for (let k = 0; k < 4; k++) p.add('rubber', sag([-0.2 + k * 0.12, Y + 0.9, -0.2], [-0.25 + k * 0.15, Y + 0.3, -0.25], -0.08, 0.015, 6)); p.add('steel', at(cbox(0.3, 0.3, 0.2, 0.02), 0, Y + 0.62, -0.05)); }
+    p.add(K, at(cbox(0.3, 0.22, 0.3, 0.03), 0, Y + 1.1, -0.02));
+  } else {
+    for (const y of [0.35, 0.6, 0.85]) p.add(K, at(cbox(0.7, 0.05, 0.08, 0.01), 0, Y + y, 0.08));
+    p.add(W, at(cbox(0.28, 0.26, 0.3, 0.05), 0, Y + 1.1, -0.02));
+  }
+  for (const s of [-1, 1]) {
+    p.add('steel', at(sphere(0.1, 10, 8), s * 0.52, Y + 0.82, 0));
+    if (v === 0) p.add(W, at(taper(0.18, 0.5, 0.2, 0.15, 0.18, 0.03), s * 0.56, Y + 0.5, 0.02));
+    p.add(K, rod([s * 0.24, Y - 0.05, 0], [s * 0.26 + s * 0.04, Y - 0.62, 0.05], 0.07, 8)); // thigh stubs
+    if (v !== 2) p.add(W, at(prof([[0.14, -0.08], [0.1, -0.44], [-0.08, -0.48], [-0.14, -0.1]], 0.05, 0.01), s * 0.35, Y, 0));
+  }
+  return p;
+}
+/** the empty fabrication cradle in the tool crib: a machined bed with clamp jaws, a lit pad, nothing in it */
+export function fabCradle(): Prop {
+  const p = new Prop();
+  p.add('castIron3', at(cbox(1.6, 0.9, 1.1, 0.05), 0, 0.45, 0));
+  p.add('hullDark', at(cbox(1.7, 0.08, 1.2, 0.02), 0, 0.94, 0));
+  for (const s of [-1, 1]) { p.add('steel', at(cbox(0.12, 0.3, 0.7, 0.02), s * 0.55, 1.13, 0)); p.add('heatSteel3', rod([s * 0.75, 0.98, 0], [s * 0.62, 1.2, 0], 0.03, 8)); }
+  p.add('emi_5fe3f0_1.1', at(cyl(0.32, 0.015, 32), 0, 0.985, 0));
+  p.add('steel', at(cbox(0.08, 1.4, 0.08, 0.01), 0, 1.65, 0.55), at(cbox(0.7, 0.08, 0.08, 0.01), 0, 2.32, 0.55), at(cyl(0.08, 0.2, 12), 0, 2.2, 0.3, Math.PI / 2 - 0.5));
+  p.solid([0, 0.5, 0], [0.85, 0.5, 0.6]);
+  return p;
+}

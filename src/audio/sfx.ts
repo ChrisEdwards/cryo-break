@@ -953,4 +953,119 @@ export const SFX: Record<SfxName, SfxDef> = {
       debris(v, 0.28, 8, 0.5, 0.09, 0.5);
     },
   },
+  // ---------------- Level 2: the Foundry
+  nova_fire: {
+    slap: 1, gain: 1.05, minGap: 0.2,
+    run: (v) => {
+      // a heavy pneumatic "thoonk": the shell leaves on a column of air, then the launcher's spring rings
+      thump(v, 0, 120, 34, 0.5, 1.1, 0.2);
+      v.noise({ dur: 0.18, g: 0.8, kind: 'pink', filter: lp([2600, 300]), wet: 0.3 });
+      v.tone({ f: [260, 90], dur: 0.16, g: 0.3, type: 'square', filter: lp(900), shape: 'soft' });
+      v.tone({ t: 0.02, f: [1400, 2600], dur: 0.35, g: 0.06, wet: 0.6, fm: { ratio: 1.5, index: 2, decay: 0.2 } }); // the charge ignites
+      ring(v, 0.03, 330, 0.6, 0.12, 0.5);
+      whoosh(v, 0.03, 0.5, 0.25, 900, 2400, 0.5);
+    },
+  },
+  nova_bounce: {
+    gain: 0.8, minGap: 0.05,
+    run: (v) => {
+      click(v, 0, 0.5, 2400);
+      thump(v, 0, 220, 90, 0.12, 0.5);
+      ring(v, 0, 760, 0.35, 0.16, 0.5);
+      v.tone({ t: 0.02, f: [1800, 3600], dur: 0.6, g: 0.07, wet: 0.5, fm: { ratio: 3, index: 1.2, decay: 0.5 } }); // the fuse whine rising
+    },
+  },
+  nova_blast: {
+    slap: 1, gain: 1.0,
+    run: (v) => {
+      // on top of the generic explosion: a bright electrical crack and a hollow implosion
+      v.noise({ dur: 0.03, g: 0.9, filter: hp(5000) });
+      v.tone({ f: [3600, 400], dur: 0.25, g: 0.2, type: 'sawtooth', filter: lp([7000, 900]) });
+      v.tone({ t: 0.02, f: [90, 180], dur: 0.35, g: 0.35, shape: 'soft' });
+      v.noise({ t: 0.04, dur: 1.6, a: 0.05, g: 0.2, kind: 'pink', filter: bp([6000, 900], 0.6), wet: 1 });
+    },
+  },
+  nova_cycle: {
+    gain: 0.7, minGap: 0.1,
+    run: (v) => {
+      // the drum indexes the next chamber: ratchet, seat, a breath of venting gas
+      click(v, 0, 0.4, 2200); click(v, 0.06, 0.3, 1800); click(v, 0.12, 0.5, 1400);
+      thump(v, 0.13, 180, 90, 0.08, 0.3);
+      vent(v, 0.16, 0.3, 0.12, 0.3);
+    },
+  },
+  slag_lob: {
+    slap: 0.8, gain: 1.0, minGap: 0.2,
+    run: (v) => {
+      // the crucible snaps forward and a gob of molten slag tears out with a wet roar
+      thump(v, 0, 90, 30, 0.6, 1.0, 0.2);
+      v.noise({ dur: 0.7, g: 0.6, kind: 'brown', filter: lp([1800, 200]), wet: 0.4 });
+      v.grains(30, 0.02, 0.6, 600, 3200, 0.2, 0.4, 5);
+      whoosh(v, 0.05, 0.8, 0.3, 500, 1400, 0.5);
+    },
+  },
+  slag_sizzle: {
+    gain: 0.75, minGap: 0.15,
+    run: (v) => {
+      // molten slag landing on steel: a fat splat then a long frying hiss and pops
+      thump(v, 0, 140, 50, 0.25, 0.6, 0.2);
+      v.noise({ dur: 0.08, g: 0.6, filter: bp(1400, 0.8) });
+      v.noise({ t: 0.03, dur: 2.2, a: 0.04, g: 0.3, filter: [hp(2500), bp([7000, 4500], 0.5)], wet: 0.4 });
+      v.grains(40, 0.05, 2.0, 1500, 7000, 0.18, 0.3, 8);
+    },
+  },
+  slag_gurgle: {
+    gain: 0.8, minGap: 0.3,
+    run: (v) => {
+      // the crucible tips back: thick bubbling and the induction coil's rising whine (the 0.8 s telegraph)
+      for (let i = 0; i < 9; i++) v.tone({ t: i * 0.085 + rand(0, 0.03), f: [rand(90, 160), rand(220, 340)], dur: 0.09, g: 0.22, shape: 'soft', filter: lp(900) });
+      v.noise({ dur: 0.8, a: 0.2, g: 0.25, kind: 'brown', filter: lp([300, 900]) });
+      v.tone({ f: [400, 1600], dur: 0.8, g: 0.08, type: 'sawtooth', filter: bp([800, 2400], 3), wet: 0.4 });
+    },
+  },
+  slag_freeze: {
+    gain: 0.9, slap: 0.6,
+    run: (v) => {
+      // molten slag quenched to a plate: a violent steam burst, then crackling contraction
+      vent(v, 0, 1.2, 0.4, 0.5);
+      ring(v, 0.05, 900, 0.5, 0.1, 0.6);
+      v.grains(36, 0.1, 1.2, 2000, 9000, 0.2, 0.4, 10);
+      v.tinkles(10, 0.3, 1.0, 2500, 7000, 0.06, 0.5);
+    },
+  },
+  torch_ignite: {
+    gain: 0.9, minGap: 0.2,
+    run: (v) => {
+      // a gas torch lighting: click, whump, then the plasma's hard tearing hiss
+      click(v, 0, 0.4, 3000);
+      v.noise({ t: 0.04, dur: 0.25, g: 0.5, kind: 'brown', filter: lp([1600, 400]) });
+      v.noise({ t: 0.1, dur: 0.6, a: 0.05, g: 0.3, filter: [hp(1500), bp(4200, 0.7)], wet: 0.3 });
+      v.tone({ t: 0.1, f: [600, 1900], dur: 0.5, g: 0.06, type: 'sawtooth', filter: bp(2400, 4) });
+    },
+  },
+  torch_sweep: {
+    gain: 0.9, minGap: 0.2,
+    run: (v) => whoosh(v, 0, 0.6, 0.4, 700, 3800, 0.4),
+  },
+  crawler_skitter: {
+    gain: 0.5, minGap: 0.12,
+    run: (v) => { for (let i = 0; i < 6; i++) click(v, i * 0.035 + rand(0, 0.012), rand(0.12, 0.25), rand(2600, 5200)); },
+  },
+  crawler_rivet: {
+    gain: 0.7, minGap: 0.1,
+    run: (v) => {
+      // a pneumatic rivet gun on your visor
+      click(v, 0, 0.6, 1800);
+      thump(v, 0, 300, 120, 0.05, 0.4);
+      ring(v, 0.002, 1500, 0.12, 0.12, 0.2);
+    },
+  },
+  hauler_track: {
+    gain: 0.6, minGap: 0.3,
+    run: (v) => {
+      // track links clanking over the drive sprocket under a diesel-electric drone
+      for (let i = 0; i < 5; i++) { click(v, i * 0.11, 0.3, rand(900, 1400)); thump(v, i * 0.11, 110, 60, 0.06, 0.2); }
+      v.tone({ f: 46, dur: 0.6, g: 0.25, type: 'sawtooth', filter: lp(200), shape: 'soft' });
+    },
+  },
 };

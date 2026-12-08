@@ -130,6 +130,8 @@ export abstract class Enemy {
     if (this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
   }
   onFreeze() {}
+  /** caught in a blast (k: 1 at the centre, 0 at the edge): heavy units shed parts here */
+  onBlast(at: THREE.Vector3, k: number) { void at; void k; }
 
   damage(d: DamageInfo) {
     if (this.dead) return;
@@ -445,6 +447,8 @@ export class Bulwark extends Enemy {
       if (!toldShieldBreak) { toldShieldBreak = true; this.g.say('spark', "Its shield overloaded — it's exposed. Hit it now!", { priority: 'urgent', maxWait: 1.5, valid: () => !this.dead && this.shieldState.broken }); }
     }
   }
+  /** a blast at close range knocks the shield arm wide for a few seconds */
+  onBlast(at: THREE.Vector3, k: number) { void at; if (k > 0.5 && this.frontShield) { this.shieldDown = Math.max(this.shieldDown, 2.5); this.stagger = Math.max(this.stagger, 0.6); } }
   modifyDamage(d: DamageInfo) {
     const f = this.forward();
     const fromFront = d.dir.dot(f) < -0.35;

@@ -54,6 +54,22 @@ export function ammoPickup(steel: THREE.Material): THREE.Object3D {
   return g;
 }
 
+/** NOVA SHELLS: a squat hazard-striped cradle with three fat shells standing in it, cores glowing ice-blue */
+export function shellsPickup(steel: THREE.Material, hazard: THREE.Material): THREE.Object3D {
+  const g = new THREE.Group(), BLUE = 0x9fd8ff;
+  const base = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.1, 0.2, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.7 }));
+  base.position.y = -0.1; g.add(base);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.03, 0.205), hazard); stripe.position.y = -0.07; g.add(stripe);
+  const core = emi(BLUE, 4);
+  for (const x of [-0.14, 0, 0.14]) {
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.2, 12), steel); shell.position.set(x, 0.05, 0); g.add(shell);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), core); cap.position.set(x, 0.15, 0); g.add(cap);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.025, 12), core); band.position.set(x, 0.02, 0); g.add(band);
+  }
+  g.add(halo(BLUE, 1.05, 2, 0.5));
+  return g;
+}
+
 let beamTex: THREE.CanvasTexture | null = null;
 function beamTexture() {
   if (beamTex) return beamTex;

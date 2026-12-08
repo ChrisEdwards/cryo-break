@@ -5,10 +5,12 @@ import { buildHoist } from './hoist';
 import { buildGallery } from './gallery';
 import { buildQuench } from './quench';
 import { buildCasting } from './casting';
+import { buildRepair } from './repair';
 
 export function buildFoundry(b: LevelBuilder) {
   buildHoist(b);
   buildGallery(b);
   buildCasting(b);
+  buildRepair(b);
   buildQuench(b);
 }

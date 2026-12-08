@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { Kit, at, cbox, prof, lathe, cyl, torus, fins, rod } from './models';
 
-export interface VMParts { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D }
+export interface VMParts { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D; drum?: THREE.Object3D; barrel?: THREE.Object3D; counter?: (n: number, max: number) => void }
 export interface VMMats { steel: THREE.Material; dark: THREE.Material; rubber: THREE.Material; hull: THREE.Material; hazard: THREE.Material; cyan: THREE.MeshStandardMaterial }
 
 /** ridged rubber grip along y, centred */
 const gripLathe = (r: number, h: number) => lathe(Array.from({ length: 9 }, (_, i) => [r * (i % 2 ? 1.12 : 1), -h / 2 + (i / 8) * h] as [number, number]), 10);
 
-export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter' | 'lance', VMParts> {
+export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova', VMParts> {
   // ---- Arc-Wrench: insulated haft, open jaw with arc emitters on the tips
   const wrench = (() => {
     const gr = new THREE.Group(), muzzle = new THREE.Object3D(), k = new Kit();
@@ -112,5 +112,62 @@ export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter
     return { group: gr, muzzle, coils: coil };
   })();
 
-  return { wrench, pulse, scatter, lance };
+  // ---- Nova Mortar: a shoulder-braced breech launcher. A six-chamber drum indexes on every shot, the barrel slams back
+  // in its cradle, and a little screen on the receiver counts the shells you carry (12 pips and a number)
+  const nova = (() => {
+    const gr = new THREE.Group(), muzzle = new THREE.Object3D(), glow = m.cyan.clone(), k = new Kit();
+    glow.emissive.set(0x9fd8ff);
+    // receiver, top strap, shoulder brace and pad, the fore-grip
+    k.add(m.hull, prof([[-0.14, -0.055], [0.2, -0.055], [0.23, -0.01], [0.21, 0.065], [-0.04, 0.075], [-0.15, 0.035]], 0.13, 0.014));
+    k.add(m.dark, at(cbox(0.05, 0.014, 0.2, 0.005), 0, 0.08, -0.05), at(cbox(0.02, 0.03, 0.05, 0.005), 0, 0.095, -0.15)); // sight rail and post
+    for (const z of [0.02, -0.12]) k.add(m.dark, rod([0, 0.075, z], [0, 0.12, z - 0.02], 0.008, 6)); k.add(m.dark, rod([0, 0.12, 0], [0, 0.12, -0.14], 0.01, 6)); // carry handle
+    k.add(m.hazard, at(cbox(0.136, 0.012, 0.04, 0.003), 0, 0.03, -0.205));
+    k.add(m.dark, rod([0, -0.02, 0.12], [0, -0.06, 0.3], 0.012, 8), rod([0, 0.03, 0.12], [0, -0.02, 0.3], 0.012, 8));
+    k.add(m.rubber, at(cbox(0.06, 0.12, 0.03, 0.012), 0, -0.04, 0.31, -0.2));
+    k.add(m.rubber, prof([[-0.04, -0.055], [0.035, -0.055], [0.01, -0.17], [-0.045, -0.18], [-0.06, -0.15]], 0.05, 0.01));
+    k.add(m.rubber, at(cbox(0.04, 0.1, 0.045, 0.012), 0, -0.1, -0.3, 0.25));
+    // the barrel cradle: two rails the barrel slides back along
+    for (const x of [-0.052, 0.052]) k.add(m.steel, at(cbox(0.012, 0.016, 0.34, 0.004), x, -0.035, -0.36));
+    k.into(gr);
+    // the drum: chambers glow while loaded (the front face is what you see indexing round)
+    const drum = new THREE.Group(); drum.position.set(0, 0.012, -0.14); gr.add(drum);
+    const d = new Kit();
+    d.add(m.steel, at(cyl(0.078, 0.13, 18), 0, 0, 0, Math.PI / 2));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; d.add(m.dark, at(cbox(0.012, 0.03, 0.132, 0.003), Math.cos(a + 0.52) * 0.077, Math.sin(a + 0.52) * 0.077, 0, 0, 0, a + 0.52)); d.add(glow, at(cyl(0.017, 0.004, 10), Math.cos(a) * 0.048, Math.sin(a) * 0.048, -0.066, Math.PI / 2)); }
+    d.add(m.dark, at(cyl(0.02, 0.15, 10), 0, 0, 0, Math.PI / 2));
+    d.into(drum);
+    // the barrel: a fat tube with a slotted brake and a glowing bore
+    const barrel = new THREE.Group(); gr.add(barrel);
+    const b = new Kit();
+    b.add(m.dark, at(cyl(0.052, 0.34, 20), 0, 0.012, -0.38, Math.PI / 2));
+    b.add(m.steel, at(lathe([[0.058, 0], [0.064, 0.01], [0.064, 0.07], [0.058, 0.08], [0.04, 0.08]], 20), 0, 0.012, -0.55, -Math.PI / 2));
+    for (let i = 0; i < 3; i++) b.add(m.dark, at(cbox(0.135, 0.012, 0.014, 0.003), 0, 0.012, -0.57 - i * 0.02));
+    for (let i = 0; i < 3; i++) b.add(m.steel, at(torus(0.054, 0.006, 6, 20), 0, 0.012, -0.25 - i * 0.07));
+    b.add(glow, at(cyl(0.036, 0.004, 16), 0, 0.012, -0.625, Math.PI / 2));
+    b.into(barrel);
+    // the shell counter: a little screen on the back of the receiver, tipped up toward your eye
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    // on the left flank above the grip, turned out and up toward your eye
+    const n = new THREE.Vector3(-1, 0.75, 0.35).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    const sp = new THREE.Vector3(-0.078, 0.05, -0.07);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.0375), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    scr.quaternion.copy(q); scr.position.copy(sp).addScaledVector(n, 0.006); gr.add(scr);
+    const bz = new Kit(); bz.add(m.dark, cbox(0.085, 0.048, 0.008, 0.002).applyQuaternion(q).translate(sp.x, sp.y, sp.z)); bz.into(gr);
+    let shown = -1;
+    const counter = (n: number, max: number) => {
+      if (n === shown) return; shown = n;
+      const x = cv.getContext('2d')!;
+      x.fillStyle = '#02080c'; x.fillRect(0, 0, 128, 64);
+      for (let i = 0; i < max; i++) { x.fillStyle = i < n ? '#9fe8ff' : '#16303a'; x.fillRect(6 + (i % 6) * 12, i < 6 ? 10 : 36, 9, 18); }
+      x.fillStyle = n === 0 ? '#ff5a50' : n <= 3 ? '#ffc070' : '#e8fbff'; x.font = 'bold 40px monospace'; x.textAlign = 'right'; x.fillText(String(n), 124, 48);
+      tex.needsUpdate = true;
+    };
+    counter(0, 12);
+    muzzle.position.set(0, 0.012, -0.64); gr.add(muzzle);
+    gr.position.set(0.01, -0.02, 0.05); gr.scale.setScalar(0.8);
+    return { group: gr, muzzle, coils: glow, drum, barrel, counter };
+  })();
+
+  return { wrench, pulse, scatter, lance, nova };
 }

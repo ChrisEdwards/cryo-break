@@ -186,11 +186,11 @@ export class Hud {
     this.el.hp.classList.toggle('low', hp < 30);
     this.el.ammo.textContent = w.current === 'wrench' ? '∞' : w.ammoText();
     const arm = $('armament'); if (arm.dataset.w !== (w.current ?? '')) arm.dataset.w = w.current ?? '';
-    $('ammo-unit').textContent = w.current === 'wrench' ? 'MELEE · HOLD TO CHARGE' : w.current === 'scatter' ? 'SHELLS' : w.current === 'lance' ? 'LANCE ROUNDS' : w.current ? 'CELLS' : '';
+    $('ammo-unit').textContent = w.current === 'wrench' ? 'MELEE · HOLD TO CHARGE' : w.current === 'scatter' ? 'SHELLS' : w.current === 'lance' ? 'LANCE ROUNDS' : w.current === 'nova' ? 'NOVA SHELLS' : w.current ? 'CELLS' : '';
     this.slotT -= dt; $('slots').classList.toggle('flash', this.slotT > 0);
     for (const el of $('slots').children as HTMLCollectionOf<HTMLElement>) {
       const id = el.dataset.w as typeof w.current, own = w.owned.has(id!);
-      const dry = own && id !== 'wrench' && (id === 'lance' ? w.lanceAmmo <= 0 : w.cells < (id === 'scatter' ? 4 : 1));
+      const dry = own && !w.hasAmmo(id!);
       el.className = 'slot' + (own ? '' : ' none') + (id === w.current ? ' cur' : '') + (dry ? ' dry' : '');
     }
     this.el.heat.style.width = `${w.current === 'pulse' ? w.heat * 100 : 0}%`;

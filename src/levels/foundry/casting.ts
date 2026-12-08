@@ -24,7 +24,7 @@ export function buildCasting(b: LevelBuilder) {
   const TOOTH = 7.5, saw = (x: number, z: number) => { void x; const u = (z - z0) / TOOTH; return 17.5 + 4.5 * (u - Math.floor(u)); };
   b.shell(poly, 0, {
     wall: 'brick3', floor: 'concreteScorch', ceil: 'hullDark', ceilAt: saw, noFloor: true, res: 0.5, ribs: 5, panels: ['castIron2', 'brick2', 'vent', 'concrete'], wainscot: 'castIron', stains: 40,
-    open: [{ at: [-70.04, z1], w: 3.2, h: 3.6 }, { at: [x1, -2], w: 8.4, h: 3.6, y0: 9.1 }, { at: [x0, -24], w: 3, h: 3.5 }, { at: [x0, -4], w: 3.4, h: 3.4 }, { at: [-30, z0], w: 8, h: 9 }],
+    open: [{ at: [-70.04, z1], w: 3.2, h: 3.6 }, { at: [x1, -2], w: 8.4, h: 3.6, y0: 9.1 }, { at: [x0, -24], w: 3, h: 3.5 }, { at: [x0, -2], w: 3.4, h: 3.4 }, { at: [-30, z0], w: 8, h: 9 }],
   });
   // floor with the two pits cut out; pit liners, crusted slag beds, rim paint
   slab(b, poly, 0, 'concreteScorch', { holes: [rect(PIT1.x0, PIT1.z0, PIT1.x1, PIT1.z1), rect(PIT2.x0, PIT2.z0, PIT2.x1, PIT2.z1)] });
@@ -141,7 +141,7 @@ export function buildCasting(b: LevelBuilder) {
   b.wallpack(-34.9, 6, -62, -Math.PI / 2, { intensity: 5, dist: 8, flicker: 'dying' });
 
   // the passage to the tool crib, and the cyan door to the repair line (the passage itself is built with zone D)
-  door(b, 'dCE', [x0 - 0.4, 0, -4], 'z', { w: 3.4, h: 3.4 });
+  door(b, 'dCE', [x0 - 0.5, 0, -2], 'z', { w: 3.4, h: 3.4 });
   // lighting: mercury high-bays from the trusses (three dead), sodium packs under the catwalk, the crucible's glow,
   // red beacons on the crane, a cold light falling through the hoist house window
   for (const [x, z, fl] of [[-70, -44, 'hum'], [-56, -44, 'dying'], [-42, -44, 'hum'], [-28, -44, 'hum'], [-70, -30, 'hum'], [-42, -30, 'faulty'], [-28, -30, 'hum'], [-70, -12, 'hum'], [-56, -12, 'hum'], [-42, -12, 'dying'], [-28, -12, 'hum']] as const) b.highbay(x, saw(x, z), z, 3.4, { intensity: 260, angle: 0.5, beam: 0.14, flicker: fl, color: LIGHT.mercury, fill: fl === 'hum' ? 6 : 0 });

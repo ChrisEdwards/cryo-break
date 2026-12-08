@@ -104,6 +104,12 @@ export class Player {
     audio.play('gravlift');
   }
 
+  /** a shove (blasts, rocket jumps): keeps air control, unlike a Grav-Lift launch */
+  impulse(v: THREE.Vector3) {
+    this.vel.add(v);
+    if (v.y > 0.5) { this.grounded = false; this.lastGrounded = -1; this.vel.y = Math.max(this.vel.y, v.y); }
+    this.fovKick = Math.max(this.fovKick, Math.min(10, v.length() * 0.5));
+  }
   damage(amount: number, from?: THREE.Vector3) {
     if (this.dead || this.god) return;
     amount *= this.g.diff.dmg;
