@@ -18,7 +18,8 @@ import type { LevelScript } from '../types';
 import { audio } from '../../audio';
 import { FROST, ensureMaterials } from '../../render/materials';
 import { LiftCar, GATE_UP } from '../shared/liftcar';
-import { Titan } from '../../game/titan';
+import { Titan, TitanMotor } from '../../game/titan';
+import { buildTitan } from '../../render/titan';
 import { Strike, strikeDue } from '../../game/strike';
 import { CAR, BREAKERS, CHARGING as CB, FURNACE as FU, MAINS, BREACH, HALL, hallPt, hallInYaw, inHall, CONTROL, FREIGHT } from './layout';
 import { electrodeRig, breakerCabinet, breakerLever, chargingLeaf, ELECTRODES, RIG } from './furnace';
@@ -32,6 +33,8 @@ interface Breaker { id: string; pos: THREE.Vector3; lever: THREE.Object3D; lamp:
 interface Valve { pos: THREE.Vector3; dir: THREE.Vector3; state: 'ready' | 'spraying' | 'spent'; t: number }
 interface Leaf { o: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; down: boolean; base: number }
 
+/** the cameo's heading across the casting floor */
+const CAMEO_DIR = new THREE.Vector3(-0.93, 0, 0.36).normalize();
 /** furnace-lit colours: the hall's cold blue-white goes to sodium and melt-orange */
 const HOT = { fog: 0x24140a, sky: 0xffa868, ground: 0x2a1408, amb: 0.75, exposure: 1.2, lamp: 0xffb070 };
 
@@ -62,6 +65,8 @@ export class Foundry implements LevelScript {
   private fragments: THREE.Object3D[] = [];
   private addT = 0;
   private exitT = -1;
+  /** the cameo: the Titan seen through the hoist house window, crossing the casting floor in the dark */
+  private cameo: { root: THREE.Object3D; motor: TitanMotor; t: number; gone: boolean } | null = null;
   constructor(private g: Game) {}
 
   init() {
@@ -75,6 +80,46 @@ export class Foundry implements LevelScript {
     box([CAR.x + 2.55, CAR.y + 1.3, CAR.z], [0.06, 1.3, 2.55]); box([CAR.x, CAR.y + 1.3, CAR.z - 2.55], [2.55, 1.3, 0.06]); box([CAR.x, CAR.y + 1.3, CAR.z + 2.55], [2.55, 1.3, 0.06]);
     this.gateBlock = box([CAR.x - 2.55, CAR.y + 1.3, CAR.z], [0.06, 1.3, 1.7]);
     this.buildHallSet();
+    this.buildCameo();
+  }
+
+  // ------------------------------------------------------------------ the cameo
+  /** the Titan, unarmed and passive (pale-blue optics), walking the length of the casting floor, seen from A */
+  private buildCameo() {
+    const g = this.g, k = g.kit;
+    const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x9fd8ff, emissiveIntensity: 4, toneMapped: false });
+    // it crosses in front of the window from the south and walks away west, into the casting floor's dark
+    const root = new THREE.Group(); root.position.set(-26, 0, -18); root.rotation.y = Math.atan2(-CAMEO_DIR.x, -CAMEO_DIR.z);
+    const rig = buildTitan(root, { armor: k.white, dark: k.dark, steel: k.steel, rubber: k.rubber, eye }, g.kit.mat('hazard'));
+    rig.lensMat.emissive.setHex(0x9fd8ff);
+    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
+    root.visible = false; g.scene.add(root);
+    const motor = new TitanMotor(root, rig); motor.ground = () => 0; motor.settle();
+    motor.onStep = (p) => { const d = p.distanceTo(g.player.pos); audio.play('titan_step', { pos: p, volume: 0.7 }); g.fx.addTrauma(Math.max(0, 0.12 - d * 0.0015)); };
+    this.cameo = { root, motor, t: -1, gone: false };
+  }
+  private cameoTick(dt: number) {
+    const c = this.cameo, g = this.g;
+    if (!c || c.gone) return;
+    // it starts once you've stepped out of the car, and walks while you're in the hoist house
+    if (c.t < 0) { if (this.arriveT < 0 && g.zone?.id === 'A') { c.t = 0; c.root.visible = true; } else return; }
+    c.t += dt;
+    const vel = CAMEO_DIR.clone().multiplyScalar(1.9);
+    c.root.position.addScaledVector(vel, dt);
+    c.motor.update(dt, vel, Math.sin(c.t * 0.4) * 0.25);
+    c.motor.lightAim.forEach((l, i) => { l.x.target = 0.35 + Math.sin(c.t * 0.7 + i) * 0.1; l.y.target = Math.sin(c.t * 0.3 + i * 1.3) * 0.5; });
+    // gone into the dark at the far end (once you're not looking), or the moment you leave the hoist house
+    const cam = g.camera, fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const seen = fr.containsPoint(c.root.position.clone().add(_v.set(0, 5, 0)));
+    if ((c.root.position.x < -66 && !seen) || c.root.position.x < -80 || (g.zone && g.zone.id !== 'A' && g.zone.id !== 'B')) { c.gone = true; c.root.removeFromParent(); }
+  }
+
+  /** after ignition the quench channel's ice cracks and smokes */
+  private quenchTick(dt: number) {
+    const g = this.g;
+    if (this.ignT < 9 || g.zone?.id !== 'H') return;
+    if (Math.random() < dt * 14) { const x = rnd(-40, 16), z = rnd(-161, -158.8); g.fx.smoke.spawn(new THREE.Vector3(x, -0.2, z), _v.set(rnd(-0.2, 0.2), rnd(0.4, 0.9), rnd(-0.2, 0.2)), new THREE.Color(0.8, 0.82, 0.85), rnd(1.2, 2.4), rnd(2.5, 4), -0.05, 1, 1.4, 0.09); }
+    if (Math.random() < dt * 0.5) audio.play('ice_creak', { pos: new THREE.Vector3(rnd(-40, 16), 0, -160), volume: 0.6 });
   }
 
   // ------------------------------------------------------------------ the hall's live pieces
@@ -163,6 +208,8 @@ export class Foundry implements LevelScript {
     this.valveTick(dt);
     this.strike?.update(dt);
     this.exitTick(dt);
+    this.cameoTick(dt);
+    this.quenchTick(dt);
   }
 
   /** the car settles, the brake sets with a bang, the beacons stop, the gate lifts and you step out */
