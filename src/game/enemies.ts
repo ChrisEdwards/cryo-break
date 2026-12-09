@@ -36,6 +36,17 @@ export class RobotKit {
 }
 
 let uid = 0;
+/** a boss's HUD readout (see Hud.boss): fractions of max health, parts 0..1 */
+export interface BossBar {
+  phase: number; phases: number;
+  /** health fractions where the fight changes phase */
+  notches: number[];
+  /** health fraction its armour holds it at (hatched on the bar), 0 or absent when none */
+  floor?: number;
+  parts?: { label: string; v: number; kind?: 'shield' | 'line' }[];
+  status?: string; alert?: boolean;
+}
+
 export abstract class Enemy {
   id = uid++;
   root = new THREE.Group();
@@ -64,6 +75,8 @@ export abstract class Enemy {
   threat = 0.3; dropValue = 3;
   /** a boss: the HUD shows its bar, it can't be Cryo-Broken outright (it handles a frozen hit itself) */
   boss = false;
+  /** what a boss's HUD bar shows beyond its health: phase notches, an armour floor, damageable parts, a status line */
+  bossBar(): BossBar { return { phase: 1, phases: 1, notches: [] }; }
   /** level of detail the Game last applied (see Game.applyLod) */
   lod = 0;
   /** paint: the armour's material (default the station grey); frame: the frame's (default the dark robot steel) */
@@ -626,6 +639,14 @@ export class Prime extends Bulwark {
     this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
     this.boss = true;
     buildPrimeExtras(this.torso, this.rm, this.cell.material as THREE.Material);
+  }
+  bossBar(): BossBar {
+    const up = this.segs.filter((s) => s.hp > 0).length;
+    return {
+      phase: this.phaseN, phases: 3, notches: [0.66, 0.33],
+      parts: this.segs.map((s, i) => ({ label: i === 0 ? 'SHIELD' : '', v: Math.max(0, s.hp / 160), kind: 'shield' as const })),
+      status: up ? `SHIELD ARRAY ${up}/${this.segs.length}` : this.phaseN === 3 ? 'REACTOR OVERLOAD' : 'SHIELDS DOWN · OPEN FIRE', alert: !up || this.phaseN === 3,
+    };
   }
   spawn(p: THREE.Vector3) {
     super.spawn(p);

@@ -339,7 +339,7 @@ export class Foundry implements LevelScript {
       this.titanLamps.push(g.addLamp({ pos: [lp.x, lp.y, lp.z], color: 0xdff2ff, intensity: 120, dist: 30, spot: { dir: [0, -0.4, -1], angle: 0.32, len: 22 } }));
     }
     g.refreshLights();
-    g.hud.boss('FOUNDRY TITAN', t.maxHp);
+    g.hud.boss('FOUNDRY TITAN', 'HX-8 HEAVY LOADER · AEGIS-9 HEAVY WORKS');
     audio.setMusicCue('titan');
     // LINE TODO (halcyon): the Titan arrives through the charging bay
     // LINE TODO (spark): what is that
@@ -443,7 +443,7 @@ export class Foundry implements LevelScript {
     if (e !== this.titan) return;
     const c = e.chest.clone();
     for (const l of this.titanLamps) { l.on = false; l.def.intensity = 0; }
-    g.hud.boss('', 0);
+    g.hud.boss('');
     g.fx.explosion(c, 0x9fe8ff, 6); g.fx.flash(c, 0x9fe8ff, 600, 40, 0.5); g.fx.addTrauma(1);
     g.time.slowmo = 1.2; audio.play('strike_impact', { pos: c, volume: 0.7 });
     for (let i = 0; i < 4; i++) g.after(0.25 + i * 0.3, () => g.fx.explosion(c.clone().add(_v.set(rnd(-2.5, 2.5), rnd(-2, 2), rnd(-2.5, 2.5))), 0xffa050, 3));

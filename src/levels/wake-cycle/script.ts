@@ -183,7 +183,7 @@ export class WakeCycle implements LevelScript {
     g.fx.explosion(p.chest, 0xff7a30, 4); g.fx.addTrauma(0.8);
     g.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, g.mats.floor, 0.3, 12, 2);
     audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
-    g.hud.boss('BULWARK PRIME', 1);
+    g.hud.boss('BULWARK PRIME', 'B-7 SECURITY FRAME · PURGE PROTOCOL');
     g.say('spark', "That's a heavy security frame. Strip the shield segments first!", { priority: 'urgent', maxWait: 6, valid: () => !p.dead && p.segs.some((x) => x.hp > 0) });
   }
   onBossPhase(_e: Enemy, n: number) {
@@ -200,7 +200,7 @@ export class WakeCycle implements LevelScript {
     g.fx.explosion(c, 0xffffff, 6);
     for (const l of g.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) g.after(0.2, () => g.breakLamp(l, null));
     g.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
-    g.hud.boss('', 0);
+    g.hud.boss('');
     this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
     g.dialogue.flush('story');
     g.say('halcyon', 'Noted.', { after: 2.2 });

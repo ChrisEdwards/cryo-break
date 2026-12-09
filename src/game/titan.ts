@@ -9,7 +9,7 @@
 // Every attack has a long, readable wind-up: a hydraulic groan, the shoulder work-lights swinging onto where it will
 // land, dust off the floor. Movement is procedural: planted feet (two-bone IK), servo springs on every joint.
 import * as THREE from 'three';
-import { Enemy, type DamageInfo } from './enemies';
+import { Enemy, type DamageInfo, type BossBar } from './enemies';
 import { Q_WORLD } from './physics';
 import type { Game } from './game';
 import { audio } from '../audio';
@@ -136,6 +136,16 @@ export class Titan extends Enemy {
     // an industrial loader, not a shielded combat frame: the energy lattice (sized for 2 m robots) would hang over its
     // skin like chain-link, so it keeps only a faint rim and the flare on a hit
     (this.armorMat.userData.uEAmt as { value: number }).value = 0.06; (this.darkMat.userData.uEAmt as { value: number }).value = 0.03;
+  }
+  bossBar(): BossBar {
+    const max = [90, 90, 110, 110], lab = ['ARM L', 'ARM R', 'LEG L', 'LEG R'];
+    const status = this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
+      : this.phase === 2 ? 'BRACED · HOLD ON' : 'CORE EXPOSED · AIM FOR THE CORE';
+    return {
+      phase: this.phase, phases: 3, notches: [TITAN_PHASE.armourFloor], floor: this.strikeDone ? 0 : TITAN_PHASE.armourFloor,
+      parts: this.lines.map((v, i) => ({ label: lab[i]!, v: this.armBroken[i] && i < 2 ? 0 : Math.max(0, v / max[i]!), kind: 'line' as const })),
+      status, alert: this.phase >= 2,
+    };
   }
   spawn(p: THREE.Vector3) {
     super.spawn(p);

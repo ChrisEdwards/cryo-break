@@ -1,5 +1,5 @@
 import type { Game, Speaker } from '../game/game';
-import type { Enemy } from '../game/enemies';
+import type { Enemy, BossBar } from '../game/enemies';
 import type { Card } from '../game/level';
 import { KEYS } from '../game/keys';
 import type { Player } from '../game/player';
@@ -14,7 +14,8 @@ export class Hud {
     ammo: $('ammo'), weapon: $('weapon'), chain: $('chain'), chainBar: $('chain-bar'), cards: $('cards'),
     toast: $('toast'), sub: $('subtitle'), subWho: $('sub-who'), subText: $('sub-text'), prompt: $('prompt'),
     hit: $('hitmarker'), sticker: $('sticker'), frost: $('frost'), vignette: $('hurt'), zone: $('zone'),
-    boss: $('boss'), bossName: $('boss-name'), bossFill: $('boss-fill'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
+    boss: $('boss'), bossName: $('boss-name'), bossSub: $('boss-sub'), bossFill: $('boss-fill'), bossLag: $('boss-lag'), bossArmour: $('boss-armour'),
+    bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'),
   };
@@ -34,7 +35,9 @@ export class Hud {
     this.el.frost.style.background = `url(${c.toDataURL()}) center / 100% 100% no-repeat`;
   }
   private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
-  private bossMax = 1; private bossOn = false; private dmgArcs: { el: HTMLElement; t: number }[] = [];
+  private bossOn = false; private bossE: Enemy | null = null; private bossShown = 0; private bossLagV = 1; private bossHold = 0;
+  private bossLast = 1; private bossShake = 0; private bossHitT = 0; private bossIntro = 0; private bossOutT = 0; private bossSig = '';
+  private dmgArcs: { el: HTMLElement; t: number }[] = [];
 
   private hostCount = -1; private tracked: Enemy[] = []; private markerEls: HTMLElement[] = [];
   /** n < 0 hides the counter (no fight running). `track` = stragglers to point at. */
@@ -85,7 +88,7 @@ export class Hud {
   show(on: boolean) { const r = this.el.hudRoot; r.style.display = 'block'; r.style.visibility = on ? 'visible' : 'hidden'; r.classList.toggle('held', !on); }
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
-    this.boss('', 0); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
+    this.boss('', '', true); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
     this.frostTarget = 0; this.frostV = 0; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
@@ -151,7 +154,83 @@ export class Hud {
     r.style.setProperty('--h', String(over ? cool : h));
     r.classList.toggle('over', over); r.classList.toggle('hot', !over && h > 0.7);
   }
-  boss(name: string, max: number) { this.bossOn = !!name; this.bossMax = max; this.el.bossName.textContent = name; this.el.boss.style.opacity = name ? '1' : '0'; }
+  /**
+   * Boss bar. On arrival the plate drops in and the bar charges from empty (you see how much there is to take off);
+   * damage leaves a pale trail that holds a beat, then drains; heavy hits shake the plate. The boss's own bossBar()
+   * adds phase pips and notches, a hatched armour floor, part pips and a status line. Clearing it after the boss died
+   * stamps DESTROYED and fades; `now` hides it at once (level change).
+   */
+  boss(name: string, sub = '', now = false) {
+    const b = this.el.boss;
+    if (name) {
+      this.bossOn = true; this.bossE = null; this.bossShown = 0; this.bossLagV = 0; this.bossIntro = 1.3; this.bossOutT = 0; this.bossSig = '';
+      this.el.bossName.textContent = name; this.el.bossSub.textContent = sub;
+      b.classList.remove('down', 'low', 'hit'); b.classList.add('on'); this.el.hudRoot.classList.add('bossfight');
+      return;
+    }
+    if (!this.bossOn && !b.classList.contains('on')) return;
+    this.bossOn = false; this.el.hudRoot.classList.remove('bossfight');
+    const died = !now && !!this.bossE && (this.bossE.dead || this.bossE.hp <= 0);
+    if (died) { this.bossOutT = 2.6; b.classList.add('down'); b.classList.remove('low'); this.el.bossFill.style.width = '0%'; }
+    else { this.bossOutT = 0; b.classList.remove('on', 'down', 'low', 'hit'); }
+    this.bossE = null;
+  }
+  private updateBoss(g: Game, dt: number) {
+    const b = this.el.boss;
+    if (this.bossOutT > 0) {
+      this.bossOutT -= dt; this.bossLagV = Math.max(0, this.bossLagV - dt * 0.6); this.el.bossLag.style.width = `${this.bossLagV * 100}%`;
+      if (this.bossOutT <= 0) b.classList.remove('on', 'down');
+      return;
+    }
+    if (!this.bossOn) return;
+    if (!this.bossE || this.bossE.dead) this.bossE = g.enemies.find((e) => e.boss && !e.dead) ?? this.bossE;
+    const e = this.bossE; if (!e) return;
+    const f = THREE.MathUtils.clamp(e.hp / e.maxHp, 0, 1), info: BossBar = e.bossBar();
+    if (this.bossIntro > 0) {
+      // the charge-up: ease out to the real value
+      this.bossIntro = Math.max(0, this.bossIntro - dt); const k = 1 - this.bossIntro / 1.3;
+      this.bossShown = f * (1 - Math.pow(1 - k, 3)); this.bossLagV = this.bossShown; this.bossLast = f;
+    } else {
+      const lost = this.bossLast - f;
+      if (lost > 0.0005) {
+        this.bossHold = 0.55; this.bossHitT = 0.07; this.bossShake = Math.min(1, this.bossShake + lost * 40);
+        if (this.bossLagV < this.bossShown) this.bossLagV = this.bossShown;
+      }
+      this.bossLast = f; this.bossShown = f;
+      this.bossHold -= dt;
+      if (this.bossHold <= 0) this.bossLagV = Math.max(f, this.bossLagV - dt * Math.max(0.12, (this.bossLagV - f) * 2.5));
+      if (this.bossLagV < f) this.bossLagV = f;
+    }
+    this.el.bossFill.style.width = `${this.bossShown * 100}%`;
+    this.el.bossLag.style.width = `${this.bossLagV * 100}%`;
+    this.bossHitT -= dt; b.classList.toggle('hit', this.bossHitT > 0);
+    b.classList.toggle('low', f < 0.22 && this.bossIntro <= 0);
+    // shake: a decaying jitter, scaled by how big the last chunk was
+    this.bossShake = Math.max(0, this.bossShake - dt * 3.5);
+    const sh = this.bossShake * this.bossShake * 7;
+    b.style.setProperty('--bx', `${((Math.random() - 0.5) * sh).toFixed(1)}px`); b.style.setProperty('--by', `${((Math.random() - 0.5) * sh * 0.6).toFixed(1)}px`);
+    // armour floor: hatched from the left up to the floor while it holds
+    const fl = info.floor ?? 0;
+    this.el.bossArmour.classList.toggle('on', fl > 0); if (fl > 0) this.el.bossArmour.style.width = `${fl * 100}%`;
+    // the structural parts only change when their signature does (no DOM churn every frame)
+    const parts = info.parts ?? [];
+    const sig = `${info.phase}/${info.phases}|${info.notches.join(',')}|${parts.map((p) => p.label + (p.kind ?? '')).join(',')}`;
+    if (sig !== this.bossSig) {
+      this.bossSig = sig;
+      this.el.bossPhase.replaceChildren(document.createTextNode(info.phases > 1 ? 'PHASE ' : ''));
+      if (info.phases > 1) for (let i = 1; i <= info.phases; i++) { const d = document.createElement('i'); d.className = i < info.phase ? 'on' : i === info.phase ? 'now' : ''; this.el.bossPhase.append(d); }
+      this.el.bossNotches.replaceChildren(...info.notches.map((n) => { const d = document.createElement('div'); d.className = 'notch'; d.style.left = `${n * 100}%`; return d; }));
+      this.el.bossParts.replaceChildren(...parts.map((p) => { const d = document.createElement('div'); d.className = 'pt ' + (p.kind ?? ''); d.innerHTML = `${p.label ? `<span>${p.label}</span>` : ''}<s><u></u></s>`; return d; }));
+    }
+    info.notches.forEach((n, i) => (this.el.bossNotches.children[i] as HTMLElement | undefined)?.classList.toggle('past', f < n));
+    parts.forEach((p, i) => {
+      const d = this.el.bossParts.children[i] as HTMLElement | undefined; if (!d) return;
+      (d.querySelector('u') as HTMLElement).style.width = `${p.v * 100}%`; d.classList.toggle('gone', p.v <= 0);
+    });
+    const st = this.bossIntro > 0 ? 'TARGET ACQUIRED' : info.status ?? '';
+    if (this.el.bossStatus.textContent !== st) this.el.bossStatus.textContent = st;
+    this.el.bossStatus.classList.toggle('alert', !!info.alert && this.bossIntro <= 0);
+  }
   private subFull = ''; private subN = 0; private subOn = false;
   subtitle(s: { who: Speaker; text: string } | null) {
     if (!s) { if (this.subOn) { this.el.sub.classList.remove('on'); this.subOn = false; } return; }
@@ -236,7 +315,7 @@ export class Hud {
     this.updateMarkers(g); this.updateObjective(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss
-    if (this.bossOn) { const boss = g.enemies.find((e) => e.boss && !e.dead); if (boss) this.el.bossFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`; }
+    this.updateBoss(g, dt);
     // crosshair spread
     const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
     this.el.cross.style.setProperty('--s', `${spread}px`);
