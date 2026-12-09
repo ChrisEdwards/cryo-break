@@ -60,6 +60,7 @@ Every feature must serve at least one pillar. If it serves none, it gets cut.
 3. **READ IT, DODGE IT.** Every enemy attack has a clear visual *and* audio warning. Lethal, but never cheap. Every death is your mistake.
 4. **FREEZE IT, BREAK IT.** The signature combo: create brittleness, then cash it in with impact.
 5. **EASY TO LEARN, BRUTAL TO MASTER.** Clean onboarding and readable systems, with a hard top end: a punishing top difficulty, par times, letter grades and routes worth speedrunning.
+6. **SPARK IS THE MANUAL, AND THE LAUGH.** Every mechanic is taught in character by SPARK, never by a tutorial screen: helpful, witty, short. SPARK is where the game's humour lives, including AI jokes (*"You're absolutely right!"*). See `docs/STORY.md` Part 5.
 
 ---
 

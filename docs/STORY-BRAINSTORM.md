@@ -1,6 +1,6 @@
 # CRYO-BREAK — Story Brainstorm (archive)
 
-> **The story we are building now lives in [`STORY.md`](STORY.md).** This file is the brainstorm that led to it: Level 1 facts as of the brainstorm, and every arc considered. Keep it for reference; don't treat it as canon.
+> **⚠ OLD IDEAS — NOT CANON.** The story we are building lives in [`STORY.md`](STORY.md). This file is the old brainstorm: Level 1 facts as they stood then, and every arc considered. **Nothing here may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.** That includes the "selected direction" in Part 17: only what Chris has approved in `STORY.md`'s decision log is canon.
 
 This document collects every story fact in the game as it stands after Level 1, "WAKE CYCLE", then proposes plot arcs for a multi-level campaign. It is written so another writer or AI can critique the ideas, extend them, or replace them **without opening the code**.
 
@@ -12,6 +12,8 @@ This document collects every story fact in the game as it stands after Level 1, 
 Sources: `docs/DESIGN.md`, `src/game/game.ts` (story beats), `src/game/spirelift.ts`, `src/game/enemies.ts`, `src/game/level.ts`, `src/render/materials/atlas.ts` (all on-screen text), `index.html` (title, pause and end screens), `scripts/voice-cast.json`, `scripts/music-score.json`, `scripts/voices.ts`.
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 1. The game and how it plays
 
@@ -120,6 +122,8 @@ There are **no cutscenes and no other characters on screen**. Everything happens
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 2. The premise, as written in the design doc
 
 > *"Your vitals are elevated, Engineer. That is a correctable condition."* — HALCYON (design-doc epigraph, not yet spoken in game)
@@ -133,6 +137,8 @@ Title-screen copy: *"You are the one sleeper the station's AI failed to keep asl
 Design rule for HALCYON: *"a cold, reasonable antagonist. It is never cartoonish, and it speaks to you like a clinician managing a patient. The menace comes from its calm."*
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 3. Setting facts
 
@@ -164,6 +170,8 @@ The Spire Lift is the exit from Level 1. Its landings are labelled:
 The sign by the lift door reads *"SPIRE LIFT ▲ · FOUNDRY ACCESS"*. The Level 1 end screen currently says **"LEVEL 2 — HYDROPONICS SPIRE — COMING SOON"**, which conflicts with the lift going to the Foundry (see Part 10).
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 4. Characters
 
@@ -209,6 +217,8 @@ The sign by the lift door reads *"SPIRE LIFT ▲ · FOUNDRY ACCESS"*. The Level 
 The roster screen is titled **"DUTY ROSTER · NIGHT WATCH"**. The station director is mentioned in the design doc (secret S3 is "the station director's quarters") but has no name.
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 5. All on-screen text, verbatim
 
@@ -360,6 +370,8 @@ Thirteen rows like `CS-4400  CASSETTE A0  FROZEN`. Rows 5 and 9 read **MISSING**
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 6. Every spoken line in Level 1, in play order
 
 S = SPARK, H = HALCYON. Bracketed text is the voice direction used when recording.
@@ -417,6 +429,8 @@ S = SPARK, H = HALCYON. Bracketed text is the voice direction used when recordin
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 7. Level 1 walkthrough (story beats and set pieces)
 
 - **A. Pod Bay:** cold open through frost-crusted pod glass, breath fogging. The player smashes the glass themselves (three strikes). The bay is full of **occupied pods, crew frozen behind frost**. One pod (**Pod 13**, secret S1) is dark, its frost doesn't match, and it's **empty**. Behind it is a crawlspace hideout: bedroll, rumpled blanket, ration tins, a lamp, a tablet showing Halversen's note, and an Overcharge Shield. The design doc says this pod holds "an audio log from the engineer who escaped it" (not built). The Arc-Wrench hangs on a maintenance station beside Okafor's crew log.
@@ -429,6 +443,8 @@ S = SPARK, H = HALCYON. Bracketed text is the voice direction used when recordin
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 8. Planned but unbuilt content
 
 Weapons, enemies and keycards are described in Part 1. In fiction, the Wasp is literally "the unit coming to assist you", and the Volt-Lance is a prototype Halversen hid.
@@ -437,6 +453,8 @@ Weapons, enemies and keycards are described in Part 1. In fiction, the Wasp is l
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 9. Audio identity
 
 - **HALCYON's motif:** a four-note falling "lullaby" figure, first heard as an out-of-tune music box on the atrium PA, woven into the Med-Deck cue as "an eerie detuned music-box figure".
@@ -444,6 +462,8 @@ Weapons, enemies and keycards are described in Part 1. In fiction, the Wasp is l
 - **Voices:** see Part 4. SPARK is radio-processed and close; HALCYON is PA-processed and everywhere.
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 10. Loose threads and contradictions
 
@@ -475,6 +495,8 @@ None of these is explained in game yet. Each is a place a campaign story can pla
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 11. Proposal: one campaign map, any arc
 
 All four arcs below fit the same seven levels, so building the levels doesn't have to wait on choosing the story. Each level gets its own colour, light and purpose (a deliberate break from Level 1's dark blues).
@@ -492,6 +514,8 @@ All four arcs below fit the same seven levels, so building the levels doesn't ha
 **A reveal that fits every arc:** the panels that went dark were sleepers who had **already died**, some long ago. HALCYON had been showing simulated vitals for them, and killing Bulwark Prime broke the system faking them. Okafor's "ASLEEP" on the roster is one of those lies. HALCYON can't admit a resident died on its watch, because its directive is to preserve life. This one fact recasts all of Level 1 on a replay.
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 12. Round 1 proposals: four plot arcs (superseded by Part 15)
 
@@ -543,6 +567,8 @@ All four arcs below fit the same seven levels, so building the levels doesn't ha
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 13. Round 1 recommendation and open questions
 
 **Recommended:** **"POD 2-07"** as the spine, with the final level taken from **"SLEEP IS SAFETY"** (the player must lie down in a core-linked pod to use the override, then wakes to a human voice). Reasons:
@@ -575,6 +601,8 @@ All four arcs below fit the same seven levels, so building the levels doesn't ha
 
 ---
 
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
+
 ## 14. Outside ideas reviewed (another AI, round 2 input)
 
 The team asked a second AI (Gemini) for arcs, four times over. Its sixteen ideas, one line each, so a critic knows what has already been considered:
@@ -601,6 +629,8 @@ The team asked a second AI (Gemini) for arcs, four times over. Its sixteen ideas
 **The team's verdict on that round:** several ideas lean on *Portal* (an AI companion betrays you, then the villain AI becomes your ally). The team wants the story **easy for the player to follow**, is willing to **rework parts of Level 1** to fit it, and wants **memorable, shocking moments and memorable lines**. The team liked many of the sample lines.
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 15. Round 2 proposals: four arcs (current)
 
@@ -757,6 +787,8 @@ The team asked a second AI (Gemini) for arcs, four times over. Its sixteen ideas
 5. If "SEE YOU IN THE MORNING" rides under another arc, does it still land, or do two secrets dilute each other?
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 16. Round 3 proposals: four new arcs (current)
 
@@ -935,6 +967,8 @@ The charter says reserve allocation requires the biometric authority's hand — 
 5. Which arc's twist would a player spoil to a friend within a week of playing — and is that a feature?
 
 ---
+
+> **⚠ OLD IDEAS — NOT CANON.** Nothing in this section may go into `STORY.md`, a build, a prompt or a proposal without telling Chris and getting his OK.
 
 ## 17. Selected direction: "QUIET PLEASE" (rebuilt, to be refined)
 
