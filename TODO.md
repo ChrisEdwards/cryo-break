@@ -72,5 +72,5 @@
 - [x] In foundry level, the stairway to the blue keycard has no landing platform. stairs go right of an onto the ground. Put a landing that the stairs attach to like any normal stairs.
 - [x] There is some elevated secret room in the foundry level. Looks like a container you can jump in and get pickups. Onece inside, you can't get out. The opening looks big enough, but looks like it shrinks or the door moves closer as you approach so you can't exit. Had to actually restart to get unstuck. This is in the room with the long hall...not the ingot room.
 - [x] The secret room on the foundry level that you break the hiddn door to enter, shows an opening but its not wide enough to enter. You can get one pickup, but cant go in to get the shield.
-- [ ] When the titan pours lava, it holds the bucket behind itself and the lava pours THROUGH the titan. Needs fixed.
+- [x] When the titan pours lava, it holds the bucket behind itself and the lava pours THROUGH the titan. Needs fixed.
 - [ ] 

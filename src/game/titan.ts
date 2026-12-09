@@ -20,6 +20,7 @@ import { ladle } from '../levels/foundry/props';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 /** a damped spring toward a target (servo lag) */
 class Servo { v = 0; constructor(public x = 0, public k = 40, public d = 11) {} step(to: number, dt: number, speed = 1) { const k = this.k * speed * speed, d = this.d * speed; this.v += (k * (to - this.x) - d * this.v) * dt; this.x += this.v * dt; return this.x; } }
 
@@ -100,6 +101,10 @@ interface Servo { target?: number }
 export const titanHp = (difficulty: string) => Math.round(2400 * (difficulty === 'operator' ? 0.71 : 1));
 /** phase thresholds: 2 is the strike (the level fires it once the fight is under way), 3 starts when it is over */
 export const TITAN_PHASE = { armourFloor: 0.5 };
+/** the ladle arm (left): shoulder pitch sx (+ = forward), elbow ex (+ = forearm forward/up), shoulder splay sz.
+ *  Carried in front at the waist; for the pour, raised out ahead so the stream falls clear of its own feet. */
+export const LADLE_CARRY = { sx: 0.2, ex: 0.85, sz: -0.12 };
+export const LADLE_POUR = { sx: 0.95, ex: 0.55, sz: -0.2 };
 /**
  * What a hit actually takes off. Until the strike has happened its armour holds at half health (it can be chipped below
  * that only by a trickle), so the fight can't skip the set piece; after the strike everything lands.
@@ -124,6 +129,8 @@ export class Titan extends Enemy {
   /** circles it walks round (the furnace), set by the level */
   obstacles: { x: number; z: number; r: number }[] = [];
   private ladleObj: THREE.Group | null = null; private moltenMat: THREE.MeshStandardMaterial | null = null;
+  /** the ladle's pivot on the cradle trunnions, and how far it is tipped forward (radians) */
+  private trunnion: THREE.Group | null = null; private tip = 0;
   private torsoYaw = 0; private aimPt = new THREE.Vector3();
   private pourFrom = 0; private pourTo = 0; private pourT = 0; private sweepDir = 1; private hitOnce = false;
   private stream: THREE.Group | null = null; private ring: THREE.Mesh | null = null; private ringR = 0;
@@ -155,10 +162,13 @@ export class Titan extends Enemy {
     this.motor.onStep = (pp, side) => this.footfall(pp, side);
     this.motor.settle();
     // the ladle in the left hand, full of the melt it took from HALCYON's crucible
+    // it hangs on the cradle's trunnions: a gimbal there keeps it level whatever the arm does (levelLadle), and the
+    // pour tips it forward about the trunnion axis, lip first
     const l = ladle({ fill: 'molten', bail: false }).object(this.g.mats);
-    l.scale.setScalar(0.72); l.position.set(0, -1.55, 0); this.rig.ladleMount.add(l); this.ladleObj = l;
+    this.trunnion = new THREE.Group(); this.rig.ladleMount.add(this.trunnion);
+    l.scale.setScalar(0.72); l.position.set(0, -1.55, 0); this.trunnion.add(l); this.ladleObj = l;
     l.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m.emissiveIntensity > 0.5) this.moltenMat = m; });
-    this.motor.arm[0]!.sx.x = -0.55; this.motor.arm[0]!.ex.x = -1.0;
+    this.motor.arm[0]!.sx.x = LADLE_CARRY.sx; this.motor.arm[0]!.ex.x = LADLE_CARRY.ex;
   }
   private footfall(p: THREE.Vector3, side: number) {
     const g = this.g, d = p.distanceTo(g.player.pos);
@@ -180,7 +190,7 @@ export class Titan extends Enemy {
     const A = M.arm, L = M.lightAim;
     // default poses: the ladle carried in front, the claw hanging ready; the lights on you
     const rest = () => {
-      if (!this.armBroken[0]) { tgt(A[0]!.sx, this.ladleObj ? -0.55 : 0.05); tgt(A[0]!.sz, 0); tgt(A[0]!.sy, 0); tgt(A[0]!.ex, this.ladleObj ? -1.0 : -0.4); }
+      if (!this.armBroken[0]) { tgt(A[0]!.sx, this.ladleObj ? LADLE_CARRY.sx : 0.05); tgt(A[0]!.sz, this.ladleObj ? LADLE_CARRY.sz : 0); tgt(A[0]!.sy, 0); tgt(A[0]!.ex, this.ladleObj ? LADLE_CARRY.ex : 0.4); }
       if (!this.armBroken[1]) { tgt(A[1]!.sx, -0.15); tgt(A[1]!.sz, 0.1); tgt(A[1]!.sy, 0); tgt(A[1]!.ex, -0.6); }
       this.aimLights(pl.pos, 1);
     };
@@ -203,7 +213,7 @@ export class Titan extends Enemy {
       }
       case 'pourWind': {
         // raise the ladle, groan, swing the lights to where the pour starts; dust shakes off the frame
-        tgt(A[0]!.sx, -1.35); tgt(A[0]!.ex, -0.55); tgt(A[0]!.sz, -0.15);
+        tgt(A[0]!.sx, LADLE_POUR.sx); tgt(A[0]!.ex, LADLE_POUR.ex); tgt(A[0]!.sz, LADLE_POUR.sz);
         this.face(pl.pos, dt, 0.6);
         this.torsoYaw = this.pourFrom;
         this.aimLights(this.pourPoint(this.pourFrom), 2);
@@ -214,13 +224,13 @@ export class Titan extends Enemy {
       case 'pour': {
         // tip the ladle and slew the torso across the arc: the stream cuts a lane of burning slag
         const dur = 2.3, k = Math.min(1, this.mt / dur);
-        tgt(A[0]!.sx, -1.35); tgt(A[0]!.ex, -0.55);
+        tgt(A[0]!.sx, LADLE_POUR.sx); tgt(A[0]!.ex, LADLE_POUR.ex); tgt(A[0]!.sz, LADLE_POUR.sz);
         this.torsoYaw = this.pourFrom + (this.pourTo - this.pourFrom) * THREE.MathUtils.smoothstep(k, 0, 1);
-        if (this.ladleObj) this.ladleObj.rotation.x = -Math.min(1.15, this.mt * 2.2) * (k < 0.92 ? 1 : (1 - k) / 0.08);
+        this.tip = Math.min(1.05, this.mt * 2.2) * (k < 0.92 ? 1 : (1 - k) / 0.08);
         const floor = this.pourPoint(this.torsoYaw); this.aimLights(floor, 2);
         this.streamTo(floor, k < 0.95);
         this.pourT -= dt; if (this.pourT <= 0 && k < 0.95) { this.pourT = 0.17; slag(g).pool(floor, 1.55); }
-        if (k >= 1) { this.endAttack(rnd(5.5, 7.5)); this.streamTo(null, false); if (this.ladleObj) this.ladleObj.rotation.x = 0; }
+        if (k >= 1) { this.endAttack(rnd(5.5, 7.5)); this.streamTo(null, false); }
         break;
       }
       case 'sweepWind': {
@@ -275,7 +285,9 @@ export class Titan extends Enemy {
       case 'staggered': crouch = 1.4; if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = 1.5; } break;
       case 'anchored': {
         // braced against the decompression: crouched low, claws in the floor, lights thrashing
-        crouch = 1.5; tgt(A[1]!.sx, -0.4); tgt(A[1]!.ex, -1.1); tgt(A[0]!.sx, -0.4); tgt(A[0]!.ex, -1.1);
+        // (the claw reaches down and forward into the deck; the ladle arm keeps its carry until the flash takes the ladle)
+        crouch = 1.5; tgt(A[1]!.sx, 0.5); tgt(A[1]!.ex, 0.3);
+        if (this.ladleObj) { tgt(A[0]!.sx, LADLE_CARRY.sx); tgt(A[0]!.ex, LADLE_CARRY.ex); } else { tgt(A[0]!.sx, 0.5); tgt(A[0]!.ex, 0.3); }
         L.forEach((l, i) => { tgt(l.x, 0.2 + Math.sin(this.mt * 7 + i) * 0.5); tgt(l.y, Math.sin(this.mt * 5 + i * 2) * 0.9); });
         break;
       }
@@ -290,6 +302,7 @@ export class Titan extends Enemy {
     M.crouch = crouch;
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
     M.update(dt, this.vel, this.torsoYaw);
+    this.levelLadle(dt);
     if (this.mode === 'walk' || this.mode === 'idle' || this.mode === 'enter') this.torsoYaw *= Math.max(0, 1 - dt * 2);
     this.ringTick(dt);
     // exhaust, the exposed core's pulse and spill of sparks
@@ -319,6 +332,30 @@ export class Titan extends Enemy {
     if (m === 'sweepWind') this.sweepDir = Math.random() < 0.5 ? 1 : -1;
   }
   private endAttack(cd: number) { this.mode = 'walk'; this.mt = 0; this.cooldown = cd * (this.phase === 3 ? 0.6 : 1) * (this.g.difficulty === 'operator' ? 1.3 : this.g.difficulty === 'ironclad' ? 0.8 : 1); this.releaseToken(); }
+  /**
+   * The ladle hangs level from its trunnions whatever the arm is doing (the gimbal undoes the hand's world turn), faces
+   * where the torso faces, swings a little as the hand accelerates (a damped pendulum, so the heavy melt lags the
+   * arm), and tips forward about the trunnion axis to pour.
+   */
+  private levelLadle(dt: number) {
+    const tr = this.trunnion; if (!tr || !this.ladleObj || dt <= 0) return;
+    if (this.mode !== 'pour') this.tip = Math.max(0, this.tip - dt * 1.6);
+    const mount = this.rig.ladleMount; mount.updateWorldMatrix(true, false);
+    const mp = mount.getWorldPosition(_w), fy = this.yaw + this.torsoYaw;
+    // the pendulum: driven by the mount's acceleration along the torso's forward and side axes
+    if (this.swingPrev) {
+      const v = mp.clone().sub(this.swingPrev).divideScalar(dt), a = v.clone().sub(this.swingVel).divideScalar(dt); this.swingVel.copy(v);
+      const fwd = -(a.x * -Math.sin(fy) + a.z * -Math.cos(fy)), side = a.x * Math.cos(fy) - a.z * Math.sin(fy);
+      for (const [i, f] of [[0, fwd], [1, side]] as const) {
+        const acc = THREE.MathUtils.clamp(f, -30, 30) * 0.012 - this.swing[i]! * 9 - this.swingV[i]! * 2.2;
+        this.swingV[i]! += acc * dt; this.swing[i]! = THREE.MathUtils.clamp(this.swing[i]! + this.swingV[i]! * dt, -0.35, 0.35);
+      }
+    }
+    this.swingPrev = mp.clone();
+    const want = _q.setFromEuler(_e.set(-this.tip + this.swing[0]!, fy, this.swing[1]!, 'YXZ'));
+    tr.quaternion.copy(mount.getWorldQuaternion(_q2).invert().multiply(want));
+  }
+  private swingPrev: THREE.Vector3 | null = null; private swingVel = new THREE.Vector3(); private swing = [0, 0]; private swingV = [0, 0];
   /** where the pour stream meets the floor for a torso angle */
   private pourPoint(ty: number) {
     const a = this.yaw + ty, d = 7.5;
