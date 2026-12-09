@@ -14,6 +14,10 @@ export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | '
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+/** spawn height above the placed point: more than the enemy character controller's 0.03 m offset (Game.enemyCC) */
+const SPAWN_LIFT = 0.06;
+/** fallen this far below its spawn point, a robot has gone through the floor: put it back (Game.recoverFallen). Well past any real drop (hook to floor is ~12 m) */
+export const FALL_LIMIT = 30;
 
 export interface DamageInfo { amount: number; point: THREE.Vector3; dir: THREE.Vector3; kind: 'bolt' | 'pellet' | 'lance' | 'melee' | 'charged' | 'blast' | 'shard' }
 
@@ -37,6 +41,8 @@ export abstract class Enemy {
   root = new THREE.Group();
   body!: RAPIER.RigidBody; collider!: RAPIER.Collider;
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0;
+  /** where it was spawned: known to stand on solid floor */
+  home = new THREE.Vector3();
   /** pre-placed reinforcement: stands passive and ignores the player until its wave releases it */
   hold = false;
   /** hanging where it was placed (on a conveyor hook, inside a vent): no gravity, no thinking, until released */
@@ -75,9 +81,12 @@ export abstract class Enemy {
     // one skinned mesh per shared material instead of one mesh per part: a robot costs a handful of draw calls
     const k = this.g.kit;
     skinify(this.root, new Set<THREE.Material>([this.armorMat, this.darkMat, k.steel, k.rubber, this.eyeMat]));
-    this.pos.copy(p);
+    // start clear of the character controller's 0.03 m skin: spawned inside it, the first step is resolved as a
+    // penetration, which on some floors (a point on a box's diagonal) comes back sideways and the robot sinks through
+    this.pos.copy(p).setY(p.y + SPAWN_LIFT);
+    this.home.copy(this.pos);
     const w = this.g.physics.world;
-    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + this.centerY, p.z));
+    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, this.pos.y + this.centerY, p.z));
     const desc = this.halfH > 0 ? RAPIER.ColliderDesc.capsule(this.halfH, this.radius) : RAPIER.ColliderDesc.ball(this.radius);
     this.collider = w.createCollider(desc.setCollisionGroups(G_ENEMY), this.body);
     this.g.physics.owners.set(this.collider.handle, this);
@@ -91,6 +100,8 @@ export abstract class Enemy {
   get chest() { return new THREE.Vector3(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
 
   move(delta: THREE.Vector3) {
+    // killed earlier this frame: its body is out of the world, and touching it panics Rapier and stops the game loop
+    if (this.dead) return { moved: new THREE.Vector3(), grounded: true };
     const cc = this.g.enemyCC;
     cc.computeColliderMovement(this.collider, delta, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
     const m = cc.computedMovement();

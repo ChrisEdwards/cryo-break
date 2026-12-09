@@ -36,6 +36,7 @@ export class Torch extends Bulwark {
     this.tt += dt; this.cooldown -= dt; this.stagger -= dt;
     this.shield.visible = false;
     this.ventTick(dt);
+    if (this.dead) return; // its tanks just blew it apart: its physics body is gone
     const down = new THREE.Vector3(0, -9 * dt, 0);
     if (!this.alerted) { this.animLegs(dt, 0); this.move(down); return; }
     if (this.stagger > 0) { this.animLegs(dt, 0); this.move(down); this.torso.rotation.z = Math.sin(this.tt * 30) * 0.04; return; }

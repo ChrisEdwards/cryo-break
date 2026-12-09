@@ -14,7 +14,7 @@ import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, shellsPickup, halo } from './pickups';
-import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, type DamageInfo, type EnemyType } from './enemies';
+import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
@@ -682,6 +682,7 @@ export class Game {
     this.physics.step();
     for (const e of this.enemies) if (!e.dead) e.update(dt);
     this.enemies = this.enemies.filter((e) => !e.dead);
+    this.recoverFallen();
     this.cullEnemies(dtReal);
     this.projectiles.update(dt);
     for (const x of this.systems.values()) x.update(dt);
@@ -863,6 +864,15 @@ export class Game {
    * A few rays from the eye to points on each robot (top, middle, feet): if none has a clear line, it isn't drawn.
    * It shows the frame a line opens, and hides only after 0.4 s out of sight, so nothing pops in at a doorway.
    */
+  /** a robot that slipped through a floor falls forever and, in a wave, never dies: the wave can't clear. Any robot
+   * (waiting or fighting) found far below where it spawned goes back to its spawn point, which is known to be solid. */
+  private recoverFallen() {
+    for (const e of this.enemies) {
+      if (e.dead || e.suspended) continue;
+      if (Number.isFinite(e.pos.x + e.pos.y + e.pos.z) && e.pos.y > e.home.y - FALL_LIMIT) continue;
+      e.warp(e.home);
+    }
+  }
   private cullEnemies(dt: number) {
     const eye = this.player.eye(), pts = [0.95, 0.5, 0.08];
     for (const e of this.enemies) {
