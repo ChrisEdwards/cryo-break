@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MatName } from '../render/materials';
+import { resolveCoplanar, type Piece } from './coplanar';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
@@ -59,6 +60,8 @@ type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y
 /** Collects geometry by material, merges it into a handful of draw calls, and creates colliders. */
 export class LevelBuilder {
   private geos = new Map<string, THREE.BufferGeometry[]>();
+  /** the static geometry pushed so far, per material, world space and unmerged (the z-fight check reads it) */
+  geometry(): ReadonlyMap<string, THREE.BufferGeometry[]> { return this.geos; }
   emissive = new Map<string, THREE.MeshStandardMaterial>();
   /** level-made variants of shared materials (name -> base + how to make it), resolved when the level is built */
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
@@ -224,8 +227,12 @@ export class LevelBuilder {
     this.lamp([pos[0] + d.x * 0.3, pos[1] + d.y * 0.3, pos[2] + d.z * 0.3], color, o.intensity ?? 80, len * 1.3, { flicker: fl, fx, seed: pos[0] + pos[2], spot: { dir, angle: o.angle ?? 0.35, len, beam: o.beam ?? 0.2, motes: true } });
   }
 
+  /** geometry pushed while this is set is structure (a shell's walls, floor, ceiling): see resolveCoplanar */
+  private structuralNow: THREE.Vector3 | null = null;
+  private structural = new WeakMap<THREE.BufferGeometry, THREE.Vector3>();
   private push(mat: string, g: THREE.BufferGeometry) {
     const ng = g.index ? g.toNonIndexed() : g;
+    if (this.structuralNow) this.structural.set(ng, this.structuralNow);
     if (!ng.getAttribute('uv')) throw new Error('uv');
     for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) ng.deleteAttribute(k);
     if (!this.geos.has(mat)) this.geos.set(mat, []);
@@ -590,7 +597,7 @@ export class LevelBuilder {
       const eo = ops.filter((op) => op.e === i).sort((a, b) => a.c - b.c);
       const ext = t; // run past the corners so angled joints close on the outside
       const piece = (s0: number, s1: number, ya: number, yb: number) => {
-        ebox(e, s0, s1, ya, yb, -t, 0, o.wall, true);
+        this.structuralNow = new THREE.Vector3(e.n[0], 0, e.n[1]); ebox(e, s0, s1, ya, yb, -t, 0, o.wall, true); this.structuralNow = null;
         const c0 = Math.max(s0, 0.05), c1 = Math.min(s1, e.L - 0.05);
         if (c1 - c0 < 0.1) return;
         if (ya === wy0) { ebox(e, c0, c1, ya, ya + 0.32, 0, 0.06, 'hullDark', false); if (o.wainscot && yb - ya > 1.3) { ebox(e, c0, c1, ya + 0.32, ya + 1.1, 0, 0.035, o.wainscot, false); ebox(e, c0, c1, ya + 1.1, ya + 1.16, 0, 0.06, 'steel', false); } }
@@ -635,7 +642,7 @@ export class LevelBuilder {
     if (!o.noFloor) {
       const sh = new THREE.Shape(); poly.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0 - t, 0);
-      this.solid(o.floor, g, o.concave ? 'mesh' : 'hull');
+      this.structuralNow = new THREE.Vector3(0, 1, 0); this.solid(o.floor, g, o.concave ? 'mesh' : 'hull'); this.structuralNow = null;
       for (let k = 0; k < (o.stains ?? 0); k++) {
         const kind = (['decalOil', 'decalScuff', 'decalScuff', 'decalLeak'] as const)[Math.floor(rnd() * 4)], sz = kind === 'decalScuff' ? 1.5 + rnd() * 2.5 : 0.8 + rnd() * 1.6;
         const px = cx + (rnd() - 0.5) * (Math.max(...xs) - Math.min(...xs)) * 0.75, pz = cz + (rnd() - 0.5) * (Math.max(...zs) - Math.min(...zs)) * 0.75;
@@ -655,7 +662,7 @@ export class LevelBuilder {
     }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     cg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); cg.computeVertexNormals();
-    this.worldUV(cg); this.push(o.ceil, cg); this.physics.addStaticTrimesh(cg);
+    this.worldUV(cg); this.structuralNow = new THREE.Vector3(0, -1, 0); this.push(o.ceil, cg); this.structuralNow = null; this.physics.addStaticTrimesh(cg);
   }
   /** a structural beam hugging a ceiling surface from (x0,z0) to (x1,z1), sampled every `step` m, hanging `drop` below it */
   ceilingRib(ceilAt: (x: number, z: number) => number, a: [number, number], b: [number, number], w = 0.3, d = 0.35, mat: MatName = 'hullDark', step = 0.6) {
@@ -709,8 +716,16 @@ export class LevelBuilder {
   /** materials a level asks for that the shared set may not have generated yet */
   materialNames() { return [...this.geos.keys(), ...[...this.derived.values()].map((d) => d.base)]; }
 
+  /** how the last build() resolved coplanar overlaps (pieces moved, ms) */
+  coplanar = { moved: 0, ms: 0 };
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
+    // no two surfaces share a plane: details stand proud of structure, adjoining structure yields (game/coplanar.ts)
+    {
+      const t0 = performance.now(), pieces: Piece[] = [];
+      for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat, g, structural: !!inner, inner }); }
+      this.coplanar = { moved: resolveCoplanar(pieces), ms: Math.round(performance.now() - t0) };
+    }
     const pvs = this.data.zones.some((z) => z.sees);
     for (const [mat, list] of this.geos) {
       const d = this.derived.get(mat);

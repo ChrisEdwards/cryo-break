@@ -77,6 +77,8 @@ export class Game {
   inputEnabled = false;
   started = false;
   finished = false;
+  /** what building the level cost (dev: __cryo.game.buildStats) */
+  buildStats = { coplanar: { moved: 0, ms: 0 } };
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   lightPool: THREE.PointLight[] = [];
   /** cone lights for high-bays and floods: fewer, and they cast shadows */
@@ -138,7 +140,7 @@ export class Game {
     this.def.build(b);
     ensureMaterials(mats, b.materialNames());
     this.level = b.data;
-    const built = b.build(mats); this.scene.add(built);
+    const built = b.build(mats); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     this.builder = b;
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }

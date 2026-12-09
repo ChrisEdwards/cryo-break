@@ -25,6 +25,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - Each level runs in a fresh `Game` (own scene + physics world), disposed on exit. Delays use `game.after()`, never `setTimeout`.
 - Dev: `?dev` unlocks blockouts, `?level=<id>` starts there, `__cryo.load(id)` / `__cryo.gpu()` in the console.
 - All tunable numbers live in `src/tuning.ts`.
+- Coplanar surfaces (z-fighting) are resolved at build: `LevelBuilder.build` runs `game/coplanar.ts` (details stand 4 mm proud, adjoining structure yields; shell walls/floors/ceilings are tagged structure). `tests/zfight.test.ts` gates every level.
 - v0.1 game logic (`src/game/`) still holds three.js objects directly. The pure headless `sim/` split in DESIGN.md §9 is not done yet; do it before writing the autoplay bot.
 - Bun fallback build: `./build.sh` (no Vite needed).
 - Audio samples: CC0 only, logged in `assets/audio/MANIFEST.md`.
