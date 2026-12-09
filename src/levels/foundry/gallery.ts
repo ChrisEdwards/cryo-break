@@ -10,7 +10,7 @@ import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { GALLERY as GL, arcPt } from './layout';
 import { door, snd, slab, arc } from './kit';
-import { ingotRack, bundle, bridgeCrane, hookBlock, chain, stair, drum, main, valve, along, zcyl } from './props';
+import { ingotRack, bundle, bridgeCrane, hookBlock, chain, stair, railing, drum, main, valve, along, zcyl } from './props';
 
 const RI = GL.R - GL.W / 2, RO = GL.R + GL.W / 2;
 /** yaw that turns a prop's local z along the arc's tangent at angle deg (pointing east) */
@@ -114,7 +114,35 @@ export function buildGallery(b: LevelBuilder) {
     p.place(b, c[0], 0, c[2], yaw);
     F.chair(b, ...L(-0.6, FY, Dd / 2 - 1.3), yaw + Math.PI + 0.3);
     F.wallScreen(b, ...L(0.9, FY + 1.6, -Dd / 2 + 0.07), yaw + Math.PI, 'craneCab', 0.7);
-    stair(b, L(W / 2 + 0.95, 0, 2.6), L(W / 2 + 0.95, FY, Dd * 0.05), 1.2, { rails: 'l', mat: 'paintYellow2' });
+    // the stair lands on a proper steel landing at the booth's side door: a grating deck in a channel frame, on two posts
+    // with an X-brace and bolted base plates, toe kicks and rails on its open sides. The flight meets the landing's edge.
+    {
+      const x0 = W / 2, x1 = W / 2 + 1.75, z0 = -0.2, z1 = 1.25, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, lw = x1 - x0, ld = z1 - z0;
+      const sw = 1.35, sx = x1 - sw / 2; // stair flush with the landing's outer edge
+      const ld2 = new Prop();
+      ld2.add('grate', at(cbox(lw, 0.05, ld, 0.005), cx, FY - 0.025, cz));
+      // channel frame round the deck, cross-members under it
+      ld2.add('paintYellow2', at(cbox(0.1, 0.16, ld, 0.01), x1 - 0.05, FY - 0.08, cz), at(cbox(lw, 0.16, 0.1, 0.01), cx, FY - 0.08, z0 + 0.05), at(cbox(lw, 0.16, 0.1, 0.01), cx, FY - 0.08, z1 - 0.05));
+      ld2.add('hullDark', at(cbox(lw - 0.1, 0.08, 0.08, 0.01), cx, FY - 0.12, cz), at(cbox(0.08, 0.08, ld - 0.1, 0.01), x0 + 0.06, FY - 0.12, cz));
+      // posts with base plates and bolts, an X-brace between them
+      for (const pz of [z0 + 0.08, z1 - 0.08]) {
+        ld2.add('paintYellow2', at(cbox(0.12, FY - 0.16, 0.12, 0.012), x1 - 0.08, (FY - 0.16) / 2, pz));
+        ld2.add('steel', at(cbox(0.3, 0.025, 0.3, 0.004), x1 - 0.08, 0.0125, pz));
+        for (const bx of [-0.1, 0.1]) for (const bz of [-0.1, 0.1]) ld2.add('steel', at(cyl(0.018, 0.035, 6), x1 - 0.08 + bx, 0.04, pz + bz));
+      }
+      ld2.add('hullDark', rod([x1 - 0.08, 0.15, z0 + 0.1], [x1 - 0.08, FY - 0.2, z1 - 0.1], 0.02, 6), rod([x1 - 0.08, 0.15, z1 - 0.1], [x1 - 0.08, FY - 0.2, z0 + 0.1], 0.02, 6));
+      // toe kicks on the open sides, and a yellow nosing where the flight arrives
+      ld2.add('paintYellow', at(cbox(0.02, 0.12, ld, 0.003), x1 - 0.01, FY + 0.06, cz), at(cbox(lw, 0.12, 0.02, 0.003), cx, FY + 0.06, z0 + 0.01));
+      ld2.add('paintYellow', at(cbox(sw - 0.1, 0.012, 0.06, 0.003), sx, FY + 0.006, z1 - 0.03));
+      ld2.solid([cx, FY - 0.05, cz], [lw / 2, 0.05, ld / 2]);
+      ld2.place(b, c[0], 0, c[2], yaw);
+      const wc = [L(x0, 0, z0), L(x1, 0, z0), L(x0, 0, z1), L(x1, 0, z1)];
+      b.surface([Math.min(...wc.map((v) => v[0])), FY - 0.05, Math.min(...wc.map((v) => v[2]))], [Math.max(...wc.map((v) => v[0])), FY, Math.max(...wc.map((v) => v[2]))], 'grate', FY - 0.05);
+      // rails: the outer side and the back end; the stair's own rails carry on down the flight
+      railing(b, L(x1, FY, z1), L(x1, FY, z0)); railing(b, L(x1, FY, z0), L(x0 + 0.06, FY, z0));
+      railing(b, L(x0 + 0.06, FY, z1), L(x1 - sw, FY, z1)); // the short stub between the booth wall and the flight
+      stair(b, L(sx, 0, z1 + 2.45), L(sx, FY, z1), sw, { rails: 'lr', mat: 'paintYellow2' });
+    }
     D.pickups.push({ kind: 'card_cyan', pos: L(-0.6, FY + 1.25, Dd / 2 - 0.5) });
     b.bulb(...L(0, FY + H - 0.2, -Dd / 2 + 0.08), yaw + Math.PI, { color: LIGHT.halogen, intensity: 6, dist: 6, flicker: 'hum' });
     b.lamp(L(-0.6, FY + 1.4, Dd / 2 - 0.5), 0x5fe3f0, 5, 4, { flicker: 'breathe', seed: 8 });
