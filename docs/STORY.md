@@ -701,6 +701,7 @@ The full set of grilling rounds, with Chris's reasoning.
 - **Nothing has been built for the new story yet.** Level 1 is the shipped game, and Level 2 (the Foundry) was built story-agnostic as the old Level 2; both need refitting (Part 9, Part 7).
 
 ### What's next
+**Next session starts here (Chris, 2026-12-09): go over every item in "To verify" below together, then pick up Level 5.**
 1. **Verify the items below** ("To verify"), then:
 2. **Level 5 dialogue:** the decision at the reactor (what tips *"We decide when we see it"* into doing it); HALCYON's plea; the Titan and *"minus one"*; the race; the turning point (you tell HALCYON yourself; she tells you your family is alive); the transition out onto the hull, HALCYON's first words in your helmet.
 3. **Levels 6–8 and the ending:** the rest of the hull scene, the Command Core, the Run, the farewell, the rescue speech.
