@@ -76,12 +76,25 @@ export function buildRepair(b: LevelBuilder) {
   for (let z = -22; z > -86; z -= 6) b.geo('hullDark', at(cbox(1.4, 0.2, 0.2, 0.02), R.x0 + 0.5, 5.65, z));
   b.ramp([R.x0 + 0.9, 0, -97], [R.x0 + 0.9, 6, -86], 1.6, 'grate', 0.3, { pos: 0, neg: 0 });
 
-  // secret S3: one hook carries a loader's chest casing, hung low over the south aisle. Jump into it from the plinth
+  // secret S3: one hook carries a loader's chest casing, hung low over the south aisle, its front wide open: the chest
+  // plate has torn off its hinges and dangles by one corner down the casing's side. Climb the welding robot's base on
+  // the plinth below and jump in; walk out the same way (the whole front is open, nothing to get stuck behind).
   {
-    const z = -40, y = 2.6, x = MID + 3.4, p = new Prop();
+    const z = -40, y = 2.2, x = MID + 3.4, p = new Prop();
     p.add('robotWhite', at(cbox(2.6, 0.12, 2.2, 0.03), 0, 0, 0), at(cbox(0.12, 2.2, 2.2, 0.03), -1.3, 1.1, 0), at(cbox(0.12, 2.2, 2.2, 0.03), 1.3, 1.1, 0), at(cbox(2.6, 2.2, 0.12, 0.03), 0, 1.1, 1.1), at(cbox(2.6, 0.12, 2.2, 0.03), 0, 2.2, 0));
-    p.add('hullDark', at(cbox(2.0, 1.4, 0.12, 0.03), 0, 1.5, -1.1)); // the chest plate, hanging half off: you climb in under it
-    p.solid([0, -0.05, 0], [1.3, 0.1, 1.1]); p.solid([-1.3, 1.1, 0], [0.06, 1.1, 1.1]); p.solid([1.3, 1.1, 0], [0.06, 1.1, 1.1]); p.solid([0, 1.1, 1.1], [1.3, 1.1, 0.06]); p.solid([0, 2.2, 0], [1.3, 0.06, 1.1]); p.solid([0, 1.5, -1.1], [1.0, 0.7, 0.06]);
+    // the torn hinge line along the open front: two bent tabs where the plate hung, a scorched lip, the paint stripe
+    p.add('hullDark', at(cbox(2.6, 0.1, 0.06, 0.01), 0, 2.12, -1.1), at(cbox(2.6, 0.05, 0.05, 0.01), 0, 0.08, -1.1));
+    for (const hx of [-0.7, 0.7]) p.add('steel', at(cbox(0.22, 0.05, 0.16, 0.01), hx, 2.08, -1.17, -0.7, 0, hx * 0.3));
+    // the plate itself, hung from its top corner (its centre of mass falls under the pivot), twisted against the side
+    {
+      const rot = new THREE.Euler(0, 1.4, -0.96), q = new THREE.Quaternion().setFromEuler(rot), c = new THREE.Vector3(-1.5, 0.95, -0.25);
+      p.add('hullDark', at(cbox(2.0, 1.4, 0.1, 0.03), c.x, c.y, c.z, rot.x, rot.y, rot.z));
+      p.add('robotWhite', at(cbox(1.6, 0.12, 0.02, 0.005), c.x, c.y, c.z, rot.x, rot.y, rot.z).translate(...new THREE.Vector3(0, 0.45, 0.06).applyQuaternion(q).toArray())); // its paint stripe
+      const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, bb]) => new THREE.Vector3(a! * 1.0, bb! * 0.7, 0).applyQuaternion(q).add(c));
+      const top = corners.reduce((m, v) => (v.y > m.y ? v : m));
+      p.add('chain', rod([top.x, top.y, top.z], [-1.34, 2.15, -1.05], 0.03, 6));
+    }
+    p.solid([0, -0.05, 0], [1.3, 0.1, 1.1]); p.solid([-1.3, 1.1, 0], [0.06, 1.1, 1.1]); p.solid([1.3, 1.1, 0], [0.06, 1.1, 1.1]); p.solid([0, 1.1, 1.1], [1.3, 1.1, 0.06]); p.solid([0, 2.2, 0], [1.3, 0.06, 1.1]);
     p.place(b, x, y, z, 0);
     for (const dx of [-1, 1]) b.geo('chain', rod([x + dx, y + 2.2, z], [TRACK.x + dx * 0.4, TRACK.y, z], 0.03, 6));
     D.pickups.push({ kind: 'health', pos: [x - 0.6, y + 0.5, z + 0.2], amount: 25 }, { kind: 'cells', pos: [x + 0.6, y + 0.5, z + 0.2], amount: 60, flag: 'S3' });

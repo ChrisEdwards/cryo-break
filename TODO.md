@@ -70,7 +70,7 @@
 - [x] In boss fights, the boss health bar used to be visible, but its not anymore.
 - [ ] REQUIRES DISCUSSION: Exterior reference for Aegis-9: generate a textured image of the whole station's outside with an image model (start from `docs/img/station-schematic.png` and `docs/STORY.md` Part 3), then turn it into a textured 3D model. Uses: the little model of the station in the player's quarters (Level 4), and modelling the hull levels (6 and 8).
 - [x] In foundry level, the stairway to the blue keycard has no landing platform. stairs go right of an onto the ground. Put a landing that the stairs attach to like any normal stairs.
-- [ ] There is some elevated secret room in the foundry level. Looks like a container you can jump in and get pickups. Onece inside, you can't get out. The opening looks big enough, but looks like it shrinks or the door moves closer as you approach so you can't exit. Had to actually restart to get unstuck. This is in the room with the long hall...not the ingot room.
+- [x] There is some elevated secret room in the foundry level. Looks like a container you can jump in and get pickups. Onece inside, you can't get out. The opening looks big enough, but looks like it shrinks or the door moves closer as you approach so you can't exit. Had to actually restart to get unstuck. This is in the room with the long hall...not the ingot room.
 - [ ] The secret room on the foundry level that you break the hiddn door to enter, shows an opening but its not wide enough to enter. You can get one pickup, but cant go in to get the shield.
 - [ ] When the titan pours lava, it holds the bucket behind itself and the lava pours THROUGH the titan. Needs fixed.
 - [ ] 
