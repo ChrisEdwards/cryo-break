@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen } from '../render/screens';
@@ -38,7 +39,7 @@ const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
 interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
-interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Mesh; collider: RAPIER.Collider; hp: number; broken: boolean }
+interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Object3D; collider: RAPIER.Collider; hp: number; broken: boolean }
 export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
 export interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
@@ -247,19 +248,46 @@ export class Game {
   addFract(def: LevelData['fracts'][0]) {
     const min = v3(def.min), max = v3(def.max), s = max.clone().sub(min), c = min.clone().add(max).multiplyScalar(0.5);
     if (def.kind === 'stack') ensureMaterials(this.mats, ['castIron3']);
+    if (def.chunks) ensureMaterials(this.mats, [...new Set(def.chunks.flat().map((p) => p.mat))]);
     const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : def.kind === 'stack' ? this.mats.castIron3 : this.mats.hullDark;
-    let mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), def.yaw ?? 0);
+    let mesh: THREE.Object3D;
     if (def.id === 'podGlass') {
       // the frosted window of your own pod, seen from inside: you have to break out through it
       this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y);
       mesh = this.podWindow.mesh;
-    } else mesh.position.copy(c);
+    } else if (def.chunks) {
+      // its own model: every chunk's parts merged per material (a few draw calls while it stands)
+      const grp = new THREE.Group(), by = new Map<string, THREE.BufferGeometry[]>();
+      for (const ch of def.chunks) for (const p of ch) { const l = by.get(p.mat) ?? []; l.push(p.g.index ? p.g.toNonIndexed() : p.g); by.set(p.mat, l); }
+      for (const [m, gs] of by) { const ms = new THREE.Mesh(mergeGeometries(gs, false)!, this.mats[m as keyof typeof this.mats] as THREE.Material); ms.castShadow = ms.receiveShadow = true; grp.add(ms); }
+      grp.position.copy(c); grp.quaternion.copy(q);
+      mesh = grp;
+    } else { mesh = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z), mat); mesh.position.copy(c); mesh.quaternion.copy(q); }
     this.scene.add(mesh);
-    const collider = this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5));
+    const collider = this.physics.addStaticBox(c, s.clone().multiplyScalar(0.5), def.yaw ? q : undefined);
     const f: Fract = { def, mesh, collider, hp: def.hp, broken: false };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => this.hitFract(f, d) });
     this.fracts.push(f);
     this.tagZone(mesh, c);
+  }
+  /** a fracturable with its own chunks comes apart chunk by chunk: each falls as one rigid piece, away from the shot */
+  private topple(f: Fract, d: DamageInfo) {
+    const c = f.mesh.position, q = f.mesh.quaternion, back = d.dir.clone().setY(0).normalize().negate();
+    for (const ch of f.def.chunks!) {
+      const gs = ch.map((p) => (p.g.index ? p.g.toNonIndexed() : p.g)), g = mergeGeometries(gs, true)!;
+      g.computeBoundingBox(); const bb = g.boundingBox!, mid = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3());
+      g.translate(-mid.x, -mid.y, -mid.z);
+      const m = new THREE.Mesh(g, ch.map((p) => this.mats[p.mat as keyof typeof this.mats] as THREE.Material)); m.castShadow = true;
+      m.position.copy(mid.applyQuaternion(q).add(c)); m.quaternion.copy(q);
+      // the higher it sat, the further it pitches out and the more it tips forward (about the wall's own axis);
+      // a little scatter so the wall doesn't fall as a sheet
+      const h = Math.max(0, m.position.y - (c.y - 1)) * 0.8;
+      const v = back.clone().multiplyScalar(rnd(1.4, 2.4) + h).add(new THREE.Vector3(rnd(-0.4, 0.4), rnd(0.2, 1.0), rnd(-0.4, 0.4)));
+      const tip = new THREE.Vector3(0, 1, 0).cross(back).multiplyScalar(-rnd(1.5, 3) - h).add(new THREE.Vector3(rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5)));
+      // the collider a touch inside the model: packed side by side (and into the jambs) full-size boxes wedge solid
+      this.fx.addDebris(m, size.clone().multiply(new THREE.Vector3(0.8, 0.94, 0.8)), v, rnd(22, 30), tip);
+    }
   }
   hitFract(f: Fract, d: DamageInfo) {
     if (f.broken) return;
@@ -285,9 +313,10 @@ export class Game {
       audio.play('cryo_break', { pos: c, volume: 0.7 });
       this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2); this.fx.frostCloud(c, 1.5);
     } else if (f.def.kind === 'stack') {
-      // a wall of stacked ingots comes down: heavy bars tumbling, dust
+      // a wall of stacked ingots comes down: heavy bars tumbling, dust; the thud of each bundle landing a beat later
       audio.play('impact_metal', { pos: c }); audio.play('land_heavy', { pos: c }); this.fx.addTrauma(0.25);
-      this.fx.shards(c, 26, this.mats.castIron3, 0.3, 4, Math.max(s.x, s.z) / 2);
+      if (f.def.chunks) { this.topple(f, d); for (const [t, k] of [[0.35, 0.9], [0.55, 1.1], [0.8, 0.8]] as const) this.after(t, () => { audio.play('land_heavy', { pos: c, pitch: k }); audio.play('impact_metal', { pos: c, pitch: k * 0.7, volume: 0.6 }); this.fx.addTrauma(0.12); }); }
+      else this.fx.shards(c, 26, this.mats.castIron3, 0.3, 4, Math.max(s.x, s.z) / 2);
       for (let i = 0; i < 14; i++) this.fx.smoke.spawn(c.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 0.5), rnd(-1, 1))), new THREE.Vector3(rnd(-1, 1), rnd(0, 1.5), rnd(-1, 1)), new THREE.Color(0.32, 0.3, 0.28), rnd(0.5, 1), rnd(1.5, 3), 0, 1.5, 1.2, 0.35);
     } else {
       audio.play('enemy_part_break', { pos: c }); audio.play('impact_metal', { pos: c });

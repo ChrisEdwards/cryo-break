@@ -160,10 +160,23 @@ export function buildGallery(b: LevelBuilder) {
   }
   // secret S1: an ingot stack bricking up a recess in the outer wall: shoot it down
   {
-    const o = arcPt(RO, 12), n = arcPt(RO + 1, 12);
-    D.fracts.push({ id: 'S1stack', min: [Math.min(o[0], n[0]) - 1.15, 1.5, Math.min(o[1], n[1]) - 0.5], max: [Math.max(o[0], n[0]) + 1.15, 4.1, Math.max(o[1], n[1]) + 0.2], kind: 'stack', hp: 60, secret: 'S1' });
+    // the wall: banded ingot bundles four across and three high, packed into the doorway. Each bundle sits a little off
+    // true; the top corner one is short, leaving a dark gap (with a glint of the lamp behind) for the curious
+    {
+      const [sx, sz] = arcPt(RO + 0.32, 12), H = 2.6, Wd = 2.48, Dp = 0.66;
+      let seed = 12; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+      const chunks: { mat: string; g: THREE.BufferGeometry }[][] = [];
+      for (let col = 0; col < 4; col++) for (let row = 0; row < 3; row++) {
+        const layers = col === 3 && row === 2 ? 3 : 6, bx = -Wd / 2 + 0.31 + col * 0.62, by = -H / 2 + row * 0.845;
+        const tw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 0.06);
+        chunks.push(bundle(layers).parts.map((pt) => ({ mat: pt.mat, g: b.prep(pt.g.clone().applyQuaternion(tw).translate(bx + r() * 0.03, by, r() * 0.05)) })));
+      }
+      // the stack's own yaw: its x along the wall (the arc's tangent at 12 degrees)
+      D.fracts.push({ id: 'S1stack', min: [sx - Wd / 2, 1.5, sz - Dp / 2], max: [sx + Wd / 2, 1.5 + H, sz + Dp / 2], yaw: (12 * Math.PI) / 180, kind: 'stack', hp: 60, secret: 'S1', chunks });
+    }
     const room: [number, number][] = [arcPt(RO + 0.5, 10.4), arcPt(RO + 4, 10.4), arcPt(RO + 4, 13.6), arcPt(RO + 0.5, 13.6)];
-    b.shell(room, 1.5, { wall: 'brick3', floor: 'checker2', ceil: 'hullDark', ceilAt: () => 4.3, open: [{ at: arcPt(RO + 0.5, 12), w: 2.4, h: 2.6 }], stains: 4 });
+    // concave: the ceiling is clipped to the room's (rotated) outline instead of its bounding box, which poked into the gallery
+    b.shell(room, 1.5, { wall: 'brick3', floor: 'checker2', ceil: 'hullDark', ceilAt: () => 4.3, open: [{ at: arcPt(RO + 0.5, 12), w: 2.4, h: 2.6 }], stains: 4, concave: true, res: 0.25 });
     const pc = P(RO + 2.4, 12, 1.5);
     D.pickups.push({ kind: 'overcharge', pos: [pc[0], 2.3, pc[2]], flag: 'S1' }, { kind: 'cells', pos: P(RO + 3, 11, 2.0), amount: 40 });
     const [tx0, tz0] = room[0]!, [tx1, tz1] = room[2]!;

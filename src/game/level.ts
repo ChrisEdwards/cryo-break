@@ -21,7 +21,14 @@ export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max:
 export type Card = 'cyan' | 'amber';
 export interface DoorDef { id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean }
 /** stack: a pile of cast ingots (breaks into ingots) */
-export interface FractDef { id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string }
+export interface FractDef {
+  id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string;
+  /** turn the box about its centre (min/max are then the box before turning) */
+  yaw?: number;
+  /** its own look instead of a plain box: chunks of parts in the box's frame (centre origin, before yaw), already UV'd
+   *  (LevelBuilder.prep). Drawn merged; when it breaks, each chunk falls as one rigid piece. */
+  chunks?: { mat: string; g: THREE.BufferGeometry }[][];
+}
 export interface PickupDef { kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string }
 /** hang: held up where it was placed (on a hook, in a vent) until its stage is released, then it drops */
 export interface SpawnDef { type: EnemyType; pos: V3; hang?: boolean; yaw?: number }
@@ -226,6 +233,8 @@ export class LevelBuilder {
   }
 
   /** world-space UVs (1 uv = 2 m) along the dominant normal axis */
+  /** a copy of g normalised and world-UV'd like level geometry, for meshes the Game builds itself (FractDef.chunks) */
+  prep(g: THREE.BufferGeometry) { const n = norm(g, 1); this.worldUV(n); return n; }
   private worldUV(g: THREE.BufferGeometry) {
     const p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv') as THREE.BufferAttribute;
     // non-indexed: pick the projection axis per triangle from its face normal, so bevelled faces don't smear
@@ -564,10 +573,17 @@ export class LevelBuilder {
       this.worldUV(g); this.push(mat, g);
       if (collide) this.physics.addStaticBox(c, new THREE.Vector3((s1 - s0) / 2, (yb - ya) / 2, (d1 - d0) / 2), q);
     };
-    const ops = (o.open ?? []).map((op) => {
-      let best = 0, bd = 1e9, bs = 0;
-      edges.forEach((e, i) => { const s = Math.max(0, Math.min(e.L, (op.at[0] - e.p[0]) * e.d[0] + (op.at[1] - e.p[1]) * e.d[1])); const px = e.p[0] + e.d[0] * s - op.at[0], pz = e.p[1] + e.d[1] * s - op.at[1]; const dd = Math.hypot(px, pz); if (dd < bd) { bd = dd; best = i; bs = s; } });
-      return { e: best, c: bs, w: op.w, h: op.h, y0: op.y0 ?? 0 };
+    // an opening cuts the nearest edge, and every nearly collinear neighbour it overlaps: on a faceted curve a facet
+    // corner can fall inside the doorway, and cutting one facet alone left the next one's wall (and rib) standing in it
+    const ops = (o.open ?? []).flatMap((op) => {
+      let best = 0, bd = 1e9;
+      edges.forEach((e, i) => { const s = Math.max(0, Math.min(e.L, (op.at[0] - e.p[0]) * e.d[0] + (op.at[1] - e.p[1]) * e.d[1])); const px = e.p[0] + e.d[0] * s - op.at[0], pz = e.p[1] + e.d[1] * s - op.at[1]; const dd = Math.hypot(px, pz); if (dd < bd) { bd = dd; best = i; } });
+      const eb = edges[best]!;
+      return edges.flatMap((e, i) => {
+        const s = (op.at[0] - e.p[0]) * e.d[0] + (op.at[1] - e.p[1]) * e.d[1], off = Math.abs((op.at[0] - e.p[0]) * e.n[0] + (op.at[1] - e.p[1]) * e.n[1]);
+        const hit = i === best || (e.d[0] * eb.d[0] + e.d[1] * eb.d[1] > 0.9 && off < 0.4 && s > -op.w / 2 && s < e.L + op.w / 2);
+        return hit ? [{ e: i, c: i === best ? Math.max(0, Math.min(e.L, s)) : s, w: op.w, h: op.h, y0: op.y0 ?? 0 }] : [];
+      });
     });
     const conduitY = Math.min(...edges.map((e) => Math.min(o.ceilAt(e.p[0] + e.n[0] * 0.3, e.p[1] + e.n[1] * 0.3), o.ceilAt(e.q[0] + e.n[0] * 0.3, e.q[1] + e.n[1] * 0.3)))) - 0.75;
     edges.forEach((e, i) => {
@@ -582,7 +598,7 @@ export class LevelBuilder {
       };
       let cur = -ext;
       for (const op of eo) {
-        const b0 = op.c - op.w / 2, b1 = op.c + op.w / 2, py0 = y0 + op.y0;
+        const b0 = Math.max(-ext, op.c - op.w / 2), b1 = Math.min(e.L + ext, op.c + op.w / 2), py0 = y0 + op.y0;
         piece(cur, b0, wy0, top); piece(b0, b1, py0 + op.h, top); if (py0 > wy0) piece(b0, b1, wy0, py0);
         cur = b1;
       }

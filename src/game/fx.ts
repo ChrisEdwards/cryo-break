@@ -296,14 +296,15 @@ export class FX {
     }
   }
 
-  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15) {
+  /** spin: angular velocity (default a random tumble, right for scrap; heavy things want a slow, deliberate one) */
+  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15, spin?: THREE.Vector3) {
     this.scene.add(mesh);
     const hx = Math.max(0.03, size.x / 2), hy = Math.max(0.03, size.y / 2), hz = Math.max(0.03, size.z / 2);
     const bd = RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(mesh.position.x, mesh.position.y, mesh.position.z)
       .setRotation({ x: mesh.quaternion.x, y: mesh.quaternion.y, z: mesh.quaternion.z, w: mesh.quaternion.w })
       .setLinvel(vel.x, vel.y, vel.z)
-      .setAngvel({ x: rnd(-12, 12), y: rnd(-12, 12), z: rnd(-12, 12) })
+      .setAngvel(spin ? { x: spin.x, y: spin.y, z: spin.z } : { x: rnd(-12, 12), y: rnd(-12, 12), z: rnd(-12, 12) })
       .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(vel.length() > 12);
     const body = this.physics.world.createRigidBody(bd);
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
