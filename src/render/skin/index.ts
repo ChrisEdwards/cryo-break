@@ -18,7 +18,8 @@ function tex(data: Uint8ClampedArray, S: number, srgb: boolean): THREE.DataTextu
 }
 
 /** paint every face of a packed atlas, age it, and upload the result */
-export function bakeSkin(atlas: SkinAtlas<SkinSpec>): SkinTextures {
+/** edge: the edge-wear band's width relative to the Titan's (small machines want less than 1) */
+export function bakeSkin(atlas: SkinAtlas<SkinSpec>, o: { edge?: number } = {}): SkinTextures {
   const t0 = performance.now(), S = atlas.size;
   const ctx = () => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); return x; };
   const L: Layers = { col: ctx(), hgt: ctx(), mat: ctx(), fx: ctx() };
@@ -33,7 +34,7 @@ export function bakeSkin(atlas: SkinAtlas<SkinSpec>): SkinTextures {
       px: f.px, py: f.py, pw: f.pw, ph: f.ph, w: f.w, h: f.h, edgeX: f.edgeX, edgeY: f.edgeY,
       kind: f.axis === '+y' ? 'top' : f.axis === '-y' ? 'under' : 'side',
       wear: f.spec.wear ?? fin.wear, dirt: f.spec.dirt ?? fin.dirt, rust: f.spec.rust ?? fin.rust,
-      grain: fin.grain, roughVar: fin.roughVar, primer: fin.primer, bare: fin.bare,
+      grain: fin.grain, roughVar: fin.roughVar, primer: fin.primer, bare: fin.bare, edge: o.edge,
     });
   }
   const read = (c: CanvasRenderingContext2D) => c.getImageData(0, 0, S, S).data;

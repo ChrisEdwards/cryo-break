@@ -5,6 +5,7 @@ import { buildScreen, type Screen } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
 import { ensureMaterials } from '../render/materials';
+import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
@@ -167,6 +168,9 @@ export class Game {
       if (kind === 'steam') for (let i = 0; i < 16; i++) this.fx.smoke.spawn(pos, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)).multiplyScalar(2.5), new THREE.Color(0.75, 0.8, 0.85), rnd(0.25, 0.5), rnd(1.2, 2.2), 0.1, 1.5, 1.2, 0.18);
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
+    // every robot this level fields wears a unique skin baked once a session: bake them now, not at a wave's first spawn
+    const fielded = new Set<string>([...this.level.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...this.level.dormant.map((d) => d.type)]);
+    for (const t of fielded) (ROBOT_SKINS as Record<string, { materials(): unknown } | undefined>)[t]?.materials();
     this.script.init?.();
     this.buildSpark();
     this.player = new Player(this);

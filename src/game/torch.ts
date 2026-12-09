@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { Bulwark, type DamageInfo } from './enemies';
 import type { Game } from './game';
-import { buildTorchTorso, type TorchRig } from '../render/robots-foundry';
+import type { TorchRig } from '../render/robots-foundry';
+import { ROBOT_SKINS } from '../render/robot-skins';
 import { Q_WORLD } from './physics';
 import { audio } from '../audio';
 
@@ -18,9 +19,8 @@ export class Torch extends Bulwark {
   tankHp = 30; venting = -1; armHp = 45; armOff = false; sweepHit = false; prevSide = 0; sweepDir = 1;
   blade: THREE.Mesh; cone: THREE.Mesh; bladeMat: THREE.MeshBasicMaterial; coneMat: THREE.MeshBasicMaterial;
   constructor(g: Game) {
-    let rig: TorchRig | null = null;
-    super(g, 110, 1, { paint: g.kit.white, torso: (t, m) => { rig = buildTorchTorso(t, m); return rig.tank; } });
-    this.rig = rig!;
+    super(g, 110, 1, { skin: ROBOT_SKINS.torch });
+    this.rig = (this.biped as typeof this.biped & { torch: TorchRig }).torch;
     this.frontShield = false; this.threat = 0.45; this.dropValue = 3;
     this.coneMat = new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     this.cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 10, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.25), this.coneMat);

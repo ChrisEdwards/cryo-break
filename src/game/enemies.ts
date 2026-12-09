@@ -7,7 +7,9 @@ import { audio } from '../audio';
 import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
-import { buildWasp, buildBulwarkLeg, buildBulwarkTorso, buildPrimeExtras, buildStriderHull, buildStriderSegment, type RobotMats } from '../render/robots';
+import type { RobotMats, BipedRig } from '../render/robots';
+import { ROBOT_SKINS } from '../render/robot-skins';
+import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan';
@@ -88,7 +90,9 @@ export abstract class Enemy {
     this.armorMat = frostify(paint ?? g.kit.armor) as THREE.MeshStandardMaterial;
     this.darkMat = frostify(frame ?? g.kit.dark) as THREE.MeshStandardMaterial;
     this.armorMat.emissive = new THREE.Color(0xffffff); this.armorMat.emissiveIntensity = 0;
-    energize(this.armorMat, this.energy, 1); energize(this.darkMat, this.energy, 0.4);
+    // the energy lattice (the state cue: blue passive, amber engaged, red alarm) over a skin painted for each piece:
+    // strong enough to read across a room, light enough that the markings show through it
+    energize(this.armorMat, this.energy, 0.7); energize(this.darkMat, this.energy, 0.3);
   }
   spawn(p: THREE.Vector3) {
     // one skinned mesh per shared material instead of one mesh per part: a robot costs a handful of draw calls
@@ -107,8 +111,8 @@ export abstract class Enemy {
     this.g.scene.add(this.root);
     this.root.traverse((o) => { o.castShadow = !o.userData.noShadow; });
   }
-  /** materials handed to the model builders */
-  get rm(): RobotMats { const k = this.g.kit; return { armor: this.armorMat, dark: this.darkMat, steel: k.steel, rubber: k.rubber, eye: this.eyeMat }; }
+  /** materials handed to the model builders: every robot wears a unique skin, so steel and rubber are painted in its frame half */
+  get rm(): RobotMats { return { armor: this.armorMat, dark: this.darkMat, steel: this.darkMat, rubber: this.darkMat, eye: this.eyeMat }; }
   get center() { return _v2.set(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
   get chest() { return new THREE.Vector3(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
 
@@ -244,8 +248,8 @@ export class Wasp extends Enemy {
   type = 'wasp' as const; radius = 0.45; halfH = 0; flying = true; centerY = 0;
   rotors: THREE.Object3D[] = []; nose: THREE.Mesh; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
   constructor(g: Game) {
-    super(g, 30);
-    const w = buildWasp(this.root, this.rm);
+    super(g, 30, ROBOT_SKINS.wasp.materials().paint, ROBOT_SKINS.wasp.materials().frame);
+    const w = ROBOT_SKINS.wasp.build(this.root, this.rm);
     this.rotors = w.rotors; this.nose = w.nose;
   }
   onFreeze() { this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
@@ -309,22 +313,20 @@ export class Wasp extends Enemy {
 let toldShieldBreak = false;
 export class Bulwark extends Enemy {
   type: EnemyType = 'bulwark'; radius = 0.6; halfH = 0.5; centerY = 1.1;
-  legs: THREE.Group[] = []; torso = new THREE.Group(); shield: THREE.Mesh; shieldUp = true; shieldDown = 0;
+  legs: THREE.Group[] = []; torso: THREE.Group; shield: THREE.Mesh; shieldUp = true; shieldDown = 0;
   shieldState = new ShieldState(T.bulwark.shieldHp); shieldFx: ShieldFx; frontShield = true;
   mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3(); walkPhase = 0;
   scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
   joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; gaitAmp = 0; drop = 0; idleT = rnd(0, 6);
-  /** torso: build a different upper body on the same legs (returns its glowing weak point); paint: armour livery */
-  constructor(g: Game, hp = 140, scale = 1, o: { torso?: (torso: THREE.Group, m: RobotMats) => THREE.Mesh; paint?: THREE.MeshStandardMaterial } = {}) {
-    super(g, hp, o.paint);
+  /** the legs, torso pivot and weak point, as built */
+  biped: BipedRig;
+  /** skin: which Bulwark-type robot this is (its body and its unique skin: the B-7 by default, Prime, the Torch) */
+  constructor(g: Game, hp = 140, scale = 1, o: { skin?: ModelSkin<BipedRig> } = {}) {
+    const skin = o.skin ?? ROBOT_SKINS.bulwark;
+    super(g, hp, skin.materials().paint, skin.materials().frame);
     this.scale = scale;
-    for (const side of [-1, 1]) {
-      const leg = new THREE.Group(); leg.position.set(side * 0.32, 1.0, 0);
-      this.joints.push(buildBulwarkLeg(leg, side, this.rm));
-      this.root.add(leg); this.legs.push(leg);
-    }
-    this.torso.position.y = 1.0; this.root.add(this.torso);
-    this.cell = o.torso ? o.torso(this.torso, this.rm) : buildBulwarkTorso(this.torso, this.rm, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xff7a1a, emissiveIntensity: 3, toneMapped: false }));
+    this.biped = skin.build(this.root, this.rm);
+    this.legs = this.biped.legs; this.joints = this.biped.joints; this.torso = this.biped.torso; this.cell = this.biped.cell;
     this.shield = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial());
     this.shieldFx = new ShieldFx(g, this.shield);
     this.shield.position.set(0, 0.6, 0.35); this.shield.userData.noDebris = true; this.torso.add(this.shield);
@@ -501,22 +503,14 @@ export class Bulwark extends Enemy {
 export class Strider extends Enemy {
   type = 'strider' as const; radius = 0.55; halfH = 0.5; centerY = 1.8;
   legs: { hip: THREE.Object3D; upper: THREE.Object3D; lower: THREE.Object3D; knee: THREE.Mesh; foot: THREE.Vector3; angle: number }[] = [];
-  hull = new THREE.Group(); lens: THREE.Mesh; laser: THREE.Mesh; aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
+  hull: THREE.Group; lens: THREE.Mesh; laser: THREE.Mesh; aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
   laserMat = new THREE.MeshBasicMaterial({ color: 0xff2b3a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   constructor(g: Game) {
-    super(g, 90);
-    this.hull.position.y = 2.0; this.root.add(this.hull);
-    const angles = [0, 1, 2].map((i) => (i / 3) * Math.PI * 2 + Math.PI / 3);
-    buildStriderHull(this.hull, this.rm, angles);
+    super(g, 90, ROBOT_SKINS.strider.materials().paint, ROBOT_SKINS.strider.materials().frame);
+    const rig = ROBOT_SKINS.strider.build(this.root, this.rm);
+    this.hull = rig.hull;
     this.lens = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), this.eyeMat); this.lens.position.set(0, 0.25, -0.76); this.hull.add(this.lens);
-    for (const angle of angles) {
-      const hip = new THREE.Object3D(); this.root.add(hip);
-      const upper = buildStriderSegment(false, this.rm, 1.4), lower = buildStriderSegment(true, this.rm, 1.6);
-      const knee = new THREE.Mesh(sphere(0.12, 12, 10), this.g.kit.steel);
-      knee.userData.noMerge = true; // moved every frame by the IK, not by a parent bone
-      this.root.add(upper, lower, knee);
-      this.legs.push({ hip, upper, lower, knee, foot: new THREE.Vector3(), angle });
-    }
+    for (const l of rig.legs) this.legs.push({ ...l, foot: new THREE.Vector3() });
     this.laser = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6, 1, true), this.laserMat);
     this.laser.userData.noDebris = true; this.laser.visible = false;
     g.scene.add(this.laser);
@@ -635,10 +629,9 @@ export class Prime extends Bulwark {
   segs: { mesh: THREE.Mesh; hp: number; collider: RAPIER.Collider; body: RAPIER.RigidBody }[] = [];
   ring: THREE.Mesh | null = null; ringR = 0; slamWind = -1; phaseN = 1; spin = 0;
   constructor(g: Game) {
-    super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75);
+    super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75, { skin: ROBOT_SKINS.prime });
     this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
     this.boss = true;
-    buildPrimeExtras(this.torso, this.rm, this.cell.material as THREE.Material);
   }
   bossBar(): BossBar {
     const up = this.segs.filter((s) => s.hp > 0).length;

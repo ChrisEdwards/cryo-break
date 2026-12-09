@@ -30,6 +30,8 @@ export interface WeatherFace {
   /** relief noise of the finish (sand-cast pitting, orange peel) and its roughness variation */
   grain: number; roughVar: number;
   primer: RGB; bare: RGB;
+  /** the edge-wear band's width relative to the Titan's (3.5-8.5 cm): small machines chip in a narrower band */
+  edge?: number;
 }
 
 const GRIME: RGB = [0.07, 0.062, 0.052], DUST: RGB = [0.36, 0.33, 0.29], RUST: RGB = [0.34, 0.16, 0.07], SOOT: RGB = [0.03, 0.028, 0.026];
@@ -88,7 +90,7 @@ export function weather(S: number, L: SkinLayers, faces: WeatherFace[], density:
           drip = runG[col]! * smooth(0.38, 0.72, streak(x, y)); oil = runO[col]! * smooth(0.25, 0.6, streak(S - 1 - x, y));
         } else oil = oilSrc;
         // ---- wear: edges first, then raised detail, broken up by chip noise
-        const edgeT = 1 - smooth(0, 0.035 + 0.05 * nm, edge);
+        const edgeT = 1 - smooth(0, (0.035 + 0.05 * nm) * (f.edge ?? 1), edge);
         // patchy, never a continuous rim: chips cluster where the blotch noise is high (where it took its knocks)
         const wv = edgeT * (0.3 + 0.8 * nh) * (0.45 + 1.1 * nm) + Math.max(0, curv) * 7 * (0.5 + nm) + bump * 1.2 + (nh - 0.5) * 0.75 + (nm - 0.5) * 0.45;
         const thr = 1.2 - f.wear * 0.8;

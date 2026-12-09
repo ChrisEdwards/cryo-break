@@ -5,6 +5,7 @@ import { project, SkinAtlas, GUTTER, type MapSpec } from '../src/render/skin/atl
 import { weather, type WeatherFace } from '../src/render/skin/weather';
 import { cbox, cyl } from '../src/render/models';
 import { titanAtlas, buildTitan } from '../src/render/titan';
+import { ROBOT_SKINS } from '../src/render/robot-skins';
 
 describe('projection', () => {
   it("maps a box's front face upright as seen from the front (its +x edge on the image's left)", () => {
@@ -85,5 +86,31 @@ describe('weathering', () => {
     let below = 0, above = 0;
     for (let x = 30; x < 34; x++) { below += at(px, x, 20, 1); above += at(px, x, 4, 1); }
     expect(below).toBeLessThan(above * 0.8);
+  });
+});
+
+describe('the robots\' unique skins', () => {
+  for (const [name, skin] of Object.entries(ROBOT_SKINS)) describe(name, () => {
+    const A = skin.layout();
+    it('fits every face at a close-up density (≥ 200 px/m: these are seen from a metre away)', () => { expect(A.density).toBeGreaterThan(200); });
+    it('never overlaps two faces, gutters included', () => {
+      const rects = [...new Set(A.faces)].map((f) => [f.px - GUTTER, f.py - GUTTER, f.px + f.pw + GUTTER, f.py + f.ph + GUTTER]);
+      for (const r of rects) { expect(r[0]).toBeGreaterThanOrEqual(0); expect(r[1]).toBeGreaterThanOrEqual(0); expect(r[2]).toBeLessThanOrEqual(A.size); expect(r[3]).toBeLessThanOrEqual(A.size); }
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i]!, b = rects[j]!;
+        expect(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], `faces ${i} and ${j} overlap`).toBe(false);
+      }
+    });
+    it('builds the same UVs for every instance, all inside the atlas', () => {
+      const paint = new THREE.MeshStandardMaterial(), frame = new THREE.MeshStandardMaterial();
+      const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye: new THREE.MeshStandardMaterial() };
+      const uvs = () => { const r = new THREE.Group(); skin.build(r, mats); const out: number[] = []; r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material === paint || m.material === frame)) out.push(...(m.geometry.getAttribute('uv').array as Float32Array)); }); return out; };
+      const a = uvs(), b = uvs();
+      expect(a.length).toBeGreaterThan(100); expect(a).toEqual(b);
+      for (const u of a) { expect(u).toBeGreaterThanOrEqual(0); expect(u).toBeLessThanOrEqual(1); }
+      // no piece was left unmapped (a zero UV block would sample the atlas corner)
+      let zeros = 0; for (let i = 0; i < a.length; i += 2) if (a[i] === 0 && a[i + 1] === 0) zeros++;
+      expect(zeros / (a.length / 2)).toBeLessThan(0.01);
+    });
   });
 });

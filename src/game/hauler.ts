@@ -7,7 +7,8 @@ import { Enemy, type DamageInfo } from './enemies';
 import { Q_SHOT_ENEMY, Q_WORLD } from './physics';
 import type { Game } from './game';
 import { audio } from '../audio';
-import { buildHauler, type HaulerRig } from '../render/robots-foundry';
+import type { HaulerRig } from '../render/robots-foundry';
+import { ROBOT_SKINS } from '../render/robot-skins';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const GRAV = 20, POOL_LIFE = 4, PLATE_LIFE = 14, BURN_DPS = 16;
@@ -181,9 +182,9 @@ export class Hauler extends Enemy {
   mountHp = 70; spilled = false; burn = 0; burnTick = 0;
   private target = new THREE.Vector3(); private mark: THREE.Object3D | null = null; private speed = 0; private trackT = 0; private smokeT = 0; private strafe = Math.random() < 0.5 ? 1 : -1; private lunged = false;
   constructor(g: Game) {
-    super(g, 260, g.kit.white);
+    super(g, 260, ROBOT_SKINS.hauler.materials().paint, ROBOT_SKINS.hauler.materials().frame);
     this.threat = 0.7; this.dropValue = 6;
-    this.rig = buildHauler(this.root, this.rm);
+    this.rig = ROBOT_SKINS.hauler.build(this.root, this.rm);
     // the heat over the open crucible: you can't see into it from the floor, so the air above it glows
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xff8a30, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     this.glow.position.set(0, 0.55, 0); this.glow.scale.setScalar(1.4); this.rig.crucible.add(this.glow);

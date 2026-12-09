@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { Enemy, type DamageInfo } from './enemies';
 import type { Game } from './game';
-import { buildCrawler, type CrawlerRig } from '../render/robots-foundry';
+import type { CrawlerRig } from '../render/robots-foundry';
+import { ROBOT_SKINS } from '../render/robot-skins';
 import { audio } from '../audio';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -17,9 +18,9 @@ export class Crawler extends Enemy {
   rig: CrawlerRig; mode: 'skitter' | 'crouch' | 'leap' | 'latched' | 'recover' | 'burst' = 'skitter'; mt = 0;
   walk = rnd(0, 6); legHp = 12; crippled = false; ranged = false; shots = 0; air = false;
   constructor(g: Game) {
-    super(g, 22, g.kit.white);
+    super(g, 22, ROBOT_SKINS.crawler.materials().paint, ROBOT_SKINS.crawler.materials().frame);
     this.threat = 0.12; this.dropValue = 0.7;
-    this.rig = buildCrawler(this.root, this.rm);
+    this.rig = ROBOT_SKINS.crawler.build(this.root, this.rm);
     this.cooldown = rnd(0.5, 2);
   }
   /** dormant on the ceiling, upside down under a vent, legs folded: a dim blue eye you might notice */

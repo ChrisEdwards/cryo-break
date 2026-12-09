@@ -5,20 +5,21 @@ description: Give a model (robot, prop, hero machine) its own generated per-piec
 
 # Unique skins
 
-A model gets ONE atlas in which every piece owns a region, painted in code for that piece. Reference: the Foundry Titan (`src/render/titan.ts` geometry, `src/render/titan-skin.ts` art).
+A model gets ONE atlas in which every piece owns a region, painted in code for that piece. References: the Foundry Titan (`src/render/titan.ts`, `titan-skin.ts`); every enemy robot (`robots.ts` / `robots-foundry.ts` geometry, `robots-skin.ts` / `robots-foundry-skin.ts` art, `robot-skins.ts` registry).
 
 ## Engine (`src/render/skin/`)
 - `atlas.ts` — `SkinAtlas`: projects each piece in its own frame (`box` / `wrap` round an axis / `native` uv for tubes), skyline-packs all faces at one density, writes UVs. Two passes: `measure(build)` then `build(fn)`, same piece calls in the same order.
 - `paint.ts` — `FacePaint`: draws one face in metres (origin top-left, y DOWN, as seen from outside, upright) into 4 layers: col, hgt (relief), mat (rough/metal/painted), fx (heat/soot/oil). Helpers named for real parts: `seam panel bolt(s) rivet weld grille hazard text plate warn gauge tag arrow scratches scuff dent heat soot oil scorch spatter braid brushed`.
 - `weather.ts` — pure: chips paint → primer → bare metal on real edges and raised detail, gravity grime/rust streaks from seams and bolts, oil runs (glossy), dust on tops, cavity AO, temper colours, soot. Outputs albedo/normal/ORM.
-- `index.ts` — `bakeSkin(atlas)` → textures; `skinMaterial()`.
+- `index.ts` — `bakeSkin(atlas, {edge})` → textures; `skinMaterial()`.
+- `model.ts` — `ModelSkin(name, size, builder, {edge})`: layout from the builder, `build(root, mats)`, `materials()` baked once (plain stand-ins in node). Builders call `P(g, spec)`; `measuring()` says don't cache geometry. `marks.ts` — shared station marks.
 
 ## Recipe
-1. `const SKIN = new SkinAtlas<SkinSpec>(3072); const P = (g, s) => SKIN.piece(g, s);`
+1. Register `new ModelSkin('name', 1024-2048, buildX, { edge })` in `robot-skins.ts` (or a SkinAtlas by hand, as the Titan).
 2. Wrap every piece BEFORE placing it: `at(P(cbox(...), XS.part()), x, y, z)`. Pieces already placed (`rod()`): pass `axis` for `wrap`.
 3. Art in `<model>-skin.ts`: finishes (enamel, frame, cast, steel, chrome, rubber, braid) + one spec per part with a `decal(p)` that switches on `p.axis` (`-z` = front; `±x` outer side depends on the side `s`; wrap faces: front at `p.front`).
-4. `<model>Atlas()` = measure once (dummy materials); `<model>Skin()` = bake once per session, cached; the builder uses only the layout (tests run in node, no DOM).
-5. Enemy: pass the skin materials as `paint` and `frame` to `Enemy`'s constructor (it frostifies/energizes clones). Large robots: turn `userData.uEAmt` down (the 10 cm energy lattice hides the skin).
+4. Scale before mapping (`P(S(g, [sx,sy,sz]), spec)`), rotate/place after: the skin isn't stretched.
+5. Enemy: `super(g, hp, skin.materials().paint, .frame)`, then `skin.build(this.root, this.rm)` (rm routes steel/rubber to the frame half). `Game` bakes the level's fielded types at load. Large robots: turn `userData.uEAmt` down.
 
 ## Budget and options
 - Aim for ≥ 120 px/m (test it). Log faces / density / bake ms. Titan: 440 faces, 148 px/m, ~0.9 s at 3072.
@@ -38,3 +39,6 @@ A model gets ONE atlas in which every piece owns a region, painted in code for t
 - Hidden faces waste ~20% of the atlas: measure where the area goes before raising the atlas size.
 - Text goes through `p.text` (it resets to pixel space): tiny metre-sized font sizes render badly.
 - Never put HALCYON's name on its machines: use station/maker marks (AEGIS-9, HEAVY WORKS, model numbers).
+- Small machines: pass `edge` < 1 (crawler 0.25, wasp 0.3, bipeds ~0.45) or the 3.5-8.5 cm edge-wear band swallows whole parts (camo blotches).
+- Wrap strips of domed lathes: only the steep band is on the side face (the rest maps to the ±y caps): paint labels inside it.
+- Check what other meshes cover (keels, grilles, vents, ab plates): put the art in the strips left visible.

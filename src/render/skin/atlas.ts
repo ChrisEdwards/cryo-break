@@ -122,6 +122,8 @@ export class SkinAtlas<S extends MapSpec> {
   density = 0;
   constructor(public size = 2048) {}
   get packed() { return this.density > 0; }
+  /** a measuring build is running (pieces get no UVs yet: nothing built now may be cached) */
+  get measuring() { return this.mode === 'measure'; }
 
   /** measure pass: run the build, then fit the faces into the atlas */
   measure(build: () => void) {

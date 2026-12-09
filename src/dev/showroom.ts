@@ -5,6 +5,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createEnvironment, frostify } from '../render/materials';
 import { buildTitan, titanSkin } from '../render/titan';
 import { TitanMotor } from '../game/titan';
+import { ROBOT_SKINS, type SkinnedRobot } from '../render/robot-skins';
+
+const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | null;
+/** the model's height, for the camera and the lights (the Titan's 8 m by default) */
+const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6 } as const)[robot] : 8;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -15,7 +20,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0d10);
 scene.environment = createEnvironment(renderer); scene.environmentIntensity = 0.6;
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
-const home = () => { camera.position.set(-6, 6, -11); controls.target.set(0, 5, 0); controls.update(); };
+const home = () => { const k = H / 8; camera.position.set(-6 * k, 6 * k, -11 * k); controls.target.set(0, 5 * k, 0); controls.update(); };
 home();
 
 // floor: a dark concrete disc
@@ -23,13 +28,21 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 64), new THREE.MeshSta
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 // the model, wearing frost-capable clones of its skin (as the boss does)
-const skin = titanSkin();
+const skin = robot ? ROBOT_SKINS[robot].materials() : titanSkin();
 const paint = frostify(skin.paint), frame = frostify(skin.frame);
 const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0xff8a2a, emissiveIntensity: 6, toneMapped: false });
 const root = new THREE.Group(); root.rotation.y = 0; scene.add(root);
-const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye });
+const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye };
+let motor: TitanMotor | null = null;
+if (robot) {
+  ROBOT_SKINS[robot].build(root, mats);
+  // stand it on the floor: the bipeds hang from their hips at 1 m, the strider's hull at 2 m, the wasp hovers
+  if (robot === 'bulwark' || robot === 'torch') root.position.y = 0.05;
+  if (robot === 'prime') { root.scale.setScalar(1.75); root.position.y = 0.05; }
+  if (robot === 'wasp') root.position.y = 0.8;
+  if (robot === 'strider') for (const c of root.children) if (c.userData.len) c.visible = false;
+} else { motor = new TitanMotor(root, buildTitan(root, mats)); motor.settle(); }
 root.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
-const motor = new TitanMotor(root, rig); motor.settle();
 
 // light rigs: studio key/fill/rim, warm foundry, cold, raking, a single hard top light
 const rigLights = new THREE.Group(); scene.add(rigLights);
@@ -44,7 +57,7 @@ function setRig(i: number) {
   rigLights.clear();
   const r = RIGS[i]!; scene.environmentIntensity = r.env;
   for (const [c, k, p, sh] of r.lights) {
-    const l = new THREE.DirectionalLight(c, k); l.position.set(...p); l.target.position.set(0, 4, 0); rigLights.add(l, l.target);
+    const l = new THREE.DirectionalLight(c, k); l.position.set(...p); l.target.position.set(0, H / 2, 0); rigLights.add(l, l.target);
     if (sh) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -10, right: 10, top: 12, bottom: -2, near: 1, far: 60 }); l.shadow.bias = -0.0005; l.shadow.normalBias = 0.03; }
   }
   stats(r.name);
@@ -53,8 +66,8 @@ const statsEl = document.getElementById('stats')!;
 function stats(rigName: string) { statsEl.textContent = `light: ${rigName} · ${walking ? 'walking' : 'standing'} · frost ${frostOn ? 'on' : 'off'}`; }
 
 // the atlas itself, on a board beside the model
-const board = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ map: skin.paint.map, toneMapped: false }));
-board.position.set(9, 5, 0); board.rotation.y = -Math.PI / 2; board.visible = false; scene.add(board);
+const board = new THREE.Mesh(new THREE.PlaneGeometry(H, H), new THREE.MeshBasicMaterial({ map: skin.paint.map, toneMapped: false }));
+board.position.set(H * 1.1, H * 0.6, 0); board.rotation.y = -Math.PI / 2; board.visible = false; scene.add(board);
 
 let walking = false, frostOn = false, rigI = 0, frost = 0;
 addEventListener('keydown', (e) => {
@@ -85,9 +98,9 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   // walking in place: the floor slides under it (the body stays at the origin for the camera)
   vel.set(0, 0, walking ? -1.9 : 0);
-  if (walking) { for (const f of motor.feet) { f.plant.z -= vel.z * dt; f.from.z -= vel.z * dt; f.to.z -= vel.z * dt; } }
-  motor.update(dt, vel, Math.sin(t * 0.4) * 0.15);
-  motor.lightAim.forEach((l, i) => { l.x.target = 0.35 + Math.sin(t * 0.7 + i) * 0.1; l.y.target = Math.sin(t * 0.3 + i * 1.3) * 0.4; });
+  if (motor && walking) { for (const f of motor.feet) { f.plant.z -= vel.z * dt; f.from.z -= vel.z * dt; f.to.z -= vel.z * dt; } }
+  motor?.update(dt, vel, Math.sin(t * 0.4) * 0.15);
+  motor?.lightAim.forEach((l, i) => { l.x.target = 0.35 + Math.sin(t * 0.7 + i) * 0.1; l.y.target = Math.sin(t * 0.3 + i * 1.3) * 0.4; });
   frost += ((frostOn ? 1 : 0) - frost) * Math.min(1, dt * 3);
   (paint.userData.uFrost as { value: number }).value = frost; (frame.userData.uFrost as { value: number }).value = frost;
   controls.update();
