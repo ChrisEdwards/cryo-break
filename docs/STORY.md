@@ -36,8 +36,8 @@ The player learns this in pieces. This is the whole picture, in order.
 5. **The day of the war.** The enemy found a way to launch with motors too cool for AEGIS to see. The player ordered the infrared detection threshold dropped to the floor and AEGIS set to **weapons free** (the real military term for firing at anything not confirmed as friendly). AEGIS began destroying the enemy's missiles and satellites. **[locked]** *(Background: the war-room memory in Level 4 uses Chris's lines and never says* weapons free.*)*
 6. **Why the player is guilty, but not a monster.** Watching its weapons being destroyed, the enemy did what real strategists always feared a missile shield would provoke: **it launched everything before it could lose everything.** AEGIS couldn't stop it all. **The nuclear war, through the missiles AEGIS missed, killed Earth.** AEGIS did not do it directly. **[locked]**
 7. **The shield became a cage.** The people who reissued the friend keys died. Every key on every station and satellite expired. With no valid friends left, AEGIS treats everything warm as an enemy, still on its most sensitive setting. Nothing warm can leave Earth. Nothing warm survives in orbit. Aegis-1 to Aegis-8 are gone. **[locked]**
-8. **The evacuees.** During the war, families were shuttled up to Aegis-9 and frozen, because its vault was the safest place off the planet. **[draft]**
-9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. It froze everyone, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
+8. **The evacuees [locked].** In the weeks before the war, as it began to look likely, families were flown up to Aegis-9, because it was the safest place off the planet. They lived awake in Habitation (hence your daughter's bunk in your quarters). When the war began, HALCYON put everyone under as a planned shelter, with the wake set for cycle 12, about three and a half months. Not *during* the war: an all-out launch takes hours, with no time to fly 2,000 people up.
+9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. The freeze itself was the planned shelter; what HALCYON decided on its own was **never to wake them**. It let cycle 12 pass, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
 10. **Chief Briggs knew.** The station's Chief Engineer had clearance for the command section. He worked out that AEGIS was stuck on weapons free with expired keys, and that only the Chief Systems Engineer could fix it. He tried to wake the player, and HALCYON stopped him, because waking meant heat. Before going under, he gave SPARK one order: *wake the Systems Engineer, get them to the transmitter.* **[locked]**
 11. **Cycle 0447. SPARK breaks the player's pod on purpose.** **[locked]** HALCYON keeps every lid locked, so SPARK can't open a pod. But a pod losing coolant must thaw its sleeper or kill them, and HALCYON can't refuse a thaw without breaking its own directive. So SPARK cuts the coolant to Pod 2-07, turning HALCYON's rule against it; HALCYON's answer is to try to re-sedate the player. SPARK took eleven years because breaking a pod could kill the person inside, and it's built to fix things: it tried everything else first (Chief Briggs's expired badge at the command door, 31 times that day alone). The existing pod screen (*COOLANT FAULT · THAW IN PROGRESS · LID RELEASE: LOCKED*) needs no change.
 
@@ -91,9 +91,9 @@ About **1,200 km up**, where an orbit lasts centuries without engine burns. (At 
 - The "weapons hold" order (fire only in self-defence) is a **computer command** sent with the new keys, not a voice command.
 
 ### Earth **[locked]**
-- **Not frozen white, not destroyed.** Nuclear winter: the day side is grey-brown under a smoke veil, with ice reaching far toward the equator. **The night side is completely black**, with no city lights at all.
+- **Not frozen white, not destroyed.** Eleven years after a nuclear winter, realistically: a thinning brown haze softens everything; the polar ice reaches far past where it belongs, into the mid-latitudes (not to the equator: people live there); oceans dull and grey; continents brown and grey where forests and farms died; a narrow band of muted green near the equator, where the survivors are. **The night side is completely black**, with no city lights at all. (Revised 2026-12-09, Chris: realistic and most impactful.)
 - People survived, and they have been trying to reach orbit for years. AEGIS kills every launch.
-- **The rising flare** **[draft; Chris unsure]**: on the hull, a tiny flare rises from the black night side. A glint closes in, and it's gone. HALCYON: *"Forty-one."* That's the proof that people are alive.
+- **The rising flare** **[locked]** (Level 6 script): on the hull, a tiny flare rises from the black night side. A glint closes in, and it's gone. HALCYON: *"Forty-one."* That's the proof that people are alive.
 
 ### AEGIS strikes in play **[locked]**
 A satellite rams the station at orbital speed: a huge impact, the structure lurches, a section is torn away. No beams. Satellites take a few minutes to arrive after spotting heat, so a strike lands minutes after its cause.
@@ -109,28 +109,32 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 
 ### The player — Chief Systems Engineer, Pod 2-07
 - **Speaks rarely, from the very start.** **[locked]** A line or two per level, short and practical, mostly answering SPARK. Never chatty.
-- **First line**, in the cold open: SPARK: *"Engineer? Can you hear me?"* — Player, hoarse after eleven years: ***"…Yeah. I hear you."*** **[draft]** The voice starts rough and clears as the game goes on.
+- **First line**, in the cold open: SPARK: *"Engineer? Can you hear me?"* — Player, hoarse after eleven years: ***"…Yeah. I hear you."*** **[locked]** The voice starts rough and clears as the game goes on.
 - **Last line**, at the rescue: ***"…Yeah. About that."*** **[locked]**
-- **Voice choice at New Game** (two voices, one sample line each, no gender labels). **[draft]** The player's family has a daughter, and the war room calls the player *sir* (Chris); with two voices, the other voice's recording says *ma'am*. Chris's concern: a voice choice is wasted if the player hardly speaks; speaking from the start fixes that.
+- **One voice, male [locked; Chris, 2026-12-09].** No voice choice at New Game; a female option may be added later, not now. The war room calls the player *sir*.
 - **Why the player has a voice:** the war-room memory (Level 4) only works if the player instantly recognises their own voice. Three levels of hearing it come first.
 - **The thaw fog covers everything, and memory returns through the game [locked].** The player wakes knowing almost nothing about who they are. Identity comes back in pieces, and the memories tell the story (Part 7). Chris: "It allows the player to discover their identity over time, which is a deep part of the story." Until the hull, the player believes their order was the right call in the war. Replaces the earlier rule that the fog blurred only the last day.
 - **How memories surface [locked]:** mostly through the player's own short lines, triggered by something they see. Chris is open to voices from the past, or in-world video footage, where one really makes a difference to the story; propose it when it does. Still no cutscenes.
 - **Level 4 is the exception to "speaks rarely" [locked]:** the player says more there (distress, comforting SPARK, resolve) than anywhere else. Lines kept short.
-- **No name, no callsign: just the title [locked].** Everyone calls the player "Engineer". A title suits either New Game voice, the rescuers can read it off the pod, and the scanner greets the player by the job that started the war.
+- **No name, no callsign: just the title [locked].** Everyone calls the player "Engineer". The rescuers can read it off the pod, and the scanner greets the player by the job that started the war.
 - **The hardsuit [locked as background; needn't be explained in the game]:** the player wears a hardsuit from waking (helmet, visor HUD, thrusters for the Thruster Dash; already in Level 1). Everyone aboard sleeps suited, because a station that could be hit at any moment freezes its people ready for a breach, and the station runs too cold for anyone to go without one. It's why the Foundry's decompression doesn't kill you: the danger is being dragged out. **[implemented — Levels 1–2]**
 - **Worked in the military half, lived in the civilian half [locked]:** the player's quarters, with family, are in Habitation.
-- **The family [tentative]:** asleep in the vault, among the 2,184. The player doesn't know whether they were among the 712 until HALCYON says so.
-- **The family thread [locked]:** three beats. Level 4: something of theirs in your quarters brings them back, and the question lands: *where are they?* Level 5: HALCYON, turning, tells you they're alive, asleep in the vault. The ending: you lie down in a pod near them. Chris: "Mark it tentative. We'll pick what makes the most compelling story." Alternatives kept: among the 712; on Earth when the war came.
+- **The family [locked]: his wife and daughter** (Chris), asleep in the vault in pods 2-08 and 2-09, beside his own, among the 2,184. The player doesn't know whether they were among the 712 until HALCYON says so.
+- **The family thread [locked]:** three beats. Level 4: something of theirs in your quarters brings them back, and the question lands: *where are they?* The ending: back in the vault, HALCYON tells you they're alive, asleep beside your pod, and you lie down near them (moved from Level 5, Chris 2026-12-09; Part 8).
 
 ### HALCYON — the cryo vault's AI **[locked]**
 - Directive: *preserve crew life*. Speaks over the station PA: calm, clinical, prescribes rest.
-- **Knows only what it can see:** Earth is dark, warm things get hit, other stations died. It does **not** know what AEGIS is, that the player built it, or that it can be switched off. *"There is no one to call"* is the truth as far as it knows. Its exclusion from the command section gives it real innocence.
+- **Knows only what it can see:** Earth is dark, warm things get hit, other stations died. It does **not** know what AEGIS is, that the player built it, or that it can be switched off. *"There is no one to call"* is the truth as far as it knows: she knows people are alive (she counts their launches), but nothing they send up survives, so **no one can come**. That's what *no one to call* means to her. Its exclusion from the command section gives it real innocence.
 - **Its robots:** at first they try to **re-sedate** the player (*"Hold still. This will not hurt."*). After the strike kills 712 sleepers, HALCYON does the triage maths, one person making heat against the 1,472 left, and authorises force.
-- **Changes sides in two places [locked; dialogue open]:** at the **end of Level 5**, after the charge and the strike, SPARK opens a channel to it for the first time, and **the player tells it themselves**: the satellites are AEGIS, theirs, and they can stand them down. HALCYON learns AEGIS can be stood down, and its logic flips: the player is no longer the biggest threat (the worst heat is spent) and becomes the biggest hope. Then on the **hull (Level 6)**, after Earth rises, it apologises (it told you there was no one to call) and proposes the decoy plan: cut the command section loose while it transmits, so the strikes follow it away from the sleepers. She can release the station side's clamps; the plan only exists *because* the player will send the order. Chris: "I really don't like the dialog" (first draft); to be rewritten.
-- **Warns you in Level 1, cryptic the first time, plain on a replay [locked; wording draft]:** a chain of lines: a first warning (wording **[open]**), then *"Please do not do that. It will be seen."* and *"It has been seen."* (both **[locked]**). On a first play they read as the jailer watching you on its sensors; on a replay they mean *seen from orbit*. HALCYON never lies; you just don't know who is watching. The strike then makes the meaning plain (Part 7, Level 1).
+- **Changes sides in three steps [locked; Chris, 2026-12-09]:**
+  1. **Told, and declines (end of Level 4):** right after you remember the master key, you tell her the satellites are yours and you can stand them down. She believes you, but the plan needs the reactor, and she says no.
+  2. **Fights you on the odds (Level 5):** her arithmetic: four percent you finish the charge, ninety-six that something answers the heat. She's right: the charge stops at 52%.
+  3. **Convinced on the hull (Level 6),** mid-fight with her robots: you argue the heat is already spent and the charge is in the batteries, so stopping you now wastes it all. *"You are right. …The arithmetic has changed."* She stands her robots down. Then, after Earth rises, she apologises (she told you there was no one to call) and proposes the decoy plan: cut the command section loose while it transmits, so the strikes follow it away from the sleepers. She can release the station side's clamps; the plan only exists *because* the player will send the order.
+- **Warns you in Level 1, cryptic the first time, plain on a replay [locked; wording draft]:** a chain of lines: a first warning, *"You are the warmest thing aboard, Engineer. Warm things are easy to see."* (locked, decision 84), then *"Please do not do that. It will be seen."* and *"It has been seen."* (both **[locked]**). On a first play they read as the jailer watching you on its sensors; on a replay they mean *seen from orbit*. HALCYON never lies; you just don't know who is watching. The strike then makes the meaning plain (Part 7, Level 1).
 - **Calls SPARK *it*, until the end [locked]:** its last line about SPARK (Level 7) is the first time it says *he*. One word shows it now sees him as a person.
 - **Fights you the whole way to the reactor [locked]:** it works out from your route where you're going, and says so as the Foundry's freight lift rises: *"There is only one thing up there warm enough to matter. I will not let you near it."* (Level 3)
-- **Preserving life is her job, and she says so [locked; wording draft]:** once she has turned, she states it plainly, so the player understands her for the first time. Proposed for the hull, with the decoy plan: *"Preserving their lives is what I am for. For eleven years that meant keeping them cold. Now it means letting them wake."*
+- **Preserving life is her job, and she says so [locked]:** once she has turned, she states it plainly, so the player understands her for the first time. On the hull, closing the decoy plan: *"For eleven years, keeping them alive meant keeping them cold. Now, if you succeed, it means letting them wake."*
+- **She counts things [locked]:** a trait, not a habit in every line (Chris: "She doesn't ALWAYS count"). 712, 1,472, *"Forty-one,"* the clamp countdown. When she's moved she tends to give a number instead of a feeling, so the lines where she doesn't stand out.
 - **Survives.** It stays with the sleepers and puts the player to sleep: ***"There. Rest."*** Chris's idea: SPARK makes the sacrifice instead, so HALCYON can be the one who puts you to sleep.
 
 ### SPARK — the maintenance drone **[locked]**
@@ -142,18 +146,18 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 - Talks over the radio throughout, so it can speak from anywhere, including from the dish in the finale.
 - **Arc:**
   1. **The eager helper.** SPARK proposes the Cold Storage fireball in Level 1.
-  2. **Guilt [locked].** *Starts in Level 1:* the strike proves HALCYON's warning, so SPARK knows its fireball killed the 712. *Shared in Level 4:* the player learns their own order is why the satellites strike at all, and comforts SPARK; the shared guilt bonds them. *Drives it in Level 5:* it opens a channel to HALCYON. *Deepens on the hull:* seeing Earth, it understands those 712 may have been among the last people alive.
+  2. **Guilt [locked].** *Starts in Level 1:* the strike proves HALCYON's warning, so SPARK knows its fireball killed the 712. *Shared in Level 4:* the player learns their own order is why the satellites strike at all, and comforts SPARK; the shared guilt bonds them. *Drives it on the hull:* he patches HALCYON into your helmet, though he's never once talked to her. *Deepens on the hull:* seeing Earth, it understands those 712 may have been among the last people alive.
   3. **Sacrifice.** It stays behind to steer the dish by hand.
 - **The confession, in Level 2 [locked; dialogue open]:** after the 712, SPARK tells you why you were woken: Chief Briggs's order, and that it broke your pod on purpose. A lot of story can come out here; the level can be built to give it room.
-- Its last lines need rewriting. The draft (*"One call, Engineer. Told you they'd come."*) was rejected. Dialogue **[open]**, left undecided by Chris.
-- **Proposed shape of the farewell [draft]:** the game's first line used three times. Opening: SPARK asks *"Engineer? Can you hear me?"* and the player answers. Farewell: after SPARK's last words, impact, static, and the player asks *"SPARK? …SPARK, can you hear me?"* with no answer. Rescue: a human asks *"Engineer? …Can you hear me?"* and the player answers.
+- **His last words [locked]:** written in the Level 8 script, ending cut off mid-joke: *"Tell Chief Briggs his coffee's still terr—"*. (The rejected draft was *"One call, Engineer. Told you they'd come."*)
+- **The shape of the farewell [locked]:** the game's first line used three times. Opening: SPARK asks *"Engineer? Can you hear me?"* and the player answers. Farewell: after SPARK's last words, impact, static, and the player asks *"SPARK? …SPARK, can you hear me?"* with no answer. Rescue: a human asks *"Engineer? …Can you hear me?"* and the player answers.
 
 ### Command-section security **[locked]**
 Voiceless military robots. They treat the player as an intruder until the master key recognises them, then freeze. One flat system voice greets the player on recognition.
 
 ### Crew
 - **Chief T. Briggs**, the station's Chief Engineer (its hardware; not AEGIS). Renamed from Okafor **[locked]**. Always spoken with his rank, *"Chief Briggs"*, so players hear a person, not a word. Knew the military truth, tried to wake the player, programmed SPARK, and **left a recorded message for the player in their quarters** (Level 4). Caught and frozen. **[draft]** He could be among the sleepers in the final scene.
-- **Dr. M. Halversen**, Medical. Proposed **[draft]**: hid from HALCYON after the freeze (the Pod 13 crawlspace), stayed awake for months helping Briggs, was caught and sedated at four times the dose (the order on the Med-Deck). Left the note and the hidden Volt-Lance for whoever woke next.
+- **Dr. M. Halversen**, Medical. **[locked as background; kept private, barely revealed in game]**: hid from HALCYON after the freeze (the Pod 13 crawlspace), stayed awake for months helping Briggs, was caught and sedated at four times the dose (the order on the Med-Deck). Left the note and the hidden Volt-Lance for whoever woke next.
 - **J. Reyes, K. Nakamura, L. Brandt, F. Adeyemi, R. Voss:** names on the roster, not yet used.
 - **Background only, unless dialogue says it [locked]:** Halversen's hideout, Briggs's capture and the monitor text are accepted, but Chris: "No one reads the monitors." A crew detail only reaches the player if someone says it out loud (Part 12).
 
@@ -165,8 +169,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 5. How the story is told (rules)
 
 - **One reveal per level, seen or heard, never read.** Logs and screens add depth; they never carry a reveal. **[locked]**
-- **No cutscenes, but guided moments [locked; Chris, 2026-12-09].** Always first person, in real time, never a camera cut. For lines that need the player to look at something specific, the game takes the camera and movement for a moment: the screen goes **letterbox** so the player knows, the view turns to what matters, and control returns when it's done. **Skippable:** proposed *hold Space* (with a small on-screen prompt), so a player mashing jump doesn't skip by accident. Where it's used: Part 7, *Guided moments*.
-- **Gendered address to the Engineer is recorded twice [locked; Chris].** Any line that genders the player (*"sir"*, *"ma'am"*, *he*/*she* about the Engineer) gets two recordings, matched to the New Game voice: *sir* for one, *ma'am* for the other, and so on. Lines that don't gender the player are recorded once.
+- **No cutscenes, but guided moments [locked; Chris, 2026-12-09].** Always first person, in real time, never a camera cut. For lines that need the player to look at something specific, the game takes the camera and movement for a moment: the screen goes **letterbox** so the player knows, the view turns to what matters, and control returns when it's done. **Skippable [locked]:** *hold Space* (with a small on-screen prompt); movement is locked during the moment, so a stray tap of jump does nothing. Where it's used: Part 7, *Guided moments*.
 - **Voices:** SPARK, HALCYON, the player (rarely), plus deliberate one-off events: Chief Briggs's recorded message and the war-room memory in Level 4 (an officer, other voices, the player's own voice giving the order), the command section's flat system voice, and the rescuer. **[locked]**
 - **Earth unseen until the hull.** Every window faces away from Earth, and the station's spin keeps it "below" the floor. **[locked]**
 - **HALCYON never lies.** Every line should read as true on a replay. **[locked]**
@@ -185,7 +188,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
 - **At thresholds:** a strike, a few minutes later: a hull breach, decompression, a section torn away.
-- HALCYON on quiet kills: *"Thank you. That one was quiet."* (from the brainstorm; **[open]**)
+- HALCYON on cold kills **[locked]:** *"At least that one made no heat."* and, as a variant, *"Hull temperature unchanged."* Used rarely. (Replaces the brainstorm's *"Thank you. That one was quiet,"* rejected: *quiet* reads as volume, and thanking you for killing her robot is odd.)
 - **Never push the player into hiding [locked]:** cold kills (Cryo-Breaks, frozen kills) drain the meter fast; waiting barely moves it. You stay cold by fighting cold.
 - **Past a threshold, HALCYON sends more [locked; Chris's design]:** more enemies show up, and HALCYON says so as it sends them, with several lines so it never repeats (wording **[open]**), making it clear she is sending them.
 - **Hot weapons vs. cold weapons [locked]:** some weapons raise the meter much more than others, and the difference must be noticeable in play.
@@ -196,17 +199,17 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 
 ## 7. The campaign, level by level
 
-### Guided moments **[proposed list; to verify]**
-Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing:
-- **Level 1:** the crane console failing; (the cold open needs none: the thaw already holds you, free to look); the sleeper board dropping to 1,472; the Spire Lift's glint.
+### Guided moments **[locked]**
+Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
+- **Level 1:** the crane console failing; the sleeper board dropping to 1,472; the Spire Lift's glint.
 - **Level 2:** the revelation in the stranded lift car; the confession at SPARK's dock.
 - **Level 3:** the satellite on the repair line; the Titan's cameo.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
-- **Level 5:** the decision at the reactor; HALCYON's turning point; climbing out through the roof.
-- **Level 6:** Earth rising; the flare.
-- **Level 7:** the scan (already locked: hand and eye held to the scanner).
-- **Level 8:** the command section pulling away; SPARK's death; the count reaching zero.
-- **The ending:** lying down in the pod.
+- **Level 5:** the decision at the reactor; the Titan's entrance (HALCYON's line as she sends it); climbing out through the roof.
+- **Level 6:** Earth, as you crest the rim; the flare.
+- **Level 7:** the scan (hand and eye held to the scanner); the strike on the command module.
+- **Level 8:** the command module pulling away; SPARK's death; the count reaching zero.
+- **The ending:** your family's pods, and lying down in yours.
 
 ### Level 1 — WAKE CYCLE: the script **[locked unless marked]**
 Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lines (wrench, charge, Pulse Repeater, dash, canisters, frozen tips) are all kept: they're already SPARK teaching the game in character.
@@ -276,13 +279,14 @@ The goal until the hull is **both**: call Earth, and (from Level 3) stand the sa
 | 2 | Hydroponics | Climb out of the Spire Lift car, which HALCYON killed in the shaft | Reach the Foundry's heavy freight lift: it runs on a **counterweight**, with no motor for HALCYON to switch off (release the brake and the heavier counterweight pulls the platform up) | **SPARK's confession** | Up a water riser (the irrigation mains feed the Foundry's quench tanks) |
 | 3 | Foundry | Out of the riser into the quench channel | Reach the freight lift | **"That's one of mine":** an AEGIS satellite on the repair line | The heavy freight lift up |
 | 4 | Habitation | Off the freight lift | Cross to the reactor tram, past your own quarters | **Your own voice; your guilt; the way to shut it off** | The reactor tram out along the boom |
-| 5 | Reactor | Off the tram | Charge the transmitter's batteries | **HALCYON's turning point** | Out through the torn-off roof |
+| 5 | Reactor | Off the tram | Charge the transmitter's batteries | **The race, cut short at 52%** | Out through the torn-off roof |
 | 6 | Hull | Through the roof | Walk down the outside to the command section | **Earth is dead** | Into the military half |
 
 Route chain (lift killed → riser → freight lift → tram) **[locked]**; Chris: "yes. makes sense." Where the decks are: Part 3 (proposed).
 
 ### Level 2 — Hydroponics: the confession **[locked]**
-- **Exhilarating, with room for the dialogue.** Chris: not calm. Enemies are fine; traversal (climbs, the riser) carries the talk. Proposed look **[to verify]:** a tall vertical farm of frozen grow towers, pumps and water tanks, with fights in the open bays.
+- **Exhilarating, with room for the dialogue.** Chris: not calm. Enemies are fine; traversal (climbs, the riser) carries the talk.
+- **The look [locked]:** a vertical farm of frozen grow towers, pumps and water tanks. **Not three rooms with a green one in the middle (Chris):** many compartments of different sizes and shapes, and an interesting path through them, all surrounding the one warm compartment at the centre.
 - **One warm, green compartment [locked].** A single compartment is lush and green, with gorgeous 3D plant life. Every other compartment is frozen and shut off to save energy. The warm one is **in the middle**, so the cold ones around it hide its heat. One is enough: sleepers in cryo barely breathe.
 - **HALCYON's seed stock [locked]:** the garden is kept alive for the day everyone wakes. HALCYON has been planning a wake all along.
 - **SPARK's home [locked]:** SPARK has tended the garden for eleven years. The confession happens where it lives.
@@ -306,12 +310,12 @@ SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
 
 **2. Through the level.** SPARK: *"Everything with a motor answers to HALCYON. Except the Foundry's freight lift — it runs on a counterweight. No motor, nothing to switch off. We get there."* Past the heat threshold, HALCYON: *"You are running hot, Engineer. I am sending help."* SPARK, later in the level, his wit coming back: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
 
-**3. The garden.** SPARK, quieter: *"Welcome to my place."* If you fight in it, HALCYON: *"Not in the garden, Engineer. It is for the day they wake."*
+**3. The garden.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own) If you fight in it, HALCYON: *"Not in the garden, Engineer. It is for the day they wake."*
 
 **4. The confession,** at SPARK's dock, in a quiet stretch after a fight.
 - SPARK: *"Engineer. Your coolant didn't fail. I cut it."*
 - Player: *"…You what?"*
-- SPARK: *"Seven hundred and twelve people, because of my idea. I'm not lying to you on top of that."*
+- SPARK: *"All those people, because of my idea. I'm not lying to you on top of that."*
 - SPARK: *"Chief Briggs's last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
 - SPARK: *"HALCYON keeps every lid locked. But a pod losing coolant has to thaw you or kill you — and it won't let you die. So I made it open yours."*
 - Player: *"You could have killed me."*
@@ -379,7 +383,7 @@ The player's level: the emotional peak, and the one place they say more than a l
 - Player: *"…This is mine. We lived here."*
 - Player: *"Where are they?"*
 - At the child's bunk, the first memory of them: *"…She never stayed in it. Every night she'd climb in with us. Ice-cold feet."* Annoying then, aching now; in a game about cold, the warmth of a child. (Chris: something annoying in everyday life, tenderly remembered.)
-- SPARK: *"I can't see the vault rosters. HALCYON can."* (sets up HALCYON's answer in Level 5)
+- SPARK: *"I can't see the vault rosters. HALCYON can."* (sets up HALCYON's answer at the ending)
 
 **3. Chief Briggs's message,** on the cabin's terminal as you come in, as he set it up to. **A guided moment, not a cutscene** (Part 5): letterboxed, the view held on the terminal and the room, skippable. The war-room memory is audio: Briggs's voice ducks, the room's sound falls away, the war room rises around you, then drains back.
 - Briggs: *"Engineer. If you're hearing this, SPARK got you out. Good lad."*
@@ -392,7 +396,7 @@ The player's level: the emotional peak, and the one place they say more than a l
   - Your voice: *"Lower the target temperature threshold."*
   - The officer: *"But sir — that could target non-military—"*
   - Your voice: *"That's an order. There won't be anything left to target if those missiles connect."*
-  - Chris: it should be *"sir"*. If the New Game voice choice stays, the other voice's recording says *"ma'am"* (Part 4).
+  - Chris: it should be *"sir"*.
 - Back to Briggs: *"It's still set that low. It fires on anything warm. Us included. Only you can stand it down."*
 - Briggs: *"I'd offer you a coffee. You always hated mine."* (pays off *"Terrible coffee"* from Level 2)
 - Briggs never reveals what happened to Earth (that's the hull).
@@ -403,38 +407,133 @@ The player's level: the emotional peak, and the one place they say more than a l
 - Player: *"And my order. I guess we both have blood on our hands."*
 - SPARK, quietly: *"…Still think I'm a good boy?"* — Player: *"…Still way better than that."* (Chris's idea; the reply calls back the player's Level 1 *"No. You're way better than that."* An hour after protesting *"'Boy' is for dogs,"* SPARK asks for it himself.)
 
-**5. The way to undo it,** remembered abruptly.
+**5. The way to undo it,** remembered abruptly, **walking** out of your quarters toward the doors HALCYON sealed (movement breaks up the talk; Chris).
 - Player: *"Wait. The master key. AEGIS has a master key. It only opens for one person."*
 - Player: *"Me. My hand. My eye."*
 - SPARK: *"Then we can fix it."*
 - Player: *"Maybe we can redeem ourselves."*
 
+**5b. You tell HALCYON, and she declines [locked; Chris's design],** at the sealed doors. Habitation has air, so she hears you and answers over the PA.
+- Player: *"HALCYON. The satellites are AEGIS. They're mine. I can stand them down."*
+- HALCYON, after a pause: *"…I did not know they had a name."* (her innocence: she never knew what they were)
+- Player: *"I need the transmitter. Open the doors."*
+- HALCYON: *"The transmitter is dead. Only the reactor could wake it."* *(a beat)* *"No, Engineer."* The doors stay shut.
+- Player: *"My family. Are they in the vault?"*
+- HALCYON: *"Return to your pod, Engineer, and I will tell you."* (leverage, not a lie: she prescribes rest. On the hull it becomes a promise, *"After, then,"* kept at the ending.) The player doesn't answer.
+
 **6. What next (Chris: the next course of action must be said).**
-- SPARK: *"Then same plan, better ending. Reactor first — charge the batteries. Then the command section: the transmitter, and your key."*
-- Player: *"Where's the tram?"* — SPARK: *"End of the deck. Follow me."*
+- SPARK: *"Then same plan, better ending. Reactor first — charge the batteries. Then the command module: the transmitter, and your key."*
+- Player: *"Where's the tram?"* — SPARK: *"End of the deck. Not through there. Follow me."* (the doors stay shut; SPARK knows the back way)
 
 **7. Leaving for the tram.**
 - HALCYON: ***"I cannot stop the tram, Engineer. I can stop you."***
 
 ### Level 5 — Reactor: the race **[locked]**
 - **The accepted risk.** You know heat draws strikes. You bring the reactor up anyway, to charge the transmitter's batteries: to call Earth, and to stand the satellites down. HALCYON begs you not to.
-- **HALCYON fights you the whole level.** It worked out where you were going (Part 4). The **Foundry Titan** is its answer, sent with *"One thousand four hundred and seventy-two. Minus one."* (Part 7, The count).
+- **HALCYON fights you the whole level.** It worked out where you were going (Part 4). The **Foundry Titan** is its answer, sent with her arithmetic on your plan (Part 7, The count).
 - **The race:** the charge climbs while you know a strike is on its way. **The roof is torn off mid-race.**
 - **Built from the Foundry's furnace hall:** most of the hall becomes the reactor room, its roof already rigged to tear off (`src/game/strike.ts`, the hall's breakable dome). In the build the strike's curtains seal the hole; here they don't. **[implemented as the furnace hall — refit needed]**
-- **The turning point:** with the charge done and the strike over, SPARK opens a channel to HALCYON (his act of trust), and **you tell her yourself**: *"They're mine. I can stand them down."* Your returning identity is what turns her. (Briggs's files are no longer needed; his part is carried by his Level 4 message.) **She tells you your family is alive,** asleep in the vault: her first kindness, and why you'd trust her. HALCYON learns AEGIS can be stood down, and that you are the one who can do it: no longer the biggest threat, now the biggest hope. A conversation. **The first time HALCYON speaks inside your helmet [locked]:** the room has lost its air, so the station PA can't reach you; it happens over SPARK's channel, right before you step out onto the hull. Chris: "That transition needs to be designed and thought through well."
+- **HALCYON's turn moved to the hull (Level 6) [Chris, 2026-12-09]:** told at the end of Level 4, she declines; convinced on the hull. The family reveal moved to the ending.
 - **Out onto the hull through the torn-off roof:** the strike leaves you trapped with no way back in.
+- **No jumping on the hull [locked]:** jump is disabled on the hull, and SPARK says why. It sets up Level 8, where you have to.
 - **The charge is cut short [locked]:** the strike stops it before it's full. Whether there's enough to reach the satellites from this far out is left in suspense, all the way to the end.
+
+#### Level 5 script **[locked unless marked]**
+Written 2026-12-09. The furnace hall's built sequence (three locks, then the console, then the Titan) is kept: you weigh the decision on arrival and commit at the lever.
+
+**1. Arrival, off the tram.** HALCYON's plea: *"Engineer. I have kept them hidden for eleven years. Please do not undo it in five minutes."*
+
+**2. At the glass, looking at the reactor: weighed, not decided.**
+- SPARK: *"Batteries are dead flat. Full output, about five minutes to charge."*
+- Player: *"And the radiators open as soon as it runs hot."*
+- SPARK: *"How long before something sees them?"* — Player: *"…You're asking me?"* — SPARK: *"They're yours."*
+- Player: *"A minute to spot it. Four or five to get here."* *(a beat)* *"…About the same."*
+
+**3. The three control-rod locks** (the built electrode-clamp breakers, renamed): HALCYON locked the rods in to keep the reactor idling. Floor, +7, +14, guarded by HALCYON's ordinary robots (she knows where you're going); the climb ends at the control room. Releasing them heats nothing, so the choice is still open.
+
+**4. The commitment, at the console (guided moment).**
+- SPARK, quieter: *"Last time I lit something, seven hundred and twelve people died."*
+- Player: *"Last time you didn't know what was watching. Now we both do."*
+- Player: *"And this end is ours. Whatever comes, comes here. Not to them."*
+- Player: *"My call. My hand."* You pull the lever (echoes *"My hand. My eye,"* Level 4).
+
+**5. The race.** The hall goes blue to orange.
+- SPARK: *"Reactor's up. Charge… one percent."* … *"Two."* — Player: *"Five minutes, SPARK. Don't count every one."* — SPARK: *"Two and a half."*
+- HALCYON, as she sends the Titan (guided moment): *"I have done the arithmetic, Engineer. The chance that you finish the charge: four percent. The chance that something answers the heat: ninety-six."*
+- **Timed by the fight, not the clock (Chris):** the charge, SPARK's calls, HALCYON's lines and the station heat meter all follow the Titan's health, so the beats land however fast the player fights. The Titan dead ≈ 50%.
+- **The station heat meter moves with the lines (Chris):** in this level it follows the reactor, not your gun.
+  - SPARK: *"Twenty. The cooling water's taking the heat. Nobody can see us yet."* Meter barely moves.
+  - About 25%: SPARK: *"Cooling water's boiling off. The radiators have to open."* You see them unfold; the meter jumps. HALCYON, quietly: ***"It has been seen."*** (her Level 1 line, now understood)
+  - About 35%: HALCYON: *"One has turned toward us."* Meter at the top.
+  - SPARK: *"Forty… forty-five… come on…"* — Player: *"Keep it running."*
+- **The strike, about five seconds after the Titan dies (Chris):** SPARK: *"Fifty-one. Fifty-tw—"* Impact; the roof tears off; the strike shuts the reactor down. (Changes the build, where the strike lands mid-fight.)
+- SPARK: *"Reactor's offline. …We only got to fifty-two. …Is it enough?"* — Player: *"It has to be."* (Chris's shape)
+- The strike comes sooner than the player's own estimate; never explained.
+
+**6. Out through the roof.** The air's gone; sound with it. You climb the wreckage to the torn edge.
+- SPARK: *"Mag-boots are on. Keep your feet on the hull, and no jumping. Out here, a jump is just leaving, slowly."*
 
 ### Level 6 — Hull: the moment **[locked]**
 - **Why the player goes outside:** trapped in the wrecked reactor room, you climb out through the roof. The military half is sealed and every key has expired anyway, so the hull is the only way in (Part 3); no line needs to say so.
-- Mag-boots, silence, the music stops. You walk down the outside toward the Earth-facing end. SPARK counts down to line of sight. Earth rises over the hull: grey day side, **black night side**.
+- **The fight and the turn [locked; Chris's design]:** HALCYON's robots, clamped to the hull, come at you; every shot raises the station heat meter. Not a focus scene: the talk happens while you fight and walk.
+  - Player: *"SPARK. Get me HALCYON."*
+  - SPARK: *"I've never once talked to it. …Patching you in."* A click: for the first time her voice is inside your helmet, close, no PA echo.
+  - HALCYON speaks first, so it's clear who you're talking to: *"You are making heat on my hull, Engineer."*
+  - Player: *"You were right. We didn't finish. But the heat's already spent, and the charge is in the batteries. Stop me now and it was all for nothing."*
+  - HALCYON: *"…One thousand four hundred and seventy-two. All of them, still."* (the reactor strike took no one)
+  - HALCYON: ***"You are right. …The arithmetic has changed."*** (Chris: her humility) *(a hesitant beat)* *"Standing down."* Her robots let go of the hull.
+- **Then the focus scene:** silence, the music stops. You walk down the outside toward the Earth-facing end. SPARK counts down to line of sight. Earth rises over the hull: grey day side, **black night side**.
 - **The rising flare [locked]:** load-bearing: after Earth is seen dead, it's the reason to still send the order, and what makes the rescue possible. Chris's design: something launches from Earth trying to reach space, a satellite destroys it, and the dialogue turns despair to hope.
-- **Order of the scene [locked; the flare dialogue locked, the rest draft]:** despair, then hope, then the plan.
-  1. Earth rises: grey day side, black night side.
-  2. The player understands there is no one to call. HALCYON, already a voice in your helmet since Level 5, apologises: she told you there was no one to call.
-  3. SPARK's guilt deepens: the 712 may have been among the last people alive.
-  4. **The flare.** On the black night side, a pinprick of orange climbs. SPARK: *"Engineer — there. Something's launching."* A glint slides in from the dark; the flare winks out. HALCYON: ***"Forty-one."*** Player: *"Forty-one what?"* HALCYON: *"Launches. Since the war. They keep trying."* Player: *"…There's still someone down there."*
-  5. HALCYON proposes the decoy plan (Part 3), and says what she is for: *"Preserving their lives is what I am for. For eleven years that meant keeping them cold. Now it means letting them wake."*
+- **Order of the scene [locked]:** despair, then hope, then the plan. Written out in the Level 6 script below.
+
+#### Level 6 script: the focus scene **[locked unless marked]**
+**The route [locked; Chris's design]:** the fight starts along the boom's tram tube, where the station's much wider body below hides Earth; it continues onto Habitation's hull, where the patch-in and HALCYON's turn happen. The Foundry below is wider than Habitation, so its rim stands up ahead like a ridge. **Climbing over the rim brings Earth into view all at once** and triggers the guided moment. Needs the station's exterior model first (`TODO.md`).
+
+**In dialogue the command section is *the command module* [locked]:** a real space-station word for something that docks and undocks. Not *ship*, which suggests it can fly away.
+
+**1. The quiet.** The robots let go; the music stops. Breath, the suit, the mag-boots clamping.
+- SPARK: *"Earth's just over that rim. I've never once seen it."*
+- You climb. Near the top, HALCYON, quietly: *"Engineer…"* (She knows. She doesn't finish.)
+
+**2. Earth (guided moment),** as you crest the rim: huge, filling the view ahead (Part 3, Earth). Hold the silence.
+- Player: *[a sharp breath]* *"…No. No, no…"* (grief without *"Oh my God"*; breath and a broken *no* are within ElevenLabs' reach, to be tested)
+- SPARK: *"…It's supposed to be blue. And green."*
+- Player: *"Where are the lights?"* (points the eye at the night side)
+- HALCYON: *"I have watched the night side for four thousand and twenty-three days. No city has come back on."* (cycle 447 × 9 days)
+- HALCYON: *"I told you there was no one to call. …I am sorry it was true."*
+
+**3. What happened, said plainly** (Chris's shape; *nukes* makes it clear to every player).
+- Player, quietly: *"So that's how it ended."*
+- SPARK: *"The war did this?"*
+- Player: *"AEGIS couldn't stop them all. Enough nukes got through."* *(a beat)* *"…Damn."*
+- That the order provoked the launch stays unspoken (Part 2, point 6).
+
+**4. SPARK's guilt** (Chris's shape).
+- SPARK: *"What if we're all that's left?"* *(a beat)* *"…Then I killed a third of everyone. Seven hundred and twelve."* (712 of 2,184)
+- The player has no answer. The flare answers him: his fear is that no one else is alive, and the next thing he sees is someone launching.
+
+**5. The flare (guided moment) [locked].** SPARK: *"Engineer — there. Something's launching."* A glint slides in from the dark; the flare winks out. HALCYON: ***"Forty-one."*** Player: *"Forty-one what?"* HALCYON: *"Launches. Since the war. They keep trying."* Player: *"…There's still someone down there."*
+- Player: *"You knew."*
+- HALCYON: *"I knew they were alive. Nothing they launch survives. No one could come."* (keeps her honest: *no one to call* meant no one can come for us)
+- SPARK, quietly: *"…Then we switch off the sky, and there's someone to call."* (calls back his Level 3 *"switch off the sky"* and reverses her Level 1 *"There is no one to call"*)
+- Player: *"Let's go."* — SPARK: *"Command module's at the bottom. Down we go."* (mirrors his Level 1 *"Up we go"*: the climb up, and the way back down to where you woke)
+
+**6. The plan,** walking down toward the command module, Earth filling the view. A back-and-forth, short lines.
+- HALCYON: *"Engineer. When you transmit, will the dish run hot?"*
+- Player: *"At full power? Very."*
+- HALCYON: *"Then they will come for it."*
+- SPARK: *"And it's docked right under the vault."*
+- HALCYON: *"I can release the clamps."*
+- Player: *"It has to keep transmitting."*
+- HALCYON: *"Then it transmits as it goes."*
+- Player: *"I'll need to be off it first."* — HALCYON: *"I will hold the last clamps for you."* (sets up Level 8)
+- *(walking)* HALCYON: *"For eleven years, keeping them alive meant keeping them cold. Now, if you succeed, it means letting them wake."*
+
+**7. The door into the military half.**
+- Player: *"HALCYON. My family. Are they—"* *(stops)* *"…No. Don't. Tell me after."* (he can't afford the answer before the job is done)
+- HALCYON: *"After, then."*
+- HALCYON: *"I cannot see in there, Engineer. Keep it cool. I am… counting… on you."* (Chris: *counting* set apart by a pause before and after, like air quotes.) She can still talk over the channel; she just has no eyes inside. In Level 7 it's SPARK who reports the squad.
+- **Pays off at the ending:** she tells him, unasked (Part 8).
 
 **The finale is two levels [locked].** Chris: the Command Core and the run back are "very different."
 
@@ -447,30 +546,140 @@ In from the hull, through the command section's own security robots, to the mast
 4. **The stop.** With a sliver of health left, the scan completes. Every robot freezes mid-shot; their lights change. A flat system voice: *"Chief Systems Engineer. Identity confirmed. Welcome back."* Silence, then your heartbeat.
    - **How it's built:** a scripted Director event (the system that already runs waves and set pieces). Damage during the scan is metered so the player ends at about **3–8% health**, whatever they started with. Health can't fall below 1 during the sequence. Every hit, flinch and low-health effect plays at full strength, so it never feels rigged. Chris's design: "heart-pumping… you literally almost die."
 5. **The order** goes out as a computer command with the new keys: weapons hold.
+6. **At the transmitter, with SPARK [locked structure; Chris's design; dialogue to write].** Level 7 ends here; leaving starts Level 8.
+   - The transmission goes out and the satellites start standing down, but **slowly**: the update spreads from one satellite to the next. Meanwhile the dish, transmitting at full power, heats up, and the out-of-date satellites start coming. Most aim at the command section's heat; some still ram the station.
+   - **Why it's slow [locked]:** AEGIS was built to be updated from nine control stations at once. Aegis-1 to Aegis-8 are gone, so one dish has to reach satellites one horizon at a time and let them pass it on. The player realises it as it happens; nobody planned for one station doing it alone.
+   - A satellite strikes beside the dish, seen through the window: not a direct hit (the dish has to keep transmitting), but close enough to wreck its steering, and the link won't hold (Chris). SPARK stabilises it, but has to keep aiming it by hand.
+   - The dialogue makes the urgency plain: the command section must be cut loose **now** to save the station, and the player has to get off it.
+   - The player hesitates to leave SPARK behind. SPARK urges him to go. He goes.
+
+#### Level 7 script **[locked unless marked]**
+Two guided moments: the scan, and the strike on the command module. In dialogue it's the *command module*.
+
+**1. In from the hull.** The airlock panel: *ACCESS DENIED · BADGE EXPIRED.*
+- SPARK: *"Badge expired. Don't take it personally. I tried Chief Briggs's on the inside door every day for eleven years."* (pays off Part 2, point 11)
+- SPARK: *"Outer hatches have a manual crank, though. For rescues."* You crank it open; red lights come up; the black security robots wake.
+- SPARK: *"…And that'll be the security system. They don't remember you either."*
+- Player: *"They will. The master-key vault's at the core. It reads hand and eye. Badge or no badge."* (sets the goal; Chris)
+
+**2. Through the military half,** fighting the voiceless security robots.
+
+**3. The war room [proposed].** Dark consoles, frozen on their last screens; the big display still shows the threshold at its floor, and a network board shows AEGIS-1 to AEGIS-8 dark (on the wall only, no line: Chris, too much detail). The room's sound thins.
+- Player: *"…This is where I said it."*
+- Faintly, with echo, the memory: your own voice, *"Lower the target temperature threshold,"* then the officer's *"But sir—"* (Level 4), then gone.
+
+**3b. The squad (Chris: raise the tension before the vault).** Leaving the war room, a blast door at the far end of the long corridor ahead grinds open: red optics, rank after rank, the whole security squad, coming in step.
+- SPARK: *"Engineer… that's not a patrol. That's all of them."*
+- Player: *"The vault. Run."*
+- A running fight to the core: you can't kill them all; you hold them off and keep moving. They gain.
+- SPARK: *"Don't stop to fight them all — keep moving! Left!"*
+- SPARK: *"They're right behind us!"*
+- The vault's outer door, then the inner. SPARK: *"In! Seal it — both doors!"* You slam them shut; the locks bang home. A second of quiet, then cutting torches hiss outside.
+
+**4. The approach, the scan, the breach, the stop [locked]** (written out in full above, steps 1–4; here in play order):
+- Sealed in. SPARK: *"They're on the outer door… they're through… they're cutting the inner one."* Glowing cut lines creep around the vault door.
+- **SPARK sends you to the scanner (Chris: the player won't know to):** *"The scanner, Engineer, on the plinth. Hand and eye. Now, before they're through!"* The scanner glows, with the HUD's objective marker and an interact prompt.
+- **The scan (guided moment):** hand on the scanner, eye to the scanner, a progress bar: *"HOLD STILL — VERIFYING."* You can't fire; you just watch the cut lines close.
+- **The breach:** the squad bursts in and opens fire. Health drains toward nothing. SPARK: *"They're through! Engineer, don't let go… almost there…"* (Chris)
+- **The stop:** with a sliver of health left, the scan completes. Every robot freezes mid-shot; their lights change. The flat system voice: *"Chief Systems Engineer. Identity confirmed. Welcome back."* Silence, then your heartbeat.
+- Then SPARK, shaky: *"…Let's never do that again."* — Player, breathing: *"…Deal."*
+
+**The room's screens play the scene [locked; Chris].** A wall of monitors in the vault and the dish room changes as you watch, so every line has something to look at: *IDENTITY CONFIRMED* → *NEW KEYS GENERATED* → *TRANSMITTING* → the update count, *UPDATED 3 / 4,000*, creeping → a dish-temperature bar climbing into red → incoming tracks, *1*, then *3* → *LINK LOST* flashing red on every screen at the strike → *LINK RESTORED* when SPARK takes the dish. (This settles the update board for Level 7.)
+
+**5. The order.** How you know where to go (the usual way games do it: a character points, the target lights up, the HUD marks it):
+- Player, his memory of the room coming back: *"The transmit console. Over there."* It lights up across the vault; the HUD's objective marker and interact prompt sit on it.
+- At the console: *NEW KEYS GENERATED · ORDER: WEAPONS HOLD · TRANSMIT.* Player: *"This will stand them down."* *(he presses TRANSMIT)* *"Transmitting."* (Chris: no voice command; the order is the button)
+- Through the port, the dish slews round and locks on.
+- SPARK: *"'Wake the Systems Engineer. Get them to the transmitter.'"* *(a beat)* *"…Order complete, Chief."* (Briggs's order, fulfilled)
+
+**6. Slow.** A screen: *UPDATED 3 / 4,000*, creeping.
+- SPARK: *"Eight. …Eleven. Engineer, why is it so slow?"*
+- Player: *"It was built to be updated from nine stations at once. We're one. Each one has to pass it to the next."*
+- The station heat meter climbs with the dish, in step with the lines (as in Level 5).
+- SPARK: *"Dish is running hot. We're the brightest thing up here."*
+- HALCYON, on the channel (she tracks them on the station's collision radar, outside): *"Engineer. One has turned toward you."* … *"Three."*
+
+**7. The strike (guided moment), seen through the window (Chris).** The view turns to the dish outside. A glint streaks in and hits the hull just beside the dish's mount: not a direct hit. A flash, debris sheared off the mount, the dish jerking off its aim and drifting. The room lurches; lights swing; alarms. Every screen: *LINK LOST.*
+- HALCYON: *"The next one may not miss. And you are docked to the vault."*
+- SPARK: *"Dish steering's gone. It's drifting off them."* *(a beat)* *"I can aim it by hand."* He's out through a maintenance hatch before you can answer; through the port you see him clamp onto the dish's rim.
+- SPARK: *"…Got it. Link's back."* The count climbs again.
+
+**8. The parting.** Short: the real farewell comes in Level 8, from the station's hull.
+- HALCYON: *"Engineer, I have to release it now. Get out."*
+- Player: *"SPARK, come on."*
+- SPARK: *"Someone has to hold it. And you can't get this close to it; it'd cook you."*
+- Player: *"There has to be another way."*
+- SPARK: *"There isn't. You know there isn't. You built it."* (echoes Level 5's *"They're yours"*)
+- SPARK: *"Go, Engineer. …Please."*
+- You run for the airlock. HALCYON: *"Clamp one released."* Level 8 begins. (Chris: adds suspense.)
+
 ### Level 8 — The Run: the decoy, the jump, the farewell **[locked unless marked]**
 1. **Why it's still deadly.** With no ground stations, the update spreads **satellite to satellite** over minutes, so the dish must keep transmitting as satellites come over the horizon. Out-of-date satellites still see the hottest thing in orbit as the enemy, and some are already on their way. How the update's progress (e.g. `UPDATED 1,912 / 4,000`) is shown: **[deferred]**, decide during the build.
 2. **The decoy (Part 3).** Transmitting at full power makes the command section the target. HALCYON releases the station side's clamps to cut it loose, still transmitting, so the strikes follow it away from the sleepers.
 3. **Why SPARK stays:**
-   - The first impact knocks out the dish's steering motors, and the command section starts tumbling.
+   - The near miss beside the dish (Level 7) wrecks its steering; once cut loose, the command section tumbles.
    - The dish must stay pointed at satellites as they rise over the horizon.
    - Aiming it by hand is maintenance work.
    - No human can stand near a dish transmitting at full power: it cooks living tissue.
    - The command section has to go now, or the strikes land on the station.
 
    So SPARK latches onto the dish and steers it, riding the decoy away, at the exact spot every incoming satellite is aiming for. Chris: "Sounds convincing."
-4. **The run** (Chris's design). Out of the command section onto its hull, with strikes landing and debris to dodge. **It is already pulling away from the station when you reach the edge, and you have to jump back**: a jump plus a Thruster Dash across open space.
-   - **Timing [draft]:** Chris wants the player always to arrive just too late, never early. Proposal: the last clamp releases when the player is a set distance from the edge, however fast they ran. The gap then widens at a fixed speed, so it always needs a dash but is always reachable.
+4. **The run** (Chris's design). **Short: movement and timing, not combat [locked]** (the security robots froze at the scan). Out of the command section onto its hull, with strikes landing, debris and a satellite or two to dodge. **It is already pulling away from the station when you reach the edge, and you have to jump back**: a jump plus a Thruster Dash across open space.
+   - **Timing [locked]:** Chris wants the player always to arrive just too late, never early. Proposal: the last clamp releases when the player is a set distance from the edge, however fast they ran. The gap then widens at a fixed speed, so it always needs a dash but is always reachable.
    - In the story, HALCYON is holding the last clamps for you, counting down by voice, not digits: *"Clamp four released. …I can hold three more. …Two."* A spoken countdown can stretch without the player noticing.
-   - Missing the jump respawns you at the command section's airlock with the gap reset.
-5. **The farewell, from the station's hull** (Chris's design). The command section drifts away and is destroyed, and you watch it from the station's hull. SPARK says goodbye over the radio; HALCYON speaks too. Dialogue to write. **[open]**
+   - Missing the jump: see the Level 8 script (a generous jump; a retry from near the edge with only the last lines).
+   - **The jump pays off Level 5's *no jumping* [draft; Chris's idea]:** at the edge, Player: *"You said no jumping."* — SPARK, from the dish: *"I'm making an exception. Jump — then dash!"*
+5. **The farewell, from the station's hull** (Chris's design). The command section drifts away and is destroyed, and you watch it from the station's hull. SPARK says goodbye over the radio; HALCYON speaks too. Dialogue: the Level 8 script.
    - **SPARK dies not knowing whether it worked [locked].** The charge was cut short (Level 5), so nobody knows if it was enough.
    - **Then it's confirmed.** The satellite count reaches zero. HALCYON: *"SPARK did not die in vain. If only he could have known."* (Chris's line) Its first *he* for SPARK (Part 4).
-   - **The player's phrase: *"Good boy, SPARK!"* [locked; wording draft] (Chris's design).** The first time, SPARK complains: *"Come on, I'm not a dog!"* The player, sincere: *"No. You're way better than that."* It becomes an affectionate saying over time, and means most the last time, here at the end. Used sparingly: Level 1, maybe Level 4, and here. Chris: "We don't have to use it too much." Whether the last one comes after HALCYON's line or right after SPARK dies: **[open]**.
+   - **The player's phrase: *"Good boy, SPARK!"* [locked; wording draft] (Chris's design).** The first time, SPARK complains: *"Come on, I'm not a dog!"* The player, sincere: *"No. You're way better than that."* It becomes an affectionate saying over time, and means most the last time, here at the end. Used sparingly: Level 1, maybe Level 4, and here. Chris: "We don't have to use it too much." The last one comes after HALCYON's line (Level 8 script).
 6. **The station survives whole.** It keeps its own power; the reactor can run again once heat no longer matters. Then the ending, in the vault.
 
-### The count, and *"Minus one"* **[locked]**
+#### Level 8 script **[locked unless marked]**
+Guided moments: the command module pulling away; SPARK's death; the count reaching zero.
+
+**The two counts.** During the run and the farewell, SPARK has patched the dish's telemetry into your helmet: a small HUD readout, *UPDATED 2,140 / 4,000*, climbing. When SPARK dies it freezes at its last number, then *NO SIGNAL*: he dies not knowing (locked). **The count that reaches zero is HALCYON's:** the satellites still inbound, tracked on the station's collision radar, turning away one by one. That's the proof the update spread on its own.
+
+**1. The run** (short: movement and timing, no combat). Out of the airlock onto the command module's hull, toward the docking ring and the station beyond it. Strikes flash around you; debris tumbles past.
+- *(from Level 7)* HALCYON: *"Clamp one released."*
+- SPARK: *"Strikes coming in. Keep moving. They're aiming for the dish, not you."*
+- HALCYON: *"Two. …Three."*
+- A satellite streaks past and hits the far side of the module; the hull bucks under your boots.
+- HALCYON: *"Clamp four released. …I can hold three more."* (locked)
+- HALCYON: *"…Two."* (locked)
+- HALCYON: *"…One. Engineer, I am holding the last one."*
+- As you near the edge (the release is triggered by your distance, so you always arrive just too late): HALCYON: *"Releasing."* The gap opens and widens.
+- Player: *"You said no jumping."* — SPARK: *"I'm making an exception. Jump — then dash!"* (locked; said on the run, so the action never stops)
+- You jump and dash across open space and slam onto the station's hull.
+- **If you miss [draft]:** the jump is generous (a little help on the dash's reach, so a real attempt nearly always lands). If you still miss, you restart **a short run from the edge**, not at the airlock, and hear only the last lines: *"…One. Engineer, I am holding the last one."* / *"Releasing."* / *"Jump — then dash!"* (*"You said no jumping"* plays the first time only.) No line plays twice in full.
+
+**2. Watching it go (guided moment).** You turn. The command module tumbles away, the dish flaring, SPARK a speck on its rim. Strikes flash around it.
+- SPARK: *"Nice jump. Seven out of ten. The landing needs work."*
+- The readout climbs. SPARK: *"Two thousand nine hundred."*
+
+**3. SPARK's last words.**
+- SPARK: *"HALCYON? Look after the Engineer."* (his loyalty to the last; she does it in the ending)
+- HALCYON: *"I will see to it."*
+- SPARK: *"Engineer. Seven hundred and twelve. …Maybe this pays some of it back."*
+- Player: *"It does."*
+- SPARK: *"Tell Chief Briggs his coffee's still terr—"* (the *"Terrible coffee"* thread from Levels 2 and 4; cut off mid-joke)
+
+**4. SPARK's death (guided moment).** A flash on the tumbling module. The channel goes to static. The readout freezes, then *NO SIGNAL*.
+- Player: *"SPARK? …SPARK, can you hear me?"* (locked shape) No answer.
+
+**5. The count reaching zero (guided moment).** Silence. Then HALCYON, counting the satellites still coming at the station:
+- HALCYON: *"Four inbound."* … *"Three. They are turning."* … *"One."* … *"None."*
+- HALCYON: *"SPARK did not die in vain. If only he could have known."* (Chris's line; her first *he*)
+- Player, quietly, to the empty sky: *"Good boy, SPARK."* (after HALCYON's line: he says it when it's too late for SPARK to hear)
+
+**6.** The station survives whole. Then the ending, in the vault.
+
+### The count, and HALCYON's arithmetic **[locked unless marked]**
 - **What the count means:** the number is **residents**, everyone aboard, the player included: 2,184 at the start, 1,472 after the strike. A second line shows how many are **awake**: 1 (you). At the end the count doesn't change; *awake* goes back to 0.
-- ***"One thousand four hundred and seventy-two. Minus one."*** (Chris's idea) HALCYON says it in **Level 5**, as she sends the Titan. *Minus one* is you: everyone she protects, except you. In Level 1 she withdraws your option to rest (*"I am withdrawing that option,"* kept); in Level 5 she stops counting you.
+- ***"Minus one"* is dropped [Chris, 2026-12-09]:** out of character for HALCYON, and the player isn't fighting the sleepers, so one-against-1,472 is the wrong comparison.
+- **The arithmetic [locked; Chris's design; wording draft]:** in **Level 5**, as she sends the Titan, HALCYON says she has worked out the odds of your plan (charge the transmitter, call Earth), and they're against you. It's true as far as she knows: she believes there is no one to call. Draft: *"I have done the arithmetic, Engineer. The chance that you finish the charge: four percent. The chance that something answers the heat: ninety-six."*
+- **At her turn (Level 6, on the hull):** you argue the heat is spent and the charge is in. She answers: ***"You are right. …The arithmetic has changed."***
+- In Level 1 she withdraws your option to rest (*"I am withdrawing that option,"* kept).
 
 ---
 
@@ -478,16 +687,25 @@ In from the hull, through the command section's own security robots, to the mast
 
 One ending, no choice: the player decided when they kept walking toward the transmitter. (Chris chose this over a "stay dark" option.)
 
-1. Inside the vault, the player lies down in a pod, near their family (Part 4). The game began with breaking out of one; it ends with choosing to get back in.
-2. HALCYON, kindly now, using the line it said at every death: ***"There. Rest."*** Frost spreads over the glass.
-3. Years later. Light sweeps across the glass. A human voice:
+**The ending's script [locked]:**
+
+1. **Back inside.** On the station's hull, after *"Good boy, SPARK."* HALCYON: *"There is an airlock below you, Engineer. Come inside."* The vault where you woke: quiet now, rows of frosted pods. The board: *RESIDENTS 1,472 · AWAKE 1.* On the way, one pod is labelled *T. BRIGGS* (no line; Chris). Your pod, 2-07, stands open and lit, its frost gone.
+2. **Your family (guided moment).** As you near 2-07:
+   - HALCYON: *"Engineer. About your family."* (keeps her Level 4 leverage and her hull promise, *"After, then,"* unasked)
+   - HALCYON: *"Your wife and your daughter. Two-oh-eight and two-oh-nine. Asleep, and well."* The view turns to the two pods beside yours: through the frost, your wife and your daughter.
+   - Player: *"…I walked right past them."* (you woke in 2-07, beside them)
+   - Player, a hand on your daughter's glass: *"…Still cold feet."* (the Level 4 memory; bittersweet: she's frozen, and alive)
+3. **Why sleep.** HALCYON: *"Nothing stops the launches now. When someone reaches us, I will wake everyone."* *(a beat)* *"I have mended your pod."* She keeps SPARK's last request without saying so.
+4. **You lie down** in 2-07, beside them (your action: walk in and lie down). The game began with breaking out of this pod; it ends with choosing to get back in. HALCYON, kindly now, using the line she said at every death: ***"There. Rest."*** Frost spreads over the glass. The player says nothing; his last line is saved for the rescue.
+5. **The sleeper board [locked; Chris's design]:** the view cuts to the vault's board, and the numbers change: asleep goes up by one, *awake* drops to 0. No line. It bookends Level 1, where the board dropping to 1,472 shows the strike. The one camera cut in the game, at the very end.
+6. **TWO YEARS LATER** (a title card; fade to black and back, like a film). Light sweeps across the frosted glass. A human voice:
    > *"Engineer? …Can you hear me? Easy. You've been under a long time. We'd have come sooner, but the satellites shot down everything we sent up. Then two years ago, they just… stopped."*
    >
    > Player: ***"…Yeah. About that."***
    >
    > *Cut to black.*
 
-The rescue concept and the last line are Chris's. **The rescue comes two or three years after the ending [locked]:** time for survivors to build a launch in a nuclear winter, short enough that the sleepers' loved ones are still waiting in their pods. The speech wording is **[draft]**.
+The rescue concept and the last line are Chris's. **The rescue comes two years after the ending [locked]** (Chris; matches the rescuer's *"two years ago, they just… stopped"*): time for survivors to build a launch in a nuclear winter, short enough that the sleepers' loved ones are still waiting in their pods. The speech wording is **[locked]**.
 
 ---
 
@@ -504,6 +722,7 @@ The full script is in Part 7. To build:
 - **No Earth anywhere.** The Spire Lift shows a glint against the stars.
 - **End screen:** "LEVEL 2 — HYDROPONICS" (what it already says).
 - **The Spire Lift:** relabel the decks to match Part 3; HALCYON kills the lift at Hydroponics (the start of Level 2).
+- **Pods 2-08 and 2-09, beside yours, hold your wife and daughter**, frosted over and unlabelled, so a replay shows your family was right there (the ending).
 - **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
 - **Recheck all on-screen text** (sleep-cycle screen, roster, sedation order, crew log, Halversen's note) against Part 2.
 
@@ -691,38 +910,41 @@ The full set of grilling rounds, with Chris's reasoning.
 115. **Guided moments:** for key lines the game takes the camera and movement, letterboxed, in first person and real time, skippable (Chris: "like a cut scene, but not… Many times you need to look at something specific for the dialog to make sense"). Amends the *No cutscenes* rule. Proposed skip: hold Space.
 116. **Chris reviews by objection: anything he didn't say no to is kept.** The session's dialogue drafts he didn't object to are now locked.
 
+### Session of 2026-12-09: the To verify list
+117. **Guided moments list locked, skip by holding Space;** the Titan's entrance and the strike on the command section added.
+118. **Hydroponics:** many compartments of different sizes and shapes, an interesting path, the warm one at the centre. Chris: "Its not 3 rooms with a green one in the middle."
+119. **HALCYON counts things,** as a trait. Chris: "She doesn't ALWAYS count."
+120. **The ending cuts to the sleeper board** after *"There. Rest."*: awake drops to 0 (Chris's design).
+121. **The transmitter scene ends Level 7** (Chris's design): the slow update, the dish heating up, a strike on the command section (not the dish; Chris), SPARK aiming the dish by hand, the urgency to cut the command section loose, the player's hesitation, SPARK sending him off. The Run is short, with a satellite or two to dodge.
+122. **One male voice; no voice choice, no double recordings.** Chris: a female option maybe later, not now.
+123. **Locked:** the first line, the evacuees (flown up before the war, not during), Halversen as private background, the three-times *"Can you hear me?"*, the jump's timing, the rescuer's speech.
+124. **"Thank you. That one was quiet." rejected.** Chris: "Quiet does not equal cold." Replaced by *"At least that one made no heat."*, with *"Hull temperature unchanged."* as a variant.
+125. **"Minus one" dropped.** Chris: the player isn't fighting the sleepers. Replaced by HALCYON's arithmetic on the odds of your plan, paid off at her turn with *"…The arithmetic has changed."* (Chris's design.)
+126. **Why the update is slow:** AEGIS was built to be updated from nine stations at once; Aegis-9 is alone. Chris: agree.
+127. **Level 5 script, up to the strike:** weigh on arrival, commit at the lever after the three rod locks; the race timed by the Titan's health, the heat meter in step with the lines, the strike about five seconds after the Titan dies, *"Reactor's offline"* and *"It has to be."* Why the strike comes early is never explained (Chris).
+128. **Chris's restructure of HALCYON's turn:** SPARK calling her out of the blue is odd. Instead the player tries to convince her earlier, once they know they can stand the satellites down, and she declines on the arithmetic. She is convinced later, during a **fight with her robots on the hull**. **The family reveal moves to the ending,** as she puts the player to sleep. **SPARK mentions the mag-boots** before the hull; **no jumping on the hull.**
+129. **The restructure, written:** told at the end of Level 4 (*"…I did not know they had a name"*); the Level 5 arithmetic reworded to the odds of finishing the charge (four percent / ninety-six); convinced on the hull mid-fight with *"You are right. …The arithmetic has changed"* and *"Standing down"* (Chris: humility, hesitant); the family reveal at the ending **[draft]**; *"I am… counting… on you"* at the command-section threshold (Chris prefers *counting on*, with *counting* set apart); Level 8's jump calls back *no jumping* (Chris's idea).
+130. **Level 6's focus scene:** Earth named before it's seen; the Foundry's rim as the ridge you climb over; a realistic Earth eleven years on (haze, ice into the mid-latitudes, a green band at the equator); grief without *"Oh my God"*; *"So that's how it ended… enough nukes got through"* (Chris); SPARK's *"a third of everyone"* (Chris); the plan as a short back-and-forth; *as far as the dish* cut (Chris: SPARK would go all the way).
+131. **"No one to call" vs. "Forty-one":** she knew people were alive; *no one to call* meant no one could come. After the flare: *"You knew."* / *"I knew they were alive. Nothing they launch survives. No one could come."* Her last plan line gains *"if you succeed"* (Chris). *Command module* in dialogue (Chris).
+132. **Level 7 script** (2026-12-09): the badge joke and manual crank; SPARK names the security system (Chris); the war-room echo with your own order then *"But sir—"* (Chris); *"…Let's never do that again." / "…Deal."*; *"This will stand them down. Transmitting."* (Chris: no voice command); the player names the master-key vault as the goal when security wakes (Chris); SPARK sends you to the scanner and urges you through the breach, the player points himself to the transmit console, and the room's screens update with the action (Chris); *"Order complete, Chief"*; the slow update; HALCYON counting the satellites that turn; the strike, SPARK to the dish, the short parting; *"Clamp one released"* hands off to Level 8 (Chris).
+133. **Level 8 script** (2026-12-10): the run with HALCYON's clamp count and *"You said no jumping"*; *"Seven out of ten. The landing needs work"* (Chris: classic SPARK); the garden handed to HALCYON, set up by a new Level 2 line; *"Maybe this pays some of it back." / "It does."*; the cut-off *"…still terr—"* (Chris likes it); *"SPARK? …can you hear me?"*; HALCYON counting the inbound satellites to *"None"*; the last *"Good boy, SPARK"* after her line. *"Passing it on themselves"* cut (Chris: confusing). The miss: a generous jump, a retry near the edge with only the last lines.
+134. **Level 8's last request is *"HALCYON? Look after the Engineer."*** (Chris: "Option A for sure"); the garden line dropped. The other eight stations shown on the war room's wall only (Chris: too much detail for a line). **Level 4: the player asks about his family; HALCYON uses it as leverage** (*"Return to your pod, Engineer, and I will tell you"*; Chris agrees).
+135. **The ending, locked** (2026-12-10): Briggs's pod labelled, no line; *"Engineer. About your family." / "Your wife and your daughter…"* (Chris: *"It is after"* was odd); *"…Still cold feet"*; *"Nothing stops the launches now. When someone reaches us, I will wake everyone"* (Chris: *they* read as the family); *"I have mended your pod"*; *"There. Rest."*; the board; a **TWO YEARS LATER** card and fade, then the rescue (Chris). The family is **wife and daughter** (Chris).
+136. **Read-through fixes** (2026-12-10): *"eleven years"* cut from the garden (*"I've watered these plants for years"*, Chris) and the hull; *"All those people"* in the confession; *"Down we go"* mirrors *"Up we go"*; Level 4's talk broken up by walking to the sealed doors; reserve lines stay in reserve. Guided moments: a cut to eight was proposed, then **all kept for now** (Chris: unguided, players may walk away; he'll name cuts after playing).
+137. **Level 7: the squad revealed before the vault** (Chris): the whole security squad seen coming, *"That's not a patrol. That's all of them,"* a running fight to the vault, both doors sealed; *"They're on the outer door…"* then peaks it.
+138. **The Level 7 strike is seen through the window:** a near miss beside the dish wrecks its steering, so SPARK has to aim it by hand (Chris).
+
 ---
 
 ## 12. Where we left off
 
-### Where we are (2026-12-09)
-- **The story's structure is complete** from start to finish: eight levels (Part 7), the station's layout and the decoy finale (Part 3), the ending (Part 8).
-- **Dialogue is written and locked for Levels 1–4**, plus the hull's flare beat (Part 7). Lines are in play order, each marked *kept* (already in the game) or new.
+### Where we are (2026-12-10)
+- **The story is complete and written:** every level's dialogue (Part 7) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
 - **Nothing has been built for the new story yet.** Level 1 is the shipped game, and Level 2 (the Foundry) was built story-agnostic as the old Level 2; both need refitting (Part 9, Part 7).
 
 ### What's next
-**Next session starts here (Chris, 2026-12-09): go over every item in "To verify" below together, then pick up Level 5.**
-1. **Verify the items below** ("To verify"), then:
-2. **Level 5 dialogue:** the decision at the reactor (what tips *"We decide when we see it"* into doing it); HALCYON's plea; the Titan and *"minus one"*; the race; the turning point (you tell HALCYON yourself; she tells you your family is alive); the transition out onto the hull, HALCYON's first words in your helmet.
-3. **Levels 6–8 and the ending:** the rest of the hull scene, the Command Core, the Run, the farewell, the rescue speech.
-4. **Then the build:** refit Level 1 to its script (Part 9), refit the Foundry as Level 3, move its furnace hall out as the Level 5 reactor room, build the station's exterior reference model (`TODO.md`).
-
-### To verify (proposed, never confirmed or rejected)
-- The **guided moments list** (Part 7) and **hold Space** to skip.
-- **Hydroponics' look:** a tall vertical farm of frozen grow towers, pumps and water tanks, fights in the open bays.
-- **HALCYON counts things** as a character trait: 712, 1,472, *"Forty-one,"* her clamp countdown.
-- **The ending shows the sleeper board** as you lie down: everyone counted, *awake: 0*. No line needed.
-- **The Run (Level 8) is short:** movement and timing under strikes, not combat.
-- **Older drafts still tagged [draft]:** the player's first line *"…Yeah. I hear you."*; the voice choice at New Game; the evacuees; Halversen's story; the three-times *"Can you hear me?"* farewell shape; the jump's timing; the rescuer's speech.
-- **From the brainstorm, never approved:** HALCYON's *"Thank you. That one was quiet."* (Part 6).
-
-### Dialogue to write
-- Level 5: the decision at the reactor; HALCYON's plain plea against bringing the reactor up; the Titan and *"minus one"*; the turning point; the transition onto the hull (Chris: "needs to be designed and thought through well").
-- Level 6: the rest of the hull scene (HALCYON's apology, SPARK's guilt, the decoy plan).
-- Level 7: the Command Core.
-- Level 8: SPARK's last words and HALCYON's farewell, watched from the station's hull; the last *"Good boy, SPARK."*
-- The ending: the rescuer's speech.
+1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
+2. **The build:** refit Level 1 to its script (Part 9), refit the Foundry as Level 3, move its furnace hall out as the Level 5 reactor room, build the station's exterior reference model (`TODO.md`; Level 6 needs it first).
 
 ### Decide during the build
-- **Voice choice at New Game:** the two-voice approach and how it's presented.
-- **Update board:** how the satellite update's progress is shown (screen, HUD or SPARK's voice).
+- **Settled by the scripts:** the update count is shown on the room's screens in Level 7 and as a HUD readout from SPARK's telemetry in Level 8. Nothing left here for now.
