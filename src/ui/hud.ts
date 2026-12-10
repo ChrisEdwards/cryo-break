@@ -6,6 +6,7 @@ import type { Player } from '../game/player';
 import * as THREE from 'three';
 import { T } from '../tuning';
 import { audio } from '../audio';
+import { barFraction, type GuideFrame } from '../game/guided';
 
 /** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
 const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
@@ -49,6 +50,7 @@ export class Hud {
     bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'), breath: $('breath'),
+    play: $('play'), barTop: document.querySelector('#cine .top') as HTMLElement, barBot: document.querySelector('#cine .bot') as HTMLElement, skip: $('skip'),
   };
   constructor() {
     // frost creeping in from the visor's edges (no sunrays): crystals drawn once into a texture
@@ -85,6 +87,30 @@ export class Hud {
     const el = this.el.breath;
     el.style.opacity = o > 0.003 ? o.toFixed(3) : '0';
     el.style.transform = `scale(${(0.82 + this.breathV * 0.3).toFixed(3)})`;
+  }
+  /**
+   * A guided moment on screen: letterbox bars framing the view to 2.39:1 (they slide, never fade: film bars), the
+   * gameplay HUD fading out beneath them, subtitles moving down into the lower bar, and the hold-to-skip prompt sitting
+   * in that bar too, its key filling as Space is held. Only touches the DOM when something changed.
+   */
+  private cineSig = '';
+  private cine(f: GuideFrame) {
+    const h = Math.round(barFraction(innerWidth, innerHeight) * innerHeight), k = f.bars, sk = f.skip;
+    const sig = `${h}|${k.toFixed(4)}|${f.hud.toFixed(3)}|${sk.show.toFixed(3)}|${sk.fill.toFixed(3)}|${sk.held}|${sk.done}`;
+    if (sig === this.cineSig) return;
+    this.cineSig = sig;
+    const r = this.el.hudRoot;
+    r.style.setProperty('--lbh', `${h}px`);
+    r.classList.toggle('cine', k > 0.5);
+    const off = ((1 - k) * 101).toFixed(2);
+    this.el.barTop.style.transform = `translate3d(0,-${off}%,0)`; this.el.barBot.style.transform = `translate3d(0,${off}%,0)`;
+    // exactly 1 must clear the inline style: a parent below full opacity stops the plates' backdrop blur
+    const pl = this.el.play.style;
+    pl.opacity = f.hud >= 0.999 ? '' : f.hud.toFixed(3); pl.visibility = f.hud <= 0.001 ? 'hidden' : '';
+    const el = this.el.skip;
+    el.style.opacity = sk.show.toFixed(3); el.style.setProperty('--f', sk.fill.toFixed(3));
+    el.classList.toggle('held', sk.held);
+    if (sk.done !== el.classList.contains('done')) el.classList.toggle('done', sk.done);
   }
   private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
   private bossOn = false; private bossE: Enemy | null = null; private bossShown = 0; private bossLagV = 1; private bossHold = 0;
@@ -145,6 +171,7 @@ export class Hud {
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
     $('caption').classList.remove('on');
+    this.cine({ bars: 0, hud: 1, skip: { show: 0, fill: 0, held: false, done: false } } as GuideFrame);
   }
   private slotT = 0;
   /** weapon switched: name under the ammo, and the slot strip brightens for a moment so you see what you carry */
@@ -365,6 +392,7 @@ export class Hud {
     this.breath(g, dt);
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
+    this.cine(g.guide.frame);
     this.updateMarkers(g); this.updateObjective(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss

@@ -82,8 +82,12 @@ export class Weapons {
 
   update(dt: number, input: Input) {
     const g = this.g;
-    for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
-    if (input.wheel !== 0 && this.current) {
+    // fire, swing and switch need the 'act' ability (a guided moment, the thaw... hold it back); a half-charged
+    // wrench is let down quietly rather than swung on its own
+    const act = g.inputEnabled && g.restraint.allows('act');
+    if (!act) { this.held = 0; this.charge = 0; }
+    if (act) for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
+    if (act && input.wheel !== 0 && this.current) {
       const owned = ORDER.filter((w) => this.owned.has(w));
       const idx = owned.indexOf(this.current);
       this.select(owned[(idx + (input.wheel > 0 ? 1 : -1) + owned.length) % owned.length]);
@@ -94,8 +98,8 @@ export class Weapons {
     if (!input.fire) this.burst = Math.max(0, this.burst - dt * 12);
     const oc = g.overclock > 0;
     const id = this.current;
-    if (!id && input.firePressed && g.inputEnabled && this.cooldown <= 0) this.punch();
-    if (id && this.switchT <= 0 && !g.player.dead && g.inputEnabled) {
+    if (!id && input.firePressed && act && this.cooldown <= 0) this.punch();
+    if (id && this.switchT <= 0 && !g.player.dead && act) {
       if (id === 'wrench') this.updateWrench(dt, input);
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
@@ -139,11 +143,14 @@ export class Weapons {
     const bx = Math.sin(p.bobPhase * 0.7) * 0.012 * sp, by = -Math.abs(Math.cos(p.bobPhase * 0.7)) * 0.01 * sp;
     const sw = this.switchT / 0.18;
     this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.45 - p.airLag * 0.6, -0.33 + this.pos.x.z);
+    // a guided moment: the weapon drops and turns aside, out of the shot, and comes back up as control returns
+    const low = g.guide.frame.lower;
+    this.holder.position.x += low * 0.06; this.holder.position.y -= low * 0.3; this.holder.position.z += low * 0.06;
     // venting pose (overheat) and the 'check the cell' twitch (dry fire) blend on top of everything else
     const vent = this.ventPose, chk = Math.sin(Math.min(1, this.checkT / 0.45) * Math.PI) * (this.checkT > 0 ? 1 : 0);
     const tremor = this.current === 'pulse' && this.heat > 0.7 && this.overheated <= 0 ? (this.heat - 0.7) * 0.012 : 0;
     this.holder.position.x += vent * 0.03 + rnd(-tremor, tremor); this.holder.position.y += -vent * 0.04 - chk * 0.02 + rnd(-tremor, tremor);
-    this.holder.rotation.set(this.rot.x.x + vent * 0.25 + chk * 0.2, this.rot.x.y + 0.06 + vent * 0.35, this.rot.x.z + bx * 2 - vent * 0.7 - chk * 0.5);
+    this.holder.rotation.set(this.rot.x.x + vent * 0.25 + chk * 0.2 - low * 0.55, this.rot.x.y + 0.06 + vent * 0.35 + low * 0.3, this.rot.x.z + bx * 2 - vent * 0.7 - chk * 0.5 + low * 0.35);
     // wrench swing animation
     const wv = this.vms.get('wrench')!;
     if (this.swing >= 0) {

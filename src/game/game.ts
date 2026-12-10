@@ -10,7 +10,7 @@ import { ViewLight } from '../render/viewlight';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
-import { Player, Input } from './player';
+import { Player, Input, STILL } from './player';
 import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
@@ -24,6 +24,8 @@ import { Titan } from './titan';
 import { LevelBuilder, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
+import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
+import { Restraint } from './control';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -109,6 +111,21 @@ export class Game {
     },
     end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },
     voiceBusy: () => voice.busy,
+  });
+  /** who is holding back which of the player's abilities (move / look / act): see control.ts */
+  restraint = new Restraint();
+  /** guided moments: the game takes the camera for a line that only makes sense looking at something (guided.ts) */
+  guide = new Guide({
+    eye: () => this.player.eye(),
+    view: () => ({ yaw: this.player.yaw, pitch: this.player.pitch }),
+    alive: () => !this.player.dead,
+    say: (group, lines) => { for (const l of lines) this.dialogue.say(l.who, l.text, { priority: 'story', group, after: l.after, onStart: l.onStart }); },
+    pending: (group) => this.dialogue.pending(group),
+    cut: (group) => this.dialogue.cut(group),
+    cue: (kind) => {
+      if (kind === 'in') { audio.play('cine_in', { bypass: true }); for (const e of this.enemies) e.releaseToken(); } // grace starts now
+      if (kind === 'skip') audio.play('cine_skip', { bypass: true });
+    },
   });
   /** zone ambience: sky/ground fill and exposure ease toward the current zone's (bright med-deck, warm atrium...) */
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
@@ -504,7 +521,8 @@ export class Game {
     let x = this.systems.get(key); if (!x) this.systems.set(key, (x = make())); return x as S;
   }
   tokensInUse() { let n = 0; for (const e of this.enemies) if (e.token && !e.dead) n++; return n; }
-  maxTokens() { return this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens; }
+  /** attack tokens on offer: none while a guided moment holds the camera (grace: robots hold fire) */
+  maxTokens() { return this.guide.frame.grace ? 0 : this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens; }
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
@@ -595,6 +613,19 @@ export class Game {
 
   // ------------------------------------------------------------------ narrative
   say(who: Speaker, text: string, opts?: LineOpts) { return this.dialogue.say(who, text, opts); }
+  /**
+   * A guided moment (STORY.md Part 5): letterbox, turn the view to `target`, hold it while `lines` play, hand control
+   * back. Movement, look and fire are held for its length; hold Space to skip. `target` is a point, an object (followed
+   * as it moves) or a function. Waits its turn behind a moment already running. Put the scene's end state in `onEnd`:
+   * it runs however the moment ends (played out, skipped, hit, died, cancelled), so a skip never leaves the world
+   * half-changed.
+   *   g.guided(board.root, [{ who: 'spark', text: 'The board…', onStart: () => board.drop() }], { onEnd: () => purge() })
+   */
+  guided(target: THREE.Vector3 | THREE.Object3D | V3 | (() => THREE.Vector3), lines: GuideLine[] = [], opts: Omit<GuideOpts, 'target' | 'lines'> = {}): GuideHandle {
+    const aim = target instanceof THREE.Object3D ? (() => { const v = new THREE.Vector3(); return () => target.getWorldPosition(v); })()
+      : Array.isArray(target) ? new THREE.Vector3(...target) : target;
+    return this.guide.start({ ...opts, target: aim, lines });
+  }
   /** has a door keyed to this card been opened yet? */
   doorOpened(card: Card) { return this.doors.some((d) => d.def.card === card && d.open > 0.5); }
   start() {
@@ -702,7 +733,7 @@ export class Game {
     const dtReal = Math.min(rawDt, 1 / 20);
     this.time.real += dtReal;
     const control = this.inputEnabled || this.carried;
-    if (this.started && control) this.player.look(this.input);
+    if (this.started) this.steer(dtReal, control);
     if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);
@@ -710,7 +741,7 @@ export class Game {
     this.time.now += dt;
 
     if (this.started) {
-      if (control) this.player.update(dt, this.input);
+      if (control) this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
       this.weapons.update(dt, this.input);
     }
     this.physics.world.timestep = Math.max(1 / 240, dt);
@@ -728,10 +759,24 @@ export class Game {
     this.render_only(dtReal);
     this.input.endFrame();
   }
+  /** who points the camera this frame: a guided moment (the mouse only nudges it on a leash) or you */
+  private steer(dt: number, control: boolean) {
+    const inp = this.input, s = this.settings;
+    const f = this.guide.update(dt, { dYaw: -inp.mouseDX * s.sensitivity, dPitch: -inp.mouseDY * s.sensitivity * (s.invertY ? -1 : 1), skip: inp.down('Space') });
+    if (f.owns) {
+      if (!this.restraint.holding('guide')) this.restraint.hold('guide');
+      inp.takeLook(); inp.lookDX = inp.lookDY = 0;
+      this.player.yaw = f.yaw; this.player.pitch = f.pitch;
+    } else {
+      this.restraint.release('guide');
+      if (control && this.restraint.allows('look')) this.player.look(inp, f.lookScale);
+    }
+  }
   private render_only(dt: number) {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
     this.lightWeapons(dt);
+    this.post.setFocus(this.guide.frame.focus);
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
     audio.updateEmitters(dt);
@@ -1086,6 +1131,7 @@ export class Game {
   dispose(keep: Set<THREE.Material>, keepTex: Set<THREE.Texture>) {
     if (this.disposed) return;
     this.disposed = true; this.timers = [];
+    this.guide.clear(); this.restraint.clear();
     voice.stop();
     audio.setEmitters([], () => 1, () => {});
     const texKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap'] as const;

@@ -35,6 +35,10 @@ export interface LineOpts {
   limit?: number;
   /** said in its place if the line goes stale before it starts (e.g. "…or that works") */
   instead?: { who?: Speaker; text: string };
+  /** scene id: every line of one scene (a guided moment) can be counted with pending() and cut at once with cut() */
+  group?: string;
+  /** called as the line starts (a scene cue timed to the words: the board drops as SPARK says it) */
+  onStart?: () => void;
 }
 
 export interface Line { who: Speaker; text: string; opts: LineOpts; pr: Priority; rank: number; due: number; queuedAt: number; t: number; voiced: boolean }
@@ -79,6 +83,15 @@ export class Dialogue {
     const r = RANK[below];
     this.queue = this.queue.filter((l) => l.rank >= r);
     if (this.current && this.current.rank < r) this.finish(true);
+  }
+
+  /** how many lines of a scene are still queued or playing */
+  pending(group: string) { return this.queue.filter((l) => l.opts.group === group).length + (this.current?.opts.group === group ? 1 : 0); }
+
+  /** end a scene now: drop its queued lines and cut the one playing (a skipped guided moment). No grace, no `instead`. */
+  cut(group: string) {
+    this.queue = this.queue.filter((l) => l.opts.group !== group);
+    if (this.current?.opts.group === group) { this.finish(true); this.hold = 0.15; }
   }
 
   /** forget all pending talk (restart) */
@@ -126,6 +139,7 @@ export class Dialogue {
     this.current = n; n.t = 0;
     if (n.opts.key) { const s = this.spoken.get(n.opts.key); this.spoken.set(n.opts.key, { n: (s?.n ?? 0) + 1, at: this.clock }); }
     n.voiced = this.sink.start(n);
+    n.opts.onStart?.();
   }
 
   private next(): Line | null {

@@ -179,6 +179,21 @@
   #dmgdir { position: fixed; left: 50%; top: 50%; }
   .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(255,50,60,.85); filter: blur(1px); }
   #fade { background: #000; opacity: 0; }
+  /* ---- guided moments: letterbox bars, the gameplay HUD fading out under them, subtitles in the lower bar ---- */
+  #cine .bar { position: absolute; left: 0; right: 0; height: var(--lbh, 0px); background: #000; will-change: transform; transform: translate3d(0,-101%,0); }
+  #cine .bar.top { top: 0; box-shadow: 0 6px 22px 4px rgba(0,0,0,.55); }
+  #cine .bar.bot { bottom: 0; transform: translate3d(0,101%,0); box-shadow: 0 -6px 22px 4px rgba(0,0,0,.55); }
+  #play { will-change: opacity; }
+  #subtitle { transition: opacity .3s, transform .3s, bottom .55s cubic-bezier(.2,.7,.2,1); }
+  #hud.cine #subtitle { bottom: calc(var(--lbh, 0px) / 2); transform: translate(-50%, calc(50% + 8px)); background: none; }
+  #hud.cine #subtitle.on { transform: translate(-50%, 50%); }
+  #skip { position: fixed; right: max(28px, 4vw); bottom: calc(var(--lbh, 0px) / 2); transform: translateY(50%); display: flex; align-items: center; gap: 12px; opacity: 0;
+    font-size: 12px; font-weight: 700; letter-spacing: 4px; color: rgba(230,238,245,.5); transition: color .15s; --f: 0; }
+  #skip .key { position: relative; display: inline-block; padding: 4px 11px 3px 13px; border: 1px solid rgba(230,238,245,.32); border-radius: 3px; letter-spacing: 3px; transition: border-color .15s, box-shadow .15s; }
+  #skip .kf { position: absolute; inset: -1px; padding: 5px 12px 4px 14px; border-radius: 3px; background: var(--cyan); color: #021014; clip-path: inset(0 calc((1 - var(--f)) * 100%) 0 0); }
+  #skip.held { color: rgba(230,238,245,.92); } #skip.held .key { border-color: var(--cyan); box-shadow: 0 0 14px rgba(95,227,240,.35); }
+  #skip.done { animation: skipdone .35s ease-out forwards; }
+  @keyframes skipdone { 0% { filter: brightness(2.2); transform: translateY(50%) scale(1.06); } 100% { filter: brightness(1); transform: translateY(50%) scale(1); } }
   #hostiles { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); display: flex; gap: 10px; align-items: baseline; font-weight: 700; letter-spacing: 4px; color: #ff6a5a; text-shadow: 0 0 10px rgba(255,60,50,.5); opacity: 0; transition: opacity .4s; }
   #hostiles.on { opacity: 1; } #hostiles .lbl { font-size: 12px; opacity: .8; } #host-n { font-size: 26px; font-variant-numeric: tabular-nums; }
   #hostiles.tick #host-n { animation: tick .35s ease-out; }
@@ -307,31 +322,35 @@
   <div id="breath" class="layer"></div>
   <div id="hurt" class="layer"></div>
   <div id="dmgdir"></div>
-  <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
-  <div id="hitmarker" class="hm"></div>
-  <div id="heatring"></div>
-  <div id="chain">CHAIN ×2 <div class="cb"><div id="chain-bar"></div></div></div>
-  <div id="overclock">OVERCLOCK</div>
-  <div id="cards"></div>
+  <div id="cine" class="layer"><div class="bar top"></div><div class="bar bot"></div></div>
+  <div id="play" class="layer">
+    <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="hitmarker" class="hm"></div>
+    <div id="heatring"></div>
+    <div id="chain">CHAIN ×2 <div class="cb"><div id="chain-bar"></div></div></div>
+    <div id="overclock">OVERCLOCK</div>
+    <div id="cards"></div>
+    <div id="objective"><i></i><span class="ol"></span></div>
+    <div id="boss"><div class="bh"><div><div id="boss-name"></div><div id="boss-sub"></div></div><div id="boss-phase"></div></div><div class="bb"><div id="boss-lag"></div><div id="boss-fill"></div><div id="boss-armour"><b>ARMOURED</b></div><div class="ticks"></div><div id="boss-notches"></div></div><div class="bf"><div id="boss-status"></div><div id="boss-parts"></div></div><div id="boss-stamp">DESTROYED</div></div>
+    <div id="zone"></div>
+    <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>
+    <div id="markers"></div>
+    <div id="prompt"></div>
+    <div id="sticker"></div>
+    <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
+    <div id="crit">VITALS CRITICAL — GET TO COVER</div>
+    <div id="vitals" class="plate">
+      <div class="vrow hp"><div class="ic">✚</div><div class="big" id="hp-num">100</div><div class="segbar"><div id="hp-lag"></div><div id="hp-fill"></div><div class="ticks"></div></div></div>
+      <div class="vrow sh off"><div class="ic" style="color:#8fb8ff;font-size:17px">⬢</div><div class="mid" id="sh-num">0</div><div class="segbar thin"><div id="sh-fill"></div><div class="ticks"></div></div></div>
+      <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint">SHIFT</label></div>
+    </div>
+    <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div><div class="slot none" data-w="nova"><span class="k">5</span><svg viewBox="0 0 64 24"><path d="M2 14l4-6h8V5h4v3h10a6 6 0 0 1 12 0h18v8H40a6 6 0 0 1-12 0h-6l-2 6h-7l1-6H6z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span>HEAT</span><div id="heat"></div></div></div>
+  </div>
   <div id="lockmsg"></div>
   <div id="banner"></div>
-  <div id="objective"><i></i><span class="ol"></span></div>
-  <div id="boss"><div class="bh"><div><div id="boss-name"></div><div id="boss-sub"></div></div><div id="boss-phase"></div></div><div class="bb"><div id="boss-lag"></div><div id="boss-fill"></div><div id="boss-armour"><b>ARMOURED</b></div><div class="ticks"></div><div id="boss-notches"></div></div><div class="bf"><div id="boss-status"></div><div id="boss-parts"></div></div><div id="boss-stamp">DESTROYED</div></div>
-  <div id="zone"></div>
-  <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>
-  <div id="markers"></div>
-  <div id="prompt"></div>
   <div id="toast"></div>
-  <div id="sticker"></div>
-  <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
   <div id="subtitle"><span id="sub-who"></span><span id="sub-text"></span></div>
-  <div id="crit">VITALS CRITICAL — GET TO COVER</div>
-  <div id="vitals" class="plate">
-    <div class="vrow hp"><div class="ic">✚</div><div class="big" id="hp-num">100</div><div class="segbar"><div id="hp-lag"></div><div id="hp-fill"></div><div class="ticks"></div></div></div>
-    <div class="vrow sh off"><div class="ic" style="color:#8fb8ff;font-size:17px">⬢</div><div class="mid" id="sh-num">0</div><div class="segbar thin"><div id="sh-fill"></div><div class="ticks"></div></div></div>
-    <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint">SHIFT</label></div>
-  </div>
-  <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div><div class="slot none" data-w="nova"><span class="k">5</span><svg viewBox="0 0 64 24"><path d="M2 14l4-6h8V5h4v3h10a6 6 0 0 1 12 0h18v8H40a6 6 0 0 1-12 0h-6l-2 6h-7l1-6H6z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span>HEAT</span><div id="heat"></div></div></div>
+  <div id="skip"><span class="key"><span>SPACE</span><span class="kf" aria-hidden="true">SPACE</span></span><span class="lbl">HOLD TO SKIP</span></div>
 </div>
 <div id="fade" class="layer"></div>
 <div id="caption"></div>

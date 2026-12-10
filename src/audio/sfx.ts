@@ -708,6 +708,25 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.07, f: 1320, dur: 0.3, g: 0.2, wet: 0.4, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
     },
   },
+  cine_in: {
+    // a guided moment takes the camera: a soft low push of air with a sub under it, felt more than heard (no UI beep:
+    // the station isn't speaking, your attention is being turned)
+    gain: 0.8, precise: true, minGap: 0.5,
+    run: (v) => {
+      thump(v, 0, 74, 41, 0.75, 0.3, 0.35);
+      v.noise({ dur: 0.9, g: 0.1, a: 0.32, kind: 'pink', wet: 0.45, filter: [bp([260, 900], 1.3), lp(1800)] });
+      v.noise({ t: 0.08, dur: 0.6, g: 0.035, a: 0.25, wet: 0.6, filter: bp([2600, 4200], 2.5) });
+    },
+  },
+  cine_skip: {
+    // hold-to-skip went through: a quick falling rush, like a held breath let go
+    gain: 0.75, precise: true, minGap: 0.3,
+    run: (v) => {
+      v.noise({ dur: 0.32, g: 0.16, a: 0.03, kind: 'pink', wet: 0.3, filter: [bp([2600, 380], 1.6)] });
+      thump(v, 0.02, 120, 55, 0.22, 0.18, 0.2);
+      click(v, 0, 0.05, 2400);
+    },
+  },
   heartbeat: {
     // lub-dub: two sub thumps with a chest-cavity knock, felt more than heard
     gain: 1.1, precise: true,

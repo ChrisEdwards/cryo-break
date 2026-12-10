@@ -4,6 +4,7 @@ import {
   ChromaticAberrationEffect, SMAAEffect, NoiseEffect, BlendFunction, KernelSize, ClearPass, Effect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { T } from '../tuning';
 
 /** display gamma after tone mapping: the BRIGHTNESS setting (lifts shadows without washing out highlights) */
 class GammaEffect extends Effect {
@@ -51,6 +52,8 @@ export class Post {
   private exposureFx = new ExposureEffect();
   private noise!: NoiseEffect;
   private caOn = true;
+  private vig: VignetteEffect;
+  private focusK = -1;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
   constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
@@ -71,7 +74,7 @@ export class Post {
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, intensity: 1.1, radius: 0.72, kernelSize: KernelSize.LARGE });
     this.ca = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.25 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-    const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 });
+    const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 }); this.vig = vig;
     const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
     this.composer.addPass(new EffectPass(camera, this.exposureFx, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
@@ -87,6 +90,12 @@ export class Post {
   setCritical(amount: number, pulse: number) {
     (this.critical.uniforms.get('amount') as THREE.Uniform<number>).value = amount;
     (this.critical.uniforms.get('pulse') as THREE.Uniform<number>).value = pulse;
+  }
+  /** a guided moment's focus: the edges of the frame sink a little further into shadow (0 = normal) */
+  setFocus(k: number) {
+    if (Math.abs(k - this.focusK) < 1e-3) return;
+    this.focusK = k;
+    this.vig.darkness = 0.62 + k * T.guided.focus; this.vig.offset = 0.3 - k * 0.06;
   }
   setExposure(e: number) { (this.exposureFx.uniforms.get('exposure') as THREE.Uniform<number>).value = e; }
   setSize(w: number, h: number) { this.composer.setSize(w, h); }

@@ -39,6 +39,12 @@ export class Input {
   lookDX = 0; lookDY = 0; // last frame's applied look, for weapon sway
 }
 
+/** no keys, no buttons, no mouse: what the body gets while its movement is held back (it still falls and settles) */
+export const STILL = {
+  keys: new Set<string>(), pressed: new Set<string>(), mouseDX: 0, mouseDY: 0, fire: false, fire2: false, firePressed: false, wheel: 0,
+  lookDX: 0, lookDY: 0, locked: false, down: () => false, hit: () => false,
+} as unknown as Input;
+
 export class Player {
   pos = new THREE.Vector3(); // feet
   vel = new THREE.Vector3();
@@ -130,15 +136,17 @@ export class Player {
     audio.play('player_hurt', { volume: Math.min(1, 0.4 + amount / 30) });
     if (from) this.g.hud.damageFrom(from, this);
     this.g.stats.damageTaken += amount;
-    if (this.health <= 0) { this.health = 0; this.g.playerDied(); }
+    if (this.health <= 0) { this.health = 0; this.g.playerDied(); } // a guided moment sees the death and ends ('died')
+    else this.g.guide?.hurt(amount); // a real hit (that you survive) breaks a guided moment
   }
 
-  /** Mouse look runs every rendered frame, independent of game time: hitstop/slow-mo never freeze or batch up your aim. */
-  look(input: Input) {
+  /** Mouse look runs every rendered frame, independent of game time: hitstop/slow-mo never freeze or batch up your aim.
+   *  `scale` < 1 while look is easing back in (just after a guided moment hands the camera back). */
+  look(input: Input, scale = 1) {
     const [dx, dy] = input.takeLook();
-    input.lookDX = dx; input.lookDY = dy;
+    input.lookDX = dx * scale; input.lookDY = dy * scale;
     if (this.dead) return;
-    const s = this.g.settings, sens = s.sensitivity;
+    const s = this.g.settings, sens = s.sensitivity * scale;
     this.yaw -= dx * sens;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens * (s.invertY ? -1 : 1), -1.5, 1.5);
   }
@@ -344,6 +352,7 @@ export class Player {
   applyCamera(cam: THREE.PerspectiveCamera, alpha: number) {
     void alpha;
     const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
+    const gf = this.g.guide?.frame; // a guided moment banks into its turn and narrows the view on the hold
     const t = this.g.time.real;
     const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
     cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
@@ -351,11 +360,11 @@ export class Player {
     cam.rotation.set(
       this.pitch - this.nod + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
-      this.roll + this.rollKick + this.worldRoll + shake * 0.06 * Math.sin(t * 23.7 + 2),
+      this.roll + this.rollKick + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));
-    cam.fov = vfov + (this.fovKick + this.g.fx.fovPunch) * 0.7;
+    cam.fov = (vfov + (this.fovKick + this.g.fx.fovPunch) * 0.7) * (1 - (gf?.zoom ?? 0));
     cam.updateProjectionMatrix();
   }
 }

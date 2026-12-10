@@ -131,3 +131,34 @@ describe('dialogue director', () => {
     expect(said).toEqual(['same']);
   });
 });
+
+describe('dialogue scenes (groups)', () => {
+  it('counts a scene\'s lines, and cut() ends the scene at once: the line playing and every one queued', () => {
+    const { d, said, cut, run } = rig(3);
+    d.say('spark', 'The board.', { group: 'g1', priority: 'story' });
+    d.say('spark', 'Fourteen seventy-two.', { group: 'g1', priority: 'story' });
+    d.say('halcyon', 'Unrelated.');
+    run(0.1);
+    expect(d.pending('g1')).toBe(2);
+    d.cut('g1');
+    expect(d.pending('g1')).toBe(0);
+    expect(cut).toEqual(['The board.']);
+    run(6);
+    expect(said).toEqual(['The board.', 'Unrelated.']);
+  });
+  it('cut() of a scene not playing leaves the current line alone', () => {
+    const { d, cut, run } = rig(3);
+    d.say('spark', 'Other talk.');
+    d.say('spark', 'Later.', { group: 'g2', after: 5 });
+    run(0.1); d.cut('g2');
+    expect(cut).toEqual([]); expect(d.current?.text).toBe('Other talk.');
+  });
+  it('onStart fires as the line starts, not when it is queued', () => {
+    const { d, run } = rig(1);
+    let fired = 0;
+    d.say('spark', 'First.');
+    d.say('spark', 'Cue.', { onStart: () => fired++ });
+    run(0.1); expect(fired).toBe(0);
+    run(3); expect(fired).toBe(1);
+  });
+});

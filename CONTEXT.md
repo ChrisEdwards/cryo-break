@@ -18,6 +18,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Skin** — a model's own generated texture atlas, every piece painted and aged for itself (`src/render/skin/`, skill `unique-skin`). **Showroom** — dev turntable page (`/showroom.html`) for judging a model up close.
 - **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
 - **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).
+- **Guided moment** — the game briefly takes the camera (letterbox, turn to a target, hold for the lines, hold Space to skip): `game.guided()`, `src/game/guided.ts`. **Restraint** — an owner holding back the player's `move` / `look` / `act` (`game.restraint`).
 - **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY).
 
 ## Rules
@@ -31,5 +32,6 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - Audio samples: CC0 only, logged in `assets/audio/MANIFEST.md`.
 - Voice lines: `node scripts/voices.ts list|audition|cast|record` (ElevenLabs; key in gitignored `.env`). Re-run `record` after editing any line. Clips in `public/voice/`, keyed by speaker+text; missing clips fall back to browser TTS.
 - Dialogue goes through `Game.say(who, text, opts)`: give hints a `valid()` check so they never play after the player already did the thing.
+- Lines that need the player looking at something go through `Game.guided(target, lines, opts)`; settle the scene's end state in `onEnd` (it also runs on a skip). Take control away with `game.restraint`, not new flags.
 - Music: recorded score (`node scripts/music.ts list|compose|master|audition`, brief in `scripts/music-score.json`) plays via `src/audio/recorded.ts`; the synth score (`music.ts`) is the fallback for any cue without a recording.
 - SFX: recorded takes (`node scripts/sfx.ts list|record|audition`, brief in `scripts/sfx-brief.json`) via `src/audio/samples.ts`; synth recipes in `sfx.ts` cover anything not recorded (musical cues, UI beeps, warning tones).

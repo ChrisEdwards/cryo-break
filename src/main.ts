@@ -9,6 +9,7 @@ import { voice } from './audio/voice';
 import { type Difficulty } from './tuning';
 import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
+import type { GuideLine, GuideOpts } from './game/guided';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
@@ -252,8 +253,29 @@ async function boot() {
     finish() { game.finishLevel(); },
     /** GPU memory in use (geometries, textures): should not grow as levels are swapped */
     gpu() { return { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; },
-    state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
+    state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), held: game.restraint.who(), guide: game.guide.frame.id, stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
+    /**
+     * Run a guided moment. No arguments: turn to the nearest screen in sight more than 3 m away, with two test lines.
+     *   __cryo.guide('behind')                                   a point 8 m behind you (the longest turn)
+     *   __cryo.guide([x, y, z], [{ who: 'spark', text: '…' }], { zoom: 0.1, skippable: false })
+     * Logs how it ended; the handle's .cancel() ends it early.
+     */
+    guide(target?: [number, number, number] | 'behind', lines?: GuideLine[], opts: Omit<GuideOpts, 'target' | 'lines'> = {}) {
+      const g = game, eye = g.player.eye();
+      let aim: THREE.Vector3 | THREE.Object3D;
+      if (Array.isArray(target)) aim = new THREE.Vector3(...target);
+      else {
+        const far = g.screens.map((sc) => ({ o: sc.root, p: sc.root.getWorldPosition(new THREE.Vector3()) })).map((x) => ({ ...x, d: x.p.distanceTo(eye) }))
+          .filter((x) => x.d > 3 && g.physics.los(eye, x.p)).sort((a, b) => a.d - b.d);
+        aim = target !== 'behind' && far.length ? far[0].o : eye.clone().addScaledVector(g.player.forward().setY(0).normalize(), -8);
+      }
+      const demo: GuideLine[] = [
+        { who: 'spark', text: 'The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two.' },
+        { who: 'halcyon', text: 'Your fire was seen. They will not wake.' },
+      ];
+      return g.guided(aim, lines ?? demo, { id: 'dev', ...opts, onEnd: (r) => { console.log(`[guide] ended: ${r}`); opts.onEnd?.(r); } });
+    },
     start() { startBtn.click(); },
     /** run without pointer lock (screenshots, automated checks): un-pause and hide the menu */
     resume() { paused = false; $('pause').classList.remove('on'); hud.show(true); audio.setPaused(false); },
