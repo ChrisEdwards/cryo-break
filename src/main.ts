@@ -11,6 +11,7 @@ import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
 import { HeatGraph } from './dev/heatgraph';
+import { buildScreen } from './render/screens';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
@@ -258,6 +259,18 @@ async function boot() {
     gpu() { return { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; },
     state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), held: game.restraint.who(), guide: game.guide.frame.id, heat: +game.stationHeat.level.toFixed(3), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
+    /**
+     * Put a live HULL ΔT screen in front of you (Level 1 has none yet: todo 4.b places them). Faces you, 1.8 m away.
+     *   __cryo.hullScreen()            a wall panel reading DECK 2
+     *   __cryo.hullScreen('DECK 6', 1.6, 0.6)   deck label, width (m), height (m; default 0.94 × width)
+     */
+    hullScreen(deck = 'DECK 2', w = 1.2, h = w * 0.94) {
+      const g = game, eye = g.player.eye(), f = g.player.forward().setY(0).normalize();
+      const pos = eye.clone().addScaledVector(f, 1.8);
+      const sc = buildScreen({ kind: 'hullDT', pos: [pos.x, pos.y, pos.z], w, h, yaw: g.player.yaw, deck }, g.screenFeeds);
+      g.scene.add(sc.root); g.screens.push(sc);
+      return sc;
+    },
     /**
      * Station heat (hidden in Level 1). No argument: toggle the dev graph and return a snapshot. A number: set the
      * level (0 cold, 1 full, 1.6 off the scale) to see what the screens do. (?heat opens the game with the graph on.)

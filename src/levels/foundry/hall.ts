@@ -343,7 +343,7 @@ function buildControl(b: LevelBuilder) {
   // consoles in an arc facing the window, the ignition console at the centre (operators face the glass)
   const c = CONTROL.console, face = Math.atan2(nx, nz);
   // the operator desks clear the 2.2 m ignition console in the middle (at 1.6 they ran 30 cm into it)
-  for (const s of [-3.9, -2.15, 2.15, 3.9]) F.terminal(b, c[0] + dir[0] * s - nx * 0.3, Y, c[2] + dir[1] * s - nz * 0.3, face, [s < 0 ? 'mimic' : 'thermal', 'hullDT'], { chair: s === 2.15 ? 'tipped' : 'pushed' });
+  for (const s of [-3.9, -2.15, 2.15, 3.9]) F.terminal(b, c[0] + dir[0] * s - nx * 0.3, Y, c[2] + dir[1] * s - nz * 0.3, face, [s < 0 ? 'mimic' : 'thermal', 'hullDT'], { chair: s === 2.15 ? 'tipped' : 'pushed', deck: 'DECK 6' });
   {
     const p = new Prop();
     p.add('hullDark', at(cbox(2.2, 1.0, 1.2, 0.05), 0, 0.5, 0)); p.add('castIron3', at(cbox(2.3, 0.08, 1.3, 0.02), 0, 1.04, -0.05, -0.25));
@@ -354,7 +354,7 @@ function buildControl(b: LevelBuilder) {
     p.place(b, c[0], Y, c[2], face);
   }
   const back = Math.atan2(-nx, -nz);
-  F.wallScreen(b, c[0] + nx * (dep - 3.27) - dir[0] * 2, Y + 2.6, c[2] + nz * (dep - 3.27) - dir[1] * 2, back, 'hullDT', 1.6);
+  F.wallScreen(b, c[0] + nx * (dep - 3.27) - dir[0] * 2, Y + 2.6, c[2] + nz * (dep - 3.27) - dir[1] * 2, back, 'hullDT', 1.6, 'DECK 6');
   F.wallScreen(b, c[0] + nx * (dep - 3.27) + dir[0] * 2, Y + 2.6, c[2] + nz * (dep - 3.27) + dir[1] * 2, back, 'mimic', 1.6);
   // the frozen coffee mug on the shift desk
   { const m = new Prop(); m.add('tileWhite', lathe([[0, 0], [0.045, 0], [0.045, 0.1], [0.04, 0.1], [0.04, 0.01], [0, 0.01]], 14)); m.add('ice', at(cyl(0.039, 0.02, 12), 0, 0.085, 0)); m.add('tileWhite', at(torus(0.03, 0.008, 6, 12), 0.05, 0.05, 0, 0, Math.PI / 2)); m.place(b, c[0] + dir[0] * 1.3 - nx * 0.2, Y + 1.08, c[2] + dir[1] * 1.3 - nz * 0.2, 0.4); }

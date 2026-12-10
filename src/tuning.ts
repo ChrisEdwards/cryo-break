@@ -106,6 +106,20 @@ export const T = {
     historySeconds: 240, // s of history kept
     markerMin: 0.03, // events at least this big are marked on the history (a spike labelled NOVA, a dip labelled CRYO)
   },
+  // the live HULL ΔT screens (src/render/hullscreen.ts)
+  hullScreen: {
+    fps: 12, // redraws a second while any screen on that deck is in view (the shader animates every frame regardless)
+    cull: 32, // m: further than this, a screen holds its last frame
+    span: 120, // s of history across the plot
+    ranges: [0.25, 0.5, 1, 2, 4], // K full-scale steps: the plot auto-ranges up at once...
+    rangeDownAfter: 4, // ...and back down one step after this long with room to spare
+    rangeHeadroom: 1.12, // the trace's peak sits at most this far below the top of the range
+    noiseK: 0.004, // K of sensor noise on every sample (a cold hull still reads as a live instrument)
+    glitchAt: 0.08, // heat events this big make the screens tear...
+    glitchGain: 2.2, // ...this hard per unit of heat (a strike ≈ 0.9, the fireball 1)
+    glitchDecay: 2.2, // per second
+    fade: 2.2, // per second: the colour theme crossfades to a new band
+  },
   // Guided moments (src/game/guided.ts): the game takes the camera for a line that only makes sense looking at something
   guided: {
     // the turn: a minimum-jerk head turn whose length scales with how far it has to go

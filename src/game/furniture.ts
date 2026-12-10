@@ -26,10 +26,19 @@ function localUV(g: G) {
   }
 }
 
+/** a screen id for desk monitors and wall screens: an atlas screen, or 'hullDT', the live HULL ΔT panel */
+export type MonitorId = ScreenId | 'hullDT';
+/** what live screens default to reading when a level doesn't say (pass `deck` to name it) */
+const DEFAULT_DECK = 'DECK';
+
 /** a prop under construction in its local frame */
 export class Prop {
   parts: Piece[] = [];
   boxes: { c: V3; h: V3 }[] = [];
+  /** live screens: placed with the prop, built by the Game (src/render/screens.ts) */
+  lives: { c: V3; w: number; h: number; tilt: number; yaw: number; deck: string }[] = [];
+  /** a live HULL ΔT panel where an atlas quad would go (same frame and facing as quad()) */
+  live(c: V3, w: number, h: number, deck: string, tilt = 0, yaw = 0) { this.lives.push({ c, w, h, tilt, yaw, deck }); return this; }
   add(mat: string, ...gs: G[]) { for (const g of gs) this.parts.push({ mat, g }); return this; }
   /** collider box in local space: centre + half extents */
   solid(c: V3, h: V3) { this.boxes.push({ c, h }); return this; }
@@ -86,6 +95,14 @@ export class Prop {
       const g = p.g.clone(); g.applyQuaternion(q); g.translate(x, y, z);
       if (p.raw) b.raw(p.mat, g); else b.geo(p.mat, g);
     }
+    // live screens: the same transform a quad gets (face -z, tilt, turn, centre, then the prop's yaw and position)
+    for (const L of this.lives) {
+      const m = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(yaw))
+        .multiply(new THREE.Matrix4().makeTranslation(...L.c)).multiply(new THREE.Matrix4().makeRotationY(L.yaw))
+        .multiply(new THREE.Matrix4().makeRotationX(L.tilt)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+      const pos = new THREE.Vector3(), quat = new THREE.Quaternion(); m.decompose(pos, quat, new THREE.Vector3());
+      b.data.screens.push({ kind: 'hullDT', pos: [pos.x, pos.y, pos.z], quat: [quat.x, quat.y, quat.z, quat.w], w: L.w, h: L.h, yaw: 0, deck: L.deck });
+    }
     // colliders turn with the prop (exact oriented boxes, not a loose axis-aligned bound)
     const c = Math.cos(yaw), s = Math.sin(yaw), square = Math.abs(s) < 1e-6 || Math.abs(c) < 1e-6;
     for (const bx of this.boxes) {
@@ -100,17 +117,18 @@ const sUV = (id: ScreenId) => cellUV(SCREENS.indexOf(id), SCREEN_COLS, SCREEN_RO
 const gUV = (id: SignId) => cellUV(SIGNS.indexOf(id), SIGN_COLS, SIGN_ROWS);
 
 /** flat-panel monitor on a stand. local origin = bottom of stand */
-function monitor(p: Prop, x: number, y: number, z: number, screen: ScreenId, w = 0.62, tilt = 0.12, yaw = 0) {
+function monitor(p: Prop, x: number, y: number, z: number, screen: MonitorId, w = 0.62, tilt = 0.12, yaw = 0, deck = DEFAULT_DECK) {
   const h = w * 0.62;
   p.add('hullDark', at(cbox(0.22, 0.02, 0.16, 0.006), x, y + 0.01, z), at(cbox(0.04, 0.24, 0.03, 0.006), x, y + 0.13, z + 0.03));
   const body = cbox(w + 0.04, h + 0.04, 0.035, 0.008); body.rotateX(tilt); body.rotateY(yaw); body.translate(x, y + 0.26 + h / 2, z);
   p.add('robotDark', body);
   const off = new THREE.Vector3(0, 0, -0.019).applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-  p.quad('screenAtlas', sUV(screen), [x + off.x, y + 0.26 + h / 2 + off.y, z + off.z], w, h, tilt, yaw);
+  const c: V3 = [x + off.x, y + 0.26 + h / 2 + off.y, z + off.z];
+  if (screen === 'hullDT') p.live(c, w, h, deck, tilt, yaw); else p.quad('screenAtlas', sUV(screen), c, w, h, tilt, yaw);
 }
 
 /** operator console: sloped desk with keyboard, two monitors. ~1.6 m wide, faces -z */
-export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: number, screens: [ScreenId, ScreenId?], o: { chair?: 'ok' | 'pushed' | 'tipped' | false } = {}) {
+export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: number, screens: [MonitorId, MonitorId?], o: { chair?: 'ok' | 'pushed' | 'tipped' | false; deck?: string } = {}) {
   const p = new Prop();
   p.add('hullDark', at(cbox(1.6, 0.06, 0.75, 0.01), 0, 0.76, 0)); // desktop
   p.add('steel', at(cbox(0.06, 0.73, 0.6, 0.01), -0.74, 0.37, 0.02), at(cbox(0.06, 0.73, 0.6, 0.01), 0.74, 0.37, 0.02));
@@ -119,8 +137,8 @@ export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: 
   p.add('robotDark', at(cbox(0.46, 0.02, 0.16, 0.005), 0, 0.8, -0.18)); // keyboard
   for (let i = 0; i < 4; i++) p.add('steel', at(cbox(0.42, 0.008, 0.025, 0.002), 0, 0.813, -0.24 + i * 0.035));
   p.add('robotDark', at(cbox(0.08, 0.015, 0.11, 0.005), 0.36, 0.797, -0.16)); // mouse pad
-  monitor(p, -0.36, 0.79, 0.12, screens[0], 0.62, 0.1, 0.18);
-  if (screens[1]) monitor(p, 0.36, 0.79, 0.12, screens[1], 0.62, 0.1, -0.18);
+  monitor(p, -0.36, 0.79, 0.12, screens[0], 0.62, 0.1, 0.18, o.deck);
+  if (screens[1]) monitor(p, 0.36, 0.79, 0.12, screens[1], 0.62, 0.1, -0.18, o.deck);
   p.solid([0, 0.45, 0.02], [0.8, 0.45, 0.38]);
   p.place(b, x, y, z, yaw);
   b.data.sounds.push({ kind: 'terminal', pos: [x, y + 0.9, z] });
@@ -222,11 +240,11 @@ export function sign(b: LevelBuilder, x: number, y: number, z: number, yaw: numb
   p.place(b, x, y, z, yaw);
 }
 
-/** a wall-mounted screen (no desk): info panel. faces yaw */
-export function wallScreen(b: LevelBuilder, x: number, y: number, z: number, yaw: number, id: ScreenId, w = 0.9) {
+/** a wall-mounted screen (no desk): info panel. faces yaw. 'hullDT' is the live HULL ΔT panel reading `deck` */
+export function wallScreen(b: LevelBuilder, x: number, y: number, z: number, yaw: number, id: MonitorId, w = 0.9, deck = DEFAULT_DECK) {
   const p = new Prop(), h = w * 0.94;
   p.add('robotDark', at(cbox(w + 0.08, h + 0.08, 0.06, 0.01), 0, 0, -0.03));
-  p.quad('screenAtlas', sUV(id), [0, 0, -0.062], w, h);
+  if (id === 'hullDT') p.live([0, 0, -0.062], w, h, deck); else p.quad('screenAtlas', sUV(id), [0, 0, -0.062], w, h);
   p.place(b, x, y, z, yaw);
   b.data.sounds.push({ kind: 'terminal', pos: [x, y, z] });
 }

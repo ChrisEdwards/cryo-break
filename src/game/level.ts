@@ -38,7 +38,8 @@ export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onD
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
 /** wall display: 'halcyon' status board, 'pods' resident grid, 'holo' rotating hologram */
-export interface ScreenDef { kind: 'halcyon' | 'pods' | 'holo'; pos: V3; w: number; h: number; yaw: number }
+/** a live screen. Faces +z turned by `yaw`, or by `quat` when set (a tilted desk monitor). hullDT: the deck it reads */
+export interface ScreenDef { kind: 'halcyon' | 'pods' | 'holo' | 'hullDT'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
 /** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
 export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }

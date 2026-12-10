@@ -1,7 +1,7 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
-import { buildScreen, type Screen } from '../render/screens';
+import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
 import { ensureMaterials } from '../render/materials';
@@ -93,6 +93,11 @@ export class Game {
   private spotSlots: Slot[] = [];
   private builder!: LevelBuilder;
   screens: Screen[] = [];
+  /** shared drawing for live screens (all of a deck's HULL ΔT panels draw once): built with the level, freed with it */
+  screenFeeds = new Map<string, unknown>();
+  /** what live screens read each frame */
+  private screenWorld: ScreenWorld | null = null;
+  private _pv = new THREE.Matrix4();
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
   musicIntensity = 0;
@@ -177,7 +182,7 @@ export class Game {
     this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     this.spotSlots = this.spotPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     for (const def of this.level.lamps) this.addLamp(def);
-    for (const def of this.level.screens) { const sc = buildScreen(def); this.scene.add(sc.root); this.screens.push(sc); }
+    for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
     for (const f of this.level.fracts) this.addFract(f);
     for (const c of this.level.canisters) this.addCanister(v3(c));
@@ -948,7 +953,10 @@ export class Game {
         }
       }
     }
-    for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active')); sc.track?.(p.pos); }
+    const sw = (this.screenWorld ??= { heat: this.stationHeat, eye: new THREE.Vector3(), frustum: new THREE.Frustum(), now: 0, frame: 0 });
+    sw.eye.copy(eye); sw.now = this.time.real; sw.frame++;
+    sw.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active'), sw); sc.track?.(p.pos); }
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
     this.updateLightPool(dt, eye);
     // spark companion

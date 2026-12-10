@@ -59,6 +59,7 @@ export class StationHeat {
   private histN = 0;
   private histHead = 0;
   private sampleAcc = 0;
+  private sampleTotal = 0;
   private emitAcc = new Map<string, number>();
 
   constructor(start = 0) {
@@ -140,12 +141,18 @@ export class StationHeat {
     while (this.sampleAcc >= H.sampleEvery) {
       this.sampleAcc -= H.sampleEvery;
       this.hist[this.histHead] = this.sensed;
-      this.histHead = (this.histHead + 1) % this.hist.length; this.histN = Math.min(this.hist.length, this.histN + 1);
+      this.histHead = (this.histHead + 1) % this.hist.length; this.histN = Math.min(this.hist.length, this.histN + 1); this.sampleTotal++;
       // a furnace's output is logged in one-sample lumps so blame() can see it
       for (const [id, q] of this.emitAcc) if (q > 0) { this.log(id, q); this.emitAcc.set(id, 0); }
     }
     this.updateBand();
   }
+
+  /** how many history samples have ever been taken (an absolute index: sensor noise drawn per sample stays put as the
+   *  plot scrolls) */
+  get samples() { return this.sampleTotal; }
+  /** 0..1: how far we are towards the next sample (a plot shifts by this fraction to scroll smoothly between samples) */
+  get samplePhase() { return this.sampleAcc / T.heat.sampleEvery; }
 
   /** the last `seconds` of sensor readings, oldest first, one per T.heat.sampleEvery */
   history(seconds: number = T.heat.historySeconds): Float32Array {

@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { AI_NAME, STATION } from '../../game/lore';
 
 export const SCREEN_COLS = 4, SCREEN_ROWS = 5;
+// (HULL ΔT is not here: it is a live screen, src/render/hullscreen.ts; furniture builds it for the id 'hullDT')
 export type ScreenId = 'status' | 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod'
-  | 'hullDT' | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
-export const SCREENS: ScreenId[] = ['status', 'crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'hullDT', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
+  | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
+export const SCREENS: ScreenId[] = ['status', 'crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
 
 export const SIGN_COLS = 4, SIGN_ROWS = 8;
 export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
@@ -72,14 +73,6 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
       x.font = `26px ${MONO}`; lines(x, ['CORE TEMP   4.1°C', 'HEART RATE  41', 'CYCLE       0447'], 26, 100, 40);
       x.fillStyle = '#ff5a4a'; x.font = `bold 34px ${FONT}`; x.fillText('▲ COOLANT FAULT', 26, 260); x.fillText('▲ THAW IN PROGRESS', 26, 310);
       x.fillStyle = '#ffd36a'; x.font = `24px ${MONO}`; x.fillText('LID RELEASE: LOCKED', 26, 380); break;
-    case 'hullDT': {
-      bg('#0a0c10', '#040508'); x.fillStyle = '#9fb6c8'; x.font = `bold 30px ${FONT}`; x.fillText('HULL ΔT · DECK 6', 24, 20);
-      x.strokeStyle = '#2a3a4a'; x.lineWidth = 1; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(24, 90 + i * 60); x.lineTo(W - 24, 90 + i * 60); x.stroke(); }
-      x.strokeStyle = '#5fe3f0'; x.lineWidth = 3; x.beginPath();
-      for (let i = 0; i <= 60; i++) { const xx = 24 + i * ((W - 48) / 60), y = 380 - Math.max(0, Math.sin(i * 0.4) * 6) - (i > 52 ? (i - 52) * 2 : 0); i ? x.lineTo(xx, y) : x.moveTo(xx, y); } x.stroke();
-      x.font = `22px ${MONO}`; x.fillStyle = '#9fb6c8'; lines(x, ['ΔT ......... +0.02 K', 'SIGNATURE ... NOMINAL', 'FURNACES ... BANKED'], 24, 404, 26);
-      x.fillStyle = '#ffb347'; x.fillText('HOLD THERMAL OUTPUT AT ZERO', 24, 70); break;
-    }
     case 'shift':
       bg('#10100c', '#080806'); x.fillStyle = '#e8e2c0'; x.font = `bold 30px ${FONT}`; x.fillText('FOUNDRY · SHIFT BOARD', 22, 18);
       x.font = `20px ${MONO}`; ['SHIFT C   CASTING     —', 'POUR 4471  LADLE 2    HELD', 'MOULD LINE 3          COLD', 'ARC FURNACE           BANKED', 'CRANE 1  SWL 40 T     PARKED', 'REPAIR LINE  (HALCYON) RUNNING', '', 'LAST SHIFT LOGGED', '  CYCLE 0012  BRIGGS T.'].forEach((l, i) => { x.fillStyle = l.includes('RUNNING') ? '#7fd8ff' : l.includes('BRIGGS') ? '#ffd36a' : '#c8c2a0'; x.fillText(l, 22, 74 + i * 34); }); break;

@@ -1,10 +1,22 @@
 // Wall displays and holograms for the Core Hall. Canvas-drawn, HDR-bright so bloom picks them up.
 import * as THREE from 'three';
 import type { ScreenDef } from '../game/level';
+import type { StationHeat } from '../game/heat';
+import { hullScreen } from './hullscreen';
 
 const hdr = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k);
 
-export interface Screen { root: THREE.Object3D; tint: THREE.MeshBasicMaterial[]; update(dt: number, alarm: boolean): void; track?(p: THREE.Vector3): void }
+/** what a live screen can read about the world each frame (built once a frame by the Game) */
+export interface ScreenWorld {
+  heat: StationHeat;
+  /** the player's eye and the camera's view frustum: screens out of sight skip their redraw */
+  eye: THREE.Vector3;
+  frustum: THREE.Frustum;
+  /** wall-clock seconds (throttles and shader time) and a frame counter (shared feeds tick once a frame) */
+  now: number;
+  frame: number;
+}
+export interface Screen { root: THREE.Object3D; tint: THREE.MeshBasicMaterial[]; update(dt: number, alarm: boolean, world?: ScreenWorld): void; track?(p: THREE.Vector3): void }
 
 function canvas(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -132,8 +144,10 @@ function hologram(w: number, d: number): Screen {
   };
 }
 
-export function buildScreen(def: ScreenDef): Screen {
-  const s = def.kind === 'halcyon' ? halcyonBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : hologram(def.w, def.h);
-  s.root.position.set(...def.pos); s.root.rotation.y = def.yaw;
+/** `feeds`: shared per level (the Game's), so screens showing the same data draw it once */
+export function buildScreen(def: ScreenDef, feeds: Map<string, unknown> = new Map()): Screen {
+  const s = def.kind === 'halcyon' ? halcyonBoard(def.w, def.h) : def.kind === 'pods' ? podGrid(def.w, def.h) : def.kind === 'hullDT' ? hullScreen(feeds, def.deck ?? 'DECK', def.w, def.h) : hologram(def.w, def.h);
+  s.root.position.set(...def.pos);
+  if (def.quat) s.root.quaternion.set(...def.quat); else s.root.rotation.y = def.yaw;
   return s;
 }
