@@ -12,6 +12,8 @@ const PREFS: Record<VoiceWho, { names: string[]; pitch: number; rate: number }> 
   spark: { names: ['Daniel', 'Google UK English Male', 'Aaron', 'Arthur', 'Alex', 'Tom', 'Microsoft Ryan', 'Microsoft Guy', 'Microsoft David'], pitch: 1.2, rate: 1.08 },
   // the station AI: slow, soft, unhurried
   halcyon: { names: ['Samantha', 'Serena', 'Google UK English Female', 'Karen', 'Moira', 'Microsoft Sonia', 'Microsoft Aria', 'Microsoft Zira'], pitch: 0.8, rate: 0.86 },
+  // the Engineer: a low, unhurried American man of few words (never SPARK's voice: a different name list, and lower)
+  player: { names: ['Alex', 'Fred', 'Google US English', 'Microsoft Mark', 'Microsoft David', 'Microsoft Guy', 'Tom', 'Aaron'], pitch: 0.72, rate: 0.9 },
 };
 
 const BASE = (import.meta.env?.BASE_URL ?? '/') + 'voice/';
@@ -39,7 +41,10 @@ class VoiceBox {
       const all = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
       for (const who of Object.keys(PREFS) as VoiceWho[]) {
         const want = PREFS[who].names;
-        this.voices[who] = want.map((n) => all.find((v) => v.name.includes(n))).find(Boolean) ?? all[0];
+        // two men share the airwaves: the Engineer never borrows SPARK's voice if the system has another
+        const taken = who === 'player' ? this.voices.spark : undefined;
+        const found = want.flatMap((n) => all.filter((v) => v.name.includes(n)));
+        this.voices[who] = found.find((v) => v !== taken) ?? found[0] ?? all[0];
       }
     };
     pick();

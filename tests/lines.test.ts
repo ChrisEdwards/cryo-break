@@ -18,16 +18,23 @@ describe('voice line extraction', () => {
   });
 
   it('accounts for every say() call in the game', () => {
-    const calls = sources.reduce((n, s) => n + (s.match(/\bsay\(\s*'(spark|halcyon)'/g)?.length ?? 0), 0);
+    const calls = sources.reduce((n, s) => n + (s.match(/\bsay\(\s*'(spark|halcyon|player)'/g)?.length ?? 0), 0);
     const lines = sources.flatMap(extractLines);
     expect(calls).toBeGreaterThan(30);
     expect(lines.length).toBeGreaterThanOrEqual(calls);
     for (const l of lines) expect(l.text.length).toBeGreaterThan(1);
   });
 
+  it("finds the player's lines, and an `instead` fallback handed to another speaker", () => {
+    const src = `g.say('player', '…Yeah. I hear you.', { priority: 'story' });
+      g.say('spark', 'Grab it.', { valid: ok, instead: { who: 'player', text: 'Got it.' } });`;
+    expect(extractLines(src).map((l) => `${l.who}:${l.text}`)).toEqual(['player:…Yeah. I hear you.', 'spark:Grab it.', 'player:Got it.']);
+  });
+
   it('keys are stable and speaker-specific', () => {
     expect(lineKey('spark', 'Noted.')).toBe(lineKey('spark', 'Noted.'));
     expect(lineKey('spark', 'Noted.')).not.toBe(lineKey('halcyon', 'Noted.'));
+    expect(lineKey('player', 'Noted.')).not.toBe(lineKey('spark', 'Noted.'));
     expect(lineKey('halcyon', 'Noted.')).toMatch(/^[0-9a-f]{8}$/);
   });
 

@@ -1,7 +1,8 @@
 // Voice-line identity, shared by the game (looks up a recorded clip) and scripts/voices.ts (records it).
 // A line is keyed by speaker + exact text, so editing a line in the source automatically marks it for re-recording,
 // and a line with no clip yet falls back to the browser's speech engine instead of going silent.
-export type Who = 'spark' | 'halcyon';
+export type Who = 'spark' | 'halcyon' | 'player';
+export const SPEAKERS: Who[] = ['spark', 'halcyon', 'player'];
 export interface VoiceLine { who: Who; text: string; urgent: boolean }
 
 /** stable 8-hex-digit key (FNV-1a over UTF-16 code units) */
@@ -43,25 +44,25 @@ function literals(expr: string): string[] {
 }
 
 /**
- * Every spoken line in a source file: `say('spark' | 'halcyon', <text>, <opts>)` calls (any receiver), all literal
+ * Every spoken line in a source file: `say('spark' | 'halcyon' | 'player', <text>, <opts>)` calls (any receiver), all literal
  * branches of the text, and each `instead: { who?, text }` fallback line.
  */
 export function extractLines(src: string): VoiceLine[] {
   const out: VoiceLine[] = [];
-  const re = /\bsay\(\s*(['"])(spark|halcyon)\1\s*,/g;
+  const re = /\bsay\(\s*(['"])(spark|halcyon|player)\1\s*,/g;
   for (let m; (m = re.exec(src));) {
     const who = m[2] as Who;
     const [text, opts = ''] = callArgs(src, re.lastIndex);
     const urgent = /priority:\s*'urgent'/.test(opts);
     for (const t of literals(text)) if (t.length > 1) out.push({ who, text: t, urgent });
-    const inst = /instead:\s*\{\s*(?:who:\s*'(spark|halcyon)'\s*,\s*)?text:\s*(['"])((?:\\.|(?!\2).)*)\2/.exec(opts);
+    const inst = /instead:\s*\{\s*(?:who:\s*'(spark|halcyon|player)'\s*,\s*)?text:\s*(['"])((?:\\.|(?!\2).)*)\2/.exec(opts);
     if (inst) out.push({ who: (inst[1] as Who) ?? who, text: readString(inst[2] + inst[3] + inst[2], 0)[0], urgent: false });
   }
   return out;
 }
 
 /** de-duplicate by key, keeping first-seen order */
-export function uniqueLines(lines: VoiceLine[]): VoiceLine[] {
+export function uniqueLines<L extends VoiceLine>(lines: L[]): L[] {
   const seen = new Set<string>();
   return lines.filter((l) => { const k = lineKey(l.who, l.text); if (seen.has(k)) return false; seen.add(k); return true; });
 }

@@ -50,5 +50,11 @@ export const T = {
     veteran: { dmg: 1, projSpeed: 1, drops: 1, hitPad: 0.28 },
     ironclad: { dmg: 1.6, projSpeed: 1.2, drops: 0.75, hitPad: 0.12 },
   },
+  visor: {
+    breathBuild: 2.2, // fog gained per second at full voice loudness
+    breathClearWarm: 0.45, // s: evaporation time constant in warm air (zone cold 0)
+    breathClearCold: 2.2, // s: ...and in deep cold (zone cold 1): the fog hangs on the glass
+    breathColdDefault: 0.3, // zones without a `cold` value: the station runs cold everywhere
+  },
 };
 export type Difficulty = keyof typeof T.difficulty;

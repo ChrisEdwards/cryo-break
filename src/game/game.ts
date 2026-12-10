@@ -104,7 +104,7 @@ export class Game {
   dialogue = new Dialogue({
     start: (l) => {
       this.hud.subtitle(l); this.hud.logLine(l.who, l.text);
-      audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
+      if (l.who !== 'player') audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 }); // your own voice needs no cue
       return voice.speak(l.who, l.text);
     },
     end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },

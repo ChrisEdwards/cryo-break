@@ -6,6 +6,7 @@ import { SFX } from './sfx';
 import { Reverb } from './reverb';
 import { Music } from './music';
 import type { CueId } from './score';
+import type { Who } from './lines';
 import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
 import { Ambience } from './ambience';
 import { RecordedScore } from './recorded';
@@ -29,6 +30,9 @@ class AudioEngine {
   private ctx: AudioContext | null = null;
   private initPromise: Promise<void> | null = null;
   private isReady = false;
+  /** level meter on the player's own voice while he speaks (drives the breath fogging his visor) */
+  private voiceMeter: AnalyserNode | null = null;
+  private meterBuf = new Float32Array(512);
 
   private masterIn!: GainNode;
   private slowLp!: BiquadFilterNode;
@@ -317,13 +321,27 @@ class AudioEngine {
   }
   get audioReady() { return this.isReady; }
 
+  /** loudness of the player's recorded voice right now, 0..1 (RMS, scaled so a spoken word peaks near 1);
+   *  -1 when no recorded line of his is playing (the caller then fakes a speech rhythm for the browser's voice) */
+  voiceLevel(): number {
+    const m = this.voiceMeter;
+    if (!m) return -1;
+    m.getFloatTimeDomainData(this.meterBuf);
+    let s = 0; for (let i = 0; i < this.meterBuf.length; i++) s += this.meterBuf[i] * this.meterBuf[i];
+    return clamp(Math.sqrt(s / this.meterBuf.length) * 5, 0, 1);
+  }
+
   /**
    * Play a recorded voice line through its character's chain and duck the music/ambience under it.
    * SPARK is a drone hovering at your right shoulder: close, dry, a touch of comms-speaker presence, panned right.
    * HALCYON is the station itself, on the PA: band-limited, multi-speaker slapback, a big wet send into the room.
+   * The PLAYER is you: direct speech, not a radio and not a speaker, so nothing band-limits or colours it. Full range,
+   * dead centre, the chest and warmth of a voice right next to the ear (a generous low shelf, the proximity effect of
+   * a close mic), the upper mids smoothed so it never turns edgy or thin, and almost no room. The other two voices come
+   * to you through hardware; this one is yours.
    * Pausing suspends the context, so the line pauses mid-word and resumes with the game.
    */
-  playLine(buf: AudioBuffer, who: 'spark' | 'halcyon', volume = 1): { stop(): void; ended: Promise<void> } | null {
+  playLine(buf: AudioBuffer, who: Who, volume = 1): { stop(): void; ended: Promise<void> } | null {
     const ctx = this.ctx;
     if (!this.isReady || !ctx) return null;
     if (ctx.state === 'suspended' && !this.paused) void ctx.resume();
@@ -335,11 +353,22 @@ class AudioEngine {
     const out = ctx.createGain();
     const send = ctx.createGain();
     src.connect(hp); hp.connect(tone); tone.connect(lp); lp.connect(out);
+    let meter: AnalyserNode | null = null;
+    const unmeter = () => { if (meter && this.voiceMeter === meter) this.voiceMeter = null; };
     if (who === 'spark') {
       hp.frequency.value = 150; tone.frequency.value = 3000; tone.gain.value = 3.5; tone.Q.value = 0.8; lp.frequency.value = 11000;
       const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
       out.gain.value = 1.15 * volume; out.connect(pan); pan.connect(this.masterIn);
       send.gain.value = 0.1;
+    } else if (who === 'player') {
+      hp.frequency.value = 60; tone.frequency.value = 3500; tone.gain.value = -1.5; tone.Q.value = 0.8; lp.frequency.value = 16000;
+      // proximity: chest and warmth, a voice right beside your ear
+      const shelf = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 200; shelf.gain.value = 4.5;
+      hp.disconnect(); hp.connect(shelf); shelf.connect(tone);
+      out.gain.value = 1.1 * volume; out.connect(this.masterIn);
+      send.gain.value = 0.03;
+      meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = 0; out.connect(meter);
+      this.voiceMeter = meter;
     } else {
       hp.frequency.value = 320; tone.frequency.value = 1700; tone.gain.value = 4; tone.Q.value = 0.7; lp.frequency.value = 6500;
       out.gain.value = 1.0 * volume; out.connect(this.masterIn);
@@ -355,11 +384,11 @@ class AudioEngine {
     }
     out.connect(send); send.connect(this.reverb.input);
     src.start(t + 0.02);
-    this.duck(7, buf.duration + 0.2);
+    this.duck(who === 'player' ? 9 : 7, buf.duration + 0.2);
     let resolve!: () => void;
     const ended = new Promise<void>((r) => (resolve = r));
-    src.onended = () => { resolve(); setTimeout(() => { out.disconnect(); send.disconnect(); }, 3000); };
-    return { stop: () => { const n = ctx.currentTime; out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
+    src.onended = () => { resolve(); unmeter(); setTimeout(() => { out.disconnect(); send.disconnect(); }, 3000); };
+    return { stop: () => { const n = ctx.currentTime; unmeter(); out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
   }
 
   // ------------------------------------------------------------------ music / ambience

@@ -18,5 +18,31 @@
       "similarity_boost": 0.85,
       "use_speaker_boost": true
     }
+  },
+  "player": {
+    "voiceId": "HIGUfNOdjuWQwwapnTRW",
+    "description": "Native English, General American. Male, 40 to 50. Excellent studio quality. Persona: hard-worn engineer, husband and father, carrying a weight he can't name yet. Emotion: warm, wry, quietly intense. A deep, gravelly bass-baritone, rough and weathered, with real grit and rasp in the low end: not smooth, not polished, never soft. The voice of a real man who has worked hard and slept badly, never an announcer or a narrator. Relaxed, conversational pacing with small pauses and audible breaths between thoughts. He goes quiet and tender when he talks about his family, low and hushed when something shocks him, clipped and commanding when he gives an order, and lets a dry humour through when he's at ease.",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.85,
+      "use_speaker_boost": true
+    },
+    "design": {
+      "guidance": [
+        2,
+        3.5
+      ],
+      "loudness": 0.5,
+      "promptStrength": 0.45
+    },
+    "library": {
+      "gender": "male",
+      "accent": "american",
+      "ages": [
+        "middle_aged",
+        "old"
+      ]
+    },
+    "source": "ElevenLabs voice library: \"Chuck Miller - Deep, Raspy, American\" (chosen by Chris, 2026-12-10, from a render of the audition passage through the real recording pipeline). Added to the account (My Voices, same id, library name kept), so the library's 730-day notice period applies if its owner ever withdraws it."
   }
 }

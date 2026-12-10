@@ -5,8 +5,39 @@ import { KEYS } from '../game/keys';
 import type { Player } from '../game/player';
 import * as THREE from 'three';
 import { T } from '../tuning';
+import { audio } from '../audio';
+
+/** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
+const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
 
 const $ = (id: string) => document.getElementById(id)!;
+
+/** visor condensation: a soft lobe of fog rising from below the chin bar, mottled with micro-droplets that catch the
+ *  light (beading is what tells the eye it's water on glass, not a vignette), densest where the breath first hits */
+function breathTexture(): string {
+  const W = 800, H = 450, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
+  let seed = 77; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const cx = W / 2, cy = H + 40;
+  x.save(); x.translate(cx, cy); x.scale(1.55, 1);
+  const g = x.createRadialGradient(0, 0, 10, 0, 0, 250);
+  g.addColorStop(0, 'rgba(225,235,240,.75)'); g.addColorStop(0.45, 'rgba(215,228,236,.42)'); g.addColorStop(0.8, 'rgba(205,220,230,.12)'); g.addColorStop(1, 'rgba(205,220,230,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, 250, 0, Math.PI * 2); x.fill(); x.restore();
+  // ragged edge: a few offset lobes so the outline isn't a perfect ellipse
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI + 0.35 + r() * (Math.PI - 0.7), d = 150 + r() * 120, px = cx + Math.cos(a) * d * 1.55, py = cy + Math.sin(a) * d, rr = 60 + r() * 70;
+    const lg = x.createRadialGradient(px, py, 0, px, py, rr); lg.addColorStop(0, 'rgba(215,228,236,.18)'); lg.addColorStop(1, 'rgba(215,228,236,0)');
+    x.fillStyle = lg; x.beginPath(); x.arc(px, py, rr, 0, Math.PI * 2); x.fill();
+  }
+  // droplets: many fine beads near the centre, fewer and larger toward the edge, each with a bright rim and a dark core
+  for (let i = 0; i < 2600; i++) {
+    const a = Math.PI + r() * Math.PI, d = Math.pow(r(), 0.7) * 300, px = cx + Math.cos(a) * d * 1.55, py = cy + Math.sin(a) * d;
+    if (py > H || py < 0) continue;
+    const rad = 0.5 + r() * (0.6 + d / 220), fade = Math.max(0, 1 - d / 300);
+    x.fillStyle = `rgba(240,248,252,${(0.25 + r() * 0.35) * fade})`; x.beginPath(); x.arc(px, py, rad, 0, Math.PI * 2); x.fill();
+    if (rad > 1.1) { x.fillStyle = `rgba(150,170,185,${0.18 * fade})`; x.beginPath(); x.arc(px + rad * 0.25, py + rad * 0.25, rad * 0.5, 0, Math.PI * 2); x.fill(); }
+  }
+  return c.toDataURL();
+}
 
 export class Hud {
   private el = {
@@ -17,7 +48,7 @@ export class Hud {
     boss: $('boss'), bossName: $('boss-name'), bossSub: $('boss-sub'), bossFill: $('boss-fill'), bossLag: $('boss-lag'), bossArmour: $('boss-armour'),
     bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
-    hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'),
+    hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'), breath: $('breath'),
   };
   constructor() {
     // frost creeping in from the visor's edges (no sunrays): crystals drawn once into a texture
@@ -33,6 +64,27 @@ export class Hud {
     };
     for (let i = 0; i < 40; i++) { const s = Math.floor(r() * 4), t = r(); const [px, py, a] = s === 0 ? [t * 800, 0, Math.PI / 2] : s === 1 ? [t * 800, 450, -Math.PI / 2] : s === 2 ? [0, t * 450, 0] : [800, t * 450, Math.PI]; fern(px, py, a + (r() - 0.5), 30 + r() * 60, 2, 4); }
     this.el.frost.style.background = `url(${c.toDataURL()}) center / 100% 100% no-repeat`;
+    this.el.breath.style.background = `url(${breathTexture()}) center / 100% 100% no-repeat`;
+  }
+  /** condensation on the inside of the visor from your own breath while you talk (0..1) */
+  private breathV = 0; private breathT = 0;
+  /** the fog follows the actual loudness of your voice: it blooms on each word and evaporates between them, slowly in
+   *  the cold (zone.cold), fast in the warm. Without a recording (the browser's voice) a speech-like rhythm stands in. */
+  private breath(g: Game, dt: number) {
+    const talking = g.dialogue.current?.who === 'player' && !g.player.dead;
+    let level = 0;
+    if (talking) {
+      const m = audio.voiceLevel();
+      this.breathT += dt;
+      level = m >= 0 ? m : Math.max(0, Math.sin(this.breathT * 8.5) * 0.6 + Math.sin(this.breathT * 2.1) * 0.4) * 0.8;
+    } else this.breathT = 0;
+    const cold = Math.max(0, Math.min(1, g.zone?.cold ?? T.visor.breathColdDefault));
+    this.breathV = Math.min(1, this.breathV + level * T.visor.breathBuild * dt);
+    this.breathV *= Math.exp(-dt / (T.visor.breathClearWarm + cold * (T.visor.breathClearCold - T.visor.breathClearWarm)));
+    const o = this.breathV * (0.3 + 0.5 * cold);
+    const el = this.el.breath;
+    el.style.opacity = o > 0.003 ? o.toFixed(3) : '0';
+    el.style.transform = `scale(${(0.82 + this.breathV * 0.3).toFixed(3)})`;
   }
   private hpLagV = 100; private toastT = 0; private hitT = 0; private stickerT = 0; private zoneT = 0; private frostV = 0; private frostTarget = 0;
   private bossOn = false; private bossE: Enemy | null = null; private bossShown = 0; private bossLagV = 1; private bossHold = 0;
@@ -89,7 +141,7 @@ export class Hud {
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
     this.boss('', '', true); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
-    this.frostTarget = 0; this.frostV = 0; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
+    this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
     $('caption').classList.remove('on');
@@ -237,14 +289,14 @@ export class Hud {
     this.subOn = true;
     this.el.sub.classList.add('on');
     this.el.sub.className = 'on ' + s.who;
-    this.el.subWho.textContent = s.who === 'spark' ? 'SPARK' : 'HALCYON';
+    this.el.subWho.textContent = WHO_LABEL[s.who];
     this.subFull = s.text; this.subN = 0; this.el.subText.textContent = '';
   }
   private log: { who: Speaker; text: string }[] = [];
   logLine(who: Speaker, text: string) {
     this.log.push({ who, text }); if (this.log.length > 14) this.log.shift();
     const el = $('commslog-list'); el.innerHTML = '';
-    for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${l.who === 'spark' ? 'SPARK' : 'HALCYON'}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
+    for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${WHO_LABEL[l.who]}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
   }
   commsLog(show: boolean) { $('commslog').classList.toggle('on', show && this.log.length > 0); }
   /** typed caption card (cold open) */
@@ -310,6 +362,7 @@ export class Hud {
     this.el.hudRoot.classList.toggle('critical', p.critical > 0.3 && !p.dead);
     this.frostV += (Math.max(this.frostTarget, p.frostSlow > 0 ? 0.5 : 0, p.dead ? 1 : 0) - this.frostV) * Math.min(1, dt * 3);
     this.el.frost.style.opacity = String(this.frostV);
+    this.breath(g, dt);
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
     this.updateMarkers(g); this.updateObjective(g);

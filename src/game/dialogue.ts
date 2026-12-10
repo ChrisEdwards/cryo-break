@@ -8,7 +8,10 @@
 //  - delays run on the dialogue clock, so they pause with the game (no setTimeout).
 // Pure logic with no three.js, so it is unit-tested headless (tests/dialogue.test.ts).
 
-export type Speaker = 'spark' | 'halcyon';
+import type { Who } from '../audio/lines';
+
+/** who speaks: SPARK (radio), HALCYON (station PA) or the player (the Engineer, inside the helmet) */
+export type Speaker = Who;
 /** chatter < hint < story < urgent. A higher rank plays first and may interrupt a lower-ranked hint or chatter. */
 export type Priority = 'chatter' | 'hint' | 'story' | 'urgent';
 const RANK: Record<Priority, number> = { chatter: 0, hint: 1, story: 2, urgent: 3 };

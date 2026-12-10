@@ -20,7 +20,7 @@ export function buildLevel1(b: LevelBuilder) {
   };
 
   // ---------------- A. POD BAY ----------------
-  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', quiet: true, min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x14263a, fogDensity: 0.03, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.05, sky: 0x9fc0e0, ground: 0x1a2028, amb: 0.45 });
+  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', quiet: true, cold: 0.75, min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x14263a, fogDensity: 0.03, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.05, sky: 0x9fc0e0, ground: 0x1a2028, amb: 0.45 });
   // a long hall with chamfered ends under a ribbed barrel vault: the sleepers lie in two rows beneath the arch
   const podVault = (x: number, z: number) => { void z; return 5.2 + 2.3 * Math.sqrt(Math.max(0, 1 - (x / 8.5) ** 2)); };
   b.shell([[-8, -3], [-5.5, 0], [5.5, 0], [8, -2.6], [8, -21], [5, -24], [-5, -24], [-8, -21]], 0, {
@@ -343,7 +343,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(-27, 2.3, -98.98, Math.PI, { intensity: 8, dist: 5 });
 
   // ---------------- E. COLD STORAGE ----------------
-  D.zones.push({ id: 'E', name: 'COLD STORAGE', min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x5a7a98, fogDensity: 0.04, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xd8ecff, ground: 0x4a6078, amb: 0.85 });
+  D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x5a7a98, fogDensity: 0.04, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xd8ecff, ground: 0x4a6078, amb: 0.85 });
   // a warehouse: chamfered west corners, a sawtooth roof whose steep faces are glazed light panels
   const saw = (x: number, z: number) => { void z; const u = (x - 21) / 6.5; return 10 + 1.8 * (u - Math.floor(u)); };
   b.shell([[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], 0, {

@@ -15,6 +15,18 @@ function rig(voiceLen = 0) {
 }
 
 describe('dialogue director', () => {
+  it("the player's lines are story: a conversation plays in order and an urgent call-out waits for him to finish", () => {
+    const { d, said, cut, run } = rig(2);
+    d.say('spark', 'Engineer? Can you hear me?', { priority: 'story' });
+    d.say('player', '…Yeah. I hear you.');
+    d.say('halcyon', 'Please remain still.');
+    run(2.5);
+    d.say('spark', 'Drone — left!', { priority: 'urgent', maxWait: 10 });
+    run(12);
+    expect(said).toEqual(['Engineer? Can you hear me?', '…Yeah. I hear you.', 'Drone — left!', 'Please remain still.']);
+    expect(cut).toEqual([]);
+  });
+
   it('plays lines in order, one at a time', () => {
     const { d, said, run } = rig();
     d.say('spark', 'one'); d.say('spark', 'two');

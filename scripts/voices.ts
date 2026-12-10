@@ -1,19 +1,28 @@
-// Records every SPARK / HALCYON line with ElevenLabs. Node 22.18+ runs this TypeScript directly:
+// Records every SPARK / HALCYON / player line with ElevenLabs. Node 22.18+ runs this TypeScript directly:
 //
 //   node scripts/voices.ts list                 every line in the game, and whether it has a recording
 //   node scripts/voices.ts audition [who]       design 3 bespoke candidate voices per character -> voice-previews/
-//   node scripts/voices.ts cast <who> <n|id>    keep audition candidate n (or an existing voice id) for a character
+//   node scripts/voices.ts audition <who> --from 3,6   vary candidates 3 and 6 (kept as ref-<who>-3 / -6) toward the
+//                                               current description: the same voice, pushed (e.g. deeper, rougher)
+//   ... --append                               add this round's candidates after the last round's instead of replacing them
+//   node scripts/voices.ts library <who> <terms…>   search the ElevenLabs voice library (real recorded voices) with the
+//                                               role's filters (`library` in voice-cast.json), list the matches
+//   node scripts/voices.ts library <who> --pick 1,4,7   download those matches' previews -> voice-previews/lib-<who>-N.mp3
+//   node scripts/voices.ts cast <who> <n|ref-n|lib-n|id>   keep audition candidate n (ref-n: a kept reference; lib-n: a
+//                                               library voice, added to My Voices; or a voice id)
 //   node scripts/voices.ts record [--force] [--only who]   record new/changed lines into public/voice/
+//   node scripts/voices.ts try <who> "<line>" … [--model id]   record lines with their direction (DIRECTION) as the game
+//                                               would, without touching it -> voice-previews/try-<who>-N.mp3
 //
 // API key: ELEVENLABS_API_KEY in the environment, .env.local or .env (both gitignored; `elevenlabs onboard` writes .env).
 // Behind a TLS-inspecting proxy, run with NODE_EXTRA_CA_CERTS pointing at your keychain roots. The key is never printed.
-// Lines are found by scanning src/game and src/levels for say('spark'|'halcyon', ...) calls (src/audio/lines.ts), so editing a line's
+// Lines are found by scanning src/game and src/levels for say('spark'|'halcyon'|'player', ...) calls (src/audio/lines.ts), so editing a line's
 // text marks it for re-recording automatically; the game falls back to the browser's speech engine for missing clips.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { extractLines, uniqueLines, lineKey, type Who, type VoiceLine } from '../src/audio/lines.ts';
+import { extractLines, uniqueLines, lineKey, SPEAKERS, type Who, type VoiceLine } from '../src/audio/lines.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CAST_FILE = join(ROOT, 'scripts/voice-cast.json');
@@ -22,13 +31,24 @@ const MANIFEST = join(OUT, 'manifest.json');
 const PREVIEWS = join(ROOT, 'voice-previews');
 const API = 'https://api.elevenlabs.io';
 
-interface Role { voiceId: string; description: string; settings: Record<string, number | boolean> }
-interface Cast { model: string; designModel: string; spark: Role; halcyon: Role }
+/** design: how an audition is run. guidance = how strictly the designer follows the description, one round of three
+ *  candidates per value (ElevenLabs: high values sound artificial or robotic; use a long, detailed description at a low
+ *  value). loudness -1..1 (default 0.5). */
+interface Design { guidance?: number[]; loudness?: number; /** with --from: 0 = keep the reference voice, 1 = follow the description */ promptStrength?: number }
+/** filters for library searches (ElevenLabs shared voices): gender, accent, and the ages to try */
+interface Library { gender?: string; accent?: string; ages?: string[] }
+/** model: this character's recording model, if not the cast's default (a designed voice can drift on a newer model) */
+interface Role { voiceId: string; description: string; settings: Record<string, number | boolean>; design?: Design; library?: Library; model?: string; /** where the voice came from (a note for people) */ source?: string }
+interface Shared { voice_id: string; public_owner_id: string; name: string; description?: string; preview_url?: string; age?: string; descriptive?: string; use_case?: string; cloned_by_count?: number }
+interface Cast { model: string; designModel: string; spark: Role; halcyon: Role; player: Role }
 interface Entry { who: Who; text: string; file: string; sig: string }
 interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  // the Engineer's first words in eleven years: hoarse in the cold open only, then his own voice (STORY.md Part 4)
+  '…Yeah. I hear you.': '[hoarse, dry throat, voice cracking from eleven years of disuse, barely above a rasp]',
+  "…Who's 'Engineer'?": '[hoarse, dry throat, still rasping, confused]',
   "Engineer? Engineer, can you hear me? Your pod's coolant has failed.": '[urgent, close to the mic]',
   "I can't open it from out here. You'll have to break the glass yourself.": '[apologetic, hurried]',
   '…Or that. That works.': '[surprised] [relieved chuckle]',
@@ -49,10 +69,20 @@ const DIRECTION: Record<string, string> = {
   'Scatter-Blaster. Get close. Very close.': '[mischievously]',
   'A Volt-Lance prototype. It goes through things. Several things.': '[impressed, dry]',
 };
+/** design sample for an audition when a character has too few lines in the game yet: the Engineer's range across the
+ *  campaign (STORY.md): the reveal, the order he gave, his quarters. Spoken in his recovered voice, not the Level 1 rasp. */
+const AUDITION_TEXT: Partial<Record<Who, string>> = {
+  // short beats with delivery cues: the designer only shows a voice can act if the text asks it to
+  player: "[quietly stunned] …That's one of mine. [exhales] AEGIS. Interceptors. They see heat, and they ram it. I built them. All of them. "
+    + "[urgent, commanding, alarms all around] Lower the target temperature threshold. That's an order! There won't be anything left to target if those missiles connect. "
+    + "[softly, with a sad little laugh] She never stayed in her own bunk. Every night she'd climb in with us. Ice-cold feet. "
+    + "[sighs] [warm, wry] No. You're way better than that, SPARK.",
+};
 /** ffmpeg approximation of the in-game processing, for auditions */
 const IN_GAME: Record<Who, string> = {
   spark: 'highpass=f=150,equalizer=f=3000:t=q:w=0.8:g=3.5,lowpass=f=11000,aecho=0.8:0.85:23:0.12',
   halcyon: 'highpass=f=320,equalizer=f=1700:t=q:w=0.7:g=4,lowpass=f=6500,aecho=0.8:0.8:75|190|420:0.3|0.16|0.07',
+  player: 'highpass=f=60,lowshelf=f=200:g=4.5,equalizer=f=3500:t=q:w=0.8:g=-1.5',
 };
 /** subtitle text -> what the voice should actually say */
 const SPOKEN: [RegExp, string][] = [[/\bWASD\b/g, 'W-A-S-D'], [/\bSHIFT\b/g, 'Shift'], [/Med-Deck/g, 'Med Deck'], [/…/g, '...']];
@@ -77,13 +107,14 @@ function gameLines(): VoiceLine[] {
   const game = ts(join(ROOT, 'src/game')).sort((a, b) => (a.endsWith('/game.ts') ? -1 : b.endsWith('/game.ts') ? 1 : a.localeCompare(b)));
   return uniqueLines([...game, ...ts(join(ROOT, 'src/levels'))].flatMap((f) => extractLines(readFileSync(f, 'utf8'))));
 }
+const URGENT: Record<Who, string> = { spark: '[urgent, shouting over combat]', halcyon: '[cold]', player: '[urgent, breathless]' };
 function performance(l: VoiceLine): string {
   let t = l.text; for (const [re, s] of SPOKEN) t = t.replace(re, s);
-  const dir = DIRECTION[l.text] ?? (l.urgent ? (l.who === 'spark' ? '[urgent, shouting over combat]' : '[cold]') : '');
+  const dir = DIRECTION[l.text] ?? (l.urgent ? URGENT[l.who] : '');
   return (dir ? dir + ' ' : '') + t;
 }
 /** what a recording depends on: re-record when any of it changes */
-function signature(c: Cast, l: VoiceLine) { const r = c[l.who]; return lineKey(l.who, [c.model, r.voiceId, JSON.stringify(r.settings), performance(l)].join('|')); }
+function signature(c: Cast, l: VoiceLine) { const r = c[l.who]; return lineKey(l.who, [r.model ?? c.model, r.voiceId, JSON.stringify(r.settings), performance(l)].join('|')); }
 
 async function api(path: string, body: unknown, key: string): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
@@ -101,35 +132,118 @@ async function list() {
     const st = !e ? 'MISSING' : e.sig !== signature(c, l) ? 'STALE  ' : 'ok     ';
     console.log(`${st} ${l.who.padEnd(7)} ${performance(l)}`);
   }
-  for (const who of ['spark', 'halcyon'] as Who[]) if (!c[who].voiceId) console.log(`\n${who}: no voice cast yet -> node scripts/voices.ts audition ${who}`);
+  for (const who of SPEAKERS) if (!c[who].voiceId) console.log(`\n${who}: no voice cast yet -> node scripts/voices.ts audition ${who}`);
 }
 
-async function audition(only?: Who) {
+async function audition(only?: Who, from: number[] = [], append = false) {
   const key = apiKey(), c = cast();
   mkdirSync(PREVIEWS, { recursive: true });
-  for (const who of (only ? [only] : ['spark', 'halcyon']) as Who[]) {
-    const sample = gameLines().filter((l) => l.who === who).map((l) => l.text).join(' ').slice(0, 900);
-    console.log(`designing ${who}…`);
-    const res = await api('/v1/text-to-voice/design?output_format=mp3_44100_128', { voice_description: c[who].description, model_id: c.designModel, text: sample }, key);
-    const j = (await res.json()) as { previews: { audio_base_64: string; generated_voice_id: string }[] };
-    const ids: string[] = [];
-    j.previews.forEach((p, i) => {
-      const f = join(PREVIEWS, `${who}-${i + 1}.mp3`);
-      writeFileSync(f, Buffer.from(p.audio_base_64, 'base64')); ids.push(p.generated_voice_id);
-      // also render it the way the game will play it (approximates AudioEngine.playLine's character chain)
-      spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', IN_GAME[who], f.replace('.mp3', '-ingame.mp3')]);
-    });
+  if (from.length && !only) throw new Error('--from needs a character: audition <who> --from 3,6');
+  for (const who of only ? [only] : SPEAKERS) {
+    const fromGame = gameLines().filter((l) => l.who === who).map((l) => l.text).join(' ');
+    const sample = (AUDITION_TEXT[who] ?? fromGame).slice(0, 900);
+    if (sample.length < 100) throw new Error(`${who}: not enough text to design a voice from (add an AUDITION_TEXT entry)`);
+    const d = c[who].design ?? {};
+    // keep the references (audio and voice id) before this round replaces the candidates
+    const refs: { n: number; audio: string }[] = [];
+    if (from.length) {
+      const prevIds: string[] = JSON.parse(readFileSync(join(PREVIEWS, `${who}.json`), 'utf8'));
+      const kept: Record<string, string> = existsSync(join(PREVIEWS, `ref-${who}.json`)) ? JSON.parse(readFileSync(join(PREVIEWS, `ref-${who}.json`), 'utf8')) : {};
+      for (const n of from) {
+        const src = join(PREVIEWS, `${who}-${n}.mp3`);
+        if (!existsSync(src) || !prevIds[n - 1]) throw new Error(`no candidate ${n} to vary`);
+        const buf = readFileSync(src);
+        writeFileSync(join(PREVIEWS, `ref-${who}-${n}.mp3`), buf); kept[n] = prevIds[n - 1];
+        refs.push({ n, audio: buf.toString('base64') });
+      }
+      writeFileSync(join(PREVIEWS, `ref-${who}.json`), JSON.stringify(kept, null, 2));
+    }
+    // a new audition replaces the last round's candidates; --append numbers on after them instead
+    const ids: string[] = append && existsSync(join(PREVIEWS, `${who}.json`)) ? JSON.parse(readFileSync(join(PREVIEWS, `${who}.json`), 'utf8')) : [];
+    if (!append) for (const f of readdirSync(PREVIEWS)) if (f.startsWith(`${who}-`)) rmSync(join(PREVIEWS, f));
+    const first = ids.length;
+    // one round of three per reference (varied from it), or per guidance value (fresh designs)
+    const rounds = refs.length ? refs.map((r) => ({ guidance: d.guidance?.[0], ref: r })) : (d.guidance ?? [undefined]).map((g) => ({ guidance: g, ref: undefined }));
+    for (const { guidance, ref } of rounds) {
+      console.log(`designing ${who}${ref ? ` from candidate ${ref.n}` : ''}${guidance === undefined ? '' : ` (guidance ${guidance})`}…`);
+      const body = { voice_description: c[who].description, model_id: c.designModel, text: sample, guidance_scale: guidance, loudness: d.loudness,
+        ...(ref ? { reference_audio_base64: ref.audio, prompt_strength: d.promptStrength ?? 0.5 } : {}) };
+      const res = await api('/v1/text-to-voice/design?output_format=mp3_44100_128', body, key);
+      const j = (await res.json()) as { previews: { audio_base_64: string; generated_voice_id: string }[] };
+      for (const p of j.previews) {
+        ids.push(p.generated_voice_id);
+        const f = join(PREVIEWS, `${who}-${ids.length}.mp3`);
+        writeFileSync(f, Buffer.from(p.audio_base_64, 'base64'));
+        // also render it the way the game will play it (approximates AudioEngine.playLine's character chain)
+        spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', IN_GAME[who], f.replace('.mp3', '-ingame.mp3')]);
+        console.log(`  ${who}-${ids.length}.mp3${ref ? `  from ${ref.n}` : ''}${guidance === undefined ? '' : `  guidance ${guidance}`}`);
+      }
+    }
     writeFileSync(join(PREVIEWS, `${who}.json`), JSON.stringify(ids, null, 2));
-    console.log(`  ${ids.length} candidates: ${ids.map((_, i) => `voice-previews/${who}-${i + 1}.mp3`).join('  ')}`);
+    console.log(`  ${ids.length - first} new candidates: ${ids.slice(first).map((_, i) => `voice-previews/${who}-${first + i + 1}.mp3`).join('  ')}`);
     console.log(`  keep one with: node scripts/voices.ts cast ${who} <1-${ids.length}>`);
   }
 }
 
+async function tryLines(who: Who, texts: string[], model?: string) {
+  const key = apiKey(), c = cast(), r = c[who], m = model ?? r.model ?? c.model;
+  if (!r.voiceId) throw new Error(`${who}: no voice cast yet`);
+  mkdirSync(PREVIEWS, { recursive: true });
+  // numbered on after earlier tries, so a session's takes can be compared side by side
+  const start = Math.max(0, ...readdirSync(PREVIEWS).map((f) => Number(new RegExp(`^try-${who}-(\\d+)\\.mp3$`).exec(f)?.[1] ?? 0)));
+  for (const [j, text] of texts.entries()) {
+    const i = start + j;
+    const l: VoiceLine = { who, text, urgent: false };
+    const res = await api(`/v1/text-to-speech/${r.voiceId}?output_format=mp3_44100_128`, { text: performance(l), model_id: m, voice_settings: r.settings }, key);
+    const f = join(PREVIEWS, `try-${who}-${i + 1}.mp3`);
+    writeFileSync(f, Buffer.from(await res.arrayBuffer()));
+    spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', IN_GAME[who], f.replace('.mp3', '-ingame.mp3')]);
+    console.log(`  voice-previews/try-${who}-${i + 1}.mp3   [${m}] ${performance(l)}`);
+  }
+}
+
+async function library(who: Who, args: string[]) {
+  const key = apiKey(), c = cast(), L = c[who].library ?? {}, store = join(PREVIEWS, `lib-${who}.json`);
+  mkdirSync(PREVIEWS, { recursive: true });
+  const pickAt = args.indexOf('--pick');
+  if (pickAt >= 0) {
+    const found: Shared[] = JSON.parse(readFileSync(store, 'utf8'));
+    for (const n of args[pickAt + 1].split(',').map(Number)) {
+      const v = found[n - 1];
+      if (!v?.preview_url) { console.log(`  ${n}: no such match / no preview`); continue; }
+      const f = join(PREVIEWS, `lib-${who}-${n}.mp3`);
+      writeFileSync(f, Buffer.from(await (await fetch(v.preview_url)).arrayBuffer()));
+      spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', IN_GAME[who], f.replace('.mp3', '-ingame.mp3')]);
+      console.log(`  voice-previews/lib-${who}-${n}.mp3   ${v.name}`);
+    }
+    console.log(`  keep one with: node scripts/voices.ts cast ${who} lib-<n>`);
+    return;
+  }
+  const seen = new Map<string, Shared>();
+  for (const search of args.length ? args : ['']) for (const age of L.ages ?? ['']) {
+    const q = new URLSearchParams({ page_size: '30', sort: 'cloned_by_count', ...(search && { search }), ...(age && { age }), ...(L.gender && { gender: L.gender }), ...(L.accent && { accent: L.accent }) });
+    const res = await fetch(`${API}/v1/shared-voices?${q}`, { headers: { 'xi-api-key': key } });
+    if (!res.ok) throw new Error(`shared-voices: HTTP ${res.status}`);
+    for (const v of ((await res.json()) as { voices: Shared[] }).voices) if (!seen.has(v.voice_id)) seen.set(v.voice_id, v);
+  }
+  const found = [...seen.values()].sort((a, b) => (b.cloned_by_count ?? 0) - (a.cloned_by_count ?? 0));
+  writeFileSync(store, JSON.stringify(found, null, 1));
+  found.forEach((v, i) => console.log(`${String(i + 1).padStart(3)}  ${v.name.slice(0, 48).padEnd(48)} ${(v.age ?? '').padEnd(11)} ${(v.descriptive ?? '').padEnd(10)} ${(v.description ?? '').replace(/\s+/g, ' ').slice(0, 70)}`));
+  console.log(`\n${found.length} matches. Preview some: node scripts/voices.ts library ${who} --pick 1,2,3`);
+}
+
 async function castVoice(who: Who, pick: string) {
   const c = cast();
-  if (/^\d+$/.test(pick)) {
-    const ids: string[] = JSON.parse(readFileSync(join(PREVIEWS, `${who}.json`), 'utf8'));
-    const gid = ids[Number(pick) - 1];
+  const ref = /^ref-(\d+)$/.exec(pick), lib = /^lib-(\d+)$/.exec(pick);
+  if (lib) {
+    // a library voice: add it to the account (My Voices; it keeps its id and library name), so its notice period protects us
+    const v = (JSON.parse(readFileSync(join(PREVIEWS, `lib-${who}.json`), 'utf8')) as Shared[])[Number(lib[1]) - 1];
+    if (!v) throw new Error(`no library match ${lib[1]}`);
+    const res = await api(`/v1/voices/add/${v.public_owner_id}/${v.voice_id}`, { new_name: `CRYO-BREAK ${who.toUpperCase()} (${v.name.split(' -')[0].trim()})` }, apiKey());
+    c[who].voiceId = ((await res.json()) as { voice_id: string }).voice_id;
+  } else if (/^\d+$/.test(pick) || ref) {
+    const gid = ref ? (JSON.parse(readFileSync(join(PREVIEWS, `ref-${who}.json`), 'utf8')) as Record<string, string>)[ref[1]]
+      : (JSON.parse(readFileSync(join(PREVIEWS, `${who}.json`), 'utf8')) as string[])[Number(pick) - 1];
     if (!gid) throw new Error(`no candidate ${pick}`);
     const res = await api('/v1/text-to-voice', { voice_name: `CRYO-BREAK ${who.toUpperCase()}`, voice_description: c[who].description, generated_voice_id: gid, labels: { project: 'cryo-break', role: who } }, apiKey());
     c[who].voiceId = ((await res.json()) as { voice_id: string }).voice_id;
@@ -143,13 +257,13 @@ async function record(force: boolean, only?: Who) {
   mkdirSync(OUT, { recursive: true });
   const lines = gameLines();
   const todo = lines.filter((l) => (!only || l.who === only) && c[l.who].voiceId && (force || m.lines[lineKey(l.who, l.text)]?.sig !== signature(c, l)));
-  for (const who of ['spark', 'halcyon'] as Who[]) if (!c[who].voiceId && (!only || only === who)) console.log(`skipping ${who}: no voice cast (run: node scripts/voices.ts audition ${who})`);
+  for (const who of SPEAKERS) if (!c[who].voiceId && (!only || only === who)) console.log(`skipping ${who}: no voice cast (run: node scripts/voices.ts audition ${who})`);
   console.log(`${todo.length} line(s) to record`);
   let i = 0;
   const work = async () => {
     for (let l; (l = todo[i++]);) {
       const k = lineKey(l.who, l.text), r = c[l.who];
-      const res = await api(`/v1/text-to-speech/${r.voiceId}?output_format=mp3_44100_128`, { text: performance(l), model_id: c.model, voice_settings: r.settings, seed: parseInt(k.slice(0, 7), 16) }, key);
+      const res = await api(`/v1/text-to-speech/${r.voiceId}?output_format=mp3_44100_128`, { text: performance(l), model_id: r.model ?? c.model, voice_settings: r.settings, seed: parseInt(k.slice(0, 7), 16) }, key);
       const file = `${l.who}-${k}.mp3`;
       writeFileSync(join(OUT, file), Buffer.from(await res.arrayBuffer()));
       m.lines[k] = { who: l.who, text: l.text, file, sig: signature(c, l) };
@@ -168,9 +282,11 @@ const flag = (f: string) => rest.includes(f);
 const onlyArg = rest[rest.indexOf('--only') + 1] as Who | undefined;
 const main = async () => {
   if (cmd === 'list' || !cmd) return list();
-  if (cmd === 'audition') return audition(rest[0] as Who | undefined);
+  if (cmd === 'audition') return audition(rest[0] as Who | undefined, flag('--from') ? rest[rest.indexOf('--from') + 1].split(',').map(Number) : [], flag('--append'));
   if (cmd === 'cast') return castVoice(rest[0] as Who, rest[1]);
+  if (cmd === 'library') return library(rest[0] as Who, rest.slice(1));
+  if (cmd === 'try') { const mi = rest.indexOf('--model'); const model = mi >= 0 ? rest.splice(mi, 2)[1] : undefined; return tryLines(rest[0] as Who, rest.slice(1), model); }
   if (cmd === 'record') return record(flag('--force'), flag('--only') ? onlyArg : undefined);
-  console.log('usage: node scripts/voices.ts list | audition [who] | cast <who> <n|voiceId> | record [--force] [--only who]');
+  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who]');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

@@ -109,7 +109,7 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 
 ### The player — Chief Systems Engineer, Pod 2-07
 - **Speaks rarely, from the very start.** **[locked]** A line or two per level, short and practical, mostly answering SPARK. Never chatty.
-- **First line**, in the cold open: SPARK: *"Engineer? Can you hear me?"* — Player, hoarse after eleven years: ***"…Yeah. I hear you."*** **[locked]** The voice starts rough and clears as the game goes on.
+- **First line**, in the cold open: SPARK: *"Engineer? Can you hear me?"* — Player, hoarse after eleven years: ***"…Yeah. I hear you."*** **[locked]** The voice is hoarse only in the cold open; from the next scene on it's his own.
 - **Last line**, at the rescue: ***"…Yeah. About that."*** **[locked]**
 - **One voice, male [locked; Chris, 2026-12-09].** No voice choice at New Game; a female option may be added later, not now. The war room calls the player *sir*.
 - **Why the player has a voice:** the war-room memory (Level 4) only works if the player instantly recognises their own voice. Three levels of hearing it come first.
@@ -936,6 +936,7 @@ The full set of grilling rounds, with Chris's reasoning.
 ### Session of 2026-12-10: Level 1 build plan
 139. **The Spire Lift's glint is cut** (Chris: "I don't think there is a glint. Why would there be?"). The ride ends on HALCYON's *"There is no one to call, Engineer."*; no window in the shaft, no guided moment on the lift.
 140. **The Spire Lift goes straight to Hydroponics,** passing no other decks (Chris: "No need to make it complicated"). Level 1 fades out mid-climb; Level 2 opens as HALCYON stops the car. Build steps: `docs/level-1-todo.md`.
+141. **The player's voice is hoarse only in the cold open,** not clearing over the game (Chris: "It won't sound good to keep it through much more"). Cast: a deep, gravelly designed voice (`scripts/voice-cast.json`).
 
 ---
 
