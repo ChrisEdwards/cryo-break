@@ -341,7 +341,7 @@ export class Impact {
     }
     for (let i = 0; i < 4; i++) {
       const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), -rnd(0.1, 0.5), 0).applyQuaternion(along));
-      g.fx.smoke.spawn(p, _d.set(rnd(-0.1, 0.1), -rnd(0.05, 0.3), rnd(-0.1, 0.1)), dust, rnd(0.4, 0.8), rnd(3, 5), 0.05, 0.6, 0.35, 0.045);
+      g.fx.smoke.spawn(p, _d.set(rnd(-0.1, 0.1), -rnd(0.05, 0.3), rnd(-0.1, 0.1)), dust, rnd(0.25, 0.45), rnd(2, 3), 0.05, 0.8, 0.15, 0.03);
     }
     // rime flakes drifting slower than the grit, only now and then catching the light
     for (let i = 0; i < 10; i++) {

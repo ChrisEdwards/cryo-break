@@ -903,8 +903,7 @@
   "power_restore": {
    "files": [
     "power_restore-1.mp3",
-    "power_restore-2.mp3",
-    "power_restore-3.mp3"
+    "power_restore-2.mp3"
    ],
    "gain": 0.7,
    "sig": "08a0f563"
@@ -960,7 +959,7 @@
     "lamp_creak-3.mp3"
    ],
    "gain": 0.45,
-   "sig": "28fa060d"
+   "sig": "0c19972e"
   },
   "impact_far": {
    "files": [
