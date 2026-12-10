@@ -56,6 +56,37 @@ export const T = {
     breathClearCold: 2.2, // s: ...and in deep cold (zone cold 1): the fog hangs on the glass
     breathColdDefault: 0.3, // zones without a `cold` value: the station runs cold everywhere
   },
+  // Station heat (src/game/heat.ts): how visible Aegis-9 is from orbit (STORY.md Part 6). Level units: 0 = cold and
+  // dark, 1 = a full meter (Level 2: HALCYON sends more), up to `max` = off the scale (the Cold Storage fireball).
+  // Calibrated on the atrium's opening fight (5 wasps, 3 bulwarks): it leaves the hull at ≈0.33 fought with the Pulse
+  // Repeater, ≈0.6 with the scatter gun, ≈0.66 with the lance, ≈0.8 with the Nova; fought cold, it drains.
+  heat: {
+    max: 1.6, // ceiling: "off the scale"
+    plumeTau: 4, // s: a burst's thermal plume fades on this time constant...
+    soakFraction: 0.55, // ...leaving this fraction of it soaked into the hull (the baseline that climbs as you fight)
+    quietTau: 600, // s: the soaked heat radiates away this slowly: waiting barely moves it, and even a wasp's Cryo-Break
+    // sheds more than a minute of hiding (Part 6: never push the player into hiding; tests/heat.test.ts holds this)
+    sensorTau: 0.4, // s: hull thermocouples lag the truth a touch, so readouts curve instead of stepping
+    ambientK: 0.02, // K: what the HULL ΔT screens read at zero (sensor noise floor; the old static screen's +0.02 K)
+    kelvinFull: 2.4, // K of hull ΔT at a full meter
+    bands: { warm: 0.25, hot: 0.55, critical: 0.85, over: 1 }, // band floors
+    hysteresis: 0.06, // a band is left only this far below its floor (no flicker at a threshold)
+    // hot and cold weapons must feel different (Part 6): heat per shot. The wrench makes none.
+    fire: { wrench: 0, punch: 0, pulse: 0.006, scatter: 0.055, lance: 0.075, nova: 0.035 },
+    vent: 0.04, // the Pulse Repeater dumping its heat when it overheats
+    blast: 0.085, // a player-made explosion (Nova shell), on top of firing it
+    cookOff: 0.045, // a crawler's tank or a torch's fuel cooking off
+    wreck: 0.022, // a robot destroyed the hot way (scaled by its mass)...
+    cryo: 0.09, // ...and the cold way: a Cryo-Break takes this much heat OUT (scaled by mass)
+    freeze: 0.03, // a robot frozen solid
+    coolant: 0.05, // a coolant canister bursting
+    strike: 0.4, // a satellite strike: the impact flash and the venting compartment
+    furnace: 0.0015, // per second while a furnace burns (+0.09 a minute: the Foundry warms the hull as you fight)
+    // telemetry
+    sampleEvery: 0.25, // s between history samples (the HULL ΔT plots)
+    historySeconds: 240, // s of history kept
+    markerMin: 0.03, // events at least this big are marked on the history (a spike labelled NOVA, a dip labelled CRYO)
+  },
   // Guided moments (src/game/guided.ts): the game takes the camera for a line that only makes sense looking at something
   guided: {
     // the turn: a minimum-jerk head turn whose length scales with how far it has to go

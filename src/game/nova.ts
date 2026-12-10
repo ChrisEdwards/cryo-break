@@ -7,6 +7,7 @@ import { Q_SHOT_PLAYER, Q_WORLD } from './physics';
 import type { Game } from './game';
 import type { DamageInfo } from './enemies';
 import { audio } from '../audio';
+import { T } from '../tuning';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -22,6 +23,8 @@ export interface BlastOpts {
   self?: number;
   /** who caused it: robots don't hurt each other with their own slag unless this is false */
   byPlayer?: boolean;
+  /** station heat it makes (default: T.heat.blast when the player caused it, none otherwise) */
+  heat?: number;
 }
 
 /** a blast: damage and part-stripping on robots, bursts canisters and breakables, knocks the player about */
@@ -58,6 +61,7 @@ export function blast(g: Game, p: THREE.Vector3, o: BlastOpts) {
   // the show: a white-blue flash, a shock ring of sparks, smoke rolling out, a scorch on whatever it hit
   const col = new THREE.Color(o.color ?? NOVA.color);
   g.fx.explosion(p, col, R);
+  g.stationHeat.add(o.heat ?? (o.byPlayer ? T.heat.blast : 0), 'blast');
   for (let i = 0; i < 46; i++) { const a = (i / 46) * Math.PI * 2; g.fx.glow.spawn(p, _v.set(Math.cos(a), rnd(0, 0.15), Math.sin(a)).multiplyScalar(rnd(9, 13)), col, rnd(0.15, 0.3), rnd(0.25, 0.4), 0, 4, -0.2); }
   const down = g.physics.ray(p.clone().add(_v.set(0, 0.3, 0)), _v.set(0, -1, 0), R * 0.6, Q_WORLD);
   if (down) g.fx.decal(down.point, down.normal, 2.6);

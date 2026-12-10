@@ -26,6 +26,7 @@ import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
 import { Restraint } from './control';
+import { StationHeat } from './heat';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -112,6 +113,8 @@ export class Game {
     end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },
     voiceBusy: () => voice.busy,
   });
+  /** station heat: how visible Aegis-9 is from orbit (heat.ts; not the weapon's Heat). Hidden in Level 1: only the HULL ΔT screens show it */
+  stationHeat = new StationHeat();
   /** who is holding back which of the player's abilities (move / look / act): see control.ts */
   restraint = new Restraint();
   /** guided moments: the game takes the camera for a line that only makes sense looking at something (guided.ts) */
@@ -378,6 +381,7 @@ export class Game {
     c.dead = true; c.mesh.removeFromParent();
     if (c.collider) { this.physics.owners.delete(c.collider.handle); this.physics.world.removeCollider(c.collider, false); }
     audio.play('canister_burst', { pos: c.pos }); audio.play('explosion', { pos: c.pos, volume: 0.6 });
+    this.stationHeat.cool(T.heat.coolant, 'coolant');
     this.fx.frostCloud(c.pos, 4); this.fx.shards(c.pos, 12, this.mats.pipe, 0.16, 9, 0.3);
     slag(this).freezeNear(c.pos, 4.5); // coolant sets burning slag into a plate
     this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
@@ -567,6 +571,7 @@ export class Game {
     this.stats.kills++;
     this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.6), e.type === 'wasp' ? 6 : 8);
     this.fx.explosion(c, 0xff9a40, e.type === 'wasp' ? 1.2 : 2);
+    this.stationHeat.add(T.heat.wreck * this.heatMass(e), 'wreck'); // a robot destroyed the hot way burns
     this.fx.decal(new THREE.Vector3(c.x, e.pos.y + 0.01, c.z), new THREE.Vector3(0, 1, 0), e.type === 'wasp' ? 1.5 : 3);
     for (let i = 0; i < 6; i++) this.fx.smoke.spawn(c, new THREE.Vector3(rnd(-1, 1), rnd(1, 3), rnd(-1, 1)), new THREE.Color(0.12, 0.12, 0.13), rnd(0.5, 1.2), rnd(2, 4), -0.5, 1, 1.2, 0.6);
     audio.play('enemy_die', { pos: c });
@@ -581,6 +586,7 @@ export class Game {
     e.destroy();
     const c = e.chest.clone();
     this.stats.kills++; this.stats.cryo++;
+    this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
     this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
     this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
     this.fx.frostCloud(c, 3);
@@ -596,6 +602,10 @@ export class Game {
     if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
     this.afterDeath(e);
   }
+  /** how much a robot weighs in the heat books (a wasp 0.6, a bulwark 1.25, a Prime 2.5): sqrt of its max hp / 90 */
+  heatMass(e: Enemy) { return THREE.MathUtils.clamp(Math.sqrt(e.maxHp / 90), 0.6, 2.5); }
+  /** a robot froze solid: frost takes heat out of the hull */
+  onFrozen(e: Enemy) { this.stationHeat.cool(T.heat.freeze * this.heatMass(e), 'freeze'); }
   /** a robot torn away by something the level does (decompression): it breaks up flying along `dir`, no drops */
   ventEnemy(e: Enemy, dir: THREE.Vector3) {
     if (e.dead) return;
@@ -754,6 +764,7 @@ export class Game {
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.runTimers(dt);
+    this.stationHeat.update(dt);
     this.script.update?.(dt, dtReal);
     this.updateNarrative(dtReal);
     this.render_only(dtReal);

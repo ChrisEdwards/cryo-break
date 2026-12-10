@@ -489,7 +489,7 @@ export class Titan extends Enemy {
     this.streamTo(null, false);
   }
   freeze() {
-    this.frozen = 3.2; this.frost = 0; this.releaseToken(); this.streamTo(null, false);
+    this.frozen = 3.2; this.frost = 0; this.releaseToken(); this.streamTo(null, false); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
     audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now

@@ -6,6 +6,7 @@ import { audio } from '../audio';
 import { Q_SHOT_PLAYER, Q_WORLD } from './physics';
 import { NovaShells, NOVA } from './nova';
 import { slag } from './hauler';
+import { T } from '../tuning';
 
 export type WeaponId = 'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova';
 export const WEAPON_NAMES: Record<WeaponId, string> = { wrench: 'ARC-WRENCH', pulse: 'PULSE REPEATER', scatter: 'SCATTER-BLASTER', lance: 'VOLT-LANCE', nova: 'NOVA MORTAR' };
@@ -103,15 +104,15 @@ export class Weapons {
       if (id === 'wrench') this.updateWrench(dt, input);
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
-          this.cells--; this.cooldown = 1 / (oc ? 12 : 9); this.burst++;
-          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; if (!g.flags.has('overheated')) { g.flags.add('overheated'); g.say('spark', "It's venting — switch weapons while it cools.", { priority: 'urgent', maxWait: 1, valid: () => this.overheated > 0.3 && this.current === 'pulse' }); } audio.play('overheat'); audio.play('canister_burst', { volume: 0.35, pitch: 1.6 }); g.hud.toast('OVERHEAT — VENTING', 1.1); g.fx.addTrauma(0.12); } }
+          this.cells--; this.cooldown = 1 / (oc ? 12 : 9); this.burst++; g.stationHeat.add(T.heat.fire.pulse, 'pulse');
+          if (!oc) { this.heat += 0.1; if (this.heat >= 1) { this.overheated = 1.2; if (!g.flags.has('overheated')) { g.flags.add('overheated'); g.say('spark', "It's venting — switch weapons while it cools.", { priority: 'urgent', maxWait: 1, valid: () => this.overheated > 0.3 && this.current === 'pulse' }); } audio.play('overheat'); audio.play('canister_burst', { volume: 0.35, pitch: 1.6 }); g.stationHeat.add(T.heat.vent, 'vent'); g.hud.toast('OVERHEAT — VENTING', 1.1); g.fx.addTrauma(0.12); } }
           const spread = Math.max(0, this.burst - 6) * 0.004;
           this.fireBolt(12, 140, spread, 'bolt', oc ? 0xffffff : 0x5fe3f0);
           audio.play('pulse_fire', { volume: 0.7 });
           this.kick(0.018, 0.035); g.fx.addTrauma(0.03);
           this.ejectCasing();
         } else if (id === 'scatter' && this.cells >= 4) {
-          this.cells -= 4; this.cooldown = 1 / (oc ? 1.9 : 1.4);
+          this.cells -= 4; this.cooldown = 1 / (oc ? 1.9 : 1.4); g.stationHeat.add(T.heat.fire.scatter, 'scatter');
           for (let i = 0; i < 9; i++) this.fireBolt(10, 120, 0, 'pellet', oc ? 0xffffff : 0x8fefff, (i / 8 - 0.5) * 0.3 + rnd(-0.02, 0.02), rnd(-0.04, 0.04));
           this.muzzleFlash(0x8fefff, 2.2);
           audio.play('scatter_fire');
@@ -119,7 +120,7 @@ export class Weapons {
           const vm = this.vms.get('scatter')!; vm.pump!.position.z = 0.06;
           this.g.alertNear(g.player.pos, 30);
         } else if (id === 'lance' && this.lanceAmmo > 0) {
-          this.lanceAmmo--; this.cooldown = 1;
+          this.lanceAmmo--; this.cooldown = 1; g.stationHeat.add(T.heat.fire.lance, 'lance');
           const from = g.player.eye(); const dir = g.player.forward();
           g.projectiles.lance(this.muzzleWorld(), dir, 90, 4);
           void from;
@@ -127,7 +128,7 @@ export class Weapons {
           this.kick(0.07, 0.12); g.fx.addTrauma(0.25); g.fx.fovPunch = -5;
           this.muzzleFlash(0x9fe8ff, 1.6);
         } else if (id === 'nova' && this.novaAmmo > 0) {
-          this.novaAmmo--; this.cooldown = 0.95;
+          this.novaAmmo--; this.cooldown = 0.95; g.stationHeat.add(T.heat.fire.nova, 'nova');
           this.fireNova();
         } else if (input.firePressed) this.dryFire(id);
       }

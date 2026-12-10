@@ -156,7 +156,7 @@ export abstract class Enemy {
     if (this.frost >= T.combat.frostThreshold) this.freeze();
   }
   freeze() {
-    this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze();
+    this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this);
     audio.play('freeze', { pos: this.chest });
     this.g.fx.frostCloud(this.chest, 1.2);
     // teach the core mechanic at the moment it matters, until the player has shattered a couple themselves
@@ -725,6 +725,6 @@ export class Prime extends Bulwark {
     if (this.frozen > 0) return d.amount * 3;
     return base * (shielded ? 0.15 : 1);
   }
-  freeze() { this.frozen = 3; this.frost = 0; this.releaseToken(); this.onFreeze(); audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 2.5); this.g.say('spark', "It's frozen — the core takes triple damage!", { key: 'prime_frozen', cooldown: 25, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead }); }
+  freeze() { this.frozen = 3; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this); audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 2.5); this.g.say('spark', "It's frozen — the core takes triple damage!", { key: 'prime_frozen', cooldown: 25, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead }); }
   applyFrost(amount: number) { super.applyFrost(amount * 0.45); }
 }

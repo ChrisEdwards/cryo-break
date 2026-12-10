@@ -9,6 +9,7 @@ import type { TorchRig } from '../render/robots-foundry';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { Q_WORLD } from './physics';
 import { audio } from '../audio';
+import { T } from '../tuning';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const REACH = 6.2;
@@ -121,6 +122,7 @@ export class Torch extends Bulwark {
   private burst(p: THREE.Vector3) {
     audio.play('explosion', { pos: p }); audio.play('canister_burst', { pos: p, pitch: 0.7 });
     this.g.fx.explosion(p, 0xffa040, 3.2); this.g.fx.addTrauma(0.35); this.g.fx.flash(p, 0xffc070, 120, 14, 0.25);
+    this.g.stationHeat.add(T.heat.cookOff, 'cookOff');
     for (const e of this.g.enemies) if (e !== this && !e.dead && e.chest.distanceTo(p) < 4.5) { e.stagger = Math.max(e.stagger, 1.8); this.g.after(0.05, () => e.damage({ amount: 45, point: e.chest, dir: e.chest.sub(p).normalize(), kind: 'blast' })); }
     if (this.g.player.eye().distanceTo(p) < 4) this.g.player.damage(18, p);
     this.g.hud.hitmarker('weak');

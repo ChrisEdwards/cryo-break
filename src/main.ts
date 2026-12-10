@@ -10,6 +10,7 @@ import { type Difficulty } from './tuning';
 import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
+import { HeatGraph } from './dev/heatgraph';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
@@ -239,6 +240,8 @@ async function boot() {
 
   // ---- debug API
   const loadout = (): Loadout => game.loadout();
+  const heatGraph = new HeatGraph(() => game?.stationHeat ?? null);
+  if (params.has('heat')) heatGraph.toggle(true);
   (window as unknown as { __cryo: unknown }).__cryo = {
     get game() { return game; }, get post() { return post; }, audio, voice, levels: LEVELS.map((l) => l.id),
     teleport(id: string) { const z = game.level.zones.find((zz) => zz.id === id); if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
@@ -253,8 +256,17 @@ async function boot() {
     finish() { game.finishLevel(); },
     /** GPU memory in use (geometries, textures): should not grow as levels are swapped */
     gpu() { return { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; },
-    state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), held: game.restraint.who(), guide: game.guide.frame.id, stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
+    state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), held: game.restraint.who(), guide: game.guide.frame.id, heat: +game.stationHeat.level.toFixed(3), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
+    /**
+     * Station heat (hidden in Level 1). No argument: toggle the dev graph and return a snapshot. A number: set the
+     * level (0 cold, 1 full, 1.6 off the scale) to see what the screens do. (?heat opens the game with the graph on.)
+     */
+    heat(level?: number) {
+      const h = game.stationHeat;
+      if (typeof level === 'number') h.set(level); else heatGraph.toggle();
+      return { level: +h.level.toFixed(3), band: h.band, kelvin: +h.reading().toFixed(2), trendKPerMin: +h.trendK().toFixed(2), plume: +h.plume.toFixed(3), soak: +h.soak.toFixed(3), blame: h.blame(30), stats: h.stats };
+    },
     /**
      * Run a guided moment. No arguments: turn to the nearest screen in sight more than 3 m away, with two test lines.
      *   __cryo.guide('behind')                                   a point 8 m behind you (the longest turn)

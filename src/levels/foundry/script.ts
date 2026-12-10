@@ -25,6 +25,7 @@ import { CAR, BREAKERS, CHARGING as CB, FURNACE as FU, MAINS, BREACH, HALL, hall
 import { electrodeRig, breakerCabinet, breakerLever, chargingLeaf, ELECTRODES, RIG } from './furnace';
 import { BREACH_CELLS, dome } from './hall';
 import { FreightLift } from './freight';
+import { T } from '../../tuning';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
@@ -284,6 +285,7 @@ export class Foundry implements LevelScript {
       audio.play('arc_ignite', { pos: new THREE.Vector3(FU.x, FU.top, FU.z) }); audio.play('furnace_roar', { pos: new THREE.Vector3(FU.x, FU.top, FU.z) });
       g.fx.addTrauma(0.55); g.fx.fovPunch = -4;
       for (const m of this.tips) m.visible = true;
+      g.stationHeat.emitter('furnace', T.heat.furnace); // a lit furnace is the warmest thing on the deck
     }
     if (t > 2.2) {
       const k = Math.min(1, (t - 2.2) / 6), arc = Math.max(0, 1 - (t - 2.2) / 9);

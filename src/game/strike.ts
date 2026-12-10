@@ -9,6 +9,7 @@ import type { Game, Lamp } from './game';
 import type { Enemy } from './enemies';
 import { audio } from '../audio';
 import { Q_WORLD } from './physics';
+import { T } from '../tuning';
 
 export interface StrikeOpts {
   /** where it hit, outside the hull */
@@ -78,6 +79,7 @@ export class Strike {
   start() {
     const g = this.g, o = this.o, reach = o.reach ?? 45;
     audio.play('strike_impact'); audio.duck(-4, 1.2);
+    g.stationHeat.add(T.heat.strike, 'strike'); // the impact flash and a compartment venting its warm air
     g.fx.addTrauma(1); g.hitstop(0.08); g.fx.fovPunch = 8;
     // the station lurches: the view kicks over and rocks back on a slow spring
     const side = Math.sign((o.origin.x - g.player.pos.x) * Math.cos(g.player.yaw) - (o.origin.z - g.player.pos.z) * Math.sin(g.player.yaw)) || 1;

@@ -8,6 +8,7 @@ import type { Game } from './game';
 import type { CrawlerRig } from '../render/robots-foundry';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { audio } from '../audio';
+import { T } from '../tuning';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const GRAV = 26;
@@ -180,6 +181,7 @@ export class Crawler extends Enemy {
   private cookOff() {
     const c = this.chest;
     audio.play('explosion', { pos: c, volume: 0.5, pitch: 1.6 }); this.g.fx.explosion(c, 0xffb040, 1.3); this.g.fx.addTrauma(0.12);
+    this.g.stationHeat.add(T.heat.cookOff, 'cookOff');
     this.g.hud.hitmarker('weak');
     for (const e of this.g.enemies) if (e !== this && !e.dead && e.chest.distanceTo(c) < 2.6) this.g.after(0.06, () => e.damage({ amount: 30, point: e.chest, dir: e.chest.sub(c).normalize(), kind: 'blast' }));
     if (this.g.player.eye().distanceTo(c) < 2) this.g.player.damage(8, c);
