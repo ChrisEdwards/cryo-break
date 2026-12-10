@@ -265,7 +265,7 @@ async function boot() {
     heat(level?: number) {
       const h = game.stationHeat;
       if (typeof level === 'number') h.set(level); else heatGraph.toggle();
-      return { level: +h.level.toFixed(3), band: h.band, kelvin: +h.reading().toFixed(2), trendKPerMin: +h.trendK().toFixed(2), plume: +h.plume.toFixed(3), soak: +h.soak.toFixed(3), blame: h.blame(30), stats: h.stats };
+      return { level: +h.level.toFixed(3), band: h.band, kelvin: +h.reading().toFixed(2), trendKPerMin: +h.trendK().toFixed(2), plume: +h.plume.toFixed(3), soak: +h.soak.toFixed(3), blame: h.blame(30), stats: h.stats, hullTicks: { ...game.hullTicks.played } };
     },
     /**
      * Run a guided moment. No arguments: turn to the nearest screen in sight more than 3 m away, with two test lines.

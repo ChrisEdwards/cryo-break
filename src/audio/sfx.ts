@@ -718,6 +718,31 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ t: 0.08, dur: 0.6, g: 0.035, a: 0.25, wet: 0.6, filter: bp([2600, 4200], 2.5) });
     },
   },
+  hull_tick: {
+    // a hull plate letting go of thermal stress: a dry transient, a short inharmonic plate ring, a small knock through
+    // the frame, and the room carrying it. Pitched by the caller: duller as the metal expands, crisper as it contracts.
+    gain: 0.8, minGap: 0.03, slap: 0.5,
+    run: (v) => {
+      click(v, 0, rand(0.25, 0.4), rand(2600, 4600));
+      v.tone({ f: rand(1700, 3300), dur: rand(0.07, 0.2), g: 0.085, a: 0.0006, wet: 0.6, fm: { ratio: pick([2.76, 3.14, 1.48, 2.32]), index: rand(1.4, 3), decay: 0.035 } });
+      thump(v, 0, rand(260, 420), rand(140, 210), 0.05, 0.16, 0.45);
+      if (Math.random() < 0.35) v.tone({ t: 0.004, f: rand(5200, 7800), dur: 0.03, g: 0.03, wet: 0.5 }); // a glint on top
+    },
+  },
+  hull_groan: {
+    // the whole structure taking a load it wasn't built for: a low stressed moan that sags in pitch, a higher strained
+    // partial, crackle along the seams, a sub rumble, and a last pop as something settles
+    gain: 0.9, minGap: 2,
+    run: (v) => {
+      v.tone({ f: [rand(72, 96), rand(46, 58)], dur: 2.1, a: 0.28, g: 0.15, type: 'sawtooth', filter: bp([560, 240], 3), vib: { rate: rand(6, 11), depth: 4 }, wet: 0.85 });
+      v.tone({ t: 0.15, f: [rand(150, 190), rand(105, 125)], dur: 1.6, a: 0.3, g: 0.06, type: 'sawtooth', filter: bp(920, 5), vib: { rate: rand(14, 22), depth: 9 }, wet: 0.9 });
+      v.grains(16, 0.2, 1.6, 900, 3200, 0.07, 0.7, 14);
+      v.noise({ dur: 2.3, a: 0.3, g: 0.12, kind: 'brown', filter: lp(160), wet: 0.6 });
+      const pop = rand(1.4, 1.95);
+      click(v, pop, 0.3, 1800);
+      ring(v, pop, rand(420, 700), 0.7, 0.08, 0.8);
+    },
+  },
   cine_skip: {
     // hold-to-skip went through: a quick falling rush, like a held breath let go
     gain: 0.75, precise: true, minGap: 0.3,

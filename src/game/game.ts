@@ -27,6 +27,7 @@ import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
 import { Restraint } from './control';
 import { StationHeat } from './heat';
+import { HullTicks, type HullTick } from './hullticks';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -115,6 +116,8 @@ export class Game {
   });
   /** station heat: how visible Aegis-9 is from orbit (heat.ts; not the weapon's Heat). Hidden in Level 1: only the HULL ΔT screens show it */
   stationHeat = new StationHeat();
+  /** the hull's metal ticking as the station heat changes: heard, never shown (hullticks.ts) */
+  hullTicks = new HullTicks();
   /** who is holding back which of the player's abilities (move / look / act): see control.ts */
   restraint = new Restraint();
   /** guided moments: the game takes the camera for a line that only makes sense looking at something (guided.ts) */
@@ -604,6 +607,22 @@ export class Game {
   }
   /** how much a robot weighs in the heat books (a wasp 0.6, a bulwark 1.25, a Prime 2.5): sqrt of its max hp / 90 */
   heatMass(e: Enemy) { return THREE.MathUtils.clamp(Math.sqrt(e.maxHp / 90), 0.6, 2.5); }
+  /**
+   * Put a hull tick on real structure around you: a few random looks (mostly level or upward, where the walls and
+   * ceiling are) for a surface within reach but not at your ear. Positional, so the room tells you where the metal is.
+   */
+  private playHullTick(tk: HullTick) {
+    const K = T.heat.ticks, eye = this.player.eye(), d = new THREE.Vector3();
+    for (let i = 0; i < 5; i++) {
+      d.set(rnd(-1, 1), tk.groan ? rnd(0.5, 1) : rnd(-0.15, 1), rnd(-1, 1));
+      if (d.lengthSq() < 0.05) continue;
+      const hit = this.physics.ray(eye, d.normalize(), K.reach, Q_WORLD);
+      if (!hit || hit.dist < K.near) continue;
+      const pitch = tk.kind === 'expand' ? rnd(0.72, 0.9) : rnd(1.12, 1.38);
+      audio.play(tk.groan ? 'hull_groan' : 'hull_tick', { pos: hit.point, volume: (tk.groan ? K.groanVolume : K.volume) * tk.strength, pitch: tk.groan ? pitch * 0.9 + 0.1 : pitch });
+      return;
+    }
+  }
   /** a robot froze solid: frost takes heat out of the hull */
   onFrozen(e: Enemy) { this.stationHeat.cool(T.heat.freeze * this.heatMass(e), 'freeze'); }
   /** a robot torn away by something the level does (decompression): it breaks up flying along `dir`, no drops */
@@ -765,6 +784,7 @@ export class Game {
     this.updateWorld(dt);
     this.runTimers(dt);
     this.stationHeat.update(dt);
+    for (const tk of this.hullTicks.update(dt, this.stationHeat.level)) this.playHullTick(tk);
     this.script.update?.(dt, dtReal);
     this.updateNarrative(dtReal);
     this.render_only(dtReal);

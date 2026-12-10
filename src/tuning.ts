@@ -82,6 +82,25 @@ export const T = {
     coolant: 0.05, // a coolant canister bursting
     strike: 0.4, // a satellite strike: the impact flash and the venting compartment
     furnace: 0.0015, // per second while a furnace burns (+0.09 a minute: the Foundry warms the hull as you fight)
+    // hull ticks (src/game/hullticks.ts): the metal expanding and contracting with the heat, heard but never shown
+    ticks: {
+      quantum: 0.02, // heat change each tick relieves: a Nova shell ≈ 9 ticks, a wasp Cryo-Break ≈ 3, a pulse fight ≈ 35
+      still: 0.004, // level/s of change too slow to stress the metal (the hull's own slow radiating, a furnace's warming)
+      release: 2.2, // s: stress lets go on this time constant (a cluster that thins out)
+      maxRate: 6, // ticks per second per pool, at most
+      minGap: 0.09, // s between ticks of one pool (doubles and triples come on top)
+      relax: 25, // s: stress too small to tick fades on this
+      loud: 0.3, // stress at which ticks reach full strength
+      cluster: 0.22, // chance a tick brings a neighbour or two ("tik… tik-tik")
+      clusterGap: 0.045, // s
+      groanAt: 0.15, // a jump this big in one frame (a strike, the fireball) makes the structure groan
+      groanFull: 0.6, // ...at full strength from this size
+      groanGap: 8, // s between groans
+      reach: 16, // m: ticks come from structure within this distance of you
+      near: 1.6, // m: ...but never from right beside your head
+      volume: 0.34, // tick loudness at full strength
+      groanVolume: 0.62,
+    },
     // telemetry
     sampleEvery: 0.25, // s between history samples (the HULL ΔT plots)
     historySeconds: 240, // s of history kept

@@ -6,7 +6,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Cryo-Break** — shattering a FROZEN robot (double drops, Chain ×2, frost cascade).
 - **Frost gauge / FROZEN** — per-robot brittleness meter; full = any ≥10 dmg hit shatters it.
 - **Chain** — kill combo ×1–×8, resets 3 s after last kill. **Overclock** — 6 s buff at Chain ×5.
-- **Heat** — weapon overheat meter (no reloads). **Station heat** — how visible Aegis-9 is from orbit (`game.stationHeat`, `src/game/heat.ts`); shots and blasts raise it, freezing and Cryo-Breaks lower it; shown as **HULL ΔT** on screens.
+- **Heat** — weapon overheat meter (no reloads). **Station heat** — how visible Aegis-9 is from orbit (`game.stationHeat`, `src/game/heat.ts`); shots and blasts raise it, freezing and Cryo-Breaks lower it; shown as **HULL ΔT** on screens, heard as **hull ticks** (the metal expanding and contracting).
 - **Part** — separately damageable robot component (limb, rotor, plate, sensor, power cell).
 - **Fracturable** — prop pre-split into Voronoi fragments that become debris.
 - **Grav-Lift** — magnetic launch pad, fixed arc. **Thruster Dash** — 2-charge burst move.
