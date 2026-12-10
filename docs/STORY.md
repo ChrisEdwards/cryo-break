@@ -201,7 +201,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 
 ### Guided moments **[locked]**
 Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
-- **Level 1:** the crane console failing; the sleeper board dropping to 1,472; the Spire Lift's glint.
+- **Level 1:** the crane console failing; the sleeper board dropping to 1,472.
 - **Level 2:** the revelation in the stranded lift car; the confession at SPARK's dock.
 - **Level 3:** the satellite on the repair line; the Titan's cameo.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
@@ -258,7 +258,6 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lin
 **8. The Spire Lift.**
 - SPARK: *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*
 - HALCYON: ***"There is no one to call, Engineer."*** (true; the hull apology in Level 6 depends on it)
-- Through the glass, a glint slides across the stars. Never Earth.
 
 **What the player understands leaving Level 1:** heat draws strikes from outside; 712 died for it; HALCYON's warnings were true. From Level 2 on, staying cold is part of play.
 
@@ -719,9 +718,9 @@ The full script is in Part 7. To build:
 - **Replace *ATTEMPTS TODAY: 31*** on the Thaw Corridor's ACCESS DENIED screen with *LAST ATTEMPT: CYCLE 0014*, so the barricade beside it is eleven years old: people tried to get out when the scheduled wake didn't come, and then nobody did, until now.
 - **Fix the sleeper count screens:** *RESIDENTS IN CRYOSLEEP 2,184* contradicts *AWAKE 1*. Show residents (everyone aboard) and awake separately (Part 7, The count).
 - **1,204 queued wake requests:** residents who asked to be woken "when it's safe." It never was.
-- **No Earth anywhere.** The Spire Lift shows a glint against the stars.
+- **No Earth anywhere.**
 - **End screen:** "LEVEL 2 — HYDROPONICS" (what it already says).
-- **The Spire Lift:** relabel the decks to match Part 3; HALCYON kills the lift at Hydroponics (the start of Level 2).
+- **The Spire Lift:** one short climb straight to Hydroponics (*DECK 3 · HYDROPONICS*), passing no other decks; the Foundry landing and the loader in it go. Level 1 fades out mid-climb after *"There is no one to call, Engineer."*; HALCYON stops the car at the start of Level 2.
 - **Pods 2-08 and 2-09, beside yours, hold your wife and daughter**, frosted over and unlabelled, so a replay shows your family was right there (the ending).
 - **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
 - **Recheck all on-screen text** (sleep-cycle screen, roster, sedation order, crew log, Halversen's note) against Part 2.
@@ -933,6 +932,10 @@ The full set of grilling rounds, with Chris's reasoning.
 136. **Read-through fixes** (2026-12-10): *"eleven years"* cut from the garden (*"I've watered these plants for years"*, Chris) and the hull; *"All those people"* in the confession; *"Down we go"* mirrors *"Up we go"*; Level 4's talk broken up by walking to the sealed doors; reserve lines stay in reserve. Guided moments: a cut to eight was proposed, then **all kept for now** (Chris: unguided, players may walk away; he'll name cuts after playing).
 137. **Level 7: the squad revealed before the vault** (Chris): the whole security squad seen coming, *"That's not a patrol. That's all of them,"* a running fight to the vault, both doors sealed; *"They're on the outer door…"* then peaks it.
 138. **The Level 7 strike is seen through the window:** a near miss beside the dish wrecks its steering, so SPARK has to aim it by hand (Chris).
+
+### Session of 2026-12-10: Level 1 build plan
+139. **The Spire Lift's glint is cut** (Chris: "I don't think there is a glint. Why would there be?"). The ride ends on HALCYON's *"There is no one to call, Engineer."*; no window in the shaft, no guided moment on the lift.
+140. **The Spire Lift goes straight to Hydroponics,** passing no other decks (Chris: "No need to make it complicated"). Level 1 fades out mid-climb; Level 2 opens as HALCYON stops the car. Build steps: `docs/level-1-todo.md`.
 
 ---
 
