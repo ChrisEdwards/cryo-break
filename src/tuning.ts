@@ -106,6 +106,41 @@ export const T = {
     historySeconds: 240, // s of history kept
     markerMin: 0.03, // events at least this big are marked on the history (a spike labelled NOVA, a dip labelled CRYO)
   },
+  // An impact (src/game/impact.ts): something huge hits the station. Everything scales with its power (1 = a satellite
+  // ramming the hull). `far`: it landed on another section and reaches you through the frame; else on this room.
+  impact: {
+    heat: 0.4, // station heat it adds at power 1 (the impact flash, the struck compartment venting its warm air)
+    // the jolt: the deck jumps away from the hit, so everything loose (you included) is thrown toward it
+    shove: 5.5, // m/s at power 1, dying away in a fraction of a second (a dash still outruns it)
+    knees: 0.9, // how hard your legs take the deck jumping (camera dip)
+    trauma: 0.85, // camera shake at the hit (far; a hit on this room shakes at 1)...
+    rumble: 0.3, // ...and the structure's rumble that holds under it...
+    rumbleFor: 2.6, // ...for this long, s
+    aberration: 0.9,
+    // the wobble: a hit off the station's axis sets the spin precessing; the floor leans one way, then the other
+    tilt: 0.06, // rad of lean at power 1 (≈3.5°)
+    wobbleHz: [0.34, 0.41], // natural frequency of the two lean axes (unequal, so the lean wanders round in an ellipse)
+    wobbleDamp: 0.42, // per second: settled in about 10 s
+    // hanging fixtures: a damped pendulum each (their natural period comes from their own length)
+    swing: 0.17, // rad: the peak swing a pendant takes from the jolt at power 1
+    swingDamp: 0.055, // per second: still swaying, slower and slower, half a minute later
+    creakAt: 0.05, // rad: swings wider than this creak at each turn
+    // the brownout: breakers trip, the room goes dark, banks of fixtures come back one after another
+    banks: 4, // the room's lamps come back in this many banks...
+    darkFor: [0.55, 1.1], // s of darkness before the first bank...
+    bankGap: [0.35, 0.7], // ...and between banks
+    restrike: [0.25, 0.6], // s each lamp spends flickering back to life
+    sputter: 0.15, // the share of lamps that come back unstable (flickering through the alarm, faulty afterwards)
+    fail: 0.1, // the share that short out for good (sparks, then dark)
+    alarm: 16, // s the impact klaxon sounds
+    klaxonEvery: 2.1, // s between blasts
+    // what falls: dust and rime off the ceiling, spark showers from shorted fixtures and cut conduits, a cracked line venting
+    dustFor: 3.5, // s the ceiling sheds
+    dust: 7, // sheddings a second at the start (each a sheet of grit, glints and a few chips)
+    showers: 3, // conduit spark showers at power 1 (besides the fixtures that short)
+    steam: 1, // cracked lines venting
+    reach: 45, // m around the room's centre that the lights, pendants and debris respond
+  },
   // the live HULL ΔT screens (src/render/hullscreen.ts)
   hullScreen: {
     fps: 12, // redraws a second while any screen on that deck is in view (the shader animates every frame regardless)

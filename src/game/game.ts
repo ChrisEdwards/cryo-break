@@ -43,11 +43,19 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
-interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3 }
+interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Object3D; collider: RAPIER.Collider; hp: number; broken: boolean }
 export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
-export interface Lamp { def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points }
+export interface Lamp {
+  def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points;
+  /** the supply to this fixture, 0..1, on top of its flicker (a brownout, a breaker): 1 normally */
+  gain: number;
+  /** a fixture hanging free from a mount (a high-bay on its drop rod): the piece that swings, and where it pivots */
+  hang?: { pivot: THREE.Object3D; mount: THREE.Vector3; pos0: THREE.Vector3; dir0: THREE.Vector3; beamQ0?: THREE.Quaternion; beamP0?: THREE.Vector3 };
+  /** swinging this frame: its shadow is redrawn every frame rather than in turn */
+  moving?: boolean;
+}
 type Slot = { lamp: Lamp | null; w: number; leaving: boolean };
 /** stages: robots pre-placed in the room at load (visible before the fight); empty for scripted waves that arrive mid-event (lockdown) */
 interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; delay: number; done: boolean; stages: Enemy[][]; stall: number }
@@ -142,6 +150,9 @@ export class Game {
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
   private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1 };
   private exposure = 1;
+  /** the station's power to the room you're in, 0..1: a brownout takes the ambient fill down with the fixtures */
+  mains = 1;
+  private hemiK = 0.35;
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
 
@@ -182,6 +193,7 @@ export class Game {
     this.slots = this.lightPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     this.spotSlots = this.spotPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     for (const def of this.level.lamps) this.addLamp(def);
+    for (const p of b.pendants) this.addPendant(p);
     for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
     for (const f of this.level.fracts) this.addFract(f);
@@ -219,7 +231,7 @@ export class Game {
 
   // ------------------------------------------------------------------ level entities
   addLamp(def: LevelData['lamps'][0]): Lamp {
-    const lamp: Lamp = { def, pos: v3(def.pos), on: true, level: 1, matK: 0 };
+    const lamp: Lamp = { def, pos: v3(def.pos), on: true, level: 1, matK: 0, gain: 1 };
     if (def.fx) { lamp.mat = this.builder.emissive.get(def.fx); lamp.matK = lamp.mat?.emissiveIntensity ?? 0; }
     if (def.spot?.beam) {
       const dir = v3(def.spot.dir).normalize();
@@ -235,6 +247,27 @@ export class Game {
     for (const o of [lamp.beam, lamp.motes, lamp.mesh]) if (o) this.tagZone(o, lamp.pos);
     this.lamps.push(lamp);
     return lamp;
+  }
+  /** a hanging fixture: its own piece, pivoting on the mount, carrying its lamp (and beam) when it swings */
+  private addPendant(p: LevelBuilder['pendants'][0]) {
+    const lamp = this.lamps[p.lamp]; if (!lamp) return;
+    const pivot = new THREE.Group(), mount = v3(p.mount);
+    for (const [mat, geo] of p.parts) {
+      const m = new THREE.Mesh(geo, (this.mats[mat] ?? this.builder.emissive.get(mat))!); m.castShadow = true; m.receiveShadow = true; pivot.add(m);
+    }
+    pivot.position.copy(mount); this.scene.add(pivot); this.tagZone(pivot, lamp.pos);
+    lamp.hang = { pivot, mount, pos0: lamp.pos.clone(), dir0: lamp.def.spot ? v3(lamp.def.spot.dir).normalize() : new THREE.Vector3(0, -1, 0), beamQ0: lamp.beam?.quaternion.clone(), beamP0: lamp.beam?.position.clone() };
+  }
+  /** turn a hanging fixture by q about its mount (q maps straight down to where it hangs now): the piece, its light,
+   *  its beam and the dust in its beam all follow */
+  swingLamp(l: Lamp, q: THREE.Quaternion) {
+    const h = l.hang; if (!h) return;
+    h.pivot.quaternion.copy(q);
+    l.pos.copy(h.pos0).sub(h.mount).applyQuaternion(q).add(h.mount);
+    const d = h.dir0.clone().applyQuaternion(q);
+    if (l.def.spot) l.def.spot.dir = [d.x, d.y, d.z];
+    if (l.beam && h.beamQ0 && h.beamP0) { l.beam.quaternion.copy(q).multiply(h.beamQ0); l.beam.position.copy(h.beamP0).sub(h.mount).applyQuaternion(q).add(h.mount); }
+    if (l.motes) { l.motes.quaternion.copy(q); l.motes.position.copy(h.mount).sub(h.mount.clone().applyQuaternion(q)); }
   }
   breakLamp(l: Lamp, col: RAPIER.Collider | null) {
     if (!l.on) return;
@@ -273,7 +306,13 @@ export class Game {
     const block = this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(blockHalf.x, blockHalf.y, blockHalf.z).setTranslation(base.x, base.y, base.z).setCollisionGroups(G_ENEMY_BLOCK));
     this.doors.push({ def, mesh, body, open: 0, base, warned: 0, lamp, denied: 0, block, blockHalf }); // never zone-hidden: a door is seen from both sides
   }
+  /** emergency bulkheads: doors the station itself has sealed (an impact). They drop shut under their own weight,
+   *  whoever holds the card, and stay shut until released */
+  sealed = new Set<string>();
+  seal(ids: string[]) { for (const id of ids) this.sealed.add(id); }
+  unseal(ids: string[] = [...this.sealed]) { for (const id of ids) this.sealed.delete(id); }
   doorAllowed(d: Door) {
+    if (this.sealed.has(d.def.id)) return false;
     if (d.def.card && !this.cards.has(d.def.card)) return false;
     if (d.def.lockedUntil && !this.flags.has(d.def.lockedUntil)) return false;
     if (this.script.doorAllowed && !this.script.doorAllowed(d.def.id)) return false;
@@ -825,6 +864,35 @@ export class Game {
     this.viewLight.update(dt, this.camera, this.lightSources, this.hemi, (a, b) => this.physics.los(a, b));
   }
 
+  /** a sealed door falls shut: the latch lets go with a hiss, it drops (accelerating), and lands with a boom that
+   *  shakes dust off the lintel. Nobody is cut in half: anyone in the doorway is shoved out to their own side first,
+   *  and it waits, held overhead, until the doorway is clear */
+  private dropBulkhead(d: Door, dt: number) {
+    const p = this.player, s = d.def.size, x = d.def.axis === 'x';
+    const n = x ? p.pos.z - d.base.z : p.pos.x - d.base.x, lat = x ? p.pos.x - d.base.x : p.pos.z - d.base.z;
+    const inWay = Math.abs(n) < 0.95 && Math.abs(lat) < (x ? s[0] : s[2]) / 2 + 0.3 && p.pos.y < d.base.y + s[1] / 2 && p.pos.y > d.base.y - s[1] / 2 - 0.5;
+    if (d.slam === undefined || d.slam === 0) { d.slam = 0.01; audio.play('pod_hiss', { pos: d.base, volume: 0.8, pitch: 0.8 }); }
+    if (inWay) {
+      const sg = Math.sign(n) || 1, push = new THREE.Vector3(x ? 0 : sg, 0, x ? sg : 0).multiplyScalar(7);
+      p.shove.copy(push);
+      if (d.open < 0.8) { d.slam = 0.01; return; }
+    }
+    d.slam += dt * 9;
+    d.open = Math.max(0, d.open - d.slam * dt);
+    if (d.open > 0) return;
+    d.slam = 0;
+    const dist = p.eye().distanceTo(d.base);
+    audio.play('bulkhead_slam', { pos: d.base }); this.fx.addTrauma(Math.max(0, 0.4 - dist * 0.014));
+    // dust shaken off the lintel and puffed out along the sill on both faces
+    const along = new THREE.Vector3(x ? 1 : 0, 0, x ? 0 : 1), across = new THREE.Vector3(x ? 0 : 1, 0, x ? 1 : 0), w = x ? s[0] : s[2], floor = d.base.y - s[1] / 2;
+    for (let i = 0; i < 26; i++) for (const side of [-1, 1]) {
+      const at = d.base.clone().addScaledVector(along, rnd(-w / 2, w / 2)).addScaledVector(across, side * 0.35);
+      if (i % 2) { at.y = floor + 0.05; this.fx.smoke.spawn(at, across.clone().multiplyScalar(side * rnd(1.5, 3.5)).add(new THREE.Vector3(0, rnd(0.1, 0.5), 0)), new THREE.Color(0.42, 0.4, 0.37), rnd(0.2, 0.45), rnd(1.2, 2.2), -0.05, 2.2, 0.9, 0.2); }
+      else { at.y = floor + s[1] + 0.1; this.fx.smoke.spawn(at, new THREE.Vector3(0, -rnd(0.3, 1), 0), new THREE.Color(0.5, 0.48, 0.44), rnd(0.15, 0.3), rnd(1.5, 3), 0.6, 1.2, 0.3, 0.16); }
+    }
+    for (const side of [-1, 1]) this.fx.sparkBurst(d.base.clone().addScaledVector(along, side * w / 2).setY(floor + 0.05), { x: 0, y: 1, z: 0 } as THREE.Vector3, 10, 0xffc080, 4);
+  }
+
   private updateWorld(dt: number) {
     const p = this.player, eye = p.eye();
     // chain / overclock
@@ -838,11 +906,13 @@ export class Game {
       const allowed = this.doorAllowed(d);
       const want = near && allowed ? 1 : 0;
       const prev = d.open;
-      d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
+      if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);
+      else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
       if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
       if (near && !allowed && this.time.now - d.warned > 2.5) {
         d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });
         if (d.def.card && !this.cards.has(d.def.card)) this.hud.lockMsg(`${KEYS[d.def.card].name} KEYCARD REQUIRED`, d.def.card);
+        else if (this.sealed.has(d.def.id)) this.hud.lockMsg('SEALED — EMERGENCY BULKHEAD');
         else if (this.flags.has('lockdown_active')) this.hud.lockMsg('SEALED — LOCKDOWN IN PROGRESS');
         else if (d.def.lockedUntil) this.hud.lockMsg('SEALED — CLEAR THE AREA FIRST');
       }
@@ -916,7 +986,7 @@ export class Game {
     const fog = this.scene.fog as THREE.FogExp2; fog.density += (this.fogDensityTarget - fog.density) * Math.min(1, dt * 1.5);
     (this.scene.background as THREE.Color).copy(fog.color).multiplyScalar(0.3);
     const ka = Math.min(1, dt * 1.2);
-    this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemi.intensity += (this.ambTarget.k - this.hemi.intensity) * ka;
+    this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemiK += (this.ambTarget.k - this.hemiK) * ka; this.hemi.intensity = this.hemiK * (0.25 + 0.75 * this.mains);
     this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.post.setExposure(this.exposure);
     // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
     // same frame you land, so 'grounded' alone would miss it)
@@ -1027,7 +1097,7 @@ export class Game {
   private updateLightPool(dt: number, eye: THREE.Vector3) {
     const t = this.time.real;
     for (const l of this.lamps) {
-      l.level = l.on ? flickerLevel(l.def.flicker ?? 'steady', t, l.def.seed ?? 0) : 0;
+      l.level = l.on ? flickerLevel(l.def.flicker ?? 'steady', t, l.def.seed ?? 0) * l.gain : 0;
       if (l.mat) l.mat.emissiveIntensity = l.matK * Math.max(0.03, l.level);
       if (l.beam) { const m = l.beam.material as THREE.ShaderMaterial; m.uniforms.strength.value = l.beam.userData.base * l.level; m.uniforms.time.value = t; m.uniforms.color.value.set(l.def.color); }
       if (l.motes) { const m = l.motes.material as THREE.ShaderMaterial; m.uniforms.strength.value = l.level; m.uniforms.time.value = t; m.uniforms.color.value.set(l.def.color); }
@@ -1060,7 +1130,7 @@ export class Game {
     this.spotPool.forEach((l, i) => {
       const s = this.spotSlots[i]!, fresh = s.lamp !== this.shadowLamp[i];
       if (fresh) this.shadowLamp[i] = s.lamp;
-      if (l.intensity > 0 && (fresh || i === this.shadowTurn)) l.shadow.needsUpdate = true;
+      if (l.intensity > 0 && (fresh || i === this.shadowTurn || s.lamp?.moving)) l.shadow.needsUpdate = true;
     });
   }
   private shadowTurn = 0; private shadowLamp: (Lamp | null)[] = [];

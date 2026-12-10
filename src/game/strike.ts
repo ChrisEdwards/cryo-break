@@ -1,15 +1,17 @@
 // THE STRIKE: a reusable Director event. Something hits the hull from outside at `origin`; the pre-split hull pieces
 // over `breach` (an xz polygon at height breachY) blow out; the room decompresses toward the hole for `duration`
-// seconds, then breach curtains inflate and seal it. The level supplies the pieces and the moment; this file does the
-// rest: the lurch (camera roll and the station's tilt), hanging lights swinging, alarms, the pull on the player (a
-// Thruster Dash outruns it), loose debris and small robots dragged up and out, the audio (a roaring rush, the near-
-// silence of thin air, sound coming back as the curtains seal). Uses game time throughout (`after`, dt).
+// seconds, then breach curtains inflate and seal it. The level supplies the pieces and the moment. The hit itself (the
+// jolt and the station's wobble, pendants swinging, the brownout, falling dust and sparks, the klaxon) is an impact on
+// this room (./impact.ts); this file adds the hole: the pull on the player (a Thruster Dash outruns it), loose debris
+// and small robots dragged up and out, the audio (a roaring rush, the near-silence of thin air, sound coming back as the
+// curtains seal). Uses game time throughout (`after`, dt).
 import * as THREE from 'three';
-import type { Game, Lamp } from './game';
+import type { Game } from './game';
 import type { Enemy } from './enemies';
 import { audio } from '../audio';
 import { Q_WORLD } from './physics';
 import { T } from '../tuning';
+import { impact, type Impact, type ImpactOpts } from './impact';
 
 export interface StrikeOpts {
   /** where it hit, outside the hull */
@@ -29,6 +31,8 @@ export interface StrikeOpts {
   reach?: number;
   /** enemies at most this size get dragged out (bosses never) */
   dragRadius?: number;
+  /** anything to pass on to the impact (lamps to spare from the brownout, bulkheads to seal, its power...) */
+  impact?: Partial<ImpactOpts>;
   onImpact?(): void;
   /** the hole is open: air is going */
   onBreach?(): void;
@@ -60,15 +64,16 @@ export function inPoly(poly: [number, number][], x: number, z: number) {
 
 interface Frag { o: THREE.Object3D; v: THREE.Vector3; w: THREE.Vector3; t: number }
 interface Chunk { m: THREE.Mesh; v: THREE.Vector3; w: THREE.Vector3; lift: number }
-interface Swing { lamp: Lamp; dir0: THREE.Vector3; q0: THREE.Quaternion; len: number; a: number; av: number; b: number; bv: number }
 
 export class Strike {
   t = 0; active = true;
   /** 0..1: how strongly the room is venting now */
   pull = 0;
   centre: THREE.Vector3;
-  private frags: Frag[] = []; private chunks: Chunk[] = []; private swings: Swing[] = [];
-  private roll = 0; private rollV = 0; private alarmT = 0; private curtains: THREE.Mesh[] = []; private curtainK = 0;
+  /** the hit: the jolt, the wobble, the brownout, what falls, the klaxon */
+  impact!: Impact;
+  private frags: Frag[] = []; private chunks: Chunk[] = [];
+  private curtains: THREE.Mesh[] = []; private curtainK = 0;
   private sealed = false; private dragged = new Set<Enemy>();
   constructor(private g: Game, private o: StrikeOpts) {
     const n = o.breach.length;
@@ -77,21 +82,9 @@ export class Strike {
 
   /** the hit */
   start() {
-    const g = this.g, o = this.o, reach = o.reach ?? 45;
-    audio.play('strike_impact'); audio.duck(-4, 1.2);
-    g.stationHeat.add(T.heat.strike, 'strike'); // the impact flash and a compartment venting its warm air
-    g.fx.addTrauma(1); g.hitstop(0.08); g.fx.fovPunch = 8;
-    // the station lurches: the view kicks over and rocks back on a slow spring
-    const side = Math.sign((o.origin.x - g.player.pos.x) * Math.cos(g.player.yaw) - (o.origin.z - g.player.pos.z) * Math.sin(g.player.yaw)) || 1;
-    this.rollV = -side * 0.55;
-    g.fx.flash(this.centre, 0xfff2e0, 400, 60, 0.25);
-    // hanging lights near the hole start swinging
-    for (const l of g.lamps) {
-      if (!l.beam || !l.def.spot || l.pos.distanceTo(this.centre) > reach) continue;
-      const dir0 = new THREE.Vector3(...l.def.spot.dir).normalize();
-      this.swings.push({ lamp: l, dir0, q0: l.beam.quaternion.clone(), len: l.def.spot.len, a: 0, av: rnd(0.5, 0.9) * side, b: 0, bv: rnd(-0.4, 0.4) });
-    }
-    o.onImpact?.();
+    const g = this.g, o = this.o;
+    // the impact flash and a compartment venting its warm air; the klaxon runs until the room has settled
+    this.impact = impact(g, { origin: o.origin, centre: this.centre, reach: o.reach ?? 45, far: false, heat: T.heat.strike, alarm: o.duration + 8, onImpact: o.onImpact, ...o.impact });
     g.after(0.35, () => this.open());
   }
   /** the hull pieces go and the air goes after them */
@@ -153,20 +146,6 @@ export class Strike {
     if (!this.active) return;
     const g = this.g, o = this.o, pl = g.player, reach = o.reach ?? 45;
     this.t += dt;
-    // the lurch: a slow spring on the camera's roll
-    this.rollV += (-this.roll * 3.2 - this.rollV * 1.1) * dt; this.roll += this.rollV * dt;
-    pl.worldRoll = this.roll * 0.22;
-    for (const s of this.swings) {
-      s.av += (-s.a * 2.4 - s.av * 0.18) * dt; s.a += s.av * dt; s.bv += (-s.b * 2.0 - s.bv * 0.2) * dt; s.b += s.bv * dt;
-      if (this.pull > 0) { s.av += dt * 0.4 * Math.sin(this.t * 3 + s.len); }
-      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.b * 0.5, 0, s.a * 0.5));
-      const dir = s.dir0.clone().applyQuaternion(q);
-      const l = s.lamp; l.beam!.quaternion.copy(q).multiply(s.q0); l.beam!.position.copy(l.pos).addScaledVector(dir, s.len / 2);
-      l.motes?.position.copy(l.beam!.position).addScaledVector(dir, -s.len / 2).sub(l.pos);
-      l.def.spot!.dir = [dir.x, dir.y, dir.z];
-    }
-    // alarms until it has settled
-    this.alarmT -= dt; if (this.alarmT <= 0 && this.t < o.duration + 8) { this.alarmT = 1.6; audio.play('hull_alarm', { pos: pl.eye().add(_v.set(0, 6, 0)) }); }
     // the hull pieces tumble out
     for (const f of this.frags) {
       f.t += dt; f.v.y -= dt * 2; f.o.position.addScaledVector(f.v, dt);
@@ -221,11 +200,11 @@ export class Strike {
       const e = 1 - Math.pow(1 - this.curtainK, 3), wob = Math.sin(this.t * 7) * 0.04 * (1 - this.curtainK);
       this.curtains.forEach((m, i) => { const kk = Math.max(0.01, Math.min(1, e * 1.08 - i * 0.12)); m.scale.set(kk, kk * (1 + wob), kk); });
     }
-    if (this.t > o.duration + 12) { this.active = false; pl.worldRoll = 0; pl.wind.set(0, 0, 0); }
+    if (this.t > o.duration + 12) { this.active = false; pl.wind.set(0, 0, 0); }
   }
   /** respawn: leave the hole sealed, put the room right */
   clear() {
-    const pl = this.g.player; pl.wind.set(0, 0, 0); pl.worldRoll = 0;
+    const pl = this.g.player; pl.wind.set(0, 0, 0);
     for (const f of this.frags) f.o.removeFromParent();
     for (const c of this.chunks) c.m.removeFromParent();
     this.frags = []; this.chunks = []; this.pull = 0;

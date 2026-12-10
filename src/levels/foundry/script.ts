@@ -424,6 +424,7 @@ export class Foundry implements LevelScript {
     const n = BREACH.poly.length, cx = BREACH.poly.reduce((a, p) => a + p[0], 0) / n, cz = BREACH.poly.reduce((a, p) => a + p[1], 0) / n;
     this.strike = new Strike(g, {
       origin: v3(BREACH.origin), breach: BREACH.poly, breachY: dome(cx, cz) - 1, surface, force: g.difficulty === 'operator' ? 11 : 14, duration: 6, fragments: this.fragments, reach: 52,
+      impact: { spare: this.titanLamps }, // the Titan's own lights stay on through the brownout: it's the thing you have to see
       onImpact: () => {
         t.brace(); this.titanLamps.forEach((l) => (l.def.intensity = 160));
         audio.setMusicCue('breach');

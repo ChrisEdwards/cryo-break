@@ -743,6 +743,111 @@ export const SFX: Record<SfxName, SfxDef> = {
       ring(v, pop, rand(420, 700), 0.7, 0.08, 0.8);
     },
   },
+  // ---- the impact (src/game/impact.ts): something huge hits the station; these are what reach you inside
+  impact_far: {
+    // a hit on another section, heard through the frame: no air crack, the steel carries it. A dull concussion, the
+    // structure ringing in its lowest modes like a struck bell, the boom rolling through the decks, a settling moan
+    slap: 0.8, gain: 1.25,
+    run: (v) => {
+      thump(v, 0, 52, 19, 2.4, 1.5, 0.5);
+      thump(v, 0.03, 95, 34, 0.6, 0.7, 0.3);
+      v.noise({ dur: 0.35, g: 0.7, kind: 'brown', filter: lp([900, 90]), wet: 0.5 });
+      v.noise({ t: 0.05, dur: 4.8, a: 0.2, g: 0.75, kind: 'brown', filter: lp([520, 45]), wet: 0.85 });
+      for (const [f, d, g] of [[31, 5.5, 0.28], [47.3, 4.8, 0.22], [71.8, 3.6, 0.16], [113, 2.6, 0.1], [182, 1.8, 0.06]] as const)
+        v.tone({ t: 0.02, f: f * rand(0.97, 1.03), dur: d, g, a: 0.004, wet: 0.9, fm: { ratio: pick([1.48, 2.32, 2.76]), index: rand(0.6, 1.4), decay: d * 0.4 } });
+      v.grains(26, 0.1, 2.2, 700, 4200, 0.05, 0.6, 12);
+      v.tone({ t: 1.4, f: [rand(78, 92), rand(48, 56)], dur: 3, a: 0.6, g: 0.1, type: 'sawtooth', filter: bp([480, 220], 3), vib: { rate: rand(5, 8), depth: 3 }, wet: 1 });
+    },
+  },
+  impact_sub: {
+    // what the body feels in the same instant: a pressure push, below hearing almost, through the soles (never recorded:
+    // it is the layer that keeps the weight however the recording sits)
+    gain: 1.0,
+    run: (v) => {
+      v.tone({ f: [44, 24], dur: 1.4, g: 0.9, a: 0.006, shape: 'soft' });
+      v.tone({ f: [66, 30], dur: 0.5, g: 0.45, a: 0.003, shape: 'soft' });
+      v.noise({ dur: 0.9, g: 0.35, kind: 'brown', filter: lp([220, 40]) });
+    },
+  },
+  structure_strain: {
+    // the frame working against the new load: long moans in two registers, seams crackling, a rivet letting go
+    slap: 0.6, gain: 0.85, minGap: 0.8,
+    run: (v) => {
+      const d = rand(3, 4.2);
+      v.tone({ f: [rand(60, 85), rand(38, 50)], dur: d, a: 0.5, g: 0.14, type: 'sawtooth', filter: bp([420, 180], 3.5), vib: { rate: rand(4, 9), depth: 5 }, wet: 0.9 });
+      v.tone({ t: 0.4, f: [rand(130, 170), rand(95, 120)], dur: d * 0.7, a: 0.4, g: 0.05, type: 'sawtooth', filter: bp(780, 6), vib: { rate: rand(12, 20), depth: 8 }, wet: 0.9 });
+      v.grains(22, 0.3, d * 0.8, 700, 2600, 0.06, 0.7, 14);
+      for (let i = 0; i < 2; i++) { const p = rand(0.6, d); click(v, p, 0.35, rand(1400, 2600)); ring(v, p, rand(380, 900), 0.6, 0.06, 0.85); }
+      v.noise({ dur: d, a: 0.5, g: 0.1, kind: 'brown', filter: lp(140), wet: 0.6 });
+    },
+  },
+  debris_rain: {
+    // grit, rime and loose fasteners shaken off the ceiling, landing on plate and grating
+    slap: 0.4, gain: 0.7, minGap: 0.15,
+    run: (v) => {
+      debris(v, 0.05, 34, 2.2, 0.12, 0.5);
+      v.grains(60, 0, 2.4, 2500, 9000, 0.05, 0.4, 6, 1.2);
+      v.noise({ dur: 2.2, a: 0.3, g: 0.06, kind: 'pink', filter: [hp(1800), bp([5000, 3000], 0.7)], wet: 0.4 });
+    },
+  },
+  power_drop: {
+    // the room's power going: contactors banging open, the mains hum sagging away, one thunk of darkness
+    slap: 0.7, gain: 0.85,
+    run: (v) => {
+      for (let i = 0; i < 4; i++) { const t = i * rand(0.03, 0.07); click(v, t, 0.5, rand(1300, 2400)); thump(v, t, rand(180, 260), 80, 0.08, 0.4); }
+      v.tone({ f: [120, 38], dur: 1.6, g: 0.22, type: 'sawtooth', filter: lp([1400, 120]), sweep: 1.3, wet: 0.5 });
+      v.tone({ f: [60, 22], dur: 1.6, g: 0.3, sweep: 1.3, wet: 0.4 });
+      thump(v, 0.12, 70, 30, 0.5, 0.8, 0.5);
+      v.noise({ t: 0.02, dur: 0.25, g: 0.25, filter: bp(3200, 1.5), wet: 0.3 });
+    },
+  },
+  power_restore: {
+    // a bank of fixtures coming back: relays in a ragged row, ballasts humming up, tubes pinging as they strike
+    slap: 0.7, gain: 0.75, minGap: 0.2,
+    run: (v) => {
+      for (let i = 0; i < 5; i++) { const t = i * rand(0.07, 0.16); click(v, t, 0.45, rand(1500, 2800)); thump(v, t, 220, 110, 0.05, 0.3); v.tone({ t: t + 0.02, f: rand(2400, 4200), dur: 0.12, g: 0.03, wet: 0.6 }); }
+      v.tone({ t: 0.1, f: [40, 120], dur: 1.8, a: 0.4, g: 0.18, type: 'sawtooth', filter: lp(900), sweep: 0.6, wet: 0.4 });
+      v.noise({ t: 0.2, dur: 1.6, a: 0.4, g: 0.05, filter: bp(7000, 4), wet: 0.3 });
+    },
+  },
+  bulkhead_slam: {
+    // an emergency bulkhead dropping under its own weight: the pneumatic latch letting go, a falling rush, the sill boom
+    slap: 1, gain: 1.15, minGap: 0.1,
+    run: (v) => {
+      v.noise({ dur: 0.18, g: 0.5, filter: [hp(1500), bp(4200, 0.8)] });
+      whoosh(v, 0.05, 0.3, 0.25, 600, 1800, 0.2);
+      thump(v, 0.32, 75, 24, 1.1, 1.3, 0.5); ring(v, 0.33, 120, 1.8, 0.25, 0.8); ring(v, 0.34, 207, 1.2, 0.12, 0.8);
+      v.noise({ t: 0.32, dur: 0.6, g: 0.6, kind: 'brown', filter: lp([1600, 160]), wet: 0.6 });
+      for (let i = 0; i < 3; i++) click(v, 0.5 + i * 0.07, 0.25, 2200);
+    },
+  },
+  impact_klaxon: {
+    // one cycle of the station's impact horn: a growled two-partial blast that swells and sags (repeated by the caller)
+    slap: 0.6, gain: 0.55, minGap: 0.8,
+    run: (v) => {
+      for (const [f, g] of [[330, 0.16], [392, 0.11], [165, 0.08]] as const)
+        v.tone({ f: [f * 0.9, f], dur: 1.15, sweep: 0.25, a: 0.08, rel: 0.2, g, type: 'sawtooth', filter: lp(2200), vib: { rate: 31, depth: 6 }, wet: 0.6 });
+    },
+  },
+  fixture_short: {
+    // a lamp shorting: an arc buzzing and snapping, then the spray
+    slap: 0.5, gain: 0.65, minGap: 0.1,
+    run: (v) => {
+      v.tone({ f: 100, dur: 0.9, g: 0.12, type: 'sawtooth', filter: bp(2400, 1.4), shape: 'hard', wet: 0.3 });
+      v.grains(40, 0, 1.0, 1800, 9000, 0.12, 0.3, 4, 1.1);
+      for (let i = 0; i < 6; i++) click(v, rand(0, 0.9), rand(0.3, 0.7), rand(2500, 6000));
+      v.noise({ dur: 1.2, g: 0.1, filter: [hp(3000), bp([7000, 4000], 0.8)], wet: 0.3 });
+    },
+  },
+  lamp_creak: {
+    // a pendant's pivot taking the swing: a slow stick-slip creak
+    slap: 0.4, gain: 0.5, minGap: 0.3,
+    run: (v) => {
+      const d = rand(0.5, 0.9);
+      v.tone({ f: [rand(210, 280), rand(160, 210)], dur: d, a: 0.12, g: 0.07, type: 'sawtooth', filter: bp(1100, 6), vib: { rate: rand(28, 45), depth: 14 }, wet: 0.7 });
+      v.grains(10, 0.05, d, 900, 2400, 0.03, 0.6, 16);
+    },
+  },
   cine_skip: {
     // hold-to-skip went through: a quick falling rush, like a held breath let go
     gain: 0.75, precise: true, minGap: 0.3,

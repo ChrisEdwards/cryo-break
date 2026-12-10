@@ -890,6 +890,86 @@
    ],
    "gain": 0.8,
    "sig": "798dc3ab"
+  },
+  "debris_rain": {
+   "files": [
+    "debris_rain-1.mp3",
+    "debris_rain-2.mp3",
+    "debris_rain-3.mp3"
+   ],
+   "gain": 0.55,
+   "sig": "b252fe0b"
+  },
+  "power_restore": {
+   "files": [
+    "power_restore-1.mp3",
+    "power_restore-2.mp3",
+    "power_restore-3.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "08a0f563"
+  },
+  "structure_strain": {
+   "files": [
+    "structure_strain-1.mp3",
+    "structure_strain-2.mp3",
+    "structure_strain-3.mp3"
+   ],
+   "gain": 0.75,
+   "sig": "49ff9b9b"
+  },
+  "power_drop": {
+   "files": [
+    "power_drop-1.mp3",
+    "power_drop-2.mp3",
+    "power_drop-3.mp3"
+   ],
+   "gain": 0.85,
+   "sig": "dbdf03a9"
+  },
+  "impact_klaxon": {
+   "files": [
+    "impact_klaxon-1.mp3",
+    "impact_klaxon-2.mp3"
+   ],
+   "gain": 0.6,
+   "sig": "9bd496bb"
+  },
+  "bulkhead_slam": {
+   "files": [
+    "bulkhead_slam-1.mp3",
+    "bulkhead_slam-2.mp3",
+    "bulkhead_slam-3.mp3"
+   ],
+   "gain": 1,
+   "sig": "f46d9560"
+  },
+  "fixture_short": {
+   "files": [
+    "fixture_short-1.mp3",
+    "fixture_short-2.mp3",
+    "fixture_short-3.mp3"
+   ],
+   "gain": 0.7,
+   "sig": "99f463b9"
+  },
+  "lamp_creak": {
+   "files": [
+    "lamp_creak-1.mp3",
+    "lamp_creak-2.mp3",
+    "lamp_creak-3.mp3"
+   ],
+   "gain": 0.45,
+   "sig": "28fa060d"
+  },
+  "impact_far": {
+   "files": [
+    "impact_far-1.mp3",
+    "impact_far-2.mp3",
+    "impact_far-3.mp3"
+   ],
+   "gain": 1.1,
+   "sig": "70b554b5"
   }
  },
  "loops": {

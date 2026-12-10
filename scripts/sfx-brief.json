@@ -578,6 +578,60 @@
    2.5,
    3,
    0.8
+  ],
+  "impact_far": [
+   "Colossal collision elsewhere on a steel space station, heard inside through the structure: deep concussive boom through the deck, the frame shuddering and ringing like a huge struck bell, a long low metallic groan",
+   6,
+   3,
+   1.1
+  ],
+  "structure_strain": [
+   "Enormous steel space station frame straining after a heavy impact: long deep metallic groans and moans, creaking girders, sharp pops of rivets and bolts",
+   4.5,
+   3,
+   0.75
+  ],
+  "debris_rain": [
+   "Grit, ice flakes, paint chips and small bolts shaken loose and raining down from a high ceiling onto steel deck plates and grating: scattered pings, ticks and patter",
+   3,
+   3,
+   0.55
+  ],
+  "power_drop": [
+   "Heavy station power failing all at once: big electrical contactors clunking open, a transformer hum dropping away in pitch, a deep thunk as banks of lights go dark",
+   2,
+   3,
+   0.85
+  ],
+  "power_restore": [
+   "Banks of big industrial ceiling lights coming back on: heavy relay clacks one after another, ballasts buzzing up, fluorescent tubes pinging and flickering to life",
+   2.5,
+   3,
+   0.7
+  ],
+  "bulkhead_slam": [
+   "Emergency blast bulkhead dropping shut: sharp pneumatic release, a massive steel door crashing down into its sill with a deep heavy boom and rattling latches",
+   2,
+   3,
+   1.0
+  ],
+  "impact_klaxon": [
+   "One cycle of a deep industrial emergency klaxon on a space station: a single urgent electric horn blast, rising then falling, then silence",
+   1.8,
+   2,
+   0.6
+  ],
+  "fixture_short": [
+   "A ceiling light fixture shorting out: a violent buzzing electrical arc, loud snapping crackles, sparks spitting and showering down",
+   1.8,
+   3,
+   0.7
+  ],
+  "lamp_creak": [
+   "A heavy industrial pendant lamp swinging on its steel mount: one slow, deep metallic creak of the pivot",
+   1.5,
+   3,
+   0.45
   ]
  },
  "loops": {

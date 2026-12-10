@@ -182,10 +182,15 @@ export class LevelBuilder {
   /** mercury / sodium high-bay pendant: dome shade on a drop rod, a down-cone of light with a visible beam in hazy air */
   highbay(x: number, ceil: number, z: number, drop: number, o: { color?: number; intensity?: number; angle?: number; len?: number; beam?: number; flicker?: Flicker; fill?: number } = {}) {
     const color = o.color ?? LIGHT.mercury, fl = o.flicker ?? 'hum', y = ceil - drop;
-    this.geo('steel', at(cyl(0.018, drop, 6), x, ceil - drop / 2, z));
-    this.geo('hullDark', at(lathe([[0.04, 0.42], [0.12, 0.4], [0.2, 0.3], [0.42, 0.06], [0.46, 0], [0.44, -0.02], [0.4, 0.04], [0.18, 0.26], [0.1, 0.32], [0.04, 0.33]], 24), x, y - 0.42, z));
     const fx = this.fixKey(color, 3, fl);
-    this.geo(fx ?? `emi_${color.toString(16)}_3`, at(lathe([[0, 0], [0.38, 0], [0.37, 0.02], [0, 0.06]], 24), x, y - 0.41, z));
+    // it really hangs: rod, shade and lens are one piece pivoting on the ceiling mount (it swings when the station is
+    // hit, src/game/impact.ts), built in the mount's frame and left out of the merged static geometry
+    this.pendant(this.data.lamps.length, [x, ceil, z], [
+      ['steel', at(cyl(0.018, drop, 6), 0, -drop / 2, 0)],
+      ['steel', at(cyl(0.07, 0.05, 12), 0, -0.025, 0)],
+      ['hullDark', at(lathe([[0.04, 0.42], [0.12, 0.4], [0.2, 0.3], [0.42, 0.06], [0.46, 0], [0.44, -0.02], [0.4, 0.04], [0.18, 0.26], [0.1, 0.32], [0.04, 0.33]], 24), 0, -drop - 0.42, 0)],
+      [fx ?? `emi_${color.toString(16)}_3`, at(lathe([[0, 0], [0.38, 0], [0.37, 0.02], [0, 0.06]], 24), 0, -drop - 0.41, 0)],
+    ]);
     const len = o.len ?? y - 0.4;
     this.lamp([x, y - 0.45, z], color, o.intensity ?? 60, len * 1.3, { flicker: fl, fx, seed: x * 1.3 + z, spot: { dir: [0, -1, 0], angle: o.angle ?? 0.5, len, beam: o.beam ?? 0.16, motes: true } });
     this.data.sounds.push({ kind: 'buzz', pos: [x, y - 0.4, z], lamp: this.data.lamps.length - 1 });
@@ -413,6 +418,12 @@ export class LevelBuilder {
 
   lamp(pos: V3, color: number, intensity: number, dist: number, extra: Partial<LampDef> = {}) {
     this.data.lamps.push({ pos, color, intensity, dist, ...extra });
+  }
+  /** fixtures that hang free from a mount, kept out of the merged geometry so they can swing: geometry in the mount's
+   *  frame (y up from the mount), by material; `lamp` is the index of the lamp it carries */
+  pendants: { lamp: number; mount: V3; parts: [mat: string, g: THREE.BufferGeometry][] }[] = [];
+  pendant(lamp: number, mount: V3, parts: [string, THREE.BufferGeometry][]) {
+    this.pendants.push({ lamp, mount, parts: parts.map(([m, g]) => { const n = norm(g, 1); this.worldUV(n); return [m, n]; }) });
   }
 
   /** a stain laid flat on a surface: axis = the surface normal ('y' floor, '+x'/'-x'/'+z'/'-z' wall facing that way) */
@@ -715,7 +726,7 @@ export class LevelBuilder {
    */
   cell = 32;
   /** materials a level asks for that the shared set may not have generated yet */
-  materialNames() { return [...this.geos.keys(), ...[...this.derived.values()].map((d) => d.base)]; }
+  materialNames() { return [...this.geos.keys(), ...this.pendants.flatMap((p) => p.parts.map(([m]) => m)), ...[...this.derived.values()].map((d) => d.base)]; }
 
   /** how the last build() resolved coplanar overlaps (pieces moved, ms) */
   coplanar = { moved: 0, ms: 0 };

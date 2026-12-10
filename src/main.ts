@@ -11,6 +11,7 @@ import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
 import { HeatGraph } from './dev/heatgraph';
+import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
@@ -301,6 +302,19 @@ async function boot() {
       ];
       return g.guided(aim, lines ?? demo, { id: 'dev', ...opts, onEnd: (r) => { console.log(`[guide] ended: ${r}`); opts.onEnd?.(r); } });
     },
+    /**
+     * An impact (src/game/impact.ts): a satellite strike on another section, behind you and to your left, felt where
+     * you stand. A number sets its power (0..1); 'near' puts it on this room; an object passes any ImpactOpts.
+     *   __cryo.impact()   __cryo.impact(0.5)   __cryo.impact('near')
+     *   __cryo.impact({ bulkheads: ['dB', 'dCD', 'dCE', 'dCG'] })   then __cryo.unseal()
+     */
+    impact(o: number | 'near' | Partial<ImpactOpts> = {}) {
+      const g = game, p = g.player, a = p.yaw + Math.PI * 0.75; // behind-left: (-sin a, -cos a) is that way
+      const origin = p.pos.clone().add(new THREE.Vector3(-Math.sin(a) * 120, 10, -Math.cos(a) * 120));
+      const opts: ImpactOpts = typeof o === 'number' ? { origin, power: o } : o === 'near' ? { origin, far: false } : { origin, ...o };
+      return impact(g, { ...opts, onSettled: () => console.log('[impact] settled') });
+    },
+    unseal(ids?: string[]) { game.unseal(ids); },
     start() { startBtn.click(); },
     /** run without pointer lock (screenshots, automated checks): un-pause and hide the menu */
     resume() { paused = false; $('pause').classList.remove('on'); hud.show(true); audio.setPaused(false); },

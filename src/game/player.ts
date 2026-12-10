@@ -63,8 +63,11 @@ export class Player {
   frostSlow = 0;
   /** an outside push (decompression, wind) in m/s: it moves you on top of your own speed; a dash outruns it */
   wind = new THREE.Vector3();
-  /** a world tilt on the camera (the station lurching), radians */
-  worldRoll = 0;
+  /** a world tilt on the camera (the station lurching), radians: roll about your view, and pitch */
+  worldRoll = 0; worldPitch = 0;
+  /** a jolt (the deck jumping under you in an impact, a bulkhead clearing its doorway), m/s on top of your own speed:
+   *  it dies away by itself in a fraction of a second */
+  shove = new THREE.Vector3();
   onIce = false;
   // camera feel
   nod = 0; nodVel = 0; rollKick = 0; airLag = 0;
@@ -234,6 +237,7 @@ export class Player {
     const desired = this.vel.clone().multiplyScalar(dt);
     if (this.dashTime <= 0 && !this.launched) desired.add(this.g.doorFunnel(this.pos, this.vel).multiplyScalar(dt));
     if (this.dashTime <= 0) desired.addScaledVector(this.wind, dt);
+    desired.addScaledVector(this.shove, dt); this.shove.multiplyScalar(Math.exp(-dt * 6));
     // on a slope, travel along the surface so the slope doesn't clip your ground speed (same pace up a ramp as on the flat)
     if (this.grounded && this.dashTime <= 0 && !this.launched) {
       desired.y = Math.max(desired.y, 0); // snap-to-ground keeps you glued; a downward nudge would slide you down a ramp when pressed against a wall
@@ -358,7 +362,7 @@ export class Player {
     cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
-      this.pitch - this.nod + shake * 0.05 * Math.sin(t * 37.1),
+      this.pitch - this.nod + this.worldPitch + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
       this.roll + this.rollKick + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
