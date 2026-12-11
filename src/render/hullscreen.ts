@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { T } from '../tuning';
 import type { StationHeat, HeatBand, HeatSource } from '../game/heat';
 import type { Screen, ScreenWorld } from './screens';
+import { PANEL_VERT, PANEL_PARS, PANEL_OUT, panelUniforms, coverGlass } from './panelfx';
 
 const FONT = '"DIN Condensed", "DIN Alternate", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -292,54 +293,13 @@ export class HullFeed {
   }
 }
 
-// ------------------------------------------------------------------ the panel shader
+// ------------------------------------------------------------------ the panel shader (src/render/panelfx.ts)
 
-const VERT = /* glsl */ `
-  #include <common>
-  #include <fog_pars_vertex>
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }`;
 const FRAG = /* glsl */ `
-  #include <common>
-  #include <fog_pars_fragment>
-  uniform sampler2D map;
-  uniform float uTime, uGlitch, uAlarm, uSeed, uBright;
-  uniform vec3 uAlarmCol;
-  uniform vec2 uRes;
-  varying vec2 vUv;
-  float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  ${PANEL_PARS}
   void main() {
-    vec2 uv = vUv;
-    // interference: bands of rows tear sideways, a few at a time, re-rolled 24 times a second
-    float row = floor(uv.y * uRes.y / 2.0);
-    float tearBand = step(1.0 - uGlitch * 0.55, h21(vec2(floor(uv.y * 14.0), floor(uTime * 24.0) + uSeed)));
-    uv.x += (h21(vec2(row, floor(uTime * 30.0))) - 0.5) * 0.07 * uGlitch * tearBand;
-    uv.y += (h21(vec2(floor(uTime * 18.0), uSeed)) - 0.5) * 0.02 * uGlitch * uGlitch;
-    // sub-pixel colour fringing, stronger while it tears
-    float ca = 0.0007 + 0.006 * uGlitch;
-    vec3 c = vec3(texture2D(map, uv + vec2(ca, 0.0)).r, texture2D(map, uv).g, texture2D(map, uv - vec2(ca, 0.0)).b);
-    // scanlines and a slow rolling refresh band
-    c *= 0.86 + 0.14 * sin(uv.y * uRes.y * 3.14159);
-    float roll = fract(uv.y + uTime * 0.11 + uSeed);
-    c *= 1.0 + 0.07 * exp(-pow((roll - 0.5) * 9.0, 2.0));
-    // grain
-    c += (h21(uv * uRes + fract(uTime) * 91.7) - 0.5) * 0.028;
-    // alarm: the panel's dark areas wash with the band colour, pulsing
-    float lum = dot(c, vec3(0.299, 0.587, 0.114));
-    c += uAlarmCol * uAlarm * (0.10 + 0.25 * (1.0 - lum));
-    // edge falloff of a backlit panel, and a dropout flicker while it tears
-    vec2 d = abs(vUv - 0.5) * 2.0;
-    c *= 1.0 - pow(max(d.x, d.y), 7.0) * 0.45;
-    c *= 1.0 - uGlitch * 0.55 * step(0.9, h21(vec2(floor(uTime * 20.0), uSeed + 3.0)));
-    gl_FragColor = vec4(max(c, 0.0) * uBright, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    #include <fog_fragment>
+    gl_FragColor = vec4(panelFinish(panelSample(panelTear(vUv)), vUv), 1.0);
+    ${PANEL_OUT}
   }`;
 
 /** a live HULL ΔT panel of w × h metres facing +z, drawing from the shared feed for its deck */
@@ -348,18 +308,12 @@ export function hullScreen(feeds: Map<string, unknown>, deck: string, w: number,
   let feed = feeds.get(key) as HullFeed | undefined;
   if (!feed) { feed = new HullFeed(deck, wide); feeds.set(key, feed); }
   const f = feed;
-  const uniforms = {
-    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    map: { value: f.tex }, uTime: { value: 0 }, uGlitch: { value: 0 }, uAlarm: { value: 0 }, uSeed: { value: Math.random() * 100 },
-    uBright: { value: 1.05 }, uAlarmCol: { value: new THREE.Color() }, uRes: { value: new THREE.Vector2(f.W, f.H) },
-  };
-  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, fog: true, toneMapped: false });
+  const uniforms = panelUniforms(f.tex, f.W, f.H);
+  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: PANEL_VERT, fragmentShader: FRAG, fog: true, toneMapped: false });
   const root = new THREE.Group();
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   root.add(panel);
-  // cover glass: picks up the room's reflections at a glance, without washing the picture out
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false }));
-  glass.position.z = 0.002; root.add(glass);
+  root.add(coverGlass(w, h));
   root.userData.hullDT = f;
   const centre = new THREE.Vector3(), normal = new THREE.Vector3(), toEye = new THREE.Vector3(), sphere = new THREE.Sphere(centre, Math.hypot(w, h) / 2);
   let placed = false;

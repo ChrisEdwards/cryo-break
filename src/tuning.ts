@@ -155,6 +155,36 @@ export const T = {
     glitchDecay: 2.2, // per second
     fade: 2.2, // per second: the colour theme crossfades to a new band
   },
+  // The count (src/game/sleepers.ts): everyone aboard, pod by pod, and how a loss lands on the vault
+  sleepers: {
+    epicentre: [58, 19] as readonly [number, number], // vault-matrix cell (col, row) the damage spreads from: bay 11, far from yours
+    seed: 7, // which pods; fixed, so every play loses the same 712
+    bulkhead: 2.4, // cells of extra distance per bay wall crossed: the damage pools in bays before it jumps
+    ragged: 7, // cells of clumpy noise on the edge of the damage
+    dropFor: 6.5, // s for a loss's telemetry to drop out (the count falls in step)
+    curve: [1.5, 3.4] as readonly [number, number], // Kumaraswamy (a, b): a slow first few, an avalanche, a long tail
+  },
+  // The sleeper board and the vault's other live screens (src/render/sleeperboard.ts)
+  sleeperBoard: {
+    fps: 10, // redraws a second while one is in view and nothing is moving (the shader animates every frame regardless)
+    animFps: 30, // ...while the count rolls, a pod flashes or the panel boots
+    cull: 70, // m: further than this, a screen holds its last frame (the atrium board is read from across the hall)
+    follow: 13, // per second: the rolling digits chase the count (a lag of a few pods at full drop)
+    flash: 0.9, // s: a lost pod's white-hot flash cooling to red
+    ember: 5, // s: ...then the red cooling into the dim outline of a dead pod
+    cool: 2.8, // s: a waking or sleeping pod's colour crossfade
+    // power: the panel follows the room's mains (an impact's brownout): it drops out, then boots and resyncs bay by bay
+    offBelow: 0.42, // mains below this: the panel dies
+    onAbove: 0.7, // ...and boots once mains is back above this
+    bootHold: 0.35, // s of steady mains before it boots
+    bootFor: 2.6, // s: power-on, the boot card, then the twelve bays resyncing
+    // sound, positional at the nearest board in sight (synth: board_alert, board_tick, board_settle, board_boot)
+    alert: 0.55, // volume: the signal-loss chime as a loss begins
+    tick: 0.32, // volume: soft telemetry ticks as pods drop out
+    tickRate: 16, // most ticks a second at the peak of a loss
+    settle: 0.5, // volume: the final count locking in
+    boot: 0.45, // volume
+  },
   // Guided moments (src/game/guided.ts): the game takes the camera for a line that only makes sense looking at something
   guided: {
     // the turn: a minimum-jerk head turn whose length scales with how far it has to go

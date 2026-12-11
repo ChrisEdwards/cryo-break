@@ -83,7 +83,7 @@ describe('HULL ΔT screen: placement', () => {
     for (const [tilt, ly, yaw] of [[0, 0, 0], [0.1, 0.18, 0.7], [0.12, -0.18, -2.4], [0, 0, Math.PI / 2]]) {
       const q = fakeBuilder(), l = fakeBuilder();
       new Prop().quad('screenAtlas', [0, 0, 1, 1], [0.3, 1.1, -0.2], 0.62, 0.38, tilt, ly).place(q.b as never, 4, 0, -7, yaw);
-      new Prop().live([0.3, 1.1, -0.2], 0.62, 0.38, 'DECK 6', tilt, ly).place(l.b as never, 4, 0, -7, yaw);
+      new Prop().live('hullDT', [0.3, 1.1, -0.2], 0.62, 0.38, 'DECK 6', tilt, ly).place(l.b as never, 4, 0, -7, yaw);
       // the quad: its centre and the way it faces
       const g = q.raw[0]; g.computeBoundingBox(); const qc = g.boundingBox!.getCenter(new THREE.Vector3());
       const qn = new THREE.Vector3().fromBufferAttribute(g.getAttribute('normal') as THREE.BufferAttribute, 0).normalize();

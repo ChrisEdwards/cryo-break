@@ -28,6 +28,7 @@ import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guide
 import { Restraint } from './control';
 import { StationHeat } from './heat';
 import { HullTicks, type HullTick } from './hullticks';
+import { Sleepers } from './sleepers';
 import { audio } from '../audio';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
@@ -131,6 +132,9 @@ export class Game {
   stationHeat = new StationHeat();
   /** the hull's metal ticking as the station heat changes: heard, never shown (hullticks.ts) */
   hullTicks = new HullTicks();
+  /** the count: everyone aboard, pod by pod (sleepers.ts). The sleeper board and the vault's other screens draw it;
+   *  a level script changes it (`lose(712)` at the strike, `sleep()` at the ending). Survives a respawn */
+  sleepers = new Sleepers();
   /** who is holding back which of the player's abilities (move / look / act): see control.ts */
   restraint = new Restraint();
   /** guided moments: the game takes the camera for a line that only makes sense looking at something (guided.ts) */
@@ -156,7 +160,7 @@ export class Game {
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
 
-  constructor(input: Input, hud: Hud, def: LevelDef) { this.input = input; this.hud = hud; this.def = def; this.script = def.script(this); }
+  constructor(input: Input, hud: Hud, def: LevelDef) { this.input = input; this.hud = hud; this.def = def; this.sleepers.clock = () => this.stationHeat.t; this.script = def.script(this); }
 
   async init(renderer: THREE.WebGLRenderer, mats: Record<string, THREE.Material>, env: THREE.Texture, post: Post) {
     this.mats = mats; this.post = post;
@@ -194,7 +198,7 @@ export class Game {
     this.spotSlots = this.spotPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     for (const def of this.level.lamps) this.addLamp(def);
     for (const p of b.pendants) this.addPendant(p);
-    for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds); this.scene.add(sc.root); this.screens.push(sc); }
+    for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds, this.sleepers); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
     for (const f of this.level.fracts) this.addFract(f);
     for (const c of this.level.canisters) this.addCanister(v3(c));
@@ -729,6 +733,7 @@ export class Game {
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
     for (const x of this.systems.values()) x.clear?.();
+    this.sleepers.finishRun(); // a loss you died during has landed in full by the time you're back
     // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
     for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
@@ -828,6 +833,7 @@ export class Game {
     this.updateWorld(dt);
     this.runTimers(dt);
     this.stationHeat.update(dt);
+    this.sleepers.update(dt);
     for (const tk of this.hullTicks.update(dt, this.stationHeat.level)) this.playHullTick(tk);
     this.script.update?.(dt, dtReal);
     this.updateNarrative(dtReal);
@@ -1023,8 +1029,8 @@ export class Game {
         }
       }
     }
-    const sw = (this.screenWorld ??= { heat: this.stationHeat, eye: new THREE.Vector3(), frustum: new THREE.Frustum(), now: 0, frame: 0 });
-    sw.eye.copy(eye); sw.now = this.time.real; sw.frame++;
+    const sw = (this.screenWorld ??= { heat: this.stationHeat, eye: new THREE.Vector3(), frustum: new THREE.Frustum(), now: 0, frame: 0, sleepers: this.sleepers, mains: 1 });
+    sw.eye.copy(eye); sw.now = this.time.real; sw.frame++; sw.mains = this.mains;
     sw.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active'), sw); sc.track?.(p.pos); }
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)

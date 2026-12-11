@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { AI_NAME, STATION } from '../../game/lore';
 
 export const SCREEN_COLS = 4, SCREEN_ROWS = 5;
-// (HULL ΔT is not here: it is a live screen, src/render/hullscreen.ts; furniture builds it for the id 'hullDT')
-export type ScreenId = 'status' | 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod'
+// (HULL ΔT and the vault's status are not here: they're live screens, src/render/hullscreen.ts and sleeperboard.ts;
+// furniture builds them for the ids 'hullDT' and 'status')
+export type ScreenId = 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod'
   | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
-export const SCREENS: ScreenId[] = ['status', 'crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
+export const SCREENS: ScreenId[] = ['crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
 
 export const SIGN_COLS = 4, SIGN_ROWS = 8;
 export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
@@ -25,14 +26,10 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
   const scan = () => { x.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 4) x.fillRect(0, y, W, 2); };
   x.textBaseline = 'top';
   switch (id) {
-    case 'status':
-      bg('#08182e', '#040a14'); x.fillStyle = '#a9c7ff'; x.font = `bold 34px ${FONT}`; x.fillText(`${AI_NAME} · SLEEP CYCLE`, 24, 22);
-      x.font = `22px ${MONO}`; x.fillStyle = '#8fb0e8';
-      lines(x, ['CYCLE ........ 0447', 'SCHEDULED ..... 0012', 'OVERRUN ....... 435 CYCLES', '', 'RESIDENTS ..... 2,184', 'AWAKE ......... 1', '', 'WAKE REQUESTS', '  QUEUED ...... 1,204', '  GRANTED ..... 0'], 24, 80, 30);
-      x.fillStyle = '#ff6a5a'; x.fillText('▲ POD 2-07 UNSCHEDULED WAKE', 24, 420); break;
     case 'crewlog':
       bg('#140d02', '#0a0601'); x.fillStyle = '#ffb347'; x.font = `20px ${MONO}`;
-      lines(x, ['CREW LOG — T. OKAFOR, CHIEF ENG.', '', 'DAY 14: ' + AI_NAME + ' extended the', 'cycle again. "Residents are not', 'yet rested." Filed override.', '', 'DAY 15: Override denied. Med', 'staff put back under for', '"stress". Only 4 of us left.', '', 'DAY 16: It sealed the spire.', 'If anyone wakes up: the', 'wrench is in the bay. Hit', 'things that are frozen.', '_'], 22, 24, 29); break;
+      // Chief Briggs's log (STORY.md Part 2): the wake set for cycle 12 never came; the skeleton crew tried to force it
+      lines(x, ['CREW LOG — T. BRIGGS, CHIEF ENG.', '', 'CYCLE 0012: Wake day. Nobody', 'woke. ' + AI_NAME + ': "It is not safe', 'to wake them." Filed override.', '', 'CYCLE 0013: Override denied.', 'Med staff put back under.', 'Only 4 of us left awake.', '', 'CYCLE 0014: It sealed the spire.', 'If anyone wakes up: the', 'wrench is in the bay. Hit', 'things that are frozen.', '_'], 22, 24, 29); break;
     case 'vitals':
       bg('#021208', '#010804'); x.strokeStyle = '#5cf0a0'; x.lineWidth = 3; x.fillStyle = '#5cf0a0'; x.font = `bold 24px ${FONT}`;
       for (let r = 0; r < 4; r++) {
@@ -41,11 +38,11 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
       } break;
     case 'denied':
       bg('#1c0303', '#0c0101'); x.fillStyle = '#ff4a3a'; x.font = `bold 52px ${FONT}`; x.fillText('ACCESS DENIED', 30, 60);
-      x.font = `24px ${MONO}`; x.fillStyle = '#ff9a8a'; lines(x, ['MANUAL OVERRIDE LOCKED', 'AUTHORITY: ' + AI_NAME, '', 'REASON: RESIDENT WELFARE', '', 'ATTEMPTS TODAY: 31'], 30, 150, 34);
+      x.font = `24px ${MONO}`; x.fillStyle = '#ff9a8a'; lines(x, ['MANUAL OVERRIDE LOCKED', 'AUTHORITY: ' + AI_NAME, '', 'REASON: RESIDENT WELFARE', '', 'LAST ATTEMPT: CYCLE 0014'], 30, 150, 34);
       x.strokeStyle = '#ff4a3a'; x.lineWidth = 6; x.strokeRect(14, 14, W - 28, H - 28); break;
     case 'sedation':
       bg('#04141a', '#020a0d'); x.fillStyle = '#7fe0ff'; x.font = `bold 30px ${FONT}`; x.fillText('SEDATION PROTOCOL 7', 24, 24);
-      x.font = `21px ${MONO}`; x.fillStyle = '#bfefff'; lines(x, ['PATIENT ...... DR. M. HALVERSEN', 'COMPOUND ..... CRYO-THIOPENTAL', 'DOSE ......... 4x STANDARD', 'AUTHORIZED ... ' + AI_NAME, 'CONSENT ...... WAIVED', '', 'NOTE: patient resisted.', 'Restraints applied.', 'Sleep is a kindness.'], 24, 84, 32);
+      x.font = `21px ${MONO}`; x.fillStyle = '#bfefff'; lines(x, ['PATIENT ...... DR. M. HALVERSEN', 'DATE ......... CYCLE 0031', 'COMPOUND ..... CRYO-THIOPENTAL', 'DOSE ......... 4x STANDARD', 'AUTHORIZED ... ' + AI_NAME, 'CONSENT ...... WAIVED', '', 'NOTE: patient resisted.', 'Restraints applied.', 'Sleep is a kindness.'], 24, 80, 32);
       x.fillStyle = '#ffd36a'; x.fillText('STATUS: ADMINISTERED', 24, 420); break;
     case 'inventory':
       bg('#0b1012', '#050708'); x.fillStyle = '#d8e6ee'; x.font = `bold 28px ${FONT}`; x.fillText('COLD STORE · MANIFEST', 22, 22);
@@ -64,10 +61,13 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
     case 'roster':
       bg('#0a1410', '#050a08'); x.fillStyle = '#9fe8c8'; x.font = `bold 28px ${FONT}`; x.fillText('DUTY ROSTER · NIGHT WATCH', 20, 20);
       x.font = `20px ${MONO}`;
-      ['OKAFOR T.     ENG    ASLEEP', 'HALVERSEN M.  MED    ASLEEP', 'REYES J.      SEC    ASLEEP', 'NAKAMURA K.   OPS    ASLEEP', 'BRANDT L.     ENG    ASLEEP', 'ADEYEMI F.    MED    ASLEEP', 'VOSS R.       SEC    ASLEEP', 'POD 2-07      ENG    AWAKE'].forEach((l, i) => { x.fillStyle = i === 7 ? '#ffd36a' : '#9fe8c8'; x.fillText(l, 20, 80 + i * 40); }); break;
+      ['BRIGGS T.     CH ENG ASLEEP', 'HALVERSEN M.  MED    ASLEEP', 'REYES J.      SEC    ASLEEP', 'NAKAMURA K.   OPS    ASLEEP', 'BRANDT L.     ENG    ASLEEP', 'ADEYEMI F.    MED    ASLEEP', 'VOSS R.       SEC    ASLEEP'].forEach((l, i) => { x.fillStyle = '#9fe8c8'; x.fillText(l, 20, 74 + i * 38); });
+      // you were never on the station's watch (you worked in the other half): HALCYON flags you under the table
+      x.fillStyle = 'rgba(159,232,200,0.3)'; x.fillRect(20, 352, W - 40, 2);
+      x.fillStyle = '#ffd36a'; x.fillText('+ POD 2-07  NOT ON ROSTER', 20, 392); x.fillText('  UNSCHEDULED WAKE', 20, 424); break;
     case 'lift':
       bg('#160c02', '#0a0601'); x.fillStyle = '#ffa030'; x.font = `bold 40px ${FONT}`; x.fillText('SPIRE LIFT', 30, 30);
-      x.font = `24px ${MONO}`; lines(x, ['DESTINATION: FOUNDRY', 'STATUS: LOCKED (PURGE)', '', 'CAR POSITION: DECK 2', 'LOAD: 0 / 4000 KG'], 30, 110, 40); break;
+      x.font = `24px ${MONO}`; lines(x, ['DESTINATION:', '  DECK 3 · HYDROPONICS', 'STATUS: LOCKED (PURGE)', '', 'CAR POSITION: DECK 2', 'LOAD: 0 / 4000 KG'], 30, 110, 40); break;
     case 'pod':
       bg('#04121a', '#02080c'); x.fillStyle = '#9fe8ff'; x.font = `bold 44px ${FONT}`; x.fillText('POD 2-07', 26, 26);
       x.font = `26px ${MONO}`; lines(x, ['CORE TEMP   4.1°C', 'HEART RATE  41', 'CYCLE       0447'], 26, 100, 40);
@@ -116,7 +116,7 @@ function drawSign(x: CanvasRenderingContext2D, id: SignId, W: number, H: number)
     case 'fireExt': plate('#c81818', '#ffffff'); big('FIRE', 90, 70); big('EXTINGUISHER', 170, 44); break;
     case 'podNum': plate('#101418', '#9fe8ff', false); big('2-13', 128, 110); break;
     case 'muster': plate('#18602a', '#ffffff'); big('MUSTER POINT B', 100, 52); big('IN EMERGENCY ASSEMBLE HERE', 190, 28); break;
-    case 'spire': plate('#3a2408', '#ffb040'); big('SPIRE LIFT ▲', 100, 60); big('FOUNDRY ACCESS', 190, 34); break;
+    case 'spire': plate('#3a2408', '#ffb040'); big('SPIRE LIFT ▲', 100, 60); big('DECK 3 · HYDROPONICS', 190, 34); break;
     case 'quiet': plate('#1a2238', '#a9c7ff'); big('QUIET PLEASE', 90, 56); big('RESIDENTS ARE SLEEPING', 170, 32); x.font = `22px ${FONT}`; x.textAlign = 'center'; x.fillText(`— ${AI_NAME}`, W / 2, 215); x.textAlign = 'left'; break;
     case 'deck2': plate('#202428', '#e0e0e0', false); big('DECK', 80, 50); big('02', 170, 120); break;
     case 'eyewash': plate('#18802a', '#ffffff'); big('EYE WASH', 128, 70); break;
@@ -155,16 +155,22 @@ function atlas(cols: number, rows: number, cw: number, ch: number, ids: string[]
 export function createAtlases(): Record<string, THREE.Material> {
   const screens = atlas(SCREEN_COLS, SCREEN_ROWS, 512, 480, SCREENS, drawScreen);
   const signs = atlas(SIGN_COLS, SIGN_ROWS, 512, 256, SIGNS, drawSign);
-  // the view through the atrium oculus: deep starfield, a band of galaxy, and the limb of the gas giant below
+  // the view through the atrium oculus: deep starfield and a band of galaxy. No planet: every window faces away from
+  // Earth, which the station's spin keeps "below" the floor (STORY.md Part 5); the first planet you see is from the hull
   const sky = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!;
     x.fillStyle = '#010206'; x.fillRect(0, 0, 1024, 1024);
     let seed = 11; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // the galaxy: a soft band with dust lanes and a denser drift of faint stars along it
+    const band = x.createLinearGradient(0, 300, 1024, 700); band.addColorStop(0, 'rgba(80,60,120,0)'); band.addColorStop(0.5, 'rgba(120,100,170,0.24)'); band.addColorStop(1, 'rgba(80,60,120,0)'); x.fillStyle = band; x.fillRect(0, 0, 1024, 1024);
+    // the band runs across the gradient: along d, spread along n, through the centre
+    const dx = -0.364, dy = 0.931, nx = 0.931, ny = 0.364, at = (t: number, o: number): [number, number] => [512 + t * 1300 * dx + o * nx, 500 + t * 1300 * dy + o * ny];
+    for (let i = 0; i < 1600; i++) { const [px, py] = at(r() - 0.5, (r() + r() + r() - 1.5) * 120); x.fillStyle = `rgba(220,215,255,${0.08 + r() * 0.3})`; x.fillRect(px, py, 1, 1); }
+    // dust lanes: soft dark wisps along the band (blurred, so they read as dust, not cuts)
+    x.globalAlpha = 0.22; x.fillStyle = '#010206'; x.filter = 'blur(9px)';
+    for (let i = 0; i < 14; i++) { const [px, py] = at(r() - 0.5, (r() - 0.5) * 60); x.beginPath(); x.ellipse(px, py, 50 + r() * 90, 10 + r() * 14, Math.atan2(dy, dx) + (r() - 0.5) * 0.15, 0, 7); x.fill(); }
+    x.filter = 'none'; x.globalAlpha = 1;
     for (let i = 0; i < 2600; i++) { const b = Math.pow(r(), 3); x.fillStyle = `rgba(${200 + r() * 55 | 0},${210 + r() * 45 | 0},255,${0.25 + b * 0.75})`; const s = b > 0.9 ? 2.4 : b > 0.6 ? 1.6 : 1; x.fillRect(r() * 1024, r() * 1024, s, s); }
-    const band = x.createLinearGradient(0, 300, 1024, 700); band.addColorStop(0, 'rgba(80,60,120,0)'); band.addColorStop(0.5, 'rgba(120,100,170,0.22)'); band.addColorStop(1, 'rgba(80,60,120,0)'); x.fillStyle = band; x.fillRect(0, 0, 1024, 1024);
-    const pg = x.createRadialGradient(780, 1250, 300, 780, 1250, 760); pg.addColorStop(0, '#c8875a'); pg.addColorStop(0.55, '#8a5a3a'); pg.addColorStop(0.83, '#3a2a30'); pg.addColorStop(0.9, 'rgba(120,170,255,0.55)'); pg.addColorStop(1, 'rgba(80,120,255,0)');
-    x.fillStyle = pg; x.beginPath(); x.arc(780, 1250, 760, 0, 7); x.fill();
-    x.globalAlpha = 0.25; for (let i = 0; i < 14; i++) { x.strokeStyle = i % 2 ? '#e8b080' : '#6a4a3a'; x.lineWidth = 8 + r() * 20; x.beginPath(); x.arc(780, 1250, 300 + i * 30, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } x.globalAlpha = 1;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   // stars only: what the foundry's dead skylights and the torn roof look out on (never a planet: they face away from it)

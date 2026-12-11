@@ -26,8 +26,11 @@ function localUV(g: G) {
   }
 }
 
-/** a screen id for desk monitors and wall screens: an atlas screen, or 'hullDT', the live HULL ΔT panel */
-export type MonitorId = ScreenId | 'hullDT';
+/** a screen id for desk monitors and wall screens: an atlas screen, or a live one: 'hullDT' the HULL ΔT panel,
+ *  'status' the vault's status terminal (the count: src/render/sleeperboard.ts) */
+export type MonitorId = ScreenId | LiveId;
+type LiveId = 'hullDT' | 'status';
+const isLive = (id: MonitorId): id is LiveId => id === 'hullDT' || id === 'status';
 /** what live screens default to reading when a level doesn't say (pass `deck` to name it) */
 const DEFAULT_DECK = 'DECK';
 
@@ -36,9 +39,9 @@ export class Prop {
   parts: Piece[] = [];
   boxes: { c: V3; h: V3 }[] = [];
   /** live screens: placed with the prop, built by the Game (src/render/screens.ts) */
-  lives: { c: V3; w: number; h: number; tilt: number; yaw: number; deck: string }[] = [];
-  /** a live HULL ΔT panel where an atlas quad would go (same frame and facing as quad()) */
-  live(c: V3, w: number, h: number, deck: string, tilt = 0, yaw = 0) { this.lives.push({ c, w, h, tilt, yaw, deck }); return this; }
+  lives: { kind: LiveId; c: V3; w: number; h: number; tilt: number; yaw: number; deck: string }[] = [];
+  /** a live screen where an atlas quad would go (same frame and facing as quad()) */
+  live(kind: LiveId, c: V3, w: number, h: number, deck: string, tilt = 0, yaw = 0) { this.lives.push({ kind, c, w, h, tilt, yaw, deck }); return this; }
   add(mat: string, ...gs: G[]) { for (const g of gs) this.parts.push({ mat, g }); return this; }
   /** collider box in local space: centre + half extents */
   solid(c: V3, h: V3) { this.boxes.push({ c, h }); return this; }
@@ -101,7 +104,7 @@ export class Prop {
         .multiply(new THREE.Matrix4().makeTranslation(...L.c)).multiply(new THREE.Matrix4().makeRotationY(L.yaw))
         .multiply(new THREE.Matrix4().makeRotationX(L.tilt)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
       const pos = new THREE.Vector3(), quat = new THREE.Quaternion(); m.decompose(pos, quat, new THREE.Vector3());
-      b.data.screens.push({ kind: 'hullDT', pos: [pos.x, pos.y, pos.z], quat: [quat.x, quat.y, quat.z, quat.w], w: L.w, h: L.h, yaw: 0, deck: L.deck });
+      b.data.screens.push({ kind: L.kind, pos: [pos.x, pos.y, pos.z], quat: [quat.x, quat.y, quat.z, quat.w], w: L.w, h: L.h, yaw: 0, deck: L.deck });
     }
     // colliders turn with the prop (exact oriented boxes, not a loose axis-aligned bound)
     const c = Math.cos(yaw), s = Math.sin(yaw), square = Math.abs(s) < 1e-6 || Math.abs(c) < 1e-6;
@@ -124,7 +127,7 @@ function monitor(p: Prop, x: number, y: number, z: number, screen: MonitorId, w 
   p.add('robotDark', body);
   const off = new THREE.Vector3(0, 0, -0.019).applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
   const c: V3 = [x + off.x, y + 0.26 + h / 2 + off.y, z + off.z];
-  if (screen === 'hullDT') p.live(c, w, h, deck, tilt, yaw); else p.quad('screenAtlas', sUV(screen), c, w, h, tilt, yaw);
+  if (isLive(screen)) p.live(screen, c, w, h, deck, tilt, yaw); else p.quad('screenAtlas', sUV(screen), c, w, h, tilt, yaw);
 }
 
 /** operator console: sloped desk with keyboard, two monitors. ~1.6 m wide, faces -z */
@@ -240,11 +243,11 @@ export function sign(b: LevelBuilder, x: number, y: number, z: number, yaw: numb
   p.place(b, x, y, z, yaw);
 }
 
-/** a wall-mounted screen (no desk): info panel. faces yaw. 'hullDT' is the live HULL ΔT panel reading `deck` */
+/** a wall-mounted screen (no desk): info panel. faces yaw. 'hullDT' is the live HULL ΔT panel reading `deck`, 'status' the vault's */
 export function wallScreen(b: LevelBuilder, x: number, y: number, z: number, yaw: number, id: MonitorId, w = 0.9, deck = DEFAULT_DECK) {
   const p = new Prop(), h = w * 0.94;
   p.add('robotDark', at(cbox(w + 0.08, h + 0.08, 0.06, 0.01), 0, 0, -0.03));
-  if (id === 'hullDT') p.live([0, 0, -0.062], w, h, deck); else p.quad('screenAtlas', sUV(id), [0, 0, -0.062], w, h);
+  if (isLive(id)) p.live(id, [0, 0, -0.062], w, h, deck); else p.quad('screenAtlas', sUV(id), [0, 0, -0.062], w, h);
   p.place(b, x, y, z, yaw);
   b.data.sounds.push({ kind: 'terminal', pos: [x, y, z] });
 }

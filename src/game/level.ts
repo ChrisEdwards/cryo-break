@@ -37,9 +37,10 @@ export interface SpawnDef { type: EnemyType; pos: V3; hang?: boolean; yaw?: numb
 export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onDone?: string; arrive?: boolean }
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
-/** wall display: 'halcyon' status board, 'pods' resident grid, 'holo' rotating hologram */
-/** a live screen. Faces +z turned by `yaw`, or by `quat` when set (a tilted desk monitor). hullDT: the deck it reads */
-export interface ScreenDef { kind: 'halcyon' | 'pods' | 'holo' | 'hullDT'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
+/** a live screen: 'halcyon' the sleeper board, 'pods' a vault occupancy map, 'status' the vault's status terminal, 'holo' the
+ *  planning table's hologram, 'hullDT' the HULL ΔT panel (`deck`: the deck it reads). Faces +z turned by `yaw`, or by
+ *  `quat` when set (a tilted desk monitor) */
+export interface ScreenDef { kind: 'halcyon' | 'pods' | 'status' | 'holo' | 'hullDT'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
 /** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
 export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }

@@ -848,6 +848,46 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.grains(10, 0.05, d, 900, 2400, 0.03, 0.6, 16);
     },
   },
+  // ---- the sleeper board (src/render/sleeperboard.ts): HALCYON's vault telemetry. Gentle and clinical on purpose: the
+  // worst news in the level arrives as a polite chime and a patter of soft ticks under SPARK's voice.
+  board_alert: {
+    // signal loss: three soft bell tones stepping down a minor triad, the last one left to ring
+    gain: 0.75, precise: true, minGap: 1.5, slap: 0.3,
+    run: (v) => {
+      ([[659.3, 0, 0.55], [523.3, 0.2, 0.6], [440, 0.4, 1.4]] as const).forEach(([f, t, d]) => {
+        v.tone({ t, f, dur: d, g: 0.13, a: 0.004, wet: 0.65, fixed: true, fm: { ratio: 2.0, index: 0.9, decay: 0.12 } });
+        v.tone({ t, f: f * 2, dur: d * 0.5, g: 0.025, a: 0.004, wet: 0.7, fixed: true });
+      });
+    },
+  },
+  board_tick: {
+    // one pod's telemetry dropping out: a tiny, soft data blip (pitched by the caller as the count falls)
+    gain: 0.55, minGap: 0.02,
+    run: (v) => {
+      v.tone({ f: rand(1900, 2300), dur: 0.03, g: 0.09, a: 0.0008, wet: 0.35, filter: lp(5000) });
+      v.noise({ dur: 0.008, g: 0.025, a: 0.0003, filter: bp(6000, 1.5) });
+    },
+  },
+  board_settle: {
+    // the final count locking in: a low two-note fall that resolves, soft as a sigh (pitch: up for a wake, down for sleep)
+    gain: 0.7, precise: true, minGap: 0.8, slap: 0.3,
+    run: (v) => {
+      v.tone({ f: 392, dur: 0.5, g: 0.11, a: 0.01, wet: 0.6, fixed: true, fm: { ratio: 3, index: 0.5, decay: 0.1 } });
+      v.tone({ t: 0.16, f: 261.6, dur: 1.5, g: 0.12, a: 0.012, wet: 0.7, fixed: true, fm: { ratio: 2, index: 0.4, decay: 0.2 } });
+      v.tone({ t: 0.16, f: 130.8, dur: 1.2, g: 0.05, a: 0.03, wet: 0.5, fixed: true });
+    },
+  },
+  board_boot: {
+    // a big panel powering up: a relay clack, the backlight's inverter whine rising and settling, a ready blip
+    gain: 0.7, precise: true, minGap: 1, slap: 0.4,
+    run: (v) => {
+      click(v, 0, 0.3, 2400); thump(v, 0, 160, 90, 0.08, 0.12, 0.3);
+      v.tone({ t: 0.03, f: [380, 1450], sweep: 0.5, dur: 0.75, g: 0.035, a: 0.05, wet: 0.4, fixed: true, filter: lp(4000) });
+      v.tone({ t: 0.03, f: [9500, 12500], sweep: 0.6, dur: 0.9, g: 0.006, a: 0.1, fixed: true });
+      v.tone({ t: 0.78, f: 1318.5, dur: 0.12, g: 0.07, a: 0.002, wet: 0.4, fixed: true });
+      v.tone({ t: 0.9, f: 1760, dur: 0.22, g: 0.06, a: 0.002, wet: 0.5, fixed: true });
+    },
+  },
   cine_skip: {
     // hold-to-skip went through: a quick falling rush, like a held breath let go
     gain: 0.75, precise: true, minGap: 0.3,

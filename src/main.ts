@@ -6,13 +6,14 @@ import { Post } from './render/post';
 import { createMaterials, createEnvironment } from './render/materials';
 import { audio } from './audio';
 import { voice } from './audio/voice';
-import { type Difficulty } from './tuning';
+import { T, type Difficulty } from './tuning';
 import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
 import { HeatGraph } from './dev/heatgraph';
 import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
+import { YOUR_POD } from './game/sleepers';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
@@ -268,7 +269,44 @@ async function boot() {
     hullScreen(deck = 'DECK 2', w = 1.2, h = w * 0.94) {
       const g = game, eye = g.player.eye(), f = g.player.forward().setY(0).normalize();
       const pos = eye.clone().addScaledVector(f, 1.8);
-      const sc = buildScreen({ kind: 'hullDT', pos: [pos.x, pos.y, pos.z], w, h, yaw: g.player.yaw, deck }, g.screenFeeds);
+      const sc = buildScreen({ kind: 'hullDT', pos: [pos.x, pos.y, pos.z], w, h, yaw: g.player.yaw, deck }, g.screenFeeds, g.sleepers);
+      g.scene.add(sc.root); g.screens.push(sc);
+      return sc;
+    },
+    /**
+     * The count (src/game/sleepers.ts) and the screens that show it. No argument: a snapshot.
+     *   __cryo.sleepers('drop')            the strike: 712 lost, the board rolling down from 2,184 to 1,472
+     *   __cryo.sleepers('drop', 300, 3)    any number, over any seconds (0: at once)
+     *   __cryo.sleepers('look')            the guided moment: turn to the atrium board as it drops (todo 6.d's preview)
+     *   __cryo.sleepers('sleep')           the ending: you lie down, AWAKE 1 → 0     'wake'   you're up again
+     *   __cryo.sleepers('reset')           everyone back, you awake
+     *   __cryo.sleepers('power')           cut the room's power for a moment: the panels die, boot and resync
+     */
+    sleepers(what?: 'drop' | 'look' | 'sleep' | 'wake' | 'reset' | 'power', n = 712, secs?: number) {
+      const g = game, s = g.sleepers;
+      if (what === 'drop') s.lose(n, { duration: secs });
+      else if (what === 'sleep') s.sleep(YOUR_POD);
+      else if (what === 'wake') s.wake(YOUR_POD);
+      else if (what === 'reset') s.reset();
+      else if (what === 'power') { g.mains = 0.1; g.after(secs ?? 1.2, () => { g.mains = 1; }); }
+      else if (what === 'look') {
+        const board = g.screens.find((sc) => (sc.root.userData.sleepers as { layout?: string } | undefined)?.layout === 'board');
+        if (!board) return 'no sleeper board in this level';
+        g.guided(board.root, [{ who: 'spark', text: 'The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people.' }],
+          // held for the whole drop; a skip (or a hit) lands the rest at once
+          { id: 'dev-board', zoom: 0.14, hold: (secs ?? T.sleepers.dropFor) + 1.2, onStart: () => s.lose(n, { duration: secs }), onEnd: (r) => { if (r !== 'done') s.finishRun(); console.log(`[board] ended: ${r}`); } });
+      }
+      return { ...s.snapshot(), version: s.version };
+    },
+    /**
+     * Put a live vault screen in front of you, facing you 2.5 m away (the ending's vault has none yet: todo 3.f).
+     *   __cryo.board()                 the sleeper board, 3.2 m wide
+     *   __cryo.board('pods', 3)   __cryo.board('status', 0.9, 0.85)
+     */
+    board(kind: 'halcyon' | 'pods' | 'status' = 'halcyon', w = 3.2, h = kind === 'halcyon' ? w * 0.354 : kind === 'pods' ? w * 0.4 : w * 0.62) {
+      const g = game, eye = g.player.eye(), f = g.player.forward().setY(0).normalize();
+      const pos = eye.clone().addScaledVector(f, 2.5);
+      const sc = buildScreen({ kind, pos: [pos.x, pos.y, pos.z], w, h, yaw: g.player.yaw }, g.screenFeeds, g.sleepers);
       g.scene.add(sc.root); g.screens.push(sc);
       return sc;
     },
