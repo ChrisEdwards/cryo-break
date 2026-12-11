@@ -1,6 +1,7 @@
 // What a level is, to the rest of the game.
 // A level is data (built by `build` into a LevelBuilder) plus a script (its story beats and set pieces, attached to the
 // Game through the optional hooks below). The Game itself knows nothing about any particular level.
+import type * as THREE from 'three';
 import type { LevelBuilder, Zone, Card } from '../game/level';
 import type { Game } from '../game/game';
 import type { Enemy } from '../game/enemies';
@@ -71,6 +72,10 @@ export interface LevelScript {
   onEnemyDeath?(e: Enemy): void;
   /** a boss entered a new phase */
   onBossPhase?(e: Enemy, phase: number): void;
+  /** after the player's camera is placed each frame: carry it with something that moves (a pod swinging upright) */
+  camera?(cam: THREE.PerspectiveCamera): void;
+  /** may this fracturable take damage right now? (default yes; a pane the story holds shut says no) */
+  fractAllowed?(id: string): boolean;
   /** a wave advanced to stage `stage` (1 = first stage released) */
   onWaveStage?(waveId: string, stage: number): void;
 }

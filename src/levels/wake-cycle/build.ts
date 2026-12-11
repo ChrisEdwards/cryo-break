@@ -6,6 +6,7 @@ import { KEYS } from '../../game/keys';
 import * as F from '../../game/furniture';
 import { WALL_T, type LevelBuilder, type V3, type Card } from '../../game/level';
 import type { EmitterDef } from '../../audio/emitters';
+import { buildPodBay } from './podbay';
 
 /** the Spire Lift shaft: car rests at y0, closed landings it passes, the open foundry landing it climbs to, the cap */
 export const SPIRE = { x: 0, z: -105, y0: 1.2, landings: [9.2, 17.2, 25.2], foundry: 33.2, top: 41, labels: ['DECK 3 · HABITATION', 'DECK 4 · HYDROPONICS', 'DECK 5 · ARCHIVE — SEALED'] };
@@ -20,75 +21,7 @@ export function buildLevel1(b: LevelBuilder) {
   };
 
   // ---------------- A. POD BAY ----------------
-  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', quiet: true, cold: 0.75, min: [-8, 0, -24], max: [8, 6, 0], reverb: 'hall', fog: 0x14263a, fogDensity: 0.03, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.05, sky: 0x9fc0e0, ground: 0x1a2028, amb: 0.45 });
-  // a long hall with chamfered ends under a ribbed barrel vault: the sleepers lie in two rows beneath the arch
-  const podVault = (x: number, z: number) => { void z; return 5.2 + 2.3 * Math.sqrt(Math.max(0, 1 - (x / 8.5) ** 2)); };
-  b.shell([[-8, -3], [-5.5, 0], [5.5, 0], [8, -2.6], [8, -21], [5, -24], [-5, -24], [-8, -21]], 0, {
-    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: podVault, ribs: 3.6, panels: ['padded', 'padded', 'vent', 'hull'], stains: 10,
-    open: [{ at: [0, -24], w: 3, h: 3.5 }, { at: [-8, -19], w: 1.4, h: 2.5 }] });
-  for (let z = -3.2; z > -22; z -= 3.6) b.ceilingRib(podVault, [-8.2, z], [8.2, z], 0.32, 0.4);
-  b.ceilingRib(podVault, [0, 0], [0, -24], 0.5, 0.18, 'steel');
-  // the player's pod (start). Glass front is a fracturable.
-  b.box([-1.1, 0, -1.6], [-0.85, 2.6, 0], 'steel'); b.box([0.85, 0, -1.6], [1.1, 2.6, 0], 'steel');
-  b.box([-1.1, 2.6, -1.6], [1.1, 2.9, 0], 'steel'); b.box([-1.1, 0, -0.3], [1.1, 2.6, 0], 'hullDark');
-  b.strip([-0.85, 2.5, -1.5], [0.85, 2.55, -0.4], CY, 3);
-  D.fracts.push({ id: 'podGlass', min: [-0.85, 0, -1.65], max: [0.85, 2.6, -1.55], kind: 'glass', hp: 3 });
-  D.start = [0, 0, -0.9]; D.startYaw = 0;
-  // inside the pod: a padded cradle behind you, a status readout by your shoulder, a dim interior light on the frost
-  b.box([-0.8, 0.3, -0.32], [0.8, 2.3, -0.24], 'padded', false);
-  b.box([-0.86, 1.15, -1.5], [-0.84, 2.45, -1.45], 'steel', false); b.box([0.84, 1.15, -1.5], [0.86, 2.45, -1.45], 'steel', false);
-  F.wallScreen(b, 0.845, 1.6, -1.15, Math.PI / 2, 'pod', 0.3);
-  b.lamp([0, 2.3, -1.05], 0x9fd8ff, 2.2, 2.4, { flicker: 'breathe', seed: 9 });
-  // rows of occupied pods
-  for (let i = 0; i < 5; i++) {
-    const z = -5 - i * 3.6;
-    for (const side of [-1, 1]) {
-      const x = side * 6.6;
-      const secret = side === -1 && i === 4;
-      b.lathe([x, 0, z], [[1.02, 0], [1.04, 0.06], [1.0, 0.24], [0.9, 0.32], [0.88, 0.4]], 'steel');
-      b.physics_box([x, 0.2, z], [0.85, 0.2, 0.85]);
-      b.lathe([x, 2.6, z], [[0.86, 0], [0.98, 0.05], [1.02, 0.16], [0.94, 0.3], [0.55, 0.4], [0.32, 0.46], [0.3, 0.8]], 'steel');
-      b.lathe([x, 3.4, z], [[0.34, 0], [0.36, 0.08], [0.2, 0.14], [0.14, 0.4], [0.14, podVault(x, z) - 3.3]], 'pipe', 16);
-      if (!secret) b.box([Math.min(side * 7.2, side * 7.75), 0, z - 0.7], [Math.max(side * 7.2, side * 7.75), 3.0, z + 0.7], 'hullDark');
-      if (!secret) {
-        b.cylinder([x, 0.4, z], 0.82, 2.2, 'glass', false);
-        b.physics_box([x, 1.5, z], [0.8, 1.1, 0.8]);
-        // frozen occupant silhouette
-        b.cylinder([x, 0.55, z], 0.24, 1.6, 'rubber', false, 10);
-        b.strip([x - 0.5, 0.42, z - 0.5], [x + 0.5, 0.46, z + 0.5], 0xbfe6ff, 0.9); // pod interior light: pale, not neon
-      } else {
-        D.fracts.push({ id: 'pod13', min: [x + 0.6, 0.4, z - 0.85], max: [x + 0.8, 2.6, z + 0.85], kind: 'glass', hp: 2, secret: 'S1' });
-        b.box([x - 0.9, 0.4, z - 0.95], [x + 0.6, 2.6, z - 0.85], 'hullDark');
-        b.box([x - 0.9, 0.4, z + 0.85], [x + 0.6, 2.6, z + 0.95], 'hullDark');
-      }
-      b.strip([x + 0.98 * -side, 1.0, z - 0.25], [x + 1.02 * -side, 1.5, z + 0.25], secret ? 0x222222 : 0x5cf0a0, 1.2); // vitals readout
-    }
-  }
-  // secret S1 crawlspace
-  b.room([-12, 0, -21], [-9, 2.7, -17], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 'e', c: -19, w: 1.4, h: 2.5 }] });
-  b.bulb(-10.5, 2.4, -17.02, 0, { flicker: 'faulty', intensity: 4 });
-  D.pickups.push({ kind: 'overcharge', pos: [-10.5, 0.8, -19], flag: 'S1' });
-  D.triggers.push({ id: 'secret_S1', min: [-12, 0, -21], max: [-9, 2.7, -17], once: true });
-  // maintenance station with the Arc-Wrench
-  b.box([3.2, 0, -11.5], [5.2, 0.95, -9.5], 'steel', true, 0.05);
-  b.box([4.8, 0.95, -11.5], [5.2, 2.4, -9.5], 'hullDark');
-  b.strip([4.75, 1.6, -11.2], [4.8, 2.2, -9.8], 0x5cf0a0, 1.1);
-  D.pickups.push({ kind: 'wrench', pos: [4.2, 1.25, -10.5] });
-  D.dormant.push({ type: 'wasp', pos: [0, 3.2, -19] });
-  // ceiling lights & dressing
-  // night cycle: the bay runs on its cool standby troffers (one with a failing starter), a warm work lamp over the
-  // maintenance bench, and the red sweep of the wake alarm by the exit
-  b.batten(0, 7.45, -5, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11, drop: 1.45 });
-  b.batten(0, 7.45, -12, 2.4, 'z', { color: 0xcfe0f4, intensity: 8, dist: 10, flicker: 'faulty', drop: 1.45 });
-  b.batten(0, 7.45, -19, 2.4, 'z', { color: 0xcfe0f4, intensity: 10, dist: 11, drop: 1.45 });
-  b.bulb(4.79, 2.9, -10.5, Math.PI / 2, { intensity: 7, dist: 6 });
-  b.beacon(1.62, 3.75, -24.0, { intensity: 10, dist: 10 });
-  b.pipe([-7.6, 5.4, -2.4], [-7.6, 5.4, -21.4], 0.18, 'pipe'); b.pipe([7.6, 5.0, -2.1], [7.6, 5.0, -21.4], 0.25, 'pipe'); b.pipe([7.3, 5.6, -1.8], [7.3, 5.6, -21.7], 0.12, 'pipe');
-  b.box([-8, 0, -24], [8, 0.05, 0], 'floor', false);
-  b.floorInset([-1.9, -23.4], [1.9, -2.2], 0.05, 'rubberTile'); // studded walkway down the middle of the bay
-  for (const z of [-5, -8.6, -12.2, -15.8, -19.4]) for (const x of [-4.6, 4.6]) b.floorInset([x - 0.5, z - 0.9], [x + 0.5, z + 0.9], 0.05, 'deckPaint', null); // service bays in front of each pod
-
-  door('dA', [0, 0, -24.5], 'x');
+  buildPodBay(b); // ./podbay.ts: the nave, your pod and your family's, the stacks through the glass, the S1 hatch
 
   // ---------------- B. THAW CORRIDOR ----------------
   D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x1a1c16, fogDensity: 0.03, checkpoint: [0, 0, -27], yaw: 0, exposure: 1.0, sky: 0xc0c8a8, ground: 0x201a10, amb: 0.35 });
@@ -464,17 +397,6 @@ export function buildLevel1(b: LevelBuilder) {
     D.triggers.push({ id: 'exit', min: [-2.6, y0 - 0.3, -107.6], max: [2.6, y0 + 5, -102.85], once: true });
   }
   // ---------------- SET DRESSING: a station that was lived and worked in ----------------
-  // A. night-watch desk at the far end of the bay (roster: everyone ASLEEP but you), lockers, tool cart, cabling
-  F.terminal(b, -3.8, 0.05, -22.6, Math.PI, ['status', 'roster'], { chair: 'pushed' });
-  F.lockers(b, 4.4, 0.05, -0.27, 0, 4, 2);
-  F.toolCart(b, 2.9, 0.05, -13.6, 0.3);
-  F.cable(b, [[1.05, 0.08, -1.7], [1.9, 0.07, -2.6], [2.3, 0.07, -6], [2.5, 0.07, -9.8], [3.2, 0.3, -10.6]]);
-  F.cable(b, [[-3.2, 0.07, -22.2], [-2.6, 0.07, -19], [-2.4, 0.07, -12], [-5.3, 0.07, -11.6], [-5.7, 0.25, -12.2]], 0.025);
-  F.sign(b, -3.2, 4.3, -23.98, Math.PI, 'cryobay', 1.4);
-  F.sign(b, -6.73, 2.2, -1.53, -0.877, 'quiet', 1.1); // on the chamfer by the pods
-  F.extinguisher(b, 7.98, 0.05, -14, Math.PI / 2);
-  F.wallScreen(b, 4.78, 1.95, -10.5, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
-  F.bedroll(b, -11.3, 0, -19.2, 0); // somebody hid in the crawlspace and lived here for a while
   // B. a barricade that didn't hold, wall screen refusing the override, signage
   b.crate(-1.95, -32.2, 1.0, 1.0); b.crate(1.95, -31.8, 0.8, 0.9); F.chair(b, 0.95, 0, -33.2, 2.4, true);
   F.wallScreen(b, -2.48, 1.7, -49.5, -Math.PI / 2, 'denied', 0.8);
@@ -514,9 +436,6 @@ export function buildLevel1(b: LevelBuilder) {
 
   // ---------------- SOUNDSCAPE: what each space sounds like up close ----------------
   const snd = (kind: EmitterDef['kind'], ...ps: V3[]) => { for (const pos of ps) D.sounds.push({ kind, pos }); };
-  for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) if (!(sd === -1 && i === 4)) snd('pod', [sd * 6.6, 2.2, -5 - i * 3.6]); // pod compressors
-  snd('fan', [-7.9, 4.6, -10], [7.9, 4.6, -18]);
-  snd('drip', [7.4, 5.0, -21]);                                   // condensation off the coolant pipe
   snd('spark', [0.3, 4.15, -52], [-2.2, 3.3, -48.5]);              // the dead batten's torn feed + a split conduit
   snd('steam', [2.1, 4.0, -38.5]);                                // leaking pipe over the pit
   snd('drip', [-1.5, -3.4, -41], [1.2, -3.4, -38.6]);             // water pooling in the trench
@@ -530,11 +449,8 @@ export function buildLevel1(b: LevelBuilder) {
   snd('ice', [34, 3, -81], [30, 6, -88], [38, 6, -73]);           // the cold storage groans as it contracts
   snd('fan', [21.2, 8.5, -80], [46.8, 8.5, -74], [34, 9.8, -94]);
   snd('steam', [46.6, 1.2, -69.5], [22.6, 6, -89.5]);               // coolant venting
-  snd('spark', [-11.8, 2.5, -20.8]);                              // S1 hideout: rigged power tap
   F.cable(b, [[-2.48, 3.75, -48.7], [-2.25, 3.5, -48.55], [-2.05, 3.05, -48.4], [-1.98, 2.75, -48.35]], 0.022); // torn conduit feed, still live
-  F.cable(b, [[-11.9, 2.7, -20.9], [-11.8, 2.4, -20.8], [-11.6, 1.2, -20.5], [-11.2, 0.05, -20.1], [-10.6, 0.05, -19.6]], 0.02); // spliced into the conduit for a lamp
   snd('transformer', [0, SPIRE.top - 1.5, -105]); // the hoist motor up in the cap
-  snd('fan', [-9.2, 2.4, -19]);
 
   // a couple of supply pickups along the critical path
   D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });

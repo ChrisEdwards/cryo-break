@@ -888,6 +888,48 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.9, f: 1760, dur: 0.22, g: 0.06, a: 0.002, wet: 0.5, fixed: true });
     },
   },
+  // ---- your pod (the cold open): the lap bar's lock taking your weight, the clamps letting go, the unit's chime,
+  // the rams lifting the capsule upright
+  restraint_strain: {
+    // you push against the bar: a servo whines up against the load, a strap creaks, the lock's ratchet knocks once
+    gain: 0.8, minGap: 0.25, slap: 0.5,
+    run: (v) => {
+      v.tone({ f: [rand(170, 210), rand(260, 320)], dur: 0.45, a: 0.04, g: 0.05, type: 'sawtooth', filter: bp(900, 3), wet: 0.3 });
+      v.tone({ f: [rand(120, 160), rand(90, 120)], dur: rand(0.3, 0.5), a: 0.05, g: 0.06, type: 'sawtooth', filter: bp(rand(600, 900), 7), vib: { rate: rand(30, 45), depth: 18 }, wet: 0.3 });
+      thump(v, 0.05, 140, 70, 0.08, 0.35, 0.2); click(v, 0.05, 0.35, 2600); click(v, 0.09, 0.2, 1800);
+      v.noise({ t: 0.02, dur: 0.25, g: 0.05, kind: 'pink', filter: bp(1400, 1.5), wet: 0.3 });
+    },
+  },
+  restraint_release: {
+    // three clamp pawls snap back in quick succession, the bar's damper sighs as it drops
+    gain: 0.85, precise: true, minGap: 1, slap: 0.5,
+    run: (v) => {
+      for (let i = 0; i < 3; i++) { click(v, i * 0.07, 0.55, 2200 + i * 300); thump(v, i * 0.07, 180, 90, 0.07, 0.3, 0.3); }
+      v.noise({ t: 0.22, dur: 0.6, a: 0.05, g: 0.12, filter: [hp(1800), bp([4200, 2000], 0.8)], wet: 0.4 });
+      thump(v, 0.75, 110, 60, 0.15, 0.4, 0.4); click(v, 0.75, 0.3, 1600);
+    },
+  },
+  thaw_chime: {
+    // the unit's own completion tone: clinical, a rising major third and a soft resolve
+    gain: 0.7, precise: true, minGap: 2, slap: 0.3,
+    run: (v) => {
+      ([[783.99, 0, 0.35], [987.77, 0.16, 0.4], [1174.66, 0.32, 1.1]] as const).forEach(([f, t, d]) => {
+        v.tone({ t, f, dur: d, g: 0.1, a: 0.004, wet: 0.55, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.15 } });
+      });
+    },
+  },
+  pod_hydraulic: {
+    // the rams take the capsule's weight: a pump surging under load, the fluid hissing through the valves, the frame groaning
+    gain: 0.85, precise: true, minGap: 2, slap: 0.6,
+    run: (v) => {
+      thump(v, 0, 90, 45, 0.25, 0.6, 0.3); click(v, 0, 0.4, 1500);
+      v.tone({ t: 0.05, f: [55, 82], sweep: 0.8, dur: 3.2, a: 0.25, rel: 0.6, g: 0.12, type: 'sawtooth', filter: lp(420), wet: 0.4 });
+      v.tone({ t: 0.05, f: [110, 164], sweep: 0.8, dur: 3.2, a: 0.3, rel: 0.6, g: 0.04, type: 'square', filter: bp(700, 2), wet: 0.4 });
+      v.noise({ t: 0.1, dur: 3.0, a: 0.3, rel: 0.5, g: 0.07, filter: [hp(2500), bp([5200, 3000], 0.7)], wet: 0.5 });
+      v.tone({ t: 1.2, f: [rand(140, 180), rand(100, 130)], dur: 1.2, a: 0.2, g: 0.04, type: 'sawtooth', filter: bp(800, 6), vib: { rate: 26, depth: 12 }, wet: 0.7 });
+      thump(v, 3.25, 70, 38, 0.3, 0.8, 0.5); click(v, 3.25, 0.5, 1200); v.noise({ t: 3.25, dur: 0.5, g: 0.12, kind: 'brown', filter: lp(400), wet: 0.6 });
+    },
+  },
   cine_skip: {
     // hold-to-skip went through: a quick falling rush, like a held breath let go
     gain: 0.75, precise: true, minGap: 0.3,

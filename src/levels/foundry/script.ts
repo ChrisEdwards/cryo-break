@@ -201,7 +201,7 @@ export class Foundry implements LevelScript {
   start() {
     const g = this.g;
     this.fadeIn = 0; this.arriveT = 0; g.hud.fade(1);
-    g.inputEnabled = false; g.carried = true; // look around the car while the brake sets and the gate lifts
+    g.restraint.hold('arrival', ['act']); // look around the car while the brake sets and the gate lifts
     g.hud.caption(['AEGIS-9  ·  DECK 6  ·  FOUNDRY', 'HOIST HOUSE', 'THERMAL OPERATIONS SUSPENDED  ·  11 YEARS']);
     audio.setReverb('hall');
     for (const b of this.car.beacons) b.on = true;
@@ -234,7 +234,7 @@ export class Foundry implements LevelScript {
     if (t > 2.2) this.car.gate.position.y = Math.min(GATE_UP, ((t - 2.2) / 2.2) * GATE_UP);
     if (at(3.6)) {
       if (this.gateBlock) { g.physics.world.removeCollider(this.gateBlock, false); this.gateBlock = null; }
-      g.inputEnabled = true; g.carried = false;
+      g.restraint.release('arrival');
       g.hud.objective(null);
       // LINE TODO (spark): first look at the Foundry: cold, dark, and far too big
     }
@@ -459,7 +459,7 @@ export class Foundry implements LevelScript {
     const g = this.g; this.exitT += dt;
     // the gate drops, the brake lets go, the platform sinks down the shaft with you on it, then black
     this.freight.update(dt);
-    if (this.exitT > 4.2 && this.fadeOut < 0 && !g.finished) { g.inputEnabled = false; g.stats.end = g.time.now; this.fadeOut = 0; }
+    if (this.exitT > 4.2 && this.fadeOut < 0 && !g.finished) { g.restraint.hold('exit'); g.stats.end = g.time.now; this.fadeOut = 0; }
   }
 
   onEmit(id: string): boolean | void {

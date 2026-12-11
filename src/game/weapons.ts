@@ -85,7 +85,7 @@ export class Weapons {
     const g = this.g;
     // fire, swing and switch need the 'act' ability (a guided moment, the thaw... hold it back); a half-charged
     // wrench is let down quietly rather than swung on its own
-    const act = g.inputEnabled && g.restraint.allows('act');
+    const act = g.restraint.allows('act');
     if (!act) { this.held = 0; this.charge = 0; }
     if (act) for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
     if (act && input.wheel !== 0 && this.current) {

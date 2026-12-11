@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
 import { FOUNDRY_RECIPES, FOUNDRY_MACRO, type FoundryPixels } from './recipes-foundry';
+import { VAULT_RECIPES, VAULT_MACRO } from './recipes-vault';
 import { frostify, FROST } from './frost';
 import { clearNoiseCache, releaseSurfPool } from './noise';
 import { applyMacro, type MacroOpts } from './macro';
@@ -75,7 +76,7 @@ export function ensureMaterials(mats: Record<string, THREE.Material>, names: Ite
       const m = frostify(src, f === 'f' ? FROST.hall : FROST.cold); m.name = n;
       mats[n] = m; made.push(m); continue;
     }
-    if (n in RECIPES || n in FOUNDRY_RECIPES) { const m = makeMaterial(n as MatName); mats[n] = m; made.push(m); }
+    if (n in RECIPES || n in FOUNDRY_RECIPES || n in VAULT_RECIPES) { const m = makeMaterial(n as MatName); mats[n] = m; made.push(m); }
   }
   if (made.length) { clearNoiseCache(); releaseSurfPool(); }
   return made;
@@ -83,7 +84,7 @@ export function ensureMaterials(mats: Record<string, THREE.Material>, names: Ite
 
 function makeMaterial(name: MatName): Mat {
   {
-    const px: FoundryPixels = name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
+    const px: FoundryPixels = name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : name in VAULT_RECIPES ? VAULT_RECIPES[name as keyof typeof VAULT_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
     const map = makeTexture(px.albedo, px.size, true, aniso);
     const normalMap = makeTexture(px.normal, px.size, false, aniso);
     const orm = makeTexture(px.orm, px.size, false, aniso);
@@ -110,7 +111,7 @@ function makeMaterial(name: MatName): Mat {
     }
     m.name = name;
     if (px.emissive) { m.emissiveMap = makeTexture(px.emissive, px.size, true, aniso); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.2; }
-    const macro = MACRO[name] ?? FOUNDRY_MACRO[name as keyof typeof FOUNDRY_MACRO];
+    const macro = MACRO[name] ?? FOUNDRY_MACRO[name as keyof typeof FOUNDRY_MACRO] ?? VAULT_MACRO[name as keyof typeof VAULT_MACRO];
     if (macro && m instanceof THREE.MeshStandardMaterial) applyMacro(m, macro);
     return m;
   }

@@ -142,6 +142,18 @@ export const T = {
     reach: 45, // m around the room's centre that the lights, pendants and debris respond
   },
   // the live HULL ΔT screens (src/render/hullscreen.ts)
+  coldOpen: {
+    firstLine: 2.4, // s after the fade starts before SPARK's first words
+    thawFor: 26, // s for the unit's thaw bar to creep to 96% while the lines play (the last line finishes it)
+    minHeld: 9, // s the thaw holds you at least, however fast the lines run
+    riseDelay: 0.7, // s from THAW COMPLETE to the rams taking the weight
+    riseFor: 3.3, // s for the capsule to swing upright
+    releaseAfter: 0.55, // s after it locks before the lap bar lets go
+  },
+  podScreen: {
+    fps: 12, // redraws a second while a pod screen is in view (the shader animates every frame regardless)
+    cull: 18, // m: further than this, a pod screen holds its last frame
+  },
   hullScreen: {
     fps: 12, // redraws a second while any screen on that deck is in view (the shader animates every frame regardless)
     cull: 32, // m: further than this, a screen holds its last frame

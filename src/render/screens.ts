@@ -1,11 +1,13 @@
 // Live wall displays and holograms. The kinds: 'halcyon' the atrium's sleeper board, 'pods' a vault occupancy map,
 // 'status' the vault's status terminal (all three read the count: src/render/sleeperboard.ts), 'hullDT' the HULL ΔT
-// panel (src/render/hullscreen.ts), 'holo' the planning table's hologram.
+// panel (src/render/hullscreen.ts), 'pod' / 'podVitals' the cryo pods' displays (src/render/podscreen.ts), 'holo' the
+// planning table's hologram.
 import * as THREE from 'three';
 import type { ScreenDef } from '../game/level';
 import type { StationHeat } from '../game/heat';
 import { hullScreen } from './hullscreen';
 import { sleeperScreen } from './sleeperboard';
+import { podScreen } from './podscreen';
 import type { Sleepers } from '../game/sleepers';
 
 const hdr = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k);
@@ -89,7 +91,8 @@ export function buildScreen(def: ScreenDef, feeds: Map<string, unknown>, sleeper
   const s = def.kind === 'halcyon' ? sleeperScreen(feeds, sleepers, 'board', def.w, def.h)
     : def.kind === 'pods' ? sleeperScreen(feeds, sleepers, 'wall', def.w, def.h)
       : def.kind === 'status' ? sleeperScreen(feeds, sleepers, 'status', def.w, def.h)
-        : def.kind === 'hullDT' ? hullScreen(feeds, def.deck ?? 'DECK', def.w, def.h) : hologram(def.w, def.h);
+        : def.kind === 'hullDT' ? hullScreen(feeds, def.deck ?? 'DECK', def.w, def.h)
+          : def.kind === 'pod' || def.kind === 'podVitals' ? podScreen(feeds, def.kind, def.deck ?? 'POD', def.w, def.h) : hologram(def.w, def.h);
   s.root.position.set(...def.pos);
   if (def.quat) s.root.quaternion.set(...def.quat); else s.root.rotation.y = def.yaw;
   return s;

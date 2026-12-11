@@ -6,9 +6,9 @@ import { AI_NAME, STATION } from '../../game/lore';
 export const SCREEN_COLS = 4, SCREEN_ROWS = 5;
 // (HULL ΔT and the vault's status are not here: they're live screens, src/render/hullscreen.ts and sleeperboard.ts;
 // furniture builds them for the ids 'hullDT' and 'status')
-export type ScreenId = 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off' | 'pod'
+export type ScreenId = 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory' | 'map' | 'fault' | 'note' | 'roster' | 'lift' | 'off'
   | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
-export const SCREENS: ScreenId[] = ['crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'pod', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
+export const SCREENS: ScreenId[] = ['crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
 
 export const SIGN_COLS = 4, SIGN_ROWS = 8;
 export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
@@ -68,11 +68,6 @@ function drawScreen(x: CanvasRenderingContext2D, id: ScreenId, W: number, H: num
     case 'lift':
       bg('#160c02', '#0a0601'); x.fillStyle = '#ffa030'; x.font = `bold 40px ${FONT}`; x.fillText('SPIRE LIFT', 30, 30);
       x.font = `24px ${MONO}`; lines(x, ['DESTINATION:', '  DECK 3 · HYDROPONICS', 'STATUS: LOCKED (PURGE)', '', 'CAR POSITION: DECK 2', 'LOAD: 0 / 4000 KG'], 30, 110, 40); break;
-    case 'pod':
-      bg('#04121a', '#02080c'); x.fillStyle = '#9fe8ff'; x.font = `bold 44px ${FONT}`; x.fillText('POD 2-07', 26, 26);
-      x.font = `26px ${MONO}`; lines(x, ['CORE TEMP   4.1°C', 'HEART RATE  41', 'CYCLE       0447'], 26, 100, 40);
-      x.fillStyle = '#ff5a4a'; x.font = `bold 34px ${FONT}`; x.fillText('▲ COOLANT FAULT', 26, 260); x.fillText('▲ THAW IN PROGRESS', 26, 310);
-      x.fillStyle = '#ffd36a'; x.font = `24px ${MONO}`; x.fillText('LID RELEASE: LOCKED', 26, 380); break;
     case 'shift':
       bg('#10100c', '#080806'); x.fillStyle = '#e8e2c0'; x.font = `bold 30px ${FONT}`; x.fillText('FOUNDRY · SHIFT BOARD', 22, 18);
       x.font = `20px ${MONO}`; ['SHIFT C   CASTING     —', 'POUR 4471  LADLE 2    HELD', 'MOULD LINE 3          COLD', 'ARC FURNACE           BANKED', 'CRANE 1  SWL 40 T     PARKED', 'REPAIR LINE  (HALCYON) RUNNING', '', 'LAST SHIFT LOGGED', '  CYCLE 0012  BRIGGS T.'].forEach((l, i) => { x.fillStyle = l.includes('RUNNING') ? '#7fd8ff' : l.includes('BRIGGS') ? '#ffd36a' : '#c8c2a0'; x.fillText(l, 22, 74 + i * 34); }); break;

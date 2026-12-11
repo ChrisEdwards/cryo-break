@@ -95,7 +95,7 @@ describe('Level 1 specifics', () => {
   });
 
   it('the thaw-corridor pit is too wide to walk but crossable with jump + dash', () => {
-    const pit = level.pits[0];
+    const pit = level.pits.find((p) => p.min[2] < -30 && p.max[2] > -50)!; // the thaw corridor's (the pod bay's stacks have their own)
     const gap = pit.max[2] - pit.min[2];
     expect(gap).toBeGreaterThan(5);
     expect(gap).toBeLessThan(12);
@@ -103,7 +103,8 @@ describe('Level 1 specifics', () => {
 
   it('knows what you are standing on (footstep sounds)', () => {
     const at = (x: number, y: number, z: number) => LevelBuilder.surfaceAt(level, x, y, z);
-    expect(at(0, 0.05, -10)).toBe('rubberTile'); // pod bay walkway
+    expect(at(2.5, 0.05, -10)).toBe('rubberTile'); // pod bay walkway
+    expect(at(0, 0.02, -10)).toBe('grate');      // the coolant trench's grating down the middle of the bay
     expect(at(0, 0, -74)).toBe('grate');         // atrium bridge
     expect(at(-27, 0, -81)).toBe('lino');        // med-deck
     expect(at(35, 0.06, -80)).toBe('ice');       // cold storage ice sheet

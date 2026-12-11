@@ -88,7 +88,6 @@ export class Game {
   flags = new Set<string>();
   cards = new Set<Card>();
   chain = 0; chainT = 0; overclock = 0;
-  inputEnabled = false;
   started = false;
   finished = false;
   /** what building the level cost (dev: __cryo.game.buildStats) */
@@ -110,8 +109,6 @@ export class Game {
   zone: Zone | null = null; checkpoint = { pos: new THREE.Vector3(), yaw: 0 };
   spark!: THREE.Group; sparkEye!: THREE.MeshStandardMaterial;
   musicIntensity = 0;
-  /** a vehicle (the Spire Lift) owns the player: input is off, but you can still walk the car and look around */
-  carried = false;
   /** torn down: the next level has replaced this one */
   disposed = false;
   private lampTimer = 0;
@@ -331,7 +328,7 @@ export class Game {
     let mesh: THREE.Object3D;
     if (def.id === 'podGlass') {
       // the frosted window of your own pod, seen from inside: you have to break out through it
-      this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y);
+      this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y, def.round ?? 0);
       mesh = this.podWindow.mesh;
     } else if (def.chunks) {
       // its own model: every chunk's parts merged per material (a few draw calls while it stands)
@@ -368,6 +365,8 @@ export class Game {
   }
   hitFract(f: Fract, d: DamageInfo) {
     if (f.broken) return;
+    // the level may hold a pane shut for now (your pod's canopy can't be broken until the thaw lets you go)
+    if (this.script.fractAllowed && !this.script.fractAllowed(f.def.id)) { audio.play('impact_glass', { volume: 0.3, pitch: 0.6 }); return; }
     const dmg = f.def.id === 'podGlass' ? 1 : d.amount;
     f.hp -= dmg;
     if (f.def.id === 'podGlass') {
@@ -378,7 +377,7 @@ export class Game {
     }
     if (f.hp > 0) { if (f.def.kind !== 'glass') audio.play('impact_metal', { pos: d.point, volume: 0.5 }); return; }
     f.broken = true;
-    const c = f.mesh.position.clone(), s = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3());
+    const c = f.mesh.getWorldPosition(new THREE.Vector3()), s = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3()); // the pane may ride a moving part
     f.mesh.removeFromParent();
     this.physics.owners.delete(f.collider.handle); this.physics.world.removeCollider(f.collider, false);
     const vol = s.x * s.y * s.z;
@@ -706,7 +705,7 @@ export class Game {
   /** has a door keyed to this card been opened yet? */
   doorOpened(card: Card) { return this.doors.some((d) => d.def.card === card && d.open > 0.5); }
   start() {
-    this.started = true; this.inputEnabled = true; this.stats.start = this.time.now;
+    this.started = true; this.stats.start = this.time.now;
     this.hud.cards(this.cards);
     this.script.start?.();
     audio.startAmbience(); audio.startMusic();
@@ -810,8 +809,8 @@ export class Game {
   update(rawDt: number) {
     const dtReal = Math.min(rawDt, 1 / 20);
     this.time.real += dtReal;
-    const control = this.inputEnabled || this.carried;
-    if (this.started) this.steer(dtReal, control);
+    // who may move, look and act is the restraints' business (game.restraint: the thaw, a guided moment, a lift)
+    if (this.started) this.steer(dtReal);
     if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);
@@ -819,7 +818,7 @@ export class Game {
     this.time.now += dt;
 
     if (this.started) {
-      if (control) this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
+      this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
       this.weapons.update(dt, this.input);
     }
     this.physics.world.timestep = Math.max(1 / 240, dt);
@@ -841,7 +840,7 @@ export class Game {
     this.input.endFrame();
   }
   /** who points the camera this frame: a guided moment (the mouse only nudges it on a leash) or you */
-  private steer(dt: number, control: boolean) {
+  private steer(dt: number) {
     const inp = this.input, s = this.settings;
     const f = this.guide.update(dt, { dYaw: -inp.mouseDX * s.sensitivity, dPitch: -inp.mouseDY * s.sensitivity * (s.invertY ? -1 : 1), skip: inp.down('Space') });
     if (f.owns) {
@@ -850,12 +849,13 @@ export class Game {
       this.player.yaw = f.yaw; this.player.pitch = f.pitch;
     } else {
       this.restraint.release('guide');
-      if (control && this.restraint.allows('look')) this.player.look(inp, f.lookScale);
+      if (this.restraint.allows('look')) this.player.look(inp, f.lookScale);
     }
   }
   private render_only(dt: number) {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
+    this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
     this.lightWeapons(dt);
     this.post.setFocus(this.guide.frame.focus);
     const fw = this.player.forward();
@@ -1030,7 +1030,7 @@ export class Game {
       }
     }
     const sw = (this.screenWorld ??= { heat: this.stationHeat, eye: new THREE.Vector3(), frustum: new THREE.Frustum(), now: 0, frame: 0, sleepers: this.sleepers, mains: 1 });
-    sw.eye.copy(eye); sw.now = this.time.real; sw.frame++; sw.mains = this.mains;
+    sw.eye.copy(this.camera.position); sw.now = this.time.real; sw.frame++; sw.mains = this.mains; // the real view (it may ride a moving pod)
     sw.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active'), sw); sc.track?.(p.pos); }
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)

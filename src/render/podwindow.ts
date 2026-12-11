@@ -39,6 +39,16 @@ function frostCanvas() {
   return c;
 }
 
+/** a w × h pane with rounded corners, centred, uv 0..1 over its bounds (as a PlaneGeometry's) */
+function roundedPane(w: number, h: number, r: number) {
+  const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2, s = new THREE.Shape();
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r); s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1);
+  s.lineTo(x0 + r, y1); s.quadraticCurveTo(x0, y1, x0, y1 - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  const g = new THREE.ShapeGeometry(s, 10), pos = g.getAttribute('position'), uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - x0) / w, (pos.getY(i) - y0) / h);
+  return g;
+}
+
 export class PodWindow {
   mesh: THREE.Mesh;
   private c = frostCanvas();
@@ -47,10 +57,13 @@ export class PodWindow {
   private breath = 0;
   private t = 0;
   private fog: THREE.Mesh;
-  constructor(center: THREE.Vector3, w: number, h: number) {
+  private w: number; private h: number;
+  /** `radius`: round the pane's corners to fit a moulded frame (0: a plain rectangle) */
+  constructor(center: THREE.Vector3, w: number, h: number, radius = 0) {
+    this.w = w; this.h = h;
     this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, roughness: 0.35, metalness: 0, color: 0xeaf6ff, emissive: 0x2a4a5a, emissiveMap: this.tex, emissiveIntensity: 0.4, depthWrite: false });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    this.mesh = new THREE.Mesh(radius > 0 ? roundedPane(w, h, radius) : new THREE.PlaneGeometry(w, h), mat);
     this.mesh.position.copy(center);
     // a faint clear glass layer so the pane reads as glass even where the frost is thin
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ color: 0xcfe8f8, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false }));
@@ -62,10 +75,11 @@ export class PodWindow {
     this.fog = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.6), new THREE.MeshBasicMaterial({ map: bt, transparent: true, opacity: 0, depthWrite: false, color: 0xbfd8e4 }));
     this.fog.position.set(0, 0.3, 0.012); this.mesh.add(this.fog);
   }
+  /** the pane warming as the pod thaws: the frost thins (0 frozen solid .. 1 as thin as it gets) */
+  thaw(k: number) { const m = this.mesh.material as THREE.MeshStandardMaterial; m.opacity = 1 - 0.42 * Math.max(0, Math.min(1, k)); }
   /** a blow at a world point: frost knocked off around it, cracks radiating out. `severity` grows with each hit */
   hit(p: THREE.Vector3, severity: number) {
-    const local = this.mesh.worldToLocal(p.clone()), g = this.mesh.geometry as THREE.PlaneGeometry;
-    const w = g.parameters.width, h = g.parameters.height;
+    const local = this.mesh.worldToLocal(p.clone()), w = this.w, h = this.h;
     const u = (local.x / w + 0.5) * W, v = (0.5 - local.y / h) * H;
     const x = this.x;
     // knock the frost off in a ragged patch

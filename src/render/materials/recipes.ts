@@ -7,7 +7,8 @@ import {
 } from './noise';
 
 import type { FoundryMat } from './recipes-foundry';
-export type MatName = FoundryMat
+import type { VaultMat } from './recipes-vault';
+export type MatName = FoundryMat | VaultMat
   | 'hull' | 'hullDark' | 'floor' | 'grate' | 'steel' | 'hazard' | 'tileWhite'
   | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete'
   | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream';
@@ -638,7 +639,7 @@ function paintedWall(upper: number, lower: number, stripe: number, seed: number,
   return finalize(s, 5);
 }
 
-export const RECIPES: Record<Exclude<MatName, FoundryMat>, () => PBRPixels> = {
+export const RECIPES: Record<Exclude<MatName, FoundryMat | VaultMat>, () => PBRPixels> = {
   hull: () => hull(false), hullDark: () => hull(true), floor, grate, steel, hazard, tileWhite,
   ice, glass, pipe, robotArmor, robotDark, rubber, concrete,
   rubberTile, lino, deckPaint, padded, vent,

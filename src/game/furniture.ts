@@ -27,10 +27,11 @@ function localUV(g: G) {
 }
 
 /** a screen id for desk monitors and wall screens: an atlas screen, or a live one: 'hullDT' the HULL ΔT panel,
- *  'status' the vault's status terminal (the count: src/render/sleeperboard.ts) */
+ *  'status' the vault's status terminal (the count: src/render/sleeperboard.ts), 'pod' / 'podVitals' a cryo pod's
+ *  display (src/render/podscreen.ts) */
 export type MonitorId = ScreenId | LiveId;
-type LiveId = 'hullDT' | 'status';
-const isLive = (id: MonitorId): id is LiveId => id === 'hullDT' || id === 'status';
+type LiveId = 'hullDT' | 'status' | 'pod' | 'podVitals';
+const isLive = (id: MonitorId): id is LiveId => id === 'hullDT' || id === 'status' || id === 'pod' || id === 'podVitals';
 /** what live screens default to reading when a level doesn't say (pass `deck` to name it) */
 const DEFAULT_DECK = 'DECK';
 

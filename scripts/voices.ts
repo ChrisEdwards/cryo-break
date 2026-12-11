@@ -11,6 +11,7 @@
 //   node scripts/voices.ts cast <who> <n|ref-n|lib-n|id>   keep audition candidate n (ref-n: a kept reference; lib-n: a
 //                                               library voice, added to My Voices; or a voice id)
 //   node scripts/voices.ts record [--force] [--only who]   record new/changed lines into public/voice/
+//   node scripts/voices.ts prune                drop recordings of lines no longer in the game (offline)
 //   node scripts/voices.ts try <who> "<line>" … [--model id]   record lines with their direction (DIRECTION) as the game
 //                                               would, without touching it -> voice-previews/try-<who>-N.mp3
 //
@@ -50,6 +51,7 @@ const DIRECTION: Record<string, string> = {
   '…Yeah. I hear you.': '[hoarse, dry throat, voice cracking from eleven years of disuse, barely above a rasp]',
   "…Who's 'Engineer'?": '[hoarse, dry throat, still rasping, confused]',
   "Engineer? Engineer, can you hear me? Your pod's coolant has failed.": '[urgent, close to the mic]',
+  "You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.": '[gentle, reassuring, a little too quick]',
   "I can't open it from out here. You'll have to break the glass yourself.": '[apologetic, hurried]',
   '…Or that. That works.': '[surprised] [relieved chuckle]',
   'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.': '[calm, measured announcement]',
@@ -271,7 +273,11 @@ async function record(force: boolean, only?: Who) {
     }
   };
   await Promise.all([work(), work(), work()]);
-  // drop recordings for lines that no longer exist in the game
+  prune(m, lines);
+}
+
+/** drop recordings for lines that no longer exist in the game (offline: no API call) */
+function prune(m = JSON.parse(readFileSync(MANIFEST, 'utf8')) as { lines: Record<string, { file: string }> }, lines = gameLines()) {
   const live = new Set(lines.map((l) => lineKey(l.who, l.text)));
   for (const [k, e] of Object.entries(m.lines)) if (!live.has(k)) { rmSync(join(OUT, e.file), { force: true }); delete m.lines[k]; console.log(`  - removed stale ${e.file}`); }
   writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n');
@@ -286,7 +292,8 @@ const main = async () => {
   if (cmd === 'cast') return castVoice(rest[0] as Who, rest[1]);
   if (cmd === 'library') return library(rest[0] as Who, rest.slice(1));
   if (cmd === 'try') { const mi = rest.indexOf('--model'); const model = mi >= 0 ? rest.splice(mi, 2)[1] : undefined; return tryLines(rest[0] as Who, rest.slice(1), model); }
+  if (cmd === 'prune') return prune();
   if (cmd === 'record') return record(flag('--force'), flag('--only') ? onlyArg : undefined);
-  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who]');
+  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] | prune');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

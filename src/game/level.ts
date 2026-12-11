@@ -26,6 +26,8 @@ export interface FractDef {
   id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string;
   /** turn the box about its centre (min/max are then the box before turning) */
   yaw?: number;
+  /** a glass pane's corner radius (your pod's canopy is moulded round) */
+  round?: number;
   /** its own look instead of a plain box: chunks of parts in the box's frame (centre origin, before yaw), already UV'd
    *  (LevelBuilder.prep). Drawn merged; when it breaks, each chunk falls as one rigid piece. */
   chunks?: { mat: string; g: THREE.BufferGeometry }[][];
@@ -38,9 +40,10 @@ export interface WaveDef { id: string; trigger: string; waves: SpawnDef[][]; onD
 export interface TriggerDef { id: string; min: V3; max: V3; once?: boolean }
 export interface LiftDef { from: V3; to: V3 }
 /** a live screen: 'halcyon' the sleeper board, 'pods' a vault occupancy map, 'status' the vault's status terminal, 'holo' the
- *  planning table's hologram, 'hullDT' the HULL ΔT panel (`deck`: the deck it reads). Faces +z turned by `yaw`, or by
+ *  planning table's hologram, 'hullDT' the HULL ΔT panel (`deck`: the deck it reads), 'pod' a pod's unit display
+ *  (`deck`: the pod, "POD 2-07"), 'podVitals' a sleeper's tablet (src/render/podscreen.ts). Faces +z turned by `yaw`, or by
  *  `quat` when set (a tilted desk monitor) */
-export interface ScreenDef { kind: 'halcyon' | 'pods' | 'status' | 'holo' | 'hullDT'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
+export interface ScreenDef { kind: 'halcyon' | 'pods' | 'status' | 'holo' | 'hullDT' | 'pod' | 'podVitals'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
 /** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
 export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }

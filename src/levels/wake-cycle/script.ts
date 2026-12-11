@@ -11,6 +11,8 @@ import type { WeaponId } from '../../game/weapons';
 import type { CueId } from '../../audio/score';
 import type { LevelScript } from '../types';
 import { SpireLift } from './spirelift';
+import { ColdOpen } from './coldopen';
+import { Stacks } from './stacks';
 
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const inBox = (p: THREE.Vector3, min: V3, max: V3) => p.x >= min[0] && p.x <= max[0] && p.y >= min[1] && p.y <= max[1] && p.z >= min[2] && p.z <= max[2];
@@ -23,6 +25,10 @@ const ZONE_MUSIC: Record<string, CueId> = { A: 'cryobay', B: 'thaw', C: 'atrium'
 export class WakeCycle implements LevelScript {
   lift!: SpireLift;
   coreArray!: THREE.Group;
+  /** the cold open: your pod, the thaw that holds you, the capsule swinging upright (coldopen.ts) */
+  coldOpen!: ColdOpen;
+  /** the neighbouring bays seen through the pod bay's glass (stacks.ts) */
+  stacks!: Stacks;
   private introT = -1;
   private breathN = -1;
   private lockdownT = -1;
@@ -33,6 +39,8 @@ export class WakeCycle implements LevelScript {
     this.g.canisterArea = ATRIUM_DROP;
     this.buildCoreArray();
     this.lift = new SpireLift(this.g);
+    this.coldOpen = new ColdOpen(this.g);
+    this.stacks = new Stacks(this.g);
   }
 
   start() {
@@ -41,12 +49,15 @@ export class WakeCycle implements LevelScript {
     // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
     this.introT = 0; g.hud.fade(1);
     g.hud.caption(['AEGIS-9 DEEP STORAGE STATION', 'CRYO-BAY 2  ·  POD 2-07', 'CYCLE 0447  ·  03:12 STATION TIME']);
-    audio.setReverb('hall');
+    audio.setReverb('vault');
+    this.coldOpen.start();
   }
 
   update(dt: number, real: number) {
     const g = this.g, flags = g.flags;
     this.updateIntro(real);
+    this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
+    this.stacks.update(dt, real);
     // the purge: the alarm runs a moment before the robots come
     if (flags.has('lockdown_active')) {
       this.lockdownT += dt;
@@ -69,19 +80,16 @@ export class WakeCycle implements LevelScript {
     }
   }
 
+  /** black, then the room fades in through the frost (the cold open itself is coldopen.ts) */
   private updateIntro(dt: number) {
     if (this.introT < 0) return;
-    const g = this.g, t = (this.introT += dt);
-    g.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
-    if (t > 2.4 && !g.flags.has('intro_spark') && !g.flags.has('awake')) {
-      g.flags.add('intro_spark');
-      const asleep = () => !g.flags.has('awake');
-      g.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.", { priority: 'story', valid: asleep });
-      g.say('spark', "I can't open it from out here. You'll have to break the glass yourself.", { priority: 'story', valid: asleep, instead: { text: '…Or that. That works.' } });
-    }
-    if (t > 5 && !g.flags.has('awake')) g.hud.prompt('CLICK — STRIKE THE GLASS');
-    if (t > 6 || g.flags.has('awake')) { this.introT = -1; g.hud.fade(0); }
+    const t = (this.introT += dt);
+    this.g.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
+    if (t > 4.2) this.introT = -1;
   }
+
+  camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }
+  fractAllowed(id: string) { return id !== 'podGlass' || this.coldOpen.glassAllowed(); }
 
   onEmit(id: string): boolean | void {
     const g = this.g;
@@ -107,9 +115,8 @@ export class WakeCycle implements LevelScript {
 
   private onPodBroken() {
     const g = this.g;
-    g.hud.prompt(''); g.hud.setFrost(0); g.fx.frostCloud(new THREE.Vector3(0, 1.4, -1.8), 2.5);
-    g.flags.add('awake');
-    g.say('halcyon', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.');
+    g.hud.prompt(''); g.hud.setFrost(0); g.fx.frostCloud(new THREE.Vector3(0, 1.5, -2.5), 2.5);
+    g.flags.add('awake'); this.coldOpen.broken();
     g.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !g.weapons.owned.has('wrench'), maxWait: Infinity });
   }
 
@@ -125,8 +132,8 @@ export class WakeCycle implements LevelScript {
 
   private startExit() {
     const g = this.g;
-    g.inputEnabled = false; g.stats.end = g.time.now;
-    g.carried = true; // aboard the lift you can still walk the car and look around
+    g.stats.end = g.time.now;
+    g.restraint.hold('lift', ['act']); // aboard the lift you can still walk the car and look around
     this.lift.start();
   }
 
@@ -138,6 +145,7 @@ export class WakeCycle implements LevelScript {
 
   objective(): string {
     const g = this.g;
+    if (!g.flags.has('thawed')) return 'The thaw is holding you in your pod. Wait for it to finish.';
     if (!g.flags.has('awake')) return 'Break the glass of your pod.';
     if (!g.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
     if (g.flags.has('lockdown_active')) return 'Survive the purge. Destroy every robot in the atrium.';

@@ -353,6 +353,8 @@ async function boot() {
       return impact(g, { ...opts, onSettled: () => console.log('[impact] settled') });
     },
     unseal(ids?: string[]) { game.unseal(ids); },
+    /** Level 1's cold open: skip the thaw (the capsule stands, the restraints let go); 'restart' plays it again from the top */
+    thaw() { const co = (game.script as { coldOpen?: { skip(): void } }).coldOpen; if (!co) return 'no cold open in this level'; co.skip(); return 'thawed'; },
     start() { startBtn.click(); },
     /** run without pointer lock (screenshots, automated checks): un-pause and hide the menu */
     resume() { paused = false; $('pause').classList.remove('on'); hud.show(true); audio.setPaused(false); },
