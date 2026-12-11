@@ -245,6 +245,24 @@
    "text": "Nothing up there but furnaces and cold. Come back down when you are tired.",
    "file": "halcyon-3e1a4280.mp3",
    "sig": "97551d27"
+  },
+  "48c63a3a": {
+   "who": "player",
+   "text": "…Who's 'Engineer'?",
+   "file": "player-48c63a3a.mp3",
+   "sig": "10f4e158"
+  },
+  "2ad3ad65": {
+   "who": "player",
+   "text": "…Yeah. I hear you.",
+   "file": "player-2ad3ad65.mp3",
+   "sig": "9ce28280"
+  },
+  "0e1e02f1": {
+   "who": "spark",
+   "text": "You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.",
+   "file": "spark-0e1e02f1.mp3",
+   "sig": "5d937662"
   }
  }
 }
