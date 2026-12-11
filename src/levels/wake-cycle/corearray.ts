@@ -1,0 +1,121 @@
+// HALCYON's core array over the atrium's well: hundreds of vital-sign panels orbiting her core, the closest thing she has
+// to a face. It idles in a slow orbit, spins up red through the purge, and dies back to a guttering blue when Bulwark
+// Prime falls.
+//
+// It can also look at you (todo 4.c, HALCYON's first warning, STORY.md Part 7). As she says "You are the warmest thing
+// aboard, Engineer. Warm things are easy to see.", the orbit slows to a stop and every panel turns on its servo to face
+// you, the nearest first, a ripple across the array, the cool lavender warming toward a thermal amber, the core's spin
+// winding down. It holds while she speaks and a beat after, then lets you go and the orbit picks up again. On a first
+// play it is the jailer saying "I can see you"; on a replay the line means orbit. The array only ever shows the first.
+import * as THREE from 'three';
+import { audio } from '../../audio';
+import { T } from '../../tuning';
+import type { Game } from '../../game/game';
+
+const N = 260;
+const IDLE = new THREE.Color(0xa9c7ff).multiplyScalar(0.85), PURGE = new THREE.Color(0xff2b3a).multiplyScalar(1.3), DIM = new THREE.Color(0x30406a);
+const THERMAL = new THREE.Color(0xffa45c).multiplyScalar(0.9);
+/** minimum-jerk ease: how a servo (or a head) turns */
+const mj = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (10 - 15 * t + 6 * t * t); };
+
+interface Gaze { t: number; release: number; delay: Float32Array; holding: () => boolean; heldFor: number }
+
+export class CoreArray {
+  readonly group = new THREE.Group();
+  /** after the boss: the array gutters, dim and flickering */
+  dim = false;
+  private inst: InstancedMesh;
+  private mat: THREE.MeshBasicMaterial;
+  private core: THREE.Mesh;
+  private pos: THREE.Vector3[] = [];
+  private rest: THREE.Quaternion[] = [];
+  private gaze: Gaze | null = null;
+  private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private look = new THREE.Matrix4(); private eye = new THREE.Vector3();
+  private one = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0); private col = new THREE.Color();
+
+  constructor(private g: Game, centre: THREE.Vector3) {
+    const grp = this.group; grp.position.copy(centre);
+    // each panel: a faint vitals trace in a frame
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!;
+    x.fillStyle = 'rgba(169,199,255,0.12)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(200,220,255,0.9)'; x.lineWidth = 3;
+    x.beginPath(); for (let i = 0; i <= 128; i += 4) { const y = 34 + (i > 50 && i < 62 ? (i % 8 ? -24 : 18) : Math.sin(i * 0.3) * 2); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
+    x.strokeRect(2, 2, 124, 60);
+    const tex = new THREE.CanvasTexture(c);
+    this.mat = new THREE.MeshBasicMaterial({ map: tex, color: IDLE.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.inst = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.45), this.mat, N);
+    for (let i = 0; i < N; i++) {
+      const ring = i % 5, a = (i / N) * Math.PI * 2 * 7 + ring, r = 2.5 + ring * 1.1, y = Math.sin(i * 1.7) * 2.4;
+      this.pos.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+      this.rest.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0))); // facing out from the core
+      this.m.compose(this.pos[i]!, this.rest[i]!, this.one); this.inst.setMatrixAt(i, this.m);
+    }
+    grp.add(this.inst);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    column.position.y = -1.5; grp.add(column);
+    this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 1.5, toneMapped: false, wireframe: true }));
+    grp.add(this.core);
+    g.scene.add(grp);
+  }
+
+  /** is it looking at you (or still turning away)? */
+  get looking() { return this.gaze !== null; }
+
+  /**
+   * HALCYON looks at you: every panel turns to face your eyes, nearest first. It holds while `holding()` is true (her
+   * line is playing), at least T.coreGaze.minHold, and a beat after; then it turns away and the orbit resumes.
+   */
+  lookAtYou(holding: () => boolean) {
+    const G = T.coreGaze, eye = this.localEye(), d = this.pos.map((p) => p.distanceTo(eye));
+    const lo = Math.min(...d), hi = Math.max(...d), delay = new Float32Array(N);
+    for (let i = 0; i < N; i++) delay[i] = G.ripple * (d[i]! - lo) / Math.max(1e-3, hi - lo);
+    this.gaze = { t: 0, release: -1, delay, holding, heldFor: 0 };
+    audio.play('core_gaze', { pos: this.group.position, volume: G.volume });
+  }
+
+  update(dt: number, purge: boolean) {
+    const G = T.coreGaze, gz = this.gaze;
+    // how much of the array is looking at you, 0..1 (drives the orbit, the colour, the core)
+    let w = 0;
+    if (gz) {
+      gz.t += dt;
+      if (gz.release < 0) {
+        gz.heldFor = gz.holding() || gz.t < G.minHold ? 0 : gz.heldFor + dt;
+        if (gz.heldFor >= G.hold) { gz.release = 0; audio.play('core_gaze', { pos: this.group.position, volume: G.volume * 0.55, pitch: 1.18 }); }
+        w = mj(gz.t / (G.turnFor + G.ripple));
+      } else {
+        gz.release += dt;
+        w = 1 - mj(gz.release / (G.releaseFor + G.ripple));
+      }
+      this.turnPanels(gz);
+      if (gz.release >= G.releaseFor + G.ripple) { this.gaze = null; this.restPanels(); w = 0; }
+    }
+    this.group.rotation.y += dt * (purge ? 0.6 : 0.08) * (1 - w);
+    this.core.rotation.x += dt * 0.5 * (1 - 0.85 * w);
+    const target = this.dim ? DIM : purge ? PURGE : this.col.copy(IDLE).lerp(THERMAL, G.warm * w);
+    this.mat.color.lerp(target, Math.min(1, dt * (w > 0 ? 4 : 2)));
+    if (this.dim && Math.random() < dt * 3) this.mat.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
+  }
+
+  /** your eyes in the array's own frame (it turns as it orbits) */
+  private localEye() { return this.group.worldToLocal(this.eye.copy(this.g.camera.position)); }
+
+  private turnPanels(gz: Gaze) {
+    const G = T.coreGaze, eye = this.localEye();
+    for (let i = 0; i < N; i++) {
+      const on = mj((gz.t - gz.delay[i]!) / G.turnFor), off = gz.release < 0 ? 0 : mj((gz.release - gz.delay[i]! * 0.6) / G.releaseFor);
+      const k = on * (1 - off), p = this.pos[i]!;
+      // a plane faces +z: lookAt(eye, p) points its +z from the panel toward you
+      this.look.lookAt(eye, p, this.up); this.q.setFromRotationMatrix(this.look);
+      this.q.slerpQuaternions(this.rest[i]!, this.q, k);
+      this.m.compose(p, this.q, this.one); this.inst.setMatrixAt(i, this.m);
+    }
+    this.inst.instanceMatrix.needsUpdate = true;
+  }
+
+  private restPanels() {
+    for (let i = 0; i < N; i++) { this.m.compose(this.pos[i]!, this.rest[i]!, this.one); this.inst.setMatrixAt(i, this.m); }
+    this.inst.instanceMatrix.needsUpdate = true;
+  }
+}
+
+type InstancedMesh = THREE.InstancedMesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;

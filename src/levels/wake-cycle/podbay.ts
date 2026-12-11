@@ -15,6 +15,8 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, rod, torus } from '../../render/models';
 import { POD, GLASS_P, STAND_P, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
 
+/** the deck Level 1's live screens read (HULL ΔT) */
+export const DECK = 'DECK 2';
 /** the nave's dais height */
 export const DAIS = 0.35;
 /** your pod (2-07): the floor point under its hinge line, and its yaw */
@@ -153,6 +155,8 @@ export function buildPodBay(b: LevelBuilder) {
   b.bulb(3.99, 2.62, -13, Math.PI / 2, { intensity: 7, dist: 6 });
   F.wallScreen(b, 3.99, 1.85, -12.6, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
   F.terminal(b, -3.8, 0.05, -22.6, Math.PI, ['status', 'roster'], { chair: 'pushed' });
+  // the deck's hull monitor beside the exit, facing the pods: the first thing it shows you is the standing order
+  F.hullMonitor(b, 3.45, 1.95, -24, Math.PI, 1.0, DECK);
   F.lockers(b, 4.6, DAIS, 0.65, 0, 3, 1);
   F.toolCart(b, 2.2, 0, -15.6, 0.3);
   F.cable(b, [[0.9, DAIS + 0.03, -0.4], [1.6, DAIS + 0.02, -2.6], [1.5, 0.19, -3.25], [1.2, 0.03, -4.6], [0.95, 0.03, -5.2]]);

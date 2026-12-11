@@ -6,7 +6,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Cryo-Break** — shattering a FROZEN robot (double drops, Chain ×2, frost cascade).
 - **Frost gauge / FROZEN** — per-robot brittleness meter; full = any ≥10 dmg hit shatters it.
 - **Chain** — kill combo ×1–×8, resets 3 s after last kill. **Overclock** — 6 s buff at Chain ×5.
-- **Heat** — weapon overheat meter (no reloads). **Station heat** — how visible Aegis-9 is from orbit (`game.stationHeat`, `src/game/heat.ts`); shots and blasts raise it, freezing and Cryo-Breaks lower it; shown as **HULL ΔT** on screens, heard as **hull ticks** (the metal expanding and contracting).
+- **Heat** — weapon overheat meter (no reloads). **Station heat** — how visible Aegis-9 is from orbit (`game.stationHeat`, `src/game/heat.ts`); shots and blasts raise it, freezing and Cryo-Breaks lower it; shown as **HULL ΔT** on screens (the **hull monitor**: `F.hullMonitor`, the live panel in its instrument case; `src/render/hullscreen.ts`), heard as **hull ticks** (the metal expanding and contracting).
 - **The count** — everyone aboard, pod by pod: **residents** (2,184, then 1,472 after the strike), **awake** (1: you), in cryosleep (the rest) (`game.sleepers`, `src/game/sleepers.ts`). Shown on the **sleeper board** (the atrium's big board), the vault's occupancy maps and status terminals (`src/render/sleeperboard.ts`).
 - **Cryo-stasis unit / pod** — a sleeper's capsule (Northgate CS-7): an octagonal shell on a skid base, reclined 50° on a hinge and two rams, frosted canopy, vitals tablet on an arm (`src/levels/wake-cycle/cryopod.ts`). **Your pod** (2-07) is live: it rises upright at **THAW COMPLETE** (`yourpod.ts`). **Pod screen** — a pod's live display (`'pod'`: fault, thaw, lid lock, event log; `'podVitals'`: a sleeper's) (`src/render/podscreen.ts`). **The stacks** — the terraced banks of pods through the pod bay's glazing (bays 1 and 3), instanced and driven by the count (`stacks.ts`).
 - **Cold open** — level 1's first beat: you wake held in your pod (restraint `'thaw'`), the lines play, the thaw completes, and only then can the glass be broken (`src/levels/wake-cycle/coldopen.ts`).
@@ -22,7 +22,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
 - **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).
 - **Guided moment** — the game briefly takes the camera (letterbox, turn to a target, hold for the lines, hold Space to skip): `game.guided()`, `src/game/guided.ts`. **Restraint** — an owner holding back the player's `move` / `look` / `act` (`game.restraint`).
-- **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY).
+- **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY). **Core array** — HALCYON's orbiting vital-sign panels over the atrium's well, her face; it can turn to look at you (`src/levels/wake-cycle/corearray.ts`).
 
 ## Rules
 - Levels live in `src/levels/<id>/`: `build.ts` (geometry), `script.ts` (story beats), `index.ts` (`LevelDef`); order in `src/levels/index.ts`. Keep `src/game/` level-agnostic.

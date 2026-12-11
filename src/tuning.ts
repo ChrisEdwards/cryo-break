@@ -141,7 +141,6 @@ export const T = {
     steam: 1, // cracked lines venting
     reach: 45, // m around the room's centre that the lights, pendants and debris respond
   },
-  // the live HULL ΔT screens (src/render/hullscreen.ts)
   coldOpen: {
     firstLine: 2.4, // s after the fade starts before SPARK's first words
     thawFor: 26, // s for the unit's thaw bar to creep to 96% while the lines play (the last line finishes it)
@@ -154,6 +153,18 @@ export const T = {
     fps: 12, // redraws a second while a pod screen is in view (the shader animates every frame regardless)
     cull: 18, // m: further than this, a pod screen holds its last frame
   },
+  // HALCYON's first warning (Level 1, src/levels/wake-cycle/corearray.ts): her core array turns to look at you as she speaks
+  coreGaze: {
+    after: 1.8, // s after the atrium's first fight is won before she speaks (the room settles first)
+    turnFor: 1.1, // s for one panel's turn on its servo (minimum jerk)
+    ripple: 1.0, // s for the turn to sweep across the array, the panels nearest you first
+    minHold: 3, // s it looks at you at least, however short the line
+    hold: 1.4, // s it keeps looking after she stops speaking
+    releaseFor: 2.2, // s for a panel to turn back (slower than it turned: it lets you go reluctantly)
+    warm: 0.72, // how far the array's colour shifts toward thermal amber while it looks (0..1)
+    volume: 0.7, // the panels' servos turning (synth: core_gaze)
+  },
+  // the live HULL ΔT screens (src/render/hullscreen.ts)
   hullScreen: {
     fps: 12, // redraws a second while any screen on that deck is in view (the shader animates every frame regardless)
     cull: 32, // m: further than this, a screen holds its last frame
@@ -166,6 +177,17 @@ export const T = {
     glitchGain: 2.2, // ...this hard per unit of heat (a strike ≈ 0.9, the fireball 1)
     glitchDecay: 2.2, // per second
     fade: 2.2, // per second: the colour theme crossfades to a new band
+    fogK: 0.5, // how much the room's fog veils the panel (1 = like a painted surface): a backlit screen reads through haze
+    bootFps: 24, // redraws a second while it dies or boots (the self-test card, the history redrawing)
+    // power: on the room's mains like the sleeper board, but a smaller panel boots quicker
+    power: { offBelow: 0.42, onAbove: 0.7, bootHold: 0.5, bootFor: 2.2, card: 0.42, bootVolume: 0.28 },
+    // its voice: a soft instrument caution from the nearest panel in sight as the hull steps up a band, once per band
+    caution: {
+      volume: [0.32, 0.42, 0.55, 0.6] as readonly number[], // warm, hot, critical, over
+      pitchStep: 0.12, // each band up plays it this much higher
+      rearm: 25, // s the hull must sit below a band before stepping into it sounds again
+      range: 26, // m: a panel further than this from you stays quiet
+    },
   },
   // The count (src/game/sleepers.ts): everyone aboard, pod by pod, and how a loss lands on the vault
   sleepers: {

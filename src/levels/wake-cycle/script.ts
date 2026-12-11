@@ -1,6 +1,6 @@
 // Level 1 — WAKE CYCLE: the story beats and set pieces. The geometry is in ./build.ts.
-// The cold open in your pod, SPARK's first instructions, HALCYON's core array over the atrium, the keycard hunt,
-// the purge lockdown and Bulwark Prime, and the Spire Lift ride out.
+// The cold open in your pod, SPARK's first instructions, HALCYON's first warning (her core array turning to look at
+// you), the keycard hunt, the purge lockdown and Bulwark Prime, and the Spire Lift ride out.
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import { KEYS } from '../../game/keys';
@@ -13,6 +13,8 @@ import type { LevelScript } from '../types';
 import { SpireLift } from './spirelift';
 import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
+import { CoreArray } from './corearray';
+import { T } from '../../tuning';
 
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const inBox = (p: THREE.Vector3, min: V3, max: V3) => p.x >= min[0] && p.x <= max[0] && p.y >= min[1] && p.y <= max[1] && p.z >= min[2] && p.z <= max[2];
@@ -24,7 +26,8 @@ const ZONE_MUSIC: Record<string, CueId> = { A: 'cryobay', B: 'thaw', C: 'atrium'
 
 export class WakeCycle implements LevelScript {
   lift!: SpireLift;
-  coreArray!: THREE.Group;
+  /** HALCYON's core array over the atrium's well (corearray.ts) */
+  coreArray!: CoreArray;
   /** the cold open: your pod, the thaw that holds you, the capsule swinging upright (coldopen.ts) */
   coldOpen!: ColdOpen;
   /** the neighbouring bays seen through the pod bay's glass (stacks.ts) */
@@ -37,7 +40,7 @@ export class WakeCycle implements LevelScript {
 
   init() {
     this.g.canisterArea = ATRIUM_DROP;
-    this.buildCoreArray();
+    this.coreArray = new CoreArray(this.g, new THREE.Vector3(0, 8, -81));
     this.lift = new SpireLift(this.g);
     this.coldOpen = new ColdOpen(this.g);
     this.stacks = new Stacks(this.g);
@@ -63,14 +66,7 @@ export class WakeCycle implements LevelScript {
       this.lockdownT += dt;
       if (this.lockdownT > 2.5 && !flags.has('ev:lockdown_go')) g.emit('lockdown_go');
     }
-    // HALCYON's core array
-    const ca = this.coreArray;
-    ca.rotation.y += dt * (flags.has('lockdown_active') ? 0.6 : 0.08);
-    (ca.userData.core as THREE.Mesh).rotation.x += dt * 0.5;
-    const cm = ca.userData.mat as THREE.MeshBasicMaterial;
-    const target = ca.userData.dim ? new THREE.Color(0x30406a) : flags.has('lockdown_active') ? new THREE.Color(0xff2b3a).multiplyScalar(1.3) : new THREE.Color(0xa9c7ff).multiplyScalar(0.85);
-    cm.color.lerp(target, Math.min(1, dt * 2));
-    if (ca.userData.dim && Math.random() < dt * 3) cm.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
+    this.coreArray.update(dt, flags.has('lockdown_active'));
     // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
     this.lift.update(dt);
     // breathing behind the frosted glass until you break out
@@ -100,6 +96,7 @@ export class WakeCycle implements LevelScript {
       g.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.', { priority: 'story', after: 3.5, valid: () => !g.flags.has('zone:D') && !g.cards.size });
     }
     if (id === 'enter_D') g.say('spark', 'Med-Deck. Their shields only cover the front — get around them.', { maxWait: 10 });
+    if (id === 'atrium_clear') this.firstWarning();
     if (id === 'theatre') g.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
     if (id === 'theatre_done') g.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !g.cards.has('cyan') });
     if (id === 'enter_E') {
@@ -111,6 +108,21 @@ export class WakeCycle implements LevelScript {
     if (id === 'lockdown') { if (!g.cards.has('amber')) return false; this.startLockdown(); }
     if (id === 'purge_done') { g.flags.delete('lockdown_active'); audio.play('door_open'); g.hud.toast('LOCKDOWN LIFTED', 2); }
     if (id === 'exit') { if (!g.flags.has('purge_done')) return false; this.startExit(); }
+  }
+
+  /**
+   * HALCYON's first warning, once, when the atrium's first fight is won (todo 4.c). The room settles for a moment, then
+   * she speaks, and as she does her core array stops turning and every panel in it turns to look at you. On a first
+   * play it's the jailer saying "I can see you"; on a replay it means orbit (STORY.md Part 7, beat 3).
+   */
+  private firstWarning() {
+    const g = this.g;
+    g.say('halcyon', 'You are the warmest thing aboard, Engineer. Warm things are easy to see.', {
+      after: T.coreGaze.after, maxWait: 30,
+      // a PA line: it plays wherever you are, but never over the purge, and not to a dead man
+      valid: () => !g.flags.has('lockdown_active') && !g.player.dead,
+      onStart: () => this.coreArray.lookAtYou(() => g.dialogue.speaking === 'halcyon'), // it looks as long as she speaks
+    });
   }
 
   private onPodBroken() {
@@ -157,7 +169,7 @@ export class WakeCycle implements LevelScript {
   }
 
   musicCue(z: Zone): CueId | null {
-    if (this.g.flags.has('lockdown_active') || this.coreArray.userData.dim) return null;
+    if (this.g.flags.has('lockdown_active') || this.coreArray.dim) return null;
     return ZONE_MUSIC[z.id] ?? 'cryobay';
   }
   musicHeld() { return !this.g.flags.has('awake'); }
@@ -209,35 +221,9 @@ export class WakeCycle implements LevelScript {
     for (const l of g.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) g.after(0.2, () => g.breakLamp(l, null));
     g.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
     g.hud.boss('');
-    this.coreArray.userData.dim = true; audio.setMusicCue('aftermath');
+    this.coreArray.dim = true; audio.setMusicCue('aftermath');
     g.dialogue.flush('story');
     g.say('halcyon', 'Noted.', { after: 2.2 });
     g.say('spark', 'Shutters are opening. The lift — go!', { after: 2.2, priority: 'story', valid: () => !this.lift.riding });
-  }
-
-  private buildCoreArray() {
-    // HALCYON's core array: hundreds of orbiting vital-sign panels
-    const g = new THREE.Group(); g.position.set(0, 8, -81);
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!;
-    x.fillStyle = 'rgba(169,199,255,0.12)'; x.fillRect(0, 0, 128, 64); x.strokeStyle = 'rgba(200,220,255,0.9)'; x.lineWidth = 3;
-    x.beginPath(); for (let i = 0; i <= 128; i += 4) { const y = 34 + (i > 50 && i < 62 ? (i % 8 ? -24 : 18) : Math.sin(i * 0.3) * 2); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.stroke();
-    x.strokeRect(2, 2, 124, 60);
-    const tex = new THREE.CanvasTexture(c);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xa9c7ff).multiplyScalar(0.85), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const geo = new THREE.PlaneGeometry(0.9, 0.45);
-    const inst = new THREE.InstancedMesh(geo, mat, 260);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
-    for (let i = 0; i < 260; i++) {
-      const ring = i % 5, a = (i / 260) * Math.PI * 2 * 7 + ring, r = 2.5 + ring * 1.1, y = Math.sin(i * 1.7) * 2.4;
-      const p = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-      q.setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0));
-      m.compose(p, q, new THREE.Vector3(1, 1, 1)); inst.setMatrixAt(i, m);
-    }
-    g.add(inst);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    column.position.y = -1.5; g.add(column);
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 1.5, toneMapped: false, wireframe: true }));
-    g.add(core); g.userData.core = core; g.userData.mat = mat;
-    this.g.scene.add(g); this.coreArray = g;
   }
 }

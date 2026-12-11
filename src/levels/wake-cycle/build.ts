@@ -6,7 +6,7 @@ import { KEYS } from '../../game/keys';
 import * as F from '../../game/furniture';
 import { WALL_T, type LevelBuilder, type V3, type Card } from '../../game/level';
 import type { EmitterDef } from '../../audio/emitters';
-import { buildPodBay } from './podbay';
+import { buildPodBay, DECK } from './podbay';
 
 /** the Spire Lift shaft: car rests at y0, closed landings it passes, the open foundry landing it climbs to, the cap */
 export const SPIRE = { x: 0, z: -105, y0: 1.2, landings: [9.2, 17.2, 25.2], foundry: 33.2, top: 41, labels: ['DECK 3 · HABITATION', 'DECK 4 · HYDROPONICS', 'DECK 5 · ARCHIVE — SEALED'] };
@@ -205,7 +205,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.lamp([0, 9, AC], LB, 32, 22, { flicker: 'breathe', seed: 2 }); b.lamp([-6.5, -1.3, AC], LB, 9, 9); b.lamp([6.5, -1.3, AC], LB, 9, 9);
   b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 10, 12, { flicker: 'breathe', seed: 5 });
   b.pipe([-19.5, 12.5, -65.6], [-19.5, 12.5, -96.4], 0.4, 'pipe'); b.pipe([19.5, 12.0, -65.6], [19.5, 12.0, -96.4], 0.3, 'pipe');
-  D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
+  D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', onDone: 'atrium_clear', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
   D.triggers.push({ id: 'lockdown', min: [-14, -3, -95], max: [14, 8, -66], once: true });
   D.waves.push({ id: 'purge', trigger: 'lockdown_go', onDone: 'purge_done', arrive: true, waves: [
@@ -403,6 +403,8 @@ export function buildLevel1(b: LevelBuilder) {
   F.sign(b, -2.48, 2.4, -30.4, -Math.PI / 2, 'muster', 1.0);
   F.sign(b, 0, 4.1, -59.97, Math.PI, 'atrium', 1.0);
   F.extinguisher(b, 2.48, 0, -57.5, Math.PI / 2);
+  // a hull monitor slung from the roof over the corridor, facing you as you come at the robots by the atrium door
+  F.hullMonitor(b, 0, 3.6, -50.2, Math.PI, 1.0, DECK, { hang: 1.22 }); // case top 4.19, the roof 5.39 over the rods
   // C. security desk facing the entrance, chairs at the dais consoles (some knocked over in a hurry), benches, signs
   F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
   for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {
@@ -411,6 +413,8 @@ export function buildLevel1(b: LevelBuilder) {
     F.chair(b, x + (i % 2 ? 0.15 : -0.1), 1.2, -99.35 + (i % 3) * 0.12, Math.PI + (i - 2.5) * 0.15 * sg, i === 4 && sg < 0);
   }
   F.bench(b, -19.3, 0, -80, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2);
+  // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais
+  for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });
   F.sign(b, -19.98, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.98, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
   F.sign(b, -6, 2.4, -61.02, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.02, 0, 'deck2', 0.8);
   // D. nurse station with the sedation order, a gurney with a loose restraint, med cabinets, theatre monitor
@@ -426,6 +430,10 @@ export function buildLevel1(b: LevelBuilder) {
   F.chair(b, 45.6, 5, -84.6, 1.2, true);
   F.sign(b, 21.02, 2.7, -84.2, -Math.PI / 2, 'hazardCold', 1.1);
   F.toolCart(b, 45.2, 0, -90.5, 1.4);
+  // hull monitors: a big one high on the west wall beside the door, between the rack lines so the ice sees it through
+  // the fog; one on the gantry by the inventory
+  F.hullMonitor(b, 21, 5.7, -84.6, -Math.PI / 2, 2.0, DECK, { conduit: 0.6 });
+  F.hullMonitor(b, 47, 6.75, -75.5, Math.PI / 2, 1.0, DECK, { conduit: 0.4 });
   // PURPOSE: the atrium was the crew's commons, with a hydroponic garden under magenta grow-lights along the south wall
   F.planter(b, -10, 0, -62.1, 0, 7.6, 5.7, 2); F.planter(b, 10, 0, -62.1, 0, 7.6, 5.7, 5);
   // the ward: privacy curtains half-drawn round the beds

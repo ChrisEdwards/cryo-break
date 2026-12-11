@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { AutoRange, BAND_LOOK, sourceLabel, sensorNoise, formatK, stationClock, gridStep } from '../src/render/hullscreen';
+import { AutoRange, BAND_LOOK, CautionGate, sourceLabel, sensorNoise, formatK, stationClock, gridStep } from '../src/render/hullscreen';
 import { BANDS } from '../src/game/heat';
 import { Prop } from '../src/game/furniture';
 import type { ScreenDef } from '../src/game/level';
@@ -70,6 +70,29 @@ describe('HULL ΔT screen: what it says', () => {
     }
     expect(sourceLabel('pulse').long).toBe('SMALL-ARMS FIRE');
     expect(sourceLabel('custom').long).toBe('CUSTOM');
+  });
+});
+
+describe('HULL ΔT screen: its voice', () => {
+  /** feed the gate a run of bands (each held `secs`), 30 steps a second; returns what it sounded for */
+  const play = (g: CautionGate, runs: [string, number][]) => {
+    const out: string[] = [];
+    for (const [band, secs] of runs) for (let i = 0; i < Math.round(secs * 30); i++) { const b = g.update(band as never, 1 / 30); if (b) out.push(b); }
+    return out;
+  };
+  it('sounds once as the hull steps up into each band, never while it holds or falls', () => {
+    expect(play(new CautionGate(20), [['cold', 5], ['warm', 3], ['hot', 3], ['hot', 10], ['warm', 3], ['cold', 3]])).toEqual(['warm', 'hot']);
+  });
+  it('a jump of two bands sounds once, for the higher', () => {
+    expect(play(new CautionGate(20), [['cold', 1], ['critical', 2]])).toEqual(['critical']);
+  });
+  it('heat flickering across a band edge never nags', () => {
+    const runs: [string, number][] = []; for (let i = 0; i < 10; i++) runs.push(['warm', 2], ['hot', 1.5]);
+    expect(play(new CautionGate(20), [['cold', 1], ...runs])).toEqual(['warm', 'hot']);
+  });
+  it('sounds again only after the hull has sat below the band for a while', () => {
+    expect(play(new CautionGate(20), [['warm', 2], ['cold', 25], ['warm', 2]])).toEqual(['warm', 'warm']);
+    expect(play(new CautionGate(20), [['hot', 2], ['warm', 25], ['hot', 2]])).toEqual(['hot', 'hot']);
   });
 });
 

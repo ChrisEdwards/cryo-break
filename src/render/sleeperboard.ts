@@ -26,7 +26,7 @@ import { Pod, PODS, GRID_W, GRID_H, VAULT, PER_BAY, YOUR_POD, podCell, podName, 
 import { stationClock } from './hullscreen';
 import { audio } from '../audio';
 import type { Screen, ScreenWorld } from './screens';
-import { PANEL_VERT, PANEL_PARS, PANEL_OUT, panelUniforms, coverGlass } from './panelfx';
+import { PANEL_VERT, PANEL_PARS, PANEL_OUT, panelUniforms, coverGlass, PanelPower } from './panelfx';
 
 const FONT = '"DIN Condensed", "DIN Alternate", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -114,7 +114,6 @@ export class PodTexture {
 // ------------------------------------------------------------------ the feed: one canvas per layout and shape
 
 export type Layout = 'board' | 'wall' | 'status';
-type Power = 'on' | 'dying' | 'off' | 'boot';
 
 interface Rect { x: number; y: number; w: number; h: number }
 
@@ -127,8 +126,9 @@ export class BoardFeed {
   /** the vault map's cells, in canvas px (the shader draws inside it) and its cell size */
   readonly grid: Rect; readonly cell: number;
   // what the panel shows: power, alarm, interference, resync (bays 0..12)
-  power: Power = 'on'; powerT = 0; level = 1; sync: number = VAULT.bays; glitch = 0; alarm = 0;
-  private stable = 0; private lastEvent = 0;
+  readonly power = new PanelPower(T.sleeperBoard);
+  sync: number = VAULT.bays; glitch = 0; alarm = 0;
+  private lastEvent = 0;
   private odo: Record<'res' | 'awake' | 'asleep', Odo>;
   private bays: number[]; private v = -1;
   private frame = -1; private want = false; private drawn = false; private lastDraw = -1e9;
@@ -184,43 +184,20 @@ export class BoardFeed {
     }
     if (this.layout === 'board') this.voice(dt, w.eye);
     if (s.version !== this.v) { this.v = s.version; this.bays = bayCounts(s); }
-    const moving = this.power === 'boot' || this.power === 'dying' || this.pods.animating || s.dropping
+    const moving = this.power.state === 'boot' || this.power.state === 'dying' || this.pods.animating || s.dropping
       || this.odo.res.shown !== s.residents || this.odo.awake.shown !== s.awake || this.odo.asleep.shown !== s.asleep;
     const fps = moving ? B.animFps : B.fps;
     if ((this.want || !this.drawn) && (w.now - this.lastDraw >= 1 / fps || !this.drawn)) { this.draw(w, alarmOn); this.lastDraw = w.now; this.drawn = true; }
     this.want = false;
   }
 
-  /** the panel on the room's mains: dies in a flicker when it drops, boots and resyncs bay by bay when it's back */
+  /** the panel on the room's mains (panelfx.ts): dies in a flicker when it drops, boots and resyncs bay by bay */
   private powerStep(mains: number, dt: number) {
-    const B = T.sleeperBoard;
-    this.powerT += dt;
-    switch (this.power) {
-      case 'on':
-        this.level = 1; this.sync = VAULT.bays;
-        if (mains < B.offBelow) { this.power = 'dying'; this.powerT = 0; }
-        break;
-      case 'dying': { // the backlight stutters twice and goes
-        const t = this.powerT;
-        this.level = t < 0.05 ? 0.25 : t < 0.09 ? 0.9 : t < 0.16 ? 0.1 : t < 0.2 ? 0.55 : 0;
-        if (t >= 0.2) { this.power = 'off'; this.powerT = 0; this.stable = 0; }
-        break;
-      }
-      case 'off':
-        this.level = 0;
-        this.stable = mains > B.onAbove ? this.stable + dt : 0;
-        if (this.stable >= B.bootHold) { this.power = 'boot'; this.powerT = 0; this.sync = 0; if (this.layout === 'board') this.play('board_boot', B.boot); }
-        break;
-      case 'boot': {
-        const f = this.powerT / B.bootFor;
-        // the backlight strikes with a flicker, the boot card holds, then the bays resync one after another
-        this.level = f < 0.04 ? (Math.random() < 0.5 ? 0.3 : 1) : 1;
-        this.sync = f < 0.3 ? 0 : Math.min(VAULT.bays, ((f - 0.3) / 0.62) * VAULT.bays);
-        if (mains < B.offBelow) { this.power = 'dying'; this.powerT = 0; }
-        else if (f >= 1) { this.power = 'on'; this.sync = VAULT.bays; }
-        break;
-      }
-    }
+    const P = this.power, ev = P.step(mains, dt);
+    if (ev === 'boot') { this.sync = 0; if (this.layout === 'board') this.play('board_boot', T.sleeperBoard.boot); }
+    // the boot card holds for the first 30%, then the twelve bays resync one after another
+    if (P.state === 'boot') this.sync = P.boot < 0.3 ? 0 : Math.min(VAULT.bays, ((P.boot - 0.3) / 0.62) * VAULT.bays);
+    else if (P.state === 'on') this.sync = VAULT.bays;
   }
 
   // ---------------------------------------------------------------- sound
@@ -235,7 +212,7 @@ export class BoardFeed {
   private dim = 1;
   private voice(dt: number, eye: THREE.Vector3) {
     const B = T.sleeperBoard, s = this.s; this.eye.copy(eye);
-    const live = this.power === 'on';
+    const live = this.power.live;
     if (s.lastLoss && s.lastLoss.at !== this.lossAt) { this.lossAt = s.lastLoss.at; if (live) this.play('board_alert', B.alert, 1, eye); }
     // soft telemetry ticks, as many as the pods dropping (to a cap), falling in pitch as the count goes
     const lost = PODS - s.residents, fresh = lost - this.lostSeen; this.lostSeen = lost;
@@ -353,8 +330,8 @@ export class BoardFeed {
   private draw(w: ScreenWorld, alarmOn: boolean) {
     const { x, W, H, s } = this;
     x.drawImage(this.chrome, 0, 0);
-    if (this.power === 'off' || this.power === 'dying' && this.level === 0) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); this.tex.needsUpdate = true; return; }
-    if (this.power === 'boot' && this.powerT / T.sleeperBoard.bootFor < 0.3) { this.bootCard(); this.tex.needsUpdate = true; return; }
+    if (this.power.dark) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); this.tex.needsUpdate = true; return; }
+    if (this.power.state === 'boot' && this.power.boot < 0.3) { this.bootCard(); this.tex.needsUpdate = true; return; }
     x.textBaseline = 'alphabetic';
     const clock = stationClock(w.heat.t), syncing = this.sync < VAULT.bays, blink = Math.floor(w.now * 2.4) % 2 === 0;
     const loss = s.lastLoss, dead = this.bays.filter((n) => n === 0).length;
@@ -464,7 +441,7 @@ export class BoardFeed {
 
   /** the first moments of a boot: the maker's card and a self-test line */
   private bootCard() {
-    const { x, W, H } = this, u = H / 566, f = this.powerT / T.sleeperBoard.bootFor / 0.3;
+    const { x, W, H } = this, u = H / 566, f = this.power.boot / 0.3;
     x.fillStyle = '#02050a'; x.fillRect(0, 0, W, H);
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `bold ${Math.round(Math.min(W * 0.05, 64 * u))}px ${FONT}`; x.fillStyle = COL.bright;
@@ -594,7 +571,7 @@ export function sleeperScreen(feeds: Map<string, unknown>, s: Sleepers, layout: 
       if (toEye.length() < T.sleeperBoard.cull && toEye.dot(normal) > 0 && world.frustum.intersectsSphere(sphere)) f.request();
       const u = uniforms;
       u.uTime.value = world.now; u.uGlitch.value = f.glitch; u.uAlarm.value = f.alarm; u.uAlarmCol.value.set(COL.red);
-      u.uPower.value = f.level; u.uSync.value = f.sync;
+      u.uPower.value = f.power.level; u.uSync.value = f.sync;
       // your pod's ping follows its warmth (it fades as you go back to sleep)
       u.uYouWarm.value = s.state[YOUR_POD] === Pod.Lost ? 0 : f.pods.data[YOU_TEXEL + 2]! / 255;
     },

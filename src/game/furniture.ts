@@ -253,6 +253,56 @@ export function wallScreen(b: LevelBuilder, x: number, y: number, z: number, yaw
   b.data.sounds.push({ kind: 'terminal', pos: [x, y, z] });
 }
 
+/**
+ * The HULL ΔT panel as station hardware: the live screen (src/render/hullscreen.ts) set back in a deep instrument case,
+ * not a flat info screen. A recessed bezel, a glare hood, side brackets bolted to the wall, a conduit up out of the
+ * case to the hull's thermocouple trunk, a stencilled maker's strip and three indicator LEDs (power, sensor bus,
+ * fault). Wall face at (x, y, z), the screen's centre at height y, facing yaw; w = the screen's width (h ≈ 0.94 w).
+ * `conduit`: how far the conduit climbs before it turns into the wall (0: none). `hang`: slung from the ceiling this
+ * far above the case on two drop rods instead (a corridor monitor: (x, y, z) is then the case's back, in mid-air).
+ */
+export function hullMonitor(b: LevelBuilder, x: number, y: number, z: number, yaw: number, w = 1.1, deck = DEFAULT_DECK, o: { conduit?: number; hang?: number } = {}) {
+  const conduit = o.hang ? 0 : o.conduit ?? 0.5;
+  const p = new Prop(), h = w * 0.94, cw = w + 0.2, chh = h + 0.3, d = 0.15, rim = 0.055;
+  p.add('hullDark', at(cbox(cw, chh, d, 0.025), 0, -0.03, -d / 2)); // the case
+  p.add('robotDark', at(cbox(w + 0.02, h + 0.02, 0.01, 0.003), 0, 0, -d - 0.004)); // the panel's black surround
+  // the bezel: four bars proud of the glass, so the picture sits back in the case
+  p.add('robotDark',
+    at(cbox(w + rim * 2, rim, 0.04, 0.008), 0, h / 2 + rim / 2, -d - 0.02), at(cbox(w + rim * 2, rim, 0.04, 0.008), 0, -h / 2 - rim / 2, -d - 0.02),
+    at(cbox(rim, h, 0.04, 0.008), -w / 2 - rim / 2, 0, -d - 0.02), at(cbox(rim, h, 0.04, 0.008), w / 2 + rim / 2, 0, -d - 0.02));
+  p.live('hullDT', [0, 0, -d - 0.012], w, h, deck);
+  // a glare hood over the top, angled down
+  const hood = cbox(cw + 0.04, 0.018, 0.2, 0.005); hood.rotateX(-0.18); hood.translate(0, h / 2 + 0.13, -d - 0.06); p.add('steel', hood);
+  for (const s of [-1, 1]) { const g = cbox(0.016, 0.1, 0.2, 0.004); g.translate(s * (cw / 2 + 0.01), h / 2 + 0.09, -d - 0.06); p.add('steel', g); }
+  // the bottom ledge: a maker's strip, three indicator LEDs, a cable gland
+  p.add('steel', at(cbox(cw * 0.46, 0.05, 0.006, 0.002), -cw * 0.18, -h / 2 - 0.1, -d - 0.003));
+  for (const [i, c] of ['5cf0a0', '5fe3f0', '402018'].entries()) p.add(`emi_${c}_${i === 2 ? 0.3 : 2.4}`, at(cbox(0.018, 0.018, 0.008, 0.003), cw * 0.2 + i * 0.045, -h / 2 - 0.1, -d - 0.004));
+  p.add('robotDark', at(cyl(0.03, 0.04, 10), cw * 0.38, -h / 2 - 0.11, -d - 0.02, Math.PI / 2));
+  // side brackets, bolted to the wall (or, slung from the ceiling, drop rods to a plate, and the feed cable looping up)
+  if (o.hang) {
+    const top = chh / 2 - 0.03, up = top + o.hang;
+    for (const s of [-1, 1]) {
+      p.add('steel', rod([s * (cw / 2 - 0.12), top, -d / 2], [s * (cw / 2 - 0.12), up, -d / 2], 0.016, 8));
+      p.add('hullDark', at(cbox(0.14, 0.03, 0.14, 0.006), s * (cw / 2 - 0.12), up - 0.015, -d / 2), at(cbox(0.06, 0.05, d + 0.02, 0.008), s * (cw / 2 - 0.12), top + 0.02, -d / 2));
+    }
+    p.add('pipe', rod([cw / 2 - 0.3, top, -d * 0.4], [cw / 2 - 0.34, top + o.hang * 0.45, -d * 0.2], 0.014, 6), rod([cw / 2 - 0.34, top + o.hang * 0.45, -d * 0.2], [cw / 2 - 0.28, up, -d * 0.35], 0.014, 6));
+  } else for (const s of [-1, 1]) {
+    p.add('steel', at(cbox(0.03, chh * 0.6, d * 0.8, 0.006), s * (cw / 2 + 0.015), -0.03, -d * 0.4));
+    for (const yy of [-chh * 0.22, chh * 0.22]) p.add('steel', at(cyl(0.012, 0.014, 8), s * (cw / 2 + 0.015), yy - 0.03, -0.004, Math.PI / 2));
+  }
+  // case corner screws
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) p.add('steel', at(cyl(0.011, 0.01, 8), sx * (cw / 2 - 0.04), sy * (chh / 2 - 0.04) - 0.03, -d - 0.004, Math.PI / 2));
+  // the conduit: out of the top of the case, up the wall, and into it
+  if (conduit > 0) {
+    const cx = cw / 2 - 0.09, y0 = chh / 2 - 0.03, y1 = y0 + conduit;
+    p.add('pipe', rod([cx, y0, -d * 0.5], [cx, y1 - 0.06, -d * 0.5], 0.022, 8), rod([cx, y1 - 0.06, -d * 0.5], [cx, y1, -0.01], 0.022, 8));
+    p.add('steel', at(cyl(0.032, 0.04, 10), cx, y0 + 0.02, -d * 0.5), at(cyl(0.034, 0.02, 10), cx, y1, -0.01, Math.PI / 2));
+  }
+  p.solid([0, -0.03, -d / 2], [cw / 2 + 0.03, chh / 2, d / 2]);
+  p.place(b, x, y, z, yaw);
+  b.data.sounds.push({ kind: 'terminal', pos: [x, y, z] });
+}
+
 /** red fire-extinguisher cabinet + sign. wall face at (x,y,z) facing yaw */
 export function extinguisher(b: LevelBuilder, x: number, y: number, z: number, yaw: number) {
   const p = new Prop();

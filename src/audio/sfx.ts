@@ -888,6 +888,29 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.9, f: 1760, dur: 0.22, g: 0.06, a: 0.002, wet: 0.5, fixed: true });
     },
   },
+  hull_caution: {
+    // a HULL ΔT panel's caution as the hull steps up a band: two soft pings a fourth apart through a small panel
+    // speaker, the second left to ring. Pitched up by the caller for each band higher.
+    gain: 0.6, precise: true, minGap: 1.2, slap: 0.35,
+    run: (v) => {
+      ([[1046.5, 0, 0.2], [1396.9, 0.15, 0.75]] as const).forEach(([f, t, d]) => {
+        v.tone({ t, f, dur: d, g: 0.1, a: 0.003, wet: 0.5, fm: { ratio: 3, index: 0.35, decay: 0.08 }, filter: bp(1900, 0.6) });
+      });
+      v.tone({ t: 0.15, f: 698.5, dur: 0.55, g: 0.028, a: 0.012, wet: 0.55 });
+    },
+  },
+  core_gaze: {
+    // HALCYON's core array turning to look at you: hundreds of small panels pivoting on their servos in a wave (a dense,
+    // rising rustle of ticks that settles), a glassy shimmer as they catch the light, the core's hum falling a fifth
+    gain: 0.85, precise: true, minGap: 4, slap: 0.2,
+    run: (v) => {
+      v.tone({ f: [82.4, 55], sweep: 1.4, dur: 3.6, a: 0.9, rel: 1.4, g: 0.1, wet: 0.6, fixed: true, shape: 'soft' });
+      v.tone({ f: [164.8, 110], sweep: 1.4, dur: 3.2, a: 1.0, rel: 1.2, g: 0.022, type: 'sawtooth', filter: lp(520), wet: 0.6, fixed: true });
+      for (let k = 0; k < 4; k++) v.grains(18 + k * 10, 0.1 + k * 0.28, 0.7, 2400, 8500, 0.045 - k * 0.006, 0.45, 14, 1);
+      v.tinkles(24, 0.35, 1.9, 3800, 11000, 0.03, 0.8, 1);
+      v.noise({ t: 0.05, dur: 2.4, a: 0.9, rel: 0.9, g: 0.035, kind: 'pink', filter: bp([1100, 3600], 1.2), wet: 0.6 });
+    },
+  },
   // ---- your pod (the cold open): the lap bar's lock taking your weight, the clamps letting go, the unit's chime,
   // the rams lifting the capsule upright
   restraint_strain: {

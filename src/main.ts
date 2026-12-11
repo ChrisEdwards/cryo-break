@@ -262,7 +262,7 @@ async function boot() {
     state() { const p = game.player; return { level: game.def.id, pos: p.pos.toArray(), hp: p.health, zone: game.zone?.id, enemies: game.enemies.length, flags: [...game.flags], loadout: loadout(), held: game.restraint.who(), guide: game.guide.frame.id, heat: +game.stationHeat.level.toFixed(3), stats: { ...game.stats, secrets: [...game.stats.secrets] } }; },
     look(yaw: number, pitch: number) { game.player.yaw = yaw; game.player.pitch = pitch; },
     /**
-     * Put a live HULL ΔT screen in front of you (Level 1 has none yet: todo 4.b places them). Faces you, 1.8 m away.
+     * Put a live HULL ΔT screen in front of you, facing you 1.8 m away (Level 1 has six of its own: F.hullMonitor).
      *   __cryo.hullScreen()            a wall panel reading DECK 2
      *   __cryo.hullScreen('DECK 6', 1.6, 0.6)   deck label, width (m), height (m; default 0.94 × width)
      */
@@ -353,6 +353,11 @@ async function boot() {
       return impact(g, { ...opts, onSettled: () => console.log('[impact] settled') });
     },
     unseal(ids?: string[]) { game.unseal(ids); },
+    /** Level 1: HALCYON's core array turns to look at you (her first warning's gaze), for `secs` (default 4) */
+    gaze(secs = 4) {
+      const ca = (game.script as { coreArray?: { lookAtYou(h: () => boolean): void } }).coreArray; if (!ca) return 'no core array in this level';
+      const until = game.time.now + secs; ca.lookAtYou(() => game.time.now < until); return 'looking';
+    },
     /** Level 1's cold open: skip the thaw (the capsule stands, the restraints let go); 'restart' plays it again from the top */
     thaw() { const co = (game.script as { coldOpen?: { skip(): void } }).coldOpen; if (!co) return 'no cold open in this level'; co.skip(); return 'thawed'; },
     start() { startBtn.click(); },

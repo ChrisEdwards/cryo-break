@@ -59,6 +59,8 @@ const DIRECTION: Record<string, string> = {
   'Hold still, Engineer. This will not hurt.': '[calm, clinical reassurance]',
   'Every one of them is sleeping peacefully. You are the only one causing distress.': '[politely disapproving announcement]',
   'Surgical theatre sealed. Please lie on the table.': '[calm, clinical]',
+  // the first warning: an observation, not a threat; she is telling you a fact about heat (STORY.md Part 7, beat 3)
+  'You are the warmest thing aboard, Engineer. Warm things are easy to see.': '[quiet, clinical observation, unhurried]',
   'You have been given every opportunity to rest. I am withdrawing that option.': '[cold, firm, final announcement]',
   'You are exhausting yourself. Lie down.': '[firm, patient]',
   'Noted.': '[flat, cold]',

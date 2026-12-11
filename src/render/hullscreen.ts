@@ -18,12 +18,17 @@
 //     axis easing between ranges, so a cold hull still shows a live trace and a fireball still fits;
 //   - the panel's character is a shader, free on the CPU and animated every frame: scanlines, a rolling refresh band,
 //     grain, edge falloff, an alarm wash when critical, and interference tearing when a big event lands (a strike,
-//     the fireball). Fog and colour management as three's own materials do. A faint glass sheet catches reflections.
+//     the fireball). Fog and colour management as three's own materials do. A faint glass sheet catches reflections;
+//   - it runs on the room's mains (panelfx.ts PanelPower): an impact's brownout kills it, it boots on a self-test card
+//     and its two minutes of history (kept by the sensors, not the panel) redraw left to right;
+//   - it speaks once when the hull steps up a band while a panel is in sight: a soft instrument caution from the
+//     nearest one, rising with the band. It never nags: once per band, again only after the hull has cooled off.
 import * as THREE from 'three';
 import { T } from '../tuning';
 import type { StationHeat, HeatBand, HeatSource } from '../game/heat';
 import type { Screen, ScreenWorld } from './screens';
-import { PANEL_VERT, PANEL_PARS, PANEL_OUT, panelUniforms, coverGlass } from './panelfx';
+import { PANEL_VERT, PANEL_PARS, PANEL_OUT, panelUniforms, coverGlass, PanelPower } from './panelfx';
+import { audio } from '../audio';
 
 const FONT = '"DIN Condensed", "DIN Alternate", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -70,6 +75,25 @@ export function stationClock(t: number) {
   return `${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 
+const RANK: Record<HeatBand, number> = { cold: 0, warm: 1, hot: 2, critical: 3, over: 4 };
+
+/**
+ * When the panel speaks: once as the hull steps up into a band it hasn't sounded for, again for the same band only
+ * after the hull has dropped back below it for a while (so heat flickering across a boundary never nags). Pure.
+ */
+export class CautionGate {
+  /** the highest band sounded since the hull last cooled off */
+  private sounded = 0; private below = 0;
+  constructor(readonly rearmAfter = T.hullScreen.caution.rearm) {}
+  /** this frame's band; returns the band to sound for, or null */
+  update(band: HeatBand, dt: number): HeatBand | null {
+    const r = RANK[band];
+    if (r < this.sounded) { if ((this.below += dt) >= this.rearmAfter) { this.sounded = r; this.below = 0; } } else this.below = 0;
+    if (r > this.sounded) { this.sounded = r; return band; }
+    return null;
+  }
+}
+
 /** the grid spacing an instrument would use for a full scale: round numbers, four or five lines */
 export function gridStep(range: number) { return range <= 0.25 ? 0.05 : range <= 0.5 ? 0.1 : range <= 1 ? 0.25 : range <= 2 ? 0.5 : 1; }
 
@@ -105,6 +129,11 @@ export class HullFeed {
   /** current accent colour (crossfades between bands) */
   readonly accent = new THREE.Color(BAND_LOOK.cold.accent);
   glitch = 0; alarm = 0;
+  /** on the room's mains: dies in a brownout, boots on a self-test card */
+  readonly power = new PanelPower(T.hullScreen.power);
+  /** where this feed's screens hang, and the last frame each was in sight (the nearest in sight speaks for them) */
+  readonly spots: { p: THREE.Vector3; seen: number }[] = [];
+  private caution = new CautionGate();
   private frame = -1; private want = false; private drawn = false; private lastDraw = -1e9; private lastEvent = 0; private rangeT = 0;
 
   constructor(readonly deck: string, readonly wide: boolean) {
@@ -120,11 +149,16 @@ export class HullFeed {
   /** a screen on this feed is in view this frame: redraw on the next tick */
   request() { this.want = true; }
 
-  /** once a frame (however many screens share it): theme, alarm, interference, and the throttled redraw */
+  /** once a frame (however many screens share it): power, theme, alarm, interference, its voice, the throttled redraw */
   tick(w: ScreenWorld, dt: number) {
     if (w.frame === this.frame) return;
     this.frame = w.frame;
-    const h = w.heat, HS = T.hullScreen;
+    const h = w.heat, HS = T.hullScreen, P = this.power;
+    const ev = P.step(w.mains, dt);
+    if (ev === 'boot') this.speak('board_boot', HS.power.bootVolume, 1.35, w.eye, false);
+    // the caution: the gate always tracks the band; it only sounds on a live panel someone can see
+    const band = this.caution.update(h.band, dt);
+    if (band && P.live) { const c = HS.caution; this.speak('hull_caution', c.volume[RANK[band] - 1] ?? c.volume[c.volume.length - 1]!, 1 + (RANK[band] - 1) * c.pitchStep, w.eye, true); }
     this.accent.lerp(new THREE.Color(BAND_LOOK[h.band].accent), 1 - Math.exp(-dt * HS.fade));
     // interference: a big event tears the picture (the strike, the fireball), a Nova shell just flickers it
     for (const m of h.markers(1)) {
@@ -138,9 +172,22 @@ export class HullFeed {
     const want = h.band === 'over' ? 0.55 + 0.45 * pulse(9) : h.band === 'critical' ? 0.22 + 0.18 * pulse(3.2) : 0;
     this.alarm += (want - this.alarm) * (1 - Math.exp(-dt * 8));
     this.rangeT += dt;
-    if ((this.want || !this.drawn) && (w.now - this.lastDraw >= 1 / HS.fps || !this.drawn)) { this.draw(h, w.now); this.lastDraw = w.now; this.drawn = true; }
+    const fps = P.state === 'boot' || P.state === 'dying' ? HS.bootFps : HS.fps;
+    if ((this.want || !this.drawn) && (w.now - this.lastDraw >= 1 / fps || !this.drawn)) { this.draw(h, w.now); this.lastDraw = w.now; this.drawn = true; }
     this.want = false;
   }
+
+  /** a sound from the nearest of this feed's panels (only one in sight, if `seen`), within earshot */
+  private speak(name: 'hull_caution' | 'board_boot', volume: number, pitch: number, eye: THREE.Vector3, seen: boolean) {
+    let best: THREE.Vector3 | null = null, bd = T.hullScreen.caution.range ** 2;
+    for (const s of this.spots) {
+      if (seen && this.frame - s.seen > 2) continue;
+      const d = s.p.distanceToSquared(eye); if (d < bd) { bd = d; best = s.p; }
+    }
+    if (best) audio.play(name, { pos: best, volume, pitch });
+  }
+
+  private bootCard(f: number) { drawBootCard(this.x, this.W, this.H, this.deck, f); }
 
   /** the parts that never change: background, frame, title rule, plot box */
   private drawChrome() {
@@ -165,8 +212,12 @@ export class HullFeed {
   }
 
   private draw(h: StationHeat, now: number) {
-    const { x, W } = this, { pad, plot: P, s } = this.L, HS = T.hullScreen, se = T.heat.sampleEvery;
-    const acc = '#' + this.accent.getHexString(), look = BAND_LOOK[h.band];
+    const { x, W } = this, { pad, plot: P, s } = this.L, HS = T.hullScreen, se = T.heat.sampleEvery, PW = this.power;
+    if (PW.dark) { x.fillStyle = '#000'; x.fillRect(0, 0, W, this.H); this.tex.needsUpdate = true; return; }
+    if (PW.state === 'boot' && PW.boot < HS.power.card) { this.bootCard(PW.boot / HS.power.card); this.tex.needsUpdate = true; return; }
+    // after the card, the sensors' history redraws left to right (the panel lost its picture, not the data)
+    const reveal = PW.state === 'boot' ? Math.min(1, (PW.boot - HS.power.card) / (1 - HS.power.card)) : 1;
+    const acc = '#' + this.accent.getHexString(), look = BAND_LOOK[reveal < 1 ? 'cold' : h.band];
     x.drawImage(this.chrome, 0, 0);
     x.textBaseline = 'alphabetic';
 
@@ -183,12 +234,13 @@ export class HullFeed {
     const yOf = (k: number) => P.y + P.h - Math.max(0, Math.min(1, k / top)) * P.h;
 
     // ---- header: status chip, station clock
-    const chipH = Math.round(24 * s), blink = h.band === 'over' && Math.floor(now * 3) % 2 === 0;
+    const chipH = Math.round(24 * s), blink = reveal < 1 ? Math.floor(now * 4) % 2 === 0 : h.band === 'over' && Math.floor(now * 3) % 2 === 0;
+    const status = reveal < 1 ? 'SYNC' : look.status, chipCol = reveal < 1 ? COL.text : acc;
     x.font = `bold ${Math.round(17 * s)}px ${FONT}`;
-    const cw = x.measureText(look.status).width + Math.round(20 * s), cx = W - pad - cw, cy = Math.round(24 * s);
-    x.fillStyle = blink ? 'rgba(0,0,0,0)' : acc; x.fillRect(cx, cy, cw, chipH);
-    x.strokeStyle = acc; x.lineWidth = 1.5; x.strokeRect(cx + 0.5, cy + 0.5, cw - 1, chipH - 1);
-    x.fillStyle = blink ? acc : '#031018'; x.fillText(look.status, cx + Math.round(10 * s), cy + chipH - Math.round(6 * s));
+    const cw = x.measureText(status).width + Math.round(20 * s), cx = W - pad - cw, cy = Math.round(24 * s);
+    x.fillStyle = blink ? 'rgba(0,0,0,0)' : chipCol; x.fillRect(cx, cy, cw, chipH);
+    x.strokeStyle = chipCol; x.lineWidth = 1.5; x.strokeRect(cx + 0.5, cy + 0.5, cw - 1, chipH - 1);
+    x.fillStyle = blink ? chipCol : '#031018'; x.fillText(status, cx + Math.round(10 * s), cy + chipH - Math.round(6 * s));
 
     // ---- the reading and its trend
     const k = now0, tr = h.trendK();
@@ -235,7 +287,7 @@ export class HullFeed {
     }
 
     // ---- the trace: filled by the band colour, a bright line, a live head at the current reading
-    x.save(); x.beginPath(); x.rect(P.x, P.y - 2, P.w, P.h + 2); x.clip();
+    x.save(); x.beginPath(); x.rect(P.x, P.y - 2, P.w * reveal, P.h + 2); x.clip();
     const px = (i: number) => right - (len - 1 - i + phase) * dx;
     if (len > 1) {
       x.beginPath(); x.moveTo(px(0), P.y + P.h);
@@ -249,11 +301,14 @@ export class HullFeed {
       x.strokeStyle = acc; x.lineWidth = 2.2 * s; x.shadowColor = acc; x.shadowBlur = 8 * s; x.lineJoin = 'round'; x.stroke(); x.shadowBlur = 0;
     }
     const hy = yOf(now0);
-    const halo = x.createRadialGradient(right, hy, 0, right, hy, 14 * s); halo.addColorStop(0, acc + 'cc'); halo.addColorStop(1, acc + '00');
-    x.fillStyle = halo; x.beginPath(); x.arc(right, hy, 14 * s, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(right - 1, hy, 3.2 * s, 0, Math.PI * 2); x.fill();
+    if (reveal < 1) { x.fillStyle = COL.bright; x.fillRect(P.x + P.w * reveal - 2, P.y, 2, P.h); } // the redraw's leading edge
+    else {
+      const halo = x.createRadialGradient(right, hy, 0, right, hy, 14 * s); halo.addColorStop(0, acc + 'cc'); halo.addColorStop(1, acc + '00');
+      x.fillStyle = halo; x.beginPath(); x.arc(right, hy, 14 * s, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(right - 1, hy, 3.2 * s, 0, Math.PI * 2); x.fill();
+    }
     x.restore();
-    if (now0 > top) { x.fillStyle = acc; x.font = `bold ${Math.round(13 * s)}px ${FONT}`; x.fillText('▲ OVR', right - Math.round(44 * s), P.y + Math.round(15 * s)); }
+    if (reveal === 1 && now0 > top) { x.fillStyle = acc; x.font = `bold ${Math.round(13 * s)}px ${FONT}`; x.fillText('▲ OVR', right - Math.round(44 * s), P.y + Math.round(15 * s)); }
 
     // ---- what happened: big events tagged where they are on the trace
     x.font = `bold ${Math.round(11 * s)}px ${FONT}`;
@@ -261,7 +316,7 @@ export class HullFeed {
     const rows = [Infinity, Infinity];
     for (const m of h.markers(HS.span).reverse()) {
       const mx = right - (m.age / se) * dx;
-      if (mx < P.x + 2) continue;
+      if (mx < P.x + 2 || mx > P.x + P.w * reveal) continue;
       const hot = m.amount > 0, col = hot ? acc : '#7fd8ff', tag = (hot ? '▲' : '▼') + sourceLabel(m.source).tag;
       x.strokeStyle = col + '88'; x.beginPath(); x.moveTo(Math.round(mx) + 0.5, P.y + 2); x.lineTo(Math.round(mx) + 0.5, P.y + P.h); x.stroke();
       const tw = x.measureText(tag).width, flip = mx + 3 + tw > right - 2, lx = flip ? mx - 3 - tw : mx + 3;
@@ -275,10 +330,10 @@ export class HullFeed {
     const fy = P.y + P.h + Math.round(42 * s);
     x.font = `${Math.round(12 * s)}px ${MONO}`; x.fillStyle = COL.text; x.fillText('DIRECTIVE', pad, fy);
     x.font = `bold ${Math.round(18 * s)}px ${FONT}`; x.fillStyle = h.band === 'cold' ? '#ffb347' : acc;
-    x.fillText(look.directive, pad + Math.round(84 * s), fy + 1);
+    x.fillText(reveal < 1 ? 'RESTORING SENSOR HISTORY' : look.directive, pad + Math.round(84 * s), fy + 1);
     // what is making the heat, added up the station's way (a Nova shell's launch and its blast are one DETONATION)
     let src: string | undefined;
-    if (h.band !== 'cold') {
+    if (h.band !== 'cold' && reveal === 1) {
       const by = new Map<string, number>();
       for (const b of h.blame(30)) { const l = sourceLabel(b.source).long; by.set(l, (by.get(l) ?? 0) + b.heat); }
       let best = 0.02; for (const [l, v] of by) if (v > best) { best = v; src = l; }
@@ -293,12 +348,28 @@ export class HullFeed {
   }
 }
 
+/** a HULL ΔT panel's first moments after power returns: the maker's card and a self-test of the thermocouple array */
+export function drawBootCard(x: CanvasRenderingContext2D, W: number, H: number, deck: string, f: number) {
+  const s = H / 400;
+  x.fillStyle = '#02060a'; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `bold ${Math.round(30 * s)}px ${FONT}`; x.fillStyle = COL.bright;
+  x.fillText('HULL THERMAL MONITOR', W / 2, H * 0.4);
+  x.font = `${Math.round(13 * s)}px ${MONO}`; x.fillStyle = COL.text;
+  const ch = Math.min(48, Math.floor(f * 1.6 * 48));
+  x.fillText(f < 0.6 ? `THERMOCOUPLE ARRAY · ${String(ch).padStart(2, '0')}/48` : `48/48 OK · ${deck}`, W / 2, H * 0.52);
+  const bw = W * 0.42; x.fillStyle = 'rgba(140,180,210,0.2)'; x.fillRect(W / 2 - bw / 2, H * 0.6, bw, 2);
+  x.fillStyle = BAND_LOOK.cold.accent; x.fillRect(W / 2 - bw / 2, H * 0.6, bw * Math.min(1, f), 2);
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+}
+
 // ------------------------------------------------------------------ the panel shader (src/render/panelfx.ts)
 
 const FRAG = /* glsl */ `
   ${PANEL_PARS}
+  uniform float uPower;
   void main() {
-    gl_FragColor = vec4(panelFinish(panelSample(panelTear(vUv)), vUv), 1.0);
+    gl_FragColor = vec4(panelFinish(panelSample(panelTear(vUv)), vUv) * uPower, 1.0);
     ${PANEL_OUT}
   }`;
 
@@ -308,7 +379,8 @@ export function hullScreen(feeds: Map<string, unknown>, deck: string, w: number,
   let feed = feeds.get(key) as HullFeed | undefined;
   if (!feed) { feed = new HullFeed(deck, wide); feeds.set(key, feed); }
   const f = feed;
-  const uniforms = panelUniforms(f.tex, f.W, f.H);
+  const uniforms = { ...panelUniforms(f.tex, f.W, f.H), uPower: { value: 1 } };
+  uniforms.uFogK.value = T.hullScreen.fogK;
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: PANEL_VERT, fragmentShader: FRAG, fog: true, toneMapped: false });
   const root = new THREE.Group();
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -316,17 +388,18 @@ export function hullScreen(feeds: Map<string, unknown>, deck: string, w: number,
   root.add(coverGlass(w, h));
   root.userData.hullDT = f;
   const centre = new THREE.Vector3(), normal = new THREE.Vector3(), toEye = new THREE.Vector3(), sphere = new THREE.Sphere(centre, Math.hypot(w, h) / 2);
-  let placed = false;
+  let spot: { p: THREE.Vector3; seen: number } | null = null;
   return {
     root, tint: [],
     update(dt, _alarm, world) {
       if (!world) return;
-      if (!placed) { root.updateWorldMatrix(true, false); root.getWorldPosition(centre); normal.set(0, 0, 1).transformDirection(root.matrixWorld); placed = true; }
+      if (!spot) { root.updateWorldMatrix(true, false); root.getWorldPosition(centre); normal.set(0, 0, 1).transformDirection(root.matrixWorld); f.spots.push(spot = { p: centre.clone(), seen: -9 }); }
       f.tick(world, dt);
       toEye.copy(world.eye).sub(centre);
       const dist = toEye.length();
-      if (dist < T.hullScreen.cull && toEye.dot(normal) > 0 && world.frustum.intersectsSphere(sphere)) f.request();
+      if (dist < T.hullScreen.cull && toEye.dot(normal) > 0 && world.frustum.intersectsSphere(sphere)) { f.request(); spot.seen = world.frame; }
       uniforms.uTime.value = world.now; uniforms.uGlitch.value = f.glitch; uniforms.uAlarm.value = f.alarm; uniforms.uAlarmCol.value.copy(f.accent);
+      uniforms.uPower.value = f.power.level;
     },
   };
 }
