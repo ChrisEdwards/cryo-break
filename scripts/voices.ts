@@ -48,8 +48,9 @@ interface Manifest { lines: Record<string, Entry> }
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
   // the Engineer's first words in eleven years: hoarse in the cold open only, then his own voice (STORY.md Part 4)
-  '…Yeah. I hear you.': '[hoarse, dry throat, voice cracking from eleven years of disuse, barely above a rasp]',
-  "…Who's 'Engineer'?": '[hoarse, dry throat, still rasping, confused]',
+  // keep a short line's direction short: a long one makes the model pad the line with repeats ("Yeah, yeah, I hear you")
+  '…Yeah. I hear you.': '[hoarse, rasping, weak]',
+  "…Who's 'Engineer'?": '[hoarse, confused]',
   "Engineer? Engineer, can you hear me? Your pod's coolant has failed.": '[urgent, close to the mic]',
   "You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.": '[gentle, reassuring, a little too quick]',
   "I can't open it from out here. You'll have to break the glass yourself.": '[apologetic, hurried]',
@@ -111,7 +112,9 @@ function gameLines(): VoiceLine[] {
 }
 const URGENT: Record<Who, string> = { spark: '[urgent, shouting over combat]', halcyon: '[cold]', player: '[urgent, breathless]' };
 function performance(l: VoiceLine): string {
-  let t = l.text; for (const [re, s] of SPOKEN) t = t.replace(re, s);
+  // a leading "…" is a pause for the subtitle; spoken, the model hears a false start and says the first word twice
+  // ("Yeah, yeah, I hear you"), so the pause lives in the direction instead
+  let t = l.text.replace(/^(…|\.\.\.)\s*/, ''); for (const [re, s] of SPOKEN) t = t.replace(re, s);
   const dir = DIRECTION[l.text] ?? (l.urgent ? URGENT[l.who] : '');
   return (dir ? dir + ' ' : '') + t;
 }
