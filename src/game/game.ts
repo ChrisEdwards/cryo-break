@@ -1213,7 +1213,7 @@ export class Game {
   private updateNarrative(dt: number) {
     this.hud.commsLog(this.input.down('Tab'));
     this.dialogue.pace = this.settings.pace;
-    this.dialogue.update(dt);
+    if (this.started) this.dialogue.update(dt); // never behind the title: audio isn't unlocked there and nobody is listening
   }
 
   private runTimers(dt: number) {

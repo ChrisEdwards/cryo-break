@@ -41,6 +41,8 @@ export class ColdOpen {
   /** the level starts: held lying back, the unit counting the thaw */
   start() {
     const g = this.g, s = this.pod.feed.s, c = this.g.stationHeat.t;
+    // the clock starts now, not when the level loaded: the level runs behind the title screen, where no line may play
+    this.phase = 'held'; this.t = 0; this.beatAt = 0; this.strains = 0; this.strainCD = 0; this.promptT = 0; this.linesQueued = false;
     g.restraint.hold('thaw', ['move', 'act']);
     this.pod.tilt = POD.REST; this.pod.lapOpen = 0;
     g.player.pitch = -0.3; // eyes resting a little down the length of you: through the canopy, the vault's upper reaches
@@ -51,6 +53,7 @@ export class ColdOpen {
   /** every frame (real seconds: the thaw doesn't care about slow-mo) */
   update(dt: number) {
     const g = this.g, s = this.pod.feed.s;
+    if (!g.started) return; // behind the title: the pod lies still, nothing is said, no heartbeat
     this.t += dt;
     this.pod.update(dt);
     if (this.phase === 'held') {
