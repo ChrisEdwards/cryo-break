@@ -51,6 +51,7 @@ export class ColdStorage {
   private cab: THREE.Group;
   private doors: THREE.Group[];
   private trolley: THREE.Group;
+  private hook: THREE.Group;
   private ice: THREE.Group;
   private wheel: THREE.Group;
   private lines: THREE.Mesh[] = [];
@@ -78,7 +79,9 @@ export class ColdStorage {
     this.cab.add(this.securedCard);
     this.doors = cabDoors(mats);
     this.cab.add(...this.doors);
-    this.trolley = trolleyModel(mats);
+    const { trolley, suspended } = trolleyModel(mats);
+    this.trolley = trolley;
+    this.hook = suspended;
     this.ice = brakeRime(mats);
     this.ice.position.set(CRANE.home, TROLLEY_Y, CRANE.z);
     scene.add(this.cab, this.trolley, this.ice);
@@ -186,10 +189,11 @@ export class ColdStorage {
     this.state = state; this.elapsed = 0; this.draw();
   }
 
-  private place(x: number, y: number, shake = 0) {
+  private place(x: number, y: number, shake = 0, sway = 0) {
     this.cab.position.set(x + shake, y, CRANE.z);
     this.cab.rotation.z = shake * 0.52;
     this.trolley.position.set(x + shake * 0.50, TROLLEY_Y, CRANE.z);
+    this.hook.rotation.x = sway + shake * 0.48;
     this.body.setNextKinematicTranslation(this.cab.position);
     this.lines.forEach((mesh, i) => {
       const dx = (i & 1) ? 0.90 : -0.90;
@@ -317,7 +321,8 @@ export class ColdStorage {
         const t = this.elapsed;
         const x = THREE.MathUtils.lerp(CRANE.home, CRANE.dock, THREE.MathUtils.smootherstep(t, 0, 3.3));
         const y = THREE.MathUtils.lerp(CRANE.parkY, CRANE.dockY, THREE.MathUtils.smootherstep(t, 3.15, 5.4));
-        this.place(x, y);
+        const swing = 0.066 * Math.sin(t * 3.9) * Math.sin(Math.PI * THREE.MathUtils.clamp(t / 6.3, 0, 1));
+        this.place(x, y, 0, swing);
         const open = THREE.MathUtils.smootherstep(t, 5.4, 6.3);
         this.doors.forEach((door, i) => { door.position.z = (i === 0 ? -1 : 1) * (0.41 + 0.47 * open); });
         this.dockGate.position.y = 5 + 2.27 * open;

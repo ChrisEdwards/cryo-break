@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at, cbox, cyl, front, lathe, plan, prof, rod, torus, warp } from '../../render/models';
+import { at, cbox, cyl, front, lathe, norm, plan, prof, rod, torus, warp, type P2 } from '../../render/models';
 import { makeRng } from '../../render/materials/noise';
 import { plateTexture } from '../shared/liftcar';
 
@@ -16,7 +16,6 @@ export const DEWARS = [
 ];
 export const VALVE: V3 = [32.45, 1.34, -81.2];
 const IVORY = '#e4edf1';
-const AMBER = '#ffd080';
 
 export function plate(w: number, h: number, lines: [string, number, string][], bg = '#132226', edge = '#889ea8', lit = 0.22) {
   const map = plateTexture(lines, 512, Math.round(512 * h / w), bg, edge);
@@ -85,7 +84,71 @@ export function trolleyModel(mats: Record<string, THREE.Material>) {
       for (const dx of [-0.28, 0.28]) p.add('steel', at(cyl(0.042, 0.04, 6), x + dx, -0.04, side * (g + 0.27), Math.PI / 2));
     }
   }
-  return p.object(mats);
+  // Boxed outriggers and triangular gussets carry the cargo hoist outside the cab's path.
+  const hoistZ = 1.78;
+  p.add('gunmetal', at(cbox(1.11, 0.22, 0.98, 0.043), 0.12, -0.10, 1.39));
+  for (const x of [-0.35, 0.60]) {
+    p.add('steel', at(prof([[-1.86, 0.015], [-1.86, -0.18], [-1.59, -0.30], [-1.04, -0.47], [-1.04, 0.005]], 0.115, 0.025), x, 0));
+  }
+  const trolley = p.object(mats);
+  const { hoist, suspended } = cargoHoist(mats);
+  hoist.position.set(0.10, -0.22, hoistZ);
+  hoist.rotation.y = -Math.PI / 2;
+  trolley.add(hoist);
+  return { trolley, suspended };
+}
+
+/** One rope leaves the drum, passes under the lower sheave, and returns to a fixed termination. */
+function cargoHoist(mats: Record<string, THREE.Material>) {
+  const upper = new Prop(), lower = new Prop();
+  const wheelY = -3.36, r = 0.28, cableR = 0.025;
+  const drumX = -0.53, drumY = -0.12;
+  const drumRopeRadius = -r - drumX;
+  const disc = (radius: number, depth: number, x: number, y: number, z = 0) =>
+    at(cyl(radius, depth, 28), x, y, z, Math.PI / 2);
+
+  upper.add('gunmetal', at(cbox(1.29, 0.21, 0.68, 0.06), -0.18, 0.09),
+    disc(0.216, 0.61, drumX, drumY), disc(0.289, 0.17, drumX, drumY, -0.34));
+  for (const z of [-0.285, 0.285]) {
+    upper.add('steel', disc(0.304, 0.084, drumX, drumY, z), disc(0.11, 0.11, drumX, drumY, z * 1.36));
+    upper.add('craneEnamel', at(cbox(0.48, 0.32, 0.14, 0.047), drumX, 0.025, z * 1.28));
+  }
+  for (let i = -4; i <= 4; i++) upper.add('steel', at(torus(drumRopeRadius, 0.020, 5, 26), drumX, drumY, i * 0.049));
+  upper.add('gunmetal', disc(0.168, 0.25, r, drumY), at(cbox(0.13, 0.16, 0.13, 0.021), r, -0.29));
+  upper.add('steel', at(cyl(0.055, 0.22, 12), r, -0.32));
+
+  // Thick cheek plates leave the running rope visible on the sides and the underside of the sheave.
+  const cheek: P2[] = [[-0.205, 0.28], [0.205, 0.28], [0.246, 0.16], [0.216, -0.16], [0.15, -0.35],
+    [-0.15, -0.35], [-0.216, -0.16], [-0.246, 0.16]];
+  lower.add('gunmetal', disc(0.263, 0.17, 0, wheelY), at(cyl(0.16, 0.21, 20), 0, wheelY - 0.35));
+  for (const side of [-1, 1]) {
+    lower.add('steel', at(torus(0.243, 0.021, 6, 32), 0, wheelY, side * 0.07));
+    lower.add('craneEnamel', at(front(cheek, 0.095, 0.028), 0, wheelY, side * 0.15));
+    lower.add('hazard', at(cbox(0.36, 0.105, 0.018, 0.008), 0, wheelY - 0.13, side * 0.206));
+    lower.add('gunmetal', disc(0.123, 0.09, 0, wheelY + 0.037, side * 0.219));
+    lower.add('steel', disc(0.067, 0.052, 0, wheelY + 0.037, side * 0.269));
+    for (const x of [-0.133, 0.133]) lower.add('steel', at(cyl(0.033, 0.028, 6), x, wheelY + 0.19, side * 0.205, Math.PI / 2));
+  }
+  lower.add('steel', rod([-r, drumY, 0], [-r, wheelY, 0], cableR),
+    rod([r, -0.40, 0], [r, wheelY, 0], cableR), at(torus(r, cableR, 8, 28, Math.PI), 0, wheelY, 0, 0, 0, Math.PI));
+
+  // Forged C-profile, broad at the heel, tapering toward the nose, with a spring latch at the throat.
+  const heel = wheelY - 0.44;
+  const hook: P2[] = [[-0.11, 0.06], [0.13, 0.06], [0.14, -0.18], [0.08, -0.29], [-0.10, -0.39],
+    [-0.18, -0.50], [-0.16, -0.61], [-0.06, -0.68], [0.055, -0.66], [0.15, -0.58], [0.20, -0.38],
+    [0.27, -0.36], [0.34, -0.44], [0.38, -0.59], [0.32, -0.77], [0.21, -0.90], [0.035, -0.97],
+    [-0.14, -0.97], [-0.30, -0.89], [-0.414, -0.75], [-0.465, -0.58], [-0.44, -0.42], [-0.38, -0.32],
+    [-0.24, -0.20], [-0.11, -0.145]];
+  lower.add('gunmetal', at(front(hook, 0.245, 0.045), 0, heel, 0));
+  lower.add('steel', at(cyl(0.142, 0.074, 20), 0, heel + 0.015, 0),
+    rod([0.073, heel - 0.24, 0], [0.238, heel - 0.415, 0], 0.032, 10));
+  lower.add('steel', disc(0.045, 0.025, 0.082, heel - 0.23, 0.104), disc(0.045, 0.025, 0.082, heel - 0.23, -0.104));
+
+  const hoist = upper.object(mats), suspended = lower.object(mats);
+  hoist.name = 'Cargo hoist drum';
+  suspended.name = 'Cargo hook and lower block';
+  hoist.add(suspended);
+  return { hoist, suspended };
 }
 
 /** Irregular rime masses visibly bridge the fixed rail and both moving brake shoes. */
@@ -186,10 +249,63 @@ export function consoleModel(mats: Record<string, THREE.Material>) {
   return root;
 }
 
+/** Spray the markings into the jacket's albedo, using the same bare-metal chips as the original enamel. */
+function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }: typeof DEWARS[number]) {
+  const enamel = base.map as THREE.DataTexture;
+  const packed = base.metalnessMap as THREE.DataTexture;
+  const { width: tile, height } = enamel.image;
+  const width = tile * 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const c = canvas.getContext('2d')!;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  const fonts = '"Arial Narrow", Arial, sans-serif';
+  const px = height / h;
+  for (const centre of [0.25, 0.75]) {
+    const x = centre * width;
+    c.fillStyle = '#26271f';
+    c.font = `900 41px ${fonts}`;
+    c.fillText('PROPELLANT', x, 0.76 * px, 218);
+    c.fillRect(x - 105, 0.855 * px, 210, 5);
+    c.font = `bold 24px ${fonts}`;
+    c.fillText(name, x, 0.96 * px, 215);
+    c.font = 'bold 27px monospace';
+    c.fillText(`${id} / ${gas}`, x, 1.125 * px, 203);
+  }
+  const ink = c.getImageData(0, 0, width, height).data;
+  const paint = enamel.image.data!, orm = packed.image.data!;
+  const albedo = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const src = (y * tile + x % tile) * 4;
+    const dst = (y * width + x) * 4;
+    const mask = ((height - 1 - y) * width + x) * 4; // canvas starts at the top of the jacket
+    const bare = THREE.MathUtils.smoothstep(orm[src + 2] / 255, 0.14, 0.84);
+    const coverage = (ink[mask + 3] / 255) * (0.95 - 0.91 * bare);
+    for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(paint[src + k], ink[mask + k], coverage);
+    albedo[dst + 3] = 255;
+  }
+  const map = new THREE.DataTexture(albedo, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.anisotropy = enamel.anisotropy; map.generateMipmaps = true; map.needsUpdate = true;
+  const normal = base.normalMap!.clone(), ormAtlas = packed.clone();
+  normal.repeat.set(2, 1); ormAtlas.repeat.set(2, 1);
+  const material = base.clone();
+  material.map = map; material.normalMap = normal;
+  material.aoMap = material.roughnessMap = material.metalnessMap = ormAtlas;
+  return material;
+}
+
 export function dewarModel(mats: Record<string, THREE.Material>, spec: typeof DEWARS[number]) {
   const { r, h, paint } = spec, p = new Prop();
-  p.add(paint, lathe([[0, 0.26], [r * 0.39, 0.25], [r * 0.72, 0.32], [r * 0.92, 0.49], [r, 0.69], [r, h - 0.59],
-    [r * 0.98, h - 0.45], [r * 0.90, h - 0.25], [r * 0.72, h - 0.11], [r * 0.45, h - 0.03], [0, h]], 44));
+  const profile: P2[] = [[0, 0.26], [r * 0.39, 0.25], [r * 0.72, 0.32], [r * 0.92, 0.49], [r, 0.69], [r, h - 0.59],
+    [r * 0.98, h - 0.45], [r * 0.90, h - 0.25], [r * 0.72, h - 0.11], [r * 0.45, h - 0.03], [0, h]];
+  // Put opposing stencils on the aisle and service faces. V follows height across the profile rings.
+  const jacket = norm(new THREE.LatheGeometry(profile.map(([radius, y]) => new THREE.Vector2(radius, y)), 56, -5 * Math.PI / 6), 1);
+  const uv = jacket.getAttribute('uv'), positions = jacket.getAttribute('position');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, positions.getY(i) / h);
+  p.parts.push({ mat: paint, g: jacket, raw: true });
   for (const y of [0.58, h - 0.52]) {
     p.add('gunmetal', at(cyl(r * 0.996, 0.14, 44), 0, y, 0));
     p.add('steel', at(torus(r * 0.99, 0.038, 6, 44), 0, y + 0.065, 0, Math.PI / 2));
@@ -223,11 +339,8 @@ export function dewarModel(mats: Record<string, THREE.Material>, spec: typeof DE
       rod([-r * 1.32, VALVE[1] + sign * 0.22, 0.16], [-r * 0.98, VALVE[1] + sign * 0.27, 0.22], 0.034));
   }
   const root = p.object(mats); root.position.set(...spec.base);
-  for (const yaw of [-Math.PI / 2, 0]) {
-    const pl = plate(r * 1.22, 0.64, [['PROPELLANT', 54, AMBER], [spec.name, 40, IVORY], [`${spec.id}  /  ${spec.gas}`, 47, '#b1c8d1']], '#211e19', '#e7a24b');
-    pl.position.set(Math.sin(yaw) * (r + 0.018), h - 0.88, Math.cos(yaw) * (r + 0.018));
-    pl.rotation.y = yaw; root.add(pl);
-  }
+  const shell = root.getObjectByName(paint) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  shell.material = stencilledEnamel(shell.material, spec);
   return root;
 }
 
