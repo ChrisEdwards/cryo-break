@@ -76,7 +76,7 @@ The biggest piece of new work. `build.ts` zone E (Cold Storage), `script.ts` `en
 - [x] **5.d** **Orange propellant tanks** (liquid oxygen / liquid hydrogen dewars). Clearly distinct from the existing coolant canisters, and check the orange-red cryo cassettes in this room don't read as the same thing. At least one stands under the crane with a **vent valve** that a wrench hit or a shot knocks open (like the Foundry's breakers). Tank bodies only ping and spark when hit; the vent valve is the one weak point.
 - [x] **5.e** Optional dressing: a −60 °C readout or sign, and a hazard marking stencilled on the tanks (*PROPELLANT*).
 
-The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and its card dock at the east gantry, which has its own access ramp and a locking gate. The console, valve, vapour, heat spike and crane motion form a playable first pass so the campaign can continue through this room. The effects pass and scripted beats below carry the remaining presentation work.
+The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and its card dock at the east gantry, where the walk-up console faces the cab entrance beside the locking gate. The console, valve, vapour, heat spike and crane motion form a playable first pass so the campaign can continue through this room. The effects pass and scripted beats below carry the remaining presentation work.
 
 **Effects**
 - [ ] **5.f** **Venting:** a hiss and a white vapour cloud that pools low across the ice under the crane and lingers.

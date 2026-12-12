@@ -7,8 +7,8 @@ import { makeRng } from '../../render/materials/noise';
 import { plateTexture } from '../shared/liftcar';
 
 export const CRANE = { home: 33.8, dock: 41.52, z: -82.4, railY: 9.25, parkY: 6.15, dockY: 5, gauge: 1.02 };
-export const CONSOLE: V3 = [26.2, 0, -83.55];
-export const CONSOLE_YAW = Math.PI * 0.39;
+export const CONSOLE: V3 = [46.15, CRANE.dockY, CRANE.z + 0.28];
+export const CONSOLE_YAW = Math.PI * 0.625;
 export const DEWARS = [
   { base: [33.5, 0, -81.2] as V3, r: 0.82, h: 2.8, gas: 'O₂', name: 'LIQUID OXYGEN', paint: 'dewarOrange', id: 'A-02', vent: true },
   { base: [35.5, 0, -79.7] as V3, r: 0.69, h: 2.46, gas: 'H₂', name: 'LIQUID HYDROGEN', paint: 'dewarCopper', id: 'B-04', vent: false },
@@ -56,7 +56,9 @@ export function buildCraneBay(b: LevelBuilder) {
   }
   b.lamp([31.25, 7.9, -80.65], 0xd8efff, 26, 9);
   b.flood([30.6, 5.4, -78.6], [0.65, -0.84, -0.52], { mount: 8.4, color: 0xffba79, intensity: 70, angle: 0.44, len: 7, beam: 0.10 });
-  b.lamp([26.0, 2.38, -82.45], 0xb4eaff, 11, 5);
+  b.wallpack(46.94, CONSOLE[1] + 3.05, CONSOLE[2], Math.PI / 2, { color: 0xb4eaff, intensity: 12, dist: 6 });
+  b.geo('gunmetal', rod([46.63, CONSOLE[1] + 0.08, CONSOLE[2]], [46.92, CONSOLE[1] + 0.08, CONSOLE[2]], 0.055));
+  b.geo('steel', rod([46.92, CONSOLE[1] + 0.08, CONSOLE[2]], [46.92, CONSOLE[1] + 2.7, CONSOLE[2]], 0.038));
   // Trunk lines are routed off the central crane aisle, with isolation couplers where they reach each rack.
   for (const x of [30.6, 37.4]) for (const [from, to] of [[-93.6, -85.4], [-79, -68.4]]) {
     b.geo('hoseBlue', rod([x - 0.37, 8.60, from], [x - 0.37, 8.60, to], 0.10));

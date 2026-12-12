@@ -8,7 +8,7 @@ import { G_WORLD, RAPIER, type Physics } from '../../game/physics';
 import { cardPickup } from '../../game/pickups';
 import { cyl } from '../../render/models';
 import { T } from '../../tuning';
-import { brakeRime, cabDoors, cabModel, CONSOLE, consoleModel, CRANE, dewarModel, DEWARS, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
+import { brakeRime, cabDoors, cabModel, CONSOLE, CONSOLE_YAW, consoleModel, CRANE, dewarModel, DEWARS, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
 
 type State = 'standby' | 'stalling' | 'locked' | 'vented' | 'thawing' | 'ready' | 'running' | 'docked';
 const STATUS: Record<State, [string, string]> = {
@@ -66,6 +66,8 @@ export class ColdStorage {
   private readonly vapour = new THREE.Box3();
   private readonly port = new THREE.Vector3(...VALVE);
   private readonly cloud = new THREE.Vector3(31.3, 0.45, -81.2);
+  private readonly consoleApproach = new THREE.Vector3(0, 0, -1.5).applyAxisAngle(UP, CONSOLE_YAW).add(new THREE.Vector3(...CONSOLE));
+  private readonly consoleMarker = new THREE.Vector3(...CONSOLE).addScaledVector(UP, 1.53);
 
   constructor(private game: Game) {
     const { mats, physics, scene } = game;
@@ -112,7 +114,7 @@ export class ColdStorage {
     panel.rotation.set(-0.31, Math.PI, 0, 'YXZ');
     panel.position.set(0, 1.51, -0.490);
     console.add(panel);
-    physics.addStaticBox(new THREE.Vector3(CONSOLE[0], 0.92, CONSOLE[2]), new THREE.Vector3(0.68, 0.92, 0.54), console.quaternion);
+    physics.addStaticBox(console.position.clone().addScaledVector(UP, 0.92), new THREE.Vector3(0.68, 0.92, 0.54), console.quaternion);
     const temp = plate(1.75, 0.60, [['−60 °C', 89, '#d7f2ff'], ['DECK 2  /  COLD STORAGE', 27, '#a1c4d4']], '#122632', '#498093', 0.48);
     temp.rotation.y = Math.PI / 2; temp.position.set(21.025, 3.27, -79.03); scene.add(temp);
 
@@ -174,12 +176,12 @@ export class ColdStorage {
 
   describe() {
     return ({
-      standby: 'The amber keycard is in Crane 2. Walk up to the crane console.',
+      standby: 'The amber keycard is in Crane 2. Take the ramp to the console beside the cab dock.',
       stalling: 'Check the crane console.',
       locked: 'Crane 2 is ice-locked. Hit the vent wheel on dewar A-02 under the crane.',
       vented: 'Back off and fire into the vapour under the crane.',
       thawing: 'Let the brakes clear, then return to the console.',
-      ready: 'Return to the crane console to dock the cab.',
+      ready: 'Return to the crane console on the east gantry to dock the cab.',
       running: 'Take the ramp to the east gantry while Crane 2 docks.',
       docked: 'Take the amber keycard from the cab at the east gantry.',
     })[this.state];
@@ -267,14 +269,17 @@ export class ColdStorage {
     if (!g.started) return;
     const p = g.player.pos;
     this.elapsed += dt;
-    const byConsole = !g.player.dead && p.y < 0.8 && Math.hypot(p.x - (CONSOLE[0] - 1.45), p.z - (CONSOLE[2] - 0.52)) < 1.35;
+    const a = this.consoleApproach;
+    const byConsole = !g.player.dead && Math.abs(p.y - a.y) < 0.65 && Math.hypot(p.x - a.x, p.z - a.z) < 1.35;
     if (byConsole && !this.atConsole) {
       if (this.state === 'standby') {
         this.set('stalling');
+        g.hud.objective(null);
         audio.play('crane_stall', { pos: this.ice.position });
         g.hud.toast('CRANE 2  ·  BRAKES ICE-LOCKED', 3);
       } else if (this.state === 'ready') {
         this.set('running');
+        g.hud.objective(null);
         audio.play('lift_start', { pos: this.ice.position, pitch: 1.5, volume: 0.65 });
       }
     }
@@ -314,7 +319,7 @@ export class ColdStorage {
         if (this.elapsed > 0.65) {
           this.ice.visible = false;
           this.set('ready');
-          g.hud.objective(new THREE.Vector3(...CONSOLE).addScaledVector(UP, 1.5), '#a9ece7', 'CRANE CONSOLE');
+          g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE CONSOLE');
         }
         break;
       case 'running': {
@@ -340,6 +345,11 @@ export class ColdStorage {
   }
 
   mark() {
-    if (this.state === 'standby' && !this.card.taken) this.game.hud.objective(this.card.pos, KEYS.amber.css, 'CRANE 2  ·  AMBER KEYCARD');
+    if (this.state !== 'standby' || this.card.taken) return;
+    const g = this.game;
+    g.hud.objective(this.card.pos, KEYS.amber.css, 'CRANE 2  ·  AMBER KEYCARD');
+    g.after(3.5, () => {
+      if (this.state === 'standby' && !this.card.taken) g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE CONSOLE');
+    });
   }
 }
