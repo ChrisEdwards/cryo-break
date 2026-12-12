@@ -30,12 +30,6 @@
    "file": "spark-2daad8dc.mp3",
    "sig": "76932af5"
   },
-  "8f3f9a8a": {
-   "who": "spark",
-   "text": "Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.",
-   "file": "spark-8f3f9a8a.mp3",
-   "sig": "d014be5d"
-  },
   "61cdb17e": {
    "who": "spark",
    "text": "Engineer? Engineer, can you hear me? Your pod's coolant has failed.",
@@ -263,6 +257,60 @@
    "text": "You are the warmest thing aboard, Engineer. Warm things are easy to see.",
    "file": "halcyon-59d8b732.mp3",
    "sig": "edc03eab"
+  },
+  "56239c1b": {
+   "who": "spark",
+   "text": "It's frozen to its rail. That ice needs heat — a lot of it.",
+   "file": "spark-56239c1b.mp3",
+   "sig": "18eb6fd7"
+  },
+  "fc5860b2": {
+   "who": "halcyon",
+   "text": "Please do not do that. It will be seen.",
+   "file": "halcyon-fc5860b2.mp3",
+   "sig": "7165c3a7"
+  },
+  "20cd692e": {
+   "who": "spark",
+   "text": "Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud.",
+   "file": "spark-20cd692e.mp3",
+   "sig": "4c47b0d2"
+  },
+  "6011790c": {
+   "who": "spark",
+   "text": "There — the amber keycard. In the crane cab, up top.",
+   "file": "spark-6011790c.mp3",
+   "sig": "848d944a"
+  },
+  "cc2d2f50": {
+   "who": "spark",
+   "text": "Orange tanks are propellant. Don't shoot those.",
+   "file": "spark-cc2d2f50.mp3",
+   "sig": "a8b65a58"
+  },
+  "a7cb1cb9": {
+   "who": "spark",
+   "text": "Come on, I'm not a dog!",
+   "file": "spark-a7cb1cb9.mp3",
+   "sig": "21fccaf4"
+  },
+  "597c4d43": {
+   "who": "player",
+   "text": "Good boy, SPARK!",
+   "file": "player-597c4d43.mp3",
+   "sig": "b744dbf7"
+  },
+  "751f75cf": {
+   "who": "player",
+   "text": "No. You're way better than that.",
+   "file": "player-751f75cf.mp3",
+   "sig": "3c960cba"
+  },
+  "ae0a530c": {
+   "who": "spark",
+   "text": "Amber door, command dais. Back to the atrium.",
+   "file": "spark-ae0a530c.mp3",
+   "sig": "afeff848"
   }
  }
 }

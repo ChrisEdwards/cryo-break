@@ -12,6 +12,7 @@ export type SfxName =
   | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
   | 'arc_crackle' | 'tube_zap' | 'drip' | 'steam_burst' | 'pod_hiss' | 'terminal_beep' | 'ice_creak' | 'explosion_tail'
   | 'lift_gate' | 'lift_klaxon' | 'lift_start' | 'lift_clack' | 'lift_pass' | 'lift_stop' | 'crane_stall'
+  | 'propellant_vent' | 'propellant_hiss' | 'propellant_ignite' | 'propellant_fireball' | 'propellant_rail' | 'crane_drive' | 'crane_dock'
   | 'nova_fire' | 'nova_bounce' | 'nova_blast' | 'nova_cycle' | 'slag_lob' | 'slag_sizzle' | 'slag_gurgle' | 'slag_freeze'
   | 'torch_ignite' | 'torch_sweep' | 'crawler_skitter' | 'crawler_rivet' | 'hauler_track'
   | 'titan_step' | 'titan_groan' | 'titan_pour' | 'titan_horn' | 'breaker_throw' | 'arc_ignite' | 'furnace_roar' | 'coolant_jet'
@@ -27,6 +28,8 @@ export interface PlayOpts {
   pitch?: number;
   /** skip the critical-health muffle (the heartbeat itself) */
   bypass?: boolean;
+  /** return a stop function for a sound whose source can disappear before its tail ends */
+  interruptible?: boolean;
 }
 
 export type ReverbKind = 'corridor' | 'hall' | 'vault' | 'ward';

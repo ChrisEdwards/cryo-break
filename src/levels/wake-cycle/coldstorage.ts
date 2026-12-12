@@ -7,8 +7,8 @@ import { KEYS } from '../../game/keys';
 import { G_WORLD, RAPIER, type Physics } from '../../game/physics';
 import { cardPickup } from '../../game/pickups';
 import { cyl } from '../../render/models';
-import { T } from '../../tuning';
 import { brakeRime, cabDoors, cabModel, CONSOLE, CONSOLE_YAW, consoleModel, CRANE, dewarModel, DEWARS, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
+import { ColdStorageFX } from './coldstorage-fx';
 
 type State = 'standby' | 'stalling' | 'locked' | 'vented' | 'thawing' | 'ready' | 'running' | 'docked';
 const STATUS: Record<State, [string, string]> = {
@@ -45,6 +45,7 @@ export class ColdStorage {
   private state: State = 'standby';
   private elapsed = 0;
   private atConsole = false;
+  private stalledDrive = false;
   private snowTimer = 0;
   private card: Pickup;
   private securedCard: THREE.Object3D;
@@ -61,9 +62,7 @@ export class ColdStorage {
   private dockGate: THREE.Group;
   private dockBarrier: RAPIER.Collider;
   private vent: RAPIER.Collider;
-  private readonly ray = new THREE.Ray();
-  private readonly shotPoint = new THREE.Vector3();
-  private readonly vapour = new THREE.Box3();
+  private effects: ColdStorageFX;
   private readonly port = new THREE.Vector3(...VALVE);
   private readonly cloud = new THREE.Vector3(31.3, 0.45, -81.2);
   private readonly consoleApproach = new THREE.Vector3(0, 0, -1.5).applyAxisAngle(UP, CONSOLE_YAW).add(new THREE.Vector3(...CONSOLE));
@@ -71,6 +70,7 @@ export class ColdStorage {
 
   constructor(private game: Game) {
     const { mats, physics, scene } = game;
+    this.effects = new ColdStorageFX(game, this.port, this.cloud);
     this.card = game.pickups.find((p) => p.lockedUntil === 'crane_docked')!;
     this.cab = cabModel(mats);
     // The unpowered card is legible behind the glass. Its standard pickup beacon turns on when the cab docks.
@@ -155,7 +155,8 @@ export class ColdStorage {
 
   private draw() {
     const { canvas: c, texture } = this.screen;
-    const [title, note] = STATUS[this.state];
+    const [title, note] = this.state === 'standby' && !this.game.flags.has('cold_clear')
+      ? ['LOCAL INTERLOCK', 'CLEAR SECURITY UNITS TO ENABLE CONTROL'] : STATUS[this.state];
     const alarm = this.state === 'locked' || this.state === 'stalling' || this.state === 'vented';
     const ink = alarm ? '#ffbc7a' : '#9fe8e4';
     c.fillStyle = '#081419'; c.fillRect(0, 0, 768, 384);
@@ -168,7 +169,8 @@ export class ColdStorage {
     c.font = '25px monospace'; c.fillText(note, 35, 205, 698);
     c.strokeStyle = '#41606a'; c.lineWidth = 7; c.beginPath(); c.moveTo(54, 286); c.lineTo(714, 286); c.stroke();
     for (let i = 0; i < 18; i++) { c.fillStyle = '#506a73'; c.fillRect(54 + i * 38.8, 296, 2, i % 17 ? 8 : 16); }
-    c.fillStyle = ink; c.fillRect(this.state === 'docked' ? 686 : 165, 273, 27, 25);
+    const progress = THREE.MathUtils.clamp((this.trolley.position.x - CRANE.home) / (CRANE.dock - CRANE.home), 0, 1);
+    c.fillStyle = ink; c.fillRect(54 + 631 * progress, 273, 27, 25);
     c.font = '23px monospace'; c.fillStyle = '#9fb9c3'; c.fillText('RAIL WEST', 35, 340);
     c.textAlign = 'right'; c.fillText('EAST GANTRY', 733, 340); c.textAlign = 'left';
     texture.needsUpdate = true;
@@ -176,19 +178,44 @@ export class ColdStorage {
 
   describe() {
     return ({
-      standby: 'The amber keycard is in Crane 2. Take the ramp to the console beside the cab dock.',
-      stalling: 'Check the crane console.',
+      standby: this.game.flags.has('cold_clear') ? 'Take the east ramp to the crane console beside the cab dock.' : 'Clear the robots from Cold Storage and locate the amber keycard.',
+      stalling: 'Watch Crane 2 attempt to move.',
       locked: 'Crane 2 is ice-locked. Hit the vent wheel on dewar A-02 under the crane.',
       vented: 'Back off and fire into the vapour under the crane.',
       thawing: 'Let the brakes clear, then return to the console.',
       ready: 'Return to the crane console on the east gantry to dock the cab.',
-      running: 'Take the ramp to the east gantry while Crane 2 docks.',
+      running: 'Stand clear while Crane 2 docks at the east gantry.',
       docked: 'Take the amber keycard from the cab at the east gantry.',
     })[this.state];
   }
 
   private set(state: State) {
     this.state = state; this.elapsed = 0; this.draw();
+  }
+
+  private tryCrane() {
+    const g = this.game, target = this.ice.position.clone().lerp(this.cab.position, 0.38);
+    this.set('stalling');
+    g.hud.objective(null);
+    g.guided(target, [], {
+      id: 'crane-stall', turn: 0.82, hold: 1.42, zoom: 0.075,
+      onStart: () => g.after(0.68, () => {
+        if (this.state !== 'stalling') return;
+        this.stalledDrive = true;
+        this.elapsed = 0;
+        audio.play('crane_stall', { pos: this.ice.position, volume: 1.2 });
+      }),
+      onEnd: () => {
+        if (this.state !== 'stalling') return;
+        this.place(CRANE.home, CRANE.parkY);
+        this.set('locked');
+        g.hud.toast('CRANE 2  ·  BRAKES ICE-LOCKED', 2.5);
+        g.hud.objective(this.port, '#ffb56a', 'VENT A-02');
+        const opts = { priority: 'story' as const, valid: () => this.state === 'locked' && g.zone?.id === 'E' && !g.player.dead };
+        g.say('spark', "It's frozen to its rail. That ice needs heat — a lot of it.", opts);
+        g.say('spark', 'Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud.', opts);
+      },
+    });
   }
 
   private place(x: number, y: number, shake = 0, sway = 0) {
@@ -222,71 +249,44 @@ export class ColdStorage {
     g.physics.owners.delete(this.vent.handle);
     g.physics.world.removeCollider(this.vent, false);
     g.fx.sparkBurst(d.point, n, 16, 0xffcf8f, 8);
-    audio.play('breaker_throw', { pos: this.port });
-    audio.play('steam_burst', { pos: this.port, volume: 0.8 });
+    audio.play('propellant_vent', { pos: this.port, volume: 1.22 });
     g.hud.objective(this.cloud, '#dbecff', 'VAPOUR');
     g.hud.toast('VENT A-02 OPEN  ·  BACK OFF AND IGNITE THE VAPOUR', 4);
+    g.say('halcyon', 'Please do not do that. It will be seen.', { priority: 'urgent', maxWait: 4, valid: () => !g.player.dead && g.zone?.id === 'E' });
   }
 
-  /** The current cloud is sampled along the actual player shot, clipped to its first collision. */
+  /** Only player fire calls this hook. The segment ends at the actual collision, including intervening cover. */
   shot(from: THREE.Vector3, to: THREE.Vector3) {
-    if (this.state !== 'vented' || this.elapsed < 0.35) return;
-    const direction = this.shotPoint.subVectors(to, from);
-    const distance = direction.length();
-    if (distance < 0.0001) return;
-    const h = this.ray.set(from, direction.divideScalar(distance)).intersectBox(this.vapour, this.shotPoint);
-    if (!this.vapour.containsPoint(from) && (!h || h.distanceToSquared(from) > distance * distance)) return;
-    const g = this.game;
+    if (this.state !== 'vented' || this.elapsed < 0.75) return;
+    const at = this.effects.trace(from, to);
+    if (!at) return;
     this.set('thawing');
-    audio.play('nova_blast', { pos: this.cloud });
-    audio.play('steam_burst', { pos: this.ice.position, volume: 0.85 });
-    g.fx.explosion(this.cloud, 0xff8936, 5.0);
-    g.fx.flash(this.cloud, 0xffb161, 320, 23, 0.65);
-    g.fx.shards(this.ice.position, 24, g.fx.iceMat, 0.12, 5, 1.6);
-    g.fx.frostCloud(this.ice.position, 2.3);
-    g.stationHeat.add(T.heat.max, 'fireball');
-    const distanceToPlayer = g.player.eye().distanceTo(this.cloud);
-    if (distanceToPlayer < 4.2) g.player.damage(55 * (1 - distanceToPlayer / 5.5), this.cloud);
-  }
-
-  private vapourTick(dt: number) {
-    const radius = Math.min(3.3, this.elapsed * 2.7);
-    this.vapour.min.set(this.cloud.x - radius, 0, this.cloud.z - radius * 0.78);
-    this.vapour.max.set(this.cloud.x + radius * 0.48, Math.min(1.5, 0.55 + radius * 0.3), this.cloud.z + radius * 0.78);
-    this.snowTimer -= dt;
-    if (this.snowTimer > 0) return;
-    this.snowTimer += 0.052;
-    const { smoke } = this.game.fx;
-    smoke.spawn(this.port, new THREE.Vector3(-2.5, -1.2, 0), WHITE, 0.30, 0.70, 0, 1.5, 0.8, 0.45);
-    for (let i = 0; i < 4; i++) {
-      const p = new THREE.Vector3(this.cloud.x - Math.random() * radius * 0.86, 0.25 + Math.random() * 0.39, this.cloud.z + (Math.random() - 0.5) * radius * 1.42);
-      smoke.spawn(p, new THREE.Vector3(-0.33, 0.04, (Math.random() - 0.5) * 0.65), WHITE, 0.68 + Math.random() * 0.50, 1.25, 0, 0.8, 0.6, 0.35);
-    }
+    this.game.hud.objective(null);
+    this.effects.ignite(at);
   }
 
   update(dt: number) {
     const g = this.game;
     if (!g.started) return;
     const p = g.player.pos;
+    const before = this.elapsed;
     this.elapsed += dt;
+    this.effects.update(dt);
     const a = this.consoleApproach;
     const byConsole = !g.player.dead && Math.abs(p.y - a.y) < 0.65 && Math.hypot(p.x - a.x, p.z - a.z) < 1.35;
-    if (byConsole && !this.atConsole) {
-      if (this.state === 'standby') {
-        this.set('stalling');
-        g.hud.objective(null);
-        audio.play('crane_stall', { pos: this.ice.position });
-        g.hud.toast('CRANE 2  ·  BRAKES ICE-LOCKED', 3);
-      } else if (this.state === 'ready') {
+    if (byConsole) {
+      if (this.state === 'standby' && g.flags.has('cold_clear')) this.tryCrane();
+      if (this.state === 'ready' && !this.atConsole) {
         this.set('running');
         g.hud.objective(null);
-        audio.play('lift_start', { pos: this.ice.position, pitch: 1.5, volume: 0.65 });
+        audio.play('crane_drive', { pos: this.ice.position, volume: 1.05 });
       }
     }
     this.atConsole = byConsole;
 
     switch (this.state) {
       case 'stalling': {
+        if (!this.stalledDrive) break;
         const t = this.elapsed;
         this.place(CRANE.home, CRANE.parkY, Math.sin(t * 74) * 0.035 * Math.sin(Math.PI * Math.min(t, 1)));
         if (t > 0.18 && t < 0.95) {
@@ -298,15 +298,10 @@ export class ColdStorage {
             g.fx.smoke.spawn(dust, new THREE.Vector3(0, -1.6, 0), WHITE, 0.33, 1.0, 0.6, 1.9, 0.4, 0.34);
           }
         }
-        if (t >= 1.15) {
-          this.place(CRANE.home, CRANE.parkY);
-          this.set('locked');
-          g.hud.objective(this.port, '#ffb56a', 'VENT A-02');
-        }
         break;
       }
       case 'vented':
-        this.vapourTick(dt);
+        this.effects.vent(this.elapsed, dt);
         // Reserve cells at the console so a spent magazine cannot strand the campaign.
         if (byConsole && g.weapons.cells < 4 && g.weapons.lanceAmmo === 0) {
           g.weapons.cells = 8;
@@ -315,9 +310,11 @@ export class ColdStorage {
         }
         break;
       case 'thawing':
-        this.ice.scale.y = Math.max(0.05, 1 - this.elapsed / 0.58);
-        if (this.elapsed > 0.65) {
+        if (this.elapsed >= 0.32 && this.ice.visible) {
           this.ice.visible = false;
+          this.effects.rail(this.ice.position);
+        }
+        if (this.elapsed > 0.97) {
           this.set('ready');
           g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE CONSOLE');
         }
@@ -327,8 +324,13 @@ export class ColdStorage {
         const x = THREE.MathUtils.lerp(CRANE.home, CRANE.dock, THREE.MathUtils.smootherstep(t, 0, 3.3));
         const y = THREE.MathUtils.lerp(CRANE.parkY, CRANE.dockY, THREE.MathUtils.smootherstep(t, 3.15, 5.4));
         const swing = 0.066 * Math.sin(t * 3.9) * Math.sin(Math.PI * THREE.MathUtils.clamp(t / 6.3, 0, 1));
+        for (const joint of [36.15, 40.33]) if (this.trolley.position.x < joint && x >= joint) {
+          audio.play('lift_clack', { pos: this.trolley.position, volume: 0.82, pitch: 0.72 });
+        }
         this.place(x, y, 0, swing);
         const open = THREE.MathUtils.smootherstep(t, 5.4, 6.3);
+        if (before < 5.4 && t >= 5.4) audio.play('crane_dock', { pos: this.cab.position });
+        if (Math.floor(before * 10) !== Math.floor(t * 10)) this.draw();
         this.doors.forEach((door, i) => { door.position.z = (i === 0 ? -1 : 1) * (0.41 + 0.47 * open); });
         this.dockGate.position.y = 5 + 2.27 * open;
         if (t >= 6.3) {
@@ -336,7 +338,7 @@ export class ColdStorage {
           g.physics.world.removeCollider(this.cabBarrier, false);
           this.securedCard.visible = false;
           this.set('docked');
-          audio.play('lift_stop', { pos: this.cab.position, volume: 0.56 });
+          audio.play('terminal_beep', { pos: this.consoleMarker, volume: 0.62 });
           g.emit('crane_docked');
         }
         break;
@@ -344,12 +346,18 @@ export class ColdStorage {
     }
   }
 
-  mark() {
+  reveal() {
     if (this.state !== 'standby' || this.card.taken) return;
     const g = this.game;
+    this.draw();
     g.hud.objective(this.card.pos, KEYS.amber.css, 'CRANE 2  ·  AMBER KEYCARD');
+    g.say('spark', 'There — the amber keycard. In the crane cab, up top.', {
+      priority: 'story', valid: () => ['standby', 'stalling', 'locked'].includes(this.state) && g.zone?.id === 'E',
+    });
     g.after(3.5, () => {
       if (this.state === 'standby' && !this.card.taken) g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE CONSOLE');
     });
   }
+
+  dispose() { this.effects.dispose(); }
 }

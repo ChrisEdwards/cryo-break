@@ -1246,6 +1246,7 @@ export class Game {
   dispose(keep: Set<THREE.Material>, keepTex: Set<THREE.Texture>) {
     if (this.disposed) return;
     this.disposed = true; this.timers = [];
+    this.script.dispose?.();
     this.guide.clear(); this.restraint.clear();
     voice.stop();
     audio.setEmitters([], () => 1, () => {});

@@ -76,22 +76,24 @@ The biggest piece of new work. `build.ts` zone E (Cold Storage), `script.ts` `en
 - [x] **5.d** **Orange propellant tanks** (liquid oxygen / liquid hydrogen dewars). Clearly distinct from the existing coolant canisters, and check the orange-red cryo cassettes in this room don't read as the same thing. At least one stands under the crane with a **vent valve** that a wrench hit or a shot knocks open (like the Foundry's breakers). Tank bodies only ping and spark when hit; the vent valve is the one weak point.
 - [x] **5.e** Optional dressing: a −60 °C readout or sign, and a hazard marking stencilled on the tanks (*PROPELLANT*).
 
-The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and its card dock at the east gantry, where the walk-up console faces the cab entrance beside the locking gate. The console, valve, vapour, heat spike and crane motion form a playable first pass so the campaign can continue through this room. The effects pass and scripted beats below carry the remaining presentation work.
+The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and its card dock at the east gantry, where the walk-up console faces the cab entrance beside the locking gate. The console guides the player toward the failed drive, then unlocks the valve. The vapour and fireball live in `coldstorage-fx.ts`. The console tracks carriage travel and the dock stays interlocked until the cab is seated.
 
 **Effects**
-- [ ] **5.f** **Venting:** a hiss and a white vapour cloud that pools low across the ice under the crane and lingers.
-- [ ] **5.g** **Ignition:** shooting into the cloud sets off a fireball. Big, hot and loud; it blows the rail ice off in steam. Damage the player if they're in it (SPARK said "back off"). Should enemy fire ignite it too?
-- [ ] **5.h** **The heat spike:** the fireball pushes the hidden heat (and every HULL ΔT screen) off the scale. This is the heat that is "seen".
-- [ ] **5.i** **The crane runs:** it travels down its rail and lowers the cab to the east gantry; the card is taken from there.
+- [x] **5.f** **Venting:** a hiss and a white vapour cloud that pools low across the ice under the crane and lingers.
+- [x] **5.g** **Ignition:** shooting into the cloud sets off a fireball. Big, hot and loud; it blows the rail ice off in steam. Damage the player if they're in it (SPARK said "back off"). Player fire ignites it. Enemy fire leaves the timing in the player’s hands.
+- [x] **5.h** **The heat spike:** the fireball pushes the hidden heat (and every HULL ΔT screen) off the scale. This is the heat that is "seen".
+- [x] **5.i** **The crane runs:** it travels down its rail and lowers the cab to the east gantry; the card is taken from there.
 
 **Script (the try, fail, solve loop)**
-- [ ] **5.j** On entry: SPARK *"It's minus sixty in here. Watch the ice — and the canisters."* (kept), then *"Orange tanks are propellant. Don't shoot those."*
-- [ ] **5.k** SPARK *"There — the amber keycard. In the crane cab, up top."* plus the objective marker on the cab (replaces today's *"…up on the crane platform. Find a way up."*). Probably after the `coldA` waves, so the puzzle isn't buried in the fight.
-- [ ] **5.l** **Guided moment:** the crane console failing (Part 7, *Guided moments*).
-- [ ] **5.m** SPARK *"It's frozen to its rail. That ice needs heat — a lot of it."* → *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*
-- [ ] **5.n** On the vent opening: HALCYON *"Please do not do that. It will be seen."*
-- [ ] **5.o** On taking the card: Player *"Good boy, SPARK!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* → SPARK *"Amber door, command dais. Back to the atrium."* (replaces today's `onCard('amber')` line).
-- [ ] **5.p** Update `objective()` for each step (find the card, the crane is frozen, vent a tank, light the cloud, take the card).
+- [x] **5.j** On entry: SPARK *"It's minus sixty in here. Watch the ice — and the canisters."* (kept), then *"Orange tanks are propellant. Don't shoot those."*
+- [x] **5.k** SPARK *"There — the amber keycard. In the crane cab, up top."* plus the objective marker on the cab (replaces today's *"…up on the crane platform. Find a way up."*). After the `coldA` waves, so the puzzle isn't buried in the fight.
+- [x] **5.l** **Guided moment:** the crane console failing (Part 7, *Guided moments*).
+- [x] **5.m** SPARK *"It's frozen to its rail. That ice needs heat — a lot of it."* → *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*
+- [x] **5.n** On the vent opening: HALCYON *"Please do not do that. It will be seen."*
+- [x] **5.o** On taking the card: Player *"Good boy, SPARK!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* → SPARK *"Amber door, command dais. Back to the atrium."* (replaces today's `onCard('amber')` line).
+- [x] **5.p** Update `objective()` for each step (find the card, the crane is frozen, vent a tank, light the cloud, take the card).
+
+The pressure release, ignition crack, gas blast, rail fracture and crane drive have separate positional sound layers. All nine new lines are recorded.
 
 ## 6. The walk back and the atrium impact (beats 5–6)
 

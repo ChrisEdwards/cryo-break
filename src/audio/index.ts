@@ -204,7 +204,7 @@ class AudioEngine {
 
   // ------------------------------------------------------------------ SFX
 
-  play(name: SfxName, opts?: PlayOpts): void {
+  play(name: SfxName, opts?: PlayOpts): (() => void) | undefined {
     const ctx = this.ctx;
     if (!this.isReady || !ctx || this.paused) return;
     const def = SFX[name];
@@ -271,7 +271,14 @@ class AudioEngine {
       voice.sources.push(src); voice.end = now + (take.buf.duration - take.offset) / rate + 0.05;
       tail.push(wet);
     } else def.run(voice);
-    this.voices.push({ voice, out, send, tail, end: voice.end });
+    const active = { voice, out, send, tail, end: voice.end };
+    this.voices.push(active);
+    if (opts?.interruptible) return () => {
+      const i = this.voices.indexOf(active);
+      if (i < 0) return;
+      this.voices.splice(i, 1);
+      this.steal(active, ctx.currentTime);
+    };
   }
 
   private steal(v: ActiveVoice, now: number): void {

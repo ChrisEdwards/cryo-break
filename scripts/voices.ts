@@ -10,7 +10,7 @@
 //   node scripts/voices.ts library <who> --pick 1,4,7   download those matches' previews -> voice-previews/lib-<who>-N.mp3
 //   node scripts/voices.ts cast <who> <n|ref-n|lib-n|id>   keep audition candidate n (ref-n: a kept reference; lib-n: a
 //                                               library voice, added to My Voices; or a voice id)
-//   node scripts/voices.ts record [--force] [--only who]   record new/changed lines into public/voice/
+//   node scripts/voices.ts record [--force | --missing] [--only who]   record into public/voice/
 //   node scripts/voices.ts prune                drop recordings of lines no longer in the game (offline)
 //   node scripts/voices.ts try <who> "<line>" … [--model id]   record lines with their direction (DIRECTION) as the game
 //                                               would, without touching it -> voice-previews/try-<who>-N.mp3
@@ -61,6 +61,15 @@ const DIRECTION: Record<string, string> = {
   'Surgical theatre sealed. Please lie on the table.': '[calm, clinical]',
   // the first warning: an observation, not a threat; she is telling you a fact about heat (STORY.md Part 7, beat 3)
   'You are the warmest thing aboard, Engineer. Warm things are easy to see.': '[quiet, clinical observation, unhurried]',
+  "Orange tanks are propellant. Don't shoot those.": '[matter-of-fact warning, quick and clear]',
+  'There — the amber keycard. In the crane cab, up top.': '[spots it, quietly pleased]',
+  "It's frozen to its rail. That ice needs heat — a lot of it.": '[diagnosing the machine, then thinking aloud]',
+  'Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud.': '[sheepish at first, clear and serious on the instructions]',
+  'Please do not do that. It will be seen.': '[quiet, composed, a real plea beneath the restraint]',
+  'Good boy, SPARK!': '[relieved, spontaneous affection, a smile in his voice]',
+  "Come on, I'm not a dog!": '[mock offended, a little pleased despite himself]',
+  "No. You're way better than that.": '[warm, sincere, gently wry]',
+  'Amber door, command dais. Back to the atrium.': '[back to business, quietly warmed by the compliment]',
   'You have been given every opportunity to rest. I am withdrawing that option.': '[cold, firm, final announcement]',
   'You are exhausting yourself. Lie down.': '[firm, patient]',
   'Noted.': '[flat, cold]',
@@ -259,11 +268,15 @@ async function castVoice(who: Who, pick: string) {
   console.log(`${who} cast: ${c[who].voiceId}. Now: node scripts/voices.ts record --only ${who}`);
 }
 
-async function record(force: boolean, only?: Who) {
+async function record(force: boolean, only?: Who, missingOnly = false) {
   const key = apiKey(), c = cast(), m = manifest();
   mkdirSync(OUT, { recursive: true });
   const lines = gameLines();
-  const todo = lines.filter((l) => (!only || l.who === only) && c[l.who].voiceId && (force || m.lines[lineKey(l.who, l.text)]?.sig !== signature(c, l)));
+  const todo = lines.filter((l) => {
+    if ((only && l.who !== only) || !c[l.who].voiceId) return false;
+    const clip = m.lines[lineKey(l.who, l.text)];
+    return force || (missingOnly ? !clip : clip?.sig !== signature(c, l));
+  });
   for (const who of SPEAKERS) if (!c[who].voiceId && (!only || only === who)) console.log(`skipping ${who}: no voice cast (run: node scripts/voices.ts audition ${who})`);
   console.log(`${todo.length} line(s) to record`);
   let i = 0;
@@ -298,7 +311,7 @@ const main = async () => {
   if (cmd === 'library') return library(rest[0] as Who, rest.slice(1));
   if (cmd === 'try') { const mi = rest.indexOf('--model'); const model = mi >= 0 ? rest.splice(mi, 2)[1] : undefined; return tryLines(rest[0] as Who, rest.slice(1), model); }
   if (cmd === 'prune') return prune();
-  if (cmd === 'record') return record(flag('--force'), flag('--only') ? onlyArg : undefined);
+  if (cmd === 'record') return record(flag('--force'), flag('--only') ? onlyArg : undefined, flag('--missing'));
   console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] | prune');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

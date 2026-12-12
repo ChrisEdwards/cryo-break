@@ -49,6 +49,8 @@ export interface LevelDef {
 export interface LevelScript {
   /** after the level's entities exist, before the first frame (build set-piece props: the core array, the lift car) */
   init?(): void;
+  /** release level-owned resources outside the scene, such as a running positional loop */
+  dispose?(): void;
   /** the player has clicked start: cold open, arrival, opening lines, music */
   start?(): void;
   /** every frame while playing. dt = game time (slowed by slow-mo), real = wall-clock seconds */

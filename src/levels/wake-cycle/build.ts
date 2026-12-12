@@ -337,7 +337,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.wallpack(46.98, 8, -80, Math.PI / 2, { intensity: 12, dist: 10 });
   b.flood([35, 9.2, -93.5], [0, -0.75, 0.66], { mount: saw(35, -93.5), color: LIGHT.halogen, intensity: 110, angle: 0.25, len: 6, beam: 0.12 });
   D.triggers.push({ id: 'enter_E', min: [22, 0, -94], max: [47, 10, -68], once: true });
-  D.waves.push({ id: 'coldA', trigger: 'enter_E', waves: [
+  D.waves.push({ id: 'coldA', trigger: 'enter_E', onDone: 'cold_clear', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
     [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [30, 6, -90] }, { type: 'wasp', pos: [30, 6, -72] }],
   ] });

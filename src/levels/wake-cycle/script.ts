@@ -48,6 +48,8 @@ export class WakeCycle implements LevelScript {
     this.coldStorage = new ColdStorage(this.g);
   }
 
+  dispose() { this.coldStorage.dispose(); }
+
   start() {
     const g = this.g;
     g.hud.setFrost(0.3); // the visor's edges are iced; the real frost is on the pod window in front of you
@@ -104,9 +106,11 @@ export class WakeCycle implements LevelScript {
     if (id === 'theatre') g.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
     if (id === 'theatre_done') g.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !g.cards.has('cyan') });
     if (id === 'enter_E') {
-      g.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.", { maxWait: 10 });
-      g.after(3, () => this.coldStorage.mark());
+      const inStorage = () => g.zone?.id === 'E' && !g.player.dead;
+      g.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.", { priority: 'story', valid: inStorage });
+      g.say('spark', "Orange tanks are propellant. Don't shoot those.", { priority: 'story', valid: inStorage });
     }
+    if (id === 'cold_clear') this.coldStorage.reveal();
     // the purge only starts once you're carrying the amber card out of the atrium; the lift only once it's over
     if (id === 'lockdown') { if (!g.cards.has('amber')) return false; this.startLockdown(); }
     if (id === 'purge_done') { g.flags.delete('lockdown_active'); audio.play('door_open'); g.hud.toast('LOCKDOWN LIFTED', 2); }
@@ -182,7 +186,13 @@ export class WakeCycle implements LevelScript {
   onCard(card: Card) {
     const g = this.g;
     if (card === 'cyan') g.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.', { priority: 'story', valid: () => !g.doorOpened('cyan') });
-    else { g.say('spark', 'Amber keycard. The amber door on the command dais is the Spire Lift. Back to the atrium.', { priority: 'story', valid: () => !g.flags.has('lockdown') && !this.lift.riding }); g.flags.add('has_amber'); }
+    else {
+      g.flags.add('has_amber');
+      g.say('player', 'Good boy, SPARK!', { priority: 'story', group: 'amber-card' });
+      g.say('spark', "Come on, I'm not a dog!", { priority: 'story', group: 'amber-card' });
+      g.say('player', "No. You're way better than that.", { priority: 'story', group: 'amber-card' });
+      g.say('spark', 'Amber door, command dais. Back to the atrium.', { priority: 'story', group: 'amber-card' });
+    }
   }
 
   onWeapon(id: WeaponId) {

@@ -506,3 +506,11 @@ export function impact(g: Game, o: ImpactOpts): Impact {
   const i = new Impact(g, sys, o); sys.impacts.push(i); i.start();
   return i;
 }
+
+/** A local blast can jolt the pendants without the station-wide impact sequence. */
+export function joltFixture(g: Game, lamp: Lamp, dx: number, dz: number, angle: number) {
+  if (!lamp.hang) return;
+  const sway = g.system('impact', () => new ImpactSystem(g)).sway(lamp);
+  const speed = sway.joltFor(angle);
+  sway.jolt(dx * speed, dz * speed);
+}

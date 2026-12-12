@@ -1147,6 +1147,74 @@ export const SFX: Record<SfxName, SfxDef> = {
       ring(v, 0.99, 280, 0.66, 0.15, 0.6);
     },
   },
+  propellant_vent: {
+    gain: 0.92, precise: true, slap: 0.28,
+    run: (v) => {
+      click(v, 0, 0.82, 3200); ring(v, 0.006, 680, 0.37, 0.23, 0.55);
+      thump(v, 0.01, 165, 68, 0.23, 0.42, 0.5);
+      v.noise({ t: 0.025, dur: 0.53, g: 0.85, a: 0.003, kind: 'pink', filter: bp([3300, 1150], 0.9), wet: 0.55 });
+      vent(v, 0.045, 0.76, 0.68, 0.42, 0.012);
+    },
+  },
+  propellant_hiss: {
+    gain: 0.67, precise: true,
+    run: (v) => {
+      v.noise({ dur: 6.5, a: 0.11, rel: 0.23, g: 0.32, kind: 'pink', filter: bp([3400, 2100], 0.8), wet: 0.44 });
+      v.noise({ dur: 6.45, a: 0.13, rel: 0.22, g: 0.24, filter: [hp(3900), lp(9700)], wet: 0.30 });
+      v.tone({ f: [685, 610], dur: 6.36, a: 0.24, rel: 0.2, g: 0.032, type: 'triangle', wet: 0.45, vib: { rate: 16, depth: 0.024 } });
+    },
+  },
+  propellant_ignite: {
+    gain: 1.0, precise: true, slap: 0.35,
+    run: (v) => {
+      v.noise({ dur: 0.072, g: 0.91, a: 0.001, filter: [hp(950), lp(8300)], wet: 0.37 });
+      whoosh(v, 0.021, 0.23, 0.68, 2750, 460, 0.46);
+      thump(v, 0.008, 196, 86, 0.17, 0.32, 0.25);
+    },
+  },
+  propellant_fireball: {
+    gain: 1.12, precise: true, slap: 0.84,
+    run: (v) => {
+      // An air crack, a slower heavy compression wave, the expanding burn and a long room return.
+      v.noise({ dur: 0.093, g: 0.93, a: 0.001, filter: [hp(570), lp(10300)], wet: 0.42 });
+      thump(v, 0.006, 103, 31, 0.85, 1.14, 0.34);
+      thump(v, 0.044, 63, 29, 1.14, 0.72, 0.51);
+      v.noise({ t: 0.02, dur: 0.89, g: 0.85, a: 0.013, kind: 'brown', filter: lp([590, 94]), wet: 0.60 });
+      v.noise({ t: 0.064, dur: 0.94, g: 0.67, a: 0.12, kind: 'pink', filter: bp([1090, 330], 0.65), wet: 0.60 });
+      whoosh(v, 0.11, 0.62, 0.43, 2200, 590, 0.72);
+      v.noise({ t: 0.28, dur: 3.0, g: 0.47, a: 0.22, kind: 'brown', filter: lp([440, 82]), wet: 0.94 });
+    },
+  },
+  propellant_rail: {
+    gain: 0.95, precise: true, slap: 0.51,
+    run: (v) => {
+      thump(v, 0, 143, 47, 0.56, 0.79, 0.72);
+      ring(v, 0.008, 173, 2.05, 0.31, 0.83);
+      ring(v, 0.063, 323, 1.1, 0.18, 0.83);
+      glassCascade(v, 0.021, 17, 0.46, 0.48);
+      vent(v, 0.071, 1.51, 0.80, 0.70, 0.073);
+      debris(v, 0.24, 22, 1.85, 0.18, 0.81);
+    },
+  },
+  crane_drive: {
+    gain: 0.86, precise: true, slap: 0.25,
+    run: (v) => {
+      thump(v, 0, 100, 45, 0.35, 0.68, 0.5);
+      v.tone({ t: 0.04, f: [29, 47], dur: 5.48, a: 0.4, rel: 0.77, g: 0.33, type: 'sawtooth', filter: lp(280), wet: 0.48 });
+      v.tone({ t: 0.12, f: [310, 680], dur: 3.17, a: 0.35, rel: 0.56, g: 0.081, type: 'triangle', wet: 0.55, vib: { rate: 23, depth: 0.014 } });
+      v.tone({ t: 3.24, f: [585, 209], dur: 2.0, a: 0.2, rel: 0.47, g: 0.092, type: 'sawtooth', filter: lp(1050), wet: 0.51 });
+    },
+  },
+  crane_dock: {
+    gain: 0.88, precise: true, slap: 0.42,
+    run: (v) => {
+      thump(v, 0, 83, 39, 0.46, 0.70, 0.57);
+      ring(v, 0.018, 242, 0.74, 0.24, 0.65);
+      vent(v, 0.11, 0.57, 0.29);
+      debris(v, 0.1, 8, 0.47, 0.12, 0.44);
+      click(v, 0.52, 0.66, 2400); ring(v, 0.54, 390, 0.4, 0.12);
+    },
+  },
   explosion_tail: {
     gain: 0.6,
     run: (v) => { v.noise({ dur: 3.5, a: 0.3, g: 0.25, kind: 'brown', filter: lp([500, 80]), wet: 1 }); },
