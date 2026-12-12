@@ -52,7 +52,7 @@ const DIRECTION: Record<string, string> = {
   '…Yeah. I hear you.': '[hoarse, rasping, weak]',
   "…Who's 'Engineer'?": '[hoarse, confused]',
   "Engineer? Engineer, can you hear me? Your pod's coolant has failed.": '[urgent, close to the mic]',
-  'You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.': '[warmly emphatic at first, then gently reassuring]',
+  'You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.': '[bright, with sudden recognition]',
   'Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits.': '[quick, clear coaching over the radio]',
   'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.': '[calm, measured announcement]',
   'Hold still, Engineer. This will not hurt.': '[calm, clinical reassurance]',
@@ -103,7 +103,13 @@ const IN_GAME: Record<Who, string> = {
   player: 'highpass=f=60,lowshelf=f=200:g=4.5,equalizer=f=3500:t=q:w=0.8:g=-1.5',
 };
 /** subtitle text -> what the voice should actually say */
-const SPOKEN: [RegExp, string][] = [[/\bWASD\b/g, 'W-A-S-D'], [/\bSHIFT\b/g, 'Shift'], [/Med-Deck/g, 'Med Deck'], [/…/g, '...']];
+const SPOKEN: [RegExp, string][] = [
+  [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
+  [/\bWASD\b/g, 'W-A-S-D'],
+  [/\bSHIFT\b/g, 'Shift'],
+  [/Med-Deck/g, 'Med Deck'],
+  [/…/g, '...'],
+];
 
 function apiKey(): string {
   const env = process.env.ELEVENLABS_API_KEY;
