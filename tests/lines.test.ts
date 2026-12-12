@@ -56,4 +56,19 @@ describe('voice line extraction', () => {
       expect(live.has(k)).toBe(true);
     }
   });
+
+  it('ships recordings for all live opening, finale and Engineer lines', () => {
+    const manifest = Object.values(manifests)[0]!.lines;
+    const lines = uniqueLines(sources.flatMap(extractLines));
+    const finale = [
+      'You were always my most difficult patient.',
+      'Shutters are opening. The lift — go!',
+      'Up we go. Get you to the transmitter, call Earth — and everybody goes home.',
+      'There is no one to call, Engineer.',
+    ];
+    for (const title of finale) expect(lines.some((line) => line.text === title)).toBe(true);
+    for (const { who, text } of lines.filter((line) => line.who === 'player' || finale.includes(line.text))) {
+      expect(manifest[lineKey(who, text)]?.file, text).toBeDefined();
+    }
+  });
 });

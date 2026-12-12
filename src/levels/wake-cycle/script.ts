@@ -9,7 +9,7 @@ import type { Card, V3, Zone } from '../../game/level';
 import type { WeaponId } from '../../game/weapons';
 import type { CueId } from '../../audio/score';
 import type { LevelScript } from '../types';
-import { SpireLift } from './spirelift';
+import { PRIME_FAREWELL, SpireLift } from './spirelift';
 import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
 import { CoreArray } from './corearray';
@@ -98,7 +98,7 @@ export class WakeCycle implements LevelScript {
     }
     if (id === 'enter_D') g.say('spark', 'Med-Deck. Their shields only cover the front — get around them.', { maxWait: 10 });
     if (id === 'atrium_clear') this.firstWarning();
-    if (id === 'theatre') g.say('halcyon', 'Surgical theatre sealed. Please lie on the table.');
+    if (id === 'theatre') g.say('halcyon', 'Surgical theatre sealed. Please lie on the table.', { valid: () => !g.flags.has('theatre_done') });
     if (id === 'theatre_done') g.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !g.cards.has('cyan') });
     if (id === 'enter_E') {
       const inStorage = () => g.zone?.id === 'E' && !g.player.dead;
@@ -141,12 +141,13 @@ export class WakeCycle implements LevelScript {
     g.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !g.weapons.owned.has('wrench'), maxWait: Infinity });
   }
 
-  onRespawn() { this.atrium.respawn(); }
+  onRespawn() { this.atrium.respawn(); this.lift.reseat(); }
 
   private startExit() {
     const g = this.g;
     g.stats.end = g.time.now;
     g.restraint.hold('lift', ['act']); // aboard the lift you can still walk the car and look around
+    g.hud.objective(null);
     this.lift.start();
   }
 
@@ -161,11 +162,18 @@ export class WakeCycle implements LevelScript {
     if (!g.flags.has('awake')) return 'Break the glass of your pod.';
     if (!g.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
     if (this.atrium.revealing) return 'An impact sealed the atrium. Check the sleeper board.';
-    if (g.flags.has('lockdown_active')) return 'Survive the coolant purge. Destroy every robot in the atrium.';
+    if (g.flags.has('lockdown_active')) {
+      if (g.enemies.some((e) => e.type === 'prime' && !e.dead)) return 'Destroy Bulwark Prime. Strip its shield segments to expose the chassis.';
+      return 'Survive the coolant purge. Destroy every robot in the atrium.';
+    }
+    if (this.lift.active) return this.lift.climbing ? 'Spire Lift ascending toward Deck 3 · Hydroponics.' : 'Stay aboard the Spire Lift while the gate closes.';
     if (g.flags.has('purge_done')) return 'The amber door on the command dais is open. Take the Spire Lift.';
     if (g.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
     if (g.flags.has('zone:E')) return this.coldStorage.describe();
     if (g.cards.has('cyan')) return 'Use the blue keycard on the blue door, east side of the atrium. Find the amber keycard in Cold Storage.';
+    if (g.flags.has('theatre_done')) return 'Take the blue keycard from the scanner cradle in the surgical theatre.';
+    if (g.flags.has('theatre')) return 'Clear the surgical theatre to release the blue keycard.';
+    if (g.flags.has('zone:D')) return 'Find the surgical theatre beyond the Med-Deck ward.';
     if (g.flags.has('zone:C')) return 'Search the Med-Deck, west of the atrium, for a way into the locked doors.';
     return 'Follow the corridor to the Grand Atrium.';
   }
@@ -230,9 +238,10 @@ export class WakeCycle implements LevelScript {
     for (const l of g.lamps) if (l.mesh && l.on && l.pos.distanceTo(c) < 40) g.after(0.2, () => g.breakLamp(l, null));
     g.fx.addTrauma(1); audio.play('cryo_break', { pos: c }); audio.play('explosion', { pos: c }); audio.play('explosion_tail', { pos: c }); audio.duck(-10, 2);
     g.hud.boss('');
-    this.coreArray.dim = true; audio.setMusicCue('aftermath');
+    this.coreArray.standby(); audio.setMusicCue('aftermath');
     g.dialogue.flush('story');
-    g.say('halcyon', 'Noted.', { after: 2.2 });
-    g.say('spark', 'Shutters are opening. The lift — go!', { after: 2.2, priority: 'story', valid: () => !this.lift.riding });
+    const farewell = { after: 2.2, priority: 'story' as const, group: PRIME_FAREWELL };
+    g.say('halcyon', 'You were always my most difficult patient.', { ...farewell, cue: false });
+    g.say('spark', 'Shutters are opening. The lift — go!', { ...farewell, valid: () => !this.lift.active });
   }
 }

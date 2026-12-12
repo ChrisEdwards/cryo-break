@@ -9,8 +9,11 @@ import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay, DECK } from './podbay';
 import { buildCraneBay, CRANE } from './coldstorage-props';
 
-/** the Spire Lift shaft: car rests at y0, closed landings it passes, the open foundry landing it climbs to, the cap */
-export const SPIRE = { x: 0, z: -105, y0: 1.2, landings: [9.2, 17.2, 25.2], foundry: 33.2, top: 41, labels: ['DECK 3 · HABITATION', 'DECK 4 · HYDROPONICS', 'DECK 5 · ARCHIVE — SEALED'] };
+/** The Deck 2 loading sill and the single landing above it. */
+export const SPIRE = {
+  x: 0, z: -105, y0: 1.2, landing: 14.8, top: 22.6, south: -102,
+  deck: 3, destination: 'HYDROPONICS', growLight: 0x92e9c5,
+};
 
 export function buildLevel1(b: LevelBuilder) {
   const D = b.data;
@@ -354,11 +357,9 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(44, 2.4, -63.02, 0, { intensity: 7, dist: 5, flicker: 'faulty' });
 
   // ---------------- G. SPIRE LIFT ----------------
-  // A freight shaft, not a room. The floor is the lift car (game/spirelift.ts), and when it goes, it really climbs:
-  // past sealed landings, a ladder, guide-rail brackets and the descending counterweight, up to the foundry's glow.
-  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, 1.2, -108], max: [3, 6.2, -102], reverb: 'corridor', fog: 0x1a120a, fogDensity: 0.03, checkpoint: [0, 1.2, -104], yaw: 0, exposure: 1.05, sky: 0xffc890, ground: 0x201408, amb: 0.4 });
+  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, SPIRE.y0, -108], max: [3, SPIRE.top, SPIRE.south], reverb: 'corridor', fog: 0x131e22, fogDensity: 0.026, checkpoint: [0, SPIRE.y0, -104], yaw: 0, exposure: 1.05, sky: 0xa8c2d3, ground: 0x221a14, amb: 0.42 });
   {
-    const { y0, top, foundry, landings } = SPIRE, T = WALL_T;
+    const { y0, top, landing, south, growLight } = SPIRE, T = WALL_T;
     // the car rests on the pit sill: this collider is what you stand on before the car is built / under it at the bottom
     b.physics_box([0, y0 - 0.25, -105], [3, 0.25, 3]);
     // east / west walls (full height)
@@ -369,9 +370,10 @@ export function buildLevel1(b: LevelBuilder) {
     b.box([-1.4, y0 - T, -109.4], [1.4, top + T, -108.9], 'concrete');
     b.box([-1.9, y0 - T, -109.4], [-1.4, top + T, -108.5], 'concrete'); b.box([1.4, y0 - T, -109.4], [1.9, top + T, -108.5], 'concrete');
     for (const x of [-1.15, 1.15]) b.box([x - 0.06, y0, -108.9], [x + 0.06, top, -108.75], 'steel', false); // counterweight guides
-    // south wall: the entrance at the bottom, the foundry landing near the top, closed landings between
-    b.box([-3, y0 - T, -102], [-1.5, top + T, -102 + T], 'concrete'); b.box([1.5, y0 - T, -102], [3, top + T, -102 + T], 'concrete');
-    b.box([-1.5, y0 + 3.5, -102], [1.5, foundry, -102 + T], 'concrete'); b.box([-1.5, foundry + 3.5, -102], [1.5, top + T, -102 + T], 'concrete');
+    // One lift entrance and one recessed plant-deck shutter, with a continuous shear wall between them.
+    b.box([-3, y0 - T, south], [-1.5, top + T, south + T], 'concrete'); b.box([1.5, y0 - T, south], [3, top + T, south + T], 'concrete');
+    b.box([-1.5, y0 + 3.5, south], [1.5, landing, south + T], 'concrete');
+    b.box([-1.5, landing + 3.5, south], [1.5, top + T, south + T], 'concrete');
     // the cap: hoist beams, the sheave, and the motor room slab
     b.box([-3, top, -108], [3, top + T, -102], 'concrete');
     for (const z of [-106.2, -103.8]) b.box([-3, top - 0.45, z - 0.15], [3, top, z + 0.15], 'hullDark', false);
@@ -390,10 +392,9 @@ export function buildLevel1(b: LevelBuilder) {
       for (const sx of [-1, 1]) b.box([Math.min(sx * 3, sx * 2.97), y - 0.06, -108], [Math.max(sx * 3, sx * 2.97), y + 0.06, -102], 'hullDark', false);
       b.box([-3, y - 0.06, -108], [-1.4, y + 0.06, -107.97], 'hullDark', false); b.box([1.4, y - 0.06, -108], [3, y + 0.06, -107.97], 'hullDark', false);
     }
-    // maintenance ladder up the east wall by the landings: rails and a rung every 30 cm
+    // Maintenance ladder on the east wall and conduit on the west.
     b.box([2.8, y0, -103.45], [3, top, -103.4], 'steel', false); b.box([2.8, y0, -102.9], [3, top, -102.85], 'steel', false);
     for (let y = y0 + 0.3; y < top; y += 0.3) b.geo('steel', at(cyl(0.016, 0.6, 6), 2.83, y, -103.15, Math.PI / 2));
-    // conduit up the west wall with a junction box every 5 m, and caged shaft lights in the corners
     b.geo('pipe', at(cyl(0.045, top - y0, 8), -2.92, (y0 + top) / 2, -103));
     for (let y = y0 + 4; y < top; y += 5) b.box([-3, y - 0.18, -103.18], [-2.8, y + 0.18, -102.82], 'hullDark', false);
     for (let y = y0 + 6, i = 0; y < top - 1; y += 6, i++) {
@@ -401,23 +402,28 @@ export function buildLevel1(b: LevelBuilder) {
       b.box([Math.min(sx * 3, sx * 2.9), y - 0.1, -107.7], [Math.max(sx * 3, sx * 2.9), y + 0.1, -107.4], 'steel', false);
       b.strip([Math.min(sx * 2.9, sx * 2.86), y - 0.06, -107.64], [Math.max(sx * 2.9, sx * 2.86), y + 0.06, -107.46], LIGHT.sodium, 2.2);
     }
-    // landings the car passes: closed doors in steel frames, a hazard sill, a work-light
-    for (const ly of landings) {
-      b.box([-1.75, ly, -102.12], [-1.5, ly + 3.5, -102], 'steel', false); b.box([1.5, ly, -102.12], [1.75, ly + 3.5, -102], 'steel', false);
-      b.box([-1.75, ly + 3.5, -102.12], [1.75, ly + 3.75, -102], 'steel', false);
-      b.box([-1.5, ly, -102.06], [-0.01, ly + 3.5, -102], 'hullDark', false); b.box([0.01, ly, -102.06], [1.5, ly + 3.5, -102], 'hullDark', false);
-      b.box([-1.75, ly - 0.25, -102.3], [1.75, ly, -102], 'hazard', false);
-      b.bulb(-2.4, ly + 2.8, -102, 0, { color: LIGHT.sodium, intensity: 6, dist: 7, flicker: ly > 20 ? 'faulty' : 'hum' });
+    // The plant deck's pressure shutter sits behind its dock sill, with separate guide channels and a wet-service manifold.
+    b.box([-1.5, landing - 0.26, south - 0.44], [1.5, landing, south + 0.53], 'grate');
+    b.box([-1.5, landing, south + 0.41], [1.5, landing + 3.5, south + 0.63], 'hullDark');
+    b.box([-1.46, landing + 0.026, south - 0.43], [1.46, landing + 0.042, south - 0.25], 'hazard', false);
+    for (const side of [-1, 1]) {
+      const a = side * 1.52, j = side * 1.79;
+      b.geo('gunmetal', at(cbox(0.34, 3.68, 0.50, 0.065), a, landing + 1.73, south + 0.05));
+      b.geo('steel', at(cbox(0.20, 3.23, 0.22, 0.032), j, landing + 1.67, south - 0.12));
+      b.strip([j - 0.026, landing + 0.28, south - 0.25], [j + 0.026, landing + 3.17, south - 0.23], growLight, 2.45);
+      for (let i = 0; i < 5; i++) {
+        const y = landing + 0.45 + i * 0.56, x = side * 0.75;
+        b.geo(i % 2 ? 'steel' : 'gunmetal', at(cbox(1.39, 0.15, 0.12, 0.023), x, y, south + 0.34, 0, 0, side * 0.10));
+      }
+      const x = side * 2.42;
+      b.pipe([x, landing - 3.0, south - 0.17], [x, landing + 4.2, south - 0.17], 0.072, 'paintTeal');
+      b.geo('steel', at(cyl(0.115, 0.31, 12), x, landing + 0.45, south - 0.17));
+      b.geo('gunmetal', at(cbox(0.48, 0.55, 0.34, 0.045), x, landing + 2.55, south - 0.03));
     }
-    // the foundry landing is open: a vestibule full of furnace light, and the loader waiting in it
-    b.box([-1.5, foundry - 0.3, -102.5], [1.5, foundry, -98.5], 'grate'); b.box([-1.5, foundry + 3.5, -102], [1.5, foundry + 3.8, -98.5], 'hullDark');
-    for (const sx of [-1, 1]) b.box([Math.min(sx * 1.5, sx * 2), foundry - 0.3, -102], [Math.max(sx * 1.5, sx * 2), foundry + 3.8, -98.5], 'hullDark');
-    b.strip([-1.5, foundry, -98.6], [1.5, foundry + 3.5, -98.5], 0xff6a20, 2.6);
-    b.box([-1.2, foundry, -100.1], [0.6, foundry + 2.6, -99.0], 'hullDark', false);            // the loader's hull, in silhouette
-    b.box([-0.3, foundry + 1.7, -101.3], [0.25, foundry + 2.1, -99.6], 'hullDark', false);       // its arm, reaching for the shaft
-    b.box([-0.45, foundry + 1.2, -101.5], [0.4, foundry + 1.75, -101.25], 'hullDark', false);    // the claw
-    b.box([-1.5, foundry - 0.12, -102.5], [1.5, foundry + 0.006, -102.2], 'hazard', false);
-    b.lamp([0, foundry + 1.8, -101.0], 0xff7a30, 26, 16, { flicker: 'breathe', seed: 3 });
+    b.geo('gunmetal', at(cbox(3.68, 0.43, 0.50, 0.075), 0, landing + 3.51, south - 0.10));
+    b.geo('hullDark', at(cbox(3.60, 0.72, 0.27, 0.048), 0, landing - 0.62, south - 0.10));
+    b.strip([-1.45, landing - 0.98, south - 0.253], [1.45, landing - 0.94, south - 0.235], growLight, 1.8);
+    b.lamp([0, landing - 0.8, south - 0.77], growLight, 23, 12, { flicker: 'hum', seed: 3 });
     // the whole car floor inside the gate line (the car spans z -107.5..-102.5; the gate is at -102.5)
     D.triggers.push({ id: 'exit', min: [-2.6, y0 - 0.3, -107.6], max: [2.6, y0 + 5, -102.85], once: true });
   }

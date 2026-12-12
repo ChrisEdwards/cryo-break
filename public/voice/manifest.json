@@ -162,18 +162,6 @@
    "file": "spark-3b9e8bd7.mp3",
    "sig": "fe60d8f8"
   },
-  "b630cad8": {
-   "who": "spark",
-   "text": "Gate's down. Hold on to something — it's a long way up.",
-   "file": "spark-b630cad8.mp3",
-   "sig": "52b1f47a"
-  },
-  "a989ca06": {
-   "who": "spark",
-   "text": "…That's the foundry loader. We're not equipped for that. Yet.",
-   "file": "spark-a989ca06.mp3",
-   "sig": "6a45351f"
-  },
   "2fea82ab": {
    "who": "spark",
    "text": "It's venting — switch weapons while it cools.",
@@ -191,12 +179,6 @@
    "text": "Hold still, Engineer. This will not hurt.",
    "file": "halcyon-30aaf0c3.mp3",
    "sig": "14713621"
-  },
-  "028baf23": {
-   "who": "halcyon",
-   "text": "Noted.",
-   "file": "halcyon-028baf23.mp3",
-   "sig": "c07b076c"
   },
   "0ea8b545": {
    "who": "halcyon",
@@ -227,12 +209,6 @@
    "text": "You have been given every opportunity to rest. I am withdrawing that option.",
    "file": "halcyon-fdead1d3.mp3",
    "sig": "64f89448"
-  },
-  "3e1a4280": {
-   "who": "halcyon",
-   "text": "Nothing up there but furnaces and cold. Come back down when you are tired.",
-   "file": "halcyon-3e1a4280.mp3",
-   "sig": "97551d27"
   },
   "48c63a3a": {
    "who": "player",
@@ -347,6 +323,24 @@
    "text": "The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people.",
    "file": "spark-ec23c464.mp3",
    "sig": "3ae3e67b"
+  },
+  "31ea816a": {
+   "who": "halcyon",
+   "text": "There is no one to call, Engineer.",
+   "file": "halcyon-31ea816a.mp3",
+   "sig": "753f1487"
+  },
+  "80b61836": {
+   "who": "halcyon",
+   "text": "You were always my most difficult patient.",
+   "file": "halcyon-80b61836.mp3",
+   "sig": "568062f1"
+  },
+  "6337df82": {
+   "who": "spark",
+   "text": "Up we go. Get you to the transmitter, call Earth — and everybody goes home.",
+   "file": "spark-6337df82.mp3",
+   "sig": "d8732575"
   }
  }
 }
