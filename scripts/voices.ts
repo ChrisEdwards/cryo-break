@@ -65,7 +65,7 @@ const DIRECTION: Record<string, string> = {
   "It's frozen to its rail. That ice needs heat — a lot of it.": '[diagnosing the machine, then thinking aloud]',
   'Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud.': '[sheepish at first, clear and serious on the instructions]',
   'Please do not do that. It will be seen.': '[quiet, measured plea]',
-  'Yeah, it worked! Good boy, Spark!': '[excited, genuinely delighted]',
+  'Yeah, it worked! Good boy, Spark!': '[low, gravelly, relieved, with a grin]',
   "Come on, I'm not a dog!": '[mock offended, a little pleased despite himself]',
   "No. You're way better than that.": '[warm, sincere, gently wry]',
   'Amber door, command dais. Back to the atrium.': '[back to business, quietly warmed by the compliment]',
