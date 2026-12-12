@@ -327,7 +327,6 @@ export class Weapons {
     }
     if (!input.fire && this.held > 0 && this.swing < 0 && this.cooldown <= 0) {
       const charged = this.charge >= 1;
-      if (charged) this.g.flags.add('did_charge');
       this.held = 0;
       if (this.charge > 0 && !charged) { this.charge = 0; return; }
       this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;

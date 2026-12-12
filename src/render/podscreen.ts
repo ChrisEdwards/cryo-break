@@ -24,6 +24,7 @@ export class PodState {
   phase: PodPhase = 'fault';
   /** thaw progress 0..1 (the bar; the vitals follow it) */
   thaw = 0;
+  restraintsReleased = false;
   /** world time of the last strain against the restraints (MOTION DETECTED flashes after it) */
   strainAt = -1e9;
   /** the event log, newest last: [station seconds, text] */
@@ -110,7 +111,8 @@ export class PodFeed extends Feed {
       x.font = `bold 20px ${FONT}`; x.fillStyle = C.bright; x.fillText('CANOPY INTEGRITY LOST · UNIT VACANT', 16, 106);
     } else if (s.phase === 'complete') {
       x.font = `bold 44px ${FONT}`; x.fillStyle = C.green; x.fillText('THAW COMPLETE', 16, 72);
-      x.font = `bold 18px ${FONT}`; x.fillStyle = C.text; x.fillText('OCCUPANT VITALS STABLE · RESTRAINTS RELEASED', 16, 106);
+      x.font = `bold 18px ${FONT}`; x.fillStyle = C.text;
+      x.fillText(s.restraintsReleased ? 'OCCUPANT VITALS STABLE · RESTRAINTS RELEASED' : 'OCCUPANT VITALS STABLE · RESTRAINTS ENGAGED', 16, 106);
     } else {
       x.font = `bold 30px ${FONT}`; x.fillStyle = blink ? C.red : '#8a2a2a'; x.fillText('COOLANT FAULT', 16, 64);
       this.chip('LOOP B', C.red, this.W - 16, 64, blink);

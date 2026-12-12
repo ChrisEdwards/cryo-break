@@ -145,8 +145,8 @@ export const T = {
     firstLine: 2.4, // s after the fade starts before SPARK's first words
     thawFor: 26, // s for the unit's thaw bar to creep to 96% while the lines play (the last line finishes it)
     minHeld: 9, // s the thaw holds you at least, however fast the lines run
-    riseDelay: 0.7, // s from THAW COMPLETE to the rams taking the weight
-    riseFor: 3.3, // s for the capsule to swing upright
+    riseDelay: 1.7, // s from THAW COMPLETE to the rams taking the weight, under SPARK's instructions
+    riseFor: 5.2, // s for the capsule to swing upright as SPARK explains the thermal shock
     releaseAfter: 0.55, // s after it locks before the lap bar lets go
   },
   podScreen: {

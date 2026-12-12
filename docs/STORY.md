@@ -212,7 +212,7 @@ Where the game takes the camera, letterboxed and skippable (Part 5), because the
 - **The ending:** your family's pods, and lying down in yours.
 
 ### Level 1 — WAKE CYCLE: the script **[locked unless marked]** **[implemented — Level 1]**
-Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lines (wrench, charge, Pulse Repeater, dash, canisters, frozen tips) are all kept: they're already SPARK teaching the game in character.
+Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teaches the controls in character, including the wrench, Pulse Repeater, dash, canisters, and frozen tips.
 
 **1. The cold open (the thaw holds you in place).** You can look around but can't move or swing until the thaw finishes; the camera stays yours, so it isn't a cutscene (the Foundry's lift arrival already works this way).
 - Black. A heartbeat. Frost on the glass; the pod screen: *COOLANT FAULT · THAW IN PROGRESS*.
@@ -221,9 +221,9 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lin
 - HALCYON: *"Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you."* (kept; ironic, since you *can't* move)
 - Player: *"…Who's 'Engineer'?"*
 - SPARK: *"You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time."*
-- The screen flips to *THAW COMPLETE*; control returns.
-- SPARK: *"I can't open it from out here. You'll have to break the glass yourself."* (kept; the *"…Or that. That works"* variant goes: you can't break the glass early)
-- Then the wrench tutorial, and HALCYON's *"Hold still, Engineer. This will not hurt."* as the Wasp drone arrives (kept).
+- The screen flips to *THAW COMPLETE*. SPARK backs away as the capsule rises.
+- SPARK: *"Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits."* The restraint releases after this line and you can strike the glass.
+- Picking up the wrench cues HALCYON's *"Hold still, Engineer. This will not hurt."* as the Wasp descends ahead of you, near the exit.
 
 **2. Through the level.** HALCYON's *"Every one of them is sleeping peacefully. You are the only one causing distress."* and *"Surgical theatre sealed. Please lie on the table."* (kept). HULL ΔT screens climb as you fight (scenery).
 

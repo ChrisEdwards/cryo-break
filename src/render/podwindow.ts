@@ -3,11 +3,13 @@
 // blow knocks frost off around the impact and cracks the pane, until it gives.
 import * as THREE from 'three';
 
-const W = 512, H = 784;
+const W = 512, H = 784, TEX_SCALE = 3;
+type Point = [number, number];
 
 function frostCanvas() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const c = document.createElement('canvas'); c.width = W * TEX_SCALE; c.height = H * TEX_SCALE;
   const x = c.getContext('2d')!;
+  x.scale(TEX_SCALE, TEX_SCALE);
   let seed = 207; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // base haze: dense at the edges, thinner at the centre
   const g = x.createRadialGradient(W / 2, H * 0.55, 40, W / 2, H * 0.55, Math.max(W, H) * 0.62);
@@ -39,6 +41,73 @@ function frostCanvas() {
   return c;
 }
 
+/** A hairline crack has a dark edge next to the face that catches light. */
+function glassCrack(x: CanvasRenderingContext2D, points: Point[], width: number, alpha: number) {
+  x.beginPath();
+  x.moveTo(...points[0]!);
+  for (const p of points.slice(1)) x.lineTo(...p);
+  x.strokeStyle = `rgba(17,35,47,${alpha * 0.64})`;
+  x.lineWidth = width + 0.6;
+  x.stroke();
+  x.strokeStyle = `rgba(232,248,255,${alpha})`;
+  x.lineWidth = width;
+  x.stroke();
+}
+
+/** Radial fractures split into smaller branches and join along irregular arcs around the crushed glass. */
+function crackImpact(x: CanvasRenderingContext2D, u: number, v: number, severity: number) {
+  const r = Math.random, n = 7 + 2 * severity, spread = 2 * Math.PI / n, rotation = r() * 2 * Math.PI;
+  const spokes: Point[][] = [];
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const heading = rotation + (i + (r() - 0.5) * 0.6) * spread;
+    const reach = 65 + r() * (60 + 42 * severity);
+    const spoke: Point[] = [[u, v]];
+    for (let j = 1; j <= 12; j++) {
+      const a = heading + (r() - 0.5) * spread * 0.64;
+      const d = (j - r() * 0.65) * reach / 12;
+      spoke.push([u + Math.cos(a) * d, v + Math.sin(a) * d]);
+    }
+    spokes.push(spoke);
+    glassCrack(x, spoke.slice(0, 5), 1.15, 0.88);
+    glassCrack(x, spoke.slice(4, 9), 0.94, 0.75);
+    glassCrack(x, spoke.slice(8), 0.68, 0.6);
+
+    const root = spoke[4 + Math.floor(r() * 4)]!;
+    const a = heading + (i % 2 ? -1 : 1) * (0.33 + r() * 0.42);
+    const d = reach * (0.16 + r() * 0.22);
+    glassCrack(x, [root, [root[0] + Math.cos(a) * d * 0.44, root[1] + Math.sin(a) * d * 0.44],
+      [root[0] + Math.cos(a + 0.14) * d, root[1] + Math.sin(a + 0.14) * d]], 0.65, 0.56);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const a = spokes[i]!, b = spokes[(i + 1) % n]!;
+    for (const j of [2, 4, 6]) {
+      if (r() < 0.08 + j * 0.085) continue;
+      const from = a[j]!, to = b[j + (r() < 0.4 ? 1 : 0)]!;
+      const mid: Point = [(from[0] + to[0]) * 0.5, (from[1] + to[1]) * 0.5];
+      const bulge = (r() - 0.25) * 0.28;
+      mid[0] += (mid[0] - u) * bulge;
+      mid[1] += (mid[1] - v) * bulge;
+      glassCrack(x, [from, mid, to], 0.9 - j * 0.048, 0.86 - j * 0.048);
+    }
+  }
+
+  // The laminate clouds where it is crushed. Keep individual chips visible through the haze.
+  const core = 6 + severity * 2;
+  const haze = x.createRadialGradient(u, v, 0, u, v, core);
+  haze.addColorStop(0, 'rgba(219,240,251,0.68)');
+  haze.addColorStop(1, 'rgba(219,240,251,0)');
+  x.fillStyle = haze;
+  x.fillRect(u - core, v - core, 2 * core, 2 * core);
+  for (let i = 0; i < 20 + severity * 9; i++) {
+    const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * core, size = 0.25 + r() * 1.15;
+    const px = u + Math.cos(a) * d, py = v + Math.sin(a) * d;
+    x.fillStyle = `rgba(241,251,255,${0.29 + r() * 0.62})`;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + size, py + size * 0.34); x.lineTo(px - size * 0.17, py + size); x.closePath(); x.fill();
+  }
+}
+
 /** a w × h pane with rounded corners, centred, uv 0..1 over its bounds (as a PlaneGeometry's) */
 function roundedPane(w: number, h: number, r: number) {
   const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2, s = new THREE.Shape();
@@ -61,7 +130,7 @@ export class PodWindow {
   /** `radius`: round the pane's corners to fit a moulded frame (0: a plain rectangle) */
   constructor(center: THREE.Vector3, w: number, h: number, radius = 0) {
     this.w = w; this.h = h;
-    this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const mat = new THREE.MeshStandardMaterial({ map: this.tex, transparent: true, roughness: 0.35, metalness: 0, color: 0xeaf6ff, emissive: 0x2a4a5a, emissiveMap: this.tex, emissiveIntensity: 0.4, depthWrite: false });
     this.mesh = new THREE.Mesh(radius > 0 ? roundedPane(w, h, radius) : new THREE.PlaneGeometry(w, h), mat);
     this.mesh.position.copy(center);
@@ -82,21 +151,18 @@ export class PodWindow {
     const local = this.mesh.worldToLocal(p.clone()), w = this.w, h = this.h;
     const u = (local.x / w + 0.5) * W, v = (0.5 - local.y / h) * H;
     const x = this.x;
-    // knock the frost off in a ragged patch
+    // Feather the patches of frost knocked loose by the impact.
     x.save(); x.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, d = Math.random() * 40 * severity; x.fillStyle = 'rgba(0,0,0,0.5)'; x.beginPath(); x.arc(u + Math.cos(a) * d, v + Math.sin(a) * d, 12 + Math.random() * 26, 0, 7); x.fill(); }
-    x.restore();
-    // cracks: jagged radial lines + a ring, brighter (crazed glass catches light)
-    x.lineCap = 'round';
-    const n = 6 + severity * 4;
-    for (let i = 0; i < n; i++) {
-      let a = (i / n) * 6.28 + Math.random() * 0.4, px = u, py = v; const L = 60 + Math.random() * 120 * severity;
-      x.strokeStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = 1.0; x.beginPath(); x.moveTo(px, py);
-      for (let s = 0; s < L; s += 14) { a += (Math.random() - 0.5) * 0.5; px += Math.cos(a) * 14; py += Math.sin(a) * 14; x.lineTo(px, py); }
-      x.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * 2 * Math.PI, d = Math.random() * 24 * severity;
+      const px = u + Math.cos(a) * d, py = v + Math.sin(a) * d, radius = 18 + Math.random() * 27;
+      const patch = x.createRadialGradient(px, py, 0, px, py, radius);
+      patch.addColorStop(0, 'rgba(0,0,0,0.62)'); patch.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = patch;
+      x.fillRect(px - radius, py - radius, radius * 2, radius * 2);
     }
-    x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1.2; x.beginPath(); x.arc(u, v, 18 + severity * 14, 0, 7); x.stroke();
-    x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.arc(u, v, 5 + severity * 2, 0, 7); x.fill();
+    x.restore();
+    crackImpact(x, u, v, severity);
     this.tex.needsUpdate = true;
   }
   update(dt: number) {

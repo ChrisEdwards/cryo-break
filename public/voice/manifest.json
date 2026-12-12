@@ -36,29 +36,11 @@
    "file": "spark-61cdb17e.mp3",
    "sig": "baae362d"
   },
-  "a704be4f": {
-   "who": "spark",
-   "text": "I can't open it from out here. You'll have to break the glass yourself.",
-   "file": "spark-a704be4f.mp3",
-   "sig": "8a974db8"
-  },
   "a042a890": {
    "who": "spark",
    "text": "Pulse Repeater. It runs hot — don't hold the trigger forever.",
    "file": "spark-a042a890.mp3",
    "sig": "1f8ccc21"
-  },
-  "7a1dd96f": {
-   "who": "spark",
-   "text": "Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.",
-   "file": "spark-7a1dd96f.mp3",
-   "sig": "47468b9e"
-  },
-  "d7481d50": {
-   "who": "spark",
-   "text": "Maintenance station on your right. Grab the wrench. WASD to move.",
-   "file": "spark-d7481d50.mp3",
-   "sig": "e892330e"
   },
   "334219ea": {
    "who": "spark",
@@ -226,7 +208,7 @@
    "who": "spark",
    "text": "You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.",
    "file": "spark-0e1e02f1.mp3",
-   "sig": "5d937662"
+   "sig": "8f2b1e43"
   },
   "59d8b732": {
    "who": "halcyon",
@@ -341,6 +323,12 @@
    "text": "Up we go. Get you to the transmitter, call Earth — and everybody goes home.",
    "file": "spark-6337df82.mp3",
    "sig": "d8732575"
+  },
+  "ccf13bab": {
+   "who": "spark",
+   "text": "Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits.",
+   "file": "spark-ccf13bab.mp3",
+   "sig": "c56ac862"
   }
  }
 }

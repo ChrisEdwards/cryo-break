@@ -1032,11 +1032,13 @@ export class Game {
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
     this.updateLightPool(dt, eye);
     // spark companion
-    const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
-    const fwd = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
-    const st = eye.clone().addScaledVector(right, 1.25).addScaledVector(fwd, 1.5).add(new THREE.Vector3(0, 0.55 + Math.sin(this.time.now * 2) * 0.06, 0));
-    if (this.physics.los(eye, st)) this.spark.position.lerp(st, Math.min(1, dt * 4)); else this.spark.position.lerp(eye.clone().add(new THREE.Vector3(0, 0.4, 0)), Math.min(1, dt * 6));
-    this.spark.lookAt(this.spark.position.clone().add(fwd));
+    if (!this.script.placeSpark?.()) {
+      const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
+      const fwd = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
+      const st = eye.clone().addScaledVector(right, 1.25).addScaledVector(fwd, 1.5).add(new THREE.Vector3(0, 0.55 + Math.sin(this.time.now * 2) * 0.06, 0));
+      if (this.physics.los(eye, st)) this.spark.position.lerp(st, Math.min(1, dt * 4)); else this.spark.position.lerp(eye.clone().add(new THREE.Vector3(0, 0.4, 0)), Math.min(1, dt * 6));
+      this.spark.lookAt(this.spark.position.clone().add(fwd));
+    }
     this.sparkEye.emissiveIntensity = 3 + (this.dialogue.speaking === 'spark' ? Math.abs(Math.sin(this.time.real * 18)) * 6 : 0);
     // music intensity
     let threat = 0;
