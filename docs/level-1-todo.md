@@ -67,6 +67,8 @@ All in `src/render/materials/atlas.ts` and `src/render/screens.ts` unless noted.
 
 ## 5. Cold Storage: the crane and the fireball (beat 4)
 
+**Complete on `main`.** All 16 items (5.a–5.p) are implemented, including the nine new voice recordings. [Cold Storage completion commit](https://github.com/ChrisEdwards/cryo-break/commit/a93c707)
+
 The biggest piece of new work. `build.ts` zone E (Cold Storage), `script.ts` `enter_E`.
 
 **Geometry and props**
