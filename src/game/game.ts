@@ -905,7 +905,8 @@ export class Game {
     for (const d of this.doors) {
       const near = eye.distanceTo(d.base) < 4.6;
       const allowed = this.doorAllowed(d);
-      const want = near && allowed ? 1 : 0;
+      const requested = d.def.openOn ? this.flags.has(d.def.openOn) : near;
+      const want = requested && allowed ? 1 : 0;
       const prev = d.open;
       if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);
       else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
@@ -918,7 +919,7 @@ export class Game {
         else if (d.def.lockedUntil) this.hud.lockMsg('SEALED — CLEAR THE AREA FIRST');
       }
       d.denied = Math.max(0, d.denied - dt);
-      const red = !allowed, blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
+      const red = !allowed || (d.def.openOn !== undefined && !requested), blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
       d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
       const y = d.base.y + d.open * 3.45;
       d.mesh.position.y = y; d.body.setNextKinematicTranslation({ x: d.base.x, y, z: d.base.z });

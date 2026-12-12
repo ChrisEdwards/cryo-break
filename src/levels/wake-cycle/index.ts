@@ -12,7 +12,7 @@ export const wakeCycle: LevelDef = {
   secrets: 4,
   // you wake with nothing: the Arc-Wrench is on the maintenance station across the bay
   coldLoadout: { weapons: [], current: null, cells: 60, lanceAmmo: 0 },
-  events: ['crane_docked'],
+  events: ['crane_docked', 'corridor_release'],
   build: buildLevel1,
   script: (g) => new WakeCycle(g),
 };

@@ -4,7 +4,7 @@ import { plan, cbox, lathe, at, prof, torus, cyl } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import { KEYS } from '../../game/keys';
 import * as F from '../../game/furniture';
-import { WALL_T, type LevelBuilder, type V3, type Card } from '../../game/level';
+import { WALL_T, type LevelBuilder, type V3, type Card, type SpawnDef } from '../../game/level';
 import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay, DECK } from './podbay';
 import { buildCraneBay, CRANE } from './coldstorage-props';
@@ -61,9 +61,28 @@ export function buildLevel1(b: LevelBuilder) {
   for (const [z, fl] of [[-28, 'hum'], [-33, 'hum'], [-47, 'faulty'], [-52, 'dying'], [-57, 'hum']] as const) b.batten(0, 5.5, z, 1.6, 'z', { flicker: fl, intensity: fl === 'dying' ? 7 : 9, dist: 9, drop: 1.3 });
   b.pipe([-2.2, 3.9, -25], [-2.2, 3.9, -60], 0.16, 'pipe'); b.pipe([2.2, 4.1, -25], [2.2, 4.1, -60], 0.2, 'pipe'); b.pipe([2.0, 0.4, -44], [2.0, 0.4, -60], 0.1, 'pipe');
 
-  D.canisters.push([1.6, 0, -55.5], [-1.7, 0, -57.5]);
-  D.triggers.push({ id: 'corridor_fight', min: [-2.5, 0, -48], max: [2.5, 4, -44], once: true });
-  D.waves.push({ id: 'corridorW', trigger: 'corridor_fight', waves: [[{ type: 'wasp', pos: [-1, 2.5, -54] }, { type: 'wasp', pos: [1, 3, -56] }, { type: 'wasp', pos: [0, 2.8, -58] }]] });
+  // The isolation shutter keeps the coolant and the docked Wasps out of the cross-trench firefight.
+  const shutterZ = -50.4;
+  b.box([-2.65, 0, shutterZ - 0.45], [-2.1, 5.5, shutterZ + 0.45], 'hullDark');
+  b.box([2.1, 0, shutterZ - 0.45], [2.65, 5.5, shutterZ + 0.45], 'hullDark');
+  b.box([-2.1, 3.5, shutterZ - 0.45], [2.1, 5.5, shutterZ + 0.45], 'hullDark');
+  b.doorFrame([0, 0, shutterZ], 'x', 4.2, 3.5, CY, 1.1);
+  D.doors.push({ id: 'corridor_shutter', pos: [0, 1.75, shutterZ], size: [4.2, 3.5, 0.3], axis: 'x', openOn: 'corridor_fight' });
+  F.hullMonitor(b, 0, 4.31, shutterZ + 0.46, Math.PI, 1.0, DECK, { conduit: 0.34 });
+
+  const reserve = ([[1, -53.8, -52.8], [-1, -55.8, -56.9]] as const).map<SpawnDef>(([side, dockZ, canisterZ]) => {
+    const dockX = side * 0.95, canisterX = side * 1.65;
+    D.canisters.push([canisterX, 0, canisterZ]);
+    b.floorInset([canisterX - 0.48, canisterZ - 0.48], [canisterX + 0.48, canisterZ + 0.48], 0.012, 'hazard', null);
+    b.geo('steel', at(torus(0.36, 0.025, 6, 24), canisterX, 0.025, canisterZ, Math.PI / 2));
+    b.geo('hullDark', at(cbox(0.62, 0.23, 0.72, 0.045), dockX, 2.83, dockZ));
+    for (const dz of [-0.23, 0.23]) b.pipe([dockX, 2.9, dockZ + dz], [dockX, gable(dockX, dockZ), dockZ + dz], 0.065, 'steel');
+    b.lamp([canisterX, 2.9, canisterZ], CY, 10, 5);
+    return { type: 'wasp', pos: [dockX, 2.27, dockZ], hang: true, yaw: Math.PI };
+  });
+  D.triggers.push({ id: 'corridor_fight', min: [-4, -0.2, -60], max: [4, 5, -44.05], once: true });
+  D.waves.push({ id: 'corridorW', trigger: 'corridor_fight', waves: [[{ type: 'wasp', pos: [0.4, 2.55, -47.5] }]] });
+  D.waves.push({ id: 'corridorReserve', trigger: 'corridor_release', waves: [reserve] });
 
   door('dB', [0, 0, -60.5], 'x', undefined, undefined, true);
 
@@ -434,8 +453,6 @@ export function buildLevel1(b: LevelBuilder) {
   F.sign(b, -2.48, 2.4, -30.4, -Math.PI / 2, 'muster', 1.0);
   F.sign(b, 0, 4.1, -59.97, Math.PI, 'atrium', 1.0);
   F.extinguisher(b, 2.48, 0, -57.5, Math.PI / 2);
-  // a hull monitor slung from the roof over the corridor, facing you as you come at the robots by the atrium door
-  F.hullMonitor(b, 0, 3.6, -50.2, Math.PI, 1.0, DECK, { hang: 1.22 }); // case top 4.19, the roof 5.39 over the rods
   // C. security desk facing the entrance, chairs at the dais consoles (some knocked over in a hurry), benches, signs
   F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
   for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {

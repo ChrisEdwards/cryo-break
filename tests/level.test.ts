@@ -69,6 +69,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
     const ids = new Set([...(def.events ?? []), ...level.triggers.map((t) => t.id), ...level.waves.filter((w) => w.arrive).map((w) => w.trigger), ...level.waves.map((w) => w.onDone).filter((x): x is string => !!x)]);
     for (const w of level.waves) expect(ids.has(w.trigger), `trigger ${w.trigger}`).toBe(true);
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
+    for (const d of level.doors) if (d.openOn) expect(ids.has(d.openOn), `open ${d.id} on ${d.openOn}`).toBe(true);
   });
   it('has an exit', () => expect(level.triggers.some((t) => t.id === 'exit')).toBe(true));
   it('sound emitters that follow a lamp point at a real lamp', () => {
@@ -119,6 +120,24 @@ describe('Level 1 specifics', () => {
     const gap = pit.max[2] - pit.min[2];
     expect(gap).toBeGreaterThan(5);
     expect(gap).toBeLessThan(12);
+  });
+
+  it('keeps docked Wasps and usable coolant behind the post-trench shutter', () => {
+    const shutter = level.doors.find((d) => d.id === 'corridor_shutter')!;
+    const landing = level.triggers.find((t) => t.id === shutter.openOn)!;
+    const trench = level.pits.find((p) => p.max[2] === -36)!;
+    const reserve = level.waves.find((w) => w.id === 'corridorReserve')!;
+    const coolant = level.canisters.filter((p) => p[2] < shutter.pos[2] && p[2] > -60);
+    expect(landing.max[2]).toBeLessThan(trench.min[2]);
+    expect(reserve.arrive).toBeFalsy();
+    expect(reserve.trigger).toBe('corridor_release');
+    expect(reserve.waves.flat()).toHaveLength(2);
+    expect(coolant).toHaveLength(2);
+    for (const wasp of reserve.waves.flat()) {
+      expect(wasp.hang).toBe(true);
+      expect(wasp.pos[2]).toBeLessThan(shutter.pos[2]);
+      expect(coolant.some((p) => v(p).add(new THREE.Vector3(0, 0.6, 0)).distanceTo(v(wasp.pos)) < 3.2)).toBe(true);
+    }
   });
 
   it('knows what you are standing on (footstep sounds)', () => {

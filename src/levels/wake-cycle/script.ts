@@ -33,6 +33,7 @@ export class WakeCycle implements LevelScript {
   private coldStorage!: ColdStorage;
   private atrium!: AtriumLockdown;
   private openingWasp!: Enemy;
+  private coolantBayOpened = false;
   private introT = -1;
   private breathN = -1;
 
@@ -71,6 +72,7 @@ export class WakeCycle implements LevelScript {
     this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
     this.stacks.update(dt, real);
     this.coldStorage.update(dt);
+    if (flags.has('corridor_fight') && !this.coolantBayOpened) this.openCoolantBay();
     this.atrium.update(dt);
     this.coreArray.update(dt, flags.has('coolant_purge'));
     // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
@@ -98,7 +100,7 @@ export class WakeCycle implements LevelScript {
   onEmit(id: string): boolean | void {
     const g = this.g;
     if (id === 'pod_broken') this.onPodBroken();
-    if (id === 'corridor_fight') { const near = g.canisters.filter((c) => !c.dead && c.pos.distanceTo(g.player.pos) < 25); if (near.length) g.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.', { priority: 'urgent', maxWait: 4, valid: () => near.some((c) => !c.dead) }); }
+    if (id === 'corridor_fight' && g.player.dead) return false;
     if (id === 'enter_C') {
       g.say('halcyon', 'Every one of them is sleeping peacefully. You are the only one causing distress.');
       g.say('spark', 'The exit lift behind the amber door needs an amber keycard. Start with the Med-Deck, west side.', { priority: 'story', after: 3.5, valid: () => !g.flags.has('zone:D') && !g.cards.size });
@@ -124,6 +126,26 @@ export class WakeCycle implements LevelScript {
     if (id === 'lockdown_go' && !g.flags.has('coolant_purge')) return false;
     if (id === 'purge_done') this.atrium.finish();
     if (id === 'exit') { if (!g.flags.has('purge_done')) return false; this.startExit(); }
+  }
+
+  private openCoolantBay() {
+    const g = this.g;
+    const shutter = g.doors.find((d) => d.def.id === 'corridor_shutter')!;
+    if (shutter.open < 1) return;
+    this.coolantBayOpened = true;
+    const wasps = g.waves.find((w) => w.def.id === 'corridorReserve')!.stages[0];
+    const coolant = g.canisters.filter((c) => c.pos.z < shutter.base.z && c.pos.z > -60);
+    g.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.', {
+      priority: 'urgent', maxWait: 2,
+      valid: () => {
+        const player = g.player;
+        return !player.dead && player.pos.z < -44 && coolant.some((c) =>
+          !c.dead && c.vent < 0 && c.pos.z < player.pos.z &&
+          wasps.some((w) => !w.dead && w.frozen <= 0 && w.chest.distanceToSquared(c.pos) < 16));
+      },
+    });
+    // Give the player time to take the shot before the Wasps leave their racks.
+    g.after(3.6, () => g.emit('corridor_release'));
   }
 
   /**
