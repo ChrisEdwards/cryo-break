@@ -53,6 +53,7 @@ export abstract class Enemy {
   id = uid++;
   root = new THREE.Group();
   body!: RAPIER.RigidBody; collider!: RAPIER.Collider;
+  protected flightCollider?: RAPIER.Collider;
   pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0;
   /** where it was spawned: known to stand on solid floor */
   home = new THREE.Vector3();
@@ -119,8 +120,8 @@ export abstract class Enemy {
   move(delta: THREE.Vector3) {
     // killed earlier this frame: its body is out of the world, and touching it panics Rapier and stops the game loop
     if (this.dead) return { moved: new THREE.Vector3(), grounded: true };
-    const cc = this.g.enemyCC;
-    cc.computeColliderMovement(this.collider, delta, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
+    const cc = this.flightCollider ? this.g.flightCC : this.g.enemyCC;
+    cc.computeColliderMovement(this.flightCollider ?? this.collider, delta, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
     const m = cc.computedMovement();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z });
@@ -251,12 +252,20 @@ export abstract class Enemy {
 
 // ======================================================= WASP
 export class Wasp extends Enemy {
+  static readonly clearanceRadius = 0.99;
   type = 'wasp' as const; radius = 0.45; halfH = 0; flying = true; centerY = 0;
   rotors: THREE.Object3D[] = []; nose: THREE.Mesh; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
   constructor(g: Game) {
     super(g, 30, ROBOT_SKINS.wasp.materials().paint, ROBOT_SKINS.wasp.materials().frame);
     const w = ROBOT_SKINS.wasp.build(this.root, this.rm);
     this.rotors = w.rotors; this.nose = w.nose;
+  }
+  spawn(p: THREE.Vector3) {
+    super.spawn(p);
+    // The outer ducts reach nearly a metre from the pivot at any yaw or bank. Sweep their envelope
+    // against obstacles while keeping the central combat hitbox for weapons and aim assist.
+    const clearance = RAPIER.ColliderDesc.ball(Wasp.clearanceRadius).setSensor(true).setCollisionGroups(0);
+    this.flightCollider = this.g.physics.world.createCollider(clearance, this.body);
   }
   onFreeze() { this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
   think(dt: number) {

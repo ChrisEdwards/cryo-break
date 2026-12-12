@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { Physics, Q_WORLD } from '../src/game/physics';
+import { Physics, Q_WORLD, RAPIER } from '../src/game/physics';
+import { Wasp } from '../src/game/enemies';
 import { LevelBuilder, type LevelData, type V3 } from '../src/game/level';
 import { LEVELS } from '../src/levels';
 import { SPIRE } from '../src/levels/wake-cycle/build';
@@ -60,6 +61,19 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
       // hanging robots (on a hook, in a vent) drop when released: they need a floor somewhere under them, not at their feet
       if (s.hang) expect(floorBelow(v(s.pos), 30), `${s.type} hanging at ${s.pos} over nothing`).toBeLessThan(30);
       else if (s.type !== 'wasp') expect(floorBelow(v(s.pos).add(new THREE.Vector3(0, 0.5, 0))), `${s.type} at ${s.pos} no floor`).toBeLessThan(0.8);
+    }
+  });
+  it('leaves room for Wasp rotors when placed or recovered at a spawn point', () => {
+    const shape = new RAPIER.Ball(Wasp.clearanceRadius);
+    const rotation = new THREE.Quaternion();
+    for (const s of [...level.waves.flatMap((w) => w.waves.flat()), ...level.dormant]) {
+      if (s.type !== 'wasp') continue;
+      const origin = v(s.pos);
+      for (const y of [origin.y, origin.y + 0.06]) {
+        origin.y = y;
+        const hit = physics.world.intersectionWithShape(origin, rotation, shape, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_WORLD);
+        expect(hit, `rotor clearance at ${origin.toArray()}`).toBeNull();
+      }
     }
   });
   it('every grav-lift lands on a floor', () => {

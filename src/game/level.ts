@@ -47,7 +47,7 @@ export interface LiftDef { from: V3; to: V3 }
  *  planning table's hologram, 'hullDT' the HULL ΔT panel (`deck`: the deck it reads), 'pod' a pod's unit display
  *  (`deck`: the pod, "POD 2-07"), 'podVitals' a sleeper's tablet (src/render/podscreen.ts). Faces +z turned by `yaw`, or by
  *  `quat` when set (a tilted desk monitor) */
-export interface ScreenDef { kind: 'halcyon' | 'pods' | 'status' | 'holo' | 'hullDT' | 'pod' | 'podVitals'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string }
+export interface ScreenDef { kind: 'halcyon' | 'pods' | 'status' | 'holo' | 'hullDT' | 'pod' | 'podVitals'; pos: V3; w: number; h: number; yaw: number; quat?: [number, number, number, number]; deck?: string; brightness?: number }
 /** spot: a cone light (pooled SpotLight, optional volumetric beam + dust). fx: emissive material key that follows the flicker */
 export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; motes?: boolean }
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }

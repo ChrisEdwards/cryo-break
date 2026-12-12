@@ -6,6 +6,7 @@ import { impact } from '../../game/impact';
 import type { BoardFeed } from '../../render/sleeperboard';
 import type { CoreArray } from './corearray';
 import { CoolantPurge } from './coolant-purge';
+import { VAULT_BOARD } from './atrium-ops';
 
 const BULKHEADS = ['dCE', 'dCD', 'dB', 'dCG'];
 const WARNING = 'cold-return';
@@ -84,7 +85,7 @@ export class AtriumLockdown {
   private showBoard() {
     const g = this.g;
     this.phase = 'board';
-    const boardPos = this.board?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(0, 10.05, -100.58);
+    const boardPos = this.board?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(...VAULT_BOARD);
     const distance = g.player.eye().distanceTo(boardPos);
     this.guide = g.guided(boardPos, [{
       who: 'spark', text: 'The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people.',

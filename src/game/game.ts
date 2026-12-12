@@ -73,6 +73,7 @@ export class Game {
   private lightSources: (THREE.PointLight | THREE.SpotLight)[] = [];
   physics = new Physics();
   fx!: FX; kit!: RobotKit; player!: Player; weapons!: Weapons; projectiles!: Projectiles; enemyCC!: RAPIER.KinematicCharacterController;
+  flightCC!: RAPIER.KinematicCharacterController;
   input: Input; hud: Hud; post!: Post;
   mats!: Record<string, THREE.Material>;
   /** the level being played, and its story script */
@@ -176,6 +177,7 @@ export class Game {
     this.enemyCC = this.physics.world.createCharacterController(0.03);
     this.enemyCC.setUp({ x: 0, y: 1, z: 0 }); this.enemyCC.enableAutostep(0.5, 0.2, false); this.enemyCC.enableSnapToGround(0.4);
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
     const b = new LevelBuilder(this.physics);
     this.def.build(b);

@@ -9,6 +9,7 @@ import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay, DECK } from './podbay';
 import { buildCraneBay, CRANE } from './coldstorage-props';
 import { buildMedDeck } from './meddeck';
+import { buildAtriumOperations } from './atrium-ops';
 
 /** The Deck 2 loading sill and the single landing above it. */
 export const SPIRE = {
@@ -91,6 +92,7 @@ export function buildLevel1(b: LevelBuilder) {
   // Sunken reactor well (terraced, lit step lips) under the core hologram, bridges from the entry to the core and on to a
   // raised command dais (consoles, holo-table, the amber exit door). Status boards on the walls, radial girders overhead.
   const AC = -81; // hall centre z
+  const wellSegments = 144;
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
   D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x221a16, fogDensity: 0.016, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.15, sky: 0xffd8b0, ground: 0x2a1e14, amb: 0.5 });
@@ -112,7 +114,7 @@ export function buildLevel1(b: LevelBuilder) {
   {
     const sh = new THREE.Shape(); OCT.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
     const hole = new THREE.Path(); hole.absarc(0, -AC, 11, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 72 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: wellSegments / 2 });
     g.rotateX(-Math.PI / 2); g.translate(0, -0.5, 0);
     b.solid('floor', g);
   }
@@ -122,15 +124,21 @@ export function buildLevel1(b: LevelBuilder) {
   b.floorInset([-19.4, -71], [-15.2, -66.2], 0, 'deckPaint'); b.floorInset([15.2, -71], [19.4, -66.2], 0, 'deckPaint');
   b.floorInset([-19.4, -96.5], [-15.6, -84], 0, 'deckPaint'); b.floorInset([15.6, -96.5], [19.4, -84], 0, 'deckPaint');
   for (const [x, z, k, sz, r] of [[-6, -66, 'decalOil', 1.8, 0.3], [9, -69, 'decalScuff', 3, 1], [-14, -78, 'decalScuff', 3.5, 2], [13, -90, 'decalOil', 1.4, 2.2], [-16, -92, 'decalLeak', 2, 0.6], [4, -62.5, 'decalScuff', 2.6, 0.2]] as const) b.decal(k, [x, 0.012, z], 'y', sz, sz * 0.8, r);
-  // reactor well: five 0.4 m terraces down to y -2.4 (walkable steps for player and robots)
-  const WELL: [number, number][] = [[11, 0], [11, -0.4], [10, -0.4], [10, -0.8], [9, -0.8], [9, -1.2], [8, -1.2], [8, -1.6], [7, -1.6], [7, -2.0], [6, -2.0], [6, -2.4], [0, -2.4]];
-  b.physics.addStaticTrimesh(at(lathe(WELL, 72), 0, 0, AC));
-  for (let k = 0; k < 6; k++) {
-    const r = 11 - k, yt = -0.4 * k;
-    b.geo('steel', at(lathe([[r, yt], [r, yt - 0.4]], 72), 0, 0, AC)); // riser
-    b.geo('floor', at(lathe([[r, yt - 0.4], [k === 5 ? 0 : r - 1, yt - 0.4]], 72), 0, 0, AC)); // tread
-    b.glow(at(lathe([[r - 0.01, yt - 0.05], [r - 0.01, yt - 0.11]], 72), 0, 0, AC), 0xcfdcea, dim(2)); // step lip: pale safety light, not neon
+  // Shallow treads over one continuous incline. The collider meets the deck and well floor flush
+  // and rises over the stair nosings, so players can run up from any angle with no autostep stalls.
+  b.physics.addStaticTrimesh(at(lathe([[11, 0], [5, -2.4], [0, -2.4]], wellSegments), 0, 0, AC));
+  for (let k = 0; k < 12; k++) {
+    const r = 11 - k * 0.5, top = -0.2 * k, tread = top - 0.2;
+    b.geo('gunmetal', at(lathe([[r, top], [r, tread]], wellSegments), 0, 0, AC));
+    b.geo(k % 4 === 0 ? 'deckPaint' : 'medGrip', at(lathe([[r, tread], [r - 0.5, tread]], wellSegments), 0, 0, AC));
+    b.geo('steel', at(lathe([[r - 0.5, tread + 0.006], [r - 0.555, tread + 0.006]], wellSegments), 0, 0, AC));
+    if (k % 2 !== 0) continue;
+    for (let side = 0; side < 4; side++) {
+      const angle = side * Math.PI / 2 - 0.36;
+      b.glow(at(lathe([[r - 0.008, top - 0.06], [r - 0.008, top - 0.09]], 20, angle, 0.72), 0, 0, AC), LIGHT.halogen, 1.1);
+    }
   }
+  b.geo('floor', at(lathe([[5, -2.4], [0, -2.4]], wellSegments), 0, 0, AC));
   // energy channels radiating across the well floor into the core
   for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; b.glow(at(cbox(2.9, 0.03, 0.1, 0.01), Math.cos(a) * 4.55, -2.385, AC + Math.sin(a) * 4.55, 0, -a), LB, dim(4)); }
   // core pedestal rising from the well floor, top flush with the bridges
@@ -154,20 +162,37 @@ export function buildLevel1(b: LevelBuilder) {
   }
   // command dais (+1.2) with chamfered front, front stairs, side stairs
   b.solid('floor', plan([[-14, 101], [14, 101], [14, 97], [9, 95], [-9, 95], [-14, 97]], 1.2, 0.04), 'hull');
-  b.strip([-9, 0.95, -94.97], [9, 1.03, -94.9], AMB, dim(4));
+  const daisStair = (x: number, z: number, yaw: number, width: number) => {
+    const run = 1.8, rise = 1.2, steps = 6;
+    const pitch = run / steps, riser = rise / steps;
+    const place = (g: THREE.BufferGeometry, y: number, forward: number) =>
+      at(g, x - Math.sin(yaw) * forward, y, z - Math.cos(yaw) * forward, 0, yaw);
+    // A closed wedge meets both landings, including the corners where the side stairs join the dais.
+    const hull = place(prof([[0, -0.04], [run, -0.04], [run, rise], [0, 0]], width, 0), 0, 0);
+    b.physics.addStaticHull(new Float32Array(hull.getAttribute('position').array));
+    const dx = -run * Math.sin(yaw), dz = -run * Math.cos(yaw);
+    const wx = Math.abs(Math.cos(yaw) * width / 2), wz = Math.abs(Math.sin(yaw) * width / 2);
+    b.surface([x + Math.min(0, dx) - wx, 0, z + Math.min(0, dz) - wz],
+      [x + Math.max(0, dx) + wx, rise, z + Math.max(0, dz) + wz], 'grate', 0);
+    for (let i = 0; i < steps; i++) {
+      const top = i * riser, nose = i * pitch;
+      b.geo('gunmetal', place(cbox(width, top + 0.035, pitch, 0.006), (top - 0.035) / 2, nose + pitch / 2));
+      b.geo('grate', place(cbox(width - 0.08, 0.024, pitch - 0.03, 0.006), top + 0.008, nose + pitch / 2));
+      if (i % 2 === 0) continue;
+      for (const lateral of [-width / 2 + 0.21, width / 2 - 0.21]) {
+        const lens = at(cbox(0.23, 0.035, 0.018, 0.006), lateral, 0, 0);
+        b.glow(place(lens, top - 0.046, nose - 0.006), LIGHT.halogen, 1.25);
+      }
+    }
+  };
+  b.strip([-9, 0.95, -94.97], [-3.02, 1.03, -94.9], AMB, dim(4));
+  b.strip([3.02, 0.95, -94.97], [9, 1.03, -94.9], AMB, dim(4));
   for (const sg of [-1, 1]) {
     b.glow(at(cbox(5.39, 0.08, 0.06, 0.01), sg * 11.5, 0.99, -95.98, 0, sg * 0.3805), AMB, dim(4));
-    for (let k = 0; k < 3; k++) { const x0 = sg * 14, x1 = sg * (15.8 - k * 0.6); b.box([Math.min(x0, x1), 0.4 * k, -98.9], [Math.max(x0, x1), 0.4 * (k + 1), -97.1], 'grate'); b.strip([Math.min(x1, x1 - sg * 0.04), 0.4 * k + 0.33, -98.9], [Math.max(x1, x1 - sg * 0.04), 0.4 * (k + 1), -97.1], CY, dim(3)); }
+    daisStair(sg * 15.8, -98, sg * Math.PI / 2, 2);
   }
   for (let x = -8.25; x <= 8.3; x += 1.5) if (Math.abs(x) > 3.3) b.geo('steel', at(cbox(0.12, 1.0, 0.08, 0.02), x, 0.55, -94.96));
-  for (let k = 0; k < 3; k++) { const zf = -93.2 - 0.6 * k; b.box([-3, 0.4 * k, -95], [3, 0.4 * (k + 1), zf], 'grate'); b.strip([-3, 0.4 * k + 0.33, zf], [3, 0.4 * (k + 1), zf + 0.04], CY, dim(3)); }
-  // wall consoles along the back of the dais, facing the core
-  for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const x = sg * (5.6 + i * 1.25), col = [CY, 0x5cf0a0, AMB][i % 3];
-    b.geo('hullDark', at(prof([[-0.4, 0], [0.3, 0], [0.32, 0.72], [0.05, 1.05], [-0.4, 1.12]], 1.15, 0.02), x, 1.2, -100.35, 0, Math.PI));
-    b.glow(at(prof([[0.325, 0.735], [0.34, 0.745], [0.07, 1.075], [0.055, 1.065]], 1.0, 0), x, 1.2, -100.35, 0, Math.PI), col, 2.5);
-    b.physics_box([x, 1.76, -100.39], [0.58, 0.56, 0.36]);
-  }
+  daisStair(0, -93.2, 0, 6);
   // planning table at the front of the dais: a slab console projecting a flat holographic plan of the deck
   b.box([-1.25, 1.2, -98.35], [1.25, 1.95, -96.85], 'hullDark', true, 0.04);
   b.box([-1.35, 1.95, -98.45], [1.35, 2.05, -96.75], 'steel', true, 0.02);
@@ -191,19 +216,8 @@ export function buildLevel1(b: LevelBuilder) {
   // grav lifts (deck -> side catwalks, dais -> north catwalk)
   const lift = (from: V3, to: V3) => b.gravLift(from, to, { color: CY, k: dim(5) });
   lift([-13, 0, -88], [-18.5, 6, -88]); lift([13, 0, -88], [18.5, 6, -88]); lift([-6, 1.2, -96.6], [-6, 6, -99.5]); lift([6, 1.2, -96.6], [6, 6, -99.5]);
-  // status boards: HALCYON over the exit, resident grids on the side walls
-  const boardY = 10.05; // the counts clear the catwalk rail when seen from the Cold Storage approach
-  D.screens.push({ kind: 'halcyon', pos: [0, boardY, -100.58], w: 13, h: 4.6, yaw: 0 });
-  b.box([-6.8, boardY - 2.5, -100.8], [6.8, boardY - 2.3, -100.5], 'steel', false);
-  b.box([-6.8, boardY + 2.3, -100.8], [6.8, boardY + 2.5, -100.5], 'steel', false);
-  b.box([-6.8, boardY - 2.3, -100.8], [-6.6, boardY + 2.3, -100.5], 'steel', false);
-  b.box([6.6, boardY - 2.3, -100.8], [6.8, boardY + 2.3, -100.5], 'steel', false);
-  b.strip([-6.5, boardY - 2.58, -100.52], [6.5, boardY - 2.52, -100.46], LB, dim(2));
+  buildAtriumOperations(b);
   for (const sg of [-1, 1]) {
-    const xw = sg * 20, xi = sg * 19.7;
-    D.screens.push({ kind: 'pods', pos: [sg * 19.88, 9.6, AC], w: 9, h: 3.6, yaw: -sg * Math.PI / 2 });
-    b.box([Math.min(xw, xi), 7.6, AC - 4.7], [Math.max(xw, xi), 7.8, AC + 4.7], 'steel', false); b.box([Math.min(xw, xi), 11.4, AC - 4.7], [Math.max(xw, xi), 11.6, AC + 4.7], 'steel', false);
-    b.box([Math.min(xw, xi), 7.8, AC - 4.7], [Math.max(xw, xi), 11.4, AC - 4.5], 'steel', false); b.box([Math.min(xw, xi), 7.8, AC + 4.5], [Math.max(xw, xi), 11.4, AC + 4.7], 'steel', false);
     // sodium wall-packs under the catwalk: warm working light along the side walls
     for (const z of [-71, -91]) b.wallpack(sg * 19.98, 4.9, z, sg * Math.PI / 2, { intensity: 14, dist: 12, flicker: sg > 0 && z === -91 ? 'faulty' : 'hum' });
     // floor guide lines from the side doors to the well rim, and from the entry to the bridge
@@ -230,7 +244,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.flood([-16.5, 7.4, -63.5], [0.75, -0.42, -0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
   b.flood([16.5, 7.4, -98.5], [-0.75, -0.42, 0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
   b.lamp([0, 9, AC], LB, 32, 22, { flicker: 'breathe', seed: 2 }); b.lamp([-6.5, -1.3, AC], LB, 9, 9); b.lamp([6.5, -1.3, AC], LB, 9, 9);
-  b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11); b.lamp([0, 9.6, -98], 0x7fa0ff, 10, 12, { flicker: 'breathe', seed: 5 });
+  b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11);
   b.pipe([-19.5, 12.5, -65.6], [-19.5, 12.5, -96.4], 0.4, 'pipe'); b.pipe([19.5, 12.0, -65.6], [19.5, 12.0, -96.4], 0.3, 'pipe');
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', onDone: 'atrium_clear', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
@@ -313,7 +327,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.triggers.push({ id: 'enter_E', min: [22, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', onDone: 'cold_clear', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
-    [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [30, 6, -90] }, { type: 'wasp', pos: [30, 6, -72] }],
+    [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [28, 6, -90] }, { type: 'wasp', pos: [32.4, 6, -72] }],
   ] });
   // secret S3 behind frozen coolant
   D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });
@@ -400,13 +414,8 @@ export function buildLevel1(b: LevelBuilder) {
   F.sign(b, -2.48, 2.4, -30.4, -Math.PI / 2, 'muster', 1.0);
   F.sign(b, 0, 4.1, -59.97, Math.PI, 'atrium', 1.0);
   F.extinguisher(b, 2.48, 0, -57.5, Math.PI / 2);
-  // C. security desk facing the entrance, chairs at the dais consoles (some knocked over in a hurry), benches, signs
+  // C. security desk facing the entrance, benches, signs
   F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
-  for (const sg of [-1, 1]) for (let i = 0; i < 6; i++) {
-    if ((i + (sg > 0 ? 1 : 0)) % 3 === 2) continue; // some seats are gone
-    const x = sg * (5.6 + i * 1.25);
-    F.chair(b, x + (i % 2 ? 0.15 : -0.1), 1.2, -99.35 + (i % 3) * 0.12, Math.PI + (i - 2.5) * 0.15 * sg, i === 4 && sg < 0);
-  }
   F.bench(b, -19.3, 0, -80, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2);
   // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais
   for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });

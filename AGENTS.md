@@ -17,7 +17,7 @@
 
 ### Gameplay Feel
 - Boomer-shooter movement: high base speed, instant accel/decel, smooth circle-strafing, full verticality (jumps, ramps, grav-lifts, multi-level). No stamina, no forced sprint toggle, no reload animations that halt the flow.
-- Movement must feel forgiving: reduce getting stuck under geometry, keep ramp traversal consistent in speed, minimize anxiety about falling or clipping.
+- Design every space and movement for flow. Ordinary stairs, ramps, doorways, and landings should carry players through at combat pace without jumps, precise alignment, or snagging on geometry. Keep approaches clear, collision smooth, and transitions forgiving. Playtest these routes in both directions, including strafing and off-center approaches.
 - Combat rewards movement and spatial awareness: visible, dodgeable projectiles preferred over pure hitscan. 
 
 ### Audio

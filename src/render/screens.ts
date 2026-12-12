@@ -88,9 +88,9 @@ function hologram(w: number, d: number): Screen {
 
 /** `feeds`: shared per level (the Game's), so screens showing the same data draw it once; `sleepers`: the count */
 export function buildScreen(def: ScreenDef, feeds: Map<string, unknown>, sleepers: Sleepers): Screen {
-  const s = def.kind === 'halcyon' ? sleeperScreen(feeds, sleepers, 'board', def.w, def.h)
-    : def.kind === 'pods' ? sleeperScreen(feeds, sleepers, 'wall', def.w, def.h)
-      : def.kind === 'status' ? sleeperScreen(feeds, sleepers, 'status', def.w, def.h)
+  const s = def.kind === 'halcyon' ? sleeperScreen(feeds, sleepers, 'board', def.w, def.h, def.brightness)
+    : def.kind === 'pods' ? sleeperScreen(feeds, sleepers, 'wall', def.w, def.h, def.brightness)
+      : def.kind === 'status' ? sleeperScreen(feeds, sleepers, 'status', def.w, def.h, def.brightness)
         : def.kind === 'hullDT' ? hullScreen(feeds, def.deck ?? 'DECK', def.w, def.h)
           : def.kind === 'pod' || def.kind === 'podVitals' ? podScreen(feeds, def.kind, def.deck ?? 'POD', def.w, def.h) : hologram(def.w, def.h);
   s.root.position.set(...def.pos);

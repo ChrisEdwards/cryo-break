@@ -13,10 +13,10 @@ export const SCREENS: ScreenId[] = ['crewlog', 'vitals', 'denied', 'sedation', '
 export const SIGN_COLS = 4, SIGN_ROWS = 9;
 export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
   | 'hotWork' | 'ladleRoute' | 'deck6' | 'thermalOff' | 'repairLine' | 'castFloor' | 'furnaceHall' | 'toolCrib' | 'quench' | 'freight' | 'highVolt' | 'swl' | 'molten' | 'lowerDecks' | 'qaBay' | 'ppe'
-  | 'triage' | 'theatre' | 'scrub' | 'observation';
+  | 'triage' | 'theatre' | 'scrub' | 'observation' | 'vaultWatch';
 export const SIGNS: SignId[] = ['cryobay', 'medDeck', 'coldStore', 'atrium', 'authorized', 'hazardCold', 'noEntry', 'fireExt', 'podNum', 'muster', 'spire', 'quiet', 'deck2', 'eyewash', 'poster', 'oxygen',
   'hotWork', 'ladleRoute', 'deck6', 'thermalOff', 'repairLine', 'castFloor', 'furnaceHall', 'toolCrib', 'quench', 'freight', 'highVolt', 'swl', 'molten', 'lowerDecks', 'qaBay', 'ppe',
-  'triage', 'theatre', 'scrub', 'observation'];
+  'triage', 'theatre', 'scrub', 'observation', 'vaultWatch'];
 
 const FONT = '"DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -143,6 +143,7 @@ function drawSign(x: CanvasRenderingContext2D, id: SignId, W: number, H: number)
     case 'theatre': plate('#153c47', '#dcf7ff'); big('SURGICAL THEATRE', 88, 52); big('PATIENT TRANSFER', 178, 39); break;
     case 'scrub': plate('#224f52', '#e4faf3'); big('SCRUB & PREP', 88, 60); big('STAFF ACCESS', 178, 40); break;
     case 'observation': plate('#19313e', '#d5efff'); big('OBSERVATION', 88, 61); big('GALLERY · LEVEL 02', 178, 39); break;
+    case 'vaultWatch': plate('#233738', '#d6ded1'); big('VAULT OPERATIONS', 88, 61); big('CENSUS REPEATER · DECK 02', 178, 33); break;
   }
 }
 

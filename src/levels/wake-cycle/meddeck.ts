@@ -279,7 +279,7 @@ export function buildMedDeck(b: LevelBuilder) {
   D.triggers.push({ id: 'enter_D', min: [-33, 0, -93], max: [-21, 7, -69], once: true });
   D.triggers.push({ id: 'theatre', min: [-46, 0, -93], max: [-33.44, 7, -69], once: true });
   D.waves.push({ id: 'theatreW', trigger: 'theatre', onDone: 'theatre_done', waves: [
-    [{ type: 'wasp', pos: [-37.9, 4.15, -74.7] }, { type: 'wasp', pos: [-38.6, 4.24, -88.9] }, { type: 'wasp', pos: [-44.1, 3.82, -89.9] }],
+    [{ type: 'wasp', pos: [-37.9, 4.15, -74.7] }, { type: 'wasp', pos: [-38.2, 4.32, -87.4] }, { type: 'wasp', pos: [-44.1, 3.82, -89.9] }],
     [{ type: 'bulwark', pos: [-41.85, deckY, -88.4] }, { type: 'wasp', pos: [-36.1, 4.1, -76.9] }, { type: 'wasp', pos: [-35.9, 4.02, -85.5] }],
   ] });
   const canisters: V3[] = [[-33.93, 0, -77.43], [-45.17, deckY, -90.92]];

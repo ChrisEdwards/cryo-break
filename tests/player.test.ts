@@ -231,3 +231,53 @@ describe('Med-Deck circulation', () => {
     expect(player.grounded).toBe(true);
   });
 });
+
+it('runs both ways on the atrium well and dais stairs with just directional input', async () => {
+  const room = new Physics();
+  await room.init();
+  try {
+    buildLevel1(new LevelBuilder(room));
+    const game = fakeGame(room), player = new Player(game as never);
+    player.init(new THREE.Vector3(), 0);
+    room.step();
+
+    const tick = (input: Input) => { game.time.now += DT; player.update(DT, input); room.step(); };
+    const settle = () => { for (let i = 0; i < 5; i++) tick(fakeInput()); };
+    for (const [dx, dz, key] of [[-1, -0.2, 'KeyW'], [1, 0.2, 'KeyD'], [-0.55, 1, 'KeyW'], [0.57, -1, 'KeyD']] as const) {
+      const outward = new THREE.Vector3(dx, 0, dz).normalize();
+      const start = outward.clone().multiplyScalar(4.15).add(new THREE.Vector3(0, -2.4, -81));
+      const yaw = Math.atan2(-outward.x, -outward.z) + (key === 'KeyD' ? Math.PI / 2 : 0);
+      player.teleport(start, yaw);
+      const radius = () => Math.hypot(player.pos.x, player.pos.z + 81);
+      settle();
+      const ascend = fakeInput([key]);
+      for (let i = 0; i < 60 && radius() < 11.8; i++) tick(ascend);
+      expect(radius(), `ascent along (${dx}, ${dz})`).toBeGreaterThanOrEqual(11.8);
+      expect(player.pos.y).toBeCloseTo(0, 1);
+      expect(player.grounded).toBe(true);
+
+      const descend = fakeInput([key === 'KeyW' ? 'KeyS' : 'KeyA']);
+      for (let i = 0; i < 60 && radius() > 4.4; i++) tick(descend);
+      expect(radius(), `descent along (${dx}, ${dz})`).toBeLessThanOrEqual(4.4);
+      expect(player.pos.y).toBeCloseTo(-2.4, 1);
+      expect(player.grounded).toBe(true);
+    }
+
+    const walk = fakeInput(['KeyW']), back = fakeInput(['KeyS']);
+    for (const [x, z, yaw, edge] of [[2, -92.45, 0, () => player.pos.z < -95.55],
+      [16.6, -98, Math.PI / 2, () => player.pos.x < 13.5],
+      [-16.6, -97.7, -Math.PI / 2, () => player.pos.x > -13.5]] as const) {
+      player.teleport(new THREE.Vector3(x, 0, z), yaw);
+      settle();
+      for (let i = 0; i < 28 && !edge(); i++) tick(walk);
+      expect(edge(), `dais ascent from (${x}, ${z})`).toBe(true);
+      expect(player.pos.y).toBeCloseTo(1.2, 1);
+      const onDeck = () => Math.hypot(player.pos.x - x, player.pos.z - z) < 0.25;
+      for (let i = 0; i < 28 && !onDeck(); i++) tick(back);
+      expect(onDeck(), `dais descent to (${x}, ${z})`).toBe(true);
+      expect(player.pos.y).toBeCloseTo(0, 1);
+    }
+  } finally {
+    room.world.free();
+  }
+});

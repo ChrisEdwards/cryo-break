@@ -200,7 +200,7 @@ export function buildGallery(b: LevelBuilder) {
   D.triggers.push({ id: 'gallery', min: [-40, 0, 12], max: [-4, 6, 30], once: true });
   const rackTop = (r: number, a: number): V3 => P(r, a, floorY(a) + 5.4);
   D.waves.push({ id: 'galleryW', trigger: 'gallery', onDone: 'gallery_clear', waves: [
-    [{ type: 'crawler', pos: rackTop(RO - 1.8, 6) }, { type: 'crawler', pos: rackTop(RI + 1.8, 9) }, { type: 'crawler', pos: P(GL.R + 1, 7, 1.5) }, { type: 'crawler', pos: P(GL.R - 2, 4, 1.5) }, { type: 'wasp', pos: P(GL.R, -2, 5) }, { type: 'wasp', pos: P(GL.R - 2, -9, 4) }],
+    [{ type: 'crawler', pos: rackTop(RO - 1.8, 6) }, { type: 'crawler', pos: rackTop(RI + 1.8, 9) }, { type: 'crawler', pos: P(GL.R + 1, 7, 1.5) }, { type: 'crawler', pos: P(GL.R - 2, 4, 1.5) }, { type: 'wasp', pos: P(GL.R, -2, 5) }, { type: 'wasp', pos: P(GL.R, -9, 4) }],
     [{ type: 'crawler', pos: P(GL.R - 1, -4, 11.75), hang: true }, { type: 'crawler', pos: P(GL.R - 1.4, -4.4, 11.75), hang: true }, { type: 'crawler', pos: P(GL.R - 0.6, -3.6, 11.75), hang: true },
       { type: 'crawler', pos: P(GL.R - 1, -17, 11.75), hang: true }, { type: 'crawler', pos: P(GL.R - 0.6, -17.5, 11.75), hang: true }, { type: 'crawler', pos: rackTop(RO - 1.8, -13) }, { type: 'crawler', pos: rackTop(RI + 1.8, -16) }, { type: 'wasp', pos: P(GL.R, -20, 6) }],
   ] });

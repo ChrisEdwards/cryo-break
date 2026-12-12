@@ -540,7 +540,7 @@ function feedFor(feeds: Map<string, unknown>, s: Sleepers, layout: Layout, w: nu
  * A live vault screen of w × h metres facing +z: 'board' (the atrium's big board), 'wall' (an occupancy map), 'status'
  * (the vault's status terminal). They all read `sleepers`.
  */
-export function sleeperScreen(feeds: Map<string, unknown>, s: Sleepers, layout: Layout, w: number, h: number): Screen {
+export function sleeperScreen(feeds: Map<string, unknown>, s: Sleepers, layout: Layout, w: number, h: number, brightness?: number): Screen {
   const f = feedFor(feeds, s, layout, w, h), G = f.grid;
   const uniforms = {
     ...panelUniforms(f.tex, f.W, f.H),
@@ -552,7 +552,7 @@ export function sleeperScreen(feeds: Map<string, unknown>, s: Sleepers, layout: 
     uYouWarm: { value: 1 }, uSync: { value: VAULT.bays as number }, uPower: { value: 1 },
     uCold: { value: new THREE.Color(COL.cold).multiplyScalar(1.15) }, uWarm: { value: new THREE.Color(COL.warm) }, uLost: { value: new THREE.Color(COL.red) },
   };
-  uniforms.uBright.value = layout === 'board' ? 1.15 : 1.05;
+  uniforms.uBright.value = brightness ?? (layout === 'board' ? 1.15 : 1.05);
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: PANEL_VERT, fragmentShader: FRAG, fog: true, toneMapped: false });
   const root = new THREE.Group();
   root.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
