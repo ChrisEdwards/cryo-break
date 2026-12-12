@@ -252,7 +252,12 @@ export class ColdStorage {
     audio.play('propellant_vent', { pos: this.port, volume: 1.22 });
     g.hud.objective(this.cloud, '#dbecff', 'VAPOUR');
     g.hud.toast('VENT A-02 OPEN  ·  BACK OFF AND IGNITE THE VAPOUR', 4);
-    g.say('halcyon', 'Please do not do that. It will be seen.', { priority: 'urgent', maxWait: 4, valid: () => !g.player.dead && g.zone?.id === 'E' });
+    let warningStarted = false;
+    g.say('halcyon', 'Please do not do that. It will be seen.', {
+      priority: 'urgent', maxWait: 4,
+      valid: () => (this.state === 'vented' || warningStarted) && !g.player.dead && g.zone?.id === 'E',
+      onStart: () => { warningStarted = true; },
+    });
   }
 
   /** Only player fire calls this hook. The segment ends at the actual collision, including intervening cover. */
@@ -352,7 +357,7 @@ export class ColdStorage {
     this.draw();
     g.hud.objective(this.card.pos, KEYS.amber.css, 'CRANE 2  ·  AMBER KEYCARD');
     g.say('spark', 'There — the amber keycard. In the crane cab, up top.', {
-      priority: 'story', valid: () => ['standby', 'stalling', 'locked'].includes(this.state) && g.zone?.id === 'E',
+      priority: 'story', valid: () => this.state === 'standby' && g.zone?.id === 'E',
     });
     g.after(3.5, () => {
       if (this.state === 'standby' && !this.card.taken) g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE CONSOLE');

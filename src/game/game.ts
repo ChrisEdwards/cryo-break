@@ -799,12 +799,6 @@ export class Game {
   refreshLights() { this.lampTimer = 0; }
   /** run fn after `seconds` of game time */
   after(seconds: number, fn: () => void) { this.timers.push({ t: seconds, fn }); }
-  /** the foundry's furnace light seeping into the shaft (0 = the shaft's own sodium murk, 1 = furnace-lit) */
-  tintAtmosphere(k: number) {
-    this.fogTarget.set(0x1a120a).lerp(new THREE.Color(0x3a1806), k);
-    this.ambTarget.sky.set(0xffc890).lerp(new THREE.Color(0xff8a40), k); this.ambTarget.k = 0.4 + k * 0.25; this.ambTarget.exposure = 1.05 + k * 0.1;
-  }
-
   // ------------------------------------------------------------------ main update
   update(rawDt: number) {
     const dtReal = Math.min(rawDt, 1 / 20);
@@ -1016,7 +1010,8 @@ export class Game {
     p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
     if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     // waves
-    this.superviseWaves(dt);
+    if (this.script.hostilitiesHeld?.()) this.hud.hostiles(-1, []);
+    else this.superviseWaves(dt);
     for (const w of this.waves) {
       if (w.idx < 0 || w.done) continue;
       if (w.alive.size === 0) {

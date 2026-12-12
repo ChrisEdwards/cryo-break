@@ -187,7 +187,7 @@ export class LiftCar {
       for (let i = 0; i < 3; i++) { const yy = 96 - ((i + ph) / 3) * 60; x.fillStyle = `rgba(255,176,48,${0.25 + 0.75 * (1 - (i + ph) / 3)})`; x.beginPath(); x.moveTo(110, yy + 14); x.lineTo(126, yy); x.lineTo(142, yy + 14); x.lineTo(136, yy + 14); x.lineTo(126, yy + 6); x.lineTo(116, yy + 14); x.fill(); }
     }
     x.font = 'bold 16px "DIN Condensed", "Arial Narrow", sans-serif';
-    x.fillStyle = r.ascending ? amber : green; x.fillText(r.state, 160, 34);
+    x.fillStyle = r.ascending ? amber : green; x.fillText(r.state, 160, 34, W - 170);
     x.fillStyle = dim; x.fillText('GATE', 160, 60); x.fillText('BRAKE', 160, 80); x.fillText('SPEED', 160, 100);
     x.fillStyle = green;
     x.fillText(r.gate, 206, 60);
@@ -198,7 +198,8 @@ export class LiftCar {
     x.fillStyle = dim; x.fillRect(bx, by, bw, 3);
     for (let i = 0; i < r.ticks; i++) { const px = bx + (i / (r.ticks - 1)) * bw; x.fillRect(px - 1, by - 5, 2, 13); }
     const fx = bx + r.pos01 * bw; x.fillStyle = amber; x.fillRect(fx - 4, by - 7, 8, 17);
-    x.font = 'bold 12px "DIN Condensed", "Arial Narrow", sans-serif'; x.fillStyle = dim; x.fillText(r.from, bx - 4, by + 12); x.fillText(r.to, bx + bw - 52, by + 12);
+    x.font = 'bold 12px "DIN Condensed", "Arial Narrow", sans-serif'; x.fillStyle = dim; x.fillText(r.from, bx - 4, by + 12);
+    x.textAlign = 'right'; x.fillText(r.to, bx + bw + 4, by + 12); x.textAlign = 'left';
     this.screen.tex.needsUpdate = true;
   }
 }

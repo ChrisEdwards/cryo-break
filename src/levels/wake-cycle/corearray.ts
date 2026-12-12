@@ -22,8 +22,7 @@ interface Gaze { t: number; release: number; delay: Float32Array; holding: () =>
 
 export class CoreArray {
   readonly group = new THREE.Group();
-  /** after the boss: the array gutters, dim and flickering */
-  dim = false;
+  private standbyAge = -1;
   private inst: InstancedMesh;
   private mat: THREE.MeshBasicMaterial;
   private core: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshStandardMaterial>;
@@ -67,6 +66,15 @@ export class CoreArray {
   /** is it looking at you (or still turning away)? */
   get looking() { return this.gaze !== null; }
   get failedPanels() { return this.failed.length; }
+  get dim() { return this.standbyAge >= 0; }
+
+  /** The purge bus drops; the remaining bank falls back to standby while the struck bank stays dark. */
+  standby() {
+    if (this.dim) return;
+    this.standbyAge = 0;
+    this.gaze = null;
+    this.restPanels();
+  }
 
   loseBank(origin: THREE.Vector3) {
     if (this.failed.length) return;
@@ -127,8 +135,14 @@ export class CoreArray {
     const target = this.col.copy(this.dim ? DIM : purge ? PURGE : IDLE);
     if (!this.dim && !purge) target.lerp(THERMAL, G.warm * w);
     target.multiplyScalar(this.failed.length ? 0.34 + this.g.mains * 0.66 : 1);
-    this.mat.color.lerp(target, Math.min(1, dt * (w > 0 ? 4 : 2)));
-    if (this.dim && Math.random() < dt * 3) this.mat.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
+    if (this.dim) {
+      this.standbyAge += dt;
+      const age = this.standbyAge;
+      // A brief dropout and restrike, then a low, irregular ripple on the surviving emergency supply.
+      const restrike = Math.exp(-((age - 0.34) ** 2) / 0.012);
+      target.multiplyScalar(0.72 + 0.13 * Math.sin(age * 17) * Math.sin(age * 2.1) + 2.6 * restrike);
+    }
+    this.mat.color.lerp(target, Math.min(1, dt * (this.dim ? 13 : w > 0 ? 4 : 2)));
     if (this.failed.length) {
       this.core.material.emissive.copy(this.mat.color);
       this.column.opacity = THREE.MathUtils.lerp(this.column.opacity, this.dim ? 0.18 : 0.43, Math.min(1, dt * 3));

@@ -134,6 +134,10 @@ export class Hud {
    * crawlers included). Arrows grow as the robot closes and pulse hot when it holds an attack token or is in reach.
    */
   private updateMarkers(g: Game) {
+    if (g.script.hostilitiesHeld?.()) {
+      for (const el of this.markerEls) el.style.display = 'none';
+      return;
+    }
     const eye = g.player.eye();
     const threats = g.enemies.filter((e) => !e.dead && e.alerted && !e.hold && !e.suspended && e.chest.distanceTo(eye) < 38 && !this.tracked.includes(e))
       .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye)).slice(0, 8);
