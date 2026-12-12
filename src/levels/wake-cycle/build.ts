@@ -295,25 +295,32 @@ export function buildLevel1(b: LevelBuilder) {
   b.surface([28, 0, -90], [40, 0.06, -72], 'ice');
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
   b.floorInset([21.6, -93.4], [26.5, -68.6], 0, 'floor'); b.floorInset([43.4, -93.4], [46.6, -68.6], 0, 'deckPaint');
-  // East gantry: a separate ramp entrance and a keyed docking gate on the crane centreline.
+  // The ramp runs straight from the floor aisle into the gantry. Its foot is in open space so you
+  // can approach it at a run or turn onto it from either side of the cryo racks.
+  const rampZ = -74.4, rampWidth = 3.2, rampFoot = 31.8;
   b.box([43, 4.7, -94], [47, 5, -68], 'grate');
-  for (const [from, to] of [[-94, -83.56], [-81.24, -80.9], [-78.35, -68]]) {
+  for (const [from, to] of [[-94, -83.56], [-81.24, rampZ - rampWidth / 2 - 0.09], [rampZ + rampWidth / 2 + 0.09, -68]]) {
     b.physics_box([43, 5.54, (from + to) / 2], [0.075, 0.54, (to - from) / 2]);
     for (const y of [5.16, 5.57, 6.04]) b.geo(y === 6.04 ? 'steel' : 'gunmetal', at(cbox(0.087, 0.085, to - from, 0.012), 43, y, (from + to) / 2));
     const count = Math.ceil((to - from) / 2);
     for (let i = 0; i <= count; i++) b.geo('steel', at(cbox(0.11, 1.05, 0.12, 0.016), 43, 5.56, from + (to - from) * i / count));
   }
   for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
-  b.ramp([41.75, 0, -68.8], [41.75, 5, -78.95], 2.5, 'grate', 0.3, { pos: 0, neg: 1.3 });
-  b.box([40.5, 4.68, -81.24], [43, 5, -78.95], 'grate');
-  b.box([40.44, 5, -81.24], [40.54, 5.89, -78.95], 'steel');
-  // Suspended cold freight frames flank a clear central sightline from the door to the crane.
-  for (const x of [30.6, 37.4]) for (const z of [-72.9, -76.1, -86.7, -90.2]) {
-    b.column(x, z, 0, 10, 0.7, 'steel');
-    F.cassette(b, x, 3.2, z + 1.17, 2.4, x < 35 ? 0x71b9ff : 0x5fe3f0);
-    b.cylinder([x, 7.9, z + 1.17], 0.12, 1.6, 'steel', false, 8);
+  b.ramp([rampFoot, 0, rampZ], [43, 5, rampZ], rampWidth, 'grate');
+  b.geo('hazard', at(cbox(0.24, 0.013, rampWidth, 0.005), rampFoot - 0.14, 0.072, rampZ));
+  for (const side of [-1, 1]) {
+    const z = rampZ + side * (rampWidth / 2 + 0.06);
+    b.geo('gunmetal', at(cbox(0.27, 0.64, 0.19, 0.031), rampFoot - 0.13, 0.33, z));
+    b.glow(at(cbox(0.11, 0.06, 0.12, 0.012), rampFoot - 0.20, 0.66, z), AMB, 1.6);
   }
-  for (const x of [30.6, 37.4]) for (const [start, end] of [[-94, -85.1], [-76.6, -68]]) {
+  // Suspended cold freight frames flank a clear central sightline from the door to the crane.
+  for (const x of [30.6, 37.4]) for (const z of [-71.2, -77.5, -86.7, -90.2]) {
+    b.column(x, z, 0, 10, 0.7, 'steel');
+    const hangingZ = z + (z === -77.5 ? -1.17 : 1.17);
+    F.cassette(b, x, 3.2, hangingZ, 2.4, x < 35 ? 0x71b9ff : 0x5fe3f0);
+    b.cylinder([x, 7.9, hangingZ], 0.12, 1.6, 'steel', false, 8);
+  }
+  for (const x of [30.6, 37.4]) for (const [start, end] of [[-94, -85.1], [-79, -68]]) {
     b.box([x - 0.2, 9.4, start], [x + 0.2, 9.8, end], 'steel', false);
   }
   buildCraneBay(b);
@@ -322,7 +329,7 @@ export function buildLevel1(b: LevelBuilder) {
   b.box([23.4, 0, -77.4], [25, 0.8, -75.6], 'steel', true, 0.05);
   D.fracts.push({ id: 'scatterIce', min: [23.3, 0.8, -77.5], max: [25.1, 1.9, -75.5], kind: 'ice', hp: 30 });
   D.pickups.push({ kind: 'scatter', pos: [24.2, 1.2, -76.5] });
-  D.canisters.push([30, 0, -78], [35.1, 0, -87.1], [38.5, 0, -76], [28.5, 0, -86], [40, 0, -91], [44.5, 5, -78]);
+  D.canisters.push([30, 0, -78], [35.1, 0, -87.1], [38.5, 0, -77.65], [28.5, 0, -86], [40, 0, -91], [44.5, 5, -78]);
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   // lights: cold white spotlights through fog
   // mercury-vapour high-bays: cold shafts through the freezing fog. One is dying. A sodium pack lights the gantry.

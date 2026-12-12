@@ -59,7 +59,7 @@ export function buildCraneBay(b: LevelBuilder) {
   b.flood([30.6, 5.4, -78.6], [0.65, -0.84, -0.52], { mount: 8.4, color: 0xffba79, intensity: 70, angle: 0.44, len: 7, beam: 0.10 });
   b.lamp([26.0, 2.38, -82.45], 0xb4eaff, 11, 5);
   // Trunk lines are routed off the central crane aisle, with isolation couplers where they reach each rack.
-  for (const x of [30.6, 37.4]) for (const [from, to] of [[-93.6, -85.4], [-77.3, -68.4]]) {
+  for (const x of [30.6, 37.4]) for (const [from, to] of [[-93.6, -85.4], [-79, -68.4]]) {
     b.geo('hoseBlue', rod([x - 0.37, 8.60, from], [x - 0.37, 8.60, to], 0.10));
     b.geo('steel', rod([x + 0.32, 8.96, from], [x + 0.32, 8.96, to], 0.055));
     for (let z = from + 0.6; z < to - 0.3; z += 2.35) {

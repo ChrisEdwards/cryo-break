@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Physics } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
 import { Player, type Input } from '../src/game/player';
+import { buildLevel1 } from '../src/levels/wake-cycle/build';
 import { T } from '../src/tuning';
 
 /** Minimal stand-in for Game: only what Player touches. */
@@ -148,5 +149,29 @@ describe('ramps', () => {
     step(fakeInput(['KeyW']), 90);
     expect(p.pos.x).toBeGreaterThan(31.3);
     expect(p.pos.y).toBeLessThan(0.2);
+  });
+
+  it('walks onto the Cold Storage gantry from the main floor aisle', async () => {
+    const room = new Physics();
+    await room.init();
+    try {
+      buildLevel1(new LevelBuilder(room));
+      room.world.timestep = DT;
+      room.step();
+      const game = fakeGame(room);
+      const player = new Player(game as never);
+      player.init(new THREE.Vector3(27, 0, -74.4), -Math.PI / 2);
+      const walk = fakeInput(['KeyW']);
+      for (let i = 0; i < 180 && player.pos.x < 44.3; i++) {
+        game.time.now += DT;
+        player.update(DT, walk);
+        room.step();
+      }
+      expect(player.pos.x).toBeGreaterThanOrEqual(44.3);
+      expect(player.pos.y).toBeCloseTo(5, 1);
+      expect(player.grounded).toBe(true);
+    } finally {
+      room.world.free();
+    }
   });
 });
