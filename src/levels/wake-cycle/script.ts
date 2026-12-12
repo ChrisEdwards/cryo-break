@@ -148,6 +148,8 @@ export class WakeCycle implements LevelScript {
     g.stats.end = g.time.now;
     g.restraint.hold('lift', ['act']); // aboard the lift you can still walk the car and look around
     g.hud.objective(null);
+    g.projectiles.clearEnemy();
+    for (const e of g.enemies) e.releaseToken();
     this.lift.start();
   }
 
@@ -182,8 +184,8 @@ export class WakeCycle implements LevelScript {
     if (this.g.flags.has('lockdown_active') || this.coreArray.dim) return null;
     return ZONE_MUSIC[z.id] ?? 'cryobay';
   }
-  musicHeld() { return !this.g.flags.has('awake') || this.atrium.revealing; }
-  hostilitiesHeld() { return this.atrium.revealing; }
+  musicHeld() { return !this.g.flags.has('awake') || this.hostilitiesHeld(); }
+  hostilitiesHeld() { return this.atrium.revealing || this.lift.active; }
   checkpointAllowed(z: Zone) { return !this.g.flags.has('lockdown_active') || z.id === 'C'; }
 
   onCard(card: Card) {

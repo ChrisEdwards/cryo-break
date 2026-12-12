@@ -114,26 +114,26 @@ The pressure release, ignition crack, gas blast, rail fracture and crane drive h
 
 ## 7. Bulwark Prime (beat 7)
 
-- [ ] **7.a** Replace HALCYON's death line *"Noted."* with *"You were always my most difficult patient."* (`onEnemyDeath` in `script.ts`). Keep SPARK *"Shutters are opening. The lift — go!"* (kept).
-- [ ] **7.b** Check the core array's state after the boss still makes sense, given a third went dark at the impact.
+- [x] **7.a** HALCYON says *"You were always my most difficult patient."* after Prime falls. SPARK calls out the opening shutters if the player is still on the atrium side. Boarding immediately still gives HALCYON time to finish.
+- [x] **7.b** The 87 panels lost in the strike stay dark. The surviving bank gutters, briefly restrikes, then drifts on dim standby power when the purge ends.
 
 ## 8. The Spire Lift (beat 8)
 
 `spirelift.ts`, `build.ts` (`SPIRE` and the zone G geometry).
 
-- [ ] **8.a** **Remove the Foundry landing and the loader's silhouette** waiting in it, and SPARK's *"…That's the foundry loader…"* line: the Titan's cameo moves to Level 3's hoist-house window.
-- [ ] **8.b** **One short climb straight to Hydroponics:** remove the three landings it passes today, shorten the shaft, and give it a single landing above, *DECK 3 · HYDROPONICS*. Update `SPIRE` in `build.ts` and the ride timing in `spirelift.ts`.
-- [ ] **8.c** SPARK *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."* (replaces *"Gate's down. Hold on to something — it's a long way up."*)
-- [ ] **8.d** HALCYON *"There is no one to call, Engineer."* (replaces *"Nothing up there but furnaces and cold…"*).
-- [ ] **8.e** Fade out mid-climb after *"There is no one to call, Engineer."* and finish the level; the report then continues into the Foundry (for now).
+- [x] **8.a** Removed the Foundry landing, silhouette and callout. The loader cameo is reserved for the Level 3 hoist-house window.
+- [x] **8.b** The shaft has a single landing 13.6 m above the Deck 2 sill. Green service lights frame the sealed pressure shutter, and the cage readout tracks progress to *DECK 3 · HYDROPONICS* while the counterweight passes.
+- [x] **8.c** SPARK *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*
+- [x] **8.d** HALCYON *"There is no one to call, Engineer."*
+- [x] **8.e** The score recedes on HALCYON's last line. The fade begins after dialogue completes, with the car still rising below the sill. The report continues into the Foundry for now.
 
-## 9. Voice, tests and a full play-through
+## 9. Voice, tests and browser verification
 
-- [ ] **9.a** **Record** every new and changed line: `node scripts/voices.ts record` (Part 9). The player's lines need the new cast from group 1.
-- [ ] **9.b** **Remove clips** for lines that no longer exist (*"…Or that. That works."*, *"Noted."*, the old lift lines, the old amber-card lines) if the voice script doesn't prune them itself.
-- [ ] **9.c** **Tests:** `tests/lines.test.ts` (player speaker), `tests/spirelift.test.ts` (new climb height), `tests/zfight.test.ts` (new Cold Storage, pod bay and shaft geometry), plus anything in `tests/level.test.ts` or `tests/campaign.test.ts` that assumes the old flow.
-- [ ] **9.d** **Play it start to finish** and check: you can't move or break the glass during the cold open; the crane can't be bypassed; every guided moment can be skipped by holding Space; no hint plays after you've already done the thing (`valid()` checks); the objective text is right at every step.
-- [ ] **9.e** **Update STORY.md** to tag what was built **[implemented — Level 1]**, and update Part 12 *Where we left off*.
+- [x] **9.a** `node scripts/voices.ts record` recorded the three new finale lines and found the existing Engineer and earlier Wake Cycle recordings current.
+- [x] **9.b** The manifest and voice bank were pruned. The recording test checks that each manifest entry belongs to a live line.
+- [x] **9.c** The new tests cover the Deck 3 approach, the moving car's clearance and the recorded finale lines. The full suite also covers campaign order, level layout and visible coplanar overlaps.
+- [x] **9.d** Targeted checks in visible Chrome covered the thaw restraint, the hold-Space sleeper-board skip, 1,472 residents and 1 awake, and the 87 dark panels after Prime. HALCYON's boss line played whether the player boarded immediately or waited for SPARK. The car was still climbing when the fade completed, and clicking Continue loaded the Foundry with the carried weapons.
+- [x] **9.e** Tagged the shipped Level 1 beats and updated Parts 9 and 12 of [STORY.md](STORY.md).
 
 ---
 

@@ -211,7 +211,7 @@ Where the game takes the camera, letterboxed and skippable (Part 5), because the
 - **Level 8:** the command module pulling away; SPARK's death; the count reaching zero.
 - **The ending:** your family's pods, and lying down in yours.
 
-### Level 1 — WAKE CYCLE: the script **[locked unless marked]**
+### Level 1 — WAKE CYCLE: the script **[locked unless marked]** **[implemented — Level 1]**
 Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lines (wrench, charge, Pulse Repeater, dash, canisters, frozen tips) are all kept: they're already SPARK teaching the game in character.
 
 **1. The cold open (the thaw holds you in place).** You can look around but can't move or swing until the thaw finishes; the camera stays yours, so it isn't a cutscene (the Foundry's lift arrival already works this way).
@@ -258,6 +258,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. Tutorial lin
 **8. The Spire Lift.**
 - SPARK: *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*
 - HALCYON: ***"There is no one to call, Engineer."*** (true; the hull apology in Level 6 depends on it)
+- The car climbs toward the sealed *DECK 3 · HYDROPONICS* landing. Fade to black after HALCYON's line, with the car still rising. The report currently continues into the existing Foundry level. Hydroponics will open with the lift's stop when that level is built.
 
 **What the player understands leaving Level 1:** heat draws strikes from outside; 712 died for it; HALCYON's warnings were true. From Level 2 on, staying cold is part of play.
 
@@ -708,8 +709,8 @@ The rescue concept and the last line are Chris's. **The rescue comes two years a
 
 ---
 
-## 9. Level 1 changes needed
-The full script is in Part 7. To build:
+## 9. Level 1 refit **[implemented — Level 1]**
+The full script is in Part 7. Build and verification notes are in [the Level 1 checklist](level-1-todo.md).
 - **The cold open:** the thaw holds you in place (look, don't move) through the first lines; the glass can't be broken until *THAW COMPLETE*.
 - **New and changed lines:** every line in Part 7's Level 1 script not marked *kept*. Re-record with `node scripts/voices.ts record`.
 - **Cold Storage:** propellant tanks; the crane with the amber card in its cab; its console (fails, then works); a vent you knock open; the vapour cloud you ignite; the fireball melting the rail ice.
@@ -719,7 +720,7 @@ The full script is in Part 7. To build:
 - **Fix the sleeper count screens:** *RESIDENTS IN CRYOSLEEP 2,184* contradicts *AWAKE 1*. Show residents (everyone aboard) and awake separately (Part 7, The count).
 - **1,204 queued wake requests:** residents who asked to be woken "when it's safe." It never was.
 - **No Earth anywhere.**
-- **End screen:** "LEVEL 2 — HYDROPONICS" (what it already says).
+- **End screen [deferred]:** the report continues to the existing Level 2 Foundry build. Change the destination to Level 2 — Hydroponics and renumber Foundry when both campaign levels are ready.
 - **The Spire Lift:** one short climb straight to Hydroponics (*DECK 3 · HYDROPONICS*), passing no other decks; the Foundry landing and the loader in it go. Level 1 fades out mid-climb after *"There is no one to call, Engineer."*; HALCYON stops the car at the start of Level 2.
 - **Pods 2-08 and 2-09, beside yours, hold your wife and daughter**, frosted over and unlabelled, so a replay shows your family was right there (the ending).
 - **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
@@ -942,13 +943,14 @@ The full set of grilling rounds, with Chris's reasoning.
 
 ## 12. Where we left off
 
-### Where we are (2026-12-10)
+### Where we are (2026-12-12)
 - **The story is complete and written:** every level's dialogue (Part 7) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
-- **Nothing has been built for the new story yet.** Level 1 is the shipped game, and Level 2 (the Foundry) was built story-agnostic as the old Level 2; both need refitting (Part 9, Part 7).
+- **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into the playable Foundry build until the next campaign levels are ready.
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
-2. **The build:** refit Level 1 to its script (Part 9), refit the Foundry as Level 3, move its furnace hall out as the Level 5 reactor room, build the station's exterior reference model (`TODO.md`; Level 6 needs it first).
+2. **Hydroponics:** begin Level 2 on HALCYON's emergency stop, then build the frozen farm, the warm compartment, SPARK's confession and the route through the irrigation riser.
+3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Move the furnace hall to Level 5 and build the station's exterior reference model before Level 6.
 
 ### Decide during the build
 - **Settled by the scripts:** the update count is shown on the room's screens in Level 7 and as a HUD readout from SPARK's telemetry in Level 8. Nothing left here for now.

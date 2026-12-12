@@ -1010,7 +1010,8 @@ export class Game {
     p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
     if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     // waves
-    this.superviseWaves(dt);
+    if (this.script.hostilitiesHeld?.()) this.hud.hostiles(-1, []);
+    else this.superviseWaves(dt);
     for (const w of this.waves) {
       if (w.idx < 0 || w.done) continue;
       if (w.alive.size === 0) {

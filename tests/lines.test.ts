@@ -57,7 +57,7 @@ describe('voice line extraction', () => {
     }
   });
 
-  it('ships recordings for all live opening, finale and Engineer lines', () => {
+  it('ships recordings for the finale and every Engineer line', () => {
     const manifest = Object.values(manifests)[0]!.lines;
     const lines = uniqueLines(sources.flatMap(extractLines));
     const finale = [
