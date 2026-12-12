@@ -199,7 +199,7 @@ export function buildPodBay(b: LevelBuilder) {
   D.pits.push({ min: [-31, -4.5, -24], max: [-8.4, wy - 1.2, 1], respawn: [-6.8, DAIS, bz + 1.6] });
   D.pits.push({ min: [8.4, -4.5, -24], max: [31, wy - 1.2, 1], respawn: [6.8, DAIS, -18.6] });
 
-  D.dormant.push({ type: 'wasp', pos: [0, 3.2, -19] });
+  D.dormant.push({ type: 'wasp', pos: [0, 5.5, -19] });
   b.pipe([-7.6, 9.8, -1.4], [-7.6, 9.8, -21.4], 0.18, 'pipe'); b.pipe([7.6, 9.6, -1.4], [7.6, 9.6, -21.4], 0.25, 'pipe~c');
   D.doors.push({ id: 'dA', pos: [0, 1.75, -24.5], size: [3, 3.5, 0.3], axis: 'x' });
   b.doorFrame([0, 0, -24.5], 'x', 3, 3.5, 0x9fb0c0, 2.5);

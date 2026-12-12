@@ -32,6 +32,7 @@ export class WakeCycle implements LevelScript {
   stacks!: Stacks;
   private coldStorage!: ColdStorage;
   private atrium!: AtriumLockdown;
+  private openingWasp!: Enemy;
   private introT = -1;
   private breathN = -1;
 
@@ -45,6 +46,11 @@ export class WakeCycle implements LevelScript {
     this.stacks = new Stacks(this.g);
     this.coldStorage = new ColdStorage(this.g);
     this.atrium = new AtriumLockdown(this.g, this.coreArray);
+    // The Wasp is already above the passage when you wake. HALCYON sends it down from standby.
+    this.openingWasp = this.g.spawnEnemy('wasp', v3(this.g.level.dormant[0].pos), false, undefined, false);
+    this.openingWasp.hold = true;
+    this.openingWasp.suspended = true;
+    this.openingWasp.yaw = Math.PI;
   }
 
   dispose() { this.coldStorage.dispose(); this.atrium.dispose(); }
@@ -85,6 +91,7 @@ export class WakeCycle implements LevelScript {
   }
 
   camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }
+  placeSpark() { return this.coldOpen.placeSpark(); }
   fractAllowed(id: string) { return id !== 'podGlass' || this.coldOpen.glassAllowed(); }
   onPlayerShot(from: THREE.Vector3, to: THREE.Vector3) { this.coldStorage.shot(from, to); }
 
@@ -138,7 +145,6 @@ export class WakeCycle implements LevelScript {
     const g = this.g;
     g.hud.prompt(''); g.hud.setFrost(0); g.fx.frostCloud(new THREE.Vector3(0, 1.5, -2.5), 2.5);
     g.flags.add('awake'); this.coldOpen.broken();
-    g.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !g.weapons.owned.has('wrench'), maxWait: Infinity });
   }
 
   onRespawn() { this.atrium.respawn(); this.lift.reseat(); }
@@ -203,8 +209,16 @@ export class WakeCycle implements LevelScript {
   onWeapon(id: WeaponId) {
     const g = this.g;
     if (id === 'wrench') {
-      g.say('spark', 'Click to swing. Hold to charge a thermal shock — it freezes whatever it hits.', { priority: 'story', valid: () => !g.flags.has('did_charge') });
-      g.after(1.4, () => { const e = g.spawnEnemy('wasp', v3(g.level.dormant[0].pos)); e.alert(); g.say('halcyon', 'Hold still, Engineer. This will not hurt.'); });
+      const wasp = this.openingWasp;
+      g.say('halcyon', 'Hold still, Engineer. This will not hurt.', {
+        onStart: () => {
+          if (wasp.dead) return;
+          wasp.hold = false;
+          wasp.release();
+          wasp.vel.y = -3.6;
+          wasp.alert();
+        },
+      });
     }
     if (id === 'pulse') g.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.", { valid: () => !g.flags.has('overheated'), maxWait: 10 });
     if (id === 'scatter') g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 10 });

@@ -5,9 +5,9 @@
 //   swing: the 'thaw' restraint holds move + act. Try anyway and the lap bar's lock takes your weight: the servo whines,
 //   the capsule rattles in its mount, your breath catches, the unit flashes MOTION DETECTED · REMAIN STILL.
 //   SPARK, then you (hoarse), then HALCYON (moved here: "Please remain still" lands while you can't move), then you, then
-//   SPARK on the thaw fog. When the last of it is said the thaw completes: the chime, THAW COMPLETE, the rams lift the
-//   capsule upright with your view riding it from the vault ceiling down to the nave, it locks with a clank, the lap bar
-//   drops away, and you're free. Only then can the glass be broken; SPARK tells you to.
+//   SPARK on the thaw fog. The thaw completes and SPARK explains the glass and wrench as the rams lift the capsule.
+//   Your view rides from the vault ceiling down to the nave. Once the instructions finish, the lap bar drops away
+//   and you can break the glass.
 //
 // Everything it changes is settled by its end (or by the level's restart), so nothing depends on the lines' timing.
 import * as THREE from 'three';
@@ -27,6 +27,7 @@ export class ColdOpen {
   phase: Phase = 'held';
   private t = 0;
   private riseT = -1;
+  private lapReleaseAt = -1;
   private beatAt = 0;
   private strainCD = 0;
   private strains = 0;
@@ -42,11 +43,11 @@ export class ColdOpen {
   start() {
     const g = this.g, s = this.pod.feed.s, c = this.g.stationHeat.t;
     // the clock starts now, not when the level loaded: the level runs behind the title screen, where no line may play
-    this.phase = 'held'; this.t = 0; this.beatAt = 0; this.strains = 0; this.strainCD = 0; this.promptT = 0; this.linesQueued = false;
+    this.phase = 'held'; this.t = 0; this.riseT = -1; this.beatAt = 0; this.strains = 0; this.strainCD = 0; this.promptT = 0; this.linesQueued = false;
     g.restraint.hold('thaw', ['move', 'act']);
     this.pod.tilt = POD.REST; this.pod.lapOpen = 0;
     g.player.pitch = -0.3; // eyes resting a little down the length of you: through the canopy, the vault's upper reaches
-    s.phase = 'fault'; s.thaw = 0;
+    s.phase = 'fault'; s.thaw = 0; s.restraintsReleased = false;
     s.log = [[c - 41, 'COOLANT LOOP B · PRESSURE LOSS'], [c - 40, 'CORE TEMP RISING · OUT OF BAND'], [c - 38, 'EMERGENCY THAW · INITIATED'], [c - 6, 'VASCULAR REWARM · STAGE 1']];
   }
 
@@ -76,9 +77,9 @@ export class ColdOpen {
     this.linesQueued = true;
     const g = this.g, o = { priority: 'story' as const, group: 'coldopen', maxWait: Infinity };
     g.say('spark', "Engineer? Engineer, can you hear me? Your pod's coolant has failed.", o);
-    g.say('player', '…Yeah. I hear you.', o);
+    g.say('player', '…Yeah. I hear you.', { ...o, volume: 2.5 });
     g.say('halcyon', 'Pod two-oh-seven reports an unscheduled wake. Please remain still. A unit is coming to assist you.', o);
-    g.say('player', "…Who's 'Engineer'?", o);
+    g.say('player', "…Who's 'Engineer'?", { ...o, volume: 1.8 });
     g.say('spark', 'You are. Thaw fog — it scrambles the memory. It comes back, a piece at a time.', o);
   }
 
@@ -102,9 +103,11 @@ export class ColdOpen {
   private complete() {
     const g = this.g, s = this.pod.feed.s;
     this.phase = 'rising'; this.riseT = 0;
+    this.lapReleaseAt = -1;
     s.phase = 'complete'; s.thaw = 1; s.log.push([g.stationHeat.t, 'THAW COMPLETE · OCCUPANT STABLE']);
     audio.play('thaw_chime', { pos: this.pod.point(this.v.set(0.5, 1.1, -0.66)) });
     g.hud.prompt('');
+    g.say('spark', 'Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits.', { priority: 'story', group: 'coldopen' });
   }
 
   private rise(dt: number) {
@@ -123,10 +126,16 @@ export class ColdOpen {
     g.hud.setFrost(0.3 - 0.12 * ease(u));
     if (at(R.riseDelay + R.riseFor)) { audio.play('land_heavy', { pos: this.pod.point(this.v.set(0, 0, -0.6)), pitch: 0.7 }); audio.play('impact_metal', { volume: 0.6, pitch: 0.6, pos: this.pod.point(this.v) }); g.fx.addTrauma(0.3); this.pod.strain(0.5); this.pod.feed.s.log.push([g.stationHeat.t, 'CAPSULE UPRIGHT · LOCKED']); }
     // the lap bar lets go and swings down out of your way
-    const relAt = R.riseDelay + R.riseFor + R.releaseAfter;
-    if (at(relAt)) { audio.play('restraint_release', { pos: this.pod.point(this.v.set(0, 0.7, -0.4)) }); this.pod.feed.s.log.push([g.stationHeat.t, 'RESTRAINTS RELEASED']); }
-    if (t > relAt) this.pod.lapOpen = Math.min(1, ease(Math.min(1, (t - relAt) / 0.55)));
-    if (t > relAt + 0.4 && this.phase === 'rising') this.free();
+    const earliestRelease = R.riseDelay + R.riseFor + R.releaseAfter;
+    if (this.lapReleaseAt < 0 && t >= earliestRelease && g.dialogue.pending('coldopen') === 0) {
+      this.lapReleaseAt = t;
+      audio.play('restraint_release', { pos: this.pod.point(this.v.set(0, 0.7, -0.4)) });
+      this.pod.feed.s.log.push([g.stationHeat.t, 'RESTRAINTS RELEASED']);
+    }
+    if (this.lapReleaseAt < 0) return;
+    const releasedFor = t - this.lapReleaseAt;
+    this.pod.lapOpen = ease(Math.min(1, releasedFor / 0.4));
+    if (releasedFor >= 0.4) this.free();
   }
 
   /** control is yours: move, swing, break the glass */
@@ -134,8 +143,9 @@ export class ColdOpen {
     const g = this.g;
     this.phase = 'free'; this.pod.tilt = 0;
     g.restraint.release('thaw'); g.flags.add('thawed');
+    this.pod.feed.s.restraintsReleased = true;
     g.hud.setFrost(0.18);
-    g.say('spark', "I can't open it from out here. You'll have to break the glass yourself.", { priority: 'story', valid: () => !g.flags.has('awake'), onStart: () => g.after(1.2, () => { if (!g.flags.has('awake')) g.hud.prompt('CLICK — STRIKE THE GLASS'); }) });
+    g.hud.prompt('CLICK — STRIKE THE GLASS');
   }
 
   /** the glass went: SEAL BREACH on the unit */
@@ -146,6 +156,20 @@ export class ColdOpen {
 
   /** your view rides the capsule */
   camera(cam: THREE.PerspectiveCamera) { this.pod.camera(cam); }
+
+  /** Back away from the canopy before it swings into the bay, then wait for the Engineer outside. */
+  placeSpark() {
+    const g = this.g, spark = g.spark;
+    if (g.flags.has('awake')) return false;
+    const retreat = this.phase === 'free' ? 1 : ease(Math.min(1, Math.max(0, this.riseT) / 1.25));
+    spark.position.copy(this.pod.pivot.position);
+    spark.position.x += 0.4 + 0.55 * retreat;
+    spark.position.y += 2.05 - 0.55 * retreat + 0.045 * Math.sin(g.time.real * 2.4);
+    spark.position.z -= 1.38 + 0.85 * retreat;
+    // SPARK's lens faces −Z in his local frame.
+    spark.lookAt(this.pod.eye(this.v).negate().addScaledVector(spark.position, 2));
+    return true;
+  }
 
   /** the pane holds until the thaw lets you go */
   glassAllowed() { return this.phase === 'free'; }
