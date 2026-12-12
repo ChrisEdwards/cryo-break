@@ -65,9 +65,13 @@ export interface LevelScript {
   musicCue?(zone: Zone): CueId | null;
   /** the music stays silent while this is true (before the player is awake) */
   musicHeld?(): boolean;
+  /** HALCYON pauses robot attacks while a story beat plays out. */
+  hostilitiesHeld?(): boolean;
   /** may entering this zone move your checkpoint? (default: not during a lockdown) */
   checkpointAllowed?(zone: Zone): boolean;
   onCard?(card: Card): void;
+  /** after the player and world systems settle at the checkpoint */
+  onRespawn?(): void;
   /** a weapon picked up for the first time */
   onWeapon?(id: WeaponId): void;
   onEnemySpawn?(e: Enemy): void;

@@ -250,7 +250,7 @@ export class Impact {
     if (t < K.rumbleFor) g.fx.trauma = Math.max(g.fx.trauma, K.rumble * P * (1 - t / K.rumbleFor));
     this.lights(t);
     // the bulkheads drop as the station isolates the damage
-    for (const s of this.seals) if (!s.done && t >= s.at) { s.done = true; g.seal([s.id]); this.sys.beacon(s.id, this.centre); }
+    this.sealDue(t);
     // the structure groaning as it takes the load
     if (this.strainN < this.strains.length && t >= this.strains[this.strainN]!) {
       const vol = [1, 0.8, 0.6, 0.42][this.strainN]! * (0.6 + 0.4 * P); this.strainN++;
@@ -271,6 +271,15 @@ export class Impact {
     }
     this.tickShowers(dt); this.tickJets(dt);
     if (t >= this.end && !this.showers.length && !this.jets.length) this.finish();
+  }
+
+  private sealDue(t: number) {
+    for (const s of this.seals) {
+      if (s.done || t < s.at) continue;
+      s.done = true;
+      this.g.seal([s.id]);
+      this.sys.beacon(s.id, this.centre);
+    }
   }
 
   /** the brownout: each lamp's supply from its plan; the room's ambient follows the lamps; banks clack back on */
@@ -409,6 +418,7 @@ export class Impact {
   finish() {
     if (!this.active) return;
     this.active = false;
+    this.sealDue(Infinity);
     for (const [l, p] of this.plans) {
       l.gain = 1;
       if (p.fate === 'fail') l.on = false;

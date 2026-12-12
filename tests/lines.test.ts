@@ -38,6 +38,15 @@ describe('voice line extraction', () => {
     expect(lineKey('halcyon', 'Noted.')).toMatch(/^[0-9a-f]{8}$/);
   });
 
+  it('records the dialogue on a guided camera turn', () => {
+    const src = `g.guided(board, [{ who: 'spark', text: "Read the count.", onStart: () => drop(712) },
+      { who: 'player', text: 'I see it.' }], { id: 'board' });`;
+    expect(extractLines(src)).toEqual([
+      { who: 'spark', text: 'Read the count.', urgent: false },
+      { who: 'player', text: 'I see it.', urgent: false },
+    ]);
+  });
+
   it('every recorded line in the manifest has its clip on disk', () => {
     const m = Object.values(manifests)[0];
     if (!m) return;

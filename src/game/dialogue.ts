@@ -37,6 +37,9 @@ export interface LineOpts {
   instead?: { who?: Speaker; text: string };
   /** scene id: every line of one scene (a guided moment) can be counted with pending() and cut at once with cut() */
   group?: string;
+  /** relative speech level and whether to play the speaker's radio/PA tone */
+  volume?: number;
+  cue?: boolean;
   /** called as the line starts (a scene cue timed to the words: the board drops as SPARK says it) */
   onStart?: () => void;
 }

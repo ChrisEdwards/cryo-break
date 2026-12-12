@@ -136,13 +136,13 @@ export class Sleepers {
    * The hit has killed `n` sleepers: their telemetry drops out over `duration` seconds (a wave from where it landed),
    * the count falling with each pod. Instant with duration 0 (a level that starts after it: set the vault up).
    */
-  lose(n: number, o: LossOpts & { duration?: number; onDone?: () => void } = {}) {
+  lose(n: number, o: LossOpts & { duration?: number; stationTime?: number; onDone?: () => void } = {}) {
     this.finishRun();
     const order = lossOrder(n, this.state, o), dur = o.duration ?? T.sleepers.dropFor;
     if (!order.length) { o.onDone?.(); return; }
     const at = new Float32Array(order.length);
     for (let k = 0; k < order.length; k++) at[k] = this.t + dur * dropTime(k, order.length);
-    this.lastLoss = { n: order.length, at: this.t, clock: this.clock() };
+    this.lastLoss = { n: order.length, at: this.t, clock: o.stationTime ?? this.clock() };
     this.run = { order, at, next: 0, done: o.onDone };
     if (dur <= 0) this.update(0);
   }

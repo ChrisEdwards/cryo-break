@@ -1,6 +1,6 @@
 // HALCYON's core array over the atrium's well: hundreds of vital-sign panels orbiting her core, the closest thing she has
-// to a face. It idles in a slow orbit, spins up red through the purge, and dies back to a guttering blue when Bulwark
-// Prime falls.
+// to a face. The strike kills one bank. The surviving panels spin up coolant-blue through the purge and gutter
+// when Bulwark Prime falls.
 //
 // It can also look at you (todo 4.c, HALCYON's first warning, STORY.md Part 7). As she says "You are the warmest thing
 // aboard, Engineer. Warm things are easy to see.", the orbit slows to a stop and every panel turns on its servo to face
@@ -13,7 +13,7 @@ import { T } from '../../tuning';
 import type { Game } from '../../game/game';
 
 const N = 260;
-const IDLE = new THREE.Color(0xa9c7ff).multiplyScalar(0.85), PURGE = new THREE.Color(0xff2b3a).multiplyScalar(1.3), DIM = new THREE.Color(0x30406a);
+const IDLE = new THREE.Color(0xa9c7ff).multiplyScalar(0.85), PURGE = new THREE.Color(0x6fdbff).multiplyScalar(1.4), DIM = new THREE.Color(0x30406a);
 const THERMAL = new THREE.Color(0xffa45c).multiplyScalar(0.9);
 /** minimum-jerk ease: how a servo (or a head) turns */
 const mj = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (10 - 15 * t + 6 * t * t); };
@@ -26,12 +26,17 @@ export class CoreArray {
   dim = false;
   private inst: InstancedMesh;
   private mat: THREE.MeshBasicMaterial;
-  private core: THREE.Mesh;
+  private core: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshStandardMaterial>;
+  private column: THREE.MeshBasicMaterial;
   private pos: THREE.Vector3[] = [];
   private rest: THREE.Quaternion[] = [];
   private gaze: Gaze | null = null;
+  private failed: { index: number; at: number }[] = [];
+  private strikeAge = Infinity;
+  private orbit = 0.08;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private look = new THREE.Matrix4(); private eye = new THREE.Vector3();
   private one = new THREE.Vector3(1, 1, 1); private up = new THREE.Vector3(0, 1, 0); private col = new THREE.Color();
+  private panelColor = new THREE.Color();
 
   constructor(private g: Game, centre: THREE.Vector3) {
     const grp = this.group; grp.position.copy(centre);
@@ -48,9 +53,11 @@ export class CoreArray {
       this.pos.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
       this.rest.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a + Math.PI / 2, 0))); // facing out from the core
       this.m.compose(this.pos[i]!, this.rest[i]!, this.one); this.inst.setMatrixAt(i, this.m);
+      this.inst.setColorAt(i, this.panelColor.setScalar(1));
     }
     grp.add(this.inst);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    this.column = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6f8fff).multiplyScalar(0.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 13, 32, 1, true), this.column);
     column.position.y = -1.5; grp.add(column);
     this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 2), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xa9c7ff, emissiveIntensity: 1.5, toneMapped: false, wireframe: true }));
     grp.add(this.core);
@@ -59,6 +66,22 @@ export class CoreArray {
 
   /** is it looking at you (or still turning away)? */
   get looking() { return this.gaze !== null; }
+  get failedPanels() { return this.failed.length; }
+
+  loseBank(origin: THREE.Vector3) {
+    if (this.failed.length) return;
+    const incoming = this.group.worldToLocal(origin.clone());
+    const bearing = Math.atan2(incoming.z, incoming.x);
+    // A tripped bank has a coherent edge across the rings, with stragglers on neighbouring buses.
+    this.failed = this.pos.map((p, index) => ({
+      index, score: Math.cos(Math.atan2(p.z, p.x) - bearing) + Math.sin(index * 2.39) * 0.14 - p.y * 0.055,
+    })).sort((a, b) => b.score - a.score).slice(0, Math.round(N / 3))
+      .map(({ index }, order) => ({ index, at: 0.06 + order / (N / 3) * 0.67 }));
+    this.strikeAge = 0;
+    this.gaze = null;
+    this.restPanels();
+    this.orbit = -0.24;
+  }
 
   /**
    * HALCYON looks at you: every panel turns to face your eyes, nearest first. It holds while `holding()` is true (her
@@ -74,6 +97,15 @@ export class CoreArray {
 
   update(dt: number, purge: boolean) {
     const G = T.coreGaze, gz = this.gaze;
+    if (this.strikeAge < 1) {
+      this.strikeAge += dt;
+      for (const { index, at } of this.failed) {
+        const age = this.strikeAge - at;
+        const flash = age < 0 ? 1 : age < 0.095 ? 1.8 * (1 - age / 0.095) : 0;
+        this.inst.setColorAt(index, this.panelColor.setScalar(flash));
+      }
+      this.inst.instanceColor!.needsUpdate = true;
+    }
     // how much of the array is looking at you, 0..1 (drives the orbit, the colour, the core)
     let w = 0;
     if (gz) {
@@ -89,11 +121,18 @@ export class CoreArray {
       this.turnPanels(gz);
       if (gz.release >= G.releaseFor + G.ripple) { this.gaze = null; this.restPanels(); w = 0; }
     }
-    this.group.rotation.y += dt * (purge ? 0.6 : 0.08) * (1 - w);
+    this.orbit = THREE.MathUtils.lerp(this.orbit, this.dim ? 0.035 : purge ? 0.47 : 0.08, 1 - Math.exp(-dt * 1.35));
+    this.group.rotation.y += dt * this.orbit * (1 - w);
     this.core.rotation.x += dt * 0.5 * (1 - 0.85 * w);
-    const target = this.dim ? DIM : purge ? PURGE : this.col.copy(IDLE).lerp(THERMAL, G.warm * w);
+    const target = this.col.copy(this.dim ? DIM : purge ? PURGE : IDLE);
+    if (!this.dim && !purge) target.lerp(THERMAL, G.warm * w);
+    target.multiplyScalar(this.failed.length ? 0.34 + this.g.mains * 0.66 : 1);
     this.mat.color.lerp(target, Math.min(1, dt * (w > 0 ? 4 : 2)));
     if (this.dim && Math.random() < dt * 3) this.mat.color.multiplyScalar(Math.random() < 0.5 ? 0.2 : 2);
+    if (this.failed.length) {
+      this.core.material.emissive.copy(this.mat.color);
+      this.column.opacity = THREE.MathUtils.lerp(this.column.opacity, this.dim ? 0.18 : 0.43, Math.min(1, dt * 3));
+    }
   }
 
   /** your eyes in the array's own frame (it turns as it orbits) */

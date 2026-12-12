@@ -14,14 +14,12 @@ import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
 import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
+import { AtriumLockdown } from './atrium-lockdown';
 import { T } from '../../tuning';
 
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
-const inBox = (p: THREE.Vector3, min: V3, max: V3) => p.x >= min[0] && p.x <= max[0] && p.y >= min[1] && p.y <= max[1] && p.z >= min[2] && p.z <= max[2];
 /** the atrium floor HALCYON drops coolant canisters onto during the purge */
 const ATRIUM_DROP: [V3, V3] = [[-10, 9, -92], [10, 9, -70]];
-/** doors HALCYON seals while the purge runs */
-const LOCKDOWN_DOORS = ['dB', 'dCD', 'dCE', 'dCG'];
 const ZONE_MUSIC: Record<string, CueId> = { A: 'cryobay', B: 'thaw', C: 'atrium', D: 'ward', E: 'cold', G: 'lift' };
 
 export class WakeCycle implements LevelScript {
@@ -33,9 +31,9 @@ export class WakeCycle implements LevelScript {
   /** the neighbouring bays seen through the pod bay's glass (stacks.ts) */
   stacks!: Stacks;
   private coldStorage!: ColdStorage;
+  private atrium!: AtriumLockdown;
   private introT = -1;
   private breathN = -1;
-  private lockdownT = -1;
 
   constructor(private g: Game) {}
 
@@ -46,9 +44,10 @@ export class WakeCycle implements LevelScript {
     this.coldOpen = new ColdOpen(this.g);
     this.stacks = new Stacks(this.g);
     this.coldStorage = new ColdStorage(this.g);
+    this.atrium = new AtriumLockdown(this.g, this.coreArray);
   }
 
-  dispose() { this.coldStorage.dispose(); }
+  dispose() { this.coldStorage.dispose(); this.atrium.dispose(); }
 
   start() {
     const g = this.g;
@@ -66,12 +65,8 @@ export class WakeCycle implements LevelScript {
     this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
     this.stacks.update(dt, real);
     this.coldStorage.update(dt);
-    // the purge: the alarm runs a moment before the robots come
-    if (flags.has('lockdown_active')) {
-      this.lockdownT += dt;
-      if (this.lockdownT > 2.5 && !flags.has('ev:lockdown_go')) g.emit('lockdown_go');
-    }
-    this.coreArray.update(dt, flags.has('lockdown_active'));
+    this.atrium.update(dt);
+    this.coreArray.update(dt, flags.has('coolant_purge'));
     // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
     this.lift.update(dt);
     // breathing behind the frosted glass until you break out
@@ -111,9 +106,16 @@ export class WakeCycle implements LevelScript {
       g.say('spark', "Orange tanks are propellant. Don't shoot those.", { priority: 'story', valid: inStorage });
     }
     if (id === 'cold_clear') this.coldStorage.reveal();
-    // the purge only starts once you're carrying the amber card out of the atrium; the lift only once it's over
-    if (id === 'lockdown') { if (!g.cards.has('amber')) return false; this.startLockdown(); }
-    if (id === 'purge_done') { g.flags.delete('lockdown_active'); audio.play('door_open'); g.hud.toast('LOCKDOWN LIFTED', 2); }
+    if (id === 'cold_return' || id === 'lockdown') {
+      if (!g.cards.has('amber') || g.player.dead) return false;
+      if (id === 'cold_return') this.atrium.warn();
+      else {
+        g.emit('cold_return'); // also covers spawn/teleport inside the hall
+        this.atrium.strike();
+      }
+    }
+    if (id === 'lockdown_go' && !g.flags.has('coolant_purge')) return false;
+    if (id === 'purge_done') this.atrium.finish();
     if (id === 'exit') { if (!g.flags.has('purge_done')) return false; this.startExit(); }
   }
 
@@ -127,7 +129,7 @@ export class WakeCycle implements LevelScript {
     g.say('halcyon', 'You are the warmest thing aboard, Engineer. Warm things are easy to see.', {
       after: T.coreGaze.after, maxWait: 30,
       // a PA line: it plays wherever you are, but never over the purge, and not to a dead man
-      valid: () => !g.flags.has('lockdown_active') && !g.player.dead,
+      valid: () => !g.flags.has('cold_return') && !g.player.dead,
       onStart: () => this.coreArray.lookAtYou(() => g.dialogue.speaking === 'halcyon'), // it looks as long as she speaks
     });
   }
@@ -139,15 +141,7 @@ export class WakeCycle implements LevelScript {
     g.say('spark', 'Maintenance station on your right. Grab the wrench. WASD to move.', { valid: () => !g.weapons.owned.has('wrench'), maxWait: Infinity });
   }
 
-  private startLockdown() {
-    const g = this.g;
-    g.flags.add('lockdown_active'); this.lockdownT = 0; audio.setMusicCue('purge');
-    audio.play('lockdown_alarm'); g.fx.addTrauma(0.3);
-    g.say('halcyon', 'You have been given every opportunity to rest. I am withdrawing that option.');
-    g.hud.toast('PURGE PROTOCOL', 3);
-    for (const l of g.lamps) if (inBox(l.pos, [-20, -3, -101], [20, 14, -61])) l.def.color = 0xff2b3a;
-    g.refreshLights();
-  }
+  onRespawn() { this.atrium.respawn(); }
 
   private startExit() {
     const g = this.g;
@@ -157,7 +151,6 @@ export class WakeCycle implements LevelScript {
   }
 
   doorAllowed(id: string) {
-    if (this.g.flags.has('lockdown_active') && LOCKDOWN_DOORS.includes(id)) return false;
     if (this.lift.active && id === 'dCG') return false;
     return true;
   }
@@ -167,7 +160,8 @@ export class WakeCycle implements LevelScript {
     if (!g.flags.has('thawed')) return 'The thaw is holding you in your pod. Wait for it to finish.';
     if (!g.flags.has('awake')) return 'Break the glass of your pod.';
     if (!g.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
-    if (g.flags.has('lockdown_active')) return 'Survive the purge. Destroy every robot in the atrium.';
+    if (this.atrium.revealing) return 'An impact sealed the atrium. Check the sleeper board.';
+    if (g.flags.has('lockdown_active')) return 'Survive the coolant purge. Destroy every robot in the atrium.';
     if (g.flags.has('purge_done')) return 'The amber door on the command dais is open. Take the Spire Lift.';
     if (g.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
     if (g.flags.has('zone:E')) return this.coldStorage.describe();
@@ -180,7 +174,8 @@ export class WakeCycle implements LevelScript {
     if (this.g.flags.has('lockdown_active') || this.coreArray.dim) return null;
     return ZONE_MUSIC[z.id] ?? 'cryobay';
   }
-  musicHeld() { return !this.g.flags.has('awake'); }
+  musicHeld() { return !this.g.flags.has('awake') || this.atrium.revealing; }
+  hostilitiesHeld() { return this.atrium.revealing; }
   checkpointAllowed(z: Zone) { return !this.g.flags.has('lockdown_active') || z.id === 'C'; }
 
   onCard(card: Card) {
@@ -217,7 +212,7 @@ export class WakeCycle implements LevelScript {
     g.fx.explosion(p.chest, 0xff7a30, 4); g.fx.addTrauma(0.8);
     g.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, g.mats.floor, 0.3, 12, 2);
     audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
-    g.hud.boss('BULWARK PRIME', 'B-7 SECURITY FRAME · PURGE PROTOCOL');
+    g.hud.boss('BULWARK PRIME', 'B-7 SECURITY FRAME · COOLANT PURGE');
     g.say('spark', "That's a heavy security frame. Strip the shield segments first!", { priority: 'urgent', maxWait: 6, valid: () => !p.dead && p.segs.some((x) => x.hp > 0) });
   }
   onBossPhase(_e: Enemy, n: number) {

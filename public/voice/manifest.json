@@ -311,6 +311,42 @@
    "text": "Amber door, command dais. Back to the atrium.",
    "file": "spark-ae0a530c.mp3",
    "sig": "afeff848"
+  },
+  "cc112b69": {
+   "who": "halcyon",
+   "text": "It has been seen.",
+   "file": "halcyon-cc112b69.mp3",
+   "sig": "06c1471f"
+  },
+  "de116742": {
+   "who": "halcyon",
+   "text": "Seven hundred and twelve.",
+   "file": "halcyon-de116742.mp3",
+   "sig": "dd24eab1"
+  },
+  "c09e88c3": {
+   "who": "spark",
+   "text": "That wasn't us. That came from outside.",
+   "file": "spark-c09e88c3.mp3",
+   "sig": "6e38e39e"
+  },
+  "03382f5a": {
+   "who": "player",
+   "text": "Seven hundred and twelve… what?",
+   "file": "player-03382f5a.mp3",
+   "sig": "47c5cc92"
+  },
+  "b3a698e5": {
+   "who": "halcyon",
+   "text": "Your fire was seen. They will not wake.",
+   "file": "halcyon-b3a698e5.mp3",
+   "sig": "741ce959"
+  },
+  "ec23c464": {
+   "who": "spark",
+   "text": "The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people.",
+   "file": "spark-ec23c464.mp3",
+   "sig": "3ae3e67b"
   }
  }
 }

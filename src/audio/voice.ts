@@ -80,7 +80,7 @@ class VoiceBox {
   warm() { for (const k of this.files.keys()) void this.buffer(k); }
 
   /** returns false when nothing will be spoken (caller then times the line by reading speed) */
-  speak(who: VoiceWho, text: string): boolean {
+  speak(who: VoiceWho, text: string, volume = 1): boolean {
     this.stop();
     if (!this.enabled || this.volume <= 0) return false;
     const k = lineKey(who, text);
@@ -90,8 +90,8 @@ class VoiceBox {
       const ready = this.decoded.get(k);
       const go = (b: AudioBuffer | null) => {
         if (token !== this.clipToken) return; // superseded or stopped while decoding
-        if (!b) { this.speaking = false; this.speakTTS(who, text); return; }
-        const h = audio.playLine(b, who) // master volume already applies on the engine's bus;
+        if (!b) { this.speaking = false; this.speakTTS(who, text, volume); return; }
+        const h = audio.playLine(b, who, volume);
         if (!h) { this.speaking = false; return; }
         this.clip = h;
         void h.ended.then(() => { if (token === this.clipToken) { this.speaking = false; this.clip = null; } });
@@ -99,17 +99,17 @@ class VoiceBox {
       if (ready) go(ready); else void this.buffer(k).then(go);
       return true;
     }
-    return this.speakTTS(who, text);
+    return this.speakTTS(who, text, volume);
   }
 
-  private speakTTS(who: VoiceWho, text: string): boolean {
+  private speakTTS(who: VoiceWho, text: string, volume: number): boolean {
     if (!this.tts) return false;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text.replace(/—/g, ', ').replace(/…/g, '... '));
     const p = PREFS[who];
     const v = this.voices[who];
     if (v) u.voice = v;
-    u.pitch = p.pitch; u.rate = p.rate; u.volume = Math.min(1, this.volume);
+    u.pitch = p.pitch; u.rate = p.rate; u.volume = Math.min(1, this.volume * volume);
     u.onend = u.onerror = () => { if (this.current === u) { this.speaking = false; this.current = null; } };
     this.current = u; this.speaking = true;
     speechSynthesis.speak(u);

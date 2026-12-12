@@ -119,8 +119,8 @@ export class Game {
   dialogue = new Dialogue({
     start: (l) => {
       this.hud.subtitle(l); this.hud.logLine(l.who, l.text);
-      if (l.who !== 'player') audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 }); // your own voice needs no cue
-      return voice.speak(l.who, l.text);
+      if (l.who !== 'player' && l.opts.cue !== false) audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
+      return voice.speak(l.who, l.text, l.opts.volume);
     },
     end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },
     voiceBusy: () => voice.busy,
@@ -695,7 +695,6 @@ export class Game {
    * as it moves) or a function. Waits its turn behind a moment already running. Put the scene's end state in `onEnd`:
    * it runs however the moment ends (played out, skipped, hit, died, cancelled), so a skip never leaves the world
    * half-changed.
-   *   g.guided(board.root, [{ who: 'spark', text: 'The board…', onStart: () => board.drop() }], { onEnd: () => purge() })
    */
   guided(target: THREE.Vector3 | THREE.Object3D | V3 | (() => THREE.Vector3), lines: GuideLine[] = [], opts: Omit<GuideOpts, 'target' | 'lines'> = {}): GuideHandle {
     const aim = target instanceof THREE.Object3D ? (() => { const v = new THREE.Vector3(); return () => target.getWorldPosition(v); })()
@@ -736,6 +735,7 @@ export class Game {
     // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
     for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
+    this.script.onRespawn?.();
   }
 
   /** one-line "what now" for the pause screen */
@@ -823,7 +823,8 @@ export class Game {
     }
     this.physics.world.timestep = Math.max(1 / 240, dt);
     this.physics.step();
-    for (const e of this.enemies) if (!e.dead) e.update(dt);
+    const ceasefire = this.script.hostilitiesHeld?.() ?? false;
+    for (const e of this.enemies) if (!e.dead) e.update(dt, ceasefire);
     this.enemies = this.enemies.filter((e) => !e.dead);
     this.recoverFallen();
     this.cullEnemies(dtReal);

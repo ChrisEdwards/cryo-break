@@ -97,16 +97,16 @@ The pressure release, ignition crack, gas blast, rail fracture and crane drive h
 
 ## 6. The walk back and the atrium impact (beats 5–6)
 
-`script.ts` (`lockdown`, `startLockdown`, the core array), `build.ts` (atrium triggers and the `purge` wave).
+`atrium-lockdown.ts` directs the strike and dialogue. The original atrium trigger and three combat waves remain in `build.ts`.
 
-- [ ] **6.a** **The walk back:** HALCYON, very quietly, *"It has been seen."* once you leave Cold Storage with the card. Needs a quieter delivery than her PA lines (the recording, a mix setting, or both).
-- [ ] **6.b** **The impact,** on walking into the atrium trigger with the card, as the purge fires today (no minimum delay): the breach-free strike from group 1, with the atrium doors sealing as emergency bulkheads: a lurch, swinging lights, alarms. **A third of the core array goes dark** (today the whole array dims only after the boss) and the side walls' occupancy grids lose a third of their lit cells.
-- [ ] **6.c** SPARK *"That wasn't us. That came from outside."* → HALCYON *"Seven hundred and twelve."* → Player *"Seven hundred and twelve… what?"*
-- [ ] **6.d** **Guided moment:** the view turns to the sleeper board as it drops from **2,184 to 1,472**, with SPARK: *"The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people."*
-- [ ] **6.e** HALCYON *"Your fire was seen. They will not wake."* → *"You have been given every opportunity to rest. I am withdrawing that option."* (kept) → the purge.
-- [ ] **6.f** **Reframe the purge as coolant flooding the atrium to cool the station:** venting coolant, rolling cold fog, frost creeping on surfaces; the boss's coolant canister drops are part of it. Today it is a red-lit "PURGE PROTOCOL" lockdown; consider a toast like *COOLANT PURGE*.
-- [ ] **6.g** **Music** for the impact and the board: probably silence or a sting under the dialogue, then the purge cue.
-- [ ] **6.h** Re-sequence today's trigger: the `lockdown` trigger currently starts the purge straight away; it should start the impact sequence, and the purge (`lockdown_go`) waits for the dialogue or the skip.
+- [x] **6.a** HALCYON whispers *"It has been seen."* once on the way out of Cold Storage with the amber card. The new take plays at half the usual PA level with the announcement tone disabled.
+- [x] **6.b** The original amber-card trigger fires the impact immediately. The deck lurches, high-bays swing, room power drops and four bulkheads seal under emergency beacons. An impact-facing bank of 87 of 260 core panels fails in a ripple. The side occupancy grids and main board share the same 712 lost cells as telemetry comes back.
+- [x] **6.c** SPARK *"That wasn't us. That came from outside."* → HALCYON *"Seven hundred and twelve."* → Player *"Seven hundred and twelve… what?"*
+- [x] **6.d** The guided view turns to the sleeper board and holds as the count rolls from **2,184 to 1,472** under SPARK's reading. Awake stays at **1**. Space skips the reveal and settles every affected pod.
+- [x] **6.e** HALCYON *"Your fire was seen. They will not wake."* → *"You have been given every opportunity to rest. I am withdrawing that option."* → coolant release. All six new lines are recorded.
+- [x] **6.f** Four wall manifolds open in succession. Coolant rolls across the deck below enemy silhouettes, spreading rime on the floor, wall bases and dais. The live hull monitors register the cooling. The existing canister drops continue through the purge and the boss fight.
+- [x] **6.g** The score falls away on impact. Structure, alarms and telemetry carry the reveal. The purge cue starts with the coolant release.
+- [x] **6.h** `lockdown_go` waits until the dialogue plays out or the reveal is skipped. Restarting the checkpoint mid-scene settles the loss once and continues into the purge inside the sealed atrium. The bulkheads release after the fight.
 
 ## 7. Bulwark Prime (beat 7)
 

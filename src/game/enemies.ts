@@ -181,7 +181,7 @@ export abstract class Enemy {
   /** returns damage actually applied (shields, weak points) */
   modifyDamage(d: DamageInfo) { return d.amount; }
 
-  baseUpdate(dt: number) {
+  baseUpdate(dt: number, ceasefire = false) {
     this.hitFlash = Math.max(0, this.hitFlash - dt * 14);
     this.armorMat.emissiveIntensity = this.hitFlash * 0.6;
     const en = this.energy;
@@ -196,11 +196,17 @@ export abstract class Enemy {
     this.eyeMat.emissive.lerp(col, Math.min(1, dt * 10));
     if (!this.alerted) {
       const d = this.toPlayer().length();
-      if (!this.hold && d < 26 && Math.random() < dt * 6 && this.canSee()) this.alert();
+      if (!ceasefire && !this.hold && d < 26 && Math.random() < dt * 6 && this.canSee()) this.alert();
     } else this.alertT += dt;
   }
-  update(dt: number) {
-    if (this.suspended) { this.baseUpdate(dt); this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; this.hang(dt); return; }
+  update(dt: number, ceasefire = false) {
+    if (this.suspended || ceasefire) {
+      this.baseUpdate(dt, ceasefire);
+      this.root.position.copy(this.pos);
+      this.root.rotation.y = this.yaw;
+      if (this.suspended) this.hang(dt);
+      return;
+    }
     this.baseUpdate(dt);
     if (this.frozen > 0) {
       this.frozen -= dt;

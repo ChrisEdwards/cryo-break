@@ -70,6 +70,12 @@ const DIRECTION: Record<string, string> = {
   "Come on, I'm not a dog!": '[mock offended, a little pleased despite himself]',
   "No. You're way better than that.": '[warm, sincere, gently wry]',
   'Amber door, command dais. Back to the atrium.': '[back to business, quietly warmed by the compliment]',
+  'It has been seen.': '[very quietly, grave]',
+  "That wasn't us. That came from outside.": '[startled, breathless]',
+  'Seven hundred and twelve.': '[quiet, stunned restraint]',
+  'Seven hundred and twelve… what?': '[bewildered, a beat before the question]',
+  'The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people.': '[quiet and shaken, reading the numbers carefully, then a beat before the last sentence]',
+  'Your fire was seen. They will not wake.': '[quiet, clinical, with the weight of knowing]',
   'You have been given every opportunity to rest. I am withdrawing that option.': '[cold, firm, final announcement]',
   'You are exhausting yourself. Lie down.': '[firm, patient]',
   'Noted.': '[flat, cold]',
@@ -268,12 +274,12 @@ async function castVoice(who: Who, pick: string) {
   console.log(`${who} cast: ${c[who].voiceId}. Now: node scripts/voices.ts record --only ${who}`);
 }
 
-async function record(force: boolean, only?: Who, missingOnly = false) {
+async function record(force: boolean, only?: Who, missingOnly = false, text?: string) {
   const key = apiKey(), c = cast(), m = manifest();
   mkdirSync(OUT, { recursive: true });
   const lines = gameLines();
   const todo = lines.filter((l) => {
-    if ((only && l.who !== only) || !c[l.who].voiceId) return false;
+    if ((only && l.who !== only) || (text !== undefined && l.text !== text) || !c[l.who].voiceId) return false;
     const clip = m.lines[lineKey(l.who, l.text)];
     return force || (missingOnly ? !clip : clip?.sig !== signature(c, l));
   });
@@ -311,7 +317,11 @@ const main = async () => {
   if (cmd === 'library') return library(rest[0] as Who, rest.slice(1));
   if (cmd === 'try') { const mi = rest.indexOf('--model'); const model = mi >= 0 ? rest.splice(mi, 2)[1] : undefined; return tryLines(rest[0] as Who, rest.slice(1), model); }
   if (cmd === 'prune') return prune();
-  if (cmd === 'record') return record(flag('--force'), flag('--only') ? onlyArg : undefined, flag('--missing'));
-  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] | prune');
+  if (cmd === 'record') {
+    const line = flag('--line') ? rest[rest.indexOf('--line') + 1] : undefined;
+    if (flag('--line') && !line) throw new Error('--line needs the exact subtitle text');
+    return record(flag('--force'), flag('--only') ? onlyArg : undefined, flag('--missing'), line);
+  }
+  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] [--line text] | prune');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

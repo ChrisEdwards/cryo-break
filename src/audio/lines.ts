@@ -58,6 +58,16 @@ export function extractLines(src: string): VoiceLine[] {
     const inst = /instead:\s*\{\s*(?:who:\s*'(spark|halcyon|player)'\s*,\s*)?text:\s*(['"])((?:\\.|(?!\2).)*)\2/.exec(opts);
     if (inst) out.push({ who: (inst[1] as Who) ?? who, text: readString(inst[2] + inst[3] + inst[2], 0)[0], urgent: false });
   }
+  const guided = /\bguided\(/g;
+  for (let m; (m = guided.exec(src));) {
+    const [, lines = ''] = callArgs(src, guided.lastIndex);
+    const entry = /\{\s*who:\s*'(spark|halcyon|player)'\s*,\s*text:\s*(['"])/g;
+    for (let l; (l = entry.exec(lines));) {
+      const [value, end] = readString(lines, entry.lastIndex - 1);
+      out.push({ who: l[1] as Who, text: value, urgent: false });
+      entry.lastIndex = end;
+    }
+  }
   return out;
 }
 

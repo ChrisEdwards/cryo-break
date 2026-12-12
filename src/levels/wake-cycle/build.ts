@@ -169,10 +169,13 @@ export function buildLevel1(b: LevelBuilder) {
   const lift = (from: V3, to: V3) => b.gravLift(from, to, { color: CY, k: dim(5) });
   lift([-13, 0, -88], [-18.5, 6, -88]); lift([13, 0, -88], [18.5, 6, -88]); lift([-6, 1.2, -96.6], [-6, 6, -99.5]); lift([6, 1.2, -96.6], [6, 6, -99.5]);
   // status boards: HALCYON over the exit, resident grids on the side walls
-  D.screens.push({ kind: 'halcyon', pos: [0, 9.6, -100.58], w: 13, h: 4.6, yaw: 0 });
-  b.box([-6.8, 7.1, -100.8], [6.8, 7.3, -100.5], 'steel', false); b.box([-6.8, 11.9, -100.8], [6.8, 12.1, -100.5], 'steel', false);
-  b.box([-6.8, 7.3, -100.8], [-6.6, 11.9, -100.5], 'steel', false); b.box([6.6, 7.3, -100.8], [6.8, 11.9, -100.5], 'steel', false);
-  b.strip([-6.5, 7.02, -100.52], [6.5, 7.08, -100.46], LB, dim(2));
+  const boardY = 10.05; // the counts clear the catwalk rail when seen from the Cold Storage approach
+  D.screens.push({ kind: 'halcyon', pos: [0, boardY, -100.58], w: 13, h: 4.6, yaw: 0 });
+  b.box([-6.8, boardY - 2.5, -100.8], [6.8, boardY - 2.3, -100.5], 'steel', false);
+  b.box([-6.8, boardY + 2.3, -100.8], [6.8, boardY + 2.5, -100.5], 'steel', false);
+  b.box([-6.8, boardY - 2.3, -100.8], [-6.6, boardY + 2.3, -100.5], 'steel', false);
+  b.box([6.6, boardY - 2.3, -100.8], [6.8, boardY + 2.3, -100.5], 'steel', false);
+  b.strip([-6.5, boardY - 2.58, -100.52], [6.5, boardY - 2.52, -100.46], LB, dim(2));
   for (const sg of [-1, 1]) {
     const xw = sg * 20, xi = sg * 19.7;
     D.screens.push({ kind: 'pods', pos: [sg * 19.88, 9.6, AC], w: 9, h: 3.6, yaw: -sg * Math.PI / 2 });
@@ -208,6 +211,8 @@ export function buildLevel1(b: LevelBuilder) {
   b.pipe([-19.5, 12.5, -65.6], [-19.5, 12.5, -96.4], 0.4, 'pipe'); b.pipe([19.5, 12.0, -65.6], [19.5, 12.0, -96.4], 0.3, 'pipe');
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', onDone: 'atrium_clear', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
+  // The Cold Storage threshold gives the quiet warning its own beat ahead of the original atrium trigger.
+  D.triggers.push({ id: 'cold_return', min: [19, -0.5, -83], max: [26.5, 4, -79], once: true });
   D.triggers.push({ id: 'lockdown', min: [-14, -3, -95], max: [14, 8, -66], once: true });
   D.waves.push({ id: 'purge', trigger: 'lockdown_go', onDone: 'purge_done', arrive: true, waves: [
     [{ type: 'wasp', pos: [-10, 11, -75] }, { type: 'wasp', pos: [10, 11, -75] }, { type: 'wasp', pos: [-10, 11, -88] }, { type: 'wasp', pos: [10, 11, -88] }, { type: 'wasp', pos: [0, 12, -70] }, { type: 'wasp', pos: [0, 12, -94] }],
