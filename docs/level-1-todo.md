@@ -99,6 +99,8 @@ The pressure release, ignition crack, gas blast, rail fracture and crane drive h
 
 ## 6. The walk back and the atrium impact (beats 5–6)
 
+**Complete on `atrium-impact-purge`.** All eight items (6.a–6.h) are implemented. [Atrium impact and coolant purge commit](https://github.com/ChrisEdwards/cryo-break/commit/6e90253)
+
 `atrium-lockdown.ts` directs the strike and dialogue. The original atrium trigger and three combat waves remain in `build.ts`.
 
 - [x] **6.a** HALCYON whispers *"It has been seen."* once on the way out of Cold Storage with the amber card. The new take plays at half the usual PA level with the announcement tone disabled.
