@@ -92,7 +92,7 @@ The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and i
 - [x] **5.l** **Guided moment:** the crane console failing (Part 7, *Guided moments*).
 - [x] **5.m** SPARK *"It's frozen to its rail. That ice needs heat — a lot of it."* → *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*
 - [x] **5.n** On the vent opening: HALCYON *"Please do not do that. It will be seen."*
-- [x] **5.o** On taking the card: Player *"Good boy, SPARK!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* → SPARK *"Amber door, command dais. Back to the atrium."* (replaces today's `onCard('amber')` line).
+- [x] **5.o** As the cab doors open, the player cheers *"Yeah, it worked! Good boy, Spark!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* Picking up the card cues SPARK's *"Amber door, command dais. Back to the atrium."*
 - [x] **5.p** Update `objective()` for each step (find the card, the crane is frozen, vent a tank, light the cloud, take the card).
 
 The pressure release, ignition crack, gas blast, rail fracture and crane drive have separate positional sound layers. All nine new lines are recorded.

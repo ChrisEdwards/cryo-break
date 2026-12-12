@@ -254,7 +254,7 @@ export class ColdStorage {
     g.hud.toast('VENT A-02 OPEN  ·  BACK OFF AND IGNITE THE VAPOUR', 4);
     let warningStarted = false;
     g.say('halcyon', 'Please do not do that. It will be seen.', {
-      priority: 'urgent', maxWait: 4,
+      key: 'crane-vent-warning', limit: 1, priority: 'urgent', maxWait: 4,
       valid: () => (this.state === 'vented' || warningStarted) && !g.player.dead && g.zone?.id === 'E',
       onStart: () => { warningStarted = true; },
     });

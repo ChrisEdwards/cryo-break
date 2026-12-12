@@ -239,9 +239,9 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 - **You knock the vent open:** wrench it or shoot it, as with the Foundry's breakers. The console likewise works by walking up to it, as the Foundry's ignition console does. A hiss; white vapour pools across the ice under the crane.
 - HALCYON: ***"Please do not do that. It will be seen."***
 - **You shoot into the cloud.** Fireball. The rail ice blows off in steam.
-- **The same console now works:** the crane runs down its rail and lowers the cab to the gantry. You take the card.
-- Player: *"Good boy, SPARK!"* SPARK: *"Come on, I'm not a dog!"* Player: *"No. You're way better than that."*
-- SPARK: *"Amber door, command dais. Back to the atrium."* (a shortened version of the current line)
+- **The same console now works:** the crane runs down its rail and lowers the cab to the gantry. The doors slide open.
+- Player, delighted: *"Yeah, it worked! Good boy, Spark!"* SPARK: *"Come on, I'm not a dog!"* Player: *"No. You're way better than that."*
+- **You take the card.** SPARK: *"Amber door, command dais. Back to the atrium."*
 
 **5. The walk back.** HALCYON, very quietly: ***"It has been seen."***
 

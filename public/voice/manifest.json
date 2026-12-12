@@ -226,7 +226,7 @@
    "who": "halcyon",
    "text": "Please do not do that. It will be seen.",
    "file": "halcyon-fc5860b2.mp3",
-   "sig": "7165c3a7"
+   "sig": "ad477bf6"
   },
   "20cd692e": {
    "who": "spark",
@@ -251,12 +251,6 @@
    "text": "Come on, I'm not a dog!",
    "file": "spark-a7cb1cb9.mp3",
    "sig": "21fccaf4"
-  },
-  "597c4d43": {
-   "who": "player",
-   "text": "Good boy, SPARK!",
-   "file": "player-597c4d43.mp3",
-   "sig": "b744dbf7"
   },
   "751f75cf": {
    "who": "player",
@@ -329,6 +323,12 @@
    "text": "Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits.",
    "file": "spark-ccf13bab.mp3",
    "sig": "c56ac862"
+  },
+  "fa7d85d4": {
+   "who": "player",
+   "text": "Yeah, it worked! Good boy, Spark!",
+   "file": "player-fa7d85d4.mp3",
+   "sig": "308defb2"
   }
  }
 }

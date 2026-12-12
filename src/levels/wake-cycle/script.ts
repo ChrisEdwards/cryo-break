@@ -115,6 +115,12 @@ export class WakeCycle implements LevelScript {
       g.say('spark', "Orange tanks are propellant. Don't shoot those.", { priority: 'story', valid: inStorage });
     }
     if (id === 'cold_clear') this.coldStorage.reveal();
+    if (id === 'crane_docked') {
+      const opts = { priority: 'story' as const, valid: () => g.zone?.id === 'E' && !g.player.dead };
+      g.say('player', 'Yeah, it worked! Good boy, Spark!', { ...opts, priority: 'urgent', maxWait: Infinity });
+      g.say('spark', "Come on, I'm not a dog!", opts);
+      g.say('player', "No. You're way better than that.", opts);
+    }
     if (id === 'cold_return' || id === 'lockdown') {
       if (!g.cards.has('amber') || g.player.dead) return false;
       if (id === 'cold_return') this.atrium.warn();
@@ -221,10 +227,7 @@ export class WakeCycle implements LevelScript {
     if (card === 'cyan') g.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.', { priority: 'story', valid: () => !g.doorOpened('cyan') });
     else {
       g.flags.add('has_amber');
-      g.say('player', 'Good boy, SPARK!', { priority: 'story', group: 'amber-card' });
-      g.say('spark', "Come on, I'm not a dog!", { priority: 'story', group: 'amber-card' });
-      g.say('player', "No. You're way better than that.", { priority: 'story', group: 'amber-card' });
-      g.say('spark', 'Amber door, command dais. Back to the atrium.', { priority: 'story', group: 'amber-card' });
+      g.say('spark', 'Amber door, command dais. Back to the atrium.', { priority: 'story' });
     }
   }
 
