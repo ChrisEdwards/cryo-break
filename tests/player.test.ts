@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { Physics } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
 import { Player, type Input } from '../src/game/player';
 import { buildLevel1 } from '../src/levels/wake-cycle/build';
+import { buildMedDeck } from '../src/levels/wake-cycle/meddeck';
 import { T } from '../src/tuning';
 
 /** Minimal stand-in for Game: only what Player touches. */
@@ -173,5 +174,60 @@ describe('ramps', () => {
     } finally {
       room.world.free();
     }
+  });
+});
+
+describe('Med-Deck circulation', () => {
+  let deck: Physics, player: Player, game: ReturnType<typeof fakeGame>;
+  const walk = fakeInput(['KeyW']);
+
+  beforeEach(async () => {
+    deck = new Physics();
+    await deck.init();
+    buildMedDeck(new LevelBuilder(deck));
+    deck.world.timestep = DT;
+    deck.step();
+    game = fakeGame(deck);
+    player = new Player(game as never);
+    player.init(new THREE.Vector3(-23, 0, -81), 0);
+  });
+  afterEach(() => deck.world.free());
+
+  function tick(input: Input) {
+    game.time.now += DT;
+    player.update(DT, input);
+    deck.step();
+  }
+
+  function walkTo(x: number, z: number) {
+    const distance = () => Math.hypot(x - player.pos.x, z - player.pos.z);
+    player.yaw = Math.atan2(player.pos.x - x, player.pos.z - z);
+    for (let i = 0; i < 260 && distance() > 0.18; i++) tick(walk);
+    expect(distance(), `walking to (${x}, ${z}) from ${player.pos.toArray()}`).toBeLessThan(0.18);
+    for (let i = 0; i < 4; i++) tick(fakeInput());
+  }
+
+  it('circles the scanner and returns to the ward by the scrub passage at floor level', () => {
+    walkTo(-35.02, -81);
+    walkTo(-35.02, -84.9);
+    walkTo(-39.62, -84.9);
+    walkTo(-39.62, -87.96);
+    walkTo(-26.4, -87.96);
+    walkTo(-26.4, -81);
+    expect(player.pos.y).toBeCloseTo(0, 1);
+  });
+
+  it('walks up the observer ramp, past the viewing consoles and down the stairs without jumping', () => {
+    player.teleport(new THREE.Vector3(-44.46, 0, -71.22), 0);
+    walkTo(-44.46, -89.34);
+    expect(player.pos.y).toBeCloseTo(2.4, 1);
+    walkTo(-41.64, -89.34);
+    walkTo(-41.64, -72.43);
+    expect(player.pos.y).toBeCloseTo(2.4, 1);
+    walkTo(-34.78, -72.43);
+    expect(player.pos.y).toBeCloseTo(0, 1);
+    walkTo(-41.64, -72.43);
+    expect(player.pos.y).toBeCloseTo(2.4, 1);
+    expect(player.grounded).toBe(true);
   });
 });

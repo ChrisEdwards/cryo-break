@@ -11,7 +11,8 @@ import type { VaultMat } from './recipes-vault';
 export type MatName = FoundryMat | VaultMat
   | 'hull' | 'hullDark' | 'floor' | 'grate' | 'steel' | 'hazard' | 'tileWhite'
   | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete'
-  | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream';
+  | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream'
+  | 'medPanel' | 'medTrim' | 'medEpoxy' | 'medGrip' | 'medTextile';
 
 export type RGB = readonly [number, number, number];
 export const hex = (c: number): RGB => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
@@ -639,10 +640,61 @@ function paintedWall(upper: number, lower: number, stripe: number, seed: number,
   return finalize(s, 5);
 }
 
+/** Welded resin on the theatre floor, with a denser non-slip aggregate on the ramp. */
+function clinicalFloor(grip: boolean): PBRPixels {
+  const n = 512, s = getSurf(n), seed = grip ? 2150 : 2160;
+  const rnd = makeRng(seed);
+  const grain = noise(n, 180, 180, 2, seed + 1), flow = noise(n, 5, 7, 3, seed + 2);
+  const wear = noise(n, 13, 7, 2, seed + 3), scuff = new Float32Array(n * n);
+  const base = hex(grip ? 0x44606a : 0x778f91);
+  scratches(scuff, n, rnd, 85, 9, 108);
+  for (let i = 0; i < n * n; i++) {
+    const grit = smooth(0.55, 0.88, grain[i]);
+    const polished = smooth(0.52, 0.8, wear[i]);
+    const tint = (flow[i] - 0.5) * 0.08 + grit * (grip ? 0.24 : 0.12) - polished * 0.035 + scuff[i] * 0.055;
+    s.r[i] = base[0] + tint; s.g[i] = base[1] + tint; s.b[i] = base[2] + tint;
+    s.h[i] = 0.5 + grit * (grip ? 0.16 : 0.035) * (1 - polished * 0.55) - scuff[i] * 0.05;
+    s.ro[i] = (grip ? 0.78 : 0.43) - polished * 0.17 + grit * 0.07;
+    s.me[i] = 0; s.ao[i] = 1 - grit * 0.08;
+  }
+  return finalize(s, 3);
+}
+
+/** Porcelain enamel panels and sealed, solid-colour coving. */
+function clinicalPanel(trim = false): PBRPixels {
+  const n = 512, s = getSurf(n);
+  const peel = noise(n, 148, 148, 2, 2171), stain = noise(n, 11, 3, 3, 2172);
+  const base = trim ? hex(0x355c61) : hex(0xbac7c6);
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = Math.floor(i / n);
+    const gasket = trim ? 0 : 1 - smooth(1, 3, Math.min(x, n - 1 - x, y, n - 1 - y));
+    const tone = (stain[i] - 0.5) * 0.065 + (peel[i] - 0.5) * 0.035 - gasket * 0.4;
+    s.r[i] = base[0] + tone; s.g[i] = base[1] + tone; s.b[i] = base[2] + tone;
+    s.h[i] = 0.54 + (peel[i] - 0.5) * 0.055 - gasket * 0.33;
+    s.ro[i] = 0.39 + stain[i] * 0.11 + gasket * 0.24; s.me[i] = 0.06; s.ao[i] = 1 - gasket * 0.37;
+  }
+  return finalize(s, 3);
+}
+
+function clinicalTextile(): PBRPixels {
+  const n = 512, s = getSurf(n);
+  const mottling = noise(n, 10, 4, 3, 2181);
+  for (let i = 0; i < n * n; i++) {
+    const x = i % n, y = Math.floor(i / n);
+    const thread = Math.cos(x * Math.PI / 2) * 0.06 + Math.sin(y * Math.PI / 2) * 0.05;
+    const tint = (mottling[i] - 0.5) * 0.12 + thread * 0.34;
+    s.r[i] = 0.22 + tint; s.g[i] = 0.42 + tint; s.b[i] = 0.41 + tint;
+    s.h[i] = 0.5 + thread; s.ro[i] = 0.86; s.me[i] = 0; s.ao[i] = 0.95 + thread * 0.2;
+  }
+  return finalize(s, 3);
+}
+
 export const RECIPES: Record<Exclude<MatName, FoundryMat | VaultMat>, () => PBRPixels> = {
   hull: () => hull(false), hullDark: () => hull(true), floor, grate, steel, hazard, tileWhite,
   ice, glass, pipe, robotArmor, robotDark, rubber, concrete,
   rubberTile, lino, deckPaint, padded, vent,
+  medPanel: clinicalPanel, medTrim: () => clinicalPanel(true), medEpoxy: () => clinicalFloor(false), medGrip: () => clinicalFloor(true),
+  medTextile: clinicalTextile,
   paintTeal: () => paintedWall(0x7f9a98, 0x2f3c3e, 0xc9a640, 1801, '4-07'),
   paintCream: () => paintedWall(0xb9b4a4, 0x4a5658, 0x3f8f7a, 1901, '3-11'),
 };

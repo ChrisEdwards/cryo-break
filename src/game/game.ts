@@ -745,7 +745,9 @@ export class Game {
   stepSound(p: THREE.Vector3): 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' {
     if (this.player.onIce) return 'step_ice';
     const m = LevelBuilder.surfaceAt(this.level, p.x, p.y, p.z);
-    return m === 'grate' ? 'step_grate' : m === 'rubberTile' || m === 'rubber' || m === 'padded' ? 'step_rubber' : m === 'lino' || m === 'tileWhite' ? 'step_tile' : m === 'concrete' ? 'step_concrete' : m === 'ice' ? 'step_ice' : 'step_plate';
+    if (m === 'rubberTile' || m === 'rubber' || m === 'padded' || m === 'medGrip') return 'step_rubber';
+    if (m === 'lino' || m === 'tileWhite' || m === 'medEpoxy') return 'step_tile';
+    return m === 'grate' ? 'step_grate' : m === 'concrete' ? 'step_concrete' : m === 'ice' ? 'step_ice' : 'step_plate';
   }
 
   doorFunnel(pos: THREE.Vector3, vel: THREE.Vector3) {

@@ -404,27 +404,6 @@ export function planter(b: LevelBuilder, x: number, y: number, z: number, yaw: n
   b.lamp([x + c.x, y + 1.6, z + c.z], 0xff5ad8, 7, 5, { flicker: 'steady' });
 }
 
-/** privacy curtain around a hospital bed: ceiling rail on three sides, pleated fabric drawn along one side */
-export function bedCurtain(b: LevelBuilder, x: number, z: number, yaw: number, w = 2.6, d = 1.8, open = 0.4, y = 2.35) {
-  const p = new Prop();
-  const rail = (a: V3, c: V3) => p.add('steel', rod(a, c, 0.015, 5));
-  rail([-w / 2, y, -d / 2], [w / 2, y, -d / 2]); rail([-w / 2, y, -d / 2], [-w / 2, y, d / 2]); rail([w / 2, y, -d / 2], [w / 2, y, d / 2]);
-  for (const sx of [-w / 2, w / 2]) p.add('steel', rod([sx, y, -d / 2], [sx, y + 0.6, -d / 2], 0.01, 4));
-  // pleated panels: drawn along the long side for (1 - open) of its length, bunched near the head on the short sides
-  const panel = (x0: number, x1: number, zz: number, along: 'x' | 'z') => {
-    const L = Math.abs(x1 - x0), g = new THREE.PlaneGeometry(L, y - 0.35, Math.max(2, Math.ceil(L * 10)), 1);
-    const pa = g.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 26) * 0.045);
-    g.computeVertexNormals();
-    if (along === 'z') g.rotateY(Math.PI / 2);
-    g.translate(along === 'x' ? (x0 + x1) / 2 : zz, (y - 0.35) / 2 + 0.3, along === 'x' ? zz : (x0 + x1) / 2);
-    p.add('curtain', g);
-  };
-  panel(-w / 2, -w / 2 + w * (1 - open), -d / 2, 'x');
-  panel(-d / 2, -d / 2 + 0.6, -w / 2, 'z');
-  p.place(b, x, 0, z, yaw);
-}
-
 /** decontamination arch: hazard-striped posts, a header with spray nozzles, a drain grate */
 export function deconArch(b: LevelBuilder, z: number, half: number, h = 3.2) {
   const p = new Prop();

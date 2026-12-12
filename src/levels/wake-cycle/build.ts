@@ -8,6 +8,7 @@ import { WALL_T, type LevelBuilder, type V3, type Card, type SpawnDef } from '..
 import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay, DECK } from './podbay';
 import { buildCraneBay, CRANE } from './coldstorage-props';
+import { buildMedDeck } from './meddeck';
 
 /** The Deck 2 loading sill and the single landing above it. */
 export const SPIRE = {
@@ -247,61 +248,7 @@ export function buildLevel1(b: LevelBuilder) {
   door('dCG', [0, 1.2, -101.5], 'x', 'amber', 'purge_done');
 
   // ---------------- D. MED-DECK ----------------
-  D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 5, -69], reverb: 'ward', fog: 0x9fb4b0, fogDensity: 0.012, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.45, sky: 0xeef8f4, ground: 0x8a9a94, amb: 1.1 });
-  // the ward under a coffered ceiling (a recessed bay over each bed row); the operating theatre under its own dome
-  const medCeil = (x: number, z: number) => {
-    if (x < -33) { const d2 = (x + 37.5) ** 2 + (z + 81) ** 2; return 5 + 2.6 * Math.sqrt(Math.max(0, 1 - d2 / 49)); }
-    const cz = ((z + 1000) % 6) - 3, cxx = Math.abs(x + 27.5);
-    return 5 + (Math.abs(cz) < 2.3 && cxx < 4.6 ? 0.45 : 0);
-  };
-  b.shell([[-46, -93], [-21, -93], [-21, -69], [-46, -69]], 0, {
-    wall: 'tileWhite', floor: 'lino', ceil: 'hull', ceilAt: medCeil, res: 0.5, wainscot: 'paintCream', stains: 8,
-    open: [{ at: [-21, -81], w: 3, h: 3.5 }, { at: [-27, -93], w: 2.2, h: 2.3 }] });
-  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; b.ceilingRib(medCeil, [-37.5 + Math.cos(a) * 1.2, -81 + Math.sin(a) * 1.2], [-37.5 + Math.cos(a) * 6.9, -81 + Math.sin(a) * 6.9], 0.16, 0.2, 'steel', 0.4); }
-  // partition between ward and theatre (2 openings)
-  const part = (z0: number, z1: number) => { b.box([-33.3, 0, z0], [-32.7, 5, z1], 'tileWhite'); b.box([-33.34, 0.3, z0], [-32.66, 1.1, z1], 'paintCream', false); };
-  part(-93, -88.5); part(-85.5, -76.5); part(-73.5, -69);
-  // ward beds with glass partitions
-  for (const z of [-73, -79, -85, -91]) {
-    for (const x of [-30.5, -24.5]) {
-      if (z === -85 && x === -24.5) continue;
-      b.box([x - 1.0, 0, z - 0.5], [x + 1.0, 0.65, z + 0.5], 'steel', true, 0.04);
-      b.box([x - 0.95, 0.65, z - 0.45], [x + 0.95, 0.8, z + 0.45], 'rubber', false, 0.06);
-      b.strip([x - 1.0, 1.9, z - 0.55], [x - 0.95, 2.3, z - 0.45], 0x5cf0a0, 2.5);
-    }
-  }
-  for (const z of [-76, -88]) for (const x of [-30.5, -24.5]) D.fracts.push({ id: `wardGlass${x}${z}`, min: [x - 1.4, 0, z - 0.05], max: [x + 1.4, 2.4, z + 0.05], kind: 'glass', hp: 1 });
-  // clinical 6500 K panels over the ward, a red emergency sweep at the entrance
-  for (const [z, fl] of [[-73, 'hum'], [-79, 'hum'], [-85, 'faulty'], [-91, 'hum']] as const) b.troffer(-27.5, medCeil(-27.5, z), z, 1.2, 'x', { color: LIGHT.daylight, intensity: 9, dist: 8, flicker: fl });
-  b.beacon(-21.8, 5, -78.4, { intensity: 8, dist: 8, under: true });
-  // theatre: gallery + ramp + surgical table
-  b.box([-46, 2.5, -93], [-42, 2.8, -69], 'grate');
-  b.box([-42.05, 2.8, -93], [-41.95, 3.8, -82], 'steel'); b.box([-42.05, 2.8, -79], [-41.95, 3.8, -69], 'steel');
-  for (let z = -91; z > -70; z -= 6) b.box([-42.3, 0, z - 0.2], [-41.9, 2.5, z + 0.2], 'steel');
-  b.ramp([-40.5, 0, -89], [-40.5, 2.8, -80.5], 2.4, 'grate', 0.3, { pos: 0, neg: 2.2 }); // west side open at the top: gallery entrance
-  b.box([-42, 2.5, -80.5], [-39.3, 2.8, -79], 'grate');
-  b.box([-38.5, 0, -82], [-35.5, 0.9, -80], 'steel', true, 0.05);
-  b.cylinder([-37, 0.9, -81], 0.45, 0.3, 'hullDark', true);
-  D.pickups.push({ kind: 'card_cyan', pos: [-37, 1.6, -81], lockedUntil: 'theatre_done' });
-  b.lamp([-37, 4.5, -81], 0xfff6e8, 140, 10, { shootable: true, spot: { dir: [0, -1, 0], angle: 0.55, len: 4.4, beam: 0.18 } });
-  // the viewing gallery is lit only by the monitors' standby glow
-  b.lamp([-44, 4.4, -75], 0x7fd8c0, 6, 8, { flicker: 'breathe', seed: 1 }); b.lamp([-44, 4.4, -88], 0x7fd8c0, 6, 8, { flicker: 'breathe', seed: 4 });
-  D.waves.push({ id: 'ward', trigger: 'enter_D', waves: [[{ type: 'bulwark', pos: [-27.5, 0, -90] }, { type: 'wasp', pos: [-27, 3, -84] }, { type: 'wasp', pos: [-28, 3, -76] }]] });
-  D.triggers.push({ id: 'enter_D', min: [-33, 0, -93], max: [-21, 5, -69], once: true });
-  D.triggers.push({ id: 'theatre', min: [-46, 0, -93], max: [-33.5, 5, -69], once: true });
-  D.waves.push({ id: 'theatreW', trigger: 'theatre', onDone: 'theatre_done', waves: [
-    [{ type: 'wasp', pos: [-38, 4.2, -72] }, { type: 'wasp', pos: [-38, 4.2, -90] }, { type: 'wasp', pos: [-44, 4.3, -81] }],
-    [{ type: 'bulwark', pos: [-44, 2.8, -91] }, { type: 'wasp', pos: [-36, 4, -76] }, { type: 'wasp', pos: [-36, 4, -86] }],
-  ] });
-  D.pickups.push({ kind: 'health', pos: [-31, 0.5, -70.5], amount: 25 }, { kind: 'cells', pos: [-22.5, 0.5, -92], amount: 40 });
-  D.canisters.push([-33.9, 0, -78], [-44.5, 2.8, -84]);
-  // secret S2: loose grate -> maintenance passage -> Volt-Lance
-  D.fracts.push({ id: 'S2grate', min: [-28.1, 0, -93.3], max: [-25.9, 2.3, -93.05], kind: 'panel', hp: 30, secret: 'S2' });
-  b.room([-29.5, 0, -99], [-24.5, 2.6, -94], { wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 's', c: -27, w: 2.2, h: 2.3 }] });
-  b.box([-27.6, 0, -98.6], [-26.4, 0.9, -97.4], 'steel', true, 0.05);
-  D.pickups.push({ kind: 'lance', pos: [-27, 1.25, -98], flag: 'S2' });
-  D.triggers.push({ id: 'secret_S2', min: [-29.5, 0, -99], max: [-24.5, 2.6, -94.5], once: true });
-  b.bulb(-27, 2.3, -98.98, Math.PI, { intensity: 8, dist: 5 });
+  buildMedDeck(b);
 
   // ---------------- E. COLD STORAGE ----------------
   D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x496784, fogDensity: 0.033, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.27, sky: 0xd8ecff, ground: 0x46596e, amb: 0.72 });
@@ -465,13 +412,6 @@ export function buildLevel1(b: LevelBuilder) {
   for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });
   F.sign(b, -19.98, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.98, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
   F.sign(b, -6, 2.4, -61.02, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.02, 0, 'deck2', 0.8);
-  // D. nurse station with the sedation order, a gurney with a loose restraint, med cabinets, theatre monitor
-  F.terminal(b, -22.3, 0, -71.5, Math.PI / 2, ['sedation', 'vitals'], { chair: 'ok' });
-  F.gurney(b, -24.3, 0, -85.2, 0.45);
-  F.medCabinet(b, -28.6, 0, -69.26, 0); F.medCabinet(b, -26.2, 0, -69.26, 0);
-  F.wallScreen(b, -33.32, 2.2, -81, Math.PI / 2, 'vitals', 0.9);
-  F.sign(b, -21.02, 2.6, -84.5, Math.PI / 2, 'oxygen', 0.9); F.sign(b, -32.68, 1.8, -80, -Math.PI / 2, 'eyewash', 0.7);
-  F.wallScreen(b, -29.48, 1.4, -96.4, -Math.PI / 2, 'note', 0.6); // Halversen's hidden note in the S2 passage
   // E. racks of cryo cassettes, the manifest (two missing), cold warning
   F.shelving(b, 21.4, 0, -74.4, -Math.PI / 2, 2.4, 3); F.shelving(b, 21.4, 0, -77.3, -Math.PI / 2, 2.4, 5); F.shelving(b, 21.4, 0, -86.8, -Math.PI / 2, 2.4, 7);
   F.wallScreen(b, 46.98, 6.4, -86, Math.PI / 2, 'inventory', 1.0);
@@ -484,8 +424,6 @@ export function buildLevel1(b: LevelBuilder) {
   F.hullMonitor(b, 47, 6.75, -75.5, Math.PI / 2, 1.0, DECK, { conduit: 0.4 });
   // PURPOSE: the atrium was the crew's commons, with a hydroponic garden under magenta grow-lights along the south wall
   F.planter(b, -10, 0, -62.1, 0, 7.6, 5.7, 2); F.planter(b, 10, 0, -62.1, 0, 7.6, 5.7, 5);
-  // the ward: privacy curtains half-drawn round the beds
-  for (const [x, z, o] of [[-30.5, -73, 0.5], [-24.5, -79, 0.3], [-30.5, -85, 0.6], [-24.5, -91, 0.2]] as const) F.bedCurtain(b, x, z, 0, 2.6, 1.8, o);
   // the thaw corridor: a decontamination arch every waking sleeper walks through; it still mists on its cycle
   F.deconArch(b, -27.4, 2.3); D.sounds.push({ kind: 'steam', pos: [0, 3.0, -27.4] });
 
@@ -500,8 +438,6 @@ export function buildLevel1(b: LevelBuilder) {
   snd('transformer', [-19.5, 1.5, -66], [19.5, 1.5, -96]);
   snd('fan', [-19.8, 9, -75], [19.8, 9, -88], [0, 13.5, -66], [0, 13.5, -96]);
   snd('steam', [19.5, 12, -70]);
-  snd('fan', [-33, 4.8, -70.2], [-45.8, 4.5, -81]);
-  snd('drip', [-44, 2.4, -92.5]);
   snd('ice', [34, 3, -81], [30, 6, -88], [38, 6, -73]);           // the cold storage groans as it contracts
   snd('fan', [21.2, 8.5, -80], [46.8, 8.5, -74], [34, 9.8, -94]);
   snd('steam', [46.6, 1.2, -69.5], [22.6, 6, -89.5]);               // coolant venting

@@ -10,11 +10,13 @@ export type ScreenId = 'crewlog' | 'vitals' | 'denied' | 'sedation' | 'inventory
   | 'shift' | 'mimic' | 'qa' | 'thermal' | 'crib' | 'craneCab';
 export const SCREENS: ScreenId[] = ['crewlog', 'vitals', 'denied', 'sedation', 'inventory', 'map', 'fault', 'note', 'roster', 'lift', 'off', 'shift', 'mimic', 'qa', 'thermal', 'crib', 'craneCab'];
 
-export const SIGN_COLS = 4, SIGN_ROWS = 8;
+export const SIGN_COLS = 4, SIGN_ROWS = 9;
 export type SignId = 'cryobay' | 'medDeck' | 'coldStore' | 'atrium' | 'authorized' | 'hazardCold' | 'noEntry' | 'fireExt' | 'podNum' | 'muster' | 'spire' | 'quiet' | 'deck2' | 'eyewash' | 'poster' | 'oxygen'
-  | 'hotWork' | 'ladleRoute' | 'deck6' | 'thermalOff' | 'repairLine' | 'castFloor' | 'furnaceHall' | 'toolCrib' | 'quench' | 'freight' | 'highVolt' | 'swl' | 'molten' | 'lowerDecks' | 'qaBay' | 'ppe';
+  | 'hotWork' | 'ladleRoute' | 'deck6' | 'thermalOff' | 'repairLine' | 'castFloor' | 'furnaceHall' | 'toolCrib' | 'quench' | 'freight' | 'highVolt' | 'swl' | 'molten' | 'lowerDecks' | 'qaBay' | 'ppe'
+  | 'triage' | 'theatre' | 'scrub' | 'observation';
 export const SIGNS: SignId[] = ['cryobay', 'medDeck', 'coldStore', 'atrium', 'authorized', 'hazardCold', 'noEntry', 'fireExt', 'podNum', 'muster', 'spire', 'quiet', 'deck2', 'eyewash', 'poster', 'oxygen',
-  'hotWork', 'ladleRoute', 'deck6', 'thermalOff', 'repairLine', 'castFloor', 'furnaceHall', 'toolCrib', 'quench', 'freight', 'highVolt', 'swl', 'molten', 'lowerDecks', 'qaBay', 'ppe'];
+  'hotWork', 'ladleRoute', 'deck6', 'thermalOff', 'repairLine', 'castFloor', 'furnaceHall', 'toolCrib', 'quench', 'freight', 'highVolt', 'swl', 'molten', 'lowerDecks', 'qaBay', 'ppe',
+  'triage', 'theatre', 'scrub', 'observation'];
 
 const FONT = '"DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
 const MONO = '"SF Mono", "Menlo", "Consolas", monospace';
@@ -137,6 +139,10 @@ function drawSign(x: CanvasRenderingContext2D, id: SignId, W: number, H: number)
     case 'lowerDecks': plate('#101418', '#ffc040'); big('▼ LOWER DECKS', 104, 66); big('FREIGHT ONLY', 190, 34); break;
     case 'qaBay': plate('#0e2030', '#7fd8ff'); big('QA TEST BAY', 100, 60); big('LIVE FIRE · KEEP BEHIND LINE', 190, 28); break;
     case 'ppe': plate('#1a5a2a', '#ffffff'); big('EYE + EAR', 92, 60); big('PROTECTION REQUIRED', 178, 40); break;
+    case 'triage': plate('#133b40', '#e4faf3'); big('MEDICAL TRIAGE', 88, 57); big('CHECK IN AFTER THAW', 177, 37); break;
+    case 'theatre': plate('#153c47', '#dcf7ff'); big('SURGICAL THEATRE', 88, 52); big('PATIENT TRANSFER', 178, 39); break;
+    case 'scrub': plate('#224f52', '#e4faf3'); big('SCRUB & PREP', 88, 60); big('STAFF ACCESS', 178, 40); break;
+    case 'observation': plate('#19313e', '#d5efff'); big('OBSERVATION', 88, 61); big('GALLERY · LEVEL 02', 178, 39); break;
   }
 }
 

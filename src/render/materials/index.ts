@@ -38,6 +38,8 @@ const MACRO: Partial<Record<MatName, MacroOpts>> = {
   deckPaint: { tone: 0.3, grime: 0.35, wet: 0.6, wear: 0.3 }, padded: { tone: 0.3, grime: 0.5, wet: 0 },
   vent: { tone: 0.25, grime: 0.4, wet: 0 }, paintTeal: { tone: 0.25, grime: 0.4, wet: 0 }, paintCream: { tone: 0.2, grime: 0.4, wet: 0 },
   steel: { tone: 0.15, grime: 0.2, wet: 0.2 },
+  medPanel: { tone: 0.12, grime: 0.16, wet: 0 }, medEpoxy: { tone: 0.2, grime: 0.12, wet: 0.15, wear: 0.28 },
+  medGrip: { tone: 0.23, grime: 0.16, wet: 0, wear: 0.28 },
 };
 
 /**
@@ -107,7 +109,7 @@ function makeMaterial(name: MatName): Mat {
         });
         break;
       default:
-        m = new THREE.MeshStandardMaterial(pbr);
+        m = new THREE.MeshStandardMaterial(name === 'medTextile' ? { ...pbr, side: THREE.DoubleSide } : pbr);
     }
     m.name = name;
     if (px.emissive) { m.emissiveMap = makeTexture(px.emissive, px.size, true, aniso); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.2; }
