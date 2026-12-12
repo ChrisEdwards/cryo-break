@@ -11,6 +11,8 @@
 //   node scripts/voices.ts cast <who> <n|ref-n|lib-n|id>   keep audition candidate n (ref-n: a kept reference; lib-n: a
 //                                               library voice, added to My Voices; or a voice id)
 //   node scripts/voices.ts record [--force | --missing] [--only who]   record into public/voice/
+//   node scripts/voices.ts retake <who> "<line>"   record one existing game line and check its words before publishing
+//   node scripts/voices.ts verify <who> "<line>"   check a shipped clip, or use --audio <path> to check another take
 //   node scripts/voices.ts prune                drop recordings of lines no longer in the game (offline)
 //   node scripts/voices.ts try <who> "<line>" … [--model id]   record lines with their direction (DIRECTION) as the game
 //                                               would, without touching it -> voice-previews/try-<who>-N.mp3
@@ -19,17 +21,20 @@
 // Behind a TLS-inspecting proxy, run with NODE_EXTRA_CA_CERTS pointing at your keychain roots. The key is never printed.
 // Lines are found by scanning src/game and src/levels for say('spark'|'halcyon'|'player', ...) calls (src/audio/lines.ts), so editing a line's
 // text marks it for re-recording automatically; the game falls back to the browser's speech engine for missing clips.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { basename, join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { extractLines, uniqueLines, lineKey, SPEAKERS, type Who, type VoiceLine } from '../src/audio/lines.ts';
+import { checkVoiceTranscript } from './voice-transcript.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CAST_FILE = join(ROOT, 'scripts/voice-cast.json');
 const OUT = join(ROOT, 'public/voice');
 const MANIFEST = join(OUT, 'manifest.json');
 const PREVIEWS = join(ROOT, 'voice-previews');
+const TRANSCRIBER = join(ROOT, 'scripts/transcribe-voice.py');
 const API = 'https://api.elevenlabs.io';
 
 /** design: how an audition is run. guidance = how strictly the designer follows the description, one round of three
@@ -278,6 +283,64 @@ async function castVoice(who: Who, pick: string) {
   console.log(`${who} cast: ${c[who].voiceId}. Now: node scripts/voices.ts record --only ${who}`);
 }
 
+async function generateClip(c: Cast, l: VoiceLine, key: string): Promise<Buffer> {
+  const r = c[l.who];
+  if (!r.voiceId) throw new Error(`${l.who}: no voice cast yet`);
+  const res = await api(`/v1/text-to-speech/${r.voiceId}?output_format=mp3_44100_128`, {
+    text: performance(l), model_id: r.model ?? c.model, voice_settings: r.settings,
+    seed: parseInt(lineKey(l.who, l.text).slice(0, 7), 16),
+  }, key);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+function saveClip(m: Manifest, c: Cast, l: VoiceLine, audio: Buffer) {
+  const k = lineKey(l.who, l.text);
+  const file = `${l.who}-${k}.mp3`;
+  replaceFile(join(OUT, file), audio);
+  m.lines[k] = { who: l.who, text: l.text, file, sig: signature(c, l) };
+  console.log(`  ✓ ${l.who.padEnd(7)} ${l.text}`);
+}
+
+function verifyClip(l: VoiceLine, audio: Buffer, alternateSpelling?: string) {
+  const result = spawnSync('uv', ['run', '--script', TRANSCRIBER], { input: audio, encoding: 'utf8', timeout: 180_000 });
+  if (result.error && (result.error as NodeJS.ErrnoException).code === 'ENOENT') {
+    throw new Error('Install uv and FFmpeg to verify voice clips. See the voice-dialogue skill.');
+  }
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Voice transcription failed (${result.signal ?? result.status}).\n${result.stderr.trim()}`);
+  const transcript = result.stdout.trim();
+  checkVoiceTranscript(performance(l), transcript, alternateSpelling);
+  console.log(`  ✓ Verified words: ${transcript}`);
+}
+
+async function retake(l: VoiceLine, alternateSpelling?: string, reuse?: string) {
+  const c = cast();
+  const prefix = `rejected-${l.who}-${lineKey(l.who, l.text)}-${signature(c, l)}-`;
+  if (reuse !== undefined && !basename(reuse).startsWith(prefix)) {
+    throw new Error('--reuse needs a rejected take for this exact line, direction and cast. Use verify --audio to inspect other clips.');
+  }
+  const audio = reuse === undefined ? await generateClip(c, l, apiKey()) : readFileSync(reuse);
+  try {
+    verifyClip(l, audio, alternateSpelling);
+  } catch (error) {
+    if (reuse !== undefined) throw error;
+    mkdirSync(PREVIEWS, { recursive: true });
+    const rejected = join(PREVIEWS, `${prefix}${Date.now()}-${process.pid}.mp3`);
+    writeFileSync(rejected, audio);
+    throw new Error(`${error instanceof Error ? error.message : error}\nTake saved for review: ${rejected}`);
+  }
+  const m = manifest();
+  mkdirSync(OUT, { recursive: true });
+  saveClip(m, c, l, audio);
+  writeManifest(m);
+}
+
+function verifyRecording(l: VoiceLine, file?: string, alternateSpelling?: string) {
+  const entry = manifest().lines[lineKey(l.who, l.text)];
+  if (file === undefined && !entry) throw new Error('No recording for this line. Run retake or supply --audio <path>.');
+  verifyClip(l, readFileSync(file ?? join(OUT, entry.file)), alternateSpelling);
+}
+
 async function record(force: boolean, only?: Who, missingOnly = false, text?: string) {
   const key = apiKey(), c = cast(), m = manifest();
   mkdirSync(OUT, { recursive: true });
@@ -292,23 +355,30 @@ async function record(force: boolean, only?: Who, missingOnly = false, text?: st
   let i = 0;
   const work = async () => {
     for (let l; (l = todo[i++]);) {
-      const k = lineKey(l.who, l.text), r = c[l.who];
-      const res = await api(`/v1/text-to-speech/${r.voiceId}?output_format=mp3_44100_128`, { text: performance(l), model_id: r.model ?? c.model, voice_settings: r.settings, seed: parseInt(k.slice(0, 7), 16) }, key);
-      const file = `${l.who}-${k}.mp3`;
-      writeFileSync(join(OUT, file), Buffer.from(await res.arrayBuffer()));
-      m.lines[k] = { who: l.who, text: l.text, file, sig: signature(c, l) };
-      console.log(`  ✓ ${l.who.padEnd(7)} ${l.text}`);
+      saveClip(m, c, l, await generateClip(c, l, key));
     }
   };
   await Promise.all([work(), work(), work()]);
   prune(m, lines);
 }
 
+function replaceFile(path: string, data: string | Buffer) {
+  const pending = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(pending, data);
+    renameSync(pending, path);
+  } finally {
+    rmSync(pending, { force: true });
+  }
+}
+
+function writeManifest(m: Manifest) { replaceFile(MANIFEST, JSON.stringify(m, null, 1) + '\n'); }
+
 /** drop recordings for lines that no longer exist in the game (offline: no API call) */
-function prune(m = JSON.parse(readFileSync(MANIFEST, 'utf8')) as { lines: Record<string, { file: string }> }, lines = gameLines()) {
+function prune(m = manifest(), lines = gameLines()) {
   const live = new Set(lines.map((l) => lineKey(l.who, l.text)));
   for (const [k, e] of Object.entries(m.lines)) if (!live.has(k)) { rmSync(join(OUT, e.file), { force: true }); delete m.lines[k]; console.log(`  - removed stale ${e.file}`); }
-  writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n');
+  writeManifest(m);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -321,11 +391,27 @@ const main = async () => {
   if (cmd === 'library') return library(rest[0] as Who, rest.slice(1));
   if (cmd === 'try') { const mi = rest.indexOf('--model'); const model = mi >= 0 ? rest.splice(mi, 2)[1] : undefined; return tryLines(rest[0] as Who, rest.slice(1), model); }
   if (cmd === 'prune') return prune();
+  if (cmd === 'retake' || cmd === 'verify') {
+    const { positionals, values } = parseArgs({ args: rest, allowPositionals: true, options: {
+      audio: { type: 'string' }, expect: { type: 'string' }, reuse: { type: 'string' },
+    } });
+    const [who, lineText] = positionals;
+    if (positionals.length !== 2 || !SPEAKERS.some((speaker) => speaker === who) || !lineText.trim()) {
+      throw new Error(`Usage: node scripts/voices.ts ${cmd} <spark|halcyon|player> "<exact game line>"`);
+    }
+    if (cmd === 'retake' && values.audio !== undefined) throw new Error('--audio is only available with verify');
+    if (cmd === 'verify' && values.reuse !== undefined) throw new Error('--reuse is only available with retake');
+    if (values.expect !== undefined && !values.expect.trim()) throw new Error('--expect needs an alternate transcript spelling');
+    const line = gameLines().find((l) => l.who === who && l.text === lineText);
+    if (!line) throw new Error(`No ${who} line with that exact text. Check node scripts/voices.ts list.`);
+    if (cmd === 'retake') return retake(line, values.expect, values.reuse);
+    return verifyRecording(line, values.audio, values.expect);
+  }
   if (cmd === 'record') {
     const line = flag('--line') ? rest[rest.indexOf('--line') + 1] : undefined;
     if (flag('--line') && !line) throw new Error('--line needs the exact subtitle text');
     return record(flag('--force'), flag('--only') ? onlyArg : undefined, flag('--missing'), line);
   }
-  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] [--line text] | prune');
+  console.log('usage: node scripts/voices.ts list | audition [who] [--from 3,6] [--append] | library <who> <terms…> [--pick 1,2] | cast <who> <n|ref-n|lib-n|voiceId> | record [--force] [--only who] [--line text] | retake <who> "<line>" [--reuse path] [--expect text] | verify <who> "<line>" [--audio path] [--expect text] | prune');
 };
 main().catch((e) => { console.error(String(e.message ?? e)); process.exit(1); });

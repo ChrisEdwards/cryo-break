@@ -1,0 +1,24 @@
+---
+name: voice-dialogue
+description: Generate, retake, and verify Cryo-Break dialogue using the established voice cast and local speech recognition. Use for added lines, wrong words or pronunciation, and voice or delivery that drifts from the character.
+---
+
+# Cryo-Break dialogue
+
+1. Find the exact subtitle and speaker in `src/levels/` or `src/game/` with `rg` or `node scripts/voices.ts list`. For a delivery fix, start with the line's cue in `DIRECTION` in `scripts/voices.ts`. `SPOKEN` handles pronunciation and timing that are specific to the recording. The cast lives in `scripts/voice-cast.json`.
+2. Use the existing cast voice, model and settings for a single-line retake. Keep direction short. For the Engineer, preserve his low, gravelly register and get the emotion from phrasing and pace. The crane cheer drifted high with a broad excitement cue. A short cue for relieved warmth brought it back into the range of the adjacent lines.
+3. Run the verified retake command. It makes one synthesis request for the chosen line, checks the resulting words locally, then writes the clip and manifest entry on a match. A failed take goes to the ignored `voice-previews/` directory for review. Use the transcript to decide whether to adjust direction, pronunciation or transcription spelling before spending another generation.
+4. For a delivery or identity issue, compare the take with one nearby shipped line from the same speaker. Find its filename in `public/voice/manifest.json`. Listen for register, texture, pacing and level, ideally in context. Speech recognition checks the words, so use the recording itself to judge performance. Let the next character's line inform how much pause to leave.
+5. Check `node scripts/voices.ts list` and the git diff before publishing. Keep the retake, its direction or script change, and the manifest update together. If the subtitle text changed, run `node scripts/voices.ts prune` to retire the old recording and review the removals.
+
+```sh
+node scripts/voices.ts retake player 'Yeah, it worked! Good boy, Spark!'
+node scripts/voices.ts verify player 'Yeah, it worked! Good boy, Spark!'
+node scripts/voices.ts verify player 'Yeah, it worked! Good boy, Spark!' --audio /path/to/another-take.mp3
+```
+
+Use Node from the game setup plus `uv` and FFmpeg for verification. `uv` manages Python 3.12 and the transcriber dependencies. The first check may download the English speech model. Run `verify` on an existing clip to set this up without spending ElevenLabs credits. Generation needs `ELEVENLABS_API_KEY` in the environment or the gitignored `.env.local` or `.env`.
+
+The comparison ignores case and punctuation and strips synthesis tags from the expected text. If recognition writes the same speech as digits or an abbreviation, listen first. Run `retake` with `--reuse /path/to/rejected-take.mp3 --expect 'alternate written transcript'` to check and publish the saved take without synthesizing it again. Reuse requires the same script, direction and cast. Keep `--expect` limited to alternate spellings of the same utterance.
+
+For a cue or model audition, `node scripts/voices.ts try <speaker> '<line>'` saves a preview and an approximation of its in-game processing in `voice-previews/`. Use `retake` for the verified game recording. For scripted batch generation, `record` is still available.
