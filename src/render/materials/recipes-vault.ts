@@ -4,7 +4,7 @@
 import { type PBRPixels, clamp, finalize, getSurf, makeRng, noise, scratches, smooth, stamp } from './noise';
 import { shadePaint, panelGrid, type RGB } from './recipes';
 
-export type VaultMat = 'podWhite' | 'podWhite2' | 'gunmetal' | 'hoseBlue';
+export type VaultMat = 'podWhite' | 'podWhite2' | 'gunmetal' | 'hoseBlue' | 'craneEnamel' | 'dewarOrange' | 'dewarCopper';
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -73,8 +73,31 @@ function hoseBlue(): PBRPixels {
   return finalize(s, 6);
 }
 
+/** Baked enamel over a welded jacket. The two dewar lots use different pigments and wear. */
+function storageEnamel(seed: number, base: RGB, weld: boolean): PBRPixels {
+  const n = 512, s = getSurf(n);
+  const peel = noise(n, 126, 126, 2, seed), mottling = noise(n, 5, 6, 3, seed + 1);
+  const seam = noise(n, 32, 4, 2, seed + 2);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    const bead = weld ? Math.exp(-((Math.min(y, n - y) / 3) ** 2)) : 0;
+    const pigment = 0.84 + mottling[i] * 0.23;
+    s.h[i] = 0.5 + (peel[i] - 0.5) * 0.035 + bead * (0.08 + seam[i] * 0.08);
+    s.r[i] = base[0] * pigment; s.g[i] = base[1] * pigment; s.b[i] = base[2] * pigment;
+  }
+  shadePaint(s, {
+    seed, rough: weld ? 0.47 : 0.37, metal: 0.08, wearThr: weld ? 0.80 : 0.86,
+    edgeWear: 1.4, grime: 0.68, rust: 0.2, scratchCount: weld ? 190 : 110,
+    bare: [0.43, 0.46, 0.46], grimeColor: [0.19, 0.18, 0.16],
+  });
+  return finalize(s, 5);
+}
+
 export const VAULT_RECIPES: Record<VaultMat, () => PBRPixels> = {
   podWhite: () => podWhite(1), podWhite2: () => podWhite(2), gunmetal, hoseBlue,
+  craneEnamel: () => storageEnamel(7517, [0.17, 0.45, 0.48], false),
+  dewarOrange: () => storageEnamel(7601, [0.94, 0.41, 0.032], true),
+  dewarCopper: () => storageEnamel(7703, [0.87, 0.29, 0.025], true),
 };
 
 /** world-space macro variation (the shells are small: a light touch) */

@@ -7,6 +7,7 @@ import * as F from '../../game/furniture';
 import { WALL_T, type LevelBuilder, type V3, type Card } from '../../game/level';
 import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay, DECK } from './podbay';
+import { buildCraneBay, CRANE } from './coldstorage-props';
 
 /** the Spire Lift shaft: car rests at y0, closed landings it passes, the open foundry landing it climbs to, the cap */
 export const SPIRE = { x: 0, z: -105, y0: 1.2, landings: [9.2, 17.2, 25.2], foundry: 33.2, top: 41, labels: ['DECK 3 · HABITATION', 'DECK 4 · HYDROPONICS', 'DECK 5 · ARCHIVE — SEALED'] };
@@ -276,47 +277,59 @@ export function buildLevel1(b: LevelBuilder) {
   b.bulb(-27, 2.3, -98.98, Math.PI, { intensity: 8, dist: 5 });
 
   // ---------------- E. COLD STORAGE ----------------
-  D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x5a7a98, fogDensity: 0.04, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.3, sky: 0xd8ecff, ground: 0x4a6078, amb: 0.85 });
+  D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x496784, fogDensity: 0.033, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.27, sky: 0xd8ecff, ground: 0x46596e, amb: 0.72 });
   // a warehouse: chamfered west corners, a sawtooth roof whose steep faces are glazed light panels
   const saw = (x: number, z: number) => { void z; const u = (x - 21) / 6.5; return 10 + 1.8 * (u - Math.floor(u)); };
   b.shell([[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], 0, {
     wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: saw, res: 0.5, ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12,
     open: [{ at: [21, -81], w: 3, h: 3.5 }, { at: [44, -68], w: 2.2, h: 2.6 }] });
-  for (const xb of [27.5, 34, 40.5]) { b.strip([xb - 0.06, 10.15, -93.6], [xb - 0.01, 11.6, -68.4], LIGHT.mercury, 0.9); for (let z = -92; z > -69; z -= 3) b.box([xb - 0.12, 10, z - 0.06], [xb, 11.8, z + 0.06], 'steel', false); }
+  for (const x of [27.5, 34, 40.5]) {
+    for (let z = -92; z > -69; z -= 3) {
+      b.strip([x - 0.07, 10.28, z - 1.35], [x - 0.014, 11.51, z + 1.35], LIGHT.mercury, 0.69);
+      b.box([x - 0.14, 10, z - 1.5], [x, 11.8, z - 1.34], 'gunmetal', false);
+      b.box([x - 0.15, 10.04, z - 1.34], [x, 10.24, z + 1.37], 'steel', false);
+      b.box([x - 0.12, 11.52, z - 1.34], [x, 11.68, z + 1.37], 'gunmetal', false);
+    }
+  }
   D.iceFloors.push({ min: [28, -0.1, -90], max: [40, 0.3, -72] });
   b.surface([28, 0, -90], [40, 0.06, -72], 'ice');
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
   b.floorInset([21.6, -93.4], [26.5, -68.6], 0, 'floor'); b.floorInset([43.4, -93.4], [46.6, -68.6], 0, 'deckPaint');
-  // gantry on the east wall + access ramp
+  // East gantry: a separate ramp entrance and a keyed docking gate on the crane centreline.
   b.box([43, 4.7, -94], [47, 5, -68], 'grate');
-  b.box([42.92, 5, -94], [43.08, 6.05, -84], 'steel'); b.box([42.92, 5, -81], [43.08, 6.05, -68], 'steel');
-  for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
-  b.ramp([41.75, 0, -72], [41.75, 5, -83.5], 2.5, 'grate', 0.3, { pos: 0, neg: 3 }); // east side open at the top: gantry entrance
-  // pod racks (columns) + hanging pods
-  for (const x of [31, 37]) for (const z of [-75, -81, -87]) {
-    b.column(x, z, 0, 10, 0.7, 'steel');
-    F.cassette(b, x, 3.2, z + 1.4, 2.4, (x + z) % 4 === 0 ? 0xff6a4a : 0x5fe3f0); b.cylinder([x, 7.9, z + 1.4], 0.12, 1.6, 'steel', false, 8);
+  for (const [from, to] of [[-94, -83.56], [-81.24, -80.9], [-78.35, -68]]) {
+    b.physics_box([43, 5.54, (from + to) / 2], [0.075, 0.54, (to - from) / 2]);
+    for (const y of [5.16, 5.57, 6.04]) b.geo(y === 6.04 ? 'steel' : 'gunmetal', at(cbox(0.087, 0.085, to - from, 0.012), 43, y, (from + to) / 2));
+    const count = Math.ceil((to - from) / 2);
+    for (let i = 0; i <= count; i++) b.geo('steel', at(cbox(0.11, 1.05, 0.12, 0.016), 43, 5.56, from + (to - from) * i / count));
   }
-  for (const x of [31, 37]) b.box([x - 0.2, 9.4, -94], [x + 0.2, 9.8, -68], 'steel', false);
-  // platforming route to the amber card: lift -> pod tops -> crane platform
-  b.gravLift([24.5, 0, -91], [28.5, 4.4, -91], { color: CY });
-  b.box([27.5, 3.9, -92], [29.5, 4.4, -90], 'hullDark', true, 0.05);
-  b.box([30.8, 4.7, -91.8], [32.4, 5.1, -90.2], 'ice', true, 0.05);
-  b.box([33.8, 5.5, -92.2], [36.2, 5.8, -89.8], 'grate'); b.box([34.9, 5.8, -91.1], [35.1, 9.8, -90.9], 'steel', false);
-  b.strip([33.8, 5.45, -92.2], [36.2, 5.5, -89.8], AMB, 1.2);
-  D.pickups.push({ kind: 'card_amber', pos: [35, 6.6, -91] });
+  for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
+  b.ramp([41.75, 0, -68.8], [41.75, 5, -78.95], 2.5, 'grate', 0.3, { pos: 0, neg: 1.3 });
+  b.box([40.5, 4.68, -81.24], [43, 5, -78.95], 'grate');
+  b.box([40.44, 5, -81.24], [40.54, 5.89, -78.95], 'steel');
+  // Suspended cold freight frames flank a clear central sightline from the door to the crane.
+  for (const x of [30.6, 37.4]) for (const z of [-72.9, -76.1, -86.7, -90.2]) {
+    b.column(x, z, 0, 10, 0.7, 'steel');
+    F.cassette(b, x, 3.2, z + 1.17, 2.4, x < 35 ? 0x71b9ff : 0x5fe3f0);
+    b.cylinder([x, 7.9, z + 1.17], 0.12, 1.6, 'steel', false, 8);
+  }
+  for (const x of [30.6, 37.4]) for (const [start, end] of [[-94, -85.1], [-76.6, -68]]) {
+    b.box([x - 0.2, 9.4, start], [x + 0.2, 9.8, end], 'steel', false);
+  }
+  buildCraneBay(b);
+  D.pickups.push({ kind: 'card_amber', pos: [CRANE.home - 0.72, CRANE.parkY + 1.37, CRANE.z], lockedUntil: 'crane_docked' });
   // scatter-blaster frozen in ice
   b.box([23.4, 0, -77.4], [25, 0.8, -75.6], 'steel', true, 0.05);
   D.fracts.push({ id: 'scatterIce', min: [23.3, 0.8, -77.5], max: [25.1, 1.9, -75.5], kind: 'ice', hp: 30 });
   D.pickups.push({ kind: 'scatter', pos: [24.2, 1.2, -76.5] });
-  D.canisters.push([30, 0, -78], [34, 0, -84], [38.5, 0, -76], [28.5, 0, -86], [39, 0, -89], [44.5, 5, -78]);
+  D.canisters.push([30, 0, -78], [35.1, 0, -87.1], [38.5, 0, -76], [28.5, 0, -86], [40, 0, -91], [44.5, 5, -78]);
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   // lights: cold white spotlights through fog
   // mercury-vapour high-bays: cold shafts through the freezing fog. One is dying. A sodium pack lights the gantry.
   for (const [x, z, fl] of [[28, -74, 'hum'], [40, -74, 'hum'], [28, -88, 'dying'], [40, -88, 'hum']] as const) b.highbay(x, saw(x, z), z, saw(x, z) - 8.6, { intensity: 320, angle: 0.48, beam: 0.2, flicker: fl, fill: 10 });
   b.wallpack(46.98, 8, -80, Math.PI / 2, { intensity: 12, dist: 10 });
   b.flood([35, 9.2, -93.5], [0, -0.75, 0.66], { mount: saw(35, -93.5), color: LIGHT.halogen, intensity: 110, angle: 0.25, len: 6, beam: 0.12 });
-  D.triggers.push({ id: 'enter_E', min: [26, 0, -94], max: [47, 10, -68], once: true });
+  D.triggers.push({ id: 'enter_E', min: [22, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
     [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [30, 6, -90] }, { type: 'wasp', pos: [30, 6, -72] }],

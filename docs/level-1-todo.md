@@ -70,11 +70,13 @@ All in `src/render/materials/atlas.ts` and `src/render/screens.ts` unless noted.
 The biggest piece of new work. `build.ts` zone E (Cold Storage), `script.ts` `enter_E`.
 
 **Geometry and props**
-- [ ] **5.a** **Remove the old route to the card:** the grav-lift → pod tops → crane-platform hop, and the amber card on that platform. Otherwise the player skips the puzzle. (Keep the grav-lift only if it leads somewhere else.)
-- [ ] **5.b** **The crane:** an overhead crane on a rail high over the ice, with an enclosed **cab** holding the amber card, visibly frozen to its rail (heavy rime on the rail and brakes). Label: *CRANE 2*.
-- [ ] **5.c** **The crane console,** used by walking up to it (like the Foundry's ignition console). First time: motors whine, the crane shudders and sheds frost, nothing moves; the console reads *CRANE 2 · BRAKES ICE-LOCKED*. After the fireball: it works.
-- [ ] **5.d** **Orange propellant tanks** (liquid oxygen / liquid hydrogen dewars). Clearly distinct from the existing coolant canisters, and check the orange-red cryo cassettes in this room don't read as the same thing. At least one stands under the crane with a **vent valve** that a wrench hit or a shot knocks open (like the Foundry's breakers). Tank bodies only ping and spark when hit; the vent valve is the one weak point.
-- [ ] **5.e** Optional dressing: a −60 °C readout or sign, and a hazard placard on the tanks (*PROPELLANT*).
+- [x] **5.a** **Remove the old route to the card:** the grav-lift → pod tops → crane-platform hop, and the amber card on that platform. Otherwise the player skips the puzzle. (Keep the grav-lift only if it leads somewhere else.)
+- [x] **5.b** **The crane:** an overhead crane on a rail high over the ice, with an enclosed **cab** holding the amber card, visibly frozen to its rail (heavy rime on the rail and brakes). Label: *CRANE 2*.
+- [x] **5.c** **The crane console,** used by walking up to it (like the Foundry's ignition console). First time: motors whine, the crane shudders and sheds frost, nothing moves; the console reads *CRANE 2 · BRAKES ICE-LOCKED*. After the fireball: it works.
+- [x] **5.d** **Orange propellant tanks** (liquid oxygen / liquid hydrogen dewars). Clearly distinct from the existing coolant canisters, and check the orange-red cryo cassettes in this room don't read as the same thing. At least one stands under the crane with a **vent valve** that a wrench hit or a shot knocks open (like the Foundry's breakers). Tank bodies only ping and spark when hit; the vent valve is the one weak point.
+- [x] **5.e** Optional dressing: a −60 °C readout or sign, and a hazard placard on the tanks (*PROPELLANT*).
+
+The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and its card dock at the east gantry, which has its own access ramp and a locking gate. The console, valve, vapour, heat spike and crane motion form a playable first pass so the campaign can continue through this room. The effects pass and scripted beats below carry the remaining presentation work.
 
 **Effects**
 - [ ] **5.f** **Venting:** a hiss and a white vapour cloud that pools low across the ice under the crane and lingers.

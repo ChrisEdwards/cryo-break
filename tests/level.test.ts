@@ -4,6 +4,7 @@ import { Physics, Q_WORLD } from '../src/game/physics';
 import { LevelBuilder, type LevelData, type V3 } from '../src/game/level';
 import { LEVELS } from '../src/levels';
 import { SPIRE } from '../src/levels/wake-cycle/build';
+import { createCraneCabBody } from '../src/levels/wake-cycle/coldstorage';
 
 const v = (a: V3) => new THREE.Vector3(...a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3) => p.x >= min[0] && p.x <= max[0] && p.y >= min[1] - 0.5 && p.y <= max[1] && p.z >= min[2] && p.z <= max[2];
@@ -17,6 +18,7 @@ async function build(id: string) {
   // build() needs materials for every bucket; a placeholder proves all geometry merges
   const mats = new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>;
   expect(b.build(mats).children.length).toBeGreaterThan(5);
+  if (id === 'wake-cycle') createCraneCabBody(physics);
   physics.world.step(); // flush collider broad-phase
   return { physics, level: b.data };
 }
@@ -90,6 +92,8 @@ describe('Level 1 specifics', () => {
     const amber = level.pickups.find((p) => p.kind === 'card_amber')!;
     expect(needs[zoneOf(cyan.pos)!]).toBeUndefined();
     expect(needs[zoneOf(amber.pos)!]).toBe('cyan');
+    expect(amber.lockedUntil).toBe('crane_docked');
+    expect(level.lifts.some((l) => zoneOf(l.from) === 'E')).toBe(false);
     expect(level.doors.find((d) => d.card === 'cyan')).toBeTruthy();
     expect(level.doors.find((d) => d.card === 'amber')?.lockedUntil).toBe('purge_done');
   });

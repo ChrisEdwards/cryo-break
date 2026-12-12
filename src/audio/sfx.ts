@@ -1136,6 +1136,17 @@ export const SFX: Record<SfxName, SfxDef> = {
       if (Math.random() < 0.4) v.noise({ t: rand(0.2, 0.5), dur: 0.04, g: 0.3, filter: hp(2000), wet: 0.8 }); // crack
     },
   },
+  crane_stall: {
+    gain: 0.94, precise: true, slap: 0.45,
+    run: (v) => {
+      thump(v, 0, 115, 37, 0.35, 0.65, 0.45);
+      v.tone({ t: 0.04, f: [46, 71], dur: 0.96, a: 0.13, rel: 0.12, g: 0.35, type: 'sawtooth', filter: lp(315, 1.5), wet: 0.35 });
+      v.tone({ t: 0.05, f: [240, 960], dur: 0.91, a: 0.18, rel: 0.11, g: 0.15, type: 'sawtooth', filter: bp(940, 2), vib: { rate: 23, depth: 0.027 }, wet: 0.58 });
+      debris(v, 0.23, 13, 0.66, 0.11, 0.5);
+      thump(v, 0.98, 100, 27, 0.38, 0.75, 0.5);
+      ring(v, 0.99, 280, 0.66, 0.15, 0.6);
+    },
+  },
   explosion_tail: {
     gain: 0.6,
     run: (v) => { v.noise({ dur: 3.5, a: 0.3, g: 0.25, kind: 'brown', filter: lp([500, 80]), wet: 1 }); },

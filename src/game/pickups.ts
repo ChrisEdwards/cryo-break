@@ -80,7 +80,7 @@ function beamTexture() {
   return (beamTex = new THREE.CanvasTexture(c));
 }
 
-export function cardPickup(key: { color: number; glyph: string }): THREE.Object3D {
+export function cardPickup(key: { color: number; glyph: string }, beacon = true): THREE.Object3D {
   const g = new THREE.Group();
   const col = key.color, which = key.glyph === '●' ? 'circle' : 'triangle';
   const frame = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.36, 0.03, 3, 0.02), emi(col, 1.8)); g.add(frame);
@@ -91,6 +91,7 @@ export function cardPickup(key: { color: number; glyph: string }): THREE.Object3
     if (which === 'circle') x.arc(64, 64, 42, 0, Math.PI * 2); else { x.moveTo(64, 18); x.lineTo(108, 102); x.lineTo(20, 102); x.closePath(); }
     x.stroke();
   }, col, 1.6), 0.022);
+  if (!beacon) return g;
   for (const [tilt, r] of [[1.2, 0.5], [-1.2, 0.62]] as const) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.008, 6, 48), emi(col, 1.8)); ring.rotation.x = tilt; g.add(ring);
   }

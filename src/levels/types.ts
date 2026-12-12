@@ -76,6 +76,8 @@ export interface LevelScript {
   camera?(cam: THREE.PerspectiveCamera): void;
   /** may this fracturable take damage right now? (default yes; a pane the story holds shut says no) */
   fractAllowed?(id: string): boolean;
+  /** A player projectile's unobstructed travel, up to and including its first impact. */
+  onPlayerShot?(from: THREE.Vector3, to: THREE.Vector3): void;
   /** a wave advanced to stage `stage` (1 = first stage released) */
   onWaveStage?(waveId: string, stage: number): void;
 }

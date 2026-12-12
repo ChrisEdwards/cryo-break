@@ -3,7 +3,6 @@
 // you), the keycard hunt, the purge lockdown and Bulwark Prime, and the Spire Lift ride out.
 import * as THREE from 'three';
 import { audio } from '../../audio';
-import { KEYS } from '../../game/keys';
 import type { Game } from '../../game/game';
 import type { Enemy, Prime } from '../../game/enemies';
 import type { Card, V3, Zone } from '../../game/level';
@@ -14,6 +13,7 @@ import { SpireLift } from './spirelift';
 import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
 import { CoreArray } from './corearray';
+import { ColdStorage } from './coldstorage';
 import { T } from '../../tuning';
 
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -32,6 +32,7 @@ export class WakeCycle implements LevelScript {
   coldOpen!: ColdOpen;
   /** the neighbouring bays seen through the pod bay's glass (stacks.ts) */
   stacks!: Stacks;
+  private coldStorage!: ColdStorage;
   private introT = -1;
   private breathN = -1;
   private lockdownT = -1;
@@ -44,6 +45,7 @@ export class WakeCycle implements LevelScript {
     this.lift = new SpireLift(this.g);
     this.coldOpen = new ColdOpen(this.g);
     this.stacks = new Stacks(this.g);
+    this.coldStorage = new ColdStorage(this.g);
   }
 
   start() {
@@ -61,6 +63,7 @@ export class WakeCycle implements LevelScript {
     this.updateIntro(real);
     this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
     this.stacks.update(dt, real);
+    this.coldStorage.update(dt);
     // the purge: the alarm runs a moment before the robots come
     if (flags.has('lockdown_active')) {
       this.lockdownT += dt;
@@ -86,6 +89,7 @@ export class WakeCycle implements LevelScript {
 
   camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }
   fractAllowed(id: string) { return id !== 'podGlass' || this.coldOpen.glassAllowed(); }
+  onPlayerShot(from: THREE.Vector3, to: THREE.Vector3) { this.coldStorage.shot(from, to); }
 
   onEmit(id: string): boolean | void {
     const g = this.g;
@@ -101,8 +105,7 @@ export class WakeCycle implements LevelScript {
     if (id === 'theatre_done') g.say('spark', 'The scanner cradle released a blue keycard.', { priority: 'story', valid: () => !g.cards.has('cyan') });
     if (id === 'enter_E') {
       g.say('spark', "It's minus sixty in here. Watch the ice — and the canisters.", { maxWait: 10 });
-      const amber = g.pickups.find((p) => p.kind === 'card_amber');
-      if (amber) g.after(4.5, () => { if (!amber.taken) { g.hud.objective(amber.pos, KEYS.amber.css, 'AMBER KEYCARD'); g.say('spark', 'There — the amber keycard, up on the crane platform. Find a way up.', { priority: 'story', valid: () => !amber.taken && g.player.pos.distanceTo(amber.pos) > 4 }); } });
+      g.after(3, () => this.coldStorage.mark());
     }
     // the purge only starts once you're carrying the amber card out of the atrium; the lift only once it's over
     if (id === 'lockdown') { if (!g.cards.has('amber')) return false; this.startLockdown(); }
@@ -163,6 +166,7 @@ export class WakeCycle implements LevelScript {
     if (g.flags.has('lockdown_active')) return 'Survive the purge. Destroy every robot in the atrium.';
     if (g.flags.has('purge_done')) return 'The amber door on the command dais is open. Take the Spire Lift.';
     if (g.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
+    if (g.flags.has('zone:E')) return this.coldStorage.describe();
     if (g.cards.has('cyan')) return 'Use the blue keycard on the blue door, east side of the atrium. Find the amber keycard in Cold Storage.';
     if (g.flags.has('zone:C')) return 'Search the Med-Deck, west of the atrium, for a way into the locked doors.';
     return 'Follow the corridor to the Grand Atrium.';
