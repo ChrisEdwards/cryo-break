@@ -33,7 +33,8 @@ describe('campaign', () => {
 
 for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, () => {
   let physics: Physics, level: LevelData;
-  beforeAll(async () => { ({ physics, level } = await build(def.id)); });
+  // Full geometry and collider builds can take over ten seconds on shared CI runners.
+  beforeAll(async () => { ({ physics, level } = await build(def.id)); }, 30_000);
   const floorBelow = (p: THREE.Vector3, max = 3) => { const h = physics.ray(p, new THREE.Vector3(0, -1, 0), max, Q_WORLD); return h ? h.dist : Infinity; };
   const insideSolid = (p: THREE.Vector3) => { let hit = false; physics.world.intersectionsWithPoint(p, () => { hit = true; return false; }, undefined, Q_WORLD); return hit; };
 
