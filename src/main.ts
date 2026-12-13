@@ -71,7 +71,8 @@ async function boot() {
   // the level shown behind the title (and started by its first button)
   const requested = params.get('level') ?? '';
   const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
-  const course = shaft?.climbCourse ?? null;
+  const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? null;
   const asked = course ?? levelById(requested);
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);
@@ -84,7 +85,7 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = course ? 'Enter the traversal course' : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
+  startBtn.querySelector('small')!.textContent = course ? `Enter the ${course.name.toLowerCase()}` : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;
@@ -263,6 +264,8 @@ async function boot() {
     get game() { return game; }, get post() { return post; }, audio, voice, levels: LEVELS.map((l) => l.id),
     teleport(id: string) { const z = game.level.zones.find((zz) => zz.id === id); if (z) game.player.teleport(new THREE.Vector3(...z.checkpoint), z.yaw); },
     god(on = true) { game.player.god = on; },
+    /** the heat Director: squads drawn, the one inbound, its budget */
+    squads() { const d = game.director, c = d.core; return { called: d.called, budget: d.budget, pending: c?.pending ? { ...c.pending } : null, out: c?.out ?? 0, cooldown: c?.cooldown ?? 0, live: d.live().length, lastDispatch: d.lastDispatch }; },
     give() { for (const w of ['wrench', 'pulse', 'scatter', 'lance'] as WeaponId[]) game.weapons.give(w); game.weapons.cells = 200; game.weapons.lanceAmmo = 20; game.cards.add('cyan'); game.cards.add('amber'); game.flags.add('has_amber'); hud.cards(game.cards); },
     spawn(type: 'wasp' | 'bulwark' | 'strider' | 'prime', x: number, y: number, z: number) { return game.spawnEnemy(type, new THREE.Vector3(x, y, z), true); },
     freezeAll() { for (const e of game.enemies) e.freeze(); },

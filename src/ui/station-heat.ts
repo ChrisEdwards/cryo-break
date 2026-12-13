@@ -22,6 +22,12 @@ export class StationHeatHud {
   private bandPulse = 0;
   private cryoPulse = 0;
   private sourceTag = '';
+  private squadEl = this.root.querySelector<HTMLElement>('.hull-squad')!;
+  private squadLabel = this.squadEl.querySelector<HTMLElement>('.sq-label')!;
+  private squadTime = this.squadEl.querySelector<HTMLElement>('.sq-time')!;
+  private squadMode = '';
+  private deployedT = 0;
+  private lastOut = 0;
 
   constructor() {
     this.root.style.setProperty('--response-at', percent(REINFORCEMENT_THRESHOLD));
@@ -40,8 +46,38 @@ export class StationHeatHud {
     this.lastBand = null;
     this.lastSamples = -1;
     this.bandPulse = this.cryoPulse = 0;
+    this.setSquadMode('', null); this.deployedT = 0; this.lastOut = 0;
     this.root.style.removeProperty('--band-pulse');
     this.root.style.removeProperty('--cryo-pulse');
+  }
+
+  /**
+   * HALCYON's response, under the meter: SQUAD 2 INBOUND with the seconds until the doors open and a draining bar;
+   * HOLDING while a quiet beat (or no way to reach you) suspends it; DEPLOYED for a moment as the doors open.
+   */
+  squad(s: { on: boolean; inbound: { n: number; t: number; held: boolean } | null; out: number } | null, dt = 1 / 60) {
+    if (!s || !s.on || this.root.hidden) { this.setSquadMode('', null); return; }
+    if (s.out > this.lastOut && !s.inbound) this.deployedT = 2.4;
+    this.lastOut = s.out;
+    this.deployedT = Math.max(0, this.deployedT - dt);
+    if (s.inbound) {
+      const i = s.inbound;
+      this.setSquadMode(i.held ? 'held' : 'inbound', i.held ? `SQUAD ${i.n} HOLDING` : `▲ SQUAD ${i.n} INBOUND`);
+      write(this.squadTime, i.held ? '—' : `${i.t.toFixed(1)} S`);
+      this.squadEl.style.setProperty('--sq-left', `${(Math.min(1, i.t / T.reinforce.warn) * 100).toFixed(1)}%`);
+    } else if (this.deployedT > 0) {
+      this.setSquadMode('deployed', 'HALCYON SQUAD DEPLOYED');
+      write(this.squadTime, '');
+      this.squadEl.style.setProperty('--sq-left', '0%');
+    } else this.setSquadMode('', null);
+  }
+  private setSquadMode(mode: string, label: string | null) {
+    if (label !== null) write(this.squadLabel, label);
+    if (mode === this.squadMode) return;
+    const was = this.squadMode;
+    this.squadMode = mode;
+    this.squadEl.hidden = !mode;
+    this.squadEl.className = 'hull-squad' + (mode ? ` ${mode}` : '') + (mode && !was ? ' enter' : '');
   }
 
   /** Briefly retain the old fill as a frost trail so the heat you just shed is visible. */

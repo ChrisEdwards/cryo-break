@@ -147,7 +147,7 @@ export class Hud {
       return;
     }
     const eye = g.player.eye();
-    const threats = g.enemies.filter((e) => !e.dead && e.alerted && !e.hold && !e.suspended && e.chest.distanceTo(eye) < 38 && !this.tracked.includes(e))
+    const threats = g.enemies.filter((e) => !e.dead && e.alerted && !e.hold && !e.suspended && !e.stowed && !e.egress && e.chest.distanceTo(eye) < 38 && !this.tracked.includes(e))
       .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye)).slice(0, 8);
     const list = [...this.tracked.filter((e) => e && !e.dead), ...threats];
     while (this.markerEls.length < list.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
@@ -179,7 +179,7 @@ export class Hud {
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
     this.stationHeat.reset();
-    this.boss('', '', true); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
+    this.boss('', '', true); this.objective(null); this.inbound(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
     this.traversal.hidden = true;
     this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
@@ -221,6 +221,28 @@ export class Hud {
     const t = document.createElement('div'); t.className = 'bt'; t.textContent = title;
     const s = document.createElement('div'); s.className = 'bs'; s.textContent = sub;
     b.append(g, t, s); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  }
+  private inb: { pos: THREE.Vector3; k: number } | null = null;
+  /** the bearing to a squad port counting down (heat-director.ts): a diamond on it, or an arrow at the screen edge */
+  inbound(pos: THREE.Vector3 | null, k = 0) {
+    this.inb = pos ? { pos, k } : null;
+    const el = $('inbound'); if (el.hidden !== !pos) el.hidden = !pos;
+  }
+  private updateInbound(g: Game) {
+    if (!this.inb) return;
+    const el = $('inbound'), W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
+    const p = this._p.copy(this.inb.pos).project(g.camera);
+    let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
+    const behind = p.z > 1;
+    if (behind) { x = W - x; y = H - y; }
+    let dx = x - cx, dy = y - cy;
+    const mx = W * 0.42, my = H * 0.38, off = behind || Math.abs(dx) > mx || Math.abs(dy) > my;
+    if (off) { const k = 1 / Math.max(Math.abs(dx) / mx, Math.abs(dy) / my, 1e-3); dx *= k; dy *= k; if (behind && Math.hypot(dx, dy) < 1) dy = my; }
+    el.classList.toggle('off', off); el.classList.toggle('late', this.inb.k > 0.8);
+    el.style.setProperty('--ib-a', `${Math.atan2(dy, dx) + Math.PI / 2}rad`);
+    el.style.setProperty('--ib-s', (1 + 0.25 * Math.max(0, Math.sin(performance.now() / 1000 * (6 + this.inb.k * 10)))).toFixed(3));
+    el.style.transform = `translate(${cx + dx}px, ${cy + dy}px)`;
+    el.querySelector('.il')!.textContent = `INBOUND  ${Math.round(this.inb.pos.distanceTo(g.player.pos))} M`;
   }
   private obj: { pos: THREE.Vector3; label: string } | null = null;
   /** world-space objective marker (diamond + label + distance); null clears it */
@@ -414,7 +436,7 @@ export class Hud {
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
     this.cine(g.guide.frame);
     this.stationHeat.update(g.stationHeat, dt);
-    this.updateMarkers(g); this.updateObjective(g);
+    this.updateMarkers(g); this.updateObjective(g); this.updateInbound(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss
     this.updateBoss(g, dt);

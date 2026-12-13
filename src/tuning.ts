@@ -130,6 +130,26 @@ export const T = {
     historySeconds: 240, // s of history kept
     markerMin: 0.03, // events at least this big are marked on the history (a spike labelled NOVA, a dip labelled CRYO)
   },
+  // HALCYON sends more (src/game/reinforce.ts, heat-director.ts): squads earned by running hot, arriving through ports
+  reinforce: {
+    warn: 4.6, // s from HALCYON's promise to the doors opening: beacon, klaxon, the countdown bar, units spooling up
+    cooldown: 24, // s after a dispatch before staying hot earns another squad
+    respawnGrace: 14, // s after a checkpoint restart before a new squad may be promised
+    liveCap: 12, // robots fighting at once, squads included (DESIGN.md §9.4: 16, leaving room for a wave mid-arrival)
+    maxLiveSquads: 2,
+    strandedFor: 25, // s a promised squad waits for a port that can reach you before it stands down (budget refunded)
+    extra: { operator: -1, veteran: 0, ironclad: 1 }, // robots added to every squad, by difficulty
+    // where a port may deliver from: within this range of you, never with you in its lane
+    minDist: 6.5, maxDist: 36, idealDist: 15, clearance: 2.4,
+    risingK: 0.25, // K/min: HALCYON's "rising" lines only while the hull is warming at least this fast
+    unlockAt: 0.55, // s before the end of the warning: the locking bolts draw back and the seams vent
+    open: 0.9, // s for the doors to open
+    stagger: 0.55, // s between units leaving
+    egress: { walk: 3.6, fly: 5.8, stall: 1.4 }, // m/s out of the port's lane; s with no progress before the AI takes over
+    closeAfter: 1.8, // s after the last unit clears before the doors close
+    recallAfter: 30, // s a squad robot can stay lost (out of sight, far) before it is recalled, unseen. Never warped.
+    coldBonus: 8, // grade points for a level played without drawing a squad (pro rata by squads drawn / budget)
+  },
   // An impact (src/game/impact.ts): something huge hits the station. Everything scales with its power (1 = a satellite
   // ramming the hull). `far`: it landed on another section and reaches you through the frame; else on this room.
   impact: {

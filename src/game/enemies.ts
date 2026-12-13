@@ -61,6 +61,12 @@ export abstract class Enemy {
   hold = false;
   /** hanging where it was placed (on a conveyor hook, inside a vent): no gravity, no thinking, until released */
   suspended = false;
+  /** waiting in a squad port's berth behind closed doors (heat-director.ts): no gravity, no thinking, no senses */
+  stowed = false;
+  /** 0..1 while stowed: how far its port's warning has run (rotors spool up, legs flex) */
+  readiness = 0;
+  /** leaving a squad port along its lane: no attacks until it clears the mouth, then its own AI takes over */
+  egress: { path: THREE.Vector3[]; i: number; speed: number; stall: number } | null = null;
   hp: number; maxHp: number; frost = 0; frozen = 0; dead = false; alerted = false; alertT = 0;
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
   /** seconds this enemy has been out of the player's sight while its wave is live (director watchdog) */
@@ -201,6 +207,12 @@ export abstract class Enemy {
     } else this.alertT += dt;
   }
   update(dt: number, ceasefire = false) {
+    if (this.stowed) {
+      this.baseUpdate(dt, true);
+      this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+      this.idle(dt);
+      return;
+    }
     if (this.suspended || ceasefire) {
       this.baseUpdate(dt, ceasefire);
       this.root.position.copy(this.pos);
@@ -214,14 +226,53 @@ export abstract class Enemy {
       if (!this.flying || this.type !== 'wasp') this.move(new THREE.Vector3(0, -8 * dt, 0));
       else { this.vel.y -= 20 * dt; this.move(this.vel.clone().multiplyScalar(dt)); }
       if (this.frozen <= 0) audio.play('enemy_part_break', { pos: this.chest, volume: 0.4 });
+      this.egress = null; // frozen on its way out: it drops where it is, and thaws into its own AI
       this.root.position.copy(this.pos);
       return;
     }
+    if (this.egress) { this.travel(dt); this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; return; }
     this.think(dt);
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
   }
   abstract think(dt: number): void;
+  /** follow the egress lane: walkers on the floor (with gravity), fliers straight through the air. The character
+   *  controller still collides, so a unit never passes through you or the port; with no progress for a moment its own
+   *  AI takes over where it stands */
+  private travel(dt: number) {
+    const eg = this.egress!, target = eg.path[eg.i]!;
+    const d = _v.copy(target).sub(this.pos);
+    if (!this.flying) d.y = 0;
+    const dist = d.length();
+    if (dist < 0.3) {
+      if (++eg.i >= eg.path.length) { this.egress = null; this.onEgressDone(); }
+      return;
+    }
+    // brake into the last point, so it settles into the room rather than arriving on a conveyor
+    const k = eg.i === eg.path.length - 1 ? THREE.MathUtils.clamp(dist / 1.4, 0.35, 1) : 1;
+    const want = Math.min(dist, eg.speed * k * dt);
+    const step = d.multiplyScalar(want / dist);
+    if (this.flying) {
+      // a flier's lane is authored clear and checked clear of you at dispatch: it flies it exactly. Its clearance
+      // sphere (wider than the bay it waits in) only starts steering once it's out in the room
+      this.pos.add(step); this.vel.copy(step).divideScalar(Math.max(dt, 1e-4));
+      this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z });
+      this.faceToward(target, 9, dt); this.stride(dt, eg.speed);
+      return;
+    }
+    step.y = -9 * dt;
+    const r = this.move(step.clone());
+    eg.stall = Math.hypot(r.moved.x, r.moved.z) < want * 0.2 ? eg.stall + dt : 0;
+    if (eg.stall > T.reinforce.egress.stall) { this.egress = null; this.onEgressDone(); return; }
+    this.faceToward(target, 9, dt);
+    this.stride(dt, eg.speed);
+  }
+  /** while stowed: a waiting pose (override: rotors spooling, legs flexing) */
+  idle(_dt: number) {}
+  /** walking or flying out of a port at `speed`: drive the gait (override per body) */
+  stride(_dt: number, _speed: number) {}
+  /** out of the port's lane: its own AI takes it from here */
+  onEgressDone() {}
   /** while suspended: a slow sway on the hook (override for a better idle) */
   hang(_dt: number) { this.root.rotation.z = Math.sin(this.g.time.now * 0.7 + this.id) * 0.03; }
   /** let go of the hook: it drops and fights */
@@ -268,6 +319,17 @@ export class Wasp extends Enemy {
     this.flightCollider = this.g.physics.world.createCollider(clearance, this.body);
   }
   onFreeze() { this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
+  /** in its launch bay: rotors spool up with the warning, the airframe twitching on its cradle */
+  idle(dt: number) {
+    for (const r of this.rotors) r.rotation.y += dt * (2 + this.readiness * 46);
+    this.root.position.y += Math.sin(this.g.time.now * 31 + this.phase) * 0.006 * this.readiness;
+  }
+  /** flying out of the bay: full rotors, nose down into the climb-out */
+  stride(dt: number, speed: number) {
+    for (const r of this.rotors) r.rotation.y += dt * 40;
+    this.root.rotation.x = -0.05 * speed * 0.6; this.root.rotation.z = Math.sin(this.g.time.now * 5 + this.phase) * 0.06;
+  }
+  onEgressDone() { this.root.rotation.x = 0; this.root.rotation.z = 0; this.vel.copy(this.forward()).multiplyScalar(4); }
   think(dt: number) {
     for (const r of this.rotors) r.rotation.y += dt * 40;
     const t = this.g.time.now;
@@ -349,6 +411,8 @@ export class Bulwark extends Enemy {
     this.radius *= scale; this.halfH *= scale; this.centerY *= scale;
   }
   onFreeze() { this.mode = 'walk'; this.shield.visible = false; }
+  idle(dt: number) { this.animLegs(dt, 0); }
+  stride(dt: number, speed: number) { this.animLegs(dt, speed); }
   think(dt: number) {
     const pl = this.g.player.pos;
     const toP = new THREE.Vector3(pl.x - this.pos.x, 0, pl.z - this.pos.z);
@@ -534,6 +598,8 @@ export class Strider extends Enemy {
   onWarp() { const p = this.pos; this.lastPos.copy(p); this.stepping = null; for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle + this.yaw) * 1.4, p.y, p.z + Math.cos(l.angle + this.yaw) * 1.4); }
   destroy() { super.destroy(); this.laser.removeFromParent(); }
   onFreeze() { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; }
+  idle(dt: number) { this.ik(dt); }
+  stride(dt: number) { this.ik(dt); }
   think(dt: number) {
     const pl = this.g.player.eye();
     this.pt += dt;

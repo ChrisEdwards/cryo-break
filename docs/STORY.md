@@ -184,7 +184,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 6. Station heat (the mechanic) **[locked unless marked]**
 
 - A **station heat** meter, separate from weapon Heat (the gun's overheat bar), shows how visible Aegis-9 is from orbit. In Level 1 it's scenery only: a **HULL ΔT** (hull temperature change) readout on wall screens.
-- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. **[implemented — NOT LOCKED]**
+- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. Past HALCYON's mark she sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
 - **At thresholds:** a strike, a few minutes later: a hull breach, decompression, a section torn away.

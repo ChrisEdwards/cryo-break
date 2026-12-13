@@ -250,7 +250,31 @@
     from { transform: translateX(-50%); }
     to { transform: translateX(52%); opacity: 0; }
   }
+  /* HALCYON's response: the squad row on the heat card (inbound countdown, holding, deployed) */
+  .hull-squad { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-top: 7px; padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--sq, #ffa63d) 45%, transparent); color: var(--sq, #ffa63d); font-size: 11px; font-weight: 800; letter-spacing: 2.5px; white-space: nowrap; }
+  .hull-squad[hidden], #inbound[hidden] { display: none; }
+  .hull-squad .sq-time { font-size: 14px; letter-spacing: 1px; text-shadow: 0 0 10px var(--sq, #ffa63d); }
+  .hull-squad .sq-bar { grid-column: 1 / -1; position: relative; height: 3px; margin-top: 5px; background: rgba(255,166,61,.16); }
+  .hull-squad .sq-bar b { position: absolute; inset: 0 auto 0 0; width: var(--sq-left, 100%); background: var(--sq, #ffa63d); box-shadow: 0 0 8px var(--sq, #ffa63d); }
+  .hull-squad.inbound .sq-label { animation: blink .32s infinite alternate; }
+  .hull-squad.held { --sq: #b9a68c; }
+  .hull-squad.held .sq-bar b { opacity: .35; }
+  .hull-squad.deployed { --sq: #ff5a3c; }
+  .hull-squad.enter { animation: sq-in .35s cubic-bezier(.2,.8,.25,1) both; }
+  @keyframes sq-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  /* the bearing to the port that's about to open */
+  #inbound { position: fixed; left: 0; top: 0; width: 0; height: 0; color: #ffa63d; pointer-events: none; }
+  #inbound i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 3px solid currentColor; border-radius: 3px; transform: rotate(45deg) scale(var(--ib-s, 1));
+    box-shadow: 0 0 14px currentColor, inset 0 0 10px currentColor; opacity: .9; }
+  #inbound i::after { content: '!'; position: absolute; inset: 0; display: grid; place-items: center; transform: rotate(-45deg); font: 900 15px/1 sans-serif; }
+  #inbound .il { position: absolute; left: 0; top: 24px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 0 6px #000, 0 0 10px currentColor; }
+  #inbound.off i { border: none; box-shadow: none; width: 0; height: 0; left: -12px; top: -20px; border-radius: 0; transform: rotate(var(--ib-a, 0rad));
+    border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 20px solid currentColor; filter: drop-shadow(0 0 8px currentColor); }
+  #inbound.off i::after { display: none; }
+  #inbound.late { color: #ff4a32; }
   @media (prefers-reduced-motion: reduce) {
+    .hull-squad.inbound .sq-label { animation: none; }
     #station-heat.scan .hull-card { animation: none; }
     #station-heat.scan .hull-card::after { display: none; }
   }
@@ -401,6 +425,7 @@
     <div id="overclock">OVERCLOCK</div>
     <div id="cards"></div>
     <div id="objective"><i></i><span class="ol"></span></div>
+    <div id="inbound" hidden><i></i><span class="il">INBOUND</span></div>
     <div id="boss"><div class="bh"><div><div id="boss-name"></div><div id="boss-sub"></div></div><div id="boss-phase"></div></div><div class="bb"><div id="boss-lag"></div><div id="boss-fill"></div><div id="boss-armour"><b>ARMOURED</b></div><div class="ticks"></div><div id="boss-notches"></div></div><div class="bf"><div id="boss-status"></div><div id="boss-parts"></div></div><div id="boss-stamp">DESTROYED</div></div>
     <div id="zone"></div>
     <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>
@@ -427,6 +452,7 @@
         <i class="hull-limit"></i>
       </div>
       <div class="hull-foot"><span class="hull-trend"></span><span class="hull-response">HALCYON RESPONSE</span><span class="hull-source"></span></div>
+      <div class="hull-squad" hidden><span class="sq-label"></span><span class="sq-time"></span><i class="sq-bar"><b></b></i></div>
     </div>
   </div>
   <div id="lockmsg"></div>

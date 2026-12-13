@@ -708,6 +708,82 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.07, f: 1320, dur: 0.3, g: 0.2, wet: 0.4, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
     },
   },
+  // ---------------------------------------------------------------- squad ports (heat-director.ts): HALCYON sends more
+  port_klaxon: {
+    // the port's warning horn: a hard two-tone industrial klaxon, the upper note leaning on a reed buzz, with a
+    // ringing tail in the room. Positional, repeating every 1.2 s while the countdown runs
+    gain: 0.85, precise: true, slap: 0.8,
+    run: (v) => {
+      for (const [t, f] of [[0, 392], [0.34, 330]] as const) {
+        v.tone({ t, f, dur: 0.3, g: 0.2, a: 0.012, rel: 0.05, type: 'sawtooth', filter: [bp(f * 2.6, 1.4), lp(3600)], wet: 0.35, shape: 'soft' });
+        v.tone({ t, f: f * 1.5, dur: 0.3, g: 0.09, a: 0.012, rel: 0.05, type: 'square', filter: lp(2400), wet: 0.35 });
+        v.tone({ t, f: f / 2, dur: 0.3, g: 0.1, a: 0.01, rel: 0.06, type: 'sawtooth', filter: lp(700) });
+        v.noise({ t, dur: 0.3, g: 0.05, a: 0.01, rel: 0.05, filter: bp(f * 4, 6) });
+      }
+      v.noise({ t: 0.6, dur: 0.6, g: 0.06, kind: 'pink', filter: bp(900, 1.2), wet: 1 });
+    },
+  },
+  port_spool: {
+    // units waking up behind the doors: a carriage grinding into place, servos winding up, a latch train settling
+    gain: 0.9,
+    run: (v) => {
+      v.noise({ dur: 1.6, g: 0.22, a: 0.25, kind: 'brown', filter: [lp([260, 900]), bp([180, 520], 0.9)], wet: 0.3 });
+      v.tone({ f: [70, 140], dur: 1.8, a: 0.4, g: 0.14, type: 'sawtooth', filter: lp([300, 700]), shape: 'soft' });
+      v.tone({ t: 0.3, f: [420, 1900], dur: 2.2, a: 1.2, g: 0.05, type: 'sawtooth', filter: bp([600, 2400], 2), wet: 0.2 });
+      v.tone({ t: 0.3, f: [630, 2850], dur: 2.2, a: 1.2, g: 0.03, filter: bp([900, 3400], 3), wet: 0.2 });
+      for (let i = 0; i < 7; i++) click(v, 0.15 + i * 0.19 + rand(-0.02, 0.02), 0.22, rand(1400, 2600));
+      thump(v, 1.62, 120, 52, 0.25, 0.55, 0.3);
+      ring(v, 1.63, 260, 0.7, 0.12, 0.6);
+    },
+  },
+  port_unlock: {
+    // the locking bolts drawing back, one after another down the frame, then the seals letting go in a hiss
+    gain: 0.95, slap: 0.7,
+    run: (v) => {
+      for (let i = 0; i < 4; i++) {
+        const t = i * 0.085 + rand(-0.01, 0.01);
+        thump(v, t, 170 - i * 12, 55, 0.12, 0.55, 0.3);
+        click(v, t, 0.5, 1900 + i * 200);
+        ring(v, t + 0.004, rand(520, 640), 0.3, 0.12, 0.5);
+      }
+      vent(v, 0.34, 0.75, 0.32, 0.5, 0.01);
+      v.noise({ t: 0.34, dur: 0.5, g: 0.12, kind: 'pink', filter: bp([3000, 900], 0.8), wet: 0.4 });
+    },
+  },
+  port_open: {
+    // heavy doors running back on rams: hydraulic push, steel grinding in its tracks, a clang at the stops
+    gain: 1.0, slap: 0.9,
+    run: (v) => {
+      v.noise({ dur: 0.95, g: 0.28, a: 0.05, kind: 'brown', filter: [bp([160, 360], 0.9), lp(1100)], wet: 0.35 });
+      v.tone({ f: [55, 78], dur: 0.95, a: 0.08, g: 0.24, type: 'sawtooth', filter: lp(420), shape: 'soft' });
+      v.noise({ t: 0.05, dur: 0.85, g: 0.09, a: 0.1, filter: [hp(1600), bp([2300, 3900], 2.5)], wet: 0.3, shape: 'hard' });
+      v.tone({ t: 0.08, f: [1150, 980], dur: 0.8, a: 0.2, g: 0.025, fm: { ratio: 1.41, index: 4, decay: 0.8 }, wet: 0.3 });
+      thump(v, 0.92, 95, 38, 0.4, 0.95, 0.4);
+      ring(v, 0.93, 190, 0.9, 0.22, 0.6);
+      debris(v, 0.95, 5, 0.3, 0.1, 0.4);
+    },
+  },
+  port_close: {
+    gain: 0.9, slap: 0.8,
+    run: (v) => {
+      v.noise({ dur: 1.0, g: 0.22, a: 0.05, kind: 'brown', filter: [bp([300, 150], 0.9), lp(900)], wet: 0.35 });
+      v.tone({ f: [80, 52], dur: 1.0, a: 0.05, g: 0.2, type: 'sawtooth', filter: lp(380), shape: 'soft' });
+      thump(v, 1.05, 110, 40, 0.45, 1.0, 0.4);
+      ring(v, 1.06, 170, 1.0, 0.24, 0.6);
+      click(v, 1.18, 0.4, 2100);
+    },
+  },
+  squad_inbound: {
+    // in the visor: SPARK's telemetry flags a response. A falling three-note warning, dry and close
+    gain: 0.75, precise: true, minGap: 1,
+    run: (v) => {
+      for (const [t, f] of [[0, 1318], [0.11, 988], [0.22, 784]] as const) {
+        v.tone({ t, f, dur: 0.1, g: 0.14, a: 0.003, rel: 0.03, type: 'square', filter: lp(4200) });
+        v.tone({ t, f: f * 2, dur: 0.06, g: 0.04, a: 0.002 });
+      }
+      v.noise({ dur: 0.04, g: 0.04, filter: bp(3200, 2) });
+    },
+  },
   heat_meter_tick: {
     // A dry telemetry tick in the visor, short enough to fit between weapon reports.
     gain: 0.7, precise: true, minGap: 0.65,

@@ -28,6 +28,8 @@ import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
 import { Restraint } from './control';
 import { StationHeat } from './heat';
+import { HeatDirector } from './heat-director';
+import { gradeLetter, gradeScore } from './reinforce';
 import { HullTicks, type HullTick } from './hullticks';
 import { Sleepers } from './sleepers';
 import { audio } from '../audio';
@@ -66,6 +68,8 @@ export type { Speaker };
 
 export class Game {
   handGear!: HandGear;
+  /** HALCYON sends more: squads earned by running hot, through the level's ports (heat-director.ts) */
+  director!: HeatDirector;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(T.player.fov, innerWidth / innerHeight, 0.03, 400);
   vmScene = new THREE.Scene();
@@ -87,7 +91,7 @@ export class Game {
   get diff() { return T.difficulty[this.difficulty]; }
   settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false, bob: 1, doorAssist: true, pace: 1 };
   time = { now: 0, real: 0, scale: 1, slowmo: 0, hitstop: 0 };
-  stats = { kills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
+  stats = { kills: 0, squadKills: 0, cryo: 0, secrets: new Set<string>(), bestChain: 0, damageTaken: 0, shots: 0, start: 0, end: 0, deaths: 0 };
   flags = new Set<string>();
   cards = new Set<Card>();
   chain = 0; chainT = 0; overclock = 0;
@@ -203,6 +207,7 @@ export class Game {
     for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds, this.sleepers); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
     this.handGear = new HandGear(this, this.level.handGear, mats);
+    this.director = new HeatDirector(this, this.level.squadPorts, this.level.reinforce, mats);
     for (const f of this.level.fracts) this.addFract(f);
     for (const c of this.level.canisters) this.addCanister(v3(c));
     this.projectiles = new Projectiles(this);
@@ -216,7 +221,7 @@ export class Game {
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
     // every robot this level fields wears a unique skin baked once a session: bake them now, not at a wave's first spawn
-    const fielded = new Set<string>([...this.level.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...this.level.dormant.map((d) => d.type)]);
+    const fielded = new Set<string>([...this.level.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...this.level.dormant.map((d) => d.type), ...(this.level.reinforce?.squads.flatMap((q) => q.units) ?? [])]);
     for (const t of fielded) (ROBOT_SKINS as Record<string, { materials(): unknown } | undefined>)[t]?.materials();
     this.script.init?.();
     this.buildSpark();
@@ -624,7 +629,7 @@ export class Game {
     if (e.dead) return;
     e.destroy();
     const c = e.chest.clone();
-    this.stats.kills++;
+    this.stats.kills++; if (this.director.owns(e)) this.stats.squadKills++;
     this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.6), e.type === 'wasp' ? 6 : 8);
     this.fx.explosion(c, 0xff9a40, e.type === 'wasp' ? 1.2 : 2);
     this.stationHeat.add(T.heat.wreck * this.heatMass(e), 'wreck'); // a robot destroyed the hot way burns
@@ -641,7 +646,7 @@ export class Game {
     if (e.dead) return;
     e.destroy();
     const c = e.chest.clone();
-    this.stats.kills++; this.stats.cryo++;
+    this.stats.kills++; this.stats.cryo++; if (this.director.owns(e)) this.stats.squadKills++;
     const shed = this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
     if (shed > 0) this.hud.stationHeat.cryo(this.stationHeat.level, shed);
     this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
@@ -682,10 +687,18 @@ export class Game {
   /** a robot torn away by something the level does (decompression): it breaks up flying along `dir`, no drops */
   ventEnemy(e: Enemy, dir: THREE.Vector3) {
     if (e.dead) return;
-    e.destroy(); this.stats.kills++;
+    e.destroy(); this.stats.kills++; if (this.director.owns(e)) this.stats.squadKills++;
     this.fx.breakApart(e.root, e.chest.clone().addScaledVector(dir, -1), 9);
     audio.play('enemy_part_break', { pos: e.chest });
     this.afterDeath(e);
+  }
+  /** take a robot out of the world without a trace (heat-director.ts: only while it can't be seen) */
+  removeEnemy(e: Enemy) {
+    if (e.dead) return;
+    e.destroy();
+    e.root.removeFromParent();
+    const w = (e as Enemy & { wave?: WaveRun }).wave;
+    w?.alive.delete(e);
   }
   private afterDeath(e: Enemy) {
     const w = (e as Enemy & { wave?: WaveRun }).wave;
@@ -750,7 +763,8 @@ export class Game {
     for (const x of this.systems.values()) x.clear?.();
     this.sleepers.finishRun(); // a loss you died during has landed in full by the time you're back
     // clear the spawn: robots camping the checkpoint get moved to their own wave's spawn points (never shoved blindly into a wall)
-    for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime') { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
+    this.director.respawn();
+    for (const e of this.enemies) { e.releaseToken(); if (e.pos.distanceTo(p.pos) < 8 && e.type !== 'prime' && !this.director.owns(e)) { const w = (e as Enemy & { wave?: WaveRun }).wave; const spot = w && this.recoverySpot(w, e, 10); if (spot) e.warp(spot); } }
     this.hud.setFrost(0);
     this.script.onRespawn?.();
   }
@@ -838,8 +852,10 @@ export class Game {
     this.physics.world.timestep = Math.max(1 / 240, dt);
     this.physics.step();
     const ceasefire = this.script.hostilitiesHeld?.() ?? false;
+    this.quietBeat(ceasefire);
     for (const e of this.enemies) if (!e.dead) e.update(dt, ceasefire);
     this.enemies = this.enemies.filter((e) => !e.dead);
+    this.director.update(dt);
     this.recoverFallen();
     this.cullEnemies(dtReal);
     this.projectiles.update(dt);
@@ -1032,21 +1048,10 @@ export class Game {
     p.onIce = this.level.iceFloors.some((f) => inBox(p.pos, f.min, f.max));
     if (p.pos.y < -30 && !p.dead) p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
     // waves
-    if (this.script.hostilitiesHeld?.()) this.hud.hostiles(-1, []);
+    const quiet = this.script.hostilitiesHeld?.() ?? false;
+    if (quiet) this.hud.hostiles(-1, []);
     else this.superviseWaves(dt);
-    for (const w of this.waves) {
-      if (w.idx < 0 || w.done) continue;
-      if (w.alive.size === 0) {
-        w.delay -= dt;
-        if (w.delay <= 0) {
-          if (w.idx >= w.def.waves.length) { w.done = true; if (w.def.onDone) this.emit(w.def.onDone); continue; }
-          if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.release(); e.alert(); }
-          else for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
-          w.idx++; w.delay = 1.6;
-          this.script.onWaveStage?.(w.def.id, w.idx);
-        }
-      }
-    }
+    this.advanceWaves(dt, quiet);
     const sw = (this.screenWorld ??= { heat: this.stationHeat, eye: new THREE.Vector3(), frustum: new THREE.Frustum(), now: 0, frame: 0, sleepers: this.sleepers, mains: 1 });
     sw.eye.copy(this.camera.position); sw.now = this.time.real; sw.frame++; sw.mains = this.mains; // the real view (it may ride a moving pod)
     sw.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
@@ -1067,12 +1072,38 @@ export class Game {
     for (const e of this.enemies) if (e.alerted && !e.dead && e.pos.distanceTo(p.pos) < 35) threat += e.type === 'wasp' ? 0.18 : e.type === 'prime' ? 1 : e.threat;
     let want = Math.min(0.75, threat) + Math.min(0.2, this.chain * 0.04);
     if (this.flags.has('lockdown_active')) want = Math.max(want, 0.85);
+    const inbound = this.director.inbound;
+    if (inbound && !inbound.squad.hushed) want = Math.max(want, 0.45 + 0.3 * inbound.squad.t / T.reinforce.warn); // the score leans in as the doors count down
     if (this.script.musicHeld?.()) want = 0;
     this.musicIntensity += (want - this.musicIntensity) * Math.min(1, dt * (want > this.musicIntensity ? 2 : 0.25));
     audio.setMusicIntensity(this.musicIntensity);
     if (p.dead) { this.deathT -= dt / Math.max(0.2, this.time.scale); if (this.deathT <= 0) this.respawn(); }
   }
+  /**
+   * Waves move on a stage when the last stage is dead. Never during a quiet beat (`quiet`: the level's
+   * hostilitiesHeld): a stage released then would walk into a story moment, so it waits for the beat to end.
+   */
+  advanceWaves(dt: number, quiet: boolean) {
+    if (quiet) return;
+    for (const w of this.waves) {
+      if (w.idx < 0 || w.done) continue;
+      if (w.alive.size !== 0) continue;
+      w.delay -= dt;
+      if (w.delay > 0) continue;
+      if (w.idx >= w.def.waves.length) { w.done = true; if (w.def.onDone) this.emit(w.def.onDone); continue; }
+      if (w.stages.length) for (const e of w.stages[w.idx]) { if (e.dead) continue; e.hold = false; w.alive.add(e); e.release(); e.alert(); }
+      else for (const s of w.def.waves[w.idx]) this.spawnEnemy(s.type, v3(s.pos), true, w);
+      w.idx++; w.delay = 1.6;
+      this.script.onWaveStage?.(w.def.id, w.idx);
+    }
+  }
   private fogDensityTarget = 0.03;
+  private wasHeld = false;
+  /** a quiet beat (the level's hostilitiesHeld) starting: robots hold fire, and nothing they already fired may land */
+  quietBeat(held: boolean) {
+    if (held && !this.wasHeld) { this.projectiles.clearEnemy(); for (const e of this.enemies) e.releaseToken(); }
+    this.wasHeld = held;
+  }
 
   /**
    * Occlusion culling for robots: a swarm behind a wall still costs a draw call per part (and again per shadow map).
@@ -1083,7 +1114,7 @@ export class Game {
    * (waiting or fighting) found far below where it spawned goes back to its spawn point, which is known to be solid. */
   private recoverFallen() {
     for (const e of this.enemies) {
-      if (e.dead || e.suspended) continue;
+      if (e.dead || e.suspended || e.stowed || this.director.owns(e)) continue; // squad robots: the Director recalls them, never warps
       if (Number.isFinite(e.pos.x + e.pos.y + e.pos.z) && e.pos.y > e.home.y - FALL_LIMIT) continue;
       e.warp(e.home);
     }
@@ -1214,6 +1245,9 @@ export class Game {
         }
       }
     }
+    // HALCYON's squads count too (they are never relocated: the Director recalls its own lost robots)
+    const squad = this.director.live();
+    if (squad.length) { active = true; remaining += squad.length; live.push(...squad); }
     this.hud.hostiles(active ? remaining : -1, remaining > 0 && remaining <= 3 ? live : []);
   }
   /** a spawn point from this robot's own wave (known-valid, inside the arena), preferring ones the player can see at fighting range */
@@ -1292,15 +1326,13 @@ export class Game {
     this.physics.world.free();
   }
 
+  /** the report's letter. Squad kills earn nothing and drawing squads costs the cold bonus (reinforce.ts gradeScore) */
   grade() {
-    const t = this.stats.end - this.stats.start, par = this.def.par;
-    let score = 0;
-    score += Math.min(30, this.stats.kills * 0.7);
-    score += this.stats.secrets.size * 6;
-    score += Math.min(15, this.stats.cryo * 2);
-    score += Math.min(10, this.stats.bestChain);
-    score += t < par ? 15 : Math.max(0, 15 - (t - par) / 20);
-    score -= this.stats.deaths * 4;
-    return score >= 70 ? 'S' : score >= 55 ? 'A' : score >= 40 ? 'B' : score >= 25 ? 'C' : 'D';
+    const s = this.stats;
+    return gradeLetter(gradeScore({
+      kills: s.kills, squadKills: s.squadKills, secrets: s.secrets.size, cryo: s.cryo, bestChain: s.bestChain, deaths: s.deaths,
+      time: s.end - s.start, par: this.def.par,
+      squads: this.director.active ? { called: this.director.called, budget: this.director.budget } : undefined,
+    }));
   }
 }

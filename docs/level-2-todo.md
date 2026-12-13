@@ -53,7 +53,7 @@ Each item is reusable by Levels 3–8.
   - It stays off in Level 1 and is on from this beat onward, as a flag saved with the run.
   - Open `?level=climb-course&heat-readout` to play the cue in the service shaft without changing the campaign save. For §3, set Hydroponics' `heatReadout` entry policy to `'briefing'`, put `heatReadoutBeat(g).line` into the lift dialogue, and call the same beat's `settle()` from the scene's `onEnd`. The preview uses speech synthesis.
   - The bar and its HALCYON mark use raw heat. The number and trend use the lagged hull sensor. The Director in §1.c can check `stationHeat.reinforcementBandReached`, which covers skipped bands and cooling hysteresis.
-- [ ] **1.c** **HALCYON sends more: the heat Director** (`src/game/reinforce.ts`, tuning, tests).
+- [x] **1.c** **HALCYON sends more: the heat Director** (`src/game/reinforce.ts`, tuning, tests).
   - **What earns a squad:** `onBand` fires only on transitions and can jump straight past *hot*, so the rule has to be exact:
     - a band and a cooldown;
     - whether staying hot earns another squad after the cooldown (recommend yes);
@@ -63,6 +63,8 @@ Each item is reusable by Levels 3–8.
   - **No pop-in:** squads arrive physically through visible, telegraphed entries the level places: drone ports, ceiling hatches, service gates. A sound and a light on the entry come first. Units share attack tokens and wave bookkeeping. Today's `arrive` flashes units into place, and the straggler watchdog can visibly warp them, so neither may be used here.
   - **Quiet beats:** `hostilitiesHeld` still lets wave stages advance and leaves live projectiles flying. The Director must hold dispatch, and quiet beats must clear projectiles. Test all three paths.
   - **The level report:** kills earn points, so extra hot squads could raise the grade. Weigh the grade so playing cold isn't punished.
+  - **Built.** Decisions: the rule is the HUD mark (`reinforcementBandReached`); the cooldown (`T.reinforce.cooldown`, 24 s) runs from dispatch, and staying hot earns another squad after it; one squad warned at a time, at most 2 out, live-robot cap 12. A squad that no port can reach waits hushed, then stands down after 25 s and is refunded. A checkpoint restart recalls squad robots near the checkpoint, restarts a pending warning and holds new squads for 14 s. Quiet beats now also hold wave stages (`Game.advanceWaves`) and clear robot shots as they start (`Game.quietBeat`). Grade: squad kills score nothing, and a level with a response pays up to 8 points for drawing fewer squads (`gradeScore`).
+  - **Use:** `b.squadPort({ id, kind: 'gate' | 'bay' | 'hatch', pos, yaw, zones, label, paint })` (`src/game/squad-port.ts`: self-contained housings; keep the lane in front clear) and `b.reinforce({ budget, squads })`. Playtest at `?level=heat-range`; `__cryo.heat(0.7)` and `__cryo.squads()` in the console. For 1.d, `game.director.lastDispatch.blame` is the snapshot. HALCYON's line rotation (4.b) is in `SquadLines`; its lines still need recording (12.b).
 - [ ] **1.d** **SPARK makes the connection** (Part 6): *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
   - When: the first quiet gap after a squad is dispatched.
   - Only when a snapshot of `blame()` taken at dispatch shows it really was a gun. Otherwise it could blame a blast, a wreck or coolant.

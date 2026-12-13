@@ -12,6 +12,8 @@ import type { EmitterDef } from '../audio/emitters';
 import type { EnemyType } from './enemies';
 import { makeLadder, type Ladder, type LadderOptions } from './climb';
 import type { HandGearDef } from './hand-gear';
+import type { SquadPortDef } from './squad-port';
+import type { ReinforceDef } from './reinforce';
 import { T } from '../tuning';
 
 export type V3 = [number, number, number];
@@ -62,6 +64,8 @@ export interface LevelData {
   /** positional environment sound emitters */
   sounds: EmitterDef[];
   ladders: Ladder[]; handGear: HandGearDef[];
+  /** where HALCYON's heat squads come in (squad-port.ts), and what she may send (reinforce.ts) */
+  squadPorts: SquadPortDef[]; reinforce?: ReinforceDef;
   /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
   surfaces: { min: [number, number]; max: [number, number]; y0: number; y1: number; mat: string }[];
   start: V3; startYaw: number;
@@ -80,7 +84,7 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -110,6 +114,14 @@ export class LevelBuilder {
     }
     return ladder;
   }
+
+  /** a port HALCYON's heat squads arrive through (squad-port.ts: a self-contained housing; leave its lane clear) */
+  squadPort(def: SquadPortDef) {
+    if (this.data.squadPorts.some((p) => p.id === def.id)) throw new Error(`Duplicate squad port ${def.id}`);
+    this.data.squadPorts.push(def);
+  }
+  /** the level's heat response: how many squads in all, and which (reinforce.ts) */
+  reinforce(def: ReinforceDef) { this.data.reinforce = def; }
 
   handGear(def: HandGearDef) {
     if (def.seconds !== undefined && !(def.seconds > 0)) throw new Error('Hand gear needs a positive work time');
