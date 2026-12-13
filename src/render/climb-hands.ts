@@ -51,7 +51,7 @@ export class ClimbHands {
     const cycle = p.climb.cadence / 2 + (side > 0 ? 0.5 : 0);
     const phase = cycle - Math.floor(cycle);
     const reach = THREE.MathUtils.smoothstep(phase, 0.5, 1);
-    const contactHeight = (p.climb.cadence - 2 * phase) * HAND_STRIDE + T.player.eye + 0.46;
+    const contactHeight = (p.climb.cadence - 2 * phase) * HAND_STRIDE + T.player.eye + 0.33;
     const rung = Math.round((contactHeight - rungStart) / rungSpacing);
     const last = Math.floor((ladder.top.y - ladder.base.y + 0.22 - rungStart) / rungSpacing);
     const y = THREE.MathUtils.lerp(THREE.MathUtils.clamp(rung, 0, last),

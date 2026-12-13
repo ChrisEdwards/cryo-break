@@ -43,7 +43,7 @@ export const T = {
     mantleReach: 0.83,
     mantleMin: 0.45,
     mantleMax: 2.0,
-    rungsPerReach: 3, // alternate grips every three rungs at combat pace
+    rungsPerReach: 2, // alternate grips every two rungs at combat pace
     firstBreath: 0.46,
     breathEvery: 1.35,
     workRange: 2.25,
