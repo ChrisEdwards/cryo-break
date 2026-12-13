@@ -98,7 +98,7 @@ About **1,200 km up**, where an orbit lasts centuries without engine burns. (At 
 ### AEGIS strikes in play **[locked]**
 A satellite rams the station at orbital speed: a huge impact, the structure lurches, a section is torn away. No beams. Satellites take a few minutes to arrive after spotting heat, so a strike lands minutes after its cause.
 
-**[implemented — Level 2]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the Foundry it lands 2–3 minutes after the furnace is lit.
+**[implemented — the Foundry build, today's Level 2 slot]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the Foundry build it lands 2–3 minutes after the furnace is lit; it moves with the furnace hall to the Reactor (Level 5).
 
 ### Time
 Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven years** (435 cycles past the scheduled wake at cycle 12).
@@ -184,7 +184,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 6. Station heat (the mechanic) **[locked unless marked]**
 
 - A **station heat** meter, separate from weapon Heat (the gun's overheat bar), shows how visible Aegis-9 is from orbit. In Level 1 it's scenery only: a **HULL ΔT** (hull temperature change) readout on wall screens.
-- **Built so far:** no meter exists anywhere in the game, and Level 2's strike is scripted, not driven by heat. Level 2 has static **HULL ΔT · DECK 6** screens reading *HOLD THERMAL OUTPUT AT ZERO*, and *THERMAL OPERATIONS SUSPENDED — HALCYON* signs. **[implemented — Level 2 — NOT LOCKED]**
+- **Built so far:** the hidden meter (`game.stationHeat`) drives live **HULL ΔT** screens in Level 1 and the Foundry build; no HUD meter yet (it arrives in Level 2, Hydroponics: `docs/level-2-todo.md`). The Foundry build's strike is scripted, not driven by heat. **[implemented — NOT LOCKED]**
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
 - **At thresholds:** a strike, a few minutes later: a hull breach, decompression, a section torn away.
@@ -296,7 +296,7 @@ Route chain (lift killed → riser → freight lift → tram) **[locked]**; Chri
 #### Level 2 script **[locked unless marked]**
 SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
 
-**1. The revelation, in the stranded lift car.** The first quiet since the strike: the car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass, stars beyond. Silence does most of the work. Chris: "very tactful and thought through VERY well."
+**1. The revelation, in the stranded lift car.** The first quiet since the strike: the car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass. No window onto space (decision 143). Silence does most of the work. Chris: "very tactful and thought through VERY well."
 - HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
 - *Silence. The cables creak.*
 - Player: *"SPARK… 'Your fire was seen.' Seen by what?"*
@@ -308,7 +308,7 @@ SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
 - SPARK, steadying himself by being useful (no joke here): *"…Okay. From here, we stay cold. I just put a readout on your HUD. See it? That's how hot we look to whatever's out there. Keep it low. Freeze them. Don't burn them."*
 - SPARK: *"Roof hatch. Up and out. I'll light the way."*
 
-**2. Through the level.** SPARK: *"Everything with a motor answers to HALCYON. Except the Foundry's freight lift — it runs on a counterweight. No motor, nothing to switch off. We get there."* Past the heat threshold, HALCYON: *"You are running hot, Engineer. I am sending help."* SPARK, later in the level, his wit coming back: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
+**2. Through the level.** HALCYON's squad lines rotate after the first (decision 144). SPARK: *"Everything with a motor answers to HALCYON. Except the Foundry's freight lift — it runs on a counterweight. No motor, nothing to switch off. We get there."* Past the heat threshold, HALCYON: *"You are running hot, Engineer. I am sending help."* SPARK, later in the level, his wit coming back: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
 
 **3. The garden.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own) If you fight in it, HALCYON: *"Not in the garden, Engineer. It is for the day they wake."*
 
@@ -338,6 +338,7 @@ SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
 
 ### Level 3 — Foundry: "That's one of mine" **[locked]**
 - **Built as Level 2, story-agnostic** (deck labels and lift directions to refit). Staying: the hoist house, casting floor, repair line, Tool Crib with its empty cradle, quench channel, freight lift, and the **Titan's cameo through the hoist-house window**, a glimpse of what comes in Level 5. Moving out: the furnace hall (to Level 5, as the reactor room) and the **Foundry Titan** (with it). **[implemented — refit needed]**
+- **The furnace hall leaves the Foundry [locked; Chris, restated 2026-12-12]:** the round furnace hall at the end of today's Foundry build (zone G: `src/levels/foundry/hall.ts`, `furnace.ts`, and the breakers, ignition, Titan and strike in `script.ts`) is pulled out of the Foundry and rebuilt as the **reactor room in the Reactor level (Level 5)**. The Foundry is then rerouted so it no longer passes through the hall: today the quench channel and freight lift are reached only through the hall's north door, after the Titan.
 - **The reveal:** on the repair line sits an **AEGIS satellite**. Under the civilian cover, the Foundry serviced them (like the real spy satellites flown under a civilian science programme, Part 3). The player recognises it, and memory comes back: *the satellites are AEGIS; I built them; the transmitter commands them.*
 - From here the goal is both: call Earth, and stand them down.
 - **A cold weapon in the Tool Crib's empty cradle [locked]:** something that freezes, a tool for staying cold (hot vs. cold weapons, Part 6). Which weapon: a gameplay call.
@@ -720,7 +721,7 @@ The full script is in Part 7. Build and verification notes are in [the Level 1 c
 - **Fix the sleeper count screens:** *RESIDENTS IN CRYOSLEEP 2,184* contradicts *AWAKE 1*. Show residents (everyone aboard) and awake separately (Part 7, The count).
 - **1,204 queued wake requests:** residents who asked to be woken "when it's safe." It never was.
 - **No Earth anywhere.**
-- **End screen [deferred]:** the report continues to the existing Level 2 Foundry build. Change the destination to Level 2 — Hydroponics and renumber Foundry when both campaign levels are ready.
+- **End screen:** the report continues into Level 2 — Hydroponics. The Foundry is renumbered Level 3 now, not after its refit (decision 143). Until that refit, Hydroponics' report continues into the Foundry build as it stands, arriving on its lift: temporary.
 - **The Spire Lift:** one short climb straight to Hydroponics (*DECK 3 · HYDROPONICS*), passing no other decks; the Foundry landing and the loader in it go. Level 1 fades out mid-climb after *"There is no one to call, Engineer."*; HALCYON stops the car at the start of Level 2.
 - **Pods 2-08 and 2-09, beside yours, hold your wife and daughter**, frosted over and unlabelled, so a replay shows your family was right there (the ending).
 - **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
@@ -939,6 +940,21 @@ The full set of grilling rounds, with Chris's reasoning.
 140. **The Spire Lift goes straight to Hydroponics,** passing no other decks (Chris: "No need to make it complicated"). Level 1 fades out mid-climb; Level 2 opens as HALCYON stops the car. Build steps: `docs/level-1-todo.md`.
 141. **The player's voice is hoarse only in the cold open,** not clearing over the game (Chris: "It won't sound good to keep it through much more"). Cast: a deep, gravelly designed voice (`scripts/voice-cast.json`).
 
+### Session of 2026-12-12: Level 2 build plan
+142. **The furnace hall leaves the Foundry for the Reactor level** (Chris restated decisions 35 and 38): the Foundry build's last room becomes Level 5's reactor room, so it is pulled out of the Foundry, which is rerouted around it. Hydroponics is Level 2. Chris: climbing "would be nice" (a climb system for the lift car's roof hatch and the riser).
+143. **Level 2 build decisions** (Chris):
+    - **Build Hydroponics as if the Foundry were already refit;** fix the flow when Level 3 is built. Until then you climb the riser and arrive in the Foundry on its lift: temporary. No throwaway bridge.
+    - **Renumber now:** Hydroponics is Level 2 and the Foundry Level 3, straight away.
+    - **No window in the shaft** in Level 2 either: the stranded car has frost on the glass, no stars.
+    - **The Scatter-Blaster moves from Level 1 to Level 2.** Level 1 keeps the wrench and the Pulse Repeater (and the secret Volt-Lance).
+    - **New robots for Level 2:** not more slow humanoids. New types that move fluidly and look real.
+    - **Each level starts cold** (station heat), as already decided in the Level 1 build.
+    - **Why the garden is ringed by cold:** the cold compartments hide its heat from the satellites. That's the whole reason; nothing more needs explaining.
+144. **Level 2's robots, lines and palette** (Chris):
+    - **Three new robots, built in full:** the **Harvester** (a four-armed tower-tending robot that swings like a gibbon), the **Eel** (a segmented pipe-inspection snake robot; heat squads arrive through the pipes) and the **Pollinators** (a flocking swarm of small pollination drones). Chris: detailed, realistic, not simple; "more importantly, they need to MOVE realistically. Probably need research."
+    - **Lines approved:** HALCYON's squad lines *"That heat is a signal. I am sending units before something else answers it."* / *"Your temperature is rising, Engineer. So is my response."* / *"You leave me no gentler treatment. More units are coming."* / *"Hull temperature climbing. Units dispatched."*, after the locked first line and Level 3's two. SPARK, at the Scatter-Blaster: *"Fair warning — it runs hot. Big bang, big heat."*
+    - **Each level has its own colour palette.** Chris: "The white is too boring." Level 2's robots wear worn agricultural colours, not HALCYON's white; only their optics stay hers. Plan: `docs/level-2-todo.md` §9.a.
+
 ---
 
 ## 12. Where we left off
@@ -949,8 +965,8 @@ The full set of grilling rounds, with Chris's reasoning.
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
-2. **Hydroponics:** begin Level 2 on HALCYON's emergency stop, then build the frozen farm, the warm compartment, SPARK's confession and the route through the irrigation riser.
-3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Move the furnace hall to Level 5 and build the station's exterior reference model before Level 6.
+2. **Hydroponics:** begin Level 2 on HALCYON's emergency stop, then build the frozen farm, the warm compartment, SPARK's confession and the route through the irrigation riser. Plan: [`level-2-todo.md`](level-2-todo.md).
+3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and reroute the Foundry around it. Build the station's exterior reference model before Level 6.
 
 ### Decide during the build
 - **Settled by the scripts:** the update count is shown on the room's screens in Level 7 and as a HUD readout from SPARK's telemetry in Level 8. Nothing left here for now.
