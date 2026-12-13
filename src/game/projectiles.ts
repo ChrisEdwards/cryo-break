@@ -4,6 +4,7 @@ import type { Game } from './game';
 import type { DamageInfo, Enemy } from './enemies';
 
 const _end = new THREE.Vector3();
+const _foliageEnd = new THREE.Vector3();
 import { audio } from '../audio';
 
 interface Proj {
@@ -60,10 +61,12 @@ export class Projectiles {
       const stop = hit ? hit.point : _end.copy(origin).addScaledVector(dir, 120);
       const ph = this.g.padHit(origin, stop, 0, pierced);
       if (ph && ph.e !== owner) {
+        this.g.foliage?.shred(origin, _foliageEnd.copy(origin).lerp(stop, ph.s), 0.05);
         this.g.script.onPlayerShot?.(origin, ph.point);
         this.hitOwner(ph.e, { amount: dmg, point: ph.point, dir, kind: 'lance' }, dir.clone().negate()); pierced.add(ph.e);
         origin = origin.clone().lerp(stop, ph.s).addScaledVector(dir, 0.05); continue;
       }
+      this.g.foliage?.shred(origin, stop, 0.05);
       this.g.script.onPlayerShot?.(origin, stop);
       if (!hit) break;
       if (this.g.isEnemy(owner)) pierced.add(owner);
@@ -104,9 +107,10 @@ export class Projectiles {
       if (!p.enemy) {
         const stop = hit ? hit.point : _end.copy(p.pos).addScaledVector(dir, step + p.size);
         const ph = !g.isEnemy(hit && g.physics.owners.get(hit.collider.handle)) && g.padHit(p.pos, stop, p.size);
+        g.foliage?.shred(p.pos, ph ? _foliageEnd.copy(p.pos).lerp(stop, ph.s) : stop, p.size);
         g.script.onPlayerShot?.(p.pos, ph ? ph.point : stop);
         if (ph) { this.hitOwner(ph.e, { amount: p.dmg, point: ph.point, dir, kind: p.kind }, dir.clone().negate()); this.kill(p); continue; }
-      }
+      } else g.foliage?.shred(p.pos, hit ? hit.point : _end.copy(p.pos).addScaledVector(dir, step), p.size * 0.5);
       if (hit) {
         const owner = g.physics.owners.get(hit.collider.handle);
         const d: DamageInfo = { amount: p.dmg, point: hit.point, dir, kind: p.kind };

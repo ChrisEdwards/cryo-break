@@ -65,6 +65,7 @@ async function boot() {
     // precompile shaders so the first fight doesn't hitch
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
+    g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }
 
@@ -72,7 +73,8 @@ async function boot() {
   const requested = params.get('level') ?? '';
   const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
   const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
-  const course = shaft?.climbCourse ?? range?.heatRange ?? null;
+  const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? null;
   const asked = course ?? levelById(requested);
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);

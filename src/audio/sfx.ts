@@ -1273,6 +1273,15 @@ export const SFX: Record<SfxName, SfxDef> = {
       if (Math.random() < 0.4) v.noise({ t: rand(0.2, 0.5), dur: 0.04, g: 0.3, filter: hp(2000), wet: 0.8 }); // crack
     },
   },
+  foliage_snap: {
+    gain: 0.72, minGap: 0.065, slap: 0.18,
+    run: (v) => {
+      click(v, 0, 0.46, 2250);
+      v.noise({ t: 0.004, dur: 0.041, g: 0.34, a: 0.001, kind: 'pink', filter: bp([2100, 590], 1.2), wet: 0.2 });
+      click(v, rand(0.018, 0.034), 0.16, rand(3600, 5500));
+      v.grains(5, 0.018, 0.11, 3150, 8700, 0.10, 0.28, 8);
+    },
+  },
   crane_stall: {
     gain: 0.94, precise: true, slap: 0.45,
     run: (v) => {

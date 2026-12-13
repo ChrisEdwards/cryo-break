@@ -14,6 +14,7 @@ import { makeLadder, type Ladder, type LadderOptions } from './climb';
 import type { HandGearDef } from './hand-gear';
 import type { SquadPortDef } from './squad-port';
 import type { ReinforceDef } from './reinforce';
+import type { FoliageBedDef } from '../render/foliage';
 import { T } from '../tuning';
 
 export type V3 = [number, number, number];
@@ -63,7 +64,7 @@ export interface LevelData {
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   /** positional environment sound emitters */
   sounds: EmitterDef[];
-  ladders: Ladder[]; handGear: HandGearDef[];
+  ladders: Ladder[]; handGear: HandGearDef[]; foliage: FoliageBedDef[];
   /** where HALCYON's heat squads come in (squad-port.ts), and what she may send (reinforce.ts) */
   squadPorts: SquadPortDef[]; reinforce?: ReinforceDef;
   /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
@@ -84,7 +85,7 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -126,6 +127,16 @@ export class LevelBuilder {
   handGear(def: HandGearDef) {
     if (def.seconds !== undefined && !(def.seconds > 0)) throw new Error('Hand gear needs a positive work time');
     this.data.handGear.push(def);
+  }
+
+  /** Plant an entire bed at its root plane. Add channels, substrates and trellis strings as level geometry. */
+  foliage(def: FoliageBedDef) {
+    if (def.layout.some((n) => !Number.isInteger(n) || n < 1)
+      || def.size.some((n) => !Number.isFinite(n) || n < 0)
+      || (def.height !== undefined && (!Number.isFinite(def.height) || def.height <= 0))) {
+      throw new Error(`Invalid ${def.species} bed dimensions`);
+    }
+    this.data.foliage.push(def);
   }
 
   /** arbitrary (already world-placed) geometry, world-UV mapped, no collider */

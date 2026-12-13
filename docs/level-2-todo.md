@@ -80,7 +80,7 @@ Each item is reusable by Levels 3–8.
   - coolant canisters.
 
   The opening cold kill must work with only the wrench or the Pulse Repeater, on low cells and without the optional Volt-Lance. SPARK's hints carry `valid()` checks.
-- [ ] **1.g** **The foliage system** (`src/render/foliage.ts`): gorgeous 3D plant life for the garden (Part 7, locked).
+- [x] **1.g** **The foliage system** (`src/render/foliage.ts`): gorgeous 3D plant life for the garden (Part 7, locked).
   - **Species:** leafy greens on grow channels, tomato and bean vines on strings, dwarf citrus and fig trees, wheat or rice beds, herbs, ferns, moss on wet walls, seed trays.
   - **Look:** instanced per bed, with leaf cards on real stems. Alpha-tested, with a dithered fade between detail levels. Light glows through leaves where the grow lights hit them, and leaves have a wet sheen.
   - **It moves:**
@@ -89,6 +89,8 @@ Each item is reusable by Levels 3–8.
     - shots shred leaves locally from a pool of debris (nothing burns in the garden).
   - **Frozen variant** for the cold compartments: the same plants dead, blackened, furred with frost; branches snap when shot.
   - Few shadow casters, and first-use assets prewarmed.
+  - Open `?level=foliage-lab` outside the campaign save. Walk through the wheat or rice, shoot through the living crops, then cross the east passage to the frost-killed collection.
+  - Place beds with `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z. Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights. Author trays, channels and trellises as level geometry.
 - [ ] **1.h** **Water and ice.**
   - Still water with caustics in the garden's tanks.
   - Frozen tanks of cloudy ice with trapped bubbles.

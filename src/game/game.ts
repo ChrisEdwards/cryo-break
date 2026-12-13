@@ -7,8 +7,9 @@ import { PodWindow } from '../render/podwindow';
 import { ensureMaterials } from '../render/materials';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
+import { Foliage } from '../render/foliage';
 import { T, type Difficulty } from '../tuning';
-import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
+import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, PLAYER_CENTER } from './physics';
 import { FX } from './fx';
 import { Player, Input, STILL } from './player';
 import { HandGear } from './hand-gear';
@@ -45,6 +46,7 @@ export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
 export interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
@@ -68,6 +70,7 @@ export type { Speaker };
 
 export class Game {
   handGear!: HandGear;
+  foliage?: Foliage;
   /** HALCYON sends more: squads earned by running hot, through the level's ports (heat-director.ts) */
   director!: HeatDirector;
   scene = new THREE.Scene();
@@ -192,6 +195,11 @@ export class Game {
     this.level = b.data;
     const built = b.build(mats); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
+    if (this.level.foliage.length) {
+      this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
+        (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
+        (point, thickness) => audio.play('foliage_snap', { pos: point, volume: Math.min(0.85, 0.38 + thickness * 4), pitch: 1.16 - Math.min(0.43, thickness * 3) }));
+    }
     this.builder = b;
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
     for (let i = 0; i < 4; i++) {
@@ -861,6 +869,10 @@ export class Game {
     this.recoverFallen();
     this.cullEnemies(dtReal);
     this.projectiles.update(dt);
+    this.foliage?.update(dt, this.camera.position, [
+      { pos: this.player.pos, centerY: PLAYER_CENTER, halfH: T.player.halfHeight, radius: T.player.radius },
+      ...this.enemies,
+    ]);
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.runTimers(dt);
@@ -1303,6 +1315,7 @@ export class Game {
     if (this.disposed) return;
     this.disposed = true; this.timers = [];
     this.script.dispose?.();
+    this.foliage?.dispose();
     this.guide.clear(); this.restraint.clear();
     voice.stop();
     audio.setEmitters([], () => 1, () => {});
