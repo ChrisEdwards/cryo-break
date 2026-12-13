@@ -47,7 +47,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
 
-interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
+export interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Object3D; collider: RAPIER.Collider; hp: number; broken: boolean }
 export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
 export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
@@ -321,6 +321,8 @@ export class Game {
   /** emergency bulkheads: doors the station itself has sealed (an impact). They drop shut under their own weight,
    *  whoever holds the card, and stay shut until released */
   sealed = new Set<string>();
+  /** doors HALCYON holds open for a squad coming through (heat-director.ts), whoever is near */
+  doorHolds = new Set<string>();
   seal(ids: string[]) { for (const id of ids) this.sealed.add(id); }
   unseal(ids: string[] = [...this.sealed]) { for (const id of ids) this.sealed.delete(id); }
   doorAllowed(d: Door) {
@@ -942,7 +944,7 @@ export class Game {
     for (const d of this.doors) {
       const near = eye.distanceTo(d.base) < 4.6;
       const allowed = this.doorAllowed(d);
-      const requested = d.def.openOn ? this.flags.has(d.def.openOn) : near;
+      const requested = this.doorHolds.has(d.def.id) || (d.def.openOn ? this.flags.has(d.def.openOn) : near);
       const want = requested && allowed ? 1 : 0;
       const prev = d.open;
       if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);

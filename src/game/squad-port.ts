@@ -22,7 +22,9 @@ import type { Game, Lamp } from './game';
 import type { V3 } from './level';
 import type { RAPIER } from './physics';
 
-export type PortKind = 'gate' | 'bay' | 'hatch';
+/** gate, bay, hatch: the big housings (a showpiece for a few rooms). vent: a grille the room has. door: every level
+ *  door, found by the Director, never placed (squad-entries.ts) */
+export type PortKind = 'gate' | 'bay' | 'hatch' | 'door' | 'vent';
 
 export interface SquadPortDef {
   id: string;
@@ -40,14 +42,47 @@ export interface SquadPortDef {
   paint?: string;
   /** hatch: hanger rods up to the ceiling this far above the drum's top */
   reach?: number;
+  /** door entries only (made by the Director for the level's own doors, never placed): the door's id */
+  door?: string;
 }
 
 export const PORT_ACCEPTS: Record<PortKind, readonly string[]> = {
   gate: ['crawler', 'bulwark', 'strider', 'torch'],
   bay: ['wasp'],
   hatch: ['crawler'],
+  door: ['crawler', 'bulwark', 'strider', 'torch', 'wasp'],
+  vent: ['crawler'],
 };
-export const PORT_CAPACITY: Record<PortKind, number> = { gate: 4, bay: 3, hatch: 4 };
+export const PORT_CAPACITY: Record<PortKind, number> = { gate: 4, bay: 3, hatch: 4, door: 4, vent: 3 };
+
+/** what the heat Director needs from any way in: a housing (SquadPort), a level door or a ceiling vent */
+export interface SquadEntry {
+  readonly def: SquadPortDef;
+  readonly accepts: readonly string[];
+  readonly capacity: number;
+  readonly mouth: THREE.Vector3;
+  readonly normal: THREE.Vector3;
+  state: PortState;
+  squad: number | null;
+  open: number;
+  lastUsed: number;
+  readonly busy: boolean;
+  /** robots appear at their berth as they're released (a vent: out of a duct the level doesn't model), masked by
+   *  the burst out of the grille; otherwise they wait in their berths, unseen, from the promise */
+  readonly spawnOnRelease?: boolean;
+  /** usable right now (a door: not locked, sealed or already standing open) */
+  usable?(): boolean;
+  arm(squad: number): void;
+  hush(): void;
+  disarm(): void;
+  openDoors(): void;
+  closeDoors(): void;
+  update(dt: number, warnF: number): void;
+  berths(units: readonly string[]): Berth[];
+  inLane(p: THREE.Vector3, clearance: number): boolean;
+  /** a robot just came out (spawnOnRelease: the burst that masks it) */
+  released?(at: THREE.Vector3): void;
+}
 
 export type PortState = 'idle' | 'armed' | 'hushed' | 'open' | 'closing';
 
@@ -62,7 +97,7 @@ const GATE = { W: 2.8, H: 3.0, D: 3.0, jamb: 1.55, t: 0.18 };
 const BAY = { W: 2.4, H: 1.7, D: 2.7, slats: 8 };
 const HATCH = { R: 0.86, H: 1.65 };
 
-export class SquadPort {
+export class SquadPort implements SquadEntry {
   readonly root = new THREE.Group();
   readonly mouth = new THREE.Vector3();
   /** out of the mouth, world space */

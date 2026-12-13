@@ -194,6 +194,17 @@ describe('heat Director: quiet beats, reroutes and restarts', () => {
     expect(log.length).toBe(before);
   });
 
+  it('a squad found early (its door opened, one of them hit) comes at once, and the cooldown starts', () => {
+    const { d, log } = rig();
+    d.update(1 / 60, view());
+    expect(d.rush(99)).toBe(false);
+    expect(d.rush(1)).toBe(true);
+    expect(log.at(-1)).toEqual(['open', 1, 'A']);
+    expect(d.cooldown).toBe(R.cooldown);
+    expect(d.pending).toBeNull();
+    expect(d.rush(1)).toBe(false);
+  });
+
   it('the level can call off a squad that has not arrived', () => {
     const { d, log } = rig();
     d.update(1 / 60, view());

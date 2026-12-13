@@ -12,15 +12,17 @@ import * as THREE from 'three';
 import { audio } from '../audio';
 import { T } from '../tuning';
 import { Reinforcements, SquadLines, type DirectorView, type PortStatus, type ReinforceDef, type Squad } from './reinforce';
-import { SquadPort, type Berth, type SquadPortDef } from './squad-port';
+import { SquadPort, type Berth, type SquadEntry, type SquadPortDef } from './squad-port';
+import { DoorEntry, makeEntry } from './squad-entries';
 import { FALL_LIMIT, type Enemy, type EnemyType } from './enemies';
 import type { HeatSource } from './heat';
 import type { Game } from './game';
 
-interface Run { squad: Squad; port: SquadPort; units: Enemy[]; berths: Berth[]; next: number; releaseT: number; outT: number }
+/** units: the robots out so far (a vent's appear as they're released, so it fills as they come) */
+interface Run { squad: Squad; port: SquadEntry; units: Enemy[]; berths: Berth[]; next: number; releaseT: number; outT: number }
 
 export class HeatDirector {
-  readonly ports: SquadPort[];
+  readonly ports: SquadEntry[];
   readonly core: Reinforcements | null;
   private lines = new SquadLines();
   private runs = new Map<number, Run>();
@@ -32,8 +34,11 @@ export class HeatDirector {
   lastDispatch: { t: number; n: number; blame: { source: HeatSource; heat: number }[] } | null = null;
 
   constructor(private g: Game, defs: readonly SquadPortDef[], def: ReinforceDef | undefined, mats: Record<string, THREE.Material>) {
-    this.ports = defs.map((d) => new SquadPort(g, d, mats));
-    this.core = def && defs.length ? new Reinforcements(def, this.sink(), Math.random, T.reinforce.extra[g.difficulty]) : null;
+    this.ports = defs.map((d) => makeEntry(g, d, () => new SquadPort(g, d, mats)));
+    // and every door the level already has (unless it says otherwise): no fixtures needed for the everyday arrivals
+    const doors = def?.doors ?? true;
+    if (def) for (const d of g.doors) if (doors === true || (Array.isArray(doors) && doors.includes(d.def.id))) this.ports.push(new DoorEntry(g, d));
+    this.core = def && this.ports.length ? new Reinforcements(def, this.sink(), Math.random, T.reinforce.extra[g.difficulty]) : null;
   }
 
   /** this level can send squads at all */
@@ -43,7 +48,7 @@ export class HeatDirector {
   get called() { const st = this.core?.stats; return st ? st.promised - st.refunded : 0; }
   get budget() { return this.core?.budget ?? 0; }
   /** the squad being warned of, and its port */
-  get inbound(): { squad: Squad; port: SquadPort } | null {
+  get inbound(): { squad: Squad; port: SquadEntry } | null {
     const s = this.core?.pending; const p = s && this.port(s.port);
     return s && p ? { squad: s, port: p } : null;
   }
@@ -59,11 +64,18 @@ export class HeatDirector {
     const pend = this.core.pending;
     for (const p of this.ports) p.update(dt, pend && pend.port === p.def.id ? pend.t / T.reinforce.warn : 0);
     // readiness: the waiting robots spool up with the warning
-    if (pend) { const run = this.runs.get(pend.id); if (run) for (const e of run.units) e.readiness = pend.hushed ? 0.15 : Math.min(1, pend.t / T.reinforce.warn); }
+    if (pend) {
+      const run = this.runs.get(pend.id);
+      if (run) for (const e of run.units) e.readiness = pend.hushed ? 0.15 : Math.min(1, pend.t / T.reinforce.warn);
+      // found early: you opened their door, or hit one through it. They don't stand there and take it
+      if (run && !view.held && (run.port.open > 0.3 || run.units.some((e) => e.dead || e.hp < e.maxHp || e.frost > 0))) this.core.rush(pend.id);
+    }
     for (const run of this.runs.values()) this.release(run, dt);
     this.housekeep(dt);
     g.hud.stationHeat.squad(this.hudState(), dt);
-    g.hud.inbound(pend && !pend.hushed ? this.port(pend.port)!.mouth : null, pend ? Math.min(1, pend.t / T.reinforce.warn) : 0);
+    // the bearing marker is for the housings and vents; a door gives nothing away, it just opens
+    const at = pend && !pend.hushed ? this.port(pend.port) : null;
+    g.hud.inbound(at && at.def.kind !== 'door' ? at.mouth : null, pend ? Math.min(1, pend.t / T.reinforce.warn) : 0);
   }
 
   /** the player is back at a checkpoint: squad robots camping it are recalled (the screen is down), the next squad waits */
@@ -89,11 +101,12 @@ export class HeatDirector {
   }
 
   /** how good this port is for delivering to the player right now (null: not at all) */
-  private measure(p: SquadPort): PortStatus {
+  private measure(p: SquadEntry): PortStatus {
     const g = this.g, R = T.reinforce, eye = g.player.eye(), pos = g.player.pos;
     const st: PortStatus = { id: p.def.id, accepts: p.accepts, capacity: p.capacity, busy: p.busy, score: null };
     const zone = g.zone?.id;
     if (p.def.zones && (!zone || !p.def.zones.includes(zone))) return st;
+    if (p.usable && !p.usable()) return st;
     const d = p.mouth.distanceTo(pos);
     if (d < R.minDist || d > R.maxDist) return st;
     if (p.inLane(pos, R.clearance)) return st;
@@ -152,9 +165,9 @@ export class HeatDirector {
   }
 
   /** the squad's robots take their berths behind the closed doors (no flash: nothing appears where you can see) */
-  private stow(s: Squad, port: SquadPort): Run {
+  private stow(s: Squad, port: SquadEntry): Run {
     const g = this.g, berths = port.berths(s.units), units: Enemy[] = [];
-    s.units.forEach((type, i) => {
+    if (!port.spawnOnRelease) s.units.forEach((type, i) => {
       const b = berths[i]!;
       const e = g.spawnEnemy(type as EnemyType, b.pos, false, undefined, false);
       e.yaw = b.yaw;
@@ -170,13 +183,21 @@ export class HeatDirector {
   private release(run: Run, dt: number) {
     const g = this.g, R = T.reinforce, port = run.port;
     if (run.squad.phase !== 'open') return;
-    if (run.next < run.units.length) {
+    if (run.next < run.squad.units.length) {
       if (port.open < 0.72) return;
       run.releaseT -= dt;
       if (run.releaseT > 0) return;
-      const e = run.units[run.next]!, b = run.berths[run.next]!;
+      const b = run.berths[run.next]!;
+      let e = run.units[run.next];
+      if (port.spawnOnRelease) {
+        // out of a duct the level doesn't model: it appears at the grille in the burst that masks it
+        e = g.spawnEnemy(run.squad.units[run.next] as EnemyType, b.pos, false, undefined, false);
+        e.yaw = b.yaw; e.suspended = true;
+        this.owned.add(e); run.units.push(e);
+        port.released?.(b.pos);
+      }
       run.next++; run.releaseT = R.stagger;
-      if (e.dead) return;
+      if (!e || e.dead) return;
       e.alert();
       if (b.hang) e.release();
       else { e.stowed = false; e.egress = { path: b.path.map((v) => v.clone()), i: 0, speed: e.flying ? R.egress.fly : R.egress.walk, stall: 0 }; }
@@ -188,8 +209,9 @@ export class HeatDirector {
     if (run.outT >= R.closeAfter && port.state === 'open') port.closeDoors();
   }
 
-  private inside(port: SquadPort, e: Enemy) {
+  private inside(port: SquadEntry, e: Enemy) {
     const rel = e.pos.clone().sub(port.mouth);
+    if (port.def.kind === 'vent') return false;
     return port.def.kind === 'hatch' ? rel.y > -0.6 && Math.hypot(rel.x, rel.z) < 1.2 : rel.dot(port.normal) < 0.4;
   }
 
@@ -207,7 +229,7 @@ export class HeatDirector {
     }
     for (const [id, run] of this.runs) {
       if (run.squad.phase !== 'open') continue;
-      if (run.units.every((e) => e.dead)) { this.runs.delete(id); this.core!.cleared(id); if (run.port.state === 'open') run.port.closeDoors(); }
+      if (run.next >= run.squad.units.length && run.units.every((e) => e.dead)) { this.runs.delete(id); this.core!.cleared(id); if (run.port.state === 'open') run.port.closeDoors(); }
     }
   }
 

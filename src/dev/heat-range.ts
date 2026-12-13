@@ -1,6 +1,7 @@
 // THERMAL RESPONSE RANGE (?level=heat-range): a dev arena for the heat Director (level-2-todo 1.c). One irregular
-// hall with all three squad ports: a service gate on the north wall, a drone launch bay high on the east wall and a
-// drop chute hung from the ceiling over the floor. Run the Scatter-Blaster hot past the HALCYON RESPONSE mark to draw
+// hall with every way a squad can come in. The everyday ones use what the room has: the south door (a service corridor
+// behind it: an ordinary door, the Director finds it) and a ceiling vent. The big housings, meant for a few showpiece rooms only, are here to test: a service
+// gate on the north wall, a drone launch bay high on the east wall and a drop chute hung over the floor. Run the Scatter-Blaster hot past the HALCYON RESPONSE mark to draw
 // a squad; freeze and shatter to stay under it. Outside the campaign save.
 //   __cryo.heat(0.7)   set the station heat (0 cold … 1 full)
 import { at, cbox, rod } from '../render/models';
@@ -20,7 +21,23 @@ function build(b: LevelBuilder) {
   b.shell([[-15, -14], [10, -14], [17, -8], [17, 8], [11, 14], [-12, 14], [-17, 6], [-17, -9]], 0, {
     wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: CEIL, ribs: 3.4, conduit: true,
     panels: ['paintTeal', 'hull', 'concrete', 'steel'], wainscot: 'hull', trimMat: 'steel', stains: 16,
+    open: [{ at: [6, 14], w: 2.4, h: 3.2 }],
   });
+  // the service corridor behind the south door: where a squad waits, unseen, until HALCYON opens it
+  b.data.zones.push({
+    id: 'range-back', name: 'SERVICE CORRIDOR', quiet: true, min: [4, -1, 14.5], max: [8, 5, 22], checkpoint: [6, 0, 18], yaw: 0,
+    fog: 0x1c1416, fogDensity: 0.03, reverb: 'corridor', exposure: 1, cold: 0.6,
+  });
+  b.shell([[4.3, 15], [7.7, 15], [7.7, 21.5], [4.3, 21.5]], 0, {
+    wall: 'hullDark', floor: 'grate', ceil: 'hullDark', ceilAt: () => 3.9, ribs: 1.6, conduit: true, wainscot: 'hull', stains: 5,
+    open: [{ at: [6, 15], w: 2.4, h: 3.2 }],
+  });
+  b.box([4.75, -0.3, 13.95], [7.25, 0.03, 15.05], 'steel');
+  b.doorFrame([6, 0, 14.25], 'x', 2.4, 3.2, 0x9fb0c0, 2.5);
+  b.data.doors.push({ id: 'dS', pos: [6, 1.6, 14.25], size: [2.4, 3.2, 0.3], axis: 'x' });
+  b.lamp([6, 3.4, 19], 0xff5a3c, 9, 8, { flicker: 'breathe' });
+  // a ceiling vent: an ordinary grille over the east floor
+  b.box([8.45, 7.72, -5.55], [9.55, 7.79, -4.45], 'vent');
 
   // the west tier: a raised firing step with broad ramps at both ends, rails on its lip
   b.box([-16.6, 0, -6], [-10.5, 1.6, 5.5], 'deckPaint');
@@ -43,7 +60,9 @@ function build(b: LevelBuilder) {
   }
   b.data.canisters.push([0.5, 0, -1], [-7, 0, 1.5], [9, 0, -2]);
 
-  // the ports
+  // the room's own ways in: the south door is just a door (the Director uses every level door), and the vent
+  b.squadPort({ id: 'vent-e', kind: 'vent', pos: [9, 7.7, -5] });
+  // the big housings (showpieces)
   b.squadPort({ id: 'gate-n', kind: 'gate', pos: [-2, 0, -10.75], yaw: 0, label: '3-N' });
   b.squadPort({ id: 'bay-e', kind: 'bay', pos: [14.05, 4.4, 1.5], yaw: -Math.PI / 2, label: '3-E' });
   const hx = -5.5, hz = 3, mouth = 5.3;

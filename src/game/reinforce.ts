@@ -27,7 +27,11 @@ export type Rng = () => number;
 /** one squad a level may field: the robots in it, and how often it's picked against the others */
 export interface SquadDef { units: string[]; weight?: number }
 /** a level's heat response: how many squads it may send in all, and which ones */
-export interface ReinforceDef { budget: number; squads: SquadDef[] }
+export interface ReinforceDef {
+  budget: number; squads: SquadDef[];
+  /** the level's own doors squads may come through: all of them by default; false for none, or a list of door ids */
+  doors?: boolean | string[];
+}
 
 /** room a robot takes in a port (a Bulwark fills a gate's row) */
 export const UNIT_SLOTS: Record<string, number> = { bulwark: 2, strider: 2, torch: 2, hauler: 3 };
@@ -127,6 +131,18 @@ export class Reinforcements {
     this.cooldown = Math.max(this.cooldown, R().respawnGrace);
     const p = this.pending;
     if (p && !p.hushed) { p.hushed = true; this.sink.hush(p); }
+  }
+
+  /** the squad is found early (you opened the door it's waiting behind, or shot one of them): it comes now. Still
+   *  promised first, still counted, and the cooldown starts as at any dispatch */
+  rush(id: number) {
+    const s = this.pending;
+    if (!s || s.id !== id) return false;
+    s.phase = 'open'; s.hushed = false;
+    this.cooldown = R().cooldown;
+    this.stats.dispatched++;
+    this.sink.open(s);
+    return true;
   }
 
   /** the level calls off a squad that hasn't arrived (the Heart's quiet stretch). Refunds its budget */
