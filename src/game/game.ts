@@ -159,6 +159,7 @@ export class Game {
   private hemiK = 0.35;
   private fogColor = new THREE.Color(0x0c1824); private fogTarget = new THREE.Color(0x0c1824); private fogDensity = 0.03;
   onFinish?: () => void;
+  onHeatReadoutUnlocked?: () => void;
 
   constructor(input: Input, hud: Hud, def: LevelDef) { this.input = input; this.hud = hud; this.def = def; this.sleepers.clock = () => this.stationHeat.t; this.script = def.script(this); }
 
@@ -641,7 +642,8 @@ export class Game {
     e.destroy();
     const c = e.chest.clone();
     this.stats.kills++; this.stats.cryo++;
-    this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
+    const shed = this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
+    if (shed > 0) this.hud.stationHeat.cryo(this.stationHeat.level, shed);
     this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
     this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
     this.fx.frostCloud(c, 3);
@@ -694,6 +696,13 @@ export class Game {
 
   // ------------------------------------------------------------------ narrative
   say(who: Speaker, text: string, opts?: LineOpts) { return this.dialogue.say(who, text, opts); }
+  /** SPARK installs the readout once. Restoring an unlocked run brings it up without the first-time scan. */
+  unlockHeatReadout(scanIn = true) {
+    if (this.disposed || this.def.heatReadout === 'off' || this.flags.has('heat_readout')) return;
+    this.flags.add('heat_readout');
+    this.hud.stationHeat.show(this.stationHeat, scanIn);
+    this.onHeatReadoutUnlocked?.();
+  }
   /**
    * A guided moment (STORY.md Part 5): letterbox, turn the view to `target`, hold it while `lines` play, hand control
    * back. Movement, look and fire are held for its length; hold Space to skip. `target` is a point, an object (followed

@@ -1,7 +1,7 @@
 // The run across levels: which level you're on, what you carry, how each finished level went, and the save slot.
 // Pure data and functions (no three.js, no DOM except the injected storage) so it can be unit-tested.
 import type { Difficulty } from '../tuning';
-import type { Loadout } from '../levels/types';
+import type { HeatReadoutEntry, Loadout } from '../levels/types';
 
 export interface LevelResult { grade: string; time: number; kills: number; cryo: number; secrets: number; deaths: number }
 
@@ -12,6 +12,8 @@ export interface RunState {
   level: string;
   /** what you carried in when this level started (restart-level gives you this back) */
   loadout: Loadout;
+  /** SPARK has issued the HULL ΔT HUD readout. Older v1 saves omit this. */
+  heatReadout?: boolean;
   /** finished levels, by level id */
   results: Record<string, LevelResult>;
 }
@@ -20,6 +22,13 @@ export const SAVE_KEY = 'cryo-break.save';
 
 export function newRun(level: string, difficulty: Difficulty, loadout: Loadout): RunState {
   return { v: 1, difficulty, level, loadout: cloneLoadout(loadout), results: {} };
+}
+
+/** Resolve the level's readout state at entry, including legacy saves and full replays of the briefing. */
+export function heatReadoutOnEntry(run: RunState, entry?: HeatReadoutEntry, replay = false) {
+  if (entry === 'unlocked') return true;
+  if (entry === 'off' || (entry === 'briefing' && replay)) return false;
+  return run.heatReadout === true;
 }
 
 /** the run continuing into `next`, carrying `loadout` and the finished level's result */

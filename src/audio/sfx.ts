@@ -708,6 +708,14 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.07, f: 1320, dur: 0.3, g: 0.2, wet: 0.4, fixed: true, fm: { ratio: 2, index: 0.6, decay: 0.08 } });
     },
   },
+  heat_meter_tick: {
+    // A dry telemetry tick in the visor, short enough to fit between weapon reports.
+    gain: 0.7, precise: true, minGap: 0.65,
+    run: (v) => {
+      v.tone({ f: [1760, 1340], sweep: 0.034, dur: 0.068, g: 0.16, a: 0.002, fixed: true });
+      v.noise({ dur: 0.022, g: 0.036, filter: bp(2750, 2) });
+    },
+  },
   cine_in: {
     // a guided moment takes the camera: a soft low push of air with a sub under it, felt more than heard (no UI beep:
     // the station isn't speaking, your attention is being turned)

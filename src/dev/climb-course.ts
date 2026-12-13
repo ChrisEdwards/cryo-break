@@ -1,6 +1,8 @@
 import { at, cbox, rod } from '../render/models';
 import type { LevelDef } from '../levels/types';
 import type { LevelBuilder, V3 } from '../game/level';
+import type { Game } from '../game/game';
+import { heatReadoutBeat } from '../levels/hydroponics/heat-readout';
 
 function rail(b: LevelBuilder, x0: number, x1: number, y: number, z: number) {
   b.pipe([x0, y + 1, z], [x1, y + 1, z], 0.045, 'steel');
@@ -82,8 +84,15 @@ function build(b: LevelBuilder) {
 export const climbCourse: LevelDef = {
   id: 'climb-course', number: 0, name: 'SERVICE SHAFT', blurb: 'Climb the inspection shaft and operate its manual interlock.',
   status: 'blockout', par: 30, secrets: 0, coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
+  heatReadout: 'briefing',
   build,
   script: (g) => ({
     objective: () => g.flags.has('manual_bypass') ? 'Return to the floor via the inspection ladders.' : 'Climb the inspection shaft and pull the service bypass.',
   }),
 };
+
+export function previewHeatReadout(g: Game) {
+  const beat = heatReadoutBeat(g);
+  const aim = g.player.eye().clone().addScaledVector(g.player.forward(), 8);
+  g.guided(aim, [{ ...beat.line, after: 1.5 }], { id: 'heat-readout-preview', hold: 4, onEnd: beat.settle });
+}

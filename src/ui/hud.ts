@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { T } from '../tuning';
 import { audio } from '../audio';
 import { barFraction, type GuideFrame } from '../game/guided';
+import { StationHeatHud } from './station-heat';
 
 /** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
 const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
@@ -41,6 +42,7 @@ function breathTexture(): string {
 }
 
 export class Hud {
+  readonly stationHeat = new StationHeatHud();
   private traversal = $('traversal');
   private traversalText = this.traversal.querySelector<HTMLElement>('.instruction')!;
   private workTrack = this.traversal.querySelector<HTMLElement>('.work-track')!;
@@ -105,6 +107,8 @@ export class Hud {
     this.cineSig = sig;
     const r = this.el.hudRoot;
     r.style.setProperty('--lbh', `${h}px`);
+    r.style.setProperty('--heat-box-height', `${h * k}px`);
+    r.style.setProperty('--heat-box-scale', String(h * k / 96));
     r.classList.toggle('cine', k > 0.5);
     const off = ((1 - k) * 101).toFixed(2);
     this.el.barTop.style.transform = `translate3d(0,-${off}%,0)`; this.el.barBot.style.transform = `translate3d(0,${off}%,0)`;
@@ -174,6 +178,7 @@ export class Hud {
   show(on: boolean) { const r = this.el.hudRoot; r.style.display = 'block'; r.style.visibility = on ? 'visible' : 'hidden'; r.classList.toggle('held', !on); }
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
+    this.stationHeat.reset();
     this.boss('', '', true); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
     this.traversal.hidden = true;
     this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
@@ -408,6 +413,7 @@ export class Hud {
     this.el.vignette.style.opacity = String(Math.min(1, p.hurtFlash + lowHp));
     for (let i = this.dmgArcs.length - 1; i >= 0; i--) { const a = this.dmgArcs[i]; a.t -= dt; a.el.style.opacity = String(Math.max(0, a.t)); if (a.t <= 0) { a.el.remove(); this.dmgArcs.splice(i, 1); } }
     this.cine(g.guide.frame);
+    this.stationHeat.update(g.stationHeat, dt);
     this.updateMarkers(g); this.updateObjective(g);
     if (this.subOn && this.subN < this.subFull.length) { this.subN = Math.min(this.subFull.length, this.subN + dt * 70); const n = Math.ceil(this.subN), rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = this.subFull.slice(n); this.el.subText.replaceChildren(document.createTextNode(this.subFull.slice(0, n)), rest); }
     // boss

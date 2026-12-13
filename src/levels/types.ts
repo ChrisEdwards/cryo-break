@@ -20,6 +20,7 @@ export interface Loadout {
 
 /** playable: part of the campaign. blockout: work in progress, reachable only in dev mode (?dev or ?level=<id>) */
 export type LevelStatus = 'playable' | 'blockout';
+export type HeatReadoutEntry = 'off' | 'briefing' | 'unlocked';
 
 export interface LevelDef {
   /** stable id used in saves and URLs (?level=foundry) */
@@ -36,6 +37,8 @@ export interface LevelDef {
   secrets: number;
   /** what you carry when starting here without having played the levels before it (dev jumps, a lost save) */
   coldLoadout: Loadout;
+  /** Omit to carry the run's HUD unlock. The briefing level clears it when replayed from the beginning. */
+  heatReadout?: HeatReadoutEntry;
   /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
   events?: string[];
   build(b: LevelBuilder): void;

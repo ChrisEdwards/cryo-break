@@ -41,7 +41,7 @@ Each item is reusable by Levels 3–8.
   - **Tests:** grabbing, climbing, topping out, climbing down, kick-off and re-grab, mantling off centre, mantling while dashing, never snagging.
   - Open `?level=climb-course` to playtest a service shaft outside the campaign save. It has a hatch, clean and iced rung runs, catch decks, a mantle ledge and a hold-**E** service bypass. The bypass opens its gate and releases two crawlers already hanging on different tiers. The Engineer uses both hands on the climb. The lower deck gives you room to kick off and get the Pulse Repeater back up.
   - Place both ladder endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane. Place a catch deck under each required run. Use a hand control's `signal` as a door's `openOn` or handle it in the level script for moving scenery.
-- [ ] **1.b** **The heat meter on the HUD.** It switches on with SPARK's *"I just put a readout on your HUD. See it?"*, booting with a scan-in.
+- [x] **1.b** **The heat meter on the HUD.** It switches on with SPARK's *"I just put a readout on your HUD. See it?"*, booting with a scan-in.
   - **What it reads:** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens.
   - **Readable at a glance in a fight:**
     - a colour for each band;
@@ -51,6 +51,8 @@ Each item is reusable by Levels 3–8.
   - **The threshold mark must match the Director.** The band follows raw heat, but the panels show kelvin through a sensor lag, so set the mark with that lag in mind.
   - **It shows during guided moments.** The meter appears inside the letterbox on its first beat, because a guided moment hides the normal HUD.
   - It stays off in Level 1 and is on from this beat onward, as a flag saved with the run.
+  - Open `?level=climb-course&heat-readout` to play the cue in the service shaft without changing the campaign save. For §3, set Hydroponics' `heatReadout` entry policy to `'briefing'`, put `heatReadoutBeat(g).line` into the lift dialogue, and call the same beat's `settle()` from the scene's `onEnd`. The preview uses speech synthesis.
+  - The bar and its HALCYON mark use raw heat. The number and trend use the lagged hull sensor. The Director in §1.c can check `stationHeat.reinforcementBandReached`, which covers skipped bands and cooling hysteresis.
 - [ ] **1.c** **HALCYON sends more: the heat Director** (`src/game/reinforce.ts`, tuning, tests).
   - **What earns a squad:** `onBand` fires only on transitions and can jump straight past *hot*, so the rule has to be exact:
     - a band and a cooldown;

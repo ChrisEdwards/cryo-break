@@ -34,6 +34,8 @@ export type HeatSource =
 
 export type HeatBand = 'cold' | 'warm' | 'hot' | 'critical' | 'over';
 export const BANDS: readonly HeatBand[] = ['cold', 'warm', 'hot', 'critical', 'over'];
+export const REINFORCEMENT_BAND = 'hot';
+export const REINFORCEMENT_THRESHOLD = T.heat.bands[REINFORCEMENT_BAND];
 
 export interface HeatEvent { t: number; source: HeatSource; amount: number }
 export interface HeatMarker { age: number; source: HeatSource; amount: number }
@@ -73,6 +75,8 @@ export class StationHeat {
   reading() { return T.heat.ambientK + this.sensed * T.heat.kelvinFull; }
   /** past a full meter: the screens peg */
   get over() { return this.sensed >= T.heat.bands.over; }
+  /** The thermal requirement for a HALCYON squad, including jumps past hot and the band's cooling hysteresis. */
+  get reinforcementBandReached() { return BANDS.indexOf(this.band) >= BANDS.indexOf(REINFORCEMENT_BAND); }
 
   /** a burst of heat: a shot, a blast, a wreck burning */
   add(amount: number, source: HeatSource) {
@@ -85,13 +89,14 @@ export class StationHeat {
 
   /** heat taken out: freezing, a Cryo-Break, coolant. Drains the plume and the soak alike, never below zero. */
   cool(amount: number, source: HeatSource) {
-    if (!(amount > 0)) return;
+    if (!(amount > 0)) return 0;
     this.log(source, -amount);
-    if (this.driver) return;
+    if (this.driver) return 0;
     const L = this.level;
-    if (L <= 0) return;
-    const k = Math.max(0, 1 - amount / L);
+    if (L <= 0) return 0;
+    const shed = Math.min(amount, L), k = 1 - shed / L;
     this.plume *= k; this.soak *= k;
+    return shed;
   }
 
   /** a continuous source, level units per second: a lit furnace, restored power. 0 removes it. */

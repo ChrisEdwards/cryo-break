@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newRun, advance, saveRun, loadRun, clearRun, SAVE_KEY } from '../src/game/campaign';
+import { newRun, advance, saveRun, loadRun, clearRun, heatReadoutOnEntry, SAVE_KEY } from '../src/game/campaign';
 import { LEVELS, nextLevel, upcoming, reachable } from '../src/levels';
 
 /** an in-memory stand-in for localStorage */
@@ -44,6 +44,26 @@ describe('save slot', () => {
     const bad = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); }, removeItem: () => { throw new Error('x'); } };
     expect(() => saveRun(newRun('foundry', 'veteran', { ...gear, weapons: [...gear.weapons] }), bad)).not.toThrow();
     expect(loadRun(known, bad)).toBeNull();
+  });
+
+  it('carries the readout unlock through a save and level advance, and clears it for a briefing replay', () => {
+    const s = memory();
+    const run = { ...newRun('hydroponics', 'veteran', gear), heatReadout: true };
+    saveRun(run, s);
+    const resumed = loadRun((id) => id === 'hydroponics', s)!;
+    expect(heatReadoutOnEntry(resumed, 'briefing')).toBe(true);
+    expect(heatReadoutOnEntry(resumed, 'briefing', true)).toBe(false);
+    const next = advance(resumed, 'hydroponics', { grade: 'A', time: 320, kills: 20, cryo: 13, secrets: 0, deaths: 0 }, 'foundry', gear);
+    expect(heatReadoutOnEntry(next)).toBe(true);
+    expect(heatReadoutOnEntry(next, LEVELS[0]!.heatReadout)).toBe(false);
+  });
+
+  it('turns the readout on for legacy Foundry saves and direct starts', () => {
+    const def = LEVELS.find((l) => l.id === 'foundry')!;
+    const direct = newRun(def.id, 'operator', gear), s = memory();
+    s.setItem(SAVE_KEY, JSON.stringify(direct));
+    expect(heatReadoutOnEntry(direct, def.heatReadout)).toBe(true);
+    expect(heatReadoutOnEntry(loadRun(known, s)!, def.heatReadout)).toBe(true);
   });
 });
 

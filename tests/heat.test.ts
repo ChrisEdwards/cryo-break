@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { StationHeat, type HeatBand } from '../src/game/heat';
+import { REINFORCEMENT_THRESHOLD, StationHeat, type HeatBand } from '../src/game/heat';
 import { T } from '../src/tuning';
 
 const H = T.heat;
@@ -110,6 +110,32 @@ describe('station heat: the design (STORY.md Part 6)', () => {
 });
 
 describe('station heat: bands, telemetry, story hooks', () => {
+  it('reaches the HALCYON response mark before the lagged sensor does, even when a spike skips hot', () => {
+    const h = new StationHeat();
+    h.add(H.bands.critical + 0.05, 'blast');
+    h.update(1 / 60);
+    expect(h.band).toBe('critical');
+    expect(h.reinforcementBandReached).toBe(true);
+    expect(h.level).toBeGreaterThan(REINFORCEMENT_THRESHOLD);
+    expect(h.reading()).toBeLessThan(H.ambientK + REINFORCEMENT_THRESHOLD * H.kelvinFull);
+    h.set(REINFORCEMENT_THRESHOLD - H.hysteresis / 2);
+    h.update(1 / 60);
+    expect(h.band).toBe('hot');
+    expect(h.reinforcementBandReached).toBe(true);
+    h.set(REINFORCEMENT_THRESHOLD - H.hysteresis - 0.01);
+    h.update(1 / 60);
+    expect(h.reinforcementBandReached).toBe(false);
+  });
+
+  it('reports the heat actually shed for a Cryo-Break flourish', () => {
+    const h = new StationHeat(0.03);
+    expect(h.cool(H.cryo, 'cryo')).toBeCloseTo(0.03);
+    expect(h.cool(H.cryo, 'cryo')).toBe(0);
+    h.set(0.5);
+    h.follow(() => 0.5);
+    expect(h.cool(H.cryo, 'cryo')).toBe(0);
+    expect(h.level).toBeCloseTo(0.5);
+  });
   it('announces each band once, with hysteresis so a reading on the line never chatters', () => {
     const h = new StationHeat(), seen: [HeatBand, HeatBand][] = [];
     h.onBand((b, from) => seen.push([b, from]));

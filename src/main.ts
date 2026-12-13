@@ -16,7 +16,7 @@ import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
-import { newRun, advance, saveRun, loadRun, type RunState, type LevelResult } from './game/campaign';
+import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
 
 const $ = (id: string) => document.getElementById(id)!;
 const params = new URLSearchParams(location.search);
@@ -70,7 +70,8 @@ async function boot() {
 
   // the level shown behind the title (and started by its first button)
   const requested = params.get('level') ?? '';
-  const course = requested === 'climb-course' ? (await import('./dev/climb-course')).climbCourse : null;
+  const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
+  const course = shaft?.climbCourse ?? null;
   const asked = course ?? levelById(requested);
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);
@@ -129,8 +130,17 @@ async function boot() {
   let paused = false;
 
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
-  function begin() {
+  function begin(replay: boolean) {
     if (!run) return;
+    const g = game;
+    const heatReadout = heatReadoutOnEntry(run, g.def.heatReadout, replay);
+    run = { ...run, heatReadout };
+    if (heatReadout) g.unlockHeatReadout(false);
+    g.onHeatReadoutUnlocked = () => {
+      if (!run || game !== g) return;
+      run = { ...run, heatReadout: true };
+      if (g.def !== course) saveRun(run);
+    };
     if (game.def !== course) saveRun(run);
     game.difficulty = run.difficulty;
     void audio.init().then(() => voice.warm()); // never block the game on audio
@@ -138,14 +148,15 @@ async function boot() {
     paused = false; audio.setPaused(false); voice.pause(false);
     hud.show(true);
     game.start();
+    if (g.def === course && params.has('heat-readout')) shaft?.previewHeatReadout(g);
     // after a level load the click that asked for it may have gone stale: then wait on the pause screen for a fresh click
     void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
   }
   /** load a level and go straight into it (next level, restart, continue) */
-  async function play(def: LevelDef, r: RunState) {
+  async function play(def: LevelDef, r: RunState, replay = false) {
     run = r; pickDifficulty(r.difficulty);
     if (game.started || game.def !== def) await loadLevel(def, r.loadout);
-    begin();
+    begin(replay);
   }
 
   // Continue: the saved run, at the start of the level you'd reached (only offered beyond level 1)
@@ -185,11 +196,11 @@ async function boot() {
   });
   const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.innerHTML = b.dataset.label ?? b.innerHTML; });
   // restart: this level again, carrying what you carried in
-  const restartLevel = () => { disarm(); if (run) void play(game.def, { ...run, level: game.def.id }); };
+  const restartLevel = () => { disarm(); if (run) void play(game.def, { ...run, level: game.def.id }, true); };
   armed($('cpBtn'), () => { disarm(); game.restartCheckpoint(); lock2(); });
   armed($('restartBtn'), restartLevel);
   armed($('quitBtn'), () => location.reload());
-  $('againBtn').addEventListener('click', () => { if (run) void play(game.def, entry ?? run); });
+  $('againBtn').addEventListener('click', () => { if (run) void play(game.def, entry ?? run, true); });
   $('titleBtn').addEventListener('click', () => location.reload());
   /** pause (pointer released) or resume (pointer captured) */
   function setPaused(p: boolean) {

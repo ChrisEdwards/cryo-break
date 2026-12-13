@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Guide, aimAt, wrap, turnTime, turnCurve, barFraction, minJerk, type GuideOpts, type GuideLine, type Vec3 } from '../src/game/guided';
 import { Dialogue } from '../src/game/dialogue';
 import { T } from '../src/tuning';
+import { heatReadoutBeat } from '../src/levels/hydroponics/heat-readout';
 
 const G = T.guided;
 const DT = 1 / 60;
@@ -83,6 +84,28 @@ describe('guided moment maths', () => {
 });
 
 describe('guided moments', () => {
+  it('reveals the readout on SPARK’s cue while the bars are up and the gameplay HUD is hidden', () => {
+    const r = rig();
+    let reveal: typeof r.g.frame | undefined;
+    const beat = heatReadoutBeat({ unlockHeatReadout: () => { reveal ??= { ...r.g.frame }; } });
+    r.g.start({ target: behind, lines: [beat.line], onEnd: beat.settle });
+    expect(reveal).toBeUndefined();
+    expect(r.until(() => !!reveal)).toBe(true);
+    expect(r.said).toEqual(['I just put a readout on your HUD. See it?']);
+    expect(reveal?.bars).toBeCloseTo(1);
+    expect(reveal?.hud).toBeCloseTo(0);
+  });
+
+  it('settles the readout if you skip before SPARK reaches his cue', () => {
+    const r = rig();
+    let unlocked = false;
+    const beat = heatReadoutBeat({ unlockHeatReadout: () => { unlocked = true; } });
+    const scene = r.g.start({ target: behind, lines: [{ ...beat.line, after: 3 }], onEnd: beat.settle });
+    r.step(); r.input.skip = true;
+    expect(r.until(() => scene.reason === 'skipped')).toBe(true);
+    expect(r.said).toEqual([]);
+    expect(unlocked).toBe(true);
+  });
   it('turns the short way round to a point behind, smoothly, with no overshoot, and lands on it', () => {
     const r = rig({ yaw: 0.2 });
     r.g.start({ target: behind });

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { AutoRange, BAND_LOOK, CautionGate, sourceLabel, sensorNoise, formatK, stationClock, gridStep } from '../src/render/hullscreen';
+import { AutoRange, CautionGate, sensorNoise, stationClock, gridStep } from '../src/render/hullscreen';
 import { BANDS } from '../src/game/heat';
+import { BAND_LOOK, formatK, sourceLabel } from '../src/game/heat-telemetry';
 import { Prop } from '../src/game/furniture';
 import type { ScreenDef } from '../src/game/level';
 import { T } from '../src/tuning';
