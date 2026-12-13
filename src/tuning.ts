@@ -25,6 +25,30 @@ export const T = {
     sensitivity: 0.0009, // radians per mouse count at 1.0x (~25 cm/360° at 800 DPI, a typical shooter default)
     doorAssist: 5, // m/s of sideways nudge that funnels you through a doorway you're running at slightly off-centre
   },
+  climb: {
+    speed: 5.6,
+    rungSpacing: 0.38,
+    rungStart: 0.24,
+    standOff: 0.58, // feet in front of the rung plane, clear of the deck lip
+    grabWidth: 0.58,
+    grabDepth: 0.95,
+    alignSpeed: 9,
+    lookDown: -0.32, // radians
+    releaseTime: 0.36,
+    kickBack: 6.5,
+    kickUp: 4.8,
+    stepIn: 0.67,
+    landingSkin: 0.024,
+    mantleTime: 0.20,
+    mantleReach: 0.83,
+    mantleMin: 0.45,
+    mantleMax: 2.0,
+    rungsPerReach: 3, // alternate grips every three rungs at combat pace
+    firstBreath: 0.46,
+    breathEvery: 1.35,
+    workRange: 2.25,
+    workReturn: 2.5, // fraction of full travel returned per second
+  },
   combat: {
     hitstopKill: 0.035,
     hitstopCryo: 0.07,

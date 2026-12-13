@@ -10,6 +10,9 @@ import { KEYS } from './keys';
 import * as F from './furniture';
 import type { EmitterDef } from '../audio/emitters';
 import type { EnemyType } from './enemies';
+import { makeLadder, type Ladder, type LadderOptions } from './climb';
+import type { HandGearDef } from './hand-gear';
+import { T } from '../tuning';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -58,6 +61,7 @@ export interface LevelData {
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   /** positional environment sound emitters */
   sounds: EmitterDef[];
+  ladders: Ladder[]; handGear: HandGearDef[];
   /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
   surfaces: { min: [number, number]; max: [number, number]; y0: number; y1: number; mat: string }[];
   start: V3; startYaw: number;
@@ -76,9 +80,41 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
+
+  /** Rung plane and deck heights. Leave a clear capsule lane in front and a supported exit behind the top lip. */
+  ladder(base: V3, top: V3, yaw: number, options: LadderOptions = {}) {
+    const ladder = makeLadder(base, top, yaw, options);
+    this.data.ladders.push(ladder);
+    const h = top[1] - base[1], spacing = T.climb.rungSpacing;
+    const piece = (mat: MatName, g: THREE.BufferGeometry) => this.geo(mat, g.rotateY(yaw).translate(...base));
+    for (const side of [-1, 1]) {
+      const x = side * 0.52;
+      piece('hullDark', at(cbox(0.11, h + 0.44, 0.125, 0.028), x, h / 2 + 0.17, -0.035));
+      piece('steel', at(cbox(0.043, h + 0.37, 0.04, 0.012), x, h / 2 + 0.17, 0.028));
+      for (let y = 0.29; y <= h; y += spacing * 3) {
+        piece('steel', rod([x, y, -0.15], [x, y, 0.018], 0.062, 8));
+        piece('hazard', at(cbox(0.098, 0.12, 0.05, 0.014), x, y + 0.035, 0.037));
+      }
+    }
+    for (let y = T.climb.rungStart, i = 0; y < h + 0.22; y += spacing, i++) {
+      piece('steel', rod([-0.51, y, 0], [0.51, y, 0], 0.042, 10));
+      for (const x of [-0.33, 0.33]) piece('rubber', rod([x - 0.11, y, 0], [x + 0.11, y, 0], 0.051, 10));
+      if (ladder.iced) {
+        const x = Math.sin(i * 2.39) * 0.34;
+        piece('ice', rod([x - 0.12, y + 0.024, 0.014], [x + 0.16, y + 0.018, 0.02], 0.038, 7));
+        piece('ice', rod([x + 0.08, y + 0.035, 0.025], [x + 0.056, y - 0.083 - (i % 3) * 0.044, 0.03], 0.016, 5));
+      }
+    }
+    return ladder;
+  }
+
+  handGear(def: HandGearDef) {
+    if (def.seconds !== undefined && !(def.seconds > 0)) throw new Error('Hand gear needs a positive work time');
+    this.data.handGear.push(def);
+  }
 
   /** arbitrary (already world-placed) geometry, world-UV mapped, no collider */
   geo(mat: MatName | string, g: THREE.BufferGeometry) { const n = norm(g, 1); this.worldUV(n); this.push(mat, n); }

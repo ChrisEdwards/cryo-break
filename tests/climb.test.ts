@@ -1,0 +1,296 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { advanceMantle, findMantle } from '../src/game/climb';
+import { Restraint } from '../src/game/control';
+import { Game } from '../src/game/game';
+import { HandGear } from '../src/game/hand-gear';
+import { LevelBuilder } from '../src/game/level';
+import { PLAYER_CENTER, Physics, Q_WORLD } from '../src/game/physics';
+import { Player, STILL, type Input } from '../src/game/player';
+import { climbCourse } from '../src/dev/climb-course';
+import { T } from '../src/tuning';
+
+const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const down = vec(0, -1, 0);
+const forward = vec(0, 0, -1);
+const walk = keys('KeyW');
+const back = keys('KeyS');
+
+function keys(...held: string[]): Input {
+  return { down: (key: string) => held.includes(key), hit: () => false } as unknown as Input;
+}
+function press(key: string, held = walk): Input {
+  return { down: held.down, hit: (code: string) => code === key } as unknown as Input;
+}
+
+let physics: Physics, builder: LevelBuilder, player: Player, game: Game;
+let dt = 1 / 60;
+
+beforeEach(async () => {
+  physics = new Physics();
+  await physics.init();
+  builder = new LevelBuilder(physics);
+  dt = 1 / 60;
+  game = {
+    physics, level: builder.data, time: { now: 1, real: 1 }, restraint: new Restraint(),
+    flags: new Set(), waves: [], pickups: [], script: {}, scene: new THREE.Scene(),
+    fx: { addTrauma() {}, smoke: { spawn() {} } }, post: { setCritical() {} },
+    doorFunnel: () => vec(0, 0, 0), overclockMove: () => 1, stepSound: () => 'step_plate',
+    emit: Game.prototype.emit,
+  } as unknown as Game;
+});
+
+afterEach(() => physics.world.free());
+
+function spawn(x: number, y: number, z: number, yaw = 0) {
+  physics.step();
+  player = new Player(game);
+  game.player = player;
+  player.init(vec(x, y, z), yaw);
+  frame(STILL, 4);
+}
+
+function frame(input: Input, count = 1) {
+  for (let i = 0; i < count; i++) {
+    game.time.now += dt;
+    player.update(dt, input);
+    physics.world.timestep = dt;
+    physics.step();
+    const body = player.body.translation();
+    expect(vec(body.x, body.y, body.z).distanceTo(player.pos.clone().add(vec(0, PLAYER_CENTER, 0)))).toBeLessThan(1e-4);
+  }
+}
+
+function simpleShaft() {
+  builder.box([-5, -1, -8], [5, 0, 8], 'floor');
+  builder.box([-3, 3.7, -5], [3, 4, 0], 'grate');
+  builder.ladder([0, 0, 0], [0, 4, 0], 0, { iced: true });
+}
+
+describe('ladder traversal', () => {
+  it.each([30, 60, 120])('grabs off-centre and tops out at combat pace at %i fps', (fps) => {
+    dt = 1 / fps;
+    simpleShaft();
+    spawn(0.48, 0, 2);
+    frame(walk, Math.ceil(fps * 0.28));
+    expect(player.climb.active).toBe(true);
+    expect(Math.abs(player.pos.x)).toBeLessThan(0.20);
+    const height = player.pos.y;
+    frame(walk, Math.round(fps / 3));
+    expect((player.pos.y - height) * 3).toBeCloseTo(T.climb.speed, 1);
+    frame(walk, Math.round(fps * 0.56));
+    expect(player.climb.active).toBe(false);
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(4.02, 2);
+    expect(player.pos.z).toBeLessThan(-0.8);
+  });
+
+  it('steps off the top into a descent looking down, and backs onto the catch deck', () => {
+    simpleShaft();
+    spawn(-0.39, 4, -1.3, Math.PI);
+    player.pitch = -0.65;
+    frame(walk, 30);
+    expect(player.climb.active).toBe(true);
+    expect(player.pos.y).toBeLessThan(3.5);
+    player.yaw = 0; player.pitch = 0;
+    frame(back, 55);
+    expect(player.climb.active).toBe(false);
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(0.02, 2);
+    expect(player.pos.z).toBeGreaterThan(0.65);
+  });
+
+  it('looks down to reverse on the ladder, and holds when movement is released', () => {
+    simpleShaft();
+    spawn(0, 0, 1);
+    frame(walk, 26);
+    const high = player.pos.y;
+    frame(keys(), 15);
+    expect(player.pos.y).toBe(high);
+    player.pitch = -0.65;
+    frame(walk, 9);
+    expect(player.pos.y).toBeCloseTo(high - T.climb.speed * 9 / 60);
+  });
+
+  it('kicks away from the rung plane, ignores early re-grab, and can grab again', () => {
+    simpleShaft();
+    spawn(0, 0, 1);
+    frame(walk, 26);
+    player.yaw = Math.PI / 2;
+    frame(press('Space', keys()));
+    expect(player.climb.active).toBe(false);
+    expect(player.vel.z).toBeGreaterThan(4);
+    expect(player.vel.y).toBeGreaterThan(3);
+    player.yaw = 0;
+    frame(walk, 12);
+    expect(player.climb.active).toBe(false);
+    frame(walk, 16);
+    expect(player.climb.active).toBe(true);
+  });
+
+  it('does not cross a closed hatch and resumes through an opened hatch', () => {
+    simpleShaft();
+    const hatch = physics.addStaticBox(vec(0, 3.82, 0.72), vec(0.64, 0.07, 0.72));
+    spawn(0, 0, 2);
+    frame(walk, 70);
+    expect(player.climb.active).toBe(true);
+    expect(player.pos.y + 2 * PLAYER_CENTER).toBeLessThan(3.82 - 0.067);
+    physics.world.removeCollider(hatch, false);
+    frame(walk, 49);
+    expect(player.climb.active).toBe(false);
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(4.02, 2);
+  });
+
+  it('honours a restraint during a climb, clears traversal on teleport and gives dash priority over kick', () => {
+    simpleShaft();
+    spawn(0, 0, 1);
+    frame(walk, 26);
+    const height = player.pos.y;
+    frame(STILL, 8);
+    expect(player.climb.active).toBe(false);
+    expect(player.pos.y).toBeLessThan(height);
+    player.teleport(vec(0, 0.024, 0.87), 0);
+    frame(walk, 8);
+    expect(player.climb.active).toBe(true);
+    frame({ down: back.down, hit: (key: string) => ['Space', 'ShiftLeft'].includes(key) } as Input);
+    expect(player.climb.active).toBe(false);
+    expect(player.dashTime).toBeGreaterThan(0);
+    expect(player.vel.y).toBe(0);
+    player.teleport(vec(0, 0.024, 0.87), 0);
+    expect(player.dashTime).toBe(0);
+    expect(player.vel.length()).toBe(0);
+    frame(walk, 2);
+    expect(player.climb.active).toBe(true);
+  });
+
+  it('climbs the built course through both runs and drops onto the intermediate catch deck', () => {
+    climbCourse.build(builder);
+    spawn(...builder.data.start);
+    frame(walk, 109);
+    expect(player.climb.active).toBe(true);
+    expect(player.climb.ladder?.iced).toBe(true);
+    expect(player.pos.y).toBeGreaterThan(4.5);
+    frame(press('Space', keys()));
+    frame(keys(), 48);
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(3.82, 2);
+  });
+});
+
+describe('mantle clearance', () => {
+  function ledge() {
+    builder.box([-5, -1, -8], [5, 0, 8], 'floor');
+    builder.box([-2, 0, -4], [2, 1.7, 0], 'floor');
+  }
+
+  it('mantles off-centre and obliquely onto supported footing', () => {
+    ledge();
+    spawn(2.13, 0.57, 0.71, 0.35);
+    const before = player.pos.clone();
+    const toward = player.forward().setY(0).normalize();
+    const mantle = findMantle(physics, player.pos, toward);
+    expect(mantle).not.toBeNull();
+    expect(advanceMantle(physics, player.pos, mantle!, 0.23)).toBe('landed');
+    expect(player.pos.y).toBeCloseTo(1.724);
+    expect(player.pos.x).toBeLessThan(before.x - 0.24);
+  });
+
+  it('rejects a low overhang en route even when the destination has head clearance', () => {
+    ledge();
+    builder.box([-3, 2.75, 0.24], [3, 2.88, 1.35], 'steel');
+    spawn(0, 0.65, 0.7);
+    expect(findMantle(physics, player.pos, forward)).toBeNull();
+  });
+
+  it('lets the player fall safely if an obstacle moves in mid-mantle', () => {
+    ledge();
+    spawn(0, 0.65, 0.62);
+    frame(walk);
+    expect(player.mantle).not.toBeNull();
+    const blocker = physics.addStaticBox(vec(0, 2.85, 0.47), vec(3, 0.08, 0.45));
+    physics.step();
+    frame(walk, 45);
+    expect(player.mantle).toBeNull();
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(0.02, 2);
+    physics.world.removeCollider(blocker, false);
+  });
+
+  it('never starts during a dash, then mantles after the dash releases the ledge', () => {
+    ledge();
+    spawn(0, 0.57, 1.1);
+    frame(press('ShiftLeft'));
+    const start = player.pos.y;
+    for (let i = 0; i < 8; i++) {
+      expect(player.mantle).toBeNull();
+      frame(walk);
+    }
+    expect(player.pos.y).toBeCloseTo(start);
+    frame(walk, 24);
+    expect(player.grounded).toBe(true);
+    expect(player.pos.y).toBeCloseTo(1.72, 2);
+  });
+});
+
+describe('hand-operated gear', () => {
+  function gear(kind: 'lever' | 'valve' | 'crank') {
+    const mat = new THREE.MeshStandardMaterial();
+    builder.handGear({ kind, pos: [0, 1.53, 0], yaw: 0, signal: 'bypass', label: 'SERVICE BYPASS', seconds: 0.4 });
+    const system = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
+    spawn(0, 0, 1.35);
+    return system;
+  }
+
+  it.each(['lever', 'valve', 'crank'] as const)('latches a %s once and retains the signal through checkpoint reset', (kind) => {
+    const control = gear(kind);
+    const work = keys('KeyE');
+    let signals = 0;
+    game.script.onEmit = () => { signals++; };
+    expect(physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_WORLD)).not.toBeNull();
+    control.update(0.2, work);
+    expect(control.engaged).toBe(true);
+    expect(control.focused?.progress).toBeCloseTo(0.5);
+    control.update(0.22, work);
+    expect(game.flags.has('bypass')).toBe(true);
+    control.reset();
+    control.update(0.6, work);
+    expect(control.focused).toBeNull();
+    expect(signals).toBe(1);
+  });
+
+  it('returns incomplete progress, obeys restraint, and cannot be worked through a wall', () => {
+    const control = gear('lever');
+    const work = keys('KeyE');
+    control.update(0.2, work);
+    player.yaw = Math.PI / 2;
+    control.update(0.2, work);
+    player.yaw = 0;
+    control.update(0.1, work);
+    expect(control.focused?.progress).toBeCloseTo(0.25);
+    game.restraint.hold('guide');
+    control.update(0.5, work);
+    expect(control.engaged).toBe(false);
+    game.restraint.release('guide');
+    physics.addStaticBox(vec(0, 1.5, 0.54), vec(1, 0.8, 0.04));
+    physics.step();
+    control.update(0.8, work);
+    expect(control.focused).toBeNull();
+    expect(game.flags.has('bypass')).toBe(false);
+  });
+
+  it('allows a refused signal to be retried only after the key is released', () => {
+    const control = gear('lever');
+    let attempts = 0;
+    game.script.onEmit = () => ++attempts > 1;
+    const work = keys('KeyE');
+    control.update(0.5, work);
+    expect(game.flags.has('bypass')).toBe(false);
+    control.update(0.5, work);
+    expect(attempts).toBe(1);
+    control.update(0.02, keys());
+    control.update(0.5, work);
+    expect(game.flags.has('bypass')).toBe(true);
+    expect(attempts).toBe(2);
+  });
+});

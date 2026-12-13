@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { T } from '../tuning';
 
 export { RAPIER };
 /** ENEMY_BLOCK: invisible keep-out volumes only robots collide with (closed doors) */
@@ -16,6 +17,8 @@ export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.EN
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
 export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
+export const PLAYER_CENTER = T.player.halfHeight + T.player.radius;
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 
 export interface RayHit {
   point: THREE.Vector3;
@@ -28,6 +31,7 @@ export class Physics {
   world!: RAPIER.World;
   /** collider handle -> owner (enemy, door, fracturable ...) */
   owners = new Map<number, unknown>();
+  private traversalCapsule = new RAPIER.Capsule(T.player.halfHeight, T.player.radius);
 
   async init() {
     await RAPIER.init();
@@ -37,6 +41,16 @@ export class Physics {
 
   step() {
     this.world.step();
+  }
+
+  /** Sweep the same capsule as the movement controller, between feet positions. */
+  traversalClear(from: THREE.Vector3, to: THREE.Vector3) {
+    const center = { x: from.x, y: from.y + PLAYER_CENTER, z: from.z };
+    const delta = new THREE.Vector3().subVectors(to, from);
+    return !this.world.castShape(center, UPRIGHT, delta, this.traversalCapsule, 0, 1, false,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER)
+      && !this.world.intersectionWithShape({ x: to.x, y: to.y + PLAYER_CENTER, z: to.z }, UPRIGHT,
+        this.traversalCapsule, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
   }
 
   addStaticBox(center: THREE.Vector3, half: THREE.Vector3, quat?: THREE.Quaternion, owner?: unknown) {

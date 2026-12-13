@@ -120,6 +120,11 @@
   #toast.pop { animation: pop .25s ease-out; }
   #zone { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); font-size: 30px; letter-spacing: 14px; font-weight: 300; opacity: 0; transition: opacity .5s; }
   #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); font-size: 16px; letter-spacing: 6px; opacity: 0; animation: blink 1s infinite alternate; }
+  #traversal { position: fixed; left: 50%; bottom: 17%; transform: translateX(-50%); width: max-content; max-width: 85vw; text-align: center; color: #e9f6ff; font-size: 12px; letter-spacing: .08em; }
+  #traversal .instruction { display: block; padding: 8px 16px; background: #09131ae8; border: 1px solid #688592; box-shadow: 0 4px 14px #0008; }
+  #traversal .work-track { display: block; height: 3px; background: #141c20; }
+  #traversal .work-track[hidden] { display: none; }
+  #traversal .work-track i { display: block; width: 100%; height: 100%; transform-origin: left; background: #ffbd67; }
   #subtitle { position: fixed; left: 50%; bottom: 118px; transform: translate(-50%, 8px); width: max-content; max-width: 780px; font-size: 20px; line-height: 1.4; background: linear-gradient(90deg, rgba(2,8,10,.82), rgba(2,8,10,.62)); padding: 10px 20px 12px 18px; opacity: 0; transition: opacity .3s, transform .3s; font-family: system-ui, sans-serif; border-left: 3px solid #5cffb4; }
   #sub-text .rest { color: transparent; }
   #subtitle.on { opacity: 1; transform: translate(-50%, 0); } #subtitle.halcyon { border-left-color: var(--lb); } #subtitle.player { border-left-color: var(--you); }
@@ -336,6 +341,7 @@
     <div id="hostiles"><span class="lbl">HOSTILES</span><span id="host-n">0</span></div>
     <div id="markers"></div>
     <div id="prompt"></div>
+    <div id="traversal" hidden><span class="instruction"></span><span class="work-track" hidden><i></i></span></div>
     <div id="sticker"></div>
     <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
     <div id="crit">VITALS CRITICAL — GET TO COVER</div>

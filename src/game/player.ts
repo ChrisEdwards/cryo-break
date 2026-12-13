@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { T } from '../tuning';
-import { RAPIER, G_PLAYER, Q_MOVE_PLAYER, Q_WORLD } from './physics';
+import { RAPIER, G_PLAYER, Q_MOVE_PLAYER, Q_WORLD, PLAYER_CENTER } from './physics';
+import { advanceMantle, Climb, findMantle } from './climb';
 import type { Game } from './game';
 import { audio } from '../audio';
-
-const UP = new THREE.Vector3(0, 1, 0);
 
 export class Input {
   keys = new Set<string>();
@@ -57,7 +56,9 @@ export class Player {
   landedAt = -1;
   dashCharges = T.player.dashCharges; dashRecharge = 0; dashTime = 0; dashDir = new THREE.Vector3();
   launched = false;
-  mantle: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  mantle: ReturnType<typeof findMantle> = null;
+  climb = new Climb();
+  get handsBusy() { return this.climb.active || this.mantle !== null; }
   health: number = T.player.maxHealth; shield = 0;
   dead = false;
   frostSlow = 0;
@@ -82,7 +83,7 @@ export class Player {
 
   init(start: THREE.Vector3, yaw: number) {
     const w = this.g.physics.world;
-    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x, start.y + 0.9, start.z));
+    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.x, start.y + PLAYER_CENTER, start.z));
     this.collider = w.createCollider(RAPIER.ColliderDesc.capsule(T.player.halfHeight, T.player.radius).setCollisionGroups(G_PLAYER), this.body);
     this.g.physics.owners.set(this.collider.handle, this);
     this.cc = w.createCharacterController(0.02);
@@ -97,15 +98,17 @@ export class Player {
 
   teleport(p: THREE.Vector3, yaw: number) {
     this.pos.copy(p); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0;
-    this.body.setTranslation({ x: p.x, y: p.y + 0.9, z: p.z }, true);
-    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + 0.9, z: p.z });
-    this.mantle = null; this.launched = false;
+    this.body.setTranslation({ x: p.x, y: p.y + PLAYER_CENTER, z: p.z }, true);
+    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + PLAYER_CENTER, z: p.z });
+    this.climb.reset(); this.mantle = null; this.launched = false; this.dashTime = 0;
+    this.grounded = false; this.lastGrounded = -1; this.landedAt = -1; this.jumpBuffered = -1;
   }
 
   forward() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
   eye() { return new THREE.Vector3(this.pos.x, this.pos.y + T.player.eye, this.pos.z); }
 
   launch(to: THREE.Vector3) {
+    this.climb.release(); this.mantle = null; this.dashTime = 0;
     const g = T.player.gravity, y0 = this.pos.y;
     const apex = Math.max(y0, to.y) + 2.5;
     const vy = Math.sqrt(2 * g * (apex - y0));
@@ -119,6 +122,8 @@ export class Player {
 
   /** a shove (blasts, rocket jumps): keeps air control, unlike a Grav-Lift launch */
   impulse(v: THREE.Vector3) {
+    if (this.climb.active) this.climb.release();
+    this.mantle = null;
     this.vel.add(v);
     if (v.y > 0.5) { this.grounded = false; this.lastGrounded = -1; this.vel.y = Math.max(this.vel.y, v.y); }
     this.fovKick = Math.max(this.fovKick, Math.min(10, v.length() * 0.5));
@@ -158,14 +163,11 @@ export class Player {
     if (this.dead) return;
     const P = T.player;
 
-    if (this.mantle) {
-      this.mantle.t += dt / 0.2;
-      const t = Math.min(1, this.mantle.t), e = t * t * (3 - 2 * t);
-      this.pos.lerpVectors(this.mantle.from, this.mantle.to, e);
-      this.pos.y = THREE.MathUtils.lerp(this.mantle.from.y, this.mantle.to.y, Math.min(1, e * 1.6));
-      this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z });
-      if (t >= 1) { this.mantle = null; this.vel.set(0, 0, 0); this.landDip = -0.08; }
-      return;
+    this.climb.animate(dt);
+    const canMove = input !== STILL;
+    if (!canMove) {
+      if (this.climb.active) this.climb.release();
+      this.mantle = null; this.dashTime = 0; this.jumpBuffered = -1;
     }
 
     // wish direction
@@ -187,6 +189,8 @@ export class Player {
     if ((input.hit('ShiftLeft') || input.hit('ShiftRight')) && this.dashCharges > 0 && this.dashTime <= 0) {
       this.dashCharges--; this.g.flags?.add('did_dash'); if (this.dashRecharge <= 0) this.dashRecharge = P.dashRecharge;
       this.dashDir.copy(wish.lengthSq() > 0 ? wish : f);
+      if (this.climb.active) this.climb.release();
+      this.mantle = null;
       this.dashTime = P.dashTime; this.launched = false;
       this.fovKick = 8;
       audio.play('dash');
@@ -196,7 +200,48 @@ export class Player {
 
     const speedMul = this.frostSlow > 0 ? 0.5 : 1;
     this.frostSlow -= dt;
-    if (this.dashTime > 0) {
+    const dashing = this.dashTime > 0;
+    // Teleport clears traversal. Restraint breaks it. A dash wins over jump, then climb, then mantle.
+    if (!dashing && canMove) {
+      if (this.climb.active && input.hit('Space')) {
+        this.climb.kick(this.vel);
+        this.jumpBuffered = -1;
+      } else if (this.mantle) {
+        const result = advanceMantle(this.g.physics, this.pos, this.mantle, dt);
+        if (result !== 'moving') {
+          this.mantle = null;
+          if (result === 'landed') {
+            this.grounded = true; this.lastGrounded = now; this.landedAt = now;
+            this.vel.copy(wish).multiplyScalar(P.speed * 0.72);
+            this.landVel -= 0.4;
+          }
+        }
+        this.syncBody();
+        this.updateFeel(dt, r);
+        return;
+      } else if (!this.launched && (this.climb.active || this.jumpBuffered < 0 || now - this.jumpBuffered >= P.jumpBuffer)) {
+        const descend = input.down('KeyS') || (input.down('KeyW') && this.pitch < T.climb.lookDown);
+        const ladderDir = descend ? -1 : input.down('KeyW') ? 1 : 0;
+        if (!this.climb.active) this.climb.grab(this.g.physics, this.g.level?.ladders ?? [], this.pos, wish, descend);
+        const ladder = this.climb.ladder;
+        if (ladder) {
+          const exit = this.climb.move(this.g.physics, this.pos, ladderDir, dt);
+          this.vel.set(0, 0, 0);
+          this.grounded = exit === 'top'; this.lastGrounded = this.grounded ? now : -1;
+          if (this.grounded) {
+            this.landedAt = now;
+            this.vel.copy(ladder.out).multiplyScalar(-T.climb.speed);
+            audio.play(this.g.stepSound(this.pos), { pos: this.pos, volume: 0.45 });
+          }
+          this.jumpBuffered = -1;
+          this.syncBody();
+          this.updateFeel(dt, r);
+          return;
+        }
+      }
+    }
+
+    if (dashing) {
       this.dashTime -= dt;
       const sp = P.dashDist / P.dashTime;
       this.vel.set(this.dashDir.x * sp, 0, this.dashDir.z * sp);
@@ -222,7 +267,7 @@ export class Player {
 
     // jump (coyote + buffer)
     const canJump = this.grounded || now - this.lastGrounded < P.coyote;
-    if (this.jumpBuffered > 0 && now - this.jumpBuffered < P.jumpBuffer && canJump && this.dashTime <= 0) {
+    if (this.jumpBuffered > 0 && now - this.jumpBuffered < P.jumpBuffer && canJump && !dashing) {
       this.vel.y = Math.sqrt(2 * P.gravity * P.jumpHeight);
       this.grounded = false; this.lastGrounded = -1; this.jumpBuffered = -1;
       audio.play('jump', { volume: 0.6 }); audio.play('jump_effort', { volume: 0.7 });
@@ -231,7 +276,15 @@ export class Player {
     }
 
     // mantle check
-    if (!this.grounded && wish.dot(f) > 0.5 && this.vel.y < 5 && this.dashTime <= 0) this.tryMantle(f);
+    if (canMove && !dashing && !this.grounded && wish.dot(f) > 0.5 && this.vel.y < 5 && !this.launched) {
+      this.mantle = findMantle(this.g.physics, this.pos, f);
+      if (this.mantle) {
+        this.vel.set(0, 0, 0);
+        audio.play('mantle_grab', { volume: 0.75 });
+        this.updateFeel(dt, r);
+        return;
+      }
+    }
 
     // move with KCC
     const desired = this.vel.clone().multiplyScalar(dt);
@@ -252,7 +305,7 @@ export class Player {
     if (this.grounded && desired.x * desired.x + desired.z * desired.z > 1e-8 && m.x * m.x + m.z * m.z < 1e-10 && this.floorOnly()) m = this.move(desired.setY(desired.y + 0.002));
     this.grounded = this.cc.computedGrounded();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
-    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.9, z: this.pos.z });
+    this.syncBody();
     if (this.dashTime <= 0) { this.vel.x = m.x / dt; this.vel.z = m.z / dt; }
     if (desired.y > 0 && m.y < desired.y * 0.3) this.vel.y = Math.min(this.vel.y, 0);
     if (this.grounded) {
@@ -282,6 +335,15 @@ export class Player {
         if (this.stepFoot > 0) audio.play('suit_foley', { volume: 0.35 });
       }
     }
+    this.updateFeel(dt, r);
+  }
+
+  private syncBody() {
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + PLAYER_CENTER, z: this.pos.z });
+  }
+
+  private updateFeel(dt: number, right: THREE.Vector3) {
+    const P = T.player;
     // landing spring
     this.landVel += (-this.landDip * 120 - this.landVel * 14) * dt;
     this.landDip += this.landVel * dt;
@@ -298,7 +360,7 @@ export class Player {
     if (this.sinceHurt > P.regenDelay && this.health < P.maxHealth) this.health = Math.min(P.maxHealth, this.health + P.regenRate * dt);
     this.updateCritical(dt);
     // strafe roll
-    const side = this.vel.dot(r) / P.speed;
+    const side = this.vel.dot(right) / P.speed;
     this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);
   }
 
@@ -335,24 +397,6 @@ export class Player {
     this.g.post.setCritical(this.critical, this.beatPulse);
   }
 
-  private tryMantle(f: THREE.Vector3) {
-    const ph = this.g.physics;
-    const chest = this.pos.clone().add(new THREE.Vector3(0, 1.0, 0));
-    const hit = ph.ray(chest, f, 0.75, Q_WORLD);
-    if (!hit || hit.normal.y > 0.3) return;
-    const probe = hit.point.clone().addScaledVector(f, 0.35); probe.y = this.pos.y + 2.4;
-    const down = ph.ray(probe, new THREE.Vector3(0, -1, 0), 2.4, Q_WORLD);
-    if (!down || down.normal.y < 0.7) return;
-    const top = down.point.y, rise = top - this.pos.y;
-    if (rise < 0.45 || rise > 2.0) return;
-    // head clearance
-    if (ph.ray(new THREE.Vector3(probe.x, top + 0.05, probe.z), UP, 1.85, Q_WORLD)) return;
-    this.mantle = { t: 0, from: this.pos.clone(), to: new THREE.Vector3(probe.x, top + 0.02, probe.z) };
-    this.vel.set(0, 0, 0);
-    audio.play('land', { volume: 0.35 });
-    this.g.fx.addTrauma(0.05);
-  }
-
   applyCamera(cam: THREE.PerspectiveCamera, alpha: number) {
     void alpha;
     const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
@@ -360,11 +404,14 @@ export class Player {
     const t = this.g.time.real;
     const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
     cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
+    const grip = this.climb.cadence * Math.PI;
+    const climbBob = this.climb.blend * (this.g.settings.bob ?? 1);
+    cam.position.y += (0.5 - 0.5 * Math.cos(grip * 2)) * 0.025 * climbBob;
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
       this.pitch - this.nod + this.worldPitch + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
-      this.roll + this.rollKick + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
+      this.roll + this.rollKick + Math.sin(grip) * 0.009 * climbBob + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));

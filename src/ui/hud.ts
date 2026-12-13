@@ -41,6 +41,10 @@ function breathTexture(): string {
 }
 
 export class Hud {
+  private traversal = $('traversal');
+  private traversalText = this.traversal.querySelector<HTMLElement>('.instruction')!;
+  private workTrack = this.traversal.querySelector<HTMLElement>('.work-track')!;
+  private workFill = this.workTrack.querySelector('i')!;
   private el = {
     hp: $('hp-fill'), hpLag: $('hp-lag'), hpNum: $('hp-num'), sh: $('sh-fill'), shNum: $('sh-num'),
     ammo: $('ammo'), weapon: $('weapon'), chain: $('chain'), chainBar: $('chain-bar'), cards: $('cards'),
@@ -171,6 +175,7 @@ export class Hud {
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
     this.boss('', '', true); this.objective(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
+    this.traversal.hidden = true;
     this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
@@ -351,6 +356,12 @@ export class Hud {
 
   update(g: Game, dt: number) {
     const p = g.player, w = g.weapons;
+    const gear = g.handGear.focused;
+    const action = gear ? 'HOLD E · ' + gear.def.label : p.climb.active ? 'W CLIMB · S OR LOOK DOWN + W TO DESCEND · SPACE KICK OFF' : '';
+    this.traversal.hidden = !action || p.dead;
+    if (action !== this.traversalText.textContent) this.traversalText.textContent = action;
+    this.workTrack.hidden = !gear;
+    if (gear) this.workFill.style.transform = 'scaleX(' + gear.progress + ')';
     const hp = Math.max(0, p.health);
     this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp));
     // health colour: cool white when healthy, amber when hurt, red when critical

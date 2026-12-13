@@ -30,7 +30,7 @@ Settled (Chris, 2026-12-12; STORY.md decisions 142–143):
 
 Each item is reusable by Levels 3–8.
 
-- [ ] **1.a** **Climbing** (`src/game/climb.ts`, tuning `climb`, tests). It builds on the movement that already exists: `Player.tryMantle()` already does a ~0.2 s mantle while airborne.
+- [x] **1.a** **Climbing** (`src/game/climb.ts`, tuning `climb`, tests). Mantles keep the original ~0.2 s timing and sweep the player capsule from takeoff through the landing.
   - **Mantle:** check the capsule's clearance along the whole path, land safely at the top and bottom, and keep one fixed order of precedence between jump, dash, restraint and teleport.
   - **Ladders and rung runs** are volumes (`b.ladder(base, top, yaw)`). Walk into one to grab it, with no key to press. You climb at combat pace (≈ 5–6 m/s): look plus forward, and a clear way to climb down.
     - **Getting off:** jump kicks you off backwards, with a short lockout so you can't grab it again by accident. At the top you carry straight onto the floor above without stopping.
@@ -39,6 +39,8 @@ Each item is reusable by Levels 3–8.
   - **Robots:** crawlers already hang, drop and leap. Stage them above and below a climb, or budget real climbing for them. Walkers get real ramps or stay on their own tier.
   - **Hand-worked gear** (cranks, valve wheels, levers): a contract for how you interact with it, its progress, its collider and its signal to doors. The current door system only reacts to nearness and events. **The sally port's lever is the one hand-worked bypass the route depends on.** The loft's bridge release and the vault's rack release use the same interaction, so nothing new has to be taught. After that, mostly open service routes.
   - **Tests:** grabbing, climbing, topping out, climbing down, kick-off and re-grab, mantling off centre, mantling while dashing, never snagging.
+  - Open `?level=climb-course` to playtest a service shaft outside the campaign save. It has a hatch, clean and iced rung runs, catch decks, a mantle ledge and a hold-**E** service bypass. The bypass opens its gate and releases two crawlers already hanging on different tiers. The Engineer uses both hands on the climb. The lower deck gives you room to kick off and get the Pulse Repeater back up.
+  - Place both ladder endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane. Place a catch deck under each required run. Use a hand control's `signal` as a door's `openOn` or handle it in the level script for moving scenery.
 - [ ] **1.b** **The heat meter on the HUD.** It switches on with SPARK's *"I just put a readout on your HUD. See it?"*, booting with a scan-in.
   - **What it reads:** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens.
   - **Readable at a glance in a fight:**

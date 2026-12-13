@@ -1012,6 +1012,59 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
 
+  rung_metal: {
+    gain: 0.72,
+    run: (v) => {
+      thump(v, 0, rand(150, 195), 74, 0.065, 0.32);
+      click(v, 0.003, 0.32, rand(2100, 2700));
+      ring(v, 0.002, rand(470, 570), 0.22, 0.23, 0.5);
+      ring(v, 0.008, rand(985, 1180), 0.12, 0.10, 0.42);
+      v.noise({ t: 0.012, dur: 0.07, g: 0.14, filter: bp(1500, 1.6) });
+    },
+  },
+  rung_ice: {
+    gain: 0.75,
+    run: (v) => {
+      thump(v, 0, 175, 65, 0.064, 0.29);
+      v.grains(8, 0.004, 0.085, 1800, 7100, 0.22, 0.18, 3);
+      ring(v, 0.027, rand(470, 540), 0.14, 0.13, 0.42);
+      click(v, 0.064, 0.13, 1700);
+    },
+  },
+  mantle_grab: {
+    gain: 0.66,
+    run: (v) => {
+      thump(v, 0, 165, 62, 0.07, 0.42);
+      click(v, 0.016, 0.16, 1700);
+      v.noise({ t: 0.026, dur: 0.12, a: 0.02, g: 0.18, kind: 'pink', filter: bp(870, 1.2) });
+    },
+  },
+  climb_breath: {
+    gain: 0.62,
+    run: (v) => {
+      v.noise({ dur: 0.39, a: 0.10, g: 0.22, kind: 'pink', filter: [bp(680, 0.9), lp(2500)] });
+      v.noise({ t: 0.43, dur: 0.37, a: 0.04, g: 0.25, kind: 'pink', filter: [bp(1040, 0.8), lp(2900)] });
+    },
+  },
+  gear_ratchet: {
+    gain: 0.72,
+    run: (v) => {
+      click(v, 0, 0.35, rand(2100, 2700));
+      click(v, 0.042, 0.22, rand(1100, 1500));
+      ring(v, 0.004, 430, 0.145, 0.14, 0.35);
+      v.noise({ t: 0.012, dur: 0.055, g: 0.14, filter: bp(1250, 1.1) });
+    },
+  },
+  gear_latch: {
+    gain: 0.79,
+    run: (v) => {
+      thump(v, 0, 191, 62, 0.14, 0.64, 0.4);
+      click(v, 0.008, 0.43, 1580);
+      ring(v, 0.016, 340, 0.26, 0.21, 0.5);
+      click(v, 0.083, 0.19, 2170);
+    },
+  },
+
   // ---------------------------------------------------------------- surface-aware footsteps
   // heel + toe layers; the surface decides the character. All slightly randomised so no two steps match.
   step_plate: {

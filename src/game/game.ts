@@ -11,6 +11,7 @@ import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK } from './physics';
 import { FX } from './fx';
 import { Player, Input, STILL } from './player';
+import { HandGear } from './hand-gear';
 import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
@@ -64,6 +65,7 @@ interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; 
 export type { Speaker };
 
 export class Game {
+  handGear!: HandGear;
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(T.player.fov, innerWidth / innerHeight, 0.03, 400);
   vmScene = new THREE.Scene();
@@ -199,6 +201,7 @@ export class Game {
     for (const p of b.pendants) this.addPendant(p);
     for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds, this.sleepers); this.scene.add(sc.root); this.screens.push(sc); }
     for (const d of this.level.doors) this.addDoor(d);
+    this.handGear = new HandGear(this, this.level.handGear, mats);
     for (const f of this.level.fracts) this.addFract(f);
     for (const c of this.level.canisters) this.addCanister(v3(c));
     this.projectiles = new Projectiles(this);
@@ -718,6 +721,8 @@ export class Game {
   onBossPhase(e: Enemy, phase: number) { this.script.onBossPhase?.(e, phase); }
   playerDied() {
     const p = this.player;
+    p.climb.reset(); p.mantle = null;
+    this.handGear.reset();
     p.dead = true; this.deathT = 2.2; this.stats.deaths++;
     this.time.slowmo = 1.2;
     this.hud.setFrost(1); this.hud.toast('VITALS LOST', 2);
@@ -730,6 +735,7 @@ export class Game {
     const p = this.player;
     p.dead = false; p.health = T.player.maxHealth; p.shield = 0; p.frostSlow = 0;
     p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
+    this.handGear.reset();
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
     for (const x of this.systems.values()) x.clear?.();
@@ -817,6 +823,7 @@ export class Game {
 
     if (this.started) {
       this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
+      this.handGear.update(dt, this.input);
       this.weapons.update(dt, this.input);
     }
     this.physics.world.timestep = Math.max(1 / 240, dt);
@@ -855,6 +862,7 @@ export class Game {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
+    this.weapons.renderHands(dt);
     this.lightWeapons(dt);
     this.post.setFocus(this.guide.frame.focus);
     const fw = this.player.forward();

@@ -64,11 +64,14 @@ async function boot() {
     g.camera.aspect = g.vmCam.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix(); g.vmCam.updateProjectionMatrix();
     // precompile shaders so the first fight doesn't hitch
     renderer.compile(g.scene, g.camera);
+    renderer.compile(g.vmScene, g.vmCam);
     loading = false;
   }
 
   // the level shown behind the title (and started by its first button)
-  const asked = levelById(params.get('level') ?? '');
+  const requested = params.get('level') ?? '';
+  const course = requested === 'climb-course' ? (await import('./dev/climb-course')).climbCourse : null;
+  const asked = course ?? levelById(requested);
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);
 
@@ -80,7 +83,7 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
+  startBtn.querySelector('small')!.textContent = course ? 'Enter the traversal course' : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;
@@ -128,7 +131,7 @@ async function boot() {
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
   function begin() {
     if (!run) return;
-    saveRun(run);
+    if (game.def !== course) saveRun(run);
     game.difficulty = run.difficulty;
     void audio.init().then(() => voice.warm()); // never block the game on audio
     for (const id of ['title', 'report', 'pause', 'settings']) $(id).classList.remove('on');

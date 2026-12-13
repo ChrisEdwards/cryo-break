@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildViewmodels } from '../render/viewmodels';
+import { ClimbHands } from '../render/climb-hands';
 import type { Game } from './game';
 import type { Input } from './player';
 import { audio } from '../audio';
@@ -30,6 +31,8 @@ export class Weapons {
   heat = 0; overheated = 0; cooldown = 0; burst = 0;
   switchT = 0; vms = new Map<WeaponId, VM>();
   holder = new THREE.Group();
+  private hands: ClimbHands;
+  private handsLow = 0;
   pos = new Spring(180, 18); rot = new Spring(200, 18);
   swing = -1; charge = 0; held = 0;
   flash: THREE.Mesh; flashT = 0;
@@ -38,6 +41,7 @@ export class Weapons {
 
   constructor(private g: Game, mats: Record<string, THREE.Material>) {
     g.vmCam.add(this.holder);
+    this.hands = new ClimbHands(g.vmCam, mats);
     this.holder.position.set(0.15, -0.135, -0.33);
     const steel = mats.steel, dark = mats.robotDark, rubber = mats.rubber, hull = mats.hullDark;
     const cyan = new THREE.MeshStandardMaterial({ color: 0x021014, emissive: 0x5fe3f0, emissiveIntensity: 1.4, toneMapped: false });
@@ -81,11 +85,18 @@ export class Weapons {
     return String(this.cells);
   }
 
+  renderHands(dt: number) {
+    this.hands.update(this.g.player, this.g.camera, this.g.handGear.workingGrip(), dt);
+  }
+
   update(dt: number, input: Input) {
     const g = this.g;
     // fire, swing and switch need the 'act' ability (a guided moment, the thaw... hold it back); a half-charged
     // wrench is let down quietly rather than swung on its own
-    const act = g.restraint.allows('act');
+    const working = g.handGear.engaged;
+    const busy = g.player.handsBusy || working;
+    const act = g.restraint.allows('act') && !busy && !g.player.dead;
+    const ready = act && this.handsLow < 0.45;
     if (!act) { this.held = 0; this.charge = 0; }
     if (act) for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
     if (act && input.wheel !== 0 && this.current) {
@@ -99,8 +110,8 @@ export class Weapons {
     if (!input.fire) this.burst = Math.max(0, this.burst - dt * 12);
     const oc = g.overclock > 0;
     const id = this.current;
-    if (!id && input.firePressed && act && this.cooldown <= 0) this.punch();
-    if (id && this.switchT <= 0 && !g.player.dead && act) {
+    if (!id && input.firePressed && ready && this.cooldown <= 0) this.punch();
+    if (id && this.switchT <= 0 && ready) {
       if (id === 'wrench') this.updateWrench(dt, input);
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
@@ -145,7 +156,8 @@ export class Weapons {
     const sw = this.switchT / 0.18;
     this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.45 - p.airLag * 0.6, -0.33 + this.pos.x.z);
     // a guided moment: the weapon drops and turns aside, out of the shot, and comes back up as control returns
-    const low = g.guide.frame.lower;
+    this.handsLow = THREE.MathUtils.lerp(this.handsLow, busy ? 1 : 0, 1 - Math.exp(-dt * 25));
+    const low = Math.max(g.guide.frame.lower, this.handsLow);
     this.holder.position.x += low * 0.06; this.holder.position.y -= low * 0.3; this.holder.position.z += low * 0.06;
     // venting pose (overheat) and the 'check the cell' twitch (dry fire) blend on top of everything else
     const vent = this.ventPose, chk = Math.sin(Math.min(1, this.checkT / 0.45) * Math.PI) * (this.checkT > 0 ? 1 : 0);
