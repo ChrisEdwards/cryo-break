@@ -74,7 +74,8 @@ async function boot() {
   const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
   const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
   const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
-  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? null;
+  const hydro = requested === 'hydroponics' ? await import('./levels/hydroponics') : null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? hydro?.hydroponics ?? null;
   const asked = course ?? levelById(requested);
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);
@@ -87,7 +88,9 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = course ? `Enter the ${course.name.toLowerCase()}` : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
+  startBtn.querySelector('small')!.textContent = hydro ? 'Preview the Spire Lift shaft'
+    : course ? `Enter the ${course.name.toLowerCase()}`
+    : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.diff .btn').forEach((x) => x.classList.remove('sel')); b.classList.add('sel');
     difficulty = b.dataset.d as Difficulty;

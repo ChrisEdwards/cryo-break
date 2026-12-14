@@ -2,14 +2,13 @@
 // The farewell plays over a moving car. The actual stop belongs to the next story level.
 import * as THREE from 'three';
 import { Kit } from '../../render/models';
-import { SPIRE } from './build';
-import { LiftCar, CAR_HALF, GATE_UP, blk, plateTexture } from '../shared/liftcar';
+import { hangingSpireRopes, spireLandingLabel, SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
+import { LiftCar, CAR_HALF, GATE_UP, ROPE_HITCH, ROPE_OFFSETS, blk } from '../shared/liftcar';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 
 export const PRIME_FAREWELL = 'prime-farewell';
 const LIFT_FAREWELL = 'spire-farewell';
-const SHAFT_ROPE_TOP = SPIRE.top - 1.1;
 const CW_Z = -108.5, CW_H = 3.2, CW_TOP0 = SPIRE.landing + 3.6;
 const GATE_TIME = 0.92, HORN_TIME = 1.12, BRAKE_TIME = 2.05;
 const FADE_TIME = 1.5, BLACK_TIME = 0.22;
@@ -46,7 +45,7 @@ export class SpireLift {
 
   constructor(private g: Game) {
     const { mats: M, scene } = g;
-    this.lc = new LiftCar(g, SPIRE.x, SPIRE.y0, SPIRE.z);
+    this.lc = new LiftCar(g, SPIRE.x, SPIRE.y0, SPIRE.z, 0, { serviceRoof: true });
 
     // The counterweight drops in the recess behind the cage.
     const ck = new Kit();
@@ -59,19 +58,12 @@ export class SpireLift {
 
     const unit = new THREE.CylinderGeometry(0.014, 0.014, 1, 6);
     unit.translate(0, 0.5, 0);
-    for (const [x, z] of [[-0.18, -0.06], [-0.06, 0.06], [0.06, -0.06], [0.18, 0.06]]) {
-      const r = new THREE.Mesh(unit, M.pipe); r.position.set(SPIRE.x + x, 0, SPIRE.z + z); scene.add(r); this.ropes.push(r);
+    this.ropes = hangingSpireRopes(scene, M.pipe, SPIRE.y0);
+    for (const [x, z] of ROPE_OFFSETS) {
       const c = new THREE.Mesh(unit, M.pipe); c.position.set(SPIRE.x + x * 2, 0, CW_Z + z); scene.add(c); this.cwRopes.push(c);
     }
 
-    // The sill fascia faces riders looking up. Its pale green light is visible from farther down the shaft.
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(3.22, 0.55), new THREE.MeshBasicMaterial({
-      map: plateTexture([[`DECK ${SPIRE.deck}`, 52, '#a9eacb'], [SPIRE.destination, 58, '#e7fff0']], 768, 144, '#10231f', '#5b997f'),
-      toneMapped: false,
-    }));
-    label.position.set(SPIRE.x, SPIRE.landing - 0.58, SPIRE.south - 0.243);
-    label.rotation.y = Math.PI;
-    scene.add(label);
+    scene.add(spireLandingLabel());
 
     this.place(SPIRE.y0);
     this.drawScreen(true, 0, 0);
@@ -116,7 +108,7 @@ export class SpireLift {
     const t = this.t, crossed = (at: number) => prevT < at && t >= at;
     const gate = Math.min(1, t / GATE_TIME), seated = Math.max(0, t - GATE_TIME);
     const bounce = 0.03 * Math.max(0, Math.sin(seated * 18)) * Math.exp(-seated * 8);
-    lc.gate.position.y = GATE_UP * (1 - gate * gate) + bounce;
+    lc.setGate(GATE_UP * (1 - gate * gate) + bounce);
     if (crossed(GATE_TIME)) g.fx.addTrauma(0.12);
     if (crossed(HORN_TIME)) {
       audio.play('lift_klaxon', { pos: lc.lamp.pos });
@@ -174,7 +166,7 @@ export class SpireLift {
   private place(y: number) {
     this.carY = y;
     this.lc.place(y);
-    const hitch = y + 5.1;
+    const hitch = y + ROPE_HITCH;
     for (const r of this.ropes) { r.position.y = hitch; r.scale.y = Math.max(0.01, SHAFT_ROPE_TOP - hitch); }
     const cy = this.cwY(y); this.cw.position.y = cy;
     for (const r of this.cwRopes) { r.position.y = cy + CW_H; r.scale.y = Math.max(0.01, SHAFT_ROPE_TOP - cy - CW_H); }

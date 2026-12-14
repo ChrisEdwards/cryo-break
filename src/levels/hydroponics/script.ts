@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import { audio } from '../../audio';
+import type { Game, Lamp } from '../../game/game';
+import type { LevelScript } from '../types';
+import { HATCH_X, HATCH_Z, LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
+import { hangingSpireRopes, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
+import { CAR_ROOF, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
+
+const UNLATCH_AT = 0.8;
+const SWING_TIME = 0.7;
+const AMBER = 0xffbf80;
+
+export function hydroponicsScript(g: Game): LevelScript {
+  let car: LiftCar, workLight: Lamp;
+  let elapsed = 0, unlatched = false, open = false, throughDoor = false;
+  const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
+  const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z - 0.68);
+  return {
+    init() {
+      car = new LiftCar(g, SPIRE.x, STRANDED_Y, SPIRE.z, 0, { gateUp: false, serviceRoof: true });
+      car.drawScreen({
+        deck: SPIRE.deck, state: 'BRAKE SET', ascending: false, arrived: false, active: true,
+        gate: 'LOCKED', brake: 'SET', speed: 0, chevrons: null, pos01: (STRANDED_Y - SPIRE.y0) / (SPIRE.landing - SPIRE.y0),
+        ticks: 2, from: 'D2', to: 'D3 HYDROPONICS', blink: 0,
+      }, true);
+      car.button.emissive.setHex(0xd14328);
+      car.lamp.def.color = 0xff6638;
+      car.lamp.def.intensity = 4;
+      car.lamp.mat?.emissive.setHex(0xff784e);
+      g.scene.add(spireLandingLabel());
+      const lockout = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.24), new THREE.MeshBasicMaterial({
+        map: plateTexture([['LIFT SERVICE SUSPENDED', 53, '#ffac83']], 512, 96, '#2b1818', '#8f4939'),
+      }));
+      lockout.position.set(0, SPIRE.landing + 2.85, SPIRE.south + 0.182);
+      lockout.rotation.y = Math.PI;
+      g.scene.add(lockout);
+      hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
+      workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
+    },
+    start() {
+      g.spark.position.copy(atLatch());
+      g.player.pitch = 0.18;
+      audio.play('lift_stop', { pos: car.local(2.44, 2.34, 0), pitch: 0.83, volume: 0.85 });
+      g.fx.addTrauma(0.13);
+    },
+    update(dt) {
+      if (!g.started) return;
+      const prev = elapsed;
+      elapsed += dt;
+      if (prev === 0) audio.stopMusic();
+      if (!unlatched && elapsed >= UNLATCH_AT) {
+        unlatched = true;
+        const latch = car.local(HATCH_X + 0.53, ROOF_Y + 0.05, HATCH_Z - 0.64);
+        audio.play('lift_clack', { pos: latch, volume: 0.75, pitch: 1.23 });
+        g.fx.sparkBurst(latch, new THREE.Vector3(0.5, 0.65, 0), 7, AMBER, 1.25);
+      }
+      if (unlatched && !open) {
+        car.setHatch(THREE.MathUtils.smootherstep(elapsed, UNLATCH_AT, UNLATCH_AT + SWING_TIME));
+        if (elapsed >= UNLATCH_AT + SWING_TIME) {
+          open = true;
+          g.level.ladders.push(car.serviceLadder());
+          audio.play('door_bang', { pos: car.local(HATCH_X - 0.65, ROOF_Y, HATCH_Z - 0.55), pitch: 1.18, volume: 0.48 });
+          audio.startMusic();
+        }
+      }
+      if (!throughDoor && g.player.pos.x > SERVICE_DOOR_X + 0.8) {
+        throughDoor = true;
+        g.hud.toast('MAINTENANCE ACCESS REACHED', 2.2);
+      }
+
+      const p = g.player.pos;
+      if (p.x >= SERVICE_DOOR_X + 0.45) {
+        workLight.on = false;
+        return;
+      }
+      workLight.on = true;
+      if (!open) sparkTarget.copy(atLatch());
+      else if (p.y < CAR_ROOF - 0.18) sparkTarget.copy(car.local(HATCH_X + 0.53, ROOF_Y + 0.71, HATCH_Z + 0.49));
+      else if (p.y < CAR_ROOF + 0.95) sparkTarget.set(2.48, CAR_ROOF + 2.53, SHAFT_RUNG_Z - 0.53);
+      else if (p.y < SERVICE_SILL - 0.3) sparkTarget.set(2.36, SERVICE_SILL + 1.18, SHAFT_RUNG_Z - 0.47);
+      else sparkTarget.set(4.57, SERVICE_SILL + 1.85, SERVICE_CENTRE_Z - 0.44);
+      sparkTarget.y += Math.sin(g.time.now * 3.0) * 0.045;
+      g.spark.position.lerp(sparkTarget, 1 - Math.exp(-dt * 4));
+      sparkAim.copy(p).y += 1.4;
+      g.spark.lookAt(sparkAim);
+      workLight.pos.copy(g.spark.position);
+    },
+    placeSpark() {
+      if (!g.started) {
+        g.spark.position.copy(atLatch());
+        g.spark.lookAt(g.player.eye());
+      }
+      return g.player.pos.x < SERVICE_DOOR_X + 0.45;
+    },
+    objective() {
+      if (throughDoor) return 'Maintenance access reached.';
+      if (g.player.pos.y < CAR_ROOF - 0.1) return 'Take the escape ladder through the roof hatch.';
+      return 'Climb past the sealed landing to the maintenance door.';
+    },
+  };
+}

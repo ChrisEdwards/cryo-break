@@ -231,7 +231,7 @@ export class Foundry implements LevelScript {
     this.car.place(CAR.y + Math.sin(t * 5) * 0.025 * Math.max(0, 1 - t / 2.2));
     if (at(1.6)) { audio.play('lift_stop', { pos: this.car.lamp.pos }); g.fx.addTrauma(0.25); this.car.drawScreen({ deck: 6, state: 'ARRIVED', ascending: false, arrived: true, active: false, gate: 'OPENING', brake: 'SET', speed: 0, chevrons: null, pos01: 1, ticks: 6, from: 'D2', to: 'D6 FOUNDRY', blink: 0 }, true); }
     if (at(2.2)) { audio.play('lift_gate', { pos: this.car.gatePos() }); for (const b of this.car.beacons) b.on = false; }
-    if (t > 2.2) this.car.gate.position.y = Math.min(GATE_UP, ((t - 2.2) / 2.2) * GATE_UP);
+    if (t > 2.2) this.car.setGate(Math.min(GATE_UP, ((t - 2.2) / 2.2) * GATE_UP));
     if (at(3.6)) {
       if (this.gateBlock) { g.physics.world.removeCollider(this.gateBlock, false); this.gateBlock = null; }
       g.restraint.release('arrival');

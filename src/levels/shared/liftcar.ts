@@ -1,14 +1,31 @@
-// The Spire Lift car: a 5 x 5 m freight cage with a vertical-lift gate, a control pedestal with a status screen, a work
-// light and two amber beacons. Level 1 rides it up its shaft (wake-cycle/spirelift.ts); Level 2 opens inside it, parked
-// at the Foundry's hoist house. The car owns its kinematic deck, so whatever stands on it moves with it.
+// The Spire Lift car. Its deck, glazing, grille and service roof ride on the same kinematic body.
 import * as THREE from 'three';
 import { Kit, cbox, cyl, at, rod, sphere, lathe } from '../../render/models';
+import { ladderGeometry } from '../../render/ladder';
+import { makeLadder } from '../../game/climb';
 import { LIGHT } from '../../render/lighting';
-import { RAPIER } from '../../game/physics';
+import { G_WORLD, RAPIER } from '../../game/physics';
 import type { Game, Lamp } from '../../game/game';
+import type { V3 } from '../../game/level';
 
 export const CAR_HALF = 2.5;                       // car is 5 m x 5 m
 export const GATE_W = 3.2, GATE_H = 2.2, GATE_UP = 2.35;
+export const ROPE_HITCH = 5.1;
+export const ROPE_OFFSETS = [[-0.18, -0.06], [-0.06, 0.06], [0.06, -0.06], [0.18, 0.06]] as const;
+export const ROOF_Y = 2.64;
+export const HATCH_X = 1.22, HATCH_Z = 1.32;
+const HATCH_LEFT = 0.53, HATCH_RIGHT = 1.91, HATCH_BACK = 0.05;
+const HATCH_ANGLE = Math.PI * 0.60;
+const GATE_Z = CAR_HALF + 0.02;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+export const CAR_PANES = ([-1, 1] as const).flatMap((side) => ([
+  { pos: [side * 2.476, 1.71, -1.19] as V3, yaw: side * Math.PI / 2 },
+  { pos: [side * 2.476, 1.71, 1.19] as V3, yaw: side * Math.PI / 2 },
+  { pos: [side * 1.19, 1.71, -2.476] as V3, yaw: Math.PI },
+]));
+export const CAR_PANE_SIZE: [number, number] = [2.30, 1.32];
 
 /** planar UVs in the car's own space (1 uv = 2 m), so tiled materials read at the same scale as the station's */
 export function boxUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -46,15 +63,20 @@ export interface CarReadout {
 
 export class LiftCar {
   car = new THREE.Group();
-  gate = new THREE.Group();
+  private gate = new THREE.Group();
   lamp!: Lamp; beacons: Lamp[] = [];
   button!: THREE.MeshStandardMaterial;
   deck: RAPIER.RigidBody;
   y: number;
   private screen: { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; last: string };
+  private lampHeight: number;
+  private gateCollider?: RAPIER.Collider;
+  private hatch?: THREE.Group;
+  private hatchCollider?: RAPIER.Collider;
+  private hatchLatch?: THREE.MeshStandardMaterial;
 
   /** (x, y, z): centre of the deck surface. yaw: the gate faces local +z rotated by yaw */
-  constructor(private g: Game, public x: number, y: number, public z: number, public yaw = 0, o: { gateUp?: boolean } = {}) {
+  constructor(private g: Game, public x: number, y: number, public z: number, public yaw = 0, o: { gateUp?: boolean; serviceRoof?: boolean } = {}) {
     const M = g.mats, scene = g.scene;
     this.y = y;
     const lampMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: LIGHT.halogen, emissiveIntensity: 4, roughness: 0.4 });
@@ -73,7 +95,7 @@ export class LiftCar {
     // corner posts and the cage's header ring at 2.4 m
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.add(M.steel, blk(sx * HALF - 0.07, 0, sz * HALF - 0.07, sx * HALF + 0.07, 4.6, sz * HALF + 0.07));
     k.add(M.steel, blk(-HALF, 2.36, -HALF, HALF, 2.46, -HALF + 0.08), blk(-HALF, 2.36, HALF - 0.08, HALF, 2.46, HALF), blk(-HALF, 2.36, -HALF, -HALF + 0.08, 2.46, HALF), blk(HALF - 0.08, 2.36, -HALF, HALF, 2.46, HALF));
-    // three walled sides: kick plate, a waist-high panel, a rounded handrail and open straps above (so you see the shaft go by)
+    // Kick plates and handrails below the upper glazing or the original open straps.
     const side = (axis: 'x' | 'z', s: number, from: number, to: number) => {
       const wall = (a: number, b: number, y0: number, y1: number, d: number) => axis === 'z' ? blk(a, y0, s * HALF - (s > 0 ? d : 0), b, y1, s * HALF + (s < 0 ? d : 0)) : blk(s * HALF - (s > 0 ? d : 0), y0, a, s * HALF + (s < 0 ? d : 0), y1, b);
       k.add(M.steel, wall(from, to, 0, 0.18, 0.05));
@@ -81,7 +103,7 @@ export class LiftCar {
       const inset = -s * 0.06;
       const rail = axis === 'z' ? rod([from, 1.06, s * HALF + inset], [to, 1.06, s * HALF + inset], 0.03, 10) : rod([s * HALF + inset, 1.06, from], [s * HALF + inset, 1.06, to], 0.03, 10);
       k.add(M.steel, boxUV(rail));
-      for (let a = from + 1.0; a < to - 0.3; a += 1.0) k.add(M.steel, axis === 'z' ? blk(a - 0.03, 1.02, s * HALF - 0.02, a + 0.03, 2.36, s * HALF + 0.02) : blk(s * HALF - 0.02, 1.02, a - 0.03, s * HALF + 0.02, 2.36, a + 0.03));
+      if (!o.serviceRoof) for (let a = from + 1.0; a < to - 0.3; a += 1.0) k.add(M.steel, axis === 'z' ? blk(a - 0.03, 1.02, s * HALF - 0.02, a + 0.03, 2.36, s * HALF + 0.02) : blk(s * HALF - 0.02, 1.02, a - 0.03, s * HALF + 0.02, 2.36, a + 0.03));
     };
     side('z', -1, -HALF, HALF); side('x', -1, -HALF, HALF); side('x', 1, -HALF, HALF);
     side('z', 1, -HALF, -GATE_W / 2 - 0.05); side('z', 1, GATE_W / 2 + 0.05, HALF);
@@ -97,11 +119,12 @@ export class LiftCar {
       }
     }
     k.add(M.hullDark, blk(-HALF - 0.1, 4.6, -0.2, HALF + 0.1, 4.95, 0.2, 0.02));
-    k.add(M.steel, blk(-0.35, 4.95, -0.25, 0.35, 5.1, 0.25)); // rope hitch
-    // the car's own work-light: a caged bulkhead slung under the crosshead
-    k.add(M.hullDark, blk(-0.35, 4.42, -0.16, 0.35, 4.6, 0.16));
-    k.add(lampMat, blk(-0.3, 4.36, -0.12, 0.3, 4.42, 0.12, 0.004));
-    for (let i = -2; i <= 2; i++) k.add(M.steel, blk(i * 0.14 - 0.008, 4.34, -0.14, i * 0.14 + 0.008, 4.42, 0.14, 0.002));
+    k.add(M.steel, blk(-0.35, 4.95, -0.25, 0.35, ROPE_HITCH, 0.25));
+    // Put the bulkhead below the roof on enclosed cars, clear of the hatch's ascent lane.
+    const lightY = o.serviceRoof ? 2.4 : 4.42, lightX = o.serviceRoof ? -0.65 : 0;
+    k.add(M.hullDark, blk(lightX - 0.35, lightY, -0.16, lightX + 0.35, lightY + 0.18, 0.16));
+    k.add(lampMat, blk(lightX - 0.30, lightY - 0.06, -0.12, lightX + 0.30, lightY, 0.12, 0.004));
+    for (let i = -2; i <= 2; i++) k.add(M.steel, blk(lightX + i * 0.14 - 0.008, lightY - 0.08, -0.14, lightX + i * 0.14 + 0.008, lightY, 0.14, 0.002));
     // amber beacons at the crosshead's ends
     for (const sx of [-1, 1]) {
       k.add(M.hullDark, boxUV(at(cyl(0.1, 0.06, 14), sx * 2.1, 4.98, 0)));
@@ -135,35 +158,146 @@ export class LiftCar {
     for (let x = -GATE_W / 2 + 0.06; x <= GATE_W / 2 - 0.05; x += 0.11) gk.add(M.steel, boxUV(at(cyl(0.011, GATE_H, 6), x, GATE_H / 2, 0)));
     for (const y of [0.04, GATE_H * 0.5, GATE_H - 0.04]) gk.add(M.steel, blk(-GATE_W / 2, y - 0.035, -0.015, GATE_W / 2, y + 0.035, 0.015));
     gk.add(M.hazard, blk(-GATE_W / 2, 0, -0.03, GATE_W / 2, 0.1, 0.03, 0.006));
-    gk.into(this.gate);
-    this.gate.position.set(0, o.gateUp === false ? 0 : GATE_UP, HALF + 0.02);
+    for (const mesh of gk.into(this.gate)) mesh.castShadow = mesh.receiveShadow = true;
+    this.gate.position.set(0, o.gateUp === false ? 0 : GATE_UP, GATE_Z);
     this.car.add(this.gate);
     this.car.position.set(x, y, z); this.car.rotation.y = yaw;
     scene.add(this.car);
 
     // ---------------- lights that ride with the car
-    this.lamp = g.addLamp({ pos: [x, y + 4.2, z], color: LIGHT.halogen, intensity: 11, dist: 9, flicker: 'hum', seed: 7 });
+    this.lampHeight = lightY - 0.22;
+    this.lamp = g.addLamp({ pos: [x, y + this.lampHeight, z], color: LIGHT.halogen, intensity: 11, dist: 9, flicker: 'hum', seed: 7 });
     this.lamp.mat = lampMat; this.lamp.matK = lampMat.emissiveIntensity;
     for (const sx of [-1, 1]) {
       const b = g.addLamp({ pos: [x + sx * 2.1, y + 5.3, z], color: 0xffa020, intensity: 8, dist: 7, flicker: 'beacon', seed: sx > 0 ? 0.5 : 0 });
       b.mat = beaconMat; b.matK = beaconMat.emissiveIntensity; b.on = false; this.beacons.push(b);
     }
 
-    // the deck you stand on (kinematic: it carries the collision up the shaft with the car)
-    const w = g.physics.world;
-    this.deck = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y - 0.1, z));
-    w.createCollider(RAPIER.ColliderDesc.cuboid(HALF, 0.1, HALF).setCollisionGroups((1 << 16) | 0xffff), this.deck);
+    this.deck = g.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()
+      .setTranslation(x, y, z).setRotation(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw)));
+    this.solid(-HALF, -0.2, -HALF, HALF, 0, HALF);
+    if (o.serviceRoof) this.buildServiceRoof();
+  }
+
+  private solid(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+    return this.g.physics.world.createCollider(
+      RAPIER.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2)
+        .setTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).setCollisionGroups(G_WORLD), this.deck);
+  }
+
+  private buildServiceRoof() {
+    const M = this.g.mats, k = new Kit();
+    const y0 = ROOF_Y - 0.18, front = CAR_HALF - 0.04;
+    const slab = (x0: number, z0: number, x1: number, z1: number) => {
+      k.add(M.hull, blk(x0, y0, z0, x1, ROOF_Y, z1, 0.018));
+      this.solid(x0, y0, z0, x1, ROOF_Y, z1);
+    };
+    slab(-CAR_HALF, -CAR_HALF, CAR_HALF, HATCH_BACK);
+    slab(-CAR_HALF, HATCH_BACK, HATCH_LEFT, HATCH_Z);
+    slab(HATCH_RIGHT, HATCH_BACK, CAR_HALF, HATCH_Z);
+    slab(-CAR_HALF, HATCH_Z, CAR_HALF, front);
+    // Ceiling stiffeners outside the hatch bore. The gate still parks alongside the front roof edge.
+    for (const z of [-2.12, -1.16, -0.18, 2.13]) k.add(M.hullDark, blk(-2.41, y0 - 0.065, z - 0.07, 2.41, y0, z + 0.07, 0.02));
+    for (const x of [-1.61, -0.54]) k.add(M.grate, blk(x - 0.38, ROOF_Y + 0.004, -2.36, x + 0.38, ROOF_Y + 0.013, 2.31, 0.003));
+    this.solid(-2.60, 4.60, -0.20, 2.60, 4.95, 0.20);
+    for (const [x0, z0, x1, z1] of [
+      [HATCH_LEFT - 0.09, HATCH_BACK - 0.09, HATCH_RIGHT + 0.09, HATCH_BACK],
+      [HATCH_LEFT - 0.09, HATCH_Z, HATCH_RIGHT + 0.09, HATCH_Z + 0.09],
+      [HATCH_LEFT - 0.09, HATCH_BACK, HATCH_LEFT, HATCH_Z],
+      [HATCH_RIGHT, HATCH_BACK, HATCH_RIGHT + 0.09, HATCH_Z],
+    ]) k.add(M.hazard, blk(x0, y0 - 0.026, z0, x1, y0 - 0.002, z1, 0.006),
+      blk(x0, ROOF_Y + 0.002, z0, x1, ROOF_Y + 0.015, z1, 0.004));
+
+    // Laminated panes between rubber seals and structural mullions.
+    const [width, height] = CAR_PANE_SIZE;
+    const glass = M.glass.clone(); glass.side = THREE.DoubleSide;
+    for (const { pos, yaw } of CAR_PANES) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), glass);
+      pane.position.set(...pos); pane.rotation.y = yaw;
+      this.car.add(pane);
+      const frame = (x0: number, a: number, x1: number, b: number) =>
+        blk(x0, a, -0.035, x1, b, 0.035, 0.008).rotateY(yaw).translate(...pos);
+      for (const sign of [-1, 1]) {
+        const edge = sign * width / 2;
+        k.add(M.steel, frame(edge - 0.04, -height / 2 - 0.028, edge + 0.04, height / 2 + 0.028));
+        const cap = sign * height / 2;
+        k.add(M.rubber, frame(-width / 2, cap - 0.024, width / 2, cap + 0.024));
+      }
+    }
+    for (const side of [-1, 1]) {
+      const x = side * 2.48;
+      this.solid(x - 0.035, 0, -CAR_HALF, x + 0.035, ROOF_Y, CAR_HALF);
+      const a = Math.min(side * (GATE_W / 2), side * CAR_HALF), b = Math.max(side * (GATE_W / 2), side * CAR_HALF);
+      k.add(M.hullDark, blk(a, 1.09, 2.45, b, ROOF_Y, 2.50));
+      k.add(M.steel, blk(a + 0.085, 1.28, 2.41, b - 0.085, 2.26, 2.45, 0.04));
+      this.solid(a, 0, 2.45, b, ROOF_Y, 2.5);
+    }
+    this.solid(-CAR_HALF, 0, -2.515, CAR_HALF, ROOF_Y, -2.445);
+    this.gateCollider = this.solid(-GATE_W / 2, this.gate.position.y, GATE_Z - 0.035, GATE_W / 2, this.gate.position.y + GATE_H, GATE_Z + 0.035);
+    ladderGeometry(ROOF_Y, false, (mat, geo) => k.add(M[mat], geo.rotateY(Math.PI).translate(HATCH_X, 0, HATCH_Z)));
+    // Stringers below the rung plane leave the opening over the climber's shoulders.
+    k.add(M.hullDark, blk(HATCH_LEFT + 0.04, 0.07, HATCH_Z + 0.15, HATCH_RIGHT - 0.04, y0, HATCH_Z + 0.26, 0.043));
+    k.add(M.steel, blk(HATCH_LEFT + 0.13, 0.22, HATCH_Z + 0.124, HATCH_RIGHT - 0.13, y0 - 0.11, HATCH_Z + 0.15, 0.012));
+    k.add(M.hullDark, blk(-0.54, 1.91, HATCH_Z + 0.15, 0.56, 2.24, HATCH_Z + 0.24, 0.032));
+    k.add(M.hullDark, boxUV(rod([-0.44, 2.18, HATCH_Z + 0.20], [-0.44, y0, HATCH_Z + 0.20], 0.038)),
+      boxUV(rod([0.47, 2.18, HATCH_Z + 0.20], [0.47, y0, HATCH_Z + 0.20], 0.038)));
+    for (const mesh of k.into(this.car)) mesh.castShadow = mesh.receiveShadow = true;
+
+    const lid = new Kit(), w = HATCH_RIGHT - HATCH_LEFT, d = HATCH_Z - HATCH_BACK;
+    this.hatch = new THREE.Group();
+    this.hatch.position.set(HATCH_LEFT, ROOF_Y - 0.08, HATCH_BACK);
+    this.car.add(this.hatch);
+    lid.add(M.steel, blk(0.016, -0.075, 0.018, 0.092, 0.08, d - 0.018),
+      blk(w - 0.09, -0.075, 0.018, w - 0.016, 0.08, d - 0.018),
+      blk(0.092, -0.075, 0.018, w - 0.09, 0.08, 0.084),
+      blk(0.092, -0.075, d - 0.084, w - 0.09, 0.08, d - 0.018));
+    for (let z = 0.14; z < d - 0.10; z += 0.115) lid.add(M.steel, blk(0.09, -0.039, z - 0.021, w - 0.085, 0.027, z + 0.021, 0.008));
+    for (const z of [0.23, d - 0.23]) lid.add(M.steel, boxUV(at(cyl(0.078, 0.18, 12), 0.028, 0.036, z, Math.PI / 2)));
+    lid.add(M.hazard, blk(w - 0.23, -0.094, 0.37, w - 0.06, -0.07, 0.86, 0.012));
+    lid.add(M.hullDark, blk(w - 0.23, -0.124, 0.55, w - 0.035, -0.087, 0.77, 0.01));
+    this.hatchLatch = new THREE.MeshStandardMaterial({ color: 0x36120a, emissive: 0xff5c1c, emissiveIntensity: 2 });
+    lid.add(this.hatchLatch, blk(w - 0.19, -0.131, 0.62, w - 0.107, -0.124, 0.665, 0.003));
+    for (const mesh of lid.into(this.hatch)) mesh.castShadow = mesh.receiveShadow = true;
+    this.hatchCollider = this.solid(HATCH_LEFT + 0.012, ROOF_Y - 0.155, HATCH_BACK + 0.012,
+      HATCH_RIGHT - 0.012, ROOF_Y, HATCH_Z - 0.012);
+
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.23), new THREE.MeshBasicMaterial({
+      map: plateTexture([['←  ROOF ESCAPE', 61, '#ffcd83']], 512, 118, '#23190f', '#a36b32'),
+    }));
+    label.position.set(0.01, 2.075, HATCH_Z + 0.147); label.rotation.y = Math.PI;
+    this.car.add(label);
+  }
+
+  /** Mount the climbing volume after the car has stopped. The rungs always ride with the car. */
+  serviceLadder() {
+    return makeLadder(this.local(HATCH_X, 0, HATCH_Z).toArray(), this.local(HATCH_X, ROOF_Y, HATCH_Z).toArray(), this.yaw + Math.PI);
+  }
+
+  setHatch(progress: number) {
+    if (!this.hatch || !this.hatchCollider || !this.hatchLatch) return;
+    const angle = HATCH_ANGLE * THREE.MathUtils.clamp(progress, 0, 1);
+    this.hatch.rotation.z = angle;
+    const rotation = new THREE.Quaternion().setFromAxisAngle(Z_AXIS, angle);
+    const center = new THREE.Vector3((HATCH_RIGHT - HATCH_LEFT) / 2, 0.0025, (HATCH_Z - HATCH_BACK) / 2);
+    this.hatchCollider.setTranslationWrtParent(center.applyQuaternion(rotation).add(this.hatch.position));
+    this.hatchCollider.setRotationWrtParent(rotation);
+    this.hatchLatch.emissive.setHex(progress > 0 ? 0x80ffaa : 0xff5c1c);
+  }
+
+  setGate(height: number) {
+    this.gate.position.y = height;
+    this.gateCollider?.setTranslationWrtParent({ x: 0, y: height + GATE_H / 2, z: GATE_Z });
   }
 
   /** world position of a point given in the car's frame */
-  local(lx: number, ly: number, lz: number) { return new THREE.Vector3(lx, ly, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).add(new THREE.Vector3(this.x, this.y, this.z)); }
+  local(lx: number, ly: number, lz: number) { return new THREE.Vector3(lx, ly, lz).applyAxisAngle(Y_AXIS, this.yaw).add(new THREE.Vector3(this.x, this.y, this.z)); }
 
   /** move the car, its deck and its lights to height y */
   place(y: number) {
     this.y = y;
     this.car.position.y = y;
-    this.deck.setNextKinematicTranslation({ x: this.x, y: y - 0.1, z: this.z });
-    this.lamp.pos.set(this.x, y + 4.2, this.z);
+    this.deck.setNextKinematicTranslation({ x: this.x, y, z: this.z });
+    this.lamp.pos.set(this.x, y + this.lampHeight, this.z);
     this.beacons.forEach((b, i) => b.pos.copy(this.local(i ? 2.1 : -2.1, 5.3, 0)));
   }
   gatePos() { return this.local(0, 1.2, CAR_HALF); }
