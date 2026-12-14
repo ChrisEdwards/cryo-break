@@ -5,7 +5,13 @@ description: Design rules for single-player levels — flow, layout, height and 
 
 # Level design
 
+Levels support the story of the game. 
+
+- Make sure nothing you do contradicts the story. 
+- Ensure the level supports the story flow and all its rooms and props and connections support it as well.
+
 ## Realism
+
 Levels must be realistic. For each thing in a room, answer before placing it:
 1. What is it for?
 2. Who would use it, and how, if it were real?
@@ -17,6 +23,18 @@ Then position it that way: within reach, with room to stand and work, access for
 - **Every light has a visible fixture** that explains it.
 - **Cluster loose props unevenly**; hero props go only where they serve a purpose. Real use wins: things that would be racked or lined up stay that way.
 - **One visual language.** A color or shape with a meaning always means that.
+
+## Detail
+
+- No simple square rooms. Favor intersting room shapes over simple ones.
+- Utilize various floor levels, platforms, or depressions in the floor where appropriate to make the rooms interesting.
+- Props in the room should not be simple and composed only of blocks or cylinders. Make realistic looking props with AAA-quality level of detail. Use texture maps to give additional details. Create texture maps specifically for props so the textures can add detail that the model doesn't contain. 
+- Try not to use the same texture for large areas. Keep it visually interesting.
+- Floors should not be all one texture, they should also be visually interesting.
+- The setting for this game is a space station. Decorate the walls and nooks and crannies with meaningful details that support this theme. 
+- Use best-of-breed game principles for level, room, and prop design.
+
+
 
 ## Flow
 > Design every space and movement for flow. Ordinary stairs, ramps, doorways, and landings should carry players through at combat pace without jumps, precise alignment, or snagging on geometry. Keep approaches clear, collision smooth, and transitions forgiving. Playtest these routes in both directions, including strafing and off-center approaches.
