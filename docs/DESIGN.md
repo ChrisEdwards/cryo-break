@@ -31,7 +31,7 @@ You are the station's Chief Systems Engineer and hold the only biometric overrid
 
 **IN (v1.0, "WAKE CYCLE"):**
 - Level 1 complete: 7 zones, 4 secrets, and the BULWARK PRIME boss.
-- 4 weapons: Arc-Wrench, Pulse Repeater, Scatter-Blaster, and the secret-only Volt-Lance.
+- Wake Cycle weapons: Arc-Wrench, Pulse Repeater, and the secret-only Volt-Lance. The Scatter-Blaster is introduced in Hydroponics.
 - 3 enemy types plus the boss, all with per-part damage.
 - The full destruction system.
 - Cryo-Break, Chain and Overclock.
@@ -117,7 +117,7 @@ Super-cooling makes robot alloys brittle. Each robot has a **frost gauge**. When
 - **Cascade:** a shattering robot throws frozen shrapnel that adds 50% frost to anything within 2.5 m. Good positioning chains a whole squad.
 - **Environment:** you are frozen too if you stand in it (movement 50% for 1.5 s, frosted screen edges). Coolant cuts both ways.
 
-### 3.2 Weapons (Level 1)
+### 3.2 Weapons
 
 There is no reload; weapons manage **heat** instead of magazines where it matters. Weapons share ammo pools so the economy stays easy to read. Switching takes 0.15 s, and each weapon has a full inspect animation (F).
 
@@ -125,7 +125,7 @@ There is no reload; weapons manage **heat** instead of magazines where it matter
 |---|---|---|---|---|---|
 | 1 | **Arc-Wrench** | ∞ | 40 per swing, 2.2/s. Charged strike: freeze + 80 | Heavy industrial torque wrench with an arc-welder head. Big knockback, dents armour, punches through glass and panels. **A charged strike collapses a Bulwark shield in one hit** | Pod Bay maintenance station, first 30 seconds |
 | 2 | **Pulse Repeater** | Energy Cells (max 200) | 12 per shot, 9/s, spread blooms after 6 shots | Precise, rhythmic, satisfying. Ejects spent cell casings that bounce and roll with physics. **Heat:** a long burst makes the barrel glow and shimmer, and at full heat it overheats for 1.2 s, with a venting hiss | Security locker, Thaw Corridor |
-| 3 | **Scatter-Blaster** | Energy Cells, 4 per shot | 9 pellets × 10, 1.4/s, wide *horizontal* fan | Brutal. Huge recoil, a twin-chamber pump that vents steam. At close range it **delimbs**: armour plates and limbs come off. Blows doors off hinges and shreds cover | Cold Storage |
+| 3 | **Scatter-Blaster** | Energy Cells, 4 per shot | 9 pellets × 10, 1.4/s, wide *horizontal* fan | Brutal. Huge recoil, a twin-chamber pump that vents steam. At close range it **delimbs**: armour plates and limbs come off. Blows doors off hinges and shreds cover | Hydroponics quarantine security rack |
 | 4 | **Volt-Lance** | Lance Charges (max 20) | 90, pierces up to 4 targets *and thin walls*, 1/s | Coilgun. A deep "thoom" with a sonic crack, a lingering ionized trail and a brief zoom pulse. **Secret only** in L1 (6 charges) | Secret #2 |
 | 5 | Nova Mortar | — | — | Saved for Level 2 | — |
 
@@ -262,7 +262,7 @@ Every enemy runs one shared state machine:
 #### E. COLD STORAGE — "Deep Freeze" (7:30–11:00)
 
 - **Atmosphere:** −60 °C. Dense volumetric fog, **racks of stored cryo-pods** on overhead rails, frost spreading on every surface, breath vapour, and ice that **reflects** muzzle flashes (screen-space reflections). A frozen-floor section has low friction, so momentum carries and movement gets more skilful.
-- The **Scatter-Blaster** is locked in an ice-encased weapon rack. Blast the ice to free it, which teaches that ice breaks.
+- A cell pack sits on the near side of the shield wall. The frozen coolant over the S3 alcove breaks under gunfire.
 - **The Cryo arena:** canisters, exposed coolant lines and frozen machinery. Bulwark shield walls plus Wasp swarms arrive in waves built for Cryo cascades.
 - **Strider debut** on a high gantry: its red targeting laser cuts through the fog as a hard, glowing line. A signature visual.
 - **Amber keycard** is clipped to a moving **gantry crane** across the vault. Reach it by riding a cargo lift and jumping across moving pod racks. That makes it a platforming set piece under Strider fire.

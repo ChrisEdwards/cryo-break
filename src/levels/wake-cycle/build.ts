@@ -310,10 +310,8 @@ export function buildLevel1(b: LevelBuilder) {
   }
   buildCraneBay(b);
   D.pickups.push({ kind: 'card_amber', pos: [CRANE.home - 0.72, CRANE.parkY + 1.37, CRANE.z], lockedUntil: 'crane_docked' });
-  // scatter-blaster frozen in ice
-  b.box([23.4, 0, -77.4], [25, 0.8, -75.6], 'steel', true, 0.05);
-  D.fracts.push({ id: 'scatterIce', min: [23.3, 0.8, -77.5], max: [25.1, 1.9, -75.5], kind: 'ice', hp: 30 });
-  D.pickups.push({ kind: 'scatter', pos: [24.2, 1.2, -76.5] });
+  // Accessible from the shield wall's near side with the starting Pulse Repeater.
+  D.pickups.push({ kind: 'cells', pos: [24.2, 0.48, -76.5], amount: 40 });
   D.canisters.push([30, 0, -78], [35.1, 0, -87.1], [38.5, 0, -77.65], [28.5, 0, -86], [40, 0, -91], [44.5, 5, -78]);
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   // lights: cold white spotlights through fog

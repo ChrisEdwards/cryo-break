@@ -53,7 +53,7 @@ const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - p
 export interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Object3D; collider: RAPIER.Collider; hp: number; broken: boolean }
 export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
-export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number }
+export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number; racked?: boolean }
 export interface Lamp {
   def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points;
   /** the supply to this fixture, 0..1, on top of its flicker (a brownout, a breaker): 1 normally */
@@ -227,7 +227,7 @@ export class Game {
     for (const c of this.level.canisters) this.addCanister(v3(c));
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
-    for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag);
+    for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw);
     // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
     audio.setEmitters(this.level.sounds, (i) => this.lamps[i]?.level ?? 1, (kind, p) => {
       const pos = new THREE.Vector3(p.x, p.y, p.z);
@@ -472,17 +472,19 @@ export class Game {
     if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); } // the HUD frost overlay follows frostSlow, so it clears on its own
     for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) this.after(0.15, () => this.burstCanister(o));
   }
-  addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string) {
-    const mesh = this.pickupMesh(kind);
+  addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string, rackYaw?: number) {
+    const racked = rackYaw !== undefined;
+    const mesh = this.pickupMesh(kind, racked);
+    if (rackYaw !== undefined) mesh.rotation.y = rackYaw;
     if (drop) mesh.scale.setScalar(0.75); // dropped loot is smaller than placed loot
     mesh.position.copy(pos); this.scene.add(mesh);
     if (lockedUntil) mesh.visible = false;
-    const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y };
+    const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y, racked };
     if (!drop) this.tagZone(mesh, pos);
     if (drop) p.vel = new THREE.Vector3(rnd(-3, 3), rnd(3, 6), rnd(-3, 3));
     this.pickups.push(p);
   }
-  pickupMesh(kind: string): THREE.Object3D {
+  pickupMesh(kind: string, racked = false): THREE.Object3D {
     const g = new THREE.Group();
     const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
     if (kind === 'health') return healthPickup(this.mats.steel);
@@ -492,7 +494,10 @@ export class Game {
     if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
     else {
       // weapon pickups: show the viewmodel on a holo ring
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.015, 8, 40), emi(0x5fe3f0, 3)); ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
+      if (!racked) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.015, 8, 40), emi(0x5fe3f0, 3));
+        ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
+      }
       const w = this.weapons?.vms.get(kind as WeaponId);
       if (w) { const c = w.group.clone(); c.visible = true; c.scale.setScalar(2.2); c.rotation.set(0, Math.PI / 2, 0); c.position.set(0, 0, 0); g.add(c); }
       g.userData.weapon = true;
@@ -1010,6 +1015,16 @@ export class Game {
     // pickups
     for (const pk of this.pickups) {
       if (pk.taken || (pk.lockedUntil && !this.flags.has(pk.lockedUntil))) continue;
+      if (pk.racked) {
+        if (p.dead) continue;
+        const toRack = pk.pos.clone().sub(eye), distance = toRack.length();
+        if (distance >= 2) continue;
+        const clear = distance <= 0.015 || !this.physics.ray(eye, toRack.normalize(), distance - 0.015, Q_WORLD);
+        if (clear && this.collectPickup(pk)) {
+          pk.taken = true; pk.mesh.removeFromParent();
+        }
+        continue;
+      }
       pk.age += dt;
       if (pk.drop && pk.vel) {
         pk.vel.y -= 18 * dt; pk.pos.addScaledVector(pk.vel, dt);

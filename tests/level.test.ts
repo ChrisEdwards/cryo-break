@@ -130,6 +130,13 @@ describe('Level 1 specifics', () => {
     expect(level.waves.find((w) => w.id === 'coldA')?.onDone).toBe('cold_clear');
   });
 
+  it('replaces the Cold Storage Scatter-Blaster with cells and preserves the ice secret', () => {
+    expect(level.pickups.some((p) => p.kind === 'scatter')).toBe(false);
+    expect(level.fracts.some((f) => f.id === 'scatterIce')).toBe(false);
+    expect(level.pickups.some((p) => p.kind === 'cells' && p.pos[0] === 24.2 && p.amount === 40)).toBe(true);
+    expect(level.fracts.find((f) => f.id === 'S3ice')?.secret).toBe('S3');
+  });
+
   it('the thaw-corridor pit is too wide to walk but crossable with jump + dash', () => {
     const pit = level.pits.find((p) => p.min[2] < -30 && p.max[2] > -50)!; // the thaw corridor's (the pod bay's stacks have their own)
     const gap = pit.max[2] - pit.min[2];

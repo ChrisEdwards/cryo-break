@@ -44,7 +44,11 @@ export interface FractDef {
    *  (LevelBuilder.prep). Drawn merged; when it breaks, each chunk falls as one rigid piece. */
   chunks?: { mat: string; g: THREE.BufferGeometry }[][];
 }
-export interface PickupDef { kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string }
+export interface PickupDef {
+  kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string;
+  /** Weapon secured to a rack, with a fixed pose and no holographic pickup ring. */
+  rackYaw?: number;
+}
 /** hang: held up where it was placed (on a hook, in a vent) until its stage is released, then it drops */
 export interface SpawnDef { type: EnemyType; pos: V3; hang?: boolean; yaw?: number }
 /** arrive: robots arrive mid-event (spawned with a flash when the wave starts) instead of standing in the room from load */

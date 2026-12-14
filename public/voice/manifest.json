@@ -329,6 +329,18 @@
    "text": "Yeah, it worked! Good boy, Spark!",
    "file": "player-fa7d85d4.mp3",
    "sig": "80b53269"
+  },
+  "79ace0e4": {
+   "who": "spark",
+   "text": "Pull the yellow lever. It releases the trolley gate.",
+   "file": "spark-79ace0e4.mp3",
+   "sig": "7ee76e53"
+  },
+  "445fcb36": {
+   "who": "spark",
+   "text": "Fair warning — it runs hot. Big bang, big heat.",
+   "file": "spark-445fcb36.mp3",
+   "sig": "fbb1775b"
   }
  }
 }

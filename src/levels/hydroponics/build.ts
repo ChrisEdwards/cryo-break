@@ -2,7 +2,8 @@ import { at, cbox, cyl, rod } from '../../render/models';
 import type { LevelBuilder } from '../../game/level';
 import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
 import { buildSpireShaft, SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
-import { CAR_ROOF, LIFT_START_YAW, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
+import { CAR_ROOF, LIFT_START_YAW, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
+import { buildQuarantine } from './quarantine';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -17,7 +18,7 @@ export function buildHydroponics(b: LevelBuilder) {
     reverb: 'hall', fog: 0x14232e, fogDensity: 0.034, sky: 0x91b9d7, ground: 0x20282d, exposure: 1.08, amb: 0.26, cold: 0.94,
   }, {
     id: 'spire-access', name: 'HYDROPONICS', min: [SERVICE_DOOR_X + 0.30, SERVICE_SILL - 0.3, -104.95], max: [10.3, 23, -101.52],
-    checkpoint: [6.65, SERVICE_SILL, SERVICE_CENTRE_Z], yaw: SERVICE_YAW, sees: [`spire-shaft@${SERVICE_DOOR}`],
+    checkpoint: [6.65, SERVICE_SILL, SERVICE_CENTRE_Z], yaw: SERVICE_YAW, sees: [`spire-shaft@${SERVICE_DOOR}`, 'quarantine-lobby'],
     reverb: 'corridor', fog: 0x18252a, fogDensity: 0.021, sky: 0x97cdd2, ground: 0x293432, exposure: 1.11, amb: 0.40, cold: 0.80,
   });
 
@@ -79,7 +80,7 @@ export function buildHydroponics(b: LevelBuilder) {
   b.geo('hullDark', at(cbox(0.80, 0.64, 0.32, 0.08), -2.56, 20.36, -102.24));
   b.lamp([-2.45, 18.1, -103.08], ICE_LIGHT, 11, 8);
 
-  // A short dogleg completes the threshold and leaves a level sill for the sally port build.
+  // The maintenance access opens onto the lobby's overhead service deck.
   const deck: [number, number][] = [
     [SERVICE_DOOR_X + 0.31, z0], [7.57, z0], [8.37, -104.94], [10.25, -104.94],
     [10.25, -102.43], [8.9, -101.62], [6.98, -101.62], [SERVICE_DOOR_X + 0.31, z1],
@@ -87,7 +88,8 @@ export function buildHydroponics(b: LevelBuilder) {
   b.shell(deck, SERVICE_SILL, {
     wall: 'hull', floor: 'grate', ceil: 'hullDark', ceilAt: (x) => 22.14 + Math.min(0.4, (x - 6.3) * 0.14),
     panels: ['paintTeal', 'gunmetal', 'deckPaint'], wainscot: 'steel', trimMat: 'steel', ribs: 2.2, conduit: true,
-    concave: true, open: [{ at: [SERVICE_DOOR_X + 0.31, SERVICE_CENTRE_Z], w: 2.46, h: 2.55 }],
+    concave: true, open: [{ at: [SERVICE_DOOR_X + 0.31, SERVICE_CENTRE_Z], w: 2.46, h: 2.55 },
+      { at: [LOBBY_ENTRY_X, LOBBY_ENTRY_Z], w: LOBBY_ENTRY_W, h: 2.65 }],
   });
   b.box([SERVICE_DOOR_X + 0.28, SERVICE_SILL - 0.16, z0], [SERVICE_DOOR_X + 0.49, SERVICE_SILL, z1], 'grate');
   for (const [x, z] of [[7.13, -103.55], [9.73, -103.9]]) {
@@ -95,4 +97,5 @@ export function buildHydroponics(b: LevelBuilder) {
     b.strip([x - 0.34, 21.593, z - 0.065], [x + 0.34, 21.615, z + 0.065], ICE_LIGHT, 2.9);
     b.lamp([x, 21.48, z], ICE_LIGHT, 19, 7);
   }
+  buildQuarantine(b);
 }

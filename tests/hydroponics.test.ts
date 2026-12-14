@@ -5,7 +5,8 @@ import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
-import { CAR_ROOF, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { CAR_ROOF, GATE_X, LOBBY_FLOOR, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { buildTrolleyGate } from '../src/levels/hydroponics/quarantine-script';
 import { GATE_UP, HATCH_X, HATCH_Z, LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { SERVICE_SILL, SPIRE } from '../src/levels/shared/spire-shaft';
 
@@ -113,5 +114,29 @@ describe('Hydroponics shaft route', () => {
 
     const catchDeck = physics.ray(vec(0.2, CAR_ROOF + 0.1, SPIRE.z - 3.25), up.clone().negate(), 0.5, Q_WORLD);
     expect(catchDeck?.point.y).toBeCloseTo(CAR_ROOF - 0.14, 2);
+  });
+});
+
+describe('quarantine transfer route', () => {
+  it('keeps the trolley lane closed until the hinged leaf swings clear', () => {
+    const builder = new LevelBuilder(physics);
+    buildHydroponics(builder);
+    const material = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    const gate = buildTrolleyGate({ physics, scene, mats: new Proxy({}, { get: () => material }) } as unknown as Game);
+    physics.step();
+    const lanes = [-90.98, -90.24, -89.53].map((z) => [
+      vec(GATE_X - 1.07, LOBBY_FLOOR + 0.024, z), vec(GATE_X + 0.88, LOBBY_FLOOR + 0.024, z),
+    ] as const);
+    for (const [a, b] of lanes) expect(physics.traversalClear(a, b)).toBe(false);
+    gate.pose(1);
+    physics.step();
+    for (const [a, b] of lanes) {
+      expect(physics.traversalClear(a, b)).toBe(true);
+      expect(physics.traversalClear(b, a)).toBe(true);
+    }
+    // The open leaf has a real collision volume along the side of the intake.
+    expect(physics.ray(vec(28.45, LOBBY_FLOOR + 0.8, -90.5), south.clone().negate(), 1.35, Q_WORLD)?.point.z)
+      .toBeCloseTo(-91.69, 2);
   });
 });

@@ -246,7 +246,6 @@ export class WakeCycle implements LevelScript {
       });
     }
     if (id === 'pulse') g.say('spark', "Pulse Repeater. It runs hot — don't hold the trigger forever.", { valid: () => !g.flags.has('overheated'), maxWait: 10 });
-    if (id === 'scatter') g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 10 });
     if (id === 'lance') g.say('spark', 'A Volt-Lance prototype. It goes through things. Several things.', { maxWait: 10 });
   }
 

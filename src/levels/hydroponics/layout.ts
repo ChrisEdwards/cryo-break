@@ -9,3 +9,17 @@ export const SERVICE_DOOR_X = 5.3;
 export const SERVICE_DOOR = 'spire-maintenance';
 export const SERVICE_YAW = -Math.PI / 2;
 export const LIFT_START_YAW = 0;
+
+export const LOBBY_FLOOR = SPIRE.landing;
+export const LOBBY_ENTRY_X = 10.25;
+export const LOBBY_ENTRY_Z = -103.65;
+export const LOBBY_ENTRY_W = 2.24;
+export const TRANSFER_X = 17, TRANSFER_Z = -93.15, TRANSFER_W = 2.86;
+export const TRANSFER_SHUTTER = 'quarantine-outer-shutter';
+export const BYPASS = 'quarantine-manual-release';
+export const GATE_X = 27.6, GATE_Z = -90.27, GATE_W = 3.12;
+export const GATE_HINGE_Z = GATE_Z - GATE_W / 2 + 0.06;
+export const LEVER_POS: [number, number, number] = [26.77, LOBBY_FLOOR + 1.42, -92.35];
+export const NURSERY_SILL = LOBBY_FLOOR + 0.32;
+export const NURSERY_X = 33.45, NURSERY_Z = -90.2;
+export const NURSERY_HATCH = 'nursery-isolation';
