@@ -32,3 +32,18 @@
 
 ### Communication Style with You
 - Default to ambitious execution rather than asking permission for polish, juice, or better models/effects.
+
+### Working in This Repo
+- Read `CONTEXT.md` first: vocabulary and code rules.
+- `docs/STORY.md` is the story's source of truth. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
+- Work lists: `TODO.md`, `docs/level-*-todo.md`. Items marked **[proposal]** need Chris's approval.
+- Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
+- See or test the running game: `npm run playtest` (skill `playtest`).
+- Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.
+
+### Done Means
+- Playable in a normal game, not only with `?dev` or `?level=`, unless the level is still a blockout. Say which.
+- Typecheck and tests pass.
+- Every route you built or changed is in the level's `playtest.json` and passes `walk`; you looked at the result.
+- New and changed lines are recorded.
+- The report says what you could not check (sound, feel, frame rate).
