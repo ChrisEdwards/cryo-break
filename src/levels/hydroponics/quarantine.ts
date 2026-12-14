@@ -51,6 +51,8 @@ function buildLobby(b: LevelBuilder) {
     wall: 'concrete', floor: 'deckPaint', ceil: 'hullDark', ceilAt, concave: true, ribs: 3.25, res: 0.55,
     wainscot: 'copper2', panels: ['paintTeal', 'gunmetal', 'concrete'], stains: 18,
     open: [
+      // The shared shaft shutter seals this opening. A solid wall here would hide its shaft-facing leaf.
+      { at: [SPIRE.x, wall], w: 3, h: 3.5 },
       { at: [LOBBY_ENTRY_X, LOBBY_ENTRY_Z], y0: SERVICE_SILL - FLOOR, w: LOBBY_ENTRY_W, h: 2.65 },
       { at: [TRANSFER_X, TRANSFER_Z], w: TRANSFER_W, h: DOOR_H },
     ],

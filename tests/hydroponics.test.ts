@@ -119,6 +119,17 @@ describe('Hydroponics shaft route', () => {
 });
 
 describe('quarantine transfer route', () => {
+  it('leaves both faces of the sealed lift shutter exposed', () => {
+    const builder = new LevelBuilder(physics);
+    buildHydroponics(builder);
+    physics.step();
+
+    const shaft = vec(SPIRE.x, SPIRE.landing + 1.75, SPIRE.south - 1.5);
+    const lobby = vec(SPIRE.x, shaft.y, SPIRE.south + 2.1);
+    expect(physics.ray(shaft, south, 4, Q_WORLD)?.point.z).toBeCloseTo(SPIRE.south + 0.41, 2);
+    expect(physics.ray(lobby, south.clone().negate(), 4, Q_WORLD)?.point.z).toBeCloseTo(SPIRE.south + 0.63, 2);
+  });
+
   it('keeps the trolley lane closed until the hinged leaf swings clear', () => {
     const builder = new LevelBuilder(physics);
     buildHydroponics(builder);
