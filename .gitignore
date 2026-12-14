@@ -12,3 +12,6 @@ music-previews
 music-raw
 sfx-raw
 sfx-previews
+
+# playtest screenshots (scripts/playtest.ts)
+playtest-out

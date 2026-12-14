@@ -23,6 +23,8 @@ const params = new URLSearchParams(location.search);
 const quality = (params.get('q') as 'high' | 'medium' | 'low') ?? 'high';
 /** dev mode: work-in-progress (blockout) levels are reachable. ?dev, or jump straight in with ?level=<id> */
 const dev = params.has('dev') || params.has('level');
+/** driven by scripts/playtest.ts: the game only advances when the script steps it (src/dev/playtest.ts) */
+const playtest = params.has('playtest');
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
 async function boot() {
@@ -155,6 +157,8 @@ async function boot() {
     hud.show(true);
     game.start();
     if (g.def === course && params.has('heat-readout')) shaft?.previewHeatReadout(g);
+    // nobody is at the mouse, and waiting on voice clips would tie dialogue to the wall clock
+    if (playtest) { voice.enabled = false; return; }
     // after a level load the click that asked for it may have gone stale: then wait on the pause screen for a fresh click
     void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
   }
@@ -409,7 +413,11 @@ async function boot() {
     post.render(dt);
     requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
+  if (!playtest) { requestAnimationFrame(frame); return; }
+  const { installPlaytest } = await import('./dev/playtest');
+  Object.assign((window as unknown as { __cryo: object }).__cryo, {
+    playtest: installPlaytest({ game: () => game, input, render: () => { renderer.info.reset(); post.render(1 / 60); } }),
+  });
 }
 
 boot().catch((e) => { console.error(e); $('loading').textContent = 'BOOT FAILURE: ' + (e?.message ?? e); });

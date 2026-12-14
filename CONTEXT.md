@@ -18,7 +18,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Attack token** — permission an enemy needs to fire; caps simultaneous shooters.
 - **Zone** — level area A–G with own lighting, reverb, checkpoint.
 - **Director** — sim system running waves and scripted events (e.g. Lockdown).
-- **Photo spot** — fixed camera pose for screenshot regression tests.
+- **Photo spot** — fixed camera pose in a level's `playtest.json`, shot by `npm run playtest -- <level> shots` (skill `playtest`).
 - **Skin** — a model's own generated texture atlas, every piece painted and aged for itself (`src/render/skin/`, skill `unique-skin`). **Showroom** — dev turntable page (`/showroom.html`) for judging a model up close.
 - **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
 - **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).

@@ -1,0 +1,63 @@
+---
+name: playtest
+description: Screenshot, walk or script the running game. Use to check any level, movement or visual change.
+---
+
+# Playtest
+
+```sh
+npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js']
+```
+
+It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: it is due for a rework.
+
+## Use the cheapest check that answers the question
+
+| Question | Command | Costs |
+|---|---|---|
+| Is a value or state right? | `-e` | a line of text |
+| Does a route flow? | `walk=name` | a line per route |
+| Does one spot look right? | `shots=name` | one 960×540 image |
+| Does the level look right? | `shots` | one contact sheet |
+
+Open an image only when the question is visual.
+
+## Spots and routes: `src/levels/<id>/playtest.json`
+
+```json
+{ "spots":  { "lever": { "from": [24, 14.8, -92], "at": [26.8, 16.2, -92.4] } },
+  "routes": { "intake-nursery": [[31.1, 15.1, -90.2], [39.4, 14.5, -90.2]] } }
+```
+
+`from` and route points are **feet** positions. Every zone checkpoint is already a spot, and `info` lists zones and doors to draft from. Add a route for every path you build or change.
+
+**walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
+
+## `-e` and `--run file.js`
+
+In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `shot(name)`. A bare expression is printed; with statements, `return` what you need, and keep it small.
+
+```sh
+-e 'c.state()'
+-e 'p.pose([24,14.8,-92], [26.8,16.2,-92.4]); return shot("lever")'
+-e 'p.step(1, {keys: ["KeyW"], fire: true}); return [g.enemies.length, g.player.health]'
+```
+
+`p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise), `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
+
+Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--headed`, `--fight`, `--timeout s`.
+
+## What it can't tell you
+
+Sound, how mouse look and hits feel, and real frame rate (`c.render()` gives draw calls and triangles). Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.
+
+## Keep this cheap
+
+This skill and `scripts/playtest.ts` should get leaner with use. Improve them in the same change whenever:
+
+- you wrote a long `-e`, or the same one twice: make it a command or a `p` helper;
+- the output had lines you didn't need, or left out one you then ran again to get: change what it prints;
+- you had to read the script or source to use it: put the missing fact here;
+- you needed two boots where one would do: let one call do both.
+
+This file is read every time it triggers, so every line has to earn its place. Cut what goes stale.

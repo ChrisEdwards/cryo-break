@@ -1,0 +1,190 @@
+// Check the running game without driving a browser by hand. One call boots its own dev server and headless Chrome,
+// runs the commands, prints a short report and saves small images. Both Claude and Codex use it:
+// .claude/skills/playtest/SKILL.md. Node 22.18+ runs this TypeScript directly.
+//
+//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js'] [--run file.js]
+//
+// Spots and routes: src/levels/<level>/playtest.json (every zone checkpoint is a spot without any).
+import { chromium, type Page } from 'playwright-core';
+import { createServer } from 'vite';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+type Point = [number, number, number];
+interface Spot { from: Point; at?: Point; yaw?: number }
+interface Config { spots?: Record<string, Spot>; routes?: Record<string, Point[]> }
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js'] [--run file.js]
+  info           zones, doors, spots and routes
+  shots[=names]  one contact sheet of spots (one name: full size)
+  walk[=names]   routes both ways, off-centre and strafing
+  -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
+  --size 480x270   size of each shot      --out playtest-out   where images go
+  --hud            keep the HUD in shots  --intro              keep the level's opening
+  --fight          keep robots and locks on walks   --headed             show the window
+  --timeout 300    give up after this many seconds`;
+
+const { values: opt, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    eval: { type: 'string', short: 'e' }, run: { type: 'string' }, size: { type: 'string' }, out: { type: 'string', default: 'playtest-out' },
+    hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' },
+    timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
+  },
+});
+const [level, ...words] = positionals;
+if (!level || opt.help) { console.log(USAGE); process.exit(level || opt.help ? 0 : 1); }
+
+const commands = new Map<string, string[]>();
+for (const w of words) {
+  const [name, list] = w.split('=');
+  if (!['info', 'shots', 'walk'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
+  commands.set(name!, list?.split(',').filter(Boolean) ?? []);
+}
+const code = opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
+if (!commands.size && code === undefined) commands.set('info', []);
+
+const configFile = join(ROOT, 'src/levels', level, 'playtest.json');
+const config: Config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
+const out = join(ROOT, opt.out!);
+const one = commands.get('shots')?.length === 1;
+const [width, height] = (opt.size ?? (one ? '960x540' : '480x270')).split('x').map(Number) as [number, number];
+
+// a hung level must not hang the agent
+setTimeout(() => { console.error(`FAIL: gave up after ${opt.timeout}s (a frozen game loop? try a smaller command)`); process.exit(1); }, Number(opt.timeout) * 1000).unref();
+
+const t0 = Date.now();
+// its own cache and no file watching: another dev server or an edit mid-run can't reload the page under us
+const server = await createServer({ root: ROOT, logLevel: 'silent', cacheDir: join(ROOT, 'node_modules/.vite-playtest'), server: { port: 5300, hmr: false, watch: null } });
+await server.listen();
+const browser = await chromium.launch({
+  channel: 'chrome', headless: !opt.headed,
+  args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
+});
+
+let failed = false;
+const errors = new Map<string, number>();
+const fail = (line: string) => { failed = true; console.log(`FAIL ${line}`); };
+
+/** save the view; returns the path relative to the repo */
+async function save(page: Page, name: string, jpeg: Buffer) {
+  mkdirSync(out, { recursive: true });
+  const file = join(out, `${level}-${name.replace(/[^\w.-]+/g, '_')}.jpg`);
+  writeFileSync(file, jpeg);
+  return relative(ROOT, file);
+}
+const grab = (page: Page) => page.screenshot({ type: 'jpeg', quality: 72 });
+
+/** labelled tiles in one image: one read instead of many */
+async function sheet(tiles: { name: string; jpeg: Buffer }[]) {
+  const cols = Math.min(3, Math.ceil(Math.sqrt(tiles.length)));
+  const page = await browser.newPage({ viewport: { width: cols * width, height } });
+  await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${width}px);background:#000">${tiles.map((t) =>
+    `<div style="position:relative;height:${height}px"><img src="data:image/jpeg;base64,${t.jpeg.toString('base64')}"><b style="position:absolute;left:0;top:0;padding:2px 6px;background:#000c;color:#0ff;font:14px monospace">${t.name.replace(/</g, '')}</b></div>`).join('')}</body>`);
+  const image = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: true });
+  await page.close();
+  return image;
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.on('pageerror', (e) => errors.set(e.message, (errors.get(e.message) ?? 0) + 1));
+  // a failed load names its URL here; the console's own message doesn't
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.set(m.text(), (errors.get(m.text()) ?? 0) + 1); });
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) { const k = `${r.status()} ${new URL(r.url()).pathname}`; errors.set(k, (errors.get(k) ?? 0) + 1); } });
+  // the same dice every run, so two runs can be compared
+  await page.addInitScript(() => {
+    let a = 0x9e3779b9;
+    Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  });
+  await page.goto(`${server.resolvedUrls!.local[0]}?level=${encodeURIComponent(level)}&playtest`);
+  await page.waitForFunction(() => (window as any).__cryo?.playtest || document.getElementById('loading')?.textContent?.includes('BOOT FAILURE'), null, { timeout: 120_000 });
+  const booted = await page.evaluate(() => (window as any).__cryo?.game.def.id as string | undefined);
+  if (booted !== level) throw new Error(booted ? `no level "${level}" (the game opened ${booted})` : 'the game failed to boot');
+  await page.evaluate(() => (window as any).__cryo.start());
+  await page.waitForFunction(() => (window as any).__cryo.game.started, null, { timeout: 120_000 });
+  const gpu = await page.evaluate(() => {
+    const gl = (window as any).__cryo.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+  });
+  if (!opt.intro) await page.evaluate(() => { const c = (window as any).__cryo; c.playtest.ready(() => c.thaw()); });
+  console.log(`${level} ready in ${((Date.now() - t0) / 1000).toFixed(1)}s${/swiftshader/i.test(gpu) ? ' · WARNING: software rendering, shots are not representative' : ''}`);
+  if (!opt.hud) await page.addStyleTag({ content: '#hud, #caption, #cine, #fps { display: none !important; }' });
+
+  await page.exposeFunction('__shot', async (name: string) => save(page, name, await grab(page)));
+
+  if (commands.has('info')) {
+    const i = await page.evaluate(() => (window as any).__cryo.playtest.info());
+    console.log(`start ${JSON.stringify(i.at)}`);
+    for (const z of i.zones) console.log(`zone ${z.id} "${z.name}" at ${JSON.stringify(z.checkpoint)} yaw ${z.yaw}`);
+    for (const d of i.doors) console.log(`door ${d.id} at ${JSON.stringify(d.pos)}${d.card ? ` card ${d.card}` : ''}${d.lockedUntil ? ` locked until ${d.lockedUntil}` : ''}`);
+    console.log(`spots: ${Object.keys(config.spots ?? {}).join(', ') || '(zones only)'}\nroutes: ${Object.keys(config.routes ?? {}).join(', ') || `(none: add them to ${relative(ROOT, configFile)})`}`);
+  }
+
+  if (commands.has('walk')) {
+    const all = config.routes ?? {}, names = commands.get('walk')!.length ? commands.get('walk')! : Object.keys(all);
+    if (!names.length) fail(`walk: no routes in ${relative(ROOT, configFile)}`);
+    for (const name of names) {
+      const points = all[name];
+      if (!points || points.length < 2) { fail(`walk ${name}: not a route here (have: ${Object.keys(all).join(', ') || 'none'})`); continue; }
+      const { results } = await page.evaluate(([pts, fight]) => (window as any).__cryo.playtest.route(pts, fight), [points, !!opt.fight] as const);
+      const bad = results.filter((r: any) => !r.ok);
+      const air = Math.max(...results.map((r: any) => r.airtime));
+      const line = `walk ${name}: ${results[0].metres}m · ${results.map((r: any) => `${r.pass} ${r.ok ? `${r.seconds}s` : 'X'}`).join(', ')}${air > 0.6 ? ` · ${air}s airborne (a drop, or a lip that launches you?)` : ''}`;
+      if (!bad.length) console.log(`ok   ${line}`);
+      else {
+        fail(line);
+        for (const r of bad) console.log(`     ${r.pass}: ${r.problem} at ${JSON.stringify(r.at)} heading to point ${r.waypoint}${r.near ? `, at ${r.near}` : ''}`);
+        // one picture of the first failure: usually enough to say whether it's the level or the route
+        await page.evaluate(([at, to]) => (window as any).__cryo.playtest.snagView(at, to), [bad[0].at, bad[0].to] as const);
+        console.log(`     view: ${await save(page, `snag-${name}`, await grab(page))}`);
+      }
+    }
+  }
+
+  if (commands.has('shots')) {
+    const zones = await page.evaluate(() => (window as any).__cryo.playtest.info().zones);
+    const all: Record<string, Spot> = Object.fromEntries(zones.map((z: any) => [z.id, { from: z.checkpoint, yaw: z.yaw }]));
+    Object.assign(all, config.spots);
+    const names = commands.get('shots')!.length ? commands.get('shots')! : Object.keys(all);
+    const tiles: { name: string; jpeg: Buffer }[] = [];
+    for (const name of names) {
+      const s = all[name];
+      if (!s) { fail(`shots: no spot "${name}" (have: ${Object.keys(all).join(', ')})`); continue; }
+      await page.evaluate(([spot]) => (window as any).__cryo.playtest.pose(spot.from, spot.at, spot.yaw), [s] as const);
+      tiles.push({ name, jpeg: await grab(page) });
+    }
+    if (tiles.length) console.log(`shots: ${await save(page, tiles.length === 1 ? tiles[0]!.name : 'shots', tiles.length === 1 ? tiles[0]!.jpeg : await sheet(tiles))} (${tiles.map((t) => t.name).join(', ')})`);
+  }
+
+  if (code !== undefined) {
+    const result = await page.evaluate(async (src) => {
+      const c = (window as any).__cryo, p = c.playtest, Async = Object.getPrototypeOf(async () => {}).constructor;
+      const args = ['c', 'g', 'p', 'V', 'shot'];
+      const shot = async (name: string) => { p.render(); return (window as any).__shot(name); };
+      let fn;
+      // a bare expression is returned as is; anything longer says `return` itself
+      try { fn = new Async(...args, `return (${src}\n)`); } catch { fn = new Async(...args, src); }
+      const value = await fn(c, c.game, p, c.game.player.pos.constructor, shot);
+      try { return JSON.stringify(value, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)); }
+      catch { return '(result is not serializable: return plain values)'; }
+    }, code);
+    if (result !== undefined) console.log(result.length > 1500 ? `${result.slice(0, 1500)}… (${result.length} chars: return less)` : result);
+  }
+} catch (e) {
+  // the first line says what went wrong; the stack is all harness
+  fail((e as Error).message.split('\n')[0]!.slice(0, 300));
+} finally {
+  if (errors.size) {
+    failed = true;
+    console.log(`page errors:`);
+    for (const [message, n] of [...errors].slice(0, 6)) console.log(`  ${n}× ${message.split('\n')[0]!.slice(0, 220)}`);
+    if (errors.size > 6) console.log(`  …and ${errors.size - 6} more`);
+  }
+  await browser.close();
+  await server.close();
+}
+process.exit(failed ? 1 : 0);
