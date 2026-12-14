@@ -91,11 +91,13 @@ Each item is reusable by Levels 3–8.
   - Few shadow casters, and first-use assets prewarmed.
   - Open `?level=foliage-lab` outside the campaign save. Walk through the wheat or rice, shoot through the living crops, then cross the east passage to the frost-killed collection.
   - Place beds with `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z. Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights. Author trays, channels and trellises as level geometry.
-- [ ] **1.h** **Water and ice.**
+- [x] **1.h** **Water and ice.**
   - Still water with caustics in the garden's tanks.
   - Frozen tanks of cloudy ice with trapped bubbles.
   - Drips, trickles and mist.
   - Condensation fogging the cold side of the glass.
+  - Open `?level=foliage-lab` outside the campaign save. The irrigation tank is beside the east passage. Look down into the tank to see caustics on the liner and rings where the drops land. Cross the passage for the frozen return tank and look back through the fogged inspection glass.
+  - Use `b.waterTank({ id, pos, outline, depth, frozen })` with a local X/Z perimeter at the fill plane. Place the tank housing and collision separately. Set `light` to the position of the overhead strip in tank space. Attach a `b.waterFlow({ kind, from, to, tank })` to a liquid tank by ID for up to four ripple sources. Flows can also stand alone. For `b.condensation({ pos, size, yaw, amount, growSeconds })`, face local +Z toward the cold side and add glazing collision where needed.
 - [ ] **1.i** **The lift car gets a service roof** (`src/levels/shared/liftcar.ts`). The Level 1 cage is open-sided, with a crosshead and a deck collider. It needs a real roof with an escape hatch SPARK unlatches, a rung run inside, collision on the closed gate, and a believable line of sight through glass. The car's sill height, orientation, ropes and gate must match Level 1's.
 - [ ] **1.j** **Line timing.** `GuideLine.after` counts from when the line is queued, not from the end of the line before. Add an option to time a pause from the previous line's end, so the script's silences survive any speaking pace. Check the 45 s cap on guided moments with voice off and with slow dialogue pace.
 

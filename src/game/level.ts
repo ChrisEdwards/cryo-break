@@ -15,6 +15,7 @@ import type { HandGearDef } from './hand-gear';
 import type { SquadPortDef } from './squad-port';
 import type { ReinforceDef } from './reinforce';
 import type { FoliageBedDef } from '../render/foliage';
+import type { CondensationDef, WaterEffectsDef, WaterFlowDef, WaterTankDef } from '../render/water';
 import { T } from '../tuning';
 
 export type V3 = [number, number, number];
@@ -65,6 +66,7 @@ export interface LevelData {
   /** positional environment sound emitters */
   sounds: EmitterDef[];
   ladders: Ladder[]; handGear: HandGearDef[]; foliage: FoliageBedDef[];
+  water: WaterEffectsDef;
   /** where HALCYON's heat squads come in (squad-port.ts), and what she may send (reinforce.ts) */
   squadPorts: SquadPortDef[]; reinforce?: ReinforceDef;
   /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
@@ -85,7 +87,7 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], water: { tanks: [], flows: [], panes: [] }, squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -137,6 +139,26 @@ export class LevelBuilder {
       throw new Error(`Invalid ${def.species} bed dimensions`);
     }
     this.data.foliage.push(def);
+  }
+
+  /** Fill and submerged liner. Tank housing and collision are level geometry. */
+  waterTank(def: WaterTankDef) {
+    if (!(def.depth > 0) || def.outline.length < 3 || this.data.water.tanks.some((tank) => tank.id === def.id)) {
+      throw new Error(`Invalid or duplicate water tank ${def.id}`);
+    }
+    this.data.water.tanks.push(def);
+  }
+
+  waterFlow(def: WaterFlowDef) {
+    if ((def.kind !== 'mist' && def.from[1] <= def.to[1]) || (def.period !== undefined && !(def.period > 0))) {
+      throw new Error('Water flow needs a falling path and positive cadence');
+    }
+    this.data.water.flows.push(def);
+    if (def.kind === 'trickle') this.data.sounds.push({ kind: 'trickle', pos: def.to });
+  }
+
+  condensation(def: CondensationDef) {
+    this.data.water.panes.push(def);
   }
 
   /** arbitrary (already world-placed) geometry, world-UV mapped, no collider */

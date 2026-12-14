@@ -8,6 +8,7 @@ import { ensureMaterials } from '../render/materials';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
 import { Foliage } from '../render/foliage';
+import { WaterEffects } from '../render/water';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, PLAYER_CENTER } from './physics';
 import { FX } from './fx';
@@ -71,6 +72,7 @@ export type { Speaker };
 export class Game {
   handGear!: HandGear;
   foliage?: Foliage;
+  private waterEffects?: WaterEffects;
   /** HALCYON sends more: squads earned by running hot, through the level's ports (heat-director.ts) */
   director!: HeatDirector;
   scene = new THREE.Scene();
@@ -195,6 +197,11 @@ export class Game {
     this.level = b.data;
     const built = b.build(mats); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
+    const water = this.level.water;
+    if (water.tanks.length || water.flows.length || water.panes.length) {
+      this.waterEffects = new WaterEffects(this.scene, water, (root, at) => this.tagZone(root, at),
+        (point) => audio.play('drip', { pos: point, volume: 0.7 }));
+    }
     if (this.level.foliage.length) {
       this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
         (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
@@ -875,6 +882,7 @@ export class Game {
     ]);
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
+    this.waterEffects?.update(dt, this.player.pos);
     this.runTimers(dt);
     this.stationHeat.update(dt);
     this.sleepers.update(dt);

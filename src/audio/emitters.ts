@@ -6,11 +6,11 @@ import { NoiseBank, rand } from './synth';
 import { samples } from './samples';
 import type { SfxName, Vec3 } from './types';
 
-export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice';
+export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice';
 export interface EmitterDef { kind: EmitterKind; pos: [number, number, number]; lamp?: number }
 
 /** audible radius per kind */
-const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24 };
+const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, trickle: 8, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24 };
 /** one-shot cadence for event kinds [min, max] seconds */
 const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName }>> = {
   spark: { gap: [0.8, 4.5], sfx: 'arc_crackle' }, drip: { gap: [0.7, 2.6], sfx: 'drip' }, steam: { gap: [3, 9], sfx: 'steam_burst' },
@@ -103,6 +103,13 @@ export class Emitters {
       case 'terminal': { const n = f('highpass', 2600, 0.7, g(0.012)); noise('white', n); osc('sine', 15600, g(0.002)); level = 1; break; }
       case 'transformer': { const h = g(0.04); osc('sine', 60, h); osc('sawtooth', 120, g(0.15, f('lowpass', 600, 1, h))); level = 1; break; }
       case 'steam': { const h = f('highpass', 3500, 0.6, g(0.02)); noise('white', h); level = 1; break; }
+      case 'trickle': {
+        const splash = g(0.14);
+        noise('pink', f('bandpass', 1150, 1.6, splash));
+        noise('white', f('bandpass', 2850, 2.2, g(0.033)));
+        lfo(8.3, 0.055, splash.gain);
+        level = 1; break;
+      }
       default: level = 1;
     }
     out.gain.setTargetAtTime(level, now, 0.3);

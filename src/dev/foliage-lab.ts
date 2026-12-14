@@ -1,9 +1,63 @@
 // Both sides of a cultivation trial, available outside the campaign save at ?level=foliage-lab.
-import { at, cbox, rod, torus, taper } from '../render/models';
+import { at, cbox, cyl, plan, rod, sphere, torus, taper } from '../render/models';
 import { hullMonitor } from '../game/furniture';
 import type { FoliageBedDef } from '../render/foliage';
 import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
+
+function reservoir(b: LevelBuilder, x: number, frozen: boolean) {
+  const z = 5.63, fill = 1.01, depth = frozen ? 0.82 : 0.55, lightX = frozen ? -0.25 : 0.27;
+  const p = (a: number, y: number, c: number): V3 => [x + a, y, z + c];
+  const outline: [number, number][] = [[-0.71, -1.73], [0.66, -1.73], [1.11, -1.30], [1.11, 1.18],
+    [0.76, 1.73], [-0.66, 1.73], [-1.11, 1.26], [-1.11, -1.30]];
+  const paint = frozen ? 'paintTeal' : 'paintCream', id = frozen ? 'offline-reservoir' : 'irrigation-reservoir';
+  b.solid('hullDark', at(plan(outline, fill - depth - 0.016, 0.045), ...p(0, 0, 0)), 'hull');
+  b.waterTank({ id, pos: p(0, fill, 0), depth, outline, frozen, seed: frozen ? 17 : 23, light: [lightX, 1.49, -0.08],
+    lightColor: frozen ? 0xb2d3e2 : 0xffecd1, tint: frozen ? 0x619bab : 0x7abc9a });
+  if (frozen) b.solid('ice', at(plan(outline, 0.12, 0), ...p(0, fill - 0.126, 0)), 'hull');
+  for (let i = 0; i < outline.length; i++) {
+    const [a, c] = outline[i], [d, f] = outline[(i + 1) % outline.length];
+    const dx = d - a, dz = f - c, yaw = Math.atan2(-dz, dx), len = Math.hypot(dx, dz);
+    const edge = (offset: number, y: number) => p((a + d) / 2 + dz / len * offset, y, (c + f) / 2 - dx / len * offset);
+    b.solid(paint, at(cbox(len + 0.10, 0.89, 0.115, 0.028), ...edge(0.066, 0.62), 0, yaw), 'hull');
+    b.geo('steel', at(cbox(len + 0.125, 0.067, 0.15, 0.021), ...edge(0.025, 1.08), 0, yaw));
+    b.geo('hull', at(cbox(len + 0.08, 0.11, 0.125, 0.022), ...edge(0.045, 0.30), 0, yaw));
+    for (const t of [0.29, 0.71]) b.geo('steel', at(cyl(0.019, 0.017, 6), ...p(a + dx * t, 1.12, c + dz * t)));
+  }
+  for (const side of [-1, 1]) for (const rz of [-1.21, 1.21]) {
+    b.geo('steel', rod(p(side * 0.74, 0.31, rz), p(side * 0.93, 0.04, rz), 0.065, 10));
+    b.geo('hull', at(cbox(0.29, 0.093, 0.23, 0.030), ...p(side * 0.93, 0.05, rz)));
+  }
+  // Overhead wet-location light, with a matching reflection on the fill.
+  b.geo('hull', at(cbox(0.40, 0.14, 2.29, 0.055), ...p(lightX, 2.58, -0.08)));
+  b.glow(at(cbox(0.22, 0.030, 2.10, 0.012), ...p(lightX, 2.50, -0.08)), frozen ? 0xb2d3e2 : 0xffecd1, 2.65);
+  b.lamp(p(lightX, 2.45, -0.08), frozen ? 0xa7dfe9 : 0xffe6bd, 12, 5);
+  for (const rz of [-1, 0.84]) b.geo('pipe', rod(p(lightX, 2.61, rz), p(lightX, 5.9, rz), 0.022, 8));
+
+  // Both tanks have the same return head. Only the warm tank is running.
+  const waterHead = p(0.57, 1.74, -0.94);
+  b.geo('pipe', rod(p(0.91, 0.18, -1.75), p(0.91, 1.88, -1.75), 0.082, 14));
+  b.geo('pipe', rod(p(0.91, 1.88, -1.75), p(0.91, 1.88, -0.94), 0.079, 14));
+  b.geo('pipe', rod(p(0.91, 1.88, -0.94), p(0.57, 1.88, -0.94), 0.079, 14));
+  for (const head of [p(0.91, 1.88, -1.75), p(0.91, 1.88, -0.94), p(0.57, 1.88, -0.94)]) {
+    b.geo('pipe', at(sphere(0.079, 14, 8), ...head));
+  }
+  b.geo('steel', rod(p(0.57, 1.88, -0.94), waterHead, 0.085, 15));
+  b.geo('rubber', at(cyl(0.063, 0.023, 14), ...waterHead));
+  b.geo('hazard', at(torus(0.105, 0.016, 8, 24), ...p(0.91, 1.43, -1.75), 0, Math.PI / 2));
+  if (frozen) {
+    for (const [a, c, len] of [[0.60, -0.95, 0.24], [0.53, -0.90, 0.12], [0.62, -1, 0.40]]) {
+      b.geo('ice', at(cyl(0.003, len, 8, 0.024), ...p(a, 1.75 - len / 2, c), 0.06, 0, -0.071));
+    }
+    b.waterFlow({ kind: 'mist', from: p(0.54, 1.10, -0.91), to: p(-1.2, 1.26, 0.51), width: 1.02, tint: 0xabd9e5, phase: 2 });
+  } else {
+    const drip = p(0.08, 1.96, 0.66);
+    b.geo('steel', rod(p(0.08, 2.61, 0.66), drip, 0.032, 10));
+    b.waterFlow({ kind: 'trickle', from: waterHead, to: p(0.49, fill, -0.82), width: 0.045, tank: id });
+    b.waterFlow({ kind: 'drip', from: drip, to: p(0.08, fill, 0.66), width: 0.031, tank: id, period: 1.9, phase: 1.2 });
+    b.waterFlow({ kind: 'mist', from: p(0.42, 1.10, -0.77), to: p(-0.62, 1.35, 0.17), width: 0.84, tint: 0xe4f4c8, opacity: 0.63 });
+  }
+}
 
 function section(b: LevelBuilder, frozen: boolean) {
   const dx = frozen ? 22 : 0, id = frozen ? 'cold-trial' : 'warm-trial', name = frozen ? 'OFFLINE CULTIVATION' : 'LIVING COLLECTION';
@@ -20,7 +74,8 @@ function section(b: LevelBuilder, frozen: boolean) {
     .map(([x, z]): [number, number] => [dx + x, z]), 0, {
     wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: roof,
     panels: ['paintTeal', 'concrete', 'hullDark', 'paintCream'], wainscot: 'hull', trimMat: 'steel',
-    open: [{ at: [dx + op, 1.6], w: 3.1, h: 3.45 }], ribs: 2.65, conduit: true, stains: 15,
+    open: [{ at: [dx + op, 1.6], w: 3.1, h: 3.45 }, { at: [dx + op, 5.03], w: 2.97, h: 2.63, y0: 0.54 }],
+    ribs: 2.65, conduit: true, stains: 15,
   });
   b.floorInset([dx - 1.4, -12.75], [dx + 1.4, 9.95], 0, 'grate');
   b.floorInset([dx - 9.8, 0.17], [dx + 9.8, 2.98], 0, 'deckPaint');
@@ -110,7 +165,8 @@ function section(b: LevelBuilder, frozen: boolean) {
     }
   }
   b.lamp(p(0, 4.8, -11.5), frozen ? 0x9acede : 0xffdeb0, frozen ? 21 : 28, 10);
-  hullMonitor(b, dx + op * 0.96, 2.55, 4.6, op > 0 ? -Math.PI / 2 : Math.PI / 2, 1.05, frozen ? 'OFFLINE' : 'CULTIVATION');
+  hullMonitor(b, dx + op * 0.96, 2.55, -0.99, op > 0 ? -Math.PI / 2 : Math.PI / 2, 1.05, frozen ? 'OFFLINE' : 'CULTIVATION');
+  reservoir(b, dx + op * 0.79, frozen);
 }
 
 export const foliageLab: LevelDef = {
@@ -125,10 +181,18 @@ export const foliageLab: LevelDef = {
     b.box([9.65, 0, -0.3], [12.35, 3.46, 0.04], 'hull');
     b.box([9.65, 0, 3.16], [12.35, 3.46, 3.51], 'hull');
     b.lamp([11, 3.2, 1.6], 0xb0ced8, 4, 5);
+    // A single glazed barrier across the insulated wall, with the cold side on the east.
+    b.box([9.65, 0.39, 3.51], [12.35, 0.57, 6.54], 'paintTeal');
+    b.box([9.65, 3.12, 3.51], [12.35, 3.27, 6.54], 'hullDark');
+    b.box([9.65, 0.54, 6.46], [12.35, 3.2, 6.65], 'hull');
+    for (const z of [3.59, 5.04, 6.47]) b.box([10.90, 0.55, z - 0.027], [11.10, 3.16, z + 0.027], 'steel');
+    b.physics_box([11, 1.85, 5.03], [0.035, 1.29, 1.47]);
+    b.condensation({ pos: [11, 1.85, 4.31], size: [1.43, 2.57], yaw: Math.PI / 2, seed: 6, amount: 0.92 });
+    b.condensation({ pos: [11, 1.85, 5.76], size: [1.43, 2.57], yaw: Math.PI / 2, seed: 9, amount: 0.80, growSeconds: 12 });
   },
   script: (g) => ({
     objective: () => g.zone?.id === 'cold-trial'
-      ? 'Shoot the frost-killed vines. Return to the living collection through the west passage.'
-      : 'Walk through the rice and wheat, then shoot the foliage. The cold trial is through the east passage.',
+      ? 'Inspect the frozen return tank and fogged glass. The west passage leads back to the live collection.'
+      : 'Inspect the irrigation tank by the east passage. Follow the passage to the frozen collection.',
   }),
 };
