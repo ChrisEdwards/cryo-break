@@ -3,7 +3,7 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
 import { fixturePlate } from './fixtures';
-import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
+import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {
   BYPASS, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
@@ -64,9 +64,6 @@ export function buildTrolleyGate(g: Game) {
 
 function installSigns(g: Game) {
   const ink = '#d9ead7', warm = '#f7bd79', teal = '#6dd0b9';
-  fixturePlate(g, [0, FLOOR + 3.57, SPIRE.south + 1.12], 0, 3.36, 0.58, [
-    ['THERMAL OPERATIONS SUSPENDED', 47, warm], ['— HALCYON', 35, ink],
-  ], '#8c4f36');
   fixturePlate(g, [7.77, SERVICE_SILL + 2.48, -97.58], Math.PI / 2, 2.32, 0.42,
     [['FREIGHT RAMP  ↓  DECK 3', 86, ink]], '#518273');
   fixturePlate(g, [TRANSFER_X - 0.65, FLOOR + 3.44, TRANSFER_Z], -Math.PI / 2, 2.7, 0.48,

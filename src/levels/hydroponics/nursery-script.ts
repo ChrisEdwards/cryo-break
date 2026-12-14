@@ -24,7 +24,6 @@ export function nurseryBeats(g: Game) {
   plate(nurseryPoint(2.87, 3.34, 0), WEST, 2.93, 0.50, [
     ['PROPAGATION  /  D3', 77, INK], ['GERMINATION · TRANSFER DECK', 41, TEAL],
   ]);
-  plate(nurseryPoint(8.68, 1.16, -1.56), WEST, 0.91, 0.24, [['COOLANT', 106, TEAL]]);
   plate(nurseryPoint(11.76, 2.62, -3.40), 0, 1.47, 0.32, [
     ['GERMINATION  A–12', 65, INK], ['GROW LIGHTS ISOLATED', 45, AMBER],
   ]);

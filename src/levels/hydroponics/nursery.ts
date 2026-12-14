@@ -55,11 +55,10 @@ export function buildNursery(b: LevelBuilder) {
   growBench(b, 13.36, -5.70, 2.72, 1.47, 417);
   growBench(b, 9.58, 3.72, 3.21, 1.38, 384);
   growBench(b, 13.10, 4.89, 2.33, 1.24, 662);
-  // Plate brackets share the trolley lintel, coolant stand and dead grow-light rigs.
+  // Plate brackets share the trolley lintel and dead grow-light rigs.
   for (const [x, y, z] of [[2.92, 3.48, -1.08], [2.92, 3.48, 1.08], [18.64, 3.79, 1.89], [18.64, 3.79, 4.06]]) {
     b.pipe(p(x, y, z), [NURSERY_X + x, roof(NURSERY_X + x, NURSERY_Z + z), NURSERY_Z + z], 0.037, 'steel');
   }
-  b.geo('gunmetal', rod(p(8.74, 0.02, -1.56), p(8.74, 1.27, -1.56), 0.053, 8));
   for (const x of [11.31, 12.18]) b.geo('steel', rod(p(x, 2.41, -3.42), p(x, 2.71, -3.42), 0.024, 8));
   buildReturnHeader(b);
   for (const can of NURSERY_COOLANT) coolantStand(b, can);
