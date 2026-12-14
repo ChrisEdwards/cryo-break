@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "playtest": "node scripts/playtest.ts"
+    "playtest": "node scripts/playtest.ts",
+    "listen": "node scripts/listen.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

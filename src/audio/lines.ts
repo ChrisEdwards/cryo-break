@@ -45,7 +45,7 @@ function literals(expr: string): string[] {
 
 /**
  * Every spoken line in a source file: `say('spark' | 'halcyon' | 'player', <text>, <opts>)` calls (any receiver), all literal
- * branches of the text, and each `instead: { who?, text }` fallback line.
+ * branches of the text, each `instead: { who?, text }` fallback, and every `{ who, text }` entry.
  */
 export function extractLines(src: string): VoiceLine[] {
   const out: VoiceLine[] = [];
@@ -58,15 +58,24 @@ export function extractLines(src: string): VoiceLine[] {
     const inst = /instead:\s*\{\s*(?:who:\s*'(spark|halcyon|player)'\s*,\s*)?text:\s*(['"])((?:\\.|(?!\2).)*)\2/.exec(opts);
     if (inst) out.push({ who: (inst[1] as Who) ?? who, text: readString(inst[2] + inst[3] + inst[2], 0)[0], urgent: false });
   }
-  const guided = /\bguided\(/g;
-  for (let m; (m = guided.exec(src));) {
-    const [, lines = ''] = callArgs(src, guided.lastIndex);
-    const entry = /\{\s*who:\s*'(spark|halcyon|player)'\s*,\s*text:\s*(['"])/g;
-    for (let l; (l = entry.exec(lines));) {
-      const [value, end] = readString(lines, entry.lastIndex - 1);
-      out.push({ who: l[1] as Who, text: value, urgent: false });
-      entry.lastIndex = end;
-    }
+  // lines written as data ({ who, text }): guided moments, and pools picked from at run time (reinforce.ts).
+  // `instead:` objects are taken with their say() call above
+  const entry = /(?<!instead:\s*)\{\s*who:\s*'(spark|halcyon|player)'\s*,\s*text:\s*(['"])/g;
+  for (let l; (l = entry.exec(src));) {
+    const [value, end] = readString(src, entry.lastIndex - 1);
+    out.push({ who: l[1] as Who, text: value, urgent: false });
+    entry.lastIndex = end;
+  }
+  return out;
+}
+
+/** the text argument of each say() call that holds no string: its line is only found if it is written as { who, text } */
+export function unreadableSays(src: string): string[] {
+  const out: string[] = [];
+  const re = /\bsay\(\s*(['"])(spark|halcyon|player)\1\s*,/g;
+  while (re.exec(src)) {
+    const text = callArgs(src, re.lastIndex)[0] ?? '';
+    if (!literals(text).length) out.push(text.trim());
   }
   return out;
 }

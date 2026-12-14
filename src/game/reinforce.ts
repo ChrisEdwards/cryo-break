@@ -232,14 +232,16 @@ function fits(p: PortStatus, units: readonly string[]) {
 // Decision 144 / level-2-todo 4.b: the first squad always gets the locked line; then a rotation that never says the
 // same line twice in a row, and the two "rising" lines only while the heat really is climbing (trendK).
 
-export const SQUAD_LINE_FIRST = 'You are running hot, Engineer. I am sending help.';
-export const SQUAD_LINES: readonly { text: string; rising?: boolean }[] = [
-  { text: 'Please cool down, Engineer. I would rather send units than lose sleepers.' },
-  { text: 'Every degree you add is a risk to fourteen hundred people. More units are coming.' },
-  { text: 'That heat is a signal. I am sending units before something else answers it.' },
-  { text: 'Your temperature is rising, Engineer. So is my response.', rising: true },
-  { text: 'You leave me no gentler treatment. More units are coming.' },
-  { text: 'Hull temperature climbing. Units dispatched.', rising: true },
+// written as { who, text } so the voice script and the clip test find them (src/audio/lines.ts)
+const FIRST = { who: 'halcyon', text: 'You are running hot, Engineer. I am sending help.' };
+export const SQUAD_LINE_FIRST = FIRST.text;
+export const SQUAD_LINES: readonly { who: 'halcyon'; text: string; rising?: boolean }[] = [
+  { who: 'halcyon', text: 'Please cool down, Engineer. I would rather send units than lose sleepers.' },
+  { who: 'halcyon', text: 'Every degree you add is a risk to fourteen hundred people. More units are coming.' },
+  { who: 'halcyon', text: 'That heat is a signal. I am sending units before something else answers it.' },
+  { who: 'halcyon', text: 'Your temperature is rising, Engineer. So is my response.', rising: true },
+  { who: 'halcyon', text: 'You leave me no gentler treatment. More units are coming.' },
+  { who: 'halcyon', text: 'Hull temperature climbing. Units dispatched.', rising: true },
 ];
 
 /** a shuffle bag: every line is heard before any repeats, and never the same line twice in a row */

@@ -15,3 +15,5 @@ sfx-previews
 
 # playtest screenshots (scripts/playtest.ts)
 playtest-out
+# listening page (scripts/listen.ts)
+sound-previews
