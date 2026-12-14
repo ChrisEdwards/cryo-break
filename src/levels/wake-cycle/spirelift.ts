@@ -2,8 +2,8 @@
 // The farewell plays over a moving car. The actual stop belongs to the next story level.
 import * as THREE from 'three';
 import { Kit } from '../../render/models';
-import { hangingSpireRopes, spireLandingLabel, SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
-import { LiftCar, CAR_HALF, GATE_UP, ROPE_HITCH, ROPE_OFFSETS, blk } from '../shared/liftcar';
+import { hangingSpireRopes, makeSpireCar, spireLandingLabel, SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
+import { type LiftCar, CAR_HALF, GATE_UP, ROPE_HITCH, ROPE_OFFSETS, blk } from '../shared/liftcar';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 
@@ -45,7 +45,7 @@ export class SpireLift {
 
   constructor(private g: Game) {
     const { mats: M, scene } = g;
-    this.lc = new LiftCar(g, SPIRE.x, SPIRE.y0, SPIRE.z, 0, { serviceRoof: true });
+    this.lc = makeSpireCar(g, SPIRE.y0, true);
 
     // The counterweight drops in the recess behind the cage.
     const ck = new Kit();

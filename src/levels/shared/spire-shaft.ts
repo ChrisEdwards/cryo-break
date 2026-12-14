@@ -3,7 +3,8 @@ import { at, cbox, cyl } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import { frostify } from '../../render/materials';
 import { WALL_T, type LevelBuilder } from '../../game/level';
-import { plateTexture, ROPE_HITCH, ROPE_OFFSETS } from './liftcar';
+import type { Game } from '../../game/game';
+import { LiftCar, plateTexture, ROPE_HITCH, ROPE_OFFSETS } from './liftcar';
 
 /** The Deck 2 loading sill and the single landing above it. */
 export const SPIRE = {
@@ -14,6 +15,11 @@ export const SPIRE = {
 export const SHAFT_ROPE_TOP = SPIRE.top - 1.1;
 export const SERVICE_SILL = 19.25;
 export const SERVICE_RECESS = [-104.46, -102] as const;
+
+/** Wake Cycle and Hydroponics see the same car at different points along the same well. */
+export function makeSpireCar(g: Game, y: number, gateUp: boolean) {
+  return new LiftCar(g, SPIRE.x, y, SPIRE.z, 0, { serviceRoof: true, gateUp });
+}
 
 /** Original lift well dimensions, guides and Deck 3 shutter, shared across the campaign handoff. */
 export function buildSpireShaft(b: LevelBuilder, carRoof?: number) {

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
 import type { LevelScript } from '../types';
-import { HATCH_X, HATCH_Z, LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
-import { hangingSpireRopes, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
+import { HATCH_X, HATCH_Z, type LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
+import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
 import { CAR_ROOF, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
 
 const UNLATCH_AT = 0.8;
@@ -17,7 +17,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z - 0.68);
   return {
     init() {
-      car = new LiftCar(g, SPIRE.x, STRANDED_Y, SPIRE.z, 0, { gateUp: false, serviceRoof: true });
+      car = makeSpireCar(g, STRANDED_Y, false);
       car.drawScreen({
         deck: SPIRE.deck, state: 'BRAKE SET', ascending: false, arrived: false, active: true,
         gate: 'LOCKED', brake: 'SET', speed: 0, chevrons: null, pos01: (STRANDED_Y - SPIRE.y0) / (SPIRE.landing - SPIRE.y0),

@@ -238,9 +238,6 @@ export class LiftCar {
     // Stringers below the rung plane leave the opening over the climber's shoulders.
     k.add(M.hullDark, blk(HATCH_LEFT + 0.04, 0.07, HATCH_Z + 0.15, HATCH_RIGHT - 0.04, y0, HATCH_Z + 0.26, 0.043));
     k.add(M.steel, blk(HATCH_LEFT + 0.13, 0.22, HATCH_Z + 0.124, HATCH_RIGHT - 0.13, y0 - 0.11, HATCH_Z + 0.15, 0.012));
-    k.add(M.hullDark, blk(-0.54, 1.91, HATCH_Z + 0.15, 0.56, 2.24, HATCH_Z + 0.24, 0.032));
-    k.add(M.hullDark, boxUV(rod([-0.44, 2.18, HATCH_Z + 0.20], [-0.44, y0, HATCH_Z + 0.20], 0.038)),
-      boxUV(rod([0.47, 2.18, HATCH_Z + 0.20], [0.47, y0, HATCH_Z + 0.20], 0.038)));
     for (const mesh of k.into(this.car)) mesh.castShadow = mesh.receiveShadow = true;
 
     const lid = new Kit(), w = HATCH_RIGHT - HATCH_LEFT, d = HATCH_Z - HATCH_BACK;
@@ -260,12 +257,6 @@ export class LiftCar {
     for (const mesh of lid.into(this.hatch)) mesh.castShadow = mesh.receiveShadow = true;
     this.hatchCollider = this.solid(HATCH_LEFT + 0.012, ROOF_Y - 0.155, HATCH_BACK + 0.012,
       HATCH_RIGHT - 0.012, ROOF_Y, HATCH_Z - 0.012);
-
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.23), new THREE.MeshBasicMaterial({
-      map: plateTexture([['←  ROOF ESCAPE', 61, '#ffcd83']], 512, 118, '#23190f', '#a36b32'),
-    }));
-    label.position.set(0.01, 2.075, HATCH_Z + 0.147); label.rotation.y = Math.PI;
-    this.car.add(label);
   }
 
   /** Mount the climbing volume after the car has stopped. The rungs always ride with the car. */
