@@ -1,6 +1,6 @@
 import { at, cbox, cyl, rod } from '../../render/models';
 import type { LevelBuilder } from '../../game/level';
-import { CAR_PANES, CAR_PANE_SIZE, HATCH_X } from '../shared/liftcar';
+import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
 import { buildSpireShaft, SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import { CAR_ROOF, LIFT_START_YAW, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
 
@@ -9,14 +9,14 @@ const AMBER = 0xffae65;
 
 export function buildHydroponics(b: LevelBuilder) {
   const { data: d } = b;
-  d.start = [SPIRE.x + HATCH_X, STRANDED_Y, SPIRE.z - 0.62];
+  d.start = [SPIRE.x + HATCH_X, STRANDED_Y, SPIRE.z + HATCH_Z + 1.36];
   d.startYaw = LIFT_START_YAW;
   d.zones.push({
     id: 'spire-shaft', name: 'SPIRE LIFT', min: [-3.51, SPIRE.y0 - 0.5, -109.41], max: [SERVICE_DOOR_X + 0.30, SPIRE.top + 0.5, -101.5],
     checkpoint: d.start, yaw: LIFT_START_YAW, quiet: true, sees: [`spire-access@${SERVICE_DOOR}`],
     reverb: 'hall', fog: 0x14232e, fogDensity: 0.034, sky: 0x91b9d7, ground: 0x20282d, exposure: 1.08, amb: 0.26, cold: 0.94,
   }, {
-    id: 'spire-access', name: 'HYDROPONICS MAINTENANCE', min: [SERVICE_DOOR_X + 0.30, SERVICE_SILL - 0.3, -104.95], max: [10.3, 23, -101.52],
+    id: 'spire-access', name: 'HYDROPONICS', min: [SERVICE_DOOR_X + 0.30, SERVICE_SILL - 0.3, -104.95], max: [10.3, 23, -101.52],
     checkpoint: [6.65, SERVICE_SILL, SERVICE_CENTRE_Z], yaw: SERVICE_YAW, sees: [`spire-shaft@${SERVICE_DOOR}`],
     reverb: 'corridor', fog: 0x18252a, fogDensity: 0.021, sky: 0x97cdd2, ground: 0x293432, exposure: 1.11, amb: 0.40, cold: 0.80,
   });

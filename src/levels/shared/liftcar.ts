@@ -13,8 +13,8 @@ export const GATE_W = 3.2, GATE_H = 2.2, GATE_UP = 2.35;
 export const ROPE_HITCH = 5.1;
 export const ROPE_OFFSETS = [[-0.18, -0.06], [-0.06, 0.06], [0.06, -0.06], [0.18, 0.06]] as const;
 export const ROOF_Y = 2.64;
-export const HATCH_X = 1.22, HATCH_Z = 1.32;
-const HATCH_LEFT = 0.53, HATCH_RIGHT = 1.91, HATCH_BACK = 0.05;
+export const HATCH_X = -1.66, HATCH_Z = -1.53;
+const HATCH_LEFT = HATCH_X - 0.70, HATCH_RIGHT = HATCH_X + 0.70, HATCH_FRONT = HATCH_Z + 1.36;
 const HATCH_ANGLE = Math.PI * 0.60;
 const GATE_Z = CAR_HALF + 0.02;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -148,7 +148,11 @@ export class LiftCar {
     this.screen = { ctx: sc.getContext('2d')!, tex: stex, last: '' };
     // capacity plate on the back wall
     const cap = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.34), new THREE.MeshStandardMaterial({ map: plateTexture([['SPIRE LIFT  ·  CAR 1', 46, '#e8b030'], ['RATED LOAD 6 000 KG  ·  NO RIDERS ON CAR TOP', 26, '#b8c0c8']]), roughness: 0.6, metalness: 0.3 }));
-    cap.position.set(-0.9, 1.75, -HALF + 0.04);
+    if (o.serviceRoof) {
+      // The plate sits within the right rear bay and proud of the window frame.
+      k.add(M.hullDark, blk(0.60, 1.55, -2.48, 1.78, 1.95, -2.414, 0.015));
+      cap.position.set(1.19, 1.75, -2.409);
+    } else cap.position.set(-0.9, 1.75, -HALF + 0.04);
     this.car.add(ped, cap);
     k.into(this.car);
     for (const m of this.car.children) if (m instanceof THREE.Mesh) { m.castShadow = true; m.receiveShadow = true; }
@@ -192,19 +196,23 @@ export class LiftCar {
       k.add(M.hull, blk(x0, y0, z0, x1, ROOF_Y, z1, 0.018));
       this.solid(x0, y0, z0, x1, ROOF_Y, z1);
     };
-    slab(-CAR_HALF, -CAR_HALF, CAR_HALF, HATCH_BACK);
-    slab(-CAR_HALF, HATCH_BACK, HATCH_LEFT, HATCH_Z);
-    slab(HATCH_RIGHT, HATCH_BACK, CAR_HALF, HATCH_Z);
-    slab(-CAR_HALF, HATCH_Z, CAR_HALF, front);
+    slab(-CAR_HALF, -CAR_HALF, CAR_HALF, HATCH_Z);
+    slab(-CAR_HALF, HATCH_Z, HATCH_LEFT, HATCH_FRONT);
+    slab(HATCH_RIGHT, HATCH_Z, CAR_HALF, HATCH_FRONT);
+    slab(-CAR_HALF, HATCH_FRONT, CAR_HALF, front);
     // Ceiling stiffeners outside the hatch bore. The gate still parks alongside the front roof edge.
-    for (const z of [-2.12, -1.16, -0.18, 2.13]) k.add(M.hullDark, blk(-2.41, y0 - 0.065, z - 0.07, 2.41, y0, z + 0.07, 0.02));
-    for (const x of [-1.61, -0.54]) k.add(M.grate, blk(x - 0.38, ROOF_Y + 0.004, -2.36, x + 0.38, ROOF_Y + 0.013, 2.31, 0.003));
+    for (const z of [-2.12, -1.16, -0.18, 2.13]) {
+      const x = z + 0.07 > HATCH_Z && z - 0.07 < HATCH_FRONT ? HATCH_RIGHT : -2.41;
+      k.add(M.hullDark, blk(x, y0 - 0.065, z - 0.07, 2.41, y0, z + 0.07, 0.02));
+    }
+    for (const x of [-0.48, 0.58]) k.add(M.grate, blk(x - 0.38, ROOF_Y + 0.004, -2.36, x + 0.38, ROOF_Y + 0.013, 2.31, 0.003));
+    k.add(M.grate, blk(-2.42, ROOF_Y + 0.004, -2.43, -0.92, ROOF_Y + 0.013, -1.66, 0.003));
     this.solid(-2.60, 4.60, -0.20, 2.60, 4.95, 0.20);
     for (const [x0, z0, x1, z1] of [
-      [HATCH_LEFT - 0.09, HATCH_BACK - 0.09, HATCH_RIGHT + 0.09, HATCH_BACK],
-      [HATCH_LEFT - 0.09, HATCH_Z, HATCH_RIGHT + 0.09, HATCH_Z + 0.09],
-      [HATCH_LEFT - 0.09, HATCH_BACK, HATCH_LEFT, HATCH_Z],
-      [HATCH_RIGHT, HATCH_BACK, HATCH_RIGHT + 0.09, HATCH_Z],
+      [HATCH_LEFT - 0.09, HATCH_Z - 0.09, HATCH_RIGHT + 0.09, HATCH_Z],
+      [HATCH_LEFT - 0.09, HATCH_FRONT, HATCH_RIGHT + 0.09, HATCH_FRONT + 0.09],
+      [HATCH_LEFT - 0.09, HATCH_Z, HATCH_LEFT, HATCH_FRONT],
+      [HATCH_RIGHT, HATCH_Z, HATCH_RIGHT + 0.09, HATCH_FRONT],
     ]) k.add(M.hazard, blk(x0, y0 - 0.026, z0, x1, y0 - 0.002, z1, 0.006),
       blk(x0, ROOF_Y + 0.002, z0, x1, ROOF_Y + 0.015, z1, 0.004));
 
@@ -234,15 +242,18 @@ export class LiftCar {
     }
     this.solid(-CAR_HALF, 0, -2.515, CAR_HALF, ROOF_Y, -2.445);
     this.gateCollider = this.solid(-GATE_W / 2, this.gate.position.y, GATE_Z - 0.035, GATE_W / 2, this.gate.position.y + GATE_H, GATE_Z + 0.035);
-    ladderGeometry(ROOF_Y, false, (mat, geo) => k.add(M[mat], geo.rotateY(Math.PI).translate(HATCH_X, 0, HATCH_Z)));
-    // Stringers below the rung plane leave the opening over the climber's shoulders.
-    k.add(M.hullDark, blk(HATCH_LEFT + 0.04, 0.07, HATCH_Z + 0.15, HATCH_RIGHT - 0.04, y0, HATCH_Z + 0.26, 0.043));
-    k.add(M.steel, blk(HATCH_LEFT + 0.13, 0.22, HATCH_Z + 0.124, HATCH_RIGHT - 0.13, y0 - 0.11, HATCH_Z + 0.15, 0.012));
+    // Mount the rungs to the rear corner service bulkhead. The roof above it supports the step off the ladder.
+    const bulkhead = HATCH_Z - 0.14, inside = HATCH_RIGHT + 0.035;
+    k.add(M.hullDark, blk(-2.45, 0.035, -2.44, inside, y0, bulkhead - 0.026, 0.042));
+    k.add(M.hull, blk(HATCH_LEFT + 0.07, 0.18, bulkhead - 0.026, inside - 0.09, y0 - 0.11, bulkhead, 0.019));
+    k.add(M.steel, blk(-2.45, 0.035, bulkhead - 0.045, inside, 0.14, bulkhead + 0.01, 0.012));
+    this.solid(-2.45, 0, -2.445, inside, y0, bulkhead);
+    ladderGeometry(ROOF_Y, false, (mat, geo) => k.add(M[mat], geo.translate(HATCH_X, 0, HATCH_Z)));
     for (const mesh of k.into(this.car)) mesh.castShadow = mesh.receiveShadow = true;
 
-    const lid = new Kit(), w = HATCH_RIGHT - HATCH_LEFT, d = HATCH_Z - HATCH_BACK;
+    const lid = new Kit(), w = HATCH_RIGHT - HATCH_LEFT, d = HATCH_FRONT - HATCH_Z;
     this.hatch = new THREE.Group();
-    this.hatch.position.set(HATCH_LEFT, ROOF_Y - 0.08, HATCH_BACK);
+    this.hatch.position.set(HATCH_LEFT, ROOF_Y - 0.08, HATCH_Z);
     this.car.add(this.hatch);
     lid.add(M.steel, blk(0.016, -0.075, 0.018, 0.092, 0.08, d - 0.018),
       blk(w - 0.09, -0.075, 0.018, w - 0.016, 0.08, d - 0.018),
@@ -255,13 +266,13 @@ export class LiftCar {
     this.hatchLatch = new THREE.MeshStandardMaterial({ color: 0x36120a, emissive: 0xff5c1c, emissiveIntensity: 2 });
     lid.add(this.hatchLatch, blk(w - 0.19, -0.131, 0.62, w - 0.107, -0.124, 0.665, 0.003));
     for (const mesh of lid.into(this.hatch)) mesh.castShadow = mesh.receiveShadow = true;
-    this.hatchCollider = this.solid(HATCH_LEFT + 0.012, ROOF_Y - 0.155, HATCH_BACK + 0.012,
-      HATCH_RIGHT - 0.012, ROOF_Y, HATCH_Z - 0.012);
+    this.hatchCollider = this.solid(HATCH_LEFT + 0.012, ROOF_Y - 0.155, HATCH_Z + 0.012,
+      HATCH_RIGHT - 0.012, ROOF_Y, HATCH_FRONT - 0.012);
   }
 
   /** Mount the climbing volume after the car has stopped. The rungs always ride with the car. */
   serviceLadder() {
-    return makeLadder(this.local(HATCH_X, 0, HATCH_Z).toArray(), this.local(HATCH_X, ROOF_Y, HATCH_Z).toArray(), this.yaw + Math.PI);
+    return makeLadder(this.local(HATCH_X, 0, HATCH_Z).toArray(), this.local(HATCH_X, ROOF_Y, HATCH_Z).toArray(), this.yaw);
   }
 
   setHatch(progress: number) {
@@ -269,7 +280,7 @@ export class LiftCar {
     const angle = HATCH_ANGLE * THREE.MathUtils.clamp(progress, 0, 1);
     this.hatch.rotation.z = angle;
     const rotation = new THREE.Quaternion().setFromAxisAngle(Z_AXIS, angle);
-    const center = new THREE.Vector3((HATCH_RIGHT - HATCH_LEFT) / 2, 0.0025, (HATCH_Z - HATCH_BACK) / 2);
+    const center = new THREE.Vector3((HATCH_RIGHT - HATCH_LEFT) / 2, 0.0025, (HATCH_FRONT - HATCH_Z) / 2);
     this.hatchCollider.setTranslationWrtParent(center.applyQuaternion(rotation).add(this.hatch.position));
     this.hatchCollider.setRotationWrtParent(rotation);
     this.hatchLatch.emissive.setHex(progress > 0 ? 0x80ffaa : 0xff5c1c);

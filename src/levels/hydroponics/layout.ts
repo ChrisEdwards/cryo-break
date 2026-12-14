@@ -8,4 +8,4 @@ export const SERVICE_CENTRE_Z = (SERVICE_RECESS[0] + SERVICE_RECESS[1]) / 2;
 export const SERVICE_DOOR_X = 5.3;
 export const SERVICE_DOOR = 'spire-maintenance';
 export const SERVICE_YAW = -Math.PI / 2;
-export const LIFT_START_YAW = Math.PI;
+export const LIFT_START_YAW = 0;

@@ -47,13 +47,14 @@ describe('Spire Lift service roof', () => {
     car.place(STRANDED_Y + 1);
     physics.step();
     expect(gate()).toBeNull();
+    expect(physics.traversalClear(car.local(0, 0.024, 2.1), car.local(0, 0.024, -2.0))).toBe(true);
     expect(physics.ray(car.local(-1.1, 1.55, 0.6), south, 2, Q_WORLD)?.dist).toBeCloseTo(1.345, 2);
     expect(physics.ray(car.local(-1.1, 1.55, 0.6), up, 2, Q_WORLD)?.point.y).toBeCloseTo(car.y + ROOF_Y - 0.18);
   });
 
   it('blocks the closed hatch and clears the full ascent lane as the lid swings away', () => {
     const car = makeCar();
-    const feet = car.local(HATCH_X, 0.024, HATCH_Z - 0.58);
+    const feet = car.local(HATCH_X, 0.024, HATCH_Z + 0.58);
     const top = feet.clone().setY(CAR_ROOF + 0.024);
     physics.step();
     expect(physics.traversalClear(feet, top)).toBe(false);
@@ -82,10 +83,12 @@ describe('Hydroponics shaft route', () => {
     };
 
     // Start off centre and let the controller align as it climbs.
-    const roof = car.local(HATCH_X + 0.36, 0.024, HATCH_Z - 0.86);
+    const roof = car.local(HATCH_X + 0.36, 0.024, HATCH_Z + 0.86);
     climbRun(roofLadder, roof);
+    const aftWalk = car.local(0.12, ROOF_Y + 0.024, HATCH_Z - 0.67);
     const next = vec(SHAFT_RUNG_X - 0.83, CAR_ROOF + 0.024, SHAFT_RUNG_Z + 0.19);
-    expect(physics.traversalClear(roof, next)).toBe(true);
+    expect(physics.traversalClear(roof, aftWalk)).toBe(true);
+    expect(physics.traversalClear(aftWalk, next)).toBe(true);
     climbRun(shaftLadder, next);
     expect(physics.traversalClear(next, vec(SERVICE_DOOR_X + 1, next.y, SERVICE_CENTRE_Z))).toBe(true);
     expect(physics.ray(vec(SERVICE_DOOR_X + 1, SERVICE_SILL + 0.1, SERVICE_CENTRE_Z), up.clone().negate(), 0.3, Q_WORLD)?.point.y).toBeCloseTo(SERVICE_SILL, 2);
@@ -98,8 +101,9 @@ describe('Hydroponics shaft route', () => {
     expect(next.y).toBeCloseTo(CAR_ROOF + 0.024, 2);
     expect(physics.ray(next, up.clone().negate(), 0.15, Q_WORLD)?.point.y).toBeCloseTo(CAR_ROOF, 2);
 
-    const hatchLip = car.local(HATCH_X - 0.18, ROOF_Y + 0.024, HATCH_Z + 0.56);
-    expect(physics.traversalClear(next, hatchLip)).toBe(true);
+    const hatchLip = car.local(HATCH_X + 0.18, ROOF_Y + 0.024, HATCH_Z - 0.56);
+    expect(physics.traversalClear(next, aftWalk)).toBe(true);
+    expect(physics.traversalClear(aftWalk, hatchLip)).toBe(true);
     climb.reset();
     climb.grab(physics, [roofLadder], hatchLip, roofLadder.out, true);
     expect(climb.active).toBe(true);
