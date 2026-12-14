@@ -5,7 +5,8 @@ import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
-import { CAR_ROOF, GATE_X, LOBBY_FLOOR, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { CAR_ROOF, GATE_X, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { NURSERY, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from '../src/levels/hydroponics/nursery';
 import { buildTrolleyGate } from '../src/levels/hydroponics/quarantine-script';
 import { GATE_UP, HATCH_X, HATCH_Z, LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { SERVICE_SILL, SPIRE } from '../src/levels/shared/spire-shaft';
@@ -138,5 +139,48 @@ describe('quarantine transfer route', () => {
     // The open leaf has a real collision volume along the side of the intake.
     expect(physics.ray(vec(28.45, LOBBY_FLOOR + 0.8, -90.5), south.clone().negate(), 1.35, Q_WORLD)?.point.z)
       .toBeCloseTo(-91.69, 2);
+  });
+});
+
+describe('propagation nursery connection', () => {
+  it('joins the intake and nursery floors with supported, clear paths off centre', () => {
+    const builder = new LevelBuilder(physics);
+    buildHydroponics(builder);
+    physics.step();
+    const entry = builder.data.doors.find((door) => door.id === NURSERY_HATCH);
+    expect(entry?.openOn).toBe(NURSERY_RELEASE);
+    const room = builder.data.zones.find((z) => z.id === NURSERY)!;
+    expect(room.sees).toContain(`nursery-intake@${NURSERY_HATCH}`);
+    expect(builder.data.zones.find((z) => z.id === 'nursery-intake')?.sees).toContain(`${NURSERY}@${NURSERY_HATCH}`);
+    const down = up.clone().negate();
+    for (const offset of [-0.8, 0, 0.8]) {
+      const z = NURSERY_Z + offset;
+      const threshold = [vec(NURSERY_X - 1, NURSERY_SILL + 0.042, z), vec(NURSERY_X + 1.56, NURSERY_SILL + 0.042, z)] as const;
+      const ramps = [
+        [vec(...nurseryPoint(2.09, 0.72 + 0.074, offset)), vec(...nurseryPoint(5.97, 0.074, offset))],
+        [vec(...nurseryPoint(14.48, 0.074, 2.98 + offset)), vec(...nurseryPoint(17.86, 0.58 + 0.074, 2.98 + offset))],
+      ] as const;
+      for (const [a, b] of [threshold, ...ramps]) {
+        expect(physics.traversalClear(a, b)).toBe(true);
+        expect(physics.traversalClear(b, a)).toBe(true);
+        expect(physics.ray(a, down, 0.14, Q_WORLD)).not.toBeNull();
+        expect(physics.ray(b, down, 0.14, Q_WORLD)).not.toBeNull();
+      }
+    }
+  });
+
+  it('shows the first coolant stand and crawler from the loading landing', () => {
+    const builder = new LevelBuilder(physics);
+    buildHydroponics(builder);
+    physics.step();
+    const first = vec(...NURSERY_COOLANT[0]!).addScaledVector(up, 0.60);
+    const crawler = vec(...NURSERY_CRAWLERS[0]!).addScaledVector(up, 0.36);
+    const eye = vec(...nurseryPoint(1.45, 2.36, 0));
+    const wrenchApproach = vec(...nurseryPoint(6.8, 1.62, -0.50));
+    expect(physics.los(eye, first)).toBe(true);
+    expect(physics.los(eye, crawler)).toBe(true);
+    expect(physics.los(wrenchApproach, first)).toBe(true);
+    expect(wrenchApproach.distanceTo(first)).toBeLessThan(2.3);
+    expect(crawler.distanceTo(first)).toBeLessThan(3.2);
   });
 });

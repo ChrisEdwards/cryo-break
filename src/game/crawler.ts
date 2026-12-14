@@ -29,6 +29,10 @@ export class Crawler extends Enemy {
   /** in a port's berth: legs flex and the magazine glows as the warning runs */
   idle(dt: number) { this.gait(dt, this.readiness * 2.5, 0.35 * this.readiness); this.rig.magMat.emissiveIntensity = this.readiness * 2.5; }
   stride(dt: number, speed: number) { this.gait(dt, speed * 1.6, 0); if (Math.random() < dt * 3) audio.play('crawler_skitter', { pos: this.pos, volume: 0.5 }); }
+  onWarp() {
+    this.mode = 'skitter'; this.mt = 0; this.air = false; this.cooldown = 1;
+    this.stuck = 0; this.root.rotation.x = 0; this.releaseToken();
+  }
   applyFrost(amount: number) { super.applyFrost(amount * 1.6); }
   onFreeze() { this.mode = 'skitter'; this.rig.magMat.emissiveIntensity = 0; this.unlatch(); }
   onRelease() { this.vel.set(rnd(-1, 1), 0, rnd(-1, 1)); this.air = true; this.root.rotation.z = 0; audio.play('impact_metal', { pos: this.chest, pitch: 1.8, volume: 0.6 }); this.g.fx.sparkBurst(this.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 16, 0xffd8a0, 4); }

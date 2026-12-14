@@ -3,6 +3,7 @@ import type { LevelBuilder } from '../../game/level';
 import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
 import { buildSpireShaft, SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import { CAR_ROOF, LIFT_START_YAW, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
+import { buildNursery } from './nursery';
 import { buildQuarantine } from './quarantine';
 
 const ICE_LIGHT = 0x9ce8ff;
@@ -98,4 +99,5 @@ export function buildHydroponics(b: LevelBuilder) {
     b.lamp([x, 21.48, z], ICE_LIGHT, 19, 7);
   }
   buildQuarantine(b);
+  buildNursery(b);
 }

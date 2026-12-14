@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
-import { plateTexture } from '../shared/liftcar';
+import { fixturePlate } from './fixtures';
 import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {
@@ -63,33 +63,23 @@ export function buildTrolleyGate(g: Game) {
 }
 
 function installSigns(g: Game) {
-  function plate(pos: [number, number, number], yaw: number, w: number, h: number, lines: [string, number, string][], edge: string) {
-    const backing = new THREE.Mesh(cbox(w + 0.06, h + 0.06, 0.085, 0.026), g.mats.gunmetal);
-    const print = plateTexture(lines, 960, Math.round(960 / w * h), '#172524', edge);
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
-      map: print, emissiveMap: print, emissive: 0xcfe5d9, emissiveIntensity: 0.46, roughness: 0.72,
-    }));
-    label.position.z = 0.046;
-    backing.position.set(...pos); backing.rotation.y = yaw; backing.add(label);
-    g.scene.add(backing);
-  }
   const ink = '#d9ead7', warm = '#f7bd79', teal = '#6dd0b9';
-  plate([0, FLOOR + 3.57, SPIRE.south + 1.12], 0, 3.36, 0.58, [
+  fixturePlate(g, [0, FLOOR + 3.57, SPIRE.south + 1.12], 0, 3.36, 0.58, [
     ['THERMAL OPERATIONS SUSPENDED', 47, warm], ['— HALCYON', 35, ink],
   ], '#8c4f36');
-  plate([7.77, SERVICE_SILL + 2.48, -97.58], Math.PI / 2, 2.32, 0.42,
+  fixturePlate(g, [7.77, SERVICE_SILL + 2.48, -97.58], Math.PI / 2, 2.32, 0.42,
     [['FREIGHT RAMP  ↓  DECK 3', 86, ink]], '#518273');
-  plate([TRANSFER_X - 0.65, FLOOR + 3.44, TRANSFER_Z], -Math.PI / 2, 2.7, 0.48,
+  fixturePlate(g, [TRANSFER_X - 0.65, FLOOR + 3.44, TRANSFER_Z], -Math.PI / 2, 2.7, 0.48,
     [['PLANT TRANSFER', 80, ink], ['QUARANTINE', 49, teal]], '#518273');
-  plate([RACK[0], FLOOR + 2.38, RACK[2] - 0.025], Math.PI, 1.92, 0.26,
+  fixturePlate(g, [RACK[0], FLOOR + 2.38, RACK[2] - 0.025], Math.PI, 1.92, 0.26,
     [['QUARANTINE SECURITY', 61, warm]], '#8d6943');
-  plate([20.21, FLOOR + 2.58, -94.493], 0, 2.16, 0.28,
+  fixturePlate(g, [20.21, FLOOR + 2.58, -94.493], 0, 2.16, 0.28,
     [['TRAY INSPECTION  /  PASS-THROUGH', 61, ink]], '#518273');
-  plate([GATE_X - 0.66, FLOOR + 2.94, -90.27], -Math.PI / 2, 2.46, 0.31,
+  fixturePlate(g, [GATE_X - 0.66, FLOOR + 2.94, -90.27], -Math.PI / 2, 2.46, 0.31,
     [['PROPAGATION  →', 70, ink]], '#518273');
-  plate([LEVER_POS[0] - 0.16, FLOOR + 1.91, LEVER_POS[2] + 0.042], -1.16, 0.76, 0.21,
+  fixturePlate(g, [LEVER_POS[0] - 0.16, FLOOR + 1.91, LEVER_POS[2] + 0.042], -1.16, 0.76, 0.21,
     [['MANUAL RELEASE', 92, warm]], '#ac7341');
-  plate([NURSERY_X - 0.65, NURSERY_SILL + 3.52, NURSERY_Z], -Math.PI / 2, 2.63, 0.43,
+  fixturePlate(g, [NURSERY_X - 0.65, NURSERY_SILL + 3.52, NURSERY_Z], -Math.PI / 2, 2.63, 0.43,
     [['PROPAGATION NURSERY', 67, ink], ['ISOLATION SHUTTER', 41, teal]], '#518273');
 }
 

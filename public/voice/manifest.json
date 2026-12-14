@@ -341,6 +341,18 @@
    "text": "Fair warning — it runs hot. Big bang, big heat.",
    "file": "spark-445fcb36.mp3",
    "sig": "fbb1775b"
+  },
+  "74dc3e25": {
+   "who": "spark",
+   "text": "I just put a readout on your HUD. See it?",
+   "file": "spark-74dc3e25.mp3",
+   "sig": "772eda80"
+  },
+  "adb5d4bb": {
+   "who": "spark",
+   "text": "Break the blue coolant canister. Freeze the crawler.",
+   "file": "spark-adb5d4bb.mp3",
+   "sig": "7f054740"
   }
  }
 }

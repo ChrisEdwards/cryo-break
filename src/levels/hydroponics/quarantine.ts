@@ -1,6 +1,8 @@
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hullMonitor } from '../../game/furniture';
 import { at, cbox, cyl, rod, torus } from '../../render/models';
+import { NURSERY, NURSERY_RELEASE } from './nursery';
+import { lightBar, rail } from './fixtures';
 import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import {
   BYPASS, GATE_W, GATE_X, GATE_Z, LEVER_POS, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, LOBBY_FLOOR as FLOOR,
@@ -30,8 +32,8 @@ export function buildQuarantine(b: LevelBuilder) {
     sees: [`quarantine-lobby@${TRANSFER_SHUTTER}`, 'nursery-intake'],
     reverb: 'corridor', fog: 0x142324, fogDensity: 0.027, sky: 0xa6d1ca, ground: 0x3b2922, exposure: 1.10, amb: 0.48, cold: 0.91,
   }, {
-    id: 'nursery-intake', name: 'PROPAGATION INTAKE', min: [GATE_X, FLOOR - 0.2, -92.05], max: [NURSERY_X + 0.3, 19, -88.52],
-    checkpoint: [31.1, NURSERY_SILL, NURSERY_Z], yaw: -Math.PI / 2, sees: ['quarantine-lock'],
+    id: 'nursery-intake', name: 'PROPAGATION INTAKE', min: [GATE_X, FLOOR - 0.2, -92.05], max: [NURSERY_X, 19, -88.52],
+    checkpoint: [31.1, NURSERY_SILL, NURSERY_Z], yaw: -Math.PI / 2, sees: ['quarantine-lock', `${NURSERY}@${NURSERY_HATCH}`],
     reverb: 'corridor', fog: 0x192829, fogDensity: 0.023, sky: 0xb0d5d0, ground: 0x34372c, exposure: 1.12, amb: 0.47, cold: 0.84,
   });
   buildLobby(b);
@@ -231,31 +233,7 @@ function buildIntake(b: LevelBuilder) {
   b.ramp([28.7, FLOOR, NURSERY_Z], [30.05, NURSERY_SILL, NURSERY_Z], 3.45, 'deckPaint', 0.27, false);
   b.box([30.035, FLOOR, -92.005], [NURSERY_X + 0.14, NURSERY_SILL, -88.56], 'deckPaint');
   b.doorFrame([NURSERY_X, NURSERY_SILL, NURSERY_Z], 'z', 2.76, 2.66, TEAL, 2.0);
-  b.data.doors.push({ id: NURSERY_HATCH, pos: [NURSERY_X, NURSERY_SILL + 1.33, NURSERY_Z], size: [0.29, 2.66, 2.76], axis: 'z', openOn: 'nursery-isolation-released' });
+  b.data.doors.push({ id: NURSERY_HATCH, pos: [NURSERY_X, NURSERY_SILL + 1.33, NURSERY_Z], size: [0.29, 2.66, 2.76], axis: 'z', openOn: NURSERY_RELEASE });
   lightBar(b, [30.54, NURSERY_SILL + 2.78, NURSERY_Z], 2.21, TEAL, 36, 7.3, Math.PI / 2);
   b.floorInset([31.91, NURSERY_Z - 1.19], [32.22, NURSERY_Z + 1.19], NURSERY_SILL, 'hazard', null);
-}
-
-function lightBar(b: LevelBuilder, [x, y, z]: V3, w: number, color: number, intensity: number, reach: number, yaw = 0) {
-  b.geo('gunmetal', at(cbox(w + 0.15, 0.144, 0.23, 0.045), x, y, z, 0, yaw));
-  const longX = yaw === 0;
-  const a = (w - 0.08) / 2, s = 0.065;
-  b.strip([x - (longX ? a : s), y - 0.088, z - (longX ? s : a)], [x + (longX ? a : s), y - 0.063, z + (longX ? s : a)], color, 2.6);
-  b.lamp([x, y - 0.18, z], color, intensity, reach);
-}
-
-function rail(b: LevelBuilder, a: V3, c: V3) {
-  for (const h of [0.12, 0.54, 1.05]) b.geo(h === 1.05 ? 'copper2' : 'gunmetal', rod([a[0], a[1] + h, a[2]], [c[0], c[1] + h, c[2]], h === 1.05 ? 0.043 : 0.028, 8));
-  const count = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[2] - a[2]) / 1.45));
-  for (let i = 0; i <= count; i++) {
-    const t = i / count, x = a[0] + (c[0] - a[0]) * t, y = a[1] + (c[1] - a[1]) * t, z = a[2] + (c[2] - a[2]) * t;
-    b.geo('steel', at(cbox(0.1, 1.07, 0.1, 0.024), x, y + 0.52, z));
-    b.geo('gunmetal', at(cbox(0.19, 0.055, 0.18, 0.019), x, y + 0.028, z));
-  }
-  const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2];
-  const horizontal = Math.hypot(dx, dz);
-  const guard = cbox(Math.hypot(horizontal, dy), 1.06, 0.1, 0.003)
-    .rotateZ(Math.atan2(dy, horizontal))
-    .rotateY(Math.atan2(-dz, dx)).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 0.52, (a[2] + c[2]) / 2);
-  b.physics.addStaticTrimesh(guard);
 }

@@ -5,6 +5,8 @@ import type { LevelScript } from '../types';
 import { HATCH_X, HATCH_Z, type LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
 import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
 import { BYPASS, CAR_ROOF, GATE_X, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
+import { NURSERY } from './nursery';
+import { nurseryBeats } from './nursery-script';
 import { quarantineBeats } from './quarantine-script';
 
 const UNLATCH_AT = 0.8;
@@ -14,7 +16,8 @@ const AMBER = 0xffbf80;
 export function hydroponicsScript(g: Game): LevelScript {
   let car: LiftCar, workLight: Lamp;
   let quarantine: ReturnType<typeof quarantineBeats>;
-  let elapsed = 0, unlatched = false, open = false, reachedIntake = false;
+  let nursery: ReturnType<typeof nurseryBeats>;
+  let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
   return {
@@ -41,6 +44,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
       workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
       quarantine = quarantineBeats(g);
+      nursery = nurseryBeats(g);
     },
     start() {
       g.spark.position.copy(atLatch());
@@ -69,10 +73,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         }
       }
       quarantine.update(dt);
-      if (!reachedIntake && g.zone?.id === 'nursery-intake') {
-        reachedIntake = true;
-        g.hud.toast('PROPAGATION INTAKE REACHED', 2.2);
-      }
+      nursery.update(dt);
 
       const p = g.player.pos;
       if (p.x >= SERVICE_DOOR_X + 0.45) {
@@ -92,6 +93,9 @@ export function hydroponicsScript(g: Game): LevelScript {
       g.spark.lookAt(sparkAim);
       workLight.pos.copy(g.spark.position);
     },
+    onRespawn() {
+      nursery.onRespawn();
+    },
     onWeapon(id) {
       if (id === 'scatter') quarantine.onScatter();
     },
@@ -104,7 +108,8 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     objective() {
       const p = g.player.pos;
-      if (p.x >= GATE_X) return 'Propagation intake reached.';
+      if (g.zone?.id === NURSERY) return nursery.objective();
+      if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
       if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';
       if (p.x >= TRANSFER_X) return 'Pull the manual release beside the trolley gate.';
       if (p.x >= LOBBY_ENTRY_X) return 'Take the freight ramp to the plant transfer shutter.';
