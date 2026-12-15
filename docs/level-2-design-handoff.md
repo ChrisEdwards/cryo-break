@@ -2,6 +2,8 @@
 
 **Paused at design review.** The map and dialogue audit are ready for discussion. The next decision is what SPARK can tell the Engineer about heat, and what the HUD can credibly show at each point in the level. Chris wants to pick this up by asking to read this handoff. Start with the sources below, then resume the design discussion.
 
+**Update, 2026-12-14:** Chris found the rooms too small and asked for a redesign. It is a proposal awaiting a decision: [level-2-todo.md](level-2-todo.md) §2R and the [map](../public/level-2-redesign.html). Settle it before the layout notes below. The lift and HUD question is still open.
+
 ## Read first
 
 1. **Story and established decisions.** Read Part 6, the Level 1 crane and atrium sequence, the Level 2 script, and the Level 3 repair-line reveal. Decision 92 explicitly puts the causal revelation before the meter. Decision 96 records the approved lift line. Decisions 140 and 142–144 fix the transition, room context, and build choices. [STORY.md](STORY.md)

@@ -127,6 +127,59 @@ Each item is reusable by Levels 3–8.
 - [ ] **2.j** **The dry seed archive (optional).** A side branch off the thermal jacket, reached *before* the garden's airlock. A small cold horseshoe vault of gasketed drawers and a stepped rack aisle: a breather and a climb secret overlooking the threshold fight. The same accession tags appear here and on one living tray at SPARK's dock: someone has kept the collection alive.
 - [ ] **2.k** **The riser chase.** The access chase beside the irrigation main, climbing out of the Heart toward the Foundry (§7).
 
+## 2R. Deck redesign [proposal]
+
+Not approved. If Chris approves it, it replaces 2.d–2.k and the pacing in 8.c. Rooms 2.a–2.c stay as built, apart from one addition to the nursery. Map to scale, both routes, heights: [`public/level-2-redesign.html`](../public/level-2-redesign.html). Its coordinates are the game's (x east, z south), so the blockout can start from them.
+
+**Why:** the planned rooms were small, the main route was flat through the big fights, the two biggest fights ran back to back, and the route had no choices.
+
+**The idea: cold is the key.** In Level 1 the way out was frozen shut and fire opened it. Here the way up is inside the garden, and its lock only opens cold.
+- The garden is a silver insulated **drum** that shows in or beside every room of the ring. Its airlock faces you in the Tower Hall.
+- The lock pins are plain metal and shrink out of the frame at −40 °C, so the garden never opens into a warm deck. There is no motor, so HALCYON has nothing to hold shut.
+- The jacket is at −12 °C because HALCYON spent the deck's coolant on the Level 1 purge. A **reserve brine loop** can chill it: a supply valve in the Pump Hall, a return valve in the Coil Vault, both worked by hand, in either order. Each takes the gauge down 14 °C.
+- With both open, frost runs along the pipes to the airlock, a filling counterweight tank lowers the bridge, and the pins take about 40 s to shrink while you hold the door.
+
+**Pacing, pumps first.** Coils first runs 08, 07, 06, 05 and the header stair instead.
+
+| Room | Type | Intensity | New | Size (m) | Floors |
+|---|---|---|---|---|---|
+| 01 Spire shaft | quiet | 1 | climbing, heat readout | built | −2.8 to +4.5 |
+| 02 Quarantine | quiet | 1 | Scatter-Blaster, caged Eel | built | +4.5 to 0 |
+| 03 Nursery | teaching arena | 2 | cold kills, one Pollinator clump | built | 0 |
+| 04 Tower Hall | arena | 3 | the Harvester, the cold lock | 84 × 56, 22 high | −3, 0, +5 |
+| Header stair | passage | 1 | nothing: a lull | 5 wide | +5 |
+| 05 Pump Hall | arena | 4 | Eels, the ice floor breaks | 50 × 65, 18 high | −3, 0, +5 |
+| 06 Brine Gallery | choke point, then quiet | 1 | frost curtain | 80 long, 7–18 wide | −3 |
+| 07 Coil Vault | puzzle, climb | 2 | the ice sheet falls | 41 × 43, 24 high | −3 to +5 |
+| 08 Jacket Lane | quiet passage | 1 | way into the Seed Archive | 55 long, 6 wide | +5 |
+| 10 Seed Archive | hidden area, optional | 0 | climb secret | 23 × 25 | +5 |
+| 04 Tower Hall, again | stronghold | 5 | the same room frozen, bridge down | as above | +5, 0 |
+| 09 The Heart | quiet | 0 | warmth | 72 × 54, 24 high | +5 to 0 |
+| 11 Riser | climb | 2 | the longest climb | 32 up | 0 to +32 |
+
+**Why each fight can't be won from the door**
+- **Tower Hall:** you enter under the tending deck, which hides the upper level. The towers block the far half.
+- **Pump Hall:** the valve is on an island in the middle, and turning it starts the main fight.
+- **Second Tower Hall:** you have to be at the airlock when the pins clear. Stairs on both sides and the bridge keep it a loop.
+
+**Needs Chris's approval** (STORY.md is unchanged)
+- [ ] The cold lock, the reserve brine loop and the two valves.
+- [ ] The last fight in the Tower Hall, with no separate Cold Apron. The Dosing Wedge becomes a bay in the Brine Gallery. The high service loft goes.
+- [ ] A Pollinator clump in the nursery, after the crawlers.
+- [ ] HALCYON's garden line when you fire inside the garden, as STORY.md has it. 5.c ties it to the Cold Apron.
+- [ ] Draft lines:
+  - SPARK: *"The way up is in there. That lock only opens cold."* Player: *"What's inside?"* SPARK: *"…You'll see."*
+  - SPARK: *"Two hand valves. Pumps, and coils. Either one first."*
+  - HALCYON, first valve: *"You are making it colder, Engineer. I have no objection."*
+  - In the Brine Gallery, at a screen reading RESIDENTS 1,472. SPARK: *"My last idea was fire."* Player: *"This one's cold."*
+  - HALCYON, back in the hall: *"I see. It was the door you wanted."*
+
+**Prove in the blockout, Tower Hall first**
+- Does 84 × 56 feel big or empty at 11 m/s? It is about a tenth larger than the Foundry's casting floor.
+- Is the return fight good with the bridge down, and can you always circle out of the airlock?
+- Both directions round the ring, including entering the Pump Hall from below.
+- Draw calls from the bridge and from the Heart's terrace, against the 300 budget.
+
 ## 3. Beat 1: the revelation in the stranded lift car
 
 Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the shaft in `build.ts`.

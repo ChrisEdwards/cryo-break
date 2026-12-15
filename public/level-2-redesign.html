@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Hydroponics redesign · proposal</title>
+<style>
+:root{--page:#111718;--panel:#172022;--map:#0f181a;--line:#334447;--ink:#edf2e9;--muted:#aebfbd;--ice:#a4e7e1;--green:#b8ed9b;--amber:#f0c68a;--red:#ff9a7a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3,p,figure,dl,dd{margin:0}a{color:var(--ice);text-underline-offset:.2em}
+header,main,footer{max-width:1580px;margin:auto;padding-inline:clamp(16px,3.4vw,54px)}header{padding-block:28px 20px}
+.eyebrow{font:600 .75rem/1.4 var(--mono);color:var(--amber)}h1{font-size:clamp(2.2rem,4.6vw,4rem);line-height:1;letter-spacing:-.05em;margin:.2em 0 .25em}.lede{max-width:72ch;color:#d3ded9;font-size:1.06rem}
+h2{font-size:1.24rem;letter-spacing:-.02em;line-height:1.25}
+button,label.tick{font:650 .85rem/1.2 system-ui,sans-serif;color:inherit;min-height:42px;border:1px solid var(--line);background:#1d2a2b;border-radius:5px;padding:.5rem .85rem;cursor:pointer}
+button:hover,label.tick:hover{border-color:var(--ice)}button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#102020}:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.controls .gap{flex:1}label.tick{display:inline-flex;align-items:center;gap:.5rem}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;padding:12px 17px;border-bottom:1px solid var(--line)}.head p{color:var(--muted);font-size:.82rem}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:14px}.scroll{overflow:auto;background:var(--map)}.scroll svg{display:block;width:100%;min-width:760px;height:auto}
+svg text{font-family:var(--mono);fill:#c9d8d4}.room{cursor:pointer}.room:hover .shape{stroke:var(--ice)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.legend b{font:700 .78rem var(--mono);color:var(--ink);margin-right:.35em}
+.card{padding:17px;display:flex;flex-direction:column;gap:12px}.card .size{color:var(--green);font-size:.87rem}.card dt{font-weight:700;font-size:.82rem;color:var(--ice)}.card dd{font-size:.9rem;line-height:1.47;color:#d7e0db}.card dl{display:grid;gap:10px}.nav{display:flex;gap:8px;margin-top:auto}.nav button{flex:1}
+section,figure.panel.wide{margin-top:16px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;padding:0;list-style:none;counter-reset:s}.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:.89rem;color:#cfdbd6}.steps li::before{content:counter(s);font:700 1.1rem var(--mono);color:var(--amber);display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.87rem}th,td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid var(--line)}thead th{border-top:0;color:var(--muted);font-weight:600;font-size:.8rem}tbody th{white-space:nowrap}td{color:#cfdbd6}.dots{font:700 .95rem var(--mono);color:var(--amber);white-space:nowrap;letter-spacing:.05em}.dots i{color:#41504f;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{padding:16px 18px}.note li,.note p{font-size:.9rem;color:#cfdbd6}.note ul,.note ol{margin:8px 0 0;padding-left:20px}.note li+li{margin-top:7px}.line{color:var(--ink)}
+footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:960px){.work,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr 1fr}}@media(max-width:560px){.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Level 2 · proposal, not approved</p>
+  <h1>Hydroponics, redesigned</h1>
+  <p class="lede">In Level 1 the way out was frozen shut and fire opened it. Here the way up is inside the one warm room on the deck, and only cold will open its door. The frozen rooms form a ring around it. Go round either way.</p>
+</header>
+<main>
+  <div class="controls">
+    <button type="button" data-order="pumps" aria-pressed="true">Pumps first</button>
+    <button type="button" data-order="coils" aria-pressed="false">Coils first</button>
+    <span class="gap"></span>
+    <label class="tick"><input type="checkbox" id="old"> Old room sizes</label>
+    <label class="tick"><input type="checkbox" id="foundry"> Foundry casting floor, same scale</label>
+  </div>
+  <div class="work">
+    <figure class="panel">
+      <div class="head"><h2>Deck plan, to scale</h2><p id="route-note"></p></div>
+      <div class="scroll"><svg id="plan" viewBox="-8 -146 212 166" role="img" aria-label="Deck plan. Shaft, quarantine and nursery lead east into the Tower Hall on the north side of a central drum. Pump Hall is east of the drum, Brine Gallery south, Coil Vault south-west and Jacket Lane west, making a ring back to the Tower Hall. The garden is inside the drum, with the riser at its centre."></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Main route</span><span><b style="color:var(--amber)">┅</b>Optional</span><span><b style="color:var(--green)">┈</b>Glimpse of the garden</span><span><b style="color:var(--amber)">◆</b>Brine valve</span><span><b>H</b>Harvester</span><span><b>E</b>Eel pipe</span><span><b>P</b>Pollinators</span><span><b>C</b>Crawlers</span><span><b>★</b>Secret</span><span>Solid outline: built. Dashed: proposed.</span></figcaption>
+    </figure>
+    <aside class="panel card" aria-live="polite">
+      <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
+      <dl id="c-fields"></dl>
+      <div class="nav"><button type="button" id="prev">← Previous</button><button type="button" id="next">Next →</button></div>
+    </aside>
+  </div>
+  <figure class="panel wide">
+    <div class="head"><h2>Height and intensity along the route</h2><p>Metres above the Deck 3 landing. Bars show intensity from 0 to 5.</p></div>
+    <div class="scroll"><svg id="profile" viewBox="0 0 1000 258" role="img" aria-label="Elevation and intensity along the selected route"></svg></div>
+  </figure>
+  <section>
+    <h2>How cold opens the door</h2>
+    <ol class="steps">
+      <li><strong>See it.</strong> The garden's silver drum bulges into the Tower Hall. Its airlock is straight ahead, up a stair, and you can walk right to it. The gauge reads −12 °C.</li>
+      <li><strong>Learn why it's shut.</strong> The lock pins are plain metal. They only shrink out of the frame at −40 °C, so the garden never opens into a warm deck. HALCYON spent the deck's coolant on you in Level 1.</li>
+      <li><strong>Chill the jacket.</strong> A reserve brine loop runs round the drum. It has a supply valve in the Pump Hall and a return valve in the Coil Vault. Both turn by hand, so HALCYON can't stop you.</li>
+      <li><strong>Hold the door.</strong> Frost races back along the pipes ahead of you. Filling a counterweight tank lowers the bridge to the airlock. The pins take about 40 seconds to shrink, and HALCYON now knows what you want.</li>
+    </ol>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Pacing</h2><p>In the order you selected above</p></div>
+    <div style="overflow:auto"><table><thead><tr><th>Room</th><th>Type</th><th>Intensity</th><th>What's new</th><th>What it does for the story</th></tr></thead><tbody id="pacing"></tbody></table></div>
+  </section>
+  <section class="two">
+    <article class="panel note">
+      <h2>Needs Chris's approval</h2>
+      <ul>
+        <li><strong>The cold lock itself:</strong> shrinking pins, the reserve brine loop and two hand valves.</li>
+        <li><strong>The last fight moves</strong> from a separate Cold Apron to the Tower Hall, changed by frost and the bridge.</li>
+        <li><strong>The Dosing Wedge</strong> becomes a wide bay in the Brine Gallery. The high service loft goes.</li>
+        <li><strong>The nursery gets a third beat:</strong> one Pollinator clump, so you meet them somewhere safe.</li>
+        <li><strong>HALCYON's garden line</strong> plays if you fire inside the garden, as STORY.md has it.</li>
+      </ul>
+    </article>
+    <article class="panel note">
+      <h2>Draft lines</h2>
+      <ul>
+        <li>At the airlock. SPARK: <span class="line">“The way up is in there. That lock only opens cold.”</span> Player: <span class="line">“What's inside?”</span> SPARK: <span class="line">“…You'll see.”</span></li>
+        <li>SPARK: <span class="line">“Two hand valves. Pumps, and coils. Either one first.”</span></li>
+        <li>First valve. HALCYON: <span class="line">“You are making it colder, Engineer. I have no objection.”</span></li>
+        <li>Brine Gallery, at a screen reading RESIDENTS 1,472. SPARK: <span class="line">“My last idea was fire.”</span> Player: <span class="line">“This one's cold.”</span></li>
+        <li>Back in the hall. HALCYON: <span class="line">“I see. It was the door you wanted.”</span></li>
+      </ul>
+    </article>
+  </section>
+</main>
+<footer><a href="./level-2-design.html">Current design page</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2-todo.md">Level 2 TODO</a></footer>
+<script>
+'use strict';
+// Plan coordinates are the game's: x east, z south, metres. Heights are above the Deck 3 landing.
+const C = [100, -56];
+const ell = (a, b, deg) => { const t = deg * Math.PI / 180; return [C[0] + a * Math.cos(t), C[1] + b * Math.sin(t)]; };
+const arc = (a, b, d0, d1, n = 24) => Array.from({ length: n + 1 }, (_, i) => ell(a, b, d0 + (d1 - d0) * i / n));
+const bay = (d) => Math.max(0, 1 - ((d - 66) / 17) ** 2) ** 0.6 * 11; // the dosing bay, bulging out of the gallery
+const galleryOuter = Array.from({ length: 41 }, (_, i) => { const d = 18 + 96 * i / 40, k = bay(d); return ell(45 + k, 36 + k, d); });
+const rooms = [
+  { id: 'spire', n: '01', name: 'Spire shaft', built: 1, at: [-5, -112], poly: [[-3, -108], [3, -108], [3, -102], [-3, -102]], size: 'Built · 6 × 6 m · 7 m climb', type: 'Quiet room', hot: 1, isnew: 'Climbing. The heat readout.', story: 'The fireball, the 712, SPARK\'s guilt.',
+    f: { Space: 'As built.', Change: 'None. The lift scene still has to be staged here.' } },
+  { id: 'quarantine', n: '02', name: 'Quarantine', built: 1, at: [4, -84], poly: [[-2.4, -101.4], [10.3, -101.4], [10.3, -104.9], [14.5, -104.9], [14.5, -100.7], [17, -97], [24, -98], [27.6, -96], [27.6, -92], [33.4, -92], [33.4, -88.5], [17, -88.7], [3.7, -88.7], [-2.4, -92]], size: 'Built · about 36 m end to end', type: 'Quiet room', hot: 1, isnew: 'Scatter-Blaster. An Eel, safely caged.', story: 'SPARK names the goal: the Foundry\'s freight lift.',
+    f: { Space: 'As built.', Change: 'None. The caged Eel is already a good first look at something you fight later.' } },
+  { id: 'nursery', n: '03', name: 'Nursery', built: 1, at: [34, -101], poly: [[33.5, -92.2], [36.4, -92.2], [38.5, -95.9], [42.8, -97.5], [48.5, -97.5], [52.7, -93.7], [52.7, -84.9], [49.6, -83.8], [43.8, -84.2], [39.6, -85.6], [36.4, -88], [33.5, -88]], size: 'Built · 19 × 14 m', type: 'Teaching arena', hot: 2, isnew: 'Cold kills. Pollinators.', story: 'Cold is how you fight now.',
+    f: { Space: 'As built: two crawlers, two coolant stands.', Change: 'Once the crawlers are down, one clump of Pollinators lifts off a seed tray. Freeze it with the second canister, or shoot it. You learn the swarm while it is small.', 'On the way out': 'A mesh window looks into the Tower Hall. A Harvester swings past, tending dead plants. It ignores you.' } },
+  { id: 'hall', n: '04', name: 'Tower Hall', at: [80, -142.5], poly: [[60, -95], [60, -124], [70, -134], [92, -139], [122, -139], [138, -131], [144, -118], [144, -98], [132, -87], ...arc(36, 27, 312, 228, 14), [68, -84]], size: '84 × 56 m · 22 m high · floors at −3, 0 and +5', type: 'Arena', hot: 3, isnew: 'The Harvester, loose. The garden\'s drum and its cold lock.', story: 'You see the way up, and why it\'s shut.',
+    f: { Space: 'Rows of 12 m grow towers around a central aisle. The drum\'s quilted silver wall curves into the south side. A tending deck runs round the hall at +5, a drained return channel cuts under it at −3.', 'First visit': 'One Harvester hunts you between the towers while crawlers work the floor. Both ways out are up on the tending deck, so you fight your way upward.', 'Second visit': 'You come back on the deck. Frost has climbed the towers and fog covers the floor. The bridge swings down the centre aisle. Then two Harvesters and the swarm come while the lock shrinks. Hold the airlock, or drop to the floor and circle back.', 'Why not fight from the door': 'You enter under the deck. It hides the upper level, and the towers block the far half.' } },
+  { id: 'pump', n: '05', name: 'Pump Hall', at: [172, -30], poly: [[150, -92], [162, -100], [180, -99], [193, -86], [196, -62], [188, -44], [170, -35], [153, -36], [146, -47], [151, -62], [152, -78]], size: '50 × 65 m · 18 m high · floors at −3, 0 and +5', type: 'Arena', hot: 4, isnew: 'Eels, loose. A floor that breaks.', story: 'Your first valve or your last. The station is colder for it.',
+    f: { Space: 'A frozen raft basin fills the middle, with a pump island in the centre and a wide rim all the way round. Tall pumps line the east wall. A maintenance shelf runs under the ice.', Fight: 'Crawlers hold the rim when you arrive. Turning the valve on the island is loud: Eels burst from three pipes and the marked ice gives way. Now there is a hole in the arena and a lower level to use.', 'Coming the other way': 'From the gallery you walk in below the ice and see the robots\' shapes moving on top of it.', 'Why not fight from the door': 'The valve is on the island. Nothing big happens until you are out there. Pump casings screen the high entrance.' } },
+  { id: 'gallery', n: '06', name: 'Brine Gallery', at: [104, -5.5], poly: [...galleryOuter, ...arc(38, 29, 114, 18, 30)], size: 'About 80 m long · 7 m wide, 18 m at the dosing bay · 4 m high', type: 'Choke point, then quiet', hot: 1, isnew: 'The frost curtain.', story: 'The 1,472 screen. SPARK stalls at it. Going round the ring, it always falls between the two valves.',
+    f: { Space: 'A low lane curving under the drum\'s belly, after two tall halls. Pipes on one side, quilted insulation on the other, faintly warm to look at. Halfway along it opens into the dosing bay.', Fight: 'Two crawlers in the bay. One wrench blow on the brine joint drops a frost curtain across them. Then nothing. The quiet is the point.', 'If you double back': 'The SPARK moment plays in whichever passage you take instead.' } },
+  { id: 'vault', n: '07', name: 'Coil Vault', at: [47, 13.5], poly: [[52, -34], [66, -33], [78, -27], [86, -20], [88, -4], [80, 7], [62, 9], [50, 2], [47, -16]], size: '41 × 43 m · 24 m high · floors from −3 to +5', type: 'Puzzle and climb', hot: 2, isnew: 'Bringing down the ice sheet.', story: 'Second glimpse: one canopy, in silhouette. Something is alive in there.',
+    f: { Space: 'The garden\'s moisture is wrung out here, on coil racks hung with eleven years of ice. A walkway climbs 8 m round the walls.', 'Set piece': 'The return valve is behind the biggest sheet. Work the rack release from a sheltered landing and the sheet falls the full height of the room.', Fight: 'A few crawlers clinging to the ice, up high. Freeze the one over the pit and it drops.', 'Either direction': 'The release and the valve share the middle landing, reachable from the top or the bottom.' } },
+  { id: 'lane', n: '08', name: 'Jacket Lane', at: [32, -41.5], poly: [...arc(43, 34, 142, 228), ...arc(37, 28, 228, 142)], size: 'About 55 m long · 6 m wide · at +5', type: 'Quiet passage', hot: 1, isnew: 'The Seed Archive, off to one side.', story: 'Pipes frost over beside you, racing toward the door.',
+    f: { Space: 'The service lane between the drum and the outer hull. It curves, so you never see the end.', Guidance: 'If both valves are open, frost runs along the pipes at your pace and leads you back to the hall.' } },
+  { id: 'archive', n: '10', name: 'Seed Archive', optional: 1, at: [26, -77], poly: [[36, -73], [49, -74], [54, -67], [54, -56], [48, -49], [36, -51], [31, -61]], size: '23 × 25 m · 7 m high · optional', type: 'Hidden area', hot: 0, isnew: 'Secret: a climb up the drawer racks.', story: 'Seed tags that match a living tray at SPARK\'s dock.',
+    f: { Space: 'A horseshoe of cold, gasketed drawers. Thousands of them, all labelled, all kept.', Reward: 'Lance charges, and a first hint that HALCYON is planning for a morning.' } },
+  { id: 'heart', n: '09', name: 'The Heart', at: [87, -69], heart: 1, poly: arc(36, 27, 0, 360, 48).slice(0, -1), size: '72 × 54 m · 24 m high · terraces from +5 down to 0', type: 'Quiet room', hot: 0, isnew: 'Warmth, green, and SPARK\'s home.', story: 'The welcome, then the confession.',
+    f: { Space: 'The airlock turns a corner, then everything opens at once. Terraced beds wind down round a pond. In the middle, the irrigation main rises through the canopy like a trunk: your way up, visible from the first second.', Walk: 'You spiral down past the WAKE + 0 beds to SPARK\'s dock, on the far side. Nothing can follow you in.', Scale: 'It is the largest open view in the level, and the only warm one.' } },
+  { id: 'riser', n: '11', name: 'Riser', at: [104, -50], heart: 1, poly: arc(5, 5, 0, 360, 20).slice(0, -1), size: '32 m climb, the first 20 m inside the garden', type: 'Climb', hot: 2, isnew: 'The longest climb in the level.', story: 'The plan, its cost, and “We decide when we see it.”',
+    f: { Space: 'Rungs and catch decks round the irrigation main. You climb through the leaves, then above them, and the garden shrinks to a green circle below.', Dialogue: 'A hand wheel at the foot and a hatch at the top each hold you for a moment. The plan exchange still needs the trim suggested in the timing audit.' } }
+];
+const R = Object.fromEntries(rooms.map(r => [r.id, r]));
+const up = (pts, y) => pts.map(p => [...p, y]);
+
+// Route legs: [x, z, height]. The ring's legs reverse for the other direction.
+const start = [
+  ['spire', 1, [[0, -105, -2.8], [0, -105, -0.2], [2.8, -103.2, -0.2], [2.8, -103.2, 4.45], [10.2, -103.6, 4.45]]],
+  ['quarantine', 1, [[12.4, -102.5, 4.45], [12.4, -97, 4.45], [10.2, -97, 4.45], [0.4, -97, 0], [4, -93, 0], [17, -93.1, 0], [27.6, -90.3, 0]]],
+  ['nursery', 2, [[33.4, -90.2, 0.3], [39.5, -90.2, -0.4], [47.9, -87.2, -0.4], [51.3, -87.2, 0.2], [57, -90, 0.1]]],
+  ['hall', 3, [[60, -98, 0], [65, -113, 0], [78, -117.5, 0], [89, -117.5, 0], [89, -106, 0], [76, -97, 0], [90, -89, 5], [100, -87, 5]]]
+];
+const toPumps = ['hall', 3, [[110, -89, 5], [124, -97, 0], [130, -107, 0], [126, -117.5, 0], [139, -105, 5], [140, -111, 5]]];
+const toCoils = ['hall', 3, [[90, -89, 5], [76, -97, 0], [72, -106, 0], [78, -117.5, 0], [65, -105, 5], [65, -96, 5]]];
+const stair = ['header', 1, [[143, -112, 5], [156, -115, 5], [167, -109, 5], [170, -99, 5]]];
+const pump = ['pump', 4, [[182, -89, 4], [187, -76, 1.5], [185, -68, 0], [172, -68, 0], [160, -60, 0], [156, -51, -1.5], [148, -45, -3]]];
+const gallery = ['gallery', 1, up(arc(41.5, 32.5, 20, 112, 14), -3)];
+const vault = ['vault', 2, [[78, -18, -3], [73, -4, -3], [60, 1, -1], [54, -8, 0.5], [60, -19, 2], [71, -24, 2], [57, -27, 5], [64, -31, 5]]];
+const lane = ['lane', 1, up(arc(40, 31, 144, 226, 12), 5)];
+const flip = ([id, hot, pts]) => [id, hot, [...pts].reverse()];
+const bridge = ['hall', 5, [[100, -118, 5], [100, -94, 5], [100, -85, 5]], 'Hold the door'];
+const westDeck = ['hall', 1, [[68, -86, 5], [65, -96, 5], [64, -121, 5], [73, -129, 5], [93, -134, 5], [100, -133, 5]], 'Frozen hall'];
+const eastDeck = ['hall', 1, [[140, -111, 5], [136, -124, 5], [121, -134, 5], [100, -133, 5]], 'Frozen hall'];
+const end = [
+  ['heart', 0, [[100, -79, 5], [84, -75, 5], [73, -65, 4], [71, -52, 3], [79, -40, 2], [94, -35, 1], [112, -36, 0], [123, -45, 0], [127, -57, 0], [119, -67, 0], [108, -64, 0], [103, -60, 0]]],
+  ['riser', 2, [[100, -59, 0], [100, -59, 32]]]
+];
+const orders = {
+  pumps: [...start, toPumps, stair, pump, gallery, vault, lane, westDeck, bridge, ...end],
+  coils: [...start, toCoils, flip(lane), flip(vault), flip(gallery), flip(pump), flip(stair), eastDeck, bridge, ...end]
+};
+const towers = [];
+for (const z of [-125, -111, -101]) for (const x of [71, 83, 94, 106, 117, 133]) if (!(z === -101 && (x === 71 || x === 133 || x === 83 || x === 117)) && !(z === -111 && (x === 71 || x === 133))) towers.push([x, z]);
+const optional = [[[70, -121], [82, -121.5], [106, -121.5], [122, -121.5], [131, -116]], [[182, -80], [178, -84], [166, -83], [160, -74], [159, -62]], [[60, -60], [52, -60], [44, -56], [38, -60], [40, -68]]];
+
+const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
+function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
+const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
+let order = 'pumps', sel = 'hall';
+
+function drawPlan() {
+  const s = $('plan'); s.replaceChildren();
+  const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...extra });
+  const text = (v, x, z, size = 2.5, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...extra }, v);
+  for (let x = 0; x < 204; x += 10) path([[x, -146], [x, 20]], '#182527', 0.15);
+  for (let z = -140; z < 20; z += 10) path([[-8, z], [204, z]], '#182527', 0.15);
+  // links between rooms
+  for (const [pts, w] of [[[[52, -87.3], [57, -90], [61, -98]], 4], [[[143, -111], [156, -115], [167, -109], [170, -98]], 6], [[[153, -44], [139, -46]], 6], [[[86, -25], [80, -22]], 6], [[[68, -37], [66, -31]], 6], [[[73, -78], [69, -86]], 6], [[[59, -60], [52, -60]], 4]]) { path(pts, '#5d7f7d', w + 0.7); path(pts, '#22302f', w); }
+  for (const r of rooms) {
+    const g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
+    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: r.heart ? '#22402e' : r.built ? '#203b3c' : '#222f32', stroke: r.id === sel ? (r.heart ? '#b8ed9b' : '#a4e7e1') : r.optional ? '#ab946e' : '#6e9795', 'stroke-width': r.id === sel ? 1 : 0.5, 'stroke-dasharray': r.built ? 'none' : '2 1.4' });
+    g.onclick = () => pick(r.id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id); } };
+  }
+  const quiet = { 'pointer-events': 'none' };
+  // Tower Hall: tending deck, apron, bridge, towers
+  path([[69, -85], [65, -94], [64, -121], [73, -129], [93, -134], [121, -134], [134, -126], [140, -114], [139, -104]], '#3d5658', 4.6, quiet);
+  path([[100, -133], [100, -118]], '#3d5658', 4.6, quiet);
+  el(s, 'path', { d: d([[88, -93], [112, -93], [112, -84], [106, -83.4], [94, -83.4], [88, -84]], true), fill: '#3d5658', ...quiet });
+  path([[100, -117], [100, -94]], '#b58f58', 3.4, { ...quiet, 'stroke-linecap': 'butt' });
+  for (const [a, b] of [[[76, -97], [89, -89.6]], [[124, -97], [111, -89.6]], [[126, -117.5], [138, -106]], [[78, -117.5], [66, -106]]]) path([a, b], '#557375', 3.6, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
+  for (const [x, z] of towers) { el(s, 'circle', { cx: x, cy: z, r: 1.7, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': 0.35, ...quiet }); }
+  // Pump Hall: basin, island, pumps
+  el(s, 'ellipse', { cx: 171, cy: -68, rx: 13.5, ry: 19, fill: '#294a50', stroke: '#79aab0', 'stroke-width': 0.4, ...quiet });
+  el(s, 'path', { d: d([[160, -62], [168, -60], [173, -55], [168, -51], [161, -55]], true), fill: '#18282b', stroke: '#f0c68a', 'stroke-width': 0.4, 'stroke-dasharray': '1 .8', ...quiet });
+  el(s, 'circle', { cx: 172, cy: -68, r: 4.6, fill: '#3d5658', ...quiet });
+  for (const [x, z] of [[190, -80], [192, -68], [190, -56]]) el(s, 'circle', { cx: x, cy: z, r: 2.6, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': 0.35, ...quiet });
+  // Coil Vault: racks and the sheet
+  for (const z of [-14, -10, -6]) path([[64, z], [80, z - 2]], '#48666a', 0.7, quiet);
+  path([[62, -21.5], [75, -25.5]], '#c9f4f5', 1.5, quiet);
+  // Heart: beds and pond
+  el(s, 'ellipse', { cx: 100, cy: -56, rx: 13, ry: 9, fill: '#2a5a5a', ...quiet });
+  for (const [a, b, d0, d1] of [[31, 22, 150, 215], [25, 16.5, 95, 225], [19, 13, 110, 250], [30, 21.5, 290, 345], [23, 15.5, 285, 330]]) path(arc(a, b, d0, d1), '#78ab6d', 2.3, { ...quiet, 'stroke-dasharray': '.6 .7', 'stroke-linecap': 'butt' });
+  el(s, 'circle', { cx: 100, cy: -56, r: 4, fill: '#476a5c', stroke: '#b8ed9b', 'stroke-width': 0.5, ...quiet });
+
+  if ($('old').checked) for (const [x, z, w, h] of [[102, -111, 46, 28], [172, -68, 36, 28], [68, -13, 24, 17], [100, -56, 48, 31]]) el(s, 'rect', { x: x - w / 2, y: z - h / 2, width: w, height: h, fill: '#ff9a7a22', stroke: '#ff9a7a', 'stroke-width': 0.6, ...quiet });
+  if ($('foundry').checked) { el(s, 'rect', { x: 69, y: -141, width: 66, height: 60, fill: '#f0c68a18', stroke: '#f0c68a', 'stroke-width': 0.7, ...quiet }); text('FOUNDRY CASTING FLOOR 66 × 60', 70.5, -137.5, 2.2, '#f0c68a', quiet); }
+
+  for (const o of optional) path(o, '#f0c68a', 0.6, { 'stroke-dasharray': '1.6 1.3', ...quiet });
+  path([[61, -99], [96, -84]], '#b8ed9b', 0.45, { 'stroke-dasharray': '.2 1.2', ...quiet }); path([[78, -24], [86, -41]], '#b8ed9b', 0.45, { 'stroke-dasharray': '.2 1.2', ...quiet });
+  const legs = orders[order], all = legs.flatMap(l => l[2]);
+  path(all, '#0f181a', 2, quiet); path(all, '#a4e7e1', 0.8, quiet);
+  let acc = 0;
+  for (let i = 1; i < all.length; i++) {
+    const [a, b] = [all[i - 1], all[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += L;
+    if (acc > 24 && L > 5) { acc = 0; el(s, 'path', { d: 'M1.9 0L-1.3 -1.4L-1.3 1.4Z', fill: '#a4e7e1', transform: `translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI})`, ...quiet }); }
+  }
+  for (const [x, z] of [[172, -68], [71, -24]]) el(s, 'path', { d: 'M0-2.3L2.3 0L0 2.3L-2.3 0Z', transform: `translate(${x} ${z})`, fill: '#f0c68a', stroke: '#0f181a', 'stroke-width': 0.5, ...quiet });
+  el(s, 'circle', { cx: 123, cy: -45, r: 1.5, fill: '#b8ed9b', ...quiet });
+  for (const [v, x, z] of [['H', 111, -105], ['H', 88, -129], ['C', 120, -106], ['C', 98, -122], ['P', 100, -106], ['P', 46, -94], ['C', 43, -89], ['E', 193, -74], ['E', 180, -43], ['E', 157, -93], ['C', 183, -60], ['C', 119, -17], ['C', 74, -14], ['C', 66, -8]]) text(v, x, z, 3.2, '#ff9a7a', { 'font-weight': 800, 'text-anchor': 'middle', ...quiet });
+  for (const [x, z] of [[133, -115], [163, -82], [40, -68], [114, -73]]) text('★', x, z + 1, 3.4, '#f0c68a', { 'text-anchor': 'middle', ...quiet });
+  for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], r.id === 'heart' ? 3.4 : 2.9, r.heart ? '#d3f7bf' : '#eef6f2', { 'font-weight': 750, ...quiet });
+  const small = { ...quiet, 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': 0.8 };
+  for (const [v, x, z, c] of [['AIRLOCK +5', 103, -88.5], ['BRIDGE', 102.5, -114, '#f0c68a'], ['TENDING DECK +5', 101, -130], ['IN', 61.5, -101], ['CHANNEL −3', 108, -119, '#f0c68a'], ['+5', 172, -101], ['SUPPLY VALVE', 163, -73, '#f0c68a'], ['BREAKS', 162, -52, '#f0c68a'], ['RETURN VALVE +2', 73, -21, '#f0c68a'], ['1,472 SCREEN', 91, -18], ['DOSING BAY', 110, -11.5], ['SPARK\'S DOCK', 110, -41.5, '#b8ed9b']]) text(v, x, z, 1.9, c ?? '#c9d8d4', small);
+  path([[150, 12], [172, 12]], '#edf2e9', 0.6); path([[150, 11], [150, 13]], '#edf2e9', 0.6); path([[172, 11], [172, 13]], '#edf2e9', 0.6);
+  text('22 m = 2 seconds at full run', 150, 9, 2.4);
+}
+
+function measure(name) {
+  let at = 0, prev = null;
+  return orders[name].map(([id, hot, pts, label]) => {
+    const leg = { id, hot, label, from: at, pts: [] };
+    for (const p of pts) { if (prev) at += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); leg.pts.push([at, p[2]]); prev = p; }
+    leg.to = at; return leg;
+  });
+}
+function drawProfile() {
+  const s = $('profile'); s.replaceChildren();
+  const legs = measure(order), total = legs.at(-1).to, X = m => 46 + m / total * 940, Y = h => 138 - h * 3.3;
+  const names = { header: 'Header stair' };
+  for (const h of [0, 8, 16, 24, 32]) { el(s, 'path', { d: `M46 ${Y(h)}H986`, stroke: h ? '#26373a' : '#57787a', 'stroke-width': 1 }); el(s, 'text', { x: 40, y: Y(h) + 4, 'font-size': 10, 'text-anchor': 'end' }, h ? `+${h}` : '0'); }
+  legs.forEach((l, i) => {
+    const a = X(l.from), b = X(l.to), next = legs[i + 1] ? X(legs[i + 1].from) : b, w = Math.max(b - a, 4), hot = l.hot;
+    el(s, 'rect', { x: a + 0.5, y: 226 - hot * 11, width: w, height: Math.max(hot * 11, 1.5), fill: l.id === sel ? '#a4e7e1' : l.id === 'heart' || l.id === 'riser' ? '#78ab6d' : '#b58f58' });
+    el(s, 'text', { x: (a + next) / 2, y: 222 - hot * 11, 'font-size': 10, 'font-weight': 700, 'text-anchor': 'middle' }, hot);
+    if (w > 25 && !(legs[i - 1]?.id === l.id && !l.label)) el(s, 'text', { x: a, y: i % 2 ? 240 : 248, 'font-size': 9 }, l.label ?? R[l.id]?.name ?? names[l.id]);
+  });
+  el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: '#a4e7e1', 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
+  $('route-note').textContent = `${order === 'pumps' ? 'Pump Hall, then Coil Vault' : 'Coil Vault, then Pump Hall'} · about ${Math.round(total / 10) * 10} m of running and climbing`;
+}
+
+const hallReturn = { n: '04', name: 'Tower Hall, again', type: 'Stronghold', hot: 5, isnew: 'A room you know, frozen over. All three lessons at once.', story: 'HALCYON works out what you want.' };
+const header = { n: '', name: 'Header stair', type: 'Passage', hot: 1, isnew: 'Nothing. Ammo and a breath.', story: 'A hull monitor shows what your last fight cost.' };
+const tour = () => { const mid = ['header', 'pump', 'gallery', 'vault', 'lane', 'archive']; const ring = order === 'pumps' ? mid : ['lane', 'archive', 'vault', 'gallery', 'pump', 'header']; return ['spire', 'quarantine', 'nursery', 'hall', ...ring, 'return', 'heart', 'riser']; };
+function drawTable() {
+  const body = $('pacing'); body.replaceChildren();
+  for (const id of tour()) {
+    const r = id === 'return' ? hallReturn : id === 'header' ? header : R[id], tr = body.insertRow();
+    const th = document.createElement('th'); th.scope = 'row'; th.textContent = `${r.n} ${r.name}${r.optional ? ' (optional)' : ''}`.trim(); tr.append(th);
+    tr.insertCell().textContent = r.type;
+    const dots = tr.insertCell(); dots.className = 'dots'; dots.setAttribute('aria-label', `${r.hot} of 5`); dots.append('●'.repeat(r.hot)); const off = document.createElement('i'); off.textContent = '●'.repeat(5 - r.hot); dots.append(off);
+    tr.insertCell().textContent = r.isnew; tr.insertCell().textContent = r.story;
+  }
+}
+function card() {
+  const r = R[sel], list = tour().filter(id => R[id]), i = list.indexOf(sel);
+  $('c-name').textContent = `${r.n} ${r.name}`; $('c-size').textContent = r.size;
+  const dl = $('c-fields'); dl.replaceChildren();
+  for (const [k, v] of Object.entries(r.f)) { const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; box.append(dt, dd); dl.append(box); }
+  for (const [id, step] of [['prev', -1], ['next', 1]]) { const to = list[i + step]; $(id).disabled = !to; $(id).onclick = () => to && pick(to); }
+}
+function render() { drawPlan(); drawProfile(); drawTable(); card(); for (const b of document.querySelectorAll('[data-order]')) b.setAttribute('aria-pressed', String(b.dataset.order === order)); }
+function pick(id) { sel = id; history.replaceState(null, '', `#${id}`); render(); }
+for (const b of document.querySelectorAll('[data-order]')) b.onclick = () => { order = b.dataset.order; render(); };
+$('old').onchange = $('foundry').onchange = drawPlan;
+if (R[location.hash.slice(1)]) sel = location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
