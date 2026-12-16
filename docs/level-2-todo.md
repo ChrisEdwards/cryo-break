@@ -21,7 +21,7 @@ Settled (Chris, 2026-12-12; STORY.md decisions 142–143):
 - **0.h** **Each level starts cold** (station heat at its baseline).
 - **0.i** **Three new robots, not humanoids** (§8.b): the Harvester, the Eel and the Pollinators. Detailed, realistic, and above all they **move** realistically, grounded in research.
 - **0.k** **Each level has its own colour palette** (§9.a). HALCYON's white is not used for Level 2's robots or rooms.
-- **0.j** **Rooms:** the best of the brainstorm, picked by Claude (§2).
+- **0.j** **Rooms:** redesigned 2026-12-14 and reviewed room by room with Chris on 2026-12-15 (§2, §2R; STORY.md decisions 145–149).
 
 
 ---
@@ -37,22 +37,21 @@ Each item is reusable by Levels 3–8.
     - **Safety:** a catch deck under each required stretch of shaft.
   - **Feel:** the view bobs hand over hand, gloved hands reach on the viewmodel, and the weapon lowers. Rungs clang, or crunch where they're iced, and you hear breathing. Decide in play whether the Pulse Repeater stays usable one-handed on long climbs.
   - **Robots:** crawlers already hang, drop and leap. Stage them above and below a climb, or budget real climbing for them. Walkers get real ramps or stay on their own tier.
-  - **Hand-worked gear** (cranks, valve wheels, levers): a contract for how you interact with it, its progress, its collider and its signal to doors. The current door system only reacts to nearness and events. **The sally port's lever is the one hand-worked bypass the route depends on.** The loft's bridge release and the vault's rack release use the same interaction, so nothing new has to be taught. After that, mostly open service routes.
+  - **Hand-worked gear** (cranks, valve wheels, levers): a contract for how you interact with it, its progress, its collider and its signal to doors. The current door system only reacts to nearness and events. **The sally port's lever is the one hand-worked bypass the route depends on.** The two water valves use the same interaction, so nothing new has to be taught. After that, mostly open service routes.
   - **Tests:** grabbing, climbing, topping out, climbing down, kick-off and re-grab, mantling off centre, mantling while dashing, never snagging.
   - Open `?level=climb-course` to playtest a service shaft outside the campaign save. It has a hatch, clean and iced rung runs, catch decks, a mantle ledge and a hold-**E** service bypass. The bypass opens its gate and releases two crawlers already hanging on different tiers. The Engineer uses both hands on the climb. The lower deck gives you room to kick off and get the Pulse Repeater back up.
   - Place both ladder endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane. Place a catch deck under each required run. Use a hand control's `signal` as a door's `openOn` or handle it in the level script for moving scenery.
-- [x] **1.b** **The heat meter on the HUD.** It switches on with SPARK's *"I just put a readout on your HUD. See it?"*, booting with a scan-in.
+- [x] **1.b** **The heat meter on the HUD.** It switches on with SPARK's *"Check your HUD."*, booting with a scan-in.
   - **What it reads:** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens.
   - **Readable at a glance in a fight:**
     - a colour for each band;
     - a pulse when it crosses a band, and a soft tick on spikes;
     - a flourish when a Cryo-Break sheds heat;
-    - **a mark at the threshold where HALCYON sends more**, so the rule is visible.
-  - **The threshold mark must match the Director.** The band follows raw heat, but the panels show kelvin through a sensor lag, so set the mark with that lag in mind.
+    - **heat only** (Chris, 2026-12-15): no HALCYON mark, label or squad countdown on the meter. Her squads are announced by her voice and their doors. The status turning HIGH is the same point.
   - **It shows during guided moments.** The meter appears inside the letterbox on its first beat, because a guided moment hides the normal HUD.
   - It stays off in Level 1 and is on from this beat onward, as a flag saved with the run.
   - Open `?level=climb-course&heat-readout` to play the cue in the service shaft without changing the campaign save. For §3, set Hydroponics' `heatReadout` entry policy to `'briefing'`, put `heatReadoutBeat(g).line` into the lift dialogue, and call the same beat's `settle()` from the scene's `onEnd`. The preview uses speech synthesis.
-  - The bar and its HALCYON mark use raw heat. The number and trend use the lagged hull sensor. The Director in §1.c can check `stationHeat.reinforcementBandReached`, which covers skipped bands and cooling hysteresis.
+  - The bar uses raw heat. The number and trend use the lagged hull sensor. The Director in §1.c can check `stationHeat.reinforcementBandReached`, which covers skipped bands and cooling hysteresis.
 - [x] **1.c** **HALCYON sends more: the heat Director** (`src/game/reinforce.ts`, tuning, tests).
   - **What earns a squad:** `onBand` fires only on transitions and can jump straight past *hot*, so the rule has to be exact:
     - a band and a cooldown;
@@ -63,7 +62,7 @@ Each item is reusable by Levels 3–8.
   - **No pop-in:** squads arrive physically through visible, telegraphed entries the level places: drone ports, ceiling hatches, service gates. A sound and a light on the entry come first. Units share attack tokens and wave bookkeeping. Today's `arrive` flashes units into place, and the straggler watchdog can visibly warp them, so neither may be used here.
   - **Quiet beats:** `hostilitiesHeld` still lets wave stages advance and leaves live projectiles flying. The Director must hold dispatch, and quiet beats must clear projectiles. Test all three paths.
   - **The level report:** kills earn points, so extra hot squads could raise the grade. Weigh the grade so playing cold isn't punished.
-  - **Built.** Decisions: the rule is the HUD mark (`reinforcementBandReached`); the cooldown (`T.reinforce.cooldown`, 24 s) runs from dispatch, and staying hot earns another squad after it; one squad warned at a time, at most 2 out, live-robot cap 12. A squad that no port can reach waits hushed, then stands down after 25 s and is refunded. A checkpoint restart recalls squad robots near the checkpoint, restarts a pending warning and holds new squads for 14 s. Quiet beats now also hold wave stages (`Game.advanceWaves`) and clear robot shots as they start (`Game.quietBeat`). Grade: squad kills score nothing, and a level with a response pays up to 8 points for drawing fewer squads (`gradeScore`).
+  - **Built.** Decisions: the rule is the HIGH band (`reinforcementBandReached`); the cooldown (`T.reinforce.cooldown`, 24 s) runs from dispatch, and staying hot earns another squad after it; one squad warned at a time, at most 2 out, live-robot cap 12. A squad that no port can reach waits hushed, then stands down after 25 s and is refunded. A checkpoint restart recalls squad robots near the checkpoint, restarts a pending warning and holds new squads for 14 s. Quiet beats now also hold wave stages (`Game.advanceWaves`) and clear robot shots as they start (`Game.quietBeat`). Grade: squad kills score nothing, and a level with a response pays up to 8 points for drawing fewer squads (`gradeScore`).
   - **The housings are a showpiece for a few rooms** (Chris, 2026-12-13): the big gate, bay and chute are not a fixture in every room. Most squads come through what a room already has:
     - **its doors:** every level door is a way in, with nothing placed and nothing special on it. A squad appears behind a shut, unlocked door (on the far side from you, where there's room), and the door simply opens. Limit them with `b.reinforce({ doors: false | [ids] })`.
     - **its ceiling vents:** `b.squadPort({ kind: 'vent', pos })` on a grille the room already has. Scrabbling and dust, then crawlers drop out one at a time.
@@ -72,7 +71,7 @@ Each item is reusable by Levels 3–8.
 - [ ] **1.d** **SPARK makes the connection** (Part 6): *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
   - When: the first quiet gap after a squad is dispatched.
   - Only when a snapshot of `blame()` taken at dispatch shows it really was a gun. Otherwise it could blame a blast, a wreck or coolant.
-  - If the player stays cold and never earns a squad, an earlier in-character explanation still teaches the rule.
+  - A player who stays cold never earns a squad and never needs the line.
 - [ ] **1.e** **HALCYON on cold kills** (Part 6): *"At least that one made no heat."* / *"Hull temperature unchanged."* Rare: on a Cryo-Break, at least ~3 minutes apart, never in a fight's opening seconds.
 - [ ] **1.f** **Cold from the room itself** [proposal]: reusable props for cold kills that make no heat.
   - frost curtains from chilled-brine or LN₂ lines you rupture;
@@ -105,39 +104,43 @@ Each item is reusable by Levels 3–8.
 
 **The locked shape** (Part 7): a vertical farm of frozen grow towers, pumps and water tanks. Many compartments of different sizes and shapes, with an interesting path through them, surround **one warm, green compartment in the middle**. The cold ones hide its heat.
 
-**Concept: the Ring and the Heart, walked as a broken spiral.** The frozen compartments stack in a ring, two or three tiers high, around the garden (the Heart). **The cold ring hides the Heart's heat from the satellites**: that's the whole reason, and the architecture shows it (insulated walls, the garden's glow contained, dark compartments outside). The route spirals inward, with a low route under one stretch and a high bridge over another, and drops into the Heart from its upper terrace.
-- **The garden stays a promise:** you see it only twice before you enter: first an ambiguous sliver of green through ice, later the silhouette of a single living canopy. That keeps it a payoff and keeps the expensive garden out of view (§9.f).
+**Concept: the Ring and the Heart.** The frozen rooms form a ring around the garden (the Heart), and you can walk it either way. **The cold ring hides the Heart's heat from the satellites**: that's the whole reason, and the architecture shows it (insulated walls, the garden's glow contained, dark compartments outside). The Tower Hall is where you start and finish the ring; its bridge leads to the garden door. §2R has the mission, the map and the sizes.
+- **The garden stays a promise:** you see only its door and its outside wall before you enter. No glimpses (Chris, 2026-12-15). That keeps it a payoff and keeps the expensive garden out of view (§9.f).
 - **Landmarks:** pump headers, and the riser's pipe markings, all the way through.
 
-**The rooms, in play order.** Cut from the brainstorm: the water-polishing gallery (one fight too many), and the dead landing as its own room (folded into the sally port).
+**The rooms.** Cut from the brainstorm: the water-polishing gallery (one fight too many), and the dead landing as its own room (folded into the sally port).
 - [x] **2.a** **The Spire shaft.** Open `?level=hydroponics` to start below Deck 3. Follow SPARK through the roof hatch, across the car roof and up the iced east-wall rungs past the sealed landing. The upper maintenance door leads onto the lobby's freight mezzanine. The preview runs outside the campaign save and uses a timed unlatch ahead of the guided sequence in §3.
 - [x] **2.b** **The quarantine sally port.** The freight ramp brings you down to the lobby side of the sealed lift shutter, beside a live *DECK 3* HULL ΔT monitor. Follow the floor markers past the quarantine security rack (Scatter-Blaster and cells) to the staggered plant-transfer shutters. An inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through before retreating down a dry irrigation main. Hold **E** on the amber release to swing the trolley gate. The route leads through the propagation nursery's isolation shutter into §2.c.
   - **Eel motion brief for this appearance.** The drive links have rubber traction rollers, sprung bogies and bellows over their joints, drawing on articulated in-pipe robots. Each link follows the previous one at a fixed distance across the tray bed and into the flange. The sensor looks toward the player before the train accelerates. This appearance is through a physical barrier. The pipe network, free movement and combat belong to §8.b. [CMU Modular Snake Robots](https://www.ri.cmu.edu/project/modular-snake-robots) · [Ritsumeikan AIRo inspection robots](https://iros2022.org/malab/www.malab.se.ritsumei.ac.jp/top/robot/inpipe_e.html)
 - [x] **2.c** **The propagation nursery.** The isolation shutter cycles after the trolley release. A loading ramp drops to a drained deck with frozen germination trays, two coolant stands and two pre-placed maintenance crawlers. Shoot or wrench a canister near a crawler and shatter it, or fire the Scatter-Blaster and watch HULL ΔT climb. The raised freight lane ends at the tower bay shutter.
-  - **Preview:** `?level=hydroponics`. SPARK switches on the HUD in the intake while the shutter cycles so this lesson works ahead of the full lift scene (§3). Move the reveal back to the car when that scene ships. The first canister can be reached and the frozen crawler shattered with zero cells. The second canister leaves another opportunity, and ordinary kills also clear the room.
+  - **Preview:** `?level=hydroponics`. SPARK switches on the HUD in the intake while the shutter cycles so this lesson works ahead of the full lift scene (§3). Move the reveal back to the car when that scene ships. The first canister can be reached and the frozen crawler shattered with zero cells. The second canister leaves another opportunity, and ordinary kills also clear the room. SPARK says *"Freeze them. Don't burn them."* once the first crawler is down.
   - **Checkpoint:** the loading landing is the safe return. A restart keeps the readout, shutter, spent canisters and kills, and returns surviving crawlers to their berths. The tower bay shutter marks the current end of the preview.
-- [ ] **2.d** **The tower bays: the centrepiece arena.** A tall hall of aeroponic grow towers in rows, dead plants frozen on them, icicles, dead grow-light rigs, catwalks, climbable towers. The fight **circles across tiers**, and it is the new tower robot's home (§8.b). Two ways through:
-  - **the nutrient return gallery:** a low lane underneath, where return channels step down to a sump. You see robots' feet through the grating and mantle out onto a flank. Cover below, cleaner shots from above.
-  - **the grow-light service loft:** a high lane through a vaulted attic over the towers. You release a counterbalanced maintenance bridge that thumps down over the void: the one full view back across the frozen farm. Broad stairs at both ends; real rails.
-- [ ] **2.e** **The raft-culture basin and pump hall.** A wide crescent tank of frozen floating grow rafts, ring catwalks, giant tanks and pumps. The opposite of the towers: **wide sightlines that change for good** as you cross the ice. Crack a marked, braced section of ice under a group of robots and they fall onto a maintenance shelf below, where a cold service line can freeze them; the same opening is a quick way down, with a ramp back up. The first heat squad most likely comes here, out of the pipes (§8.b).
-- [ ] **2.f** **The nutrient dosing wedge.** A tight junction of metering pumps, day tanks and a shut-off chilled-brine loop. One obvious wrench target drops a frost curtain across a lane; lure robots through it while you hold the raised lip. A cold answer, after Level 1's fireball.
-- [ ] **2.g** **The condensate recovery vault.** A tall room under the garden's dehumidifier, old ice hanging in sheets off the shut-off coil racks. Pull a hand-worked rack release and one great sheet breaks away with a long crash, opening a grated switchback and a first sight of the thin live condensate line into the Heart. A showpiece between fights.
-- [ ] **2.h** **The thermal jacket and the cold apron.** The insulated ring corridor wrapped round the Heart, and a cold service apron under the garden's airlock: **the last fight**, at the threshold. Shots that cross into the garden earn HALCYON's line (§5.c).
-- [ ] **2.i** **The Heart.** Through a dogleg: the full view from the upper terrace, a broad switchback down to SPARK's dock, then the far side to the riser.
-- [ ] **2.j** **The dry seed archive (optional).** A side branch off the thermal jacket, reached *before* the garden's airlock. A small cold horseshoe vault of gasketed drawers and a stepped rack aisle: a breather and a climb secret overlooking the threshold fight. The same accession tags appear here and on one living tray at SPARK's dock: someone has kept the collection alive.
-- [ ] **2.k** **The riser chase.** The access chase beside the irrigation main, climbing out of the Heart toward the Foundry (§7).
+- [ ] **2.d** **The Tower Hall: the centrepiece arena,** visited twice. Aeroponic grow towers in rows, dead plants frozen on them, icicles, dead grow-light rigs. The Harvester's home (§8.b).
+  - **Three levels:** the floor; the tending deck round the hall at +5; the return channel under it at −3, where you see robots' feet through the grating and mantle out onto a flank.
+  - **The fixed bridge** from the deck, high over the centre aisle, to the garden door.
+- [ ] **2.e** **The Pump Hall.** A frozen basin of grow rafts with the supply valve on an island in the middle, giant pumps, and a wide rim. Shutting the valve brings the Eels out of the pipes, and a marked section of ice gives way onto the maintenance shelf below, with a ramp back up.
+- [ ] **2.f** **The Brine Gallery.** A low curved lane between the two valve rooms. Halfway along, the dosing bay: metering pumps, day tanks, two crawlers, and a brine joint over their heads that drops a frost curtain when you hit it. A 1,472 screen at each end.
+- [ ] **2.g** **The Coil Vault.** A tall room where the garden's moisture freezes on racks of coils. The drain valve is in plain sight on the middle landing; a few crawlers are in the way.
+- [ ] **2.h** **The Jacket Lane.** The curved service lane between the garden's wall and the outer hull. No fight, no lines.
+- [ ] **2.i** **The Heart.** Through a dogleg: the full view from the upper terrace, a walk down past the beds to SPARK's dock, then across to the main.
+- [ ] **2.j** **The Seed Archive (optional).** Off the Jacket Lane. A small cold horseshoe vault of gasketed drawers: a breather, ammo, and a secret reached by climbing the racks. The same accession tags appear here and on one living tray at SPARK's dock.
+- [ ] **2.k** **The climb.** Up the outside of the main through the garden, then inside it to the Foundry (§7).
 
-## 2R. Deck redesign [proposal]
+## 2R. The mission, the map and the pacing
 
-Not approved. If Chris approves it, it replaces 2.d–2.k and the pacing in 8.c. Rooms 2.a–2.c stay as built, apart from one addition to the nursery. Map to scale, both routes, heights: [`public/level-2-redesign.html`](../public/level-2-redesign.html). Its coordinates are the game's (x east, z south), so the blockout can start from them.
+Reviewed room by room with Chris, 2026-12-15. Rooms 2.a–2.c stay as built, apart from one addition to the nursery. Map to scale, both routes, heights: [`public/level-2-redesign.html`](../public/level-2-redesign.html). Its coordinates are the game's (x east, z south), so the blockout can start from them.
 
 **Why:** the planned rooms were small, the main route was flat through the big fights, the two biggest fights ran back to back, and the route had no choices.
 
-**The idea: cold is the key.** In Level 1 the way out was frozen shut and fire opened it. Here the way up is inside the garden, and its lock only opens cold.
-- The garden is a silver insulated **drum** that shows in or beside every room of the ring. Its airlock faces you in the Tower Hall.
-- The lock pins are plain metal and shrink out of the frame at −40 °C, so the garden never opens into a warm deck. There is no motor, so HALCYON has nothing to hold shut.
-- The jacket is at −12 °C because HALCYON spent the deck's coolant on the Level 1 purge. A **reserve brine loop** can chill it: a supply valve in the Pump Hall, a return valve in the Coil Vault, both worked by hand, in either order. Each takes the gauge down 14 °C.
-- With both open, frost runs along the pipes to the airlock, a filling counterweight tank lowers the bridge, and the pins take about 40 s to shrink while you hold the door.
+**In one line: turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it (Chris: keep it simple).
+
+**The idea: the way out is a pipe full of water** (Chris, 2026-12-15; STORY.md decision 147). The irrigation main rises through the garden to the Foundry. Drain it, then climb it.
+- The garden is a silver insulated **drum** that shows in or beside every room of the ring. Its door faces you in the Tower Hall, with the main rising above it and a tall sight gauge that reads full.
+- **Two hand valves, either order:** shut the supply in the Pump Hall, open the drain in the Coil Vault. No motors, so HALCYON can't stop you. The main empties only when both are done.
+- **Each valve gets one clear sound:** shutting the supply silences the main's roar; opening the drain sends water roaring through the pipes.
+- **With both done,** the water thunders out through the Tower Hall's return channel (−3) and freezes as it goes. The fight drives it, not a clock: when the last robot falls, the main is empty.
+- **SPARK opens the garden door when the fight is won,** and only once: it's warm inside, and the heat gets out.
+- **The climb:** the first 20 m is outside the main, through the leaves. A hatch above the canopy leads inside it for the last 12 m, up to the Foundry.
 
 **Pacing, pumps first.** Coils first runs 08, 07, 06, 05 and the header stair instead.
 
@@ -145,38 +148,32 @@ Not approved. If Chris approves it, it replaces 2.d–2.k and the pacing in 8.c.
 |---|---|---|---|---|---|
 | 01 Spire shaft | quiet | 1 | climbing, heat readout | built | −2.8 to +4.5 |
 | 02 Quarantine | quiet | 1 | Scatter-Blaster, caged Eel | built | +4.5 to 0 |
-| 03 Nursery | teaching arena | 2 | cold kills, one Pollinator clump | built | 0 |
-| 04 Tower Hall | arena | 3 | the Harvester, the cold lock | 84 × 56, 22 high | −3, 0, +5 |
+| 03 Nursery | teaching arena | 2 | cold kills; one Pollinator clump | built | 0 |
+| 04 Tower Hall | arena | 3 | the Harvester, the full main | 84 × 56, 22 high | −3, 0, +5 |
 | Header stair | passage | 1 | nothing: a lull | 5 wide | +5 |
 | 05 Pump Hall | arena | 4 | Eels, the ice floor breaks | 50 × 65, 18 high | −3, 0, +5 |
 | 06 Brine Gallery | choke point, then quiet | 1 | frost curtain | 80 long, 7–18 wide | −3 |
-| 07 Coil Vault | puzzle, climb | 2 | the ice sheet falls | 41 × 43, 24 high | −3 to +5 |
+| 07 Coil Vault | climb | 2 | the drain valve, in plain sight on the landing | 41 × 43, 24 high | −3 to +5 |
 | 08 Jacket Lane | quiet passage | 1 | way into the Seed Archive | 55 long, 6 wide | +5 |
 | 10 Seed Archive | hidden area, optional | 0 | climb secret | 23 × 25 | +5 |
-| 04 Tower Hall, again | stronghold | 5 | the same room frozen, bridge down | as above | +5, 0 |
+| 04 Tower Hall, again | stronghold | 5 | the same room icing over | as above | +5, 0 |
 | 09 The Heart | quiet | 0 | warmth | 72 × 54, 24 high | +5 to 0 |
 | 11 Riser | climb | 2 | the longest climb | 32 up | 0 to +32 |
 
 **Why each fight can't be won from the door**
 - **Tower Hall:** you enter under the tending deck, which hides the upper level. The towers block the far half.
 - **Pump Hall:** the valve is on an island in the middle, and turning it starts the main fight.
-- **Second Tower Hall:** you have to be at the airlock when the pins clear. Stairs on both sides and the bridge keep it a loop.
+- **Second Tower Hall:** the garden door opens only when every robot is down. You can drop off the bridge to the floor at any point and run back up the stairs, so it stays a loop.
 
-**Needs Chris's approval** (STORY.md is unchanged)
-- [ ] The cold lock, the reserve brine loop and the two valves.
-- [ ] The last fight in the Tower Hall, with no separate Cold Apron. The Dosing Wedge becomes a bay in the Brine Gallery. The high service loft goes.
-- [ ] A Pollinator clump in the nursery, after the crawlers.
-- [ ] HALCYON's garden line when you fire inside the garden, as STORY.md has it. 5.c ties it to the Cold Apron.
-- [ ] Draft lines:
-  - SPARK: *"The way up is in there. That lock only opens cold."* Player: *"What's inside?"* SPARK: *"…You'll see."*
-  - SPARK: *"Two hand valves. Pumps, and coils. Either one first."*
-  - HALCYON, first valve: *"You are making it colder, Engineer. I have no objection."*
-  - In the Brine Gallery, at a screen reading RESIDENTS 1,472. SPARK: *"My last idea was fire."* Player: *"This one's cold."*
-  - HALCYON, back in the hall: *"I see. It was the door you wanted."*
+**Approved** (STORY.md, Level 2 script, beat 2): the main, the two valves, the lines and their order for every frozen room.
+- **The bridge is fixed** (Chris: for height and depth). It runs from the tending deck (+5) over the centre aisle to the garden door, and it is the only way there: no stairs to the door.
+- **Brine Gallery:** a 1,472 screen at **each end**, so SPARK's moment always plays after the bay fight, whichever way you come.
+- **The last fight is in the Tower Hall.** The old plan's Cold Apron, Dosing Wedge room and high service loft are gone.
+- [ ] **One Pollinator clump in the nursery,** after the crawlers, so you meet them somewhere safe (decision 150). It waits for the Pollinator itself (§8.b).
 
 **Prove in the blockout, Tower Hall first**
 - Does 84 × 56 feel big or empty at 11 m/s? It is about a tenth larger than the Foundry's casting floor.
-- Is the return fight good with the bridge down, and can you always circle out of the airlock?
+- Is the return fight good on and around the bridge, and can you always circle away from the garden door?
 - Both directions round the ring, including entering the Pump Hall from below.
 - Draw calls from the bridge and from the Heart's terrace, against the 300 budget.
 
@@ -187,17 +184,20 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 - [ ] **3.a** **One skippable guided sequence** (Part 7's list, locked) that holds movement throughout and releases it on *"Roof hatch."*
   - **The stop:** the brake bites; the ropes and the guide rails ring out. The counterweight has already passed during Level 1's ride. Then black, then emergency light only.
   - **The score stops explicitly** and restarts after the scene. `musicHeld()` only lowers the intensity, and `Game.start()` starts the music after the script runs.
-  - **The camera:** it drifts to the frost creeping over the car's glass on *"watching for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"Seven hundred and twelve."*
+  - **The camera:** it drifts to the frost creeping over the car's glass on *"watching for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"…And I lit a fireball."*
   - **The room:** cables creak, and frost creeps across the glass in real time.
 - [ ] **3.b** **The lines, in order** (Part 7, beat 1). Both silences (*"The cables creak"* and *"three or four seconds"*) are timed from the end of the line before (1.j).
   - HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
-  - Player: *"SPARK… 'Your fire was seen.' Seen by what?"*
-  - SPARK: *"I don't know. Whatever did this… it was watching for heat. And I gave it a fireball."*
-  - SPARK: *"HALCYON told us. 'It will be seen.' I thought that was just… HALCYON."*
+  - Player: *"SPARK… HALCYON said our fire was seen. Something out there is watching for heat."*
+  - SPARK: *"How do you know?"*
+  - Player: *"…I just do."* Puzzled, not knowing.
+  - SPARK: *"…And I lit a fireball."*
   - Player: *"We both did."*
-  - SPARK: *"Seven hundred and twelve. They never even woke up."*
-  - SPARK: *"…Okay. From here, we stay cold. I just put a readout on your HUD. See it? That's how hot we look to whatever's out there. Keep it low. Freeze them. Don't burn them."* The meter boots inside the letterbox here (1.b).
-  - SPARK: *"Roof hatch. Up and out. I'll light the way."*
+  - SPARK: *"Seven hundred and twelve people."* Then the long silence.
+  - Player: *"So if we run hot again, it could come back."*
+  - SPARK: *"…Then we stay cold. Check your HUD. That's how hot we look from out there."* The meter boots inside the letterbox here (1.b). `heatReadoutBeat` and the nursery preview still use the old reveal line: change both when this scene is built.
+  - SPARK: *"Roof hatch. I'll light the way."*
+  - About 45 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
 - [ ] **3.c** **Up and out:** climb through the hatch (1.a) and up the shaft, SPARK lighting each stretch, past the sealed Deck 3 landing (its shutter iced shut), to a maintenance door above.
 - [ ] **3.d** **Skipping or a restart settles everything once:**
   - the meter is unlocked;
@@ -207,7 +207,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 
 ## 4. Beat 2: through the level
 
-- [ ] **4.a** SPARK, early: *"Everything with a motor answers to HALCYON. Except the Foundry's freight lift — it runs on a counterweight. No motor, nothing to switch off. We get there."* The pause screen's objective follows this line.
+- [ ] **4.a** SPARK, walking, on the landing above the quarantine ramp: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* The pause screen's objective follows this line.
 - [ ] **4.b** **HALCYON's squad lines.** The first squad always gets the locked line; then a rotation, never the same twice in a row. The *rising* and *climbing* lines play only when the heat really is rising (`trendK()`).
   - First (locked): *"You are running hot, Engineer. I am sending help."*
   - From Level 3 (locked): *"Please cool down, Engineer. I would rather send units than lose sleepers."* / *"Every degree you add is a risk to fourteen hundred people. More units are coming."*
@@ -218,6 +218,11 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
     - *"Hull temperature climbing. Units dispatched."*
 - [ ] **4.c** **SPARK's *"Cool it. Literally."*** under 1.d's rules.
 - [ ] **4.d** **SPARK as the manual** (Part 5): a short tip the first time each thing appears: the meter, ladders, the hand lever, the room's cold. Each tip has a `valid()` check.
+- [ ] **4.g** **The lines for each room,** with their triggers, are in STORY.md (Level 2 script, beat 2): the Harvester, the garden door, the Pump Hall, the Brine Gallery, the Coil Vault, the two valve-done lines and the last fight.
+  - The valve-done lines depend on which valve is first.
+  - HALCYON sends no squad until the Harvester has made its entrance.
+  - If you leave the Tower Hall without visiting the garden door, SPARK says the pipe and valve lines at the exit, so nobody misses the goal.
+  - The garden door talk waits until the hall is clear.
 - [ ] **4.e** **Live HULL ΔT monitors** (`F.hullMonitor`, *DECK 3*) in each big room, on the shared panel canvas.
 - [ ] **4.f** **The count carries over:** 712 lost, 1,472 residents, 1 awake. A fresh `Game.sleepers` starts at 2,184, so set it on any screen that shows the count.
 
@@ -230,10 +235,9 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 
   You take in the view from the upper terrace yourself; it is not a guided moment.
 - [ ] **5.b** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."*
-- [ ] **5.c** **HALCYON's garden line:** *"Not in the garden, Engineer. It is for the day they wake."*
-  - Once, when your fire from the cold apron (2.h) crosses into the garden.
+- [ ] **5.c** **HALCYON's garden line,** for every player, on the walk down after SPARK's welcome: *"Please be careful in here, Engineer. It is for the day they wake."*
   - It must land before the confession, with room around it.
-  - HALCYON's robots don't follow you into the Heart, and the dock is screened from pursuit and stray shots.
+  - HALCYON's robots don't follow you into the Heart.
 - [ ] **5.d** **What the garden shows, without text:**
   - seed stock in labelled drawers, matching the archive (2.j);
   - a living crop cycle that SPARK tends at his dock (sowing, a seedling tray, a harvest bin);
@@ -244,39 +248,40 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 ## 6. Beat 4: the confession at SPARK's dock
 
 - [ ] **6.a** **SPARK's dock:** his charging cradle under a grow lamp, and his tool rack (pruning shears, a mister, a soil probe, a patched hose).
-  - [proposal] A coffee mug that isn't his: Chief Briggs's, kept understated.
-  - [proposal] An expired badge on a lanyard. Part 2, point 11 has SPARK trying Briggs's badge 31 times a day.
+  - A coffee mug that isn't his: Chief Briggs's, kept understated.
+  - Chief Briggs's expired badge on a lanyard. Part 2, point 11 has SPARK trying Briggs's badge 31 times a day.
 
   No line needed; these are for a replay.
-- [ ] **6.b** **The quiet stretch after the threshold fight:**
+- [ ] **6.b** **The quiet stretch after the last fight:**
   - no squads;
   - projectiles cleared;
   - a safe garden checkpoint saved explicitly.
-- [ ] **6.c** **The guided moment** (locked): the view settles on SPARK docking. The lines (Part 7, beat 4):
-  - SPARK: *"Engineer. Your coolant didn't fail. I cut it."*
+- [ ] **6.c** **The guided moment** (locked): the view settles on SPARK docking. About 59 s at normal subtitle pace, so it needs its own `maxHold` above the 45 s default. The lines (Part 7, beat 4):
+  - SPARK: *"Engineer. I have to tell you something. Your pod didn't fail. I broke it."*
   - Player: *"…You what?"*
-  - SPARK: *"All those people, because of my idea. I'm not lying to you on top of that."*
-  - SPARK: *"Chief Briggs's last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
-  - SPARK: *"HALCYON keeps every lid locked. But a pod losing coolant has to thaw you or kill you — and it won't let you die. So I made it open yours."*
+  - SPARK: *"All those people died because of my idea. I'm not lying to you on top of that."*
+  - SPARK: *"Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
   - Player: *"You could have killed me."*
+  - SPARK: *"HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die."*
   - SPARK: *"Eleven years I tried everything else. …I'm sorry."*
-  - Player: *"Briggs. …Big man. Terrible coffee."* (the first memory)
+  - Player: *"Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time."* (the first memory; echoes SPARK's *"It comes back, a piece at a time,"* Level 1)
   - Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
 - [ ] **6.d** **Body language:**
-  - SPARK's optic dims and turns away on *"I cut it"*, and comes back on *"I'm sorry."*
+  - SPARK's optic dims and turns away on *"I broke it"*, and comes back on *"I'm sorry."*
   - On *"Terrible coffee"* the sound thins for a beat, the way memories surface (Part 4).
 
 ## 7. Beat 5: the plan, its cost, and the riser
 
-- [ ] **7.a** **The plan, said while walking** to the foot of the riser, on a genuinely quiet stretch (Part 7, beat 5):
-  - SPARK: *"Then we start with what I know. The transmitter's dead — no power. Only the reactor can wake it. And the reactor's at the top."*
-  - Player: *"The reactor. That's heat."*
-  - SPARK: *"…I know. But it's the far end of the station from the vault. And it only has to run long enough to charge the transmitter's batteries. Then we shut it down."*
-  - Player: *"Far from them. Not far from us."* — SPARK: *"No."*
-  - Player: *"And if we do nothing?"* — SPARK: *"Then everyone sleeps until it's safe. And it never will be."*
-  - *A beat.* Player: *"…Get us there. We decide when we see it."*
-  - SPARK: *"Irrigation main runs straight up to the Foundry's quench tanks. Climb."* No joke here.
-- [ ] **7.b** **The riser:** a tall climb up the chase beside the main (1.a). The garden's light falls away below and the Foundry's cold waits above. SPARK lights the way.
+- [ ] **7.a** **The plan** (Part 7, beat 5). The first three lines at the dock, right after the confession; the rest on the walk and the climb:
+  - SPARK: *"Then we start with what I know. The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
+  - Player: *"The reactor. Aren't we trying to avoid heat?"*
+  - SPARK: *"I know. But it's as far from the sleepers as you can get."*
+  - Player: *"And if we do nothing?"*
+  - SPARK: *"Then they never wake up."*
+  - Player: *"…Get us there. We decide when we see it."*
+  - SPARK: *"Up the pipe, then. Climb."*
+  - No joke here. **Check in the first playthrough:** about 93 s of talk from the confession to the end, with 10–15 s of movement to cover it. If it drags, add the tank room (STORY.md decision 149).
+- [ ] **7.b** **The climb** (1.a): up the outside of the main through the leaves, then in through a hatch and up the inside of the drained main. The garden's light falls away below and the Foundry's cold waits above. SPARK lights the way.
   - The last latch that ends the level waits for the final line to finish, so a fast climb can't cut it off.
   - Then a fade and the level report, and the Foundry begins (0.b).
 
@@ -325,7 +330,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
       - **When frozen or severed,** it recovers in a way that frees the port and lets the wave finish.
       - **Decide** whether every heat squad is Eels, or which other robots can use the same ports.
       - **Tests:** emerging, retracting, a blocked mouth, freezing halfway out, a committed squad while you cross the garden threshold.
-    - **Home:** the basin, the pump hall and the dosing wedge.
+    - **Home:** the Pump Hall.
   - **The Pollinators.** Dozens of palm-sized pollination drones flocking as one cloud.
     - **How it moves:** murmuration patterns, folding, splitting and diving at you.
     - **Frozen:** one frost burst freezes a clump, which falls like hail.
@@ -340,7 +345,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
       - **Flight:** instanced bodies, bounded neighbour work, authored flight space plus local obstacle avoidance. Little airframes that bank, brake and hover with readable rotors at shotgun range.
       - **Shattering:** a clump shatters, drops loot, adds to the Chain and takes heat as one. Most frozen drones become pooled visual debris.
       - **Budget:** a cloud looks like dozens and still fits the active-enemy budget. Count clumps, drones, queries and debris separately. The ~7-neighbour result guides the steering; it is not a gameplay constant.
-    - **Home:** the nursery and the Heart's threshold.
+    - **Home:** the Tower Hall's last fight (and one clump in the nursery).
 - [ ] **8.b2** **Engine integration for robots that aren't one body** (Codex review). Enemy movement, line-of-sight culling, aim assist, frost, drops and wave recovery mostly assume one body and one chest per enemy.
   - Authored movement proxies and separate damage volumes.
   - **Test:** direct pellet and melee hits, the Volt-Lance piercing them (each target hit once), frost on an exposed tail or a single clump, and wall occlusion.
@@ -352,14 +357,12 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 - [ ] **8.c** **The pacing:**
   1. the quiet car;
   2. the sally port, the Scatter-Blaster, and the cold lesson;
-  3. the tower fight, circling across tiers (the Harvesters);
-  4. the basin fight, with wide sightlines (the Eels);
-  5. the dosing wedge;
-  6. the ice-sheet showpiece;
-  7. the threshold fight;
-  8. the Heart (a breather);
-  9. the confession;
-  10. the plan and the climb.
+  3. the Tower Hall: the Harvester, the bridge and the garden door;
+  4. the ring, either way: the Pump Hall (the Eels), the Brine Gallery (quiet) and the Coil Vault;
+  5. the Jacket Lane, a breather;
+  6. the Tower Hall again: the hardest fight;
+  7. the Heart: the welcome and the confession;
+  8. the plan and the climb.
 
   A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse Repeater in the same fight makes the heat difference plain on the meter.
 - [ ] **8.d** **Pickups and secrets:** cells, lance charges and health. Four secrets, at least one reached by a climb (2.j). Par time is set after the first full playthrough.
@@ -394,13 +397,13 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 - [ ] **9.d** **Sound effects** (`scripts/sfx.ts`, brief in `scripts/sfx-brief.json`):
   - **the opening:** the car's brake and the ropes ringing out, frost forming, the hatch;
   - **climbing:** ladder rungs (clean and iced), the mantle;
-  - **the room's machinery:** the hand lever, the counterbalanced bridge, the ice sheet's fall, ice cracking, frost curtains;
+  - **the room's machinery:** the hand lever, the bridge, the water main's roar and drain, ice cracking, frost curtains;
   - **the farm:** pumps, water, grow-light hum, fans, leaves;
   - **the systems:** the HUD meter's ticks and band alerts, squad entries.
 - [ ] **9.e** **Ambience and reverb** for each zone.
 - [ ] **9.f** **Performance budget from the start.** DESIGN.md §9.4 is the acceptance test: 300 draw calls, 1.5M triangles, at most 16 active enemies, 3 ms of simulation, 60 fps at the target settings.
   - **What can see what:** narrow, offset inspection ports with explicit multi-tier `Zone.sees` links. Check glass occlusion and stacked zone boundaries from real player positions. Today's culler uses physics line of sight for robots and the first matching volume for zones.
-  - **Profile the worst views:** the tower bridge; the stress squad on the cold side of the apron; and the full Heart reveal on its own, with wet glass, foliage, mist and fragments.
+  - **Profile the worst views:** the tower bridge; the last fight in the Tower Hall; and the full Heart reveal on its own, with wet glass, foliage, mist and fragments.
   - **Clean switching:** switching levels repeatedly must not keep GPU or audio resources alive.
 
 ## 10. Campaign wiring (the first build step)
@@ -417,7 +420,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 
 ## 11. Progression and recovery
 
-- [ ] **11.a** **A table of every latch** (hatch open, meter on, threshold clear, garden line, confession, plan, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
+- [ ] **11.a** **A table of every latch** (hatch open, meter on, garden door talk, each valve, the 1,472 moment, last fight won and door open, garden line, confession, plan, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
 - [ ] **11.b** **Unit tests for the table**, in the style of `tests/coldopen.test.ts` and `tests/foundry.test.ts`.
 
 ## 12. Build order, voice, verification, docs
@@ -443,7 +446,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 - [ ] **12.a2** **Bounds that keep the scope safe:**
   - Harvesters move only on tagged structures, Eels only through a few fitted ports, and flocks fight only in authored flight volumes.
   - The most custom motion goes into the tower fight, the pipe arrival and the swarm freeze.
-  - One authored breakable ice section and one authored rack collapse, both with pooled debris.
+  - One authored breakable ice section (the Pump Hall), with pooled debris.
   - Foliage effort goes into the Heart reveal and the sightlines around SPARK's dock: shots react, and things move subtly where the player can see.
 - [ ] **12.b** **Record every new line** with `node scripts/voices.ts retake <speaker> "<line>"` (the `voice-dialogue` skill). That includes HALCYON's rotation and the cold-kill lines. The voice scanner only sees literal `say()` and inline `guided()` entries, so check the extracted clips for any lines kept in arrays. Prune stale clips.
 - [ ] **12.c** **Browser verification in visible Chrome:**

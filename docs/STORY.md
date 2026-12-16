@@ -184,7 +184,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 6. Station heat (the mechanic) **[locked unless marked]**
 
 - A **station heat** meter, separate from weapon Heat (the gun's overheat bar), shows how visible Aegis-9 is from orbit. In Level 1 it's scenery only: a **HULL ΔT** (hull temperature change) readout on wall screens.
-- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. Past HALCYON's mark she sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
+- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. The HUD shows heat only (decision 145). Once it reads HIGH, HALCYON sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
 - **At thresholds:** a strike, a few minutes later: a hull breach, decompression, a section torn away.
@@ -299,41 +299,62 @@ SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
 **1. The revelation, in the stranded lift car.** The first quiet since the strike: the car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass. No window onto space (decision 143). Silence does most of the work. Chris: "very tactful and thought through VERY well."
 - HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
 - *Silence. The cables creak.*
-- Player: *"SPARK… 'Your fire was seen.' Seen by what?"*
-- SPARK: *"I don't know. Whatever did this… it was watching for heat. And I gave it a fireball."*
-- SPARK: *"HALCYON told us. 'It will be seen.' I thought that was just… HALCYON."*
+- Player: *"SPARK… HALCYON said our fire was seen. Something out there is watching for heat."*
+- SPARK: *"How do you know?"*
+- Player: *"…I just do."* (puzzled, not knowing: he built it and doesn't remember. Pays off at *"That's one of mine,"* Level 3)
+- SPARK: *"…And I lit a fireball."*
 - Player: *"We both did."* (shares it lightly; the full *"blood on our hands"* waits for Level 4)
-- SPARK: *"Seven hundred and twelve. They never even woke up."*
+- SPARK: *"Seven hundred and twelve people."*
 - *Silence, three or four seconds.*
-- SPARK, steadying himself by being useful (no joke here): *"…Okay. From here, we stay cold. I just put a readout on your HUD. See it? That's how hot we look to whatever's out there. Keep it low. Freeze them. Don't burn them."*
-- SPARK: *"Roof hatch. Up and out. I'll light the way."*
+- Player: *"So if we run hot again, it could come back."*
+- SPARK, steadying himself by being useful (no joke here): *"…Then we stay cold. Check your HUD. That's how hot we look from out there."* The heat meter appears: heat only, nothing about HALCYON.
+- SPARK: *"Roof hatch. I'll light the way."*
 
-**2. Through the level.** HALCYON's squad lines rotate after the first (decision 144). SPARK: *"Everything with a motor answers to HALCYON. Except the Foundry's freight lift — it runs on a counterweight. No motor, nothing to switch off. We get there."* Past the heat threshold, HALCYON: *"You are running hot, Engineer. I am sending help."* SPARK, later in the level, his wit coming back: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
+**2. Through the level,** in play order:
+- **The landing above the quarantine ramp,** walking. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."*
+- **The nursery,** after the first crawler goes down. SPARK: *"Freeze them. Don't burn them."*
+- **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
+- **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (decision 144).
+- **The first quiet after that squad,** if a gun caused it, his wit coming back. SPARK: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
+- **The garden door, once the Tower Hall is clear.** The irrigation main rises through the garden to the Foundry, and it's full of water (decision 147).
+  - SPARK: *"That pipe goes straight up to the Foundry. It's our way out."*
+  - Player: *"It's full of water."*
+  - SPARK: *"So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault."*
+  - Player: *"And this door?"*
+  - SPARK: *"The hatch is through there. It's warm inside, so I'm only opening it once."*
+  - Player: *"What's in there?"*
+  - SPARK: *"…You'll see."*
+- **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the main's roar dies across the deck, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
+- **After your first valve and its fight,** whichever valve it is. SPARK: *"One down. Coil vault next."* (or *"Pump hall next."*)
+- **The Brine Gallery,** between the two valves. Seeing the crawlers in the bay, SPARK: *"Brine pipe, right above them. Hit the joint."* (skipped if you already have) After the fight he stops at a screen reading RESIDENTS 1,472, his lamp on the number:
+  - SPARK: *"Fourteen seventy-two."* *(a beat)* *"My last idea was fire."*
+  - Player: *"This one's water."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
+- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it; water roars through the pipes.
+- **After your second.** SPARK: *"That's both. Back to the tower hall."*
+- **The Jacket Lane and the Seed Archive:** no lines. A breather.
+- **Back in the Tower Hall,** as the main empties and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."*
 
-**3. The garden.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own) If you fight in it, HALCYON: *"Not in the garden, Engineer. It is for the day they wake."*
+**3. The garden.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own) On the way down, HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* Every player hears it: it shows she has always planned to wake them.
 
 **4. The confession,** at SPARK's dock, in a quiet stretch after a fight.
-- SPARK: *"Engineer. Your coolant didn't fail. I cut it."*
+- SPARK: *"Engineer. I have to tell you something. Your pod didn't fail. I broke it."*
 - Player: *"…You what?"*
-- SPARK: *"All those people, because of my idea. I'm not lying to you on top of that."*
-- SPARK: *"Chief Briggs's last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
-- SPARK: *"HALCYON keeps every lid locked. But a pod losing coolant has to thaw you or kill you — and it won't let you die. So I made it open yours."*
+- SPARK: *"All those people died because of my idea. I'm not lying to you on top of that."*
+- SPARK: *"Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
 - Player: *"You could have killed me."*
+- SPARK: *"HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die."*
 - SPARK: *"Eleven years I tried everything else. …I'm sorry."*
-- Player: *"Briggs. …Big man. Terrible coffee."* (the first memory; that it's coming back is implied)
+- Player: *"Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time."* (the first memory; echoes SPARK's *"It comes back, a piece at a time,"* Level 1)
 - Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
 
-**5. The plan, and its cost** (the end of the level). Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it, notices who carries the risk, and puts off deciding until they must. The decision itself is made in Level 5, at the reactor.
-- SPARK: *"Then we start with what I know. The transmitter's dead — no power. Only the reactor can wake it. And the reactor's at the top."*
-- Player: *"The reactor. That's heat."*
-- SPARK: *"…I know. But it's the far end of the station from the vault. And it only has to run long enough to charge the transmitter's batteries. Then we shut it down."*
-- Player: *"Far from them. Not far from us."*
-- SPARK: *"No."*
+**5. The plan, and its cost** (the end of the level). Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The first three lines play at the dock, right after the confession; the rest as you walk to the pipe and climb. The decision itself is made in Level 5, at the reactor.
+- SPARK: *"Then we start with what I know. The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
+- Player: *"The reactor. Aren't we trying to avoid heat?"*
+- SPARK: *"I know. But it's as far from the sleepers as you can get."*
 - Player: *"And if we do nothing?"*
-- SPARK: *"Then everyone sleeps until it's safe. And it never will be."* (echoes the 1,204 who asked to be woken "when it's safe")
-- *A beat.*
+- SPARK: *"Then they never wake up."*
 - Player: *"…Get us there. We decide when we see it."*
-- SPARK: *"Irrigation main runs straight up to the Foundry's quench tanks. Climb."*
+- SPARK: *"Up the pipe, then. Climb."*
 - No joke here.
 
 ### Level 3 — Foundry: "That's one of mine" **[locked]**
@@ -882,10 +903,10 @@ The full set of grilling rounds, with Chris's reasoning.
 92. **Before the heat meter, a revelation moment:** the player and SPARK connect that their fire drew the strike that killed 712, and SPARK feels the weight of it. Chris: "This should be very tactful and thought through VERY well." Then the meter comes into play.
 93. **The AI joke** (*"You're absolutely right!" / "I didn't say anything." / "…Habit."*) is kept, but moves away from SPARK's grief. Chris also wants *"Make no mistakes"* somewhere.
 94. **SPARK doesn't call HALCYON *she* until her turn:** her name, or *it* where clear. Chris.
-95. **The first memory:** *"Briggs. …Big man. Terrible coffee."* That it's coming back can be implied.
-96. **The revelation scene, the HUD readout line, the confession and both joke placements (AI joke early in Level 3; *"Make no mistakes"* at the freight lift).** Chris: "I really like where this is going!" SPARK's first line reworked to Chris's *"I don't know. Whatever did this… it was watching for heat."*
+95. **The first memory:** *"Briggs. …Big man. Terrible coffee."* That it's coming back can be implied. *(148: he now says it's coming back.)*
+96. **The revelation scene, the HUD readout line, the confession and both joke placements (AI joke early in Level 3; *"Make no mistakes"* at the freight lift).** Chris: "I really like where this is going!" SPARK's first line reworked to Chris's *"I don't know. Whatever did this… it was watching for heat."* *(The lift scene is superseded by 146, the confession by 148.)*
 97. **Why go up:** the transmitter is dead, only the reactor can wake it, and the reactor is at the top. Chris: bringing it up is a weighty moral choice, "not something a real person would make lightly. This needs to be realistic."
-98. **The plan-and-cost exchange ending Level 2,** deferring the decision to Level 5. Chris: "I like it, lock it." Level 5 now needs the decision beat: what tips *we decide when we see it* into doing it.
+98. **The plan-and-cost exchange ending Level 2,** deferring the decision to Level 5. Chris: "I like it, lock it." Level 5 now needs the decision beat: what tips *we decide when we see it* into doing it. *(Trimmed by 149.)*
 
 ### Session of 2026-12-09: Level 3 dialogue
 99. **Level 3's script:** the cameo whisper, the heat lines (HALCYON's *"…than lose sleepers"* is Chris's wording; *"have something else come"* was unclear), the *"That's one of mine"* reveal (Chris: "Great dialog!"), the freight-lift joke, and HALCYON's *"I will not let you near it"* (Chris: "I love halcyon's reply. Ominous.").
@@ -943,6 +964,7 @@ The full set of grilling rounds, with Chris's reasoning.
 ### Session of 2026-12-12: Level 2 build plan
 142. **The furnace hall leaves the Foundry for the Reactor level** (Chris restated decisions 35 and 38): the Foundry build's last room becomes Level 5's reactor room, so it is pulled out of the Foundry, which is rerouted around it. Hydroponics is Level 2. Chris: climbing "would be nice" (a climb system for the lift car's roof hatch and the riser).
 143. **Level 2 build decisions** (Chris):
+
     - **Build Hydroponics as if the Foundry were already refit;** fix the flow when Level 3 is built. Until then you climb the riser and arrive in the Foundry on its lift: temporary. No throwaway bridge.
     - **Renumber now:** Hydroponics is Level 2 and the Foundry Level 3, straight away.
     - **No window in the shaft** in Level 2 either: the stranded car has frost on the glass, no stars.
@@ -951,21 +973,30 @@ The full set of grilling rounds, with Chris's reasoning.
     - **Each level starts cold** (station heat), as already decided in the Level 1 build.
     - **Why the garden is ringed by cold:** the cold compartments hide its heat from the satellites. That's the whole reason; nothing more needs explaining.
 144. **Level 2's robots, lines and palette** (Chris):
+
     - **Three new robots, built in full:** the **Harvester** (a four-armed tower-tending robot that swings like a gibbon), the **Eel** (a segmented pipe-inspection snake robot; heat squads arrive through the pipes) and the **Pollinators** (a flocking swarm of small pollination drones). Chris: detailed, realistic, not simple; "more importantly, they need to MOVE realistically. Probably need research."
     - **Lines approved:** HALCYON's squad lines *"That heat is a signal. I am sending units before something else answers it."* / *"Your temperature is rising, Engineer. So is my response."* / *"You leave me no gentler treatment. More units are coming."* / *"Hull temperature climbing. Units dispatched."*, after the locked first line and Level 3's two. SPARK, at the Scatter-Blaster: *"Fair warning — it runs hot. Big bang, big heat."*
     - **Each level has its own colour palette.** Chris: "The white is too boring." Level 2's robots wear worn agricultural colours, not HALCYON's white; only their optics stay hers. Plan: `docs/level-2-todo.md` §9.a.
+
+### Session of 2026-12-15: Level 2, room by room
+145. **The heat HUD shows heat only** (Chris): no HALCYON mark, label or squad countdown. Her squads are announced by her voice and their doors.
+146. **The lift scene, trimmed** (Chris): the Engineer, not SPARK, works out that something is watching for heat (*"How do you know?" / "…I just do."*), then *"So if we run hot again, it could come back"* leads into the meter. Replaces the scene's wording in 96. *"Freeze them. Don't burn them."* moves to the nursery.
+147. **The way out is the irrigation main, and it has to be drained first** (Chris). Shut the supply in the Pump Hall and open the drain in the Coil Vault, by hand, in either order. **Kept simple (Chris): turn two valves, win the fight, climb the pipe.** The main empties during the last fight in the Tower Hall; when the last robot falls it is empty and SPARK opens the garden door, once, because it's warm inside and the heat gets out. You climb the outside of the main through the garden, then the inside of it up to the Foundry. Rejected: a lock that only opens when frozen (Chris: "Does that make sense?") and a water-filled counterweight that lowers a bridge (Chris: a counterweight would raise it). Also cut: a falling ice sheet and a glimpse of the garden in the Coil Vault, a timed drain, and a HALCYON line about people needing the water (Chris: it makes the player and SPARK look as if they don't care about the sleepers). Draining the main harms no one: the sleepers don't use it, and the garden has its own pond. The freight lift line plays on the landing above the quarantine ramp, reworded to say the Foundry is right above, so the pipe and the lift read as two steps.
+148. **The garden and the confession** (Chris): HALCYON's garden line plays for everyone, not only if you fire. The confession is shorter and says *"Your pod didn't fail. I broke it"* instead of naming the coolant; *"You could have killed me"* comes before SPARK explains the locked pods; the Engineer says his memory is coming back, in SPARK's Level 1 words.
+149. **The plan talk is trimmed, and follows the confession with no room between them** (Chris: "go without the tank and see how it flows"). About 93 s of talk from the confession to the end. If it drags in play, the fallback is a short Eel fight in an empty water tank partway up the pipe, between the confession and the plan.
+150. **Three small additions approved** (Chris): one clump of Pollinators in the nursery after the crawlers, so you meet them somewhere safe; and at SPARK's dock, Chief Briggs's coffee mug and his expired badge, with no lines.
 
 ---
 
 ## 12. Where we left off
 
-### Where we are (2026-12-12)
+### Where we are (2026-12-15)
 - **The story is complete and written:** every level's dialogue (Part 7) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
 - **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into the playable Foundry build until the next campaign levels are ready.
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
-2. **Hydroponics:** begin Level 2 on HALCYON's emergency stop, then build the frozen farm, the warm compartment, SPARK's confession and the route through the irrigation riser. Plan: [`level-2-todo.md`](level-2-todo.md).
+2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–150). Playable so far: the shaft, quarantine and the nursery. Next: the Tower Hall blockout, then the rest of the ring, the garden and the climb. The elevator scene is written, not built. Plan: [`level-2-todo.md`](level-2-todo.md).
 3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and reroute the Foundry around it. Build the station's exterior reference model before Level 6.
 
 ### Decide during the build
