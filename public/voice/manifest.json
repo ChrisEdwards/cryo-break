@@ -353,6 +353,12 @@
    "text": "Break the blue coolant canister. Freeze the crawler.",
    "file": "spark-adb5d4bb.mp3",
    "sig": "7f054740"
+  },
+  "10ea9f54": {
+   "who": "spark",
+   "text": "Freeze them. Don't burn them.",
+   "file": "spark-10ea9f54.mp3",
+   "sig": "6b1d2501"
   }
  }
 }

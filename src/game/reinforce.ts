@@ -2,8 +2,8 @@
 // more ... and says so as it sends them"). Pure logic with no three.js, tested headless (tests/reinforce.test.ts).
 // The physical side (the ports, the units, the HUD) is heat-director.ts.
 //
-// The rule, exactly (the HUD's HALCYON RESPONSE mark shows it):
-//   - The bar at or past the mark (`StationHeat.reinforcementBandReached`: raw heat, hot or above, with the band's
+// The rule, exactly (the meter turning HIGH is the same line; the HUD never names it):
+//   - The bar in HIGH or above (`StationHeat.reinforcementBandReached`: raw heat, hot or above, with the band's
 //     cooling hysteresis, and it covers jumps straight past hot) earns a squad...
 //   - ...once the cooldown since the last dispatch has run out. Staying hot earns another squad each cooldown.
 //   - Never more than the level's budget, never more than `maxLiveSquads` out at once, and never past the live-robot

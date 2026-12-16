@@ -31,7 +31,7 @@ export function nurseryBeats(g: Game) {
     ['TOWER BAYS', 93, INK], ['AEROPONICS  /  FREIGHT', 46, TEAL],
   ]);
 
-  let cycle = -1, prompted = false, reachedTransfer = false;
+  let cycle = -1, prompted = false, taught = false, reachedTransfer = false;
   const validLesson = () => !g.player.dead && g.zone?.id === NURSERY
     && robots.some((e) => !e.dead && e.frozen <= 0) && coolant.some((c) => !c.dead && c.vent < 0);
   return {
@@ -66,6 +66,10 @@ export function nurseryBeats(g: Game) {
           e.stowed = false;
           e.alert();
         }
+      }
+      if (!taught && robots.some((e) => e.dead)) {
+        taught = true;
+        g.say('spark', "Freeze them. Don't burn them.", { maxWait: 7, valid: () => !g.player.dead && g.zone?.id === NURSERY });
       }
       if (robots.every((e) => e.dead)) {
         g.emit(NURSERY_CLEAR);

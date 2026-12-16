@@ -72,7 +72,6 @@ export class HeatDirector {
     }
     for (const run of this.runs.values()) this.release(run, dt);
     this.housekeep(dt);
-    g.hud.stationHeat.squad(this.hudState(), dt);
     // the bearing marker is for the housings and vents; a door gives nothing away, it just opens
     const at = pend && !pend.hushed ? this.port(pend.port) : null;
     g.hud.inbound(at && at.def.kind !== 'door' ? at.mouth : null, pend ? Math.min(1, pend.t / T.reinforce.warn) : 0);
@@ -241,14 +240,4 @@ export class HeatDirector {
   }
 
   private port(id: string) { return this.ports.find((p) => p.def.id === id); }
-
-  private hudState() {
-    const c = this.core!, p = c.pending;
-    return {
-      on: this.g.flags.has('heat_readout'),
-      called: c.stats.promised, budget: c.budget,
-      inbound: p ? { n: p.n, t: Math.max(0, T.reinforce.warn - p.t), held: p.hushed } : null,
-      out: c.out,
-    };
-  }
 }

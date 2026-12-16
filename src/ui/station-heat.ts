@@ -1,13 +1,14 @@
 import { audio } from '../audio';
 import { BAND_LOOK, formatK, sourceLabel } from '../game/heat-telemetry';
-import { REINFORCEMENT_THRESHOLD, type HeatBand, type StationHeat } from '../game/heat';
+import type { HeatBand, StationHeat } from '../game/heat';
 import { T } from '../tuning';
 
 const full = T.heat.bands.over;
 const percent = (level: number) => (Math.min(level / full, 1) * 100).toFixed(2) + '%';
 function write(el: HTMLElement, text: string) { if (el.textContent !== text) el.textContent = text; }
 
-/** The rail tracks HALCYON's instantaneous input. The separate kelvin display is the lagged hull sensor. */
+/** How hot the station looks from outside, and nothing else: HALCYON's squads are announced by her voice and their doors,
+ *  never here. The rail tracks instantaneous heat; the separate kelvin display is the lagged hull sensor. */
 export class StationHeatHud {
   private root = document.getElementById('station-heat')!;
   private value = this.root.querySelector<HTMLElement>('.hull-k')!;
@@ -22,16 +23,6 @@ export class StationHeatHud {
   private bandPulse = 0;
   private cryoPulse = 0;
   private sourceTag = '';
-  private squadEl = this.root.querySelector<HTMLElement>('.hull-squad')!;
-  private squadLabel = this.squadEl.querySelector<HTMLElement>('.sq-label')!;
-  private squadTime = this.squadEl.querySelector<HTMLElement>('.sq-time')!;
-  private squadMode = '';
-  private deployedT = 0;
-  private lastOut = 0;
-
-  constructor() {
-    this.root.style.setProperty('--response-at', percent(REINFORCEMENT_THRESHOLD));
-  }
 
   show(heat: StationHeat, scanIn: boolean) {
     this.root.hidden = false;
@@ -46,38 +37,8 @@ export class StationHeatHud {
     this.lastBand = null;
     this.lastSamples = -1;
     this.bandPulse = this.cryoPulse = 0;
-    this.setSquadMode('', null); this.deployedT = 0; this.lastOut = 0;
     this.root.style.removeProperty('--band-pulse');
     this.root.style.removeProperty('--cryo-pulse');
-  }
-
-  /**
-   * HALCYON's response, under the meter: SQUAD 2 INBOUND with the seconds until the doors open and a draining bar;
-   * HOLDING while a quiet beat (or no way to reach you) suspends it; DEPLOYED for a moment as the doors open.
-   */
-  squad(s: { on: boolean; inbound: { n: number; t: number; held: boolean } | null; out: number } | null, dt = 1 / 60) {
-    if (!s || !s.on || this.root.hidden) { this.setSquadMode('', null); return; }
-    if (s.out > this.lastOut && !s.inbound) this.deployedT = 2.4;
-    this.lastOut = s.out;
-    this.deployedT = Math.max(0, this.deployedT - dt);
-    if (s.inbound) {
-      const i = s.inbound;
-      this.setSquadMode(i.held ? 'held' : 'inbound', i.held ? `SQUAD ${i.n} HOLDING` : `▲ SQUAD ${i.n} INBOUND`);
-      write(this.squadTime, i.held ? '—' : `${i.t.toFixed(1)} S`);
-      this.squadEl.style.setProperty('--sq-left', `${(Math.min(1, i.t / T.reinforce.warn) * 100).toFixed(1)}%`);
-    } else if (this.deployedT > 0) {
-      this.setSquadMode('deployed', 'HALCYON SQUAD DEPLOYED');
-      write(this.squadTime, '');
-      this.squadEl.style.setProperty('--sq-left', '0%');
-    } else this.setSquadMode('', null);
-  }
-  private setSquadMode(mode: string, label: string | null) {
-    if (label !== null) write(this.squadLabel, label);
-    if (mode === this.squadMode) return;
-    const was = this.squadMode;
-    this.squadMode = mode;
-    this.squadEl.hidden = !mode;
-    this.squadEl.className = 'hull-squad' + (mode ? ` ${mode}` : '') + (mode && !was ? ' enter' : '');
   }
 
   /** Briefly retain the old fill as a frost trail so the heat you just shed is visible. */
@@ -94,7 +55,6 @@ export class StationHeatHud {
       if (this.lastBand !== null) this.bandPulse = 1;
       const look = BAND_LOOK[heat.band];
       this.root.style.setProperty('--thermal-color', look.accent);
-      this.root.classList.toggle('response', heat.reinforcementBandReached);
       write(this.status, look.status);
       this.lastBand = heat.band;
     }

@@ -225,18 +225,7 @@
   .hull-segments {
     box-shadow: inset 0 0 8px rgba(155, 232, 255, var(--cryo-pulse, 0));
   }
-  .hull-limit {
-    position: absolute; left: var(--response-at); top: -3px; bottom: -2px; width: 2px;
-    transform: translateX(-50%); background: var(--ink); box-shadow: 0 0 0 1px #101821;
-  }
-  .hull-limit::after {
-    content: ''; position: absolute; left: -2px; bottom: -2px; width: 6px; height: 4px;
-    background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%);
-  }
   .hull-foot { position: relative; display: flex; justify-content: space-between; color: #c5d5df; font-size: 10px; font-weight: 700; line-height: 1.3; letter-spacing: 2px; }
-  .hull-response { position: absolute; left: var(--response-at); transform: translateX(-50%); color: var(--ink); white-space: nowrap; }
-  #station-heat.response .hull-response { color: var(--thermal-color); text-shadow: 0 0 9px var(--thermal-color); }
-  #station-heat.response .hull-limit { background: #fff; box-shadow: 0 0 7px var(--thermal-color); }
   #station-heat.scan .hull-card { animation: hull-scan-reveal .7s cubic-bezier(.18,.65,.35,1) both; }
   #station-heat.scan .hull-card::after {
     content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33%, #a5dcef55 48%, #e1fbff 50%, transparent 51%);
@@ -250,20 +239,8 @@
     from { transform: translateX(-50%); }
     to { transform: translateX(52%); opacity: 0; }
   }
-  /* HALCYON's response: the squad row on the heat card (inbound countdown, holding, deployed) */
-  .hull-squad { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-top: 7px; padding-top: 6px;
-    border-top: 1px solid color-mix(in srgb, var(--sq, #ffa63d) 45%, transparent); color: var(--sq, #ffa63d); font-size: 11px; font-weight: 800; letter-spacing: 2.5px; white-space: nowrap; }
-  .hull-squad[hidden], #inbound[hidden] { display: none; }
-  .hull-squad .sq-time { font-size: 14px; letter-spacing: 1px; text-shadow: 0 0 10px var(--sq, #ffa63d); }
-  .hull-squad .sq-bar { grid-column: 1 / -1; position: relative; height: 3px; margin-top: 5px; background: rgba(255,166,61,.16); }
-  .hull-squad .sq-bar b { position: absolute; inset: 0 auto 0 0; width: var(--sq-left, 100%); background: var(--sq, #ffa63d); box-shadow: 0 0 8px var(--sq, #ffa63d); }
-  .hull-squad.inbound .sq-label { animation: blink .32s infinite alternate; }
-  .hull-squad.held { --sq: #b9a68c; }
-  .hull-squad.held .sq-bar b { opacity: .35; }
-  .hull-squad.deployed { --sq: #ff5a3c; }
-  .hull-squad.enter { animation: sq-in .35s cubic-bezier(.2,.8,.25,1) both; }
-  @keyframes sq-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   /* the bearing to the port that's about to open */
+  #inbound[hidden] { display: none; }
   #inbound { position: fixed; left: 0; top: 0; width: 0; height: 0; color: #ffa63d; pointer-events: none; }
   #inbound i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border: 3px solid currentColor; border-radius: 3px; transform: rotate(45deg) scale(var(--ib-s, 1));
     box-shadow: 0 0 14px currentColor, inset 0 0 10px currentColor; opacity: .9; }
@@ -274,7 +251,6 @@
   #inbound.off i::after { display: none; }
   #inbound.late { color: #ff4a32; }
   @media (prefers-reduced-motion: reduce) {
-    .hull-squad.inbound .sq-label { animation: none; }
     #station-heat.scan .hull-card { animation: none; }
     #station-heat.scan .hull-card::after { display: none; }
   }
@@ -449,10 +425,8 @@
         <div class="segbar thin hull-rail" role="meter" aria-label="Thermal signature" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <i class="hull-fill"></i><i class="hull-frost"></i><div class="ticks hull-segments"></div>
         </div>
-        <i class="hull-limit"></i>
       </div>
-      <div class="hull-foot"><span class="hull-trend"></span><span class="hull-response">HALCYON RESPONSE</span><span class="hull-source"></span></div>
-      <div class="hull-squad" hidden><span class="sq-label"></span><span class="sq-time"></span><i class="sq-bar"><b></b></i></div>
+      <div class="hull-foot"><span class="hull-trend"></span><span class="hull-source"></span></div>
     </div>
   </div>
   <div id="lockmsg"></div>

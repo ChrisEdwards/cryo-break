@@ -1,7 +1,7 @@
 // THERMAL RESPONSE RANGE (?level=heat-range): a dev arena for the heat Director (level-2-todo 1.c). One irregular
 // hall with every way a squad can come in. The everyday ones use what the room has: the south door (a service corridor
 // behind it: an ordinary door, the Director finds it) and a ceiling vent. The big housings, meant for a few showpiece rooms only, are here to test: a service
-// gate on the north wall, a drone launch bay high on the east wall and a drop chute hung over the floor. Run the Scatter-Blaster hot past the HALCYON RESPONSE mark to draw
+// gate on the north wall, a drone launch bay high on the east wall and a drop chute hung over the floor. Run the Scatter-Blaster hot into HIGH to draw
 // a squad; freeze and shatter to stay under it. Outside the campaign save.
 //   __cryo.heat(0.7)   set the station heat (0 cold … 1 full)
 import { at, cbox, rod } from '../render/models';
@@ -95,7 +95,7 @@ export const heatRange: LevelDef = {
   build,
   script: (g) => ({
     objective: () => g.director.called === 0
-      ? 'Run hot past the HALCYON RESPONSE mark to draw a squad. Freeze and shatter to stay under it.'
+      ? 'Run hot into HIGH to draw a squad. Freeze and shatter to stay under it.'
       : `Squads drawn: ${g.director.called} of ${g.director.budget}. Watch the ports.`,
   }),
 };
