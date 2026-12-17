@@ -87,3 +87,48 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
     if (i % 3 !== 2) hallIceCluster(b, [r[0], y - 0.21, r[2]], [nextR[0], y - 0.21, nextR[2]], 716 + i, 0.70);
   }
 }
+
+export interface Fixture {
+  /** Centre of the face it mounts to. */
+  at: V3;
+  /** The way it shines, and its long axis (unit, square to each other). */
+  face: V3; along: V3;
+  /** Lens length and width. */
+  size: [number, number];
+  /** Draws the emitter in its material. */
+  emit: (g: THREE.BufferGeometry) => void;
+  housing?: string;
+  /** Hang the fixture this far off its mount on two rods. */
+  drop?: number;
+  lamp?: [color: number, intensity: number, distance: number];
+}
+
+/** A recessed light: a housing pan and rim, a ribbed lens inside the rim, and the emitter set into the lens, all
+ * behind the rim's face. The lamp sits just in front of the lens, so the light comes out of the fixture. */
+export function lightFixture(b: LevelBuilder, f: Fixture) {
+  const [length, width] = f.size, rim = 0.03, pan = 0.03, depth = 0.07, drop = f.drop ?? 0;
+  const out = new THREE.Vector3(...f.face).normalize(), along = new THREE.Vector3(...f.along).normalize();
+  const toMount = out.clone().negate();
+  const basis = new THREE.Matrix4().makeBasis(along, toMount, along.clone().cross(toMount));
+  const origin = new THREE.Vector3(...f.at).addScaledVector(out, drop);
+  const place = (g: THREE.BufferGeometry) => g.applyMatrix4(basis).translate(origin.x, origin.y, origin.z);
+  const part = (mat: string, w: number, h: number, d: number, x: number, y: number, z: number) =>
+    b.geo(mat, place(new THREE.BoxGeometry(w, h, d).translate(x, y, z)));
+  const housing = f.housing ?? DARK;
+  part(housing, length + 2 * rim, pan, width + 2 * rim, 0, -pan / 2, 0);
+  for (const s of [-1, 1]) {
+    part(housing, length + 2 * rim, depth, rim, 0, -pan - depth / 2, s * (width + rim) / 2);
+    part(housing, rim, depth, width, s * (length + rim) / 2, -pan - depth / 2, 0);
+  }
+  // The lens is let into the pan and the rim, and the emitter into the lens, 4 cm behind the rim's face.
+  part('farmDiffuser', length + 0.01, 0.028, width + 0.01, 0, -pan - 0.009, 0);
+  f.emit(place(new THREE.BoxGeometry(length - 0.1, 0.012, width * 0.55).translate(0, -pan - 0.027, 0)));
+  if (drop > 0.02) for (const s of [-0.36, 0.36]) {
+    b.geo(DARK, place(rod([s * length, 0, 0], [s * length, drop + 0.02, 0], 0.012, 6)));
+    b.geo(DARK, place(new THREE.BoxGeometry(0.06, 0.02, 0.05).translate(s * length, drop, 0)));
+  }
+  if (f.lamp) {
+    const p = origin.clone().addScaledVector(out, pan + depth + 0.06);
+    b.lamp([p.x, p.y, p.z], ...f.lamp);
+  }
+}

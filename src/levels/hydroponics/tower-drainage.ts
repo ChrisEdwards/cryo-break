@@ -4,7 +4,7 @@ import { at, cbox, cyl, lathe, rod } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_X, HALL_FLOOR, GRATES } from './tower-layout';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
+import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
 
 export const GLAZE = 'farm-drainage-glaze';
 const TIDE = 'farm-watermark';
@@ -79,20 +79,18 @@ export function finishChannel(b: LevelBuilder) {
       beam(b, [x, HALL_FLOOR - 0.23, -122.88], [x, HALL_FLOOR - 0.23, -119.12], 0.20, 0.27, STEEL);
     }
     hallIceCluster(b, [start + 0.25, HALL_FLOOR - 0.16, -122.8], [end - 0.25, HALL_FLOOR - 0.16, -122.8], start + 595, 0.45);
+    // A strip light under each grate, hung from the bearing bars clear of the icicles on the grate's edge.
     const mid = (start + end) / 2;
-    box(b, DARK, [1.86, 0.13, 0.24], [mid, HALL_FLOOR - 0.18, -122.72], 0.022);
-    box(b, 'farmDiffuser', [1.68, 0.068, 0.16], [mid, HALL_FLOOR - 0.27, -122.71], 0.02);
-    hallGrowStrip(b, at(cbox(1.56, 0.036, 0.095, 0.015), mid, HALL_FLOOR - 0.30, -122.70), mid, 0.62);
-    if (mid > 110) b.lamp([mid, HALL_FLOOR - 0.41, -122.51], 0xbad5c6, 7.2, 7.5);
+    lightFixture(b, { at: [mid, HALL_FLOOR - 0.09, -122.48], face: [0, -1, 0], along: [1, 0, 0], size: [1.62, 0.13],
+      emit: (g) => hallGrowStrip(b, g, mid, 0.62), lamp: mid > 110 ? [0xbad5c6, 7.2, 7.5] : undefined });
   }
   for (const [x, z] of [[81.2, -121.05], [91.8, -121.35], [104, -121.08], [113.5, -121.63], [119.2, -121.11], [124.2, -121.34], [130.4, -121.24]]) {
     glazePatch(b, x, y + 0.031, z, 3.5, 0.82, x * 19);
   }
-  for (const [x, z] of [[74.8, -122.76], [132.15, -122.76]]) {
-    box(b, DARK, [0.53, 0.29, 0.18], [x, y + 2.34, z], 0.047);
-    box(b, 'farmDiffuser', [0.41, 0.17, 0.063], [x, y + 2.34, z + 0.12], 0.017);
-    b.glow(at(cbox(0.29, 0.056, 0.05, 0.016), x, y + 2.35, z + 0.15), AMBER, 2.8);
-    b.lamp([x, y + 2.22, z + 0.48], AMBER, 46, 12);
+  // Amber service lights on the bare wall at each end, clear of the access panels.
+  for (const x of [74.5, 132.45]) {
+    lightFixture(b, { at: [x, y + 2.34, -123], face: [0, 0, 1], along: [1, 0, 0], size: [0.41, 0.17],
+      emit: (g) => b.glow(g, AMBER, 2.8), lamp: [AMBER, 34, 12] });
   }
 }
 

@@ -40,6 +40,14 @@ export const CHANNEL_RAMP: [V3, V3] = [[100, BASIN_FLOOR, -107], [100, CHANNEL_F
 export const WEST_STAIR: [V3, V3] = [[76, HALL_FLOOR, -113.5], [66, TENDING_DECK, -106]];
 export const EAST_STAIR: [V3, V3] = [[131, HALL_FLOOR, -113.5], [138, TENDING_DECK, -106]];
 export const DECK: Plan = [[67, -92], [64, -98], [64, -121], [72.5, -129], [94, -135], [121, -135], [134, -126], [140, -114], [139, -103]];
+/** Lights hung under the deck and bridge: x, z, the underside they hang from (below the deck's walking surface)
+ * and the way they run. The east one hangs from the plated landing beside the stair's top, clear of the flight. */
+export const DECK_LIGHTS: [x: number, z: number, mount: number, along: 'x' | 'z'][] = [
+  [98.2, -126, 0.18, 'z'], [101.8, -126, 0.18, 'z'], [64, -101.5, 0.18, 'x'], [140.3, -104.5, 0.24, 'x'],
+  [73, -128.5, 0.18, 'x'], [125, -132, 0.18, 'x'],
+];
+/** The west stair arrives through a plated landing between these z on the west deck. */
+export const WEST_LANDING: [number, number] = [-101.6, -111.4];
 export const BRIDGE_X = 100;
 export const BRIDGE_WIDTH = 4.4;
 export const VAULT_PANELS = [[78, -127], [93, -119.8], [105, -101.8], [122, -107], [130, -125.8]] as const;

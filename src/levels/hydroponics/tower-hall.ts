@@ -7,11 +7,11 @@ import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip,
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
-  DECK, EAST_RAMP, EAST_STAIR, GRATES, HALL, HALL_FLOOR,
+  DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GRATES, HALL, HALL_FLOOR, WEST_LANDING,
   SECRET, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
-import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail } from './tower-structure';
+import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
 import { buildGardenApproach, buildSilverWall, finishVault } from './tower-architecture';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
@@ -51,8 +51,8 @@ function passage(b: LevelBuilder) {
   b.box([TOWER_X - 0.02, HALL_FLOOR - 0.4, TOWER_Z - 1.61], [53.25, TOWER_SILL, TOWER_Z + 1.61], FLOOR);
   b.ramp([53.7, HALL_FLOOR, TOWER_Z], [53.25, TOWER_SILL, TOWER_Z], 3.22, FLOOR, 0.16, false, false);
   for (const [x, z] of [[56.9, -87.4], [57.4, -98.2]]) {
-    b.glow(new THREE.BoxGeometry(0.8, 0.04, 0.11).translate(x, HALL_FLOOR + 3.1, z), COLD, 0.95);
-    b.lamp([x, HALL_FLOOR + 2.95, z], COLD, 6, 5);
+    lightFixture(b, { at: [x, HALL_FLOOR + 3.18, z], face: [0, -1, 0], along: [1, 0, 0], size: [0.8, 0.11],
+      emit: (g) => b.glow(g, COLD, 0.95), lamp: [COLD, 6, 5] });
   }
 }
 
@@ -123,15 +123,25 @@ function deck(b: LevelBuilder) {
     return [x - w * sign * dz / l, z + w * sign * dx / l];
   });
   const near = offsets(-1), far = offsets(1);
-  // The eastern stair cuts diagonally into the last deck bay. Leave its approach open
-  // until the last tread, where the player can walk straight onto the landing.
-  b.physics.addStaticTrimesh(hallSlab([...near.slice(0, -1), ...far.slice(0, -1).reverse()], TENDING_DECK, 0.65));
+  // Both stairs cut diagonally into the deck. Each arrives through a plated landing that leaves its
+  // flight open until the last tread, where the player walks straight onto the landing: the west one
+  // in the middle of the west run, the east one in the last bay.
+  const westBay = (side: Plan, z: number): [number, number] =>
+    [THREE.MathUtils.lerp(side[1][0], side[2][0], (z - side[1][1]) / (side[2][1] - side[1][1])), z];
+  const [n0, n1, f0, f1] = [westBay(near, WEST_LANDING[0]), westBay(near, WEST_LANDING[1]),
+    westBay(far, WEST_LANDING[0]), westBay(far, WEST_LANDING[1])];
+  b.physics.addStaticTrimesh(hallSlab([near[0], near[1], n0, f0, far[1], far[0]], TENDING_DECK, 0.65));
+  b.physics.addStaticTrimesh(hallSlab([n1, ...near.slice(2, -1), ...far.slice(2, -1).reverse(), f1], TENDING_DECK, 0.65));
   const deckPoint = ([x, z]: [number, number]): V3 => [x, TENDING_DECK, z];
   for (let i = 1; i < near.length; i++) {
     const a = deckPoint(near[i - 1]), end = deckPoint(near[i]);
     const c = deckPoint(far[i - 1]), d = deckPoint(far[i]);
-    if (i === near.length - 1) eastDeckLanding(b, [near[i - 1], near[i], far[i], far[i - 1]]);
-    else grateSpan(b, a, end, c, d);
+    if (i === near.length - 1) stairLanding(b, [near[i - 1], near[i], far[i], far[i - 1]], EAST_STAIR);
+    else if (i === 2) {
+      grateSpan(b, a, deckPoint(n0), c, deckPoint(f0));
+      stairLanding(b, [n0, n1, f1, f0], WEST_STAIR);
+      grateSpan(b, deckPoint(n1), end, deckPoint(f1), d);
+    } else grateSpan(b, a, end, c, d);
     // Pick edges that have no stair, door, bridge or wall junction.
     if (i === 3 || i === 6) guardrail(b, a, end);
     if (i === 4 || i === 5 || i === 7) {
@@ -181,9 +191,9 @@ function deck(b: LevelBuilder) {
     const side = x < BRIDGE_X ? 1 : -1;
     for (const z of BRIDGE_MARKERS) {
       box(b, STEEL, [0.14, 0.22, 0.49], [x + side * 0.018, y + 0.36, z], 0.043);
-      box(b, 'farmDiffuser', [0.048, 0.15, 0.39], [x + side * 0.10, y + 0.36, z], 0.022);
-      b.glow(new THREE.BoxGeometry(0.026, 0.048, 0.28).translate(x + side * 0.13, y + 0.37, z), AMBER, 1.55);
-      if (x === left || z === BRIDGE_MARKERS[3]) b.lamp([x + side * 0.25, y + 0.32, z], AMBER, 13, 7);
+      lightFixture(b, { at: [x + side * 0.088, y + 0.36, z], face: [side, 0, 0], along: [0, 0, 1], size: [0.33, 0.1],
+        housing: STEEL, emit: (g) => b.glow(g, AMBER, 1.55),
+        lamp: x === left || z === BRIDGE_MARKERS[3] ? [AMBER, 13, 7] : undefined });
     }
     const outer = x < BRIDGE_X ? 94.8 : 105.2;
     guardrail(b, [x, y, -91.08], [outer, y, -87.75]);
@@ -191,15 +201,34 @@ function deck(b: LevelBuilder) {
   }
   box(b, FLOOR, [BRIDGE_WIDTH, 0.16, 1.62], [BRIDGE_X, y - 0.082, -133.40]);
   box(b, FLOOR, [BRIDGE_WIDTH, 0.17, 0.24], [BRIDGE_X, y - 0.087, -91.07]);
-  for (const [x, z] of [[98.2, -126], [101.8, -126], [64, -101.5], [139, -107], [73, -128.5], [125, -132]]) {
-    b.glow(new THREE.BoxGeometry(1.5, 0.045, 0.16).translate(x, TENDING_DECK - 0.73, z), COLD, 1.5);
-    b.lamp([x, TENDING_DECK - 0.95, z], COLD, x === 64 ? 13 : 31, 13);
+  // Under-deck lights hang level with the bottom of the trusses.
+  for (const [x, z, mount, run] of DECK_LIGHTS) {
+    lightFixture(b, { at: [x, TENDING_DECK - mount, z], drop: 0.6 - mount, face: [0, -1, 0],
+      along: run === 'x' ? [1, 0, 0] : [0, 0, 1], size: [1.5, 0.16],
+      emit: (g) => b.glow(g, COLD, 1.5), lamp: [COLD, x === 64 ? 13 : 31, 13] });
   }
 }
 
-function eastDeckLanding(b: LevelBuilder, bay: Plan) {
-  const [start, end] = EAST_STAIR;
-  const dx = end[0] - start[0], dz = end[2] - start[2], run = Math.hypot(dx, dz);
+/** Where a segment crosses a convex polygon, as [from, to] fractions of p→q. */
+function clipSegment(poly: Plan, p: [number, number], q: [number, number]): [number, number] | null {
+  const area = poly.reduce((sum, [x, z], i) => { const [x2, z2] = poly[(i + 1) % poly.length]; return sum + x * z2 - x2 * z; }, 0);
+  const dx = q[0] - p[0], dz = q[1] - p[1];
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i], [cx, cz] = poly[(i + 1) % poly.length];
+    const nx = -(cz - az) * Math.sign(area), nz = (cx - ax) * Math.sign(area);
+    const inside = nx * (p[0] - ax) + nz * (p[1] - az), toward = nx * dx + nz * dz;
+    if (Math.abs(toward) < 1e-9) { if (inside < 0) return null; continue; }
+    const t = -inside / toward;
+    if (toward > 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+  }
+  return t0 < t1 ? [t0, t1] : null;
+}
+
+/** A plated deck bay with a stair arriving through it: the plate stops at the flight's sides and resumes past its
+ * last tread. A rail guards the opening where the flight has dropped half a metre below the deck. */
+function stairLanding(b: LevelBuilder, bay: Plan, [start, end]: [V3, V3]) {
+  const dx = end[0] - start[0], dz = end[2] - start[2], run = Math.hypot(dx, dz), climb = (end[1] - start[1]) / run;
   const advance = ([x, z]: [number, number]) => (dx * (x - end[0]) + dz * (z - end[2])) / run + 0.22;
   const across = ([x, z]: [number, number]) => (dz * (x - end[0]) - dx * (z - end[2])) / run;
   function clip(poly: Plan, distance: (p: [number, number]) => number): Plan {
@@ -214,6 +243,15 @@ function eastDeckLanding(b: LevelBuilder, bay: Plan) {
   const below = clip(bay, (p) => -advance(p));
   const notched = [clip(bay, advance), clip(below, (p) => across(p) - 2.03), clip(below, (p) => -across(p) - 2.03)];
   for (const polygon of notched) if (polygon.length >= 3) b.solid(FLOOR, hallSlab(polygon, TENDING_DECK, 0.24));
+  for (const side of [-1, 1]) {
+    const point = (along: number): [number, number] =>
+      [end[0] + (dx * along + dz * side * 2.03) / run, end[2] + (dz * along - dx * side * 2.03) / run];
+    const p = point(-run), q = point(-0.5 / climb);
+    const span = clipSegment(bay, p, q);
+    if (!span || (span[1] - span[0]) * Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.4) continue;
+    const at = (t: number): V3 => [THREE.MathUtils.lerp(p[0], q[0], t), TENDING_DECK, THREE.MathUtils.lerp(p[1], q[1], t)];
+    guardrail(b, at(span[0]), at(span[1]), true);
+  }
 }
 
 function door(b: LevelBuilder, [x, y, z]: V3, axis: 'x' | 'z', color: number) {
@@ -259,10 +297,11 @@ function bay(b: LevelBuilder) {
   for (let x = 76.1; x <= 120; x += 5.48) {
     b.box([x - 0.15, HALL_FLOOR + 4, -139.22], [x + 0.15, HALL_FLOOR + 26.2, -138.82], STEEL, false);
   }
+  // The bay's grow bars are bare emitters. Their lamps sit on the bars.
   hallGrowStrip(b, new THREE.BoxGeometry(41.5, 0.15, 0.09).translate(98, HALL_FLOOR + 22.6, -142), 98, 1.65);
-  b.lamp([96, HALL_FLOOR + 20, -145], COLD, 160, 31);
+  b.lamp([96, HALL_FLOOR + 22.45, -142], COLD, 160, 31);
   hallGrowStrip(b, new THREE.BoxGeometry(37.5, 0.17, 0.14).translate(99, HALL_FLOOR + 7.5, -151.6), 99, 1.1);
-  b.lamp([106, HALL_FLOOR + 8, -151.4], COLD, 135, 27);
+  b.lamp([106, HALL_FLOOR + 7.5, -151.45], COLD, 135, 27);
 }
 
 export function buildTowerHall(b: LevelBuilder) {
@@ -334,9 +373,10 @@ export function buildTowerHall(b: LevelBuilder) {
     b.waterFlow({ kind: 'mist', from: [90.5, BASIN_FLOOR + 0.21, z], to: [109.5, BASIN_FLOOR + 0.62, z + 1],
       width: 2.7, tint: 0xafc5cc, opacity: 0.61, phase: 1.1 + i * 1.43, mistBatch: 'Basin mist' });
   }
-  for (const [x, y, z] of [[95, BASIN_FLOOR + 3.75, -118.86], [107.5, BASIN_FLOOR + 3.9, -94.67]]) {
-    hallGrowStrip(b, new THREE.BoxGeometry(1.2, 0.12, 0.08).translate(x, y, z), x, 1.5);
-    b.lamp([x, y, z + (z < -100 ? 0.22 : -0.22)], COLD, 44, 19);
+  // Wall lights in the pit: one on the channel's sill wall, one on the south wall's panelling.
+  for (const [x, y, z, facing] of [[95, BASIN_FLOOR + 3.75, -118.98, 1], [107.5, BASIN_FLOOR + 3.9, -94.62, -1]]) {
+    lightFixture(b, { at: [x, y, z], face: [0, 0, facing], along: [1, 0, 0], size: [1.2, 0.12],
+      emit: (g) => hallGrowStrip(b, g, x, 1.5), lamp: [COLD, 44, 19] });
   }
   for (const pos of [[91, BASIN_FLOOR + 0.8, -102], [113, HALL_FLOOR + 10, -126], [72, HALL_FLOOR + 4, -101]] as V3[]) {
     b.data.sounds.push({ kind: 'ice', pos });

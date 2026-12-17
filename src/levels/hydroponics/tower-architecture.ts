@@ -8,7 +8,7 @@ import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { DRUM, GARDEN_Z, HALL, HALL_FLOOR, TENDING_DECK, VAULT_PANELS } from './tower-layout';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
+import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
 export const AIRLOCK = 'tower-airlock-skin';
@@ -199,11 +199,11 @@ export function buildGardenApproach(b: LevelBuilder) {
 
   // The closed preview hatch mounts in front of an opaque drum. The future garden is fully concealed.
   b.physics_box([DOOR_X, TENDING_DECK + 2.1, DOOR_Z], [2.49, 2.1, 0.45]);
-  const y = TENDING_DECK + 4.61;
-  box(b, DIFFUSER, [1.55, 0.24, 0.085], [DOOR_X, y, DOOR_Z - 0.32], 0.032);
-  b.glow(at(cbox(1.38, 0.104, 0.069, 0.024), DOOR_X, y, DOOR_Z - 0.37), AMBER, 2.8);
-  b.lamp([DOOR_X, TENDING_DECK + 4.32, GARDEN_Z - 1.55], AMBER, 175, 27);
-  b.lamp([DOOR_X, TENDING_DECK + 1.9, GARDEN_Z - 2.05], 0xffce89, 62, 14);
+  // The amber floodlight is set into the hatch's header. A threshold strip in the sill lights the approach.
+  lightFixture(b, { at: [DOOR_X, TENDING_DECK + 4.61, DOOR_Z - 0.295], face: [0, 0, -1], along: [1, 0, 0], size: [1.5, 0.2],
+    emit: (g) => b.glow(g, AMBER, 2.8), lamp: [AMBER, 175, 27] });
+  lightFixture(b, { at: [DOOR_X, TENDING_DECK + 0.2, DOOR_Z - 0.4], face: [0, 1, 0], along: [1, 0, 0], size: [3.4, 0.07],
+    emit: (g) => b.glow(g, AMBER, 1.6), lamp: [0xffce89, 62, 14] });
 
   b.derive(GLASS, 'glass', () => new THREE.MeshPhysicalMaterial({
     color: 0x7fd6c6, roughness: 0.18, metalness: 0, transparent: true, opacity: 0.53,
@@ -284,11 +284,7 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
   for (const [x, z] of VAULT_PANELS) {
     const y = roof(x, z) - 0.88;
     box(b, STEEL, [3.7, 0.25, 0.94], [x, y, z], 0.07);
-    box(b, DIFFUSER, [3.37, 0.11, 0.76], [x, y - 0.16, z], 0.038);
-    hallGrowStrip(b, at(cbox(2.96, 0.06, 0.47, 0.018), x, y - 0.23, z), x, 1.9);
-    b.lamp([x, y - 0.8, z], COLD, 365, 36);
-  }
-  for (const [x, z] of [[98.2, -126], [101.8, -126], [64, -101.5], [139, -107], [73, -128.5], [125, -132]]) {
-    box(b, DIFFUSER, [1.69, 0.07, 0.22], [x, TENDING_DECK - 0.70, z], 0.016);
+    lightFixture(b, { at: [x, y - 0.125, z], face: [0, -1, 0], along: [1, 0, 0], size: [3.37, 0.76], housing: STEEL,
+      emit: (g) => hallGrowStrip(b, g, x, 1.9), lamp: [COLD, 365, 36] });
   }
 }
