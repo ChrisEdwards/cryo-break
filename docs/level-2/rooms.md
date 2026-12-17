@@ -119,7 +119,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **Checkpoint:** the loading landing is the safe return. A restart keeps the readout, shutter, spent canisters and kills, and returns surviving crawlers to their berths.
 - [ ] **One clump of Pollinators** (decision 150): once the crawlers are down, it lifts off a seed tray. Freeze it with the second canister, or shoot it. You learn the swarm while it's small. It waits for the Pollinator itself.
 - [ ] **The heat meter's reveal** happens in the intake while the shutter cycles, so this lesson works ahead of the lift scene. Move it to the car when that scene is built.
-- [ ] **Open question:** a mesh window on the way out, looking into the Tower Hall, where a Harvester swings past tending frozen plants and ignores you. Only the old map had it; Chris hasn't confirmed it. See the [README](README.md).
+- **No view ahead:** nothing in here shows the Tower Hall, so its first view stays a surprise (decision 162).
 
 ## 04 Tower Hall — next to build
 
@@ -203,7 +203,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **First visit:** one Harvester and the crawlers marked on the map, in place before you enter. The Harvester starts high and far off, going about its work.
 - **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it and swap the pit for the ice floor at −5.
 
-**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight, and the nursery window. See the [README](README.md)'s open questions.
+**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight. See the [README](README.md)'s open questions.
 
 **Code to know** (checked 2026-12-16)
 - A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
