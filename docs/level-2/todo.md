@@ -6,18 +6,15 @@
 
 The risk is three new movement systems plus custom physics for every set piece.
 
-1. **Campaign wiring** (below), and a short research brief for each robot.
-2. **A greybox slice** from the hatch to the report: car hatch → a cold kill → the garden → the riser and water tank → the report.
-3. **Robot fixtures in that greybox,** before any room's dimensions are locked:
-   - one Harvester circuit with a freeze and a fall;
+1. **The Tower Hall blockout, with a rough Harvester** (decision 159): one circuit with a freeze and a fall. Follow the [blockout brief](rooms.md#blockout-brief). Write the Harvester's short research brief first.
+2. **The rest of the level as a greybox,** from the hatch to the report: the ring, the garden, the riser and the water tank. Prove each new robot before its room's dimensions are locked:
    - one Eel coming out of a pipe onto the floor, sent by the real heat Director;
    - one Pollinator flock splitting around cover and taking a cold hit.
 
-   Prove the new rack and Level 1's balance without the Scatter-Blaster at the same time.
+   Check Level 1's balance without the Scatter-Blaster at the same time.
+3. **Campaign wiring** (below), before the level joins the campaign.
 4. **One finished encounter per robot,** then a stress test at the real peak overlap: pre-placed inactive robots, AI and physics cost, every render pass, first-use loading, mass shattering. Set caps for each encounter before the robots spread to more rooms.
 5. **Dress the deck.** Foliage effort goes into the Heart reveal and the sightlines around SPARK's dock: shots react, and things move subtly where the player can see.
-
-The later handoff (2026-12-15) says the Tower Hall blockout is next, which jumps ahead of steps 1–3. See the [README](README.md)'s open questions.
 
 ## Campaign wiring
 

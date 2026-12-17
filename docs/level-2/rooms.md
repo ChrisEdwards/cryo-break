@@ -131,6 +131,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - Rows of 12 m aeroponic grow towers around a central aisle, packed with crops frozen while still green, with icicles and grow-light rigs on standby. The map has twelve towers, 3.5 m thick.
 - The drum's quilted silver wall curves into the south side, with the garden door, the supply pipe and the sight gauge.
 - **Three levels:** the floor; the tending deck round the hall at +5; the return channel under it at −3, where you see robots' feet through the grating and mantle out onto a flank.
+- **Overhead harvest rails** link the towers (decision 160). They carried crop trays to and from the towers. They're how the Harvester crosses the hall, and they put it above you.
 - **Two stairs** join the floor to the deck, one at each end of the hall.
 - **The bridge is fixed** (Chris: for height and depth). It runs from the tending deck high over the centre aisle to the garden door. It's the only way there: no stairs to the door. It's also the best view in the hall.
 - **A secret** on the east side, off the return channel.
@@ -152,8 +153,42 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 **Prove in the blockout**
 - [ ] Does 84 × 56 feel big or empty at 11 m/s? It is about a tenth larger than the Foundry's casting floor.
 - [ ] Is the return fight good on and around the bridge, and can you always circle away from the garden door?
-- [ ] Do the towers work for a swinging Harvester? (See the [README](README.md)'s open questions.)
+- [ ] Can the Harvester follow you anywhere in the hall by rail and tower, and is it readable from the floor, the deck and the bridge?
 - [ ] Draw calls from the bridge, against the 300 budget.
+
+### Blockout brief
+
+**Build** a plain, full-size hall you can walk and fight in, with a rough Harvester that really swings (decision 159). Plain materials. No dressing, plants, story lines or recorded sound yet.
+
+**The hall**
+- **Heights:** the map's 0 is y = 14.8 in the game (`LOBBY_FLOOR`). So the channel is at 11.8, the deck and bridge at 19.8, and the ceiling tops out near 36.8. Map x and z are already the game's.
+- **The way in** is the nursery's Tower Hall shutter: centre x 52.7, z −87.22, sill y 14.98, opening 3.22 m wide and 2.77 m high. Today it's only scenery in front of a solid wall (the end of `buildNursery`). Cut the opening and add a real door that waits for `NURSERY_CLEAR`, then a short passage, 4 m wide, to the hall's west side.
+- **The floor needs a hole** where the return channel runs. `b.shell` makes one solid floor, so use `noFloor` and lay the slabs yourself.
+- **Stairs:** on the map each rises 5 m over 16.6 m, about 17°.
+- **Seal the ways on:** the garden door, the east door to the header stair and the south-west door to the Jacket Lane lead nowhere yet. Make them look like doors.
+
+**The rails**
+- The map's twelve towers stand 6.5–8.5 m apart, edge to edge, and the far east one 12.5 m from its neighbour. Rails have to close every gap.
+- *Starting point, to tune by playing:* rails about 9 m above the floor, with a grip every 1.5 m or so. The Harvester then hangs about level with the tending deck, in reach from the floor, the deck and the bridge.
+- It needs a way back up after it drops: the tower frames.
+
+**The rough Harvester** (the full design is in [robots.md](robots.md#the-harvester))
+- **In:** four long arms on a simple body, hands locked to real grips, a swing that carries its momentum, choosing a route toward you, the drop with its shadow and sound, one wind-up and lunge, climbing back up, and freezing mid-swing so it falls and shatters.
+- **Out, for now:** the finished model and skin, per-part damage, recorded sounds, and the one ballistic leap.
+
+**The fights**
+- **First visit:** one Harvester and the crawlers marked on the map, in place before you enter.
+- **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it.
+
+**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight, what the channel becomes, and the nursery window. See the [README](README.md)'s open questions.
+
+**Code to know** (checked 2026-12-16)
+- A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
+- `Enemy.move()` is a ground character controller. The swing needs its own motion.
+- A frozen robot sinks at a steady 8 m/s, loses its momentum and doesn't shatter when it lands (`Enemy.update`). The Harvester needs its own fall.
+- `src/game/crawler.ts` is the nearest example of a robot that hangs, drops and leaps.
+
+**Done when** you can reach the hall from the nursery in `?level=hydroponics`; both stairs, the deck loop, the bridge and the channel are routes in `playtest.json` and pass `walk`; the Harvester has tests; typecheck and tests pass; and the four questions above have an answer, or a note that only Chris can judge them.
 
 ## Header stair
 

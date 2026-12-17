@@ -12,6 +12,7 @@ Read this page, then only what your job needs.
 
 | Your job | Read |
 |---|---|
+| **Build the Tower Hall blockout (next)** | [rooms.md](rooms.md): *The deck* and *04 Tower Hall*, which ends with the blockout brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
 | Build or change a room | [rooms.md](rooms.md): *The deck*, *The look* and that room. Then its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` skill |
 | Dialogue, triggers or a story scene | [script.md](script.md), and [STORY.md](../STORY.md) Parts 4–6 for how the characters speak |
 | A new robot | [robots.md](robots.md) |
@@ -28,20 +29,18 @@ Read this page, then only what your job needs.
 - **Not built:** the elevator scene, the freight lift line on the landing, and everything after the nursery. None of the three new robots exists as an enemy. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
-**Next: the Tower Hall blockout.**
+**Next: the Tower Hall blockout,** with a rough Harvester. Start from its [blockout brief](rooms.md#blockout-brief).
 
 ## Open questions for Chris
 
 Raised 2026-12-16. None is decided.
 
-1. **What goes in the first Tower Hall blockout?** The handoff said the hall is next; the build order says to prove each robot before fixing room sizes. Recommended: a plain hall with a rough Harvester that really swings.
-2. **How does the Harvester cross the hall?** The map has twelve towers with gaps of roughly 7–12 m, too far for hand-over-hand swinging. Recommended: overhead harvest rails between them.
-3. **Do you meet the Harvester safely first?** The old map had a mesh window in the nursery where one swings past and ignores you; no other document did. Recommended: keep it.
-4. **Can you leave during the last fight?** If so, backing into the Jacket Lane may be the best tactic. Recommended: HALCYON shuts the deck doors behind you.
-5. **What becomes of the return channel in that fight?** Water pours through it and freezes. Recommended: it becomes a raised ice floor.
-6. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
-7. **Is every heat squad Eels,** or can other robots use the pipes too?
-8. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
+1. **Do you meet the Harvester safely first?** The old map had a mesh window in the nursery where one swings past and ignores you; no other document did. Recommended: keep it.
+2. **Can you leave during the last fight?** If so, backing into the Jacket Lane may be the best tactic. Recommended: HALCYON shuts the deck doors behind you.
+3. **What becomes of the return channel in that fight?** Water drains through it and freezes. Recommended: it becomes a raised ice floor.
+4. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
+5. **Is every heat squad Eels,** or can other robots use the pipes too?
+6. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
 
 ## Scope and handoffs
 

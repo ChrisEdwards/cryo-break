@@ -26,7 +26,8 @@ Detailed and realistic, never simple. Chris: "more importantly, they need to MOV
 
 A long-limbed, four-armed tower-tending robot, built to reach every tray on a 12 m grow tower. **Home:** the Tower Hall.
 
-- **How it moves:** like a gibbon, swinging hand over hand along tower frames, rails and the undersides of catwalks. It drops behind you, then scuttles low across the floor.
+- **How it moves:** like a gibbon, swinging hand over hand along tower frames, the Tower Hall's overhead harvest rails (decision 160) and the undersides of catwalks. It drops behind you, then scuttles low across the floor.
+- **First version:** a rough one, built with the Tower Hall blockout. What's in and out is in the [blockout brief](rooms.md#blockout-brief).
 - **Attack:** a lunge with pruning blades, after a visible wind-up.
 - **Weak point:** the central drive hub.
 - **Frozen mid-swing,** it falls and shatters on the deck.
