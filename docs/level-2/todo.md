@@ -43,7 +43,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 
 ## Progression and recovery
 
-- [ ] **A table of every latch** (hatch open, meter on, garden door talk, each valve, the 1,472 moment, last fight won and door open, garden line, confession, tank fight won, plan, tank hatch, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
+- [ ] **A table of every latch** (hatch open, meter on, garden door talk, each valve, the 1,472 moment, hall doors shut, last fight won and doors open, garden line, confession, tank fight won, plan, tank hatch, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
 - [ ] **Unit tests for the table**, in the style of `tests/coldopen.test.ts` and `tests/foundry.test.ts`.
 
 ## Weapons, pickups and balance

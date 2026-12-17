@@ -155,6 +155,11 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 **Second visit (intensity 5): the hardest fight**
 - HALCYON now knows what you want. You come back on the deck. Frost has climbed the towers and fog covers the floor. The main is draining through the return channel into the basin. Water has been collecting and freezing there since you opened the drain: **the pit is now a rink of clear ice at about −5,** with the towers frozen into it and the last of the water still spreading across the top. The ramps still reach it. The ice doesn't move while you fight.
+- **HALCYON shuts every way out** (decision 163): the header stair, the Jacket Lane and the nursery. Otherwise the best tactic is to back into the lane and shoot from there.
+  - They shut when both valves are done and you're well onto the deck, so you can't be caught on the wrong side.
+  - No robots arrive through those doors while they're shut to you.
+  - If you die, you restart inside the hall with the doors still shut.
+  - They open again when the last robot falls, so you can still go back for the Seed Archive.
 - Two Harvesters and the Pollinator swarm come while the main empties.
 - Fight from the bridge, or drop to the ice or the floor at any point and run back up, so it stays a loop.
 - The garden door opens only when every robot is down.
@@ -203,7 +208,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **First visit:** one Harvester and the crawlers marked on the map, in place before you enter. The Harvester starts high and far off, going about its work.
 - **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it and swap the pit for the ice floor at −5.
 
-**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight. See the [README](README.md)'s open questions.
+**Doors in the last fight:** the two deck exits are sealed in the blockout anyway, so the dev trigger only has to shut the nursery door.
 
 **Code to know** (checked 2026-12-16)
 - A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
