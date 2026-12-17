@@ -20,6 +20,7 @@ import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, cardPickup, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
+import { Harvester } from './harvester';
 import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
@@ -42,6 +43,7 @@ import type { Post } from '../render/post';
 /** every robot the Director can field. New types register here (constructor takes the Game) */
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
+  harvester: (g) => new Harvester(g),
   crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g), titan: (g) => new Titan(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);

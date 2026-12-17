@@ -3,11 +3,15 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { makeRng } from '../../render/materials/noise';
 import { at, cbox, cyl, rod, taper, torus } from '../../render/models';
 import { lightBar, rail } from './fixtures';
+import { TOWER_TRANSFER, TOWER_SHUTTER } from './tower-layout';
 import { NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z } from './layout';
 
 export const NURSERY = 'propagation-nursery';
 export const NURSERY_RELEASE = 'nursery-isolation-released';
 export const NURSERY_CLEAR = 'nursery-cleared';
+export const TOWER_SILL = NURSERY_SILL - 0.14;
+export const TOWER_X = NURSERY_X + 19.25, TOWER_Z = NURSERY_Z + 2.98;
+export const TOWER_OPENING = { w: 3.22, h: 2.77 };
 export const NURSERY_FLOOR = NURSERY_SILL - 0.72;
 const TEAL = 0x75dacf, WORK = 0xffbc7d, COOLANT = 0x8cf4ff;
 const ENTRY_RAMP = [2.05, 6.0] as const;
@@ -23,7 +27,7 @@ export function buildNursery(b: LevelBuilder) {
   const p = nurseryPoint;
   b.data.zones.push({
     id: NURSERY, name: 'PROPAGATION NURSERY', min: p(0, -0.6, -7.65), max: p(19.6, 7, 6.42),
-    checkpoint: p(1.4, 0.72, 0), yaw: -Math.PI / 2, sees: [`nursery-intake@${NURSERY_HATCH}`, 'quarantine-lock'],
+    checkpoint: p(1.4, 0.72, 0), yaw: -Math.PI / 2, sees: [`nursery-intake@${NURSERY_HATCH}`, 'quarantine-lock', `${TOWER_TRANSFER}@${TOWER_SHUTTER}`],
     reverb: 'hall', fog: 0x1a3031, fogDensity: 0.022, sky: 0xadd6d9, ground: 0x4b4032, exposure: 1.13, amb: 0.52, cold: 1,
   });
   const poly: [number, number][] = [
@@ -33,7 +37,10 @@ export function buildNursery(b: LevelBuilder) {
   b.shell(poly.map(([x, z]) => [NURSERY_X + x, NURSERY_Z + z]), NURSERY_FLOOR, {
     wall: 'concrete', floor: 'concrete', ceil: 'hullDark', ceilAt: roof, concave: true,
     panels: ['paintTeal', 'gunmetal', 'concrete', 'steel'], trimMat: 'gunmetal', wainscot: 'copper2',
-    ribs: 3.4, res: 0.58, stains: 22, open: [{ at: [NURSERY_X, NURSERY_Z], w: 2.76, h: 2.66, y0: 0.72 }],
+    ribs: 3.4, res: 0.58, stains: 22, open: [
+      { at: [NURSERY_X, NURSERY_Z], w: 2.76, h: 2.66, y0: 0.72 },
+      { at: [TOWER_X, TOWER_Z], ...TOWER_OPENING, y0: TOWER_SILL - NURSERY_FLOOR },
+    ],
   });
 
   // Trolley loading and distribution stay above the wet deck. Their inclines meet the deck at grade.
@@ -41,7 +48,7 @@ export function buildNursery(b: LevelBuilder) {
   b.ramp(p(ENTRY_RAMP[1], 0, 0), p(ENTRY_RAMP[0], 0.72, 0), 3.46, 'deckPaint', 0.21, false);
   for (const z of [-1.73, 1.73]) rail(b, p(ENTRY_RAMP[0], 0.72, z), p(ENTRY_RAMP[1], 0, z));
   b.ramp(p(EXIT_RAMP[0], 0, 2.98), p(EXIT_RAMP[1], 0.58, 2.98), 3.56, 'deckPaint', 0.23, false);
-  b.box(p(EXIT_RAMP[1] - 0.018, 0.33, 1.20), p(19.23, 0.58, 4.76), 'grate');
+  b.box(p(EXIT_RAMP[1] - 0.018, 0.33, 1.20), p(19.27, 0.58, 4.76), 'grate');
   for (const z of [1.2, 4.76]) rail(b, p(EXIT_RAMP[0], 0, z), p(EXIT_RAMP[1], 0.58, z));
   b.floorInset([NURSERY_X + 6.04, NURSERY_Z - 1.6], [NURSERY_X + 6.34, NURSERY_Z + 1.6], NURSERY_FLOOR, 'hazard', null);
   b.floorInset([NURSERY_X + 17.94, NURSERY_Z + 1.27], [NURSERY_X + 18.20, NURSERY_Z + 4.70], NURSERY_FLOOR + 0.58, 'hazard', null);
@@ -89,14 +96,10 @@ export function buildNursery(b: LevelBuilder) {
     }
   }
 
-  // The pressure leaf marks the handoff to the future tower bays. The sightline from the intake lands here.
-  b.doorFrame(p(18.97, 0.58, 2.98), 'z', 3.22, 2.77, TEAL, 2.7);
-  b.box(p(19.11, 0.58, 1.41), p(19.25, 3.34, 4.55), 'gunmetal', false);
-  for (const z of [2.24, 3.72]) {
-    b.geo('deckPaint', at(cbox(0.18, 2.65, 1.42, 0.059), ...p(19.07, 1.96, z)));
-    for (const y of [1.02, 2.54]) b.geo('steel~c', at(cbox(0.044, 0.17, 1.32, 0.026), ...p(18.945, y, z)));
-  }
-  b.box(p(18.95, 0.71, 2.945), p(19.03, 3.27, 3.015), 'rubber', false);
+  const { w, h } = TOWER_OPENING;
+  b.doorFrame([TOWER_X - 0.12, TOWER_SILL, TOWER_Z], 'z', w, h, TEAL, 2.7);
+  b.data.doors.push({ id: TOWER_SHUTTER, pos: [TOWER_X, TOWER_SILL + h / 2, TOWER_Z],
+    size: [0.22, h, w], axis: 'z', lockedUntil: NURSERY_CLEAR, openOn: NURSERY_CLEAR });
 }
 
 function growBench(b: LevelBuilder, x: number, z: number, w: number, d: number, seed: number) {

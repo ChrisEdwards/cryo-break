@@ -7,6 +7,8 @@ import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel
 import { BYPASS, CAR_ROOF, GATE_X, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
 import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
+import { towerHallBeats } from './tower-script';
+import { TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
 import { quarantineBeats } from './quarantine-script';
 
 const UNLATCH_AT = 0.8;
@@ -16,6 +18,7 @@ const AMBER = 0xffbf80;
 export function hydroponicsScript(g: Game): LevelScript {
   let car: LiftCar, workLight: Lamp;
   let quarantine: ReturnType<typeof quarantineBeats>;
+  let tower: ReturnType<typeof towerHallBeats>;
   let nursery: ReturnType<typeof nurseryBeats>;
   let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
@@ -45,6 +48,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
       quarantine = quarantineBeats(g);
       nursery = nurseryBeats(g);
+      tower = towerHallBeats(g);
     },
     start() {
       g.spark.position.copy(atLatch());
@@ -74,6 +78,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       }
       quarantine.update(dt);
       nursery.update(dt);
+      tower.update();
 
       const p = g.player.pos;
       if (p.x >= SERVICE_DOOR_X + 0.45) {
@@ -93,6 +98,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       g.spark.lookAt(sparkAim);
       workLight.pos.copy(g.spark.position);
     },
+    onEmit(id) { return tower.onEmit(id); },
+    checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();
     },
@@ -108,6 +115,8 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     objective() {
       const p = g.player.pos;
+      if (g.zone?.id === TOWER_TRANSFER) return 'Follow the transfer passage into the Tower Hall.';
+      if (g.zone?.id === TOWER_HALL) return tower.objective();
       if (g.zone?.id === NURSERY) return nursery.objective();
       if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
       if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';

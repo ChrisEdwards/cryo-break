@@ -1,3 +1,4 @@
+import { buildTowerHall } from './tower-hall';
 import { at, cbox, cyl, rod } from '../../render/models';
 import type { LevelBuilder } from '../../game/level';
 import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
@@ -100,4 +101,5 @@ export function buildHydroponics(b: LevelBuilder) {
   }
   buildQuarantine(b);
   buildNursery(b);
+  buildTowerHall(b);
 }

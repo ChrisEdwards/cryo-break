@@ -1404,6 +1404,24 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ t: 0.4, dur: 9.4, a: 2.2, rel: 1.6, g: 0.09, kind: 'brown', filter: lp(240), wet: 0.4 }); // air in the shaft
     },
   },
+  harvester_grip: {
+    gain: 0.72, minGap: 0.075, slap: 0.24,
+    run: (v) => {
+      click(v, 0, 0.46, 2350);
+      thump(v, 0.006, 146, 56, 0.15, 0.38, 0.23);
+      ring(v, 0.007, 812, 0.22, 0.16, 0.65);
+      click(v, 0.043, 0.26, 1470);
+    },
+  },
+  harvester_warning: {
+    gain: 0.92, slap: 0.27,
+    run: (v) => {
+      click(v, 0, 0.54, 2030);
+      thump(v, 0.02, 92, 48, 0.22, 0.42, 0.25);
+      v.tone({ t: 0.014, f: [280, 760], dur: 0.39, g: 0.23, type: 'sawtooth', filter: bp([380, 990], 2.6), wet: 0.34 });
+      ring(v, 0.25, 430, 0.21, 0.20, 0.58);
+    },
+  },
   lift_clack: {
     gain: 0.8, minGap: 0.08,
     run: (v) => {

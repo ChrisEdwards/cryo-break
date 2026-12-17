@@ -63,6 +63,13 @@ export const T = {
     shatterMinDamage: 10,
     magnetRadius: 4,
   },
+  harvester: {
+    hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
+    gripSpacing: 1.48, hang: 2.23, swingRadius: 1.35, swingSpeed: 5.4, climbSpeed: 4.5,
+    groundSpeed: 7.2, groundTime: 3.4, gravity: 26, dropWarn: 0.55, dropMaxReach: 10.5,
+    dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
+    lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

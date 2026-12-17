@@ -12,7 +12,7 @@ Read this page, then only what your job needs.
 
 | Your job | Read |
 |---|---|
-| **Build the Tower Hall blockout (next)** | [rooms.md](rooms.md): *The deck* and *04 Tower Hall*, which ends with the blockout brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
+| **Review the Tower Hall blockout** | [rooms.md](rooms.md): *The deck* and *04 Tower Hall*, which ends with the blockout brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
 | Build or change a room | [rooms.md](rooms.md): *The deck*, *The look* and that room. Then its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` skill |
 | Dialogue, triggers or a story scene | [script.md](script.md), and [STORY.md](../STORY.md) Parts 4–6 for how the characters speak |
 | A new robot | [robots.md](robots.md) |
@@ -24,12 +24,12 @@ Read this page, then only what your job needs.
 ## Where it stands
 
 - **The design and dialogue review is finished:** every room and every line has been through Chris.
-- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, and the nursery, ending at the shutter to the Tower Hall.
+- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, and the [Tower Hall blockout](rooms.md#04-tower-hall).
 - **Temporary:** the car's hatch opens on a timer, and the meter appears at the nursery entrance with an old line. Both go when the elevator scene is built.
-- **Not built:** the elevator scene, the freight lift line on the landing, and everything after the nursery. None of the three new robots exists as an enemy. Hydroponics has no heat squads configured.
+- **Not built:** the elevator scene, the freight lift line on the landing, the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
-**Next: the Tower Hall blockout,** with a rough Harvester. Start from its [blockout brief](rooms.md#blockout-brief).
+**Next: review the five Tower Hall views.** Dressing starts after Chris approves them and supplies reference images.
 
 ## Open questions for Chris
 

@@ -12,7 +12,7 @@ import { ROBOT_SKINS } from '../render/robot-skins';
 import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
 
-export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan';
+export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();

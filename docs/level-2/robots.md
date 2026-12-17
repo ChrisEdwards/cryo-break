@@ -42,6 +42,11 @@ A long-limbed, four-armed tower-tending robot, built to reach every tray on grow
   - **Freezing:** define when the fall shatters it, and award the Cryo-Break once.
   - **Tests:** blocked grips, severed arms, chasing you across tiers on the floor, freezing at the top of a swing, on release and on landing.
 
+
+### Blockout motion references
+
+[Bertram et al., *Mechanical energy oscillations of two brachiation gaits*](https://pubmed.ncbi.nlm.nih.gov/11471130/) describes the pendulum-like energy exchange in continuous-contact brachiation. [Usherwood and Bertram, *Understanding brachiation*](https://pubmed.ncbi.nlm.nih.gov/12682095/) describes the transfer between supports. Use that transfer as the readable beat: swing below a planted pair, then catch the next grip before letting the old pair go. Carry the body's velocity into a release or freeze; give the player a warning at the landing point while they still have time to move.
+
 ## The Eel
 
 A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Hall, and two more in the water tank at the end.

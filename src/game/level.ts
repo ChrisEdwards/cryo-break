@@ -365,7 +365,7 @@ export class LevelBuilder {
    * `rails`: side guard rails so you can't fall off; each value is the gap (m) left before the top end on the
    * +x / -x side of the slab's local frame (use a gap where a side exit onto a walkway is needed). false = none.
    */
-  ramp(a: V3, b: V3, width: number, mat: MatName, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
+  ramp(a: V3, b: V3, width: number, mat: string, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
     const A = v(a), B = v(b), d = B.clone().sub(A), len = d.length();
     const g = new THREE.BoxGeometry(width, thick, len);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
@@ -627,7 +627,7 @@ export class LevelBuilder {
    * Walls rise to the highest point of the ceiling, so it always meets them; the part above the ceiling is never seen.
    */
   shell(poly: [number, number][], y0: number, o: {
-    wall: MatName; floor: MatName; ceil: MatName | string; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
+    wall: string; floor: string; ceil: string; ceilAt: (x: number, z: number) => number; open?: { at: [number, number]; w: number; h: number; y0?: number }[];
     noFloor?: boolean; wallY0?: number; ribs?: number; panels?: MatName[]; wainscot?: MatName; stains?: number; res?: number; conduit?: boolean;
     /** the outline may be concave (L-shapes, arcs): walls face inward by winding, the floor collider is a mesh, the ceiling is clipped to the outline */
     concave?: boolean; trimMat?: MatName;

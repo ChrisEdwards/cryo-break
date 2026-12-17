@@ -126,7 +126,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - [ ] **The heat meter's reveal** happens in the intake while the shutter cycles, so this lesson works ahead of the lift scene. Move it to the car when that scene is built.
 - **No view ahead:** nothing in here shows the Tower Hall, so its first view stays a surprise (decision 162).
 
-## 04 Tower Hall — next to build
+## 04 Tower Hall
 
 **Feel:** awe, then exposure. You step out from under a low deck and have to look up. A frozen forest of crop towers climbs into mist, with a deep pit below it, and it's completely silent. Pale jade light through hundreds of frozen green leaves, and through long vines that hang like glass curtains. Pictures TH1–TH8.
 
@@ -224,6 +224,15 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 **Done when** you can reach the hall from the nursery in `?level=hydroponics`; both stairs, all three basin ramps, the floor loop round the basin, the deck loop, the bridge and the channel are routes in `playtest.json` and pass `walk`; the Harvester has tests; typecheck and tests pass; and every question in *Prove in the blockout* has an answer, or a note that only Chris can judge it.
 
 **Show Chris these views before any dressing starts,** as photo spots: the first view, the middle of the bridge looking down, the middle of the bridge toward the door, the basin floor looking up, and the hall from the far east end of the deck.
+
+
+### Blockout review
+
+- Enter through the nursery in `?level=hydroponics`. Clear the nursery to lift the shutter. From the west passage, the path opens under the tending deck before the floor, bridge and vault come into view together.
+- Preview the return fight from the tending deck with `__cryo.emit('tower-hall-return')`. The nursery shutter locks, the basin ices over, and two Harvesters, two Wasps and a Crawler stand in for the return encounter. The deck exits and the garden door mark future connections.
+- The [photo spots and walk routes](../../src/levels/hydroponics/playtest.json) cover the reveal, the depth from both levels, and the circuit through both stairs. The tending deck follows the map as a horseshoe. The walk closes the circuit through the floor under it, leaving the garden approach on the bridge.
+- The floor circuit took 13.4 seconds at run speed. All three escape routes passed with the basin both dry and iced. Scripted pursuit took the crawlers into the basin and back to the floor, and took the Harvester from the high rail through a drop, a freeze and a landing Cryo-Break. The return script exercised the lockdown, respawn and release.
+- The two bridge views took 91 and 102 draw calls in headless playtest. The east end was the heaviest review view at 262. Scale, the impact of the reveal, fight feel, audio and live frame rate still need a human pass.
 
 ### Finish brief
 

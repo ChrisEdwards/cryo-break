@@ -17,6 +17,7 @@ export class Crawler extends Enemy {
   type = 'crawler' as const; radius = 0.34; halfH = 0; centerY = 0.36;
   private lastX = 0; private lastZ = 0; private stuck = 0;
   rig: CrawlerRig; mode: 'skitter' | 'crouch' | 'leap' | 'latched' | 'recover' | 'burst' = 'skitter'; mt = 0;
+  chasePoint?: (from: THREE.Vector3) => THREE.Vector3 | null;
   walk = rnd(0, 6); legHp = 12; crippled = false; ranged = false; shots = 0; air = false;
   constructor(g: Game) {
     super(g, 22, ROBOT_SKINS.crawler.materials().paint, ROBOT_SKINS.crawler.materials().frame);
@@ -54,13 +55,18 @@ export class Crawler extends Enemy {
     switch (this.mode) {
       case 'skitter': {
         const sp = this.crippled ? 3 : 6.8;
-        const dir = toP.clone().normalize();
-        const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(Math.sin(this.g.time.now * 3.2 + this.id * 1.7) * 0.75);
+        const goal = this.chasePoint ? this.chasePoint(this.pos) : pl.pos;
+        const dir = goal ? goal.clone().sub(this.pos).setY(0) : new THREE.Vector3();
+        const followingRoute = this.chasePoint && goal !== pl.pos;
+        const arrival = followingRoute ? Math.min(1, dir.length() / 0.85) : 1;
+        dir.normalize();
+        const side = new THREE.Vector3(-dir.z, 0, dir.x)
+          .multiplyScalar(Math.sin(this.g.time.now * 3.2 + this.id * 1.7) * (followingRoute ? 0.13 : 0.75));
         const want = dir.add(side);
         // keep a little apart from the swarm so it spreads instead of stacking
         for (const e of this.g.enemies) if (e !== this && e.type === 'crawler' && !e.dead) { const d = this.pos.distanceTo(e.pos); if (d < 1.1) want.add(this.pos.clone().sub(e.pos).setY(0).setLength((1.1 - d) * 2.5)); }
-        if (dist < 2.2 && !this.crippled) want.multiplyScalar(-0.4);
-        want.y = 0; want.normalize().multiplyScalar(sp * (this.stagger > 0 ? 0.3 : 1));
+        if (dist < 2.2 && !this.crippled && Math.abs(pl.pos.y - this.pos.y) < 1) want.multiplyScalar(-0.4);
+        want.y = 0; want.normalize().multiplyScalar(sp * arrival * (this.stagger > 0 ? 0.3 : 1));
         this.stagger -= dt;
         this.vel.lerp(want, Math.min(1, dt * 8));
         this.move(new THREE.Vector3(this.vel.x * dt, -6 * dt, this.vel.z * dt));
@@ -70,7 +76,7 @@ export class Crawler extends Enemy {
         // stuck at the foot of a wall with you up on the ledge (a casting pit, a rack): jump up after you
         const moved = Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ); this.lastX = this.pos.x; this.lastZ = this.pos.z;
         this.stuck = moved < sp * dt * 0.25 && pl.pos.y > this.pos.y + 1.2 ? this.stuck + dt : 0;
-        if (this.stuck > 0.5 && !this.crippled) {
+        if (this.stuck > 0.5 && !this.crippled && !this.chasePoint) {
           const climb = pl.pos.y - this.pos.y + 1.4, h = toP.clone().setY(0).normalize();
           this.vel.set(h.x * 4.5, Math.sqrt(2 * GRAV * climb), h.z * 4.5);
           this.mode = 'leap'; this.mt = 0; this.stuck = 0; audio.play('wasp_fire', { pos: this.chest, pitch: 0.8, volume: 0.4 });
