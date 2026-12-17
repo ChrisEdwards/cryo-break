@@ -12,7 +12,8 @@ import {
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
 import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
-import { buildGardenApproach, buildSilverWall, finishVault } from './tower-architecture';
+import { buildGardenApproach, finishVault } from './tower-architecture';
+import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 

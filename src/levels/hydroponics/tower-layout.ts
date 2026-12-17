@@ -50,6 +50,8 @@ export const DECK_LIGHTS: [x: number, z: number, mount: number, along: 'x' | 'z'
 export const WEST_LANDING: [number, number] = [-101.6, -111.4];
 export const BRIDGE_X = 100;
 export const BRIDGE_WIDTH = 4.4;
+/** Hull ribs across the vault, by x. */
+export const RIBS = [65, 74, 84, 95, 106, 117, 128, 138] as const;
 export const VAULT_PANELS = [[78, -127], [93, -119.8], [105, -101.8], [122, -107], [130, -125.8]] as const;
 export const BRIDGE_MARKERS = [-127.5, -116.6, -104.4, -92.25] as const;
 export const HALL_ENTRY: V3 = [73, HALL_FLOOR, -99.4];

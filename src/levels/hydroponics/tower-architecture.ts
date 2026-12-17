@@ -2,81 +2,17 @@ import * as THREE from 'three';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
-import { QUILT_PITCH } from '../../render/materials/recipes-farm';
 import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
-import { DRUM, GARDEN_Z, HALL, HALL_FLOOR, TENDING_DECK, VAULT_PANELS } from './tower-layout';
+import { GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
+import { PIPE_BEND, PIPE_REACH, PIPE_TOP, PIPE_TURN, PIPE_X, PIPE_Z, RIB_COLUMN, drumRibs, pipeSleeve } from './tower-drum';
 import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
 export const AIRLOCK = 'tower-airlock-skin';
 const DIFFUSER = 'farmDiffuser', GLASS = 'tower-gauge-glass';
-
-function quiltGrid(start: number, end: number) {
-  const step = QUILT_PITCH / 6, points = [start];
-  for (let i = Math.floor(start / step) + 1; i * step < end - 0.00001; i++) {
-    if (i * step > start + 0.00001) points.push(i * step);
-  }
-  points.push(end);
-  return points;
-}
-
-function drumNormal(i: number) {
-  const [ax, az] = DRUM[Math.max(0, i - 1)], [bx, bz] = DRUM[Math.min(DRUM.length - 1, i + 1)];
-  const length = Math.hypot(bx - ax, bz - az);
-  return [-(bz - az) / length, (bx - ax) / length];
-}
-
-/** Welds sit on the hull curve. The foil rises between them, with the UVs registered
- * to each cell so the hem and the raised face share the same boundary. */
-function quiltSpan(i: number, start: number, end: number, y0: number, height: number) {
-  const [x, z] = DRUM[i - 1], [x2, z2] = DRUM[i];
-  const [nx, nz] = drumNormal(i - 1), [nx2, nz2] = drumNormal(i);
-  const columns = quiltGrid(start, end), rows = quiltGrid(0, height);
-  const position: number[] = [], uv: number[] = [], indices: number[] = [];
-  const bulge = (distance: number) => Math.abs(Math.sin(Math.PI * distance / QUILT_PITCH));
-  for (const y of rows) for (const s of columns) {
-    const t = (s - start) / (end - start);
-    const lift = 0.131 + 0.176 * (bulge(s) * bulge(y)) ** 0.62;
-    position.push(THREE.MathUtils.lerp(x, x2, t) + lift * THREE.MathUtils.lerp(nx, nx2, t), y0 + y,
-      THREE.MathUtils.lerp(z, z2, t) + lift * THREE.MathUtils.lerp(nz, nz2, t));
-    uv.push(s / 2, y / 2);
-  }
-  for (let row = 1; row < rows.length; row++) for (let col = 1; col < columns.length; col++) {
-    const a = (row - 1) * columns.length + col - 1, b = a + columns.length;
-    indices.push(a, a + 1, b, a + 1, b + 1, b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  return g;
-}
-
-export function buildSilverWall(b: LevelBuilder) {
-  let distance = 0;
-  for (let i = 1; i < DRUM.length; i++) {
-    const [x, z] = DRUM[i - 1], [x2, z2] = DRUM[i];
-    const length = Math.hypot(x2 - x, z2 - z), next = distance + length;
-    b.geo('farmQuilt', quiltSpan(i, distance, next, HALL_FLOOR + 0.35, 21.8), {
-      batch: 'drum insulation', nativeUV: true, castShadow: false,
-    });
-    distance = next;
-    for (const h of [0.26, 4.55, 10.1, 15.25, 21.91]) {
-      const y = HALL_FLOOR + h;
-      beam(b, [x, y, z - 0.31], [x2, y, z2 - 0.31], 0.13, h === 4.55 ? 0.23 : 0.10, STEEL);
-    }
-    if (i % 2 === 1) {
-      box(b, STEEL, [0.112, 22.0, 0.23], [x, HALL_FLOOR + 11.15, z - 0.25], 0.019);
-      for (const h of [0.55, 4.56, 10.1, 15.25, 21.89]) {
-        box(b, SILVER, [0.28, 0.19, 0.055], [x, HALL_FLOOR + h, z - 0.385], 0.014);
-      }
-    }
-  }
-}
 
 function roundRect(path: THREE.Path, w: number, h: number, r: number) {
   const x = w / 2, y = h / 2;
@@ -135,7 +71,7 @@ const access = spec(ENAMEL, (p) => {
 }, { hide: ['+z'] });
 
 const DOOR_X = 100, DOOR_Z = GARDEN_Z - 0.56;
-const PIPE_X = 108.4, PIPE_Z = -84.81, GAUGE_Z = PIPE_Z - 0.97;
+const GAUGE_Z = PIPE_Z - 0.97;
 const airlockSkin = new ModelSkin('Garden airlock and supply', 2048, (root, m) => {
   const kit = new Kit();
   const add = (geometry: THREE.BufferGeometry, art: SkinSpec, pos: V3, rx = 0) =>
@@ -162,16 +98,23 @@ const airlockSkin = new ModelSkin('Garden airlock and supply', 2048, (root, m) =
   add(pressurePlate(0.61, 0.59, 0.24, 0.11), access, [service[0], service[1], service[2] - 0.14]);
   add(cbox(1.95, 0.52, 0.39, 0.09), rim, [DOOR_X, y + 2.54, DOOR_Z - 0.10]);
 
-  const pipeBottom = HALL_FLOOR + 0.12, pipeTop = TENDING_DECK + 13.15;
+  // The riser stands on its own floor flange and is held off the drum by clamps on the strut (tower-drum).
+  // At the top it bends back and passes into the drum through a sleeve on a plated pair of cells.
+  const pipeBottom = HALL_FLOOR + 0.12, pipeTop = PIPE_TOP;
   add(cyl(0.75, pipeTop - pipeBottom, 32), pipe, [PIPE_X, (pipeTop + pipeBottom) / 2, PIPE_Z]);
   for (const h of [pipeBottom + 0.22, TENDING_DECK + 0.4, TENDING_DECK + 4.8, TENDING_DECK + 10.4, pipeTop - 0.12]) {
     add(cyl(0.88, 0.18, 32), rim, [PIPE_X, h, PIPE_Z]);
     add(cyl(0.82, 0.10, 28), gasket, [PIPE_X, h + 0.14, PIPE_Z]);
-    if (h > TENDING_DECK) add(cbox(1.85, 0.31, 0.94, 0.08), rim, [PIPE_X, h, PIPE_Z + 0.54]);
   }
-  const elbow = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.79, 0),
-    new THREE.Vector3(0, 1.37, 0.64), new THREE.Vector3(0, 1.37, 1.45));
-  add(new THREE.TubeGeometry(elbow, 12, 0.75, 24, false), spec(TEAL, undefined, { map: 'native', native: [4.7, 2.2] }), [PIPE_X, pipeTop, PIPE_Z]);
+  const elbow = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, PIPE_BEND * 0.58, 0),
+    new THREE.Vector3(0, PIPE_BEND, PIPE_REACH * 0.42), new THREE.Vector3(0, PIPE_BEND, PIPE_REACH));
+  kit.add(m.armor, at(P(new THREE.TubeGeometry(elbow, 14, 0.75, 24, false), spec(TEAL, undefined, { map: 'native', native: [4.7, 2.2] })),
+    PIPE_X, pipeTop, PIPE_Z, 0, PIPE_TURN));
+  const sleeve = pipeSleeve();
+  for (const [r, depth, out, art] of [[0.92, 0.16, 0.08, rim], [0.84, 0.09, 0.2, gasket], [0.88, 0.14, 0.31, rim]] as const) {
+    kit.add(m.armor, at(P(cyl(r, depth, 32).rotateX(Math.PI / 2), art), sleeve.x - Math.sin(PIPE_TURN) * out, sleeve.y,
+      sleeve.z - Math.cos(PIPE_TURN) * out, 0, PIPE_TURN));
+  }
 
   const gaugeBottom = TENDING_DECK + 0.93, gaugeHeight = 4.5, gaugeMid = gaugeBottom + gaugeHeight / 2;
   add(cbox(0.54, gaugeHeight + 0.34, 0.16, 0.075), gasket, [PIPE_X, gaugeMid, GAUGE_Z + 0.095]);
@@ -230,8 +173,7 @@ export function irrigationGauge(g: Game) {
 }
 
 export function finishVault(b: LevelBuilder, roof: VaultHeight) {
-  const ribs = [65, 74, 84, 95, 106, 117, 128, 138];
-  for (const x of ribs) {
+  for (const x of RIBS) {
     const cuts = HALL.flatMap(([ax, az], i) => {
       const [bx, bz] = HALL[(i + 1) % HALL.length];
       return (ax > x) !== (bx > x) ? [THREE.MathUtils.lerp(az, bz, (x - ax) / (bx - ax))] : [];
@@ -254,9 +196,13 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
         for (const s of [-1, 1]) box(b, DARK, [0.11, 0.075, 0.14], [x + s * 0.4, a[1] - 0.65, a[2]], 0.013);
       }
     }
-    for (const z of [north + 0.40, south - 0.40]) {
-      box(b, DARK, [1.46, 9.0, 0.76], [x, roof(x, z) - 4.78, z], 0.092);
-      box(b, STEEL, [1.05, 8.27, 0.85], [x, roof(x, z) - 4.97, z], 0.075);
+    const drum = drumRibs.find((rib) => rib.x === x);
+    for (const end of ['north', 'south'] as const) {
+      // On the drum the column stands square to the curve, on its own pilaster.
+      const { pos, yaw } = end === 'south' && drum ? { pos: drum.pos, yaw: drum.yaw }
+        : { pos: new THREE.Vector3(x, 0, end === 'north' ? north + 0.40 : south - 0.40), yaw: 0 };
+      box(b, DARK, RIB_COLUMN, [pos.x, roof(x, pos.z) - 4.78, pos.z], 0.092, yaw);
+      box(b, STEEL, [1.05, 8.27, 0.85], [pos.x, roof(x, pos.z) - 4.97, pos.z], 0.075, yaw);
     }
   }
 
@@ -276,7 +222,7 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
       b.geo(mainDuct ? SAGE : DARK, rod([left, y - 1.08, z + offset], [right, y - 1.08, z + offset],
         mainDuct ? 0.26 : 0.047, mainDuct ? 12 : 6));
     }
-    for (const x of ribs.filter((x) => x > left && x < right)) {
+    for (const x of RIBS.filter((x) => x > left && x < right)) {
       box(b, STEEL, [0.15, 0.86, mainDuct ? 1.25 : 0.54], [x, y - 0.81, z + (mainDuct ? 0.29 : 0.13)], 0.03);
       if (mainDuct) box(b, DARK, [0.28, 0.61, 1.21], [x + 2.1, y - 1.07, z + 0.29], 0.06);
     }
