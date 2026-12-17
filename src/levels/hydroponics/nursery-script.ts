@@ -76,6 +76,8 @@ export function nurseryBeats(g: Game) {
         if (!reachedTransfer && depth >= 17.9 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.5) {
           reachedTransfer = true;
           g.hud.toast('TOWER BAY TRANSFER REACHED', 2.2);
+          // held back from the pickup, so the joke isn't on top of the elevator's grief (docs/level-2/script.md)
+          if (g.weapons.owned.has('scatter')) g.say('spark', 'Fair warning — it runs hot. Big bang, big heat.', { maxWait: 12 });
         }
       }
     },

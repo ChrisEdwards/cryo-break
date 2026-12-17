@@ -115,7 +115,6 @@ export function quarantineBeats(g: Game) {
     },
     onScatter() {
       g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 8 });
-      g.say('spark', 'Fair warning — it runs hot. Big bang, big heat.', { maxWait: 12, after: 2.6 });
     },
   };
 }

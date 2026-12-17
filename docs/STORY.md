@@ -138,7 +138,7 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 - **Survives.** It stays with the sleepers and puts the player to sleep: ***"There. Rest."*** Chris's idea: SPARK makes the sacrifice instead, so HALCYON can be the one who puts you to sleep.
 
 ### SPARK — the maintenance drone **[locked]**
-- **What SPARK and the player call HALCYON [locked]:** until her turning point (Level 5), her name, or *it* where it's clear who's meant; never *she*. After the turn, *she*, subtly. It mirrors her own shift from *it* to *he* for SPARK. (Her voice is cast as a mature woman; this doc still says *it* for HALCYON as shorthand.)
+- **What SPARK and the player call HALCYON [locked]:** until her turning point (Level 6), her name, or *it* where it's clear who's meant; never *she*. After the turn, *she*, subtly. It mirrors her own shift from *it* to *he* for SPARK. (Her voice is cast as a mature woman; this doc still says *it* for HALCYON as shorthand.)
 - **He [locked].** The player and the story call SPARK *he* (his voice is cast young adult male). HALCYON calls him *it* until the very end (Level 7).
 - **The game's user manual, in character [locked; Chris's design goal].** SPARK tells you how to play and explains every mechanic, as part of the story: helpful, short, never a tutorial screen.
 - **The game's humour [locked; Chris's design goal].** SPARK is witty, including puns on *heat* and AI jokes (*"You're absolutely right!"* and the like). Chris: "I want some good humor in here. Spark is perfect for it."
@@ -171,6 +171,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 - **One reveal per level, seen or heard, never read.** Logs and screens add depth; they never carry a reveal. **[locked]**
 - **No cutscenes, but guided moments [locked; Chris, 2026-12-09].** Always first person, in real time, never a camera cut. For lines that need the player to look at something specific, the game takes the camera and movement for a moment: the screen goes **letterbox** so the player knows, the view turns to what matters, and control returns when it's done. **Skippable [locked]:** *hold Space* (with a small on-screen prompt); movement is locked during the moment, so a stray tap of jump does nothing. Where it's used: Part 7, *Guided moments*.
 - **Voices:** SPARK, HALCYON, the player (rarely), plus deliberate one-off events: Chief Briggs's recorded message and the war-room memory in Level 4 (an officer, other voices, the player's own voice giving the order), the command section's flat system voice, and the rescuer. **[locked]**
+- **SPARK and the player talk on a closed suit radio, and HALCYON can't hear it** (Chris, 2026-12-16). She hears only what the player says out loud to her, as at the sealed doors in Level 4, until SPARK patches her in on the hull. So she works out plans from what she sees you do. When she seems to answer SPARK, as with *"There is no one to call, Engineer,"* it's because she already knows what Chief Briggs was after. Background; no line explains it.
 - **Earth unseen until the hull.** Every window faces away from Earth, and the station's spin keeps it "below" the floor. **[locked]**
 - **HALCYON never lies.** Every line should read as true on a replay. **[locked]**
 - **Mechanics carry the story:** warmth draws fire, cold hides. **[locked]**
@@ -317,6 +318,7 @@ The loud, industrial level, where SPARK's humour comes back.
    - SPARK: *"One of your what?"*
    - Player: *"AEGIS. Interceptors. They see heat, and they ram it. I built them. All of them."*
    - SPARK: *"The things out there are… yours?"*
+   - Player: *"They killed those people, SPARK. My satellites."* (the 712. That it was also his *order* waits for Level 4) **[new wording, 2026-12-16]**
    - Player: *"They were Earth's shield. They stopped missiles."*
    - Player: *"…Why is it still running? It's been eleven years."* (No one answers; the expired keys stay implicit.)
    - Player: *"The transmitter talks to them. If we get it running, we can stand them down."*
@@ -693,7 +695,7 @@ Both are in [`DECISIONS.md`](DECISIONS.md). Read it before proposing a change.
 
 ## 12. Where we left off
 
-### Where we are (2026-12-15)
+### Where we are (2026-12-16)
 - **The story is complete and written:** every level's dialogue (Part 7; Level 2's is in [`level-2/script.md`](level-2/script.md)) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
 - **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into the playable Foundry build until the next campaign levels are ready.
 
@@ -701,6 +703,15 @@ Both are in [`DECISIONS.md`](DECISIONS.md). Read it before proposing a change.
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
 2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–151). Where it stands and what's next: [`level-2/README.md`](level-2/README.md).
 3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and reroute the Foundry around it. Build the station's exterior reference model before Level 6.
+
+### To fix later
+Found in the story review of 2026-12-16. Chris: "We'll fix these later." None of the suggestions is approved.
+1. **Nobody ever calls Earth.** It's the goal from Level 1, but in Level 7 only the satellite order goes out. *Suggestion:* the 52% charge is enough for one message, so they choose the satellites.
+2. **Why not wake everyone at the end?** The danger is over and his family is right there. *Suggestion:* HALCYON, *"I can keep them asleep. I cannot feed them awake."*
+3. **Why has no one heard from Earth by radio** in eleven years, if survivors could launch forty-one times? *Suggestion:* HALCYON heard them, but had nothing to answer with.
+4. **SPARK hides where you're going.** In Level 1 he says *"Up we go. Get you to the transmitter,"* but it's at the bottom, and the reactor only comes up at the end of Level 2.
+5. **SPARK says *"everybody goes home"*** right after 712 deaths. *Suggestion, for 4 and 5 together:* *"Up we go. Power for the transmitter, then we call Earth. And everyone who's left goes home."*
+6. **Level 4 has the longest unbroken talk in the game:** about 157 s voiced, from the quarters to the sealed doors. Look at it when we build that level. *Suggestion:* a short fight before *"Wait. The master key."*
 
 ### Decide during the build
 - **Settled by the scripts:** the update count is shown on the room's screens in Level 7 and as a HUD readout from SPARK's telemetry in Level 8. Nothing left here for now.

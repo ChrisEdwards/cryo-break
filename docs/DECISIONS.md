@@ -251,3 +251,11 @@ The full set of grilling rounds, with Chris's reasoning.
 149. **The plan talk is trimmed, and follows the confession with no room between them** (Chris: "go without the tank and see how it flows"). About 93 s of talk from the confession to the end. If it drags in play, the fallback is a short Eel fight in an empty water tank partway up the pipe, between the confession and the plan.
 150. **Three small additions approved** (Chris): one clump of Pollinators in the nursery after the crawlers, so you meet them somewhere safe; and at SPARK's dock, Chief Briggs's coffee mug and his expired badge, with no lines.
 151. **The level's look** (Chris): it must feel unlike every other level and still be believable inside a space station. The crops in the frozen rooms are frozen but still green, because the freeze was sudden; they are not dead. The garden's green is warmer and brighter, so it stays a surprise. Image prompts: [`prompts/hydroponics-images.md`](prompts/hydroponics-images.md).
+
+### Session of 2026-12-16: story review
+152. **The elevator's leap is now one he couldn't have worked out.** *"Seen by who?" / "Not who. What. It looks for heat."* replaces *"Something out there is watching for heat,"* which HALCYON had all but told them. Chris: "Agree."
+153. **SPARK's two heat jokes come later,** clear of the elevator's grief: *"Big bang, big heat"* at the Tower Hall shutter, and *"Cool it. Literally."* never before the 1,472 moment. Chris: "We can move the jokes till a little later."
+154. **The water main doesn't roar.** Chris: "Just have it drain normally."
+155. **Level 3 now says his satellites killed the 712.** Chris: "Yeah, should do that."
+156. **HALCYON can't hear the suit radio,** so she really does work out the plan from your route in Level 3. Chris agrees.
+157. **Reviewed and left alone** (Chris): the confession's wording; why the Level 5 strike comes early; and no strike in Levels 2–4 however hot you run.

@@ -88,7 +88,7 @@ Style: photorealistic environment concept art for a AAA first-person game, physi
 Attach TH2 and ask for the same camera.
 
 ```text
-The same bridge, towers, silver wall and door as the reference image, changed. A torrent of water has burst out along the channel under the floor and is freezing as it spreads: fresh clear ice sheets over the deck, new icicles hang from the bridge and rails, and waist-deep white fog covers the floor below. Frost has climbed the towers. The glass level gauge beside the door is nearly empty. Amber warning lamps near the door are lit.
+The same bridge, towers, silver wall and door as the reference image, changed. Water is draining out along the channel under the floor and freezing as it spreads: fresh clear ice sheets over the deck, new icicles hang from the bridge and rails, and waist-deep white fog covers the floor below. Frost has climbed the towers. The glass level gauge beside the door is nearly empty. Amber warning lamps near the door are lit.
 
 Camera: exactly the same position, direction and lens as the reference image of the bridge.
 

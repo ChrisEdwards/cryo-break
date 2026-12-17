@@ -21,9 +21,11 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 
 - HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
 - *Silence. The cables creak.*
-- Player: *"SPARK… HALCYON said our fire was seen. Something out there is watching for heat."*
+- Player: *"SPARK… HALCYON said our fire was seen."*
+- SPARK: *"Seen by who?"*
+- Player: *"Not who. What. It looks for heat."*
 - SPARK: *"How do you know?"*
-- Player: *"…I just do."* (puzzled, not knowing: he built it and doesn't remember. Pays off at *"That's one of mine,"* Level 3)
+- Player: *"…I just do."* (HALCYON never told them this. He's puzzled, not knowing: he built it and doesn't remember. Pays off at *"That's one of mine,"* Level 3)
 - SPARK: *"…And I lit a fireball."*
 - Player: *"We both did."* (shares it lightly; the full *"blood on our hands"* waits for Level 4)
 - SPARK: *"Seven hundred and twelve people."*
@@ -35,12 +37,12 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 **Staging**
 - [ ] **The stop:** the brake bites; the ropes and the guide rails ring out. The counterweight has already passed during Level 1's ride. Then black, then emergency light only.
 - [ ] **The score stops explicitly** and restarts after the scene. `musicHeld()` only lowers the intensity, and `Game.start()` starts the music after the script runs.
-- [ ] **The camera** drifts to the frost creeping over the car's glass on *"watching for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"…And I lit a fireball."*
+- [ ] **The camera** drifts to the frost creeping over the car's glass on *"It looks for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"…And I lit a fireball."*
 - [ ] **The room:** cables creak, and frost creeps across the glass in real time.
 - [ ] **The meter boots inside the letterbox** on *"Check your HUD."* See *Heat meter* in [building-blocks.md](../building-blocks.md).
 - [ ] **Movement is held throughout** and released on *"Roof hatch."*
 - [ ] **Both silences are timed from the end of the line before,** so they survive any speaking pace. This needs the line-timing work in [todo.md](todo.md).
-- [ ] **Length:** about 45 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
+- [ ] **Length:** about 49 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
 - [ ] **A skip or a restart settles everything once:** the meter is unlocked, the hatch is open, SPARK is on the roof, and the music is back.
 - [ ] **Remove the stand-ins:** the hatch that opens on a timer, and the meter reveal at the nursery entrance with its old line (*"I just put a readout on your HUD. See it?"*). The line is in [`nursery-script.ts`](../../src/levels/hydroponics/nursery-script.ts) and [`heat-readout.ts`](../../src/levels/hydroponics/heat-readout.ts).
 
@@ -49,11 +51,13 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 In play order. **Each line's trigger is in bold.**
 
 - **The landing above the quarantine ramp,** walking. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* The pause screen's objective follows this line.
-- **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get close. Very close."* Then: *"Fair warning — it runs hot. Big bang, big heat."* Both need room before the nursery fight.
+- **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get close. Very close."*
+- **Coming up to the trolley gate,** if it's still shut *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."*
+- **Entering the nursery** *(recorded, live)*. SPARK: *"Break the blue coolant canister. Freeze the crawler."* (skipped if you already have)
 - **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK: *"Freeze them. Don't burn them."*
+- **Reaching the Tower Hall shutter,** nursery clear, if you carry the Scatter-Blaster *(recorded, live)*. SPARK: *"Fair warning — it runs hot. Big bang, big heat."* It waits until here so the joke isn't on top of the elevator's grief.
 - **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
-- **The first quiet after that squad,** if a gun caused it, his wit coming back. SPARK: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
 - **The garden door, once the Tower Hall is clear.** The irrigation main rises through the garden to the Foundry, and it's full of water (decision 147).
   - SPARK: *"That pipe goes straight up to the Foundry. It's our way out."*
   - Player: *"It's full of water."*
@@ -63,12 +67,12 @@ In play order. **Each line's trigger is in bold.**
   - Player: *"What's in there?"*
   - SPARK: *"…You'll see."*
   - **If you leave the hall without visiting the door,** SPARK says the pipe and valve lines at the exit, so nobody misses the goal.
-- **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the main's roar dies across the deck, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
+- **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the wheel clanks home, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
 - **After your first valve and its fight,** whichever valve it is. SPARK: *"One down. Coil vault next."* (or *"Pump hall next."*)
 - **The Brine Gallery,** between the two valves. Seeing the crawlers in the bay, SPARK: *"Brine pipe, right above them. Hit the joint."* (skipped if you already have) After the fight he stops at a screen reading RESIDENTS 1,472, his lamp on the number:
   - SPARK: *"Fourteen seventy-two."* *(a beat)* *"My last idea was fire."*
   - Player: *"This one's water."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
-- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it; water roars through the pipes.
+- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it, and hear the water start to drain.
 - **After your second valve.** SPARK: *"That's both. Back to the tower hall."*
 - **The Jacket Lane and the Seed Archive:** no lines. A breather.
 - **Back in the Tower Hall,** as the main empties and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."*
@@ -85,7 +89,9 @@ In play order. **Each line's trigger is in bold.**
   - *"Hull temperature climbing. Units dispatched."*
 
 **SPARK's *"Cool it. Literally."*** [ ] The rules:
-- In the first quiet gap after a squad is dispatched.
+- *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."* His wit coming back.
+- **Never before the 1,472 moment,** wherever that plays. Only a squad sent after it can earn the line.
+- In the first quiet gap after that squad is dispatched.
 - Only when a snapshot of `blame()` taken at dispatch (`game.director.lastDispatch.blame`) shows it really was a gun. Otherwise it could blame a blast, a wreck or coolant.
 - A player who stays cold never earns a squad and never needs the line.
 
@@ -95,11 +101,11 @@ In play order. **Each line's trigger is in bold.**
 
 ## 3. The garden
 
-SPARK, quieter, after you come in: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own)
+**On the upper terrace, as the garden opens in front of you.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own)
 
-On the way down, HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
+**On the walk down the terraces to the dock,** over the PA. HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
 
-- [ ] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it.
+- [ ] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it. At a full run you reach the dock in about 10 s and the two lines take 11, so the confession waits until hers has finished and a beat has passed.
 - [ ] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
 
 ## 4. The confession, at SPARK's dock
@@ -140,13 +146,14 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 
 ## Timings to watch
 
-At normal subtitle pace, before authored pauses. Voiced timing is unmeasured.
+*Subtitle* is the game's reading time. *Voiced* is an estimate from how our recorded lines run (11–21% shorter than subtitles). Both leave out authored pauses.
 
-| Scene | Talk | Movement that covers it |
-|---|---|---|
-| Elevator | about 45 s | none: you are held |
-| Confession | about 59 s | none: you are held |
-| Plan | about 34 s | 10–15 s: 46 m from the dock to the pipe, then a 32 m climb |
+| Scene | Subtitle | Voiced | Movement that covers it |
+|---|---|---|---|
+| Elevator | about 49 s | about 38 s | none: you are held |
+| Welcome and HALCYON's garden line | about 13 s | about 11 s | about 10 s: 107 m from the garden door to the dock, at a full run |
+| Confession | about 60 s | about 49 s | none: you are held |
+| Plan, at the dock | about 20 s | about 18 s | none |
+| Plan, on the move | about 14 s | about 12 s | about 10 s: 46 m from the dock to the pipe, then a 32 m climb |
 
-- The walk from the garden door to the dock is about 107 m, 10 s at a full run. It has to hold SPARK's welcome and HALCYON's line.
-- **Check in the first playthrough:** about 93 s of talk from the confession to the end. There is no extra room between the confession and the climb, for now. If it drags, the fallback is a short Eel fight in an empty water tank partway up the pipe, between the confession and the plan (decision 149).
+**Open:** the confession and the first part of the plan keep you at the dock for about 67 s voiced. Chris finds that too long. See the [README](README.md)'s open questions.

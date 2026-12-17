@@ -27,8 +27,8 @@ Heights are above the Deck 3 landing. Codes such as TH1 are pictures from the [i
 - **The irrigation main** rises through the garden to the Foundry, full of water. Drain it, then climb it.
 - **The main itself is in the middle of the garden, out of sight.** So its supply pipe climbs the drum's outside wall beside the garden door, with a tall sight gauge that reads full. That is the pipe SPARK points at.
 - **Two hand valves, either order:** shut the supply in the Pump Hall, open the drain in the Coil Vault. No motors, so HALCYON can't stop you. The main empties only when both are done.
-- **Each valve gets one clear sound:** shutting the supply silences the main's roar; opening the drain sends water roaring through the pipes.
-- **With both done,** the water thunders out through the Tower Hall's return channel and freezes as it goes. The fight drives it, not a clock: when the last robot falls, the main is empty.
+- **It drains like ordinary plumbing** (decision 154). The supply wheel clanks shut; opening the drain, you hear water start to run out through the pipes.
+- **With both done,** the water drains out through the Tower Hall's return channel and freezes as it goes. The fight drives it, not a clock: when the last robot falls, the main is empty.
 - **SPARK opens the garden door when the fight is won,** and only once: it's warm inside, and the heat gets out.
 
 ### Pacing
@@ -140,7 +140,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **Why not fight from the door:** you enter under the tending deck, which hides the upper level, and the towers block the far half.
 
 **Second visit (intensity 5): the hardest fight**
-- HALCYON now knows what you want. You come back on the deck. Frost has climbed the towers and fog covers the floor. Water thunders out through the return channel and freezes as it goes.
+- HALCYON now knows what you want. You come back on the deck. Frost has climbed the towers and fog covers the floor. The main is draining through the return channel, freezing as it goes.
 - Two Harvesters and the Pollinator swarm come while the main empties.
 - Fight from the bridge, or drop to the floor at any point and run back up the stairs, so it stays a loop.
 - The garden door opens only when every robot is down.
@@ -208,7 +208,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 **Feel:** a breath between fights. Bare silver curves. Picture JL1.
 
-The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you: once both valves are done, water roars down it and leads you back to the hall. The Seed Archive is off to one side.
+The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you: once both valves are done, you hear water running down it, which leads you back to the hall. The Seed Archive is off to one side.
 
 ## 10 Seed Archive — optional
 

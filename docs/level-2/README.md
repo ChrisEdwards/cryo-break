@@ -32,7 +32,7 @@ Read this page, then only what your job needs.
 
 ## Open questions for Chris
 
-Raised 2026-12-16. Each has a recommendation; none is decided.
+Raised 2026-12-16. None is decided.
 
 1. **What goes in the first Tower Hall blockout?** The handoff said the hall is next; the build order says to prove each robot before fixing room sizes. Recommended: a plain hall with a rough Harvester that really swings.
 2. **How does the Harvester cross the hall?** The map has twelve towers with gaps of roughly 7–12 m, too far for hand-over-hand swinging. Recommended: overhead harvest rails between them.
@@ -42,6 +42,7 @@ Raised 2026-12-16. Each has a recommendation; none is decided.
 6. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
 7. **Is every heat squad Eels,** or can other robots use the pipes too?
 8. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
+9. **How do we shorten the stop at SPARK's dock?** The confession and the first part of the plan hold you there for about 67 s, and Chris finds that too long. Recommended: keep only the confession at the dock, and move the plan to one new room, an empty water tank partway up the pipe, after a short Eel fight. This would replace decision 149.
 
 ## Scope and handoffs
 
