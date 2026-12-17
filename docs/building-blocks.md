@@ -78,6 +78,7 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 
 **Using it**
 - `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
+- `b.foliage({ pos, plantings, frozen })` batches individually placed specimens in one visibility zone. Each planting has `species`, `pos`, `yaw`, `seed` and `height`. For `hanging-bean`, `hanging-pea`, `hanging-cucumber` and `hanging-sweet-potato`, `height` is the drop length. The vine spills over the lip along local +X before hanging.
 - Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights.
 - Author trays, channels and trellises as level geometry.
 
@@ -85,10 +86,10 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 - **Species:** leafy greens on grow channels, tomato and bean vines on strings, dwarf citrus and fig trees, wheat or rice beds, herbs, ferns, moss on wet walls, seed trays.
 - **Look:** instanced per bed, with leaf cards on real stems. Alpha-tested, with a dithered fade between detail levels. Light glows through leaves where the grow lights hit them, and leaves have a wet sheen.
 - **It moves:** airflow from the fans sways it, in a vertex shader; leaves part when you or a robot push through; shots shred leaves locally from a pool of debris (nothing burns in the garden).
-- **Frozen variant:** branches snap when shot. **It is built as dead and grey-brown, and must be recoloured** (see the [Level 2 to-do](level-2/todo.md)).
+- **Frozen variant:** foliage holds its living shape and cool green pigment beneath a glossy glaze and vein frost. Branches snap when shot.
 - Few shadow casters, and first-use assets prewarmed.
 
-In the lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the frost-killed collection.
+In the lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the flash-frozen collection.
 
 ## Water and ice
 

@@ -1,7 +1,7 @@
 import { gripCourse } from '../../game/harvester-grips';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
-import { HALL_FLOOR, TOWERS, towerFoot } from './tower-layout';
+import { BASIN_FLOOR, BASIN_ICE, HALL_FLOOR, TOWERS, towerFoot } from './tower-layout';
 
 const grips: V3[] = [], links: [number, number][] = [];
 const low = HALL_FLOOR + 10, high = HALL_FLOOR + 16;
@@ -29,16 +29,21 @@ function frame(y: number, i: number) {
 }
 const ground = TOWERS.map((_, i) => frame(low, i));
 const roof = new Map([1, 2, 3, 4, 7, 8].map((i) => [i, frame(high, i)]));
-export const towerClimbs = TOWERS.map(([x, z], i) => {
+const climbs = TOWERS.map(([x, z], i) => {
   const corner = i === 0 ? 3 : 0; // the west deck crosses above the north side of the first frame
   const [dx, dz] = corners[corner];
   const end = ground[i][corner];
-  const start = node([x + dx, towerFoot(i) + T.harvester.hang + T.harvester.center, z + dz]);
-  rail(start, end);
+  const foot = towerFoot(i), reach = T.harvester.hang + T.harvester.center;
+  const start = node([x + dx, foot + reach, z + dz]);
+  const iced = foot === BASIN_FLOOR ? node([x + dx, BASIN_ICE + reach, z + dz]) : start;
+  if (iced !== start) rail(start, iced);
+  rail(iced, end);
   const top = roof.get(i);
   if (top) rail(end, top[0]);
-  return start;
+  return { start, iced };
 });
+export const towerClimbs = climbs.map(({ start }) => start);
+export const towerIceClimbs = climbs.map(({ iced }) => iced);
 
 for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [6, 7], [7, 8], [8, 9], [10, 11]]) {
   rail(ground[a][1], ground[b][0]);

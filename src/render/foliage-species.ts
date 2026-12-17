@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { BLADES, type Blade } from './foliage-leaves';
 
 export const SPECIES = ['lettuce', 'tomato', 'bean', 'citrus', 'fig', 'wheat', 'rice', 'herbs', 'fern', 'moss', 'seedlings'] as const;
-export type Species = typeof SPECIES[number];
+export const HANGING_CROPS = ['hanging-bean', 'hanging-pea', 'hanging-cucumber', 'hanging-sweet-potato'] as const;
+export type Species = typeof SPECIES[number] | 'romaine' | typeof HANGING_CROPS[number];
+export const hangs = (species: Species) => species.startsWith('hanging-');
 export type PlantPartKind = 'blade' | 'stem' | 'fruit';
 export interface PlantPart {
   kind: PlantPartKind;
@@ -31,8 +33,9 @@ const step = (p: THREE.Vector3, azimuth: number, run: number, rise: number) =>
   v(p.x + Math.cos(azimuth) * run, p.y + rise, p.z + Math.sin(azimuth) * run);
 
 export const PLANT_HEIGHT: Record<Species, number> = {
-  lettuce: 0.44, tomato: 2.15, bean: 2.25, citrus: 2.1, fig: 2.2,
+  lettuce: 0.44, romaine: 0.65, tomato: 2.15, bean: 2.25, citrus: 2.1, fig: 2.2,
   wheat: 1.05, rice: 0.84, herbs: 0.55, fern: 0.94, moss: 0.13, seedlings: 0.16,
+  'hanging-bean': 2.6, 'hanging-pea': 1.9, 'hanging-cucumber': 2.3, 'hanging-sweet-potato': 2.9,
 };
 
 /** Hand-authored growth habits, generated from each plant's seed.
@@ -42,24 +45,22 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
   const r = (lo: number, hi: number) => lo + random() * (hi - lo);
   const origin = v(0, 0, 0), axis = v(0, 1, 0);
   const add = (kind: PlantPartKind, a: THREE.Vector3, b: THREE.Vector3, width: number, color: THREE.Color, parent: number, blade = 0, detail = false, roll = 0) => {
-    let a1 = a.clone(), b1 = b.clone();
-    // After the heat is cut, the blades curl inward and wither. The wood preserves the original crop's silhouette.
-    if (frozen && kind === 'blade' && BLADES[blade] !== 'rime') {
-      b1.lerp(a1, r(0.05, 0.27)); b1.y -= a1.distanceTo(b1) * 0.25; width *= r(0.65, 0.96);
-    }
+    const a1 = a.clone(), b1 = b.clone();
     a1.multiplyScalar(size).applyAxisAngle(axis, yaw).add(root);
     b1.multiplyScalar(size).applyAxisAngle(axis, yaw).add(root);
     parts.push({ kind, a: a1, b: b1, width: width * size, color, blade, detail, parent, roll });
     return parts.length - 1;
   };
   const stem = (a: THREE.Vector3, b: THREE.Vector3, width: number, parent: number, woody = false) =>
-    add('stem', a, b, width, new THREE.Color(frozen ? (woody ? 0x605956 : 0x5e6561) : (woody ? 0x675647 : 0x678046)).multiplyScalar(r(0.71, 1.28)), parent);
+    add('stem', a, b, width, new THREE.Color(woody ? (frozen ? 0x565e53 : 0x675647)
+      : (frozen ? 0x537963 : 0x678046)).multiplyScalar(r(0.71, 1.28)), parent);
   const leaf = (kind: Blade, a: THREE.Vector3, b: THREE.Vector3, width: number, parent: number, detail = false) => {
     const color = new THREE.Color().setRGB(r(0.82, 1.18), r(0.81, 1.18), r(0.82, 1.12));
     return add('blade', a, b, width, color, parent, BLADES.indexOf(kind), detail, r(-0.68, 0.68));
   };
   const fruit = (a: THREE.Vector3, b: THREE.Vector3, width: number, color: number, parent: number, detail = false) =>
-    add('fruit', a, b, width, new THREE.Color(frozen ? 0x57504c : color).multiplyScalar(r(0.78, 1.17)), parent, 0, detail);
+    add('fruit', a, b, width, new THREE.Color(color).lerp(new THREE.Color(0x8eaba6), frozen ? 0.46 : 0)
+      .multiplyScalar(r(0.78, 1.17)), parent, 0, detail);
   const sprig = (a: THREE.Vector3, angle: number, kind: Blade, length: number, width: number, parent: number, rise = 0, detail = false) => {
     const base = step(a, angle, length * 0.22, 0.03);
     const petiole = stem(a, base, Math.min(0.013, width * 0.095), parent);
@@ -67,17 +68,58 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
   };
 
   switch (species) {
+    case 'hanging-bean':
+    case 'hanging-pea':
+    case 'hanging-cucumber':
+    case 'hanging-sweet-potato': {
+      const pea = species === 'hanging-pea', bean = species === 'hanging-bean';
+      const kind: Blade = pea ? 'herb' : bean ? 'bean' : species === 'hanging-cucumber' ? 'cucumber' : 'heart';
+      const span = PLANT_HEIGHT[species];
+      const nodes = pea ? 10 : 13, phase = r(0, TAU), drift = r(-0.31, 0.31);
+      let last = origin, parent = -1;
+      for (let i = 0; i <= nodes; i++) {
+        const t = i / nodes, side = i % 2 ? 1 : -1;
+        // The stem first goes over the tray lip, then hangs; it never reverses back toward the roots.
+        const at = v(Math.min(0.35, t * 2.5) + t * Math.sin(t * 9 + phase) * 0.08,
+          0.12 * Math.sin(Math.min(1, t * 4) * Math.PI) - Math.max(0, (t - 0.15) / 0.85) * span * 0.94,
+          drift * t + t * Math.sin(t * 12 + phase) * 0.18);
+        if (i) parent = stem(last, at, 0.027 * (1 - t * 0.83), parent);
+        last = at;
+        const knee = at.clone().add(v(r(-0.08, 0.04), r(-0.06, 0.03), side * r(0.08, 0.15)));
+        const petiole = stem(at, knee, 0.013 * (1 - t * 0.53), parent);
+        const fullness = (1 - t * 0.54) * r(1.05, 1.42);
+        for (let j = 0; j < (pea || bean ? 3 : 2); j++) {
+          const spread = (j - 0.72) * r(0.12, 0.23);
+          const edge = knee.clone().add(v(spread * fullness * 0.46, -(pea ? 0.21 : 0.40) * fullness,
+            side * (0.27 + j * 0.057) * fullness));
+          leaf(kind, knee, edge, (pea ? 0.21 : bean ? 0.36 : 0.51) * fullness, petiole, j === 2);
+        }
+        if (i > 2 && i % 4 === 0 && (pea || species === 'hanging-cucumber')) {
+          let tip = knee, twig = petiole;
+          for (let j = 1; j <= 6; j++) {
+            const a = j * 1.2;
+            const next = knee.clone().add(v(Math.cos(a) * j * 0.009, -j * 0.034, side * (j * 0.026 + Math.sin(a) * 0.046)));
+            twig = stem(tip, next, 0.007 * (1 - j * 0.11), twig);
+            tip = next;
+          }
+        }
+      }
+      break;
+    }
+    case 'romaine':
     case 'lettuce':
     case 'seedlings': {
       const seedling = species === 'seedlings';
-      const n = seedling ? 5 : 21;
+      const romaine = species === 'romaine';
+      const n = seedling ? 5 : romaine ? 13 : 21;
       for (let i = 0; i < n; i++) {
         const a = i * GOLDEN + r(-0.18, 0.18), k = 1 - i / n;
         const base = step(origin, a, seedling ? 0.009 : 0.04, seedling ? 0.035 : 0.02 + (1 - k) * 0.09);
         const stalk = stem(origin, base, seedling ? 0.005 : 0.012, -1);
         leaf(seedling ? (i < 2 ? 'seed' : 'herb') : 'lettuce', base,
-          step(base, a, (seedling ? 0.095 : 0.46) * (0.36 + k * 0.64), r(0.06, 0.12) + (seedling ? 0 : (1 - k) * 0.16)),
-          (seedling ? 0.053 : 0.35) * (0.42 + k * 0.58), stalk, i > n * 0.72);
+          step(base, a, (seedling ? 0.095 : romaine ? 0.32 : 0.46) * (0.36 + k * 0.64),
+            r(0.06, 0.12) + (romaine ? 0.14 + (1 - k) * 0.32 : seedling ? 0 : (1 - k) * 0.16)),
+          (seedling ? 0.053 : romaine ? 0.31 : 0.35) * (0.42 + k * 0.58), stalk, i > n * 0.72);
       }
       break;
     }

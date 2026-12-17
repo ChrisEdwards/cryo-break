@@ -15,7 +15,7 @@ import { makeLadder, type Ladder, type LadderOptions } from './climb';
 import type { HandGearDef } from './hand-gear';
 import type { SquadPortDef } from './squad-port';
 import type { ReinforceDef } from './reinforce';
-import type { FoliageBedDef } from '../render/foliage';
+import type { FoliageDef } from '../render/foliage';
 import type { CondensationDef, WaterEffectsDef, WaterFlowDef, WaterTankDef } from '../render/water';
 import { T } from '../tuning';
 
@@ -70,7 +70,7 @@ export interface LevelData {
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   /** positional environment sound emitters */
   sounds: EmitterDef[];
-  ladders: Ladder[]; handGear: HandGearDef[]; foliage: FoliageBedDef[];
+  ladders: Ladder[]; handGear: HandGearDef[]; foliage: FoliageDef[];
   water: WaterEffectsDef;
   /** where HALCYON's heat squads come in (squad-port.ts), and what she may send (reinforce.ts) */
   squadPorts: SquadPortDef[]; reinforce?: ReinforceDef;
@@ -118,8 +118,12 @@ export class LevelBuilder {
   }
 
   /** Plant an entire bed at its root plane. Add channels, substrates and trellis strings as level geometry. */
-  foliage(def: FoliageBedDef) {
-    if (def.layout.some((n) => !Number.isInteger(n) || n < 1)
+  foliage(def: FoliageDef) {
+    if ('plantings' in def) {
+      if (!def.plantings.length || def.plantings.some((p) => !(p.height > 0) || !Number.isFinite(p.height))) {
+        throw new Error('A foliage cluster needs at least one planting with a finite, positive height');
+      }
+    } else if (def.layout.some((n) => !Number.isInteger(n) || n < 1)
       || def.size.some((n) => !Number.isFinite(n) || n < 0)
       || (def.height !== undefined && (!Number.isFinite(def.height) || def.height <= 0))) {
       throw new Error(`Invalid ${def.species} bed dimensions`);

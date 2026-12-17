@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
-export const BLADES = ['lettuce', 'tomato', 'bean', 'citrus', 'fig', 'grain', 'herb', 'fern', 'moss', 'seed', 'rime'] as const;
+export const BLADES = [
+  'lettuce', 'tomato', 'bean', 'citrus', 'fig', 'grain', 'herb', 'fern', 'moss', 'seed', 'rime', 'heart', 'cucumber',
+] as const;
 export type Blade = typeof BLADES[number];
 const WIDTH = 128, HEIGHT = 256;
 const ATLAS_WIDTH = WIDTH * 4, ATLAS_HEIGHT = HEIGHT * 8;
@@ -21,6 +23,7 @@ const COLORS: Record<Blade, [number, number, number]> = {
   lettuce: [88, 142, 46], tomato: [43, 92, 36], bean: [67, 115, 45], citrus: [42, 93, 35],
   fig: [58, 108, 48], grain: [90, 128, 47], herb: [73, 133, 55], fern: [47, 123, 53],
   moss: [84, 111, 37], seed: [109, 153, 55], rime: [203, 225, 229],
+  heart: [59, 104, 49], cucumber: [72, 106, 47],
 };
 
 function outline(kind: Blade, y: number, x: number, side: number) {
@@ -29,6 +32,8 @@ function outline(kind: Blade, y: number, x: number, side: number) {
     case 'lettuce': return arch ** 0.58 * (0.69 + y * 0.33) * (0.84 + 0.085 * Math.sin(y * 57 + side) + 0.046 * Math.sin(y * 125 + side));
     case 'tomato': return arch ** 0.83 * (0.82 + 0.1 * Math.sin(y * 65 - side) + 0.05 * Math.cos(y * 133));
     case 'bean': return arch ** 0.75 * (1.25 - y * 0.73) * (0.98 + 0.024 * Math.sin(y * 42));
+    case 'heart': return Math.min(1, y * (4 + x * 14)) * (1 - y) ** 0.94 * (1.14 + 0.33 * Math.sin(y * 7));
+    case 'cucumber': return arch ** 0.57 * (1.09 - y * 0.34) * (0.84 + 0.1 * Math.cos(y * 24) + 0.04 * Math.sin(y * 92));
     case 'fig': {
       // The sides of the palmate blade fan out from the petiole. Three pairs of lobes cut in toward the midrib.
       const radial = Math.atan2(x * 0.72, Math.max(0.03, y - 0.05));
@@ -63,8 +68,7 @@ export function bladeAtlas() {
       const contour = edge - x;
       const cells = noise(u * 65, y * 91, 48);
       const patches = noise(u * 6.5, y * 10, 18);
-      const chipped = frost && kind !== 'rime' ? Math.max(0, patches - 0.52) * (0.55 + y * 0.45) : 0;
-      const alpha = saturate((contour - chipped) * 60) * saturate((j - 3) / 2) * saturate((HEIGHT - 4 - j) / 2);
+      const alpha = saturate(contour * 60) * saturate((j - 3) / 2) * saturate((HEIGHT - 4 - j) / 2);
       const narrow = kind === 'grain' || kind === 'rime';
       const veinY = y - x * (0.25 + y * 0.11) + x * x * 0.12;
       const rib = Math.exp(-((x * (26 + y * 30)) ** 2));
@@ -72,15 +76,18 @@ export function bladeAtlas() {
       const lateral = Math.exp(-((Math.sin(veinPhase * Math.PI) * 9) ** 2)) * (1 - x * 0.64);
       const tertiary = Math.exp(-((Math.sin((y + x * 0.27 + fine * 0.025) * 88) * 6) ** 2)) * 0.11;
       const veins = rib * (0.76 - y * 0.36) + (narrow ? 0 : lateral * 0.26 + tertiary);
-      const crystals = frost ? saturate((fine * 0.48 + cells * 0.30 + patches * 0.49 + Math.max(0, 0.15 - contour) * 0.95 + rib * 0.11 - 0.49) * 3.2) : 0;
+      const rim = saturate(1 - contour / 0.15);
+      const crystals = frost ? saturate((fine * 0.45 + cells * 0.29 + patches * 0.48
+        + rim * (0.14 + patches * 0.12) + veins * 0.13 - 0.76) * 5.8) : 0;
       const aging = saturate((patches - 0.63) * 1.85 + Math.max(0, 0.067 - contour) * 2.3) * (0.36 + y * 0.64);
       const brightness = 0.72 + 0.33 * patches + 0.16 * fine + 0.13 * veins + 0.12 * y;
       const p = ((oy + j) * ATLAS_WIDTH + ox + i) * 4;
       if (frost) {
-        const scale = kind === 'rime' ? Math.max(0.64, crystals) : crystals;
-        rgba[p] = 19 + patches * 32 + scale * 155;
-        rgba[p + 1] = 19 + patches * 27 + scale * 177;
-        rgba[p + 2] = 23 + patches * 24 + scale * 185;
+        const scale = kind === 'rime' ? Math.max(0.64, crystals) : Math.max(rim * 0.1, crystals);
+        // Pigment is preserved beneath the glaze; frost builds up unevenly on veins and exposed margins.
+        rgba[p] = THREE.MathUtils.lerp(red * brightness * 0.61 + veins * 13, 197, scale);
+        rgba[p + 1] = THREE.MathUtils.lerp(green * brightness * 0.86 + veins * 12, 220, scale);
+        rgba[p + 2] = THREE.MathUtils.lerp((green * 0.31 + blue * 0.71) * brightness + veins * 14, 218, scale);
       } else {
         rgba[p] = red * brightness + veins * 39 + aging * 40;
         rgba[p + 1] = green * brightness + veins * 30 - aging * 14;

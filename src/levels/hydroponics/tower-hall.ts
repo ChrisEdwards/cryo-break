@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { hullMonitor } from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
+import type { FoliagePlanting } from '../../render/foliage';
 import { at, cyl, rod } from '../../render/models';
+import { finishedGrowTower, growTowerMaterials, PILOT_TOWER } from './grow-tower';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
@@ -205,16 +207,19 @@ function drumAndExits(b: LevelBuilder) {
   }
 }
 
-function growTower(b: LevelBuilder, x: number, y: number, z: number, h: number, distant = false) {
+function towerHull(b: LevelBuilder, x: number, y: number, z: number, h: number) {
+  b.physics.addStaticHull(new Float32Array(Array.from({ length: 8 }, (_, i) => {
+    const a = i * Math.PI / 4, px = x + 1.75 * Math.cos(a), pz = z + 1.75 * Math.sin(a);
+    return [px, y - 0.02, pz, px, y + h, pz];
+  }).flat()));
+}
+
+function blockoutTower(b: LevelBuilder, x: number, y: number, z: number, h: number, distant = false) {
   const radius = distant ? 1.43 : 1.75;
   b.geo(JADE, at(cyl(radius * 0.68, h * 0.91, 8, radius * 0.93), x, y + h * 0.455, z));
   b.geo(STEEL, at(cyl(radius * 0.66, h * 0.09, 8, radius * 0.79), x, y + h * 0.955, z));
   b.geo(DARK, at(cyl(radius, 0.71, 8, radius * 0.8), x, y + 0.35, z));
   if (!distant) {
-    b.physics.addStaticHull(new Float32Array(Array.from({ length: 8 }, (_, i) => {
-      const a = i * Math.PI / 4, px = x + radius * Math.cos(a), pz = z + radius * Math.sin(a);
-      return [px, y - 0.02, pz, px, y + h, pz];
-    }).flat()));
     for (const sign of [-1, 1]) for (const zSign of [-1, 1]) {
       b.geo(STEEL, new THREE.BoxGeometry(0.18, h * 0.91, 0.18).translate(x + sign * 1.02, y + h * 0.47, z + zSign * 1.02));
     }
@@ -240,7 +245,7 @@ function bay(b: LevelBuilder) {
     open: [{ at: [98, -139], w: 43.8, h: 24.5, y0: 6 }],
   });
   for (const [row, z] of [-143, -149].entries()) for (let i = 0; i < 5; i++) {
-    growTower(b, 81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z, 14 + ((i * 3 + row * 4) % 9), true);
+    blockoutTower(b, 81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z, 14 + ((i * 3 + row * 4) % 9), true);
   }
   const glass = b.derive('tower-partition', 'steel', () => new THREE.MeshStandardMaterial({
     color: 0xa0dbd0, transparent: true, opacity: 0.13, roughness: 0.2, metalness: 0.3, depthWrite: false,
@@ -285,7 +290,16 @@ export function buildTowerHall(b: LevelBuilder) {
   drumAndExits(b);
   vault(b);
   bay(b);
-  TOWERS.forEach(([x, z, h], i) => growTower(b, x, towerFoot(i), z, h));
+  growTowerMaterials(b);
+  const cropPlantings: FoliagePlanting[] = [];
+  TOWERS.forEach(([x, z, h], i) => {
+    const foot = towerFoot(i);
+    towerHull(b, x, foot, z, h);
+    if (i === PILOT_TOWER) finishedGrowTower(b, i, cropPlantings);
+    else blockoutTower(b, x, foot, z, h);
+  });
+  const [pilotX, pilotZ] = TOWERS[PILOT_TOWER];
+  b.foliage({ pos: [pilotX, HALL_FLOOR, pilotZ], frozen: true, plantings: cropPlantings });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];
     beam(b, from, to, 0.12, 0.11, STEEL);
@@ -295,7 +309,8 @@ export function buildTowerHall(b: LevelBuilder) {
       const y = HALL_FLOOR + height;
       if (height === 16 && ![1, 2, 3, 4, 7, 8].includes(i)) continue;
       for (const dx of [-2.42, 2.42]) for (const dz of [-2.42, 2.42]) {
-        b.geo(DARK, rod([x + dx * 0.42, y + 0.85, z + dz * 0.42], [x + dx, y + 0.08, z + dz], 0.075, 6));
+        const anchor = i === PILOT_TOWER ? 0.505 : 0.42;
+        b.geo(DARK, rod([x + dx * anchor, y + 0.85, z + dz * anchor], [x + dx, y + 0.08, z + dz], 0.075, 6));
       }
     }
   });

@@ -2,9 +2,17 @@ import * as THREE from 'three';
 import type { V3 } from '../game/level';
 import { segSegClosest } from '../game/assist';
 import { bladeAtlas, bladeGeometry } from './foliage-leaves';
-import { growPlant, PLANT_HEIGHT, plantRandom, type PlantPart, type PlantPartKind, type Species } from './foliage-species';
+import { growPlant, hangs, PLANT_HEIGHT, plantRandom, type PlantPart, type PlantPartKind, type Species } from './foliage-species';
 
-export interface FoliageBedDef {
+interface FoliageClimate {
+  frozen?: boolean;
+  /** World-space airflow along X/Z, in metres of tip deflection. */
+  wind?: [x: number, z: number];
+  /** Reserve these for landmark canopies under a shadowed grow light. */
+  shadows?: boolean;
+}
+
+export interface FoliageBedDef extends FoliageClimate {
   species: Species;
   /** Centre of the planting surface, at the roots. Moss spreads in the local XY plane, facing +Z. */
   pos: V3;
@@ -13,12 +21,25 @@ export interface FoliageBedDef {
   height?: number;
   yaw?: number;
   seed?: number;
-  frozen?: boolean;
-  /** World-space airflow along X/Z, in metres of tip deflection. */
-  wind?: [x: number, z: number];
-  /** Reserve these for landmark canopies under a shadowed grow light. */
-  shadows?: boolean;
 }
+
+export interface FoliagePlanting {
+  species: Species;
+  pos: V3;
+  /** Height for upright crops, drop length for a hanging crop. */
+  height: number;
+  yaw: number;
+  seed: number;
+}
+
+export interface FoliageClusterDef extends FoliageClimate {
+  /** A visibility-zone anchor for the whole cluster. */
+  pos: V3;
+  /** Explicit plant positions, sharing batches for all trays in this cluster. */
+  plantings: FoliagePlanting[];
+}
+
+export type FoliageDef = FoliageBedDef | FoliageClusterDef;
 
 export interface FoliageBody { pos: THREE.Vector3; centerY: number; halfH: number; radius: number }
 type Uniform<T> = { value: T };
@@ -38,10 +59,10 @@ interface Batch {
 interface Part extends PlantPart { batch?: Batch; normal?: THREE.Vector3; slot: number; cut: boolean }
 interface Plant {
   root: THREE.Vector3; bounds: THREE.Box3; parts: Part[];
-  height: number; phase: number; bend: THREE.Vector2;
+  span: number; phase: number; bend: THREE.Vector2;
 }
 interface Bed {
-  root: THREE.Group; def: FoliageBedDef; plants: Plant[]; batches: Batch[]; bounds: THREE.Box3; wind: THREE.Vector2;
+  root: THREE.Group; def: FoliageDef; plants: Plant[]; batches: Batch[]; bounds: THREE.Box3; wind: THREE.Vector2;
 }
 interface Shard {
   pos: THREE.Vector3; vel: THREE.Vector3; spin: THREE.Vector3; angles: THREE.Euler;
@@ -107,14 +128,14 @@ function patchMaterial(
       }`);
     if (shadow) return;
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, ${blade ? '0.74' : '0.71'}, vPlantStyle.y);`);
+      roughnessFactor = mix(roughnessFactor, ${blade ? '0.29' : '0.49'}, vPlantStyle.y);`);
     if (blade) {
       const direct = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
       // Thin-leaf transmission uses the same light and shadow attenuation as the front of the leaf.
       const lights = THREE.ShaderChunk.lights_fragment_begin.replaceAll(direct, `${direct} {
         float throughLeaf = pow(max(0.0, dot(-geometryNormal, directLight.direction)), 1.6);
         reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb
-          * throughLeaf * mix(0.31, 0.075, vPlantStyle.y);
+          * throughLeaf * mix(0.31, 0.20, vPlantStyle.y);
       }`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lights);
     } else {
@@ -181,7 +202,7 @@ export class Foliage {
   private dirtyBend = new Set<Batch>();
   private contacts: FoliageBody[] = [];
 
-  constructor(scene: THREE.Scene, defs: FoliageBedDef[], tag: (root: THREE.Group, at: THREE.Vector3) => void,
+  constructor(scene: THREE.Scene, defs: FoliageDef[], tag: (root: THREE.Group, at: THREE.Vector3) => void,
     private floorBelow: (point: THREE.Vector3) => number,
     private snap: (point: THREE.Vector3, thickness: number) => void = () => {}) {
     const atlas = bladeAtlas();
@@ -195,6 +216,7 @@ export class Foliage {
       wideBlade: bladeGeometry(false),
       narrowBlade: bladeGeometry(true),
       stem: new THREE.CylinderGeometry(0.43, 0.56, 1, 7, 1).translate(0, 0.5, 0),
+      clusterStem: new THREE.CylinderGeometry(0.43, 0.56, 1, 4, 1, true).translate(0, 0.5, 0),
     };
     const fruits = new Map<Species, THREE.BufferGeometry>();
     for (const kind of KINDS) patchMaterial(materials[kind], kind, this.clock);
@@ -205,9 +227,15 @@ export class Foliage {
     for (const kind of ['blade', 'stem'] as const) patchMaterial(depth[kind], kind, this.clock, true);
     this.beds = defs.map((def, index) => {
       const bed = this.plantBed(def, index);
-      const narrow = def.species === 'wheat' || def.species === 'rice' || def.species === 'moss' || def.species === 'fern';
-      if (!fruits.has(def.species)) fruits.set(def.species, fruitGeometry(def.species));
-      const sources = { blade: narrow ? geometries.narrowBlade : geometries.wideBlade, stem: geometries.stem, fruit: fruits.get(def.species)! };
+      const cluster = 'plantings' in def;
+      const narrow = cluster || ['wheat', 'rice', 'moss', 'fern'].includes(def.species);
+      const fruitSpecies = cluster ? 'tomato' : def.species;
+      if (!fruits.has(fruitSpecies)) fruits.set(fruitSpecies, fruitGeometry(fruitSpecies));
+      const sources = {
+        blade: narrow ? geometries.narrowBlade : geometries.wideBlade,
+        stem: cluster ? geometries.clusterStem : geometries.stem,
+        fruit: fruits.get(fruitSpecies)!,
+      };
       for (const kind of KINDS) for (const detail of [false, true]) {
         const batch = this.batch(bed, sources[kind], materials[kind], kind, detail);
         if (!batch) continue;
@@ -246,23 +274,36 @@ export class Foliage {
     scene.add(this.debris);
   }
 
-  private plantBed(def: FoliageBedDef, index: number): Bed {
-    const root = new THREE.Group(), plants: Plant[] = [], bounds = new THREE.Box3();
-    root.name = `${def.frozen ? 'Frozen' : 'Living'} ${def.species}`;
+  private gridPlantings(def: FoliageBedDef, index: number): (FoliagePlanting & { phase: number })[] {
+    const plantings: (FoliagePlanting & { phase: number })[] = [];
     const [columns, rows] = def.layout, [width, depth] = def.size, yaw = def.yaw ?? 0;
     const height = PLANT_HEIGHT[def.species];
     const random = plantRandom(def.seed ?? (index + 1) * 12917);
-    const wind = new THREE.Vector2(...(def.wind ?? WIND_DEFAULT)).clampLength(0, 0.3);
-    if (def.frozen) wind.multiplyScalar(0.08);
     for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
       const x = ((i + 0.5 + (random() - 0.5) * 0.48) / columns - 0.5) * width;
       const trellised = def.species === 'tomato' || def.species === 'bean';
       const h = ((j + 0.5 + (random() - 0.5) * (trellised ? 0 : 0.48)) / rows - 0.5) * depth;
       const isMoss = def.species === 'moss';
       const at = new THREE.Vector3(x, isMoss ? h : 0, isMoss ? 0 : h).applyAxisAngle(UP, yaw).add(new THREE.Vector3(...def.pos));
-      const size = (def.height ?? height) / height * (0.8 + random() * 0.4);
+      const size = (def.height ?? height) * (0.8 + random() * 0.4);
       const plantYaw = isMoss ? yaw : random() * Math.PI * 2;
-      const parts = growPlant(def.species, Math.floor(random() * 2 ** 32), !!def.frozen, size, at, plantYaw)
+      const seed = Math.floor(random() * 2 ** 32);
+      const phase = random() * 8 + at.x * 0.47 + at.z * 0.52;
+      plantings.push({ species: def.species, pos: at.toArray(), height: size, yaw: plantYaw, seed, phase });
+    }
+    return plantings;
+  }
+
+  private plantBed(def: FoliageDef, index: number): Bed {
+    const root = new THREE.Group(), plants: Plant[] = [], bounds = new THREE.Box3();
+    const plantings = 'plantings' in def ? def.plantings : this.gridPlantings(def, index);
+    root.name = `${def.frozen ? 'Frozen' : 'Living'} ${'species' in def ? def.species : 'crop cluster'}`;
+    const wind = new THREE.Vector2(...(def.wind ?? WIND_DEFAULT)).clampLength(0, 0.3);
+    if (def.frozen) wind.set(0, 0);
+    for (const planting of plantings) {
+      const { species, pos, height, yaw, seed } = planting;
+      const at = new THREE.Vector3(...pos), size = height / PLANT_HEIGHT[species];
+      const parts = growPlant(species, seed, !!def.frozen, size, at, yaw)
         .map((p) => ({ ...p, slot: -1, cut: false }));
       const pb = new THREE.Box3();
       let widthMax = 0;
@@ -271,13 +312,16 @@ export class Foliage {
         widthMax = Math.max(widthMax, p.width);
       }
       pb.expandByScalar(widthMax * 0.6); bounds.union(pb);
-      plants.push({ root: at, bounds: pb, parts, height: height * size, phase: random() * 8 + at.x * 0.47 + at.z * 0.52, bend: new THREE.Vector2() });
+      const phase = 'phase' in planting ? Number(planting.phase) : plantRandom(seed)() * 8;
+      plants.push({ root: at, bounds: pb, parts, span: hangs(species) ? -height : height, phase, bend: new THREE.Vector2() });
     }
     return { root, def, plants, bounds, batches: [], wind };
   }
 
   private batch(bed: Bed, source: THREE.BufferGeometry, material: THREE.Material, kind: PlantPartKind, detail: boolean): Batch | undefined {
-    const parts = bed.plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail).map((part) => ({ plant, part })));
+    const fineStem = kind === 'stem' && 'plantings' in bed.def;
+    const parts = bed.plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail
+      && (!fineStem || p.width >= 0.014 || p.a.distanceToSquared(p.b) >= 0.011)).map((part) => ({ plant, part })));
     if (parts.length === 0) return;
     const geo = source.clone(), n = parts.length;
     const attr = (size: number) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size);
@@ -303,7 +347,7 @@ export class Foliage {
       this.matrix.makeBasis(x, y, z).scale(scale.set(part.width, length + 2 * overlap, part.width)).setPosition(base);
       mesh.setMatrixAt(i, this.matrix);
       mesh.setColorAt(i, part.color);
-      anchors.setXYZW(i, plant.root.x, plant.root.y, plant.root.z, plant.height);
+      anchors.setXYZW(i, plant.root.x, plant.root.y, plant.root.z, plant.span);
       const frozen = bed.def.frozen ? 1 : 0;
       styles.setXYZW(i, kind === 'blade' ? part.blade * 2 + frozen : part.width, frozen, detail ? 1 : 0, plant.phase);
       wind.setXY(i, bed.wind.x, bed.wind.y);
@@ -370,7 +414,7 @@ export class Foliage {
       if (y + body.halfH + body.radius < plant.bounds.min.y || y - body.halfH - body.radius > plant.bounds.max.y) continue;
       const distance = Math.hypot(dx, dz);
       if (distance >= reach) continue;
-      const force = Math.min(0.45, plant.height * 0.59) * (1 - (distance / reach) ** 2);
+      const force = Math.min(0.45, Math.abs(plant.span) * 0.59) * (1 - (distance / reach) ** 2);
       pushX += (distance > 0.001 ? dx / distance : Math.cos(plant.phase)) * force;
       pushZ += (distance > 0.001 ? dz / distance : Math.sin(plant.phase)) * force;
     }
@@ -387,7 +431,7 @@ export class Foliage {
   }
 
   private bendEndpoint(target: THREE.Vector3, endpoint: THREE.Vector3, plant: Plant, bed: Bed) {
-    const flex = clamp((endpoint.y - plant.root.y) / plant.height, 0, 1.25);
+    const flex = clamp((endpoint.y - plant.root.y) / plant.span, 0, 1.25);
     const time = this.clock.value, phase = plant.phase;
     const wave = 0.62 * Math.sin(time * 2.35 + phase + endpoint.y * 0.86) + 0.38 * Math.sin(time * 4.12 + phase * 0.67);
     const air = wave * flex * (0.38 + flex * 0.65), touch = Math.min(1, flex * 2.5);

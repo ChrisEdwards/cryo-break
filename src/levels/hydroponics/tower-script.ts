@@ -7,7 +7,7 @@ import { T } from '../../tuning';
 import { BASIN, BASIN_ICE, CHANNEL_FLOOR, HALL_FLOOR, HALL_ENTRY, RETURN_CHECKPOINT, TENDING_DECK, TOWER_SHUTTER } from './tower-layout';
 import { hallSlab } from './tower-hall';
 import { towerNavigation } from './tower-navigation';
-import { towerClimbs, towerGrips, towerPatrol } from './tower-rails';
+import { towerClimbs, towerGrips, towerIceClimbs, towerPatrol } from './tower-rails';
 
 export const TOWER_RETURN = 'tower-hall-return';
 const HALL_PULL = new THREE.Vector3(...HALL_ENTRY);
@@ -23,7 +23,8 @@ export function towerHallBeats(g: Game) {
     const feet = swingBody(grip, grip, 0);
     const unit = g.spawnEnemy('harvester', feet, alerted, undefined, false) as Harvester;
     unit.hold = !alerted;
-    unit.setup({ graph: towerGrips, climbs: towerClimbs, patrol: towerPatrol, groundTarget: navigate, playerTarget }, start);
+    unit.setup({ graph: towerGrips, climbs: returning ? towerIceClimbs : towerClimbs,
+      patrol: towerPatrol, groundTarget: navigate, playerTarget }, start);
     roster.push(unit);
   }
   function robot(type: 'crawler' | 'wasp', point: [number, number, number], alerted = false) {

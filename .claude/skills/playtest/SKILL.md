@@ -17,8 +17,8 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 |---|---|---|
 | Is a value or state right? | `-e` | a line of text |
 | Does a route flow? | `walk=name` | a line per route |
-| Does one spot look right? | `shots=name` | one 960×540 image |
-| Does the level look right? | `shots` | one contact sheet |
+| Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
+| Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
 
 Open an image only when the question is visual.
 

@@ -5,7 +5,8 @@ import type { Game } from '../src/game/game';
 import { Harvester, swingBody } from '../src/game/harvester';
 import { gripCourse, gripPath } from '../src/game/harvester-grips';
 import { Physics } from '../src/game/physics';
-import { towerClimbs, towerGrips, towerPatrol } from '../src/levels/hydroponics/tower-rails';
+import { BASIN_FLOOR, BASIN_ICE, towerFoot } from '../src/levels/hydroponics/tower-layout';
+import { towerClimbs, towerGrips, towerIceClimbs, towerPatrol } from '../src/levels/hydroponics/tower-rails';
 import { T } from '../src/tuning';
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -20,10 +21,23 @@ describe('Harvester grips', () => {
   });
 
   it('can link both rail heights with every Tower Hall climb within handhold spacing', () => {
-    for (const climb of towerClimbs) expect(gripPath(towerGrips, towerPatrol[0], climb, () => true).length).toBeGreaterThan(1);
+    for (const climb of [...towerClimbs, ...towerIceClimbs]) {
+      expect(gripPath(towerGrips, towerPatrol[0], climb, () => true).length).toBeGreaterThan(1);
+    }
     for (const [a, b] of towerGrips.links) {
       expect(new THREE.Vector3(...towerGrips.grips[a]).distanceTo(new THREE.Vector3(...towerGrips.grips[b])))
         .toBeLessThanOrEqual(T.harvester.gripSpacing + 1e-6);
+    }
+  });
+
+  it('lets the Harvester mount the tower frames from the dry and iced basin floors', () => {
+    const reach = T.harvester.hang + T.harvester.center;
+    for (const [i, mount] of towerClimbs.entries()) {
+      const [x, y, z] = towerGrips.grips[mount];
+      const [ix, iy, iz] = towerGrips.grips[towerIceClimbs[i]];
+      expect([ix, iz]).toEqual([x, z]);
+      expect(y - reach).toBeCloseTo(towerFoot(i));
+      expect(iy - reach).toBeCloseTo(towerFoot(i) === BASIN_FLOOR ? BASIN_ICE : towerFoot(i));
     }
   });
 

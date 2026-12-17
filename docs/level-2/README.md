@@ -12,7 +12,7 @@ Read this page, then only what your job needs.
 
 | Your job | Read |
 |---|---|
-| **Review the Tower Hall blockout** | [rooms.md](rooms.md): *The deck* and *04 Tower Hall*, which ends with the blockout brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
+| **Finish Tower Hall** | [rooms.md](rooms.md): *The deck*, *04 Tower Hall* and its finish brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
 | Build or change a room | [rooms.md](rooms.md): *The deck*, *The look* and that room. Then its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` skill |
 | Dialogue, triggers or a story scene | [script.md](script.md), and [STORY.md](../STORY.md) Parts 4–6 for how the characters speak |
 | A new robot | [robots.md](robots.md) |
@@ -29,7 +29,7 @@ Read this page, then only what your job needs.
 - **Not built:** the elevator scene, the freight lift line on the landing, the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
-**Next: review the five Tower Hall views.** Dressing starts after Chris approves them and supplies reference images.
+**Next: review the dressed pilot tower.** Chris approved the blockout. The [finish brief](rooms.md#finish-brief) gives the reference pictures and the rollout criteria.
 
 ## Open questions for Chris
 
@@ -37,7 +37,6 @@ Raised 2026-12-16. None is decided.
 
 1. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
 2. **Is every heat squad Eels,** or can other robots use the pipes too?
-3. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
 
 ## Scope and handoffs
 

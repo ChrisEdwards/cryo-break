@@ -5,11 +5,15 @@ import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
+import { PILOT_TOWER } from '../src/levels/hydroponics/grow-tower';
 import { CAR_ROOF, GATE_X, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
 import { NURSERY, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from '../src/levels/hydroponics/nursery';
 import { buildTrolleyGate } from '../src/levels/hydroponics/quarantine-script';
+import { BASIN_ICE, TOWERS } from '../src/levels/hydroponics/tower-layout';
+import { towerGrips } from '../src/levels/hydroponics/tower-rails';
 import { GATE_UP, HATCH_X, HATCH_Z, LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { SERVICE_SILL, SPIRE } from '../src/levels/shared/spire-shaft';
+import { growPlant, hangs, PLANT_HEIGHT } from '../src/render/foliage-species';
 
 const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const up = vec(0, 1, 0), east = vec(1, 0, 0), south = vec(0, 0, 1);
@@ -193,5 +197,27 @@ describe('propagation nursery connection', () => {
     expect(physics.los(wrenchApproach, first)).toBe(true);
     expect(wrenchApproach.distanceTo(first)).toBeLessThan(2.3);
     expect(crawler.distanceTo(first)).toBeLessThan(3.2);
+  });
+});
+
+describe('Tower Hall pilot tower', () => {
+  it('leaves space at the harvest cleats and keeps every hanging crop above the iced basin route', () => {
+    const builder = new LevelBuilder(physics);
+    buildHydroponics(builder);
+    const [x, z] = TOWERS[PILOT_TOWER];
+    const cluster = builder.data.foliage.find((def) => 'plantings' in def);
+    if (!cluster || !('plantings' in cluster)) throw new Error('Missing the pilot crop cluster');
+    const gripRadius = Math.min(...towerGrips.grips.map(([gx, , gz]) => Math.hypot(gx - x, gz - z)));
+    let canopyRadius = 0, vineTip = Infinity;
+    for (const { species, seed, pos, height, yaw } of cluster.plantings) {
+      for (const part of growPlant(species, seed, true, height / PLANT_HEIGHT[species], vec(...pos), yaw)) {
+        for (const p of [part.a, part.b]) {
+          canopyRadius = Math.max(canopyRadius, Math.hypot(p.x - x, p.z - z) + part.width * 0.55);
+          if (hangs(species)) vineTip = Math.min(vineTip, p.y - part.width * 0.55);
+        }
+      }
+    }
+    expect(gripRadius - canopyRadius).toBeGreaterThan(0.19);
+    expect(vineTip).toBeGreaterThan(BASIN_ICE + 1.85);
   });
 });

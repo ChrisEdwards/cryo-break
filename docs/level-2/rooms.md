@@ -81,6 +81,7 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 
 **The frozen ring:**
 - **Materials:** sage-green enamelled panels, pale anodised aluminium, frosted polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints.
+- **No concrete.** Use plated decks, insulation and formed metal for the hall and return channel.
 - **Vines** hang from the Tower Hall's grow towers in long frozen curtains: beans, peas, cucumbers and sweet potato (decision 164).
   - They hang only from the trays, never on walls, bridges or pipes. They leave the Harvester's grips clear and end above head height.
   - No red or amber fruit, because those colours mean something.
@@ -236,20 +237,54 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 ### Finish brief
 
-**Don't start until Chris has approved the blockout's views.** Then this room gets the full treatment, because it's the level's first wow.
+Chris approved the blockout. The first dressing pass is the [pilot tower](#pilot-tower), with a review from the bridge, the floor and the basin before the tower design goes into production.
 
-**The bar:** set the game's view beside pictures TH1 and TH2 (the first view and the bridge). The room should hold up next to them in scale, light and detail. If the pictures don't exist yet, ask Chris for them first.
+| Picture | Direction |
+| --- | --- |
+| [TH1](../../reference-images/hydroponics/TH1.jpeg) | Compose the first view with the deck overhead, the bridge across the middle and the towers continuing into the distance. |
+| [TH2](../../reference-images/hydroponics/TH2.jpeg) | Primary target for healthy frozen crops, thick hanging vines, pale grey trays, jade cores and the cold light in the hall. |
+| [TH3](../../reference-images/hydroponics/TH3.jpeg) | The return channel, with light and movement visible through the grating, frosted pipework and a clear ramp out. |
+| [TH4](../../reference-images/hydroponics/TH4.jpeg) | The last fight and its sightline toward the garden door. Keep room for attacks to read against the ice and mist. |
+| [TH5](../../reference-images/hydroponics/TH5.jpeg) | Build the tower from this construction study: center riser, socketed trays, open hoops, straight outer cage uprights and spokes. Tie the Harvester's rails and climb into the cage. Use TH2 for palette and glow. |
+| [TH8](../../reference-images/hydroponics/TH8.jpeg) | Look up from the basin at the repeating trays, overhead bridge and lit vault. Follow the map and the dimensions above, including the 34 m roof, overhead harvest rails and basin ramps. |
 
-- [ ] **Crops:** thousands of plants on the towers, frozen green under clear ice, with long curtains of vines hanging from the trays (pictures TH5 and LF3). This needs the recoloured frozen foliage and the hanging vines in the [to-do](todo.md).
-- [ ] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where cold air would leave it.
+- [ ] **Crops:** thousands of frozen plants, upright and green under clear glaze. Roll out the approved tower with different crop mixes, vine drops and ice distribution. The [foliage system](../building-blocks.md#foliage) supplies crop and vine batches. Dress the distant bay with cheaper silhouettes that carry the same palette.
+- [ ] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where water and cold air would leave it. Preserve walking and grip clearance.
+- [ ] **Deck and bridge:** grating, framed edges and fitted safety rails. Keep the openings, ramp landings and combat routes clear.
 - [ ] **The silver wall:** quilted insulation that catches the light as it curves away.
+- [ ] **The garden approach:** a readable amber-lit airlock, teal supply pipe and full sight gauge. Keep the garden out of view.
 - [ ] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
+- [ ] **The return channel:** sage metal access panels, cold pipe runs, drains and views up through grating.
 - [ ] **The basin:** tide marks, drain grilles, pipe mouths and a skin of ice.
 - [ ] **Light:** shafts through the leaves, long reflections in ice, and fixtures you can see.
 - [ ] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
 - [ ] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
 - [ ] **The second visit:** climbing frost, floor fog, running water and the ice floor.
-- [ ] **Frame rate:** inside the budget in [todo.md](todo.md), measured from the first view and the bridge.
+- [ ] **Review:** capture TH1, TH2, TH3, TH4 and TH8 from the corresponding game cameras, with the return state active for TH4. Compare each side by side, list the gaps, fix them and repeat. Finish with both visits, the Harvester fight, the walk routes, typecheck, tests and [the render budget](todo.md#performance).
+
+#### Pilot tower
+
+The 26 m tower west of the bridge stands at x 94, z −111 on the basin floor. Eleven socketed trays carry 165 upright crops and 51 hanging vines. The tower has an eight-post cage and collector foot, jade-lit diffusers, rose fixtures under the crown, and glazed runoff and icicles where the trays spill. The grip cleats stand clear of the canopy. The lowest vines clear both basin floor heights, and the Harvester has a mount at each waterline.
+
+The [review poses](../../src/levels/hydroponics/playtest.json) are `grow-tower-bridge`, `grow-tower-floor` and `grow-tower-basin`. Review them against TH2 and TH5 before duplicating the tower.
+
+| Playtest view | Draw calls | Triangles |
+| --- | ---: | ---: |
+| Pilot from the bridge | 229 | 246,435 |
+| Pilot from the floor | 143 | 237,953 |
+| Pilot from the basin | 197 | 247,349 |
+| First view | 146 | 238,037 |
+| East deck | 261 | 223,291 |
+| East deck during the scripted last fight | 293 | 233,439 |
+
+The repeatable east-deck run measured 250 calls on the blockout. The last-fight sample fell from 513 to 293 after the 220 reusable scorch marks became one instanced mesh. The Harvester took 19 grips from the ice to the upper course on the pilot tower. The 13 Hall routes and all three iced ramps passed both directions, off-centre and strafing.
+
+**Budget for the twelve towers**
+
+- **Merge the hardware by material and hall cell.** Share tray, diffuser, jade and rose emitter, and ice materials across all towers. Reuse the existing frame and fastener materials for the cage. Apply seeded geometry and colour variation within those batches. Budget 10 new static calls over the blockout for the five new materials in two cells. Count light shafts and transparent passes separately.
+- **Instance the living shapes by hall sector.** The pilot uses three batches for 216 specimens: stems, base leaves and detail leaves. Use west, basin and east sectors so the bridge does not submit the entire hall's crops. Budget up to 12 foliage calls across the sectors, including detail during transitions. Keep the full silhouette at distance with coarser sleeves, rings and crop clusters, and reserve socket bevels, thicker vine geometry and longer ice clusters for the nearest towers.
+- **Cap triangle submission.** A pilot view adds about 200,000 triangles over the blockout. Target 210,000 for a close tower, 62,000 for a distant one, and four close towers at once including fades. That gives 1.40M triangles with a 60,000-triangle room allowance. The distant bay stays on cheaper stand-ins and is counted with the room.
+- **Make room for the fight.** The recorded blockout east-end view used 262 calls. The scripted return has seven calls of headroom with the pilot. Keep the finished tower layer's net increase over the pilot to 22 calls at most, and recover at least 24 from the return for a projected east-end peak of 291. Share the tower light shafts in a batch and profile the mist passes. Then capture from the east, entry, bridge and ice at peak overlap and bring any view above 300 down before adding more detail.
 
 ## Header stair
 

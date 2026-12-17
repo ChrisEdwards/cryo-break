@@ -4,6 +4,7 @@ import { splitSkinned } from '../render/models';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
+const DECAL_CAPACITY = 220;
 
 // ---------- Point particles (glow / smoke / frost) ----------
 class PointSystem {
@@ -133,12 +134,12 @@ export class FX {
   sparks = new SparkSystem();
   debris: Debris[] = [];
   lights: PooledLight[] = [];
-  decals: THREE.Mesh[] = [];
-  decalIdx = 0;
   trauma = 0;
   fovPunch = 0;
-  private decalMat: THREE.MeshStandardMaterial;
-  private decalGeo = new THREE.PlaneGeometry(0.32, 0.32);
+  private decals: THREE.InstancedMesh;
+  private decalIdx = 0;
+  private decalPose = new THREE.Object3D();
+  private decalTarget = new THREE.Vector3();
   private shardGeos: THREE.BufferGeometry[] = [];
   iceMat = new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.08, metalness: 0, transmission: 0, clearcoat: 1, emissive: 0x1a6f8a, emissiveIntensity: 0.6 });
   glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.45, clearcoat: 1 });
@@ -158,7 +159,17 @@ export class FX {
     x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.4})`; x.beginPath(); x.arc(64 + rnd(-40, 40), 64 + rnd(-40, 40), rnd(1, 5), 0, 7); x.fill(); }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    this.decalMat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.9, metalness: 0 });
+    const decalMat = new THREE.MeshStandardMaterial({
+      map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4,
+      roughness: 0.9, metalness: 0,
+    });
+    this.decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.32, 0.32), decalMat, DECAL_CAPACITY);
+    this.decals.name = 'Impact scorch decals';
+    this.decals.renderOrder = 2;
+    this.decals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.decals.count = 0;
+    this.decals.visible = false;
+    scene.add(this.decals);
     // shard geometries (irregular tetra-ish shapes)
     for (let i = 0; i < 6; i++) {
       const g = new THREE.TetrahedronGeometry(1, 0);
@@ -200,13 +211,18 @@ export class FX {
   }
 
   decal(p: THREE.Vector3, n: THREE.Vector3, scale = 1) {
-    let m = this.decals[this.decalIdx];
-    if (!m) { m = new THREE.Mesh(this.decalGeo, this.decalMat); m.renderOrder = 2; this.scene.add(m); this.decals[this.decalIdx] = m; }
-    this.decalIdx = (this.decalIdx + 1) % 220;
-    m.position.copy(p).addScaledVector(n, 0.012);
-    m.lookAt(p.clone().add(n));
-    m.rotateZ(Math.random() * 6.28);
-    m.scale.setScalar(scale * rnd(0.7, 1.3));
+    const pose = this.decalPose;
+    pose.position.copy(p).addScaledVector(n, 0.012);
+    pose.lookAt(this.decalTarget.copy(p).add(n));
+    pose.rotateZ(Math.random() * 6.28);
+    pose.scale.setScalar(scale * rnd(0.7, 1.3));
+    pose.updateMatrix();
+    this.decals.setMatrixAt(this.decalIdx, pose.matrix);
+    this.decals.count = Math.max(this.decals.count, this.decalIdx + 1);
+    this.decals.instanceMatrix.needsUpdate = true;
+    this.decals.boundingSphere = null;
+    this.decals.visible = true;
+    this.decalIdx = (this.decalIdx + 1) % DECAL_CAPACITY;
   }
 
   explosion(p: THREE.Vector3, color: THREE.ColorRepresentation, radius: number) {

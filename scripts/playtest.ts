@@ -154,7 +154,12 @@ try {
     for (const name of names) {
       const s = all[name];
       if (!s) { fail(`shots: no spot "${name}" (have: ${Object.keys(all).join(', ')})`); continue; }
-      await page.evaluate(([spot]) => (window as any).__cryo.playtest.pose(spot.from, spot.at, spot.yaw), [s] as const);
+      const { calls, triangles } = await page.evaluate((spot) => {
+        const c = (window as any).__cryo;
+        c.playtest.pose(spot.from, spot.at, spot.yaw);
+        return c.render();
+      }, s);
+      console.log(`     ${name}: ${calls} draws · ${triangles.toLocaleString('en-US')} tris`);
       tiles.push({ name, jpeg: await grab(page) });
     }
     if (tiles.length) console.log(`shots: ${await save(page, tiles.length === 1 ? tiles[0]!.name : 'shots', tiles.length === 1 ? tiles[0]!.jpeg : await sheet(tiles))} (${tiles.map((t) => t.name).join(', ')})`);
