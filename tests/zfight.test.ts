@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Physics } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
 import { LEVELS } from '../src/levels';
+import { hydroponics } from '../src/levels/hydroponics';
 import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/coplanar';
 import { visibleZFights, type ZFight } from '../src/dev/zfight-visible';
 
@@ -48,7 +49,8 @@ describe('coplanar resolution (unit)', () => {
   });
 });
 
-for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
+// Hydroponics is still a blockout outside the campaign list, so it joins the gate by name.
+for (const def of [...LEVELS, hydroponics]) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
   let visible: ZFight[] = [], moved = 0;
   beforeAll(async () => {
     const physics = new Physics(); await physics.init();

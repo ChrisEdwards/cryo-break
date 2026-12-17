@@ -244,12 +244,13 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
     });
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], end = points[i];
-      beam(b, a, end, 0.44, 1.13, DARK);
+      // The web runs between the flanges' inner faces, so none of its faces shares a plane with a flange.
+      beam(b, [x, a[1] - 0.035, a[2]], [x, end[1] - 0.035, end[2]], 0.44, 0.79, DARK);
       for (const h of [-0.49, 0.42]) {
         beam(b, [x, a[1] + h, a[2]], [x, end[1] + h, end[2]], h < 0 ? 1.07 : 0.91, 0.16, STEEL);
       }
       if (i % 3 === 2) {
-        box(b, SILVER, [1.08, 0.21, 0.31], [x, a[1] - 0.52, a[2]], 0.038);
+        box(b, SILVER, [1.15, 0.21, 0.31], [x, a[1] - 0.52, a[2]], 0.038);
         for (const s of [-1, 1]) box(b, DARK, [0.11, 0.075, 0.14], [x + s * 0.4, a[1] - 0.65, a[2]], 0.013);
       }
     }

@@ -33,7 +33,8 @@ export function guardrail(b: LevelBuilder, a: V3, end: V3, solid = false) {
   }
   for (const t of [inset, 1 - inset]) {
     b.geo(SILVER, rod(point(t, 0.95), point(t, 1.08), 0.043, 8));
-    box(b, DARK, [0.093, 0.112, 0.093], point(t, 1.027), 0.012, yaw);
+    // The end cap encloses the post's silver cap, 1 cm clear on every face.
+    box(b, DARK, [0.125, 0.125, 0.125], point(t, 1.03), 0.012, yaw);
   }
   for (let i = 0; i <= bays; i++) {
     const t = THREE.MathUtils.lerp(inset, 1 - inset, i / bays);

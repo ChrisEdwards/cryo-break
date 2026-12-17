@@ -406,10 +406,13 @@ export class LevelBuilder {
       const hd = new THREE.Vector3(d.x, 0, d.z), L = hd.length(); hd.divideScalar(L);
       const sd = new THREE.Vector3(side.x, 0, side.z).normalize();
       const tan = d.y / L;
-      if (tan > 0.05) {
-        const S = Math.min(L, 2.5 / tan), hw = width / 2 - 0.01;
+      // The fill tucks under the slab: its top 1 cm up inside the slab's underside and its sides 4 cm in from the
+      // slab's edges, so none of its faces lies within millimetres of a face of the slab (that flickered).
+      const drop = thick * len / L - 0.01, s0 = drop / tan;
+      if (tan > 0.05 && Math.min(L, 2.5 / tan) > s0 + 0.1) {
+        const S = Math.min(L, 2.5 / tan), hw = width / 2 - 0.04;
         const pt = (s: number, h: number, t: number) => A.clone().addScaledVector(hd, s).addScaledVector(sd, t).add(new THREE.Vector3(0, h, 0));
-        const P = [pt(0, 0, -hw), pt(S, 0, -hw), pt(S, S * tan - 0.005, -hw), pt(0, 0, hw), pt(S, 0, hw), pt(S, S * tan - 0.005, hw)];
+        const P = [pt(s0, 0, -hw), pt(S, 0, -hw), pt(S, S * tan - drop, -hw), pt(s0, 0, hw), pt(S, 0, hw), pt(S, S * tan - drop, hw)];
         const tris = [[0, 2, 1], [3, 4, 5], [0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]];
         const ctr = P.reduce((acc, x) => acc.add(x), new THREE.Vector3()).divideScalar(P.length);
         const pos: number[] = [];

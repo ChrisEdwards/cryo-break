@@ -102,7 +102,8 @@ function pipeMouth(b: LevelBuilder, pos: V3, radius: number, north: boolean) {
     [radius * 0.75, -0.09], [radius * 0.75, 0.18], [radius * 0.95, 0.18], [radius, 0.12],
     [radius * 1.16, 0.09], [radius * 1.16, -0.04], [radius, -0.11], [radius * 0.75, -0.09],
   ], 24), ...pos, rx));
-  b.geo(DARK, at(cyl(radius * 0.755, 0.09, 24), pos[0], pos[1], pos[2] - sign * 0.09, rx));
+  // The bore's rim is buried in the ring's wall rather than lying just inside it.
+  b.geo(DARK, at(cyl(radius * 0.8, 0.09, 24), pos[0], pos[1], pos[2] - sign * 0.09, rx));
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
     b.geo(SILVER, at(cyl(radius * 0.084, 0.051, 6), pos[0] + Math.cos(a) * radius * 1.03,

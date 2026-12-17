@@ -245,7 +245,8 @@ export function finishedGrowTower(b: LevelBuilder, index: number, plantings: Fol
       [1.53, -0.255], [1.66, -0.13], [1.725, -0.046], [1.725, 0.132], [1.677, 0.207]], 32, Math.PI / 2),
     (px, py, pz) => 0.78 + variation + 0.55 * py + 0.08 * Math.sin(Math.atan2(pz, px) * 8 + wear)), 0, 0, y);
     add(TRAY, shade(trayDeck(phase), () => 0.92 + variation), 0, 0, y + 0.207);
-    add(GASKET, lathe([[1.725, 0.006], [1.731, 0.013], [1.731, 0.054], [1.725, 0.063]], 32), 0, 0, y);
+    // The gasket band stands clear of the tray wall, so the two never share a depth.
+    add(GASKET, lathe([[1.721, 0.006], [1.742, 0.013], [1.742, 0.054], [1.721, 0.063]], 32), 0, 0, y);
 
     // One pale jade backlit sleeve per bay. The bright top edge is close to the emitters.
     const span = tier === trayCount - 1 ? crown - y : TRAY_PITCH;

@@ -77,8 +77,11 @@ function floorAndBasin(b: LevelBuilder) {
     const h = HALL_FLOOR - BASIN_FLOOR - 0.4;
     beam(b, [x, BASIN_FLOOR + h / 2, z], [x2, BASIN_FLOOR + h / 2, z2], 0.13, h, HULL, true);
   }
+  // The sill wall runs the full width of the mouth, under the channel ramp too: the space below the ramp's top
+  // is closed, with nothing behind it but the void under the channel floor. It tucks under the channel floor's
+  // edge and stands 2 cm proud of its face, so no face of the two shares a plane.
+  b.box([89.45, BASIN_FLOOR, -119.12], [110.55, CHANNEL_FLOOR - 0.02, -118.98], HULL);
   for (const [a, end] of [[89.45, 98], [102, 110.55]]) {
-    b.box([a, BASIN_FLOOR, -119.12], [end, CHANNEL_FLOOR, -119], HULL);
     b.box([a, CHANNEL_FLOOR, -119.12], [end, HALL_FLOOR - 0.4, -119], DARK, false);
     // Leave the mouth physically open above the channel, and the floor edge readable above the drops.
   }
