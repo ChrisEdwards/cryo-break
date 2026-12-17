@@ -35,8 +35,10 @@
 
 ### Working in This Repo
 - Read `CONTEXT.md` first: vocabulary and code rules.
-- `docs/STORY.md` is the story's source of truth. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
-- Work lists: `TODO.md`, `docs/level-*-todo.md`. Items marked **[proposal]** need Chris's approval.
+- Level 2: start at `docs/level-2/README.md`. It says what to read for each job; don't read the rest.
+- `docs/STORY.md` is the story's source of truth; Level 2's script is in `docs/level-2/script.md`. Past decisions and rejected ideas: `docs/DECISIONS.md`. Reusable engine systems: `docs/building-blocks.md`. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
+- Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
+- Work lists: `TODO.md`, `docs/level-1-todo.md`, `docs/level-2/`. Items marked **[proposal]** need Chris's approval.
 - Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
 - See or test the running game: `npm run playtest` (skill `playtest`).
 - Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.

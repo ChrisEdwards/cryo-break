@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Hydroponics redesign · proposal</title>
+<title>Hydroponics map</title>
 <style>
 :root{--page:#111718;--panel:#172022;--map:#0f181a;--line:#334447;--ink:#edf2e9;--muted:#aebfbd;--ice:#a4e7e1;--green:#b8ed9b;--amber:#f0c68a;--red:#ff9a7a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page)}
 *{box-sizing:border-box}body{margin:0}h1,h2,h3,p,figure,dl,dd{margin:0}a{color:var(--ice);text-underline-offset:.2em}
@@ -28,9 +28,9 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
 </head>
 <body>
 <header>
-  <p class="eyebrow">Level 2 · in review, room by room</p>
-  <h1>Hydroponics, redesigned</h1>
-  <p class="lede">The way out is a water main that climbs through the one warm room on the deck, up to the Foundry. It's full. Shut off the supply, open the drain, then climb it. The frozen rooms form a ring around it. Go round either way.</p>
+  <p class="eyebrow">Level 2 · map to scale</p>
+  <h1>Hydroponics</h1>
+  <p class="lede">Shapes, coordinates, heights and routes. What happens in each room is in <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2/rooms.md">rooms.md</a>.</p>
 </header>
 <main>
   <div class="controls">
@@ -48,7 +48,8 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     </figure>
     <aside class="panel card" aria-live="polite">
       <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
-      <dl id="c-fields"></dl>
+      <p id="c-type"></p>
+      <p><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2/rooms.md">What happens here →</a></p>
       <div class="nav"><button type="button" id="prev">← Previous</button><button type="button" id="next">Next →</button></div>
     </aside>
   </div>
@@ -56,47 +57,8 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     <div class="head"><h2>Height and intensity along the route</h2><p>Metres above the Deck 3 landing. Bars show intensity from 0 to 5.</p></div>
     <div class="scroll"><svg id="profile" viewBox="0 0 1000 258" role="img" aria-label="Elevation and intensity along the selected route"></svg></div>
   </figure>
-  <section>
-    <h2>How you get out</h2>
-    <ol class="steps">
-      <li><strong>See it.</strong> The irrigation main rises through the garden's silver drum toward the Foundry. A tall gauge beside the garden door shows it's full of water.</li>
-      <li><strong>Work the valves.</strong> Shut the supply in the Pump Hall and open the drain in the Coil Vault, in either order. Both turn by hand, so HALCYON can't stop you.</li>
-      <li><strong>Hold the hall.</strong> The water thunders out through the return channel and freezes as it goes. HALCYON now knows what you want. When the last robot falls, the main is empty.</li>
-      <li><strong>Climb.</strong> SPARK opens the garden door once, because the heat gets out. Climb the outside of the main through the leaves, then the inside of it up to the Foundry.</li>
-    </ol>
-  </section>
-  <section class="panel">
-    <div class="head"><h2>Pacing</h2><p>In the order you selected above</p></div>
-    <div style="overflow:auto"><table><thead><tr><th>Room</th><th>Type</th><th>Intensity</th><th>What's new</th><th>What it does for the story</th></tr></thead><tbody id="pacing"></tbody></table></div>
-  </section>
-  <section class="two">
-    <article class="panel note">
-      <h2>To check in the blockout</h2>
-      <ul>
-        <li><strong>Size:</strong> does the Tower Hall feel big or empty at a full run?</li>
-        <li><strong>The last fight:</strong> is it good on and around the bridge, and can you always get away from the garden door?</li>
-        <li><strong>The ending:</strong> about 93 seconds of talk from the confession to the end. Does it drag?</li>
-      </ul>
-    </article>
-    <article class="panel note">
-      <h2>Lines in the frozen rooms</h2>
-      <p>The elevator, garden, confession and climb are in <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">STORY.md</a>.</p>
-      <ul>
-        <li>Landing above the quarantine ramp. SPARK: <span class="line">“HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.”</span></li>
-        <li>Nursery, after the first crawler. SPARK: <span class="line">“Freeze them. Don't burn them.”</span></li>
-        <li>Harvester's first swing. SPARK: <span class="line">“Harvester. It climbs the towers. Look up.”</span></li>
-        <li>At the garden door. SPARK: <span class="line">“That pipe goes straight up to the Foundry. It's our way out.”</span> Player: <span class="line">“It's full of water.”</span> SPARK: <span class="line">“So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.”</span></li>
-        <li>Player: <span class="line">“And this door?”</span> SPARK: <span class="line">“The hatch is through there. It's warm inside, so I'm only opening it once.”</span> Player: <span class="line">“What's in there?”</span> SPARK: <span class="line">“…You'll see.”</span></li>
-        <li>Pump Hall, entering. SPARK: <span class="line">“There's the supply valve. Middle of the ice.”</span> Valve shut: <span class="line">“That's not water. Something's in the pipes.”</span></li>
-        <li>After the first valve, either one. SPARK: <span class="line">“One down. Coil vault next.”</span> After the second: <span class="line">“That's both. Back to the tower hall.”</span></li>
-        <li>Brine Gallery, at the bay. SPARK: <span class="line">“Brine pipe, right above them. Hit the joint.”</span></li>
-        <li>After that fight, at a screen reading RESIDENTS 1,472 (one at each end). SPARK: <span class="line">“Fourteen seventy-two. …My last idea was fire.”</span> Player: <span class="line">“This one's water.”</span></li>
-        <li>Back in the hall. HALCYON: <span class="line">“There is no rest for you up there, Engineer.”</span> When the last robot falls, SPARK: <span class="line">“Pipe's empty. Door's open. Inside, quick, before the heat gets out.”</span></li>
-      </ul>
-    </article>
-  </section>
 </main>
-<footer><a href="./level-2-design.html">Older design page</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2-todo.md">Level 2 TODO</a></footer>
+<footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2/README.md">Level 2: start here</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2/rooms.md">Rooms</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-2/script.md">Script</a></footer>
 <script>
 'use strict';
 // Plan coordinates are the game's: x east, z south, metres. Heights are above the Deck 3 landing.
@@ -106,28 +68,17 @@ const arc = (a, b, d0, d1, n = 24) => Array.from({ length: n + 1 }, (_, i) => el
 const bay = (d) => Math.max(0, 1 - ((d - 66) / 17) ** 2) ** 0.6 * 11; // the dosing bay, bulging out of the gallery
 const galleryOuter = Array.from({ length: 41 }, (_, i) => { const d = 18 + 96 * i / 40, k = bay(d); return ell(45 + k, 36 + k, d); });
 const rooms = [
-  { id: 'spire', n: '01', name: 'Spire shaft', built: 1, at: [-5, -112], poly: [[-3, -108], [3, -108], [3, -102], [-3, -102]], size: 'Built · 6 × 6 m · 7 m climb', type: 'Quiet room', hot: 1, isnew: 'Climbing. The heat readout.', story: 'The fireball, the 712, SPARK\'s guilt.',
-    f: { Space: 'As built.', Change: 'None. The lift scene still has to be staged here.' } },
-  { id: 'quarantine', n: '02', name: 'Quarantine', built: 1, at: [4, -84], poly: [[-2.4, -101.4], [10.3, -101.4], [10.3, -104.9], [14.5, -104.9], [14.5, -100.7], [17, -97], [24, -98], [27.6, -96], [27.6, -92], [33.4, -92], [33.4, -88.5], [17, -88.7], [3.7, -88.7], [-2.4, -92]], size: 'Built · about 36 m end to end', type: 'Quiet room', hot: 1, isnew: 'Scatter-Blaster. An Eel, safely caged.', story: 'SPARK names the goal: the Foundry\'s freight lift.',
-    f: { Space: 'As built.', Change: 'None. The caged Eel is already a good first look at something you fight later.' } },
-  { id: 'nursery', n: '03', name: 'Nursery', built: 1, at: [34, -101], poly: [[33.5, -92.2], [36.4, -92.2], [38.5, -95.9], [42.8, -97.5], [48.5, -97.5], [52.7, -93.7], [52.7, -84.9], [49.6, -83.8], [43.8, -84.2], [39.6, -85.6], [36.4, -88], [33.5, -88]], size: 'Built · 19 × 14 m', type: 'Teaching arena', hot: 2, isnew: 'Cold kills. Pollinators.', story: 'Cold is how you fight now.',
-    f: { Space: 'As built: two crawlers, two coolant stands.', Change: 'Once the crawlers are down, one clump of Pollinators lifts off a seed tray. Freeze it with the second canister, or shoot it. You learn the swarm while it is small.', 'On the way out': 'A mesh window looks into the Tower Hall. A Harvester swings past, tending frozen plants. It ignores you.' } },
-  { id: 'hall', n: '04', name: 'Tower Hall', at: [80, -142.5], poly: [[60, -95], [60, -124], [70, -134], [92, -139], [122, -139], [138, -131], [144, -118], [144, -98], [132, -87], ...arc(36, 27, 312, 228, 14), [68, -84]], size: '84 × 56 m · 22 m high · floors at −3, 0 and +5', type: 'Arena', hot: 3, isnew: 'The Harvester, loose. The garden\'s drum and the water main.', story: 'You see the way out, and that it\'s full of water.',
-    f: { Space: 'Rows of 12 m grow towers around a central aisle. The drum\'s quilted silver wall curves into the south side. A tending deck runs round the hall at +5, a drained return channel cuts under it at −3.', 'First visit': 'One Harvester hunts you between the towers while crawlers work the floor. Both ways out are up on the tending deck, so you fight your way upward. A fixed bridge crosses high over the centre aisle to the garden door: the only way there, and the best view in the hall.', 'Second visit': 'You come back on the deck. Frost has climbed the towers and fog covers the floor. Water thunders out through the return channel and freezes as it goes. Two Harvesters and the swarm come while the main empties. Fight from the bridge, or drop to the floor and circle back up.', 'Why not fight from the door': 'You enter under the deck. It hides the upper level, and the towers block the far half.' } },
-  { id: 'pump', n: '05', name: 'Pump Hall', at: [172, -30], poly: [[150, -92], [162, -100], [180, -99], [193, -86], [196, -62], [188, -44], [170, -35], [153, -36], [146, -47], [151, -62], [152, -78]], size: '50 × 65 m · 18 m high · floors at −3, 0 and +5', type: 'Arena', hot: 4, isnew: 'Eels, loose. A floor that breaks.', story: 'The supply valve. Shut it, and the main\'s roar cuts out across the deck.',
-    f: { Space: 'A frozen raft basin fills the middle, with a pump island in the centre and a wide rim all the way round. Tall pumps line the east wall. A maintenance shelf runs under the ice.', Fight: 'Crawlers hold the rim when you arrive. Turning the valve on the island is loud: Eels burst from three pipes and the marked ice gives way. Now there is a hole in the arena and a lower level to use.', 'Coming the other way': 'From the gallery you walk in below the ice and see the robots\' shapes moving on top of it.', 'Why not fight from the door': 'The valve is on the island. Nothing big happens until you are out there. Pump casings screen the high entrance.' } },
-  { id: 'gallery', n: '06', name: 'Brine Gallery', at: [104, -5.5], poly: [...galleryOuter, ...arc(38, 29, 114, 18, 30)], size: 'About 80 m long · 7 m wide, 18 m at the dosing bay · 4 m high', type: 'Choke point, then quiet', hot: 1, isnew: 'The frost curtain.', story: 'The 1,472 screen. SPARK stalls at it. Going round the ring, it always falls between the two valves.',
-    f: { Space: 'A low lane curving under the drum\'s belly, after two tall halls. Pipes on one side, quilted insulation on the other, faintly warm to look at. Halfway along it opens into the dosing bay. A 1,472 screen hangs at each end.', Fight: 'Two crawlers in the bay. One wrench blow on the brine joint drops a frost curtain across them. Then nothing. The quiet is the point.', 'If you double back': 'The SPARK moment plays in whichever passage you take instead.' } },
-  { id: 'vault', n: '07', name: 'Coil Vault', at: [47, 13.5], poly: [[52, -34], [66, -33], [78, -27], [86, -20], [88, -4], [80, 7], [62, 9], [50, 2], [47, -16]], size: '41 × 43 m · 24 m high · floors from −3 to +5', type: 'Climb', hot: 2, isnew: 'The drain valve.', story: 'The second half of the job. Water roars through the pipes.',
-    f: { Space: 'The garden\'s moisture is wrung out here, on coil racks hung with eleven years of ice. A walkway climbs 8 m round the walls.', Valve: 'The drain valve is in plain sight on the middle landing. Fight up or down to it and turn it.', Fight: 'A few crawlers clinging to the ice, up high. Freeze the one over the pit and it drops.', 'Either direction': 'You can reach the valve landing from the top or the bottom.' } },
-  { id: 'lane', n: '08', name: 'Jacket Lane', at: [32, -41.5], poly: [...arc(43, 34, 142, 228), ...arc(37, 28, 228, 142)], size: 'About 55 m long · 6 m wide · at +5', type: 'Quiet passage', hot: 1, isnew: 'The Seed Archive, off to one side.', story: 'The drain line runs beside you, toward the hall.',
-    f: { Space: 'The service lane between the drum and the outer hull. It curves, so you never see the end.', Guidance: 'Once both valves are done, water roars down the drain line beside you and leads you back to the hall.' } },
-  { id: 'archive', n: '10', name: 'Seed Archive', optional: 1, at: [26, -77], poly: [[36, -73], [49, -74], [54, -67], [54, -56], [48, -49], [36, -51], [31, -61]], size: '23 × 25 m · 7 m high · optional', type: 'Hidden area', hot: 0, isnew: 'Secret: a climb up the drawer racks.', story: 'Seed tags that match a living tray at SPARK\'s dock.',
-    f: { Space: 'A horseshoe of cold, gasketed drawers. Thousands of them, all labelled, all kept.', Reward: 'Lance charges, and a first hint that HALCYON is planning for a morning.' } },
-  { id: 'heart', n: '09', name: 'The Heart', at: [87, -69], heart: 1, poly: arc(36, 27, 0, 360, 48).slice(0, -1), size: '72 × 54 m · 24 m high · terraces from +5 down to 0', type: 'Quiet room', hot: 0, isnew: 'Warmth, green, and SPARK\'s home.', story: 'The welcome, then the confession.',
-    f: { Space: 'The entry turns a corner, then everything opens at once. Terraced beds wind down round a pond. In the middle, the irrigation main rises through the canopy like a trunk: your way up, visible from the first second.', Walk: 'You spiral down past the WAKE + 0 beds to SPARK\'s dock, on the far side. Nothing can follow you in.', Scale: 'It is the largest open view in the level, and the only warm one.' } },
-  { id: 'riser', n: '11', name: 'Riser', at: [104, -50], heart: 1, poly: arc(5, 5, 0, 360, 20).slice(0, -1), size: '32 m climb, the first 20 m inside the garden', type: 'Climb', hot: 2, isnew: 'The longest climb in the level.', story: 'The plan, its cost, and “We decide when we see it.”',
-    f: { Space: 'Rungs and catch decks round the irrigation main. You climb the outside of the main through the leaves, then above them, and the garden shrinks to a green circle below. A hatch leads inside the drained main for the last 12 m, up to the Foundry.', Dialogue: 'The plan starts at the dock and finishes on the climb. The hatch at the top waits for the last line.' } }
+  { id: 'spire', n: '01', name: 'Spire shaft', built: 1, at: [-5, -112], poly: [[-3, -108], [3, -108], [3, -102], [-3, -102]], size: 'Built · 6 × 6 m · 7 m climb', type: 'Quiet room', hot: 1 },
+  { id: 'quarantine', n: '02', name: 'Quarantine', built: 1, at: [4, -84], poly: [[-2.4, -101.4], [10.3, -101.4], [10.3, -104.9], [14.5, -104.9], [14.5, -100.7], [17, -97], [24, -98], [27.6, -96], [27.6, -92], [33.4, -92], [33.4, -88.5], [17, -88.7], [3.7, -88.7], [-2.4, -92]], size: 'Built · about 36 m end to end', type: 'Quiet room', hot: 1 },
+  { id: 'nursery', n: '03', name: 'Nursery', built: 1, at: [34, -101], poly: [[33.5, -92.2], [36.4, -92.2], [38.5, -95.9], [42.8, -97.5], [48.5, -97.5], [52.7, -93.7], [52.7, -84.9], [49.6, -83.8], [43.8, -84.2], [39.6, -85.6], [36.4, -88], [33.5, -88]], size: 'Built · 19 × 14 m', type: 'Teaching arena', hot: 2 },
+  { id: 'hall', n: '04', name: 'Tower Hall', at: [80, -142.5], poly: [[60, -95], [60, -124], [70, -134], [92, -139], [122, -139], [138, -131], [144, -118], [144, -98], [132, -87], ...arc(36, 27, 312, 228, 14), [68, -84]], size: '84 × 56 m · 22 m high · floors at −3, 0 and +5', type: 'Arena', hot: 3 },
+  { id: 'pump', n: '05', name: 'Pump Hall', at: [172, -30], poly: [[150, -92], [162, -100], [180, -99], [193, -86], [196, -62], [188, -44], [170, -35], [153, -36], [146, -47], [151, -62], [152, -78]], size: '50 × 65 m · 18 m high · floors at −3, 0 and +5', type: 'Arena', hot: 4 },
+  { id: 'gallery', n: '06', name: 'Brine Gallery', at: [104, -5.5], poly: [...galleryOuter, ...arc(38, 29, 114, 18, 30)], size: 'About 80 m long · 7 m wide, 18 m at the dosing bay · 4 m high', type: 'Choke point, then quiet', hot: 1 },
+  { id: 'vault', n: '07', name: 'Coil Vault', at: [47, 13.5], poly: [[52, -34], [66, -33], [78, -27], [86, -20], [88, -4], [80, 7], [62, 9], [50, 2], [47, -16]], size: '41 × 43 m · 24 m high · floors from −3 to +5', type: 'Climb', hot: 2 },
+  { id: 'lane', n: '08', name: 'Jacket Lane', at: [32, -41.5], poly: [...arc(43, 34, 142, 228), ...arc(37, 28, 228, 142)], size: 'About 55 m long · 6 m wide · at +5', type: 'Quiet passage', hot: 1 },
+  { id: 'archive', n: '10', name: 'Seed Archive', optional: 1, at: [26, -77], poly: [[36, -73], [49, -74], [54, -67], [54, -56], [48, -49], [36, -51], [31, -61]], size: '23 × 25 m · 7 m high · optional', type: 'Hidden area', hot: 0 },
+  { id: 'heart', n: '09', name: 'The Heart', at: [87, -69], heart: 1, poly: arc(36, 27, 0, 360, 48).slice(0, -1), size: '72 × 54 m · 24 m high · terraces from +5 down to 0', type: 'Quiet room', hot: 0 },
+  { id: 'riser', n: '11', name: 'Riser', at: [104, -50], heart: 1, poly: arc(5, 5, 0, 360, 20).slice(0, -1), size: '32 m climb, the first 20 m inside the garden', type: 'Climb', hot: 2 }
 ];
 const R = Object.fromEntries(rooms.map(r => [r.id, r]));
 const up = (pts, y) => pts.map(p => [...p, y]);
@@ -245,27 +196,14 @@ function drawProfile() {
   $('route-note').textContent = `${order === 'pumps' ? 'Pump Hall, then Coil Vault' : 'Coil Vault, then Pump Hall'} · about ${Math.round(total / 10) * 10} m of running and climbing`;
 }
 
-const hallReturn = { n: '04', name: 'Tower Hall, again', type: 'Stronghold', hot: 5, isnew: 'A room you know, frozen over. All three lessons at once.', story: 'HALCYON works out what you want.' };
-const header = { n: '', name: 'Header stair', type: 'Passage', hot: 1, isnew: 'Nothing. Ammo and a breath.', story: 'A hull monitor shows what your last fight cost.' };
-const tour = () => { const mid = ['header', 'pump', 'gallery', 'vault', 'lane', 'archive']; const ring = order === 'pumps' ? mid : ['lane', 'archive', 'vault', 'gallery', 'pump', 'header']; return ['spire', 'quarantine', 'nursery', 'hall', ...ring, 'return', 'heart', 'riser']; };
-function drawTable() {
-  const body = $('pacing'); body.replaceChildren();
-  for (const id of tour()) {
-    const r = id === 'return' ? hallReturn : id === 'header' ? header : R[id], tr = body.insertRow();
-    const th = document.createElement('th'); th.scope = 'row'; th.textContent = `${r.n} ${r.name}${r.optional ? ' (optional)' : ''}`.trim(); tr.append(th);
-    tr.insertCell().textContent = r.type;
-    const dots = tr.insertCell(); dots.className = 'dots'; dots.setAttribute('aria-label', `${r.hot} of 5`); dots.append('●'.repeat(r.hot)); const off = document.createElement('i'); off.textContent = '●'.repeat(5 - r.hot); dots.append(off);
-    tr.insertCell().textContent = r.isnew; tr.insertCell().textContent = r.story;
-  }
-}
+const tour = () => { const ring = order === 'pumps' ? ['pump', 'gallery', 'vault', 'lane', 'archive'] : ['lane', 'archive', 'vault', 'gallery', 'pump']; return ['spire', 'quarantine', 'nursery', 'hall', ...ring, 'heart', 'riser']; };
 function card() {
-  const r = R[sel], list = tour().filter(id => R[id]), i = list.indexOf(sel);
+  const r = R[sel], list = tour(), i = list.indexOf(sel);
   $('c-name').textContent = `${r.n} ${r.name}`; $('c-size').textContent = r.size;
-  const dl = $('c-fields'); dl.replaceChildren();
-  for (const [k, v] of Object.entries(r.f)) { const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; box.append(dt, dd); dl.append(box); }
+  $('c-type').textContent = `${r.type} · intensity ${r.hot} of 5${r.id === 'hall' ? ', then 5 on the second visit' : ''}`;
   for (const [id, step] of [['prev', -1], ['next', 1]]) { const to = list[i + step]; $(id).disabled = !to; $(id).onclick = () => to && pick(to); }
 }
-function render() { drawPlan(); drawProfile(); drawTable(); card(); for (const b of document.querySelectorAll('[data-order]')) b.setAttribute('aria-pressed', String(b.dataset.order === order)); }
+function render() { drawPlan(); drawProfile(); card(); for (const b of document.querySelectorAll('[data-order]')) b.setAttribute('aria-pressed', String(b.dataset.order === order)); }
 function pick(id) { sel = id; history.replaceState(null, '', `#${id}`); render(); }
 for (const b of document.querySelectorAll('[data-order]')) b.onclick = () => { order = b.dataset.order; render(); };
 $('old').onchange = $('foundry').onchange = drawPlan;

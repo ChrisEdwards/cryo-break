@@ -1,4 +1,4 @@
-// THERMAL RESPONSE RANGE (?level=heat-range): a dev arena for the heat Director (level-2-todo 1.c). One irregular
+// THERMAL RESPONSE RANGE (?level=heat-range): a dev arena for the heat Director (docs/building-blocks.md). One irregular
 // hall with every way a squad can come in. The everyday ones use what the room has: the south door (a service corridor
 // behind it: an ordinary door, the Director finds it) and a ceiling vent. The big housings, meant for a few showpiece rooms only, are here to test: a service
 // gate on the north wall, a drone launch bay high on the east wall and a drop chute hung over the floor. Run the Scatter-Blaster hot into HIGH to draw

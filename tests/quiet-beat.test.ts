@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Game } from '../src/game/game';
 
-// Quiet beats (the level's hostilitiesHeld): level-2-todo 1.c asks for all three paths. The Director holding dispatch
+// Quiet beats (the level's hostilitiesHeld): docs/building-blocks.md, Heat squads: all three paths. The Director holding dispatch
 // is in tests/reinforce.test.ts; here, wave stages waiting for the beat to end, and shots already in the air cleared.
 
 type W = { def: { id: string; trigger: string; waves: { type: string; pos: number[] }[][] }; idx: number; alive: Set<unknown>; delay: number; done: boolean; stages: unknown[][]; stall: number };

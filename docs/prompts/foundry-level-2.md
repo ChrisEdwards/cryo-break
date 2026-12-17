@@ -1,5 +1,7 @@
 # Handoff: build Level 2 — FOUNDRY (first pass)
 
+> **Old handoff.** The Foundry is now Level 3, and Level 2 is Hydroponics: see [`level-2/README.md`](../level-2/README.md).
+
 You are building the second level of CRYO-BREAK, a serious first-person shooter in the browser (three.js, Rapier, Web Audio, TypeScript, Vite). Chris (the owner) builds it with his son, a technical teenager. **This is not a kids' game.** It must look and play like a AAA shooter: grounded industrial hard sci-fi, heavy, menacing, realistic. Anything that looks like programmer art, a grey box, or a toy will be rejected.
 
 This document is the design. Your job is to build it, make it beautiful, verify it, and commit as you go.

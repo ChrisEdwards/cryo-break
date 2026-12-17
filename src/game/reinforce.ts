@@ -1,4 +1,4 @@
-// HALCYON sends more: the heat Director (level-2-todo 1.c; STORY.md Part 6, locked: "past a threshold, HALCYON sends
+// HALCYON sends more: the heat Director (docs/building-blocks.md; STORY.md Part 6, locked: "past a threshold, HALCYON sends
 // more ... and says so as it sends them"). Pure logic with no three.js, tested headless (tests/reinforce.test.ts).
 // The physical side (the ports, the units, the HUD) is heat-director.ts.
 //
@@ -229,7 +229,7 @@ function fits(p: PortStatus, units: readonly string[]) {
 }
 
 // ------------------------------------------------------------------ HALCYON's promise
-// Decision 144 / level-2-todo 4.b: the first squad always gets the locked line; then a rotation that never says the
+// docs/level-2/script.md, squad lines (decision 144): the first squad always gets the locked line; then a rotation that never says the
 // same line twice in a row, and the two "rising" lines only while the heat really is climbing (trendK).
 
 // written as { who, text } so the voice script and the clip test find them (src/audio/lines.ts)

@@ -1,0 +1,106 @@
+# Building blocks
+
+Finished, reusable systems for any level: what each does, how to place it, and the rules it was built to. Jump to the one you need. Numbers live in `src/tuning.ts`.
+
+| Need | Section | Try it |
+|---|---|---|
+| Ladders, mantling, hand levers | [Climbing](#climbing) | `?level=climb-course` |
+| The station heat readout on the HUD | [Heat meter](#heat-meter) | `?level=climb-course&heat-readout` |
+| Robots HALCYON sends when you run hot | [Heat squads](#heat-squads) | `?level=heat-range` |
+| Plants, living or frozen | [Foliage](#foliage) | `?level=foliage-lab` |
+| Water, ice, drips, fogged glass | [Water and ice](#water-and-ice) | `?level=foliage-lab` |
+| The Spire Lift car | [Lift car](#lift-car) | `?level=hydroponics` |
+
+All of these open outside the campaign save.
+
+## Climbing
+
+`src/game/climb.ts`, tuning `climb`, tests.
+
+**Using it**
+- `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
+- Place a catch deck under each required run.
+- A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery.
+
+**How it behaves**
+- **Ladders and rung runs are volumes.** Walk into one to grab it, with no key to press. You climb at combat pace (≈ 5–6 m/s): look plus forward, and a clear way to climb down.
+- **Getting off:** jump kicks you off backwards, with a short lockout so you can't grab it again by accident. At the top you carry straight onto the floor above without stopping.
+- **Mantles** keep the original ~0.2 s timing and sweep the player capsule from takeoff through the landing: clearance along the whole path, a safe landing at the top and bottom, and one fixed order of precedence between jump, dash, restraint and teleport.
+- **Feel:** the view bobs hand over hand, gloved hands reach on the viewmodel, and the weapon lowers. The Engineer uses both hands. Rungs clang, or crunch where they're iced, and you hear breathing.
+- **Robots:** crawlers already hang, drop and leap. Stage them above and below a climb, or budget real climbing for them. Walkers get real ramps or stay on their own tier.
+- **Hand-worked gear** (cranks, valve wheels, levers) has one contract: how you interact with it, its progress, its collider and its signal to doors.
+- **Tests to keep passing:** grabbing, climbing, topping out, climbing down, kick-off and re-grab, mantling off centre, mantling while dashing, never snagging.
+
+**The climb course** has a hatch, clean and iced rung runs, catch decks, a mantle ledge and a hold-**E** service bypass. The bypass opens its gate and releases two crawlers already hanging on different tiers. The lower deck gives you room to kick off and get the Pulse Repeater back up.
+
+## Heat meter
+
+The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."*
+
+**Using it**
+- The level's `heatReadout` entry policy: `'briefing'` if a scene switches it on. Put `heatReadoutBeat(g).line` into that scene's dialogue, and call the same beat's `settle()` from the scene's `onEnd`.
+- It stays off in Level 1 and is on from Level 2's opening onward, as a flag saved with the run.
+
+**How it behaves**
+- **It reads** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens. The bar uses raw heat. The number and trend use the lagged hull sensor.
+- **It shows heat only** (decision 145): no HALCYON mark, label or squad countdown. Her squads are announced by her voice and their doors. The status turning HIGH is the same point.
+- **Readable at a glance in a fight:** a colour for each band, a pulse when it crosses a band, a soft tick on spikes, and a flourish when a Cryo-Break sheds heat.
+- **It shows during guided moments.** It appears inside the letterbox on its first beat, because a guided moment hides the normal HUD.
+- `stationHeat.reinforcementBandReached` covers skipped bands and cooling hysteresis.
+
+The preview uses speech synthesis and doesn't change the campaign save.
+
+## Heat squads
+
+HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-director.ts` makes it physical; entries are in `squad-entries.ts` and `squad-port.ts`.
+
+**Using it**
+- `b.reinforce({ budget, squads })` gives the level its squads.
+- **Doors need nothing placed.** Every level door is a way in. A squad appears behind a shut, unlocked door (on the far side from you, where there's room), and the door simply opens. Limit them with `b.reinforce({ doors: false | [ids] })`.
+- **Ceiling vents:** `b.squadPort({ kind: 'vent', pos })` on a grille the room already has. Scrabbling and dust, then crawlers drop out one at a time.
+- **Big housings:** `b.squadPort({ id, kind: 'gate' | 'bay' | 'hatch', pos, yaw, zones, label, paint })`. Keep the lane in front clear. They are a showpiece for a few rooms, not a fixture in every room (Chris, 2026-12-13).
+- **Pipes** will be a third way in, once the Eel is built ([Level 2 robots](level-2/robots.md)).
+- **Console:** `__cryo.heat(0.7)` and `__cryo.squads()`. `game.director.lastDispatch.blame` is a snapshot of what caused the last squad.
+- HALCYON's line rotation is in `SquadLines`. Its rules and lines are in the [Level 2 script](level-2/script.md#lines-that-can-come-at-any-time).
+
+**The rules**
+- **What earns a squad:** the HIGH band (`reinforcementBandReached`). The cooldown (`T.reinforce.cooldown`, 24 s) runs from dispatch, and staying hot earns another squad after it. One squad is warned at a time, at most 2 are out, and the live-robot cap is 12, within DESIGN.md §9.4.
+- **Order of events:** a valid entry and budget are reserved *before* HALCYON promises a squad. Once committed, it comes even if you cool down during the warning. Eligibility is checked again at dispatch, after fast zone changes, checkpoint restarts and quiet beats.
+- **Stranded squads:** one that no port can reach waits hushed, then stands down after 25 s and is refunded.
+- **Checkpoint restarts** recall squad robots near the checkpoint, restart a pending warning and hold new squads for 14 s.
+- **No pop-in:** squads arrive physically through visible, telegraphed entries. A sound and a light on the entry come first. Units share attack tokens and wave bookkeeping. `arrive` flashes units into place and the straggler watchdog can visibly warp them, so neither may be used here.
+- **Quiet beats** hold dispatch, hold wave stages (`Game.advanceWaves`) and clear robot shots as they start (`Game.quietBeat`). All three paths are tested.
+- **The report:** squad kills score nothing, and a level with a response pays up to 8 points for drawing fewer squads (`gradeScore`), so playing cold isn't punished.
+
+## Foliage
+
+`src/render/foliage.ts`.
+
+**Using it**
+- `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
+- Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights.
+- Author trays, channels and trellises as level geometry.
+
+**What it does**
+- **Species:** leafy greens on grow channels, tomato and bean vines on strings, dwarf citrus and fig trees, wheat or rice beds, herbs, ferns, moss on wet walls, seed trays.
+- **Look:** instanced per bed, with leaf cards on real stems. Alpha-tested, with a dithered fade between detail levels. Light glows through leaves where the grow lights hit them, and leaves have a wet sheen.
+- **It moves:** airflow from the fans sways it, in a vertex shader; leaves part when you or a robot push through; shots shred leaves locally from a pool of debris (nothing burns in the garden).
+- **Frozen variant:** branches snap when shot. **It is built as dead and grey-brown, and must be recoloured** (see the [Level 2 to-do](level-2/todo.md)).
+- Few shadow casters, and first-use assets prewarmed.
+
+In the lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the frost-killed collection.
+
+## Water and ice
+
+**Using it**
+- `b.waterTank({ id, pos, outline, depth, frozen })` with a local X/Z perimeter at the fill plane. Place the tank housing and collision separately. Set `light` to the position of the overhead strip in tank space.
+- `b.waterFlow({ kind, from, to, tank })`: attach it to a liquid tank by ID for up to four ripple sources. Flows can also stand alone.
+- `b.condensation({ pos, size, yaw, amount, growSeconds })`: face local +Z toward the cold side and add glazing collision where needed.
+
+**What it does:** still water with caustics; frozen tanks of cloudy ice with trapped bubbles; drips, trickles and mist; condensation fogging the cold side of glass.
+
+In the lab, the irrigation tank is beside the east passage. Look down into it to see caustics on the liner and rings where the drops land. Cross the passage for the frozen return tank and look back through the fogged inspection glass.
+
+## Lift car
+
+`src/levels/shared/liftcar.ts`. Wake Cycle and Hydroponics share the glazed cage, crosshead, rope hitch, vertical gate and walkable roof, with a hinged service grille. The gate and hatch colliders move with their respective parts.

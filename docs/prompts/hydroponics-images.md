@@ -2,22 +2,9 @@
 
 Reference pictures for building Level 2: 41 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
-The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [level-2-todo.md](../level-2-todo.md) §2R.
+The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
-## The look
-
-**A bright green farm that froze in one instant, inside a real space station.** Each level should be recognisable from one screenshot:
-
-| Level | What you remember |
-|---|---|
-| 1 Wake Cycle | Clinical white, lavender and blue. A hospital. |
-| **2 Hydroponics** | **Frozen green leaves, clear ice and frosted light panels. Then one warm, golden garden.** |
-| 3 Foundry | Iron, soot and orange. Heavy industry. |
-
-- **Plants froze while healthy.** They are upright and still green, sealed in clear ice. The cold came so fast that nothing had time to die back.
-- **Two greens, never mixed up.** Frozen green is dark, bluish and glassy. The garden's green is warm, yellowish and moving. That keeps the garden a surprise.
-- **Colours mean things.** Amber lamp: the way on. Rose strip: a grow light. Red wheel: a valve you turn. Teal pipe: the water you have to drain.
-- **It is a space station.** Curved hull frames, panels that come off for repair, equipment bolted to skids. Nothing that couldn't be launched, cleaned or fixed.
+**The look these follow** is in [rooms.md](../level-2/rooms.md#the-look). Each prompt already includes it. If the look changes, update the prompts too.
 
 ## How to run them
 

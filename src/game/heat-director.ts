@@ -1,4 +1,4 @@
-// The heat Director on the station: reinforce.ts decides, this makes it physical (level-2-todo 1.c).
+// The heat Director on the station: reinforce.ts decides, this makes it physical (docs/building-blocks.md, Heat squads).
 //   - reads the world for the core: the band, quiet beats, robots fighting, and how good each port is right now
 //     (your zone, range, whether you'd see it open, whether it's at your back, whether you're standing in its lane);
 //   - on a promise: HALCYON's line (reinforce.ts SquadLines), the HUD's INBOUND readout and bearing, and the squad's

@@ -1,4 +1,4 @@
-// Squad ports: the visible, telegraphed ways HALCYON's reinforcements come in (level-2-todo 1.c: no pop-in). A level
+// Squad ports: the visible, telegraphed ways HALCYON's reinforcements come in (docs/building-blocks.md: no pop-in). A level
 // places them with `b.squadPort()`; the heat Director (heat-director.ts) arms, opens and closes them.
 //
 // Three kinds, each a self-contained housing (mount it against a wall or ceiling, or recess it into an opening):

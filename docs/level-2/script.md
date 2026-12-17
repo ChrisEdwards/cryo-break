@@ -1,0 +1,152 @@
+# Level 2 script
+
+**The source of truth for Level 2's story and every line in it.** Chris has been through all of it **[locked unless marked]**. What each room looks like and how it plays is in [rooms.md](rooms.md). The story rules for every level (who says what, how SPARK and HALCYON speak) are in [STORY.md](../STORY.md) Parts 4–6. The reasons behind this level are decisions 91–98 and 142–151 in [DECISIONS.md](../DECISIONS.md).
+
+Nothing here is recorded yet, apart from the lines marked *recorded*.
+
+## What the story does here
+
+- **The confession.** SPARK names Chief Briggs, tells you his order (wake the Systems Engineer, get them to the transmitter) and admits he broke your pod on purpose. SPARK doesn't know why Briggs wanted it.
+- **Exhilarating, with room for the dialogue.** Chris: not calm. Enemies are fine; traversal (climbs, the riser) carries the talk.
+- **HALCYON's seed stock [locked]:** the garden is kept alive for the day everyone wakes. HALCYON has been planning a wake all along.
+- **SPARK's home [locked]:** SPARK has tended the garden for eleven years. The confession happens where he lives.
+- **The player and SPARK must never look careless about the sleepers.** A HALCYON line about people needing the water was cut for this. Draining the main harms no one: the sleepers don't use it, and the garden has its own pond.
+- **What is watching for heat stays a secret** until Level 3's repair line.
+- **Not approved:** the brainstorm idea that a distant station lights up and dies (*"That is why."*).
+- SPARK calls HALCYON by name, or *it* where clear; never *she* before her turn.
+
+## 1. The revelation, in the stranded lift car
+
+**One skippable guided moment.** The first quiet since the strike: the car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass. No window onto space (decision 143). Silence does most of the work. Chris: "very tactful and thought through VERY well."
+
+- HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
+- *Silence. The cables creak.*
+- Player: *"SPARK… HALCYON said our fire was seen. Something out there is watching for heat."*
+- SPARK: *"How do you know?"*
+- Player: *"…I just do."* (puzzled, not knowing: he built it and doesn't remember. Pays off at *"That's one of mine,"* Level 3)
+- SPARK: *"…And I lit a fireball."*
+- Player: *"We both did."* (shares it lightly; the full *"blood on our hands"* waits for Level 4)
+- SPARK: *"Seven hundred and twelve people."*
+- *Silence, three or four seconds.*
+- Player: *"So if we run hot again, it could come back."*
+- SPARK, steadying himself by being useful (no joke here): *"…Then we stay cold. Check your HUD. That's how hot we look from out there."* The heat meter appears: heat only, nothing about HALCYON.
+- SPARK: *"Roof hatch. I'll light the way."*
+
+**Staging**
+- [ ] **The stop:** the brake bites; the ropes and the guide rails ring out. The counterweight has already passed during Level 1's ride. Then black, then emergency light only.
+- [ ] **The score stops explicitly** and restarts after the scene. `musicHeld()` only lowers the intensity, and `Game.start()` starts the music after the script runs.
+- [ ] **The camera** drifts to the frost creeping over the car's glass on *"watching for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"…And I lit a fireball."*
+- [ ] **The room:** cables creak, and frost creeps across the glass in real time.
+- [ ] **The meter boots inside the letterbox** on *"Check your HUD."* See *Heat meter* in [building-blocks.md](../building-blocks.md).
+- [ ] **Movement is held throughout** and released on *"Roof hatch."*
+- [ ] **Both silences are timed from the end of the line before,** so they survive any speaking pace. This needs the line-timing work in [todo.md](todo.md).
+- [ ] **Length:** about 45 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
+- [ ] **A skip or a restart settles everything once:** the meter is unlocked, the hatch is open, SPARK is on the roof, and the music is back.
+- [ ] **Remove the stand-ins:** the hatch that opens on a timer, and the meter reveal at the nursery entrance with its old line (*"I just put a readout on your HUD. See it?"*). The line is in [`nursery-script.ts`](../../src/levels/hydroponics/nursery-script.ts) and [`heat-readout.ts`](../../src/levels/hydroponics/heat-readout.ts).
+
+## 2. Through the level
+
+In play order. **Each line's trigger is in bold.**
+
+- **The landing above the quarantine ramp,** walking. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* The pause screen's objective follows this line.
+- **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get close. Very close."* Then: *"Fair warning — it runs hot. Big bang, big heat."* Both need room before the nursery fight.
+- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK: *"Freeze them. Don't burn them."*
+- **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
+- **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
+- **The first quiet after that squad,** if a gun caused it, his wit coming back. SPARK: *"Every time that gun runs hot, HALCYON sends more. Cool it. Literally."*
+- **The garden door, once the Tower Hall is clear.** The irrigation main rises through the garden to the Foundry, and it's full of water (decision 147).
+  - SPARK: *"That pipe goes straight up to the Foundry. It's our way out."*
+  - Player: *"It's full of water."*
+  - SPARK: *"So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault."*
+  - Player: *"And this door?"*
+  - SPARK: *"The hatch is through there. It's warm inside, so I'm only opening it once."*
+  - Player: *"What's in there?"*
+  - SPARK: *"…You'll see."*
+  - **If you leave the hall without visiting the door,** SPARK says the pipe and valve lines at the exit, so nobody misses the goal.
+- **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the main's roar dies across the deck, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
+- **After your first valve and its fight,** whichever valve it is. SPARK: *"One down. Coil vault next."* (or *"Pump hall next."*)
+- **The Brine Gallery,** between the two valves. Seeing the crawlers in the bay, SPARK: *"Brine pipe, right above them. Hit the joint."* (skipped if you already have) After the fight he stops at a screen reading RESIDENTS 1,472, his lamp on the number:
+  - SPARK: *"Fourteen seventy-two."* *(a beat)* *"My last idea was fire."*
+  - Player: *"This one's water."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
+- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it; water roars through the pipes.
+- **After your second valve.** SPARK: *"That's both. Back to the tower hall."*
+- **The Jacket Lane and the Seed Archive:** no lines. A breather.
+- **Back in the Tower Hall,** as the main empties and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."*
+
+### Lines that can come at any time
+
+**HALCYON's squad lines** *(built in `src/game/reinforce.ts`; still to record)*. The first squad always gets the locked line; then a rotation, never the same twice in a row. The *rising* and *climbing* lines play only when the heat really is rising (`trendK()`).
+- First (locked): *"You are running hot, Engineer. I am sending help."*
+- From Level 3 (locked): *"Please cool down, Engineer. I would rather send units than lose sleepers."* / *"Every degree you add is a risk to fourteen hundred people. More units are coming."*
+- Approved for Level 2 (decision 144):
+  - *"That heat is a signal. I am sending units before something else answers it."*
+  - *"Your temperature is rising, Engineer. So is my response."*
+  - *"You leave me no gentler treatment. More units are coming."*
+  - *"Hull temperature climbing. Units dispatched."*
+
+**SPARK's *"Cool it. Literally."*** [ ] The rules:
+- In the first quiet gap after a squad is dispatched.
+- Only when a snapshot of `blame()` taken at dispatch (`game.director.lastDispatch.blame`) shows it really was a gun. Otherwise it could blame a blast, a wreck or coolant.
+- A player who stays cold never earns a squad and never needs the line.
+
+**HALCYON on cold kills** [ ] *"At least that one made no heat."* / *"Hull temperature unchanged."* Rare: on a Cryo-Break, at least ~3 minutes apart, never in a fight's opening seconds.
+
+**SPARK as the manual** [ ] A short tip the first time each thing appears: the meter, ladders, the hand lever, the room's cold. Each tip has a `valid()` check. These tips aren't written yet.
+
+## 3. The garden
+
+SPARK, quieter, after you come in: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own)
+
+On the way down, HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
+
+- [ ] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it.
+- [ ] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
+
+## 4. The confession, at SPARK's dock
+
+**One skippable guided moment,** in the quiet stretch after the last fight. The view settles on SPARK docking.
+
+- SPARK: *"Engineer. I have to tell you something. Your pod didn't fail. I broke it."*
+- Player: *"…You what?"*
+- SPARK: *"All those people died because of my idea. I'm not lying to you on top of that."*
+- SPARK: *"Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under."*
+- Player: *"You could have killed me."*
+- SPARK: *"HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die."*
+- SPARK: *"Eleven years I tried everything else. …I'm sorry."*
+- Player: *"Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time."* (the first memory; echoes SPARK's *"It comes back, a piece at a time,"* Level 1)
+- Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
+
+**Staging**
+- [ ] **Quiet first:** no squads, projectiles cleared, and a safe garden checkpoint saved explicitly.
+- [ ] **SPARK's optic** dims and turns away on *"I broke it"*, and comes back on *"I'm sorry."*
+- [ ] **On *"Terrible coffee"*** the sound thins for a beat, the way memories surface (STORY.md Part 4).
+- [ ] **Length:** about 59 s at normal subtitle pace, so it needs its own `maxHold` above the 45 s default.
+
+## 5. The plan, and its cost
+
+The end of the level. Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The decision itself is made in Level 5, at the reactor. **The first three lines play at the dock, right after the confession; the rest as you walk to the pipe and climb.**
+
+- SPARK: *"Then we start with what I know. The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
+- Player: *"The reactor. Aren't we trying to avoid heat?"*
+- SPARK: *"I know. But it's as far from the sleepers as you can get."*
+- Player: *"And if we do nothing?"*
+- SPARK: *"Then they never wake up."*
+- Player: *"…Get us there. We decide when we see it."*
+- SPARK: *"Up the pipe, then. Climb."*
+- No joke here.
+
+**Staging**
+- [ ] **The last latch that ends the level waits for the final line to finish,** so a fast climb can't cut it off. Then a fade and the level report.
+
+## Timings to watch
+
+At normal subtitle pace, before authored pauses. Voiced timing is unmeasured.
+
+| Scene | Talk | Movement that covers it |
+|---|---|---|
+| Elevator | about 45 s | none: you are held |
+| Confession | about 59 s | none: you are held |
+| Plan | about 34 s | 10–15 s: 46 m from the dock to the pipe, then a 32 m climb |
+
+- The walk from the garden door to the dock is about 107 m, 10 s at a full run. It has to hold SPARK's welcome and HALCYON's line.
+- **Check in the first playthrough:** about 93 s of talk from the confession to the end. There is no extra room between the confession and the climb, for now. If it drags, the fallback is a short Eel fight in an empty water tank partway up the pipe, between the confession and the plan (decision 149).
