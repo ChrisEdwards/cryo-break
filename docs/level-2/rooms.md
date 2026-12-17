@@ -258,17 +258,17 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 - [x] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
 - [x] **The return channel:** sage metal access panels, cold pipe runs, drains and views up through grating.
 - [x] **The basin:** tide marks, drain grilles, pipe mouths and a skin of ice.
-- [ ] **Light:** shafts through the leaves, long reflections in ice, and fixtures you can see.
-- [ ] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
-- [ ] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
-- [ ] **The second visit:** climbing frost, floor fog, running water and the ice floor.
-- [ ] **Review:** capture TH1, TH2, TH3, TH4 and TH8 from the corresponding game cameras, with the return state active for TH4. Compare each side by side, list the gaps, fix them and repeat. Finish with both visits, the Harvester fight, the walk routes, typecheck, tests and [the render budget](todo.md#performance).
+- [x] **Light:** shafts through the leaves, long reflections in ice, and fixtures you can see.
+- [x] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
+- [x] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
+- [x] **The second visit:** climbing frost, floor fog, running water and the ice floor.
+- [x] **Review:** compare TH1, TH2, TH3, TH4 and TH8, with the return active for TH4. See the [finish review](#finish-review) for the comparisons, both visits, the Harvester fight, the routes and the [render budget](todo.md#performance).
 
 #### Architecture and surfaces
 
 The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum uses 1.36 m foil squares with raised silver faces and small puckers at the welded hems. The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes. The east deck opening follows the stair to the last tread, which keeps the upper landing clear on off-centre approaches.
 
-The five reference pairs cover the reveal (TH1), the bridge (TH2), the return channel (TH3), the basin (TH8) and the airlock (TH6). The hall framing follows the map dimensions. The first reveal still has a darker vault than TH1. TH2 has the grated sightline and TH8 shows the ramp to the return channel. TH3 has a visible run of grating overhead and a clear way out. The TH6 airlock uses the existing east-side pipe position. Shafts through the canopy and reflections across the basin ice belong to the Light pass. TH4 belongs to the second-visit pass.
+The architecture review covered the reveal (TH1), bridge (TH2), return channel (TH3), basin (TH8) and airlock (TH6). The hall framing follows the map dimensions. The airlock uses the east-side pipe position, and the basin view shows the channel ramp.
 
 | High-quality replay | Peak draw calls | Headroom to 300 |
 | --- | ---: | ---: |
@@ -320,7 +320,25 @@ The finished reference views also depend on the deck grating and railings, the q
 
 The high-quality playtest sweep covered 1,402 frames in both visits, including the entry, bridge, basin, floor, ramps and east deck. The sweep peaked at 271 draw calls and 853,201 triangles. The east deck reached 297 calls while firing through the return fight. With the Scatter-Blaster and stacked Cryo-Breaks, the east deck, entry, bridge and ice peaked at 295, 168, 170 and 181 calls respectively. The 16 walk routes and all three iced ramps passed all six directional and offset passes. The first Harvester swung, warned, dropped, and lunged. On the return a Harvester took nine grips from the ice back to the rail, then fell and shattered when frozen. The preview shutter stayed locked through respawn and reopened on clear.
 
-Resume with the unchecked items in the [finish brief](#finish-brief). The current TH1, TH2 and TH8 photo poses live in `playtest.json`. Recreate them with `npm run playtest -- hydroponics shots=th1,th2,th8,east-deck`. The current workspace has the reference comparisons and replay scripts in `playtest-out/`. Reach the first visit from the nursery in `?level=hydroponics` and start the second with `__cryo.emit('tower-hall-return')` from the tending deck. Audio, hands-on combat feel and live frame rate remain unverified.
+#### Finish review
+
+The [photo replay](../../scripts/playtests/tower-hall-photos.js) uses the fixed [photo spots](../../src/levels/hydroponics/playtest.json) in both visits. It captures TH4 during lockdown and adds views of the ice and live runoff from below the bridge. Run it with `npm run playtest -- hydroponics --run scripts/playtests/tower-hall-photos.js --size 960x540`.
+
+| View | Gap in the first comparison | Result after two lighting revisions | Draw calls |
+| --- | --- | --- | ---: |
+| TH1 | The vault read as a dim backdrop, with weak separation between the rows. | High-bay shafts and bounced light reveal the ribs behind the shaded entry. The west stair occupies more foreground than in the reference. | 142 |
+| TH2 | The grate was a dark strip, and the airlock light disappeared at bridge distance. | Rail markers wash across the grate and the hatch reads amber at the end of the bridge. The approved east-side pipe appears on the left when facing the hatch. | 131 |
+| TH3 | One bright fixture dominated the grating, and the floor had little reflected light. | Softened the fixture, added drifting frost below the grates and tapered the wet reflections toward the ramp. The return replay shows the stronger moving film from the same pose. | 123 |
+| TH4 | The iced return looked much like the first visit from the bridge, and a close attacker obscured the airlock in the first return capture. | The return has whitening trays, low fog and a fixed ice floor below the clear line to the door. The bridge frame has the active fight, and the basin frame shows the ice and attackers together. | 138 |
+| TH8 | The roof and underside of the bridge disappeared above the tower bases, and pools read as flat patches. | Cool bounce separates the ribs, bridge and successive tray tiers. The ramps and the nearest towers occupy more of the frame than in the reference. | 148 |
+
+The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases the nursery shutter. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
+
+The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. The east return fight peaked at **242 draw calls**. The highest triangle count was **1,128,151**. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
+
+All 18 walk routes and the three ramps with the basin iced passed all six directional and offset checks. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 350 tests and the production build passed.
+
+Reach the first visit through the nursery in `?level=hydroponics`. Start the return from the tending deck with `__cryo.emit('tower-hall-return')` while the valve ring is under construction. The return still uses Wasps and a Crawler in place of the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
 
 ## Header stair
 

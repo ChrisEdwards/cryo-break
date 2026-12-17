@@ -42,5 +42,7 @@ export const EAST_STAIR: [V3, V3] = [[131, HALL_FLOOR, -113.5], [138, TENDING_DE
 export const DECK: Plan = [[67, -92], [64, -98], [64, -121], [72.5, -129], [94, -135], [121, -135], [134, -126], [140, -114], [139, -103]];
 export const BRIDGE_X = 100;
 export const BRIDGE_WIDTH = 4.4;
+export const VAULT_PANELS = [[78, -127], [93, -119.8], [105, -101.8], [122, -107], [130, -125.8]] as const;
+export const BRIDGE_MARKERS = [-127.5, -116.6, -104.4, -92.25] as const;
 export const HALL_ENTRY: V3 = [73, HALL_FLOOR, -99.4];
 export const RETURN_CHECKPOINT: V3 = [105, TENDING_DECK, -135];

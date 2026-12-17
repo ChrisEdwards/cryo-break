@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { audio } from '../audio';
-import { at, cbox, cyl } from '../render/models';
+import { at, cbox, cyl, SkinKit } from '../render/models';
 import { T } from '../tuning';
 import { Enemy, type DamageInfo } from './enemies';
 import type { Game } from './game';
@@ -20,6 +20,7 @@ interface Course {
   patrol: number[];
   groundTarget(from: V, to: V): V | null;
   playerTarget(): V;
+  onGrip?(from: V, to: V): void;
 }
 
 export function swingBody(a: V, b: V, t: number) {
@@ -58,8 +59,8 @@ export class Harvester extends Enemy {
   private shatterOnImpact = false;
   private struck = false;
   private lungeStall = 0;
-  private torso = new THREE.Group();
-  private arms: { upper: THREE.Group; fore: THREE.Group; hand: THREE.Group }[] = [];
+  private torso: THREE.Bone;
+  private arms: { upper: THREE.Bone; fore: THREE.Bone; hand: THREE.Bone }[] = [];
   private shadow = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x060b09, transparent: true, opacity: 0.7, depthWrite: false }));
 
@@ -68,25 +69,26 @@ export class Harvester extends Enemy {
     super(g, K.hp, shell);
     this.threat = 0.72;
     this.dropValue = 2;
-    this.root.add(this.torso);
+    const kit = new SkinKit();
+    const torso = this.torso = kit.bone(this.root);
     const { armor, dark, eye } = this.rm;
-    this.torso.add(new THREE.Mesh(at(cbox(1.46, 0.58, 1.06, 0.205), 0, K.center, 0), armor));
-    const hub = at(cyl(0.24, 0.19, 10, 0.22), 0, K.center, -0.57, Math.PI / 2);
-    this.torso.add(new THREE.Mesh(hub, eye));
+    kit.add(armor, torso, at(cbox(1.46, 0.58, 1.06, 0.205), 0, K.center, 0));
+    kit.add(eye, torso, at(cyl(0.24, 0.19, 10, 0.22), 0, K.center, -0.57, Math.PI / 2));
     for (const x of [-0.54, 0.54]) {
-      this.torso.add(new THREE.Mesh(at(cbox(0.16, 0.12, 0.52, 0.05), x, K.center - 0.18, 0.10), eye));
+      kit.add(eye, torso, at(cbox(0.16, 0.12, 0.52, 0.05), x, K.center - 0.18, 0.10));
     }
-    this.torso.add(new THREE.Mesh(at(cbox(0.72, 0.27, 0.8, 0.1), 0, K.center - 0.26, 0.1), dark));
+    kit.add(dark, torso, at(cbox(0.72, 0.27, 0.8, 0.1), 0, K.center - 0.26, 0.1));
     for (let i = 0; i < 4; i++) {
-      const upper = new THREE.Group(), fore = new THREE.Group(), hand = new THREE.Group();
-      upper.add(new THREE.Mesh(at(cyl(0.12, 1, 6, 0.19), 0, 0.5, 0), armor));
-      fore.add(new THREE.Mesh(at(cyl(0.075, 1, 6, 0.135), 0, 0.5, 0), dark));
+      const upper = kit.bone(this.root), fore = kit.bone(this.root), hand = kit.bone(this.root);
+      hand.name = `harvester-grip-${i}`;
+      kit.add(armor, upper, at(cyl(0.12, 1, 6, 0.19), 0, 0.5, 0));
+      kit.add(dark, fore, at(cyl(0.075, 1, 6, 0.135), 0, 0.5, 0));
       for (const sign of [-1, 1]) {
-        hand.add(new THREE.Mesh(at(cbox(0.084, 0.43, 0.13, 0.038), sign * 0.10, -0.095, 0, 0, 0, sign * 0.26), armor));
+        kit.add(armor, hand, at(cbox(0.084, 0.43, 0.13, 0.038), sign * 0.10, -0.095, 0, 0, 0, sign * 0.26));
       }
-      this.root.add(upper, fore, hand);
       this.arms.push({ upper, fore, hand });
     }
+    kit.into(this.root);
     this.poseArms();
     this.shadow.visible = false;
     this.shadow.userData.noShadow = true;
@@ -232,6 +234,7 @@ export class Harvester extends Enemy {
       this.route.shift();
       this.pair ^= 1;
       audio.play('harvester_grip', { pos: b, volume: this.alerted ? 0.5 : 0.25 });
+      this.course.onGrip?.(a, b);
     }
   }
 
@@ -383,7 +386,7 @@ export class Harvester extends Enemy {
     }
   }
 
-  private segment(group: THREE.Group, from: V, to: V) {
+  private segment(group: THREE.Bone, from: V, to: V) {
     const delta = to.clone().sub(from);
     group.position.copy(from);
     group.quaternion.setFromUnitVectors(UP, delta.clone().normalize());

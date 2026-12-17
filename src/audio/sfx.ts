@@ -1413,6 +1413,25 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.043, 0.26, 1470);
     },
   },
+  harvest_rail_settle: {
+    gain: 0.58, slap: 0.36, minGap: 0.9,
+    run: (v) => {
+      v.noise({ t: 0.055, dur: 0.23, a: 0.027, g: 0.24, kind: 'pink',
+        filter: [hp(320), bp([1650, 620], 3.4)], wet: 0.69 });
+      ring(v, 0.19, 383, 0.72, 0.24, 0.86);
+      ring(v, 0.21, 591, 0.51, 0.09, 0.85);
+      click(v, 0.39, 0.19, 1590);
+    },
+  },
+  tower_ice_tick: {
+    gain: 0.64, slap: 0.29, minGap: 0.5,
+    run: (v) => {
+      click(v, 0, 0.45, rand(2200, 3400));
+      ring(v, 0.004, rand(1020, 1490), 0.39, 0.15, 0.73);
+      v.noise({ t: 0.012, dur: 0.089, g: 0.26, filter: [hp(1180), lp(6700)], wet: 0.77 });
+      click(v, rand(0.056, 0.091), 0.24, rand(2600, 4600));
+    },
+  },
   harvester_warning: {
     gain: 0.92, slap: 0.27,
     run: (v) => {

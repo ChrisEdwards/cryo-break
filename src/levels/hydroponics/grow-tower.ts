@@ -6,14 +6,16 @@ import { HANGING_CROPS, PLANT_HEIGHT, plantRandom } from '../../render/foliage-s
 import { buildBeamBatch } from '../../render/lighting';
 import { frostify } from '../../render/materials';
 import { at, cbox, cyl, lathe, warp } from '../../render/models';
-import { BASIN_FLOOR, BASIN_ICE, TOWERS, towerFoot } from './tower-layout';
+import { T } from '../../tuning';
+import { BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, GRATES, HALL_FLOOR, TOWERS, towerFoot } from './tower-layout';
 
 const TAU = Math.PI * 2;
 const CAGE_R = 1.73, TRAY_PITCH = 2.2, PORTS = 16;
 const FRAME = 'tower-steel', BRACKET = 'tower-silver', GASKET = 'tower-dark';
 const TRAY = 'grow-tray', CORE = 'grow-diffuser', ICE = 'grow-clear-ice';
 const JADE_EMITTER = 'grow-jade-emitter', ROSE_EMITTER = 'grow-rose-emitter', BAY_CROPS = 'grow-bay-crops';
-const JADE = 0xdff7eb, ROSE = 0xffa4be;
+const JADE = 0xccf1dd, ROSE = 0xffa4be;
+const TRAY_FROST = 0.34;
 const hardwareCell = (x: number) => x < 100 ? 'grow west' : 'grow east';
 const detailBatch = (i: number) => `grow tower detail ${i}`;
 const crop = { L: 'lettuce', R: 'romaine', S: 'seedlings', H: 'basil' } as const;
@@ -44,9 +46,26 @@ function growGeo(b: LevelBuilder, material: string, geometry: THREE.BufferGeomet
 }
 
 export function growTowerMaterials(b: LevelBuilder) {
-  b.derive(TRAY, 'steel', () => frostify(new THREE.MeshStandardMaterial({
-    color: 0xd4d7da, vertexColors: true, roughness: 0.53, metalness: 0.22,
-  }), { value: 0.34 }));
+  b.derive(TRAY, 'steel', () => {
+    const material = frostify(new THREE.MeshStandardMaterial({
+      color: 0xd4d7da, vertexColors: true, roughness: 0.53, metalness: 0.22,
+    }), { value: TRAY_FROST });
+    const frostHeight = new THREE.Uniform(BASIN_FLOOR - 9);
+    material.userData.frostHeight = frostHeight;
+    const frost = material.onBeforeCompile;
+    material.onBeforeCompile = (shader, renderer) => {
+      frost(shader, renderer);
+      shader.uniforms.uFrostHeight = frostHeight;
+      shader.fragmentShader = 'uniform float uFrostHeight;\n' + shader.fragmentShader
+        .replace('float front = 1.0 - uFrost * 1.4;', `
+          float height = vFrostWorld.y - (vFrostWorld.x > 88.0 && vFrostWorld.x < 112.0 && vFrostWorld.z > -116.0 ? 3.0 : 0.0);
+          float icing = 1.0 - smoothstep(uFrostHeight - 3.5, uFrostHeight + 0.4, height + frostN * 2.0);
+          float front = 1.0 - (uFrost + icing * 0.43) * 1.4;
+        `);
+    };
+    material.customProgramCacheKey = () => 'grow-tray-rising-frost';
+    return material;
+  });
   b.derive(CORE, 'steel', () => {
     const material = new THREE.MeshStandardMaterial({
       color: 0xa5b5b3, vertexColors: true, emissive: 0xa4c5b9, emissiveIntensity: 0.40,
@@ -359,16 +378,25 @@ export function distantGrowTower(b: LevelBuilder, [x, foot, z]: V3, height: numb
   add(BAY_CROPS, canopy, 0);
 }
 
-export function growTowerEffects(g: Game) {
-  const shafts = buildBeamBatch(TOWERS.map(([x, z, height], i) => {
+export function growTowerEffects(g: Game, vaultPanels: readonly (readonly [number, number, number])[]) {
+  const shafts = buildBeamBatch([...TOWERS.map(([x, z, height], i) => {
     const a = i * 2.3999632;
     return {
-      pos: new THREE.Vector3(x + 1.55 * Math.cos(a), towerFoot(i) + height - 1.28, z + 1.55 * Math.sin(a)),
-      dir: new THREE.Vector3(0.10 * Math.cos(a), -1, 0.10 * Math.sin(a)),
-      len: height * 0.75, angle: 0.26 + (i % 3) * 0.027, color: new THREE.Color(JADE).lerp(new THREE.Color(ROSE), i % 3 * 0.08),
-      strength: 0.12 * STOCK[i].light,
+      pos: new THREE.Vector3(x + 1.35 * Math.cos(a), towerFoot(i) + height - 0.82, z + 1.35 * Math.sin(a)),
+      dir: new THREE.Vector3(0.24 * Math.cos(a), -1, 0.24 * Math.sin(a)),
+      len: height * 0.58, angle: 0.105 + (i % 3) * 0.022, color: new THREE.Color(JADE),
+      strength: 0.089 * STOCK[i].light,
     };
-  }));
+  }), ...vaultPanels.flatMap(([x, y, z], i) => [-1, 0, 1].map((side) => ({
+    pos: new THREE.Vector3(x + side * 0.97, y, z),
+    dir: new THREE.Vector3((i % 2 ? -0.17 : 0.14) + side * 0.078, -1, -0.25 + side * 0.034),
+    len: 23 + (side === 0 ? 5 : 0), angle: side === 0 ? 0.091 : 0.052,
+    color: new THREE.Color(0xc8e2df), strength: side === 0 ? 0.095 : 0.072,
+  }))), ...GRATES.flatMap(([start, end]) => [0.28, 0.5, 0.73].map((t) => ({
+    pos: new THREE.Vector3(THREE.MathUtils.lerp(start, end, t), CHANNEL_FLOOR + 2.91, -122.62),
+    dir: new THREE.Vector3(0.24, -1, 0.49), len: 2.89, angle: 0.17,
+    color: new THREE.Color(0xc6e3d3), strength: 0.046,
+  })))]);
   g.scene.add(shafts);
   g.tagZone(shafts, new THREE.Vector3(100, 21, -111));
   const detail = TOWERS.map(([x, z, height], i) => ({
@@ -384,7 +412,9 @@ export function growTowerEffects(g: Game) {
     gate.add(o);
     byName.get(o.userData.batch)!.objects.push(gate);
   }
-  return () => {
+  const frostHeight = g.mats[TRAY].userData.frostHeight as THREE.Uniform<number>;
+  frostHeight.value = BASIN_FLOOR - 9;
+  return (returnAge: number | null) => {
     const eye = g.player.eye();
     for (const tower of detail) {
       const deltaY = Math.max(0, Math.abs(eye.y - tower.center.y) - tower.halfHeight);
@@ -397,5 +427,7 @@ export function growTowerEffects(g: Game) {
       for (const o of tower.objects) o.visible = i < 4 && tower.distance < 20;
     });
     shafts.material.uniforms.time.value = g.time.now;
+    frostHeight.value = returnAge === null ? BASIN_FLOOR - 9
+      : HALL_FLOOR + 0.8 + 15.1 * THREE.MathUtils.smootherstep(returnAge, 0, T.towerHall.frostRiseSeconds);
   };
 }

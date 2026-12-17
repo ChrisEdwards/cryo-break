@@ -83,7 +83,7 @@ describe('Harvester in physics', () => {
   it('keeps the previous pair on a world-space cleat while the other pair reaches', () => {
     tick(7);
     robot.root.updateMatrixWorld(true);
-    const hands = robot.root.children.filter((o) => o instanceof THREE.Group).filter((_, i) => i > 0 && i % 3 === 0);
+    const hands = robot.root.children.filter((o) => o.name.startsWith('harvester-grip-'));
     const xs = hands.map((hand) => hand.getWorldPosition(v(0, 0, 0)).x);
     expect(xs).toHaveLength(4);
     expect(Math.max(...xs.slice(0, 2))).toBeGreaterThan(0.25);

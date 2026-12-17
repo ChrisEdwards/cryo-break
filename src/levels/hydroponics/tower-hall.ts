@@ -6,14 +6,15 @@ import { at, rod } from '../../render/models';
 import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip, hallIceCluster } from './grow-tower';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
-  BASIN, BASIN_FLOOR, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
+  BASIN, BASIN_FLOOR, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
   DECK, EAST_RAMP, EAST_STAIR, GRATES, HALL, HALL_FLOOR,
   SECRET, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
-import { COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail } from './tower-structure';
+import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail } from './tower-structure';
 import { buildGardenApproach, buildSilverWall, finishVault } from './tower-architecture';
 import { finishBasin, finishChannel } from './tower-drainage';
+import { VAULT_DIFFUSER } from './tower-light';
 
 function outline(path: THREE.Path, points: Plan) {
   points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z));
@@ -31,7 +32,7 @@ export function hallSlab(points: Plan, y: number, depth: number, holes: Plan[] =
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y - depth, 0);
 }
 
-const roof = (_x: number, z: number) =>
+export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
 
 function passage(b: LevelBuilder) {
@@ -174,6 +175,13 @@ function deck(b: LevelBuilder) {
     [94.8, -82.74], [94.8, -87.8]], TENDING_DECK, 0.65));
   for (const x of [left, right]) {
     guardrail(b, [x, y, -131.7], [x, y, -91.08], true);
+    const side = x < BRIDGE_X ? 1 : -1;
+    for (const z of BRIDGE_MARKERS) {
+      box(b, STEEL, [0.14, 0.22, 0.49], [x + side * 0.018, y + 0.36, z], 0.043);
+      box(b, 'farmDiffuser', [0.048, 0.15, 0.39], [x + side * 0.10, y + 0.36, z], 0.022);
+      b.glow(new THREE.BoxGeometry(0.026, 0.048, 0.28).translate(x + side * 0.13, y + 0.37, z), AMBER, 1.55);
+      if (x === left || z === BRIDGE_MARKERS[3]) b.lamp([x + side * 0.25, y + 0.32, z], AMBER, 13, 7);
+    }
     const outer = x < BRIDGE_X ? 94.8 : 105.2;
     guardrail(b, [x, y, -91.08], [outer, y, -87.75]);
     guardrail(b, [outer, y, -87.75], [outer, y, -83.18]);
@@ -182,7 +190,7 @@ function deck(b: LevelBuilder) {
   box(b, FLOOR, [BRIDGE_WIDTH, 0.17, 0.24], [BRIDGE_X, y - 0.087, -91.07]);
   for (const [x, z] of [[98.2, -126], [101.8, -126], [64, -101.5], [139, -107], [73, -128.5], [125, -132]]) {
     b.glow(new THREE.BoxGeometry(1.5, 0.045, 0.16).translate(x, TENDING_DECK - 0.73, z), COLD, 1.5);
-    b.lamp([x, TENDING_DECK - 0.95, z], COLD, 31, 13);
+    b.lamp([x, TENDING_DECK - 0.95, z], COLD, x === 64 ? 13 : 31, 13);
   }
 }
 
@@ -261,18 +269,19 @@ export function buildTowerHall(b: LevelBuilder) {
   ] as const) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
+  b.derive(VAULT_DIFFUSER, 'farmDiffuser', (base) => base.clone());
   b.data.zones.push({
     id: TOWER_TRANSFER, name: 'TOWER TRANSFER', quiet: true, min: [52.71, HALL_FLOOR - 0.08, -101.5], max: [60, HALL_FLOOR + 3.3, -85],
     checkpoint: [56.6, HALL_FLOOR, -87.2], yaw: -Math.PI / 2, sees: [`${NURSERY}@${TOWER_SHUTTER}`, TOWER_HALL],
     reverb: 'corridor', fog: 0x142427, fogDensity: 0.024, exposure: 1.07, amb: 0.43, cold: 1,
   }, {
-    id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, roof(100, -111) + 0.2, -82],
+    id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, towerRoof(100, -111) + 0.2, -82],
     checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER],
-    reverb: 'vault', fog: 0x393e44, fogDensity: 0.012, sky: 0xd9dde3, ground: 0x60636a, exposure: 1.29, amb: 1.08, cold: 1,
+    reverb: 'hall', fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1,
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
-    wall: HULL, floor: FLOOR, ceil: 'farmDiffuser', ceilAt: roof, noFloor: true, concave: true, conduit: false, res: 2.5,
+    wall: HULL, floor: FLOOR, ceil: VAULT_DIFFUSER, ceilAt: towerRoof, noFloor: true, concave: true, conduit: false, res: 2.5,
     open: [
       { at: [60, -99.4], w: 4, h: 3.17 },
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },
@@ -281,7 +290,7 @@ export function buildTowerHall(b: LevelBuilder) {
   floorAndBasin(b);
   deck(b);
   drumAndExits(b);
-  finishVault(b, roof);
+  finishVault(b, towerRoof);
   growTowerMaterials(b);
   bay(b);
   const sectors: { pos: V3; plantings: FoliagePlanting[] }[] = [83, 100, 117]
@@ -314,17 +323,20 @@ export function buildTowerHall(b: LevelBuilder) {
   for (const [x, y, z] of towerGrips.grips) {
     b.geo(SILVER, new THREE.BoxGeometry(0.255, 0.10, 0.255).translate(x, y, z));
   }
-  for (const [x, z] of [[90, -129], [108, -127], [117, -111], [85, -112]]) {
-    b.waterFlow({ kind: 'mist', from: [x - 7, HALL_FLOOR + 22.3, z], to: [x + 7, HALL_FLOOR + 24, z - 4],
-      width: 6.8, tint: 0xc6cdd6, opacity: 0.39, mistBatch: 'Tower crown mist' });
+  for (const [i, [x, z]] of [[90, -129], [108, -127], [117, -111], [85, -112]].entries()) {
+    b.waterFlow({ kind: 'mist', from: [x - 5, HALL_FLOOR + 21.9, z], to: [x + 6, HALL_FLOOR + 23.9, z - 3],
+      width: 7.6, tint: 0xb3c7cb, opacity: 0.51, phase: i * 1.71, mistBatch: 'Tower crown mist' });
   }
-  for (const z of [-114, -105, -98]) {
-    b.waterFlow({ kind: 'mist', from: [90, BASIN_FLOOR + 0.55, z], to: [110, BASIN_FLOOR + 1.12, z + 1],
-      width: 3.2, tint: 0xb5c0cd, opacity: 0.5, mistBatch: 'Basin mist' });
+  for (const [i, z] of [-114, -105, -98].entries()) {
+    b.waterFlow({ kind: 'mist', from: [90.5, BASIN_FLOOR + 0.21, z], to: [109.5, BASIN_FLOOR + 0.62, z + 1],
+      width: 2.7, tint: 0xafc5cc, opacity: 0.61, phase: 1.1 + i * 1.43, mistBatch: 'Basin mist' });
   }
   for (const [x, y, z] of [[95, BASIN_FLOOR + 3.75, -118.86], [107.5, BASIN_FLOOR + 3.9, -94.67]]) {
     hallGrowStrip(b, new THREE.BoxGeometry(1.2, 0.12, 0.08).translate(x, y, z), x, 1.5);
     b.lamp([x, y, z + (z < -100 ? 0.22 : -0.22)], COLD, 44, 19);
+  }
+  for (const pos of [[91, BASIN_FLOOR + 0.8, -102], [113, HALL_FLOOR + 10, -126], [72, HALL_FLOOR + 4, -101]] as V3[]) {
+    b.data.sounds.push({ kind: 'ice', pos });
   }
   hullMonitor(b, 60.55, HALL_FLOOR + 1.65, -102.55, Math.PI / 2, 0.94, 'DECK 3');
 }

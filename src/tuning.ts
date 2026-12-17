@@ -70,6 +70,10 @@ export const T = {
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,
   },
+  towerHall: {
+    frostCount: 268, frostRiseSeconds: 11,
+    iceTickMin: 4.2, iceTickSpread: 5.6, railRest: 3.4,
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

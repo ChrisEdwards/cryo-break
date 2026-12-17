@@ -35,7 +35,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       car.lamp.def.color = 0xff6638;
       car.lamp.def.intensity = 4;
       car.lamp.mat?.emissive.setHex(0xff784e);
-      g.scene.add(spireLandingLabel());
+      const landingLabel = spireLandingLabel();
+      g.scene.add(landingLabel);
       const wayfinding = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.28), new THREE.MeshBasicMaterial({
         map: plateTexture([[SPIRE.destination, 68, '#d5eadf']], 640, 102, '#142923', '#668776'),
       }));
@@ -44,7 +45,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       const signBacking = new THREE.Mesh(new THREE.BoxGeometry(0.079, 0.30, 2.02), g.mats.hullDark);
       signBacking.position.copy(wayfinding.position).x += 0.041;
       g.scene.add(signBacking, wayfinding);
-      hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
+      const ropes = hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
+      for (const item of [car.car, landingLabel, ...ropes, signBacking, wayfinding]) g.tagZone(item, item.position);
       workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
       quarantine = quarantineBeats(g);
       nursery = nurseryBeats(g);
@@ -78,7 +80,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       }
       quarantine.update(dt);
       nursery.update(dt);
-      tower.update();
+      tower.update(dt);
 
       const p = g.player.pos;
       if (p.x >= SERVICE_DOOR_X + 0.45) {
@@ -99,6 +101,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       workLight.pos.copy(g.spark.position);
     },
     onEmit(id) { return tower.onEmit(id); },
+    musicCue(zone) { return zone.id === TOWER_HALL || zone.id === TOWER_TRANSFER ? 'cold' : 'cryobay'; },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();

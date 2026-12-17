@@ -35,6 +35,13 @@ function look(target) {
 g.player.god = true;
 p.pose(routes['nursery-tower-hall'][0]);
 const shutter = g.doors.find((d) => d.def.id === 'tower-hall-shutter');
+const gauge = g.scene.getObjectByName('Irrigation sight gauge liquid');
+const runoff = g.scene.getObjectByName('Running return channel');
+const frost = g.mats['grow-tray'].userData.frostHeight;
+const dryFrost = frost.value;
+requireThat(gauge.scale.y === 1 && !runoff.visible && g.level.iceFloors.length === 0, 'First visit starts full and dry');
+c.emit('tower-hall-return');
+requireThat(!g.flags.has('tower-hall-return'), 'The return preview must wait until the player is on the deck');
 requireThat(shutter.open < 0.02 && !g.flags.has('nursery-cleared'), 'The nursery shutter must start locked');
 for (const enemy of g.enemies.filter((e) => e.home.x > 40 && e.home.x < 52)) hit(enemy, 500);
 requireThat(until(() => g.flags.has('nursery-cleared') && shutter.open > 0.9, 360), 'Nursery clear should open the shutter');
@@ -89,10 +96,15 @@ c.emit('tower-hall-return');
 const returning = hallRobots(), harvesters = returning.filter((e) => e.type === 'harvester');
 requireThat(returning.length === 5 && harvesters.length === 2 && g.sealed.has(shutter.def.id) && g.level.iceFloors.length > 0,
   'Return should spawn five robots, seal the shutter and add the ice floor');
+const ice = g.scene.getObjectByName('tower-hall frozen basin');
+const iceY = ice.position.y;
+requireThat(runoff.visible && gauge.scale.y > 0 && gauge.scale.y < 1
+  && g.scene.getObjectByName('Return-floor fog'), 'The return should show fog, runoff and the part-drained gauge');
 for (let i = 0; i < 214; i++) {
   p.step(1 / 60, { fire: true });
   sample('east return fight');
 }
+requireThat(frost.value > dryFrost && ice.position.y === iceY, 'Frost should climb while the ice floor stays fixed');
 
 g.playerDied();
 g.respawn();
@@ -121,7 +133,7 @@ const stressViews = {
   'east overlap': [spots['east-deck'].from, [98, 20, -113]],
   'entry overlap': [spots.th1.from, [102, 22, -115]],
   'bridge overlap': [spots.th2.from, [115, 18, -114]],
-  'ice overlap': [[100, BASIN_ICE + 0.03, -97.5], [110, 18, -113]],
+  'ice overlap': [spots['return-ice'].from, [110, 18, -113]],
   'east landing overlap': [[140.5, 19.83, -112], [100, 20, -115]],
   'east floor overlap': [[132, 14.83, -117], [100, 23, -110]],
   'north deck overlap': [[100, 19.83, -134.7], [100, 31, -106]],
@@ -141,9 +153,9 @@ for (let stage = -1; stage <= 1; stage++) {
     g.player.teleport(new V(...from), 0);
     look(new V(...aim));
     const centerYaw = g.player.yaw;
-    for (const pitch of [-0.45, 0, 0.41, 0.77]) {
-      for (let i = 0; i < 12; i++) {
-        g.player.yaw = centerYaw + i * Math.PI / 6;
+    for (const pitch of [-0.76, -0.37, 0, 0.41, 0.77]) {
+      for (let i = 0; i < 24; i++) {
+        g.player.yaw = centerYaw + i * Math.PI / 12;
         g.player.pitch = pitch;
         p.step(1 / 60, { fire: true });
         sample(name);
@@ -155,6 +167,9 @@ requireThat(g.stats.cryo >= cryoBeforeStack + 2, 'Expected stacked Cryo-Breaks')
 requireThat(g.weapons.cells < g.weapons.maxCells && g.weapons.current === 'scatter', 'Expected live Scatter-Blaster shots');
 requireThat(until(() => !g.sealed.has(shutter.def.id), 120) && g.objectiveText() === 'Tower Hall clear.',
   'Return clear should reopen the shutter');
+requireThat(!runoff.visible && !gauge.visible && ice.position.y === iceY
+  && !g.level.sounds.some((sound) => sound.kind === 'trickle' && sound.pos[0] > 60),
+  'The final kill should stop the channel flow and empty the gauge while the basin stays frozen');
 
 const iced = {
   'basin-west-ramp': [[88.75, BASIN_ICE, -98.8], [88.75, BASIN_ICE, -104.5], ...routes['basin-west-ramp'].slice(1)],

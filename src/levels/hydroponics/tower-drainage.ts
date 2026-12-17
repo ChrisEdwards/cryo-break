@@ -6,22 +6,22 @@ import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_X, HALL_FLOOR, GRATES } from './tower-layout';
 import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
 
-const GLAZE = 'farm-drainage-glaze';
+export const GLAZE = 'farm-drainage-glaze';
 const TIDE = 'farm-watermark';
 
 function glazePatch(b: LevelBuilder, x: number, y: number, z: number, rx: number, rz: number, seed: number) {
-  const random = plantRandom(seed), vertices = [x, y, z], colors = [0.76, 0.88, 0.91];
+  const random = plantRandom(seed), vertices = [x, y, z], colors = [0.88, 0.92, 0.93, 1];
   const triangles: number[] = [], sections = 20;
   for (let i = 0; i < sections; i++) {
     const a = i / sections * Math.PI * 2, v = 0.72 + random() * 0.28;
     const scale = 0.66 + random() * 0.34;
     vertices.push(x + Math.cos(a) * rx * v, y, z + Math.sin(a) * rz * v);
-    colors.push(scale * 0.84, scale * 0.95, scale);
+    colors.push(scale * 0.91, scale * 0.97, scale, 0);
     triangles.push(0, 1 + (i + 1) % sections, 1 + i);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
   g.setIndex(triangles);
   b.geo(GLAZE, g, { batch: 'drainage glaze', castShadow: false });
 }
@@ -82,17 +82,17 @@ export function finishChannel(b: LevelBuilder) {
     const mid = (start + end) / 2;
     box(b, DARK, [1.86, 0.13, 0.24], [mid, HALL_FLOOR - 0.18, -122.72], 0.022);
     box(b, 'farmDiffuser', [1.68, 0.068, 0.16], [mid, HALL_FLOOR - 0.27, -122.71], 0.02);
-    hallGrowStrip(b, at(cbox(1.56, 0.036, 0.095, 0.015), mid, HALL_FLOOR - 0.30, -122.70), mid, 0.96);
-    if (mid > 110) b.lamp([mid, HALL_FLOOR - 0.41, -122.57], COLD, 9, 8);
+    hallGrowStrip(b, at(cbox(1.56, 0.036, 0.095, 0.015), mid, HALL_FLOOR - 0.30, -122.70), mid, 0.62);
+    if (mid > 110) b.lamp([mid, HALL_FLOOR - 0.41, -122.51], 0xbad5c6, 7.2, 7.5);
   }
-  for (const [x, z] of [[81.2, -121.05], [91.8, -121.35], [104, -121.08], [114.5, -120.65], [124.2, -121.04]]) {
-    glazePatch(b, x, y + 0.031, z, 2.8, 0.72, x * 19);
+  for (const [x, z] of [[81.2, -121.05], [91.8, -121.35], [104, -121.08], [113.5, -121.63], [119.2, -121.11], [124.2, -121.34], [130.4, -121.24]]) {
+    glazePatch(b, x, y + 0.031, z, 3.5, 0.82, x * 19);
   }
   for (const [x, z] of [[74.8, -122.76], [132.15, -122.76]]) {
     box(b, DARK, [0.53, 0.29, 0.18], [x, y + 2.34, z], 0.047);
     box(b, 'farmDiffuser', [0.41, 0.17, 0.063], [x, y + 2.34, z + 0.12], 0.017);
     b.glow(at(cbox(0.29, 0.056, 0.05, 0.016), x, y + 2.35, z + 0.15), AMBER, 2.8);
-    b.lamp([x, y + 2.22, z + 0.39], AMBER, 24, 8);
+    b.lamp([x, y + 2.22, z + 0.48], AMBER, 46, 12);
   }
 }
 
@@ -117,8 +117,10 @@ export function finishBasin(b: LevelBuilder) {
   b.derive(GLAZE, 'ice', (base) => {
     const m = base.clone();
     m.name = 'Thin frozen runoff';
-    m.transparent = true; m.depthWrite = false; m.opacity = 0.34; m.vertexColors = true;
-    m.color.setHex(0xc5cdd5); m.emissiveIntensity = 0.04; m.normalScale.setScalar(0.49);
+    m.transparent = true; m.depthWrite = false; m.opacity = 0.47; m.vertexColors = true;
+    m.color.setHex(0xbfc8c9); m.emissiveIntensity = 0.02; m.normalScale.setScalar(0.38);
+    m.envMapIntensity = 0.43;
+    m.roughnessMap = null; m.roughness = 0.25;
     return m;
   });
   b.derive(TIDE, 'steel', () => new THREE.MeshStandardMaterial({ color: 0x657071, roughness: 0.89, metalness: 0.16 }));
@@ -150,7 +152,8 @@ export function finishBasin(b: LevelBuilder) {
     drain(b, x, BASIN_FLOOR, z, w, l);
   }
   for (const [i, x, z, rx, rz] of [[1, 95.5, -97.5, 3.8, 2.1], [2, 104.5, -97.3, 3.5, 2.1],
-    [3, 96.5, -108, 2.4, 4.1], [4, 102.6, -104, 4.6, 1.9], [5, 103.3, -114.4, 3.8, 3.3], [6, 92.7, -114.8, 1.74, 3.65]]) {
+    [3, 96.5, -108, 2.4, 4.1], [4, 102.6, -104, 4.6, 1.9], [5, 103.3, -114.4, 3.8, 3.3],
+    [6, 92.7, -114.8, 1.74, 3.65], [7, 99.8, -101.5, 2.72, 3.52]]) {
     glazePatch(b, x, BASIN_FLOOR + 0.027, z, rx, rz, 53 + i * 311);
   }
 }

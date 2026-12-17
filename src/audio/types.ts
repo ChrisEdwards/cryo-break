@@ -18,6 +18,7 @@ export type SfxName =
   | 'nova_fire' | 'nova_bounce' | 'nova_blast' | 'nova_cycle' | 'slag_lob' | 'slag_sizzle' | 'slag_gurgle' | 'slag_freeze'
   | 'torch_ignite' | 'torch_sweep' | 'crawler_skitter' | 'crawler_rivet' | 'hauler_track'
   | 'harvester_grip' | 'harvester_warning'
+  | 'harvest_rail_settle' | 'tower_ice_tick'
   | 'titan_step' | 'titan_groan' | 'titan_pour' | 'titan_horn' | 'breaker_throw' | 'arc_ignite' | 'furnace_roar' | 'coolant_jet'
   | 'door_bang' | 'door_burst' | 'strike_impact' | 'decompress_rush' | 'curtain_inflate' | 'hull_alarm'
   | 'cine_in' | 'cine_skip' | 'hull_tick' | 'hull_groan' | 'heat_meter_tick'

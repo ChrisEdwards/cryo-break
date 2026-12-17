@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
 import { QUILT_PITCH } from '../../render/materials/recipes-farm';
@@ -6,11 +7,12 @@ import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
-import { DRUM, GARDEN_Z, HALL, HALL_FLOOR, TENDING_DECK } from './tower-layout';
-import { AMBER, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
+import { DRUM, GARDEN_Z, HALL, HALL_FLOOR, TENDING_DECK, VAULT_PANELS } from './tower-layout';
+import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
-const DIFFUSER = 'farmDiffuser', AIRLOCK = 'tower-airlock-skin', GLASS = 'tower-gauge-glass';
+export const AIRLOCK = 'tower-airlock-skin';
+const DIFFUSER = 'farmDiffuser', GLASS = 'tower-gauge-glass';
 
 function quiltGrid(start: number, end: number) {
   const step = QUILT_PITCH / 6, points = [start];
@@ -124,7 +126,7 @@ const pipe = spec(TEAL, (p) => {
   p.soot(p.front + 0.43, p.h * 0.72, 0.42, 1.28, 0.18);
 }, { map: 'wrap' });
 const status = spec(FIN.steel, (p) => {
-  if (p.axis === '-z') p.text('SUPPLY / FULL', p.w / 2, p.h / 2, 0.068, '#1b3330', { align: 'center' });
+  if (p.axis === '-z') p.text('SUPPLY / LEVEL', p.w / 2, p.h / 2, 0.066, '#1b3330', { align: 'center' });
 }, { hide: ['+z'] });
 const access = spec(ENAMEL, (p) => {
   if (p.axis !== '-z') return;
@@ -200,8 +202,8 @@ export function buildGardenApproach(b: LevelBuilder) {
   const y = TENDING_DECK + 4.61;
   box(b, DIFFUSER, [1.55, 0.24, 0.085], [DOOR_X, y, DOOR_Z - 0.32], 0.032);
   b.glow(at(cbox(1.38, 0.104, 0.069, 0.024), DOOR_X, y, DOOR_Z - 0.37), AMBER, 2.8);
-  b.lamp([DOOR_X, TENDING_DECK + 4.32, GARDEN_Z - 1.55], AMBER, 112, 23);
-  b.lamp([DOOR_X, TENDING_DECK + 1.9, GARDEN_Z - 3.5], 0xffce89, 44, 13);
+  b.lamp([DOOR_X, TENDING_DECK + 4.32, GARDEN_Z - 1.55], AMBER, 175, 27);
+  b.lamp([DOOR_X, TENDING_DECK + 1.9, GARDEN_Z - 2.05], 0xffce89, 62, 14);
 
   b.derive(GLASS, 'glass', () => new THREE.MeshPhysicalMaterial({
     color: 0x7fd6c6, roughness: 0.18, metalness: 0, transparent: true, opacity: 0.53,
@@ -209,9 +211,22 @@ export function buildGardenApproach(b: LevelBuilder) {
   }));
   const gaugeY = TENDING_DECK + 3.18;
   b.geo(GLASS, at(cyl(0.129, 4.43, 20), PIPE_X, gaugeY, GAUGE_Z));
-  hallGrowStrip(b, at(cbox(0.060, 4.22, 0.055, 0.021), PIPE_X - 0.038, gaugeY + 0.025, GAUGE_Z - 0.1), PIPE_X, 1.46);
   const flangeY = TENDING_DECK + 4.65;
   hallIceCluster(b, [PIPE_X - 0.55, flangeY, PIPE_Z - 0.62], [PIPE_X + 0.47, flangeY, PIPE_Z - 0.66], 18411, 0.62);
+}
+
+export function irrigationGauge(g: Game) {
+  const height = 4.22;
+  const column = new THREE.Mesh(cbox(0.060, height, 0.055, 0.021).translate(0, height / 2, 0),
+    new THREE.MeshStandardMaterial({ color: 0x234e4e, emissive: 0xdff7eb, emissiveIntensity: 1.46, roughness: 0.27 }));
+  column.name = 'Irrigation sight gauge liquid';
+  column.position.set(PIPE_X - 0.038, TENDING_DECK + 3.205 - height / 2, GAUGE_Z - 0.1);
+  g.scene.add(column);
+  g.tagZone(column, column.position);
+  return (fill: number) => {
+    column.visible = fill > 0.001;
+    column.scale.y = fill;
+  };
 }
 
 export function finishVault(b: LevelBuilder, roof: VaultHeight) {
@@ -265,10 +280,12 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
       if (mainDuct) box(b, DARK, [0.28, 0.61, 1.21], [x + 2.1, y - 1.07, z + 0.29], 0.06);
     }
   }
-  for (const [x, z] of [[78, -127], [93, -119.8], [105, -101.8], [122, -107], [130, -125.8]]) {
+  for (const [x, z] of VAULT_PANELS) {
     const y = roof(x, z) - 0.88;
     box(b, STEEL, [3.7, 0.25, 0.94], [x, y, z], 0.07);
     box(b, DIFFUSER, [3.37, 0.11, 0.76], [x, y - 0.16, z], 0.038);
+    hallGrowStrip(b, at(cbox(2.96, 0.06, 0.47, 0.018), x, y - 0.23, z), x, 1.9);
+    b.lamp([x, y - 0.8, z], COLD, 365, 36);
   }
   for (const [x, z] of [[98.2, -126], [101.8, -126], [64, -101.5], [139, -107], [73, -128.5], [125, -132]]) {
     box(b, DIFFUSER, [1.69, 0.07, 0.22], [x, TENDING_DECK - 0.70, z], 0.016);
