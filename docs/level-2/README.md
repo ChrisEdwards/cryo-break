@@ -4,7 +4,7 @@
 
 **Turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it. Chris cut a lock that opens when frozen, a water-weight bridge, a falling ice sheet, garden glimpses and a timed drain, all for being too complicated.
 
-Shaft → quarantine → nursery → Tower Hall → the ring, either way (Pump Hall, Brine Gallery, Coil Vault, Jacket Lane; optional Seed Archive) → Tower Hall again → the garden → the climb to the Foundry.
+Shaft → quarantine → nursery → Tower Hall → the ring, either way (Pump Hall, Brine Gallery, Coil Vault, Jacket Lane; optional Seed Archive) → Tower Hall again → the garden → up the pipe, through the water tank, to the Foundry.
 
 ## What to read
 
@@ -42,7 +42,6 @@ Raised 2026-12-16. None is decided.
 6. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
 7. **Is every heat squad Eels,** or can other robots use the pipes too?
 8. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
-9. **How do we shorten the stop at SPARK's dock?** The confession and the first part of the plan hold you there for about 67 s, and Chris finds that too long. Recommended: keep only the confession at the dock, and move the plan to one new room, an empty water tank partway up the pipe, after a short Eel fight. This would replace decision 149.
 
 ## Scope and handoffs
 

@@ -43,7 +43,7 @@ A long-limbed, four-armed tower-tending robot, built to reach every tray on a 12
 
 ## The Eel
 
-A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Hall.
+A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Hall, and two more in the water tank at the end.
 
 - **How it moves:** it travels inside irrigation mains, ducts and water channels, and bursts out of flanges and vents to coil and strike.
 - **Damage:** each segment can be hit on its own. Frozen, it locks rigid and shatters like a chain of icicles.

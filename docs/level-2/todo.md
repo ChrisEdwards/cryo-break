@@ -7,7 +7,7 @@
 The risk is three new movement systems plus custom physics for every set piece.
 
 1. **Campaign wiring** (below), and a short research brief for each robot.
-2. **A greybox slice** from the hatch to the report: car hatch → a cold kill → the garden → the riser → the report.
+2. **A greybox slice** from the hatch to the report: car hatch → a cold kill → the garden → the riser and water tank → the report.
 3. **Robot fixtures in that greybox,** before any room's dimensions are locked:
    - one Harvester circuit with a freeze and a fall;
    - one Eel coming out of a pipe onto the floor, sent by the real heat Director;
@@ -46,7 +46,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 
 ## Progression and recovery
 
-- [ ] **A table of every latch** (hatch open, meter on, garden door talk, each valve, the 1,472 moment, last fight won and door open, garden line, confession, plan, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
+- [ ] **A table of every latch** (hatch open, meter on, garden door talk, each valve, the 1,472 moment, last fight won and door open, garden line, confession, tank fight won, plan, tank hatch, exit) and its state after a skip, a hit, a death and Restart Checkpoint. The generic checkpoint saves only position and facing, moves on zone change only, and leaves the world live, so set safe points explicitly. Triggers that fire too early are refused until they can be retried.
 - [ ] **Unit tests for the table**, in the style of `tests/coldopen.test.ts` and `tests/foundry.test.ts`.
 
 ## Weapons, pickups and balance
@@ -69,7 +69,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 - [ ] **Sound effects** (`scripts/sfx.ts`, brief in `scripts/sfx-brief.json`):
   - **the opening:** the car's brake and the ropes ringing out, frost forming, the hatch;
   - **climbing:** ladder rungs (clean and iced), the mantle;
-  - **the room's machinery:** the hand lever, the bridge, the water main draining, ice cracking, frost curtains;
+  - **the room's machinery:** the hand lever, the bridge, the water main draining, ice cracking, frost curtains, the empty tank's drips and echo, its hatch crank;
   - **the farm:** pumps, water, grow-light hum, fans, leaves;
   - **the systems:** the HUD meter's ticks and band alerts, squad entries.
 - [ ] **Record every new line** with `node scripts/voices.ts retake <speaker> "<line>"` (the `voice-dialogue` skill). That includes HALCYON's rotation and the cold-kill lines. The voice scanner only sees literal `say()` and inline `guided()` entries, so check the extracted clips for any lines kept in arrays. Prune stale clips.

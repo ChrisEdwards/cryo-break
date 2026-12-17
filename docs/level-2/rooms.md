@@ -49,7 +49,9 @@ The route, pumps first. Coils first runs 08, 07, 06, 05 and the header stair ins
 | 10 Seed Archive | hidden area, optional | 0 | climb secret | 23 × 25, 7 high | +5 |
 | 04 Tower Hall, again | stronghold | 5 | the same room icing over; all three lessons at once | as above | +5, 0 |
 | 09 The Heart | quiet | 0 | warmth | 72 × 54, 24 high | +5 to 0 |
-| 11 Riser | climb | 2 | the longest climb | 32 up | 0 to +32 |
+| 11 Riser, out of the garden | climb | 1 | the longest climb | 26 up | 0 to +26 |
+| 12 Water tank | small arena, then quiet | 2 | Eels in the open, with a ring to circle | 26 across, 8 high | +26 to +32 |
+| 11 Riser, the last climb | climb | 1 | nothing | 12 up | +32 to +44 |
 
 A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse Repeater in the same fight makes the heat difference plain on the meter.
 
@@ -253,9 +255,42 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 ## 11 Riser
 
-**Feel:** the garden's light falls away below and the Foundry's cold waits above. Then inside the pipe: dark, wet and echoing, with a small light at the top. Pictures GH3, GH4, IP1.
+**Feel:** the garden's light falls away below and the Foundry's cold waits above. Inside the pipe: dark, wet and echoing. Pictures GH3, GH4, IP1.
 
-**The longest climb in the level: 32 m.** The plan finishes here.
-- **The first 20 m** is up the outside of the main, on rungs and catch decks, through the leaves and then above them. The garden shrinks to a green circle below.
-- **A hatch above the canopy** leads inside the drained main for the last 12 m, up to the Foundry's quench channel.
-- SPARK lights the way. The hatch at the top waits for the last line. Then a fade and the report.
+**The longest climb in the level,** in two parts, with the water tank between them.
+- **Out of the garden, in silence (0 to +26).** The first 20 m is up the outside of the main, on rungs and catch decks, through the leaves and then above them. The garden shrinks to a green circle below. A hatch above the canopy leads inside the drained main for 6 m more, through the garden's ceiling and into the tank.
+- **The last climb (+32 to +44).** 12 m up the inside of the main, from the tank's top hatch to the Foundry's quench channel. A small light at the top. It waits for SPARK's last line. Then a fade and the report.
+- SPARK lights the way.
+
+## 12 Water tank
+
+**Feel:** a steel drum that was full of water a few minutes ago. Dripping, echoing, shining wet, and nothing in it is comfortable after the garden. Picture WT1.
+
+**One short fight, then the plan** (decision 158). It breaks up the talk at the end of the level.
+
+**What it's for:** the main's header tank. It sits above the garden and steadies the pressure on the way up to the Foundry's quench tanks. You drained it along with the main.
+
+**Space** (a drum 26 m across and 8 m high, floor at +26)
+- **A ring you can circle.** The main runs up through the middle like a column, 4 m thick, with about 11 m of open floor all round it. No dead end.
+- **Why you can't just climb on inside it:** the stretch of main in the tank is packed with filter screens. They let water through, but not you. So you step out at the bottom and back in at the top.
+- **The floor is a shallow dish** that slopes to a drain, with the last of the water still running to it.
+- **Curved slosh baffles** stand out from the wall, as in a real spacecraft tank. They are the only cover, and they're sparse.
+- **Two ring shelves,** at +3 and +6 above the floor, joined by ramps. They were for inspecting the lining.
+- **The way out** is in sight from the moment you arrive: a gangway from the top shelf to a hatch in the main, under an amber lamp.
+
+**The fight (intensity 2)**
+- You come up through a hatch in the main at floor level. SPARK shuts it behind you to keep the garden's heat in.
+- A rattle in the walls, the same one as in the Pump Hall. **Two Eels** burst from two side pipes on opposite sides of the drum. They followed the water.
+- The Pump Hall gave them ice and a hole to use. Here it's just you, them and a ring: the fight is about circling, and using the shelves.
+- Aim for about 30 seconds. It's a release after a minute of being held, not another peak.
+- **Why not fight from the door:** there isn't one. You start in the middle of the floor.
+
+**Then the plan.** Health and cells on the floor and the lower shelf draw you round and up while the two of them talk. Crank the top hatch by hand, with the same **E** hold as the two valves.
+
+**Rules**
+- A checkpoint on entering.
+- No heat squads here, and none of HALCYON's lines.
+
+**Prove in the blockout**
+- [ ] Can an Eel corner you on a shelf or the gangway?
+- [ ] How long does a player who runs straight for the hatch have to wait?

@@ -259,3 +259,4 @@ The full set of grilling rounds, with Chris's reasoning.
 155. **Level 3 now says his satellites killed the 712.** Chris: "Yeah, should do that."
 156. **HALCYON can't hear the suit radio,** so she really does work out the plan from your route in Level 3. Chris agrees.
 157. **Reviewed and left alone** (Chris): the confession's wording; why the Level 5 strike comes early; and no strike in Levels 2–4 however hot you run.
+158. **One new room, a water tank, splits the talk at the end** (replaces 149). Chris found the confession plus the plan too long at the dock, about 67 s. Now the confession plays there alone, the climb out of the garden is silent, a short Eel fight follows in the drained tank, and the plan plays after it while you move. *"Then we start with what I know"* is cut from the plan, since it no longer follows *"…I don't."* The whole climb grows from 32 m to 44 m. One room only: a second would drag out the ending.

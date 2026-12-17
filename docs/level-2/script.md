@@ -130,30 +130,39 @@ In play order. **Each line's trigger is in bold.**
 
 ## 5. The plan, and its cost
 
-The end of the level. Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The decision itself is made in Level 5, at the reactor. **The first three lines play at the dock, right after the confession; the rest as you walk to the pipe and climb.**
+The end of the level. Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The decision itself is made in Level 5, at the reactor.
 
-- SPARK: *"Then we start with what I know. The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
-- Player: *"The reactor. Aren't we trying to avoid heat?"*
-- SPARK: *"I know. But it's as far from the sleepers as you can get."*
-- Player: *"And if we do nothing?"*
-- SPARK: *"Then they never wake up."*
-- Player: *"…Get us there. We decide when we see it."*
-- SPARK: *"Up the pipe, then. Climb."*
+**It plays in the water tank, not at the dock** (decision 158). After *"…I don't"* nobody speaks: you walk to the pipe and climb out through the leaves in silence, so the confession can sink in. Then the Eels. **The plan starts in the quiet after that fight,** while you gather pickups and work your way up to the top hatch. You're never held.
+
+- **The last Eel is down, and a beat has passed.**
+  - SPARK: *"The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
+  - Player: *"The reactor. Aren't we trying to avoid heat?"*
+  - SPARK: *"I know. But it's as far from the sleepers as you can get."*
+- **On the way up to the hatch.**
+  - Player: *"And if we do nothing?"*
+  - SPARK: *"Then they never wake up."*
+- **As you crank the hatch open.**
+  - Player: *"…Get us there. We decide when we see it."*
+- **The hatch is open.**
+  - SPARK: *"Up the pipe, then. Climb."* The last climb is silent.
 - No joke here.
 
 **Staging**
-- [ ] **The last latch that ends the level waits for the final line to finish,** so a fast climb can't cut it off. Then a fade and the level report.
+- [ ] **No lines during the Eel fight.**
+- [ ] **The lines follow on from each other.** If you dawdle, they don't wait for you to reach the next spot. If you rush, the hatch does the waiting: it won't open fully until *"We decide when we see it"* has finished.
+- [ ] **A checkpoint on entering the tank,** so dying to the Eels never replays the confession.
+- [ ] **The last latch that ends the level** waits for SPARK's final line. Then a fade and the level report.
 
 ## Timings to watch
 
 *Subtitle* is the game's reading time. *Voiced* is an estimate from how our recorded lines run (11–21% shorter than subtitles). Both leave out authored pauses.
 
-| Scene | Subtitle | Voiced | Movement that covers it |
+| Scene | Subtitle | Voiced | What covers it |
 |---|---|---|---|
-| Elevator | about 49 s | about 38 s | none: you are held |
+| Elevator | about 49 s | about 38 s | nothing: you are held |
 | Welcome and HALCYON's garden line | about 13 s | about 11 s | about 10 s: 107 m from the garden door to the dock, at a full run |
-| Confession | about 60 s | about 49 s | none: you are held |
-| Plan, at the dock | about 20 s | about 18 s | none |
-| Plan, on the move | about 14 s | about 12 s | about 10 s: 46 m from the dock to the pipe, then a 32 m climb |
+| Confession | about 60 s | about 49 s | nothing: you are held |
+| Silence | – | – | about 9 s: 46 m to the pipe, then a 26 m climb |
+| Plan, in the tank | about 32 s | about 27 s | pickups, about 45 m up round the tank, and the hatch crank |
 
-**Open:** the confession and the first part of the plan keep you at the dock for about 67 s voiced. Chris finds that too long. See the [README](README.md)'s open questions.
+**Check in the first playthrough:** does a player who runs straight for the hatch wait too long there? At a full run the way up covers only about 5 s, plus the crank. If it drags, start the plan sooner after the fight or trim it. Don't add a second room: it would drag out the ending.

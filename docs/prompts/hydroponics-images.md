@@ -1,6 +1,6 @@
 # Hydroponics: image prompts
 
-Reference pictures for building Level 2: 41 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
+Reference pictures for building Level 2: 42 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
 The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
@@ -467,11 +467,27 @@ Style: photorealistic model reference sheet for a 3D artist. Plain mid-grey back
 
 ## Inside the pipe
 
-**Feel:** dark, wet and echoing, with a small light above. The last seconds of the level.
+**Feel:** dark, wet and echoing, with a small light above. The end of the level.
+
+### WT1. The water tank
+
+A short fight, then a quiet talk.
+
+```text
+Inside a huge, round, freshly drained water tank on a space station: a drum 26 metres across and 8 metres high. A teal water pipe 4 metres thick rises through the exact centre like a column, with an open floor hatch at its base. The floor is a shallow steel dish sloping to a drain, shining wet, with the last shallow water running across it. Curved perforated metal baffles stand out from the wall at wide intervals. Two narrow ring-shaped inspection shelves with handrails run round the wall, one 3 metres up and one 6 metres up, joined by ramps. From the upper shelf a short gangway crosses to a round hatch with a hand crank in the central pipe. Two open side pipes, each about 60 centimetres wide, face each other across the drum.
+
+Camera: eye height, 1.6 metres, standing on the floor beside the central pipe, looking across the drum and up to the gangway and hatch. 20 mm lens. The lit hatch is the brightest point.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: the inside of a water tank emptied minutes ago. Pale grey-green lining with mineral tide marks at several heights, weld seams, stainless baffles, beads and runs of water everywhere. Light: one amber work lamp over the upper hatch, two small pale inspection lamps on the shelves, and their long reflections in the wet floor. Dark, bare and echoing, the opposite of the garden just below.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Keep the camera upright with no sideways roll, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
 
 ### IP1. The last climb
 
-From the garden up to the Foundry.
+From the water tank up to the Foundry. The last seconds of the level.
 
 ```text
 Inside an enormous vertical water pipe, about 4 metres wide, just drained. Smooth curved teal-grey lining with mineral tide marks, weld seams and bolted joint rings every few metres. Water still runs down the walls in thin streams and drips from the rings. A ladder of wet steel rungs climbs one side toward a round opening about 12 metres above.
@@ -480,7 +496,7 @@ Camera: eye height at the bottom of this section, close to the rungs, looking st
 
 Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
 
-Look: the inside of a huge water pipe that has just been emptied. Wet, dark and bare. Light: warm green-gold light from the garden spills in from an open hatch just below, and a cold, dim orange industrial glow comes from the far opening above.
+Look: the inside of a huge water pipe that has just been emptied. Wet, dark and bare. Light: pale amber work light from the tank spills in from an open hatch just below, and a cold, dim orange industrial glow comes from the far opening above.
 
 Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Keep the camera upright with no sideways roll, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
 ```
