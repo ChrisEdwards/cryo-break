@@ -61,6 +61,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 ## Art, sound and voice
 
 - [ ] **Recolour the frozen plants.** They are built dead and grey-brown. They should look flash-frozen while healthy: upright, bottle green to blue-green, under clear ice and frost (decision 151).
+- [ ] **Add hanging vines,** frozen and living (decision 164). The plant system only grows tomatoes and beans up strings. It needs strands that hang from a tray or rail, in several lengths.
 - [ ] **Materials:** new recipes for growing media, wet concrete, frosted polycarbonate, PVC channels, stainless tanks and algae-stained glass. Several variants of each.
 - [ ] **Music** (`scripts/music.ts`, brief in `scripts/music-score.json`): new cues such as `hydro_cold`, `hydro_combat` (with drive) and `garden`, plus explicit silence in the car. Cues start promptly, never fade abruptly between rooms, and the first combat downbeat is auditioned in game.
 - [ ] **Sound effects** (`scripts/sfx.ts`, brief in `scripts/sfx-brief.json`):

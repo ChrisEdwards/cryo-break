@@ -81,6 +81,10 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 
 **The frozen ring:**
 - **Materials:** sage-green enamelled panels, pale anodised aluminium, frosted polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints.
+- **Vines** hang from the Tower Hall's grow towers in long frozen curtains: beans, peas, cucumbers and sweet potato (decision 164).
+  - They hang only from the trays, never on walls, bridges or pipes. They leave the Harvester's grips clear and end above head height.
+  - No red or amber fruit, because those colours mean something.
+  - The other frozen rooms have none: the nursery grows seedlings, and the Pump Hall grows lettuces on rafts.
 - **Ice:** clear ice and white frost where water and cold air would really leave them. Breath fogs the visor (the zone's `cold` value).
 - **Light:** mostly dark, from fixtures you can see. Frosted panels on low standby glow pale jade through the ice, with a few rose-pink grow strips and an occasional amber work lamp marking the way on.
 - **Avoid** the usual dark corridor with blue-teal light.
@@ -88,6 +92,7 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 **The Heart:**
 - Warm golden light from grow panels with a faint rose tint, fading into soft green shade.
 - Humid haze, wet surfaces, and lush yellow-green plants of many kinds.
+- Living vines spill from terrace to terrace and hang from the service rails (decision 164). They never hide the main from the entrance, or cover its rungs.
 - Still clearly inside a machine, not a jungle or a park.
 
 **To do**
@@ -123,7 +128,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 ## 04 Tower Hall — next to build
 
-**Feel:** awe, then exposure. You step out from under a low deck and have to look up. A frozen forest of crop towers climbs into mist, with a deep pit below it, and it's completely silent. Pale jade light through hundreds of frozen green leaves. Pictures TH1–TH8.
+**Feel:** awe, then exposure. You step out from under a low deck and have to look up. A frozen forest of crop towers climbs into mist, with a deep pit below it, and it's completely silent. Pale jade light through hundreds of frozen green leaves, and through long vines that hang like glass curtains. Pictures TH1–TH8.
 
 **The centrepiece arena, visited twice,** and the Harvester's home. It starts and finishes the ring.
 
@@ -226,7 +231,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 **The bar:** set the game's view beside pictures TH1 and TH2 (the first view and the bridge). The room should hold up next to them in scale, light and detail. If the pictures don't exist yet, ask Chris for them first.
 
-- [ ] **Crops:** thousands of plants on the towers, frozen green under clear ice. This needs the recoloured frozen foliage in the [to-do](todo.md).
+- [ ] **Crops:** thousands of plants on the towers, frozen green under clear ice, with long curtains of vines hanging from the trays (pictures TH5 and LF3). This needs the recoloured frozen foliage and the hanging vines in the [to-do](todo.md).
 - [ ] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where cold air would leave it.
 - [ ] **The silver wall:** quilted insulation that catches the light as it curves away.
 - [ ] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
