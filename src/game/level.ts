@@ -151,12 +151,12 @@ export class LevelBuilder {
     this.data.water.panes.push(def);
   }
 
-  /** arbitrary (already world-placed) geometry, world-UV mapped, no collider */
-  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch: string; castShadow?: boolean }) {
+  /** Arbitrary world-placed geometry with no collider. Use nativeUV for pieces already mapped to an atlas. */
+  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean }) {
     const n = norm(g, 1);
-    this.worldUV(n);
+    if (!options?.nativeUV) this.worldUV(n);
     this.push(mat, n);
-    if (options) this.geometryBatches.set(n, options);
+    if (options?.batch || options?.castShadow !== undefined) this.geometryBatches.set(n, options);
   }
   /** world-placed geometry with a collider: 'mesh' = exact triangle mesh, 'hull' = convex hull */
   solid(mat: MatName | string, g: THREE.BufferGeometry, collide: 'mesh' | 'hull' = 'mesh') {
@@ -374,7 +374,7 @@ export class LevelBuilder {
    * `rails`: side guard rails so you can't fall off; each value is the gap (m) left before the top end on the
    * +x / -x side of the slab's local frame (use a gap where a side exit onto a walkway is needed). false = none.
    */
-  ramp(a: V3, b: V3, width: number, mat: string, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
+  ramp(a: V3, b: V3, width: number, mat: string | null, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
     const A = v(a), B = v(b), d = B.clone().sub(A), len = d.length();
     const g = new THREE.BoxGeometry(width, thick, len);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
@@ -390,9 +390,9 @@ export class LevelBuilder {
     const dn = d.clone().normalize();
     c.addScaledVector(up, -thick / 2);
     g.applyQuaternion(q); g.translate(c.x, c.y, c.z);
-    this.worldUV(g); this.push(mat, g);
+    if (mat) { this.worldUV(g); this.push(mat, g); }
     this.physics.addStaticBox(c, new THREE.Vector3(width / 2, thick / 2, len / 2), q);
-    { const hw = width / 2 + 0.1; this.surface([Math.min(A.x, B.x) - hw, 0, Math.min(A.z, B.z) - hw], [Math.max(A.x, B.x) + hw, Math.max(A.y, B.y), Math.max(A.z, B.z) + hw], mat, Math.min(A.y, B.y)); }
+    if (mat) { const hw = width / 2 + 0.1; this.surface([Math.min(A.x, B.x) - hw, 0, Math.min(A.z, B.z) - hw], [Math.max(A.x, B.x) + hw, Math.max(A.y, B.y), Math.max(A.z, B.z) + hw], mat, Math.min(A.y, B.y)); }
 
     if (rails) for (const [sign, gap] of [[1, rails.pos], [-1, rails.neg]] as const) {
       const rl = len - gap; if (rl < 0.5) continue;
@@ -811,7 +811,7 @@ export class LevelBuilder {
   cell = 32;
   /** Keep door-adjacent static geometry in the adjoining zones on compartmentalized decks. */
   localDoorFrames = false;
-  private geometryBatches = new WeakMap<THREE.BufferGeometry, { batch: string; castShadow?: boolean }>();
+  private geometryBatches = new WeakMap<THREE.BufferGeometry, { batch?: string; castShadow?: boolean }>();
   /** materials a level asks for that the shared set may not have generated yet */
   materialNames() { return [...this.geos.keys(), ...this.pendants.flatMap((p) => p.parts.map(([m]) => m)), ...[...this.derived.values()].map((d) => d.base)]; }
 

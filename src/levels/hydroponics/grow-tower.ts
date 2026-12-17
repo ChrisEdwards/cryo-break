@@ -147,6 +147,20 @@ function icicle(width: number, length: number, lean: number, phase: number) {
   });
 }
 
+/** Frozen runoff at drip edges. Callers place these outside the swept routes and grips. */
+export function hallIceCluster(b: LevelBuilder, a: V3, end: V3, seed: number, depth: number) {
+  const random = plantRandom(seed);
+  const count = 4 + Math.floor(random() * 8);
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.3 + random() * 0.6) / count;
+    const [x, y, z] = a.map((v, k) => THREE.MathUtils.lerp(v, end[k], t)) as V3;
+    const fall = depth * (0.12 + 0.88 * random() ** 2);
+    const ice = shade(icicle(0.018 + fall * 0.075, fall, (random() - 0.5) * 0.15, i), (_x, py) =>
+      0.61 + Math.min(0.36, -py / fall * 0.36));
+    growGeo(b, ICE, ice.translate(x, y, z), x);
+  }
+}
+
 function dripLip(radius: number, a: number, arc: number, depth: number, phase: number) {
   const shape = lathe([[radius - 0.035, 0.18], [radius + 0.025, 0.12], [radius + 0.018, -0.06],
     [radius - 0.028, -depth]], 8, Math.PI / 2 - a - arc, arc);
@@ -282,6 +296,12 @@ export function finishedGrowTower(b: LevelBuilder, index: number, plantings: Fol
       const a = ((Math.round(frostFace / (TAU / 8)) * TAU / 8) - 0.13 + TAU) % TAU;
       add(ICE, shade(dripLip(1.785, a, 0.24, tint(0.69, 1.68) * stock.frost, wear),
         (_px, py) => 0.76 + Math.min(0.22, -py * 0.3)), 0, 0, y);
+    }
+    if (tier > 2 && (tier + index * 2) % 4 === 0) {
+      // Runoff down the side of the cage, inside the reach envelope of the harvest cleats.
+      const a = (frostFace + tier * 0.49) % TAU;
+      const sheet = dripLip(1.815, a, 0.44 + 0.09 * stock.frost, 1.77 + 0.6 * stock.frost, tier);
+      add(ICE, shade(sheet, (_px, py) => 0.73 + Math.min(0.23, -py * 0.20)), 0, 0, y);
     }
   }
 

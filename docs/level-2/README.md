@@ -29,7 +29,7 @@ Read this page, then only what your job needs.
 - **Not built:** the elevator scene, the freight lift line on the landing, the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
-**Tower Hall:** the [twelve grow towers and distant bay](rooms.md#twelve-tower-rollout) are dressed. The [finish brief](rooms.md#finish-brief) tracks the rest of the hall.
+**Tower Hall:** the [twelve grow towers and distant bay](rooms.md#twelve-tower-rollout) and the [architecture and surfaces](rooms.md#architecture-and-surfaces) are dressed. The [finish brief](rooms.md#finish-brief) tracks the remaining Light, Life, Sound and second-visit work.
 
 ## Open questions for Chris
 

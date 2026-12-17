@@ -1,3 +1,4 @@
+import type { FarmMat } from './recipes-farm';
 // Per-material procedural recipes. Pure CPU code (no three import) so it can be
 // run/benchmarked anywhere. Convention: 1 texture = 2 m x 2 m. Row index grows with v
 // (so "down" on a wall is decreasing row); streaks/drips run along rows.
@@ -8,7 +9,7 @@ import {
 
 import type { FoundryMat } from './recipes-foundry';
 import type { VaultMat } from './recipes-vault';
-export type MatName = FoundryMat | VaultMat
+export type MatName = FoundryMat | VaultMat | FarmMat
   | 'hull' | 'hullDark' | 'floor' | 'grate' | 'steel' | 'hazard' | 'tileWhite'
   | 'ice' | 'glass' | 'pipe' | 'robotArmor' | 'robotDark' | 'rubber' | 'concrete'
   | 'rubberTile' | 'lino' | 'deckPaint' | 'padded' | 'vent' | 'paintTeal' | 'paintCream'
@@ -689,7 +690,7 @@ function clinicalTextile(): PBRPixels {
   return finalize(s, 3);
 }
 
-export const RECIPES: Record<Exclude<MatName, FoundryMat | VaultMat>, () => PBRPixels> = {
+export const RECIPES: Record<Exclude<MatName, FoundryMat | VaultMat | FarmMat>, () => PBRPixels> = {
   hull: () => hull(false), hullDark: () => hull(true), floor, grate, steel, hazard, tileWhite,
   ice, glass, pipe, robotArmor, robotDark, rubber, concrete,
   rubberTile, lino, deckPaint, padded, vent,

@@ -47,11 +47,11 @@ export function buildTrolleyGate(g: Game) {
   indicator.position.set(-0.12, 1.12, LEAF_W - 0.27);
   gate.add(indicator);
   g.scene.add(gate);
-  g.tagZone(gate, gate.position);
   // The collider rides the leaf until it reaches its pocket, including during death and checkpoint recovery.
   const center = new THREE.Vector3(0, GATE_HEIGHT / 2, LEAF_W / 2), rotation = new THREE.Quaternion();
   const collider = g.physics.addStaticBox(center.clone().add(gate.position), new THREE.Vector3(GATE_DEPTH / 2, GATE_HEIGHT / 2, LEAF_W / 2));
   return {
+    root: gate,
     pose(open: number) {
       const angle = THREE.MathUtils.smootherstep(open, 0, 1) * Math.PI / 2;
       gate.rotation.y = angle;
@@ -83,6 +83,7 @@ function installSigns(g: Game) {
 
 export function quarantineBeats(g: Game) {
   const gate = buildTrolleyGate(g);
+  g.tagZone(gate.root, gate.root.position);
   const eel = makeInspectionEel(g);
   installSigns(g);
   const latch = new THREE.Vector3(...LEVER_POS);

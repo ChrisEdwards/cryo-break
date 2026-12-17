@@ -246,21 +246,41 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 | [TH3](../../reference-images/hydroponics/TH3.jpeg) | The return channel, with light and movement visible through the grating, frosted pipework and a clear ramp out. |
 | [TH4](../../reference-images/hydroponics/TH4.jpeg) | The last fight and its sightline toward the garden door. Keep room for attacks to read against the ice and mist. |
 | [TH5](../../reference-images/hydroponics/TH5.jpeg) | Build the tower from this construction study: center riser, socketed trays, open hoops, straight outer cage uprights and spokes. Tie the Harvester's rails and climb into the cage. Use TH2 for palette and glow. |
+| [TH6](../../reference-images/hydroponics/TH6.jpeg) | The sealed garden airlock, teal supply pipe and full sight gauge. |
+| [TH7](../../reference-images/hydroponics/TH7.jpeg) | Fitted grating, trussed edges, two rail heights and plated stair landings. |
 | [TH8](../../reference-images/hydroponics/TH8.jpeg) | Look up from the basin at the repeating trays, overhead bridge and lit vault. Follow the map and the dimensions above, including the 34 m roof, overhead harvest rails and basin ramps. |
 
 - [x] **Crops:** thousands of frozen plants, upright and green under clear glaze. The towers vary crop mixes, vine drops, ice and fixture brightness. The [foliage system](../building-blocks.md#foliage) supplies crop and vine batches. The distant bay uses simplified trays and crop silhouettes in the same palette.
-- [ ] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where water and cold air would leave it. Preserve walking and grip clearance.
-- [ ] **Deck and bridge:** grating, framed edges and fitted safety rails. Keep the openings, ramp landings and combat routes clear.
-- [ ] **The silver wall:** quilted insulation that catches the light as it curves away.
-- [ ] **The garden approach:** a readable amber-lit airlock, teal supply pipe and full sight gauge. Keep the garden out of view.
-- [ ] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
-- [ ] **The return channel:** sage metal access panels, cold pipe runs, drains and views up through grating.
-- [ ] **The basin:** tide marks, drain grilles, pipe mouths and a skin of ice.
+- [x] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where water and cold air would leave it. Preserve walking and grip clearance.
+- [x] **Deck and bridge:** grating, framed edges and fitted safety rails. Keep the openings, ramp landings and combat routes clear.
+- [x] **The silver wall:** quilted insulation that catches the light as it curves away.
+- [x] **The garden approach:** a readable amber-lit airlock, teal supply pipe and full sight gauge. Keep the garden out of view.
+- [x] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
+- [x] **The return channel:** sage metal access panels, cold pipe runs, drains and views up through grating.
+- [x] **The basin:** tide marks, drain grilles, pipe mouths and a skin of ice.
 - [ ] **Light:** shafts through the leaves, long reflections in ice, and fixtures you can see.
 - [ ] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
 - [ ] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
 - [ ] **The second visit:** climbing frost, floor fog, running water and the ice floor.
 - [ ] **Review:** capture TH1, TH2, TH3, TH4 and TH8 from the corresponding game cameras, with the return state active for TH4. Compare each side by side, list the gaps, fix them and repeat. Finish with both visits, the Harvester fight, the walk routes, typecheck, tests and [the render budget](todo.md#performance).
+
+#### Architecture and surfaces
+
+The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes. The east deck opening follows the stair to the last tread, which keeps the upper landing clear on off-centre approaches.
+
+The five reference pairs cover the reveal (TH1), the bridge (TH2), the return channel (TH3), the basin (TH8) and the airlock (TH6). The hall framing follows the map dimensions. The first reveal still has a darker vault than TH1. TH2 has the grated sightline and TH8 shows the ramp to the return channel. TH3 has a visible run of grating overhead and a clear way out. The TH6 airlock uses the existing east-side pipe position. The shafts and reflections from these references belong to the Light pass. TH4 belongs to the second-visit pass.
+
+| High-quality replay | Peak draw calls | Headroom to 300 |
+| --- | ---: | ---: |
+| East return fight before batching | 297 | 3 |
+| Same replay after culling the remote door trim and gate, before dressing | 266 | 34 |
+| Finished first and return visit camera sweep, 1,402 frames | 260 | 40 |
+| Finished east return fight with weapon fire | 287 | 13 |
+| Finished east deck with Scatter-Blaster and stacked Cryo-Breaks | 286 | 14 |
+
+The 1,531-frame encounter replay sweeps nine positions during Scatter-Blaster and Cryo-Break overlap. The entry, bridge and ice peaked at 198, 257 and 258 calls, respectively. The highest sampled triangle count was 1,090,697 against 1.5 million. All eighteen walk routes and the three iced ramps passed forward, backward, off-centre and strafing checks. The Harvester warned, dropped and lunged on entry. On the return it climbed nine grips from the ice to the rail, fell when frozen and scored a Cryo-Break. The shutter held through respawn and opened on clear.
+
+Run the routes with `npm run playtest -- hydroponics walk` and the [encounter replay](../../scripts/playtests/tower-hall.js) with `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`. The first visit plays through the nursery in the Hydroponics blockout. The return still uses `__cryo.emit('tower-hall-return')` from the deck. Audio, hands-on feel and live frame rate need a human pass.
 
 #### Pilot tower
 

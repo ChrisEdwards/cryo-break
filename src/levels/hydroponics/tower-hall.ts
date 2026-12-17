@@ -2,19 +2,18 @@ import * as THREE from 'three';
 import { hullMonitor } from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
 import type { FoliagePlanting } from '../../render/foliage';
-import { at, cyl, rod } from '../../render/models';
-import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip } from './grow-tower';
+import { at, rod } from '../../render/models';
+import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip, hallIceCluster } from './grow-tower';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
-  DECK, DRUM, EAST_RAMP, EAST_STAIR, GARDEN_Z, GRATES, HALL, HALL_ENTRY, HALL_FLOOR,
+  DECK, EAST_RAMP, EAST_STAIR, GRATES, HALL, HALL_FLOOR,
   SECRET, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
-
-const HULL = 'tower-shell', FLOOR = 'tower-floor', STEEL = 'tower-steel', SILVER = 'tower-silver';
-const DARK = 'tower-dark', JADE = 'tower-jade', WALK = 'tower-walk';
-const COLD = 0x9cf2cc, AMBER = 0xffba67;
+import { COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail } from './tower-structure';
+import { buildGardenApproach, buildSilverWall, finishVault } from './tower-architecture';
+import { finishBasin, finishChannel } from './tower-drainage';
 
 function outline(path: THREE.Path, points: Plan) {
   points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z));
@@ -32,40 +31,8 @@ export function hallSlab(points: Plan, y: number, depth: number, holes: Plan[] =
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y - depth, 0);
 }
 
-function beam(b: LevelBuilder, a: V3, end: V3, width: number, depth: number, material: string, solid = false) {
-  const start = new THREE.Vector3(...a), finish = new THREE.Vector3(...end);
-  const line = finish.clone().sub(start);
-  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(start, finish, new THREE.Vector3(0, 1, 0)));
-  const mid = start.addScaledVector(line, 0.5);
-  const geometry = new THREE.BoxGeometry(width, depth, line.length()).applyQuaternion(q).translate(mid.x, mid.y, mid.z);
-  b.geo(material, geometry);
-  if (solid) b.physics.addStaticBox(mid, new THREE.Vector3(width / 2, depth / 2, line.length() / 2), q);
-}
-
 const roof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
-
-function vault(b: LevelBuilder) {
-  // Each rib is one continuous arch from its springing at the north wall to the curved south wall.
-  for (const x of [65, 74, 84, 95, 106, 117, 128, 138]) {
-    const cuts = HALL.flatMap(([ax, az], i) => {
-      const [bx, bz] = HALL[(i + 1) % HALL.length];
-      return (ax > x) !== (bx > x) ? [THREE.MathUtils.lerp(az, bz, (x - ax) / (bx - ax))] : [];
-    });
-    const n = Math.min(...cuts), s = Math.max(...cuts);
-    const sections = 20;
-    const points: V3[] = Array.from({ length: sections + 1 }, (_, i) => {
-      const z = THREE.MathUtils.lerp(n, s, i / sections);
-      return [x, roof(x, z) - 0.42, z];
-    });
-    for (let i = 1; i < points.length; i++) {
-      beam(b, points[i - 1], points[i], 1.06, 1.15, STEEL);
-    }
-    for (const z of [n + 0.18, s - 0.18]) {
-      b.geo(DARK, new THREE.BoxGeometry(1.45, 9.5, 0.75).translate(x, roof(x, z) - 4.9, z));
-    }
-  }
-}
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -80,8 +47,8 @@ function passage(b: LevelBuilder) {
       { at: [60.03, hallMouth], w: 4, h: 3.18 },
     ],
   });
-  b.box([TOWER_X - 0.02, HALL_FLOOR - 0.4, TOWER_Z - 1.61], [53.25, TOWER_SILL, TOWER_Z + 1.61], WALK);
-  b.ramp([53.7, HALL_FLOOR, TOWER_Z], [53.25, TOWER_SILL, TOWER_Z], 3.22, WALK, 0.16, false, false);
+  b.box([TOWER_X - 0.02, HALL_FLOOR - 0.4, TOWER_Z - 1.61], [53.25, TOWER_SILL, TOWER_Z + 1.61], FLOOR);
+  b.ramp([53.7, HALL_FLOOR, TOWER_Z], [53.25, TOWER_SILL, TOWER_Z], 3.22, FLOOR, 0.16, false, false);
   for (const [x, z] of [[56.9, -87.4], [57.4, -98.2]]) {
     b.glow(new THREE.BoxGeometry(0.8, 0.04, 0.11).translate(x, HALL_FLOOR + 3.1, z), COLD, 0.95);
     b.lamp([x, HALL_FLOOR + 2.95, z], COLD, 6, 5);
@@ -100,7 +67,7 @@ function floorAndBasin(b: LevelBuilder) {
   b.solid(FLOOR, hallSlab(BASIN, BASIN_FLOOR, 0.54));
 
   for (const [a, end] of [WEST_RAMP, EAST_RAMP, CHANNEL_RAMP]) {
-    b.ramp(a, end, a === CHANNEL_RAMP[0] ? 4 : 3.5, WALK, 0.36, false);
+    b.ramp(a, end, a === CHANNEL_RAMP[0] ? 4 : 3.5, FLOOR, 0.36, false);
   }
 
   for (let i = 0; i < BASIN.length; i++) {
@@ -116,8 +83,8 @@ function floorAndBasin(b: LevelBuilder) {
   }
   const [x0, x1, x2, x3] = CHANNEL_X;
   b.box([x1, CHANNEL_FLOOR - 0.4, -123], [x2, CHANNEL_FLOOR, -119], FLOOR);
-  b.ramp([x1, CHANNEL_FLOOR, CHANNEL_Z], [x0, HALL_FLOOR, CHANNEL_Z], 4, WALK, 0.3, false);
-  b.ramp([x2, CHANNEL_FLOOR, CHANNEL_Z], [x3, HALL_FLOOR, CHANNEL_Z], 4, WALK, 0.3, false);
+  b.ramp([x1, CHANNEL_FLOOR, CHANNEL_Z], [x0, HALL_FLOOR, CHANNEL_Z], 4, FLOOR, 0.3, false);
+  b.ramp([x2, CHANNEL_FLOOR, CHANNEL_Z], [x3, HALL_FLOOR, CHANNEL_Z], 4, FLOOR, 0.3, false);
   for (const [a, end] of [[x0, 127.4], [130.6, x3]]) b.box([a, CHANNEL_FLOOR - 0.4, -123.18], [end, HALL_FLOOR - 0.395, -123], HULL);
   for (const [a, end] of [[x0, 89.5], [110.5, x3]]) b.box([a, CHANNEL_FLOOR - 0.4, -119], [end, HALL_FLOOR - 0.395, -118.85], HULL);
   b.box([127.4, CHANNEL_FLOOR - 0.35, -128], [130.6, CHANNEL_FLOOR, -122.98], FLOOR);
@@ -127,32 +94,20 @@ function floorAndBasin(b: LevelBuilder) {
   b.data.triggers.push({ id: 'secret_tower-channel', min: [127.4, CHANNEL_FLOOR, -128], max: [130.6, CHANNEL_FLOOR + 2.6, -125], once: true });
   b.data.pickups.push({ kind: 'cells', pos: [SECRET[0], SECRET[1] + 0.28, SECRET[2]], amount: 25 });
   for (const [a, end] of GRATES) {
-    for (let x = a + 0.075; x < end; x += 0.235) {
-      b.box([x - 0.06, HALL_FLOOR - 0.15, -123], [x + 0.06, HALL_FLOOR, -119], STEEL, false);
-    }
+    grateSpan(b, [a, HALL_FLOOR, -123], [end, HALL_FLOOR, -123],
+      [a, HALL_FLOOR, -119], [end, HALL_FLOOR, -119], false);
     b.physics_box([(a + end) / 2, HALL_FLOOR - 0.085, CHANNEL_Z], [(end - a) / 2, 0.085, 2]);
+    b.surface([a, HALL_FLOOR - 0.15, -123], [end, HALL_FLOOR, -119], 'grate');
   }
-  stairLandingRails(b);
+  for (const [a, end] of [[71.5, 86.8], [123.18, 137]]) {
+    guardrail(b, [a, HALL_FLOOR, CHANNEL_Z + 2.18], [end, HALL_FLOOR, CHANNEL_Z + 2.18], true);
+  }
+  finishChannel(b);
+  finishBasin(b);
   for (const [a, end] of [[91, 98], [102, 108.8]]) {
     const x = (a + end) / 2;
+    guardrail(b, [a, HALL_FLOOR, -94.43], [end, HALL_FLOOR, -94.43], true);
     hallGrowStrip(b, new THREE.BoxGeometry(end - a, 0.06, 0.09).translate(x, HALL_FLOOR - 0.13, -94.48), x, 0.72);
-  }
-}
-
-function stairLandingRails(b: LevelBuilder) {
-  // Guard the open channel behind each landing, with the grate crossings outside the rails.
-  const y = HALL_FLOOR, z = CHANNEL_Z + 2.18;
-  for (const [a, end] of [[71.5, 86.8], [123.18, 137]]) {
-    b.geo(SILVER, rod([a, y + 1.07, z], [end, y + 1.07, z], 0.045, 10));
-    b.geo(STEEL, rod([a, y + 0.52, z], [end, y + 0.52, z], 0.032, 8));
-    b.box([a, y + 0.03, z - 0.07], [end, y + 0.15, z - 0.02], STEEL, false);
-    const bays = Math.ceil((end - a) / 2.1);
-    for (let i = 0; i <= bays; i++) {
-      const x = THREE.MathUtils.lerp(a + 0.07, end - 0.07, i / bays);
-      b.box([x - 0.045, y + 0.041, z - 0.045], [x + 0.045, y + 1.04, z + 0.045], STEEL, false);
-      b.box([x - 0.09, y - 0.012, z - 0.13], [x + 0.09, y + 0.041, z + 0.13], DARK, false);
-    }
-    b.physics_box([(a + end) / 2, y + 0.55, z], [(end - a) / 2, 0.55, 0.05]);
   }
 }
 
@@ -164,70 +119,110 @@ function deck(b: LevelBuilder) {
     return [x - w * sign * dz / l, z + w * sign * dx / l];
   });
   const near = offsets(-1), far = offsets(1);
-  b.solid(WALK, hallSlab([...near, ...far.reverse()], TENDING_DECK, 0.65));
+  // The eastern stair cuts diagonally into the last deck bay. Leave its approach open
+  // until the last tread, where the player can walk straight onto the landing.
+  b.physics.addStaticTrimesh(hallSlab([...near.slice(0, -1), ...far.slice(0, -1).reverse()], TENDING_DECK, 0.65));
+  const deckPoint = ([x, z]: [number, number]): V3 => [x, TENDING_DECK, z];
+  for (let i = 1; i < near.length; i++) {
+    const a = deckPoint(near[i - 1]), end = deckPoint(near[i]);
+    const c = deckPoint(far[i - 1]), d = deckPoint(far[i]);
+    if (i === near.length - 1) eastDeckLanding(b, [near[i - 1], near[i], far[i], far[i - 1]]);
+    else grateSpan(b, a, end, c, d);
+    // Pick edges that have no stair, door, bridge or wall junction.
+    if (i === 3 || i === 6) guardrail(b, a, end);
+    if (i === 4 || i === 5 || i === 7) {
+      const left = new THREE.Vector3(...c), right = new THREE.Vector3(...d);
+      const start = i === 5 ? 0.33 : 0.08, stop = i === 4 ? 0.84 : 0.91;
+      guardrail(b, left.clone().lerp(right, start).toArray(), left.lerp(right, stop).toArray());
+    }
+  }
   for (const [a, end] of [WEST_STAIR, EAST_STAIR]) {
-    b.ramp(a, end, 3.8, WALK, 0.38, false, false);
+    b.ramp(a, end, 3.8, null, 0.38, false, false);
     // The flight uses a continuous collision plane. The treads tell the player they're running up steps.
     const [x, y, z] = a, dx = end[0] - x, dz = end[2] - z, steps = 24;
     const yaw = Math.atan2(dx, dz), run = Math.hypot(dx, dz);
     // The flush landing plate makes the turn space visible at the foot of the flight.
     const apron: Plan = [[-2.08, 0], [-2.08, -2.65], [-1.75, -2.98], [1.75, -2.98], [2.08, -2.65], [2.08, 0]]
       .map(([side, along]) => [x + (dz * side + dx * along) / run, z + (-dx * side + dz * along) / run]);
-    b.geo(WALK, hallSlab(apron, y + 0.012, 0.016));
+    b.geo(FLOOR, hallSlab(apron, y + 0.012, 0.016));
+    const treadDepth = run / steps;
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;
-      b.geo(STEEL, at(new THREE.BoxGeometry(3.8, 0.22, run / steps),
-        x + dx * t, y + (end[1] - y) * t - 0.10, z + dz * t, 0, yaw));
+      const position: V3 = [x + dx * t, y + (end[1] - y) * t - 0.099, z + dz * t];
+      box(b, STEEL, [3.82, 0.19, treadDepth + 0.017], position, 0.012, yaw);
+      box(b, FLOOR, [3.62, 0.024, treadDepth * 0.76], [position[0], position[1] + 0.101,
+        position[2]], 0, yaw);
+    }
+    for (const side of [-1.94, 1.94]) {
+      const sx = dz / run * side, sz = -dx / run * side;
+      const start: V3 = [x + sx, y, z + sz], finish: V3 = [end[0] + sx, end[1], end[2] + sz];
+      guardrail(b, start, finish);
+      beam(b, [start[0], start[1] - 0.27, start[2]], [finish[0], finish[1] - 0.27, finish[2]], 0.16, 0.41, SAGE);
+      beam(b, [start[0], start[1] - 0.36, start[2]], [finish[0], finish[1] - 0.36, finish[2]], 0.20, 0.10, STEEL);
     }
   }
 
-  b.box([139.62, TENDING_DECK - 0.64, -112.4], [143.83, TENDING_DECK, -107.6], WALK);
-  b.box([65.22, TENDING_DECK - 0.64, -92.1], [69.2, TENDING_DECK, -90.3], WALK);
+  b.box([139.62, TENDING_DECK - 0.64, -112.4], [143.83, TENDING_DECK, -107.6], FLOOR);
+  b.box([65.22, TENDING_DECK - 0.64, -92.1], [69.2, TENDING_DECK, -90.3], FLOOR);
   b.box([64.54, TENDING_DECK, -90.45], [69.9, TENDING_DECK + 3.55, -90.15], HULL);
   const left = BRIDGE_X - BRIDGE_WIDTH / 2, right = BRIDGE_X + BRIDGE_WIDTH / 2;
-  b.box([left, TENDING_DECK - 0.66, -134.2], [right, TENDING_DECK, -91], WALK);
-  b.solid(WALK, hallSlab([[left, -91.02], [right, -91.02], [105.2, -87.8], [105.2, -82.74],
+  const y = TENDING_DECK;
+  b.physics_box([BRIDGE_X, y - 0.33, -112.6], [BRIDGE_WIDTH / 2, 0.33, 21.6]);
+  b.surface([left, y - 0.66, -134.2], [right, y, -91], 'grate');
+  grateSpan(b, [left, y, -132.6], [left, y, -91.08], [right, y, -132.6], [right, y, -91.08]);
+  b.solid(FLOOR, hallSlab([[left, -91.02], [right, -91.02], [105.2, -87.8], [105.2, -82.74],
     [94.8, -82.74], [94.8, -87.8]], TENDING_DECK, 0.65));
   for (const x of [left, right]) {
-    b.box([x - 0.07, TENDING_DECK - 0.4, -131.7], [x + 0.07, TENDING_DECK + 0.17, -91.08], SILVER, false);
-    b.glow(new THREE.BoxGeometry(0.05, 0.035, 40.56).translate(x, TENDING_DECK + 0.18, -111.4), AMBER, 0.9);
+    guardrail(b, [x, y, -131.7], [x, y, -91.08], true);
+    const outer = x < BRIDGE_X ? 94.8 : 105.2;
+    guardrail(b, [x, y, -91.08], [outer, y, -87.75]);
+    guardrail(b, [outer, y, -87.75], [outer, y, -83.18]);
   }
+  box(b, FLOOR, [BRIDGE_WIDTH, 0.16, 1.62], [BRIDGE_X, y - 0.082, -133.40]);
+  box(b, FLOOR, [BRIDGE_WIDTH, 0.17, 0.24], [BRIDGE_X, y - 0.087, -91.07]);
   for (const [x, z] of [[98.2, -126], [101.8, -126], [64, -101.5], [139, -107], [73, -128.5], [125, -132]]) {
     b.glow(new THREE.BoxGeometry(1.5, 0.045, 0.16).translate(x, TENDING_DECK - 0.73, z), COLD, 1.5);
     b.lamp([x, TENDING_DECK - 0.95, z], COLD, 31, 13);
   }
 }
 
-function door(b: LevelBuilder, [x, y, z]: V3, axis: 'x' | 'z', color: number, lit = false) {
-  const w = lit ? 4.75 : 3.5, h = lit ? 4 : 3.05;
+function eastDeckLanding(b: LevelBuilder, bay: Plan) {
+  const [start, end] = EAST_STAIR;
+  const dx = end[0] - start[0], dz = end[2] - start[2], run = Math.hypot(dx, dz);
+  const advance = ([x, z]: [number, number]) => (dx * (x - end[0]) + dz * (z - end[2])) / run + 0.22;
+  const across = ([x, z]: [number, number]) => (dz * (x - end[0]) - dx * (z - end[2])) / run;
+  function clip(poly: Plan, distance: (p: [number, number]) => number): Plan {
+    return poly.flatMap((a, i) => {
+      const c = poly[(i + 1) % poly.length], da = distance(a), dc = distance(c);
+      if ((da < 0) === (dc < 0)) return da < 0 ? [] : [a];
+      const t = da / (da - dc);
+      const crossing: [number, number] = [THREE.MathUtils.lerp(a[0], c[0], t), THREE.MathUtils.lerp(a[1], c[1], t)];
+      return da < 0 ? [crossing] : [a, crossing];
+    });
+  }
+  const below = clip(bay, (p) => -advance(p));
+  const notched = [clip(bay, advance), clip(below, (p) => across(p) - 2.03), clip(below, (p) => -across(p) - 2.03)];
+  for (const polygon of notched) if (polygon.length >= 3) b.solid(FLOOR, hallSlab(polygon, TENDING_DECK, 0.24));
+}
+
+function door(b: LevelBuilder, [x, y, z]: V3, axis: 'x' | 'z', color: number) {
+  const w = 3.5, h = 3.05;
   const center: V3 = [x, y + h / 2, z];
-  b.doorFrame([x, y, z], axis, w, h, color, lit ? 5 : 1.3);
+  b.doorFrame([x, y, z], axis, w, h, color, 1.3);
   const size = axis === 'x' ? [w, h, 0.3] : [0.3, h, w];
-  b.geo(lit ? DARK : STEEL, new THREE.BoxGeometry(...size).translate(...center));
+  b.geo(STEEL, new THREE.BoxGeometry(...size).translate(...center));
   for (const sign of [-1, 1]) {
     const off = sign * w * 0.23;
     const dims = axis === 'x' ? [w * 0.44, h * 0.85, 0.39] : [0.39, h * 0.85, w * 0.44];
-    b.geo(lit ? JADE : DARK, new THREE.BoxGeometry(...dims).translate(x + (axis === 'x' ? off : 0), center[1], z + (axis === 'z' ? off : 0)));
+    b.geo(DARK, new THREE.BoxGeometry(...dims).translate(x + (axis === 'x' ? off : 0), center[1], z + (axis === 'z' ? off : 0)));
   }
 }
 
 function drumAndExits(b: LevelBuilder) {
-  for (let i = 1; i < DRUM.length; i++) {
-    const [x, z] = DRUM[i - 1], [x2, z2] = DRUM[i];
-    // Offset towards the hall, in front of the backing shell.
-    beam(b, [x, HALL_FLOOR + 10.6, z - 0.18], [x2, HALL_FLOOR + 10.6, z2 - 0.18], 0.49, 21.2, SILVER);
-  }
-  door(b, [100, TENDING_DECK, GARDEN_Z - 0.52], 'x', AMBER, true);
+  buildSilverWall(b);
+  buildGardenApproach(b);
   door(b, [143.28, TENDING_DECK, -110], 'z', COLD);
   door(b, [67, TENDING_DECK, -90.7], 'x', COLD);
-  b.lamp([100, TENDING_DECK + 4.1, GARDEN_Z - 2.35], AMBER, 210, 23);
-  b.lamp([100, TENDING_DECK + 1.9, GARDEN_Z - 3.5], 0xffce89, 43, 11);
-  b.geo(DARK, at(cyl(0.75, 20.2, 12), 108.4, HALL_FLOOR + 10.1, -84.55));
-  b.geo(JADE, at(cyl(0.15, 10.9, 8), 107.18, TENDING_DECK + 5.85, -85.1));
-  hallGrowStrip(b, new THREE.BoxGeometry(0.095, 10.25, 0.09).translate(107.18, TENDING_DECK + 5.65, -85.235), 107.18, 2.25);
-  for (const y of [HALL_FLOOR + 1, TENDING_DECK + 0.4, TENDING_DECK + 5, TENDING_DECK + 10.5]) {
-    b.geo(STEEL, at(cyl(0.86, 0.2, 12), 108.4, y, -84.55));
-  }
 }
 
 function towerHull(b: LevelBuilder, x: number, y: number, z: number, h: number) {
@@ -261,9 +256,8 @@ function bay(b: LevelBuilder) {
 
 export function buildTowerHall(b: LevelBuilder) {
   for (const [name, color, metalness, roughness] of [
-    [HULL, 0x25393a, 0.30, 0.8], [DARK, 0x0e191c, 0.32, 0.77], [FLOOR, 0x1b2b2f, 0.28, 0.83],
-    [JADE, 0x315450, 0.34, 0.7], [WALK, 0x334143, 0.4, 0.76], [STEEL, 0x536e70, 0.45, 0.66],
-    [SILVER, 0x93aba9, 0.44, 0.52],
+    [HULL, 0x394d48, 0.30, 0.8], [DARK, 0x172426, 0.32, 0.77],
+    [STEEL, 0x586c68, 0.45, 0.66], [SILVER, 0x9aafaa, 0.44, 0.52],
   ] as const) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
@@ -278,7 +272,7 @@ export function buildTowerHall(b: LevelBuilder) {
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
-    wall: HULL, floor: FLOOR, ceil: DARK, ceilAt: roof, noFloor: true, concave: true, conduit: false, res: 2.5,
+    wall: HULL, floor: FLOOR, ceil: 'farmDiffuser', ceilAt: roof, noFloor: true, concave: true, conduit: false, res: 2.5,
     open: [
       { at: [60, -99.4], w: 4, h: 3.17 },
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },
@@ -287,7 +281,7 @@ export function buildTowerHall(b: LevelBuilder) {
   floorAndBasin(b);
   deck(b);
   drumAndExits(b);
-  vault(b);
+  finishVault(b, roof);
   growTowerMaterials(b);
   bay(b);
   const sectors: { pos: V3; plantings: FoliagePlanting[] }[] = [83, 100, 117]
@@ -309,7 +303,11 @@ export function buildTowerHall(b: LevelBuilder) {
       if (height === 16 && ![1, 2, 3, 4, 7, 8].includes(i)) continue;
       for (const dx of [-2.42, 2.42]) for (const dz of [-2.42, 2.42]) {
         const anchor = 0.505;
-        b.geo(DARK, rod([x + dx * anchor, y + 0.85, z + dz * anchor], [x + dx, y + 0.08, z + dz], 0.075, 6));
+        const inner: V3 = [x + dx * anchor, y + 0.85, z + dz * anchor];
+        const outer: V3 = [x + dx * 0.72, y + 0.45, z + dz * 0.72];
+        b.geo(DARK, rod(inner, [x + dx, y + 0.08, z + dz], 0.075, 6));
+        if ((i + (dx === dz ? 1 : 0)) % 3 === 0) hallIceCluster(b,
+          [inner[0], inner[1] - 0.09, inner[2]], outer, 300 + i * 13 + height + dx * dz, 0.44);
       }
     }
   });

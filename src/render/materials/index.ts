@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
 import { FOUNDRY_RECIPES, FOUNDRY_MACRO, type FoundryPixels } from './recipes-foundry';
+import { FARM_RECIPES, type FarmMat } from './recipes-farm';
 import { VAULT_RECIPES, VAULT_MACRO } from './recipes-vault';
 import { frostify, FROST } from './frost';
 import { clearNoiseCache, releaseSurfPool } from './noise';
@@ -78,7 +79,7 @@ export function ensureMaterials(mats: Record<string, THREE.Material>, names: Ite
       const m = frostify(src, f === 'f' ? FROST.hall : FROST.cold); m.name = n;
       mats[n] = m; made.push(m); continue;
     }
-    if (n in RECIPES || n in FOUNDRY_RECIPES || n in VAULT_RECIPES) { const m = makeMaterial(n as MatName); mats[n] = m; made.push(m); }
+    if (n in RECIPES || n in FOUNDRY_RECIPES || n in VAULT_RECIPES || n in FARM_RECIPES) { const m = makeMaterial(n as MatName); mats[n] = m; made.push(m); }
   }
   if (made.length) { clearNoiseCache(); releaseSurfPool(); }
   return made;
@@ -86,10 +87,14 @@ export function ensureMaterials(mats: Record<string, THREE.Material>, names: Ite
 
 function makeMaterial(name: MatName): Mat {
   {
-    const px: FoundryPixels = name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : name in VAULT_RECIPES ? VAULT_RECIPES[name as keyof typeof VAULT_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
+    const px: FoundryPixels = name in FARM_RECIPES ? FARM_RECIPES[name as FarmMat]() : name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : name in VAULT_RECIPES ? VAULT_RECIPES[name as keyof typeof VAULT_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
     const map = makeTexture(px.albedo, px.size, true, aniso);
     const normalMap = makeTexture(px.normal, px.size, false, aniso);
     const orm = makeTexture(px.orm, px.size, false, aniso);
+    if (name in FARM_RECIPES) {
+      const repeat = name === 'farmFloor' ? 0.25 : 0.5;
+      for (const texture of [map, normalMap, orm]) texture.repeat.setScalar(repeat);
+    }
     const common = { map, normalMap, normalScale: new THREE.Vector2(1, 1), envMapIntensity: ENV };
     const pbr = { ...common, roughness: 1, metalness: 1, roughnessMap: orm, metalnessMap: orm, aoMap: orm, aoMapIntensity: 1 };
     let m: Mat;
