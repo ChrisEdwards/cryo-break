@@ -73,16 +73,31 @@ export function flickerLevel(kind: Flicker, t: number, seed: number): number {
 // ------------------------------------------------------------------------------------------------ volumetric beam
 const beamVert = /* glsl */ `
   varying float vAlong; varying vec3 vN; varying vec3 vView; varying vec3 vWorld;
+  #ifdef USE_INSTANCING
+    attribute float beamStrength;
+    varying vec4 vBeam;
+  #endif
   void main() {
     vAlong = -position.y / LEN + 0.5; // 0 at the lamp, 1 at the far end (cone is built tip-up, then flipped)
-    vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz;
-    vN = normalize(mat3(modelMatrix) * normal);
+    mat4 transform = modelMatrix;
+    vec3 n = normal;
+    #ifdef USE_INSTANCING
+      transform *= instanceMatrix;
+      mat3 basis = mat3(instanceMatrix);
+      n /= vec3(dot(basis[0],basis[0]), dot(basis[1],basis[1]), dot(basis[2],basis[2]));
+      vBeam = vec4(instanceColor, beamStrength);
+    #endif
+    vec4 wp = transform * vec4(position, 1.0); vWorld = wp.xyz;
+    vN = normalize(mat3(transform) * n);
     vView = normalize(cameraPosition - wp.xyz);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 const beamFrag = /* glsl */ `
   uniform vec3 color; uniform float strength; uniform float time;
   varying float vAlong; varying vec3 vN; varying vec3 vView; varying vec3 vWorld;
+  #ifdef BATCH
+    varying vec4 vBeam;
+  #endif
   float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
   float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
@@ -92,8 +107,11 @@ const beamFrag = /* glsl */ `
     float soft = pow(edge, 2.2);
     float fall = pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.06, vAlong);
     float dust = 0.75 + 0.5 * n3(vWorld * 1.3 + vec3(0.0, -time * 0.12, time * 0.05));
-    float a = soft * fall * dust * strength;
-    gl_FragColor = vec4(color * a, 1.0);
+    #ifdef BATCH
+      gl_FragColor = vec4(vBeam.rgb * (soft * fall * dust * vBeam.a), 1.0);
+    #else
+      gl_FragColor = vec4(color * (soft * fall * dust * strength), 1.0);
+    #endif
   }`;
 
 /** a soft additive light cone from `pos` along `dir` (unit), half-angle `angle`, length `len`. Fog-friendly fake volumetrics. */
@@ -113,6 +131,34 @@ export function buildBeam(pos: THREE.Vector3, dir: THREE.Vector3, angle: number,
   m.renderOrder = 5; m.frustumCulled = true;
   m.userData.base = strength;
   return m;
+}
+
+/** Steady fixtures with independent cone transforms, tints and brightness, drawn together. */
+export function buildBeamBatch(beams: { pos: THREE.Vector3; dir: THREE.Vector3; len: number;
+  angle: number; color: THREE.Color; strength: number }[]) {
+  const geometry = new THREE.CylinderGeometry(0.022, 1, 1, 20, 1, true);
+  geometry.setAttribute('beamStrength', new THREE.InstancedBufferAttribute(
+    new Float32Array(beams.map((beam) => beam.strength)), 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 } }, defines: { LEN: '1.0', BATCH: 1 },
+    vertexShader: beamVert, fragmentShader: beamFrag, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, beams.length);
+  const down = new THREE.Vector3(0, -1, 0), scale = new THREE.Vector3();
+  const direction = new THREE.Vector3(), center = new THREE.Vector3();
+  const turn = new THREE.Quaternion(), matrix = new THREE.Matrix4();
+  beams.forEach(({ pos, dir, len, angle, color }, i) => {
+    direction.copy(dir).normalize();
+    center.copy(pos).addScaledVector(direction, len / 2);
+    turn.setFromUnitVectors(down, direction);
+    const radius = Math.tan(angle) * len;
+    mesh.setMatrixAt(i, matrix.compose(center, turn, scale.set(radius, len, radius)));
+    mesh.setColorAt(i, color);
+  });
+  mesh.name = 'Grow light shafts';
+  mesh.renderOrder = 5;
+  return mesh;
 }
 
 /** slow-drifting dust motes that only show inside a beam: sells the air as having volume */

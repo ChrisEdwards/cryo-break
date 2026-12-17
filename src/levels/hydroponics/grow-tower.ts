@@ -1,22 +1,52 @@
 import * as THREE from 'three';
+import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { FoliagePlanting } from '../../render/foliage';
-import { HANGING_CROPS, PLANT_HEIGHT, plantRandom, type Species } from '../../render/foliage-species';
+import { HANGING_CROPS, PLANT_HEIGHT, plantRandom } from '../../render/foliage-species';
+import { buildBeamBatch } from '../../render/lighting';
 import { frostify } from '../../render/materials';
 import { at, cbox, cyl, lathe, warp } from '../../render/models';
 import { BASIN_FLOOR, BASIN_ICE, TOWERS, towerFoot } from './tower-layout';
 
-export const PILOT_TOWER = 7;
 const TAU = Math.PI * 2;
 const CAGE_R = 1.73, TRAY_PITCH = 2.2, PORTS = 16;
 const FRAME = 'tower-steel', BRACKET = 'tower-silver', GASKET = 'tower-dark';
 const TRAY = 'grow-tray', CORE = 'grow-diffuser', ICE = 'grow-clear-ice';
+const JADE_EMITTER = 'grow-jade-emitter', ROSE_EMITTER = 'grow-rose-emitter', BAY_CROPS = 'grow-bay-crops';
 const JADE = 0xc0ffe1, ROSE = 0xffa4be;
+const hardwareCell = (x: number) => x < 100 ? 'grow west' : 'grow east';
+const detailBatch = (i: number) => `grow tower detail ${i}`;
+const crop = { L: 'lettuce', R: 'romaine', S: 'seedlings', H: 'basil' } as const;
+type Crop = keyof typeof crop;
+
+const STOCK: { crops: string; vine: number; drop: number; frost: number; light: number; rose: number }[] = [
+  { crops: 'SSHRSS', vine: 1, drop: 0.68, frost: 1.18, light: 0.75, rose: 0.42 },
+  { crops: 'RRLRSH', vine: 0, drop: 1.08, frost: 0.86, light: 0.82, rose: 0.90 },
+  { crops: 'LLLLRH', vine: 3, drop: 1.15, frost: 0.72, light: 1.03, rose: 1.03 },
+  { crops: 'HHLLSS', vine: 2, drop: 0.94, frost: 1.04, light: 0.77, rose: 0.72 },
+  { crops: 'RHLRRL', vine: 0, drop: 1.21, frost: 0.89, light: 0.96, rose: 1.26 },
+  { crops: 'SHRSHS', vine: 1, drop: 0.71, frost: 1.25, light: 0.61, rose: 0.33 },
+  { crops: 'LLRLLS', vine: 2, drop: 0.88, frost: 0.95, light: 0.86, rose: 0.65 },
+  { crops: 'LRLRSL', vine: 3, drop: 1.14, frost: 1.05, light: 1.03, rose: 1.10 },
+  { crops: 'RRLHRR', vine: 0, drop: 1.27, frost: 0.93, light: 0.96, rose: 1.25 },
+  { crops: 'HLHLRS', vine: 1, drop: 1.02, frost: 1.16, light: 0.79, rose: 0.62 },
+  { crops: 'LHLRHL', vine: 3, drop: 1.19, frost: 1.22, light: 1.12, rose: 0.98 },
+  { crops: 'RRLSSR', vine: 2, drop: 0.91, frost: 0.82, light: 0.89, rose: 0.55 },
+];
+
+const tierLight = (stock: typeof STOCK[number], index: number, tier: number) =>
+  stock.light * (0.91 + 0.15 * Math.sin(index * 1.7 + tier * 1.45));
+
+function growGeo(b: LevelBuilder, material: string, geometry: THREE.BufferGeometry, x: number, batch = hardwareCell(x)) {
+  // The opaque cage and fittings already share the hall's structural steel. Don't split them again.
+  const sharedFrame = material === FRAME || material === BRACKET || material === GASKET;
+  b.geo(material, geometry, sharedFrame && batch === hardwareCell(x) ? undefined : { batch, castShadow: false });
+}
 
 export function growTowerMaterials(b: LevelBuilder) {
   b.derive(TRAY, 'steel', () => frostify(new THREE.MeshStandardMaterial({
-    color: 0xacb8b7, vertexColors: true, roughness: 0.59, metalness: 0.18,
-  }), { value: 0.29 }));
+    color: 0xc4cbc8, vertexColors: true, roughness: 0.53, metalness: 0.22,
+  }), { value: 0.34 }));
   b.derive(CORE, 'steel', () => {
     const material = new THREE.MeshStandardMaterial({
       color: 0x82a69a, vertexColors: true, emissive: 0x64c797, emissiveIntensity: 0.51,
@@ -33,24 +63,40 @@ export function growTowerMaterials(b: LevelBuilder) {
         vec3 p = vDiffuserPosition;
         float across = (p.x + p.z * 0.67);
         float streaks = sin(across * 45.0 + 2.2 * sin(across * 3.7) + 0.16 * sin(p.y * 4.5));
-        float mottle = sin(p.y * 12.0 + 1.5 * sin(across * 7.0)) * sin(p.y * 23.0 - across * 12.0);
+        float mottle = sin(p.y * 9.0 + 1.5 * sin(across * 7.0)) * sin(p.y * 16.0 - across * 12.0);
         float detail = 1.0 - smoothstep(0.5, 2.0, fwidth(across) * 45.0);
-        totalEmissiveRadiance *= vColor.rgb * (0.93 + 0.055 * streaks * detail + 0.06 * mottle);
+        totalEmissiveRadiance *= vColor.rgb * (0.87 + 0.074 * streaks * detail + 0.11 * mottle);
       `);
     };
     return material;
   });
   b.derive(ICE, 'ice', (ice) => {
     const m = ice.clone();
-    m.color.setHex(0xcdfff5);
+    m.color.setHex(0xd6f8f8);
+    m.emissive.setHex(0x243b40);
+    m.emissiveIntensity = 0.67;
     m.roughnessMap = null;
-    m.roughness = 0.29;
+    m.roughness = 0.24;
     m.normalScale.setScalar(0.27);
     m.transparent = true;
-    m.opacity = 0.65;
+    m.opacity = 0.72;
     m.depthWrite = false;
+    m.vertexColors = true;
     return m;
   });
+  for (const [key, emissive, intensity] of [[JADE_EMITTER, JADE, 1.15], [ROSE_EMITTER, ROSE, 1.6]] as const) {
+    b.derive(key, 'steel', () => {
+      const material = new THREE.MeshStandardMaterial({ color: 0x141e1b, vertexColors: true, emissive,
+        emissiveIntensity: intensity, roughness: 0.45 });
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;');
+      };
+      return material;
+    });
+  }
+  b.derive(BAY_CROPS, 'steel', () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide,
+    emissive: 0x18382a, emissiveIntensity: 0.58, roughness: 0.78 }));
 }
 
 function shade(g: THREE.BufferGeometry, sample: (x: number, y: number, z: number) => number) {
@@ -63,11 +109,16 @@ function shade(g: THREE.BufferGeometry, sample: (x: number, y: number, z: number
   return g;
 }
 
+/** A fixed hall fixture driven by the same jade material as the grow strips. */
+export function hallGrowStrip(b: LevelBuilder, geometry: THREE.BufferGeometry, x: number, intensity: number) {
+  growGeo(b, JADE_EMITTER, shade(geometry, () => intensity / 1.15), x);
+}
+
 /** The molded tray has true openings for removable net pots. The steep sides collect runoff over the ice lip. */
 function trayDeck(phase: number) {
   const deck = new THREE.Shape();
-  for (let i = 0; i < 40; i++) {
-    const a = i * TAU / 40;
+  for (let i = 0; i < 32; i++) {
+    const a = i * TAU / 32;
     const x = 1.677 * Math.cos(a), y = -1.677 * Math.sin(a);
     if (i === 0) deck.moveTo(x, y);
     else deck.lineTo(x, y);
@@ -82,12 +133,12 @@ function trayDeck(phase: number) {
     socket.absellipse(1.31 * Math.cos(a), -1.31 * Math.sin(a), 0.206, 0.192, 0, TAU, true, -a);
     deck.holes.push(socket);
   }
-  return new THREE.ShapeGeometry(deck, 5).rotateX(-Math.PI / 2);
+  return new THREE.ShapeGeometry(deck, 3).rotateX(-Math.PI / 2);
 }
 
 function icicle(width: number, length: number, lean: number, phase: number) {
   const ice = lathe([[0.001, -length], [width * 0.26, -length * 0.66], [width * 0.54, -length * 0.35],
-    [width * 0.74, -length * 0.15], [width, 0], [width * 0.7, 0.055]], 6);
+    [width * 0.74, -length * 0.15], [width, 0], [width * 0.7, 0.055]], 5);
   return warp(ice, (p) => {
     const t = Math.max(0, -p.y / length), a = Math.atan2(p.z, p.x);
     const fac = 1 + Math.sin(a * 3 + phase + t * 7) * 0.17;
@@ -98,7 +149,7 @@ function icicle(width: number, length: number, lean: number, phase: number) {
 
 function dripLip(radius: number, a: number, arc: number, depth: number, phase: number) {
   const shape = lathe([[radius - 0.035, 0.18], [radius + 0.025, 0.12], [radius + 0.018, -0.06],
-    [radius - 0.028, -depth]], 12, Math.PI / 2 - a - arc, arc);
+    [radius - 0.028, -depth]], 8, Math.PI / 2 - a - arc, arc);
   return warp(shape, (p) => {
     const t = (a + arc - Math.atan2(p.z, p.x) + TAU) % TAU / arc;
     const edge = Math.sin(Math.PI * THREE.MathUtils.clamp(t, 0, 1)) ** 0.54;
@@ -109,14 +160,18 @@ function dripLip(radius: number, a: number, arc: number, depth: number, phase: n
 /** Render-only tower. The arena still owns its hull collider, climb points and overhead rails. */
 export function finishedGrowTower(b: LevelBuilder, index: number, plantings: FoliagePlanting[]) {
   const [x, z, height] = TOWERS[index], foot = towerFoot(index);
+  const stock = STOCK[index], detail = detailBatch(index);
   const random = plantRandom(84709 + index * 7919);
   const polar = (r: number, a: number, y: number): V3 => [x + r * Math.cos(a), foot + y, z + r * Math.sin(a)];
   const add = (material: string, geometry: THREE.BufferGeometry, r = 0, a = 0, y = 0, yaw = -a) =>
-    b.geo(material, at(geometry, ...polar(r, a, y), 0, yaw));
+    growGeo(b, material, at(geometry, ...polar(r, a, y), 0, yaw), x);
+  const addDetail = (material: string, geometry: THREE.BufferGeometry, r: number, a: number, y: number) =>
+    growGeo(b, material, at(geometry, ...polar(r, a, y), 0, -a), x, detail);
   const tint = (lo: number, hi: number) => lo + random() * (hi - lo);
   const trayCount = Math.floor((height - 2.65) / TRAY_PITCH) + 1;
   const crown = height - 0.83, firstTray = 1.29;
   const vineClearance = 2.05 + (foot === BASIN_FLOOR ? BASIN_ICE - BASIN_FLOOR : 0);
+  const frostFace = (index * 2.3999632) % TAU;
 
   add(GASKET, lathe([[0, 0], [1.62, 0], [1.68, 0.14], [1.49, 0.28], [1.18, 0.42], [0.91, 0.77], [0, 0.77]], 32));
   add(FRAME, lathe([[1.42, 0.077], [1.66, 0.08], [1.69, 0.13], [1.64, 0.18], [1.46, 0.23]], 32));
@@ -128,11 +183,12 @@ export function finishedGrowTower(b: LevelBuilder, index: number, plantings: Fol
 
   const hoop = (y: number) => {
     add(FRAME, lathe([[1.65, -0.09], [1.76, -0.09], [1.79, -0.05], [1.79, 0.06], [1.76, 0.09],
-      [1.65, 0.09], [1.65, -0.09]], 48), 0, 0, y);
+      [1.65, 0.09], [1.65, -0.09]], 32), 0, 0, y);
     for (let j = 0; j < 8; j++) {
       const a = j * TAU / 8;
-      add(BRACKET, cbox(0.09, 0.24, 0.25, 0.02), CAGE_R + 0.04, a, y);
-      for (const dy of [-0.073, 0.073]) add(GASKET, cyl(0.028, 0.018, 6).rotateZ(Math.PI / 2), CAGE_R + 0.093, a, y + dy);
+      add(BRACKET, new THREE.BoxGeometry(0.09, 0.24, 0.25), CAGE_R + 0.04, a, y);
+      for (const dy of [-0.073, 0.073]) addDetail(FRAME, cyl(0.028, 0.018, 6).rotateZ(Math.PI / 2),
+        CAGE_R + 0.093, a, y + dy);
     }
   };
   hoop(0.54);
@@ -145,81 +201,181 @@ export function finishedGrowTower(b: LevelBuilder, index: number, plantings: Fol
     add(GASKET, cyl(0.059, 0.06, 6), 1.55, a, 0.2);
     add(FRAME, cyl(0.025, height - crown, 6), 0.44, a, (crown + height) / 2);
     // Under-crown grow strips are the only rose fixtures on the tower.
-    b.glow(at(cbox(0.075, 0.033, 0.44, 0.009), ...polar(1.38, a, crown - 0.09), 0, -a), ROSE, 1.45);
+    add(ROSE_EMITTER, shade(cbox(0.075, 0.033, 0.57, 0.009), () => stock.rose), 1.38, a, crown - 0.09);
   }
 
   for (let tier = 0; tier < trayCount; tier++) {
     const y = firstTray + tier * TRAY_PITCH;
     const phase = tier % 2 ? 0 : Math.PI / 16;
-    const variation = tint(-0.05, 0.07), wear = tint(0, TAU);
-    add(TRAY, shade(lathe([[0.78, 0.207], [0.78, -0.18], [0.87, -0.25], [1.28, -0.27],
-      [1.5, -0.21], [1.64, -0.096], [1.70, 0.005], [1.70, 0.139], [1.677, 0.207]], 40, Math.PI / 2),
-    (px, py, pz) => 0.69 + variation + 0.56 * py + 0.08 * Math.sin(Math.atan2(pz, px) * 8 + wear)), 0, 0, y);
+    const variation = tint(-0.06, 0.075), wear = tint(0, TAU), light = tierLight(stock, index, tier);
+    add(TRAY, shade(lathe([[0.78, 0.207], [0.78, -0.23], [0.87, -0.31], [1.28, -0.32],
+      [1.53, -0.255], [1.66, -0.13], [1.725, -0.046], [1.725, 0.132], [1.677, 0.207]], 32, Math.PI / 2),
+    (px, py, pz) => 0.78 + variation + 0.55 * py + 0.08 * Math.sin(Math.atan2(pz, px) * 8 + wear)), 0, 0, y);
     add(TRAY, shade(trayDeck(phase), () => 0.92 + variation), 0, 0, y + 0.207);
-    add(GASKET, lathe([[1.67, 0.067], [1.701, 0.067], [1.704, 0.085], [1.67, 0.085]], 48), 0, 0, y);
+    add(GASKET, lathe([[1.725, 0.006], [1.731, 0.013], [1.731, 0.054], [1.725, 0.063]], 32), 0, 0, y);
 
     // One pale jade backlit sleeve per bay. The bright top edge is close to the emitters.
     const span = tier === trayCount - 1 ? crown - y : TRAY_PITCH;
     const sleeveBottom = y + 0.13, sleeveTop = y + span - 0.28, sleeveHeight = sleeveTop - sleeveBottom;
     add(CORE, shade(lathe([[0.9, 0], [1.009, 0.045], [1.017, sleeveHeight * 0.41], [1.02, sleeveHeight * 0.75],
-      [1.015, sleeveHeight - 0.055], [0.95, sleeveHeight]], 24),
-    (px, py, pz) => 0.18 + 0.68 * (py / sleeveHeight) ** 1.5 + 0.04 * Math.cos(Math.atan2(pz, px) * 8 + wear)),
+      [1.015, sleeveHeight - 0.055], [0.95, sleeveHeight]], 16),
+    (px, py, pz) => light * (0.25 + 0.71 * (py / sleeveHeight) ** 1.5 + 0.04 * Math.cos(Math.atan2(pz, px) * 8 + wear))),
     0, 0, sleeveBottom);
     for (let j = 0; j < 8; j++) {
       const a = j * TAU / 8;
       add(FRAME, new THREE.BoxGeometry(0.045, sleeveHeight + 0.06, 0.055), 1.019, a, sleeveBottom + sleeveHeight / 2);
       add(FRAME, new THREE.BoxGeometry(0.41, 0.15, 0.075), 1.48, a, y - 0.19);
-      b.glow(at(cbox(0.088, 0.052, 0.63, 0.011), ...polar(1.19, a, y - 0.28), 0, -a), JADE, 0.83);
-      add(BRACKET, cyl(0.047, 0.025, 6).rotateZ(Math.PI / 2), 1.699, a, y - 0.015);
+      add(JADE_EMITTER, shade(lathe([[1.16, -0.019], [1.25, -0.028], [1.27, -0.007],
+        [1.27, 0.021]], 4, a - 0.30, 0.60), () => light), 0, 0, y - 0.316, 0);
+      addDetail(FRAME, cyl(0.047, 0.025, 6).rotateZ(Math.PI / 2), 1.726, a, y - 0.04);
     }
     if (tier % 3 === 1) hoop(y - 0.23);
 
     for (let j = 0; j < PORTS; j++) {
       const a = phase + j * TAU / PORTS;
-      add(FRAME, lathe([[0.174, -0.075], [0.207, -0.012], [0.207, 0.022],
-        [0.179, 0.028], [0.152, -0.075]], 10), 1.31, a, y + 0.207);
-      add(GASKET, cyl(0.165, 0.027, 8), 1.31, a, y + 0.169);
-      if (j === (index + tier * 7) % PORTS) continue;
-      const species: Species = tier % 4 === 0 && j % 3 === 0 ? 'seedlings' : (tier + j) % 2 === 0 ? 'lettuce' : 'romaine';
+      addDetail(FRAME, lathe([[0.174, -0.033], [0.210, -0.004], [0.209, 0.020],
+        [0.178, 0.026], [0.149, -0.033]], 8), 1.31, a, y + 0.207);
+      add(GASKET, new THREE.CircleGeometry(0.195, 8).rotateX(-Math.PI / 2), 1.31, a, y + 0.171);
+      if (j === (index + tier * 7) % PORTS && tier % 3 !== 2) continue;
+      const selected = stock.crops[(tier * 2 + Math.floor(j / 3)) % stock.crops.length] as Crop;
+      const species = crop[foot === BASIN_FLOOR && tier < 2 && j % 3 !== 1 ? (index % 2 ? 'L' : 'R') : selected];
       plantings.push({
-        species, pos: polar(1.31, a, y + 0.193), yaw: tint(0, TAU), seed: Math.floor(tint(0, 2 ** 32)),
-        height: species === 'seedlings' ? tint(0.19, 0.31) : species === 'lettuce' ? tint(0.50, 0.575) : tint(0.66, 0.81),
+        species, pos: polar(1.30, a, y + 0.193), yaw: tint(0, TAU), seed: Math.floor(tint(0, 2 ** 32)),
+        spread: 0.93, detailBatch: detail,
+        height: species === 'seedlings' ? tint(0.24, 0.35) : species === 'romaine' ? tint(0.69, 0.83) : tint(0.52, 0.63),
       });
     }
     if (y - vineClearance >= 0.85) {
       // Cascades straddle individual sockets; clumps alternate round the tower between shelves.
-      for (let j = 0; j < (tier % 3 === 0 ? 7 : 6); j++) {
-        const socket = (tier * 3 + index + Math.floor(j / 2) * 5) % PORTS + j % 2 * 0.51;
+      const count = stock.drop > 1 ? 8 + (tier + index) % 3 : 5 + (tier + index) % 3;
+      for (let j = 0; j < count; j++) {
+        const socket = (tier * 3 + index + Math.floor(j / 2) * 5) % PORTS + j % 2 * 0.56;
         const a = phase + socket * TAU / PORTS;
-        const species = HANGING_CROPS[(j + tier + index) % HANGING_CROPS.length];
+        const species = HANGING_CROPS[(stock.vine + (j % 4 === 2 ? 1 + tier % 3 : 0)) % HANGING_CROPS.length];
+        const height = Math.min(y - vineClearance, PLANT_HEIGHT[species] * stock.drop * tint(0.76, 1.11), 3.12);
         plantings.push({
-          species, pos: polar(1.34, a, y + 0.208), yaw: -a + tint(-0.10, 0.10),
-          height: Math.min(y - vineClearance, PLANT_HEIGHT[species] * tint(0.76, 1.06)), seed: Math.floor(tint(0, 2 ** 32)),
+          species, pos: polar(1.31, a, y + 0.208), yaw: -a + tint(-0.10, 0.10), height,
+          spread: Math.min(0.96, PLANT_HEIGHT[species] * 0.87 / height),
+          seed: Math.floor(tint(0, 2 ** 32)), detailBatch: detail,
         });
       }
     }
 
     for (let j = 0; j < (tier % 3 === 2 ? 4 : 3); j++) {
-      const a = j * TAU / 3.8 + tint(0.04, 0.92) + tier * 0.72;
-      const arc = tint(0.26, 0.68);
-      add(ICE, dripLip(1.697, a % TAU, arc, tint(0.1, 0.38), wear), 0, 0, y);
-      const n = Math.floor(tint(5, 11));
+      const a = frostFace + j * TAU / 3.8 + tint(0.04, 0.62) + tier * 0.19;
+      const face = j === 0 ? stock.frost : stock.frost * 0.75;
+      const arc = tint(0.28, 0.68) * face;
+      add(ICE, shade(dripLip(1.758, a % TAU, arc, tint(0.13, j === 0 && tier % 2 === 0 ? 0.80 : 0.43) * face, wear),
+        (_px, py) => 0.69 + Math.min(0.28, Math.abs(py) * 0.35)), 0, 0, y);
+      const n = Math.floor(tint(6, 9) * face);
       for (let k = 0; k < n; k++) {
         const a1 = a + arc * (k + random()) / n;
-        const fall = 0.16 + random() ** 2.8 * (tier ? 1.22 : 0.43);
+        const fall = 0.19 + random() ** 2.1 * (tier ? 1.29 : 0.44) * face;
         const width = Math.min(0.10, 0.025 + fall * tint(0.043, 0.071));
-        add(ICE, icicle(width, fall, tint(-0.062, 0.065), wear + k), tint(1.655, 1.71), a1, y + tint(0.056, 0.12));
+        const geometry = shade(icicle(width, fall, tint(-0.062, 0.065), wear + k), (_px, py) => 0.67 + Math.min(0.33, -py * 0.48));
+        const r = tint(1.69, 1.75), lip = y + tint(0.055, 0.12);
+        if (k % 3 === 1) addDetail(ICE, geometry, r, a1, lip);
+        else add(ICE, geometry, r, a1, lip);
       }
+    }
+    if (tier > 1 && (tier + index) % 3 !== 1) {
+      const a = ((Math.round(frostFace / (TAU / 8)) * TAU / 8) - 0.13 + TAU) % TAU;
+      add(ICE, shade(dripLip(1.785, a, 0.24, tint(0.69, 1.68) * stock.frost, wear),
+        (_px, py) => 0.76 + Math.min(0.22, -py * 0.3)), 0, 0, y);
     }
   }
 
-  // The rendering fills every shelf with emissive fixtures. A few real lights supply bounce on the hardware and crop faces.
-  b.lamp(polar(1.72, 0.63, crown - 0.17), 0xe0b4c4, 12, 9);
-  for (const y of [4.3, 12.7, 20.8]) {
+  b.lamp(polar(1.71, frostFace, crown - 0.19), ROSE, 26 * stock.rose, 11);
+  for (const y of [3.6, 10.2, 16.8, 23.4]) {
     if (y >= crown - 1.5) break;
-    b.lamp(polar(1.74, 0.49 + y * 0.08, y), JADE, 5.5, 7);
+    b.lamp(polar(1.63, frostFace + y * 0.23, y), JADE, 19 * stock.light, 9.5);
   }
-  b.lamp(polar(1.62, 0.54, crown - 0.86), JADE, 83, 20, {
-    spot: { dir: [0.13, -1, 0.09], angle: 0.52, len: 16, beam: 0.065 },
-  });
+}
+
+/** Bay towers are seen through glazing. Folded leaves keep their outline and green tone in less than one tray's detail. */
+export function distantGrowTower(b: LevelBuilder, [x, foot, z]: V3, height: number, seed: number) {
+  const random = plantRandom(seed);
+  const add = (material: string, geometry: THREE.BufferGeometry, y: number) =>
+    growGeo(b, material, geometry.translate(x, foot + y, z), x);
+  const crown = height - 0.58;
+  add(GASKET, cyl(0.63, height, 8), height / 2);
+  add(FRAME, lathe([[0, 0], [1.46, 0], [1.49, 0.12], [1.26, 0.48], [0.65, 0.66]], 12), 0);
+  add(TRAY, shade(lathe([[0.55, 0], [1.39, 0], [1.47, 0.13], [1.45, 0.30], [0.55, 0.30]], 12), () => 0.78), crown);
+  add(ROSE_EMITTER, shade(lathe([[1.28, -0.14], [1.39, -0.13], [1.39, -0.04]], 12), () => 0.52 + random() * 0.35), crown);
+  for (let k = 0; k < 4; k++) {
+    const a = k * TAU / 4 + 0.51;
+    add(FRAME, new THREE.BoxGeometry(0.079, crown, 0.083).translate(1.37 * Math.cos(a), 0, 1.37 * Math.sin(a)), crown / 2);
+  }
+  const positions: number[] = [], colors: number[] = [];
+  const leaf = (a: number, r: number, y: number, drop: number, spread: number) => {
+    const color = new THREE.Color(random() < 0.33 ? 0x547b61 : 0x344f38).multiplyScalar(0.74 + random() * 0.76);
+    const point = (angle: number, radius: number, height: number) => [radius * Math.cos(angle), height, radius * Math.sin(angle)];
+    const top = point(a, r - 0.09, y);
+    const left = point(a - spread, r, y + drop * 0.38), right = point(a + spread, r + 0.06, y + drop * 0.53);
+    const ridge = point(a + spread * 0.35, r + 0.16, y + drop * 0.57);
+    const tip = point(a + spread * 0.62, r + 0.06, y + drop);
+    positions.push(...top, ...left, ...ridge, ...top, ...ridge, ...right, ...ridge, ...left, ...tip, ...ridge, ...tip, ...right);
+    for (const value of [0.85, 0.93, 1.16, 0.85, 1.16, 0.61, 1.16, 0.93, 0.87, 1.16, 0.87, 0.61]) {
+      colors.push(color.r * value, color.g * value, color.b * value);
+    }
+  };
+  for (let y = 1.05; y < crown - 0.67; y += TRAY_PITCH) {
+    const span = Math.min(TRAY_PITCH, crown - y);
+    add(TRAY, shade(lathe([[0.72, 0.12], [0.94, -0.16], [1.29, -0.15], [1.47, 0.01],
+      [1.43, 0.13], [0.72, 0.12]], 12), () => 0.67 + random() * 0.19), y);
+    add(CORE, shade(lathe([[0.79, 0], [0.84, span - 0.50], [0.81, span - 0.37]], 10),
+      (_px, py) => 0.26 + 0.33 * py / span), y + 0.13);
+    add(JADE_EMITTER, shade(lathe([[0.88, -0.22], [1.13, -0.23], [1.17, -0.18]], 12), () => 0.48), y);
+    for (let j = 0; j < 13; j++) {
+      const a = TAU * (j + random() * 0.63) / 13;
+      leaf(a, 1.36, y + 0.16, 0.22 + random() * 0.36, 0.10 + random() * 0.14);
+      if (j % 4 !== 1 || y < 2.7) continue;
+      const hang = 3 + Math.floor(random() * 4);
+      for (let k = 0; k < hang; k++) leaf(a + (k % 2 ? 0.12 : -0.08), 1.52, y + 0.12 - k * 0.24, -0.34, 0.13);
+    }
+  }
+  const canopy = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  add(BAY_CROPS, canopy, 0);
+}
+
+export function growTowerEffects(g: Game) {
+  const shafts = buildBeamBatch(TOWERS.map(([x, z, height], i) => {
+    const a = i * 2.3999632;
+    return {
+      pos: new THREE.Vector3(x + 1.55 * Math.cos(a), towerFoot(i) + height - 1.28, z + 1.55 * Math.sin(a)),
+      dir: new THREE.Vector3(0.10 * Math.cos(a), -1, 0.10 * Math.sin(a)),
+      len: height * 0.75, angle: 0.26 + (i % 3) * 0.027, color: new THREE.Color(JADE).lerp(new THREE.Color(ROSE), i % 3 * 0.08),
+      strength: 0.12 * STOCK[i].light,
+    };
+  }));
+  g.scene.add(shafts);
+  g.tagZone(shafts, new THREE.Vector3(100, 21, -111));
+  const detail = TOWERS.map(([x, z, height], i) => ({
+    key: detailBatch(i), center: new THREE.Vector3(x, towerFoot(i) + height / 2, z),
+    halfHeight: height / 2, objects: [] as THREE.Object3D[], distance: 0,
+  }));
+  const byName = new Map(detail.map((tower) => [tower.key, tower]));
+  const batches: THREE.Object3D[] = [];
+  g.scene.traverse((o) => { if (byName.has(o.userData.batch)) batches.push(o); });
+  for (const o of batches) {
+    const gate = new THREE.Group();
+    o.parent!.add(gate);
+    gate.add(o);
+    byName.get(o.userData.batch)!.objects.push(gate);
+  }
+  return () => {
+    const eye = g.player.eye();
+    for (const tower of detail) {
+      const deltaY = Math.max(0, Math.abs(eye.y - tower.center.y) - tower.halfHeight);
+      // A small preference for already-visible detail avoids oscillating between equidistant towers.
+      tower.distance = Math.hypot(tower.center.x - eye.x, deltaY, tower.center.z - eye.z)
+        - (tower.objects[0]?.visible ? 0.7 : 0);
+    }
+    detail.sort((a, b) => a.distance - b.distance);
+    detail.forEach((tower, i) => {
+      for (const o of tower.objects) o.visible = i < 4 && tower.distance < 20;
+    });
+    shafts.material.uniforms.time.value = g.time.now;
+  };
 }

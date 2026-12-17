@@ -3,7 +3,7 @@ import { BLADES, type Blade } from './foliage-leaves';
 
 export const SPECIES = ['lettuce', 'tomato', 'bean', 'citrus', 'fig', 'wheat', 'rice', 'herbs', 'fern', 'moss', 'seedlings'] as const;
 export const HANGING_CROPS = ['hanging-bean', 'hanging-pea', 'hanging-cucumber', 'hanging-sweet-potato'] as const;
-export type Species = typeof SPECIES[number] | 'romaine' | typeof HANGING_CROPS[number];
+export type Species = typeof SPECIES[number] | 'romaine' | 'basil' | typeof HANGING_CROPS[number];
 export const hangs = (species: Species) => species.startsWith('hanging-');
 export type PlantPartKind = 'blade' | 'stem' | 'fruit';
 export interface PlantPart {
@@ -34,21 +34,23 @@ const step = (p: THREE.Vector3, azimuth: number, run: number, rise: number) =>
 
 export const PLANT_HEIGHT: Record<Species, number> = {
   lettuce: 0.44, romaine: 0.65, tomato: 2.15, bean: 2.25, citrus: 2.1, fig: 2.2,
-  wheat: 1.05, rice: 0.84, herbs: 0.55, fern: 0.94, moss: 0.13, seedlings: 0.16,
+  wheat: 1.05, rice: 0.84, herbs: 0.55, fern: 0.94, moss: 0.13, seedlings: 0.16, basil: 0.53,
   'hanging-bean': 2.6, 'hanging-pea': 1.9, 'hanging-cucumber': 2.3, 'hanging-sweet-potato': 2.9,
 };
 
 /** Hand-authored growth habits, generated from each plant's seed.
  * Parent links make it possible to break a twig and drop the leaves and fruit it supports. */
-export function growPlant(species: Species, seed: number, frozen: boolean, size: number, root: THREE.Vector3, yaw: number) {
+export function growPlant(species: Species, seed: number, frozen: boolean, size: number, root: THREE.Vector3, yaw: number,
+  spread = 1) {
   const random = plantRandom(seed), parts: PlantPart[] = [];
   const r = (lo: number, hi: number) => lo + random() * (hi - lo);
   const origin = v(0, 0, 0), axis = v(0, 1, 0);
+  const scale = v(size * spread, size, size * spread);
   const add = (kind: PlantPartKind, a: THREE.Vector3, b: THREE.Vector3, width: number, color: THREE.Color, parent: number, blade = 0, detail = false, roll = 0) => {
     const a1 = a.clone(), b1 = b.clone();
-    a1.multiplyScalar(size).applyAxisAngle(axis, yaw).add(root);
-    b1.multiplyScalar(size).applyAxisAngle(axis, yaw).add(root);
-    parts.push({ kind, a: a1, b: b1, width: width * size, color, blade, detail, parent, roll });
+    a1.multiply(scale).applyAxisAngle(axis, yaw).add(root);
+    b1.multiply(scale).applyAxisAngle(axis, yaw).add(root);
+    parts.push({ kind, a: a1, b: b1, width: width * scale.x, color, blade, detail, parent, roll });
     return parts.length - 1;
   };
   const stem = (a: THREE.Vector3, b: THREE.Vector3, width: number, parent: number, woody = false) =>
@@ -231,6 +233,18 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
           const hull = step(grain, theta, rice ? 0.045 : 0.026, rice ? -0.053 : 0.048);
           fruit(grain, hull, rice ? 0.018 : 0.024, rice ? 0xb0aa62 : 0xc3a971, spike, !rice || j % 2 === 1);
           if (!rice) leaf('grain', hull, step(hull, theta, 0.028, r(0.062, 0.11)), 0.005, spike, true);
+        }
+      }
+      break;
+    }
+    case 'basil': {
+      for (let i = 0; i < 4; i++) {
+        const azimuth = i * GOLDEN + r(-0.35, 0.35);
+        const base = step(origin, azimuth, r(0.10, 0.18), 0.14 + i * 0.08);
+        const stalk = stem(origin, base, 0.017, -1);
+        for (let j = 0; j < 3; j++) {
+          const a = azimuth + (j - 1) * 1.11;
+          leaf('herb', base, step(base, a, r(0.15, 0.29), r(0.02, 0.12)), r(0.12, 0.19), stalk, j === 1);
         }
       }
       break;

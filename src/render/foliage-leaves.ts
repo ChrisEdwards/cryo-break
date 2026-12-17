@@ -116,8 +116,9 @@ export function bladeAtlas() {
 }
 
 /** Cambered grid with rolled edges. Local +Y runs from the petiole to the tip. */
-export function bladeGeometry(narrow: boolean) {
-  const geometry = new THREE.PlaneGeometry(1, 1, narrow ? 2 : 4, narrow ? 4 : 6).translate(0, 0.5, 0);
+export function bladeGeometry(narrow: boolean, compact = false) {
+  const geometry = new THREE.PlaneGeometry(1, 1, compact ? 1 : narrow ? 2 : 4,
+    compact ? 1 : narrow ? 4 : 6).translate(0, 0.5, 0);
   const pos = geometry.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i);

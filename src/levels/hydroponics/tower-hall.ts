@@ -3,7 +3,7 @@ import { hullMonitor } from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
 import type { FoliagePlanting } from '../../render/foliage';
 import { at, cyl, rod } from '../../render/models';
-import { finishedGrowTower, growTowerMaterials, PILOT_TOWER } from './grow-tower';
+import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip } from './grow-tower';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
@@ -133,7 +133,8 @@ function floorAndBasin(b: LevelBuilder) {
     b.physics_box([(a + end) / 2, HALL_FLOOR - 0.085, CHANNEL_Z], [(end - a) / 2, 0.085, 2]);
   }
   for (const [a, end] of [[91, 98], [102, 108.8]]) {
-    b.glow(new THREE.BoxGeometry(end - a, 0.06, 0.09).translate((a + end) / 2, HALL_FLOOR - 0.13, -94.48), COLD, 0.72);
+    const x = (a + end) / 2;
+    hallGrowStrip(b, new THREE.BoxGeometry(end - a, 0.06, 0.09).translate(x, HALL_FLOOR - 0.13, -94.48), x, 0.72);
   }
 }
 
@@ -201,7 +202,7 @@ function drumAndExits(b: LevelBuilder) {
   b.lamp([100, TENDING_DECK + 1.9, GARDEN_Z - 3.5], 0xffce89, 43, 11);
   b.geo(DARK, at(cyl(0.75, 20.2, 12), 108.4, HALL_FLOOR + 10.1, -84.55));
   b.geo(JADE, at(cyl(0.15, 10.9, 8), 107.18, TENDING_DECK + 5.85, -85.1));
-  b.glow(new THREE.BoxGeometry(0.095, 10.25, 0.09).translate(107.18, TENDING_DECK + 5.65, -85.235), COLD, 2.25);
+  hallGrowStrip(b, new THREE.BoxGeometry(0.095, 10.25, 0.09).translate(107.18, TENDING_DECK + 5.65, -85.235), 107.18, 2.25);
   for (const y of [HALL_FLOOR + 1, TENDING_DECK + 0.4, TENDING_DECK + 5, TENDING_DECK + 10.5]) {
     b.geo(STEEL, at(cyl(0.86, 0.2, 12), 108.4, y, -84.55));
   }
@@ -214,30 +215,6 @@ function towerHull(b: LevelBuilder, x: number, y: number, z: number, h: number) 
   }).flat()));
 }
 
-function blockoutTower(b: LevelBuilder, x: number, y: number, z: number, h: number, distant = false) {
-  const radius = distant ? 1.43 : 1.75;
-  b.geo(JADE, at(cyl(radius * 0.68, h * 0.91, 8, radius * 0.93), x, y + h * 0.455, z));
-  b.geo(STEEL, at(cyl(radius * 0.66, h * 0.09, 8, radius * 0.79), x, y + h * 0.955, z));
-  b.geo(DARK, at(cyl(radius, 0.71, 8, radius * 0.8), x, y + 0.35, z));
-  if (!distant) {
-    for (const sign of [-1, 1]) for (const zSign of [-1, 1]) {
-      b.geo(STEEL, new THREE.BoxGeometry(0.18, h * 0.91, 0.18).translate(x + sign * 1.02, y + h * 0.47, z + zSign * 1.02));
-    }
-  }
-  for (let oy = 2; oy < h - 0.8; oy += distant ? 3.8 : 2.65) {
-    b.geo(STEEL, at(cyl(radius, 0.2, 8, radius * 0.92), x, y + oy, z));
-  }
-  for (const oz of [-1, 1]) {
-    b.glow(new THREE.BoxGeometry(1.1, 0.26, 0.24).translate(x, y + h - 0.75, z + oz * radius * 0.61), COLD, distant ? 1.4 : 2.35);
-  }
-  if (!distant) {
-    // A low-cost shaft makes the crown light read as overhead, even when the tower hides its panel.
-    b.lamp([x + 0.3, y + h - 1.25, z + 1.6], COLD, 148, 27, {
-      spot: { dir: [0.11, -1, 0.13], angle: 0.57, len: 20, beam: 0.12 },
-    });
-  }
-}
-
 function bay(b: LevelBuilder) {
   const plan: Plan = [[76, -139], [78, -152], [118, -152], [121, -139]];
   b.shell(plan, HALL_FLOOR - 2, {
@@ -245,7 +222,7 @@ function bay(b: LevelBuilder) {
     open: [{ at: [98, -139], w: 43.8, h: 24.5, y0: 6 }],
   });
   for (const [row, z] of [-143, -149].entries()) for (let i = 0; i < 5; i++) {
-    blockoutTower(b, 81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z, 14 + ((i * 3 + row * 4) % 9), true);
+    distantGrowTower(b, [81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z], 14 + ((i * 3 + row * 4) % 9), 8123 + row * 41 + i * 17);
   }
   const glass = b.derive('tower-partition', 'steel', () => new THREE.MeshStandardMaterial({
     color: 0xa0dbd0, transparent: true, opacity: 0.13, roughness: 0.2, metalness: 0.3, depthWrite: false,
@@ -254,9 +231,9 @@ function bay(b: LevelBuilder) {
   for (let x = 76.1; x <= 120; x += 5.48) {
     b.box([x - 0.15, HALL_FLOOR + 4, -139.22], [x + 0.15, HALL_FLOOR + 26.2, -138.82], STEEL, false);
   }
-  b.glow(new THREE.BoxGeometry(41.5, 0.15, 0.09).translate(98, HALL_FLOOR + 22.6, -142), COLD, 1.65);
+  hallGrowStrip(b, new THREE.BoxGeometry(41.5, 0.15, 0.09).translate(98, HALL_FLOOR + 22.6, -142), 98, 1.65);
   b.lamp([96, HALL_FLOOR + 20, -145], COLD, 160, 31);
-  b.glow(new THREE.BoxGeometry(37.5, 0.17, 0.14).translate(99, HALL_FLOOR + 7.5, -151.6), COLD, 1.1);
+  hallGrowStrip(b, new THREE.BoxGeometry(37.5, 0.17, 0.14).translate(99, HALL_FLOOR + 7.5, -151.6), 99, 1.1);
   b.lamp([106, HALL_FLOOR + 8, -151.4], COLD, 135, 27);
 }
 
@@ -275,7 +252,7 @@ export function buildTowerHall(b: LevelBuilder) {
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, roof(100, -111) + 0.2, -82],
     checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER],
-    reverb: 'vault', fog: 0x1c3334, fogDensity: 0.012, sky: 0xb5d9cc, ground: 0x354849, exposure: 1.16, amb: 0.77, cold: 1,
+    reverb: 'vault', fog: 0x263b3d, fogDensity: 0.012, sky: 0xc4ddd3, ground: 0x42565a, exposure: 1.25, amb: 0.92, cold: 1,
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
@@ -289,17 +266,17 @@ export function buildTowerHall(b: LevelBuilder) {
   deck(b);
   drumAndExits(b);
   vault(b);
-  bay(b);
   growTowerMaterials(b);
-  const cropPlantings: FoliagePlanting[] = [];
+  bay(b);
+  const sectors: { pos: V3; plantings: FoliagePlanting[] }[] = [83, 100, 117]
+    .map((x) => ({ pos: [x, HALL_FLOOR, -116], plantings: [] }));
   TOWERS.forEach(([x, z, h], i) => {
     const foot = towerFoot(i);
     towerHull(b, x, foot, z, h);
-    if (i === PILOT_TOWER) finishedGrowTower(b, i, cropPlantings);
-    else blockoutTower(b, x, foot, z, h);
+    const sector = foot === BASIN_FLOOR ? 1 : x < 100 ? 0 : 2;
+    finishedGrowTower(b, i, sectors[sector].plantings);
   });
-  const [pilotX, pilotZ] = TOWERS[PILOT_TOWER];
-  b.foliage({ pos: [pilotX, HALL_FLOOR, pilotZ], frozen: true, plantings: cropPlantings });
+  for (const sector of sectors) b.foliage({ ...sector, frozen: true, compact: true });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];
     beam(b, from, to, 0.12, 0.11, STEEL);
@@ -309,7 +286,7 @@ export function buildTowerHall(b: LevelBuilder) {
       const y = HALL_FLOOR + height;
       if (height === 16 && ![1, 2, 3, 4, 7, 8].includes(i)) continue;
       for (const dx of [-2.42, 2.42]) for (const dz of [-2.42, 2.42]) {
-        const anchor = i === PILOT_TOWER ? 0.505 : 0.42;
+        const anchor = 0.505;
         b.geo(DARK, rod([x + dx * anchor, y + 0.85, z + dz * anchor], [x + dx, y + 0.08, z + dz], 0.075, 6));
       }
     }
@@ -319,14 +296,14 @@ export function buildTowerHall(b: LevelBuilder) {
   }
   for (const [x, z] of [[90, -129], [108, -127], [117, -111], [85, -112]]) {
     b.waterFlow({ kind: 'mist', from: [x - 7, HALL_FLOOR + 22.3, z], to: [x + 7, HALL_FLOOR + 24, z - 4],
-      width: 6.5, tint: 0x96c6b7, opacity: 0.28 });
+      width: 6.8, tint: 0xb3cfcd, opacity: 0.39, mistBatch: 'Tower crown mist' });
   }
   for (const z of [-114, -105, -98]) {
     b.waterFlow({ kind: 'mist', from: [90, BASIN_FLOOR + 0.55, z], to: [110, BASIN_FLOOR + 1.12, z + 1],
-      width: 3.2, tint: 0x9ac7c3, opacity: 0.5 });
+      width: 3.2, tint: 0x9ac7c3, opacity: 0.5, mistBatch: 'Basin mist' });
   }
   for (const [x, y, z] of [[95, BASIN_FLOOR + 3.75, -118.86], [107.5, BASIN_FLOOR + 3.9, -94.67]]) {
-    b.glow(new THREE.BoxGeometry(1.2, 0.12, 0.08).translate(x, y, z), COLD, 1.5);
+    hallGrowStrip(b, new THREE.BoxGeometry(1.2, 0.12, 0.08).translate(x, y, z), x, 1.5);
     b.lamp([x, y, z + (z < -100 ? 0.22 : -0.22)], COLD, 44, 19);
   }
   hullMonitor(b, 60.55, HALL_FLOOR + 1.65, -102.55, Math.PI / 2, 0.94, 'DECK 3');

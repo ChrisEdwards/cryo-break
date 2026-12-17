@@ -30,6 +30,10 @@ export interface FoliagePlanting {
   height: number;
   yaw: number;
   seed: number;
+  /** Horizontal growth relative to height, useful when hanging above service clearance. */
+  spread?: number;
+  /** An optional independently culled detail batch; all base blades still share the sector buffer. */
+  detailBatch?: string;
 }
 
 export interface FoliageClusterDef extends FoliageClimate {
@@ -37,6 +41,8 @@ export interface FoliageClusterDef extends FoliageClimate {
   pos: V3;
   /** Explicit plant positions, sharing batches for all trays in this cluster. */
   plantings: FoliagePlanting[];
+  /** Lightweight leaf and stem geometry for canopies drawn across a large space. */
+  compact?: boolean;
 }
 
 export type FoliageDef = FoliageBedDef | FoliageClusterDef;
@@ -60,6 +66,7 @@ interface Part extends PlantPart { batch?: Batch; normal?: THREE.Vector3; slot: 
 interface Plant {
   root: THREE.Vector3; bounds: THREE.Box3; parts: Part[];
   span: number; phase: number; bend: THREE.Vector2;
+  detailBatch?: string;
 }
 interface Bed {
   root: THREE.Group; def: FoliageDef; plants: Plant[]; batches: Batch[]; bounds: THREE.Box3; wind: THREE.Vector2;
@@ -217,6 +224,8 @@ export class Foliage {
       narrowBlade: bladeGeometry(true),
       stem: new THREE.CylinderGeometry(0.43, 0.56, 1, 7, 1).translate(0, 0.5, 0),
       clusterStem: new THREE.CylinderGeometry(0.43, 0.56, 1, 4, 1, true).translate(0, 0.5, 0),
+      compactBlade: bladeGeometry(true, true),
+      compactStem: new THREE.CylinderGeometry(0.43, 0.56, 1, 3, 1, true).translate(0, 0.5, 0),
     };
     const fruits = new Map<Species, THREE.BufferGeometry>();
     for (const kind of KINDS) patchMaterial(materials[kind], kind, this.clock);
@@ -228,24 +237,45 @@ export class Foliage {
     this.beds = defs.map((def, index) => {
       const bed = this.plantBed(def, index);
       const cluster = 'plantings' in def;
+      const compact = cluster && def.compact;
       const narrow = cluster || ['wheat', 'rice', 'moss', 'fern'].includes(def.species);
       const fruitSpecies = cluster ? 'tomato' : def.species;
       if (!fruits.has(fruitSpecies)) fruits.set(fruitSpecies, fruitGeometry(fruitSpecies));
       const sources = {
-        blade: narrow ? geometries.narrowBlade : geometries.wideBlade,
-        stem: cluster ? geometries.clusterStem : geometries.stem,
+        blade: compact ? geometries.compactBlade : narrow ? geometries.narrowBlade : geometries.wideBlade,
+        stem: compact ? geometries.compactStem : cluster ? geometries.clusterStem : geometries.stem,
         fruit: fruits.get(fruitSpecies)!,
       };
-      for (const kind of KINDS) for (const detail of [false, true]) {
-        const batch = this.batch(bed, sources[kind], materials[kind], kind, detail);
-        if (!batch) continue;
-        if (kind !== 'fruit' && def.shadows && !detail) {
-          batch.mesh.castShadow = true;
-          batch.mesh.customDepthMaterial = depth[kind];
-          if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
+      const detailGroups = new Map<string | undefined, Plant[]>();
+      for (const plant of bed.plants) {
+        const group = detailGroups.get(plant.detailBatch);
+        if (group) group.push(plant);
+        else detailGroups.set(plant.detailBatch, [plant]);
+      }
+      for (const kind of KINDS) {
+        const base = this.batch(bed, bed.plants, sources[kind], materials[kind], kind, false);
+        if (base) {
+          if (kind !== 'fruit' && def.shadows) {
+            base.mesh.castShadow = true;
+            base.mesh.customDepthMaterial = depth[kind];
+            if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
+          }
+          bed.batches.push(base);
+          bed.root.add(base.mesh);
         }
-        bed.batches.push(batch);
-        bed.root.add(batch.mesh);
+        for (const [name, plants] of detailGroups) {
+          const source = compact && kind === 'blade' ? geometries.narrowBlade : sources[kind];
+          const batch = this.batch(bed, plants, source, materials[kind], kind, true);
+          if (!batch) continue;
+          bed.batches.push(batch);
+          if (name === undefined) bed.root.add(batch.mesh);
+          else {
+            const detail = new THREE.Group();
+            detail.userData.batch = name;
+            detail.add(batch.mesh);
+            bed.root.add(detail);
+          }
+        }
       }
       scene.add(bed.root);
       tag(bed.root, new THREE.Vector3(...def.pos));
@@ -303,7 +333,7 @@ export class Foliage {
     for (const planting of plantings) {
       const { species, pos, height, yaw, seed } = planting;
       const at = new THREE.Vector3(...pos), size = height / PLANT_HEIGHT[species];
-      const parts = growPlant(species, seed, !!def.frozen, size, at, yaw)
+      const parts = growPlant(species, seed, !!def.frozen, size, at, yaw, planting.spread)
         .map((p) => ({ ...p, slot: -1, cut: false }));
       const pb = new THREE.Box3();
       let widthMax = 0;
@@ -313,14 +343,15 @@ export class Foliage {
       }
       pb.expandByScalar(widthMax * 0.6); bounds.union(pb);
       const phase = 'phase' in planting ? Number(planting.phase) : plantRandom(seed)() * 8;
-      plants.push({ root: at, bounds: pb, parts, span: hangs(species) ? -height : height, phase, bend: new THREE.Vector2() });
+      plants.push({ root: at, bounds: pb, parts, span: hangs(species) ? -height : height, phase,
+        bend: new THREE.Vector2(), detailBatch: planting.detailBatch });
     }
     return { root, def, plants, bounds, batches: [], wind };
   }
 
-  private batch(bed: Bed, source: THREE.BufferGeometry, material: THREE.Material, kind: PlantPartKind, detail: boolean): Batch | undefined {
+  private batch(bed: Bed, plants: Plant[], source: THREE.BufferGeometry, material: THREE.Material, kind: PlantPartKind, detail: boolean): Batch | undefined {
     const fineStem = kind === 'stem' && 'plantings' in bed.def;
-    const parts = bed.plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail
+    const parts = plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail
       && (!fineStem || p.width >= 0.014 || p.a.distanceToSquared(p.b) >= 0.011)).map((part) => ({ plant, part })));
     if (parts.length === 0) return;
     const geo = source.clone(), n = parts.length;

@@ -193,6 +193,13 @@ export const waterFlowVertex = /* glsl */ `
   uniform vec3 uEnd;
   varying vec2 vUv;
   varying float vAlpha;
+  #ifdef MIST_BATCH
+    attribute vec3 mistEnd;
+    attribute vec4 mistTint;
+    attribute vec2 mistStyle;
+    varying vec4 vMistTint;
+    varying float vMistPhase;
+  #endif
   #include <fog_pars_vertex>
   void main() {
     vUv = uv;
@@ -201,11 +208,20 @@ export const waterFlowVertex = /* glsl */ `
     vAlpha = 1.;
   #ifdef MIST
     float seed = position.x;
-    float age = fract((uTime + uPhase) / (3.6 + seed * 1.3) + seed);
+    #ifdef MIST_BATCH
+      vec3 end = mistEnd;
+      float phase = mistStyle.x, width = mistStyle.y;
+      vMistTint = mistTint;
+      vMistPhase = phase;
+    #else
+      vec3 end = uEnd;
+      float phase = uPhase, width = uWidth;
+    #endif
+    float age = fract((uTime + phase) / (3.6 + seed * 1.3) + seed);
     vec3 drift = vec3(sin(seed*52.7)*.42, .28 + cos(seed*22.)*.19, cos(seed*31.9)*.42);
-    center = uEnd * age + drift * age;
+    center = end * age + drift * age;
     float roll = seed*13. + age*.4, c = cos(roll), s = sin(roll);
-    offset = (mat2(c,s,-s,c) * ((uv-.5) * vec2(1.6,.72))) * uWidth * (.50 + age*1.2);
+    offset = (mat2(c,s,-s,c) * ((uv-.5) * vec2(1.6,.72))) * width * (.50 + age*1.2);
     vAlpha = smoothstep(0., .26, age) * (1.-smoothstep(.46,1.,age)) * (.56+seed*.44);
   #elif defined(TRICKLE)
     float t = uv.y;
@@ -219,6 +235,9 @@ export const waterFlowVertex = /* glsl */ `
     offset = (uv-.5) * uWidth * vec2(.8, 1.+2.1*fall);
     vAlpha = (1.-step(uFlight,phase)) * smoothstep(0.,.14,fall);
   #endif
+    #ifdef MIST_BATCH
+      center = (instanceMatrix * vec4(center, 1.)).xyz;
+    #endif
     vec4 mvPosition = modelViewMatrix * vec4(center,1.);
     mvPosition.xy += offset;
     vAlpha *= smoothstep(.16,.58,-mvPosition.z);
@@ -232,15 +251,25 @@ export const waterFlowFragment = /* glsl */ `
   uniform vec3 uTint;
   varying vec2 vUv;
   varying float vAlpha;
+  #ifdef MIST_BATCH
+    varying vec4 vMistTint;
+    varying float vMistPhase;
+  #endif
   #include <fog_pars_fragment>
   ${noise}
   void main() {
     vec2 xy = vUv*2.-1.;
     float alpha;
-    vec3 color = uTint;
+    #ifdef MIST_BATCH
+      vec3 color = vMistTint.rgb;
+      float phase = vMistPhase, opacity = vMistTint.a;
+    #else
+      vec3 color = uTint;
+      float phase = uPhase, opacity = uOpacity;
+    #endif
   #ifdef MIST
     float shape = max(0., 1.-dot(xy,xy));
-    float wisps = clouds(vUv*vec2(4.,3.) + vec2(uTime*.25 + uPhase, -uTime*.15));
+    float wisps = clouds(vUv*vec2(4.,3.) + vec2(uTime*.25 + phase, -uTime*.15));
     alpha = shape*shape * smoothstep(.19,.83,wisps) * .24;
   #elif defined(TRICKLE)
     float stream = 1.-smoothstep(.21,.96,abs(xy.x));
@@ -253,7 +282,7 @@ export const waterFlowFragment = /* glsl */ `
     alpha = body * (.51 + shine*.49);
     color *= 1. + shine * .57;
   #endif
-    gl_FragColor = vec4(color, alpha * vAlpha * uOpacity);
+    gl_FragColor = vec4(color, alpha * vAlpha * opacity);
     ${finish}
   }
 `;

@@ -30,6 +30,8 @@ export interface WaterFlowDef {
   tank?: string;
   period?: number;
   phase?: number;
+  /** Mist plumes that share a visibility zone and can be drawn together. */
+  mistBatch?: string;
 }
 
 export interface CondensationDef {
@@ -113,6 +115,33 @@ function flowGeometry(kind: WaterFlowDef['kind'], end: THREE.Vector3, width: num
 type Tank = { root: THREE.Group; inlets: THREE.Vector4[]; used: number; frozen?: boolean };
 type AudibleDrop = { mesh: THREE.Mesh; end: THREE.Vector3; period: number; phase: number };
 
+function mistBatch(defs: WaterFlowDef[], clock: THREE.Uniform<number>) {
+  const zero = new THREE.Vector3();
+  const geometry = flowGeometry('mist', zero, 1);
+  const ends: number[] = [], tints: number[] = [], styles: number[] = [];
+  const bounds = new THREE.Box3(), matrix = new THREE.Matrix4(), color = new THREE.Color();
+  const mesh = new THREE.InstancedMesh(geometry, material(waterFlowVertex, waterFlowFragment, { uTime: clock }, {
+    defines: { MIST: 1, MIST_BATCH: 1 }, transparent: true, depthWrite: false,
+    side: THREE.DoubleSide, forceSinglePass: true,
+  }), defs.length);
+  defs.forEach((def, i) => {
+    const from = new THREE.Vector3(...def.from), to = new THREE.Vector3(...def.to);
+    const width = def.width ?? 1.2;
+    ends.push(...to.clone().sub(from).toArray());
+    color.set(def.tint ?? 0xc1f4ee);
+    tints.push(color.r, color.g, color.b, def.opacity ?? 1);
+    styles.push(def.phase ?? 0.37, width);
+    mesh.setMatrixAt(i, matrix.makeTranslation(...def.from));
+    bounds.union(new THREE.Box3().setFromPoints([from, to]).expandByScalar(width * 1.8 + 0.6));
+  });
+  geometry.setAttribute('mistEnd', new THREE.InstancedBufferAttribute(new Float32Array(ends), 3));
+  geometry.setAttribute('mistTint', new THREE.InstancedBufferAttribute(new Float32Array(tints), 4));
+  geometry.setAttribute('mistStyle', new THREE.InstancedBufferAttribute(new Float32Array(styles), 2));
+  mesh.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+  mesh.name = defs[0].mistBatch!;
+  return mesh;
+}
+
 /** Level-owned effects. Meshes share a clock, then use the regular zone culling and scene disposal. */
 export class WaterEffects {
   private clock = new THREE.Uniform(0);
@@ -153,7 +182,14 @@ export class WaterEffects {
       tanks.set(def.id, { root, inlets, used: 0, frozen: def.frozen });
     }
 
+    const mist = new Map<string, WaterFlowDef[]>();
     for (const def of defs.flows) {
+      if (def.kind === 'mist' && def.mistBatch && def.tank === undefined) {
+        const batch = mist.get(def.mistBatch);
+        if (batch) batch.push(def);
+        else mist.set(def.mistBatch, [def]);
+        continue;
+      }
       const { flight, period, phase } = flowTiming(def);
       const from = new THREE.Vector3(...def.from), to = new THREE.Vector3(...def.to);
       const end = to.clone().sub(from);
@@ -179,6 +215,11 @@ export class WaterEffects {
         const local = tank.root.worldToLocal(to.clone());
         tank.inlets[tank.used++].set(local.x, local.z, period, phase);
       }
+    }
+    for (const batch of mist.values()) {
+      const mesh = mistBatch(batch, this.clock);
+      scene.add(mesh);
+      tagZone(mesh, new THREE.Vector3(...batch[0].from));
     }
 
     for (const def of defs.panes) {

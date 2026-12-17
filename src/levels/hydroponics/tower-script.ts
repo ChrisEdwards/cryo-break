@@ -4,6 +4,7 @@ import type { Enemy } from '../../game/enemies';
 import type { Game } from '../../game/game';
 import { Harvester, swingBody } from '../../game/harvester';
 import { T } from '../../tuning';
+import { growTowerEffects } from './grow-tower';
 import { BASIN, BASIN_ICE, CHANNEL_FLOOR, HALL_FLOOR, HALL_ENTRY, RETURN_CHECKPOINT, TENDING_DECK, TOWER_SHUTTER } from './tower-layout';
 import { hallSlab } from './tower-hall';
 import { towerNavigation } from './tower-navigation';
@@ -13,6 +14,7 @@ export const TOWER_RETURN = 'tower-hall-return';
 const HALL_PULL = new THREE.Vector3(...HALL_ENTRY);
 
 export function towerHallBeats(g: Game) {
+  const updateGrowTowers = growTowerEffects(g);
   let roster: Enemy[] = [];
   let opened = false, returning = false, sealed = false;
   let groundTarget = towerNavigation(g, false);
@@ -50,6 +52,7 @@ export function towerHallBeats(g: Game) {
 
   return {
     update() {
+      updateGrowTowers();
       const p = g.player.pos;
       if (!opened && p.x >= 70 && p.z < -88) {
         opened = true;
