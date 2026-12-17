@@ -1,6 +1,6 @@
 ---
 name: level-design
-description: Design rules for single-player levels — flow, layout, height and depth, lighting, wayfinding, set pieces and realistic prop placement. Use when designing, building, dressing, lighting or reviewing a level, room or set piece in `src/levels/`.
+description: Design rules for single-player levels — flow, layout, combat arenas, pacing, height and depth, composition, lighting, wayfinding, set pieces and realistic prop placement. Use when designing, building, dressing, lighting or reviewing a level, room or set piece in `src/levels/`.
 ---
 
 # Level design
@@ -9,6 +9,73 @@ Levels support the story of the game.
 
 - Make sure nothing you do contradicts the story. 
 - Ensure the level supports the story flow and all its rooms and props and connections support it as well.
+
+## Build order
+
+Settle each step before spending on the next.
+
+1. **Plan**: a top-down sketch in the level's doc (`docs/`) with the critical path, exits, height changes, and each room's row from Pacing.
+2. **Blockout**: plain shapes with robots in place. Walk it and fight in it.
+3. **Dress**: big shapes, then medium, then small detail.
+4. **Light**: base level, then the route, then the fight, then mood.
+
+## Metrics
+
+From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the call.
+
+- You run at 11 m/s, dash 6 m (two charges) and jump 1.35 m. You are 1.8 m tall and 0.8 m wide, eyes at 1.62 m.
+- Steps up to 0.45 m are walked over; slopes up to 50° are climbable.
+- Routes need at least 1.8 m clear, or the off-centre passes of `walk` snag.
+- Low cover is 1.2 m or less (jumpable). Full cover is 1.75 m or more.
+- Arenas: start about 20 m across, then tune by playing.
+
+## Pacing
+
+Give every room a row: **type, intensity 0–5, what is new**.
+
+- Types: arena, choke point, gallery (overlook along a passage), split level, stronghold, flanking route, turret, hidden area, quiet room (story, traversal, puzzle).
+- Neighbours differ in type or intensity. Start low, and follow each peak with a lull.
+- Teach a new robot or mechanic somewhere safe, test it, then twist it.
+- Each level has at least one big set piece. The finale is the dramatic peak, not the hardest fight.
+
+## Layout
+
+- **Define a critical path**: the route and beats every player gets. Side routes and secrets are clearly optional.
+- **Use height to increase perceived depth**: sunken pits, raised foreground, overlooks, catwalks, shafts and stepped ceilings that layer near, middle and far. Each level change needs a real reason; no random steps.
+- **Contrast creates hierarchy**: height, open against tight, light against dark, shape, density.
+- **Flow** follows `AGENTS.md`. Realistic placement must not break it: keep routes clear the way a working facility would.
+
+## Combat spaces
+
+- **Pull the player in.** Robots seen through a doorway invite shooting from the threshold. Make inside better than the door: cover a few steps in, a pickup further on, walls or height that hide part of the room, robots that can fire from where the door can't answer.
+- **Loops, not pockets.** A fight space can be circled, with no dead end to be pinned in.
+- **Two heights or more**, with a fast way up and down. Every place you can reach, a robot can threaten.
+- **Sparse cover.** It breaks sightlines without making a maze; open floor is where you strafe and dodge. Boss arenas need clear sightlines.
+- **Opening robots are in place before you enter.** Reinforcements arrive through a door, vent or squad port you can see.
+- **Few robot types at once.** Vary a fight by its mix, layout and flanking routes before adding numbers.
+
+## Composition
+
+Judge each room from where the player enters:
+
+- One focal point, usually the landmark or the way on.
+- Near, middle and far layers.
+- The exit readable at a glance.
+- Robots and pickups stand out from what is behind them.
+- Not a mirror image with a door in the middle, unless the room's purpose calls for it.
+- Floors darker than walls. Detail in clusters, with calmer surfaces between.
+- A colour of its own, so neighbouring rooms don't read as one.
+
+A flat-floored room earns its interest from shape in plan, ceiling height, a hero object, or light.
+
+## Detail
+
+- Favor interesting room shapes over simple square rooms. The rooms should make sense and be realistic. They should not be random but have a believable purpose and layout.
+- Utilize various floor levels, platforms, or depressions in the floor where appropriate to make the rooms interesting. Not all rooms need this.
+- Props in the room should not be simple and composed only of blocks or cylinders. Make realistic looking props with a high level of detail. Use texture maps to give additional details. Create texture maps specifically for props so the textures can add detail that the model doesn't contain (skill `unique-skin`).
+- Try not to use the same texture repeated for large areas. Keep it visually interesting.
+- Floors should not be all one texture, they should also be visually interesting.
+- The setting for this game is a space station. Decorate the walls and nooks and crannies with meaningful details that support this theme. 
 
 ## Realism
 
@@ -24,36 +91,18 @@ Then position it that way: within reach, with room to stand and work, access for
 - **Cluster loose props unevenly**; hero props go only where they serve a purpose. Real use wins: things that would be racked or lined up stay that way.
 - **One visual language.** A color or shape with a meaning always means that.
 
-## Detail
-
-- No simple square rooms. Favor intersting room shapes over simple ones.
-- Utilize various floor levels, platforms, or depressions in the floor where appropriate to make the rooms interesting.
-- Props in the room should not be simple and composed only of blocks or cylinders. Make realistic looking props with AAA-quality level of detail. Use texture maps to give additional details. Create texture maps specifically for props so the textures can add detail that the model doesn't contain. 
-- Try not to use the same texture for large areas. Keep it visually interesting.
-- Floors should not be all one texture, they should also be visually interesting.
-- The setting for this game is a space station. Decorate the walls and nooks and crannies with meaningful details that support this theme. 
-- Use best-of-breed game principles for level, room, and prop design.
-
-
-
-## Flow
-> Design every space and movement for flow. Ordinary stairs, ramps, doorways, and landings should carry players through at combat pace without jumps, precise alignment, or snagging on geometry. Keep approaches clear, collision smooth, and transitions forgiving. Playtest these routes in both directions, including strafing and off-center approaches.
-
-Realistic placement must not break this: keep routes clear the way a working facility would.
-
-## Layout
-- **Define a critical path**: the route and beats every player gets. Side routes and secrets are clearly optional.
-- **Use height to increase perceived depth**: sunken pits, raised foreground, overlooks, catwalks, shafts and stepped ceilings that layer near, middle and far. Each level change needs a real reason; no random steps.
-- **Contrast creates hierarchy**: height, open against tight, light against dark, shape, density.
-
 ## Guidance
+
 - **Light for navigation first, mood second.** Main exits are brighter than side spaces.
 - **Layer the cues.** Players look where they move, notice contrast and rarely look up. Back subtle hints with stronger ones (light, pickups, enemies).
-
-## Set pieces
-Each level has at least one big set piece. The finale is the dramatic peak, not the hardest fight.
+- **Show the goal early**: a view of where you are headed, before the way there.
 
 ## Before calling it done
-- Walk the critical path and every stair, ramp and doorway, both directions, strafing and off-center.
-- Screenshot each room from the player's entry: exit readable, depth visible, lights motivated.
+
+Use the `playtest` skill; spots and routes go in the level's `playtest.json`.
+
+- Walk the critical path and every stair, ramp and doorway. Give each arena a route that laps it and ends where it starts.
+- Add a `<zone>-entry` spot where the player comes into each room (zone checkpoints are not the entry view). Screenshot it and judge it against Composition: exit readable, depth visible, lights motivated.
+- Read `c.render()` at the heaviest views, before and after your change. `docs/DESIGN.md` budgets 300 draw calls and 1.5 M triangles; report any view over, and don't add to one that already is.
 - Go prop by prop through the three Realism questions; move or cut what fails.
+- Fight it with robots in: can you win from the doorway? If so, change the room. Report what only a person can judge (feel, frame rate).

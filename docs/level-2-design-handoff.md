@@ -4,10 +4,11 @@
 
 ## Read first
 
-1. **The script and decisions:** [STORY.md](STORY.md), *Level 2 script* (beats 1–5) and decisions 145–150. It is the source of truth.
+1. **The script and decisions:** [STORY.md](STORY.md), *Level 2 script* (beats 1–5) and decisions 145–151. It is the source of truth.
 2. **The build plan:** [level-2-todo.md](level-2-todo.md). §2R has the mission, sizes, heights and what to prove in the blockout.
 3. **The map:** [level-2-redesign.html](../public/level-2-redesign.html), to scale, in the game's coordinates. The older `level-2-design.html` is out of date.
-4. **Method:** [level design skill](../.claude/skills/level-design/SKILL.md) and [project guidance](../AGENTS.md).
+4. **The look:** [image prompts](prompts/hydroponics-images.md). Chris is generating the pictures into `reference-images/hydroponics/`. Use them when dressing a room; the blockout doesn't need them.
+5. **Method:** [level design skill](../.claude/skills/level-design/SKILL.md) and [project guidance](../AGENTS.md).
 
 ## The level in one line
 

@@ -985,6 +985,7 @@ The full set of grilling rounds, with Chris's reasoning.
 148. **The garden and the confession** (Chris): HALCYON's garden line plays for everyone, not only if you fire. The confession is shorter and says *"Your pod didn't fail. I broke it"* instead of naming the coolant; *"You could have killed me"* comes before SPARK explains the locked pods; the Engineer says his memory is coming back, in SPARK's Level 1 words.
 149. **The plan talk is trimmed, and follows the confession with no room between them** (Chris: "go without the tank and see how it flows"). About 93 s of talk from the confession to the end. If it drags in play, the fallback is a short Eel fight in an empty water tank partway up the pipe, between the confession and the plan.
 150. **Three small additions approved** (Chris): one clump of Pollinators in the nursery after the crawlers, so you meet them somewhere safe; and at SPARK's dock, Chief Briggs's coffee mug and his expired badge, with no lines.
+151. **The level's look** (Chris): it must feel unlike every other level and still be believable inside a space station. The crops in the frozen rooms are frozen but still green, because the freeze was sudden; they are not dead. The garden's green is warmer and brighter, so it stays a surprise. Image prompts: [`prompts/hydroponics-images.md`](prompts/hydroponics-images.md).
 
 ---
 
@@ -996,7 +997,7 @@ The full set of grilling rounds, with Chris's reasoning.
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
-2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–150). Playable so far: the shaft, quarantine and the nursery. Next: the Tower Hall blockout, then the rest of the ring, the garden and the climb. The elevator scene is written, not built. Plan: [`level-2-todo.md`](level-2-todo.md).
+2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–151). Playable so far: the shaft, quarantine and the nursery. Next: the Tower Hall blockout, then the rest of the ring, the garden and the climb. The elevator scene is written, not built. Plan: [`level-2-todo.md`](level-2-todo.md).
 3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and reroute the Foundry around it. Build the station's exterior reference model before Level 6.
 
 ### Decide during the build

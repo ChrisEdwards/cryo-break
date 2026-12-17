@@ -86,7 +86,7 @@ Each item is reusable by Levels 3–8.
     - airflow from the fans sways it, in a vertex shader;
     - leaves part when you or a robot push through;
     - shots shred leaves locally from a pool of debris (nothing burns in the garden).
-  - **Frozen variant** for the cold compartments: the same plants dead, blackened, furred with frost; branches snap when shot.
+  - **Frozen variant** for the cold compartments: the same plants flash-frozen while healthy: upright, bottle green to blue-green, under clear ice and frost (STORY.md decision 151); branches snap when shot. **Built as dead and grey-brown: recolour it.**
   - Few shadow casters, and first-use assets prewarmed.
   - Open `?level=foliage-lab` outside the campaign save. Walk through the wheat or rice, shoot through the living crops, then cross the east passage to the frost-killed collection.
   - Place beds with `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z. Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights. Author trays, channels and trellises as level geometry.
@@ -115,7 +115,7 @@ Each item is reusable by Levels 3–8.
 - [x] **2.c** **The propagation nursery.** The isolation shutter cycles after the trolley release. A loading ramp drops to a drained deck with frozen germination trays, two coolant stands and two pre-placed maintenance crawlers. Shoot or wrench a canister near a crawler and shatter it, or fire the Scatter-Blaster and watch HULL ΔT climb. The raised freight lane ends at the tower bay shutter.
   - **Preview:** `?level=hydroponics`. SPARK switches on the HUD in the intake while the shutter cycles so this lesson works ahead of the full lift scene (§3). Move the reveal back to the car when that scene ships. The first canister can be reached and the frozen crawler shattered with zero cells. The second canister leaves another opportunity, and ordinary kills also clear the room. SPARK says *"Freeze them. Don't burn them."* once the first crawler is down.
   - **Checkpoint:** the loading landing is the safe return. A restart keeps the readout, shutter, spent canisters and kills, and returns surviving crawlers to their berths. The tower bay shutter marks the current end of the preview.
-- [ ] **2.d** **The Tower Hall: the centrepiece arena,** visited twice. Aeroponic grow towers in rows, dead plants frozen on them, icicles, dead grow-light rigs. The Harvester's home (§8.b).
+- [ ] **2.d** **The Tower Hall: the centrepiece arena,** visited twice. Aeroponic grow towers in rows, packed with crops frozen while still green, icicles, grow-light rigs on standby. The Harvester's home (§8.b).
   - **Three levels:** the floor; the tending deck round the hall at +5; the return channel under it at −3, where you see robots' feet through the grating and mantle out onto a flank.
   - **The fixed bridge** from the deck, high over the centre aisle, to the garden door.
 - [ ] **2.e** **The Pump Hall.** A frozen basin of grow rafts with the supply valve on an island in the middle, giant pumps, and a wide rim. Shutting the valve brings the Eels out of the pipes, and a marked section of ice gives way onto the maintenance shelf below, with a ramp back up.
@@ -135,7 +135,7 @@ Reviewed room by room with Chris, 2026-12-15. Rooms 2.a–2.c stay as built, apa
 **In one line: turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it (Chris: keep it simple).
 
 **The idea: the way out is a pipe full of water** (Chris, 2026-12-15; STORY.md decision 147). The irrigation main rises through the garden to the Foundry. Drain it, then climb it.
-- The garden is a silver insulated **drum** that shows in or beside every room of the ring. Its door faces you in the Tower Hall, with the main rising above it and a tall sight gauge that reads full.
+- The garden is a silver insulated **drum** that shows in or beside every room of the ring. Its door faces you in the Tower Hall. The main itself is in the middle of the garden, out of sight, so **its supply pipe climbs the drum's outside wall beside the door,** with a tall sight gauge that reads full. That is the pipe SPARK points at.
 - **Two hand valves, either order:** shut the supply in the Pump Hall, open the drain in the Coil Vault. No motors, so HALCYON can't stop you. The main empties only when both are done.
 - **Each valve gets one clear sound:** shutting the supply silences the main's roar; opening the drain sends water roaring through the pipes.
 - **With both done,** the water thunders out through the Tower Hall's return channel (−3) and freezes as it goes. The fight drives it, not a clock: when the last robot falls, the main is empty.
@@ -382,6 +382,7 @@ Files: `src/levels/hydroponics/script.ts` (`start`), `liftcar.ts` (1.i), the sha
 
 ## 9. Art, light, sound, performance
 
+- [ ] **9.a0** **The level's identity** (Chris, 2026-12-15): a bright green farm that froze in one instant, inside a believable space station, and unlike any other level. The look, the colour meanings and the prompts for reference pictures are in [`prompts/hydroponics-images.md`](prompts/hydroponics-images.md). Where 9.a and 9.a2 differ, that doc wins. The shaft, quarantine and nursery were built before it and need a pass to match.
 - [ ] **9.a** **Level 2's colour palette** (Chris: each level has its own feel; HALCYON's white is too boring).
   - **The robots:** worn agricultural sage and olive, with ochre and safety-orange hazard parts, black rubber, and steel scuffed bright at contact points. Only HALCYON's retrofitted optics stay her blue, turning amber when engaged.
   - **The frozen ring:** verdigris, oxidised copper and teal over grey-green concrete and frosted polycarbonate, lit by sodium work lamps and dim teal emergency light.
