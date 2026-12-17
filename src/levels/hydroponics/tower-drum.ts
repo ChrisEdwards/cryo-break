@@ -198,7 +198,7 @@ export function buildSilverWall(b: LevelBuilder) {
     for (const r of [r0, r1]) steel(drumBand(seamS(c0), seamS(c1), seamY(r) - 0.035, seamY(r) + 0.035, BACK, PLATE + 0.03));
   }
 
-  // Vertical straps every third hem, belts on four rows. A member stops where a plate takes over.
+  // Vertical straps every third hem, belts on three rows. A member stops where a plate takes over.
   const belts = [3, 7, 11];
   const straps = Array.from({ length: QUILT_COLUMNS / 3 + 1 }, (_, i) => i * 3);
   const strapRows = (k: number) => spans(QUILT_ROWS, PLATES.filter(([c0, c1]) => c0 < k && k < c1).map(([, , r0, r1]) => [r0, r1]));
