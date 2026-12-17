@@ -2,6 +2,7 @@
 // KEYCARD = big glowing card with a light beam and orbiting rings (nothing else in the level looks like it).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Kit } from '../render/models';
 
 const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
 const hdr = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k);
@@ -28,7 +29,7 @@ function icon(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void,
 /** put a decal on both faces of a spinning object */
 function bothFaces(g: THREE.Group, mk: () => THREE.Mesh, z: number) {
   const a = mk(); a.position.z = z; g.add(a);
-  const b = mk(); b.position.z = -z; b.rotation.y = Math.PI; g.add(b);
+  const b = a.clone(); b.position.z = -z; b.rotation.y = Math.PI; g.add(b);
 }
 
 export function healthPickup(steel: THREE.Material): THREE.Object3D {
@@ -47,11 +48,82 @@ export function ammoPickup(steel: THREE.Material): THREE.Object3D {
   const AMBER = 0xffb020;
   const body = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.22, 0.28, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.7 }));
   g.add(body);
-  for (const x of [-0.14, 0.14]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.23, 0.29), emi(AMBER, 3)); band.position.x = x; g.add(band); }
+  const bandMaterial = emi(AMBER, 3);
+  for (const x of [-0.14, 0.14]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.23, 0.29), bandMaterial); band.position.x = x; g.add(band); }
   for (const x of [-0.07, 0, 0.07]) { const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8), steel); cell.position.set(x, 0.145, 0); g.add(cell); }
   bothFaces(g, () => icon(0.14, 0.18, (x) => { x.beginPath(); x.moveTo(74, 6); x.lineTo(30, 70); x.lineTo(62, 70); x.lineTo(50, 122); x.lineTo(100, 52); x.lineTo(66, 52); x.closePath(); x.fill(); }, AMBER, 4), 0.145);
   g.add(halo(AMBER, 1.05, 2, 0.5));
   return g;
+}
+
+export const batchableDrop = (kind: string): kind is 'health' | 'cells' => kind === 'health' || kind === 'cells';
+type DropPose = { kind: string; drop: boolean; mesh: THREE.Object3D };
+type DropPart = { mesh: THREE.InstancedMesh; billboardSize?: number };
+type DropBatch = { parts: DropPart[]; capacity: number; count: number };
+
+/** Shared medkit and cell meshes for combat drops. The simulated pickup still owns its independent pose and lifetime. */
+export class DropModels {
+  private batches = new Map<string, DropBatch>();
+  private matrix = new THREE.Matrix4();
+  private scale = new THREE.Vector3();
+
+  constructor(private scene: THREE.Scene, private steel: THREE.Material) {}
+
+  private instance(geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], capacity: number) {
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.name = 'Combat loot';
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.scene.add(mesh);
+    return mesh;
+  }
+
+  private create(kind: 'health' | 'cells') {
+    const model = kind === 'health' ? healthPickup(this.steel) : ammoPickup(this.steel);
+    const capacity = 32, kit = new Kit(), parts: DropPart[] = [];
+    model.updateMatrixWorld(true);
+    for (const part of model.children) {
+      if (part instanceof THREE.Sprite) {
+        const { color, map, opacity, blending, depthWrite, toneMapped } = part.material;
+        const material = new THREE.MeshBasicMaterial({ color, map, opacity, blending, depthWrite, toneMapped, transparent: true });
+        parts.push({ mesh: this.instance(new THREE.PlaneGeometry(1, 1), material, capacity), billboardSize: part.scale.x });
+      } else if (part instanceof THREE.Mesh) kit.add(part.material, part.geometry.clone().applyMatrix4(part.matrixWorld));
+    }
+    for (const piece of kit.into()) parts.push({ mesh: this.instance(piece.geometry, piece.material, capacity) });
+    const batch = { parts, capacity, count: 0 };
+    this.batches.set(kind, batch);
+    return batch;
+  }
+
+  update(pickups: DropPose[], camera: THREE.Camera) {
+    for (const batch of this.batches.values()) batch.count = 0;
+    for (const { kind, drop, mesh: pose } of pickups) {
+      if (!drop || !batchableDrop(kind) || !pose.visible) continue;
+      const batch = this.batches.get(kind) ?? this.create(kind);
+      if (batch.count === batch.capacity) {
+        batch.capacity *= 2;
+        for (const part of batch.parts) {
+          const old = part.mesh;
+          part.mesh = this.instance(old.geometry, old.material, batch.capacity);
+          part.mesh.instanceMatrix.array.set(old.instanceMatrix.array);
+          old.removeFromParent();
+          old.dispose();
+        }
+      }
+      pose.updateMatrix();
+      for (const { mesh, billboardSize } of batch.parts) {
+        const matrix = billboardSize === undefined ? pose.matrix : this.matrix.compose(pose.position, camera.quaternion,
+          this.scale.copy(pose.scale).multiplyScalar(billboardSize));
+        mesh.setMatrixAt(batch.count, matrix);
+      }
+      batch.count++;
+    }
+    for (const { count, parts } of this.batches.values()) for (const { mesh } of parts) {
+      mesh.count = count;
+      if (count) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
 }
 
 /** NOVA SHELLS: a squat hazard-striped cradle with three fat shells standing in it, cores glowing ice-blue */

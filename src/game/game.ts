@@ -18,7 +18,7 @@ import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
-import { healthPickup, ammoPickup, cardPickup, shellsPickup, halo } from './pickups';
+import { healthPickup, ammoPickup, batchableDrop, cardPickup, DropModels, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Harvester } from './harvester';
 import { Crawler } from './crawler';
@@ -107,6 +107,7 @@ export class Game {
   /** what building the level cost (dev: __cryo.game.buildStats) */
   buildStats = { coplanar: { moved: 0, ms: 0 } };
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
+  private dropModels!: DropModels;
   lightPool: THREE.PointLight[] = [];
   /** cone lights for high-bays and floods: fewer, and they cast shadows */
   spotPool: THREE.SpotLight[] = [];
@@ -229,6 +230,7 @@ export class Game {
     for (const c of this.level.canisters) this.addCanister(v3(c));
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
+    this.dropModels = new DropModels(this.scene, mats.steel);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw);
     // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
     audio.setEmitters(this.level.sounds, (i) => this.lamps[i]?.level ?? 1, (kind, p) => {
@@ -476,10 +478,12 @@ export class Game {
   }
   addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string, rackYaw?: number) {
     const racked = rackYaw !== undefined;
-    const mesh = this.pickupMesh(kind, racked);
+    const batch = drop && batchableDrop(kind);
+    const mesh = batch ? new THREE.Object3D() : this.pickupMesh(kind, racked);
     if (rackYaw !== undefined) mesh.rotation.y = rackYaw;
     if (drop) mesh.scale.setScalar(0.75); // dropped loot is smaller than placed loot
-    mesh.position.copy(pos); this.scene.add(mesh);
+    mesh.position.copy(pos);
+    if (!batch) this.scene.add(mesh);
     if (lockedUntil) mesh.visible = false;
     const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y, racked };
     if (!drop) this.tagZone(mesh, pos);
@@ -916,6 +920,7 @@ export class Game {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
+    this.dropModels.update(this.pickups, this.camera);
     this.weapons.renderHands(dt);
     this.lightWeapons(dt);
     this.post.setFocus(this.guide.frame.focus);
@@ -1341,6 +1346,7 @@ export class Game {
     this.disposed = true; this.timers = [];
     this.script.dispose?.();
     this.foliage?.dispose();
+    this.fx.dispose();
     this.guide.clear(); this.restraint.clear();
     voice.stop();
     audio.setEmitters([], () => 1, () => {});

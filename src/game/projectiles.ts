@@ -8,47 +8,92 @@ const _foliageEnd = new THREE.Vector3();
 import { audio } from '../audio';
 
 interface Proj {
-  mesh: THREE.Mesh; pos: THREE.Vector3; vel: THREE.Vector3; life: number; dmg: number;
-  enemy: boolean; kind: DamageInfo['kind']; color: number; size: number; active: boolean; trail: number;
+  shape: ProjectileShape; pos: THREE.Vector3; vel: THREE.Vector3; life: number; dmg: number;
+  enemy: boolean; kind: DamageInfo['kind']; color: number; size: number; active: boolean; trail: number; whooshed: boolean;
 }
+type ProjectileShape = 'bolt' | 'pellet' | 'orb';
+type ProjectileBatch = { mesh: THREE.InstancedMesh; capacity: number };
 
 export class Projectiles {
   list: Proj[] = [];
   private boltGeo = new THREE.CapsuleGeometry(0.035, 0.7, 4, 8);
   private pelletGeo = new THREE.CapsuleGeometry(0.025, 0.35, 3, 6);
   private orbGeo = new THREE.SphereGeometry(1, 16, 12);
-  private mats = new Map<string, THREE.Material>();
+  private material = new THREE.MeshBasicMaterial({ toneMapped: false });
+  private batches = new Map<ProjectileShape, ProjectileBatch>();
+  private pose = new THREE.Object3D();
+  private target = new THREE.Vector3();
+  private color = new THREE.Color();
   beams: { mesh: THREE.Mesh; life: number }[] = [];
   constructor(private g: Game) {
     this.boltGeo.rotateX(Math.PI / 2); this.pelletGeo.rotateX(Math.PI / 2);
   }
-  private mat(color: number, k = 8) {
-    const key = color + ':' + k;
-    if (!this.mats.has(key)) this.mats.set(key, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false }));
-    return this.mats.get(key)!;
-  }
-  private get(geo: THREE.BufferGeometry, mat: THREE.Material) {
-    let p = this.list.find((x) => !x.active && x.mesh.geometry === geo);
+  private get(shape: ProjectileShape) {
+    let p = this.list.find((x) => !x.active && x.shape === shape);
     if (!p) {
-      p = { mesh: new THREE.Mesh(geo, mat), pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0, enemy: false, kind: 'bolt', color: 0, size: 0, active: false, trail: 0 };
-      this.g.scene.add(p.mesh); this.list.push(p);
+      p = { shape, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0, enemy: false,
+        kind: 'bolt', color: 0, size: 0, active: false, trail: 0, whooshed: false };
+      this.list.push(p);
     }
-    p.mesh.material = mat; p.mesh.visible = true; p.active = true; p.trail = 0;
+    p.active = true; p.trail = 0;
     return p;
   }
 
   playerShot(from: THREE.Vector3, vel: THREE.Vector3, dmg: number, kind: 'bolt' | 'pellet', color: number) {
-    const p = this.get(kind === 'bolt' ? this.boltGeo : this.pelletGeo, this.mat(color, 6));
+    const p = this.get(kind);
     p.pos.copy(from); p.vel.copy(vel); p.life = 1.2; p.dmg = dmg; p.enemy = false; p.kind = kind; p.color = color; p.size = 0.05;
-    p.mesh.scale.setScalar(1);
-    this.orient(p);
   }
   enemyOrb(from: THREE.Vector3, vel: THREE.Vector3, dmg: number, color: number, size: number) {
-    const p = this.get(this.orbGeo, this.mat(color, 5));
+    const p = this.get('orb');
     p.pos.copy(from); p.vel.copy(vel); p.life = 5; p.dmg = dmg; p.enemy = true; p.kind = 'bolt'; p.color = color; p.size = size;
-    p.mesh.scale.setScalar(size);
   }
-  private orient(p: Proj) { p.mesh.position.copy(p.pos); p.mesh.lookAt(p.pos.clone().add(p.vel)); }
+
+  private createBatch(geometry: THREE.BufferGeometry, capacity: number) {
+    const mesh = new THREE.InstancedMesh(geometry, this.material, capacity);
+    mesh.name = 'Projectile batch';
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.g.scene.add(mesh);
+    return mesh;
+  }
+
+  private syncProjectiles() {
+    for (const batch of this.batches.values()) batch.mesh.count = 0;
+    for (const p of this.list) {
+      if (!p.active) continue;
+      let batch = this.batches.get(p.shape);
+      if (!batch) {
+        const geometry = p.shape === 'bolt' ? this.boltGeo : p.shape === 'pellet' ? this.pelletGeo : this.orbGeo;
+        batch = { mesh: this.createBatch(geometry, 32), capacity: 32 };
+        this.batches.set(p.shape, batch);
+      }
+      if (batch.mesh.count === batch.capacity) {
+        const old = batch.mesh;
+        batch.capacity *= 2;
+        batch.mesh = this.createBatch(old.geometry, batch.capacity);
+        batch.mesh.instanceMatrix.array.set(old.instanceMatrix.array);
+        batch.mesh.count = old.count;
+        for (let i = 0; i < old.count; i++) {
+          old.getColorAt(i, this.color);
+          batch.mesh.setColorAt(i, this.color);
+        }
+        old.removeFromParent();
+        old.dispose();
+      }
+      this.pose.position.copy(p.pos);
+      this.pose.scale.setScalar(p.enemy ? p.size : 1);
+      this.pose.lookAt(this.target.copy(p.pos).add(p.vel));
+      this.pose.updateMatrix();
+      const i = batch.mesh.count++;
+      batch.mesh.setMatrixAt(i, this.pose.matrix);
+      batch.mesh.setColorAt(i, this.color.set(p.color).multiplyScalar(p.enemy ? 5 : 6));
+    }
+    for (const { mesh } of this.batches.values()) if (mesh.count) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
+    }
+  }
 
   /** Volt-Lance: instant piercing rail */
   lance(from: THREE.Vector3, dir: THREE.Vector3, dmg: number, pierce: number) {
@@ -124,14 +169,13 @@ export class Projectiles {
         this.kill(p); continue;
       }
       p.pos.addScaledVector(p.vel, dt);
-      this.orient(p);
       // trails
       p.trail += dt;
       if (p.enemy) {
         if (p.trail > 0.016) { p.trail = 0; g.fx.glow.spawn(p.pos, new THREE.Vector3(), new THREE.Color(p.color), p.size * 2.6, 0.22, 0, 0, -0.5, 0.8); }
         // near-miss whoosh
         const ep = g.player.eye();
-        if (!p.mesh.userData.whooshed && p.pos.distanceTo(ep) < 1.6) { p.mesh.userData.whooshed = true; audio.play('dash', { pos: p.pos, volume: 0.2, pitch: 1.8 }); }
+        if (!p.whooshed && p.pos.distanceTo(ep) < 1.6) { p.whooshed = true; audio.play('dash', { pos: p.pos, volume: 0.2, pitch: 1.8 }); }
       } else if (p.trail > 0.02) { p.trail = 0; g.fx.glow.spawn(p.pos, new THREE.Vector3(), new THREE.Color(p.color).multiplyScalar(0.6), 0.06, 0.12, 0, 0, 0, 0.8); }
     }
     for (let i = this.beams.length - 1; i >= 0; i--) {
@@ -140,7 +184,11 @@ export class Projectiles {
       b.mesh.scale.x = b.mesh.scale.z = 1 + (0.6 - b.life) * 3;
       if (b.life <= 0) { b.mesh.removeFromParent(); b.mesh.geometry.dispose(); this.beams.splice(i, 1); }
     }
+    this.syncProjectiles();
   }
-  kill(p: Proj) { p.active = false; p.mesh.visible = false; p.mesh.userData.whooshed = false; }
-  clearEnemy() { for (const p of this.list) if (p.enemy) this.kill(p); }
+  kill(p: Proj) { p.active = false; p.whooshed = false; }
+  clearEnemy() {
+    for (const p of this.list) if (p.enemy) this.kill(p);
+    this.syncProjectiles();
+  }
 }

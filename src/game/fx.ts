@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Physics, RAPIER, G_DEBRIS } from './physics';
-import { splitSkinned } from '../render/models';
+import { skinify, splitSkinned } from '../render/models';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3();
 const DECAL_CAPACITY = 220;
+const DEBRIS_CAPACITY = 700;
 
 // ---------- Point particles (glow / smoke / frost) ----------
 class PointSystem {
@@ -123,7 +124,16 @@ class SparkSystem {
 }
 
 // ---------- Physical debris ----------
-interface Debris { mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; settled: number; life: number; die: number; scale0: THREE.Vector3 }
+interface Wreck {
+  root: THREE.Group; remaining: number; skins: THREE.SkinnedMesh[];
+}
+interface DebrisRender {
+  wreck?: Wreck; shardMaterial?: THREE.Material;
+}
+interface Debris extends DebrisRender {
+  mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; life: number;
+  die: number; scale0: THREE.Vector3;
+}
 
 // ---------- Light pool ----------
 interface PooledLight { light: THREE.PointLight; life: number; max: number; peak: number }
@@ -140,7 +150,9 @@ export class FX {
   private decalIdx = 0;
   private decalPose = new THREE.Object3D();
   private decalTarget = new THREE.Vector3();
-  private shardGeos: THREE.BufferGeometry[] = [];
+  private shardGeometry = new THREE.TetrahedronGeometry(1, 0);
+  private shardBatches = new Map<THREE.Material, THREE.InstancedMesh>();
+  private wrecks = new Set<Wreck>();
   iceMat = new THREE.MeshPhysicalMaterial({ color: 0xcfefff, roughness: 0.08, metalness: 0, transmission: 0, clearcoat: 1, emissive: 0x1a6f8a, emissiveIntensity: 0.6 });
   glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.45, clearcoat: 1 });
 
@@ -170,14 +182,12 @@ export class FX {
     this.decals.count = 0;
     this.decals.visible = false;
     scene.add(this.decals);
-    // shard geometries (irregular tetra-ish shapes)
-    for (let i = 0; i < 6; i++) {
-      const g = new THREE.TetrahedronGeometry(1, 0);
-      const p = g.getAttribute('position') as THREE.BufferAttribute;
-      for (let j = 0; j < p.count; j++) p.setXYZ(j, p.getX(j) * rnd(0.5, 1.4), p.getY(j) * rnd(0.3, 1.6), p.getZ(j) * rnd(0.4, 1.2));
-      g.computeVertexNormals();
-      this.shardGeos.push(g);
+    const points = this.shardGeometry.getAttribute('position');
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+      points.setXYZ(i, x + 0.19 * y, y * (x > 0 ? 0.69 : 1.18), z + 0.29 * x);
     }
+    this.shardGeometry.computeVertexNormals();
   }
 
   addTrauma(t: number) { this.trauma = Math.min(1, this.trauma + t); }
@@ -276,22 +286,38 @@ export class FX {
     root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noDebris) meshes.push(o as THREE.Mesh); });
     const cache = new Map<THREE.Material, THREE.Material>();
     // skinned models come apart at their joints: one chunk per bone
-    const pieces: { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; mat: THREE.Material | THREE.Material[] }[] = [];
+    const pieces: { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; mat: THREE.Material | THREE.Material[]; owned?: boolean }[] = [];
     for (const m of meshes) {
-      if ((m as THREE.SkinnedMesh).isSkinnedMesh) { for (const p of splitSkinned(m as THREE.SkinnedMesh)) pieces.push({ ...p, mat: m.material }); }
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
+        for (const p of splitSkinned(m as THREE.SkinnedMesh)) pieces.push({ ...p, mat: m.material, owned: true });
+      }
       else pieces.push({ geo: m.geometry, matrix: m.matrixWorld, mat: m.material });
     }
-    for (const m of pieces) {
-      const wp = new THREE.Vector3(), wq = new THREE.Quaternion(), ws = new THREE.Vector3();
-      m.matrix.decompose(wp, wq, ws);
+    const wreck: Wreck | undefined = pieces.length > 1
+      ? { root: new THREE.Group(), remaining: pieces.length, skins: [] } : undefined;
+    const materials = new Set<THREE.Material>();
+    const fragments = pieces.map((m) => {
       const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache));
-      clone.position.copy(wp); clone.quaternion.copy(wq); clone.scale.copy(ws);
-      clone.castShadow = true;
+      const pose = wreck ? new THREE.Object3D().add(clone) : clone;
+      m.matrix.decompose(pose.position, pose.quaternion, pose.scale);
+      if (wreck) wreck.root.add(pose);
+      else clone.castShadow = true;
+      materials.add(clone.material);
       if (!m.geo.boundingBox) m.geo.computeBoundingBox();
-      const size = m.geo.boundingBox!.getSize(new THREE.Vector3()).multiply(ws);
-      const dir = wp.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
-      this.addDebris(clone, size, dir.multiplyScalar(force * rnd(0.6, 1.3)), rnd(13, 19));
+      const size = m.geo.boundingBox!.getSize(new THREE.Vector3()).multiply(pose.scale);
+      const dir = pose.position.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
+      return { pose, size, velocity: dir.multiplyScalar(force * rnd(0.6, 1.3)), life: rnd(13, 19) };
+    });
+    if (wreck) {
+      // Each physics body moves one rigid bone; wrecks retain their actual shell pieces and textures.
+      wreck.root.name = 'Robot wreck';
+      wreck.skins = skinify(wreck.root, materials);
+      for (const skin of wreck.skins) { skin.frustumCulled = false; skin.castShadow = true; }
+      for (const m of pieces) if (m.owned) m.geo.dispose();
+      this.scene.add(wreck.root);
+      this.wrecks.add(wreck);
     }
+    for (const { pose, size, velocity, life } of fragments) this.addDebris(pose, size, velocity, life, undefined, { wreck });
     root.removeFromParent();
   }
 
@@ -300,21 +326,31 @@ export class FX {
     const sm = mat as THREE.MeshStandardMaterial, hot = sm.emissiveIntensity > 0.05 && mat !== this.iceMat && mat !== this.glassMat;
     const use = hot ? this.scrapify(mat, cache) : mat; // glowing fragments (e.g. boss shield segments) cool too
     const life = mat === this.iceMat || mat === this.glassMat ? [6, 10] : [10, 16];
+    if (!this.shardBatches.has(use)) {
+      const batch = new THREE.InstancedMesh(this.shardGeometry, use, DEBRIS_CAPACITY);
+      batch.name = 'Impact shards';
+      batch.count = 0;
+      batch.frustumCulled = false;
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.shardBatches.set(use, batch);
+      this.scene.add(batch);
+    }
     for (let i = 0; i < count; i++) {
-      const g = this.shardGeos[i % this.shardGeos.length];
-      const m = new THREE.Mesh(g, use);
+      const m = new THREE.Object3D();
       const s = scale * rnd(0.35, 1.1);
-      m.scale.setScalar(s);
+      m.scale.set(s * rnd(0.58, 1.2), s * rnd(0.65, 1.48), s * rnd(0.52, 1.19));
       m.position.set(p.x + rnd(-0.4, 0.4) * spread, p.y + rnd(-0.5, 0.5) * spread, p.z + rnd(-0.4, 0.4) * spread);
       m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
       const v = new THREE.Vector3(rnd(-1, 1), rnd(-0.1, 1.2), rnd(-1, 1)).normalize().multiplyScalar(force * rnd(0.4, 1.3));
-      this.addDebris(m, new THREE.Vector3(s, s, s).multiplyScalar(1.2), v, rnd(life[0], life[1]));
+      this.addDebris(m, m.scale.clone().multiplyScalar(1.2), v, rnd(life[0], life[1]), undefined, { shardMaterial: use });
     }
+    this.syncShards();
   }
 
   /** spin: angular velocity (default a random tumble, right for scrap; heavy things want a slow, deliberate one) */
-  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15, spin?: THREE.Vector3) {
-    this.scene.add(mesh);
+  addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15, spin?: THREE.Vector3,
+    render: DebrisRender = {}) {
+    if (!render.shardMaterial && !render.wreck) this.scene.add(mesh);
     const hx = Math.max(0.03, size.x / 2), hy = Math.max(0.03, size.y / 2), hz = Math.max(0.03, size.z / 2);
     const bd = RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(mesh.position.x, mesh.position.y, mesh.position.z)
@@ -324,14 +360,47 @@ export class FX {
       .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(vel.length() > 12);
     const body = this.physics.world.createRigidBody(bd);
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
-    this.debris.push({ mesh, body, age: 0, settled: 0, life, die: -1, scale0: mesh.scale.clone() });
+    this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), ...render });
     // budget: oldest active debris gets frozen to static, oldest static gets removed
     let active = 0;
     for (const d of this.debris) if (d.body) active++;
     if (active > 260) for (const d of this.debris) if (d.body) { this.freezeDebris(d); break; }
-    if (this.debris.length > 700) { const d = this.debris.shift()!; if (d.body) this.physics.world.removeRigidBody(d.body); d.mesh.removeFromParent(); }
+    if (this.debris.length > DEBRIS_CAPACITY) this.discardDebris(this.debris.shift()!);
   }
   private freezeDebris(d: Debris) { if (d.body) { this.physics.world.removeRigidBody(d.body); d.body = null; } }
+
+  private discardDebris(d: Debris) {
+    this.freezeDebris(d);
+    if (d.wreck) {
+      d.mesh.scale.setScalar(0);
+      d.mesh.updateMatrixWorld(true);
+      if (--d.wreck.remaining === 0) {
+        d.wreck.root.removeFromParent();
+        for (const skin of d.wreck.skins) skin.geometry.dispose();
+        d.wreck.skins[0]?.skeleton.dispose();
+        this.wrecks.delete(d.wreck);
+      }
+    }
+    d.mesh.removeFromParent();
+  }
+
+  private syncShards() {
+    for (const batch of this.shardBatches.values()) batch.count = 0;
+    for (const { mesh, shardMaterial } of this.debris) {
+      if (!shardMaterial || !mesh.visible) continue;
+      const batch = this.shardBatches.get(shardMaterial)!;
+      mesh.updateMatrix();
+      batch.setMatrixAt(batch.count++, mesh.matrix);
+    }
+    for (const [material, batch] of this.shardBatches) {
+      if (batch.count > 0) batch.instanceMatrix.needsUpdate = true;
+      else {
+        batch.removeFromParent();
+        batch.dispose();
+        this.shardBatches.delete(material);
+      }
+    }
+  }
 
   update(dt: number, camera: THREE.Camera) {
     this.glow.update(dt); this.smoke.update(dt); this.sparks.update(dt);
@@ -353,7 +422,7 @@ export class FX {
       if (d.body) {
         const t = d.body.translation(), r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
-        if (t.y < -60) { this.freezeDebris(d); d.mesh.visible = false; }
+        if (t.y < -60) { this.discardDebris(d); this.debris.splice(i, 1); continue; }
         else if (d.body.isSleeping() || d.age > 10) this.freezeDebris(d);
       }
       // end of life: crumble — shrink and sink with a last ember and a wisp of smoke, then go
@@ -370,12 +439,18 @@ export class FX {
         d.die += dt;
         const k = Math.max(0, 1 - d.die / 1.1);
         d.mesh.scale.copy(d.scale0).multiplyScalar(k); d.mesh.position.y -= dt * 0.06;
-        if (k <= 0) { d.mesh.removeFromParent(); this.debris.splice(i, 1); }
+        if (k <= 0) { this.discardDebris(d); this.debris.splice(i, 1); }
       }
     }
+    if (this.shardBatches.size) this.syncShards();
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
     this.fovPunch *= Math.max(0, 1 - dt * 8);
     void camera;
+  }
+
+  dispose() {
+    this.shardGeometry.dispose();
+    for (const wreck of this.wrecks) wreck.skins[0]?.skeleton.dispose();
   }
 }
 type THREEVecLike = { x: number; y: number; z: number };
