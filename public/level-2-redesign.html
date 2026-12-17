@@ -43,8 +43,8 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
   <div class="work">
     <figure class="panel">
       <div class="head"><h2>Deck plan, to scale</h2><p id="route-note"></p></div>
-      <div class="scroll"><svg id="plan" viewBox="-8 -146 212 166" role="img" aria-label="Deck plan. Shaft, quarantine and nursery lead east into the Tower Hall on the north side of a central drum. Pump Hall is east of the drum, Brine Gallery south, Coil Vault south-west and Jacket Lane west, making a ring back to the Tower Hall. The garden is inside the drum, with the riser at its centre."></svg></div>
-      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Main route</span><span><b style="color:var(--amber)">┅</b>Optional</span><span><b style="color:var(--amber)">◆</b>Water valve</span><span><b>H</b>Harvester</span><span><b>E</b>Eel pipe</span><span><b>P</b>Pollinators</span><span><b>C</b>Crawlers</span><span><b>★</b>Secret</span><span>Solid outline: built. Dashed: proposed.</span></figcaption>
+      <div class="scroll"><svg id="plan" viewBox="-8 -159 212 179" role="img" aria-label="Deck plan. Shaft, quarantine and nursery lead east into the Tower Hall on the north side of a central drum. Pump Hall is east of the drum, Brine Gallery south, Coil Vault south-west and Jacket Lane west, making a ring back to the Tower Hall. The garden is inside the drum, with the riser at its centre."></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Main route</span><span><b style="color:var(--amber)">┅</b>Optional</span><span><b style="color:var(--amber)">◆</b>Water valve</span><span><b>H</b>Harvester</span><span><b>E</b>Eel pipe</span><span><b>P</b>Pollinators</span><span><b>C</b>Crawlers</span><span><b>★</b>Secret</span><span><b>26</b>Tower height, m</span><span>Solid outline: built. Dashed: proposed.</span></figcaption>
     </figure>
     <aside class="panel card" aria-live="polite">
       <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
@@ -71,7 +71,7 @@ const rooms = [
   { id: 'spire', n: '01', name: 'Spire shaft', built: 1, at: [-5, -112], poly: [[-3, -108], [3, -108], [3, -102], [-3, -102]], size: 'Built · 6 × 6 m · 7 m climb', type: 'Quiet room', hot: 1 },
   { id: 'quarantine', n: '02', name: 'Quarantine', built: 1, at: [4, -84], poly: [[-2.4, -101.4], [10.3, -101.4], [10.3, -104.9], [14.5, -104.9], [14.5, -100.7], [17, -97], [24, -98], [27.6, -96], [27.6, -92], [33.4, -92], [33.4, -88.5], [17, -88.7], [3.7, -88.7], [-2.4, -92]], size: 'Built · about 36 m end to end', type: 'Quiet room', hot: 1 },
   { id: 'nursery', n: '03', name: 'Nursery', built: 1, at: [34, -101], poly: [[33.5, -92.2], [36.4, -92.2], [38.5, -95.9], [42.8, -97.5], [48.5, -97.5], [52.7, -93.7], [52.7, -84.9], [49.6, -83.8], [43.8, -84.2], [39.6, -85.6], [36.4, -88], [33.5, -88]], size: 'Built · 19 × 14 m', type: 'Teaching arena', hot: 2 },
-  { id: 'hall', n: '04', name: 'Tower Hall', at: [80, -142.5], poly: [[60, -95], [60, -124], [70, -134], [92, -139], [122, -139], [138, -131], [144, -118], [144, -98], [132, -87], ...arc(36, 27, 312, 228, 14), [68, -84]], size: '84 × 56 m · 22 m high · floors at −3, 0 and +5', type: 'Arena', hot: 3 },
+  { id: 'hall', n: '04', name: 'Tower Hall', at: [80, -154.5], poly: [[60, -95], [60, -124], [70, -134], [92, -139], [122, -139], [138, -131], [144, -118], [144, -98], [132, -87], ...arc(36, 27, 312, 228, 14), [68, -84]], size: '84 × 56 m · 34 m high · floors at −8, −3, 0 and +5', type: 'Arena', hot: 3 },
   { id: 'pump', n: '05', name: 'Pump Hall', at: [172, -30], poly: [[150, -92], [162, -100], [180, -99], [193, -86], [196, -62], [188, -44], [170, -35], [153, -36], [146, -47], [151, -62], [152, -78]], size: '50 × 65 m · 18 m high · floors at −3, 0 and +5', type: 'Arena', hot: 4 },
   { id: 'gallery', n: '06', name: 'Brine Gallery', at: [104, -5.5], poly: [...galleryOuter, ...arc(38, 29, 114, 18, 30)], size: 'About 80 m long · 7 m wide, 18 m at the dosing bay · 4 m high', type: 'Choke point, then quiet', hot: 1 },
   { id: 'vault', n: '07', name: 'Coil Vault', at: [47, 13.5], poly: [[52, -34], [66, -33], [78, -27], [86, -20], [88, -4], [80, 7], [62, 9], [50, 2], [47, -16]], size: '41 × 43 m · 24 m high · floors from −3 to +5', type: 'Climb', hot: 2 },
@@ -89,7 +89,7 @@ const start = [
   ['spire', 1, [[0, -105, -2.8], [0, -105, -0.2], [2.8, -103.2, -0.2], [2.8, -103.2, 4.45], [10.2, -103.6, 4.45]]],
   ['quarantine', 1, [[12.4, -102.5, 4.45], [12.4, -97, 4.45], [10.2, -97, 4.45], [0.4, -97, 0], [4, -93, 0], [17, -93.1, 0], [27.6, -90.3, 0]]],
   ['nursery', 2, [[33.4, -90.2, 0.3], [39.5, -90.2, -0.4], [47.9, -87.2, -0.4], [51.3, -87.2, 0.2], [57, -90, 0.1]]],
-  ['hall', 3, [[60, -98, 0], [65, -113, 0], [78, -117.5, 0], [89, -117.5, 0], [89, -106, 0], [76, -103, 0], [78, -117.5, 0], [65, -105, 5], [64, -121, 5], [73, -129, 5], [93, -134, 5], [100, -133, 5], [100, -118, 5], [100, -87, 5]]]
+  ['hall', 3, [[60, -98, 0], [68, -99, 0], [84, -97, 0], [78.5, -104, 0], [78, -117.5, 0], [65, -105, 5], [64, -121, 5], [73, -129, 5], [93, -134, 5], [100, -133, 5], [100, -118, 5], [100, -87, 5]]]
 ];
 const toPumps = ['hall', 3, [[100, -118, 5], [100, -133, 5], [121, -134, 5], [136, -124, 5], [140, -111, 5]]];
 const toCoils = ['hall', 3, [[100, -118, 5], [100, -133, 5], [93, -134, 5], [73, -129, 5], [64, -121, 5], [65, -96, 5]]];
@@ -112,8 +112,11 @@ const orders = {
   pumps: [...start, toPumps, stair, pump, gallery, vault, lane, westDeck, bridge, ...end],
   coils: [...start, toCoils, flip(lane), flip(vault), flip(gallery), flip(pump), flip(stair), eastDeck, bridge, ...end]
 };
-const towers = [];
-for (const z of [-125, -111, -101]) for (const x of [71, 83, 94, 106, 117, 133]) if (!(z === -101 && (x === 71 || x === 133 || x === 83 || x === 117)) && !(z === -111 && (x === 71 || x === 133))) towers.push([x, z]);
+// [x, z, height in metres]
+const towers = [[76, -125.5, 14], [85, -125.5, 20], [94, -125.5, 24], [106, -125.5, 22], [117, -125.5, 26], [127.5, -124.5, 16], [83, -111, 18], [94, -111, 26], [106, -111, 24], [117, -111, 20], [94, -101, 22], [106, -101, 18]];
+// basin under the bridge (bottom at -8) and its ramps
+const basin = [[89.5, -119], [110.5, -119], [113, -117], [113, -97], [109.5, -94.5], [90.5, -94.5], [87, -97], [87, -117]];
+const basinRamps = [[[88.75, -97], [88.75, -117]], [[111.25, -117], [111.25, -97]], [[100, -107], [100, -119]]];
 const optional = [[[70, -121], [82, -121.5], [106, -121.5], [122, -121.5], [131, -116]], [[182, -80], [178, -84], [166, -83], [160, -74], [159, -62]], [[60, -60], [52, -60], [44, -56], [38, -60], [40, -68]]];
 
 const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
@@ -125,8 +128,8 @@ function drawPlan() {
   const s = $('plan'); s.replaceChildren();
   const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...extra });
   const text = (v, x, z, size = 2.5, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...extra }, v);
-  for (let x = 0; x < 204; x += 10) path([[x, -146], [x, 20]], '#182527', 0.15);
-  for (let z = -140; z < 20; z += 10) path([[-8, z], [204, z]], '#182527', 0.15);
+  for (let x = 0; x < 204; x += 10) path([[x, -159], [x, 20]], '#182527', 0.15);
+  for (let z = -150; z < 20; z += 10) path([[-8, z], [204, z]], '#182527', 0.15);
   // links between rooms
   for (const [pts, w] of [[[[52, -87.3], [57, -90], [61, -98]], 4], [[[143, -111], [156, -115], [167, -109], [170, -98]], 6], [[[153, -44], [139, -46]], 6], [[[86, -25], [80, -22]], 6], [[[68, -37], [66, -31]], 6], [[[73, -78], [69, -86]], 6], [[[59, -60], [52, -60]], 4]]) { path(pts, '#5d7f7d', w + 0.7); path(pts, '#22302f', w); }
   for (const r of rooms) {
@@ -139,9 +142,13 @@ function drawPlan() {
   path([[69, -85], [65, -94], [64, -121], [73, -129], [93, -134], [121, -134], [134, -126], [140, -114], [139, -104]], '#3d5658', 4.6, quiet);
   path([[100, -133], [100, -118]], '#3d5658', 4.6, quiet);
   el(s, 'path', { d: d([[88, -93], [112, -93], [112, -84], [106, -83.4], [94, -83.4], [88, -84]], true), fill: '#3d5658', ...quiet });
+  el(s, 'path', { d: d([[76, -139.4], [120, -139.4], [118, -152], [78, -152]], true), fill: '#1a2527', stroke: '#4d6a69', 'stroke-width': 0.4, 'stroke-dasharray': '1 1', ...quiet });
+  for (let i = 0; i < 9; i++) el(s, 'circle', { cx: 80.5 + i * 4.4, cy: i % 2 ? -148.4 : -143, r: 1.5, fill: '#2a3f3f', stroke: '#4d6a69', 'stroke-width': 0.3, ...quiet });
+  el(s, 'path', { d: d(basin, true), fill: '#101b1e', stroke: '#79aab0', 'stroke-width': 0.4, ...quiet });
+  for (const r of basinRamps) path(r, '#557375', 3.4, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
   path([[100, -117], [100, -94]], '#b58f58', 3.4, { ...quiet, 'stroke-linecap': 'butt' });
   for (const [a, b] of [[[126, -117.5], [138, -106]], [[78, -117.5], [66, -106]]]) path([a, b], '#557375', 3.6, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
-  for (const [x, z] of towers) { el(s, 'circle', { cx: x, cy: z, r: 1.7, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': 0.35, ...quiet }); }
+  for (const [x, z, h] of towers) { el(s, 'circle', { cx: x, cy: z, r: 1.7, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': 0.35, ...quiet }); text(h, x, z + 0.6, 1.7, '#edf2e9', { 'text-anchor': 'middle', ...quiet }); }
   // Pump Hall: basin, island, pumps
   el(s, 'ellipse', { cx: 171, cy: -68, rx: 13.5, ry: 19, fill: '#294a50', stroke: '#79aab0', 'stroke-width': 0.4, ...quiet });
   el(s, 'path', { d: d([[160, -62], [168, -60], [173, -55], [168, -51], [161, -55]], true), fill: '#18282b', stroke: '#f0c68a', 'stroke-width': 0.4, 'stroke-dasharray': '1 .8', ...quiet });
@@ -167,12 +174,12 @@ function drawPlan() {
   }
   for (const [x, z] of [[172, -68], [71, -24]]) el(s, 'path', { d: 'M0-2.3L2.3 0L0 2.3L-2.3 0Z', transform: `translate(${x} ${z})`, fill: '#f0c68a', stroke: '#0f181a', 'stroke-width': 0.5, ...quiet });
   el(s, 'circle', { cx: 123, cy: -45, r: 1.5, fill: '#b8ed9b', ...quiet });
-  for (const [v, x, z] of [['H', 111, -105], ['H', 88, -129], ['C', 120, -106], ['C', 98, -122], ['P', 100, -106], ['P', 46, -94], ['C', 43, -89], ['E', 193, -74], ['E', 180, -43], ['E', 157, -93], ['C', 183, -60], ['C', 119, -17], ['C', 74, -14], ['C', 66, -8]]) text(v, x, z, 3.2, '#ff9a7a', { 'font-weight': 800, 'text-anchor': 'middle', ...quiet });
+  for (const [v, x, z] of [['H', 111.5, -124.5], ['H', 89.5, -128.5], ['C', 120, -106], ['C', 98, -122], ['P', 97, -105], ['P', 46, -94], ['C', 43, -89], ['E', 193, -74], ['E', 180, -43], ['E', 157, -93], ['C', 183, -60], ['C', 119, -17], ['C', 74, -14], ['C', 66, -8]]) text(v, x, z, 3.2, '#ff9a7a', { 'font-weight': 800, 'text-anchor': 'middle', ...quiet });
   for (const [x, z] of [[133, -115], [163, -82], [40, -68], [114, -73]]) text('★', x, z + 1, 3.4, '#f0c68a', { 'text-anchor': 'middle', ...quiet });
   path([[128, -76], [112.2, -60.6]], '#a4e7e1', 0.3, quiet); // the tank's label sits outside the drum
   for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], r.id === 'heart' ? 3.4 : 2.9, r.heart ? '#d3f7bf' : '#eef6f2', { 'font-weight': 750, ...quiet });
   const small = { ...quiet, 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': 0.8 };
-  for (const [v, x, z, c] of [['GARDEN DOOR +5', 103, -88.5], ['BRIDGE', 102.5, -114, '#f0c68a'], ['TENDING DECK +5', 101, -130], ['IN', 61.5, -101], ['CHANNEL −3', 108, -119, '#f0c68a'], ['+5', 172, -101], ['SUPPLY VALVE', 163, -73, '#f0c68a'], ['BREAKS', 162, -52, '#f0c68a'], ['DRAIN VALVE +2', 73, -21, '#f0c68a'], ['1,472 SCREEN', 91, -18], ['1,472 SCREEN', 128, -24], ['DOSING BAY', 110, -11.5], ['SPARK\'S DOCK', 110, -41.5, '#b8ed9b'], ['ABOVE, +26', 129, -75.8]]) text(v, x, z, 1.9, c ?? '#c9d8d4', small);
+  for (const [v, x, z, c] of [['GARDEN DOOR +5', 103, -88.5], ['BRIDGE +5', 102.2, -114.6, '#f0c68a'], ['BASIN −8', 102.2, -105.4, '#a4e7e1'], ['MORE TOWERS, OUT OF REACH', 82, -140.4], ['TENDING DECK +5', 101, -130], ['IN', 61.5, -101], ['CHANNEL −3', 108, -119, '#f0c68a'], ['+5', 172, -101], ['SUPPLY VALVE', 163, -73, '#f0c68a'], ['BREAKS', 162, -52, '#f0c68a'], ['DRAIN VALVE +2', 73, -21, '#f0c68a'], ['1,472 SCREEN', 91, -18], ['1,472 SCREEN', 128, -24], ['DOSING BAY', 110, -11.5], ['SPARK\'S DOCK', 110, -41.5, '#b8ed9b'], ['ABOVE, +26', 129, -75.8]]) text(v, x, z, 1.9, c ?? '#c9d8d4', small);
   path([[150, 12], [172, 12]], '#edf2e9', 0.6); path([[150, 11], [150, 13]], '#edf2e9', 0.6); path([[172, 11], [172, 13]], '#edf2e9', 0.6);
   text('22 m = 2 seconds at full run', 150, 9, 2.4);
 }

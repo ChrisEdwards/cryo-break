@@ -35,12 +35,11 @@ Read this page, then only what your job needs.
 
 Raised 2026-12-16. None is decided.
 
-1. **Do you meet the Harvester safely first?** The old map had a mesh window in the nursery where one swings past and ignores you; no other document did. Recommended: keep it.
+1. **Do you still want the nursery window?** The old map had one looking into the Tower Hall, where a Harvester swings past. Now the hall's first view shows one safely at a distance, and the window would spoil the reveal. Recommended: skip it.
 2. **Can you leave during the last fight?** If so, backing into the Jacket Lane may be the best tactic. Recommended: HALCYON shuts the deck doors behind you.
-3. **What becomes of the return channel in that fight?** Water drains through it and freezes. Recommended: it becomes a raised ice floor.
-4. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
-5. **Is every heat squad Eels,** or can other robots use the pipes too?
-6. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
+3. **Which pipe is the way out?** SPARK points at a 1.5 m pipe outside the garden, but you climb a 4 m one inside. Recommended: show them joining above the door.
+4. **Is every heat squad Eels,** or can other robots use the pipes too?
+5. **Is there any concrete?** The to-do's material list asks for wet concrete, but the newer look has none. Recommended: drop it.
 
 ## Scope and handoffs
 

@@ -76,7 +76,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 DESIGN.md §9.4 is the acceptance test: 300 draw calls, 1.5M triangles, at most 16 active enemies, 3 ms of simulation, 60 fps at the target settings.
 
 - [ ] **What can see what:** narrow, offset inspection ports with explicit multi-tier `Zone.sees` links. Check glass occlusion and stacked zone boundaries from real player positions. Today's culler uses physics line of sight for robots and the first matching volume for zones.
-- [ ] **Profile the worst views:** the tower bridge; the last fight in the Tower Hall; and the full Heart reveal on its own, with wet glass, foliage, mist and fragments.
+- [ ] **Profile the worst views:** the Tower Hall's first view; the tower bridge; the last fight in the Tower Hall; and the full Heart reveal on its own, with wet glass, foliage, mist and fragments.
 - [ ] **Clean switching:** switching levels repeatedly must not keep GPU or audio resources alive.
 
 ## Final checks

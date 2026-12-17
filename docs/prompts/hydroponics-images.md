@@ -1,6 +1,6 @@
 # Hydroponics: image prompts
 
-Reference pictures for building Level 2: 42 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
+Reference pictures for building Level 2: 43 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
 The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
@@ -11,7 +11,7 @@ The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [ro
 1. **Start with TH1.** Attach `reference-images/cryo-pod.jpeg` and add: *"Match this image's level of detail and realism, not its colours or subject."* Make four and pick the best.
 2. **Attach your chosen TH1 to every other frozen picture** and add: *"Match this image's materials, lighting and colours."*
 3. **Make GH1 next** without attaching TH1, since the garden must look different. Attach your chosen GH1 to the other garden pictures.
-4. **Do the Tower Hall set first** (TH1–TH7, MT1–MT4 and LF1). It's the next room to build.
+4. **Do the Tower Hall set first** (TH1–TH8, MT1–MT4 and LF1). It's the next room to build.
 5. **Two to four versions each** is plenty. If an unpicked one has a good detail, keep it with a note.
 6. **Save them** in `reference-images/hydroponics/` under their code, such as `TH1.jpg` or `TH1-b.jpg`.
 
@@ -34,9 +34,9 @@ The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [ro
 The master image. Sets the look for everything else.
 
 ```text
-A vast crop hall, 84 metres long, 56 metres wide and 22 metres high. Rows of cylindrical grow towers, each 12 metres tall and 3.5 metres thick, stand on a dark drained floor like columns, packed with frozen green crops from top to bottom. A steel walkway 5 metres up runs round the walls. In the middle distance a straight, narrow bridge at the same height crosses the hall from the walkway on the left to a heavy pressure door on the right. The right side of the hall is a huge, smooth curved wall of quilted silver insulation: the outside of a separate sealed chamber. A large teal water pipe, 1.5 metres thick, climbs that silver wall beside the door.
+A vast, very tall crop hall, 84 metres long, 56 metres wide and 34 metres high, like the inside of a cathedral built as a spacecraft. Its roof is a vault of huge curved hull ribs. Cylindrical grow towers, 3.5 metres thick and between 12 and 26 metres tall, stand like giant trees on a dark drained floor, packed with frozen green crops from top to bottom, their tops fading into pale mist. Ahead, the floor drops away into a deep basin, and four of the tallest towers rise out of it. Thin overhead rails link the towers. On the far left, more rows of towers stand behind clear partition panels, so the farm seems to go on and on. A steel walkway 5 metres up runs round the walls. In the middle distance a straight, narrow bridge at the same height crosses high over the basin from the walkway on the left to a heavy pressure door on the right. The right side of the hall is a huge, smooth curved wall of quilted silver insulation: the outside of a separate sealed chamber. A large teal water pipe, 1.5 metres thick, climbs that silver wall beside the door.
 
-Camera: a person's eye height, 1.6 metres, just inside the entrance, under the raised walkway, looking down the length of the hall. The walkway's dark underside and one support post frame the top and left of the picture. Towers fill the middle, the bridge crosses behind them, and the silver wall curves in from the right. Wide 20 mm lens. The lit door is the brightest point.
+Camera: a person's eye height, 1.6 metres, just inside the entrance, under the raised walkway, looking down the length of the hall and slightly up. The walkway's dark underside and one support post frame the top and left of the picture. Towers fill the middle, the bridge crosses behind them, and the silver wall curves in from the right. Wide 20 mm lens. The lit door is the brightest point.
 
 Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
 
@@ -52,9 +52,9 @@ Style: photorealistic environment concept art for a AAA first-person game, physi
 The room's best view, and the goal.
 
 ```text
-On a straight steel bridge, 3.5 metres wide and 24 metres long, 5 metres above the floor of a vast frozen crop hall. Open grating underfoot, solid handrails. Grow towers 12 metres tall stand close on both sides, their frozen green crops level with your eyes and rising above you. Ahead, the bridge meets a small landing at a thick round-cornered pressure door set in a huge curved wall of quilted silver insulation. Beside the door a 1.5 metre teal water pipe climbs the wall with a tall, narrow glass level gauge, full of water and softly lit.
+On a straight steel bridge, 3.5 metres wide and 24 metres long, crossing 13 metres above the bottom of a deep basin in a vast frozen crop hall 34 metres high. Open grating underfoot, solid handrails. Grow towers stand close on both sides. They rise from the basin floor far below, pass you, and climb another 20 metres into pale mist, packed with frozen green crops all the way. Ahead, the bridge meets a small landing at a thick round-cornered pressure door set in a huge curved wall of quilted silver insulation. Beside the door a 1.5 metre teal water pipe climbs the wall with a tall, narrow glass level gauge, full of water and softly lit.
 
-Camera: eye height, 1.6 metres above the deck, standing at the start of the bridge and looking straight along it at the door. Symmetrical composition. The floor is visible far below through the grating and past the rails, and curved hull frames close overhead. 20 mm lens.
+Camera: eye height, 1.6 metres above the deck, standing at the start of the bridge and looking straight along it at the door. Symmetrical composition. The basin floor is visible far below through the grating and past the rails, and huge curved hull ribs arch high overhead. 20 mm lens.
 
 Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
 
@@ -88,7 +88,7 @@ Style: photorealistic environment concept art for a AAA first-person game, physi
 Attach TH2 and ask for the same camera.
 
 ```text
-The same bridge, towers, silver wall and door as the reference image, changed. Water is draining out along the channel under the floor and freezing as it spreads: fresh clear ice sheets over the deck, new icicles hang from the bridge and rails, and waist-deep white fog covers the floor below. Frost has climbed the towers. The glass level gauge beside the door is nearly empty. Amber warning lamps near the door are lit.
+The same bridge, towers, silver wall and door as the reference image, changed. The basin below is now part filled with clear green ice, like a rink, with the towers frozen into it and a thin sheet of water still spreading across the top. New icicles hang from the bridge and rails, and waist-deep white fog lies on the floor around the basin. Frost has climbed the towers. The glass level gauge beside the door is nearly empty. Amber warning lamps near the door are lit.
 
 Camera: exactly the same position, direction and lens as the reference image of the bridge.
 
@@ -101,12 +101,30 @@ Plants: flash-frozen while healthy. Still upright, full-leaved and clearly green
 Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
 ```
 
+### TH8. The basin, looking up
+
+The bottom of the pit under the bridge.
+
+```text
+At the bottom of a deep drained basin, about 26 metres across and 8 metres deep, in the middle of a vast frozen crop hall. Four cylindrical grow towers, 3.5 metres thick, stand on the basin floor and rise past its edge, past a narrow steel bridge 13 metres overhead, and on up more than 20 metres into pale mist, packed with frozen green crops all the way. High above the mist are the huge curved ribs of the hall's roof. The basin walls are pale moulded panels with mineral tide marks, drain grilles and pipe mouths. Straight ramps climb the walls on the left and right. A thin sheet of clear ice covers the floor.
+
+Camera: eye height, 1.6 metres, standing near the middle of the basin floor, looking steeply up between the towers at the underside of the bridge. 18 mm lens. The strong sense of height is the subject.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy. Still upright, full-leaved and clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass. Not brown, black, wilted, dead or overgrown. No vines on the walls: crops grow only in their trays and towers.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Keep the camera upright with no sideways roll, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
 ### TH5. Grow tower
 
 The most repeated object in the room.
 
 ```text
-A cylindrical hydroponic grow tower, 12 metres tall and 3.5 metres thick, shown in four views: front, top, a three-quarter view of the whole tower, and a close-up of one 2 metre section. A central stainless pipe feeds stacked rings of removable white planting trays. Each ring holds rows of plant pockets. Sturdy exposed vertical rails and horizontal hoops surround the trays so a maintenance robot can climb and swing from them. Small mist nozzles, a drip tray and pump base at the bottom, a bearing and cable feed at the top. About half the pockets hold crops: lettuce, kale, basil and strawberries, flash-frozen while healthy, still upright and bottle green under thin clear ice and white frost. Short icicles hang under the trays.
+A cylindrical hydroponic grow tower, 12 metres tall and 3.5 metres thick, built from identical stacked sections so it can be made taller, shown in four views: front, top, a three-quarter view of the whole tower, and a close-up of one 2 metre section. A central stainless pipe feeds stacked rings of removable white planting trays. Each ring holds rows of plant pockets. Sturdy exposed vertical rails and horizontal hoops surround the trays so a maintenance robot can climb and swing from them. Small mist nozzles, a drip tray and pump base at the bottom, a bearing and cable feed at the top. About half the pockets hold crops: lettuce, kale, basil and strawberries, flash-frozen while healthy, still upright and bottle green under thin clear ice and white frost. Short icicles hang under the trays.
 
 Style: photorealistic model reference sheet for a 3D artist. Plain mid-grey background, soft even light, no dramatic shadows, no scene. The same object in every view, matching in proportion and detail. Show construction clearly: panel seams, bolts, welds, hinges, brackets, hoses, wear at the points people touch. It belongs on a real space station: compact, serviceable, bolted down. Format: 16:9, highest resolution. No readable words, labels, dimension lines or watermark.
 ```

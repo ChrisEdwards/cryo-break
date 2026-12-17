@@ -28,7 +28,7 @@ Heights are above the Deck 3 landing. Codes such as TH1 are pictures from the [i
 - **The main itself is in the middle of the garden, out of sight.** So its supply pipe climbs the drum's outside wall beside the garden door, with a tall sight gauge that reads full. That is the pipe SPARK points at.
 - **Two hand valves, either order:** shut the supply in the Pump Hall, open the drain in the Coil Vault. No motors, so HALCYON can't stop you. The main empties only when both are done.
 - **It drains like ordinary plumbing** (decision 154). The supply wheel clanks shut; opening the drain, you hear water start to run out through the pipes.
-- **With both done,** the water drains out through the Tower Hall's return channel and freezes as it goes. The fight drives it, not a clock: when the last robot falls, the main is empty.
+- **With both done,** the water drains out through the Tower Hall's return channel into its basin, and freezes there. The fight drives it, not a clock: when the last robot falls, the main is empty.
 - **SPARK opens the garden door when the fight is won,** and only once: it's warm inside, and the heat gets out.
 
 ### Pacing
@@ -40,14 +40,14 @@ The route, pumps first. Coils first runs 08, 07, 06, 05 and the header stair ins
 | 01 Spire shaft | quiet | 1 | climbing, heat readout | built, 6 × 6 | −2.8 to +4.5 |
 | 02 Quarantine | quiet | 1 | Scatter-Blaster, caged Eel | built, about 36 long | +4.5 to 0 |
 | 03 Nursery | teaching arena | 2 | cold kills; one Pollinator clump | built, 19 × 14 | 0 |
-| 04 Tower Hall | arena | 3 | the Harvester, the full main | 84 × 56, 22 high | −3, 0, +5 |
+| 04 Tower Hall | arena | 3 | the Harvester, the full main | 84 × 56, 34 high | −8, −3, 0, +5 |
 | Header stair | passage | 1 | nothing: a lull | 5 wide | +5 |
 | 05 Pump Hall | arena | 4 | Eels, the ice floor breaks | 50 × 65, 18 high | −3, 0, +5 |
 | 06 Brine Gallery | choke point, then quiet | 1 | frost curtain | 80 long, 7–18 wide, 4 high | −3 |
 | 07 Coil Vault | climb | 2 | the drain valve, in plain sight on the landing | 41 × 43, 24 high | −3 to +5 |
 | 08 Jacket Lane | quiet passage | 1 | way into the Seed Archive | 55 long, 6 wide | +5 |
 | 10 Seed Archive | hidden area, optional | 0 | climb secret | 23 × 25, 7 high | +5 |
-| 04 Tower Hall, again | stronghold | 5 | the same room icing over; all three lessons at once | as above | +5, 0 |
+| 04 Tower Hall, again | stronghold | 5 | the same room icing over; all three lessons at once | as above | +5, 0, −5 |
 | 09 The Heart | quiet | 0 | warmth | 72 × 54, 24 high | +5 to 0 |
 | 11 Riser, out of the garden | climb | 1 | the longest climb | 26 up | 0 to +26 |
 | 12 Water tank | small arena, then quiet | 2 | Eels in the open, with a ring to circle | 26 across, 8 high | +26 to +32 |
@@ -123,64 +123,87 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 ## 04 Tower Hall — next to build
 
-**Feel:** awe, then exposure. A huge, silent crop hall where every plant stopped at once. Pale jade light through hundreds of frozen green leaves. Pictures TH1–TH7.
+**Feel:** awe, then exposure. You step out from under a low deck and have to look up. A frozen forest of crop towers climbs into mist, with a deep pit below it, and it's completely silent. Pale jade light through hundreds of frozen green leaves. Pictures TH1–TH8.
 
 **The centrepiece arena, visited twice,** and the Harvester's home. It starts and finishes the ring.
 
-**Space** (84 × 56 m, 22 m high)
-- Rows of 12 m aeroponic grow towers around a central aisle, packed with crops frozen while still green, with icicles and grow-light rigs on standby. The map has twelve towers, 3.5 m thick.
-- The drum's quilted silver wall curves into the south side, with the garden door, the supply pipe and the sight gauge.
-- **Three levels:** the floor; the tending deck round the hall at +5; the return channel under it at −3, where you see robots' feet through the grating and mantle out onto a flank.
+**Space** (84 × 56 m, 34 m high; 42 m from the basin floor to the roof)
+- **The roof** is a vault of huge curved hull ribs, about 22 m up at the walls and 34 m over the middle. You can follow every rib all the way up.
+- **Twelve grow towers,** 3.5 m thick and 12 to 26 m tall at mixed heights, the tallest round the bridge. Their tops fade into mist. They're packed with crops frozen while still green, with icicles and grow-light rigs on standby.
+- **The farm goes on.** Behind the north deck, a deep bay holds two more rows of towers you can't reach, behind clear partition panels. The fighting space stays open.
+- **The basin** is a deep pit under the bridge, about 26 × 24 m, with its bottom at −8. Four of the towers stand in it, so from the bridge they drop away below you as well as rising above you. It was the return sump: nutrient water ran down the channel and collected here.
+- **The return channel,** 4 m wide at −3, runs east to west under gratings where you see robots' feet, and opens into the basin's north side.
+- **The floor** at 0 runs all the way round the basin.
+- **The tending deck** runs round the hall at +5.
+- **The bridge is fixed** (Chris: for height and depth). It runs from the tending deck over the basin to the garden door, 13 m above the bottom. It's the only way to the door: no stairs to it. It's also the best view in the hall.
+- **The drum's quilted silver wall** curves into the south side, with the garden door, the supply pipe and the sight gauge.
 - **Overhead harvest rails** link the towers (decision 160). They carried crop trays to and from the towers. They're how the Harvester crosses the hall, and they put it above you.
-- **Two stairs** join the floor to the deck, one at each end of the hall.
-- **The bridge is fixed** (Chris: for height and depth). It runs from the tending deck high over the centre aisle to the garden door. It's the only way there: no stairs to the door. It's also the best view in the hall.
+- **Ways up:** two stairs from the floor to the deck, one at each end of the hall. Three ramps out of the basin: one along its west side and one along its east side, both up to the floor, and one up to the channel. It's never a trap.
 - **A secret** on the east side, off the return channel.
 
+**The first view**
+1. The passage from the nursery is low, dark and plain, and turns, so you see nothing of the hall early.
+2. You come out under the tending deck. Its dark underside still hides the height.
+3. A few steps on, the deck ends and the whole hall opens, up and down at once. **Near:** a tower at your side and the basin's edge ahead. **Middle:** the bridge crossing over the pit. **Far:** the lit garden door, 35 m away in the silver wall.
+4. High across the hall, a Harvester swings from tower to tower, tending dead-still plants. It hasn't noticed you. SPARK's *"Look up"* line plays here.
+
 **First visit (intensity 3)**
-- One Harvester hunts you between the towers while crawlers work the floor.
+- The Harvester notices you once you're out in the open, or when you shoot. Then it hunts you between the towers while crawlers work the floor.
 - Both ways out are up on the tending deck, so you fight your way upward.
 - When the hall is clear, the garden door talk plays.
 - **Why not fight from the door:** you enter under the tending deck, which hides the upper level, and the towers block the far half.
 
 **Second visit (intensity 5): the hardest fight**
-- HALCYON now knows what you want. You come back on the deck. Frost has climbed the towers and fog covers the floor. The main is draining through the return channel, freezing as it goes.
+- HALCYON now knows what you want. You come back on the deck. Frost has climbed the towers and fog covers the floor. The main is draining through the return channel into the basin. Water has been collecting and freezing there since you opened the drain: **the pit is now a rink of clear ice at about −5,** with the towers frozen into it and the last of the water still spreading across the top. The ramps still reach it. The ice doesn't move while you fight.
 - Two Harvesters and the Pollinator swarm come while the main empties.
-- Fight from the bridge, or drop to the floor at any point and run back up the stairs, so it stays a loop.
+- Fight from the bridge, or drop to the ice or the floor at any point and run back up, so it stays a loop.
 - The garden door opens only when every robot is down.
 
-**From the older design, not reviewed:** leave 4–5 m clear between towers for strafing, and check the Harvester's swing room above them.
-
 **Prove in the blockout**
-- [ ] Does 84 × 56 feel big or empty at 11 m/s? It is about a tenth larger than the Foundry's casting floor.
+- [ ] Does 84 × 56 feel big or empty at 11 m/s? It has more floor than the Foundry's casting floor, and is half as high again.
 - [ ] Is the return fight good on and around the bridge, and can you always circle away from the garden door?
+- [ ] **Does it make you stop and look up,** even in grey? And look down from the bridge?
+- [ ] Is the basin a good place to fight, with no one ever stuck in it? Robots have to be able to follow you in and out.
 - [ ] Can the Harvester follow you anywhere in the hall by rail and tower, and is it readable from the floor, the deck and the bridge?
 - [ ] Draw calls from the bridge, against the 300 budget.
 
 ### Blockout brief
 
-**Build** a plain, full-size hall you can walk and fight in, with a rough Harvester that really swings (decision 159). Plain materials. No dressing, plants, story lines or recorded sound yet.
+**Build** a full-size hall you can walk and fight in, with a rough Harvester that really swings (decision 159). Surfaces are plain, but **the big shapes, the first view, the light and the mist are part of this step** (decision 161). Height and depth don't show in flat light, and they're hard to change later. No crops, props, story lines or recorded sound yet.
+
+**It isn't a grey box.** The roof ribs, the towers' height and outline, the basin, the silver curve of the drum and the far rows of towers all have to be there. Build each as a simple version of its real shape.
 
 **The hall**
-- **Heights:** the map's 0 is y = 14.8 in the game (`LOBBY_FLOOR`). So the channel is at 11.8, the deck and bridge at 19.8, and the ceiling tops out near 36.8. Map x and z are already the game's.
-- **The way in** is the nursery's Tower Hall shutter: centre x 52.7, z −87.22, sill y 14.98, opening 3.22 m wide and 2.77 m high. Today it's only scenery in front of a solid wall (the end of `buildNursery`). Cut the opening and add a real door that waits for `NURSERY_CLEAR`, then a short passage, 4 m wide, to the hall's west side.
-- **The floor needs a hole** where the return channel runs. `b.shell` makes one solid floor, so use `noFloor` and lay the slabs yourself.
+- **Heights:** the map's 0 is y = 14.8 in the game (`LOBBY_FLOOR`). So the basin floor is at 6.8, the channel at 11.8, the deck and bridge at 19.8, and the roof tops out at 48.8. Map x and z are already the game's.
+- **The way in** is the nursery's Tower Hall shutter: centre x 52.7, z −87.22, sill y 14.98, opening 3.22 m wide and 2.77 m high. Today it's only scenery in front of a solid wall (the end of `buildNursery`). Cut the opening and add a real door that waits for `NURSERY_CLEAR`, then a short passage, 4 m wide and about 3 m high, with a turn in it, to the hall's west side.
+- **The floor needs holes** for the basin and the return channel. `b.shell` makes one solid floor, so use `noFloor` and lay the slabs yourself.
+- **The basin** runs from x 87 to 113 and z −119 to −94.5, with its corners cut off. The towers at x 94 and 106, z −111 and −101, stand on its floor. The floor all round it is at least 2 m wide between the edge and the nearest tower.
+- **Basin ramps:** 3.5 m wide, 20 m long, about 22°. The west one climbs north and the east one climbs south, so a chase can go down one and up the other. The third, 4 m wide, climbs north between the towers to the channel. There's no fall damage, so jumping in from the bridge is fine.
 - **Stairs:** on the map each rises 5 m over 16.6 m, about 17°.
+- **Tower heights** are on the map, as each tower's number. *Starting point, to tune by eye.*
+- **The back bay** is behind the north wall, x 76–120, z −139 to −152. Use cheap copies of the towers with no collision.
 - **Seal the ways on:** the garden door, the east door to the header stair and the south-west door to the Jacket Lane lead nowhere yet. Make them look like doors.
 
 **The rails**
-- The map's twelve towers stand 6.5–8.5 m apart, edge to edge, and the far east one 12.5 m from its neighbour. Rails have to close every gap.
-- *Starting point, to tune by playing:* rails about 9 m above the floor, with a grip every 1.5 m or so. The Harvester then hangs about level with the tending deck, in reach from the floor, the deck and the bridge.
+- The map's twelve towers stand 5.5–8.5 m apart, edge to edge, along their rows, and 6.5–11 m between rows. Rails have to close every gap.
+- *Starting point, to tune by playing:* rails about 9 m above the floor, with a grip every 1.5 m or so. The Harvester then hangs about level with the tending deck, in reach from the floor, the deck and the bridge. Keep it clear of heads on the bridge. A second, smaller set at about 16 m lets it cross high overhead, as it does in the first view, and drop down to you.
 - It needs a way back up after it drops: the tower frames.
 
 **The rough Harvester** (the full design is in [robots.md](robots.md#the-harvester))
 - **In:** four long arms on a simple body, hands locked to real grips, a swing that carries its momentum, choosing a route toward you, the drop with its shadow and sound, one wind-up and lunge, climbing back up, and freezing mid-swing so it falls and shatters.
 - **Out, for now:** the finished model and skin, per-part damage, recorded sounds, and the one ballistic leap.
 
-**The fights**
-- **First visit:** one Harvester and the crawlers marked on the map, in place before you enter.
-- **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it.
+**Rough light and mist**
+- Mostly dark. Pale jade light from panels high on the towers, so it falls through mist and shows how tall they are.
+- Mist in two places: round the tower tops, and lying in the basin.
+- Enough light on the roof ribs to see the vault.
+- One warm amber lamp at the garden door. It's the brightest thing in the first view.
 
-**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight, what the channel becomes, and the nursery window. See the [README](README.md)'s open questions.
+**The fights**
+- **First visit:** one Harvester and the crawlers marked on the map, in place before you enter. The Harvester starts high and far off, going about its work.
+- **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it and swap the pit for the ice floor at −5.
+
+**Not decided, so don't build in an answer:** whether the deck doors shut in the last fight, and the nursery window. See the [README](README.md)'s open questions.
 
 **Code to know** (checked 2026-12-16)
 - A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
@@ -188,7 +211,26 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - A frozen robot sinks at a steady 8 m/s, loses its momentum and doesn't shatter when it lands (`Enemy.update`). The Harvester needs its own fall.
 - `src/game/crawler.ts` is the nearest example of a robot that hangs, drops and leaps.
 
-**Done when** you can reach the hall from the nursery in `?level=hydroponics`; both stairs, the deck loop, the bridge and the channel are routes in `playtest.json` and pass `walk`; the Harvester has tests; typecheck and tests pass; and the four questions above have an answer, or a note that only Chris can judge them.
+**Done when** you can reach the hall from the nursery in `?level=hydroponics`; both stairs, all three basin ramps, the floor loop round the basin, the deck loop, the bridge and the channel are routes in `playtest.json` and pass `walk`; the Harvester has tests; typecheck and tests pass; and every question in *Prove in the blockout* has an answer, or a note that only Chris can judge it.
+
+**Show Chris these views before any dressing starts,** as photo spots: the first view, the middle of the bridge looking down, the middle of the bridge toward the door, the basin floor looking up, and the hall from the far east end of the deck.
+
+### Finish brief
+
+**Don't start until Chris has approved the blockout's views.** Then this room gets the full treatment, because it's the level's first wow.
+
+**The bar:** set the game's view beside pictures TH1 and TH2 (the first view and the bridge). The room should hold up next to them in scale, light and detail. If the pictures don't exist yet, ask Chris for them first.
+
+- [ ] **Crops:** thousands of plants on the towers, frozen green under clear ice. This needs the recoloured frozen foliage in the [to-do](todo.md).
+- [ ] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where cold air would leave it.
+- [ ] **The silver wall:** quilted insulation that catches the light as it curves away.
+- [ ] **The roof:** ribs, panels, ducts and cable runs, with real detail where the light reaches.
+- [ ] **The basin:** tide marks, drain grilles, pipe mouths and a skin of ice.
+- [ ] **Light:** shafts through the leaves, long reflections in ice, and fixtures you can see.
+- [ ] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
+- [ ] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
+- [ ] **The second visit:** climbing frost, floor fog, running water and the ice floor.
+- [ ] **Frame rate:** inside the budget in [todo.md](todo.md), measured from the first view and the bridge.
 
 ## Header stair
 
@@ -264,7 +306,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 **The welcome, then the confession.**
 
 **Space** (72 × 54 m, 24 m high, terraces from +5 down to 0)
-- The entry is a dogleg, then everything opens at once, seen from the upper terrace. It's the largest open view in the level, and the only warm one.
+- The entry is a dogleg, then everything opens at once, seen from the upper terrace. The Tower Hall is bigger, but this is the only warm room you see.
 - Terraced beds wind down round a pond. In the middle, the main rises through the canopy like a trunk: your way up, visible from the first second.
 - You spiral down past the WAKE + 0 beds to SPARK's dock on the far side, then cross to the main. The walk to the dock is about 107 m; dock to pipe is 46 m.
 - **A secret** in the garden's north-east.
