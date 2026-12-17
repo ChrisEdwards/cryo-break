@@ -15,6 +15,20 @@ const HALL_PULL = new THREE.Vector3(...HALL_ENTRY);
 
 export function towerHallBeats(g: Game) {
   const updateGrowTowers = growTowerEffects(g);
+  // The station's dim reflection level is calibrated for painted metal. The exposed
+  // foil picks up more of the same environment through its puckered surface.
+  const foil = g.mats.farmQuilt;
+  if (foil instanceof THREE.MeshStandardMaterial) {
+    foil.envMap = g.scene.environment;
+    foil.envMapIntensity = 1.12;
+    foil.onBeforeCompile = (shader) => {
+      // The shared station probe has cyan and orange fixtures. Keep their shapes
+      // in the foil reflections, with the softer color of the hall's white fixtures.
+      const env = THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapColor.rgb',
+        'mix(vec3(dot(envMapColor.rgb, vec3(0.2126, 0.7152, 0.0722))), envMapColor.rgb, 0.12)');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>', env);
+    };
+  }
   let roster: Enemy[] = [];
   let opened = false, returning = false, sealed = false;
   let groundTarget = towerNavigation(g, false);

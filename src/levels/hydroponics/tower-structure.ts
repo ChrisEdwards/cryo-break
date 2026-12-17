@@ -5,7 +5,7 @@ import { hallIceCluster } from './grow-tower';
 
 export const HULL = 'tower-shell', FLOOR = 'farmFloor', STEEL = 'tower-steel', SILVER = 'tower-silver';
 export const DARK = 'tower-dark', SAGE = 'farmSage';
-export const COLD = 0x9cf2cc, AMBER = 0xffba67;
+export const COLD = 0xe6edf4, AMBER = 0xffba67;
 
 export function box(b: LevelBuilder, mat: string, size: V3, pos: V3, bevel = 0, yaw = 0) {
   const geometry = bevel ? cbox(...size, bevel) : new THREE.BoxGeometry(...size);

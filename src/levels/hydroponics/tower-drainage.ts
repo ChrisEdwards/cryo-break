@@ -83,7 +83,7 @@ export function finishChannel(b: LevelBuilder) {
     box(b, DARK, [1.86, 0.13, 0.24], [mid, HALL_FLOOR - 0.18, -122.72], 0.022);
     box(b, 'farmDiffuser', [1.68, 0.068, 0.16], [mid, HALL_FLOOR - 0.27, -122.71], 0.02);
     hallGrowStrip(b, at(cbox(1.56, 0.036, 0.095, 0.015), mid, HALL_FLOOR - 0.30, -122.70), mid, 0.96);
-    if (mid > 110) b.lamp([mid, HALL_FLOOR - 0.41, -122.57], COLD, 14, 8);
+    if (mid > 110) b.lamp([mid, HALL_FLOOR - 0.41, -122.57], COLD, 9, 8);
   }
   for (const [x, z] of [[81.2, -121.05], [91.8, -121.35], [104, -121.08], [114.5, -120.65], [124.2, -121.04]]) {
     glazePatch(b, x, y + 0.031, z, 2.8, 0.72, x * 19);
@@ -118,10 +118,10 @@ export function finishBasin(b: LevelBuilder) {
     const m = base.clone();
     m.name = 'Thin frozen runoff';
     m.transparent = true; m.depthWrite = false; m.opacity = 0.34; m.vertexColors = true;
-    m.color.setHex(0xb5c5c4); m.emissiveIntensity = 0.04; m.normalScale.setScalar(0.49);
+    m.color.setHex(0xc5cdd5); m.emissiveIntensity = 0.04; m.normalScale.setScalar(0.49);
     return m;
   });
-  b.derive(TIDE, 'steel', () => new THREE.MeshStandardMaterial({ color: 0x536e65, roughness: 0.89, metalness: 0.16 }));
+  b.derive(TIDE, 'steel', () => new THREE.MeshStandardMaterial({ color: 0x657071, roughness: 0.89, metalness: 0.16 }));
 
   for (let i = 0; i < BASIN.length; i++) {
     const [x, z] = BASIN[i], [ex, ez] = BASIN[(i + 1) % BASIN.length];

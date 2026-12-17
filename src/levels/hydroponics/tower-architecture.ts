@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
+import { QUILT_PITCH } from '../../render/materials/recipes-farm';
 import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
@@ -11,28 +12,65 @@ import { AMBER, DARK, SAGE, SILVER, STEEL, beam, box } from './tower-structure';
 type VaultHeight = (x: number, z: number) => number;
 const DIFFUSER = 'farmDiffuser', AIRLOCK = 'tower-airlock-skin', GLASS = 'tower-gauge-glass';
 
+function quiltGrid(start: number, end: number) {
+  const step = QUILT_PITCH / 6, points = [start];
+  for (let i = Math.floor(start / step) + 1; i * step < end - 0.00001; i++) {
+    if (i * step > start + 0.00001) points.push(i * step);
+  }
+  points.push(end);
+  return points;
+}
+
+function drumNormal(i: number) {
+  const [ax, az] = DRUM[Math.max(0, i - 1)], [bx, bz] = DRUM[Math.min(DRUM.length - 1, i + 1)];
+  const length = Math.hypot(bx - ax, bz - az);
+  return [-(bz - az) / length, (bx - ax) / length];
+}
+
+/** Welds sit on the hull curve. The foil rises between them, with the UVs registered
+ * to each cell so the hem and the raised face share the same boundary. */
+function quiltSpan(i: number, start: number, end: number, y0: number, height: number) {
+  const [x, z] = DRUM[i - 1], [x2, z2] = DRUM[i];
+  const [nx, nz] = drumNormal(i - 1), [nx2, nz2] = drumNormal(i);
+  const columns = quiltGrid(start, end), rows = quiltGrid(0, height);
+  const position: number[] = [], uv: number[] = [], indices: number[] = [];
+  const bulge = (distance: number) => Math.abs(Math.sin(Math.PI * distance / QUILT_PITCH));
+  for (const y of rows) for (const s of columns) {
+    const t = (s - start) / (end - start);
+    const lift = 0.131 + 0.176 * (bulge(s) * bulge(y)) ** 0.62;
+    position.push(THREE.MathUtils.lerp(x, x2, t) + lift * THREE.MathUtils.lerp(nx, nx2, t), y0 + y,
+      THREE.MathUtils.lerp(z, z2, t) + lift * THREE.MathUtils.lerp(nz, nz2, t));
+    uv.push(s / 2, y / 2);
+  }
+  for (let row = 1; row < rows.length; row++) for (let col = 1; col < columns.length; col++) {
+    const a = (row - 1) * columns.length + col - 1, b = a + columns.length;
+    indices.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function buildSilverWall(b: LevelBuilder) {
   let distance = 0;
   for (let i = 1; i < DRUM.length; i++) {
     const [x, z] = DRUM[i - 1], [x2, z2] = DRUM[i];
     const length = Math.hypot(x2 - x, z2 - z), next = distance + length;
-    const g = new THREE.BufferGeometry();
-    const y0 = HALL_FLOOR + 0.35, y1 = HALL_FLOOR + 22.15;
-    g.setAttribute('position', new THREE.Float32BufferAttribute([
-      x, y0, z - 0.19, x, y1, z - 0.19, x2, y1, z2 - 0.19, x2, y0, z2 - 0.19,
-    ], 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute([distance / 2, 0, distance / 2, 10.9, next / 2, 10.9, next / 2, 0], 2));
-    g.setIndex([0, 2, 1, 0, 3, 2]);
-    b.geo('farmQuilt', g, { nativeUV: true });
+    b.geo('farmQuilt', quiltSpan(i, distance, next, HALL_FLOOR + 0.35, 21.8), {
+      batch: 'drum insulation', nativeUV: true, castShadow: false,
+    });
     distance = next;
     for (const h of [0.26, 4.55, 10.1, 15.25, 21.91]) {
       const y = HALL_FLOOR + h;
-      beam(b, [x, y, z - 0.23], [x2, y, z2 - 0.23], 0.13, h === 4.55 ? 0.23 : 0.10, STEEL);
+      beam(b, [x, y, z - 0.31], [x2, y, z2 - 0.31], 0.13, h === 4.55 ? 0.23 : 0.10, STEEL);
     }
     if (i % 2 === 1) {
-      box(b, STEEL, [0.112, 22.0, 0.23], [x, HALL_FLOOR + 11.15, z - 0.21], 0.019);
+      box(b, STEEL, [0.112, 22.0, 0.23], [x, HALL_FLOOR + 11.15, z - 0.25], 0.019);
       for (const h of [0.55, 4.56, 10.1, 15.25, 21.89]) {
-        box(b, SILVER, [0.28, 0.19, 0.055], [x, HALL_FLOOR + h, z - 0.35], 0.014);
+        box(b, SILVER, [0.28, 0.19, 0.055], [x, HALL_FLOOR + h, z - 0.385], 0.014);
       }
     }
   }

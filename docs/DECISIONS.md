@@ -268,3 +268,5 @@ The full set of grilling rounds, with Chris's reasoning.
 164. **Vines hang from the crops,** frozen in the Tower Hall and living in the garden, to make both rooms more beautiful. The image prompts had ruled out vines on the walls; that still holds, because these hang only from trays and the garden's rails. Chris: "include vining crops coming down and look beautiful."
 165. **Tower Hall's blockout is approved.** Finish one bridge-side tower for review before dressing the others. TH5 supplies its cage and tray construction, TH2 supplies the plants and light, and the map governs the room. Drop concrete from the materials list (Chris).
 166. **Set the Tower Hall stairs back from the return channel.** Chris saw the flights emptying straight onto the drop. Give each a flat landing and guard the channel edge where you come off the stairs.
+
+167. **Tower Hall reads silver-gray, with individually puffed reflective foil squares.** Chris called out the small flat quilt pattern and the strong green cast. See [the Tower Hall surface brief](level-2/rooms.md#architecture-and-surfaces).

@@ -266,9 +266,9 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 
 #### Architecture and surfaces
 
-The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes. The east deck opening follows the stair to the last tread, which keeps the upper landing clear on off-centre approaches.
+The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum uses 1.36 m foil squares with raised silver faces and small puckers at the welded hems. The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes. The east deck opening follows the stair to the last tread, which keeps the upper landing clear on off-centre approaches.
 
-The five reference pairs cover the reveal (TH1), the bridge (TH2), the return channel (TH3), the basin (TH8) and the airlock (TH6). The hall framing follows the map dimensions. The first reveal still has a darker vault than TH1. TH2 has the grated sightline and TH8 shows the ramp to the return channel. TH3 has a visible run of grating overhead and a clear way out. The TH6 airlock uses the existing east-side pipe position. The shafts and reflections from these references belong to the Light pass. TH4 belongs to the second-visit pass.
+The five reference pairs cover the reveal (TH1), the bridge (TH2), the return channel (TH3), the basin (TH8) and the airlock (TH6). The hall framing follows the map dimensions. The first reveal still has a darker vault than TH1. TH2 has the grated sightline and TH8 shows the ramp to the return channel. TH3 has a visible run of grating overhead and a clear way out. The TH6 airlock uses the existing east-side pipe position. Shafts through the canopy and reflections across the basin ice belong to the Light pass. TH4 belongs to the second-visit pass.
 
 | High-quality replay | Peak draw calls | Headroom to 300 |
 | --- | ---: | ---: |
@@ -276,9 +276,9 @@ The five reference pairs cover the reveal (TH1), the bridge (TH2), the return ch
 | Same replay after culling the remote door trim and gate, before dressing | 266 | 34 |
 | Finished first and return visit camera sweep, 1,402 frames | 260 | 40 |
 | Finished east return fight with weapon fire | 287 | 13 |
-| Finished east deck with Scatter-Blaster and stacked Cryo-Breaks | 286 | 14 |
+| Finished east deck with Scatter-Blaster and stacked Cryo-Breaks | 287 | 13 |
 
-The 1,531-frame encounter replay sweeps nine positions during Scatter-Blaster and Cryo-Break overlap. The entry, bridge and ice peaked at 198, 257 and 258 calls, respectively. The highest sampled triangle count was 1,090,697 against 1.5 million. All eighteen walk routes and the three iced ramps passed forward, backward, off-centre and strafing checks. The Harvester warned, dropped and lunged on entry. On the return it climbed nine grips from the ice to the rail, fell when frozen and scored a Cryo-Break. The shutter held through respawn and opened on clear.
+The 1,531-frame encounter replay sweeps nine positions during Scatter-Blaster and Cryo-Break overlap. The entry, bridge and ice peaked at 198, 257 and 258 calls, respectively. The highest sampled triangle count was 1,137,627 against 1.5 million. All eighteen walk routes and the three iced ramps passed forward, backward, off-centre and strafing checks. The Harvester warned, dropped and lunged on entry. On the return it climbed nine grips from the ice to the rail, fell when frozen and scored a Cryo-Break. The shutter held through respawn and opened on clear.
 
 Run the routes with `npm run playtest -- hydroponics walk` and the [encounter replay](../../scripts/playtests/tower-hall.js) with `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`. The first visit plays through the nursery in the Hydroponics blockout. The return still uses `__cryo.emit('tower-hall-return')` from the deck. Audio, hands-on feel and live frame rate need a human pass.
 

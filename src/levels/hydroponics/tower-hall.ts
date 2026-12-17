@@ -242,7 +242,7 @@ function bay(b: LevelBuilder) {
     distantGrowTower(b, [81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z], 14 + ((i * 3 + row * 4) % 9), 8123 + row * 41 + i * 17);
   }
   const glass = b.derive('tower-partition', 'steel', () => new THREE.MeshStandardMaterial({
-    color: 0xa0dbd0, transparent: true, opacity: 0.13, roughness: 0.2, metalness: 0.3, depthWrite: false,
+    color: 0xc1cfd2, transparent: true, opacity: 0.13, roughness: 0.2, metalness: 0.3, depthWrite: false,
   }));
   b.box([76.1, HALL_FLOOR + 4, -139.06], [120, HALL_FLOOR + 25.9, -138.98], glass);
   for (let x = 76.1; x <= 120; x += 5.48) {
@@ -256,8 +256,8 @@ function bay(b: LevelBuilder) {
 
 export function buildTowerHall(b: LevelBuilder) {
   for (const [name, color, metalness, roughness] of [
-    [HULL, 0x394d48, 0.30, 0.8], [DARK, 0x172426, 0.32, 0.77],
-    [STEEL, 0x586c68, 0.45, 0.66], [SILVER, 0x9aafaa, 0.44, 0.52],
+    [HULL, 0x464d53, 0.30, 0.8], [DARK, 0x202529, 0.32, 0.77],
+    [STEEL, 0x687077, 0.45, 0.60], [SILVER, 0xb2b9c1, 0.52, 0.47],
   ] as const) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
@@ -268,7 +268,7 @@ export function buildTowerHall(b: LevelBuilder) {
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, roof(100, -111) + 0.2, -82],
     checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER],
-    reverb: 'vault', fog: 0x263b3d, fogDensity: 0.012, sky: 0xc4ddd3, ground: 0x42565a, exposure: 1.25, amb: 0.92, cold: 1,
+    reverb: 'vault', fog: 0x393e44, fogDensity: 0.012, sky: 0xd9dde3, ground: 0x60636a, exposure: 1.29, amb: 1.08, cold: 1,
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
@@ -316,11 +316,11 @@ export function buildTowerHall(b: LevelBuilder) {
   }
   for (const [x, z] of [[90, -129], [108, -127], [117, -111], [85, -112]]) {
     b.waterFlow({ kind: 'mist', from: [x - 7, HALL_FLOOR + 22.3, z], to: [x + 7, HALL_FLOOR + 24, z - 4],
-      width: 6.8, tint: 0xb3cfcd, opacity: 0.39, mistBatch: 'Tower crown mist' });
+      width: 6.8, tint: 0xc6cdd6, opacity: 0.39, mistBatch: 'Tower crown mist' });
   }
   for (const z of [-114, -105, -98]) {
     b.waterFlow({ kind: 'mist', from: [90, BASIN_FLOOR + 0.55, z], to: [110, BASIN_FLOOR + 1.12, z + 1],
-      width: 3.2, tint: 0x9ac7c3, opacity: 0.5, mistBatch: 'Basin mist' });
+      width: 3.2, tint: 0xb5c0cd, opacity: 0.5, mistBatch: 'Basin mist' });
   }
   for (const [x, y, z] of [[95, BASIN_FLOOR + 3.75, -118.86], [107.5, BASIN_FLOOR + 3.9, -94.67]]) {
     hallGrowStrip(b, new THREE.BoxGeometry(1.2, 0.12, 0.08).translate(x, y, z), x, 1.5);

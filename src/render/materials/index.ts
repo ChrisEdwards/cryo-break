@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
 import { FOUNDRY_RECIPES, FOUNDRY_MACRO, type FoundryPixels } from './recipes-foundry';
-import { FARM_RECIPES, type FarmMat } from './recipes-farm';
+import { FARM_RECIPES, QUILT_SPAN, type FarmMat } from './recipes-farm';
 import { VAULT_RECIPES, VAULT_MACRO } from './recipes-vault';
 import { frostify, FROST } from './frost';
 import { clearNoiseCache, releaseSurfPool } from './noise';
@@ -92,7 +92,7 @@ function makeMaterial(name: MatName): Mat {
     const normalMap = makeTexture(px.normal, px.size, false, aniso);
     const orm = makeTexture(px.orm, px.size, false, aniso);
     if (name in FARM_RECIPES) {
-      const repeat = name === 'farmFloor' ? 0.25 : 0.5;
+      const repeat = name === 'farmQuilt' ? 2 / QUILT_SPAN : name === 'farmFloor' ? 0.25 : 0.5;
       for (const texture of [map, normalMap, orm]) texture.repeat.setScalar(repeat);
     }
     const common = { map, normalMap, normalScale: new THREE.Vector2(1, 1), envMapIntensity: ENV };

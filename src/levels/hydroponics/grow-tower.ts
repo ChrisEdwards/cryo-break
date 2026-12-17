@@ -13,7 +13,7 @@ const CAGE_R = 1.73, TRAY_PITCH = 2.2, PORTS = 16;
 const FRAME = 'tower-steel', BRACKET = 'tower-silver', GASKET = 'tower-dark';
 const TRAY = 'grow-tray', CORE = 'grow-diffuser', ICE = 'grow-clear-ice';
 const JADE_EMITTER = 'grow-jade-emitter', ROSE_EMITTER = 'grow-rose-emitter', BAY_CROPS = 'grow-bay-crops';
-const JADE = 0xc0ffe1, ROSE = 0xffa4be;
+const JADE = 0xdff7eb, ROSE = 0xffa4be;
 const hardwareCell = (x: number) => x < 100 ? 'grow west' : 'grow east';
 const detailBatch = (i: number) => `grow tower detail ${i}`;
 const crop = { L: 'lettuce', R: 'romaine', S: 'seedlings', H: 'basil' } as const;
@@ -45,11 +45,11 @@ function growGeo(b: LevelBuilder, material: string, geometry: THREE.BufferGeomet
 
 export function growTowerMaterials(b: LevelBuilder) {
   b.derive(TRAY, 'steel', () => frostify(new THREE.MeshStandardMaterial({
-    color: 0xc4cbc8, vertexColors: true, roughness: 0.53, metalness: 0.22,
+    color: 0xd4d7da, vertexColors: true, roughness: 0.53, metalness: 0.22,
   }), { value: 0.34 }));
   b.derive(CORE, 'steel', () => {
     const material = new THREE.MeshStandardMaterial({
-      color: 0x82a69a, vertexColors: true, emissive: 0x64c797, emissiveIntensity: 0.51,
+      color: 0xa5b5b3, vertexColors: true, emissive: 0xa4c5b9, emissiveIntensity: 0.40,
       roughness: 0.48, metalness: 0.06,
     });
     material.onBeforeCompile = (shader) => {
@@ -72,8 +72,8 @@ export function growTowerMaterials(b: LevelBuilder) {
   });
   b.derive(ICE, 'ice', (ice) => {
     const m = ice.clone();
-    m.color.setHex(0xd6f8f8);
-    m.emissive.setHex(0x243b40);
+    m.color.setHex(0xe1e9f3);
+    m.emissive.setHex(0x2b3540);
     m.emissiveIntensity = 0.67;
     m.roughnessMap = null;
     m.roughness = 0.24;
@@ -86,7 +86,7 @@ export function growTowerMaterials(b: LevelBuilder) {
   });
   for (const [key, emissive, intensity] of [[JADE_EMITTER, JADE, 1.15], [ROSE_EMITTER, ROSE, 1.6]] as const) {
     b.derive(key, 'steel', () => {
-      const material = new THREE.MeshStandardMaterial({ color: 0x141e1b, vertexColors: true, emissive,
+      const material = new THREE.MeshStandardMaterial({ color: 0x192024, vertexColors: true, emissive,
         emissiveIntensity: intensity, roughness: 0.45 });
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
