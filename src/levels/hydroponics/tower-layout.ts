@@ -37,8 +37,8 @@ export const towerFoot = (i: number) => [7, 8, 10, 11].includes(i) ? BASIN_FLOOR
 export const WEST_RAMP: [V3, V3] = [[88.75, BASIN_FLOOR, -97], [88.75, HALL_FLOOR, -117]];
 export const EAST_RAMP: [V3, V3] = [[111.25, BASIN_FLOOR, -117], [111.25, HALL_FLOOR, -97]];
 export const CHANNEL_RAMP: [V3, V3] = [[100, BASIN_FLOOR, -107], [100, CHANNEL_FLOOR, -119]];
-export const WEST_STAIR: [V3, V3] = [[78, HALL_FLOOR, -117.5], [66, TENDING_DECK, -106]];
-export const EAST_STAIR: [V3, V3] = [[126, HALL_FLOOR, -117.5], [138, TENDING_DECK, -106]];
+export const WEST_STAIR: [V3, V3] = [[76, HALL_FLOOR, -113.5], [66, TENDING_DECK, -106]];
+export const EAST_STAIR: [V3, V3] = [[131, HALL_FLOOR, -113.5], [138, TENDING_DECK, -106]];
 export const DECK: Plan = [[67, -92], [64, -98], [64, -121], [72.5, -129], [94, -135], [121, -135], [134, -126], [140, -114], [139, -103]];
 export const BRIDGE_X = 100;
 export const BRIDGE_WIDTH = 4.4;

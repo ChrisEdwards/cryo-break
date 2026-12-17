@@ -147,7 +147,8 @@ function drawPlan() {
   el(s, 'path', { d: d(basin, true), fill: '#101b1e', stroke: '#79aab0', 'stroke-width': 0.4, ...quiet });
   for (const r of basinRamps) path(r, '#557375', 3.4, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
   path([[100, -117], [100, -94]], '#b58f58', 3.4, { ...quiet, 'stroke-linecap': 'butt' });
-  for (const [a, b] of [[[126, -117.5], [138, -106]], [[78, -117.5], [66, -106]]]) path([a, b], '#557375', 3.6, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
+  for (const [a, b] of [[[131, -113.5], [138, -106]], [[76, -113.5], [66, -106]]]) path([a, b], '#557375', 3.8, { ...quiet, 'stroke-dasharray': '.5 .6', 'stroke-linecap': 'butt' });
+  for (const [a, b] of [[71.5, 86.8], [123.18, 137]]) path([[a, -118.82], [b, -118.82]], '#a6bebb', .42, { ...quiet, 'stroke-linecap': 'butt' });
   for (const [x, z, h] of towers) { el(s, 'circle', { cx: x, cy: z, r: 1.7, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': 0.35, ...quiet }); text(h, x, z + 0.6, 1.7, '#edf2e9', { 'text-anchor': 'middle', ...quiet }); }
   // Pump Hall: basin, island, pumps
   el(s, 'ellipse', { cx: 171, cy: -68, rx: 13.5, ry: 19, fill: '#294a50', stroke: '#79aab0', 'stroke-width': 0.4, ...quiet });

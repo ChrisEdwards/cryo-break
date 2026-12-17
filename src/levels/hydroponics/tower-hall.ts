@@ -132,9 +132,27 @@ function floorAndBasin(b: LevelBuilder) {
     }
     b.physics_box([(a + end) / 2, HALL_FLOOR - 0.085, CHANNEL_Z], [(end - a) / 2, 0.085, 2]);
   }
+  stairLandingRails(b);
   for (const [a, end] of [[91, 98], [102, 108.8]]) {
     const x = (a + end) / 2;
     hallGrowStrip(b, new THREE.BoxGeometry(end - a, 0.06, 0.09).translate(x, HALL_FLOOR - 0.13, -94.48), x, 0.72);
+  }
+}
+
+function stairLandingRails(b: LevelBuilder) {
+  // Guard the open channel behind each landing, with the grate crossings outside the rails.
+  const y = HALL_FLOOR, z = CHANNEL_Z + 2.18;
+  for (const [a, end] of [[71.5, 86.8], [123.18, 137]]) {
+    b.geo(SILVER, rod([a, y + 1.07, z], [end, y + 1.07, z], 0.045, 10));
+    b.geo(STEEL, rod([a, y + 0.52, z], [end, y + 0.52, z], 0.032, 8));
+    b.box([a, y + 0.03, z - 0.07], [end, y + 0.15, z - 0.02], STEEL, false);
+    const bays = Math.ceil((end - a) / 2.1);
+    for (let i = 0; i <= bays; i++) {
+      const x = THREE.MathUtils.lerp(a + 0.07, end - 0.07, i / bays);
+      b.box([x - 0.045, y + 0.041, z - 0.045], [x + 0.045, y + 1.04, z + 0.045], STEEL, false);
+      b.box([x - 0.09, y - 0.012, z - 0.13], [x + 0.09, y + 0.041, z + 0.13], DARK, false);
+    }
+    b.physics_box([(a + end) / 2, y + 0.55, z], [(end - a) / 2, 0.55, 0.05]);
   }
 }
 
@@ -151,10 +169,14 @@ function deck(b: LevelBuilder) {
     b.ramp(a, end, 3.8, WALK, 0.38, false, false);
     // The flight uses a continuous collision plane. The treads tell the player they're running up steps.
     const [x, y, z] = a, dx = end[0] - x, dz = end[2] - z, steps = 24;
-    const yaw = Math.atan2(dx, dz);
+    const yaw = Math.atan2(dx, dz), run = Math.hypot(dx, dz);
+    // The flush landing plate makes the turn space visible at the foot of the flight.
+    const apron: Plan = [[-2.08, 0], [-2.08, -2.65], [-1.75, -2.98], [1.75, -2.98], [2.08, -2.65], [2.08, 0]]
+      .map(([side, along]) => [x + (dz * side + dx * along) / run, z + (-dx * side + dz * along) / run]);
+    b.geo(WALK, hallSlab(apron, y + 0.012, 0.016));
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;
-      b.geo(STEEL, at(new THREE.BoxGeometry(3.8, 0.22, Math.hypot(dx, dz) / steps),
+      b.geo(STEEL, at(new THREE.BoxGeometry(3.8, 0.22, run / steps),
         x + dx * t, y + (end[1] - y) * t - 0.10, z + dz * t, 0, yaw));
     }
   }

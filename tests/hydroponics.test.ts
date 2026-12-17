@@ -8,7 +8,7 @@ import { buildHydroponics } from '../src/levels/hydroponics/build';
 import { CAR_ROOF, GATE_X, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
 import { NURSERY, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from '../src/levels/hydroponics/nursery';
 import { buildTrolleyGate } from '../src/levels/hydroponics/quarantine-script';
-import { BASIN_FLOOR, BASIN_ICE, TOWERS, towerFoot } from '../src/levels/hydroponics/tower-layout';
+import { BASIN_FLOOR, BASIN_ICE, CHANNEL_Z, EAST_STAIR, HALL_FLOOR, TOWERS, WEST_STAIR, towerFoot } from '../src/levels/hydroponics/tower-layout';
 import { towerGrips } from '../src/levels/hydroponics/tower-rails';
 import { GATE_UP, HATCH_X, HATCH_Z, LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { SERVICE_SILL, SPIRE } from '../src/levels/shared/spire-shaft';
@@ -223,6 +223,27 @@ describe('Tower Hall grow towers', () => {
       expect(gripRadius - canopyRadius, `tower ${i + 1} grip clearance`).toBeGreaterThan(0.19);
       const ground = towerFoot(i) === BASIN_FLOOR ? BASIN_ICE : towerFoot(i);
       expect(vineTip, `tower ${i + 1} vine clearance`).toBeGreaterThan(ground + 1.85);
+    }
+  });
+});
+
+describe('Tower Hall stair landings', () => {
+  it('supports a full-width floor approach before the return-channel guardrail', () => {
+    buildHydroponics(new LevelBuilder(physics));
+    physics.step();
+    const down = vec(0, -1, 0), towardChannel = vec(0, 0, -1);
+    for (const [bottom, top] of [WEST_STAIR, EAST_STAIR]) {
+      const across = vec(top[2] - bottom[2], 0, bottom[0] - top[0]).normalize();
+      for (const offset of [-1.8, 0, 1.8]) {
+        const edge = vec(...bottom).addScaledVector(across, offset);
+        for (const depth of [0.5, 2, 3.5]) {
+          const probe = edge.clone().addScaledVector(towardChannel, depth).addScaledVector(up, 0.2);
+          expect(physics.ray(probe, down, 0.3, Q_WORLD)?.point.y, `landing at ${probe.toArray()}`).toBeCloseTo(HALL_FLOOR, 2);
+        }
+        const guard = physics.ray(edge.addScaledVector(up, 0.72), towardChannel, 8, Q_WORLD);
+        expect(guard?.point.z).toBeGreaterThan(CHANNEL_Z + 2);
+        expect(guard?.point.z).toBeLessThan(edge.z - 3.5);
+      }
     }
   });
 });

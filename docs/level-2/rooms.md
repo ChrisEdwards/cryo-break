@@ -144,7 +144,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **The bridge is fixed** (Chris: for height and depth). It runs from the tending deck over the basin to the garden door, 13 m above the bottom. It's the only way to the door: no stairs to it. It's also the best view in the hall.
 - **The drum's quilted silver wall** curves into the south side, with the garden door, the supply pipe and the sight gauge.
 - **Overhead harvest rails** link the towers (decision 160). They carried crop trays to and from the towers. They're how the Harvester crosses the hall, and they put it above you.
-- **Ways up:** two stairs from the floor to the deck, one at each end of the hall. Three ramps out of the basin: one along its west side and one along its east side, both up to the floor, and one up to the channel. It's never a trap.
+- **Ways up:** two stairs from the floor to the deck, one at each end of the hall. Both have a flat landing with at least 3.6 m of clear floor before a guardrail at the return channel. Three ramps lead out of the basin: one along its west side and one along its east side, both up to the floor, and one up to the channel. It's never a trap.
 - **A secret** on the east side, off the return channel.
 
 **The first view**
@@ -190,7 +190,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **The floor needs holes** for the basin and the return channel. `b.shell` makes one solid floor, so use `noFloor` and lay the slabs yourself.
 - **The basin** runs from x 87 to 113 and z −119 to −94.5, with its corners cut off. The towers at x 94 and 106, z −111 and −101, stand on its floor. The floor all round it is at least 2 m wide between the edge and the nearest tower.
 - **Basin ramps:** 3.5 m wide, 20 m long, about 22°. The west one climbs north and the east one climbs south, so a chase can go down one and up the other. The third, 4 m wide, climbs north between the towers to the channel. There's no fall damage, so jumping in from the bridge is fine.
-- **Stairs:** on the map each rises 5 m over 16.6 m, about 17°.
+- **Stairs:** both rise 5 m. The west flight runs 12.5 m in plan and the east flight runs 10.3 m. The lower treads and landing rails are marked on the map.
 - **Tower heights** are on the map, as each tower's number. *Starting point, to tune by eye.*
 - **The back bay** is behind the north wall, x 76–120, z −139 to −152. Use cheap copies of the towers with no collision.
 - **Seal the ways on:** the garden door, the east door to the header stair and the south-west door to the Jacket Lane lead nowhere yet. Make them look like doors.
