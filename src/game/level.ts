@@ -809,6 +809,8 @@ export class LevelBuilder {
    * as one mesh: culling them would cost more draw calls than it saves.
    */
   cell = 32;
+  /** Keep door-adjacent static geometry in the adjoining zones on compartmentalized decks. */
+  localDoorFrames = false;
   private geometryBatches = new WeakMap<THREE.BufferGeometry, { batch: string; castShadow?: boolean }>();
   /** materials a level asks for that the shared set may not have generated yet */
   materialNames() { return [...this.geos.keys(), ...this.pendants.flatMap((p) => p.parts.map(([m]) => m)), ...[...this.derived.values()].map((d) => d.base)]; }
@@ -824,6 +826,10 @@ export class LevelBuilder {
       this.coplanar = { moved: resolveCoplanar(pieces), ms: Math.round(performance.now() - t0) };
     }
     const pvs = this.data.zones.some((z) => z.sees);
+    const portals = pvs ? this.data.doors.map((door) => ({
+      pos: door.pos,
+      zones: this.localDoorFrames ? [...new Set(doorZones(this.data.zones, door))].sort().join(',') : '',
+    })) : [];
     for (const [mat, list] of this.geos) {
       const d = this.derived.get(mat);
       const m = materials[mat] ?? this.emissive.get(mat) ?? (d && materials[d.base] ? (materials[mat] = d.make(materials[d.base] as THREE.MeshStandardMaterial)) : undefined);
@@ -836,9 +842,9 @@ export class LevelBuilder {
       if (!byCell && !pvs && !list.some((g) => this.geometryBatches.has(g))) buckets.set('*', list);
       else for (const g of list) {
         g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
-        // door frames and the walls round them are seen from both sides: always drawn
-        const nearDoor = pvs && this.data.doors.some((d) => Math.abs(d.pos[0] - cx) < 2.2 && Math.abs(d.pos[2] - cz) < 2.2 && Math.abs(d.pos[1] - cy) < 4);
-        const zone = pvs && !nearDoor ? zoneFor(this.data.zones, cx, cy, cz) : '';
+        // Door frames and the walls around them are visible from either side.
+        const portal = portals.find(({ pos }) => Math.abs(pos[0] - cx) < 2.2 && Math.abs(pos[2] - cz) < 2.2 && Math.abs(pos[1] - cy) < 4);
+        const zone = portal?.zones ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
         const batch = this.geometryBatches.get(g);
         const key = zone + '|' + (batch ? `batch:${batch.batch}:${batch.castShadow !== false}`
           : byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');
@@ -861,6 +867,10 @@ export class LevelBuilder {
   }
 }
 
+export function doorZones(zones: Zone[], door: DoorDef) {
+  const [x, y, z] = door.pos;
+  return [-2.5, 2.5].map((k) => zoneFor(zones, door.axis === 'z' ? x + k : x, y, door.axis === 'x' ? z + k : z));
+}
 
 /** the zone a point belongs to for drawing: the first box it is in, else the nearest box within 16 m, else '' (always drawn) */
 export function zoneFor(zones: Zone[], x: number, y: number, z: number): string {

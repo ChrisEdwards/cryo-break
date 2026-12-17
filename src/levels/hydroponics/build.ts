@@ -11,6 +11,7 @@ const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
 
 export function buildHydroponics(b: LevelBuilder) {
+  b.localDoorFrames = true;
   const { data: d } = b;
   d.start = [SPIRE.x + HATCH_X, STRANDED_Y, SPIRE.z + HATCH_Z + 1.36];
   d.startYaw = LIFT_START_YAW;

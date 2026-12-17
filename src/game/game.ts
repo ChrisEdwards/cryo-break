@@ -25,7 +25,7 @@ import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
 import { Titan } from './titan';
-import { LevelBuilder, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
+import { LevelBuilder, doorZones, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
@@ -599,11 +599,11 @@ export class Game {
     if (key === this.shownKey) return;
     this.shownKey = key;
     const show = (zone: string) => !vis || zone === '' || vis.has(zone);
-    for (const m of this.zoneMeshes) m.visible = show(m.userData.zone as string);
+    for (const m of this.zoneMeshes) m.visible = (m.userData.zone as string).split(',').some(show);
     for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
     // a door belongs to the zones on both its faces: drawn while either is
     for (const d of this.doors) {
-      if (!d.zones) { const n = d.def.axis === 'x' ? [0, 0, 2.5] : [2.5, 0, 0], p = d.def.pos; d.zones = [1, -1].map((k) => zoneFor(this.level.zones, p[0] + n[0]! * k, p[1], p[2] + n[2]! * k)); }
+      d.zones ??= doorZones(this.level.zones, d.def);
       const on = d.zones.some(show);
       d.mesh.traverse((o) => o.layers.set(on ? 0 : 7));
     }
