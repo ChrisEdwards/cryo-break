@@ -266,7 +266,14 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 
 #### Architecture and surfaces
 
-The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum uses 1.36 m foil squares with raised silver faces and small puckers at the welded hems. The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes. The east deck opening follows the stair to the last tread, which keeps the upper landing clear on off-centre approaches.
+The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum's foil is laid on one grid of welded hems, 36 cells round the curve and 16 up, so both ends and the top finish on a hem. Each cell is a raised silver face with small puckers at its hems. Every strap, belt and plate lands on a hem, and the foil stops wherever something has to pass through it (decision 168):
+
+- **Steel plates** take over from the foil. The deck landing meets the drum on a kick band. The airlock and its service port sit in a collar. Each rib that comes down on the drum stands on a pilaster two cells wide.
+- **The supply pipe** rides a strut on seam 12, held by three clevis clamps. At the top it bends back and enters the drum through a flanged sleeve on its own plate.
+
+The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes.
+
+Both stairs arrive through plated landings that leave the flight open to the last tread, which keeps the upper landing clear on off-centre approaches. A deck rail guards each opening where the flight has dropped half a metre below the deck. Every light in the hall is a recessed fixture: the lens and emitter sit behind the rim, and the lamp sits at the lens.
 
 The architecture review covered the reveal (TH1), bridge (TH2), return channel (TH3), basin (TH8) and airlock (TH6). The hall framing follows the map dimensions. The airlock uses the east-side pipe position, and the basin view shows the channel ramp.
 
@@ -334,9 +341,9 @@ The [photo replay](../../scripts/playtests/tower-hall-photos.js) uses the fixed 
 
 The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases the nursery shutter. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
 
-The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. The east return fight peaked at **242 draw calls**. The highest triangle count was **1,128,151**. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
+The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. After the punch-list fixes of 2026-12-17 it peaked at **237 draw calls** in the east return fight, against 236 before them. The highest triangle count was **1,113,075**. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
 
-All 18 walk routes and the three ramps with the basin iced passed all six directional and offset checks. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 350 tests and the production build passed.
+All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 352 tests and the production build passed.
 
 Reach the first visit through the nursery in `?level=hydroponics`. Start the return from the tending deck with `__cryo.emit('tower-hall-return')` while the valve ring is under construction. The return still uses Wasps and a Crawler in place of the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
 

@@ -8,7 +8,7 @@
 import { chromium, type Page } from 'playwright-core';
 import { createServer } from 'vite';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -49,7 +49,7 @@ if (!commands.size && code === undefined) commands.set('info', []);
 
 const configFile = join(ROOT, 'src/levels', level, 'playtest.json');
 const config: Config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
-const out = join(ROOT, opt.out!);
+const out = resolve(ROOT, opt.out!);
 const one = commands.get('shots')?.length === 1;
 const [width, height] = (opt.size ?? (one ? '960x540' : '480x270')).split('x').map(Number) as [number, number];
 

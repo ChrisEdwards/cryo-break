@@ -270,3 +270,4 @@ The full set of grilling rounds, with Chris's reasoning.
 166. **Set the Tower Hall stairs back from the return channel.** Chris saw the flights emptying straight onto the drop. Give each a flat landing and guard the channel edge where you come off the stairs.
 
 167. **Tower Hall reads silver-gray, with individually puffed reflective foil squares.** Chris called out the small flat quilt pattern and the strong green cast. See [the Tower Hall surface brief](level-2/rooms.md#architecture-and-surfaces).
+168. **The Tower Hall's foil stops at steel wherever something passes through it.** Chris saw straps crossing the puffed cells and the supply pipe standing off the drum. Every member now lands on a hem, and plates take the airlock, the ribs, the deck landing and the pipe's sleeve. See [the surface brief](level-2/rooms.md#architecture-and-surfaces).

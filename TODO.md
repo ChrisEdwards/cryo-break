@@ -102,3 +102,18 @@
 - [ ] I should be able to jump off the top level of the med deck, but I can't..its too close to the ceiling.
 - [ ] The Yeah it worked, good boy spark didn't even sound like the same voice as player. Needs fixed.
 - [ ] When you trigger the crane to come back, have it turn the camera so you see it come back, like it did when it was stuck. 
+
+# Level 2: Hydroponics
+## Room: Tower
+- [ ] The rest of the walls are not done.
+- [ ] The plants/leaves in the towers behind the glass are really poor. Not much detail and looks bad when you get near them. Can we do something where the nearer it is, the more detailed it is, and ther farther it is, the less detail it is? Can that be dynamic based on distance from the player?
+- [x]  There are textures fighting over z-order on the center ribs of the roof. Black flickers with grey.
+- [x]  There is alzo z-order conflict at the bottom of the ramps a the bottom of the basin. Flivkers black and then the grey floor texture.
+- [x]  The stairwell up to the upper walkway has the walkway overlapping it. Needs cleaned up.
+- [x]  The light uner the stairs at the far door overlaps the stairs.
+- [ ]  The floor texture is overused. need more variety in flooring. The floor is monotonous and boring.
+- [x]  The huge blue pipe going up the side of the puffy silver wall doesn't intersect the wall. it should.
+- [x]  There is an area in the basin under the ramp that you can walk off the map and fall infinitely.
+- [x]  The light sources in the channel under the walkway are outside of the light fixtures. Should be eminating fromthe fixture.
+- [x]  The puffy silver texture needs to stop on its edges. there are crossmembers going through the puffy middle, which is not realistic. Every edge should terminate on a seam of the puffy silver thing, not in the middle of it.
+- [ ]  
