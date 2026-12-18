@@ -71,6 +71,7 @@ for (let i = 0; i < 1500 && crawlers().length; i++) {
   const target = crawlers().filter((e) => g.physics.los(eye, e.chest))
     .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye))[0];
   if (target) aim(...target.chest.toArray());
+  g.weapons.cells = g.weapons.maxCells; // standing still, nobody picks up more
   p.step(1 / 60, { fire: Boolean(target) });
 }
 p.step(4);

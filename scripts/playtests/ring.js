@@ -198,9 +198,10 @@ jump(K.landing); run([K.turn]);
 check(!game.stats.secrets.has(secret), 'The secret counted before the nook');
 run([[K.nest[0], K.nest[1] - 0.3, K.nest[2]]]);
 check(game.stats.secrets.has(secret) && game.stats.secrets.size === 1 && player.shield > 0, 'The nook did not pay out once');
-const left = game.pickups.length;
+// What the level placed. A robot's drop goes by itself after 30 s.
+const placed = () => game.pickups.filter(({ drop }) => !drop).length, left = placed();
 die(A.ARCHIVE_CHECKPOINT, 'Archive');
-check(game.stats.secrets.size === 1 && game.pickups.length === left, 'A restart lost the secret or restocked the archive');
+check(game.stats.secrets.size === 1 && placed() === left, 'A restart lost the secret or restocked the archive');
 run([...A.ARCHIVE_LOOP.slice(-3)]);
 run(J.LANE_ROUTE.slice(0, 9).reverse());
 run([J.DECK_WEST_CHECKPOINT]);
