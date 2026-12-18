@@ -31,7 +31,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 
 ## Engine
 
-- [ ] **Line timing.** `GuideLine.after` counts from when the line is queued, not from the end of the line before. Add an option to time a pause from the previous line's end, so the script's silences survive any speaking pace. Check the 45 s cap on guided moments with voice off and with slow dialogue pace.
+- [ ] **Line timing.** Check the 45 s cap on the older guided moments with voice off and with slow dialogue pace. For a silence between lines, use `pause`, which counts from the end of the line before; `after` counts from when the line is queued.
 - [ ] **Give Hydroponics its heat squads.** None are configured yet. HALCYON sends none until the Harvester has made its entrance.
 - [ ] **Cold from the room itself [proposal]:** reusable props for cold kills that make no heat.
   - frost curtains from chilled-brine or LN₂ lines you rupture;

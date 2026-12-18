@@ -8,7 +8,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for Hydroponi
 ## Start from the connections
 
 1. Read [CONTEXT.md](../../../CONTEXT.md) and the level's reading index. For Hydroponics, follow the blockout row in [the Level 2 README](../../../docs/level-2/README.md). Open the active unit, its handoff, the room's section, its approved lines, and its part of the map. Use the `level-design` skill for layout, `playtest` for browser checks, and `voice-dialogue` when the room has lines.
-2. Find the existing sill, its floor height and opening, the owning door and its event. Sketch the line from entrance to exit with heights, turns, landmark, fight reveal, and the route out of a fall. Sketch the reverse arrival too.
+2. Find the existing sill, its floor height and opening, the owning door and its event. Sketch the line from entrance to exit with heights, turns, landmark, fight reveal, and the route out of a fall. Sketch the reverse too.
 3. Search the docs, scripts, tests and replays for the door id and for "sealed". Objectives, replays and status lines that expect a dead end all change when it opens.
 4. Keep the unit's scope: envelope, slopes, cover, sightlines, simple lighting, encounters and pacing. In a finished room, leave the look alone and spend the effort on staging, flow and timing.
 
@@ -16,20 +16,20 @@ description: Build a playable checkerboard room in Cryo-Break. Use for Hydroponi
 
 - Reuse [the checkerboard kit](../../../src/levels/shared/blockout.ts), its color roles and its metre scale. Keep heights, portals and route points in the room's layout module, and derive walls, kerbs and routes along a curve from one function.
 - Use world-space `[x, y, z]`, feet height for routes and checkpoints, and eye height for sightlines. Match sill, opening and headroom on both sides. One side owns the shared door and jambs. Link the zones' `sees` entries both ways, gated by the door.
-- Zones are boxes, and the first match wins for the player and for drawing. Where a room's box covers a neighbour's walls, push its zone first and wrap each side's geometry in `b.claim(zone, …)`. Otherwise walls vanish when a door shuts.
+- Zones are boxes, and the first match wins for the player and for drawing. Where a room's box covers a neighbour's walls, push its zone first, give it a `plan` outline, and wrap each side's geometry in `b.claim(zone, …)`. Otherwise walls vanish when a door shuts. `ownLight` stops lamps shining through walls.
 - When joining a finished room, cut every layer: the shell's `open`, the wall dressing's `openings`, and the collider behind a fake door. Look at the join from that room's floor. A raised door leaf stands 3.45 m above its frame and needs a wall behind it.
 - Leave room to take a corner at combat pace, with clear floor beyond each ramp before a turn. Put the objective where it reads at eye height on approach.
 - Add `playtest.json` routes as you build: both sides of each threshold, every ramp, and the turn into the objective. Add photo spots on the entry lines and at the busiest view. Fix collision and sightlines before tuning combat.
 
 ## Make the encounter work from either approach
 
-For a room with no fight, give it a reveal, a reason to look around, and sound or light that points onward.
+For a room with no fight, give it a reveal, a reason to look around, and light that points onward. Robots freeze during its ceasefire: enter with one clinging to the player.
 
 - Field the opening robots before arrival, while the room is out of sight. If its doors will lock, ray-test every waiting robot from outside each one. A patrolling robot can be shot from the doorway, so hold it still until the player steps in.
 - Lock on position well inside, or on the first shot. Handle a player who dashes out under a falling door.
-- Prove the beat with real enemies, hazards and the weapon a player would use. A debug freeze or kill can pass where the real hit does not.
-- Reuse `groundNavigation` with waypoints across levels and around cover. Add the room's routes to [robot-routes.test.ts](../../../tests/robot-routes.test.ts), which checks every leg and simulates crawlers on them in seconds. Give every pocket a player can reach a leg, and fill the low wedge under each ramp with `physics.fillUnderRamp`.
-- Find stalls by parking an invulnerable player for 25 s at each deck, floor, pit and corner, with robots that can't die. Log damage taken and any robot that stops, with its feet position and waypoint. This also finds safe spots. Robot-free walks find neither.
+- Prove the beat with real enemies, hazards and weapons. A debug kill can pass where the real hit does not.
+- Reuse `groundNavigation` with waypoints across levels and around cover. Add the room's routes to [robot-routes.test.ts](../../../tests/robot-routes.test.ts), which checks every leg and simulates crawlers on them in seconds. Give every reachable pocket a leg, and fill the wedge under each ramp with `physics.fillUnderRamp`.
+- Find stalls by parking an invulnerable player for 25 s at each deck, floor, pit and corner, with robots that can't die. Log damage taken and any robot that stops, with its feet position and waypoint. This also finds safe spots.
 - Give a fight that locks its doors a watchdog for a robot that stops or falls out of reach, or one lost robot traps the player.
 - Before choosing a roster, measure what one of each robot adds in draw calls. Stagger groups to stay in budget, and bring later ones up from where the player can't see.
 
@@ -38,7 +38,7 @@ For a room with no fight, give it a reveal, a reason to look around, and sound o
 - Use the room's normal entry, door events and hand gear, and [the shared valve contract](../../../src/levels/hydroponics/ring-valves.ts) in Hydroponics. Keep a committed interaction and a cleared fight as separate facts. Count the whole roster, including robots still waiting.
 - Select the checkpoint for the side the player entered. For Hydroponics, add each side to [the arrivals table](../../../src/levels/hydroponics/ring-checkpoints.ts). Exercise death and Restart Checkpoint after an interaction, during the fight, and after clearance. Finished actions and dead robots stay that way, and an unfinished scene is neither consumed nor doubled. Use `game.after()` for timing.
 - Wire approved lines as exact speaker and subtitle text so `node scripts/voices.ts list` finds them. Give hints a relevance check and a `maxWait` that outlasts lines from the last room. Never make a door wait only on a line: add a timed fallback.
-- Start verified retakes as soon as the lines are wired, one after another because they share a manifest. Read a failed take's transcript before retrying, and keep pronunciation fixes in `SPOKEN`. Commit each MP3 with its manifest entry.
+- Start verified retakes as soon as the lines are wired, one after another because they share a manifest. Read a failed take's transcript before retrying. Commit each MP3 with its manifest entry.
 
 ## Verify and hand off
 
@@ -46,9 +46,9 @@ For a room with no fight, give it a reveal, a reason to look around, and sound o
 npm run -s playtest -- hydroponics walk=gallery-coil-sill,coil-pit-recovery shots=coil-vault-entry --out /tmp/room
 ```
 
-- Read the walk output and open the shots. A bare `walk` runs every route, so save it for the end. `walk` bypasses locks and removes robots: use a `--run` scenario for doors, the encounter and progression. `--run` prints only the first 1,500 characters it returns.
+- Read the walk output and open the shots. Save a bare `walk`, which runs every route, for the end. `walk` bypasses locks and removes robots: use a `--run` scenario for the rest. `--run` prints only the first 1,500 characters it returns.
 - Stage prior units at the nearest checkpoint, then drive the route with movement, the fight with live shots and the interaction with held E. Route the test player with the robots' navigation and fire in bursts, or it snags and overheats. `p.pose()` advances time and cancels guided moments. Make `game.dialogue.sink.start` return false so lines last their reading time, and watch `hud.logLine` for which ones started. Test both orders and both entrances. [ring.js](../../../scripts/playtests/ring.js) has helpers for walking, fighting and dying, and [tower-return.js](../../../scripts/playtests/tower-return.js) plays a locked fight.
-- Rerun the replays for every room that shares a door, script or counter. Run up to three browsers at once, each with its own `--out`. Live fights vary, so run yours three times, and compare a failure with the starting commit (`git worktree add --detach`, then `cp -Rc node_modules`) before you blame your change. Fix a stale replay; report an old bug outside your unit.
+- Rerun the replays for every room that shares a door, script or counter. Run up to three browsers at once, each with its own `--out`. Live fights vary, so run yours three times, and compare a failure with the starting commit (`git worktree add --detach`, then `cp -Rc node_modules`). Chase an intermittent failure with hundreds of randomised tries. Fix a stale replay; report an old bug outside your unit.
 - Sample draw calls and triangles at the busiest views, with robots present and shattering, against the `level-design` budget.
 - Run `npm run typecheck && npm test && npm run build`, then check the exact commit in a clean worktree, which catches an untracked file. After pushing, confirm the Pages run and that the deployed preview boots.
 - Mark the unit done, update the level status, and leave a short handoff: the next sill's position, height and event, the dev shortcut, the budget left, and open choices. Report the normal route to the room, what passed, and what still needs hands on it: sound, combat feel and frame rate.

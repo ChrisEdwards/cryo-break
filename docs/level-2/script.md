@@ -105,8 +105,8 @@ In play order. **Each line's trigger is in bold.**
 
 **On the walk down the terraces to the dock,** over the PA. HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
 
-- [ ] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it. At a full run you reach the dock in about 10 s and the two lines take 11, so the confession waits until hers has finished and a beat has passed.
-- [ ] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
+- [x] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it. At a full run you reach the dock in about 10 s and the two lines take 11, so the confession waits until hers has finished and a beat has passed.
+- [x] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
 
 ## 4. The confession, at SPARK's dock
 
@@ -123,10 +123,10 @@ In play order. **Each line's trigger is in bold.**
 - Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
 
 **Staging**
-- [ ] **Quiet first:** no squads, projectiles cleared, and a safe garden checkpoint saved explicitly.
-- [ ] **SPARK's optic** dims and turns away on *"I broke it"*, and comes back on *"I'm sorry."*
-- [ ] **On *"Terrible coffee"*** the sound thins for a beat, the way memories surface (STORY.md Part 4).
-- [ ] **Length:** about 59 s at normal subtitle pace, so it needs its own `maxHold` above the 45 s default.
+- [x] **Quiet first:** no squads, projectiles cleared, and a safe garden checkpoint saved explicitly.
+- [x] **SPARK's optic** dims and turns away on *"I broke it"*, and comes back on *"I'm sorry."*
+- [x] **On *"Terrible coffee"*** the sound thins for a beat, the way memories surface (STORY.md Part 4).
+- [x] **Length:** about 69 s at normal subtitle pace with its pauses, and about 61 s by the recordings. Its own `maxHold` is in `T.heart`.
 
 ## 5. The plan, and its cost
 

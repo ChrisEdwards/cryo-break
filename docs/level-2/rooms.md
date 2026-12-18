@@ -450,7 +450,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - You spiral down past the WAKE + 0 beds to SPARK's dock on the far side, then cross to the main. The walk to the dock is about 107 m; dock to pipe is 46 m.
 - **A secret** in the garden's north-east.
 
-**Arriving** [ ]
+**Arriving** [x]
 - The visor fogs, then clears. The sound opens up: fans, water, leaves. Colour floods back.
 - **HALCYON's robots don't follow you in.**
 
@@ -459,15 +459,13 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - a living crop cycle that SPARK tends at his dock (sowing, a seedling tray, a harvest bin);
 - a planting plan for *WAKE + 0*.
 
-**SPARK's dock** [ ]
+**SPARK's dock** [x] as simple shapes
 - His charging cradle under a grow lamp, and his tool rack: pruning shears, a mister, a soil probe, a patched hose.
 - A coffee mug that isn't his: Chief Briggs's, kept understated.
 - Chief Briggs's expired badge on a lanyard. He tried it 31 times on the day he broke your pod (STORY.md Part 2, point 11).
 - No line needed for either; these are for a replay (decision 150).
 
-**From the older design, not reviewed:** end any pursuit and settle squads already sent on the cold side of the door. Clear projectiles before the garden checkpoint, and make sure stray fire can't reach the dock.
-
-**Prove in the blockout:** draw calls from the upper terrace, against the 300 budget.
+**Built in blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 
 ## 11 Riser
 

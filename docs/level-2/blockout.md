@@ -26,7 +26,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 - [x] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
 - [x] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
 - [x] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
-- [ ] **6. The Heart.** The terraces, the dock and the confession.
+- [x] **6. The Heart.** The terraces, the dock and the confession.
 - [ ] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
 - [ ] **8. The whole level.** Full runs in both directions, restarts at every stage, and pacing.
 
@@ -96,11 +96,28 @@ Tower west deck (+5) → door → gantry over the pocket → through the hull �
 ### Unit 5
 
 ```text
-Tower bridge (+5) → coaming (+5.31) → garden hatch → airlock (+5) → sealed cap, z −79.4
+Tower bridge (+5) → coaming (+5.31) → garden hatch → airlock (+5) → the Heart
 ```
 
 - **The return, stronghold (5).** The second valve stages it while the hall is out of sight: the rink, the runoff, the frost and 14 robots. It locks 6.5 m inside either deck door, or on the first shot from the doorstep. The order the robots join in is `RETURN_POSTS` (`tower-layout.ts`) and `T.towerReturn.joins`: a Harvester, three Wasps and a Crawler; the same again, with the Wasps rising from under the north deck; then four Crawlers from the alcove off the channel.
 - **Start it without the valves:** stand on the tending deck and run `__cryo.emit('tower-hall-return')`. It leaves the same state as a real run, with the pump and coil fights unfought. `scripts/playtests/tower-return.js` enters by each door, dies, restarts and wins.
-- **For the Heart.** `GARDEN_OPEN` opens `GARDEN_DOOR`, and it never shuts. The opening is x 97.8–102.2, with its coaming at +5.31, its head at +8.96 and the deck's +5 on both sides. Replace the cap and the `garden-airlock` zone in `garden-airlock.ts`, and put your zone there before the hall's if the boxes overlap. The raised hatch hangs in the slot behind the drum wall, z −82.4 to −82.0, up to +12.7: keep it covered. `GARDEN_STEP` is the checkpoint outside.
+- **The garden door.** `GARDEN_OPEN` opens `GARDEN_DOOR`, and it never shuts. `GARDEN_STEP` is the checkpoint outside.
 - **Budget.** With ten robots out at once and five shattering together, the hall peaks at 292 draw calls and 1.44 M triangles. The last four Crawlers wait for the room to thin out, which keeps it there. Add nothing to the hall without measuring again.
 - **Robots follow the line of the leg they are on** (`ground-navigation.ts`), on both visits and in every ring room. Add a leg for any pocket a player can reach. `tests/robot-routes.test.ts` checks each leg, then sends crawlers along the routes.
+
+### Unit 6
+
+```text
+airlock → dim passage east → arrival terrace (+5) → west terrace (+3.4) → WAKE + 0 beds (+1.7) → ground (0) → SPARK's dock
+              undercroft and secret below ↓                                  the main ← causeway ← round the pond ↙
+```
+
+- **The Heart, quiet (0).** Layout, heights and routes are in `heart-layout.ts`, the room in `heart.ts`, the scene in `heart-script.ts`, its timing in `T.heart`. Stand-in plants come from `blockout-greenery.ts`. `scripts/playtests/heart.js` plays it at a run, at a stroll and straight over the balcony, with skips, deaths and restarts.
+- **For the climb.** The main stands at x 100, z −56, 2 m in radius, and passes through the ceiling at +24. `MAIN_RUNGS` is the foot of the rungs: (100, +0.05, −58.28), on the north face, so the climber looks south (`MAIN_RUNGS_YAW`). They are drawn up to +20, where the hatch into the main goes, but no ladder is registered yet. Replace the red guard (`seal` in `main()`, 3.4 m high) with `b.ladder` from `MAIN_RUNGS`. `MAIN_FOOT` is 2.9 m back from them, on the landing. The supply pipe joins just above, at +19.3, 0.3 m clear of the rungs.
+- **Start there:** `__cryo.emit('heart-confessed')` stands on the dock with the confession over. `__cryo.emit('heart')` stands on the arrival terrace with it still to come.
+- **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. Nobody speaks after it. `objective()` in `heart-script.ts` ends at "This is the way up. It is still sealed."
+- **Pursuit ends at the hatch.** Robots stop and hold fire once the player is in the airlock, and any that got in are put back outside. Don't bar the doorway with a keep-out: a robot caught against it plugs the door. Unit 7's Eels need `sheltered()` to stop at the top of the climb.
+- **Light.** `ownLight` on a zone stops its lamps and its neighbours' shining through the walls. Use it for the tank.
+- **Budget.** The worst view, from behind the dock, is 136 draw calls and 225,000 triangles; the arrival terrace is 113. Opening the garden door adds nothing to the Tower Hall.
+- **Choices for Chris:** the grow lights sink while SPARK confesses, and a shaft of light comes up on the main after it. SPARK flies ahead to his dock once he has welcomed you. HALCYON speaks at the empty beds, or after 26 s if you stay above. A player who jumps straight down waits about 15 s at the dock for both lines.
+- **Left for dressing:** the labelled seed drawers, the harvest bin and the planting plan. The WAKE + 0 beds and sign are in.
