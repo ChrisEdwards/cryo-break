@@ -128,12 +128,12 @@ export abstract class Enemy {
   move(delta: THREE.Vector3) {
     // killed earlier this frame: its body is out of the world, and touching it panics Rapier and stops the game loop
     if (this.dead) return { moved: new THREE.Vector3(), grounded: true };
-    const cc = this.flightCollider ? this.g.flightCC : this.g.enemyCC;
-    cc.computeColliderMovement(this.flightCollider ?? this.collider, delta, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
-    const m = cc.computedMovement();
-    this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    const { moved, grounded } = this.flightCollider
+      ? this.g.physics.stride(this.g.flightCC, this.flightCollider, delta)
+      : this.g.physics.stride(this.g.enemyCC, this.collider, delta);
+    this.pos.add(moved);
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z });
-    return { moved: new THREE.Vector3(m.x, m.y, m.z), grounded: cc.computedGrounded() };
+    return { moved, grounded };
   }
 
   /** hard reposition (director recovery, respawn clearance): moves the physics body too, so it can't desync into a wall */

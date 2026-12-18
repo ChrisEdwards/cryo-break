@@ -53,6 +53,26 @@ export class Physics {
         this.traversalCapsule, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
   }
 
+  /** Can a ball travel from a to b without touching the world? */
+  ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
+    return !this.world.castShape(a, UPRIGHT, new THREE.Vector3().subVectors(b, a), new RAPIER.Ball(radius), 0, 1, true,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_WORLD);
+  }
+
+  /** One step of a robot's character controller. On open floor Rapier sometimes loses the whole stride of a step that
+   *  also presses down, and a body that keeps its heading then stands there for good. Ask again without the downward part. */
+  stride(cc: RAPIER.KinematicCharacterController, collider: RAPIER.Collider, delta: THREE.Vector3) {
+    const solve = (by: { x: number; y: number; z: number }) => {
+      cc.computeColliderMovement(collider, by, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
+      const m = cc.computedMovement();
+      return { moved: new THREE.Vector3(m.x, m.y, m.z), grounded: cc.computedGrounded(), run: Math.hypot(m.x, m.z) };
+    };
+    const step = solve(delta), wanted = Math.hypot(delta.x, delta.z);
+    if (!step.grounded || delta.y >= 0 || step.run >= wanted * 0.5) return step;
+    const level = solve({ x: delta.x, y: 0, z: delta.z });
+    return level.run > step.run + wanted * 0.1 ? level : step;
+  }
+
   addStaticBox(center: THREE.Vector3, half: THREE.Vector3, quat?: THREE.Quaternion, owner?: unknown) {
     const d = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z)
       .setTranslation(center.x, center.y, center.z)
@@ -68,6 +88,21 @@ export class Physics {
     const d = RAPIER.ColliderDesc.convexHull(points);
     if (!d) return null;
     return this.world.createCollider(d.setCollisionGroups(G_WORLD));
+  }
+
+  /** Fill the wedge under a ramp where nothing can stand, so a small robot can't run in and jam. `low` and `high` are its
+   *  walking line, `floor` the ground below it. */
+  fillUnderRamp([lx, ly, lz]: readonly number[], [hx, hy, hz]: readonly number[], width: number, floor = ly) {
+    const run = Math.hypot(hx - lx, hz - lz), rise = hy - ly;
+    const top = Math.min(floor + 2 * PLAYER_CENTER + 0.5, hy - 0.1);
+    this.addStaticHull(new Float32Array([-1, 1].flatMap((side) => {
+      const across = side * (width / 2 - 0.02) / run, ox = (hz - lz) * across, oz = (lx - hx) * across;
+      const at = (y: number, level: number) => {
+        const t = (y - ly) / rise;
+        return [lx + (hx - lx) * t + ox, level, lz + (hz - lz) * t + oz];
+      };
+      return [...at(floor + 0.08, floor), ...at(top, floor), ...at(top, top - 0.08)];
+    })));
   }
 
   /** static triangle mesh collider (world-space geometry) */

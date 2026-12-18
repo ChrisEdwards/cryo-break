@@ -12,6 +12,8 @@ import { T } from '../tuning';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const GRAV = 26;
+/** how far in front of your eyes it clings */
+const VISOR = 0.78;
 
 export class Crawler extends Enemy {
   type = 'crawler' as const; radius = 0.34; halfH = 0; centerY = 0.36;
@@ -127,7 +129,7 @@ export class Crawler extends Enemy {
       case 'latched': {
         // clinging to your visor: it sits in front of your face and rivets you until you shoot it off
         const f = pl.forward(); f.y = 0; f.normalize();
-        const p = eye.clone().addScaledVector(f, 0.78).add(new THREE.Vector3(Math.sin(this.mt * 23) * 0.03, -0.62, 0));
+        const p = eye.clone().addScaledVector(f, VISOR).add(new THREE.Vector3(Math.sin(this.mt * 23) * 0.03, -0.62, 0));
         this.pos.copy(p).sub(new THREE.Vector3(0, this.centerY, 0));
         this.body.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z });
         this.faceToward(pl.pos, 30, dt); this.root.rotation.x = 1.15; // belly to your visor, legs wrapped round the view
@@ -160,13 +162,27 @@ export class Crawler extends Enemy {
     audio.play('bulwark_slam', { pos: this.chest, pitch: 2.4, volume: 0.7 }); this.g.fx.addTrauma(0.3);
     this.g.player.damage(6, this.chest);
   }
-  /** let go (hurled off, or done): it springs away backwards */
+  /** let go (hurled off, or done): it springs away from your face, or along the wall if you're up against one */
   unlatch(jump = false) {
     if (this.mode !== 'latched') return;
-    const f = this.g.player.forward(); f.y = 0; f.normalize();
+    const f = this.leaveVisor();
     this.mode = 'recover'; this.mt = 0; this.releaseToken(); this.root.rotation.x = 0; this.cooldown = rnd(1.5, 2.5);
     if (jump) { this.vel.copy(f).multiplyScalar(5).setY(5); this.air = true; }
     else { this.vel.copy(f).multiplyScalar(8).setY(4); this.air = true; }
+  }
+  /** On your visor it rides in front of your face whatever is there, so it can be inside a wall. Put it where its body
+   *  fits, as near to straight ahead as there is room, and return the way it faces from you. */
+  private leaveVisor() {
+    const f = this.g.player.forward().setY(0).normalize();
+    const you = this.g.player.pos.clone().setY(this.chest.y), up = new THREE.Vector3(0, 1, 0);
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, Math.PI]) {
+      const way = f.clone().applyAxisAngle(up, turn), to = you.clone().addScaledVector(way, VISOR);
+      if (!this.g.physics.ballClear(you, to, this.radius + 0.04)) continue;
+      this.pos.set(to.x, to.y - this.centerY, to.z);
+      this.body.setTranslation(to, true); this.body.setNextKinematicTranslation(to);
+      return way;
+    }
+    return f;
   }
 
   /** alternating-tripod gait. crouch: 1 = legs splayed and body down (the telegraph), negative = legs tucked (in the air) */
