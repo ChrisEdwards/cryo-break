@@ -49,6 +49,13 @@ export const T = {
     workRange: 2.25,
     workReturn: 2.5, // fraction of full travel returned per second
   },
+  pumpHall: {
+    pipeWarning: 0.55,
+    iceBreak: 1.8,
+    pipeSpacing: 0.85,
+    pipeSpeed: 6.2,
+    recoveryRadius: 9,
+  },
   combat: {
     hitstopKill: 0.035,
     hitstopCryo: 0.07,

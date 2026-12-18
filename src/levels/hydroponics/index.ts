@@ -9,7 +9,7 @@ export const hydroponics: LevelDef = {
   blurb: 'Escape the stranded Spire Lift and fight through Deck 3’s frozen propagation nursery to the Tower Hall.',
   events: [BYPASS, NURSERY_RELEASE, NURSERY_CLEAR],
   heatReadout: 'briefing',
-  status: 'blockout', par: 40, secrets: 1,
+  status: 'blockout', par: 40, secrets: 2,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
   build: buildHydroponics,
   script: hydroponicsScript,

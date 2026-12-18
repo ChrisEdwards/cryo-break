@@ -7,7 +7,7 @@ const { T } = await import('/src/tuning.ts');
 
 const requireThat = (value, message) => { if (!value) throw new Error(message); };
 const hit = (enemy, amount) => enemy.damage({ kind: 'bolt', amount, point: enemy.chest, dir: new V(0, 0, 1) });
-const hallRobots = () => g.enemies.filter((e) => !e.dead && e.home.x > 60);
+const hallRobots = () => g.enemies.filter((e) => !e.dead && e.home.x > 60 && e.home.x < 144);
 const peaks = {};
 let frames = 0, maxTriangles = 0;
 function sample(name) {
@@ -87,7 +87,7 @@ for (let i = 0; i < 270 && !firstHarvester.dead; i++) {
 }
 requireThat(firstHarvester.dead, 'Pulse Repeater should defeat the first Harvester');
 for (const enemy of hallRobots()) hit(enemy, 500);
-requireThat(until(() => g.objectiveText() === 'Tower Hall clear.', 100), 'First visit should clear');
+requireThat(until(() => g.flags.has('hydroponics:tower-first-clear'), 100), 'First visit should clear');
 
 p.step(12);
 p.pose(spots['east-deck'].from, spots['east-deck'].at);

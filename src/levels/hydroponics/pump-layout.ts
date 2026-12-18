@@ -1,0 +1,50 @@
+import type { V3 } from '../../game/level';
+import type { Outline } from '../shared/blockout';
+import { CHANNEL_FLOOR, HALL_FLOOR, TENDING_DECK } from './tower-layout';
+
+export const HEADER = 'header-stair';
+export const HEADER_DOOR = 'tower-header-door';
+export const TOWER_FIRST_CLEAR = 'hydroponics:tower-first-clear';
+export const PUMP_HALL = 'pump-hall';
+export const GALLERY_DOOR = 'pump-gallery-door';
+export const GALLERY_OPEN = 'hydroponics:gallery-open';
+export const PUMP_ICE = 'pump-hall-ice-panel';
+
+export const PUMP_FLOOR = HALL_FLOOR;
+export const SHELF_FLOOR = CHANNEL_FLOOR;
+export const HEADER_Z = -110;
+export const HEADER_WIDTH = 5;
+export const HEADER_PORTAL = { at: [144, HEADER_Z] as [number, number], w: 3.5, h: 3.05, y0: TENDING_DECK - HALL_FLOOR };
+export const PUMP_ENTRY: V3 = [170, TENDING_DECK, -100];
+export const GALLERY_ENTRY: V3 = [146, SHELF_FLOOR, -46];
+export const UPPER_CHECKPOINT: V3 = [170, TENDING_DECK, -96.8];
+export const LOWER_CHECKPOINT: V3 = [149, SHELF_FLOOR, -46];
+export const VALVE: V3 = [172, PUMP_FLOOR + 1.35, -67.2];
+
+export const PUMP_PLAN: Outline = [
+  [146, -49], [151, -62], [152, -78], [150, -92], [162, -100], [181, -100],
+  [193, -86], [196, -62], [188, -44], [172, -35], [153, -36], [146, -43],
+];
+export const SHELF: Outline = [
+  [146, -48.65], [151.8, -48.65], [153, -61.2], [173, -61.2], [178.2, -52], [178.2, -42],
+  [154, -42], [151.8, -43.35], [146, -43.35],
+];
+export const PUMP_ISLAND: Outline = [
+  [168, -70], [171, -72], [174.5, -71.5], [176, -69], [175, -65.5], [171, -64], [168, -66],
+];
+export const ICE_BOUNDS = { x0: 162, x1: 170, z0: -59, z1: -52 };
+export const WEST_SHELF_RAMP: [V3, V3] = [[156, SHELF_FLOOR, -52], [156, PUMP_FLOOR, -61]];
+export const EAST_SHELF_RAMP: [V3, V3] = [[168, SHELF_FLOOR, -45.5], [178, PUMP_FLOOR, -45.5]];
+export const NORTH_STAIR: [V3, V3] = [[169.5, PUMP_FLOOR, -80], [169.5, TENDING_DECK, -93.5]];
+export const EAST_PUMP_RAMP: [V3, V3] = [[185.7, PUMP_FLOOR, -81.5], [180.2, TENDING_DECK, -93.5]];
+
+// Crawler lanes run through the marked mouths. Points face into the arena.
+export const PIPE_MOUTHS: { tail: V3; lip: V3 }[] = [
+  { tail: [192.5, PUMP_FLOOR, -70], lip: [187.7, PUMP_FLOOR, -70] },
+  { tail: [182.1, PUMP_FLOOR, -42.5], lip: [182.1, PUMP_FLOOR, -48.7] },
+  { tail: [153.15, PUMP_FLOOR, -88.4], lip: [158, PUMP_FLOOR, -88.4] },
+];
+
+export const RIM_CRAWLERS: V3[] = [
+  [165.5, PUMP_FLOOR, -82.6], [181.1, PUMP_FLOOR, -60.8], [164.8, PUMP_FLOOR, -55.5],
+];

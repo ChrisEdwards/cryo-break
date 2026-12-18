@@ -6,6 +6,7 @@ import { buildSpireShaft, SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/
 import { CAR_ROOF, LIFT_START_YAW, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
 import { buildNursery } from './nursery';
 import { buildQuarantine } from './quarantine';
+import { buildPumpHall } from './pump-hall';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -103,4 +104,5 @@ export function buildHydroponics(b: LevelBuilder) {
   buildQuarantine(b);
   buildNursery(b);
   buildTowerHall(b);
+  buildPumpHall(b);
 }

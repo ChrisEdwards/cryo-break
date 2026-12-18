@@ -1,0 +1,130 @@
+import { Vector3 } from 'three';
+import { audio } from '../../audio';
+import type { Crawler } from '../../game/crawler';
+import type { Game } from '../../game/game';
+import type { V3 } from '../../game/level';
+import { T } from '../../tuning';
+import { groundNavigation } from './ground-navigation';
+import {
+  EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_OPEN, LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_FLOOR, PUMP_HALL,
+  PUMP_ICE, RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, WEST_SHELF_RAMP,
+} from './pump-layout';
+import type { gardenBriefing } from './ring-dialogue';
+import { PUMP_FIGHT_CLEAR, ringValves, SUPPLY_SHUT } from './ring-valves';
+
+const rim = (x: number, z: number): V3 => [x, PUMP_FLOOR, z];
+const shelf = (x: number, z: number): V3 => [x, SHELF_FLOOR, z];
+const west = rim(156, -67), north = rim(169.5, -77), east = rim(184, -64), south = rim(176, -50);
+const lowWest = shelf(156, -50.4), lowEast = shelf(166, -45.5);
+const recovery = [rim(158, -77), rim(182, -60), rim(174, -79), rim(161, -56), rim(183, -71), rim(170, -50)];
+
+const routes: V3[][] = [
+  [LOWER_CHECKPOINT, shelf(154.5, -46), lowWest, WEST_SHELF_RAMP[0], WEST_SHELF_RAMP[1], west],
+  [lowWest, shelf(162, -55.5), shelf(169, -54), lowEast, EAST_SHELF_RAMP[0], EAST_SHELF_RAMP[1], rim(180, -45.5), south],
+  [lowWest, lowEast],
+  [west, rim(157.5, -78), rim(155, -90.8), rim(154.6, -93.5)],
+  [west, rim(160.5, -62.1), rim(161, -50), south, rim(181, -52), east, rim(184.6, -75), EAST_PUMP_RAMP[0]],
+  [west, north, rim(173, -73.5), east],
+  [north, rim(167, -64), rim(171, -62), south],
+  [north, NORTH_STAIR[0], NORTH_STAIR[1], UPPER_CHECKPOINT, [180, UPPER_CHECKPOINT[1], -97], EAST_PUMP_RAMP[1], EAST_PUMP_RAMP[0]],
+];
+
+export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefing>) {
+  const navigate = groundNavigation(g.physics, routes, 0.32);
+  const roster: { unit: Crawler; recover: () => void }[] = [];
+  const ice = g.fracts.find(({ def }) => def.id === PUMP_ICE)!;
+  let entered = false, inRoom = false, rimReleased = false, breaking = false, pipesReleased = 0;
+
+  function crawler(point: Vector3, home: Vector3, exit?: Vector3) {
+    const unit = g.spawnEnemy('crawler', point, Boolean(exit), undefined, false) as Crawler;
+    unit.hold = !exit;
+    if (exit) unit.egress = { path: [exit], speed: T.pumpHall.pipeSpeed, i: 0, stall: 0 };
+    let queryAt = 0;
+    let waypoint: Vector3 | null = null;
+    unit.chasePoint = (from) => {
+      if (g.time.now >= queryAt) {
+        const target = inRoom ? g.player.pos : g.player.pos.x < 149 && g.player.pos.y < PUMP_FLOOR - 1 ? new Vector3(...LOWER_CHECKPOINT) : new Vector3(...UPPER_CHECKPOINT);
+        waypoint = navigate(from, target);
+        queryAt = g.time.now + 0.15;
+      }
+      return waypoint;
+    };
+    roster.push({ unit, recover() {
+      unit.egress = null;
+      queryAt = 0;
+      unit.warp(home);
+    } });
+  }
+  RIM_CRAWLERS.forEach((point, i) => crawler(new Vector3(...point), new Vector3(...recovery[i])));
+
+  function releasePipe(index: number) {
+    const { tail, lip } = PIPE_MOUTHS[index];
+    const mouth = new Vector3(...lip);
+    const direction = mouth.clone().sub(new Vector3(...tail)).normalize();
+    const side = new Vector3(direction.z, 0, -direction.x);
+    for (const lane of [-0.39, 0.39]) {
+      const exit = mouth.clone().addScaledVector(direction, 0.9).addScaledVector(side, lane);
+      const berth = mouth.clone().addScaledVector(direction, lane < 0 ? -2.35 : -3.2).addScaledVector(side, lane);
+      crawler(berth, new Vector3(...recovery[3 + index]).addScaledVector(side, lane * 2), exit);
+    }
+    audio.play('impact_metal', { pos: mouth, volume: 0.75, pitch: 0.65 + index * 0.13 });
+    pipesReleased++;
+  }
+
+  return {
+    update() {
+      const p = g.player.pos;
+      const next = g.zone?.id === PUMP_HALL;
+      if (next && !inRoom) {
+        if (p.y < PUMP_FLOOR - 1) {
+          g.checkpoint.pos.set(...LOWER_CHECKPOINT);
+          g.checkpoint.yaw = -Math.PI / 2;
+        }
+        if (!entered) {
+          entered = true;
+          if (!ringValves(g.flags).supplyShut) dialogue.pumpEntry(() => inRoom && !ringValves(g.flags).supplyShut);
+        }
+      }
+      inRoom = next;
+      // From below, give the silhouette on the ice time to register before it runs off to the ramp.
+      if (inRoom && !rimReleased && (p.y >= PUMP_FLOOR - 1.7 || (p.x > 158 && p.z < -48))) {
+        rimReleased = true;
+        for (const { unit } of roster) { unit.hold = false; unit.alert(); }
+      }
+      if (!g.player.dead && pipesReleased === PIPE_MOUTHS.length && !g.flags.has(PUMP_FIGHT_CLEAR) && roster.every(({ unit }) => unit.dead)) {
+        g.emit(PUMP_FIGHT_CLEAR);
+        dialogue.pumpClear(ringValves(g.flags).bothTurned);
+      }
+    },
+    onEmit(id: string) {
+      if (id !== SUPPLY_SHUT) return;
+      if (g.zone?.id !== PUMP_HALL) return false;
+      g.after(T.pumpHall.pipeWarning, () => {
+        const lip = new Vector3(...PIPE_MOUTHS[0].lip);
+        audio.play('hull_groan', { pos: lip, volume: 0.92, pitch: 0.9 });
+        dialogue.pumpRattle();
+      });
+      g.after(T.pumpHall.iceBreak, () => {
+        breaking = true;
+        g.hitFract(ice, { amount: 1, kind: 'blast', point: ice.mesh.position.clone(), dir: new Vector3(0, -1, 0) });
+        breaking = false;
+        releasePipe(0);
+      });
+      for (let i = 1; i < PIPE_MOUTHS.length; i++) g.after(T.pumpHall.iceBreak + i * T.pumpHall.pipeSpacing, () => releasePipe(i));
+    },
+    fractAllowed(id: string) { return id !== PUMP_ICE || breaking; },
+    onRespawn() {
+      const p = g.player.pos;
+      for (const { unit, recover } of roster) {
+        if (!unit.dead && unit.pos.distanceTo(p) < T.pumpHall.recoveryRadius) recover();
+      }
+    },
+    objective() {
+      const { supplyShut, bothTurned } = ringValves(g.flags);
+      if (!supplyShut) return 'Hold E at the supply valve on the pump island.';
+      if (!g.flags.has(PUMP_FIGHT_CLEAR)) return 'Clear the crawlers in the Pump Hall.';
+      if (bothTurned) return 'Return to the Tower Hall.';
+      return g.flags.has(GALLERY_OPEN) ? 'Continue toward the Coil Vault to open the drain.' : 'Supply shut. The Brine Gallery bulkhead is sealed.';
+    },
+  };
+}

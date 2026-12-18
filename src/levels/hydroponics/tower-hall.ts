@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { slabGeometry as hallSlab } from '../shared/blockout';
 import { hullMonitor } from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
 import type { FoliagePlanting } from '../../render/foliage';
@@ -18,22 +19,9 @@ import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
 import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
+import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z, TOWER_FIRST_CLEAR } from './pump-layout';
 
-function outline(path: THREE.Path, points: Plan) {
-  points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z));
-  path.closePath();
-}
-
-export function hallSlab(points: Plan, y: number, depth: number, holes: Plan[] = []) {
-  const shape = new THREE.Shape();
-  outline(shape, points);
-  shape.holes = holes.map((points) => {
-    const hole = new THREE.Path();
-    outline(hole, points);
-    return hole;
-  });
-  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y - depth, 0);
-}
+export { hallSlab };
 
 export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
@@ -282,7 +270,11 @@ function door(b: LevelBuilder, [x, y, z]: V3, axis: 'x' | 'z', color: number) {
 function drumAndExits(b: LevelBuilder) {
   buildSilverWall(b);
   buildGardenApproach(b);
-  door(b, [143.28, TENDING_DECK, -110], 'z', COLD);
+  b.doorFrame([143.28, TENDING_DECK, HEADER_Z], 'z', HEADER_PORTAL.w, HEADER_PORTAL.h, COLD, 1.3);
+  b.data.doors.push({ id: HEADER_DOOR, pos: [143.28, TENDING_DECK + HEADER_PORTAL.h / 2, HEADER_Z],
+    size: [0.3, HEADER_PORTAL.h, HEADER_PORTAL.w], axis: 'z', openOn: TOWER_FIRST_CLEAR });
+  // The finished radial grating stops short of the gable. Its threshold closes that last metre.
+  b.box([141.15, TENDING_DECK - 0.33, HEADER_Z - 1.82], [144, TENDING_DECK - 0.006, HEADER_Z + 1.82], STEEL);
   door(b, [67, TENDING_DECK, -90.7], 'x', COLD);
 }
 
@@ -332,7 +324,7 @@ export function buildTowerHall(b: LevelBuilder) {
     reverb: 'corridor', fog: 0x142427, fogDensity: 0.024, exposure: 1.07, amb: 0.43, cold: 1,
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, towerRoof(100, -111) + 0.2, -82],
-    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER],
+    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${HEADER}@${HEADER_DOOR}`],
     reverb: 'hall', fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1,
   });
   passage(b);
@@ -341,6 +333,7 @@ export function buildTowerHall(b: LevelBuilder) {
     open: [
       { at: [60, -99.4], w: 4, h: 3.17 },
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },
+      HEADER_PORTAL,
     ],
   });
   floorAndBasin(b);

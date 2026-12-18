@@ -315,7 +315,9 @@ export class Game {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
     const w = def.axis === 'x' ? s.x : s.z, t = def.axis === 'x' ? s.z : s.x;
-    const leaf = buildDoorLeaf(this.mats, w, s.y, t, def.window ?? false); mesh.add(leaf);
+    const leaf = def.leaf ? new THREE.Mesh(def.leaf.geometry, this.mats[def.leaf.mat])
+      : buildDoorLeaf(this.mats, w, s.y, t, def.window ?? false);
+    mesh.add(leaf);
     if (def.axis === 'z') leaf.rotation.y = Math.PI / 2;
     // keycard doors are PAINTED in their key's colour (Doom-style: readable from across a room). No lettering on the
     // door itself: walk up to it and the HUD tells you which card it wants.

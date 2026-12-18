@@ -8,6 +8,7 @@ import { T } from '../../tuning';
 import { growTowerEffects } from './grow-tower';
 import { towerAir } from './tower-air';
 import { irrigationGauge } from './tower-architecture';
+import { TOWER_FIRST_CLEAR } from './pump-layout';
 import { GLAZE } from './tower-drainage';
 import { BASIN, BASIN_ICE, CHANNEL_FLOOR, HALL_FLOOR, HALL_ENTRY, RETURN_CHECKPOINT, TENDING_DECK,
   TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
@@ -97,6 +98,7 @@ export function towerHallBeats(g: Game) {
         opened = true;
         for (const e of roster) { e.hold = false; e.alert(); }
       }
+      if (returnStart === null && roster.every((e) => e.dead) && !g.flags.has(TOWER_FIRST_CLEAR)) g.emit(TOWER_FIRST_CLEAR);
       const quiet = inHall && !opened;
       if (quiet !== musicQuiet) {
         musicQuiet = quiet;
@@ -156,6 +158,7 @@ export function towerHallBeats(g: Game) {
       robot('wasp', [112, BASIN_ICE + 4, -99.5], true);
       robot('crawler', [100, BASIN_ICE, -100], true);
     },
+    isReturn() { return returnStart !== null; },
     checkpointAllowed() { return !sealed; },
     objective() {
       if (roster.some((e) => !e.dead)) return 'Clear the Tower Hall.';

@@ -21,7 +21,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 
 ## Units
 
-- [ ] **1. Header stair and Pump Hall.** The checkerboard kit; the Tower Hall's garden door talk and its east door; the supply valve; the valve state the later units share.
+- [x] **1. Header stair and Pump Hall.** The checkerboard kit; the Tower Hall's garden door talk and its east door; the supply valve; the valve state the later units share.
 - [ ] **2. Brine Gallery.** The frost curtain and the 1,472 moment, from either end.
 - [ ] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
 - [ ] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
@@ -41,3 +41,18 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 ## Handoff
 
 Facts the next unit needs and can't quickly find in the code. Keep it short, and delete what stops being useful.
+
+### Unit 1
+
+```text
+Tower east deck (+5) → header, east then south (+5) → Pump Hall north landing (+5)
+        north stair ↘                            ↙ east ramp
+                       rim and supply island (0)
+        west ramp ↘     marked ice drop ↓        ↙ east shelf ramp
+                      maintenance shelf (−3) ← sealed gallery sill
+```
+
+- **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens on the first Tower Hall clear. Visit the garden door for the scene or hear SPARK's two route lines at the east exit.
+- **Pump Hall, arena 4.** Three rim crawlers, then two crawlers per pipe in east, south and north-west order. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional for the Eel.
+- **Gallery connection.** Use `GALLERY_ENTRY` and `GALLERY_DOOR` from `pump-layout.ts`. The low sill faces west at x146, z−46, 3 m below the deck. The blank threshold extends to x142.5. Unit 2 can replace its west cap and emit `GALLERY_OPEN` when the connection exists. Arriving through this sill sets the shelf checkpoint.
+- **Valve contract.** Emit `SUPPLY_SHUT` and `DRAIN_OPEN` from hand gear. `ringValves()` derives both-valves state from the level flags. `PUMP_FIGHT_CLEAR` is separate and waits for every rim and pipe crawler, including the final staggered pair. The valve, broken ice and fight progress survive both checkpoint paths. Unit 5 can use `TOWER_FIRST_CLEAR` to reuse the east shutter.

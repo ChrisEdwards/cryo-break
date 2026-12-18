@@ -30,6 +30,8 @@ export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max:
 export type Card = 'cyan' | 'amber';
 export interface DoorDef {
   id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean;
+  /** Optional art for the moving leaf, centred on its X/Y face and using a material registered by the level. */
+  leaf?: { mat: string; geometry: THREE.BufferGeometry };
   /** opens on this event and stays open even after the player leaves */
   openOn?: string;
 }

@@ -33,7 +33,7 @@ export function gardenBriefing(g: Game) {
     atExit() {
       if (briefed) return;
       briefed = true;
-      for (const { who, text } of gardenLines.slice(0, 3)) g.say(who, text, { priority: 'story' });
+      for (const { who, text } of [gardenLines[0], gardenLines[2]]) g.say(who, text, { priority: 'story' });
     },
     pumpEntry(valid: () => boolean) {
       g.say('spark', "There's the supply valve. Middle of the ice.", { valid, maxWait: 14 });
