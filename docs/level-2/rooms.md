@@ -212,9 +212,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 
 **The fights**
 - **First visit:** one Harvester and the crawlers marked on the map, in place before you enter. The Harvester starts high and far off, going about its work.
-- **Second visit:** two Harvesters, with extra crawlers or wasps standing in for the Pollinators. A dev trigger can start it and swap the pit for the ice floor at −5.
-
-**Doors in the last fight:** the two deck exits are sealed in the blockout anyway, so the dev trigger only has to shut the nursery door.
+- **Second visit:** two Harvesters, with six Wasps and six Crawlers standing in for the Pollinators. See the [Unit 5 handoff](blockout.md#unit-5).
 
 **Code to know** (checked 2026-12-16)
 - A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
@@ -230,7 +228,6 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 ### Blockout review
 
 - Enter through the nursery in `?level=hydroponics`. Clear the nursery to lift the shutter. From the west passage, the path opens under the tending deck before the floor, bridge and vault come into view together.
-- Preview the return fight from the tending deck with `__cryo.emit('tower-hall-return')`. The nursery shutter locks, the basin ices over, and two Harvesters, two Wasps and a Crawler stand in for the return encounter. The deck exits and the garden door mark future connections.
 - The [photo spots and walk routes](../../src/levels/hydroponics/playtest.json) cover the reveal, the depth from both levels, and the circuit through both stairs. The tending deck follows the map as a horseshoe. The walk closes the circuit through the floor under it, leaving the garden approach on the bridge.
 - The floor circuit took 13.4 seconds at run speed. All three escape routes passed with the basin both dry and iced. Scripted pursuit took the crawlers into the basin and back to the floor, and took the Harvester from the high rail through a drop, a freeze and a landing Cryo-Break. The return script exercised the lockdown, respawn and release.
 - The two bridge views took 91 and 102 draw calls in headless playtest. The east end was the heaviest review view at 262. Scale, the impact of the reveal, fight feel, audio and live frame rate still need a human pass.
@@ -354,7 +351,7 @@ The [photo replay](../../scripts/playtests/tower-hall-photos.js) uses the fixed 
 | TH4 | The iced return looked much like the first visit from the bridge, and a close attacker obscured the airlock in the first return capture. | The return has whitening trays, low fog and a fixed ice floor below the clear line to the door. The bridge frame has the active fight, and the basin frame shows the ice and attackers together. | 138 |
 | TH8 | The roof and underside of the bridge disappeared above the tower bases, and pools read as flat patches. | Cool bounce separates the ribs, bridge and successive tray tiers. The ramps and the nearest towers occupy more of the frame than in the reference. | 148 |
 
-The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases the nursery shutter. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
+The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases all three exits, then the garden door opens. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
 
 The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. Its peak is the east return fight:
 
@@ -367,7 +364,7 @@ Triangles are now the tighter limit: the hero crops cost up to about 240,000. Th
 
 All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 357 tests and the production build passed.
 
-Reach the first visit through the nursery in `?level=hydroponics`. Start the return from the tending deck with `__cryo.emit('tower-hall-return')` while the valve ring is under construction. The return still uses Wasps and a Crawler in place of the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
+Reach the first visit through the nursery in `?level=hydroponics`, and the return by turning both valves. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built and its dev shortcut. Wasps and Crawlers still stand in for the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
 
 ## Header stair
 

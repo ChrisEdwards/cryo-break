@@ -49,7 +49,7 @@ export function gardenBriefing(g: Game) {
 const FIRST_VALVE_HEARD = 'hydroponics:first-valve-heard';
 const BOTH_VALVES_HEARD = 'hydroponics:both-valves-heard';
 
-export function valveAnnouncements(g: Game, quiet: () => boolean) {
+export function valveAnnouncements(g: Game, quiet: () => boolean, backInHall = () => false) {
   const canSpeak = () => !g.player.dead && !g.guide.frame.owns && quiet();
   return () => {
     if (!canSpeak() || g.flags.has(BOTH_VALVES_HEARD)) return;
@@ -57,8 +57,8 @@ export function valveAnnouncements(g: Game, quiet: () => boolean) {
     const supplyDone = supplyShut && g.flags.has(PUMP_FIGHT_CLEAR);
     const drainDone = drainOpen && g.flags.has(COIL_FIGHT_CLEAR);
     if (bothTurned) {
-      if (supplyDone && drainDone) g.say('spark', "That's both. Back to the tower hall.", {
-        priority: 'story', valid: canSpeak, key: BOTH_VALVES_HEARD,
+      if (supplyDone && drainDone && !backInHall()) g.say('spark', "That's both. Back to the tower hall.", {
+        priority: 'story', valid: () => canSpeak() && !backInHall(), key: BOTH_VALVES_HEARD,
         onStart: () => g.emit(BOTH_VALVES_HEARD),
       });
     } else if (!g.flags.has(FIRST_VALVE_HEARD) && (supplyDone || drainDone)) {

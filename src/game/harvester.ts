@@ -201,7 +201,7 @@ export class Harvester extends Enemy {
         goal = graph.grips.reduce((best, _, i) => distance(i) < distance(best) ? i : best, this.here);
       } else {
         if (patrol[this.patrolIndex] === this.here) this.patrolIndex = (this.patrolIndex + 1) % patrol.length;
-        goal = patrol[this.patrolIndex];
+        goal = patrol[this.patrolIndex] ?? this.here;
       }
       if (this.route[this.route.length - 1] !== goal || this.route[0] !== this.here) {
         this.route = gripPath(graph, this.here, goal, (a, b) => this.clearLink(a, b));

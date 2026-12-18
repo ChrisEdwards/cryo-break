@@ -1,5 +1,5 @@
 // npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js
-// Run on a freshly loaded level. The return event is the blockout preview.
+// Run on a freshly loaded level. The return starts from its dev event; tower-return.js reaches it by playing.
 const { routes, spots } = await (await fetch('/src/levels/hydroponics/playtest.json')).json();
 const { towerIceClimbs, towerGrips } = await import('/src/levels/hydroponics/tower-rails.ts');
 const { BASIN_ICE, RETURN_CHECKPOINT } = await import('/src/levels/hydroponics/tower-layout.ts');
@@ -89,13 +89,14 @@ requireThat(firstHarvester.dead, 'Pulse Repeater should defeat the first Harvest
 for (const enemy of hallRobots()) hit(enemy, 500);
 requireThat(until(() => g.flags.has('hydroponics:tower-first-clear'), 100), 'First visit should clear');
 
-p.step(12);
+// The walk round the ring takes minutes. Let the first fight's wreckage and drops go first.
+p.step(32);
 p.pose(spots['east-deck'].from, spots['east-deck'].at);
 for (let i = 0; i < 220; i++) g.fx.decal(new V(83 + i % 44, 14.82, -114 + Math.floor(i / 44)), new V(0, 1, 0));
 c.emit('tower-hall-return');
 const returning = hallRobots(), harvesters = returning.filter((e) => e.type === 'harvester');
-requireThat(returning.length === 5 && harvesters.length === 2 && g.sealed.has(shutter.def.id) && g.level.iceFloors.length > 0,
-  'Return should spawn five robots, seal the shutter and add the ice floor');
+requireThat(returning.length === 14 && harvesters.length === 2 && g.sealed.size === 3 && g.level.iceFloors.length > 0,
+  'Return should field fourteen robots, seal all three exits and add the ice floor');
 const ice = g.scene.getObjectByName('tower-hall frozen basin');
 const iceY = ice.position.y;
 requireThat(runoff.visible && gauge.scale.y > 0 && gauge.scale.y < 1
@@ -104,6 +105,9 @@ for (let i = 0; i < 214; i++) {
   p.step(1 / 60, { fire: true });
   sample('east return fight');
 }
+// Nobody shot down: the second group joins the first, and every robot that can be out at once is out.
+p.step(T.towerReturn.joins[0].after);
+requireThat(returning.filter((e) => e.alerted).length === 10, 'The second group should have joined by now');
 requireThat(frost.value > dryFrost && ice.position.y === iceY, 'Frost should climb while the ice floor stays fixed');
 
 g.playerDied();
@@ -140,12 +144,12 @@ const stressViews = {
   'channel overlap': [[117, 11.83, -121], [94, 15, -121]],
   'west deck overlap': [[64, 19.83, -119], [100, 22, -111]],
 };
-const remaining = hallRobots();
+const remaining = hallRobots(), half = Math.ceil(remaining.length / 2);
 for (const [i, enemy] of remaining.entries()) enemy.warp(new V(130 - i * 3, enemy.type === 'wasp' ? 18.83 : 14.83, -111 - i));
 const cryoBeforeStack = g.stats.cryo;
 for (let stage = -1; stage <= 1; stage++) {
   // Stack several live freeze effects, kills, wrecks and pickups within two simulation frames.
-  if (stage >= 0) for (const enemy of remaining.slice(stage * 2, stage * 2 + 2)) if (!enemy.dead) {
+  if (stage >= 0) for (const enemy of remaining.slice(stage * half, (stage + 1) * half)) if (!enemy.dead) {
     enemy.applyFrost(T.combat.frostThreshold);
     hit(enemy, 500);
   }
@@ -165,8 +169,8 @@ for (let stage = -1; stage <= 1; stage++) {
 }
 requireThat(g.stats.cryo >= cryoBeforeStack + 2, 'Expected stacked Cryo-Breaks');
 requireThat(g.weapons.cells < g.weapons.maxCells && g.weapons.current === 'scatter', 'Expected live Scatter-Blaster shots');
-requireThat(until(() => !g.sealed.has(shutter.def.id), 120) && g.objectiveText() === 'Tower Hall clear.',
-  'Return clear should reopen the shutter');
+requireThat(until(() => !g.sealed.has(shutter.def.id), 120) && g.sealed.size === 0,
+  'Return clear should reopen all three exits');
 requireThat(!runoff.visible && !gauge.visible && ice.position.y === iceY
   && !g.level.sounds.some((sound) => sound.kind === 'trickle' && sound.pos[0] > 60),
   'The final kill should stop the channel flow and empty the gauge while the basin stays frozen');

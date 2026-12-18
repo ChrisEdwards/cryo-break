@@ -25,7 +25,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 - [x] **2. Brine Gallery.** The frost curtain and the 1,472 moment, from either end.
 - [x] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
 - [x] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
-- [ ] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
+- [x] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
 - [ ] **6. The Heart.** The terraces, the dock and the confession.
 - [ ] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
 - [ ] **8. The whole level.** Full runs in both directions, restarts at every stage, and pacing.
@@ -90,9 +90,18 @@ Tower west deck (+5) → door → gantry over the pocket → through the hull �
 ```
 
 - **The ring is closed** and runs both ways from the first Tower Hall clear, which now opens both deck doors. Leaving by either one without the garden talk gives SPARK's two goal lines. `scripts/playtests/ring.js` plays the whole ring in both orders.
-- **For the return fight.** Seal `HEADER_DOOR`, `JACKET_HALL_DOOR` and `TOWER_SHUTTER` together, well onto the deck. `checkpointAllowed()` then also holds the side checkpoints in `ring-checkpoints.ts`. In `script.ts`, the hall's both-valves objective is a placeholder for yours.
-- **Drain line.** `jacket-script.ts` starts the water when both valves are turned, and it never stops. Stop it when the main empties: remove its `trickle` emitters and end the surge.
-- **Budget.** With both deck doors shut, the return preview peaks at 286 draw calls (west deck) and 1.41 M triangles. An open door adds the room behind it.
 - **Drawing.** Zone boxes overlap around the drum. Wrap geometry in `b.claim(zone, …)` when its neighbour's box covers it. The Heart needs this too.
 - **Seed Archive, hidden area (0).** Climb the open drawers, the south racks and the west racks, then jump the missing bay to the nook. Its two lance charges turn into cells unless the player already has the Volt-Lance, because Level 2 gives out no other new weapon.
 - **Left for dressing:** the accession tags in the archive, and their match at SPARK's dock.
+
+### Unit 5
+
+```text
+Tower bridge (+5) → coaming (+5.31) → garden hatch → airlock (+5) → sealed cap, z −79.4
+```
+
+- **The return, stronghold (5).** The second valve stages it while the hall is out of sight: the rink, the runoff, the frost and 14 robots. It locks 6.5 m inside either deck door, or on the first shot from the doorstep. The order the robots join in is `RETURN_POSTS` (`tower-layout.ts`) and `T.towerReturn.joins`: a Harvester, three Wasps and a Crawler; the same again, with the Wasps rising from under the north deck; then four Crawlers from the alcove off the channel.
+- **Start it without the valves:** stand on the tending deck and run `__cryo.emit('tower-hall-return')`. It leaves the same state as a real run, with the pump and coil fights unfought. `scripts/playtests/tower-return.js` enters by each door, dies, restarts and wins.
+- **For the Heart.** `GARDEN_OPEN` opens `GARDEN_DOOR`, and it never shuts. The opening is x 97.8–102.2, with its coaming at +5.31, its head at +8.96 and the deck's +5 on both sides. Replace the cap and the `garden-airlock` zone in `garden-airlock.ts`, and put your zone there before the hall's if the boxes overlap. The raised hatch hangs in the slot behind the drum wall, z −82.4 to −82.0, up to +12.7: keep it covered. `GARDEN_STEP` is the checkpoint outside.
+- **Budget.** With ten robots out at once and five shattering together, the hall peaks at 292 draw calls and 1.44 M triangles. The last four Crawlers wait for the room to thin out, which keeps it there. Add nothing to the hall without measuring again.
+- **Known bug on the first visit, left alone:** its robots can stall on both deck stairs. A straight leg clips the stairwell rail. The return has its own routes (`via` in `tower-navigation.ts`), so the fix is to use them for both visits.

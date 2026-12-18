@@ -1,11 +1,13 @@
 import { Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
+import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { ARCHIVE_FLOOR, NEST_PICKUPS } from './archive-layout';
 import { JACKET_OPEN } from './coil-layout';
 import { alongPath, DRAIN_LINE, JACKET_LANE } from './jacket-layout';
 import { ringValves } from './ring-valves';
+import { TOWER_RETURN_CLEAR } from './tower-layout';
 
 /** Seed Archive charges, for players who already carry the Volt-Lance. Level 2 never hands one out. */
 const CHARGES = [[43.2, ARCHIVE_FLOOR + 0.3, -67.9], NEST_PICKUPS[1]];
@@ -15,6 +17,7 @@ export function jacketBeats(g: Game) {
   const { surgeSpacing, surgeSpeed, surgeRun, surgeRest, surgeBehind } = T.jacketLane;
   // Ordered the way the water runs: out of the Coil Vault, toward the Tower Hall.
   const line = alongPath(DRAIN_LINE, surgeSpacing).map((p) => new Vector3(...p));
+  const water = line.filter((_, i) => i % 2 === 0).map(({ x, y, z }) => ({ kind: 'trickle' as const, pos: [x, y, z] as V3 }));
   let running = false, next = 0, last = -1, nextAt = 0;
 
   /** A slug of water overtakes the player and runs on ahead, always toward the hall. */
@@ -38,9 +41,15 @@ export function jacketBeats(g: Game) {
     },
     update() {
       if (!running) {
-        if (!ringValves(g.flags).bothTurned) return;
+        if (!ringValves(g.flags).bothTurned || g.flags.has(TOWER_RETURN_CLEAR)) return;
         running = true;
-        for (const { x, y, z } of line.filter((_, i) => i % 2 === 0)) g.level.sounds.push({ kind: 'trickle', pos: [x, y, z] });
+        g.level.sounds.push(...water);
+      }
+      if (g.flags.has(TOWER_RETURN_CLEAR)) {
+        // The main is empty.
+        running = false;
+        for (const sound of water) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
+        return;
       }
       if (g.zone?.id === JACKET_LANE && !g.player.dead) surge();
     },

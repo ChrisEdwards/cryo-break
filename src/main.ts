@@ -90,7 +90,7 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3 through the Brine Gallery'
+  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3 as far as the garden door'
     : course ? `Enter the ${course.name.toLowerCase()}`
     : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {

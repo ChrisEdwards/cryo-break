@@ -1,25 +1,34 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
-import { Crawler } from '../../game/crawler';
 import type { Enemy } from '../../game/enemies';
 import type { Game } from '../../game/game';
-import { Harvester, swingBody } from '../../game/harvester';
 import { T } from '../../tuning';
 import { growTowerEffects } from './grow-tower';
 import { towerAir } from './tower-air';
 import { irrigationGauge } from './tower-architecture';
-import { TOWER_FIRST_CLEAR } from './pump-layout';
+import { JACKET_LANE } from './jacket-layout';
+import { NURSERY } from './nursery';
+import { HEADER, TOWER_FIRST_CLEAR } from './pump-layout';
+import { DRAIN_OPEN, ringValves, SUPPLY_SHUT } from './ring-valves';
 import { GLAZE } from './tower-drainage';
-import { BASIN, BASIN_ICE, CHANNEL_FLOOR, HALL_FLOOR, HALL_ENTRY, RETURN_CHECKPOINT, TENDING_DECK,
-  TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
+import { PIPE_X, PIPE_Z } from './tower-drum';
+import { BASIN, BASIN_ICE, CHANNEL_FLOOR, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER,
+  TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
 import { hallSlab, towerRoof } from './tower-hall';
 import { towerBounceLight } from './tower-light';
-import { towerNavigation } from './tower-navigation';
-import { towerClimbs, towerGrips, towerIceClimbs, towerPatrol } from './tower-rails';
+import { towerPatrol } from './tower-rails';
+import { freezeBasin, towerReturn } from './tower-return';
+import { towerRobots } from './tower-robots';
 import { channelRunoff, illuminateTowerIce } from './tower-water';
 
+/** Dev only: starts the return fight from the tending deck, without turning the valves. */
 export const TOWER_RETURN = 'tower-hall-return';
-const HALL_PULL = new THREE.Vector3(...HALL_ENTRY);
+/** Every room that can have the hall in view. */
+const HALL_VIEWS = [TOWER_HALL, TOWER_TRANSFER, NURSERY, HEADER, JACKET_LANE];
+/** How full the main is when the player comes back. */
+const MAIN_LEVEL = 0.58;
+const HATCH = new THREE.Vector3(GARDEN_PORTAL.x, TENDING_DECK + 1.9, -84.3);
+const PIPE = new THREE.Vector3(PIPE_X, TENDING_DECK + 1, PIPE_Z);
 
 export function towerHallBeats(g: Game) {
   const clock = new THREE.Uniform(0), flow = new THREE.Uniform(0);
@@ -49,120 +58,109 @@ export function towerHallBeats(g: Game) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>', env);
     };
   }
-  let roster: Enemy[] = [];
-  let opened = false, sealed = false, musicQuiet = false;
-  let well = 1;
-  let returnStart: number | null = null;
-  let groundTarget = towerNavigation(g, false);
-  const playerTarget = () => g.player.pos.x < 68 ? HALL_PULL : g.player.pos;
-  const navigate = (from: THREE.Vector3, to: THREE.Vector3) => groundTarget(from, to);
-  function harvester(start: number, alerted = false) {
-    const grip = new THREE.Vector3(...towerGrips.grips[start]);
-    const feet = swingBody(grip, grip, 0);
-    const unit = g.spawnEnemy('harvester', feet, alerted, undefined, false) as Harvester;
-    unit.hold = !alerted;
-    unit.setup({ graph: towerGrips, climbs: returnStart !== null ? towerIceClimbs : towerClimbs,
-      patrol: towerPatrol, groundTarget: navigate, playerTarget, onGrip: sceneAir.onGrip }, start);
-    roster.push(unit);
-    return unit;
-  }
-  function robot(type: 'crawler' | 'wasp', point: [number, number, number], alerted = false) {
-    const unit = g.spawnEnemy(type, new THREE.Vector3(...point), alerted, undefined, false);
-    unit.hold = !alerted;
-    if (unit instanceof Crawler) {
-      let nextQuery = 0;
-      let waypoint: THREE.Vector3 | null = null;
-      unit.chasePoint = (from) => {
-        if (g.time.now >= nextQuery) {
-          waypoint = navigate(from, playerTarget());
-          nextQuery = g.time.now + 0.16;
-        }
-        return waypoint;
-      };
-    }
-    roster.push(unit);
-  }
+  // Built with the level, so its shader is ready before the first look at the rink.
+  const iceGeometry = hallSlab(BASIN, BASIN_ICE, 0.6);
+  const iceMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x697c7f, roughness: 0.28, metalness: 0.37, clearcoat: 0.75, clearcoatRoughness: 0.18,
+    emissive: 0x1e2529, emissiveIntensity: 0.21, envMapIntensity: 0.69,
+  });
+  illuminateTowerIce(iceMaterial, clock, flow, 'ice');
+  const ice = new THREE.Mesh(iceGeometry, iceMaterial);
+  ice.name = 'tower-hall frozen basin';
+  ice.receiveShadow = true;
+  ice.visible = false;
+  g.scene.add(ice);
+  g.tagZone(ice, new THREE.Vector3(100, BASIN_ICE, -111));
+  const hatchLight = g.addLamp({ pos: [100, TENDING_DECK + 3, -81], color: 0xffc98a, intensity: 55, dist: 11 });
+  hatchLight.on = false;
 
-  const openingHarvester = harvester(towerPatrol[0]);
-  robot('crawler', [120, HALL_FLOOR, -106]);
-  robot('crawler', [98, CHANNEL_FLOOR, -122]);
+  const field = towerRobots(g, false, sceneAir.onGrip);
+  const openingHarvester = field.harvester(towerPatrol[0], towerPatrol);
+  const roster: Enemy[] = [openingHarvester, field.robot('crawler', [120, HALL_FLOOR, -106]), field.robot('crawler', [98, CHANNEL_FLOOR, -122])];
+  let opened = false, musicQuiet = false;
+  let well = 1, frostFrom: number | null = null;
+  const fight = towerReturn(g, sceneAir.onGrip, () => {
+    runoff.visible = false;
+    for (const sound of waterSounds) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
+    audio.play('hull_groan', { pos: PIPE, pitch: 1.2, volume: 0.9 });
+  });
+
+  /** Freeze the basin, start the runoff and post the robots. Only ever out of the player's sight, or from the dev event. */
+  function setReturn(frost: number) {
+    frostFrom = frost;
+    ice.visible = true;
+    freezeBasin(g.physics, iceGeometry);
+    g.level.iceFloors.push({ min: [87, BASIN_ICE - 0.09, -119], max: [113, BASIN_ICE + T.player.radius, -94.5] });
+    updateGauge(well = MAIN_LEVEL);
+    flow.value = 1;
+    runoff.visible = true;
+    sceneAir.returnVisit();
+    g.level.sounds.push(...waterSounds);
+    fight.stage();
+  }
 
   return {
     update(dt: number) {
       clock.value = g.time.now;
-      updateGrowTowers(returnStart === null ? null : clock.value - returnStart);
-      sceneAir.update(dt, returnStart !== null);
+      updateGrowTowers(frostFrom === null ? null : clock.value - frostFrom);
+      sceneAir.update(dt, frostFrom !== null);
+      if (fight.phase === 'away' && ringValves(g.flags).bothTurned && g.flags.has(TOWER_FIRST_CLEAR)
+        && g.zone && !HALL_VIEWS.includes(g.zone.id)) setReturn(-Infinity);
       const p = g.player.pos;
       const inHall = g.zone?.id === TOWER_HALL || g.zone?.id === TOWER_TRANSFER;
       if (!opened && inHall && (openingHarvester.alerted || (p.x >= 70 && p.z < -88))) {
         opened = true;
         for (const e of roster) { e.hold = false; e.alert(); }
       }
-      if (returnStart === null && roster.every((e) => e.dead) && !g.flags.has(TOWER_FIRST_CLEAR)) g.emit(TOWER_FIRST_CLEAR);
+      if (!g.flags.has(TOWER_FIRST_CLEAR) && roster.every((e) => e.dead)) g.emit(TOWER_FIRST_CLEAR);
       const quiet = inHall && !opened;
       if (quiet !== musicQuiet) {
         musicQuiet = quiet;
         if (quiet) audio.stopMusic();
         else audio.startMusic();
       }
-      if (sealed) {
-        const left = roster.filter((e) => !e.dead).length;
+      fight.update();
+      if (fight.phase === 'fight' || fight.phase === 'won') {
         // Freezing already put a walkable lid on the sump. Each cleared threat advances the remaining water.
-        well = left ? THREE.MathUtils.damp(well, left / roster.length * 0.58, 2.4, dt) : 0;
-        flow.value = left ? 0.38 + 0.62 * left / roster.length : 0;
-        updateGauge(well);
-        if (!left) {
-          runoff.visible = false;
-          for (const sound of waterSounds) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
-          g.unseal([TOWER_SHUTTER]);
-          sealed = false;
-        }
+        const left = fight.remaining();
+        well = THREE.MathUtils.damp(well, left * MAIN_LEVEL, left ? 2.4 : 3.6, dt);
+        flow.value = THREE.MathUtils.damp(flow.value, left && 0.38 + 0.62 * left, 5, dt);
+        updateGauge(well < 0.004 ? 0 : well);
       }
     },
     onEmit(id: string) {
+      if (id === GARDEN_OPEN) {
+        // Warm air meets the cold hall.
+        hatchLight.on = true;
+        audio.play('pod_hiss', { pos: HATCH, pitch: 0.72, volume: 1 });
+        for (let i = 0; i < 34; i++) {
+          g.fx.smoke.spawn(HATCH.clone().add(new THREE.Vector3((i / 33 - 0.5) * 4.1, (i * 0.37) % 1 * 3.2 - 1.3, 0)),
+            new THREE.Vector3((i % 5 - 2) * 0.35, 0.25 + (i % 3) * 0.3, -1.6 - (i % 4) * 0.7),
+            new THREE.Color(0.86, 0.83, 0.76), 0.4 + (i % 4) * 0.12, 1.3 + (i % 5) * 0.25, 0.12, 2.1, 1.3, 0.3);
+        }
+      }
       if (id !== TOWER_RETURN) return;
-      // Only a level-preview event. Arm it well inside the hall, so no player or respawn is on the wrong side.
+      // The dev shortcut into the fight, from anywhere on the deck. It leaves the level as a real run would.
       const p = g.player.pos;
-      if (returnStart !== null || p.y < TENDING_DECK - 0.3 ||
+      if (fight.phase === 'fight' || fight.phase === 'won' || p.y < TENDING_DECK - 0.3 ||
           p.y > TENDING_DECK + 0.7 || p.x < 72 || p.x > 143 || p.z > -92 || p.z < -138) return false;
       for (const e of roster) if (!e.dead) g.removeEnemy(e);
-      roster = [];
-      opened = sealed = true;
-      returnStart = g.time.now;
-      g.seal([TOWER_SHUTTER]);
-      g.checkpoint.pos.set(...RETURN_CHECKPOINT);
-      g.checkpoint.yaw = Math.PI;
-      const geometry = hallSlab(BASIN, BASIN_ICE, 0.6);
-      const material = new THREE.MeshPhysicalMaterial({
-        color: 0x697c7f, roughness: 0.28, metalness: 0.37, clearcoat: 0.75, clearcoatRoughness: 0.18,
-        emissive: 0x1e2529, emissiveIntensity: 0.21, envMapIntensity: 0.69,
-      });
-      illuminateTowerIce(material, clock, flow, 'ice');
-      const ice = new THREE.Mesh(geometry, material);
-      ice.name = 'tower-hall frozen basin';
-      ice.receiveShadow = true;
-      g.scene.add(ice);
-      g.tagZone(ice, new THREE.Vector3(100, BASIN_ICE, -111));
-      g.physics.addStaticTrimesh(geometry);
-      g.level.iceFloors.push({ min: [87, BASIN_ICE - 0.09, -119], max: [113, BASIN_ICE + T.player.radius, -94.5] });
-      groundTarget = towerNavigation(g, true);
-      well = 0.58;
-      updateGauge(well);
-      flow.value = 1;
-      runoff.visible = true;
-      sceneAir.returnVisit();
-      g.level.sounds.push(...waterSounds);
-      harvester(towerPatrol[3], true);
-      harvester(towerPatrol[1], true);
-      robot('wasp', [91, BASIN_ICE + 3.5, -112.5], true);
-      robot('wasp', [112, BASIN_ICE + 4, -99.5], true);
-      robot('crawler', [100, BASIN_ICE, -100], true);
+      opened = true;
+      for (const flag of [SUPPLY_SHUT, DRAIN_OPEN]) g.flags.add(flag);
+      g.emit(TOWER_FIRST_CLEAR);
+      if (fight.phase === 'away') setReturn(g.time.now);
+      fight.begin();
     },
-    isReturn() { return returnStart !== null; },
-    checkpointAllowed() { return !sealed; },
+    onRespawn() { fight.onRespawn(); },
+    isReturn() { return fight.phase !== 'away'; },
+    fighting() { return fight.phase === 'fight'; },
+    roster() { return fight.phase === 'fight' ? fight.left() : null; },
+    checkpointAllowed() { return !g.sealed.has(TOWER_SHUTTER); },
     objective() {
-      if (roster.some((e) => !e.dead)) return 'Clear the Tower Hall.';
-      return 'Tower Hall clear.';
+      if (g.flags.has(GARDEN_OPEN)) return 'The garden door is open. The room beyond it is still sealed.';
+      if (fight.phase === 'won') return 'Tower Hall clear.';
+      if (fight.phase === 'set') return 'Both valves are turned. Cross the bridge to the garden door.';
+      return 'Clear the Tower Hall.';
     },
   };
 }

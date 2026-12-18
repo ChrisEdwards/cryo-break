@@ -8,13 +8,14 @@ import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip,
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
-  DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GRATES, HALL, HALL_FLOOR, WEST_LANDING,
+  DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_PORTAL, GARDEN_Z, GRATES, HALL, HALL_FLOOR, WEST_LANDING,
   SECRET, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
 import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
 import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
+import { buildGardenAirlock } from './garden-airlock';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
@@ -26,6 +27,9 @@ export { hallSlab };
 
 export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
+
+/** The airlock breathes the hall's air until the Heart has its own. */
+export const HALL_AIR = { fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1 };
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -307,6 +311,7 @@ function bay(b: LevelBuilder) {
 }
 
 export function buildTowerHall(b: LevelBuilder) {
+  buildGardenAirlock(b, HALL_AIR);
   for (const [name, color, metalness, roughness] of [
     [HULL, 0x464d53, 0.30, 0.8], [DARK, 0x202529, 0.32, 0.77],
     [STEEL, 0x687077, 0.45, 0.60], [SILVER, 0xb2b9c1, 0.52, 0.47],
@@ -321,8 +326,8 @@ export function buildTowerHall(b: LevelBuilder) {
     reverb: 'corridor', fog: 0x142427, fogDensity: 0.024, exposure: 1.07, amb: 0.43, cold: 1,
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, towerRoof(100, -111) + 0.2, -82],
-    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${HEADER}@${HEADER_DOOR}`, `${JACKET_LANE}@${JACKET_HALL_DOOR}`],
-    reverb: 'hall', fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1,
+    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${GARDEN_AIRLOCK.zone}@${GARDEN_DOOR}`, `${HEADER}@${HEADER_DOOR}`, `${JACKET_LANE}@${JACKET_HALL_DOOR}`],
+    reverb: 'hall', ...HALL_AIR,
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
@@ -332,6 +337,7 @@ export function buildTowerHall(b: LevelBuilder) {
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },
       HEADER_PORTAL,
       HULL_OPENING,
+      { at: [GARDEN_PORTAL.x, GARDEN_Z], w: GARDEN_PORTAL.w, h: GARDEN_PORTAL.top - GARDEN_PORTAL.sill, y0: GARDEN_PORTAL.sill - HALL_FLOOR },
     ],
   });
   floorAndBasin(b);

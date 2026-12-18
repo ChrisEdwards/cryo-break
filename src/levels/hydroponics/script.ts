@@ -9,7 +9,7 @@ import { BYPASS, CAR_ROOF, GATE_X, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR
 import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
-import { TENDING_DECK, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
+import { GARDEN_AIRLOCK, GARDEN_OPEN, TENDING_DECK, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
 import { quarantineBeats } from './quarantine-script';
 import { HEADER, HEADER_Z, PUMP_HALL, TOWER_FIRST_CLEAR } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
@@ -38,7 +38,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   let coil: ReturnType<typeof coilBeats>;
   let jacket: ReturnType<typeof jacketBeats>;
   const briefing = gardenBriefing(g);
-  const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet());
+  const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet(), () => g.zone?.id === TOWER_HALL);
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
   let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
@@ -138,11 +138,16 @@ export function hydroponicsScript(g: Game): LevelScript {
       workLight.pos.copy(g.spark.position);
     },
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id); },
+    roster() { return tower.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
-    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE].includes(zone.id) ? 'cold' : 'cryobay'; },
+    musicCue(zone) {
+      if (tower.fighting()) return 'purge';
+      return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE, GARDEN_AIRLOCK.zone].includes(zone.id) ? 'cold' : 'cryobay';
+    },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();
+      tower.onRespawn();
       pump.onRespawn();
       gallery.onRespawn();
       coil.onRespawn();
@@ -159,11 +164,12 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     objective() {
       const p = g.player.pos;
-      if (g.zone?.id === TOWER_TRANSFER) return 'Follow the transfer passage into the Tower Hall.';
-      if (g.zone?.id === TOWER_HALL) {
+      if (g.zone?.id === GARDEN_AIRLOCK.zone) return tower.objective();
+      if (g.flags.has(GARDEN_OPEN) && g.zone?.id !== TOWER_HALL) return 'The garden door is open. Cross the bridge in the Tower Hall.';
+      if (g.zone?.id === TOWER_TRANSFER && !tower.isReturn()) return 'Follow the transfer passage into the Tower Hall.';
+      if (g.zone?.id === TOWER_HALL || g.zone?.id === TOWER_TRANSFER) {
         if (tower.isReturn() || !g.flags.has(TOWER_FIRST_CLEAR)) return tower.objective();
-        const { supplyShut, drainOpen, bothTurned } = ringValves(g.flags);
-        if (bothTurned) return 'Both valves are turned. The garden door is still sealed.';
+        const { supplyShut, drainOpen } = ringValves(g.flags);
         if (supplyShut) return 'Take the south-west door to the drain valve in the Coil Vault.';
         if (drainOpen) return 'Take the east door to the supply valve in the Pump Hall.';
         return 'Turn both valves: the east door leads to the Pump Hall, the south-west door to the Coil Vault.';

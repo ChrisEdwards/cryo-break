@@ -461,6 +461,18 @@
    "text": "One down. Pump hall next.",
    "file": "spark-372f3064.mp3",
    "sig": "08d1ea46"
+  },
+  "ac9f0538": {
+   "who": "halcyon",
+   "text": "There is no rest for you up there, Engineer.",
+   "file": "halcyon-ac9f0538.mp3",
+   "sig": "ebf562a4"
+  },
+  "e412b52f": {
+   "who": "spark",
+   "text": "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
+   "file": "spark-e412b52f.mp3",
+   "sig": "5316a1ae"
   }
  }
 }

@@ -77,6 +77,8 @@ export interface LevelScript {
   onRespawn?(): void;
   /** a weapon picked up for the first time */
   onWeapon?(id: WeaponId): void;
+  /** robots still to beat in a fight the script runs without waves: the HUD counts them and marks the last three */
+  roster?(): Enemy[] | null;
   onEnemySpawn?(e: Enemy): void;
   onEnemyDeath?(e: Enemy): void;
   /** a boss entered a new phase */

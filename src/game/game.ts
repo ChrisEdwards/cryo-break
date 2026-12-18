@@ -328,7 +328,7 @@ export class Game {
     }
     // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
     const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });
-    for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); }
+    if (!def.hatch) for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); }
     mesh.position.copy(base); this.scene.add(mesh);
     lamp.userData.fixed = true;
     const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
@@ -983,7 +983,7 @@ export class Game {
       const want = requested && allowed ? 1 : 0;
       const prev = d.open;
       if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);
-      else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * 2.6);
+      else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * (d.def.hatch ? 1 / d.def.hatch.seconds : 2.6));
       if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
       if (near && !allowed && this.time.now - d.warned > 2.5) {
         d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });
@@ -995,8 +995,12 @@ export class Game {
       d.denied = Math.max(0, d.denied - dt);
       const red = !allowed || (d.def.openOn !== undefined && !requested), blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
       d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
-      const y = d.base.y + d.open * 3.45;
-      d.mesh.position.y = y; d.body.setNextKinematicTranslation({ x: d.base.x, y, z: d.base.z });
+      const { hatch } = d.def, at = d.mesh.position.copy(d.base);
+      if (hatch) {
+        at[d.def.axis === 'x' ? 'z' : 'x'] += hatch.recess * THREE.MathUtils.smoothstep(d.open, 0, 0.42);
+        at.y += hatch.lift * THREE.MathUtils.smoothstep(d.open, 0.42, 1);
+      } else at.y += d.open * 3.45;
+      d.body.setNextKinematicTranslation(at);
       // keep-out is live only while the door is (nearly) shut, and never switches on around a robot already inside it
       const wantBlock = d.open < 0.6;
       if (wantBlock !== d.block.isEnabled()) {
@@ -1295,6 +1299,8 @@ export class Game {
     // HALCYON's squads count too (they are never relocated: the Director recalls its own lost robots)
     const squad = this.director.live();
     if (squad.length) { active = true; remaining += squad.length; live.push(...squad); }
+    const staged = this.script.roster?.();
+    if (staged) { active = true; remaining += staged.length; live.push(...staged); }
     this.hud.hostiles(active ? remaining : -1, remaining > 0 && remaining <= 3 ? live : []);
   }
   /** a spawn point from this robot's own wave (known-valid, inside the arena), preferring ones the player can see at fighting range */

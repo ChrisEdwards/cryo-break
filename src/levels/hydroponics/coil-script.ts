@@ -10,6 +10,7 @@ import {
 import { COIL_OPEN } from './gallery-layout';
 import { groundNavigation } from './ground-navigation';
 import { DRAIN_OPEN, ringValves } from './ring-valves';
+import { TOWER_RETURN_CLEAR } from './tower-layout';
 
 const ENTRY_LINE = 'coil-vault-entry';
 
@@ -23,6 +24,7 @@ export function coilBeats(g: Game) {
   const low = new Vector3(...COIL_LOW_CHECKPOINT), high = new Vector3(...COIL_HIGH_CHECKPOINT);
   const recovery = [SOUTH_FLIGHT.low, WEST_FLIGHT.high, WEST_FLIGHT.low].map((point) => new Vector3(...point));
   const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -0.47, 0.64));
+  const runoff = { kind: 'trickle' as const, pos: drain.toArray() };
   let inside = false, approachAt: number | undefined, releasedAt: number | undefined;
   let pitWakeAt: number | undefined, waterSettlesAt = 0;
   const crawlers = RACKS.map(({ hanger: [x, z], bottom }) => {
@@ -111,12 +113,13 @@ export function coilBeats(g: Game) {
       }
     },
     onEmit(id: string) {
+      if (id === TOWER_RETURN_CLEAR && g.level.sounds.includes(runoff)) g.level.sounds.splice(g.level.sounds.indexOf(runoff), 1);
       if (id !== DRAIN_OPEN) return;
       if (g.zone?.id !== COIL_VAULT) return false;
       waterSettlesAt = g.time.now + T.coilVault.drainLead;
       g.after(T.coilVault.drainOnset, () => {
         audio.play('drip', { pos: drain, pitch: 0.79, volume: 1 });
-        g.level.sounds.push({ kind: 'trickle', pos: drain.toArray() });
+        if (!g.flags.has(TOWER_RETURN_CLEAR)) g.level.sounds.push(runoff);
       });
     },
     onRespawn() {

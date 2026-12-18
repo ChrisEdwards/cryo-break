@@ -1,4 +1,5 @@
-// The whole ring, run through its real doors, fights and valves, once each way. Then the archive, deaths and restarts.
+// The whole ring, run through its real doors, fights and valves, once each way, ending in the return fight. Then the archive,
+// deaths and restarts.
 // npm run playtest -- hydroponics --hud --timeout 900 --run scripts/playtests/ring.js
 const L = '/src/levels/hydroponics/';
 const J = await import(L + 'jacket-layout.ts'), A = await import(L + 'archive-layout.ts');
@@ -14,6 +15,7 @@ const lines = {
   drain: "There's the drain valve. Up on the landing.", supply: "There's the supply valve. Middle of the ice.",
   eels: "That's not water. Something's in the pipes.", pumpNext: 'One down. Pump hall next.', coilNext: 'One down. Coil vault next.',
   count: 'Fourteen seventy-two.', both: "That's both. Back to the tower hall.",
+  locked: 'There is no rest for you up there, Engineer.', won: "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
 };
 const westToEast = [deck(65.3, -95.2), deck(64, -98), deck(64, -121), deck(72.5, -129), deck(94, -135), deck(121, -135), deck(134, -126),
   deck(140, -114), deck(140.9, -110)];
@@ -121,6 +123,20 @@ const valvePump = () => {
   clear(R.PUMP_FIGHT_CLEAR, [rim(172, -65.3), rim(170.5, -75.5), rim(172, -65.3), rim(174, -55)]);
   p.step(4);
 };
+/** The return fight, from just inside either deck door. It ends with the hall open and the garden hatch up. */
+const north = [deck(94, -135), deck(100, -134)];
+function returnFight(way) {
+  run(way, { stop: () => game.sealed.size === 3 });
+  check(game.sealed.size === 3, 'The hall did not lock');
+  player.teleport(new V(...deck(100, -134)), 0); // the knocks of a live fight can put a blind runner off the deck
+  clear(W.TOWER_RETURN_CLEAR, [deck(100, -134), deck(100, -122), deck(100, -110), deck(100, -98), deck(100, -122)]);
+  hear('won');
+  p.step(5);
+  check(game.sealed.size === 0 && game.doors.find(({ def }) => def.id === W.GARDEN_DOOR).open > 0.99, 'Winning did not open the hall and the garden');
+  check(trickles() === 0, 'The drain line still runs with the main empty');
+  p.step(6);
+}
+const trickles = () => game.level.sounds.filter(({ kind, pos }) => kind === 'trickle' && Math.abs(pos[1] - J.DRAIN_LINE[0][1]) < 0.1 && pos[0] < 74).length;
 const results = [];
 
 // ---- Coil Vault first: out of the south-west door and round the ring from the end nobody could enter before.
@@ -150,18 +166,19 @@ check(log.at(-1) === lines.both, `The second valve was not announced: ${JSON.str
 run(valveToHeader);
 run([deck(170, -104)]);
 check(near(deck(169, -108.4)), 'The header stair took its far checkpoint on the way back');
-run([...header.slice(0, 3).reverse(), ...westToEast.slice(6).reverse()]);
+run([...header.slice(0, 3).reverse(), ...westToEast.slice(7).reverse()]);
 check(near(J.DECK_EAST_CHECKPOINT), `The hall did not take its east deck checkpoint: ${game.checkpoint.pos.toArray()}`);
 die(J.DECK_EAST_CHECKPOINT, 'East deck');
-check(game.objectiveText() === 'Both valves are turned. The garden door is still sealed.', game.objectiveText());
+check(game.objectiveText() === 'Both valves are turned. Cross the bridge to the garden door.', game.objectiveText());
+returnFight([deck(140, -114), deck(134, -126)]);
 results.push({ order: 'coils first', lines: log.length });
 
-// Round the deck to the lane again: water running, and the archive on the way.
-run(westToEast.slice().reverse());
+// Round the deck to the lane again: dry now, and the archive still open.
+run([...north].reverse());
+run(westToEast.slice(0, 5).reverse());
+water.length = 0;
 run(J.LANE_ROUTE.slice(0, 10));
-check(water.length > 3, 'No water in the drain line with both valves done');
-const trickles = () => game.level.sounds.filter(({ kind, pos }) => kind === 'trickle' && Math.abs(pos[1] - J.DRAIN_LINE[0][1]) < 0.1 && pos[0] < 74).length;
-const loops = trickles();
+check(water.length === 0, 'Water ran in the lane after the main emptied');
 run([A.ARCHIVE_LOOP[0], ...A.ARCHIVE_LOOP.slice(1, 4)]);
 check(game.zone.id === A.ARCHIVE && near(A.ARCHIVE_CHECKPOINT), 'The archive did not take a checkpoint');
 /** Jump toward a point, steering all the way. */
@@ -183,17 +200,14 @@ run([[K.nest[0], K.nest[1] - 0.3, K.nest[2]]]);
 check(game.stats.secrets.has(secret) && game.stats.secrets.size === 1 && player.shield > 0, 'The nook did not pay out once');
 const left = game.pickups.length;
 die(A.ARCHIVE_CHECKPOINT, 'Archive');
-check(game.stats.secrets.size === 1 && game.pickups.length === left && trickles() === loops, 'A restart lost the secret, restocked the archive or doubled the water');
+check(game.stats.secrets.size === 1 && game.pickups.length === left, 'A restart lost the secret or restocked the archive');
 run([...A.ARCHIVE_LOOP.slice(-3)]);
-water.length = 0;
 run(J.LANE_ROUTE.slice(0, 9).reverse());
-const toward = water.slice(1).filter((w, i) => w.distanceTo(water[i]) < 5);
-check(toward.length > 4 && toward.every((w, i) => i === 0 || w.z < toward[i - 1].z + 6), 'The water did not run toward the hall');
 run([J.DECK_WEST_CHECKPOINT]);
 check(near(J.DECK_WEST_CHECKPOINT), 'The hall did not take its west deck checkpoint');
 die(J.DECK_WEST_CHECKPOINT, 'West deck');
 const said = (order) => check(JSON.stringify(log) === JSON.stringify(order.map((k) => lines[k])), `Wrong lines or order: ${log.map((t) => Object.keys(lines).find((k) => lines[k] === t)).join(' ')}`);
-said(['pipe', 'empty', 'drain', 'pumpNext', 'count', 'supply', 'eels', 'both']);
+said(['pipe', 'empty', 'drain', 'pumpNext', 'count', 'supply', 'eels', 'both', 'locked', 'won']);
 
 // ---- Pump Hall first, coming home through the lane.
 check(await c.load('hydroponics'), 'Could not reload Hydroponics');
@@ -212,11 +226,17 @@ hear('both');
 check(log.at(-1) === lines.both && game.objectiveText().startsWith('Climb to the Jacket Lane'), `Wrong ending in the vault: ${JSON.stringify(log)}`);
 run([...C.COIL_CLIMB.slice(10), C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
 check(near(J.LANE_COIL_CHECKPOINT), 'The lane did not take a checkpoint at its vault end');
+const loops = trickles();
 die(J.LANE_COIL_CHECKPOINT, 'Lane');
+check(loops > 6 && trickles() === loops, 'A restart doubled the water');
+water.length = 0;
 run([...J.LANE_ROUTE.slice(0, 13).reverse(), J.DECK_WEST_CHECKPOINT]);
+const toward = water.slice(1).filter((w, i) => w.distanceTo(water[i]) < 5);
+check(toward.length > 4 && toward.every((w, i) => i === 0 || w.z < toward[i - 1].z + 6), 'The water did not run toward the hall');
 check(water.length > 6 && game.zone.id === W.TOWER_HALL && near(J.DECK_WEST_CHECKPOINT), 'The run home did not end in the hall');
+returnFight([deck(64, -98), deck(64, -121)]);
 results.push({ order: 'pumps first', waterCues: water.length, lines: log.length });
-said(['pipe', 'empty', 'supply', 'eels', 'coilNext', 'count', 'drain', 'both']);
+said(['pipe', 'empty', 'supply', 'eels', 'coilNext', 'count', 'drain', 'both', 'locked', 'won']);
 audio.play = play;
 detach();
 return { results, loops };

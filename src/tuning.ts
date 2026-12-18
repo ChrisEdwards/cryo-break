@@ -107,6 +107,22 @@ export const T = {
     frostCount: 268, frostRiseSeconds: 11,
     iceTickMin: 4.2, iceTickSpread: 5.6, railRest: 3.4,
   },
+  // The fight after both valves (tower-return.ts). Distances are metres from the nearest deck door.
+  towerReturn: {
+    doorway: 1.6, // clear of a falling bulkhead: shooting anything from here starts the fight
+    lockGap: 6.5, // well onto the deck: the fight starts by itself
+    lineDelay: 0.75, // the doors land first, then HALCYON speaks
+    // each later group joins when this few are left, or after this long. The last one holds until the room has thinned out,
+    // which also keeps the robots on screen inside the draw-call budget
+    joins: [{ at: 2, after: 20 }, { at: 3, after: Infinity }],
+    foundAt: 5, // or when the player walks in on it
+    climbOut: 7.5, // m/s, up from under the north deck
+    // a robot that neither moves nor has the player in sight and in range for this long is put back on open floor
+    idleLimit: 5, engaged: 14, recoveryGap: 12,
+    respawnGap: 16, respawnGrace: 1.8,
+    settle: 1.1, // last robot down to the water stopping and the doors opening
+    hatchDelay: 1.3, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

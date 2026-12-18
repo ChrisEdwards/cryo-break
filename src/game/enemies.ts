@@ -118,7 +118,7 @@ export abstract class Enemy {
     this.g.physics.owners.set(this.collider.handle, this);
     this.root.position.copy(p);
     this.g.scene.add(this.root);
-    this.root.traverse((o) => { o.castShadow = !o.userData.noShadow; });
+    this.root.traverse((o) => { o.castShadow = !o.userData.noShadow && (o as THREE.Mesh).material !== this.eyeMat; });
   }
   /** materials handed to the model builders: every robot wears a unique skin, so steel and rubber are painted in its frame half */
   get rm(): RobotMats { return { armor: this.armorMat, dark: this.darkMat, steel: this.darkMat, rubber: this.darkMat, eye: this.eyeMat }; }
@@ -307,13 +307,14 @@ export abstract class Enemy {
 export class Wasp extends Enemy {
   static readonly clearanceRadius = 0.99;
   type = 'wasp' as const; radius = 0.45; halfH = 0; flying = true; centerY = 0;
-  rotors: THREE.Object3D[] = []; nose: THREE.Mesh; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
+  rotors: THREE.Object3D[] = []; nose: THREE.Mesh; private blur: THREE.Material; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
   constructor(g: Game) {
     super(g, 30, ROBOT_SKINS.wasp.materials().paint, ROBOT_SKINS.wasp.materials().frame);
     const w = ROBOT_SKINS.wasp.build(this.root, this.rm);
-    this.rotors = w.rotors; this.nose = w.nose;
+    this.rotors = w.rotors; this.nose = w.nose; this.blur = w.blur;
   }
   spawn(p: THREE.Vector3) {
+    for (const discs of skinify(this.root, new Set([this.blur]))) discs.userData.noShadow = discs.userData.noDebris = true;
     super.spawn(p);
     // The outer ducts reach nearly a metre from the pivot at any yaw or bank. Sweep their envelope
     // against obstacles while keeping the central combat hitbox for weapons and aim assist.
@@ -364,6 +365,7 @@ export class Wasp extends Enemy {
     this.root.position.copy(this.pos);
     // shooting
     const nm = this.nose.material as THREE.MeshStandardMaterial;
+    this.nose.visible = this.charge >= 0 || this.pos.distanceToSquared(pl) < 100; // an unlit lens is a speck from further off
     if (this.alerted) {
       this.cooldown -= dt;
       if (this.charge < 0 && this.cooldown <= 0 && this.toPlayer().length() < 32 && this.canSee() && this.wantToken()) { this.charge = 0; audio.play('wasp_charge', { pos: this.pos }); }

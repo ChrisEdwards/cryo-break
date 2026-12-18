@@ -71,7 +71,8 @@ export function buildWasp(root: THREE.Object3D, m: RobotMats) {
   });
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff7a1a, emissiveIntensity: 0, toneMapped: false }));
   nose.position.set(0, -0.2, -0.27); root.add(nose);
-  return { rotors, nose };
+  nose.userData.noShadow = true;
+  return { rotors, nose, blur };
 }
 
 // ------------------------------------------------------------------ BULWARK-TYPE BIPEDS (Bulwark, Prime, Torch)

@@ -32,6 +32,8 @@ export interface DoorDef {
   id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean;
   /** Optional art for the moving leaf, centred on its X/Y face and using a material registered by the level. */
   leaf?: { mat: string; geometry: THREE.BufferGeometry };
+  /** A pressure hatch, with no status lamps: it draws back `recess` metres along its axis, then rises behind the wall. */
+  hatch?: { recess: number; lift: number; seconds: number };
   /** opens on this event and stays open even after the player leaves */
   openOn?: string;
 }
@@ -842,7 +844,8 @@ export class LevelBuilder {
       this.coplanar = { moved: resolveCoplanar(pieces), ms: Math.round(performance.now() - t0) };
     }
     const pvs = this.data.zones.some((z) => z.sees);
-    const portals = pvs ? this.data.doors.map((door) => ({
+    // A hatch's frame stays with its own room: splitting it off would cost that room a draw call per material.
+    const portals = pvs ? this.data.doors.filter(({ hatch }) => !hatch).map((door) => ({
       pos: door.pos,
       zones: this.localDoorFrames ? [...new Set(doorZones(this.data.zones, door))].sort().join(',') : '',
     })) : [];

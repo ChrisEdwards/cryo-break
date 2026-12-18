@@ -56,3 +56,23 @@ export const VAULT_PANELS = [[78, -127], [93, -119.8], [105, -101.8], [122, -107
 export const BRIDGE_MARKERS = [-127.5, -116.6, -104.4, -92.25] as const;
 export const HALL_ENTRY: V3 = [73, HALL_FLOOR, -99.4];
 export const RETURN_CHECKPOINT: V3 = [105, TENDING_DECK, -135];
+
+/** The garden hatch. Its coaming stands proud of the deck, with a short ramp up to it on both sides. */
+export const GARDEN_DOOR = 'tower-garden-door';
+export const GARDEN_OPEN = 'hydroponics:garden-open';
+export const GARDEN_PORTAL = { x: 100, w: 4.36, sill: TENDING_DECK + 0.31, top: TENDING_DECK + 3.96 };
+/** Behind the hatch: the drum wall's inner face, and the far wall of the airlock it opens into. */
+export const GARDEN_AIRLOCK = { zone: 'garden-airlock', inner: -82.42, cap: -79.4 };
+export const GARDEN_STEP: V3 = [GARDEN_PORTAL.x, TENDING_DECK, -87];
+
+/** The last robot of the return fight is down: the main is empty and the hall is open again. */
+export const TOWER_RETURN_CLEAR = 'hydroponics:tower-return-clear';
+/** Where the return's robots wait, in the order they join. Nobody outside either deck door has a line to any of them.
+ *  The last four lie up in the alcove off the channel, out of sight from everywhere else. */
+export const RETURN_POSTS: { wasps: V3[]; crawlers: V3[]; out?: V3[][] }[] = [
+  { wasps: [[98, HALL_FLOOR + 8.8, -130.4], [110, HALL_FLOOR + 9.2, -130.4], [102, HALL_FLOOR + 12.2, -133.6]], crawlers: [[107, CHANNEL_FLOOR, -121]] },
+  // Under the north deck. Each flies out past its edge and up between two towers.
+  { wasps: [[79, HALL_FLOOR + 2.4, -131], [90, HALL_FLOOR + 2.4, -133.9], [102, HALL_FLOOR + 2.4, -135]], crawlers: [[118, CHANNEL_FLOOR, -120.4]],
+    out: [[80.4, -127], [89.5, -129.4], [103.8, -130.8]].map(([x, z]) => [[x, HALL_FLOOR + 2.6, z], [x, HALL_FLOOR + 8, z + 0.6]]) },
+  { wasps: [], crawlers: [[128.3, CHANNEL_FLOOR, -125.1], [129.7, CHANNEL_FLOOR, -125.1], [128.3, CHANNEL_FLOOR, -127], [129.7, CHANNEL_FLOOR, -127]] },
+];

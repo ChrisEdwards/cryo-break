@@ -6,7 +6,7 @@ import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
-import { GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
+import { GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
 import { PIPE_BEND, PIPE_REACH, PIPE_TOP, PIPE_TURN, PIPE_X, PIPE_Z, RIB_COLUMN, drumRibs, pipeSleeve } from './tower-drum';
 import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
 
@@ -72,21 +72,23 @@ const access = spec(ENAMEL, (p) => {
 
 const DOOR_X = 100, DOOR_Z = GARDEN_Z - 0.56;
 const GAUGE_Z = PIPE_Z - 0.97;
+const HATCH_LEAF = 'hatch leaf';
 const airlockSkin = new ModelSkin('Garden airlock and supply', 2048, (root, m) => {
-  const kit = new Kit();
+  const kit = new Kit(), hatch = new Kit();
   const add = (geometry: THREE.BufferGeometry, art: SkinSpec, pos: V3, rx = 0) =>
     kit.add(m.armor, at(P(geometry, art), ...pos, rx));
+  const swing = (geometry: THREE.BufferGeometry, art: SkinSpec, pos: V3) => hatch.add(m.armor, at(P(geometry, art), ...pos));
   const y = TENDING_DECK + 2.07;
-  add(pressurePlate(5.05, 4.27, 0.46, 0.20), rim, [DOOR_X, y + 0.05, DOOR_Z + 0.18]);
+  add(pressurePlate(5.05, 4.27, 0.46, 0.20, 0.32), rim, [DOOR_X, y + 0.05, DOOR_Z + 0.18]);
   add(pressurePlate(4.91, 4.13, 0.47, 0.31, 0.25), rim, [DOOR_X, y + 0.05, DOOR_Z - 0.09]);
   add(pressurePlate(4.48, 3.85, 0.37, 0.16, 0.125), gasket, [DOOR_X, y + 0.045, DOOR_Z - 0.26]);
-  add(pressurePlate(4.25, 3.62, 0.30, 0.14), leaf, [DOOR_X, y + 0.04, DOOR_Z - 0.27]);
+  swing(pressurePlate(4.25, 3.62, 0.30, 0.14), leaf, [DOOR_X, y + 0.04, DOOR_Z - 0.27]);
   add(cbox(4.86, 0.20, 0.54, 0.045), rim, [DOOR_X, TENDING_DECK + 0.10, DOOR_Z - 0.25]);
   for (const sign of [-1, 1]) {
-    add(cbox(0.36, 0.94, 0.10, 0.048), gasket, [DOOR_X + sign * 1.48, y - 0.03, DOOR_Z - 0.36]);
-    for (const h of [-0.38, 0.37]) add(cbox(0.15, 0.10, 0.18, 0.027), rim,
+    swing(cbox(0.36, 0.94, 0.10, 0.048), gasket, [DOOR_X + sign * 1.48, y - 0.03, DOOR_Z - 0.36]);
+    for (const h of [-0.38, 0.37]) swing(cbox(0.15, 0.10, 0.18, 0.027), rim,
       [DOOR_X + sign * 1.48, y + h, DOOR_Z - 0.42]);
-    add(cyl(0.045, 0.76, 10), rim, [DOOR_X + sign * 1.48, y, DOOR_Z - 0.48]);
+    swing(cyl(0.045, 0.76, 10), rim, [DOOR_X + sign * 1.48, y, DOOR_Z - 0.48]);
     for (const h of [-1.53, 1.56]) add(cbox(0.45, 0.24, 0.34, 0.042), rim,
       [DOOR_X + sign * 2.29, y + h, DOOR_Z - 0.14]);
   }
@@ -130,6 +132,7 @@ const airlockSkin = new ModelSkin('Garden airlock and supply', 2048, (root, m) =
   }
   add(cbox(0.80, 0.27, 0.105, 0.036), status, [PIPE_X, gaugeBottom + gaugeHeight + 0.28, GAUGE_Z - 0.10]);
   kit.into(root);
+  for (const mesh of hatch.into(root)) mesh.name = HATCH_LEAF;
 }, { edge: 0.63 });
 
 export function buildGardenApproach(b: LevelBuilder) {
@@ -137,11 +140,21 @@ export function buildGardenApproach(b: LevelBuilder) {
   const root = new THREE.Group();
   const stub = new THREE.MeshStandardMaterial();
   airlockSkin.build(root, { armor: stub, dark: stub, steel: stub, rubber: stub, eye: stub });
-  for (const piece of root.children) if (piece instanceof THREE.Mesh) b.geo(AIRLOCK, piece.geometry, { nativeUV: true });
+  for (const piece of root.children) {
+    if (!(piece instanceof THREE.Mesh)) continue;
+    if (piece.name !== HATCH_LEAF) { b.geo(AIRLOCK, piece.geometry, { nativeUV: true }); continue; }
+    const pos: V3 = [DOOR_X, TENDING_DECK + 2.11, DOOR_Z - 0.36];
+    b.data.doors.push({ id: GARDEN_DOOR, pos, size: [4.25, 3.62, 0.32], axis: 'x', openOn: GARDEN_OPEN,
+      leaf: { mat: AIRLOCK, geometry: piece.geometry.translate(-pos[0], -pos[1], -pos[2]) },
+      hatch: { recess: 1.72, lift: 3.8, seconds: 1.9 } });
+  }
   stub.dispose();
 
-  // The closed preview hatch mounts in front of an opaque drum. The future garden is fully concealed.
-  b.physics_box([DOOR_X, TENDING_DECK + 2.1, DOOR_Z], [2.49, 2.1, 0.45]);
+  // The fixed frame round the hatch, and the ramp up to its coaming.
+  const { w, sill, top } = GARDEN_PORTAL, jamb = (2.49 - w / 2) / 2, head = (TENDING_DECK + 4.2 - top) / 2;
+  for (const side of [-1, 1]) b.physics_box([DOOR_X + side * (w / 2 + jamb), TENDING_DECK + 2.1, DOOR_Z], [jamb, 2.1, 0.45]);
+  b.physics_box([DOOR_X, top + head, DOOR_Z], [w / 2, head, 0.45]);
+  b.ramp([DOOR_X, TENDING_DECK, DOOR_Z - 1.4], [DOOR_X, sill, DOOR_Z - 0.5], w, null, 0.2, false, false);
   // The amber floodlight is set into the hatch's header. A threshold strip in the sill lights the approach.
   lightFixture(b, { at: [DOOR_X, TENDING_DECK + 4.61, DOOR_Z - 0.295], face: [0, 0, -1], along: [1, 0, 0], size: [1.5, 0.2],
     emit: (g) => b.glow(g, AMBER, 2.8), lamp: [AMBER, 175, 27] });

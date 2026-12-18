@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { QUILT_PITCH } from '../../render/materials/recipes-farm';
-import { DRUM, HALL_FLOOR, RIBS } from './tower-layout';
+import { DRUM, GARDEN_PORTAL, HALL_FLOOR, RIBS } from './tower-layout';
 import { SILVER, STEEL, beam } from './tower-structure';
 
 // The garden drum's quilted foil is laid out on one grid of welded hems. Every edge of the foil,
@@ -181,6 +181,15 @@ function spans(max: number, blocked: [number, number][]): [number, number][] {
   return out;
 }
 
+/** A run of plate, cut round the garden hatch. The frame covers the cut. */
+function plateBand(s0: number, s1: number, y0: number, y1: number, lift0: number, lift1: number) {
+  const left = drumS(GARDEN_PORTAL.x + GARDEN_PORTAL.w / 2), right = drumS(GARDEN_PORTAL.x - GARDEN_PORTAL.w / 2);
+  const { sill, top } = GARDEN_PORTAL;
+  if (s1 <= left || s0 >= right || y1 <= sill || y0 >= top) return [drumBand(s0, s1, y0, y1, lift0, lift1)];
+  const pieces = [[s0, left, y0, y1], [right, s1, y0, y1], [Math.max(s0, left), Math.min(s1, right), y0, sill], [Math.max(s0, left), Math.min(s1, right), top, y1]];
+  return pieces.filter(([a, c, lo, hi]) => c! - a! > 0.001 && hi! - lo! > 0.001).map(([a, c, lo, hi]) => drumBand(a!, c!, lo!, hi!, lift0, lift1));
+}
+
 export function buildSilverWall(b: LevelBuilder) {
   for (let i = 1; i < DRUM.length; i++) {
     b.geo('farmQuilt', quiltSpan(i, ARC[i - 1]!, ARC[i]!), { batch: 'drum insulation', nativeUV: true, castShadow: false });
@@ -193,9 +202,9 @@ export function buildSilverWall(b: LevelBuilder) {
 
   // Hard plates where the foil stops, edged with flat bar on their hems.
   for (const [c0, c1, r0, r1] of PLATES) {
-    steel(drumBand(seamS(c0), seamS(c1), seamY(r0), seamY(r1), BACK, PLATE));
+    plateBand(seamS(c0), seamS(c1), seamY(r0), seamY(r1), BACK, PLATE).forEach(steel);
     for (const c of [c0, c1]) steel(drumBand(seamS(c) - 0.035, seamS(c) + 0.035, seamY(r0), seamY(r1), BACK, PLATE + 0.03));
-    for (const r of [r0, r1]) steel(drumBand(seamS(c0), seamS(c1), seamY(r) - 0.035, seamY(r) + 0.035, BACK, PLATE + 0.03));
+    for (const r of [r0, r1]) plateBand(seamS(c0), seamS(c1), seamY(r) - 0.035, seamY(r) + 0.035, BACK, PLATE + 0.03).forEach(steel);
   }
 
   // Vertical straps every third hem, belts on three rows. A member stops where a plate takes over.

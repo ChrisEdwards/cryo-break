@@ -6,13 +6,14 @@ import {
   DECK_EAST_CHECKPOINT, DECK_WEST_CHECKPOINT, JACKET_LANE, LANE_ARCHIVE_CHECKPOINT, LANE_COIL_CHECKPOINT, LANE_HALL_CHECKPOINT,
 } from './jacket-layout';
 import { HEADER, HEADER_Z } from './pump-layout';
-import { HALL_FLOOR, TENDING_DECK, TOWER_HALL } from './tower-layout';
+import { GARDEN_STEP, HALL_FLOOR, TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 /** Each side a connecting room can be entered from, with the way the player was going. */
 const ARRIVALS: { zone: string; pos: V3; yaw: number }[] = [
   { zone: TOWER_HALL, pos: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2 },
   { zone: TOWER_HALL, pos: DECK_WEST_CHECKPOINT, yaw: 0.2 },
   { zone: TOWER_HALL, pos: DECK_EAST_CHECKPOINT, yaw: Math.PI / 2 },
+  { zone: TOWER_HALL, pos: GARDEN_STEP, yaw: 0 },
   { zone: HEADER, pos: [148, TENDING_DECK, HEADER_Z], yaw: -Math.PI / 2 },
   { zone: HEADER, pos: [169, TENDING_DECK, -108.4], yaw: 1.2 },
   { zone: JACKET_LANE, pos: LANE_HALL_CHECKPOINT, yaw: Math.PI * 0.86 },
