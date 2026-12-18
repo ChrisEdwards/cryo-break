@@ -45,22 +45,37 @@ export const COIL_CLIMB: V3[] = [
   upperTurn, HIGH_FLIGHT.low, HIGH_FLIGHT.high, COIL_HIGH_CHECKPOINT,
 ];
 
-export const PIT_LANES: V3[] = [
-  EAST_RECOVERY.low, [59, COIL_PIT, -16.3], [59, COIL_PIT, -6.5],
-  [67.9, COIL_PIT, -3.4], [71.8, COIL_PIT, -0.9], [72, COIL_PIT, 3.85], SOUTH_RECOVERY.low,
+const eastToe: V3 = [59, COIL_PIT, -16.3], southToe: V3 = [72, COIL_PIT, 3.85];
+const pitTurn: V3 = [59, COIL_PIT, -6.5], southFork: V3 = [71.8, COIL_PIT, -0.9];
+export const PIT_EXITS = [
+  { approach: eastToe, ramp: EAST_RECOVERY },
+  { approach: southToe, ramp: SOUTH_RECOVERY },
 ];
+export const PIT_ROUTES: V3[][] = [
+  [eastToe, pitTurn, [67.9, COIL_PIT, -3.4], southFork, southToe],
+  [eastToe, [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], [74, COIL_PIT, -22],
+    [78, COIL_PIT, -11], [77, COIL_PIT, -3.25], southFork],
+  // The narrow strip under the outer wall also leads around the solid foot of the south ramp.
+  [[55, COIL_PIT, 5.45], [62, COIL_PIT, 6.15], [68.7, COIL_PIT, 5.95], [71.2, COIL_PIT, 5.45], southToe],
+  [[46.2, COIL_PIT, -17.8], [49.5, COIL_PIT, -8], pitTurn],
+];
+
+function flightNodes({ low, high }: Flight): V3[] {
+  const [x, y, z] = low;
+  return [low, ...[0.16, 0.5, 0.84].map((t): V3 => [
+    x + (high[0] - x) * t, y + (high[1] - y) * t, z + (high[2] - z) * t,
+  ]), high];
+}
+
 export const COIL_ROUTES: V3[][] = [
   COIL_CLIMB,
+  // Give the crawlers supported targets just beyond each seam as they change ramps.
+  ...[SOUTH_FLIGHT, WEST_FLIGHT, HIGH_FLIGHT].map(flightNodes),
   [upperTurn, DRAIN_APPROACH],
   [COIL_ENTRY, COIL_LOW_CHECKPOINT, [76.75, GALLERY_FLOOR, -11.8]],
-  [COIL_LOW_CHECKPOINT, EAST_RECOVERY.high, ...PIT_LANES, SOUTH_RECOVERY.high,
-    [53, HALL_FLOOR, 3.85], [53, HALL_FLOOR, 0], SOUTH_FLIGHT.high],
-  [PIT_LANES[1], [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], [74, COIL_PIT, -22], [78, COIL_PIT, -11],
-    [77, COIL_PIT, -3.25], PIT_LANES[4]],
-  // The narrow strip under the outer wall also leads around the solid foot of the south ramp.
-  [[55, COIL_PIT, 5.45], [62, COIL_PIT, 6.15], [68.7, COIL_PIT, 5.95],
-    [71.2, COIL_PIT, 5.45], PIT_LANES[5]],
-  [[46.2, COIL_PIT, -17.8], [49.5, COIL_PIT, -8], PIT_LANES[2]],
+  [COIL_LOW_CHECKPOINT, [75.4, GALLERY_FLOOR, -16.3], EAST_RECOVERY.high, EAST_RECOVERY.low, eastToe],
+  [southToe, SOUTH_RECOVERY.low, SOUTH_RECOVERY.high, [53, HALL_FLOOR, 3.85], [53, HALL_FLOOR, 0], SOUTH_FLIGHT.high],
+  ...PIT_ROUTES,
 ];
 
 // Each crawler hangs underneath a rack. Coolant from the landing reaches the one over the open sump.

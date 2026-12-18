@@ -4,8 +4,8 @@ import type { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
 import { T } from '../../tuning';
 import {
-  COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_ROUTES, COIL_TOP, COIL_VAULT,
-  DRAIN_WHEEL, HIGH_FLIGHT, JACKET_OPEN, PIT_HANGER, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
+  COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_ROUTES, COIL_TOP, COIL_VAULT,
+  DRAIN_WHEEL, HIGH_FLIGHT, JACKET_OPEN, PIT_EXITS, PIT_HANGER, PIT_ROUTES, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
 } from './coil-layout';
 import { COIL_OPEN } from './gallery-layout';
 import { groundNavigation } from './ground-navigation';
@@ -16,6 +16,10 @@ const ENTRY_LINE = 'coil-vault-entry';
 export function coilBeats(g: Game) {
   g.emit(COIL_OPEN);
   const navigate = groundNavigation(g.physics, COIL_ROUTES, 0.32);
+  const navigatePit = groundNavigation(g.physics, PIT_ROUTES, 0.16);
+  const exits = PIT_EXITS.map(({ approach, ramp }) => ({
+    approach: new Vector3(...approach), top: new Vector3(...ramp.high), halfWidth: ramp.width / 2,
+  }));
   const low = new Vector3(...COIL_LOW_CHECKPOINT), high = new Vector3(...COIL_HIGH_CHECKPOINT);
   const recovery = [SOUTH_FLIGHT.low, WEST_FLIGHT.high, WEST_FLIGHT.low].map((point) => new Vector3(...point));
   const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -0.47, 0.64));
@@ -28,10 +32,22 @@ export function coilBeats(g: Game) {
     unit.teachCryo = false;
     let nextQuery = -1;
     let waypoint: Vector3 | null = null;
+    let climbing: typeof exits[number] | undefined;
     unit.chasePoint = (from) => {
       if (g.time.now >= nextQuery) {
         const p = g.player.pos;
-        waypoint = navigate(from, inside ? p : p.y > COIL_TOP - 0.8 ? high : low);
+        const target = inside ? p : p.y > COIL_TOP - 0.8 ? high : low;
+        if (climbing && (from.y >= climbing.top.y - 0.12 || Math.abs(from.z - climbing.top.z) >= climbing.halfWidth)) climbing = undefined;
+        if (climbing) waypoint = climbing.top;
+        else if (from.y < COIL_PIT + 0.64 && target.y > COIL_PIT + 1) {
+          // Commit to the centre of the ramp from its open end. Shortcuts along the rising side can strand a crawler.
+          const [east, south] = exits;
+          const exit = from.distanceToSquared(east.approach) <= from.distanceToSquared(south.approach) ? east : south;
+          if (from.distanceTo(exit.approach) < 0.52) {
+            climbing = exit;
+            waypoint = exit.top;
+          } else waypoint = navigatePit(from, exit.approach);
+        } else waypoint = navigate(from, target);
         nextQuery = g.time.now + T.coilVault.navRefresh;
       }
       return waypoint;

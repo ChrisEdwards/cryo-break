@@ -37,7 +37,7 @@ for (const fromHigh of [false, true]) {
     peakTriangles = Math.max(peakTriangles, triangles);
   }
   const positions = () => JSON.stringify(live().map((unit) => ({
-    pos: unit.pos.toArray(), mode: unit.mode, to: unit.chasePoint(unit.pos)?.toArray(),
+    pos: unit.pos.toArray().map((n) => +n.toFixed(2)), to: unit.chasePoint(unit.pos)?.toArray().map((n) => +n.toFixed(2)),
   })));
   const checkpoint = new V(...(fromHigh ? COIL_HIGH_CHECKPOINT : COIL_LOW_CHECKPOINT));
   const sealed = game.doors.find(({ def }) => def.id === JACKET_SILL);
@@ -59,10 +59,10 @@ for (const fromHigh of [false, true]) {
     }
     p.step(0.12);
   }
-  function shootVisible(seconds) {
-    for (let i = 0; i < seconds * 60 && live().length; i++) {
+  function shootVisible(seconds, targets = roster) {
+    for (let i = 0; i < seconds * 60 && targets.some((unit) => !unit.dead); i++) {
       const eye = player.eye();
-      const target = live().filter((e) => game.physics.los(eye, e.chest))
+      const target = targets.filter((e) => !e.dead && !e.suspended && game.physics.los(eye, e.chest))
         .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye))[0];
       if (target) aim(target.chest.toArray());
       p.step(1 / 60, { fire: Boolean(target) });
@@ -103,7 +103,12 @@ for (const fromHigh of [false, true]) {
 
   const dropView = [64, VALVE_LANDING, -20.9];
   const climb = fromHigh ? COIL_CLIMB.slice(10).reverse() : COIL_CLIMB.slice(0, 11);
-  walk([...climb, dropView]);
+  const sentries = roster.filter((unit) => unit !== pitCrawler);
+  for (const point of climb) {
+    walk([point]);
+    shootVisible(0.9, sentries);
+  }
+  walk([dropView]);
   check(pitCrawler.suspended, 'The pit crawler dropped before a player could reach it');
   const coolant = game.canisters.find(({ pos }) => pos.distanceTo(new V(...DROP_COOLANT).add(new V(0, 0.6, 0))) < 0.1);
   for (let i = 0; i < 66 && !coolant.dead; i++) {
@@ -123,7 +128,8 @@ for (const fromHigh of [false, true]) {
   if (!fromHigh) {
     // Drop alongside the crawler, then take the low recovery ramp out on foot.
     walk([[59.4, VALVE_LANDING, -21.1], [59.4, COIL_PIT, -18.9]]);
-    walk([[59.4, COIL_PIT, -16.3], EAST_RECOVERY.low, EAST_RECOVERY.high, COIL_LOW_CHECKPOINT]);
+    walk([[59.4, COIL_PIT, -16.3], EAST_RECOVERY.low, EAST_RECOVERY.high,
+      [75.4, COIL_LOW_CHECKPOINT[1], -16.3], COIL_LOW_CHECKPOINT]);
     check(player.pos.y > COIL_PIT + 3.8, 'The player could not walk out of the sump');
     // Make the thawed crawler come all the way back onto the entrance deck.
     for (let i = 0; i < 28 && pitCrawler.pos.y < COIL_LOW_CHECKPOINT[1] - 0.1; i++) p.step(1);
