@@ -359,6 +359,72 @@
    "text": "Freeze them. Don't burn them.",
    "file": "spark-10ea9f54.mp3",
    "sig": "6b1d2501"
+  },
+  "005167b8": {
+   "who": "spark",
+   "text": "There's the supply valve. Middle of the ice.",
+   "file": "spark-005167b8.mp3",
+   "sig": "dc62aac8"
+  },
+  "83e5d344": {
+   "who": "spark",
+   "text": "That's not water. Something's in the pipes.",
+   "file": "spark-83e5d344.mp3",
+   "sig": "8061d0f5"
+  },
+  "2afb8a67": {
+   "who": "spark",
+   "text": "That's both. Back to the tower hall.",
+   "file": "spark-2afb8a67.mp3",
+   "sig": "d07b42f9"
+  },
+  "e0a322d2": {
+   "who": "spark",
+   "text": "One down. Coil vault next.",
+   "file": "spark-e0a322d2.mp3",
+   "sig": "c63e3823"
+  },
+  "db3f6f99": {
+   "who": "spark",
+   "text": "That pipe goes straight up to the Foundry. It's our way out.",
+   "file": "spark-db3f6f99.mp3",
+   "sig": "05031941"
+  },
+  "72f61cbc": {
+   "who": "player",
+   "text": "It's full of water.",
+   "file": "player-72f61cbc.mp3",
+   "sig": "00d6e142"
+  },
+  "3b458115": {
+   "who": "spark",
+   "text": "So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.",
+   "file": "spark-3b458115.mp3",
+   "sig": "76fbdfd4"
+  },
+  "6807419a": {
+   "who": "player",
+   "text": "And this door?",
+   "file": "player-6807419a.mp3",
+   "sig": "507d3e6c"
+  },
+  "10787fc7": {
+   "who": "spark",
+   "text": "The hatch is through there. It's warm inside, so I'm only opening it once.",
+   "file": "spark-10787fc7.mp3",
+   "sig": "4ba6c2b2"
+  },
+  "1103f0fe": {
+   "who": "player",
+   "text": "What's in there?",
+   "file": "player-1103f0fe.mp3",
+   "sig": "6f354f7f"
+  },
+  "dd07f4f7": {
+   "who": "spark",
+   "text": "…You'll see.",
+   "file": "spark-dd07f4f7.mp3",
+   "sig": "f5dfd0d4"
   }
  }
 }

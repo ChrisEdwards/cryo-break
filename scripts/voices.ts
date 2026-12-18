@@ -52,6 +52,17 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  "That pipe goes straight up to the Foundry. It's our way out.": '[quiet certainty]',
+  "It's full of water.": '[low, gravelly, plainly concerned]',
+  'So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.': '[clear, practical, a beat between instructions]',
+  'And this door?': '[low, gravelly, curious]',
+  "The hatch is through there. It's warm inside, so I'm only opening it once.": '[matter-of-fact, then protective]',
+  "What's in there?": '[low, gravelly, intrigued]',
+  "…You'll see.": '[quietly amused]',
+  "There's the supply valve. Middle of the ice.": '[quick, matter-of-fact]',
+  "That's not water. Something's in the pipes.": '[listens, then a low warning]',
+  'One down. Coil vault next.': '[brisk, quietly relieved]',
+  "That's both. Back to the tower hall.": '[brief relief, then purposeful]',
   // the Engineer's first words in eleven years: hoarse in the cold open only, then his own voice (STORY.md Part 4)
   // keep a short line's direction short: a long one makes the model pad the line with repeats ("Yeah, yeah, I hear you")
   '…Yeah. I hear you.': '[hoarse, rasping, weak]',
