@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export const BLADES = [
-  'lettuce', 'tomato', 'bean', 'citrus', 'fig', 'grain', 'herb', 'fern', 'moss', 'seed', 'rime', 'heart', 'cucumber',
+  'lettuce', 'tomato', 'bean', 'citrus', 'fig', 'grain', 'herb', 'fern', 'moss', 'seed', 'rime', 'heart', 'cucumber', 'blossom',
 ] as const;
 export type Blade = typeof BLADES[number];
 const WIDTH = 128, HEIGHT = 256;
@@ -23,7 +23,7 @@ const COLORS: Record<Blade, [number, number, number]> = {
   lettuce: [88, 142, 46], tomato: [43, 92, 36], bean: [67, 115, 45], citrus: [42, 93, 35],
   fig: [58, 108, 48], grain: [90, 128, 47], herb: [73, 133, 55], fern: [47, 123, 53],
   moss: [84, 111, 37], seed: [109, 153, 55], rime: [203, 225, 229],
-  heart: [59, 104, 49], cucumber: [72, 106, 47],
+  heart: [59, 104, 49], cucumber: [72, 106, 47], blossom: [226, 232, 219],
 };
 
 function outline(kind: Blade, y: number, x: number, side: number) {
@@ -44,6 +44,8 @@ function outline(kind: Blade, y: number, x: number, side: number) {
     case 'moss': return arch ** 0.5 * (0.96 - y * 0.3);
     case 'herb': return arch ** 0.86 * (0.96 + 0.03 * Math.sin(y * 53 + side));
     case 'seed': return arch ** 0.6 * (0.52 + y * 0.47);
+    // A rounded petal, broadest near its tip, with a shallow notch.
+    case 'blossom': return Math.sin(Math.min(1, y * 1.12) * Math.PI * 0.94) ** 0.42 * (0.38 + y * 0.72) * (1 - 0.22 * Math.exp(-(((x / 0.12) ** 2)) * 40 * Math.max(0, y - 0.9)));
     case 'rime': return Math.max(0.08, 1 - y) * (0.39 + 0.25 * Math.cos(y * 53));
     default: return arch ** 0.84 * (0.9 + 0.028 * Math.sin(y * 83));
   }
@@ -116,9 +118,9 @@ export function bladeAtlas() {
 }
 
 /** Cambered grid with rolled edges. Local +Y runs from the petiole to the tip. */
-export function bladeGeometry(narrow: boolean, compact = false) {
-  const geometry = new THREE.PlaneGeometry(1, 1, compact ? 1 : narrow ? 2 : 4,
-    compact ? 1 : narrow ? 4 : 6).translate(0, 0.5, 0);
+export function bladeGeometry(narrow: boolean, compact = false, segments?: [across: number, along: number]) {
+  const geometry = new THREE.PlaneGeometry(1, 1, segments?.[0] ?? (compact ? 1 : narrow ? 2 : 4),
+    segments?.[1] ?? (compact ? 1 : narrow ? 4 : 6)).translate(0, 0.5, 0);
   const pos = geometry.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i);

@@ -3,6 +3,7 @@ import type { V3 } from '../game/level';
 import { segSegClosest } from '../game/assist';
 import { bladeAtlas, bladeGeometry } from './foliage-leaves';
 import { growPlant, hangs, PLANT_HEIGHT, plantRandom, type PlantPart, type PlantPartKind, type Species } from './foliage-species';
+import { HeroPool, type HeroInstance, type HeroKind, type HeroRef } from './foliage-hero';
 
 interface FoliageClimate {
   frozen?: boolean;
@@ -43,6 +44,9 @@ export interface FoliageClusterDef extends FoliageClimate {
   plantings: FoliagePlanting[];
   /** Lightweight leaf and stem geometry for canopies drawn across a large space. */
   compact?: boolean;
+  /** Frozen clusters only: stream full-detail plants (whole leaves, six-sided stems, tendrils, pods, blossoms) into a
+   * shared pool near the eye, cross-faded with the base version (foliage-hero.ts). */
+  hero?: boolean;
 }
 
 export type FoliageDef = FoliageBedDef | FoliageClusterDef;
@@ -62,7 +66,7 @@ interface Batch {
   health: THREE.InstancedBufferAttribute;
   detail: boolean;
 }
-interface Part extends PlantPart { batch?: Batch; normal?: THREE.Vector3; slot: number; cut: boolean }
+interface Part extends PlantPart { batch?: Batch; normal?: THREE.Vector3; slot: number; cut: boolean; heroRef?: HeroRef }
 interface Plant {
   root: THREE.Vector3; bounds: THREE.Box3; parts: Part[];
   span: number; phase: number; bend: THREE.Vector2;
@@ -77,14 +81,19 @@ interface Shard {
 }
 
 function patchMaterial(
-  material: THREE.Material, kind: PlantPartKind, clock: Uniform<number>, shadow = false,
+  material: THREE.Material, kind: PlantPartKind, clock: Uniform<number>, pool: HeroPool | null, shadow = false, hero = false,
 ) {
   const blade = kind === 'blade';
-  material.customProgramCacheKey = () => `hydroponics-${kind}-${shadow ? 'depth' : 'pbr'}`;
+  material.customProgramCacheKey = () => `hydroponics-${kind}-${shadow ? 'depth' : 'pbr'}${hero ? '-hero' : pool && !shadow ? '-yields' : ''}`;
+  // Shadows always come from the base cards: in a depth pass the "eye" is the lamp, so distance means nothing there.
+  const tiered = !!pool && !shadow;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.foliageTime = clock;
+    if (tiered) shader.uniforms.foliageResidency = pool.residency;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
       uniform float foliageTime;
+      ${tiered ? `uniform sampler2D foliageResidency;
+      varying float vHeroCover;` : ''}
       attribute vec4 plantAnchor;
       attribute vec4 plantStyle;
       attribute vec2 plantWind;
@@ -106,6 +115,15 @@ function patchMaterial(
       vPlantHealth = plantHealth;
       vPlantDistance = distance(cameraPosition, plantAnchor.xyz);
       vPlantSurface = position;
+      #if ${hero && blade ? 1 : 0}
+        // Full leaves cup toward their midrib and ruffle at the margin; lettuce ruffles hardest, petals only cup.
+        float leafKind = floor(plantStyle.x * 0.5 + 0.01);
+        float across = clamp(abs(position.x) * 2.0, 0.0, 1.0), along = clamp(position.y, 0.0, 1.0);
+        float ruffle = leafKind < 0.5 ? 0.15 : leafKind > 12.5 ? 0.0 : 0.035;
+        float cup = leafKind > 12.5 ? 0.32 : leafKind > 10.5 ? 0.2 : 0.1;
+        transformed.z += across * across * cup * sin(along * 3.14159)
+          + ruffle * across * across * across * sin(along * 15.0 + plantStyle.w * 5.0 + position.x * 7.0) * (0.4 + along);
+      #endif
       vec3 localWorld = (instanceMatrix * vec4(position, 1.0)).xyz;
       float flex = clamp((localWorld.y - plantAnchor.y) / plantAnchor.w, 0.0, 1.25);
       float phase = plantStyle.w;
@@ -118,20 +136,31 @@ function patchMaterial(
         dot(deflect, instanceMatrix[0].xyz) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
         dot(deflect, instanceMatrix[1].xyz) / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz),
         dot(deflect, instanceMatrix[2].xyz) / dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz));
-      if (plantHealth < 0.5) transformed = vec3(0.0);`);
+      if (plantHealth < 0.5) transformed = vec3(0.0);
+      ${tiered ? `
+        // How much of this plant the hero tier draws: how far its chunk has faded in.
+        // plantStyle.z holds the detail bit, then the chunk number plus one (zero: no hero version).
+        int heroChunk = int(floor(plantStyle.z * 0.5 + 0.01)) - 1;
+        vHeroCover = heroChunk < 0 ? 0.0 : texelFetch(foliageResidency, ivec2(heroChunk, 0), 0).r;
+        // Skip the work for a plant wholly in the other tier.
+        if (${hero ? 'vHeroCover <= 0.0' : 'vHeroCover >= 1.0'}) transformed = vec3(0.0);` : ''}`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+      ${tiered ? 'varying float vHeroCover;' : ''}
       varying vec4 vPlantStyle;
       varying float vPlantHealth;
       varying float vPlantDistance;
       varying vec3 vPlantSurface;`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
       if (vPlantHealth < 0.5) discard;
-      if (vPlantStyle.z > 0.5) {
-        // Screen-space ordered dithering keeps the transition stable as airflow animates the cards.
+      {
+        // Screen-space ordered dithering keeps each transition stable as airflow animates the cards. The hero and
+        // base tiers test the same threshold from opposite sides, so each pixel of a plant is drawn by exactly one.
         vec2 pixel = floor(gl_FragCoord.xy);
         float threshold = (mod(2.0 * pixel.x + 3.0 * pixel.y, 4.0) * 4.0
           + mod(floor(pixel.x / 2.0) + 2.0 * floor(pixel.y / 2.0), 4.0) + 0.5) / 16.0;
-        if (smoothstep(${NEAR}.0, ${FAR}.0, vPlantDistance) > threshold) discard;
+        ${hero ? 'if (vHeroCover <= threshold) discard;' : `
+          if (mod(vPlantStyle.z, 2.0) > 0.5 && smoothstep(${NEAR}.0, ${FAR}.0, vPlantDistance) > threshold) discard;
+          ${tiered ? 'if (vHeroCover > threshold) discard;' : ''}`}
       }`);
     if (shadow) return;
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -184,6 +213,22 @@ function fruitGeometry(species: Species) {
   return shape;
 }
 
+const hasHero = (def: FoliageDef) => 'plantings' in def && !!def.hero && !!def.frozen;
+
+const AXIS_X = new THREE.Vector3(), AXIS_Y = new THREE.Vector3(), AXIS_Z = new THREE.Vector3(), SCALE = new THREE.Vector3(), BASE = new THREE.Vector3();
+/** A part's instance matrix: a unit card or stem stretched from a to b, rolled about its length. Returns its face normal. */
+function placePart(part: PlantPart, kind: PlantPartKind, out: THREE.Matrix4) {
+  const length = AXIS_Y.subVectors(part.b, part.a).length();
+  AXIS_Y.multiplyScalar(1 / length);
+  AXIS_X.crossVectors(AXIS_Y, Math.abs(AXIS_Y.y) < 0.93 ? UP : Z).normalize().applyAxisAngle(AXIS_Y, part.roll);
+  AXIS_Z.crossVectors(AXIS_X, AXIS_Y);
+  // Sink the ends into their neighbours so the joins read as branches growing out of wood.
+  const overlap = kind === 'stem' ? part.width * 0.29 : 0;
+  BASE.copy(part.a).addScaledVector(AXIS_Y, -overlap);
+  out.makeBasis(AXIS_X, AXIS_Y, AXIS_Z).scale(SCALE.set(part.width, length + 2 * overlap, part.width)).setPosition(BASE);
+  return AXIS_Z.clone();
+}
+
 function expand(point: THREE.Vector3, end: THREE.Vector3, box: THREE.Box3, pad: number) {
   return Math.max(point.x, end.x) + pad >= box.min.x && Math.min(point.x, end.x) - pad <= box.max.x
     && Math.max(point.y, end.y) + pad >= box.min.y && Math.min(point.y, end.y) - pad <= box.max.y
@@ -208,6 +253,8 @@ export class Foliage {
   private dirtyHealth = new Set<Batch>();
   private dirtyBend = new Set<Batch>();
   private contacts: FoliageBody[] = [];
+  /** Full-detail plants near the eye, for beds that ask for them. */
+  hero: HeroPool | null = null;
 
   constructor(scene: THREE.Scene, defs: FoliageDef[], tag: (root: THREE.Group, at: THREE.Vector3) => void,
     private floorBelow: (point: THREE.Vector3) => number,
@@ -228,12 +275,26 @@ export class Foliage {
       compactStem: new THREE.CylinderGeometry(0.43, 0.56, 1, 3, 1, true).translate(0, 0.5, 0),
     };
     const fruits = new Map<Species, THREE.BufferGeometry>();
-    for (const kind of KINDS) patchMaterial(materials[kind], kind, this.clock);
+    // The pool comes first: base cards carry the number of the chunk that can stand in for them.
+    if (defs.some(hasHero)) {
+      // Sealed in clear ice: the near tier carries a heavier clearcoat than the cards it replaces.
+      const heroBlade = materials.blade.clone();
+      heroBlade.clearcoat = 0.42; heroBlade.clearcoatRoughness = 0.2;
+      const heroStem = new THREE.MeshPhysicalMaterial({ roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.22 });
+      this.hero = new HeroPool({
+        // About 240k triangles when full: the budget left beside a hall's worth of base cards.
+        blade: { geometry: bladeGeometry(false, false, [3, 4]), material: heroBlade, capacity: 7000 },
+        stem: { geometry: new THREE.CylinderGeometry(0.43, 0.56, 1, 6, 1, true).translate(0, 0.5, 0), material: heroStem, capacity: 6000 },
+      });
+      patchMaterial(heroBlade, 'blade', this.clock, this.hero, false, true);
+      patchMaterial(heroStem, 'stem', this.clock, this.hero, false, true);
+    }
+    for (const kind of KINDS) patchMaterial(materials[kind], kind, this.clock, this.hero);
     const depth = {
       blade: new THREE.MeshDepthMaterial({ map: atlas.map, side: THREE.DoubleSide, alphaTest: materials.blade.alphaTest }),
       stem: new THREE.MeshDepthMaterial(),
     };
-    for (const kind of ['blade', 'stem'] as const) patchMaterial(depth[kind], kind, this.clock, true);
+    for (const kind of ['blade', 'stem'] as const) patchMaterial(depth[kind], kind, this.clock, null, true);
     this.beds = defs.map((def, index) => {
       const bed = this.plantBed(def, index);
       const cluster = 'plantings' in def;
@@ -281,6 +342,19 @@ export class Foliage {
       tag(bed.root, new THREE.Vector3(...def.pos));
       return bed;
     });
+    if (this.hero) {
+      const pool = this.hero, heroBeds = this.beds.filter((bed) => hasHero(bed.def));
+      for (const bed of heroBeds) for (const plant of bed.plants) {
+        // Stalks too short to show under their own leaves aren't worth a hero copy.
+        const parts = plant.parts.filter((p) => p.kind !== 'fruit' && !p.base
+          && (p.kind === 'blade' || p.hero || p.a.distanceToSquared(p.b) > 0.035 ** 2));
+        const refs = pool.add(pool.chunkOf(plant.root), plant.bounds, parts.map((part) => this.heroInstance(bed, plant, part)));
+        parts.forEach((part, i) => { part.heroRef = refs[i]; });
+      }
+      pool.seal();
+      scene.add(pool.root);
+      tag(pool.root, new THREE.Vector3(...heroBeds[0]!.def.pos));
+    }
     for (const geo of [...Object.values(geometries), ...fruits.values()]) geo.dispose();
     for (const kind of KINDS) {
       if (!this.beds.some((bed) => bed.batches.some((batch) => batch.mesh.material === materials[kind]))) materials[kind].dispose();
@@ -333,7 +407,7 @@ export class Foliage {
     for (const planting of plantings) {
       const { species, pos, height, yaw, seed } = planting;
       const at = new THREE.Vector3(...pos), size = height / PLANT_HEIGHT[species];
-      const parts = growPlant(species, seed, !!def.frozen, size, at, yaw, planting.spread)
+      const parts = growPlant(species, seed, !!def.frozen, size, at, yaw, planting.spread, hasHero(def))
         .map((p) => ({ ...p, slot: -1, cut: false }));
       const pb = new THREE.Box3();
       let widthMax = 0;
@@ -351,7 +425,7 @@ export class Foliage {
 
   private batch(bed: Bed, plants: Plant[], source: THREE.BufferGeometry, material: THREE.Material, kind: PlantPartKind, detail: boolean): Batch | undefined {
     const fineStem = kind === 'stem' && 'plantings' in bed.def;
-    const parts = plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail
+    const parts = plants.flatMap((plant) => plant.parts.filter((p) => p.kind === kind && p.detail === detail && !p.hero
       && (!fineStem || p.width >= 0.014 || p.a.distanceToSquared(p.b) >= 0.011)).map((part) => ({ plant, part })));
     if (parts.length === 0) return;
     const geo = source.clone(), n = parts.length;
@@ -364,23 +438,16 @@ export class Foliage {
     mesh.name = `${kind}${detail ? ' detail' : ''}`;
     mesh.receiveShadow = true;
     const batch = { mesh, bend, health, detail };
-    const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), scale = new THREE.Vector3(), base = new THREE.Vector3();
+    const pool = hasHero(bed.def) && kind !== 'fruit' ? this.hero : null;
     for (let i = 0; i < n; i++) {
       const { plant, part } = parts[i];
-      const length = y.subVectors(part.b, part.a).length();
-      y.multiplyScalar(1 / length);
-      x.crossVectors(y, Math.abs(y.y) < 0.93 ? UP : Z).normalize().applyAxisAngle(y, part.roll);
-      z.crossVectors(x, y);
-      if (kind === 'blade') part.normal = z.clone();
-      // Sink the ends into their neighbours so the joins read as branches growing out of wood.
-      const overlap = kind === 'stem' ? part.width * 0.29 : 0;
-      base.copy(part.a).addScaledVector(y, -overlap);
-      this.matrix.makeBasis(x, y, z).scale(scale.set(part.width, length + 2 * overlap, part.width)).setPosition(base);
+      const normal = placePart(part, kind, this.matrix);
+      if (kind === 'blade') part.normal = normal;
       mesh.setMatrixAt(i, this.matrix);
       mesh.setColorAt(i, part.color);
       anchors.setXYZW(i, plant.root.x, plant.root.y, plant.root.z, plant.span);
       const frozen = bed.def.frozen ? 1 : 0;
-      styles.setXYZW(i, kind === 'blade' ? part.blade * 2 + frozen : part.width, frozen, detail ? 1 : 0, plant.phase);
+      styles.setXYZW(i, kind === 'blade' ? part.blade * 2 + frozen : part.width, frozen, (detail ? 1 : 0) + (pool ? 2 * (pool.chunkOf(plant.root) + 1) : 0), plant.phase);
       wind.setXY(i, bed.wind.x, bed.wind.y);
       health.setX(i, 1);
       part.batch = batch; part.slot = i;
@@ -390,11 +457,24 @@ export class Foliage {
     return batch;
   }
 
+  private heroInstance(bed: Bed, plant: Plant, part: Part): HeroInstance {
+    const kind = part.kind as HeroKind, frozen = bed.def.frozen ? 1 : 0, matrix = new THREE.Matrix4();
+    placePart(part, kind, matrix);
+    return {
+      kind, matrix, color: part.color,
+      anchor: new THREE.Vector4(plant.root.x, plant.root.y, plant.root.z, plant.span),
+      style: new THREE.Vector4(kind === 'blade' ? part.blade * 2 + frozen : part.width, frozen, 2 * (this.hero!.chunkOf(plant.root) + 1), plant.phase),
+      wind: bed.wind.clone(),
+    };
+  }
+
   /** Upload and draw every batch once while the level is loading, including alpha-clipped shadow casters. */
   prewarm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, spots: THREE.SpotLight[]) {
     const target = new THREE.WebGLRenderTarget(16, 16);
     const previous = renderer.getRenderTarget();
-    const meshes = this.beds.flatMap((bed) => bed.batches.map((batch) => batch.mesh));
+    const meshes = [...this.beds.flatMap((bed) => bed.batches.map((batch) => batch.mesh)), ...this.hero?.meshes ?? []];
+    const heroState = this.hero?.meshes.map((m) => [m.visible, m.count] as const) ?? [];
+    for (const m of this.hero?.meshes ?? []) { m.visible = true; m.count = Math.max(1, m.count); }
     const refresh = spots.map((light) => light.shadow.needsUpdate);
     try {
       for (const mesh of meshes) mesh.frustumCulled = false;
@@ -406,6 +486,7 @@ export class Foliage {
       this.debris.count = 0;
       spots.forEach((light, i) => { light.shadow.needsUpdate = refresh[i]; });
       for (const mesh of meshes) mesh.frustumCulled = true;
+      this.hero?.meshes.forEach((m, i) => { m.frustumCulled = false; [m.visible, m.count] = heroState[i]!; });
       renderer.setRenderTarget(previous);
       target.dispose();
     }
@@ -413,8 +494,9 @@ export class Foliage {
 
   dispose() { for (const mat of this.depthMaterials) mat.dispose(); }
 
-  update(dt: number, view: THREE.Vector3, bodies: FoliageBody[]) {
+  update(dt: number, view: THREE.Vector3, bodies: FoliageBody[], forward: THREE.Vector3 | null = null) {
     this.clock.value += dt;
+    if (this.hero?.root.layers.isEnabled(0)) this.hero.update(dt, view, forward);
     for (const bed of this.beds) {
       if (!bed.root.layers.isEnabled(0)) continue;
       const near = bed.bounds.distanceToPoint(view) < FAR + MOTION_PAD;
@@ -509,6 +591,7 @@ export class Foliage {
       if (p.cut || (i !== index && (p.parent < 0 || !plant.parts[p.parent].cut))) continue;
       p.cut = true;
       if (p.batch) { p.batch.health.setX(p.slot, 0); this.dirtyHealth.add(p.batch); }
+      if (p.heroRef) this.hero?.kill(p.heroRef);
       if (burst && i !== index && p.kind === 'blade' && i % 6 === 0) this.spawnShard(p.b, this.fragmentColor, floor, frozen, false);
     }
   }

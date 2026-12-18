@@ -16,6 +16,10 @@ export interface PlantPart {
   blade: number;
   detail: boolean;
   parent: number;
+  /** Grown only for the near, full-detail version of the plant (Foliage's hero tier). */
+  hero?: boolean;
+  /** Drawn only in the base tiers: the hero version replaces it with something better. */
+  base?: boolean;
 }
 
 export function plantRandom(seed: number) {
@@ -41,8 +45,11 @@ export const PLANT_HEIGHT: Record<Species, number> = {
 /** Hand-authored growth habits, generated from each plant's seed.
  * Parent links make it possible to break a twig and drop the leaves and fruit it supports. */
 export function growPlant(species: Species, seed: number, frozen: boolean, size: number, root: THREE.Vector3, yaw: number,
-  spread = 1) {
+  spread = 1, hero = false) {
   const random = plantRandom(seed), parts: PlantPart[] = [];
+  // Hero growth draws from its own stream, so the plant every tier shares is identical with or without it.
+  const extra = plantRandom(seed ^ 0x5bd1e995), x = (lo: number, hi: number) => lo + extra() * (hi - lo);
+  const heroFrom = () => parts.length;
   const r = (lo: number, hi: number) => lo + random() * (hi - lo);
   const origin = v(0, 0, 0), axis = v(0, 1, 0);
   const scale = v(size * spread, size, size * spread);
@@ -105,6 +112,46 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
             tip = next;
           }
         }
+        if (hero && i > 0) {
+          const first = heroFrom();
+          // Tendrils coil off the vine at most nodes, tighter toward the tip.
+          if ((pea || species === 'hanging-cucumber' || bean) && i % 4 === 1) {
+            let tip = at, twig = parent;
+            const turns = x(1.2, 1.9), r0 = x(0.03, 0.05), drop = x(0.12, 0.22);
+            for (let j = 1; j <= 5; j++) {
+              const a = j / 5 * turns * TAU + phase, rr = r0 * (1 - j / 8);
+              const next = at.clone().add(v(Math.cos(a) * rr + 0.02, -drop * j / 5, -side * (0.05 + j * 0.02) + Math.sin(a) * rr));
+              twig = stem(tip, next, 0.005 * (1 - j * 0.1), twig);
+              tip = next;
+            }
+          }
+          if ((bean || pea) && i % 3 === 1 && t > 0.2) {
+            // Slim pods on short stalks, and a few white blossoms further down the vine.
+            for (let j = 0; j < (bean ? 2 : 3); j++) {
+              const stalkEnd = knee.clone().add(v(x(-0.03, 0.03), -x(0.03, 0.05), side * x(0.02, 0.06)));
+              const stalk = stem(knee, stalkEnd, 0.004, petiole);
+              const length = (bean ? x(0.14, 0.2) : x(0.07, 0.1)) * span / PLANT_HEIGHT[species];
+              add('stem', stalkEnd, stalkEnd.clone().add(v(x(-0.025, 0.025), -length, side * x(0.0, 0.035))),
+                bean ? x(0.012, 0.015) : x(0.016, 0.02), new THREE.Color(frozen ? 0x5d8a6c : 0x6f9a44).multiplyScalar(x(0.85, 1.12)), stalk);
+            }
+          }
+          if ((bean || pea) && i % 3 === 2 && t > 0.45) {
+            const centre = knee.clone().add(v(0.02, -0.03, side * 0.05));
+            const pedicel = stem(knee, centre, 0.003, petiole);
+            for (let k = 0; k < 5; k++) {
+              const a = k * TAU / 5 + x(-0.2, 0.2);
+              add('blade', centre, centre.clone().add(v(Math.cos(a) * 0.028, -0.012, Math.sin(a) * 0.028)), 0.024,
+                new THREE.Color().setRGB(x(0.92, 1.05), x(0.95, 1.05), x(0.9, 1.0)), pedicel, BLADES.indexOf('blossom'), false, a);
+            }
+          }
+          if (species === 'hanging-cucumber' && i % 4 === 2) {
+            const neck = knee.clone().add(v(0.01, -0.04, side * 0.03));
+            const stalk = stem(knee, neck, 0.005, petiole);
+            add('stem', neck, neck.clone().add(v(x(-0.02, 0.02), -x(0.09, 0.13), side * x(0.0, 0.03))), x(0.026, 0.034),
+              new THREE.Color(frozen ? 0x45705a : 0x4d7a35).multiplyScalar(x(0.85, 1.1)), stalk);
+          }
+          for (let k = first; k < parts.length; k++) parts[k]!.hero = true;
+        }
       }
       break;
     }
@@ -122,6 +169,18 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
           step(base, a, (seedling ? 0.095 : romaine ? 0.32 : 0.46) * (0.36 + k * 0.64),
             r(0.06, 0.12) + (romaine ? 0.14 + (1 - k) * 0.32 : seedling ? 0 : (1 - k) * 0.16)),
           (seedling ? 0.053 : romaine ? 0.31 : 0.35) * (0.42 + k * 0.58), stalk, i > n * 0.72);
+      }
+      if (hero && !seedling) {
+        // Up close the head grows from one pale core: its leaf stalks are hidden under the leaves anyway.
+        for (const p of parts) if (p.kind === 'stem') p.base = true;
+        // The tight heart of young leaves, cupped and upright in the middle of the head.
+        const first = heroFrom();
+        add('stem', v(0, -0.02, 0), v(0, 0.075, 0), 0.075, new THREE.Color(frozen ? 0x9fb8a6 : 0xb8cf9a), -1);
+        for (let i = 0; i < 4; i++) {
+          const a = i * GOLDEN * 1.6 + x(-0.2, 0.2), base = step(origin, a, 0.012, 0.06);
+          leaf('lettuce', base, step(base, a, x(0.05, 0.09), x(0.16, 0.24) * (romaine ? 1.4 : 1)), x(0.11, 0.16), -1);
+        }
+        for (let k = first; k < parts.length; k++) parts[k]!.hero = true;
       }
       break;
     }
@@ -287,7 +346,7 @@ export function growPlant(species: Species, seed: number, frozen: boolean, size:
       const a = p.a.clone().lerp(p.b, r(0.38, 0.92));
       const b = step(a, r(0, TAU), p.width * r(0.6, 1.6), -p.width * r(1.3, 3.8));
       parts.push({ kind: 'blade', a, b, width: p.width * r(0.68, 1.27),
-        color: new THREE.Color(0xe7f4ff), blade: BLADES.indexOf('rime'), detail: true, parent: i, roll: r(0, TAU) });
+        color: new THREE.Color(0xe7f4ff), blade: BLADES.indexOf('rime'), detail: true, parent: i, roll: r(0, TAU), hero: p.hero });
     }
   }
   return parts;

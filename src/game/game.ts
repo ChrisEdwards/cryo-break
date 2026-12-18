@@ -74,6 +74,7 @@ export type { Speaker };
 export class Game {
   handGear!: HandGear;
   foliage?: Foliage;
+  private readonly foliageView = new THREE.Vector3();
   private waterEffects?: WaterEffects;
   /** HALCYON sends more: squads earned by running hot, through the level's ports (heat-director.ts) */
   director!: HeatDirector;
@@ -890,7 +891,7 @@ export class Game {
     this.foliage?.update(dt, this.camera.position, [
       { pos: this.player.pos, centerY: PLAYER_CENTER, halfH: T.player.halfHeight, radius: T.player.radius },
       ...this.enemies,
-    ]);
+    ], this.camera.getWorldDirection(this.foliageView));
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.waterEffects?.update(dt, this.player.pos);
