@@ -76,6 +76,9 @@ export class Hud {
   }
   /** condensation on the inside of the visor from your own breath while you talk (0..1) */
   private breathV = 0; private breathT = 0;
+  /** fog over the whole visor, set by the level each frame (0..1): cold glass meeting warm wet air */
+  visorFog(k: number) { this.mist = k; }
+  private mist = 0;
   /** the fog follows the actual loudness of your voice: it blooms on each word and evaporates between them, slowly in
    *  the cold (zone.cold), fast in the warm. Without a recording (the browser's voice) a speech-like rhythm stands in. */
   private breath(g: Game, dt: number) {
@@ -89,10 +92,10 @@ export class Hud {
     const cold = Math.max(0, Math.min(1, g.zone?.cold ?? T.visor.breathColdDefault));
     this.breathV = Math.min(1, this.breathV + level * T.visor.breathBuild * dt);
     this.breathV *= Math.exp(-dt / (T.visor.breathClearWarm + cold * (T.visor.breathClearCold - T.visor.breathClearWarm)));
-    const o = this.breathV * (0.3 + 0.5 * cold);
+    const o = Math.max(this.breathV * (0.3 + 0.5 * cold), this.mist);
     const el = this.el.breath;
     el.style.opacity = o > 0.003 ? o.toFixed(3) : '0';
-    el.style.transform = `scale(${(0.82 + this.breathV * 0.3).toFixed(3)})`;
+    el.style.transform = `scale(${(0.82 + this.breathV * 0.3 + this.mist * 1.3).toFixed(3)})`;
   }
   /**
    * A guided moment on screen: letterbox bars framing the view to 2.39:1 (they slide, never fade: film bars), the
@@ -181,7 +184,7 @@ export class Hud {
     this.stationHeat.reset();
     this.boss('', '', true); this.objective(null); this.inbound(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
     this.traversal.hidden = true;
-    this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
+    this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.mist = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
     $('caption').classList.remove('on');

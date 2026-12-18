@@ -34,6 +34,8 @@ export interface GuideLine {
   text: string;
   /** seconds after the view lands before this line may start (on top of waiting its turn) */
   after?: number;
+  /** seconds of quiet after the line before this one ends */
+  pause?: number;
   /** called as the line starts: a cue timed to the words (the board drops as SPARK says it) */
   onStart?: () => void;
 }

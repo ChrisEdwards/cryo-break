@@ -158,6 +158,8 @@ export abstract class Enemy {
     return false;
   }
   releaseToken() { this.token = false; }
+  /** a quiet beat is starting, and it won't move again until that ends: give up the attack, and let go of the player */
+  standDown() { this.releaseToken(); }
 
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;

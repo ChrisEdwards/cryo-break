@@ -27,6 +27,16 @@ describe('dialogue director', () => {
     expect(cut).toEqual([]);
   });
 
+  it('keeps a pause after the line before it ends, however long that line ran', () => {
+    for (const voice of [2, 6]) {
+      const { d, said, run } = rig(voice);
+      d.say('spark', 'first', { priority: 'story' });
+      d.say('player', 'second', { pause: 1.5 });
+      run(voice + 1.2); expect(said).toEqual(['first']);
+      run(0.6); expect(said).toEqual(['first', 'second']);
+    }
+  });
+
   it('plays lines in order, one at a time', () => {
     const { d, said, run } = rig();
     d.say('spark', 'one'); d.say('spark', 'two');

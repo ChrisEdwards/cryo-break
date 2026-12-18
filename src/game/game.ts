@@ -25,7 +25,7 @@ import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
 import { Titan } from './titan';
-import { LevelBuilder, doorZones, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
+import { LevelBuilder, doorZones, insidePoly, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
@@ -60,6 +60,7 @@ export interface Lamp {
   def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points;
   /** the supply to this fixture, 0..1, on top of its flicker (a brownout, a breaker): 1 normally */
   gain: number;
+  zone?: string;
   /** a fixture hanging free from a mount (a high-bay on its drop rod): the piece that swings, and where it pivots */
   hang?: { pivot: THREE.Object3D; mount: THREE.Vector3; pos0: THREE.Vector3; dir0: THREE.Vector3; beamQ0?: THREE.Quaternion; beamP0?: THREE.Vector3 };
   /** swinging this frame: its shadow is redrawn every frame rather than in turn */
@@ -155,7 +156,7 @@ export class Game {
     eye: () => this.player.eye(),
     view: () => ({ yaw: this.player.yaw, pitch: this.player.pitch }),
     alive: () => !this.player.dead,
-    say: (group, lines) => { for (const l of lines) this.dialogue.say(l.who, l.text, { priority: 'story', group, after: l.after, onStart: l.onStart }); },
+    say: (group, lines) => { for (const l of lines) this.dialogue.say(l.who, l.text, { priority: 'story', group, after: l.after, pause: l.pause, onStart: l.onStart }); },
     pending: (group) => this.dialogue.pending(group),
     cut: (group) => this.dialogue.cut(group),
     cue: (kind) => {
@@ -1061,7 +1062,7 @@ export class Game {
     this.pickups = this.pickups.filter((x) => !x.taken);
     // triggers, zones, lifts, pits, ice
     for (const t of this.level.triggers) if (inBox(p.pos, t.min, t.max)) this.emit(t.id);
-    const z = this.level.zones.find((zz) => inBox(p.pos, zz.min, zz.max, 0.2));
+    const z = this.level.zones.find((zz) => inBox(p.pos, zz.min, zz.max, 0.2) && (!zz.plan || insidePoly(zz.plan, p.pos.x, p.pos.z)));
     this.showZones(z ?? this.zone);
     if (z && z !== this.zone) {
       this.zone = z;
@@ -1110,7 +1111,7 @@ export class Game {
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
     this.updateLightPool(dt, eye);
     // spark companion
-    if (!this.script.placeSpark?.()) {
+    if (!this.script.placeSpark?.(dt)) {
       const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
       const fwd = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
       const st = eye.clone().addScaledVector(right, 1.25).addScaledVector(fwd, 1.5).add(new THREE.Vector3(0, 0.55 + Math.sin(this.time.now * 2) * 0.06, 0));
@@ -1152,7 +1153,7 @@ export class Game {
   private wasHeld = false;
   /** a quiet beat (the level's hostilitiesHeld) starting: robots hold fire, and nothing they already fired may land */
   quietBeat(held: boolean) {
-    if (held && !this.wasHeld) { this.projectiles.clearEnemy(); for (const e of this.enemies) e.releaseToken(); }
+    if (held && !this.wasHeld) { this.projectiles.clearEnemy(); for (const e of this.enemies) if (!e.dead) e.standDown(); }
     this.wasHeld = held;
   }
 
@@ -1213,8 +1214,9 @@ export class Game {
     this.lampTimer -= dt;
     if (this.lampTimer <= 0) {
       this.lampTimer = 0.15;
-      this.assignSlots(this.slots, this.lamps.filter((l) => l.on && !l.def.spot), eye);
-      this.assignSlots(this.spotSlots, this.lamps.filter((l) => l.on && l.def.spot), eye);
+      const lit = this.lamps.filter((l) => l.on && this.lampReaches(l));
+      this.assignSlots(this.slots, lit.filter((l) => !l.def.spot), eye);
+      this.assignSlots(this.spotSlots, lit.filter((l) => l.def.spot), eye);
     }
     const lockPulse = this.flags.has('lockdown_active') ? 0.55 + 0.45 * Math.sin(this.time.now * 6) : 1;
     const drive = (s: Slot, light: THREE.PointLight | THREE.SpotLight) => {
@@ -1240,6 +1242,14 @@ export class Game {
       if (fresh) this.shadowLamp[i] = s.lamp;
       if (l.intensity > 0 && (fresh || i === this.shadowTurn || s.lamp?.moving)) l.shadow.needsUpdate = true;
     });
+  }
+  /** Pooled lights pass through walls. A zone with `ownLight` keeps its light in and its neighbours' out. */
+  private lampReaches(lamp: Lamp) {
+    const { zones } = this.level, here = this.zone;
+    if (!here || !zones.some((z) => z.ownLight)) return true;
+    lamp.zone ??= zoneFor(zones, lamp.pos.x, lamp.pos.y, lamp.pos.z);
+    if (lamp.zone === here.id || !(here.ownLight || zones.find((z) => z.id === lamp.zone)?.ownLight)) return true;
+    return here.sees?.some((s) => s.split('@')[0] === lamp.zone) ?? false;
   }
   private shadowTurn = 0; private shadowLamp: (Lamp | null)[] = [];
   private assignSlots(slots: Slot[], lamps: Lamp[], eye: THREE.Vector3) {

@@ -25,6 +25,8 @@ export interface LineOpts {
   priority?: Priority;
   /** seconds (dialogue clock) before the line may start */
   after?: number;
+  /** seconds of quiet after the line before it ends, however long that line runs (a silence that means something) */
+  pause?: number;
   /** seconds the line may wait once eligible; then it is dropped as stale */
   maxWait?: number;
   /** de-duplication id: the same key is never queued twice at once */
@@ -63,6 +65,8 @@ export class Dialogue {
   pace = 1;
   clock = 0;
   private hold = 0;
+  /** since the last line ended */
+  private quiet = Infinity;
   private spoken = new Map<string, { n: number; at: number }>();
   constructor(private sink: DialogueSink) {}
 
@@ -133,11 +137,12 @@ export class Dialogue {
       }
     }
     if (this.current) return;
+    this.quiet += dt;
     if (this.hold > 0) { this.hold -= dt; return; }
 
     // 3. start the most important eligible line (FIFO within a rank)
     const n = this.next();
-    if (!n) return;
+    if (!n || this.quiet < (n.opts.pause ?? 0)) return;
     this.queue.splice(this.queue.indexOf(n), 1);
     this.current = n; n.t = 0;
     if (n.opts.key) { const s = this.spoken.get(n.opts.key); this.spoken.set(n.opts.key, { n: (s?.n ?? 0) + 1, at: this.clock }); }
@@ -150,5 +155,5 @@ export class Dialogue {
     for (const l of this.queue) if (l.due <= this.clock && (!best || l.rank > best.rank)) best = l;
     return best;
   }
-  private finish(cut: boolean) { const c = this.current!; this.current = null; this.sink.end(c, cut); }
+  private finish(cut: boolean) { const c = this.current!; this.current = null; this.quiet = 0; this.sink.end(c, cut); }
 }

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { Crawler } from '../src/game/crawler';
 import { Game } from '../src/game/game';
 
 // Quiet beats (the level's hostilitiesHeld): docs/building-blocks.md, Heat squads: all three paths. The Director holding dispatch
@@ -31,12 +32,22 @@ describe('quiet beats', () => {
     let cleared = 0, released = 0;
     const g = Object.assign(Object.create(Game.prototype), {
       projectiles: { clearEnemy: () => { cleared++; } },
-      enemies: [{ releaseToken: () => { released++; } }, { releaseToken: () => { released++; } }],
+      enemies: [{ standDown: () => { released++; } }, { standDown: () => { released++; } }, { dead: true }],
     }) as Game;
     g.quietBeat(false); expect(cleared).toBe(0);
     g.quietBeat(true); g.quietBeat(true); g.quietBeat(true);
     expect(cleared).toBe(1); expect(released).toBe(2);
     g.quietBeat(false); g.quietBeat(true);
     expect(cleared).toBe(2);
+  });
+
+  // A robot doesn't move during a quiet beat. One left on the visor would hold the player where they stood for good.
+  it('make a crawler on the visor let go', () => {
+    let off = 0;
+    const crawler = Object.assign(Object.create(Crawler.prototype), { dead: false, token: true, unlatch: () => { off++; } }) as Crawler;
+    const g = Object.assign(Object.create(Game.prototype), { projectiles: { clearEnemy() {} }, enemies: [crawler] }) as Game;
+    g.quietBeat(true);
+    expect(off).toBe(1);
+    expect(crawler.token).toBe(false);
   });
 });

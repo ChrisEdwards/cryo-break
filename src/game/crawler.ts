@@ -157,6 +157,7 @@ export class Crawler extends Enemy {
       case 'recover': this.move(new THREE.Vector3(0, -6 * dt, 0)); this.gait(dt, 0, 0.3); if (this.mt > 0.5) this.mode = 'skitter'; break;
     }
   }
+  standDown() { super.standDown(); this.unlatch(); }
   private latch() {
     this.mode = 'latched'; this.mt = 0; this.vel.set(0, 0, 0);
     audio.play('bulwark_slam', { pos: this.chest, pitch: 2.4, volume: 0.7 }); this.g.fx.addTrauma(0.3);

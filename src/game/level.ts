@@ -26,7 +26,11 @@ export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 /** quiet: no name banner when you first walk in (the opening room) */
 /** sees: the other zones visible from this one (through openings; 'D@dDG': only while door dDG is open). When a level's zones list them, its static geometry is
  *  merged per zone and only the zones in view are drawn (a hand-written potentially-visible set) */
-export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; /** 0..1 how cold the air is: your breath fogs the visor and lingers (default: tuning visor.breathColdDefault) */ cold?: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number; sees?: string[] }
+export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; /** 0..1 how cold the air is: your breath fogs the visor and lingers (default: tuning visor.breathColdDefault) */ cold?: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number; sees?: string[];
+  /** the room's outline, where its box would also cover a neighbour: only points inside it count as this zone */
+  plan?: [number, number][];
+  /** its walls stop light: its lamps shine only in zones that see it, and only lamps from zones it sees shine inside */
+  ownLight?: boolean }
 export type Card = 'cyan' | 'amber';
 export interface DoorDef {
   id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean;
@@ -895,6 +899,7 @@ export function doorZones(zones: Zone[], door: DoorDef) {
 export function zoneFor(zones: Zone[], x: number, y: number, z: number): string {
   let best = '', bd = 16;
   for (const zz of zones) {
+    if (zz.plan && !insidePoly(zz.plan, x, z)) continue;
     const dx = Math.max(zz.min[0] - x, 0, x - zz.max[0]), dy = Math.max(zz.min[1] - y, 0, y - zz.max[1]), dz = Math.max(zz.min[2] - z, 0, z - zz.max[2]);
     const d = Math.hypot(dx, dy, dz);
     if (d <= 0.5) return zz.id;

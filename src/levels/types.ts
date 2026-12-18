@@ -86,7 +86,7 @@ export interface LevelScript {
   /** after the player's camera is placed each frame: carry it with something that moves (a pod swinging upright) */
   camera?(cam: THREE.PerspectiveCamera): void;
   /** place SPARK for a story beat. Return true to suspend his normal following behavior. */
-  placeSpark?(): boolean;
+  placeSpark?(dt: number): boolean;
   /** may this fracturable take damage right now? (default yes; a pane the story holds shut says no) */
   fractAllowed?(id: string): boolean;
   /** A player projectile's unobstructed travel, up to and including its first impact. */
