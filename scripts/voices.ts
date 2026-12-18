@@ -62,6 +62,8 @@ const DIRECTION: Record<string, string> = {
   "There's the supply valve. Middle of the ice.": '[quick, matter-of-fact]',
   "That's not water. Something's in the pipes.": '[listens, then a low warning]',
   'One down. Coil vault next.': '[brisk, quietly relieved]',
+  'One down. Pump hall next.': '[brisk, quietly relieved]',
+  "There's the drain valve. Up on the landing.": '[quick, matter-of-fact]',
   "That's both. Back to the tower hall.": '[brief relief, then purposeful]',
   'Brine pipe, right above them. Hit the joint.': '[quick, precise warning]',
   'Fourteen seventy-two.': '[quiet, reading the count]',
@@ -124,6 +126,7 @@ const IN_GAME: Record<Who, string> = {
 };
 /** subtitle text -> what the voice should actually say */
 const SPOKEN: [RegExp, string][] = [
+  [/^One down\. Pump hall next\.$/, 'One down. Pump haul next.'],
   [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
   [/\bWASD\b/g, 'W-A-S-D'],
   [/\bSHIFT\b/g, 'Shift'],

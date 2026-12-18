@@ -2,6 +2,7 @@
 const { GALLERY_DOOR, GALLERY_OPEN, LOWER_CHECKPOINT, PUMP_ICE, PUMP_FLOOR, SHELF_FLOOR, VALVE } =
   await import('/src/levels/hydroponics/pump-layout.ts');
 const { DRAIN_OPEN, SUPPLY_SHUT, PUMP_FIGHT_CLEAR } = await import('/src/levels/hydroponics/ring-valves.ts');
+const { COIL_FIGHT_CLEAR } = await import('/src/levels/hydroponics/coil-layout.ts');
 
 const player = g.player;
 const requireThat = (value, message) => { if (!value) throw new Error(message); };
@@ -28,7 +29,7 @@ const door = g.doors.find((d) => d.def.id === GALLERY_DOOR);
 p.pose([143.5, SHELF_FLOOR - 0.008, -46], [150, SHELF_FLOOR + 1.5, -46]);
 requireThat(g.flags.has(GALLERY_OPEN) && door.open > 0.99, 'The gallery bulkhead should open onto the connected passage');
 
-g.emit(DRAIN_OPEN);
+g.flags.add(DRAIN_OPEN).add(COIL_FIGHT_CLEAR); // Arriving with the Coil Vault already complete.
 walkTo(LOWER_CHECKPOINT, [155.5, SHELF_FLOOR, -47], [157.7, SHELF_FLOOR, -50]);
 requireThat(g.checkpoint.pos.distanceTo(new V(...LOWER_CHECKPOINT)) < 0.1, 'Reverse arrival did not set the shelf checkpoint');
 aim(165.7, PUMP_FLOOR - 0.07, -55.6);
@@ -59,6 +60,12 @@ requireThat(deck > 2, 'Crawlers could not reach the upper landing: ' + JSON.stri
 // Robots that took the shelf must leave it to answer a player on the island. Clear them with live weapon input.
 p.pose([171, PUMP_FLOOR, -63.5], [170, PUMP_FLOOR + 0.2, -71]);
 const before = g.stats.kills;
+const cues = [];
+const logLine = g.hud.logLine;
+g.hud.logLine = function (who, text) {
+  if (text === "That's both. Back to the tower hall.") cues.push(crawlers().length);
+  logLine.call(this, who, text);
+};
 for (let i = 0; i < 1500 && crawlers().length; i++) {
   const eye = player.eye();
   const target = crawlers().filter((e) => g.physics.los(eye, e.chest))
@@ -66,9 +73,10 @@ for (let i = 0; i < 1500 && crawlers().length; i++) {
   if (target) aim(...target.chest.toArray());
   p.step(1 / 60, { fire: Boolean(target) });
 }
-p.step(1);
+p.step(4);
 const weaponKills = g.stats.kills - before;
 requireThat(weaponKills === 9, 'The fight could not clear from the island: ' + JSON.stringify(positions()));
 requireThat(g.flags.has(PUMP_FIGHT_CLEAR) && g.objectiveText() === 'Return to the Tower Hall.',
   'Drain-first completion did not set the return objective');
+requireThat(cues.length === 1 && cues[0] === 0, 'The drain-first return line must play once after the last Pump Hall crawler');
 return { shelf, deck, weaponKills };

@@ -93,7 +93,6 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
       }
       if (!g.player.dead && pipesReleased === PIPE_MOUTHS.length && !g.flags.has(PUMP_FIGHT_CLEAR) && roster.every(({ unit }) => unit.dead)) {
         g.emit(PUMP_FIGHT_CLEAR);
-        dialogue.pumpClear(ringValves(g.flags).bothTurned);
       }
     },
     onEmit(id: string) {
@@ -113,6 +112,10 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
       for (let i = 1; i < PIPE_MOUTHS.length; i++) g.after(T.pumpHall.iceBreak + i * T.pumpHall.pipeSpacing, () => releasePipe(i));
     },
     fractAllowed(id: string) { return id !== PUMP_ICE || breaking; },
+    quiet() {
+      return !inRoom || g.flags.has(PUMP_FIGHT_CLEAR)
+        || (!ringValves(g.flags).supplyShut && (!rimReleased || roster.every(({ unit }) => unit.dead)));
+    },
     onRespawn() {
       const p = g.player.pos;
       for (const { unit, recover } of roster) {

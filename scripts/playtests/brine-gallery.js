@@ -4,6 +4,7 @@ const {
   GALLERY_FIGHT_CLEAR, GALLERY_SCREENS, JOINT, PUMP_GALLERY_CHECKPOINT, galleryFeet,
 } = await import('/src/levels/hydroponics/gallery-layout.ts');
 const { GALLERY_DOOR, GALLERY_OPEN, LOWER_CHECKPOINT } = await import('/src/levels/hydroponics/pump-layout.ts');
+const { COIL_LOW_CHECKPOINT } = await import('/src/levels/hydroponics/coil-layout.ts');
 
 function check(value, message) {
   if (!value) throw new Error(message);
@@ -32,7 +33,7 @@ for (const [fromCoil, doubleBack] of [[false, false], [true, false], [false, tru
   const pumpDoor = game.doors.find(({ def }) => def.id === GALLERY_DOOR);
   const entry = fromCoil ? coilPassage : pumpPassage;
   const approach = fromCoil ? westBay : eastBay;
-  const start = fromCoil ? COIL_GALLERY_CHECKPOINT : LOWER_CHECKPOINT;
+  const start = fromCoil ? COIL_LOW_CHECKPOINT : LOWER_CHECKPOINT;
   const clear = () => game.flags.has(GALLERY_FIGHT_CLEAR);
 
   function aim([x, y, z]) {
@@ -60,9 +61,8 @@ for (const [fromCoil, doubleBack] of [[false, false], [true, false], [false, tru
   player.god = true;
   p.pose(start, approach);
   if (fromCoil) {
-    aim(COIL_ENTRY);
-    p.step(0.55, { keys: ['KeyW'] });
-    check(coilDoor.open === 0 && player.pos.x > COIL_ENTRY[0], 'The Coil Vault door did not stay sealed');
+    check(coilDoor.open > 0.99, 'The Coil Vault door did not open onto the real vault');
+    walk([COIL_ENTRY]);
   } else check(pumpDoor.open > 0.99 && game.flags.has(GALLERY_OPEN), 'The Pump Hall door did not open');
   walk([...entry.map(([x, z]) => galleryFeet(x, z)), approach]);
   const checkpoint = new V(...(fromCoil ? COIL_GALLERY_CHECKPOINT : PUMP_GALLERY_CHECKPOINT));

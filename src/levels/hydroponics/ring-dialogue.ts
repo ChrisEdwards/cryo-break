@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
+import { COIL_FIGHT_CLEAR } from './coil-layout';
 import { PIPE_X, PIPE_Z } from './tower-drum';
 import { TENDING_DECK } from './tower-layout';
+import { PUMP_FIGHT_CLEAR, ringValves } from './ring-valves';
 
 const gardenLines = [
   { who: 'spark', text: "That pipe goes straight up to the Foundry. It's our way out." },
@@ -41,9 +43,32 @@ export function gardenBriefing(g: Game) {
     pumpRattle() {
       g.say('spark', "That's not water. Something's in the pipes.", { priority: 'story' });
     },
-    pumpClear(bothTurned: boolean) {
-      if (bothTurned) g.say('spark', "That's both. Back to the tower hall.", { priority: 'story' });
-      else g.say('spark', 'One down. Coil vault next.', { priority: 'story' });
-    },
+  };
+}
+
+const FIRST_VALVE_HEARD = 'hydroponics:first-valve-heard';
+const BOTH_VALVES_HEARD = 'hydroponics:both-valves-heard';
+
+export function valveAnnouncements(g: Game, quiet: () => boolean) {
+  const canSpeak = () => !g.player.dead && !g.guide.frame.owns && quiet();
+  return () => {
+    if (!canSpeak() || g.flags.has(BOTH_VALVES_HEARD)) return;
+    const { supplyShut, drainOpen, bothTurned } = ringValves(g.flags);
+    const supplyDone = supplyShut && g.flags.has(PUMP_FIGHT_CLEAR);
+    const drainDone = drainOpen && g.flags.has(COIL_FIGHT_CLEAR);
+    if (bothTurned) {
+      if (supplyDone && drainDone) g.say('spark', "That's both. Back to the tower hall.", {
+        priority: 'story', valid: canSpeak, key: BOTH_VALVES_HEARD,
+        onStart: () => g.emit(BOTH_VALVES_HEARD),
+      });
+    } else if (!g.flags.has(FIRST_VALVE_HEARD) && (supplyDone || drainDone)) {
+      const opts = {
+        priority: 'story' as const, key: FIRST_VALVE_HEARD,
+        valid: () => canSpeak() && !ringValves(g.flags).bothTurned,
+        onStart: () => g.emit(FIRST_VALVE_HEARD),
+      };
+      if (supplyDone) g.say('spark', 'One down. Coil vault next.', opts);
+      else g.say('spark', 'One down. Pump hall next.', opts);
+    }
   };
 }

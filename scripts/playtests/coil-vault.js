@@ -1,0 +1,181 @@
+// npm run playtest -- hydroponics --hud --run scripts/playtests/coil-vault.js
+const {
+  COIL_CLIMB, COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_TOP, COIL_VAULT,
+  DRAIN_APPROACH, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, JACKET_SILL, PIT_HANGER, RACKS, VALVE_LANDING,
+} = await import('/src/levels/hydroponics/coil-layout.ts');
+const {
+  BAY_CRAWLERS, COIL_ENTRY, COIL_GALLERY_CHECKPOINT, COIL_SILL, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
+} = await import('/src/levels/hydroponics/gallery-layout.ts');
+const { DRAIN_OPEN, PUMP_FIGHT_CLEAR, SUPPLY_SHUT } = await import('/src/levels/hydroponics/ring-valves.ts');
+
+const check = (ok, message) => { if (!ok) throw new Error(message); };
+const lines = {
+  entry: "There's the drain valve. Up on the landing.",
+  supplyNext: 'One down. Pump hall next.',
+  drainNext: 'One down. Coil vault next.',
+  both: "That's both. Back to the tower hall.",
+};
+const results = [];
+for (const fromHigh of [false, true]) {
+  if (fromHigh) check(await c.load('hydroponics'), 'Could not reload Hydroponics');
+  const game = c.game, player = game.player;
+  const log = [];
+  const logLine = game.hud.logLine;
+  game.hud.logLine = function (who, text) {
+    if (Object.values(lines).includes(text)) log.push(text);
+    logLine.call(this, who, text);
+  };
+  player.god = true;
+  const roster = RACKS.map(({ hanger: [x, z] }) => game.enemies.find(({ home }) => home.x === x && home.z === z));
+  const pitCrawler = roster[PIT_HANGER];
+  const live = () => roster.filter((unit) => !unit.dead);
+  let peakDraws = 0, peakTriangles = 0;
+  function sampleRender() {
+    p.render();
+    const { calls, triangles } = c.render();
+    peakDraws = Math.max(peakDraws, calls);
+    peakTriangles = Math.max(peakTriangles, triangles);
+  }
+  const positions = () => JSON.stringify(live().map((unit) => ({
+    pos: unit.pos.toArray(), mode: unit.mode, to: unit.chasePoint(unit.pos)?.toArray(),
+  })));
+  const checkpoint = new V(...(fromHigh ? COIL_HIGH_CHECKPOINT : COIL_LOW_CHECKPOINT));
+  const sealed = game.doors.find(({ def }) => def.id === JACKET_SILL);
+  const galleryDoor = game.doors.find(({ def }) => def.id === COIL_SILL);
+
+  function aim([x, y, z]) {
+    const eye = player.eye();
+    player.yaw = Math.atan2(eye.x - x, eye.z - z);
+    player.pitch = Math.atan2(y - eye.y, Math.hypot(eye.x - x, eye.z - z));
+  }
+  function walk(points) {
+    for (const [x, y, z] of points) {
+      const arrived = () => Math.hypot(player.pos.x - x, player.pos.z - z) < 0.47 && Math.abs(player.pos.y - y) < 0.58;
+      for (let i = 0; i < 450 && !arrived(); i++) {
+        aim([x, player.eye().y, z]);
+        p.step(1 / 60, { keys: ['KeyW'] });
+      }
+      check(arrived(), `Could not walk to ${[x, y, z]} from ${player.pos.toArray()}`);
+    }
+    p.step(0.12);
+  }
+  function shootVisible(seconds) {
+    for (let i = 0; i < seconds * 60 && live().length; i++) {
+      const eye = player.eye();
+      const target = live().filter((e) => game.physics.los(eye, e.chest))
+        .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye))[0];
+      if (target) aim(target.chest.toArray());
+      p.step(1 / 60, { fire: Boolean(target) });
+    }
+  }
+
+  check(roster.every((unit) => unit?.suspended), 'Three crawlers must cling in the vault from the start');
+  if (!fromHigh) {
+    game.flags.add(SUPPLY_SHUT);
+    game.flags.add(PUMP_FIGHT_CLEAR);
+    for (const robot of game.enemies) {
+      if (BAY_CRAWLERS.some((home) => robot.home.distanceTo(new V(...home)) < 0.14)) game.removeEnemy(robot);
+    }
+    game.emit(GALLERY_COUNT_SEEN);
+    game.emit(GALLERY_FIGHT_CLEAR);
+    p.step(4);
+    p.pose(COIL_GALLERY_CHECKPOINT, COIL_ENTRY);
+    check(galleryDoor.open > 0.99, 'The gallery-to-vault door stayed shut');
+    walk([COIL_ENTRY, COIL_LOW_CHECKPOINT]);
+  } else {
+    // The future Jacket Lane joins immediately behind this seal. Start on its vault side for the reverse arrival.
+    p.pose(COIL_HIGH_CHECKPOINT, DRAIN_WHEEL);
+    check(sealed.open === 0, 'The upper bulkhead opened before the Jacket Lane exists');
+    aim([67.5, player.eye().y, -36]);
+    p.step(0.4, { keys: ['KeyW'] });
+    check(player.pos.z > -35 && sealed.open === 0, 'Walked through the sealed Jacket Lane bulkhead');
+    aim(DRAIN_WHEEL);
+  }
+
+  check(game.zone?.id === COIL_VAULT && game.checkpoint.pos.distanceTo(checkpoint) < 0.1, 'Wrong vault checkpoint');
+  p.step(3.1);
+  check(roster.every((unit) => unit.suspended && unit.root.position.y > VALVE_LANDING), 'The entry brief lost the hanging reveal');
+  check(log.includes(lines.entry), 'No drain entry line');
+  aim(fromHigh ? [68.5, 18.1, -19] : [68.5, 17.6, -17.5]);
+  p.step();
+  sampleRender();
+  await shot(fromHigh ? 'coil-live-high-entry' : 'coil-live-low-entry');
+
+  const dropView = [64, VALVE_LANDING, -20.9];
+  const climb = fromHigh ? COIL_CLIMB.slice(10).reverse() : COIL_CLIMB.slice(0, 11);
+  walk([...climb, dropView]);
+  check(pitCrawler.suspended, 'The pit crawler dropped before a player could reach it');
+  const coolant = game.canisters.find(({ pos }) => pos.distanceTo(new V(...DROP_COOLANT).add(new V(0, 0.6, 0))) < 0.1);
+  for (let i = 0; i < 66 && !coolant.dead; i++) {
+    aim(coolant.pos.toArray());
+    p.step(1 / 60, { fire: true });
+  }
+  check(coolant.dead && pitCrawler.frozen > 0 && !pitCrawler.suspended && !pitCrawler.dead,
+    'Shooting the coolant did not freeze and drop the hanging crawler');
+  p.step(0.72);
+  aim(pitCrawler.chest.toArray());
+  p.step();
+  sampleRender();
+  await shot(fromHigh ? 'coil-frozen-drop-high' : 'coil-frozen-drop-low');
+  p.step(0.93);
+  check(pitCrawler.pos.y < COIL_PIT + 0.2, `The frozen crawler did not reach the sump floor: ${pitCrawler.pos.toArray()}`);
+
+  if (!fromHigh) {
+    // Drop alongside the crawler, then take the low recovery ramp out on foot.
+    walk([[59.4, VALVE_LANDING, -21.1], [59.4, COIL_PIT, -18.9]]);
+    walk([[59.4, COIL_PIT, -16.3], EAST_RECOVERY.low, EAST_RECOVERY.high, COIL_LOW_CHECKPOINT]);
+    check(player.pos.y > COIL_PIT + 3.8, 'The player could not walk out of the sump');
+    // Make the thawed crawler come all the way back onto the entrance deck.
+    for (let i = 0; i < 28 && pitCrawler.pos.y < COIL_LOW_CHECKPOINT[1] - 0.1; i++) p.step(1);
+    check(pitCrawler.pos.y >= COIL_LOW_CHECKPOINT[1] - 0.1, `The thawed crawler stayed in the sump: ${positions()}`);
+    walk(COIL_CLIMB.slice(1, 12));
+  }
+  walk([DRAIN_APPROACH]);
+  aim([DRAIN_WHEEL[0], DRAIN_WHEEL[1] + 0.08, DRAIN_WHEEL[2] - 0.24]);
+  p.step(0.9, { keys: ['KeyE'] });
+  check(!game.flags.has(DRAIN_OPEN), 'The drain latched before a full hold');
+  p.step(0.6, { keys: ['KeyE'] });
+  check(game.flags.has(DRAIN_OPEN), 'A full hold did not latch the drain');
+  p.step(1.35);
+  check(!game.flags.has(COIL_FIGHT_CLEAR) && !log.includes(lines.both) && !log.includes(lines.supplyNext),
+    'SPARK advanced the objective over the fight');
+  const water = () => game.level.sounds.filter(({ kind, pos }) => kind === 'trickle' && Math.abs(pos[0] - DRAIN_WHEEL[0]) < 0.01);
+  check(water().length === 1, 'The valve did not start a single positional runoff emitter');
+
+  p.step(1 / 60, { keys: ['Digit2'] });
+  // Fight at the landing and along the catwalk. Retreats and changes of height expose different firing angles.
+  shootVisible(2);
+  for (const point of COIL_CLIMB.slice(2, 12).reverse()) {
+    if (live().length === 0) break;
+    walk([point]);
+    shootVisible(2);
+  }
+  if (live().length) {
+    walk(COIL_CLIMB.slice(0, 5));
+    shootVisible(7);
+  }
+  check(live().length === 0, `Could not finish the vault fight: ${positions()}`);
+  p.step(4);
+  const expected = (fromHigh ? [lines.entry, lines.supplyNext] : [lines.drainNext, lines.entry, lines.both]);
+  check(JSON.stringify(log) === JSON.stringify(expected), `Valve lines had the wrong timing or order: ${JSON.stringify(log)}`);
+
+  game.playerDied();
+  p.step(3.25);
+  check(!player.dead && player.pos.distanceTo(checkpoint) < 0.2, 'Death did not restore the vault arrival checkpoint');
+  game.restartCheckpoint();
+  p.step(3.5);
+  check(game.flags.has(DRAIN_OPEN) && game.flags.has(COIL_FIGHT_CLEAR) && water().length === 1 && live().length === 0
+    && log.length === expected.length && sealed.open === 0 && galleryDoor.open > 0.99,
+  'Restart Checkpoint lost vault progress, replayed a line or changed either bulkhead');
+
+  if (fromHigh) {
+    walk([...COIL_CLIMB.slice(0, -1).reverse(), COIL_ENTRY, COIL_GALLERY_CHECKPOINT]);
+    check(game.checkpoint.pos.distanceTo(new V(...COIL_GALLERY_CHECKPOINT)) < 0.1, 'The vault return did not set the Coil-side gallery checkpoint');
+  } else {
+    walk(COIL_CLIMB.slice(1));
+    check(sealed.open === 0 && COIL_TOP - player.pos.y < 0.2, 'Could not reach the upper seal from below');
+  }
+  game.hud.logLine = logLine;
+  results.push({ enteredFrom: fromHigh ? 'Jacket landing' : 'Brine Gallery', kills: roster.length, lines: log, peakDraws, peakTriangles });
+}
+return results;

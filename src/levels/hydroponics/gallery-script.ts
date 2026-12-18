@@ -154,7 +154,7 @@ export function galleryBeats(g: Game) {
       if (!g.flags.has(GALLERY_COUNT_SEEN)) return 'Follow the passage past the dosing bay.';
       const valves = ringValves(g.flags);
       if (valves.bothTurned) return 'Return to the Tower Hall.';
-      return valves.supplyShut ? 'The Coil Vault bulkhead is sealed.' : 'Follow the gallery to the supply valve in the Pump Hall.';
+      return valves.supplyShut ? 'Follow the gallery to the drain valve in the Coil Vault.' : 'Follow the gallery to the supply valve in the Pump Hall.';
     },
   };
 }

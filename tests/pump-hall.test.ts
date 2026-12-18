@@ -10,7 +10,7 @@ function encounter() {
   const flags = new Set<string>();
   const player = { pos: new Vector3(...UPPER_CHECKPOINT) };
   const checkpoint = { pos: player.pos.clone(), yaw: Math.PI };
-  const dialogue = { atGarden: vi.fn(), atExit: vi.fn(), pumpEntry: vi.fn(), pumpRattle: vi.fn(), pumpClear: vi.fn() };
+  const dialogue = { atGarden: vi.fn(), atExit: vi.fn(), pumpEntry: vi.fn(), pumpRattle: vi.fn() };
   const timers: { delay: number; run: () => void }[] = [];
   const robots: { dead: boolean; hold: boolean; pos: Vector3; alert: () => void; warp: (pos: Vector3) => void }[] = [];
   const spawnEnemy = vi.fn((_kind: string, pos: Vector3) => {
@@ -51,7 +51,7 @@ describe('Pump Hall progression', () => {
     expect(dialogue.pumpEntry).toHaveBeenCalledOnce();
   });
 
-  it.each([false, true])('latches once, preserves the stages on respawn and calls the right next objective (drain first: %s)', (drainFirst) => {
+  it.each([false, true])('latches once and preserves the stages on respawn (drain first: %s)', (drainFirst) => {
     const { g, pump, dialogue, ice, robots, timers, spawnEnemy } = encounter();
     if (drainFirst) g.emit(DRAIN_OPEN);
     g.zone.id = PUMP_HALL;
@@ -86,8 +86,8 @@ describe('Pump Hall progression', () => {
     robots.forEach((unit) => { unit.dead = true; });
     pump.update();
     pump.update();
-    expect(dialogue.pumpClear).toHaveBeenCalledExactlyOnceWith(drainFirst);
     expect(g.flags.has(PUMP_FIGHT_CLEAR)).toBe(true);
+    expect(pump.quiet()).toBe(true);
 
     if (!drainFirst) g.emit(DRAIN_OPEN);
     pump.onRespawn();

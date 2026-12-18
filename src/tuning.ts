@@ -64,6 +64,16 @@ export const T = {
     recoveryRadius: 9,
     countLinger: 0.55,
   },
+  coilVault: {
+    navRefresh: 0.15,
+    entryGrace: 3.25,
+    dropSpacing: 1.1,
+    hangWakeRange: 4.1,
+    hangWakeTime: 5,
+    drainOnset: 0.3,
+    drainLead: 1.2,
+    recoveryRadius: 9,
+  },
   combat: {
     hitstopKill: 0.035,
     hitstopCryo: 0.07,

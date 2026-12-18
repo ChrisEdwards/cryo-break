@@ -23,7 +23,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 
 - [x] **1. Header stair and Pump Hall.** The checkerboard kit; the Tower Hall's garden door talk and its east door; the supply valve; the valve state the later units share.
 - [x] **2. Brine Gallery.** The frost curtain and the 1,472 moment, from either end.
-- [ ] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
+- [x] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
 - [ ] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
 - [ ] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
 - [ ] **6. The Heart.** The terraces, the dock and the confession.
@@ -67,5 +67,17 @@ Pump shelf → low sill → bend → screen →╭── dry bypass ──╮→
 ```
 
 - **Brine Gallery, choke point then quiet (1).** The gallery follows the drum at −3 m. A shallow dosing trench opens halfway around the bend, with two ramps back to the dry deck. The joint is visible above the crawlers from both approaches. Either passage can stage the count after the fight.
-- **Coil connection.** Join `COIL_ENTRY` from `gallery-layout.ts` at x82, z−17 and −3 m. The sill faces west, with a 4.8 m opening and a 2.8 m high shutter. The shutter opens on `COIL_OPEN`. Add the Coil Vault to the gallery's visible zones when it exists.
+- **Coil connection.** `COIL_ENTRY` in `gallery-layout.ts` is x82, z−17 at −3 m. The west-facing shutter is 4.8 m wide and 2.8 m high. Unit 3 opens it on `COIL_OPEN`.
 - **Progress.** `GALLERY_FIGHT_CLEAR` waits for both crawlers. `GALLERY_COUNT_SEEN` is set when the scene finishes or is skipped. A checkpoint restore preserves the broken joint and fight results and lets an interrupted count play on the next approach.
+
+### Unit 3
+
+```text
+Gallery → east ledge (−3) → south ramp (0) → west ramp → drain valve (+2) → north ramp → Jacket sill (+5)
+              ↖                        ↗
+                       sump (−7)
+```
+
+- **Coil Vault, climb (2).** The drain is on the pit edge of the middle landing, visible from both approaches. Three crawlers start under the coil racks. The coolant on the landing drops the middle crawler into the sump, which has two walkable ways out.
+- **Jacket connection.** Join `JACKET_ENTRY` from `coil-layout.ts` at x67.5, z−35 at +5 m (world y19.8). The north-facing shutter is 4.8 m wide and 3 m high. Open it with `JACKET_OPEN` and link visibility both ways. The room selects the high checkpoint when entered at that sill.
+- **Progress.** `DRAIN_OPEN` starts one positioned runoff emitter at the wheel. `COIL_FIGHT_CLEAR` waits for all three crawlers. The ring announces each milestone once, after the associated fights, and leaves the gallery count passage quiet. Unit 5 can use `ringValves()`, `PUMP_FIGHT_CLEAR` and `COIL_FIGHT_CLEAR` to start the return.

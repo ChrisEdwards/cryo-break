@@ -6,6 +6,7 @@ import {
   PUMP_GALLERY_CHECKPOINT, TRENCH, TRENCH_CENTER, TRENCH_FLOOR,
 } from './gallery-layout';
 import { GALLERY_DOOR, PUMP_HALL } from './pump-layout';
+import { COIL_VAULT } from './coil-layout';
 
 const COOL = 0xb4e6f5;
 const WARM = 0xffdfb3;
@@ -55,7 +56,7 @@ export function buildBrineGallery(b: LevelBuilder) {
   const [coilX, , coilZ] = COIL_ENTRY;
   b.data.zones.push({
     id: GALLERY, name: 'BRINE GALLERY', min: [coilX - 0.2, TRENCH_FLOOR - 0.3, -49], max: [146.35, GALLERY_ROOF + 0.25, -8.3],
-    checkpoint: PUMP_GALLERY_CHECKPOINT, yaw: Math.PI / 2, sees: [`${PUMP_HALL}@${GALLERY_DOOR}`],
+    checkpoint: PUMP_GALLERY_CHECKPOINT, yaw: Math.PI / 2, sees: [`${PUMP_HALL}@${GALLERY_DOOR}`, `${COIL_VAULT}@${COIL_SILL}`],
     reverb: 'corridor', fog: 0x3a5159, fogDensity: 0.022, exposure: 1.11, amb: 1.28,
     sky: 0xd1ecf4, ground: 0x899199, cold: 0.96,
   });

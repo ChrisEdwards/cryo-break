@@ -13,10 +13,12 @@ import { TENDING_DECK, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
 import { quarantineBeats } from './quarantine-script';
 import { HEADER, HEADER_Z, PUMP_HALL, TOWER_FIRST_CLEAR } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
-import { gardenBriefing } from './ring-dialogue';
+import { gardenBriefing, valveAnnouncements } from './ring-dialogue';
 import { ringValves } from './ring-valves';
 import { GALLERY } from './gallery-layout';
 import { galleryBeats } from './gallery-script';
+import { COIL_VAULT } from './coil-layout';
+import { coilBeats } from './coil-script';
 
 const UNLATCH_AT = 0.8;
 const SWING_TIME = 0.7;
@@ -29,7 +31,9 @@ export function hydroponicsScript(g: Game): LevelScript {
   let nursery: ReturnType<typeof nurseryBeats>;
   let pump: ReturnType<typeof pumpHallBeats>;
   let gallery: ReturnType<typeof galleryBeats>;
+  let coil: ReturnType<typeof coilBeats>;
   const briefing = gardenBriefing(g);
+  const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet());
   let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
@@ -64,6 +68,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       tower = towerHallBeats(g);
       pump = pumpHallBeats(g, briefing);
       gallery = galleryBeats(g);
+      coil = coilBeats(g);
     },
     start() {
       g.spark.position.copy(atLatch());
@@ -96,6 +101,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       tower.update(dt);
       pump.update();
       gallery.update(dt);
+      coil.update();
+      announceValves();
 
       const p = g.player.pos;
       if (!g.player.dead && !tower.isReturn() && g.flags.has(TOWER_FIRST_CLEAR)) {
@@ -119,14 +126,15 @@ export function hydroponicsScript(g: Game): LevelScript {
       g.spark.lookAt(sparkAim);
       workLight.pos.copy(g.spark.position);
     },
-    onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id); },
+    onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id); },
     fractAllowed(id) { return pump.fractAllowed(id); },
-    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY].includes(zone.id) ? 'cold' : 'cryobay'; },
+    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT].includes(zone.id) ? 'cold' : 'cryobay'; },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();
       pump.onRespawn();
       gallery.onRespawn();
+      coil.onRespawn();
     },
     onWeapon(id) {
       if (id === 'scatter') quarantine.onScatter();
@@ -147,6 +155,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       }
       if (g.zone?.id === PUMP_HALL || g.zone?.id === HEADER) return pump.objective();
       if (g.zone?.id === GALLERY) return gallery.objective();
+      if (g.zone?.id === COIL_VAULT) return coil.objective();
       if (g.zone?.id === NURSERY) return nursery.objective();
       if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
       if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';

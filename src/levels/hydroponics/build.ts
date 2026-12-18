@@ -8,6 +8,7 @@ import { buildNursery } from './nursery';
 import { buildQuarantine } from './quarantine';
 import { buildPumpHall } from './pump-hall';
 import { buildBrineGallery } from './brine-gallery';
+import { buildCoilVault } from './coil-vault';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -107,4 +108,5 @@ export function buildHydroponics(b: LevelBuilder) {
   buildTowerHall(b);
   buildPumpHall(b);
   buildBrineGallery(b);
+  buildCoilVault(b);
 }

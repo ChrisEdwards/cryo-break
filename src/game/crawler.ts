@@ -35,7 +35,10 @@ export class Crawler extends Enemy {
     this.stuck = 0; this.root.rotation.x = 0; this.releaseToken();
   }
   applyFrost(amount: number) { super.applyFrost(amount * 1.6); }
-  onFreeze() { this.mode = 'skitter'; this.rig.magMat.emissiveIntensity = 0; this.unlatch(); }
+  onFreeze() {
+    if (this.suspended) this.release();
+    this.mode = 'skitter'; this.rig.magMat.emissiveIntensity = 0; this.unlatch();
+  }
   onRelease() { this.vel.set(rnd(-1, 1), 0, rnd(-1, 1)); this.air = true; this.root.rotation.z = 0; audio.play('impact_metal', { pos: this.chest, pitch: 1.8, volume: 0.6 }); this.g.fx.sparkBurst(this.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 16, 0xffd8a0, 4); }
 
   think(dt: number) {

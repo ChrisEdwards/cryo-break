@@ -1,0 +1,123 @@
+import { Vector3 } from 'three';
+import { audio } from '../../audio';
+import type { Crawler } from '../../game/crawler';
+import type { Game } from '../../game/game';
+import { T } from '../../tuning';
+import {
+  COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_ROUTES, COIL_TOP, COIL_VAULT,
+  DRAIN_WHEEL, HIGH_FLIGHT, JACKET_OPEN, PIT_HANGER, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
+} from './coil-layout';
+import { COIL_OPEN } from './gallery-layout';
+import { groundNavigation } from './ground-navigation';
+import { DRAIN_OPEN, ringValves } from './ring-valves';
+
+const ENTRY_LINE = 'coil-vault-entry';
+
+export function coilBeats(g: Game) {
+  g.emit(COIL_OPEN);
+  const navigate = groundNavigation(g.physics, COIL_ROUTES, 0.32);
+  const low = new Vector3(...COIL_LOW_CHECKPOINT), high = new Vector3(...COIL_HIGH_CHECKPOINT);
+  const recovery = [SOUTH_FLIGHT.low, WEST_FLIGHT.high, WEST_FLIGHT.low].map((point) => new Vector3(...point));
+  const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -0.47, 0.64));
+  let inside = false, approachAt: number | undefined, releasedAt: number | undefined;
+  let pitWakeAt: number | undefined, waterSettlesAt = 0;
+  const crawlers = RACKS.map(({ hanger: [x, z], bottom }) => {
+    const unit = g.spawnEnemy('crawler', new Vector3(x, bottom - 0.9, z), false, undefined, false) as Crawler;
+    unit.suspended = true;
+    unit.hold = true;
+    unit.teachCryo = false;
+    let nextQuery = -1;
+    let waypoint: Vector3 | null = null;
+    unit.chasePoint = (from) => {
+      if (g.time.now >= nextQuery) {
+        const p = g.player.pos;
+        waypoint = navigate(from, inside ? p : p.y > COIL_TOP - 0.8 ? high : low);
+        nextQuery = g.time.now + T.coilVault.navRefresh;
+      }
+      return waypoint;
+    };
+    return unit;
+  });
+  const fighting = () => inside && releasedAt !== undefined && !g.flags.has(COIL_FIGHT_CLEAR);
+
+  return {
+    update() {
+      if (g.player.dead) return;
+      const p = g.player.pos;
+      const here = g.zone?.id === COIL_VAULT;
+      if (here && !inside) {
+        const upper = p.y > COIL_TOP - 0.8 && p.z < HIGH_FLIGHT.high[2] + 1.2;
+        g.checkpoint.pos.copy(upper ? high : low);
+        g.checkpoint.yaw = upper ? Math.PI : Math.PI / 2;
+        if (!ringValves(g.flags).drainOpen && releasedAt === undefined) {
+          g.say('spark', "There's the drain valve. Up on the landing.", {
+            key: ENTRY_LINE, group: ENTRY_LINE, limit: 1, maxWait: 2,
+            valid: () => !g.player.dead && inside && !fighting() && !ringValves(g.flags).drainOpen,
+          });
+        }
+      }
+      inside = here;
+      if (!inside) approachAt = undefined;
+
+      if (!g.flags.has(COIL_FIGHT_CLEAR) && crawlers.every((unit) => unit.dead)) g.emit(COIL_FIGHT_CLEAR);
+      if (!inside || g.flags.has(COIL_FIGHT_CLEAR)) return;
+      const fromHigh = g.checkpoint.pos.distanceToSquared(high) < 0.01;
+      if (fromHigh ? p.z > -29 : p.z > -12 || p.x < 75) approachAt ??= g.time.now;
+      if (releasedAt === undefined && approachAt !== undefined) {
+        const shotAtRobots = crawlers.some((unit) => unit.dead || unit.alerted || unit.frost > 0 || unit.frozen > 0);
+        if (!shotAtRobots && g.dialogue.pending(ENTRY_LINE) && g.time.now - approachAt < T.coilVault.entryGrace) return;
+        releasedAt = g.time.now;
+      }
+      if (releasedAt === undefined) return;
+      for (const i of [0, 2]) {
+        const unit = crawlers[i];
+        const delay = (i === 2) === fromHigh ? 0 : T.coilVault.dropSpacing;
+        if (!unit.dead && unit.suspended && g.time.now >= releasedAt + delay) {
+          unit.hold = false;
+          unit.release();
+          unit.alert();
+        }
+      }
+      // It stays over open space while the player approaches the landing, long enough for a charged swing.
+      const hanger = crawlers[PIT_HANGER];
+      if (!hanger.dead && hanger.suspended) {
+        if (hanger.chest.distanceTo(g.player.eye()) < T.coilVault.hangWakeRange) pitWakeAt ??= g.time.now;
+        else pitWakeAt = undefined;
+        if (pitWakeAt !== undefined && g.time.now >= pitWakeAt + T.coilVault.hangWakeTime) {
+          hanger.hold = false;
+          hanger.release();
+          hanger.alert();
+        }
+      } else if (!hanger.dead && !hanger.alerted && hanger.frozen <= 0) {
+        hanger.hold = false;
+        hanger.alert();
+      }
+    },
+    onEmit(id: string) {
+      if (id !== DRAIN_OPEN) return;
+      if (g.zone?.id !== COIL_VAULT) return false;
+      waterSettlesAt = g.time.now + T.coilVault.drainLead;
+      g.after(T.coilVault.drainOnset, () => {
+        audio.play('drip', { pos: drain, pitch: 0.79, volume: 1 });
+        g.level.sounds.push({ kind: 'trickle', pos: drain.toArray() });
+      });
+    },
+    onRespawn() {
+      approachAt = undefined;
+      pitWakeAt = undefined;
+      for (const [i, unit] of crawlers.entries()) {
+        if (!unit.dead && !unit.suspended && unit.pos.distanceTo(g.player.pos) < T.coilVault.recoveryRadius) unit.warp(recovery[i]);
+      }
+    },
+    quiet() { return !fighting() && g.time.now >= waterSettlesAt; },
+    objective() {
+      if (!g.flags.has(COIL_FIGHT_CLEAR)) return 'Climb to the drain landing and clear the crawlers.';
+      const { drainOpen, bothTurned } = ringValves(g.flags);
+      if (!drainOpen) return 'Hold E at the drain valve on the middle landing.';
+      if (g.player.pos.y >= COIL_TOP - 0.4 && !g.flags.has(JACKET_OPEN)) {
+        return 'The Jacket Lane bulkhead is sealed. Return through the Brine Gallery.';
+      }
+      return bothTurned ? 'Return to the Tower Hall.' : 'Take the Brine Gallery to the supply valve in the Pump Hall.';
+    },
+  };
+}
