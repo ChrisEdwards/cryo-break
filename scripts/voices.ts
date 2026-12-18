@@ -63,6 +63,10 @@ const DIRECTION: Record<string, string> = {
   "That's not water. Something's in the pipes.": '[listens, then a low warning]',
   'One down. Coil vault next.': '[brisk, quietly relieved]',
   "That's both. Back to the tower hall.": '[brief relief, then purposeful]',
+  'Brine pipe, right above them. Hit the joint.': '[quick, precise warning]',
+  'Fourteen seventy-two.': '[quiet, reading the count]',
+  'My last idea was fire.': '[low, subdued regret]',
+  "This one's water.": '[low, gravelly, steady reassurance]',
   // the Engineer's first words in eleven years: hoarse in the cold open only, then his own voice (STORY.md Part 4)
   // keep a short line's direction short: a long one makes the model pad the line with repeats ("Yeah, yeah, I hear you")
   '…Yeah. I hear you.': '[hoarse, rasping, weak]',
