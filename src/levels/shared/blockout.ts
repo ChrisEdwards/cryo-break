@@ -15,6 +15,16 @@ const palette = {
   drum: [0x79878c, 0x8e9ca0],
   main: [0x3d6a73, 0x4b7c86],
   seal: [0x692f36, 0x803e47],
+  // A room that is warm and lived in: its ground, the way through it, its walls and its vault.
+  earth: [0x444f2c, 0x515c35],
+  path: [0xa38d66, 0xb39c73],
+  lining: [0x7b7c58, 0x888962],
+  vault: [0x625f44, 0x716e50],
+  // Stand-in planting (blockout-greenery.ts): sunlit, in the body of a plant, and in its shade. Soil is a bed still empty.
+  leafLight: [0x9cc22c, 0xb5d43e],
+  leaf: [0x5f9a1f, 0x74ad2a],
+  leafDeep: [0x2f6a1e, 0x3b7a26],
+  soil: [0x4b3627, 0x5a4332],
 } as const;
 export type BlockoutSurface = keyof typeof palette;
 export const blockoutMaterial = (surface: BlockoutSurface) => `blockout-${surface}`;

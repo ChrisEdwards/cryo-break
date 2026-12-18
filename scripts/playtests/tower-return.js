@@ -143,7 +143,7 @@ function won() {
   check(door(W.GARDEN_DOOR).open > 0.99, 'SPARK did not open the garden door');
   check(exits().every((d) => d.open > 0.99), 'The hall did not open again');
   check(!game.scene.getObjectByName('Irrigation sight gauge liquid').visible && !game.scene.getObjectByName('Running return channel').visible, 'The main still shows water');
-  check(!game.level.sounds.some(({ kind }) => kind === 'trickle'), 'Water still runs somewhere');
+  check(!game.level.sounds.some(({ kind, pos }) => kind === 'trickle' && pos[2] < -83), 'Water still runs in the hall');
 }
 const results = [];
 
@@ -180,7 +180,7 @@ run([deck(100, -134), deck(100, -100), deck(100, -87)], { shooting: true });
 p.render(); await shot('tower-return-hatch');
 run([[100, W.GARDEN_PORTAL.sill, -83.6], deck(100, -80.6)]);
 check(game.zone.id === W.GARDEN_AIRLOCK.zone, 'The garden airlock has no zone of its own');
-check(game.objectiveText().startsWith('The garden door is open.'), game.objectiveText());
+check(game.objectiveText() === 'Go through into the garden.', game.objectiveText());
 run([deck(100, -87)]);
 respawn(W.GARDEN_STEP, 'After the fight');
 check(!game.sealed.size && door(W.GARDEN_DOOR).open > 0.99 && foes().length === 0, 'A restart undid the win');

@@ -157,7 +157,7 @@ export function towerHallBeats(g: Game) {
     roster() { return fight.phase === 'fight' ? fight.left() : null; },
     checkpointAllowed() { return !g.sealed.has(TOWER_SHUTTER); },
     objective() {
-      if (g.flags.has(GARDEN_OPEN)) return 'The garden door is open. The room beyond it is still sealed.';
+      if (g.flags.has(GARDEN_OPEN)) return 'The garden door is open. Cross the bridge and go in.';
       if (fight.phase === 'won') return 'Tower Hall clear.';
       if (fight.phase === 'set') return 'Both valves are turned. Cross the bridge to the garden door.';
       return 'Clear the Tower Hall.';

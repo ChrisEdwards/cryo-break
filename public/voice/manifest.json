@@ -473,6 +473,84 @@
    "text": "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
    "file": "spark-e412b52f.mp3",
    "sig": "5316a1ae"
+  },
+  "80f9635d": {
+   "who": "spark",
+   "text": "Welcome to my place. I've watered these plants for years. Terrible listeners.",
+   "file": "spark-80f9635d.mp3",
+   "sig": "0263718f"
+  },
+  "35c104af": {
+   "who": "halcyon",
+   "text": "Please be careful in here, Engineer. It is for the day they wake.",
+   "file": "halcyon-35c104af.mp3",
+   "sig": "bf6532ba"
+  },
+  "8e81ff22": {
+   "who": "spark",
+   "text": "Engineer. I have to tell you something. Your pod didn't fail. I broke it.",
+   "file": "spark-8e81ff22.mp3",
+   "sig": "0164dcdc"
+  },
+  "22864e6a": {
+   "who": "player",
+   "text": "…You what?",
+   "file": "player-22864e6a.mp3",
+   "sig": "b0edc191"
+  },
+  "61899b52": {
+   "who": "spark",
+   "text": "All those people died because of my idea. I'm not lying to you on top of that.",
+   "file": "spark-61899b52.mp3",
+   "sig": "7044b47e"
+  },
+  "9be5b581": {
+   "who": "spark",
+   "text": "Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under.",
+   "file": "spark-9be5b581.mp3",
+   "sig": "bb5b21d9"
+  },
+  "abc22afd": {
+   "who": "player",
+   "text": "You could have killed me.",
+   "file": "player-abc22afd.mp3",
+   "sig": "3e0fb81e"
+  },
+  "65128c5b": {
+   "who": "spark",
+   "text": "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.",
+   "file": "spark-65128c5b.mp3",
+   "sig": "0a661ddd"
+  },
+  "e556795e": {
+   "who": "player",
+   "text": "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.",
+   "file": "player-e556795e.mp3",
+   "sig": "4cc72c96"
+  },
+  "5f11816d": {
+   "who": "player",
+   "text": "Why me?",
+   "file": "player-5f11816d.mp3",
+   "sig": "94c144c9"
+  },
+  "26963aea": {
+   "who": "spark",
+   "text": "He never said. Just that you'd know what to do.",
+   "file": "spark-26963aea.mp3",
+   "sig": "3c01319e"
+  },
+  "b43e7dab": {
+   "who": "player",
+   "text": "…I don't.",
+   "file": "player-b43e7dab.mp3",
+   "sig": "bca9a7f0"
+  },
+  "604d604c": {
+   "who": "spark",
+   "text": "Eleven years I tried everything else. …I'm sorry.",
+   "file": "spark-604d604c.mp3",
+   "sig": "e55c5ff5"
   }
  }
 }

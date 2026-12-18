@@ -15,7 +15,6 @@ import { towerGrips } from './tower-rails';
 import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
 import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
-import { buildGardenAirlock } from './garden-airlock';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
@@ -28,7 +27,7 @@ export { hallSlab };
 export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
 
-/** The airlock breathes the hall's air until the Heart has its own. */
+/** The airlock breathes the hall's air. */
 export const HALL_AIR = { fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1 };
 
 function passage(b: LevelBuilder) {
@@ -313,7 +312,6 @@ function bay(b: LevelBuilder) {
 }
 
 export function buildTowerHall(b: LevelBuilder) {
-  buildGardenAirlock(b, HALL_AIR);
   for (const [name, color, metalness, roughness] of [
     [HULL, 0x464d53, 0.30, 0.8], [DARK, 0x202529, 0.32, 0.77],
     [STEEL, 0x687077, 0.45, 0.60], [SILVER, 0xb2b9c1, 0.52, 0.47],

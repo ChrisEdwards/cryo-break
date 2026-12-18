@@ -1,4 +1,6 @@
-import { buildTowerHall } from './tower-hall';
+import { buildTowerHall, HALL_AIR } from './tower-hall';
+import { buildGardenAirlock } from './garden-airlock';
+import { buildHeart } from './heart';
 import { at, cbox, cyl, rod } from '../../render/models';
 import type { LevelBuilder } from '../../game/level';
 import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
@@ -107,7 +109,9 @@ export function buildHydroponics(b: LevelBuilder) {
   }
   buildQuarantine(b);
   buildNursery(b);
-  // These boxes overlap the hall's, so their zones come first.
+  // These boxes overlap the hall's, and the garden's first two overlap the garden, so their zones come first.
+  buildGardenAirlock(b, HALL_AIR);
+  buildHeart(b);
   buildJacketLane(b);
   buildSeedArchive(b);
   buildTowerHall(b);

@@ -123,6 +123,24 @@ export const T = {
     settle: 1.1, // last robot down to the water stopping and the doors opening
     hatchDelay: 1.3, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."
   },
+  heart: {
+    fog: 0.8, fogClears: 0.9, fogReturns: 20, // the visor on the way in: how thick, seconds to clear, seconds for the glass to chill again
+    muffle: 0.3, // how far off the world sounds behind it, 0..1
+    welcomeAfter: 1.5, // seconds on the terrace to take in the view before SPARK speaks
+    flight: 4.6, docking: 1.5, // seconds home across the pond, and down onto the cradle
+    lineGap: 2.4, lineBy: 26, // quiet before HALCYON's line, and the longest it waits for a player who stays up top
+    confessAfter: 1.7, // quiet between HALCYON's line and the confession
+    hush: 0.3, // how far the garden's light sinks while he confesses
+    glide: 2.6, // m/s, easing the player onto the mark
+    linger: 2.6, // seconds held after "…I don't."
+    maxHold: 125, // the scene at RELAXED pace with no voices, pauses and all
+    opticDim: 0.12,
+    // seconds into each recording where the words fall, and the recording's length
+    cues: { broke: 4.99, brokeLength: 5.84, sorry: 3.51, sorryLength: 4.32, coffee: 2.87, coffeeLength: 7.68 },
+    memoryDuck: 26, memoryFor: 2.2, // dB off the room, and for how long, as the first memory surfaces
+    mainBefore: 0.25, mainRise: 1.8, mainBeam: 0.85, // the light at the main's foot before the confession, and how slowly it comes up after
+    followAfter: 5.5, // metres from the dock before SPARK follows
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

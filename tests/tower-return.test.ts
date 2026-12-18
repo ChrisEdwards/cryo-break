@@ -8,8 +8,9 @@ import { hydroponics } from '../src/levels/hydroponics';
 import { clearFooting } from '../src/levels/hydroponics/ground-navigation';
 import { DECK_EAST_CHECKPOINT, DECK_WEST_CHECKPOINT, JACKET_LANE, LANE_ROUTE } from '../src/levels/hydroponics/jacket-layout';
 import { HEADER, HEADER_Z } from '../src/levels/hydroponics/pump-layout';
+import { AIRLOCK_SOUTH } from '../src/levels/hydroponics/heart-layout';
 import {
-  BASIN, BASIN_ICE, GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, RETURN_CHECKPOINT, RETURN_POSTS, SECRET, TENDING_DECK,
+  BASIN, BASIN_ICE, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, RETURN_CHECKPOINT, RETURN_POSTS, SECRET, TENDING_DECK,
   TOWER_HALL, TOWER_RETURN_CLEAR,
 } from '../src/levels/hydroponics/tower-layout';
 import { hallSlab } from '../src/levels/hydroponics/tower-hall';
@@ -224,13 +225,13 @@ describe('Tower Hall return build', () => {
     }
   });
 
-  it('cuts a real doorway behind the garden hatch and caps it', () => {
+  it('cuts a real doorway behind the garden hatch, into the airlock', () => {
     const door = b.data.doors.find(({ id }) => id === GARDEN_DOOR)!;
     expect(door.openOn).toBe(GARDEN_OPEN);
     const { x, w, sill, top } = GARDEN_PORTAL;
     for (const dx of [-w / 2 + 0.1, 0, w / 2 - 0.1]) for (const y of [sill + 0.1, (sill + top) / 2, top - 0.1]) {
       const hit = physics.ray(new Vector3(x + dx, y, -86), new Vector3(0, 0, 1), 20, Q_WORLD);
-      expect(hit?.point.z, `through the doorway at ${dx}, ${y}`).toBeCloseTo(GARDEN_AIRLOCK.cap, 1);
+      expect(hit?.point.z, `through the doorway at ${dx}, ${y}`).toBeCloseTo(AIRLOCK_SOUTH, 1);
     }
     // The hatch fits through the wall on its way back, and covers the opening when shut.
     expect(door.size[0]).toBeLessThan(w);

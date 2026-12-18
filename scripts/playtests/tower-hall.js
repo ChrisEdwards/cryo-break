@@ -172,7 +172,7 @@ requireThat(g.weapons.cells < g.weapons.maxCells && g.weapons.current === 'scatt
 requireThat(until(() => !g.sealed.has(shutter.def.id), 120) && g.sealed.size === 0,
   'Return clear should reopen all three exits');
 requireThat(!runoff.visible && !gauge.visible && ice.position.y === iceY
-  && !g.level.sounds.some((sound) => sound.kind === 'trickle' && sound.pos[0] > 60),
+  && !g.level.sounds.some((sound) => sound.kind === 'trickle' && sound.pos[0] > 60 && sound.pos[2] < -83),
   'The final kill should stop the channel flow and empty the gauge while the basin stays frozen');
 
 const iced = {

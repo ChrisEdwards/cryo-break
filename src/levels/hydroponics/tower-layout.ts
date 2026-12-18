@@ -61,8 +61,8 @@ export const RETURN_CHECKPOINT: V3 = [105, TENDING_DECK, -135];
 export const GARDEN_DOOR = 'tower-garden-door';
 export const GARDEN_OPEN = 'hydroponics:garden-open';
 export const GARDEN_PORTAL = { x: 100, w: 4.36, sill: TENDING_DECK + 0.31, top: TENDING_DECK + 3.96 };
-/** Behind the hatch: the drum wall's inner face, and the far wall of the airlock it opens into. */
-export const GARDEN_AIRLOCK = { zone: 'garden-airlock', inner: -82.42, cap: -79.4 };
+/** Behind the hatch: the airlock it opens into, from the drum wall's inner face. */
+export const GARDEN_AIRLOCK = { zone: 'garden-airlock', inner: -82.42 };
 export const GARDEN_STEP: V3 = [GARDEN_PORTAL.x, TENDING_DECK, -87];
 
 /** The last robot of the return fight is down: the main is empty and the hall is open again. */

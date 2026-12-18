@@ -52,6 +52,19 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  "Welcome to my place. I've watered these plants for years. Terrible listeners.": '[quietly, warmly, then dry]',
+  'Please be careful in here, Engineer. It is for the day they wake.': '[calm, gentle, sincere]',
+  "Engineer. I have to tell you something. Your pod didn't fail. I broke it.": '[quiet, nervous, forcing it out]',
+  '…You what?': '[low, gravelly, stunned]',
+  "All those people died because of my idea. I'm not lying to you on top of that.": '[quiet, ashamed, steady]',
+  "Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under.": '[quiet, remembering]',
+  'You could have killed me.': '[low, gravelly, hurt, steady]',
+  "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.": '[quiet, explaining himself, careful]',
+  "Eleven years I tried everything else. …I'm sorry.": '[quietly, tired, sincere]',
+  "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.": '[low, gravelly, slowly remembering, a faint smile]',
+  'Why me?': '[low, gravelly, quiet]',
+  "He never said. Just that you'd know what to do.": '[soft, hopeful]',
+  "…I don't.": '[low, gravelly, barely above a whisper]',
   "That pipe goes straight up to the Foundry. It's our way out.": '[quiet certainty]',
   "It's full of water.": '[low, gravelly, plainly concerned]',
   'So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.': '[clear, practical, a beat between instructions]',
