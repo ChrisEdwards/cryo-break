@@ -72,7 +72,10 @@ function buildShelf(b: LevelBuilder) {
     openOn: GALLERY_OPEN,
     leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new THREE.BoxGeometry(4.74, 2.64, 0.28)) },
   });
-  for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) blockIncline(b, a, c, 4.2);
+  for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
+    blockIncline(b, a, c, 4.2);
+    b.physics.fillUnderRamp(a, c, 4.2);
+  }
   // Close the capsule-width strip between the ascending ramp and its outboard foundation.
   blockBox(b, 'wall', [168, SHELF_FLOOR + 0.01, -43.37], [178, PUMP_FLOOR - 0.44, -42.1]);
   b.lamp([152, SHELF_FLOOR + 2.1, -46], 0x8ad1ca, 48, 13);
@@ -171,6 +174,8 @@ export function buildPumpHall(b: LevelBuilder) {
   blockMesh(b, 'floor', slabGeometry(DECK, TENDING_DECK, 0.55));
   blockIncline(b, ...NORTH_STAIR, 4.8, true);
   blockIncline(b, ...EAST_PUMP_RAMP, 4.5);
+  b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
+  b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
   blockBox(b, 'cover', [172.1, TENDING_DECK, -94.0], [177.7, TENDING_DECK + 0.95, -93.51]);
   casing(b, 176, -87.1, 4.6, 5.7, 8.6);
   casing(b, 190.2, -79.9, 4.5, 5, 11.3);

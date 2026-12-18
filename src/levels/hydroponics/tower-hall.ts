@@ -67,6 +67,7 @@ function floorAndBasin(b: LevelBuilder) {
   for (const [a, end] of [WEST_RAMP, EAST_RAMP, CHANNEL_RAMP]) {
     const width = a === CHANNEL_RAMP[0] ? 4 : 3.5;
     b.ramp(a, end, width, FLOOR, 0.36, false, STEEL);
+    b.physics.fillUnderRamp(a, end, width);
     // Channel stringers carry each slab's edges; they stop short of the foot and the head, and below the tread.
     const dx = end[0] - a[0], dz = end[2] - a[2], run = Math.hypot(dx, dz);
     for (const side of [-1, 1]) {
@@ -157,6 +158,7 @@ function deck(b: LevelBuilder) {
   }
   for (const [a, end] of [WEST_STAIR, EAST_STAIR]) {
     b.ramp(a, end, 3.8, null, 0.38, false, false);
+    b.physics.fillUnderRamp(a, end, 3.8);
     // The flight uses a continuous collision plane. The treads tell the player they're running up steps.
     const [x, y, z] = a, dx = end[0] - x, dz = end[2] - z, steps = 24;
     const yaw = Math.atan2(dx, dz), run = Math.hypot(dx, dz);

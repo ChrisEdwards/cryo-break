@@ -26,7 +26,7 @@ function underBrine({ x, z }: { x: number; z: number }) {
 export function galleryBeats(g: Game) {
   g.emit(GALLERY_OPEN);
   const joint = g.fracts.find(({ def }) => def.id === BRINE_JOINT)!;
-  const navigate = groundNavigation(g.physics, GALLERY_ROUTES, 0.32);
+  const navigate = groundNavigation(g.physics, GALLERY_ROUTES);
   const mouthTargets = BAY_MOUTHS.map((pos) => new Vector3(...pos));
   const crawlers = BAY_CRAWLERS.map((home) => {
     const unit = g.spawnEnemy('crawler', new Vector3(...home), false, undefined, false) as Crawler;
@@ -39,7 +39,7 @@ export function galleryBeats(g: Game) {
         const p = g.player.pos;
         const target = p.x > 96 && p.x < 121 && p.z > -26.75 && g.zone?.id === GALLERY
           ? p : mouthTargets[p.x >= JOINT[0] ? 0 : 1];
-        waypoint = navigate(from, target);
+        waypoint = navigate(from, target, true);
         nextQuery = g.time.now + T.brineGallery.navRefresh;
       }
       return waypoint;

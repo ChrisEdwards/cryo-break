@@ -28,18 +28,10 @@ const SKY = new Vector3(100, HALL_FLOOR + 11, -106);
 /** Open floor a lost robot can be put back on, all the way round the basin. */
 const RECOVERY = [floor(82, -104), floor(82, -130.5), floor(100, -130.8), floor(120, -131), floor(120, -114), floor(119, -102.7), floor(105, -92)];
 
-const STAND = 2 * (T.player.halfHeight + T.player.radius);
 /** The rink, and the wedges under its ramps that are too low to stand in. */
 export function freezeBasin(physics: Game['physics'], slab: BufferGeometry) {
   physics.addStaticTrimesh(slab);
-  for (const [[low, high], halfWidth] of [[WEST_RAMP, 1.75], [EAST_RAMP, 1.75], [CHANNEL_RAMP, 2]] as const) {
-    const rise = high[1] - low[1], run = high[2] - low[2], at = (y: number) => low[2] + run * (y - low[1]) / rise;
-    const top = Math.min(BASIN_ICE + STAND + 0.5, high[1] - 0.1);
-    physics.addStaticHull(new Float32Array([-1, 1].flatMap((side) => {
-      const x = low[0] + side * (halfWidth - 0.02);
-      return [x, BASIN_ICE, at(BASIN_ICE + 0.08), x, BASIN_ICE, at(top), x, top - 0.08, at(top)];
-    })));
-  }
+  for (const [ramp, width] of [[WEST_RAMP, 3.5], [EAST_RAMP, 3.5], [CHANNEL_RAMP, 4]] as const) physics.fillUnderRamp(...ramp, width, BASIN_ICE);
 }
 
 interface Unit { robot: Enemy; post: Vector3; group: number; out?: Vector3[]; anchor: Vector3; idle: number }

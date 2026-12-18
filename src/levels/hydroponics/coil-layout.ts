@@ -56,7 +56,7 @@ export const PIT_ROUTES: V3[][] = [
   [eastToe, [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], [74, COIL_PIT, -22],
     [78, COIL_PIT, -11], [77, COIL_PIT, -3.25], southFork],
   // The narrow strip under the outer wall also leads around the solid foot of the south ramp.
-  [[55, COIL_PIT, 5.45], [62, COIL_PIT, 6.15], [68.7, COIL_PIT, 5.95], [71.2, COIL_PIT, 5.45], southToe],
+  [[55.4, COIL_PIT, 5.76], [62, COIL_PIT, 6.15], [68.7, COIL_PIT, 5.95], [71.2, COIL_PIT, 5.45], southToe],
   [[46.2, COIL_PIT, -17.8], [49.5, COIL_PIT, -8], pitTurn],
 ];
 

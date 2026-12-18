@@ -16,8 +16,8 @@ const ENTRY_LINE = 'coil-vault-entry';
 
 export function coilBeats(g: Game) {
   g.emit(COIL_OPEN);
-  const navigate = groundNavigation(g.physics, COIL_ROUTES, 0.32);
-  const navigatePit = groundNavigation(g.physics, PIT_ROUTES, 0.16);
+  const navigate = groundNavigation(g.physics, COIL_ROUTES);
+  const navigatePit = groundNavigation(g.physics, PIT_ROUTES);
   const exits = PIT_EXITS.map(({ approach, ramp }) => ({
     approach: new Vector3(...approach), top: new Vector3(...ramp.high), halfWidth: ramp.width / 2,
   }));
@@ -49,7 +49,7 @@ export function coilBeats(g: Game) {
             climbing = exit;
             waypoint = exit.top;
           } else waypoint = navigatePit(from, exit.approach);
-        } else waypoint = navigate(from, target);
+        } else waypoint = navigate(from, target, true);
         nextQuery = g.time.now + T.coilVault.navRefresh;
       }
       return waypoint;

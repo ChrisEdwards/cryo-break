@@ -18,19 +18,32 @@ const west = rim(156, -67), north = rim(169.5, -77), east = rim(184, -64), south
 const lowWest = shelf(156, -50.4), lowEast = shelf(166, -45.5);
 const recovery = [rim(158, -77), rim(182, -60), rim(174, -79), rim(161, -56), rim(183, -71), rim(170, -50)];
 
-const routes: V3[][] = [
+export const PUMP_ROUTES: V3[][] = [
   [LOWER_CHECKPOINT, shelf(154.5, -46), lowWest, WEST_SHELF_RAMP[0], WEST_SHELF_RAMP[1], west],
   [lowWest, shelf(162, -55.5), shelf(169, -54), lowEast, EAST_SHELF_RAMP[0], EAST_SHELF_RAMP[1], rim(180, -45.5), south],
   [lowWest, lowEast],
-  [west, rim(157.5, -78), rim(155, -90.8), rim(154.6, -93.5)],
+  [west, rim(153.4, -84), rim(152.1, -90.7), rim(154.6, -93.5)],
   [west, rim(160.5, -62.1), rim(161, -50), south, rim(181, -52), east, rim(184.6, -75), EAST_PUMP_RAMP[0]],
   [west, north, rim(173, -73.5), east],
   [north, rim(167, -64), rim(171, -62), south],
+  // Round the edges, behind the casings and the pipes. The player can get there, so a robot has to find a way in and out.
+  [west, rim(152.9, -62.7), rim(151.2, -55), rim(151.5, -49.8), rim(161, -50)],
+  [rim(161, -50), rim(165, -42), rim(170, -40.8), rim(179.2, -41.2), rim(180, -45.5)],
+  [rim(179.2, -41.2), rim(181.2, -41.4)],
+  [rim(184, -57), rim(188.6, -55.6), rim(189.8, -51), rim(188.3, -46.9), rim(185.3, -44.8)],
+  [rim(188.6, -55.6), rim(193.2, -57.4), rim(194.3, -60), rim(194.7, -62.5), rim(193.2, -67), rim(186.4, -66.9), east, rim(184, -57)],
+  [rim(184.6, -75), rim(189, -75.6), rim(193.1, -77), rim(192.93, -81), rim(192.7, -83), rim(190.3, -84.5), rim(187.6, -87), rim(187, -91), rim(181.5, -96.3)],
+  [north, rim(163.2, -82), rim(163.2, -90.8), rim(161.5, -95.2), rim(170, -97), rim(176, -96.5), rim(181.5, -96.3)],
+  [north, rim(172.8, -80), rim(179.6, -80.8), rim(179.4, -86.5), rim(179.6, -91.5), rim(176, -96.5)],
+  // Under the high ends of the shelf ramps.
+  [shelf(162, -55.5), shelf(160.2, -59.6), shelf(156, -59.7)],
+  [shelf(169, -54), shelf(176.4, -50.5), shelf(176.7, -45.5)],
+  [rim(155, -88.4), rim(163.2, -88.4)],
   [north, NORTH_STAIR[0], NORTH_STAIR[1], UPPER_CHECKPOINT, [180, UPPER_CHECKPOINT[1], -97], EAST_PUMP_RAMP[1], EAST_PUMP_RAMP[0]],
 ];
 
 export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefing>) {
-  const navigate = groundNavigation(g.physics, routes, 0.32);
+  const navigate = groundNavigation(g.physics, PUMP_ROUTES);
   const roster: { unit: Crawler; recover: () => void }[] = [];
   const ice = g.fracts.find(({ def }) => def.id === PUMP_ICE)!;
   let entered = false, inRoom = false, rimReleased = false, breaking = false, pipesReleased = 0;
@@ -44,7 +57,7 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
     unit.chasePoint = (from) => {
       if (g.time.now >= queryAt) {
         const target = inRoom ? g.player.pos : g.player.pos.x < 149 && g.player.pos.y < PUMP_FLOOR - 1 ? new Vector3(...LOWER_CHECKPOINT) : new Vector3(...UPPER_CHECKPOINT);
-        waypoint = navigate(from, target);
+        waypoint = navigate(from, target, true);
         queryAt = g.time.now + 0.15;
       }
       return waypoint;

@@ -13,7 +13,7 @@ import {
   TOWER_HALL, TOWER_RETURN_CLEAR,
 } from '../src/levels/hydroponics/tower-layout';
 import { hallSlab } from '../src/levels/hydroponics/tower-hall';
-import { FOOTING, towerPaths } from '../src/levels/hydroponics/tower-navigation';
+import { towerPaths } from '../src/levels/hydroponics/tower-navigation';
 import { returnPatrols, towerGrips } from '../src/levels/hydroponics/tower-rails';
 import { freezeBasin, HALL_EXITS, towerReturn } from '../src/levels/hydroponics/tower-return';
 import { T } from '../src/tuning';
@@ -219,8 +219,8 @@ describe('Tower Hall return build', () => {
   it('gives ground robots a clear line along every leg of the iced hall', () => {
     for (const path of towerPaths(true)) for (let i = 1; i < path.length; i++) {
       const [a, c] = [new Vector3(...path[i - 1]), new Vector3(...path[i])];
-      expect(clearFooting(physics, a, c, FOOTING), `${a.toArray()} to ${c.toArray()}`).toBe(true);
-      expect(clearFooting(physics, c, a, FOOTING), `${c.toArray()} to ${a.toArray()}`).toBe(true);
+      expect(clearFooting(physics, a, c), `${a.toArray()} to ${c.toArray()}`).toBe(true);
+      expect(clearFooting(physics, c, a), `${c.toArray()} to ${a.toArray()}`).toBe(true);
     }
   });
 

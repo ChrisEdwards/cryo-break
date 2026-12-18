@@ -28,7 +28,7 @@ For a room with no fight, give it a reveal, a reason to look around, and sound o
 - Field the opening robots before arrival, while the room is out of sight. If its doors will lock, ray-test every waiting robot from outside each one. A patrolling robot can be shot from the doorway, so hold it still until the player steps in.
 - Lock on position well inside, or on the first shot. Handle a player who dashes out under a falling door.
 - Prove the beat with real enemies, hazards and the weapon a player would use. A debug freeze or kill can pass where the real hit does not.
-- Reuse `groundNavigation` with waypoints across levels and around cover. Assert in a test that every authored leg passes its own `clearFooting` check: a leg that clips a rail or ramp lip makes a robot turn back for ever. Fill the wedges under ramps that are too low to stand in.
+- Reuse `groundNavigation` with waypoints across levels and around cover. Add the room's routes to [robot-routes.test.ts](../../../tests/robot-routes.test.ts), which checks every leg and simulates crawlers on them in seconds. Give every pocket a player can reach a leg, and fill the low wedge under each ramp with `physics.fillUnderRamp`.
 - Find stalls by parking an invulnerable player for 25 s at each deck, floor, pit and corner, with robots that can't die. Log damage taken and any robot that stops, with its feet position and waypoint. This also finds safe spots. Robot-free walks find neither.
 - Give a fight that locks its doors a watchdog for a robot that stops or falls out of reach, or one lost robot traps the player.
 - Before choosing a roster, measure what one of each robot adds in draw calls. Stagger groups to stay in budget, and bring later ones up from where the player can't see.

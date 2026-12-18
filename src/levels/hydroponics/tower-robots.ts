@@ -3,7 +3,7 @@ import { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
 import { Harvester, swingBody } from '../../game/harvester';
 import type { V3 } from '../../game/level';
-import { HALL_ENTRY } from './tower-layout';
+import { HALL_ENTRY, TENDING_DECK } from './tower-layout';
 import { towerNavigation } from './tower-navigation';
 import { towerClimbs, towerGrips, towerIceClimbs } from './tower-rails';
 
@@ -13,7 +13,11 @@ const HALL_PULL = new Vector3(...HALL_ENTRY);
 export function towerRobots(g: Game, iced: boolean, onGrip: (from: Vector3, to: Vector3) => void) {
   const navigate = towerNavigation(g, iced);
   // On the first visit the way in stays clear of robots. On the return its far door is shut.
-  const playerTarget = () => !iced && g.player.pos.x < 68 ? HALL_PULL : g.player.pos;
+  // The deck overhead is part of the hall, and no place to stand out of reach.
+  const playerTarget = () => {
+    const p = g.player.pos;
+    return !iced && p.x < 68 && p.z > -103 && p.y < TENDING_DECK - 1 ? HALL_PULL : p;
+  };
   return {
     navigate,
     harvester(start: number, patrol: number[]) {
@@ -21,7 +25,7 @@ export function towerRobots(g: Game, iced: boolean, onGrip: (from: Vector3, to: 
       const unit = g.spawnEnemy('harvester', swingBody(grip, grip, 0), false, undefined, false) as Harvester;
       unit.hold = true;
       unit.setup({ graph: towerGrips, climbs: iced ? towerIceClimbs : towerClimbs, patrol,
-        groundTarget: navigate, playerTarget, onGrip }, start);
+        groundTarget: (from, to) => navigate(from, to, to === playerTarget()), playerTarget, onGrip }, start);
       return unit;
     },
     robot(type: 'crawler' | 'wasp', point: V3) {
@@ -32,7 +36,7 @@ export function towerRobots(g: Game, iced: boolean, onGrip: (from: Vector3, to: 
         let waypoint: Vector3 | null = null;
         unit.chasePoint = (from) => {
           if (g.time.now >= nextQuery) {
-            waypoint = navigate(from, playerTarget());
+            waypoint = navigate(from, playerTarget(), true);
             nextQuery = g.time.now + 0.16;
           }
           return waypoint;
