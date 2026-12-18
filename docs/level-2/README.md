@@ -12,7 +12,7 @@ Read this page, then only what your job needs.
 
 | Your job | Read |
 |---|---|
-| **Build the blockout** | [blockout.md](blockout.md): what is decided, the units and the handoff notes. Then that room in [rooms.md](rooms.md), its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
+| **Build the blockout** | Read [blockout.md](blockout.md) for the decisions, units, and handoffs. Then read that room in [rooms.md](rooms.md), its lines in [script.md](script.md), and its shape on [the map](../../public/level-2-redesign.html). Follow the [room-blockout skill](../../.claude/skills/room-blockout/SKILL.md). |
 | Build or change a room | [rooms.md](rooms.md): *The deck*, *The look* and that room. Then its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` skill |
 | Dialogue, triggers or a story scene | [script.md](script.md), and [STORY.md](../STORY.md) Parts 4–6 for how the characters speak |
 | A new robot | [robots.md](robots.md) |
