@@ -148,7 +148,7 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 - **A secret** on the east side, off the return channel.
 
 **The first view**
-1. The passage from the nursery is low, dark and plain, and turns, so you see nothing of the hall early.
+1. The passage from the nursery is low, dim and quiet (liner panels, a cart rail, pipes leading in), and turns, so you see nothing of the hall early.
 2. You come out under the tending deck. Its dark underside still hides the height.
 3. A few steps on, the deck ends and the whole hall opens, up and down at once. **Near:** a tower at your side and the basin's edge ahead. **Middle:** the bridge crossing over the pit. **Far:** the lit garden door, 35 m away in the silver wall.
 4. High across the hall, a Harvester swings from tower to tower, tending dead-still plants. It hasn't noticed you. SPARK's *"Look up"* line plays here.
@@ -273,6 +273,21 @@ The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](.
 
 The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes.
 
+**The walls** (`tower-walls.ts`) carry the same working layers all the way round: a kick plinth, sage access panels, a band of feed, return and cable tray, a ledger, then frosted standing-seam cladding on girts up to the vault. Every vault rib comes down to the floor as a frame. At the panels are 21 stations (dosing, power, washdown, air return), and a stopped air handler sits high on each gable; these share one unique skin. The basin's north face, under the channel mouth, is panelled like its other sides.
+
+**The floor** (`tower-floor-plan.ts`) is one material with six finishes, laid where the work calls for them:
+
+- **Composite tile** (MT4) is the open deck, kept under 60% of it by a test.
+- **Ribbed plank** runs along the cart aisles, round the basin and through the passage.
+- **Trowelled epoxy** covers what got wet: the wall apron, the first rank of towers, the crate-wash bay by the east aisle, the channel and the basin.
+- **Rubber** lies where people stood: at each station, and in the potting lanes by the entry.
+- **Tread plate** edges every drop, stair landing and tower foot.
+- **Slotted drain** takes the runoff along the walls, down the channel and round each tower.
+
+Steel trim closes every joint between finishes. Wear follows the cart routes, and stencils name the towers, the deck and the keep-clear edge.
+
+**The crops** stream in full detail within 7 m of the player ([how](../building-blocks.md#foliage)), from the bridge, the deck and the basin alike.
+
 Both stairs arrive through plated landings that leave the flight open to the last tread, which keeps the upper landing clear on off-centre approaches. A deck rail guards each opening where the flight has dropped half a metre below the deck. Every light in the hall is a recessed fixture: the lens and emitter sit behind the rim, and the lamp sits at the lens.
 
 The architecture review covered the reveal (TH1), bridge (TH2), return channel (TH3), basin (TH8) and airlock (TH6). The hall framing follows the map dimensions. The airlock uses the east-side pipe position, and the basin view shows the channel ramp.
@@ -341,9 +356,16 @@ The [photo replay](../../scripts/playtests/tower-hall-photos.js) uses the fixed 
 
 The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases the nursery shutter. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
 
-The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. After the punch-list fixes of 2026-12-17 it peaked at **237 draw calls** in the east return fight, against 236 before them. The highest triangle count was **1,113,075**. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
+The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. Its peak is the east return fight:
 
-All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 352 tests and the production build passed.
+| Replay of 2026-12-17 | Peak draw calls | Headroom to 300 | Peak triangles | Headroom to 1.5 M |
+| --- | ---: | ---: | ---: | ---: |
+| Before the walls, floor and hero crops | 237 | 63 | 1,114,467 | 385,533 |
+| After them | **253** | **47** | **1,399,409** | **100,591** |
+
+Triangles are now the tighter limit: the hero crops cost up to about 240,000. Their pool sizes in `foliage.ts` are the first thing to cut if the hall needs room. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
+
+All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 357 tests and the production build passed.
 
 Reach the first visit through the nursery in `?level=hydroponics`. Start the return from the tending deck with `__cryo.emit('tower-hall-return')` while the valve ring is under construction. The return still uses Wasps and a Crawler in place of the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
 

@@ -112,6 +112,30 @@ function pipeMouth(b: LevelBuilder, pos: V3, radius: number, north: boolean) {
     [pos[0] + radius * 0.54, pos[1] - radius * 0.85, pos[2] + sign * 0.16], pos[0] * 23, 0.57);
 }
 
+/** The face of the sill under the channel's mouth. */
+const SILL_FACE = -118.98;
+
+/** One run of the basin's wall: kick, two lifts of sage panel, tide lines, a steel cap, drop pipes and their ice. */
+function basinWall(b: LevelBuilder, x: number, z: number, ex: number, ez: number, seed: number) {
+  const length = Math.hypot(ex - x, ez - z);
+  const nx = (z - ez) / length, nz = (ex - x) / length;
+  const a = (t: number, h: number, n: number): V3 => [x + (ex - x) * t + nx * n,
+    BASIN_FLOOR + h, z + (ez - z) * t + nz * n];
+  for (const [h, width, mat] of [[0.13, 0.20, DARK], [2.68, 0.11, TIDE], [3.04, 0.15, TIDE], [3.30, 0.067, TIDE], [7.29, 0.25, STEEL]] as const) {
+    const n = mat === TIDE ? 0.082 : 0.105;
+    beam(b, a(0.012, h, n), a(0.988, h + 0.028, n), 0.05, width, mat);
+  }
+  const bays = Math.max(1, Math.round(length / 3.5)), random = plantRandom(seed * 9701);
+  for (let j = 0; j < bays; j++) {
+    const f = (j + 0.32) / bays;
+    const lo = (j + 0.013) / bays, hi = (j + 0.987) / bays;
+    for (const h of [1.30, 4.96]) beam(b, a(lo, h, 0.087), a(hi, h, 0.087), 0.065, h < 2 ? 2.30 : 3.26, SAGE);
+    beam(b, a(f, 0.19, 0.126), a(f + 0.018, 6.95, 0.126), 0.12, 0.08, STEEL);
+    const end = Math.min(f + (0.16 + random() * 0.75) / bays, 0.98);
+    hallIceCluster(b, a(f + 0.014, 6.85, 0.15), a(end, 6.87, 0.15), seed * 991 + j, 0.93);
+  }
+}
+
 export function finishBasin(b: LevelBuilder) {
   b.derive(GLAZE, 'ice', (base) => {
     const m = base.clone();
@@ -125,28 +149,18 @@ export function finishBasin(b: LevelBuilder) {
   b.derive(TIDE, 'steel', () => new THREE.MeshStandardMaterial({ color: 0x657071, roughness: 0.89, metalness: 0.16 }));
 
   for (let i = 0; i < BASIN.length; i++) {
-    const [x, z] = BASIN[i], [ex, ez] = BASIN[(i + 1) % BASIN.length];
-    if (i === 0) continue; // The channel opens into the pit on this edge.
-    const length = Math.hypot(ex - x, ez - z);
-    const nx = (z - ez) / length, nz = (ex - x) / length;
-    const a = (t: number, h: number, n: number): V3 => [x + (ex - x) * t + nx * n,
-      BASIN_FLOOR + h, z + (ez - z) * t + nz * n];
-    for (const [h, width, mat] of [[0.13, 0.20, DARK], [2.68, 0.11, TIDE], [3.04, 0.15, TIDE], [3.30, 0.067, TIDE], [7.29, 0.25, STEEL]] as const) {
-      const n = mat === TIDE ? 0.082 : 0.105;
-      beam(b, a(0.012, h, n), a(0.988, h + 0.028, n), 0.05, width, mat);
-    }
-    const bays = Math.max(1, Math.round(length / 3.5)), random = plantRandom(i * 9701);
-    for (let j = 0; j < bays; j++) {
-      const f = (j + 0.32) / bays;
-      const lo = (j + 0.013) / bays, hi = (j + 0.987) / bays;
-      for (const h of [1.30, 4.96]) beam(b, a(lo, h, 0.087), a(hi, h, 0.087), 0.065, h < 2 ? 2.30 : 3.26, SAGE);
-      beam(b, a(f, 0.19, 0.126), a(f + 0.018, 6.95, 0.126), 0.12, 0.08, STEEL);
-      const end = Math.min(f + (0.16 + random() * 0.75) / bays, 0.98);
-      hallIceCluster(b, a(f + 0.014, 6.85, 0.15), a(end, 6.87, 0.15), i * 991 + j, 0.93);
-    }
+    // The channel opens into the pit on edge 0: its two shoulders are walled like the rest, either side of the mouth.
+    if (i === 0) for (const [from, to] of [[89.6, 97.75], [102.25, 110.4]] as const) basinWall(b, from, SILL_FACE, to, SILL_FACE, from);
+    else basinWall(b, ...BASIN[i]!, ...BASIN[(i + 1) % BASIN.length]!, i);
+  }
+  // Under the ramp, the sill between the shoulders; a steel portal frames the mouth above it.
+  beam(b, [97.8, BASIN_FLOOR + 1.3, SILL_FACE + 0.087], [102.2, BASIN_FLOOR + 1.3, SILL_FACE + 0.087], 0.065, 2.3, SAGE);
+  beam(b, [97.8, BASIN_FLOOR + 3.1, SILL_FACE + 0.082], [102.2, BASIN_FLOOR + 3.1, SILL_FACE + 0.082], 0.05, 0.6, TIDE);
+  for (const x of [97.86, 102.14]) {
+    box(b, STEEL, [0.28, HALL_FLOOR - 0.42 - BASIN_FLOOR, 0.34], [x, (HALL_FLOOR - 0.42 + BASIN_FLOOR) / 2, SILL_FACE + 0.1], 0.02);
   }
   for (const x of [92.6, 107.2]) pipeMouth(b, [x, BASIN_FLOOR + 2.14, -94.69], 0.63, true);
-  for (const x of [95.6, 104.8]) pipeMouth(b, [x, BASIN_FLOOR + 2.75, -118.91], 0.63, false);
+  for (const x of [95.6, 104.8]) pipeMouth(b, [x, BASIN_FLOOR + 2.75, SILL_FACE + 0.19], 0.63, false);
   for (const [x, z, w, l] of [[100, -98.05, 0.66, 1.62], [97.4, -105.4, 0.61, 0.95], [103.4, -114, 0.81, 1.38]]) {
     drain(b, x, BASIN_FLOOR, z, w, l);
   }

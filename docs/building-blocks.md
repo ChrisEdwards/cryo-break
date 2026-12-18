@@ -88,6 +88,7 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 - **It moves:** airflow from the fans sways it, in a vertex shader; leaves part when you or a robot push through; shots shred leaves locally from a pool of debris (nothing burns in the garden).
 - **Frozen variant:** foliage holds its living shape and cool green pigment beneath a glossy glaze and vein frost. Branches snap when shot.
 - Few shadow casters, and first-use assets prewarmed.
+- **Hero tier** (`src/render/foliage-hero.ts`): set `hero: true` on a frozen `plantings` cluster. Within 7 m of the eye, plants swap to whole cupped and ruffled leaves, six-sided stems, tendrils, pods and blossoms. They stream by tray-sized chunk into one shared pool, so any number of plants costs two draw calls and a fixed triangle cap. Each chunk dissolves in over a third of a second while its base cards dissolve out on the same pixels, so there is no pop, and nothing stays half-faded when you stand still. A full pool keeps the nearest plants.
 
 In the lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the flash-frozen collection.
 

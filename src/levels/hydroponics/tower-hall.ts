@@ -17,7 +17,7 @@ import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
-import { buildWalls, stationMats } from './tower-walls';
+import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
 
 function outline(path: THREE.Path, points: Plan) {
   points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z));
@@ -55,8 +55,9 @@ function passage(b: LevelBuilder) {
   b.ramp([53.7, HALL_FLOOR, TOWER_Z], [53.25, TOWER_SILL, TOWER_Z], 3.22, FLOOR, 0.16, false, false);
   for (const [x, z] of [[56.9, -87.4], [57.4, -98.2]]) {
     lightFixture(b, { at: [x, HALL_FLOOR + 3.18, z], face: [0, -1, 0], along: [1, 0, 0], size: [0.8, 0.11],
-      emit: (g) => b.glow(g, COLD, 0.95), lamp: [COLD, 6, 5] });
+      emit: (g) => b.glow(g, COLD, 0.95), lamp: [COLD, 9, 7] });
   }
+  buildPassageWalls(b, TOWER_X, TOWER_Z, hallMouth, 3.18);
 }
 
 function floorAndBasin(b: LevelBuilder) {
@@ -71,7 +72,15 @@ function floorAndBasin(b: LevelBuilder) {
   b.solid(FLOOR, hallSlab(BASIN, BASIN_FLOOR, 0.54));
 
   for (const [a, end] of [WEST_RAMP, EAST_RAMP, CHANNEL_RAMP]) {
-    b.ramp(a, end, a === CHANNEL_RAMP[0] ? 4 : 3.5, FLOOR, 0.36, false);
+    const width = a === CHANNEL_RAMP[0] ? 4 : 3.5;
+    b.ramp(a, end, width, FLOOR, 0.36, false, STEEL);
+    // Channel stringers carry each slab's edges; they stop short of the foot and the head, and below the tread.
+    const dx = end[0] - a[0], dz = end[2] - a[2], run = Math.hypot(dx, dz);
+    for (const side of [-1, 1]) {
+      const at = (t: number): V3 => [a[0] + dx * t - side * dz / run * (width / 2 + 0.03),
+        a[1] + (end[1] - a[1]) * t - 0.27, a[2] + dz * t + side * dx / run * (width / 2 + 0.03)];
+      beam(b, at(0.06), at(0.985), 0.1, 0.42, SAGE);
+    }
   }
 
   for (let i = 0; i < BASIN.length; i++) {
@@ -380,7 +389,7 @@ export function buildTowerHall(b: LevelBuilder) {
       width: 2.7, tint: 0xafc5cc, opacity: 0.61, phase: 1.1 + i * 1.43, mistBatch: 'Basin mist' });
   }
   // Wall lights in the pit: one on the channel's sill wall, one on the south wall's panelling.
-  for (const [x, y, z, facing] of [[95, BASIN_FLOOR + 3.75, -118.98, 1], [107.5, BASIN_FLOOR + 3.9, -94.62, -1]]) {
+  for (const [x, y, z, facing] of [[95, BASIN_FLOOR + 3.75, -118.85, 1], [107.5, BASIN_FLOOR + 3.9, -94.62, -1]]) {
     lightFixture(b, { at: [x, y, z], face: [0, 0, facing], along: [1, 0, 0], size: [1.2, 0.12],
       emit: (g) => hallGrowStrip(b, g, x, 1.5), lamp: [COLD, 44, 19] });
   }

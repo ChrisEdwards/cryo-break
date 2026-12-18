@@ -94,7 +94,7 @@ const epoxy = (f: Fields): Finish => (u, v, x, y, t) => {
   t.rough = 0.36 + trowel * 0.05 + bloom * 0.3 + crack * 0.2 + fine * 0.05; t.ao = 0.7 + cut * 0.3;
 };
 
-/** Black anti-fatigue rubber in metre tiles, raised coin studs with dust caught round their feet. */
+/** Charcoal anti-fatigue rubber in metre tiles, raised coin studs with dust caught round their feet. */
 const rubber = (f: Fields): Finish => (u, v, x, y, t) => {
   const e = joint(u, v, 1, 1), bevel = smooth(0.004, 0.022, e);
   const pu = fract(u / 0.045) - 0.5, pv = fract(v / 0.045) - 0.5, r = Math.hypot(pu, pv);
@@ -102,7 +102,7 @@ const rubber = (f: Fields): Finish => (u, v, x, y, t) => {
   const broad = f.at(f.broad, x, y), fine = f.at(f.fine, x, y);
   const dust = (foot * 0.6 + (1 - bevel) * 0.5) * smooth(0.3, 0.8, broad);
   const lot = hash(Math.floor(u), Math.floor(v), 11);
-  const tone = 0.085 + lot * 0.02 + coin * 0.02 + dust * 0.13 + fine * 0.012;
+  const tone = 0.15 + lot * 0.035 + coin * 0.03 + dust * 0.15 + fine * 0.012;
   t.r = tone; t.g = tone * 1.04; t.b = tone * 1.08;
   t.h = 0.3 + bevel * (0.18 + coin * 0.12); t.rough = 0.82 + fine * 0.1 - coin * 0.12; t.ao = 0.6 + bevel * 0.4 - foot * 0.12;
 };

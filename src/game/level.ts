@@ -370,11 +370,11 @@ export class LevelBuilder {
 
   /**
    * Inclined slab from bottom-edge center a to top-edge center b.
-   * `solidBase`: fills the low, cramped space under the slab (where a player would wedge in) with a solid block.
+   * `solidBase`: fills the low, cramped space under the slab (where a player would wedge in) with a solid block; name a material to finish it in.
    * `rails`: side guard rails so you can't fall off; each value is the gap (m) left before the top end on the
    * +x / -x side of the slab's local frame (use a gap where a side exit onto a walkway is needed). false = none.
    */
-  ramp(a: V3, b: V3, width: number, mat: string | null, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase = true) {
+  ramp(a: V3, b: V3, width: number, mat: string | null, thick = 0.3, rails: { pos: number; neg: number } | false = { pos: 0, neg: 0 }, solidBase: boolean | string = true) {
     const A = v(a), B = v(b), d = B.clone().sub(A), len = d.length();
     const g = new THREE.BoxGeometry(width, thick, len);
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
@@ -426,7 +426,7 @@ export class LevelBuilder {
         bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         bg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
         bg.computeVertexNormals();
-        this.worldUV(bg); this.push('steel', bg);
+        this.worldUV(bg); this.push(typeof solidBase === 'string' ? solidBase : 'steel', bg);
         this.physics.addStaticHull(new Float32Array(P.flatMap((x) => [x.x, x.y, x.z])));
       }
     }
