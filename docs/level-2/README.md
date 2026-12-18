@@ -1,6 +1,6 @@
 # Level 2: Hydroponics
 
-**Start here.** Updated 2026-12-16.
+**Start here.** Updated 2026-12-17.
 
 **Turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it. Chris cut a lock that opens when frozen, a water-weight bridge, a falling ice sheet, garden glimpses and a timed drain, all for being too complicated.
 
@@ -12,7 +12,7 @@ Read this page, then only what your job needs.
 
 | Your job | Read |
 |---|---|
-| **Finish Tower Hall** | [rooms.md](rooms.md): *The deck*, *04 Tower Hall* and its finish brief. Then *The Harvester* in [robots.md](robots.md), [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
+| **Build the blockout** | [blockout.md](blockout.md): what is decided, the units and the handoff notes. Then that room in [rooms.md](rooms.md), its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` and `playtest` skills |
 | Build or change a room | [rooms.md](rooms.md): *The deck*, *The look* and that room. Then its lines in [script.md](script.md), its shape on [the map](../../public/level-2-redesign.html), and the `level-design` skill |
 | Dialogue, triggers or a story scene | [script.md](script.md), and [STORY.md](../STORY.md) Parts 4–6 for how the characters speak |
 | A new robot | [robots.md](robots.md) |
@@ -24,7 +24,8 @@ Read this page, then only what your job needs.
 ## Where it stands
 
 - **The design and dialogue review is finished:** every room and every line has been through Chris.
-- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, and the [Tower Hall blockout](rooms.md#04-tower-hall).
+- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, and the finished [Tower Hall](rooms.md#04-tower-hall), where the route stops for now.
+- **In progress:** the rest of the level as a [checkerboard blockout](blockout.md).
 - **Temporary:** the car's hatch opens on a timer, and the meter appears at the nursery entrance with an old line. Both go when the elevator scene is built.
 - **Not built:** the elevator scene, the freight lift line on the landing, the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.

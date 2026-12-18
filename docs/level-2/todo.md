@@ -6,7 +6,7 @@
 
 The risk is three new movement systems plus custom physics for every set piece.
 
-1. **The rest of the level as a greybox,** from the hatch to the report: the ring, the garden, the riser and the water tank. Prove each new robot before its room's dimensions are locked:
+1. **The rest of the level as a [checkerboard blockout](blockout.md),** with stand-ins for the new robots (decision 170). Then prove each new robot before its room's dimensions are locked:
    - one Eel coming out of a pipe onto the floor, sent by the real heat Director;
    - one Pollinator flock splitting around cover and taking a cold hit.
 
