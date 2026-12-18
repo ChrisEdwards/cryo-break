@@ -16,6 +16,8 @@ import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
+import { towerFloorMaterial } from './tower-floor';
+import { buildWalls, stationMats } from './tower-walls';
 
 function outline(path: THREE.Path, points: Plan) {
   points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z));
@@ -286,7 +288,8 @@ function bay(b: LevelBuilder) {
   const plan: Plan = [[76, -139], [78, -152], [118, -152], [121, -139]];
   b.shell(plan, HALL_FLOOR - 2, {
     wall: DARK, floor: FLOOR, ceil: HULL, ceilAt: () => HALL_FLOOR + 25, res: 3, conduit: false,
-    open: [{ at: [98, -139], w: 43.8, h: 24.5, y0: 6 }],
+    // Open to the floor: below the glazing the hall's own dressed wall is the divider.
+    open: [{ at: [98, -139], w: 43.8, h: 30.5, y0: 0 }],
   });
   for (const [row, z] of [-143, -149].entries()) for (let i = 0; i < 5; i++) {
     distantGrowTower(b, [81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z], 14 + ((i * 3 + row * 4) % 9), 8123 + row * 41 + i * 17);
@@ -313,6 +316,7 @@ export function buildTowerHall(b: LevelBuilder) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
   b.derive(VAULT_DIFFUSER, 'farmDiffuser', (base) => base.clone());
+  b.derive(FLOOR, 'steel', () => towerFloorMaterial(stationMats()));
   b.data.zones.push({
     id: TOWER_TRANSFER, name: 'TOWER TRANSFER', quiet: true, min: [52.71, HALL_FLOOR - 0.08, -101.5], max: [60, HALL_FLOOR + 3.3, -85],
     checkpoint: [56.6, HALL_FLOOR, -87.2], yaw: -Math.PI / 2, sees: [`${NURSERY}@${TOWER_SHUTTER}`, TOWER_HALL],
@@ -333,6 +337,7 @@ export function buildTowerHall(b: LevelBuilder) {
   floorAndBasin(b);
   deck(b);
   drumAndExits(b);
+  buildWalls(b, towerRoof);
   finishVault(b, towerRoof);
   growTowerMaterials(b);
   bay(b);
@@ -344,7 +349,7 @@ export function buildTowerHall(b: LevelBuilder) {
     const sector = foot === BASIN_FLOOR ? 1 : x < 100 ? 0 : 2;
     finishedGrowTower(b, i, sectors[sector].plantings);
   });
-  for (const sector of sectors) b.foliage({ ...sector, frozen: true, compact: true });
+  for (const sector of sectors) b.foliage({ ...sector, frozen: true, compact: true, hero: true });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];
     beam(b, from, to, 0.12, 0.11, STEEL);

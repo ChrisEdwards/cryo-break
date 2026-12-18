@@ -41,6 +41,7 @@ const MACRO: Partial<Record<MatName, MacroOpts>> = {
   steel: { tone: 0.15, grime: 0.2, wet: 0.2 },
   medPanel: { tone: 0.12, grime: 0.16, wet: 0 }, medEpoxy: { tone: 0.2, grime: 0.12, wet: 0.15, wear: 0.28 },
   medGrip: { tone: 0.23, grime: 0.16, wet: 0, wear: 0.28 },
+  farmClad: { tone: 0.22, grime: 0.42, wet: 0 },
 };
 
 /**
@@ -92,7 +93,8 @@ function makeMaterial(name: MatName): Mat {
     const normalMap = makeTexture(px.normal, px.size, false, aniso);
     const orm = makeTexture(px.orm, px.size, false, aniso);
     if (name in FARM_RECIPES) {
-      const repeat = name === 'farmQuilt' ? 2 / QUILT_SPAN : name === 'farmFloor' ? 0.25 : 0.5;
+      // The cladding is mapped by its own geometry: one repeat per four panels and one girt bay.
+      const repeat = name === 'farmQuilt' ? 2 / QUILT_SPAN : name === 'farmFloor' ? 0.25 : name === 'farmClad' ? 1 : 0.5;
       for (const texture of [map, normalMap, orm]) texture.repeat.setScalar(repeat);
     }
     const common = { map, normalMap, normalScale: new THREE.Vector2(1, 1), envMapIntensity: ENV };

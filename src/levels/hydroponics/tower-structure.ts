@@ -3,7 +3,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, rod } from '../../render/models';
 import { hallIceCluster } from './grow-tower';
 
-export const HULL = 'tower-shell', FLOOR = 'farmFloor', STEEL = 'tower-steel', SILVER = 'tower-silver';
+export const HULL = 'tower-shell', FLOOR = 'tower-deck-floor', STEEL = 'tower-steel', SILVER = 'tower-silver';
 export const DARK = 'tower-dark', SAGE = 'farmSage';
 export const COLD = 0xe6edf4, AMBER = 0xffba67;
 

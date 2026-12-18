@@ -196,13 +196,12 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
         for (const s of [-1, 1]) box(b, DARK, [0.11, 0.075, 0.14], [x + s * 0.4, a[1] - 0.65, a[2]], 0.013);
       }
     }
+    // On the drum the column stands square to the curve, on its own pilaster. Everywhere else the rib comes down to
+    // the floor as a full-height hull frame (tower-walls.ts).
     const drum = drumRibs.find((rib) => rib.x === x);
-    for (const end of ['north', 'south'] as const) {
-      // On the drum the column stands square to the curve, on its own pilaster.
-      const { pos, yaw } = end === 'south' && drum ? { pos: drum.pos, yaw: drum.yaw }
-        : { pos: new THREE.Vector3(x, 0, end === 'north' ? north + 0.40 : south - 0.40), yaw: 0 };
-      box(b, DARK, RIB_COLUMN, [pos.x, roof(x, pos.z) - 4.78, pos.z], 0.092, yaw);
-      box(b, STEEL, [1.05, 8.27, 0.85], [pos.x, roof(x, pos.z) - 4.97, pos.z], 0.075, yaw);
+    if (drum) {
+      box(b, DARK, RIB_COLUMN, [drum.pos.x, roof(x, drum.pos.z) - 4.78, drum.pos.z], 0.092, drum.yaw);
+      box(b, STEEL, [1.05, 8.27, 0.85], [drum.pos.x, roof(x, drum.pos.z) - 4.97, drum.pos.z], 0.075, drum.yaw);
     }
   }
 
