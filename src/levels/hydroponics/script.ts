@@ -19,6 +19,10 @@ import { GALLERY } from './gallery-layout';
 import { galleryBeats } from './gallery-script';
 import { COIL_VAULT } from './coil-layout';
 import { coilBeats } from './coil-script';
+import { ARCHIVE } from './archive-layout';
+import { JACKET_LANE } from './jacket-layout';
+import { jacketBeats } from './jacket-script';
+import { arrivalCheckpoints } from './ring-checkpoints';
 
 const UNLATCH_AT = 0.8;
 const SWING_TIME = 0.7;
@@ -32,8 +36,10 @@ export function hydroponicsScript(g: Game): LevelScript {
   let pump: ReturnType<typeof pumpHallBeats>;
   let gallery: ReturnType<typeof galleryBeats>;
   let coil: ReturnType<typeof coilBeats>;
+  let jacket: ReturnType<typeof jacketBeats>;
   const briefing = gardenBriefing(g);
   const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet());
+  const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
   let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
@@ -69,8 +75,10 @@ export function hydroponicsScript(g: Game): LevelScript {
       pump = pumpHallBeats(g, briefing);
       gallery = galleryBeats(g);
       coil = coilBeats(g);
+      jacket = jacketBeats(g);
     },
     start() {
+      jacket.start();
       g.spark.position.copy(atLatch());
       g.player.pitch = 0.18;
       audio.play('lift_stop', { pos: car.local(2.44, 2.34, 0), pitch: 0.83, volume: 0.85 });
@@ -96,18 +104,21 @@ export function hydroponicsScript(g: Game): LevelScript {
           audio.startMusic();
         }
       }
+      placeCheckpoint();
       quarantine.update(dt);
       nursery.update(dt);
       tower.update(dt);
       pump.update();
       gallery.update(dt);
       coil.update();
+      jacket.update();
       announceValves();
 
       const p = g.player.pos;
       if (!g.player.dead && !tower.isReturn() && g.flags.has(TOWER_FIRST_CLEAR)) {
         if (g.zone?.id === TOWER_HALL && p.y >= TENDING_DECK - 0.3 && Math.abs(p.x - 100) < 3.75 && p.z > -89.15) briefing.atGarden();
-        if (g.zone?.id === HEADER || (p.y >= TENDING_DECK - 0.3 && p.x > 141 && Math.abs(p.z - HEADER_Z) < 1.8)) briefing.atExit();
+        const eastExit = p.x > 141 && Math.abs(p.z - HEADER_Z) < 1.8, westExit = p.x < 70 && p.z > -93.5;
+        if (g.zone?.id === HEADER || g.zone?.id === JACKET_LANE || (p.y >= TENDING_DECK - 0.3 && (eastExit || westExit))) briefing.atExit();
       }
       if (p.x >= SERVICE_DOOR_X + 0.45) {
         workLight.on = false;
@@ -128,7 +139,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id); },
     fractAllowed(id) { return pump.fractAllowed(id); },
-    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT].includes(zone.id) ? 'cold' : 'cryobay'; },
+    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE].includes(zone.id) ? 'cold' : 'cryobay'; },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();
@@ -151,11 +162,16 @@ export function hydroponicsScript(g: Game): LevelScript {
       if (g.zone?.id === TOWER_TRANSFER) return 'Follow the transfer passage into the Tower Hall.';
       if (g.zone?.id === TOWER_HALL) {
         if (tower.isReturn() || !g.flags.has(TOWER_FIRST_CLEAR)) return tower.objective();
-        return ringValves(g.flags).supplyShut ? pump.objective() : 'Check the garden door or take the east door to the Pump Hall.';
+        const { supplyShut, drainOpen, bothTurned } = ringValves(g.flags);
+        if (bothTurned) return 'Both valves are turned. The garden door is still sealed.';
+        if (supplyShut) return 'Take the south-west door to the drain valve in the Coil Vault.';
+        if (drainOpen) return 'Take the east door to the supply valve in the Pump Hall.';
+        return 'Turn both valves: the east door leads to the Pump Hall, the south-west door to the Coil Vault.';
       }
       if (g.zone?.id === PUMP_HALL || g.zone?.id === HEADER) return pump.objective();
       if (g.zone?.id === GALLERY) return gallery.objective();
       if (g.zone?.id === COIL_VAULT) return coil.objective();
+      if (g.zone?.id === JACKET_LANE || g.zone?.id === ARCHIVE) return jacket.objective();
       if (g.zone?.id === NURSERY) return nursery.objective();
       if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
       if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';

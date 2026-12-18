@@ -7,7 +7,7 @@ const { T } = await import('/src/tuning.ts');
 
 const requireThat = (value, message) => { if (!value) throw new Error(message); };
 const hit = (enemy, amount) => enemy.damage({ kind: 'bolt', amount, point: enemy.chest, dir: new V(0, 0, 1) });
-const hallRobots = () => g.enemies.filter((e) => !e.dead && e.home.x > 60 && e.home.x < 144);
+const hallRobots = () => g.enemies.filter((e) => !e.dead && e.home.x > 60 && e.home.x < 144 && e.home.z < -86);
 const peaks = {};
 let frames = 0, maxTriangles = 0;
 function sample(name) {

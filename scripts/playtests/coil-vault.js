@@ -40,7 +40,7 @@ for (const fromHigh of [false, true]) {
     pos: unit.pos.toArray().map((n) => +n.toFixed(2)), to: unit.chasePoint(unit.pos)?.toArray().map((n) => +n.toFixed(2)),
   })));
   const checkpoint = new V(...(fromHigh ? COIL_HIGH_CHECKPOINT : COIL_LOW_CHECKPOINT));
-  const sealed = game.doors.find(({ def }) => def.id === JACKET_SILL);
+  const laneDoor = game.doors.find(({ def }) => def.id === JACKET_SILL);
   const galleryDoor = game.doors.find(({ def }) => def.id === COIL_SILL);
 
   function aim([x, y, z]) {
@@ -83,12 +83,9 @@ for (const fromHigh of [false, true]) {
     check(galleryDoor.open > 0.99, 'The gallery-to-vault door stayed shut');
     walk([COIL_ENTRY, COIL_LOW_CHECKPOINT]);
   } else {
-    // The future Jacket Lane joins immediately behind this seal. Start on its vault side for the reverse arrival.
+    // ring.js arrives through the real Jacket Lane. This starts on the sill.
     p.pose(COIL_HIGH_CHECKPOINT, DRAIN_WHEEL);
-    check(sealed.open === 0, 'The upper bulkhead opened before the Jacket Lane exists');
-    aim([67.5, player.eye().y, -36]);
-    p.step(0.4, { keys: ['KeyW'] });
-    check(player.pos.z > -35 && sealed.open === 0, 'Walked through the sealed Jacket Lane bulkhead');
+    check(laneDoor.open > 0.99, 'The upper bulkhead did not open onto the Jacket Lane');
     aim(DRAIN_WHEEL);
   }
 
@@ -171,7 +168,7 @@ for (const fromHigh of [false, true]) {
   game.restartCheckpoint();
   p.step(3.5);
   check(game.flags.has(DRAIN_OPEN) && game.flags.has(COIL_FIGHT_CLEAR) && water().length === 1 && live().length === 0
-    && log.length === expected.length && sealed.open === 0 && galleryDoor.open > 0.99,
+    && log.length === expected.length && laneDoor.open > 0.99 && galleryDoor.open > 0.99,
   'Restart Checkpoint lost vault progress, replayed a line or changed either bulkhead');
 
   if (fromHigh) {
@@ -179,7 +176,7 @@ for (const fromHigh of [false, true]) {
     check(game.checkpoint.pos.distanceTo(new V(...COIL_GALLERY_CHECKPOINT)) < 0.1, 'The vault return did not set the Coil-side gallery checkpoint');
   } else {
     walk(COIL_CLIMB.slice(1));
-    check(sealed.open === 0 && COIL_TOP - player.pos.y < 0.2, 'Could not reach the upper seal from below');
+    check(COIL_TOP - player.pos.y < 0.2, 'Could not reach the upper sill from below');
   }
   game.hud.logLine = logLine;
   results.push({ enteredFrom: fromHigh ? 'Jacket landing' : 'Brine Gallery', kills: roster.length, lines: log, peakDraws, peakTriangles });

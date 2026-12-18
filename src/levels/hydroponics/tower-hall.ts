@@ -19,6 +19,7 @@ import { finishBasin, finishChannel } from './tower-drainage';
 import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
 import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
+import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z, TOWER_FIRST_CLEAR } from './pump-layout';
 
 export { hallSlab };
@@ -178,7 +179,6 @@ function deck(b: LevelBuilder) {
 
   b.box([139.62, TENDING_DECK - 0.64, -112.4], [143.83, TENDING_DECK, -107.6], FLOOR);
   b.box([65.22, TENDING_DECK - 0.64, -92.1], [69.2, TENDING_DECK, -90.3], FLOOR);
-  b.box([64.54, TENDING_DECK, -90.45], [69.9, TENDING_DECK + 3.55, -90.15], HULL);
   const left = BRIDGE_X - BRIDGE_WIDTH / 2, right = BRIDGE_X + BRIDGE_WIDTH / 2;
   const y = TENDING_DECK;
   b.physics_box([BRIDGE_X, y - 0.33, -112.6], [BRIDGE_WIDTH / 2, 0.33, 21.6]);
@@ -254,19 +254,6 @@ function stairLanding(b: LevelBuilder, bay: Plan, [start, end]: [V3, V3]) {
   }
 }
 
-function door(b: LevelBuilder, [x, y, z]: V3, axis: 'x' | 'z', color: number) {
-  const w = 3.5, h = 3.05;
-  const center: V3 = [x, y + h / 2, z];
-  b.doorFrame([x, y, z], axis, w, h, color, 1.3);
-  const size = axis === 'x' ? [w, h, 0.3] : [0.3, h, w];
-  b.geo(STEEL, new THREE.BoxGeometry(...size).translate(...center));
-  for (const sign of [-1, 1]) {
-    const off = sign * w * 0.23;
-    const dims = axis === 'x' ? [w * 0.44, h * 0.85, 0.39] : [0.39, h * 0.85, w * 0.44];
-    b.geo(DARK, new THREE.BoxGeometry(...dims).translate(x + (axis === 'x' ? off : 0), center[1], z + (axis === 'z' ? off : 0)));
-  }
-}
-
 function drumAndExits(b: LevelBuilder) {
   buildSilverWall(b);
   buildGardenApproach(b);
@@ -275,7 +262,17 @@ function drumAndExits(b: LevelBuilder) {
     size: [0.3, HEADER_PORTAL.h, HEADER_PORTAL.w], axis: 'z', openOn: TOWER_FIRST_CLEAR });
   // The finished radial grating stops short of the gable. Its threshold closes that last metre.
   b.box([141.15, TENDING_DECK - 0.33, HEADER_Z - 1.82], [144, TENDING_DECK - 0.006, HEADER_Z + 1.82], STEEL);
-  door(b, [67, TENDING_DECK, -90.7], 'x', COLD);
+  const [jx, jy, jz] = LANE_HALL_ENTRY, { w, h } = LANE_HALL_PORTAL;
+  b.doorFrame(LANE_HALL_ENTRY, 'x', w, h, COLD, 1.3);
+  b.data.doors.push({ id: JACKET_HALL_DOOR, pos: [jx, jy + h / 2, jz], size: [w, h, 0.3], axis: 'x', openOn: TOWER_FIRST_CLEAR });
+  // The bulkhead behind the frame, cut to the doorway.
+  // It stands tall enough to back the leaf when that slides up.
+  const backing = TENDING_DECK + 6.9;
+  for (const [x0, x1, y0] of [[64.54, jx - w / 2, 0], [jx + w / 2, 69.9, 0], [jx - w / 2, jx + w / 2, h]]) {
+    b.box([x0, TENDING_DECK + y0, -90.45], [x1, backing, -90.15], HULL);
+  }
+  for (const x of [64.62, 69.82]) b.box([x - 0.13, TENDING_DECK, -90.62], [x + 0.13, backing + 0.1, -90.08], STEEL);
+  b.box([64.49, backing, -90.64], [69.95, backing + 0.2, -90.06], STEEL);
 }
 
 function towerHull(b: LevelBuilder, x: number, y: number, z: number, h: number) {
@@ -324,7 +321,7 @@ export function buildTowerHall(b: LevelBuilder) {
     reverb: 'corridor', fog: 0x142427, fogDensity: 0.024, exposure: 1.07, amb: 0.43, cold: 1,
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, towerRoof(100, -111) + 0.2, -82],
-    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${HEADER}@${HEADER_DOOR}`],
+    checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${HEADER}@${HEADER_DOOR}`, `${JACKET_LANE}@${JACKET_HALL_DOOR}`],
     reverb: 'hall', fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1,
   });
   passage(b);
@@ -334,12 +331,16 @@ export function buildTowerHall(b: LevelBuilder) {
       { at: [60, -99.4], w: 4, h: 3.17 },
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },
       HEADER_PORTAL,
+      HULL_OPENING,
     ],
   });
   floorAndBasin(b);
-  deck(b);
-  drumAndExits(b);
-  buildWalls(b, towerRoof);
+  // The Jacket Lane's box covers the pocket beside the drum, so the hall keeps its own walls there.
+  b.claim(TOWER_HALL, () => {
+    deck(b);
+    drumAndExits(b);
+    buildWalls(b, towerRoof);
+  });
   finishVault(b, towerRoof);
   growTowerMaterials(b);
   bay(b);

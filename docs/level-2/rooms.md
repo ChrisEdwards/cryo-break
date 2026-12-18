@@ -426,6 +426,8 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you: once both valves are done, you hear water running down it, which leads you back to the hall. The Seed Archive is off to one side.
 
+**Blocked out.** The lane meets the Tower Hall through a short enclosed gantry across the pocket beside the drum, because the deck door stands clear of the hull. It widens to 7 m at the archive's mouth.
+
 ## 10 Seed Archive — optional
 
 **Feel:** a small treasure room. Rows of dark green drawers. Pictures SA1–SA2.
@@ -435,6 +437,9 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - **A breather,** with ammo and lance charges, and a secret reached by climbing the racks.
 - **A first hint that HALCYON is planning for a morning.** The same accession tags appear here and on one living tray at SPARK's dock.
 - It can be skipped without losing any plot.
+- **Lance charges only for a player who already has the Volt-Lance.** Anyone else finds cells there.
+
+**Blocked out.** The horseshoe is a ring of racks 3 to 4.5 m high around a sorting island. The climb starts at a run of open drawers and crosses the rack tops to a nook on the north side.
 
 ## 09 The Heart
 

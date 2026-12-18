@@ -24,10 +24,10 @@ Read this page, then only what your job needs.
 ## Where it stands
 
 - **The design and dialogue review is finished:** every room and every line has been through Chris.
-- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [checkerboard ring](blockout.md) through the Pump Hall, Brine Gallery and Coil Vault to the sealed Jacket Lane bulkhead.
+- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [checkerboard ring](blockout.md) all the way round, in either direction: Pump Hall, Brine Gallery, Coil Vault, Jacket Lane and the optional Seed Archive. Both valves turn, and you can walk back into the Tower Hall.
 - **In progress:** the rest of the level as a [checkerboard blockout](blockout.md).
 - **Temporary:** the car's hatch opens on a timer, and the meter appears at the nursery entrance with an old line. Both go when the elevator scene is built.
-- **Not built:** the elevator scene, the freight lift line on the landing, the rest of the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
+- **Not built:** the elevator scene, the freight lift line on the landing, the return fight after both valves, and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
 **Tower Hall:** the [finish review](rooms.md#finish-review) records the lighting and atmosphere, the frozen return encounter, the reference comparisons and the replay results.

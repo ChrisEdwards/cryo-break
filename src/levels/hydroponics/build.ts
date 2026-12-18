@@ -9,6 +9,8 @@ import { buildQuarantine } from './quarantine';
 import { buildPumpHall } from './pump-hall';
 import { buildBrineGallery } from './brine-gallery';
 import { buildCoilVault } from './coil-vault';
+import { buildJacketLane } from './jacket-lane';
+import { buildSeedArchive } from './seed-archive';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -105,6 +107,9 @@ export function buildHydroponics(b: LevelBuilder) {
   }
   buildQuarantine(b);
   buildNursery(b);
+  // These boxes overlap the hall's, so their zones come first.
+  buildJacketLane(b);
+  buildSeedArchive(b);
   buildTowerHall(b);
   buildPumpHall(b);
   buildBrineGallery(b);

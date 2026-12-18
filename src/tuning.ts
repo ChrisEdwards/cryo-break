@@ -66,13 +66,21 @@ export const T = {
   },
   coilVault: {
     navRefresh: 0.15,
-    entryGrace: 3.25,
+    entryWait: 7,
+    entryGrace: 5,
     dropSpacing: 1.1,
     hangWakeRange: 4.1,
     hangWakeTime: 5,
     drainOnset: 0.3,
     drainLead: 1.2,
     recoveryRadius: 9,
+  },
+  jacketLane: {
+    surgeSpacing: 3.3, // metres between the glugs of a slug of water in the drain line
+    surgeSpeed: 19, // m/s: faster than a run, so it always draws ahead
+    surgeRun: 9, // glugs in one slug
+    surgeBehind: 1, // glugs upstream of the player where it starts
+    surgeRest: 2.4, // seconds before the next
   },
   combat: {
     hitstopKill: 0.035,

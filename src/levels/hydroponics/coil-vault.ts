@@ -7,6 +7,7 @@ import {
   LOW_WALK, MIDDLE_WALK, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
 } from './coil-layout';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
+import { JACKET_LANE } from './jacket-layout';
 import { DRAIN_OPEN } from './ring-valves';
 import { HALL_FLOOR } from './tower-layout';
 
@@ -22,7 +23,7 @@ function buildRecoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RE
 export function buildCoilVault(b: LevelBuilder) {
   b.data.zones.push({
     id: COIL_VAULT, name: 'COIL VAULT', min: [41.7, COIL_PIT - 0.35, -35.25], max: [82.05, COIL_ROOF + 0.15, 8.1],
-    checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`],
+    checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`],
     reverb: 'hall', fog: 0x7c94a0, fogDensity: 0.013, sky: 0xe2f4ff, ground: 0xa1aeb6, amb: 1.42, exposure: 1.14, cold: 1,
   });
   blockMesh(b, 'floor', slabGeometry(COIL_PLAN, COIL_PIT, 0.38));

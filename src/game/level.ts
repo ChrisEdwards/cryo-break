@@ -323,8 +323,18 @@ export class LevelBuilder {
   /** geometry pushed while this is set is structure (a shell's walls, floor, ceiling): see resolveCoplanar */
   private structuralNow: THREE.Vector3 | null = null;
   private structural = new WeakMap<THREE.BufferGeometry, THREE.Vector3>();
+  private owner: string | null = null;
+  private owners = new WeakMap<THREE.BufferGeometry, string>();
+  /** Draw everything `build` adds with this zone. Geometry otherwise goes to the zone box its centre falls in, which
+   *  is wrong where one zone's box overlaps a neighbour's walls. Pieces beside a door still belong to both sides. */
+  claim(zone: string, build: () => void) {
+    const outer = this.owner;
+    this.owner = zone;
+    try { build(); } finally { this.owner = outer; }
+  }
   private push(mat: string, g: THREE.BufferGeometry) {
     const ng = g.index ? g.toNonIndexed() : g;
+    if (this.owner !== null) this.owners.set(ng, this.owner);
     if (this.structuralNow) this.structural.set(ng, this.structuralNow);
     if (!ng.getAttribute('uv')) throw new Error('uv');
     for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) ng.deleteAttribute(k);
@@ -850,7 +860,7 @@ export class LevelBuilder {
         g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
         // Door frames and the walls around them are visible from either side.
         const portal = portals.find(({ pos }) => Math.abs(pos[0] - cx) < 2.2 && Math.abs(pos[2] - cz) < 2.2 && Math.abs(pos[1] - cy) < 4);
-        const zone = portal?.zones ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
+        const zone = portal?.zones ?? this.owners.get(g) ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
         const batch = this.geometryBatches.get(g);
         const key = zone + '|' + (batch ? `batch:${batch.batch}:${batch.castShadow !== false}`
           : byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');

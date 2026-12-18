@@ -5,7 +5,7 @@ import type { Game } from '../../game/game';
 import { T } from '../../tuning';
 import {
   COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_ROUTES, COIL_TOP, COIL_VAULT,
-  DRAIN_WHEEL, HIGH_FLIGHT, JACKET_OPEN, PIT_EXITS, PIT_HANGER, PIT_ROUTES, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
+  DRAIN_WHEEL, HIGH_FLIGHT, PIT_EXITS, PIT_HANGER, PIT_ROUTES, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
 } from './coil-layout';
 import { COIL_OPEN } from './gallery-layout';
 import { groundNavigation } from './ground-navigation';
@@ -67,7 +67,8 @@ export function coilBeats(g: Game) {
         g.checkpoint.yaw = upper ? Math.PI : Math.PI / 2;
         if (!ringValves(g.flags).drainOpen && releasedAt === undefined) {
           g.say('spark', "There's the drain valve. Up on the landing.", {
-            key: ENTRY_LINE, group: ENTRY_LINE, limit: 1, maxWait: 2,
+            // A player straight from the Tower Hall can still be hearing the goal as they arrive.
+            key: ENTRY_LINE, group: ENTRY_LINE, limit: 1, maxWait: T.coilVault.entryWait,
             valid: () => !g.player.dead && inside && !fighting() && !ringValves(g.flags).drainOpen,
           });
         }
@@ -130,10 +131,7 @@ export function coilBeats(g: Game) {
       if (!g.flags.has(COIL_FIGHT_CLEAR)) return 'Climb to the drain landing and clear the crawlers.';
       const { drainOpen, bothTurned } = ringValves(g.flags);
       if (!drainOpen) return 'Hold E at the drain valve on the middle landing.';
-      if (g.player.pos.y >= COIL_TOP - 0.4 && !g.flags.has(JACKET_OPEN)) {
-        return 'The Jacket Lane bulkhead is sealed. Return through the Brine Gallery.';
-      }
-      return bothTurned ? 'Return to the Tower Hall.' : 'Take the Brine Gallery to the supply valve in the Pump Hall.';
+      return bothTurned ? 'Climb to the Jacket Lane and follow the drain line to the Tower Hall.' : 'Take the Brine Gallery to the supply valve in the Pump Hall.';
     },
   };
 }

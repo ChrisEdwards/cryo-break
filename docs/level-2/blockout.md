@@ -24,7 +24,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 - [x] **1. Header stair and Pump Hall.** The checkerboard kit; the Tower Hall's garden door talk and its east door; the supply valve; the valve state the later units share.
 - [x] **2. Brine Gallery.** The frost curtain and the 1,472 moment, from either end.
 - [x] **3. Coil Vault.** The drain valve, and the lines after the first and second valve in either order.
-- [ ] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
+- [x] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
 - [ ] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
 - [ ] **6. The Heart.** The terraces, the dock and the confession.
 - [ ] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
@@ -54,6 +54,7 @@ Tower east deck (+5) → header, east then south (+5) → Pump Hall north landin
 
 - **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens on the first Tower Hall clear. Visit the garden door for the scene or hear SPARK's two route lines at the east exit.
 - **Pump Hall, arena 4.** Three rim crawlers, then two crawlers per pipe in east, south and north-west order. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional for the Eel.
+- **Known bug: crawlers can stall at the foot of the west shelf ramp** (x156, z−52) while the player stands on the valve island. They pace there until the player moves into view. About one run in four of `scripts/playtests/pump-hall.js` fails on it, including at 5e3bbaa.
 - **Gallery connection.** The low sill faces west at x146, z−46, 3 m below the deck. Arriving through `GALLERY_ENTRY` sets the shelf checkpoint.
 - **Valve contract.** Emit `SUPPLY_SHUT` and `DRAIN_OPEN` from hand gear. `ringValves()` derives both-valves state from the level flags. `PUMP_FIGHT_CLEAR` is separate and waits for every rim and pipe crawler, including the final staggered pair. The valve, broken ice and fight progress survive both checkpoint paths. Unit 5 can use `TOWER_FIRST_CLEAR` to reuse the east shutter.
 
@@ -79,5 +80,19 @@ Gallery → east ledge (−3) → south ramp (0) → west ramp → drain valve (
 ```
 
 - **Coil Vault, climb (2).** The drain is on the pit edge of the middle landing, visible from both approaches. Three crawlers start under the coil racks. The coolant on the landing drops the middle crawler into the sump, which has two walkable ways out.
-- **Jacket connection.** Join `JACKET_ENTRY` from `coil-layout.ts` at x67.5, z−35 at +5 m (world y19.8). The north-facing shutter is 4.8 m wide and 3 m high. Open it with `JACKET_OPEN` and link visibility both ways. The room selects the high checkpoint when entered at that sill.
 - **Progress.** `DRAIN_OPEN` starts one positioned runoff emitter at the wheel. `COIL_FIGHT_CLEAR` waits for all three crawlers. The ring announces each milestone once, after the associated fights, and leaves the gallery count passage quiet. Unit 5 can use `ringValves()`, `PUMP_FIGHT_CLEAR` and `COIL_FIGHT_CLEAR` to start the return.
+
+### Unit 4
+
+```text
+Tower west deck (+5) → door → gantry over the pocket → through the hull → Jacket Lane (+5) → Coil sill (+5)
+                                                              ↘ bay → Seed Archive (+5, racks to +9.5)
+```
+
+- **The ring is closed** and runs both ways from the first Tower Hall clear, which now opens both deck doors. Leaving by either one without the garden talk gives SPARK's two goal lines. `scripts/playtests/ring.js` plays the whole ring in both orders.
+- **For the return fight.** Seal `HEADER_DOOR`, `JACKET_HALL_DOOR` and `TOWER_SHUTTER` together, well onto the deck. `checkpointAllowed()` then also holds the side checkpoints in `ring-checkpoints.ts`. In `script.ts`, the hall's both-valves objective is a placeholder for yours.
+- **Drain line.** `jacket-script.ts` starts the water when both valves are turned, and it never stops. Stop it when the main empties: remove its `trickle` emitters and end the surge.
+- **Budget.** With both deck doors shut, the return preview peaks at 286 draw calls (west deck) and 1.41 M triangles. An open door adds the room behind it.
+- **Drawing.** Zone boxes overlap around the drum. Wrap geometry in `b.claim(zone, …)` when its neighbour's box covers it. The Heart needs this too.
+- **Seed Archive, hidden area (0).** Climb the open drawers, the south racks and the west racks, then jump the missing bay to the nook. Its two lance charges turn into cells unless the player already has the Volt-Lance, because Level 2 gives out no other new weapon.
+- **Left for dressing:** the accession tags in the archive, and their match at SPARK's dock.

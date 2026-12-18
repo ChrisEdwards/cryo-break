@@ -6,10 +6,10 @@ import { hydroponicsScript } from './script';
 
 export const hydroponics: LevelDef = {
   id: 'hydroponics', number: 2, name: 'HYDROPONICS',
-  blurb: 'Escape the stranded Spire Lift and follow the ring under Deck 3’s drum to the Coil Vault.',
+  blurb: 'Escape the stranded Spire Lift and follow the ring around Deck 3’s drum and back to the Tower Hall.',
   events: [BYPASS, NURSERY_RELEASE, NURSERY_CLEAR],
   heatReadout: 'briefing',
-  status: 'blockout', par: 40, secrets: 2,
+  status: 'blockout', par: 40, secrets: 3,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
   build: buildHydroponics,
   script: hydroponicsScript,

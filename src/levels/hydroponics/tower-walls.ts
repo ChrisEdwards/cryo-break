@@ -13,6 +13,7 @@ import { CLAD_PANEL, CLAD_PANELS } from '../../render/materials/recipes-farm';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { FacePaint, SkinSpec } from '../../render/skin/paint';
 import { hallIceCluster } from './grow-tower';
+import { HULL_OPENING } from './jacket-layout';
 import { HALL, HALL_FLOOR, RIBS } from './tower-layout';
 import type { Mat } from './tower-floor-plan';
 import { COLD, DARK, SAGE, SILVER, STEEL, box, lightFixture } from './tower-structure';
@@ -71,6 +72,11 @@ function walls(): Wall[] {
       openings.push({ s0, s1, y0: BAY.y0, y1: 99 });
     }
     if (code === 'E') openings.push({ s0: sAt(144, -110) - 2.3, s1: sAt(144, -110) + 2.3, y0: 4.3, y1: 8.6 });
+    // The Jacket Lane's gantry goes out through the pocket, at deck height.
+    if (code === 'WP') {
+      const s = sAt(...HULL_OPENING.at), half = HULL_OPENING.w / 2 + 0.2;
+      openings.push({ s0: s - half, s1: s + half, y0: 4.5, y1: 8.7 });
+    }
     const frames: number[] = [];
     // Ribs that land on this wall come down to the floor; the rest of the wall is framed to suit.
     for (const x of RIBS) {
