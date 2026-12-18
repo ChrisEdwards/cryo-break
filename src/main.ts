@@ -90,7 +90,7 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3 through propagation'
+  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3 through the Brine Gallery'
     : course ? `Enter the ${course.name.toLowerCase()}`
     : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
@@ -281,7 +281,12 @@ async function boot() {
     killAll() { for (const e of game.enemies) e.damage({ amount: 9999, point: e.chest, dir: new THREE.Vector3(0, 0, -1), kind: 'lance' }); },
     emit(id: string) { game.emit(id); },
     /** jump into any level (blockouts too), carrying what you have now, or its cold loadout before you've started */
-    async load(id: string) { const d = levelById(id); if (!d) return false; await play(d, newRun(d.id, difficulty, game.started ? loadout() : d.coldLoadout)); return true; },
+    async load(id: string) {
+      const d = course?.id === id ? course : levelById(id);
+      if (!d) return false;
+      await play(d, newRun(d.id, difficulty, game.started ? loadout() : d.coldLoadout));
+      return true;
+    },
     finish() { game.finishLevel(); },
     /** GPU memory in use (geometries, textures): should not grow as levels are swapped */
     gpu() { return { ...renderer.info.memory, programs: renderer.info.programs?.length ?? 0 }; },

@@ -1,5 +1,4 @@
 // npm run playtest -- hydroponics --run scripts/playtests/pump-hall.js
-// The temporary gallery unlock exercises the reverse entrance before Unit 2 joins it.
 const { GALLERY_DOOR, GALLERY_OPEN, LOWER_CHECKPOINT, PUMP_ICE, PUMP_FLOOR, SHELF_FLOOR, VALVE } =
   await import('/src/levels/hydroponics/pump-layout.ts');
 const { DRAIN_OPEN, SUPPLY_SHUT, PUMP_FIGHT_CLEAR } = await import('/src/levels/hydroponics/ring-valves.ts');
@@ -27,12 +26,9 @@ function walkTo(...points) {
 
 const door = g.doors.find((d) => d.def.id === GALLERY_DOOR);
 p.pose([143.5, SHELF_FLOOR - 0.008, -46], [150, SHELF_FLOOR + 1.5, -46]);
-p.step(0.65, { keys: ['KeyW'] });
-requireThat(player.pos.x < door.base.x && door.open === 0, 'The gallery bulkhead should start sealed');
+requireThat(g.flags.has(GALLERY_OPEN) && door.open > 0.99, 'The gallery bulkhead should open onto the connected passage');
 
 g.emit(DRAIN_OPEN);
-g.emit(GALLERY_OPEN);
-p.step(0.6);
 walkTo(LOWER_CHECKPOINT, [155.5, SHELF_FLOOR, -47], [157.7, SHELF_FLOOR, -50]);
 requireThat(g.checkpoint.pos.distanceTo(new V(...LOWER_CHECKPOINT)) < 0.1, 'Reverse arrival did not set the shelf checkpoint');
 aim(165.7, PUMP_FLOOR - 0.07, -55.6);

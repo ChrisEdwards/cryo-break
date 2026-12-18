@@ -59,6 +59,8 @@ export abstract class Enemy {
   home = new THREE.Vector3();
   /** pre-placed reinforcement: stands passive and ignores the player until its wave releases it */
   hold = false;
+  /** Play the general freeze and shatter tips for this enemy. */
+  teachCryo = true;
   /** hanging where it was placed (on a conveyor hook, inside a vent): no gravity, no thinking, until released */
   suspended = false;
   /** waiting in a squad port's berth behind closed doors (heat-director.ts): no gravity, no thinking, no senses */
@@ -167,7 +169,7 @@ export abstract class Enemy {
     audio.play('freeze', { pos: this.chest });
     this.g.fx.frostCloud(this.chest, 1.2);
     // teach the core mechanic at the moment it matters, until the player has shattered a couple themselves
-    if (this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
+    if (this.teachCryo && this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
   }
   onFreeze() {}
   /** caught in a blast (k: 1 at the centre, 0 at the edge): heavy units shed parts here */

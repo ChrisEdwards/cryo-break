@@ -105,15 +105,16 @@ export function blockBox(b: LevelBuilder, surface: BlockoutSurface, min: V3, max
 interface Portal { edge: number; along: number; width: number; bottom: number; top: number }
 
 export function blockWalls(b: LevelBuilder, outline: Outline, floor: number, roof: number,
-  portals: Portal[] = [], surface: BlockoutSurface = 'wall') {
+  portals: Portal[] = [], surface: BlockoutSurface | ((edge: number) => BlockoutSurface) = 'wall') {
   // Sections share end planes. The wall centre is on the outline so seams at chamfers stay closed.
   for (const [[x, z], i] of outline.map((p, i) => [p, i] as const)) {
+    const material = typeof surface === 'function' ? surface(i) : surface;
     const [x1, z1] = outline[(i + 1) % outline.length];
     const length = Math.hypot(x1 - x, z1 - z), dx = (x1 - x) / length, dz = (z1 - z) / length;
     const section = (start: number, end: number, lo: number, hi: number) => {
       if (end <= start || hi <= lo) return;
       const at = (start + end) / 2;
-      blockMesh(b, surface, new THREE.BoxGeometry(end - start, hi - lo, 0.32)
+      blockMesh(b, material, new THREE.BoxGeometry(end - start, hi - lo, 0.32)
         .rotateY(-Math.atan2(dz, dx)).translate(x + dx * at, (lo + hi) / 2, z + dz * at));
     };
     let end = -0.12;

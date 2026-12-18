@@ -3,6 +3,7 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { GuideHandle } from '../../game/guided';
 import { impact } from '../../game/impact';
+import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { BoardFeed } from '../../render/sleeperboard';
 import type { CoreArray } from './corearray';
 import { CoolantPurge } from './coolant-purge';
@@ -12,7 +13,6 @@ const BULKHEADS = ['dCE', 'dCD', 'dB', 'dCG'];
 const WARNING = 'cold-return';
 const STORY = 'atrium-strike';
 const HOLD = 'atrium-impact';
-const LOST = 712;
 const COUNTDOWN = 4.35;
 
 /** The shot lands at the old lockdown trigger. The score and the attack wait for the reveal. */
@@ -106,7 +106,7 @@ export class AtriumLockdown {
     if (!this.reported) {
       this.reported = true;
       // The side grids and main board read the same telemetry as it comes back up after the strike.
-      s.lose(LOST, { duration: settle ? 0 : COUNTDOWN, stationTime: this.struckAt });
+      s.lose(STRIKE_LOSSES, { duration: settle ? 0 : COUNTDOWN, stationTime: this.struckAt });
     }
     if (settle) s.finishRun();
   }

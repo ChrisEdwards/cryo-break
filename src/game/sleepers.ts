@@ -18,6 +18,7 @@ import { T } from '../tuning';
 export const VAULT = { bays: 12, across: 6, cols: 14, rows: 13 } as const;
 export const PER_BAY = VAULT.cols * VAULT.rows; // 182
 export const PODS = VAULT.bays * PER_BAY; // 2,184
+export const STRIKE_LOSSES = 712;
 /** the whole vault as one matrix of pods: 84 × 26 */
 export const GRID_W = VAULT.across * VAULT.cols, GRID_H = (VAULT.bays / VAULT.across) * VAULT.rows;
 

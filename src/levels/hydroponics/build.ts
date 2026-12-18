@@ -7,6 +7,7 @@ import { CAR_ROOF, LIFT_START_YAW, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, 
 import { buildNursery } from './nursery';
 import { buildQuarantine } from './quarantine';
 import { buildPumpHall } from './pump-hall';
+import { buildBrineGallery } from './brine-gallery';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -105,4 +106,5 @@ export function buildHydroponics(b: LevelBuilder) {
   buildNursery(b);
   buildTowerHall(b);
   buildPumpHall(b);
+  buildBrineGallery(b);
 }

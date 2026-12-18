@@ -692,7 +692,7 @@ export class Game {
     this.hud.hitmarker('cryo'); this.hud.sticker('CRYO-BREAK');
     // cascade: frozen shrapnel frosts neighbours
     for (const o of this.enemies) if (!o.dead && o.chest.distanceTo(c) < 2.8) o.applyFrost(55);
-    if (this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
+    if (e.teachCryo && this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
     this.afterDeath(e);
   }
   /** how much a robot weighs in the heat books (a wasp 0.6, a bulwark 1.25, a Prime 2.5): sqrt of its max hp / 90 */

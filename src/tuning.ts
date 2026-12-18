@@ -56,6 +56,14 @@ export const T = {
     pipeSpeed: 6.2,
     recoveryRadius: 9,
   },
+  brineGallery: {
+    navRefresh: 0.15,
+    sightRange: 16,
+    fallTime: 0.24,
+    spraySlow: 1.25,
+    recoveryRadius: 9,
+    countLinger: 0.55,
+  },
   combat: {
     hitstopKill: 0.035,
     hitstopCryo: 0.07,

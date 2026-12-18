@@ -124,7 +124,7 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
       if (!supplyShut) return 'Hold E at the supply valve on the pump island.';
       if (!g.flags.has(PUMP_FIGHT_CLEAR)) return 'Clear the crawlers in the Pump Hall.';
       if (bothTurned) return 'Return to the Tower Hall.';
-      return g.flags.has(GALLERY_OPEN) ? 'Continue toward the Coil Vault to open the drain.' : 'Supply shut. The Brine Gallery bulkhead is sealed.';
+      return g.flags.has(GALLERY_OPEN) ? 'Take the lower passage to the Brine Gallery.' : 'Supply shut. The Brine Gallery bulkhead is sealed.';
     },
   };
 }

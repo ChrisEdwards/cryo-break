@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { ScreenDef } from '../game/level';
 import type { StationHeat } from '../game/heat';
 import { hullScreen } from './hullscreen';
-import { sleeperScreen } from './sleeperboard';
+import { residentCountScreen, sleeperScreen } from './sleeperboard';
 import { podScreen } from './podscreen';
 import type { Sleepers } from '../game/sleepers';
 
@@ -91,6 +91,7 @@ export function buildScreen(def: ScreenDef, feeds: Map<string, unknown>, sleeper
   const s = def.kind === 'halcyon' ? sleeperScreen(feeds, sleepers, 'board', def.w, def.h, def.brightness)
     : def.kind === 'pods' ? sleeperScreen(feeds, sleepers, 'wall', def.w, def.h, def.brightness)
       : def.kind === 'status' ? sleeperScreen(feeds, sleepers, 'status', def.w, def.h, def.brightness)
+      : def.kind === 'resident-count' ? residentCountScreen(feeds, sleepers, def.w, def.h)
         : def.kind === 'hullDT' ? hullScreen(feeds, def.deck ?? 'DECK', def.w, def.h)
           : def.kind === 'pod' || def.kind === 'podVitals' ? podScreen(feeds, def.kind, def.deck ?? 'POD', def.w, def.h) : hologram(def.w, def.h);
   s.root.position.set(...def.pos);

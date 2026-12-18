@@ -577,3 +577,46 @@ export function sleeperScreen(feeds: Map<string, unknown>, s: Sleepers, layout: 
     },
   };
 }
+
+/** A passage display: read the important number from across the lane. Both faces share one live feed. */
+export function residentCountScreen(feeds: Map<string, unknown>, sleepers: Sleepers, w: number, h: number): Screen {
+  const key = 'sleepers|resident-count';
+  let feed = feeds.get(key) as { version: number; texture: THREE.CanvasTexture; ctx: CanvasRenderingContext2D } | undefined;
+  if (!feed) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 406 });
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    feed = { version: -1, texture, ctx: canvas.getContext('2d')! };
+    feeds.set(key, feed);
+  }
+  const shared = feed;
+  const mat = new THREE.MeshBasicMaterial({ map: shared.texture, toneMapped: false });
+  const root = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  return {
+    root, tint: [],
+    update(_dt, _alarm, world) {
+      mat.color.setScalar(world?.mains ?? 1);
+      if (sleepers.version === shared.version) return;
+      shared.version = sleepers.version;
+      const { ctx } = shared;
+      ctx.fillStyle = '#101d24';
+      ctx.fillRect(0, 0, 640, 406);
+      ctx.fillStyle = COL.cold;
+      ctx.font = `bold 39px ${MONO}`;
+      ctx.fillText('RESIDENTS', 52, 88);
+      ctx.fillStyle = COL.bright;
+      ctx.font = `bold 153px ${MONO}`;
+      ctx.fillText(formatCount(sleepers.residents), 45, 244);
+      ctx.fillStyle = '#34515e';
+      ctx.fillRect(52, 278, 536, 3);
+      ctx.font = `bold 32px ${MONO}`;
+      ctx.fillStyle = COL.warm;
+      ctx.fillText(`AWAKE ${formatCount(sleepers.awake)}`, 52, 346);
+      ctx.fillStyle = COL.red;
+      ctx.textAlign = 'right';
+      ctx.fillText(`LOST ${formatCount(PODS - sleepers.residents)}`, 588, 346);
+      ctx.textAlign = 'left';
+      shared.texture.needsUpdate = true;
+    },
+  };
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
+import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { LevelScript } from '../types';
 import { HATCH_X, HATCH_Z, type LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
 import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
@@ -14,6 +15,8 @@ import { HEADER, HEADER_Z, PUMP_HALL, TOWER_FIRST_CLEAR } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
 import { gardenBriefing } from './ring-dialogue';
 import { ringValves } from './ring-valves';
+import { GALLERY } from './gallery-layout';
+import { galleryBeats } from './gallery-script';
 
 const UNLATCH_AT = 0.8;
 const SWING_TIME = 0.7;
@@ -25,12 +28,14 @@ export function hydroponicsScript(g: Game): LevelScript {
   let tower: ReturnType<typeof towerHallBeats>;
   let nursery: ReturnType<typeof nurseryBeats>;
   let pump: ReturnType<typeof pumpHallBeats>;
+  let gallery: ReturnType<typeof galleryBeats>;
   const briefing = gardenBriefing(g);
   let elapsed = 0, unlatched = false, open = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
   return {
     init() {
+      g.sleepers.lose(STRIKE_LOSSES, { duration: 0 });
       car = makeSpireCar(g, STRANDED_Y, false);
       car.drawScreen({
         deck: SPIRE.deck, state: 'BRAKE SET', ascending: false, arrived: false, active: true,
@@ -58,6 +63,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       nursery = nurseryBeats(g);
       tower = towerHallBeats(g);
       pump = pumpHallBeats(g, briefing);
+      gallery = galleryBeats(g);
     },
     start() {
       g.spark.position.copy(atLatch());
@@ -89,6 +95,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       nursery.update(dt);
       tower.update(dt);
       pump.update();
+      gallery.update(dt);
 
       const p = g.player.pos;
       if (!g.player.dead && !tower.isReturn() && g.flags.has(TOWER_FIRST_CLEAR)) {
@@ -114,11 +121,12 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id); },
     fractAllowed(id) { return pump.fractAllowed(id); },
-    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL].includes(zone.id) ? 'cold' : 'cryobay'; },
+    musicCue(zone) { return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY].includes(zone.id) ? 'cold' : 'cryobay'; },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
       nursery.onRespawn();
       pump.onRespawn();
+      gallery.onRespawn();
     },
     onWeapon(id) {
       if (id === 'scatter') quarantine.onScatter();
@@ -128,7 +136,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         g.spark.position.copy(atLatch());
         g.spark.lookAt(g.player.eye());
       }
-      return g.player.pos.x < SERVICE_DOOR_X + 0.45;
+      return g.player.pos.x < SERVICE_DOOR_X + 0.45 || gallery.stagingSpark();
     },
     objective() {
       const p = g.player.pos;
@@ -138,6 +146,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         return ringValves(g.flags).supplyShut ? pump.objective() : 'Check the garden door or take the east door to the Pump Hall.';
       }
       if (g.zone?.id === PUMP_HALL || g.zone?.id === HEADER) return pump.objective();
+      if (g.zone?.id === GALLERY) return gallery.objective();
       if (g.zone?.id === NURSERY) return nursery.objective();
       if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
       if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';

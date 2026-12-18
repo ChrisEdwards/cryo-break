@@ -10,6 +10,7 @@ import {
   PUMP_PLAN, SHELF, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import { SUPPLY_SHUT } from './ring-valves';
+import { GALLERY } from './gallery-layout';
 import { TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 const ROOF = PUMP_FLOOR + 18;
@@ -64,10 +65,11 @@ function buildShelf(b: LevelBuilder) {
   blockMesh(b, 'ceiling', slabGeometry(landing, SHELF_FLOOR + 2.98, 0.22));
   blockWalls(b, landing, SHELF_FLOOR - 0.02, SHELF_FLOOR + 2.76, [
     { edge: 1, along: 2.4, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 },
+    { edge: 3, along: 2.4, width: 4.8, bottom: SHELF_FLOOR - 0.02, top: SHELF_FLOOR + 2.76 },
   ]);
   b.data.doors.push({
     id: GALLERY_DOOR, axis: 'z', pos: [145.85, SHELF_FLOOR + 1.32, GALLERY_ENTRY[2]], size: [0.28, 2.64, 4.74],
-    lockedUntil: GALLERY_OPEN,
+    openOn: GALLERY_OPEN,
     leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new THREE.BoxGeometry(4.74, 2.64, 0.28)) },
   });
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) blockIncline(b, a, c, 4.2);
@@ -154,7 +156,7 @@ export function buildPumpHall(b: LevelBuilder) {
   buildHeader(b);
   b.data.zones.push({
     id: PUMP_HALL, name: 'PUMP HALL', min: [146.4, SHELF_FLOOR - 0.4, -100], max: [197, ROOF + 0.3, -34],
-    checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER], reverb: 'hall',
+    checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
     fog: 0x3e585b, fogDensity: 0.013, exposure: 1.12, amb: 1.35, sky: 0xe4f4ff, ground: 0x7b9395, cold: 1,
   });
   blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [

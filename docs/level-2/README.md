@@ -24,7 +24,7 @@ Read this page, then only what your job needs.
 ## Where it stands
 
 - **The design and dialogue review is finished:** every room and every line has been through Chris.
-- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [header stair and Pump Hall blockout](blockout.md), up to the sealed Brine Gallery bulkhead.
+- **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [checkerboard ring](blockout.md) through the Pump Hall and Brine Gallery to the sealed Coil Vault bulkhead.
 - **In progress:** the rest of the level as a [checkerboard blockout](blockout.md).
 - **Temporary:** the car's hatch opens on a timer, and the meter appears at the nursery entrance with an old line. Both go when the elevator scene is built.
 - **Not built:** the elevator scene, the freight lift line on the landing, the rest of the ring and the garden. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
