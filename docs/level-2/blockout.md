@@ -144,14 +144,14 @@ Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf �
 
 | | Pumps first | Coils first | Fast |
 |---|---:|---:|---:|
-| Car to the Tower Hall | 32–39 | 30–32 | 17 |
+| Car to the Tower Hall | 32–61 | 30–31 | 17 |
 | Tower Hall, both visits | 103–108 | 58–71 | 53–96 |
-| Header, Pump Hall, Brine Gallery, Coil Vault, Jacket Lane | 65–67 | 76–80 | 55–62 |
+| Header, Pump Hall, Brine Gallery, Coil Vault, Jacket Lane | 66–67 | 76–80 | 55–61 |
 | The Heart, with the confession | 92 | 92 | 89 |
 | Riser, tank and last climb | 57–61 | 63–69 | 49–53 |
 | **Whole level** | **351–381** | **318–335** | **272–303** |
 
-- **Fights,** first-time player: first Tower Hall 10–33 s, Pump Hall 13–17 s, the return 25–35 s, the tank 22–34 s. The return is the only one that did real damage: 16 to 132 health, with one run down to 19.
+- **Fights,** first-time player: first Tower Hall 10–33 s, Pump Hall 13–17 s, the return 25–35 s, the tank 22–34 s. The return did 16 to 132 damage, with one run down to 19 health, and the tank 12 to 44. No other fight passed 24. In the 61 s opening, the player chased a robot back into the passage.
 - **Ammo never ran out** after the rack, even starting with no cells. The lowest count at the end of a stage was 23.
 - **Quiet:** the longest stretch with no fight or talk is 18 s, the silent climb out of the garden. Nothing else passes 17 s.
 - **The garden door talk is 23 s** and plays only if the player goes to the door. That is most of the difference between the two ways round.
