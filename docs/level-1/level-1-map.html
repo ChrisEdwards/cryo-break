@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Wake Cycle map</title>
+<style>
+:root{--page:#111718;--panel:#172022;--map:#0f181a;--line:#334447;--ink:#edf2e9;--muted:#aebfbd;--ice:#a4e7e1;--green:#b8ed9b;--amber:#f0c68a;--red:#ff9a7a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3,p,figure,dl,dd{margin:0}a{color:var(--ice);text-underline-offset:.2em}
+header,main,footer{max-width:1580px;margin:auto;padding-inline:clamp(16px,3.4vw,54px)}header{padding-block:28px 20px}
+.eyebrow{font:600 .75rem/1.4 var(--mono);color:var(--amber)}h1{font-size:clamp(2.2rem,4.6vw,4rem);line-height:1;letter-spacing:-.05em;margin:.2em 0 .25em}.lede{max-width:72ch;color:#d3ded9;font-size:1.06rem}
+h2{font-size:1.24rem;letter-spacing:-.02em;line-height:1.25}
+button,label.tick{font:650 .85rem/1.2 system-ui,sans-serif;color:inherit;min-height:42px;border:1px solid var(--line);background:#1d2a2b;border-radius:5px;padding:.5rem .85rem;cursor:pointer}
+button:hover,label.tick:hover{border-color:var(--ice)}button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#102020}:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.controls .gap{flex:1}label.tick{display:inline-flex;align-items:center;gap:.5rem}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;padding:12px 17px;border-bottom:1px solid var(--line)}.head p{color:var(--muted);font-size:.82rem}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:14px}.scroll{overflow:auto;background:var(--map)}.scroll svg{display:block;width:100%;min-width:760px;height:auto}
+svg text{font-family:var(--mono);fill:#c9d8d4}.room{cursor:pointer}.room:hover .shape{stroke:var(--ice)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.legend b{font:700 .78rem var(--mono);color:var(--ink);margin-right:.35em}
+.card{padding:17px;display:flex;flex-direction:column;gap:12px}.card .size{color:var(--green);font-size:.87rem}.card dt{font-weight:700;font-size:.82rem;color:var(--ice)}.card dd{font-size:.9rem;line-height:1.47;color:#d7e0db}.card dl{display:grid;gap:10px}.nav{display:flex;gap:8px;margin-top:auto}.nav button{flex:1}
+section,figure.panel.wide{margin-top:16px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;padding:0;list-style:none;counter-reset:s}.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:.89rem;color:#cfdbd6}.steps li::before{content:counter(s);font:700 1.1rem var(--mono);color:var(--amber);display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.87rem}th,td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid var(--line)}thead th{border-top:0;color:var(--muted);font-weight:600;font-size:.8rem}tbody th{white-space:nowrap}td{color:#cfdbd6}.dots{font:700 .95rem var(--mono);color:var(--amber);white-space:nowrap;letter-spacing:.05em}.dots i{color:#41504f;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{padding:16px 18px}.note li,.note p{font-size:.9rem;color:#cfdbd6}.note ul,.note ol{margin:8px 0 0;padding-left:20px}.note li+li{margin-top:7px}.line{color:var(--ink)}
+footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:960px){.work,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr 1fr}}@media(max-width:560px){.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Level 1 · map to scale · as built</p>
+  <h1>Wake Cycle</h1>
+  <p class="lede">Deck 2 as it is in the code: shapes, coordinates, heights, doors and the route. x east, z south, metres. Click a room for what happens in it.</p>
+</header>
+<main>
+  <div class="controls">
+    <label class="tick"><input type="checkbox" id="foes" checked> Enemy spawns</label>
+    <label class="tick"><input type="checkbox" id="finds" checked> Secrets</label>
+  </div>
+  <div class="work">
+    <figure class="panel">
+      <div class="head"><h2>Deck plan, to scale</h2><p id="route-note"></p></div>
+      <div class="scroll"><svg id="plan" viewBox="-60 -114 120 120" role="img" aria-label="Deck plan. Cryo-Bay 2 at the south, the Thaw Corridor north to the Grand Atrium, Med-Deck west of the atrium, Cold Storage east, and the Spire Lift north."></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Route out</span><span><b style="color:var(--amber)">┅</b>Return with the amber card</span><span><b>W</b>Wasp</span><span><b>B</b>Bulwark</span><span><b>S</b>Strider</span><span><b>P</b>Bulwark Prime</span><span><b>★</b>Secret</span></figcaption>
+    </figure>
+    <aside class="panel card" aria-live="polite">
+      <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
+      <p id="c-type"></p>
+      <dl id="c-facts"></dl>
+      <div class="nav"><button type="button" id="prev">← Previous</button><button type="button" id="next">Next →</button></div>
+    </aside>
+  </div>
+  <figure class="panel wide">
+    <div class="head"><h2>Height along the route</h2><p>Metres above the Deck 2 floor. The lift carries on up from +1.2 to +14.8.</p></div>
+    <div class="scroll"><svg id="profile" viewBox="0 0 1000 250" role="img" aria-label="Elevation along the route"></svg></div>
+  </figure>
+  <section><h2>Progression</h2>
+    <ol class="steps">
+      <li>Wait out the thaw, break your pod's glass, take the Arc-Wrench. The Pulse Repeater is in the corridor locker.</li>
+      <li>Atrium first fight, then Med-Deck (west). Clear the surgical theatre for the blue keycard.</li>
+      <li>Cold Storage (east, blue door). Vent the oxygen tank, light it, dock the crane, take the amber keycard.</li>
+      <li>The strike and coolant purge in the atrium, Bulwark Prime, then the amber door to the Spire Lift.</li>
+    </ol>
+  </section>
+</main>
+<footer><a href="../STORY.md">Story and Level 1 script (Part 7)</a><a href="../level-1-todo.md">Level 1 checklist</a><a href="../../src/levels/wake-cycle/build.ts">Geometry code</a></footer>
+<script>
+'use strict';
+const AC = -81;
+const circle = (cx, cz, r, n = 48) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * 2 * Math.PI), cz + r * Math.sin(i / n * 2 * Math.PI)]);
+const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const rooms = [
+  { id: 'bay', n: 'A', name: 'Cryo-Bay 2', at: [0, 4.6], poly: [[-8, -1], [-6, 1], [6, 1], [8, -1], [8, -21], [5, -24], [-5, -24], [-8, -21]], size: '16 × 25 m · vault to 12 m · dais +0.35, coolant trench under grating', type: 'Quiet opening', facts: [['What happens', 'The cold open: you wake held in your pod between your wife’s and daughter’s. After the thaw, break the glass. The Arc-Wrench is on the bench on the east side.'], ['Enemies', 'One Wasp, hanging above the exit until you take the wrench.'], ['Secret S1', 'A service hatch in the west glazing opens onto a bridge over the stacks: a hideout with an overcharge.']] },
+  { id: 'corridor', n: 'B', name: 'Thaw Corridor', at: [0, -41], poly: [[-2.5, -25], [2.5, -25], [2.5, -33], [4, -35.5], [4, -44.5], [2.5, -47], [2.5, -60], [-2.5, -60], [-2.5, -47], [-4, -44.5], [-4, -35.5], [-2.5, -33]], size: '35 m long · 5 m wide, 8 m at the trench · gabled roof 4.5–5.5 m', type: 'Movement and first Cryo-Break', facts: [['What happens', 'An 8 m collapsed floor over a coolant trench, then a shutter that opens onto coolant canisters and docked Wasps. The Pulse Repeater is in an east alcove.'], ['Enemies', 'One Wasp, then two more released from their racks.'], ['Secret S4', 'A bolted panel on the east wall hides a cache.']] },
+  { id: 'atrium', n: 'C', name: 'Grand Atrium', at: [-27, -103], poly: [[-16, -61], [16, -61], [20, -65], [20, -97], [16, -101], [-16, -101], [-20, -97], [-20, -65]], size: '40 × 40 m · dome 14–19.5 m, oculus above · floors at −2.4, 0, +1.2 and +6', type: 'Hub, then boss arena', facts: [['What happens', 'HALCYON’s core array hangs over a terraced well. Every keyed door opens off this hall. Two ramps and four grav-lifts reach the +6 catwalk.'], ['First visit', '2 Wasps and a Bulwark, then HALCYON’s first warning.'], ['Return (zone F)', 'The orbital strike and coolant purge: 6 Wasps; then 2 Bulwarks, a Strider and a Wasp; then Bulwark Prime.'], ['Doors', 'Med-Deck open (west). Cold Storage blue (east). Spire Lift amber (north, opens after the purge).']] },
+  { id: 'med', n: 'D', name: 'Med-Deck', at: [-31, -66], poly: [[-46, -91.75], [-44.75, -93], [-22.35, -93], [-21, -91.65], [-21, -70.35], [-22.35, -69], [-44.75, -69], [-46, -70.25]], size: '25 × 24 m · ceiling 4.6–6.7 m · floors at 0 and +2.4', type: 'Flanking arena', facts: [['What happens', 'Recovery ward, then a partition into the surgical theatre with its scanner. A ramp and a stair reach the observation gallery behind glass. The blue keycard comes out of the scanner cradle.'], ['Enemies', 'Ward: a Bulwark and 2 Wasps. Theatre: 3 Wasps, then a Bulwark and 2 Wasps.'], ['Secret S2', 'A service hatch on the north wall leads to a hidden room with the Volt-Lance.']] },
+  { id: 'cold', n: 'E', name: 'Cold Storage', at: [34, -97], poly: [[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], size: '26 × 26 m · sawtooth roof 10–11.8 m · floor 0, gantry +5', type: 'Arena and puzzle', facts: [['What happens', 'Ice floor in the middle, a ramp up to the east gantry, and a crane iced to its rail with the amber keycard in its cab. Vent the oxygen tank, shoot the cloud, then run the console.'], ['Enemies', 'A Bulwark and 3 Wasps, then a Strider, a Bulwark and 2 Wasps.'], ['Secret S3', 'Frozen coolant in the south wall covers an alcove.']] },
+  { id: 'lift', n: 'G', name: 'Spire Lift', at: [13, -106], poly: box(-3, -108, 3, -102), size: '6 × 6 m · climbs from +1.2 to +14.8', type: 'Ending', facts: [['What happens', 'The car climbs toward Deck 3 · Hydroponics. SPARK says you’ll call Earth; HALCYON says there is no one to call. Fade and report.']] }
+];
+// [x, z, height]
+const out = [['bay', [[0, -2.4, .35], [3.4, -13, .35], [0, -20, 0], [0, -25, 0]]], ['corridor', [[0, -36, 0], [0, -44, 0], [0, -60, 0]]], ['atrium', [[0, -65, 0], [-9, -73, 0], [-13, -81, 0], [-21, -81, 0]]], ['med', [[-33, -81, 0], [-37.5, -81, 0], [-33, -81, 0], [-21, -81, 0]]], ['atrium', [[-13, -81, 0], [-9, -72.5, 0], [0, -68.5, 0], [9, -72.5, 0], [13, -81, 0], [21, -81, 0]]], ['cold', [[26, -81, 0], [32, -80, 0], [27, -74.4, 0], [31.8, -74.4, 0], [43, -74.4, 5], [45, -79, 5], [45.6, -82, 5]]]];
+const back = [['cold', [[45.6, -82, 5], [45, -74.4, 5], [43, -74.4, 5], [31.8, -74.4, 0], [24, -79.5, 0], [21, -81, 0]]], ['atrium', [[13, -81, 0], [9, -90, 0], [0, -92, 0], [0, -95, 1.2], [0, -101, 1.2]]], ['lift', [[0, -105, 1.2]]]];
+const spawns = { W: [[0, -19], [.4, -47.5], [.95, -53], [-.95, -56], [-6, -80], [6, -84], [-28.8, -84], [-27.5, -76], [-37.9, -74.7], [-38.2, -87.4], [-44.1, -89.9], [-36.1, -76.9], [-35.9, -85.5], [34, -76], [34, -86], [40, -80], [28, -90], [32.4, -72]], B: [[-3, -98], [-27.3, -86.9], [-41.85, -88.4], [38, -82], [44, -73]], S: [[45, -88]] };
+const purge = { W: [[-10, -75], [10, -75], [-10, -88], [10, -88], [0, -70], [0, -94], [0, -66]], B: [[-12, -95], [12, -95]], S: [[0, -99.5]], P: [[0, -65.5]] };
+const secrets = [['S1', -15, -2.5], ['S2', -27, -97], ['S3', 44, -65], ['S4', 5.2, -52]];
+
+const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
+function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
+const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
+let sel = 'atrium';
+const quiet = { 'pointer-events': 'none' };
+
+function drawPlan() {
+  const s = $('plan'); s.replaceChildren();
+  const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...quiet, ...extra });
+  const shape = (pts, fill, stroke = 'none', extra = {}) => el(s, 'path', { d: d(pts, true), fill, stroke, 'stroke-width': .3, ...quiet, ...extra });
+  const text = (v, x, z, size = 1.6, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...quiet, ...extra }, v);
+  const small = { 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': .5, 'text-anchor': 'middle' };
+  for (let x = -60; x <= 60; x += 10) path([[x, -114], [x, 6]], '#182527', .1);
+  for (let z = -110; z <= 0; z += 10) path([[-60, z], [60, z]], '#182527', .1);
+  // the sleeper stacks seen through the bay's glass
+  for (const k of [-1, 1]) {
+    shape(box(Math.min(k * 8.3, k * 30), -23.6, Math.max(k * 8.3, k * 30), -.4), '#121e22', '#2c3f43', { 'stroke-dasharray': '1 1' });
+    for (const x of [9.8, 13.3, 16.8, 20.3, 23.8, 27.3]) path([[k * x, -22], [k * x, -2]], '#2a3f44', 1.1, { 'stroke-dasharray': '.9 1.1', 'stroke-linecap': 'butt' });
+    text(k < 0 ? 'BAY 1 STACKS (THROUGH GLASS)' : 'BAY 3 STACKS (THROUGH GLASS)', k * 19, 2.6, 1.4, '#7f9a99', small);
+  }
+  for (const r of rooms) {
+    const g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
+    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: '#203b3c', stroke: r.id === sel ? '#a4e7e1' : '#6e9795', 'stroke-width': r.id === sel ? .7 : .3 });
+    g.onclick = () => pick(r.id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id); } };
+  }
+  // Cryo-Bay: daises, trench, pods
+  shape(box(-8, -3, 8, .9), '#3d5658'); for (const k of [-1, 1]) shape(box(Math.min(k * 4.4, k * 8), -21, Math.max(k * 4.4, k * 8), -3), '#2b4648');
+  shape(box(-.9, -22, .9, -5), '#101b1e', '#79aab0');
+  for (const [x, z] of [[-2.55, -1.4], [2.55, -1.4], [-5.6, -6], [-5.6, -11], [-5.6, -16], [5.6, -6], [5.6, -11], [5.6, -16]]) el(s, 'rect', { x: x - .8, y: z - 1, width: 1.6, height: 2, rx: .5, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': .2, ...quiet });
+  el(s, 'rect', { x: -.8, y: -2.6, width: 1.6, height: 2, rx: .5, fill: '#a4e7e1', ...quiet });
+  // S1 bridge and walkway, locker, side rooms
+  shape(box(-15.6, -23.2, -14.6, -.8), '#3d5658'); shape(box(-14.6, -20.6, -8, -19.4), '#3d5658');
+  for (const p of [box(3.5, -31, 4.7, -29), box(3.5, -54, 6.5, -50), box(-29.5, -99, -24.5, -94), box(41.5, -67, 46.5, -63)]) shape(p, '#22302f', '#ab946e', { 'stroke-dasharray': '1 .7' });
+  path([[2.6, -52], [3.5, -52]], '#5d7f7d', 1.6); path([[-27, -94], [-27, -93]], '#5d7f7d', 1.8); path([[44, -68], [44, -67]], '#5d7f7d', 1.8);
+  // corridor trench and shutter
+  shape(box(-4, -44, 4, -36), '#101b1e', '#f0c68a');
+  // atrium: catwalk, well, bridges, dais, ramps, grav-lifts
+  el(s, 'path', { d: d([[-16, -61], [16, -61], [20, -65], [20, -97], [16, -101], [-16, -101], [-20, -97], [-20, -65]], true) + d(box(-17, -98, 17, -64), true), 'fill-rule': 'evenodd', fill: '#ffffff0d', stroke: '#4d6a69', 'stroke-width': .25, 'stroke-dasharray': '1 .8', ...quiet });
+  shape(circle(0, AC, 11), '#101b1e', '#79aab0'); shape(circle(0, AC, 5), '#16262a');
+  shape(box(-1.5, -77.95, 1.5, -70.05), '#557375'); shape(box(-1.5, -91.95, 1.5, -84.05), '#557375'); shape(circle(0, AC, 3.3), '#476a70', '#a4e7e1');
+  shape([[-14, -101], [14, -101], [14, -97], [9, -95], [-9, -95], [-14, -97]], '#2f4b4c', '#7fa5a0');
+  shape(box(-3, -95, 3, -93.2), '#557375');
+  for (const x of [-15.25, 15.25]) path([[x, -77], [x, -64]], '#557375', 2.5, { 'stroke-dasharray': '.5 .5', 'stroke-linecap': 'butt' });
+  for (const [a, b] of [[[-13, -88], [-18.5, -88]], [[13, -88], [18.5, -88]], [[-6, -96.6], [-6, -99.5]], [[6, -96.6], [6, -99.5]]]) { el(s, 'circle', { cx: a[0], cy: a[1], r: 1, fill: '#0f181a', stroke: '#5fe3f0', 'stroke-width': .35, ...quiet }); path([a, b], '#5fe3f0', .2, { 'stroke-dasharray': '.6 .5' }); }
+  // Med-Deck: partition, ramp, gallery, stair, scanner
+  for (const [a, b] of [[-93, -89.95], [-86.45, -83.3], [-78.7, -69]]) path([[-33, a], [-33, b]], '#6e9795', .6, { 'stroke-linecap': 'butt' });
+  shape(box(-46, -91.75, -40.12, -87.7), '#3d5658'); path([[-44.46, -72.4], [-44.46, -87.7]], '#557375', 2.6, { 'stroke-dasharray': '.5 .5', 'stroke-linecap': 'butt' });
+  path([[-40.12, -91.75], [-40.12, -71.3]], '#a6bebb', .35); path([[-40.12, -72.43], [-35.56, -72.43]], '#557375', 2.26, { 'stroke-dasharray': '.38 .38', 'stroke-linecap': 'butt' });
+  el(s, 'circle', { cx: -37.5, cy: -81, r: 2, fill: '#34504f', stroke: '#7fa5a0', 'stroke-width': .3, ...quiet });
+  // Cold Storage: ice, gantry, ramp, crane rail, tanks
+  shape(box(28, -90, 40, -72), '#a4e7e122', '#79aab0'); shape(box(43, -94, 47, -68), '#3d5658');
+  path([[31.8, -74.4], [43, -74.4]], '#557375', 3.2, { 'stroke-dasharray': '.5 .5', 'stroke-linecap': 'butt' });
+  path([[30, -82.4], [43, -82.4]], '#f0c68a', .3, { 'stroke-dasharray': '1.2 .6' });
+  for (const [x, z, r] of [[33.5, -81.2, .82], [35.5, -79.7, .69], [38.8, -89.45, .73]]) el(s, 'circle', { cx: x, cy: z, r: r + .2, fill: '#b5763a', ...quiet });
+
+  // route
+  const pts = legs => legs.flatMap(l => l[1]);
+  const a = pts(out), b = pts(back);
+  path(a, '#0f181a', 1.2); path(a, '#a4e7e1', .5); path(b, '#f0c68a', .5, { 'stroke-dasharray': '1.4 1' });
+  let acc = 0;
+  for (let i = 1; i < a.length; i++) { const [p, q] = [a[i - 1], a[i]], L = Math.hypot(q[0] - p[0], q[1] - p[1]); acc += L; if (acc > 14 && L > 3) { acc = 0; el(s, 'path', { d: 'M1.1 0L-.8 -.85L-.8 .85Z', fill: '#a4e7e1', transform: `translate(${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2}) rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`, ...quiet }); } }
+  // doors
+  for (const [x, z, w, axis, c] of [[0, -24.5, 3, 'x', '#c9d8d4'], [0, -50.4, 4.2, 'x', '#5fe3f0'], [0, -60.5, 3, 'x', '#c9d8d4'], [-20.5, -81, 3, 'z', '#c9d8d4'], [20.5, -81, 3, 'z', '#4aa3ff'], [0, -101.5, 3, 'x', '#ffa030']]) {
+    path(axis === 'x' ? [[x - w / 2, z], [x + w / 2, z]] : [[x, z - w / 2], [x, z + w / 2]], c, .9, { 'stroke-linecap': 'butt' });
+  }
+  if ($('foes').checked) for (const [set, color] of [[spawns, '#ff9a7a'], [purge, '#f0c68a']]) for (const [k, list] of Object.entries(set)) for (const [x, z] of list) text(k, x, z + .7, k === 'P' ? 3 : 2, color, { ...small, 'font-weight': 800 });
+  if ($('finds').checked) for (const [v, x, z] of secrets) { text('★', x, z + .8, 2.4, '#f0c68a', small); text(v, x + 2.4, z + .6, 1.4, '#f0c68a', small); }
+  for (const r of rooms) { if (r.id === 'corridor') { text('B THAW', 9, -41.5, 1.8, '#eef6f2', { ...small, 'font-weight': 750 }); text('CORRIDOR', 9, -39.3, 1.8, '#eef6f2', { ...small, 'font-weight': 750 }); } else text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], 2, '#eef6f2', { ...small, 'font-weight': 750 }); }
+  for (const [v, x, z, c] of [['START', 0, -4.4], ['WRENCH', 6.8, -13], ['PULSE', 7.3, -30], ['TRENCH', -7.5, -39.6, '#f0c68a'], ['SHUTTER', -6.5, -50], ['WELL −2.4', 0, -75.8, '#a4e7e1'], ['CORE', 0, -80.4], ['DAIS +1.2', -8.5, -97.6], ['CATWALK +6', -12, -62.4], ['BLUE CARD', -37.5, -78], ['GALLERY +2.4', -41, -94.8], ['VOLT-LANCE', -35, -96.6], ['BLUE DOOR', 25.5, -84.5, '#4aa3ff'], ['AMBER DOOR', -8.5, -103.2, '#ffa030'], ['O₂ VENT', 34.5, -84.8, '#f0c68a'], ['CONSOLE +5', 52.5, -82], ['GANTRY', 52.5, -88]]) text(v, x, z, 1.35, c ?? '#c9d8d4', small);
+  path([[24, -5 - 104], [46, -109]], '#edf2e9', .4); path([[24, -110], [24, -108]], '#edf2e9', .4); path([[46, -110], [46, -108]], '#edf2e9', .4);
+  text('22 m = 2 seconds at full run', 35, -110.6, 1.5, '#c9d8d4', { 'text-anchor': 'middle' });
+}
+
+function drawProfile() {
+  const s = $('profile'); s.replaceChildren();
+  let at = 0, prev = null;
+  const legs = [...out, ...back].map(([id, pts]) => { const l = { id, from: at, pts: [] }; for (const p of pts) { if (prev) at += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([at, p[2]]); prev = p; } return l; });
+  const X = m => 46 + m / at * 940, Y = h => 170 - h * 18;
+  for (const h of [0, 2, 4, 6]) { el(s, 'path', { d: `M46 ${Y(h)}H986`, stroke: h ? '#26373a' : '#57787a', 'stroke-width': 1 }); el(s, 'text', { x: 40, y: Y(h) + 4, 'font-size': 10, 'text-anchor': 'end' }, h ? `+${h}` : '0'); }
+  legs.forEach((l, i) => {
+    const a = X(l.from), b = legs[i + 1] ? X(legs[i + 1].from) : X(at);
+    el(s, 'rect', { x: a + .5, y: 200, width: Math.max(b - a - 1, 3), height: 14, fill: l.id === sel ? '#a4e7e1' : '#b58f58' });
+    if (b - a > 25) el(s, 'text', { x: a, y: i % 2 ? 228 : 240, 'font-size': 10 }, rooms.find(r => r.id === l.id).name);
+  });
+  el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: '#a4e7e1', 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
+  $('route-note').textContent = `About ${Math.round(at / 10) * 10} m of running on the main route`;
+}
+
+function card() {
+  const i = rooms.findIndex(r => r.id === sel), r = rooms[i];
+  $('c-name').textContent = `${r.n} ${r.name}`; $('c-size').textContent = r.size; $('c-type').textContent = r.type;
+  $('c-facts').replaceChildren(...r.facts.map(([k, v]) => { const w = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; w.append(t, x); return w; }));
+  for (const [id, step] of [['prev', -1], ['next', 1]]) { const to = rooms[i + step]; $(id).disabled = !to; $(id).onclick = () => to && pick(to.id); }
+}
+function render() { drawPlan(); drawProfile(); card(); }
+function pick(id) { sel = id; history.replaceState(null, '', `#${id}`); render(); }
+$('foes').onchange = $('finds').onchange = drawPlan;
+if (rooms.some(r => r.id === location.hash.slice(1))) sel = location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
