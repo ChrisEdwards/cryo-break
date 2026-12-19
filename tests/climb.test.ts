@@ -234,9 +234,9 @@ describe('mantle clearance', () => {
 });
 
 describe('hand-operated gear', () => {
-  function gear(kind: 'lever' | 'valve' | 'crank') {
+  function gear(kind: 'lever' | 'valve' | 'crank', ratchet = false) {
     const mat = new THREE.MeshStandardMaterial();
-    builder.handGear({ kind, pos: [0, 1.53, 0], yaw: 0, signal: 'bypass', label: 'SERVICE BYPASS', seconds: 0.4 });
+    builder.handGear({ kind, pos: [0, 1.53, 0], yaw: 0, signal: 'bypass', label: 'SERVICE BYPASS', seconds: 0.4, ratchet });
     const system = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
     spawn(0, 0, 1.35);
     return system;
@@ -277,6 +277,24 @@ describe('hand-operated gear', () => {
     control.update(0.8, work);
     expect(control.focused).toBeNull();
     expect(game.flags.has('bypass')).toBe(false);
+  });
+
+  it('holds a ratchet where it was let go, and stops at its limit until the script frees it', () => {
+    const control = gear('crank', true), work = keys('KeyE');
+    control.limit('bypass', 0.5);
+    control.update(0.1, work);
+    control.update(0.5, keys());
+    expect(control.turned('bypass')).toBeCloseTo(0.25);
+    control.update(2, work);
+    expect(control.turned('bypass')).toBeCloseTo(0.5);
+    expect(game.flags.has('bypass')).toBe(false);
+    // A limit that drops never turns the gear back.
+    control.limit('bypass', 0.1);
+    control.update(0.1, work);
+    expect(control.turned('bypass')).toBeCloseTo(0.5);
+    control.limit('bypass', 1);
+    control.update(0.3, work);
+    expect(game.flags.has('bypass')).toBe(true);
   });
 
   it('allows a refused signal to be retried only after the key is released', () => {

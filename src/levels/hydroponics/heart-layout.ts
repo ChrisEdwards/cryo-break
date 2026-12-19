@@ -120,13 +120,9 @@ const shore = (degrees: number) => 0.415 + 0.17 * swell(degrees, 33, 25) + 0.035
 export const pondOutline = (inset = 0): Outline => Array.from({ length: 48 }, (_, i) => drumAt(shore(i * 7.5) - inset, i * 7.5));
 export const POND = { depth: 0.8, slope: 0.06, water: 0.13 };
 
-/** Unit 7 climbs this. Rungs on the north face, facing the way in. */
+/** The way up starts on its north side, facing the way in (riser-layout.ts). */
 export const MAIN = { x: HEART_CENTER[0], z: HEART_CENTER[1], r: 2 };
 export const MAIN_DECK = GROUND + 0.05;
-/** The foot of the rung plane, and the way the climber's back faces. */
-export const MAIN_RUNGS: V3 = [MAIN.x, MAIN_DECK, MAIN.z - MAIN.r - 0.28];
-export const MAIN_RUNGS_YAW = Math.PI;
-export const MAIN_RUNGS_TOP = GROUND + 20;
 export const MAIN_FOOT: V3 = [MAIN.x, MAIN_DECK, -61.2];
 export const MAIN_LANDING: Outline = [[96.6, -63.2], [104.2, -63.2], [105, -60.6], [105, -54], [103, -51.8], [97, -51.8], [95, -54], [95, -60.6]];
 export const CAUSEWAY: Outline = [[115.2, -64.6], [113.9, -67.5], [103.3, -63.1], [104.9, -60.1]];

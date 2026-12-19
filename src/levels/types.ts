@@ -41,6 +41,8 @@ export interface LevelDef {
   heatReadout?: HeatReadoutEntry;
   /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
   events?: string[];
+  /** Where the report continues to, for a level that isn't in the campaign list yet. */
+  continuesTo?: string;
   build(b: LevelBuilder): void;
   script(g: Game): LevelScript;
 }

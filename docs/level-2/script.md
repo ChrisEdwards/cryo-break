@@ -148,10 +148,10 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 - No joke here.
 
 **Staging**
-- [ ] **No lines during the Eel fight.**
-- [ ] **The lines follow on from each other.** If you dawdle, they don't wait for you to reach the next spot. If you rush, the hatch does the waiting: it won't open fully until *"We decide when we see it"* has finished.
-- [ ] **A checkpoint on entering the tank,** so dying to the Eels never replays the confession.
-- [ ] **The last latch that ends the level** waits for SPARK's final line. Then a fade and the level report.
+- [x] **No lines during the Eel fight.**
+- [x] **The lines follow on from each other.** If you dawdle, they don't wait for you to reach the next spot. If you rush, the hatch does the waiting: it won't open fully until *"We decide when we see it"* has finished.
+- [x] **A checkpoint on entering the tank,** so dying to the Eels never replays the confession.
+- [x] **The last latch that ends the level** waits for SPARK's final line. Then a fade and the level report.
 
 ## Timings to watch
 
@@ -162,7 +162,7 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 | Elevator | about 49 s | about 38 s | nothing: you are held |
 | Welcome and HALCYON's garden line | about 13 s | about 11 s | about 10 s: 107 m from the garden door to the dock, at a full run |
 | Confession | about 60 s | about 49 s | nothing: you are held |
-| Silence | – | – | about 9 s: 46 m to the pipe, then a 26 m climb |
-| Plan, in the tank | about 32 s | about 27 s | pickups, about 45 m up round the tank, and the hatch crank |
+| Silence | – | – | about 13 s: 46 m to the pipe, then a 26 m climb |
+| Plan, in the tank | about 31 s | about 24 s | pickups, about 66 m up round the tank, and the hatch crank |
 
-**Check in the first playthrough:** does a player who runs straight for the hatch wait too long there? At a full run the way up covers only about 5 s, plus the crank. If it drags, start the plan sooner after the fight or trim it. Don't add a second room: it would drag out the ending.
+**Check in the first playthrough:** does a player who runs straight for the hatch wait too long there? At a full run the way up covers only about 7 s; the crank creeps along with the lines for the rest. If it drags, start the plan sooner after the fight or trim it. Don't add a second room: it would drag out the ending.

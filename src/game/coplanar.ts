@@ -120,13 +120,13 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
     }
     // a thing rests on something bigger than itself (a crate on the floor), never on a trim strip under a wall
     const resting = (x: number, y: number, s: number) => (under.get(Math.floor(x) + ',' + Math.floor(y)) ?? []).some((e) => e.size >= s && inTri(x, y, e.p));
-    const T: { pi: number; p: THREE.Vector2[]; x0: number; y0: number; x1: number; y1: number }[] = [];
+    const T: { pi: number; t: number; p: THREE.Vector2[]; x0: number; y0: number; x1: number; y1: number }[] = [];
     for (let k = 0; k < tris.length; k += 2) {
       const pi = tris[k]!, t = tris[k + 1]!;
       if (Math.abs(ds[pi]![t]! - d) > tol) continue;
       const p = tri2(pi, t, u, v);
       const bl = byPiece.get(pi); if (bl) bl.push(t); else byPiece.set(pi, [t]);
-      T.push({ pi, p, x0: Math.min(p[0]!.x, p[1]!.x, p[2]!.x), y0: Math.min(p[0]!.y, p[1]!.y, p[2]!.y), x1: Math.max(p[0]!.x, p[1]!.x, p[2]!.x), y1: Math.max(p[0]!.y, p[1]!.y, p[2]!.y) });
+      T.push({ pi, t, p, x0: Math.min(p[0]!.x, p[1]!.x, p[2]!.x), y0: Math.min(p[0]!.y, p[1]!.y, p[2]!.y), x1: Math.max(p[0]!.x, p[1]!.x, p[2]!.x), y1: Math.max(p[0]!.y, p[1]!.y, p[2]!.y) });
     }
     // broad phase: sweep along x
     T.sort((a, b) => a.x0 - b.x0);
@@ -138,6 +138,7 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
         if (A.pi === B.pi || pieces[A.pi]!.mat === pieces[B.pi]!.mat || B.y0 >= A.y1 || A.y0 >= B.y1) continue;
         const poly = clip(A.p, B.p), area = polyArea(poly);
         if (area < 1e-7) continue;
+        if (gap(pieces[A.pi]!.g, A.t, polyArea(A.p), pieces[B.pi]!.g, B.t, polyArea(B.p)) > tol * 1.25) continue;
         const i = Math.min(A.pi, B.pi), j = Math.max(A.pi, B.pi), k2 = i * 1e7 + j;
         const cx = poly.reduce((s, q) => s + q.x, 0) / poly.length, cy = poly.reduce((s, q) => s + q.y, 0) / poly.length;
         if (under.size && resting(cx, cy, Math.max(size(pieces[A.pi]!.g), size(pieces[B.pi]!.g)))) continue; // this patch lies on something facing up: a contact, unseen
@@ -156,6 +157,20 @@ function triNormal(g: THREE.BufferGeometry, t: number) {
   const pos = g.getAttribute('position'), idx = g.index, at = (k: number) => (idx ? idx.getX(t * 3 + k) : t * 3 + k);
   _a.fromBufferAttribute(pos, at(0)); _b.fromBufferAttribute(pos, at(1)); _c.fromBufferAttribute(pos, at(2));
   return _c.sub(_b).cross(_a.sub(_b)).normalize().clone();
+}
+
+/**
+ * How far apart two triangles really are: the smaller one's centre from the larger one's plane. A plane's offset is
+ * measured from the world's origin, so a thin facet (a ladder's rung) a hundred metres out, whose normal is only as good
+ * as its rounded corners, can look centimetres from where it is and land on the surface beneath it.
+ */
+function gap(ga: THREE.BufferGeometry, ta: number, areaA: number, gb: THREE.BufferGeometry, tb: number, areaB: number) {
+  if (areaB > areaA) return gap(gb, tb, areaB, ga, ta, areaA);
+  const n = triNormal(ga, ta), corner = (g: THREE.BufferGeometry, t: number, k: number, to: THREE.Vector3) => to.fromBufferAttribute(g.getAttribute('position'), g.index ? g.index.getX(t * 3 + k) : t * 3 + k);
+  const on = corner(ga, ta, 0, _a);
+  let sum = 0;
+  for (let k = 0; k < 3; k++) sum += corner(gb, tb, k, _b).sub(on).dot(n);
+  return Math.abs(sum / 3);
 }
 
 const EMPTY = -2;

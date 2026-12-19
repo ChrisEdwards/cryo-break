@@ -7,7 +7,7 @@ import { buildHydroponics } from '../src/levels/hydroponics/build';
 import { heartRoof } from '../src/levels/hydroponics/heart';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_LINE_HEARD,
-  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, MAIN, MAIN_FOOT, MAIN_RUNGS, MAIN_RUNGS_TOP, NOOK,
+  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, MAIN, MAIN_FOOT, NOOK,
   PASSAGE_FROM, WALK_DOWN, WAY_IN,
 } from '../src/levels/hydroponics/heart-layout';
 import { heartBeats } from '../src/levels/hydroponics/heart-script';
@@ -75,15 +75,6 @@ describe('the Heart', () => {
       expect(physics.ray(new Vector3(x, y + 0.3, z), new Vector3(0, 1, 0), 2.3, Q_WORLD), `headroom at ${x}, ${z}`).toBeNull();
       if (z > -73) expect(heartRoof(x, z) - y).toBeGreaterThan(5);
     }
-  });
-
-  it('leaves the rungs clear above their guard, for the climb', () => {
-    const [x, y, z] = MAIN_RUNGS;
-    for (let up = 3.6; up < MAIN_RUNGS_TOP - y; up += 1.5) {
-      expect(physics.ray(new Vector3(x, y + up, z - 3), new Vector3(0, 0, 1), 2.9, Q_WORLD), `rungs at ${up}`).toBeNull();
-    }
-    expect(physics.ray(new Vector3(x, y + 1.4, z - 3), new Vector3(0, 0, 1), 2.9, Q_WORLD), 'the guard').not.toBeNull();
-    expect(Math.hypot(MAIN_FOOT[0] - x, MAIN_FOOT[2] - z)).toBeLessThan(4);
   });
 
   it('hides a store under the lookout that can be walked into', () => {

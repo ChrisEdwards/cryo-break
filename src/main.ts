@@ -90,7 +90,7 @@ async function boot() {
   // ---- menus
   $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
-  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3 as far as the garden door'
+  startBtn.querySelector('small')!.textContent = hydro ? 'Preview Deck 3, from the stranded lift to the Foundry'
     : course ? `Enter the ${course.name.toLowerCase()}`
     : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${first.status === 'blockout' ? ' (blockout)' : ''}`;
   document.querySelectorAll<HTMLButtonElement>('.diff .btn').forEach((b) => b.addEventListener('click', () => {
@@ -147,9 +147,9 @@ async function boot() {
     g.onHeatReadoutUnlocked = () => {
       if (!run || game !== g) return;
       run = { ...run, heatReadout: true };
-      if (g.def !== course) saveRun(run);
+      if (!course) saveRun(run);
     };
-    if (game.def !== course) saveRun(run);
+    if (!course) saveRun(run);
     game.difficulty = run.difficulty;
     void audio.init().then(() => voice.warm()); // never block the game on audio
     for (const id of ['title', 'report', 'pause', 'settings']) $(id).classList.remove('on');
@@ -248,17 +248,17 @@ async function boot() {
       ['TIME', `${mmss(t)}  (PAR ${mmss(def.par)})`], ['ROBOTS DESTROYED', s.kills], ['CRYO-BREAKS', s.cryo], ['BEST CHAIN', `×${s.bestChain}`],
       ['SECRETS', `${s.secrets.size} / ${def.secrets}`], ['DAMAGE TAKEN', Math.round(s.damageTaken)], ['DEATHS', s.deaths],
     ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
-    const next = nextLevel(def.id, dev), later = upcoming(def.id), nextBtn = $('nextBtn');
+    const next = def.continuesTo ? levelById(def.continuesTo) : nextLevel(def.id, dev), later = upcoming(def.id), nextBtn = $('nextBtn');
     entry = run;
     if (run && next) {
       // save now: closing the tab on the report still lets you Continue into the next level
       run = advance(run, def.id, result, next.id, g.loadout());
-      saveRun(run);
+      if (!course) saveRun(run);
       nextBtn.style.display = ''; nextBtn.textContent = `CONTINUE — LEVEL ${next.number} · ${next.name}`;
       $('r-next').textContent = next.status === 'blockout' ? 'DEV BUILD: THE NEXT LEVEL IS A BLOCKOUT' : '';
       nextBtn.onclick = () => { nextBtn.textContent = 'LOADING…'; void play(next, run!); };
     } else {
-      if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; saveRun(run); }
+      if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; if (!course) saveRun(run); }
       nextBtn.style.display = 'none';
       $('r-next').textContent = later ? `LEVEL ${later.number} — ${later.name} — COMING SOON` : 'END OF THE CAMPAIGN SO FAR';
     }

@@ -78,8 +78,8 @@ const rooms = [
   { id: 'lane', n: '08', name: 'Jacket Lane', at: [32, -41.5], poly: [...arc(43, 34, 142, 228), ...arc(37, 28, 228, 142)], size: 'About 55 m long · 6 m wide · at +5', type: 'Quiet passage', hot: 1 },
   { id: 'archive', n: '10', name: 'Seed Archive', optional: 1, at: [26, -77], poly: [[36, -73], [49, -74], [54, -67], [54, -56], [48, -49], [36, -51], [31, -61]], size: '23 × 25 m · 7 m high · optional', type: 'Hidden area', hot: 0 },
   { id: 'heart', n: '09', name: 'The Heart', at: [87, -69], heart: 1, poly: arc(36, 27, 0, 360, 48).slice(0, -1), size: '72 × 54 m · 24 m high · terraces from +5 down to 0', type: 'Quiet room', hot: 0 },
-  { id: 'riser', n: '11', name: 'Riser', at: [104, -50], heart: 1, poly: arc(5, 5, 0, 360, 20).slice(0, -1), size: '44 m up in two climbs: 26 m to the tank, then 12 m from its top hatch', type: 'Climb', hot: 1 },
-  { id: 'tank', n: '12', name: 'Water tank', above: 1, at: [129, -78.5], poly: arc(13, 13, 0, 360, 36).slice(0, -1), size: '26 m across · 8 m high · floor at +26, above the garden', type: 'Small arena, then quiet', hot: 2 }
+  { id: 'riser', n: '11', name: 'Riser', at: [104, -50], heart: 1, poly: arc(5, 5, 0, 360, 20).slice(0, -1), size: '44 m up in two climbs: 26 m to the tank, winding round the main, then 12 m from its top hatch', type: 'Climb', hot: 1 },
+  { id: 'tank', n: '12', name: 'Water tank', above: 1, at: [129, -78.5], poly: arc(13, 13, 0, 360, 36).slice(0, -1), size: '26 m across · 8 m high, 11 m under the dome · floor at +26, above the garden', type: 'Small arena, then quiet', hot: 2 }
 ];
 const R = Object.fromEntries(rooms.map(r => [r.id, r]));
 const up = (pts, y) => pts.map(p => [...p, y]);
@@ -104,9 +104,9 @@ const westDeck = ['hall', 1, [[68, -86, 5], [65, -96, 5], [64, -121, 5], [73, -1
 const eastDeck = ['hall', 1, [[140, -111, 5], [136, -124, 5], [121, -134, 5], [100, -133, 5]], 'Frozen hall'];
 const end = [
   ['heart', 0, [[100, -79, 5], [84, -75, 5], [73, -65, 4], [71, -52, 3], [79, -40, 2], [94, -35, 1], [112, -36, 0], [123, -45, 0], [127, -57, 0], [119, -67, 0], [108, -64, 0], [103, -60, 0]]],
-  ['riser', 1, [[100, -59, 0], [100, -59, 26]]],
-  ['tank', 2, [[100, -60, 26], [108, -60, 26], [109, -52, 26], [100, -46.5, 27.5], [90.5, -52, 29], [90.5, -61, 30.5], [100, -66, 32], [100, -60, 32]]],
-  ['riser', 1, [[100, -59, 32], [100, -59, 44]], 'Last climb']
+  ['riser', 1, [[100, -59, 0], ...up(arc(3, 3, 270, 180, 6), 6.2), ...up(arc(3, 3, 180, 90, 6), 11.9), ...up(arc(3, 3, 90, 0, 6), 17.6), [98.9, -56, 17.6], [98.9, -56, 26]]],
+  ['tank', 2, [[95, -56, 26], ...up(arc(11.6, 11.6, 158, 150, 2), 26.4), ...up(arc(11.6, 11.6, 100, -15, 14), 29), ...up(arc(11.6, 11.6, -72, -154, 10), 32), [97.3, -57.3, 32]]],
+  ['riser', 1, [[99, -56.5, 32], [99, -56.5, 44]], 'Last climb']
 ];
 const orders = {
   pumps: [...start, toPumps, stair, pump, gallery, vault, lane, westDeck, bridge, ...end],

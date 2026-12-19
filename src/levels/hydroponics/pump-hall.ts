@@ -135,23 +135,22 @@ function casing(b: LevelBuilder, x: number, z: number, width: number, length: nu
   blockMesh(b, 'cover', slabGeometry(shape, PUMP_FLOOR + height, height));
 }
 
-function buildMouths(b: LevelBuilder) {
-  for (const { tail, lip } of PIPE_MOUTHS) {
-    const axis = new THREE.Vector3(...lip).sub(new THREE.Vector3(...tail));
-    const run = axis.length(), yaw = Math.atan2(axis.x, axis.z);
-    const center = new THREE.Vector3(...tail).lerp(new THREE.Vector3(...lip), 0.5).add(new THREE.Vector3(0, 0.88, 0));
-    const pose = (g: THREE.BufferGeometry, x = 0, y = 0, z = 0) =>
-      g.translate(x, y, z).rotateY(yaw).translate(center.x, center.y, center.z);
-    // Clear at foot level so the stand-ins physically run out of each bore.
-    blockMesh(b, 'main', pose(new THREE.CylinderGeometry(1.1, 1.1, run, 12, 1, true).rotateX(Math.PI / 2)), false);
-    blockMesh(b, 'seal', pose(new THREE.CircleGeometry(1.05, 12), 0, 0, -run / 2 + 0.04));
-    blockMesh(b, 'cover', pose(new THREE.BoxGeometry(2.55, 0.75, run - 0.18), 0, 1.26));
-    for (const side of [-1, 1]) {
-      blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
-      blockMesh(b, 'interactive', pose(new THREE.BoxGeometry(0.3, 1.11, 0.13), side * 1.07, 0.16, run / 2 + 0.03), false);
-    }
-    blockMesh(b, 'interactive', pose(new THREE.TorusGeometry(1.04, 0.09, 5, 12), 0, 0, run / 2), false);
+/** An Eel's way in: a marked bore with a clear floor, from its sealed tail to its lip. */
+export function buildPipeMouth(b: LevelBuilder, { tail, lip }: { tail: V3; lip: V3 }) {
+  const axis = new THREE.Vector3(...lip).sub(new THREE.Vector3(...tail));
+  const run = axis.length(), yaw = Math.atan2(axis.x, axis.z);
+  const center = new THREE.Vector3(...tail).lerp(new THREE.Vector3(...lip), 0.5).add(new THREE.Vector3(0, 0.88, 0));
+  const pose = (g: THREE.BufferGeometry, x = 0, y = 0, z = 0) =>
+    g.translate(x, y, z).rotateY(yaw).translate(center.x, center.y, center.z);
+  // Clear at foot level so the stand-ins physically run out of each bore.
+  blockMesh(b, 'main', pose(new THREE.CylinderGeometry(1.1, 1.1, run, 12, 1, true).rotateX(Math.PI / 2)), false);
+  blockMesh(b, 'seal', pose(new THREE.CircleGeometry(1.05, 12), 0, 0, -run / 2 + 0.04));
+  blockMesh(b, 'cover', pose(new THREE.BoxGeometry(2.55, 0.75, run - 0.18), 0, 1.26));
+  for (const side of [-1, 1]) {
+    blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
+    blockMesh(b, 'interactive', pose(new THREE.BoxGeometry(0.3, 1.11, 0.13), side * 1.07, 0.16, run / 2 + 0.03), false);
   }
+  blockMesh(b, 'interactive', pose(new THREE.TorusGeometry(1.04, 0.09, 5, 12), 0, 0, run / 2), false);
 }
 
 export function buildPumpHall(b: LevelBuilder) {
@@ -184,7 +183,7 @@ export function buildPumpHall(b: LevelBuilder) {
   casing(b, 157.8, -91.9, 3.2, 3.3, 3.5);
   buildShelf(b);
   buildIce(b);
-  buildMouths(b);
+  for (const mouth of PIPE_MOUTHS) buildPipeMouth(b, mouth);
 
   for (const [x, y, z, energy, distance] of [
     [170, TENDING_DECK + 3.4, -98, 92, 20], [166.5, PUMP_FLOOR + 9, -80, 160, 26],

@@ -153,7 +153,7 @@ die(H.DOCK_MARK, 'After the confession');
 game.restartCheckpoint(); step(0.1); respawned(H.DOCK_MARK, 'Restarted after it'); step(8);
 check(tellings() === 1, 'A restart played the confession again');
 run(H.DOCK_TO_MAIN.slice(1)); step(0.3);
-check(game.objectiveText() === 'This is the way up. It is still sealed.', game.objectiveText());
+check(game.objectiveText() === 'Climb the main.', game.objectiveText());
 // One clinging to the visor as the player crosses the sill lets go, and ends up outside.
 for (const [x, z] of [[100, -83.6], [100, -82.2], [100, -80.6]]) {
   player.teleport(new V(100, W.TENDING_DECK, -88), Math.PI); step(0.2);

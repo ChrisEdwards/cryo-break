@@ -24,7 +24,9 @@ import { JACKET_LANE } from './jacket-layout';
 import { jacketBeats } from './jacket-script';
 import { arrivalCheckpoints } from './ring-checkpoints';
 import { heartBeats } from './heart-script';
-import { HEART, HEART_PASSAGE } from './heart-layout';
+import { CONFESSION_DONE, HEART, HEART_PASSAGE, MAIN_DECK } from './heart-layout';
+import { LAST_CLIMB, RISER, TANK, TANK_FIGHT_CLEAR } from './riser-layout';
+import { endingBeats } from './riser-script';
 
 const UNLATCH_AT = 0.8;
 const SWING_TIME = 0.7;
@@ -40,6 +42,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   let coil: ReturnType<typeof coilBeats>;
   let jacket: ReturnType<typeof jacketBeats>;
   let heart: ReturnType<typeof heartBeats>;
+  let ending: ReturnType<typeof endingBeats>;
   const briefing = gardenBriefing(g);
   const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet(), () => g.zone?.id === TOWER_HALL);
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
@@ -80,6 +83,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       coil = coilBeats(g);
       jacket = jacketBeats(g);
       heart = heartBeats(g);
+      ending = endingBeats(g);
     },
     start() {
       jacket.start();
@@ -117,6 +121,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       coil.update();
       jacket.update();
       heart.update(dt);
+      ending.update(dt);
       announceValves();
 
       const p = g.player.pos;
@@ -142,14 +147,15 @@ export function hydroponicsScript(g: Game): LevelScript {
       g.spark.lookAt(sparkAim);
       workLight.pos.copy(g.spark.position);
     },
-    onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id); },
+    onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id) ?? ending?.onEmit(id); },
     hostilitiesHeld() { return heart.sheltered(); },
     dispose() { heart?.dispose(); },
-    roster() { return tower.roster(); },
+    roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
     musicCue(zone) {
       if (tower.fighting()) return 'purge';
-      return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE, GARDEN_AIRLOCK.zone, HEART_PASSAGE, HEART].includes(zone.id) ? 'cold' : 'cryobay';
+      if (zone.id === LAST_CLIMB || (zone.id === TANK && g.flags.has(TANK_FIGHT_CLEAR))) return 'aftermath';
+      return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE, GARDEN_AIRLOCK.zone, HEART_PASSAGE, HEART, RISER, TANK].includes(zone.id) ? 'cold' : 'cryobay';
     },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
@@ -159,6 +165,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       gallery.onRespawn();
       coil.onRespawn();
       heart.onRespawn();
+      ending.onRespawn();
     },
     onWeapon(id) {
       if (id === 'scatter') quarantine.onScatter();
@@ -168,10 +175,11 @@ export function hydroponicsScript(g: Game): LevelScript {
         g.spark.position.copy(atLatch());
         g.spark.lookAt(g.player.eye());
       }
-      return g.player.pos.x < SERVICE_DOOR_X + 0.45 || gallery.stagingSpark() || heart.placeSpark(dt);
+      return g.player.pos.x < SERVICE_DOOR_X + 0.45 || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
     },
     objective() {
       const p = g.player.pos;
+      if ([RISER, TANK, LAST_CLIMB].includes(g.zone?.id ?? '') || (g.zone?.id === HEART && g.flags.has(CONFESSION_DONE) && p.y > MAIN_DECK + 4)) return ending.objective();
       if ([GARDEN_AIRLOCK.zone, HEART_PASSAGE, HEART].includes(g.zone?.id ?? '')) return heart.objective();
       if (g.flags.has(GARDEN_OPEN) && g.zone?.id !== TOWER_HALL) return 'The garden door is open. Cross the bridge in the Tower Hall.';
       if (g.zone?.id === TOWER_TRANSFER && !tower.isReturn()) return 'Follow the transfer passage into the Tower Hall.';

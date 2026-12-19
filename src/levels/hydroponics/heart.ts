@@ -3,15 +3,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type LevelBuilder, type V3, type Zone } from '../../game/level';
-import { ladderGeometry } from '../../render/ladder';
 import { blockBox, blockMesh, registerBlockout, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
 import { dice, Greenery } from '../shared/blockout-greenery';
+import { between, quads, tube } from '../shared/blockout-round';
 import {
   AIRLOCK_ZONE, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, CORRIDOR, CRADLE, DOCK_DECK, DOCK_LAMP, dockAt,
   drumAt, GROUND, HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, HEART_TOP, inDrum, MAIN, MAIN_LANDING,
-  MAIN_RUNGS, MAIN_RUNGS_TOP, MAIN_RUNGS_YAW, NOOK, NOOK_PRIZE, NORTHWEST_RAMP, PASSAGE_FROM, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP,
+  NOOK, NOOK_PRIZE, NORTHWEST_RAMP, PASSAGE_FROM, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP,
   SOUTHWEST_RAMP, strip, THROAT, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
+import { FACETS, RISER, SIDE_HATCH } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
 const PANEL = 0xffb54e;
@@ -37,20 +38,6 @@ export function heartRoof(x: number, z: number) {
   return tierHeight(Math.max(0, TIERS.filter((edge) => r <= edge).length - 1), degrees);
 }
 
-/** Triangles from quads given as four corners, in order round the face. */
-function quads(list: [V3, V3, V3, V3][]) {
-  const g = new THREE.BufferGeometry(), at = list.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flat());
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(at.length / 3 * 2), 2));
-  g.computeVertexNormals();
-  return g;
-}
-const between = (a: V3, b: V3, r: number, sides = 8) => {
-  const [from, to] = [new THREE.Vector3(...a), new THREE.Vector3(...b)], run = to.clone().sub(from);
-  return new THREE.CylinderGeometry(r, r, run.length(), sides).applyQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), run.clone().normalize())).translate(...from.lerp(to, 0.5).toArray());
-};
-
 export function buildHeart(b: LevelBuilder) {
   registerBlockout(b);
   b.data.zones.push({
@@ -59,7 +46,7 @@ export function buildHeart(b: LevelBuilder) {
     reverb: 'corridor', ...PASSAGE_AIR,
   }, {
     id: HEART, name: 'THE HEART', quiet: true, plan: HEART_PLAN, min: [64, GROUND - 1.5, -83], max: [136, HEART_TOP + 1, -29],
-    checkpoint: HEART_ARRIVAL, yaw: HEART_ARRIVAL_YAW, sees: [HEART_PASSAGE], ownLight: true, reverb: 'ward', ...AIR,
+    checkpoint: HEART_ARRIVAL, yaw: HEART_ARRIVAL_YAW, sees: [HEART_PASSAGE, RISER], ownLight: true, reverb: 'ward', ...AIR,
   });
   b.claim(HEART_PASSAGE, () => passage(b));
   b.claim(HEART, () => {
@@ -109,7 +96,12 @@ function shell(b: LevelBuilder) {
   for (let tier = 0; tier < TIERS.length; tier++) for (let deg = 0; deg < 360; deg += step) {
     const outer = TIERS[tier] + (tier ? 0 : 0.01), inner = TIERS[tier + 1] ?? 0.001, next = deg + step;
     const [h0, h1] = [tierHeight(tier, deg), tierHeight(tier, next)];
-    soffits.push([on(outer, deg, h0), on(outer, next, h1), on(inner, next, h1), on(inner, deg, h0)]);
+    // The innermost ring stops inside the main's skin, so the bore stays open for the climb.
+    const rim = (d: number, y: number): V3 => {
+      const t = d * Math.PI / 180;
+      return inner < 0.01 ? [MAIN.x + 1.9 * Math.cos(t), y, MAIN.z + 1.9 * Math.sin(t)] : on(inner, d, y);
+    };
+    soffits.push([on(outer, deg, h0), on(outer, next, h1), rim(next, h1), rim(deg, h0)]);
     if (tier + 1 < TIERS.length) risers.push([on(inner, deg, h0), on(inner, next, h1), on(inner, next, tierHeight(tier + 1, next)), on(inner, deg, tierHeight(tier + 1, deg))]);
   }
   blockMesh(b, 'vault', quads(soffits));
@@ -184,9 +176,10 @@ function pond(b: LevelBuilder) {
 }
 
 function main(b: LevelBuilder) {
-  const { x, z, r } = MAIN, foot = GROUND - POND.depth, height = HEART_TOP + 0.4 - foot;
-  blockMesh(b, 'main', new THREE.CylinderGeometry(r, r, height, 28, 1, true).translate(x, foot + height / 2, z));
-  const collars = [0.5, 6, 11.5, 17, 22].map((y) => new THREE.CylinderGeometry(r + 0.13, r + 0.13, 0.34, 28).translate(x, GROUND + y, z));
+  const { x, z, r } = MAIN, foot = GROUND - POND.depth;
+  const { angle, floor, height } = SIDE_HATCH;
+  blockMesh(b, 'main', tube(MAIN, r, foot, HEART_TOP + 0.4, FACETS, 'out', [{ angle, facets: 4, y0: floor, y1: floor + height }]));
+  const collars = [0.5, 5.7, 11.4, 17.1, 22].map((y) => new THREE.CylinderGeometry(r + 0.13, r + 0.13, 0.34, 28).translate(x, GROUND + y, z));
   collars.push(new THREE.CylinderGeometry(r + 0.5, r + 0.5, 0.5, 28).translate(x, HEART_TOP - 0.1, z));
   // The supply pipe that climbs the drum outside the door runs on over the way in, and joins the main here.
   const inlet: V3 = [108.48, 34.08, -82.1], joint: V3 = [x + 0.55, 34.08, z - 1.6], supply = between(inlet, joint, 0.75, 14);
@@ -197,12 +190,6 @@ function main(b: LevelBuilder) {
   }
   blockMesh(b, 'main', supply, false);
   blockMesh(b, 'drum', mergeGeometries(collars.map((g) => g.toNonIndexed())), false);
-  // Rungs to be climbed in unit 7, behind a guard until then.
-  const [rx, ry, rz] = MAIN_RUNGS;
-  ladderGeometry(MAIN_RUNGS_TOP - ry, false, (mat, g) => {
-    if (mat !== 'rubber') b.geo(mat, g.rotateY(MAIN_RUNGS_YAW).translate(rx, ry, rz));
-  });
-  blockBox(b, 'seal', [x - 0.8, ry, rz - 0.34], [x + 0.8, ry + 3.4, rz - 0.2]);
 }
 
 function dock(b: LevelBuilder, random: () => number) {

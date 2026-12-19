@@ -11,6 +11,7 @@ import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
   HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, WAKE_SIGN, WAKE_TERRACE,
 } from './heart-layout';
+import { LAST_CLIMB, RISER, TANK } from './riser-layout';
 import { GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
 
 /** Dev only: stands on the arrival terrace with the garden open. */
@@ -56,7 +57,7 @@ export function heartBeats(g: Game) {
   const inGarden = () => g.zone?.id === HEART || g.zone?.id === HEART_PASSAGE;
   /** HALCYON's robots don't follow the player in: from the airlock on, they hold still. Nothing bars the doorway itself,
    *  because a robot caught between a barrier and the player would plug it. */
-  const sheltered = () => inGarden() || g.zone?.id === AIRLOCK_ZONE;
+  const sheltered = () => inGarden() || g.zone?.id === AIRLOCK_ZONE || g.zone?.id === RISER;
   const onDock = () => insidePoly(DOCK_DECK, g.player.pos.x, g.player.pos.z) && Math.abs(g.player.pos.y - GROUND) < 0.6;
   const over = (group: string) => g.dialogue.pending(group) === 0;
 
@@ -81,7 +82,8 @@ export function heartBeats(g: Game) {
     const now = sheltered();
     if (now === sheltering) return;
     sheltering = now;
-    if (!now) return audio.startMusic();
+    // The tank keeps the quiet until its own fight starts.
+    if (!now) return g.zone?.id === TANK || g.zone?.id === LAST_CLIMB ? undefined : audio.startMusic();
     audio.stopMusic();
     g.projectiles.clearEnemy();
     let out = 0;
@@ -281,7 +283,7 @@ export function heartBeats(g: Game) {
       const { pos } = g.player;
       if (g.zone?.id === AIRLOCK_ZONE || g.zone?.id === HEART_PASSAGE) return 'Go through into the garden.';
       if (!g.flags.has(CONFESSION_DONE)) return pos.y > ARRIVAL - 0.5 ? 'Follow the terraces down to SPARK’s dock, across the pond.' : 'Meet SPARK at his dock, under the small lamp.';
-      if (Math.hypot(pos.x - MAIN.x, pos.z - MAIN.z) < 8) return 'This is the way up. It is still sealed.';
+      if (Math.hypot(pos.x - MAIN.x, pos.z - MAIN.z) < 8) return 'Climb the main.';
       return 'Go to the irrigation main, in the middle of the pond.';
     },
   };

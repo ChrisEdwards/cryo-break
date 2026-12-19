@@ -8,6 +8,7 @@ import { LevelBuilder } from '../src/game/level';
 import { LEVELS } from '../src/levels';
 import { hydroponics } from '../src/levels/hydroponics';
 import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/coplanar';
+import { ladderGeometry } from '../src/render/ladder';
 import { visibleZFights, type ZFight } from '../src/dev/zfight-visible';
 
 describe('coplanar resolution (unit)', () => {
@@ -40,6 +41,13 @@ describe('coplanar resolution (unit)', () => {
     for (let i = 0; i < pz.count; i++) if (nz.getZ(i) > 0.9) back = Math.max(back, pz.getZ(i));
     expect(back).toBeCloseTo(-0.004, 4);
     expect(coplanarOverlaps([a, b]).length).toBe(0);
+  });
+  it('tells a ladder\'s grips from its rungs, however far out it stands and whichever way it faces', () => {
+    for (const yaw of [0, Math.PI / 2, 2.0071]) {
+      const pieces: Piece[] = [];
+      ladderGeometry(8.4, false, (mat, g) => pieces.push({ mat, g: g.rotateY(yaw).translate(100, 20, -56) }));
+      expect(coplanarOverlaps(pieces).filter((o) => pieces[o.i]!.mat === 'rubber' || pieces[o.j]!.mat === 'rubber'), `yaw ${yaw}`).toHaveLength(0);
+    }
   });
   it('leaves the underside of a crate standing on a floor alone', () => {
     const floor: Piece = { mat: 'concrete', g: box(-5, -0.5, -5, 5, 0, 5) };

@@ -16,6 +16,8 @@ export interface HandGearDef {
   seconds?: number;
   /** Game event on completion. Use the same id as a door's openOn or a level script's onEmit. */
   signal: string;
+  /** Keeps its place when released, instead of running back. */
+  ratchet?: boolean;
 }
 
 interface Gear {
@@ -36,8 +38,13 @@ export class HandGear {
   private gears: Gear[] = [];
   private rejected: Gear | null = null;
   private last: Gear | null = null;
+  private limits = new Map<string, number>();
   focused: Gear | null = null;
   engaged = false;
+  /** Stiff past this point (0..1): the work stops there until the level script frees it. 1 is free. */
+  limit(signal: string, to: number) { this.limits.set(signal, to); }
+  /** How far the gear for this signal has been worked, 0..1. */
+  turned(signal: string) { return this.gears.find(({ def }) => def.signal === signal)?.progress ?? 0; }
   workingGrip() {
     const gear = this.last;
     if (!gear) return null;
@@ -121,7 +128,7 @@ export class HandGear {
       if (committed) gear.progress = 1;
       else if (gear === active) {
         const before = gear.progress;
-        gear.progress = Math.min(1, before + dt / (def.seconds ?? seconds[def.kind]));
+        gear.progress = Math.max(before, Math.min(1, this.limits.get(def.signal) ?? 1, before + dt / (def.seconds ?? seconds[def.kind])));
         if (gear.progress === 1) {
           g.emit(def.signal);
           if (g.flags.has(def.signal)) audio.play('gear_latch', { pos: gear.grip });
@@ -133,7 +140,7 @@ export class HandGear {
         } else if (def.kind !== 'lever' && Math.floor(before * 6) !== Math.floor(gear.progress * 6)) {
           audio.play('gear_ratchet', { pos: gear.grip, volume: 0.42, pitch: 1.06 });
         }
-      } else gear.progress = Math.max(0, gear.progress - dt * T.climb.workReturn);
+      } else if (!def.ratchet) gear.progress = Math.max(0, gear.progress - dt * T.climb.workReturn);
       this.pose(gear);
     }
     if (this.focused && g.flags.has(this.focused.def.signal)) this.focused = null;

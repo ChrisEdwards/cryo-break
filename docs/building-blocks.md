@@ -18,6 +18,7 @@ All of these open outside the campaign save.
 `src/game/climb.ts`, tuning `climb`, tests.
 
 **Using it**
+- `b.handGear({ …, ratchet: true })` keeps its place when released, and `g.handGear.limit(signal, 0..1)` stops it part-way, for work that waits on a line. `turned(signal)` reads it, to move a door with the crank.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.
 - A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery.

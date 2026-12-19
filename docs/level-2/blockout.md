@@ -27,7 +27,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 - [x] **4. Jacket Lane and Seed Archive.** Closes the ring at the Tower Hall's south-west door.
 - [x] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
 - [x] **6. The Heart.** The terraces, the dock and the confession.
-- [ ] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
+- [x] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
 - [ ] **8. The whole level.** Full runs in both directions, restarts at every stage, and pacing.
 
 ## Every unit is done when
@@ -113,11 +113,27 @@ airlock → dim passage east → arrival terrace (+5) → west terrace (+3.4) �
 ```
 
 - **The Heart, quiet (0).** Layout, heights and routes are in `heart-layout.ts`, the room in `heart.ts`, the scene in `heart-script.ts`, its timing in `T.heart`. Stand-in plants come from `blockout-greenery.ts`. `scripts/playtests/heart.js` plays it at a run, at a stroll and straight over the balcony, with skips, deaths and restarts.
-- **For the climb.** The main stands at x 100, z −56, 2 m in radius, and passes through the ceiling at +24. `MAIN_RUNGS` is the foot of the rungs: (100, +0.05, −58.28), on the north face, so the climber looks south (`MAIN_RUNGS_YAW`). They are drawn up to +20, where the hatch into the main goes, but no ladder is registered yet. Replace the red guard (`seal` in `main()`, 3.4 m high) with `b.ladder` from `MAIN_RUNGS`. `MAIN_FOOT` is 2.9 m back from them, on the landing. The supply pipe joins just above, at +19.3, 0.3 m clear of the rungs.
 - **Start there:** `__cryo.emit('heart-confessed')` stands on the dock with the confession over. `__cryo.emit('heart')` stands on the arrival terrace with it still to come.
-- **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. Nobody speaks after it. `objective()` in `heart-script.ts` ends at "This is the way up. It is still sealed."
-- **Pursuit ends at the hatch.** Robots stop and hold fire once the player is in the airlock, and any that got in are put back outside. Don't bar the doorway with a keep-out: a robot caught against it plugs the door. Unit 7's Eels need `sheltered()` to stop at the top of the climb.
-- **Light.** `ownLight` on a zone stops its lamps and its neighbours' shining through the walls. Use it for the tank.
+- **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. Nobody speaks after it.
+- **Pursuit ends at the hatch.** Robots stop and hold fire once the player is in the airlock, and any that got in are put back outside. Don't bar the doorway with a keep-out: a robot caught against it plugs the door. `sheltered()` covers the riser too, and ends at the tank.
+- **Light.** `ownLight` on a zone stops its lamps and its neighbours' shining through the walls.
 - **Budget.** The worst view, from behind the dock, is 136 draw calls and 225,000 triangles; the arrival terrace is 113. Opening the garden door adds nothing to the Tower Hall.
 - **Choices for Chris:** the grow lights sink while SPARK confesses, and a shaft of light comes up on the main after it. SPARK flies ahead to his dock once he has welcomed you. HALCYON speaks at the empty beds, or after 26 s if you stay above. A player who jumps straight down waits about 15 s at the dock for both lines.
 - **Left for dressing:** the labelled seed drawers, the harvest bin and the planting plan. The WAKE + 0 beds and sign are in.
+
+### Unit 7
+
+```text
+causeway → ladder → deck (+6.2) → ladder → deck (+11.9) → ladder → deck (+17.6) → side hatch → up inside the main
+                                                                                                      ↓
+Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf ← ramp ← shelf (+29) ← ramp ← tank floor (+26)
+```
+
+- **Out of the garden, climb (1).** Three ladders edge-on to the main, a quarter turn apart, joined by curved decks. Layout, heights and routes are in `riser-layout.ts`, the rooms in `riser.ts`, the script in `riser-script.ts`, its timing in `T.headerTank`. Round geometry comes from `blockout-round.ts`.
+- **Water tank, small arena then quiet (2).** Thirteen crawlers for the two Eels, in three surges: the pipe ahead, the one behind, then both. Before each one a rattle runs round the wall to the pipe it will come from. The water left in the dish rises with each burst and drains as they die.
+- **Progress.** `TANK_FIGHT_CLEAR` starts the plan, `PLAN_TOLD` marks its first five lines, and the crank emits `TOP_HATCH_OPEN`. The crank holds its place when released, and `g.handGear.limit` frees it a little with each line. If a line never ends, it frees itself after 14 s.
+- **Start there:** `__cryo.emit('riser')` stands at the side hatch, `'tank'` at the foot of the tank with the fight to come, and `'tank-won'` there with it over. `scripts/playtests/ending.js` plays the dock to the report, then dies and restarts at every stage.
+- **Timing in the replay, which aims like a person:** the climb takes 7 s, the fight 12 to 25 s. A player who runs straight for the hatch gets there 7 s after the fight and cranks for about 23 s while the plan plays. One who arrives after the plan cranks for 5 s.
+- **Budget.** The fight peaks at 255 draw calls and 108,000 triangles. The garden climb stays under 115 draw calls.
+- **The end.** The report continues to the Foundry (`continuesTo` in the level's definition). A run started with `?level=` never writes the campaign save.
+- **For unit 8:** the freight lift line on the Tower Hall landing still has no unit.

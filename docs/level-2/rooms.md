@@ -472,7 +472,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 **Feel:** the garden's light falls away below and the Foundry's cold waits above. Inside the pipe: dark, wet and echoing. Pictures GH3, GH4, IP1.
 
 **The longest climb in the level,** in two parts, with the water tank between them.
-- **Out of the garden, in silence (0 to +26).** The first 20 m is up the outside of the main, on rungs and catch decks, through the leaves and then above them. The garden shrinks to a green circle below. A hatch above the canopy leads inside the drained main for 6 m more, through the garden's ceiling and into the tank.
+- **Out of the garden, in silence (0 to +26).** The first 17.6 m winds up the outside of the main (decision 171): three ladders a quarter turn apart, joined by curved decks, so the garden turns below you and shrinks as you go. The last deck looks down on SPARK's dock. A hatch beside it leads inside the drained main for 8.4 m more, through the garden's ceiling and into the tank.
 - **The last climb (+32 to +44).** 12 m up the inside of the main, from the tank's top hatch to the Foundry's quench channel. A small light at the top. It waits for SPARK's last line. Then a fade and the report.
 - SPARK lights the way.
 
@@ -484,10 +484,10 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 **What it's for:** the main's header tank. It sits above the garden and steadies the pressure on the way up to the Foundry's quench tanks. You drained it along with the main.
 
-**Space** (a drum 26 m across and 8 m high, floor at +26)
+**Space** (a drum 26 m across and 8 m high at the wall, under a stepped dome that rises to 11 m at the main, floor at +26)
 - **A ring you can circle.** The main runs up through the middle like a column, 4 m thick, with about 11 m of open floor all round it. No dead end.
 - **Why you can't just climb on inside it:** the stretch of main in the tank is packed with filter screens. They let water through, but not you. So you step out at the bottom and back in at the top.
-- **The floor is a shallow dish** that slopes to a drain, with the last of the water still running to it.
+- **The floor is a shallow dish** that slopes to a drain, with the last of the water still running to it. It is the fight's clock: it rises with each burst and drains as the robots die.
 - **Curved slosh baffles** stand out from the wall, as in a real spacecraft tank. They are the only cover, and they're sparse.
 - **Two ring shelves,** at +3 and +6 above the floor, joined by ramps. They were for inspecting the lining.
 - **The way out** is in sight from the moment you arrive: a gangway from the top shelf to a hatch in the main, under an amber lamp.
@@ -506,5 +506,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - No heat squads here, and none of HALCYON's lines.
 
 **Prove in the blockout**
-- [ ] Can an Eel corner you on a shelf or the gangway?
-- [ ] How long does a player who runs straight for the hatch have to wait?
+- [ ] Can an Eel corner you on a shelf or the gangway? Crawlers reach every shelf, the gangway and the landing; ask again with a real Eel.
+- [x] How long does a player who runs straight for the hatch have to wait? About 23 s, working the crank while the plan plays. See [the handoff](blockout.md#unit-7).
+
+**Built in blockout:** measurements and shortcuts are in [the handoff](blockout.md#unit-7).

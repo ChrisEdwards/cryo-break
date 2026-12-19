@@ -15,6 +15,10 @@ const palette = {
   drum: [0x79878c, 0x8e9ca0],
   main: [0x3d6a73, 0x4b7c86],
   seal: [0x692f36, 0x803e47],
+  // The inside of a drained tank: its lining, the stain below the old waterline, and the dish it drains to.
+  tank: [0x74867f, 0x82948c],
+  tide: [0x47605c, 0x526d68],
+  dish: [0x35474a, 0x415558],
   // A room that is warm and lived in: its ground, the way through it, its walls and its vault.
   earth: [0x444f2c, 0x515c35],
   path: [0xa38d66, 0xb39c73],

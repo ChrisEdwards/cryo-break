@@ -141,6 +141,22 @@ export const T = {
     mainBefore: 0.25, mainRise: 1.8, mainBeam: 0.85, // the light at the main's foot before the confession, and how slowly it comes up after
     followAfter: 5.5, // metres from the dock before SPARK follows
   },
+  headerTank: {
+    guardAfter: 3.2, guardTime: 1.1, // the main's guard drops a breath after "…I don't."
+    doorGap: 3, doorClear: 5.2, linger: 2.4, doorTime: 0.5, // metres out of the main, or seconds in the tank, before the door shuts behind you
+    shutterTurn: 1, // radians a shutter turns round the main to stand clear
+    hush: 1.25, groan: 0.5, knocks: 9, knockGap: 0.17, // quiet after the door, then the rattle runs down round the wall
+    // each surge comes out of the pipe the rattle ran to: the one ahead, the one behind, then both at once
+    surges: [{ pipes: [0], each: 3 }, { pipes: [1], each: 4 }, { pipes: [0, 1], each: 3 }],
+    nextAt: 1, nextAfter: 15, warnKnocks: 7, // robots left, or seconds, before the next one starts round the wall
+    unitGap: 0.55, pipeSpeed: 7.2, gush: 2.4, // seconds between robots, so one blast can't take the whole line
+    water: { arrive: 0.13, flood: 0.34, rise: 0.7, fall: 1.5 }, // metres deep at the drain, and seconds to come up and go down
+    lampsLow: 0.42, lampGap: 0.5, // the inspection lamps in the fight, and how fast they wake along the way up after it
+    navRefresh: 0.15, idleLimit: 5, recoveryGap: 9,
+    settle: 0.9, planAfter: 0.9, decidePause: 0.2, decideLimit: 14, // the last robot down to the music easing, then to the plan
+    leadAfter: 2.2, leadBy: 7, leadSpeed: 12.5, // SPARK goes ahead up the way out
+    fadeAbove: 13.4, fade: 1.15, black: 0.5, // metres over the tank's floor where the last climb goes to black
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

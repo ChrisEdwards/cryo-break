@@ -551,6 +551,48 @@
    "text": "Eleven years I tried everything else. …I'm sorry.",
    "file": "spark-604d604c.mp3",
    "sig": "e55c5ff5"
+  },
+  "53773ead": {
+   "who": "spark",
+   "text": "The transmitter has no power. Only the reactor can charge it. And that's at the top of the station.",
+   "file": "spark-53773ead.mp3",
+   "sig": "b1dc2ed5"
+  },
+  "e0d633a2": {
+   "who": "player",
+   "text": "The reactor. Aren't we trying to avoid heat?",
+   "file": "player-e0d633a2.mp3",
+   "sig": "c3f89d8d"
+  },
+  "96fd8cb8": {
+   "who": "spark",
+   "text": "I know. But it's as far from the sleepers as you can get.",
+   "file": "spark-96fd8cb8.mp3",
+   "sig": "506a096d"
+  },
+  "cd4df52d": {
+   "who": "player",
+   "text": "And if we do nothing?",
+   "file": "player-cd4df52d.mp3",
+   "sig": "000b5ba1"
+  },
+  "824d4df8": {
+   "who": "player",
+   "text": "…Get us there. We decide when we see it.",
+   "file": "player-824d4df8.mp3",
+   "sig": "95b736aa"
+  },
+  "09bee4cc": {
+   "who": "spark",
+   "text": "Up the pipe, then. Climb.",
+   "file": "spark-09bee4cc.mp3",
+   "sig": "b807c419"
+  },
+  "f9782164": {
+   "who": "spark",
+   "text": "Then they never wake up.",
+   "file": "spark-f9782164.mp3",
+   "sig": "ba9c8011"
   }
  }
 }
