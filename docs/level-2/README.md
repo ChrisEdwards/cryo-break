@@ -1,6 +1,6 @@
 # Level 2: Hydroponics
 
-**Start here.** Updated 2026-12-18.
+**Start here.** Updated 2026-12-19.
 
 **Turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it. Chris cut a lock that opens when frozen, a water-weight bridge, a falling ice sheet, garden glimpses and a timed drain, all for being too complicated.
 
@@ -25,9 +25,9 @@ Read this page, then only what your job needs.
 
 - **The design and dialogue review is finished:** every room and every line has been through Chris.
 - **Playable:** `?level=hydroponics`, outside the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [checkerboard ring](blockout.md) all the way round, in either direction: Pump Hall, Brine Gallery, Coil Vault, Jacket Lane and the optional Seed Archive. Turning both valves starts the return fight in the Tower Hall, and winning it opens the garden door. Behind it is [the Heart](blockout.md#unit-6) in blockout: the terraces and the confession at SPARK's dock. [The climb, the water tank and the plan](blockout.md#unit-7) follow, also in blockout, then the level report and the Foundry.
-- **In progress:** the [checkerboard blockout](blockout.md)'s last unit, full runs of the whole level.
+- **The [checkerboard blockout](blockout.md) is finished** and waiting for Chris to play it. A scripted player gets from the lift to the report both ways round, and through a death and a restart at every stage ([measurements](blockout.md#unit-8)).
 - **Temporary:** the car's hatch opens on a timer, and the meter appears at the nursery entrance with an old line. Both go when the elevator scene is built.
-- **Not built:** the elevator scene and the freight lift line on the landing. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
+- **Not built:** the elevator scene. The Eel and Pollinators still need combat versions. Hydroponics has no heat squads configured.
 - **Not in the campaign yet:** Wake Cycle still continues into the old Foundry, which the code numbers Level 2.
 
 **Tower Hall:** the [finish review](rooms.md#finish-review) records the lighting and atmosphere, the frozen return encounter, the reference comparisons and the replay results.

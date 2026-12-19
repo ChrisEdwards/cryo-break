@@ -28,7 +28,7 @@ Where the docs leave a detail open (door openings, cover, the breakable ice, wal
 - [x] **5. Tower Hall return.** Both valves start the real return fight; winning it opens the garden door.
 - [x] **6. The Heart.** The terraces, the dock and the confession.
 - [x] **7. Riser and water tank.** Both climbs, the fight, the plan, the top hatch and the level report.
-- [ ] **8. The whole level.** Full runs in both directions, restarts at every stage, and pacing.
+- [x] **8. The whole level.** Full runs in both directions, restarts at every stage, and pacing.
 
 ## Every unit is done when
 
@@ -136,4 +136,22 @@ Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf �
 - **Timing in the replay, which aims like a person:** the climb takes 7 s, the fight 12 to 25 s. A player who runs straight for the hatch gets there 7 s after the fight and cranks for about 23 s while the plan plays. One who arrives after the plan cranks for 5 s.
 - **Budget.** The fight peaks at 255 draw calls and 108,000 triangles. The garden climb stays under 115 draw calls.
 - **The end.** The report continues to the Foundry (`continuesTo` in the level's definition). A run started with `?level=` never writes the campaign save.
-- **For unit 8:** the freight lift line on the Tower Hall landing still has no unit.
+
+### Unit 8
+
+- **One run, lift to report:** `scripts/playtests/full-run.js` plays the level with no teleports, refills or story events sent by hand. Options at the top of the file set the way round, the dice, a low-ammo start without the Scatter-Blaster, a fast expert, and a death and a restart at every stage. Both ways round pass every variant.
+- **Pace,** in seconds. The player has human reactions and aim, and stops briefly to look at new rooms. *Fast* never stops.
+
+| | Pumps first | Coils first | Fast |
+|---|---:|---:|---:|
+| Car to the Tower Hall | 32–39 | 30–32 | 17 |
+| Tower Hall, both visits | 103–108 | 58–71 | 53–96 |
+| Header, Pump Hall, Brine Gallery, Coil Vault, Jacket Lane | 65–67 | 76–80 | 55–62 |
+| The Heart, with the confession | 92 | 92 | 89 |
+| Riser, tank and last climb | 57–61 | 63–69 | 49–53 |
+| **Whole level** | **351–381** | **318–335** | **272–303** |
+
+- **Fights,** first-time player: first Tower Hall 10–33 s, Pump Hall 13–17 s, the return 25–35 s, the tank 22–34 s. The return is the only one that did real damage: 16 to 132 health, with one run down to 19.
+- **Ammo never ran out** after the rack, even starting with no cells. The lowest count at the end of a stage was 23.
+- **Quiet:** the longest stretch with no fight or talk is 18 s, the silent climb out of the garden. Nothing else passes 17 s.
+- **The garden door talk is 23 s** and plays only if the player goes to the door. That is most of the difference between the two ways round.

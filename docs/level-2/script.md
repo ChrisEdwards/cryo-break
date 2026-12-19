@@ -50,7 +50,7 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 
 In play order. **Each line's trigger is in bold.**
 
-- **The landing above the quarantine ramp,** walking. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* The pause screen's objective follows this line.
+- **The landing above the quarantine ramp,** walking *(recorded, live)*. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* From then until the nursery, the pause screen's objective starts with the goal: *Get up to the Foundry's freight lift.*
 - **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get close. Very close."*
 - **Coming up to the trolley gate,** if it's still shut *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."*
 - **Entering the nursery** *(recorded, live)*. SPARK: *"Break the blue coolant canister. Freeze the crawler."* (skipped if you already have)

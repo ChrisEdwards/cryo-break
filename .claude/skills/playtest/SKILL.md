@@ -35,7 +35,7 @@ Open an image only when the question is visual.
 
 ## `-e` and `--run file.js`
 
-In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `shot(name)`. A bare expression is printed; with statements, `return` what you need, and keep it small.
+In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `shot(name)`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
 
 ```sh
 -e 'c.state()'

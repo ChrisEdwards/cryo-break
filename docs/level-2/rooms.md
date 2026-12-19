@@ -114,7 +114,7 @@ The freight ramp brings you down to the lobby side of the sealed lift shutter, b
 
 - **The caged Eel:** an inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through, then retreats down a dry irrigation main. It's a safe first look at something you fight later. Its motion is described in [robots.md](robots.md).
 - **The hand release:** hold **E** on the amber lever to swing the trolley gate. It's the one hand-worked bypass the route depends on, and the two water valves use the same interaction, so nothing new has to be taught. The way on is the nursery's isolation shutter.
-- **To do:** SPARK's freight lift line, on the landing above the ramp.
+- **On the landing above the ramp,** SPARK says why the way out is up: the Foundry's freight lift ([script.md](script.md) §2).
 
 ## 03 Nursery — built
 

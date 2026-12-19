@@ -6,7 +6,7 @@
 
 The risk is three new movement systems plus custom physics for every set piece.
 
-1. **The rest of the level as a [checkerboard blockout](blockout.md),** with stand-ins for the new robots (decision 170). Then prove each new robot before its room's dimensions are locked:
+1. **Prove each new robot** in the finished [checkerboard blockout](blockout.md) before its room's dimensions are locked:
    - one Eel coming out of a pipe onto the floor, sent by the real heat Director;
    - one Pollinator flock splitting around cover and taking a cold hit.
 
@@ -48,7 +48,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 ## Weapons, pickups and balance
 
 - [ ] **The cold loadout** (a dev jump here): the wrench and the Pulse Repeater, as Level 1 now hands you. The Volt-Lance is not assumed.
-- [ ] **Pickups and secrets:** cells, lance charges and health. Four secrets, at least one reached by a climb (the Seed Archive). Par time is set after the first full playthrough; the older design aimed for 8–12 minutes.
+- [ ] **Pickups and secrets:** cells, lance charges and health. Four secrets, at least one reached by a climb (the Seed Archive). Par time is set after Chris's first full playthrough; the older design aimed for 8–12 minutes, and a scripted first-time player takes [5 to 6½](blockout.md#unit-8).
 - [ ] **The Scatter-Blaster's move from Level 1.** Built: the quarantine rack and its 32-cell pack, and a 40-cell resupply in its old Cold Storage place. To check:
   - **Level 1 balance, tested** on Veteran and Ironclad with only the Pulse Repeater and wrench, no Volt-Lance and low cells: the Cold Storage shield wall, the raised Strider, the atrium purge, and Bulwark Prime's shield phases. Tune the reachable ammo and coolant, and punish openings locally, before changing shared damage.
   - **Level 1 tests** still cover the separate `S3ice` secret and the crane and amber-card route. No script waits on owning the Scatter-Blaster; the dependency is combat.

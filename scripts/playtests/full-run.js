@@ -402,7 +402,8 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
       stage('Coil Vault clear');
       trial('Coil Vault clear');
     };
-    const galleryPoints = { eastFirst: [G.galleryFeet(120.8, -22.6), G.galleryFeet(88, -20.6)], westFirst: [G.galleryFeet(96, -19.9), G.galleryFeet(130, -32.5)] };
+    // To the bay, then on past the far screen to the door: the count has to stop the player on the way.
+    const galleryPoints = { eastFirst: [G.galleryFeet(120.8, -22.6), G.COIL_GALLERY_CHECKPOINT], westFirst: [G.galleryFeet(96, -19.9), G.PUMP_GALLERY_CHECKPOINT] };
 
     if (order === 'pumps') {
       // By way of the garden door.
