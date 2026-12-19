@@ -131,8 +131,8 @@ export function coilBeats(g: Game) {
     },
     quiet() { return !fighting() && g.time.now >= waterSettlesAt; },
     objective() {
-      if (!g.flags.has(COIL_FIGHT_CLEAR)) return 'Climb to the drain landing and clear the crawlers.';
       const { drainOpen, bothTurned } = ringValves(g.flags);
+      if (!g.flags.has(COIL_FIGHT_CLEAR)) return drainOpen ? 'Clear the crawlers in the Coil Vault.' : 'Get to the drain valve on the middle landing.';
       if (!drainOpen) return 'Hold E at the drain valve on the middle landing.';
       return bothTurned ? 'Climb to the Jacket Lane and follow the drain line to the Tower Hall.' : 'Take the Brine Gallery to the supply valve in the Pump Hall.';
     },

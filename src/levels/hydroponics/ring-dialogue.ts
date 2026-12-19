@@ -51,24 +51,28 @@ const BOTH_VALVES_HEARD = 'hydroponics:both-valves-heard';
 
 export function valveAnnouncements(g: Game, quiet: () => boolean, backInHall = () => false) {
   const canSpeak = () => !g.player.dead && !g.guide.frame.owns && quiet();
+  let playing: string | undefined, cut = false;
+  /** One line, counted as heard once it has finished. Dying through it earns it again: it is the way to go next. */
+  const tell = ({ who, text }: { who: 'spark'; text: string }, heard: string, valid: () => boolean) => g.say(who, text, {
+    priority: 'story', key: heard, group: heard, valid: () => canSpeak() && valid(), onStart: () => { playing = heard; cut = false; },
+  });
   return () => {
+    if (playing) {
+      cut ||= g.player.dead;
+      if (g.dialogue.pending(playing)) return;
+      if (!cut) g.emit(playing);
+      playing = undefined;
+    }
     if (!canSpeak() || g.flags.has(BOTH_VALVES_HEARD)) return;
     const { supplyShut, drainOpen, bothTurned } = ringValves(g.flags);
     const supplyDone = supplyShut && g.flags.has(PUMP_FIGHT_CLEAR);
     const drainDone = drainOpen && g.flags.has(COIL_FIGHT_CLEAR);
     if (bothTurned) {
-      if (supplyDone && drainDone && !backInHall()) g.say('spark', "That's both. Back to the tower hall.", {
-        priority: 'story', valid: () => canSpeak() && !backInHall(), key: BOTH_VALVES_HEARD,
-        onStart: () => g.emit(BOTH_VALVES_HEARD),
-      });
+      if (supplyDone && drainDone && !backInHall()) tell({ who: 'spark', text: "That's both. Back to the tower hall." }, BOTH_VALVES_HEARD, () => !backInHall());
     } else if (!g.flags.has(FIRST_VALVE_HEARD) && (supplyDone || drainDone)) {
-      const opts = {
-        priority: 'story' as const, key: FIRST_VALVE_HEARD,
-        valid: () => canSpeak() && !ringValves(g.flags).bothTurned,
-        onStart: () => g.emit(FIRST_VALVE_HEARD),
-      };
-      if (supplyDone) g.say('spark', 'One down. Coil vault next.', opts);
-      else g.say('spark', 'One down. Pump hall next.', opts);
+      const first = () => !ringValves(g.flags).bothTurned;
+      if (supplyDone) tell({ who: 'spark', text: 'One down. Coil vault next.' }, FIRST_VALVE_HEARD, first);
+      else tell({ who: 'spark', text: 'One down. Pump hall next.' }, FIRST_VALVE_HEARD, first);
     }
   };
 }

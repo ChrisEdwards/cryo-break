@@ -52,6 +52,7 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.": '[working it out, quietly hopeful]',
   "Welcome to my place. I've watered these plants for years. Terrible listeners.": '[quietly, warmly, then dry]',
   'Please be careful in here, Engineer. It is for the day they wake.': '[calm, gentle, sincere]',
   "Engineer. I have to tell you something. Your pod didn't fail. I broke it.": '[quiet, nervous, forcing it out]',

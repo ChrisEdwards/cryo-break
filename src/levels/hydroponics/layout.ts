@@ -7,6 +7,8 @@ export const SHAFT_RUNG_X = 2.82, SHAFT_RUNG_Z = -103.15;
 export const SERVICE_CENTRE_Z = (SERVICE_RECESS[0] + SERVICE_RECESS[1]) / 2;
 export const SERVICE_DOOR_X = 5.3;
 export const SERVICE_DOOR = 'spire-maintenance';
+/** Still in the lift shaft. The lobby runs alongside it, through the wall, at the same x. */
+export const inShaft = (p: { x: number; z: number }) => p.x < SERVICE_DOOR_X + 0.45 && p.z < SPIRE.south + 0.5;
 export const SERVICE_YAW = -Math.PI / 2;
 export const LIFT_START_YAW = 0;
 
@@ -14,6 +16,8 @@ export const LOBBY_FLOOR = SPIRE.landing;
 export const LOBBY_ENTRY_X = 10.25;
 export const LOBBY_ENTRY_Z = -103.65;
 export const LOBBY_ENTRY_W = 2.24;
+/** SPARK has said why the way out is up, through the Foundry. */
+export const FREIGHT_LIFT_HEARD = 'hydroponics:freight-lift-heard';
 export const TRANSFER_X = 17, TRANSFER_Z = -93.15, TRANSFER_W = 2.86;
 export const TRANSFER_SHUTTER = 'quarantine-outer-shutter';
 export const BYPASS = 'quarantine-manual-release';

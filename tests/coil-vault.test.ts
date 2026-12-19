@@ -70,7 +70,7 @@ describe('Ring valve announcements', () => {
     const flags = new Set<string>();
     const g = {
       flags, player: { dead: false }, guide: { frame: { owns: false } },
-      say: dialogue.say.bind(dialogue), emit: (id: string) => { flags.add(id); },
+      say: dialogue.say.bind(dialogue), dialogue, emit: (id: string) => { flags.add(id); },
     };
     const room = { quiet: true };
     const update = valveAnnouncements(g as unknown as Game, () => room.quiet);
@@ -110,6 +110,23 @@ describe('Ring valve announcements', () => {
     g.guide.frame.owns = false;
     step(12);
     expect(said).toEqual([firstLine, "That's both. Back to the tower hall."]);
+  });
+
+  it('says the way on again when the player died while hearing it, and only then', () => {
+    const { said, flags, g, step } = session();
+    flags.add(DRAIN_OPEN).add(COIL_FIGHT_CLEAR);
+    step(1);
+    expect(said).toEqual(['One down. Pump hall next.']);
+    g.player.dead = true;
+    step(2);
+    g.player.dead = false;
+    step(12);
+    expect(said).toEqual(['One down. Pump hall next.', 'One down. Pump hall next.']);
+    g.player.dead = true;
+    step(2);
+    g.player.dead = false;
+    step(12);
+    expect(said).toHaveLength(2);
   });
 
   it('drops a queued first-valve instruction when both are now turned', () => {

@@ -5,7 +5,7 @@ import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { LevelScript } from '../types';
 import { HATCH_X, HATCH_Z, type LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
 import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
-import { BYPASS, CAR_ROOF, GATE_X, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
+import { BYPASS, CAR_ROOF, FREIGHT_LIFT_HEARD, GATE_X, inShaft, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
 import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
@@ -130,7 +130,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         const eastExit = p.x > 141 && Math.abs(p.z - HEADER_Z) < 1.8, westExit = p.x < 70 && p.z > -93.5;
         if (g.zone?.id === HEADER || g.zone?.id === JACKET_LANE || (p.y >= TENDING_DECK - 0.3 && (eastExit || westExit))) briefing.atExit();
       }
-      if (p.x >= SERVICE_DOOR_X + 0.45) {
+      if (!inShaft(p)) {
         workLight.on = false;
         return;
       }
@@ -175,7 +175,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         g.spark.position.copy(atLatch());
         g.spark.lookAt(g.player.eye());
       }
-      return g.player.pos.x < SERVICE_DOOR_X + 0.45 || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
+      return inShaft(g.player.pos) || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
     },
     objective() {
       const p = g.player.pos;
@@ -195,11 +195,12 @@ export function hydroponicsScript(g: Game): LevelScript {
       if (g.zone?.id === COIL_VAULT) return coil.objective();
       if (g.zone?.id === JACKET_LANE || g.zone?.id === ARCHIVE) return jacket.objective();
       if (g.zone?.id === NURSERY) return nursery.objective();
-      if (p.x >= GATE_X) return 'Cross the isolation shutter into the propagation nursery.';
-      if (g.flags.has(BYPASS)) return 'Cross the trolley gate to the propagation intake.';
-      if (p.x >= TRANSFER_X) return 'Pull the manual release beside the trolley gate.';
-      if (p.x >= LOBBY_ENTRY_X) return 'Take the freight ramp to the plant transfer shutter.';
-      if (p.x > SERVICE_DOOR_X + 0.45) return 'Follow maintenance access to the lift lobby.';
+      const goal = g.flags.has(FREIGHT_LIFT_HEARD) ? "Get up to the Foundry's freight lift. " : '';
+      if (p.x >= GATE_X) return `${goal}Cross the isolation shutter into the propagation nursery.`;
+      if (g.flags.has(BYPASS)) return `${goal}Cross the trolley gate to the propagation intake.`;
+      if (p.x >= TRANSFER_X) return `${goal}Pull the manual release beside the trolley gate.`;
+      if (p.x >= LOBBY_ENTRY_X || g.zone?.id === 'quarantine-lobby') return `${goal}Take the freight ramp to the plant transfer shutter.`;
+      if (!inShaft(p)) return 'Follow maintenance access to the lift lobby.';
       if (g.player.pos.y < CAR_ROOF - 0.1) return 'Take the escape ladder through the roof hatch.';
       return 'Climb past the sealed landing to the Hydroponics door.';
     },

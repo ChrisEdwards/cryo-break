@@ -5,7 +5,7 @@ import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
-import { CAR_ROOF, GATE_X, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { CAR_ROOF, GATE_X, inShaft, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
 import { NURSERY, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from '../src/levels/hydroponics/nursery';
 import { buildTrolleyGate } from '../src/levels/hydroponics/quarantine-script';
 import { BASIN_FLOOR, BASIN_ICE, CHANNEL_Z, EAST_STAIR, HALL_FLOOR, TOWERS, WEST_STAIR, towerFoot } from '../src/levels/hydroponics/tower-layout';
@@ -70,6 +70,14 @@ describe('Spire Lift service roof', () => {
 });
 
 describe('Hydroponics shaft route', () => {
+  it('tells the shaft from the lobby beside it, where SPARK flies with the player again', () => {
+    expect(inShaft(vec(SPIRE.x, STRANDED_Y, SPIRE.z))).toBe(true);
+    expect(inShaft(vec(SHAFT_RUNG_X - 0.83, CAR_ROOF, SHAFT_RUNG_Z))).toBe(true);
+    expect(inShaft(vec(SERVICE_DOOR_X + 1, SERVICE_SILL, SERVICE_CENTRE_Z))).toBe(false);
+    expect(inShaft(vec(1.05, LOBBY_FLOOR, -93.93))).toBe(false); // the lobby's checkpoint
+    expect(inShaft(vec(0.55, LOBBY_FLOOR, -97.02))).toBe(false); // the foot of the freight ramp
+  });
+
   it('tops out from both runs, supports the door approach, and allows a controlled return', () => {
     const builder = new LevelBuilder(physics);
     buildHydroponics(builder);

@@ -6,7 +6,7 @@ import { fixturePlate } from './fixtures';
 import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {
-  BYPASS, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
+  BYPASS, FREIGHT_LIFT_HEARD, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_ENTRY_X, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
 } from './layout';
 import { RACK } from './quarantine';
 
@@ -87,10 +87,17 @@ export function quarantineBeats(g: Game) {
   const eel = makeInspectionEel(g);
   installSigns(g);
   const latch = new THREE.Vector3(...LEVER_POS);
-  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false;
+  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, goalGiven = false;
   return {
     update(dt: number) {
       const p = g.player.pos;
+      if (!goalGiven && !g.player.dead && p.x > LOBBY_ENTRY_X && p.y > SERVICE_SILL - 0.3 && g.zone?.id === 'quarantine-lobby') {
+        goalGiven = true;
+        // Why the whole level climbs toward the Foundry, so it always gets its turn.
+        g.say('spark', "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.", {
+          priority: 'story', onStart: () => g.emit(FREIGHT_LIFT_HEARD),
+        });
+      }
       if (g.flags.has(BYPASS) && open < 1) {
         if (open === 0) audio.play('lift_clack', { pos: latch, pitch: 0.8, volume: 0.76 });
         open = Math.min(1, open + dt / OPEN_TIME);
@@ -116,7 +123,8 @@ export function quarantineBeats(g: Game) {
       }
     },
     onScatter() {
-      g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 8 });
+      // It can wait behind the goal, but not run on over the nursery's lesson.
+      g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 14, valid: () => g.player.pos.x < NURSERY_X });
     },
   };
 }

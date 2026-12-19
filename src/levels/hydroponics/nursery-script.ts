@@ -42,7 +42,7 @@ export function nurseryBeats(g: Game) {
         if (!g.flags.has('heat_readout')) {
           readout.settle();
           g.say('spark', 'I just put a readout on your HUD. See it?', {
-            priority: 'story', maxWait: 6,
+            priority: 'story', maxWait: 12,
             valid: () => !g.player.dead && g.player.pos.x > NURSERY_X - 5 && g.player.pos.x < NURSERY_X + 7,
           });
         }
@@ -54,7 +54,7 @@ export function nurseryBeats(g: Game) {
       if (g.zone?.id !== NURSERY || g.player.dead) return;
       if (!prompted && depth > 0.65 && validLesson()) {
         prompted = true;
-        g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 7, valid: validLesson });
+        g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 14, valid: validLesson });
       }
 
       // Let players line up the first canister from the trolley ramp or reach it with a short wrench approach.
@@ -82,6 +82,8 @@ export function nurseryBeats(g: Game) {
       }
     },
     onRespawn() {
+      // Whoever died in here needs the lesson most.
+      if (validLesson()) prompted = false;
       // The world keeps the fight's results. Surviving crawlers return to their berths so they cannot camp the landing.
       for (const e of robots) {
         if (e.dead) continue;

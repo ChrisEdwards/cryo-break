@@ -177,7 +177,14 @@ try {
       try { return JSON.stringify(value, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)); }
       catch { return '(result is not serializable: return plain values)'; }
     }, code);
-    if (result !== undefined) console.log(result.length > 1500 ? `${result.slice(0, 1500)}… (${result.length} chars: return less)` : result);
+    if (result !== undefined && result.length > 1500) {
+      mkdirSync(opt.out, { recursive: true });
+      writeFileSync(join(opt.out, 'result.json'), result);
+      console.log(`${result.slice(0, 600)}… (${result.length} chars, all of it in ${join(opt.out, 'result.json')})`);
+    } else if (result !== undefined) console.log(result);
+    // a replay that hands back what it had when it failed
+    const { error } = (result?.startsWith('{"error"') ? JSON.parse(result) : {}) as { error?: string };
+    if (error) fail(error.slice(0, 600));
   }
 } catch (e) {
   // the first line says what went wrong; the stack is all harness
