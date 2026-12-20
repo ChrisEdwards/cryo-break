@@ -287,3 +287,4 @@ The full set of grilling rounds, with Chris's reasoning.
 182. **Step into reach before operating controls.** Chris found the long-distance pulls made the arms look stretched and the wrists contorted. Keep the forgiving prompt and use [close interaction](building-blocks.md#climbing) with fixed-length arms.
 183. **Grip valves over the upper rim.** Chris wanted an outside grip. Short alternating pulls keep the hands above the hub and clear of each other.
 184. **Start larger valves at ten and two.** Chris wanted both hands to break the wheel free together before alternating pulls, with space between the gloves throughout.
+185. **Give the valve weight.** The fast mirrored regrips looked unnatural. A larger rim, a slower shared start and three alternating pulls give each hand time to release and catch.

@@ -67,13 +67,28 @@ it('plants at ten and two and starts the wheel with both hands before the first 
   expect(valveTurn(T.valve.plant)).toBe(0);
   expect(valveTurn(1)).toBeCloseTo(1);
   const opening = valveTurn(T.valve.plant + T.valve.opening / 2);
-  expect(opening * 720).toBeCloseTo(15);
+  expect(opening * (1 + 2 * T.valve.pulls) * 30).toBeCloseTo(15);
   for (const side of [-1, 1]) {
     const { offset } = valveStroke(0, side);
     expect(Math.atan2(offset.x, offset.y)).toBeCloseTo(side * Math.PI / 3);
     const grip = valveStroke(opening, side);
     expect(grip.release).toBeCloseTo(0);
     expect(grip.offset.distanceTo(offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 12))).toBeLessThan(1e-6);
+  }
+});
+
+it('slows into each handoff and lets the loaded hand lead the free one', () => {
+  const { plant, opening, pulls } = T.valve;
+  const start = plant + opening;
+  const beat = (1 - start) / pulls;
+  for (let i = 0; i < pulls; i++) {
+    const turn = (t: number) => valveTurn(start + (i + t) * beat);
+    expect(turn(1) - turn(0.9)).toBeLessThan(turn(0.5) - turn(0.4));
+    const pair = [-1, 1].map(side => valveStroke(turn(0.5), side));
+    const planted = pair.find(hand => !hand.release)!;
+    const free = pair.find(hand => hand.release)!;
+    const height = (hand: typeof free) => hand.offset.y / Math.hypot(hand.offset.x, hand.offset.y);
+    expect(Math.abs(height(planted) - height(free))).toBeGreaterThan(0.1);
   }
 });
 
@@ -96,7 +111,7 @@ it('pulls clockwise over the outside of the upper rim with one planted glove at 
         expect(radius).toBeCloseTo(T.valve.rimRadius);
         const next = valveStroke(progress + 0.0001, index ? 1 : -1);
         if (!next.release) {
-          const turned = offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -4 * Math.PI * 0.0001);
+          const turned = offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -(1 + 2 * T.valve.pulls) * Math.PI / 6 * 0.0001);
           expect(turned.distanceTo(next.offset)).toBeLessThan(1e-6);
         }
       }

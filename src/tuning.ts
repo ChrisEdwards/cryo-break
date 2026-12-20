@@ -45,11 +45,12 @@ export const T = {
     maxStepDown: 0.23,
   },
   valve: {
-    rimRadius: 0.278,
+    rimRadius: 0.365,
     tubeRadius: 0.026,
-    seconds: 1.9,
-    plant: 0.065, // fraction of interaction spent setting both hands
-    opening: 0.14, // first 30 degrees under load
+    seconds: 2.65,
+    pulls: 3, // 60 degrees each after the shared 30-degree start
+    plant: 0.075, // fraction of interaction spent setting both hands
+    opening: 0.26, // first 30 degrees under load
   },
   climb: {
     speed: 5.6,
@@ -75,7 +76,6 @@ export const T = {
     workRange: 2.25,
     workAimDot: 0.935,
     workReturn: 2.5, // fraction of full travel returned per second
-    valveStrokes: 8, // four mechanical sound accents per revolution
   },
   quarantine: {
     leverInteraction: { range: 3.4, aimDot: 0.70 }, // wide enough to catch the lever while facing the gate

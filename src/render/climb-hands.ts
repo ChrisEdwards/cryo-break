@@ -62,7 +62,7 @@ export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Q
 export function valveStroke(progress: number, side: number) {
   // One clock hour is 30 degrees. Start at ten and two, push together
   // through 15 degrees, then let the left hand return to nine.
-  const hours = progress * 24;
+  const hours = progress * (1 + 2 * T.valve.pulls);
   let clock: number, release = 0;
   if (hours < 1) {
     clock = side * 2 + hours;
@@ -75,9 +75,12 @@ export function valveStroke(progress: number, side: number) {
     // Left pulls 9 → 11, right pulls 1 → 3. Each return stays outside
     // the rim and keeps the other hand clear of the twelve o'clock spoke.
     const phase = ((hours - 1) / 2 + (side > 0 ? 1 : 0)) % 2;
-    const t = phase <= 1 ? phase : 1 - THREE.MathUtils.smoothstep(phase, 1, 2);
+    // Let the pulling hand lead while the other unhooks, then catch up
+    // before the next stroke. Mirrored travel reads as pumping both arms.
+    const returning = phase - 1;
+    const t = phase <= 1 ? phase : 1 - returning + 0.19 * Math.sin(Math.PI * returning);
     clock = side * 2 - 1 + 2 * t;
-    if (phase > 1) release = Math.sin((phase - 1) * Math.PI) ** 2;
+    if (phase > 1) release = Math.sin(returning * Math.PI);
   }
   const angle = -clock * Math.PI / 6;
   const rotation = new THREE.Quaternion().setFromAxisAngle(Z, angle);

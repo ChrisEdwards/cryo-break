@@ -37,15 +37,23 @@ interface Gear {
 const AMBER = new THREE.Color(0xffab43);
 const GREEN = new THREE.Color(0x78ffc1);
 const seconds = { lever: 0.46, valve: T.valve.seconds, crank: 1.05 };
-const travel = { lever: -1.55, valve: -Math.PI * 4, crank: -Math.PI * 3 };
+const travel = { lever: -1.55, valve: -(1 + 2 * T.valve.pulls) * Math.PI / 6, crank: -Math.PI * 3 };
 
-/** Match the visual wheel and the palm targets during the slower initial pull. */
+// The first pull breaks the wheel free. Give each following pull its own
+// acceleration and catch, with the same boundaries for the metal clicks.
+function valvePhase(progress: number) {
+  const { plant, opening, pulls } = T.valve;
+  return Math.max(0, (progress - plant - opening) * pulls / (1 - plant - opening));
+}
+
 export function valveTurn(progress: number) {
-  const { plant, opening } = T.valve;
-  const first = 1 / 24; // 30 degrees of a two-turn valve
-  if (progress <= plant) return 0;
-  if (progress < plant + opening) return first * (progress - plant) / opening;
-  return first + (1 - first) * (progress - plant - opening) / (1 - plant - opening);
+  const { plant, opening, pulls } = T.valve;
+  const total = 1 + 2 * pulls; // one unit = 30 degrees
+  if (progress <= plant + opening) return THREE.MathUtils.smoothstep(progress, plant, plant + opening) / total;
+  const phase = valvePhase(progress);
+  const completed = Math.floor(phase);
+  const motion = THREE.MathUtils.smoothstep(phase - completed, 0, 1);
+  return (1 + 2 * (completed + motion)) / total;
 }
 
 export class HandGear {
@@ -205,8 +213,9 @@ export class HandGear {
             audio.play('door_locked', { pos: gear.grip, volume: 0.55 });
           }
         } else if (def.kind === 'valve') {
-          const strokes = T.climb.valveStrokes;
-          if (Math.floor(valveTurn(before) * strokes) !== Math.floor(valveTurn(gear.progress) * strokes)) {
+          const start = T.valve.plant + T.valve.opening;
+          if ((before < start && gear.progress >= start) ||
+            Math.floor(valvePhase(before)) !== Math.floor(valvePhase(gear.progress))) {
             audio.play('valve_turn', { pos: gear.grip, volume: 0.83, pitch: 1.06 - gear.progress * 0.24 });
           }
         } else if (def.kind === 'crank' && Math.floor(before * 6) !== Math.floor(gear.progress * 6)) {
