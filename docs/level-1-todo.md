@@ -74,7 +74,7 @@ The biggest piece of new work. `build.ts` zone E (Cold Storage), `script.ts` `en
 **Geometry and props**
 - [x] **5.a** **Remove the old route to the card:** the grav-lift → pod tops → crane-platform hop, and the amber card on that platform. Otherwise the player skips the puzzle. (Keep the grav-lift only if it leads somewhere else.)
 - [x] **5.b** **The crane:** an overhead crane on a rail high over the ice, with an enclosed **cab** holding the amber card, visibly frozen to its rail (heavy rime on the rail and brakes). Label: *CRANE 2*.
-- [x] **5.c** **The crane console,** used by walking up to it (like the Foundry's ignition console). First time: motors whine, the crane shudders and sheds frost, nothing moves; the console reads *CRANE 2 · BRAKES ICE-LOCKED*. After the fireball: it works.
+- [x] **5.c** **The crane console,** worked with the **drive master**, a hold-E lever beside it (Level 2's hand controls, decision 186). First time: the drive surges three times against the ice, the crane judders, sparks pour off the locked wheels and icicles shake loose, then it cuts out; the console reads *CRANE 2 · BRAKES ICE-LOCKED*. Pulled again while iced, it does the same. After the fireball: it docks, and the view follows the cab in.
 - [x] **5.d** **Orange propellant tanks** (liquid oxygen / liquid hydrogen dewars). Clearly distinct from the existing coolant canisters, and check the orange-red cryo cassettes in this room don't read as the same thing. At least one stands under the crane with a **vent valve** that a wrench hit or a shot knocks open (like the Foundry's breakers). Tank bodies only ping and spark when hit; the vent valve is the one weak point.
 - [x] **5.e** Optional dressing: a −60 °C readout or sign, and a hazard marking stencilled on the tanks (*PROPELLANT*).
 
@@ -89,7 +89,7 @@ The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and i
 **Script (the try, fail, solve loop)**
 - [x] **5.j** On entry: SPARK *"It's minus sixty in here. Watch the ice — and the canisters."* (kept), then *"Orange tanks are propellant. Don't shoot those."*
 - [x] **5.k** SPARK *"There — the amber keycard. In the crane cab, up top."* plus the objective marker on the cab (replaces today's *"…up on the crane platform. Find a way up."*). After the `coldA` waves, so the puzzle isn't buried in the fight.
-- [x] **5.l** **Guided moment:** the crane console failing (Part 7, *Guided moments*).
+- [x] **5.l** **Guided moments:** the crane failing, and the cab coming in to dock (Part 7, *Guided moments*).
 - [x] **5.m** SPARK *"It's frozen to its rail. That ice needs heat — a lot of it."* → *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*
 - [x] **5.n** On the vent opening: HALCYON *"Please do not do that. It will be seen."*
 - [x] **5.o** As the cab doors open, the player cheers *"Yeah, it worked! Good boy, Spark!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* Picking up the card cues SPARK's *"Amber door, command dais. Back to the atrium."*

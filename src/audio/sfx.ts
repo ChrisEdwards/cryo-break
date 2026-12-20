@@ -1421,15 +1421,38 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.grains(5, 0.018, 0.11, 3150, 8700, 0.10, 0.28, 8);
     },
   },
-  crane_stall: {
-    gain: 0.94, precise: true, slap: 0.45,
+  // One drive surge against ice-locked brakes: the contactor bangs in, the motor groans up under load, the locked
+  // wheels judder and screech on the rail, and the rime cracks. Played once per surge, so takes must vary.
+  crane_strain: {
+    gain: 0.98, precise: true, slap: 0.5,
     run: (v) => {
-      thump(v, 0, 115, 37, 0.35, 0.65, 0.45);
-      v.tone({ t: 0.04, f: [46, 71], dur: 0.96, a: 0.13, rel: 0.12, g: 0.35, type: 'sawtooth', filter: lp(315, 1.5), wet: 0.35 });
-      v.tone({ t: 0.05, f: [240, 960], dur: 0.91, a: 0.18, rel: 0.11, g: 0.15, type: 'sawtooth', filter: bp(940, 2), vib: { rate: 23, depth: 0.027 }, wet: 0.58 });
-      debris(v, 0.23, 13, 0.66, 0.11, 0.5);
-      thump(v, 0.98, 100, 27, 0.38, 0.75, 0.5);
-      ring(v, 0.99, 280, 0.66, 0.15, 0.6);
+      click(v, 0, 0.62, 2700);
+      thump(v, 0.004, 128, 41, 0.32, 0.72, 0.42);
+      v.tone({ t: 0.03, f: [34, 63], dur: 0.82, a: 0.07, rel: 0.16, g: 0.38, type: 'sawtooth', filter: lp(430, 1.8), shape: 'soft', wet: 0.38 });
+      v.tone({ t: 0.05, f: [380, 790], dur: 0.76, a: 0.1, rel: 0.14, g: 0.11, type: 'triangle', vib: { rate: 31, depth: 0.035 }, wet: 0.5 });
+      // Locked steel on steel: two narrow resonances and a wavering squeal.
+      v.noise({ t: 0.08, dur: 0.66, a: 0.05, rel: 0.2, g: 0.42, kind: 'pink', filter: bp([2350, 3300], 11), wet: 0.42 });
+      v.noise({ t: 0.11, dur: 0.58, a: 0.04, rel: 0.18, g: 0.26, filter: bp([5100, 4200], 14), wet: 0.42 });
+      v.tone({ t: 0.12, f: [1760, 2330], dur: 0.55, a: 0.06, rel: 0.2, g: 0.06, type: 'sawtooth', filter: bp(2100, 6), vib: { rate: 47, depth: 0.05 }, wet: 0.5 });
+      for (let i = 0; i < 8; i++) thump(v, 0.07 + i * rand(0.062, 0.078), rand(92, 118), 46, 0.07, 0.24 * (1 - i * 0.07), 0.3);
+      ring(v, 0.09, rand(250, 300), 0.75, 0.16, 0.6);
+      v.grains(14, 0.1, 0.62, 2400, 9000, 0.17, 0.45, 9);
+      debris(v, 0.18, 9, 0.55, 0.1, 0.5);
+    },
+  },
+  // The drive gives up: a heavy contactor drops out, the motor winds down and the brakes bang home.
+  crane_stall: {
+    gain: 0.96, precise: true, slap: 0.55,
+    run: (v) => {
+      click(v, 0, 0.7, 2300);
+      thump(v, 0.003, 104, 30, 0.55, 0.85, 0.5);
+      ring(v, 0.006, 212, 1.15, 0.24, 0.7);
+      v.tone({ t: 0.01, f: [66, 21], dur: 1.25, a: 0.01, g: 0.32, type: 'sawtooth', filter: lp([520, 160], 1.4), shape: 'soft', wet: 0.45 });
+      v.tone({ t: 0.01, f: [720, 170], dur: 1.1, a: 0.01, g: 0.085, type: 'triangle', wet: 0.6 });
+      click(v, 0.19, 0.5, 1900); thump(v, 0.19, 150, 52, 0.22, 0.55, 0.45); ring(v, 0.2, 335, 0.6, 0.16, 0.6);
+      v.tone({ t: 0.38, f: [131, 97], dur: 0.7, a: 0.12, g: 0.07, type: 'sawtooth', filter: bp(620, 5), wet: 0.55 });
+      debris(v, 0.22, 12, 0.9, 0.1, 0.55);
+      v.tinkles(7, 0.3, 0.9, 3600, 9800, 0.07, 0.7);
     },
   },
   propellant_vent: {

@@ -2,13 +2,29 @@
 import * as THREE from 'three';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at, cbox, cyl, front, lathe, norm, plan, prof, rod, torus, warp, type P2 } from '../../render/models';
-import { makeRng } from '../../render/materials/noise';
+import { at, cbox, cyl, front, norm, plan, prof, rod, torus, type P2 } from '../../render/models';
+import { frostify } from '../../render/materials/frost';
 import { plateTexture } from '../shared/liftcar';
 
 export const CRANE = { home: 33.8, dock: 41.52, z: -82.4, railY: 9.25, parkY: 6.15, dockY: 5, gauge: 1.02 };
 export const CONSOLE: V3 = [46.15, CRANE.dockY, CRANE.z + 0.28];
 export const CONSOLE_YAW = Math.PI * 0.625;
+/** The drive master: a hand lever beside the console, worked with E like Level 2's levers and valves. */
+export const CRANE_DRIVE = 'crane_drive';
+/** A point in the console's own frame (x across its face, z toward its back), in world space. */
+export function consolePoint(x: number, y: number, z: number): V3 {
+  const c = Math.cos(CONSOLE_YAW), s = Math.sin(CONSOLE_YAW);
+  return [CONSOLE[0] + x * c + z * s, CONSOLE[1] + y, CONSOLE[2] - x * s + z * c];
+}
+const MASTER = { x: 0.98, z: -0.22, grip: 1.08 };
+/**
+ * The frost on Crane 2 and its rail. `rail` and `crane` are how heavy it lies; `melt` is the front the fireball drives
+ * out along the rail. Shared by the level's rail materials and the moving crane's; ColdStorage resets them per load.
+ */
+export const CRANE_FROST = {
+  rail: { value: 0 }, crane: { value: 0 },
+  melt: { centre: { value: new THREE.Vector3(0, -500, 0) }, radius: { value: 0 } },
+};
 export const DEWARS = [
   { base: [33.5, 0, -81.2] as V3, r: 0.82, h: 2.8, gas: 'O₂', name: 'LIQUID OXYGEN', paint: 'dewarOrange', id: 'A-02', vent: true },
   { base: [35.5, 0, -79.7] as V3, r: 0.69, h: 2.46, gas: 'H₂', name: 'LIQUID HYDROGEN', paint: 'dewarCopper', id: 'B-04', vent: false },
@@ -49,7 +65,14 @@ export function buildCraneBay(b: LevelBuilder) {
   // The power bus on the north girder and its ceramic mounts.
   p.add('hoseBlue', rod([-9.3, 0.29, -1.37], [9.3, 0.29, -1.37], 0.037));
   for (let x = -8.8; x <= 9; x += 0.85) p.add('podWhite', at(cyl(0.055, 0.11, 8), x, 0.29, -1.3, Math.PI / 2));
+  // The whole runway is rimed over. The fireball melts it back from the crane; the far ends stay white.
+  for (const part of p.parts) {
+    const frosted = part.mat + 'CraneRime';
+    b.derive(frosted, part.mat, (m) => frostify(m, CRANE_FROST.rail, CRANE_FROST.melt));
+    part.mat = frosted;
+  }
   p.place(b, 36.15, railY, z);
+  driveMaster(b);
   for (const x of [30.9, 37.4]) b.geo('hazard', at(cbox(0.17, 0.012, 5.8, 0.005), x, 0.073, -81.45));
   for (const end of [-84.3, -78.6]) for (const x of [31.37, 36.93]) {
     b.geo('hazard', at(cbox(0.82, 0.012, 0.17, 0.005), x, 0.073, end));
@@ -69,6 +92,34 @@ export function buildCraneBay(b: LevelBuilder) {
     }
   }
 }
+
+/** A pedestal beside the console carrying the drive master lever, with a conduit into the console's flank. */
+function driveMaster(b: LevelBuilder) {
+  const { x, z: front } = MASTER, p = new Prop();
+  p.add('gunmetal', at(cbox(0.66, 0.16, 0.46, 0.04), x, 0.08, front + 0.02));
+  p.add('craneEnamel', at(prof([[-0.15, 0.16], [0.15, 0.16], [0.15, 1.42], [0.05, 1.56], [-0.15, 1.56]], 0.56, 0.04), x, 0, front));
+  p.add('gunmetal', at(cbox(0.62, 0.08, 0.34, 0.03), x, 1.6, front + 0.01));
+  p.add('hazard', at(cbox(0.52, 0.07, 0.012, 0.004), x, 0.30, front - 0.152));
+  for (const side of [-1, 1]) p.add('steel', at(cbox(0.035, 1.2, 0.05, 0.01), x + side * 0.29, 0.78, front - 0.13));
+  // Armoured conduit from the console's flank into the back of the pedestal, with two clamp collars.
+  const from: V3 = [0.6, 0.55, 0.12], to: V3 = [x - 0.14, 0.55, front + 0.1];
+  p.add('steel', rod(from, to, 0.045, 10));
+  for (const t of [0.25, 0.7]) {
+    const c = from.map((v, i) => v + (to[i]! - v) * t) as V3, d = to.map((v, i) => (v - from[i]!) * 0.04) as V3;
+    p.add('gunmetal', rod([c[0] - d[0], c[1], c[2] - d[2]], [c[0] + d[0], c[1], c[2] + d[2]], 0.062, 10));
+  }
+  p.solid([x, 0.78, front + 0.01], [0.28, 0.78, 0.19]);
+  p.place(b, CONSOLE[0], CONSOLE[1], CONSOLE[2], CONSOLE_YAW);
+  b.handGear({
+    kind: 'lever', pos: consolePoint(x, MASTER.grip, front - 0.265), yaw: CONSOLE_YAW + Math.PI, label: 'ENGAGE CRANE 2 DRIVE', signal: CRANE_DRIVE,
+    interaction: { range: 3.2, aimDot: 0.7 }, strokeSound: { cue: 'lever_pull', accentAt: 0.64 },
+  });
+}
+
+/** Above the drive master's handle: where the objective marker points. */
+export const MASTER_MARKER = consolePoint(MASTER.x, MASTER.grip + 0.62, MASTER.z - 0.3);
+/** Where the drive master's stencil sits: on the pedestal face under the lever, facing the operator. */
+export const MASTER_LABEL = { pos: consolePoint(MASTER.x, 0.58, MASTER.z - 0.152), yaw: CONSOLE_YAW + Math.PI };
 
 export function trolleyModel(mats: Record<string, THREE.Material>) {
   const p = new Prop(), g = CRANE.gauge;
@@ -151,23 +202,6 @@ function cargoHoist(mats: Record<string, THREE.Material>) {
   suspended.name = 'Cargo hook and lower block';
   hoist.add(suspended);
   return { hoist, suspended };
-}
-
-/** Irregular rime masses visibly bridge the fixed rail and both moving brake shoes. */
-export function brakeRime(mats: Record<string, THREE.Material>) {
-  const p = new Prop(), rng = makeRng(99931);
-  for (const side of [-1, 1]) for (const shoe of [-1, 1]) {
-    const cx = shoe * 0.94, z = side * (CRANE.gauge + 0.105);
-    for (let k = 0; k < 15; k++) {
-      const x = cx + (rng() - 0.5) * 1.65;
-      const r = 0.07 + rng() * 0.17, length = 0.15 + rng() ** 2 * 0.82;
-      const drip = warp(lathe([[0, -length], [r * 0.22, -length * 0.73], [r * 0.58, -length * 0.35], [r, -0.06], [r * 0.72, 0.15], [0, 0.19]], 6), (v) => {
-        v.x += v.y * (0.11 + k % 3 * 0.125); v.z -= v.y * side * 0.23;
-      });
-      p.add('ice', at(drip, x, 0.21 + (rng() - 0.5) * 0.27, z + (rng() - 0.5) * 0.235, 0, rng() * Math.PI));
-    }
-  }
-  return p.object(mats);
 }
 
 export function cabModel(mats: Record<string, THREE.Material>) {

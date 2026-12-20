@@ -2,6 +2,10 @@ import * as THREE from 'three';
 
 const COMMON_FRAG = /* glsl */ `
 uniform float uFrost;
+#ifdef FROST_MELT
+uniform vec3 uMeltCentre;
+uniform float uMeltRadius;
+#endif
 varying vec3 vFrostWorld;
 float fHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float fNoise(vec3 x){
@@ -14,13 +18,18 @@ float fFbm(vec3 p){ return fNoise(p) * 0.6 + fNoise(p * 2.3 + 7.1) * 0.4; }
 
 const FROST_FRAG = /* glsl */ `
 float frostAmt = 0.0, fNear = 1.0;
-if (uFrost > 0.0001) {
+float uFrostHere = uFrost;
+#ifdef FROST_MELT
+// a melt front expanding from a heat source: a ragged edge of noise, frost holding on longest in the crevices
+uFrostHere *= smoothstep(-0.35, 0.9, distance(vFrostWorld, uMeltCentre) - uMeltRadius + (fFbm(vFrostWorld * 3.1) - 0.5) * 1.2);
+#endif
+if (uFrostHere > 0.0001) {
   vec3 fvd = normalize(vViewPosition);
   float frostN = fFbm(vFrostWorld * 5.0) * 0.65 + fFbm(vFrostWorld * 21.0) * 0.35;
   float rimF = pow(1.0 - clamp(dot(normalize(normal), fvd), 0.0, 1.0), 2.5);
-  float front = 1.0 - uFrost * 1.4;
+  float front = 1.0 - uFrostHere * 1.4;
   frostAmt = smoothstep(front, front + 0.22, frostN * 0.72 + rimF * 0.28);
-  frostAmt = clamp(frostAmt + rimF * uFrost * 0.35, 0.0, 1.0);
+  frostAmt = clamp(frostAmt + rimF * uFrostHere * 0.35, 0.0, 1.0);
   // crystalline micro-relief
   vec3 fp = vFrostWorld * 90.0;
   float fb = fNoise(fp);
@@ -48,18 +57,23 @@ if (frostAmt > 0.0) {
 }
 `;
 
+/** A melt front: frost is gone within `radius` metres of `centre` (world space), with a ragged metre-wide edge. */
+export interface FrostMelt { centre: { value: THREE.Vector3 }; radius: { value: number } }
+
 /**
  * Returns a clone of `mat` with an animatable frost layer. Drive it with
  * `clone.userData.uFrost.value` in [0,1]: a noise-based growth front (world space) that
  * whitens toward pale blue frost, strongest on silhouettes, with view-dependent sparkle.
- * The clone shares the original's textures.
+ * The clone shares the original's textures. With `melt`, the frost also thaws outward from a point.
  */
-export function frostify(mat: THREE.MeshStandardMaterial, shared?: { value: number }): THREE.MeshStandardMaterial {
+export function frostify(mat: THREE.MeshStandardMaterial, shared?: { value: number }, melt?: FrostMelt): THREE.MeshStandardMaterial {
   const m = mat.clone();
   const uFrost = shared ?? { value: 0 };
   m.userData.uFrost = uFrost;
+  if (melt) m.defines = { ...m.defines, FROST_MELT: '' };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFrost = uFrost;
+    if (melt) { shader.uniforms.uMeltCentre = melt.centre; shader.uniforms.uMeltRadius = melt.radius; }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFrostWorld;')
       .replace(
@@ -76,7 +90,7 @@ vFrostWorld = (modelMatrix * frostP).xyz;`,
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FROST_FRAG)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPARKLE_FRAG);
   };
-  m.customProgramCacheKey = () => 'cryo-frost-v2';
+  m.customProgramCacheKey = () => melt ? 'cryo-frost-v2-melt' : 'cryo-frost-v2';
   m.needsUpdate = true;
   return m;
 }

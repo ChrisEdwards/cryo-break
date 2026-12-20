@@ -65,6 +65,9 @@ export class HandGear {
   engaged = false;
   /** Stiff past this point (0..1): the work stops there until the level script frees it. 1 is free. */
   limit(signal: string, to: number) { this.limits.set(signal, to); }
+  /** Make a completed control usable again (a drive master that can be tried more than once). Its signal is
+   * cleared so it can fire again, and the handle runs back on its own. */
+  rearm(signal: string) { this.game.flags.delete(signal); this.game.flags.delete('ev:' + signal); }
   /** How far the gear for this signal has been worked, 0..1. */
   turned(signal: string) { return this.gears.find(({ def }) => def.signal === signal)?.progress ?? 0; }
   workingGrip() {

@@ -969,6 +969,24 @@
    ],
    "gain": 1.1,
    "sig": "70b554b5"
+  },
+  "crane_stall": {
+   "files": [
+    "crane_stall-1.mp3",
+    "crane_stall-2.mp3"
+   ],
+   "gain": 0.95,
+   "sig": "41de3208"
+  },
+  "crane_strain": {
+   "files": [
+    "crane_strain-1.mp3",
+    "crane_strain-2.mp3",
+    "crane_strain-3.mp3",
+    "crane_strain-4.mp3"
+   ],
+   "gain": 0.95,
+   "sig": "4ff0b750"
   }
  },
  "loops": {

@@ -597,6 +597,18 @@
    3,
    0.55
   ],
+  "crane_strain": [
+   "Huge overhead freight crane drive motor surging against frozen brakes: a heavy contactor bang, a deep electric motor groaning up under strain, locked steel wheels juddering and screeching on a steel rail, ice cracking",
+   1.2,
+   4,
+   0.95
+  ],
+  "crane_stall": [
+   "Huge overhead freight crane drive cutting out after failing to move: a loud heavy electrical contactor clunk, the strained motor whine winding down, a deep metallic bang as the brakes slam home, steel creaking",
+   1.8,
+   2,
+   0.95
+  ],
   "power_drop": [
    "Heavy station power failing all at once: big electrical contactors clunking open, a transformer hum dropping away in pitch, a deep thunk as banks of lights go dark",
    2,

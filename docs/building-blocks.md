@@ -22,7 +22,8 @@ All of these open outside the campaign save.
 - `b.handGear({ …, ratchet: true })` keeps its place when released, and `g.handGear.limit(signal, 0..1)` stops it part-way, for work that waits on a line. `turned(signal)` reads it, to move a door with the crank.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.
-- A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery.
+- A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery. The script's `onEmit` can return `false` to refuse a pull (the handle runs back with a locked buzz).
+- A control that can be worked more than once (Level 1's crane drive master): call `g.handGear.rearm(signal)` when it's ready again. The handle runs back and the prompt returns.
 
 **How it behaves**
 - **Ladders and rung runs are volumes.** Walk into one to grab it, with no key to press. You climb at combat pace (≈ 5–6 m/s): look plus forward, and a clear way to climb down.
@@ -100,6 +101,8 @@ In the lab, walk through the wheat or rice, shoot through the living crops, then
 - `b.waterTank({ id, pos, outline, depth, frozen })` with a local X/Z perimeter at the fill plane. Place the tank housing and collision separately. Set `light` to the position of the overhead strip in tank space.
 - `b.waterFlow({ kind, from, to, tank })`: attach it to a liquid tank by ID for up to four ripple sources. Flows can also stand alone.
 - `b.condensation({ pos, size, yaw, amount, growSeconds })`: face local +Z toward the cold side and add glazing collision where needed.
+
+- Frost on any standard material: `frostify(mat, amount, melt?)` (`src/render/materials/frost.ts`). With `melt` (a centre and a radius), the frost thaws back from a point with a ragged edge: Cold Storage's rail melts outward from the fireball (`coldstorage-ice.ts`).
 
 **What it does:** still water with caustics; frozen tanks of cloudy ice with trapped bubbles; drips, trickles and mist; condensation fogging the cold side of glass.
 

@@ -288,3 +288,4 @@ The full set of grilling rounds, with Chris's reasoning.
 183. **Grip valves over the upper rim.** Chris wanted an outside grip. Short alternating pulls keep the hands above the hub and clear of each other.
 184. **Start larger valves at ten and two.** Chris wanted both hands to break the wheel free together before alternating pulls, with space between the gloves throughout.
 185. **Give the valve weight.** The fast mirrored regrips looked unnatural. A larger rim, a slower shared start and three alternating pulls give each hand time to release and catch.
+186. **Crane 2 runs from a hold-E drive master, not by walking up to the console.** Chris wanted Level 1's crane worked like Level 2's lever and valves. The lever can be pulled again while the crane is iced, and the dock is a guided moment like the stall.

@@ -14,6 +14,7 @@ import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
 import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
+import { CRANE_DRIVE } from './coldstorage-props';
 import { AtriumLockdown } from './atrium-lockdown';
 import { T } from '../../tuning';
 
@@ -115,6 +116,7 @@ export class WakeCycle implements LevelScript {
       g.say('spark', "Orange tanks are propellant. Don't shoot those.", { priority: 'story', valid: inStorage });
     }
     if (id === 'cold_clear') this.coldStorage.reveal();
+    if (id === CRANE_DRIVE) return this.coldStorage.drive();
     if (id === 'crane_docked') {
       const opts = { priority: 'story' as const, valid: () => g.zone?.id === 'E' && !g.player.dead };
       g.say('player', 'Yeah, it worked! Good boy, Spark!', { ...opts, priority: 'urgent', maxWait: Infinity });
