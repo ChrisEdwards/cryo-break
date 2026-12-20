@@ -18,6 +18,8 @@ export interface HandGearDef {
   signal: string;
   /** Keeps its place when released, instead of running back. */
   ratchet?: boolean;
+  /** Optional focus range in metres and minimum look-direction dot product. Sight must still be clear. */
+  interaction?: { range: number; aimDot: number };
   /** Play at the start of movement and again at this fraction of the stroke. */
   strokeSound?: { cue: SfxName; accentAt: number };
 }
@@ -98,12 +100,13 @@ export class HandGear {
   private target(eye: THREE.Vector3, aim: THREE.Vector3) {
     let best: Gear | null = null, score = 0;
     for (const gear of this.gears) {
-      if (this.game.flags.has(gear.def.signal)) continue;
+      const { def } = gear;
+      if (this.game.flags.has(def.signal)) continue;
       const delta = gear.grip.clone().sub(eye), range = delta.length();
-      if (range > T.climb.workRange || range < 0.001) continue;
+      if (range > (def.interaction?.range ?? T.climb.workRange) || range < 0.001) continue;
       delta.divideScalar(range);
       const align = aim.dot(delta);
-      if (align < 0.935) continue;
+      if (align < (def.interaction?.aimDot ?? T.climb.workAimDot)) continue;
       const rank = align - range * 0.025;
       if (rank <= score || this.game.physics.ray(eye, delta, range - 0.025, Q_WORLD, gear.collider)) continue;
       best = gear; score = rank;

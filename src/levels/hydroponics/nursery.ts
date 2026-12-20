@@ -60,7 +60,8 @@ function build(b: LevelBuilder) {
   railing([p(10, BAY + (GALLERY - BAY) / 6.4, -1.78), p(4.6, GALLERY, -1.78), p(4.5, GALLERY, -12), p(4.5, 0.24, -14.4)]);
   railing([p(4.6, GALLERY, 1.83), p(10.9, GALLERY, 1.83), p(10.9, GALLERY, 2.5)]);
   railing([p(7.5, 0, -13), p(7.5, 0, -8.5), p(10.1, 0, -8.5), p(10.1, 0, -14)]);
-  railing([p(15.3, 0, -14), p(15.3, 0, -13.4), p(15.3, LANE, -9.5), p(15.3, LANE, 5.9)]);
+  // The end post covers the end of the bay and leaves room for its plate clear of the wall trim.
+  railing([p(15.3, 0, -14), p(15.3, 0, -13.4), p(15.3, LANE, -9.5), p(15.3, LANE, 5.7)]);
 
   // Working floor: drains under the trays, mats where people stood, and a marked trolley lane from door to door.
   const inset = (x0: number, z0: number, x1: number, z1: number, y: number, mat: 'grate' | 'hazard' | 'rubberTile' | 'deckPaint') =>

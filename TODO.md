@@ -36,11 +36,11 @@
 - [ ] {taste=LOW} When climbing out of the lift, its odd that the emergency exit says hydroponics. Have the main door have hydroponics written above it in stenciled lettering on it like a service label. I am talking about inside the elevator doors. the existing hydroponics label be "service entrance" stenciled, not the clean label it has now that looks like a main sign for the outside.
 
 ## Room: Quarantine
-- [ ] {taste=LOW} When spark says to pull the yellow lever in the quarantine room, if you do, it cuts off the line as he's speaking it. You can let the talking finish.
+- [x] {taste=LOW} When spark says to pull the yellow lever in the quarantine room, if you do, it cuts off the line as he's speaking it. You can let the talking finish.
 - [x] {taste=HIGH} When you pull the yellow lever in the quarantine room, it would be nice to have a sound that goes along with it that makes it clear that the door opened. Its a very weak sound right now, so it feel almost silent and disconnected from the crank and door opening. There should be two overlapping sounds: one for the crank, and one for the door.
-- [ ] {taste=LOW} Also, its a bit hard to get in position to pull the yellow lever in the quarantine room. Make it easier to be in range of it so its not so hard to locate it. You should only need to be near it..not super close. I have a hard time positioning myself to get the prompt to show up to pull it.
+- [x] {taste=LOW} Also, its a bit hard to get in position to pull the yellow lever in the quarantine room. Make it easier to be in range of it so its not so hard to locate it. You should only need to be near it..not super close. I have a hard time positioning myself to get the prompt to show up to pull it.
 - [ ] {taste=HIGH} DISCUSS: When you pull the yellow lever in the quarantine room, the player's arm looks really bad and you can see the end of the arm, like its cut off. This is a bigger problem of realism in the arms. I think we need to discuss this and I need to generate reference images. The arm looks like a robot arm right now. It should look like a human arm with the glove and suit the player is wearing.
-- [ ] {taste=LOW} After pulling the yellow lever in the quarantine room, the room past it has handrails that go through the concrete wall.
+- [x] {taste=LOW} After pulling the yellow lever in the quarantine room, the room past it has handrails that go through the concrete wall.
 - [ ] {taste=HIGH} DISCUSS: The Big Bang Big heat line is so long after you get the scatter blaster, that you have no idea it is talking about the scatter blaster. Needs to be right after the line about it when you pick it up. But that runs into the line for pulling the lever. Maybe we need to discuss whether the room needs to be bigger. I don't really like the tiny nursery room anyhow. Save this till after a discussion.
   
 ## Room: Nursery

@@ -223,6 +223,7 @@ function buildTransferLock(b: LevelBuilder) {
   b.strip([26.725, FLOOR + 1.71, -92.46], [26.745, FLOOR + 1.76, -92.22], SODIUM, 2.6);
   b.handGear({
     kind: 'lever', pos: LEVER_POS, yaw: -1.16, label: 'PULL TROLLEY GATE RELEASE', signal: BYPASS,
+    interaction: T.quarantine.leverInteraction,
     strokeSound: { cue: 'lever_pull', accentAt: T.quarantine.leverAccentAt },
   });
   lightBar(b, [26.93, FLOOR + 2.89, -91.99], 0.86, SODIUM, 22, 5.2, Math.PI / 2);

@@ -47,10 +47,12 @@ export const T = {
     firstBreath: 0.46,
     breathEvery: 1.35,
     workRange: 2.25,
+    workAimDot: 0.935,
     workReturn: 2.5, // fraction of full travel returned per second
     valveStrokes: 8, // four hand-over-hand pulls per revolution
   },
   quarantine: {
+    leverInteraction: { range: 3.4, aimDot: 0.70 }, // wide enough to catch the lever while facing the gate
     leverAccentAt: 0.64, // the pull is still ringing when the release catches
     gateOpenTime: 0.64,
     leverNudge: 4, // s at the shut gate, with nobody talking, before SPARK points out the lever
