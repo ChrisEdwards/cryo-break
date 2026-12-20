@@ -78,7 +78,8 @@ describe('Hydroponics shaft route', () => {
     expect(inShaft(vec(0.55, LOBBY_FLOOR, -97.02))).toBe(false); // the foot of the freight ramp
   });
 
-  it('tops out from both runs, supports the door approach, and allows a controlled return', () => {
+  // The first build creates the full deck and its colliders on a cold CI worker.
+  it('tops out from both runs, supports the door approach, and allows a controlled return', { timeout: 15_000 }, () => {
     const builder = new LevelBuilder(physics);
     buildHydroponics(builder);
     const car = makeCar();
