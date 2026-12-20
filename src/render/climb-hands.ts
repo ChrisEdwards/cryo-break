@@ -98,7 +98,15 @@ export class ClimbHands {
   private view = new THREE.Vector3();
   private inverse = new THREE.Quaternion();
   private grip = new THREE.Vector3();
-  private lastLadder: Ladder | null = null;
+  private elapsed = Infinity;
+
+  get weaponLower() {
+    return 1 - THREE.MathUtils.smoothstep(this.elapsed, suit.drawStart, suit.drawStart + suit.drawDuration);
+  }
+
+  // A deliberate attack can interrupt the cosmetic recovery.
+  finishReturn() { this.elapsed = Infinity; }
+
   private lastMechanism: Grip = null;
   private workSide = 1;
 
@@ -110,7 +118,8 @@ export class ClimbHands {
       root.add(arm.hand, arm.forearm, arm.upper);
       root.visible = false;
       camera.add(root);
-      return { ...arm, root };
+      const pose = { socket: new V(), frame: new THREE.Quaternion(), radius: 0, close: 0, release: 0, wheel: false };
+      return { ...arm, root, pose };
     });
   }
 
@@ -132,23 +141,51 @@ export class ClimbHands {
   }
 
   update(p: Player, world: THREE.PerspectiveCamera, mechanism: Grip, dt: number) {
+    const ladder = p.climb.ladder;
+    const returning = !ladder && !p.mantle && !mechanism;
+    this.elapsed = returning ? this.elapsed + dt : 0;
+    if (returning) {
+      this.lastMechanism = null;
+      this.work = 0;
+      if (this.elapsed >= suit.withdraw) {
+        for (const arm of this.hands) arm.root.visible = false;
+        return;
+      }
+    }
     // Settle both palms before the first visible movement of the wheel.
     const rate = mechanism?.kind === 'valve' ? 5 / (T.valve.seconds * T.valve.plant) : suit.reachRate;
     this.work = THREE.MathUtils.lerp(this.work, p.mantle || mechanism ? 1 : 0, 1 - Math.exp(-dt * rate));
     const vmFovScale = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(world.fov / 2));
     this.inverse.copy(world.quaternion).invert();
-    this.lastLadder = p.climb.ladder ?? (p.climb.blend > 0.035 ? this.lastLadder : null);
     // Choose once per pull. Crossing the centre of the screen during the
     // stroke must never swap hands.
     if (mechanism && !this.lastMechanism) {
       const x = this.view.copy(mechanism.center).sub(world.position).applyQuaternion(this.inverse).x;
       this.workSide = mechanism.kind === 'lever' && x < suit.leftReach ? -1 : 1;
     }
-    this.lastMechanism = mechanism ?? (this.work > 0.035 && !p.mantle ? this.lastMechanism : null);
-    const ladder = this.lastLadder, control = this.lastMechanism;
-    for (const { root, hand, forearm, upper, side, curl } of this.hands) {
+    this.lastMechanism = mechanism;
+    const control = mechanism;
+    for (const arm of this.hands) {
+      const { root, side, curl, pose } = arm;
+      if (returning) {
+        if (!root.visible) continue;
+        // Leave the last contact in camera space. Looking away or jumping
+        // off a ladder mustn't drag a released hand back to the object.
+        const t = this.elapsed / suit.withdraw;
+        const detach = THREE.MathUtils.smoothstep(t, 0, 0.45);
+        const drop = THREE.MathUtils.smoothstep(t, 0.14, 1);
+        const socket = this.view.copy(pose.socket);
+        socket.x += (side * 0.21 - socket.x) * drop + side * 0.035 * detach;
+        socket.y += 0.036 * detach - (0.405 + pose.socket.y) * drop;
+        socket.z += (-0.33 - socket.z) * THREE.MathUtils.smoothstep(t, 0, 0.86);
+        const frame = pose.frame.clone().slerp(new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(-0.7, 0, side * 0.22)), drop);
+        curl(THREE.MathUtils.lerp(pose.close, 0.28, detach), pose.radius);
+        this.place(arm, frame, pose.radius, pose.release, pose.wheel);
+        continue;
+      }
       const wheel = control?.kind === 'valve';
-      let weight = Math.max(p.climb.blend, control && !wheel && side !== this.workSide ? 0 : this.work);
+      let weight = ladder ? p.climb.blend : control && !wheel && side !== this.workSide ? 0 : this.work;
       root.visible = weight > 0.035;
       if (!root.visible) continue;
       let release = 0, radius = 0.034;
@@ -188,12 +225,20 @@ export class ClimbHands {
       const close = weight * (1 - release * (wheel ? 0.52 : 1));
       curl(close, radius);
       this.view.y -= (1 - weight) * 0.62;
-      const { shoulder, elbow, wrist, orientation } = solveArm(side, this.view, frame, radius, release, wheel);
-      hand.scale.setScalar(suit.gloveScale);
-      hand.quaternion.copy(orientation);
-      hand.position.copy(wrist).add(new V(0, 0.034 * suit.gloveScale, 0).applyQuaternion(orientation));
-      fit(forearm, wrist, elbow, suit.sleeveScale, Z.clone().applyQuaternion(orientation));
-      fit(upper, elbow, shoulder, suit.sleeveScale);
+      pose.socket.copy(this.view);
+      pose.frame.copy(frame);
+      Object.assign(pose, { radius, close, release, wheel });
+      this.place(arm, frame, radius, release, wheel);
     }
+  }
+
+  private place({ side, hand, forearm, upper }: ReturnType<typeof pressureArm>, frame: THREE.Quaternion,
+    radius: number, release: number, wheel: boolean) {
+    const { shoulder, elbow, wrist, orientation } = solveArm(side, this.view, frame, radius, release, wheel);
+    hand.scale.setScalar(suit.gloveScale);
+    hand.quaternion.copy(orientation);
+    hand.position.copy(wrist).add(new V(0, 0.034 * suit.gloveScale, 0).applyQuaternion(orientation));
+    fit(forearm, wrist, elbow, suit.sleeveScale, Z.clone().applyQuaternion(orientation));
+    fit(upper, elbow, shoulder, suit.sleeveScale);
   }
 }

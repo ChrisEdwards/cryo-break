@@ -118,3 +118,27 @@ it('pulls clockwise over the outside of the upper rim with one planted glove at 
     }
   }
 });
+
+it.each(['lever', 'crank', 'valve'] as const)('withdraws from a %s before raising the weapon', kind => {
+  const vm = new THREE.PerspectiveCamera(62), world = new THREE.PerspectiveCamera();
+  const hands = new ClimbHands(vm), player = new Player({} as Game);
+  const control = { kind, center: new THREE.Vector3(0, 0, -0.8), rotation: new THREE.Quaternion(), progress: 0.5 };
+  expect(hands.weaponLower).toBe(0);
+  hands.update(player, world, control, 0.3);
+  const visible = vm.children.filter(arm => arm.visible);
+  expect(visible).toHaveLength(kind === 'valve' ? 2 : 1);
+  const hand = visible[0].children[0], start = hand.position.clone();
+  world.rotation.y = Math.PI;
+  hands.update(player, world, null, 0.05);
+  expect(hand.position.distanceTo(start)).toBeLessThan(0.03);
+  hands.update(player, world, null, 0.19);
+  expect(visible.every(arm => arm.visible)).toBe(true);
+  expect(hand.position.y).toBeLessThan(start.y);
+  expect(hands.weaponLower).toBe(1);
+  hands.update(player, world, null, 0.26);
+  expect(visible.every(arm => !arm.visible)).toBe(true);
+  expect(hands.weaponLower).toBeGreaterThan(0);
+  expect(hands.weaponLower).toBeLessThan(1);
+  hands.update(player, world, null, 0.2);
+  expect(hands.weaponLower).toBe(0);
+});

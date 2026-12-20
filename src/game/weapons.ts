@@ -103,6 +103,7 @@ export class Weapons {
     const busy = g.player.handsBusy || working;
     const act = g.restraint.allows('act') && !busy && !g.player.dead;
     const ready = act && this.handsLow < 0.45;
+    if (ready && (input.fire || input.firePressed)) this.hands.finishReturn();
     if (!act) this.letDown();
     if (act) for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
     if (act && input.wheel !== 0 && this.current) {
@@ -163,7 +164,7 @@ export class Weapons {
     this.holder.position.set(0.15 + bx + this.pos.x.x, -0.135 + by + this.pos.x.y - sw * 0.25 + p.landDip * 0.45 - p.airLag * 0.6, -0.33 + this.pos.x.z);
     // a guided moment: the weapon drops and turns aside, out of the shot, and comes back up as control returns
     this.handsLow = THREE.MathUtils.lerp(this.handsLow, busy ? 1 : 0, 1 - Math.exp(-dt * 25));
-    const low = Math.max(g.guide.frame.lower, this.handsLow);
+    const low = Math.max(g.guide.frame.lower, this.handsLow, busy ? 0 : this.hands.weaponLower);
     this.holder.position.x += low * 0.06; this.holder.position.y -= low * 0.3; this.holder.position.z += low * 0.06;
     // venting pose (overheat) and the 'check the cell' twitch (dry fire) blend on top of everything else
     const vent = this.ventPose, chk = Math.sin(Math.min(1, this.checkT / 0.45) * Math.PI) * (this.checkT > 0 ? 1 : 0);

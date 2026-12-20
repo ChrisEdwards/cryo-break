@@ -27,6 +27,9 @@ export const T = {
   },
   suit: {
     reachRate: 22,
+    withdraw: 0.48, // seconds from releasing a grip to hands below frame
+    drawStart: 0.39,
+    drawDuration: 0.24,
     nearDepth: 0.39,
     farDepth: 0.50,
     shoulderWidth: 0.215,
