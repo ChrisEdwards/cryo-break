@@ -52,7 +52,7 @@ Tower east deck (+5) → header, east then south (+5) → Pump Hall north landin
                       maintenance shelf (−3) ← sealed gallery sill
 ```
 
-- **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens on the first Tower Hall clear. Visit the garden door for the scene or hear SPARK's two route lines at the east exit.
+- **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens to the Tower Hall's keycard ([rooms.md](rooms.md#04-tower-hall)).
 - **Pump Hall, arena 4.** Three rim crawlers, then two crawlers per pipe in east, south and north-west order. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional for the Eel.
 - **Gallery connection.** The low sill faces west at x146, z−46, 3 m below the deck. Arriving through `GALLERY_ENTRY` sets the shelf checkpoint.
 - **Valve contract.** Emit `SUPPLY_SHUT` and `DRAIN_OPEN` from hand gear. `ringValves()` derives both-valves state from the level flags. `PUMP_FIGHT_CLEAR` is separate and waits for every rim and pipe crawler, including the final staggered pair. The valve, broken ice and fight progress survive both checkpoint paths. Unit 5 can use `TOWER_FIRST_CLEAR` to reuse the east shutter.
@@ -154,4 +154,4 @@ Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf �
 - **Fights,** first-time player: first Tower Hall 10–33 s, Pump Hall 13–17 s, the return 25–35 s, the tank 22–34 s. The return did 16 to 132 damage, with one run down to 19 health, and the tank 12 to 44. No other fight passed 24. In the 61 s opening, the player chased a robot back into the passage.
 - **Ammo never ran out** after the rack, even starting with no cells. The lowest count at the end of a stage was 23.
 - **Quiet:** the longest stretch with no fight or talk is 18 s, the silent climb out of the garden. Nothing else passes 17 s.
-- **The garden door talk is 23 s** and plays only if the player goes to the door. That is most of the difference between the two ways round.
+- **The garden door talk is optional** and plays only if the player goes to the door. These runs predate the pipe scene and the keycard, which every player now plays.

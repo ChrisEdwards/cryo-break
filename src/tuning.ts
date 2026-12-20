@@ -131,6 +131,14 @@ export const T = {
     iceTickMin: 4.2, iceTickSpread: 5.6, railRest: 3.4,
   },
   // The fight after both valves (tower-return.ts). Distances are metres from the nearest deck door.
+  towerKeycard: {
+    settle: 1.4, // quiet after the last robot before SPARK speaks up
+    pipeCrane: 6.5, pitCrane: 1.8, sparkClimb: 4.5, // how slowly each shot moves, and SPARK up the pipe
+    markerAfter: 45, // seconds of looking before the card gets a marker
+    ambushAfter: 0.9, ambushers: 4, ambushGap: 9,
+    idleLimit: 6, // a crawler stuck out of sight this long goes back to its post
+    lineAfter: 1, // the ambush is over, then "That card opens both doors"
+  },
   towerReturn: {
     doorway: 1.6, // clear of a falling bulkhead: shooting anything from here starts the fight
     lockGap: 6.5, // well onto the deck: the fight starts by itself
@@ -406,6 +414,10 @@ export const T = {
     linger: 0.7, // s held after the last line ends, before control returns
     maxHold: 45, // s: safety valve if the lines never finish (dropped, or stuck behind other talk)
     handover: 0.35, // s: mouse look ramps back in from 0 after control returns (no jolt from a twitching hand)
+    // a moment with its own camera cuts away instead of turning
+    cutAfter: 0.6, // s: the bars close first
+    cutOut: 0.16, cutIn: 0.28, // s into black, and back out of it
+    shotFov: 44, // degrees, vertical: a longer lens than the player's eye
     // presentation
     barsAspect: 2.39, // the letterbox frames the view to this aspect (anamorphic widescreen)
     barsMin: 0.075, // fraction of screen height each bar takes at least (screens already wider than 2.39:1)

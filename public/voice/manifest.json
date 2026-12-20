@@ -384,29 +384,11 @@
    "file": "spark-e0a322d2.mp3",
    "sig": "c63e3823"
   },
-  "db3f6f99": {
-   "who": "spark",
-   "text": "That pipe goes straight up to the Foundry. It's our way out.",
-   "file": "spark-db3f6f99.mp3",
-   "sig": "05031941"
-  },
   "72f61cbc": {
    "who": "player",
    "text": "It's full of water.",
    "file": "player-72f61cbc.mp3",
    "sig": "00d6e142"
-  },
-  "3b458115": {
-   "who": "spark",
-   "text": "So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.",
-   "file": "spark-3b458115.mp3",
-   "sig": "76fbdfd4"
-  },
-  "6807419a": {
-   "who": "player",
-   "text": "And this door?",
-   "file": "player-6807419a.mp3",
-   "sig": "507d3e6c"
   },
   "10787fc7": {
    "who": "spark",
@@ -599,6 +581,48 @@
    "text": "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.",
    "file": "spark-eda646e9.mp3",
    "sig": "99f3524e"
+  },
+  "be8e19ea": {
+   "who": "spark",
+   "text": "See that pipe? It goes straight up to the Foundry.",
+   "file": "spark-be8e19ea.mp3",
+   "sig": "883cc4ef"
+  },
+  "c6612a10": {
+   "who": "player",
+   "text": "And the freight lift.",
+   "file": "player-c6612a10.mp3",
+   "sig": "3e726bbe"
+  },
+  "ddf3b11a": {
+   "who": "spark",
+   "text": "Yes, we need to drain it. There are two valves to turn.",
+   "file": "spark-ddf3b11a.mp3",
+   "sig": "2614e6d6"
+  },
+  "d115554f": {
+   "who": "spark",
+   "text": "But the doors need a keycard. There's one down there.",
+   "file": "spark-d115554f.mp3",
+   "sig": "a0b8611e"
+  },
+  "b53cb0ef": {
+   "who": "spark",
+   "text": "That card opens both doors. Either way gets you to the valves.",
+   "file": "spark-b53cb0ef.mp3",
+   "sig": "3e9a128b"
+  },
+  "de9382e8": {
+   "who": "player",
+   "text": "What about this door?",
+   "file": "player-de9382e8.mp3",
+   "sig": "4974d81e"
+  },
+  "ef975cab": {
+   "who": "spark",
+   "text": "The one HALCYON can't switch off. So we climb the pipe.",
+   "file": "spark-ef975cab.mp3",
+   "sig": "e2ea1071"
   }
  }
 }

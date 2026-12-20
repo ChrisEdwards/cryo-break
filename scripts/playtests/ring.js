@@ -10,8 +10,8 @@ const { audio } = await import('/src/audio/index.ts');
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 const deck = (x, z) => [x, W.TENDING_DECK, z], rim = (x, z) => [x, P.PUMP_FLOOR, z], shelf = (x, z) => [x, P.SHELF_FLOOR, z];
 const lines = {
-  pipe: "That pipe goes straight up to the Foundry. It's our way out.",
-  empty: 'So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.',
+  pipe: 'See that pipe? It goes straight up to the Foundry.', card: "But the doors need a keycard. There's one down there.",
+  opens: 'That card opens both doors. Either way gets you to the valves.',
   drain: "There's the drain valve. Up on the landing.", supply: "There's the supply valve. Middle of the ice.",
   eels: "That's not water. Something's in the pipes.", pumpNext: 'One down. Pump hall next.', coilNext: 'One down. Coil vault next.',
   count: 'Fourteen seventy-two.', both: "That's both. Back to the tower hall.",
@@ -97,10 +97,16 @@ function tower() {
   p.pose(J.DECK_WEST_CHECKPOINT, J.LANE_HALL_ENTRY);
   aim(deck(67, -88)); p.step(1.2, { keys: ['KeyW'] });
   check(door.open === 0 && player.pos.z < -90.9, 'The south-west door must hold until the hall is clear');
-  for (const e of [...game.enemies]) if (e.pos.z < -86 && e.pos.x > 60 && e.pos.x < 144) game.killEnemy(e, { amount: 999, kind: 'blast', point: e.chest.clone(), dir: new V(0, 1, 0) });
+  const sweep = () => { for (const e of [...game.enemies]) if (!e.dead && e.home.z < -86 && e.home.x > 60 && e.home.x < 144) game.killEnemy(e, { amount: 999, kind: 'blast', point: e.chest.clone(), dir: new V(0, 1, 0) }); };
+  sweep();
+  // tower-keycard.js plays this part properly: the pipe, the card, its ambush.
+  hear('card', 40);
+  for (let i = 0; i < 60 && game.guide.frame.owns; i++) p.step(0.1);
+  player.teleport(new V(...W.HALL_CARD_POS), 0);
+  p.step(2.5); sweep();
   player.teleport(new V(...deck(64, -110)), 0);
-  p.step(1.5);
-  check(game.flags.has(P.TOWER_FIRST_CLEAR) && door.open > 0.99, 'Clearing the hall did not open the south-west door');
+  hear('opens'); p.step(4);
+  check(game.flags.has(W.TOWER_EXITS_OPEN) && game.doorAllowed(door), 'The card did not unlock the south-west door');
 }
 function die(point, label) {
   player.god = false;
@@ -143,7 +149,6 @@ const results = [];
 attach(); tower();
 run([J.DECK_WEST_CHECKPOINT, ...J.LANE_ROUTE.slice(0, 5)]);
 check(near(J.LANE_HALL_CHECKPOINT), `The lane did not take a checkpoint at its hall end: ${game.checkpoint.pos.toArray()}`);
-check(log[0] === lines.pipe, 'Leaving by the south-west door without the garden talk must still give the goal');
 check(game.objectiveText() === 'Follow the lane to the drain valve in the Coil Vault.', game.objectiveText());
 run(J.LANE_ROUTE.slice(5, 13));
 check(water.length === 0, 'Water ran in the lane before a valve was turned');
@@ -208,7 +213,7 @@ run([J.DECK_WEST_CHECKPOINT]);
 check(near(J.DECK_WEST_CHECKPOINT), 'The hall did not take its west deck checkpoint');
 die(J.DECK_WEST_CHECKPOINT, 'West deck');
 const said = (order) => check(JSON.stringify(log) === JSON.stringify(order.map((k) => lines[k])), `Wrong lines or order: ${log.map((t) => Object.keys(lines).find((k) => lines[k] === t)).join(' ')}`);
-said(['pipe', 'empty', 'drain', 'pumpNext', 'count', 'supply', 'eels', 'both', 'locked', 'won']);
+said(['pipe', 'card', 'opens', 'drain', 'pumpNext', 'count', 'supply', 'eels', 'both', 'locked', 'won']);
 
 // ---- Pump Hall first, coming home through the lane.
 check(await c.load('hydroponics'), 'Could not reload Hydroponics');
@@ -237,7 +242,7 @@ check(toward.length > 4 && toward.every((w, i) => i === 0 || w.z < toward[i - 1]
 check(water.length > 6 && game.zone.id === W.TOWER_HALL && near(J.DECK_WEST_CHECKPOINT), 'The run home did not end in the hall');
 returnFight([deck(64, -98), deck(64, -121)]);
 results.push({ order: 'pumps first', waterCues: water.length, lines: log.length });
-said(['pipe', 'empty', 'supply', 'eels', 'coilNext', 'count', 'drain', 'both', 'locked', 'won']);
+said(['pipe', 'card', 'opens', 'supply', 'eels', 'coilNext', 'count', 'drain', 'both', 'locked', 'won']);
 audio.play = play;
 detach();
 return { results, loops };

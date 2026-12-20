@@ -156,7 +156,10 @@ The isolation shutter cycles after the trolley release. A loading ramp drops to 
 **First visit (intensity 3)**
 - The Harvester notices you once you're out in the open, or when you shoot. Then it hunts you between the towers while crawlers work the floor.
 - Both ways out are up on the tending deck, so you fight your way upward.
-- When the hall is clear, the garden door talk plays.
+- **When the hall is clear, SPARK shows you the pipe and why it matters** ([script](script.md#2-through-the-level)), then the keycard. Both deck doors are painted in its colour and stay locked until you have it.
+- **The keycard is in the pit, under the high side of the west ramp** (Chris). It gives the pit a job before it freezes over. SPARK hovers over the pit with his light on the card until you take it, and after 45 s it gets a marker.
+- **Taking it springs an ambush:** four crawlers come down from the heads of the ramps, spawned out of your sight. When they're dead the card opens both doors, so you choose your way round.
+- You can take the card during the first fight. The ambush then joins that fight.
 - **Why not fight from the door:** you enter under the tending deck, which hides the upper level, and the towers block the far half.
 
 **Second visit (intensity 5): the hardest fight**

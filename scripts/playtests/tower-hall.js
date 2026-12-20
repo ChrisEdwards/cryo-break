@@ -12,7 +12,8 @@ const peaks = {};
 let frames = 0, maxTriangles = 0;
 function sample(name) {
   p.render();
-  const { calls, triangles } = c.render();
+  // The budget is for the picture. Lamp shadows refresh in turn and are counted apart.
+  const frame = c.render(), calls = frame.calls - frame.shadowCalls, triangles = frame.triangles - frame.shadowTriangles;
   requireThat(calls <= 300 && triangles <= 1_500_000,
     name + ' exceeded the render budget at ' + g.player.pos.toArray() + ' (' + calls + ' calls, ' + triangles + ' tris)');
   peaks[name] = Math.max(calls, peaks[name] ?? 0);

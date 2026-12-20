@@ -58,15 +58,19 @@ In play order. **Each line's trigger is in bold.**
 - **Reaching the Tower Hall shutter,** nursery clear, if you carry the Scatter-Blaster *(recorded, live)*. SPARK: *"Fair warning — it runs hot. Big bang, big heat."* It waits until here so the joke isn't on top of the elevator's grief.
 - **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
-- **The garden door, once the Tower Hall is clear.** The irrigation main rises through the garden to the Foundry, and it's full of water (decision 147).
-  - SPARK: *"That pipe goes straight up to the Foundry. It's our way out."*
+- **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).
+  - SPARK: *"See that pipe? It goes straight up to the Foundry."*
+  - Player: *"And the freight lift."*
+  - SPARK: *"The one HALCYON can't switch off. So we climb the pipe."*
   - Player: *"It's full of water."*
-  - SPARK: *"So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault."*
-  - Player: *"And this door?"*
+  - SPARK: *"Yes, we need to drain it. There are two valves to turn."*
+  - The second shot sinks into the pit, to SPARK's light on the keycard. SPARK: *"But the doors need a keycard. There's one down there."* (skipped if you already have it)
+- **The ambush for the card is over** *(recorded, live)*. SPARK: *"That card opens both doors. Either way gets you to the valves."*
+- **The garden door, if you walk up to it** after the pipe scene and before the return fight *(recorded, live)*. Optional.
+  - Player: *"What about this door?"*
   - SPARK: *"The hatch is through there. It's warm inside, so I'm only opening it once."*
   - Player: *"What's in there?"*
   - SPARK: *"…You'll see."*
-  - **If you leave the hall without visiting the door,** SPARK says the pipe and valve lines at the exit, so nobody misses the goal.
 - **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the wheel clanks home, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
 - **After your first valve and its fight,** whichever valve it is. SPARK: *"One down. Coil vault next."* (or *"Pump hall next."*)
 - **The Brine Gallery,** between the two valves. Seeing the crawlers in the bay, SPARK: *"Brine pipe, right above them. Hit the joint."* (skipped if you already have) After the fight he stops at a screen reading RESIDENTS 1,472, his lamp on the number:

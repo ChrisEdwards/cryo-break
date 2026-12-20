@@ -12,10 +12,10 @@ import {
   LANE_FLOOR, LANE_HALL_CHECKPOINT, LANE_ROUTE,
 } from '../src/levels/hydroponics/jacket-layout';
 import { jacketBeats } from '../src/levels/hydroponics/jacket-script';
-import { HEADER, TOWER_FIRST_CLEAR } from '../src/levels/hydroponics/pump-layout';
+import { HEADER, HEADER_DOOR } from '../src/levels/hydroponics/pump-layout';
 import { arrivalCheckpoints } from '../src/levels/hydroponics/ring-checkpoints';
 import { DRAIN_OPEN, SUPPLY_SHUT } from '../src/levels/hydroponics/ring-valves';
-import { HALL_FLOOR, TOWER_HALL } from '../src/levels/hydroponics/tower-layout';
+import { HALL_CARD, HALL_FLOOR, TOWER_EXITS_OPEN, TOWER_HALL } from '../src/levels/hydroponics/tower-layout';
 import { T } from '../src/tuning';
 
 function session(owned: string[] = ['wrench', 'pulse']) {
@@ -124,7 +124,9 @@ describe('Jacket Lane and Seed Archive build', () => {
 
   it('links the ring through both doors and counts every secret', () => {
     const { doors, zones, triggers } = b.data;
-    expect(doors.find(({ id }) => id === JACKET_HALL_DOOR)?.openOn).toBe(TOWER_FIRST_CLEAR);
+    for (const exit of [JACKET_HALL_DOOR, HEADER_DOOR]) {
+      expect(doors.find(({ id }) => id === exit)).toMatchObject({ card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
+    }
     const sees = (id: string) => zones.find((z) => z.id === id)!.sees;
     expect(sees(JACKET_LANE)).toEqual(expect.arrayContaining([`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, ARCHIVE]));
     expect(sees(TOWER_HALL)).toContain(`${JACKET_LANE}@${JACKET_HALL_DOOR}`);

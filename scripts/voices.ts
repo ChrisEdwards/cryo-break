@@ -73,10 +73,14 @@ const DIRECTION: Record<string, string> = {
   'Then they never wake up.': '[quiet, sad]',
   '…Get us there. We decide when we see it.': '[low, gravelly, weighing it, then resolved]',
   'Up the pipe, then. Climb.': '[soft, steady, resolved]',
-  "That pipe goes straight up to the Foundry. It's our way out.": '[quiet certainty]',
+  'See that pipe? It goes straight up to the Foundry.': '[quiet discovery, certain]',
+  'And the freight lift.': '[low, gravelly, catching on]',
+  "The one HALCYON can't switch off. So we climb the pipe.": '[quietly confident]',
   "It's full of water.": '[low, gravelly, plainly concerned]',
-  'So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.': '[clear, practical, a beat between instructions]',
-  'And this door?': '[low, gravelly, curious]',
+  'Yes, we need to drain it. There are two valves to turn.': '[matter-of-fact, practical]',
+  "But the doors need a keycard. There's one down there.": '[quick, practical]',
+  'That card opens both doors. Either way gets you to the valves.': '[brisk, helpful]',
+  'What about this door?': '[low, gravelly, curious]',
   "The hatch is through there. It's warm inside, so I'm only opening it once.": '[matter-of-fact, then protective]',
   "What's in there?": '[low, gravelly, intrigued]',
   "…You'll see.": '[quietly amused]',
@@ -148,6 +152,7 @@ const IN_GAME: Record<Who, string> = {
 /** subtitle text -> what the voice should actually say */
 const SPOKEN: [RegExp, string][] = [
   [/^One down\. Pump hall next\.$/, 'One down. Pump haul next.'],
+  [/^The one HALCYON/, 'The one Halcyon'], // in capitals he leans on it and says "hell-seon"
   [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
   [/\bWASD\b/g, 'W-A-S-D'],
   [/\bSHIFT\b/g, 'Shift'],

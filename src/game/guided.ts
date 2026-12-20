@@ -1,5 +1,5 @@
 // Guided moments (STORY.md Part 5, locked): for a line that only makes sense if you're looking at something, the game
-// briefly takes the camera and your movement. Always first person and real time, never a cut: the screen letterboxes
+// briefly takes the camera and your movement. First person and real time, unless the moment brings a `camera` of its own: the screen letterboxes
 // so you know, the view turns to what matters, holds while the lines play, then hands control back. Hold Space to skip.
 //
 // What makes it feel like a head and not a dolly:
@@ -18,6 +18,8 @@
 //    count until it's let go. A skip ends the moment cleanly: its lines still queued are dropped, the one playing cut.
 //  - death ends it at once; a real hit (T.guided.breakDamage) hands control straight back, lines playing on; robots
 //    hold fire while it runs (grace). Each can be switched off per moment (Level 7's scan is shot at on purpose).
+//  - a moment with a `camera` cuts away instead of turning your head, for something you may have no view of: the bars
+//    close, a blink of black, the shot (a slow crane: see `crane`), and a blink back to exactly where you were looking.
 //  - moments queue, and one that follows straight on keeps the bars up and simply turns to the next thing.
 //
 // Pure logic with no three.js: the Game is its GuideHost, and it is tested headless (tests/guided.test.ts).
@@ -28,6 +30,9 @@ import { T } from '../tuning';
 export interface Vec3 { x: number; y: number; z: number }
 /** what to look at: a point, or a function giving its position now (a moving object) */
 export type Aim = Vec3 | (() => Vec3);
+
+/** where a moment's own camera stands and what it looks at */
+export interface Shot { eye: Vec3; at: Vec3 }
 
 export interface GuideLine {
   who: Speaker;
@@ -45,6 +50,8 @@ export type EndReason = 'done' | 'skipped' | 'interrupted' | 'died' | 'cancelled
 
 export interface GuideOpts {
   target: Aim;
+  /** cut away to this camera for the hold, instead of turning the player's view. Asked every frame, so it can move */
+  camera?: () => Shot;
   /** spoken in order once the view lands; the moment holds until the last one ends */
   lines?: GuideLine[];
   /** seconds for the turn (default: from the angle, T.guided.turn*) */
@@ -122,6 +129,10 @@ export interface GuideFrame {
   /** robots hold fire */
   grace: boolean;
   skip: { show: number; fill: number; held: boolean; done: boolean };
+  /** the moment's own camera, while it has cut away from the player */
+  shot: Shot | null;
+  /** black over the picture, 0..1: the blink either side of a cut */
+  dip: number;
   /** the active moment's id */
   id: string | null;
 }
@@ -142,6 +153,13 @@ export const wrap = (a: number) => { const r = (((a + Math.PI) % TAU) + TAU) % T
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 /** minimum-jerk profile: zero speed and zero acceleration at both ends */
 export const minJerk = (u: number) => { u = clamp01(u); return u * u * u * (u * (u * 6 - 15) + 10); };
+/** A crane move's progress after `t` seconds: starts from rest, never quite stops, so a shot outlasts any line. */
+export const craneCurve = (t: number, settle: number) => { const u = Math.max(0, t) / settle; return 1 - Math.exp(-u) * (1 + u); };
+/** A slow camera move from one framing to another, `t` seconds in. */
+export function crane(from: Shot, to: Shot, t: number, settle: number): Shot {
+  const k = craneCurve(t, settle), mix = (a: Vec3, b: Vec3) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+  return { eye: mix(from.eye, to.eye), at: mix(from.at, to.at) };
+}
 export const easeOutCubic = (u: number) => 1 - Math.pow(1 - clamp01(u), 3);
 export const easeInOutCubic = (u: number) => { u = clamp01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 /** yaw / pitch that look from `eye` at `p` (matches Player.forward: yaw 0 looks down -z, +yaw turns left) */
@@ -182,6 +200,8 @@ class Moment implements GuideHandle {
   barsFrom = 0; zoomFrom = 0;
   outT = 0; outDur = 1; outBars = 0; outZoom = 0; outShow = 0;
   fill = 0; armed = false; skipped = false;
+  /** it ended while cut away, so the picture has to cut back */
+  cutBack = false;
   constructor(readonly id: string, readonly opts: GuideOpts, private guide: Guide) { this.group = 'guide:' + id; }
   cancel() { this.guide.cancel(this); }
   get lineCount() { return this.opts.lines?.length ?? 0; }
@@ -195,7 +215,7 @@ export class Guide {
   private zoomK = 0;
   /** scenes whose moment was interrupted by a hit: their lines are still playing on */
   private trailing = new Set<string>();
-  readonly frame: GuideFrame = { owns: false, yaw: 0, pitch: 0, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, skip: { show: 0, fill: 0, held: false, done: false }, id: null };
+  readonly frame: GuideFrame = { owns: false, yaw: 0, pitch: 0, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, skip: { show: 0, fill: 0, held: false, done: false }, shot: null, dip: 0, id: null };
 
   constructor(private host: GuideHost) {}
 
@@ -230,7 +250,7 @@ export class Guide {
     for (const m of this.queue) { m.state = 'ended'; m.reason = 'cancelled'; }
     if (this.current && this.current.state !== 'ended') { this.current.state = 'ended'; this.current.reason = 'cancelled'; }
     this.queue = []; this.current = null; this.zoomK = 0; this.trailing.clear();
-    Object.assign(this.frame, { owns: false, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, id: null });
+    Object.assign(this.frame, { owns: false, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, shot: null, dip: 0, id: null });
     Object.assign(this.frame.skip, { show: 0, fill: 0, held: false, done: false });
   }
 
@@ -269,7 +289,12 @@ export class Guide {
     } else this.zoomK = 0;
     f.owns = owns; f.bars = bars; f.id = m?.id ?? null;
     f.hud = clamp01(1 - bars * 1.6);
-    f.zoom = this.zoomK * (m?.opts.zoom ?? G.zoom);
+    f.zoom = this.zoomK * (m?.opts.zoom ?? (m?.opts.camera ? 0 : G.zoom));
+    // a moment with its own camera: black for a blink either side of the cut
+    const away = !!m?.opts.camera && m.phase === 'hold';
+    f.shot = away ? m!.opts.camera!() : null;
+    f.dip = !m?.opts.camera ? 0 : m.phase === 'turn' ? clamp01(1 - (m.dur - m.t) / G.cutOut)
+      : 1 - clamp01((away ? m.holdT : m.cutBack ? m.outT : G.cutIn) / G.cutIn);
     f.focus = bars;
     f.lower = minJerk(bars * 1.25);
     f.grace = owns && m!.opts.grace !== false;
@@ -293,7 +318,7 @@ export class Guide {
       m.state = 'active'; m.phase = 'turn'; m.t = 0;
       m.yaw0 = m.yaw = m.outYaw = v.yaw; m.pitch0 = m.pitch = m.outPitch = v.pitch;
       const a = aimAt(this.host.eye(), this.aim(m));
-      m.dur = m.opts.turn ?? turnTime(Math.hypot(wrap(a.yaw - v.yaw), a.pitch - v.pitch));
+      m.dur = m.opts.camera ? T.guided.cutAfter : m.opts.turn ?? turnTime(Math.hypot(wrap(a.yaw - v.yaw), a.pitch - v.pitch));
       m.barsFrom = f.bars; m.zoomFrom = this.zoomK;
       m.armed = !input.skip;
       if (prev && prev.phase === 'out') prev.outT = prev.outDur;
@@ -310,7 +335,8 @@ export class Guide {
   /** turn, hold, leash and skip for the moment holding the camera */
   private drive(m: Moment, dt: number, input: GuideInput) {
     const G = T.guided;
-    const a = aimAt(this.host.eye(), this.aim(m));
+    // with a camera of its own, the player's view stays where they left it
+    const a = m.opts.camera ? { yaw: m.yaw0, pitch: m.pitch0 } : aimAt(this.host.eye(), this.aim(m));
     if (m.phase === 'turn') {
       const u = Math.min(1, m.t / m.dur), c = turnCurve(u);
       // re-aimed every frame, so a target that moves during the turn is still where the turn lands
@@ -330,7 +356,7 @@ export class Guide {
       if (done || m.holdT >= (m.opts.maxHold ?? G.maxHold)) { this.end(m, 'done'); return; }
     }
     // the leash
-    if (input.dYaw || input.dPitch) {
+    if (!m.opts.camera && (input.dYaw || input.dPitch)) {
       m.leashY = Math.max(-3 * G.leashYaw, Math.min(3 * G.leashYaw, m.leashY + input.dYaw * G.leashGain));
       m.leashP = Math.max(-3 * G.leashPitch, Math.min(3 * G.leashPitch, m.leashP + input.dPitch * G.leashGain));
       m.idle = 0;
@@ -357,6 +383,7 @@ export class Guide {
     // lines that only made sense on screen go with it; after a hit they play on over the fight
     if (reason !== 'done' && reason !== 'interrupted') this.host.cut(m.group);
     if (reason === 'interrupted' && m.lineCount) this.trailing.add(m.group);
+    m.cutBack = !!m.opts.camera && m.phase === 'hold';
     m.phase = 'out'; m.outT = 0; m.outDur = reason === 'done' ? G.barsOut : G.barsOutFast;
     m.outBars = f.bars; m.outZoom = this.zoomK; m.outShow = f.skip.show;
     m.state = 'ended'; m.reason = reason;

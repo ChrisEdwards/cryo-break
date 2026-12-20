@@ -186,6 +186,7 @@
   .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(255,50,60,.85); filter: blur(1px); }
   #fade { background: #000; opacity: 0; }
   /* ---- guided moments: letterbox bars, the gameplay HUD fading out under them, subtitles in the lower bar ---- */
+  #cut { position: absolute; inset: 0; background: #000; opacity: 0; }
   #cine .bar { position: absolute; left: 0; right: 0; height: var(--lbh, 0px); background: #000; will-change: transform; transform: translate3d(0,-101%,0); }
   #cine .bar.top { top: 0; box-shadow: 0 6px 22px 4px rgba(0,0,0,.55); }
   #cine .bar.bot { bottom: 0; transform: translate3d(0,101%,0); box-shadow: 0 -6px 22px 4px rgba(0,0,0,.55); }
@@ -392,7 +393,7 @@
   <div id="breath" class="layer"></div>
   <div id="hurt" class="layer"></div>
   <div id="dmgdir"></div>
-  <div id="cine" class="layer"><div class="bar top"></div><div class="bar bot"></div></div>
+  <div id="cine" class="layer"><div id="cut"></div><div class="bar top"></div><div class="bar bot"></div></div>
   <div id="play" class="layer">
     <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="hitmarker" class="hm"></div>

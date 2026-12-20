@@ -53,7 +53,7 @@ export class Hud {
     toast: $('toast'), sub: $('subtitle'), subWho: $('sub-who'), subText: $('sub-text'), prompt: $('prompt'),
     hit: $('hitmarker'), sticker: $('sticker'), frost: $('frost'), vignette: $('hurt'), zone: $('zone'),
     boss: $('boss'), bossName: $('boss-name'), bossSub: $('boss-sub'), bossFill: $('boss-fill'), bossLag: $('boss-lag'), bossArmour: $('boss-armour'),
-    bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), dash: $('dash'), heat: $('heat'),
+    bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), cut: $('cut'), dash: $('dash'), heat: $('heat'),
     dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'), breath: $('breath'),
     play: $('play'), barTop: document.querySelector('#cine .top') as HTMLElement, barBot: document.querySelector('#cine .bot') as HTMLElement, skip: $('skip'),
@@ -105,7 +105,7 @@ export class Hud {
   private cineSig = '';
   private cine(f: GuideFrame) {
     const h = Math.round(barFraction(innerWidth, innerHeight) * innerHeight), k = f.bars, sk = f.skip;
-    const sig = `${h}|${k.toFixed(4)}|${f.hud.toFixed(3)}|${sk.show.toFixed(3)}|${sk.fill.toFixed(3)}|${sk.held}|${sk.done}`;
+    const sig = `${h}|${k.toFixed(4)}|${f.hud.toFixed(3)}|${sk.show.toFixed(3)}|${sk.fill.toFixed(3)}|${sk.held}|${sk.done}|${f.dip.toFixed(3)}|${!!f.shot}`;
     if (sig === this.cineSig) return;
     this.cineSig = sig;
     const r = this.el.hudRoot;
@@ -113,6 +113,8 @@ export class Hud {
     r.style.setProperty('--heat-box-height', `${h * k}px`);
     r.style.setProperty('--heat-box-scale', String(h * k / 96));
     r.classList.toggle('cine', k > 0.5);
+    this.el.cut.style.opacity = f.dip.toFixed(3);
+    this.el.breath.style.visibility = f.shot ? 'hidden' : ''; // the visor stays with the player
     const off = ((1 - k) * 101).toFixed(2);
     this.el.barTop.style.transform = `translate3d(0,-${off}%,0)`; this.el.barBot.style.transform = `translate3d(0,${off}%,0)`;
     // exactly 1 must clear the inline style: a parent below full opacity stops the plates' backdrop blur
@@ -188,7 +190,7 @@ export class Hud {
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
     $('caption').classList.remove('on');
-    this.cine({ bars: 0, hud: 1, skip: { show: 0, fill: 0, held: false, done: false } } as GuideFrame);
+    this.cine({ bars: 0, hud: 1, skip: { show: 0, fill: 0, held: false, done: false }, shot: null, dip: 0 } as unknown as GuideFrame);
   }
   private slotT = 0;
   /** weapon switched: name under the ammo, and the slot strip brightens for a moment so you see what you carry */

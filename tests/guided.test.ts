@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Guide, aimAt, wrap, turnTime, turnCurve, barFraction, minJerk, type GuideOpts, type GuideLine, type Vec3 } from '../src/game/guided';
+import { Guide, aimAt, wrap, turnTime, turnCurve, barFraction, craneCurve, minJerk, type GuideOpts, type GuideLine, type Vec3 } from '../src/game/guided';
 import { Dialogue } from '../src/game/dialogue';
 import { T } from '../src/tuning';
 import { heatReadoutBeat } from '../src/levels/hydroponics/heat-readout';
@@ -331,6 +331,43 @@ describe('guided moments', () => {
     expect(r.g.frame.lookScale).toBeLessThan(0.2);
     r.run(G.handover * 0.5); expect(r.g.frame.lookScale).toBeGreaterThan(0.2); expect(r.g.frame.lookScale).toBeLessThan(1);
     r.run(G.handover); expect(r.g.frame.lookScale).toBe(1);
+  });
+
+  it('with a camera of its own it cuts away, and the player comes back looking where they were', () => {
+    const r = rig({ yaw: 0.7, pitch: -0.2 });
+    const shot = { eye: { x: 5, y: 9, z: 5 }, at: { x: 0, y: 2, z: 0 } };
+    const scene = r.g.start({ target: behind, camera: () => shot, lines: LINES });
+    r.step();
+    expect(r.g.frame.shot).toBeNull();
+    expect(r.until(() => !!r.g.frame.shot)).toBe(true);
+    expect(r.g.frame).toMatchObject({ shot, zoom: 0 }); // no zoom on top of the shot's own lens
+    expect(r.g.frame.bars).toBeGreaterThan(0.95);
+    expect(r.g.frame.dip).toBeGreaterThan(0.8); // the cut itself is hidden
+    r.run(1);
+    expect(r.g.frame.dip).toBe(0);
+    r.input.dYaw = 0.5; r.step();
+    expect(r.view).toEqual({ yaw: 0.7, pitch: -0.2 });
+    expect(r.until(() => scene.state === 'ended')).toBe(true);
+    expect(r.g.frame.shot).toBeNull();
+    expect(r.view).toEqual({ yaw: 0.7, pitch: -0.2 });
+    r.run(1);
+    expect(r.g.frame).toMatchObject({ dip: 0, bars: 0 });
+    expect(r.said).toEqual(LINES.map((l) => l.text));
+  });
+
+  it('a skip while the bars are still closing never shows the shot or a blink of black on the way out', () => {
+    const r = rig();
+    const scene = r.g.start({ target: behind, camera: () => ({ eye: behind, at: behind }) });
+    r.run(0.2); scene.cancel(); r.step();
+    expect(r.g.frame).toMatchObject({ shot: null, dip: 0 });
+  });
+
+  it('a crane starts from rest and is still moving long after', () => {
+    const at = (t: number) => craneCurve(t, 4);
+    expect(at(0)).toBe(0);
+    expect(at(0.1)).toBeLessThan(0.001);
+    expect(at(20) - at(19)).toBeGreaterThan(0.005);
+    expect(at(200)).toBeLessThanOrEqual(1);
   });
 
   it('moments queue; the next follows straight on with the bars still up', () => {

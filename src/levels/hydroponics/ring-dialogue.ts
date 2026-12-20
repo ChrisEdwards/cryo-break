@@ -1,41 +1,30 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
 import { COIL_FIGHT_CLEAR } from './coil-layout';
-import { PIPE_X, PIPE_Z } from './tower-drum';
-import { TENDING_DECK } from './tower-layout';
+import { PIPE_BRIEFED, TENDING_DECK } from './tower-layout';
 import { PUMP_FIGHT_CLEAR, ringValves } from './ring-valves';
 
 const gardenLines = [
-  { who: 'spark', text: "That pipe goes straight up to the Foundry. It's our way out." },
-  { who: 'player', text: "It's full of water." },
-  { who: 'spark', text: 'So we empty it. Shut the supply in the pump hall. Open the drain in the coil vault.' },
-  { who: 'player', text: 'And this door?' },
+  { who: 'player', text: 'What about this door?' },
   { who: 'spark', text: "The hatch is through there. It's warm inside, so I'm only opening it once." },
   { who: 'player', text: "What's in there?" },
   { who: 'spark', text: "…You'll see." },
 ] as const;
 
-const PIPE = new Vector3(PIPE_X, TENDING_DECK + 4.25, PIPE_Z - 0.32);
 const GARDEN = new Vector3(100, TENDING_DECK + 2, -83.7);
 
 export function gardenBriefing(g: Game) {
-  let briefed = false;
+  let asked = false, stepped = false;
   return {
-    atGarden() {
-      if (briefed) return;
-      briefed = true;
-      let aim = PIPE;
-      const lines = gardenLines.map((line, i) => {
-        if (i === 3) return { ...line, onStart: () => { aim = GARDEN; } };
-        return line;
-      });
-      g.guided(() => aim, lines, { id: 'garden-door-briefing', maxHold: 34, zoom: 0.04,
-        onEnd: (reason) => { if (reason === 'died') briefed = false; } });
-    },
-    atExit() {
-      if (briefed) return;
-      briefed = true;
-      for (const { who, text } of [gardenLines[0], gardenLines[2]]) g.say(who, text, { priority: 'story' });
+    /** Optional, for a player who comes up to the garden door once they know about the pipe. */
+    gardenDoor(at: boolean) {
+      if (asked || !g.flags.has(PIPE_BRIEFED) || g.guide.busy) return;
+      // Standing here for the pipe briefing is not asking about the door.
+      if (!at) { stepped = true; return; }
+      if (!stepped) return;
+      asked = true;
+      g.guided(GARDEN, [...gardenLines], { id: 'garden-door-briefing', maxHold: 24, zoom: 0.04,
+        onEnd: (reason) => { if (reason === 'died') asked = false; } });
     },
     pumpEntry(valid: () => boolean) {
       g.say('spark', "There's the supply valve. Middle of the ice.", { valid, maxWait: 14 });

@@ -399,7 +399,7 @@ async function boot() {
     /** stand anywhere: x, y, z (feet), looking yaw / pitch */
     tp(x: number, y: number, z: number, yaw = game.player.yaw, pitch = 0) { game.player.teleport(new THREE.Vector3(x, y, z), yaw); game.player.pitch = pitch; },
     /** what the last frame cost: draw calls and triangles */
-    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: lampShadows.calls }; },
+    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: lampShadows.calls, shadowTriangles: lampShadows.triangles }; },
     renderer,
   };
   const renderFrame = (dt: number) => {

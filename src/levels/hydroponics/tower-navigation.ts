@@ -46,6 +46,8 @@ export function towerPaths(iced: boolean): V3[][] {
     [v(131.5, -129.3), v(132.2, -124.3)],
     [westGrate, WEST_RAMP[1], foot(WEST_RAMP), ...westToe, pitWest],
     [south, v(111.25, -92), EAST_RAMP[1], foot(EAST_RAMP), ...eastToe, pitEast],
+    // In under the west ramp, where the keycard is. The ice covers it.
+    ...(iced ? [] : [[pitWest, v(91.2, -108.2, pitY), v(89.2, -109.2, pitY)]]),
     [pitWest, v(99, -104.5, pitY), pitEast],
     [pitWest, v(97, -106, pitY), v(97, -115, pitY), pitNorth, v(103, -115, pitY), v(103, -106, pitY), pitEast],
     [pitWest, v(91, -97.5, pitY), pitSouth, v(109, -98, pitY), pitEast],

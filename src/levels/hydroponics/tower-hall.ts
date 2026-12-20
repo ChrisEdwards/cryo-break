@@ -8,8 +8,8 @@ import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip,
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
-  DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_PORTAL, GARDEN_Z, GRATES, HALL, HALL_FLOOR, WEST_LANDING,
-  SECRET, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
+  DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_PORTAL, GARDEN_Z, GRATES, HALL, HALL_CARD, HALL_CARD_POS, HALL_FLOOR, WEST_LANDING,
+  SECRET, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
 import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
@@ -20,7 +20,7 @@ import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
 import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
 import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
-import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z, TOWER_FIRST_CLEAR } from './pump-layout';
+import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z } from './pump-layout';
 
 export { hallSlab };
 
@@ -102,6 +102,7 @@ function floorAndBasin(b: LevelBuilder) {
   b.box([127.4, CHANNEL_FLOOR, -128.2], [130.6, HALL_FLOOR - 0.395, -128], HULL);
   b.data.triggers.push({ id: 'secret_tower-channel', min: [127.4, CHANNEL_FLOOR, -128], max: [130.6, CHANNEL_FLOOR + 2.6, -125], once: true });
   b.data.pickups.push({ kind: 'cells', pos: [SECRET[0], SECRET[1] + 0.28, SECRET[2]], amount: 25 });
+  b.data.pickups.push({ kind: `card_${HALL_CARD}`, pos: HALL_CARD_POS });
   for (const [a, end] of GRATES) {
     grateSpan(b, [a, HALL_FLOOR, -123], [end, HALL_FLOOR, -123],
       [a, HALL_FLOOR, -119], [end, HALL_FLOOR, -119], false);
@@ -264,12 +265,12 @@ function drumAndExits(b: LevelBuilder) {
   buildGardenApproach(b);
   b.doorFrame([143.28, TENDING_DECK, HEADER_Z], 'z', HEADER_PORTAL.w, HEADER_PORTAL.h, COLD, 1.3);
   b.data.doors.push({ id: HEADER_DOOR, pos: [143.28, TENDING_DECK + HEADER_PORTAL.h / 2, HEADER_Z],
-    size: [0.3, HEADER_PORTAL.h, HEADER_PORTAL.w], axis: 'z', openOn: TOWER_FIRST_CLEAR });
+    size: [0.3, HEADER_PORTAL.h, HEADER_PORTAL.w], axis: 'z', card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
   // The finished radial grating stops short of the gable. Its threshold closes that last metre.
   b.box([141.15, TENDING_DECK - 0.33, HEADER_Z - 1.82], [144, TENDING_DECK - 0.006, HEADER_Z + 1.82], STEEL);
   const [jx, jy, jz] = LANE_HALL_ENTRY, { w, h } = LANE_HALL_PORTAL;
   b.doorFrame(LANE_HALL_ENTRY, 'x', w, h, COLD, 1.3);
-  b.data.doors.push({ id: JACKET_HALL_DOOR, pos: [jx, jy + h / 2, jz], size: [w, h, 0.3], axis: 'x', openOn: TOWER_FIRST_CLEAR });
+  b.data.doors.push({ id: JACKET_HALL_DOOR, pos: [jx, jy + h / 2, jz], size: [w, h, 0.3], axis: 'x', card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
   // The bulkhead behind the frame, cut to the doorway.
   // It stands tall enough to back the leaf when that slides up.
   const backing = TENDING_DECK + 6.9;

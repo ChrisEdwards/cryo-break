@@ -9,9 +9,9 @@ import { BYPASS, CAR_ROOF, FREIGHT_LIFT_HEARD, GATE_X, inShaft, LOBBY_ENTRY_X, S
 import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
-import { GARDEN_AIRLOCK, GARDEN_OPEN, TENDING_DECK, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
+import { GARDEN_AIRLOCK, GARDEN_OPEN, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
 import { quarantineBeats } from './quarantine-script';
-import { HEADER, HEADER_Z, PUMP_HALL, TOWER_FIRST_CLEAR } from './pump-layout';
+import { HEADER, PUMP_HALL } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
 import { gardenBriefing, valveAnnouncements } from './ring-dialogue';
 import { ringValves } from './ring-valves';
@@ -125,10 +125,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       announceValves();
 
       const p = g.player.pos;
-      if (!g.player.dead && !tower.isReturn() && g.flags.has(TOWER_FIRST_CLEAR)) {
-        if (g.zone?.id === TOWER_HALL && p.y >= TENDING_DECK - 0.3 && Math.abs(p.x - 100) < 3.75 && p.z > -89.15) briefing.atGarden();
-        const eastExit = p.x > 141 && Math.abs(p.z - HEADER_Z) < 1.8, westExit = p.x < 70 && p.z > -93.5;
-        if (g.zone?.id === HEADER || g.zone?.id === JACKET_LANE || (p.y >= TENDING_DECK - 0.3 && (eastExit || westExit))) briefing.atExit();
+      if (!g.player.dead && !tower.isReturn()) {
+        briefing.gardenDoor(g.zone?.id === TOWER_HALL && p.y >= TENDING_DECK - 0.3 && Math.abs(p.x - 100) < 3.75 && p.z > -89.15);
       }
       if (!inShaft(p)) {
         workLight.on = false;
@@ -167,6 +165,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       heart.onRespawn();
       ending.onRespawn();
     },
+    onCard() { tower.onCard(); },
     onWeapon(id) {
       if (id === 'scatter') quarantine.onScatter();
     },
@@ -175,7 +174,7 @@ export function hydroponicsScript(g: Game): LevelScript {
         g.spark.position.copy(atLatch());
         g.spark.lookAt(g.player.eye());
       }
-      return inShaft(g.player.pos) || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
+      return inShaft(g.player.pos) || tower.placeSpark(dt) || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
     },
     objective() {
       const p = g.player.pos;
@@ -184,7 +183,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       if (g.flags.has(GARDEN_OPEN) && g.zone?.id !== TOWER_HALL) return 'The garden door is open. Cross the bridge in the Tower Hall.';
       if (g.zone?.id === TOWER_TRANSFER && !tower.isReturn()) return 'Follow the transfer passage into the Tower Hall.';
       if (g.zone?.id === TOWER_HALL || g.zone?.id === TOWER_TRANSFER) {
-        if (tower.isReturn() || !g.flags.has(TOWER_FIRST_CLEAR)) return tower.objective();
+        if (tower.isReturn() || !g.flags.has(TOWER_EXITS_OPEN)) return tower.objective();
         const { supplyShut, drainOpen } = ringValves(g.flags);
         if (supplyShut) return 'Take the south-west door to the drain valve in the Coil Vault.';
         if (drainOpen) return 'Take the east door to the supply valve in the Pump Hall.';

@@ -61,6 +61,8 @@ export interface Lamp {
   def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points;
   /** the supply to this fixture, 0..1, on top of its flicker (a brownout, a breaker): 1 normally */
   gain: number;
+  /** lights something a story beat is about: always gets one of the pooled lights, however far off it is */
+  key?: boolean;
   zone?: string;
   /** a fixture hanging free from a mount (a high-bay on its drop rod): the piece that swings, and where it pivots */
   hang?: { pivot: THREE.Object3D; mount: THREE.Vector3; pos0: THREE.Vector3; dir0: THREE.Vector3; beamQ0?: THREE.Quaternion; beamP0?: THREE.Vector3 };
@@ -932,6 +934,14 @@ export class Game {
     this.fx.update(dt * this.time.scale, this.camera);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
+    const { shot } = this.guide.frame;
+    this.vmScene.visible = !shot; // nothing of the player may show in a shot: no gun, no hands
+    if (shot) { // a guided moment has cut away
+      this.camera.position.copy(shot.eye);
+      this.camera.lookAt(shot.at.x, shot.at.y, shot.at.z);
+      this.camera.fov = T.guided.shotFov;
+      this.camera.updateProjectionMatrix();
+    }
     this.dropModels.update(this.pickups, this.camera);
     this.weapons.renderHands(dt);
     this.lightWeapons(dt);
@@ -1117,7 +1127,8 @@ export class Game {
     sw.frustum.setFromProjectionMatrix(this._pv.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
     for (const sc of this.screens) { sc.update(dt, this.flags.has('lockdown_active'), sw); sc.track?.(p.pos); }
     // lamps -> pooled lights (stable slots + crossfades: see updateLightPool)
-    this.updateLightPool(dt, eye);
+    const { shot } = this.guide.frame;
+    this.updateLightPool(dt, shot ? new THREE.Vector3().copy(shot.eye) : eye); // the lights go with the camera
     // spark companion
     if (!this.script.placeSpark?.(dt)) {
       const right = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
@@ -1264,7 +1275,7 @@ export class Game {
   private shadowTurn = 0; private shadowLamp: (Lamp | null)[] = [];
   private assignSlots(slots: Slot[], lamps: Lamp[], eye: THREE.Vector3) {
     const held = new Set(slots.filter((s) => s.lamp && !s.leaving).map((s) => s.lamp));
-    const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0); // incumbents get a 4 m head start
+    const score = (l: Lamp) => l.pos.distanceTo(eye) - l.def.dist * 0.5 - (held.has(l) ? 4 : 0) - (l.key ? 1000 : 0); // incumbents get a 4 m head start
     const want = lamps.sort((a, b) => score(a) - score(b)).slice(0, slots.length);
     const wantSet = new Set(want);
     for (const s of slots) if (s.lamp && (!wantSet.has(s.lamp) || !s.lamp.on)) s.leaving = true;

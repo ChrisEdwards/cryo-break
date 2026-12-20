@@ -23,7 +23,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Skin** — a model's own generated texture atlas, every piece painted and aged for itself (`src/render/skin/`, skill `unique-skin`). **Showroom** — dev turntable page (`/showroom.html`) for judging a model up close.
 - **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
 - **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).
-- **Guided moment** — the game briefly takes the camera (letterbox, turn to a target, hold for the lines, hold Space to skip): `game.guided()`, `src/game/guided.ts`. **Restraint** — an owner holding back the player's `move` / `look` / `act` (`game.restraint`).
+- **Guided moment** — the game briefly takes the camera (letterbox, turn to a target, hold for the lines, hold Space to skip): `game.guided()`; with a `camera` it cuts to its own moving shot instead, never showing the player (`crane()`), `src/game/guided.ts`. **Restraint** — an owner holding back the player's `move` / `look` / `act` (`game.restraint`).
 - **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY). **Core array** — HALCYON's orbiting vital-sign panels over the atrium's well, her face; it can turn to look at you (`src/levels/wake-cycle/corearray.ts`).
 
 ## Rules

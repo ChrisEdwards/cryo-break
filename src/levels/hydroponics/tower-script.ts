@@ -18,6 +18,7 @@ import { hallSlab, towerRoof } from './tower-hall';
 import { towerBounceLight } from './tower-light';
 import { towerPatrol } from './tower-rails';
 import { freezeBasin, towerReturn } from './tower-return';
+import { towerKeycard } from './tower-keycard';
 import { towerRobots } from './tower-robots';
 import { channelRunoff, illuminateTowerIce } from './tower-water';
 
@@ -77,6 +78,7 @@ export function towerHallBeats(g: Game) {
   const field = towerRobots(g, false, sceneAir.onGrip);
   const openingHarvester = field.harvester(towerPatrol[0], towerPatrol);
   const roster: Enemy[] = [openingHarvester, field.robot('crawler', [120, HALL_FLOOR, -106]), field.robot('crawler', [98, CHANNEL_FLOOR, -122])];
+  const keycard = towerKeycard(g, field);
   let opened = false, musicQuiet = false;
   let well = 1, frostFrom: number | null = null;
   const fight = towerReturn(g, sceneAir.onGrip, () => {
@@ -113,6 +115,7 @@ export function towerHallBeats(g: Game) {
         for (const e of roster) { e.hold = false; e.alert(); }
       }
       if (!g.flags.has(TOWER_FIRST_CLEAR) && roster.every((e) => e.dead)) g.emit(TOWER_FIRST_CLEAR);
+      keycard.update();
       const quiet = inHall && !opened;
       if (quiet !== musicQuiet) {
         musicQuiet = quiet;
@@ -148,19 +151,27 @@ export function towerHallBeats(g: Game) {
       opened = true;
       for (const flag of [SUPPLY_SHUT, DRAIN_OPEN]) g.flags.add(flag);
       g.emit(TOWER_FIRST_CLEAR);
+      keycard.settle();
       if (fight.phase === 'away') setReturn(g.time.now);
       fight.begin();
     },
-    onRespawn() { fight.onRespawn(); },
+    onRespawn() { fight.onRespawn(); keycard.onRespawn(); },
+    onCard() { keycard.onCard(); },
+    placeSpark(dt: number) { return keycard.placeSpark(dt); },
     isReturn() { return fight.phase !== 'away'; },
     fighting() { return fight.phase === 'fight'; },
-    roster() { return fight.phase === 'fight' ? fight.left() : null; },
+    roster() {
+      if (fight.phase === 'fight') return fight.left();
+      const ambush = keycard.left();
+      return ambush.length ? ambush : null;
+    },
     checkpointAllowed() { return !g.sealed.has(TOWER_SHUTTER); },
     objective() {
       if (g.flags.has(GARDEN_OPEN)) return 'The garden door is open. Cross the bridge and go in.';
       if (fight.phase === 'won') return 'Tower Hall clear.';
       if (fight.phase === 'set') return 'Both valves are turned. Cross the bridge to the garden door.';
-      return 'Clear the Tower Hall.';
+      if (fight.phase === 'fight') return 'Clear the Tower Hall.';
+      return keycard.objective();
     },
   };
 }

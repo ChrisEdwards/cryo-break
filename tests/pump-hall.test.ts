@@ -11,7 +11,7 @@ function encounter() {
   const flags = new Set<string>();
   const player = { pos: new Vector3(...UPPER_CHECKPOINT) };
   const checkpoint = { pos: player.pos.clone(), yaw: Math.PI };
-  const dialogue = { atGarden: vi.fn(), atExit: vi.fn(), pumpEntry: vi.fn(), pumpRattle: vi.fn() };
+  const dialogue = { gardenDoor: vi.fn(), pumpEntry: vi.fn(), pumpRattle: vi.fn() };
   const timers: { delay: number; run: () => void }[] = [];
   const sounds: EmitterDef[] = [];
   const robots: { dead: boolean; hold: boolean; pos: Vector3; alert: () => void; warp: (pos: Vector3) => void }[] = [];

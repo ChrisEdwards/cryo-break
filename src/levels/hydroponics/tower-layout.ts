@@ -1,5 +1,5 @@
 import { LOBBY_FLOOR } from './layout';
-import type { V3 } from '../../game/level';
+import type { Card, V3 } from '../../game/level';
 
 export const TOWER_TRANSFER = 'tower-transfer';
 export const TOWER_HALL = 'tower-hall';
@@ -64,6 +64,17 @@ export const GARDEN_PORTAL = { x: 100, w: 4.36, sill: TENDING_DECK + 0.31, top: 
 /** Behind the hatch: the airlock it opens into, from the drum wall's inner face. */
 export const GARDEN_AIRLOCK = { zone: 'garden-airlock', inner: -82.42 };
 export const GARDEN_STEP: V3 = [GARDEN_PORTAL.x, TENDING_DECK, -87];
+
+/** The first visit's keycard, under the high side of the pit's west ramp. It opens both deck doors. */
+export const HALL_CARD: Card = 'cyan';
+export const HALL_CARD_POS: V3 = [89, BASIN_FLOOR + 1.1, -109.4];
+/** Where its ambush comes from: round the head of every ramp, out of sight from the card. */
+export const AMBUSH_POSTS: V3[] = [
+  [88.75, HALL_FLOOR, -119.5], [111.3, HALL_FLOOR, -92], [107, CHANNEL_FLOOR, -121], [84, HALL_FLOOR, -104], [93, CHANNEL_FLOOR, -121], [100, HALL_FLOOR, -91.6],
+];
+export const PIPE_BRIEFED = 'hydroponics:pipe-briefed';
+/** The hall and the ambush are both clear. With the card, the deck doors open. */
+export const TOWER_EXITS_OPEN = 'hydroponics:tower-exits-open';
 
 /** The last robot of the return fight is down: the main is empty and the hall is open again. */
 export const TOWER_RETURN_CLEAR = 'hydroponics:tower-return-clear';

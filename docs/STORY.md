@@ -169,7 +169,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 5. How the story is told (rules)
 
 - **One reveal per level, seen or heard, never read.** Logs and screens add depth; they never carry a reveal. **[locked]**
-- **No cutscenes, but guided moments [locked; Chris, 2026-12-09].** Always first person, in real time, never a camera cut. For lines that need the player to look at something specific, the game takes the camera and movement for a moment: the screen goes **letterbox** so the player knows, the view turns to what matters, and control returns when it's done. **Skippable [locked]:** *hold Space* (with a small on-screen prompt); movement is locked during the moment, so a stray tap of jump does nothing. Where it's used: Part 7, *Guided moments*.
+- **No cutscenes, but guided moments [locked; Chris, 2026-12-09].** In real time, and first person unless the thing can't be relied on to be in view: then the moment may cut to its own slowly moving camera, and **nothing of the player is ever in the shot** (Chris, 2026-12-19). For lines that need the player to look at something specific, the game takes the camera and movement for a moment: the screen goes **letterbox** so the player knows, the view turns to what matters, and control returns when it's done. **Skippable [locked]:** *hold Space* (with a small on-screen prompt); movement is locked during the moment, so a stray tap of jump does nothing. Where it's used: Part 7, *Guided moments*.
 - **Voices:** SPARK, HALCYON, the player (rarely), plus deliberate one-off events: Chief Briggs's recorded message and the war-room memory in Level 4 (an officer, other voices, the player's own voice giving the order), the command section's flat system voice, and the rescuer. **[locked]**
 - **SPARK and the player talk on a closed suit radio, and HALCYON can't hear it** (Chris, 2026-12-16). She hears only what the player says out loud to her, as at the sealed doors in Level 4, until SPARK patches her in on the hull. So she works out plans from what she sees you do. When she seems to answer SPARK, as with *"There is no one to call, Engineer,"* it's because she already knows what Chief Briggs was after. Background; no line explains it.
 - **Earth unseen until the hull.** Every window faces away from Earth, and the station's spin keeps it "below" the floor. **[locked]**
@@ -203,7 +203,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ### Guided moments **[locked]**
 Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
 - **Level 1:** the crane console failing; the sleeper board dropping to 1,472.
-- **Level 2:** the revelation in the stranded lift car; the confession at SPARK's dock.
+- **Level 2:** the revelation in the stranded lift car; the pipe and the keycard in the Tower Hall, from a camera of its own; the confession at SPARK's dock.
 - **Level 3:** the satellite on the repair line; the Titan's cameo.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
 - **Level 5:** the decision at the reactor; the Titan's entrance (HALCYON's line as she sends it); climbing out through the roof.

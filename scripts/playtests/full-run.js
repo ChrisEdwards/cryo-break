@@ -358,7 +358,20 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     fight('Tower Hall, first, rest', () => flags.has(P.TOWER_FIRST_CLEAR), inHall, { middle: floor(82, -112) });
     stage('Hall clear');
     trial('Hall clear');
-    const briefed = () => lines.some((l) => l.text.startsWith('So we empty it')) && !game.guide.busy;
+    // A restart can put the player back in the passage. The scene waits for the hall.
+    const inside = () => go([72.6, W.HALL_FLOOR, -99.4], { stop: () => zone() === W.TOWER_HALL || flags.has(W.PIPE_BRIEFED) });
+    if (restarts) { inside(); until('The pipe scene never began', () => game.guide.frame.shot, 8); wait(4); trial('During the pipe scene'); }
+    inside();
+    until('The pipe scene never ended', () => flags.has(W.PIPE_BRIEFED) && !game.guide.busy, 45);
+    trial('After the pipe scene');
+    go([89.6, W.BASIN_FLOOR, -108.8], { stop: () => game.cards.has(W.HALL_CARD) });
+    until('The card was not picked up', () => game.cards.has(W.HALL_CARD), 2);
+    until('No ambush', () => game.enemies.some((e) => !e.dead && inHall(e)), 4);
+    trial('As the ambush comes');
+    fight('Tower Hall, ambush', () => flags.has(W.TOWER_EXITS_OPEN), inHall, { middle: [100, W.BASIN_FLOOR, -106] });
+    stage('Keycard');
+    trial('Both doors open');
+    const briefed = () => lines.some((l) => l.text === "…You'll see.") && !game.guide.busy;
     const eastDoor = () => tour([deck(140, -114), deck(140.9, -110), deck(146, -110)]);
 
     // 05 to 08, the ring.

@@ -136,7 +136,7 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
   const lightPosition = new THREE.Vector3(), eye = new THREE.Vector3();
   const sparkTransform = new THREE.Matrix4();
   const sparkCenter = new THREE.Vector3();
-  let frame = 0, calls = 0;
+  let frame = 0, calls = 0, triangles = 0;
   let frameScene: THREE.Scene | undefined, frameTime = -1, visibility = 0, refresh = false;
   const copy = (lamp: number, cube: THREE.RenderTarget) => {
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
@@ -154,7 +154,7 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
   };
   map.render = (lights, scene, camera) => {
     if (!renderer.shadowMap.enabled || !lights.length) return;
-    const start = renderer.info.render.calls;
+    const start = renderer.info.render.calls, startTriangles = renderer.info.render.triangles;
     // in the order three.js hands them over, which is the order the shader counts them in
     const lamps = lights.filter((l): l is THREE.PointLight => (l as THREE.PointLight).isPointLight === true);
     draw(lamps.length ? lights.filter((l) => !lamps.includes(l as THREE.PointLight)) : lights, scene, camera);
@@ -192,10 +192,11 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
       for (const { lamp, tile } of pending.slice(0, pending[1]?.stale ? 2 : 1)) update(lamp, tile);
     }
     calls += renderer.info.render.calls - start;
+    triangles += renderer.info.render.triangles - startTriangles;
   };
   return {
     beginFrame(scene: THREE.Scene, time: number, visibleVersion: number, camera: THREE.Camera, spark: THREE.Object3D) {
-      calls = 0;
+      calls = triangles = 0;
       refresh = scene !== frameScene || time !== frameTime || visibleVersion !== visibility;
       frameScene = scene;
       frameTime = time;
@@ -215,6 +216,7 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
       }
     },
     get calls() { return calls; },
+    get triangles() { return triangles; },
   };
 }
 
