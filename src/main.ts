@@ -11,6 +11,7 @@ import { SettingsScreen, SENS_BASE, type Values } from './ui/settings';
 import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
 import { HeatGraph } from './dev/heatgraph';
+import { installLampShadows } from './render/lampshadows';
 import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
@@ -32,7 +33,8 @@ async function boot() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // only the 4 pooled spots cast shadows
+  renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // the pooled lamps and spots cast shadows
+  installLampShadows(renderer);
   document.body.prepend(renderer.domElement);
 
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
@@ -400,9 +402,9 @@ async function boot() {
     render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: shadowCalls }; },
     renderer,
   };
-  // how many of the frame's draw calls the shadow maps take (read by __cryo.render())
+  // how many of the frame's draw calls the shadow maps take (read by __cryo.render()); the weapon's pass has no lights
   let shadowCalls = 0;
-  { const sm = renderer.shadowMap as unknown as { render: (...a: unknown[]) => void }, base = sm.render.bind(sm); sm.render = (...a: unknown[]) => { const c0 = renderer.info.render.calls; base(...a); shadowCalls = renderer.info.render.calls - c0; }; }
+  { const sm = renderer.shadowMap as unknown as { render: (...a: unknown[]) => void }, base = sm.render.bind(sm); sm.render = (...a: unknown[]) => { const c0 = renderer.info.render.calls; base(...a); if ((a[0] as unknown[]).length) shadowCalls = renderer.info.render.calls - c0; }; }
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;

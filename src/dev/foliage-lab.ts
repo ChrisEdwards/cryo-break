@@ -129,7 +129,7 @@ function section(b: LevelBuilder, frozen: boolean) {
   }
   for (const [x, z, species, seed] of [[-3.25, -8.2, 'citrus', 93], [3.4, -8.7, 'fig', 54], [-5.1, -10.03, 'fig', 201], [5.4, -10.35, 'citrus', 564]] as const) {
     trough(x, z, 1.64, 1.63, 0.38, true);
-    plant(species, x, 0.39, z, [0, 0], [1, 1], seed, { height: 2.8, shadows: !frozen && Math.abs(x) < 4 });
+    plant(species, x, 0.39, z, [0, 0], [1, 1], seed, { height: 2.8 });
   }
 
   // A clear stretch of floor planted shallowly, so player and robot push-through are easy to see.

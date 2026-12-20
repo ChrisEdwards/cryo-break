@@ -103,6 +103,14 @@ export const T = {
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,
   },
+  // Shadows from the pooled lamps (src/render/lampshadows.ts)
+  shadows: {
+    faceSize: 512, // texels across one face of a lamp's shadow cube
+    near: 0.35, // m: nearer than this to a lamp nothing casts, so a fixture doesn't black out its own light
+    bias: 0.02, slope: 0.006, normalBias: 0.03, // m, m per m from the lamp, m: against acne
+    softness: 2, // texels of blur at the shadow's edge
+    strength: 0.92, // 1 = a shadowed spot gets none of that lamp's light
+  },
   towerHall: {
     frostCount: 268, frostRiseSeconds: 11,
     iceTickMin: 4.2, iceTickSpread: 5.6, railRest: 3.4,

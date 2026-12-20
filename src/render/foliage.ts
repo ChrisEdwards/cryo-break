@@ -9,8 +9,6 @@ interface FoliageClimate {
   frozen?: boolean;
   /** World-space airflow along X/Z, in metres of tip deflection. */
   wind?: [x: number, z: number];
-  /** Reserve these for landmark canopies under a shadowed grow light. */
-  shadows?: boolean;
 }
 
 export interface FoliageBedDef extends FoliageClimate {
@@ -293,8 +291,9 @@ export class Foliage {
     const depth = {
       blade: new THREE.MeshDepthMaterial({ map: atlas.map, side: THREE.DoubleSide, alphaTest: materials.blade.alphaTest }),
       stem: new THREE.MeshDepthMaterial(),
+      fruit: new THREE.MeshDepthMaterial(),
     };
-    for (const kind of ['blade', 'stem'] as const) patchMaterial(depth[kind], kind, this.clock, null, true);
+    for (const kind of KINDS) patchMaterial(depth[kind], kind, this.clock, null, true);
     this.beds = defs.map((def, index) => {
       const bed = this.plantBed(def, index);
       const cluster = 'plantings' in def;
@@ -316,11 +315,10 @@ export class Foliage {
       for (const kind of KINDS) {
         const base = this.batch(bed, bed.plants, sources[kind], materials[kind], kind, false);
         if (base) {
-          if (kind !== 'fruit' && def.shadows) {
-            base.mesh.castShadow = true;
-            base.mesh.customDepthMaterial = depth[kind];
-            if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
-          }
+          // The base cards cast for every tier.
+          base.mesh.castShadow = true;
+          base.mesh.customDepthMaterial = depth[kind];
+          if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
           bed.batches.push(base);
           bed.root.add(base.mesh);
         }
@@ -338,6 +336,7 @@ export class Foliage {
           }
         }
       }
+      bed.root.userData.ownShadows = true;
       scene.add(bed.root);
       tag(bed.root, new THREE.Vector3(...def.pos));
       return bed;
@@ -352,6 +351,7 @@ export class Foliage {
         parts.forEach((part, i) => { part.heroRef = refs[i]; });
       }
       pool.seal();
+      pool.root.userData.ownShadows = true;
       scene.add(pool.root);
       tag(pool.root, new THREE.Vector3(...heroBeds[0]!.def.pos));
     }

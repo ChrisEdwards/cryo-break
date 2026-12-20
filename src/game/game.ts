@@ -8,6 +8,7 @@ import { ensureMaterials } from '../render/materials';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
 import { Foliage } from '../render/foliage';
+import { castFrom, castShadows } from '../render/lampshadows';
 import { WaterEffects } from '../render/water';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, PLAYER_CENTER } from './physics';
@@ -213,7 +214,7 @@ export class Game {
         (point, thickness) => audio.play('foliage_snap', { pos: point, volume: Math.min(0.85, 0.38 + thickness * 4), pitch: 1.16 - Math.min(0.43, thickness * 3) }));
     }
     this.builder = b;
-    for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); this.scene.add(l); this.lightPool.push(l); }
+    for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); if (renderer.shadowMap.enabled) castFrom(l); this.scene.add(l); this.lightPool.push(l); }
     for (let i = 0; i < 4; i++) {
       const l = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.55, 2);
       l.castShadow = renderer.shadowMap.enabled; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.03; l.shadow.camera.near = 0.3;
@@ -259,6 +260,7 @@ export class Game {
         return e;
       }));
     }
+    castShadows(this.scene);
     void renderer;
   }
 
@@ -274,6 +276,7 @@ export class Game {
     if (def.shootable) {
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.75, 0.25, 20), new THREE.MeshStandardMaterial({ color: 0x222, emissive: def.color, emissiveIntensity: 6, toneMapped: false }));
       mesh.position.copy(lamp.pos); mesh.add(buildLampHousing(this.mats)); this.scene.add(mesh); lamp.mesh = mesh;
+      mesh.userData.ownShadows = true; // the lamp sits inside it
       const col = this.physics.addStaticBox(lamp.pos, new THREE.Vector3(0.6, 0.15, 0.6));
       this.physics.owners.set(col.handle, { onHit: () => this.breakLamp(lamp, col) });
     }
@@ -1198,7 +1201,7 @@ export class Game {
   }
 
   // ------------------------------------------------------------------ light pool
-  // ~40 lamps share 10 point lights (+4 shadow-casting spots). A lamp keeps its slot while it stays relevant (hysteresis),
+  // ~40 lamps share 10 point lights (+4 spots), all casting shadows. A lamp keeps its slot while it stays relevant (hysteresis),
   // leaving lamps fade out, arriving lamps fade in, so the nearest-lamp ranking churning (doorways!) never pops light.
   // Each lamp also runs its fixture's flicker pattern, which drives the light, the glowing tube and any beam together.
   /** title screen: the station is already alive behind the menu (fixtures hum and flicker) */
@@ -1214,6 +1217,7 @@ export class Game {
     this.lampTimer -= dt;
     if (this.lampTimer <= 0) {
       this.lampTimer = 0.15;
+      castShadows(this.scene); // whatever has appeared since the last look
       const lit = this.lamps.filter((l) => l.on && this.lampReaches(l));
       this.assignSlots(this.slots, lit.filter((l) => !l.def.spot), eye);
       this.assignSlots(this.spotSlots, lit.filter((l) => l.def.spot), eye);
@@ -1234,7 +1238,7 @@ export class Game {
     };
     this.slots.forEach((s, i) => drive(s, this.lightPool[i]));
     this.spotSlots.forEach((s, i) => drive(s, this.spotPool[i]));
-    // Shadow maps: re-rendering all four every frame was most of the frame's draw calls. A spot that just took a new
+    // Spot shadow maps: re-rendering all four every frame was most of the frame's draw calls. A spot that just took a new
     // lamp renders at once; otherwise one spot refreshes per frame (moving robots' shadows lag by a few frames at most).
     this.shadowTurn = (this.shadowTurn + 1) % this.spotPool.length;
     this.spotPool.forEach((l, i) => {
@@ -1242,8 +1246,11 @@ export class Game {
       if (fresh) this.shadowLamp[i] = s.lamp;
       if (l.intensity > 0 && (fresh || i === this.shadowTurn || s.lamp?.moving)) l.shadow.needsUpdate = true;
     });
+    // The point lamps redraw every frame, so anything that moves takes its shadow with it.
+    for (const l of this.lightPool) if (l.intensity > 0) l.shadow.needsUpdate = true;
   }
-  /** Pooled lights pass through walls. A zone with `ownLight` keeps its light in and its neighbours' out. */
+  /** Without shadows (medium and low quality) pooled lights pass through walls: a zone with `ownLight` keeps its light
+   *  in and its neighbours' out. */
   private lampReaches(lamp: Lamp) {
     const { zones } = this.level, here = this.zone;
     if (!here || !zones.some((z) => z.ownLight)) return true;

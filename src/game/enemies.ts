@@ -118,6 +118,7 @@ export abstract class Enemy {
     this.g.physics.owners.set(this.collider.handle, this);
     this.root.position.copy(p);
     this.g.scene.add(this.root);
+    this.root.userData.ownShadows = true; // and its level of detail turns them off far away
     this.root.traverse((o) => { o.castShadow = !o.userData.noShadow && (o as THREE.Mesh).material !== this.eyeMat; });
   }
   /** materials handed to the model builders: every robot wears a unique skin, so steel and rubber are painted in its frame half */

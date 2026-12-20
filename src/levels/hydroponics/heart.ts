@@ -272,7 +272,7 @@ const arcBed = (r0: number, r1: number, from: number, to: number): Outline => {
 };
 
 function planting(b: LevelBuilder, random: () => number) {
-  const beds = new Greenery(b, random), canopy = new Greenery(b, random, true);
+  const beds = new Greenery(b, random), canopy = new Greenery(b, random);
   // Where each ramp leaves the wall.
   for (const [i, { plan, top }] of BANKS.entries()) beds.bed(plan, GROUND, top, [1.5, 1.2, 1.1][i], ['leafDeep', 'leaf', 'leaf', 'leafLight'], 0.95);
   // Cascades from the terraces to the pond.

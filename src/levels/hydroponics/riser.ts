@@ -91,6 +91,12 @@ function climbOut(b: LevelBuilder) {
 }
 
 // ---------------------------------------------------------------- 11: inside the main
+/** A fitting on the inside of the pipe's wall. Lamps outside it can't light the climb: the wall shades them. */
+function shaftLamp(b: LevelBuilder, angle: number, y: number, color: number, intensity: number) {
+  const [x, , z] = around(1.86, angle, y);
+  b.glow(new THREE.BoxGeometry(0.07, 0.4, 0.16).rotateY(-angle * Math.PI / 180).translate(x, y, z), color, 1.7);
+  b.lamp(around(1.35, angle, y), color, intensity, 9);
+}
 const joints = (b: LevelBuilder, heights: number[]) => blockMesh(b, 'drum', merged(heights.flatMap((y) =>
   [tube(MAIN, 1.7, y - 0.11, y + 0.11, FACETS, 'in'), ...[-1, 1].map((side) => ringFace(1.7, SKIN.inner, y + side * 0.11, side > 0))])), false);
 /** A flat ring, facing up or down. */
@@ -119,6 +125,7 @@ function insideMain(b: LevelBuilder) {
   const [lx, ly, lz] = around(1.7, 62, TANK_FLOOR - 1.1);
   b.glow(new THREE.BoxGeometry(0.1, 0.5, 0.16).rotateY(-62 * Math.PI / 180).translate(lx, ly, lz), PALE, 1.7);
   b.lamp(around(1.1, 62, TANK_FLOOR - 1.1), PALE, 13, 10);
+  shaftLamp(b, 38, floor + 2.6, PALE, 14);
   b.data.sounds.push({ kind: 'drip', pos: around(1.2, 100, floor) }, { kind: 'trickle', pos: around(1.6, 250, floor + 4) });
 }
 
@@ -273,6 +280,7 @@ function lastClimb(b: LevelBuilder) {
   const [x, y, z] = LAST_RUNGS;
   b.ladder([x, y, z], [x, LAST_RUNGS_TOP, z], outward(angle));
   joints(b, [floor + 3.4, floor + 6.4, floor + 9.4, floor + 12.2]);
+  for (const up of [2.8, 8]) shaftLamp(b, angle + 42, floor + up, PALE, 14);
   // A round opening a long way up, and the Foundry's fires on the other side of it.
   b.glow(slabGeometry(disc(1.62), LAST_TOP + 0.02, 0.04), FORGE, 2.1);
   b.physics.addStaticTrimesh(slabGeometry(disc(1.9), LAST_TOP + 0.2, 0.2));

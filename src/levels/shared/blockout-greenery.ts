@@ -21,7 +21,7 @@ const ball = new THREE.IcosahedronGeometry(1, 1), leaflet = new THREE.Octahedron
 /** Collects planting, then adds it to the level as one piece per colour. */
 export class Greenery {
   private parts = new Map<Leaf, THREE.BufferGeometry[]>();
-  constructor(private b: LevelBuilder, private random: () => number, private shadows = false) {}
+  constructor(private b: LevelBuilder, private random: () => number) {}
 
   private add(leaf: Leaf, g: THREE.BufferGeometry) {
     const list = this.parts.get(leaf);
@@ -114,7 +114,7 @@ export class Greenery {
   build() {
     for (const [leaf, list] of this.parts) {
       const g = checkerUV(mergeGeometries(list.map((part) => part.index ? part.toNonIndexed() : part)));
-      this.b.geo(blockoutMaterial(leaf), g, { nativeUV: true, castShadow: this.shadows });
+      this.b.geo(blockoutMaterial(leaf), g, { nativeUV: true, castShadow: true });
     }
     this.parts.clear();
   }

@@ -78,9 +78,9 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 `src/render/foliage.ts`.
 
 **Using it**
-- `b.foliage({ species, pos, size, layout, seed, wind, frozen, shadows })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
+- `b.foliage({ species, pos, size, layout, seed, wind, frozen })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
 - `b.foliage({ pos, plantings, frozen })` batches individually placed specimens in one visibility zone. Each planting has `species`, `pos`, `yaw`, `seed` and `height`. For `hanging-bean`, `hanging-pea`, `hanging-cucumber` and `hanging-sweet-potato`, `height` is the drop length. The vine spills over the lip along local +X before hanging.
-- Set `height` to size a specimen, `seed` to repeat a planting, and `shadows` on select canopies under shadowed grow lights.
+- Set `height` to size a specimen, `seed` to repeat a planting.
 - Author trays, channels and trellises as level geometry.
 
 **What it does**
