@@ -58,7 +58,6 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
       wasps.forEach((p, i) => add(field.robot('wasp', p), point(p), group, out?.[i].map(point)));
       for (const p of crawlers) add(field.robot('crawler', p), point(p), group);
     });
-    for (const { robot } of units) robot.teachCryo = false;
     phase = 'set';
   }
 

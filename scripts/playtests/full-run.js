@@ -6,6 +6,7 @@
 //   poor: true                 no cells to start with, and no Scatter-Blaster
 //   seed: 2                    another roll of the dice
 //   quick: true                a player who knows the level: never stops, and aims well. Otherwise one seeing it for the first time
+//   to: "In the hall"          stop at this stage (the names passed to stage() below)
 const L = '/src/levels/hydroponics/';
 const [Y, N, W, J, A, C, G, P, R, H, Z, NAV, TN, TR, PS, { HATCH_X, HATCH_Z }] = await Promise.all([
   'layout', 'nursery', 'tower-layout', 'jacket-layout', 'archive-layout', 'coil-layout', 'gallery-layout', 'pump-layout', 'ring-valves',
@@ -38,7 +39,9 @@ const OPENING = [
     N.nurseryPoint(18.1, 0.58, 2.98), [57.45, W.HALL_FLOOR, -87.22], [57.45, W.HALL_FLOOR, -99.4], [72.6, W.HALL_FLOOR, -99.4]],
 ];
 
-export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, restarts = false, poor = false, shots = false, quick = false } = {}) {
+const STOP = new Error('Reached the stage asked for');
+
+export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, restarts = false, poor = false, shots = false, quick = false, to = null } = {}) {
   const clips = await clipLengths(), game = c.game, { player } = game, w = game.weapons, flags = game.flags;
   let dice = seed * 7919;
   Math.random = () => { dice = (dice + 0x6d2b79f5) | 0; let t = Math.imul(dice ^ (dice >>> 15), 1 | dice); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -91,6 +94,7 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
   function stage(name) {
     stages.push({ name, at: round(now() - began), health: Math.round(player.health), shield: Math.round(player.shield), cells: w.cells, lowest: Math.round(lowest), spent, dry: round(dry), deaths: game.stats.deaths });
     lowest = player.health; spent = 0; dry = 0;
+    if (name === to) throw STOP;
   }
 
   // ---- Finding the way. Robots' routes and the walk routes, joined wherever two of them pass close by in the open.
@@ -348,6 +352,7 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     // 04 The Tower Hall, first visit.
     go(N.nurseryPoint(18.2, 0.58, 2.98));
     go([72.6, W.HALL_FLOOR, -99.4]);
+    stage('In the hall');
     takeIn(3);
     trial('In the hall, before the fight');
     go(floor(82, -104));
@@ -545,6 +550,7 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     for (const { text } of lines) if (said(text) > 1 && text !== 'There. Rest.' && !restarts) problems.push(`Said twice: ${text}`);
     return { ...result(), hatch, crank, dockWait };
   } catch (error) {
+    if (error === STOP) return result();
     return { error: error.message, at: here(), ...result() };
   }
 }

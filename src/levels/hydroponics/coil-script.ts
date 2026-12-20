@@ -33,7 +33,6 @@ export function coilBeats(g: Game) {
     const unit = g.spawnEnemy('crawler', new Vector3(x, bottom - 0.9, z), false, undefined, false) as Crawler;
     unit.suspended = true;
     unit.hold = true;
-    unit.teachCryo = false;
     let nextQuery = -1;
     let waypoint: Vector3 | null = null;
     let climbing: typeof exits[number] | undefined;

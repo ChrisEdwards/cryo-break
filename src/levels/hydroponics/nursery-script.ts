@@ -1,7 +1,6 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
 import { fixturePlate } from './fixtures';
-import { heatReadoutBeat } from './heat-readout';
 import { BYPASS, NURSERY_X, NURSERY_Z } from './layout';
 import { NURSERY, NURSERY_CLEAR, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from './nursery';
 
@@ -9,7 +8,6 @@ const INK = '#e6f1dd', TEAL = '#86ded1', AMBER = '#efb879';
 const WEST = -Math.PI / 2;
 
 export function nurseryBeats(g: Game) {
-  const readout = heatReadoutBeat(g);
   const sockets = NURSERY_COOLANT.map((p) => new Vector3(...p));
   const coolant = g.canisters.filter((c) => sockets.some((p) => p.equals(c.mesh.position)));
   const robots = NURSERY_CRAWLERS.map((p) => {
@@ -39,13 +37,6 @@ export function nurseryBeats(g: Game) {
       const p = g.player.pos, depth = p.x - NURSERY_X;
       if (cycle < 0 && g.flags.has(BYPASS) && depth > -3.75 && Math.abs(p.z - NURSERY_Z) < 1.8) {
         cycle = 0;
-        if (!g.flags.has('heat_readout')) {
-          readout.settle();
-          g.say('spark', 'I just put a readout on your HUD. See it?', {
-            priority: 'story', maxWait: 12,
-            valid: () => !g.player.dead && g.player.pos.x > NURSERY_X - 5 && g.player.pos.x < NURSERY_X + 7,
-          });
-        }
       }
       if (cycle >= 0 && !g.flags.has(NURSERY_RELEASE)) {
         cycle += dt;
@@ -54,7 +45,7 @@ export function nurseryBeats(g: Game) {
       if (g.zone?.id !== NURSERY || g.player.dead) return;
       if (!prompted && depth > 0.65 && validLesson()) {
         prompted = true;
-        g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 14, valid: validLesson });
+        g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 14, valid: validLesson, finish: true });
       }
 
       // Let players line up the first canister from the trolley ramp or reach it with a short wrench approach.
@@ -69,15 +60,13 @@ export function nurseryBeats(g: Game) {
       }
       if (!taught && robots.some((e) => e.dead)) {
         taught = true;
-        g.say('spark', "Freeze them. Don't burn them.", { maxWait: 7, valid: () => !g.player.dead && g.zone?.id === NURSERY });
+        g.say('spark', "Freeze them. Don't burn them.", { maxWait: 12, valid: () => !g.player.dead && g.zone?.id === NURSERY, finish: true });
       }
       if (robots.every((e) => e.dead)) {
         g.emit(NURSERY_CLEAR);
         if (!reachedTransfer && depth >= 17.9 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.5) {
           reachedTransfer = true;
           g.hud.toast('TOWER BAY TRANSFER REACHED', 2.2);
-          // held back from the pickup, so the joke isn't on top of the elevator's grief (docs/level-2/script.md)
-          if (g.weapons.owned.has('scatter')) g.say('spark', 'Fair warning — it runs hot. Big bang, big heat.', { maxWait: 12 });
         }
       }
     },

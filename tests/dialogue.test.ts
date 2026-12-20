@@ -61,6 +61,18 @@ describe('dialogue director', () => {
     expect(said.length).toBe(1); expect(cut.length).toBe(1); expect(d.current).toBeNull();
   });
 
+  it('lets a line marked `finish` run to its end once it has started, and still drops it if it goes stale first', () => {
+    const { d, said, cut, run } = rig(3);
+    let pulled = false;
+    d.say('spark', 'Pull the lever.', { valid: () => !pulled, finish: true });
+    run(1); pulled = true; run(1);
+    expect(d.current?.text).toBe('Pull the lever.');
+    d.say('spark', 'Too late to matter.', { valid: () => !pulled, finish: true });
+    run(4);
+    expect(said).toEqual(['Pull the lever.']);
+    expect(cut).toEqual([]);
+  });
+
   it('says the `instead` line when the original went stale before it started', () => {
     const { d, said, run } = rig();
     let awake = false;

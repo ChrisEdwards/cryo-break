@@ -7,7 +7,7 @@ export const wakeCycle: LevelDef = {
   number: 1,
   name: 'WAKE CYCLE',
   blurb: 'Cryobay, Deck 2. Break out of your pod, find the keycards, reach the Spire Lift.',
-  status: 'playable',
+  status: 'playable', teachesCryo: true,
   heatReadout: 'off',
   par: 6 * 60,
   secrets: 4,

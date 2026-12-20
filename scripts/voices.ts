@@ -52,7 +52,7 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
-  "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.": '[working it out, quietly hopeful]',
+  "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.": '[working it out, quietly hopeful]',
   "Welcome to my place. I've watered these plants for years. Terrible listeners.": '[quietly, warmly, then dry]',
   'Please be careful in here, Engineer. It is for the day they wake.': '[calm, gentle, sincere]',
   "Engineer. I have to tell you something. Your pod didn't fail. I broke it.": '[quiet, nervous, forcing it out]',
@@ -131,7 +131,7 @@ const DIRECTION: Record<string, string> = {
   'Prototype hardware. Somebody hid this on purpose.': '[curious]',
   'Structural gap. Something back there.': '[curious]',
   'Up we go. Get you to the transmitter, call Earth — and everybody goes home.': '[relieved, hopeful, putting on a brave voice]',
-  'Scatter-Blaster. Get close. Very close.': '[mischievously]',
+  'Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat.': '[mischievously]',
   'A Volt-Lance prototype. It goes through things. Several things.': '[impressed, dry]',
 };
 /** design sample for an audition when a character has too few lines in the game yet: the Engineer's range across the

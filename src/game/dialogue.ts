@@ -21,6 +21,8 @@ const SHELF: Record<Priority, number> = { chatter: 4, hint: 7, story: Infinity, 
 export interface LineOpts {
   /** still worth saying? checked before the line starts and every frame while it plays */
   valid?: () => boolean;
+  /** once it starts, let it finish even if `valid` turns false (an urgent call-out can still interrupt a hint) */
+  finish?: boolean;
   /** default: SPARK lines are hints, HALCYON lines are story */
   priority?: Priority;
   /** seconds (dialogue clock) before the line may start */
@@ -129,7 +131,7 @@ export class Dialogue {
     if (c) {
       c.t += dt;
       const top = this.next();
-      if ((c.opts.valid && !c.opts.valid() && c.t > 0.4) || (top && top.rank === RANK.urgent && c.rank <= RANK.hint)) { this.finish(true); this.hold = 0.15; }
+      if ((!c.opts.finish && c.opts.valid && !c.opts.valid() && c.t > 0.4) || (top && top.rank === RANK.urgent && c.rank <= RANK.hint)) { this.finish(true); this.hold = 0.15; }
       else {
         const read = this.readTime(c.text);
         const done = c.voiced ? (!this.sink.voiceBusy() && c.t > 1) || c.t > read * 2.5 : c.t > read;

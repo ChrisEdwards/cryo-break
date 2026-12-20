@@ -10,6 +10,7 @@ import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
 import { GARDEN_AIRLOCK, GARDEN_OPEN, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
+import { heatReadoutBeat } from './heat-readout';
 import { quarantineBeats } from './quarantine-script';
 import { HEADER, PUMP_HALL } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
@@ -46,7 +47,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   const briefing = gardenBriefing(g);
   const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet(), () => g.zone?.id === TOWER_HALL);
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
-  let elapsed = 0, unlatched = false, open = false;
+  let elapsed = 0, unlatched = false, open = false, goalGiven = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
   return {
@@ -96,7 +97,15 @@ export function hydroponicsScript(g: Game): LevelScript {
       if (!g.started) return;
       const prev = elapsed;
       elapsed += dt;
-      if (prev === 0) audio.stopMusic();
+      if (prev === 0) {
+        audio.stopMusic();
+        // Stands in for the elevator scene, which reveals the meter in the car (docs/level-2/script.md §1).
+        if (!g.flags.has('heat_readout')) {
+          const { line, settle } = heatReadoutBeat(g);
+          settle();
+          g.say(line.who, line.text, { priority: 'story' });
+        }
+      }
       if (!unlatched && elapsed >= UNLATCH_AT) {
         unlatched = true;
         const latch = car.local(HATCH_X + 0.53, ROOF_Y + 0.05, HATCH_Z + 0.64);
@@ -111,6 +120,13 @@ export function hydroponicsScript(g: Game): LevelScript {
           audio.play('door_bang', { pos: car.local(HATCH_X - 0.65, ROOF_Y, HATCH_Z + 0.55), pitch: 1.18, volume: 0.48 });
           audio.startMusic();
         }
+      }
+      if (!goalGiven && open && !g.player.dead && g.player.pos.y > STRANDED_Y + 0.5) {
+        goalGiven = true;
+        // Why the whole level climbs toward the Foundry. It starts as you leave the car, to be over before the gun rack.
+        g.say('spark', "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.", {
+          priority: 'story', onStart: () => g.emit(FREIGHT_LIFT_HEARD),
+        });
       }
       placeCheckpoint();
       quarantine.update(dt);

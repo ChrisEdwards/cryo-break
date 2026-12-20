@@ -42,12 +42,6 @@
    "file": "spark-a042a890.mp3",
    "sig": "1f8ccc21"
   },
-  "334219ea": {
-   "who": "spark",
-   "text": "Scatter-Blaster. Get close. Very close.",
-   "file": "spark-334219ea.mp3",
-   "sig": "876ea0f7"
-  },
   "332da097": {
    "who": "spark",
    "text": "That's a heavy security frame. Strip the shield segments first!",
@@ -336,12 +330,6 @@
    "file": "spark-79ace0e4.mp3",
    "sig": "7ee76e53"
   },
-  "445fcb36": {
-   "who": "spark",
-   "text": "Fair warning — it runs hot. Big bang, big heat.",
-   "file": "spark-445fcb36.mp3",
-   "sig": "fbb1775b"
-  },
   "74dc3e25": {
    "who": "spark",
    "text": "I just put a readout on your HUD. See it?",
@@ -576,12 +564,6 @@
    "file": "spark-f9782164.mp3",
    "sig": "ba9c8011"
   },
-  "eda646e9": {
-   "who": "spark",
-   "text": "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.",
-   "file": "spark-eda646e9.mp3",
-   "sig": "99f3524e"
-  },
   "be8e19ea": {
    "who": "spark",
    "text": "See that pipe? It goes straight up to the Foundry.",
@@ -623,6 +605,18 @@
    "text": "The one HALCYON can't switch off. So we climb the pipe.",
    "file": "spark-ef975cab.mp3",
    "sig": "e2ea1071"
+  },
+  "fff06462": {
+   "who": "spark",
+   "text": "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.",
+   "file": "spark-fff06462.mp3",
+   "sig": "a2d5484d"
+  },
+  "1f92e911": {
+   "who": "spark",
+   "text": "Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat.",
+   "file": "spark-1f92e911.mp3",
+   "sig": "bca03be0"
   }
  }
 }

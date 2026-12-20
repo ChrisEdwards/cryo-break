@@ -21,7 +21,7 @@ describe('Coil Vault progression', () => {
       checkpoint: { pos: new Vector3(), yaw: 0 }, physics: {}, level: { sounds },
       handGear: { turned: vi.fn(() => 0) },
       spawnEnemy: vi.fn((_kind: string, at: Vector3) => ({
-        pos: at.clone(), dead: false, suspended: false, hold: false, teachCryo: true, warp: vi.fn(),
+        pos: at.clone(), dead: false, suspended: false, hold: false, warp: vi.fn(),
       })),
       say: vi.fn(), emit(id: string) {
         if (flags.has(id)) return;

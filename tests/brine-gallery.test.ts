@@ -20,7 +20,7 @@ function encounter() {
     flags, player, zone: { id: GALLERY }, checkpoint: { pos: new Vector3(), yaw: 0 },
     fracts: [joint], physics: { los: vi.fn(() => true) },
     spawnEnemy: vi.fn((_kind: string, home: Vector3) => {
-      const unit = { hold: false, teachCryo: true, dead: false, home, pos: home.clone(), chest: home.clone(),
+      const unit = { hold: false, dead: false, home, pos: home.clone(), chest: home.clone(),
         applyFrost: vi.fn(), warp: vi.fn((to: Vector3) => unit.pos.copy(to)) };
       return unit;
     }),
@@ -48,7 +48,7 @@ describe('Brine Gallery progression', () => {
     const { g, gallery, robots, timers, joint, approach } = encounter();
     expect(g.flags.has(GALLERY_OPEN)).toBe(true);
     expect(robots.map((unit) => unit.home.toArray())).toEqual(BAY_CRAWLERS);
-    expect(robots.every((unit) => unit.hold && !unit.teachCryo)).toBe(true);
+    expect(robots.every((unit) => unit.hold)).toBe(true);
     gallery.update(0);
     expect(robots.every((unit) => unit.hold)).toBe(true);
 

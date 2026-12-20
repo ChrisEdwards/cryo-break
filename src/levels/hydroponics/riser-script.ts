@@ -146,7 +146,6 @@ export function endingBeats(g: Game) {
   function emerge(pipe: number, place: number, each: number) {
     coming--;
     const robot = g.spawnEnemy('crawler', vec(around(15.6, MOUTHS[pipe], WALL_FOOT)), true, undefined, false) as Crawler;
-    robot.teachCryo = false;
     robot.yaw = facing(MOUTHS[pipe] + 180);
     let next = 0, way: THREE.Vector3 | null = null;
     robot.chasePoint = (from) => {

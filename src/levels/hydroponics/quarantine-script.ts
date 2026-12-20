@@ -7,7 +7,7 @@ import { fixturePlate } from './fixtures';
 import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {
-  BYPASS, FREIGHT_LIFT_HEARD, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_ENTRY_X, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
+  BYPASS, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
 } from './layout';
 import { RACK } from './quarantine';
 
@@ -88,17 +88,10 @@ export function quarantineBeats(g: Game) {
   installSigns(g);
   const hinge = { x: GATE_X, y: FLOOR + 1.12, z: GATE_HINGE_Z };
   const stop = { ...hinge, x: GATE_X + LEAF_W };
-  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, goalGiven = false;
+  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, searching = 0;
   return {
     update(dt: number) {
       const p = g.player.pos;
-      if (!goalGiven && !g.player.dead && p.x > LOBBY_ENTRY_X && p.y > SERVICE_SILL - 0.3 && g.zone?.id === 'quarantine-lobby') {
-        goalGiven = true;
-        // Why the whole level climbs toward the Foundry, so it always gets its turn.
-        g.say('spark', "HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us.", {
-          priority: 'story', onStart: () => g.emit(FREIGHT_LIFT_HEARD),
-        });
-      }
       if (g.flags.has(BYPASS) && open < 1) {
         if (open === 0) audio.play('trolley_gate_swing', { pos: hinge });
         open = Math.min(1, open + dt / T.quarantine.gateOpenTime);
@@ -116,16 +109,16 @@ export function quarantineBeats(g: Game) {
         if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { pos: eel.head.position, pitch: 1.22, volume: 0.68 });
         if (eelGone) audio.play('lift_clack', { pos: { x: 24.07, y: FLOOR + 1.32, z: -95.62 }, volume: 0.45 });
       }
-      if (!hinted && p.x > 23.35 && p.x < GATE_X && !g.flags.has(BYPASS)) {
+      // The lever is lit and signed. SPARK only steps in for a player who is still looking for it.
+      const atGate = () => g.player.pos.x > 22 && g.player.pos.x < GATE_X && !g.flags.has(BYPASS);
+      searching = atGate() && !g.player.dead && !g.dialogue.current ? searching + dt : 0;
+      if (!hinted && searching > T.quarantine.leverNudge) {
         hinted = true;
-        g.say('spark', 'Pull the yellow lever. It releases the trolley gate.', {
-          valid: () => g.player.pos.x > 22 && g.player.pos.x < GATE_X && !g.flags.has(BYPASS),
-        });
+        g.say('spark', 'Pull the yellow lever. It releases the trolley gate.', { valid: atGate, finish: true });
       }
     },
     onScatter() {
-      // It can wait behind the goal, but not run on over the nursery's lesson.
-      g.say('spark', 'Scatter-Blaster. Get close. Very close.', { maxWait: 14, valid: () => g.player.pos.x < NURSERY_X });
+      g.say('spark', 'Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat.', { maxWait: 10, finish: true });
     },
   };
 }

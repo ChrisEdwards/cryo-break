@@ -70,7 +70,7 @@ describe('Harvester in physics', () => {
       physics, scene, enemyCC: physics.world.createCharacterController(0.03),
       kit: new RobotKit({ robotArmor: mat, robotDark: mat, steel: mat, rubber: mat }),
       player, cryoBreak, tokensInUse: () => 0, maxTokens: () => 2,
-      stats: { cryo: 0 }, onFrozen: () => {}, fx: { frostCloud: () => {} }, say: () => {},
+      stats: { cryo: 0 }, def: {}, onFrozen: () => {}, fx: { frostCloud: () => {} }, say: () => {},
     } as unknown as Game;
     robot = new Harvester(game);
     robot.spawn(v(0, 5.12, 0));

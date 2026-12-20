@@ -31,7 +31,6 @@ export function galleryBeats(g: Game) {
   const crawlers = BAY_CRAWLERS.map((home) => {
     const unit = g.spawnEnemy('crawler', new Vector3(...home), false, undefined, false) as Crawler;
     unit.hold = true;
-    unit.teachCryo = false;
     let nextQuery = -1;
     let waypoint: Vector3 | null = null;
     unit.chasePoint = (from) => {

@@ -53,6 +53,7 @@ export const T = {
   quarantine: {
     leverAccentAt: 0.64, // the pull is still ringing when the release catches
     gateOpenTime: 0.64,
+    leverNudge: 4, // s at the shut gate, with nobody talking, before SPARK points out the lever
   },
   pumpHall: {
     supplyFlow: 0.53,

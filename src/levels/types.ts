@@ -35,6 +35,8 @@ export interface LevelDef {
   par: number;
   /** number of secrets placed in the level */
   secrets: number;
+  /** SPARK explains Cryo-Breaks here (the first level). Later levels take them as known. */
+  teachesCryo?: boolean;
   /** what you carry when starting here without having played the levels before it (dev jumps, a lost save) */
   coldLoadout: Loadout;
   /** Omit to carry the run's HUD unlock. The briefing level clears it when replayed from the beginning. */
