@@ -138,6 +138,40 @@ export const SFX: Record<SfxName, SfxDef> = {
       for (let i = 0; i < 9; i++) v.noise({ t: 0.25 + i * 0.07, dur: 0.012, g: 0.1, filter: bp(rand(4000, 9000), 3) });
     },
   },
+  wrench_ready: {
+    // full charge: a breech slamming shut on something very cold. The latch and the thump give it weight, the open fifth
+    // rings the same note every time (precise) so the ear learns it, and the ice crackle says what it's loaded with
+    slap: 0.35, gain: 1.0, precise: true,
+    run: (v) => {
+      click(v, 0, 0.75, 3200);
+      thump(v, 0, 170, 52, 0.26, 0.95, 0.1);
+      v.noise({ dur: 0.07, g: 0.4, filter: bp([3800, 1400], 1.2), shape: 'hard' });
+      for (const [f, g, dur] of [[294, 0.2, 0.4], [587, 0.26, 0.6], [880, 0.2, 0.7], [1760, 0.07, 0.5]] as const)
+        v.tone({ t: 0.012, f, dur, g, a: 0.002, wet: 0.35, fixed: true, fm: { ratio: 2.76, index: 1.1, decay: 0.09 } });
+      click(v, 0.055, 0.5, 5200);
+      v.tinkles(9, 0.04, 0.32, 3200, 9000, 0.12, 0.5, 0.8);
+      v.noise({ t: 0.03, dur: 0.4, a: 0.03, g: 0.09, filter: hp([6500, 4000]), wet: 0.4 });
+    },
+  },
+  wrench_hold: {
+    // held at full charge: one low throb of a loaded coil per pulse of the ring
+    gain: 0.5, precise: true,
+    run: (v) => {
+      v.tone({ f: [118, 98], dur: 0.42, a: 0.05, g: 0.5, shape: 'soft', fixed: true });
+      v.tone({ f: 294, dur: 0.36, a: 0.05, g: 0.16, fixed: true, fm: { ratio: 1.01, index: 1.5, decay: 0.3 } });
+      v.tone({ f: 587, dur: 0.3, a: 0.04, g: 0.1, wet: 0.3, fixed: true });
+      v.grains(5, 0.02, 0.22, 3500, 8000, 0.12, 0.3, 8);
+    },
+  },
+  wrench_fizzle: {
+    // let go too early: the charge runs out of the coil and nothing is struck
+    gain: 1.0,
+    run: (v) => {
+      v.tone({ f: [620, 90], dur: 0.24, g: 0.45, a: 0.004, type: 'sawtooth', filter: lp([2400, 300]) });
+      v.noise({ dur: 0.18, g: 0.2, a: 0.004, filter: bp([5200, 1200], 1) });
+      for (let i = 0; i < 4; i++) click(v, rand(0, 0.12), 0.18, rand(2500, 6000));
+    },
+  },
   wrench_release: {
     gain: 1.0,
     run: (v) => {

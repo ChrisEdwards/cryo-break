@@ -203,6 +203,14 @@ export const T = {
     leadAfter: 2.2, leadBy: 7, leadSpeed: 12.5, // SPARK goes ahead up the way out
     fadeAbove: 13.4, fade: 1.15, black: 0.5, // metres over the tank's floor where the last climb goes to black
   },
+  // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)
+  wrench: {
+    tap: 0.25, // s: let go sooner than this and it's a plain swing
+    chargeTime: 1, // s from there to full charge: let go at full and the strike freezes
+    ringIn: 0.08, ringOut: 0.12, // s for the ring to appear and fade, so a swing held a hair too long doesn't flicker
+    readyFlash: 0.36, // s the burst at full charge takes
+    readyBeat: 0.75, // s between pulses, seen and heard, while it is held ready
+  },
   bulwark: {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s

@@ -94,6 +94,30 @@
     -webkit-mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); }
   #heatring.hot { background: conic-gradient(from 200deg, #ff6a20 0 calc(var(--h) * 140deg), rgba(255,255,255,.12) calc(var(--h) * 140deg) 140deg, transparent 140deg); animation: blink .12s infinite alternate; }
   #heatring.over { background: conic-gradient(from 200deg, var(--red) 0 calc(var(--h) * 140deg), rgba(255,255,255,.1) calc(var(--h) * 140deg) 140deg, transparent 140deg); }
+  /* the Arc-Wrench's charge, round the crosshair (src/ui/charge-ring.ts drives every value from the charge itself).
+     Its size follows the window's height, so it always stays clear of the prompt below it */
+  #chargering { position: fixed; left: 50%; top: 50%; width: min(120px * var(--hud), 15vh); aspect-ratio: 1; transform: translate(-50%,-50%); --fill: 0; --flash: 0; --shock: 1; --pulse: 0; }
+  #chargering svg { position: absolute; inset: 0; overflow: visible; fill: none; }
+  #chargering .back { stroke: rgba(3,8,12,.62); stroke-width: 10; }
+  #chargering .track { stroke: rgba(190,225,240,.26); stroke-width: 5; }
+  #chargering .arc { stroke: var(--cyan); stroke-width: 5; stroke-dasharray: 100 200; stroke-dashoffset: calc(100 * (1 - var(--fill))); }
+  #chargering .glow { stroke-width: 13; stroke-opacity: calc(.12 + .16 * var(--fill)); }
+  #chargering .cuts { stroke: rgba(3,8,12,.85); stroke-width: 6; stroke-dasharray: 1.3 8.7; stroke-dashoffset: .65; }
+  #chargering .tip { stroke: #fff; stroke-width: 3; transform: rotate(calc(var(--dir) * 180deg * var(--fill))); }
+  #chargering .key { fill: rgba(3,8,12,.85); stroke: rgba(220,244,255,.8); stroke-width: 2; }
+  #chargering .spikes, #chargering .shock { stroke: #eafcff; stroke-width: 2.6; opacity: 0; }
+  #chargering::before { content: ''; position: absolute; inset: -42%; border-radius: 50%; opacity: var(--flash); mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(234,252,255,.34) 0, rgba(159,232,255,.5) 46%, rgba(95,227,240,.18) 60%, transparent 70%); }
+  #chargering .lbl { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; font-size: 14px; line-height: 1; font-weight: 800; letter-spacing: 4px; margin-left: 2px; color: #f2fdff;
+    text-shadow: 0 0 3px #000, 0 0 5px #000, 0 0 12px var(--cyan); display: none; }
+  #chargering.ready .lbl { display: block; }
+  #chargering.ready .arc { stroke: #f2fdff; stroke-width: calc(6px + 2px * var(--flash)); }
+  #chargering.ready .glow { stroke: var(--cyan); stroke-width: calc(13px + 5px * var(--pulse)); stroke-opacity: calc(.3 + .35 * var(--pulse)); }
+  #chargering.ready .cuts, #chargering.ready .tip { opacity: 0; }
+  #chargering.ready .key { fill: #fff; stroke: var(--cyan); }
+  #chargering.ready .spikes { opacity: calc(.75 + .25 * var(--pulse)); transform: scale(calc(1 + .16 * var(--flash))); }
+  #chargering.ready .shock { opacity: calc(.9 * (1 - var(--shock))); transform: scale(calc(1 + .8 * var(--shock))); }
+  @media (prefers-reduced-motion: reduce) { #chargering .shock { display: none; } #chargering.ready .spikes { transform: none; } }
   #cards { position: fixed; right: 40px; top: 30px; display: flex; gap: 8px; }
   .card { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid currentColor; font-size: 13px; font-weight: 800; letter-spacing: 3px; opacity: .28; filter: grayscale(.6); }
   .card span { font-size: 18px; } .card em { font-style: normal; }
@@ -398,6 +422,15 @@
     <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="hitmarker" class="hm"></div>
     <div id="heatring"></div>
+    <div id="chargering" aria-hidden="true" style="visibility:hidden"><svg viewBox="-60 -60 120 120">
+      <circle class="back" r="44"/><circle class="track" r="44"/>
+      <path class="arc glow" pathLength="100" d="M0 44A44 44 0 0 0 0-44"/><path class="arc glow" pathLength="100" d="M0 44A44 44 0 0 1 0-44"/>
+      <path class="arc" pathLength="100" d="M0 44A44 44 0 0 0 0-44"/><path class="arc" pathLength="100" d="M0 44A44 44 0 0 1 0-44"/>
+      <path class="cuts" pathLength="100" d="M0 44A44 44 0 0 0 0-44"/><path class="cuts" pathLength="100" d="M0 44A44 44 0 0 1 0-44"/>
+      <path class="tip" style="--dir:-1" d="M0 39V49"/><path class="tip" style="--dir:1" d="M0 39V49"/>
+      <g class="spikes"><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(30)"/><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(90)"/><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(150)"/><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(210)"/><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(270)"/><path d="M0-49V-60M-4-57.5 0-53.5 4-57.5" transform="rotate(330)"/></g>
+      <circle class="shock" r="44"/><path class="key" d="M0-51 7-44 0-37-7-44Z"/>
+    </svg><span class="lbl">RELEASE TO FREEZE</span></div>
     <div id="chain">CHAIN ×2 <div class="cb"><div id="chain-bar"></div></div></div>
     <div id="overclock">OVERCLOCK</div>
     <div id="cards"></div>
@@ -479,7 +512,7 @@
       <div><kbd>Mouse</kbd></div><div>Look</div>
       <div><kbd>Space</kbd></div><div>Jump · jump into a ledge to climb it</div>
       <div><kbd>Shift</kbd></div><div>Thruster dash (2 charges)</div>
-      <div><kbd>Left click</kbd></div><div>Fire / strike · hold with the wrench to charge</div>
+      <div><kbd>Left click</kbd></div><div>Fire / strike · hold the wrench until its ring closes, then let go to freeze</div>
       <div><kbd>1</kbd>–<kbd>5</kbd> <kbd>Wheel</kbd></div><div>Switch weapon</div>
       <div><kbd>Tab</kbd></div><div>Hold for the comms log</div>
       <div><kbd>Esc</kbd></div><div>Pause</div>

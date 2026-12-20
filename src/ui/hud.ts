@@ -8,6 +8,7 @@ import { T } from '../tuning';
 import { audio } from '../audio';
 import { barFraction, type GuideFrame } from '../game/guided';
 import { StationHeatHud } from './station-heat';
+import { ChargeRing } from './charge-ring';
 
 /** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
 const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
@@ -43,6 +44,7 @@ function breathTexture(): string {
 
 export class Hud {
   readonly stationHeat = new StationHeatHud();
+  private chargeRing = new ChargeRing();
   private traversal = $('traversal');
   private traversalText = this.traversal.querySelector<HTMLElement>('.instruction')!;
   private workTrack = this.traversal.querySelector<HTMLElement>('.work-track')!;
@@ -183,7 +185,7 @@ export class Hud {
   show(on: boolean) { const r = this.el.hudRoot; r.style.display = 'block'; r.style.visibility = on ? 'visible' : 'hidden'; r.classList.toggle('held', !on); }
   /** a new level is loading: clear everything the last one left on screen (the comms log stays: it's your memory) */
   reset() {
-    this.stationHeat.reset();
+    this.stationHeat.reset(); this.chargeRing.reset();
     this.boss('', '', true); this.objective(null); this.inbound(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
     this.traversal.hidden = true;
     this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.mist = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
@@ -448,6 +450,7 @@ export class Hud {
     // crosshair spread
     const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
     this.el.cross.style.setProperty('--s', `${spread}px`);
-    this.el.cross.classList.toggle('charged', w.current === 'wrench' && w.charge >= 1);
+    this.el.cross.classList.toggle('charged', w.wind.ready && !p.dead);
+    if (p.dead) this.chargeRing.reset(); else this.chargeRing.update(w.wind, dt);
   }
 }

@@ -220,6 +220,7 @@ async function boot() {
     paused = p;
     if (!paused) $('settings').classList.remove('on');
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
+    if (paused) game.weapons.letDown(); // the button is released unseen: never swing on resume, or come back to a charge nobody is holding
     hud.show(!paused);
     audio.setPaused(paused); voice.pause(paused);
     $('pause').classList.toggle('on', paused);

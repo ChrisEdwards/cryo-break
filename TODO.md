@@ -1,7 +1,7 @@
 # General (Not Level or Room Specific):
 - [x] {taste=LOW} The objects in the game don't have shadows under them. I think all the props should cast shadows.
 - [ ] {taste=HIGH} ON-HOLD: REQUIRES DISCUSSION: Exterior reference for Aegis-9: generate a textured image of the whole station's outside with an image model (start from `docs/img/station-schematic.png` and `docs/STORY.md` Part 3), then turn it into a textured 3D model. Uses: the little model of the station in the player's quarters (Level 4), and modelling the hull levels (6 and 8). Level 6 needs: the reactor boom with its enclosed tram tube; the station's main body much wider than the boom, hiding Earth; Habitation narrower than the Foundry, so the Foundry's rim is a ridge you climb over to see Earth all at once (`docs/STORY.md`, Level 6 script).
-- [ ] {taste=HIGH} When holding the wrench attack so it will freeze an enemy, its hard to tell when it is ready to freeze them. Maybe there needs to be a bar that fills across the bottom middle of the screen to show it charging up and flash and make a sound when its charged. Consider how popular games do this and use the best-of-breed approach.
+- [x] {taste=HIGH} When holding the wrench attack so it will freeze an enemy, its hard to tell when it is ready to freeze them. Maybe there needs to be a bar that fills across the bottom middle of the screen to show it charging up and flash and make a sound when its charged. Consider how popular games do this and use the best-of-breed approach.
 
 # Level: 1
 ## Room: Wake Room

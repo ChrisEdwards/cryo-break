@@ -797,7 +797,7 @@ export class Game {
   playerDied() {
     const p = this.player;
     p.climb.reset(); p.mantle = null;
-    this.handGear.reset();
+    this.handGear.reset(); this.weapons.letDown();
     p.dead = true; this.deathT = 2.2; this.stats.deaths++;
     this.time.slowmo = 1.2;
     this.hud.setFrost(1); this.hud.toast('VITALS LOST', 2);
@@ -810,7 +810,7 @@ export class Game {
     const p = this.player;
     p.dead = false; p.health = T.player.maxHealth; p.shield = 0; p.frostSlow = 0;
     p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
-    this.handGear.reset();
+    this.handGear.reset(); this.weapons.letDown();
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
     for (const x of this.systems.values()) x.clear?.();
@@ -1395,6 +1395,7 @@ export class Game {
   dispose(keep: Set<THREE.Material>, keepTex: Set<THREE.Texture>) {
     if (this.disposed) return;
     this.disposed = true; this.timers = [];
+    this.weapons.letDown();
     this.script.dispose?.();
     this.foliage?.dispose();
     this.fx.dispose();

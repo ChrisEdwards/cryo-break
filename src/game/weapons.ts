@@ -7,6 +7,7 @@ import { audio } from '../audio';
 import { Q_SHOT_PLAYER, Q_WORLD } from './physics';
 import { NovaShells, NOVA } from './nova';
 import { slag } from './hauler';
+import { WrenchCharge } from './wrench-charge';
 import { T } from '../tuning';
 
 export type WeaponId = 'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova';
@@ -34,7 +35,12 @@ export class Weapons {
   private hands: ClimbHands;
   private handsLow = 0;
   pos = new Spring(180, 18); rot = new Spring(200, 18);
-  swing = -1; charge = 0; held = 0;
+  swing = -1;
+  /** the Arc-Wrench's held swing; let go at full and `struck` carries the freeze into the swing */
+  readonly wind = new WrenchCharge();
+  private struck = false;
+  /** cuts the charging sound, whose tail must never outlive the charge */
+  private hushCharge: (() => void) | undefined;
   flash: THREE.Mesh; flashT = 0;
   // casings: instanced, simple ballistic sim with a pre-traced floor height
   casings: THREE.InstancedMesh; casingData: { p: THREE.Vector3; v: THREE.Vector3; r: THREE.Euler; w: THREE.Vector3; floor: number; rest: boolean }[] = []; casingIdx = 0;
@@ -73,7 +79,7 @@ export class Weapons {
     if (!this.owned.has(id) || this.current === id) return;
     if (this.current) this.vms.get(this.current)!.group.visible = false;
     this.current = id; this.vms.get(id)!.group.visible = true;
-    this.switchT = 0.18; this.swing = -1; this.charge = 0; this.held = 0;
+    this.switchT = 0.18; this.swing = -1; this.letDown();
     audio.play('weapon_switch', { volume: 0.6 });
     this.g.hud.weapon(WEAPON_NAMES[id]);
   }
@@ -97,7 +103,7 @@ export class Weapons {
     const busy = g.player.handsBusy || working;
     const act = g.restraint.allows('act') && !busy && !g.player.dead;
     const ready = act && this.handsLow < 0.45;
-    if (!act) { this.held = 0; this.charge = 0; }
+    if (!act) this.letDown();
     if (act) for (let i = 0; i < ORDER.length; i++) if (input.hit('Digit' + (i + 1))) this.select(ORDER[i]);
     if (act && input.wheel !== 0 && this.current) {
       const owned = ORDER.filter((w) => this.owned.has(w));
@@ -167,17 +173,16 @@ export class Weapons {
     // wrench swing animation
     const wv = this.vms.get('wrench')!;
     if (this.swing >= 0) {
-      this.swing += dt / (this.charge >= 1 ? 0.32 : 0.26);
+      this.swing += dt / (this.struck ? 0.32 : 0.26);
       const s = Math.min(1, this.swing);
-      Weapons.swingPose(s, this.charge, wv.group);
+      Weapons.swingPose(s, this.struck ? 1 : 0, wv.group);
       this.updateTrail(s, wv);
-      if (s >= 1) { this.swing = -1; this.charge = 0; }
+      if (s >= 1) this.swing = -1;
     } else {
-      Weapons.swingPose(0, this.charge, wv.group);
+      Weapons.swingPose(0, this.wind.charge, wv.group);
       this.updateTrail(-1, wv);
     }
-    wv.coils!.emissiveIntensity = 1.2 + this.charge * 10 + (this.charge >= 1 ? Math.sin(g.time.real * 60) * 4 : 0);
-    if (this.charge > 0.2 && Math.random() < dt * 30) g.fx.sparks.spawn(this.muzzleWorld(), new THREE.Vector3(rnd(-1, 1), rnd(0, 2), rnd(-1, 1)), new THREE.Color(0x9fe8ff), 0.2, -99);
+    this.updateArc(dt, wv);
     // muzzle flash fade
     this.flashT -= dt; this.flash.visible = this.flashT > 0;
     this.g.vmLight.intensity *= Math.max(0, 1 - dt * 25);
@@ -315,7 +320,7 @@ export class Weapons {
     const tip = new THREE.Vector3(0, 0.08, -0.4).applyMatrix4(wv.group.matrix), base = new THREE.Vector3(0, 0.07, -0.25).applyMatrix4(wv.group.matrix);
     this.trailPts.unshift(tip, base); if (this.trailPts.length > N * 2) this.trailPts.length = N * 2;
     const pos = this.trail.geometry.getAttribute('position') as THREE.BufferAttribute, col = this.trail.geometry.getAttribute('color') as THREE.BufferAttribute;
-    const strike = Math.sin(THREE.MathUtils.clamp((s - 0.1) / 0.45, 0, 1) * Math.PI), hot = this.charge >= 1;
+    const strike = Math.sin(THREE.MathUtils.clamp((s - 0.1) / 0.45, 0, 1) * Math.PI), hot = this.struck;
     const c = new THREE.Color(hot ? 0x9fe8ff : 0xb8c4cc);
     for (let i = 0; i < N * 2; i++) {
       const p = this.trailPts[Math.min(i, this.trailPts.length - 1)] ?? tip;
@@ -327,24 +332,43 @@ export class Weapons {
   }
 
   private updateWrench(dt: number, input: Input) {
-    if (input.firePressed && this.swing < 0) { this.held = 0; }
-    if (input.fire && this.swing < 0) {
-      this.held += dt;
-      if (this.held > 0.25) {
-        const was = this.charge;
-        this.charge = Math.min(1, (this.held - 0.25) / 1.0);
-        if (was < 0.05 && this.charge >= 0.05) audio.play('wrench_charge');
-        if (was < 1 && this.charge >= 1) { this.g.hud.toast('CHARGED', 0.5); audio.play('ui_confirm', { volume: 0.4 }); }
-      }
+    if (this.swing >= 0) return;
+    const before = this.wind.charge;
+    switch (this.wind.step(dt, input, this.cooldown > 0)) {
+      case 'start': this.chargeSound('wrench_charge'); break;
+      case 'ready':
+        this.chargeSound('wrench_ready');
+        this.kick(0.012, 0.03); this.muzzleFlash(0x9fe8ff, 1.5);
+        break;
+      case 'beat': this.chargeSound('wrench_hold'); break;
+      case 'freeze': this.swingWrench(true); break;
+      case 'swing': this.swingWrench(false); break;
+      case 'drop': this.letDown(); if (before > 0.15) audio.play('wrench_fizzle', { volume: 0.4 + before * 0.6 }); break;
     }
-    if (!input.fire && this.held > 0 && this.swing < 0 && this.cooldown <= 0) {
-      const charged = this.charge >= 1;
-      this.held = 0;
-      if (this.charge > 0 && !charged) { this.charge = 0; return; }
-      this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;
-      audio.play(charged ? 'wrench_release' : 'wrench_swing');
-      this.g.after(0.07, () => this.meleeHit(charged));
-    }
+  }
+  private swingWrench(charged: boolean) {
+    this.letDown();
+    this.struck = charged; this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;
+    audio.play(charged ? 'wrench_release' : 'wrench_swing');
+    this.g.after(0.07, () => this.meleeHit(charged));
+  }
+  /** the charge has one voice: each sound replaces the last, and letDown() cuts it */
+  private chargeSound(name: 'wrench_charge' | 'wrench_ready' | 'wrench_hold') {
+    this.hushCharge?.();
+    this.hushCharge = audio.play(name, { interruptible: true }) ?? undefined;
+  }
+  /** drop a held charge without a swing, and silence it */
+  letDown() { this.wind.clear(); this.hushCharge?.(); this.hushCharge = undefined; }
+
+  /** the tool itself charging: the arc tips burn from cyan to white, spit sparks, and at full charge breathe in step
+   *  with the ring. A charged swing stays white-hot through the strike. */
+  private updateArc(dt: number, wv: VM) {
+    const g = this.g, k = this.swing >= 0 ? (this.struck ? 1 : 0) : this.wind.charge, ready = this.wind.ready;
+    const beat = ready ? 0.5 + 0.5 * Math.cos(this.wind.readyFor / T.wrench.readyBeat * Math.PI * 2) : 0;
+    wv.coils!.emissive.setHex(0x5fe3f0).lerp(this._c.setHex(0xeafcff), k >= 1 ? 0.8 : k * k * 0.35);
+    wv.coils!.emissiveIntensity = 1.2 + k * 8 + beat * 5;
+    if (k <= 0.2) return;
+    if (Math.random() < dt * 30) g.fx.sparks.spawn(this.muzzleWorld(), new THREE.Vector3(rnd(-1, 1), rnd(0, 2), rnd(-1, 1)), new THREE.Color(0x9fe8ff), 0.2, -99);
   }
 
   private punch() {
