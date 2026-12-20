@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { pressureArm, suitMaterials } from '../src/render/pressure-suit';
 import { ClimbHands, solveArm, valveStroke } from '../src/render/climb-hands';
+import { valveTurn } from '../src/game/hand-gear';
 import { T } from '../src/tuning';
 import { Player } from '../src/game/player';
 import type { Game } from '../src/game/game';
@@ -10,7 +11,7 @@ it('keeps both gloves finite from open palm through the three grip sizes', () =>
   const fabric = suitMaterials();
   for (const side of [-1, 1]) {
     const arm = pressureArm(side, fabric);
-    for (const radius of [0.021, 0.034, 0.051]) for (const bend of [0, 0.5, 1]) {
+    for (const radius of [T.valve.tubeRadius, 0.034, 0.051]) for (const bend of [0, 0.5, 1]) {
       arm.curl(bend, radius);
       arm.hand.traverse(o => {
         if (!(o instanceof THREE.Mesh)) return;
@@ -62,23 +63,37 @@ it('preserves both bone lengths, grip position and wrist limits through a full t
   }
 });
 
+it('plants at ten and two and starts the wheel with both hands before the first release', () => {
+  expect(valveTurn(T.valve.plant)).toBe(0);
+  expect(valveTurn(1)).toBeCloseTo(1);
+  const opening = valveTurn(T.valve.plant + T.valve.opening / 2);
+  expect(opening * 720).toBeCloseTo(15);
+  for (const side of [-1, 1]) {
+    const { offset } = valveStroke(0, side);
+    expect(Math.atan2(offset.x, offset.y)).toBeCloseTo(side * Math.PI / 3);
+    const grip = valveStroke(opening, side);
+    expect(grip.release).toBeCloseTo(0);
+    expect(grip.offset.distanceTo(offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 12))).toBeLessThan(1e-6);
+  }
+});
+
 it('pulls clockwise over the outside of the upper rim with one planted glove at all times', () => {
-  for (let i = 0; i < T.suit.wheelPulls * 12; i++) {
-    const progress = i / (T.suit.wheelPulls * 12);
+  for (let i = 0; i < 720; i++) {
+    const progress = i / 720;
     const pair = [-1, 1].map(side => valveStroke(progress, side));
     expect(Math.min(...pair.map(p => p.release))).toBe(0);
-    expect(pair[0].offset.x).toBeLessThan(-0.07);
-    expect(pair[1].offset.x).toBeGreaterThan(0.07);
+    expect(pair[0].offset.x).toBeLessThan(-0.13);
+    expect(pair[1].offset.x).toBeGreaterThan(0.13);
     for (const [index, { offset, rotation, release }] of pair.entries()) {
       const radius = Math.hypot(offset.x, offset.y);
-      expect(offset.y).toBeGreaterThan(0);
+      expect(offset.y).toBeGreaterThanOrEqual(-1e-8);
       const back = new THREE.Vector3(0, 0, 1).applyQuaternion(rotation);
       expect(back.dot(offset) / radius).toBeGreaterThan(0.65);
       if (release > 0) {
-        expect(radius).toBeGreaterThan(0.176);
+        expect(radius).toBeGreaterThan(T.valve.rimRadius);
         expect(offset.z).toBeGreaterThan(0);
       } else {
-        expect(radius).toBeCloseTo(0.176);
+        expect(radius).toBeCloseTo(T.valve.rimRadius);
         const next = valveStroke(progress + 0.0001, index ? 1 : -1);
         if (!next.release) {
           const turned = offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -4 * Math.PI * 0.0001);

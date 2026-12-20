@@ -42,9 +42,14 @@ export const T = {
     wheelDepth: 0.56, // leave space between the gloves at the top handover
     wheelLift: 0.057, // clear the rim on the return stroke
     wheelRetreat: 0.065,
-    wheelGripAngle: 0.99, // radians from twelve o'clock, one sector per hand
-    wheelPulls: 12, // six 60 degree pulls per revolution
     maxStepDown: 0.23,
+  },
+  valve: {
+    rimRadius: 0.278,
+    tubeRadius: 0.026,
+    seconds: 1.9,
+    plant: 0.065, // fraction of interaction spent setting both hands
+    opening: 0.14, // first 30 degrees under load
   },
   climb: {
     speed: 5.6,

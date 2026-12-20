@@ -60,12 +60,28 @@ export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Q
 /** Both hands grip the upper rim from outside. The returning glove
  * lifts away from the rim while the other follows its rotation. */
 export function valveStroke(progress: number, side: number) {
-  const cycle = (progress * suit.wheelPulls + (side < 0 ? 1 : 0)) % 2;
-  const t = cycle <= 1 ? cycle : 1 - THREE.MathUtils.smoothstep(cycle, 1, 2);
-  const release = cycle <= 1 ? 0 : Math.sin((cycle - 1) * Math.PI) ** 2;
-  const angle = (0.5 - t) * (4 * Math.PI / suit.wheelPulls) - side * suit.wheelGripAngle;
+  // One clock hour is 30 degrees. Start at ten and two, push together
+  // through 15 degrees, then let the left hand return to nine.
+  const hours = progress * 24;
+  let clock: number, release = 0;
+  if (hours < 1) {
+    clock = side * 2 + hours;
+    if (side < 0 && hours > 0.5) {
+      const t = 2 * hours - 1;
+      clock = THREE.MathUtils.lerp(-1.5, -3, THREE.MathUtils.smoothstep(t, 0, 1));
+      release = Math.sin(t * Math.PI) ** 2;
+    }
+  } else {
+    // Left pulls 9 → 11, right pulls 1 → 3. Each return stays outside
+    // the rim and keeps the other hand clear of the twelve o'clock spoke.
+    const phase = ((hours - 1) / 2 + (side > 0 ? 1 : 0)) % 2;
+    const t = phase <= 1 ? phase : 1 - THREE.MathUtils.smoothstep(phase, 1, 2);
+    clock = side * 2 - 1 + 2 * t;
+    if (phase > 1) release = Math.sin((phase - 1) * Math.PI) ** 2;
+  }
+  const angle = -clock * Math.PI / 6;
   const rotation = new THREE.Quaternion().setFromAxisAngle(Z, angle);
-  const offset = new V(0, 0.176 + release * suit.wheelLift, release * suit.wheelRetreat).applyQuaternion(rotation);
+  const offset = new V(0, T.valve.rimRadius + release * suit.wheelLift, release * suit.wheelRetreat).applyQuaternion(rotation);
   // The back of the glove faces out, fingers hooked over the rim toward
   // the wall. Let the elbow absorb part of the roll at the end of the pull.
   rotation.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, angle * 0.48, 'ZXY'));
@@ -113,7 +129,9 @@ export class ClimbHands {
   }
 
   update(p: Player, world: THREE.PerspectiveCamera, mechanism: Grip, dt: number) {
-    this.work = THREE.MathUtils.lerp(this.work, p.mantle || mechanism ? 1 : 0, 1 - Math.exp(-dt * suit.reachRate));
+    // Settle both palms before the first visible movement of the wheel.
+    const rate = mechanism?.kind === 'valve' ? 5 / (T.valve.seconds * T.valve.plant) : suit.reachRate;
+    this.work = THREE.MathUtils.lerp(this.work, p.mantle || mechanism ? 1 : 0, 1 - Math.exp(-dt * rate));
     const vmFovScale = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(world.fov / 2));
     this.inverse.copy(world.quaternion).invert();
     this.lastLadder = p.climb.ladder ?? (p.climb.blend > 0.035 ? this.lastLadder : null);
@@ -141,7 +159,7 @@ export class ClimbHands {
           this.grip.copy(control.center);
           frame.copy(control.rotation);
           if (wheel) {
-            radius = 0.021;
+            radius = T.valve.tubeRadius;
             const stroke = valveStroke(control.progress, side);
             release = stroke.release;
             this.grip.add(stroke.offset.applyQuaternion(frame));
