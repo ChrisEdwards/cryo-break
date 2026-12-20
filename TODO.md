@@ -28,9 +28,9 @@
 
 # Level 2: Hydroponics
 ## Room: Tower Hall
-- [ ] {taste=LOW} In the tower hall, several of the elevated walkways have parts you could fall off of. They should have railing, or be against the wall so there is no crack between the wall and the walkway you could fall into.
+- [x] {taste=LOW} In the tower hall, several of the elevated walkways have parts you could fall off of. They should have railing, or be against the wall so there is no crack between the wall and the walkway you could fall into.
 - [x] {taste=HIGH} DISCUSS: The line about the pipe makes no sense because it fires when you exit the tower hall, and you can't see it. I think that line needs to fire with a letterbox focusing on it sometime after entering the room when it is in your sight line. But I also think that the tower hall should have more to do before you can exit the room. You kill 3 robots and the doors open. Maybe you need a keycard and its hidden somewhere in the room (maybe at the bottom underneath the ramp). Then that opens both left and right doors to the loop. Let's discuss. Also, the dialog needs to explain what you are supposed to do and WHY. You want to crawl out the pipe, but you can't till you drain the water from it. You are crawling out the water pipe to get to the Foundry level so you can catch the lift with the counterweight that Halcyon can't turn off. If we need to simplify this so there is less to explain, let's do that.
-- [ ] {taste=LOW} In the channel under the tower hall, the right wall is black and not textured. (I think). It needs texture.
+- [x] {taste=LOW} In the channel under the tower hall, the right wall is black and not textured. (I think). It needs texture.
 
 ## Room: Spire Shaft
 - [ ] {taste=LOW} When climbing out of the lift, its odd that the emergency exit says hydroponics. Have the main door have hydroponics written above it in stenciled lettering on it like a service label. I am talking about inside the elevator doors. the existing hydroponics label be "service entrance" stenciled, not the clean label it has now that looks like a main sign for the outside.

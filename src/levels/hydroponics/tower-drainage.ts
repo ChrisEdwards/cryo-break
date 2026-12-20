@@ -3,7 +3,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, lathe, rod } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
-import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_X, HALL_FLOOR, GRATES } from './tower-layout';
+import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
 import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
 
 export const GLAZE = 'farm-drainage-glaze';
@@ -40,9 +40,19 @@ function drain(b: LevelBuilder, x: number, y: number, z: number, width: number, 
 
 export function finishChannel(b: LevelBuilder) {
   const y = CHANNEL_FLOOR;
-  const serviceRuns = [[CHANNEL_X[1], 127.38, -123, 1], [130.64, CHANNEL_X[2], -123, 1],
-    [CHANNEL_X[1], 89.4, -119, -1], [110.6, CHANNEL_X[2], -119, -1]];
-  for (const [start, end, z, inward] of serviceRuns) {
+  const [west, flatWest, flatEast, east] = CHANNEL_X;
+  const north = CHANNEL_Z - 2, south = CHANNEL_Z + 2;
+  const [basinMouth] = CHANNEL_RAMP[1];
+  const annexWest = 127.4, annexEast = 130.6, annexEnd = -128;
+  const top = HALL_FLOOR - 0.395, bottom = y - 0.39;
+  // Full-height liner behind the service pipes, including both ramp runs and the shoulders at the basin.
+  // Its only breaks lead to the basin ramp and the secret alcove.
+  const wallRuns = [[west, annexWest, north, 1], [annexEast, east, north, 1],
+    [west, basinMouth - 2, south, -1], [basinMouth + 2, east, south, -1]];
+  for (const [from, to, z, inward] of wallRuns) {
+    const back = z - 0.12 * inward;
+    b.box([from, bottom, Math.min(z, back)], [to, top, Math.max(z, back)], SAGE);
+    const start = Math.max(from, flatWest) + 0.025, end = Math.min(to, flatEast) - 0.025;
     const bays = Math.ceil((end - start) / 1.99), width = (end - start) / bays;
     for (let i = 0; i < bays; i++) {
       const x = start + (i + 0.5) * width;
@@ -73,6 +83,9 @@ export function finishChannel(b: LevelBuilder) {
     }
     beam(b, [start, y + 2.79, z + inward * 0.09], [end, y + 2.79, z + inward * 0.09], 0.20, 0.20, DARK);
   }
+  b.box([annexWest - 0.12, bottom, annexEnd], [annexWest, top, north - 0.012], SAGE);
+  b.box([annexEast, bottom, annexEnd], [annexEast + 0.12, top, north - 0.012], SAGE);
+  b.box([annexWest - 0.12, bottom, annexEnd - 0.12], [annexEast + 0.12, top, annexEnd], SAGE);
 
   for (const [start, end] of GRATES) {
     for (const x of [start + 0.12, end - 0.12]) {

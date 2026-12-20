@@ -33,7 +33,7 @@ export function towerPaths(iced: boolean): V3[][] {
     [v(90.6, -130.9), north],
     [west, WEST_STAIR[0], topWest, v(64, -107, TENDING_DECK), deck[2]],
     [east, EAST_STAIR[0], v(134.5, -109.75, HALL_FLOOR + 2.5), topEast, v(140.4, -106.6, TENDING_DECK), deck[7]],
-    [deck[0], deck[1], deck[2], deck[3], deck[4], bridge, deck[5], deck[6], deck[7], deck[8]],
+    [deck[0], deck[1], deck[2], deck[3], deck[4], bridge, deck[5], deck[6], deck[7], v(140.4, -106.6, TENDING_DECK)],
     [bridge, v(100, -118, TENDING_DECK), v(100, -106, TENDING_DECK), v(100, -86, TENDING_DECK)],
     [west, v(64, -115), f1, v(67, -121), channel(75), channel(85), channel(100), channel(116), channel(129), channel(132),
       v(140, -121), f2, v(140, -114), v(133, -108), east],

@@ -10,7 +10,8 @@ import { DECK_EAST_CHECKPOINT, DECK_WEST_CHECKPOINT, JACKET_LANE, LANE_ROUTE } f
 import { HEADER, HEADER_Z } from '../src/levels/hydroponics/pump-layout';
 import { AIRLOCK_SOUTH } from '../src/levels/hydroponics/heart-layout';
 import {
-  BASIN, BASIN_ICE, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, RETURN_CHECKPOINT, RETURN_POSTS, SECRET, TENDING_DECK,
+  BASIN, BASIN_ICE, CHANNEL_FLOOR, CHANNEL_X, CHANNEL_Z, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL,
+  RETURN_CHECKPOINT, RETURN_POSTS, SECRET, TENDING_DECK,
   TOWER_HALL, TOWER_RETURN_CLEAR,
 } from '../src/levels/hydroponics/tower-layout';
 import { hallSlab } from '../src/levels/hydroponics/tower-hall';
@@ -222,6 +223,33 @@ describe('Tower Hall return build', () => {
       const [a, c] = [new Vector3(...path[i - 1]), new Vector3(...path[i])];
       expect(clearFooting(physics, a, c), `${a.toArray()} to ${c.toArray()}`).toBe(true);
       expect(clearFooting(physics, c, a), `${c.toArray()} to ${a.toArray()}`).toBe(true);
+    }
+  });
+
+  it('backs both return-channel walls with collision up to the basin and alcove openings', () => {
+    const [, flatWest, flatEast] = CHANNEL_X;
+    for (const x of [69, 74, 86, 90, 97.8, 102.2, 110, 120, 127.2, 130.8, 134, 138]) {
+      const rampRise = Math.max(0, flatWest - x, x - flatEast) * 3 / 8;
+      const origin = new Vector3(x, CHANNEL_FLOOR + Math.min(rampRise + 0.5, 2.55), CHANNEL_Z);
+      for (const side of [-1, 1]) {
+        const hit = physics.ray(origin, new Vector3(0, 0, side), 2.1, Q_WORLD);
+        expect(hit?.point.z, `at x=${x}, side=${side}`).toBeCloseTo(CHANNEL_Z + side * 2, 1);
+      }
+    }
+    expect(physics.los(new Vector3(100, CHANNEL_FLOOR + 1, CHANNEL_Z), new Vector3(100, CHANNEL_FLOOR + 1, -117))).toBe(true);
+    expect(physics.los(new Vector3(129, CHANNEL_FLOOR + 1, CHANNEL_Z), new Vector3(129, CHANNEL_FLOOR + 1, -127))).toBe(true);
+  });
+
+  it('holds the player on the tending deck and bridge until they jump', () => {
+    for (const [from, to] of [
+      [[64, -115], [60.5, -115]], [[64, -115], [68, -115]],
+      [[103, -135], [103, -138.5]], [[110, -135], [110, -131]],
+      [[139, -105], [139, -101.9]], [[100, -105.2], [97, -105.2]],
+    ]) {
+      const at = ([x, z]: number[], height: number) => new Vector3(x, TENDING_DECK + height, z);
+      expect(physics.traversalClear(at(from, 0.03), at(to, 0.03)), `walking from ${from} to ${to}`).toBe(false);
+      expect(physics.traversalClear(at(from, T.player.jumpHeight), at(to, T.player.jumpHeight)),
+        `jumping from ${from} to ${to}`).toBe(true);
     }
   });
 

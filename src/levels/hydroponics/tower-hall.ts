@@ -7,7 +7,7 @@ import { at, rod } from '../../render/models';
 import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip, hallIceCluster } from './grow-tower';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
-  BASIN, BASIN_FLOOR, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
+  BASIN, BASIN_FLOOR, BASIN_ICE, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
   DECK, DECK_LIGHTS, EAST_RAMP, EAST_STAIR, GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_PORTAL, GARDEN_Z, GRATES, HALL, HALL_CARD, HALL_CARD_POS, HALL_FLOOR, WEST_LANDING,
   SECRET, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
@@ -73,6 +73,13 @@ function floorAndBasin(b: LevelBuilder) {
       const at = (t: number): V3 => [a[0] + dx * t - side * dz / run * (width / 2 + 0.03),
         a[1] + (end[1] - a[1]) * t - 0.27, a[2] + dz * t + side * dx / run * (width / 2 + 0.03)];
       beam(b, at(0.06), at(0.985), 0.1, 0.42, SAGE);
+      // The outboard ramps already meet the basin walls. Leave the low approaches and the
+      // side entries at the second visit's ice level clear.
+      if (side === 1 || a === CHANNEL_RAMP[0]) {
+        const edge = (t: number): V3 => [a[0] + dx * t - side * dz / run * (width / 2 - 0.035),
+          THREE.MathUtils.lerp(a[1], end[1], t), a[2] + dz * t + side * dx / run * (width / 2 - 0.035)];
+        guardrail(b, edge((BASIN_ICE + 0.65 - a[1]) / (end[1] - a[1])), edge(1), true);
+      }
     }
   }
 
@@ -86,20 +93,11 @@ function floorAndBasin(b: LevelBuilder) {
   // is closed, with nothing behind it but the void under the channel floor. It tucks under the channel floor's
   // edge and stands 2 cm proud of its face, so no face of the two shares a plane.
   b.box([89.45, BASIN_FLOOR, -119.12], [110.55, CHANNEL_FLOOR - 0.02, -118.98], HULL);
-  for (const [a, end] of [[89.45, 98], [102, 110.55]]) {
-    b.box([a, CHANNEL_FLOOR, -119.12], [end, HALL_FLOOR - 0.4, -119], DARK, false);
-    // Leave the mouth physically open above the channel, and the floor edge readable above the drops.
-  }
   const [x0, x1, x2, x3] = CHANNEL_X;
   b.box([x1, CHANNEL_FLOOR - 0.4, -123], [x2, CHANNEL_FLOOR, -119], FLOOR);
   b.ramp([x1, CHANNEL_FLOOR, CHANNEL_Z], [x0, HALL_FLOOR, CHANNEL_Z], 4, FLOOR, 0.3, false);
   b.ramp([x2, CHANNEL_FLOOR, CHANNEL_Z], [x3, HALL_FLOOR, CHANNEL_Z], 4, FLOOR, 0.3, false);
-  for (const [a, end] of [[x0, 127.4], [130.6, x3]]) b.box([a, CHANNEL_FLOOR - 0.4, -123.18], [end, HALL_FLOOR - 0.395, -123], HULL);
-  for (const [a, end] of [[x0, 89.5], [110.5, x3]]) b.box([a, CHANNEL_FLOOR - 0.4, -119], [end, HALL_FLOOR - 0.395, -118.85], HULL);
   b.box([127.4, CHANNEL_FLOOR - 0.35, -128], [130.6, CHANNEL_FLOOR, -122.98], FLOOR);
-  b.box([127.2, CHANNEL_FLOOR, -128], [127.4, HALL_FLOOR - 0.395, -123.18], HULL);
-  b.box([130.6, CHANNEL_FLOOR, -128], [130.8, HALL_FLOOR - 0.395, -123.18], HULL);
-  b.box([127.4, CHANNEL_FLOOR, -128.2], [130.6, HALL_FLOOR - 0.395, -128], HULL);
   b.data.triggers.push({ id: 'secret_tower-channel', min: [127.4, CHANNEL_FLOOR, -128], max: [130.6, CHANNEL_FLOOR + 2.6, -125], once: true });
   b.data.pickups.push({ kind: 'cells', pos: [SECRET[0], SECRET[1] + 0.28, SECRET[2]], amount: 25 });
   b.data.pickups.push({ kind: `card_${HALL_CARD}`, pos: HALL_CARD_POS });
@@ -108,6 +106,9 @@ function floorAndBasin(b: LevelBuilder) {
       [a, HALL_FLOOR, -119], [end, HALL_FLOOR, -119], false);
     b.physics_box([(a + end) / 2, HALL_FLOOR - 0.085, CHANNEL_Z], [(end - a) / 2, 0.085, 2]);
     b.surface([a, HALL_FLOOR - 0.15, -123], [end, HALL_FLOOR, -119], 'grate');
+    for (const x of [a + 0.045, end - 0.045]) {
+      guardrail(b, [x, HALL_FLOOR, -123], [x, HALL_FLOOR, -119], true);
+    }
   }
   for (const [a, end] of [[71.5, 86.8], [123.18, 137]]) {
     guardrail(b, [a, HALL_FLOOR, CHANNEL_Z + 2.18], [end, HALL_FLOOR, CHANNEL_Z + 2.18], true);
@@ -132,13 +133,16 @@ function deck(b: LevelBuilder) {
   // Both stairs cut diagonally into the deck. Each arrives through a plated landing that leaves its
   // flight open until the last tread, where the player walks straight onto the landing: the west one
   // in the middle of the west run, the east one in the last bay.
-  const westBay = (side: Plan, z: number): [number, number] =>
-    [THREE.MathUtils.lerp(side[1][0], side[2][0], (z - side[1][1]) / (side[2][1] - side[1][1])), z];
-  const [n0, n1, f0, f1] = [westBay(near, WEST_LANDING[0]), westBay(near, WEST_LANDING[1]),
-    westBay(far, WEST_LANDING[0]), westBay(far, WEST_LANDING[1])];
+  const atZ = (a: Plan[number], end: Plan[number], z: number): Plan[number] =>
+    [THREE.MathUtils.lerp(a[0], end[0], (z - a[1]) / (end[1] - a[1])), z];
+  const [n0, n1] = WEST_LANDING.map((z) => atZ(near[1], near[2], z));
+  const [f0, f1] = WEST_LANDING.map((z) => atZ(far[1], far[2], z));
   b.physics.addStaticTrimesh(hallSlab([near[0], near[1], n0, f0, far[1], far[0]], TENDING_DECK, 0.65));
   b.physics.addStaticTrimesh(hallSlab([n1, ...near.slice(2, -1), ...far.slice(2, -1).reverse(), f1], TENDING_DECK, 0.65));
   const deckPoint = ([x, z]: [number, number]): V3 => [x, TENDING_DECK, z];
+  const rail = (a: Plan[number], end: Plan[number]) => guardrail(b, deckPoint(a), deckPoint(end), true);
+  const left = BRIDGE_X - BRIDGE_WIDTH / 2, right = BRIDGE_X + BRIDGE_WIDTH / 2;
+  const y = TENDING_DECK;
   for (let i = 1; i < near.length; i++) {
     const a = deckPoint(near[i - 1]), end = deckPoint(near[i]);
     const c = deckPoint(far[i - 1]), d = deckPoint(far[i]);
@@ -148,13 +152,28 @@ function deck(b: LevelBuilder) {
       stairLanding(b, [n0, n1, f1, f0], WEST_STAIR);
       grateSpan(b, deckPoint(n1), end, deckPoint(f1), d);
     } else grateSpan(b, a, end, c, d);
-    // Pick edges that have no stair, door, bridge or wall junction.
-    if (i === 3 || i === 6) guardrail(b, a, end);
-    if (i === 4 || i === 5 || i === 7) {
-      const left = new THREE.Vector3(...c), right = new THREE.Vector3(...d);
-      const start = i === 5 ? 0.33 : 0.08, stop = i === 4 ? 0.84 : 0.91;
-      guardrail(b, left.clone().lerp(right, start).toArray(), left.lerp(right, stop).toArray());
-    }
+    const last = near.length - 1;
+    if (i === last) {
+      // Extend the east landing to the gable. The two rails turn onto its shoulders at the deck edge.
+      const northZ = HEADER_Z - 2.4, southZ = HEADER_Z + 2.4;
+      const north = atZ(near[i - 1], near[i], northZ), south = atZ(near[i - 1], near[i], southZ);
+      const gableNorth: Plan[number] = [144, northZ], gableSouth: Plan[number] = [144, southZ];
+      b.solid(FLOOR, hallSlab([north, south, gableSouth, gableNorth], y, 0.64));
+      rail(near[i - 1], north); rail(north, gableNorth);
+      rail(gableSouth, south); rail(south, near[i]);
+    } else rail(near[i - 1], near[i]);
+
+    if (i === 2) {
+      rail(far[i - 1], f0);
+      rail(f1, far[i]);
+    } else if (i === 5) {
+      // Match the bridge's full opening, including room to turn onto it from either direction.
+      const [a, end] = [far[i - 1], far[i]];
+      const atX = (x: number): Plan[number] => [x, THREE.MathUtils.lerp(a[1], end[1], (x - a[0]) / (end[0] - a[0]))];
+      rail(a, atX(left));
+      rail(atX(right), end);
+    } else if (i !== last) rail(far[i - 1], far[i]);
+    if (i === last) rail(far[i], near[i]);
   }
   for (const [a, end] of [WEST_STAIR, EAST_STAIR]) {
     b.ramp(a, end, 3.8, null, 0.38, false, false);
@@ -177,23 +196,23 @@ function deck(b: LevelBuilder) {
     for (const side of [-1.94, 1.94]) {
       const sx = dz / run * side, sz = -dx / run * side;
       const start: V3 = [x + sx, y, z + sz], finish: V3 = [end[0] + sx, end[1], end[2] + sz];
-      guardrail(b, start, finish);
+      guardrail(b, start, finish, true);
       beam(b, [start[0], start[1] - 0.27, start[2]], [finish[0], finish[1] - 0.27, finish[2]], 0.16, 0.41, SAGE);
       beam(b, [start[0], start[1] - 0.36, start[2]], [finish[0], finish[1] - 0.36, finish[2]], 0.20, 0.10, STEEL);
     }
   }
 
-  b.box([139.62, TENDING_DECK - 0.64, -112.4], [143.83, TENDING_DECK, -107.6], FLOOR);
-  b.box([65.22, TENDING_DECK - 0.64, -92.1], [69.2, TENDING_DECK, -90.3], FLOOR);
-  const left = BRIDGE_X - BRIDGE_WIDTH / 2, right = BRIDGE_X + BRIDGE_WIDTH / 2;
-  const y = TENDING_DECK;
+  const westJamb: Plan[number] = [64.76, -90.3], eastJamb: Plan[number] = [69.24, -90.3];
+  b.solid(FLOOR, hallSlab([near[0], far[0], eastJamb, westJamb], y, 0.64));
+  rail(near[0], westJamb);
+  rail(far[0], eastJamb);
   b.physics_box([BRIDGE_X, y - 0.33, -112.6], [BRIDGE_WIDTH / 2, 0.33, 21.6]);
   b.surface([left, y - 0.66, -134.2], [right, y, -91], 'grate');
   grateSpan(b, [left, y, -132.6], [left, y, -91.08], [right, y, -132.6], [right, y, -91.08]);
   b.solid(FLOOR, hallSlab([[left, -91.02], [right, -91.02], [105.2, -87.8], [105.2, -82.74],
     [94.8, -82.74], [94.8, -87.8]], TENDING_DECK, 0.65));
   for (const x of [left, right]) {
-    guardrail(b, [x, y, -131.7], [x, y, -91.08], true);
+    guardrail(b, [x, y, -132.54], [x, y, -91.08], true);
     const side = x < BRIDGE_X ? 1 : -1;
     for (const z of BRIDGE_MARKERS) {
       box(b, STEEL, [0.14, 0.22, 0.49], [x + side * 0.018, y + 0.36, z], 0.043);
@@ -202,8 +221,8 @@ function deck(b: LevelBuilder) {
         lamp: x === left || z === BRIDGE_MARKERS[3] ? [AMBER, 13, 7] : undefined });
     }
     const outer = x < BRIDGE_X ? 94.8 : 105.2;
-    guardrail(b, [x, y, -91.08], [outer, y, -87.75]);
-    guardrail(b, [outer, y, -87.75], [outer, y, -83.18]);
+    guardrail(b, [x, y, -91.08], [outer, y, -87.75], true);
+    guardrail(b, [outer, y, -87.75], [outer, y, -83.18], true);
   }
   box(b, FLOOR, [BRIDGE_WIDTH, 0.16, 1.62], [BRIDGE_X, y - 0.082, -133.40]);
   box(b, FLOOR, [BRIDGE_WIDTH, 0.17, 0.24], [BRIDGE_X, y - 0.087, -91.07]);
@@ -224,7 +243,7 @@ function clipSegment(poly: Plan, p: [number, number], q: [number, number]): [num
     const [ax, az] = poly[i], [cx, cz] = poly[(i + 1) % poly.length];
     const nx = -(cz - az) * Math.sign(area), nz = (cx - ax) * Math.sign(area);
     const inside = nx * (p[0] - ax) + nz * (p[1] - az), toward = nx * dx + nz * dz;
-    if (Math.abs(toward) < 1e-9) { if (inside < 0) return null; continue; }
+    if (Math.abs(toward) < 1e-9) { if (inside < -1e-9) return null; continue; }
     const t = -inside / toward;
     if (toward > 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
   }
@@ -249,6 +268,14 @@ function stairLanding(b: LevelBuilder, bay: Plan, [start, end]: [V3, V3]) {
   const below = clip(bay, (p) => -advance(p));
   const notched = [clip(bay, advance), clip(below, (p) => across(p) - 2.03), clip(below, (p) => -across(p) - 2.03)];
   for (const polygon of notched) if (polygon.length >= 3) b.solid(FLOOR, hallSlab(polygon, TENDING_DECK, 0.24));
+  // Guard the hall-facing lip of the landing up to the stair opening.
+  const opening = clip(clip(below, (p) => across(p) + 2.03), (p) => 2.03 - across(p));
+  const [p, q] = [bay[2], bay[3]];
+  const gap = opening.length >= 3 && clipSegment(opening, p, q);
+  const at = (t: number): V3 => [THREE.MathUtils.lerp(p[0], q[0], t), TENDING_DECK, THREE.MathUtils.lerp(p[1], q[1], t)];
+  for (const [from, to] of gap ? [[0, gap[0]], [gap[1], 1]] : [[0, 1]]) {
+    if ((to - from) * Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.15) guardrail(b, at(from), at(to), true);
+  }
   for (const side of [-1, 1]) {
     const point = (along: number): [number, number] =>
       [end[0] + (dx * along + dz * side * 2.03) / run, end[2] + (dz * along - dx * side * 2.03) / run];
@@ -266,8 +293,6 @@ function drumAndExits(b: LevelBuilder) {
   b.doorFrame([143.28, TENDING_DECK, HEADER_Z], 'z', HEADER_PORTAL.w, HEADER_PORTAL.h, COLD, 1.3);
   b.data.doors.push({ id: HEADER_DOOR, pos: [143.28, TENDING_DECK + HEADER_PORTAL.h / 2, HEADER_Z],
     size: [0.3, HEADER_PORTAL.h, HEADER_PORTAL.w], axis: 'z', card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
-  // The finished radial grating stops short of the gable. Its threshold closes that last metre.
-  b.box([141.15, TENDING_DECK - 0.33, HEADER_Z - 1.82], [144, TENDING_DECK - 0.006, HEADER_Z + 1.82], STEEL);
   const [jx, jy, jz] = LANE_HALL_ENTRY, { w, h } = LANE_HALL_PORTAL;
   b.doorFrame(LANE_HALL_ENTRY, 'x', w, h, COLD, 1.3);
   b.data.doors.push({ id: JACKET_HALL_DOOR, pos: [jx, jy + h / 2, jz], size: [w, h, 0.3], axis: 'x', card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
