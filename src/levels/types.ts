@@ -69,6 +69,9 @@ export interface LevelScript {
   /** what a door this script holds shut says to a player at it: a refusal, or null for none (it closed on purpose
    *  behind you, like the Spire Lift's landing door as the lift leaves). Unset: the lockdown's, while one runs */
   doorRefusal?(doorId: string): string | null;
+  /** does something this level draws (fog, smoke) hide `at` from an eye at `eye`, though nothing solid is between?
+   *  The wave watchdog counts a robot there as out of sight */
+  obscures?(eye: THREE.Vector3, at: THREE.Vector3): boolean;
   /** the "what now" line on the pause screen */
   objective?(): string;
   /** music for a zone you just walked into (null: leave the music as it is) */

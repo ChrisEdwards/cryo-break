@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY } from './physics';
+import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY, Q_WORLD } from './physics';
 import { T } from '../tuning';
 import type { Game } from './game';
 import { audio } from '../audio';
@@ -72,6 +72,8 @@ export abstract class Enemy {
   hitFlash = 0; stagger = 0; token = false; firstShot = true; cooldown = rnd(0.6, 1.4);
   /** seconds this enemy has been out of the player's sight while its wave is live (director watchdog) */
   unseen = 0;
+  /** one of the last robots holding its wave open (director watchdog): it stops keeping its distance and comes for you */
+  hunting = false;
   /** seconds with no line of sight from the camera (renderer culling, see Game.cullEnemies) */
   hidden = 0;
   eyeMat = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: PASSIVE.clone(), emissiveIntensity: 6, toneMapped: false });
@@ -289,6 +291,54 @@ export abstract class Enemy {
     return Math.abs(d);
   }
   forward() { return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
+  private detour: { dir: THREE.Vector3; t: number } | null = null;
+  private routeStall = 0; private routeSide = 1; private routeFrom = new THREE.Vector3(); private routeExpect = 0;
+  private pitCheck = 0; private pitAhead = false;
+  /** would a couple of steps along `dir` take it down into a pit (more than a stair's worth) when you aren't down there? */
+  private pit(dir: THREE.Vector3) {
+    const down = _v.set(0, -1, 0), at = this.pos.clone().setY(this.pos.y + this.centerY);
+    const here = this.g.physics.ray(at, down, this.centerY + 3, Q_WORLD, this.collider);
+    if (!here || this.g.player.pos.y < here.point.y - 0.5) return false;
+    const ahead = this.g.physics.ray(at.addScaledVector(dir, 3.5), down, this.centerY + 4, Q_WORLD, this.collider);
+    return !ahead || ahead.point.y < here.point.y - 0.9;
+  }
+  /**
+   * A walker's way round what blocks it (a bridge overhead, a pillar, a crate): `want` is the horizontal direction it
+   * means to go. Making next to no headway on it for half a second, it feels to either side with its own movement
+   * controller (so slopes and steps count as open) and commits to the first opening for a moment, then aims again.
+   * Returns the unit direction to walk this frame.
+   */
+  steerRound(want: THREE.Vector3, speed: number, dt: number): THREE.Vector3 {
+    const moved = Math.hypot(this.pos.x - this.routeFrom.x, this.pos.z - this.routeFrom.z);
+    const expected = this.routeExpect;
+    this.routeFrom.copy(this.pos); this.routeExpect = speed * dt;
+    if (speed < 0.3 || want.lengthSq() < 1e-6) { this.routeStall = 0; return want; }
+    const dir = want.clone().setY(0).normalize();
+    if (this.detour) {
+      this.detour.t -= dt;
+      if (this.detour.t > 0 && moved > expected * 0.3) return this.detour.dir;
+      this.detour = null;
+    }
+    this.routeStall = expected > 0 && moved < expected * 0.3 ? this.routeStall + dt : Math.max(0, this.routeStall - dt * 2);
+    // going after you, it won't walk down into a pit (a sunken floor) unless you're down there too
+    this.pitCheck -= dt;
+    if (this.pitCheck <= 0) { this.pitCheck = 0.2; this.pitAhead = this.pit(dir); }
+    if (this.pitAhead) this.routeStall = Math.max(this.routeStall, 0.45);
+    if (this.routeStall < 0.45) return dir;
+    this.routeStall = 0;
+    const probe = new THREE.Vector3();
+    for (const side of [this.routeSide, -this.routeSide]) for (const deg of [55, 95, 140]) {
+      const a = side * deg * Math.PI / 180;
+      probe.set(dir.x * Math.cos(a) - dir.z * Math.sin(a), 0, dir.x * Math.sin(a) + dir.z * Math.cos(a));
+      const r = this.g.physics.stride(this.g.enemyCC, this.collider, probe.clone().multiplyScalar(0.7).setY(-0.05));
+      if (r.run < 0.45 || this.pit(probe)) continue;
+      this.routeSide = side;
+      this.detour = { dir: probe.clone(), t: rnd(0.9, 1.4) };
+      return this.detour.dir;
+    }
+    this.routeSide = -this.routeSide;
+    return dir;
+  }
   destroy() {
     this.dead = true; this.releaseToken(); this.energy.uEPower.value = 0; this.energy.uEHit.value = 0;
     this.g.physics.owners.delete(this.collider.handle);
@@ -433,8 +483,9 @@ export class Bulwark extends Enemy {
     if (!this.alerted) { this.animLegs(dt, 0); this.move(delta); return; }
     switch (this.mode) {
       case 'walk': {
-        this.faceToward(pl, 2.6, dt);
         const sp = 3.6 * (this.stagger > 0 ? 0.2 : 1);
+        const way = this.steerRound(toP, dist > 2.2 ? sp : 0, dt);
+        this.faceToward(this.pos.clone().add(way), 2.6, dt);
         this.stagger -= dt;
         if (dist > 2.2) delta.addScaledVector(this.forward(), sp * dt);
         this.animLegs(dt, sp);
@@ -617,9 +668,12 @@ export class Strider extends Enemy {
     const lensW = this.lens.getWorldPosition(new THREE.Vector3());
     switch (this.phase) {
       case 'roam': {
-        const want = dist < 10 ? -1 : dist > 22 ? 1 : 0;
-        delta.addScaledVector(toP.normalize(), want * 2.4 * dt);
-        delta.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x), Math.sin(this.g.time.now * 0.4 + this.id) * 1.6 * dt);
+        // A sniper holds its range, but not from a hole: stood well below you (the bottom of a sunken floor, under the
+        // coolant) it has no shot worth keeping, so it climbs out toward you. A straggler holding its wave open comes too.
+        const press = this.hunting || this.g.player.pos.y - this.pos.y > 2.2;
+        const want = press ? (dist > 7 ? 1 : 0) : dist < 10 ? -1 : dist > 22 ? 1 : 0, sp = press ? 3.4 : 2.4;
+        delta.addScaledVector(this.steerRound(toP.normalize().multiplyScalar(want), Math.abs(want) * sp, dt), Math.abs(want) * sp * dt);
+        delta.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x), Math.sin(this.g.time.now * 0.4 + this.id) * (press ? 0.6 : 1.6) * dt);
         if (this.pt > 1.2 && this.canSee() && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
       }

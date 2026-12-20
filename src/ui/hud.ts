@@ -157,7 +157,7 @@ export class Hud {
     const threats = g.enemies.filter((e) => !e.dead && e.alerted && !e.hold && !e.suspended && !e.stowed && !e.egress && e.chest.distanceTo(eye) < 38 && !this.tracked.includes(e))
       .sort((a, b) => a.chest.distanceToSquared(eye) - b.chest.distanceToSquared(eye)).slice(0, 8);
     const list = [...this.tracked.filter((e) => e && !e.dead), ...threats];
-    while (this.markerEls.length < list.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
+    while (this.markerEls.length < list.length) { const d = document.createElement('div'); d.className = 'mk'; d.innerHTML = '<i></i><b></b>'; this.el.markers.appendChild(d); this.markerEls.push(d); }
     const W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
     this.markerEls.forEach((el, i) => {
       const e = list[i];
@@ -175,6 +175,13 @@ export class Hud {
       if (off) { const k = 1 / Math.max(Math.abs(dx) / mx, Math.abs(dy) / my, 1e-3); dx *= k; dy *= k; if (behind && Math.hypot(dx, dy) < 1) dy = my; }
       const dist = e.chest.distanceTo(eye), hot = e.token || dist < 7;
       el.classList.toggle('off', off); el.classList.toggle('hot', !straggler && hot); el.classList.toggle('far', !straggler && !hot && dist > 20);
+      // a straggler holding the room shut says how far, and whether it's above or below you (down a well, up a catwalk)
+      el.classList.toggle('str', straggler);
+      if (straggler) {
+        const rise = e.chest.y - eye.y, tag = `${Math.round(dist)}M${rise < -1.5 ? ' ▼' : rise > 2.5 ? ' ▲' : ''}`;
+        const b = el.lastElementChild as HTMLElement;
+        if (b.textContent !== tag) b.textContent = tag;
+      }
       el.style.setProperty('--ms', String(straggler ? 1 : 0.8 + 0.7 * Math.max(0, 1 - dist / 25)));
       el.style.transform = `translate(${cx + dx}px, ${cy + dy}px)` + (off ? ` rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)` : '') + ' scale(var(--ms))';
     });

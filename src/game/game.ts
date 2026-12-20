@@ -1397,8 +1397,10 @@ export class Game {
       if (!check || this.player.dead) continue;
       const stragglers = w.alive.size <= 2;
       for (const e of w.alive) {
+        e.hunting = stragglers;
         const lost = !Number.isFinite(e.pos.x + e.pos.y + e.pos.z) || e.pos.y < -20;
-        const seen = !lost && e.pos.distanceTo(this.player.pos) < 45 && this.physics.los(e.chest, eye);
+        // seen means you could actually see it: nothing solid between, and no fog or smoke the level knows about over it
+        const seen = !lost && e.pos.distanceTo(this.player.pos) < 45 && this.physics.los(e.chest, eye) && !this.script.obscures?.(eye, e.chest);
         e.unseen = seen ? 0 : e.unseen + 0.25;
         if (lost || e.unseen > (stragglers ? 5 : 9)) {
           const spot = this.recoverySpot(w, e, 6);
@@ -1416,7 +1418,13 @@ export class Game {
     if (squad.length) { active = true; remaining += squad.length; live.push(...squad); }
     const staged = this.script.roster?.();
     if (staged) { active = true; remaining += staged.length; live.push(...staged); }
-    this.hud.hostiles(active ? remaining : -1, remaining > 0 && remaining <= 3 ? live : []);
+    const marked = remaining > 0 && remaining <= 3 ? live : [];
+    this.hud.hostiles(active ? remaining : -1, marked);
+    // the first time the HUD marks the last few, SPARK says so: the room is still shut because of them, and they're findable
+    if (marked.length && !this.flags.has('told_stragglers') && !this.player.dead) {
+      this.flags.add('told_stragglers');
+      this.say('spark', "Stragglers. I've marked them.", { priority: 'chatter', after: 1.2, maxWait: 6, valid: () => marked.some((e) => !e.dead) });
+    }
   }
   /** a spawn point from this robot's own wave (known-valid, inside the arena), preferring ones the player can see at fighting range */
   recoverySpot(w: WaveRun, e: Enemy, minDist: number): THREE.Vector3 | null {
