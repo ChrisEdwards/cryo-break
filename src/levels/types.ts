@@ -66,6 +66,9 @@ export interface LevelScript {
   onEmit?(id: string): boolean | void;
   /** extra rule for a door on top of cards and lockedUntil: return false to keep it shut */
   doorAllowed?(doorId: string): boolean;
+  /** what a door this script holds shut says to a player at it: a refusal, or null for none (it closed on purpose
+   *  behind you, like the Spire Lift's landing door as the lift leaves). Unset: the lockdown's, while one runs */
+  doorRefusal?(doorId: string): string | null;
   /** the "what now" line on the pause screen */
   objective?(): string;
   /** music for a zone you just walked into (null: leave the music as it is) */

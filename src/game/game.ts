@@ -365,6 +365,15 @@ export class Game {
     if (this.script.doorAllowed && !this.script.doorAllowed(d.def.id)) return false;
     return true;
   }
+  /** why a door won't open, named by whatever is actually holding it (null: it says nothing, it's shut on purpose) */
+  doorRefusal(d: Door): string | null {
+    const { id, card, lockedUntil } = d.def;
+    if (card && !this.cards.has(card)) return `${KEYS[card].name} KEYCARD REQUIRED`;
+    if (this.sealed.has(id)) return 'SEALED — EMERGENCY BULKHEAD';
+    if (lockedUntil && !this.flags.has(lockedUntil)) return this.flags.has('lockdown_active') ? 'SEALED — LOCKDOWN IN PROGRESS' : 'SEALED — CLEAR THE AREA FIRST';
+    if (this.script.doorRefusal) return this.script.doorRefusal(id);
+    return this.flags.has('lockdown_active') ? 'SEALED — LOCKDOWN IN PROGRESS' : null;
+  }
   addFract(def: LevelData['fracts'][0]) {
     const min = v3(def.min), max = v3(def.max), s = max.clone().sub(min), c = min.clone().add(max).multiplyScalar(0.5);
     if (def.kind === 'stack') ensureMaterials(this.mats, ['castIron3']);
@@ -1071,11 +1080,11 @@ export class Game {
       else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * (d.def.hatch ? 1 / d.def.hatch.seconds : 2.6));
       if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
       if (near && !allowed && this.time.now - d.warned > 2.5) {
-        d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });
-        if (d.def.card && !this.cards.has(d.def.card)) this.hud.lockMsg(`${KEYS[d.def.card].name} KEYCARD REQUIRED`, d.def.card);
-        else if (this.sealed.has(d.def.id)) this.hud.lockMsg('SEALED — EMERGENCY BULKHEAD');
-        else if (this.flags.has('lockdown_active')) this.hud.lockMsg('SEALED — LOCKDOWN IN PROGRESS');
-        else if (d.def.lockedUntil) this.hud.lockMsg('SEALED — CLEAR THE AREA FIRST');
+        const why = this.doorRefusal(d);
+        if (why !== null) {
+          d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });
+          this.hud.lockMsg(why, d.def.card && !this.cards.has(d.def.card) ? d.def.card : undefined);
+        }
       }
       d.denied = Math.max(0, d.denied - dt);
       const red = !allowed || (d.def.openOn !== undefined && !requested), blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;

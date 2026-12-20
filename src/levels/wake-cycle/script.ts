@@ -193,6 +193,11 @@ export class WakeCycle implements LevelScript {
     if (this.lift.active && id === 'dCG') return false;
     return true;
   }
+  /** the landing door shuts behind the departing lift on purpose: the car's own gate, klaxon and screen say so */
+  doorRefusal(id: string) {
+    if (this.lift.active && id === 'dCG') return null;
+    return this.g.flags.has('lockdown_active') ? 'SEALED — LOCKDOWN IN PROGRESS' : null;
+  }
 
   objective(): string {
     const g = this.g;
