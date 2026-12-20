@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { pressureArm, suitMaterials } from '../src/render/pressure-suit';
-import { ClimbHands, solveArm } from '../src/render/climb-hands';
+import { ClimbHands, solveArm, valveStroke } from '../src/render/climb-hands';
 import { T } from '../src/tuning';
 import { Player } from '../src/game/player';
 import type { Game } from '../src/game/game';
@@ -59,5 +59,32 @@ it('preserves both bone lengths, grip position and wrist limits through a full t
       .applyQuaternion(orientation).add(wrist);
     expect(contact.distanceTo(socket)).toBeLessThan(1e-6);
     expect(contact.angleTo(ray)).toBeLessThan(1e-6);
+  }
+});
+
+it('pulls clockwise over the outside of the upper rim with one planted glove at all times', () => {
+  for (let i = 0; i < T.suit.wheelPulls * 12; i++) {
+    const progress = i / (T.suit.wheelPulls * 12);
+    const pair = [-1, 1].map(side => valveStroke(progress, side));
+    expect(Math.min(...pair.map(p => p.release))).toBe(0);
+    expect(pair[0].offset.x).toBeLessThan(-0.07);
+    expect(pair[1].offset.x).toBeGreaterThan(0.07);
+    for (const [index, { offset, rotation, release }] of pair.entries()) {
+      const radius = Math.hypot(offset.x, offset.y);
+      expect(offset.y).toBeGreaterThan(0);
+      const back = new THREE.Vector3(0, 0, 1).applyQuaternion(rotation);
+      expect(back.dot(offset) / radius).toBeGreaterThan(0.65);
+      if (release > 0) {
+        expect(radius).toBeGreaterThan(0.176);
+        expect(offset.z).toBeGreaterThan(0);
+      } else {
+        expect(radius).toBeCloseTo(0.176);
+        const next = valveStroke(progress + 0.0001, index ? 1 : -1);
+        if (!next.release) {
+          const turned = offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), -4 * Math.PI * 0.0001);
+          expect(turned.distanceTo(next.offset)).toBeLessThan(1e-6);
+        }
+      }
+    }
   }
 });

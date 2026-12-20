@@ -25,7 +25,7 @@ function fit(segment: THREE.Group, start: THREE.Vector3, end: THREE.Vector3, wid
 // Solve from the palm socket, not the cuff. The offset from the elbow to
 // the cylinder centre includes the bent wrist and the thickness of the grip.
 export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Quaternion,
-  radius: number, release: number) {
+  radius: number, release: number, overhand = false) {
   const shoulder = new V(side * suit.shoulderWidth, -0.22, 0.14);
   const bend = suit.wristLimit * (0.68 - 0.55 * release);
   const along = suit.foreLength * Math.cos(bend) + 0.082 * suit.gloveScale;
@@ -43,7 +43,7 @@ export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Q
   const d = axis.length();
   axis.normalize();
   const run = (d * d + suit.upperLength ** 2 - reach ** 2) / (2 * d);
-  const pole = new V(side * 0.65, -1, -0.12);
+  const pole = overhand ? new V(side * 0.45, -1, 0) : new V(side * 0.65, -1, -0.12);
   pole.addScaledVector(axis, -pole.dot(axis)).normalize();
   const elbow = shoulder.clone().addScaledVector(axis, run)
     .addScaledVector(pole, Math.sqrt(Math.max(0, suit.upperLength ** 2 - run ** 2)));
@@ -55,6 +55,21 @@ export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Q
   const wrist = elbow.clone().add(new V(0, Math.cos(bend), -Math.sin(bend))
     .applyQuaternion(orientation).multiplyScalar(suit.foreLength));
   return { shoulder, elbow, wrist, orientation };
+}
+
+/** Both hands grip the upper rim from outside. The returning glove
+ * lifts away from the rim while the other follows its rotation. */
+export function valveStroke(progress: number, side: number) {
+  const cycle = (progress * suit.wheelPulls + (side < 0 ? 1 : 0)) % 2;
+  const t = cycle <= 1 ? cycle : 1 - THREE.MathUtils.smoothstep(cycle, 1, 2);
+  const release = cycle <= 1 ? 0 : Math.sin((cycle - 1) * Math.PI) ** 2;
+  const angle = (0.5 - t) * (4 * Math.PI / suit.wheelPulls) - side * suit.wheelGripAngle;
+  const rotation = new THREE.Quaternion().setFromAxisAngle(Z, angle);
+  const offset = new V(0, 0.176 + release * suit.wheelLift, release * suit.wheelRetreat).applyQuaternion(rotation);
+  // The back of the glove faces out, fingers hooked over the rim toward
+  // the wall. Let the elbow absorb part of the roll at the end of the pull.
+  rotation.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, angle * 0.48, 'ZXY'));
+  return { offset, rotation, release };
 }
 
 /** Plant each glove on a physical rung for half the cycle. Reversing the climb reverses the same pose. */
@@ -127,14 +142,10 @@ export class ClimbHands {
           frame.copy(control.rotation);
           if (wheel) {
             radius = 0.021;
-            const cycle = (control.progress * T.climb.valveStrokes + (side < 0 ? 1 : 0)) % 2;
-            const t = cycle <= 1 ? cycle : 1 - THREE.MathUtils.smoothstep(cycle, 1, 2);
-            release = cycle <= 1 ? 0 : Math.sin((cycle - 1) * Math.PI);
-            // Pull around the upper quadrants, leaving room for both
-            // fists at the low handover and the hub clear between them.
-            const angle = (side * (1 + suit.wheelBias) + 0.5 - t) * Math.PI / 2;
-            frame.multiply(new THREE.Quaternion().setFromAxisAngle(Z, angle));
-            this.grip.add(new V(0, -0.176 - release * 0.046, release * 0.095).applyQuaternion(frame));
+            const stroke = valveStroke(control.progress, side);
+            release = stroke.release;
+            this.grip.add(stroke.offset.applyQuaternion(frame));
+            frame.multiply(stroke.rotation);
           } else if (control.kind === 'crank') {
             frame.multiply(new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2));
           }
@@ -144,7 +155,7 @@ export class ClimbHands {
         weight *= THREE.MathUtils.smoothstep(distance, 0.08, 0.26);
         root.visible = weight > 0.035;
         if (!root.visible) continue;
-        const depth = THREE.MathUtils.clamp(distance, suit.nearDepth, suit.farDepth);
+        const depth = THREE.MathUtils.clamp(distance, suit.nearDepth, wheel ? suit.wheelDepth : suit.farDepth);
         const projection = vmFovScale * depth / Math.max(distance, 0.08);
         this.view.set(this.view.x * projection, this.view.y * projection, -depth);
         frame.premultiply(this.inverse);
@@ -153,10 +164,10 @@ export class ClimbHands {
         release = 0.85;
         frame.setFromEuler(new THREE.Euler(-0.98, 0, side * 0.18));
       }
-      const close = weight * (1 - release);
+      const close = weight * (1 - release * (wheel ? 0.52 : 1));
       curl(close, radius);
       this.view.y -= (1 - weight) * 0.62;
-      const { shoulder, elbow, wrist, orientation } = solveArm(side, this.view, frame, radius, release);
+      const { shoulder, elbow, wrist, orientation } = solveArm(side, this.view, frame, radius, release, wheel);
       hand.scale.setScalar(suit.gloveScale);
       hand.quaternion.copy(orientation);
       hand.position.copy(wrist).add(new V(0, 0.034 * suit.gloveScale, 0).applyQuaternion(orientation));

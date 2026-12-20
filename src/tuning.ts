@@ -39,7 +39,11 @@ export const T = {
     stepSpeed: 4.6,
     stepEase: 26,
     leftReach: -0.28, // metres left of centre at the start of a lever pull
-    wheelBias: 0.24, // fraction of a quarter turn above the horizontal
+    wheelDepth: 0.56, // leave space between the gloves at the top handover
+    wheelLift: 0.057, // clear the rim on the return stroke
+    wheelRetreat: 0.065,
+    wheelGripAngle: 0.99, // radians from twelve o'clock, one sector per hand
+    wheelPulls: 12, // six 60 degree pulls per revolution
     maxStepDown: 0.23,
   },
   climb: {
@@ -66,7 +70,7 @@ export const T = {
     workRange: 2.25,
     workAimDot: 0.935,
     workReturn: 2.5, // fraction of full travel returned per second
-    valveStrokes: 8, // four hand-over-hand pulls per revolution
+    valveStrokes: 8, // four mechanical sound accents per revolution
   },
   quarantine: {
     leverInteraction: { range: 3.4, aimDot: 0.70 }, // wide enough to catch the lever while facing the gate
