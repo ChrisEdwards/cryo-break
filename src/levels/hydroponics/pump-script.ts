@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
@@ -7,7 +7,7 @@ import { T } from '../../tuning';
 import { groundNavigation } from './ground-navigation';
 import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_OPEN, LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_FLOOR, PUMP_HALL,
-  PUMP_ICE, RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, WEST_SHELF_RAMP,
+  PUMP_ICE, RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import type { gardenBriefing } from './ring-dialogue';
 import { PUMP_FIGHT_CLEAR, ringValves, SUPPLY_SHUT } from './ring-valves';
@@ -46,6 +46,9 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
   const navigate = groundNavigation(g.physics, PUMP_ROUTES);
   const roster: { unit: Crawler; recover: () => void }[] = [];
   const ice = g.fracts.find(({ def }) => def.id === PUMP_ICE)!;
+  const supply = new Vector3(...VALVE).add(new Vector3(0.35, -0.9, -0.58));
+  const water = { rush: T.pumpHall.supplyFlow, hiss: 0 };
+  g.level.sounds.push({ kind: 'pipe_water', pos: supply.toArray(), water });
   let entered = false, inRoom = false, rimReleased = false, breaking = false, pipesReleased = 0;
 
   function crawler(point: Vector3, home: Vector3, exit?: Vector3) {
@@ -86,6 +89,11 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
 
   return {
     update() {
+      const shut = g.flags.has(SUPPLY_SHUT) ? 1 : g.handGear.turned(SUPPLY_SHUT);
+      const { supplyFlow, supplyHissStart, supplyHissPeak } = T.pumpHall;
+      water.rush = supplyFlow * (1 - MathUtils.smoothstep(shut, 0, 1));
+      water.hiss = MathUtils.smoothstep(shut, supplyHissStart, supplyHissPeak)
+        * (1 - MathUtils.smoothstep(shut, supplyHissPeak, 1));
       const p = g.player.pos;
       const next = g.zone?.id === PUMP_HALL;
       if (next && !inRoom) {
@@ -111,6 +119,7 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
     onEmit(id: string) {
       if (id !== SUPPLY_SHUT) return;
       if (g.zone?.id !== PUMP_HALL) return false;
+      audio.play('pipe_shut', { pos: supply });
       g.after(T.pumpHall.pipeWarning, () => {
         const lip = new Vector3(...PIPE_MOUTHS[0].lip);
         audio.play('hull_groan', { pos: lip, volume: 0.92, pitch: 0.9 });

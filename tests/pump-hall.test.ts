@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import type { EmitterDef } from '../src/audio/emitters';
 import type { Game } from '../src/game/game';
 import { GALLERY_ENTRY, LOWER_CHECKPOINT, PIPE_MOUTHS, PUMP_HALL, PUMP_ICE, RIM_CRAWLERS, UPPER_CHECKPOINT } from '../src/levels/hydroponics/pump-layout';
 import { pumpHallBeats } from '../src/levels/hydroponics/pump-script';
@@ -12,6 +13,7 @@ function encounter() {
   const checkpoint = { pos: player.pos.clone(), yaw: Math.PI };
   const dialogue = { atGarden: vi.fn(), atExit: vi.fn(), pumpEntry: vi.fn(), pumpRattle: vi.fn() };
   const timers: { delay: number; run: () => void }[] = [];
+  const sounds: EmitterDef[] = [];
   const robots: { dead: boolean; hold: boolean; pos: Vector3; alert: () => void; warp: (pos: Vector3) => void }[] = [];
   const spawnEnemy = vi.fn((_kind: string, pos: Vector3) => {
     const unit = { dead: false, hold: false, pos: pos.clone(), alert: vi.fn(), warp(to: Vector3) { unit.pos.copy(to); } };
@@ -20,6 +22,7 @@ function encounter() {
   });
   const g = {
     flags, player, checkpoint, spawnEnemy, zone: { id: 'header-stair' }, fracts: [ice], physics: {},
+    level: { sounds }, handGear: { turned: vi.fn(() => 0) },
     after: (delay: number, run: () => void) => timers.push({ delay, run }),
     hitFract: () => { ice.broken = true; },
     emit: (id: string) => {
@@ -56,6 +59,16 @@ describe('Pump Hall progression', () => {
     if (drainFirst) g.emit(DRAIN_OPEN);
     g.zone.id = PUMP_HALL;
     pump.update();
+    const water = g.level.sounds[0].water!;
+    const supplyFlow = water.rush;
+    expect(supplyFlow).toBeGreaterThan(0);
+    g.handGear.turned.mockReturnValue(0.9);
+    pump.update();
+    expect(water.rush).toBeLessThan(supplyFlow);
+    expect(water.hiss).toBeGreaterThan(0.85);
+    g.handGear.turned.mockReturnValue(0);
+    pump.update();
+    expect(water).toEqual({ rush: supplyFlow, hiss: 0 });
 
     expect(pump.fractAllowed(PUMP_ICE)).toBe(false);
     g.emit(SUPPLY_SHUT);
@@ -64,6 +77,8 @@ describe('Pump Hall progression', () => {
     expect(ice.broken).toBe(false);
     pump.onRespawn();
     g.emit(SUPPLY_SHUT);
+    pump.update();
+    expect(water).toEqual({ rush: 0, hiss: 0 });
     expect(timers).toHaveLength(1 + PIPE_MOUTHS.length);
 
     const [warning, first, second, third] = timers.sort((a, b) => a.delay - b.delay);

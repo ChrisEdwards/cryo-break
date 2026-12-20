@@ -1148,6 +1148,40 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.083, 0.19, 2170);
     },
   },
+  valve_turn: {
+    gain: 0.88,
+    run: (v) => {
+      // The stem takes the load, scrapes through the packing, then the spoke is caught again.
+      thump(v, 0, 143, 88, 0.071, 0.24, 0.14);
+      const scrape = rand(720, 910);
+      v.noise({ t: 0.008, dur: 0.154, a: 0.048, rel: 0.064, g: 0.6, wet: 0.11,
+        filter: [bp([scrape, scrape * 0.72], 1.45), lp(2650)] });
+      v.tone({ t: 0.022, f: [scrape * 0.56, scrape * 0.44], dur: 0.125, a: 0.026, g: 0.05,
+        type: 'triangle', vib: { rate: 27, depth: 0.028 }, wet: 0.12 });
+      click(v, 0.009, 0.34, 1320);
+      click(v, 0.112, 0.19, 2420);
+      ring(v, 0.11, rand(575, 680), 0.087, 0.14, 0.2);
+    },
+  },
+  valve_stop: {
+    gain: 0.83,
+    run: (v) => {
+      thump(v, 0, 180, 114, 0.083, 0.42, 0.2);
+      click(v, 0.003, 0.59, 2030);
+      ring(v, 0.008, 486, 0.17, 0.24, 0.25);
+      ring(v, 0.01, 1070, 0.08, 0.12, 0.19);
+    },
+  },
+  pipe_shut: {
+    gain: 0.98,
+    run: (v) => {
+      // A pressure knock through the supply header as the moving water hits the closed gate.
+      thump(v, 0, 93, 46, 0.22, 0.54, 0.3);
+      v.noise({ dur: 0.28, a: 0.009, g: 0.62, kind: 'brown', filter: bp([185, 85], 1.1), wet: 0.26 });
+      ring(v, 0.017, 218, 0.23, 0.22, 0.35);
+      thump(v, 0.103, 72, 48, 0.13, 0.16, 0.3);
+    },
+  },
 
   // ---------------------------------------------------------------- surface-aware footsteps
   // heel + toe layers; the surface decides the character. All slightly randomised so no two steps match.

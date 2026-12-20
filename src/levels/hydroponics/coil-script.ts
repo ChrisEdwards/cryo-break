@@ -1,5 +1,5 @@
-import { Vector3 } from 'three';
-import { audio } from '../../audio';
+import { MathUtils, Vector3 } from 'three';
+import type { EmitterDef } from '../../audio/emitters';
 import type { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
 import { T } from '../../tuning';
@@ -23,10 +23,12 @@ export function coilBeats(g: Game) {
   }));
   const low = new Vector3(...COIL_LOW_CHECKPOINT), high = new Vector3(...COIL_HIGH_CHECKPOINT);
   const recovery = [SOUTH_FLIGHT.low, WEST_FLIGHT.high, WEST_FLIGHT.low].map((point) => new Vector3(...point));
-  const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -0.47, 0.64));
-  const runoff = { kind: 'trickle' as const, pos: drain.toArray() };
+  const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -1.8, 1.14));
+  const water = { rush: 0, hiss: 0 };
+  const drainSound: EmitterDef = { kind: 'pipe_water', pos: drain.toArray(), water };
+  g.level.sounds.push(drainSound);
   let inside = false, approachAt: number | undefined, releasedAt: number | undefined;
-  let pitWakeAt: number | undefined, waterSettlesAt = 0;
+  let pitWakeAt: number | undefined, drainOpenedAt: number | undefined;
   const crawlers = RACKS.map(({ hanger: [x, z], bottom }) => {
     const unit = g.spawnEnemy('crawler', new Vector3(x, bottom - 0.9, z), false, undefined, false) as Crawler;
     unit.suspended = true;
@@ -60,6 +62,16 @@ export function coilBeats(g: Game) {
 
   return {
     update() {
+      const { drainCrack, drainSurge, drainSettle, drainRunoff } = T.coilVault;
+      if (drainOpenedAt === undefined) {
+        const opened = g.flags.has(DRAIN_OPEN) ? 0 : MathUtils.smoothstep(g.handGear.turned(DRAIN_OPEN), drainCrack, 1);
+        water.rush = opened;
+        water.hiss = 0.92 * opened * (1 - opened);
+      } else {
+        const settled = MathUtils.smoothstep(g.time.now - drainOpenedAt, drainSurge, drainSettle);
+        water.rush = MathUtils.lerp(1, drainRunoff, settled);
+        water.hiss = 0;
+      }
       if (g.player.dead) return;
       const p = g.player.pos;
       const here = g.zone?.id === COIL_VAULT;
@@ -113,14 +125,13 @@ export function coilBeats(g: Game) {
       }
     },
     onEmit(id: string) {
-      if (id === TOWER_RETURN_CLEAR && g.level.sounds.includes(runoff)) g.level.sounds.splice(g.level.sounds.indexOf(runoff), 1);
+      if (id === TOWER_RETURN_CLEAR) {
+        const index = g.level.sounds.indexOf(drainSound);
+        if (index >= 0) g.level.sounds.splice(index, 1);
+      }
       if (id !== DRAIN_OPEN) return;
       if (g.zone?.id !== COIL_VAULT) return false;
-      waterSettlesAt = g.time.now + T.coilVault.drainLead;
-      g.after(T.coilVault.drainOnset, () => {
-        audio.play('drip', { pos: drain, pitch: 0.79, volume: 1 });
-        if (!g.flags.has(TOWER_RETURN_CLEAR)) g.level.sounds.push(runoff);
-      });
+      drainOpenedAt = g.time.now;
     },
     onRespawn() {
       approachAt = undefined;
@@ -129,7 +140,7 @@ export function coilBeats(g: Game) {
         if (!unit.dead && !unit.suspended && unit.pos.distanceTo(g.player.pos) < T.coilVault.recoveryRadius) unit.warp(recovery[i]);
       }
     },
-    quiet() { return !fighting() && g.time.now >= waterSettlesAt; },
+    quiet() { return !fighting() && (drainOpenedAt === undefined || g.time.now >= drainOpenedAt + T.coilVault.drainSettle); },
     objective() {
       const { drainOpen, bothTurned } = ringValves(g.flags);
       if (!g.flags.has(COIL_FIGHT_CLEAR)) return drainOpen ? 'Clear the crawlers in the Coil Vault.' : 'Get to the drain valve on the middle landing.';

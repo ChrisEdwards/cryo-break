@@ -119,7 +119,9 @@ export class HandGear {
     this.focused = allowed ? this.target(p.eye(), p.forward()) : null;
     const active = held && this.focused !== this.rejected ? this.focused : null;
     this.engaged = active !== null;
-    if (active && active !== this.last) audio.play('gear_ratchet', { pos: active.grip, volume: 0.68 });
+    if (active && active !== this.last) {
+      audio.play(active.def.kind === 'valve' ? 'valve_turn' : 'gear_ratchet', { pos: active.grip, volume: 0.68 });
+    }
     this.last = active;
 
     for (const gear of this.gears) {
@@ -131,13 +133,18 @@ export class HandGear {
         gear.progress = Math.max(before, Math.min(1, this.limits.get(def.signal) ?? 1, before + dt / (def.seconds ?? seconds[def.kind])));
         if (gear.progress === 1) {
           g.emit(def.signal);
-          if (g.flags.has(def.signal)) audio.play('gear_latch', { pos: gear.grip });
+          if (g.flags.has(def.signal)) audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });
           else {
             this.rejected = gear;
             gear.progress = 0;
             audio.play('door_locked', { pos: gear.grip, volume: 0.55 });
           }
-        } else if (def.kind !== 'lever' && Math.floor(before * 6) !== Math.floor(gear.progress * 6)) {
+        } else if (def.kind === 'valve') {
+          const strokes = T.climb.valveStrokes;
+          if (Math.floor(before * strokes) !== Math.floor(gear.progress * strokes)) {
+            audio.play('valve_turn', { pos: gear.grip, volume: 0.83, pitch: 1.06 - gear.progress * 0.24 });
+          }
+        } else if (def.kind === 'crank' && Math.floor(before * 6) !== Math.floor(gear.progress * 6)) {
           audio.play('gear_ratchet', { pos: gear.grip, volume: 0.42, pitch: 1.06 });
         }
       } else if (!def.ratchet) gear.progress = Math.max(0, gear.progress - dt * T.climb.workReturn);

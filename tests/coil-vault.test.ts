@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import type { EmitterDef } from '../src/audio/emitters';
 import { Dialogue } from '../src/game/dialogue';
 import type { Game } from '../src/game/game';
 import { COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_VAULT, RACKS } from '../src/levels/hydroponics/coil-layout';
@@ -7,22 +8,25 @@ import { coilBeats } from '../src/levels/hydroponics/coil-script';
 import { COIL_OPEN, GALLERY } from '../src/levels/hydroponics/gallery-layout';
 import { valveAnnouncements } from '../src/levels/hydroponics/ring-dialogue';
 import { DRAIN_OPEN, PUMP_FIGHT_CLEAR, ringValves, SUPPLY_SHUT } from '../src/levels/hydroponics/ring-valves';
+import { TOWER_RETURN_CLEAR } from '../src/levels/hydroponics/tower-layout';
 import { T } from '../src/tuning';
 
 describe('Coil Vault progression', () => {
   it('keeps the open drain, runoff, high arrival checkpoint and actual fight clearance across respawns', () => {
     const flags = new Set<string>();
     const pos = new Vector3(...COIL_HIGH_CHECKPOINT);
+    const sounds: EmitterDef[] = [];
     const g = {
       flags, time: { now: 0 }, zone: { id: GALLERY }, player: { pos, dead: false },
-      checkpoint: { pos: new Vector3(), yaw: 0 }, physics: {}, level: { sounds: [] },
+      checkpoint: { pos: new Vector3(), yaw: 0 }, physics: {}, level: { sounds },
+      handGear: { turned: vi.fn(() => 0) },
       spawnEnemy: vi.fn((_kind: string, at: Vector3) => ({
         pos: at.clone(), dead: false, suspended: false, hold: false, teachCryo: true, warp: vi.fn(),
       })),
-      after: vi.fn(), say: vi.fn(), emit(id: string) {
+      say: vi.fn(), emit(id: string) {
         if (flags.has(id)) return;
         flags.add(id);
-        if (id === DRAIN_OPEN && coil.onEmit(id) === false) flags.delete(id);
+        if (id !== COIL_OPEN && coil.onEmit(id) === false) flags.delete(id);
       },
     };
     const coil = coilBeats(g as unknown as Game);
@@ -35,27 +39,37 @@ describe('Coil Vault progression', () => {
 
     g.zone.id = COIL_VAULT;
     coil.update();
+    const water = sounds[0].water!;
+    expect(water).toEqual({ rush: 0, hiss: 0 });
     expect(g.checkpoint.pos.toArray()).toEqual(COIL_HIGH_CHECKPOINT);
+    g.handGear.turned.mockReturnValue(0.5);
+    coil.update();
+    expect(water.rush).toBeGreaterThan(0);
+    expect(water.rush).toBeLessThan(1);
     g.emit(DRAIN_OPEN);
-    g.emit(DRAIN_OPEN);
+    g.time.now += T.coilVault.drainSurge / 2;
+    g.emit(DRAIN_OPEN); // another interaction must not restart the surge
     expect(ringValves(flags).drainOpen).toBe(true);
-    expect(g.after).toHaveBeenCalledOnce();
     expect(coil.quiet()).toBe(false);
     coil.onRespawn();
-    g.after.mock.calls[0][1]();
-    expect(g.level.sounds).toEqual([expect.objectContaining({ kind: 'trickle' })]);
+    coil.update();
+    expect(sounds).toHaveLength(1);
+    expect(water).toEqual({ rush: 1, hiss: 0 });
 
     for (const robot of roster.slice(0, -1)) robot.dead = true;
     coil.update();
     expect(flags.has(COIL_FIGHT_CLEAR)).toBe(false);
     roster[roster.length - 1].dead = true;
-    g.time.now += T.coilVault.drainLead;
+    g.time.now = T.coilVault.drainSettle;
     coil.update();
     coil.onRespawn();
     expect(flags.has(COIL_FIGHT_CLEAR)).toBe(true);
     expect(coil.quiet()).toBe(true);
     expect(g.level.sounds).toHaveLength(1);
+    expect(water).toEqual({ rush: T.coilVault.drainRunoff, hiss: 0 });
     expect(g.checkpoint.pos.toArray()).toEqual(COIL_HIGH_CHECKPOINT);
+    g.emit(TOWER_RETURN_CLEAR);
+    expect(sounds).toHaveLength(0);
   });
 });
 

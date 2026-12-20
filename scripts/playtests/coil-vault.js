@@ -142,7 +142,8 @@ for (const fromHigh of [false, true]) {
   p.step(1.35);
   check(!game.flags.has(COIL_FIGHT_CLEAR) && !log.includes(lines.both) && !log.includes(lines.supplyNext),
     'SPARK advanced the objective over the fight');
-  const water = () => game.level.sounds.filter(({ kind, pos }) => kind === 'trickle' && Math.abs(pos[0] - DRAIN_WHEEL[0]) < 0.01);
+  const water = () => game.level.sounds.filter(({ kind, pos, water }) =>
+    kind === 'pipe_water' && Math.abs(pos[0] - DRAIN_WHEEL[0]) < 0.01 && water.rush > 0);
   check(water().length === 1, 'The valve did not start a single positional runoff emitter');
 
   p.step(1 / 60, { keys: ['Digit2'] });
@@ -158,8 +159,9 @@ for (const fromHigh of [false, true]) {
     shootVisible(7);
   }
   check(live().length === 0, `Could not finish the vault fight: ${positions()}`);
-  p.step(4);
   const expected = (fromHigh ? [lines.entry, lines.supplyNext] : [lines.drainNext, lines.entry, lines.both]);
+  // Let SPARK finish the route hint before testing that a death won't repeat a heard line.
+  for (let i = 0; i < 48 && (log.length < expected.length || game.dialogue.current?.text === expected.at(-1)); i++) p.step(0.25);
   check(JSON.stringify(log) === JSON.stringify(expected), `Valve lines had the wrong timing or order: ${JSON.stringify(log)}`);
 
   game.playerDied();

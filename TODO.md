@@ -47,10 +47,10 @@
 - [ ] {taste=HIGH} DISCUSS: The lines teaching you to shoot the cold cannister then kill the enemy in the nursery, overlap each other if you go fast. I think this may go towards making the nursery bigger. 
 
 ## Room: Pump Hall
-- [ ] {taste=HIGH} When turning the valve, there needs to be some sound of the turning valve, and the effect on the water that is loud and appropriate for what you are doing. In the pump hall it should sound like turning off a running water spigot. Where as it closes it starts to hiss and then cuts off. I don't know what that sounds like for a huge pipe.
+- [x] {taste=HIGH} When turning the valve, there needs to be some sound of the turning valve, and the effect on the water that is loud and appropriate for what you are doing. In the pump hall it should sound like turning off a running water spigot. Where as it closes it starts to hiss and then cuts off. I don't know what that sounds like for a huge pipe.
 
 ## Room: Coil Vault
-- [ ] {taste=HIGH} When turning the valve, there needs to be some sound of the turning valve, and the effect on the water that is loud and appropriate for what you are doing. When this one is turned, I think it opens the drain and you should hear water rushing out.
+- [x] {taste=HIGH} When turning the valve, there needs to be some sound of the turning valve, and the effect on the water that is loud and appropriate for what you are doing. When this one is turned, I think it opens the drain and you should hear water rushing out.
 
 ## Room: Jacket Lane
 - [ ] {taste=HIGH} When going through this room, you currently hear dripping of water. This is fine if that is not intended to be the sound of the pipe. The soudn of the pipe should change based on what is happening in that pipe due to the position of the valves. We shoudl discuss what that pipe does, and thus determine what the sound should be for each state of the valves.

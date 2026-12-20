@@ -6,11 +6,17 @@ import { NoiseBank, rand } from './synth';
 import { samples } from './samples';
 import type { SfxName, Vec3 } from './types';
 
-export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice';
-export interface EmitterDef { kind: EmitterKind; pos: [number, number, number]; lamp?: number }
+export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice' | 'pipe_water';
+export interface EmitterDef {
+  kind: EmitterKind;
+  pos: [number, number, number];
+  lamp?: number;
+  /** Live mix for pipe_water: bulk flow and the jet through a narrow opening, each 0..1. */
+  water?: { rush: number; hiss: number };
+}
 
 /** audible radius per kind */
-const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, trickle: 8, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24 };
+const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, trickle: 8, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24, pipe_water: 18 };
 /** one-shot cadence for event kinds [min, max] seconds */
 const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName }>> = {
   spark: { gap: [0.8, 4.5], sfx: 'arc_crackle' }, drip: { gap: [0.7, 2.6], sfx: 'drip' }, steam: { gap: [3, 9], sfx: 'steam_burst' },
@@ -18,7 +24,10 @@ const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName 
 };
 const MAX_LIVE = 12;
 
-interface Live { def: EmitterDef; out: GainNode; pan: PannerNode; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; next: number; level: number }
+interface Live {
+  def: EmitterDef; out: GainNode; pan: PannerNode; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; next: number; level: number;
+  mix?: (now: number) => void;
+}
 
 export class Emitters {
   defs: EmitterDef[] = [];
@@ -43,6 +52,7 @@ export class Emitters {
     }
     for (const l of this.live.values()) {
       const d = l.def;
+      l.mix?.(now);
       if (d.kind === 'buzz' && d.lamp !== undefined) {
         const lv = this.lampLevel(d.lamp);
         if (Math.abs(lv - l.level) > 0.45) this.play('tube_zap', vec(d.pos), 0.5); // the tube stutters: you hear it before you see it
@@ -68,6 +78,7 @@ export class Emitters {
   private spawn(d: EmitterDef, now: number): Live {
     const ctx = this.ctx, nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
     const pan = ctx.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.5; pan.rolloffFactor = 1.6; pan.maxDistance = 60;
+    if (d.kind === 'pipe_water') { pan.refDistance = 2.6; pan.rolloffFactor = 1.3; }
     pan.positionX.value = d.pos[0]; pan.positionY.value = d.pos[1]; pan.positionZ.value = d.pos[2];
     const out = ctx.createGain(); out.gain.value = 0; out.connect(pan); pan.connect(this.bus); nodes.push(out, pan);
     const g = (v: number, to: AudioNode = out) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); nodes.push(n); return n; };
@@ -75,7 +86,7 @@ export class Emitters {
     const osc = (type: OscillatorType, fr: number, to: AudioNode, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det; o.connect(to); o.start(now); srcs.push(o); return o; };
     const noise = (kind: 'white' | 'pink' | 'brown', to: AudioNode) => { const s = ctx.createBufferSource(); s.buffer = this.noises.get(kind); s.loop = true; s.connect(to); s.start(now, Math.random() * 3); srcs.push(s); return s; };
     const lfo = (rate: number, depth: number, param: AudioParam) => { const o = ctx.createOscillator(); o.frequency.value = rate; const k = ctx.createGain(); k.gain.value = depth; o.connect(k); k.connect(param); o.start(now); srcs.push(o); nodes.push(k); };
-    let level = 0.9;
+    let level = 0.9, mix: Live['mix'];
     const rec = samples.loop(d.kind);
     if (rec) {
       // recorded loop, started at a random point so neighbouring emitters of a kind never phase together
@@ -110,11 +121,34 @@ export class Emitters {
         lfo(8.3, 0.055, splash.gain);
         level = 1; break;
       }
+      case 'pipe_water': {
+        const water = d.water;
+        if (!water) break;
+        const rush = g(water.rush), jet = g(water.hiss);
+        // Low turbulence inside the pipe, with uneven splatter and aeration above it.
+        noise('brown', f('highpass', 52, 0.7, f('lowpass', 285, 0.8, g(1.6, rush))));
+        noise('pink', f('bandpass', 510, 0.95, g(1.45, rush)));
+        const splatter = g(0.92, rush);
+        noise('white', f('bandpass', 980, 1.1, splatter));
+        noise('white', f('bandpass', 2150, 1.65, g(0.48, splatter)));
+        lfo(5.3, 0.19, splatter.gain);
+        lfo(9.7, 0.17, splatter.gain);
+        // A narrow, bright jet replaces the hollow rush as the valve approaches its seat.
+        const hiss = g(1, jet);
+        noise('white', f('highpass', 2650, 0.75, f('lowpass', 8200, 0.68, g(0.77, hiss))));
+        noise('pink', f('bandpass', 1570, 2.3, g(0.61, hiss)));
+        lfo(14.1, 0.11, hiss.gain);
+        mix = (t) => {
+          rush.gain.setTargetAtTime(water.rush, t, 0.037);
+          jet.gain.setTargetAtTime(water.hiss, t, 0.018);
+        };
+        level = 1; break;
+      }
       default: level = 1;
     }
     out.gain.setTargetAtTime(level, now, 0.3);
     const ev = EVENTS[d.kind];
-    return { def: d, out, pan, nodes, srcs, next: now + (ev ? rand(0.2, ev.gap[1]) : 1e9), level: d.kind === 'buzz' ? 1 : level };
+    return { def: d, out, pan, nodes, srcs, next: now + (ev ? rand(0.2, ev.gap[1]) : 1e9), level: d.kind === 'buzz' ? 1 : level, mix };
   }
 }
 

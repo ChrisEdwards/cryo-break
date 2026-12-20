@@ -48,8 +48,12 @@ export const T = {
     breathEvery: 1.35,
     workRange: 2.25,
     workReturn: 2.5, // fraction of full travel returned per second
+    valveStrokes: 8, // four hand-over-hand pulls per revolution
   },
   pumpHall: {
+    supplyFlow: 0.53,
+    supplyHissStart: 0.34, // fraction of wheel travel where the narrowing starts to hiss
+    supplyHissPeak: 0.94,
     pipeWarning: 0.55,
     iceBreak: 1.8,
     pipeSpacing: 0.85,
@@ -71,8 +75,10 @@ export const T = {
     dropSpacing: 1.1,
     hangWakeRange: 4.1,
     hangWakeTime: 5,
-    drainOnset: 0.3,
-    drainLead: 1.2,
+    drainCrack: 0.12, // fraction of wheel travel where the drain starts passing water
+    drainSurge: 0.55, // seconds of full flow after the wheel hits its stop
+    drainSettle: 3.4,
+    drainRunoff: 0.095,
     recoveryRadius: 9,
   },
   jacketLane: {
