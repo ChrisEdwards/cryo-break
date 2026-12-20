@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Foundry map</title>
+<style>
+:root{--page:#111718;--panel:#172022;--map:#0f181a;--line:#334447;--ink:#edf2e9;--muted:#aebfbd;--ice:#a4e7e1;--green:#b8ed9b;--amber:#f0c68a;--red:#ff9a7a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page)}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3,p,figure,dl,dd{margin:0}a{color:var(--ice);text-underline-offset:.2em}
+header,main,footer{max-width:1580px;margin:auto;padding-inline:clamp(16px,3.4vw,54px)}header{padding-block:28px 20px}
+.eyebrow{font:600 .75rem/1.4 var(--mono);color:var(--amber)}h1{font-size:clamp(2.2rem,4.6vw,4rem);line-height:1;letter-spacing:-.05em;margin:.2em 0 .25em}.lede{max-width:72ch;color:#d3ded9;font-size:1.06rem}
+h2{font-size:1.24rem;letter-spacing:-.02em;line-height:1.25}
+button,label.tick{font:650 .85rem/1.2 system-ui,sans-serif;color:inherit;min-height:42px;border:1px solid var(--line);background:#1d2a2b;border-radius:5px;padding:.5rem .85rem;cursor:pointer}
+button:hover,label.tick:hover{border-color:var(--ice)}button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#102020}:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.controls .gap{flex:1}label.tick{display:inline-flex;align-items:center;gap:.5rem}
+.panel{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;padding:12px 17px;border-bottom:1px solid var(--line)}.head p{color:var(--muted);font-size:.82rem}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:14px}.scroll{overflow:auto;background:var(--map)}.scroll svg{display:block;width:100%;min-width:760px;height:auto}
+svg text{font-family:var(--mono);fill:#c9d8d4}.room{cursor:pointer}.room:hover .shape{stroke:var(--ice)}
+.legend{display:flex;flex-wrap:wrap;gap:5px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}.legend b{font:700 .78rem var(--mono);color:var(--ink);margin-right:.35em}
+.card{padding:17px;display:flex;flex-direction:column;gap:12px}.card .size{color:var(--green);font-size:.87rem}.card dt{font-weight:700;font-size:.82rem;color:var(--ice)}.card dd{font-size:.9rem;line-height:1.47;color:#d7e0db}.card dl{display:grid;gap:10px}.nav{display:flex;gap:8px;margin-top:auto}.nav button{flex:1}
+section,figure.panel.wide{margin-top:16px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;padding:0;list-style:none;counter-reset:s}.steps li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:.89rem;color:#cfdbd6}.steps li::before{content:counter(s);font:700 1.1rem var(--mono);color:var(--amber);display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:.87rem}th,td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid var(--line)}thead th{border-top:0;color:var(--muted);font-weight:600;font-size:.8rem}tbody th{white-space:nowrap}td{color:#cfdbd6}.dots{font:700 .95rem var(--mono);color:var(--amber);white-space:nowrap;letter-spacing:.05em}.dots i{color:#41504f;font-style:normal}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{padding:16px 18px}.note li,.note p{font-size:.9rem;color:#cfdbd6}.note ul,.note ol{margin:8px 0 0;padding-left:20px}.note li+li{margin-top:7px}.line{color:var(--ink)}
+footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:960px){.work,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr 1fr}}@media(max-width:560px){.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Level 3 · map to scale · as built (the code still numbers it Level 2)</p>
+  <h1>Foundry</h1>
+  <p class="lede">Deck 6 as it is in the code: shapes, coordinates, heights, doors and the route. x east, z south, metres. The furnace hall is <a href="../STORY.md">planned to move to Level 5</a>. Click an area for what happens in it.</p>
+</header>
+<main>
+  <div class="controls">
+    <label class="tick"><input type="checkbox" id="foes" checked> Enemy spawns</label>
+    <label class="tick"><input type="checkbox" id="finds" checked> Secrets</label>
+  </div>
+  <div class="work">
+    <figure class="panel">
+      <div class="head"><h2>Deck plan, to scale</h2><p id="route-note"></p></div>
+      <div class="scroll"><svg id="plan" viewBox="-108 -176 146 212" style="max-height:1300px" role="img" aria-label="Deck plan. The hoist house and curved ingot gallery at the south, the casting floor above them with the tool crib to its west, the repair line running north up the west side, the arc furnace hall at the north, and the quench channel leading east to the freight lift."></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Route to the furnace</span><span><b style="color:var(--amber)">┅</b>After the Titan</span><span><b>W</b>Wasp</span><span><b>B</b>Bulwark</span><span><b>S</b>Strider</span><span><b>T</b>Torch</span><span><b>C</b>Crawler</span><span><b>H</b>Slag Hauler</span><span><b style="color:var(--red)">TITAN</b></span><span><b>◆</b>Clamp breaker</span><span><b>★</b>Secret</span></figcaption>
+    </figure>
+    <aside class="panel card" aria-live="polite">
+      <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
+      <p id="c-type"></p>
+      <dl id="c-facts"></dl>
+      <div class="nav"><button type="button" id="prev">← Previous</button><button type="button" id="next">Next →</button></div>
+    </aside>
+  </div>
+  <figure class="panel wide">
+    <div class="head"><h2>Height along the route</h2><p>Metres above the casting floor. The freight platform then sinks down its shaft.</p></div>
+    <div class="scroll"><svg id="profile" viewBox="0 0 1000 250" role="img" aria-label="Elevation along the route"></svg></div>
+  </figure>
+  <section><h2>Progression</h2>
+    <ol class="steps">
+      <li>Down from the hoist house, clear the ingot gallery, then the casting floor. The blue keycard is in the gallery’s crane booth.</li>
+      <li>Blue door to the repair line. Clear it to open the test bay: Nova Mortar and amber keycard.</li>
+      <li>Amber door to the furnace hall. Release three clamp breakers, light the furnace, survive the Titan and the strike.</li>
+      <li>Through the quench channel to the heavy freight lift.</li>
+    </ol>
+  </section>
+</main>
+<footer><a href="../STORY.md">Story: Level 3 script (Part 7)</a><a href="../../src/levels/foundry/build.ts">Geometry code</a></footer>
+<script>
+'use strict';
+const rad = a => a * Math.PI / 180;
+const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+// ingot gallery arc and furnace hall ellipse, as in layout.ts
+const arcPt = (r, a) => [-43 + r * Math.sin(rad(a)), -50.6 + r * Math.cos(rad(a))];
+const RI = 66.6, RO = 78.6, R = 72.6;
+const arc = (r, a0, a1, n = 28) => Array.from({ length: n + 1 }, (_, i) => arcPt(r, a0 + (a1 - a0) * i / n));
+const hallPt = (deg, inset = 0) => [-64 + (32 - inset) * Math.cos(rad(deg)), -132 - (28 - inset) * Math.sin(rad(deg))];
+const hallArc = (d0, d1, inset = 0, n = 40) => Array.from({ length: n + 1 }, (_, i) => hallPt(d0 + (d1 - d0) * i / n, inset));
+// furnace control: a wedge outside the hall between 38° and 62°
+const ca = hallPt(38), cb = hallPt(62), cm = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2], cl = Math.hypot(cm[0] + 64, cm[1] + 132), cn = [(cm[0] + 64) / cl, (cm[1] + 132) / cl];
+const push = (p, k) => [p[0] + cn[0] * k, p[1] + cn[1] * k];
+const console_ = push(cm, 3.2);
+const cdir = [(cb[0] - ca[0]) / Math.hypot(cb[0] - ca[0], cb[1] - ca[1]), (cb[1] - ca[1]) / Math.hypot(cb[0] - ca[0], cb[1] - ca[1])];
+const duct = push([ca[0] + cdir[0] * 2.4, ca[1] + cdir[1] * 2.4], 5.5);
+
+const rooms = [
+  { id: 'hoist', n: 'A', name: 'Hoist House', at: [20, -3], poly: [[-16, -5], [-13, -8], [3, -8], [6, -5], [6, 5], [3, 8], [-13, 8], [-16, 5]], size: '22 × 16 m · mezzanine at +8 · ridge 12.6 m above its floor', type: 'Quiet arrival', facts: [['What happens', 'The Spire Lift car parks here. A winding drum and sheave, and an angled window down onto the casting floor. A gantry and stairs outside the south door drop to the gallery.'], ['Enemies', 'None.']] },
+  { id: 'gallery', n: 'B', name: 'Ingot Gallery', at: [-40, 36], poly: [...arc(RO, -30, 26), [2, 21.5], [4.5, 19], [4.5, 9], ...arc(RI, 26, -30)], size: 'About 80 m along a curve · 12 m wide · floor 0 in the west, +1.5 in the east', type: 'First fight', facts: [['What happens', 'Racks of ingots, a parked bridge crane, a frozen coolant sheet. The blue keycard sits in the crane operator’s booth at the west end.'], ['Enemies', '4 Crawlers and 2 Wasps, then 7 Crawlers and a Wasp dropping from the ceiling vents.'], ['Secret S1', 'An ingot stack bricks up a recess in the south wall. Shoot it down.']] },
+  { id: 'cast', n: 'C', name: 'Casting Floor', at: [-48, -63], poly: [[-78, 4], [-21, 4], [-17, 0], [-17, -51], [-22, -56], [-76, -56], [-83, -49], [-83, -1]], size: '66 × 60 m · sawtooth roof 17.5–22 m · pits −3, catwalk +6, crane cab +16', type: 'Large arena', facts: [['What happens', 'Two sunken casting pits, a mould line, a 40 m crane with two ladles, and HALCYON’s glowing crucible. Stairs climb to the catwalk; a grav-lift reaches the crane cab.'], ['Enemies', 'Three waves: Torches, a Bulwark, Crawlers and a Wasp; a Strider, a Torch, a Bulwark and 3 Crawlers; then 2 Wasps, a Torch, a Strider and 2 Crawlers.'], ['Secret S2', 'The crane cab holds a Volt-Lance.']] },
+  { id: 'crib', n: 'E', name: 'Tool Crib', at: [-93, 10], poly: [[-100, -10], [-91, -10], [-91, -5], [-84, -5], [-84, 4], [-100, 4]], size: '16 × 14 m, L-shaped · 3.8 m ceiling · optional', type: 'Supplies', facts: [['What happens', 'Tool cages, a counter and an empty fabrication cradle, kept for the cold weapon the story calls for.'], ['Enemies', 'None.']] },
+  { id: 'repair', n: 'D', name: 'Repair Line', at: [-72, -66], poly: [[-98, -14], [-88, -14], [-86, -16], [-86, -102], [-88, -104], [-98, -104], [-100, -102], [-100, -16]], size: '14 × 90 m nave · pointed arch to 26 m · test bay 22 × 12 m', type: 'Gauntlet', facts: [['What happens', 'Welding robots line the aisle under a conveyor of hanging chassis, some of them dormant units that drop. Clearing it opens the QA test bay: Nova Mortar, a short range and the amber keycard.'], ['Enemies', 'Three waves: a hung Bulwark and Torch with 3 Crawlers; 2 Bulwarks, a Torch, a Wasp and a Strider; then the Slag Hauler with 2 Torches and 2 Crawlers.'], ['Secret S3', 'A loader’s open chest casing hangs on a hook over the south aisle.']] },
+  { id: 'hall', n: 'G', name: 'Arc Furnace Hall', at: [-76, -167], poly: [...hallArc(0, 360, 0, 72).slice(0, -1)], size: '64 × 56 m · dome to 34 m · ring catwalks at +7 and +14', type: 'Boss arena · moves to Level 5', facts: [['What happens', 'Break the three electrode clamps (floor, +7, +14), light the furnace from control. The Titan comes through the charging-bay doors. Mid-fight a strike blows out the dome’s east side and exposes its core.'], ['Enemies', 'Foundry Titan, with Crawlers coming alongside. Coolant mains round the walls freeze what they spray.']] },
+  { id: 'control', n: 'F', name: 'Furnace Control', at: [-17, -144], poly: [push(ca, .6), push(cb, .6), push(cb, 7), push(ca, 7)], size: 'A wedge at +14, glass wall onto the hall', type: 'Trigger room · moves with the hall', facts: [['What happens', 'Walk up to the ignition console and the furnace lights.'], ['Secret S4', 'Climb the cabinet and break the vent grille for shells and an overcharge.']] },
+  { id: 'quench', n: 'H', name: 'Quench Channel', at: [-8, -170.5], poly: [[-60, -161.2], [-52, -161.2], [-44, -156], [-36, -153.6], [-20, -153.6], [-15, -156.4], [2, -156.4], [7, -153.6], [18, -153.6], [18, -166], [6, -166], [1, -163.6], [-16, -163.6], [-21, -166], [-38, -166], [-48, -167.5], [-60, -167.5]], size: 'About 78 m long · roughly 10–14 m wide · 5.4 m high', type: 'Escape run', facts: [['What happens', 'A service tunnel with a frozen water channel down the middle. The ice cracks and smokes once the furnace is lit.'], ['Enemies', '2 Crawlers, then a Torch and a Crawler.']] },
+  { id: 'freight', n: 'I', name: 'Freight Lift', at: [26, -144], poly: box(18, -168.5, 33.5, -147.5), size: '15.5 × 21 m shaft room · 11 × 11 m platform', type: 'Ending', facts: [['What happens', 'The platform’s brake lets go and it sinks down the shaft with you on it. In the story it should go up; not refitted yet.']] }
+];
+// [x, z, height]
+const at = (r, a, y) => [...arcPt(r, a), y];
+const inner = [['hoist', [[0, 0, 8], [-6, 5, 8], [-6, 8.25, 8]]], ['gallery', [[2.5, 10, 8], [2.5, 11.2, 8], [2.5, 16.8, 4.75], [-1.2, 18, 4.75], [-7, 18, 1.5], at(R, 18, 1.5), at(R, 10, 1.5), at(R, 2.3, 1.5), at(R, -2.4, 0), at(R, -12, 0), at(R, -23, 0), at(RO - 3.4, -27.2, 1.6), at(R, -23.9, 0), [-70, 8, 0]]], ['cast', [[-70, 1.5, 0], [-64, -10, 0], [-72, -20, 0], [-83.5, -24, 0]]], ['repair', [[-93, -25, 0], [-93, -92, 0], [-86, -95, 0], [-84.6, -99, 0], [-91, -100, 0], [-93, -105, 0]]], ['hall', [[-93, -119, 0], [...hallPt(238, 2), 0], [...hallPt(262, 13.2), 0], [...hallPt(262, 2.55), 7], ...hallArc(-98, -188, 1.7, 14).map(p => [...p, 7]), [...hallPt(156, 4.6), 7], [...hallPt(156, 1.7), 14], ...hallArc(156, 70, 1.7, 12).map(p => [...p, 14]), [...hallPt(59, 1.5), 14]]], ['control', [[...console_, 14]]]];
+const after = [['hall', [[...hallPt(59, 1.5), 14], [-56, -148, 0], [-56, -160, 0]]], ['quench', [[-56, -163, 0], [-44, -163, 0], [-30, -156.5, 0], [-18, -158, 0], [16, -158, 0]]], ['freight', [[26.6, -158, 0]]]];
+const spawns = {
+  C: [at(RO - 1.8, 6), at(RI + 1.8, 9), at(R + 1, 7), at(R - 2, 4), at(R - 1, -4), at(R - 2.2, -5.2), at(R + .2, -2.8), at(R - 1, -17), at(R + .2, -18), at(RO - 1.8, -13), at(RI + 1.8, -16), [-64, -40], [-60, -38], [-40, -34], [-66, -44], [-36, -40], [-44, -30], [-76, -46], [-36, -50], [-95, -50], [-91, -52], [-93, -56], [-95, -86], [-91, -88], [-18, -155], [-27, -164.6], [9, -165]],
+  W: [at(R, -2), at(R, -9), at(R, -20), [-50, -30], [-60, -40], [-40, -40], [-93, -60]],
+  T: [[-60, -20], [-40, -18], [-28, -46], [-74, -40], [-93, -35], [-93, -55], [-93, -73], [-93, -83], [12, -155.2]],
+  B: [[-50, -26], [-68, -50], [-93, -26], [-93, -44], [-93, -64]],
+  S: [[-60, -54.2], [-18.8, -40], [-99, -70]],
+  H: [[-93, -96]]
+};
+const secrets = [['S1', ...arcPt(RO + 2.4, 12)], ['S2', -75, -22], ['S3', -89.6, -40], ['S4', ...duct]];
+
+const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
+function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
+const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
+let sel = 'cast';
+const quiet = { 'pointer-events': 'none' };
+
+function drawPlan() {
+  const s = $('plan'); s.replaceChildren();
+  const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...quiet, ...extra });
+  const shape = (pts, fill, stroke = 'none', extra = {}) => el(s, 'path', { d: d(pts, true), fill, stroke, 'stroke-width': .35, ...quiet, ...extra });
+  const dot = (x, z, r, fill, stroke = 'none') => el(s, 'circle', { cx: x, cy: z, r, fill, stroke, 'stroke-width': .35, ...quiet });
+  const text = (v, x, z, size = 2, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...quiet, ...extra }, v);
+  const small = { 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': .6, 'text-anchor': 'middle' };
+  const steps = (a, b, w) => path([a, b], '#557375', w, { 'stroke-dasharray': '.6 .6', 'stroke-linecap': 'butt' });
+  for (let x = -100; x <= 30; x += 10) path([[x, -176], [x, 36]], '#182527', .12);
+  for (let z = -170; z <= 30; z += 10) path([[-108, z], [38, z]], '#182527', .12);
+  // links: gallery gantry, vestibule, doorways, the corridor to the hall
+  shape(box(-9, 8, 3.6, 11.2), '#3d5658'); shape(box(-73.2, 4, -66.8, 11), '#22302f', '#5d7f7d'); shape(box(-86, -25.5, -83, -22.5), '#22302f', '#5d7f7d'); shape(box(-84, -3.7, -83, -.3), '#22302f', '#5d7f7d'); shape(box(-94.8, -119, -91.2, -104), '#22302f', '#5d7f7d');
+  for (const r of [...rooms].sort((p, q) => (p.id === 'control') - (q.id === 'control'))) {
+    const g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
+    const moves = r.id === 'hall' || r.id === 'control';
+    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: moves ? '#2a2f3a' : '#203b3c', stroke: r.id === sel ? '#a4e7e1' : '#6e9795', 'stroke-width': r.id === sel ? 1 : .4 });
+    g.onclick = () => pick(r.id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id); } };
+  }
+  // hoist house: parked car, window
+  shape(box(-2.6, -2.6, 2.6, 2.6), '#34504f', '#7fa5a0'); path([[-16, -4], [-16, 0]], '#a4e7e1', .8);
+  // gallery: stairs, step, booth, vestibule
+  steps([2.5, 11.2], [2.5, 16.8], 1.8); shape(box(-1.2, 16.8, 3.6, 19.3), '#3d5658'); steps([-1.2, 18], [-7, 18], 1.8);
+  path(arc(RI + 3, -28, 24), '#48666a', .5, { 'stroke-dasharray': '2 1' }); path(arc(RO - 3, -20, 24), '#48666a', .5, { 'stroke-dasharray': '2 1' });
+  path([arcPt(RI, 0), arcPt(RO, 0)], '#a6bebb', .6);
+  dot(...arcPt(RO - 3.4, -27.2), 2.2, '#2f4b4c', '#4aa3ff');
+  // casting floor
+  for (const p of [box(-70, -46, -56, -32), box(-46, -42, -32, -28)]) shape(p, '#101b1e', '#f0c68a');
+  path([[-81.2, -6], [-81.2, -48.3], [-75.3, -54.2], [-22.7, -54.2], [-18.8, -50.3], [-18.8, -12]], '#ffffff2a', 1.6);
+  steps([-78.6, -6.5], [-78.6, -20.5], 1.6); steps([-21.4, -8], [-21.4, -22], 1.6);
+  path([[-77, -51], [-22, -51]], '#48666a', .5); path([[-50, -51], [-50, -6]], '#48666a', .5);
+  shape(box(-76, -24, -36, -20), '#f0c68a14', '#f0c68a', { 'stroke-dasharray': '1.5 1' });
+  dot(-75, -22, 1.6, '#34504f', '#f0c68a'); dot(-78.8, -30, 1.2, '#0f181a', '#5fe3f0'); path([[-78.8, -30], [-75, -22.4]], '#5fe3f0', .25, { 'stroke-dasharray': '.8 .6' });
+  shape(box(-34, -66, -26, -56), '#172426', '#4d6a69'); dot(-68, -9, 1.8, '#ff8a3a');
+  // repair line: conveyor, side ramp, test bay, crib cradle
+  path([[-93, -16], [-93, -101]], '#48666a', .6, { 'stroke-dasharray': '2 1' }); steps([-99.1, -97], [-99.1, -86], 1.6);
+  shape([[-86, -89], [-67, -89], [-64, -92], [-64, -98], [-67, -101], [-86, -101]], '#22393b', '#6e9795'); shape(box(-83, -95.7, -81, -94.3), '#5fe3f0');
+  dot(-96.5, -3.2, 1.1, '#5fe3f055');
+  // furnace hall: rings, furnace, masts, pit, stairs, mains, charging bay, breakers
+  path(hallArc(-32, 292, 1.7, 64), '#ffffff24', 1.6); path(hallArc(-32, 172, 2.6, 40), '#f0c68a44', .5);
+  dot(-64, -132, 10, '#ffffff0a', '#4d6a69'); dot(-64, -132, 6, '#5a3a2a', '#ff8a3a'); shape(box(-77, -136, -75, -128), '#34504f', '#7fa5a0');
+  shape(box(-71, -153, -57, -146), '#101b1e', '#79aab0');
+  for (const a of [262, 128]) steps(hallPt(a, 13.2), hallPt(a, 2.55), 1.6);
+  for (const [a, b] of [[92, 150], [152, 194], [214, 286], [336, 392]]) path(hallArc(a, b, .9, 14), '#b5763a', .8);
+  path([...hallArc(-52, 48, 0, 1)].slice(0, 0).concat([[-52, -146], [-40, -148], [-35, -138], [-35, -126], [-40, -116], [-52, -118], [-56, -132], [-52, -146]]), '#ff9a7a', .45, { 'stroke-dasharray': '1.4 1' });
+  shape(box(-50, -104, -38, -90), '#1a2527', '#8a6a4a');
+  // quench channel water and the freight platform
+  shape(box(-40, -161.2, 16, -158.8), '#294a50', '#79aab0'); shape(box(20.95, -163.4, 32.25, -152.6), '#34504f', '#f0c68a');
+
+  const pts = legs => legs.flatMap(l => l[1]);
+  const a = pts(inner), b = pts(after);
+  path(a, '#0f181a', 1.7); path(a, '#a4e7e1', .7); path(b, '#f0c68a', .7, { 'stroke-dasharray': '2 1.4' });
+  let acc = 0;
+  for (let i = 1; i < a.length; i++) { const [p, q] = [a[i - 1], a[i]], L = Math.hypot(q[0] - p[0], q[1] - p[1]); acc += L; if (acc > 22 && L > 4) { acc = 0; el(s, 'path', { d: 'M1.6 0L-1.1 -1.2L-1.1 1.2Z', fill: '#a4e7e1', transform: `translate(${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2}) rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`, ...quiet }); } }
+  for (const [x, z, w, axis, c] of [[-6, 8.25, 3, 'x', '#c9d8d4'], [-70, 4.25, 3, 'x', '#c9d8d4'], [-83.5, -2, 3.4, 'z', '#c9d8d4'], [-84.5, -24, 3, 'z', '#4aa3ff'], [-85.4, -95, 6, 'z', '#c9d8d4'], [-93, -104.25, 3, 'x', '#ffa030'], [-56, -160.9, 3.4, 'x', '#c9d8d4']]) path(axis === 'x' ? [[x - w / 2, z], [x + w / 2, z]] : [[x, z - w / 2], [x, z + w / 2]], c, 1.3, { 'stroke-linecap': 'butt' });
+  for (const [deg, y] of [[238, 'ON FLOOR'], [172, '+7'], [70, '+14']]) { const [x, z] = hallPt(deg, .8); text('◆', x, z + 1.2, 3.6, '#f0c68a', small); const [tx, tz] = hallPt(deg, 6); text(`BREAKER ${y}`, tx, tz, 1.7, '#f0c68a', small); }
+  if ($('foes').checked) { for (const [k, list] of Object.entries(spawns)) for (const [x, z] of list) text(k, x, z + .8, k === 'H' ? 4 : 2.6, '#ff9a7a', { ...small, 'font-weight': 800 }); text('TITAN', -44, -96, 3, '#ff9a7a', { ...small, 'font-weight': 800 }); }
+  if ($('finds').checked) for (const [v, x, z] of secrets) { text('★', x, z + 1, 3.2, '#f0c68a', small); text(v, x + 3.2, z + .8, 1.9, '#f0c68a', small); }
+  for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], 2.7, '#eef6f2', { ...small, 'font-weight': 750 });
+  for (const [v, x, z, c] of [['START', 0, -4], ['BOOTH · BLUE CARD', -91, 20, '#4aa3ff'], ['STEP +1.5', -41, 14.5], ['PIT −3', -63, -34], ['PIT −3', -36, -37], ['CRANE +16', -56, -17.5, '#f0c68a'], ['CATWALK +6', -66, -57.6], ['CRUCIBLE', -68, -5.5, '#ff8a3a'], ['BLUE DOOR', -75, -25, '#4aa3ff'], ['TEST BAY · NOVA', -73, -86], ['AMBER CARD', -77, -98.5, '#ffa030'], ['AMBER DOOR', -103, -108, '#ffa030'], ['FURNACE', -64, -124], ['CHARGING BAY', -44, -87], ['DOME BREACH', -44, -141, '#ff9a7a'], ['SLAG PIT', -64, -149], ['CONSOLE +14', -20, -149], ['PLATFORM', 26.6, -149]]) text(v, x, z, 1.8, c ?? '#c9d8d4', small);
+  path([[6, 30], [28, 30]], '#edf2e9', .5); path([[6, 29], [6, 31]], '#edf2e9', .5); path([[28, 29], [28, 31]], '#edf2e9', .5);
+  text('22 m = 2 seconds at full run', 17, 27.5, 2.2, '#c9d8d4', { 'text-anchor': 'middle' });
+}
+
+function drawProfile() {
+  const s = $('profile'); s.replaceChildren();
+  let at = 0, prev = null;
+  const legs = [...inner, ...after].map(([id, pts]) => { const l = { id, from: at, pts: [] }; for (const p of pts) { if (prev) at += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([at, p[2]]); prev = p; } return l; });
+  const X = m => 46 + m / at * 940, Y = h => 180 - h * 11;
+  for (const h of [0, 7, 8, 14]) { el(s, 'path', { d: `M46 ${Y(h)}H986`, stroke: h ? '#26373a' : '#57787a', 'stroke-width': 1 }); if (h !== 7) el(s, 'text', { x: 40, y: Y(h) + 4, 'font-size': 10, 'text-anchor': 'end' }, h ? `+${h}` : '0'); }
+  legs.forEach((l, i) => {
+    const a = X(l.from), b = legs[i + 1] ? X(legs[i + 1].from) : X(at);
+    el(s, 'rect', { x: a + .5, y: 200, width: Math.max(b - a - 1, 3), height: 14, fill: l.id === sel ? '#a4e7e1' : '#b58f58' });
+    if (b - a > 25) el(s, 'text', { x: a, y: i % 2 ? 228 : 240, 'font-size': 10 }, rooms.find(r => r.id === l.id).name);
+  });
+  el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: '#a4e7e1', 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
+  $('route-note').textContent = `About ${Math.round(at / 10) * 10} m of running on the main route`;
+}
+
+function card() {
+  const i = rooms.findIndex(r => r.id === sel), r = rooms[i];
+  $('c-name').textContent = `${r.n} ${r.name}`; $('c-size').textContent = r.size; $('c-type').textContent = r.type;
+  $('c-facts').replaceChildren(...r.facts.map(([k, v]) => { const w = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; w.append(t, x); return w; }));
+  for (const [id, step] of [['prev', -1], ['next', 1]]) { const to = rooms[i + step]; $(id).disabled = !to; $(id).onclick = () => to && pick(to.id); }
+}
+function render() { drawPlan(); drawProfile(); card(); }
+function pick(id) { sel = id; history.replaceState(null, '', `#${id}`); render(); }
+$('foes').onchange = $('finds').onchange = drawPlan;
+if (rooms.some(r => r.id === location.hash.slice(1))) sel = location.hash.slice(1);
+render();
+</script>
+</body>
+</html>
