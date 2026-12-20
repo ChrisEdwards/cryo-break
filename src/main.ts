@@ -404,7 +404,7 @@ async function boot() {
   };
   const renderFrame = (dt: number) => {
     renderer.info.reset(); // counted across scene, shadows and post, read by __cryo.render()
-    lampShadows.beginFrame(game.scene, game.time.real, game.shadowVisibilityVersion);
+    lampShadows.beginFrame(game.scene, game.time.real, game.shadowVisibilityVersion, game.camera, game.spark);
     post.render(dt);
   };
 

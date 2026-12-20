@@ -8,6 +8,7 @@ import { T } from '../tuning';
 /** atlas tiles across and down: 6 faces per lamp, so room for 10 lamps */
 const TILES = 8;
 const FACE = T.shadows.faceSize;
+const SPARK = T.shadows.spark;
 
 const atlas = new THREE.WebGLRenderTarget(FACE * TILES, FACE * TILES, { format: THREE.RedFormat, depthBuffer: true, stencilBuffer: false });
 const depth = new THREE.DepthTexture(FACE * TILES, FACE * TILES, THREE.UnsignedIntType);
@@ -16,7 +17,14 @@ depth.minFilter = depth.magFilter = THREE.LinearFilter;
 atlas.depthTexture = depth;
 // every material's uniforms are a deep copy of ShaderLib's: this one texture has to stay the same object
 depth.clone = () => depth;
-for (const id of ['standard', 'physical', 'lambert', 'phong', 'toon'] as const) THREE.ShaderLib[id].uniforms.lampShadowAtlas = { value: depth };
+// UniformsUtils shares typed arrays across copies of the built-in material uniforms.
+const viewToSpark = new Float32Array(16);
+const sparkShadowCenter = new Float32Array(4);
+for (const id of ['standard', 'physical', 'lambert', 'phong', 'toon'] as const) {
+  THREE.ShaderLib[id].uniforms.lampShadowAtlas = { value: depth };
+  THREE.ShaderLib[id].uniforms.viewToSpark = { value: viewToSpark };
+  THREE.ShaderLib[id].uniforms.sparkShadowCenter = { value: sparkShadowCenter };
+}
 
 function patch(chunk: 'shadowmap_pars_fragment' | 'lights_fragment_begin', find: RegExp, put: string) {
   const source = THREE.ShaderChunk[chunk];
@@ -25,9 +33,61 @@ function patch(chunk: 'shadowmap_pars_fragment' | 'lights_fragment_begin', find:
 }
 patch('shadowmap_pars_fragment', /#if defined\( SHADOWMAP_TYPE_PCF \)\s*uniform samplerCubeShadow pointShadowMap\[ NUM_POINT_LIGHT_SHADOWS \];[\s\S]*?#endif/,
   'uniform highp sampler2DShadow lampShadowAtlas;');
+// Combine visibility per lamp so the silhouette does not darken already shadowed surfaces a second time.
 patch('lights_fragment_begin', /getPointShadow\( pointShadowMap\[ i \][^?]*?pointLightShadow\.shadowCameraFar \)/,
-  'getLampShadow( UNROLLED_LOOP_INDEX, pointLightShadow, vPointShadowCoord[ i ] )');
+  /* glsl */ `min( getLampShadow( UNROLLED_LOOP_INDEX, pointLightShadow, vPointShadowCoord[ i ] ),
+    getSparkShadow( pointLight.position, directLight.direction, sparkOffset, sparkDistance2, sparkWeight * pointLightShadow.shadowIntensity ) )`);
+patch('lights_fragment_begin', /getShadow\( spotShadowMap\[ i \][^?]*?vSpotLightCoord\[ i \] \)/,
+  /* glsl */ `min( $&,
+    getSparkShadow( spotLight.position, directLight.direction, sparkOffset, sparkDistance2, sparkWeight * spotLightShadow.shadowIntensity ) )`);
+patch('lights_fragment_begin', /vec3 geometryPosition = - vViewPosition;/, /* glsl */ `$&
+  #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+    vec3 sparkOffset = geometryPosition - sparkShadowCenter.xyz;
+    float sparkDistance2 = dot( sparkOffset, sparkOffset );
+    float sparkWeight = 0.0;
+    if ( receiveShadow && sparkShadowCenter.w > 0.0 ) {
+      float d2 = sparkDistance2 * sparkShadowCenter.w;
+      sparkWeight = smoothstep( ${SPARK.bounds ** 2}, ${SPARK.selfFade ** 2}, d2 )
+        * ( 1.0 - smoothstep( ${(SPARK.fadeFrom ** 2).toFixed(2)}, ${(SPARK.fadeTo ** 2).toFixed(2)}, d2 ) );
+    }
+  #endif`);
 THREE.ShaderChunk.shadowmap_pars_fragment += /* glsl */ `
+#if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+  uniform mat4 viewToSpark;
+  uniform vec4 sparkShadowCenter; // view-space center and inverse squared model scale (0 disables the shadow)
+
+  float segmentDistanceSquared( const in vec3 origin, const in vec3 ray ) {
+    float t = clamp( -dot( origin, ray ) / max( dot( ray, ray ), 0.000001 ), 0.0, 1.0 );
+    vec3 closest = origin + t * ray;
+    return dot( closest, closest );
+  }
+
+  // Evaluate a soft silhouette by scaling each ellipsoid to a unit sphere.
+  float sparkEllipsoid( const in vec3 origin, const in vec3 ray, const in vec3 radii ) {
+    float d2 = segmentDistanceSquared( origin / radii, ray / radii );
+    return 1.0 - smoothstep( ${SPARK.edgeInner}, ${SPARK.edgeOuter}, d2 );
+  }
+
+  float getSparkShadow( const in vec3 viewLight, const in vec3 lightDirection, const in vec3 offset, const in float distance2, const in float weight ) {
+    if ( weight <= 0.0 ) return 1.0;
+    // Most light rays miss the bounding sphere. Reject them before transforming to model space.
+    float along = -dot( offset, lightDirection );
+    if ( along <= 0.0 || ( distance2 - along * along ) * sparkShadowCenter.w > ${SPARK.bounds ** 2} ) return 1.0;
+    vec3 receiver = mat3( viewToSpark ) * offset;
+    vec3 light = ( viewToSpark * vec4( viewLight, 1.0 ) ).xyz;
+    // A fixture almost inside SPARK should not project a room-sized silhouette.
+    float lightDistance2 = dot( light, light );
+    if ( lightDistance2 <= ${SPARK.lightNear ** 2} ) return 1.0;
+    float lightFade = smoothstep( ${SPARK.lightNear ** 2}, ${SPARK.lightFade ** 2}, lightDistance2 );
+    vec3 ray = light - receiver;
+    vec3 pod = vec3( ${SPARK.podX}, 0.0, ${SPARK.podZ} );
+    float coverage = sparkEllipsoid( receiver, ray, vec3( ${SPARK.body.join(', ')} ) );
+    coverage = max( coverage, sparkEllipsoid( receiver - pod, ray, vec3( ${SPARK.pod.join(', ')} ) ) );
+    coverage = max( coverage, sparkEllipsoid( receiver - vec3( -pod.x, pod.yz ), ray, vec3( ${SPARK.pod.join(', ')} ) ) );
+    return 1.0 - weight * lightFade * coverage;
+  }
+#endif
+
 #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
   float getLampShadow( const in int lamp, const in PointLightShadow s, const in vec4 coord ) {
     vec3 d = coord.xyz, a = abs( d ); // light to fragment, world axes
@@ -74,6 +134,8 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
   if (renderer.shadowMap.enabled) renderer.initRenderTarget(atlas);
   const cached = new WeakMap<THREE.PointLight, { tile: number; frame: number; visibility: number }>();
   const lightPosition = new THREE.Vector3(), eye = new THREE.Vector3();
+  const sparkTransform = new THREE.Matrix4();
+  const sparkCenter = new THREE.Vector3();
   let frame = 0, calls = 0;
   let frameScene: THREE.Scene | undefined, frameTime = -1, visibility = 0, refresh = false;
   const copy = (lamp: number, cube: THREE.RenderTarget) => {
@@ -132,12 +194,25 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
     calls += renderer.info.render.calls - start;
   };
   return {
-    beginFrame(scene: THREE.Scene, time: number, visibleVersion: number) {
+    beginFrame(scene: THREE.Scene, time: number, visibleVersion: number, camera: THREE.Camera, spark: THREE.Object3D) {
       calls = 0;
       refresh = scene !== frameScene || time !== frameTime || visibleVersion !== visibility;
       frameScene = scene;
       frameTime = time;
       visibility = visibleVersion;
+      // Use the same pose and camera as the main view, even if the cached maps do not update this frame.
+      sparkShadowCenter[3] = 0;
+      if (renderer.shadowMap.enabled && spark.visible) {
+        camera.updateWorldMatrix(true, false);
+        spark.updateWorldMatrix(true, false);
+        sparkCenter.setFromMatrixPosition(spark.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        // SPARK is uniformly scaled; the receiver and bounding sphere checks can stay in view space.
+        sparkShadowCenter[0] = sparkCenter.x;
+        sparkShadowCenter[1] = sparkCenter.y;
+        sparkShadowCenter[2] = sparkCenter.z;
+        sparkShadowCenter[3] = 1 / spark.matrixWorld.getMaxScaleOnAxis() ** 2;
+        viewToSpark.set(sparkTransform.copy(spark.matrixWorld).invert().multiply(camera.matrixWorld).elements);
+      }
     },
     get calls() { return calls; },
   };

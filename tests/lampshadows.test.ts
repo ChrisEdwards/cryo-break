@@ -17,6 +17,16 @@ describe('lamp shadows', () => {
     for (const id of ['standard', 'physical'] as const) expect(THREE.UniformsUtils.clone(THREE.ShaderLib[id].uniforms).lampShadowAtlas!.value).toBe(atlas);
   });
 
+  it('shares SPARK’s current pose with lit materials and uses it for both lamp types', () => {
+    const { uniforms } = THREE.ShaderLib.standard;
+    const cloned = THREE.UniformsUtils.clone(uniforms);
+    expect(cloned.viewToSpark!.value).toBe(uniforms.viewToSpark!.value);
+    expect(cloned.sparkShadowCenter!.value).toBe(uniforms.sparkShadowCenter!.value);
+    const lights = THREE.ShaderChunk.lights_fragment_begin;
+    expect(lights).toContain('getSparkShadow( pointLight.position,');
+    expect(lights).toContain('getSparkShadow( spotLight.position,');
+  });
+
   it('turns shadows on for solid meshes only', () => {
     const box = new THREE.BoxGeometry(), root = new THREE.Group();
     const add = (material: THREE.Material | THREE.Material[], parent: THREE.Object3D = root) => { const m = new THREE.Mesh(box, material); parent.add(m); return m; };

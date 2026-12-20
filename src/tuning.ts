@@ -110,6 +110,11 @@ export const T = {
     bias: 0.02, slope: 0.006, normalBias: 0.03, // m, m per m from the lamp, m: against acne
     softness: 2, // texels of blur at the shadow's edge
     strength: 0.92, // 1 = a shadowed spot gets none of that lamp's light
+    spark: { // ellipsoids fitted to SPARK's shell and thruster pods, in model space
+      body: [0.146, 0.145, 0.15], pod: [0.047, 0.045, 0.075], podX: 0.19, podZ: 0.015,
+      bounds: 0.27, selfFade: 0.36, lightNear: 0.44, lightFade: 0.72,
+      edgeInner: 0.78, edgeOuter: 1.25, fadeFrom: 5.5, fadeTo: 8,
+    },
   },
   towerHall: {
     frostCount: 268, frostRiseSeconds: 11,

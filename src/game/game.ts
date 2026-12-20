@@ -555,6 +555,9 @@ export class Game {
     const MINT = 0x3dffb0;
     this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xd8fff0, emissiveIntensity: 5, toneMapped: false });
     const g = buildSpark(this.mats, MINT, this.sparkEye);
+    // SPARK receives the station's shadows. His own silhouette is evaluated from his current pose in the lamp shader.
+    castShadows(g);
+    g.traverse((part) => { part.castShadow = false; });
     g.add(halo(MINT, 0.5, 1.4, 0.2));
     g.scale.setScalar(0.75); this.scene.add(g); this.spark = g;
   }
