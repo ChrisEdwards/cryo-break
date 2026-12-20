@@ -18,6 +18,7 @@ All of these open outside the campaign save.
 `src/game/climb.ts`, tuning `climb`, tests.
 
 **Using it**
+- Hand controls use `workRange` or the authored interaction range for the prompt. Holding E with movement keys released walks the Engineer into `T.suit.contactRange` through the character controller. Only then does the control turn. Keep the approach level and clear, including a capsule radius of floor beyond the stopping point.
 - `b.handGear({ …, ratchet: true })` keeps its place when released, and `g.handGear.limit(signal, 0..1)` stops it part-way, for work that waits on a line. `turned(signal)` reads it, to move a door with the crank.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.

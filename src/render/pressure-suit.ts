@@ -95,8 +95,9 @@ function sleeve(m: Fabric, upper: boolean) {
   for (let i = 0; i <= 96; i++) {
     const t = i / 96, r = upper ? 0.067 + 0.021 * t : 0.042 + 0.019 * Math.sin((1 - t) * 2);
     fabric.ring(i, (t - 1) * 0.30, 0, r, r * 0.94, 0, a => {
-      const phase = 84 * t + 3.6 * Math.sin(a + 10 * t) + 1.7 * Math.sin(3 * a - 8 * t);
-      return 0.062 * Math.sin(phase) + 0.031 * Math.sin(2 * phase) + 0.016 * Math.cos(6 * a);
+      const phase = 70 * t + 3.6 * Math.sin(a + 10 * t) + 1.7 * Math.sin(3 * a - 8 * t);
+      const compression = 0.66 + 0.23 * Math.sin(2 * a + t * 14) + 0.1 * Math.sin(31 * t);
+      return compression * (0.065 * Math.sin(phase) + 0.025 * Math.sin(2 * phase)) + 0.016 * Math.cos(6 * a);
     });
   }
   group.add(new THREE.Mesh(fabric.finish(), m.cloth));

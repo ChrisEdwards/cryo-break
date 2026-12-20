@@ -131,6 +131,26 @@ export class HandGear {
     return best;
   }
 
+  /** While E is held, walk the last few steps through the normal character controller.
+   * Mouse look stays free. Never steer a strafing player or walk over a drop. */
+  approach(dt: number, desired: THREE.Vector3) {
+    const g = this.game, p = g.player, gear = this.focused;
+    if (dt <= 0 || !gear || gear === this.rejected || p.dead || p.handsBusy || !g.restraint.allows('act')
+      || !g.restraint.allows('look') || this.target(p.eye(), p.forward()) !== gear) return;
+    const delta = gear.grip.clone().sub(p.eye()), range = delta.length();
+    if (range <= T.suit.contactRange) return;
+    const horizontal = Math.hypot(delta.x, delta.z);
+    if (horizontal < 0.1 || Math.abs(delta.y) >= T.suit.contactRange) return;
+    const stop = Math.sqrt(T.suit.contactRange ** 2 - delta.y ** 2);
+    const travel = Math.min(T.suit.stepSpeed * dt, (horizontal - stop + 0.015) * (1 - Math.exp(-T.suit.stepEase * dt)));
+    delta.setY(0).setLength(travel);
+    const probe = p.pos.clone().add(delta).addScaledVector(delta, T.player.radius / travel);
+    probe.y += 0.15;
+    const floor = g.physics.ray(probe, new THREE.Vector3(0, -1, 0), 0.15 + T.suit.maxStepDown, Q_WORLD);
+    if (!floor || floor.normal.y < 0.7) return;
+    desired.x = delta.x; desired.z = delta.z;
+  }
+
   update(dt: number, input: Input) {
     if (this.gears.length === 0) return;
     const g = this.game, p = g.player;
@@ -139,7 +159,8 @@ export class HandGear {
     const held = allowed && input.down('KeyE');
     if (!input.down('KeyE')) this.rejected = null;
     this.focused = allowed ? this.target(p.eye(), p.forward()) : null;
-    const active = held && this.focused !== this.rejected ? this.focused : null;
+    const requested = held && this.focused !== this.rejected ? this.focused : null;
+    const active = requested && p.eye().distanceTo(requested.grip) <= T.suit.contactRange ? requested : null;
     this.engaged = active !== null;
     const grabbed = active !== this.last;
     if (active && grabbed && !active.def.strokeSound) {

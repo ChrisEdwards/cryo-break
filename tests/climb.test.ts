@@ -238,7 +238,7 @@ describe('hand-operated gear', () => {
     const mat = new THREE.MeshStandardMaterial();
     builder.handGear({ kind, pos: [0, 1.53, 0], yaw: 0, signal: 'bypass', label: 'SERVICE BYPASS', seconds: 0.4, ratchet });
     const system = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
-    spawn(0, 0, 1.35);
+    spawn(0, 0, 0.98);
     return system;
   }
 
@@ -257,6 +257,36 @@ describe('hand-operated gear', () => {
     control.update(0.6, work);
     expect(control.focused).toBeNull();
     expect(signals).toBe(1);
+  });
+
+  it('walks into reach before turning, and never advances from prompt range alone', () => {
+    builder.box([-4, -1, -4], [4, 0, 4], 'floor');
+    const control = gear('valve'), work = keys('KeyE');
+    game.handGear = control;
+    player.teleport(vec(0, 0, 2), 0);
+    frame(STILL, 4);
+    control.update(dt, work);
+    expect(control.focused).not.toBeNull();
+    expect(control.workingGrip()).toBeNull();
+    expect(control.turned('bypass')).toBe(0);
+    for (let i = 0; i < 30 && !control.engaged; i++) {
+      frame(work);
+      control.update(dt, work);
+    }
+    expect(control.engaged).toBe(true);
+    expect(player.eye().distanceTo(control.focused!.grip)).toBeLessThanOrEqual(T.suit.contactRange);
+  });
+
+  it('never steps off a ledge to reach a control', () => {
+    builder.box([-2, -1, 1.7], [2, 0, 4], 'floor');
+    const control = gear('lever'), work = keys('KeyE');
+    game.handGear = control;
+    player.teleport(vec(0, 0, 2), 0);
+    frame(STILL, 4);
+    for (let i = 0; i < 30; i++) { control.update(dt, work); frame(work); }
+    expect(control.focused).not.toBeNull();
+    expect(control.engaged).toBe(false);
+    expect(player.pos.z).toBeCloseTo(2);
   });
 
   it('returns incomplete progress, obeys restraint, and cannot be worked through a wall', () => {

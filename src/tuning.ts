@@ -27,10 +27,20 @@ export const T = {
   },
   suit: {
     reachRate: 22,
-    nearDepth: 0.38,
-    farDepth: 0.69,
-    shoulderWidth: 0.23,
-    elbowDrop: 0.19,
+    nearDepth: 0.39,
+    farDepth: 0.50,
+    shoulderWidth: 0.215,
+    upperLength: 0.37,
+    foreLength: 0.315,
+    wristLimit: 0.39, // radians
+    gloveScale: 1.12,
+    sleeveScale: 1.25,
+    contactRange: 0.80, // eye to control, separate from prompt distance
+    stepSpeed: 4.6,
+    stepEase: 26,
+    leftReach: -0.28, // metres left of centre at the start of a lever pull
+    wheelBias: 0.24, // fraction of a quarter turn above the horizontal
+    maxStepDown: 0.23,
   },
   climb: {
     speed: 5.6,

@@ -11,15 +11,50 @@ const suit = T.suit;
 
 // The cuff is fixed to the hand. Bend the sleeve around an outward elbow,
 // keeping the shoulder end entirely behind the view camera even at wide FOV.
-function fit(segment: THREE.Group, start: THREE.Vector3, end: THREE.Vector3, width: number) {
+function fit(segment: THREE.Group, start: THREE.Vector3, end: THREE.Vector3, width: number, normal = Z) {
   const y = start.clone().sub(end);
   segment.scale.set(width, y.length() / 0.30, width);
   y.normalize();
-  const x = new V().crossVectors(y, Z);
+  const x = new V().crossVectors(y, normal);
   if (x.lengthSq() < 0.0001) x.set(1, 0, 0);
   x.normalize();
   segment.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new V().crossVectors(x, y)));
   segment.position.copy(start);
+}
+
+// Solve from the palm socket, not the cuff. The offset from the elbow to
+// the cylinder centre includes the bent wrist and the thickness of the grip.
+export function solveArm(side: number, socket: THREE.Vector3, preferred: THREE.Quaternion,
+  radius: number, release: number) {
+  const shoulder = new V(side * suit.shoulderWidth, -0.22, 0.14);
+  const bend = suit.wristLimit * (0.68 - 0.55 * release);
+  const along = suit.foreLength * Math.cos(bend) + 0.082 * suit.gloveScale;
+  const across = suit.foreLength * Math.sin(bend) + (radius + 0.021) * suit.gloveScale;
+  const reach = Math.hypot(along, across);
+  const max = suit.upperLength + reach - 0.012;
+  // Slide distant targets along their view ray. Their screen position stays
+  // fixed and the elbow never locks or forces the fabric to stretch.
+  if (socket.distanceToSquared(shoulder) > max * max) {
+    socket.normalize();
+    const dot = socket.dot(shoulder);
+    socket.multiplyScalar(dot + Math.sqrt(dot * dot + max * max - shoulder.lengthSq()));
+  }
+  const axis = socket.clone().sub(shoulder);
+  const d = axis.length();
+  axis.normalize();
+  const run = (d * d + suit.upperLength ** 2 - reach ** 2) / (2 * d);
+  const pole = new V(side * 0.65, -1, -0.12);
+  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+  const elbow = shoulder.clone().addScaledVector(axis, run)
+    .addScaledVector(pole, Math.sqrt(Math.max(0, suit.upperLength ** 2 - run ** 2)));
+  const forward = socket.clone().sub(elbow).normalize();
+  // Preserve roll around the approach vector. Swing the entire forearm with
+  // the handle instead of twisting the cuff away from the sleeve.
+  const desired = new V(0, along, -across).normalize().applyQuaternion(preferred);
+  const orientation = new THREE.Quaternion().setFromUnitVectors(desired, forward).multiply(preferred);
+  const wrist = elbow.clone().add(new V(0, Math.cos(bend), -Math.sin(bend))
+    .applyQuaternion(orientation).multiplyScalar(suit.foreLength));
+  return { shoulder, elbow, wrist, orientation };
 }
 
 /** Plant each glove on a physical rung for half the cycle. Reversing the climb reverses the same pose. */
@@ -31,6 +66,7 @@ export class ClimbHands {
   private grip = new THREE.Vector3();
   private lastLadder: Ladder | null = null;
   private lastMechanism: Grip = null;
+  private workSide = 1;
 
   constructor(private camera: THREE.PerspectiveCamera) {
     const mats = suitMaterials();
@@ -66,14 +102,20 @@ export class ClimbHands {
     const vmFovScale = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(world.fov / 2));
     this.inverse.copy(world.quaternion).invert();
     this.lastLadder = p.climb.ladder ?? (p.climb.blend > 0.035 ? this.lastLadder : null);
+    // Choose once per pull. Crossing the centre of the screen during the
+    // stroke must never swap hands.
+    if (mechanism && !this.lastMechanism) {
+      const x = this.view.copy(mechanism.center).sub(world.position).applyQuaternion(this.inverse).x;
+      this.workSide = mechanism.kind === 'lever' && x < suit.leftReach ? -1 : 1;
+    }
     this.lastMechanism = mechanism ?? (this.work > 0.035 && !p.mantle ? this.lastMechanism : null);
     const ladder = this.lastLadder, control = this.lastMechanism;
     for (const { root, hand, forearm, upper, side, curl } of this.hands) {
       const wheel = control?.kind === 'valve';
-      let weight = Math.max(p.climb.blend, control && !wheel && side < 0 ? 0 : this.work);
+      let weight = Math.max(p.climb.blend, control && !wheel && side !== this.workSide ? 0 : this.work);
       root.visible = weight > 0.035;
       if (!root.visible) continue;
-      let release = 0, radius = 0.034, size = 1;
+      let release = 0, radius = 0.034;
       const frame = new THREE.Quaternion();
       if (ladder || control) {
         if (ladder) {
@@ -88,7 +130,9 @@ export class ClimbHands {
             const cycle = (control.progress * T.climb.valveStrokes + (side < 0 ? 1 : 0)) % 2;
             const t = cycle <= 1 ? cycle : 1 - THREE.MathUtils.smoothstep(cycle, 1, 2);
             release = cycle <= 1 ? 0 : Math.sin((cycle - 1) * Math.PI);
-            const angle = (side + 0.5 - t) * Math.PI / 2;
+            // Pull around the upper quadrants, leaving room for both
+            // fists at the low handover and the hub clear between them.
+            const angle = (side * (1 + suit.wheelBias) + 0.5 - t) * Math.PI / 2;
             frame.multiply(new THREE.Quaternion().setFromAxisAngle(Z, angle));
             this.grip.add(new V(0, -0.176 - release * 0.046, release * 0.095).applyQuaternion(frame));
           } else if (control.kind === 'crank') {
@@ -103,7 +147,6 @@ export class ClimbHands {
         const depth = THREE.MathUtils.clamp(distance, suit.nearDepth, suit.farDepth);
         const projection = vmFovScale * depth / Math.max(distance, 0.08);
         this.view.set(this.view.x * projection, this.view.y * projection, -depth);
-        size = THREE.MathUtils.clamp(projection, 0.78, 1.18);
         frame.premultiply(this.inverse);
       } else {
         this.view.set(side * 0.19, -0.15, -0.43);
@@ -112,18 +155,13 @@ export class ClimbHands {
       }
       const close = weight * (1 - release);
       curl(close, radius);
-      hand.scale.setScalar(size);
-      hand.quaternion.copy(frame);
-      hand.rotateX(-0.14 - release * 0.42);
-      hand.position.copy(this.view).add(new V(0, -0.048, radius + 0.025).multiplyScalar(size).applyQuaternion(frame));
-      hand.position.y -= (1 - weight) * 0.58;
-      const wrist = new V(0, -0.034 * size, 0).applyQuaternion(hand.quaternion).add(hand.position);
-      const shoulder = new V(side * suit.shoulderWidth, -0.24, 0.2);
-      const elbow = wrist.clone().lerp(shoulder, 0.37);
-      elbow.x += side * 0.16;
-      elbow.y -= suit.elbowDrop;
-      fit(forearm, wrist, elbow, size);
-      fit(upper, elbow, shoulder, size);
+      this.view.y -= (1 - weight) * 0.62;
+      const { shoulder, elbow, wrist, orientation } = solveArm(side, this.view, frame, radius, release);
+      hand.scale.setScalar(suit.gloveScale);
+      hand.quaternion.copy(orientation);
+      hand.position.copy(wrist).add(new V(0, 0.034 * suit.gloveScale, 0).applyQuaternion(orientation));
+      fit(forearm, wrist, elbow, suit.sleeveScale, Z.clone().applyQuaternion(orientation));
+      fit(upper, elbow, shoulder, suit.sleeveScale);
     }
   }
 }

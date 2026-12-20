@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
 import { pressureArm, suitMaterials } from '../src/render/pressure-suit';
-import { ClimbHands } from '../src/render/climb-hands';
+import { ClimbHands, solveArm } from '../src/render/climb-hands';
+import { T } from '../src/tuning';
 import { Player } from '../src/game/player';
 import type { Game } from '../src/game/game';
 
@@ -41,4 +42,22 @@ it('keeps the sleeve ends behind the camera through a valve turn and retracts bo
   }
   hands.update(player, world, null, 0.5);
   expect(vm.children.every(arm => !arm.visible)).toBe(true);
+});
+
+it('preserves both bone lengths, grip position and wrist limits through a full turn', () => {
+  for (const side of [-1, 1]) for (const depth of [0.39, 0.5, 0.8]) for (let i = 0; i <= 48; i++) {
+    const angle = Math.PI * i / 24;
+    const socket = new THREE.Vector3(0.25 * Math.cos(angle), 0.25 * Math.sin(angle), -depth);
+    const ray = socket.clone().normalize();
+    const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), angle);
+    const { shoulder, elbow, wrist, orientation } = solveArm(side, socket, rotation, 0.034, 0);
+    expect(elbow.distanceTo(shoulder)).toBeCloseTo(T.suit.upperLength, 6);
+    expect(wrist.distanceTo(elbow)).toBeCloseTo(T.suit.foreLength, 6);
+    const fingers = new THREE.Vector3(0, 1, 0).applyQuaternion(orientation);
+    expect(wrist.clone().sub(elbow).angleTo(fingers)).toBeLessThan(T.suit.wristLimit);
+    const contact = new THREE.Vector3(0, 0.082, -0.055).multiplyScalar(T.suit.gloveScale)
+      .applyQuaternion(orientation).add(wrist);
+    expect(contact.distanceTo(socket)).toBeLessThan(1e-6);
+    expect(contact.angleTo(ray)).toBeLessThan(1e-6);
+  }
 });
