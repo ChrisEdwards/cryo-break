@@ -154,6 +154,8 @@ export class CraneIce {
   private drips: THREE.Vector3[] = [];
   private smashGap = 0;
   private dripSound = 0;
+  /** the steel the ice comes off, and how rough it is dry: it runs wet and glossy for a while after the thaw */
+  private wet: { mat: THREE.MeshStandardMaterial; dry: number; env: number }[] = [];
   private v = new THREE.Vector3();
   private w = new THREE.Vector3();
   private m = new THREE.Matrix4();
@@ -245,7 +247,11 @@ export class CraneIce {
       if (!mesh.isMesh || skip.has(mesh) || Array.isArray(mesh.material)) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (!mat.isMeshStandardMaterial || mat.transparent || !mat.name || mat.name === 'glass' || mat.name.startsWith('emi_')) return;
-      if (!made.has(mat)) made.set(mat, frostify(mat, CRANE_FROST.crane));
+      if (!made.has(mat)) {
+        const frosted = frostify(mat, CRANE_FROST.crane);
+        made.set(mat, frosted);
+        this.wet.push({ mat: frosted, dry: frosted.roughness, env: frosted.envMapIntensity });
+      }
       mesh.material = made.get(mat)!;
     });
   }
@@ -369,6 +375,8 @@ export class CraneIce {
     if (before < 0.3 && t >= 0.3) this.breakGlaze();
     CRANE_FROST.melt.radius.value = 8.5 * (1 - Math.exp(-Math.max(0, t - 0.15) * 0.75));
     CRANE_FROST.crane.value = CRANE_RIME * (1 - THREE.MathUtils.smootherstep(t, 0.3, 3.2));
+    const wet = THREE.MathUtils.smoothstep(t, 0.8, 3.2) * (1 - THREE.MathUtils.smoothstep(t, 14, 40));
+    for (const { mat, dry, env } of this.wet) { mat.roughness = dry * (1 - 0.6 * wet); mat.envMapIntensity = env * (1 + 0.7 * wet); }
     let hanging = false;
     for (const set of this.sets) for (const i of set.items) {
       if (i.state === 'hung' && t >= i.release) {
@@ -401,7 +409,7 @@ export class CraneIce {
         g.fx.smoke.spawn(p, this.w.set(rnd(-0.25, 0.25), rnd(0.5, 1.3), rnd(-0.25, 0.25)), STEAM, rnd(0.3, 0.7), rnd(1.4, 2.6), -0.35, 0.8, 0.9, 0.3);
       }
     }
-    if (t > 14 && !hanging && !this.slabs.length && !this.falling.length) this.thawT = -1;
+    if (t > 40 && !hanging && !this.slabs.length && !this.falling.length) this.thawT = -1;
   }
 
   private drip(at: THREE.Vector3) {
