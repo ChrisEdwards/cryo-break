@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LevelBuilder } from '../src/game/level';
 import { Physics } from '../src/game/physics';
 import { castShadows } from '../src/render/lampshadows'; // importing it patches three.js, and throws if it can't
+import { MovingShadows, movingShadowUniforms } from '../src/render/moving-shadows';
 
 describe('lamp shadows', () => {
   it('has the lamps sample one atlas, not a texture slot each', () => {
@@ -17,14 +18,51 @@ describe('lamp shadows', () => {
     for (const id of ['standard', 'physical'] as const) expect(THREE.UniformsUtils.clone(THREE.ShaderLib[id].uniforms).lampShadowAtlas!.value).toBe(atlas);
   });
 
-  it('shares SPARK’s current pose with lit materials and uses it for both lamp types', () => {
-    const { uniforms } = THREE.ShaderLib.standard;
-    const cloned = THREE.UniformsUtils.clone(uniforms);
-    expect(cloned.viewToSpark!.value).toBe(uniforms.viewToSpark!.value);
-    expect(cloned.sparkShadowCenter!.value).toBe(uniforms.sparkShadowCenter!.value);
+  it('shares moving silhouettes with lit materials and uses them for both lamp types', () => {
+    const cloned = THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms);
+    for (const [name, { value }] of Object.entries(movingShadowUniforms)) expect(cloned[name]!.value).toBe(value);
     const lights = THREE.ShaderChunk.lights_fragment_begin;
-    expect(lights).toContain('getSparkShadow( pointLight.position,');
-    expect(lights).toContain('getSparkShadow( spotLight.position,');
+    expect(lights).toContain('getMovingShadow( pointLight.position,');
+    expect(lights).toContain('getMovingShadow( spotLight.position,');
+  });
+
+  it('uses the current card pose and drops silhouettes when their owner stops rendering', () => {
+    const scene = new THREE.Scene(), parent = new THREE.Group();
+    const camera = new THREE.PerspectiveCamera();
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.03), new THREE.MeshStandardMaterial());
+    const beacon = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial());
+    card.add(beacon);
+    card.position.z = -3;
+    scene.add(parent); parent.add(card);
+    const shadows = new MovingShadows(scene);
+    shadows.add(card);
+    castShadows(scene);
+    expect(card.castShadow).toBe(false);
+    expect(card.receiveShadow).toBe(true);
+    expect(beacon.castShadow).toBe(false);
+
+    const { movingShadowCount, viewToMovingShadow, movingShadowShapeSize } = movingShadowUniforms;
+    shadows.update(camera, true);
+    expect(movingShadowCount.value[0]).toBe(1);
+    expect(movingShadowShapeSize.value[2]).toBeCloseTo(0.015);
+    expect(viewToMovingShadow.value[0]).toBeCloseTo(1);
+    card.rotation.y = Math.PI / 2;
+    parent.position.y = 1;
+    shadows.update(camera, true);
+    expect(viewToMovingShadow.value[0]).toBeCloseTo(0);
+    expect(viewToMovingShadow.value[13]).toBeCloseTo(-1);
+
+    parent.visible = false;
+    shadows.update(camera, true);
+    expect(movingShadowCount.value[0]).toBe(0);
+    parent.visible = true;
+    card.layers.set(7);
+    shadows.update(camera, true);
+    expect(movingShadowCount.value[0]).toBe(0);
+    card.layers.set(0);
+    card.removeFromParent();
+    shadows.update(camera, true);
+    expect(movingShadowCount.value[0]).toBe(0);
   });
 
   it('turns shadows on for solid meshes only', () => {

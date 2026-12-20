@@ -9,6 +9,7 @@ import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
 import { Foliage } from '../render/foliage';
 import { castFrom, castShadows } from '../render/lampshadows';
+import { MovingShadows } from '../render/moving-shadows';
 import { WaterEffects } from '../render/water';
 import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, PLAYER_CENTER } from './physics';
@@ -19,7 +20,7 @@ import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
-import { healthPickup, ammoPickup, batchableDrop, cardPickup, DropModels, shellsPickup, halo } from './pickups';
+import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Harvester } from './harvester';
 import { Crawler } from './crawler';
@@ -83,6 +84,7 @@ export class Game {
   /** HALCYON sends more: squads earned by running hot, through the level's ports (heat-director.ts) */
   director!: HeatDirector;
   scene = new THREE.Scene();
+  readonly movingShadows = new MovingShadows(this.scene);
   camera = new THREE.PerspectiveCamera(T.player.fov, innerWidth / innerHeight, 0.03, 400);
   vmScene = new THREE.Scene();
   vmCam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.01, 10);
@@ -449,6 +451,7 @@ export class Game {
     mesh.add(buildCanister(this.mats, new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false })));
     mesh.position.copy(p); this.scene.add(mesh);
     const collider = this.physics.addStaticBox(p.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3(0.3, 0.6, 0.3));
+    this.movingShadows.add(mesh, { shapes: T.shadows.canister });
     const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
     this.canisters.push(c);
@@ -492,7 +495,11 @@ export class Game {
     if (rackYaw !== undefined) mesh.rotation.y = rackYaw;
     if (drop) mesh.scale.setScalar(0.75); // dropped loot is smaller than placed loot
     mesh.position.copy(pos);
-    if (!batch) this.scene.add(mesh);
+    this.scene.add(mesh);
+    if (!racked) {
+      const profile = batchableDrop(kind) ? LOOT_SHADOWS[kind] : kind === 'card_cyan' || kind === 'card_amber' ? CARD_SHADOW : undefined;
+      this.movingShadows.add(mesh, profile);
+    }
     if (lockedUntil) mesh.visible = false;
     const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y, racked };
     if (!drop) this.tagZone(mesh, pos);
@@ -511,6 +518,7 @@ export class Game {
       // weapon pickups: show the viewmodel on a holo ring
       if (!racked) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.015, 8, 40), emi(0x5fe3f0, 3));
+        ring.userData.noShadow = true;
         ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
       }
       const w = this.weapons?.vms.get(kind as WeaponId);
@@ -557,11 +565,14 @@ export class Game {
     const MINT = 0x3dffb0;
     this.sparkEye = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xd8fff0, emissiveIntensity: 5, toneMapped: false });
     const g = buildSpark(this.mats, MINT, this.sparkEye);
-    // SPARK receives the station's shadows. His own silhouette is evaluated from his current pose in the lamp shader.
-    castShadows(g);
-    g.traverse((part) => { part.castShadow = false; });
     g.add(halo(MINT, 0.5, 1.4, 0.2));
     g.scale.setScalar(0.75); this.scene.add(g); this.spark = g;
+    const { body, pod, podX, podZ, ...fades } = T.shadows.spark;
+    this.movingShadows.add(g, { ...fades, shapes: [
+      { halfSize: body },
+      { center: [podX, 0, podZ], halfSize: pod },
+      { center: [-podX, 0, podZ], halfSize: pod },
+    ] });
   }
 
   // ------------------------------------------------------------------ combat API used by entities

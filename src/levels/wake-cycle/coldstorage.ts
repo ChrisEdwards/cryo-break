@@ -5,7 +5,7 @@ import type { DamageInfo } from '../../game/enemies';
 import type { Game, Pickup } from '../../game/game';
 import { KEYS } from '../../game/keys';
 import { G_WORLD, RAPIER, type Physics } from '../../game/physics';
-import { cardPickup } from '../../game/pickups';
+import { cardPickup, CARD_SHADOW } from '../../game/pickups';
 import { cyl } from '../../render/models';
 import { brakeRime, cabDoors, cabModel, CONSOLE, CONSOLE_YAW, consoleModel, CRANE, dewarModel, DEWARS, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
 import { ColdStorageFX } from './coldstorage-fx';
@@ -87,6 +87,7 @@ export class ColdStorage {
     this.ice = brakeRime(mats);
     this.ice.position.set(CRANE.home, TROLLEY_Y, CRANE.z);
     scene.add(this.cab, this.trolley, this.ice);
+    game.movingShadows.add(this.securedCard, CARD_SHADOW);
     const lineGeo = cyl(0.024, 1, 8);
     for (let i = 0; i < 4; i++) {
       const line = new THREE.Mesh(lineGeo, mats.steel);

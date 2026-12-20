@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit } from '../render/models';
+import type { ShadowShape } from '../render/moving-shadows';
 
 const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
 const hdr = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k);
@@ -32,12 +33,24 @@ function bothFaces(g: THREE.Group, mk: () => THREE.Mesh, z: number) {
   const b = a.clone(); b.position.z = -z; b.rotation.y = Math.PI; g.add(b);
 }
 
+const healthBody = [0.42, 0.3, 0.26] as const;
+const healthHandle = [0.16, 0.05, 0.06] as const;
+const healthHandleY = 0.17;
+const ammoBody = [0.4, 0.22, 0.28] as const;
+const shadowBox = ([x, y, z]: readonly [number, number, number], yOffset = 0): ShadowShape => ({
+  halfSize: [x / 2, y / 2, z / 2], center: [0, yOffset, 0], box: true,
+});
+export const LOOT_SHADOWS = {
+  health: { shapes: [shadowBox(healthBody), shadowBox(healthHandle, healthHandleY)] },
+  cells: { shapes: [shadowBox(ammoBody)] },
+};
+
 export function healthPickup(steel: THREE.Material): THREE.Object3D {
   const g = new THREE.Group();
   const GREEN = 0x2cff8a;
-  const body = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.3, 0.26, 3, 0.05), new THREE.MeshStandardMaterial({ color: 0xe9eff2, roughness: 0.35, metalness: 0.05 }));
+  const body = new THREE.Mesh(new RoundedBoxGeometry(...healthBody, 3, 0.05), new THREE.MeshStandardMaterial({ color: 0xe9eff2, roughness: 0.35, metalness: 0.05 }));
   g.add(body);
-  const handle = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.05, 0.06, 2, 0.02), steel); handle.position.y = 0.17; g.add(handle);
+  const handle = new THREE.Mesh(new RoundedBoxGeometry(...healthHandle, 2, 0.02), steel); handle.position.y = healthHandleY; g.add(handle);
   bothFaces(g, () => icon(0.22, 0.22, (x) => { x.fillRect(46, 14, 36, 100); x.fillRect(14, 46, 100, 36); }, GREEN, 4), 0.135);
   g.add(halo(GREEN, 1.15, 2, 0.5));
   return g;
@@ -46,7 +59,7 @@ export function healthPickup(steel: THREE.Material): THREE.Object3D {
 export function ammoPickup(steel: THREE.Material): THREE.Object3D {
   const g = new THREE.Group();
   const AMBER = 0xffb020;
-  const body = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.22, 0.28, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.7 }));
+  const body = new THREE.Mesh(new RoundedBoxGeometry(...ammoBody, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.7 }));
   g.add(body);
   const bandMaterial = emi(AMBER, 3);
   for (const x of [-0.14, 0.14]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.23, 0.29), bandMaterial); band.position.x = x; g.add(band); }
@@ -152,11 +165,15 @@ function beamTexture() {
   return (beamTex = new THREE.CanvasTexture(c));
 }
 
+const cardFrame = [0.56, 0.36, 0.03] as const;
+const cardInset = [0.48, 0.28, 0.04] as const;
+export const CARD_SHADOW = { shapes: [shadowBox(cardFrame), shadowBox(cardInset)] };
+
 export function cardPickup(key: { color: number; glyph: string }, beacon = true): THREE.Object3D {
   const g = new THREE.Group();
   const col = key.color, which = key.glyph === '●' ? 'circle' : 'triangle';
-  const frame = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.36, 0.03, 3, 0.02), emi(col, 1.8)); g.add(frame);
-  const inset = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.28, 0.04, 3, 0.015), new THREE.MeshStandardMaterial({ color: 0x06090c, roughness: 0.3, metalness: 0.6 })); g.add(inset);
+  const frame = new THREE.Mesh(new RoundedBoxGeometry(...cardFrame, 3, 0.02), emi(col, 1.8)); g.add(frame);
+  const inset = new THREE.Mesh(new RoundedBoxGeometry(...cardInset, 3, 0.015), new THREE.MeshStandardMaterial({ color: 0x06090c, roughness: 0.3, metalness: 0.6 })); g.add(inset);
   // glyph + colour match the door it opens (blue = circle, amber = triangle)
   bothFaces(g, () => icon(0.24, 0.24, (x) => {
     x.lineWidth = 12; x.beginPath();
