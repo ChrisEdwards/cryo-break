@@ -32,7 +32,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - Dev: `?dev` unlocks blockouts, `?level=<id>` starts there, `__cryo.load(id)` / `__cryo.gpu()` in the console.
 - All tunable numbers live in `src/tuning.ts`.
 - Coplanar surfaces (z-fighting) are resolved at build: `LevelBuilder.build` runs `game/coplanar.ts` (details stand 4 mm proud, adjoining structure yields; shell walls/floors/ceilings are tagged structure). `tests/zfight.test.ts` gates every level.
-- Every solid mesh casts and receives shadows from every pooled light (`src/render/lampshadows.ts`): walls block light, so a space needs its own lamp inside it. `userData.noShadow` leaves a mesh out; a subtree with `userData.ownShadows` sets its own flags.
+- Solid meshes cast and receive shadows from pooled lights by default (`src/render/lampshadows.ts`). Walls block light, so each enclosed space needs its own fixture. `b.geo(..., { castShadow: false })` marks static detail that only receives shadows. `userData.noShadow` leaves a live mesh out and `userData.ownShadows` lets a subtree set its own flags.
 - v0.1 game logic (`src/game/`) still holds three.js objects directly. The pure headless `sim/` split in DESIGN.md §9 is not done yet; do it before writing the autoplay bot.
 - Bun fallback build: `./build.sh` (no Vite needed).
 - Audio samples: CC0 only, logged in `assets/audio/MANIFEST.md`.

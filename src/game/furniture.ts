@@ -326,6 +326,7 @@ export function toolCart(b: LevelBuilder, x: number, y: number, z: number, yaw: 
   p.add('robotDark', at(cyl(0.04, 0.1, 10), 0.35, 0.32, 0.1)); // coffee mug on the lower shelf
   p.solid([0, 0.5, 0], [0.48, 0.5, 0.27]);
   p.place(b, x, y, z, yaw);
+  b.decal('decalCartShadow', [x, y, z], 'y', 1.3, 0.85, yaw);
 }
 
 /** a cable run snaking across the floor between two points (sagging spline), no collider */

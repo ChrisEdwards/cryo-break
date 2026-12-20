@@ -18,6 +18,7 @@ import type { ReinforceDef } from './reinforce';
 import type { FoliageDef } from '../render/foliage';
 import type { CondensationDef, WaterEffectsDef, WaterFlowDef, WaterTankDef } from '../render/water';
 import { T } from '../tuning';
+import { setLevelMeshShadows } from '../render/lampshadows';
 
 export type V3 = [number, number, number];
 const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -533,7 +534,7 @@ export class LevelBuilder {
   }
 
   /** a stain laid flat on a surface: axis = the surface normal ('y' floor, '+x'/'-x'/'+z'/'-z' wall facing that way) */
-  decal(mat: 'decalOil' | 'decalStreak' | 'decalScuff' | 'decalLeak', c: V3, axis: 'y' | '+x' | '-x' | '+z' | '-z', w: number, h: number, rot = 0) {
+  decal(mat: 'decalOil' | 'decalStreak' | 'decalScuff' | 'decalLeak' | 'decalCartShadow', c: V3, axis: 'y' | '+x' | '-x' | '+z' | '-z', w: number, h: number, rot = 0) {
     const g = new THREE.PlaneGeometry(w, h);
     if (axis === 'y') { g.rotateX(-Math.PI / 2); g.rotateY(rot); g.translate(c[0], c[1] + 0.006, c[2]); }
     else {
@@ -645,9 +646,11 @@ export class LevelBuilder {
   }
   /** a thin inset of another floor material (walkway, painted bay, rubber mat). Purely visual, sits 8 mm proud. */
   floorInset(min: [number, number], max: [number, number], y: number, mat: MatName, border: MatName | null = 'steel') {
-    this.box([min[0], y, min[1]], [max[0], y + 0.008, max[1]], mat, false);
-    this.surface([min[0], y, min[1]], [max[0], y + 0.008, max[1]], mat);
+    const top = y + 0.008;
+    this.box([min[0], y, min[1]], [max[0], top, max[1]], mat, false);
+    this.surface([min[0], y, min[1]], [max[0], top, max[1]], mat);
     if (border) { const b = 0.05; this.box([min[0] - b, y, min[1] - b], [max[0] + b, y + 0.006, min[1]], border, false); this.box([min[0] - b, y, max[1]], [max[0] + b, y + 0.006, max[1] + b], border, false); this.box([min[0] - b, y, min[1]], [min[0], y + 0.006, max[1]], border, false); this.box([max[0], y, min[1]], [max[0] + b, y + 0.006, max[1]], border, false); }
+    return top;
   }
 
   // ------------------------------------------------------------------ shaped rooms
@@ -878,7 +881,7 @@ export class LevelBuilder {
         merged.computeBoundingSphere(); merged.computeBoundingBox();
         const mesh = new THREE.Mesh(merged, m);
         const batch = this.geometryBatches.get(parts[0]);
-        mesh.receiveShadow = true; mesh.castShadow = batch?.castShadow !== false;
+        setLevelMeshShadows(mesh, batch?.castShadow !== false);
         if (batch) mesh.userData.batch = batch.batch;
         mesh.matrixAutoUpdate = false;
         mesh.name = mat;

@@ -2,7 +2,7 @@
 // runs the commands, prints a short report and saves small images. Both Claude and Codex use it:
 // .claude/skills/playtest/SKILL.md. Node 22.18+ runs this TypeScript directly.
 //
-//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js'] [--run file.js]
+//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [profile=a,b] [-e 'js'] [--run file.js]
 //
 // Spots and routes: src/levels/<level>/playtest.json (every zone checkpoint is a spot without any).
 import { chromium, type Page } from 'playwright-core';
@@ -21,6 +21,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   info           zones, doors, spots and routes
   shots[=names]  one contact sheet of spots (one name: full size)
   walk[=names]   routes both ways, off-centre and strafing
+  profile=names median draws and triangles per frame at each spot
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
   --hud            keep the HUD in shots  --intro              keep the level's opening
@@ -41,7 +42,7 @@ if (!level || opt.help) { console.log(USAGE); process.exit(level || opt.help ? 0
 const commands = new Map<string, string[]>();
 for (const w of words) {
   const [name, list] = w.split('=');
-  if (!['info', 'shots', 'walk'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
+  if (!['info', 'shots', 'walk', 'profile'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
   commands.set(name!, list?.split(',').filter(Boolean) ?? []);
 }
 const code = opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
@@ -145,11 +146,12 @@ try {
     }
   }
 
-  if (commands.has('shots')) {
+  if (commands.has('shots') || commands.has('profile')) {
     const zones = await page.evaluate(() => (window as any).__cryo.playtest.info().zones);
     const all: Record<string, Spot> = Object.fromEntries(zones.map((z: any) => [z.id, { from: z.checkpoint, yaw: z.yaw }]));
     Object.assign(all, config.spots);
-    const names = commands.get('shots')!.length ? commands.get('shots')! : Object.keys(all);
+    const shots = commands.get('shots');
+    const names = shots?.length === 0 ? Object.keys(all) : shots ?? [];
     const tiles: { name: string; jpeg: Buffer }[] = [];
     for (const name of names) {
       const s = all[name];
@@ -163,6 +165,24 @@ try {
       tiles.push({ name, jpeg: await grab(page) });
     }
     if (tiles.length) console.log(`shots: ${await save(page, tiles.length === 1 ? tiles[0]!.name : 'shots', tiles.length === 1 ? tiles[0]!.jpeg : await sheet(tiles))} (${tiles.map((t) => t.name).join(', ')})`);
+    const profiles = commands.get('profile');
+    if (profiles && !profiles.length) fail('profile: specify a spot by name');
+    for (const name of profiles ?? []) {
+      const spot = all[name];
+      if (!spot) { fail(`profile: no spot "${name}" (have: ${Object.keys(all).join(', ')})`); continue; }
+      const { calls, shadowCalls, triangles } = await page.evaluate((s) => {
+        const c = (window as any).__cryo, p = c.playtest;
+        p.pose(s.from, s.at, s.yaw);
+        const frames = Array.from({ length: 24 }, () => { p.step(); p.render(); return c.render(); });
+        const median = (key: string) => {
+          const sorted = frames.map((f) => f[key] as number).sort((a, b) => a - b);
+          const mid = sorted.length / 2;
+          return Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
+        };
+        return { calls: median('calls'), shadowCalls: median('shadowCalls'), triangles: median('triangles') };
+      }, spot);
+      console.log(`profile ${name}: ${calls} draws (${shadowCalls} shadow) · ${triangles.toLocaleString('en-US')} tris`);
+    }
   }
 
   if (code !== undefined) {

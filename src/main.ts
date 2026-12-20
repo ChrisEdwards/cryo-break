@@ -34,7 +34,7 @@ async function boot() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // the pooled lamps and spots cast shadows
-  installLampShadows(renderer);
+  const lampShadows = installLampShadows(renderer);
   document.body.prepend(renderer.domElement);
 
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
@@ -399,12 +399,14 @@ async function boot() {
     /** stand anywhere: x, y, z (feet), looking yaw / pitch */
     tp(x: number, y: number, z: number, yaw = game.player.yaw, pitch = 0) { game.player.teleport(new THREE.Vector3(x, y, z), yaw); game.player.pitch = pitch; },
     /** what the last frame cost: draw calls and triangles */
-    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: shadowCalls }; },
+    render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: lampShadows.calls }; },
     renderer,
   };
-  // how many of the frame's draw calls the shadow maps take (read by __cryo.render()); the weapon's pass has no lights
-  let shadowCalls = 0;
-  { const sm = renderer.shadowMap as unknown as { render: (...a: unknown[]) => void }, base = sm.render.bind(sm); sm.render = (...a: unknown[]) => { const c0 = renderer.info.render.calls; base(...a); if ((a[0] as unknown[]).length) shadowCalls = renderer.info.render.calls - c0; }; }
+  const renderFrame = (dt: number) => {
+    renderer.info.reset(); // counted across scene, shadows and post, read by __cryo.render()
+    lampShadows.beginFrame(game.scene, game.time.real, game.shadowVisibilityVersion);
+    post.render(dt);
+  };
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
@@ -416,14 +418,13 @@ async function boot() {
       if (!game.started) { game.idle(dt); game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
       else if (!game.finished) game.update(dt);
     }
-    renderer.info.reset(); // counted across every pass of the frame (scene, shadows, post), read by __cryo.render()
-    post.render(dt);
+    renderFrame(dt);
     requestAnimationFrame(frame);
   };
   if (!playtest) { requestAnimationFrame(frame); return; }
   const { installPlaytest } = await import('./dev/playtest');
   Object.assign((window as unknown as { __cryo: object }).__cryo, {
-    playtest: installPlaytest({ game: () => game, input, render: () => { renderer.info.reset(); post.render(1 / 60); } }),
+    playtest: installPlaytest({ game: () => game, input, render: () => renderFrame(1 / 60) }),
   });
 }
 

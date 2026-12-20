@@ -54,7 +54,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment += /* glsl */ `
 #endif
 `;
 
-/** set up a pooled point lamp to cast; the game asks for redraws through `shadow.needsUpdate` */
+/** Set up a pooled point lamp for the cached atlas. */
 export function castFrom(light: THREE.PointLight) {
   light.castShadow = true;
   light.shadow.mapSize.set(FACE, FACE);
@@ -70,10 +70,14 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
   const draw = map.render.bind(map);
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const buffers = (target: THREE.RenderTarget) => (renderer.properties.get(target) as { __webglFramebuffer: WebGLFramebuffer & WebGLFramebuffer[] }).__webglFramebuffer;
-  let ready = false;
+  // Prewarm and title renders can bind the sampler before any pooled lamp has lit up.
+  if (renderer.shadowMap.enabled) renderer.initRenderTarget(atlas);
+  const cached = new WeakMap<THREE.PointLight, { tile: number; frame: number; visibility: number }>();
+  const lightPosition = new THREE.Vector3(), eye = new THREE.Vector3();
+  let frame = 0, calls = 0;
+  let frameScene: THREE.Scene | undefined, frameTime = -1, visibility = 0, refresh = false;
   const copy = (lamp: number, cube: THREE.RenderTarget) => {
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
-    if (!ready) { renderer.setRenderTarget(atlas); renderer.clear(); ready = true; }
     const from = buffers(cube);
     renderer.state.setScissorTest(false);
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, buffers(atlas));
@@ -87,22 +91,60 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
     renderer.setRenderTarget(target, face, mip);
   };
   map.render = (lights, scene, camera) => {
+    if (!renderer.shadowMap.enabled || !lights.length) return;
+    const start = renderer.info.render.calls;
     // in the order three.js hands them over, which is the order the shader counts them in
     const lamps = lights.filter((l): l is THREE.PointLight => (l as THREE.PointLight).isPointLight === true);
     draw(lamps.length ? lights.filter((l) => !lamps.includes(l as THREE.PointLight)) : lights, scene, camera);
     let cube = lamps.find((l) => l.shadow.map)?.shadow.map ?? null;
-    lamps.forEach((lamp, i) => {
-      if (!lamp.shadow.needsUpdate) return;
+    const update = (lamp: THREE.PointLight, i: number) => {
       if (cube) lamp.shadow.map = cube;
+      lamp.shadow.needsUpdate = true;
       draw([lamp], scene, camera);
       cube = lamp.shadow.map!;
       copy(i, cube);
-    });
+      cached.set(lamp, { tile: i, frame, visibility });
+    };
+    // The AO pass also renders the scene with most casters hidden. Update on the main pass only.
+    if (scene === frameScene && refresh) {
+      refresh = false;
+      frame++;
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      const pending: { lamp: THREE.PointLight; tile: number; stale: boolean; score: number }[] = [];
+      lamps.forEach((lamp, i) => {
+        if (lamp.intensity <= 0) return;
+        const shadow = lamp.shadow;
+        const entry = cached.get(lamp);
+        const moved = !shadow.camera.position.equals(lightPosition.setFromMatrixPosition(lamp.matrixWorld));
+        if (!entry || entry.tile !== i || shadow.needsUpdate || moved || (lamp.distance > 0 && lamp.distance !== shadow.camera.far)) {
+          update(lamp, i);
+          return;
+        }
+        // Favor nearby motion shadows, while age keeps distant maps in rotation.
+        const reach = lamp.distance > 0 ? Math.max(0, 1 - eye.distanceTo(lightPosition) / lamp.distance) : 0;
+        pending.push({ lamp, tile: i, stale: entry.visibility !== visibility, score: (frame - entry.frame) * (1 + reach) });
+      });
+      pending.sort((a, b) => Number(b.stale) - Number(a.stale) || b.score - a.score);
+      // Refresh one cached cube for motion. When a portal changes which walls are drawn,
+      // refresh two stale cubes at a time to avoid redrawing the entire atlas on the doorway frame.
+      for (const { lamp, tile } of pending.slice(0, pending[1]?.stale ? 2 : 1)) update(lamp, tile);
+    }
+    calls += renderer.info.render.calls - start;
+  };
+  return {
+    beginFrame(scene: THREE.Scene, time: number, visibleVersion: number) {
+      calls = 0;
+      refresh = scene !== frameScene || time !== frameTime || visibleVersion !== visibility;
+      frameScene = scene;
+      frameTime = time;
+      visibility = visibleVersion;
+    },
+    get calls() { return calls; },
   };
 }
 
 /**
- * Everything solid under `root` casts and receives shadows. Glass, glows and shader effects don't. A mesh marked
+ * Solid meshes under `root` default to casting and receiving shadows. A mesh marked
  * `userData.noShadow` is left out; a subtree marked `userData.ownShadows` looks after itself (robots, foliage,
  * a lamp's own housing). Each mesh is decided once, so later changes to it stand.
  */
@@ -118,4 +160,11 @@ export function castShadows(root: THREE.Object3D) {
 function solid(material: THREE.Material) {
   const m = material as THREE.MeshPhysicalMaterial;
   return m.isMeshStandardMaterial === true && !m.transparent && !(m.transmission > 0);
+}
+
+/** Level batches know whether their source geometry opted out of casting. */
+export function setLevelMeshShadows(mesh: THREE.Mesh, casts: boolean) {
+  mesh.receiveShadow = [mesh.material].flat().every(solid);
+  mesh.castShadow = mesh.receiveShadow && casts;
+  mesh.userData.shadowSet = true;
 }

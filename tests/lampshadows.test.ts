@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { LevelBuilder } from '../src/game/level';
+import { Physics } from '../src/game/physics';
 import { castShadows } from '../src/render/lampshadows'; // importing it patches three.js, and throws if it can't
 
 describe('lamp shadows', () => {
@@ -33,5 +35,19 @@ describe('lamp shadows', () => {
     solid.castShadow = false; // a later change stands
     castShadows(root);
     expect(solid.castShadow).toBe(false);
+  });
+
+  it('preserves static batch shadow settings through the scene scan', () => {
+    const b = new LevelBuilder(new Physics());
+    b.geo('steel', new THREE.BoxGeometry().translate(-2, 0, 0));
+    b.geo('steel', new THREE.BoxGeometry(), { castShadow: false });
+    b.geo('glass', new THREE.BoxGeometry().translate(2, 0, 0));
+    const root = b.build({
+      steel: new THREE.MeshStandardMaterial(),
+      glass: new THREE.MeshStandardMaterial({ transparent: true }),
+    });
+    castShadows(root);
+    const meshes = root.children as THREE.Mesh[];
+    expect(meshes.map((m) => [m.castShadow, m.receiveShadow])).toEqual([[true, true], [false, true], [false, false]]);
   });
 });

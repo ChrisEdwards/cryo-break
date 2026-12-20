@@ -16,7 +16,7 @@ function blobs(x: CanvasRenderingContext2D, cx: number, cy: number, r: number, n
   }
 }
 
-export function createDecals(): Record<string, THREE.MeshStandardMaterial> {
+export function createDecals(): Record<string, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial> {
   const mk = (map: THREE.Texture, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({
     map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: rough, metalness: 0, ...extra,
   });
@@ -44,8 +44,30 @@ export function createDecals(): Record<string, THREE.MeshStandardMaterial> {
     for (let a = 0; a <= 6.3; a += 0.15) { const r = 92 + Math.sin(a * 5) * 10 + rnd() * 6; const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r; a ? x.lineTo(px, py) : x.moveTo(px, py); }
     x.closePath(); x.stroke();
   });
+  // A soft shelf footprint with tighter occlusion around the four casters.
+  const cartShadow = canvasTex(128, 64, (x) => {
+    x.scale(128 / 1.3, 64 / 0.85);
+    x.translate(0.65, 0.425);
+    const darken = (cx: number, cy: number, rx: number, ry: number, alpha: number) => {
+      x.save();
+      x.translate(cx, cy);
+      x.scale(rx, ry);
+      const falloff = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      falloff.addColorStop(0, `rgba(0,0,0,${alpha})`);
+      falloff.addColorStop(0.45, `rgba(0,0,0,${alpha * 0.72})`);
+      falloff.addColorStop(1, 'transparent');
+      x.fillStyle = falloff;
+      x.fillRect(-1, -1, 2, 2);
+      x.restore();
+    };
+    darken(0, 0, 0.64, 0.4, 0.56);
+    for (const cx of [-0.42, 0.42]) for (const cy of [-0.22, 0.22]) darken(cx, cy, 0.12, 0.11, 0.65);
+  });
+  const decalCartShadow = new THREE.MeshBasicMaterial({
+    map: cartShadow, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
   // living things and soft furnishings: no textures needed, colour does the work
   const plain = (c: number, rough: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, ...extra });
   const soft = { leaf: plain(0x3d7a2e, 0.55, { side: THREE.DoubleSide }), leaf2: plain(0x86a83a, 0.6, { side: THREE.DoubleSide }), soil: plain(0x2a1d14, 0.95), brass: new THREE.MeshStandardMaterial({ color: 0xb8893a, roughness: 0.35, metalness: 1 }) };
-  return { ...soft, decalOil: mk(oil, 0.08), decalStreak: mk(streak, 0.75), decalScuff: mk(scuff, 0.8), decalLeak: mk(leak, 0.5) };
+  return { ...soft, decalOil: mk(oil, 0.08), decalStreak: mk(streak, 0.75), decalScuff: mk(scuff, 0.8), decalLeak: mk(leak, 0.5), decalCartShadow };
 }

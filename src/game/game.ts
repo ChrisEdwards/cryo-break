@@ -587,6 +587,7 @@ export class Game {
    *  visibility logic (a locked pickup, a flickering beam) is left alone */
   private zoned: { parts: THREE.Object3D[]; zone: string }[] = [];
   private shownKey = '';
+  shadowVisibilityVersion = 0;
   /** tag a live object with the zone it stands in (only in levels that list what each zone sees) */
   tagZone(obj: THREE.Object3D, at: THREE.Vector3) {
     if (!this.zoneMeshes.length) return;
@@ -605,6 +606,7 @@ export class Game {
     const key = vis ? [...vis].sort().join() : '*';
     if (key === this.shownKey) return;
     this.shownKey = key;
+    this.shadowVisibilityVersion++;
     const show = (zone: string) => !vis || zone === '' || vis.has(zone);
     for (const m of this.zoneMeshes) m.visible = (m.userData.zone as string).split(',').some(show);
     for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
@@ -1246,8 +1248,6 @@ export class Game {
       if (fresh) this.shadowLamp[i] = s.lamp;
       if (l.intensity > 0 && (fresh || i === this.shadowTurn || s.lamp?.moving)) l.shadow.needsUpdate = true;
     });
-    // The point lamps redraw every frame, so anything that moves takes its shadow with it.
-    for (const l of this.lightPool) if (l.intensity > 0) l.shadow.needsUpdate = true;
   }
   /** Without shadows (medium and low quality) pooled lights pass through walls: a zone with `ownLight` keeps its light
    *  in and its neighbours' out. */

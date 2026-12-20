@@ -6,7 +6,7 @@ description: Screenshot, walk or script the running game. Use to check any level
 # Playtest
 
 ```sh
-npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js']
+npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [profile=a,b] [-e 'js']
 ```
 
 It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: it is due for a rework.
@@ -19,6 +19,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Does a route flow? | `walk=name` | a line per route |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
+| What does an active frame cost? | `profile=name` | median draw calls, shadow draws and triangles over 24 frames |
 
 Open an image only when the question is visual.
 
@@ -49,7 +50,7 @@ Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--headed`
 
 ## What it can't tell you
 
-Sound, how mouse look and hits feel, and real frame rate (`c.render()` gives draw calls and triangles). Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.
+Sound, how mouse look and hits feel, and real frame rate. Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.
 
 ## Keep this cheap
 

@@ -109,7 +109,8 @@ export function buildPodBay(b: LevelBuilder) {
   b.box([-0.9, -0.5, -5], [0.9, 0, -3.5], 'floor'); b.box([-0.9, -0.5, -24], [0.9, 0, -22], 'floor');
   b.box([-8, -0.5, -24], [-4, 0, -21], 'floor'); b.box([4, -0.5, -24], [8, 0, -21], 'floor');
   b.box([-4.4, DAIS - 0.03, -3.05], [4.4, DAIS + 0.004, -3.0], 'hazard', false); b.box([-4.4, DAIS / 2 - 0.03, -3.55], [4.4, DAIS / 2 + 0.004, -3.5], 'hazard', false); // nosings
-  b.floorInset([-3.6, -23.4], [-1.4, -5.2], 0.05, 'rubberTile'); b.floorInset([1.4, -23.4], [3.6, -5.2], 0.05, 'rubberTile');
+  b.floorInset([-3.6, -23.4], [-1.4, -5.2], 0.05, 'rubberTile');
+  const walkwayTop = b.floorInset([1.4, -23.4], [3.6, -5.2], 0.05, 'rubberTile');
   // the trench: a concrete channel 0.7 m deep, three frosted coolant mains with flow bands, real bar grating over it
   b.box([-0.95, -0.9, -22], [0.95, -0.7, -5], 'concrete');
   for (const s of [-1, 1]) b.box([Math.min(s * 0.9, s * 0.95), -0.7, -22], [Math.max(s * 0.9, s * 0.95), 0, -5], 'gunmetal', false);
@@ -158,7 +159,7 @@ export function buildPodBay(b: LevelBuilder) {
   // the deck's hull monitor beside the exit, facing the pods: the first thing it shows you is the standing order
   F.hullMonitor(b, 3.45, 1.95, -24, Math.PI, 1.0, DECK);
   F.lockers(b, 4.6, DAIS, 0.65, 0, 3, 1);
-  F.toolCart(b, 2.2, 0, -15.6, 0.3);
+  F.toolCart(b, 2.2, walkwayTop, -15.6, 0.3);
   F.cable(b, [[0.9, DAIS + 0.03, -0.4], [1.6, DAIS + 0.02, -2.6], [1.5, 0.19, -3.25], [1.2, 0.03, -4.6], [0.95, 0.03, -5.2]]);
   F.cable(b, [[-3.2, 0.03, -22.2], [-2.6, 0.03, -19], [-2.4, 0.03, -12], [-3.9, 0.2, -11.6], [-4.5, DAIS + 0.03, -11.2]], 0.025);
   F.sign(b, -3.2, 4.3, -23.98, Math.PI, 'cryobay', 1.4);
