@@ -53,6 +53,34 @@ export class Physics {
         this.traversalCapsule, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
   }
 
+  /**
+   * The character controller can't leave a collider it starts inside: every direction, a jump and a dash come back zero,
+   * and gravity can carry it down through the floor into the hollow under it. Something that moves by teleport (a
+   * dropped canister, a closing door) can put a capsule there. `embedded` says whether a capsule (feet at `feet`) sinks
+   * more than `slop` into anything in `filter`; `freeSpot` finds the nearest place it fits standing on a floor: above
+   * first, then rings outward.
+   */
+  embedded(feet: THREE.Vector3, halfH: number, radius: number, filter: number, exclude?: RAPIER.Collider, slop = 0.05) {
+    const shape = new RAPIER.Capsule(halfH, Math.max(0.05, radius - slop));
+    return !!this.world.intersectionWithShape({ x: feet.x, y: feet.y + halfH + radius, z: feet.z }, UPRIGHT, shape,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);
+  }
+  freeSpot(feet: THREE.Vector3, halfH: number, radius: number, filter: number, exclude?: RAPIER.Collider, reach = 2.2) {
+    const shape = new RAPIER.Capsule(halfH, radius + 0.02), down = new THREE.Vector3(0, -1, 0), f = new THREE.Vector3();
+    for (let r = 0; r <= reach + 1e-6; r += 0.35) {
+      const n = r === 0 ? 1 : Math.max(8, Math.round(r * 10));
+      for (const dy of [0.05, 0.45, 0.95]) for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        f.set(feet.x + Math.cos(a) * r, feet.y + dy, feet.z + Math.sin(a) * r);
+        if (this.world.intersectionWithShape({ x: f.x, y: f.y + halfH + radius, z: f.z }, UPRIGHT, shape,
+          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude)) continue;
+        const floor = this.ray(f.clone().setY(f.y + 0.3), down, 0.3 + dy + 0.6, Q_WORLD, exclude);
+        if (floor && floor.normal.y > 0.55) return floor.point;
+      }
+    }
+    return null;
+  }
+
   /** Can a ball travel from a to b without touching the world? */
   ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
     return !this.world.castShape(a, UPRIGHT, new THREE.Vector3().subVectors(b, a), new RAPIER.Ball(radius), 0, 1, true,

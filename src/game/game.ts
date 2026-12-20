@@ -12,7 +12,7 @@ import { castFrom, castShadows } from '../render/lampshadows';
 import { MovingShadows } from '../render/moving-shadows';
 import { WaterEffects } from '../render/water';
 import { T, type Difficulty } from '../tuning';
-import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, PLAYER_CENTER } from './physics';
+import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, GROUP, PLAYER_CENTER } from './physics';
 import { FX } from './fx';
 import { Player, Input, STILL } from './player';
 import { HandGear } from './hand-gear';
@@ -56,7 +56,10 @@ const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - p
 
 export interface Door { zones?: string[]; def: LevelData['doors'][0]; mesh: THREE.Group; body: RAPIER.RigidBody; open: number; base: THREE.Vector3; warned: number; lamp: THREE.MeshStandardMaterial; denied: number; block: RAPIER.Collider; blockHalf: THREE.Vector3; /** falling speed while a bulkhead drops shut */ slam?: number }
 interface Fract { def: LevelData['fracts'][0]; mesh: THREE.Object3D; collider: RAPIER.Collider; hp: number; broken: boolean }
-export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number }
+export interface Canister { mesh: THREE.Group; collider: RAPIER.Collider | null; pos: THREE.Vector3; vent: number; dead: boolean; spin: number; drop?: CanisterDrop }
+/** a canister on its way down (Game.dropCanister): falling onto a marked spot, or glancing off whoever stood on it */
+interface CanisterDrop { v: number; floorY: number; marker: THREE.Mesh; age: number; hop?: { from: THREE.Vector3; to: THREE.Vector3; t: number; spin: number } }
+const CANISTER_HALF = new THREE.Vector3(0.3, 0.6, 0.3);
 export interface Pickup { rise?: number; kind: string; mesh: THREE.Object3D; pos: THREE.Vector3; amount: number; lockedUntil?: string; flag?: string; taken: boolean; drop: boolean; vel?: THREE.Vector3; age: number; baseY: number; racked?: boolean }
 export interface Lamp {
   def: LevelData['lamps'][0]; pos: THREE.Vector3; on: boolean; mesh?: THREE.Mesh; level: number; mat?: THREE.MeshStandardMaterial; matK: number; beam?: THREE.Mesh; motes?: THREE.Points;
@@ -465,14 +468,66 @@ export class Game {
     if (!this.canisterArea) return;
     const [min, max] = this.canisterArea;
     const c = this.addCanister(new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])));
-    c.mesh.userData.fall = 0;
+    // In the air it's no obstacle: a static box stepped down through you would leave you inside it, and the movement
+    // controller can't leave a collider it starts in (Level 1: pinned against an atrium bridge for good). It turns solid
+    // where it comes to rest, and that is always somewhere clear.
+    c.collider?.setEnabled(false);
     const hit = this.physics.ray(c.mesh.position.clone(), new THREE.Vector3(0, -1, 0), 30, Q_WORLD, c.collider ?? undefined);
-    c.mesh.userData.floorY = hit ? hit.point.y : 0;
+    const floorY = hit ? hit.point.y : 0;
+    // the drop zone, painted on the floor under it: a cyan ring that tightens onto the spot as it falls
+    const marker = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 48), new THREE.MeshBasicMaterial({ color: 0x5fe3f0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    marker.rotation.x = -Math.PI / 2; marker.position.set(c.mesh.position.x, floorY + 0.03, c.mesh.position.z); marker.renderOrder = 8;
+    marker.userData.noShadow = true; this.scene.add(marker);
+    c.drop = { v: 0, floorY, marker, age: 0 };
     this.say('spark', 'Coolant drop incoming — use it!', { key: 'coolant_drop', cooldown: 20, priority: 'urgent', valid: () => !c.dead });
+  }
+  /**
+   * Where a dropped canister comes to rest near `at` (the floor under it): standing on a floor, clear of the world, you
+   * and every robot. The spot it fell on first, then rings outward, starting on the side away from `away`.
+   */
+  canisterRest(at: THREE.Vector3, away: THREE.Vector3, own?: RAPIER.Collider): THREE.Vector3 {
+    const box = new RAPIER.Cuboid(CANISTER_HALF.x, CANISTER_HALF.y, CANISTER_HALF.z), down = new THREE.Vector3(0, -1, 0);
+    const filter = (0xffff << 16) | GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY;
+    const start = Math.atan2(at.z - away.z, at.x - away.x), f = new THREE.Vector3();
+    for (let r = 0; r <= 3.2; r += 0.4) {
+      const n = r === 0 ? 1 : Math.max(8, Math.round(r * 6));
+      for (let k = 0; k < n; k++) {
+        const a = start + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI * 2 / n); // alternate either side of 'away from'
+        f.set(at.x + Math.cos(a) * r, at.y + 1.5, at.z + Math.sin(a) * r);
+        const floor = this.physics.ray(f, down, 3.2, Q_WORLD, own);
+        if (!floor || floor.normal.y < 0.8) continue;
+        const centre = { x: floor.point.x, y: floor.point.y + CANISTER_HALF.y + 0.02, z: floor.point.z };
+        if (this.physics.world.intersectionWithShape(centre, { x: 0, y: 0, z: 0, w: 1 }, box, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, own)) continue;
+        return floor.point;
+      }
+    }
+    return at.clone();
+  }
+  /** the canister reached its floor: it stands where it fell, or, if you (or a robot) were standing there, it clangs off
+   *  your shoulder and skids to the nearest clear spot */
+  private landCanister(c: Canister, d: CanisterDrop) {
+    const at = new THREE.Vector3(c.mesh.position.x, d.floorY, c.mesh.position.z);
+    const rest = this.canisterRest(at, this.player.pos, c.collider ?? undefined);
+    const glanced = rest.distanceTo(at) > 0.05;
+    c.pos.copy(rest).y += CANISTER_HALF.y;
+    if (c.collider) { c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z }); c.collider.setEnabled(true); }
+    d.marker.removeFromParent(); d.marker.geometry.dispose(); (d.marker.material as THREE.Material).dispose();
+    if (!glanced) { c.mesh.position.copy(rest); delete c.drop; audio.play('land_heavy', { pos: c.pos }); this.fx.addTrauma(Math.max(0, 0.2 - c.pos.distanceTo(this.player.pos) * 0.02)); return; }
+    const top = at.clone().setY(at.y + 1.6);
+    audio.play('impact_metal', { pos: top, pitch: 0.7 }); audio.play('land_heavy', { pos: top, volume: 0.7 });
+    this.fx.sparkBurst(top, { x: 0, y: 1, z: 0 } as THREE.Vector3, 26, 0xbfeaff, 6);
+    const toYou = this.player.pos.distanceTo(at);
+    if (toYou < 1.2 && !this.player.dead) {
+      // it rang off you: a knock, no harm (it's a gift), and a shove off the spot
+      this.fx.addTrauma(0.35); this.player.landVel -= 1.2;
+      const away = this.player.pos.clone().sub(rest).setY(0);
+      if (away.lengthSq() > 1e-4) this.player.shove.addScaledVector(away.normalize(), 3);
+    }
+    d.hop = { from: at.clone().setY(at.y + 1.0), to: rest, t: 0, spin: rnd(-1, 1) > 0 ? 1 : -1 };
   }
   burstCanister(c: Canister) {
     if (c.dead) return;
-    c.dead = true; c.mesh.removeFromParent();
+    c.dead = true; c.mesh.removeFromParent(); c.drop?.marker.removeFromParent();
     if (c.collider) { this.physics.owners.delete(c.collider.handle); this.physics.world.removeCollider(c.collider, false); }
     audio.play('canister_burst', { pos: c.pos }); audio.play('explosion', { pos: c.pos, volume: 0.6 });
     this.stationHeat.cool(T.heat.coolant, 'coolant');
@@ -1041,12 +1096,21 @@ export class Game {
     // canisters (venting spin, falling drops)
     for (const c of this.canisters) {
       if (c.dead) continue;
-      if (c.mesh.userData.fall !== undefined) {
-        c.mesh.userData.fall += dt * 14;
-        c.mesh.position.y = Math.max(c.mesh.userData.floorY ?? 0, c.mesh.position.y - c.mesh.userData.fall * dt);
-        c.pos.y = c.mesh.position.y + 0.6;
-        if (c.collider) c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z });
-        if (c.mesh.position.y <= (c.mesh.userData.floorY ?? 0)) { delete c.mesh.userData.fall; audio.play('land_heavy', { pos: c.pos }); }
+      const drop = c.drop;
+      if (drop?.hop) { // glancing off: a short skid and topple-back onto its base at the clear spot
+        const h = drop.hop; h.t = Math.min(1, h.t + dt / 0.34);
+        const e = 1 - (1 - h.t) * (1 - h.t);
+        c.mesh.position.lerpVectors(h.from, h.to, e).y += Math.sin(h.t * Math.PI) * 0.35;
+        c.mesh.rotation.z = h.spin * Math.sin(h.t * Math.PI) * 0.7;
+        if (h.t >= 1) { c.mesh.position.copy(h.to); c.mesh.rotation.z = 0; delete c.drop; audio.play('land_heavy', { pos: c.pos, volume: 0.8 }); }
+      } else if (drop) {
+        drop.v += dt * 14; drop.age += dt;
+        c.mesh.position.y = Math.max(drop.floorY, c.mesh.position.y - drop.v * dt);
+        c.pos.y = c.mesh.position.y + CANISTER_HALF.y;
+        const k = THREE.MathUtils.clamp((c.mesh.position.y - drop.floorY) / 9, 0, 1), m = drop.marker;
+        m.scale.setScalar(1 + k * 2.2);
+        (m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, drop.age * 4) * (0.55 + 0.45 * Math.sin(drop.age * 22));
+        if (c.mesh.position.y <= drop.floorY) this.landCanister(c, drop);
       }
       if (c.vent >= 0) {
         c.vent += dt; c.spin += dt * 14;

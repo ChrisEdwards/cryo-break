@@ -90,6 +90,7 @@ export function buildLevel1(b: LevelBuilder) {
   // raised command dais (consoles, holo-table, the amber exit door). Status boards on the walls, radial girders overhead.
   const AC = -81; // hall centre z
   const wellSegments = 144;
+  const DIAPHRAGM_R = 5.15; // where the well stairs leave the bridges under 2 m of headroom
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
   D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x221a16, fogDensity: 0.016, checkpoint: [0, 0, -64], yaw: 0, exposure: 1.15, sky: 0xffd8b0, ground: 0x2a1e14, amb: 0.5 });
@@ -147,6 +148,18 @@ export function buildLevel1(b: LevelBuilder) {
   const bridge = (z0: number, z1: number, pz: number) => {
     b.box([-1.5, -0.35, z0], [1.5, 0, z1], 'grate');
     b.box([-1.62, -0.7, z0], [-1.42, -0.3, z1], 'steel', false); b.box([1.42, -0.7, z0], [1.62, -0.3, z1], 'steel', false);
+    // Under the inner end there's headroom to run round the core on the well floor. Further out the stairs climb to meet
+    // the grate: a plated diaphragm closes that wedge, so a body backing under the deck meets a wall, not a ceiling.
+    const out = Math.sign((z0 + z1) / 2 - AC), dz = AC + out * DIAPHRAGM_R, rimR = 11 - 0.36 / 0.4;
+    const floorAt = (r: number) => -(11 - r) * 0.4;
+    b.physics.addStaticHull(new Float32Array([-1.42, 1.42].flatMap((x) => [
+      x, floorAt(DIAPHRAGM_R) - 0.05, dz, x, -0.36, dz, x, -0.36, AC + out * rimR, x, floorAt(rimR) - 0.05, AC + out * rimR])));
+    const plateY0 = floorAt(DIAPHRAGM_R + 0.04) - 0.02, plateH = -0.36 - plateY0;
+    b.geo('hullDark', at(cbox(2.84, plateH, 0.07, 0.012), 0, plateY0 + plateH / 2, dz + out * 0.035));
+    for (const x of [-1.05, -0.35, 0.35, 1.05]) b.geo('steel', at(cbox(0.08, plateH - 0.1, 0.05, 0.01), x, plateY0 + plateH / 2, dz - out * 0.01));
+    b.geo('hazard', at(cbox(2.7, 0.12, 0.015, 0.004), 0, plateY0 + 0.22, dz - out * 0.035));
+    const lip = dz - out * 0.045;
+    b.strip([-1.3, -0.52, lip - 0.005], [1.3, -0.47, lip + 0.005], 0xffe0b0, dim(1.6));
     b.strip([-1.64, -0.13, z0], [-1.6, -0.05, z1], 0xffe0b0, dim(2.5)); b.strip([1.6, -0.13, z0], [1.64, -0.05, z1], 0xffe0b0, dim(2.5));
     for (const x of [-1.05, 1.05]) b.column(x, pz, -2.0, -0.35, 0.4, 'steel');
   };

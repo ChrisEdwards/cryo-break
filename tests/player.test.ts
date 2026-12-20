@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { Physics } from '../src/game/physics';
+import { Physics, Q_WORLD } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
 import { Player, type Input } from '../src/game/player';
 import { buildLevel1 } from '../src/levels/wake-cycle/build';
@@ -90,6 +90,23 @@ describe('player movement feel', () => {
     step(fakeInput(['KeyW'], ['Space']));
     step(fakeInput(['KeyW']), 50);
     expect(p.pos.y).toBeGreaterThan(1.6);
+  });
+
+  it('is never pinned inside something that teleported onto it (a dropped canister)', () => {
+    // a canister-sized box set down through your upper body: the controller alone can't leave it, and sinks you instead
+    physics.addStaticBox(new THREE.Vector3(0.1, 1.3, 0), new THREE.Vector3(0.3, 0.6, 0.3));
+    physics.world.step();
+    step(fakeInput(), 2);
+    expect(physics.embedded(p.pos, T.player.halfHeight, T.player.radius, Q_WORLD, p.collider)).toBe(false);
+    expect(p.pos.y).toBeGreaterThan(-0.05); // still on the floor, not under it
+    // free to go anywhere but back into the box
+    const free = ['KeyW', 'KeyS', 'KeyA', 'KeyD'].filter((key) => {
+      step(fakeInput(), 20); // come to a stop first
+      const at = p.pos.clone();
+      step(fakeInput([key]), 12);
+      return p.pos.distanceTo(at) > 1;
+    });
+    expect(free.length).toBe(4);
   });
 
   it('grav-lift launch lands on the target', () => {

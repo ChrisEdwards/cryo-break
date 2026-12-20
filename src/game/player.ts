@@ -302,7 +302,8 @@ export class Player {
     }
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
-    let m = this.move(desired);
+    // freed from inside something this frame: the controller still sees the old place until the physics steps
+    let m = this.unembed() ? { x: 0, y: 0, z: 0 } : this.move(desired);
     // Rapier's controller can pin a capsule resting on a flat cuboid floor at exactly its skin offset: every sideways
     // move comes back zero against a floor-facing normal. A 2 mm lift frees it (snap-to-ground puts it back down).
     if (this.grounded && desired.x * desired.x + desired.z * desired.z > 1e-8 && m.x * m.x + m.z * m.z < 1e-10 && this.floorOnly()) m = this.move(desired.setY(desired.y + 0.002));
@@ -365,6 +366,21 @@ export class Player {
     // strafe roll
     const side = this.vel.dot(right) / P.speed;
     this.roll += (-side * 0.012 - this.roll) * Math.min(1, dt * 10);
+  }
+
+  /** Something moved into you by teleport (a door, a dropped canister): the controller can't leave a collider it starts
+   *  inside, and would sink you through the floor. Stand in the nearest place you fit instead (world geometry only:
+   *  robots shove, they don't trap). */
+  private unembed() {
+    const P = T.player, ph = this.g.physics;
+    if (!ph.embedded(this.pos, P.halfHeight, P.radius, Q_WORLD, this.collider)) return false;
+    const to = ph.freeSpot(this.pos, P.halfHeight, P.radius, Q_WORLD, this.collider);
+    if (!to) return false;
+    this.pos.copy(to).y += 0.03;
+    this.body.setTranslation({ x: this.pos.x, y: this.pos.y + PLAYER_CENTER, z: this.pos.z }, true);
+    this.syncBody();
+    this.grounded = false; this.vel.y = Math.min(this.vel.y, 0);
+    return true;
   }
 
   private move(d: THREE.Vector3) {
