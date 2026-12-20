@@ -14,6 +14,7 @@ import { buildBrineGallery } from './brine-gallery';
 import { buildCoilVault } from './coil-vault';
 import { buildJacketLane } from './jacket-lane';
 import { buildSeedArchive } from './seed-archive';
+import { shaftStencil } from './shaft-stencil';
 
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
@@ -44,6 +45,8 @@ export function buildHydroponics(b: LevelBuilder) {
 
   // Pressure-sealed below the only way out. The thaw-water manifold has frozen across the sill and the guide shoes.
   const sill = SPIRE.landing, wall = SPIRE.south, cap = SPIRE.top;
+  // Shaft-facing flat of the shutter's chamfered lintel (see buildSpireShaft).
+  shaftStencil(b, 'landing', SPIRE.destination, [SPIRE.x, sill + 3.51, wall - 0.35], Math.PI, 2.72, 0.27, 713);
   b.strip([-1.33, sill + 3.31, wall + 0.213], [1.33, sill + 3.36, wall + 0.231], 0xff6039, 2.7);
   b.lamp([0, sill + 3.18, wall - 0.57], 0xff723e, 10, 5);
   for (let i = 0; i < 25; i++) {
@@ -75,7 +78,10 @@ export function buildHydroponics(b: LevelBuilder) {
   b.box([3, cap - 0.20, z0], [SERVICE_DOOR_X + 0.31, cap + 0.05, z1], 'hullDark');
   b.floorInset([3.03, z0 + 0.05], [3.24, z1 - 0.05], SERVICE_SILL, 'hazard');
   b.doorFrame([SERVICE_DOOR_X, SERVICE_SILL, SERVICE_CENTRE_Z], 'z', 2.46, 2.55, ICE_LIGHT, 2.1);
-  b.box([SERVICE_DOOR_X - 0.18, SERVICE_SILL + 2.55, z0], [SERVICE_DOOR_X + 0.20, cap - 0.20, z1], 'steel');
+  // Bring the header out to the shaft-side frame so the paint shows from the ladder, between the light strip and the door's status lamp.
+  const headerFace = SERVICE_DOOR_X - 0.61;
+  b.box([headerFace, SERVICE_SILL + 2.69, z0], [SERVICE_DOOR_X + 0.20, cap - 0.20, z1], 'steel');
+  shaftStencil(b, 'service', 'SERVICE ENTRANCE', [headerFace, SERVICE_SILL + 2.865, SERVICE_CENTRE_Z], SERVICE_YAW, 2.24, 0.31, 919);
   d.doors.push({ id: SERVICE_DOOR, pos: [SERVICE_DOOR_X, SERVICE_SILL + 1.27, SERVICE_CENTRE_Z], size: [0.27, 2.54, 2.46], axis: 'z', window: true });
   for (const y of [CAR_ROOF + 0.45, CAR_ROOF + 2.45, SERVICE_SILL + 0.30]) {
     b.box([2.87, y - 0.145, -104.13], [2.991, y + 0.15, -103.91], 'gunmetal', false);

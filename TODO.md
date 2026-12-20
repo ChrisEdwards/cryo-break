@@ -33,7 +33,7 @@
 - [x] {taste=LOW} In the channel under the tower hall, the right wall is black and not textured. (I think). It needs texture.
 
 ## Room: Spire Shaft
-- [ ] {taste=LOW} When climbing out of the lift, its odd that the emergency exit says hydroponics. Have the main door have hydroponics written above it in stenciled lettering on it like a service label. I am talking about inside the elevator doors. the existing hydroponics label be "service entrance" stenciled, not the clean label it has now that looks like a main sign for the outside.
+- [x] {taste=LOW} When climbing out of the lift, its odd that the emergency exit says hydroponics. Have the main door have hydroponics written above it in stenciled lettering on it like a service label. I am talking about inside the elevator doors. the existing hydroponics label be "service entrance" stenciled, not the clean label it has now that looks like a main sign for the outside.
 
 ## Room: Quarantine
 - [x] {taste=LOW} When spark says to pull the yellow lever in the quarantine room, if you do, it cuts off the line as he's speaking it. You can let the talking finish.

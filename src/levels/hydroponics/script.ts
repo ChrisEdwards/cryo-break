@@ -3,9 +3,9 @@ import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
 import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { LevelScript } from '../types';
-import { HATCH_X, HATCH_Z, type LiftCar, plateTexture, ROOF_Y } from '../shared/liftcar';
-import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE, spireLandingLabel } from '../shared/spire-shaft';
-import { BYPASS, CAR_ROOF, FREIGHT_LIFT_HEARD, GATE_X, inShaft, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
+import { HATCH_X, HATCH_Z, type LiftCar, ROOF_Y } from '../shared/liftcar';
+import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
+import { BYPASS, CAR_ROOF, FREIGHT_LIFT_HEARD, GATE_X, inShaft, LOBBY_ENTRY_X, SERVICE_CENTRE_Z, SHAFT_RUNG_Z, STRANDED_Y, TRANSFER_X } from './layout';
 import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
@@ -63,18 +63,8 @@ export function hydroponicsScript(g: Game): LevelScript {
       car.lamp.def.color = 0xff6638;
       car.lamp.def.intensity = 4;
       car.lamp.mat?.emissive.setHex(0xff784e);
-      const landingLabel = spireLandingLabel();
-      g.scene.add(landingLabel);
-      const wayfinding = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.28), new THREE.MeshBasicMaterial({
-        map: plateTexture([[SPIRE.destination, 68, '#d5eadf']], 640, 102, '#142923', '#668776'),
-      }));
-      wayfinding.position.set(SERVICE_DOOR_X - 0.642, SERVICE_SILL + 2.83, SERVICE_CENTRE_Z);
-      wayfinding.rotation.y = SERVICE_YAW;
-      const signBacking = new THREE.Mesh(new THREE.BoxGeometry(0.079, 0.30, 2.02), g.mats.hullDark);
-      signBacking.position.copy(wayfinding.position).x += 0.041;
-      g.scene.add(signBacking, wayfinding);
       const ropes = hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
-      for (const item of [car.car, landingLabel, ...ropes, signBacking, wayfinding]) g.tagZone(item, item.position);
+      for (const item of [car.car, ...ropes]) g.tagZone(item, item.position);
       workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
       quarantine = quarantineBeats(g);
       nursery = nurseryBeats(g);
