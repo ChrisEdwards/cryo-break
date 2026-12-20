@@ -8,8 +8,8 @@
 //   quick: true                a player who knows the level: never stops, and aims well. Otherwise one seeing it for the first time
 //   to: "In the hall"          stop at this stage (the names passed to stage() below)
 const L = '/src/levels/hydroponics/';
-const [Y, N, W, J, A, C, G, P, R, H, Z, NAV, TN, TR, PS, { HATCH_X, HATCH_Z }] = await Promise.all([
-  'layout', 'nursery', 'tower-layout', 'jacket-layout', 'archive-layout', 'coil-layout', 'gallery-layout', 'pump-layout', 'ring-valves',
+const [Y, N, NL, W, J, A, C, G, P, R, H, Z, NAV, TN, TR, PS, { HATCH_X, HATCH_Z }] = await Promise.all([
+  'layout', 'nursery', 'nursery-layout', 'tower-layout', 'jacket-layout', 'archive-layout', 'coil-layout', 'gallery-layout', 'pump-layout', 'ring-valves',
   'heart-layout', 'riser-layout', 'ground-navigation', 'tower-navigation', 'tower-return', 'pump-script'].map((f) => import(`${L}${f}.ts`))
   .concat(import('/src/levels/shared/liftcar.ts')));
 const { SERVICE_SILL } = await import('/src/levels/shared/spire-shaft.ts');
@@ -35,8 +35,9 @@ const OPENING = [
   [[6.4, SERVICE_SILL, -103.4], [10.6, SERVICE_SILL, -103.55], [12.1, SERVICE_SILL, -102], [12.1, SERVICE_SILL, -97], [10.1, SERVICE_SILL, -97.02],
     [0.2, Y.LOBBY_FLOOR, -97.02], [-0.9, Y.LOBBY_FLOOR, -94.2], [3, Y.LOBBY_FLOOR, -92.7], [12, Y.LOBBY_FLOOR, -92], [12.35, Y.LOBBY_FLOOR, -91], [15.5, Y.LOBBY_FLOOR, Y.TRANSFER_Z]],
   [[12, Y.LOBBY_FLOOR, -92], [15.5, Y.LOBBY_FLOOR, Y.TRANSFER_Z], [18.6, Y.LOBBY_FLOOR, -92.8], [24, Y.LOBBY_FLOOR, -91.6], [25.6, Y.LOBBY_FLOOR, -91.6], [29, Y.LOBBY_FLOOR, Y.GATE_Z], [31.1, Y.NURSERY_SILL, Y.NURSERY_Z]],
-  [[31.1, Y.NURSERY_SILL, Y.NURSERY_Z], [35.5, Y.NURSERY_SILL, Y.NURSERY_Z], N.nurseryPoint(6, 0, 0), N.nurseryPoint(8.6, 0, 0.3), N.nurseryPoint(12.4, 0, 1.2), N.nurseryPoint(14.3, 0, 2.98),
-    N.nurseryPoint(18.1, 0.58, 2.98), [57.45, W.HALL_FLOOR, -87.22], [57.45, W.HALL_FLOOR, -99.4], [72.6, W.HALL_FLOOR, -99.4]],
+  [[31.1, Y.NURSERY_SILL, Y.NURSERY_Z], NL.NURSERY_ROUTES[0][0]],
+  ...NL.NURSERY_ROUTES,
+  [NL.nurseryPoint(17.25, NL.LANE, 2.98), NL.nurseryPoint(18.3, NL.LANE, 2.98), [57.45, W.HALL_FLOOR, -87.22], [57.45, W.HALL_FLOOR, -99.4], [72.6, W.HALL_FLOOR, -99.4]],
 ];
 
 const STOP = new Error('Reached the stage asked for');
@@ -341,16 +342,17 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     go([35.2, Y.NURSERY_SILL, Y.NURSERY_Z]);
     trial('On the nursery landing');
     takeIn(1.5);
-    go(N.nurseryPoint(6, 0, 0));
-    const berths = game.enemies.filter((e) => !e.dead && e.home.x > 34 && e.home.x < 53);
+    go(NL.nurseryPoint(4.1, NL.GALLERY, 0));
+    const berths = game.enemies.filter((e) => !e.dead && e.home.x > 34 && e.home.x < 58 && e.home.z < -88 && e.home.z > -116);
     fight('Nursery', () => berths.some((e) => e.dead), (e) => berths.includes(e));
     trial('One nursery crawler down');
-    go(N.nurseryPoint(8.6, 0, 0.3));
+    go(NL.nurseryPoint(12.7, 0, -16.6));
+    go(NL.nurseryPoint(17.25, 0, -14.1), { stop: () => flags.has(N.NURSERY_CLEAR) });
     fight('Nursery, second', () => flags.has(N.NURSERY_CLEAR), (e) => berths.includes(e));
     stage('Nursery clear');
     trial('Nursery clear');
     // 04 The Tower Hall, first visit.
-    go(N.nurseryPoint(18.2, 0.58, 2.98));
+    go(NL.nurseryPoint(18.2, NL.LANE, 2.98));
     go([72.6, W.HALL_FLOOR, -99.4]);
     stage('In the hall');
     takeIn(3);

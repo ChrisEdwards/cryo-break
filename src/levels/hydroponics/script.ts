@@ -121,7 +121,7 @@ export function hydroponicsScript(g: Game): LevelScript {
           audio.startMusic();
         }
       }
-      if (!goalGiven && open && !g.player.dead && g.player.pos.y > STRANDED_Y + 0.5) {
+      if (!goalGiven && open && !g.player.dead && inShaft(g.player.pos) && g.player.pos.y > STRANDED_Y + 0.5) {
         goalGiven = true;
         // Why the whole level climbs toward the Foundry. It starts as you leave the car, to be over before the gun rack.
         g.say('spark', "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.", {

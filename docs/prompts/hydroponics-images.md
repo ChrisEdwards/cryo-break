@@ -544,7 +544,7 @@ Style: photorealistic environment concept art for a AAA first-person game, physi
 To match the new look and the green plants.
 
 ```text
-A seedling nursery on a space station, about 19 by 14 metres with a low sloping ceiling. Rows of waist-high germination benches hold shallow trays of hundreds of tiny seedlings, all frozen upright and green under a glaze of clear ice. Slim grow-light frames stand over the benches; one still glows faint rose. Two stands hold bright blue coolant canisters. A wide clear aisle leads to a heavy shutter at the far right, marked by a light.
+A seedling nursery on a space station, about 29 by 34 metres with a low vaulted ceiling. A raised grating gallery looks over a sunken, drained bay, with a ramp straight down into it and a raised freight lane along the far side. Rows of waist-high germination benches hold shallow trays of hundreds of tiny seedlings, all frozen upright and green under a glaze of clear ice. Slim grow-light frames stand over the benches; one still glows faint rose. Two stands hold bright blue coolant canisters. A wide clear aisle leads to a heavy shutter at the far right, marked by a light.
 
 Camera: eye height, 1.6 metres, on the raised entrance landing, looking down the length of the room. 20 mm lens.
 

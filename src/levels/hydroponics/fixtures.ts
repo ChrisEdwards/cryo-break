@@ -4,8 +4,9 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, rod } from '../../render/models';
 import { plateTexture } from '../shared/liftcar';
 
-export function lightBar(b: LevelBuilder, [x, y, z]: V3, w: number, color: number, intensity: number, reach: number, yaw = 0) {
-  b.geo('gunmetal', at(cbox(w + 0.15, 0.144, 0.23, 0.045), x, y, z, 0, yaw));
+export function lightBar(b: LevelBuilder, [x, y, z]: V3, w: number, color: number, intensity: number, reach: number, yaw = 0, hung = false) {
+  // Its lamp sits just below the bar, so a bar hung under a high ceiling would throw a great dark blot up on to it.
+  b.geo('gunmetal', at(cbox(w + 0.15, 0.144, 0.23, 0.045), x, y, z, 0, yaw), hung ? { castShadow: false } : undefined);
   const longX = yaw === 0;
   const a = (w - 0.08) / 2, s = 0.065;
   b.strip([x - (longX ? a : s), y - 0.088, z - (longX ? s : a)], [x + (longX ? a : s), y - 0.063, z + (longX ? s : a)], color, 2.6);

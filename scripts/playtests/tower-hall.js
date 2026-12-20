@@ -44,7 +44,7 @@ requireThat(gauge.scale.y === 1 && !runoff.visible && g.level.iceFloors.length =
 c.emit('tower-hall-return');
 requireThat(!g.flags.has('tower-hall-return'), 'The return preview must wait until the player is on the deck');
 requireThat(shutter.open < 0.02 && !g.flags.has('nursery-cleared'), 'The nursery shutter must start locked');
-for (const enemy of g.enemies.filter((e) => e.home.x > 40 && e.home.x < 52)) hit(enemy, 500);
+for (const enemy of g.enemies.filter((e) => e.home.x > 34 && e.home.x < 58 && e.home.z < -88)) hit(enemy, 500);
 requireThat(until(() => g.flags.has('nursery-cleared') && shutter.open > 0.9, 360), 'Nursery clear should open the shutter');
 requireThat(hallRobots().length === 3, 'Opening roster should be in the hall before entry');
 const firstHarvester = hallRobots().find((e) => e.type === 'harvester');

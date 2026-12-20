@@ -6,13 +6,14 @@ import { hydroponics } from '../src/levels/hydroponics';
 import { COIL_ROUTES } from '../src/levels/hydroponics/coil-layout';
 import { GALLERY_ROUTES } from '../src/levels/hydroponics/gallery-layout';
 import { clearFooting, groundNavigation } from '../src/levels/hydroponics/ground-navigation';
+import { NURSERY_ROUTES } from '../src/levels/hydroponics/nursery-layout';
 import { PUMP_ROUTES } from '../src/levels/hydroponics/pump-script';
 import { TANK_ROUTES } from '../src/levels/hydroponics/riser-layout';
 import { towerPaths } from '../src/levels/hydroponics/tower-navigation';
 
 const at = (p: V3) => new Vector3(...p);
 const rooms: Record<string, V3[][]> = {
-  'Pump Hall': PUMP_ROUTES, 'Tower Hall, first visit': towerPaths(false), 'Brine Gallery': GALLERY_ROUTES, 'Coil Vault': COIL_ROUTES, 'Water tank': TANK_ROUTES,
+  Nursery: NURSERY_ROUTES, 'Pump Hall': PUMP_ROUTES, 'Tower Hall, first visit': towerPaths(false), 'Brine Gallery': GALLERY_ROUTES, 'Coil Vault': COIL_ROUTES, 'Water tank': TANK_ROUTES,
 };
 const CRAWLER = { radius: 0.34, centerY: 0.36, speed: 6.8 };
 

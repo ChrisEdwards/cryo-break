@@ -1,8 +1,12 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
+import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
 import { BYPASS, NURSERY_X, NURSERY_Z } from './layout';
-import { NURSERY, NURSERY_CLEAR, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_RELEASE, nurseryPoint } from './nursery';
+import type { Crawler } from '../../game/crawler';
+import { groundNavigation } from './ground-navigation';
+import { NURSERY, NURSERY_CLEAR, NURSERY_RELEASE } from './nursery';
+import { LANE, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_ROUTES, nurseryPoint } from './nursery-layout';
 
 const INK = '#e6f1dd', TEAL = '#86ded1', AMBER = '#efb879';
 const WEST = -Math.PI / 2;
@@ -10,8 +14,17 @@ const WEST = -Math.PI / 2;
 export function nurseryBeats(g: Game) {
   const sockets = NURSERY_COOLANT.map((p) => new Vector3(...p));
   const coolant = g.canisters.filter((c) => sockets.some((p) => p.equals(c.mesh.position)));
+  const navigate = groundNavigation(g.physics, NURSERY_ROUTES);
   const robots = NURSERY_CRAWLERS.map((p) => {
-    const e = g.spawnEnemy('crawler', new Vector3(...p), false, undefined, false);
+    const e = g.spawnEnemy('crawler', new Vector3(...p), false, undefined, false) as Crawler;
+    let query = -1, way: Vector3 | null = null;
+    e.chasePoint = (from) => {
+      if (g.time.now >= query) {
+        way = navigate(from, g.player.pos, true);
+        query = g.time.now + T.nursery.navRefresh;
+      }
+      return way;
+    };
     e.yaw = Math.PI / 2;
     e.stowed = true; // visible in its maintenance berth. It can already be hit and frozen.
     return e;
@@ -22,15 +35,19 @@ export function nurseryBeats(g: Game) {
   plate(nurseryPoint(2.87, 3.34, 0), WEST, 2.93, 0.50, [
     ['PROPAGATION  /  D3', 77, INK], ['GERMINATION · TRANSFER DECK', 41, TEAL],
   ]);
-  plate(nurseryPoint(11.76, 2.62, -3.40), 0, 1.47, 0.32, [
+  plate(nurseryPoint(11.0, 2.62, -19.6), 0, 1.47, 0.32, [
     ['GERMINATION  A–12', 65, INK], ['GROW LIGHTS ISOLATED', 45, AMBER],
   ]);
   plate(nurseryPoint(18.59, 3.62, 2.98), WEST, 2.94, 0.56, [
     ['TOWER BAYS', 93, INK], ['AEROPONICS  /  FREIGHT', 46, TEAL],
   ]);
 
+  plate(nurseryPoint(17.25, 3.4, -11.2), Math.PI, 2.5, 0.5, [
+    ['TOWER BAYS', 93, INK], ['FREIGHT LANE', 46, TEAL],
+  ]);
+
   let cycle = -1, prompted = false, taught = false, reachedTransfer = false;
-  const validLesson = () => !g.player.dead && g.zone?.id === NURSERY
+  const validLesson = () => !g.player.dead && g.player.pos.x > NURSERY_X - 5 && !g.flags.has(NURSERY_CLEAR)
     && robots.some((e) => !e.dead && e.frozen <= 0) && coolant.some((c) => !c.dead && c.vent < 0);
   return {
     update(dt: number) {
@@ -42,18 +59,18 @@ export function nurseryBeats(g: Game) {
         cycle += dt;
         if (cycle >= 0.85) g.emit(NURSERY_RELEASE);
       }
-      if (g.zone?.id !== NURSERY || g.player.dead) return;
-      if (!prompted && depth > 0.65 && validLesson()) {
+      // As the shutter lifts, so it is said before the crawler at the foot of the ramp is in reach.
+      if (!prompted && g.flags.has(NURSERY_RELEASE) && validLesson()) {
         prompted = true;
         g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 14, valid: validLesson, finish: true });
       }
+      if (g.zone?.id !== NURSERY || g.player.dead) return;
 
-      // Let players line up the first canister from the trolley ramp or reach it with a short wrench approach.
-      // The second robot guards the distribution ramp and commits when you advance or clear the first berth.
+      // The first keeps to its berth while you line up its canister from the ramp. The pair waits for you to reach its bay.
       for (const [i, e] of robots.entries()) {
         if (e.dead || !e.stowed) continue;
-        const approached = depth > (i === 0 || robots[0]!.dead ? 8.2 : 11.65);
-        if (approached || e.frozen > 0 || e.hp < e.maxHp) {
+        const reach = i === 0 ? T.nursery.wakeFirst : T.nursery.wakePair, passed = p.z < NURSERY_Z - 15;
+        if (e.pos.distanceTo(p) < reach || (i === 0 && passed) || e.frozen > 0 || e.hp < e.maxHp) {
           e.stowed = false;
           e.alert();
         }
@@ -64,7 +81,7 @@ export function nurseryBeats(g: Game) {
       }
       if (robots.every((e) => e.dead)) {
         g.emit(NURSERY_CLEAR);
-        if (!reachedTransfer && depth >= 17.9 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.5) {
+        if (!reachedTransfer && depth >= 15.4 && p.y > NURSERY_FLOOR + LANE - 0.2 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.8) {
           reachedTransfer = true;
           g.hud.toast('TOWER BAY TRANSFER REACHED', 2.2);
         }
@@ -84,7 +101,7 @@ export function nurseryBeats(g: Game) {
     },
     objective() {
       if (reachedTransfer) return 'Tower bay transfer reached.';
-      if (g.flags.has(NURSERY_CLEAR)) return 'Follow the raised freight lane to the tower bay shutter.';
+      if (g.flags.has(NURSERY_CLEAR)) return 'Follow the overhead tray line to the freight lane and the tower bay shutter.';
       if (robots.some((e) => !e.dead && e.frozen > 0)) return 'Shatter the frozen crawler with a hard hit.';
       if (validLesson()) return 'Rupture a coolant canister near a crawler, then shatter it.';
       return 'Clear the propagation nursery.';

@@ -55,6 +55,11 @@ export const T = {
     gateOpenTime: 0.64,
     leverNudge: 4, // s at the shut gate, with nobody talking, before SPARK points out the lever
   },
+  nursery: {
+    navRefresh: 0.15, // s between route queries for each crawler
+    wakeFirst: 4.6, // m: room to line up the first canister from the ramp
+    wakePair: 6, // their canister can be shot from the mouth of their bay before they stir
+  },
   pumpHall: {
     supplyFlow: 0.53,
     supplyHissStart: 0.34, // fraction of wheel travel where the narrowing starts to hiss

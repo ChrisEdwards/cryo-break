@@ -44,18 +44,17 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 - [ ] **Both silences are timed from the end of the line before,** so they survive any speaking pace. This needs the line-timing work in [todo.md](todo.md).
 - [ ] **Length:** about 49 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
 - [ ] **A skip or a restart settles everything once:** the meter is unlocked, the hatch is open, SPARK is on the roof, and the music is back.
-- [ ] **Remove the stand-ins:** the hatch that opens on a timer, and the meter reveal at the nursery entrance with its old line (*"I just put a readout on your HUD. See it?"*). The line is in [`nursery-script.ts`](../../src/levels/hydroponics/nursery-script.ts) and [`heat-readout.ts`](../../src/levels/hydroponics/heat-readout.ts).
+- [ ] **Remove the stand-ins:** the hatch that opens on a timer, and the meter reveal as the level starts, with its old line (*"I just put a readout on your HUD. See it?"*). They are in [`script.ts`](../../src/levels/hydroponics/script.ts) and [`heat-readout.ts`](../../src/levels/hydroponics/heat-readout.ts).
 
 ## 2. Through the level
 
 In play order. **Each line's trigger is in bold.**
 
-- **The landing above the quarantine ramp,** walking *(recorded, live)*. SPARK: *"HALCYON runs everything with a motor. But the Foundry's freight lift runs on a counterweight. No motor, nothing to switch off. And the Foundry's right above us."* From then until the nursery, the pause screen's objective starts with the goal: *Get up to the Foundry's freight lift.*
-- **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get close. Very close."*
-- **Coming up to the trolley gate,** if it's still shut *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."*
-- **Entering the nursery** *(recorded, live)*. SPARK: *"Break the blue coolant canister. Freeze the crawler."* (skipped if you already have)
-- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK: *"Freeze them. Don't burn them."*
-- **Reaching the Tower Hall shutter,** nursery clear, if you carry the Scatter-Blaster *(recorded, live)*. SPARK: *"Fair warning — it runs hot. Big bang, big heat."* It waits until here so the joke isn't on top of the elevator's grief.
+- **Climbing out of the car** *(recorded, live)*. SPARK: *"The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off."* It starts as you leave the car, so it's over before the gun rack. From then until the nursery, the pause screen's objective starts with the goal: *Get up to the Foundry's freight lift.*
+- **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat."* One line, so you know which gun he means (decision 178).
+- **Stuck at the trolley gate,** about 4 seconds with it still shut and nobody talking *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."* Most players never need it.
+- **The nursery's shutter lifts** *(recorded, live)*. SPARK: *"Break the blue coolant canister. Freeze the crawler."* If another line is playing, it waits. Skipped once the room is clear.
+- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK: *"Freeze them. Don't burn them."* SPARK doesn't explain that frozen robots shatter: he taught that in Level 1.
 - **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
 - **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).

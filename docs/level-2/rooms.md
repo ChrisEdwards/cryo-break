@@ -39,7 +39,7 @@ The route, pumps first. Coils first runs 08, 07, 06, 05 and the header stair ins
 |---|---|---|---|---|---|
 | 01 Spire shaft | quiet | 1 | climbing, heat readout | built, 6 × 6 | −2.8 to +4.5 |
 | 02 Quarantine | quiet | 1 | Scatter-Blaster, caged Eel | built, about 36 long | +4.5 to 0 |
-| 03 Nursery | teaching arena | 2 | cold kills; one Pollinator clump | built, 19 × 14 | 0 |
+| 03 Nursery | teaching arena | 2 | cold kills; one Pollinator clump | built, 29 × 34, 7 high | −1.9, −0.4, +0.2, +0.3 |
 | 04 Tower Hall | arena | 3 | the Harvester, the full main | 84 × 56, 34 high | −8, −3, 0, +5 |
 | Header stair | passage | 1 | nothing: a lull | 5 wide | +5 |
 | 05 Pump Hall | arena | 4 | Eels, the ice floor breaks | 50 × 65, 18 high | −3, 0, +5 |
@@ -114,17 +114,27 @@ The freight ramp brings you down to the lobby side of the sealed lift shutter, b
 
 - **The caged Eel:** an inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through, then retreats down a dry irrigation main. It's a safe first look at something you fight later. Its motion is described in [robots.md](robots.md).
 - **The hand release:** hold **E** on the amber lever to swing the trolley gate. It's the one hand-worked bypass the route depends on, and the two water valves use the same interaction, so nothing new has to be taught. The way on is the nursery's isolation shutter.
-- **On the landing above the ramp,** SPARK says why the way out is up: the Foundry's freight lift ([script.md](script.md) §2).
+- **Before the lobby,** on the climb out of the car, SPARK says why the way out is up: the Foundry's freight lift ([script.md](script.md) §2).
 
 ## 03 Nursery — built
 
-The isolation shutter cycles after the trolley release. A loading ramp drops to a drained deck with frozen germination trays, two coolant stands and two pre-placed maintenance crawlers. The raised freight lane ends at the Tower Hall shutter, which is where the preview ends.
+```text
+north deck (0), the pair ───────────┐
+↑ gallery   ↑ west ramp  ↑ east     ↓ freight lane (+0.6)
+gallery (+0.7) → drained bay (−1.5) ↓
+IN                                  OUT
+```
 
-- **The lesson:** shoot or wrench a canister near a crawler and shatter it, or fire the Scatter-Blaster and watch HULL ΔT climb.
-- **It works with nothing:** the first canister can be reached and the frozen crawler shattered with zero cells. The second canister leaves another opportunity, and ordinary kills also clear the room.
-- **Checkpoint:** the loading landing is the safe return. A restart keeps the readout, shutter, spent canisters and kills, and returns surviving crawlers to their berths.
+Heights here are from the nursery's own north deck, which is 0.4 m below the rest of the deck's 0.
+
+The isolation shutter lifts on a raised gallery. Straight across the room you see the *TOWER BAYS* shutter, lit, but the way there goes round: down a ramp into the drained germination bay, or along the gallery, up to the north deck, and back down the freight lane. About 55 m door to door, against 19 in a straight line. The overhead tray line runs the same way. Heights and routes are in [`nursery-layout.ts`](../../src/levels/hydroponics/nursery-layout.ts).
+
+- **The lesson, then the test:** one crawler and its canister sit at the foot of the entry ramp, in view from the landing. A pair waits in the north-east bay behind the chiller, where nothing on the gallery or in the bay can see them, with one canister that freezes both. They stay asleep until you are 6 m away, so you get the shot.
+- **The size buys time for the talk.** You run 11 m every second. SPARK's two lines have to fit before the room is over, even when you arrive with the Scatter-Blaster line still playing.
+- **It works with nothing:** both canisters can be reached and the frozen crawlers shattered with zero cells, and ordinary kills also clear the room.
+- **Checkpoint:** the loading landing is the safe return. A restart keeps the shutter, spent canisters and kills, and returns surviving crawlers to their berths.
+- **Replays:** [`nursery.js`](../../scripts/playtests/nursery.js) plays the lesson with real shots. To time the lines from the lift to the Tower Hall, run [`full-run.js`](../../scripts/playtests/full-run.js) with `to: 'In the hall'`.
 - [ ] **One clump of Pollinators** (decision 150): once the crawlers are down, it lifts off a seed tray. Freeze it with the second canister, or shoot it. You learn the swarm while it's small. It waits for the Pollinator itself.
-- [ ] **The heat meter's reveal** happens in the intake while the shutter cycles, so this lesson works ahead of the lift scene. Move it to the car when that scene is built.
 - **No view ahead:** nothing in here shows the Tower Hall, so its first view stays a surprise (decision 162).
 
 ## 04 Tower Hall
