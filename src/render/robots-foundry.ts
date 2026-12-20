@@ -45,8 +45,8 @@ export function buildCrawler(root: THREE.Object3D, m: RobotMats): CrawlerRig {
     k.add(m.dark, knee, P(sphere(0.04, 7, 5), CR.kneeBall()), prod([0, 0, 0], [s * 0.14, -0.5, 0], 0.025, 7, CR.shin()), at(P(cyl(0.02, 0.06, 6, 0.008), CR.foot()), s * 0.15, -0.54, 0));
     legs.push({ hip, thigh, knee, side: s, base });
   }
-  // the measuring build's pieces have no UVs yet: never cache them
-  for (const mesh of k.into(root, measuring() ? undefined : 'crawler')) mesh.userData.noShadow = true; // small and many: no shadow passes
+  // The measuring build's pieces have no UVs yet. In game, the carapace and upper legs share one animated shadow caster.
+  for (const mesh of k.into(root, measuring() ? undefined : 'crawler')) mesh.userData.noShadow = mesh.material !== m.armor;
   // the rear rivet magazine: a drum that glows as it cycles (the telegraph, and the weak point)
   const magMat = new THREE.MeshStandardMaterial({ color: 0x0a0d12, emissive: 0xffb040, emissiveIntensity: 0, roughness: 0.35, metalness: 0.7 });
   const mag = new THREE.Mesh(CRAWLER_MAG, magMat);
