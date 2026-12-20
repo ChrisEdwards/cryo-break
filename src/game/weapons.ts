@@ -47,7 +47,7 @@ export class Weapons {
 
   constructor(private g: Game, mats: Record<string, THREE.Material>) {
     g.vmCam.add(this.holder);
-    this.hands = new ClimbHands(g.vmCam, mats);
+    this.hands = new ClimbHands(g.vmCam);
     this.holder.position.set(0.15, -0.135, -0.33);
     const steel = mats.steel, dark = mats.robotDark, rubber = mats.rubber, hull = mats.hullDark;
     const cyan = new THREE.MeshStandardMaterial({ color: 0x021014, emissive: 0x5fe3f0, emissiveIntensity: 1.4, toneMapped: false });

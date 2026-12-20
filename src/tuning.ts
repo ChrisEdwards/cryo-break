@@ -25,6 +25,13 @@ export const T = {
     sensitivity: 0.0009, // radians per mouse count at 1.0x (~25 cm/360° at 800 DPI, a typical shooter default)
     doorAssist: 5, // m/s of sideways nudge that funnels you through a doorway you're running at slightly off-centre
   },
+  suit: {
+    reachRate: 22,
+    nearDepth: 0.38,
+    farDepth: 0.69,
+    shoulderWidth: 0.23,
+    elbowDrop: 0.19,
+  },
   climb: {
     speed: 5.6,
     rungSpacing: 0.38,

@@ -53,7 +53,7 @@ function textile(label = false) {
   mat.map = new THREE.CanvasTexture(c);
   mat.map.colorSpace = THREE.SRGBColorSpace;
   mat.map.anisotropy = 4;
-  mat.bumpMap = mat.map; mat.bumpScale = 0.0004;
+  mat.bumpMap = mat.map; mat.bumpScale = 0.00012;
   return mat;
 }
 
@@ -80,7 +80,7 @@ function digit(parent: THREE.Group, m: Fabric, length: number, radius: number) {
       const bend = base + middle * THREE.MathUtils.smoothstep(t, 0.29, 0.57)
         + tip * THREE.MathUtils.smoothstep(t, 0.63, 0.85);
       if (i) { y += length / 24 * Math.cos(bend); z -= length / 24 * Math.sin(bend); }
-      const end = Math.sqrt(1 - Math.pow(Math.max(0, (t - 0.85) / 0.15), 2));
+      const end = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.85) / 0.15), 2)));
       const r = radius * (1 - 0.19 * t + 0.055 * Math.cos((t - 0.42) * 18)) * end;
       skin.ring(i, y, z, r, r * 1.06, bend);
     }
@@ -92,19 +92,19 @@ function digit(parent: THREE.Group, m: Fabric, length: number, radius: number) {
 function sleeve(m: Fabric, upper: boolean) {
   const group = new THREE.Group(), fabric = loft(97, 36);
   for (let i = 0; i <= 96; i++) {
-    const t = i / 96, r = upper ? 0.067 + 0.021 * t : 0.046 + 0.023 * Math.sin(t * 2);
+    const t = i / 96, r = upper ? 0.067 + 0.021 * t : 0.042 + 0.019 * Math.sin((1 - t) * 2);
     fabric.ring(i, (t - 1) * 0.30, 0, r, r * 0.94, 0, a => {
       const phase = 68 * t + 2.2 * Math.sin(a + 9 * t) + Math.sin(3 * a - 8 * t);
-      return 0.048 * Math.sin(phase) + 0.023 * Math.sin(2 * phase) + 0.016 * Math.cos(6 * a);
+      return 0.062 * Math.sin(phase) + 0.031 * Math.sin(2 * phase) + 0.016 * Math.cos(6 * a);
     });
   }
   group.add(new THREE.Mesh(fabric.finish(), m.cloth));
   const k = new Kit();
   k.add(m.cloth, at(sphere(1, 28, 16), 0, -0.3, 0, 0, 0, 0, [0.068, 0.067, 0.065]));
   if (!upper) {
-    k.add(m.grip, at(sphere(1, 32, 16), 0, -0.14, 0.054, -0.07, 0, 0, [0.031, 0.075, 0.013]));
-    k.add(m.piping, at(sphere(1), 0, -0.14, 0.066, -0.07, 0, 0, [0.002, 0.041, 0.002]));
-    for (const y of [-0.19, -0.09]) k.add(m.seal, at(cyl(0.004, 0.003, 8), 0, y, 0.064, Math.PI / 2));
+    k.add(m.grip, at(sphere(1, 32, 16), 0, -0.14, 0.051, -0.055, 0, 0, [0.031, 0.075, 0.013]));
+    k.add(m.piping, at(sphere(1), 0, -0.14, 0.064, -0.055, 0, 0, [0.002, 0.041, 0.002]));
+    for (const y of [-0.19, -0.09]) k.add(m.seal, at(cyl(0.004, 0.003, 8), 0, y, 0.062 - (y + 0.14) * 0.055, Math.PI / 2));
   }
   k.into(group);
   return group;
@@ -116,7 +116,7 @@ export function pressureArm(side: number, m: Fabric) {
   for (let i = 0; i <= 24; i++) {
     const t = i / 24;
     const round = Math.sqrt(1 - Math.max(0, (i - 19) / 5) ** 2);
-    palm.ring(i, -0.018 + 0.117 * t, 0, (0.034 + 0.016 * Math.sin(1.9 * t)) * round,
+    palm.ring(i, -0.018 + 0.104 * t, 0, (0.034 + 0.016 * Math.sin(1.9 * t)) * round,
       (0.027 - 0.008 * t) * round, 0, a => 0.025 * Math.cos(8 * a) * t);
   }
   hand.add(new THREE.Mesh(palm.finish(), m.cloth));
@@ -135,7 +135,7 @@ export function pressureArm(side: number, m: Fabric) {
 
   const fingers = [0.091, 0.099, 0.093, 0.076].map((len, i) => {
     const finger = digit(hand, m, len, i === 3 ? 0.011 : 0.0126);
-    finger.mesh.position.set(side * (i - 1.5) * 0.023, [0.076, 0.08, 0.077, 0.07][i], 0);
+    finger.mesh.position.set(side * (i - 1.5) * 0.023, [0.067, 0.071, 0.067, 0.061][i], 0);
     return finger;
   });
   const thumb = digit(hand, m, 0.085, 0.016);
