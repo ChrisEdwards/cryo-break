@@ -5,12 +5,12 @@ const tau = 2 * Math.PI;
 
 // Rings run up local Y. Each section has its own centre and bend angle so the
 // cloth flows continuously over the finger joints, even in a closed fist.
-function loft(rows: number, cols = 20) {
+function loft(rows: number, cols = 20, weave = 1) {
   const g = new THREE.BufferGeometry();
   const vertices = new THREE.Float32BufferAttribute(new Float32Array((cols + 1) * rows * 3), 3);
   const uv: number[] = [], indices: number[] = [];
   for (let i = 0; i < rows; i++) for (let j = 0; j <= cols; j++) {
-    uv.push(j / cols, i / (rows - 1));
+    uv.push(j / cols, i / (rows - 1) * weave);
     const k = i * (cols + 1) + j, b = k + cols + 1;
     if (i < rows - 1 && j < cols) indices.push(k, k + 1, b, b, k + 1, b + 1);
   }
@@ -53,6 +53,7 @@ function textile(label = false) {
   mat.map = new THREE.CanvasTexture(c);
   mat.map.colorSpace = THREE.SRGBColorSpace;
   mat.map.anisotropy = 4;
+  mat.map.wrapT = THREE.RepeatWrapping;
   mat.bumpMap = mat.map; mat.bumpScale = 0.00012;
   return mat;
 }
@@ -90,11 +91,11 @@ function digit(parent: THREE.Group, m: Fabric, length: number, radius: number) {
 }
 
 function sleeve(m: Fabric, upper: boolean) {
-  const group = new THREE.Group(), fabric = loft(97, 36);
+  const group = new THREE.Group(), fabric = loft(97, 36, 2);
   for (let i = 0; i <= 96; i++) {
     const t = i / 96, r = upper ? 0.067 + 0.021 * t : 0.042 + 0.019 * Math.sin((1 - t) * 2);
     fabric.ring(i, (t - 1) * 0.30, 0, r, r * 0.94, 0, a => {
-      const phase = 68 * t + 2.2 * Math.sin(a + 9 * t) + Math.sin(3 * a - 8 * t);
+      const phase = 84 * t + 3.6 * Math.sin(a + 10 * t) + 1.7 * Math.sin(3 * a - 8 * t);
       return 0.062 * Math.sin(phase) + 0.031 * Math.sin(2 * phase) + 0.016 * Math.cos(6 * a);
     });
   }
@@ -102,9 +103,19 @@ function sleeve(m: Fabric, upper: boolean) {
   const k = new Kit();
   k.add(m.cloth, at(sphere(1, 28, 16), 0, -0.3, 0, 0, 0, 0, [0.068, 0.067, 0.065]));
   if (!upper) {
-    k.add(m.grip, at(sphere(1, 32, 16), 0, -0.14, 0.051, -0.055, 0, 0, [0.031, 0.075, 0.013]));
-    k.add(m.piping, at(sphere(1), 0, -0.14, 0.064, -0.055, 0, 0, [0.002, 0.041, 0.002]));
-    for (const y of [-0.19, -0.09]) k.add(m.seal, at(cyl(0.004, 0.003, 8), 0, y, 0.062 - (y + 0.14) * 0.055, Math.PI / 2));
+    // Rounded inset guard follows the taper of the outside of the sleeve.
+    const plate = loft(25, 32);
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 12 - 1, cap = Math.sqrt(1 - Math.max(0, (Math.abs(t) - 0.75) * 4) ** 2);
+      plate.ring(i, -0.134 + 0.058 * t, 0.055 - 0.005 * t, 0.025 * cap, 0.01 * cap);
+    }
+    k.add(m.grip, plate.finish());
+    k.add(m.piping, at(sphere(1), 0, -0.134, 0.065, -0.086, 0, 0, [0.002, 0.031, 0.0016]));
+    for (const y of [-0.176, -0.092]) {
+      const z = 0.065 - (y + 0.134) * 0.086;
+      k.add(m.seal, at(cyl(0.0048, 0.002, 12), 0, y, z, Math.PI / 2));
+      k.add(m.grip, at(cyl(0.0026, 0.002, 6), 0, y, z + 0.0006, Math.PI / 2));
+    }
   }
   k.into(group);
   return group;
@@ -112,12 +123,16 @@ function sleeve(m: Fabric, upper: boolean) {
 
 export function pressureArm(side: number, m: Fabric) {
   const hand = new THREE.Group(), forearm = sleeve(m, false), upper = sleeve(m, true);
-  const palm = loft(25, 32);
+  const palm = loft(25, 64);
   for (let i = 0; i <= 24; i++) {
     const t = i / 24;
     const round = Math.sqrt(1 - Math.max(0, (i - 19) / 5) ** 2);
     palm.ring(i, -0.018 + 0.104 * t, 0, (0.034 + 0.016 * Math.sin(1.9 * t)) * round,
-      (0.027 - 0.008 * t) * round, 0, a => 0.025 * Math.cos(8 * a) * t);
+      (0.027 - 0.008 * t) * round, 0, a => {
+        // Four metacarpal ridges fade into the cuff.
+        const ridge = Math.cos(4 * Math.PI * Math.sin(a));
+        return -0.075 * ridge * t * Math.max(0, Math.cos(a));
+      });
   }
   hand.add(new THREE.Mesh(palm.finish(), m.cloth));
   const k = new Kit();
@@ -139,8 +154,12 @@ export function pressureArm(side: number, m: Fabric) {
     return finger;
   });
   const thumb = digit(hand, m, 0.085, 0.016);
-  thumb.mesh.position.set(-side * 0.038, 0.033, -0.012);
+  thumb.mesh.position.set(-side * 0.039, 0.028, -0.012);
+  let lastCurl = -1, lastRadius = -1;
   function curl(amount: number, radius: number) {
+    // A planted grip only moves as a whole. Leave its buffers on the GPU.
+    if (Math.abs(lastCurl - amount) < 0.001 && lastRadius === radius) return;
+    lastCurl = amount; lastRadius = radius;
     const tight = THREE.MathUtils.clamp((0.051 - radius) / 0.03, 0, 1);
     fingers.forEach((f, i) => {
       f.mesh.rotation.z = -side * (i - 1.5) * (0.12 - 0.105 * amount);
