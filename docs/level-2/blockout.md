@@ -79,7 +79,7 @@ Gallery → east ledge (−3) → south ramp (0) → west ramp → drain valve (
 ```
 
 - **Coil Vault, climb (2).** The drain is on the pit edge of the middle landing, visible from both approaches. Three crawlers start under the coil racks. The coolant on the landing drops the middle crawler into the sump, which has two walkable ways out.
-- **Progress.** `DRAIN_OPEN` starts one positioned runoff emitter at the wheel. `COIL_FIGHT_CLEAR` waits for all three crawlers. The ring announces each milestone once, after the associated fights, and leaves the gallery count passage quiet. Unit 5 can use `ringValves()`, `PUMP_FIGHT_CLEAR` and `COIL_FIGHT_CLEAR` to start the return.
+- **Progress.** `DRAIN_OPEN` starts one positioned runoff emitter at the wheel. [The drain line](rooms.md#the-drain-line) says what it and the Jacket Lane's pipe carry in each valve state; `scripts/playtests/drain-line.js` checks them all. `COIL_FIGHT_CLEAR` waits for all three crawlers. The ring announces each milestone once, after the associated fights, and leaves the gallery count passage quiet. Unit 5 can use `ringValves()`, `PUMP_FIGHT_CLEAR` and `COIL_FIGHT_CLEAR` to start the return.
 
 ### Unit 4
 

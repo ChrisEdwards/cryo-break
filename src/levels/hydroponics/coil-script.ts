@@ -61,14 +61,15 @@ export function coilBeats(g: Game) {
 
   return {
     update() {
-      const { drainCrack, drainSurge, drainSettle, drainRunoff } = T.coilVault;
+      const { drainCrack, drainSurge, drainSettle, drainFed, drainRunoff } = T.coilVault;
       if (drainOpenedAt === undefined) {
         const opened = g.flags.has(DRAIN_OPEN) ? 0 : MathUtils.smoothstep(g.handGear.turned(DRAIN_OPEN), drainCrack, 1);
         water.rush = opened;
         water.hiss = 0.92 * opened * (1 - opened);
       } else {
         const settled = MathUtils.smoothstep(g.time.now - drainOpenedAt, drainSurge, drainSettle);
-        water.rush = MathUtils.lerp(1, drainRunoff, settled);
+        // The supply valve is at the far end of the gallery, so nobody is here to hear the feed stop.
+        water.rush = MathUtils.lerp(1, ringValves(g.flags).supplyShut ? drainRunoff : drainFed, settled);
         water.hiss = 0;
       }
       if (g.player.dead) return;

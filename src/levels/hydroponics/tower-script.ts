@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
+import type { EmitterDef } from '../../audio/emitters';
 import type { Enemy } from '../../game/enemies';
 import type { Game } from '../../game/game';
 import { T } from '../../tuning';
@@ -9,10 +10,10 @@ import { irrigationGauge } from './tower-architecture';
 import { JACKET_LANE } from './jacket-layout';
 import { NURSERY } from './nursery';
 import { HEADER, TOWER_FIRST_CLEAR } from './pump-layout';
-import { DRAIN_OPEN, ringValves, SUPPLY_SHUT } from './ring-valves';
+import { DRAIN_OPEN, drainLine, ringValves, SUPPLY_SHUT } from './ring-valves';
 import { GLAZE } from './tower-drainage';
 import { PIPE_X, PIPE_Z } from './tower-drum';
-import { BASIN, BASIN_ICE, CHANNEL_FLOOR, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER,
+import { BASIN, BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER,
   TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
 import { hallSlab, towerRoof } from './tower-hall';
 import { towerBounceLight } from './tower-light';
@@ -42,8 +43,15 @@ export function towerHallBeats(g: Game) {
   const returns = [{ kind: 'trickle', pos: [106, CHANNEL_FLOOR, -121.4] },
     { kind: 'trickle', pos: [100.3, BASIN_ICE, -114.8] }] as const;
   const waterSounds = returns.map(({ kind, pos }) => ({ kind, pos: [...pos] as [number, number, number] }));
-  g.scene.add(runoff);
-  g.tagZone(runoff, new THREE.Vector3(119, CHANNEL_FLOOR, -121));
+  // The same channel with the pumps still feeding the main: a steady stream, and no ice yet.
+  const stream: EmitterDef[] = [
+    { kind: 'pipe_water', pos: [123.4, CHANNEL_FLOOR + 0.1, -121.6], water: { rush: T.drainLine.hallRush } },
+    { kind: 'pipe_water', pos: [99.8, CHANNEL_FLOOR, -118.4], water: { rush: T.drainLine.hallRush } },
+    { kind: 'trickle', pos: [97.4, BASIN_FLOOR + 0.1, -105.4] },
+  ];
+  let streaming = false;
+  g.scene.add(runoff.mesh);
+  g.tagZone(runoff.mesh, new THREE.Vector3(119, CHANNEL_FLOOR, -121));
   illuminateTowerIce(g.mats[GLAZE] as THREE.MeshStandardMaterial, clock, flow, 'glaze');
   // The station's dim reflection level is calibrated for painted metal. The exposed
   // foil picks up more of the same environment through its puckered surface.
@@ -82,10 +90,18 @@ export function towerHallBeats(g: Game) {
   let opened = false, musicQuiet = false;
   let well = 1, frostFrom: number | null = null;
   const fight = towerReturn(g, sceneAir.onGrip, () => {
-    runoff.visible = false;
+    runoff.mesh.visible = false;
     for (const sound of waterSounds) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
     audio.play('hull_groan', { pos: PIPE, pitch: 1.2, volume: 0.9 });
   });
+
+  /** The drain is open and the main is still being fed. It starts while the player is at the valve, out of sight of the hall. */
+  function startStream() {
+    streaming = true;
+    flow.value = T.drainLine.hallFlow;
+    runoff.mesh.visible = true;
+    g.level.sounds.push(...stream);
+  }
 
   /** Freeze the basin, start the runoff and post the robots. Only ever out of the player's sight, or from the dev event. */
   function setReturn(frost: number) {
@@ -95,7 +111,10 @@ export function towerHallBeats(g: Game) {
     g.level.iceFloors.push({ min: [87, BASIN_ICE - 0.09, -119], max: [113, BASIN_ICE + T.player.radius, -94.5] });
     updateGauge(well = MAIN_LEVEL);
     flow.value = 1;
-    runoff.visible = true;
+    runoff.mesh.visible = true;
+    runoff.meetIce();
+    if (streaming) for (const sound of stream) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
+    streaming = false;
     sceneAir.returnVisit();
     g.level.sounds.push(...waterSounds);
     fight.stage();
@@ -106,6 +125,7 @@ export function towerHallBeats(g: Game) {
       clock.value = g.time.now;
       updateGrowTowers(frostFrom === null ? null : clock.value - frostFrom);
       sceneAir.update(dt, frostFrom !== null);
+      if (!streaming && fight.phase === 'away' && drainLine(g.flags) === 'fed') startStream();
       if (fight.phase === 'away' && ringValves(g.flags).bothTurned && g.flags.has(TOWER_FIRST_CLEAR)
         && g.zone && !HALL_VIEWS.includes(g.zone.id)) setReturn(-Infinity);
       const p = g.player.pos;

@@ -90,15 +90,28 @@ export const T = {
     drainCrack: 0.12, // fraction of wheel travel where the drain starts passing water
     drainSurge: 0.55, // seconds of full flow after the wheel hits its stop
     drainSettle: 3.4,
-    drainRunoff: 0.095,
+    drainFed: 0.42, // what the drain settles to while the pumps still feed the main
+    drainRunoff: 0.095, // and once the supply is shut
     recoveryRadius: 9,
   },
-  jacketLane: {
-    surgeSpacing: 3.3, // metres between the glugs of a slug of water in the drain line
-    surgeSpeed: 19, // m/s: faster than a run, so it always draws ahead
-    surgeRun: 9, // glugs in one slug
-    surgeBehind: 1, // glugs upstream of the player where it starts
-    surgeRest: 2.4, // seconds before the next
+  // The drain line, heard through its steel along the Jacket Lane and seen running into the Tower Hall.
+  drainLine: {
+    spacing: 6.6, // metres between the points the flow is heard from
+    fedRush: 0.62, // pumps still on: a full pipe, steady
+    gravityRush: 0.34, // supply shut: a part-empty pipe
+    gravityAir: 0.6, // how much the water laps and splashes in the air above it
+    gravitySway: 0.45, // how far the flow sags between slugs
+    slugSwell: 0.5, // how much a slug of water lifts the flow as it passes
+    ease: 1.4, // how fast one state turns into the next
+    slugSpacing: 5.2, // metres between gurgles
+    slugSpeed: 17, // m/s: faster than a run, so it always draws ahead
+    slugRun: 6, // gurgles after the first
+    slugBehind: 1, // gurgles upstream of the player where it starts
+    slugRest: 3.1, // seconds before the next
+    drips: 7, // the last of the water, once the main is empty
+    dripGap: [1.1, 4.2], // seconds between them, first to last
+    hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
+    hallRush: 0.24,
   },
   combat: {
     hitstopKill: 0.035,

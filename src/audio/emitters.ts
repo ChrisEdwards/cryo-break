@@ -6,17 +6,20 @@ import { NoiseBank, rand } from './synth';
 import { samples } from './samples';
 import type { SfxName, Vec3 } from './types';
 
-export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice' | 'pipe_water';
+export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice' | 'pipe_water' | 'pipe_run';
 export interface EmitterDef {
   kind: EmitterKind;
   pos: [number, number, number];
   lamp?: number;
-  /** Live mix for pipe_water: bulk flow and the jet through a narrow opening, each 0..1. */
-  water?: { rush: number; hiss: number };
+  /**
+   * Live mix, each 0..1. pipe_water is open water at a valve or an outfall: bulk flow, and the jet through a narrow opening.
+   * pipe_run is the same water heard through the wall of a closed pipe: bulk flow, and the air it splashes about in.
+   */
+  water?: { rush: number; hiss?: number; air?: number };
 }
 
 /** audible radius per kind */
-const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, trickle: 8, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24, pipe_water: 18 };
+const RANGE: Record<EmitterKind, number> = { buzz: 9, fan: 14, pod: 8, spark: 16, drip: 10, trickle: 8, steam: 14, core: 34, terminal: 7, transformer: 10, ice: 24, pipe_water: 18, pipe_run: 18 };
 /** one-shot cadence for event kinds [min, max] seconds */
 const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName }>> = {
   spark: { gap: [0.8, 4.5], sfx: 'arc_crackle' }, drip: { gap: [0.7, 2.6], sfx: 'drip' }, steam: { gap: [3, 9], sfx: 'steam_burst' },
@@ -78,7 +81,7 @@ export class Emitters {
   private spawn(d: EmitterDef, now: number): Live {
     const ctx = this.ctx, nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
     const pan = ctx.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.5; pan.rolloffFactor = 1.6; pan.maxDistance = 60;
-    if (d.kind === 'pipe_water') { pan.refDistance = 2.6; pan.rolloffFactor = 1.3; }
+    if (d.kind === 'pipe_water' || d.kind === 'pipe_run') { pan.refDistance = 2.6; pan.rolloffFactor = 1.3; }
     pan.positionX.value = d.pos[0]; pan.positionY.value = d.pos[1]; pan.positionZ.value = d.pos[2];
     const out = ctx.createGain(); out.gain.value = 0; out.connect(pan); pan.connect(this.bus); nodes.push(out, pan);
     const g = (v: number, to: AudioNode = out) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); nodes.push(n); return n; };
@@ -124,7 +127,7 @@ export class Emitters {
       case 'pipe_water': {
         const water = d.water;
         if (!water) break;
-        const rush = g(water.rush), jet = g(water.hiss);
+        const rush = g(water.rush), jet = g(water.hiss ?? 0);
         // Low turbulence inside the pipe, with uneven splatter and aeration above it.
         noise('brown', f('highpass', 52, 0.7, f('lowpass', 285, 0.8, g(1.6, rush))));
         noise('pink', f('bandpass', 510, 0.95, g(1.45, rush)));
@@ -140,7 +143,29 @@ export class Emitters {
         lfo(14.1, 0.11, hiss.gain);
         mix = (t) => {
           rush.gain.setTargetAtTime(water.rush, t, 0.037);
-          jet.gain.setTargetAtTime(water.hiss, t, 0.018);
+          jet.gain.setTargetAtTime(water.hiss ?? 0, t, 0.018);
+        };
+        level = 1; break;
+      }
+      case 'pipe_run': {
+        const water = d.water;
+        if (!water) break;
+        // The steel keeps the top end in. What gets out is the weight of the water and the bore's own hollow notes.
+        const rush = g(water.rush), wall = f('lowpass', 690, 0.6, rush);
+        noise('brown', f('highpass', 48, 0.7, f('lowpass', 235, 0.8, g(1.35, wall))));
+        const bore = g(1, wall), body = noise('pink', f('bandpass', 128, 3.1, g(1.9, bore)));
+        body.connect(f('bandpass', 271, 4.2, g(1.8, bore)));
+        body.connect(f('bandpass', 452, 3.4, g(1.2, bore)));
+        // A little of it sings through the pipe wall, so the line still reads on small speakers.
+        body.connect(f('bandpass', 1280, 0.9, g(0.16, rush)));
+        lfo(0.23 + Math.random() * 0.1, 0.11, bore.gain);
+        const air = g(water.air ?? 0, f('lowpass', 1150, 0.7, rush)), lap = g(1.5, air);
+        noise('white', f('bandpass', 760, 1.3, lap));
+        lfo(3.1 + Math.random(), 0.7, lap.gain);
+        lfo(7.4 + Math.random(), 0.5, lap.gain);
+        mix = (t) => {
+          rush.gain.setTargetAtTime(water.rush, t, 0.09);
+          air.gain.setTargetAtTime(water.air ?? 0, t, 0.2);
         };
         level = 1; break;
       }

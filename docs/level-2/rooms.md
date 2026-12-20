@@ -27,7 +27,7 @@ Heights are above the Deck 3 landing. Codes such as TH1 are pictures from the [i
 - **The irrigation main** rises through the garden to the Foundry, full of water. Drain it, then climb it.
 - **The main itself is in the middle of the garden, out of sight.** So its supply pipe climbs the drum's outside wall beside the garden door, with a tall sight gauge that reads full. That is the pipe SPARK points at.
 - **Two hand valves, either order:** shut the supply in the Pump Hall, open the drain in the Coil Vault. No motors, so HALCYON can't stop you. The main empties only when both are done.
-- **It drains like ordinary plumbing** (decision 154). The supply wheel clanks shut; opening the drain, you hear water start to run out through the pipes.
+- **It drains like ordinary plumbing** (decision 154). The supply wheel clanks shut; opening the drain, you hear water start to run out through the pipes. What you hear and see after that depends on both valves: [the drain line](#the-drain-line).
 - **With both done,** the water drains out through the Tower Hall's return channel into its basin, and freezes there. The fight drives it, not a clock: when the last robot falls, the main is empty.
 - **SPARK opens the garden door when the fight is won,** and only once: it's warm inside, and the heat gets out.
 
@@ -434,9 +434,20 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 **Feel:** a breath between fights. Bare silver curves. Picture JL1.
 
-The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you: once both valves are done, you hear water running down it, which leads you back to the hall. The Seed Archive is off to one side.
+The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you, and its sound leads you back to the hall. The Seed Archive is off to one side.
 
 **Blocked out.** The lane meets the Tower Hall through a short enclosed gantry across the pocket beside the drum, because the deck door stands clear of the hull. It widens to 7 m at the archive's mouth.
+
+### The drain line
+
+It carries the main's water from the Coil Vault, along the lane, to the Tower Hall's return channel (decision 181). The drain valve lets the water out; the supply valve decides whether the pumps keep refilling the main. `drainLine()` in `ring-valves.ts` gives the state, and `T.drainLine` the tuning.
+
+| Supply | Drain | The pipe in the lane | Coil Vault drain | Tower Hall |
+|---|---|---|---|---|
+| Open or shut | Shut | Silent | Silent | Dry |
+| Open | Open | Full: a strong, steady rush, dulled by the steel | Keeps pouring | A modest stream runs down the channel and its ramp into the basin's floor drain. The gauge stays full, and nothing has frozen. |
+| Shut | Open | Emptying under its own weight: thinner and uneven, with hollow gurgles that overtake you toward the hall | Drops to runoff | The frozen return |
+| Return fight won | | Seven slow drips on your first walk past, then silence | Silent | The channel is dry |
 
 ## 10 Seed Archive — optional
 

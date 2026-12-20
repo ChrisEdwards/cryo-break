@@ -39,7 +39,7 @@ function attach() {
 }
 const play = audio.play;
 audio.play = function (name, opts) {
-  if (name === 'drip' && opts?.pitch < 0.76 && game.zone?.id === J.JACKET_LANE) water.push(opts.pos.clone());
+  if (name === 'pipe_gurgle' && game.zone?.id === J.JACKET_LANE) water.push(opts.pos.clone());
   return play.call(this, name, opts);
 };
 const here = () => player.pos.toArray().map((n) => +n.toFixed(1));
@@ -139,10 +139,10 @@ function returnFight(way) {
   hear('won');
   p.step(5);
   check(game.sealed.size === 0 && game.doors.find(({ def }) => def.id === W.GARDEN_DOOR).open > 0.99, 'Winning did not open the hall and the garden');
-  check(trickles() === 0, 'The drain line still runs with the main empty');
+  check(flowing() === 0, 'The drain line still runs with the main empty');
   p.step(6);
 }
-const trickles = () => game.level.sounds.filter(({ kind, pos }) => kind === 'trickle' && Math.abs(pos[1] - J.DRAIN_LINE[0][1]) < 0.1 && pos[0] < 74).length;
+const flowing = () => game.level.sounds.filter(({ kind }) => kind === 'pipe_run').length;
 const results = [];
 
 // ---- Coil Vault first: out of the south-west door and round the ring from the end nobody could enter before.
@@ -158,7 +158,13 @@ p.step(0.2);
 await shot('ring-coil-from-lane');
 hear('drain', 8);
 run(C.COIL_CLIMB.slice(10, 13).reverse());
+check(flowing() === 0, 'The drain line ran before the drain was opened');
 valveCoil();
+// Back up for a listen: with the supply still open the line runs full and steady, and nothing gurgles.
+run([...C.COIL_CLIMB.slice(10), C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
+p.step(5);
+check(flowing() > 6 && water.length === 0, 'The fed drain line is not running steadily');
+run([...J.LANE_ROUTE.slice(9, 14), C.JACKET_ENTRY, ...C.COIL_CLIMB.slice(11).reverse()]);
 run([...C.COIL_CLIMB.slice(0, 11).reverse(), G.COIL_ENTRY, ...coilToPump.slice(0, 3)]);
 check(near(G.COIL_GALLERY_CHECKPOINT), 'The gallery took the wrong checkpoint');
 clear(G.GALLERY_FIGHT_CLEAR, [coilToPump[2], coilToPump[3], coilToPump[4]]);
@@ -232,12 +238,12 @@ hear('both');
 check(log.at(-1) === lines.both && game.objectiveText().startsWith('Climb to the Jacket Lane'), `Wrong ending in the vault: ${JSON.stringify(log)}`);
 run([...C.COIL_CLIMB.slice(10), C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
 check(near(J.LANE_COIL_CHECKPOINT), 'The lane did not take a checkpoint at its vault end');
-const loops = trickles();
+const loops = flowing();
 die(J.LANE_COIL_CHECKPOINT, 'Lane');
-check(loops > 6 && trickles() === loops, 'A restart doubled the water');
+check(loops > 6 && flowing() === loops, 'A restart doubled the water');
 water.length = 0;
 run([...J.LANE_ROUTE.slice(0, 13).reverse(), J.DECK_WEST_CHECKPOINT]);
-const toward = water.slice(1).filter((w, i) => w.distanceTo(water[i]) < 5);
+const toward = water.slice(1).filter((w, i) => w.distanceTo(water[i]) < 7);
 check(toward.length > 4 && toward.every((w, i) => i === 0 || w.z < toward[i - 1].z + 6), 'The water did not run toward the hall');
 check(water.length > 6 && game.zone.id === W.TOWER_HALL && near(J.DECK_WEST_CHECKPOINT), 'The run home did not end in the hall');
 returnFight([deck(64, -98), deck(64, -121)]);

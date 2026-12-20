@@ -66,6 +66,10 @@ describe('Coil Vault progression', () => {
     expect(flags.has(COIL_FIGHT_CLEAR)).toBe(true);
     expect(coil.quiet()).toBe(true);
     expect(g.level.sounds).toHaveLength(1);
+    // The pumps still feed the main, so it keeps pouring. Shutting the supply leaves only the runoff.
+    expect(water).toEqual({ rush: T.coilVault.drainFed, hiss: 0 });
+    flags.add(SUPPLY_SHUT);
+    coil.update();
     expect(water).toEqual({ rush: T.coilVault.drainRunoff, hiss: 0 });
     expect(g.checkpoint.pos.toArray()).toEqual(COIL_HIGH_CHECKPOINT);
     g.emit(TOWER_RETURN_CLEAR);

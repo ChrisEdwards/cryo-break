@@ -1258,6 +1258,35 @@ export const SFX: Record<SfxName, SfxDef> = {
       thump(v, 0.103, 72, 48, 0.13, 0.16, 0.3);
     },
   },
+  pipe_gurgle: {
+    gain: 0.95,
+    run: (v) => {
+      // Air gulped past a slug of water in a part-empty pipe. Each bubble's note climbs as it closes.
+      let at = 0;
+      for (let i = 0; i < 3; i++) {
+        const f = rand(88, 116) * (1 + i * 0.13), dur = rand(0.17, 0.25), g = 0.58 - i * 0.13;
+        v.tone({ t: at, f: [f, f * 1.8], dur, a: 0.026, g, shape: 'soft', filter: lp(560), wet: 0.36 });
+        v.tone({ t: at + 0.012, f: [f * 2.35, f * 3.9], dur: dur * 0.72, a: 0.018, g: g * 0.34, filter: lp(980), wet: 0.42 });
+        v.noise({ t: at, dur: dur * 1.2, a: 0.035, g: g * 0.9, kind: 'brown', filter: bp([165, 340], 1.7), wet: 0.3 });
+        at += rand(0.12, 0.19);
+      }
+      // The bore rings on after it.
+      v.noise({ t: 0.02, dur: 0.62, a: 0.09, g: 0.5, kind: 'pink', filter: bp(271, 8.5), wet: 0.5 });
+      v.noise({ t: 0.05, dur: 0.5, a: 0.12, g: 0.16, kind: 'pink', filter: bp([720, 480], 1.4), wet: 0.4 });
+    },
+  },
+  pipe_drip: {
+    gain: 0.6,
+    run: (v) => {
+      // One drop into the puddle left in the pipe, and the empty bore handing it back.
+      const f = rand(500, 590);
+      for (const [t, g] of [[0, 0.5], [0.23, 0.19], [0.47, 0.085], [0.74, 0.036]] as const) {
+        v.tone({ t, f: [f, f * 1.72], dur: 0.11, sweep: 0.045, a: 0.002, g, filter: lp(1500 - t * 900), wet: 0.85 });
+        v.noise({ t, dur: 0.19, a: 0.004, g: g * 0.55, kind: 'pink', filter: bp(271, 7), wet: 0.7 });
+      }
+      click(v, 0, 0.1, 2300);
+    },
+  },
 
   // ---------------------------------------------------------------- surface-aware footsteps
   // heel + toe layers; the surface decides the character. All slightly randomised so no two steps match.

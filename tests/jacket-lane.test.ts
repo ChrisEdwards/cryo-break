@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { audio } from '../src/audio';
+import type { EmitterDef } from '../src/audio/emitters';
 import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
@@ -15,7 +16,7 @@ import { jacketBeats } from '../src/levels/hydroponics/jacket-script';
 import { HEADER, HEADER_DOOR } from '../src/levels/hydroponics/pump-layout';
 import { arrivalCheckpoints } from '../src/levels/hydroponics/ring-checkpoints';
 import { DRAIN_OPEN, SUPPLY_SHUT } from '../src/levels/hydroponics/ring-valves';
-import { HALL_CARD, HALL_FLOOR, TOWER_EXITS_OPEN, TOWER_HALL } from '../src/levels/hydroponics/tower-layout';
+import { HALL_CARD, HALL_FLOOR, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_RETURN_CLEAR } from '../src/levels/hydroponics/tower-layout';
 import { T } from '../src/tuning';
 
 function session(owned: string[] = ['wrench', 'pulse']) {
@@ -29,40 +30,102 @@ function session(owned: string[] = ['wrench', 'pulse']) {
 }
 
 describe('Jacket Lane', () => {
-  it('opens the vault end and stays silent until both valves are turned, in either order', () => {
-    for (const [first, second] of [[SUPPLY_SHUT, DRAIN_OPEN], [DRAIN_OPEN, SUPPLY_SHUT]]) {
-      const { g, game } = session();
-      const play = vi.spyOn(audio, 'play').mockImplementation(() => undefined);
-      const lane = jacketBeats(game);
-      const run = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) { g.time.now += 1 / 60; lane.update(); } };
-      expect(g.flags.has(JACKET_OPEN)).toBe(true);
-      run(3);
-      g.emit(first);
-      run(3);
-      expect(g.level.sounds).toEqual([]);
-      expect(play).not.toHaveBeenCalled();
+  const K = T.drainLine;
+  function listen() {
+    const { g, game } = session();
+    const play = vi.spyOn(audio, 'play').mockImplementation(() => undefined);
+    const lane = jacketBeats(game);
+    const run = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) { g.time.now += 1 / 60; lane.update(1 / 60); } };
+    const cues = () => play.mock.calls.map(([name, opts]) => ({ name, pos: opts!.pos as Vector3 }));
+    const sounds = g.level.sounds as unknown as EmitterDef[];
+    const rush = () => sounds.reduce((sum, { water }) => sum + water!.rush, 0) / sounds.length;
+    return { g, play, run, cues, sounds, rush };
+  }
 
-      g.emit(second);
-      run(T.jacketLane.surgeRun * T.jacketLane.surgeSpacing / T.jacketLane.surgeSpeed + 0.2);
-      const loops = g.level.sounds.length;
-      expect(loops).toBeGreaterThan(6);
-      const cues = play.mock.calls.map(([, opts]) => opts!.pos as Vector3);
-      expect(cues.length).toBe(T.jacketLane.surgeRun + 1);
-      // It starts beside the player and runs on toward the hall, faster than they can.
-      expect(cues[0].distanceTo(g.player.pos)).toBeLessThan(9);
-      for (let i = 1; i < cues.length; i++) expect(cues[i].z).toBeLessThan(cues[i - 1].z);
+  it('opens the vault end and keeps the pipe silent while the drain is shut', () => {
+    const { g, play, run, sounds } = listen();
+    expect(g.flags.has(JACKET_OPEN)).toBe(true);
+    run(3);
+    g.emit(SUPPLY_SHUT);
+    run(3);
+    expect(sounds).toEqual([]);
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
+  });
 
-      g.zone.id = COIL_VAULT;
-      const heard = play.mock.calls.length;
-      run(8);
-      expect(play.mock.calls.length).toBe(heard);
-      expect(g.level.sounds).toHaveLength(loops);
-      play.mockRestore();
+  it('runs full and steady while the pumps still feed the main, then thins out and gurgles toward the hall', () => {
+    const { g, play, run, cues, sounds, rush } = listen();
+    g.emit(DRAIN_OPEN);
+    run(0.2);
+    expect(rush()).toBeLessThan(K.fedRush * 0.5); // it builds, rather than switching on
+    run(6);
+    const loops = sounds.length, fed = rush();
+    expect(sounds.every(({ kind }) => kind === 'pipe_run')).toBe(true);
+    for (let i = 0; i < 40; i++) {
+      run(0.1);
+      for (const { water } of sounds) expect(water!.rush).toBeCloseTo(K.fedRush, 2);
     }
+    expect(play).not.toHaveBeenCalled();
+
+    g.emit(SUPPLY_SHUT);
+    run(K.slugRun * K.slugSpacing / K.slugSpeed + 0.2);
+    expect(cues()).toHaveLength(K.slugRun + 1);
+    expect(cues().every(({ name }) => name === 'pipe_gurgle')).toBe(true);
+    // It starts beside the player and runs on toward the hall, faster than they can.
+    expect(cues()[0].pos.distanceTo(g.player.pos)).toBeLessThan(11);
+    for (let i = 1; i < cues().length; i++) expect(cues()[i].pos.z).toBeLessThan(cues()[i - 1].pos.z);
+    expect(K.slugSpeed).toBeGreaterThan(T.player.speed * 1.4);
+    run(4);
+    let low = Infinity, high = 0;
+    for (let i = 0; i < 80; i++) { run(0.1); low = Math.min(low, sounds[3].water!.rush); high = Math.max(high, sounds[3].water!.rush); }
+    expect(high).toBeLessThan(fed);
+    expect(high - low).toBeGreaterThan(0.1);
+    expect(sounds[3].water!.air).toBeGreaterThan(0.5);
+    expect(sounds).toHaveLength(loops);
+    play.mockRestore();
+  });
+
+  it('goes straight to the gravity flow when the supply was shut first, and keeps its cues to the lane and the living', () => {
+    const { g, play, run, cues, sounds, rush } = listen();
+    g.emit(SUPPLY_SHUT);
+    run(2);
+    g.emit(DRAIN_OPEN);
+    let peak = 0;
+    for (let i = 0; i < 80; i++) { run(0.1); peak = Math.max(peak, rush()); }
+    expect(peak).toBeLessThan(K.fedRush * 0.8);
+    const loops = sounds.length;
+    for (const off of [() => { g.zone.id = COIL_VAULT; }, () => { g.zone.id = JACKET_LANE; g.player.dead = true; }]) {
+      off();
+      const heard = cues().length;
+      run(8);
+      expect(cues()).toHaveLength(heard);
+      expect(sounds).toHaveLength(loops); // a death or a restart must not double it
+    }
+    play.mockRestore();
+  });
+
+  it('saves its last few drips for the first walk past the empty pipe, then falls silent', () => {
+    const { g, play, run, cues, sounds } = listen();
+    g.emit(SUPPLY_SHUT);
+    g.emit(DRAIN_OPEN);
+    run(6);
+    g.zone.id = TOWER_HALL;
+    g.emit(TOWER_RETURN_CLEAR);
+    run(0.1);
+    expect(sounds.length).toBeGreaterThan(0); // it ebbs away
+    run(30);
+    expect(sounds).toEqual([]);
+    play.mockClear();
+    g.zone.id = JACKET_LANE;
+    run(60);
+    expect(cues().map(({ name }) => name)).toEqual(Array(K.drips).fill('pipe_drip'));
+    run(30);
+    expect(cues()).toHaveLength(K.drips);
+    play.mockRestore();
   });
 
   it('keeps the running water within earshot along the whole lane', () => {
-    const loops = alongPath(DRAIN_LINE, T.jacketLane.surgeSpacing).filter((_, i) => i % 2 === 0).map((p) => new Vector3(...p));
+    const loops = alongPath(DRAIN_LINE, K.spacing).map((p) => new Vector3(...p));
     for (const point of LANE_ROUTE.slice(4, -1)) {
       const ear = new Vector3(...point).setY(LANE_FLOOR + 1.62);
       expect(Math.min(...loops.map((p) => p.distanceTo(ear))), `at ${point}`).toBeLessThan(6.5);

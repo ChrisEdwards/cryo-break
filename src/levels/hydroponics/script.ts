@@ -125,7 +125,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       pump.update();
       gallery.update(dt);
       coil.update();
-      jacket.update();
+      jacket.update(dt);
       heart.update(dt);
       ending.update(dt);
       announceValves();
