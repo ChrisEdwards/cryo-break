@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { at, cbox, cyl, Kit, rod } from '../../render/models';
+import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
 import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
@@ -10,7 +11,6 @@ import {
 } from './layout';
 import { RACK } from './quarantine';
 
-const OPEN_TIME = 0.64;
 const GATE_HEIGHT = 2.47;
 const GATE_DEPTH = 0.16;
 const LEAF_W = GATE_W - 0.12;
@@ -86,7 +86,8 @@ export function quarantineBeats(g: Game) {
   g.tagZone(gate.root, gate.root.position);
   const eel = makeInspectionEel(g);
   installSigns(g);
-  const latch = new THREE.Vector3(...LEVER_POS);
+  const hinge = { x: GATE_X, y: FLOOR + 1.12, z: GATE_HINGE_Z };
+  const stop = { ...hinge, x: GATE_X + LEAF_W };
   let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, goalGiven = false;
   return {
     update(dt: number) {
@@ -99,10 +100,10 @@ export function quarantineBeats(g: Game) {
         });
       }
       if (g.flags.has(BYPASS) && open < 1) {
-        if (open === 0) audio.play('lift_clack', { pos: latch, pitch: 0.8, volume: 0.76 });
-        open = Math.min(1, open + dt / OPEN_TIME);
+        if (open === 0) audio.play('trolley_gate_swing', { pos: hinge });
+        open = Math.min(1, open + dt / T.quarantine.gateOpenTime);
         gate.pose(open);
-        if (open === 1) audio.play('door_bang', { pos: { x: GATE_X + 2.9, y: FLOOR + 1.1, z: GATE_HINGE_Z }, pitch: 1.17, volume: 0.48 });
+        if (open === 1) audio.play('trolley_gate_stop', { pos: stop });
       }
       if (!watching && p.x > TRANSFER_X + 0.54 && p.x < GATE_X) {
         watching = true;

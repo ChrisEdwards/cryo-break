@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { audio } from '../audio';
+import { audio, type SfxName } from '../audio';
 import { T } from '../tuning';
 import { at, cbox, cyl, Kit, rod, torus } from '../render/models';
 import type { Game } from './game';
@@ -18,6 +18,8 @@ export interface HandGearDef {
   signal: string;
   /** Keeps its place when released, instead of running back. */
   ratchet?: boolean;
+  /** Play at the start of movement and again at this fraction of the stroke. */
+  strokeSound?: { cue: SfxName; accentAt: number };
 }
 
 interface Gear {
@@ -119,7 +121,8 @@ export class HandGear {
     this.focused = allowed ? this.target(p.eye(), p.forward()) : null;
     const active = held && this.focused !== this.rejected ? this.focused : null;
     this.engaged = active !== null;
-    if (active && active !== this.last) {
+    const grabbed = active !== this.last;
+    if (active && grabbed && !active.def.strokeSound) {
       audio.play(active.def.kind === 'valve' ? 'valve_turn' : 'gear_ratchet', { pos: active.grip, volume: 0.68 });
     }
     this.last = active;
@@ -131,6 +134,10 @@ export class HandGear {
       else if (gear === active) {
         const before = gear.progress;
         gear.progress = Math.max(before, Math.min(1, this.limits.get(def.signal) ?? 1, before + dt / (def.seconds ?? seconds[def.kind])));
+        const stroke = def.strokeSound;
+        if (stroke && gear.progress > before && (grabbed || (before < stroke.accentAt && gear.progress >= stroke.accentAt))) {
+          audio.play(stroke.cue, { pos: gear.grip });
+        }
         if (gear.progress === 1) {
           g.emit(def.signal);
           if (g.flags.has(def.signal)) audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });

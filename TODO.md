@@ -37,7 +37,7 @@
 
 ## Room: Quarantine
 - [ ] {taste=LOW} When spark says to pull the yellow lever in the quarantine room, if you do, it cuts off the line as he's speaking it. You can let the talking finish.
-- [ ] {taste=HIGH} When you pull the yellow lever in the quarantine room, it would be nice to have a sound that goes along with it that makes it clear that the door opened. Its a very weak sound right now, so it feel almost silent and disconnected from the crank and door opening. There should be two overlapping sounds: one for the crank, and one for the door.
+- [x] {taste=HIGH} When you pull the yellow lever in the quarantine room, it would be nice to have a sound that goes along with it that makes it clear that the door opened. Its a very weak sound right now, so it feel almost silent and disconnected from the crank and door opening. There should be two overlapping sounds: one for the crank, and one for the door.
 - [ ] {taste=LOW} Also, its a bit hard to get in position to pull the yellow lever in the quarantine room. Make it easier to be in range of it so its not so hard to locate it. You should only need to be near it..not super close. I have a hard time positioning myself to get the prompt to show up to pull it.
 - [ ] {taste=HIGH} DISCUSS: When you pull the yellow lever in the quarantine room, the player's arm looks really bad and you can see the end of the arm, like its cut off. This is a bigger problem of realism in the arms. I think we need to discuss this and I need to generate reference images. The arm looks like a robot arm right now. It should look like a human arm with the glove and suit the player is wearing.
 - [ ] {taste=LOW} After pulling the yellow lever in the quarantine room, the room past it has handrails that go through the concrete wall.

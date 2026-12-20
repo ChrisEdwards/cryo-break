@@ -12,6 +12,7 @@ export type SfxName =
   | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
   | 'rung_metal' | 'rung_ice' | 'mantle_grab' | 'climb_breath' | 'gear_ratchet' | 'gear_latch'
   | 'valve_turn' | 'valve_stop' | 'pipe_shut'
+  | 'lever_pull' | 'trolley_gate_swing' | 'trolley_gate_stop'
   | 'foliage_snap'
   | 'arc_crackle' | 'tube_zap' | 'drip' | 'steam_burst' | 'pod_hiss' | 'terminal_beep' | 'ice_creak' | 'explosion_tail'
   | 'lift_gate' | 'lift_klaxon' | 'lift_start' | 'lift_clack' | 'lift_pass' | 'lift_stop' | 'crane_stall'

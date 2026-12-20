@@ -1,6 +1,7 @@
 // SFX recipes. Each is layered: transient + body + tail (+ reverb send via `wet`).
 import type { SfxName } from './types';
 import { Voice, rand, pick } from './synth';
+import { T } from '../tuning';
 
 export interface SfxDef {
   run: (v: Voice) => void;
@@ -1146,6 +1147,47 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.008, 0.43, 1580);
       ring(v, 0.016, 340, 0.26, 0.21, 0.5);
       click(v, 0.083, 0.19, 2170);
+    },
+  },
+  lever_pull: {
+    gain: 0.95,
+    run: (v) => {
+      // A close steel pawl bites, then drags under the load of the release linkage.
+      thump(v, 0, 220, 104, 0.11, 0.54, 0.1);
+      click(v, 0.004, 0.54, 2380);
+      v.noise({ t: 0.012, dur: 0.18, a: 0.029, rel: 0.085, g: 0.59, wet: 0.13,
+        filter: [bp([1640, 790], 1.25), lp(3850)] });
+      click(v, 0.063, 0.32, 1750);
+      ring(v, 0.064, 690, 0.17, 0.23, 0.28);
+    },
+  },
+  trolley_gate_swing: {
+    gain: 1.12,
+    run: (v) => {
+      const swing = T.quarantine.gateOpenTime;
+      // The bolt retracts and the counterweight pulls the hinge through its bearings.
+      thump(v, 0, 103, 53, 0.21, 0.67, 0.22);
+      v.noise({ dur: 0.09, g: 0.7, kind: 'pink', filter: bp(590, 0.9), wet: 0.2 });
+      ring(v, 0.009, 253, 0.29, 0.2, 0.3);
+      v.noise({ t: 0.018, dur: swing - 0.018, a: swing * 0.27, rel: swing * 0.29, g: 0.74, kind: 'pink', wet: 0.25,
+        filter: [bp([680, 350], 1.18), lp(3100)] });
+      v.tone({ t: 0.03, dur: swing - 0.03, a: swing * 0.21, rel: swing * 0.28, f: [167, 91], g: 0.26,
+        type: 'triangle', filter: lp(930), vib: { rate: 24, depth: 0.036 }, wet: 0.2 });
+      for (const beat of [0.28, 0.43, 0.61]) {
+        v.noise({ t: swing * beat, dur: 0.063, g: 0.39, kind: 'pink', filter: bp(980, 1.4), wet: 0.18 });
+      }
+    },
+  },
+  trolley_gate_stop: {
+    gain: 1.08,
+    run: (v) => {
+      // The leaf hits the pocket, then the bars and counterweight settle.
+      thump(v, 0, 125, 49, 0.29, 0.88, 0.28);
+      v.noise({ dur: 0.135, g: 0.73, kind: 'pink', filter: lp([2930, 390]), wet: 0.37 });
+      ring(v, 0.004, 286, 0.38, 0.29, 0.48);
+      ring(v, 0.006, 618, 0.24, 0.19, 0.42);
+      thump(v, 0.074, 153, 68, 0.13, 0.33, 0.24);
+      click(v, 0.078, 0.25, 1580);
     },
   },
   valve_turn: {

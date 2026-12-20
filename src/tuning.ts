@@ -50,6 +50,10 @@ export const T = {
     workReturn: 2.5, // fraction of full travel returned per second
     valveStrokes: 8, // four hand-over-hand pulls per revolution
   },
+  quarantine: {
+    leverAccentAt: 0.64, // the pull is still ringing when the release catches
+    gateOpenTime: 0.64,
+  },
   pumpHall: {
     supplyFlow: 0.53,
     supplyHissStart: 0.34, // fraction of wheel travel where the narrowing starts to hiss

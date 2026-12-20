@@ -1,6 +1,7 @@
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hullMonitor } from '../../game/furniture';
 import { at, cbox, cyl, rod, torus } from '../../render/models';
+import { T } from '../../tuning';
 import { NURSERY, NURSERY_RELEASE } from './nursery';
 import { lightBar, rail } from './fixtures';
 import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
@@ -220,7 +221,10 @@ function buildTransferLock(b: LevelBuilder) {
   b.box([26.74, FLOOR, -92.48], [27.19, FLOOR + 1.77, -92.25], 'gunmetal', true, 0.048);
   b.pipe([27.11, FLOOR + 1.21, -92.28], [27.44, FLOOR + 1.21, -91.98], 0.043, 'copper');
   b.strip([26.725, FLOOR + 1.71, -92.46], [26.745, FLOOR + 1.76, -92.22], SODIUM, 2.6);
-  b.handGear({ kind: 'lever', pos: LEVER_POS, yaw: -1.16, label: 'PULL TROLLEY GATE RELEASE', signal: BYPASS });
+  b.handGear({
+    kind: 'lever', pos: LEVER_POS, yaw: -1.16, label: 'PULL TROLLEY GATE RELEASE', signal: BYPASS,
+    strokeSound: { cue: 'lever_pull', accentAt: T.quarantine.leverAccentAt },
+  });
   lightBar(b, [26.93, FLOOR + 2.89, -91.99], 0.86, SODIUM, 22, 5.2, Math.PI / 2);
   b.waterFlow({ kind: 'mist', from: [19.22, FLOOR + 0.83, z + 0.23], to: [20.5, FLOOR + 0.3, z + 0.46], tint: 0xb1d3d6 });
   b.data.sounds.push({ kind: 'ice', pos: [21.04, FLOOR + 1.87, z] });
