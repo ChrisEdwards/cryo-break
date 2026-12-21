@@ -16,13 +16,12 @@ import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
 import { CRANE_DRIVE } from './coldstorage-props';
 import { AtriumLockdown } from './atrium-lockdown';
+import { WELL_MIST } from './coolant-purge';
 import { T } from '../../tuning';
 
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 /** the atrium floor HALCYON drops coolant canisters onto during the purge */
 const ATRIUM_DROP: [V3, V3] = [[-10, 9, -92], [10, 9, -70]];
-/** the atrium's sunken well (build.ts) and the top of the purge mist's layers over it (coolant-purge.ts) */
-const WELL_CENTRE_Z = -81, WELL_RIM = 11.2, WELL_MIST_TOP = 0.9;
 const ZONE_MUSIC: Record<string, CueId> = { A: 'cryobay', B: 'thaw', C: 'atrium', D: 'ward', E: 'cold', G: 'lift' };
 
 export class WakeCycle implements LevelScript {
@@ -98,7 +97,7 @@ export class WakeCycle implements LevelScript {
   camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }
   placeSpark() { return this.coldOpen.placeSpark(); }
   fractAllowed(id: string) { return id !== 'podGlass' || this.coldOpen.glassAllowed(); }
-  onPlayerShot(from: THREE.Vector3, to: THREE.Vector3) { this.coldStorage.shot(from, to); }
+  onPlayerShot(from: THREE.Vector3, to: THREE.Vector3) { this.coldStorage.shot(from, to); this.atrium.shot(from, to); }
 
   onEmit(id: string): boolean | void {
     const g = this.g;
@@ -195,10 +194,10 @@ export class WakeCycle implements LevelScript {
     if (this.lift.active && id === 'dCG') return false;
     return true;
   }
-  /** The purge's coolant fills the well and lies over it in layers (coolant-purge.ts): from up on the deck you can't see
-   *  a robot down there, though nothing solid is in the way */
+  /** The purge's coolant forms a cloud deck over the well (coolant-purge.ts WELL_MIST): from above it you can't see a
+   *  robot under it, though nothing solid is in the way */
   obscures(eye: THREE.Vector3, at: THREE.Vector3) {
-    return this.g.flags.has('coolant_purge') && eye.y > WELL_MIST_TOP && at.y < 0 && Math.hypot(at.x, at.z - WELL_CENTRE_Z) < WELL_RIM;
+    return this.g.flags.has('coolant_purge') && eye.y > WELL_MIST.eyeAbove && at.y < 0 && Math.hypot(at.x, at.z - WELL_MIST.centreZ) < WELL_MIST.rim;
   }
   /** the landing door shuts behind the departing lift on purpose: the car's own gate, klaxon and screen say so */
   doorRefusal(id: string) {

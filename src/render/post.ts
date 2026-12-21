@@ -55,7 +55,7 @@ export class Post {
   private vig: VignetteEffect;
   private focusK = -1;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
-  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
+  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera, quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(scene, camera));
     if (quality !== 'low') {
@@ -78,6 +78,13 @@ export class Post {
     const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
     this.composer.addPass(new EffectPass(camera, this.exposureFx, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
+  }
+  /** an effect on the world itself (it sees the scene's depth), drawn before the first-person weapon and the bloom:
+   *  ground mist (render/groundmist.ts). Returns its pass, to switch on and off */
+  addSceneEffect(effect: Effect): EffectPass {
+    const pass = new EffectPass(this.camera, effect);
+    this.composer.addPass(pass, this.ao ? 2 : 1);
+    return pass;
   }
   aberration(a: number) { if (this.caOn) this.caAmt = Math.min(1.5, this.caAmt + a); }
   configure(o: { gamma: number; bloom: number; grain: boolean; aberration: boolean; ao: boolean }) {

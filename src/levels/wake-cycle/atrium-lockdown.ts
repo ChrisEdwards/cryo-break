@@ -215,5 +215,8 @@ export class AtriumLockdown {
     this.g.hud.toast('BULKHEADS RELEASED', 2);
   }
 
+  /** your shot through the purge's coolant leaves a tunnel in it */
+  shot(from: THREE.Vector3, to: THREE.Vector3) { this.coolant.shot(from, to); }
+
   dispose() { this.coolant.dispose(); }
 }

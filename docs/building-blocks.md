@@ -9,6 +9,7 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | Robots HALCYON sends when you run hot | [Heat squads](#heat-squads) | `?level=heat-range` |
 | Plants, living or frozen | [Foliage](#foliage) | `?level=foliage-lab` |
 | Water, ice, drips, fogged glass | [Water and ice](#water-and-ice) | `?level=foliage-lab` |
+| Low-lying fog, coolant mist, smoke you can walk through | [Ground mist](#ground-mist) | `?level=wake-cycle`, the atrium purge |
 | The Spire Lift car | [Lift car](#lift-car) | `?level=hydroponics` |
 
 All of these open outside the campaign save.
@@ -107,6 +108,12 @@ In the lab, walk through the wheat or rice, shoot through the living crops, then
 **What it does:** still water with caustics; frozen tanks of cloudy ice with trapped bubbles; drips, trickles and mist; condensation fogging the cold side of glass.
 
 In the lab, the irrigation tank is beside the east passage. Look down into it to see caustics on the liner and rings where the drops land. Cross the passage for the frozen return tank and look back through the fogged inspection glass.
+
+## Ground mist
+
+**Using it:** `new GroundMist(game.post, game.camera, { box, field, ambient, lightGain, heave })` (`src/render/groundmist.ts`), then every frame set `amount` (0 switches it off) and `age`, and call `update(dt, lights)`. `field` is GLSL defining `vec3 mistBase(vec3 p)` (extinction per metre, how full the cover is, how much movers clear it) and `vec2 mistFlow(vec3 p)`. Feed movers to `stir(pos, radius, amount, vel)` and shots to `carve(from, to)`. The atrium's coolant purge is the worked example (`src/levels/wake-cycle/coolant-purge.ts`); skill `volumetric-mist` has the method.
+
+**What it does:** a post pass marches each pixel's ray through the box up to the depth buffer: noise-carved billows on the level's density field, a flow map moving them, lamps, spots and muzzle flashes scattering into it, a shaded underside, and a wake where anything moves or fires through it. One full-screen draw; nothing while `amount` is 0. If the mist hides things from robots, put the shape's numbers in one constant that both the GLSL and the rule read (`WELL_MIST`).
 
 ## Lift car
 

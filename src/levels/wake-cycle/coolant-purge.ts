@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { cbox } from '../../render/models';
+import { GroundMist } from '../../render/groundmist';
 
 const CENTRE_Z = -81;
+/** the cloud deck the coolant forms over the atrium's sunken well: its rim (m from the hall centre) and the heights
+ *  it spans. One home for both the picture (MIST_FIELD) and the rule that robots under it are hidden (script.ts) */
+export const WELL_MIST = { centreZ: CENTRE_Z, rim: 11.2, lidBottom: -0.75, lidTop: 0.35, eyeAbove: 0.9 } as const;
 const PORTS = [-72.7, -89.3];
 const PALE = new THREE.Color(0.72, 0.88, 0.99);
 
@@ -14,12 +18,6 @@ const VERTEX = /* glsl */ `
   uniform float clock;
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
-    #ifdef ROLLING_MIST
-      float t = clock*.65;
-      float roll = sin(world.x*.48+world.z*.24+t) * sin(world.z*.38-t*.42);
-      float ripple = sin(world.x*1.31-world.z*.64+t*1.36);
-      world.y += roll*.14+ripple*.035;
-    #endif
     vec4 view = viewMatrix * world;
     vWorld = world.xyz;
     vUv = uv;
@@ -28,11 +26,8 @@ const VERTEX = /* glsl */ `
   }
 `;
 
-const FIELD = /* glsl */ `
-  varying vec3 vWorld;
-  varying vec2 vUv;
-  varying float vDepth;
-  uniform float elapsed, clock, density;
+/** shared by the rime film and the mist volume: value noise, when the coolant reaches a spot, the octagon's floor */
+const FIELD_FUNCS = /* glsl */ `
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f*f*(3.0-2.0*f);
@@ -49,25 +44,64 @@ const FIELD = /* glsl */ `
   }
 `;
 
-const MIST = /* glsl */ `
-  ${FIELD}
-  void main() {
-    vec2 p = vWorld.xz - vec2(0.0, -81.0);
-    float age = elapsed-arrival(p);
-    float h = vWorld.y;
-    float spread = smoothstep(-1.1, 1.9, age-h*1.7);
-    float rim = exp(-0.67*pow(age-0.3-h, 2.0));
-    vec2 wind = vec2(sign(p.x)*clock*.48, clock*.18);
-    vec2 q = p*.51+wind+vec2(h*3.8,h*6.2);
-    float billow = .62*noise(q + vec2(noise(q*.59))*1.9)+.26*noise(q*2.16-wind)+.12*noise(q*4.3);
-    float strand = smoothstep(.29,.83,billow);
-    float gaps = mix(.36,1.0,smoothstep(.31,.67,noise(p*.26+wind*.17)));
-    float alpha = (spread*strand*.34+rim*strand*.3)*density*gaps*exp(-abs(h-.04)*1.83);
-    alpha *= smoothstep(.55,2.8,vDepth)*insideAtrium(p);
-    vec3 colour = mix(vec3(.09,.19,.28),vec3(.49,.68,.85),strand*.9+rim*.1);
-    gl_FragColor = vec4(colour, alpha);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+const FIELD = /* glsl */ `
+  varying vec3 vWorld;
+  varying vec2 vUv;
+  varying float vDepth;
+  uniform float elapsed, clock, density;
+  ${FIELD_FUNCS}
+`;
+
+/**
+ * The coolant as a volume (render/groundmist.ts). Purge coolant is far colder than the hall, and what you see is the
+ * hall's moisture condensing where the two mix. So it lies as a dense blanket hugging the deck (thinning into wisps a
+ * metre up), creeps down the well's steps, and over the well, where the cold gas pools, it forms a thick cloud deck
+ * from WELL_MIST.lidBottom to WELL_MIST.lidTop with clearer cold gas under it: from up on the deck you can't see into
+ * the well (script.ts obscures() says the same for the robots), and down in it you look up at a fog ceiling. It spills
+ * in from the four ports along the arrival front, drifts downhill into the well and turns slowly round the core.
+ */
+const MIST_FIELD = /* glsl */ `
+  ${FIELD_FUNCS}
+  float wellFloor(float r) { return r < 5.0 ? -2.4 : r < 11.0 ? -2.4 * (11.0 - r) / 6.0 : 0.0; }
+  uniform float vent;
+  vec3 mistBase(vec3 p) {
+    vec2 q = p.xz - vec2(0.0, ${CENTRE_Z.toFixed(1)});
+    float inside = insideAtrium(q);
+    if (inside <= 0.0 || p.y > 2.2) return vec3(0.0);
+    float spread = smoothstep(-1.2, 2.6, mistAge - arrival(q));
+    float r = length(q), ground = wellFloor(r), h = p.y - ground;
+    // the blanket on the deck and the creep down the steps, hugging whatever floor is under it
+    float creep = 0.42 * exp(-max(h, 0.0) / 0.15);
+    float blanket = 0.15 * exp(-max(p.y, 0.0) / 0.32) * step(-0.05, p.y);
+    // the cloud deck over the well, filling in once the coolant has run down into it
+    float well = 1.0 - smoothstep(${(WELL_MIST.rim - 1.6).toFixed(2)}, ${(WELL_MIST.rim + 0.2).toFixed(2)}, r);
+    // its top swells and sinks in slow broad waves, the way a pool of cold gas sloshes when it is fed
+    float swell = (noise(q * 0.32 + vec2(mistTime * 0.06, -mistTime * 0.045)) - 0.5) * 0.55 + sin(r * 0.9 - mistTime * 0.7) * 0.06;
+    float lid = well * smoothstep(4.0, 11.0, mistAge) * 3.3
+      * smoothstep(${WELL_MIST.lidBottom.toFixed(2)} - 0.05, ${WELL_MIST.lidBottom.toFixed(2)} + 0.4, p.y)
+      * (1.0 - smoothstep(${WELL_MIST.lidTop.toFixed(2)} - 0.35 + swell, ${WELL_MIST.lidTop.toFixed(2)} + 0.15 + swell, p.y));
+    // the ports' jets: a cone of dense vapour blasting in off each wall, opening and slowing as it goes
+    float jets = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 port = vec2(i < 2 ? 19.34 : -19.34, (i == 0 || i == 2) ? ${(PORTS[0]! - CENTRE_Z).toFixed(2)} : ${(PORTS[1]! - CENTRE_Z).toFixed(2)});
+      float along = (abs(port.x) - abs(q.x)) * step(0.0, q.x * port.x);
+      float width = 0.45 + along * 0.32;
+      vec2 off = vec2(q.y - port.y, p.y - 0.6 + along * 0.06);
+      jets += vent * 2.6 * exp(-along / 5.5) * exp(-dot(off, off) / (width * width)) * step(0.0, along);
+    }
+
+    float haze = well * 0.05 * step(p.y, ${WELL_MIST.lidBottom.toFixed(2)});
+    float sigma = (creep + blanket + lid + haze) * spread + jets;
+    float cover = ((creep * 0.72 + blanket * (0.28 + 0.45 * exp(-max(p.y, 0.0) / 0.35)) + lid * 0.78 + haze * 0.5) * spread + jets * 0.6) / max(sigma, 1e-4);
+    float stir = ((creep * 0.95 + blanket * 0.95 + lid * 0.22 + haze * 0.6) * spread + jets * 0.3) / max(sigma, 1e-4);
+    return vec3(sigma * inside, cover, stir);
+  }
+  vec2 mistFlow(vec3 p) {
+    vec2 q = p.xz - vec2(0.0, ${CENTRE_Z.toFixed(1)});
+    float r = max(length(q), 0.5);
+    vec2 inward = -q / r, round = vec2(-q.y, q.x) / r;
+    // downhill into the well, slowly round the core, and a little away from the ports while they blow
+    return inward * 0.32 * smoothstep(3.0, 9.0, r) + round * 0.16 + vec2(-sign(q.x) * 0.22, 0.0) * smoothstep(12.0, 19.0, abs(q.x));
   }
 `;
 
@@ -76,7 +110,7 @@ const FROST = /* glsl */ `
   void main() {
     vec2 p = vWorld.xz-vec2(0.0,-81.0);
     float y = vWorld.y;
-    float field = noise(p*1.35+vec2(y*6.0, y*.3));
+    float field = noise(p*3.4+vec2(y*6.0, y*.3)) * .65 + noise(p*.9) * .35;
     vec2 glass = p*11.0+vec2(y*24.0, y*15.0);
     float fern = noise(glass + noise(glass*.38)*2.3);
     float fine = noise(glass*3.4);
@@ -88,8 +122,8 @@ const FROST = /* glsl */ `
     float coast = mix(.72,1.0, smoothstep(8.0,19.8,abs(p.x))) * exp(-max(0.0,vWorld.y-0.1)*.82);
     if (y < .04 && length(p) < 11.0) discard;
     vec3 colour = mix(vec3(.08,.19,.25),vec3(.58,.79,.91),smoothstep(.32,.84,fern));
-    vec2 patch = min(vUv, 1.0-vUv);
-    gl_FragColor = vec4(colour,crust*growth*coast*.86*smoothstep(0.0,.075,min(patch.x,patch.y)));
+    vec2 edgeUv = min(vUv, 1.0-vUv);
+    gl_FragColor = vec4(colour,crust*growth*coast*.28*smoothstep(0.0,.075,min(edgeUv.x,edgeUv.y)));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -109,11 +143,15 @@ interface Port {
 export class CoolantPurge {
   private readonly root = new THREE.Group();
   private readonly blankets = new THREE.Group();
-  private readonly mist = new THREE.Group();
+  private readonly mist: GroundMist;
   private readonly ports: Port[] = [];
+  private readonly lights: (THREE.PointLight | THREE.SpotLight)[];
+  private readonly dropping = new Set<object>();
   private readonly elapsed = { value: 0 };
   private readonly clock = { value: 0 };
   private readonly density = { value: 0 };
+  /** how hard the ports are blowing, 0..1 (their jets in the mist volume) */
+  private readonly blowing = new THREE.Uniform(0);
   private readonly velocity = new THREE.Vector3();
   private active = false;
   private cooling = 0;
@@ -125,8 +163,7 @@ export class CoolantPurge {
     const film = (fragmentShader: string) => new THREE.ShaderMaterial({
       uniforms, vertexShader: VERTEX, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
-    const vapour = film(MIST), rime = film(FROST);
-    vapour.defines.ROLLING_MIST = 1;
+    const rime = film(FROST);
     const sheet = (group: THREE.Group, mat: THREE.Material, w: number, h: number, x: number, y: number, z: number, rx: number, ry: number, order: number, cells = 1) => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h, cells, cells), mat);
       mesh.position.set(x, y, z);
@@ -134,15 +171,40 @@ export class CoolantPurge {
       mesh.renderOrder = order;
       group.add(mesh);
     };
-    for (const [i, y] of [-0.33, 0.09, 0.27, 0.56, 0.94].entries()) sheet(this.mist, vapour, 40, 40, 0, y, CENTRE_Z, -Math.PI / 2, 0, 11 + i, 32);
     sheet(this.blankets, rime, 40, 40, 0, 0.027, CENTRE_Z, -Math.PI / 2, 0, 9);
     sheet(this.blankets, rime, 17.8, 5.75, 0, 1.222, -98.05, -Math.PI / 2, 0, 9);
     for (const x of [-19.81, 19.81]) for (const z of PORTS) sheet(this.blankets, rime, 9.5, 1.65, x, 0.825, z, 0, Math.PI / 2, 9);
-    this.mist.visible = false;
     this.blankets.visible = false;
-    this.root.add(this.blankets, this.mist);
+    this.root.add(this.blankets);
     this.g.scene.add(this.root);
     this.g.tagZone(this.root, new THREE.Vector3(0, 0, CENTRE_Z));
+    this.mist = new GroundMist(g.post, g.camera, {
+      box: new THREE.Box3(new THREE.Vector3(-20, -2.45, CENTRE_Z - 20), new THREE.Vector3(20, 2.2, CENTRE_Z + 20)),
+      field: MIST_FIELD, uniforms: { vent: this.blowing },
+      ambient: { top: new THREE.Color(0.26, 0.4, 0.5), low: new THREE.Color(0.02, 0.04, 0.06) },
+      lightGain: 2.5, heave: 0.55,
+    });
+    this.lights = [...g.lightPool, ...g.spotPool, ...g.fx.lights.map((l) => l.light)];
+  }
+
+  /** a shot through the coolant leaves a tunnel in it */
+  shot(from: THREE.Vector3, to: THREE.Vector3) { if (this.mist.amount > 0.05) this.mist.carve(from, to); }
+
+  /** everything moving through it pushes it aside: you, the robots, their bolts, canisters landing in it */
+  private disturb() {
+    const g = this.g, m = this.mist, pl = g.player;
+    const speed = Math.hypot(pl.vel.x, pl.vel.z);
+    if (!pl.dead && speed > 0.4) m.stir(pl.pos, 0.7 + Math.min(0.9, speed * 0.07), Math.min(1, 0.3 + speed / 9), pl.vel);
+    for (const e of g.enemies) {
+      if (e.dead || e.flying) continue;
+      const v = Math.hypot(e.vel.x, e.vel.z);
+      if (v > 0.3) m.stir(e.pos, e.radius * 1.5 + 0.3, Math.min(1, 0.35 + v / 6), e.vel);
+    }
+    for (const p of g.projectiles.list) if (p.active) m.stir(p.pos, 0.42, 0.7, p.vel);
+    for (const c of g.canisters) {
+      if (c.drop) this.dropping.add(c);
+      else if (this.dropping.delete(c)) m.stir(c.pos, 3.2, 1, undefined); // it lands: a ring of mist blown out round it
+    }
   }
 
   private buildPort(side: number, z: number) {
@@ -179,7 +241,7 @@ export class CoolantPurge {
 
   start() {
     this.active = true;
-    this.mist.visible = this.blankets.visible = true;
+    this.blankets.visible = true;
     const room = this.g.level.zones.find((z) => z.id === 'C')!;
     Object.assign(room, { cold: 1, fog: 0x192d3c, fogDensity: 0.021, sky: 0xceebff, ground: 0x233443, amb: 0.51 });
     if (this.g.zone === room) this.g.zoneAtmosphere(room);
@@ -187,11 +249,18 @@ export class CoolantPurge {
 
   update(dt: number) {
     this.clock.value += dt;
-    if (!this.mist.visible) return;
-    if (this.active) this.elapsed.value += dt;
-    const t = this.elapsed.value;
-    this.density.value = THREE.MathUtils.lerp(this.density.value, this.active ? 1 : 0.13, 1-Math.exp(-dt*(this.active ? 2 : 0.28)));
+    if (this.blankets.visible) {
+      if (this.active) this.elapsed.value += dt;
+      this.density.value = THREE.MathUtils.lerp(this.density.value, this.active ? 1 : 0.13, 1-Math.exp(-dt*(this.active ? 2 : 0.28)));
+      this.disturb();
+    }
+    const blowing = this.active ? (this.elapsed.value < 3 ? 1 : 0.55) : 0;
+    this.blowing.value = THREE.MathUtils.lerp(this.blowing.value, blowing, 1 - Math.exp(-dt * (this.active ? 4 : 1.2)));
+    this.mist.amount = this.density.value;
+    this.mist.age = this.elapsed.value;
+    this.mist.update(dt, this.lights);
     if (!this.active) return;
+    const t = this.elapsed.value;
     this.cooling += dt * (t < 8 ? 0.044 : 0.018);
     if ((this.coolingTime += dt) >= 0.75) {
       this.coolingTime = 0;
@@ -218,7 +287,7 @@ export class CoolantPurge {
       const m = port.mouth.clone();
       m.z += (Math.random() - 0.5) * 1.85;
       this.velocity.set(port.inward * (5.2 + Math.random()*5), 0.2 + Math.random()*0.7, (Math.random()-.5)*1.4);
-      g.fx.smoke.spawn(m, this.velocity, PALE, 0.1+Math.random()*0.15, 1.05, 1.2, 2.2, 1.65, 0.17);
+      g.fx.smoke.spawn(m, this.velocity, PALE, 0.08+Math.random()*0.1, 0.7, 1.2, 2.6, 0.9, 0.07);
     }
   }
 
@@ -227,5 +296,5 @@ export class CoolantPurge {
     for (const p of this.ports) { p.stop?.(); p.stop = undefined; p.lamp.emissiveIntensity = 0.3; }
   }
 
-  dispose() { this.stop(); }
+  dispose() { this.stop(); this.mist.dispose(); }
 }
