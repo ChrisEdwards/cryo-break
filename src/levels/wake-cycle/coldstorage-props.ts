@@ -113,6 +113,8 @@ function driveMaster(b: LevelBuilder) {
   b.handGear({
     kind: 'lever', pos: consolePoint(x, MASTER.grip, front - 0.265), yaw: CONSOLE_YAW + Math.PI, label: 'ENGAGE CRANE 2 DRIVE', signal: CRANE_DRIVE,
     interaction: { range: 3.2, aimDot: 0.7 }, strokeSound: { cue: 'lever_pull', accentAt: 0.64 },
+    // The whole machine answers to E: console and pedestal both, so walking up to the screen is enough.
+    volume: { center: consolePoint(0.285, 0.975, -0.01), half: [1.035, 0.975, 0.61], yaw: CONSOLE_YAW },
   });
 }
 

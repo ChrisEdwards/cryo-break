@@ -19,7 +19,8 @@ All of these open outside the campaign save.
 `src/game/climb.ts`, tuning `climb`, tests.
 
 **Using it**
-- Hand controls use `workRange` or the authored interaction range for the prompt. Holding E with movement keys released walks the Engineer into `T.suit.contactRange` through the character controller. Only then does the control turn. Keep the approach level and clear, including a capsule radius of floor beyond the stopping point.
+- Hand controls focus three ways (`src/game/hand-gear.ts`, numbers in `T.interact`): the aim cone at the grip (`workRange`/`workAimDot` or the authored `interaction`); within `nearRange`, simply facing the control in plan, however far down you look; and, if the control has a `volume`, aiming at the machine it is wired to (give a console's lever a box enclosing the console and its pedestal, as Level 1's crane drive master does). A focused control holds on looser limits, so the prompt never flickers. Focus plays `interact_focus`, rim-lights the handle and brings up the action prompt (`src/ui/action-prompt.ts`: key cap, hold ring, brackets on the grip); scripted prompts use `g.hud.prompt(text, key)`.
+- Holding E with movement keys released walks the Engineer into `T.suit.contactRange` through the character controller. Only then does the control turn. Keep the approach level and clear, including a capsule radius of floor beyond the stopping point.
 - `b.handGear({ …, ratchet: true })` keeps its place when released, and `g.handGear.limit(signal, 0..1)` stops it part-way, for work that waits on a line. `turned(signal)` reads it, to move a door with the crank.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.

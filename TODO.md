@@ -26,6 +26,7 @@
 - [x] The Yeah it worked, good boy spark didn't even sound like the same voice as player. Needs fixed.
 - [x] {taste=LOW} When you trigger the crane to come back, have it turn the camera so you see it come back, like it did when it was stuck. 
 - [x] {taste=LOW} When trying to trigger the crane, use the E key to do so, just like the yellow lever and valves in level 2. This is the new "use" mechanic.
+- [x] It is too hard to engage the crane. If hyou get right up on the control box, the interact E doesn;t show. Make it show when you are close too. And make the interact notification much bigger and obvious everywhere it is used. its too small and very hard to notice.
 
 # Level 2: Hydroponics
 ## Room: Tower Hall

@@ -327,6 +327,72 @@ describe('hand-operated gear', () => {
     expect(game.flags.has('bypass')).toBe(true);
   });
 
+  /** Aim from the eye at a point, then swing the view `yaw` radians off it. */
+  function look(at: THREE.Vector3, yaw = 0) {
+    const d = at.clone().sub(player.eye());
+    player.yaw = Math.atan2(-d.x, -d.z) + yaw;
+    player.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+  }
+
+  it('focuses a control below the eye when the player faces it in plan, however they pitch the view', () => {
+    builder.handGear({ kind: 'lever', pos: [0, 0.9, 0], yaw: 0, signal: 'low', label: 'LOW LEVER' });
+    const mat = new THREE.MeshStandardMaterial();
+    const control = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
+    spawn(0, 0, 0.98);
+    for (const pitch of [0.35, 0, -0.2]) {
+      player.yaw = 0; player.pitch = pitch;
+      control.update(dt, keys());
+      expect(control.focused).not.toBeNull();
+      expect(player.forward().dot(control.focused!.grip.clone().sub(player.eye()).normalize())).toBeLessThan(T.climb.workAimDot);
+    }
+    player.yaw = Math.PI * 0.6; player.pitch = 0;
+    control.update(dt, keys());
+    expect(control.focused).toBeNull();
+  });
+
+  it('focuses a control by its volume, the machine it is wired to, but never through a wall', () => {
+    const volume = { center: [1.5, 1, -0.1] as [number, number, number], half: [0.6, 1, 0.4] as [number, number, number], yaw: 0.2 };
+    builder.handGear({ kind: 'lever', pos: [0, 1.53, 0], yaw: 0, signal: 'drive', label: 'DRIVE', volume });
+    builder.handGear({ kind: 'lever', pos: [-6, 1.53, 0], yaw: 0, signal: 'plain', label: 'PLAIN' });
+    const mat = new THREE.MeshStandardMaterial();
+    const control = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
+    spawn(0, 0, 2.2);
+    const machine = vec(1.5, 1.1, -0.1);
+    look(machine);
+    expect(player.forward().dot(vec(0, 1.61, 0.24).sub(player.eye()).normalize())).toBeLessThan(T.climb.workAimDot);
+    control.update(dt, keys());
+    expect(control.focused?.def.signal).toBe('drive');
+    look(machine, -0.9); // further right, away from the lever too
+    control.update(dt, keys());
+    expect(control.focused).toBeNull();
+    look(machine);
+    physics.addStaticBox(vec(0.9, 1.2, 1.15), vec(0.6, 1.2, 0.04));
+    physics.step();
+    control.update(dt, keys());
+    expect(control.focused).toBeNull();
+  });
+
+  it('holds focus past the edge it was acquired at, so the prompt never flickers', () => {
+    const control = gear('lever');
+    player.teleport(vec(0, 0, 2.15), 0);
+    frame(STILL, 2);
+    const grip = vec(0, 1.61, 0.24);
+    expect(player.eye().distanceTo(grip)).toBeGreaterThan(T.interact.nearRange * T.interact.stickyRange);
+    const edge = Math.acos(T.climb.workAimDot) + 0.06; // just outside the aim cone, inside its sticky margin
+    look(grip, edge);
+    control.update(dt, keys());
+    expect(control.focused).toBeNull();
+    look(grip);
+    control.update(dt, keys());
+    expect(control.focused).not.toBeNull();
+    look(grip, edge);
+    control.update(dt, keys());
+    expect(control.focused).not.toBeNull();
+    look(grip, edge + 0.35);
+    control.update(dt, keys());
+    expect(control.focused).toBeNull();
+  });
+
   it('allows a refused signal to be retried only after the key is released', () => {
     const control = gear('lever');
     let attempts = 0;

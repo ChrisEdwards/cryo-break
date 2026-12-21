@@ -107,6 +107,16 @@ export const T = {
     workAimDot: 0.935,
     workReturn: 2.5, // fraction of full travel returned per second
   },
+  /** Focusing a hand control (lever, valve, crank). The aim cone above (workRange/workAimDot or a control's own
+   * `interaction`) is the long-range test; these keep it easy up close and steady at the edges. */
+  interact: {
+    nearRange: 1.45, // eye to grip: inside this, facing the control in plan is enough, however far down you look
+    nearFacing: 0.45, // horizontal facing dot inside nearRange (about 63 degrees either side)
+    stickyRange: 1.18, // a focused control keeps focus out to this multiple of its range...
+    stickyDot: 0.12, // ...and this much below its aim and facing dots, so the prompt never flickers at an edge
+    acquireGap: 0.4, // s without focus before acquiring the same control again plays the acquire blip
+    glowIn: 12, glowOut: 6, // per second: the handle's rim light easing in and out
+  },
   quarantine: {
     leverInteraction: { range: 3.4, aimDot: 0.70 }, // wide enough to catch the lever while facing the gate
     leverAccentAt: 0.64, // the pull is still ringing when the release catches

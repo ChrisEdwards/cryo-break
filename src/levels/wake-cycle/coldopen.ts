@@ -145,7 +145,7 @@ export class ColdOpen {
     g.restraint.release('thaw'); g.flags.add('thawed');
     this.pod.feed.s.restraintsReleased = true;
     g.hud.setFrost(0.18);
-    g.hud.prompt('CLICK — STRIKE THE GLASS');
+    g.hud.prompt('STRIKE THE GLASS', 'CLICK');
   }
 
   /** the glass went: SEAL BREACH on the unit */

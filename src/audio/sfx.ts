@@ -736,6 +736,16 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: 0.012, g: 0.1, filter: bp(4500, 1) });
     },
   },
+  interact_focus: {
+    // the visor locking onto a control you can work: a hard relay tick, then a quick bright two-step rising
+    // blip with a glassy FM edge. In the helmet, not in the room. Short enough to fire on every new focus
+    gain: 0.62, precise: true, minGap: 0.12,
+    run: (v) => {
+      v.noise({ dur: 0.01, g: 0.14, filter: bp(3600, 2) });
+      v.tone({ f: 1175, dur: 0.05, g: 0.16, type: 'triangle', fixed: true, rel: 0.01 });
+      v.tone({ t: 0.055, f: 1760, dur: 0.11, g: 0.17, type: 'triangle', wet: 0.25, fixed: true, fm: { ratio: 3, index: 0.35, decay: 0.05 } });
+    },
+  },
   ui_confirm: {
     gain: 0.75, precise: true,
     run: (v) => {

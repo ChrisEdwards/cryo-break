@@ -20,6 +20,9 @@ export interface HandGearDef {
   ratchet?: boolean;
   /** Optional focus range in metres and minimum look-direction dot product. Sight must still be clear. */
   interaction?: { range: number; aimDot: number };
+  /** A box that also focuses the control: the console or panel it is wired to, so looking at the machine is
+   * enough. World centre, half extents and yaw. It should enclose that machine's colliders. */
+  volume?: { center: V3; half: V3; yaw: number };
   /** Play at the start of movement and again at this fraction of the stroke. */
   strokeSound?: { cue: SfxName; accentAt: number };
 }
@@ -29,13 +32,40 @@ interface Gear {
   pivot: THREE.Group;
   spinner?: THREE.Group;
   lamp: THREE.MeshStandardMaterial;
+  /** Fresnel rim light over the handle, shown while the control is focused. */
+  rim: THREE.ShaderMaterial;
+  rims: THREE.Mesh[];
+  /** 0..1, eased toward 1 while focused. */
+  glow: number;
   collider: RAPIER.Collider;
   grip: THREE.Vector3;
   progress: number;
+  /** The volume's inverse rotation, ready to bring the aim ray into its frame. */
+  volume?: { center: THREE.Vector3; half: THREE.Vector3; inverse: THREE.Quaternion };
 }
+
+/** Entry distance of a ray into a box in its own frame, or null if it misses. 0 when the ray starts inside. */
+function rayBox(origin: THREE.Vector3, dir: THREE.Vector3, half: THREE.Vector3) {
+  let near = -Infinity, far = Infinity;
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const o = origin[axis], d = dir[axis], h = half[axis];
+    if (Math.abs(d) < 1e-9) { if (o < -h || o > h) return null; continue; }
+    const a = (-h - o) / d, b = (h - o) / d;
+    near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+  }
+  return far >= Math.max(near, 0) ? Math.max(near, 0) : null;
+}
+
+const RIM_VERT = `varying vec3 vN; varying vec3 vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
+// HDR and dark rooms: a few hundredths already outshine shadowed steel. Silhouette edges glow, faces keep their metal: the handle reads as lit from inside the visor, not repainted.
+const RIM_FRAG = `uniform vec3 color; uniform float strength; varying vec3 vN; varying vec3 vV;
+void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(color * strength * (0.006 + 0.55 * f * f * f), 1.0); }`;
 
 const AMBER = new THREE.Color(0xffab43);
 const GREEN = new THREE.Color(0x78ffc1);
+const RIM = new THREE.Color(0xffc35a);
+const UP = new THREE.Vector3(0, 1, 0);
 const seconds = { lever: 0.46, valve: T.valve.seconds, crank: 1.05 };
 const travel = { lever: -1.55, valve: -(1 + 2 * T.valve.pulls) * Math.PI / 6, crank: -Math.PI * 3 };
 
@@ -63,6 +93,10 @@ export class HandGear {
   private limits = new Map<string, number>();
   focused: Gear | null = null;
   engaged = false;
+  /** The control just refused (a locked drive): true while E is still held on it. */
+  get refused() { return this.rejected !== null && this.rejected === this.focused; }
+  private unfocused = Infinity;
+  private acquired: Gear | null = null;
   /** Stiff past this point (0..1): the work stops there until the level script frees it. 1 is free. */
   limit(signal: string, to: number) { this.limits.set(signal, to); }
   /** Make a completed control usable again (a drive master that can be tried more than once). Its signal is
@@ -107,6 +141,7 @@ export class HandGear {
     root.add(pivot);
     const handle = new Kit();
     let spinner: THREE.Group | undefined;
+    const handleMeshes: THREE.Mesh[] = [];
     handle.add(mats.steel, at(cyl(0.072, 0.08, 12), 0, 0, 0, Math.PI / 2));
     if (wheel) {
       const { rimRadius, tubeRadius } = T.valve;
@@ -128,33 +163,72 @@ export class HandGear {
         const grip = new Kit();
         grip.add(mats.rubber, cyl(0.034, 0.11, 20));
         for (const y of [-0.055, 0.055]) grip.add(mats.steel, at(cyl(0.036, 0.007, 20), 0, y, 0));
-        grip.into(spinner);
+        handleMeshes.push(...grip.into(spinner));
       } else {
         handle.add(mats.rubber, at(cyl(0.034, 0.11, 20), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
       }
       handle.add(mats.steel, at(cyl(0.026, 0.024, 8), 0, 0.248, 0.152, Math.PI / 2));
     }
-    handle.into(pivot);
+    handleMeshes.push(...handle.into(pivot));
+    const rim = new THREE.ShaderMaterial({
+      uniforms: { color: { value: RIM.clone() }, strength: { value: 0 } }, vertexShader: RIM_VERT, fragmentShader: RIM_FRAG,
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.LessEqualDepth, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    });
+    const rims = handleMeshes.map((mesh) => {
+      const overlay = new THREE.Mesh(mesh.geometry, rim);
+      overlay.visible = false; overlay.renderOrder = 2; overlay.castShadow = overlay.receiveShadow = false; overlay.userData.noShadow = true;
+      mesh.parent!.add(overlay);
+      return overlay;
+    });
     g.scene.add(root);
     root.updateMatrixWorld(true);
     // The fixed guard is solid and keeps the actuator within its working envelope.
     const collider = g.physics.addStaticBox(root.localToWorld(new THREE.Vector3(0, 0, 0.01)), new THREE.Vector3(halfWidth, halfHeight, 0.08), root.quaternion);
-    this.gears.push({ def, pivot, spinner, lamp, collider, grip: root.localToWorld(new THREE.Vector3(0, 0.08, 0.24)), progress: 0 });
+    const volume = def.volume && {
+      center: new THREE.Vector3(...def.volume.center), half: new THREE.Vector3(...def.volume.half),
+      inverse: new THREE.Quaternion().setFromAxisAngle(UP, -def.volume.yaw),
+    };
+    this.gears.push({ def, pivot, spinner, lamp, rim, rims, glow: 0, collider, grip: root.localToWorld(new THREE.Vector3(0, 0.08, 0.24)), progress: 0, volume });
+  }
+
+  /** How well this control is focused from the eye along the aim, or -Infinity. Three ways in, best one wins:
+   * - the aim cone at the grip (long range, the control's own `interaction` or the defaults);
+   * - the near bubble: within reach, facing it in plan is enough, so standing over it and looking at the
+   *   machine (not down at the handle) still works;
+   * - the volume: the aim ray meets the console or panel the control belongs to.
+   * The focused control is judged on looser limits, so focus holds steady at every edge. */
+  private reach(gear: Gear, eye: THREE.Vector3, aim: THREE.Vector3) {
+    const { def } = gear, I = T.interact, sticky = gear === this.focused ? 1 : 0;
+    const maxRange = (def.interaction?.range ?? T.climb.workRange) * (1 + (I.stickyRange - 1) * sticky);
+    const delta = gear.grip.clone().sub(eye), range = delta.length();
+    if (range < 0.001) return 1;
+    delta.divideScalar(range);
+    const align = aim.dot(delta);
+    let rank = -Infinity;
+    if (range <= maxRange && align >= (def.interaction?.aimDot ?? T.climb.workAimDot) - I.stickyDot * sticky) rank = align;
+    if (range <= I.nearRange * (1 + (I.stickyRange - 1) * sticky)) {
+      const flat = Math.hypot(delta.x, delta.z), aimFlat = Math.hypot(aim.x, aim.z);
+      // Straight overhead there is no plan direction left to face; any heading over the handle counts.
+      const facing = flat < 0.12 ? 1 : aimFlat < 1e-4 ? 0 : (aim.x * delta.x + aim.z * delta.z) / (flat * aimFlat);
+      if (facing >= I.nearFacing - I.stickyDot * sticky) rank = Math.max(rank, 0.7 + 0.25 * facing);
+    }
+    // Sight must be clear: to the handle itself, or to where the aim enters the machine's volume.
+    if (rank > -Infinity && this.game.physics.ray(eye, delta, range - 0.025, Q_WORLD, gear.collider)) rank = -Infinity;
+    const v = gear.volume;
+    if (v && rank < 0.9) {
+      const enter = rayBox(eye.clone().sub(v.center).applyQuaternion(v.inverse), aim.clone().applyQuaternion(v.inverse), v.half);
+      if (enter !== null && enter <= maxRange && (enter < 0.05 || !this.game.physics.ray(eye, aim, enter - 0.025, Q_WORLD, gear.collider))) rank = 0.9;
+    }
+    return rank === -Infinity ? rank : rank - range * 0.025 + 0.05 * sticky;
   }
 
   private target(eye: THREE.Vector3, aim: THREE.Vector3) {
     let best: Gear | null = null, score = 0;
     for (const gear of this.gears) {
-      const { def } = gear;
-      if (this.game.flags.has(def.signal)) continue;
-      const delta = gear.grip.clone().sub(eye), range = delta.length();
-      if (range > (def.interaction?.range ?? T.climb.workRange) || range < 0.001) continue;
-      delta.divideScalar(range);
-      const align = aim.dot(delta);
-      if (align < (def.interaction?.aimDot ?? T.climb.workAimDot)) continue;
-      const rank = align - range * 0.025;
-      if (rank <= score || this.game.physics.ray(eye, delta, range - 0.025, Q_WORLD, gear.collider)) continue;
-      best = gear; score = rank;
+      if (this.game.flags.has(gear.def.signal)) continue;
+      const rank = this.reach(gear, eye, aim);
+      if (rank > score) { best = gear; score = rank; }
     }
     return best;
   }
@@ -186,7 +260,13 @@ export class HandGear {
       && g.restraint.allows('act') && g.restraint.allows('look') && g.restraint.allows('move');
     const held = allowed && input.down('KeyE');
     if (!input.down('KeyE')) this.rejected = null;
-    this.focused = allowed ? this.target(p.eye(), p.forward()) : null;
+    const focus = allowed ? this.target(p.eye(), p.forward()) : null;
+    if (focus && (focus !== this.acquired || this.unfocused >= T.interact.acquireGap)) {
+      audio.play('interact_focus');
+      this.acquired = focus;
+    }
+    this.unfocused = focus ? 0 : this.unfocused + dt;
+    this.focused = focus;
     const requested = held && this.focused !== this.rejected ? this.focused : null;
     const active = requested && p.eye().distanceTo(requested.grip) <= T.suit.contactRange ? requested : null;
     this.engaged = active !== null;
@@ -225,6 +305,8 @@ export class HandGear {
           audio.play('gear_ratchet', { pos: gear.grip, volume: 0.42, pitch: 1.06 });
         }
       } else if (!def.ratchet) gear.progress = Math.max(0, gear.progress - dt * T.climb.workReturn);
+      const lit = gear === this.focused && !committed ? 1 : 0;
+      gear.glow += (lit - gear.glow) * (1 - Math.exp(-(lit ? T.interact.glowIn : T.interact.glowOut) * dt));
       this.pose(gear);
     }
     if (this.focused && g.flags.has(this.focused.def.signal)) this.focused = null;
@@ -235,11 +317,18 @@ export class HandGear {
     gear.pivot.rotation.z = (def.kind === 'lever' ? 0.72 : 0) + travel[def.kind] * (def.kind === 'valve' ? valveTurn(progress) : progress);
     if (gear.spinner) gear.spinner.rotation.z = -gear.pivot.rotation.z;
     gear.lamp.emissive.copy(AMBER).lerp(GREEN, this.game.flags.has(def.signal) ? 1 : progress * 0.35);
+    // Focused: the status lamp flares and the handle takes a breathing rim light, brightening as the stroke runs.
+    const breathe = 0.78 + 0.22 * Math.sin(this.game.time.now * 7.5);
+    gear.lamp.emissiveIntensity = 1.7 + gear.glow * (2.6 * breathe + 1.5 * progress);
+    gear.rim.uniforms.strength!.value = gear.glow * (0.55 + 0.45 * breathe) * (1 + 0.6 * progress);
+    (gear.rim.uniforms.color!.value as THREE.Color).copy(RIM).lerp(GREEN, progress * 0.6);
+    for (const rim of gear.rims) rim.visible = gear.glow > 0.004;
   }
 
   reset() {
-    this.last = null; this.rejected = null; this.focused = null; this.engaged = false;
+    this.last = null; this.rejected = null; this.focused = null; this.engaged = false; this.acquired = null; this.unfocused = Infinity;
     for (const gear of this.gears) {
+      gear.glow = 0;
       gear.progress = this.game.flags.has(gear.def.signal) ? 1 : 0;
       this.pose(gear);
     }

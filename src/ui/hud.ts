@@ -9,6 +9,7 @@ import { audio } from '../audio';
 import { barFraction, type GuideFrame } from '../game/guided';
 import { StationHeatHud } from './station-heat';
 import { ChargeRing } from './charge-ring';
+import { ActionPrompt, FocusBrackets, type PromptState } from './action-prompt';
 
 /** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
 const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
@@ -45,10 +46,12 @@ function breathTexture(): string {
 export class Hud {
   readonly stationHeat = new StationHeatHud();
   private chargeRing = new ChargeRing();
-  private traversal = $('traversal');
-  private traversalText = this.traversal.querySelector<HTMLElement>('.instruction')!;
-  private workTrack = this.traversal.querySelector<HTMLElement>('.work-track')!;
-  private workFill = this.workTrack.querySelector('i')!;
+  private action = new ActionPrompt($('traversal'));
+  private scripted = new ActionPrompt($('prompt'));
+  private brackets = new FocusBrackets($('interact-mark'));
+  /** The hand control just completed: the prompt holds a beat in green so the latch registers. */
+  private done: { gear: NonNullable<Game['handGear']['focused']>; t: number } | null = null;
+  private working: Game['handGear']['focused'] = null;
   private el = {
     hp: $('hp-fill'), hpLag: $('hp-lag'), hpNum: $('hp-num'), sh: $('sh-fill'), shNum: $('sh-num'),
     ammo: $('ammo'), weapon: $('weapon'), chain: $('chain'), chainBar: $('chain-bar'), cards: $('cards'),
@@ -194,7 +197,7 @@ export class Hud {
   reset() {
     this.stationHeat.reset(); this.chargeRing.reset();
     this.boss('', '', true); this.objective(null); this.inbound(null); this.hostiles(-1, []); this.subtitle(null); this.prompt('');
-    this.traversal.hidden = true;
+    this.action.reset(); this.done = null; this.working = null;
     this.frostTarget = 0; this.frostV = 0; this.breathV = 0; this.mist = 0; this.el.breath.style.opacity = '0'; this.toastT = 0; this.zoneT = 0; this.stickerT = 0;
     this.el.toast.style.opacity = '0'; this.hpLagV = 100;
     for (const el of this.markerEls) el.style.display = 'none';
@@ -205,7 +208,11 @@ export class Hud {
   /** weapon switched: name under the ammo, and the slot strip brightens for a moment so you see what you carry */
   weapon(name: string) { this.el.weapon.textContent = name; this.slotT = 2; }
   toast(text: string, t: number) { this.el.toast.textContent = text; this.toastT = t; this.el.toast.style.opacity = '1'; this.el.toast.classList.remove('pop'); void this.el.toast.offsetWidth; this.el.toast.classList.add('pop'); }
-  prompt(text: string) { this.el.prompt.textContent = text; this.el.prompt.style.opacity = text ? '1' : '0'; }
+  /** A scripted prompt under the crosshair. With a key it is an action (big lit key cap); without, a status line. */
+  prompt(text: string, key?: string) {
+    this.el.prompt.classList.toggle('status', !!text && !key);
+    this.scripted.set(text ? [{ key: key ?? '', text }] : null);
+  }
   setFrost(v: number) { this.frostTarget = v; }
   zone(name: string) { this.el.zone.textContent = name; this.zoneT = 3.5; }
   fade(v: number) { this.el.fade.style.opacity = String(v); }
@@ -398,14 +405,28 @@ export class Hud {
     this.el.dmg.appendChild(el); this.dmgArcs.push({ el, t: 0.9 });
   }
 
+  private interaction(g: Game, dt: number) {
+    const p = g.player, hg = g.handGear;
+    let gear = hg.focused;
+    const last = this.working;
+    if (!gear && last && g.flags.has(last.def.signal)) this.done = { gear: last, t: 0.95 };
+    this.working = gear;
+    if (this.done && (gear || (this.done.t -= dt) <= 0)) this.done = null;
+    if (!gear && this.done) gear = this.done.gear;
+    const state: PromptState = this.done ? 'done' : hg.refused ? 'refused' : hg.engaged ? 'working' : 'idle';
+    if (p.dead) this.action.set(null);
+    else if (gear) {
+      const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : 'HOLD';
+      this.action.set([{ key: state === 'done' ? '✓' : 'E', verb, text: gear.def.label }], gear.progress, state);
+    } else if (p.climb.active) {
+      this.action.set([{ key: 'W', verb: 'HOLD', text: 'CLIMB' }, { key: 'S', verb: 'OR LOOK DOWN + W', text: 'DESCEND' }, { key: 'SPACE', verb: 'TAP', text: 'KICK OFF' }]);
+    } else this.action.set(null);
+    this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);
+  }
+
   update(g: Game, dt: number) {
     const p = g.player, w = g.weapons;
-    const gear = g.handGear.focused;
-    const action = gear ? 'HOLD E · ' + gear.def.label : p.climb.active ? 'W CLIMB · S OR LOOK DOWN + W TO DESCEND · SPACE KICK OFF' : '';
-    this.traversal.hidden = !action || p.dead;
-    if (action !== this.traversalText.textContent) this.traversalText.textContent = action;
-    this.workTrack.hidden = !gear;
-    if (gear) this.workFill.style.transform = 'scaleX(' + gear.progress + ')';
+    this.interaction(g, dt);
     const hp = Math.max(0, p.health);
     this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp));
     // health colour: cool white when healthy, amber when hurt, red when critical
