@@ -64,7 +64,9 @@ export class TitanMotor {
   private supportTime = 0;
   private shift = new Servo(0, 110, 18);
   private twist = new Servo(0, 200, 24);
-  private grip = new Servo(0, 70, 12);
+  private grips = Array.from({ length: 6 }, () => new Servo(0, 70, 12));
+  lookPitch = 0;
+  private elevation = new Servo(0, 105, 18);
   private swing = new Servo(0, 155, 21);
   private clock = 0;
   stompSide = 0;
@@ -231,11 +233,17 @@ export class TitanMotor {
     // The sensor turns before the hips catch up and stays on the target through footfalls.
     const look = this.lookYaw - rig.pelvis.rotation.y - rig.torso.rotation.y;
     rig.head.rotation.y = this.gaze.step(THREE.MathUtils.clamp(look, -0.46, 0.46), dt);
-    rig.head.rotation.x = -pt * (0.45 + 0.44 * drive);
+    const limit = T.motion.titan.elevation;
+    rig.head.rotation.x = THREE.MathUtils.clamp(this.elevation.step(this.lookPitch, dt)
+      - pt * (0.45 + 0.44 * drive), -limit, limit);
     rig.head.rotation.z = -rl * 0.55;
     const swing = this.swing.step(Math.tanh(split * 0.6) * (active ? C.pump * launch : this.gripping ? 0 : G.armSwing), dt, 1 + drive);
-    const grip = this.grip.step(this.gripping ? -0.26 : 0.1, dt);
-    rig.fingers.forEach((finger, i) => { finger.rotation.z = grip + (i < 3 ? swing : -swing) * 0.3; });
+    // The jaws take up hydraulic pressure in sequence. A severed line slows that grab alone.
+    rig.fingers.forEach((finger, i) => {
+      const speed = this.limbSpeed[i < 3 ? 0 : 1] * (1 - i % 3 * T.motion.titan.gripDelay);
+      const grip = this.grips[i].step(this.gripping ? -0.26 : 0.1, dt, speed);
+      finger.rotation.z = grip + (i < 3 ? swing : -swing) * 0.3;
+    });
     // ---- arms (servo springs; a cut hydraulic line slows its arm)
     rig.arms.forEach((a, i) => {
       const s = this.arm[i]!, sp = this.limbSpeed[i] ?? 1;
@@ -471,6 +479,8 @@ export class Titan extends Enemy {
     const bearing = Math.atan2(-toP.x, -toP.z) - this.yaw;
     M.lookYaw = this.mode === 'walk' || this.mode === 'chargeWind' || this.mode === 'sweepWind'
       ? Math.atan2(Math.sin(bearing), Math.cos(bearing)) : 0;
+    const sensorY = this.pos.y + rig.pelvis.position.y + rig.head.position.y;
+    M.lookPitch = this.alerted && !M.staggered ? Math.atan2(pl.pos.y + T.player.eye - sensorY, dist) : 0;
     M.update(dt, travel, this.torsoYaw);
     if (this.mode === 'walk' || this.mode === 'idle' || this.mode === 'enter') this.torsoYaw *= Math.max(0, 1 - dt * 5);
     this.ringTick(dt);

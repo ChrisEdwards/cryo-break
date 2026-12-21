@@ -389,20 +389,43 @@ export class Wasp extends Enemy {
     const clearance = RAPIER.ColliderDesc.ball(Wasp.clearanceRadius).setSensor(true).setCollisionGroups(0);
     this.flightCollider = this.g.physics.world.createCollider(clearance, this.body);
   }
-  onFreeze() { this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
+  private previous = new THREE.Vector3();
+  private kickAge = Infinity;
+  onWarp() { this.previous.setScalar(0); this.kickAge = Infinity; }
+  private spin(dt: number, rate: number) {
+    for (let i = 0; i < this.rotors.length; i++) {
+      const r = this.rotors[i], hub = r.parent!.position;
+      const throttle = 1 + hub.x * this.root.rotation.z - hub.z * this.root.rotation.x;
+      r.rotation.y += dt * rate * throttle * (i === 0 || i === 3 ? 1 : -1);
+    }
+  }
+  private bank(dt: number, moved: THREE.Vector3) {
+    const k = T.motion.wasp, r = this.root.rotation, inv = 1 / Math.max(dt, 0.001);
+    const vx = moved.x * inv, vz = moved.z * inv;
+    const x = k.drag * vx + k.thrust * (vx - this.previous.x) * inv;
+    const z = k.drag * vz + k.thrust * (vz - this.previous.z) * inv;
+    this.previous.set(vx, 0, vz);
+    const sn = Math.sin(this.yaw), cs = Math.cos(this.yaw);
+    const response = 1 - Math.exp(-k.response * dt);
+    // Arrest the drift, steady for the shot, then absorb the impulse.
+    const steady = 1 - 0.62 * THREE.MathUtils.smoothstep(this.charge, 0, 0.4);
+    this.kickAge += dt;
+    const kick = this.kickAge < 0.38 ? k.kick * Math.sin(20 * this.kickAge) * Math.exp(-7 * this.kickAge) : 0;
+    r.y = this.yaw;
+    r.z += (steady * THREE.MathUtils.clamp(sn*z - cs*x, -k.bank, k.bank) - r.z) * response;
+    r.x += (steady * THREE.MathUtils.clamp(sn*x + cs*z, -k.bank, k.bank) + kick - r.x) * response;
+    this.spin(dt, 40 + Math.min(14, Math.abs(this.vel.y) * 3));
+  }
+  onFreeze() { this.onWarp(); this.vel.set(0, 0, 0); this.nose.scale.setScalar(1); (this.nose.material as THREE.MeshStandardMaterial).emissiveIntensity = 0; this.charge = -1; }
   /** in its launch bay: rotors spool up with the warning, the airframe twitching on its cradle */
   idle(dt: number) {
-    for (const r of this.rotors) r.rotation.y += dt * (2 + this.readiness * 46);
+    this.spin(dt, 2 + this.readiness * 46);
     this.root.position.y += Math.sin(this.g.time.now * 31 + this.phase) * 0.006 * this.readiness;
   }
   /** flying out of the bay: full rotors, nose down into the climb-out */
-  stride(dt: number, speed: number) {
-    for (const r of this.rotors) r.rotation.y += dt * 40;
-    this.root.rotation.x = -0.05 * speed * 0.6; this.root.rotation.z = Math.sin(this.g.time.now * 5 + this.phase) * 0.06;
-  }
-  onEgressDone() { this.root.rotation.x = 0; this.root.rotation.z = 0; this.vel.copy(this.forward()).multiplyScalar(4); }
+  stride(dt: number) { this.bank(dt, _v2.copy(this.vel).multiplyScalar(dt)); }
+  onEgressDone() { this.vel.copy(this.forward()).multiplyScalar(4); }
   think(dt: number) {
-    for (const r of this.rotors) r.rotation.y += dt * 40;
     const t = this.g.time.now;
     const pl = this.g.player.pos;
     let target: THREE.Vector3;
@@ -425,11 +448,10 @@ export class Wasp extends Enemy {
     const want = target.clone().sub(this.pos).clampLength(0, 8);
     this.vel.lerp(want, Math.min(1, dt * 2.5));
     const st = this.stagger > 0 ? (this.stagger -= dt, 0.2) : 1;
-    this.move(this.vel.clone().multiplyScalar(dt * st));
+    const { moved } = this.move(this.vel.clone().multiplyScalar(dt * st));
     // face player, bank into motion
     this.faceToward(this.alerted ? pl : this.pos.clone().add(this.vel), 6, dt);
-    this.root.rotation.z = THREE.MathUtils.clamp(-this.vel.dot(new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw))) * 0.06, -0.5, 0.5);
-    this.root.rotation.x = THREE.MathUtils.clamp(this.vel.dot(this.forward()) * -0.05, -0.4, 0.4);
+    this.bank(dt, moved);
     this.root.position.copy(this.pos);
     // shooting
     const nm = this.nose.material as THREE.MeshStandardMaterial;
@@ -442,7 +464,7 @@ export class Wasp extends Enemy {
         nm.emissiveIntensity = 2 + this.charge * 30; this.nose.scale.setScalar(1 + this.charge * 3);
         if (this.charge >= 0.4) {
           const from = this.nose.getWorldPosition(new THREE.Vector3());
-          this.fireOrb(from, 17, 9);
+          this.fireOrb(from, 17, 9); this.kickAge = 0;
           audio.play('wasp_fire', { pos: from });
           this.g.fx.flash(from, 0xff8a2a, 12, 5, 0.1);
           this.charge = -1; nm.emissiveIntensity = 0; this.nose.scale.setScalar(1);
@@ -554,14 +576,17 @@ export class Bulwark extends Enemy {
       case 'recover': if (this.mt > 0.8) this.mode = 'walk'; break;
       case 'slam': {
         this.faceToward(pl, 4, dt);
+        this.move(delta);
+        this.animLegs(dt, action, progress);
         if (this.mt > 0.5) {
-          audio.play('bulwark_slam', { pos: this.pos }); this.g.fx.addTrauma(0.15);
-          this.g.fx.sparkBurst(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(this.forward(), 1), { x: 0, y: 1, z: 0 } as THREE.Vector3, 30, 0x9fd8ff, 8);
+          const contact = this.joints[1].ankle.localToWorld(new THREE.Vector3(0, -0.1, -0.22));
+          audio.play('bulwark_slam', { pos: contact }); this.g.fx.addTrauma(0.15);
+          this.g.fx.sparkBurst(contact, { x: 0, y: 1, z: 0 } as THREE.Vector3, 30, 0x9fd8ff, 8);
           this.g.fx.flash(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 0x9fd8ff, 40, 6, 0.15);
           if (dist < 3 * reach && Math.abs(pl.y - this.pos.y) < 1.5) { this.g.player.damage(18, this.chest); this.g.player.vel.add(toP.setLength(9)).add(new THREE.Vector3(0, 5, 0)); }
           this.mode = 'recover'; this.mt = 0; this.cooldown = rnd(1.2, 2);
         }
-        break;
+        return;
       }
     }
     if (delta.lengthSq() > 0) this.move(delta);
@@ -624,7 +649,20 @@ export class Strider extends Enemy {
     g.scene.add(this.laser);
   }
   spawn(p: THREE.Vector3) { super.spawn(p); this.onWarp(); }
-  onWarp() { const p = this.pos; this.lastPos.copy(p); this.stepping = null; for (const l of this.legs) l.foot.set(p.x + Math.sin(l.angle + this.yaw) * 1.4, p.y, p.z + Math.cos(l.angle + this.yaw) * 1.4); }
+  onWarp() {
+    this.lastPos.copy(this.pos); this.lastYaw = this.yaw; this.stepping = null;
+    for (const l of this.legs) {
+      const a = l.angle + this.yaw;
+      l.foot.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(T.motion.strider.reach).add(this.pos);
+      this.plant(l.foot);
+    }
+  }
+  // The capsule ends 75 cm above the root. Sample at touchdown, never chase the floor in stance.
+  private plant(point: THREE.Vector3) {
+    const deck = this.pos.y + this.centerY - this.radius - this.halfH;
+    const hit = this.g.physics.ray(this.footHome.copy(point).setY(deck + 0.46), _down, 1.36, Q_WORLD, this.collider);
+    point.y = hit?.point.y ?? deck;
+  }
   destroy() { super.destroy(); this.laser.removeFromParent(); }
   onFreeze() { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; }
   idle(dt: number) { this.ik(dt); }
@@ -637,7 +675,7 @@ export class Strider extends Enemy {
     const dist = toP.length();
     this.faceToward(pl, 1.8, dt);
     if (!this.alerted) { this.move(delta); this.ik(dt); return; }
-    const lensW = this.lens.getWorldPosition(new THREE.Vector3());
+
     switch (this.phase) {
       case 'roam': {
         // A sniper holds its range, but not from a hole: stood well below you (the bottom of a sunken floor, under the
@@ -649,19 +687,21 @@ export class Strider extends Enemy {
         if (this.pt > 1.2 && this.canSee() && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
       }
-      case 'anchor': this.hull.position.y = 2.0 - Math.min(1, this.pt / 0.4) * 0.35; if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: lensW }); } break;
+      case 'anchor': if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: this.chest }); } break;
       case 'paint': {
         // the telegraph: a visible laser that lags behind the player, then locks for 0.15 s
         if (this.pt < 0.85) this.aim.lerp(pl.clone().add(new THREE.Vector3(0, -0.2, 0)), Math.min(1, dt * 3.2));
+        this.move(delta); this.ik(dt);
+        const lensW = this.lens.getWorldPosition(new THREE.Vector3());
         const dir = this.aim.clone().sub(lensW).normalize();
         const hit = this.g.physics.ray(lensW, dir, 80, Q_SHOT_ENEMY, this.collider);
         const end = hit ? hit.point : lensW.clone().addScaledVector(dir, 80);
         this.setBeam(lensW, end, this.pt > 0.85 ? 0.03 : 0.008 + this.pt * 0.012, this.pt > 0.85 ? 0xffffff : 0xff2b3a, this.pt > 0.85 ? 1 : 0.55 + Math.sin(this.pt * 50) * 0.2);
         if (this.pt >= 1.0) { this.phase = 'fire'; this.pt = 0; this.fire(lensW, dir); }
-        break;
+        return;
       }
       case 'fire': { this.laserMat.opacity = Math.max(0, 1 - this.pt / 0.15); if (this.pt > 0.15) { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; this.releaseToken(); } break; }
-      case 'cool': this.hull.position.y += (2.0 - this.hull.position.y) * Math.min(1, dt * 4); if (this.pt > 2.0) { this.phase = 'roam'; this.pt = 0; } break;
+      case 'cool': if (this.pt > 2.0) { this.phase = 'roam'; this.pt = 0; } break;
     }
     this.move(delta);
     this.ik(dt);
@@ -694,44 +734,71 @@ export class Strider extends Enemy {
    * an arc and plants a little ahead of where the body is going. One foot in the air at a time (a tripod keeps its
    * balance), unless the body has run far ahead.
    */
-  private stepping: { leg: number; t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  private stepping: { leg: number; t: number; duration: number } | null = null;
   private lastPos = new THREE.Vector3();
+  private lastYaw = 0;
+  private from = new THREE.Vector3();
+  private to = new THREE.Vector3();
+  private footHome = new THREE.Vector3();
+  private toe = new THREE.Vector3();
+  private direction = new THREE.Vector3();
+  private velocity = new THREE.Vector3();
+  private up = new THREE.Vector3(0, 1, 0);
   ik(dt: number) {
-    const hipY = this.hull.position.y - 0.2;
-    const vel = this.pos.clone().sub(this.lastPos).divideScalar(Math.max(1e-3, dt)); vel.y = 0; this.lastPos.copy(this.pos);
-    const homeOf = (l: typeof this.legs[0]) => new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 1.4, this.pos.y, this.pos.z + Math.cos(l.angle + this.yaw) * 1.4);
+    const k = T.motion.strider, inv = 1 / Math.max(dt, 0.001);
+    this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+    const vel = this.velocity.subVectors(this.pos, this.lastPos).setY(0).multiplyScalar(inv);
+    const turn = Math.atan2(Math.sin(this.yaw - this.lastYaw), Math.cos(this.yaw - this.lastYaw)) * inv;
+    this.lastPos.copy(this.pos); this.lastYaw = this.yaw;
+    const duration = k.step / Math.max(1, (vel.length() + k.reach * Math.abs(turn)) / 2.45);
+    let worst = -1, error = 0.49;
+    for (let i = 0; i < this.legs.length; i++) {
+      const l = this.legs[i], a = l.angle + this.yaw;
+      const home = this.footHome.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(k.reach).add(this.pos);
+      const d = Math.hypot(l.foot.x - home.x, l.foot.z - home.z);
+      if (d > 2.6 || Math.abs(l.foot.y - (this.pos.y + this.centerY - this.radius - this.halfH)) > 1.1) { l.foot.copy(home); this.plant(l.foot); }
+      else if (d > error) { worst = i; error = d; }
+    }
+    if (!this.stepping && worst >= 0) {
+      const leg = this.legs[worst], a = leg.angle + this.yaw + turn * duration * 1.8;
+      this.from.copy(leg.foot);
+      this.to.set(Math.sin(a), 0, Math.cos(a)).multiplyScalar(k.reach)
+        .add(this.pos).addScaledVector(vel, duration * 1.8);
+      this.plant(this.to);
+      this.stepping = { leg: worst, t: 0, duration };
+    }
+    let shift = 0, angle = 0;
     if (this.stepping) {
-      const st = this.stepping, l = this.legs[st.leg]!;
-      st.t = Math.min(1, st.t + dt / 0.2);
-      const e = st.t * st.t * (3 - 2 * st.t);
-      l.foot.lerpVectors(st.from, st.to, e); l.foot.y += Math.sin(st.t * Math.PI) * 0.45;
-      if (st.t >= 1) { this.stepping = null; audio.play('bulwark_stomp', { pos: l.foot, volume: 0.18, pitch: 1.9 }); }
+      const st = this.stepping, l = this.legs[st.leg];
+      const t = st.t = Math.min(1, st.t + dt / st.duration);
+      angle = l.angle; shift = -k.transfer * Math.sin(t * Math.PI);
+      l.foot.lerpVectors(this.from, this.to, THREE.MathUtils.smoothstep(t, 0.09, 0.97));
+      l.foot.y += Math.sin(t * Math.PI) * k.lift;
+      if (t === 1) { this.stepping = null; audio.play('bulwark_stomp', { pos: l.foot, volume: 0.18, pitch: 1.9 }); }
     }
-    if (!this.stepping) {
-      let worst = -1, wd = 0.6;
-      this.legs.forEach((l, i) => { const d = l.foot.distanceTo(homeOf(l)); if (d > wd) { wd = d; worst = i; } });
-      if (worst >= 0) { const l = this.legs[worst]!; this.stepping = { leg: worst, t: 0, from: l.foot.clone(), to: homeOf(l).addScaledVector(vel, 0.22) }; }
-    }
-    // a foot left behind by a lunge or warp catches up at once
-    for (const l of this.legs) if (l.foot.distanceTo(homeOf(l)) > 2.6) l.foot.copy(homeOf(l));
-    // the hull sways a little toward the planted feet and bobs as the step lands
-    this.hull.rotation.z = this.stepping ? Math.sin(this.stepping.t * Math.PI) * 0.04 * (this.stepping.leg % 2 ? 1 : -1) : this.hull.rotation.z * 0.9;
+    const brace = this.phase === 'anchor' ? THREE.MathUtils.smoothstep(this.pt, 0, 0.4)
+      : this.phase === 'cool' ? Math.exp(-this.pt * 4) : this.phase === 'roam' ? 0 : 1;
+    const recoilTime = this.phase === 'fire' ? this.pt : this.phase === 'cool' ? 0.15 + this.pt : 0;
+    const kick = k.kick * Math.sin(20 * recoilTime) * Math.exp(-8 * recoilTime);
+    const hull = this.hull;
+    hull.position.set(shift * Math.sin(angle), 2 - 0.35 * brace - 0.35 * shift, shift * Math.cos(angle) + kick);
+    hull.rotation.z = -hull.position.x * 0.52;
+    hull.rotation.x = kick + 0.4 * shift * Math.cos(angle);
+    hull.updateMatrix();
+    // Solve in root space from the actual tilted sockets. No per-link scene traversal.
     for (const l of this.legs) {
-      const hipW = new THREE.Vector3(this.pos.x + Math.sin(l.angle + this.yaw) * 0.45, this.pos.y + hipY, this.pos.z + Math.cos(l.angle + this.yaw) * 0.45);
-      const mid = hipW.clone().lerp(l.foot, 0.5); mid.add(hipW.clone().sub(this.pos).setY(0).normalize().multiplyScalar(0.5)); mid.y += 0.7;
-      place(l.upper, hipW, mid); place(l.lower, mid, l.foot);
-      l.knee.position.copy(l.upper.position).add(_v.set(0, l.upper.userData.len * l.upper.scale.y, 0).applyQuaternion(l.upper.quaternion));
+      const hip = l.hip.position.set(Math.sin(l.angle) * 0.45, -0.2, Math.cos(l.angle) * 0.45).applyMatrix4(hull.matrix);
+      const toe = this.toe.copy(l.foot).sub(this.pos).applyAxisAngle(this.up, -this.yaw);
+      const mid = l.knee.position.lerpVectors(hip, toe, 0.5);
+      mid.x += Math.sin(l.angle) * 0.5; mid.z += Math.cos(l.angle) * 0.5; mid.y += 0.7;
+      this.place(l.upper, hip, mid); this.place(l.lower, mid, toe);
     }
-    function place(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
-      // meshes are children of root (which moves/rotates); convert to root-local
-      const root = m.parent!;
-      root.updateMatrixWorld();
-      const inv = root.matrixWorld.clone().invert();
-      const la = a.clone().applyMatrix4(inv), lb = b.clone().applyMatrix4(inv);
-      m.position.copy(la);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lb.clone().sub(la).normalize());
-      m.scale.set(1, la.distanceTo(lb) / m.userData.len, 1);
-    }
+  }
+  private place(link: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
+    const dir = this.direction.subVectors(b, a);
+    link.position.copy(a);
+    link.scale.y = dir.length() / link.userData.len;
+    link.quaternion.setFromUnitVectors(this.up, dir.normalize());
   }
   modifyDamage(d: DamageInfo) { if (this.phase === 'roam') this.pt = Math.max(this.pt, 1); return d.amount; }
 }

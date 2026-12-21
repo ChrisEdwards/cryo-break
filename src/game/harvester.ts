@@ -51,6 +51,11 @@ export class Harvester extends Enemy {
   private patrolIndex = 1;
   private pair = 0;
   private groundAge = 0;
+  private gaitPhase = 0;
+  private drive = 0;
+  private compression = 0;
+  private braced = 0;
+  private extension = 0;
   private repath = 0;
   private waypoint: V | null = null;
   private target = new THREE.Vector3();
@@ -157,6 +162,7 @@ export class Harvester extends Enemy {
   }
 
   think(dt: number) {
+    const x = this.pos.x, z = this.pos.z;
     this.phase += dt;
     this.cooldown -= dt;
     const target = this.course?.playerTarget() ?? this.g.player.pos;
@@ -184,7 +190,7 @@ export class Harvester extends Enemy {
         break;
       case 'lunge': this.lunge(dt); break;
     }
-    this.poseArms();
+    this.poseArms(dt, Math.hypot(this.pos.x - x, this.pos.z - z));
   }
 
   private swing(dt: number, target: V) {
@@ -282,6 +288,7 @@ export class Harvester extends Enemy {
     this.shatterOnImpact = false;
     this.mode = 'ground';
     this.groundAge = this.phase = 0;
+    this.compression = 1;
     this.cooldown = K.dropRecovery;
     this.vel.set(0, 0, 0);
     audio.play('harvester_grip', { pos: this.pos, pitch: 0.6 });
@@ -348,7 +355,7 @@ export class Harvester extends Enemy {
     }
   }
 
-  private poseArms() {
+  private poseArms(dt = 0, distance = 0) {
     const attached = this.mode === 'rail' || this.mode === 'warning';
     const start = attached ? this.points[this.here] : undefined;
     const end = attached && this.next >= 0 ? this.points[this.next] : start;
@@ -356,10 +363,24 @@ export class Harvester extends Enemy {
       (Math.abs(start.y - end.y) > 0.02 ? K.climbSpeed : K.swingSpeed)) : 1;
     const swing = clamp(this.phase / duration, 0, 1);
     const yaw = this.yaw;
-    this.torso.rotation.x = this.mode === 'windup' ? -0.33 : this.mode === 'lunge' ? 0.43 : 0;
+    const k = T.motion.harvester, follow = 1 - Math.exp(-k.response * dt);
+    if (this.mode === 'ground') this.gaitPhase = (this.gaitPhase + distance / k.stride) % 1;
+    this.drive += ((this.mode === 'ground' ? Math.min(1, distance / Math.max(0.001, dt * 3)) : 0) - this.drive) * follow;
+    this.compression *= Math.exp(-dt * 9);
+    this.braced += ((this.mode === 'windup' ? THREE.MathUtils.smoothstep(this.phase / K.lungeWarn, 0, 0.72) : 0) - this.braced) * follow;
+    this.extension += ((this.mode === 'lunge' ? 1 : 0) - this.extension) * (1 - Math.exp(-dt * 27));
+    // Pitch about the hub. Shoulders ride the moving shell, rail grips remain in world space.
+    const pendulum = attached && this.next >= 0 ? Math.sin(2 * Math.PI * swing) : 0;
+    const shell = this.torso;
+    shell.rotation.x += (k.windPitch * this.braced + k.lungePitch * this.extension
+      + 0.21 * pendulum - 0.09 * this.drive - shell.rotation.x) * follow;
+    shell.rotation.z = this.drive * 0.087 * Math.sin(this.gaitPhase * Math.PI * 2);
+    shell.position.set(0, -K.center, 0).applyQuaternion(shell.quaternion);
+    shell.position.y += K.center - k.drop * (this.compression + this.braced);
+    shell.updateMatrix();
     for (const [i, arm] of this.arms.entries()) {
       const side = i % 2 === 0 ? -1 : 1, front = i < 2 ? -1 : 1;
-      const hip = new THREE.Vector3(side * 0.55, K.center, front * 0.32);
+      const hip = new THREE.Vector3(side * 0.55, K.center, front * 0.32).applyMatrix4(shell.matrix);
       let hand: V;
       if (start && end) {
         // At least one pair is planted. The second pair catches the next cleat before the first opens.
@@ -371,12 +392,13 @@ export class Harvester extends Enemy {
         hand.y -= Math.sin(reach * Math.PI) * 0.46;
         hand.sub(this.pos).applyAxisAngle(UP, -yaw);
       } else {
-        const phase = this.groundAge * 11 + side * front * 1.8;
-        const striking = this.mode === 'lunge' && front < 0;
-        const braced = this.mode === 'windup';
-        hand = new THREE.Vector3(side * (braced ? 1.55 : 1.15),
-          this.mode === 'fall' ? 0.7 + front * 0.5 : 0.08 + Math.max(0, Math.sin(phase)) * 0.28,
-          striking ? -2.08 : front * (braced ? 1.53 : 0.9) + Math.cos(phase) * 0.36);
+        const phase = (this.gaitPhase * 2 + (side === front ? 0 : 1)) % 2;
+        const lift = phase > 1 ? Math.sin((phase - 1) * Math.PI) : 0;
+        const pass = phase > 1 ? 0.5 - THREE.MathUtils.smoothstep(phase, 1, 2) : phase - 0.5;
+        hand = new THREE.Vector3(side * (1.15 + 0.4 * this.braced),
+          this.mode === 'fall' ? 0.7 + front * 0.5 : 0.08 + lift * 0.33 * this.drive,
+          front * (0.9 + 0.63 * this.braced) + pass * k.stride * 0.5 * this.drive);
+        if (front < 0) hand.z += (-2.08 - hand.z) * this.extension;
       }
       const elbow = hip.clone().lerp(hand, 0.48).add(new THREE.Vector3(side * 0.63, attached ? -0.15 : 0.68, 0));
       this.segment(arm.upper, hip, elbow);

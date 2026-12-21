@@ -117,7 +117,7 @@ export function buildTorchTorso(torso: THREE.Object3D, m: RobotMats): TorchRig {
 }
 
 // ------------------------------------------------------------------ SLAG HAULER (tracked crucible carrier)
-export interface HaulerRig { wheels: THREE.Object3D[]; crucible: THREE.Group; coilMat: THREE.MeshStandardMaterial; meltMat: THREE.MeshStandardMaterial; head: THREE.Object3D; stacks: THREE.Object3D[]; lip: THREE.Object3D }
+export interface HaulerRig { chassis: THREE.Group; wheels: THREE.Object3D[]; crucible: THREE.Group; coilMat: THREE.MeshStandardMaterial; meltMat: THREE.MeshStandardMaterial; head: THREE.Object3D; stacks: THREE.Object3D[]; lip: THREE.Object3D }
 /**
  * A squat tracked carrier, ~2.7 m long: two track units under a white upper hull, a power pack with radiator fins and
  * exhaust stacks at the back, a little sensor mast, and up front a yoke holding an induction-heated crucible on
@@ -133,12 +133,14 @@ export function buildHauler(root: THREE.Object3D, m: RobotMats): HaulerRig {
     k.add(m.armor, at(P(prof([[-1.35, 0.5], [1.3, 0.5], [1.42, 0.68], [1.36, 0.82], [-1.25, 0.82], [-1.45, 0.66]], 0.06, 0.012), HA.skirt(s)), x + s * 0.23, 0, 0));
     k.add(m.armor, at(P(cbox(0.48, 0.05, 2.75, 0.015), HA.fender(s)), x, 0.84, 0));
     for (const [z, r, y] of [[-1.02, 0.25, 0.3], [-0.42, 0.21, 0.24], [0.14, 0.21, 0.24], [0.7, 0.21, 0.24], [1.04, 0.29, 0.34]] as const) {
-      const w = new THREE.Group(); w.position.set(x + s * 0.21, y, z); root.add(w); wheels.push(w);
+      const w = new THREE.Group(); w.position.set(x + s * 0.21, y, z); w.userData.radius = r; root.add(w); wheels.push(w);
       const wk = new Kit(); wk.add(m.steel, at(P(cyl(r, 0.06, 16), HA.wheel(r)), 0, 0, 0, 0, 0, Math.PI / 2)); wk.add(m.dark, at(P(cyl(r * 0.45, 0.08, 8), HA.wheelHub(r)), 0, 0, 0, 0, 0, Math.PI / 2));
       for (let i = 0; i < 4; i++) wk.add(m.dark, at(P(cbox(0.07, r * 1.6, 0.04, 0.008), HA.spoke(r)), 0, 0, 0, (i * Math.PI) / 4));
       wk.into(w);
     }
   }
+  k.into(root);
+  const chassis = new THREE.Group(); root.add(chassis);
   // hull: a dark lower body, the white upper hull with a sloped glacis, service bands, a grab rail
   k.add(m.dark, at(P(cbox(1.34, 0.46, 2.5, 0.05), HA.lowerHull()), 0, 0.62, 0));
   k.add(m.armor, P(prof([[-1.32, 0.84], [1.2, 0.84], [1.3, 1.0], [1.24, 1.34], [-0.62, 1.34], [-1.08, 1.12], [-1.34, 1.0]], 1.46, 0.05), HA.hull()));
@@ -148,7 +150,7 @@ export function buildHauler(root: THREE.Object3D, m: RobotMats): HaulerRig {
   k.add(m.dark, at(P(cbox(1.1, 0.5, 0.78, 0.04), HA.pack()), 0, 1.58, 0.74));
   k.add(m.steel, at(P(fins(7, 1.0, 0.04, 0.03, 0.06), HA.radiator()), 0, 1.6, 1.15, Math.PI / 2));
   const stacks: THREE.Object3D[] = [];
-  for (const s of [-1, 1]) { k.add(m.steel, at(P(cyl(0.07, 0.75, 10), HA.stack()), s * 0.42, 2.12, 0.9), at(P(cyl(0.085, 0.08, 10), HA.stackCap()), s * 0.42, 2.5, 0.9)); const t = new THREE.Object3D(); t.position.set(s * 0.42, 2.55, 0.9); root.add(t); stacks.push(t); }
+  for (const s of [-1, 1]) { k.add(m.steel, at(P(cyl(0.07, 0.75, 10), HA.stack()), s * 0.42, 2.12, 0.9), at(P(cyl(0.085, 0.08, 10), HA.stackCap()), s * 0.42, 2.5, 0.9)); const t = new THREE.Object3D(); t.position.set(s * 0.42, 2.55, 0.9); chassis.add(t); stacks.push(t); }
   // the yoke: two uprights with trunnion bearings and the tipping rams
   for (const s of [-1, 1]) {
     k.add(m.dark, at(P(prof([[-0.95, 1.3], [-0.15, 1.3], [-0.3, 2.05], [-0.55, 2.2], [-0.8, 2.05]], 0.14, 0.02), HA.yoke(s)), s * 0.86, 0, 0));
@@ -156,16 +158,16 @@ export function buildHauler(root: THREE.Object3D, m: RobotMats): HaulerRig {
     const A: [number, number, number] = [s * 0.62, 1.34, 0.15], B: [number, number, number] = [s * 0.62, 1.86, -0.25], ax = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
     const [a, b] = piston(A, B, 0.07); k.add(m.steel, P(a, { map: 'wrap', axis: ax, ...HA.ram() })); k.add(m.dark, P(b, { map: 'wrap', axis: ax, ...HA.ramRod() }));
   }
-  k.into(root);
+  k.into(chassis);
   // sensor mast and head (rear right): the eye slit faces forward
-  const head = new THREE.Group(); head.position.set(0.48, 1.84, 0.3); root.add(head);
+  const head = new THREE.Group(); head.position.set(0.48, 1.84, 0.3); chassis.add(head);
   const hk = new Kit();
   hk.add(m.dark, prod([0, -0.5, 0], [0, 0, 0], 0.04, 8, HA.mast()));
   hk.add(m.armor, at(P(cbox(0.3, 0.2, 0.3, 0.04), HA.head()), 0, 0.08, 0));
   hk.add(m.eye, at(cbox(0.2, 0.035, 0.02, 0.008), 0, 0.1, -0.155));
   hk.into(head);
   // the crucible: refractory shell, copper induction coils, a lip and the melt inside (all one piece: it can be torn off)
-  const crucible = new THREE.Group(); crucible.position.set(0, 2.02, -0.5); crucible.scale.setScalar(1.32); root.add(crucible);
+  const crucible = new THREE.Group(); crucible.position.set(0, 2.02, -0.5); crucible.scale.setScalar(1.32); chassis.add(crucible);
   const coilMat = new THREE.MeshStandardMaterial({ color: 0x5a2a10, roughness: 0.35, metalness: 0.9, emissive: 0xff6a18, emissiveIntensity: 0.8 });
   const meltMat = new THREE.MeshStandardMaterial({ color: 0x100604, emissive: 0xff7a20, emissiveIntensity: 3, roughness: 0.9, toneMapped: false });
   const ck = new Kit();
@@ -176,5 +178,5 @@ export function buildHauler(root: THREE.Object3D, m: RobotMats): HaulerRig {
   for (const s of [-1, 1]) ck.add(m.steel, at(P(cyl(0.08, 0.18, 10), HA.trunnion()), s * 0.56, 0, 0, 0, 0, Math.PI / 2));
   for (const mesh of ck.into(crucible)) mesh.userData.noMerge = true;
   const lip = new THREE.Object3D(); lip.position.set(0, 0.42, -0.6); crucible.add(lip);
-  return { wheels, crucible, coilMat, meltMat, head, stacks, lip };
+  return { chassis, wheels, crucible, coilMat, meltMat, head, stacks, lip };
 }

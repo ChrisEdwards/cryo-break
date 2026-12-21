@@ -3,6 +3,7 @@
 // gurgle (0.8 s), and the landing spot is marked on the floor. Coolant or a charged wrench freezes a pool into a safe
 // slag plate. Shoot out the crucible mount and the melt spills over its own deck; then it can only ram.
 import * as THREE from 'three';
+import { T } from '../tuning';
 import { Enemy, type DamageInfo } from './enemies';
 import { Q_SHOT_ENEMY, Q_WORLD } from './physics';
 import type { Game } from './game';
@@ -193,7 +194,10 @@ export class Hauler extends Enemy {
   onFreeze() { this.cancelThrow(); }
   private cancelThrow() { if (this.hmode === 'tip' || this.hmode === 'throw') { this.hmode = this.spilled ? 'ram' : 'drive'; this.releaseToken(); } slag(this.g).unmark(this.mark); this.mark = null; }
 
+  private travelSpeed = 0;
   think(dt: number) {
+    const x = this.pos.x, z = this.pos.z, yaw = this.yaw;
+    let shove = 0;
     const g = this.g, pl = g.player, rig = this.rig;
     this.mt += dt; this.cooldown -= dt;
     const toP = pl.pos.clone().sub(this.pos).setY(0), dist = toP.length();
@@ -250,16 +254,16 @@ export class Hauler extends Enemy {
       case 'shove': {
         // rock back on the tracks, then lurch forward a metre
         this.faceToward(pl.pos, 2, dt);
-        if (this.mt < 0.5) { this.root.rotation.x = -0.08 * (this.mt / 0.5); this.move(gravity); }
+        if (this.mt < 0.5) { shove = 0.1 * THREE.MathUtils.smoothstep(this.mt, 0, 0.42); this.move(gravity); }
         else {
-          this.root.rotation.x = 0.06;
+          shove = -0.13 * Math.exp(-6 * (this.mt - 0.5));
           if (!this.lunged) {
             this.lunged = true; this.move(this.forward().multiplyScalar(1.1).add(gravity));
             audio.play('bulwark_slam', { pos: this.chest, pitch: 0.7 }); g.fx.addTrauma(0.3);
             const rel = pl.pos.clone().sub(this.pos).setY(0);
             if (rel.length() < 3.2 && rel.normalize().dot(this.forward()) > 0.3) { pl.damage(20, this.chest); pl.impulse(rel.multiplyScalar(9).setY(4)); }
           }
-          if (this.mt > 0.9) { this.root.rotation.x = 0; this.hmode = 'ram'; this.releaseToken(); this.cooldown = 2; }
+          if (this.mt > 0.9) { this.hmode = 'ram'; this.releaseToken(); this.cooldown = 2; }
         }
         break;
       }
@@ -272,8 +276,19 @@ export class Hauler extends Enemy {
     } else this.speed *= Math.max(0, 1 - dt * 4);
     this.stagger -= dt;
     if (Math.abs(this.speed) > 0.05 || want !== 0) this.move(this.forward().multiplyScalar(this.speed * dt).add(gravity));
-    for (const w of rig.wheels) w.rotation.x -= (this.speed * dt) / 0.24;
-    this.trackT -= dt * Math.abs(this.speed); if (this.trackT <= 0) { this.trackT = 1.6; audio.play('hauler_track', { pos: this.pos, volume: 0.6 }); }
+    // Integrate each track at its own radius about the turn centre, including a pivot in place.
+    const turn = Math.atan2(Math.sin(this.yaw - yaw), Math.cos(this.yaw - yaw));
+    const distance = (x - this.pos.x) * Math.sin(this.yaw) + (z - this.pos.z) * Math.cos(this.yaw);
+    for (const w of rig.wheels) w.rotation.x -= (distance + turn * w.position.x) / w.userData.radius;
+    const k = T.motion.hauler, response = 1 - Math.exp(-dt * k.suspension);
+    const speed = THREE.MathUtils.clamp(distance / Math.max(dt, 0.001), -4, 4);
+    const pitch = shove + k.pitch * Math.tanh(speed - this.travelSpeed) + tilt * 0.042;
+    const roll = -k.roll * Math.tanh(turn * speed / Math.max(dt, 0.001));
+    this.travelSpeed += (speed - this.travelSpeed) * response;
+    rig.chassis.rotation.x += (pitch - rig.chassis.rotation.x) * response;
+    rig.chassis.rotation.z += (roll - rig.chassis.rotation.z) * response;
+    this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+    this.trackT -= Math.abs(distance) + Math.abs(turn) * 0.86; if (this.trackT <= 0) { this.trackT = 1.6; audio.play('hauler_track', { pos: this.pos, volume: 0.6 }); }
     // the crucible: tilt and heat (coils and melt run from orange to white while it loads a throw)
     if (!this.spilled) {
       rig.crucible.rotation.x += (tilt - rig.crucible.rotation.x) * Math.min(1, dt * (this.hmode === 'throw' ? 30 : 8));
@@ -286,7 +301,9 @@ export class Hauler extends Enemy {
     this.smokeT -= dt;
     if (this.smokeT <= 0) { this.smokeT = 0.18; const dark = Math.abs(this.speed) > 1 || this.hmode === 'throw' ? 0.08 : 0.3; for (const s of rig.stacks) g.fx.smoke.spawn(s.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(rnd(-0.2, 0.2), rnd(1.2, 2), rnd(-0.2, 0.2)), new THREE.Color(dark, dark, dark * 1.05), rnd(0.2, 0.35), rnd(1.2, 2), -0.2, 1.6, 0.9, 0.35); }
     // the sensor head tracks you
-    const local = this.root.worldToLocal(pl.eye()); rig.head.rotation.y = THREE.MathUtils.clamp(Math.atan2(-local.x + 0.48, -local.z + 0.3), -1.2, 1.2);
+    const local = rig.chassis.worldToLocal(pl.eye()).sub(rig.head.position);
+    const aim = THREE.MathUtils.clamp(Math.atan2(-local.x, -local.z), -1.2, 1.2);
+    rig.head.rotation.y += (aim - rig.head.rotation.y) * (1 - Math.exp(-dt * k.sensor));
     // burning in its own slag
     if (this.burn > 0) {
       this.burn -= dt;

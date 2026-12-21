@@ -3,8 +3,10 @@ export const T = {
   motion: {
     biped: {
       advance: 0.57, sideAdvance: 0.23, maxSwing: 0.32, lift: 0.175, shift: 0.052, rest: 0.105,
-      crouch: 0.145, slamDrop: 0.214, chargeLean: 0.29, swing: 0.43, recoil: 0.15,
+      crouch: 0.145, slamDrop: 0.26, stompLift: 0.36, chargeLean: 0.29, swing: 0.43, recoil: 0.15,
     },
+    harvester: { stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31 },
+    titan: { elevation: 0.37, gripDelay: 0.19 },
     wasp: { thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17 },
     strider: { reach: 1.4, lift: 0.4, transfer: 0.125, kick: 0.19, step: 0.205 },
     crawler: { lift: 0.145, stride: 0.93, lean: 0.09, settle: 19 },

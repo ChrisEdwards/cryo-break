@@ -46,9 +46,14 @@ it('Prime raises both gauntlets, strikes on cue and recovers after a warp', () =
   const hands = () => rig.arms.map(a => a.elbow.localToWorld(new Vector3(0, -0.55, 0)).y);
   for (let i = 0; i <= 48; i++) {
     motor.pose(1/60, root.position, 0, 'slam', i/48, 0, () => {});
-    if (i === 33) for (const y of hands()) expect(y).toBeGreaterThan(4);
+    if (i === 33) {
+      for (const y of hands()) expect(y).toBeGreaterThan(4);
+      expect(soles()[0].y).toBeCloseTo(0, 5);
+      expect(soles()[1].y).toBeGreaterThan(0.75);
+    }
   }
   for (const y of hands()) expect(y).toBeLessThan(2.1);
+  for (const toe of soles()) expect(toe.y).toBeCloseTo(0, 5);
   root.position.set(34, 12, -25); motor.reset();
   for (let i = 0; i < 60; i++) motor.pose(1/60, root.position, 0, 'walk', 0, 0, () => { throw Error('phantom landing'); });
   for (const v of soles()) expect(v.y).toBeCloseTo(12, 5);

@@ -74,9 +74,9 @@ export class Crawler extends Enemy {
         want.y = 0; want.normalize().multiplyScalar(sp * arrival * (this.stagger > 0 ? 0.3 : 1));
         this.stagger -= dt;
         this.vel.lerp(want, Math.min(1, dt * 8));
-        this.move(new THREE.Vector3(this.vel.x * dt, -6 * dt, this.vel.z * dt));
+        const { moved: travel } = this.move(new THREE.Vector3(this.vel.x * dt, -6 * dt, this.vel.z * dt));
         this.faceToward(this.pos.clone().add(this.vel), 10, dt);
-        this.gait(dt, this.vel.length(), 0);
+        this.gait(dt, Math.hypot(travel.x, travel.z) / Math.max(dt, 0.001), 0);
         if (Math.random() < dt * 2.5 && this.vel.lengthSq() > 4) audio.play('crawler_skitter', { pos: this.pos, volume: 0.6 });
         // stuck at the foot of a wall with you up on the ledge (a casting pit, a rack): jump up after you
         const moved = Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ); this.lastX = this.pos.x; this.lastZ = this.pos.z;
@@ -145,8 +145,9 @@ export class Crawler extends Enemy {
       case 'burst': {
         this.faceToward(pl.pos, 10, dt);
         this.move(new THREE.Vector3(0, -6 * dt, 0));
+        this.gait(dt, 0, 0.65);
         if (this.shots > 0 && this.mt > 0.09) {
-          this.mt = 0; this.shots--;
+          this.mt = 0; this.shots--; this.recoil = 1;
           const from = this.rig.muzzle.getWorldPosition(new THREE.Vector3());
           this.fireOrb(from, 30, 4, 0xffd27a, 0.06); audio.play('wasp_fire', { pos: from, pitch: 1.9, volume: 0.6 });
           this.g.fx.flash(from, 0xffc060, 8, 3, 0.05); mm.emissiveIntensity = 6;
@@ -186,18 +187,48 @@ export class Crawler extends Enemy {
     return f;
   }
 
-  /** alternating-tripod gait. crouch: 1 = legs splayed and body down (the telegraph), negative = legs tucked (in the air) */
+  private recoil = 0;
+  private drive = 0;
+  private bend = 0;
+  private toe = new THREE.Vector3();
+  private inverse = new THREE.Matrix4();
+  /** Each side is built front/middle/rear. Opposite front legs must use opposite tripods.
+   * Solve the two angled rods to the pin at the bottom of the toe, after body roll. */
   gait(dt: number, speed: number, crouch: number) {
-    if (speed > 0.3) this.walk += dt * Math.min(16, speed * 3.2);
-    const amp = Math.min(1, speed / 4);
-    this.rig.hull.position.y = 0.36 - Math.max(0, crouch) * 0.14 + Math.abs(Math.sin(this.walk * 2)) * 0.02 * amp;
-    this.rig.legs.forEach((l, i) => {
-      const tri = (i + (l.side > 0 ? 1 : 0)) % 2, ph = this.walk + tri * Math.PI;
-      l.hip.rotation.y = l.base + Math.sin(ph) * 0.38 * amp * l.side;
-      const lift = Math.max(0, Math.cos(ph)) * 0.5 * amp;
-      l.thigh.rotation.z = l.side * (lift + crouch * 0.35);
-      l.knee.rotation.z = l.side * (-crouch * 0.5 - lift * 0.4);
-    });
+    const k = T.motion.crawler, hull = this.rig.hull;
+    const response = 1 - Math.exp(-dt * k.settle);
+    this.drive += (Math.min(1, speed / 2) - this.drive) * response;
+    this.bend += (crouch - this.bend) * response;
+    this.recoil *= Math.exp(-dt * 21);
+    this.walk = (this.walk + speed * dt / k.stride) % 1;
+    const pulse = Math.sin(this.walk * Math.PI * 2);
+    const tucked = Math.max(0, -this.bend), load = Math.max(0, this.bend);
+    hull.position.y = 0.36 - load * 0.14 + pulse * pulse * 0.027 * this.drive;
+    hull.rotation.x = k.lean * (load - this.drive) + this.recoil * 0.22;
+    hull.rotation.z = this.drive * pulse * (this.crippled ? 0.13 : 0.055);
+    hull.updateMatrix(); this.inverse.copy(hull.matrix).invert();
+    if (!this.suspended) this.root.position.copy(this.pos);
+    this.root.rotation.y = this.yaw;
+    for (let i = 0; i < this.rig.legs.length; i++) {
+      const l = this.rig.legs[i], side = l.side;
+      const phase = (this.walk * 2 + i) % 2;
+      const swing = phase > 1;
+      const u = swing ? phase - 1 : phase;
+      const advance = (swing ? 0.5 - THREE.MathUtils.smoothstep(u, 0, 1) : u - 0.5) * k.stride * 0.5;
+      const lift = swing ? Math.sin(u * Math.PI) * k.lift : 0;
+      const width = 0.45 + 0.13 * load - 0.22 * tucked;
+      const target = this.toe.set(side * (0.25 + width * Math.cos(l.base)),
+        lift * this.drive + tucked * 0.45, l.hip.position.z - side * width * Math.sin(l.base) + advance * this.drive)
+        .applyMatrix4(this.inverse).sub(l.hip.position);
+      const horizontal = Math.hypot(target.x, target.z);
+      const a = Math.hypot(0.3, 0.16), b = Math.hypot(0.15, 0.57);
+      const d = THREE.MathUtils.clamp(target.length(), b - a + 0.001, a + b - 0.001);
+      const thigh = Math.atan2(target.y, horizontal) + Math.acos((a*a + d*d - b*b) / (2*a*d));
+      const knee = -Math.acos((d*d - a*a - b*b) / (2*a*b));
+      l.hip.rotation.y = Math.atan2(-side * target.z, side * target.x);
+      l.thigh.rotation.z = side * (thigh - Math.atan2(0.16, 0.3));
+      l.knee.rotation.z = side * (knee + Math.atan2(0.16, 0.3) + Math.atan2(0.57, 0.15));
+    }
   }
 
   modifyDamage(d: DamageInfo) {
