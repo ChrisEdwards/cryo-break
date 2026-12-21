@@ -45,6 +45,8 @@ Try two versions of one action. A turret can track smoothly while the base turns
 - Mark local forward, up, hinge axes, rest rotations and the actual sole or tool offset. Move one axis a little and inspect from the side. In this repo's usual +Y up, −Z forward frame, rotating an upright chassis around X by a negative angle tips its top forward. A hanging arm points down and has a different sign for forward reach.
 - Keep physics movement on the root. Put visual compression, twist and weight shift on a child. Work in one space per calculation. Convert world targets into the parent's local frame before setting joints. Account for scale once. Test the largest and smallest users of a shared rig.
 - Prefer authored poses for intent and timing, procedural adjustments for changing speed and aim, and inverse kinematics (IK) where something must meet the world. A simple hinge needs only its angle. A piston needs both attachment points. A planted foot needs a position and orientation.
+- Measure the floor after the physics controller has settled. A capsule's bottom is `pos.y + centerY - halfH - radius`. Subtract the controller gap to estimate deck height. The Strider's root ends up roughly 0.7 m below the deck. Cast down at the proposed landing and hold the result during stance. A test that compares the foot only with its planner can pass underground.
+- To articulate an existing merged model, split the pieces at their mechanical pivots **before** `skinify`. Subtract the entire parent offset from each piece in the authored frame. Compare the bind pose before and after, including the scaled boss. The B-7 shoulders and elbows in [robots.ts](../../../src/render/robots.ts) use this pattern.
 
 ## 4. Build the pose in dependency order
 
@@ -79,6 +81,10 @@ Use one simulation clock. Keep persistent state per robot. Apply these steps in 
 
 For a worked implementation see [the Titan notes](../../../docs/titan-motion.md), including source references and known terrain limitations. Derive proportions and timing anew for each body.
 
+For an asymmetric two-link leg, compute the highest reachable hip for each ankle as `ankleY + sqrt(reach² - horizontalDistance²)`. Use the lower ceiling for the shared pelvis. Ease the rise, respect the ceiling immediately on descent and replan if a horizontal distance exceeds reach. See [the shared biped solver](../../../src/game/biped-motion.ts).
+
+For alternating tripods, draw the actual six contact points and label them by swing group. When the builder appends three left legs followed by three right legs, index parity already alternates the sides. Adding another side offset lifts both front legs together. [These motion tests](../../../tests/robot-motion.test.ts) check the toe heights and the opposing front pair.
+
 ## 5. Add life with restraint
 
 - Let one system lead and another lag. Fast eyes, heavier head, slower chassis. A stabilizer can deliberately counteract the motion underneath it. Keep some parts quiet so the player can read the others.
@@ -108,6 +114,7 @@ Watch a continuous sequence at full speed first. Check anticipation, contact and
 
 - **Side** shows pitch, push-off, toe clearance and braking. **Front** shows balance, crossing and readable gaps. **Player view** shows what the player can predict and dodge.
 - Test rest → start → turn → reverse → stop, blocked movement, off-axis approaches, damage and interruption. Include the awkward transitions. Inspect the worst frame.
+- In the playtest harness, set the camera with `p.pose` before spawning the subject. It advances the simulation to settle lighting. For a repeatable 30 fps sequence, call `p.step(1 / 30)` then `await shot(name)` with zero-padded names. Check the same attack with shields visible and hidden. Log the mode and contact height alongside each frame.
 - In tests sample actual world transforms after posing. Across each stance compare the same point on the sole with its first contact and check angular drift. Check joint limits, finite transforms, event counts, reach and recovery at multiple time steps. Use tolerances meaningful for that model. See [motion tests](../../../tests/titan-motion.test.ts).
 - Keep tunables in `src/tuning.ts`. Reuse temporary vectors in hot paths. Check a group at normal encounter size. Run typecheck, focused tests, the full suite and build for code changes. Use the `playtest` skill for gameplay checks. A showroom proves only the motions wired into it.
 - Report the visible changes, any change to gameplay timing or reach, what you watched and what remains unverified. State whether a recording used a staged controller or a real encounter.
