@@ -1,6 +1,6 @@
 // THE FOUNDRY TITAN'S SKIN: the art for every piece of the loader (render/titan.ts places the pieces). The station's
 // civilian livery (white enamel, blue service bands; AEGIS-9 markings, never the AI's name) on a foundry machine that has worked hot metal for years: chips on
-// every edge it has knocked, rust weeping from its bolts, oil from its rams, slag spatter up its legs, the ladle arm
+// every edge it has knocked, rust weeping from its bolts, oil from its rams, slag spatter up its legs, the left arm
 // scorched, the exhaust stacks tempered blue. Every face is drawn knowing its size (metres, y down from its top edge).
 import { FacePaint, surf, type Finish, type SkinSpec } from './skin';
 import type { Axis } from './skin/atlas';
@@ -264,7 +264,7 @@ export const TS = {
     p.text('DANGER', 0.55, 1.45, 0.11, INK); p.text('STAND CLEAR 15 m WHEN UNIT IS ACTIVE', 0.55, 1.58, 0.05, INK);
     p.plate(1.75, 1.38, 0.62, 0.3, ['MODEL HX-8  S/N 0001', 'MASS 41 000 kg  SWL 12 t', 'AEGIS-9 DECK 6 · CYCLE 0003'], 'HEAVY WORKS');
     p.tag(1.45, 1.44, 0.18, 0.11, 'AX9-60417');
-    // the ladle side (the face's right): molten metal has splashed up it
+    // the furnace side (the face's right): molten metal has splashed up it
     p.scorch(2.45, 1.15, 0.22); p.scorch(2.2, 1.9, 0.1); p.spatter(40, 1.9, 0.9, 0.8, 1.3, 0.02, 0.8);
     p.dent(0.85, 1.95, 0.12); p.dent(2.0, 0.62, 0.07);
     // claw marks: three parallel gouges to bare metal
@@ -331,10 +331,6 @@ export const TS = {
     else p.scuff(p.w * 0.5, p.h * 0.85, 0.2, 0.08, 0.4);
     knocks(p, 2);
   }, { wear: 0.7 }),
-  cradle: (share?: string) => spec(F.cast, (p) => {
-    p.heat(0, 0, p.w, p.h, 0.45, 0.85); p.soot(p.w / 2, p.h, p.w * 0.6, p.h * 0.8, 0.7);
-    p.spatter(Math.round(p.w * p.h * 120) + 10, 0, 0, p.w, p.h, 0.02, 0.8); knocks(p, 1.5);
-  }, { wear: 0.85, share }),
   finger: (share: string, axis: THREE.Vector3) => spec(F.frame, (p) => { p.spatter(8, 0, 0, p.w, p.h, 0.015); knocks(p, 2); }, { map: 'wrap', axis, wear: 0.9, share }),
   fingerTip: () => spec(F.frame, (p) => knocks(p, 4), { wear: 1, share: 'fingerTip' }),
   plateBolt: () => spec(F.steel, (p) => { if (p.axis !== 'wrap') { p.bolt(p.w / 2, p.h / 2, p.w * 0.35); } }, { map: 'wrap', share: 'plateBolt' }),

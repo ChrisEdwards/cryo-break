@@ -1,7 +1,7 @@
 // THE FOUNDRY TITAN: HALCYON's foundry loader, an 8 m walking industrial frame in white-and-blue livery. Built as a
 // hierarchy of joints the AI drives (IK legs, servo-sprung arms, a torso on a slewing ring) so the same rig serves the
 // boss fight and a non-combat cameo (seen through a window, or from the Level 1 lift). Forward = -z, origin on the floor.
-// Every part that must come off in the fight (chest plate, hydraulic lines, forearms, the ladle) is its own object.
+// Every part that must come off in the fight (chest plate, hydraulic lines, forearms) is its own object.
 import * as THREE from 'three';
 import { Kit, at, cbox, taper, prof, lathe, cyl, sphere, torus, rod, fins } from './models';
 import type { RobotMats } from './robots';
@@ -18,8 +18,7 @@ export interface TitanRig {
   plate: THREE.Object3D; core: THREE.Mesh; coreMat: THREE.MeshStandardMaterial;
   lights: { pivot: THREE.Object3D; lens: THREE.Mesh; cone: THREE.Mesh }[]; lensMat: THREE.MeshStandardMaterial;
   stacks: THREE.Object3D[];
-  /** where the ladle hangs (left hand) and the claw's fingers (right hand) */
-  ladleMount: THREE.Object3D; fingers: THREE.Object3D[];
+  fingers: THREE.Object3D[];
   hipY: number;
 }
 
@@ -169,9 +168,8 @@ function body(root: THREE.Object3D, m: RobotMats): TitanRig {
     cone.userData.noMerge = true; cone.userData.noDebris = true; cone.castShadow = false; pivot.add(cone);
     lights.push({ pivot, lens, cone });
   }
-  // ---------------- arms: a shoulder casting on a slewing pin, the upper arm, elbow, forearm; the left ends in the ladle
-  // cradle, the right in a three-finger grab
-  const arms: TitanArm[] = []; let ladleMount: THREE.Object3D = torso; const fingers: THREE.Object3D[] = [];
+  // Twin three-finger grabs, each mounted on its own wrist.
+  const arms: TitanArm[] = []; const fingers: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const shoulder = new THREE.Object3D(); shoulder.position.set(s * 2.05, 2.8, -0.1); torso.add(shoulder);
     const shk = new Kit();
@@ -194,17 +192,10 @@ function body(root: THREE.Object3D, m: RobotMats): TitanRig {
     for (const mesh of fk.into(fore)) mesh.userData.noMerge = true;
     const hand = new THREE.Object3D(); hand.position.set(0, -2.25, 0); fore.add(hand);
     const hk2 = new Kit(); hk2.add(D, at(P(cyl(0.36, 0.5, 16), TS.steel('wrist')), 0, 0, 0)); for (const mesh of hk2.into(hand)) mesh.userData.noMerge = true;
-    if (s < 0) {
-      // the ladle cradle: a C-frame with trunnion sockets; the ladle hangs from ladleMount
-      const ck2 = new Kit();
-      ck2.add(D, at(P(cbox(2.7, 0.3, 0.4, 0.04), TS.cradle()), 0, -0.25, 0));
-      for (const x of [-1.25, 1.25]) ck2.add(D, at(P(cbox(0.3, 1.2, 0.4, 0.04), TS.cradle('cradleArm')), x, -0.85, 0), at(P(cyl(0.22, 0.34, 14), TS.cradle('trunnion')), x, -1.4, 0, 0, 0, Math.PI / 2));
-      for (const mesh of ck2.into(hand)) mesh.userData.noMerge = true;
-      ladleMount = new THREE.Object3D(); ladleMount.position.set(0, -1.4, 0); hand.add(ladleMount);
-    } else {
+    {
       const segA = V(0.35, -0.7, 0), segB = V(-0.25, -0.55, 0);
       for (let i = 0; i < 3; i++) {
-        const f = new THREE.Object3D(); const a = (i / 3) * Math.PI * 2; f.position.set(Math.cos(a) * 0.3, -0.2, Math.sin(a) * 0.3); f.rotation.y = -a; hand.add(f);
+        const f = new THREE.Object3D(); const a = (i / 3) * Math.PI * 2; f.position.set(Math.cos(a) * 0.3, -0.2, Math.sin(a) * 0.3); f.rotation.set(0, -a, 0, 'YXZ'); hand.add(f);
         const fk2 = new Kit(); fk2.add(D, P(rod([0, 0, 0], [0.35, -0.7, 0], 0.11, 8), TS.finger('fingerA', segA)), P(rod([0.35, -0.7, 0], [0.1, -1.25, 0], 0.09, 8), TS.finger('fingerB', segB))); fk2.add(D, at(P(sphere(0.13, 10, 8), TS.steel('knuckle')), 0.35, -0.7, 0), at(P(taper(0.16, 0.3, 0.16, 0.04, 0.06, 0.01), TS.fingerTip()), 0.08, -1.35, 0, 0, 0, 0.4));
         for (const mesh of fk2.into(f)) mesh.userData.noMerge = true;
         fingers.push(f);
@@ -218,7 +209,7 @@ function body(root: THREE.Object3D, m: RobotMats): TitanRig {
     line.userData.anchor = V(s * 0.2, -1.2, 0.6);
     arms.push({ side: s, shoulder, upper, elbow, fore, hand, pistons, line });
   }
-  return { pelvis, torso, head, legs, arms, plate, core, coreMat, lights, lensMat, stacks, ladleMount, fingers, hipY };
+  return { pelvis, torso, head, legs, arms, plate, core, coreMat, lights, lensMat, stacks, fingers, hipY };
 }
 
 /** two-bone leg IK: aim the thigh and shin so the ankle lands on `target` (world), knee bending toward `pole` (world dir) */
@@ -242,7 +233,7 @@ export function solveLeg(leg: TitanLeg, target: THREE.Vector3, pole: THREE.Vecto
   const tl = target.clone().applyMatrix4(_m4).sub(leg.shin.position).normalize();
   leg.shin.quaternion.setFromUnitVectors(DOWN, tl);
   leg.shin.updateWorldMatrix(false, false);
-  // the foot stays level with the body's heading
+  // cancel the leg rotation and apply the independent sole orientation
   leg.foot.parent!.getWorldQuaternion(_qq);
   leg.foot.quaternion.copy(_qq.invert()).multiply(leg.footYaw ?? new THREE.Quaternion());
 }

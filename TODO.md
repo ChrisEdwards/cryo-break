@@ -64,5 +64,5 @@
 
 ## Room: Forge
 - [ ] {taste=HIGH} DISCUSS: Foundry Level: When I was fighting the titan, at one point my screen was stuck zooming in and out. This was the tearing off of the roof. It needs cleaned up and made better. We can do this when we extract that part of the level out to the reactor level.
-- [ ] {taste=HIGH} DISUCSSION: The Titan walks like a wind-up robot. No one can take it seriously. It is very poor quality. Need to completely change how it moves so it looks real. (Same for other robots but let's start with the titan). Need to learn how to properly rig it and animate the different moves.
-- [ ] {taste=HIGH} DISCUSS: Titan pours lava. This makes no sense at all since we have a heat mechanic that requires keeping the station cool. Halcyon would never allow this.
+- [x] {taste=HIGH} Rework the Titan’s gait, turns and attack poses. See [movement notes](docs/titan-motion.md).
+- [x] {taste=HIGH} Remove the Titan’s slag pot, pour attack and spill damage.

@@ -1,5 +1,11 @@
 // Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
 export const T = {
+  titan: {
+    period: 0.49, swingFraction: 0.86, stepLength: 2.55, sideStep: 1.42, minGap: 1.55, restTolerance: 0.32,
+    sweepCrouch: 1.52, maxStep: 0.65, clearance: 0.6, outward: 0.13, ankleHeight: 0.62, impact: 2.8,
+    shift: 0.31, rise: 0.09, twist: 0.155, armSwing: 0.35,
+    advance: 3.65, retreat: 2.4, circle: 2.9, turn: 1.65, response: 4,
+  },
   player: {
     speed: 11, // m/s ground speed
     accel: 120,
