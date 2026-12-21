@@ -248,6 +248,28 @@ export const T = {
     settle: 1.1, // last robot down to the water stopping and the doors opening
     hatchDelay: 1.3, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."
   },
+  // The stranded lift (Level 2's opening, src/levels/hydroponics/lift-script.ts): seconds unless marked
+  strandedLift: {
+    glide: 1.9, brakeAt: 1.15, biteFor: 0.2, // m/s the car is still climbing at, when the brake bites, and how fast it wins
+    bob: 0.042, bobRate: 2.3, bobDecay: 1.5, // m the car sinks on its ropes, swings a second, 1/s
+    darkAfter: 0.16, darkFor: 2.5, strikeFor: 1.1, // the lamp dies, the dark, and the battery lamp stuttering on
+    firstLine: 5.6, // from the start to HALCYON
+    // quiet before each line, from the end of the one before
+    quiet: { spark: 3.4, seenBy: 0.7, what: 0.9, how: 0.9, justDo: 1.5, fireball: 1.9, both: 1.0, people: 1.4, again: 4.0, cold: 1.2 },
+    linger: 1.5, // the readout is up and he has said all he can: a beat, then the hatch
+    maxHold: 135, // the scene at RELAXED pace with no voices, silences and all
+    toGrille: 3.8, toGlass: 3.4, toSpark: 3.0, toHatch: 2.2, // the drift from one thing to the next
+    lean: 0.42, leanFor: 0.9, // m toward the glass, and the ease back out of a scene cut short
+    frost: { from: 0.2, to: 0.84, over: 66, closeUp: 0.012, after: 0.9, afterFor: 9 }, // growth 0..1 across the scene; extra a second while you watch; where it ends up
+    rime: 0.34, // how white the steel gets, 0..1
+    breaths: [1.1, 4.6], breathFade: 3.6, // on the glass, from when the view reaches it
+    emergency: 4, outside: 0.03, fill: 0.2, // the battery lamp; what is left of the shaft's lamps and of the ambient light
+    inCar: 0.22, // how much of it is back once you're free, until you climb out
+    lamp: { idle: 0, low: 0.22, on: 1, grief: 0.4, way: 1.35 }, lampEase: 1.6, // SPARK's lamp through the scene
+    cues: { heat: 3.0, heatLength: 4.4 }, // seconds into the recording where the words fall, and its length
+    creakEvery: [3.4, 6.2], creakAfter: 1.0, // the cables, only while nobody speaks
+    skipDip: 0.75, popAt: 0.75, swing: 0.8, // SPARK works the latch, then the lid goes over
+  },
   heart: {
     fog: 0.8, fogClears: 0.9, fogReturns: 20, // the visor on the way in: how thick, seconds to clear, seconds for the glass to chill again
     muffle: 0.3, // how far off the world sounds behind it, 0..1

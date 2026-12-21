@@ -41,7 +41,7 @@ export interface LevelDef {
   teachesCryo?: boolean;
   /** what you carry when starting here without having played the levels before it (dev jumps, a lost save) */
   coldLoadout: Loadout;
-  /** Omit to carry the run's HUD unlock. The briefing level clears it when replayed from the beginning. */
+  /** Omit to carry the run's HUD unlock. The briefing level always starts with it off. */
   heatReadout?: HeatReadoutEntry;
   /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
   events?: string[];
@@ -76,6 +76,8 @@ export interface LevelScript {
   objective?(): string;
   /** music for a zone you just walked into (null: leave the music as it is) */
   musicCue?(zone: Zone): CueId | null;
+  /** the level opens in silence: starting the score is the script's job (audio.startMusic) */
+  quietStart?: boolean;
   /** the music stays silent while this is true (before the player is awake) */
   musicHeld?(): boolean;
   /** HALCYON pauses robot attacks while a story beat plays out. */

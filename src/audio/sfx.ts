@@ -1641,6 +1641,73 @@ export const SFX: Record<SfxName, SfxDef> = {
       debris(v, 0.28, 8, 0.5, 0.09, 0.5);
     },
   },
+  // ---- the stranded car (Level 2's opening): the brake, four steel ropes left ringing, and then only the cold
+  lift_brake: {
+    gain: 1.15, slap: 0.9, precise: true,
+    run: (v) => {
+      // the calipers slam onto the guide rails, skid, and hold: five tonnes stopped in a hand's width
+      click(v, 0, 0.8, 2100);
+      thump(v, 0, 92, 30, 0.32, 1.1, 0.3);
+      v.noise({ t: 0.012, dur: 0.34, g: 0.5, a: 0.006, filter: [hp(700), bp([3100, 1250], 1.6)], shape: 'soft', wet: 0.45 });
+      for (const [f, g] of [[1180, 0.1], [1766, 0.06], [2410, 0.035]] as const)
+        v.tone({ t: 0.02, f: [f, f * 0.82], dur: 0.36, a: 0.02, g, type: 'sawtooth', filter: bp(f * 1.4, 3), vib: { rate: 63, depth: 0.018 }, wet: 0.6 });
+      // everything aboard keeps going, then lands
+      thump(v, 0.21, 64, 20, 1.0, 1.25, 0.4);
+      ring(v, 0.21, 97, 2.4, 0.2, 0.85);
+      v.noise({ t: 0.21, dur: 0.24, g: 0.45, kind: 'brown', filter: lp(900), wet: 0.4 });
+      debris(v, 0.23, 18, 0.9, 0.12, 0.5);
+      v.tone({ t: 0.05, f: [54, 17], dur: 1.5, g: 0.26, type: 'sawtooth', filter: lp([300, 90]), sweep: 1.2, wet: 0.35 }); // the motor sagging away above
+    },
+  },
+  rope_ring: {
+    gain: 0.9, precise: true,
+    run: (v) => {
+      // Four ropes under load, struck at once. A long steel string is slightly stiff, so its partials run sharp, and no
+      // two ropes agree: the beating between them is the sound of a shaft.
+      for (const [i, f0] of [41.2, 41.9, 43.4, 44.3].entries()) for (const n of [2, 3, 5, 7, 11]) {
+        const f = f0 * n * Math.sqrt(1 + 0.0011 * n * n);
+        v.tone({ t: i * 0.013, f: [f * 1.012, f], sweep: 0.5, dur: 8.2 / Math.pow(n, 0.55) * rand(0.9, 1.1), a: 0.004, g: 0.15 / Math.pow(n, 0.8), wet: 0.85, fixed: true });
+      }
+      // the guide rails answer, higher and cleaner, and the shock runs up the shaft and comes back off the sheave
+      for (const [f, d, g] of [[386, 4.6, 0.05], [391.5, 4.4, 0.045], [1037, 2.7, 0.022], [2029, 1.5, 0.011]] as const) v.tone({ t: 0.03, f, dur: d, a: 0.002, g, wet: 0.95, fixed: true });
+      for (let i = 0; i < 4; i++) {
+        const t = 0.34 + i * 0.52, g = 0.12 * Math.pow(0.55, i);
+        v.tone({ t, f: [2600, 420], sweep: 0.16, dur: 0.24, a: 0.003, g, filter: bp([2200, 600], 2), wet: 1 });
+        v.noise({ t, dur: 0.16, g: g * 0.6, filter: bp([3600, 900], 3), wet: 1 });
+      }
+    },
+  },
+  cable_creak: {
+    gain: 0.8, minGap: 0.6,
+    run: (v) => {
+      // wire rope settling over its sheave: stick, slip, stick, each slip a small groan the empty shaft makes bigger
+      const n = 3 + Math.floor(rand(0, 5)), f = rand(74, 118);
+      let t = 0;
+      for (let i = 0; i < n; i++) {
+        const d = rand(0.16, 0.5) * (i === n - 1 ? 1.8 : 1), g = rand(0.08, 0.15), rise = rand(0.86, 1.2);
+        v.tone({ t, f: [f * rise, f * rise * rand(0.82, 1.12)], dur: d, a: d * 0.3, rel: d * 0.5, g, type: 'sawtooth', filter: [bp(rand(480, 900), 5), lp(1700)], vib: { rate: rand(17, 34), depth: 0.05 }, wet: 0.9 });
+        v.tone({ t, f: f * rise * 0.5, dur: d, a: d * 0.35, rel: d * 0.5, g: g * 0.8, type: 'triangle', wet: 0.7 });
+        v.grains(3, t, d, 700, 2300, 0.045, 0.8, 14);
+        t += d * rand(0.7, 1.5);
+      }
+      ring(v, t * 0.6, rand(132, 176), 2.6, 0.035, 1);
+    },
+  },
+  frost_form: {
+    gain: 2.4, minGap: 0.25,
+    run: (v) => {
+      // ice taking a window, with your ear to it: needles ticking outward in little runs, and a glassy creak as they lock
+      for (let i = 0, t = 0; i < 4; i++, t += rand(0.14, 0.4)) {
+        const f = rand(3400, 6800);
+        for (let k = 0; k < 7; k++) {
+          const at = t + k * rand(0.014, 0.03);
+          v.noise({ t: at, dur: 0.006, a: 0.0003, g: rand(0.08, 0.2), filter: bp(f * (1 + k * 0.05), 7), wet: 0.3 });
+          if (k % 3 === 0) v.tone({ t: at, f: f * (1.2 + k * 0.06), dur: rand(0.04, 0.12), a: 0.0008, g: 0.012, wet: 0.5 });
+        }
+      }
+      v.tone({ t: rand(0.2, 0.7), f: [rand(1500, 1900), rand(2300, 2900)], dur: rand(0.12, 0.24), a: 0.05, g: 0.016, type: 'sawtooth', filter: bp(3600, 5), vib: { rate: 51, depth: 0.03 }, wet: 0.6 });
+    },
+  },
   // ---------------- Level 3: the Foundry
   nova_fire: {
     slap: 1, gain: 1.05, minGap: 0.2,

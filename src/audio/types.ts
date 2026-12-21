@@ -15,7 +15,7 @@ export type SfxName =
   | 'lever_pull' | 'trolley_gate_swing' | 'trolley_gate_stop'
   | 'foliage_snap'
   | 'arc_crackle' | 'tube_zap' | 'drip' | 'steam_burst' | 'pod_hiss' | 'terminal_beep' | 'ice_creak' | 'explosion_tail'
-  | 'lift_gate' | 'lift_klaxon' | 'lift_start' | 'lift_clack' | 'lift_pass' | 'lift_stop' | 'crane_strain' | 'crane_stall'
+  | 'lift_gate' | 'lift_klaxon' | 'lift_start' | 'lift_clack' | 'lift_pass' | 'lift_stop' | 'lift_brake' | 'rope_ring' | 'cable_creak' | 'frost_form' | 'crane_strain' | 'crane_stall'
   | 'propellant_vent' | 'propellant_hiss' | 'propellant_ignite' | 'propellant_fireball' | 'propellant_rail' | 'crane_drive' | 'crane_dock'
   | 'nova_fire' | 'nova_bounce' | 'nova_blast' | 'nova_cycle' | 'slag_lob' | 'slag_sizzle' | 'slag_gurgle' | 'slag_freeze'
   | 'torch_ignite' | 'torch_sweep' | 'crawler_skitter' | 'crawler_rivet' | 'hauler_track'

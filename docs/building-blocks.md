@@ -10,7 +10,9 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | Plants, living or frozen | [Foliage](#foliage) | `?level=foliage-lab` |
 | Water, ice, drips, fogged glass | [Water and ice](#water-and-ice) | `?level=foliage-lab` |
 | Low-lying fog, coolant mist, smoke you can walk through | [Ground mist](#ground-mist) | `?level=wake-cycle`, the atrium purge |
+| Frost growing over a window | [Water and ice](#water-and-ice) | `?level=hydroponics`, the opening |
 | The Spire Lift car | [Lift car](#lift-car) | `?level=hydroponics` |
+| Scenes timed to the words | [Scene timing](#scene-timing) | `?level=hydroponics`, the opening |
 
 All of these open outside the campaign save.
 
@@ -40,7 +42,7 @@ All of these open outside the campaign save.
 
 ## Heat meter
 
-The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."*
+The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."* (`CHECK_YOUR_HUD` says when that falls in the recording.)
 
 **Using it**
 - The level's `heatReadout` entry policy: `'briefing'` if a scene switches it on. Put `heatReadoutBeat(g).line` into that scene's dialogue, and call the same beat's `settle()` from the scene's `onEnd`.
@@ -110,6 +112,8 @@ In the lab, walk through the wheat or rice, shoot through the living crops, then
 
 In the lab, the irrigation tank is beside the east passage. Look down into it to see caustics on the liner and rings where the drops land. Cross the passage for the frozen return tank and look back through the fogged inspection glass.
 
+**Window frost** (`src/render/window-frost.ts`): `growFrost()` grows fern crystals inward from a pane's edges once, as a texture of arrival times. `windowFrost()` shows it up to a shared `grow` value (0..1), so growing it costs nothing per frame. `breath` fogs a round patch for the frost to take. The panes of one window set can share one texture with different flips.
+
 ## Ground mist
 
 **Using it:** `new GroundMist(game.post, game.camera, { box, field, ambient, lightGain, heave })` (`src/render/groundmist.ts`), then every frame set `amount` (0 switches it off) and `age`, and call `update(dt, lights)`. `field` is GLSL defining `vec3 mistBase(vec3 p)` (extinction per metre, how full the cover is, how much movers clear it) and `vec2 mistFlow(vec3 p)`. Feed movers to `stir(pos, radius, amount, vel)` and shots to `carve(from, to)`. The atrium's coolant purge is the worked example (`src/levels/wake-cycle/coolant-purge.ts`); skill `volumetric-mist` has the method.
@@ -119,3 +123,11 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 ## Lift car
 
 `src/levels/shared/liftcar.ts`. Wake Cycle and Hydroponics share the glazed cage, crosshead, rope hitch, vertical gate and walkable roof, with a hinged service grille. The gate and hatch colliders move with their respective parts.
+
+## Scene timing
+
+For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-script.ts`.
+
+- **Silence between lines:** `pause` on the second line. It counts from the end of the one before. To hold back the whole scene, put the same `after` on every line, or a later line can be spoken first.
+- **On a word inside a line:** `lineCues(g).during(text, clip, length, run)` from the line's `onStart` (`src/levels/shared/line-cues.ts`). It follows the recording, or the subtitle's reading time without one.
+- **Opening without music:** `quietStart` on the `LevelScript`. The script then calls `audio.startMusic()` itself, once.

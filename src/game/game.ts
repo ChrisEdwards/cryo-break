@@ -851,7 +851,8 @@ export class Game {
     this.started = true; this.stats.start = this.time.now;
     this.hud.cards(this.cards);
     this.script.start?.();
-    audio.startAmbience(); audio.startMusic();
+    audio.startAmbience();
+    if (this.script.quietStart) audio.stopMusic(); else audio.startMusic();
   }
   podWindow: PodWindow | null = null;
   /** a weapon picked up for the first time */

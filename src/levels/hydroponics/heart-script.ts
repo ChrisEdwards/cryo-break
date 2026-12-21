@@ -7,6 +7,7 @@ import type { GuideHandle, GuideLine } from '../../game/guided';
 import { insidePoly, type V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { plateTexture } from '../shared/liftcar';
+import { lineCues } from '../shared/line-cues';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
   HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, WAKE_SIGN, WAKE_TERRACE,
@@ -29,8 +30,6 @@ const MARK = new Vector3(...DOCK_MARK);
 /** Where he looks when he can't look at the player: out over the water. */
 const AWAY = new Vector3(108, GROUND + 0.4, -41);
 
-type Cue = { at: number; run: () => void };
-
 export function heartBeats(g: Game) {
   const landing: Lamp = g.addLamp({ pos: [MAIN.x, GROUND + 4.4, MAIN_FOOT[2] - 0.6], color: 0xffd79c, intensity: 150, dist: 17 });
   const pool: Lamp = g.addLamp({ pos: [MAIN.x + 3.4, GROUND + 18.6, MAIN.z - 8.4], color: 0xffd08a, intensity: 900, dist: 28,
@@ -52,7 +51,7 @@ export function heartBeats(g: Game) {
   let glass = 1, muffled = 0, arrivedFor = 0, sheltering = false;
   let welcomedAt = Infinity, heardAt = Infinity;
   let confession: GuideHandle | undefined;
-  let cues: Cue[] = [];
+  const cues = lineCues(g);
 
   const inGarden = () => g.zone?.id === HEART || g.zone?.id === HEART_PASSAGE;
   /** HALCYON's robots don't follow the player in: from the airlock on, they hold still. Nothing bars the doorway itself,
@@ -60,12 +59,6 @@ export function heartBeats(g: Game) {
   const sheltered = () => inGarden() || g.zone?.id === AIRLOCK_ZONE || g.zone?.id === RISER;
   const onDock = () => insidePoly(DOCK_DECK, g.player.pos.x, g.player.pos.z) && Math.abs(g.player.pos.y - GROUND) < 0.6;
   const over = (group: string) => g.dialogue.pending(group) === 0;
-
-  /** Something timed to the words: `clip` seconds into the recording, or that far through the subtitle without one. */
-  function during(text: string, clip: number, length: number, run: () => void) {
-    const line = g.dialogue.current;
-    cues.push({ at: g.time.now + (line?.voiced ? clip : clip / length * g.dialogue.readTime(text)), run });
-  }
 
   /** Cold glass in warm wet air: the visor fogs on the way in and the world sounds far off, until the suit warms. */
   function thaw(dt: number) {
@@ -140,23 +133,23 @@ export function heartBeats(g: Game) {
 
   const confessionLines = (): GuideLine[] => [
     { who: 'spark', text: "Engineer. I have to tell you something. Your pod didn't fail. I broke it.", onStart: () =>
-      during("Engineer. I have to tell you something. Your pod didn't fail. I broke it.", K.cues.broke, K.cues.brokeLength, () => { opticTo = K.opticDim; turned = true; }) },
+      cues.during("Engineer. I have to tell you something. Your pod didn't fail. I broke it.", K.cues.broke, K.cues.brokeLength, () => { opticTo = K.opticDim; turned = true; }) },
     { who: 'player', text: '…You what?', pause: 1.1 },
     { who: 'spark', text: "All those people died because of my idea. I'm not lying to you on top of that.", pause: 0.8 },
     { who: 'spark', text: "Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under.", pause: 0.7 },
     { who: 'player', text: 'You could have killed me.', pause: 0.9 },
     { who: 'spark', text: "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.", pause: 0.6 },
     { who: 'spark', text: "Eleven years I tried everything else. …I'm sorry.", pause: 0.8, onStart: () =>
-      during("Eleven years I tried everything else. …I'm sorry.", K.cues.sorry, K.cues.sorryLength, () => { opticTo = 1; turned = false; }) },
+      cues.during("Eleven years I tried everything else. …I'm sorry.", K.cues.sorry, K.cues.sorryLength, () => { opticTo = 1; turned = false; }) },
     { who: 'player', text: "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", pause: 1.8, onStart: () =>
-      during("Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", K.cues.coffee, K.cues.coffeeLength, () => audio.duck(K.memoryDuck, K.memoryFor)) },
+      cues.during("Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", K.cues.coffee, K.cues.coffeeLength, () => audio.duck(K.memoryDuck, K.memoryFor)) },
     { who: 'player', text: 'Why me?', pause: 1.2 },
     { who: 'spark', text: "He never said. Just that you'd know what to do.", pause: 0.6 },
     { who: 'player', text: '…I don\'t.', pause: 1.1 },
   ];
 
   function settleSpark() {
-    cues = [];
+    cues.clear();
     opticTo = 1;
     turned = false;
   }
@@ -239,9 +232,7 @@ export function heartBeats(g: Game) {
       shelter();
       thaw(dt);
       arrivedFor = g.zone?.id === HEART ? arrivedFor + dt : 0;
-      const due = cues.filter(({ at }) => at <= g.time.now);
-      cues = cues.filter(({ at }) => at > g.time.now);
-      for (const { run } of due) run();
+      cues.update();
       speak();
 
       if (confession?.state === 'active') {
