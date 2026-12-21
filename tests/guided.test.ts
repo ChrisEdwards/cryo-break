@@ -91,7 +91,7 @@ describe('guided moments', () => {
     r.g.start({ target: behind, lines: [beat.line], onEnd: beat.settle });
     expect(reveal).toBeUndefined();
     expect(r.until(() => !!reveal)).toBe(true);
-    expect(r.said).toEqual(['I just put a readout on your HUD. See it?']);
+    expect(r.said).toEqual(["…Then we stay cold. Check your HUD. That's how hot we look from out there."]);
     expect(reveal?.bars).toBeCloseTo(1);
     expect(reveal?.hud).toBeCloseTo(0);
   });

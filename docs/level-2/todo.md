@@ -52,9 +52,8 @@ Hydroponics is Level 2 and the Foundry Level 3 (`src/levels/index.ts`). `node sc
 ## Art, sound and voice
 
 - [ ] **Materials:** new recipes for growing media, frosted polycarbonate, PVC channels, stainless tanks and algae-stained glass. Several variants of each.
-- [ ] **Music** (`scripts/music.ts`, brief in `scripts/music-score.json`): new cues such as `hydro_cold`, `hydro_combat` (with drive) and `garden`, plus explicit silence in the car. Cues start promptly, never fade abruptly between rooms, and the first combat downbeat is auditioned in game.
+- [ ] **Music** (`scripts/music.ts`, brief in `scripts/music-score.json`): new cues such as `hydro_cold`, `hydro_combat` (with drive) and `garden`. Cues start promptly, never fade abruptly between rooms, and the first combat downbeat is auditioned in game.
 - [ ] **Sound effects** (`scripts/sfx.ts`, brief in `scripts/sfx-brief.json`):
-  - **the opening:** the car's brake and the ropes ringing out, frost forming, the hatch;
   - **climbing:** ladder rungs (clean and iced), the mantle;
   - **the room's machinery:** the hand lever, the bridge, the water main draining, ice cracking, frost curtains, the empty tank's drips and echo, its hatch crank;
   - **the farm:** pumps, water, grow-light hum, fans, leaves;

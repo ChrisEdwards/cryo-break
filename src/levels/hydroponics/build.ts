@@ -4,7 +4,7 @@ import { buildHeart } from './heart';
 import { buildRiser } from './riser';
 import { at, cbox, cyl, rod } from '../../render/models';
 import type { LevelBuilder } from '../../game/level';
-import { CAR_PANES, CAR_PANE_SIZE, HATCH_X, HATCH_Z } from '../shared/liftcar';
+import { HATCH_X, HATCH_Z } from '../shared/liftcar';
 import { buildSpireShaft, SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import { CAR_ROOF, LIFT_START_YAW, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR, SERVICE_DOOR_X, SERVICE_YAW, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from './layout';
 import { buildNursery } from './nursery';
@@ -35,13 +35,6 @@ export function buildHydroponics(b: LevelBuilder) {
   });
 
   buildSpireShaft(b, CAR_ROOF);
-  for (let i = 0; i < CAR_PANES.length; i++) {
-    const { pos: [x, y, z], yaw } = CAR_PANES[i];
-    b.condensation({
-      pos: [SPIRE.x + x + Math.sin(yaw) * 0.024, STRANDED_Y + y, SPIRE.z + z + Math.cos(yaw) * 0.024],
-      size: CAR_PANE_SIZE, yaw, amount: 0.68 + (i % 3) * 0.08, growSeconds: 4 + i * 0.8, seed: 7 + i * 29, tint: 0xb3d6e9,
-    });
-  }
 
   // Pressure-sealed below the only way out. The thaw-water manifold has frozen across the sill and the guide shoes.
   const sill = SPIRE.landing, wall = SPIRE.south, cap = SPIRE.top;
@@ -89,7 +82,7 @@ export function buildHydroponics(b: LevelBuilder) {
   }
   b.lamp([2.34, CAR_ROOF + 0.43, -104.12], ICE_LIGHT, 17, 7);
   b.lamp([3.82, SERVICE_SILL + 2.54, -103.15], AMBER, 24, 8);
-  b.lamp([-2.4, STRANDED_Y + 2.05, -106.0], ICE_LIGHT, 8, 7);
+  b.lamp([-2.74, STRANDED_Y + 2.05, -106.0], ICE_LIGHT, 5, 7); // behind the car's frosted glass
   for (const x of [-2.72, -2.38]) {
     b.pipe([x, 13.6, -102.50], [x, 20.3, -102.50], x < -2.5 ? 0.108 : 0.072, x < -2.5 ? 'pipe' : 'paintTeal');
     for (const y of [14.1, 16.45, 19.55]) b.geo('steel', at(cyl(0.14, 0.16, 12), x, y, -102.50));

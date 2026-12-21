@@ -306,7 +306,8 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     lastCells = w.cells; began = now();
     stage('In the car');
     // 01 Up out of the car.
-    until('The hatch never opened', () => game.level.ladders.length > 5 && game.level.ladders.some((l) => Math.abs(l.base.y - Y.STRANDED_Y) < 0.1), 6);
+    if (restarts) { wait(3); trial('In the car, before the scene is over'); }
+    until('The hatch never opened', () => game.level.ladders.length > 5 && game.level.ladders.some((l) => Math.abs(l.base.y - Y.STRANDED_Y) < 0.1), 140);
     const car = game.level.ladders.find((l) => Math.abs(l.base.y - Y.STRANDED_Y) < 0.1), shaft = game.level.ladders.find((l) => Math.abs(l.top.y - SERVICE_SILL) < 0.1);
     check(car && shaft, 'No way out of the car');
     trial('In the car');

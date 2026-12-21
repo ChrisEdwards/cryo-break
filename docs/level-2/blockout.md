@@ -6,7 +6,7 @@
 
 ## Decided
 
-- **Scope:** header stair, Pump Hall, Brine Gallery, Coil Vault, Jacket Lane, Seed Archive, the Heart, the riser and the water tank. The elevator scene waits.
+- **Scope:** header stair, Pump Hall, Brine Gallery, Coil Vault, Jacket Lane, Seed Archive, the Heart, the riser and the water tank. The elevator scene was built separately ([script.md](script.md) §1).
 - **Built rooms keep their finished look.** In the Tower Hall, only open the three sealed doors and wire the return fight to the valves.
 - **No dressing.** Build the real outlines, floor heights, ceilings, ramps, large cover and landmarks, with simple readable lighting. No props, plants, finished materials, new music or new sound effects. This overrides the AAA art standard in `AGENTS.md` for these rooms only. Put the ambition into flow, shape, sightlines, fights, staging and timing.
 - **Checkerboard:** 1 m squares in world scale, on every blockout surface, with a separate colour for floors, walls, ceilings, ramps and stairs, and cover. Orange marks anything you interact with. Ice, water, the drum and the main each read as themselves in a flat tint. One shared kit, used by every room.

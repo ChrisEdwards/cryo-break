@@ -201,7 +201,7 @@ check(game.flags.has(R.TANK_FIGHT_CLEAR) && game.stats.deaths === 4, `The fight 
 until('The plan never started', () => log.length >= 2, 20);
 die(R.TANK_CHECKPOINT, 'During the plan'); restart(R.TANK_CHECKPOINT, 'During the plan');
 until('The plan never finished', () => game.flags.has(R.PLAN_TOLD), 40);
-check(log.map((l) => l.text).filter((t) => t !== 'There. Rest.').join('|') === PLAN.join('|'), `The plan broke: ${log.map((l) => l.text)}`);
+check(log.map((l) => l.text).filter((t) => PLAN.includes(t)).join('|') === PLAN.join('|'), `The plan broke: ${log.map((l) => l.text)}`);
 step(15);
 check(game.objectiveText().includes('amber lamp'), game.objectiveText());
 player.teleport(new V(...R.onGangway(4.1, 0.75, TOP)), 0); step(0.2);

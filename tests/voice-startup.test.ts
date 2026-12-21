@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lineKey } from '../src/audio/lines';
 
-const LINE = 'I just put a readout on your HUD. See it?';
+const LINE = "…Then we stay cold. Check your HUD. That's how hot we look from out there.";
 const engine = vi.hoisted(() => {
   let up!: () => void;
   const starting = new Promise<void>((r) => { up = r; });
@@ -28,7 +28,7 @@ describe('recorded voice at level start', () => {
     vi.stubGlobal('addEventListener', () => {});
     vi.stubGlobal('fetch', async (url: string) => ({
       ok: true,
-      json: async () => ({ lines: { [lineKey('spark', LINE)]: { file: 'spark-74dc3e25.mp3' } } }),
+      json: async () => ({ lines: { [lineKey('spark', LINE)]: { file: 'spark-10a7f6df.mp3' } } }),
       arrayBuffer: async () => new ArrayBuffer(8),
       url,
     }));

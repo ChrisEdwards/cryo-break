@@ -141,10 +141,10 @@ async function boot() {
   let paused = false;
 
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
-  function begin(replay: boolean) {
+  function begin() {
     if (!run) return;
     const g = game;
-    const heatReadout = heatReadoutOnEntry(run, g.def.heatReadout, replay);
+    const heatReadout = heatReadoutOnEntry(run, g.def.heatReadout);
     run = { ...run, heatReadout };
     if (heatReadout) g.unlockHeatReadout(false);
     g.onHeatReadoutUnlocked = () => {
@@ -166,10 +166,10 @@ async function boot() {
     void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
   }
   /** load a level and go straight into it (next level, restart, continue) */
-  async function play(def: LevelDef, r: RunState, replay = false) {
+  async function play(def: LevelDef, r: RunState) {
     run = r; pickDifficulty(r.difficulty);
     if (game.started || game.def !== def) await loadLevel(def, r.loadout);
-    begin(replay);
+    begin();
   }
 
   // Continue: the saved run, at the start of the level you'd reached (only offered beyond level 1)
@@ -209,11 +209,11 @@ async function boot() {
   });
   const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.innerHTML = b.dataset.label ?? b.innerHTML; });
   // restart: this level again, carrying what you carried in
-  const restartLevel = () => { disarm(); if (run) void play(game.def, { ...run, level: game.def.id }, true); };
+  const restartLevel = () => { disarm(); if (run) void play(game.def, { ...run, level: game.def.id }); };
   armed($('cpBtn'), () => { disarm(); game.restartCheckpoint(); lock2(); });
   armed($('restartBtn'), restartLevel);
   armed($('quitBtn'), () => location.reload());
-  $('againBtn').addEventListener('click', () => { if (run) void play(game.def, entry ?? run, true); });
+  $('againBtn').addEventListener('click', () => { if (run) void play(game.def, entry ?? run); });
   $('titleBtn').addEventListener('click', () => location.reload());
   /** pause (pointer released) or resume (pointer captured) */
   function setPaused(p: boolean) {

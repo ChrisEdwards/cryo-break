@@ -105,8 +105,8 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 
 The stranded lift car hangs below the sealed *DECK 3 · HYDROPONICS* landing (decision 140). Follow SPARK through the roof hatch, across the car roof and up the iced east-wall rungs past the sealed landing, its shutter iced shut. SPARK lights each stretch. The upper maintenance door leads onto the lobby's freight mezzanine.
 
-- **No window:** the car has frost on its glass, no stars.
-- **To do:** stage the elevator scene here ([script.md](script.md) §1). Until then the hatch opens on a timer.
+- **No window:** frost grows over the car's glass in real time, in the scene and after it. No stars.
+- **The elevator scene** opens the level here ([script.md](script.md) §1).
 
 ## 02 Quarantine — built
 

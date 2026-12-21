@@ -52,6 +52,19 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  // the stranded lift car: grief, spoken low in a small dark room. Nobody performs it
+  'I have stopped the lift. It is cold where you are, Engineer. Rest there.': '[quiet, calm, almost kind]',
+  'SPARK… HALCYON said our fire was seen.': '[low, gravelly, hushed, slow]',
+  'Seen by who?': '[uneasy]',
+  'Not who. What. It looks for heat.': '[low, gravelly, slowly, certain]',
+  'How do you know?': '[hushed, careful]',
+  '…I just do.': '[low, gravelly, puzzled, quiet]',
+  '…And I lit a fireball.': '[very quiet, realising, stricken]',
+  'We both did.': '[low, gravelly, gentle, steady]',
+  'Seven hundred and twelve people.': '[barely above a whisper, grieving]',
+  'So if we run hot again, it could come back.': '[low, gravelly, quiet, thinking it through]',
+  "…Then we stay cold. Check your HUD. That's how hot we look from out there.": '[quiet, steadying himself, then practical]',
+  "Roof hatch. I'll light the way.": '[soft, gathering himself, steady]',
   "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.": '[working it out, quietly hopeful]',
   "Welcome to my place. I've watered these plants for years. Terrible listeners.": '[quietly, warmly, then dry]',
   'Please be careful in here, Engineer. It is for the day they wake.': '[calm, gentle, sincere]',
@@ -155,6 +168,7 @@ const IN_GAME: Record<Who, string> = {
 const SPOKEN: [RegExp, string][] = [
   [/^One down\. Pump hall next\.$/, 'One down. Pump haul next.'],
   [/^The one HALCYON/, 'The one Halcyon'], // in capitals he leans on it and says "hell-seon"
+  [/^SPARK… HALCYON said/, 'Spark... Halcyon said'],
   [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
   [/\bWASD\b/g, 'W-A-S-D'],
   [/\bSHIFT\b/g, 'Shift'],

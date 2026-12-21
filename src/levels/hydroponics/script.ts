@@ -10,7 +10,7 @@ import { NURSERY } from './nursery';
 import { nurseryBeats } from './nursery-script';
 import { towerHallBeats } from './tower-script';
 import { GARDEN_AIRLOCK, GARDEN_OPEN, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
-import { heatReadoutBeat } from './heat-readout';
+import { faceSpark, SPARK_LAMP, strandedLift } from './lift-script';
 import { quarantineBeats } from './quarantine-script';
 import { HEADER, PUMP_HALL } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
@@ -29,12 +29,8 @@ import { CONFESSION_DONE, HEART, HEART_PASSAGE, MAIN_DECK } from './heart-layout
 import { LAST_CLIMB, RISER, TANK, TANK_FIGHT_CLEAR } from './riser-layout';
 import { endingBeats } from './riser-script';
 
-const UNLATCH_AT = 0.8;
-const SWING_TIME = 0.7;
-const AMBER = 0xffbf80;
-
 export function hydroponicsScript(g: Game): LevelScript {
-  let car: LiftCar, workLight: Lamp;
+  let car: LiftCar, workLight: Lamp, lift: ReturnType<typeof strandedLift>;
   let quarantine: ReturnType<typeof quarantineBeats>;
   let tower: ReturnType<typeof towerHallBeats>;
   let nursery: ReturnType<typeof nurseryBeats>;
@@ -47,25 +43,18 @@ export function hydroponicsScript(g: Game): LevelScript {
   const briefing = gardenBriefing(g);
   const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet(), () => g.zone?.id === TOWER_HALL);
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
-  let elapsed = 0, unlatched = false, open = false, goalGiven = false;
+  let goalGiven = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
   const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
   return {
     init() {
       g.sleepers.lose(STRIKE_LOSSES, { duration: 0 });
       car = makeSpireCar(g, STRANDED_Y, false);
-      car.drawScreen({
-        deck: SPIRE.deck, state: 'BRAKE SET', ascending: false, arrived: false, active: true,
-        gate: 'LOCKED', brake: 'SET', speed: 0, chevrons: null, pos01: (STRANDED_Y - SPIRE.y0) / (SPIRE.landing - SPIRE.y0),
-        ticks: 2, from: 'D2', to: 'D3 HYDROPONICS', blink: 0,
-      }, true);
       car.button.emissive.setHex(0xd14328);
-      car.lamp.def.color = 0xff6638;
-      car.lamp.def.intensity = 4;
-      car.lamp.mat?.emissive.setHex(0xff784e);
       const ropes = hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
+      workLight = g.addLamp({ pos: atLatch().toArray(), color: SPARK_LAMP, intensity: 10, dist: 5.5 });
+      lift = strandedLift(g, car, ropes, workLight);
       for (const item of [car.car, ...ropes]) g.tagZone(item, item.position);
-      workLight = g.addLamp({ pos: atLatch().toArray(), color: AMBER, intensity: 10, dist: 5.5 });
       quarantine = quarantineBeats(g);
       nursery = nurseryBeats(g);
       tower = towerHallBeats(g);
@@ -78,40 +67,13 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     start() {
       jacket.start();
-      g.spark.position.copy(atLatch());
-      g.player.pitch = 0.18;
-      audio.play('lift_stop', { pos: car.local(2.44, 2.34, 0), pitch: 0.83, volume: 0.85 });
-      g.fx.addTrauma(0.13);
+      lift.start();
     },
-    update(dt) {
+    quietStart: true,
+    update(dt, real) {
       if (!g.started) return;
-      const prev = elapsed;
-      elapsed += dt;
-      if (prev === 0) {
-        audio.stopMusic();
-        // Stands in for the elevator scene, which reveals the meter in the car (docs/level-2/script.md §1).
-        if (!g.flags.has('heat_readout')) {
-          const { line, settle } = heatReadoutBeat(g);
-          settle();
-          g.say(line.who, line.text, { priority: 'story' });
-        }
-      }
-      if (!unlatched && elapsed >= UNLATCH_AT) {
-        unlatched = true;
-        const latch = car.local(HATCH_X + 0.53, ROOF_Y + 0.05, HATCH_Z + 0.64);
-        audio.play('lift_clack', { pos: latch, volume: 0.75, pitch: 1.23 });
-        g.fx.sparkBurst(latch, new THREE.Vector3(0.5, 0.65, 0), 7, AMBER, 1.25);
-      }
-      if (unlatched && !open) {
-        car.setHatch(THREE.MathUtils.smootherstep(elapsed, UNLATCH_AT, UNLATCH_AT + SWING_TIME));
-        if (elapsed >= UNLATCH_AT + SWING_TIME) {
-          open = true;
-          g.level.ladders.push(car.serviceLadder());
-          audio.play('door_bang', { pos: car.local(HATCH_X - 0.65, ROOF_Y, HATCH_Z + 0.55), pitch: 1.18, volume: 0.48 });
-          audio.startMusic();
-        }
-      }
-      if (!goalGiven && open && !g.player.dead && inShaft(g.player.pos) && g.player.pos.y > STRANDED_Y + 0.5) {
+      lift.update(dt, real);
+      if (!goalGiven && lift.open && lift.quiet && !g.player.dead && inShaft(g.player.pos) && g.player.pos.y > STRANDED_Y + 0.5) {
         goalGiven = true;
         // Why the whole level climbs toward the Foundry. It starts as you leave the car, to be over before the gun rack.
         g.say('spark', "The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off.", {
@@ -139,8 +101,8 @@ export function hydroponicsScript(g: Game): LevelScript {
         return;
       }
       workLight.on = true;
-      if (!open) sparkTarget.copy(atLatch());
-      else if (p.y < CAR_ROOF - 0.18) sparkTarget.copy(car.local(HATCH_X + 0.45, ROOF_Y + 0.65, HATCH_Z + 0.27));
+      if (lift.staging) return lift.placeSpark(dt);
+      if (p.y < CAR_ROOF - 0.18) sparkTarget.copy(car.local(HATCH_X + 0.45, ROOF_Y + 0.65, HATCH_Z + 0.27));
       else if (p.y < CAR_ROOF + 0.95 && p.x < -0.55 && p.z < SPIRE.z + HATCH_Z + 0.18) sparkTarget.copy(car.local(0.15, ROOF_Y + 1.03, -2.17));
       else if (p.y < CAR_ROOF + 0.95) sparkTarget.set(2.48, CAR_ROOF + 2.53, SHAFT_RUNG_Z - 0.53);
       else if (p.y < SERVICE_SILL - 0.3) sparkTarget.set(2.36, SERVICE_SILL + 1.18, SHAFT_RUNG_Z - 0.47);
@@ -148,12 +110,13 @@ export function hydroponicsScript(g: Game): LevelScript {
       sparkTarget.y += Math.sin(g.time.now * 3.0) * 0.045;
       g.spark.position.lerp(sparkTarget, 1 - Math.exp(-dt * 4));
       sparkAim.copy(p).y += 1.4;
-      g.spark.lookAt(sparkAim);
+      faceSpark(g.spark, sparkAim);
       workLight.pos.copy(g.spark.position);
     },
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id) ?? ending?.onEmit(id); },
     hostilitiesHeld() { return heart.sheltered(); },
-    dispose() { heart?.dispose(); },
+    camera(cam) { lift.camera(cam); },
+    dispose() { heart?.dispose(); lift?.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
     musicCue(zone) {
@@ -163,6 +126,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {
+      lift.onRespawn();
       nursery.onRespawn();
       tower.onRespawn();
       pump.onRespawn();
@@ -178,7 +142,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     placeSpark(dt) {
       if (!g.started) {
         g.spark.position.copy(atLatch());
-        g.spark.lookAt(g.player.eye());
+        faceSpark(g.spark, g.player.eye());
       }
       return inShaft(g.player.pos) || tower.placeSpark(dt) || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
     },

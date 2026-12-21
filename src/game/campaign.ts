@@ -24,10 +24,11 @@ export function newRun(level: string, difficulty: Difficulty, loadout: Loadout):
   return { v: 1, difficulty, level, loadout: cloneLoadout(loadout), results: {} };
 }
 
-/** Resolve the level's readout state at entry, including legacy saves and full replays of the briefing. */
-export function heatReadoutOnEntry(run: RunState, entry?: HeatReadoutEntry, replay = false) {
+/** Resolve the level's readout state at entry, including legacy saves. A briefing level always plays its reveal: a save
+ *  restarts the level, so its opening scene comes round again. */
+export function heatReadoutOnEntry(run: RunState, entry?: HeatReadoutEntry) {
   if (entry === 'unlocked') return true;
-  if (entry === 'off' || (entry === 'briefing' && replay)) return false;
+  if (entry === 'off' || entry === 'briefing') return false;
   return run.heatReadout === true;
 }
 

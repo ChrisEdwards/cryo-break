@@ -46,13 +46,12 @@ describe('save slot', () => {
     expect(loadRun(known, bad)).toBeNull();
   });
 
-  it('carries the readout unlock through a save and level advance, and clears it for a briefing replay', () => {
+  it('carries the readout unlock through a save and level advance, and clears it wherever the briefing plays', () => {
     const s = memory();
     const run = { ...newRun('hydroponics', 'veteran', gear), heatReadout: true };
     saveRun(run, s);
     const resumed = loadRun((id) => id === 'hydroponics', s)!;
-    expect(heatReadoutOnEntry(resumed, 'briefing')).toBe(true);
-    expect(heatReadoutOnEntry(resumed, 'briefing', true)).toBe(false);
+    expect(heatReadoutOnEntry(resumed, 'briefing')).toBe(false);
     const next = advance(resumed, 'hydroponics', { grade: 'A', time: 320, kills: 20, cryo: 13, secrets: 0, deaths: 0 }, 'foundry', gear);
     expect(heatReadoutOnEntry(next)).toBe(true);
     expect(heatReadoutOnEntry(next, LEVELS[0]!.heatReadout)).toBe(false);

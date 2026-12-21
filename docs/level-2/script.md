@@ -2,7 +2,7 @@
 
 **The source of truth for Level 2's story and every line in it.** Chris has been through all of it **[locked unless marked]**. What each room looks like and how it plays is in [rooms.md](rooms.md). The story rules for every level (who says what, how SPARK and HALCYON speak) are in [STORY.md](../STORY.md) Parts 4–6. The reasons behind this level are decisions 91–98 and 142–151 in [DECISIONS.md](../DECISIONS.md).
 
-Nothing here is recorded yet, apart from the lines marked *recorded*.
+The elevator scene is recorded. Elsewhere, recorded lines are marked *recorded*.
 
 ## What the story does here
 
@@ -17,7 +17,7 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 
 ## 1. The revelation, in the stranded lift car
 
-**One skippable guided moment.** The first quiet since the strike: the car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass. No window onto space (decision 143). Silence does most of the work. Chris: "very tactful and thought through VERY well."
+**One skippable guided moment.** The first quiet since the strike: **Built** in [`lift-script.ts`](../../src/levels/hydroponics/lift-script.ts); timings in `T.strandedLift`. The car hangs dark in the shaft, emergency light only, no music; cables creak, frost forms on the glass. No window onto space (decision 143). Silence does most of the work. Chris: "very tactful and thought through VERY well."
 
 - HALCYON: *"I have stopped the lift. It is cold where you are, Engineer. Rest there."*
 - *Silence. The cables creak.*
@@ -35,16 +35,13 @@ Nothing here is recorded yet, apart from the lines marked *recorded*.
 - SPARK: *"Roof hatch. I'll light the way."*
 
 **Staging**
-- [ ] **The stop:** the brake bites; the ropes and the guide rails ring out. The counterweight has already passed during Level 1's ride. Then black, then emergency light only.
-- [ ] **The score stops explicitly** and restarts after the scene. `musicHeld()` only lowers the intensity, and `Game.start()` starts the music after the script runs.
-- [ ] **The camera** drifts to the frost creeping over the car's glass on *"It looks for heat"*, then up to SPARK on the roof, his lamp the only warm light, through the hatch grille, on *"…And I lit a fireball."*
-- [ ] **The room:** cables creak, and frost creeps across the glass in real time.
-- [ ] **The meter boots inside the letterbox** on *"Check your HUD."* See *Heat meter* in [building-blocks.md](../building-blocks.md).
-- [ ] **Movement is held throughout** and released on *"Roof hatch."*
-- [ ] **Both silences are timed from the end of the line before,** so they survive any speaking pace. This needs the line-timing work in [todo.md](todo.md).
-- [ ] **Length:** about 49 s at normal subtitle pace before the silences, so set this moment's own `maxHold` above the 45 s default, with room for Relaxed pace.
-- [ ] **A skip or a restart settles everything once:** the meter is unlocked, the hatch is open, SPARK is on the roof, and the music is back.
-- [ ] **Remove the stand-ins:** the hatch that opens on a timer, and the meter reveal as the level starts, with its old line (*"I just put a readout on your HUD. See it?"*). They are in [`script.ts`](../../src/levels/hydroponics/script.ts) and [`heat-readout.ts`](../../src/levels/hydroponics/heat-readout.ts).
+- **The stop:** you are still climbing. The brake bites; the ropes and the guide rails ring out. Then black, then the battery lamp only.
+- **The eyes, in first person and never cutting:** the dark car; up to the hatch grille when you say his name; the frost taking the glass on *"It looks for heat"*; SPARK through the grille, his lamp the only warm light, on *"…And I lit a fireball."* On *"Seven hundred and twelve people"* he looks away and his lamp dims.
+- **Both silences** (3.4 s and 4 s) use `pause`, which counts from the end of the line before, so they hold at any speaking pace. The cables creak only while nobody speaks.
+- **The meter boots inside the letterbox** on *"Check your HUD."*
+- **The hatch (decision 196):** control returns on *"Roof hatch. I'll light the way."* SPARK pops the latch from the roof: a spark burst, the lid swings over, and his warm light falls into the car. The score comes in on the latch.
+- **The next line** (*"The Foundry's right above us…"*) waits until this one is over and you are on your way out.
+- **A skip, a death or a restart** settles it once. `scripts/playtests/lift-scene.js` plays every case.
 
 ## 2. Through the level
 
@@ -162,7 +159,7 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 
 | Scene | Subtitle | Voiced | What covers it |
 |---|---|---|---|
-| Elevator | about 49 s | about 38 s | nothing: you are held |
+| Elevator | 66 s, with its silences | 57 s, with its silences (measured from the recordings) | nothing: you are held |
 | Welcome and HALCYON's garden line | about 13 s | about 11 s | about 10 s: 107 m from the garden door to the dock, at a full run |
 | Confession | about 60 s | about 49 s | nothing: you are held |
 | Silence | – | – | about 13 s: 46 m to the pipe, then a 26 m climb |

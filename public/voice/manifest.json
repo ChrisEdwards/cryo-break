@@ -330,12 +330,6 @@
    "file": "spark-79ace0e4.mp3",
    "sig": "7ee76e53"
   },
-  "74dc3e25": {
-   "who": "spark",
-   "text": "I just put a readout on your HUD. See it?",
-   "file": "spark-74dc3e25.mp3",
-   "sig": "772eda80"
-  },
   "adb5d4bb": {
    "who": "spark",
    "text": "Break the blue coolant canister. Freeze the crawler.",
@@ -629,6 +623,78 @@
    "text": "Brace for impact, Engineer.",
    "file": "halcyon-e21116e4.mp3",
    "sig": "b6c92e3a"
+  },
+  "085989c9": {
+   "who": "halcyon",
+   "text": "I have stopped the lift. It is cold where you are, Engineer. Rest there.",
+   "file": "halcyon-085989c9.mp3",
+   "sig": "c8d7a456"
+  },
+  "89f96d29": {
+   "who": "player",
+   "text": "Not who. What. It looks for heat.",
+   "file": "player-89f96d29.mp3",
+   "sig": "386f556d"
+  },
+  "527a5a76": {
+   "who": "spark",
+   "text": "How do you know?",
+   "file": "spark-527a5a76.mp3",
+   "sig": "cc57de88"
+  },
+  "d66d0cf0": {
+   "who": "player",
+   "text": "…I just do.",
+   "file": "player-d66d0cf0.mp3",
+   "sig": "1fa9400c"
+  },
+  "6e8218a4": {
+   "who": "player",
+   "text": "We both did.",
+   "file": "player-6e8218a4.mp3",
+   "sig": "7c406ccd"
+  },
+  "f3919f78": {
+   "who": "player",
+   "text": "So if we run hot again, it could come back.",
+   "file": "player-f3919f78.mp3",
+   "sig": "c15b09ba"
+  },
+  "a3cd7dac": {
+   "who": "spark",
+   "text": "Seven hundred and twelve people.",
+   "file": "spark-a3cd7dac.mp3",
+   "sig": "216f38f7"
+  },
+  "e171955a": {
+   "who": "spark",
+   "text": "Roof hatch. I'll light the way.",
+   "file": "spark-e171955a.mp3",
+   "sig": "59c59708"
+  },
+  "10a7f6df": {
+   "who": "spark",
+   "text": "…Then we stay cold. Check your HUD. That's how hot we look from out there.",
+   "file": "spark-10a7f6df.mp3",
+   "sig": "2578b04c"
+  },
+  "217f96b5": {
+   "who": "spark",
+   "text": "…And I lit a fireball.",
+   "file": "spark-217f96b5.mp3",
+   "sig": "3b93cded"
+  },
+  "41e8e736": {
+   "who": "player",
+   "text": "SPARK… HALCYON said our fire was seen.",
+   "file": "player-41e8e736.mp3",
+   "sig": "b5867c98"
+  },
+  "e36cfd2b": {
+   "who": "spark",
+   "text": "Seen by who?",
+   "file": "spark-e36cfd2b.mp3",
+   "sig": "d654b75f"
   }
  }
 }
