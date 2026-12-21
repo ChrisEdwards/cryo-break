@@ -44,3 +44,44 @@ it('sweeps the Wasp’s rotor envelope along the Med-Deck wall and keeps the com
     physics.world.free();
   }
 });
+
+it('guides a pursuing Wasp through the open Med-Deck frame from both sides without bank chatter', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    const level = new LevelBuilder(physics);
+    buildLevel1(level);
+    const def = level.data.doors.find(d => d.id === 'dCD')!;
+    const base = new THREE.Vector3(...def.pos);
+    const mat = new THREE.MeshStandardMaterial();
+    const game = {
+      physics, scene: new THREE.Scene(), flightCC: physics.world.createCharacterController(0.045),
+      kit: new RobotKit({ robotArmor: mat, robotDark: mat, steel: mat, rubber: mat }),
+      doors: [{ base, def, open: 1 }], weapons: { owned: new Set(['pulse']) },
+      player: { pos: new THREE.Vector3() }, time: { now: 0 }, enemies: [],
+    };
+    const wasp = new Wasp(game as never);
+    wasp.spawn(base);
+    wasp.alerted = true;
+    wasp.orbitR = 5; wasp.heightOff = 3.4; wasp.cooldown = 100;
+    for (const sign of [-1, 1]) for (const offset of [0, 1.6, -2.1, 2.6]) {
+      wasp.warp(base.clone().add(new THREE.Vector3(-sign * 4.5, 0.91, offset)));
+      wasp.yaw = -sign * Math.PI / 2;
+      wasp.phase = 0.5;
+      game.player.pos.set(base.x + sign * 6.5, 0, base.z);
+      physics.step();
+      let peak = 0;
+      for (let i = 0; i < 135; i++) {
+        game.time.now = i / 60;
+        const r = wasp.root.rotation, pitch = r.x, roll = r.z;
+        wasp.think(1 / 60);
+        physics.step();
+        if (Math.abs(wasp.pos.x - base.x) < 1.5) {
+          peak = Math.max(peak, Math.abs(pitch - r.x), Math.abs(roll - r.z));
+        }
+      }
+      expect((wasp.pos.x - base.x) * sign).toBeGreaterThan(1.8);
+      expect(peak).toBeLessThan(0.05);
+    }
+  } finally { physics.world.free(); }
+});

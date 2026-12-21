@@ -7,7 +7,11 @@ export const T = {
     },
     harvester: { stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31 },
     titan: { elevation: 0.37, gripDelay: 0.19 },
-    wasp: { thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17 },
+    wasp: {
+      thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17,
+      velocityResponse: 17, doorApproach: 6, doorExit: 1.8, doorSpeed: 5.8, doorSteer: 7,
+    },
+    wreck: { settleTime: 0.32, drift: 0.024, rock: 0.065 },
     strider: { reach: 1.4, lift: 0.4, transfer: 0.125, kick: 0.19, step: 0.205 },
     crawler: { lift: 0.145, stride: 0.93, lean: 0.09, settle: 19 },
     hauler: { pitch: 0.065, roll: 0.045, suspension: 10, sensor: 12 },

@@ -389,9 +389,9 @@ export class Wasp extends Enemy {
     const clearance = RAPIER.ColliderDesc.ball(Wasp.clearanceRadius).setSensor(true).setCollisionGroups(0);
     this.flightCollider = this.g.physics.world.createCollider(clearance, this.body);
   }
-  private previous = new THREE.Vector3();
+  private thrustSpeed = new THREE.Vector3();
   private kickAge = Infinity;
-  onWarp() { this.previous.setScalar(0); this.kickAge = Infinity; }
+  onWarp() { this.thrustSpeed.setScalar(0); this.kickAge = Infinity; }
   private spin(dt: number, rate: number) {
     for (let i = 0; i < this.rotors.length; i++) {
       const r = this.rotors[i], hub = r.parent!.position;
@@ -402,9 +402,14 @@ export class Wasp extends Enemy {
   private bank(dt: number, moved: THREE.Vector3) {
     const k = T.motion.wasp, r = this.root.rotation, inv = 1 / Math.max(dt, 0.001);
     const vx = moved.x * inv, vz = moved.z * inv;
-    const x = k.drag * vx + k.thrust * (vx - this.previous.x) * inv;
-    const z = k.drag * vz + k.thrust * (vz - this.previous.z) * inv;
-    this.previous.set(vx, 0, vz);
+    // Thrust follows the motor command. Only drag follows actual travel.
+    // Differentiating collision corrections makes the craft rock between
+    // full thrust and full braking at the edge of a jamb.
+    const v = this.thrustSpeed, blend = 1 - Math.exp(-dt * k.velocityResponse);
+    const dx = (this.vel.x - v.x) * blend, dz = (this.vel.z - v.z) * blend;
+    v.x += dx; v.z += dz;
+    const x = k.drag * vx + k.thrust * dx * inv;
+    const z = k.drag * vz + k.thrust * dz * inv;
     const sn = Math.sin(this.yaw), cs = Math.cos(this.yaw);
     const response = 1 - Math.exp(-k.response * dt);
     // Arrest the drift, steady for the shot, then absorb the impulse.
@@ -425,6 +430,42 @@ export class Wasp extends Enemy {
   /** flying out of the bay: full rotors, nose down into the climb-out */
   stride(dt: number) { this.bank(dt, _v2.copy(this.vel).multiplyScalar(dt)); }
   onEgressDone() { this.vel.copy(this.forward()).multiplyScalar(4); }
+  /** A 3 m doorway leaves only ~45 cm either side of the rotor envelope.
+   * Centre before entering and carry through until the rear ducts clear the frame. */
+  private throughDoor(want: THREE.Vector3, player: THREE.Vector3) {
+    const k = T.motion.wasp;
+    for (const { base, def, open } of this.g.doors) {
+      if (open < 0.9) continue;
+      const along = def.axis, across = along === 'x' ? 'z' : 'x';
+      const toPlayer = player[across] - base[across];
+      const direction = Math.sign(toPlayer);
+      const depth = (this.pos[across] - base[across]) * direction;
+      if (Math.abs(toPlayer) < k.doorExit || depth < -k.doorApproach || depth >= k.doorExit) continue;
+      const side = base[along] - this.pos[along], rise = base.y - this.pos.y;
+      const width = def.size[along === 'x' ? 0 : 2];
+      if (Math.abs(side) > width * 0.5 + 2 || Math.abs(rise) > def.size[1]) continue;
+      // Don't pull a drone flying past the doorway back to the centre of the room.
+      if (depth > 0 && (Math.abs(side) > width * 0.5 || this.vel[across] * direction <= 0)) continue;
+      const error = Math.hypot(side, rise);
+      const align = THREE.MathUtils.smoothstep(error, 0.24, 1.35);
+      want[along] = side * 3.4;
+      want.y = rise * 3.4;
+      // A pair can't fit abreast. Leave room for the leading drone instead
+      // of applying orbit separation sideways into the jamb.
+      let pace = 1 - align * 0.87;
+      for (const other of this.g.enemies) {
+        if (other === this || other.type !== 'wasp' || other.dead || other.stowed || other.frozen > 0) continue;
+        const gap = (other.pos[across] - this.pos[across]) * direction;
+        if (gap < 0 || gap > 2.2 || (gap === 0 && other.id > this.id)) continue;
+        if (Math.abs(other.pos[along] - base[along]) < width * 0.5 && Math.abs(other.pos.y - base.y) < 1.5)
+          pace = Math.min(pace, THREE.MathUtils.smoothstep(gap, 0.6, 2.2));
+      }
+      want[across] = direction * k.doorSpeed * pace;
+      want.clampLength(0, 8);
+      return true;
+    }
+    return false;
+  }
   think(dt: number) {
     const t = this.g.time.now;
     const pl = this.g.player.pos;
@@ -446,7 +487,8 @@ export class Wasp extends Enemy {
       if (d < 1.6) target.add(this.pos.clone().sub(e.pos).setLength((1.6 - d) * 3));
     }
     const want = target.clone().sub(this.pos).clampLength(0, 8);
-    this.vel.lerp(want, Math.min(1, dt * 2.5));
+    const crossing = this.alerted && this.stagger <= 0 && this.throughDoor(want, pl);
+    this.vel.lerp(want, crossing ? 1 - Math.exp(-dt * T.motion.wasp.doorSteer) : Math.min(1, dt * 2.5));
     const st = this.stagger > 0 ? (this.stagger -= dt, 0.2) : 1;
     const { moved } = this.move(this.vel.clone().multiplyScalar(dt * st));
     // face player, bank into motion

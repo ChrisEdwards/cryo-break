@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Physics, RAPIER, G_DEBRIS } from './physics';
+import { T } from '../tuning';
 import { skinify, splitSkinned } from '../render/models';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -133,6 +134,7 @@ interface DebrisRender {
 interface Debris extends DebrisRender {
   mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; life: number;
   die: number; scale0: THREE.Vector3;
+  rest?: { center: THREE.Vector3; rotation: THREE.Quaternion; radius: number; time: number };
 }
 
 // ---------- Light pool ----------
@@ -300,10 +302,16 @@ export class FX {
       const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache));
       const pose = wreck ? new THREE.Object3D().add(clone) : clone;
       m.matrix.decompose(pose.position, pose.quaternion, pose.scale);
-      if (wreck) wreck.root.add(pose);
-      else clone.castShadow = true;
-      materials.add(clone.material);
       if (!m.geo.boundingBox) m.geo.computeBoundingBox();
+      if (wreck) {
+        // The old pivot is often a shoulder or a knee. Centre the body on the
+        // actual fragment, compensating in the child before binding the wreck.
+        const center = m.geo.boundingBox!.getCenter(new THREE.Vector3());
+        clone.position.copy(center).negate();
+        pose.position.add(center.multiply(pose.scale).applyQuaternion(pose.quaternion));
+        wreck.root.add(pose);
+      } else clone.castShadow = true;
+      materials.add(clone.material);
       const size = m.geo.boundingBox!.getSize(new THREE.Vector3()).multiply(pose.scale);
       const dir = pose.position.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
       return { pose, size, velocity: dir.multiplyScalar(force * rnd(0.6, 1.3)), life: rnd(13, 19) };
@@ -357,15 +365,34 @@ export class FX {
       .setRotation({ x: mesh.quaternion.x, y: mesh.quaternion.y, z: mesh.quaternion.z, w: mesh.quaternion.w })
       .setLinvel(vel.x, vel.y, vel.z)
       .setAngvel(spin ? { x: spin.x, y: spin.y, z: spin.z } : { x: rnd(-12, 12), y: rnd(-12, 12), z: rnd(-12, 12) })
-      .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(vel.length() > 12);
+      .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(!!render.wreck || vel.length() > 12);
     const body = this.physics.world.createRigidBody(bd);
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
-    this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), ...render });
+    const rest = render.wreck ? {
+      center: mesh.position.clone(), rotation: mesh.quaternion.clone(), radius: Math.hypot(hx, hy, hz), time: 0,
+    } : undefined;
+    this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), rest, ...render });
     // budget: oldest active debris gets frozen to static, oldest static gets removed
     let active = 0;
     for (const d of this.debris) if (d.body) active++;
     if (active > 260) for (const d of this.debris) if (d.body) { this.freezeDebris(d); break; }
     if (this.debris.length > DEBRIS_CAPACITY) this.discardDebris(this.debris.shift()!);
+  }
+  // Contact impulses can keep reversing a resting fragment's velocity forever.
+  // Compare to one pose over a whole interval so slides, falls and rolls keep going.
+  private settled(d: Debris, dt: number) {
+    const rest = d.rest;
+    if (!rest) return false;
+    const k = T.motion.wreck, { position, quaternion } = d.mesh;
+    if (rest.center.distanceToSquared(position) > k.drift ** 2) {
+      rest.center.copy(position); rest.rotation.copy(quaternion); rest.time = 0;
+      return false;
+    }
+    rest.time += dt;
+    // A sliver caught in a seam may chatter in place without ever sleeping.
+    // Give it longer to tip, then retire it if the centre still hasn't travelled.
+    return rest.time >= k.settleTime && (rest.radius * rest.rotation.angleTo(quaternion) < k.rock
+      || rest.time >= k.settleTime * 2);
   }
   private freezeDebris(d: Debris) { if (d.body) { this.physics.world.removeRigidBody(d.body); d.body = null; } }
 
@@ -423,7 +450,7 @@ export class FX {
         const t = d.body.translation(), r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
         if (t.y < -60) { this.discardDebris(d); this.debris.splice(i, 1); continue; }
-        else if (d.body.isSleeping() || d.age > 10) this.freezeDebris(d);
+        else if (d.body.isSleeping() || d.age > 10 || this.settled(d, dt)) this.freezeDebris(d);
       }
       // end of life: crumble — shrink and sink with a last ember and a wisp of smoke, then go
       if (d.die < 0 && d.age > d.life) {

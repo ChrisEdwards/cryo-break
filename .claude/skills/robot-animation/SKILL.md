@@ -105,6 +105,8 @@ For alternating tripods, draw the actual six contact points and label them by sw
 | Floaty impact | Find the exact contact frame. Align compression, damage, sound and dust. Check for easing to a stop above the floor. |
 | Looks good in isolation, unfair in combat | Compare the attack silhouette, target tracking cutoff, weapon path and damage frame from player height. |
 | Jitters after a hitch | Check frame-dependent damping, unstable springs, alternating state thresholds, stale transforms and multiple joint writers. |
+| Flier rocks against a jamb | Log commanded velocity and actual travel separately. Differentiating collision corrections amplifies noise. Drive thrust from the filtered motor command and drag from travel. Check the whole rotor envelope from off-centre approaches and try a group. |
+| Wreckage vibrates on the floor | Check the fragment's centre against its collision box after splitting the rig. A joint pivot can be well outside the fragment. Measure displacement over a sustained interval, since contact impulses can reverse every frame. Test a slide and a tumble alongside the resting pieces. |
 
 ## 7. Prove it in motion
 

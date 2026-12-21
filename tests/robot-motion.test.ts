@@ -70,3 +70,19 @@ it('keeps Strider pin tips on the real floor and upper links on their tilted soc
     }
   } finally { physics.world.free(); }
 });
+
+it('does not alternate Wasp thrust and braking on intermittent collision corrections', () => {
+  const game = { kit, time: { now: 0 }, player: { pos: new Vector3() }, enemies: [] } as unknown as Game;
+  const e = new Wasp(game);
+  e.phase = Math.PI / 2;
+  e.vel.x = 0.3;
+  let peak = 0;
+  for (let i = 0; i < 90; i++) {
+    // Steady motor command, alternate between free and fully blocked motion.
+    e.move = delta => ({ moved: delta.multiplyScalar(i % 2), grounded: false });
+    const { x, z } = e.root.rotation;
+    e.think(1 / 60);
+    if (i >= 60) peak = Math.max(peak, Math.abs(e.root.rotation.x - x), Math.abs(e.root.rotation.z - z));
+  }
+  expect(peak).toBeLessThan(0.005);
+});
