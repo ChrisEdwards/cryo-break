@@ -376,16 +376,19 @@ export class Hud {
     for (const l of this.log) { const d = document.createElement('div'); d.className = 'cl ' + l.who; d.innerHTML = `<b>${WHO_LABEL[l.who]}</b>`; d.append(document.createTextNode(l.text)); el.appendChild(d); }
   }
   commsLog(show: boolean) { $('commslog').classList.toggle('on', show && this.log.length > 0); }
-  /** typed caption card (cold open) */
+  private captionGen = 0;
+  /** typed caption card (cold open). No lines: the card fades out where it stands and stops typing (a skip). */
   caption(lines: string[]) {
-    const c = $('caption'); c.innerHTML = ''; c.classList.add('on');
+    const c = $('caption'), gen = ++this.captionGen, live = () => gen === this.captionGen;
+    if (!lines.length) { c.classList.remove('on'); return; }
+    c.innerHTML = ''; c.classList.add('on');
     let delay = 0.3;
     for (const l of lines) {
       const d = document.createElement('div'); c.appendChild(d);
-      setTimeout(() => { let i = 0; const iv = setInterval(() => { d.textContent = l.slice(0, ++i) + (i < l.length ? '▌' : ''); if (i >= l.length) clearInterval(iv); }, 28); }, delay * 1000);
+      setTimeout(() => { let i = 0; const iv = setInterval(() => { if (!live()) { clearInterval(iv); return; } d.textContent = l.slice(0, ++i) + (i < l.length ? '▌' : ''); if (i >= l.length) clearInterval(iv); }, 28); }, delay * 1000);
       delay += l.length * 0.028 + 0.35;
     }
-    setTimeout(() => c.classList.remove('on'), (delay + 2.6) * 1000);
+    setTimeout(() => { if (live()) c.classList.remove('on'); }, (delay + 2.6) * 1000);
   }
   damageFrom(from: THREE.Vector3, p: Player) {
     const d = from.clone().sub(p.pos);

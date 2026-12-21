@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Group, Vector3 } from 'three';
 import { Restraint } from '../src/game/control';
 import { Dialogue } from '../src/game/dialogue';
+import { Guide } from '../src/game/guided';
 import type { Game } from '../src/game/game';
 import { ColdOpen } from '../src/levels/wake-cycle/coldopen';
 import { WakeCycle } from '../src/levels/wake-cycle/script';
@@ -82,5 +83,39 @@ describe('Wake Cycle opening encounter', () => {
     expect(events).toEqual(['halcyon: Hold still, Engineer. This will not hurt.', 'release', 'alert']);
     expect(openingWasp.hold).toBe(false);
     expect(openingWasp.vel.y).toBeLessThan(0);
+  });
+
+  it('holding Space through the cold open frees you upright, and SPARK still gives the wrench instructions', () => {
+    const said: string[] = [];
+    const dialogue = new Dialogue({ start: (line) => { said.push(line.text); return true; }, end: () => {}, voiceBusy: () => false });
+    const guide = new Guide({ eye: () => ({ x: 0, y: 0, z: 0 }), view: () => ({ yaw: 0, pitch: 0 }), alive: () => true, say: () => {}, pending: () => 0, cut: () => {} });
+    const fades: number[] = [];
+    const g = {
+      dialogue, say: dialogue.say.bind(dialogue), guide,
+      input: { firePressed: false, hit: () => false, down: () => false },
+      hud: { prompt: () => {}, setFrost: () => {}, fade: (v: number) => fades.push(v), caption: () => {} },
+      fx: { addTrauma: () => {}, frostCloud: () => {} },
+      started: true, flags: new Set<string>(), restraint: new Restraint(), weapons: { owned: new Set<string>() },
+      player: { pitch: 0, dead: false }, stationHeat: { t: 0 }, time: { real: 0, now: 0 }, spark: new Group(),
+    };
+    const level = new WakeCycle(g as unknown as Game);
+    const opening = new ColdOpen(g as unknown as Game);
+    Object.assign(level, { coldOpen: opening, stacks: { update() {} }, coldStorage: { update() {} }, atrium: { update() {} }, coreArray: { update() {} }, lift: { update() {} } });
+    opening.start();
+    const DT = 1 / 60;
+    const step = (space: boolean) => { level.update(DT, DT); guide.update(DT, { dYaw: 0, dPitch: 0, skip: space }); dialogue.update(DT); };
+    for (let i = 0; i < 120; i++) step(false);
+    expect(guide.offered).toBe('coldopen');
+    expect(g.restraint.allows('move')).toBe(false);
+    for (let i = 0; i < 70; i++) step(true);
+    expect(opening.phase).toBe('free');
+    expect(opening.pod.tilt).toBe(0);
+    expect(opening.glassAllowed()).toBe(true);
+    expect(g.restraint.allows('move')).toBe(true);
+    expect(fades).toContain(1); // the blink of black that hides the capsule snapping upright
+    for (let i = 0; i < 120; i++) step(false);
+    expect(fades.at(-1)).toBe(0);
+    expect(guide.offered).toBe(null);
+    expect(said.at(-1)).toContain('It freezes whatever it hits.');
   });
 });

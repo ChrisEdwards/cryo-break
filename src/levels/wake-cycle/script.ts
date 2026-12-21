@@ -37,6 +37,9 @@ export class WakeCycle implements LevelScript {
   private openingWasp!: Enemy;
   private coolantBayOpened = false;
   private introT = -1;
+  /** the dip through black after the cold open is skipped, seconds in (-1: none) */
+  private skipDipT = -1;
+  private skipOffered = false;
   private breathN = -1;
 
   constructor(private g: Game) {}
@@ -62,7 +65,7 @@ export class WakeCycle implements LevelScript {
     const g = this.g;
     g.hud.setFrost(0.3); // the visor's edges are iced; the real frost is on the pod window in front of you
     // cold open: black, a station caption types itself out, the room fades in through the frosted pod window
-    this.introT = 0; g.hud.fade(1);
+    this.introT = 0; this.skipDipT = -1; this.skipOffered = false; g.hud.fade(1);
     g.hud.caption(['AEGIS-9 DEEP STORAGE STATION', 'CRYO-BAY 2  ·  POD 2-07', 'CYCLE 0447  ·  03:12 STATION TIME']);
     audio.setReverb('vault');
     this.coldOpen.start();
@@ -70,6 +73,11 @@ export class WakeCycle implements LevelScript {
 
   update(dt: number, real: number) {
     const g = this.g, flags = g.flags;
+    // hold Space to skip the cold open: offered once the title has gone and the thaw is holding you
+    if (g.started && !this.skipOffered) {
+      this.skipOffered = true;
+      g.guide.offerSkip({ id: 'coldopen', live: () => this.coldOpen.phase !== 'free', skip: () => this.skipColdOpen() }, { skip: g.input.down('Space') });
+    }
     this.updateIntro(real);
     this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
     this.stacks.update(dt, real);
@@ -88,10 +96,34 @@ export class WakeCycle implements LevelScript {
 
   /** black, then the room fades in through the frost (the cold open itself is coldopen.ts) */
   private updateIntro(dt: number) {
+    if (this.skipDipT >= 0) {
+      const k = (this.skipDipT += dt) / T.coldOpen.skipDip;
+      this.g.hud.fade(Math.max(0, 1 - k * k * (3 - 2 * Math.min(1, k)))); // smoothstep out of black
+      if (k >= 1) this.skipDipT = -1;
+    }
     if (this.introT < 0) return;
     const t = (this.introT += dt);
     this.g.hud.fade(Math.max(0, 1 - Math.max(0, t - 1.6) / 2.4));
     if (t > 4.2) this.introT = -1;
+  }
+
+  /**
+   * The cold open, skipped: a blink of black hides the capsule snapping upright, and you open your eyes free in the
+   * standing pod with the lap bar down, the canopy thawed and the room's light on you. SPARK's wrench instructions are
+   * the only part of the opening that teaches anything, so if they hadn't finished they follow you out of the dip.
+   */
+  private skipColdOpen() {
+    const g = this.g, heard = this.coldOpen.instructed;
+    this.introT = -1; g.hud.caption([]);
+    this.coldOpen.skip();
+    g.podWindow?.thaw(1);
+    this.skipDipT = 0; g.hud.fade(1);
+    audio.play('restraint_release', { volume: 0.9, bypass: true });
+    if (!heard) {
+      g.say('spark', 'Break the glass. Grab the wrench on your right. Click to swing. Hold to charge a thermal shock. It freezes whatever it hits.', {
+        priority: 'story', after: T.coldOpen.skipDip * 0.6, valid: () => !g.weapons.owned.has('wrench') && !g.player.dead,
+      });
+    }
   }
 
   camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }

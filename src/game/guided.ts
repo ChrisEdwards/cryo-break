@@ -21,6 +21,8 @@
 //  - a moment with a `camera` cuts away instead of turning your head, for something you may have no view of: the bars
 //    close, a blink of black, the shot (a slow crane: see `crane`), and a blink back to exactly where you were looking.
 //  - moments queue, and one that follows straight on keeps the bars up and simply turns to the next thing.
+//  - a scripted stretch that isn't a camera moment (Level 1's cold open, the camera yours but your body held) can
+//    `offerSkip` the same prompt, under the same rules: held, armed, draining. It shows only while no moment runs.
 //
 // Pure logic with no three.js: the Game is its GuideHost, and it is tested headless (tests/guided.test.ts).
 
@@ -94,7 +96,7 @@ export interface GuideHost {
   /** drop the group's queued lines and cut the one playing */
   cut(group: string): void;
   /** presentation cues: the bars start in, a skip went through, control returned */
-  cue?(kind: 'in' | 'skip' | 'out', m: GuideHandle): void;
+  cue?(kind: 'in' | 'skip' | 'out', m: GuideHandle | null): void;
 }
 
 /** this frame's player input, as the director sees it */
@@ -135,6 +137,15 @@ export interface GuideFrame {
   dip: number;
   /** the active moment's id */
   id: string | null;
+}
+
+/** a scripted stretch, not a camera moment, that the player may hold Space to skip (Level 1's cold open) */
+export interface SkippableSequence {
+  readonly id: string;
+  /** still running? once false it is dropped, its prompt easing away */
+  live(): boolean;
+  /** settle the stretch's end state at once */
+  skip(): void;
 }
 
 export interface GuideHandle {
@@ -215,6 +226,8 @@ export class Guide {
   private zoomK = 0;
   /** scenes whose moment was interrupted by a hit: their lines are still playing on */
   private trailing = new Set<string>();
+  /** a stretch outside any moment the player may skip, and its prompt */
+  private seq: { s: SkippableSequence; t: number; fill: number; armed: boolean; done: boolean; out: number } | null = null;
   readonly frame: GuideFrame = { owns: false, yaw: 0, pitch: 0, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, skip: { show: 0, fill: 0, held: false, done: false }, shot: null, dip: 0, id: null };
 
   constructor(private host: GuideHost) {}
@@ -225,6 +238,12 @@ export class Guide {
     this.queue.push(m);
     return m;
   }
+  /** offer the hold-to-skip prompt over a scripted stretch (null withdraws it). A key held already has to be let go. */
+  offerSkip(s: SkippableSequence | null, input?: { skip: boolean }) {
+    this.seq = s ? { s, t: 0, fill: 0, armed: !input?.skip, done: false, out: -1 } : null;
+  }
+  /** the stretch on offer, if it is still skippable */
+  get offered(): string | null { return this.seq && this.seq.out < 0 ? this.seq.s.id : null; }
   /** a moment is running or waiting */
   get busy() { return !!this.queue.length || (!!this.current && this.current.phase !== 'out'); }
   /** the moment holding the camera, if any */
@@ -249,7 +268,7 @@ export class Guide {
   clear() {
     for (const m of this.queue) { m.state = 'ended'; m.reason = 'cancelled'; }
     if (this.current && this.current.state !== 'ended') { this.current.state = 'ended'; this.current.reason = 'cancelled'; }
-    this.queue = []; this.current = null; this.zoomK = 0; this.trailing.clear();
+    this.queue = []; this.current = null; this.zoomK = 0; this.trailing.clear(); this.seq = null;
     Object.assign(this.frame, { owns: false, roll: 0, bars: 0, hud: 1, zoom: 0, focus: 0, lower: 0, lookScale: 1, grace: false, shot: null, dip: 0, id: null });
     Object.assign(this.frame.skip, { show: 0, fill: 0, held: false, done: false });
   }
@@ -305,7 +324,31 @@ export class Guide {
     f.roll += (lean - f.roll) * (1 - Math.exp(-dt * 10));
     if (Math.abs(f.roll) < 1e-5) f.roll = 0;
     f.skip.show = show; f.skip.fill = m ? m.fill : 0; f.skip.held = owns && m!.armed && input.skip; f.skip.done = !!m?.skipped;
+    if (!m && this.seq) this.driveSeq(dt, input);
     return f;
+  }
+
+  /** the hold-to-skip prompt over a scripted stretch: the moment's rules, without the camera */
+  private driveSeq(dt: number, input: GuideInput) {
+    const G = T.guided, q = this.seq!, f = this.frame;
+    if (q.out < 0 && (!q.s.live() || !this.host.alive())) q.out = 0; // it ended by itself: the prompt just eases away
+    if (q.out >= 0) {
+      q.out += dt;
+      f.skip.show = Math.max(0, 1 - easeOutCubic(q.out / 0.25)) * minJerk((q.t - G.promptDelay) / 0.3);
+      f.skip.fill = q.fill; f.skip.held = false; f.skip.done = q.done;
+      if (q.out >= 0.25) this.seq = null;
+      return;
+    }
+    q.t += dt;
+    if (!input.skip) q.armed = true;
+    if (q.armed && input.skip) q.fill = Math.min(1, q.fill + dt / G.skipHold);
+    else q.fill = Math.max(0, q.fill - dt / G.skipDrain);
+    f.skip.show = minJerk((q.t - G.promptDelay) / 0.3); f.skip.fill = q.fill; f.skip.held = q.armed && input.skip; f.skip.done = false;
+    if (q.fill >= 1) {
+      q.done = true; q.out = 0;
+      this.host.cue?.('skip', null);
+      q.s.skip();
+    }
   }
 
   private begin(input: GuideInput): Moment | null {

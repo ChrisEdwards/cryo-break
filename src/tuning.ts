@@ -395,6 +395,7 @@ export const T = {
     riseDelay: 1.7, // s from THAW COMPLETE to the rams taking the weight, under SPARK's instructions
     riseFor: 5.2, // s for the capsule to swing upright as SPARK explains the thermal shock
     releaseAfter: 0.55, // s after it locks before the lap bar lets go
+    skipDip: 0.75, // s to come up out of black after the cold open is skipped (hold Space)
   },
   podScreen: {
     fps: 12, // redraws a second while a pod screen is in view (the shader animates every frame regardless)

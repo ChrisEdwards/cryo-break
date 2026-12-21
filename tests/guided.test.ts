@@ -426,4 +426,38 @@ describe('guided moments', () => {
     r.run(8);
     expect(at).toEqual([2]);
   });
+
+  it('offers hold-to-skip over a scripted stretch with no camera: held, armed, drained, and gone when it ends', () => {
+    const r = rig();
+    let live = true, skipped = 0;
+    r.input.skip = true; // already held when it is offered: doesn't count until let go
+    r.g.offerSkip({ id: 'intro', live: () => live, skip: () => { skipped++; live = false; } }, r.input);
+    r.run(G.skipHold * 1.5);
+    expect(skipped).toBe(0); expect(r.g.frame.skip.fill).toBe(0);
+    expect(r.g.frame.owns).toBe(false);
+    expect(r.g.frame.skip.show).toBeGreaterThan(0.9); // the prompt is up, the camera is still the player's
+    r.input.skip = false; r.run(0.2);
+    r.input.skip = true; r.run(G.skipHold * 0.4);
+    expect(r.g.frame.skip.held).toBe(true);
+    r.input.skip = false; r.run(G.skipDrain + 0.05);
+    expect(r.g.frame.skip.fill).toBe(0); // let go: it drains
+    r.input.skip = true; r.run(G.skipHold + 0.05);
+    expect(skipped).toBe(1); expect(r.cues).toEqual(['skip']);
+    expect(r.g.frame.skip.done).toBe(true);
+    r.run(0.5);
+    expect(r.g.offered).toBe(null); expect(r.g.frame.skip.show).toBe(0);
+    r.run(2); expect(skipped).toBe(1);
+  });
+  it('a skippable stretch that ends by itself drops its prompt, and yields to a moment holding the camera', () => {
+    const r = rig();
+    let live = true;
+    r.g.offerSkip({ id: 'intro', live: () => live, skip: () => { throw new Error('not skipped'); } });
+    r.run(1);
+    expect(r.g.frame.skip.show).toBeGreaterThan(0.9);
+    r.g.start({ target: behind, hold: 1 });
+    r.input.skip = true; r.run(G.skipHold * 0.3); r.input.skip = false; // the moment owns the prompt now
+    expect(r.g.offered).toBe('intro');
+    live = false; r.run(5);
+    expect(r.g.offered).toBe(null); expect(r.g.frame.skip.show).toBe(0);
+  });
 });

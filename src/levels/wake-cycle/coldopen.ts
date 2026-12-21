@@ -174,7 +174,10 @@ export class ColdOpen {
   /** the pane holds until the thaw lets you go */
   glassAllowed() { return this.phase === 'free'; }
 
-  /** settle at once (a dev skip): upright, free */
+  /** SPARK's wrench instructions have played out (the lap bar only lets go once they have) */
+  get instructed() { return this.phase === 'free' || this.lapReleaseAt >= 0; }
+
+  /** settle at once (held Space, or a dev skip): upright, free */
   skip() { if (this.phase !== 'free') { this.g.dialogue.cut('coldopen'); this.pod.lapOpen = 1; this.pod.feed.s.phase = 'complete'; this.pod.feed.s.thaw = 1; this.free(); } }
 
   /** the unit's interference fades */
