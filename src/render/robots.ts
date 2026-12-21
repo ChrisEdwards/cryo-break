@@ -78,10 +78,10 @@ export function buildWasp(root: THREE.Object3D, m: RobotMats) {
 // ------------------------------------------------------------------ BULWARK-TYPE BIPEDS (Bulwark, Prime, Torch)
 export interface BipedRig { legs: THREE.Group[]; joints: { knee: THREE.Group; ankle: THREE.Group }[]; torso: THREE.Group; cell: THREE.Mesh }
 /** two jointed legs and an upper body (returns its glowing weak point) on a torso pivot at the hips */
-export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats) => THREE.Mesh): BipedRig {
+export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats) => THREE.Mesh, hip = 0.32): BipedRig {
   const legs: THREE.Group[] = [], joints: BipedRig['joints'] = [];
   for (const side of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(side * 0.32, 1.0, 0);
+    const leg = new THREE.Group(); leg.position.set(side * hip, 1.0, 0);
     joints.push(buildBulwarkLeg(leg, side, m, A));
     root.add(leg); legs.push(leg);
   }
@@ -174,16 +174,43 @@ export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: Bulwar
   return cell;
 }
 
-/** Prime extras: head crest, shoulder spikes, glowing chest vents */
+/** Bulwark Prime is a B-7 frame at 2.3×: about 5.4 m to the crest (clear of the 5.7 m catwalks), so even at the bottom of the atrium's 2.4 m well it
+ *  looks down on you up on the deck (at 1.75, ~4 m, it read as small in the rebuilt hall) */
+export const PRIME_SCALE = 2.3;
+/** how far apart the Prime plants its feet: a wider, heavier stance than the B-7's 0.32 */
+export const PRIME_HIP = 0.38;
+/**
+ * Prime extras: what makes the command frame read as heavy from across the atrium. A crest, shoulder spikes and glowing
+ * chest vents, then the plate a riot frame doesn't carry: a slab mantle and a lower lame layered over each shoulder,
+ * flared tassets over the hips, and a reactor pack on its back between the exhaust stacks, with cooling fins and a
+ * coolant tank either side of the power cell. The cell itself stays bare: it is still the weak point.
+ */
 export function buildPrimeExtras(torso: THREE.Object3D, m: RobotMats, glow: THREE.Material, A: PrimeArt) {
   const k = new Kit();
   k.add(m.armor, P(prof([[-0.2, 1.12], [0.22, 1.16], [0.1, 1.24], [-0.32, 1.36], [-0.3, 1.2]], 0.06, 0.01), A.crest()));
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
     k.add(m.steel, at(P(cyl(0.04, 0.22 - i * 0.04, 6, 0.001), A.spike(i)), s * (0.6 + i * 0.07), 1.06 - i * 0.03, -0.1 + i * 0.12, -0.2 + i * 0.2, 0, s * -0.6));
   }
+  for (const s of [-1, 1]) {
+    // the mantle: a thick slab riding over the pauldron, raked down and out, and a lower lame under its edge
+    const slab = prof([[-0.36, 0], [0.3, 0], [0.38, 0.06], [0.3, 0.14], [-0.28, 0.15], [-0.4, 0.07]], 0.46, 0.025);
+    k.add(m.armor, at(P(slab, A.mantle(s)), s * 0.68, 1.0, 0.02, 0, 0, s * -0.34));
+    const lame = prof([[-0.3, 0], [0.26, 0], [0.31, 0.05], [0.24, 0.1], [-0.24, 0.1], [-0.33, 0.05]], 0.24, 0.018);
+    k.add(m.armor, at(P(lame, A.mantle(s)), s * 0.93, 0.83, 0.02, 0, 0, s * -0.78));
+    // tasset: a flared plate hung off the pelvis outside the thigh, clear of the stride
+    const tasset = prof([[0.2, 0.06], [-0.18, 0.06], [-0.22, -0.2], [-0.12, -0.34], [0.16, -0.3]], 0.05, 0.012);
+    k.add(m.armor, at(P(tasset, A.tasset(s)), s * 0.62, 0.02, 0.02, 0, 0, s * 0.16));
+    // coolant tanks flanking the power cell, strapped to the back plate
+    k.add(m.steel, at(P(cyl(0.065, 0.44, 14), A.tank()), s * 0.31, 0.6, 0.47));
+    for (const y of [0.46, 0.74]) k.add(m.dark, at(P(cbox(0.17, 0.035, 0.16, 0.008), A.reactor()), s * 0.31, y, 0.44));
+  }
+  // the reactor pack, above the cell cage, between the exhaust stacks
+  k.add(m.dark, at(P(cbox(0.44, 0.38, 0.32, 0.04), A.reactor()), 0, 1.04, 0.46));
+  k.add(m.steel, at(P(fins(5, 0.36, 0.07, 0.016, 0.062), A.ventFin()), 0, 1.03, 0.645));
   k.into(torso);
   const g = new Kit();
   for (const s of [-1, 1]) g.add(glow, at(fins(3, 0.16, 0.02, 0.018, 0.05), s * 0.26, 0.62, -0.345, 0.05));
+  g.add(glow, at(cbox(0.3, 0.018, 0.05, 0.006), 0, 1.232, 0.46)); // the pack's vent slot, glowing
   const vents = g.into(torso); vents.forEach((v) => (v.userData.noDebris = true));
 }
 

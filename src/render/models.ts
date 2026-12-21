@@ -226,7 +226,9 @@ export function skinify(root: THREE.Object3D, mats: Set<THREE.Material>): THREE.
     const geo = gs.length === 1 ? gs[0]! : mergeGeometries(gs, false)!;
     geo.computeBoundingBox(); geo.computeBoundingSphere();
     const sm = new THREE.SkinnedMesh(geo, mat);
-    root.add(sm); sm.bind(skeleton, new THREE.Matrix4());
+    // bound at the root's own pose: the vertices are in root space, so the bind matrix is the root's world matrix. An
+    // identity bind cancelled any scale on the root: Bulwark Prime drew as a plain B-7 while its body stayed 1.75×.
+    root.add(sm); sm.bind(skeleton); // bind matrix: its own world matrix, which is the root's
     out.push(sm);
   }
   return out;

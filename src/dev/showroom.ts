@@ -6,10 +6,11 @@ import { createEnvironment, frostify } from '../render/materials';
 import { buildTitan, titanSkin } from '../render/titan';
 import { TitanMotor } from '../game/titan';
 import { ROBOT_SKINS, type SkinnedRobot } from '../render/robot-skins';
+import { PRIME_SCALE } from '../render/robots';
 
 const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | null;
 /** the model's height, for the camera and the lights (the Titan's 8 m by default) */
-const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6 } as const)[robot] : 8;
+const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6 } as const)[robot] : 8;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -38,7 +39,7 @@ if (robot) {
   ROBOT_SKINS[robot].build(root, mats);
   // stand it on the floor: the bipeds hang from their hips at 1 m, the strider's hull at 2 m, the wasp hovers
   if (robot === 'bulwark' || robot === 'torch') root.position.y = 0.05;
-  if (robot === 'prime') { root.scale.setScalar(1.75); root.position.y = 0.05; }
+  if (robot === 'prime') { root.scale.setScalar(PRIME_SCALE); root.position.y = 0.05; }
   if (robot === 'wasp') root.position.y = 0.8;
   if (robot === 'strider') for (const c of root.children) if (c.userData.len) c.visible = false;
 } else { motor = new TitanMotor(root, buildTitan(root, mats)); motor.settle(); }

@@ -7,7 +7,7 @@ import { audio } from '../audio';
 import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
-import type { RobotMats, BipedRig } from '../render/robots';
+import { PRIME_SCALE, type RobotMats, type BipedRig } from '../render/robots';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
@@ -15,7 +15,7 @@ import { sphere, skinify } from '../render/models';
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 /** spawn height above the placed point: more than the enemy character controller's 0.03 m offset (Game.enemyCC) */
 const SPAWN_LIFT = 0.06;
 /** fallen this far below its spawn point, a robot has gone through the floor: put it back (Game.recoverFallen). Well past any real drop (hook to floor is ~12 m) */
@@ -291,7 +291,7 @@ export abstract class Enemy {
     return Math.abs(d);
   }
   forward() { return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
-  private detour: { dir: THREE.Vector3; t: number } | null = null;
+  private detour: { dir: THREE.Vector3; t: number; age: number } | null = null;
   private routeStall = 0; private routeSide = 1; private routeFrom = new THREE.Vector3(); private routeExpect = 0;
   private pitCheck = 0; private pitAhead = false;
   /** would a couple of steps along `dir` take it down into a pit (more than a stair's worth) when you aren't down there? */
@@ -306,38 +306,53 @@ export abstract class Enemy {
    * A walker's way round what blocks it (a bridge overhead, a pillar, a crate): `want` is the horizontal direction it
    * means to go. Making next to no headway on it for half a second, it feels to either side with its own movement
    * controller (so slopes and steps count as open) and commits to the first opening for a moment, then aims again.
-   * Returns the unit direction to walk this frame.
+   * `avoidPits`: a sniper closing in won't walk down into a sunken floor to get to you. Returns the direction to walk.
    */
-  steerRound(want: THREE.Vector3, speed: number, dt: number): THREE.Vector3 {
+  steerRound(want: THREE.Vector3, speed: number, dt: number, avoidPits = false): THREE.Vector3 {
     const moved = Math.hypot(this.pos.x - this.routeFrom.x, this.pos.z - this.routeFrom.z);
     const expected = this.routeExpect;
     this.routeFrom.copy(this.pos); this.routeExpect = speed * dt;
     if (speed < 0.3 || want.lengthSq() < 1e-6) { this.routeStall = 0; return want; }
     const dir = want.clone().setY(0).normalize();
     if (this.detour) {
-      this.detour.t -= dt;
-      if (this.detour.t > 0 && moved > expected * 0.3) return this.detour.dir;
+      // a body that turns before it walks (a Bulwark) needs a moment to come round onto the new heading
+      this.detour.t -= dt; this.detour.age += dt;
+      if (this.detour.t > 0 && (this.detour.age < 0.8 || moved > expected * 0.3)) return this.detour.dir;
       this.detour = null;
     }
     this.routeStall = expected > 0 && moved < expected * 0.3 ? this.routeStall + dt : Math.max(0, this.routeStall - dt * 2);
     // going after you, it won't walk down into a pit (a sunken floor) unless you're down there too
     this.pitCheck -= dt;
-    if (this.pitCheck <= 0) { this.pitCheck = 0.2; this.pitAhead = this.pit(dir); }
+    if (this.pitCheck <= 0) { this.pitCheck = 0.2; this.pitAhead = avoidPits && this.pit(dir); }
     if (this.pitAhead) this.routeStall = Math.max(this.routeStall, 0.45);
     if (this.routeStall < 0.45) return dir;
     this.routeStall = 0;
-    const probe = new THREE.Vector3();
-    for (const side of [this.routeSide, -this.routeSide]) for (const deg of [55, 95, 140]) {
+    // Feel round: every opening either side, scored. Small turns first; never down into a pit if there's another way;
+    // and stood in a pit below you (the bottom of a sunken floor, a bridge or a pillar in the way) it climbs out first.
+    const probe = new THREE.Vector3(), at = this.pos.clone().setY(this.pos.y + this.centerY);
+    const here = this.groundAt(at, at.y);
+    const climbOut = here > -Infinity && this.g.player.pos.y > here + 1.2;
+    let pick: THREE.Vector3 | null = null, pickSide = this.routeSide, best = -Infinity;
+    for (const side of [this.routeSide, -this.routeSide]) for (const deg of [55, 95, 140, 180]) {
+      if (deg === 180 && side !== this.routeSide) continue;
       const a = side * deg * Math.PI / 180;
       probe.set(dir.x * Math.cos(a) - dir.z * Math.sin(a), 0, dir.x * Math.sin(a) + dir.z * Math.cos(a));
       const r = this.g.physics.stride(this.g.enemyCC, this.collider, probe.clone().multiplyScalar(0.7).setY(-0.05));
-      if (r.run < 0.45 || this.pit(probe)) continue;
-      this.routeSide = side;
-      this.detour = { dir: probe.clone(), t: rnd(0.9, 1.4) };
-      return this.detour.dir;
+      if (r.run < 0.45) continue;
+      let score = -deg / 90 + (side === this.routeSide ? 0.1 : 0);
+      if (climbOut) score += (this.groundAt(at.clone().addScaledVector(probe, 2.5), at.y + 1.5) - here) * 2;
+      if (avoidPits && !climbOut && this.pit(probe)) score -= 6;
+      if (score > best) { best = score; pick = probe.clone(); pickSide = side; }
     }
-    this.routeSide = -this.routeSide;
-    return dir;
+    if (!pick) { this.routeSide = -this.routeSide; return dir; }
+    this.routeSide = pickSide;
+    this.detour = { dir: pick, t: rnd(1.1, 1.6), age: 0 };
+    return this.detour.dir;
+  }
+  /** the floor under a point (from height `from`), or -Infinity over nothing */
+  private groundAt(p: THREE.Vector3, from: number) {
+    const h = this.g.physics.ray(_v2.set(p.x, from, p.z), _down, 6, Q_WORLD, this.collider);
+    return h ? h.point.y : -Infinity;
   }
   destroy() {
     this.dead = true; this.releaseToken(); this.energy.uEPower.value = 0; this.energy.uEHit.value = 0;
@@ -479,18 +494,19 @@ export class Bulwark extends Enemy {
     this.shield.visible = this.shieldUp || this.shieldFx.shattering;
     this.shieldFx.update(dt, this.shieldState.frac, this.shieldUp);
     let delta = new THREE.Vector3(0, -9 * dt, 0);
-    const s = this.scale;
+    // melee reach grows with the frame, but not without limit: a Prime's fists swing wide, its stomp stays dodgeable
+    const s = this.scale, reach = Math.min(s, 2);
     if (!this.alerted) { this.animLegs(dt, 0); this.move(delta); return; }
     switch (this.mode) {
       case 'walk': {
         const sp = 3.6 * (this.stagger > 0 ? 0.2 : 1);
-        const way = this.steerRound(toP, dist > 2.2 ? sp : 0, dt);
+        const way = this.steerRound(toP, dist > 2.2 ? sp : 0, dt, true);
         this.faceToward(this.pos.clone().add(way), 2.6, dt);
         this.stagger -= dt;
         if (dist > 2.2) delta.addScaledVector(this.forward(), sp * dt);
         this.animLegs(dt, sp);
         this.cooldown -= dt;
-        if (this.cooldown <= 0 && dist < 2.6 * s) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
+        if (this.cooldown <= 0 && dist < 2.6 * reach) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
         else if (this.cooldown <= 0 && dist < 11 * s && dist > 3.5 && this.canSee() && this.wantToken()) {
           this.mode = 'windup'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest });
         }
@@ -516,7 +532,7 @@ export class Bulwark extends Enemy {
         if (Math.random() < 0.5) this.g.fx.smoke.spawn(this.pos.clone().add(new THREE.Vector3(rnd(-0.4, 0.4), 0.1, rnd(-0.4, 0.4))), new THREE.Vector3(0, 0.5, 0), new THREE.Color(0.4, 0.4, 0.42), 0.4, 0.8, 0, 2, 1, 0.3);
         // hit player?
         const pd = this.pos.distanceTo(new THREE.Vector3(pl.x, this.pos.y, pl.z));
-        if (pd < 1.4 * s && Math.abs(pl.y - this.pos.y) < 2) {
+        if (pd < 1.4 * reach && Math.abs(pl.y - this.pos.y) < 2) {
           this.g.player.damage(25 * (s > 1 ? 1.4 : 1), this.chest);
           this.g.player.vel.addScaledVector(this.chargeDir, 14).add(new THREE.Vector3(0, 6, 0));
           audio.play('bulwark_slam', { pos: this.chest });
@@ -546,7 +562,7 @@ export class Bulwark extends Enemy {
           audio.play('bulwark_slam', { pos: this.pos }); this.g.fx.addTrauma(0.15);
           this.g.fx.sparkBurst(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(this.forward(), 1), { x: 0, y: 1, z: 0 } as THREE.Vector3, 30, 0x9fd8ff, 8);
           this.g.fx.flash(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 0x9fd8ff, 40, 6, 0.15);
-          if (dist < 3 * s && Math.abs(pl.y - this.pos.y) < 1.5) { this.g.player.damage(18, this.chest); this.g.player.vel.add(toP.setLength(9)).add(new THREE.Vector3(0, 5, 0)); }
+          if (dist < 3 * reach && Math.abs(pl.y - this.pos.y) < 1.5) { this.g.player.damage(18, this.chest); this.g.player.vel.add(toP.setLength(9)).add(new THREE.Vector3(0, 5, 0)); }
           this.mode = 'recover'; this.mt = 0; this.cooldown = rnd(1.2, 2);
         }
         break;
@@ -672,7 +688,7 @@ export class Strider extends Enemy {
         // coolant) it has no shot worth keeping, so it climbs out toward you. A straggler holding its wave open comes too.
         const press = this.hunting || this.g.player.pos.y - this.pos.y > 2.2;
         const want = press ? (dist > 7 ? 1 : 0) : dist < 10 ? -1 : dist > 22 ? 1 : 0, sp = press ? 3.4 : 2.4;
-        delta.addScaledVector(this.steerRound(toP.normalize().multiplyScalar(want), Math.abs(want) * sp, dt), Math.abs(want) * sp * dt);
+        delta.addScaledVector(this.steerRound(toP.normalize().multiplyScalar(want), Math.abs(want) * sp, dt, want > 0), Math.abs(want) * sp * dt);
         delta.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x), Math.sin(this.g.time.now * 0.4 + this.id) * (press ? 0.6 : 1.6) * dt);
         if (this.pt > 1.2 && this.canSee() && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
@@ -765,12 +781,14 @@ export class Strider extends Enemy {
 }
 
 // ======================================================= BULWARK PRIME (boss)
+/** its shield array was laid out for a 1.75 frame: orbit, height and segment size grow with it */
+const SEG_K = PRIME_SCALE / 1.75;
 export class Prime extends Bulwark {
   type: EnemyType = 'prime';
   segs: { mesh: THREE.Mesh; hp: number; collider: RAPIER.Collider; body: RAPIER.RigidBody }[] = [];
   ring: THREE.Mesh | null = null; ringR = 0; slamWind = -1; phaseN = 1; spin = 0;
   constructor(g: Game) {
-    super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), 1.75, { skin: ROBOT_SKINS.prime });
+    super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), PRIME_SCALE, { skin: ROBOT_SKINS.prime });
     this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
     this.boss = true;
   }
@@ -786,10 +804,10 @@ export class Prime extends Bulwark {
     super.spawn(p);
     const w = this.g.physics.world;
     for (let i = 0; i < 3; i++) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.6, 12, 1, true, 0, 1.1), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 2.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false }));
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * SEG_K, 1.0 * SEG_K, 1.6 * SEG_K, 12, 1, true, 0, 1.1), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 2.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false }));
       this.g.scene.add(mesh);
-      const body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + 2, p.z));
-      const collider = w.createCollider(RAPIER.ColliderDesc.ball(0.75).setCollisionGroups(G_ENEMY), body);
+      const body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + 2 * SEG_K, p.z));
+      const collider = w.createCollider(RAPIER.ColliderDesc.ball(0.75 * SEG_K).setCollisionGroups(G_ENEMY), body);
       this.g.physics.owners.set(collider.handle, { segmentOf: this, index: i });
       this.segs.push({ mesh, hp: 160, collider, body });
     }
@@ -824,7 +842,7 @@ export class Prime extends Bulwark {
     this.segs.forEach((s, i) => {
       if (s.hp <= 0) return;
       const a = this.spin + (i / 3) * Math.PI * 2;
-      const p = new THREE.Vector3(this.pos.x + Math.sin(a) * 2.5, this.pos.y + 2.0 + Math.sin(this.spin * 2 + i) * 0.2, this.pos.z + Math.cos(a) * 2.5);
+      const p = new THREE.Vector3(this.pos.x + Math.sin(a) * 2.5 * SEG_K, this.pos.y + (2.0 + Math.sin(this.spin * 2 + i) * 0.2) * SEG_K, this.pos.z + Math.cos(a) * 2.5 * SEG_K);
       s.mesh.position.copy(p); s.mesh.rotation.y = a + Math.PI - 0.55;
       s.body.setNextKinematicTranslation(p);
       const m = s.mesh.material as THREE.MeshStandardMaterial; m.emissiveIntensity += (2.2 - m.emissiveIntensity) * Math.min(1, dt * 8);

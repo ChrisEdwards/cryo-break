@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { project, SkinAtlas, GUTTER, type MapSpec } from '../src/render/skin/atlas';
 import { weather, type WeatherFace } from '../src/render/skin/weather';
-import { cbox, cyl } from '../src/render/models';
+import { cbox, cyl, skinify } from '../src/render/models';
 import { titanAtlas, buildTitan } from '../src/render/titan';
 import { ROBOT_SKINS } from '../src/render/robot-skins';
 
@@ -112,5 +112,20 @@ describe('the robots\' unique skins', () => {
       let zeros = 0; for (let i = 0; i < a.length; i += 2) if (a[i] === 0 && a[i + 1] === 0) zeros++;
       expect(zeros / (a.length / 2)).toBeLessThan(0.01);
     });
+  });
+});
+
+describe('skinify', () => {
+  it("keeps a scaled root's size (Bulwark Prime drew at a plain B-7's size behind its 1.75× body)", () => {
+    const mat = new THREE.MeshBasicMaterial(), root = new THREE.Group(), limb = new THREE.Group();
+    root.scale.setScalar(2.3); limb.position.set(0, 1, 0); root.add(limb);
+    const a = new THREE.Mesh(cbox(0.2, 0.2, 0.2, 0), mat), b = new THREE.Mesh(cbox(0.2, 0.2, 0.2, 0), mat);
+    a.position.set(0.5, 0, 0); limb.add(a); root.add(b);
+    root.updateMatrixWorld(true);
+    const want = new THREE.Vector3().fromBufferAttribute(a.geometry.getAttribute('position'), 0).applyMatrix4(a.matrixWorld);
+    const [skin] = skinify(root, new Set([mat]));
+    root.position.set(5, 0, -3); root.updateMatrixWorld(true); skin!.skeleton.update();
+    const got = skin!.applyBoneTransform(0, new THREE.Vector3().fromBufferAttribute(skin!.geometry.getAttribute('position'), 0)).applyMatrix4(skin!.matrixWorld);
+    expect(got.distanceTo(want.add(new THREE.Vector3(5, 0, -3)))).toBeLessThan(1e-4);
   });
 });

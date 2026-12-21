@@ -150,7 +150,11 @@ export interface BulwarkArt extends LegArt {
   cage(): SkinSpec; exhaust(): SkinSpec; exhaustTip(): SkinSpec; pauldron(s: number): SkinSpec; rim(): SkinSpec; shoulder(): SkinSpec; elbow(): SkinSpec;
   upperArm(): SkinSpec; gauntlet(s: number): SkinSpec; fist(): SkinSpec; knuckle(): SkinSpec; thumb(): SkinSpec;
 }
-export interface PrimeArt extends BulwarkArt { crest(): SkinSpec; spike(i: number): SkinSpec }
+export interface PrimeArt extends BulwarkArt {
+  crest(): SkinSpec; spike(i: number): SkinSpec;
+  /** the command frame's heavy plate: the slab mantles over its shoulders, the hip tassets, the reactor pack and tanks */
+  mantle(s: number): SkinSpec; tasset(s: number): SkinSpec; reactor(): SkinSpec; tank(): SkinSpec; ventFin(): SkinSpec;
+}
 
 /** a security livery: who the frame is and how hard its life has been */
 interface SecLivery {
@@ -297,6 +301,43 @@ export function securityBiped(L: SecLivery): PrimeArt {
       wearSmall(p, 2); battle(p, L);
     }),
     spike: (i) => spec(FIN.steel, (p) => { p.heat(0, 0, p.w, p.h, 0.6, 0); p.scratches(8, 0, 0, p.w, p.h, 0.05); }, { map: 'wrap', share: L.model + 'spike' + i }),
+    mantle: (s) => spec(A, (p) => {
+      if (p.axis === '+y') {
+        // read from the catwalks: the command band, the station mark, the side
+        p.area(-1, p.h * 0.18, p.w + 2, p.h * 0.12, { color: L.accent });
+        stationMark(p, p.w / 2, p.h * 0.58, Math.min(p.w, p.h) * 0.26, L.ink);
+        p.text(s < 0 ? 'PORT' : 'STBD', p.w / 2, p.h * 0.86, 0.045, L.light, { align: 'center' });
+        p.rivets(0.04, 0.04, p.w - 0.04, 0.04, 9, 0.008);
+      } else if (outerOf(p, s)) {
+        chevrons(p, 0, p.h * 0.55, p.w, p.h * 0.45, '#e0a81c', '#151515', 3);
+        p.text('CMD', p.w / 2, p.h * 0.3, 0.07, L.ink, { align: 'center', spacing: 0.01 });
+      } else if (p.axis === '-z') { p.area(-1, p.h * 0.4, p.w + 2, p.h * 0.2, { color: L.accent }); }
+      wearSmall(p, 2.6); battle(p, L, 1.6);
+    }, { detail: 1.2 }),
+    tasset: (s) => spec(A, (p) => {
+      if (p.axis === '-z' || outerOf(p, s)) {
+        p.area(-1, p.h * 0.78, p.w + 2, p.h * 0.1, { color: L.accent });
+        p.bolts(0.03, p.h * 0.12, p.w - 0.03, p.h * 0.12, 3, 0.009);
+        p.text(L.serial, p.w / 2, p.h * 0.45, 0.035, L.ink, { align: 'center' });
+      }
+      wearSmall(p, 2.4); battle(p, L, 1.3);
+    }, { wear: 0.8 }),
+    reactor: () => spec(F, (p) => {
+      if (p.axis === '+z') {
+        p.warn(p.w / 2, p.h * 0.3, 0.08, 'volt'); p.text('REACTOR · DO NOT VENT', p.w / 2, p.h * 0.55, 0.026, L.ink, { align: 'center' });
+        p.panel(0.03, p.h * 0.66, p.w - 0.06, p.h * 0.28, { r: 0.02, wd: 0.005, bolts: true });
+        p.soot(p.w / 2, p.h, p.w, p.h * 0.5, 0.6);
+      } else if (p.side) { p.grille(0.04, p.h * 0.25, p.w - 0.08, p.h * 0.5, 6); p.heat(0, 0, p.w, p.h, 0.35, 0.2); }
+      else if (p.axis === '+y') { p.heat(0, 0, p.w, p.h, 0.7, 0.3); p.soot(p.w / 2, p.h / 2, p.w, p.h, 0.7); }
+      wearSmall(p, 1.6); battle(p, L, 0.8);
+    }),
+    tank: () => spec(FIN.steel, (p) => {
+      if (p.axis !== 'wrap') return;
+      p.area(-1, p.h * 0.2, p.w + 2, p.h * 0.08, { color: '#2e8fb0' }); p.area(-1, p.h * 0.72, p.w + 2, p.h * 0.08, { color: '#2e8fb0' });
+      p.text('COOLANT', p.front, p.h * 0.5, 0.035, '#e8eef2', { align: 'center', rot: Math.PI / 2 });
+      p.brushed(0, 0, p.w, p.h, true, 24); for (let i = 0; i < 4; i++) p.oil(p.r(0, p.w), p.r(0, p.h * 0.2), 0.008, 0.6);
+    }, { map: 'wrap', share: L.model + 'tank' }),
+    ventFin: () => spec(FIN.steel, (p) => { p.heat(0, 0, p.w, p.h, 0.8, 0.25); p.soot(p.w / 2, p.h, p.w, p.h * 0.6, 0.5); }, { share: L.model + 'ventFin' }),
   };
 }
 
