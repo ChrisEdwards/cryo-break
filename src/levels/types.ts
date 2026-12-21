@@ -14,7 +14,7 @@ export interface Loadout {
   current: WeaponId | null;
   cells: number;
   lanceAmmo: number;
-  /** Nova Mortar shells (from Level 2 on; absent in older saves) */
+  /** Nova Mortar shells (from the Foundry on; absent in older saves) */
   novaAmmo?: number;
 }
 
@@ -31,6 +31,8 @@ export interface LevelDef {
   /** one line for the level-select card: where you are and what you're there to do */
   blurb: string;
   status: LevelStatus;
+  /** Playable, but still partly blockout art: the menus and the report before it say so. */
+  rough?: boolean;
   /** par time in seconds (report and grade) */
   par: number;
   /** number of secrets placed in the level */
@@ -43,8 +45,6 @@ export interface LevelDef {
   heatReadout?: HeatReadoutEntry;
   /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
   events?: string[];
-  /** Where the report continues to, for a level that isn't in the campaign list yet. */
-  continuesTo?: string;
   build(b: LevelBuilder): void;
   script(g: Game): LevelScript;
 }

@@ -8,7 +8,7 @@ Groups are in build order: each one rests on the ones above it. Within a group t
 
 ## 0. Decisions (Chris, 2026-12-10)
 
-- **0.a** **After Level 1, keep continuing into the Foundry for now.** The game stays playable end to end. Renumbering (Hydroponics = Level 2, Foundry = Level 3) and the "LEVEL 2 — HYDROPONICS" end screen wait until after the Foundry refit.
+- **0.a** **Level 1 continues into Hydroponics (Level 2), then the Foundry (Level 3)** (decision 195).
 - **0.b** **The Spire Lift goes straight to Hydroponics.** It passes no landings. The shaft is cut down to one short climb toward a single landing, *DECK 3 · HYDROPONICS*, and HALCYON stops it just short (in Level 2).
 - **0.c** **Level 1 fades out mid-climb** after HALCYON's *"There is no one to call, Engineer."* Each level is its own scene, so there's a load and the level report between them anyway; Level 2 opens with the jolt of the stop.
 - **0.d** **Propellant tanks:** the bodies are thick-walled and only ping and spark when hit. The only weak point is the vent valve on the tank under the crane.

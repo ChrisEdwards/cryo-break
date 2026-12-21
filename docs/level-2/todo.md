@@ -11,23 +11,15 @@ The risk is three new movement systems plus custom physics for every set piece.
    - one Pollinator flock splitting around cover and taking a cold hit.
 
    Check Level 1's balance without the Scatter-Blaster at the same time.
-2. **Campaign wiring** (below), before the level joins the campaign.
-3. **One finished encounter per robot,** then a stress test at the real peak overlap: pre-placed inactive robots, AI and physics cost, every render pass, first-use loading, mass shattering. Set caps for each encounter before the robots spread to more rooms.
-4. **Dress the deck.** Foliage effort goes into the Heart reveal and the sightlines around SPARK's dock: shots react, and things move subtly where the player can see.
+2. **One finished encounter per robot,** then a stress test at the real peak overlap: pre-placed inactive robots, AI and physics cost, every render pass, first-use loading, mass shattering. Set caps for each encounter before the robots spread to more rooms.
+3. **Dress the deck.** Foliage effort goes into the Heart reveal and the sightlines around SPARK's dock: shots react, and things move subtly where the player can see.
 
 ## Campaign wiring
 
-Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't in the campaign list.
+Hydroponics is Level 2 and the Foundry Level 3 (`src/levels/index.ts`). `node scripts/campaign-check.ts` plays the handoffs in a browser.
 
-- [ ] **List it** in `src/levels/index.ts` between `wakeCycle` and `foundry`, and add `public/levels/hydroponics.jpg`.
-- [ ] **Renumber the Foundry to 3** (`src/levels/foundry/index.ts`), and fix the file comments and tests that call it *Level 2*. Its ID stays `foundry`, so old saves and URLs land on Foundry, Level 3, with their gear and results.
-- [ ] **While Hydroponics is still a blockout,** it would block Wake Cycle's normal Continue, because `nextLevel` only looks at the very next level. Either skip over a blockout to the next playable level, or keep that build off the public Pages channel until it's playable.
-- [ ] **Reports:** Level 1's report continues into Hydroponics, and Hydroponics' into the Foundry as it stands, arriving on its lift.
-- [ ] **When the heat meter is on:**
-  - Old Foundry saves and direct starts: on.
-  - Restarting Hydroponics: off until the opening beat plays again.
-  - A checkpoint restart after that beat: on.
-- [ ] **Tests:** Wake Cycle → Hydroponics → Foundry adjacency. Old saves, dev jumps (`?level=hydroponics`), Continue, Play Again, reloading on the report, a fresh level select on Pages, and exact weapon and ammo carry-over.
+- [ ] **Drop `rough`** in `src/levels/hydroponics/index.ts` when the last room is dressed: it puts the blockout label on the level card and on Level 1's report.
+- [ ] **Set the par.** 8 minutes for now, from the design's 8–12.
 
 ## Engine
 
@@ -48,7 +40,7 @@ Hydroponics loads only from `?level=hydroponics` today (`src/main.ts`). It isn't
 ## Weapons, pickups and balance
 
 - [ ] **The cold loadout** (a dev jump here): the wrench and the Pulse Repeater, as Level 1 now hands you. The Volt-Lance is not assumed.
-- [ ] **Pickups and secrets:** cells, lance charges and health. Four secrets, at least one reached by a climb (the Seed Archive). Par time is set after Chris's first full playthrough; the older design aimed for 8–12 minutes, and a scripted first-time player takes [5 to 6½](blockout.md#unit-8).
+- [ ] **Pickups and secrets:** cells, lance charges and health. Four secrets, at least one reached by a climb (the Seed Archive). Par is a placeholder until Chris's first full playthrough; the older design aimed for 8–12 minutes, and a scripted first-time player takes [5 to 6½](blockout.md#unit-8).
 - [ ] **The Scatter-Blaster's move from Level 1.** Built: the quarantine rack and its 32-cell pack, and a 40-cell resupply in its old Cold Storage place. To check:
   - **Level 1 balance, tested** on Veteran and Ironclad with only the Pulse Repeater and wrench, no Volt-Lance and low cells: the Cold Storage shield wall, the raised Strider, the atrium purge, and Bulwark Prime's shield phases. Tune the reachable ammo and coolant, and punish openings locally, before changing shared damage.
   - **Level 1 tests** still cover the separate `S3ice` secret and the crane and amber-card route. No script waits on owning the Scatter-Blaster; the dependency is combat.

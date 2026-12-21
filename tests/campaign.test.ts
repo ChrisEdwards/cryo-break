@@ -68,6 +68,12 @@ describe('save slot', () => {
 });
 
 describe('level order', () => {
+  it('runs Wake Cycle, Hydroponics, Foundry for every player, not only in dev mode', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(['wake-cycle', 'hydroponics', 'foundry']);
+    expect(nextLevel('wake-cycle', false)?.id).toBe('hydroponics');
+    expect(nextLevel('hydroponics', false)?.id).toBe('foundry');
+    expect(nextLevel('foundry', false)).toBeUndefined();
+  });
   it('blockouts are only reachable in dev mode', () => {
     const blockout = LEVELS.find((l) => l.status === 'blockout');
     if (!blockout) return;

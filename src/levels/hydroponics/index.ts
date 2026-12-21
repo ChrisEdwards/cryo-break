@@ -1,16 +1,19 @@
 import type { LevelDef } from '../types';
 import { buildHydroponics } from './build';
+import { COIL_OPEN } from './gallery-layout';
+import { JACKET_OPEN } from './coil-layout';
 import { BYPASS } from './layout';
 import { NURSERY_CLEAR, NURSERY_RELEASE } from './nursery';
+import { GALLERY_OPEN } from './pump-layout';
 import { hydroponicsScript } from './script';
+import { GARDEN_OPEN, TOWER_EXITS_OPEN } from './tower-layout';
 
 export const hydroponics: LevelDef = {
   id: 'hydroponics', number: 2, name: 'HYDROPONICS',
-  blurb: 'Escape the stranded Spire Lift, follow the ring around Deck 3’s drum to the garden in the middle, and climb the main out of it.',
-  events: [BYPASS, NURSERY_RELEASE, NURSERY_CLEAR],
+  blurb: 'Deck 3, a frozen farm. Turn two valves, win the fight, climb the pipe.',
+  events: [BYPASS, NURSERY_RELEASE, NURSERY_CLEAR, TOWER_EXITS_OPEN, GALLERY_OPEN, COIL_OPEN, JACKET_OPEN, GARDEN_OPEN],
   heatReadout: 'briefing',
-  continuesTo: 'foundry',
-  status: 'blockout', par: 40, secrets: 4,
+  status: 'playable', rough: true, par: 8 * 60, secrets: 4,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
   build: buildHydroponics,
   script: hydroponicsScript,

@@ -1,4 +1,4 @@
-// Level 2 — FOUNDRY: the story beats and set pieces. The geometry is in ./build.ts (one file per zone); coordinates in
+// Level 3 — FOUNDRY: the story beats and set pieces. The geometry is in ./build.ts (one file per zone); coordinates in
 // ./layout.ts. No spoken lines yet: Chris is writing them. Where one belongs there is a `LINE TODO` comment.
 //
 // The furnace hall (G) runs the level's spine:

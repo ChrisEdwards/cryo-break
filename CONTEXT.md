@@ -22,7 +22,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Director** — sim system running waves and scripted events (e.g. Lockdown).
 - **Photo spot** — fixed camera pose in a level's `playtest.json`, shot by `npm run playtest -- <level> shots` (skill `playtest`).
 - **Skin** — a model's own generated texture atlas, every piece painted and aged for itself (`src/render/skin/`, skill `unique-skin`). **Showroom** — dev turntable page (`/showroom.html`) for judging a model up close.
-- **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only.
+- **Level script** — a level's story beats, attached to the Game via `LevelScript` hooks. **Blockout** — work-in-progress level, dev-only. A level marked `rough` is in the campaign with some rooms still in blockout, and the menus say so.
 - **Loadout** — weapons + ammo carried into the next level. **Run** — current level, entry loadout, finished-level results (the save slot).
 - **Guided moment** — the game briefly takes the camera (letterbox, turn to a target, hold for the lines, hold Space to skip): `game.guided()`; with a `camera` it cuts to its own moving shot instead, never showing the player (`crane()`), `src/game/guided.ts`. **Restraint** — an owner holding back the player's `move` / `look` / `act` (`game.restraint`).
 - **SPARK** — maintenance-unit companion. **HALCYON** — rogue cryostasis-management AI (renamed from LULLABY). **Core array** — HALCYON's orbiting vital-sign panels over the atrium's well, her face; it can turn to look at you (`src/levels/wake-cycle/corearray.ts`).
@@ -30,7 +30,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 ## Rules
 - Levels live in `src/levels/<id>/`: `build.ts` (geometry), `script.ts` (story beats), `index.ts` (`LevelDef`); order in `src/levels/index.ts`. Keep `src/game/` level-agnostic.
 - Each level runs in a fresh `Game` (own scene + physics world), disposed on exit. Delays use `game.after()`, never `setTimeout`.
-- Dev: `?dev` unlocks blockouts, `?level=<id>` starts there, `__cryo.load(id)` / `__cryo.gpu()` in the console.
+- Dev: `?dev` unlocks blockouts, `?level=<id>` starts there without writing the campaign save, `__cryo.load(id)` / `__cryo.gpu()` in the console.
 - All tunable numbers live in `src/tuning.ts`.
 - Coplanar surfaces (z-fighting) are resolved at build: `LevelBuilder.build` runs `game/coplanar.ts` (details stand 4 mm proud, adjoining structure yields; shell walls/floors/ceilings are tagged structure). `tests/zfight.test.ts` gates every level.
 - Solid meshes cast and receive shadows from pooled lights by default (`src/render/lampshadows.ts`). Walls block light, so each enclosed space needs its own fixture. `b.geo(..., { castShadow: false })` marks static detail that only receives shadows. `userData.noShadow` leaves a live mesh out and `userData.ownShadows` lets a subtree set its own flags.

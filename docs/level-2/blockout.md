@@ -15,7 +15,7 @@
 - **Dialogue is recorded,** with the `voice-dialogue` skill, word for word from [script.md](script.md), with its triggers and silences. Each unit records the lines for its own room.
 - **The way out:** the supply pipe already enters the drum's wall beside the garden door. Inside, it runs on to join the main.
 - **Heat squads stay off** in the new rooms.
-- **The end:** the level report, then the Foundry as it stands. The level stays a blockout at `?level=hydroponics`, outside the campaign.
+- **The end:** the level report, then the Foundry as it stands. The level is Level 2 of the campaign, marked as a blockout in the menus.
 
 Where the docs leave a detail open (door openings, cover, the breakable ice, walkways, terraces, pickups, enemy counts), choose what plays best and note it under *Handoff*.
 
@@ -135,7 +135,7 @@ Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf �
 - **Start there:** `__cryo.emit('riser')` stands at the side hatch, `'tank'` at the foot of the tank with the fight to come, and `'tank-won'` there with it over. `scripts/playtests/ending.js` plays the dock to the report, then dies and restarts at every stage.
 - **Timing in the replay, which aims like a person:** the climb takes 7 s, the fight 12 to 25 s. A player who runs straight for the hatch gets there 7 s after the fight and cranks for about 23 s while the plan plays. One who arrives after the plan cranks for 5 s.
 - **Budget.** The fight peaks at 255 draw calls and 108,000 triangles. The garden climb stays under 115 draw calls.
-- **The end.** The report continues to the Foundry (`continuesTo` in the level's definition). A run started with `?level=` never writes the campaign save.
+- **The end.** The report continues to the Foundry (the next level in `src/levels/index.ts`). A run started with `?level=` never writes the campaign save.
 
 ### Unit 8
 

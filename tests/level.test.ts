@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { Physics, Q_WORLD, RAPIER } from '../src/game/physics';
 import { Wasp } from '../src/game/enemies';
@@ -6,6 +6,10 @@ import { LevelBuilder, type LevelData, type V3 } from '../src/game/level';
 import { LEVELS } from '../src/levels';
 import { SPIRE } from '../src/levels/wake-cycle/build';
 import { createCraneCabBody } from '../src/levels/wake-cycle/coldstorage';
+import { makeSpireCar } from '../src/levels/shared/spire-shaft';
+import { STRANDED_Y } from '../src/levels/hydroponics/layout';
+import { LAST_CLIMB } from '../src/levels/hydroponics/riser-layout';
+import type { Game } from '../src/game/game';
 
 const v = (a: V3) => new THREE.Vector3(...a);
 const inBox = (p: THREE.Vector3, min: V3, max: V3) => p.x >= min[0] && p.x <= max[0] && p.y >= min[1] - 0.5 && p.y <= max[1] && p.z >= min[2] && p.z <= max[2];
@@ -20,6 +24,15 @@ async function build(id: string) {
   const mats = new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>;
   expect(b.build(mats).children.length).toBeGreaterThan(5);
   if (id === 'wake-cycle') createCraneCabBody(physics);
+  // Hydroponics starts inside the stranded lift car, which its script builds
+  if (id === 'hydroponics') {
+    const method = () => {};
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    makeSpireCar({
+      physics, mats, scene: new THREE.Scene(), addLamp: (d: { pos: V3 }) => ({ def: d, pos: v(d.pos) }),
+    } as unknown as Game, STRANDED_Y, false);
+    vi.unstubAllGlobals();
+  }
   physics.world.step(); // flush collider broad-phase
   return { physics, level: b.data };
 }
@@ -39,9 +52,13 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
   const floorBelow = (p: THREE.Vector3, max = 3) => { const h = physics.ray(p, new THREE.Vector3(0, -1, 0), max, Q_WORLD); return h ? h.dist : Infinity; };
   const insideSolid = (p: THREE.Vector3) => { let hit = false; physics.world.intersectionsWithPoint(p, () => { hit = true; return false; }, undefined, Q_WORLD); return hit; };
 
-  it('has zones, and each checkpoint lies inside its own zone', () => {
+  it('has zones, and each checkpoint lies inside its own zone, or at its door in a room it sees', () => {
     expect(level.zones.length).toBeGreaterThan(0);
-    for (const z of level.zones) expect(inBox(v(z.checkpoint), z.min, z.max), `checkpoint of ${z.id}`).toBe(true);
+    for (const z of level.zones) {
+      const seen = (z.sees ?? []).filter((s) => s.includes('@')).map((s) => s.split('@')[0]);
+      const homes = level.zones.filter((o) => o === z || seen.includes(o.id));
+      expect(homes.some((o) => inBox(v(z.checkpoint), o.min, o.max)), `checkpoint of ${z.id}`).toBe(true);
+    }
   });
   it('every checkpoint and the start stand on a floor in open space', () => {
     for (const p of [...level.zones.map((z) => z.checkpoint), level.start]) {
@@ -86,7 +103,8 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
     for (const d of level.doors) if (d.openOn) expect(ids.has(d.openOn), `open ${d.id} on ${d.openOn}`).toBe(true);
   });
-  it('has an exit', () => expect(level.triggers.some((t) => t.id === 'exit')).toBe(true));
+  // Hydroponics ends by script at the top of the last climb; the others end at an exit trigger
+  it('has an exit', () => expect(level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
   it('sound emitters that follow a lamp point at a real lamp', () => {
     for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
   });

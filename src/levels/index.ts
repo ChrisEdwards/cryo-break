@@ -1,10 +1,12 @@
 // The campaign, in order. To add a level: make a folder with build.ts (geometry), script.ts (story beats) and
-// index.ts (its LevelDef), then list it here. Mark it 'blockout' until it's ready to ship.
+// index.ts (its LevelDef), then list it here. Mark it 'blockout' until the campaign can be played through it, and
+// `rough` while it plays through but its art is still blockout.
 import type { LevelDef } from './types';
 import { wakeCycle } from './wake-cycle';
+import { hydroponics } from './hydroponics';
 import { foundry } from './foundry';
 
-export const LEVELS: LevelDef[] = [wakeCycle, foundry];
+export const LEVELS: LevelDef[] = [wakeCycle, hydroponics, foundry];
 
 export function levelById(id: string): LevelDef | undefined { return LEVELS.find((l) => l.id === id); }
 

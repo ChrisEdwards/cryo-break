@@ -1641,7 +1641,7 @@ export const SFX: Record<SfxName, SfxDef> = {
       debris(v, 0.28, 8, 0.5, 0.09, 0.5);
     },
   },
-  // ---------------- Level 2: the Foundry
+  // ---------------- Level 3: the Foundry
   nova_fire: {
     slap: 1, gain: 1.05, minGap: 0.2,
     run: (v) => {

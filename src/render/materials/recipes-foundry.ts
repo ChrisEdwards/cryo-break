@@ -1,4 +1,4 @@
-// Foundry surfaces (Level 2): refractory firebrick, sand-cast iron, heat-tinted steel, graphite, slag, scorched
+// Foundry surfaces (Level 3): refractory firebrick, sand-cast iron, heat-tinted steel, graphite, slag, scorched
 // concrete with lane paint, checker plate, oxidised copper busbars, conveyor belting, forged chain, crane yellow and
 // HALCYON's white-and-blue robot paint. Several variants of each, so neighbouring surfaces never repeat.
 // Pure CPU code like recipes.ts. Convention: 1 texture = 2 m x 2 m; rows grow with v (up a wall).

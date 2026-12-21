@@ -1,4 +1,4 @@
-// Level 2 (the Foundry): the checks its set pieces need on top of the generic level integrity tests.
+// Level 3 (the Foundry): the checks its set pieces need on top of the generic level integrity tests.
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { Physics, Q_WORLD } from '../src/game/physics';
@@ -47,7 +47,7 @@ describe('the Foundry Titan', () => {
   it('after the strike every hit lands', () => expect(titanArmour(300, 2400, 500, true)).toBe(500));
 });
 
-describe('Level 2 (foundry): the set pieces', () => {
+describe('Level 3 (foundry): the set pieces', () => {
   let physics: Physics, level: LevelData;
   beforeAll(async () => {
     physics = new Physics(); await physics.init();
