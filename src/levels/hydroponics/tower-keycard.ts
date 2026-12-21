@@ -27,8 +27,9 @@ const CARD = new Vector3(...HALL_CARD_POS);
 /** Over the pit, where both stair tops can see him and his light reaches in under the ramp. */
 const CARD_WATCH = new Vector3(95.5, TENDING_DECK - 3, -106);
 const pipeAt = (up: number) => new Vector3(PIPE_X, TENDING_DECK + up, PIPE_Z - 0.95);
-const pipeSpark = (up: number) => new Vector3(PIPE_X - 1.7, TENDING_DECK + up, PIPE_Z - 2.6);
-/** The two shots. First up the pipe with SPARK, then down off the bridge into the pit. */
+/** the work light that climbs the pipe as SPARK says where it goes (he narrates from off camera) */
+const pipeLight = (up: number) => new Vector3(PIPE_X - 1.7, TENDING_DECK + up, PIPE_Z - 2.6);
+/** The two shots. First up the pipe, its light climbing it, then down off the bridge into the pit. */
 const PIPE_SHOT: [Shot, Shot] = [
   { eye: new Vector3(112.6, TENDING_DECK + 0.6, -95.5), at: pipeAt(1.6) },
   { eye: new Vector3(114.2, TENDING_DECK + 7.5, -103.5), at: pipeAt(5.6) },
@@ -84,9 +85,9 @@ export function towerKeycard(g: Game, field: ReturnType<typeof towerRobots>) {
       onStart: () => stage('pipe'),
       onEnd: (reason) => {
         scene = undefined;
-        if (reason === 'died' || reason === 'cancelled') { show = undefined; return; }
+        if (reason === 'died' || reason === 'cancelled') { show = undefined; besidePlayer(); return; }
         // He keeps his light on the card until somebody has it.
-        if (hasCard()) show = undefined;
+        if (hasCard()) { show = undefined; besidePlayer(); }
         else if (show !== 'card') stage('card');
         briefedAt = g.time.now;
         g.emit(PIPE_BRIEFED);
@@ -94,11 +95,24 @@ export function towerKeycard(g: Game, field: ReturnType<typeof towerRobots>) {
     });
   }
 
-  /** SPARK takes his place at once: the cut to the shot hides it. */
+  /** SPARK takes his place at once: the cut to the shot hides it. For the pipe that place is behind the camera. */
   function stage(next: 'pipe' | 'card') {
     show = next;
     shownAt = g.time.now;
-    g.spark.position.copy(next === 'card' ? CARD_WATCH : pipeSpark(0)).y += next === 'card' ? 1.5 : 0;
+    if (next === 'card') g.spark.position.copy(CARD_WATCH).y += 1.5;
+    else { offCamera(g.spark.position); pipeLamp.pos.copy(pipeLight(0)); }
+  }
+  /** just behind the pipe shot's lens, wherever the crane has it: he talks over the shot and is never in it */
+  function offCamera(out: Vector3) {
+    const { eye, at } = crane(...PIPE_SHOT, g.time.now - shownAt, K.pipeCrane);
+    const back = new Vector3(eye.x - at.x, eye.y - at.y, eye.z - at.z).normalize();
+    out.set(eye.x, eye.y + 0.25, eye.z).addScaledVector(back, 1.4);
+    return out;
+  }
+  /** the cut back to the player hides him returning to his usual place at their shoulder */
+  function besidePlayer() {
+    const p = g.player, eye = p.eye();
+    g.spark.position.set(eye.x + Math.cos(p.yaw) * 1.25 - Math.sin(p.yaw) * 1.5, eye.y + 0.55, eye.z - Math.sin(p.yaw) * 1.25 - Math.cos(p.yaw) * 1.5);
   }
 
   /** A crawler that stops where the player can't see it goes back to its post, so it can't hold the doors shut. */
@@ -152,12 +166,16 @@ export function towerKeycard(g: Game, field: ReturnType<typeof towerRobots>) {
     },
     placeSpark(dt: number) {
       if (!show) return false;
-      // Up the pipe from the deck, as he says where it goes.
+      // The light runs up the pipe from the deck as he says where it goes.
       const up = 9 * craneCurve(g.time.now - shownAt, K.sparkClimb);
-      const post = show === 'card' ? CARD_WATCH : pipeSpark(up);
-      g.spark.position.lerp(post, 1 - Math.exp(-dt * 4));
-      g.spark.lookAt(show === 'card' ? CARD : pipeAt(up));
-      pipeLamp.pos.copy(g.spark.position);
+      if (show === 'pipe') {
+        pipeLamp.pos.lerp(pipeLight(up), 1 - Math.exp(-dt * 4));
+        offCamera(g.spark.position);
+        g.spark.lookAt(pipeAt(up));
+        return true;
+      }
+      g.spark.position.lerp(CARD_WATCH, 1 - Math.exp(-dt * 4));
+      g.spark.lookAt(CARD);
       return true;
     },
     /** The dev shortcut into the return: as if all of this had been played. */

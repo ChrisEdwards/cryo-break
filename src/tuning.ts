@@ -213,7 +213,7 @@ export const T = {
   // The fight after both valves (tower-return.ts). Distances are metres from the nearest deck door.
   towerKeycard: {
     settle: 1.4, // quiet after the last robot before SPARK speaks up
-    pipeCrane: 6.5, pitCrane: 1.8, sparkClimb: 4.5, // how slowly each shot moves, and SPARK up the pipe
+    pipeCrane: 6.5, pitCrane: 1.8, sparkClimb: 4.5, // how slowly each shot moves, and the work light up the pipe
     markerAfter: 45, // seconds of looking before the card gets a marker
     ambushAfter: 0.9, ambushers: 4, ambushGap: 9,
     idleLimit: 6, // a crawler stuck out of sight this long goes back to its post
