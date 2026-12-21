@@ -1,8 +1,7 @@
 ---
 name: aaa-implement
-description: Implement what the user describes at AAA game-development quality. Use only when the user types /aaa-implement followed by what to build.
+description: Implement what the user describes at AAA game-development quality. Use when the user types /aaa-implement, or when a request or work item (such as a TODO entry) asks for the aaa-implement skill.
 argument-hint: <what to implement>
-disable-model-invocation: true
 ---
 
 Implement the following: $ARGUMENTS
