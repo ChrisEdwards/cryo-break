@@ -1,5 +1,15 @@
 // Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
 export const T = {
+  motion: {
+    biped: {
+      advance: 0.57, sideAdvance: 0.23, maxSwing: 0.32, lift: 0.175, shift: 0.052, rest: 0.105,
+      crouch: 0.145, slamDrop: 0.214, chargeLean: 0.29, swing: 0.43, recoil: 0.15,
+    },
+    wasp: { thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17 },
+    strider: { reach: 1.4, lift: 0.4, transfer: 0.125, kick: 0.19, step: 0.205 },
+    crawler: { lift: 0.145, stride: 0.93, lean: 0.09, settle: 19 },
+    hauler: { pitch: 0.065, roll: 0.045, suspension: 10, sensor: 12 },
+  },
   titan: {
     charge: {
       wind: 0.95, duration: 1.8, distance: 19.8, launch: 0.18, brake: 0.32,

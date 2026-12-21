@@ -29,7 +29,7 @@ export class Torch extends Bulwark {
     this.blade = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.05, 1, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5), this.bladeMat);
     for (const m of [this.cone, this.blade]) { m.userData.noDebris = true; m.visible = false; this.rig.nozzle.add(m); }
   }
-  onFreeze() { super.onFreeze(); this.douse(); this.tmode = 'walk'; this.torso.rotation.y = 0; }
+  onFreeze() { super.onFreeze(); this.douse(); this.tmode = 'walk'; }
   private douse() { this.cone.visible = this.blade.visible = false; this.coneMat.opacity = this.bladeMat.opacity = 0; }
 
   think(dt: number) {
@@ -39,8 +39,8 @@ export class Torch extends Bulwark {
     this.ventTick(dt);
     if (this.dead) return; // its tanks just blew it apart: its physics body is gone
     const down = new THREE.Vector3(0, -9 * dt, 0);
-    if (!this.alerted) { this.animLegs(dt, 0); this.move(down); return; }
-    if (this.stagger > 0) { this.animLegs(dt, 0); this.move(down); this.torso.rotation.z = Math.sin(this.tt * 30) * 0.04; return; }
+    if (!this.alerted) { this.move(down); this.animLegs(dt); return; }
+    if (this.stagger > 0) { this.move(down); this.animLegs(dt); this.torso.rotation.z = Math.sin(this.tt * 30) * 0.04; return; }
     switch (this.tmode) {
       case 'walk': {
         this.faceToward(pl.pos, 2.4, dt);
@@ -48,7 +48,7 @@ export class Torch extends Bulwark {
         const d = down.clone();
         if (dist > want) d.addScaledVector(this.forward(), sp * dt);
         else d.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x).normalize(), Math.sin(this.tt * 0.7 + this.id) * 1.2 * dt);
-        this.move(d); this.animLegs(dt, dist > want ? sp : 0.8);
+        this.move(d); this.animLegs(dt);
         if (this.cooldown <= 0 && this.canSee()) {
           if (!this.armOff && dist < REACH + 0.3 && this.wantToken()) { this.tmode = 'ignite'; this.tt = 0; this.cone.visible = true; audio.play('torch_ignite', { pos: this.chest }); audio.play('arc_crackle', { pos: this.chest, volume: 0.5 }); }
           else if (this.armOff && dist < 2.4 && this.wantToken()) { this.tmode = 'shove'; this.tt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.4 }); }
@@ -58,7 +58,7 @@ export class Torch extends Bulwark {
       case 'ignite': {
         // telegraph: it plants, swings the torch out to its right, and the flame lights blue, then flashes white
         this.faceToward(pl.pos, 3, dt);
-        this.animLegs(dt, 0); this.move(down);
+        this.move(down); this.animLegs(dt);
         const k = Math.min(1, this.tt / 0.6);
         this.sweepDir = this.sweepDir || 1;
         this.torso.rotation.y = THREE.MathUtils.lerp(0, -1.15 * this.sweepDir, k * k);
@@ -74,7 +74,7 @@ export class Torch extends Bulwark {
       }
       case 'sweep': {
         // the cut: 0.75 s from its right to its left, a blade of plasma reaching 6 m (shorter where it meets a wall)
-        this.move(down); this.animLegs(dt, 0);
+        this.move(down); this.animLegs(dt);
         const k = Math.min(1, this.tt / 0.75), e = k * k * (3 - 2 * k);
         this.torso.rotation.y = THREE.MathUtils.lerp(-1.15, 1.15, e) * this.sweepDir;
         this.torso.updateMatrixWorld(true);
@@ -96,9 +96,15 @@ export class Torch extends Bulwark {
         if (this.tt >= 0.75) { this.tmode = 'cool'; this.tt = 0; this.douse(); this.releaseToken(); this.cooldown = rnd(1.6, 2.6); this.sweepDir = -this.sweepDir; }
         break;
       }
-      case 'cool': this.animLegs(dt, 0); this.move(down); this.torso.rotation.y *= Math.max(0, 1 - dt * 4); if (this.tt > 0.9) this.tmode = 'walk'; break;
+      case 'cool': {
+        const yaw = this.torso.rotation.y;
+        this.move(down); this.animLegs(dt);
+        this.torso.rotation.y = yaw * Math.exp(-dt * 5);
+        if (this.tt > 0.9) this.tmode = 'walk';
+        break;
+      }
       case 'shove': {
-        this.faceToward(pl.pos, 5, dt); this.animLegs(dt, 0); this.move(down);
+        this.faceToward(pl.pos, 5, dt); this.move(down); this.animLegs(dt);
         this.torso.rotation.x = -Math.min(1, this.tt / 0.5) * 0.25;
         if (this.tt > 0.5) {
           this.torso.rotation.x = 0; audio.play('bulwark_slam', { pos: this.chest, pitch: 1.3 });

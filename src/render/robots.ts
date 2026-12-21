@@ -76,9 +76,10 @@ export function buildWasp(root: THREE.Object3D, m: RobotMats) {
 }
 
 // ------------------------------------------------------------------ BULWARK-TYPE BIPEDS (Bulwark, Prime, Torch)
-export interface BipedRig { legs: THREE.Group[]; joints: { knee: THREE.Group; ankle: THREE.Group }[]; torso: THREE.Group; cell: THREE.Mesh }
+export interface BipedArm { shoulder: THREE.Group; elbow: THREE.Group }
+export interface BipedRig { arms: BipedArm[]; legs: THREE.Group[]; joints: { knee: THREE.Group; ankle: THREE.Group }[]; torso: THREE.Group; cell: THREE.Mesh }
 /** two jointed legs and an upper body (returns its glowing weak point) on a torso pivot at the hips */
-export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats) => THREE.Mesh, hip = 0.32): BipedRig {
+export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats, arms: BipedArm[]) => THREE.Mesh, hip = 0.32): BipedRig {
   const legs: THREE.Group[] = [], joints: BipedRig['joints'] = [];
   for (const side of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(side * hip, 1.0, 0);
@@ -86,7 +87,8 @@ export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper:
     root.add(leg); legs.push(leg);
   }
   const torso = new THREE.Group(); torso.position.y = 1.0; root.add(torso);
-  return { legs, joints, torso, cell: upper(torso, m) };
+  const arms: BipedArm[] = [];
+  return { legs, joints, torso, arms, cell: upper(torso, m, arms) };
 }
 
 /**
@@ -123,7 +125,7 @@ export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats,
 }
 
 /** the Bulwark's upper body; returns its rear power cell (the glowing weak point) */
-export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: BulwarkArt) {
+export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: BulwarkArt, arms: BipedArm[]) {
   const k = new Kit();
   // pelvis + waist
   k.add(m.dark, at(P(taper(0.72, 0.22, 0.42, 0.82, 0.46, 0.03), A.pelvis()), 0, 0.05, 0));
@@ -156,14 +158,21 @@ export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: Bulwar
     const arm = new Kit();
     arm.add(m.steel, at(P(sphere(0.13, 12, 10), A.shoulder()), s * 0.6, 0.76, 0), at(P(cyl(0.08, 0.2, 12), A.elbow()), s * 0.66, 0.38, 0, 0, 0, Math.PI / 2));
     arm.add(m.dark, at(P(taper(0.18, 0.34, 0.22, 0.16, 0.2), A.upperArm()), s * 0.66, 0.58, 0));
+    // Keep the authored bind pose. The pauldron stays bolted to the shell.
+    const shoulder = new THREE.Group(), elbow = new THREE.Group();
+    shoulder.position.set(s * 0.6, 0.76, 0);
+    elbow.position.set(s * 0.06, -0.38, 0);
+    torso.add(shoulder); shoulder.add(elbow);
+    arms.push({ shoulder, elbow });
+    for (const mesh of arm.into(shoulder)) mesh.position.sub(shoulder.position);
+    const gauntlet = new Kit();
     // gauntlet
-    arm.add(m.armor, at(P(taper(0.26, 0.42, 0.32, 0.32, 0.36, 0.035), A.gauntlet(s)), s * 0.68, 0.12, -0.04, -0.08));
-    arm.into(torso);
+    gauntlet.add(m.armor, at(P(taper(0.26, 0.42, 0.32, 0.32, 0.36, 0.035), A.gauntlet(s)), s * 0.68, 0.12, -0.04, -0.08));
     const fist = new Kit();
     fist.add(m.dark, at(P(cbox(0.27, 0.16, 0.3, 0.03), A.fist()), s * 0.68, -0.14, -0.08));
     for (let i = 0; i < 3; i++) fist.add(m.steel, at(P(cbox(0.07, 0.09, 0.09, 0.015), A.knuckle()), s * 0.68 + (i - 1) * 0.085, -0.23, -0.17));
     fist.add(m.steel, at(P(cbox(0.07, 0.07, 0.1, 0.015), A.thumb()), s * 0.68 - s * 0.15, -0.16, -0.16));
-    fist.into(torso);
+    for (const mesh of [...gauntlet.into(elbow), ...fist.into(elbow)]) mesh.position.sub(shoulder.position).sub(elbow.position);
   }
   // visor + status lights
   const visor = new THREE.Mesh(cbox(0.32, 0.055, 0.04, 0.01), m.eye); visor.position.set(0, 1.06, -0.3); torso.add(visor);

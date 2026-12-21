@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY, Q_WORLD } from './physics';
+import { BipedMotion, type BipedAction } from './biped-motion';
 import { T } from '../tuning';
 import type { Game } from './game';
 import { audio } from '../audio';
@@ -463,9 +464,9 @@ export class Bulwark extends Enemy {
   type: EnemyType = 'bulwark'; radius = 0.6; halfH = 0.5; centerY = 1.1;
   legs: THREE.Group[] = []; torso: THREE.Group; shield: THREE.Mesh; shieldUp = true; shieldDown = 0;
   shieldState = new ShieldState(T.bulwark.shieldHp); shieldFx: ShieldFx; frontShield = true;
-  mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3(); walkPhase = 0;
+  mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3();
   scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
-  joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; gaitAmp = 0; drop = 0; idleT = rnd(0, 6);
+  joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; private motor: BipedMotion;
   /** the legs, torso pivot and weak point, as built */
   biped: BipedRig;
   /** skin: which Bulwark-type robot this is (its body and its unique skin: the B-7 by default, Prime, the Torch) */
@@ -474,6 +475,7 @@ export class Bulwark extends Enemy {
     super(g, hp, skin.materials().paint, skin.materials().frame);
     this.scale = scale;
     this.biped = skin.build(this.root, this.rm);
+    this.motor = new BipedMotion(this.biped, scale);
     this.legs = this.biped.legs; this.joints = this.biped.joints; this.torso = this.biped.torso; this.cell = this.biped.cell;
     this.shield = new THREE.Mesh(shieldGeometry(), new THREE.MeshBasicMaterial());
     this.shieldFx = new ShieldFx(g, this.shield);
@@ -481,9 +483,9 @@ export class Bulwark extends Enemy {
     this.root.scale.setScalar(scale);
     this.radius *= scale; this.halfH *= scale; this.centerY *= scale;
   }
-  onFreeze() { this.mode = 'walk'; this.shield.visible = false; }
-  idle(dt: number) { this.animLegs(dt, 0); }
-  stride(dt: number, speed: number) { this.animLegs(dt, speed); }
+  onFreeze() { this.motor.reset(); this.mode = 'walk'; this.shield.visible = false; }
+  idle(dt: number) { this.animLegs(dt); }
+  stride(dt: number) { this.animLegs(dt); }
   think(dt: number) {
     const pl = this.g.player.pos;
     const toP = new THREE.Vector3(pl.x - this.pos.x, 0, pl.z - this.pos.z);
@@ -496,7 +498,9 @@ export class Bulwark extends Enemy {
     let delta = new THREE.Vector3(0, -9 * dt, 0);
     // melee reach grows with the frame, but not without limit: a Prime's fists swing wide, its stomp stays dodgeable
     const s = this.scale, reach = Math.min(s, 2);
-    if (!this.alerted) { this.animLegs(dt, 0); this.move(delta); return; }
+    if (!this.alerted) { this.move(delta); this.animLegs(dt); return; }
+    const action = this.mode;
+    const progress = this.mt / (action === 'windup' ? this.windup : action === 'slam' ? 0.5 : 1);
     switch (this.mode) {
       case 'walk': {
         const sp = 3.6 * (this.stagger > 0 ? 0.2 : 1);
@@ -504,7 +508,6 @@ export class Bulwark extends Enemy {
         this.faceToward(this.pos.clone().add(way), 2.6, dt);
         this.stagger -= dt;
         if (dist > 2.2) delta.addScaledVector(this.forward(), sp * dt);
-        this.animLegs(dt, sp);
         this.cooldown -= dt;
         if (this.cooldown <= 0 && dist < 2.6 * reach) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
         else if (this.cooldown <= 0 && dist < 11 * s && dist > 3.5 && this.canSee() && this.wantToken()) {
@@ -514,9 +517,6 @@ export class Bulwark extends Enemy {
       }
       case 'windup': {
         this.faceToward(pl, 5, dt);
-        // two heavy stomps + visor flashes red
-        const k = this.mt / this.windup;
-        this.torso.position.y = 1.0 - Math.abs(Math.sin(k * Math.PI * 2)) * 0.12;
         this.eyeMat.emissive.copy(Math.sin(this.mt * 40) > 0 ? ALARM : ENGAGED);
         if (this.mt >= this.windup) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); audio.play('bulwark_stomp', { pos: this.chest }); this.g.fx.addTrauma(0.08 * s); }
         break;
@@ -524,7 +524,6 @@ export class Bulwark extends Enemy {
       case 'charge': {
         const step = this.chargeDir.clone().multiplyScalar(this.chargeSpeed * dt);
         delta.add(step);
-        this.animLegs(dt, 14);
         const before = this.pos.clone();
         const r = this.move(delta);
         delta = new THREE.Vector3();
@@ -547,18 +546,15 @@ export class Bulwark extends Enemy {
         break;
       }
       case 'stunned': {
-        this.torso.rotation.z = Math.sin(this.mt * 30) * 0.05 * (1 - this.mt / 2);
         this.eyeMat.emissive.setScalar(Math.random() < 0.3 ? 0 : 0.6);
         if (Math.random() < dt * 12) this.g.fx.sparkBurst(this.chest.add(new THREE.Vector3(rnd(-0.5, 0.5), rnd(0, 0.8), rnd(-0.3, 0.3))), { x: 0, y: 1, z: 0 } as THREE.Vector3, 6, 0x9fd8ff, 5);
         if (this.mt > 2.0) { this.mode = 'walk'; this.torso.rotation.z = 0; this.cooldown = rnd(1, 2); }
         break;
       }
-      case 'recover': if (this.mt > 0.8) this.mode = 'walk'; this.animLegs(dt, 1); break;
+      case 'recover': if (this.mt > 0.8) this.mode = 'walk'; break;
       case 'slam': {
         this.faceToward(pl, 4, dt);
-        this.torso.position.y = 1.0 + Math.min(1, this.mt / 0.5) * 0.15;
         if (this.mt > 0.5) {
-          this.torso.position.y = 1.0;
           audio.play('bulwark_slam', { pos: this.pos }); this.g.fx.addTrauma(0.15);
           this.g.fx.sparkBurst(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)).addScaledVector(this.forward(), 1), { x: 0, y: 1, z: 0 } as THREE.Vector3, 30, 0x9fd8ff, 8);
           this.g.fx.flash(this.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 0x9fd8ff, 40, 6, 0.15);
@@ -569,57 +565,17 @@ export class Bulwark extends Enemy {
       }
     }
     if (delta.lengthSq() > 0) this.move(delta);
+    this.animLegs(dt, action, progress);
   }
-  /**
-   * Gait. Each leg's phase φ: hip swings forward while cos φ > 0 (swing) with the knee bent to clear the floor, and
-   * pushes back with a near-straight knee while cos φ < 0 (stance). The ankle counter-rotates so the sole stays flat,
-   * and the whole body drops by however much the planted leg's angle shortens it, so the stance foot never floats.
-   * The stride rate is tied to ground speed, so feet don't skate. Weight shifts over the planted foot, the torso
-   * twists against the stride and leans into it, and starts/stops ease in.
-   */
-  animLegs(dt: number, speed: number) {
-    const L = 1.0 * this.scale, DUTY = 0.6;
-    const ampT = speed < 0.3 ? 0 : Math.min(0.55, 0.28 + speed * 0.035);
-    this.gaitAmp += (ampT - this.gaitAmp) * Math.min(1, dt * 6);
-    const A = this.gaitAmp;
-    const prev = this.walkPhase;
-    // cycles per second so the planted foot sweeps back exactly as fast as the body moves forward
-    if (A > 0.02) this.walkPhase += dt * Math.min(3.2, (speed * DUTY) / (2 * Math.sin(A) * L));
-    let stanceDrop = 0;
-    const frac = (x: number) => x - Math.floor(x);
-    this.legs.forEach((leg, i) => {
-      const u = frac(this.walkPhase + i * 0.5), up = frac(prev + i * 0.5);
-      let th: number, kneeB: number, toe = 0;
-      if (u < DUTY) { // stance: straight-ish leg sweeping back at constant ground speed (linear in the foot's position)
-        const k = u / DUTY; th = Math.asin(Math.sin(A) * (1 - 2 * k)); kneeB = 0.12 * A * Math.sin(Math.PI * k); toe = k > 0.75 ? (k - 0.75) * 4 * A * 0.6 : 0;
-        stanceDrop = Math.max(stanceDrop, 1 - Math.cos(th));
-      } else { // swing: lift the knee, carry the foot forward, reach for the next step
-        const k = (u - DUTY) / (1 - DUTY), e = k * k * (3 - 2 * k);
-        th = -A + 2 * A * e; kneeB = (1.5 * A + 0.25) * Math.sin(Math.PI * k);
-      }
-      // the robot's local front is -z: +x rotation swings a foot forward, the knee folds the other way
-      leg.rotation.x = th;
-      const j = this.joints[i]!;
-      j.knee.rotation.x = -kneeB;
-      j.ankle.rotation.x = -th + kneeB - toe;
-      // footfall: the cycle wrapped back to the start of stance
-      if (A > 0.15 && u < up) {
-        audio.play('bulwark_stomp', { pos: this.pos, volume: 0.35 * this.scale });
-        const fp = new THREE.Vector3(i ? 0.32 : -0.32, 0, -0.3).multiplyScalar(this.scale).applyQuaternion(this.root.quaternion).add(this.pos);
-        for (let k = 0; k < 5; k++) this.g.fx.smoke.spawn(fp.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.05, rnd(-0.2, 0.2))), new THREE.Vector3(rnd(-0.8, 0.8), rnd(0.1, 0.4), rnd(-0.8, 0.8)), new THREE.Color(0.35, 0.36, 0.38), 0.25 * this.scale, rnd(0.5, 0.9), 0, 1.5, 1, 0.22);
-        if (this.scale > 1.2) this.g.fx.addTrauma(0.05);
-      }
-    });
-    if (A <= 0.02) for (let i = 0; i < 2; i++) { const leg = this.legs[i]!, j = this.joints[i]!; leg.rotation.x *= 0.9; j.knee.rotation.x *= 0.9; j.ankle.rotation.x *= 0.9; }
-    this.drop += (stanceDrop - this.drop) * Math.min(1, dt * 20);
-    this.idleT += dt;
-    const idle = A < 0.05 ? Math.sin(this.idleT * 1.8) * 0.012 : 0; // hydraulics breathing while it stands
-    const sway = Math.sin(this.walkPhase * Math.PI * 2);
-    for (const leg of this.legs) leg.position.y = 1.0 - this.drop;
-    this.torso.position.y = 1.0 - this.drop + idle;
-    this.torso.rotation.z = sway * A * 0.09;          // weight over the planted foot
-    this.torso.rotation.y = -sway * A * 0.12;         // counter-twist against the stride
-    this.torso.rotation.x = -Math.min(0.14, speed * 0.012) * Math.min(1, A * 3); // lean into the walk
+  onWarp() { this.motor.reset(); }
+  private landing = (fp: THREE.Vector3) => {
+    audio.play('bulwark_stomp', { pos: fp, volume: 0.35 * this.scale });
+    for (let k = 0; k < 5; k++) this.g.fx.smoke.spawn(fp.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.05, rnd(-0.2, 0.2))), new THREE.Vector3(rnd(-0.8, 0.8), rnd(0.1, 0.4), rnd(-0.8, 0.8)), new THREE.Color(0.35, 0.36, 0.38), 0.25 * this.scale, rnd(0.5, 0.9), 0, 1.5, 1, 0.22);
+    if (this.scale > 1.2) this.g.fx.addTrauma(0.05);
+  };
+  animLegs(dt: number, action: BipedAction = 'walk', progress = 0) {
+    this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+    this.motor.pose(dt, this.pos, this.yaw, action, progress, this.hitFlash, this.landing);
   }
   private hitShield(d: DamageInfo, amount: number) {
     const r = this.shieldState.hit(amount);
@@ -860,11 +816,11 @@ export class Prime extends Bulwark {
     if (this.mode === 'walk' && this.alerted && this.cooldown < -0.5 && this.slamWind < 0 && Math.random() < dt * 0.8) { this.slamWind = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 0.7 }); }
     if (this.slamWind >= 0) {
       this.slamWind += dt;
-      this.torso.position.y = 1.0 + Math.min(1, this.slamWind / 0.8) * 0.25;
       this.eyeMat.emissive.copy(Math.sin(this.slamWind * 30) > 0 ? ALARM : ENGAGED);
       this.move(new THREE.Vector3(0, -9 * dt, 0));
+      this.animLegs(dt, 'slam', this.slamWind / 0.8);
       if (this.slamWind > 0.8) {
-        this.slamWind = -1; this.cooldown = 1.5; this.torso.position.y = 1.0;
+        this.slamWind = -1; this.cooldown = 1.5;
         audio.play('boss_slam', { pos: this.pos }); this.g.fx.addTrauma(0.6);
         this.g.fx.explosion(this.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 0xff9a40, 3);
         this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff6030, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
