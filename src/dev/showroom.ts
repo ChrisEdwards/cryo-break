@@ -1,11 +1,11 @@
 // DEV SHOWROOM (npm run dev, open /showroom.html): a hero model on a turntable in studio light, to judge its skin up
-// close. Not part of the game build. Keys: 1-5 light rigs, W walk in place, F frost, A show the skin atlas, R reset.
+// close. Not part of the game build. Keys: 1-5 light rigs, W advance, D sidestep, C charge, S slow motion, F frost, A show the skin atlas, R reset.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createEnvironment, frostify } from '../render/materials';
 import { buildTitan, titanSkin } from '../render/titan';
 import { T } from '../tuning';
-import { TitanMotor } from '../game/titan';
+import { TitanMotor, chargeDistance } from '../game/titan';
 import { ROBOT_SKINS, type SkinnedRobot } from '../render/robot-skins';
 import { PRIME_SCALE } from '../render/robots';
 
@@ -65,16 +65,19 @@ function setRig(i: number) {
   stats(r.name);
 }
 const statsEl = document.getElementById('stats')!;
-function stats(rigName: string) { statsEl.textContent = `light: ${rigName} · ${walking ? lateral ? 'sidestep' : 'advance' : 'standing'} · ${slow ? '¼ speed' : 'full speed'} · frost ${frostOn ? 'on' : 'off'}`; }
+function stats(rigName: string) { statsEl.textContent = `light: ${rigName} · ${charge !== null ? 'charge' : walking ? lateral ? 'sidestep' : 'advance' : 'standing'} · ${slow ? '¼ speed' : 'full speed'} · frost ${frostOn ? 'on' : 'off'}`; }
 
 // the atlas itself, on a board beside the model
 const board = new THREE.Mesh(new THREE.PlaneGeometry(H, H), new THREE.MeshBasicMaterial({ map: skin.paint.map, toneMapped: false }));
 board.position.set(H * 1.1, H * 0.6, 0); board.rotation.y = -Math.PI / 2; board.visible = false; scene.add(board);
 
+let charge: number | null = null;
 let lateral = false, slow = false, walking = false, frostOn = false, rigI = 0, frost = 0;
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k >= '1' && k <= '5') setRig(rigI = +k - 1);
+  if (k === 'c' && motor) { charge = -T.titan.charge.wind; walking = false; }
+  if (k === 'w' || k === 'd') charge = null;
   if (k === 'w') { walking = !walking || lateral; lateral = false; }
   if (k === 'd') { walking = !walking || !lateral; lateral = true; }
   if (k === 's') slow = !slow;
@@ -102,8 +105,26 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05) * (slow ? 0.25 : 1), t = clock.elapsedTime;
   // walking in place: the floor slides under it (the body stays at the origin for the camera)
   vel.set(walking && lateral ? T.titan.circle : 0, 0, walking && !lateral ? -T.titan.advance : 0);
-  if (motor && walking) { for (const f of motor.feet) { f.plant.addScaledVector(vel, -dt); f.from.addScaledVector(vel, -dt); f.to.addScaledVector(vel, -dt); } }
-  motor?.update(dt, vel, Math.sin(t * 0.4) * 0.15);
+  if (motor) {
+    if (charge !== null) {
+      const distance = chargeDistance(charge + dt) - chargeDistance(charge);
+      charge += dt;
+      vel.z = -distance / Math.max(dt, 1e-6);
+    }
+    motor.chargeTime = charge;
+    motor.gripping = charge !== null;
+    motor.legSpeed = charge !== null ? 1.35 : 1;
+    for (const f of motor.feet) {
+      f.plant.addScaledVector(vel, -dt);
+      f.from.addScaledVector(vel, -dt);
+      f.to.addScaledVector(vel, -dt);
+    }
+    motor.update(dt, vel, charge === null ? Math.sin(t * 0.4) * 0.15 : 0);
+    if (charge !== null && charge >= T.titan.charge.duration) {
+      charge = null;
+      stats(RIGS[rigI]!.name);
+    }
+  }
   motor?.lightAim.forEach((l, i) => { l.x.target = 0.35 + Math.sin(t * 0.7 + i) * 0.1; l.y.target = Math.sin(t * 0.3 + i * 1.3) * 0.4; });
   frost += ((frostOn ? 1 : 0) - frost) * Math.min(1, dt * 3);
   (paint.userData.uFrost as { value: number }).value = frost; (frame.userData.uFrost as { value: number }).value = frost;

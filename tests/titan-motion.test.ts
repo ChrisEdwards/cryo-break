@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { TitanMotor } from '../src/game/titan';
+import { TitanMotor, chargeDistance } from '../src/game/titan';
 import { buildTitan } from '../src/render/titan';
 import { T } from '../src/tuning';
 
@@ -61,4 +61,32 @@ it('keeps the supporting ankle in reach through a fast arc and stop', () => {
   }
   expect(error).toBeLessThan(0.001);
   expect(motor.feet.every(f => f.t < 0)).toBe(true);
+});
+
+it.each([30, 60, 120])('drives forward, locks the support foot and brakes at %i Hz', hz => {
+  const m = loader(), velocity = new THREE.Vector3();
+  const { duration, wind } = T.titan.charge;
+  m.gripping = true;
+  m.legSpeed = 1.35;
+  let drift = 0;
+  for (let i = -Math.ceil(wind * hz); i <= (duration + 1) * hz; i++) {
+    const t = i / hz;
+    const step = chargeDistance(t) - chargeDistance(t - 1 / hz);
+    m.chargeTime = t <= duration ? t : null;
+    velocity.z = -step * hz;
+    m.root.position.z -= step;
+    m.update(1 / hz, velocity, 0);
+    if (t > 0.25 && t < 1.5) {
+      // Check the rendered chassis in world space, including the pelvis.
+      const axis = new THREE.Vector3(0, 1, 0).transformDirection(m.rig.torso.matrixWorld);
+      expect(axis.z).toBeLessThan(-0.19);
+      expect(axis.z).toBeGreaterThan(-0.42);
+    }
+    m.feet.forEach((foot, j) => {
+      drift = Math.max(drift, m.rig.legs[j]!.foot.getWorldPosition(new THREE.Vector3()).distanceTo(foot.ankle));
+    });
+  }
+  expect(drift).toBeLessThan(0.001);
+  expect(m.root.position.z).toBeCloseTo(-19.8);
+  expect(Math.abs(m.rig.torso.rotation.x)).toBeLessThan(0.03);
 });

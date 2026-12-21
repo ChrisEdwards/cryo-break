@@ -1,10 +1,10 @@
 # Animating the Foundry Titan
 
-Run `npm run dev` and open [the showroom](http://localhost:5173/showroom.html). Press **W** for advance, **D** to sidestep and **S** for quarter speed. Press the active movement key again to stop. Orbit down to player height to judge the silhouette. Use a side view to check toe clearance and a front view to check weight transfer.
+Run `npm run dev` and open [the showroom](http://localhost:5173/showroom.html). Press **W** for advance, **D** to sidestep, **C** for one full charge and **S** for quarter speed. Press the active movement key again to stop. Orbit down to player height to judge the silhouette. Use a side view to check toe clearance and a front view to check weight transfer.
 
 ## Start with what the player can see
 
-Guerrilla describes using [posture, silhouette and timing](https://blog.playstation.com/2021/12/06/horizon-forbidden-west-outsmart-your-enemies/) to communicate a machine's next action in *Horizon Forbidden West*. Watch the shoulders here. A wide guard and one raised knee predict the jumpable stomp. One grab out and the chassis low predict a sweep. The charge tucks one arm back and pitches the whole upper body forward.
+Guerrilla describes using [posture, silhouette and timing](https://blog.playstation.com/2021/12/06/horizon-forbidden-west-outsmart-your-enemies/) to communicate a machine's next action in *Horizon Forbidden West*. Watch the shoulders here. A wide guard and one raised knee predict the jumpable stomp. One grab out and the chassis low predict a sweep. The charge tucks one arm back, compresses the legs and drives the shoulders forward while the visor stays level. Check from the side. In the rig’s negative-Z forward convention, forward pitch around X is negative. The charge speed ramps up and down, with travel computed from the area under that curve so frame rate cannot change the attack range.
 
 The two grabs are independent. A broken arm takes that side's sweep out of rotation. The active grab's position governs damage, so a change to the shoulder pose can also change whether the attack connects. Check both hands against a standing player at six metres when changing the crouch.
 

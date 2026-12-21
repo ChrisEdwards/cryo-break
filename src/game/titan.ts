@@ -19,7 +19,36 @@ import { buildTitan, titanSkin, solveLeg, aimPiston, type TitanRig } from '../re
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 /** a damped spring toward a target (servo lag) */
-class Servo { v = 0; constructor(public x = 0, public k = 40, public d = 11) {} step(to: number, dt: number, speed = 1) { const k = this.k * speed * speed, d = this.d * speed; this.v += (k * (to - this.x) - d * this.v) * dt; this.x += this.v * dt; return this.x; } }
+class Servo {
+  v = 0;
+  target?: number;
+  constructor(public x = 0, public k = 40, public d = 11) {}
+  step(to: number, dt: number, speed = 1) {
+    // Keep the fast arm and neck servos stable through long render frames.
+    const steps = Math.max(1, Math.ceil(dt * 60));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      this.v += (this.k * speed * speed * (to - this.x) - this.d * speed * this.v) * h;
+      this.x += this.v * h;
+    }
+    return this.x;
+  }
+}
+
+// Integral of a smoothstep velocity ramp. Differencing distance keeps the same
+// 19.8 m attack at every tick rate, including the partial tick at either end.
+function rampArea(time: number, duration: number) {
+  const u = THREE.MathUtils.clamp(time / duration, 0, 1);
+  return duration * u * u * u * (1 - 0.5 * u);
+}
+
+export function chargeDistance(time: number) {
+  const { distance, duration, launch, brake } = T.titan.charge;
+  const peak = distance / (duration - (launch + brake) / 2);
+  if (time < launch) return peak * rampArea(time, launch);
+  if (time > duration - brake) return distance - peak * rampArea(duration - time, brake);
+  return peak * (time - launch / 2);
+}
 
 /**
  * The walking body: gait, IK, springs, pistons. Used by the boss and by non-combat cameos (feed it a velocity and a
@@ -42,6 +71,12 @@ export class TitanMotor {
   stompLift = 0;
   gripping = false;
   sweeping = false;
+  staggered = false;
+  // Seconds from release. Negative time winds the loader up.
+  chargeTime: number | null = null;
+  lookYaw = 0;
+  private gaze = new Servo(0, 145, 21);
+  private drive = new Servo(0, 110, 18);
   private readonly landing = new THREE.Vector3();
   private readonly orientation = new THREE.Euler();
   private readonly pole = new THREE.Vector3();
@@ -85,7 +120,9 @@ export class TitanMotor {
     if (this.lastVel.lengthSq() < 0.001 && Math.abs(lateral) > 0.05 && this.feet.every(f => f.t < 0)) {
       this.next = lateral > 0 ? 1 : 0;
     }
-    const period = Math.min(G.period / this.legSpeed, G.sideStep / Math.max(0.01, Math.abs(lateral)), G.stepLength / Math.max(travel, 0.01));
+    const stride = this.chargeTime === null ? G.stepLength :
+      THREE.MathUtils.lerp(G.stepLength, G.charge.stride, THREE.MathUtils.smoothstep(speed, 5, 10));
+    const period = Math.min(G.period / this.legSpeed, G.sideStep / Math.max(0.01, Math.abs(lateral)), stride / Math.max(travel, 0.01));
     const duration = period * G.swingFraction;
     this.supportTime -= dt;
     const f = this.feet[this.next]!;
@@ -152,7 +189,7 @@ export class TitanMotor {
       if (f.t >= 0) {
         // Peel, pass, then drive down. Reverse the ankle roll when backing up.
         const u = THREE.MathUtils.smootherstep(t, 0.05, 0.96);
-        const arc = Math.sin(Math.PI * t);
+        const arc = Math.sin(Math.PI * t) * THREE.MathUtils.smoothstep(t, 0, 0.2);
         const forward = (f.from.x - f.to.x) * ls + (f.from.z - f.to.z) * lc;
         p.lerpVectors(f.from, f.to, u);
         p.y += f.lift * arc * (0.72 + 0.56 * t);
@@ -160,7 +197,7 @@ export class TitanMotor {
         p.x += lc * out; p.z -= ls * out;
         const delta = f.landingYaw - f.yaw;
         heading += Math.atan2(Math.sin(delta), Math.cos(delta)) * u;
-        f.pitch = -Math.sin(2 * Math.PI * t) * Math.tanh(forward) * f.lift * 0.23;
+        f.pitch = -Math.sin(2 * Math.PI * t) * THREE.MathUtils.smoothstep(t, 0, 0.2) * Math.tanh(forward) * f.lift * 0.23;
       }
       if (f.side === this.stompSide) p.y += this.stompLift;
       p.y += G.ankleHeight;
@@ -172,22 +209,45 @@ export class TitanMotor {
     const twist = this.twist.step(Math.tanh(split * 0.55), dt);
     const acc = _v.copy(vel).sub(this.lastVel).divideScalar(Math.max(dt, 1e-3)); this.lastVel.copy(vel);
     const fwdA = -(acc.x * ls + acc.z * lc), sideA = acc.x * lc - acc.z * ls;
-    const bob = this.bob.step(-this.crouch - 0.1 * Math.min(speed, 1), dt);
+    const C = G.charge;
+    const time = this.chargeTime;
+    const active = time !== null;
+    const loadUp = active ? THREE.MathUtils.smootherstep(time, -C.wind, -0.12) : 0;
+    const launch = active ? THREE.MathUtils.smootherstep(time, -0.09, C.launch) : 0;
+    const brake = active ? THREE.MathUtils.smootherstep(time, C.duration - C.brake, C.duration) : 0;
+    const drive = this.drive.step(loadUp * (1 - brake), dt);
+    // Fold first, extend through takeoff, catch the mass with bent knees.
+    const compression = active ? C.compression * loadUp - 0.58 * launch + 0.32 * brake : this.crouch;
+    const bob = this.bob.step(-compression - 0.1 * Math.min(speed, 1), dt, active ? 1.55 : 1);
     rig.pelvis.position.set(G.shift * transfer, rig.hipY + bob + G.rise * Math.sin(Math.PI * t), 0);
     rig.pelvis.rotation.set(0, twist * G.twist, transfer * 0.038);
-    const pt = this.pitch.step(THREE.MathUtils.clamp(fwdA * 0.018 + speed * 0.04 + this.crouch * (this.sweeping ? 0.055 : 0.22), -0.22, 0.38), dt);
+    // Local forward is -Z. A negative X rotation brings the shoulders over the toes.
+    const forward = -vel.x * ls - vel.z * lc;
+    const cruising = -forward * 0.016 - fwdA * 0.008 + this.crouch * (this.staggered ? -0.105 : this.sweeping ? 0.055 : 0.22);
+    const lean = -C.tuck * loadUp - (C.lean - C.tuck) * launch + (C.lean - 0.06) * brake;
+    const pt = this.pitch.step(active ? lean : THREE.MathUtils.clamp(cruising, -0.24, 0.32), dt, active ? 2.1 : 1);
     const rl = this.roll.step(THREE.MathUtils.clamp(-sideA * 0.02 - transfer * 0.09, -0.18, 0.18), dt);
     rig.torso.rotation.set(pt + Math.sin(this.clock * 1.7) * 0.008, this.slew.step(torsoYaw, dt, this.sweeping ? 1.9 : 1) - twist * G.twist * 1.65, rl, 'YXZ');
-    rig.head.rotation.y = THREE.MathUtils.clamp(-rig.torso.rotation.y * 0.52, -0.42, 0.42);
-    rig.head.rotation.x = -pt * 0.45;
-    const swing = this.swing.step(this.gripping ? 0 : Math.tanh(split * 0.6) * G.armSwing, dt);
+    // The sensor turns before the hips catch up and stays on the target through footfalls.
+    const look = this.lookYaw - rig.pelvis.rotation.y - rig.torso.rotation.y;
+    rig.head.rotation.y = this.gaze.step(THREE.MathUtils.clamp(look, -0.46, 0.46), dt);
+    rig.head.rotation.x = -pt * (0.45 + 0.44 * drive);
+    rig.head.rotation.z = -rl * 0.55;
+    const swing = this.swing.step(Math.tanh(split * 0.6) * (active ? C.pump * launch : this.gripping ? 0 : G.armSwing), dt, 1 + drive);
     const grip = this.grip.step(this.gripping ? -0.26 : 0.1, dt);
     rig.fingers.forEach((finger, i) => { finger.rotation.z = grip + (i < 3 ? swing : -swing) * 0.3; });
     // ---- arms (servo springs; a cut hydraulic line slows its arm)
     rig.arms.forEach((a, i) => {
       const s = this.arm[i]!, sp = this.limbSpeed[i] ?? 1;
-      a.shoulder.rotation.set(s.sx.step(s.sx.target ?? s.sx.x, dt, sp) - a.side * swing, s.sy.step(s.sy.target ?? s.sy.x, dt, sp), s.sz.step(s.sz.target ?? s.sz.x, dt, sp), 'YXZ');
-      a.elbow.rotation.x = s.ex.step(s.ex.target ?? s.ex.x, dt, sp) - a.side * swing * 0.42;
+      // Keep one grab shielding the core. The trailing arm opens to balance braking.
+      const reach = i ? -0.34 + brake * 0.52 : 0.72 - brake * 0.23;
+      const spread = a.side * (0.28 + brake * 0.23);
+      const shoulder = s.sx.step(active ? reach : s.sx.target ?? s.sx.x, dt, sp);
+      const elbow = s.ex.step(active ? (i ? 0.88 : 0.71) : s.ex.target ?? s.ex.x, dt, sp);
+      a.shoulder.rotation.set(shoulder - a.side * swing, s.sy.step(s.sy.target ?? s.sy.x, dt, sp),
+        s.sz.step(active ? spread : s.sz.target ?? s.sz.x, dt, sp), 'YXZ');
+      a.elbow.rotation.x = elbow - a.side * swing * 0.42;
+      a.hand.rotation.x = -drive * elbow * 0.36 + a.side * swing * 0.2;
     });
     rig.lights.forEach((l, i) => { const a = this.lightAim[i]!; l.pivot.rotation.set(a.x.step(a.x.target ?? a.x.x, dt), a.y.step(a.y.target ?? a.y.x, dt), 0, 'YXZ'); });
     this.root.updateMatrixWorld(true);
@@ -199,8 +259,6 @@ export class TitanMotor {
     for (const a of rig.arms) for (const pp of a.pistons) aimPiston(pp);
   }
 }
-/** where a servo is heading (the AI sets it; the motor steps toward it) */
-interface Servo { target?: number }
 
 /** the Titan's health by difficulty (~2400, ~1700 on Operator) */
 export const titanHp = (difficulty: string) => Math.round(2400 * (difficulty === 'operator' ? 0.71 : 1));
@@ -287,6 +345,8 @@ export class Titan extends Enemy {
     };
     let wantSpeed = 0, crouch = 0, strafe = 0;
     M.stompSide = 0; M.stompLift = 0;
+    M.chargeTime = this.mode === 'chargeWind' ? this.mt - T.titan.charge.wind : this.mode === 'charge' ? this.mt : null;
+    M.staggered = this.mode === 'staggered';
     M.sweeping = this.mode === 'sweepWind' || this.mode === 'sweep';
     M.gripping = this.mode !== 'walk' && this.mode !== 'enter' && this.mode !== 'idle';
     const startingMode = this.mode;
@@ -350,27 +410,46 @@ export class Titan extends Enemy {
       }
       case 'stomp': crouch = 0.55 * (1 - THREE.MathUtils.smoothstep(this.mt, 0, 0.48)); if (this.mt > 0.6) this.endAttack(rnd(2.5, 3.5)); break;
       case 'chargeWind': {
-        for (const [i, arm] of A.entries()) {
-          tgt(arm.sx, i ? -0.65 : 0.42); tgt(arm.sz, i ? 0.25 : -0.25); tgt(arm.ex, 0.56);
-        }
-        crouch = 1.2; this.face(pl.pos, dt, 2.2);
+        this.face(pl.pos, dt, 2.2);
         this.aimLights(pl.pos, 2); rig.lensMat.emissive.setHex(Math.sin(this.mt * 30) > 0 ? 0xff5a20 : 0xdff2ff);
         if (this.mt < dt * 1.5) { audio.play('titan_horn', { pos: this.chest }); this.dust(); }
-        if (this.mt > 0.95) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); this.hitOnce = false; rig.lensMat.emissive.setHex(0xdff2ff); }
+        if (this.mt >= T.titan.charge.wind) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); this.hitOnce = false; rig.lensMat.emissive.setHex(0xdff2ff); }
         break;
       }
       case 'charge': {
-        crouch = 0.6; wantSpeed = 0;
-        const step = this.chargeDir.clone().multiplyScalar(11 * dt);
-        const before = this.pos.clone(); this.move(step.add(_v.set(0, -8 * dt, 0)));
-        this.vel.copy(this.chargeDir).multiplyScalar(11);
+        const distance = chargeDistance(this.mt) - chargeDistance(this.mt - dt);
+        this.vel.copy(this.chargeDir).multiplyScalar(distance / Math.max(dt, 1e-6));
+        const step = _v.copy(this.chargeDir).multiplyScalar(distance).setY(-8 * dt);
+        this.move(step);
         if (!this.hitOnce && this.pos.distanceTo(pl.pos) < 3.6) { this.hitOnce = true; pl.damage(30, this.chest); pl.impulse(this.chargeDir.clone().multiplyScalar(14).setY(6)); g.fx.addTrauma(0.6); audio.play('boss_slam', { pos: pl.pos }); }
-        const moved = this.pos.distanceTo(before);
-        if (moved < 11 * dt * 0.3 && this.mt > 0.2) { this.mode = 'staggered'; this.mt = 0; audio.play('boss_slam', { pos: this.chest }); audio.play('titan_groan', { pos: this.chest, pitch: 0.6 }); g.fx.addTrauma(0.5); g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, 2), this.chargeDir.clone().negate(), 60, 0xffc070, 12); this.releaseToken(); }
-        else if (this.mt > 1.8) { this.vel.setScalar(0); this.endAttack(2); }
+        const moved = _v.subVectors(this.pos, beforeMove).dot(this.chargeDir);
+        // Ignore sub-centimetre motion rejected by the controller as the motors brake.
+        if (distance > T.titan.charge.impactSpeed * dt && moved < distance * 0.3 && this.mt > T.titan.charge.launch) {
+          this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0);
+          M.bob.v -= 3.2;
+          M.pitch.v += 1.5;
+          audio.play('boss_slam', { pos: this.chest });
+          audio.play('titan_groan', { pos: this.chest, pitch: 0.6 });
+          g.fx.addTrauma(0.5);
+          g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, 2), this.chargeDir.clone().negate(), 60, 0xffc070, 12);
+          this.releaseToken();
+        } else if (this.mt >= T.titan.charge.duration) {
+          this.vel.setScalar(0); this.endAttack(2);
+        }
         break;
       }
-      case 'staggered': crouch = 1.4; if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = 1.5; } break;
+      case 'staggered': {
+        const recover = THREE.MathUtils.smootherstep(this.mt, 0.65, 2.2);
+        crouch = 1.4 * (1 - recover);
+        this.torsoYaw = 0.28 * (1 - recover);
+        for (const [i, arm] of A.entries()) {
+          tgt(arm.sx, 0.48 - recover * 0.46);
+          tgt(arm.sz, (i ? 1 : -1) * (0.62 - recover * 0.4));
+          tgt(arm.ex, 0.25 + recover * 0.35);
+        }
+        if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = 1.5; }
+        break;
+      }
       case 'anchored': {
         // braced against the decompression: crouched low, claws in the floor, lights thrashing
         crouch = 1.5; tgt(A[1]!.sx, 0.5); tgt(A[1]!.ex, 0.3);
@@ -389,6 +468,9 @@ export class Titan extends Enemy {
     M.crouch = crouch;
     const travel = _w.subVectors(this.pos, beforeMove).setY(0).divideScalar(Math.max(dt, 0.001));
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
+    const bearing = Math.atan2(-toP.x, -toP.z) - this.yaw;
+    M.lookYaw = this.mode === 'walk' || this.mode === 'chargeWind' || this.mode === 'sweepWind'
+      ? Math.atan2(Math.sin(bearing), Math.cos(bearing)) : 0;
     M.update(dt, travel, this.torsoYaw);
     if (this.mode === 'walk' || this.mode === 'idle' || this.mode === 'enter') this.torsoYaw *= Math.max(0, 1 - dt * 5);
     this.ringTick(dt);

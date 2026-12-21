@@ -1,6 +1,10 @@
 // Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
 export const T = {
   titan: {
+    charge: {
+      wind: 0.95, duration: 1.8, distance: 19.8, launch: 0.18, brake: 0.32,
+      impactSpeed: 2, stride: 3.2, lean: 0.32, tuck: 0.17, pump: 0.24, compression: 1.16,
+    },
     period: 0.49, swingFraction: 0.86, stepLength: 2.55, sideStep: 1.42, minGap: 1.55, restTolerance: 0.32,
     sweepCrouch: 1.52, maxStep: 0.65, clearance: 0.6, outward: 0.13, ankleHeight: 0.62, impact: 2.8,
     shift: 0.31, rise: 0.09, twist: 0.155, armSwing: 0.35,
