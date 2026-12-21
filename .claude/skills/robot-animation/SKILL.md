@@ -1,0 +1,113 @@
+---
+name: robot-animation
+description: Rig, animate, or improve the movement of game robots and mechanical creatures. Use for lifelike locomotion, weight, agility, foot planting, turning, aiming, attack tells, recoil, recovery, and diagnosing stiff, floaty, sliding or wind-up motion.
+---
+
+# Animate a machine that feels alive
+
+The player should be able to tell **what it noticed, what carries its weight, and what it will do next**. Make those answers visible in the large shapes before adding small movements.
+
+## 1. Decide how this machine works
+
+Read `CONTEXT.md`. Trace one action from the AI through collision, pose, hit detection and effects. Find every writer of the root and joint transforms, including spawn, idle, freeze, damage and scripted movement. Check who else shares the rig and whether any instance scales it.
+
+Watch the current motion at gameplay speed from player height. Save a baseline if you can. Name the defect in observable terms. “Both feet rotate on the ground when it turns” gives you a fix and a test. “Needs more juice” gives you neither.
+
+Write a short motion brief before editing.
+
+- **Job and temperament.** Pick a verb. A sentry intercepts, a scavenger probes, a loader commits. Give each a characteristic decision the player can see.
+- **Mechanism.** Identify the heavy mass, the actuator that moves it, the contact or thrust that supplies force, and the part that must stay accurate. Which joint runs out of travel first?
+- **Gameplay.** Record the existing speed, range, turn limits, attack cue, damage window and escape opportunity. Keep these unless changing them is part of the task. Even at the same range and duration, a different acceleration curve changes when the player gets hit.
+
+When unsure, study a real mechanism for load and a moving animal or athlete for timing. Watch reference footage frame by frame. Mark the first thing to move, the support change, the fastest travel, the contact and the last thing to settle. Borrow the sequence of forces. Fit the poses to this robot's joints.
+
+## 2. Block the performance
+
+Start with the hardest transition, such as turning at speed into a strike. Use a few strong poses. Look at them from combat distance with sound, particles and camera shake out of the way.
+
+| Beat | What to show |
+| --- | --- |
+| Notice | An optic acquires the target. The turret follows. The chassis catches up only when needed. |
+| Prepare | Establish support, take up slack, compress the loaded side. Leave a clear gap around the attacking limb. |
+| Commit | Push off the support. Move the big mass through an arc. Give the player a point after which aim or direction is committed. |
+| Contact | Put the tool, tread or foot at the actual contact. Show where the opposing force travels through the body. |
+| Recover | Catch momentum on a new support, let the load settle, then regain a useful stance. |
+
+Vary the spacing between poses. A slow draw, short hold, fast release and longer catch read differently from four equal intervals. Reserve stillness for decisions and tension. A loaded mechanism can be motionless while its sensor tracks.
+
+**Weight comes from the effort to start and stop.** A heavy machine can be very fast. Show stored force before acceleration, fewer decisive pushes at speed where reach allows, and a credible brake. Give a nimble unit earlier target acquisition, quicker support changes and a shorter recovery. Speeding up every joint equally makes both look clockwork.
+
+Try two versions of one action. A turret can track smoothly while the base turns in short corrections. A damaged turret can overshoot once, catch, then hold. The same geometry now communicates a different condition.
+
+## 3. Rig around physical constraints
+
+- Put pivots on bearings, pins and axles. Give each rigid piece one parent. Check the rest pose and both limits of each joint separately. Keep armor clear through the whole arc. Preserve breakable parts, weapon sockets, weak points and shadow ownership.
+- Mark local forward, up, hinge axes, rest rotations and the actual sole or tool offset. Move one axis a little and inspect from the side. In this repo's usual +Y up, −Z forward frame, rotating an upright chassis around X by a negative angle tips its top forward. A hanging arm points down and has a different sign for forward reach.
+- Keep physics movement on the root. Put visual compression, twist and weight shift on a child. Work in one space per calculation. Convert world targets into the parent's local frame before setting joints. Account for scale once. Test the largest and smallest users of a shared rig.
+- Prefer authored poses for intent and timing, procedural adjustments for changing speed and aim, and inverse kinematics (IK) where something must meet the world. A simple hinge needs only its angle. A piston needs both attachment points. A planted foot needs a position and orientation.
+
+## 4. Build the pose in dependency order
+
+Use one simulation clock. Keep persistent state per robot. Apply these steps in order.
+
+1. Read intent and action phase. Save the previous root pose. Move through collision.
+2. Measure actual translation and shortest signed yaw change. Separate teleports from motion. Use requested motion for anticipation and actual motion for contacts.
+3. Decide which supports stay locked and which can move. Pick destinations before solving limbs.
+4. Pose the main mass over those supports. Add the action pose, counterbalance and aim. Give each joint one final writer. Blend through transitions from its current pose.
+5. Update parent transforms. Solve constrained limbs, then orient feet, tools, pistons and cables. Update world transforms again before reading final sockets.
+6. Resolve contact events and effects from the resulting pose. If gameplay needs a hit before rendering, evaluate the relevant pose in simulation. Avoid a frame of mismatch between the visible weapon and its damage.
+
+### Choose support for this body
+
+| Body | Starting approach |
+| --- | --- |
+| Biped | Transfer weight to the supporting leg before lifting the other. Let the pelvis follow the leading hip and the shoulders counter-turn. Allow flight only for a deliberate run or jump. |
+| Many legs | Pick the most displaced foot that can safely lift. At low speed keep the projected mass inside the remaining support polygon. Try alternating tripods for a fast six-legged gait. Replan when a leg breaks. |
+| Wheels or tracks | Integrate signed travel at each side. Wheel angle changes by distance divided by radius. Inside and outside tracks travel different distances in a turn. Let suspension compress under braking while the turret stabilizes. |
+| Hover or flight | Show which thrust vector changes velocity. Bank into acceleration, counter-thrust to arrest drift, let the payload follow. Stabilize the sight independently. A constant vertical sine wave says little about propulsion. |
+| Fixed mount | Show intent through scanning, taking up backlash, locking aim, recoil along the barrel and return to battery. Let the base take the reaction. |
+
+### For a planted gait
+
+1. Measure the socket, segment lengths, sole thickness and width. From a standing pose, mark the furthest comfortable contact before a knee straightens or armor collides. Leave room for steering and compression.
+2. Store the planted sole's world position **and rotation**. On a moving platform store both relative to the platform. During stance the body moves past that contact. A pivot in place still moves hip sockets. Step to unwind a turn.
+3. Predict the hip socket at touchdown plus roughly half the next stance, including rotation. Use that as a first landing estimate. Constrain reach, lateral separation and terrain. Lead a sidestep with the outside foot. Shorten the step on a tight turn.
+4. A starting estimate for time between contacts is desired advance per step divided by speed. Bound it by joint travel and comfortable cadence. Handle near-zero speed explicitly. Finish an in-flight step on stopping, then settle only feet outside tolerance.
+5. Peel off, clear the obstacle, pass, extend and plant. Shape height, horizontal travel and ankle pitch separately. Steer the destination early and commit before impact. Check toe and heel clearance. On uneven ground sample the footprint, reject impossible ledges and limit sole tilt.
+6. Solve the leg **after** the hip moves. For two links of lengths a and b, reachable hip-to-ankle distance lies between |a − b| and a + b. Stay just inside both limits. Choose a stable knee bend direction and retain the last valid plane near alignment. If the target is unreachable, change the body height, stride or timing. Clamping the solver alone leaves a sliding or hovering foot.
+7. Emit one landing event on contact. Use the same event for compression, positional sound and surface effects. A stomp temporarily owns its leg. Suppress the ordinary footstep at that impact.
+
+For a worked implementation see [the Titan notes](../../../docs/titan-motion.md), including source references and known terrain limitations. Derive proportions and timing anew for each body.
+
+## 5. Add life with restraint
+
+- Let one system lead and another lag. Fast eyes, heavier head, slower chassis. A stabilizer can deliberately counteract the motion underneath it. Keep some parts quiet so the player can read the others.
+- Give secondary motion a cause. Use acceleration, load, a footfall or a change of aim. Let a loose attachment overshoot and decay. Give a precision servo a firm stop. Avoid synchronized bobbing and fresh random offsets every frame.
+- Advance phases in seconds or distance. For smooth tracking use a time-based blend such as `1 - exp(-rate * dt)`. For springs retain velocity and substep long frames. Wrap angle errors with `atan2(sin(error), cos(error))`. Never smooth a locked contact toward the moving body.
+- For a timed lunge define cumulative distance D(t) with flat ends and the intended final range. Request `D(t + dt) - D(t)` through collision. Compare actual progress with requested progress. Near-zero movement during braking is expected. A wall hit at speed deserves a separate recoil and recovery.
+- Make each attack distinguishable before damage begins. Check the pose with the player inside, at and beyond its reach. Sweep fast tools between consecutive socket positions if a single sample can miss. Keep a miss readable. Let a broken actuator change the available action.
+- Handle interruption deliberately. Freeze holds the current pose. On thaw, remove stale impulses and resume or recover according to gameplay. Replant after a warp. Cancel abandoned hit events. Test switching attacks halfway through a step.
+
+## 6. Diagnose before polishing
+
+| Symptom | Check first |
+| --- | --- |
+| Wind-up march | Compare joint peaks and left/right timing. Look for equal spacing, no support shift, or every part reversing together. |
+| Gliding despite IK | Track the rendered sole against a floor mark. Check reach, parent scale, foot rotation and movement after the solve. |
+| Lean looks backward | Draw the chassis up vector and project it onto travel direction. Check the parent rotation and sign from the side. |
+| Knee pops or feet cross | Check the bend plane at full extension, steering near touchdown, stance width and which foot leads. |
+| Floaty impact | Find the exact contact frame. Align compression, damage, sound and dust. Check for easing to a stop above the floor. |
+| Looks good in isolation, unfair in combat | Compare the attack silhouette, target tracking cutoff, weapon path and damage frame from player height. |
+| Jitters after a hitch | Check frame-dependent damping, unstable springs, alternating state thresholds, stale transforms and multiple joint writers. |
+
+## 7. Prove it in motion
+
+Change one thing per comparison. If the silhouette is wrong, fix the pose. If the poses work in stills but feel wrong in sequence, adjust timing and spacing. If both work until the body turns or hits a wall, inspect the constraints.
+
+Watch a continuous sequence at full speed first. Check anticipation, contact and recovery frame by frame, then watch again at full speed. Use the same camera and action for comparisons. A tracking camera can hide sliding. Include a stationary view with floor marks.
+
+- **Side** shows pitch, push-off, toe clearance and braking. **Front** shows balance, crossing and readable gaps. **Player view** shows what the player can predict and dodge.
+- Test rest → start → turn → reverse → stop, blocked movement, off-axis approaches, damage and interruption. Include the awkward transitions. Inspect the worst frame.
+- In tests sample actual world transforms after posing. Across each stance compare the same point on the sole with its first contact and check angular drift. Check joint limits, finite transforms, event counts, reach and recovery at multiple time steps. Use tolerances meaningful for that model. See [motion tests](../../../tests/titan-motion.test.ts).
+- Keep tunables in `src/tuning.ts`. Reuse temporary vectors in hot paths. Check a group at normal encounter size. Run typecheck, focused tests, the full suite and build for code changes. Use the `playtest` skill for gameplay checks. A showroom proves only the motions wired into it.
+- Report the visible changes, any change to gameplay timing or reach, what you watched and what remains unverified. State whether a recording used a staged controller or a real encounter.
