@@ -10,7 +10,7 @@
 - **Built rooms keep their finished look.** In the Tower Hall, only open the three sealed doors and wire the return fight to the valves.
 - **No dressing.** Build the real outlines, floor heights, ceilings, ramps, large cover and landmarks, with simple readable lighting. No props, plants, finished materials, new music or new sound effects. This overrides the AAA art standard in `AGENTS.md` for these rooms only. Put the ambition into flow, shape, sightlines, fights, staging and timing.
 - **Checkerboard:** 1 m squares in world scale, on every blockout surface, with a separate colour for floors, walls, ceilings, ramps and stairs, and cover. Orange marks anything you interact with. Ice, water, the drum and the main each read as themselves in a flat tint. One shared kit, used by every room.
-- **Stand-ins:** crawlers come out of marked pipe mouths for Eels, and wasps stand in for Pollinators. The Pump Hall and water tank sizes stay provisional until a real Eel has fought in them.
+- **Stand-ins:** none left. The real Eels and Pollinators replaced the crawlers and wasps. The Pump Hall and water tank sizes stay provisional until Chris has fought an Eel in them.
 - **Progression is real:** two hand valves in either order, then the return fight, then the garden door, the confession, the climb, the tank fight, the plan and the last climb. The ring works in both directions. Checkpoints and restarts work throughout.
 - **Dialogue is recorded,** with the `voice-dialogue` skill, word for word from [script.md](script.md), with its triggers and silences. Each unit records the lines for its own room.
 - **The way out:** the supply pipe already enters the drum's wall beside the garden door. Inside, it runs on to join the main.
@@ -53,7 +53,7 @@ Tower east deck (+5) → header, east then south (+5) → Pump Hall north landin
 ```
 
 - **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens to the Tower Hall's keycard ([rooms.md](rooms.md#04-tower-hall)).
-- **Pump Hall, arena 4.** Three rim crawlers, then two crawlers per pipe in east, south and north-west order. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional for the Eel.
+- **Pump Hall, arena 4.** Three rim crawlers, then an Eel from each pipe, in east, south and north-west order, `T.pumpHall.pipeSpacing` apart. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional until it is played.
 - **Gallery connection.** The low sill faces west at x146, z−46, 3 m below the deck. Arriving through `GALLERY_ENTRY` sets the shelf checkpoint.
 - **Valve contract.** Emit `SUPPLY_SHUT` and `DRAIN_OPEN` from hand gear. `ringValves()` derives both-valves state from the level flags. `PUMP_FIGHT_CLEAR` is separate and waits for every rim and pipe crawler, including the final staggered pair. The valve, broken ice and fight progress survive both checkpoint paths. Unit 5 can use `TOWER_FIRST_CLEAR` to reuse the east shutter.
 
@@ -99,10 +99,10 @@ Tower west deck (+5) → door → gantry over the pocket → through the hull �
 Tower bridge (+5) → coaming (+5.31) → garden hatch → airlock (+5) → the Heart
 ```
 
-- **The return, stronghold (5).** The second valve stages it while the hall is out of sight: the rink, the runoff, the frost and 14 robots. It locks 6.5 m inside either deck door, or on the first shot from the doorstep. The order the robots join in is `RETURN_POSTS` (`tower-layout.ts`) and `T.towerReturn.joins`: a Harvester, three Wasps and a Crawler; the same again, with the Wasps rising from under the north deck; then four Crawlers from the alcove off the channel.
+- **The return, stronghold (5).** The second valve stages it while the hall is out of sight: the rink, the runoff, the frost and 12 robots. It locks 6.5 m inside either deck door, or on the first shot from the doorstep. The order the robots join in is `RETURN_POSTS` (`tower-layout.ts`) and `T.towerReturn.joins`: a Harvester, two clumps of Pollinators and a Crawler; the same again, with the clumps rising from under the north deck; then four Crawlers from the alcove off the channel.
 - **Start it without the valves:** stand on the tending deck and run `__cryo.emit('tower-hall-return')`. It leaves the same state as a real run, with the pump and coil fights unfought. `scripts/playtests/tower-return.js` enters by each door, dies, restarts and wins.
 - **The garden door.** `GARDEN_OPEN` opens `GARDEN_DOOR`, and it never shuts. `GARDEN_STEP` is the checkpoint outside.
-- **Budget.** With ten robots out at once and five shattering together, the hall peaks at 292 draw calls and 1.44 M triangles. The last four Crawlers wait for the room to thin out, which keeps it there. Add nothing to the hall without measuring again.
+- **Budget.** In six scripted fights the hall peaked at 280 to 291 draw calls and 1.47 to 1.49 M triangles. The empty hall is 1.36 M of that. The last four Crawlers wait for the room to thin out, which keeps it there. Add nothing to the hall without measuring again.
 - **Robots follow the line of the leg they are on** (`ground-navigation.ts`), on both visits and in every ring room. Add a leg for any pocket a player can reach. `tests/robot-routes.test.ts` checks each leg, then sends crawlers along the routes.
 
 ### Unit 6
@@ -130,7 +130,7 @@ Foundry ← up inside the main (+44) ← top hatch ← gangway (+32) ← shelf �
 ```
 
 - **Out of the garden, climb (1).** Three ladders edge-on to the main, a quarter turn apart, joined by curved decks. Layout, heights and routes are in `riser-layout.ts`, the rooms in `riser.ts`, the script in `riser-script.ts`, its timing in `T.headerTank`. Round geometry comes from `blockout-round.ts`.
-- **Water tank, small arena then quiet (2).** Thirteen crawlers for the two Eels, in three surges: the pipe ahead, the one behind, then both. Before each one a rattle runs round the wall to the pipe it will come from. The water left in the dish rises with each burst and drains as they die.
+- **Water tank, small arena then quiet (2).** Two Eels: one from the pipe ahead, then one from the pipe behind while you are busy. Before each one a rattle runs round the wall to the pipe it will come from. The water left in the dish rises with each burst and drains as they die.
 - **Progress.** `TANK_FIGHT_CLEAR` starts the plan, `PLAN_TOLD` marks its first five lines, and the crank emits `TOP_HATCH_OPEN`. The crank holds its place when released, and `g.handGear.limit` frees it a little with each line. If a line never ends, it frees itself after 14 s.
 - **Start there:** `__cryo.emit('riser')` stands at the side hatch, `'tank'` at the foot of the tank with the fight to come, and `'tank-won'` there with it over. `scripts/playtests/ending.js` plays the dock to the report, then dies and restarts at every stage.
 - **Timing in the replay, which aims like a person:** the climb takes 7 s, the fight 12 to 25 s. A player who runs straight for the hatch gets there 7 s after the fight and cranks for about 23 s while the plan plays. One who arrives after the plan cranks for 5 s.

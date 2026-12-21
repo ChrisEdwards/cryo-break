@@ -1,0 +1,45 @@
+---
+name: new-enemy
+description: Take a Cryo-Break enemy from idea to fighting in a level, covering its brief, model, class, hit parts, frost, shatter, sounds, placement, tests, budget and docs. Use when adding a robot, or replacing a stand-in with the real one. Movement itself is in robot-animation, textures in unique-skin.
+---
+
+# Add an enemy
+
+Work in this order. Each step can be judged before the next one starts.
+
+1. **Brief.** One sentence each: what it was built to do, how it moves, how it attacks, how you beat it, what freezing and shattering look like. Level 2's are in `docs/level-2/robots.md`.
+2. **Model and skin.** Geometry in `src/render/`, registered in `robot-skins.ts` (skill `unique-skin`). Judge it with `npm run -s showroom -- <robot> 35,14,3 180,10,3 --frost`.
+3. **Body.** Motion in a file with no game attached, so it can be tested and posed in the showroom (`eel-body.ts`, `flock.ts`). Skill `robot-animation`.
+4. **Enemy class.** Extend `Enemy`. Numbers go in `T.<robot>`. `src/game/` knows nothing about levels: a room passes in what it knows, such as `chasePoint` or `bounds`.
+5. **Film it** in a real room with `--sheet`, before building encounters.
+6. **Place it, test it, measure it, write it down.** The rest of this page.
+
+## What an enemy has to answer
+
+- **More than one body:** return `parts` (centre and radius). `nearestPart()` then serves blasts, frost and the wrench. Give the parts colliders in `G_ENEMY_PART`, or set `looseParts` and let shots find them.
+- **Breaking up:** return true from `shatter(d, cryo)` to do it yourself. `fx.breakApart(..., only)` takes one bone at a time.
+- **Frost:** override `freezeCloud()` if the stock cloud hides the effect. On thaw, drop stale speed, timers and tokens.
+- **Interruption:** `standDown`, `onWarp`, death halfway through an attack, and freezing halfway through an entrance. Release the attack token in every one.
+- **Losing sight of the player,** and a player who can't be reached. If it can stall, a locked room never opens.
+- **Entrances:** spawn it hidden and `stowed`, warn, then emerge. No pop-in.
+
+## Costs that hide
+
+- **Shadows:** full detail is drawn into every face of every nearby lamp. The Eel tripled the water tank's triangles. Use a plain stand-in mesh that casts, with `castShadow = false` on the real parts. `Enemy.spawn` turns casting back on, so set it after `super.spawn()`. `castShadows(scene)` does the same to any later mesh without `userData.shadowSet`.
+- **Shards:** `fx.shards` copies any material with `emissiveIntensity` above 0.05, one new draw call per burst, and three.js defaults to 1. Pass a shared material with it set to 0.
+- **`frustumCulled = false`** draws it from anywhere in the level. Hide it by distance.
+- **First use:** compile shaders and bake skins while the level loads.
+- Measure with `profile=<spot>` and inside a real fight, then compare with the last commit. A room can be at its limit before you add anything.
+
+## Tests
+
+- `tests/hydro-arena.ts` runs a real robot on real physics without the game.
+- Cover: joint limits and finite positions at 25, 60 and 144 fps; one hit per attack; who the attack catches; freezing in every mode; a Cryo-Break; no colliders left behind.
+- Then the rooms: update their replays in `scripts/playtests/`, and play the whole level both ways round with `full-run.js`. Its `fights` list shows time and damage per fight. Zero damage everywhere means the robot is no threat.
+- `guide.frame.grace` holds attack tokens back after a cue. In a script, call `g.guide.cancelAll()` first.
+
+## Finish
+
+- Showroom entry, objective text, checkpoint and respawn behaviour, every script that counted the stand-in.
+- Synth recipes in `src/audio/sfx.ts`, and say they are unheard. Recording costs credits, so ask first.
+- Docs: the robot's own section, the rooms it is in, `CONTEXT.md` for new words, `docs/DECISIONS.md` for changed decisions.

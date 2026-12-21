@@ -6,9 +6,9 @@
 
 The risk is three new movement systems plus custom physics for every set piece.
 
-1. **Prove each new robot** in the finished [checkerboard blockout](blockout.md) before its room's dimensions are locked:
-   - one Eel coming out of a pipe onto the floor, sent by the real heat Director;
-   - one Pollinator flock splitting around cover and taking a cold hit.
+1. **Prove each new robot** in the finished [checkerboard blockout](blockout.md) before its room's dimensions are locked. The Eel and the Pollinators fight there now. Left:
+   - Chris plays them, and hears them: `npm run dev`, start a level, then `__cryo.audio.play('eel_rear')` in the console and the other `eel_`, `swarm_`, `drone_` and `pipe_` sounds;
+   - one Eel sent by the real heat Director.
 
    Check Level 1's balance without the Scatter-Blaster at the same time.
 2. **One finished encounter per robot,** then a stress test at the real peak overlap: pre-placed inactive robots, AI and physics cost, every render pass, first-use loading, mass shattering. Set caps for each encounter before the robots spread to more rooms.

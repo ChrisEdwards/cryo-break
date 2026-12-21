@@ -134,7 +134,7 @@ The isolation shutter lifts on a raised gallery. Straight across the room you se
 - **It works with nothing:** both canisters can be reached and the frozen crawlers shattered with zero cells, and ordinary kills also clear the room.
 - **Checkpoint:** the loading landing is the safe return. A restart keeps the shutter, spent canisters and kills, and returns surviving crawlers to their berths.
 - **Replays:** [`nursery.js`](../../scripts/playtests/nursery.js) plays the lesson with real shots. To time the lines from the lift to the Tower Hall, run [`full-run.js`](../../scripts/playtests/full-run.js) with `to: 'In the hall'`.
-- [ ] **One clump of Pollinators** (decision 150): once the crawlers are down, it lifts off a seed tray. Freeze it with the second canister, or shoot it. You learn the swarm while it's small. It waits for the Pollinator itself.
+- [x] **One clump of Pollinators** (decision 150): ten of them sleep on the north deck's seed tray from the moment you enter. Once the crawlers are down they lift off, one after another. The bay stays shut until they are gone. You learn the swarm while it's small.
 - **No view ahead:** nothing in here shows the Tower Hall, so its first view stays a surprise (decision 162).
 
 ## 04 Tower Hall
@@ -225,7 +225,7 @@ The isolation shutter lifts on a raised gallery. Straight across the room you se
 
 **The fights**
 - **First visit:** one Harvester and the crawlers marked on the map, in place before you enter. The Harvester starts high and far off, going about its work.
-- **Second visit:** two Harvesters, with six Wasps and six Crawlers standing in for the Pollinators. See the [Unit 5 handoff](blockout.md#unit-5).
+- **Second visit:** two Harvesters, four clumps of Pollinators and six Crawlers. See the [Unit 5 handoff](blockout.md#unit-5).
 
 **Code to know** (checked 2026-12-16)
 - A new enemy needs its name in `EnemyType` (`src/game/enemies.ts`) and its maker in `ENEMY_TYPES` (`src/game/game.ts`).
@@ -377,7 +377,7 @@ Triangles are now the tighter limit: the hero crops cost up to about 240,000. Th
 
 All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 357 tests and the production build passed.
 
-Reach the first visit through the nursery in `?level=hydroponics`, and the return by turning both valves. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built and its dev shortcut. Wasps and Crawlers still stand in for the Pollinators. In-room audio, hands-on combat feel and live frame rate need a human pass.
+Reach the first visit through the nursery in `?level=hydroponics`, and the return by turning both valves. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built and its dev shortcut. In-room audio, hands-on combat feel and live frame rate need a human pass.
 
 ## Header stair
 
@@ -530,7 +530,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - No heat squads here, and none of HALCYON's lines.
 
 **Prove in the blockout**
-- [ ] Can an Eel corner you on a shelf or the gangway? Crawlers reach every shelf, the gangway and the landing; ask again with a real Eel.
+- [ ] Can an Eel corner you on a shelf or the gangway? The real Eel uses the crawlers' routes, which reach every shelf, the gangway and the landing, and it spits at anyone it can't climb to. Nobody has tried to hide from it there yet.
 - [x] How long does a player who runs straight for the hatch have to wait? About 23 s, working the crank while the plan plays. See [the handoff](blockout.md#unit-7).
 
 **Built in blockout:** measurements and shortcuts are in [the handoff](blockout.md#unit-7).

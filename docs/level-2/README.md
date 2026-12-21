@@ -1,6 +1,6 @@
 # Level 2: Hydroponics
 
-**Start here.** Updated 2026-12-19.
+**Start here.** Updated 2026-12-21.
 
 **Turn two valves, win the fight, climb the pipe.** If a detail doesn't serve that, cut it. Chris cut a lock that opens when frozen, a water-weight bridge, a falling ice sheet, garden glimpses and a timed drain, all for being too complicated.
 
@@ -27,7 +27,8 @@ Read this page, then only what your job needs.
 - **Playable in the campaign:** Wake Cycle → Hydroponics → Foundry, marked as a blockout in the menus (`rough` in `src/levels/hydroponics/index.ts`). `?level=hydroponics` still starts there without touching the campaign save. The stranded car and roof escape, quarantine, the nursery, the finished [Tower Hall](rooms.md#04-tower-hall), and the [checkerboard ring](blockout.md) all the way round, in either direction: Pump Hall, Brine Gallery, Coil Vault, Jacket Lane and the optional Seed Archive. The Tower Hall's first visit ends with the pipe scene, the keycard in the pit and its ambush, which unlock both doors to the ring. Turning both valves starts the return fight in the Tower Hall, and winning it opens the garden door. Behind it is [the Heart](blockout.md#unit-6) in blockout: the terraces and the confession at SPARK's dock. [The climb, the water tank and the plan](blockout.md#unit-7) follow, also in blockout, then the level report and the Foundry.
 - **The [checkerboard blockout](blockout.md) is finished** and waiting for Chris to play it. A scripted player gets from the lift to the report both ways round, and through a death and a restart at every stage ([measurements](blockout.md#unit-8)).
 - **The elevator scene is built and recorded** ([script.md](script.md) §1). It opens the level in a normal game.
-- **Not built:** combat versions of the Eel and Pollinators. Hydroponics has no heat squads configured.
+- **The Eel and the Pollinators are prototyped** and fight in every room meant for them ([robots.md](robots.md)). They need Chris's hands and ears.
+- **Not built:** heat squads. Hydroponics has none configured, so no Eel comes from the heat Director yet.
 
 **Tower Hall:** the [finish review](rooms.md#finish-review) records the lighting and atmosphere, the frozen return encounter, the reference comparisons and the replay results.
 

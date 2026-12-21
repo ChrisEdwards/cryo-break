@@ -42,3 +42,8 @@ A model gets ONE atlas in which every piece owns a region, painted in code for t
 - Small machines: pass `edge` < 1 (crawler 0.25, wasp 0.3, bipeds ~0.45) or the 3.5-8.5 cm edge-wear band swallows whole parts (camo blotches).
 - Wrap strips of domed lathes: only the steep band is on the side face (the rest maps to the ±y caps): paint labels inside it.
 - Check what other meshes cover (keels, grilles, vents, ab plates): put the art in the strips left visible.
+- `wrap` centres on the piece's own bounding box. A curved plate that only goes part way round needs `map: 'native'` and its own UVs.
+- `norm(g)` multiplies UVs by 3. For `native` pieces pass `norm(g, 1)`.
+- `wrap` pieces need at least 11 segments, or the triangles at the seam run off the atlas.
+- `share` compares shapes before placement: two sizes of the same tooth need two keys.
+- Frost that spreads from a point is `localFrost` (`src/render/materials/frost-front.ts`).

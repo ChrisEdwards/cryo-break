@@ -66,7 +66,7 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 - **Doors need nothing placed.** Every level door is a way in. A squad appears behind a shut, unlocked door (on the far side from you, where there's room), and the door simply opens. Limit them with `b.reinforce({ doors: false | [ids] })`.
 - **Ceiling vents:** `b.squadPort({ kind: 'vent', pos })` on a grille the room already has. Scrabbling and dust, then crawlers drop out one at a time.
 - **Big housings:** `b.squadPort({ id, kind: 'gate' | 'bay' | 'hatch', pos, yaw, zones, label, paint })`. Keep the lane in front clear. They are a showpiece for a few rooms, not a fixture in every room (Chris, 2026-12-13).
-- **Pipes** will be a third way in, once the Eel is built ([Level 2 robots](level-2/robots.md)).
+- **Pipes** are not a squad entry yet. The port and the Eel exist and are fired by level scripts (`src/levels/hydroponics/pipe-port.ts`, [Level 2 robots](level-2/robots.md)).
 - **Console:** `__cryo.heat(0.7)` and `__cryo.squads()`. `game.director.lastDispatch.blame` is a snapshot of what caused the last squad.
 - HALCYON's line rotation is in `SquadLines`. Its rules and lines are in the [Level 2 script](level-2/script.md#lines-that-can-come-at-any-time).
 

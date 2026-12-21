@@ -67,6 +67,8 @@ Use one simulation clock. Keep persistent state per robot. Apply these steps in 
 | Many legs | Pick the most displaced foot that can safely lift. At low speed keep the projected mass inside the remaining support polygon. Try alternating tripods for a fast six-legged gait. Replan when a leg breaks. |
 | Wheels or tracks | Integrate signed travel at each side. Wheel angle changes by distance divided by radius. Inside and outside tracks travel different distances in a turn. Let suspension compress under braking while the turret stabilizes. |
 | Hover or flight | Show which thrust vector changes velocity. Bank into acceleration, counter-thrust to arrest drift, let the payload follow. Stabilize the sight independently. A constant vertical sine wave says little about propulsion. |
+| Jointed train or snake | Let the head draw a line and have every link sit on it by distance travelled. See *Bodies made of links*. |
+| Swarm | Animate the clump, then let each drone fly it. See *Swarms*. |
 | Fixed mount | Show intent through scanning, taking up backlash, locking aim, recoil along the barrel and return to battery. Let the base take the reaction. |
 
 ### For a planted gait
@@ -85,12 +87,32 @@ For an asymmetric two-link leg, compute the highest reachable hip for each ankle
 
 For alternating tripods, draw the actual six contact points and label them by swing group. When the builder appends three left legs followed by three right legs, index parity already alternates the sides. Adding another side offset lifts both front legs together. [These motion tests](../../../tests/robot-motion.test.ts) check all six toe heights. For randomized spawn phases, exercise several fixed starts including a handoff. Verify the order of lifted groups over multiple strides and allow double support during transfer. A single frame can catch both groups on the floor.
 
+### Bodies made of links
+
+Worked example: [eel-body.ts](../../../src/game/eel-body.ts).
+
+- **Floor:** record the head's path as a trail and place each link at its own distance back along it. The S comes from swinging the head's heading. Its amplitude is about `sway × wavelength / 2π`, so one number sets it.
+- **Raised:** solve a neck forward from the last link still on the floor, one direction per joint, and blend each joint from its floor direction to its pose. Six joints read as a curve, four as a bent pipe. Start the lift nearest the floor so it travels up.
+- **Limit every joint, on the floor too.** A strike across its own trail folds the body flat behind the neck. Walk from the head to the tail, holding spacing and maximum bend, then keep each link above the floor.
+- Carry each link's *up* along from its neighbour, so a raised neck never flips over.
+- Never scale a bone to exactly 0. Its normals become NaN and bloom turns the whole frame black. Use 1e-4.
+
+### Swarms
+
+Worked example: [flock.ts](../../../src/game/flock.ts).
+
+- Steer by the few nearest neighbours, not by a radius, and add a slow swirl round a moving centre whose axis wanders. That gives the folding.
+- Space costs radius: at about 0.4 m each, 14 drones can't form a ring tighter than about 0.7 m.
+- For cover, choose the side by which half of the clump the drone is in, and finish each step with a swept check so none ends inside a wall. Losing sight of the player needs its own rule: look for a nearby point that sees both.
+- Small bodies vanish in a dark hall. The tell has to be light: halos that grow with the charge read at 10 m when the ring of bodies did not.
+
 ## 5. Add life with restraint
 
 - Let one system lead and another lag. Fast eyes, heavier head, slower chassis. A stabilizer can deliberately counteract the motion underneath it. Keep some parts quiet so the player can read the others.
 - Give secondary motion a cause. Use acceleration, load, a footfall or a change of aim. Let a loose attachment overshoot and decay. Give a precision servo a firm stop. Avoid synchronized bobbing and fresh random offsets every frame.
 - Advance phases in seconds or distance. For smooth tracking use a time-based blend such as `1 - exp(-rate * dt)`. For springs retain velocity and substep long frames. Wrap angle errors with `atan2(sin(error), cos(error))`. Never smooth a locked contact toward the moving body.
 - For a timed lunge define cumulative distance D(t) with flat ends and the intended final range. Request `D(t + dt) - D(t)` through collision. Compare actual progress with requested progress. Near-zero movement during braking is expected. A wall hit at speed deserves a separate recoil and recovery.
+- **Measure who an attack catches.** Run it 50 seconds against scripted players in a test arena ([hydro-arena.ts](../../../tests/hydro-arena.ts)): one stands still, one circles at full speed, one reverses at random, one reverses as it commits. The first should be hit, the last should not. The Eel looked deadly and hit a circling player 0 times in 53. Aim along the player's curve, not a straight line; decide at the commit point; and show the choice in the pose.
 - Make each attack distinguishable before damage begins. Check the pose with the player inside, at and beyond its reach. Sweep fast tools between consecutive socket positions if a single sample can miss. Keep a miss readable. Let a broken actuator change the available action.
 - Handle interruption deliberately. Freeze holds the current pose. On thaw, remove stale impulses and resume or recover according to gameplay. Replant after a warp. Cancel abandoned hit events. Test switching attacks halfway through a step.
 
@@ -106,6 +128,8 @@ For alternating tripods, draw the actual six contact points and label them by sw
 | Looks good in isolation, unfair in combat | Compare the attack silhouette, target tracking cutoff, weapon path and damage frame from player height. |
 | Jitters after a hitch | Check frame-dependent damping, unstable springs, alternating state thresholds, stale transforms and multiple joint writers. |
 | Flier rocks against a jamb | Log commanded velocity and actual travel separately. Differentiating collision corrections amplifies noise. Drive thrust from the filtered motor command and drag from travel. Check the whole rotor envelope from off-centre approaches and try a group. |
+| The best moment is hard to see | Look at the effects first. Steam, frost clouds and water jets hid the Eel's entrance three times. Shorten or shrink them. |
+| A limb or link dips through the floor for a frame | Log the root. A small collider on the character controller can sink a whole step at low frame rates. Cast down and lift it back. |
 | Wreckage vibrates on the floor | Check the fragment's centre against its collision box after splitting the rig. A joint pivot can be well outside the fragment. Measure displacement over a sustained interval, since contact impulses can reverse every frame. Test a slide and a tumble alongside the resting pieces. |
 
 ## 7. Prove it in motion
@@ -116,6 +140,8 @@ Watch a continuous sequence at full speed first. Check anticipation, contact and
 
 - **Side** shows pitch, push-off, toe clearance and braking. **Front** shows balance, crossing and readable gaps. **Player view** shows what the player can predict and dodge.
 - Test rest → start → turn → reverse → stop, blocked movement, off-axis approaches, damage and interruption. Include the awkward transitions. Inspect the worst frame.
+- Judge a sequence as one contact sheet: `npm run playtest -- <level> --sheet --run film.js`, with a `shot()` at each beat, and `p.camera(from, at)` to watch from outside. Pose a robot without the game with `npm run showroom -- <robot> 35,14,3.4 --pose rear`.
+- Repeat randomised tests a dozen times before trusting them. Most faults in the Eel and the Pollinators showed up in one run in five.
 - In the playtest harness, set the camera with `p.pose` before spawning the subject. It advances the simulation to settle lighting. For a repeatable 30 fps sequence, call `p.step(1 / 30)` then `await shot(name)` with zero-padded names. Check the same attack with shields visible and hidden. Log the mode and contact height alongside each frame.
 - In tests sample actual world transforms after posing. Across each stance compare the same point on the sole with its first contact and check angular drift. Check joint limits, finite transforms, event counts, reach and recovery at multiple time steps. Use tolerances meaningful for that model. See [motion tests](../../../tests/titan-motion.test.ts).
 - Keep tunables in `src/tuning.ts`. Reuse temporary vectors in hot paths. Check a group at normal encounter size. Run typecheck, focused tests, the full suite and build for code changes. Use the `playtest` skill for gameplay checks. A showroom proves only the motions wired into it.

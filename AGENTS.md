@@ -40,7 +40,7 @@
 - Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
 - Work lists: `TODO.md`, `docs/level-1-todo.md`, `docs/level-2/`. Items marked **[proposal]** need Chris's approval.
 - Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
-- For robot rigging, movement, attack animation and motion review, use the `robot-animation` skill.
+- Adding an enemy, or replacing a stand-in: skill `new-enemy`. For robot rigging, movement, attack animation and motion review, use the `robot-animation` skill.
 - See or test the running game: `npm run playtest` (skill `playtest`).
 - Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.
 

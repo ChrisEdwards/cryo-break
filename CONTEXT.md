@@ -14,6 +14,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Heat Director** — HALCYON sends more: once the heat reaches HIGH (the HUD shows heat only, never her threshold) she promises a **squad** and sends it in after a warning (`src/game/reinforce.ts` decides, `heat-director.ts` makes it physical). Mostly through the room's own **doors** (any level door: the squad appears behind it and it opens) and **vents**; in a few showpiece rooms through a **squad port**, a big entry housing: `gate`, `bay` (wasps), `hatch` (a ceiling drop chute) (`squad-entries.ts`, `squad-port.ts`, `b.squadPort()`).
 - **The main** — Hydroponics' irrigation main, the pipe up to the Foundry and the way out of Level 2: shut the supply (Pump Hall), open the drain (Coil Vault), win the last fight in the Tower Hall, climb it. **The Heart** — the one warm garden it rises through, SPARK's home.
 - **Part** — separately damageable robot component (limb, rotor, plate, sensor, power cell).
+- **Eel** — Level 2's jointed pipe robot, eleven **links** following the line its head drew (`src/game/eel.ts`). It comes out of a **pipe port** (`src/levels/hydroponics/pipe-port.ts`). **Clump** — the Pollinators' combat unit: one enemy made of many **drones** (`src/game/pollinators.ts`).
 - **Fracturable** — prop pre-split into Voronoi fragments that become debris.
 - **Grav-Lift** — magnetic launch pad, fixed arc. **Thruster Dash** — 2-charge burst move.
 - **Telegraph** — visible + audible warning before an enemy attack.

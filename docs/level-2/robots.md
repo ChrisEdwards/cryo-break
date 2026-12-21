@@ -1,6 +1,6 @@
 # Level 2 robots
 
-**The source of truth for the Harvester, the Eel and the Pollinators** (decision 144). None of them exists as an enemy yet. The caged Eel in quarantine is a scripted appearance (`src/levels/hydroponics/inspection-eel.ts`).
+**The source of truth for the Harvester, the Eel and the Pollinators** (decision 144). All three are enemies you fight. The Eel and the Pollinators are prototypes: their sounds are unheard synth recipes, and nobody has played against them yet.
 
 **Who appears:** new robots lead. Wasps and crawlers support them, with Level 2 skins in its palette. Bulwarks and striders, the slow humanoid-style walkers, appear rarely, if at all.
 
@@ -54,7 +54,12 @@ A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Ha
 - **How it moves:** it travels inside irrigation mains, ducts and water channels, and bursts out of flanges and vents to coil and strike.
 - **Damage:** each segment can be hit on its own. Frozen, it locks rigid and shatters like a chain of icicles.
 - **It is how heat squads arrive:** you hear it coming through the plumbing before a flange blows. **Still to decide** whether every heat squad is Eels, or which other robots can use the same ports. Squads can already come through doors and vents.
-- **Built: the caged appearance.** The drive links have rubber traction rollers, sprung bogies and bellows over their joints, drawing on articulated in-pipe robots. Each link follows the previous one at a fixed distance across the tray bed and into the flange. The sensor looks toward the player before the train accelerates. [CMU Modular Snake Robots](https://www.ri.cmu.edu/project/modular-snake-robots) · [Ritsumeikan AIRo inspection robots](https://iros2022.org/malab/www.malab.se.ritsumei.ac.jp/top/robot/inpipe_e.html)
+- **Built** (`src/game/eel.ts`, `eel-body.ts`; model in `src/render/robots-hydro.ts`; numbers in `T.eel`). Eleven links. The caged one in quarantine is the same robot at 0.68 scale, worked by a script (`inspection-eel.ts`).
+  - **It hunts** in an S, running alongside you, and every link follows the line its head drew. Then it plants its tail, rears above you, opens three petals round a spinning cutter, and strikes.
+  - **It learns.** Its first strike goes where you are. After that, as it commits, its head swings ahead of you along the curve you are running. Keep circling and it bites; turn back and it misses. If you are outrunning it, it spits.
+  - **Shooting it:** the open maw takes 1.6×, and enough damage while it rears breaks the strike. Any link behind the neck can be shot through, and everything behind that comes off.
+  - **Cold** creeps along it from where you hit it. A Cryo-Break runs outward from the blow, link by link.
+  - **A pipe** is `buildPipePort` and `PipePort` (`pipe-port.ts`): the blank rattles and glows for `T.eelPort.warn`, blows off, and the Eel slides out braced on the bore. Give it a `chasePoint` for the room's ways round.
 - **Research:**
   - snake-robot locomotion: CMU Biorobotics Lab's modular snakes, Hirose's serpenoid curve;
   - the gaits: lateral undulation, sidewinding, rectilinear, concertina inside pipes;
@@ -64,12 +69,17 @@ A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Ha
   - **Motion:** braced against the pipe wall inside it, and a traction-driven gait on the floor outside. The change between the two keeps the body supported and the segments evenly spaced.
   - **The outlet is held until the tail is clear.** It starts inside the pipe, with sound and the gate moving ahead of its head. Links can be hit as they emerge.
   - **When frozen or severed,** it recovers in a way that frees the port and lets the wave finish.
-  - **Tests:** emerging, retracting, a blocked mouth, freezing halfway out, a committed squad while you cross the garden threshold.
+  - **Tests:** `tests/eel.test.ts` covers emerging, freezing halfway out, bends and spacing at 25 to 144 fps, severing, and who a strike catches. Still to come: retracting, a blocked mouth, and a committed squad while you cross the garden threshold.
 
 ## The Pollinators
 
 Dozens of palm-sized pollination drones flocking as one cloud. **Home:** the Tower Hall's last fight, and one clump in the nursery.
 
+- **Built** (`src/game/pollinators.ts`, `flock.ts`; numbers in `T.pollinators`). A clump is one enemy of 14 drones, or 10 asleep in the nursery.
+  - **It mills** round you, parting round cover. Out of sight, it looks for a spot nearby that can see you.
+  - **It attacks** by gathering into a ring that burns brighter and tighter, then pouring through where you were heading. At most five drones sting per dive.
+  - **Shooting it** takes a drone or two per bolt. The last two give up.
+  - **Drawing them:** one set of batches for every drone in the level. Fine parts are drawn within 11 m, and clumps well behind you not at all. Call `pollenRenderer(g)` as a level loads if its first clump arrives later.
 - **How it moves:** murmuration patterns, folding, splitting and diving at you.
 - **Frozen:** one frost burst freezes a clump, which falls like hail.
 - **Research:**
@@ -88,9 +98,9 @@ Dozens of palm-sized pollination drones flocking as one cloud. **Home:** the Tow
 
 Enemy movement, line-of-sight culling, aim assist, frost, drops and wave recovery mostly assume one body and one chest per enemy.
 
-- [ ] Authored movement proxies and separate damage volumes.
+- [x] Authored movement proxies and separate damage volumes: `Enemy.parts`, `nearestPart()` and `looseParts` (parts with no colliders).
 - [ ] **Test:** direct pellet and melee hits, the Volt-Lance piercing them (each target hit once), frost on an exposed tail or a single clump, and wall occlusion.
 - [ ] **Shots, visuals and colliders stay in sync** in slow-mo and at 30, 60 and 120 fps.
 - [ ] **Recovery logic respects their topology:** grips, pipes, flocks. The ordinary waves' watchdog and respawn warps need fixing too, not just the heat squads' arrivals.
 - [ ] **First use:** prewarm the robots that only arrive with squads.
-- [ ] **A Showroom fixture** with real grips, a pipe and flight space. Its motion toggle only drives the Titan today.
+- [ ] **A Showroom fixture** with real grips, a pipe and flight space. `npm run showroom -- eel --pose rear` poses the Eel; the swarm only stands.

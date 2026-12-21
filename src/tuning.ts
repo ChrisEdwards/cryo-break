@@ -323,7 +323,7 @@ export const T = {
     // two Eels, each out of the pipe the rattle ran to: the one ahead, then the one behind while you are busy
     surges: [[0], [1]],
     nextAt: 0, nextAfter: 5, warnKnocks: 9, // robots left, or seconds, before the next one starts round the wall
-    gush: 2.4, // seconds of water behind each one
+    gush: 0.9, // seconds of water ahead of each one: any longer and it hides the Eel
     water: { arrive: 0.13, flood: 0.34, rise: 0.7, fall: 1.5 }, // metres deep at the drain, and seconds to come up and go down
     lampsLow: 0.42, lampGap: 0.5, // the inspection lamps in the fight, and how fast they wake along the way up after it
     navRefresh: 0.15, idleLimit: 5, recoveryGap: 9,
