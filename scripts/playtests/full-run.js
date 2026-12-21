@@ -392,8 +392,8 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
       work(P.VALVE, R.SUPPLY_SHUT);
       trial('Supply just shut');
       const out = () => game.enemies.filter((e) => !e.dead && inPumps(e)).length;
-      until('No Eels', () => out() >= 4, 8);
-      fight('Pump Hall, pipes', () => out() <= 3 || flags.has(R.PUMP_FIGHT_CLEAR), inPumps, { middle: [171, P.PUMP_FLOOR, -62] });
+      until('No Eels', () => game.enemies.some((e) => e.type === 'eel' && !e.dead && inPumps(e) && !e.inPipe), 10);
+      fight('Pump Hall, pipes', () => out() <= 1 || flags.has(R.PUMP_FIGHT_CLEAR), inPumps, { middle: [171, P.PUMP_FLOOR, -62] });
       trial('In the pipe fight');
       fight('Pump Hall, pipes, rest', () => flags.has(R.PUMP_FIGHT_CLEAR), inPumps, { middle: [171, P.PUMP_FLOOR, -62] });
       stage('Pump Hall clear');

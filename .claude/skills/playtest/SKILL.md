@@ -48,9 +48,11 @@ In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.
 -e 'p.step(1, {keys: ["KeyW"], fire: true}); return [g.enemies.length, g.player.health]'
 ```
 
+`p.camera(from, at)` watches from anywhere (the hands disappear) until `p.camera()`. `--sheet` puts every `shot` of the script into one labelled picture: use it to read motion.
+
 `p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise), `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
 
-Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--headed`, `--fight`, `--timeout s`.
+Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--sheet`, `--headed`, `--fight`, `--timeout s`.
 
 ## What it can't tell you
 

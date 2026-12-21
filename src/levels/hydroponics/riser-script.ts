@@ -3,18 +3,19 @@
 //   goes down as the robots do → quiet → the plan, on the way up → the crank → the last climb → the report
 import * as THREE from 'three';
 import { audio } from '../../audio';
-import type { Crawler } from '../../game/crawler';
+import type { Eel } from '../../game/eel';
 import type { Game, Lamp } from '../../game/game';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { blockoutMaterial, checkerUV, type BlockoutSurface } from '../shared/blockout';
 import { sweep } from '../shared/blockout-round';
 import { groundNavigation } from './ground-navigation';
+import { PipePort } from './pipe-port';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';
 import {
   around, DECKS, dishHeight, FACET, facing, HIGH_SHELF, LADDERS, LAST_CLIMB, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
-  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, LOW_SHELF,
+  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, LOW_SHELF, mouthEnds,
 } from './riser-layout';
 
 /** Dev only: in the main's side hatch, with the garden behind; just out of the main in the tank; the tank with its fight won. */
@@ -111,16 +112,7 @@ export function endingBeats(g: Game) {
   hatch.set(0);
   hatch.block(true);
   const water = standingWater(g);
-  const caps = MOUTHS.map((degrees) => {
-    const at = vec(around(12.5, degrees, WALL_FOOT + 0.98)), turn = new THREE.Quaternion().setFromAxisAngle(UP, outward(degrees) + Math.PI);
-    const cap = new THREE.Mesh(checkerUV(new THREE.CylinderGeometry(0.98, 0.98, 0.14, 14).rotateX(Math.PI / 2)), g.mats[blockoutMaterial('seal')]);
-    cap.position.copy(at);
-    cap.quaternion.copy(turn);
-    g.scene.add(cap);
-    g.tagZone(cap, vec(TANK_CHECKPOINT));
-    const body: ReturnType<Game['physics']['addStaticBox']> | undefined = g.physics.addStaticBox(at, new THREE.Vector3(0.98, 0.98, 0.08), turn);
-    return { cap, at, into: vec(around(-1, degrees, 0)).sub(vec([MAIN.x, 0, MAIN.z])), body: body as typeof body | undefined };
-  });
+  const ports = MOUTHS.map((degrees) => new PipePort(g, mouthEnds(degrees), TANK_CHECKPOINT));
 
   // Inspection lamps round the wall, in the order the way up passes them. A few burn low; the rest wake after the fight.
   const lamps = ([[158, WALL_FOOT + 3.4], [112, LOW_SHELF + 2.3], [62, LOW_SHELF + 2.3], [12, LOW_SHELF + 2.4], [-42, HIGH_SHELF + 1.2], [-92, HIGH_SHELF + 1.75]] as const).map(([degrees, y], i) => {
@@ -136,17 +128,17 @@ export function endingBeats(g: Game) {
   const sparkLamp: Lamp = g.addLamp({ pos: around(3, 90, HIGH_SHELF + 2), color: 0xa4ffd9, intensity: 15, dist: 9 });
   sparkLamp.on = false;
 
-  // ---- The robots. They go back into the pipes between surges, the way Eels would, and the wall says where they are headed.
+  // ---- The robots. Something runs along behind the wall before each one, and says where it is headed.
   const navigate = groundNavigation(g.physics, TANK_ROUTES);
-  const units: { robot: Crawler; anchor: THREE.Vector3; idle: number }[] = [];
-  const total = K.surges.reduce((sum, { pipes, each }) => sum + pipes.length * each, 0);
+  const units: { robot: Eel; anchor: THREE.Vector3; idle: number }[] = [];
+  const total = K.surges.reduce((sum, pipes) => sum + pipes.length, 0);
   let surge = -1, coming = 0, surgedAt = 0, moving = false, swell = 0;
   const left = () => units.filter(({ robot }) => !robot.dead);
 
-  function emerge(pipe: number, place: number, each: number) {
+  function emerge(pipe: number) {
     coming--;
-    const robot = g.spawnEnemy('crawler', vec(around(15.6, MOUTHS[pipe], WALL_FOOT)), true, undefined, false) as Crawler;
-    robot.yaw = facing(MOUTHS[pipe] + 180);
+    const port = ports[pipe], degrees = MOUTHS[pipe];
+    const robot = g.spawnEnemy('eel', vec(port.mouth.lip), false, undefined, false) as Eel;
     let next = 0, way: THREE.Vector3 | null = null;
     robot.chasePoint = (from) => {
       if (g.time.now >= next) {
@@ -155,8 +147,8 @@ export function endingBeats(g: Game) {
       }
       return way;
     };
-    const side = (place - (each - 1) / 2) * 11;
-    robot.egress = { path: [vec(around(12, MOUTHS[pipe], WALL_FOOT)), vec(around(9.3, MOUTHS[pipe] + side, dishHeight(9.3)))], speed: K.pipeSpeed, i: 0, stall: 0 };
+    port.lurk(robot, [vec(around(9.3, degrees, dishHeight(9.3)))]);
+    robot.emerge();
     units.push({ robot, anchor: robot.pos.clone(), idle: 0 });
   }
 
@@ -174,16 +166,17 @@ export function endingBeats(g: Game) {
   }
 
   function nextSurge() {
-    const was = surge < 0 ? undefined : MOUTHS[K.surges[surge].pipes[0]];
+    const was = surge < 0 ? undefined : MOUTHS[K.surges[surge][0]];
     surge++;
     moving = true;
-    const { pipes } = K.surges[surge];
+    const pipes = K.surges[surge];
     pipes.forEach((pipe, i) => {
       // The first starts over the top hatch. Later ones set out from the pipe the last ones used, or split and run both ways.
+      ports[pipe].arm();
       const to = MOUTHS[pipe], from = was === undefined ? 350 : pipes.length > 1 ? 285 : was;
       rattle(from, pipes.length > 1 && to < 90 ? to + 360 : to, was === undefined ? K.knocks : K.warnKnocks, was === undefined ? 6.8 : 2.6, () => { burst(pipe); if (i === 0) moving = false; });
     });
-    coming += pipes.length * K.surges[surge].each;
+    coming += pipes.length;
   }
 
   function shutDoor() {
@@ -195,35 +188,20 @@ export function endingBeats(g: Game) {
     g.after(K.hush + K.groan, nextSurge);
   }
 
-  function openPipe(pipe: number) {
-    const held = caps[pipe];
-    if (held.body) g.physics.world.removeCollider(held.body, false);
-    held.body = undefined;
-    held.cap.removeFromParent();
-  }
-
   function burst(pipe: number) {
-    const { cap, at, into, body } = caps[pipe], { each } = K.surges[surge];
+    const port = ports[pipe], first = !port.open;
     if (phase === 'shut') {
       phase = 'fight';
+      g.flags.add('told_stragglers'); // nobody speaks in here, and one Eel at a time is the plan, not a leftover
       audio.setMusicCue('cold');
       audio.startMusic();
     }
-    if (body) {
-      openPipe(pipe);
-      const flying = new THREE.Mesh(cap.geometry, cap.material);
-      flying.position.copy(at).addScaledVector(into, 0.5);
-      flying.quaternion.copy(cap.quaternion);
-      g.fx.addDebris(flying, new THREE.Vector3(1.5, 1.5, 0.14), into.clone().multiplyScalar(9).setY(3.4), 14, new THREE.Vector3(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)));
-      g.fx.sparkBurst(at, into, 26, 0xffd2a0, 7);
-    }
-    audio.play(body ? 'door_burst' : 'impact_metal', { pos: at, volume: 0.95, pitch: 0.86 + pipe * 0.12 });
-    audio.play('coolant_jet', { pos: at, volume: 0.8, pitch: 0.7 });
-    g.fx.addTrauma(body ? 0.32 : 0.16);
-    gushes.push({ mouth: at, into, until: g.time.now + K.gush });
+    port.burst();
+    audio.play('coolant_jet', { pos: port.centre, volume: 0.8, pitch: 0.7 });
+    gushes.push({ mouth: port.centre, into: port.out, until: g.time.now + K.gush * (first ? 1 : 0.6) });
     swell = 1;
     surgedAt = g.time.now;
-    for (let place = 0; place < each; place++) g.after(place * K.unitGap, () => emerge(pipe, place, each));
+    emerge(pipe);
   }
 
   function win() {
@@ -273,11 +251,10 @@ export function endingBeats(g: Game) {
     nextCheck = g.time.now + 0.5;
     for (const unit of left()) {
       const { robot } = unit;
-      if (robot.hold || robot.frozen > 0 || robot.mode !== 'skitter' || robot.pos.distanceTo(unit.anchor) > 1.8 || robot.canSee()) {
+      if (robot.hold || robot.frozen > 0 || robot.mode !== 'hunt' || robot.pos.distanceTo(unit.anchor) > 1.8 || robot.canSee()) {
         unit.anchor.copy(robot.pos);
         unit.idle = 0;
       } else if ((unit.idle += 0.5) >= K.idleLimit) {
-        robot.egress = null;
         robot.warp(furthest(robot.pos));
         unit.idle = 0;
         unit.anchor.copy(robot.pos);
@@ -362,6 +339,7 @@ export function endingBeats(g: Game) {
 
   return {
     update(dt: number) {
+      for (const port of ports) port.update(dt);
       const p = g.player.pos, zone = g.zone?.id, r = Math.hypot(p.x - MAIN.x, p.z - MAIN.z);
       if (zone !== here) {
         // Stepping back out on to the top deck is no reason to start the garden again.
@@ -445,7 +423,7 @@ export function endingBeats(g: Game) {
         doorOpen = 0;
         door.set(0);
         door.block(true);
-        caps.forEach((_, pipe) => openPipe(pipe));
+        for (const port of ports) port.clear();
         g.after(0.2, win);
       }
       return false;
@@ -455,7 +433,6 @@ export function endingBeats(g: Game) {
       for (const unit of left()) {
         const { robot } = unit;
         if (robot.hold || robot.pos.distanceTo(g.player.pos) > K.recoveryGap) continue;
-        robot.egress = null;
         robot.warp(furthest(robot.pos));
         robot.cooldown = Math.max(robot.cooldown, 1.8);
       }
@@ -465,7 +442,7 @@ export function endingBeats(g: Game) {
       if (here === RISER) return 'Climb the inside of the main.';
       if (here === LAST_CLIMB) return 'Climb to the Foundry.';
       if (phase === 'below' || phase === 'out' || phase === 'shut') return 'Find the way back into the main, under the amber lamp.';
-      if (phase === 'fight') return 'Clear the crawlers from the water tank.';
+      if (phase === 'fight') return 'Destroy the Eels in the water tank.';
       if (g.flags.has(TOP_HATCH_OPEN)) return 'Climb the main to the Foundry.';
       return g.player.pos.y > HIGH_SHELF - 0.5 ? 'Hold E at the crank to open the top hatch.' : 'Follow the shelves round the wall, up to the amber lamp.';
     },

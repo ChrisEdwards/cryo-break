@@ -92,6 +92,8 @@ export function quarantineBeats(g: Game) {
   return {
     update(dt: number) {
       const p = g.player.pos;
+      // a jointed body can't be culled by its bounds, and most of the level is nowhere near it
+      if (!watching) eel.root.visible = Math.hypot(p.x - eel.head.position.x, p.z - eel.head.position.z) < 45;
       if (g.flags.has(BYPASS) && open < 1) {
         if (open === 0) audio.play('trolley_gate_swing', { pos: hinge });
         open = Math.min(1, open + dt / T.quarantine.gateOpenTime);

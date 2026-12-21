@@ -4,18 +4,20 @@ import { T } from '../tuning';
 
 export { RAPIER };
 /** ENEMY_BLOCK: invisible keep-out volumes only robots collide with (closed doors) */
-export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8, ENEMY_BLOCK: 16 } as const;
+export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8, ENEMY_BLOCK: 16, ENEMY_PART: 32 } as const;
 export const groups = (member: number, filter: number) => (member << 16) | filter;
 export const G_WORLD = groups(GROUP.WORLD, 0xffff);
 export const G_PLAYER = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.ENEMY);
 export const G_ENEMY = groups(GROUP.ENEMY, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY);
 export const G_DEBRIS = groups(GROUP.DEBRIS, GROUP.WORLD | GROUP.DEBRIS);
+/** a robot's own hit volumes, apart from the body it moves with: shots stop at them, the player and robots walk through */
+export const G_ENEMY_PART = groups(GROUP.ENEMY_PART, 0xffff);
 export const G_ENEMY_BLOCK = groups(GROUP.ENEMY_BLOCK, GROUP.ENEMY);
 /** Movement queries: only world geometry blocks (enemies don't stop the player / each other in KCC). */
 export const Q_MOVE_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
 export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY_BLOCK);
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
-export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
+export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.ENEMY_PART);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
 export const PLAYER_CENTER = T.player.halfHeight + T.player.radius;
 const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };

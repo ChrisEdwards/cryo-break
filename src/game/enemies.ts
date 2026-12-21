@@ -13,7 +13,7 @@ import { ROBOT_SKINS } from '../render/robot-skins';
 import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
 
-export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester';
+export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester' | 'eel' | 'pollinator';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
@@ -37,6 +37,9 @@ export class RobotKit {
   }
   rbox(w: number, h: number, d: number, r = 0.04) { return new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)); }
 }
+
+/** one of the places a robot can be hit: a sphere, in the world */
+export interface HitPart { c: THREE.Vector3; r: number }
 
 let uid = 0;
 /** a boss's HUD readout (see Hud.boss): fractions of max health, parts 0..1 */
@@ -128,6 +131,26 @@ export abstract class Enemy {
   get center() { return _v2.set(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
   get chest() { return new THREE.Vector3(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
 
+  /** a robot that isn't one body (an Eel's links, a flock's drones) lists where it can be hit. Null: its collider is all of it */
+  get parts(): readonly HitPart[] | null { return null; }
+  /** its parts have no colliders, so shots find them by `parts` alone (Game.padHit) */
+  looseParts = false;
+  /** the part nearest `from`: what a blast, a cloud of coolant or a wrench reaches. With `facing`, only parts in front of the swing */
+  nearestPart(from: THREE.Vector3, facing?: THREE.Vector3): HitPart {
+    const all = this.parts;
+    let best: HitPart | null = null, least = Infinity;
+    if (all) for (const p of all) {
+      const d = p.c.distanceTo(from) - p.r;
+      if (d >= least || (facing && _v.copy(p.c).sub(from).normalize().dot(facing) < 0.55)) continue;
+      best = p; least = d;
+    }
+    return best ? { c: best.c.clone(), r: best.r } : { c: this.chest, r: this.radius };
+  }
+  /** points to test for being in view (Game.cullEnemies). Null: its top, middle and feet */
+  sightPoints(): THREE.Vector3[] | null { return null; }
+  /** break up its own way when it dies (`cryo`: shattered frozen). False: the game's usual wreck */
+  shatter(_d: DamageInfo, _cryo: boolean): boolean { return false; }
+
   move(delta: THREE.Vector3) {
     // killed earlier this frame: its body is out of the world, and touching it panics Rapier and stops the game loop
     if (this.dead) return { moved: new THREE.Vector3(), grounded: true };
@@ -172,11 +195,13 @@ export abstract class Enemy {
   freeze() {
     this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this);
     audio.play('freeze', { pos: this.chest });
-    this.g.fx.frostCloud(this.chest, 1.2);
+    this.freezeCloud();
     // teach the core mechanic at the moment it matters, until the player has shattered a couple themselves
     if (this.g.def.teachesCryo && this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
   }
   onFreeze() {}
+  /** the burst of cold as it locks */
+  protected freezeCloud() { this.g.fx.frostCloud(this.chest, 1.2); }
   /** caught in a blast (k: 1 at the centre, 0 at the edge): heavy units shed parts here */
   onBlast(at: THREE.Vector3, k: number) { void at; void k; }
 

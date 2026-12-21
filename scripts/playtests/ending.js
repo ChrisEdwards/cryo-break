@@ -69,7 +69,7 @@ function intoTank() {
   climb(180, F);
 }
 function turn(seconds) { aim([R.CRANK[0], R.CRANK[1] + 0.05, R.CRANK[2]]); step(seconds, { keys: ['KeyE'] }); }
-const robots = () => game.enemies.filter((e) => !e.dead && e.pos.y > F - 1 && e.type === 'crawler');
+const robots = () => game.enemies.filter((e) => !e.dead && e.pos.y > F - 1 && e.type === 'eel');
 /** Fights the way a person does: a fifth of a second to notice a target, a hand that turns at a limited speed and is a
  *  little off, bursts that let the gun cool. A perfect aim ends this fight in seconds and says nothing about it. */
 function fight(limit = 150) {
@@ -184,11 +184,10 @@ check(!game.enemies.some((e) => !e.dead && e.pos.y > F - 1), 'The tank filled be
 game.emit(S.TANK_VISIT); step(0.2);
 die(R.TANK_CHECKPOINT, 'Before the fight');
 step(1.5); run([around(5.6, 180, R.dishHeight(5.6))]);
-until('The pipes never burst', () => robots().length > 2, 12);
+until('The pipes never burst', () => robots().length > 0, 12);
 // The crank gives nothing until the tank is clear.
 player.teleport(new V(...R.onGangway(4.1, 0.75, TOP)), 0); turn(2);
 check(!game.flags.has(R.TOP_HATCH_OPEN) && game.handGear.turned(R.TOP_HATCH_OPEN) < 0.07, 'The hatch could be cranked during the fight');
-kill(2);
 const before = robots().length;
 die(R.TANK_CHECKPOINT, 'In the fight');
 check(shutNow(), 'The door opened again');

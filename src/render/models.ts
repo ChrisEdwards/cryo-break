@@ -169,7 +169,7 @@ const SKIN_CACHE = new Map<string, G>();
  * A rigidly-skinned mesh cut back into its parts (one per bone), each placed where its bone is now: what a skinned
  * robot breaks into when it dies.
  */
-export function splitSkinned(m: THREE.SkinnedMesh): { geo: G; matrix: THREE.Matrix4 }[] {
+export function splitSkinned(m: THREE.SkinnedMesh): { geo: G; matrix: THREE.Matrix4; bone: THREE.Object3D }[] {
   let parts = SPLIT_CACHE.get(m.geometry);
   if (!parts) {
     const g = m.geometry, si = g.getAttribute('skinIndex'), by = new Map<number, number[]>();
@@ -188,7 +188,7 @@ export function splitSkinned(m: THREE.SkinnedMesh): { geo: G; matrix: THREE.Matr
     });
     SPLIT_CACHE.set(g, parts);
   }
-  return parts.map(({ bone, geo }) => ({ geo, matrix: m.skeleton.bones[bone]!.matrixWorld.clone() }));
+  return parts.map(({ bone, geo }) => ({ geo, matrix: m.skeleton.bones[bone]!.matrixWorld.clone(), bone: m.skeleton.bones[bone]! }));
 }
 const SPLIT_CACHE = new WeakMap<G, { bone: number; geo: G }[]>();
 

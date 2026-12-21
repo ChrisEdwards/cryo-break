@@ -1806,6 +1806,176 @@ export const SFX: Record<SfxName, SfxDef> = {
     gain: 0.5, minGap: 0.12,
     run: (v) => { for (let i = 0; i < 6; i++) click(v, i * 0.035 + rand(0, 0.012), rand(0.12, 0.25), rand(2600, 5200)); },
   },
+  eel_slither: {
+    gain: 0.55, minGap: 0.14,
+    run: (v) => {
+      // scales dragging on wet steel: a dry hiss with the plates ticking over one another, wheels grumbling under it
+      v.noise({ dur: 0.5, g: 0.34, a: 0.12, kind: 'pink', wet: 0.25, filter: bp([1500, 3300], 1.4) });
+      for (let i = 0; i < 9; i++) click(v, i * 0.045 + rand(0, 0.015), rand(0.07, 0.16) * Math.sin(((i + 1) / 10) * Math.PI), rand(3200, 5600));
+      v.noise({ dur: 0.42, g: 0.3, a: 0.1, kind: 'brown', filter: lp([260, 160]) });
+    },
+  },
+  eel_rear: {
+    gain: 0.95, minGap: 0.1, slap: 0.4, precise: true,
+    run: (v) => {
+      // the warning: petals unlatch, air hisses out of the neck, and the cutter runs up to a scream
+      for (let i = 0; i < 3; i++) { click(v, i * 0.055, 0.5, 1500 + i * 500); ring(v, i * 0.055, 620 + i * 190, 0.16, 0.12, 0.3); }
+      vent(v, 0.02, 0.5, 0.32, 0.35);
+      v.tone({ t: 0.08, f: [170, 1450], dur: 0.62, g: 0.2, a: 0.2, type: 'sawtooth', filter: bp([700, 3600], 1.6), wet: 0.25 });
+      v.tone({ t: 0.08, f: [85, 420], dur: 0.62, g: 0.24, a: 0.15, type: 'square', filter: lp([300, 1100]), shape: 'soft' });
+      v.noise({ t: 0.3, dur: 0.4, g: 0.16, a: 0.25, filter: bp([3000, 7000], 2) });
+    },
+  },
+  eel_charge: {
+    gain: 0.8, minGap: 0.1, precise: true,
+    run: (v) => {
+      v.tone({ f: [240, 1900], dur: 0.58, g: 0.16, a: 0.25, wet: 0.35, fm: { ratio: 1.5, index: 4, decay: 0.6 } });
+      v.noise({ dur: 0.58, g: 0.2, a: 0.4, filter: bp([900, 5200], 2.5), wet: 0.3 });
+      click(v, 0, 0.4, 1800);
+    },
+  },
+  eel_strike: {
+    gain: 1.05, minGap: 0.1, slap: 0.6,
+    run: (v) => {
+      whoosh(v, 0, 0.26, 0.85, 500, 3400, 0.2);
+      thump(v, 0, 130, 42, 0.24, 0.8);
+      v.tone({ f: [1500, 520], dur: 0.3, g: 0.2, type: 'sawtooth', filter: bp([3400, 1200], 1.2), wet: 0.2 });
+      for (let i = 0; i < 7; i++) click(v, 0.01 + i * 0.018, 0.22, 2600 + i * 260);
+      // the jaws shut
+      click(v, 0.23, 0.9, 2100); ring(v, 0.23, 410, 0.35, 0.3, 0.4); thump(v, 0.23, 190, 70, 0.1, 0.6);
+    },
+  },
+  eel_bite: {
+    gain: 1, minGap: 0.1, slap: 0.4,
+    run: (v) => {
+      click(v, 0, 1, 1700); thump(v, 0, 160, 44, 0.24, 0.95);
+      for (let i = 0; i < 10; i++) v.noise({ t: i * 0.019, dur: 0.016, g: 0.55 * (1 - i / 12), filter: bp(rand(2200, 4600), 2.5) });
+      ring(v, 0.01, 300, 0.4, 0.26, 0.4); debris(v, 0.05, 5, 0.25, 0.2);
+    },
+  },
+  eel_spit: {
+    gain: 0.85, minGap: 0.05, slap: 0.4,
+    run: (v) => {
+      click(v, 0, 0.6, 2600); thump(v, 0, 220, 70, 0.13, 0.65);
+      v.tone({ f: [1700, 380], dur: 0.17, g: 0.28, fm: { ratio: 2.3, index: 5, decay: 0.1 }, wet: 0.3 });
+      v.noise({ dur: 0.22, g: 0.3, filter: bp([4200, 900], 1), wet: 0.3 });
+    },
+  },
+  eel_flinch: {
+    gain: 0.95, minGap: 0.15, slap: 0.4,
+    run: (v) => {
+      click(v, 0, 0.8, 1500); ring(v, 0, 260, 0.5, 0.36, 0.45);
+      v.tone({ f: [1300, 110], dur: 0.45, g: 0.2, type: 'sawtooth', filter: lp([3600, 500], 2), wet: 0.2 });
+      v.grains(12, 0.02, 0.3, 1800, 7000, 0.3, 0.3, 6);
+    },
+  },
+  eel_sever: {
+    gain: 1, minGap: 0.05, slap: 0.7,
+    run: (v) => {
+      click(v, 0, 1, 2200); thump(v, 0, 140, 38, 0.3, 0.95);
+      ring(v, 0, 210, 0.6, 0.4, 0.5); ring(v, 0.02, 540, 0.3, 0.2, 0.5);
+      v.noise({ dur: 0.35, g: 0.6, kind: 'brown', filter: lp([2400, 200]), wet: 0.3 });
+      debris(v, 0.06, 11, 0.7, 0.3); v.grains(14, 0, 0.4, 3000, 9000, 0.22, 0.3, 8);
+    },
+  },
+  ice_link: {
+    gain: 0.8, minGap: 0.02, slap: 0.5, precise: true,
+    run: (v) => {
+      // one icicle in a row of them: a crack, then a clear struck note
+      click(v, 0, 0.9, 5200);
+      v.tone({ f: 1180, dur: 0.5, g: 0.17, a: 0.001, wet: 0.7, fm: { ratio: 2.76, index: 2.2, decay: 0.12 } });
+      v.tone({ f: 2790, dur: 0.24, g: 0.1, a: 0.001, wet: 0.7 });
+      glassCascade(v, 0.01, 9, 0.28, 0.26);
+      thump(v, 0, 170, 70, 0.09, 0.45);
+    },
+  },
+  swarm_hum: {
+    gain: 0.42, minGap: 0.07,
+    run: (v) => {
+      // a dozen small rotors a few hertz apart. The beating between them is what makes it one thing
+      for (let i = 0; i < 6; i++) {
+        const f = rand(205, 262);
+        v.tone({ f: [f, f * rand(0.93, 1.1)], dur: 0.74, g: 0.075, a: 0.2, type: 'sawtooth', filter: bp(rand(900, 2100), 1.4), wet: 0.2 });
+      }
+      v.tone({ f: rand(98, 122), dur: 0.72, g: 0.12, a: 0.2, type: 'triangle' });
+      v.noise({ dur: 0.7, g: 0.07, a: 0.22, filter: bp([3600, 5200], 1.5), wet: 0.2 });
+    },
+  },
+  swarm_wake: {
+    gain: 0.7, minGap: 0.3, slap: 0.2,
+    run: (v) => {
+      for (let i = 0; i < 9; i++) {
+        const t = i * 0.075 + rand(0, 0.03), f = rand(180, 250);
+        click(v, t, 0.18, rand(3000, 5200));
+        v.tone({ t, f: [f * 0.4, f * 1.3], dur: 0.42, g: 0.09, a: 0.12, type: 'sawtooth', filter: bp([700, 2400], 1.5), wet: 0.3 });
+      }
+    },
+  },
+  swarm_gather: {
+    gain: 0.9, minGap: 0.2, precise: true, slap: 0.3,
+    run: (v) => {
+      // the ring winds up: every rotor climbing to the same note
+      for (let i = 0; i < 5; i++) {
+        const f = 210 + i * 7;
+        v.tone({ f: [f, 690 + i * 2], dur: 0.78, g: 0.1, a: 0.3, type: 'sawtooth', filter: bp([900, 4200], 1.6), wet: 0.3 });
+      }
+      for (let i = 0; i < 12; i++) click(v, 0.72 * (1 - (1 - i / 12) ** 1.8), 0.1 + i * 0.018, 3200 + i * 190);
+      v.noise({ dur: 0.78, g: 0.2, a: 0.6, filter: bp([1500, 6500], 2), wet: 0.3 });
+    },
+  },
+  swarm_dive: {
+    gain: 0.95, minGap: 0.2, slap: 0.5,
+    run: (v) => {
+      whoosh(v, 0, 0.55, 0.7, 700, 3600, 0.3);
+      for (let i = 0; i < 6; i++) v.tone({ t: i * 0.05, f: [820, 330], dur: 0.36, g: 0.09, a: 0.05, type: 'sawtooth', filter: bp([3600, 1100], 1.4), wet: 0.25 });
+      thump(v, 0, 120, 55, 0.2, 0.4);
+    },
+  },
+  drone_zip: {
+    gain: 0.4, minGap: 0.025,
+    run: (v) => { v.tone({ f: [980, 420], dur: 0.2, g: 0.16, a: 0.05, type: 'sawtooth', filter: bp([3200, 1000], 1.8) }); v.noise({ dur: 0.16, g: 0.12, a: 0.06, filter: bp([5200, 1800], 2) }); },
+  },
+  drone_sting: {
+    gain: 0.7, minGap: 0.03,
+    run: (v) => {
+      click(v, 0, 0.7, 3600); thump(v, 0, 260, 120, 0.05, 0.4);
+      for (let i = 0; i < 4; i++) v.noise({ t: i * 0.012, dur: 0.01, g: 0.4 - i * 0.07, filter: bp(rand(4500, 8000), 3) });
+    },
+  },
+  drone_pop: {
+    gain: 0.75, minGap: 0.018, slap: 0.35,
+    run: (v) => {
+      click(v, 0, 0.75, 3200); thump(v, 0, 330, 90, 0.08, 0.55);
+      v.tone({ f: [900, 160], dur: 0.16, g: 0.13, type: 'sawtooth', filter: bp([2600, 700], 1.5) });
+      v.grains(5, 0.01, 0.16, 2600, 8000, 0.26, 0.3, 8); v.noise({ t: 0.01, dur: 0.24, g: 0.14, kind: 'pink', filter: bp([3200, 1200], 0.8), wet: 0.3 });
+    },
+  },
+  hail_tick: {
+    gain: 0.6, minGap: 0.012, slap: 0.2,
+    run: (v) => {
+      click(v, 0, 0.6, rand(3800, 5400));
+      v.tone({ f: rand(1500, 2300), dur: 0.12, g: 0.14, a: 0.0005, wet: 0.4, fm: { ratio: 2.76, index: 2, decay: 0.05 } });
+      v.tinkles(2, 0.01, 0.12, 4200, 9500, 0.12, 0.5);
+    },
+  },
+  pipe_rattle: {
+    gain: 0.9, minGap: 0.1, slap: 0.6,
+    run: (v) => {
+      // something heavy running along the inside of a big pipe, and the cap jumping on its bolts
+      for (let i = 0; i < 5; i++) { const t = i * 0.085 + rand(0, 0.03); click(v, t, rand(0.3, 0.6), rand(900, 1700)); ring(v, t, rand(130, 175), 0.45, 0.17, 0.7); }
+      thump(v, 0, 82, 48, 0.4, 0.5, 0.3);
+      v.noise({ dur: 0.55, g: 0.3, a: 0.08, kind: 'brown', filter: bp(240, 1.5), wet: 0.6 });
+    },
+  },
+  pipe_burst: {
+    gain: 1.1, minGap: 0.1, slap: 1,
+    run: (v) => {
+      click(v, 0, 1, 1900); thump(v, 0, 105, 30, 0.6, 1, 0.2);
+      ring(v, 0, 118, 1.3, 0.42, 0.7); ring(v, 0.01, 262, 0.7, 0.24, 0.6);
+      v.noise({ dur: 0.5, g: 0.85, kind: 'brown', filter: lp([2600, 140]), wet: 0.4 });
+      vent(v, 0.02, 1.2, 0.36, 0.5); debris(v, 0.1, 12, 0.9, 0.3);
+    },
+  },
   crawler_rivet: {
     gain: 0.7, minGap: 0.1,
     run: (v) => {

@@ -42,7 +42,7 @@ function session() {
     say: (_who: string, text: string, opts: { onStart?: () => void }) => { said.push(text); opts.onStart?.(); },
     spawnEnemy: (type: string, at: Vector3) => {
       const robot: Robot = { type, pos: at.clone(), hold: false, alerted: false, dead: false, frost: 0, frozen: 0, cooldown: 0,
-        flying: type === 'wasp', sees: true, warp(p) { this.pos.copy(p); }, alert() { this.alerted = true; }, canSee() { return this.sees; }, setup() {} };
+        flying: type === 'pollinator', sees: true, warp(p) { this.pos.copy(p); }, alert() { this.alerted = true; }, canSee() { return this.sees; }, setup() {} };
       robots.push(robot);
       return robot;
     },
@@ -69,7 +69,7 @@ describe('Tower Hall return', () => {
     for (const [doorstep, deep] of [[DECK_EAST_CHECKPOINT, [136, TENDING_DECK, -122]], [DECK_WEST_CHECKPOINT, [64, TENDING_DECK, -100]]]) {
       const { g, fight, robots, said, enter, run } = session();
       fight.stage();
-      expect(robots).toHaveLength(14);
+      expect(robots).toHaveLength(12);
       expect(robots.filter(({ type }) => type === 'harvester')).toHaveLength(2);
       run(30);
       enter(doorstep);
@@ -81,7 +81,7 @@ describe('Tower Hall return', () => {
       expect([...g.sealed].sort()).toEqual([...HALL_EXITS].sort());
       expect(g.checkpoint.pos.toArray()).toEqual(RETURN_CHECKPOINT);
       expect(said).toEqual(['There is no rest for you up there, Engineer.']);
-      expect(robots.filter(({ alerted }) => alerted)).toHaveLength(5);
+      expect(robots.filter(({ alerted }) => alerted)).toHaveLength(4);
     }
   });
 
@@ -115,17 +115,17 @@ describe('Tower Hall return', () => {
       fight.stage();
       enter([120, TENDING_DECK, -135]);
       run(3);
-      expect(released(robots)).toBe(5);
-      if (trigger === 'thinned') for (const robot of active(robots).slice(0, 5 - K.joins[0].at)) robot.dead = true;
+      expect(released(robots)).toBe(4);
+      if (trigger === 'thinned') for (const robot of active(robots).slice(0, 4 - K.joins[0].at)) robot.dead = true;
       if (trigger === 'shot') robots.find(({ hold }) => hold)!.alert();
       run(trigger === 'time' ? K.joins[0].after : 0.2);
-      expect(released(robots), trigger).toBe(10);
+      expect(released(robots), trigger).toBe(8);
       // The last four stay hidden however long it takes.
       run(60);
-      expect(released(robots), trigger).toBe(10);
+      expect(released(robots), trigger).toBe(8);
       for (const robot of active(robots).filter(({ dead }) => !dead).slice(K.joins[1].at)) robot.dead = true;
       run(0.2);
-      expect(released(robots), trigger).toBe(14);
+      expect(released(robots), trigger).toBe(12);
     }
   });
 
@@ -173,7 +173,7 @@ describe('Tower Hall return', () => {
     g.player.pos.set(...RETURN_CHECKPOINT);
     for (const robot of robots) robot.pos.set(...RETURN_CHECKPOINT);
     fight.onRespawn();
-    expect(fight.left()).toHaveLength(13);
+    expect(fight.left()).toHaveLength(11);
     // The rest of the waiting robots are nowhere near the checkpoint.
     for (const robot of robots.slice(1).filter(({ hold }) => !hold)) expect(robot.pos.distanceTo(g.player.pos)).toBeGreaterThan(4);
   });
@@ -210,7 +210,7 @@ describe('Tower Hall return build', () => {
       ...[65.9, 68.1].map((x) => new Vector3(x, TENDING_DECK + 1.62, -90.4)),
     ];
     const chests = [
-      ...RETURN_POSTS.flatMap(({ wasps, crawlers }) => [...wasps.map((p) => new Vector3(...p)), ...crawlers.map(([x, y, z]) => new Vector3(x, y + 0.4, z))]),
+      ...RETURN_POSTS.flatMap(({ swarms, crawlers }) => [...swarms.map((p) => new Vector3(...p)), ...crawlers.map(([x, y, z]) => new Vector3(x, y + 0.4, z))]),
       ...returnPatrols.map(([start]) => new Vector3(...towerGrips.grips[start]).add(new Vector3(0, -T.harvester.hang, 0))),
     ];
     for (const eye of outside) for (const chest of chests) {

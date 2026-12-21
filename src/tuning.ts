@@ -127,6 +127,7 @@ export const T = {
     navRefresh: 0.15, // s between route queries for each crawler
     wakeFirst: 4.6, // m: room to line up the first canister from the ramp
     wakePair: 6, // their canister can be shot from the mouth of their bay before they stir
+    swarmDelay: 1.1, // s of quiet after the last crawler before the seed trays stir
   },
   pumpHall: {
     supplyFlow: 0.53,
@@ -134,8 +135,7 @@ export const T = {
     supplyHissPeak: 0.94,
     pipeWarning: 0.55,
     iceBreak: 1.8,
-    pipeSpacing: 0.85,
-    pipeSpeed: 6.2,
+    pipeSpacing: 3, // s between one Eel and the next: each gets its own entrance, and all three are out together
     recoveryRadius: 9,
   },
   brineGallery: {
@@ -192,6 +192,33 @@ export const T = {
     frozenTime: 4,
     shatterMinDamage: 10,
     magnetRadius: 4,
+  },
+  eel: {
+    hp: 230, segmentHp: 42, // a body link past the neck gives way at this, and takes the tail behind it off
+    speed: 7.6, orbitSpeed: 6.4, orbit: 4.6, turn: 5.4, // m/s, m/s, m, rad/s
+    sway: 0.72, wave: 3.1, // rad of heading and m of travel per S on the floor
+    mawWeak: 1.6, // damage multiplier into the open jaws
+    strikeMin: 1.6, strikeMax: 7.4,
+    rearTime: 0.72, commitAt: 0.56, // s of warning, and the moment in it the aim stops following you
+    strikeTime: 0.3, strikeReach: 5.6, strikeDamage: 20, strikeRadius: 0.72, knock: 9,
+    lead: [0.05, 0.34], // s ahead of you it aims, along the curve you are running: its first strike, and the ones after
+    recover: 0.95, stunned: 1.7, // s open-jawed after a miss, and after hitting a wall
+    cooldown: [1.5, 2.5],
+    spitMin: 6, spitMax: 26, spitTime: 0.62, spitShots: 3, spitGap: 0.13, spitSpeed: 16, spitDamage: 8,
+    breakStagger: 46, // this much damage while it rears knocks the strike out of it
+    emergeSpeed: 5.4, frostFront: 9.5, // m/s
+    shatterGap: 0.034, wreckGap: 0.05, // s between links as it goes
+  },
+  eelPort: { warn: 1.7 }, // s of rattling before the blank goes
+  pollinators: {
+    size: 14, least: 2, droneHp: 4, // this few left and the clump gives up
+    radius: 0.14, speed: 8.6, accel: 54, neighbours: 7,
+    orbit: 4.8, height: 1.9, centreSpeed: 5.6,
+    gather: 0.78, diveSpeed: 16.5, diveGap: 0.028, diveTime: 1.5, diveRange: 17, // s of ring, then one after another
+    stingRadius: 0.5, sting: 3, stingMost: 5,
+    cooldown: [2, 3.4], regroup: 0.9,
+    splash: 0.34, swat: 1.3, // m: what else a bolt takes with it, and a wrench
+    crunch: 0.55, // run over them frozen and they break
   },
   harvester: {
     hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
@@ -293,10 +320,10 @@ export const T = {
     doorGap: 3, doorClear: 5.2, linger: 2.4, doorTime: 0.5, // metres out of the main, or seconds in the tank, before the door shuts behind you
     shutterTurn: 1, // radians a shutter turns round the main to stand clear
     hush: 1.25, groan: 0.5, knocks: 9, knockGap: 0.17, // quiet after the door, then the rattle runs down round the wall
-    // each surge comes out of the pipe the rattle ran to: the one ahead, the one behind, then both at once
-    surges: [{ pipes: [0], each: 3 }, { pipes: [1], each: 4 }, { pipes: [0, 1], each: 3 }],
-    nextAt: 1, nextAfter: 15, warnKnocks: 7, // robots left, or seconds, before the next one starts round the wall
-    unitGap: 0.55, pipeSpeed: 7.2, gush: 2.4, // seconds between robots, so one blast can't take the whole line
+    // two Eels, each out of the pipe the rattle ran to: the one ahead, then the one behind while you are busy
+    surges: [[0], [1]],
+    nextAt: 0, nextAfter: 5, warnKnocks: 9, // robots left, or seconds, before the next one starts round the wall
+    gush: 2.4, // seconds of water behind each one
     water: { arrive: 0.13, flood: 0.34, rise: 0.7, fall: 1.5 }, // metres deep at the drain, and seconds to come up and go down
     lampsLow: 0.42, lampGap: 0.5, // the inspection lamps in the fight, and how fast they wake along the way up after it
     navRefresh: 0.15, idleLimit: 5, recoveryGap: 9,

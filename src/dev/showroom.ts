@@ -8,10 +8,12 @@ import { T } from '../tuning';
 import { TitanMotor, chargeDistance } from '../game/titan';
 import { ROBOT_SKINS, type SkinnedRobot } from '../render/robot-skins';
 import { PRIME_SCALE } from '../render/robots';
+import { pollinatorLights, type EelRig } from '../render/robots-hydro';
+import { EelMotor, type EelPose } from './eel-show';
 
 const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | null;
 /** the model's height, for the camera and the lights (the Titan's 8 m by default) */
-const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6 } as const)[robot] : 8;
+const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6, eel: 1.6, pollinator: 0.3 } as const)[robot] : 8;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -35,13 +37,15 @@ const paint = frostify(skin.paint), frame = frostify(skin.frame);
 const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0xff8a2a, emissiveIntensity: 6, toneMapped: false });
 const root = new THREE.Group(); root.rotation.y = 0; scene.add(root);
 const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye };
-let motor: TitanMotor | null = null;
+let motor: TitanMotor | null = null, eel: EelMotor | null = null;
 if (robot) {
-  ROBOT_SKINS[robot].build(root, mats);
+  const rig = ROBOT_SKINS[robot].build(root, mats);
   // stand it on the floor: the bipeds hang from their hips at 1 m, the strider's hull at 2 m, the wasp hovers
   if (robot === 'bulwark' || robot === 'torch') root.position.y = 0.05;
   if (robot === 'prime') { root.scale.setScalar(PRIME_SCALE); root.position.y = 0.05; }
   if (robot === 'wasp') root.position.y = 0.8;
+  if (robot === 'pollinator') { root.position.y = 0.15; root.add(new THREE.Mesh(pollinatorLights(), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc23a).multiplyScalar(2), toneMapped: false }))); }
+  if (robot === 'eel') { root.position.set(0, 0.3, -0.6); eel = new EelMotor(root, rig as EelRig); }
   if (robot === 'strider') for (const c of root.children) if (c.userData.len) c.visible = false;
 } else { motor = new TitanMotor(root, buildTitan(root, mats)); motor.settle(); }
 root.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
@@ -96,6 +100,7 @@ setRig(0);
     controls.target.set(0, ty, 0); camera.position.set(Math.sin(a) * Math.cos(e) * dist, ty + Math.sin(e) * dist, -Math.cos(a) * Math.cos(e) * dist); controls.update();
   },
   rig: (i: number) => setRig(rigI = i), walk: (on = true) => { walking = on; }, frost: (on = true) => { frostOn = on; }, atlas: (on = true) => { board.visible = on; },
+  eel: (pose: EelPose) => eel?.set(pose),
   renderer, scene, camera, motor,
 };
 
@@ -125,6 +130,7 @@ renderer.setAnimationLoop(() => {
       stats(RIGS[rigI]!.name);
     }
   }
+  eel?.update(dt);
   motor?.lightAim.forEach((l, i) => { l.x.target = 0.35 + Math.sin(t * 0.7 + i) * 0.1; l.y.target = Math.sin(t * 0.3 + i * 1.3) * 0.4; });
   frost += ((frostOn ? 1 : 0) - frost) * Math.min(1, dt * 3);
   (paint.userData.uFrost as { value: number }).value = frost; (frame.userData.uFrost as { value: number }).value = frost;

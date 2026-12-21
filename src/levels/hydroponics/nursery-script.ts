@@ -4,9 +4,10 @@ import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
 import { BYPASS, NURSERY_X, NURSERY_Z } from './layout';
 import type { Crawler } from '../../game/crawler';
+import type { Pollinators } from '../../game/pollinators';
 import { groundNavigation } from './ground-navigation';
 import { NURSERY, NURSERY_CLEAR, NURSERY_RELEASE } from './nursery';
-import { LANE, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_ROUTES, nurseryPoint } from './nursery-layout';
+import { LANE, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_ROOST, NURSERY_ROUTES, nurseryPoint } from './nursery-layout';
 
 const INK = '#e6f1dd', TEAL = '#86ded1', AMBER = '#efb879';
 const WEST = -Math.PI / 2;
@@ -29,6 +30,13 @@ export function nurseryBeats(g: Game) {
     e.stowed = true; // visible in its maintenance berth. It can already be hit and frozen.
     return e;
   });
+  // Asleep on the seedlings the whole time you are in here. They wake when the last crawler goes down.
+  const roost = NURSERY_ROOST.map((p) => new Vector3(...p));
+  const swarm = g.spawnEnemy('pollinator', roost[4], false, undefined, false) as Pollinators;
+  swarm.roost(roost);
+  let wakeAt = Infinity;
+  const hostile = () => [...robots, swarm].filter((e) => !e.dead);
+
   const plate = (pos: [number, number, number], yaw: number, w: number, h: number, lines: [string, number, string][]) =>
     fixturePlate(g, pos, yaw, w, h, lines, '#508477');
 
@@ -79,7 +87,9 @@ export function nurseryBeats(g: Game) {
         taught = true;
         g.say('spark', "Freeze them. Don't burn them.", { maxWait: 12, valid: () => !g.player.dead && g.zone?.id === NURSERY, finish: true });
       }
-      if (robots.every((e) => e.dead)) {
+      if (wakeAt === Infinity && robots.every((e) => e.dead)) wakeAt = g.time.now + T.nursery.swarmDelay;
+      if (swarm.roosting && g.time.now >= wakeAt) swarm.wake();
+      if (hostile().length === 0) {
         g.emit(NURSERY_CLEAR);
         if (!reachedTransfer && depth >= 15.4 && p.y > NURSERY_FLOOR + LANE - 0.2 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.8) {
           reachedTransfer = true;
@@ -90,6 +100,11 @@ export function nurseryBeats(g: Game) {
     onRespawn() {
       // Whoever died in here needs the lesson most.
       if (validLesson()) prompted = false;
+      if (!swarm.dead && !swarm.roosting) {
+        swarm.roost(roost);
+        swarm.alerted = false;
+        wakeAt = robots.every((e) => e.dead) ? g.time.now + T.nursery.swarmDelay + 1.5 : Infinity;
+      }
       // The world keeps the fight's results. Surviving crawlers return to their berths so they cannot camp the landing.
       for (const e of robots) {
         if (e.dead) continue;
@@ -104,6 +119,7 @@ export function nurseryBeats(g: Game) {
       if (g.flags.has(NURSERY_CLEAR)) return 'Follow the overhead tray line to the freight lane and the tower bay shutter.';
       if (robots.some((e) => !e.dead && e.frozen > 0)) return 'Shatter the frozen crawler with a hard hit.';
       if (validLesson()) return 'Rupture a coolant canister near a crawler, then shatter it.';
+      if (robots.every((e) => e.dead)) return 'Destroy the pollinators.';
       return 'Clear the propagation nursery.';
     },
   };

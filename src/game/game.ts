@@ -23,6 +23,8 @@ import { KEYS, keyLabel } from './keys';
 import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Harvester } from './harvester';
+import { Eel } from './eel';
+import { Pollinators } from './pollinators';
 import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
@@ -45,7 +47,7 @@ import type { Post } from '../render/post';
 /** every robot the Director can field. New types register here (constructor takes the Game) */
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
-  harvester: (g) => new Harvester(g),
+  harvester: (g) => new Harvester(g), eel: (g) => new Eel(g), pollinator: (g) => new Pollinators(g),
   crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g), titan: (g) => new Titan(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -545,7 +547,7 @@ export class Game {
     this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
     for (const e of this.enemies) {
       if (e.dead) continue;
-      const d = e.chest.distanceTo(c.pos);
+      const d = e.nearestPart(c.pos).c.distanceTo(c.pos);
       if (d < 6) e.applyFrost(d < 3.2 ? 200 : 200 * (1 - (d - 3.2) / 2.8)); // full freeze inside 3.2 m
     }
     const pd = this.player.eye().distanceTo(c.pos);
@@ -651,6 +653,18 @@ export class Game {
     const len = a.distanceTo(b);
     for (const e of this.enemies) {
       if (e.dead || e.type === 'titan' || e.type === 'prime' || skip?.has(e)) continue;
+      const parts = e.parts;
+      if (parts) {
+        const small = parts.length > 0 && parts[0].r < 0.5 ? 1.35 : 1;
+        for (const { c, r } of parts) {
+          const R = r + base * small + extra;
+          const h = segSegClosest(a, b, c, c);
+          if (h.d2 > R * R || (best && h.s >= best.s)) continue;
+          const out = a.clone().lerp(b, h.s).sub(c);
+          best = { e, s: h.s, point: c.clone().addScaledVector(out.lengthSq() > 1e-6 ? out.normalize() : b.clone().sub(a).normalize().negate(), r) };
+        }
+        continue;
+      }
       const c = e.chest, R = e.radius + base * (e.radius < 0.5 ? 1.35 : 1) + extra;
       if (c.distanceTo(a) > len + R + e.halfH + 1) continue;
       _q0.set(c.x, c.y - e.halfH, c.z); _q1.set(c.x, c.y + e.halfH, c.z);
@@ -660,6 +674,15 @@ export class Game {
       best = { e, s: h.s, point: axis.addScaledVector(out.lengthSq() > 1e-6 ? out.normalize() : b.clone().sub(a).normalize().negate(), e.radius) };
     }
     return best;
+  }
+  /** how far along a->b (0..1) the crosshair meets a part that has no collider to stop the aiming ray; null: none in the way */
+  aimLoose(a: THREE.Vector3, b: THREE.Vector3) {
+    let s: number | null = null;
+    for (const e of this.enemies) if (e.looseParts && !e.dead) for (const { c, r } of e.parts ?? []) {
+      const h = segSegClosest(a, b, c, c), R = r + this.diff.hitPad;
+      if (h.d2 <= R * R && (s === null || h.s < s)) s = h.s;
+    }
+    return s;
   }
   /** the level's static geometry, tagged by zone when the level lists what each zone sees */
   private zoneMeshes: THREE.Object3D[] = [];
@@ -747,10 +770,13 @@ export class Game {
     e.destroy();
     const c = e.chest.clone();
     this.stats.kills++; if (this.director.owns(e)) this.stats.squadKills++;
-    this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.6), e.type === 'wasp' ? 6 : 8);
-    this.fx.explosion(c, 0xff9a40, e.type === 'wasp' ? 1.2 : 2);
+    const ownWreck = e.shatter(d, false);
+    if (!ownWreck) {
+      this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.6), e.type === 'wasp' ? 6 : 8);
+      this.fx.explosion(c, 0xff9a40, e.type === 'wasp' ? 1.2 : 2);
+    }
     this.stationHeat.add(T.heat.wreck * this.heatMass(e), 'wreck'); // a robot destroyed the hot way burns
-    this.fx.decal(new THREE.Vector3(c.x, e.pos.y + 0.01, c.z), new THREE.Vector3(0, 1, 0), e.type === 'wasp' ? 1.5 : 3);
+    if (!ownWreck) this.fx.decal(new THREE.Vector3(c.x, e.pos.y + 0.01, c.z), new THREE.Vector3(0, 1, 0), e.type === 'wasp' ? 1.5 : 3);
     for (let i = 0; i < 6; i++) this.fx.smoke.spawn(c, new THREE.Vector3(rnd(-1, 1), rnd(1, 3), rnd(-1, 1)), new THREE.Color(0.12, 0.12, 0.13), rnd(0.5, 1.2), rnd(2, 4), -0.5, 1, 1.2, 0.6);
     audio.play('enemy_die', { pos: c });
     this.hitstop(T.combat.hitstopKill);
@@ -766,9 +792,11 @@ export class Game {
     this.stats.kills++; this.stats.cryo++; if (this.director.owns(e)) this.stats.squadKills++;
     const shed = this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
     if (shed > 0) this.hud.stationHeat.cryo(this.stationHeat.level, shed);
-    this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
-    this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
-    this.fx.frostCloud(c, 3);
+    if (!e.shatter(d, true)) {
+      this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
+      this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
+      this.fx.frostCloud(c, 3);
+    }
     this.fx.flash(c, 0xdff6ff, 160, 14, 0.3);
     this.fx.addTrauma(0.45); this.fx.fovPunch = -5;
     audio.play('cryo_break', { pos: c }); audio.duck(-6, 0.6);
@@ -777,7 +805,7 @@ export class Game {
     this.addChain(2);
     this.hud.hitmarker('cryo'); this.hud.sticker('CRYO-BREAK');
     // cascade: frozen shrapnel frosts neighbours
-    for (const o of this.enemies) if (!o.dead && o.chest.distanceTo(c) < 2.8) o.applyFrost(55);
+    for (const o of this.enemies) if (!o.dead && o.nearestPart(c).c.distanceTo(c) < 2.8) o.applyFrost(55);
     if (this.def.teachesCryo && this.stats.cryo === 1) this.say('spark', 'Frozen alloy shatters. Remember that.', { priority: 'chatter' });
     this.afterDeath(e);
   }
@@ -1280,7 +1308,9 @@ export class Game {
     for (const e of this.enemies) {
       const d = e.pos.distanceTo(eye), r = Math.max(e.radius, 0.4), h = e.centerY * 2 + e.halfH;
       let seen = d < 6 || e.boss; // a boss is too big for three rays to judge (and the fight is about seeing it)
-      if (!seen && d < 160) for (const k of pts) { const p = new THREE.Vector3(e.pos.x, e.pos.y + h * k + (k > 0.9 ? r * 0.5 : 0), e.pos.z); if (this.physics.los(eye, p)) { seen = true; break; } }
+      const own = seen ? null : e.sightPoints();
+      if (own) seen = own.some((p) => this.physics.los(eye, p));
+      else if (!seen && d < 160) for (const k of pts) { const p = new THREE.Vector3(e.pos.x, e.pos.y + h * k + (k > 0.9 ? r * 0.5 : 0), e.pos.z); if (this.physics.los(eye, p)) { seen = true; break; } }
       e.hidden = seen ? 0 : e.hidden + dt;
       const show = e.hidden < 0.4;
       if (e.root.visible !== show) e.root.visible = show;

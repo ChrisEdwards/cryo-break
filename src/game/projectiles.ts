@@ -99,6 +99,8 @@ export class Projectiles {
   lance(from: THREE.Vector3, dir: THREE.Vector3, dmg: number, pierce: number) {
     let origin = from.clone(); const hitColliders: RAPIER.Collider[] = []; let end = from.clone().addScaledVector(dir, 120);
     const pierced = new Set<Enemy>();
+    // a long body can lie along the rail: it is hurt once, and its other links neither stop the rail nor use up its reach
+    let through = 0;
     for (let i = 0; i < pierce + 1; i++) {
       const hit = this.g.physics.ray(origin, dir, 120, Q_SHOT_PLAYER, hitColliders[hitColliders.length - 1]);
       const owner = hit && this.g.physics.owners.get(hit.collider.handle);
@@ -114,7 +116,10 @@ export class Projectiles {
       this.g.foliage?.shred(origin, stop, 0.05);
       this.g.script.onPlayerShot?.(origin, stop);
       if (!hit) break;
-      if (this.g.isEnemy(owner)) pierced.add(owner);
+      if (this.g.isEnemy(owner)) {
+        if (pierced.has(owner) && through++ < 48) { hitColliders.push(hit.collider); origin = hit.point.clone().addScaledVector(dir, 0.05); i--; continue; }
+        pierced.add(owner);
+      }
       if (this.hitOwner(owner, { amount: dmg, point: hit.point, dir, kind: 'lance' }, hit.normal)) {
         hitColliders.push(hit.collider); origin = hit.point.clone().addScaledVector(dir, 0.05); continue;
       }

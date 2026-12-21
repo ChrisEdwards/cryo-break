@@ -80,10 +80,10 @@ export const TOWER_EXITS_OPEN = 'hydroponics:tower-exits-open';
 export const TOWER_RETURN_CLEAR = 'hydroponics:tower-return-clear';
 /** Where the return's robots wait, in the order they join. Nobody outside either deck door has a line to any of them.
  *  The last four lie up in the alcove off the channel, out of sight from everywhere else. */
-export const RETURN_POSTS: { wasps: V3[]; crawlers: V3[]; out?: V3[][] }[] = [
-  { wasps: [[98, HALL_FLOOR + 8.8, -130.4], [110, HALL_FLOOR + 9.2, -130.4], [102, HALL_FLOOR + 12.2, -133.6]], crawlers: [[107, CHANNEL_FLOOR, -121]] },
+export const RETURN_POSTS: { swarms: V3[]; crawlers: V3[]; out?: V3[][] }[] = [
+  { swarms: [[98, HALL_FLOOR + 8.8, -130.4], [110, HALL_FLOOR + 9.6, -130.4]], crawlers: [[107, CHANNEL_FLOOR, -121]] },
   // Under the north deck. Each flies out past its edge and up between two towers.
-  { wasps: [[79, HALL_FLOOR + 2.4, -131], [90, HALL_FLOOR + 2.4, -133.9], [102, HALL_FLOOR + 2.4, -135]], crawlers: [[118, CHANNEL_FLOOR, -120.4]],
-    out: [[80.4, -127], [89.5, -129.4], [103.8, -130.8]].map(([x, z]) => [[x, HALL_FLOOR + 2.6, z], [x, HALL_FLOOR + 8, z + 0.6]]) },
-  { wasps: [], crawlers: [[128.3, CHANNEL_FLOOR, -125.1], [129.7, CHANNEL_FLOOR, -125.1], [128.3, CHANNEL_FLOOR, -127], [129.7, CHANNEL_FLOOR, -127]] },
+  { swarms: [[79, HALL_FLOOR + 2.4, -131], [102, HALL_FLOOR + 2.4, -135]], crawlers: [[118, CHANNEL_FLOOR, -120.4]],
+    out: [[80.4, -127], [103.8, -130.8]].map(([x, z]) => [[x, HALL_FLOOR + 2.6, z], [x, HALL_FLOOR + 8, z + 0.6]]) },
+  { swarms: [], crawlers: [[128.3, CHANNEL_FLOOR, -125.1], [129.7, CHANNEL_FLOOR, -125.1], [128.3, CHANNEL_FLOOR, -127], [129.7, CHANNEL_FLOOR, -127]] },
 ];

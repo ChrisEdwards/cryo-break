@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Crawler } from '../../game/crawler';
+import { Eel } from '../../game/eel';
 import type { Game } from '../../game/game';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
@@ -9,6 +10,7 @@ import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_OPEN, LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_FLOOR, PUMP_HALL,
   PUMP_ICE, RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
+import { PipePort } from './pipe-port';
 import type { gardenBriefing } from './ring-dialogue';
 import { PUMP_FIGHT_CLEAR, ringValves, SUPPLY_SHUT } from './ring-valves';
 
@@ -44,17 +46,16 @@ export const PUMP_ROUTES: V3[][] = [
 
 export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefing>) {
   const navigate = groundNavigation(g.physics, PUMP_ROUTES);
-  const roster: { unit: Crawler; recover: () => void }[] = [];
+  const roster: { unit: Crawler | Eel; recover: () => void }[] = [];
+  const ports = PIPE_MOUTHS.map((mouth) => new PipePort(g, mouth, UPPER_CHECKPOINT));
   const ice = g.fracts.find(({ def }) => def.id === PUMP_ICE)!;
   const supply = new Vector3(...VALVE).add(new Vector3(0.35, -0.9, -0.58));
   const water = { rush: T.pumpHall.supplyFlow, hiss: 0 };
   g.level.sounds.push({ kind: 'pipe_water', pos: supply.toArray(), water });
   let entered = false, inRoom = false, rimReleased = false, breaking = false, pipesReleased = 0;
 
-  function crawler(point: Vector3, home: Vector3, exit?: Vector3) {
-    const unit = g.spawnEnemy('crawler', point, Boolean(exit), undefined, false) as Crawler;
-    unit.hold = !exit;
-    if (exit) unit.egress = { path: [exit], speed: T.pumpHall.pipeSpeed, i: 0, stall: 0 };
+  /** give a robot the hall's ways round, and somewhere to be put back */
+  function enlist<U extends Crawler | Eel>(unit: U, home: Vector3) {
     let queryAt = 0;
     let waypoint: Vector3 | null = null;
     unit.chasePoint = (from) => {
@@ -70,25 +71,25 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
       queryAt = 0;
       unit.warp(home);
     } });
+    return unit;
   }
-  RIM_CRAWLERS.forEach((point, i) => crawler(new Vector3(...point), new Vector3(...recovery[i])));
+  RIM_CRAWLERS.forEach((point, i) => {
+    enlist(g.spawnEnemy('crawler', new Vector3(...point), false, undefined, false) as Crawler, new Vector3(...recovery[i])).hold = true;
+  });
 
+  /** The blank rattles, goes, and there is an Eel behind it. */
   function releasePipe(index: number) {
-    const { tail, lip } = PIPE_MOUTHS[index];
-    const mouth = new Vector3(...lip);
-    const direction = mouth.clone().sub(new Vector3(...tail)).normalize();
-    const side = new Vector3(direction.z, 0, -direction.x);
-    for (const lane of [-0.39, 0.39]) {
-      const exit = mouth.clone().addScaledVector(direction, 0.9).addScaledVector(side, lane);
-      const berth = mouth.clone().addScaledVector(direction, lane < 0 ? -2.35 : -3.2).addScaledVector(side, lane);
-      crawler(berth, new Vector3(...recovery[3 + index]).addScaledVector(side, lane * 2), exit);
-    }
-    audio.play('impact_metal', { pos: mouth, volume: 0.75, pitch: 0.65 + index * 0.13 });
+    const port = ports[index], lip = new Vector3(...PIPE_MOUTHS[index].lip);
+    const eel = g.spawnEnemy('eel', lip, false, undefined, false) as Eel;
+    enlist(eel, new Vector3(...recovery[3 + index]));
+    port.lurk(eel, [lip.clone().addScaledVector(port.out, 3.4)]);
+    port.warn(() => eel.emerge());
     pipesReleased++;
   }
 
   return {
-    update() {
+    update(dt: number) {
+      for (const port of ports) port.update(dt);
       const shut = g.flags.has(SUPPLY_SHUT) ? 1 : g.handGear.turned(SUPPLY_SHUT);
       const { supplyFlow, supplyHissStart, supplyHissPeak } = T.pumpHall;
       water.rush = supplyFlow * (1 - MathUtils.smoothstep(shut, 0, 1));
@@ -129,9 +130,8 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
         breaking = true;
         g.hitFract(ice, { amount: 1, kind: 'blast', point: ice.mesh.position.clone(), dir: new Vector3(0, -1, 0) });
         breaking = false;
-        releasePipe(0);
       });
-      for (let i = 1; i < PIPE_MOUTHS.length; i++) g.after(T.pumpHall.iceBreak + i * T.pumpHall.pipeSpacing, () => releasePipe(i));
+      PIPE_MOUTHS.forEach((_, i) => g.after(T.pumpHall.iceBreak + i * T.pumpHall.pipeSpacing, () => releasePipe(i)));
     },
     fractAllowed(id: string) { return id !== PUMP_ICE || breaking; },
     quiet() {
@@ -141,13 +141,13 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
     onRespawn() {
       const p = g.player.pos;
       for (const { unit, recover } of roster) {
-        if (!unit.dead && unit.pos.distanceTo(p) < T.pumpHall.recoveryRadius) recover();
+        if (!unit.dead && !unit.stowed && unit.pos.distanceTo(p) < T.pumpHall.recoveryRadius) recover();
       }
     },
     objective() {
       const { supplyShut, bothTurned } = ringValves(g.flags);
       if (!supplyShut) return 'Hold E at the supply valve on the pump island.';
-      if (!g.flags.has(PUMP_FIGHT_CLEAR)) return 'Clear the crawlers in the Pump Hall.';
+      if (!g.flags.has(PUMP_FIGHT_CLEAR)) return 'Destroy the Eels in the Pump Hall.';
       if (bothTurned) return 'Return to the Tower Hall.';
       return g.flags.has(GALLERY_OPEN) ? 'Take the lower passage to the Brine Gallery.' : 'Supply shut. The Brine Gallery bulkhead is sealed.';
     },

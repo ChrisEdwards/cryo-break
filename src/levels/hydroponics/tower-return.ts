@@ -53,9 +53,9 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
       const harvester = field.harvester(start, patrols[group]);
       add(harvester, harvester.pos.clone(), group);
     });
-    RETURN_POSTS.forEach(({ wasps, crawlers, out }, group) => {
+    RETURN_POSTS.forEach(({ swarms, crawlers, out }, group) => {
       const point = (p: V3) => new Vector3(...p);
-      wasps.forEach((p, i) => add(field.robot('wasp', p), point(p), group, out?.[i].map(point)));
+      swarms.forEach((p, i) => add(field.robot('pollinator', p), point(p), group, out?.[i].map(point)));
       for (const p of crawlers) add(field.robot('crawler', p), point(p), group);
     });
     phase = 'set';

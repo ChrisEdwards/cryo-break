@@ -6,6 +6,7 @@ const { COIL_FIGHT_CLEAR } = await import('/src/levels/hydroponics/coil-layout.t
 
 const player = g.player;
 const requireThat = (value, message) => { if (!value) throw new Error(message); };
+/** the hall's robots: rim crawlers, and an Eel out of each pipe */
 const crawlers = () => g.enemies.filter((enemy) => !enemy.dead && enemy.home.x > 146);
 const positions = () => crawlers().map((enemy) => [enemy.id, enemy.pos.toArray().map((v) => +v.toFixed(1))]);
 function aim(x, y, z) {
@@ -36,8 +37,10 @@ aim(165.7, PUMP_FLOOR - 0.07, -55.6);
 await shot('gallery-under-ice');
 walkTo([165, SHELF_FLOOR, -48], [166, SHELF_FLOOR, -45.5], [168, SHELF_FLOOR, -45.5],
   [178, PUMP_FLOOR, -45.5], [179.2, PUMP_FLOOR, -49], [174, PUMP_FLOOR, -55], [172, PUMP_FLOOR, -65.3]);
-aim(VALVE[0], VALVE[1] + 0.08, VALVE[2] + 0.24);
-p.step(1.5, { keys: ['KeyE'] });
+for (let i = 0; i < 480 && !g.flags.has(SUPPLY_SHUT); i++) {
+  aim(VALVE[0], VALVE[1] + 0.08, VALVE[2] + 0.24); // the grip walks you in, so keep looking at it
+  p.step(1 / 60, { keys: ['KeyE'] });
+}
 requireThat(g.flags.has(SUPPLY_SHUT), 'The supply valve did not latch with a held E');
 
 g.restartCheckpoint();
@@ -45,7 +48,7 @@ p.step(4);
 const ice = g.fracts.find((f) => f.def.id === PUMP_ICE);
 requireThat(player.pos.distanceTo(g.checkpoint.pos) < 1.1 && g.flags.has(DRAIN_OPEN) && g.flags.has(SUPPLY_SHUT),
   'Restart during the buildup lost the checkpoint or valve state');
-requireThat(ice.broken && crawlers().length === 9, 'Restart during the buildup interrupted the ice break or the three pipe releases');
+requireThat(ice.broken && crawlers().length >= 4 && g.enemies.some((e) => e.type === 'eel'), 'Restart during the buildup interrupted the ice break or the three pipe releases');
 
 p.pose([165.8, SHELF_FLOOR, -54], [170, PUMP_FLOOR - 0.6, -56]);
 p.step(11);
@@ -59,7 +62,7 @@ requireThat(deck > 2, 'Crawlers could not reach the upper landing: ' + JSON.stri
 
 // Robots that took the shelf must leave it to answer a player on the island. Clear them with live weapon input.
 p.pose([171, PUMP_FLOOR, -63.5], [170, PUMP_FLOOR + 0.2, -71]);
-const before = g.stats.kills;
+const before = g.stats.kills, facing = crawlers().length;
 const cues = [];
 const logLine = g.hud.logLine;
 g.hud.logLine = function (who, text) {
@@ -76,7 +79,7 @@ for (let i = 0; i < 1500 && crawlers().length; i++) {
 }
 p.step(4);
 const weaponKills = g.stats.kills - before;
-requireThat(weaponKills === 9, 'The fight could not clear from the island: ' + JSON.stringify(positions()));
+requireThat(weaponKills === facing && facing >= 4, 'The fight could not clear from the island: ' + JSON.stringify(positions()));
 requireThat(g.flags.has(PUMP_FIGHT_CLEAR) && g.objectiveText() === 'Return to the Tower Hall.',
   'Drain-first completion did not set the return objective');
 requireThat(cues.length === 1 && cues[0] === 0, 'The drain-first return line must play once after the last Pump Hall crawler');

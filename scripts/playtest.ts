@@ -25,6 +25,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   profile=names median draws and triangles per frame at each spot
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
+  --sheet          put every shot('name') of a script into one labelled picture
   --hud            keep the HUD in shots  --intro              keep the level's opening
   --fight          keep robots and locks on walks   --headed             show the window
   --timeout 300    give up after this many seconds`;
@@ -33,7 +34,7 @@ const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     eval: { type: 'string', short: 'e' }, run: { type: 'string' }, size: { type: 'string' }, out: { type: 'string', default: 'playtest-out' },
-    hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' },
+    hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' }, sheet: { type: 'boolean' },
     timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
   },
 });
@@ -116,7 +117,12 @@ try {
   console.log(`${level} ready in ${((Date.now() - t0) / 1000).toFixed(1)}s${/swiftshader/i.test(gpu) ? ' · WARNING: software rendering, shots are not representative' : ''}`);
   if (!opt.hud) await page.addStyleTag({ content: '#hud, #caption, #cine, #fps { display: none !important; }' });
 
-  await page.exposeFunction('__shot', async (name: string) => save(page, name, await grab(page)));
+  const strip: { name: string; jpeg: Buffer }[] = [];
+  await page.exposeFunction('__shot', async (name: string) => {
+    if (!opt.sheet) return save(page, name, await grab(page));
+    strip.push({ name, jpeg: await grab(page) });
+    return name;
+  });
 
   if (commands.has('info')) {
     const i = await page.evaluate(() => (window as any).__cryo.playtest.info());
@@ -223,6 +229,7 @@ try {
     // a replay that hands back what it had when it failed
     const { error } = (result?.startsWith('{"error"') ? JSON.parse(result) : {}) as { error?: string };
     if (error) fail(error.slice(0, 600));
+    if (strip.length) console.log(`sheet: ${await save(page, 'sheet', await sheet(strip))}`);
   }
 } catch (e) {
   // the first line says what went wrong; the stack is all harness

@@ -109,7 +109,7 @@ function valves(room, point) {
   game.flags.add(R.DRAIN_OPEN); p.step(0.2);
   check(game.level.iceFloors.length === 1 && game.scene.getObjectByName('tower-hall frozen basin').visible, 'The basin was not frozen before the player came back');
   check(game.scene.getObjectByName('Running return channel').visible, 'The water was not running before the player came back');
-  check(foes().length === 14 && foes().every((e) => !e.alerted), `Expected fourteen waiting robots: ${foes().length}`);
+  check(foes().length === 12 && foes().every((e) => !e.alerted), `Expected twelve waiting robots: ${foes().length}`);
 }
 const unseen = (from) => foes().every((e) => !game.physics.los(from, e.chest));
 function respawn(point, label) {
@@ -164,7 +164,7 @@ run([deck(140.9, -110)]);
 check(!game.sealed.size && foes().every((e) => !e.alerted), 'The fight started before the player was well inside');
 p.render(); await shot('tower-return-reveal');
 respawn(J.DECK_EAST_CHECKPOINT, 'On the deck before the fight');
-check(!game.sealed.size && foes().length === 14, 'Dying on the doorstep changed the fight');
+check(!game.sealed.size && foes().length === 12, 'Dying on the doorstep changed the fight');
 run([deck(140, -114), deck(134, -126)], { stop: () => game.sealed.size > 0 });
 locked('From the east');
 check(game.objectiveText() === 'Clear the Tower Hall.', game.objectiveText());
@@ -177,7 +177,7 @@ check(player.pos.x < 143 && game.zone.id === W.TOWER_HALL, 'The player was shut 
 kill(foes()[0]);
 respawn(W.RETURN_CHECKPOINT, 'During the fight');
 check(exits().every((d) => d.open === 0 && game.sealed.has(d.def.id)), 'The doors opened on a restart');
-check(foes().length === 13 && foes().every((e) => !e.alerted || e.pos.distanceTo(player.pos) > 6), 'A restart put back a dead robot, or left one on the checkpoint');
+check(foes().length === 11 && foes().every((e) => !e.alerted || e.pos.distanceTo(player.pos) > 6), 'A restart put back a dead robot, or left one on the checkpoint');
 hurt = 0;
 const t0 = game.time.now;
 fight([deck(100, -134)]);

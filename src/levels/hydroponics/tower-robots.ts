@@ -28,7 +28,7 @@ export function towerRobots(g: Game, iced: boolean, onGrip: (from: Vector3, to: 
         groundTarget: (from, to) => navigate(from, to, to === playerTarget()), playerTarget, onGrip }, start);
       return unit;
     },
-    robot(type: 'crawler' | 'wasp', point: V3) {
+    robot(type: 'crawler' | 'pollinator', point: V3) {
       const unit = g.spawnEnemy(type, new Vector3(...point), false, undefined, false);
       unit.hold = true;
       if (unit instanceof Crawler) {

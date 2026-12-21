@@ -46,7 +46,16 @@ check(shoot(() => cans[1].pos, () => cans[1].dead), 'The second canister cannot 
 check(until(() => robots[1].frozen > 0 && robots[2].frozen > 0, 0.5), 'One canister should freeze both of the pair.');
 p.pose(NL.nurseryPoint(20.6, 0, -18), robots[2].chest.toArray());
 for (const e of [robots[2], robots[1]]) check(shoot(() => e.chest, () => e.dead), 'A frozen crawler did not shatter.');
-check(g.stats.cryo === 3 && g.flags.has(N.NURSERY_CLEAR), 'The nursery should be clear, with three Cryo-Breaks.');
+check(g.stats.cryo === 3, 'Expected three Cryo-Breaks.');
+// The last crawler wakes the seed trays, and the room stays shut until the swarm is down.
+const swarm = g.enemies.find((e) => e.type === 'pollinator' && !e.dead && e.home.distanceTo(new V(...NL.NURSERY_ROOST[4])) < 2);
+check(swarm?.roosting && !g.flags.has(N.NURSERY_CLEAR), 'The pollinators should still be asleep.');
+check(until(() => !swarm.roosting, 4), 'The pollinators never woke.');
+p.step(1.5);
+check(g.objectiveText() === 'Destroy the pollinators.', g.objectiveText());
+check(shoot(() => swarm.chest, () => swarm.dead, 25), 'The pollinators cannot be shot down.');
+p.step(0.1);
+check(g.flags.has(N.NURSERY_CLEAR), 'The nursery should be clear.');
 const shutter = g.doors.find((d) => d.def.id === TOWER_SHUTTER);
 check(until(() => shutter.open > 0.9, 5), 'The tower bay shutter stayed shut.');
 p.step(6);

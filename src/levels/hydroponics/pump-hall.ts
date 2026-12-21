@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
+import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, ICE_WINDOW, rectangle, registerBlockout, slabGeometry,
   type Outline,
@@ -150,7 +151,7 @@ export function buildPipeMouth(b: LevelBuilder, { tail, lip }: { tail: V3; lip: 
     blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
     blockMesh(b, 'interactive', pose(new THREE.BoxGeometry(0.3, 1.11, 0.13), side * 1.07, 0.16, run / 2 + 0.03), false);
   }
-  blockMesh(b, 'interactive', pose(new THREE.TorusGeometry(1.04, 0.09, 5, 12), 0, 0, run / 2), false);
+  buildPipePort(b, { tail, lip });
 }
 
 export function buildPumpHall(b: LevelBuilder) {

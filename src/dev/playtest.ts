@@ -157,7 +157,17 @@ export function vault(w: Walker, over: Point, jumpRise: number): VaultResult {
 export interface RouteReport { results: (WalkResult & { pass: string; near?: string })[] }
 
 export function installPlaytest(deps: { game: () => Game; input: Input; render: () => void }) {
-  const { input, render } = deps, game = deps.game;
+  const { input } = deps, game = deps.game;
+  let lens: { from: Point; at: Point } | null = null;
+  /** watch from anywhere until called with nothing: the player stays where they are, out of the picture */
+  function camera(from?: Point, at?: Point) {
+    lens = from && at ? { from, at } : null;
+  }
+  const render = () => {
+    game().vmScene.visible = !lens;
+    if (lens) { const c = game().camera; c.position.set(...lens.from); c.lookAt(...lens.at); c.updateMatrixWorld(true); }
+    deps.render();
+  };
   const v = (p: Point) => new THREE.Vector3(...p);
 
   /** advance the simulation, holding `keys` (and fire) for the whole time */
@@ -273,7 +283,7 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
     };
   }
 
-  return { step, ready, release, pose, route, vaultFrom, snagView, unlock, info, render, clearRobots };
+  return { step, ready, release, pose, route, vaultFrom, snagView, unlock, info, render, camera, clearRobots };
 }
 
 export type Playtest = ReturnType<typeof installPlaytest>;

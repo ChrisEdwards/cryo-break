@@ -140,6 +140,8 @@ interface Debris extends DebrisRender {
 // ---------- Light pool ----------
 interface PooledLight { light: THREE.PointLight; life: number; max: number; peak: number }
 
+/** what a frozen robot's pieces are dusted with */
+const RIME = new THREE.Color(0.72, 0.88, 1);
 export class FX {
   glow = new PointSystem(3000, THREE.AdditiveBlending, 1.0);
   smoke = new PointSystem(1200, THREE.NormalBlending, 2.0);
@@ -262,44 +264,48 @@ export class FX {
    * that starts ember-hot where it tore and cools to black in a couple of seconds.
    */
   private cooling: { mat: THREE.MeshStandardMaterial; t: number; max: number; k: number }[] = [];
-  private scrapify(src: THREE.Material | THREE.Material[], cache: Map<THREE.Material, THREE.Material>): THREE.Material {
+  private scrapify(src: THREE.Material | THREE.Material[], cache: Map<THREE.Material, THREE.Material>, cold = false): THREE.Material {
     const m0 = Array.isArray(src) ? src[0] : src;
     if (m0 === this.iceMat || m0 === this.glassMat) return m0;
     let out = cache.get(m0);
     if (out) return out;
     const sm = m0 as THREE.MeshStandardMaterial;
     const base = sm.color ? sm.color.clone() : new THREE.Color(0.2, 0.2, 0.22);
-    const glowing = (sm.emissiveIntensity ?? 0) > 0.05 && sm.emissive && sm.emissive.getHex() !== 0 || (m0 as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+    // painted armour is never a lamp, even mid hit-flash
+    const glowing = !sm.map && (sm.emissiveIntensity ?? 0) > 0.05 && sm.emissive && sm.emissive.getHex() !== 0 || (m0 as THREE.MeshBasicMaterial).isMeshBasicMaterial;
     if (glowing) base.setRGB(0.05, 0.05, 0.055); // burnt-out lights and cells go dark
     const mat = new THREE.MeshStandardMaterial({
-      color: base.multiplyScalar(0.55), map: sm.map ?? null, normalMap: sm.normalMap ?? null, roughnessMap: sm.roughnessMap ?? null,
+      color: cold && !glowing ? base.multiplyScalar(0.8).lerp(RIME, 0.45) : base.multiplyScalar(0.55), map: sm.map ?? null, normalMap: sm.normalMap ?? null, roughnessMap: sm.roughnessMap ?? null,
       roughness: Math.min(1, (sm.roughness ?? 0.6) + 0.25), metalness: sm.metalness ?? 0.6,
-      emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0,
+      // heat shows through the paint, seams and lettering and all
+      emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0, emissiveMap: sm.map ?? null,
     });
-    this.cooling.push({ mat, t: 0, max: rnd(1.6, 2.8), k: glowing ? 1.2 : 0.7 });
+    if (!cold) this.cooling.push({ mat, t: 0, max: rnd(1.6, 2.8), k: glowing ? 1.2 : 1.1 });
     cache.set(m0, mat); out = mat;
     return out;
   }
 
-  /** Turn an object hierarchy's meshes into flying physical debris. */
-  breakApart(root: THREE.Object3D, origin: THREE.Vector3, force: number, extraMat?: THREE.Material) {
+  /** Turn an object hierarchy's meshes into flying physical debris. `only`: just the pieces on these bones, and the rest
+   *  stays as it is (the caller hides what came off, by scaling its bones to nothing). */
+  breakApart(root: THREE.Object3D, origin: THREE.Vector3, force: number, extraMat?: THREE.Material, only?: (bone: THREE.Object3D) => boolean) {
     root.updateMatrixWorld(true);
     const meshes: THREE.Mesh[] = [];
     root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noDebris) meshes.push(o as THREE.Mesh); });
     const cache = new Map<THREE.Material, THREE.Material>();
     // skinned models come apart at their joints: one chunk per bone
-    const pieces: { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; mat: THREE.Material | THREE.Material[]; owned?: boolean }[] = [];
+    const pieces: { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; mat: THREE.Material | THREE.Material[]; owned?: boolean; quiet?: boolean }[] = [];
     for (const m of meshes) {
       if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
-        for (const p of splitSkinned(m as THREE.SkinnedMesh)) pieces.push({ ...p, mat: m.material, owned: true });
+        for (const p of splitSkinned(m as THREE.SkinnedMesh)) if (Math.abs(p.matrix.determinant()) > 1e-9 && (!only || only(p.bone))) pieces.push({ ...p, mat: m.material, owned: true, quiet: m.userData.noShadow });
       }
-      else pieces.push({ geo: m.geometry, matrix: m.matrixWorld, mat: m.material });
+      else if (!only || only(m.parent!)) pieces.push({ geo: m.geometry, matrix: m.matrixWorld, mat: m.material });
     }
+    if (only && pieces.length === 0) return;
     const wreck: Wreck | undefined = pieces.length > 1
       ? { root: new THREE.Group(), remaining: pieces.length, skins: [] } : undefined;
-    const materials = new Set<THREE.Material>();
+    const materials = new Set<THREE.Material>(), casting = new Set<THREE.Material>();
     const fragments = pieces.map((m) => {
-      const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache));
+      const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache, extraMat === this.iceMat));
       const pose = wreck ? new THREE.Object3D().add(clone) : clone;
       m.matrix.decompose(pose.position, pose.quaternion, pose.scale);
       if (!m.geo.boundingBox) m.geo.computeBoundingBox();
@@ -312,6 +318,7 @@ export class FX {
         wreck.root.add(pose);
       } else clone.castShadow = true;
       materials.add(clone.material);
+      if (!m.quiet) casting.add(clone.material);
       const size = m.geo.boundingBox!.getSize(new THREE.Vector3()).multiply(pose.scale);
       const dir = pose.position.clone().sub(origin); dir.y = Math.abs(dir.y) + 0.4; dir.normalize();
       return { pose, size, velocity: dir.multiplyScalar(force * rnd(0.6, 1.3)), life: rnd(13, 19) };
@@ -320,13 +327,13 @@ export class FX {
       // Each physics body moves one rigid bone; wrecks retain their actual shell pieces and textures.
       wreck.root.name = 'Robot wreck';
       wreck.skins = skinify(wreck.root, materials);
-      for (const skin of wreck.skins) { skin.frustumCulled = false; skin.castShadow = true; }
+      for (const skin of wreck.skins) { skin.frustumCulled = false; skin.castShadow = casting.has(skin.material as THREE.Material); skin.receiveShadow = skin.userData.shadowSet = true; }
       for (const m of pieces) if (m.owned) m.geo.dispose();
       this.scene.add(wreck.root);
       this.wrecks.add(wreck);
     }
     for (const { pose, size, velocity, life } of fragments) this.addDebris(pose, size, velocity, life, undefined, { wreck });
-    root.removeFromParent();
+    if (!only) root.removeFromParent();
   }
 
   shards(p: THREE.Vector3, count: number, mat: THREE.Material, scale: number, force: number, spread = 1) {

@@ -84,7 +84,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       quarantine.update(dt);
       nursery.update(dt);
       tower.update(dt);
-      pump.update();
+      pump.update(dt);
       gallery.update(dt);
       coil.update();
       jacket.update(dt);

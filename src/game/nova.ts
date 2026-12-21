@@ -32,7 +32,7 @@ export function blast(g: Game, p: THREE.Vector3, o: BlastOpts) {
   const R = o.radius, fall = (d: number) => Math.max(0, 1 - Math.max(0, d) / R);
   for (const e of g.enemies) {
     if (e.dead || e.suspended) continue;
-    const c = e.chest, d = c.distanceTo(p) - e.radius;
+    const { c, r } = e.nearestPart(p), d = c.distanceTo(p) - r;
     if (d > R || !g.physics.los(p, c)) continue;
     const k = 0.25 + 0.75 * fall(d) ** 1.2;
     const info: DamageInfo = { amount: o.damage * k, point: c.clone().lerp(p, 0.35), dir: _d.copy(c).sub(p).normalize().clone(), kind: 'blast' };

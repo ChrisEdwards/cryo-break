@@ -390,7 +390,7 @@ export class Weapons {
     if (charged && slag(g).freezeNear(eye.clone().addScaledVector(f, 1.6), 1.6) > 0) { hitAny = true; g.fx.frostCloud(eye.clone().addScaledVector(f, 2), 2); }
     for (const e of g.enemies) {
       if (e.dead) continue;
-      const c = e.chest; const to = c.clone().sub(eye); const d = to.length() - e.radius;
+      const { c, r } = e.nearestPart(eye, f); const to = c.clone().sub(eye); const d = to.length() - r;
       if (d > 2.4 || to.normalize().dot(f) < 0.55 || !g.physics.los(eye, c)) continue;
       const point = eye.clone().addScaledVector(to, Math.max(0.5, d));
       e.damage({ amount: charged ? 80 : 40, point, dir: f.clone(), kind: charged ? 'charged' : 'melee' });
@@ -428,6 +428,8 @@ export class Weapons {
     const dir = new THREE.Vector3(yawOff + rnd(-spread, spread), pitchOff + rnd(-spread, spread), -1).normalize().applyQuaternion(cam.quaternion);
     const aimHit = g.physics.ray(eye, dir, 200, Q_SHOT_PLAYER, g.player.collider);
     const target = aimHit ? aimHit.point : eye.clone().addScaledVector(dir, 200);
+    const loose = g.aimLoose(eye, target);
+    if (loose !== null) target.copy(eye.clone().lerp(target, loose)); // converge on the drone in the sights, not the wall behind it
     let from = this.muzzleWorld();
     // if the muzzle is inside a wall, fire from the eye
     if (!g.physics.los(eye, from)) from = eye.clone().addScaledVector(dir, 0.2);
