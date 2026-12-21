@@ -7,6 +7,10 @@
 // you, the nearest first, a ripple across the array, the cool lavender warming toward a thermal amber, the core's spin
 // winding down. It holds while she speaks and a beat after, then lets you go and the orbit picks up again. On a first
 // play it is the jailer saying "I can see you"; on a replay the line means orbit. The array only ever shows the first.
+//
+// It braces too (the strike, STORY.md Part 7 beat 6): seconds before the impact every panel snaps round to face the
+// thing coming in, flaring alarm red, so you see where it will land before it does. At the hit the bank facing it dies
+// in a ragged flicker and the rest turn slowly back.
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import { T } from '../../tuning';
@@ -14,11 +18,12 @@ import type { Game } from '../../game/game';
 
 const N = 260;
 const IDLE = new THREE.Color(0xa9c7ff).multiplyScalar(0.85), PURGE = new THREE.Color(0x6fdbff).multiplyScalar(1.4), DIM = new THREE.Color(0x30406a);
-const THERMAL = new THREE.Color(0xffa45c).multiplyScalar(0.9);
+const THERMAL = new THREE.Color(0xffa45c).multiplyScalar(0.9), ALARM = new THREE.Color(0xff3a26).multiplyScalar(1.5);
 /** minimum-jerk ease: how a servo (or a head) turns */
 const mj = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * t * (10 - 15 * t + 6 * t * t); };
 
-interface Gaze { t: number; release: number; delay: Float32Array; holding: () => boolean; heldFor: number }
+/** where the panels look (world space), how fast they turn and what colour they take while they look */
+interface Gaze { t: number; release: number; delay: Float32Array; holding: () => boolean; heldFor: number; at: () => THREE.Vector3; tint: THREE.Color; turn: number; ripple: number; minHold: number }
 
 export class CoreArray {
   readonly group = new THREE.Group();
@@ -86,8 +91,9 @@ export class CoreArray {
     })).sort((a, b) => b.score - a.score).slice(0, Math.round(N / 3))
       .map(({ index }, order) => ({ index, at: 0.06 + order / (N / 3) * 0.67 }));
     this.strikeAge = 0;
-    this.gaze = null;
-    this.restPanels();
+    // braced toward the hit, the survivors turn slowly back; otherwise the array is simply knocked off its orbit
+    if (this.gaze && this.gaze.release < 0) this.gaze.release = 0;
+    else { this.gaze = null; this.restPanels(); }
     this.orbit = -0.24;
   }
 
@@ -96,20 +102,34 @@ export class CoreArray {
    * line is playing), at least T.coreGaze.minHold, and a beat after; then it turns away and the orbit resumes.
    */
   lookAtYou(holding: () => boolean) {
-    const G = T.coreGaze, eye = this.localEye(), d = this.pos.map((p) => p.distanceTo(eye));
-    const lo = Math.min(...d), hi = Math.max(...d), delay = new Float32Array(N);
-    for (let i = 0; i < N; i++) delay[i] = G.ripple * (d[i]! - lo) / Math.max(1e-3, hi - lo);
-    this.gaze = { t: 0, release: -1, delay, holding, heldFor: 0 };
+    const G = T.coreGaze;
+    this.turnTo(() => this.eye.copy(this.g.camera.position), holding, THERMAL, G.turnFor, G.ripple, G.minHold);
     audio.play('core_gaze', { pos: this.group.position, volume: G.volume });
+  }
+
+  /** Something is coming: every panel snaps round to face `origin` (world), alarm red, until the hit (loseBank). */
+  brace(origin: THREE.Vector3) {
+    const B = T.coreBrace, at = origin.clone();
+    this.turnTo(() => at, () => this.failed.length === 0, ALARM, B.turnFor, B.ripple, 0);
+    audio.play('core_gaze', { pos: this.group.position, volume: B.volume, pitch: 0.72 });
+  }
+
+  private turnTo(at: () => THREE.Vector3, holding: () => boolean, tint: THREE.Color, turn: number, ripple: number, minHold: number) {
+    const target = this.group.worldToLocal(at().clone()), d = this.pos.map((p) => p.distanceTo(target));
+    const lo = Math.min(...d), hi = Math.max(...d), delay = new Float32Array(N);
+    for (let i = 0; i < N; i++) delay[i] = ripple * (d[i]! - lo) / Math.max(1e-3, hi - lo);
+    this.gaze = { t: 0, release: -1, delay, holding, heldFor: 0, at, tint, turn, ripple, minHold };
   }
 
   update(dt: number, purge: boolean) {
     const G = T.coreGaze, gz = this.gaze;
-    if (this.strikeAge < 1) {
+    if (this.strikeAge < 1.8) {
       this.strikeAge += dt;
       for (const { index, at } of this.failed) {
-        const age = this.strikeAge - at;
-        const flash = age < 0 ? 1 : age < 0.095 ? 1.8 * (1 - age / 0.095) : 0;
+        // each panel on the dead bank flares, gutters two or three times on the collapsing bus, and goes out for good
+        const age = this.strikeAge - at, s = Math.sin(index * 12.9898) * 43758.5453, seed = s - Math.floor(s);
+        const gutter = age > 0.1 && age < 0.55 + seed * 0.45 && Math.sin(age * (38 + seed * 30) + seed * 6) > 0.35 ? 0.55 + seed * 0.5 : 0;
+        const flash = age < 0 ? 1 : age < 0.095 ? 2.4 * (1 - age / 0.095) : gutter;
         this.inst.setColorAt(index, this.panelColor.setScalar(flash));
       }
       this.inst.instanceColor!.needsUpdate = true;
@@ -119,9 +139,9 @@ export class CoreArray {
     if (gz) {
       gz.t += dt;
       if (gz.release < 0) {
-        gz.heldFor = gz.holding() || gz.t < G.minHold ? 0 : gz.heldFor + dt;
+        gz.heldFor = gz.holding() || gz.t < gz.minHold ? 0 : gz.heldFor + dt;
         if (gz.heldFor >= G.hold) { gz.release = 0; audio.play('core_gaze', { pos: this.group.position, volume: G.volume * 0.55, pitch: 1.18 }); }
-        w = mj(gz.t / (G.turnFor + G.ripple));
+        w = mj(gz.t / (gz.turn + gz.ripple));
       } else {
         gz.release += dt;
         w = 1 - mj(gz.release / (G.releaseFor + G.ripple));
@@ -133,7 +153,7 @@ export class CoreArray {
     this.group.rotation.y += dt * this.orbit * (1 - w);
     this.core.rotation.x += dt * 0.5 * (1 - 0.85 * w);
     const target = this.col.copy(this.dim ? DIM : purge ? PURGE : IDLE);
-    if (!this.dim && !purge) target.lerp(THERMAL, G.warm * w);
+    if (!this.dim && !purge && gz) target.lerp(gz.tint, (gz.tint === ALARM ? 1 : G.warm) * w);
     target.multiplyScalar(this.failed.length ? 0.34 + this.g.mains * 0.66 : 1);
     if (this.dim) {
       this.standbyAge += dt;
@@ -149,13 +169,10 @@ export class CoreArray {
     }
   }
 
-  /** your eyes in the array's own frame (it turns as it orbits) */
-  private localEye() { return this.group.worldToLocal(this.eye.copy(this.g.camera.position)); }
-
   private turnPanels(gz: Gaze) {
-    const G = T.coreGaze, eye = this.localEye();
+    const G = T.coreGaze, eye = this.group.worldToLocal(this.eye.copy(gz.at()));
     for (let i = 0; i < N; i++) {
-      const on = mj((gz.t - gz.delay[i]!) / G.turnFor), off = gz.release < 0 ? 0 : mj((gz.release - gz.delay[i]! * 0.6) / G.releaseFor);
+      const on = mj((gz.t - gz.delay[i]!) / gz.turn), off = gz.release < 0 ? 0 : mj((gz.release - gz.delay[i]! * 0.6) / G.releaseFor);
       const k = on * (1 - off), p = this.pos[i]!;
       // a plane faces +z: lookAt(eye, p) points its +z from the panel toward you
       this.look.lookAt(eye, p, this.up); this.q.setFromRotationMatrix(this.look);

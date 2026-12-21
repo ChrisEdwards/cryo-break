@@ -117,6 +117,8 @@ const DIRECTION: Record<string, string> = {
   "No. You're way better than that.": '[warm, sincere, gently wry]',
   'Amber door, command dais. Back to the atrium.': '[back to business, quietly warmed by the compliment]',
   'It has been seen.': '[very quietly, grave]',
+  // the station's collision warning in her own PA voice: procedure, not panic; the calm is what makes it frightening
+  'Brace for impact, Engineer.': '[calm, level, clinical warning, said once]',
   "That wasn't us. That came from outside.": '[startled, breathless]',
   'Seven hundred and twelve.': '[quiet, stunned restraint]',
   'Seven hundred and twelve… what?': '[bewildered, a beat before the question]',

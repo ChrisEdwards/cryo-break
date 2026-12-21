@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { GuideHandle } from '../../game/guided';
-import { impact } from '../../game/impact';
+import { impact, ImpactSystem } from '../../game/impact';
+import { T } from '../../tuning';
 import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { BoardFeed } from '../../render/sleeperboard';
 import type { CoreArray } from './corearray';
@@ -12,15 +13,31 @@ import { VAULT_BOARD } from './atrium-ops';
 const BULKHEADS = ['dCE', 'dCD', 'dB', 'dCG'];
 const WARNING = 'cold-return';
 const STORY = 'atrium-strike';
+const BRACE = 'atrium-brace';
 const HOLD = 'atrium-impact';
 const COUNTDOWN = 4.35;
+/** where the satellite hits: below and off to the south-east, on the vault section under the atrium */
+const ORIGIN = new THREE.Vector3(34, -24, -112);
+const CENTRE = new THREE.Vector3(0, 4, -81);
+/** the core array, which braces toward the hit (script.ts builds it here) */
+const CORE = new THREE.Vector3(0, 8, -81);
 
-/** The shot lands at the old lockdown trigger. The score and the attack wait for the reveal. */
+/**
+ * The strike, at the old lockdown trigger. It doesn't land out of nowhere: the collision alarm starts, the bulkheads
+ * drop under red beacons, HALCYON's core array snaps round to face the thing coming in, your view is drawn to it, and
+ * she says "Brace for impact, Engineer." as the alarm's pips close in. The room's sound sucks out a breath before it
+ * lands. Then the hit (game/impact.ts), and the bank of the array that faced it dies. The score and the attack wait for
+ * the reveal.
+ */
 export class AtriumLockdown {
-  private phase: 'idle' | 'reaction' | 'board' | 'verdict' | 'purge' | 'done' = 'idle';
+  private phase: 'idle' | 'incoming' | 'reaction' | 'board' | 'verdict' | 'purge' | 'done' = 'idle';
   private elapsed = 0;
   private struckAt = 0;
   private reported = false;
+  /** incoming: when her "Brace" started (s into the phase), the next alarm pip, whether the sound has sucked out */
+  private braceAt = -1;
+  private pipIn = 0;
+  private hushed = false;
   private guide?: GuideHandle;
   private readonly coolant: CoolantPurge;
   private readonly board?: THREE.Object3D;
@@ -30,7 +47,9 @@ export class AtriumLockdown {
     this.board = g.screens.find((s) => (s.root.userData.sleepers as BoardFeed | undefined)?.layout === 'board')?.root;
   }
 
-  get revealing() { return this.phase === 'reaction' || this.phase === 'board' || this.phase === 'verdict'; }
+  get revealing() { return this.phase === 'incoming' || this.phase === 'reaction' || this.phase === 'board' || this.phase === 'verdict'; }
+  /** the alarm is sounding and it hasn't landed yet */
+  get incoming() { return this.phase === 'incoming'; }
 
   warn() {
     const g = this.g;
@@ -39,30 +58,73 @@ export class AtriumLockdown {
     g.say('halcyon', 'It has been seen.', { group: WARNING, volume: 0.53, cue: false });
   }
 
+  /** the lockdown trigger: the collision alarm. The hit itself lands a few seconds later (hit) */
   strike() {
     const g = this.g;
-    this.phase = 'reaction';
+    this.phase = 'incoming';
     this.elapsed = 0;
-    this.struckAt = g.stationHeat.t;
+    this.braceAt = -1;
+    this.pipIn = 0;
+    this.hushed = false;
     g.flags.add('lockdown_active');
     g.restraint.hold(HOLD, ['move', 'act']);
     // The checkpoint is in the atrium even if a dash crossed the zone boundary on the trigger frame.
     const room = g.level.zones.find((z) => z.id === 'C')!;
     g.checkpoint.pos.set(...room.checkpoint);
     g.checkpoint.yaw = room.yaw;
-    audio.stopMusic();
-    g.dialogue.flush('story');
     g.projectiles.clearEnemy();
     for (const e of g.enemies) e.releaseToken();
-    // Close the door interlocks immediately. The impact runs the physical drops and their beacons.
+    // The station isolates the compartment before it lands: the interlocks close at once, the beacons light in turn.
     g.seal(BULKHEADS);
-    const origin = new THREE.Vector3(34, -24, -112);
-    impact(g, { origin, centre: new THREE.Vector3(0, 4, -81), reach: 28, bulkheads: BULKHEADS, alarm: 3 });
-    this.core.loseBank(origin);
+    const impacts = g.system('impact', () => new ImpactSystem(g));
+    BULKHEADS.forEach((id, i) => g.after(0.12 + i * 0.17, () => impacts.beacon(id, CENTRE)));
+    this.core.brace(ORIGIN);
+    g.hud.toast('COLLISION ALERT', 2.6);
+    // Your eye goes where hers does: the array, and past it the side it is turning to.
+    const look = CORE.clone().lerp(new THREE.Vector3(ORIGIN.x, 0, ORIGIN.z), 0.16).setY(5.6);
+    this.guide = g.guided(look, [], {
+      id: 'atrium-incoming', zoom: 0.12, turn: 0.55, hold: T.strikeWarning.max + 1, maxHold: T.strikeWarning.max + 1,
+      skippable: false, breakOnDamage: false,
+    });
+    // after "It has been seen." if it is still playing: the two lines are one thought
+    g.say('halcyon', 'Brace for impact, Engineer.', { group: BRACE, priority: 'urgent', maxWait: T.strikeWarning.max, onStart: () => { this.braceAt = this.elapsed; } });
+  }
+
+  /** It lands. */
+  private hit() {
+    const g = this.g;
+    this.phase = 'reaction';
+    this.elapsed = 0;
+    this.struckAt = g.stationHeat.t;
+    this.guide?.cancel();
+    this.guide = undefined;
+    audio.stopMusic();
+    // her warning plays out under the hit if it is already being said; one that never got its turn is dropped
+    if (this.braceAt < 0) g.dialogue.cut(BRACE);
+    g.dialogue.flush('story');
+    impact(g, { origin: ORIGIN, centre: CENTRE, reach: 28, alarm: 3 });
+    this.core.loseBank(ORIGIN);
     const lines = { group: STORY, priority: 'story' as const, after: 1.25 };
     g.say('spark', "That wasn't us. That came from outside.", lines);
     g.say('halcyon', 'Seven hundred and twelve.', lines);
     g.say('player', 'Seven hundred and twelve… what?', lines);
+  }
+
+  /** the alarm's pips close in on the hit, the sound sucks out a breath before it, then it lands */
+  private warning(dt: number) {
+    const W = T.strikeWarning, t = this.elapsed;
+    const due = Math.min(W.max, Math.max(W.min, this.braceAt < 0 ? W.max : this.braceAt + W.lineFor + W.afterLine));
+    if ((this.pipIn -= dt) <= 0 && t < due - W.hush) {
+      const k = THREE.MathUtils.clamp(t / due, 0, 1);
+      this.pipIn = THREE.MathUtils.lerp(W.pipFrom, W.pipTo, k * k);
+      audio.play('collision_warning', { volume: 0.55 + 0.4 * k });
+    }
+    if (!this.hushed && t >= due - W.hush) {
+      this.hushed = true;
+      audio.stopMusic();
+      audio.setVacuum(0.6, W.hush * 0.8);
+    }
+    if (t >= due) this.hit();
   }
 
   update(dt: number) {
@@ -71,7 +133,8 @@ export class AtriumLockdown {
     this.elapsed += dt;
     this.coolant.update(dt);
     if (g.player.dead) return;
-    if (this.phase === 'reaction') {
+    if (this.phase === 'incoming') this.warning(dt);
+    else if (this.phase === 'reaction') {
       if (before < 0.7 && this.elapsed >= 0.7) g.restraint.hold(HOLD, ['act']);
       const power = (this.board?.userData.sleepers as BoardFeed | undefined)?.power;
       if (!g.dialogue.pending(STORY) && (power?.state === 'on' || this.elapsed > 8)) this.showBoard();
@@ -135,6 +198,7 @@ export class AtriumLockdown {
 
   respawn() {
     if (!this.revealing) return;
+    if (this.phase === 'incoming') this.hit();
     this.reportLoss(true);
     this.g.dialogue.cut(WARNING);
     this.g.dialogue.cut(STORY);

@@ -347,6 +347,9 @@ export const T = {
     // the jolt: the deck jumps away from the hit, so everything loose (you included) is thrown toward it
     shove: 5.5, // m/s at power 1, dying away in a fraction of a second (a dash still outruns it)
     knees: 0.9, // how hard your legs take the deck jumping (camera dip)
+    lurchRoll: 0.075, // rad your head snaps toward a sideways throw (it springs back on its own)
+    lurchNod: 1.6, // the same for a throw ahead or behind you (nod spring kick)
+    floorDust: 150, // puffs of dust the deck throws up around you at the hit, at power 1
     trauma: 0.85, // camera shake at the hit (far; a hit on this room shakes at 1)...
     rumble: 0.3, // ...and the structure's rumble that holds under it...
     rumbleFor: 2.6, // ...for this long, s
@@ -397,6 +400,22 @@ export const T = {
     releaseFor: 2.2, // s for a panel to turn back (slower than it turned: it lets you go reluctantly)
     warm: 0.72, // how far the array's colour shifts toward thermal amber while it looks (0..1)
     volume: 0.7, // the panels' servos turning (synth: core_gaze)
+  },
+  // the core array braces for the strike: every panel snaps round to face what is coming (corearray.ts brace)
+  coreBrace: {
+    turnFor: 0.5, // s for one panel's turn: a flinch, not the slow look it gives you
+    ripple: 0.35, // s for the turn to sweep the array
+    volume: 0.95,
+  },
+  // Level 1's strike, before it lands (atrium-lockdown.ts): the collision alarm, HALCYON's "Brace", then the hit
+  strikeWarning: {
+    min: 2.4, // s from the alarm to the hit at the least (the array has turned, the doors are down)...
+    max: 5.2, // ...and at the most, if her line is slow to start
+    afterLine: 0.15, // s between the end of "Brace for impact, Engineer." and the hit
+    lineFor: 2.0, // s the line takes (the recording); the hit doesn't wait for its subtitle to clear
+    pipFrom: 0.42, // s between the alarm's pips at the start...
+    pipTo: 0.11, // ...closing to this as the hit comes
+    hush: 0.32, // s before the hit that the room's sound sucks out (the breath before it lands)
   },
   // the live HULL ΔT screens (src/render/hullscreen.ts)
   hullScreen: {

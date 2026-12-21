@@ -204,6 +204,12 @@ export class Impact {
     g.fx.addTrauma(this.far ? K.trauma * P : 1); g.hitstop(0.06 * P); g.fx.fovPunch = this.far ? 4 * P : 8; g.post.aberration(K.aberration * P);
     if (!this.far) g.fx.flash(this.centre, 0xfff2e0, 400, 60, 0.25);
     pl.shove.addScaledVector(this.toward, K.shove * P); pl.landVel -= K.knees * P;
+    // ...and your head goes with it: a snap of roll for the sideways part, a nod for fore and aft, so the slide reads
+    // as being thrown, not pushed. You catch yourself a moment later
+    const side = this.toward.x * Math.cos(pl.yaw) - this.toward.z * Math.sin(pl.yaw), ahead = -this.toward.x * Math.sin(pl.yaw) - this.toward.z * Math.cos(pl.yaw);
+    pl.rollKick -= side * K.lurchRoll * P; pl.nodVel -= ahead * K.lurchNod * P;
+    g.after(0.24, () => { if (!pl.dead) audio.play('land_heavy', { pos: pl.pos, volume: 0.5 * P, pitch: 0.86 }); });
+    this.liftDust();
     this.sys.wobble.kick(this.toward.x, this.toward.z, K.tilt * P);
     // hanging fixtures lag behind the deck jumping away from the hit: they swing toward it
     for (const l of g.lamps) {
@@ -232,6 +238,20 @@ export class Impact {
     (o.bulkheads ?? []).forEach((id, i) => this.seals.push({ id, at: 0.22 + i * 0.16 + rnd(0, 0.08), done: false }));
     this.end = Math.max(o.alarm ?? K.alarm, ...[...this.plans.values()].map((p) => p.back + p.strike + 1), 10);
     o.onImpact?.();
+  }
+
+  /** the deck jumps out from under everything resting on it: a skin of dust lifts off the floor all round you at once
+   *  and slides toward the hit, the way you just did */
+  private liftDust() {
+    const g = this.g, P = this.power, eye = g.player.eye(), grey = new THREE.Color();
+    for (let i = 0; i < Math.round(T.impact.floorDust * P); i++) {
+      const a = rnd(0, Math.PI * 2), r = 1.2 + Math.sqrt(Math.random()) * 13;
+      const from = _d.set(eye.x + Math.cos(a) * r, eye.y + 0.6, eye.z + Math.sin(a) * r);
+      if (from.distanceTo(this.centre) > this.reach || !g.physics.los(eye, from)) continue;
+      const y = this.floorUnder(from); if (from.y - y > 6) continue;
+      const k = rnd(0.2, 0.34); grey.setRGB(k, k * 0.96, k * 0.9);
+      g.fx.smoke.spawn(_v.set(from.x, y + rnd(0.03, 0.2), from.z), _d.copy(this.toward).multiplyScalar(rnd(1.2, 3.4)).setY(rnd(0.25, 1.1)), grey, rnd(0.16, 0.42), rnd(1.4, 2.6), 0.15, 1.7, 0.7, rnd(0.1, 0.2));
+    }
   }
 
   /** every lamp in reach drops with the breakers; circuits are slices of the room round its centre */

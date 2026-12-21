@@ -1867,6 +1867,16 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ t: 0.8, dur: 0.4, g: 0.3, kind: 'brown', filter: lp(700) });
     },
   },
+  collision_warning: {
+    // one pip of the station's collision alarm, repeated faster and faster by the caller as the hit closes in:
+    // a hard rising chirp over a low square, the kind of tone that cuts through anything
+    gain: 0.75, precise: true, minGap: 0.05,
+    run: (v) => {
+      v.tone({ f: [1180, 1560], dur: 0.085, a: 0.004, rel: 0.03, g: 0.2, type: 'square', filter: lp(5200), sweep: 0.9, fixed: true, wet: 0.35 });
+      v.tone({ f: [1180, 1560], dur: 0.085, a: 0.004, rel: 0.03, g: 0.12, type: 'sawtooth', filter: bp(2400, 1.5), sweep: 0.9, detune: 14, fixed: true, wet: 0.35 });
+      v.tone({ f: 295, dur: 0.09, a: 0.004, rel: 0.04, g: 0.12, type: 'square', filter: lp(900), fixed: true, wet: 0.2 });
+    },
+  },
   hull_alarm: {
     slap: 0.7, gain: 0.8, minGap: 1,
     run: (v) => { for (let i = 0; i < 3; i++) { v.tone({ t: i * 0.42, f: [880, 660], dur: 0.36, g: 0.18, type: 'square', filter: lp(2400), wet: 0.6 }); } },

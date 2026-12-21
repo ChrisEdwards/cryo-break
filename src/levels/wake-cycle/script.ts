@@ -211,6 +211,7 @@ export class WakeCycle implements LevelScript {
     if (!g.flags.has('thawed')) return 'The thaw is holding you in your pod. Wait for it to finish.';
     if (!g.flags.has('awake')) return 'Break the glass of your pod.';
     if (!g.weapons.owned.has('wrench')) return 'Take the Arc-Wrench from the maintenance station.';
+    if (this.atrium.incoming) return 'Collision alert. Brace.';
     if (this.atrium.revealing) return 'An impact sealed the atrium. Check the sleeper board.';
     if (g.flags.has('lockdown_active')) {
       if (g.enemies.some((e) => e.type === 'prime' && !e.dead)) return 'Destroy Bulwark Prime. Strip its shield segments to expose the chassis.';

@@ -246,7 +246,9 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 
 **5. The walk back.** HALCYON, very quietly: ***"It has been seen."***
 
-**6. The atrium** (Chris's sequence). The impact from outside: the lurch, the swinging lights, a third of the core array dark.
+**6. The atrium** (Chris's sequence). It doesn't land out of nowhere: the collision alarm starts, the bulkheads drop under red beacons, and HALCYON's core array snaps round to face the thing coming in, alarm red.
+- HALCYON, in her station-PA calm: ***"Brace for impact, Engineer."*** (follows straight on from *"It has been seen."*; she says what is coming, never what it is or why)
+- The impact from outside: the lurch that throws you toward it, the swinging lights, a third of the core array dark.
 - SPARK: *"That wasn't us. That came from outside."* (he means it wasn't your gunfire)
 - HALCYON: ***"Seven hundred and twelve."***
 - Player: *"Seven hundred and twelve… what?"*
