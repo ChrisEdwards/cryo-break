@@ -34,8 +34,12 @@ class VoiceBox {
   /** number of recorded lines available */
   get recorded() { return this.files.size; }
 
+  /** settles once the clip list has loaded (or failed to) */
+  private listed: Promise<void>;
+  private isListed = false;
+
   constructor() {
-    void this.loadManifest();
+    this.listed = this.loadManifest().finally(() => { this.isListed = true; });
     if (!this.tts) return;
     const pick = () => {
       const all = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
@@ -84,7 +88,11 @@ class VoiceBox {
     this.stop();
     if (!this.enabled || this.volume <= 0) return false;
     const k = lineKey(who, text);
-    if (this.files.has(k) && audio.audioReady) {
+    // A line asked for in the first moments of a level can arrive before the audio engine (started by the same click)
+    // or the clip list is up. It waits for them, a beat at most, rather than falling back to the speech engine: the
+    // fallback is for lines with no recording, not for recordings that are still on their way.
+    const starting = audio.audioReady ? null : audio.starting;
+    if ((this.files.has(k) || !this.isListed) && (audio.audioReady || starting)) {
       const token = ++this.clipToken;
       this.speaking = true;
       const ready = this.decoded.get(k);
@@ -96,7 +104,8 @@ class VoiceBox {
         this.clip = h;
         void h.ended.then(() => { if (token === this.clipToken) { this.speaking = false; this.clip = null; } });
       };
-      if (ready) go(ready); else void this.buffer(k).then(go);
+      if (ready) go(ready);
+      else void Promise.all([starting, this.listed]).then(() => (audio.audioReady && this.files.has(k) ? this.buffer(k) : null)).then(go);
       return true;
     }
     return this.speakTTS(who, text, volume);

@@ -327,6 +327,8 @@ class AudioEngine {
     try { return await this.ctx.decodeAudioData(data.slice(0)); } catch { return null; }
   }
   get audioReady() { return this.isReady; }
+  /** the engine is starting (the click that began the game): settles when it is up, or has failed */
+  get starting(): Promise<void> | null { return this.isReady ? null : this.initPromise; }
 
   /** loudness of the player's recorded voice right now, 0..1 (RMS, scaled so a spoken word peaks near 1);
    *  -1 when no recorded line of his is playing (the caller then fakes a speech rhythm for the browser's voice) */
