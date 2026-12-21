@@ -174,13 +174,14 @@ export function buildRepair(b: LevelBuilder) {
   for (const [x, z, fl] of [[-88, -1, 'hum'], [-96, 1, 'faulty'], [-95.5, -7, 'hum']] as const) b.troffer(x, 3.8, z, 1.2, 'x', { intensity: 7, dist: 7, flicker: fl });
   snd(b, 'buzz', [-88, 3.6, -1]); snd(b, 'terminal', [-87.4, 1.8, 3.8]);
 
-  // ---------------- the gauntlet: HALCYON wakes the units on the hooks, in stages; the Slag Hauler comes last
+  // ---------------- the gauntlet: HALCYON wakes the units on the hooks, in stages; a Bulwark anchors the last
+  // (the Slag Hauler is parked: decision 194)
   D.triggers.push({ id: 'repair', min: [R.x0, 0, -30], max: [R.x1, 8, -18], once: true });
   const hung = hangSpots();
   D.waves.push({ id: 'repairW', trigger: 'repair', onDone: 'repair_clear', waves: [
     [{ type: hung[0]!.type, pos: hung[0]!.pos, hang: true }, { type: hung[1]!.type, pos: hung[1]!.pos, hang: true }, { type: 'crawler', pos: [MID - 2, 0, -50] }, { type: 'crawler', pos: [MID + 2, 0, -52] }, { type: 'crawler', pos: [MID, 0, -56] }],
     [{ type: hung[2]!.type, pos: hung[2]!.pos, hang: true }, { type: hung[3]!.type, pos: hung[3]!.pos, hang: true }, { type: hung[4]!.type, pos: hung[4]!.pos, hang: true }, { type: 'wasp', pos: [MID, 10, -60] }, { type: 'strider', pos: [R.x0 + 0.9, 6, -70] }],
-    [{ type: 'hauler', pos: [MID, 0, -96] }, { type: hung[5]!.type, pos: hung[5]!.pos, hang: true }, { type: hung[6]!.type, pos: hung[6]!.pos, hang: true }, { type: 'crawler', pos: [MID - 2, 0, -86] }, { type: 'crawler', pos: [MID + 2, 0, -88] }],
+    [{ type: 'bulwark', pos: [MID, 0, -96] }, { type: hung[5]!.type, pos: hung[5]!.pos, hang: true }, { type: hung[6]!.type, pos: hung[6]!.pos, hang: true }, { type: 'crawler', pos: [MID - 2, 0, -86] }, { type: 'crawler', pos: [MID + 2, 0, -88] }],
   ] });
   D.pickups.push({ kind: 'health', pos: [R.x0 + 1, 0.5, -45], amount: 25 }, { kind: 'cells', pos: [R.x1 - 1, 0.5, -66], amount: 40 }, { kind: 'cells', pos: [R.x0 + 0.9, 6.5, -60], amount: 40 }, { kind: 'health', pos: [R.x1 - 1, 0.5, -86], amount: 25 });
   D.canisters.push([MID - 1.5, 0, -46], [MID + 1.5, 0, -68], [R.x1 - 1, 0, -78], [R.x0 + 1.2, 0, -32]);
