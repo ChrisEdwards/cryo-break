@@ -83,7 +83,7 @@ For a worked implementation see [the Titan notes](../../../docs/titan-motion.md)
 
 For an asymmetric two-link leg, compute the highest reachable hip for each ankle as `ankleY + sqrt(reach² - horizontalDistance²)`. Use the lower ceiling for the shared pelvis. Ease the rise, respect the ceiling immediately on descent and replan if a horizontal distance exceeds reach. See [the shared biped solver](../../../src/game/biped-motion.ts).
 
-For alternating tripods, draw the actual six contact points and label them by swing group. When the builder appends three left legs followed by three right legs, index parity already alternates the sides. Adding another side offset lifts both front legs together. [These motion tests](../../../tests/robot-motion.test.ts) check the toe heights and the opposing front pair.
+For alternating tripods, draw the actual six contact points and label them by swing group. When the builder appends three left legs followed by three right legs, index parity already alternates the sides. Adding another side offset lifts both front legs together. [These motion tests](../../../tests/robot-motion.test.ts) check all six toe heights. For randomized spawn phases, exercise several fixed starts including a handoff. Verify the order of lifted groups over multiple strides and allow double support during transfer. A single frame can catch both groups on the floor.
 
 ## 5. Add life with restraint
 

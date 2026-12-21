@@ -10,15 +10,27 @@ const mat = new MeshStandardMaterial();
 const kit = new RobotKit({ robotArmor: mat, robotDark: mat, steel: mat, rubber: mat });
 afterEach(() => { vi.restoreAllMocks(); });
 
-it('keeps alternating Crawler tripods on the deck through transfer and crouch', () => {
+it.each([0, 23 / 93, 0.5, 0.75])('alternates Crawler tripods and settles into crouch from phase %f', phase => {
   const e = new Crawler({ kit } as Game);
+  // Spawn phase varies in a swarm. At 23/93 the old frame-38 sample hits double support.
+  e.walk = phase;
+  const swings: number[] = [];
   for (let i = 0; i < 100; i++) {
     e.gait(1 / 60, i < 60 ? 6.8 : 0, i < 60 ? 0 : 1);
     const heights = e.rig.legs.map(l => l.knee.localToWorld(new Vector3(l.side * 0.15, -0.57, 0)).y);
     expect(Math.min(...heights)).toBeGreaterThan(-0.001);
     expect(heights.filter(h => h < 0.001).length).toBeGreaterThanOrEqual(3);
-    if (i === 38) expect(Math.abs(heights[0] - heights[3])).toBeGreaterThan(0.05);
+    if (i >= 60) {
+      if (i === 99) expect(Math.max(...heights)).toBeLessThan(0.001);
+      continue;
+    }
+    const lifted = heights.map((h, index) => h > 0.05 ? index : -1).filter(index => index >= 0);
+    if (!lifted.length) continue; // both tripods can touch during handoff
+    const lead = lifted[0];
+    expect(lifted).toEqual(lead === 0 ? [0, 2, 4] : [1, 3, 5]);
+    if (lead !== swings.at(-1)) swings.push(lead);
   }
+  expect(swings.length).toBeGreaterThanOrEqual(10);
 });
 
 it('banks a Wasp into sideways thrust and reverses the bank under braking', () => {
