@@ -1,6 +1,6 @@
 // Level 1 — WAKE CYCLE: geometry, lights, doors, triggers and waves. Its story beats are in ./script.ts.
 import * as THREE from 'three';
-import { plan, cbox, lathe, at, prof, torus, cyl } from '../../render/models';
+import { plan, cbox, lathe, at, prof, torus, cyl, rod } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import { KEYS } from '../../game/keys';
 import * as F from '../../game/furniture';
@@ -278,9 +278,12 @@ export function buildLevel1(b: LevelBuilder) {
   D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x496784, fogDensity: 0.033, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, exposure: 1.27, sky: 0xd8ecff, ground: 0x46596e, amb: 0.72 });
   // a warehouse: chamfered west corners, a sawtooth roof whose steep faces are glazed light panels
   const saw = (x: number, z: number) => { void z; const u = (x - 21) / 6.5; return 10 + 1.8 * (u - Math.floor(u)); };
+  // The freight racks' roof steel runs north-south on two lines, wall to wall; four pylons set into the north and
+  // south walls carry it, so the ice is open floor.
+  const rackX = [30.6, 37.4], pylonZ = [-68, -94];
   b.shell([[25, -68], [47, -68], [47, -94], [25, -94], [21, -90], [21, -72]], 0, {
     wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: saw, res: 0.5, ribs: 4, panels: ['padded', 'padded', 'vent', 'padded'], wainscot: 'hullDark', stains: 12,
-    open: [{ at: [21, -81], w: 3, h: 3.5 }, { at: [44, -68], w: 2.2, h: 2.6 }] });
+    open: [{ at: [21, -81], w: 3, h: 3.5 }, { at: [44, -68], w: 2.2, h: 2.6 }], ribSkip: rackX.flatMap((x) => pylonZ.map((z): [number, number] => [x, z])) });
   for (const x of [27.5, 34, 40.5]) {
     for (let z = -92; z > -69; z -= 3) {
       b.strip([x - 0.07, 10.28, z - 1.35], [x - 0.014, 11.51, z + 1.35], LIGHT.mercury, 0.69);
@@ -293,32 +296,65 @@ export function buildLevel1(b: LevelBuilder) {
   b.surface([28, 0, -90], [40, 0.06, -72], 'ice');
   b.box([28, 0, -90], [40, 0.06, -72], 'ice', false);
   b.floorInset([21.6, -93.4], [26.5, -68.6], 0, 'floor'); b.floorInset([43.4, -93.4], [46.6, -68.6], 0, 'deckPaint');
-  // The ramp runs straight from the floor aisle into the gantry. Its foot is in open space so you
-  // can approach it at a run or turn onto it from either side of the cryo racks.
-  const rampZ = -74.4, rampWidth = 3.2, rampFoot = 31.8;
+  // The ramp climbs the north wall into the gantry, off the ice. You reach its foot along the west aisle and it lands
+  // at the gantry's north end, beside the S3 coolant wall.
+  const rampWidth = 3.2, rampZ = -68.55 - rampWidth / 2, rampFoot = 28, rampTop = 43;
   b.box([43, 4.7, -94], [47, 5, -68], 'grate');
-  for (const [from, to] of [[-94, -83.56], [-81.24, rampZ - rampWidth / 2 - 0.09], [rampZ + rampWidth / 2 + 0.09, -68]]) {
+  for (const [from, to] of [[-94, -83.56], [-81.24, rampZ - rampWidth / 2 - 0.09]]) {
     b.physics_box([43, 5.54, (from + to) / 2], [0.075, 0.54, (to - from) / 2]);
     for (const y of [5.16, 5.57, 6.04]) b.geo(y === 6.04 ? 'steel' : 'gunmetal', at(cbox(0.087, 0.085, to - from, 0.012), 43, y, (from + to) / 2));
     const count = Math.ceil((to - from) / 2);
     for (let i = 0; i <= count; i++) b.geo('steel', at(cbox(0.11, 1.05, 0.12, 0.016), 43, 5.56, from + (to - from) * i / count));
   }
   for (let z = -92; z > -69; z -= 6) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
-  b.ramp([rampFoot, 0, rampZ], [43, 5, rampZ], rampWidth, 'grate');
+  b.ramp([rampFoot, 0, rampZ], [rampTop, 5, rampZ], rampWidth, 'grate', 0.3, false, 'hullDark');
+  // Its guards match the gantry's: posts, a kick rail, a mid rail and a handrail, set to the slope.
+  {
+    const run = rampTop - rampFoot, rise = 5, slope = Math.atan2(rise, run), len = Math.hypot(run, rise);
+    const deckY = (x: number) => rise * (x - rampFoot) / run;
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), slope);
+    for (const side of [-1, 1]) {
+      const z = rampZ + side * (rampWidth / 2 + 0.05), x0 = rampFoot + 0.1, x1 = rampTop - 0.06;
+      for (const [y, r, mat] of [[0.16, 0.032, 'gunmetal'], [0.57, 0.032, 'gunmetal'], [1.04, 0.042, 'steel']] as const) {
+        b.geo(mat, rod([x0, deckY(x0) + y, z], [x1, deckY(x1) + y, z], r, 8));
+      }
+      const posts = Math.ceil((x1 - x0) / 1.9);
+      for (let i = 0; i <= posts; i++) { const x = x0 + (x1 - x0) * i / posts; b.geo('steel', at(cbox(0.11, 1.05, 0.12, 0.016), x, deckY(x) + 0.56, z)); }
+      b.physics.addStaticBox(new THREE.Vector3((rampFoot + rampTop) / 2, rise / 2 + 0.55 / Math.cos(slope), z), new THREE.Vector3(len / 2, 0.55, 0.05), q);
+    }
+    // The fill under the low end is a framed, plated skirt: stiffeners on the face the ice sees.
+    const face = rampZ - rampWidth / 2 + 0.04 - 0.035, fillEnd = rampFoot + 2.5 / Math.tan(slope);
+    for (let x = rampFoot + 1.3; x < fillEnd - 0.2; x += 1.5) b.geo('gunmetal', at(cbox(0.13, deckY(x) - 0.36, 0.06, 0.012), x, (deckY(x) - 0.36) / 2, face));
+    b.geo('steel', at(cbox(fillEnd - rampFoot - 0.6, 0.12, 0.07, 0.015), (rampFoot + fillEnd) / 2 + 0.3, 0.06, face));
+  }
   b.geo('hazard', at(cbox(0.24, 0.013, rampWidth, 0.005), rampFoot - 0.14, 0.072, rampZ));
   for (const side of [-1, 1]) {
     const z = rampZ + side * (rampWidth / 2 + 0.06);
     b.geo('gunmetal', at(cbox(0.27, 0.64, 0.19, 0.031), rampFoot - 0.13, 0.33, z));
     b.glow(at(cbox(0.11, 0.06, 0.12, 0.012), rampFoot - 0.20, 0.66, z), AMB, 1.6);
   }
-  // Suspended cold freight frames flank a clear central sightline from the door to the crane.
-  for (const x of [30.6, 37.4]) for (const z of [-71.2, -77.5, -86.7, -90.2]) {
-    b.column(x, z, 0, 10, 0.7, 'steel');
-    const hangingZ = z + (z === -77.5 ? -1.17 : 1.17);
-    F.cassette(b, x, 3.2, hangingZ, 2.4, x < 35 ? 0x71b9ff : 0x5fe3f0);
-    b.cylinder([x, 7.9, hangingZ], 0.12, 1.6, 'steel', false, 8);
+  // The pylons: I-section steel from the floor into the sawtooth, half buried in the wall, a knee brace to each beam.
+  for (const x of rackX) for (const wz of pylonZ) {
+    const inward = wz > -81 ? -1 : 1, top = saw(x, wz);
+    b.column(x, wz, 0, top, 0.7, 'steel');
+    for (const y of [2.4, 6.1]) b.geo('gunmetal', at(cbox(0.84, 0.12, 0.84, 0.02), x, y, wz));
+    b.geo('steel', rod([x, 7.3, wz + inward * 0.35], [x, 9.4, wz + inward * 2.2], 0.07, 8));
+    b.geo('gunmetal', at(cbox(0.1, 0.62, 0.3, 0.012), x, 9.1, wz + inward * 0.5));
   }
-  for (const x of [30.6, 37.4]) for (const [start, end] of [[-94, -85.1], [-79, -68]]) {
+  // The ramp is hung where it clears its own fill: a cantilever off the east pylon and a tension rod to the beam above.
+  {
+    const x = rackX[1]!, deck = 5 * (x - rampFoot) / (rampTop - rampFoot) - 0.34, outer = rampZ - rampWidth / 2 - 0.18;
+    b.geo('gunmetal', at(cbox(0.3, 0.2, -68.35 - outer, 0.02), x, deck - 0.1, (outer - 68.35) / 2));
+    b.geo('steel', rod([x, deck - 1.25, -68.38], [x, deck - 0.2, rampZ], 0.06, 8));
+    b.geo('steel', rod([x, deck, outer + 0.05], [x, 9.4, outer + 0.05], 0.032, 8));
+    b.geo('gunmetal', at(cyl(0.07, 0.16, 10), x, deck + 0.02, outer + 0.05));
+  }
+  // Freight cassettes hang over the ice from the roof steel, clear of the floor and the ramp.
+  for (const x of rackX) for (const hangingZ of [-78.67, -85.53, -89.03]) {
+    F.cassette(b, x, 3.2, hangingZ, 2.4, x < 35 ? 0x71b9ff : 0x5fe3f0);
+    b.cylinder([x, 8.25, hangingZ], 0.12, 2.3, 'steel', false, 8);
+  }
+  for (const x of rackX) for (const [start, end] of [[-94, -85.1], [-79, -68]]) {
     b.box([x - 0.2, 9.4, start], [x + 0.2, 9.8, end], 'steel', false);
   }
   buildCraneBay(b);
@@ -335,7 +371,7 @@ export function buildLevel1(b: LevelBuilder) {
   D.triggers.push({ id: 'enter_E', min: [22, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', onDone: 'cold_clear', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],
-    [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [28, 6, -90] }, { type: 'wasp', pos: [32.4, 6, -72] }],
+    [{ type: 'strider', pos: [45, 5, -88] }, { type: 'bulwark', pos: [44, 0, -73] }, { type: 'wasp', pos: [28, 6, -90] }, { type: 'wasp', pos: [32.4, 6, -76] }],
   ] });
   // secret S3 behind frozen coolant
   D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });

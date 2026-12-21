@@ -169,7 +169,7 @@ describe('ramps', () => {
     expect(p.pos.y).toBeLessThan(0.2);
   });
 
-  it('walks onto the Cold Storage gantry from the main floor aisle', async () => {
+  it('walks up the north-wall ramp onto the Cold Storage gantry', async () => {
     const room = new Physics();
     await room.init();
     try {
@@ -178,7 +178,7 @@ describe('ramps', () => {
       room.step();
       const game = fakeGame(room);
       const player = new Player(game as never);
-      player.init(new THREE.Vector3(27, 0, -74.4), -Math.PI / 2);
+      player.init(new THREE.Vector3(26, 0, -70.15), -Math.PI / 2); // the west aisle, square to the north-wall ramp
       const walk = fakeInput(['KeyW']);
       for (let i = 0; i < 180 && player.pos.x < 44.3; i++) {
         game.time.now += DT;

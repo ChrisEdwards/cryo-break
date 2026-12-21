@@ -199,7 +199,7 @@ export class ColdStorage {
 
   describe() {
     return ({
-      standby: this.game.flags.has('cold_clear') ? 'Take the east ramp to the crane console beside the cab dock and pull the drive master.' : 'Clear the robots from Cold Storage and locate the amber keycard.',
+      standby: this.game.flags.has('cold_clear') ? 'Take the ramp up to the gantry and pull the drive master beside the crane console.' : 'Clear the robots from Cold Storage and locate the amber keycard.',
       stalling: 'Watch Crane 2 attempt to move.',
       locked: 'Crane 2 is ice-locked. Hit the vent wheel on dewar A-02 under the crane.',
       vented: 'Back off and fire into the vapour under the crane.',

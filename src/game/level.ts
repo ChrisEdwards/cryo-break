@@ -669,6 +669,8 @@ export class LevelBuilder {
     wallTop?: number;
     /** leave these ceiling cells out (a section built separately, such as one that breaks away) */
     ceilSkip?: (x: number, z: number) => boolean;
+    /** [x, z] points where something heavier stands against the wall (a column): no rib within a metre of one */
+    ribSkip?: [number, number][];
   }) {
     const t = WALL_T, n = poly.length, wy0 = o.wallY0 ?? y0, rnd = this.rng(poly[0]![0] * 11 + poly[0]![1] * 5 + n);
     const cx = poly.reduce((a, p) => a + p[0], 0) / n, cz = poly.reduce((a, p) => a + p[1], 0) / n;
@@ -738,6 +740,7 @@ export class LevelBuilder {
         if (marks.length === 0 && e.L > 2.6) marks.push(e.L / 2);
         for (const s of marks) {
           if (eo.some((op) => Math.abs(s - op.c) < op.w / 2 + 0.6)) continue;
+          if (o.ribSkip?.some(([x, z]) => Math.hypot(e.p[0] + e.d[0] * s - x, e.p[1] + e.d[1] * s - z) < 1)) continue;
           const hTop = Math.min(o.ceilAt(e.p[0] + e.d[0] * s + e.n[0] * 0.2, e.p[1] + e.d[1] * s + e.n[1] * 0.2), top);
           ebox(e, s - 0.3, s + 0.3, wy0, hTop, 0, 0.07, 'hullDark', false); ebox(e, s - 0.17, s + 0.17, wy0, hTop, 0.07, 0.25, 'hullDark', true);
           ebox(e, s - 0.35, s + 0.35, wy0, wy0 + 0.42, 0, 0.32, 'steel', false); ebox(e, s - 0.32, s + 0.32, hTop - 0.5, hTop, 0, 0.36, 'steel', false);
