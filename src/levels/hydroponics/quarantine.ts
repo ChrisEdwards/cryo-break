@@ -1,4 +1,4 @@
-import type { LevelBuilder, V3 } from '../../game/level';
+import { JUMP_HEADROOM, WALL_T, smoothRamp, type LevelBuilder, type V3 } from '../../game/level';
 import { hullMonitor } from '../../game/furniture';
 import { at, cbox, cyl, rod, torus } from '../../render/models';
 import { T } from '../../tuning';
@@ -44,7 +44,12 @@ export function buildQuarantine(b: LevelBuilder) {
 
 function buildLobby(b: LevelBuilder) {
   const wall = SPIRE.south + 0.63;
-  const ceilAt = (x: number, z: number) => 22.15 + Math.max(0, 1.0 - Math.abs(x - 9.5) * 0.19) - Math.max(0, (z + 99) * 0.055);
+  // The freight mezzanine has its own roof well, so a running jump off either rail clears it: the soffit lifts to
+  // JUMP_HEADROOM over the deck and out past both rails, then eases back down into the lobby's sloped roof.
+  const roof = (x: number, z: number) => 22.15 + Math.max(0, 1.0 - Math.abs(x - 9.5) * 0.19) - Math.max(0, (z + 99) * 0.055);
+  const well = (x: number, z: number) => smoothRamp(9.0, 10.6, x) * smoothRamp(17.2, 15.8, x) * smoothRamp(-92.2, -93.8, z);
+  const lift = (x: number, z: number) => Math.max(0, SERVICE_SILL + JUMP_HEADROOM + 0.2 - roof(x, z)) * well(x, z);
+  const ceilAt = (x: number, z: number) => roof(x, z) + lift(x, z);
   b.shell([
     [-2.45, wall], [LOBBY_ENTRY_X, wall], [LOBBY_ENTRY_X, -104.94], [14.5, -104.94], [14.5, -100.65],
     [TRANSFER_X, -96.9], [TRANSFER_X, -90.55], [15.25, -88.7], [3.7, -88.7], [-2.45, -92.02],
@@ -75,9 +80,26 @@ function buildLobby(b: LevelBuilder) {
     for (const z of [-98.75, -95.31]) b.box([x - 0.19, FLOOR, z - 0.14], [x + 0.19, FLOOR + 0.09, z + 0.14], 'gunmetal', false);
   }
   for (const [x, z, y] of [[12.68, -102.18, 22.02], [12.82, -97.67, 22.33], [7.9, -95.2, 22.16], [2.47, -95.55, 21.86]]) {
-    lightBar(b, [x, y, z], 1.42, TEAL, 68, 10);
+    lightBar(b, [x, y + lift(x, z), z], 1.42, TEAL, 68, 10); // the bars ride up into the well with its soffit
   }
   for (const z of [-98.75, -96.42]) b.geo('steel', rod([7.77, SERVICE_SILL + 2.58, z], [7.77, ceilAt(7.77, z), z], 0.026, 8));
+  // The sally port's wall stands 0.5 m proud of the lobby's east face and stops at its own roof (FLOOR + 5.57): a
+  // shelf you could land on jumping from the mezzanine. Carry the face on up to the lobby roof as one upper panel
+  // with a steel string course where they meet, so the wall reads as a single plane and nothing is left to perch on.
+  // A full-height pilaster closes the corner where the sally port's walls meet the lobby's angled one.
+  {
+    const x0 = TRANSFER_X - WALL_T, z0 = -97.45, z1 = -90.6, y0 = FLOOR + 5.47, top = Math.max(ceilAt(16.8, z0), ceilAt(16.8, z1)) + 0.2;
+    b.box([x0, y0, z0], [TRANSFER_X, top, z1], 'concrete', false);
+    b.box([x0 - 0.05, y0 - 0.07, z0 + 0.7], [x0 + 0.02, y0 + 0.07, z1], 'steel', false, 0.02); // covers the seam
+    // One collision face, a centimetre proud of the wall from over the door to the roof: a body sliding down it meets
+    // no edge, not the wall's top corner nor the panel's
+    const cy0 = FLOOR + DOOR_H + 0.4;
+    b.physics_box([x0 - 0.01 + (TRANSFER_X - x0 + 0.01) / 2, (cy0 + top) / 2, (z0 + z1) / 2], [(TRANSFER_X - x0 + 0.01) / 2, (top - cy0) / 2, (z1 - z0) / 2]);
+    const pz = -97.05;
+    b.box([x0 - 0.26, FLOOR, pz - 0.5], [TRANSFER_X, top, pz + 0.5], 'concrete', true, 0.04);
+    b.box([x0 - 0.3, FLOOR, pz - 0.54], [x0 - 0.12, FLOOR + 0.42, pz + 0.54], 'gunmetal', false, 0.03);
+    b.strip([x0 - 0.275, FLOOR + 0.6, pz - 0.035], [x0 - 0.255, FLOOR + 3.4, pz + 0.035], TEAL, 1.1);
+  }
 
   // Lobby side of the same pressure shutter visible from the shaft.
   b.box([-1.48, FLOOR + 0.015, wall + 0.018], [1.48, FLOOR + 3.35, wall + 0.16], 'gunmetal', false);
@@ -169,6 +191,8 @@ function buildTransferLock(b: LevelBuilder) {
     [22.6, -88.67], [TRANSFER_X, -90.55],
   ], FLOOR, {
     wall: 'paintTeal', floor: 'concrete', ceil: 'gunmetal', ceilAt, concave: true, ribs: 2.6, res: 0.55,
+    // nothing of this roof past its west wall: its skirt made a thin, invisible shelf in the lobby at 20 m
+    ceilSkip: (x) => x < TRANSFER_X,
     wainscot: 'steel', panels: ['copper2', 'gunmetal', 'paintTeal'], stains: 16, conduit: false,
     open: [{ at: [TRANSFER_X, TRANSFER_Z], w: TRANSFER_W, h: DOOR_H }, { at: [GATE_X, GATE_Z], w: GATE_W, h: 2.51 }],
   });

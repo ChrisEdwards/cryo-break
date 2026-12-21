@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { offsetRoute, passes, walk, yawFor, OFF_CENTRE, STEP, type Key, type Point, type Walker } from '../src/dev/playtest';
+import { offsetRoute, passes, vault, walk, yawFor, OFF_CENTRE, STEP, type Key, type Point, type Walker } from '../src/dev/playtest';
 
 /** where `key` takes you at `yaw`: the same forward and right as Player.update */
 function wish(key: Key, yaw: number): [number, number] {
@@ -94,5 +94,46 @@ describe('playtest walking', () => {
         for (const p of points) expect(p, `${file} ${name}`).toHaveLength(3);
       }
     }
+  });
+});
+
+/** a jumping body: gravity, a full jump, an optional ceiling over the deck and a guard rail at x = 2 */
+function jumper(o: { ceiling?: number; guard?: number; perch?: boolean }) {
+  const pos = { x: 0, y: 0, z: 0 }, G = 26, JUMP = 1.35, H = 1.8;
+  let vy = 0, grounded = true;
+  const floorAt = (x: number) => (x < 2.1 ? 0 : o.perch && x > 3 ? 0 : -5);
+  const walker: Walker = {
+    pos, get grounded() { return grounded; }, held: () => null,
+    frame(yaw, keys, press = []) {
+      if (press.includes('Space') && grounded) { vy = Math.sqrt(2 * G * JUMP); grounded = false; }
+      vy -= G * STEP;
+      let y = pos.y + vy * STEP;
+      if (o.ceiling !== undefined && y + H > o.ceiling) { y = o.ceiling - H; vy = Math.min(vy, 0); }
+      const x = keys.includes('KeyW') ? pos.x + 10 * STEP : pos.x;
+      const guarded = (o.guard ?? 1.05) > y && pos.x <= 1.6 && x > 1.6; // the body's front meets the rail
+      if (!guarded) pos.x = x;
+      const f = floorAt(pos.x);
+      if (y <= f) { y = f; vy = 0; grounded = true; } else grounded = false;
+      pos.y = y;
+    },
+  };
+  return walker;
+}
+
+describe('playtest vaulting', () => {
+  const over: Point = [2, 1, 0];
+  it('passes when there is headroom to clear the rail', () => {
+    const r = vault(jumper({}), over, 1.35);
+    expect(r.ok).toBe(true); expect(r.rise).toBeGreaterThan(1.2);
+  });
+  it('blames the ceiling when the jump is cut short', () => {
+    const r = vault(jumper({ ceiling: 2.7 }), over, 1.35);
+    expect(r.problem).toBe('ceiling');
+  });
+  it('blames the guard when a full jump still cannot clear it', () => {
+    expect(vault(jumper({ guard: 1.6 }), over, 1.35).problem).toBe('blocked');
+  });
+  it('calls out a ledge at deck height beyond the rail', () => {
+    expect(vault(jumper({ perch: true }), [2, 1, 0], 1.35).problem).toBe('perched');
   });
 });

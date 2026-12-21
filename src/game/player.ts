@@ -307,7 +307,7 @@ export class Player {
     // Rapier's controller can pin a capsule resting on a flat cuboid floor at exactly its skin offset: every sideways
     // move comes back zero against a floor-facing normal. A 2 mm lift frees it (snap-to-ground puts it back down).
     if (this.grounded && desired.x * desired.x + desired.z * desired.z > 1e-8 && m.x * m.x + m.z * m.z < 1e-10 && this.floorOnly()) m = this.move(desired.setY(desired.y + 0.002));
-    this.grounded = this.cc.computedGrounded();
+    this.grounded = this.cc.computedGrounded() && this.groundBelow(m);
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     this.syncBody();
     if (this.dashTime <= 0) { this.vel.x = m.x / dt; this.vel.z = m.z / dt; }
@@ -388,6 +388,17 @@ export class Player {
     const m = this.cc.computedMovement();
     return { x: m.x, y: m.y, z: m.z };
   }
+  /**
+   * Rapier can call a capsule grounded when all it touches is a wall: falling against a flat face while pressing into
+   * it, snap-to-ground finds the wall at its skin offset. Grounded switches gravity off, so you'd hover on the wall.
+   * Ground has to be under you: a ball a little narrower than the capsule's foot (so a wall at the skin can't count)
+   * swept a few centimetres down from where this move leaves you.
+   */
+  private groundBelow(m: { x: number; y: number; z: number }) {
+    const r = T.player.radius, c = this._foot.set(this.pos.x + m.x, this.pos.y + m.y + r, this.pos.z + m.z);
+    return this.g.physics.groundUnder(c, r - 0.05, 0.16, Q_MOVE_PLAYER, this.collider);
+  }
+  private _foot = new THREE.Vector3();
   /** did the last move only touch floors (no wall in the way)? */
   private floorOnly() {
     const n = this.cc.numComputedCollisions();

@@ -81,6 +81,11 @@ export class Physics {
     return null;
   }
 
+  /** is there something to stand on within `depth` below a ball of `radius` centred at `c`? */
+  groundUnder(c: THREE.Vector3, radius: number, depth: number, filter: number, exclude?: RAPIER.Collider) {
+    return !!this.world.castShape(c, UPRIGHT, { x: 0, y: -depth, z: 0 }, new RAPIER.Ball(radius), 0, 1, true,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);
+  }
   /** Can a ball travel from a to b without touching the world? */
   ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
     return !this.world.castShape(a, UPRIGHT, new THREE.Vector3().subVectors(b, a), new RAPIER.Ball(radius), 0, 1, true,

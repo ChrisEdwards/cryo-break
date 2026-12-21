@@ -42,6 +42,7 @@ Give every room a row: **type, intensity 0–5, what is new**.
 
 - **Define a critical path**: the route and beats every player gets. Side routes and secrets are clearly optional.
 - **Use height to increase perceived depth**: sunken pits, raised foreground, overlooks, catwalks, shafts and stepped ceilings that layer near, middle and far. Each level change needs a real reason; no random steps.
+- **A rail is something you can jump**: over any balcony, gallery or mezzanine keep the ceiling at least `JUMP_HEADROOM` (`src/game/level.ts`) above the deck to a body-length past the rail, and leave no ledge at deck height beyond it. Add each to the level's `vaults` in `playtest.json`.
 - **Contrast creates hierarchy**: height, open against tight, light against dark, shape, density.
 - **Flow** follows `AGENTS.md`. Realistic placement must not break it: keep routes clear the way a working facility would.
 

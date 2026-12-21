@@ -90,6 +90,14 @@ export interface LevelData {
 }
 
 export const WALL_T = 0.5;
+/**
+ * The ceiling height above a railed deck that lets a running jump clear its guard and leave: the body (capsule) plus
+ * a full jump plus T.player.vaultClear. Every balcony, gallery and mezzanine keeps at least this much headroom out to
+ * about a body-length past its rail (checked by `npm run playtest -- <level> vault`).
+ */
+export const JUMP_HEADROOM = (T.player.halfHeight + T.player.radius) * 2 + T.player.jumpHeight + T.player.vaultClear;
+/** 0 at a, 1 at b, smooth between (either order) */
+export const smoothRamp = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y0?: number };
 
 /** Collects geometry by material, merges it into a handful of draw calls, and creates colliders. */

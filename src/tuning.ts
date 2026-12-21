@@ -36,6 +36,7 @@ export const T = {
     radius: 0.4,
     halfHeight: 0.5, // capsule cylinder half height -> total height 1.8
     eye: 1.62,
+    vaultClear: 0.4, // m of ceiling kept above a full jump's head over any railed deck, so you can always jump the rail
     maxHealth: 100,
     maxOvercharge: 200,
     shieldAbsorb: 2 / 3,

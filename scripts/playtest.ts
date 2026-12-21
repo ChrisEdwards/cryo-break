@@ -2,7 +2,7 @@
 // runs the commands, prints a short report and saves small images. Both Claude and Codex use it:
 // .claude/skills/playtest/SKILL.md. Node 22.18+ runs this TypeScript directly.
 //
-//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [profile=a,b] [-e 'js'] [--run file.js]
+//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [-e 'js'] [--run file.js]
 //
 // Spots and routes: src/levels/<level>/playtest.json (every zone checkpoint is a spot without any).
 import { chromium, type Page } from 'playwright-core';
@@ -14,13 +14,14 @@ import { parseArgs } from 'node:util';
 
 type Point = [number, number, number];
 interface Spot { from: Point; at?: Point; yaw?: number }
-interface Config { spots?: Record<string, Spot>; routes?: Record<string, Point[]> }
+interface Config { spots?: Record<string, Spot>; routes?: Record<string, Point[]>; vaults?: Record<string, { from: Point; over: Point }> }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [-e 'js'] [--run file.js]
+const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [-e 'js'] [--run file.js]
   info           zones, doors, spots and routes
   shots[=names]  one contact sheet of spots (one name: full size)
   walk[=names]   routes both ways, off-centre and strafing
+  vault[=names]  run at a railing and jump it: is there headroom to leave the deck
   profile=names median draws and triangles per frame at each spot
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
@@ -42,7 +43,7 @@ if (!level || opt.help) { console.log(USAGE); process.exit(level || opt.help ? 0
 const commands = new Map<string, string[]>();
 for (const w of words) {
   const [name, list] = w.split('=');
-  if (!['info', 'shots', 'walk', 'profile'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
+  if (!['info', 'shots', 'walk', 'vault', 'profile'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
   commands.set(name!, list?.split(',').filter(Boolean) ?? []);
 }
 const code = opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
@@ -123,6 +124,23 @@ try {
     for (const z of i.zones) console.log(`zone ${z.id} "${z.name}" at ${JSON.stringify(z.checkpoint)} yaw ${z.yaw}`);
     for (const d of i.doors) console.log(`door ${d.id} at ${JSON.stringify(d.pos)}${d.card ? ` card ${d.card}` : ''}${d.lockedUntil ? ` locked until ${d.lockedUntil}` : ''}`);
     console.log(`spots: ${Object.keys(config.spots ?? {}).join(', ') || '(zones only)'}\nroutes: ${Object.keys(config.routes ?? {}).join(', ') || `(none: add them to ${relative(ROOT, configFile)})`}`);
+  }
+
+  if (commands.has('vault')) {
+    const all = config.vaults ?? {}, names = commands.get('vault')!.length ? commands.get('vault')! : Object.keys(all);
+    if (!names.length) fail(`vault: no vaults in ${relative(ROOT, configFile)}`);
+    for (const name of names) {
+      const v = all[name];
+      if (!v) { fail(`vault ${name}: not a vault here (have: ${Object.keys(all).join(', ') || 'none'})`); continue; }
+      const r = await page.evaluate(([from, over]) => (window as any).__cryo.playtest.vaultFrom(from, over), [v.from, v.over] as const);
+      const line = `vault ${name}: feet rose ${r.rise}m, dropped ${r.drop}m`;
+      if (r.ok) console.log(`ok   ${line}`);
+      else {
+        fail(`${line} · ${r.problem === 'ceiling' ? 'jump cut short: no headroom over the deck' : r.problem === 'blocked' ? 'full jump, still stopped by the guard' : r.problem === 'perched' ? 'over the rail, but standing on something at deck height' : r.problem} at ${JSON.stringify(r.at)}`);
+        await page.evaluate(([at, to]) => (window as any).__cryo.playtest.snagView(at, to), [v.from, v.over] as const);
+        console.log(`     view: ${await save(page, `vault-${name}`, await grab(page))}`);
+      }
+    }
   }
 
   if (commands.has('walk')) {

@@ -6,7 +6,7 @@ description: Screenshot, walk or script the running game. Use to check any level
 # Playtest
 
 ```sh
-npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [profile=a,b] [-e 'js']
+npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [-e 'js']
 ```
 
 It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: it is due for a rework.
@@ -17,6 +17,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 |---|---|---|
 | Is a value or state right? | `-e` | a line of text |
 | Does a route flow? | `walk=name` | a line per route |
+| Can you jump off this rail? | `vault=name` | a line per rail |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
 | What does an active frame cost? | `profile=name` | median draw calls, shadow draws and triangles over 24 frames |
@@ -27,20 +28,23 @@ Open an image only when the question is visual.
 
 ```json
 { "spots":  { "lever": { "from": [24, 14.8, -92], "at": [26.8, 16.2, -92.4] } },
-  "routes": { "intake-nursery": [[31.1, 15.1, -90.2], [39.4, 14.5, -90.2]] } }
+  "routes": { "intake-nursery": [[31.1, 15.1, -90.2], [39.4, 14.5, -90.2]] },
+  "vaults": { "mezzanine": { "from": [12.3, 19.25, -97.8], "over": [12.3, 20.3, -95.06] } } }
 ```
 
 `from` and route points are **feet** positions. Every zone checkpoint is already a spot, and `info` lists zones and doors to draft from. Add a route for every path you build or change.
+
+**vault** runs from `from` at `over` (a point on the rail), jumps and holds forward. It fails as `ceiling` (jump cut short), `blocked` (full jump, guard still in the way) or `perched` (landed on something at deck height past the rail).
 
 **walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
 
 ## `-e` and `--run file.js`
 
-In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `shot(name)`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
+In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
 
 ```sh
 -e 'c.state()'
--e 'p.pose([24,14.8,-92], [26.8,16.2,-92.4]); return shot("lever")'
+-e 'p.pose([24,14.8,-92], [26.8,16.2,-92.4]); return await shot("lever")'
 -e 'p.step(1, {keys: ["KeyW"], fire: true}); return [g.enemies.length, g.player.health]'
 ```
 

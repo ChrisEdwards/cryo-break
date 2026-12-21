@@ -74,6 +74,8 @@
     "tank-fin-north": [[95.77, 41.16, -63.95], [95.96, 41.2, -67.09]]
   },
   "spots": {
+    "lobby-mezzanine-deck": { "from": [10.8, 19.25, -103.5], "at": [14.0, 20.4, -94.0] },
+    "lobby-mezzanine": { "from": [6.0, 14.8, -90.0], "at": [12.8, 21.5, -99.0] },
     "quarantine-lever-approach": {"from": [24.4, 14.8, -91.4], "at": [27.6, 16.35, -90.35]},
     "nursery-freight-rail": {"from": [50.7, 14.98, -87.8], "at": [48.7, 15.7, -84.3]},
     "nursery-entry": {"from": [34.65, 15.12, -90.2], "at": [46.45, 13.8, -90.8]},
@@ -215,5 +217,12 @@
     "water-tank-shelf": {"from": [102.81, 46.8, -67.26], "at": [94.8, 47.8, -59]},
     "water-tank-gangway": {"from": [91.35, 46.8, -60.17], "at": [98.2, 48.4, -56.87]},
     "last-climb-up": {"from": [99.55, 46.8, -56.22], "at": [100.54, 58.8, -55.74]}
+  },
+  "vaults": {
+    "lobby-mezzanine-side-south": { "from": [11.8, 19.25, -99.6], "over": [14.45, 20.3, -99.6] },
+    "lobby-mezzanine-side-north": { "from": [11.8, 19.25, -96.0], "over": [14.45, 20.3, -96.0] },
+    "lobby-mezzanine-east": { "from": [13.9, 19.25, -97.8], "over": [13.9, 20.3, -95.06] },
+    "lobby-mezzanine-front": { "from": [12.3, 19.25, -97.8], "over": [12.3, 20.3, -95.06] },
+    "lobby-mezzanine-side": { "from": [11.8, 19.25, -98.4], "over": [14.45, 20.3, -98.4] }
   }
 }

@@ -1,7 +1,7 @@
 // Med-Deck takes arrivals straight from the atrium to recovery and patient transfer.
 // The rear scrub entrance completes a floor-level circuit. Observers use the ramp or the stairs.
 import * as THREE from 'three';
-import type { LevelBuilder, V3 } from '../../game/level';
+import { JUMP_HEADROOM, smoothRamp, type LevelBuilder, type V3 } from '../../game/level';
 import { bench, hullMonitor, sign, terminal, wallScreen } from '../../game/furniture';
 import { LIGHT } from '../../render/lighting';
 import { at, cbox, front, cyl } from '../../render/models';
@@ -19,7 +19,11 @@ function ceiling(x: number, z: number) {
   if (x < WALL) {
     const r = Math.hypot((x + 37.6) / 5.8, (z + 81) / 8.4);
     const rise = Math.max(0, 1 - r * r);
-    return 5.16 + 1.57 * rise * rise * (3 - 2 * rise);
+    const plenum = 5.16 + 1.57 * rise * rise * (3 - 2 * rise);
+    // The observation gallery sits under a raised clerestory, so a running jump clears its guard and drops into the
+    // theatre: full headroom over the deck and a body-length past the rail, coving down into the plenum beyond.
+    const gallery = deckY + JUMP_HEADROOM + 0.25 - 0.82 * smoothRamp(galleryEdge + 1.15, galleryEdge + 2.6, x);
+    return Math.max(plenum, gallery);
   }
   return 4.56 + 0.60 * Math.min(1, (x - WALL) * 0.50, (-21 - x) * 0.64);
 }
@@ -134,7 +138,8 @@ function observationGallery(b: LevelBuilder) {
     { color: LIGHT.daylight, k: 1.02, intensity: 12, dist: 6 });
   // Flush service columns mark each wall access panel above the handrail. Low guide lights follow the stair and ramp.
   for (const z of [-75.0, -79.7, -84.4, -89.3]) {
-    b.geo('medTrim', at(cbox(0.069, 3.28, 0.40, 0.029), -45.97, 3.53, z));
+    const top = ceiling(-45.97, z);
+    b.geo('medTrim', at(cbox(0.069, top - 1.89, 0.40, 0.029), -45.97, (top + 1.89) / 2, z));
     b.geo('gunmetal', at(cbox(0.086, 0.86, 0.41, 0.035), -45.916, 4.62, z));
     b.geo('vent', at(cbox(0.036, 0.53, 0.29, 0.02), -45.86, 4.64, z));
     const y = Math.min(deckY, height(z)) + 1.28;

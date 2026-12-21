@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game/game';
 import type { Input } from '../game/player';
+import { T } from '../tuning';
 
 export const STEP = 1 / 60;
 export type Point = [number, number, number];
@@ -14,8 +15,8 @@ export interface Walker {
   /** feet, live */
   readonly pos: { x: number; y: number; z: number };
   readonly grounded: boolean;
-  /** face `yaw` and hold `keys` for one STEP */
-  frame(yaw: number, keys: Key[]): void;
+  /** face `yaw` and hold `keys` for one STEP; `press` are keys that go down this frame (a jump) */
+  frame(yaw: number, keys: Key[], press?: Key[]): void;
   /** who is holding movement back (a guided moment, a lift), or null */
   held(): string | null;
 }
@@ -102,6 +103,55 @@ export function walk(w: Walker, points: Point[], strafe?: 'KeyA' | 'KeyD'): Walk
   return done();
 }
 
+// ------------------------------------------------------------------ vaulting a railing
+
+export interface VaultResult {
+  ok: boolean;
+  /** how high the feet got above the deck */
+  rise: number;
+  /** how far the feet ended below the deck */
+  drop: number;
+  problem?: 'blocked' | 'ceiling' | 'perched' | 'held' | 'snag';
+  at?: Point;
+}
+
+/** the rise a clean jump reaches, less this, means the head hit something on the way up */
+const BONK = 0.12;
+
+/**
+ * Run at a railing from where the body stands and jump it, the way a player leaves a balcony: full speed straight at
+ * `over` (a point on the rail), jumping a body-width short of it, holding forward. Passes once the body is past the
+ * rail and its feet below the deck. A failure says whether the jump was cut short (`ceiling`: no headroom above the
+ * deck), reached full height and still met the guard (`blocked`), or got over and stood on something at deck
+ * height beyond it (`perched`: a ledge nobody meant).
+ */
+export function vault(w: Walker, over: Point, jumpRise: number): VaultResult {
+  const deck = w.pos.y, sx = w.pos.x, sz = w.pos.z;
+  const dx = over[0] - sx, dz = over[2] - sz, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n;
+  const yaw = yawFor('KeyW', ux, uz);
+  let jumped = false, rise = 0, frames = 0;
+  const along = () => (w.pos.x - sx) * ux + (w.pos.z - sz) * uz;
+  const done = (problem?: VaultResult['problem']): VaultResult => ({
+    ok: !problem, rise: +rise.toFixed(2), drop: +(deck - w.pos.y).toFixed(2),
+    ...(problem ? { problem, at: [+w.pos.x.toFixed(1), +w.pos.y.toFixed(1), +w.pos.z.toFixed(1)] as Point } : {}),
+  });
+  let settled = 0;
+  while (frames++ * STEP < 4) {
+    if (w.held()) return done('held');
+    const press: Key[] = !jumped && w.grounded && n - along() < 1.15 ? ['Space'] : [];
+    if (press.length) jumped = true;
+    w.frame(yaw, ['KeyW'], press);
+    if (jumped) rise = Math.max(rise, w.pos.y - deck);
+    if (along() > n + 0.6 && w.pos.y < deck - 0.3) return done(); // over the rail and off the deck
+    // landed back at deck height and stayed there (a moment's catch sliding down a wall doesn't count)
+    settled = jumped && w.grounded && w.pos.y > deck - 0.3 ? settled + STEP : 0;
+    if (settled > 0.5) break;
+  }
+  if (!jumped) return done('snag');
+  if (along() > n + 0.3) return done('perched');
+  return done(rise < jumpRise - BONK ? 'ceiling' : 'blocked');
+}
+
 // ------------------------------------------------------------------ in the browser
 
 export interface RouteReport { results: (WalkResult & { pass: string; near?: string })[] }
@@ -145,12 +195,13 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
   const walker: Walker = {
     get pos() { return game().player.pos; },
     get grounded() { return game().player.grounded; },
-    frame(yaw, keys) {
+    frame(yaw, keys, press = []) {
       const g = game();
       if (!g.restraint.holding('guide')) g.player.yaw = yaw;
       for (const k of keys) input.keys.add(k);
+      for (const k of press) { input.keys.add(k); input.pressed.add(k); }
       g.update(STEP);
-      for (const k of keys) input.keys.delete(k);
+      for (const k of [...keys, ...press]) input.keys.delete(k);
     },
     held() { const g = game(); return g.restraint.allows('move') ? null : g.restraint.who().join(', ') || 'held'; },
   };
@@ -193,6 +244,17 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
     return { results };
   }
 
+  /** run at a railing from `from` (feet, a few steps back on the deck) and jump it at `over` (a point on the rail) */
+  function vaultFrom(from: Point, over: Point) {
+    const g = game(), relock = unlock();
+    g.player.god = true; g.guide.cancelAll(); clearRobots();
+    g.player.teleport(v(from), yawFor('KeyW', over[0] - from[0], over[2] - from[2]));
+    step(0.25);
+    const r = vault(walker, over, T.player.jumpHeight);
+    relock();
+    return r;
+  }
+
   /** look at where a pass stopped, from a few steps back along the way it was going */
   function snagView(at: Point, to: Point) {
     const dx = to[0] - at[0], dz = to[2] - at[2], n = Math.hypot(dx, dz) || 1, relock = unlock();
@@ -211,7 +273,7 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
     };
   }
 
-  return { step, ready, release, pose, route, snagView, unlock, info, render, clearRobots };
+  return { step, ready, release, pose, route, vaultFrom, snagView, unlock, info, render, clearRobots };
 }
 
 export type Playtest = ReturnType<typeof installPlaytest>;
