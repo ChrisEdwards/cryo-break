@@ -194,7 +194,7 @@ export function sheetRoof(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, n
   };
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = x0 + (i + 0.5) * dx, z = z0 + (j + 0.5) * dz, h = hash(i, j, seed);
-    p.add('black', hang(box(dx, 0.01, dz, 0.001, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, 0, z), 0.005), {});
+    p.add('black', hang(box(dx, 0.01, dz, 0.001, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, 0, z), -0.15), {}); // well clear: where the roof twists, the two bend differently
     p.add(lots[Math.floor(h * lots.length)]!, hang(plate([[-dx / 2 + 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, dz / 2 - 0.015], [-dx / 2 + 0.015, dz / 2 - 0.015]], 0.025, { c: 0.01 }).rotateX(Math.PI / 2).translate(x, 0, z), 0.04), { slide: [h * 7, h * 13], shade: pick(0.78, 1.06, i, j, seed), frost: frost * pick(0.3, 1.9, j, i, seed) });
   }
   for (let j = 0; j <= nz; j++) for (let i = 0; i < nx; i++) {

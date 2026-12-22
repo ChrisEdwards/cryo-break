@@ -330,7 +330,9 @@ function trayLine(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlanting
     for (const k of [-0.1, 0.1]) q.add('stainless', rod(0.05, 0.05, 14).rotateX(Math.PI / 2).translate(k, -0.07, 0.035), {});
     q.lens(box(0.05, 0.02, 0.006, 0.002).translate(0.1, -0.2, 0.103), AMBER, 1.2);
     for (const s of [-0.5, 0.5]) q.add('stainless', tube([[s * 0.3, -0.28, 0], [s, -0.38, 0], [s, -0.93, 0]], 0.012, 8), { frost });
-    q.add('aluminium', box(1.12, 0.05, 0.56, 0.012).translate(0, -0.96, 0), { slide: true, frost });
+    q.add('white', box(1.12, 0.05, 0.56, 0.012).translate(0, -0.96, 0), { slide: true, frost: 0.1, shade: 1.3 });
+    for (const s of [-0.4, 0, 0.4]) q.add('galv', box(0.05, 0.03, 0.5, 0.006, { open: ['+y'] }).translate(s, -1.0, 0), { frost: 0.2 });
+    q.wash(JADE, 0.14, 1.1, 0.54, 0, -0.988, 0, 0, Math.PI / 2); // off the floor: nothing else lights it from below
     for (const s of [-1, 1]) { q.add('rubber', box(0.5, 0.07, 0.5, 0.01).translate(s * 0.27, -0.9, 0), { frost: 0.1 }); fringe(q, [-0.55, -0.985, s * 0.28], [0.55, -0.985, s * 0.28], { max: 0.2, seed: seed + s, cover: 0.6 }); }
     p.merge(q, x, Y, z, yaw, 0, tilt);
     const dir: V2 = turned ? [1, 0] : [0, -1];
@@ -422,8 +424,8 @@ function coolantStand(b: LevelBuilder, [x, y, z]: V3, i: number) {
   p.add('aluminium', hoop(0.42, 0.018), { frost }); p.add('aluminium', hoop(0.9, 0.024), { frost });
   for (const k of [-0.5, -0.17, 0.17, 0.5]) { const a = open + Math.PI + k * Math.PI * 1.1; p.add('aluminium', rod(0.02, 0.92, 10).translate(Math.cos(a) * 0.49, 0, Math.sin(a) * 0.49), { frost }); }
   const back = new Part();
-  pipe(back, [[0.12, 1.02, 0.6], [0.12, 0.3, 0.6], [0.12, floor + 0.1, 0.6], [0.7, floor + 0.1, 0.6]], 0.036, { paint: 'pvcTeal', joint: 'castGrey', flange: 0.5, frost });
-  pipe(back, [[-0.12, 1.02, 0.6], [-0.12, 0.45, 0.6], [-0.12, floor + 0.2, 0.6], [0.7, floor + 0.2, 0.68]], 0.03, { paint: 'copper', flange: 0, frost });
+  pipe(back, [[0.12, 1.02, 0.6], [0.12, 0.3, 0.6], [0.12, floor + 0.1, 0.6], [0.7, floor + 0.1, 0.6], [0.7, floor - 0.02, 0.6]], 0.036, { paint: 'pvcTeal', joint: 'castGrey', flange: 0.5, frost });
+  pipe(back, [[-0.12, 1.02, 0.6], [-0.12, 0.45, 0.6], [-0.12, floor + 0.2, 0.6], [0.62, floor + 0.2, 0.74], [0.62, floor - 0.02, 0.74]], 0.03, { paint: 'copper', flange: 0, frost });
   back.merge(controlBox(0.24, 0.3, 0.12, { paint: 'castWhite', lamp: 0x66c4ff, text: 'COOLANT', frost: 0.2 }), 0, 0.72, 0.62);
   p.merge(back, 0, 0, 0, Math.PI / 2 - (open + Math.PI));
   p.decal({ kind: 'frost', w: 2.6, h: 2.6, seed: 3 + i, strength: 1 }, 0, floor + 0.004, 0, 0, -Math.PI / 2);

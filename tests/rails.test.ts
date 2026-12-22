@@ -15,6 +15,8 @@ const across = (deg: number): V3 => { const t = deg * Math.PI / 180; return [-Ma
 
 /** Where someone stands on a deck, which way the rail is, and how high its solid parapet is, if it has one. */
 const rails: Record<string, { at: V3; way: V3; parapet?: number }> = {
+  'Quarantine, freight mezzanine': { at: [13.4, 19.25, -98.4], way: [1, 0, 0] },
+  'Nursery gallery': { at: [36.8, 15.12, -98], way: [1, 0, 0] },
   'Tower Hall bridge': { at: [BRIDGE_X, TENDING_DECK, -112.6], way: [1, 0, 0] },
   'Tower Hall tending deck': { at: [80, TENDING_DECK, -131], way: [0, 0, 1] },
   'Tower Hall channel': { at: [80, HALL_FLOOR, -116.8], way: [0, 0, -1] },
