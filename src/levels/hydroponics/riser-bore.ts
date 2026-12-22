@@ -22,7 +22,7 @@ const FLOOR = SIDE_HATCH.floor;
 /** Drained minutes ago: film and rivulets everywhere, lime where it stood. */
 const LINING: RingWetOptions = {
   round: { x: MAIN.x, z: MAIN.z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, soak: 0.24, chips: 0.5,
-  lines: [FLOOR + 2.1, FLOOR + 5.2, HIGH_SHELF + 4.6, HIGH_SHELF + 9.9], crust: 0.95,
+  lines: [FLOOR + 2.1, FLOOR + 5.2, HIGH_SHELF + 4.6, HIGH_SHELF + 9.9], crust: 0.7,
 };
 const disc = (r: number, n = FACETS): Outline => Array.from({ length: n }, (_, i): [number, number] => { const [x, , z] = around(r, i * 360 / n, 0); return [x, z]; });
 
@@ -37,7 +37,7 @@ function innerRing(p: Part, y: number, o: { glow?: Glow; lamps?: number[]; gaps?
   boltCircle(p, inner + 0.12, y - h - 0.04, 24, 0.034, false, { gaps: o.gaps });
   for (const deg of o.lamps ?? []) {
     const cage = bulkhead({ color: AMBER, strength: 2.1, housing: 'castDark', ...o.glow }, 0.085);
-    pool(p, o.glow?.color ?? AMBER, 0.2, 0.8, 0.7, R, deg, y - 0.5, 'in');
+    pool(p, o.glow?.color ?? AMBER, 0.13, 1.5, 1.3, R, deg, y - 0.42, 'in');
     p.mergeAt(cage, facing(inner + 0.004, deg, y - 0.015, 'in'));
   }
 }
@@ -172,8 +172,8 @@ export function upperBore(b: LevelBuilder) {
     for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xffc08a : 0xff9c62, (glow[i - 1]![1] + glow[i]![1]) / 2);
     p.place(b, AXIS);
   });
-  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), AMBER, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), AMBER, 4, 6);
-  b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 20, 9);
+  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), 0xffd9ae, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), 0xffd0a0, 4, 6);
+  b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 17, 7);
   for (const [deg, k] of [[ladderAt - 70, 1], [ladderAt + 70, 0], [ladderAt + 170, 2], [ladderAt - 150, 3], [ladderAt + 110, 1]] as const) b.waterFlow({ kind: 'drip', from: around(1.62, deg, rings[k]! - 0.16), to: around(1.62, deg, floor + 0.02), width: 0.035, period: 1.2 + Math.abs(deg) % 5 * 0.23, phase: Math.abs(deg) / 360 });
   b.data.sounds.push({ kind: 'trickle', pos: around(1.6, angle + 90, floor + 2) }, { kind: 'drip', pos: around(1, angle, floor) });
 }

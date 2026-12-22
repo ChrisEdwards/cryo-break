@@ -13,7 +13,7 @@ const PALE = 0xdcefe8;
 const W = TANK_R - 0.004;
 const eaves = TANK_FLOOR + DOME[0].y0;
 /** Heights the water stood at, over the tank's floor. */
-export const TIDES = [1.25, 2.3, 4.85, 6.35].map((h) => TANK_FLOOR + h);
+export const TIDES = [1.25, 2.3, 4.85, 5.6].map((h) => TANK_FLOOR + h);
 /** The holes the side pipes come through. */
 export const portGaps: Gap[] = MOUTHS.map((angle) => ({ from: angle - 5, to: angle + 5, y0: WALL_FOOT - 0.1, y1: WALL_FOOT + 2.3 }));
 const nearPort = (deg: number, margin: number) => MOUTHS.some((m) => Math.abs(((deg - m + 540) % 360) - 180) < margin);
@@ -78,11 +78,11 @@ export function tankServices(p: Part) {
   p.mergeAt(spill, facing(W, 82, HIGH_SHELF + 0.75, 'in')); print(p, { kind: 'leak', w: 1.1, h: 2.2, seed: 2, strength: 0.9 }, W, 82, HIGH_SHELF - 0.7, 'in');
 
   // Names, big enough to read across the water.
-  for (const [deg, h] of [[127, 5.45], [7, 5.0], [247.5, 1.95]] as const) {
+  for (const [deg, h] of [[134, 5.45], [354, 5.0], [247.5, 1.95]] as const) {
     print(p, { kind: 'stencil', text: 'HEADER TANK 1', size: 0.42, worn: 0.28, color: 0xc9d2c6 }, W, deg, WALL_FOOT + h, 'in');
     print(p, { kind: 'stencil', text: '3100 CUBIC METRES', size: 0.13, worn: 0.3, color: 0xc9d2c6 }, W, deg, WALL_FOOT + h - 0.36, 'in');
   }
-  p.mergeAt(new Part().decal({ kind: 'warning', title: 'DEEP WATER', text: 'NO LONE WORKING', w: 0.6, h: 0.32 }, 0, 0, 0.004), facing(W, 209, WALL_FOOT + 1.95, 'in'));
+  p.mergeAt(new Part().decal({ kind: 'warning', title: 'DEEP WATER', text: 'NO LONE WORKING', w: 0.6, h: 0.32 }, 0, 0, 0.004), facing(W, 202.5, WALL_FOOT + 1.95, 'in'));
 }
 
 /** Wall-pack lamps in their guards. The script owns the lenses: they burn low through the fight and wake after it. */
@@ -95,7 +95,7 @@ export function inspectionLamps(p: Part) {
     for (let x = -0.36; x <= 0.37; x += 0.18) q.add('stainless', lineOf([[x, -0.1, 0.1], [x, -0.07, 0.165], [x, 0, 0.18], [x, 0.07, 0.17], [x, 0.1, 0.13]], 0.006, 6), {});
     for (const h of [-0.035, 0.035]) q.add('stainless', lineOf([[-0.47, h, 0.17], [0, h, 0.182], [0.47, h, 0.17]], 0.005, 6), {});
     q.add('rubber', lineOf([[0.42, 0.12, 0.05], [0.44, 0.24, 0.04], [0.44, 0.5, 0.02]], 0.011), {});
-    pool(p, PALE, 0.13, 3.8, 3.4, W, deg, y - 0.3, 'in');
+    pool(p, PALE, 0.09, 3.4, 3.0, W, deg, y - 0.3, 'in');
     p.mergeAt(q, facing(W, deg, y, 'in'));
   }
   // Low wall packs round the foot of the wall: amber by the way up, pale elsewhere. Their light lies long in the wet.

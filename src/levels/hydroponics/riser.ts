@@ -41,7 +41,7 @@ export function buildRiser(b: LevelBuilder) {
   }, {
     id: TANK, name: 'WATER TANK', quiet: true, ...box(TANK_FLOOR - 0.6, COLUMN_TOP + 0.4, 18), checkpoint: TANK_CHECKPOINT, yaw: facing(TANK_DOOR.angle),
     sees: [RISER, LAST_CLIMB], ownLight: true, reverb: 'vault',
-    fog: 0x1f3438, fogDensity: 0.014, sky: 0xc4e4df, ground: 0x6f8f8c, exposure: 1.14, amb: 0.85, cold: 0.6,
+    fog: 0x1f3438, fogDensity: 0.014, sky: 0xc4e4df, ground: 0x6f8f8c, exposure: 1.14, amb: 0.7, cold: 0.6,
   });
   b.claim(HEART, () => climbOut(b));
   b.claim(RISER, () => lowerBore(b));
@@ -187,7 +187,7 @@ function tankExtras(b: LevelBuilder) {
     { kind: 'cells', pos: around(11.9, -100, HIGH_SHELF + lift), amount: 25 });
   // The lamp over the hatch: amber, the way on, seen from the door below.
   const above = TOP_HATCH.floor + TOP_HATCH.height + 0.62;
-  b.lamp(around(3.7, TOP_HATCH.angle, above - 0.1), 0xffa247, 40, 13);
+  b.lamp(around(3.7, TOP_HATCH.angle, above - 0.1), 0xffb673, 30, 13);
   const from = around(2.5, TOP_HATCH.angle, above + 0.1), to = around(11.6, TOP_HATCH.angle, HIGH_SHELF);
   const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)), len = dir.length();
   b.lamp(from, AMBER, 420, len * 1.6, { spot: { dir: dir.normalize().toArray(), angle: 0.24, len, beam: 0.4, motes: true } });

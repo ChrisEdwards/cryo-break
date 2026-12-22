@@ -110,16 +110,30 @@ export function shutterLeaf(): Part {
 /** The top hatch: pale leaf, amber rim, a dished ring and the wheel that dogs it. */
 export function hatchLeaf(): Part {
   const p = new Part(), { height, floor } = TOP_HATCH, y0 = floor + 0.02, y1 = floor + height + 0.06, mid = (y0 + y1) / 2 + 0.05, coat = { slide: true as const };
-  p.add('castPale', curved(2.03, 2.055, y0, y1, LEAF), coat);
+  // The curved leaf, framed in amber: dark plate, so the round door on it stands out.
+  p.add('steelDark', curved(2.03, 2.055, y0, y1, LEAF), coat);
   for (const [a, c] of [[y0, y0 + 0.07], [y1 - 0.07, y1]] as const) p.add('amber', curved(2.05, 2.085, a, c, LEAF), coat);
   for (const s of [-1, 1]) p.mergeAt(new Part().add('amber', box(0.07, y1 - y0, 0.035, 0.008).translate(0, (y0 + y1) / 2, 0.016), coat), facing(2.05, s * (LEAF - 1), 0));
-  const q = new Part();
-  q.add('castPale', turn([[0.6, -0.06], [0.6, 0.012], [0.57, 0.03], [0.5, 0.03], [0.46, 0.006], [0, 0.006]], 48).rotateX(Math.PI / 2), coat);
-  q.add('castGrey', turn([[0.15, 0], [0.15, 0.03], [0.12, 0.045], [0, 0.045]], 28).rotateX(Math.PI / 2), {});
-  for (let i = 0; i < 16; i++) { const a = (i + 0.5) * Math.PI / 8; q.add('stainless', hexBolt(0.0135).translate(Math.cos(a) * 0.535, Math.sin(a) * 0.535, 0.03), {}); }
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; q.add('stainless', lineOf([[Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.03], [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.03], [Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0.005]], 0.013), {}); }
-  q.mergeAt(handwheel(0.24, 'red', 0), new THREE.Matrix4().makeTranslation(0, 0, 0.12));
+  for (const s of [-1, 1]) for (let h = 0.2; h < height; h += 0.3) p.mergeAt(new Part().add('stainless', hexBolt(0.013), {}), facing(2.087, s * (LEAF - 1), y0 + h));
+  // A tank door: a heavy ring, a dished lid clamped into it by ten dogs, and the wheel that throws them.
+  const q = new Part(), ring = (r0: number, r1: number, z0: number, z1: number): V2[] => [[r1, z0], [r1, z1 - 0.012], [r1 - 0.012, z1], [r0 + 0.012, z1], [r0, z1 - 0.012], [r0, z0]];
+  q.add('stainless', turn(ring(0.62, 0.78, -0.09, 0.05), 56).rotateX(Math.PI / 2), coat);
+  q.add('castGrey', turn([[0.61, -0.02], [0.61, 0.05], [0.595, 0.064], [0.52, 0.064], [0.5, 0.05], [0.46, 0.05], [0.4, 0.066], [0.28, 0.092], [0.14, 0.104], [0, 0.106]], 56).rotateX(Math.PI / 2), { ...coat, shade: 0.82 });
+  q.add('castDark', turn([[0.13, 0.09], [0.13, 0.15], [0.115, 0.165], [0.05, 0.165], [0.05, 0.21], [0, 0.21]], 28).rotateX(Math.PI / 2), {});
+  for (let i = 0; i < 20; i++) { const a = (i + 0.5) * Math.PI / 10; q.add('stainless', hexBolt(0.015).translate(Math.cos(a) * 0.735, Math.sin(a) * 0.735, 0.05), {}); }
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI / 5, dog = new Part();
+    dog.add('steelDark', cutPlate([[0.44, -0.028], [0.6, -0.04], [0.69, -0.04], [0.7, -0.03], [0.7, 0.03], [0.69, 0.04], [0.6, 0.04], [0.44, 0.028]], 0.034, { back: true, c: 0.006 }).translate(0, 0, 0.098), { slide: true, wear: 1 });
+    dog.add('stainless', turn([[0.024, 0], [0.024, 0.05], [0.018, 0.056], [0, 0.056]], 14).rotateX(Math.PI / 2).translate(0.585, 0, 0.095), {});
+    dog.add('stainless', lineOf([[0.12, 0, 0.13], [0.3, 0, 0.128], [0.47, 0, 0.112]], 0.013, 8), { wear: 1 });
+    q.mergeAt(dog, new THREE.Matrix4().makeRotationZ(a));
+  }
+  q.mergeAt(handwheel(0.3, 'red', 0), new THREE.Matrix4().makeTranslation(0, 0, 0.24));
+  // Its hinge, one side: two leaves on a pin.
+  for (const y of [-0.3, 0.3]) q.add('castDark', box(0.2, 0.12, 0.06, 0.012).translate(0.83, y, 0.02), { slide: true });
+  q.add('stainless', turn([[0, -0.42], [0.03, -0.42], [0.03, 0.42], [0, 0.42]], 16).translate(0.86, 0, 0.055), { wear: 1 });
   p.mergeAt(q, facing(2.055, 0, mid));
+  p.mergeAt(new Part().decal({ kind: 'stencil', text: 'TOP HATCH', size: 0.12, worn: 0.25, color: 0xd9ddd2 }, 0, 0, 0.004), facing(2.057, 0, y0 + 0.17));
   return p;
 }
 /** The guard across the first ladder: a red cage panel that drops into the deck. Centred where the script moves it. */

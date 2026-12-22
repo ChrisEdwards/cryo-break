@@ -30,6 +30,8 @@ const K = T.headerTank;
 const PLAN = 'tank-plan', DECIDE = 'tank-decide', CLIMB = 'tank-climb';
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (p: V3) => new THREE.Vector3(...p);
+/** A lens at full, bright enough to read as the lamp and not as a patch on the wall. */
+const LENS = 4.5;
 const smooth = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -73,11 +75,11 @@ function standingWater(g: Game) {
   for (let i = 0; i < at.count; i++) at.setY(i, dishHeight(Math.hypot(at.getX(i) - MAIN.x, at.getZ(i) - MAIN.z)));
   const spot = (r: number, deg: number, y: number) => { const [x, h, z] = around(r, deg, y); return { x, y: h, z }; };
   const streaks = wetStreaks(bed, {
-    floor: TANK_FLOOR + 0.2, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r + 0.1 },
+    floor: TANK_FLOOR + 0.2, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r + 0.1 }, rills: 1,
     lamps: [
-      ...INSPECTION.map(([deg, y]) => ({ pos: spot(TANK_R - 0.15, deg, y), color: 0xcfeae2, strength: 1.1, width: 0.8 })),
+      ...INSPECTION.map(([deg, y]) => ({ pos: spot(TANK_R - 0.15, deg, y), color: 0xcfeae2, strength: 1.5, width: 0.8 })),
       { pos: spot(2.4, TOP_HATCH.angle, HIGH_SHELF + 2.8), color: 0xff9d3a, strength: 1.5, width: 0.9 },
-      ...LOW_LAMPS.map(({ deg, color }) => ({ pos: spot(TANK_R - 0.1, deg, WALL_FOOT + 0.6), color, strength: 0.9, width: 0.4 })),
+      ...LOW_LAMPS.map(({ deg, color }) => ({ pos: spot(TANK_R - 0.1, deg, WALL_FOOT + 0.6), color, strength: color === 0xffa648 ? 1.9 : 1.1, width: 0.42 })),
     ],
   });
   g.scene.add(streaks.mesh);
@@ -129,9 +131,9 @@ export function endingBeats(g: Game) {
     body.position.set(...around(TANK_R - 0.1, degrees, y));
     g.scene.add(body);
     g.tagZone(body, vec(TANK_CHECKPOINT));
-    const lamp = g.addLamp({ pos: around(TANK_R - 0.9, degrees, y), color: 0xcfeae2, intensity: 88, dist: 15 });
+    const lamp = g.addLamp({ pos: around(TANK_R - 1.7, degrees, y + 0.15), color: 0xcfeae2, intensity: 82, dist: 16 });
     lamp.gain = i % 2 ? K.lampsLow : K.lampsLow * 0.6;
-    glass.emissiveIntensity = lamp.gain * 2.4;
+    glass.emissiveIntensity = lamp.gain * LENS;
     water.lamp(i, lamp.gain);
     return { lamp, glass, low: lamp.gain };
   });
@@ -221,7 +223,7 @@ export function endingBeats(g: Game) {
     g.after(K.settle, () => audio.setMusicCue('aftermath'));
     lamps.forEach(({ lamp, glass }, i) => g.after(K.settle + 0.5 + i * K.lampGap, () => {
       lamp.gain = 1;
-      glass.emissiveIntensity = 2.4;
+      glass.emissiveIntensity = LENS;
       water.lamp(i, 1);
       audio.play('lift_clack', { pos: lamp.pos, volume: 0.4, pitch: 1.2 + i * 0.05 });
     }));

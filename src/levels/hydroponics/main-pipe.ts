@@ -25,7 +25,7 @@ const hatchGap = (pad = 0): Gap => ({ from: SIDE_HATCH.angle - HALF - pad, to: S
 export const CONDUITS = 311;
 
 /** Two flanges face to face with a gasket between, and a stud through both at every hole. */
-export function joint(p: Part, r: number, y: number, o: { count?: number; out?: number; thick?: number; paint?: 'tealMain' | 'stainless' | 'castTeal' | 'galv'; gaps?: Gap[]; size?: number } = {}) {
+export function joint(p: Part, r: number, y: number, o: { count?: number; out?: number; thick?: number; paint?: 'tealMain' | 'stainless' | 'castTeal' | 'galv'; gaps?: Gap[]; size?: number; /** Jacking screws round the rim, big enough to see from the ground. */ rim?: number } = {}) {
   const out = r + (o.out ?? 0.17), t = o.thick ?? 0.075, paint = o.paint ?? 'aluminium', size = o.size ?? 0.03, spans = clear(y, o.gaps);
   for (const [a, c] of spans) {
     for (const k of [-1, 1]) {
@@ -35,6 +35,10 @@ export function joint(p: Part, r: number, y: number, o: { count?: number; out?: 
     p.add('rubber', ringBar(rect(r, out - 0.014, y - 0.0085, y + 0.0085), a, c, { bevel: 0.001, step: 4 }), {});
   }
   for (const k of [-1, 1]) boltCircle(p, r + (out - r) * 0.62, y + k * t, o.count ?? 28, size, k > 0, { gaps: o.gaps, stud: k > 0 ? 0 : undefined });
+  if (o.rim) for (const k of [-1, 1]) for (let i = 0; i < o.rim; i++) {
+    const deg = (i + (k > 0 ? 0.25 : 0.75)) / o.rim * 360; if (!spans.some(([a, c]) => [deg, deg - 360, deg + 360].some((d) => d > a && d < c))) continue;
+    p.mergeAt(new Part().add('stainless', hexBolt(0.026, 0.02), {}), facing(out, deg, y + k * (t + 0.008) / 2));
+  }
   // Studs show through on top, past the nuts.
   for (let i = 0, n = o.count ?? 28; i < n; i++) {
     const deg = (i + 0.5) / n * 360; if (o.gaps?.some((g) => y > g.y0 && y < g.y1 && Math.abs(((deg - (g.from + g.to) / 2 + 540) % 360) - 180) < (g.to - g.from) / 2)) continue;
@@ -114,7 +118,7 @@ export function mainInGarden(b: LevelBuilder) {
     const p = new Part(), close = LADDERS.map((l) => l.angle);
     const courses = [foot, ...JOINTS.flatMap((y, i) => i ? [(JOINTS[i - 1]! + y) / 2, y] : [y]), top];
     shell(p, R, { side: 'out', courses, plates: 3, start: 37, paint: 'tealMain', gaps: [hatchGap()], close, step: 2.5, seed: 4 });
-    for (const y of JOINTS) joint(p, R, y, { count: 28 });
+    for (const y of JOINTS) joint(p, R, y, { count: 28, thick: 0.1, rim: 22 });
     fittings(p);
     // Where it leaves through the garden's ceiling.
     p.add('galv', ringBar([[R, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.24], [R + 0.16, HEART_TOP - 0.2], [R + 0.06, HEART_TOP + 0.1], [R, HEART_TOP + 0.1]], 0, 360, { bevel: 0.008 }), { slide: true });

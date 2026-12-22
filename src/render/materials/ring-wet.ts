@@ -8,7 +8,7 @@ import { paintIndex } from './ring-paints';
 import { wetten, type WetOptions } from './wet-steel';
 
 /** Holes in the paint `holed`: metres between centres, and their radius. */
-const HOLES = { pitch: 0.088, r: 0.024, thick: 0.012 };
+const HOLES = { pitch: 0.088, r: 0.019, thick: 0.012 };
 
 export interface RingWetOptions extends WetOptions {
   /** World heights where water stood long enough to leave a line, up to four. The surface below the highest is stained. */
@@ -69,16 +69,22 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
           }
         }
         if (skinWall > 0.5 && uWetSkin[2] > -9000.0) {
-          float crusty = 0.0, wander = (texture2D(uWetNoise, vec2(skinP.x / 3.1, 0.21)).a - 0.5) * 0.09 + (texture2D(uWetNoise, vec2(skinP.x / 0.47, 0.67)).a - 0.5) * 0.035;
-          float drip = texture2D(uWetNoise, vec2(skinP.x / 0.62, skinP.y * 0.05 + 0.3)).a, grit = texture2D(uWetNoise, skinP / 0.21).a, thick = texture2D(uWetNoise, vec2(skinP.x / 5.3, 0.83)).a;
+          float crusty = 0.0, wander = (texture2D(uWetNoise, vec2(skinP.x / 3.1, 0.21)).a - 0.5) * 0.09 + (texture2D(uWetNoise, vec2(skinP.x / 0.47, 0.67)).a - 0.5) * 0.016;
+          // Runs hang from the line in bunches: each a few fingers wide, no two as long, thinning to a stain.
+          float lean = (texture2D(uWetNoise, vec2(skinP.x / 1.9, skinP.y / 1.1)).r - 0.5) * 0.05;
+          float drip = texture2D(uWetNoise, vec2((skinP.x + lean) / 0.83, 0.3)).a * 0.45 + texture2D(uWetNoise, vec2((skinP.x + lean * 0.6) / 0.27, 0.71)).a * 0.55, grit = texture2D(uWetNoise, skinP / 0.21).a, thick = texture2D(uWetNoise, vec2(skinP.x / 5.3, 0.83)).a;
           for (int i = 0; i < 4; i++) {
             float up = skinP.y - uWetLines[i] - wander * (1.0 + 0.4 * float(i));
             if (up > 0.05 || up < -0.75) continue;
-            float hang = 0.02 + 0.10 * thick + 0.55 * smoothstep(0.56, 0.82, drip) * smoothstep(0.35, 0.6, thick);
-            crusty = max(crusty, (1.0 - smoothstep(0.0, 0.012, up)) * smoothstep(-hang, -hang * 0.15, up) * smoothstep(0.2, 0.55, grit * 0.6 + thick * 0.45));
+            float top = 1.0 - smoothstep(0.0, 0.012, up), run = smoothstep(0.46, 0.68, drip), band = 0.02 + 0.07 * thick, hang = 0.08 + 0.75 * run * thick;
+            float line = smoothstep(-band, -band * 0.2, up) * smoothstep(0.2, 0.55, grit * 0.6 + thick * 0.45);
+            crusty = max(crusty, top * max(line, run * exp(up / hang * 2.6) * smoothstep(-0.75, -0.5, up) * (0.45 + 0.6 * grit)));
           }
           float under = 1.0 - smoothstep(-0.02, 0.05, skinP.y - uWetSkin[2] - wander);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.83, 0.79), under * (0.6 + 0.4 * drip));
+          // Years of water running down one place: broad dark streaks, floor to roof, that show from across the room.
+          float sweep = texture2D(uWetNoise, vec2(skinP.x / 1.45, skinP.y * 0.035 + 0.11)).a * 0.6 + texture2D(uWetNoise, vec2(skinP.x / 0.39, skinP.y * 0.09)).a * 0.4;
+          diffuseColor.rgb *= 1.0 - 0.42 * smoothstep(0.42, 0.68, sweep) * min(1.0, uWetSkin[0]);
           crusty *= uWetSkin[0];
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.37, 0.32) * (0.75 + 0.5 * grit), crusty * 0.8);
           ringRough = mix(ringRough, 0.88, crusty); ringMetal *= 1.0 - crusty;
