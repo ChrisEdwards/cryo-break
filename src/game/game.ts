@@ -55,7 +55,7 @@ export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const _sightFrom = new THREE.Vector3(), _sightTo = new THREE.Vector3(), _corners = [0, 1, 2, 3].map(() => new THREE.Vector3()), _wedge = [0, 1, 2, 3, 4].map(() => new THREE.Plane());
+const _sightFrom = new THREE.Vector3(), _sightTo = new THREE.Vector3(), _corners = [0, 1, 2, 3].map(() => new THREE.Vector3()), _wedges: THREE.Plane[][] = [];
 const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
@@ -584,7 +584,7 @@ export class Game {
     }
     if (lockedUntil) mesh.visible = false;
     const p: Pickup = { kind, mesh, pos: pos.clone(), amount, drop, lockedUntil, flag, taken: false, age: 0, baseY: pos.y, racked };
-    if (!drop) this.tagZone(mesh, pos);
+    if (!drop) this.tagZone(mesh, pos, true);
     if (drop) p.vel = new THREE.Vector3(rnd(-3, 3), rnd(3, 6), rnd(-3, 3));
     this.pickups.push(p);
   }
@@ -707,11 +707,12 @@ export class Game {
   private zoned: { parts: THREE.Object3D[]; zone: string; box?: THREE.Box3 }[] = [];
   private shownKey = '';
   shadowVisibilityVersion = 0;
-  /** tag a live object with the zone it stands in (only in levels that list what each zone sees) */
+  /** Tag a live object with the zone it stands in (only in levels that list what each zone sees). `still`: it stays within
+   *  half a metre of where it is now, so it can be left out when its place doesn't show through the doorway. */
   tagZone(obj: THREE.Object3D, at: THREE.Vector3, still = false) {
     if (!this.zoneMeshes.length) return;
     const parts: THREE.Object3D[] = []; obj.traverse((o) => parts.push(o));
-    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z), box: still ? new THREE.Box3().setFromObject(obj) : undefined });
+    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z), box: still ? new THREE.Box3().setFromObject(obj).expandByScalar(0.5) : undefined });
     this.shownKey = '';
   }
   private sighted = new Map<string, { at: number; ray: number }>();
@@ -747,40 +748,66 @@ export class Game {
       }
     }
     // The same rooms can be in view from the other side of a doorway: what was trimmed to its wedge no longer is.
-    const key = vis ? [...vis].sort().join() + '|' + peeks.map(([id]) => id).sort().join() : '*';
-    if (key === this.shownKey) return this.peek(peeks);
-    this.shownKey = key;
-    this.shadowVisibilityVersion++;
-    const show = (zone: string) => !vis || zone === '' || vis.has(zone);
-    for (const m of this.zoneMeshes) if (m instanceof CellMesh) m.within = null;
-    for (const m of this.zoneMeshes) m.visible = (m.userData.zone as string).split(',').some(show);
-    for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
-    // a door belongs to the zones on both its faces: drawn while either is
-    for (const d of this.doors) {
-      d.zones ??= doorZones(this.level.zones, d.def);
-      const on = d.zones.some(show);
-      d.mesh.traverse((o) => o.layers.set(on ? 0 : 7));
+    const ways = peeks.map(([id]) => id);
+    const key = vis ? [...vis].sort().join() + '|' + ways.slice().sort().join() : '*';
+    if (key !== this.shownKey) {
+      this.shownKey = key;
+      this.shadowVisibilityVersion++;
+      const show = (zone: string) => !vis || zone === '' || vis.has(zone);
+      // What stands between two rooms, a door or its frame, belongs to both: it is drawn while either is, and trimmed
+      // to a wedge only while both are seen through a doorway.
+      const trimmed = (zones: string[]) => !!vis && zones.some(show) && !zones.some((id) => show(id) && !ways.includes(id));
+      this.peeked = { meshes: [], live: [] };
+      for (const m of this.zoneMeshes) {
+        const zones = (m.userData.zone as string).split(',');
+        if (m instanceof CellMesh) m.within = null;
+        m.visible = zones.some(show);
+        if (trimmed(zones)) this.peeked.meshes.push({ mesh: m as THREE.Mesh, zones });
+      }
+      for (const o of this.zoned) {
+        const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7);
+        if (o.box && trimmed([o.zone])) this.peeked.live.push({ parts: o.parts, box: o.box, zones: [o.zone] });
+      }
+      for (const d of this.doors) {
+        d.zones ??= doorZones(this.level.zones, d.def);
+        const on = d.zones.some(show);
+        d.mesh.traverse((o) => o.layers.set(on ? 0 : 7));
+        if (!trimmed(d.zones)) continue;
+        const parts: THREE.Object3D[] = []; d.mesh.traverse((o) => parts.push(o));
+        // room for the leaves, wherever they stand
+        this.peeked.live.push({ parts, box: new THREE.Box3().setFromObject(d.mesh).expandByScalar(Math.max(...d.def.size) / 2), zones: d.zones });
+      }
     }
     this.peek(peeks);
   }
+  /** what is in view only through a doorway, and so drawn only where it shows through */
+  private peeked: { meshes: { mesh: THREE.Mesh; zones: string[] }[]; live: { parts: THREE.Object3D[]; box: THREE.Box3; zones: string[] }[] } = { meshes: [], live: [] };
   /** Of a room seen only through a doorway, draw what lies in the wedge that opens from the eye through it. */
   private peek(peeks: [string, OpeningDef][]) {
-    for (const [zone, { pos, size, axis }] of peeks) {
+    if (!peeks.length) return;
+    const views = peeks.map(([zone, { pos, size, axis }], n) => {
       const eye = this.camera.position, across = axis === 'x', half = (across ? size[0] : size[2]) / 2 + 0.4, up = size[1] / 2 + 0.4;
       const beyond = across ? pos[2] - eye.z : pos[0] - eye.x, all = Math.abs(beyond) < 2.5;
+      const wedge = (_wedges[n] ??= [0, 1, 2, 3, 4].map(() => new THREE.Plane()));
       const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v], i) => _corners[i]!.set(pos[0] + (across ? u! * half : 0), pos[1] + v! * up, pos[2] + (across ? 0 : u! * half)));
       _sightTo.set(...pos);
-      _wedge.forEach((plane, i) => {
+      wedge.forEach((plane, i) => {
         if (i === 4) plane.setFromNormalAndCoplanarPoint(_sightFrom.set(across ? 0 : Math.sign(beyond), 0, across ? Math.sign(beyond) : 0), _sightTo);
         else plane.setFromCoplanarPoints(eye, corners[i]!, corners[(i + 1) % 4]!);
         if (i < 4 && plane.distanceToPoint(_sightTo) < 0) plane.negate();
       });
-      const seen = (box: THREE.Box3) => all || reaches(box, _wedge);
-      for (const m of this.zoneMeshes) if (m.userData.zone === zone) {
-        m.visible = seen((m as THREE.Mesh).geometry.boundingBox!);
-        if (m instanceof CellMesh) m.within = all ? null : (m.within ?? _wedge.map(() => new THREE.Plane())).map((q, i) => q.copy(_wedge[i]!));
-      }
-      for (const o of this.zoned) if (o.zone === zone && o.box) { const layer = seen(o.box) ? 0 : 7; if (!o.parts[0]!.layers.isEnabled(layer)) for (const p of o.parts) p.layers.set(layer); }
+      return { zone, all, wedge };
+    });
+    const seen = (box: THREE.Box3, zones: string[]) => views.some((v) => zones.includes(v.zone) && (v.all || reaches(box, v.wedge)));
+    for (const { mesh, zones } of this.peeked.meshes) {
+      mesh.visible = seen(mesh.geometry.boundingBox!, zones);
+      if (!(mesh instanceof CellMesh)) continue;
+      const through = views.filter((v) => zones.includes(v.zone)), one = through.length === 1 && !through[0]!.all ? through[0]!.wedge : null;
+      mesh.within = one && (mesh.within ?? one.map(() => new THREE.Plane())).map((q, i) => q.copy(one[i]!));
+    }
+    for (const { parts, box, zones } of this.peeked.live) {
+      const layer = seen(box, zones) ? 0 : 7;
+      if (!parts[0]!.layers.isEnabled(layer)) for (const p of parts) p.layers.set(layer);
     }
   }
   /** per-level world systems that outlive the enemy that made them (slag pools, ...): made on first use, ticked each frame */
