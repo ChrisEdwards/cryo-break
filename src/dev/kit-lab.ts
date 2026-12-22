@@ -2,13 +2,15 @@
 // it here, and add a view of it to scripts/playtests/kit-lab.js.
 import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from '../levels/shared/blockout';
 import { ceiling } from '../levels/hydroponics/kit/ceiling';
-import { AMBER, bulkhead, growStrip, lantern, lowLamp } from '../levels/hydroponics/kit/fixtures';
+import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
 import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
 import { glaze, puddle, skirt } from '../levels/hydroponics/kit/ice';
 import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
 import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
 import { edge, rail, ramp, stairs } from '../levels/hydroponics/kit/stairs';
-import { walls } from '../levels/hydroponics/kit/walls';
+import { PLANT_WALL, STEEL_WALL, TEAL_WALL, WHITE_WALL, walls } from '../levels/hydroponics/kit/walls';
+import { arc } from '../levels/hydroponics/kit/run';
+import { drumWall, quilt } from '../levels/hydroponics/kit/surface';
 import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
 
@@ -74,6 +76,19 @@ function piping(b: LevelBuilder) {
   p.place(b, [0, 0, 0]);
 }
 
+/** The silver drum, bulging overhead as it does over the Jacket Lane, across from the other wall styles. */
+const ANNEX: Outline = [[20, -14], [44, -14], [44, 4], [20, 4]];
+function annex(b: LevelBuilder) {
+  collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(ANNEX, 0, 0.3)));
+  floorPlan(b, { name: 'kit-lab-annex', outline: ANNEX, levels: [0], base: 'epoxy', zones: [{ finish: 'plank', shape: { rect: [20, -11, 44, -8.8] }, why: 'The lane' }] });
+  deck(b, 'kit-lab-annex', ANNEX, 0);
+  const p = new Part();
+  quilt(p, drumWall(arc(32, 14, 19, -Math.PI * 0.72, -Math.PI * 0.28), 0, 5.2, { lean: (up) => 1.5 * Math.sin(up / 5.2 * Math.PI / 2) ** 2 }), { seed: 3 });
+  p.place(b, [0, 0, 0]);
+  [WHITE_WALL, STEEL_WALL, TEAL_WALL, PLANT_WALL].forEach((style, i) => walls(b, { outline: [[20 + i * 6, -14], [26 + i * 6, -14]], open: true, floor: 0, roof: 4.6, style, seed: i * 3 }));
+  for (const [x, c] of [[24, 0xdce9f2], [32, 0xccf1dd], [40, 0xdce9f2]] as const) panelLight(1.6, 0.5, { color: c, strength: 1.4, lamp: [30, 13] }).place(b, mount([x, 5.4, -10.5], [0, -1, 0], [1, 0, 0]));
+}
+
 export const kitLab: LevelDef = {
   id: 'kit-lab', number: 0, name: 'RING KIT', blurb: 'Every part of the frozen ring, up close.',
   status: 'blockout', par: 120, secrets: 0,
@@ -83,6 +98,9 @@ export const kitLab: LevelDef = {
     b.data.zones.push({ id: 'hall', name: 'RING KIT', min: [-10, -1, -14], max: [10, 6, 10], checkpoint: [0, 0, 4], yaw: 0, reverb: 'hall',
       fog: 0x0e1a1c, fogDensity: 0.012, cold: 1, exposure: 1.15, sky: 0x9fb8b4, ground: 0x26302e, amb: 0.55 });
     hall(b);
+    b.data.zones.push({ id: 'annex', name: 'SILVER', min: [19, -1, -15], max: [45, 8, 5], checkpoint: [32, 0, -12], yaw: 0, reverb: 'hall',
+      fog: 0x121a1e, fogDensity: 0.012, cold: 1, exposure: 1.15, sky: 0xb4c0c4, ground: 0x2a3032, amb: 0.7 });
+    annex(b);
   },
   script: () => ({ objective: () => 'Walk the kit.' }),
 };

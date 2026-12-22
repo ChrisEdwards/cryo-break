@@ -139,9 +139,11 @@ const SURFACE = /* glsl */`
     // Water that is still there, or froze clear: darker and glassy.
     float cold = vRing.a * 255.0 / 128.0 - 1.0, wet = clamp(max(-cold, uRingCold.z * step(-0.01, cold) * 0.5), 0.0, 1.0);
     if (wet > 0.0) {
-      float film = smoothstep(0.62 - wet * 0.5, 0.78 - wet * 0.3, M2.r * 0.6 + M1.a * 0.5);
-      albedo *= 1.0 - film * 0.38;
-      rough = mix(rough, 0.1, film * 0.85);
+      // It lies in patches on what faces up, and runs down what doesn't.
+      float lie = abs(up) > 0.6 ? M2.r * 0.6 + M1.a * 0.5 : texture2D(uRingMacro, vec2((W.x + W.z) * 1.4, W.y * 0.09)).g * 0.75 + M2.r * 0.3;
+      float film = smoothstep(0.66 - wet * 0.52, 0.8 - wet * 0.3, lie);
+      albedo *= 1.0 - film * (0.1 + 0.28 * wet);
+      rough = mix(rough, 0.12, film * (0.35 + 0.5 * wet));
       n.xy *= 1.0 - film * 0.5;
     }
 

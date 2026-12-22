@@ -139,3 +139,38 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 - **Silence between lines:** `pause` on the second line. It counts from the end of the one before. To hold back the whole scene, put the same `after` on every line, or a later line can be spoken first.
 - **On a word inside a line:** `lineCues(g).during(text, clip, length, run)` from the line's `onStart` (`src/levels/shared/line-cues.ts`). It follows the recording, or the subtitle's reading time without one.
 - **Opening without music:** `quietStart` on the `LevelScript`. The script then calls `audio.startMusic()` itself, once.
+
+## Ring kit
+
+The frozen ring's shared construction set: `src/levels/hydroponics/kit/`, all visual, no colliders. Every part appears in [`src/dev/kit-lab.ts`](../src/dev/kit-lab.ts), which is the example to copy from. See it at `?level=kit-lab`, or:
+
+```sh
+npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/playtests/kit-lab.js --size 1600x900 --out playtest-out/lab
+```
+
+| Need | Use |
+|---|---|
+| The blockout's colliders without its checkerboard | `collidersOnly(b, () => { blockWalls(…); blockMesh(…) })` in `paint.ts` |
+| Flat walls on any outline, doorways included | `walls(b, { outline, floor, roof, openings, style })`. Styles: `SAGE_WALL`, `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL`, `PLANT_WALL`, or your own. `bay` picks a bay's panels or leaves it bare |
+| The silver drum, bulging or not | `quilt(part, drumWall(line, floor, height, { lean }))` in `surface.ts`. The room is on the left as you walk `line`; `lean(up)` is how far the wall comes in at that height |
+| Curved ring frames and bent panels | `clad(part, vaultWall(section, length, inside))`, or `clad` on a `drumWall` |
+| Something fixed to a curve | `part.mergeAt(thing, onSurface(surface, along, up))` |
+| Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib` |
+| Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
+| Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
+| Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
+
+**One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece.
+
+**Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. Adding a layer costs 11 MB of GPU memory, so prefer a new paint on an old layer.
+
+### What a room may spend
+
+Measured at high quality with `scripts/playtests/memory.js`. All rooms' textures stay on the GPU once seen.
+
+| | Each room | Why |
+|---|---|---|
+| Triangles standing in the room | 300,000; 450,000 for the Pump Hall and Coil Vault | About 60 bytes each once welded, and 0.15 s of loading per 100,000 on a warm, idle Mac |
+| Triangles and draws in any view | The whole view under 1.5 M and 300, robots and the rooms seen through doors included; the room alone under 150 draws | |
+| Textures of its own | 16 MB: one 1024 `ModelSkin`. A 2048 skin is 64 MB: only for a room's one hero machine, and say so in `rooms.md` | The level held 661 MB before the ring kit, which adds about 200 MB once. The ceiling is 1 GB |
+| Lamps in view | 10 points, 4 spots, shared with the rooms beside it | Everything else is `wash` |

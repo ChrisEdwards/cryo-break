@@ -76,7 +76,7 @@ export function panel(p: Part, kind: PanelKind, x0: number, x1: number, y0: numb
     case 'vent': {
       const bar = Math.min(0.05, w * 0.12);
       frame(paint, bar, face + 0.004, d); p.add('black', box(w - 2 * bar, h - 2 * bar, 0.01, 0.001, { open: ['-z'] }).translate(cx, cy, z + 0.002), {});
-      const pitch = 0.052, n = Math.floor((h - 2 * bar) / pitch), blade: V2[] = [[0, 0], [0.034, -0.026], [0.036, -0.02], [0.004, 0.007]];
+      const pitch = 0.082, n = Math.floor((h - 2 * bar) / pitch), blade: V2[] = [[0, 0], [0.038, -0.044], [0.042, -0.036], [0.005, 0.012]];
       for (let i = 0; i < n; i++) p.add(paint, barX(blade, w - 2 * bar, { bevel: 0.0015, caps: false })
         .translate(cx - w / 2 + bar, cy - h / 2 + bar + (i + 0.7) * pitch, z + 0.004), { shade: lot * 0.95, slide, frost });
       fix(0.025, 0.7);

@@ -39,6 +39,28 @@ export const PLANT_WALL: WallStyle = {
   kinds: ['plain', 'pressed', 'ribbed', 'plain', 'perf', 'split', 'hatch'], lowerKinds: ['ribbed', 'plain', 'hatch', 'ribbed'],
 };
 
+/** White enamel on steel: laboratories, stores, clean rooms. */
+export const WHITE_WALL: WallStyle = {
+  ...SAGE_WALL, panel: 'white', lower: 'sageGrey', frame: 'galvDark', metal: 'aluminium',
+  kinds: ['plain', 'pressed', 'plain', 'hatch', 'split', 'plain'], lowerKinds: ['plain', 'pressed', 'plain', 'hatch'], frost: 0.08,
+};
+/** Bare stainless and ribbed sheet, no colour at all: tanks, cold stores, anything washed down. */
+export const STEEL_WALL: WallStyle = {
+  ...SAGE_WALL, panel: 'tank', lower: 'tankDark', frame: 'steelDark', metal: 'stainless',
+  kinds: ['plain', 'ribbed', 'pressed', 'plain', 'split', 'plain'], lowerKinds: ['ribbed', 'plain', 'perf'],
+};
+/** Teal plant enamel over a dark dado: where the water is. */
+export const TEAL_WALL: WallStyle = {
+  ...SAGE_WALL, panel: 'tealGrey', lower: 'charcoal', frame: 'galvDark', metal: 'stainless',
+  kinds: ['pressed', 'plain', 'plain', 'split', 'hatch', 'plain'], lowerKinds: ['ribbed', 'plain', 'plain', 'perf'],
+};
+/** Panels of one colour came in several lots. Dealt out bay by bay, so that neighbours differ. */
+export const LOTS: Partial<Record<Paint, Paint[]>> = {
+  sage: ['sageLight', 'sage', 'sage', 'sage', 'sageGrey'], white: ['white', 'white', 'whiteCool', 'cream', 'white'], tealGrey: ['tealGrey', 'tealGrey', 'tealPale', 'tealGrey', 'sageGrey'],
+  aluminium: ['aluminium', 'aluminium', 'galv', 'aluminiumDark', 'aluminium'], tank: ['tank', 'tank', 'stainless', 'tankDark', 'tank'], tankDark: ['tankDark', 'tankDark', 'steel'],
+  castTeal: ['castTeal'], charcoal: ['charcoal', 'charcoal', 'steelDark'],
+};
+
 export interface WallOptions extends RunOptions {
   outline: Outline;
   floor: number;
@@ -85,7 +107,7 @@ export function wallRun(b: LevelBuilder, run: Run, style: WallStyle, o: Pick<Wal
         const cols = w > 1.7 && hash(seed, i, j, k) < 0.45 ? 2 : 1, y0 = s.y0, y1 = s.y1;
         for (let c = 0; c < cols; c++) {
           const a = x0 + s.x0 + w * c / cols, z = x0 + s.x0 + w * (c + 1) / cols, small = w / cols < 0.6 || y1 - y0 < 0.45;
-          const lot = hash(seed, i, k), sibling: Paint = paint === 'sage' ? (lot < 0.22 ? 'sageLight' : lot > 0.82 ? 'sageGrey' : 'sage') : paint;
+          const lot = hash(seed, i, k), family = LOTS[paint] ?? [paint], sibling = family[Math.floor(lot * family.length)]!;
           panel(p, small ? 'plain' : first && j === 0 && c === 0 ? first : deal(list, k + j * 3 + c), a, z, y0, y1, BACK - 0.012, {
             paint: sibling, metal: style.metal, seed: hash(seed, i, j, c, k), far: y0 > floor + 3.6, frost: style.frost * pick(0.3, 1.2, seed, i, j, c) * (y0 < floor + 1 ? 1.5 : 0.8),
           });
@@ -108,7 +130,7 @@ export function wallRun(b: LevelBuilder, run: Run, style: WallStyle, o: Pick<Wal
     // Cornice: a shadow gap, then a folded cap up to the roof.
     for (const s of spans(x1 - x0, cap, roof, gaps, 0.13)) p.add(style.frame, barX([[0, 0], [0.1, 0], [0.13, 0.03], [0.13, 0.13], [0.1, 0.2], [0, 0.2]], s.x1 - s.x0, { bevel: 0.006 }).translate(x0 + s.x0, cap, 0), { slide: [i * 1.7, 0], shade: 0.9 });
     // Damp has run from the cornice and out of a joint or two.
-    if (hash(seed, i, 21) < 0.42) p.decal({ kind: 'drip', w: pick(0.5, 1.3, seed, i, 22), h: pick(0.7, 1.5, seed, i, 23), seed: i, strength: 0.42 }, (x0 + x1) / 2 + pick(-0.4, 0.4, seed, i, 24), cap - 0.55, PANEL_FACE + 0.004);
+    if (hash(seed, i, 21) < 0.42) p.decal({ kind: 'drip', w: pick(0.5, 1.3, seed, i, 22), h: pick(0.7, 1.5, seed, i, 23), seed: i, strength: 0.26 }, (x0 + x1) / 2 + pick(-0.4, 0.4, seed, i, 24), cap - 0.55, PANEL_FACE + 0.004);
     p.place(b, run.matrix);
   }
   // Ring frames on the pitch, a corner post where the wall turns.

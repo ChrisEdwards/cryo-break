@@ -10,6 +10,8 @@ import { RING_LAYERS } from '../src/render/materials/ring-layers';
 import { RING_MEANS } from '../src/render/materials/ring-means';
 import { RING_PAINT_NAMES } from '../src/render/materials/ring-paints';
 import type { Outline } from '../src/levels/shared/blockout';
+import * as THREE from 'three';
+import { weld } from '../src/render/weld';
 
 describe('ring kit', () => {
   let b: LevelBuilder, physics: Physics;
@@ -68,4 +70,10 @@ it('puts the room on +z of every run, whichever way the outline goes', () => {
     expect(x > 0 && z > 0 && z < 5 && Math.hypot(x - 3, z - 2.4) < 5).toBe(true);
     expect(run.turn[0]).toBeGreaterThan(0);
   }
+});
+
+it('welds a soup without changing a triangle', () => {
+  const soup = new THREE.TorusGeometry(1, 0.3, 12, 40).toNonIndexed(), g = weld(soup), p = soup.getAttribute('position'), q = g.getAttribute('position');
+  expect(q.count).toBeLessThan(p.count / 4);
+  for (let i = 0; i < p.count; i++) for (const get of ['getX', 'getY', 'getZ'] as const) expect(q[get](g.index!.getX(i))).toBe(p[get](i));
 });
