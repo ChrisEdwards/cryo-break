@@ -74,7 +74,7 @@ function store(b: LevelBuilder, plan: Outline) {
   for (let i = 0; i < 6; i++) pot(p, NOOK.x1 - 0.55 - (i % 2) * 0.2, y + 1.132, back + 0.45 + Math.floor(i / 2) * 0.2, 0.075, 0.13, i, i !== 3);
   mister(p, NOOK.x1 - 0.7, y + 1.132, back + 1.35); crate(p, NOOK.x1 - 0.68, y + 1.132, back + 1.95, 0.5, 0.24, 0.42, 'pvcGrey');
   // A rack of four shelves along the back: feed, cloth, pots, a coil of hose.
-  const w = 2.9, cx = x0 + 0.35 + w / 2, z = back + 0.42;
+  const w = 2.9, cx = x0 + 0.35 + w / 2, z = back + 0.52;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('galv', box(0.045, 2.3, 0.045, 0.005).translate(cx + sx * w / 2, y + 1.15, z + sz * 0.22), { slide: true });
   for (const h of [0.2, 0.85, 1.5, 2.15]) p.add('galvDark', box(w + 0.05, 0.035, 0.5, 0.008).translate(cx, y + h, z), { slide: true });
   // Sacks slumped on each other.
