@@ -4,10 +4,9 @@ import type { Game } from '../src/game/game';
 import { insidePoly, LevelBuilder, zoneFor, type V3 } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
-import { heartRoof } from '../src/levels/hydroponics/heart';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_LINE_HEARD,
-  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, MAIN, MAIN_FOOT, NOOK,
+  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, heartRoof, HEART_SECRET, MAIN, MAIN_FOOT, NOOK,
   PASSAGE_FROM, WALK_DOWN, WAY_IN,
 } from '../src/levels/hydroponics/heart-layout';
 import { heartBeats } from '../src/levels/hydroponics/heart-script';

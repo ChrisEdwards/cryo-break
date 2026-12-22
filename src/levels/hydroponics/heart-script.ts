@@ -12,6 +12,7 @@ import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
   HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, WAKE_SIGN, WAKE_TERRACE,
 } from './heart-layout';
+import { day as daylit } from './heart-kit';
 import { LAST_CLIMB, RISER, TANK } from './riser-layout';
 import { GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
 
@@ -42,7 +43,7 @@ export function heartBeats(g: Game) {
   g.tagZone(sign, sign.position);
   // The grow panels' light. It sinks while he confesses, so what is left is his lamp.
   const daylight = g.lamps.filter(({ def, pos }) => !def.spot && def.intensity > 200 && insidePoly(HEART_PLAN, pos.x, pos.z));
-  let day = 1;
+  let day = daylit.value = 1;
 
   let home: 'away' | 'flying' | 'hover' | 'docked' | 'rising' = 'away';
   let flight = 0, flightTime: number = K.flight, settle = 0;
@@ -247,6 +248,7 @@ export function heartBeats(g: Game) {
       for (const lamp of [landing, pool]) lamp.gain += (lit - lamp.gain) * (1 - Math.exp(-dt / K.mainRise));
       day += ((confession?.state === 'active' ? K.hush : 1) - day) * (1 - Math.exp(-dt / K.mainRise));
       for (const lamp of daylight) lamp.gain = day;
+      daylit.value = day;
       optic += (opticTo - optic) * (1 - Math.exp(-dt * 4));
       g.sparkEye.emissiveIntensity *= optic;
       // Afterwards he stays on his cradle until the player moves off, then follows without a word.

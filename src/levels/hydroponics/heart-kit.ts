@@ -8,13 +8,24 @@ import type { Outline } from '../shared/blockout';
 import { box, Faces, plate, turn, unit, type G, type V2, type Vert } from './kit/shape';
 import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
 
+/** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
+export const day = { value: 1 };
+const SKY = 0.85;
+const movers = new WeakMap<LevelBuilder, THREE.Mesh[]>();
+/** A part that moves by itself, in the garden's material. Call inside `dress`. */
+export function mover(b: LevelBuilder, p: Part): THREE.Mesh {
+  const mesh = new THREE.Mesh(p.bake()), list = movers.get(b) ?? [];
+  movers.set(b, [...list, mesh]);
+  return mesh;
+}
 const WEATHER = { value: new THREE.Vector3(0, 0, 0.55) };
 /** Draw everything `build` makes in the garden's own ring material. `sector` splits the room so that what is behind you
  * isn't drawn; only a sector named with a trailing `*` casts shadows. */
 export function dress(b: LevelBuilder, sector: string, build: () => void) {
   b.derive(GARDEN_RING, 'steel', () => {
     const m = ringMaterial(undefined, WEATHER);
-    m.name = GARDEN_RING; m.envMap = gardenEnvironment(); m.envMapIntensity = 0.85;
+    m.name = GARDEN_RING; m.envMap = gardenEnvironment(); m.envMapIntensity = SKY;
+    for (const mesh of movers.get(b) ?? []) mesh.material = m;
     return m;
   });
   const { geo } = b, casts = sector.endsWith('*');
@@ -82,8 +93,9 @@ export function pillow([a, c, d, e]: readonly [V3, V3, V3, V3], n: V3, puff: num
   };
   const flat = unit(cross(sub(c, a), sub(e, a))), sign = flat[0] * n[0] + flat[1] * n[1] + flat[2] * n[2] < 0 ? -1 : 1;
   const vert = (i: number, j: number): Vert => {
-    const m = unit(cross(sub(at(i + 0.5, j), at(i - 0.5, j)), sub(at(i, j + 0.5), at(i, j - 0.5)))), rim = Math.min(i, k - i, j, k - j) === 0;
-    return { p: at(i, j), n: [m[0] * sign, m[1] * sign, m[2] * sign], uv: [u0 + U * i / k, v0 + V * j / k], shade: rim ? 0.6 : 1.04 };
+    // A cell drawn in to a point has no tangent there.
+    const c = cross(sub(at(i + 0.5, j), at(i - 0.5, j)), sub(at(i, j + 0.5), at(i, j - 0.5))), m = Math.hypot(...c) > 1e-6 ? unit(c) : n.map((v) => v * sign), rim = Math.min(i, k - i, j, k - j) === 0;
+    return { p: at(i, j), n: [m[0]! * sign, m[1]! * sign, m[2]! * sign], uv: [u0 + U * i / k, v0 + V * j / k], shade: rim ? 0.6 : 1.04 };
   };
   for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
     const q = [vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)] as const;

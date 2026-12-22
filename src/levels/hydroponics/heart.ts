@@ -8,36 +8,20 @@ import { blockBox, blockMesh, registerBlockout, slabGeometry, type BlockoutSurfa
 import { between, quads, tube } from '../shared/blockout-round';
 import {
   AIRLOCK_ZONE, arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BANKS, CAUSEWAY, CORRIDOR, CRADLE, DOCK_DECK, DOCK_LAMP, DOCK_TRAYS, dockAt, drumAt, GROUND,
-  HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, HEART_TOP, inDrum, ISLANDS, KERB, MAIN, MAIN_LANDING,
+  HEART, heartRoof, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, HEART_TOP, ISLANDS, KERB, MAIN, MAIN_LANDING,
   NOOK, NOOK_PRIZE, NORTHWEST_RAMP, PASSAGE_FROM, PATHS, POND, pondOutline, RAILS, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES,
   TROUGHS, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES, type Incline,
 } from './heart-layout';
 import { plantHeart } from './garden';
+import { FANS, fanAt, heartShell } from './heart-shell';
 import { FACETS, RISER, SIDE_HATCH } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
-const PANEL = 0xffb54e;
 export const SUN = 0xffd594, ROSE = 0xff9c86;
 const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'amb' | 'cold'> = {
   fog: 0xd3ad5e, fogDensity: 0.0098, sky: 0xffe3ae, ground: 0x46602a, exposure: 1.17, amb: 0.5, cold: 0,
 };
 const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.03, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, amb: 0.2, cold: 0.2 };
-
-/** The vault's tiers, outermost first. Each rises toward the middle. */
-const TIERS = [1, 0.83, 0.57, 0.31];
-/** Height of the vault's outer tier above the ground: high over the way in, low and close over the dock's side. */
-const eaves = (degrees: number) => {
-  const t = degrees * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
-  return 14 + (s < 0 ? -7.5 * s : -4.5 * s) + (c < 0 ? 2 * c : 0);
-};
-const tierHeight = (tier: number, degrees: number) => {
-  const edge = eaves(degrees), r = TIERS[tier];
-  return GROUND + edge + (HEART_TOP - GROUND - edge) * (1 - r * r);
-};
-export function heartRoof(x: number, z: number) {
-  const { r, degrees } = inDrum(x, z);
-  return tierHeight(Math.max(0, TIERS.filter((edge) => r <= edge).length - 1), degrees);
-}
 
 export function buildHeart(b: LevelBuilder) {
   registerBlockout(b);
@@ -51,7 +35,7 @@ export function buildHeart(b: LevelBuilder) {
   });
   b.claim(HEART_PASSAGE, () => passage(b));
   b.claim(HEART, () => {
-    shell(b);
+    heartShell(b);
     terraces(b);
     pond(b);
     main(b);
@@ -78,57 +62,6 @@ function passage(b: LevelBuilder) {
   const [lx, lz] = [x1 - 0.12, -78.2];
   b.glow(new THREE.BoxGeometry(0.08, 0.16, 0.9).translate(lx, y + 2.25, lz), 0xffb469, 1.6);
   b.lamp([lx - 0.35, y + 2.2, lz], 0xffb469, 9, 8);
-}
-
-function shell(b: LevelBuilder) {
-  const degrees = HEART_PLAN.map(([x, z]) => inDrum(x, z).degrees);
-  const { x, w, top: hatch } = GARDEN_PORTAL, housing = hatch + 4.6;
-  // Walls. The hatch and its raised leaf stand behind the flat, so there the wall starts above them.
-  HEART_PLAN.forEach(([ax, az], i) => {
-    const j = (i + 1) % HEART_PLAN.length, [cx, cz] = HEART_PLAN[j];
-    const roof = Math.max(tierHeight(0, degrees[i]), tierHeight(0, degrees[j])) + 0.3;
-    const foot = i === HEART_PLAN.length - 2 ? housing - 0.2 : GROUND - 0.4, run = Math.hypot(cx - ax, cz - az);
-    blockMesh(b, 'lining', new THREE.BoxGeometry(run + 0.04, roof - foot, 0.32).rotateY(-Math.atan2(cz - az, cx - ax))
-      .translate((ax + cx) / 2, (foot + roof) / 2, (az + cz) / 2));
-  });
-  // The vault: flat tiers joined by risers, stepping up from the wall to the main.
-  const step = 9, soffits: [V3, V3, V3, V3][] = [], risers: [V3, V3, V3, V3][] = [];
-  const on = (r: number, deg: number, y: number): V3 => { const [px, pz] = drumAt(r, deg); return [px, y, pz]; };
-  for (let tier = 0; tier < TIERS.length; tier++) for (let deg = 0; deg < 360; deg += step) {
-    const outer = TIERS[tier] + (tier ? 0 : 0.01), inner = TIERS[tier + 1] ?? 0.001, next = deg + step;
-    const [h0, h1] = [tierHeight(tier, deg), tierHeight(tier, next)];
-    // The innermost ring stops inside the main's skin, so the bore stays open for the climb.
-    const rim = (d: number, y: number): V3 => {
-      const t = d * Math.PI / 180;
-      return inner < 0.01 ? [MAIN.x + 1.9 * Math.cos(t), y, MAIN.z + 1.9 * Math.sin(t)] : on(inner, d, y);
-    };
-    soffits.push([on(outer, deg, h0), on(outer, next, h1), rim(next, h1), rim(deg, h0)]);
-    if (tier + 1 < TIERS.length) risers.push([on(inner, deg, h0), on(inner, next, h1), on(inner, next, tierHeight(tier + 1, next)), on(inner, deg, tierHeight(tier + 1, deg))]);
-  }
-  blockMesh(b, 'vault', quads(soffits));
-  blockMesh(b, 'lining', quads(risers));
-  // Spokes carry the vault from the wall in to a ring round the main.
-  const spokes: THREE.BufferGeometry[] = [];
-  for (const deg of [8, 42, 74, 108, 140, 172, 205, 238, 300, 334]) {
-    const a = new THREE.Vector3(...on(0.995, deg, GROUND + eaves(deg) - 1.5)), c = new THREE.Vector3(...on(0.13, deg, HEART_TOP - 2.2));
-    const run = c.clone().sub(a), frame = new THREE.Matrix4().lookAt(new THREE.Vector3(), run, new THREE.Vector3(0, 1, 0));
-    spokes.push(new THREE.BoxGeometry(0.34, 0.8, run.length()).applyMatrix4(frame).translate(...a.lerp(c, 0.5).toArray()));
-  }
-  spokes.push(new THREE.TorusGeometry(4.2, 0.28, 6, 28).rotateX(Math.PI / 2).translate(MAIN.x, HEART_TOP - 2.2, MAIN.z));
-  blockMesh(b, 'drum', mergeGeometries(spokes.map((g) => g.toNonIndexed())), false);
-
-  // What the garden sees of the airlock: a planted block on the top terrace, with the hatch's housing behind it.
-  const y = ARRIVAL, block = y + 4.5, front = CORRIDOR.south + 0.3, [h0, h1] = [x - w / 2 - 0.62, x + w / 2 + 0.62];
-  blockBox(b, 'lining', [h0, y, front], [THROAT.x0 - 0.3, block, front + 0.3]);
-  blockBox(b, 'lining', [h0, y, -82.1], [h0 + 0.28, block, front]);
-  blockBox(b, 'lining', [THROAT.x0 - 0.6, y, front + 0.3], [THROAT.x0 - 0.3, block, THROAT.z]);
-  blockBox(b, 'lining', [THROAT.x1 + 0.3, y, -79.95], [THROAT.x1 + 0.6, block, THROAT.z]);
-  blockBox(b, 'lining', [THROAT.x0 - 0.3, THROAT.roof + 0.3, THROAT.z - 0.3], [THROAT.x1 + 0.3, block, THROAT.z]);
-  blockBox(b, 'cover', [h0 + 0.28, block - 0.3, -81.4], [THROAT.x0 - 0.3, block - 0.02, front]);
-  blockBox(b, 'cover', [THROAT.x0 - 0.3, block - 0.3, -81.4], [THROAT.x1 + 0.3, block - 0.02, THROAT.z - 0.3]);
-  blockBox(b, 'lining', [h0, block - 0.3, -81.7], [h1, housing, -81.4]);
-  for (const side of [h0, h1 - 0.28]) blockBox(b, 'lining', [side, block - 0.3, -82.36], [side + 0.28, housing, -81.7]);
-  blockBox(b, 'lining', [h0, housing, -82.36], [h1, housing + 0.2, -81.4]);
 }
 
 /** A ramp filled in down to the ground. */
@@ -325,21 +258,6 @@ function planters(b: LevelBuilder) {
 }
 
 function light(b: LevelBuilder) {
-  // Grow panels stand in the vault's risers, brightest over the far side, so the room glows toward you from the door.
-  const panel = (tier: number, from: number, to: number, color: number, intensity: number) => {
-    const list: [V3, V3, V3, V3][] = [], r = TIERS[tier + 1] - 0.006;
-    for (let deg = from; deg < to; deg += 4.5) {
-      const next = Math.min(to, deg + 4.5), [ax, az] = drumAt(r, deg), [cx, cz] = drumAt(r, next);
-      const span = (d: number) => [tierHeight(tier, d) + 0.35, tierHeight(tier + 1, d) - 0.35];
-      const [a0, a1] = span(deg), [c0, c1] = span(next);
-      list.push([[ax, a0, az], [cx, c0, cz], [cx, c1, cz], [ax, a1, az]]);
-    }
-    b.glow(quads(list), color, intensity);
-  };
-  for (const [from, to] of [[12, 40], [44, 72], [76, 106], [110, 138], [142, 170]]) panel(0, from, to, PANEL, 1.25);
-  for (const [from, to] of [[10, 40], [44, 106], [110, 170]]) panel(1, from, to, PANEL, 1.6);
-  for (const [from, to] of [[0, 40], [140, 180]]) panel(2, from, to, ROSE, 1.5);
-
   const y = GROUND;
   b.lamp([110, y + 14, -63], SUN, 1150, 36);
   b.lamp([88, y + 14, -63], SUN, 950, 34);
@@ -359,7 +277,7 @@ function light(b: LevelBuilder) {
 
 function sounds(b: LevelBuilder) {
   const y = GROUND, { sounds } = b.data;
-  for (const [x, up, z] of [[111, 8, -76], [82, 9, -71], [70, 8, -50], [96, 7, -33], [126, 7, -42]]) sounds.push({ kind: 'fan', pos: [x, y + up, z] });
+  for (const fan of FANS) sounds.push({ kind: 'fan', pos: fanAt(fan) });
   for (const pos of [[104, y + 3, -70.5], [121.5, y + 0.2, -51.5]] as V3[]) sounds.push({ kind: 'drip', pos });
   for (const { from, to } of CASCADES) b.waterFlow({ kind: 'trickle', from, to, width: 0.07, tint: 0xd8e6c8 });
 }

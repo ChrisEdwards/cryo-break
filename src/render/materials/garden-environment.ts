@@ -2,17 +2,15 @@
 // of leaves, dark soil and water below. The station's own environment is a cold corridor, and it greyed the whole garden.
 import * as THREE from 'three';
 
-/** Panel directions from the middle of the garden at head height, and how big each looks (radians). Written by the room. */
+/** A lit panel as seen from the middle of the garden: which way, and how big it looks (radians). */
 export interface SkyPanel { dir: [number, number, number]; size: number }
-let sky: SkyPanel[] = [];
-export const setGardenSky = (panels: SkyPanel[]) => { sky = panels; };
 
 let env: THREE.Texture | null = null;
 /** The baked environment, or null where nothing draws (tests). */
 export const gardenEnvironment = () => env;
 
 /** Bake it once. `keep` protects its texture when a level is torn down. */
-export async function bakeGardenEnvironment(renderer?: THREE.WebGLRenderer, keep?: Set<THREE.Texture>) {
+export async function bakeGardenEnvironment(sky: SkyPanel[], renderer?: THREE.WebGLRenderer, keep?: Set<THREE.Texture>) {
   if (env || !renderer) return;
   const scene = new THREE.Scene(), bin: { dispose(): void }[] = [], v = new THREE.Vector3();
   const ball = new THREE.SphereGeometry(20, 96, 64), p = ball.getAttribute('position'), col = new Float32Array(p.count * 3), c = new THREE.Color();

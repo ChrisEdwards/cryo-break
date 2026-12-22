@@ -36,6 +36,38 @@ const FLAT = 3.5;
 export const HEART_PLAN: Outline = [...arc(1, -84, 264, 58), [HEART_CENTER[0] - FLAT, HEART_CENTER[1] - B], [HEART_CENTER[0] + FLAT, HEART_CENTER[1] - B]];
 export const HATCH_EDGE = HEART_PLAN.length - 2;
 
+// ---- The dome. High over the way in, low and close over the dock's side, and 24 m up at the main.
+export const eaves = (degrees: number) => {
+  const t = degrees * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
+  return 14 + (s < 0 ? -7.5 * s : -4.5 * s) + (c < 0 ? 2 * c : 0);
+};
+/** Its padded lining, by place in the drum. */
+export const domeY = (r: number, degrees: number) => { const edge = eaves(degrees); return GROUND + edge + (HEART_TOP - GROUND - edge) * (1 - r * r); };
+export const domeAt = (r: number, degrees: number, drop = 0): V3 => { const [x, z] = drumAt(r, degrees); return [x, domeY(r, degrees) - drop, z]; };
+export const heartRoof = (x: number, z: number) => { const { r, degrees } = inDrum(x, z); return domeY(Math.min(1, r), degrees); };
+/** Twelve frames climb the wall and cross the dome to a collar round the main. None stands behind the hatch. */
+export const RIBS = [254, 286, 315, 345, 375, 405, 435, 465, 495, 525, 555, 585] as const;
+export const COLLAR = { r: 4.4, y: HEART_TOP - 0.45 };
+/** Where the collar cuts across the drum's angles. */
+export const collarEdge = (degrees: number) => { const t = degrees * Math.PI / 180; return COLLAR.r / Math.hypot(A * Math.cos(t), B * Math.sin(t)); };
+/** Grow panels, hung from the dome in banks: brightest over the far side, so that the room glows toward you from the door. */
+export interface GrowPanel { at: V3; roof: V3; w: number; h: number; yaw: number; tilt: number; rose: number }
+export const GROW_PANELS: GrowPanel[] = ([
+  // angle, distance out, how many side by side, how rosy
+  [12, 0.66, 2, 0.2], [42, 0.68, 3, 0.1], [72, 0.7, 2, 0], [103, 0.7, 3, 0.15], [136, 0.68, 2, 0.6], [166, 0.66, 2, 1], [198, 0.64, 2, 0.35], [228, 0.6, 2, 0.1],
+  [306, 0.58, 2, 0.15], [342, 0.62, 2, 0.5], [26, 0.36, 1, 0.3], [86, 0.4, 2, 0], [150, 0.36, 1, 0.8], [212, 0.34, 1, 0.2], [326, 0.34, 1, 0.3],
+] as const).flatMap(([degrees, r, count, rose]) => Array.from({ length: count }, (_, i): GrowPanel => {
+  const [cx, cz] = drumAt(r, degrees), out = Math.atan2(cx - HEART_CENTER[0], cz - HEART_CENTER[1]), off = (i - (count - 1) / 2) * 3.5;
+  const x = cx + Math.cos(out) * off, z = cz - Math.sin(out) * off, y = heartRoof(x, z);
+  return { at: [x, y - 1.7 - 0.25 * ((i + degrees) % 3), z], roof: [x, y, z], w: 3.1, h: 1.7, yaw: out, tilt: 0.3, rose };
+}));
+
+/** The same panels, as the room's reflections see them. */
+export const GARDEN_SKY = GROW_PANELS.map(({ at: [x, y, z], w }) => {
+  const dir: V3 = [x - HEART_CENTER[0], y - GROUND - 2, z - HEART_CENTER[1]];
+  return { dir, size: w / Math.hypot(...dir) };
+});
+
 // ---- The way in: hatch, airlock, a low corridor east, then a short throat that opens onto the top terrace.
 export const CORRIDOR = { x0: GARDEN_PORTAL.x + GARDEN_PORTAL.w / 2, x1: 113.6, north: -79.4, south: -76.4, roof: ARRIVAL + 2.95 };
 export const THROAT = { x0: 109.6, x1: 113.6, z: -73.5, roof: ARRIVAL + 3.15 };
