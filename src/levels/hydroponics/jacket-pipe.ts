@@ -97,12 +97,12 @@ function glass(b: LevelBuilder) {
     p.add('stainless', rod(0.012, HALF * 2 + 0.1, 8).rotateZ(-Math.PI / 2).translate(-HALF - 0.05, y, z), {});
     for (const s of [-1, 1]) p.add('stainless', hexBolt(0.02).rotateY(s * Math.PI / 2).translate(s * (HALF + 0.035), y, z), {});
   }
-  // Behind the glass a white liner, and the lamp that makes the water worth looking at.
-  p.add('white', cyl(turn([[BORE - 0.012, HALF], [BORE - 0.012, -HALF]], 14, { from: Math.PI * 0.62, arc: Math.PI * 0.76, soft: true })), { shade: 0.55 });
-  p.lens(box(HALF * 1.7, 0.05, 0.016, 0.003).rotateX(0.7).translate(0, 0.235, -0.215), JADE, 3.4);
-  p.ice(cyl(turn([[BORE + 0.008, -HALF + 0.03], [BORE + 0.008, HALF - 0.03]], 40, { soft: true })), 0.1);
-  p.add('stainless', rod(0.011, BORE * 2 - 0.02, 8).translate(0, -BORE + 0.01, -0.02), {});
-  p.lamp(0, 0.35, 0.75, 0xb8f5dc, 5, 4.5);
+  // Behind the glass a lit panel, wall to wall: everything in the barrel is read against it. It also keeps the drum's
+  // foil, which bellies out as far as the pipe, from showing inside.
+  p.add('castDark', box(HALF * 2 - 0.08, 0.54, 0.03, 0.004).translate(0, 0, -0.222), {});
+  p.lens(box(HALF * 2 - 0.14, 0.5, 0.008, 0.002, { open: ['-z'] }).translate(0, 0, -0.202), 0x86e8c4, 0.95);
+  p.add('stainless', rod(0.012, BORE * 2 - 0.02, 8).translate(0, -BORE + 0.01, -0.17), {});
+  p.lamp(0, 0.95, 0.95, 0xb8f5dc, 3.4, 4.5);
   // A gauge on a riser, for anyone who has to say a number.
   p.add('stainless', rod(0.014, 0.3, 10).translate(HALF + 0.17, R - 0.02, 0.05), {}); p.add('castDark', turn([[0, 0], [0.04, 0], [0.044, 0.02], [0.03, 0.05], [0, 0.05]], 12).translate(HALF + 0.17, R - 0.01, 0.05), {});
   p.add('copper', turn([[0, 0], [0.024, 0], [0.024, 0.03], [0, 0.03]], 6).translate(HALF + 0.17, R + 0.13, 0.05), {});
@@ -121,17 +121,17 @@ function hanging(): THREE.BufferGeometry {
   for (let s = 0.5; s < LINE.length - 0.4; s += pick(0.035, 0.11, s)) {
     const joint = Math.abs(((s - 1.3 + 0.35) % 2.75) - 0.35), wet = 0.5 + 0.5 * Math.sin(s * 1.9) * Math.sin(s * 0.43 + 2);
     if (Math.abs(s - GLASS) < HALF + 0.1 || hash(s, 1) > 0.25 + wet * 0.6 + (joint < 0.3 ? 0.4 : 0)) continue;
-    const l = Math.min(0.215, 0.03 + (0.05 + wet * 0.17) * hash(s, 4)), [x, , z] = flank(s, FLANK + pick(-0.05, 0.05, s, 2));
-    parts.push(icicle(l, 0.006 + l * 0.045, hash(s, 5), 5).translate(x, 0.004, z));
+    const l = Math.min(0.225, 0.02 + (0.04 + wet * 0.2) * hash(s, 4) ** 1.6), [x, , z] = flank(s, FLANK + pick(-0.05, 0.05, s, 2));
+    parts.push(icicle(l, 0.0045 + l * 0.034, hash(s, 5), 6, 4).translate(x, 0.004, z));
   }
   const g = join(...parts), c = g.getAttribute('color').array as Uint8Array;
-  for (let i = 0; i < c.length; i += 4) c.set([222, 236, 242, 190], i);
+  for (let i = 0; i < c.length; i += 4) c.set([206, 228, 236, 132], i);
   return g;
 }
 
 /** Water behind the glass: a filled barrel whose every point above the surface is pressed down to it. */
 function waterMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x0d4d46, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.88, envMapIntensity: 1.2 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x07443c, roughness: 0.1, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 1 });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uFill: now.fill, uSlosh: now.slosh, uTravel: now.travel });
     const head = /* glsl */`uniform float uFill, uSlosh, uTravel; varying vec3 vPipe; varying float vTop;
@@ -145,8 +145,13 @@ function waterMaterial() {
       .replace('#include <emissivemap_fragment>', `
         vec2 run = vec2(vPipe.x * 3.0 - uTravel * 2.6, (vPipe.y + vPipe.z * 0.6) * 16.0);
         float streak = n2(run) * 0.6 + n2(run * vec2(2.3, 1.9) + 7.0) * 0.4, under = uFill - vPipe.y;
-        float air = smoothstep(0.52, 0.8, streak) * exp(-max(under, 0.0) * mix(4.0, 9.0, uSlosh)), fizz = step(0.965, h2(floor(vec2(vPipe.x * 60.0 - uTravel * 40.0, vPipe.y * 60.0)))) * 0.5;
-        totalEmissiveRadiance += vec3(0.03, 0.16, 0.13) * (0.35 + streak * 0.6) + vec3(0.4, 0.62, 0.56) * (air * 0.55 + fizz * exp(-max(under, 0.0) * 6.0) * 0.5);`);
+        float air = smoothstep(0.52, 0.8, streak) * exp(-max(under, 0.0) * mix(4.0, 9.0, uSlosh)), fizz;
+        vec2 cell = vec2(vPipe.x * 34.0 - uTravel * 24.0, (vPipe.y + vPipe.z) * 34.0); float lot = h2(floor(cell));
+        fizz = step(0.9, lot) * (1.0 - smoothstep(0.05, 0.12 + lot * 0.2, length(fract(cell) - 0.5))) * 0.5;
+        air = air * 0.75 + fizz * exp(-max(under, 0.0) * 5.0);
+        totalEmissiveRadiance += vec3(0.34, 0.56, 0.5) * air * 0.6 + vec3(0.0, 0.03, 0.025) * streak;
+        // Clear near the surface, bottle green at the invert.
+        diffuseColor.a = clamp(0.5 + max(under, 0.0) * 0.6 + (streak - 0.5) * 0.22 + air * 0.5 + vTop * 0.15, 0.0, 0.93);`);
   };
   m.customProgramCacheKey = () => 'drain-water';
   return m;
@@ -169,11 +174,15 @@ function moving(b: LevelBuilder) {
   const ice = new THREE.Mesh(hanging(), clearIceMaterial({ normalMap: null } as THREE.MeshStandardMaterial)); ice.position.y = CENTRE - R + HANG; ice.name = 'drain line ice';
 
   const at = upright(GLASS), water = new THREE.Mesh(turn([[0, -HALF + 0.045], [BORE - 0.012, -HALF + 0.045], ...Array.from({ length: 18 }, (_, i): V2 => [BORE - 0.012, -HALF + 0.05 + (2 * HALF - 0.1) * i / 17]), [0, HALF - 0.045]], 40, { soft: true }).rotateZ(-Math.PI / 2), waterMaterial());
-  const blades = new Part(); for (let i = 0; i < 6; i++) blades.add('stainless', box(0.012, 0.155, 0.22, 0.003).translate(0, 0.095, 0).rotateZ(i / 6 * Math.PI * 2), {}); blades.add('stainless', rod(0.026, 0.25, 12).rotateX(Math.PI / 2).translate(0, 0, -0.125), {});
-  const wheel = new THREE.Mesh(blades.bake(), steel); wheel.position.y = -0.05;
+  // Red and white blades: you can tell from the archive's door whether it turns.
+  const blades = new Part(); for (let i = 0; i < 6; i++) blades.add(i % 2 ? 'red' : 'white', box(0.014, 0.19, 0.22, 0.004).translate(0, 0.115, 0).rotateZ(i / 6 * Math.PI * 2), {}); blades.add('stainless', rod(0.034, 0.3, 14).rotateX(Math.PI / 2).translate(0, 0, -0.18), {});
+  const wheel = new THREE.Mesh(blades.bake(), steel); wheel.position.set(0, -0.05, 0.01);
   const hand = new Part(); hand.add('red', plate([[-0.004, -0.024], [0.004, -0.024], [0.0022, 0.074], [-0.0022, 0.074]], 0.002, { c: 0.0004 }), {}); hand.add('black', turn([[0, 0], [0.011, 0], [0.009, 0.006], [0, 0.007]], 12).rotateX(Math.PI / 2), {});
   const needle = new THREE.Mesh(hand.bake(), steel); needle.position.set(DIAL[0], DIAL[1], DIAL[2] + 0.012);
-  const cell = new THREE.Group(); cell.applyMatrix4(at); cell.add(water, wheel, needle);
+  const barrel = turn([[BORE + 0.008, -HALF + 0.03], [BORE + 0.008, HALF - 0.03]], 40, { soft: true }).rotateZ(-Math.PI / 2);
+  barrel.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(barrel.getAttribute('position').count * 4).map((_, i) => i % 4 === 3 ? 34 : 235), 4, true));
+  const pane = new THREE.Mesh(barrel, ice.material); pane.name = 'sight glass'; pane.renderOrder = 2; water.renderOrder = 1; water.name = 'drain water';
+  const cell = new THREE.Group(); cell.applyMatrix4(at); cell.add(water, wheel, needle, pane);
 
   // Drops off the belly once it sweats.
   const N = 34, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0055, 6, 5).scale(1, 2.1, 1), new THREE.MeshStandardMaterial({ color: 0xbfe6e0, roughness: 0.05, transparent: true, opacity: 0.75 }), N), m4 = new THREE.Matrix4();
@@ -198,6 +207,10 @@ function moving(b: LevelBuilder) {
 export function buildDrainLine(b: LevelBuilder) {
   plinth(b); saddles(b); glass(b); moving(b);
   const p = new Part();
-  for (const s of [4.6, 15.4, GLASS + 3.2, 38, 47]) if (s < LINE.length - 1) { const m = upright(s), z = new THREE.Vector3().setFromMatrixColumn(m, 2); wrapLabel(p, LINE.station(s), R + 0.004, { kind: 'flow', text: 'DRAIN MAIN', w: 1.15, h: 0.16, color: 0x14443f, back: true }, [z.x, 0.35, z.z]); }
+  // Midway between saddles, every third bay, and never over a coupling.
+  for (let s = 2.675; s < LINE.length - 1; s += 2.75) {
+    const past = s < GLASS ? (s - 2.7) % 5.5 : (s - GLASS - HALF - 3.1) % 5.5;
+    if (Math.abs(s - GLASS) < 1.6 || Math.min(Math.abs(past), 5.5 - Math.abs(past)) < 0.75 || Math.round((s - 2.675) / 2.75) % 3 !== 1) continue;
+     const m = upright(s), z = new THREE.Vector3().setFromMatrixColumn(m, 2); wrapLabel(p, LINE.station(s), R + 0.007, { kind: 'flow', text: 'DRAIN MAIN', w: 1.15, h: 0.16, color: 0x14443f, back: true }, [z.x, 0.35, z.z]); }
   p.place(b, [0, 0, 0]);
 }

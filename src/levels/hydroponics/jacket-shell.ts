@@ -6,8 +6,9 @@ import type { Outline } from '../shared/blockout';
 import {
   ARCHIVE_PORTAL, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, LANE_ROUTE, RING_FRAMES,
 } from './jacket-layout';
-import { AMBER, bulkhead, JADE, mount, panelLight } from './kit/fixtures';
+import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { ceiling } from './kit/ceiling';
+import { cabinet } from './kit/machines';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, rime } from './kit/ice';
 import { hash, pick, Part, type Paint } from './kit/paint';
@@ -60,6 +61,8 @@ const sWhere = (f: (x: ReturnType<typeof acrossAt>) => number) => { let best = 0
 // The section, from the hull's foot: straight up, a quarter turn over, then flat to the drum.
 const SPRING = 2.7, TURN = 1.4, RISE = HIGH - SPRING, BEND = Math.PI / 2 * Math.sqrt((TURN ** 2 + RISE ** 2) / 2), FLAT = 3.6;
 const FOIL = SPRING + BEND - 0.06, TOP = SPRING + BEND + FLAT;
+/** Between the two middle purlins. */
+const LAMP_T = FOIL + (TOP - FOIL) * 0.51;
 /** Hull wall and roof in one: s metres from the hall, t round the section. */
 export const SHELL: Surface = surface(LANE_LENGTH, TOP, (s, t) => {
   const { h, u, w } = acrossAt(s); let z = WALL_FACE, y = t;
@@ -100,6 +103,14 @@ function hullSide(b: LevelBuilder) {
     for (const t of [1.24, 1.58]) p.add('aluminium', strip(SHELL, a, c, t, 0.03, 0.09), { slide: true, frost: 0.24 });
     p.add('steelDark', strip(SHELL, a, c, 1.41, 0.15, 0.02), { slide: true, shade: 0.7 });
     along(p, 'jacketGrey', a, c, 1.46, 0.1, 0.05, 12); along(p, 'copper', a, c, 1.33, 0.07, 0.019, 8);
+  }
+  // Two junction boxes, fed from the tray: somebody has to be able to turn this off.
+  for (const [bay, w, h] of [[4, 0.62, 0.78], [RIBS.length - 6, 0.5, 0.66]] as const) {
+    const s = (RIBS[bay - 1]! + RIBS[bay]!) / 2, m = onSurface(SHELL, s, 1.68, 0.1), q = new Part().merge(cabinet(w, h, 0.2, { paint: 'sageLight', frost: 0.22, seed: bay }), 0, -0.02, 0);
+    q.add('galv', box(w + 0.16, 0.04, 0.1, 0.004).translate(0, 0.02, 0.0), {}).add('galv', box(w + 0.16, 0.04, 0.1, 0.004).translate(0, h - 0.1, 0.0), {});
+    for (const x of [-0.16, 0, 0.13]) q.add('galv', tube([[x, h - 0.04, 0.09], [x, 3.62 - 1.68, 0.09], [x, 3.7 - 1.68, 0.16]], 0.013, 8), { frost: 0.15 });
+    rime(q, [-w / 2, h - 0.02, 0.1], [w / 2, h - 0.02, 0.1], { r: 0.03, seed: bay, cover: 0.9 });
+    p.mergeAt(q, m);
   }
   // Ribs over everything: a flanged beam bent to the section, foot to drum.
   for (const s of RIBS) {
@@ -175,15 +186,20 @@ function lights(b: LevelBuilder) {
   // Jade in the roof, nearer the drum than the hull, so each one slides a long way down the foil.
   bays.forEach(([s0, s1], i) => {
     if (i % 3 !== 1) return;
-    const at = onSurface(SHELL, (s0 + s1) / 2, TOP - 1.45, 0.05), q = panelLight(1.35, 0.6, { strength: 1.5, color: 0xc2f2da, frost: 0.25 });
+    const at = onSurface(SHELL, (s0 + s1) / 2, LAMP_T, 0.06), q = panelLight(1.35, 0.6, { strength: 1.5, color: 0xc2f2da, frost: 0.25 });
     for (const e of [-1, 1]) fringe(q, [e * 0.72, -0.33, 0.05], [e * 0.72, 0.33, 0.05], { max: 0.01, cover: 0.1 });
     p.mergeAt(q, at);
-    const c = SHELL.at((s0 + s1) / 2, TOP - 1.45, 0.06); fringe(p, SHELL.at((s0 + s1) / 2 - 0.7, TOP - 1.1, 0.08), SHELL.at((s0 + s1) / 2 + 0.7, TOP - 1.1, 0.08), { max: 0.22, seed: i, cover: 0.7 });
+    const c = SHELL.at((s0 + s1) / 2, LAMP_T, 0.07); fringe(p, SHELL.at((s0 + s1) / 2 - 0.7, LAMP_T + 0.34, 0.08), SHELL.at((s0 + s1) / 2 + 0.7, LAMP_T + 0.34, 0.08), { max: 0.22, seed: i, cover: 0.7 });
     b.lamp([c[0], c[1] - 1.0, c[2]], 0xcdeadd, 21, 11);
   });
+  // One rose tube over a deep frame, deep in the bend: the far end always has a colour of its own.
+  for (const s of [DEEP[1]! - 0.5]) {
+    p.mergeAt(panelLight(1.5, 0.07, { strength: 1.8, color: ROSE, frost: 0.2 }), onSurface(SHELL, s, FOIL + 0.5, 0.1).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)));
+    const c = SHELL.at(s, FOIL + 0.5, 0.5); b.lamp(c, ROSE, 7, 6);
+  }
   // Amber at the knee, on the hull: the way round.
   [DEEP[0]! + 1.3, DEEP[1]! + 1.25, OPEN[1] + 2.0, DEEP[2]! + 1.3, DEEP[3]! + 1.25].forEach((s, i) =>
-    p.mergeAt(bulkhead({ strength: 2.2, wash: [0.8, 0.2], ...(i % 2 === 0 ? { lamp: [7, 5.5] as [number, number] } : {}) }, 0.1), onSurface(SHELL, s, 0.74, 0.062)));
+    p.mergeAt(bulkhead({ strength: 2.2, wash: [0.5, 0.2], ...(i % 2 === 0 ? { lamp: [6, 7] as [number, number] } : {}) }, 0.1), onSurface(SHELL, s, 0.74, 0.062)));
   p.place(b, [0, 0, 0]);
 }
 
@@ -212,8 +228,8 @@ function ends(b: LevelBuilder) {
   // The gantry: a plain steel box between two rooms, ribbed and cold.
   for (const run of runs(GANTRY)) if (GANTRY_WALLS.includes(run.edge)) wallRun(b, run, { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', kinds: ['pressed', 'plain'], lowerKinds: ['plain'], pitch: 1.9, frost: 0.2, band: [1.12, 1.4] }, { floor: FLOOR, roof: GANTRY_ROOF, seed: 70, services: 'pipes' });
   ceiling(b, { outline: GANTRY, y: GANTRY_ROOF, beams: 'x', seed: 12, style: { beam: 'aluminiumDark', panel: 'sageGrey', frost: 0.2, coffers: ['panel', 'ribbed', 'panel', 'quilt'], pitch: 1.5, bay: 1.6 } });
-  panelLight(1.1, 0.5, { strength: 1.4, color: 0xb4f0d2 }).place(b, mount([70.7, GANTRY_ROOF - 0.34, -85.6], [0, -1, 0], [0.5, 0, 1]));
-  b.lamp([70.7, GANTRY_ROOF - 1.1, -85.6], JADE, 17, 9);
+  panelLight(1.1, 0.5, { strength: 1.4, color: 0xb4f0d2 }).place(b, mount([69.9, GANTRY_ROOF - 0.34, -87], [0, -1, 0], [0.5, 0, 1]));
+  b.lamp([69.7, GANTRY_ROOF - 1.0, -87.6], JADE, 24, 10);
 }
 
 function floors(b: LevelBuilder) {
