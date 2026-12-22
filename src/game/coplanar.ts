@@ -106,27 +106,42 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
     for (let k = 0; k < 3; k++) { _a.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + k) : t * 3 + k); r.push(new THREE.Vector2(_a.dot(u), _a.dot(v))); }
     return r;
   };
+  // Neighbouring buckets chain: a floor, the trim 2 mm over it and the plate 2 mm over that share one key run. Cut each
+  // run where the real offsets part by more than the tolerance; inside a cut, every pair is judged by its own distance.
+  // (Measuring against the run's first triangle instead dropped whole floors: the Pump Hall sill flickered for weeks.)
+  const planes: { gk: number; tris: number[] }[] = [];
   for (const [gk, tris] of groups) {
+    const order = Array.from({ length: tris.length / 2 }, (_, k) => k * 2).sort((a, b) => ds[tris[a]!]![tris[a + 1]!]! - ds[tris[b]!]![tris[b + 1]!]!);
+    let run: number[] = [], last = NaN;
+    for (const k of order) {
+      const at = ds[tris[k]!]![tris[k + 1]!]!;
+      if (at - last > tol) { planes.push({ gk, tris: run }); run = []; }
+      run.push(tris[k]!, tris[k + 1]!); last = at;
+    }
+    planes.push({ gk, tris: run });
+  }
+  for (const { gk, tris } of planes) {
     const p0 = tris[0]!, t0 = tris[1]!, byPiece = new Map<number, number[]>();
-    const n = triNormal(pieces[p0]!.g, t0), d = ds[p0]![t0]!;
+    const n = triNormal(pieces[p0]!.g, t0), d = ds[p0]![t0]!, reach = ds[tris[tris.length - 2]!]![tris[tris.length - 1]!]! - d + tol;
+    if (tris.length < 4 || tris.every((v, k) => k % 2 || pieces[v]!.mat === pieces[p0]!.mat)) continue;
     const u = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0).cross(n).normalize() : new THREE.Vector3(1, 0, 0).cross(n).normalize(), v = n.clone().cross(u);
     // what lies under this underside, on a 1 m grid in the plane's own coordinates
     const under = new Map<string, { p: THREE.Vector2[]; size: number }[]>(), ol = opp.get(gk);
     if (ol) for (let k = 0; k < ol.length; k += 2) {
-      if (Math.abs(ds[ol[k]!]![ol[k + 1]!]! + d) > tol) continue;
+      const below = -ds[ol[k]!]![ol[k + 1]!]!;
+      if (below < d - tol || below > d + reach) continue;
       const p = tri2(ol[k]!, ol[k + 1]!, u, v), e = { p, size: size(pieces[ol[k]!]!.g) };
       for (let gx = Math.floor(Math.min(p[0]!.x, p[1]!.x, p[2]!.x)); gx <= Math.floor(Math.max(p[0]!.x, p[1]!.x, p[2]!.x)); gx++)
         for (let gy = Math.floor(Math.min(p[0]!.y, p[1]!.y, p[2]!.y)); gy <= Math.floor(Math.max(p[0]!.y, p[1]!.y, p[2]!.y)); gy++) { const key = gx + ',' + gy; const l = under.get(key); if (l) l.push(e); else under.set(key, [e]); }
     }
     // a thing rests on something bigger than itself (a crate on the floor), never on a trim strip under a wall
     const resting = (x: number, y: number, s: number) => (under.get(Math.floor(x) + ',' + Math.floor(y)) ?? []).some((e) => e.size >= s && inTri(x, y, e.p));
-    const T: { pi: number; t: number; p: THREE.Vector2[]; x0: number; y0: number; x1: number; y1: number }[] = [];
+    const T: { pi: number; t: number; d: number; p: THREE.Vector2[]; x0: number; y0: number; x1: number; y1: number }[] = [];
     for (let k = 0; k < tris.length; k += 2) {
       const pi = tris[k]!, t = tris[k + 1]!;
-      if (Math.abs(ds[pi]![t]! - d) > tol) continue;
       const p = tri2(pi, t, u, v);
       const bl = byPiece.get(pi); if (bl) bl.push(t); else byPiece.set(pi, [t]);
-      T.push({ pi, t, p, x0: Math.min(p[0]!.x, p[1]!.x, p[2]!.x), y0: Math.min(p[0]!.y, p[1]!.y, p[2]!.y), x1: Math.max(p[0]!.x, p[1]!.x, p[2]!.x), y1: Math.max(p[0]!.y, p[1]!.y, p[2]!.y) });
+      T.push({ pi, t, d: ds[pi]![t]!, p, x0: Math.min(p[0]!.x, p[1]!.x, p[2]!.x), y0: Math.min(p[0]!.y, p[1]!.y, p[2]!.y), x1: Math.max(p[0]!.x, p[1]!.x, p[2]!.x), y1: Math.max(p[0]!.y, p[1]!.y, p[2]!.y) });
     }
     // broad phase: sweep along x
     T.sort((a, b) => a.x0 - b.x0);
@@ -135,7 +150,7 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
       const A = T[a]!;
       for (let b = a + 1; b < T.length && T[b]!.x0 < A.x1; b++) {
         const B = T[b]!;
-        if (A.pi === B.pi || pieces[A.pi]!.mat === pieces[B.pi]!.mat || B.y0 >= A.y1 || A.y0 >= B.y1) continue;
+        if (A.pi === B.pi || pieces[A.pi]!.mat === pieces[B.pi]!.mat || B.y0 >= A.y1 || A.y0 >= B.y1 || Math.abs(A.d - B.d) > tol) continue;
         const poly = clip(A.p, B.p), area = polyArea(poly);
         if (area < 1e-7) continue;
         if (gap(pieces[A.pi]!.g, A.t, polyArea(A.p), pieces[B.pi]!.g, B.t, polyArea(B.p)) > tol * 1.25) continue;
@@ -143,8 +158,8 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
         const cx = poly.reduce((s, q) => s + q.x, 0) / poly.length, cy = poly.reduce((s, q) => s + q.y, 0) / poly.length;
         if (under.size && resting(cx, cy, Math.max(size(pieces[A.pi]!.g), size(pieces[B.pi]!.g)))) continue; // this patch lies on something facing up: a contact, unseen
         const f = pair.get(k2);
-        if (f) { if (area > f.area) f.at = u.clone().multiplyScalar(cx).addScaledVector(v, cy).addScaledVector(n, d); f.area += area; }
-        else pair.set(k2, { i, j, n: n.clone(), d, area, at: u.clone().multiplyScalar(cx).addScaledVector(v, cy).addScaledVector(n, d), tris: byPiece, contact: false });
+        if (f) { if (area > f.area) f.at = u.clone().multiplyScalar(cx).addScaledVector(v, cy).addScaledVector(n, A.d); f.area += area; }
+        else pair.set(k2, { i, j, n: n.clone(), d: A.d, area, at: u.clone().multiplyScalar(cx).addScaledVector(v, cy).addScaledVector(n, A.d), tris: byPiece, contact: false });
       }
     }
     for (const f of pair.values()) if (f.area >= minArea) out.push(f);
@@ -212,8 +227,8 @@ function size(g: THREE.BufferGeometry) { if (!g.boundingBox) g.computeBoundingBo
  */
 export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
   const moved = new Set<number>();
-  for (let pass = 0; pass < 2; pass++) {
-    // the second pass looks only where the first moved something (a piece stepped into another's plane)
+  for (let pass = 0; pass < 4; pass++) {
+    // later passes look only where an earlier one moved something (a piece stepped into another's plane)
     const list = coplanarOverlaps(pieces, pass ? { only: new Set(moved) } : {});
     if (!list.length) break;
     // group the overlaps by plane (they share one tris map per plane)
@@ -230,14 +245,16 @@ export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
       const rank = (id: number) => { const P = pieces[id]!; if (!P.structural) return 1; return P.inner && P.inner.dot(n) > 0.98 ? 0 : 2; };
       const ids = [...nb.keys()].sort((a, b) => rank(a) - rank(b) || size(pieces[b]!.g) - size(pieces[a]!.g) || (pieces[a]!.mat < pieces[b]!.mat ? -1 : 1));
       const layer = new Map<number, number>();
+      // a run of planes can hold two faces of one piece: only the triangles that overlapped are its face here
+      const own = (id: number) => (tris.get(id) ?? []).filter((t) => { const g = pieces[id]!.g, at = _a.fromBufferAttribute(g.getAttribute('position'), g.index ? g.index.getX(t * 3) : t * 3).dot(n); return fs.some((f) => (f.i === id || f.j === id) && Math.abs(f.d - at) < 0.0025); });
       for (const id of ids) {
         const below = [...nb.get(id)!].filter((o) => layer.has(o)).map((o) => layer.get(o)!), r = rank(id);
         const L = !below.length ? 0 : r === 1 ? Math.max(0, ...below) + 1 : Math.min(0, ...below) - 1;
         layer.set(id, L);
         if (!L) continue;
         const v = n.clone().multiplyScalar(L * eps);
-        if (r === 1) { const w = whole.get(id) ?? []; w.push({ v, score: area.get(id)! * (n.y < -0.7 ? 0.1 : 1), tris: tris.get(id) ?? [] }); whole.set(id, w); }
-        else faces.push({ pi: id, tris: tris.get(id) ?? [], v });
+        if (r === 1) { const w = whole.get(id) ?? []; w.push({ v, score: area.get(id)! * (n.y < -0.7 ? 0.1 : 1), tris: own(id) }); whole.set(id, w); }
+        else faces.push({ pi: id, tris: own(id), v });
       }
     }
     // details: one move each, the strongest request per axis

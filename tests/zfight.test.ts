@@ -1,5 +1,6 @@
 // No two surfaces in one plane: a regression gate for z-fighting (the doorway, jamb and window-sill shimmer). Every
-// level is built (LevelBuilder.build resolves coplanar overlaps, game/coplanar.ts), then scanned again; what is still
+// level is built (LevelBuilder.build resolves coplanar overlaps, game/coplanar.ts), then scanned again with its doors
+// (shut and open) and its live meshes in place, which nothing resolves; what is still
 // shared, and could be seen by a camera standing in the level, must stay under a few hand-widths in all.
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
@@ -8,6 +9,7 @@ import { LevelBuilder } from '../src/game/level';
 import { LEVELS } from '../src/levels';
 import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/coplanar';
 import { ladderGeometry } from '../src/render/ladder';
+import { doorLeaf, doorPlace } from '../src/render/door-leaf';
 import { visibleZFights, type ZFight } from '../src/dev/zfight-visible';
 
 describe('coplanar resolution (unit)', () => {
@@ -48,6 +50,15 @@ describe('coplanar resolution (unit)', () => {
       expect(coplanarOverlaps(pieces).filter((o) => pieces[o.i]!.mat === 'rubber' || pieces[o.j]!.mat === 'rubber'), `yaw ${yaw}`).toHaveLength(0);
     }
   });
+  it('finds a pair however many other planes lie a hair above and below it', () => {
+    // A floor with trims stepped 1.5 mm apart beneath it: the run of planes that hid the Pump Hall's flickering sill.
+    const steps: Piece[] = [1, 2, 3, 4, 5].map((k) => ({ mat: k % 2 ? 'steel' : 'rubber', g: box(k * 3, 1, 0, k * 3 + 1, 2 - k * 0.0015, 1) }));
+    const floor: Piece = { mat: 'concrete', g: box(-5, 1.5, -5, 0, 2, 0) }, sill: Piece = { mat: 'steel', g: box(-1, 1.9, -1, 1, 2, 1) };
+    const pieces = [...steps.reverse(), floor, sill], pair = (list: Piece[]) => coplanarOverlaps(list).filter((o) => list[o.i] === floor && list[o.j] === sill && o.n.y > 0.9);
+    expect(pair(pieces)).toHaveLength(1);
+    resolveCoplanar(pieces);
+    expect(pair(pieces)).toHaveLength(0);
+  });
   it('leaves the underside of a crate standing on a floor alone', () => {
     const floor: Piece = { mat: 'concrete', g: box(-5, -0.5, -5, 5, 0, 5) };
     const crate: Piece = { mat: 'hullDark', g: box(-0.5, 0, -0.5, 0.5, 1, 0.5) }, foot: Piece = { mat: 'steel', g: box(-0.6, 0, -0.6, -0.4, 0.05, -0.4) };
@@ -56,6 +67,7 @@ describe('coplanar resolution (unit)', () => {
   });
 });
 
+const still = new THREE.MeshBasicMaterial();
 for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
   let visible: ZFight[] = [], moved = 0;
   beforeAll(async () => {
@@ -64,7 +76,19 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighti
     b.build(new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>); physics.world.step();
     moved = b.coplanar.moved;
     const pieces: Piece[] = []; for (const [mat, list] of b.geometry()) for (const g of list) pieces.push({ mat: g.userData.skin ?? mat, g });
-    const left = coplanarOverlaps(pieces).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }));
+    // What the merged geometry never holds: ice, water and machines with their own meshes, and every door leaf, shut and open.
+    const own = (root: THREE.Object3D, name: string) => {
+      root.updateWorldMatrix(true, true);
+      root.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) pieces.push({ mat: `${name} (${(o.material as THREE.Material).uuid ?? 'mixed'})`, g: o.geometry.clone().applyMatrix4(o.matrixWorld) }); });
+    };
+    for (const { object } of b.data.live) own(object, 'live');
+    const mats = new Proxy({}, { get: () => still }) as Record<string, THREE.Material>;
+    for (const door of b.data.doors) for (const open of [0, 1]) {
+      const frame = new THREE.Group(); frame.add(doorLeaf(mats, door)); doorPlace(door, open, frame.position);
+      own(frame, `door ${door.id} ${open ? 'open' : 'shut'}`);
+    }
+    const doors = (o: { i: number; j: number }) => pieces[o.i]!.mat.startsWith('door') && pieces[o.j]!.mat.startsWith('door');
+    const left = coplanarOverlaps(pieces).filter((o) => !doors(o)).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }));
     visible = visibleZFights(physics, left).sort((x, y) => y.area - x.area);
   }, 120000);
   it('the build separated its coplanar surfaces', () => expect(moved).toBeGreaterThan(0));

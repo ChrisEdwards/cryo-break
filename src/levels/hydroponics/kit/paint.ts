@@ -55,7 +55,8 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
     const [du, dv] = coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
   }
-  g.userData.skin = `${RING}:${paint}`;
+  // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
+  g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
   b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
 }
 

@@ -144,8 +144,9 @@ export function buildGardenApproach(b: LevelBuilder) {
     if (!(piece instanceof THREE.Mesh)) continue;
     if (piece.name !== HATCH_LEAF) { b.geo(AIRLOCK, piece.geometry, { nativeUV: true }); continue; }
     const pos: V3 = [DOOR_X, TENDING_DECK + 2.11, DOOR_Z - 0.36];
+    // Six millimetres back from the frame's own plates, which share its face.
     b.data.doors.push({ id: GARDEN_DOOR, pos, size: [4.25, 3.62, 0.32], axis: 'x', openOn: GARDEN_OPEN,
-      leaf: { mat: AIRLOCK, geometry: piece.geometry.translate(-pos[0], -pos[1], -pos[2]) },
+      leaf: { mat: AIRLOCK, geometry: piece.geometry.translate(-pos[0], -pos[1], -pos[2] + 0.006) },
       hatch: { recess: 1.72, lift: 3.8, seconds: 1.9 } });
   }
   stub.dispose();

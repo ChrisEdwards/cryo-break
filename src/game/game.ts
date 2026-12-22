@@ -1,6 +1,7 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
-import { buildSpark, buildDoorLeaf, buildCanister, buildLampHousing } from '../render/props';
+import { doorLeaf, doorPlace } from '../render/door-leaf';
+import { buildSpark, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
@@ -332,10 +333,8 @@ export class Game {
     const s = v3(def.size), base = v3(def.pos);
     const mesh = new THREE.Group();
     const w = def.axis === 'x' ? s.x : s.z, t = def.axis === 'x' ? s.z : s.x;
-    const leaf = def.leaf ? new THREE.Mesh(def.leaf.geometry, this.mats[def.leaf.mat])
-      : buildDoorLeaf(this.mats, w, s.y, t, def.window ?? false);
+    const leaf = doorLeaf(this.mats, def);
     mesh.add(leaf);
-    if (def.axis === 'z') leaf.rotation.y = Math.PI / 2;
     // keycard doors are PAINTED in their key's colour (Doom-style: readable from across a room). No lettering on the
     // door itself: walk up to it and the HUD tells you which card it wants.
     if (def.card) {
@@ -1128,11 +1127,7 @@ export class Game {
       d.denied = Math.max(0, d.denied - dt);
       const red = !allowed || (d.def.openOn !== undefined && !requested), blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
       d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
-      const { hatch } = d.def, at = d.mesh.position.copy(d.base);
-      if (hatch) {
-        at[d.def.axis === 'x' ? 'z' : 'x'] += hatch.recess * THREE.MathUtils.smoothstep(d.open, 0, 0.42);
-        at.y += hatch.lift * THREE.MathUtils.smoothstep(d.open, 0.42, 1);
-      } else at.y += d.open * 3.45;
+      const at = doorPlace(d.def, d.open, d.mesh.position);
       d.body.setNextKinematicTranslation(at);
       // keep-out is live only while the door is (nearly) shut, and never switches on around a robot already inside it
       const wantBlock = d.open < 0.6;
