@@ -40,6 +40,11 @@ What went wrong while making it, so you needn't repeat it:
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
 - **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
 - **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.
+- **A brushed bar under a warm lamp is a broom handle.** Rails, struts and thin tube take a steel paint without grain (`railSteel`), and an amber key light stays pale (`0xffb673`, not `0xffa247`).
+- **A lamp 90 cm off a wall burns a white disc over its own lens.** Stand the pooled lamp 1.5 m or more off, and make the lens brighter than the wall behind it. Then you see the fitting.
+- **Shadows cost more than the view.** Each pooled point lamp draws every caster up to six times. In a room whose lamps stand inside its shell, `place` the shell with `{ shadow: false }`; let one plain shape cast for a cluster of small ones. The tank went from 3.8 M shadow triangles to 1.9 M with no visible change. Keep the wall that stops a neighbour's light.
+- **Flat washes on a curved wall show hard edges.** Use `pool`.
+- **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
 ## Rules

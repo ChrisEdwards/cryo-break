@@ -5,7 +5,7 @@ description: Place, tune or extend ice, frost, icicles, ponds, puddles and wet s
 
 # Ice and water
 
-What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked examples: `pump-ice.ts`, `coil-vault.ts` (racks), `heart.ts` (`pondWater`), `riser.ts` and `riser-script.ts` (wet tank), all in `src/levels/hydroponics/`.
+What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked examples: `pump-ice.ts`, `coil-vault.ts` (racks), `heart.ts` (`pondWater`), `tank-shell.ts`, `riser-bore.ts` and `riser-script.ts` (wet tank and pipe), all in `src/levels/hydroponics/`.
 
 ## Pick by what the eye should read
 
@@ -33,7 +33,11 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **A black frame** is one NaN or overflowing pixel spread by bloom. Causes so far: zero normals from `ExtrudeGeometry` bevel slivers (`whole()` in `crop-raft.ts` drops them), and highlights past half-float range (`capGloss`). Put both guards in any glossy shader.
 - **Smears at the screen edge:** refraction reads outside the picture. Nudge with `snapNudge`.
 - **Coloured patches in reflections:** a lost ray must fall back to the blurred picture, not the environment map. At `low` there is no copy: dim `indirectSpecular` or the water turns sky-coloured.
-- **Facets on round walls:** patterns and normals follow each flat face. Pass `round`.
+- **Facets on round walls:** patterns and normals follow each flat face. Pass `round`. With `r: 0` patterns still wrap the axis but shapes keep their own shading: use it for a round room full of fittings, or every rail is lit as if it were the wall.
+- **Lamps on a wet floor look like dots.** A film stretches each into a long broken smear. Real specular can't: most lamps are lenses with no light. Use `wetStreaks`.
+- **Threads of water that loop look like worms or cracks.** Give each its own lane and let it wander only inside it, gently, as a function of distance.
+- **Lime runs drawn from one smooth noise come out as wide tongues.** Mix a coarse and a fine noise, and let each run fade along its length.
+- **Wet walls look like cloth from across the room** until broad dark streaks run floor to roof. `ringWet` adds them wherever it has lime `lines`.
 - **Glow that isn't there in shots:** photos load late. In a script, `p.render()`, wait 700 ms, render again, then shoot.
 - **Tests build levels without a DOM.** Make or load textures inside `onBeforeCompile`, never at module or build time.
 - **A big instanced fringe is costly:** short icicles use a 4-sided shape. Going from one shape to two took the Coil Vault from 1.17 M to 0.52 M triangles.

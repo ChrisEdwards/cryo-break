@@ -505,6 +505,11 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - **The last climb (+32 to +44).** 12 m up the inside of the main, from the tank's top hatch to the Foundry's quench channel. A small light at the top. It waits for SPARK's last line. Then a fade and the report.
 - SPARK lights the way.
 
+**What was built** (`main-pipe.ts`, `riser-decks.ts`, `riser-bore.ts`)
+- **Outside:** rolled teal plate with weld beads, five bolted joints, conduits, a sight glass, inspection marks, chips through to primer and cold sweat, drawn for a face 40 cm away. The decks are bar grating you see the garden through.
+- **Inside:** the same pipe lined, with lime lines, rivulets, instrument lines and machined joint rings. Cold lamps on the first climb; small warm ones and the Foundry's glow at the top on the last.
+- **Cost, whole view:** at most 1.18 M triangles and 153 draws with the garden behind the hatch; 81 draws and 465,000 on the last climb.
+
 ## 12 Water tank
 
 **Feel:** a steel drum that was full of water a few minutes ago. Dripping, echoing, shining wet, and nothing in it is comfortable after the garden. Picture WT1.
@@ -538,4 +543,10 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - [ ] Can an Eel corner you on a shelf or the gangway? The real Eel uses the crawlers' routes, which reach every shelf, the gangway and the landing, and it spits at anyone it can't climb to. Nobody has tried to hide from it there yet.
 - [x] How long does a player who runs straight for the hatch have to wait? About 23 s, working the crank while the plan plays. See [the handoff](blockout.md#unit-7).
 
-**Built in blockout:** measurements and shortcuts are in [the handoff](blockout.md#unit-7).
+**What was built** (`tank-shell.ts`, `tank-core.ts`, `tank-ways.ts`)
+- **The hero** is the filter column: eight bands of wedge-wire screen between steel hoops, lit from inside. The slots are a shader (`wedge-screen.ts`).
+- **Around it:** lined plate with lime at four heights and tees every 15°, quilted foil lagging between ribs, bar-grating shelves, slosh baffles with real holes, a ribbed oxide-red shutter, and a dogged round hatch under the amber lamp.
+- **The floor** carries long broken smears of every lamp, and threads of water running to the drain (`wet-streaks.ts`).
+- **Cost, whole view:** 170 draws and 548,000 triangles standing at the door. The fight peaks at 202 draws and 616,000, with 619 draws and 1.85 M triangles of shadows on top.
+
+Shortcuts and the fight's measurements are in [the handoff](blockout.md#unit-7).
