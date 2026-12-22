@@ -175,7 +175,7 @@ export const crate = (p: Part, x: number, y: number, z: number, w: number, h: nu
     p.add(paint, box(w + 0.016, 0.02, 0.022, 0.005).translate(x, y + h - 0.006, z + s * (d / 2 - 0.004)), {}).add(paint, box(0.022, 0.02, d, 0.005).translate(x + s * (w / 2 - 0.002), y + h - 0.006, z), {});
   }
   // Slots along the front.
-  for (let i = 0; i < 6; i++) for (const r of [0.3, 0.55]) p.add('black', box(w / 9, h * 0.13, 0.002, 0.0006).translate(x + ((i + 0.5) / 6 - 0.5) * w * 0.86, y + h * r, z + d / 2 + 0.0004), {});
+  for (let i = 0; i < 6; i++) for (const r of [0.3, 0.55]) p.add('black', box(w / 9, h * 0.13, 0.002, 0.0006, { open: ['-z'] }).translate(x + ((i + 0.5) / 6 - 0.5) * w * 0.86, y + h * r, z + d / 2 + 0.0035), {});
 };
 function underTheBench(p: Part) {
   const y = 0.208;
