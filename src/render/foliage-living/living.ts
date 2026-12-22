@@ -149,10 +149,11 @@ function material(uniforms: Uniforms) {
         float tile = floor(vLeafUv.z + 0.5), isBloom = isLeaf * max(step(${PETALS[0]}.5, tile + 1.0) * step(tile, ${PETALS[1]}.5), step(abs(tile - ${layerIndex('ear')}.0), 0.5));
         openSky = mix(openSky, max(openSky, 0.55), isBloom);
         diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
-        if (isBloom > 0.5) diffuseColor.rgb *= mix(0.9, 1.5, smoothstep(6.0, 28.0, length(vViewPosition)));
+        // A garden's warm tint is for its leaves: on a petal it turns yellow to rust.
+        if (isBloom > 0.5) diffuseColor.rgb *= vec3(0.86, 1.22, 1.1) * mix(1.1, 1.8, smoothstep(6.0, 28.0, length(vViewPosition)));
         else if (isLeaf > 0.5) {
           // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
-          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62));
+          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.9));
           // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
           float young = vLeafOwn * vLeafOwn;
           diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
