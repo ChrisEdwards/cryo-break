@@ -152,15 +152,16 @@ function buildRack({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, det
   add(new THREE.Mesh(mergeGeometries(tubes)!, tubeMaterial()), false).name = 'Coil tubes';
 
   // Hot-gas headers: bare copper up two corners, with a return bend at every coil row. The only warm colour on the rack.
-  const copper: THREE.BufferGeometry[] = [];
+  // Each comes out of the lowest row, climbs past the rack's head and goes over the top to the drum in the middle.
+  const copper: THREE.BufferGeometry[] = [], drum = new THREE.Vector3(plan.reduce((t, p) => t + p[0] / plan.length, 0), top + 0.78, plan.reduce((t, p) => t + p[1] / plan.length, 0));
   plan.forEach(([x, z], i) => {
     if (i % 2) return;
     const [u, w] = plan[(i + 1) % plan.length], span = Math.hypot(u - x, w - z), tx = (u - x) / span, tz = (w - z) / span, sx = area > 0 ? tz : -tz, sz = area > 0 ? -tx : tx;
-    const at = (along: number, outBy: number, y: number) => new THREE.Vector3(x + tx * along + sx * outBy, y, z + tz * along + sz * outBy);
-    copper.push(new THREE.CylinderGeometry(0.075, 0.075, high - 0.7, far ? 6 : 10).translate(...at(0.3, 0.4, bottom + high / 2 + 0.1).toArray()));
-    for (let y = bottom + row * 0.62; y < top - row; y += row) {
-      copper.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(0.3, 0.4, y), at(0.52, 0.42, y), at(0.66, 0.36, y + 0.05), at(0.7, 0.05, y + 0.06)]), far ? 4 : 10, 0.042, far ? 4 : 7));
-      if (!far) copper.push(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10).translate(...at(0.3, 0.4, y).toArray()));
+    const at = (along: number, outBy: number, y: number) => new THREE.Vector3(x + tx * along + sx * outBy, y, z + tz * along + sz * outBy), first = bottom + row * 0.62;
+    copper.push(...bentPipe([at(0.72, -0.1, first), at(0.3, 0.4, first), at(0.3, 0.4, drum.y), drum], 0.075, 0.24, far));
+    for (let y = first; y < top - row; y += row) {
+      if (y > first) copper.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(0.3, 0.4, y), at(0.52, 0.42, y), at(0.66, 0.36, y + 0.05), at(0.7, 0.05, y + 0.06)]), far ? 4 : 10, 0.042, far ? 4 : 7));
+      if (!far) copper.push(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10).translate(...at(0.3, 0.4, y + (y > first ? 0 : 0.3)).toArray()));
     }
   });
   add(new THREE.Mesh(mergeGeometries(copper)!, headerMaterial()), false).name = 'Coil headers';
@@ -220,6 +221,26 @@ function buildRack({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, det
   root.add(icicles(list, { seed, long: far ? Infinity : 0.6 }));
   root.userData.icicles = list;
   return root;
+}
+
+/** Straight pipe between the points, turning at each on an elbow of radius `bend`, with a collar where the elbows are brazed on. */
+function bentPipe(points: THREE.Vector3[], r: number, bend: number, far: boolean) {
+  const parts: THREE.BufferGeometry[] = [], sides = far ? 6 : 10, up = new THREE.Vector3(0, 1, 0);
+  const between = (a: THREE.Vector3, c: THREE.Vector3, wide = r) => {
+    const run = c.clone().sub(a), mid = a.clone().add(c).multiplyScalar(0.5);
+    parts.push(new THREE.CylinderGeometry(wide, wide, run.length(), sides).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, run.normalize())).translate(mid.x, mid.y, mid.z));
+  };
+  let from = points[0];
+  for (let i = 1; i < points.length; i++) {
+    const at = points[i], back = points[i - 1].clone().sub(at).normalize(), next = points[i + 1];
+    if (!next) { between(from, at); break; }
+    const on = next.clone().sub(at).normalize(), into = at.clone().addScaledVector(back, bend), out = at.clone().addScaledVector(on, bend);
+    between(from, into);
+    parts.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(into, at, out), far ? 3 : 8, r, sides));
+    if (!far) for (const [p, along] of [[into, back], [out, on]] as const) between(p.clone().addScaledVector(along, -0.02), p.clone().addScaledVector(along, 0.05), r * 1.22);
+    from = out;
+  }
+  return parts;
 }
 
 /** A pipe along z under years of ice: thicker below than above, lumpy, closed at neither end. */
