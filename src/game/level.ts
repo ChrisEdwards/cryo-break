@@ -135,9 +135,11 @@ export class LevelBuilder {
     this.data.handGear.push(def);
   }
 
-  /** Plant an entire bed at its root plane. Add channels, substrates and trellis strings as level geometry. */
+  /** Plant a garden (levels/shared/garden-planter.ts plans one), or an entire bed at its root plane. Add channels, substrates and trellis strings as level geometry. */
   foliage(def: FoliageDef) {
-    if ('plantings' in def) {
+    if ('garden' in def) {
+      if (!def.garden.length || def.garden.some((p) => !(p.scale > 0) || !p.pos.every(Number.isFinite))) throw new Error('A garden needs at least one plant, each with a place and a positive scale');
+    } else if ('plantings' in def) {
       if (!def.plantings.length || def.plantings.some((p) => !(p.height > 0) || !Number.isFinite(p.height))) {
         throw new Error('A foliage cluster needs at least one planting with a finite, positive height');
       }

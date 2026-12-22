@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type LevelBuilder, type V3, type Zone } from '../../game/level';
 import { blockBox, blockMesh, registerBlockout, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
-import { dice, Greenery } from '../shared/blockout-greenery';
 import { between, quads, tube } from '../shared/blockout-round';
 import {
-  AIRLOCK_ZONE, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, CORRIDOR, CRADLE, DOCK_DECK, DOCK_LAMP, dockAt,
-  drumAt, GROUND, HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, HEART_TOP, inDrum, MAIN, MAIN_LANDING,
-  NOOK, NOOK_PRIZE, NORTHWEST_RAMP, PASSAGE_FROM, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP,
-  SOUTHWEST_RAMP, strip, THROAT, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WEST_PLAN, WEST_TERRACE, type Incline,
+  AIRLOCK_ZONE, arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BANKS, CAUSEWAY, CORRIDOR, CRADLE, DOCK_DECK, DOCK_LAMP, DOCK_TRAYS, dockAt, drumAt, GROUND,
+  HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_SECRET, HEART_TOP, inDrum, ISLANDS, KERB, MAIN, MAIN_LANDING,
+  NOOK, NOOK_PRIZE, NORTHWEST_RAMP, PASSAGE_FROM, PATHS, POND, pondOutline, RAILS, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES,
+  TROUGHS, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES, type Incline,
 } from './heart-layout';
+import { plantHeart } from './garden';
 import { FACETS, RISER, SIDE_HATCH } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
@@ -54,10 +54,10 @@ export function buildHeart(b: LevelBuilder) {
     terraces(b);
     pond(b);
     main(b);
-    const random = dice(9);
-    dock(b, random);
-    undercroft(b, random);
-    planting(b, random);
+    dock(b);
+    undercroft(b);
+    planters(b);
+    plantHeart(b);
     light(b);
     sounds(b);
   });
@@ -192,7 +192,7 @@ function main(b: LevelBuilder) {
   blockMesh(b, 'drum', mergeGeometries(collars.map((g) => g.toNonIndexed())), false);
 }
 
-function dock(b: LevelBuilder, random: () => number) {
+function dock(b: LevelBuilder) {
   const y = GROUND + 0.06;
   blockMesh(b, 'path', slabGeometry(DOCK_DECK, y, 0.2));
   const [ax, az] = dockAt(0, 0), [cx, cz] = dockAt(0, 1), yaw = Math.atan2(ax - cx, az - cz);
@@ -228,19 +228,13 @@ function dock(b: LevelBuilder, random: () => number) {
   put('seal', box(0.025, 0.4, 0.012), 1.16, 1.5, -0.42);
   put('cover', box(0.13, 0.19, 0.02), 1.16, 1.22, -0.42);
   // What he grows: a tray of seedlings, and one further on.
-  for (const [right, height] of [[-1.92, 0.22], [-2.86, 0.42]] as const) {
+  for (const right of DOCK_TRAYS) {
     put('cover', box(0.85, 0.5, 0.6), right, 0.25, 0.1, true);
     put('soil', box(0.75, 0.06, 0.5), right, 0.53, 0.1);
-    const green = new Greenery(b, random);
-    for (let i = 0; i < 8; i++) {
-      const [gx, gz] = dockAt(right + (i % 4 - 1.5) * 0.19, (i < 4 ? -0.02 : -0.24));
-      green.clump(i % 3 ? 'leafLight' : 'leaf', [gx, y + 0.56 + height * 0.4, gz], 0.08, height * 0.5, 0.08);
-    }
-    green.build();
   }
 }
 
-function undercroft(b: LevelBuilder, random: () => number) {
+function undercroft(b: LevelBuilder) {
   const { x0, x1, back, roof } = UNDERCROFT, y = GROUND;
   blockBox(b, 'lining', [x0, y, back - 0.3], [NOOK.x1, roof, back]);
   // Closes the ceiling where the way in comes through the terrace.
@@ -255,9 +249,6 @@ function undercroft(b: LevelBuilder, random: () => number) {
   blockBox(b, 'lining', [x1, y, front], [d0, roof, front + 0.26]);
   blockBox(b, 'lining', [d1, y, front], [NOOK.x1, roof, front + 0.26]);
   blockBox(b, 'lining', [d0, y + 2.9, front], [d1, roof, front + 0.26]);
-  const vines = new Greenery(b, random);
-  vines.curtain([[d0 - 0.25, y + 3.15, front + 0.46], [d1 + 0.25, y + 3.15, front + 0.46]], [2.25, 2.75], { every: 0.15, size: 0.16, depth: 0.22 });
-  vines.build();
   blockBox(b, 'cover', [NOOK.x1 - 1.1, y, back + 0.1], [NOOK.x1 - 0.3, y + 1.1, back + 2.4]);
   b.glow(new THREE.BoxGeometry(1.5, 0.08, 0.14).translate((d0 + d1) / 2, y + 2.7, back + 0.2), 0xffc27a, 2.4);
   b.lamp([(d0 + d1) / 2, y + 1.5, back + 2.2], 0xffc27a, 60, 9);
@@ -266,45 +257,28 @@ function undercroft(b: LevelBuilder, random: () => number) {
   b.data.triggers.push({ id: HEART_SECRET, min: [x1 + 0.3, y - 0.2, back], max: [NOOK.x1 - 0.3, y + 2.4, front - 0.4], once: true });
 }
 
-const arcBed = (r0: number, r1: number, from: number, to: number): Outline => {
-  const n = Math.ceil(Math.abs(to - from) / 5), line = (r: number) => Array.from({ length: n + 1 }, (_, i) => drumAt(r, from + (to - from) * i / n));
-  return [...line(r0), ...line(r1).reverse()];
-};
+/** An outline drawn in from its own edge. */
+function inset(plan: Outline, by: number): Outline {
+  const side = Math.sign(plan.reduce((sum, [x, z], i) => { const [nx, nz] = plan[(i + 1) % plan.length]; return sum + x * nz - nx * z; }, 0));
+  return plan.map(([x, z], i) => {
+    const [ax, az] = plan[(i + plan.length - 1) % plan.length], [cx, cz] = plan[(i + 1) % plan.length];
+    const p = Math.hypot(x - ax, z - az) || 1, q = Math.hypot(cx - x, cz - z) || 1;
+    const nx = -(z - az) / p - (cz - z) / q, nz = (x - ax) / p + (cx - x) / q, n = Math.max(1, (nx * nx + nz * nz) / 2);
+    return [x + nx * side * by / n, z + nz * side * by / n];
+  });
+}
 
-function planting(b: LevelBuilder, random: () => number) {
-  const beds = new Greenery(b, random), canopy = new Greenery(b, random);
-  // Where each ramp leaves the wall.
-  for (const [i, { plan, top }] of BANKS.entries()) beds.bed(plan, GROUND, top, [1.5, 1.2, 1.1][i], ['leafDeep', 'leaf', 'leaf', 'leafLight'], 0.95);
-  // Cascades from the terraces to the pond.
-  for (const { plan, top } of SHELVES) {
-    blockMesh(b, 'cover', slabGeometry(plan, top, top - GROUND + 0.02));
-    beds.growth(plan, top, 0.34, ['leaf', 'leafLight', 'leafLight'], 0.42);
-  }
-  // Against the walls.
-  for (const [r, from, to, floor, height] of [
-    [0.87, 241, 261, ARRIVAL, 1.6], [0.86, 168, 212, WEST_TERRACE, 1.7], [0.86, 334, 378, GROUND, 1.9], [0.89, 22, 54, GROUND, 1.5], [0.89, 56, 78, GROUND, 1.2],
-  ]) beds.bed(arcBed(r, 0.985, from, to), floor - 0.02, floor + 0.5, height, ['leafDeep', 'leaf', 'leaf', 'leafLight'], 0.9);
-  // And up them, so the drum's wall is mostly green at eye height and thins out above.
-  for (const [from, to, floor, lo, hi] of [
-    [244, 262, ARRIVAL, 3, 8], [222, 240, ARRIVAL, 3, 8], [162, 220, WEST_TERRACE, 3.5, 8.5], [136, 160, WEST_TERRACE, 3, 7], [98, 134, WAKE_TERRACE, 2.4, 6.4],
-    [62, 98, GROUND, 3.4, 8], [18, 60, GROUND, 2.6, 7], [322, 378, GROUND, 3, 10],
-  ]) beds.climb(arcBed(0.985, 0.985, from, to).slice(0, Math.ceil(Math.abs(to - from) / 5) + 1), floor, [lo, hi]);
-  // Ground-level islands the path winds past, between the dock and the main.
-  const oval = (x: number, z: number, rx: number, rz: number): Outline =>
-    Array.from({ length: 14 }, (_, i) => [x + rx * Math.cos(i * Math.PI / 7), z + rz * Math.sin(i * Math.PI / 7)]);
-  beds.bed(oval(120.6, -57.2, 2.2, 3.4), GROUND - 0.02, GROUND + 0.5, 1.1, ['leaf', 'leafDeep', 'leafLight'], 0.8);
-  beds.bed(oval(109.4, -32.9, 3.4, 1.3), GROUND - 0.02, GROUND + 0.5, 1.3, ['leaf', 'leafDeep'], 0.8);
-  // The lip of the balcony, west of the view from the door.
-  beds.bed(strip([[104.2, -68.43], [101, -68.9], [94, -70.6]], -1.15, -0.12), ARRIVAL - 0.02, ARRIVAL + 0.42, 0.5, ['leaf', 'leafLight'], 0.5);
-  beds.bed(strip([[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], -1.05, -0.12), ARRIVAL - 0.02, ARRIVAL + 0.4, 0.5, ['leaf', 'leafLight'], 0.5);
-  // An island on the west terrace, with the first big tree.
-  const island = Array.from({ length: 12 }, (_, i): [number, number] => [70.9 + 1.9 * Math.cos(i * Math.PI / 6), -58.6 + 2.8 * Math.sin(i * Math.PI / 6)]);
-  beds.bed(island, WEST_TERRACE - 0.02, WEST_TERRACE + 0.5, 0.8, ['leaf', 'leafDeep'], 0.7);
-  for (const [x, y, z, height, spread] of [
-    [70.4, WEST_TERRACE + 0.4, -58.6, 5.4, 4.2], [78.4, ARRIVAL + 0.4, -75.2, 4.4, 3.4], [72.2, WEST_TERRACE + 0.4, -43.2, 4.4, 3.6],
-    [101.8, WAKE_TERRACE + 0.4, -32, 4, 3.4], [111.4, GROUND + 0.4, -32.6, 5.4, 3.8], [131.4, GROUND + 0.4, -49.4, 7, 4.6], [130.4, GROUND + 0.4, -63, 6.4, 4.4],
-    [121.4, GROUND + 0.4, -57.8, 5, 2.8], [91, ARRIVAL + 0.4, -79.4, 5.6, 3.6], [125, GROUND + 0.4, -36.6, 6, 3.6], [84.5, WAKE_TERRACE + 0.2, -32.6, 4.6, 2.8],
-  ]) canopy.tree([x, y, z], height, spread);
+/** Kerbs, trunks, wires and rails: everything solid under the plants. garden.ts plants them. */
+function planters(b: LevelBuilder) {
+  const kerb = (plan: Outline, floor: number, top: number) => {
+    blockMesh(b, 'cover', slabGeometry(plan, top, top - floor + 0.02));
+    blockMesh(b, 'soil', slabGeometry(inset(plan, 0.1), top + 0.02, 0.02), false);
+  };
+  for (const { plan, top } of [...BANKS, ...SHELVES]) kerb(plan, GROUND, top);
+  for (const { r, from, to, floor } of WALL_BEDS) kerb(arcBed(r, WALL, from, to), floor, floor + KERB);
+  for (const { plan, floor } of ISLANDS) kerb(plan, floor, floor + KERB);
+  for (const { line, far } of TROUGHS) kerb(strip(line, far, -0.12), ARRIVAL, ARRIVAL + 0.42);
+  for (const { at: [x, y, z], height } of TREES) b.physics.addStaticTrimesh(new THREE.CylinderGeometry(0.14, 0.24, height * 0.75, 7).translate(x, y + height * 0.375, z));
 
   // Empty beds, for the first harvest after everyone wakes.
   for (const x of [81.6, 84.5, 87.4, 90.3]) {
@@ -312,55 +286,19 @@ function planting(b: LevelBuilder, random: () => number) {
     blockBox(b, 'cover', [x - 0.75, WAKE_TERRACE, -37.2], [x + 0.75, WAKE_TERRACE + 0.5, wall]);
     blockBox(b, 'soil', [x - 0.62, WAKE_TERRACE + 0.5, -37.07], [x + 0.62, WAKE_TERRACE + 0.56, wall - 0.13], false);
   }
-
   for (const side of [-1, 1]) blockBox(b, 'drum', [WAKE_SIGN[0] + side * 0.6 - 0.04, WAKE_TERRACE, WAKE_SIGN[2] + 0.04], [WAKE_SIGN[0] + side * 0.6 + 0.04, WAKE_SIGN[1] + 0.2, WAKE_SIGN[2] + 0.12], false);
 
-  // Vines: over the way in, off the balcony, down the terraces, and from the service rails.
-  const vines = new Greenery(b, random), block = ARRIVAL + 4.5;
-  vines.growth([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], block, 0.8, ['leaf', 'leafLight', 'leafDeep'], 0.8);
-  vines.curtain([[114.2, block, THROAT.z + 0.14], [109, block, THROAT.z + 0.14]], [0.8, 1.9]);
-  vines.curtain([[108.6, block, -75.65], [97.4, block, -75.65]], [0.8, 3.9]);
-  const lip = (from: number, to: number, drop: [number, number]) => {
-    const line = beside(BALCONY, 0.16).filter(([x]) => x <= to && x >= from).map(([x, z]): V3 => [x, ARRIVAL - 0.05, z]);
-    vines.curtain(line, drop, { depth: 0.2 });
-  };
-  lip(115, 122, [0.4, 1.6]);
-  lip(93, 110, [0.7, 2.9]);
-  const rails: { line: [V3, V3]; drop: [number, number] }[] = [
-    // Along the west terrace: the main comes and goes behind it.
-    { line: [[78.4, GROUND + 9.4, -66.2], [80.2, GROUND + 9.4, -59.2]], drop: [2.2, 5] },
-    { line: [[79.4, GROUND + 9.4, -54.2], [76.4, GROUND + 9.4, -49.4]], drop: [1.4, 4.4] },
-    // Across the south, behind the pond.
-    { line: [[85, GROUND + 10.8, -39.2], [98, GROUND + 10.8, -35.4]], drop: [1.5, 4.6] },
-    { line: [[103, GROUND + 10.2, -35.2], [115.5, GROUND + 10.2, -37.4]], drop: [1, 4] },
-    // Over the balcony, either side of the main as you come out of the door.
-    { line: [[121.6, ARRIVAL + 5, -67.4], [110.6, ARRIVAL + 5, -66]], drop: [0.8, 2.9] },
-    { line: [[103.4, ARRIVAL + 5, -66.2], [92, ARRIVAL + 5, -68.4]], drop: [0.8, 3.1] },
-    { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },
-  ];
   const steel: THREE.BufferGeometry[] = [];
-  for (const { line: [a, c], drop } of rails) {
-    vines.curtain([a, c], drop, { size: 0.21, depth: 0.7 });
+  for (const { line: [a, c] } of RAILS) {
     const swing = (t: number): V3 => [a[0] + (c[0] - a[0]) * t, a[1], a[2] + (c[2] - a[2]) * t];
     steel.push(between(swing(-0.06), swing(1.06), 0.09));
     for (const t of [0.05, 0.95]) { const p = swing(t); steel.push(between(p, [p[0], heartRoof(p[0], p[2]) + 0.1, p[2]], 0.045, 6)); }
   }
-  blockMesh(b, 'drum', mergeGeometries(steel.map((g) => g.toNonIndexed())), false);
-
-  // Reeds along the shore, clear of the dock, the landing and the causeway.
-  const rim = pondOutline(-0.015);
-  for (const [i, [x, z]] of rim.entries()) {
-    const deg = i * 7.5;
-    if ((deg > 5 && deg < 62) || (deg > 268 && deg < 350)) continue;
-    for (let n = 0; n < 3; n++) if (random() < 0.62) {
-      const h = beds.between(0.35, 0.95);
-      beds.clump(random() < 0.6 ? 'leafLight' : 'leaf', [x + beds.between(-0.7, 0.7), GROUND + h * 0.5, z + beds.between(-0.5, 0.5)], beds.between(0.2, 0.42), h * 0.65);
-    }
+  for (const { from, to, y } of WIRES) for (let deg = from; deg < to; deg += 4) {
+    const [ax, az] = drumAt(0.972, deg), [cx, cz] = drumAt(0.972, Math.min(to, deg + 4)), [wx, wz] = drumAt(1, deg);
+    steel.push(between([ax, y, az], [cx, y, cz], 0.025, 6), between([ax, y, az], [wx, y + 0.06, wz], 0.03, 6));
   }
-  // In the shade under the balcony, and along the front of the block.
-  beds.bed([[91, UNDERCROFT.back], [114.8, UNDERCROFT.back], [114.8, -75.1], [91, -75.1]], GROUND - 0.02, GROUND + 0.45, 1.2, ['leafDeep', 'leafDeep', 'leaf'], 0.75);
-  beds.bed([[97.6, -75.78], [108.4, -75.78], [108.4, -74.7], [97.6, -74.7]], ARRIVAL - 0.02, ARRIVAL + 0.45, 1, ['leaf', 'leafLight', 'leafDeep'], 0.6);
-  for (const layer of [beds, canopy, vines]) layer.build();
+  blockMesh(b, 'drum', mergeGeometries(steel.map((g) => g.toNonIndexed())), false);
 }
 
 function light(b: LevelBuilder) {

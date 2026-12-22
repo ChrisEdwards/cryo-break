@@ -3,6 +3,7 @@ import type { V3 } from '../game/level';
 import { segSegClosest } from '../game/assist';
 import { bladeAtlas, bladeGeometry } from './foliage-leaves';
 import { growPlant, hangs, PLANT_HEIGHT, plantRandom, type PlantPart, type PlantPartKind, type Species } from './foliage-species';
+import { LivingPlants, type LivingDef } from './foliage-living/living';
 import { HeroPool, type HeroInstance, type HeroKind, type HeroRef } from './foliage-hero';
 
 interface FoliageClimate {
@@ -47,7 +48,9 @@ export interface FoliageClusterDef extends FoliageClimate {
   hero?: boolean;
 }
 
-export type FoliageDef = FoliageBedDef | FoliageClusterDef;
+/** Crops of the original kit: a bed or a cluster of single plants. A `LivingDef` is a garden (foliage-living/). */
+type CropDef = FoliageBedDef | FoliageClusterDef;
+export type FoliageDef = CropDef | LivingDef;
 
 export interface FoliageBody { pos: THREE.Vector3; centerY: number; halfH: number; radius: number }
 type Uniform<T> = { value: T };
@@ -71,7 +74,7 @@ interface Plant {
   detailBatch?: string;
 }
 interface Bed {
-  root: THREE.Group; def: FoliageDef; plants: Plant[]; batches: Batch[]; bounds: THREE.Box3; wind: THREE.Vector2;
+  root: THREE.Group; def: CropDef; plants: Plant[]; batches: Batch[]; bounds: THREE.Box3; wind: THREE.Vector2;
 }
 interface Shard {
   pos: THREE.Vector3; vel: THREE.Vector3; spin: THREE.Vector3; angles: THREE.Euler;
@@ -211,7 +214,7 @@ function fruitGeometry(species: Species) {
   return shape;
 }
 
-const hasHero = (def: FoliageDef) => 'plantings' in def && !!def.hero && !!def.frozen;
+const hasHero = (def: CropDef) => 'plantings' in def && !!def.hero && !!def.frozen;
 
 const AXIS_X = new THREE.Vector3(), AXIS_Y = new THREE.Vector3(), AXIS_Z = new THREE.Vector3(), SCALE = new THREE.Vector3(), BASE = new THREE.Vector3();
 /** A part's instance matrix: a unit card or stem stretched from a to b, rolled about its length. Returns its face normal. */
@@ -254,9 +257,19 @@ export class Foliage {
   /** Full-detail plants near the eye, for beds that ask for them. */
   hero: HeroPool | null = null;
 
-  constructor(scene: THREE.Scene, defs: FoliageDef[], tag: (root: THREE.Group, at: THREE.Vector3) => void,
+  /** Gardens of living plants, each one draw call. */
+  living: LivingPlants[] = [];
+
+  constructor(scene: THREE.Scene, all: FoliageDef[], tag: (root: THREE.Group, at: THREE.Vector3) => void,
     private floorBelow: (point: THREE.Vector3) => number,
     private snap: (point: THREE.Vector3, thickness: number) => void = () => {}) {
+    for (const def of all) if ('garden' in def) {
+      const garden = new LivingPlants(def);
+      scene.add(garden.root);
+      tag(garden.root, new THREE.Vector3(...def.pos));
+      this.living.push(garden);
+    }
+    const defs = all.filter((def): def is CropDef => !('garden' in def));
     const atlas = bladeAtlas();
     const materials = {
       blade: new THREE.MeshPhysicalMaterial({ ...atlas, alphaTest: 0.43, side: THREE.DoubleSide, roughness: 0.43,
@@ -401,7 +414,7 @@ export class Foliage {
     return plantings;
   }
 
-  private plantBed(def: FoliageDef, index: number): Bed {
+  private plantBed(def: CropDef, index: number): Bed {
     const root = new THREE.Group(), plants: Plant[] = [], bounds = new THREE.Box3();
     const plantings = 'plantings' in def ? def.plantings : this.gridPlantings(def, index);
     root.name = `${def.frozen ? 'Frozen' : 'Living'} ${'species' in def ? def.species : 'crop cluster'}`;
@@ -475,7 +488,7 @@ export class Foliage {
   prewarm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, spots: THREE.SpotLight[]) {
     const target = new THREE.WebGLRenderTarget(16, 16);
     const previous = renderer.getRenderTarget();
-    const meshes = [...this.beds.flatMap((bed) => bed.batches.map((batch) => batch.mesh)), ...this.hero?.meshes ?? []];
+    const meshes: THREE.Mesh[] = [...this.beds.flatMap((bed) => bed.batches.map((batch) => batch.mesh)), ...this.hero?.meshes ?? []];
     const heroState = this.hero?.meshes.map((m) => [m.visible, m.count] as const) ?? [];
     for (const m of this.hero?.meshes ?? []) { m.visible = true; m.count = Math.max(1, m.count); }
     const refresh = spots.map((light) => light.shadow.needsUpdate);
@@ -495,11 +508,15 @@ export class Foliage {
     }
   }
 
-  dispose() { for (const mat of this.depthMaterials) mat.dispose(); }
+  dispose() {
+    for (const mat of this.depthMaterials) mat.dispose();
+    for (const garden of this.living) garden.dispose();
+  }
 
   update(dt: number, view: THREE.Vector3, bodies: FoliageBody[], forward: THREE.Vector3 | null = null) {
     this.clock.value += dt;
     if (this.hero?.root.layers.isEnabled(0)) this.hero.update(dt, view, forward);
+    for (const garden of this.living) if (garden.root.layers.isEnabled(0)) garden.update(dt, view, bodies, forward);
     for (const bed of this.beds) {
       if (!bed.root.layers.isEnabled(0)) continue;
       const near = bed.bounds.distanceToPoint(view) < FAR + MOTION_PAD;
@@ -578,6 +595,12 @@ export class Foliage {
         }
       }
     }
+    for (const garden of this.living) if (garden.root.layers.isEnabled(0)) cuts += garden.shred(from, to, radius, (at, tint, fruit) => {
+      if (this.spawned >= FRAGMENTS_PER_FRAME) return;
+      this.fragmentColor.setRGB(tint[0]! * (fruit ? 0.8 : 0.16), tint[1]! * (fruit ? 0.8 : 0.36), tint[2]! * (fruit ? 0.8 : 0.05));
+      const floor = this.floorBelow(at);
+      for (let i = 0; i < 4; i++) this.spawnShard(at, this.fragmentColor, floor, false, false);
+    });
     return cuts;
   }
 

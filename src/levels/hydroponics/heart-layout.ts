@@ -101,13 +101,72 @@ const westEdge: Outline = [nwLowIn, [79.2, -61.5], [79.6, -57], [78, -53], swTop
 const southwestEdge: Outline = [swTopIn, swLowIn];
 const southEdge: Outline = [swLowIn, [85, -42.3], [91, -41.6], sTopIn];
 /** Planted steps between the terraces and the water. Each is a jump down, and a mantle back up. */
-export const SHELVES: { plan: Outline; top: number }[] = [
-  { plan: strip(northwestEdge, 0, 2.0), top: GROUND + 3.3 },
-  { plan: strip(northwestEdge, 2.0, 3.8), top: GROUND + 1.7 },
-  { plan: strip(westEdge, 0, 1.7), top: GROUND + 2.2 },
-  { plan: strip(westEdge, 1.7, 3.3), top: GROUND + 1.05 },
-  { plan: strip(southwestEdge, 0, 2.2), top: GROUND + 1.3 },
-  { plan: strip(southEdge, 0, 1.6), top: GROUND + 0.85 },
+export interface Shelf { plan: Outline; top: number; line: Outline; near: number; far: number; foot: number }
+const shelf = (line: Outline, near: number, far: number, top: number, foot: number): Shelf =>
+  ({ plan: strip(line, near, far), line, near, far, top: GROUND + top, foot: GROUND + foot });
+export const SHELVES: Shelf[] = [
+  shelf(northwestEdge, 0, 2, 3.3, 1.7), shelf(northwestEdge, 2, 3.8, 1.7, 0),
+  shelf(westEdge, 0, 1.7, 2.2, 1.05), shelf(westEdge, 1.7, 3.3, 1.05, 0),
+  shelf(southwestEdge, 0, 2.2, 1.3, 0), shelf(southEdge, 0, 1.6, 0.85, 0),
+];
+
+// ---- What is planted, and where. heart.ts builds the kerbs; garden.ts plants them.
+export const arcBed = (r0: number, r1: number, from: number, to: number): Outline => {
+  const n = Math.ceil(Math.abs(to - from) / 5), line = (r: number) => Array.from({ length: n + 1 }, (_, i) => drumAt(r, from + (to - from) * i / n));
+  return [...line(r0), ...line(r1).reverse()];
+};
+const oval = (x: number, z: number, rx: number, rz: number): Outline =>
+  Array.from({ length: 16 }, (_, i) => [x + rx * Math.cos(i * Math.PI / 8), z + rz * Math.sin(i * Math.PI / 8)]);
+export const WALL = 0.985;
+/** Beds against the drum's wall: how far in they start, the arc they fill, the floor they stand on. */
+export const WALL_BEDS = [
+  { r: 0.87, from: 241, to: 261, floor: ARRIVAL }, { r: 0.86, from: 168, to: 212, floor: WEST_TERRACE }, { r: 0.86, from: 334, to: 378, floor: GROUND },
+  { r: 0.89, from: 22, to: 54, floor: GROUND }, { r: 0.89, from: 56, to: 78, floor: GROUND },
+];
+export const KERB = 0.5;
+/** Beds standing free: two the path winds past, the island on the west terrace, the undercroft's, and the one along the way in. */
+export const ISLANDS: { plan: Outline; floor: number; mix: 'understorey' | 'shade' | 'kitchen' }[] = [
+  { plan: oval(120.6, -57.2, 2.2, 3.4), floor: GROUND, mix: 'understorey' }, { plan: oval(109.4, -32.9, 3.4, 1.3), floor: GROUND, mix: 'understorey' },
+  { plan: oval(70.9, -58.6, 1.9, 2.8), floor: WEST_TERRACE, mix: 'understorey' },
+  { plan: [[91, UNDERCROFT.back], [114.8, UNDERCROFT.back], [114.8, -75.1], [91, -75.1]], floor: GROUND, mix: 'shade' },
+  { plan: [[97.6, -75.78], [108.4, -75.78], [108.4, -74.7], [97.6, -74.7]], floor: ARRIVAL, mix: 'kitchen' },
+];
+/** Troughs on the balcony's lip, either side of the view from the door. Each line runs with the drop on its left. */
+export const TROUGHS: { line: Outline; far: number }[] = [
+  { line: [[104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
+];
+/** Trees, by height to the top of the crown. */
+export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number }[] = [
+  { kind: 'fig', at: [70.4, WEST_TERRACE + 0.4, -58.6], height: 6.4 }, { kind: 'citrus', at: [78.4, ARRIVAL + 0.4, -75.2], height: 4.8 },
+  { kind: 'citrus', at: [72.2, WEST_TERRACE + 0.4, -43.2], height: 5 }, { kind: 'citrus', at: [101.8, WAKE_TERRACE + 0.4, -32], height: 4.6 },
+  { kind: 'fig', at: [111.4, GROUND + 0.4, -32.6], height: 5.6 }, { kind: 'fig', at: [131.4, GROUND + 0.4, -49.4], height: 6.8 },
+  { kind: 'citrus', at: [130.4, GROUND + 0.4, -63], height: 6 }, { kind: 'fig', at: [121.2, GROUND + 0.4, -57.6], height: 5.4 },
+  { kind: 'citrus', at: [91, ARRIVAL + 0.4, -79.4], height: 5 }, { kind: 'fig', at: [125, GROUND + 0.4, -36.6], height: 5.6 },
+  { kind: 'citrus', at: [84.5, WAKE_TERRACE + 0.2, -32.6], height: 4.4 },
+];
+/** Rails that vines hang from. */
+export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
+  // Along the west terrace: the main comes and goes behind it.
+  { line: [[78.4, GROUND + 9.4, -66.2], [80.2, GROUND + 9.4, -59.2]], drop: [2.2, 5] },
+  { line: [[79.4, GROUND + 9.4, -54.2], [76.4, GROUND + 9.4, -49.4]], drop: [1.4, 4.4] },
+  // Across the south, behind the pond.
+  { line: [[85, GROUND + 10.8, -39.2], [98, GROUND + 10.8, -35.4]], drop: [1.5, 4.6] },
+  { line: [[103, GROUND + 10.2, -35.2], [115.5, GROUND + 10.2, -37.4]], drop: [1, 4] },
+  // Over the balcony, either side of the main as you come out of the door.
+  { line: [[121.6, ARRIVAL + 5, -67.4], [110.6, ARRIVAL + 5, -66]], drop: [0.8, 2.9] },
+  { line: [[103.4, ARRIVAL + 5, -66.2], [92, ARRIVAL + 5, -68.4]], drop: [0.8, 3.1] },
+  // Over SPARK's dock, to one side of the main.
+  { line: [[116, GROUND + 5.7, -48.7], [118, GROUND + 5.7, -50.3]], drop: [0.9, 2.4] },
+  { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },
+];
+/** The top of the block over the way in. */
+export const BLOCK_TOP = ARRIVAL + 4.5;
+/** Wires round the wall that vines hang from: the arc, the height, the shortest and longest drop. */
+export const WIRES: { from: number; to: number; y: number; drop: [number, number] }[] = [
+  { from: 222, to: 262, y: ARRIVAL + 5.6, drop: [1.2, 3.6] }, { from: 162, to: 219, y: WEST_TERRACE + 6, drop: [1.2, 3.8] },
+  { from: 136, to: 160, y: WEST_TERRACE + 5.2, drop: [1.2, 3.4] }, { from: 98, to: 134, y: WAKE_TERRACE + 4.8, drop: [1, 3] },
+  { from: 62, to: 97, y: GROUND + 5.6, drop: [1.2, 3.4] }, { from: 18, to: 60, y: GROUND + 5.2, drop: [1.2, 3.4] },
+  { from: 322, to: 378, y: GROUND + 6.6, drop: [1.2, 4.2] },
 ];
 
 // ---- The pond, its shore, and the irrigation main standing in it.
@@ -136,6 +195,8 @@ const look: Point = [(CRADLE[0] - DOCK_MARK[0]) / reach, (CRADLE[2] - DOCK_MARK[
 /** A point at the dock, seen from the mark: metres right of the cradle, and metres beyond it. */
 export const dockAt = (right: number, beyond: number): Point => [CRADLE[0] - look[1] * right + look[0] * beyond, CRADLE[2] + look[0] * right + look[1] * beyond];
 export const DOCK_DECK: Outline = [dockAt(-3.1, -0.3), dockAt(3.4, -0.3), dockAt(4, -3.4), dockAt(2, -6.2), dockAt(-2.6, -5.6), dockAt(-4, -3)];
+/** What he grows: two trays beside the bench, this far along it. */
+export const DOCK_TRAYS = [-1.92, -2.86];
 export const DOCK_LAMP: V3 = [dockAt(0.28, 0.05)[0], GROUND + 2.2, dockAt(0.28, 0.05)[1]];
 
 // ---- The hidden room under the lookout, behind a curtain of vines.

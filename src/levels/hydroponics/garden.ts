@@ -1,0 +1,98 @@
+// What grows in the Heart (docs/level-2/rooms.md, 09). heart.ts builds what it stands in; heart-layout.ts places both.
+import type { LevelBuilder, V3 } from '../../game/level';
+import { GardenPlanter, type Outline } from '../shared/garden-planter';
+import {
+  arcBed, ARRIVAL, BALCONY, BANKS, beside, BLOCK_TOP, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, POND, pondOutline, RAILS,
+  SHELVES, strip, THROAT, TREES, TROUGHS, WALL, WALL_BEDS, WIRES,
+} from './heart-layout';
+import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
+
+const at = (y: number) => ([x, z]: [number, number]): V3 => [x, y, z];
+const toLine = (x: number, z: number, line: Outline) => {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1]!, dx = line[i]![0] - ax, dz = line[i]![1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return best;
+};
+
+export function plantHeart(b: LevelBuilder) {
+  const garden = new GardenPlanter(9);
+  // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
+  for (const { plan, line, near, far, top, foot } of SHELVES) {
+    const edge = beside(line, far);
+    garden.bed(plan, top, 'step', { scale: 1.12, back: (x, z) => toLine(x, z, edge) / (far - near), inset: 0.18 });
+    garden.drape(edge.map(at(top - 0.01)), [(top - foot) * 0.4, (top - foot) * 1.02], { bare: 0.22, every: 0.3 });
+  }
+  // The terraces' own lips, down to the first shelf.
+  for (const { line, near, top } of SHELVES) if (!near) garden.drape(beside(line, 0.05).map(([x, z]): V3 => [x, top + 1.1, z]), [0.4, 1.05], { bare: 0.6 });
+
+  for (const { plan, top } of BANKS) garden.bed(plan, top, 'wall', { scale: 1.2, back: (x, z) => Math.min(1, toLine(x, z, plan.slice(0, 2)) / 5) });
+  for (const { r, from, to, floor } of WALL_BEDS) garden.bed(arcBed(r, WALL, from, to), floor + KERB, 'wall', { scale: 1.2, back: (x, z) => (inDrum(x, z).r - r) / (WALL - r) });
+  for (const { plan, floor, mix } of ISLANDS) garden.bed(plan, floor + KERB, mix, mix === 'shade' ? { back: (_, z) => (-75.1 - z) / 1.1 } : {});
+  for (const { plan, floor, mix } of ISLANDS) if (mix === 'understorey') garden.drape([...plan, plan[0]!].map(at(floor + KERB)), [0.35, 0.62], { bare: 0.45 });
+  for (const { line, far } of TROUGHS) {
+    garden.bed(strip(line, far, -0.12), ARRIVAL + 0.42, 'lip');
+    garden.drape(beside(line, 0.16).map(at(ARRIVAL + 0.4)), [0.6, 2.6], { bare: 0.25 });
+  }
+  for (const { kind, at: pos, height } of TREES) garden.tree(kind, pos, height);
+
+  // Up the walls, off the rails, and over the way in.
+  for (const { from, to, y, drop } of WIRES) {
+    const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(0.97, to + (from - to) * i / n)));
+    garden.drape(line, drop, { every: 0.36, bare: 0.3, block: 3 });
+  }
+  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.3, bare: 0.5, block: 1.1 });
+  garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });
+  garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.7], { every: 0.24 });
+  garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.28 });
+  // The rest of the balcony's edge.
+  for (const [from, to] of [[93, 100], [104.5, 110], [115, 122]] as const) {
+    garden.drape(beside(BALCONY, 0.1).filter(([x]) => x >= from && x <= to).map(at(ARRIVAL - 0.03)), [0.5, 2.4], { bare: 0.3 });
+  }
+  // The curtain over the store. It has to hide the light behind it, down to its hem.
+  const { front, door: [d0, d1] } = NOOK;
+  for (const [z, every] of [[0.46, 0.13], [0.34, 0.2]] as const) garden.drape([[d1 + 0.3, GROUND + 3.15, front + z], [d0 - 0.3, GROUND + 3.15, front + z]], [2.3, 2.8], { every, block: 9, crops: [['heart-vine', 2], ['bean-vine', 1]] });
+  // Off the decks up the main, between one ladder and the next, and never over the rungs.
+  DECK_ARCS.forEach(({ from, to }, i) => {
+    const line = Array.from({ length: 9 }, (_, k) => around(DECK_EDGE + 0.04, to + 24 + (from - to - 48) * k / 8, DECKS[i]! - 0.06));
+    garden.drape(line, [0.4, [2.2, 2.8, 1.5][i]!], { bare: 0.3 });
+  });
+
+  pond(garden);
+  // His seedlings, and a tray further on.
+  for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
+    const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
+    garden.add(i ? 'romaine' : 'seedlings', [x, GROUND + 0.62, z], { scale: i ? garden.between(0.85, 1.05) : garden.between(1.2, 1.5) });
+  }
+  garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]]);
+}
+
+/** Clear of the dock, the landing and the causeway. */
+const open = (degrees: number) => !((degrees > 5 && degrees < 62) || (degrees > 268 && degrees < 350));
+function pond(garden: GardenPlanter) {
+  const water = GROUND - POND.water, reach = pondOutline().map(([x, z]) => inDrum(x, z).r);
+  const shore = (degrees: number) => reach[Math.round(degrees / 7.5) % 48]!;
+  for (let degrees = 0; degrees < 360; degrees += garden.between(0.55, 1.05)) {
+    if (!open(degrees)) continue;
+    const clump = Math.sin(degrees * 0.21) + Math.sin(degrees * 0.083 + 1), r = shore(degrees), along = (off: number) => drumAt(r + off, degrees);
+    // Creepers over the bank, taller plants in stands, then what floats.
+    const [bx, bz] = along(garden.between(0.012, 0.045));
+    garden.add(garden.between(0, 1) < 0.5 ? 'clover' : 'moss', [bx, GROUND, bz], { scale: garden.between(1, 1.6) });
+    const [sx, sz] = along(garden.between(-0.014, 0.022)), stand = garden.between(0, 1);
+    if (clump > 0.35) garden.add(stand < 0.55 ? 'reed' : stand < 0.78 ? 'papyrus' : 'rice', [sx, GROUND - 0.1, sz], { scale: garden.between(0.55, 0.95) });
+    else if (stand < 0.72) garden.add(stand < 0.3 ? 'mint' : stand < 0.5 ? 'fern' : 'taro', [sx, GROUND - 0.04, sz], { scale: garden.between(0.65, 1.1) });
+    if (clump < 0.7 && garden.between(0, 1) < 0.42) { const [x, z] = along(-garden.between(0.03, 0.05)); garden.add('cress', [x, water, z], { scale: garden.between(0.9, 1.5), tilt: 0 }); }
+  }
+  // Rafts of pads: lotus standing in the still corners, lilies strewn about them.
+  for (const [degrees, off, lotuses, lilies] of [[84, 0.11, 5, 9], [150, 0.09, 4, 7], [205, 0.1, 3, 6], [252, 0.08, 3, 6], [112, 0.17, 0, 5], [355, 0.1, 2, 5]] as const) {
+    const [cx, cz] = drumAt(shore(degrees) - off, degrees);
+    for (let i = 0; i < lotuses + lilies; i++) {
+      const turn = i * 2.4, d = i < lotuses ? 0.8 * Math.sqrt(i) : 0.62 * Math.sqrt(i + 2), x = cx + Math.cos(turn) * d * 1.3, z = cz + Math.sin(turn) * d;
+      const { r, degrees: here } = inDrum(x, z);
+      if (r > shore(here) - 0.03 || Math.hypot(x - HEART_CENTER[0], z - HEART_CENTER[1]) < 8.4) continue;
+      garden.add(i < lotuses ? 'lotus' : 'lily', [x, water, z], { scale: garden.between(0.8, 1.25), tilt: 0 });
+    }
+  }
+}

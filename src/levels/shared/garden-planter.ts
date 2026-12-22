@@ -1,0 +1,161 @@
+// Plants a garden: fills a bed's outline with a named mix, spills vines over an edge or off a rail, stands trees.
+// Everything planted through one planter is one garden, and one draw call (render/foliage-living/).
+//   const garden = new GardenPlanter(9);
+//   garden.bed(outline, top, 'kitchen', { back: ([x, z]) => distance from the front, 0 to 1 });
+//   garden.drape(edge, [0.8, 2.4]);            // `edge` runs with the drop on its left
+//   garden.tree('fig', [x, y, z], 5.5);
+//   garden.build(b, anchor);
+import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
+import type { LivingPlanting } from '../../render/foliage-living/living';
+import { kindOf, type LivingKind } from '../../render/foliage-living/species';
+import { seeded } from '../../render/foliage-living/grower';
+
+export type Outline = [number, number][];
+type Mix = [LivingKind, number][];
+export interface Tier {
+  /** Which part of the bed's depth it grows in: 0 the front edge, 1 the back. */
+  from: number; to: number;
+  crops: Mix;
+  /** Metres between plants, and their scale. */
+  spacing: number; scale: [number, number];
+  /** Metres of one crop before the next begins. 0 mixes them plant by plant. */
+  block?: number;
+}
+
+/** What grows together. Crops stand in blocks, low at the front and tall at the back, over a floor of creepers. */
+export const MIXES = {
+  /** Salads and herbs in front of leafy crops: beds you walk beside. */
+  kitchen: [
+    { from: 0, to: 1, crops: [['clover', 3], ['thyme', 2], ['moss', 1]], spacing: 0.62, scale: [0.85, 1.2] },
+    { from: 0, to: 0.42, crops: [['lettuce', 4], ['redleaf', 1.2], ['parsley', 2], ['mint', 2], ['basil', 2], ['marigold', 1.2]], spacing: 0.36, scale: [0.95, 1.35], block: 1.5 },
+    { from: 0.36, to: 0.78, crops: [['basil', 3], ['chard', 2.4], ['kale', 1.4], ['romaine', 1.2], ['squash', 1.5], ['mint', 1.5]], spacing: 0.44, scale: [1, 1.4], block: 1.8 },
+    { from: 0.72, to: 1, crops: [['taro', 2], ['wheat', 1.4], ['squash', 1.2], ['fern', 1], ['pole', 1]], spacing: 0.55, scale: [0.95, 1.25], block: 2.4 },
+  ],
+  /** Climbers on strings along a wall, broad leaves before them, herbs at the kerb. */
+  wall: [
+    { from: 0, to: 0.85, crops: [['clover', 3], ['moss', 2], ['thyme', 1]], spacing: 0.75, scale: [0.95, 1.35] },
+    { from: 0, to: 0.26, crops: [['lettuce', 3], ['basil', 3], ['mint', 2], ['parsley', 1.5], ['fern', 1.5], ['redleaf', 0.8], ['lavender', 1.2], ['marigold', 1.8]], spacing: 0.42, scale: [1.05, 1.5], block: 1.8 },
+    { from: 0.22, to: 0.55, crops: [['squash', 3], ['chard', 2], ['kale', 1.5], ['basil', 2], ['fern', 2], ['wheat', 3]], spacing: 0.52, scale: [1.1, 1.5], block: 2.4 },
+    { from: 0.5, to: 0.86, crops: [['taro', 3], ['banana', 0.9], ['tomato', 2.4], ['pole', 2], ['cucumber', 1.6]], spacing: 0.72, scale: [1, 1.35], block: 3.2 },
+    { from: 0.84, to: 1, crops: [['pole', 3], ['cucumber', 2], ['tomato', 2]], spacing: 0.5, scale: [1.2, 1.65], block: 3.6 },
+  ],
+  /** Shade under a deck. */
+  shade: [
+    { from: 0, to: 1, crops: [['moss', 4], ['clover', 1]], spacing: 0.55, scale: [0.9, 1.4] },
+    { from: 0, to: 0.7, crops: [['fern', 4], ['mint', 2]], spacing: 0.5, scale: [0.8, 1.3], block: 1.5 },
+    { from: 0.45, to: 1, crops: [['taro', 3], ['fern', 2]], spacing: 0.62, scale: [0.9, 1.35], block: 2.5 },
+  ],
+  /** A low, trimmed strip on a lip you look over. */
+  lip: [
+    { from: 0, to: 1, crops: [['thyme', 2], ['clover', 2]], spacing: 0.48, scale: [0.9, 1.25] },
+    { from: 0, to: 1, crops: [['basil', 4], ['squash', 3], ['lettuce', 1], ['mint', 2]], spacing: 0.4, scale: [1.15, 1.6], block: 1.5 },
+  ],
+  /** A narrow step between terraces: one crop deep, spilling. */
+  step: [
+    { from: 0, to: 1, crops: [['clover', 2], ['thyme', 2], ['moss', 1]], spacing: 0.6, scale: [0.95, 1.3] },
+    { from: 0, to: 0.5, crops: [['lettuce', 3], ['basil', 3], ['mint', 2.4], ['parsley', 2], ['redleaf', 0.8], ['lavender', 1.1], ['marigold', 1.2]], spacing: 0.4, scale: [1.2, 1.65], block: 1.9 },
+    { from: 0.36, to: 1, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
+  ],
+  /** Under a tree. */
+  understorey: [
+    { from: 0, to: 1, crops: [['moss', 2], ['clover', 3], ['thyme', 1]], spacing: 0.6, scale: [0.95, 1.35] },
+    { from: 0, to: 0.55, crops: [['mint', 1.4], ['lavender', 1.6], ['lettuce', 1], ['basil', 2.6], ['marigold', 1.6]], spacing: 0.4, scale: [1.05, 1.45], block: 1.4 },
+    { from: 0.4, to: 1, crops: [['fern', 3], ['taro', 2], ['squash', 2]], spacing: 0.62, scale: [0.85, 1.2], block: 1.6 },
+  ],
+  /** Ground cover only. */
+  carpet: [{ from: 0, to: 1, crops: [['clover', 3], ['moss', 2], ['thyme', 2]], spacing: 0.55, scale: [0.9, 1.4] }],
+} satisfies Record<string, Tier[]>;
+export type MixName = keyof typeof MIXES;
+
+const VINES: Mix = [['bean-vine', 3], ['pea-vine', 2], ['cucumber-vine', 2], ['heart-vine', 3], ['tomato-vine', 1.4]];
+
+export interface BedOptions {
+  /** How far back in the bed a point is, 0 to 1. By default the middle is the back. */
+  back?: (x: number, z: number) => number;
+  /** Times the mix's usual spacing and scale. */
+  spacing?: number; scale?: number;
+  /** Leave out any plant whose foot is here. */
+  clear?: (x: number, z: number) => boolean;
+  /** Metres to keep a plant's foot inside the outline. */
+  inset?: number;
+}
+
+export class GardenPlanter {
+  readonly plants: LivingPlanting[] = [];
+  private random: () => number;
+  constructor(seed: number) { this.random = seeded(seed); }
+
+  between(lo: number, hi: number) { return lo + (hi - lo) * this.random(); }
+  private pick(mix: Mix, roll = this.random()) {
+    let left = roll * mix.reduce((sum, [, w]) => sum + w, 0);
+    for (const [kind, w] of mix) if ((left -= w) <= 0) return kind;
+    return mix[0]![0];
+  }
+
+  /** One plant. The same call always grows the same plant. */
+  add(kind: LivingKind, pos: V3, { scale = 1, yaw = this.between(0, Math.PI * 2), tint, tilt = kindOf(kind).hangs ? 0 : this.between(0, 0.09) }: Partial<Omit<LivingPlanting, 'kind' | 'pos'>> = {}) {
+    // Neighbours differ a little in colour: a warmer one here, a deeper one there.
+    const v = this.between(0.88, 1.1), w = this.between(-0.05, 0.08);
+    this.plants.push({ kind, pos, yaw, scale, tilt, seed: Math.floor(this.random() * 2 ** 31), tint: tint ?? [v * (1 + w), v, v * (1 - w)] });
+  }
+
+  bed(outline: Outline, y: number, mix: MixName | Tier[], { back, spacing = 1, scale = 1, clear, inset = 0.12 }: BedOptions = {}) {
+    const tiers: Tier[] = typeof mix === 'string' ? MIXES[mix] : mix;
+    const xs = outline.map(([x]) => x), zs = outline.map(([, z]) => z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    const edge = (x: number, z: number) => outline.reduce((best, a, i) => Math.min(best, toSegment(x, z, a, outline[(i + 1) % outline.length]!)), Infinity);
+    let deepest = 0.01;
+    for (let i = 0; i < 200; i++) { const x = this.between(x0, x1), z = this.between(z0, z1); if (insidePoly(outline, x, z)) deepest = Math.max(deepest, edge(x, z)); }
+    const depth = back ?? ((x: number, z: number) => edge(x, z) / deepest);
+    for (const tier of tiers) {
+      const step = tier.spacing * spacing, taken: Outline = [], roll = this.random();
+      // Blocks: the crop belongs to the nearest of a scatter of centres.
+      const centres = tier.block ? Array.from({ length: Math.max(1, Math.ceil((x1 - x0 + tier.block) * (z1 - z0 + tier.block) / (tier.block * tier.block))) },
+        (_, i) => ({ x: this.between(x0, x1), z: this.between(z0, z1), kind: this.pick(tier.crops, (roll + i * 0.618) % 1) })) : null;
+      const rows = Math.ceil((z1 - z0) / (step * 0.87)) + 1, columns = Math.ceil((x1 - x0) / step) + 1;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+        const x = x0 + (i + (j % 2) * 0.5 + this.between(-0.2, 0.2)) * step, z = z0 + (j * 0.87 + this.between(-0.2, 0.2)) * step;
+        const keep = this.random();
+        if (!insidePoly(outline, x, z) || edge(x, z) < Math.min(inset, deepest * 0.5) || clear?.(x, z)) continue;
+        const d = depth(x, z) + (keep - 0.5) * 0.06;
+        if (d < tier.from || d > tier.to || taken.some(([a, c]) => (a - x) ** 2 + (c - z) ** 2 < (step * 0.62) ** 2)) continue;
+        taken.push([x, z]);
+        const kind = centres ? centres.reduce((a, c) => ((c.x - x) ** 2 + (c.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? c : a)).kind : this.pick(tier.crops);
+        this.add(kind, [x, y, z], { scale: this.between(...tier.scale) * scale });
+      }
+    }
+  }
+
+  /**
+   * Vines over an edge. The line runs along the edge with the drop on its left, seen from above. Long and short gather
+   * into swags, so the hem rises and falls and shows what is behind it.
+   */
+  drape(line: V3[], drop: [number, number], { crops = VINES, every = 0.34, block = 2.2, bare = 0 }: { crops?: Mix; every?: number; block?: number; bare?: number } = {}) {
+    const wave = this.between(0, 6), start = this.random();
+    let along = 0;
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay, az] = line[i - 1]!, [bx, by, bz] = line[i]!, run = Math.hypot(bx - ax, bz - az), left = Math.atan2(bx - ax, bz - az);
+      for (let s = this.between(0.2, 0.8) * every; s < run; s += every * this.between(0.75, 1.25)) {
+        const t = s / run, at = along + s, swag = 0.5 + 0.5 * Math.sin(at * 1.15 + wave) * Math.cos(at * 0.37 + wave * 2);
+        if (this.random() < bare * (1.4 - swag)) continue;
+        const kind = this.pick(crops, (start + Math.floor((at + this.between(-0.3, 0.3)) / block) * 0.618) % 1), length = drop[0] + (drop[1] - drop[0]) * Math.min(1, swag * 0.75 + this.random() * 0.35);
+        this.add(kind, [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t], { scale: Math.min(1.7, Math.max(0.35, length / kindOf(kind).height)), yaw: left + this.between(-0.3, 0.3) });
+      }
+      along += run;
+    }
+  }
+  /** Vines off a rail in the open: they hang on both sides of it. */
+  rail(a: V3, b: V3, drop: [number, number], options: Parameters<GardenPlanter['drape']>[2] = {}) {
+    const every = (options.every ?? 0.34) * 1.7;
+    this.drape([a, b], drop, { ...options, every }); this.drape([b, a], drop, { ...options, every });
+  }
+
+  /** `height` in metres, to the top of the crown. */
+  tree(kind: 'fig' | 'citrus' | 'banana', pos: V3, height: number) { this.add(kind, pos, { scale: height / kindOf(kind).height, tilt: 0 }); }
+
+  build(b: LevelBuilder, anchor: V3, wind?: [number, number]) { b.foliage({ pos: anchor, garden: this.plants, wind }); }
+}
+
+function toSegment(x: number, z: number, [ax, az]: [number, number], [bx, bz]: [number, number]) {
+  const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+}

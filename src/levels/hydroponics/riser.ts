@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
-import { dice, Greenery } from '../shared/blockout-greenery';
 import { between, quads, railing, sweep, tube, type Quad } from '../shared/blockout-round';
 import { HEART, MAIN } from './heart-layout';
 import { buildPipeMouth } from './pump-hall';
@@ -68,7 +67,7 @@ function climbOut(b: LevelBuilder) {
     const [x, , z] = around(RUNGS_AT, angle, 0);
     b.ladder([x, from, z], [x, to, z], ladderYaw(angle));
   }
-  const struts: THREE.BufferGeometry[] = [], vines = new Greenery(b, dice(31));
+  const struts: THREE.BufferGeometry[] = [];
   DECK_ARCS.forEach(({ from, to }, i) => {
     const y = DECKS[i], edge = DECK_EDGE - 0.1, n = Math.ceil((from - to) / 9);
     blockMesh(b, 'path', sweep(MAIN, { inner: SKIN.outer - 0.04, outer: DECK_EDGE, from, to, y0: y, y1: y, thick: 0.16 }));
@@ -77,16 +76,12 @@ function climbOut(b: LevelBuilder) {
     railing(b, [around(3.8, from, y), around(edge, from, y)], { surface: 'drum', parapet: 0 });
     railing(b, [around(2.1, to + 0.6, y), around(edge, to + 0.6, y)], { surface: 'drum', parapet: 0 });
     for (let deg = from - 14; deg > to; deg -= 30) struts.push(between(around(1.95, deg, y - 1.15), around(DECK_EDGE - 0.4, deg, y - 0.15), 0.06));
-    // Growth hangs off the decks between one ladder and the next, and never over the rungs.
-    const line = Array.from({ length: 9 }, (_, k) => around(DECK_EDGE + 0.04, from - 24 + (to - from + 48) * k / 8, y - 0.06));
-    vines.curtain(line, [0.5, [2.3, 3, 1.5][i]], { depth: 0.2, size: 0.15 });
     // Amber: the way on, beside the next thing to take hold of.
     const next = i < 2 ? LADDERS[i + 1].angle + 25 : SIDE_HATCH.angle + HALF + 7, [lx, ly, lz] = around(2.06, next, y + 1.9);
     b.glow(new THREE.BoxGeometry(0.07, 0.34, 0.16).rotateY(-next * Math.PI / 180).translate(lx, ly, lz), AMBER, 2.4);
     b.lamp(around(2.5, next, y + 1.9), AMBER, 12, 7);
   });
   blockMesh(b, 'drum', merged(struts), false);
-  vines.build();
   frame(b, SIDE_HATCH, 'interactive');
 }
 

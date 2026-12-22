@@ -60,7 +60,7 @@ async function boot() {
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
-    await g.physics.init();
+    await Promise.all([g.physics.init(), def.preload?.()]);
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
     await g.init(renderer, mats, env, p);
     g.applyLoadout(loadout);
@@ -80,7 +80,8 @@ async function boot() {
   const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
   const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
   const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
-  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? null;
+  const garden = requested === 'garden-lab' ? await import('./dev/garden-lab') : null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? null;
   const asked = course ?? levelById(requested);
   // ?level=<id> is a preview: it never writes the campaign save (`asked` is checked before every saveRun)
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;

@@ -48,7 +48,8 @@ for (const w of words) {
   if (!['info', 'shots', 'walk', 'vault', 'profile'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
   commands.set(name!, list?.split(',').filter(Boolean) ?? []);
 }
-const code = opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
+// With both, -e runs first: it sets up what the script reads.
+const code = opt.eval && opt.run ? `${opt.eval};\n${readFileSync(opt.run, 'utf8')}` : opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
 if (!commands.size && code === undefined) commands.set('info', []);
 
 const configFile = join(ROOT, 'src/levels', level, 'playtest.json');
