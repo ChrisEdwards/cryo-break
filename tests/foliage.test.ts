@@ -16,6 +16,19 @@ describe('foliage', () => {
     ], () => {}, () => 0, snap);
   });
 
+  it('uses the compact canopy for shadows while keeping its stems visible', () => {
+    const crops = new THREE.Scene();
+    new Foliage(crops, [{ pos: [0, 0, 0], compact: true, frozen: true, plantings: [
+      { species: 'hanging-bean', height: 3, yaw: 0, pos: [0, 3, 0], seed: 3 },
+    ] }], () => {}, () => 0, snap);
+    const stem = crops.getObjectByName('stem') as THREE.InstancedMesh;
+    expect(stem.count).toBeGreaterThan(0);
+    expect(stem.receiveShadow).toBe(true);
+    expect(stem.castShadow).toBe(false);
+    expect(crops.getObjectByName('blade')!.castShadow).toBe(true);
+    expect(mesh('Frozen citrus', 'stem').castShadow).toBe(true);
+  });
+
   it('parts and releases nearby live leaves while frozen plants stay rigid', () => {
     const view = v(0, 1.5, 3), live = mesh('Living lettuce', 'blade'), frozen = mesh('Frozen citrus', 'blade');
     const body = { pos: v(0.3, 0, 0), centerY: 0.5, halfH: 0.44, radius: 0.33 };

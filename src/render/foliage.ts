@@ -315,10 +315,13 @@ export class Foliage {
       for (const kind of KINDS) {
         const base = this.batch(bed, bed.plants, sources[kind], materials[kind], kind, false);
         if (base) {
-          // The base cards cast for every tier.
-          base.mesh.castShadow = true;
-          base.mesh.customDepthMaterial = depth[kind];
-          if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
+          // The compact canopy casts for all tiers. Its fine stems still receive light and
+          // shadows, but drawing them on six cube faces costs more than the leaves themselves.
+          if (!(compact && kind === 'stem')) {
+            base.mesh.castShadow = true;
+            base.mesh.customDepthMaterial = depth[kind];
+            if (!this.depthMaterials.includes(depth[kind])) this.depthMaterials.push(depth[kind]);
+          }
           bed.batches.push(base);
           bed.root.add(base.mesh);
         }

@@ -18,15 +18,18 @@ export function dice(seed: number) {
 }
 
 const ball = new THREE.IcosahedronGeometry(1, 1), leaflet = new THREE.OctahedronGeometry(1);
-/** Collects planting, then adds it to the level as one piece per colour. */
+/** Collects planting, then adds it to the level as one piece per colour and cell. */
 export class Greenery {
-  private parts = new Map<Leaf, THREE.BufferGeometry[]>();
+  private parts = new Map<string, { leaf: Leaf; parts: THREE.BufferGeometry[] }>();
   constructor(private b: LevelBuilder, private random: () => number) {}
 
-  private add(leaf: Leaf, g: THREE.BufferGeometry) {
-    const list = this.parts.get(leaf);
-    if (list) list.push(g);
-    else this.parts.set(leaf, [g]);
+  private add(leaf: Leaf, g: THREE.BufferGeometry, x: number, z: number) {
+    // A single sphere around the garden intersects all six faces of every nearby lamp.
+    const cell = this.b.cell;
+    const batch = cell > 0 ? `${leaf} ${Math.floor(x / cell)},${Math.floor(z / cell)}` : leaf;
+    const group = this.parts.get(batch);
+    if (group) group.parts.push(g);
+    else this.parts.set(batch, { leaf, parts: [g] });
   }
   between(lo: number, hi: number) { return lo + (hi - lo) * this.random(); }
 
@@ -39,7 +42,7 @@ export class Greenery {
       p.setXYZ(i, px * k * rx, py * k * ry, pz * k * rz);
     }
     g.computeVertexNormals();
-    this.add(leaf, g.rotateY(seed).translate(x, y, z));
+    this.add(leaf, g.rotateY(seed).translate(x, y, z), x, z);
   }
 
   /** A solid planter with growth over it. `height` is how far the growth stands above the kerb. */
@@ -78,7 +81,7 @@ export class Greenery {
           pieces.push(leaflet.clone().scale(w, pitch * 0.78, w * 0.62).rotateY(turn + y * 2.4)
             .translate(at.x + Math.sin(y * 1.9 + turn) * 0.07, at.y - y - pitch / 2, at.z + Math.cos(y * 1.6 + turn) * 0.07));
         }
-        this.add(leaf, mergeGeometries(pieces));
+        this.add(leaf, mergeGeometries(pieces), at.x, at.z);
       }
     }
   }
@@ -112,9 +115,9 @@ export class Greenery {
   }
 
   build() {
-    for (const [leaf, list] of this.parts) {
-      const g = checkerUV(mergeGeometries(list.map((part) => part.index ? part.toNonIndexed() : part)));
-      this.b.geo(blockoutMaterial(leaf), g, { nativeUV: true, castShadow: true });
+    for (const [batch, { leaf, parts }] of this.parts) {
+      const g = checkerUV(mergeGeometries(parts.map((part) => part.index ? part.toNonIndexed() : part)));
+      this.b.geo(blockoutMaterial(leaf), g, { batch, nativeUV: true, castShadow: true });
     }
     this.parts.clear();
   }

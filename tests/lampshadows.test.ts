@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { LevelBuilder } from '../src/game/level';
+import { Greenery, dice } from '../src/levels/shared/blockout-greenery';
 import { Physics } from '../src/game/physics';
 import { castShadows } from '../src/render/lampshadows'; // importing it patches three.js, and throws if it can't
 import { MovingShadows, movingShadowUniforms } from '../src/render/moving-shadows';
@@ -93,6 +94,17 @@ describe('lamp shadows', () => {
     solid.castShadow = false; // a later change stands
     castShadows(root);
     expect(solid.castShadow).toBe(false);
+  });
+
+  it('keeps distant garden beds independently cullable without losing their shadows', () => {
+    const b = new LevelBuilder(new Physics());
+    const plants = new Greenery(b, dice(12));
+    for (const x of [1, 3, b.cell + 1]) plants.clump('leaf', [x, 0, 2], 0.5);
+    plants.build();
+    const root = b.build({ 'blockout-leaf': new THREE.MeshStandardMaterial() });
+    castShadows(root);
+    expect(root.children).toHaveLength(2);
+    expect(root.children.every((mesh) => mesh.castShadow && mesh.receiveShadow)).toBe(true);
   });
 
   it('preserves static batch shadow settings through the scene scan', () => {
