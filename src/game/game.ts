@@ -1623,7 +1623,9 @@ export class Game {
       const m = o as THREE.Mesh;
       if (m.geometry) geos.add(m.geometry);
       if (m.material) for (const mm of Array.isArray(m.material) ? m.material : [m.material]) if (!keep.has(mm)) mats.add(mm);
-      if ((o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.BatchedMesh).isBatchedMesh) (o as THREE.InstancedMesh | THREE.BatchedMesh).dispose();
+      if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+      // the garden has let go of its own already, and three can't do that twice
+      if ((o as THREE.BatchedMesh).isBatchedMesh && (o as unknown as { _matricesTexture: unknown })._matricesTexture) (o as THREE.BatchedMesh).dispose();
       if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose();
       if ((o as THREE.Light).isLight) (o as THREE.Light).dispose();
     });
