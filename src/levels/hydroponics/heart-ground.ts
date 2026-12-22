@@ -126,10 +126,14 @@ function promenade(p: Part) {
 /** The pond's rim: a cast kerb you could sit on, open where the causeway and the dock meet it. */
 function coping(p: Part, open: (x: number, z: number) => boolean) {
   const line = pondOutline(-0.0055), n = line.length;
+  const ok = (t: number, [ax, az]: Point, [cx, cz]: Point) => open(ax + (cx - ax) * t, az + (cz - az) * t);
   for (let i = 0; i < n; i++) {
-    const [ax, az] = line[i]!, [cx, cz] = line[(i + 1) % n]!; if (![0.08, 0.5, 0.92].every((t) => open(ax + (cx - ax) * t, az + (cz - az) * t))) continue;
-    const u: Point = [cx - ax, cz - az], l = Math.hypot(...u), j = 0.006 / l, a: V3 = [ax + u[0] * j, GROUND, az + u[1] * j], c: V3 = [cx - u[0] * j, GROUND, cz - u[1] * j];
-    p.add(hash(i, 4) < 0.25 ? 'warmGreyDark' : 'warmGrey', beam([a, c], [[-0.2, -0.2], [0.2, -0.05], [0.2, 0.05], [0.185, 0.065], [-0.18, 0.065], [-0.2, 0.045]], [0, 1, 0]), { shade: pick(0.85, 1.08, i), slide: [pick(0, 3, i, 2), pick(0, 3, i, 3)] });
+    const p0 = line[i]!, p1 = line[(i + 1) % n]!, l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), N = 16;
+    // Cut short where the causeway or the dock comes through.
+    let from = 0, to = N; while (from < N && !ok(from / N, p0, p1)) from++; while (to > from && !ok(to / N, p0, p1)) to--;
+    if ((to - from) / N * l < 0.12) continue;
+    const at = (t: number): V3 => [p0[0] + (p1[0] - p0[0]) * t, GROUND, p0[1] + (p1[1] - p0[1]) * t], j = 0.006 / l;
+    p.add(hash(i, 4) < 0.25 ? 'warmGreyDark' : 'warmGrey', beam([at(from / N + j), at(to / N - j)], [[-0.2, -0.2], [0.2, -0.05], [0.2, 0.05], [0.185, 0.065], [-0.18, 0.065], [-0.2, 0.045]], [0, 1, 0]), { shade: pick(0.85, 1.08, i), slide: [pick(0, 3, i, 2), pick(0, 3, i, 3)] });
   }
 }
 /** How far the panels stand above the floor under them. */
@@ -245,7 +249,7 @@ function south(b: LevelBuilder) {
 }
 function ground(b: LevelBuilder) {
   const p = new Part(), y = GROUND;
-  p.add('soil', sheet(HEART_PLAN, y - 0.012, [pondOutline(-0.004)]), {});
+  p.add('soil', sheet(HEART_PLAN, y - 0.012, [pondOutline()]), {});
   for (const w of WALKS.filter((k) => k.y === y)) { shoulder(p, w, 0.6); lay(p, w); }
   p.add('paver', sheet(inset(DOCK_DECK, -0.7), y + 0.002, [], 0.03), {});
   // Under the balcony, where nobody plants.
@@ -272,14 +276,14 @@ function ground(b: LevelBuilder) {
 
 // ---- The pond's bank: wet lining, a gravel beach, and stones round its rim.
 function bank(b: LevelBuilder) {
-  const p = new Part(), rim = pondOutline(), bed = pondOutline(POND.slope), foot = GROUND - POND.depth, up = pondOutline(-0.02), n = rim.length;
+  const p = new Part(), rim = pondOutline(), bed = pondOutline(POND.slope), foot = GROUND - POND.depth, n = rim.length;
   const crossing = (x: number, z: number) => insidePoly(inset(CAUSEWAY, -0.1), x, z) || insidePoly(inset(DOCK_DECK, -0.1), x, z) || insidePoly(MAIN_LANDING, x, z);
   p.add('pondBed', sheet(bed, foot), {}); coping(p, (x, z) => !crossing(x, z));
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, long = Math.hypot(rim[j]![0] - rim[i]![0], rim[j]![1] - rim[i]![1]), v3 = ([x, z]: Point, y: number): V3 => [x, y, z];
     // The bank: soil at the top, algae on the liner below the waterline.
     const mix = (a: Point, c: Point, t: number): Point => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], t = 0.3;
-    p.add('soil', slab4(v3(up[i]!, GROUND + 0.012), v3(up[j]!, GROUND + 0.012), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t)), { slide: [long * i, 0] });
+    p.add('soil', slab4(v3(rim[i]!, GROUND + 0.002), v3(rim[j]!, GROUND + 0.002), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t)), { slide: [long * i, 0] });
     p.add('pondBed', slab4(v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(bed[j]!, foot), v3(bed[i]!, foot)), { slide: [long * i, 0] });
     // Stones: bigger on the rim, small ones scattered both ways.
     const mid = mix(rim[i]!, rim[j]!, 0.5), nx = (rim[j]![1] - rim[i]![1]) / long, nz = -(rim[j]![0] - rim[i]![0]) / long;
