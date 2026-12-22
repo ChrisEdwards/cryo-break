@@ -103,7 +103,7 @@ function floors(b: LevelBuilder) {
 
   // Every drop is faced and nosed; the bay's walls carry the gallery's edge up without a break.
   const drop = (points: Outline, low: number, high: number, seed: number) => facedDrop(b, onPlan(points), NURSERY_FLOOR + low, NURSERY_FLOOR + high, { seed, paint: 'sageDark', kinds: ['ribbed', 'plain', 'perf', 'ribbed'] });
-  drop([[11, 5.5], [11, 1.73]], BAY, GALLERY, 3); drop([[15.2, 5.5], [11, 5.5]], BAY, 0, 5);
+  drop([[11, 5.5], [11, 1.73]], BAY, GALLERY, 3); drop([[11, 1.73], [4.6, 1.73]], BAY, GALLERY, 31); drop([[15.2, 5.5], [11, 5.5]], BAY, 0, 5);
   drop([[15.2, -9.5], [15.2, 5.5]], BAY, LANE, 9); drop([[10.2, -8.4], [10.2, -13.9]], BAY, 0, 13); drop([[15.2, -13.9], [15.2, -9.5]], BAY, 0, 15);
   drop([[7.4, -8.4], [10.2, -8.4]], BAY, 0, 17); drop([[7.4, -13], [7.4, -8.4]], BAY, 0, 19);
   drop([[4.6, 1.73], [4.6, -12]], BAY, GALLERY, 21); drop([[4.6, -12], [4.6, -13]], BAY, 0, 25);
@@ -361,7 +361,7 @@ function chiller(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, number, nu
         q.add('stainless', box(w - 0.1, 0.014, 0.11, 0.002).translate(s, y, z + 0.065), { frost: 0.4 });
         for (const e of [-0.24, 0.24]) if (hash(seed, i, n, e + 1, side) > 0.18) {
           q.add('rubber', box(0.42, 0.06, 0.1, 0.008).translate(s + e, y + 0.037, z + 0.065), { frost: 0.15 });
-          for (let g = 0; g < 7; g++) q.add('castGreen', turn([[0.018 + 0.012 * hash(g, i, n), 0], [0.026, 0.02], [0, 0.05 + 0.05 * hash(g, n, i, 7)]], 5).translate(s + e - 0.18 + g * 0.06, y + 0.068, z + 0.065), { frost: 0.12, shade: 0.9 });
+          for (let g = 0; g < 7; g++) q.add('castGreen', turn([[0.01, 0], [0.026 + 0.01 * hash(g, i, n), 0.022], [0.022, 0.045 + 0.02 * hash(g, n, i, 7)], [0, 0.058 + 0.022 * hash(g, n, i, 7)]], 5, { soft: true }).translate(s + e - 0.18 + g * 0.06, y + 0.068, z + 0.065), { frost: 0.12, shade: 0.9 });
         }
       }
       // The door: a stainless frame, its glass fogged from the bottom up, a long pull.
