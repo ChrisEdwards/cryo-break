@@ -357,7 +357,7 @@ export function pumpLight(b: LevelBuilder) {
     const d = new THREE.Vector3(to[0] - at[0], to[1] - at[1], to[2] - at[2]), len = d.length();
     b.lamp(at, color, energy, len * 1.7, { spot: { dir: d.normalize().toArray(), angle, len, beam, motes: beam > 0 } });
   };
-  flood([171, Y + 15.4, -78], [170, Y, -62], 0xd8f4e6, 900, 0.75, 0);
+  flood([165, Y + 15.4, -80], [160.5, Y, -68], 0xd8f4e6, 760, 0.62, 0);
   flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 760, 0.6, 0);
   for (const [at, color, energy, reach] of [
     [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
