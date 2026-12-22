@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape } from 'three';
 import type { LevelBuilder } from '../../game/level';
+import { coilIce } from '../../render/coil-ice';
 import { blockBox, blockIncline, blockMesh, blockoutMaterial, blockWalls, checkerUV, slabGeometry } from '../shared/blockout';
 import {
   COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP, COIL_VAULT,
@@ -49,7 +50,11 @@ export function buildCoilVault(b: LevelBuilder) {
   buildRecoveryRamp(b, EAST_RECOVERY);
   buildRecoveryRamp(b, SOUTH_RECOVERY);
 
-  for (const { plan, bottom } of RACKS) blockMesh(b, 'ice', slabGeometry(plan, COIL_ROOF - 0.01, COIL_ROOF - bottom - 0.01));
+  RACKS.forEach(({ plan, bottom, hanger: [hx, hz] }, i) => {
+    // The blockout's prism still stops shots and bodies. What you see grows round it (src/render/coil-ice.ts).
+    b.physics.addStaticTrimesh(slabGeometry(plan, COIL_ROOF - 0.01, COIL_ROOF - bottom - 0.01));
+    b.live(coilIce({ plan, bottom, top: COIL_ROOF, seed: i + 3, clear: { x: hx, z: hz, r: 1.05 } }), [plan[0][0], COIL_PIT + 1, plan[0][1]]);
+  });
   // A low coil foundation breaks up fire across the sump, clear of both ways out.
   blockMesh(b, 'cover', slabGeometry([[64, -10.1], [66.9, -11.1], [69.1, -9.5], [68.1, -7.2], [64.2, -7.8]], COIL_PIT + 1.12, 1.12));
 

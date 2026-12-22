@@ -2,7 +2,7 @@
 // surface that a script freezes or thaws; this is for cold that has been there for years: it has depth, rounded clumps,
 // blue hollows and a sparkle that stays put as you walk past.
 import * as THREE from 'three';
-import { iceDetail, rimeDetail } from './ice-detail';
+import { iceDetail, icePhoto, rimeDetail } from './ice-detail';
 import { backLightGLSL } from './lake-ice';
 
 export interface HoarOptions {
@@ -19,6 +19,8 @@ export interface HoarOptions {
   /** Size of the pattern in metres: one repeat. */
   scale?: number;
   sparkle?: number;
+  /** Grown ice instead of frost: lobes, runs and trapped bubbles from a photograph. `uv` must hold metres along and up. */
+  grown?: boolean;
   /** Light that passes through it from behind: for thin ridges and hanging ice, 0 for frost on metal. */
   through?: number;
 }
@@ -46,20 +48,20 @@ float crystalSparkle(vec3 at, vec3 eye, float pixel) {
 `;
 
 export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOptions = {}) {
-  const { cover = 0.5, up = 0.35, pool, vertex = false, relief = 1, scale = 1.6, sparkle = 1, through = 0 } = options;
+  const { cover = 0.5, up = 0.35, pool, vertex = false, relief = 1, scale = 1.6, sparkle = 1, through = 0, grown = false } = options;
   const uniforms = {
     uHoar: { value: new THREE.Vector4(cover, up, relief, sparkle) },
     uHoarPool: { value: new THREE.Vector4(pool?.y0 ?? 0, pool?.y1 ?? 1, pool?.amount ?? 0, through) },
   };
   material.userData.hoar = uniforms.uHoar.value;
-  material.defines = { ...material.defines, ...(vertex ? { HOAR_VERTEX: 1 } : {}), ...(through ? { HOAR_THROUGH: 1 } : {}) };
+  material.defines = { ...material.defines, ...(vertex ? { HOAR_VERTEX: 1 } : {}), ...(grown ? { HOAR_GROWN: 1 } : {}), ...(through ? { HOAR_THROUGH: 1 } : {}) };
   const before = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     before(shader, renderer);
-    Object.assign(shader.uniforms, uniforms, { uHoarMap: { value: rimeDetail() }, uHoarIce: { value: iceDetail() } });
+    Object.assign(shader.uniforms, uniforms, { uHoarMap: { value: rimeDetail() }, uHoarIce: { value: iceDetail() }, uHoarPhoto: { value: icePhoto() } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vHoarW, vHoarN, vHoarV;
+        varying vec3 vHoarW, vHoarN, vHoarV; varying vec2 vHoarUv;
         #ifdef HOAR_VERTEX
           #if ! defined( USE_COLOR ) && ! defined( USE_COLOR_ALPHA )
             attribute vec3 color;
@@ -71,6 +73,7 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
           hoarAt = instanceMatrix * hoarAt; hoarN = mat3(instanceMatrix) * hoarN;
         #endif
         vHoarW = (modelMatrix * hoarAt).xyz; vHoarN = mat3(modelMatrix) * hoarN;
+        vHoarUv = uv;
         #ifdef HOAR_VERTEX
           vHoarV = color.rgb;
         #else
@@ -78,8 +81,8 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
         #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
-        varying vec3 vHoarW, vHoarN, vHoarV;
-        uniform sampler2D uHoarMap, uHoarIce; uniform vec4 uHoar, uHoarPool;
+        varying vec3 vHoarW, vHoarN, vHoarV; varying vec2 vHoarUv;
+        uniform sampler2D uHoarMap, uHoarIce, uHoarPhoto; uniform vec4 uHoar, uHoarPool;
         ${sparkleGLSL}${backLightGLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 hoarFlat = normalize(vHoarN) * faceDirection, hoarBlend = pow(abs(hoarFlat), vec3(5.0));
@@ -101,12 +104,28 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
         vec3 hoarNw = hoarT * hoarG.x + hoarB * hoarG.y;
         normal = normalize(normal + (viewMatrix * vec4(hoarNw, 0.0)).xyz * (1.5 * hoar + 0.35 * hoarGlass));
         vec3 hoarCol = mix(vec3(0.40, 0.55, 0.64), vec3(0.90, 0.95, 0.97), smoothstep(0.15, 0.78, hoarS.b * 0.75 + 0.35 - hoarHollow * 0.62));
-        hoarCol += hoarS.a * 0.10 * hoarNear;
+        vec3 hoarQ = vHoarW / 1.13;
+        vec3 hoarFeather = texture2D(uHoarPhoto, hoarQ.zy).rgb * hoarBlend.x + texture2D(uHoarPhoto, hoarQ.xz).rgb * hoarBlend.y + texture2D(uHoarPhoto, hoarQ.xy).rgb * hoarBlend.z;
+        // The photograph is all shadow and needle: it darkens the hollows between the crystals and whitens their tips.
+        hoarCol *= mix(vec3(0.66, 0.76, 0.84), vec3(1.10, 1.09, 1.08), smoothstep(0.12, 0.85, hoarFeather.g));
+        #ifdef HOAR_GROWN
+          vec2 grownAt = vHoarUv / 2.2; float grownSide = 1.0 - smoothstep(0.35, 0.8, -hoarFlat.y), grownD = max(0.0022, hoarPx * 0.35);
+          float grown = texture2D(uHoarPhoto, grownAt).b;
+          vec2 grownG = vec2(grown - texture2D(uHoarPhoto, grownAt + vec2(grownD, 0.0)).b, grown - texture2D(uHoarPhoto, grownAt + vec2(0.0, grownD)).b) / grownD * 0.0085;
+          grown = mix(hoarFeather.g, grown, grownSide); grownG *= grownSide;
+          normal = normalize(normal + (viewMatrix * vec4(hoarT * grownG.x + hoarB * grownG.y, 0.0)).xyz * uHoar.z);
+          float grownTop = smoothstep(0.2, 0.86, grown), grownDeep = clamp((1.0 - grownTop) * 0.75 + vHoarV.g * 0.55, 0.0, 1.0);
+          vec3 grownCol = mix(vec3(0.95, 0.98, 1.0), vec3(0.27, 0.38, 0.46), grownDeep) * mix(0.86, 1.06, hoarFeather.g);
+          hoarCol = grownCol; hoar = max(hoar, 0.0) * (1.0 - hoarGlass); hoarThick = 1.0; hoarHollow = grownDeep;
+        #endif
         vec4 hoarCrack = texture2D(uHoarIce, (hoarBlend.x > 0.5 ? hoarP.zy : hoarBlend.y > 0.5 ? hoarP.xz : hoarP.xy) * 0.6);
         vec3 hoarIceCol = mix(vec3(0.30, 0.44, 0.50), vec3(0.74, 0.85, 0.89), clamp(hoarCrack.b * 0.7 + pow(hoarCrack.r, 6.0) * 0.6 + pow(hoarCrack.g, 3.0) * 0.4, 0.0, 1.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, hoarIceCol, hoarGlass);
         diffuseColor.rgb = mix(diffuseColor.rgb, hoarCol, hoar * mix(0.62, 1.0, hoarThick));
         roughnessFactor = mix(mix(roughnessFactor, 0.13 + 0.25 * hoarCrack.b, hoarGlass), 0.88, hoar);
+        #ifdef HOAR_GROWN
+          roughnessFactor = mix(roughnessFactor, mix(0.82, 0.24, grownTop * grownSide), 0.85 * (1.0 - hoarGlass));
+        #endif
         metalnessFactor *= 1.0 - max(hoar, hoarGlass);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         // Glints need light to catch: they follow what the lamps put on this spot.
@@ -118,7 +137,7 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
           totalEmissiveRadiance += hoarBack * vec3(0.55, 0.80, 0.86) * uHoarPool.w * (0.18 + 0.5 * hoarGlass + 0.75 * hoarRim) * (1.0 - hoarHollow * 0.6);
         #endif`);
   };
-  material.customProgramCacheKey = () => `${key()}+hoar-${scale}-${vertex}-${through > 0}`;
+  material.customProgramCacheKey = () => `${key()}+hoar-${scale}-${vertex}-${through > 0}-${grown}`;
   material.needsUpdate = true;
   return material;
 }

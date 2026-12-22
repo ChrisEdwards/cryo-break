@@ -153,3 +153,15 @@ export function rippleDetail() {
   }
   return (ripple = texture(px, n, 'Ripple detail'));
 }
+
+let photo: THREE.Texture | null = null;
+/** Photographed patterns, baked by scripts/ice-photos.ts. R: cracks and cloud in lake ice (about 4 m a repeat). G: thick
+ *  hoarfrost (1.5 m). B: ice on a cooling coil (2 m). Black until it has loaded: everything still works without it. */
+export function icePhoto() {
+  if (photo) return photo;
+  photo = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/ice/photo.avif`);
+  photo.wrapS = photo.wrapT = THREE.RepeatWrapping;
+  photo.anisotropy = 8;
+  photo.name = 'Ice photographs';
+  return photo;
+}
