@@ -196,7 +196,6 @@ function deck(b: LevelBuilder) {
     for (const side of [-1.94, 1.94]) {
       const sx = dz / run * side, sz = -dx / run * side;
       const start: V3 = [x + sx, y, z + sz], finish: V3 = [end[0] + sx, end[1], end[2] + sz];
-      guardrail(b, start, finish, true);
       beam(b, [start[0], start[1] - 0.27, start[2]], [finish[0], finish[1] - 0.27, finish[2]], 0.16, 0.41, SAGE);
       beam(b, [start[0], start[1] - 0.36, start[2]], [finish[0], finish[1] - 0.36, finish[2]], 0.20, 0.10, STEEL);
     }
@@ -234,22 +233,6 @@ function deck(b: LevelBuilder) {
   }
 }
 
-/** Where a segment crosses a convex polygon, as [from, to] fractions of p→q. */
-function clipSegment(poly: Plan, p: [number, number], q: [number, number]): [number, number] | null {
-  const area = poly.reduce((sum, [x, z], i) => { const [x2, z2] = poly[(i + 1) % poly.length]; return sum + x * z2 - x2 * z; }, 0);
-  const dx = q[0] - p[0], dz = q[1] - p[1];
-  let t0 = 0, t1 = 1;
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, az] = poly[i], [cx, cz] = poly[(i + 1) % poly.length];
-    const nx = -(cz - az) * Math.sign(area), nz = (cx - ax) * Math.sign(area);
-    const inside = nx * (p[0] - ax) + nz * (p[1] - az), toward = nx * dx + nz * dz;
-    if (Math.abs(toward) < 1e-9) { if (inside < -1e-9) return null; continue; }
-    const t = -inside / toward;
-    if (toward > 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
-  }
-  return t0 < t1 ? [t0, t1] : null;
-}
-
 /** A plated deck bay with a stair arriving through it: the plate stops at the flight's sides and resumes past its
  * last tread. A rail guards the opening where the flight has dropped half a metre below the deck. */
 function stairLanding(b: LevelBuilder, bay: Plan, [start, end]: [V3, V3]) {
@@ -268,23 +251,41 @@ function stairLanding(b: LevelBuilder, bay: Plan, [start, end]: [V3, V3]) {
   const below = clip(bay, (p) => -advance(p));
   const notched = [clip(bay, advance), clip(below, (p) => across(p) - 2.03), clip(below, (p) => -across(p) - 2.03)];
   for (const polygon of notched) if (polygon.length >= 3) b.solid(FLOOR, hallSlab(polygon, TENDING_DECK, 0.24));
-  // Guard the hall-facing lip of the landing up to the stair opening.
-  const opening = clip(clip(below, (p) => across(p) + 2.03), (p) => 2.03 - across(p));
+  const end2 = (along: number, side: number, out: number): [number, number] =>
+    [end[0] + (dx * along + dz * side * out) / run, end[2] + (dz * along - dx * side * out) / run];
   const [p, q] = [bay[2], bay[3]];
-  const gap = opening.length >= 3 && clipSegment(opening, p, q);
-  const at = (t: number): V3 => [THREE.MathUtils.lerp(p[0], q[0], t), TENDING_DECK, THREE.MathUtils.lerp(p[1], q[1], t)];
-  for (const [from, to] of gap ? [[0, gap[0]], [gap[1], 1]] : [[0, 1]]) {
-    if ((to - from) * Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.15) guardrail(b, at(from), at(to), true);
-  }
+  const lip = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const at = ([x, z]: [number, number]): V3 => [x, TENDING_DECK, z];
+  const lipAt = (t: number): [number, number] => [THREE.MathUtils.lerp(p[0], q[0], t), THREE.MathUtils.lerp(p[1], q[1], t)];
+  // How far along the flight's own line (measured from its last tread) each side meets the lip, and where on the lip.
+  const meets = (side: number, out: number) => {
+    const [ox, oz] = end2(0, side, out), ux = dx / run, uz = dz / run, lx = q[0] - p[0], lz = q[1] - p[1];
+    const det = ux * lz - uz * lx, rx = p[0] - ox, rz = p[1] - oz;
+    return { along: (rx * lz - rz * lx) / det, t: (rx * uz - rz * ux) / det };
+  };
+  // The flight meets the lip at an angle, so one side runs in under the deck and the other stops short of it. Nothing
+  // may stand between a side's rail and the walkway: each flight rail hands over to the deck's rail at the lip.
+  const cuts: number[] = [];
   for (const side of [-1, 1]) {
-    const point = (along: number): [number, number] =>
-      [end[0] + (dx * along + dz * side * 2.03) / run, end[2] + (dz * along - dx * side * 2.03) / run];
-    const p = point(-run), q = point(-0.5 / climb);
-    const span = clipSegment(bay, p, q);
-    if (!span || (span[1] - span[0]) * Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.4) continue;
-    const at = (t: number): V3 => [THREE.MathUtils.lerp(p[0], q[0], t), TENDING_DECK, THREE.MathUtils.lerp(p[1], q[1], t)];
-    guardrail(b, at(span[0]), at(span[1]), true);
+    const { along, t } = meets(side, 1.94);
+    cuts.push(THREE.MathUtils.clamp(t, 0, 1));
+    const stop = Math.min(along, 0), foot = end2(-run, side, 1.94), head = end2(stop, side, 1.94);
+    guardrail(b, [foot[0], start[1], foot[1]], [head[0], end[1] + stop * climb, head[1]], true);
+    if (along > 0.05) {
+      // This side stops short: a plate fills the corner out to the flight, and its edge carries the rail on.
+      const corner = end2(-0.2, side, 2.03), reach = lipAt(meets(side, 2.03).t);
+      const [cx, cz] = end2(-0.2, -side, 2.03);
+      const [lx, lz] = [q[0] - p[0], q[1] - p[1]], ex = cx - corner[0], ez = cz - corner[1];
+      const s = ((p[0] - corner[0]) * lz - (p[1] - corner[1]) * lx) / (ex * lz - ez * lx);
+      b.solid(FLOOR, hallSlab([corner, [corner[0] + ex * s, corner[1] + ez * s], reach], TENDING_DECK, 0.24));
+      if (along > 0.3) guardrail(b, at(end2(0, side, 1.94)), at(lipAt(t)), true);
+    } else if (along < -0.5 / climb - 0.4) {
+      // This side runs in under the deck: guard the well until the flight is within a step or two of the deck.
+      guardrail(b, at(end2(along, side, 2.08)), at(end2(-0.5 / climb, side, 2.08)), true);
+    }
   }
+  cuts.sort((a, c) => a - c);
+  for (const [from, to] of [[0, cuts[0]], [cuts[1], 1]]) if ((to - from) * lip > 0.15) guardrail(b, at(lipAt(from)), at(lipAt(to)), true);
 }
 
 function drumAndExits(b: LevelBuilder) {
