@@ -174,7 +174,9 @@ for (const fromHigh of [false, true]) {
   p.step(3.5);
   check(game.flags.has(DRAIN_OPEN) && game.flags.has(COIL_FIGHT_CLEAR) && water().length === 1 && live().length === 0
     && log.length === expected.length && laneDoor.open > 0.99 && galleryDoor.open > 0.99,
-  'Restart Checkpoint lost vault progress, replayed a line or changed either bulkhead');
+  `Restart Checkpoint lost vault progress, replayed a line or changed either bulkhead: ${JSON.stringify({
+    fromHigh, drain: game.flags.has(DRAIN_OPEN), clear: game.flags.has(COIL_FIGHT_CLEAR), water: water().length, live: live().length, log, lane: laneDoor.open, gallery: galleryDoor.open,
+  })}`);
 
   if (fromHigh) {
     walk([...COIL_CLIMB.slice(0, -1).reverse(), COIL_ENTRY, COIL_GALLERY_CHECKPOINT]);
