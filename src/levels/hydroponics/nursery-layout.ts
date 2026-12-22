@@ -25,6 +25,16 @@ export const BAY_PLAN: Outline = [
 export const GALLERY_PLAN: Outline = [[-0.1, -12], [4.6, -12], [4.6, 1.73], [11, 1.73], [11, 6.1], [2.4, 6.1], [-0.1, 3.4]];
 export const LANE_PLAN: Outline = [[15.2, -9.5], [19.3, -9.5], [19.3, 6.1], [15.2, 6.1]];
 
+/** Height the vaults spring from, over the north deck: high enough to jump off any railing. */
+export const SPRING = 5.4;
+/** Two barrel vaults along x, meeting on a girder at z = −12: one over the bay, a wider one over the north deck. */
+export const VAULTS = [{ z: -3, half: 9, rise: 2.1, x0: 0, x1: 19.25 }, { z: -20.2, half: 8.2, rise: 2.1, x0: -4.6, x1: 24 }] as const;
+/** The roof at a world x, z. */
+export const nurseryRoof = (_x: number, z: number) => {
+  const local = z - NURSERY_Z, v = VAULTS[local > -12 ? 0 : 1];
+  return NURSERY_FLOOR + SPRING + v.rise * Math.sqrt(Math.max(0, 1 - ((local - v.z) / v.half) ** 2));
+};
+
 export interface NurseryRamp { low: V3; high: V3; width: number }
 export const RAMPS: Record<'entry' | 'east' | 'west' | 'gallery' | 'lane', NurseryRamp> = {
   entry: { low: nurseryPoint(11, BAY, 0), high: nurseryPoint(4.6, GALLERY, 0), width: 3.46 },
@@ -42,6 +52,14 @@ export const NURSERY_ROOST: V3[] = Array.from({ length: 10 }, (_, i) =>
   nurseryPoint(9.55 + (i % 5) * 0.72 + (i > 4 ? 0.31 : 0), 0.95, -19.6 + (i > 4 ? 0.36 : -0.3) + Math.sin(i * 7.3) * 0.12));
 /** The chiller that hides the pair: x0, z0, x1, z1. */
 export const CHILLER = [16.9, -22.4, 18.4, -16.2] as const;
+
+export const GALLERY_CHILLER = [5.0, 4.3, 10.8, 5.8] as const;
+/** Bench centres, the floor each stands on, and their size: x, y, z, along x, along z. Tops are 0.94 up. */
+export const NURSERY_BENCHES: readonly (readonly [x: number, y: number, z: number, w: number, d: number])[] = [
+  [7.9, BAY, -4.5, 3.3, 1.5], [13.1, BAY, 4.5, 3.2, 1.4], [8.8, 0, -10.1, 2.0, 1.3],
+  [-1.3, 0, -20.4, 3.2, 1.5], [5.0, 0, -20.2, 3.9, 1.5], [11.0, 0, -19.6, 3.4, 1.5],
+  [-0.4, 0, -24.9, 3.2, 1.5], [4.9, 0, -25.4, 3.9, 1.5], [11.0, 0, -25.6, 3.6, 1.5],
+];
 
 const DOOR = nurseryPoint(1.6, GALLERY, 0), HEAD = nurseryPoint(4.1, GALLERY, 0), FOOT = nurseryPoint(11.5, BAY, 0);
 const NORTH_WEST = nurseryPoint(2.2, 0, -16.6), WEST_TOP = nurseryPoint(6, 0, -13.5), WEST_OUT = nurseryPoint(6, 0, -16.6);

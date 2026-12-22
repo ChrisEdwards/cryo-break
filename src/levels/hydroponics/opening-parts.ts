@@ -1,0 +1,152 @@
+// Pieces the level's first rooms share (shaft, quarantine, nursery): doorways, hung lights, faced drops and the panelled
+// gables that close a vault. All of it draws only; the rooms keep their own colliders.
+import * as THREE from 'three';
+import type { LevelBuilder, V3 } from '../../game/level';
+import type { Outline } from '../shared/blockout';
+import { AMBER, bulkhead, JADE, mount, panelLight } from './kit/fixtures';
+import { fringe, rime } from './kit/ice';
+import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
+import { hexBolt, panel, type PanelKind } from './kit/panels';
+import { runs, type RunOptions } from './kit/run';
+import { barX, box, plate, rod, tube, type V2 } from './kit/shape';
+
+export interface PortalOptions {
+  /** The access strips' colour and how bright they are. */
+  color?: number; strength?: number;
+  frame?: Paint; metal?: Paint; frost?: number;
+  /** Stencilled over the door, on the side a leaf along +x is seen from +z (`front`) or from behind. */
+  front?: string; back?: string;
+  /** Hang an amber way-on lamp over one side or both. */
+  lamp?: ('front' | 'back')[]; glow?: [number, number];
+  ice?: number;
+  /** How far the frame stands out on each side of the leaf. `b.doorFrame`'s jambs are 0.6. */
+  depth?: number;
+}
+/** A deep pressure-door frame on `b.doorFrame`'s colliders: folded jambs with a bolted cap, a slim access strip let into
+ * each side, tape at the foot and a header with room for a name. */
+export function portal(b: LevelBuilder, pos: V3, axis: 'x' | 'z', w: number, h: number, o: PortalOptions = {}) {
+  collidersOnly(b, () => b.doorFrame(pos, axis, w, h, 0xffffff));
+  const p = new Part(), D = o.depth ?? 0.6, J = 0.25, hw = w / 2, frame = o.frame ?? 'aluminiumDark', metal = o.metal ?? 'stainless', frost = o.frost ?? 0.12, color = o.color ?? JADE, k = o.strength ?? 1.7;
+  const coat = { slide: true as const, frost };
+  // Jamb: a deep hat with chamfered noses, so the opening funnels in from either side.
+  const jamb: V2[] = [[-0.04, -D + 0.12], [0.03, -D], [J, -D], [J, D], [0.03, D], [-0.04, D - 0.12]];
+  for (const s of [-1, 1]) {
+    p.add(frame, plate(jamb.map(([x, z]): V2 => [s * (hw + x), z]).map(([x, z]): V2 => [x, -z]), h + J, { back: true, c: 0.006 }).rotateX(-Math.PI / 2).translate(0, h + J, 0), coat);
+    for (const f of [-1, 1]) {
+      const q = new Part();
+      q.add(metal, box(0.09, h * 0.8, 0.014, 0.004, { open: ['-z'] }).translate(0, h * 0.5, 0.007), coat);
+      q.add('black', box(0.036, h * 0.74, 0.006, 0.002, { open: ['-z'] }).translate(0, h * 0.5, 0.017), {});
+      q.lens(box(0.018, h * 0.72, 0.006, 0.002, { open: ['-z'] }).translate(0, h * 0.5, 0.021), color, k);
+      for (let y = 0.14; y <= 0.9; y += 0.19) for (const e of [-1, 1]) q.add('stainless', hexBolt(0.011).translate(e * 0.034, h * y, 0.014), { frost });
+      q.decal({ kind: 'hazard', w: 0.34, h: 0.1 }, 0, 0.22, 0.0, 0, 0, Math.PI / 2);
+      p.merge(q, s * (hw + 0.15), 0, f * D, f > 0 ? 0 : Math.PI);
+    }
+  }
+  const head: V2[] = [[-D + 0.12, h - 0.04], [-D, h + 0.03], [-D, h + J], [D, h + J], [D, h + 0.03], [D - 0.12, h - 0.04]];
+  p.add(frame, barX(head.map(([z, y]): V2 => [z, y]), w + 2 * J - 0.01, { bevel: 0.006 }).translate(-hw - J + 0.005, 0, 0), coat);
+  for (const f of [-1, 1] as const) {
+    const q = new Part(), name = f > 0 ? o.front : o.back, side = f > 0 ? 'front' as const : 'back' as const;
+    // Header box over the frame, where the drive lives.
+    q.add(frame, barX([[0, h + J], [0.14, h + J], [0.2, h + J + 0.06], [0.2, h + J + 0.3], [0.12, h + J + 0.4], [0, h + J + 0.4]], w + 2 * J, { bevel: 0.006 }).translate(-hw - J, 0, -0.35), coat);
+    q.add(metal, box(w + 2 * J - 0.16, 0.22, 0.012, 0.005, { open: ['-z'] }).translate(0, h + J + 0.18, -0.146), coat);
+    for (let x = -hw; x <= hw + 0.01; x += w / 5) q.add('stainless', hexBolt(0.012).translate(x * 0.98, h + J + 0.265, -0.14), { frost });
+    if (name) q.decal({ kind: 'stencil', text: name, size: Math.min(0.15, w / name.length * 1.5), worn: 0.12, color: 0x1f2726 }, 0, h + J + 0.165, -0.14);
+    if (o.lamp?.includes(side)) q.merge(bulkhead({ color: AMBER, strength: 2.6, lamp: o.glow, frost, wash: [0.9, 0.3] }, 0.12), 0, h + J + 0.62, -0.32);
+    if (o.ice) { fringe(q, [-hw, h + J + 0.03, -0.15], [hw, h + J + 0.03, -0.15], { max: o.ice, seed: pos[0] + f }); rime(q, [-hw - J, h + J + 0.41, -0.26], [hw + J, h + J + 0.41, -0.26], { r: 0.035, seed: pos[2] + f }); }
+    p.merge(q, 0, 0, 0 + f * D, f > 0 ? 0 : Math.PI);
+  }
+  // Sill: a grooved threshold flush with the floor.
+  p.add(metal, box(w + 0.06, 0.012, 0.34, 0.004, { open: ['-y'] }).translate(0, 0.004, 0), coat);
+  for (const z of [-0.09, 0, 0.09]) p.add('black', box(w, 0.002, 0.02, 0.0005, { open: ['-y'] }).translate(0, 0.0105, z), {});
+  p.place(b, pos, axis === 'x' ? 0 : Math.PI / 2);
+}
+
+export interface HungOptions {
+  color?: number; strength?: number; lamp?: [number, number];
+  /** Which way it is long. */
+  axis?: 'x' | 'z';
+  width?: number; ice?: number; frost?: number; seed?: number; housing?: Paint;
+}
+/** A louvred trough hung on rods from `roof`: end caps, a cooling spine, its lead, and ice where its warmth used to be. */
+export function hungLight(b: LevelBuilder, [x, y, z]: V3, length: number, roof: number, o: HungOptions = {}) {
+  const p = new Part(), w = o.width ?? 0.34, L = length + 0.16, W = w + 0.14, frost = o.frost ?? 0.25, housing = o.housing ?? 'galv', seed = o.seed ?? x * 3 + z, up = roof - y;
+  p.add(housing, barX([[-W / 2, 0], [-W / 2, 0.055], [-W * 0.3, 0.15], [-0.05, 0.17], [0.05, 0.17], [W * 0.3, 0.15], [W / 2, 0.055], [W / 2, 0]], L, { bevel: 0.004 }).translate(-L / 2, 0, 0), { slide: true, frost, shade: pick(0.9, 1.06, seed) });
+  for (const s of [-1, 1]) p.add('aluminiumDark', plate([[-W / 2 - 0.012, -0.02], [W / 2 + 0.012, -0.02], [W / 2 + 0.012, 0.06], [W * 0.31, 0.165], [0.05, 0.19], [-0.05, 0.19], [-W * 0.31, 0.165], [-W / 2 - 0.012, 0.06]], 0.024, { back: true, c: 0.004 }).rotateY(Math.PI / 2).translate(s * L / 2 - (s > 0 ? 0 : 0.024), 0, 0), { slide: true, frost });
+  for (let k = 0; k < Math.floor(L / 0.11); k++) p.add('aluminiumDark', box(0.006, 0.05, 0.16, 0.001).translate(-L / 2 + 0.09 + k * 0.11, 0.185, 0), { frost });
+  p.mergeAt(panelLight(length, w, { color: o.color, strength: o.strength ?? 1.9, frost, housing: 'aluminium', lamp: o.lamp }), mount([0, 0.002, 0], [0, -1, 0], [1, 0, 0]));
+  for (const s of [-1, 1]) {
+    p.add('steel', rod(0.009, Math.max(0.05, up - 0.16), 6).translate(s * L * 0.36, 0.17, 0), { frost });
+    p.add('galv', box(0.07, 0.03, 0.09, 0.005).translate(s * L * 0.36, 0.18, 0), { frost });
+    p.add('stainless', hexBolt(0.016).rotateX(-Math.PI / 2).translate(s * L * 0.36, 0.195, 0), {});
+  }
+  p.add('rubber', tube([[L * 0.42, 0.13, 0.05], [L * 0.44, 0.3, 0.09], [L * 0.37, Math.max(0.36, up * 0.6), 0.05], [L * 0.365, up, 0.02]], 0.011, 6), {});
+  const ice = o.ice ?? 0.3;
+  if (ice) {
+    for (const s of [-1, 1]) fringe(p, [-L / 2, 0, s * W * 0.5], [L / 2, 0, s * W * 0.5], { max: ice, seed: seed + s, cover: 0.55 });
+    rime(p, [-L / 2, 0.165, 0.06], [L / 2, 0.165, 0.06], { r: 0.028, seed });
+  }
+  p.place(b, [x, y, z], o.axis === 'z' ? Math.PI / 2 : 0);
+}
+
+/** Faces a drop's wall in low panels under a bright nosing. Walk the points with the lower floor on your right. */
+export function facedDrop(b: LevelBuilder, points: Outline, low: number, high: number, o: RunOptions & { paint?: Paint; kinds?: PanelKind[]; frost?: number; ice?: number; seed?: number } = {}) {
+  const frost = o.frost ?? 0.2, kinds = o.kinds ?? ['ribbed', 'plain', 'ribbed', 'perf'];
+  for (const run of runs(points, { open: true, face: 0, ...o })) {
+    const p = new Part(), n = Math.max(1, Math.round(run.length / 1.6)), step = run.length / n, seed = (o.seed ?? 3) + run.edge * 7;
+    p.add('black', box(run.length, high - low, 0.02, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(run.length / 2, (low + high) / 2, 0), {});
+    for (let i = 0; i < n; i++) {
+      panel(p, kinds[Math.floor(hash(seed, i) * kinds.length)]!, i * step, (i + 1) * step, low + 0.14, high - 0.1, 0.006, { paint: o.paint ?? 'galv', metal: 'stainless', seed: hash(seed, i, 2), frost });
+      p.add('aluminiumDark', box(0.09, high - low - 0.08, 0.05, 0.006, { open: ['-z', '-y', '+y'] }).translate(Math.max(0.05, i * step), (low + high) / 2 - 0.03, 0.045), { slide: true, frost });
+    }
+    p.add('rubber', barX([[0, 0], [0.075, 0], [0.066, 0.05], [0.055, 0.13], [0, 0.13]], run.length, { bevel: 0.003 }).translate(0, low, 0), { slide: true, frost });
+    // A nosing that overhangs the panels, and what has dripped from it.
+    p.add('stainless', barX([[-0.13, 0.004], [0.062, 0.004], [0.066, -0.004], [0.066, -0.085], [0.052, -0.085], [0.05, -0.012], [-0.13, 0]], run.length, { bevel: 0.002 }).translate(0, high, 0), { slide: true, frost });
+    if (o.ice !== 0) { fringe(p, [0.05, high - 0.085, 0.06], [run.length - 0.05, high - 0.085, 0.06], { max: o.ice ?? 0.24, seed, cover: 0.45 }); }
+    p.place(b, run.matrix);
+  }
+}
+
+/** Closes the space between a wall's level top and a vaulted roof: panels cut to the curve between uprights, with the
+ * arch's own rib following it. `glass` picks bays glazed with a frosted, back-lit pane, and says how bright. */
+export function gable(b: LevelBuilder, outline: Outline, sill: number, roof: (x: number, z: number) => number, o: RunOptions & {
+  pitch?: number; paint?: Paint; frame?: Paint; frost?: number; seed?: number;
+  glass?: (edge: number, u: number) => number; color?: number;
+} = {}) {
+  const frost = o.frost ?? 0.18, frame = o.frame ?? 'aluminiumDark', lots: Paint[] = ['sage', 'sageGrey', 'sageDark', 'sage', 'sageLight'];
+  for (const run of runs(outline, { face: 0, ...o })) {
+    const at = (x: number) => { const [wx, , wz] = run.at(Math.max(0.01, Math.min(run.length - 0.01, x)), 0, 0.02); return roof(wx, wz); };
+    let top = 0; for (let i = 0; i <= 12; i++) top = Math.max(top, at(run.length * i / 12) - sill);
+    if (top < 0.12) continue;
+    const n = Math.max(1, Math.round(run.length / (o.pitch ?? 1.9))), step = run.length / n, seed = (o.seed ?? 0) + run.edge * 13.1, p = new Part();
+    for (let i = 0; i < n; i++) {
+      const x0 = i * step, x1 = x0 + step, cut = (inset: number): V2[] => {
+        const a = x0 + inset, c = x1 - inset, up: V2[] = Array.from({ length: 7 }, (_, k): V2 => { const x = c + (a - c) * k / 6; return [x, Math.max(inset + 0.01, at(x) - sill - inset)]; });
+        return [[a, inset], [c, inset], ...up];
+      };
+      p.add('black', plate(cut(0), 0.01, { c: 0.001 }).translate(0, sill, 0.012), {});
+      if (Math.max(at(x0), at(x1), at((x0 + x1) / 2)) - sill < 0.2) continue;
+      const lit = o.glass?.(run.edge, (x0 + x1) / 2 / run.length) ?? 0;
+      if (lit > 0) {
+        // Diffuser at the back, then the glazing bars that divide it, then rime grown in from the edges.
+        p.lens(plate(cut(0.05), 0.01, { c: 0.002 }).translate(0, sill, 0.03), o.color ?? JADE, lit);
+        const mid = (x0 + x1) / 2, h = Math.min(at(x0), at(x1), at(mid)) - sill;
+        p.add(frame, box(0.03, Math.max(0.1, at(mid) - sill), 0.03, 0.004).translate(mid, sill + (at(mid) - sill) / 2, 0.05), { frost });
+        for (let y = 0.7; y < h - 0.1; y += 0.7) p.add(frame, box(step - 0.1, 0.03, 0.03, 0.004).translate(mid, sill + y, 0.05), { frost });
+        rime(p, [x0 + 0.06, sill + 0.06, 0.06], [x1 - 0.06, sill + 0.06, 0.06], { r: 0.06, seed: seed + i });
+        for (const [dx, s] of [[x0 + 0.32, 1], [x1 - 0.32, 2]] as const) p.decal({ kind: 'frost', w: 0.7, h: 0.7, seed: i * 2 + s, strength: 0.9 }, dx, sill + 0.34, 0.044);
+      } else {
+        p.add(lots[Math.floor(hash(seed, i) * lots.length)]!, plate(cut(0.012), 0.035, { c: 0.008 }).translate(0, sill, 0.052), { slide: [pick(0, 7, seed, i), pick(0, 7, seed, i, 2)], shade: pick(0.86, 1.08, seed, i, 3), frost });
+        if (hash(seed, i, 6) < 0.6) p.add('frost', plate(cut(0.012).map(([x, y]): V2 => [x, y * 0.12]), 0.002, { c: 0.001 }).translate(0, sill + 0.012, 0.0545), { slide: true, frost: 0.5 });
+      }
+      p.add(frame, box(0.11, at(x0) - sill, 0.1, 0.01, { open: ['-z', '-y', '+y'] }).translate(Math.max(0.055, x0), sill + (at(x0) - sill) / 2, 0.05), { slide: true, frost });
+    }
+    p.add(frame, barX([[0, -0.09], [0.13, -0.09], [0.16, -0.05], [0.16, 0.05], [0.13, 0.09], [0, 0.09]], run.length, { bevel: 0.006 }).translate(0, sill, 0), { slide: true, frost });
+    for (let x = 0.3; x < run.length - 0.1; x += 0.6) p.add('stainless', hexBolt(0.014).translate(x, sill, 0.16), { frost });
+    // The arch rib against the end wall.
+    const steps = Math.ceil(run.length / 0.5), arch = Array.from({ length: steps + 1 }, (_, i): V3 => { const x = run.length * i / steps; return [x, at(x) - 0.07, 0.09]; });
+    p.add(frame, tube(arch, 0.085, 6, { swap: true }), { slide: true, frost });
+    p.place(b, run.matrix);
+  }
+}
+/** World matrix for something standing against run `i`'s wall. */
+export const onRun = (m: THREE.Matrix4, x: number, y: number, z = 0) => m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
