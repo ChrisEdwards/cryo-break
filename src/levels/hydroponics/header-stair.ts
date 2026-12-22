@@ -86,8 +86,8 @@ function crown(p: Part, x0: number, x1: number, seed: number, lit: number) {
     p.merge(cableTray(L, { width: 0.26, cables: 5, seed: seed + s * 2, hang: 0.5, loops: 2, frost: 0.25 }), x0, H - 0.7, s * 1.12);
   }
   for (let i = 0; i < n; i++) {
-    const x = x0 + (i + 0.5) * L / n, dead = hash(seed, i, 9) < 0.2 && i !== lit;
-    p.mergeAt(panelLight(1.35, 0.9, { color: JADE, strength: dead ? 0.1 : 2.4, frost: 0.4, ...(i === lit ? { lamp: [34, 13] as [number, number] } : {}) }), mount([x, H - 0.2, 0], [0, -1, 0], [1, 0, 0]));
+    const x = x0 + (i + 0.5) * L / n, lamp = i % 2 === lit % 2, dead = hash(seed, i, 9) < 0.2 && !lamp;
+    p.mergeAt(panelLight(1.35, 0.9, { color: JADE, strength: dead ? 0.1 : 2.4, frost: 0.4, ...(lamp ? { lamp: [30, 11] as [number, number] } : {}) }), mount([x, H - 0.2, 0], [0, -1, 0], [1, 0, 0]));
     fringe(p, [x - 0.6, H - 0.26, 0.5], [x + 0.6, H - 0.26, 0.5], { max: 0.24, cover: 0.6, density: 9, seed: seed + i });
   }
 }
@@ -98,7 +98,7 @@ export function headerStair(b: LevelBuilder) {
   const slabs: Parameters<typeof floorPlan>[1]['zones'] = [];
   for (let x = 146; x < corner - 0.5; x += 3.2) slabs.push({ finish: 'tread', shape: { rect: [x, HEADER_Z - 1.05, x + 2.2, HEADER_Z + 1.05] }, why: 'Plate over the pull boxes' }, { finish: 'grating', shape: { rect: [x + 2.2, HEADER_Z - 1.05, x + 3.2, HEADER_Z + 1.05] }, why: 'Drain across the way' });
   floorPlan(b, {
-    name: DECK_NAME, outline: plan, levels: [Y], base: 'plank',
+    name: DECK_NAME, outline: plan, levels: [Y], base: 'plank', wet: { film: 0.75, rough: 0.2 },
     zones: [
       { finish: 'drain', shape: { rect: [144, north + 0.14, corner, north + 0.62] }, why: 'Gutter under the north mains' },
       { finish: 'drain', shape: { rect: [144, south - 0.62, corner, south - 0.14] }, why: 'Gutter under the south mains' },

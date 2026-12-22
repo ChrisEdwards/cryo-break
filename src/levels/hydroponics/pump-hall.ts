@@ -4,7 +4,7 @@ import { HAND_VALVE, handValve } from './kit/hand-valve';
 import { collidersOnly } from './kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
 import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
-import { DECK, portHousing, PUMP_DECK, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
+import { DECK, portHousing, PUMP_DECK, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpLight, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
 import { gallerySeal, gallerySill, pumpShelf } from './pump-shelf';
 import { headerBanks, HEADER_ROOF, headerStair } from './header-stair';
 import { buildPipePort } from './pipe-port';
@@ -62,7 +62,7 @@ function buildHeader(b: LevelBuilder) {
     id: HEADER, name: 'HEADER STAIR', quiet: true, min: [144.7, TENDING_DECK - 0.35, -113], max: [173, HEADER_ROOF + 0.2, -100],
     checkpoint: [152, TENDING_DECK, HEADER_Z], yaw: -Math.PI / 2,
     sees: [`${TOWER_HALL}@${HEADER_DOOR}`, PUMP_HALL], reverb: 'corridor',
-    fog: 0x30444a, fogDensity: 0.022, exposure: 1.03, amb: 1.3, cold: 1,
+    fog: 0x26332f, fogDensity: 0.012, sky: 0xdcefe4, ground: 0x5f6a62, exposure: 1.2, amb: 0.75, cold: 1,
   });
 }
 
@@ -92,9 +92,6 @@ function buildShelf(b: LevelBuilder) {
   }
   // Close the capsule-width strip between the ascending ramp and its outboard foundation.
   collidersOnly(b, () => blockBox(b, 'wall', [168, SHELF_FLOOR + 0.01, -43.37], [178, PUMP_FLOOR - 0.44, -42.1]));
-  b.lamp([152, SHELF_FLOOR + 2.1, -46], 0x8ad1ca, 48, 13);
-  b.lamp([167, SHELF_FLOOR + 2.1, -51.4], GREEN, 30, 13);
-  b.lamp([173, SHELF_FLOOR + 1.9, -46], WHITE, 32, 10);
 }
 
 function buildIsland(b: LevelBuilder) {
@@ -104,8 +101,6 @@ function buildIsland(b: LevelBuilder) {
   collidersOnly(b, () => blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]));
   handValve(b, { pos: VALVE, yaw: 0, floor: y, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT, turns: 'shut' });
   for (const side of [-1, 1]) b.physics_box([VALVE[0] + side * 0.95, y + 0.47, VALVE[2] - HAND_VALVE.behind], [0.3, 0.47, HAND_VALVE.r]);
-  b.lamp([164, y + 4, -55.5], 0x97cfbf, 58, 17);
-  b.lamp([172, y + 4.8, -68], 0xffddad, 72, 16);
 }
 
 function casing(b: LevelBuilder, x: number, z: number, width: number, length: number, height: number) {
@@ -141,7 +136,7 @@ export function buildPumpHall(b: LevelBuilder) {
   b.data.zones.push({
     id: PUMP_HALL, name: 'PUMP HALL', min: [146.4, SHELF_FLOOR - 0.4, -100], max: [197, ROOF + 0.3, -34],
     checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
-    fog: 0x3e585b, fogDensity: 0.013, exposure: 1.12, amb: 1.35, sky: 0xe4f4ff, ground: 0x7b9395, cold: 1,
+    fog: 0x1c2f2b, fogDensity: 0.0058, exposure: 1.2, amb: 0.62, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
   });
   collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [
@@ -180,10 +175,7 @@ export function buildPumpHall(b: LevelBuilder) {
   buildIsland(b);
   PIPE_MOUTHS.forEach((mouth, i) => buildPipeMouth(b, mouth, `E-${i + 1}`));
 
-  for (const [x, y, z, energy, distance] of [
-    [170, TENDING_DECK + 3.4, -98, 92, 20], [166.5, PUMP_FLOOR + 9, -80, 160, 26],
-    [187.5, PUMP_FLOOR + 12, -69, 190, 24], [172.5, PUMP_FLOOR + 10, -47, 170, 24],
-  ]) b.lamp([x, y, z], WHITE, energy, distance);
+  pumpLight(b);
   b.data.pickups.push(
     { kind: 'cells', pos: [183.5, PUMP_FLOOR + 0.28, -67.4], amount: 28 },
     { kind: 'cells', pos: [161.5, PUMP_FLOOR + 0.28, -56.2], amount: 16 },

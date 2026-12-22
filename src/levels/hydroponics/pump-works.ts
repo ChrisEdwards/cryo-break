@@ -63,6 +63,7 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
   const dist = (x: number, z: number, line: Outline) => { let d = 1e9; line.forEach((a, i) => { const c = line[(i + 1) % line.length]!, dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }); return d; };
   floorPlan(b, {
     name: PUMP_DECK, outline: PUMP_PLAN, levels: [Y, TENDING_DECK, SHELF_FLOOR], base: 'grating',
+    wet: { film: 0.8, rough: 0.2, split: Y - 0.4 },
     zones: [
       { finish: 'tread', shape: { path: [[155.5, -84], [155.6, -66], [150.6, -53], [157, -46], [165, -40.6]], width: 2.2 }, why: 'The round: plate down the west side for the trolley' },
       { finish: 'tread', shape: { path: [[190, -73], [191.8, -57], [185, -46]], width: 1.6 }, why: 'Behind the pumps, between the ports' },
@@ -125,7 +126,7 @@ export function pumpStairs(b: LevelBuilder) {
   }
   // The landing's open edges. The lockers guard the stretch between the stair and the ramp.
   const d = TENDING_DECK;
-  guarded(b, [[162.56, d, -99.6], [162.56, d, -93.56], [167.1, d, -93.56]], { ...ice, ice: 0.18, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
+  guarded(b, [[162.56, d, -99.6], [162.56, d, -93.7]], { ...ice, ice: 0.18, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
   guarded(b, [[182.45, d, -93.56], [185.9, d, -93.56]], { ...ice, toe: true });
   const row = new Part();
   for (let i = 0; i < 4; i++) row.merge(cabinet(1.38, 0.92, 0.46, { title: ['VALVE DRIVE', 'PUMP P-1', 'PUMP P-2', 'PUMP P-3'][i], doors: 2, seed: i + 2, frost: 0.35, lamps: i % 2 ? [0x9fe8b8] : [0xffc070, 0x9fe8b8], paint: i === 0 ? 'white' : 'sageLight' }), -2.1 + i * 1.4, 0, 0);
@@ -282,8 +283,8 @@ export function pumpLanterns(b: LevelBuilder) {
   const p = new Part(), h = 2.75;
   p.add('castDark', turn([[0.17, 0], [0.17, 0.03], [0.09, 0.07], [0.06, 0.16], [0.045, 0.2]], 18), { slide: true, frost: 0.4 });
   p.add('castDark', tube([[0, 0.1, 0], [0, h - 0.5, 0], ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - i / 12 * Math.PI * 1.02; return [0, h - 0.4 + Math.sin(a) * 0.4, 0.4 + Math.cos(a) * 0.4]; })], 0.035, 12), { slide: true, frost: 0.35 });
-  p.merge(lantern({ strength: 3.6, frost: 0.2, lamp: [46, 13] }, 0.36), 0, h - 0.38, 0.8, 0, Math.PI);
-  p.wash(AMBER, 1.0, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
+  p.merge(lantern({ strength: 3.6, frost: 0.2, lamp: [17, 9] }, 0.36), 0, h - 0.38, 0.8, 0, Math.PI);
+  p.wash(AMBER, 0.5, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
   p.place(b, [173.3, Y, -69.0]);
   b.physics_box([173.3, Y + 1.2, -69.0], [0.06, 1.2, 0.06]);
 }
@@ -302,4 +303,21 @@ export function pumpStrips(b: LevelBuilder) {
     }
     void bulkhead; void lowLamp; void puddle; void duct; void gauge;
   }
+}
+
+/** The hall's lamps. Two floods on the crane's girders make the ice shine; the rest is what the fixtures would do: amber
+ * where you walk in and out, jade off the grow strips, a little rose behind the pumps, green up through the hole. */
+export function pumpLight(b: LevelBuilder) {
+  const flood = (at: V3, to: V3, color: number, energy: number, angle: number, beam = 0.05) => {
+    const d = new THREE.Vector3(to[0] - at[0], to[1] - at[1], to[2] - at[2]), len = d.length();
+    b.lamp(at, color, energy, len * 1.7, { spot: { dir: d.normalize().toArray(), angle, len, beam, motes: true } });
+  };
+  flood([171, Y + 15.4, -78], [170, Y, -62], 0xd8f4e6, 620, 0.62);
+  flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 520, 0.5);
+  for (const [at, color, energy, reach] of [
+    [[169.7, TENDING_DECK + 2.9, -98.4], AMBER, 34, 11], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
+    [[150.4, Y + 6.6, -66], JADE, 60, 15], [[166, Y + 6.6, -39.6], JADE, 60, 15], [[193.6, Y + 6.8, -70.5], JADE, 60, 14], [[181, Y + 7.8, -91.5], ROSE, 46, 13], [[190.8, Y + 7.4, -47.5], ROSE, 42, 12],
+    [[153.6, Y + 6.6, -86], JADE, 50, 14],
+    [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[166, SHELF_FLOOR + 2.3, -55.4], 0x8fe0bc, 44, 13], [[160, SHELF_FLOOR + 1.9, -44.2], ROSE, 18, 8], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
+  ] as [V3, number, number, number][]) b.lamp(at, color, energy, reach);
 }

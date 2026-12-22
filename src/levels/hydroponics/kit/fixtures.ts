@@ -7,6 +7,7 @@ import { barX, box, plate, rod, tube, turn, type V2 } from './shape';
 import { Part, type Paint } from './paint';
 import { hexBolt, screw } from './panels';
 import type { V3 } from './shape';
+import { glint } from './glints';
 
 /** The ring's four lights and what they mean. */
 export const JADE = 0xccf1dd, ROSE = 0xff8fb0, AMBER = 0xffb45c, COLD = 0xdce9f2;
@@ -54,6 +55,7 @@ export function panelLight(w: number, h: number, g: Glow = {}): Part {
   if (w > 0.9) for (const x of [-w / 6, w / 6]) p.add(metal, box(0.014, h, 0.014, 0.003).translate(x, 0, 0.034), { frost });
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) p.add('stainless', screw(0.009).translate(sx * (W - rim / 2), sy * (H - rim / 2), 0.05), { frost });
   light(p, g, color, 0.05);
+  glint(p, [-w * 0.3, 0, 0.05], [w * 0.3, 0, 0.05], color, k * w * h * 2.4);
   return p;
 }
 
@@ -70,6 +72,7 @@ export function growStrip(length: number, g: Glow = {}): Part {
   }
   p.add('aluminiumDark', box(0.2, 0.07, 0.045, 0.006, { open: ['-z'] }).translate(-L / 2 + 0.24, 0.12, 0.0225), { frost });
   p.add('rubber', tube([[-L / 2 + 0.14, 0.12, 0.02], [-L / 2 + 0.06, 0.125, 0.03], [-L / 2 + 0.03, 0.08, 0.05], [-L / 2 + 0.04, 0.03, 0.06]], 0.007, 6), {});
+  glint(p, [-L / 2, 0, 0.08], [L / 2, 0, 0.08], color, k * L * 0.75);
   if (g.lamp) p.lamp(0, 0, 0.3, color, g.lamp[0], g.lamp[1]);
   if (g.wash) p.wash(color, g.wash[1], L + g.wash[0] * 1.6, g.wash[0] * 2, 0, 0, 0.004);
   return p;
@@ -85,6 +88,7 @@ export function lantern(g: Glow = {}, height = 0.3): Part {
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = Math.cos(a) * 0.078, z = Math.sin(a) * 0.078; p.add(metal, rod(0.006, h * 0.79, 6).translate(x, 0.02, z), { frost }); }
   for (const y of [h * 0.3, h * 0.56]) p.add(metal, new Hoop(0.079, 0.005).at(y), { frost });
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.4; p.add('stainless', hexBolt(0.009).rotateX(-Math.PI / 2).translate(Math.cos(a) * 0.082, 0.02, Math.sin(a) * 0.082), { frost }); }
+  glint(p, [0, 0.07, 0], [0, h * 0.7, 0], color, k * 0.62);
   if (g.lamp) p.lamp(0, h * 0.5, 0.0, color, g.lamp[0], g.lamp[1]);
   if (g.wash) p.wash(color, g.wash[1], g.wash[0] * 2, g.wash[0] * 2, 0, 0.004, 0, 0, -Math.PI / 2);
   return p;
@@ -108,6 +112,7 @@ export function bulkhead(g: Glow = {}, r = 0.13): Part {
   }
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; p.add('stainless', screw(0.008).translate(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, 0.033), { frost }); }
   light(p, g, color, 0.1);
+  glint(p, [0, 0, 0.09], [0, 0.02, 0.09], color, k * r * 7);
   return p;
 }
 
@@ -117,6 +122,7 @@ export function lowLamp(length: number, g: Glow = {}): Part {
   p.add(metal, barX([[0, -0.03], [0.022, -0.03], [0.03, -0.012], [0.062, -0.006], [0.074, -0.028], [0.08, -0.024], [0.07, 0.012], [0.03, 0.034], [0, 0.034]], length, { bevel: 0.003 }).translate(-length / 2, 0, 0), { slide: true, frost });
   p.lens(box(length - 0.05, 0.004, 0.032, 0.001).rotateX(0.18).translate(0, -0.0125, 0.046), color, k);
   for (const s of [-1, 1]) p.add('rubberGrey', box(0.014, 0.068, 0.082, 0.004, { open: ['-z'] }).translate(s * length / 2, 0.002, 0.041), {});
+  glint(p, [-length / 2, -0.02, 0.05], [length / 2, -0.02, 0.05], color, k * length * 0.5);
   if (g.lamp) p.lamp(0, -0.12, 0.12, color, g.lamp[0], g.lamp[1]);
   if (g.wash) p.wash(color, g.wash[1], length + g.wash[0], g.wash[0] * 1.8, 0, -g.wash[0] * 0.42, 0.004);
   return p;

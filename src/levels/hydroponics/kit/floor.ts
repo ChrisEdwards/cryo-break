@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { DECK_LAYER, type DeckLayer } from '../../../render/materials/deck-floor';
 import { deckMaterial } from '../../../render/materials/deck-material';
+import { reflectLamps } from '../../../render/materials/lamp-glints';
+import { glintsOver } from './glints';
 import { BOUNDARY_RANGE, capsule, flat, lineDist, outline as inside, paintPlan, polySdf, rect, zoneId, type Stencil, type Zone } from '../../shared/floor-plan';
 import { slabGeometry, type Outline } from '../../shared/blockout';
 import type { LevelBuilder } from '../../../game/level';
@@ -47,6 +49,8 @@ export interface FloorOptions {
   film?: number;
   /** Off the plan, level faces above this are plate and below it rubber. */
   upper?: number;
+  /** A film of water that mirrors every lit fixture over the floor (`reflectLamps`). `split`: a slab at this height parts two storeys. */
+  wet?: { film?: number; rough?: number; split?: number };
 }
 
 function sdf(shape: Shape, room: Outline): Zone['sdf'] {
@@ -76,7 +80,10 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
         return Math.max(-1, Math.min(1, dirt + (o.stain?.(x, z, n) ?? 0)));
       },
     });
-    return deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rings: o.rings, film: o.film });
+    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rime: o.rime, rings: o.rings });
+    if (!o.wet) return mat;
+    const lamps = glintsOver(b, [origin[0] + pad, origin[1] + pad, Math.max(...xs), Math.max(...zs)], [Math.min(...o.levels), Math.max(...o.levels)]);
+    return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, mask: 'deckAO * 1.4 - 0.4' });
   });
   return o.name;
 }
