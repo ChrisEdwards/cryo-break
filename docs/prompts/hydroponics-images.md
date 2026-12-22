@@ -1,6 +1,6 @@
 # Hydroponics: image prompts
 
-Reference pictures for building Level 2: 45 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
+Reference pictures for building Level 2: 50 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
 The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
@@ -8,12 +8,18 @@ The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [ro
 
 ## How to run them
 
-1. **Start with TH1.** Attach `reference-images/cryo-pod.jpeg` and add: *"Match this image's level of detail and realism, not its colours or subject."* Make four and pick the best.
-2. **Attach your chosen TH1 to every other frozen picture** and add: *"Match this image's materials, lighting and colours."*
-3. **Make GH1 next** without attaching TH1, since the garden must look different. Attach your chosen GH1 to the other garden pictures.
-4. **Do the Tower Hall set first** (TH1–TH8, MT1–MT4, LF1 and LF3). It's the next room to build.
-5. **Two to four versions each** is plenty. If an unpicked one has a good detail, keep it with a note.
-6. **Save them** in `reference-images/hydroponics/` under their code, such as `TH1.jpg` or `TH1-b.jpg`.
+**Paint over the blockout.** Every room below is built, so its picture starts from the real room. That makes the picture a target the finished room can be laid against, from the same camera.
+
+1. **Shoot the plates:** `npm run playtest -- hydroponics --run scripts/playtests/reference.js --size 1600x900 --out playtest-out/plates`. Each plate has its picture's code and is taken from that code's pose in `playtest.json`.
+2. **Attach three things** to a room view: its plate, a style picture, and the code's prompt below.
+   - **The plate decides** the camera, the size and shape of the room, and where every floor, ramp, wall, opening, valve, pipe and cover block is. Keep all of it. A checkerboard surface is unpainted: replace every square with real construction.
+   - **The prompt decides** what things are made of, how they are dressed and how they are lit. Where its layout disagrees with the plate, the plate wins.
+   - **The style picture** is `TH2.jpeg` for a frozen room and the chosen `GH1` for a garden room. Match its realism, materials and density, not its layout.
+3. **Make GH1 before the other garden pictures**, with no frozen picture attached: the garden must look different.
+4. **Model sheets, surfaces and leaves** have no plate. Attach the style picture only for a model sheet.
+5. **Save** as `reference-images/hydroponics/<CODE>.jpeg`. Keep a second version as `<CODE>-b.jpeg` only if it has something the first lacks.
+
+The Tower Hall set (TH1–TH8) predates this and was made from text alone.
 
 **Make it again if you see:** brown or wilted plants, a glass roof or sky, a view into space, vines growing on walls, bridges or water pipes, vines that look limp, bare or stringy, red or orange fruit in a frozen room, people or robots, or the usual dark corridor with blue light.
 
@@ -147,6 +153,26 @@ Parts to build the routes from.
 A kit of matching walkway parts, laid out separately: one straight walkway section with grating, one bridge section, one stair flight about 5 metres high, one handrail length, one support post with a wall bracket, and one corner piece. Pale anodised aluminium and sage-green enamelled steel, black rubber edge strips, light frost on upward faces.
 
 Style: photorealistic model reference sheet for a 3D artist. Plain mid-grey background, soft even light, no dramatic shadows, no scene. The same object in every view, matching in proportion and detail. Show construction clearly: panel seams, bolts, welds, hinges, brackets, hoses, wear at the points people touch. It belongs on a real space station: compact, serviceable, bolted down. Format: 16:9, highest resolution. No readable words, labels, dimension lines or watermark.
+```
+
+## Header Stair
+
+**Feel:** a breath between two enormous rooms. **Its own note:** the plumbing that feeds the whole deck, close enough to touch.
+
+### HS1. The lull
+
+```text
+A service passage 5 metres wide between two huge halls, inside the pipe-header compartment of an orbital farm. Along both walls run the main water headers of the whole deck: banks of large matt-white and teal pipes on cast saddles, with flanges, isolation valves, small sight gauges and tagged branch lines that turn up through sealed collars. Above the pipes the walls lean inward as curved hull ring frames with removable sage-green enamel panels between them, and the ceiling is stepped: a lower centre spine of cable trays, a duct with frosted grilles, and raised coffers between the frames. The floor is a walkway of ribbed plank and fitted grating with a shallow drained trough under it, rubber matting where people stood, and steel trim at every joint. Clear icicles hang from flange undersides and a thin glaze has run down the coldest pipe and frozen on the floor edge, leaving the middle dry. A live instrument screen in a rugged case is mounted on the left wall.
+
+Camera: as the attached plate. The far end is where the passage bends, lit from round the corner by a warm amber work lamp: the way on.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: none.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
 ```
 
 ## Pump Hall
@@ -637,6 +663,46 @@ The warm room's floor.
 
 ```text
 Pale grey composite path surface, damp, with fine non-slip ribs, small soil crumbs and a little soft green moss only along the joints.
+
+Style: a seamless, tileable texture photograph. Square 1:1, highest resolution. It covers exactly 2 by 2 metres of real surface, seen perfectly straight on and filling the whole frame. Completely even, shadowless light: no gradient, glare, vignette, perspective or depth of field. Detail is spread evenly with no single standout mark, so the repeat doesn't show. The left edge continues into the right and the top into the bottom. No words, no objects, no border.
+```
+
+### MT9. Pale anodised aluminium
+
+Pump casings, coil frames, archive drawers.
+
+```text
+Pale anodised aluminium plate that has been in service for years: fine brushed grain in one direction, a faint cloudy oxide bloom, a few handling scratches and soft smudges, pin-prick frost gathering in patches.
+
+Style: a seamless, tileable texture photograph. Square 1:1, highest resolution. It covers exactly 2 by 2 metres of real surface, seen perfectly straight on and filling the whole frame. Completely even, shadowless light: no gradient, glare, vignette, perspective or depth of field. Detail is spread evenly with no single standout mark, so the repeat doesn't show. The left edge continues into the right and the top into the bottom. No words, no objects, no border.
+```
+
+### MT10. Stainless tank wall
+
+Water tank, day tanks.
+
+```text
+The inside of a stainless steel water tank a few minutes after it was drained: brushed steel plate with faint horizontal tide lines, thin mineral bloom, streaks where water ran down and scattered clinging droplets. No seams or welds.
+
+Style: a seamless, tileable texture photograph. Square 1:1, highest resolution. It covers exactly 2 by 2 metres of real surface, seen perfectly straight on and filling the whole frame. Completely even, shadowless light: no gradient, glare, vignette, perspective or depth of field. Detail is spread evenly with no single standout mark, so the repeat doesn't show. The left edge continues into the right and the top into the bottom. No words, no objects, no border.
+```
+
+### MT11. Coil ice
+
+Coil Vault racks.
+
+```text
+Eleven years of ice grown on a cooling coil: thick, white and pale silver, in overlapping vertical ribs and rounded lobes with clear glassy ridges, trapped bubbles and feathery hoarfrost in the hollows.
+
+Style: a seamless, tileable texture photograph. Square 1:1, highest resolution. It covers exactly 2 by 2 metres of real surface, seen perfectly straight on and filling the whole frame. Completely even, shadowless light: no gradient, glare, vignette, perspective or depth of field. Detail is spread evenly with no single standout mark, so the repeat doesn't show. The left edge continues into the right and the top into the bottom. No words, no objects, no border.
+```
+
+### MT12. Planting soil and moss
+
+Heart beds and terraces.
+
+```text
+Dark, damp growing medium of fine bark, perlite and coir, with patches of bright living moss, a few fallen green leaves and thin exposed roots.
 
 Style: a seamless, tileable texture photograph. Square 1:1, highest resolution. It covers exactly 2 by 2 metres of real surface, seen perfectly straight on and filling the whole frame. Completely even, shadowless light: no gradient, glare, vignette, perspective or depth of field. Detail is spread evenly with no single standout mark, so the repeat doesn't show. The left edge continues into the right and the top into the bottom. No words, no objects, no border.
 ```

@@ -30,6 +30,14 @@
 - Support GitHub Pages deployment and keep a strong screenshot + play link in the README.
 - When adding story or levels: produce source-material docs that capture all established facts first, then propose options. Prefer easy-to-follow, memorable, shocking moments and strong sample dialogue. Avoid plots that feel like Portal pastiche. Environmental storytelling + short radio callouts preferred over long cutscenes.
 
+### Continuous Learning, Continuous Improvement
+This is a core tenet, for the lead and for every subagent. Each job leaves the next one better equipped.
+- **Research first.** Before building a kind of thing (a material, a prop family, lighting, ice, foliage), look up how the best current games and three.js work do it. Don't rely on memory; techniques and APIs move.
+- **Write down what you learn, in the same change.** When something works better than what a skill says, or costs you time to discover, update that skill in `.claude/skills/`. Create one if none fits. Replace the old advice instead of adding beside it.
+- **Only proven lessons.** Record what you built and saw work (or fail) here, with the number or picture that showed it, and keep it short: every line is read by every later agent.
+- **Read before you build.** Load the skills that cover the job, and pass this rule on to any subagent you brief.
+- **Finish by comparing, not by feeling.** Judge visual work against its reference picture from the same camera, list the gaps, close them, and look again.
+
 ### Communication Style with You
 - Default to ambitious execution rather than asking permission for polish, juice, or better models/effects.
 
