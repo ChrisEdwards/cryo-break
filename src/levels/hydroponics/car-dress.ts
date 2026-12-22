@@ -75,8 +75,8 @@ export function carTrim() {
   };
   const rib = () => {
     const inner = arc.map(([z, y]): V2 => [z * 0.94 + 0.034, y * 0.9 - 0.03]), q = new Part();
-    q.add('railSteel', plate([[0, 0], [0, -0.32], [0.034, -0.32], ...inner, [RX + 0.03, 0]], 0.055, { back: true, c: 0.006 }).rotateY(-Math.PI / 2).translate(0.0275, 0, 0), { shade: 0.85 });
-    for (const [y, z] of [[-0.29, 0.036], [-0.2, 0.036]] as const) q.add('stainless', hexBolt(0.011).translate(0, y, z), {});
+    q.add('railSteel', plate([[0, 0], [0, -0.2], [0.034, -0.2], ...inner, [RX + 0.03, 0]], 0.055, { back: true, c: 0.006 }).rotateY(-Math.PI / 2).translate(0.0275, 0, 0), { shade: 0.85 });
+    for (const [y, z] of [[-0.175, 0.036]] as const) q.add('stainless', hexBolt(0.011).translate(0, y, z), {});
     return q;
   };
   p.merge(cove(4.8), H - 0.03, roof, -2.4, -Math.PI / 2); p.merge(cove(2.36), -H + 0.03, roof, 2.4, Math.PI / 2); p.merge(cove(3.26), -0.86, roof, -H + 0.03);
@@ -95,6 +95,19 @@ export function carTrim() {
   };
   p.merge(run(4.8, 7), H - 0.03, roof, -2.4, -Math.PI / 2); p.merge(run(2.36, 4), -H + 0.03, roof, 2.4, Math.PI / 2);
 
+  // On top: the crosshead is a built-up girder, bolted where the ropes pull, and the roof is plated in laps.
+  for (const y of [4.585, 4.95]) p.add('railSteel', box(5.24, 0.03, 0.52, 0.006).translate(0, y, 0), { shade: 0.72, slide: true });
+  for (const s of [-1, 1]) {
+    for (let x = -2.4; x < 2.5; x += 0.6) p.add('railSteel', plate([[-0.012, 0], [0.012, 0], [0.012, 0.35], [-0.012, 0.35]], 0.06, { c: 0.003 }).rotateY(s > 0 ? 0 : Math.PI).translate(x, 4.6, s * 0.258), { shade: 0.72 });
+    for (let x = -2.52; x < 2.6; x += 0.24) p.add('stainless', hexBolt(0.016).rotateX(-Math.PI / 2).translate(x, 4.965, s * 0.215), {});
+    for (const x of [-0.27, -0.09, 0.09, 0.27]) p.add('stainless', hexBolt(0.02).rotateY(s > 0 ? 0 : Math.PI).translate(x, 5.03, s * 0.25), {});
+    p.add('castDark', box(0.2, 0.05, 0.42, 0.01).translate(s * 2.5, 4.55, 0), {});
+    // Splice plates down the stiles.
+    for (const z of [-0.155, 0.155]) { p.add('railSteel', box(0.16, 0.5, 0.02, 0.004).translate(s * 2.5, 3.6, z), { shade: 0.8 }); for (const y of [3.42, 3.54, 3.66, 3.78]) for (const x of [-0.05, 0.05]) p.add('stainless', hexBolt(0.012).rotateY(z > 0 ? 0 : Math.PI).translate(s * 2.5 + x, y, z + Math.sign(z) * 0.01), {}); }
+  }
+  for (const z of [0.55, 1.95]) for (const [x0, x1] of [[-2.4, -0.9], [-0.06, 0.16], [1.0, 2.4]] as const) lap(p, x0, x1, z);
+  for (const x of [1.02, 1.72]) { p.add('railSteel', box(0.07, 0.006, 4.5, 0.002, { open: ['-y'] }).translate(x, ROOF_Y + 0.004, 0), { shade: 0.62 }); for (let z = -2.15; z < 2.2; z += 0.3) p.add('stainless', screw(0.011).rotateX(-Math.PI / 2).translate(x, ROOF_Y + 0.008, z), {}); }
+
   // The deck's gratings sit in flat frames, screwed at the crossings.
   const seams = [-0.84, 0.84];
   for (const v of seams) { p.add('galvDark', box(0.085, 0.006, 2 * H - 0.3, 0.002, { open: ['-y'] }).translate(v, 0.004, 0), {}); p.add('galvDark', box(2 * H - 0.3, 0.006, 0.085, 0.002, { open: ['-y'] }).translate(0, 0.0045, v), {}); }
@@ -109,4 +122,9 @@ export function carTrim() {
   for (let k = 1; k < 8; k++) p.add('steel', box(vw - 0.06, 0.016, 0.022, 0.003, { open: ['+y'] }).translate(vx, roof - 0.014, vz - vd / 2 + k * vd / 8), {});
   for (const x of [-1, 1]) for (let k = 0; k < 5; k++) p.add('stainless', hexBolt(0.013).rotateX(Math.PI / 2).translate(vx + x * vw / 2, roof - 0.05, vz - vd / 2 + 0.1 + k * (vd - 0.2) / 4), {});
   return p;
+}
+
+function lap(p: Part, x0: number, x1: number, z: number) {
+  p.add('railSteel', box(x1 - x0, 0.007, 0.07, 0.002, { open: ['-y'] }).translate((x0 + x1) / 2, ROOF_Y + 0.004, z), { shade: 0.62 });
+  for (let x = x0 + 0.08; x < x1 - 0.04; x += 0.24) p.add('stainless', screw(0.011).rotateX(-Math.PI / 2).translate(x, ROOF_Y + 0.009, z), {});
 }
