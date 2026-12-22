@@ -361,8 +361,8 @@ export function pumpLight(b: LevelBuilder) {
   flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 760, 0.6, 0);
   for (const [at, color, energy, reach] of [
     [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
-    [[154, Y + 9, -66], WALL_JADE, 150, 21], [[166.5, Y + 9, -44], WALL_JADE, 140, 21], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[180.5, Y + 9, -92], ROSE, 60, 14], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
+    [[154, Y + 9, -66], WALL_JADE, 150, 21], [[163.5, Y + 6.4, -46], WALL_JADE, 120, 20], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[180.5, Y + 9, -92], ROSE, 60, 14], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
     [[157, Y + 9, -86], WALL_JADE, 120, 19],
-    [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[166, SHELF_FLOOR + 2.3, -55.4], 0x8fe0bc, 44, 13], [[160, SHELF_FLOOR + 1.9, -44.2], ROSE, 18, 8], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
+    [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[166, SHELF_FLOOR + 2.3, -55.4], 0x8fe0bc, 44, 13], [[160, SHELF_FLOOR + 1.6, -43.6], ROSE, 9, 6], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
   ] as [V3, number, number, number][]) b.lamp(at, color, energy, reach);
 }

@@ -1,7 +1,6 @@
 // The Header Stair (picture HS1): five metres of deck between two banks of plumbing close enough to touch, under ribs
 // that arch over you. The walls stand back behind the pipes, so what you brush past are the mains themselves; the floor is
 // as wide as the blockout's. It is built once along x and used for both legs of the corner.
-import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import { ceiling } from './kit/ceiling';
@@ -11,7 +10,7 @@ import { deck, floorPlan } from './kit/floor';
 import { fringe, glaze, rime, skirt } from './kit/ice';
 import { controlBox, nameplate } from './kit/machines';
 import { hash, Part, pick } from './kit/paint';
-import { cableTray, flange, gauge, pipe, sightGlass, support, valve } from './kit/pipes';
+import { cableTray, flange, gauge, pipe, sightGlass, valve } from './kit/pipes';
 import { bend, box, plate, turn, type V2 } from './kit/shape';
 import { clad, onSurface, vaultWall } from './kit/surface';
 import { SAGE_WALL, walls } from './kit/walls';
@@ -47,8 +46,8 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
 
   // The mains. The big one is at elbow height, the teal one at your shin; both stop a hand short of the clear way.
   const R = 0.4, r = 0.29, zR = s * (CLEAR + R + 0.05), zr = s * (CLEAR + r + 0.1), yR = 1.16, yr = 0.42;
-  const big = pipe(p, [[x0 + 0.02, yR, zR], [x1 - 0.02, yR, zR]], R, { paint: 'pvcWhite', joint: 'castGrey', flange: BAY, seg: 28, frost: 0.34, caps: true, ice: 0.3, seed, label: { text: label, every: BAY * 2, out } });
-  const low = pipe(p, [[x0 + 0.02, yr, zr], [x1 - 0.02, yr, zr]], r, { paint: 'pvcTeal', joint: 'castTeal', flange: BAY, seg: 24, frost: 0.3, caps: true, ice: 0.22, seed: seed + 1, label: { text: 'FEED', every: BAY * 2, out } });
+  const big = pipe(p, [[x0 + 0.02, yR, zR], [x1 - 0.02, yR, zR]], R, { paint: 'pvcWhite', joint: 'castGrey', flange: BAY, seg: 28, frost: 0.34, caps: true, ice: 0.55, seed, label: { text: label, every: BAY * 2, out } });
+  const low = pipe(p, [[x0 + 0.02, yr, zr], [x1 - 0.02, yr, zr]], r, { paint: 'pvcTeal', joint: 'castTeal', flange: BAY, seg: 24, frost: 0.3, caps: true, ice: 0.4, seed: seed + 1, label: { text: 'FEED', every: BAY * 2, out } });
   rime(p, [x0 + 0.2, yR + R - 0.01, zR], [x1 - 0.2, yR + R - 0.01, zR], { r: 0.06, seed, cover: 0.6 });
   for (let i = 0; (i + 0.5) * BAY < L; i++) {
     const x = (i + 0.5) * BAY, at = x0 + x, off = gap && at > gap[0] - 0.3 && at < gap[1] + 0.3;
@@ -57,7 +56,7 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
     const st = new Part();
     st.add('castSteel', plate(stand, 0.34, { back: true, c: 0.014 }).translate(0, 0, 0.17), { slide: true, frost: 0.4 });
     st.add('castSteel', turn([[R + 0.004, -0.13], [R + 0.035, -0.125], [R + 0.035, 0.125], [R + 0.004, 0.13]], 28).rotateZ(Math.PI / 2).translate(0, yR, 0), { slide: true, frost: 0.4 });
-    p.merge(st, at, 0, zR + s * 0.12);
+    p.merge(st, at, 0, s * (CLEAR + 0.2));
     if (off) continue;
     const kind = Math.floor(hash(seed, i, 11) * 4), a = big.station(x + 0.95);
     // A riser on a saddle, up and back into the wall through a collar.
@@ -81,13 +80,20 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
 /** The crown: panel lights down the middle, a tray of cables each side. */
 function crown(p: Part, x0: number, x1: number, seed: number, lit: number) {
   const L = x1 - x0, n = Math.max(1, Math.round(L / BAY));
+  // The lid: pressed panels between the arches, with a dark joint at each frame.
+  p.add('charcoal', box(L, 0.04, CROWN * 2 + 0.3, 0.004, { open: ['+y'] }).translate(x0 + L / 2, H - 0.04, 0), { slide: true, shade: 0.5 });
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+    const x = x0 + (i + 0.5) * L / n;
+    p.add(hash(seed, i, s) < 0.5 ? 'sageGrey' : 'cladSage', box(L / n - 0.34, 0.05, 0.62, 0.02, { open: ['+y'], border: 0.2 }).translate(x, H - 0.085, s * 0.86), { slide: [pick(0, 5, seed, i), s * 2], frost: 0.3, shade: pick(0.85, 1.05, seed, i, s) });
+    p.add('aluminiumDark', box(0.26, 0.16, CROWN * 2 + 0.1, 0.02, { open: ['+y'] }).translate(x0 + i * L / n + 0.001, H - 0.13, 0), { slide: true, frost: 0.25 });
+  }
   for (const s of [-1, 1]) {
     p.merge(cableTray(L, { width: 0.42, cables: 8, seed: seed + s, hang: 0.26, loops: 3, frost: 0.25 }), x0, H - 0.42, s * 1.02);
     p.merge(cableTray(L, { width: 0.26, cables: 5, seed: seed + s * 2, hang: 0.5, loops: 2, frost: 0.25 }), x0, H - 0.7, s * 1.12);
   }
   for (let i = 0; i < n; i++) {
     const x = x0 + (i + 0.5) * L / n, lamp = i % 2 === lit % 2, dead = hash(seed, i, 9) < 0.2 && !lamp;
-    p.mergeAt(panelLight(1.35, 0.9, { color: JADE, strength: dead ? 0.1 : 2.4, frost: 0.4, ...(lamp ? { lamp: [30, 11] as [number, number] } : {}) }), mount([x, H - 0.2, 0], [0, -1, 0], [1, 0, 0]));
+    p.mergeAt(panelLight(1.35, 0.9, { color: JADE, strength: dead ? 0.1 : 2.0, frost: 0.4, ...(lamp ? { lamp: [36, 11] as [number, number] } : {}) }), mount([x, H - 0.2, 0], [0, -1, 0], [1, 0, 0]));
     fringe(p, [x - 0.6, H - 0.26, 0.5], [x + 0.6, H - 0.26, 0.5], { max: 0.24, cover: 0.6, density: 9, seed: seed + i });
   }
 }
@@ -141,13 +147,8 @@ export function headerStair(b: LevelBuilder) {
   }
   c.place(b, [corner - 0.43, Y, south + 0.43]);
   // Amber over the way on: what you see glowing from the far end.
-  for (const z of [-111.2, -108.8]) {
-    const m = new Part();
-    m.merge(bulkhead({ color: AMBER, strength: 3.4, frost: 0.2, wash: [1.4, 0.8], ...(z < -110 ? { lamp: [40, 11] as [number, number] } : {}) }, 0.15), 0, 0, 0);
-    void m; void z;
-  }
   const far = new Part();
-  far.merge(bulkhead({ color: AMBER, strength: 3.6, frost: 0.2, wash: [1.5, 0.9], lamp: [44, 12] }, 0.16), 0, 3.05, 0.0);
+  far.merge(bulkhead({ color: AMBER, strength: 3.6, frost: 0.2, wash: [2.0, 0.9], lamp: [52, 13] }, 0.2), 0, 3.05, 0.0);
   far.merge(nameplate('PUMP HALL', ['BASIN LEVEL', 'HANDRAILS MAY BE ICED'], 0.5, 0.2), 0, 2.62, 0);
   far.place(b, [east + 0.42, Y, -108.4], -Math.PI / 2);
 
@@ -166,7 +167,6 @@ export function headerStair(b: LevelBuilder) {
   m.add('castSteel', box(1.3, 0.04, 0.24, 0.008).translate(0, -0.81, -0.12), { frost: 0.4 });
   rime(m, [-0.72, 1.4, -0.08], [0.72, 1.4, -0.08], { r: 0.04, seed: 3 });
   m.place(b, [155.7, Y + 0.83, north + 0.352]);
-  void new THREE.Vector3(); void support; void pick;
 }
 
 /** What stops you beside the mains: their front face, then a slope back to the wall too steep to stand on. */
