@@ -6,6 +6,7 @@ import { T } from '../../tuning';
 import { ARCHIVE_FLOOR, NEST_PICKUPS } from './archive-layout';
 import { JACKET_OPEN } from './coil-layout';
 import { alongPath, DRAIN_LINE, JACKET_LANE } from './jacket-layout';
+import { showDrain } from './jacket-pipe';
 import { drainLine, ringValves } from './ring-valves';
 
 /** Seed Archive charges, for players who already carry the Volt-Lance. Level 2 never hands one out. */
@@ -60,6 +61,8 @@ function pipeVoice(g: Game) {
       else for (const sound of flow) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
     }
     head += K.slugSpeed * dt;
+    // The glass length stands halfway along: the slug you hear is the slug you see.
+    showDrain(dt, state, state === 'draining' ? Math.exp(-(((K.glassAt - head) / 4) ** 2)) : 0);
     if (sounding) {
       for (const [i, { water }] of flow.entries()) {
         const along = i * K.spacing, t = g.time.now - along / K.slugSpeed;

@@ -127,7 +127,7 @@ function dome(b: LevelBuilder) {
       fringe(q, [-w / 2 - 0.05, -0.045, s * (D / 2 + 0.05)], [w / 2 + 0.05, -0.045, s * (D / 2 + 0.05)], { max: 0.26, seed: k * 3 + s + 5, cover: 0.75, density: 11 });
     }
     q.add('rubber', tube([[-w * 0.2, 0.17, 0], [-w * 0.2, 0.6, 0.05], [-w * 0.2 + 0.12, rise, 0.02]], 0.012, 6), {});
-    q.lamp(0, -1.5, 0, 0xc4f0d8, power, reach);
+    q.lamp(0, -1.5, k ? 0 : 2.6, 0xc4f0d8, power, reach);
     q.place(b, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, hy, z));
   });
 }

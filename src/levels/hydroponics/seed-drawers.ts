@@ -67,7 +67,7 @@ export function drawerFront(detail: boolean): [Paint, G][] {
   if (!detail) return [
     // Past five metres: a bevelled face, a frame, and a bar with a top and an underside for the light to find.
     ['vaultGreen', face(W, H, FRONT, 0.007)], ['aluminiumDark', face(cw + 0.018, ch + 0.016, FRONT + 0.0015, 0)],
-    ['aluminiumDark', bent([[0.026, 0.0065], [0.04, 0.004], [0.04, -0.008], [0.026, -0.0095]], 0.15).translate(0, y - 0.004, FRONT)],
+    ['aluminium', bent([[0.026, 0.0065], [0.04, 0.004], [0.04, -0.008], [0.026, -0.0095]], 0.15).translate(0, y - 0.004, FRONT)],
   ];
   const parts: [Paint, G][] = [
     // The seal: a fat rubber lip the drawer is pulled down on to.

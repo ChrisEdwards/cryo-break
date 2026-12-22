@@ -170,6 +170,7 @@ export const T = {
     slugSwell: 0.5, // how much a slug of water lifts the flow as it passes
     ease: 1.4, // how fast one state turns into the next
     slugSpacing: 5.2, // metres between gurgles
+    glassAt: 25, // metres down the line to the glass length in the Jacket Lane
     slugSpeed: 17, // m/s: faster than a run, so it always draws ahead
     slugRun: 6, // gurgles after the first
     slugBehind: 1, // gurgles upstream of the player where it starts

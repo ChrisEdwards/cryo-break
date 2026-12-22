@@ -18,8 +18,8 @@ export type Decal =
   | { kind: 'hazard'; w: number; h: number; color?: number }
   /** Inspection tag tied on with string. */
   | { kind: 'tag'; title: string; w?: number; red?: boolean }
-  /** A gauge's printed face. `at` is where its needle sits, 0..1. */
-  | { kind: 'dial'; unit: string; max: number; at: number; w: number }
+  /** A gauge's printed face. `at` is where its needle sits, 0..1; leave it out to hang a needle that moves. */
+  | { kind: 'dial'; unit: string; max: number; at?: number; w: number }
   /** What eleven years left: `drip` runs down from its top edge, `leak` is mineral, `rust` bleeds, `scuff` is boots and
    * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner. */
   | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost'; w: number; h: number; seed?: number; strength?: number; color?: number };
@@ -178,7 +178,7 @@ function draw(c: CanvasRenderingContext2D, d: Decal, w: number, h: number) {
       c.lineWidth = r * 0.1; c.strokeStyle = '#a32c22'; c.beginPath(); c.arc(0, 0, r * 0.8, a(0.82), a(1)); c.stroke(); c.strokeStyle = '#2d6b4a'; c.beginPath(); c.arc(0, 0, r * 0.8, a(0.32), a(0.7)); c.stroke();
       c.strokeStyle = c.fillStyle = '#15171a';
       for (let i = 0; i <= 20; i++) { const t = a(i / 20), l = i % 4 ? 0.8 : 0.7; c.lineWidth = r * (i % 4 ? 0.015 : 0.035); c.beginPath(); c.moveTo(Math.cos(t) * r * l, Math.sin(t) * r * l); c.lineTo(Math.cos(t) * r * 0.88, Math.sin(t) * r * 0.88); c.stroke(); if (i % 4 === 0) write(c, String(Math.round(d.max * i / 20)), Math.cos(t) * r * 0.54, Math.sin(t) * r * 0.54, r * 0.2, r * 0.4); }
-      write(c, d.unit, 0, r * 0.5, r * 0.18, r); const n = a(d.at); c.strokeStyle = '#a32018'; c.lineWidth = r * 0.045; c.beginPath(); c.moveTo(-Math.cos(n) * r * 0.2, -Math.sin(n) * r * 0.2); c.lineTo(Math.cos(n) * r * 0.76, Math.sin(n) * r * 0.76); c.stroke(); c.beginPath(); c.arc(0, 0, r * 0.09, 0, 7); c.fill();
+      write(c, d.unit, 0, r * 0.5, r * 0.18, r); if (d.at === undefined) break; const n = a(d.at); c.strokeStyle = '#a32018'; c.lineWidth = r * 0.045; c.beginPath(); c.moveTo(-Math.cos(n) * r * 0.2, -Math.sin(n) * r * 0.2); c.lineTo(Math.cos(n) * r * 0.76, Math.sin(n) * r * 0.76); c.stroke(); c.beginPath(); c.arc(0, 0, r * 0.09, 0, 7); c.fill();
       break;
     }
     default: grime(c, d.kind, w, h, rng((d.seed ?? 0) * 977 + seedOf(d.kind) + Math.round(h * 13)));
