@@ -1,6 +1,7 @@
 // Years of ice on a hanging coil rack. The rack is a prism of finned coil rows; the ice is a skin round it, displaced
-// outwards by what makes such ice look heavy: a skirt over every row, vertical lobes that run through the rows, and slow
-// swells that bury one part and leave the next thin enough to see the coil. Its underside bulges and hangs with icicles.
+// outwards by what makes such ice look heavy: a fat bar of frost on every coil row with a dark slot under it, lobes that
+// run down through the rows, and slow swells that close the slots in one place and leave the coil bare in the next.
+// Icicles fringe every bar, and hang long from the foot.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { icicleLoop, icicleRow, icicles, type Icicle } from './icicles';
@@ -30,7 +31,7 @@ function lattice(seed: number, period: number) {
   };
 }
 
-export function coilIce({ plan, bottom, top, seed, row = 0.62, weight = 1, clear, detail = 0.085 }: CoilIceDef) {
+export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, detail = 0.085 }: CoilIceDef) {
   const root = new THREE.Group(), random = makeRng(seed * 977 + 5);
   root.name = 'Coil rack';
   // Keep the rack's flat faces and round only its corners.
@@ -70,20 +71,21 @@ export function coilIce({ plan, bottom, top, seed, row = 0.62, weight = 1, clear
     const mass = 0.5 + 0.5 * swell(s * ks, y / 3.1) + 0.24 * swell(s * ks * 2 + 7, y / 1.4);
     const at = s + (0.018 * wander(s * kw, y / 1.3) + 0.012 * wander(s * kw + 5, y / 0.45)) * (18 / length);
     const big = broad(at, y), small = narrow(at, y), lobe = Math.min(1, big * 0.72 + small * 0.42);
-    // Skirts: water ran down over each row and froze at its lower lip. Rows drift out of line under heavy ice.
-    const r = ((y - bottom) / row + 0.10 * wander(s * kw + 2, 3) + 0.24 * mass * wander(s * kw, y / 2.2) + 100) % 1;
-    const skirt = r < 0.16 ? (r / 0.16) ** 0.6 : 1 - 0.86 * smooth(0.16, 1, r);
+    // One fat bar of frost to a coil row, with its lip lowest and roundest, and a dark slot between it and the next.
+    // Rows drift out of line under the weight, and where the ice is heaviest the slots have closed.
+    const r = ((y - bottom) / row + 0.05 * wander(s * kw + 2, 3) + 0.10 * wander(s * kw, y / 2.2) + 0.05 * rough(s * kr, 3) + 100) % 1;
+    const bar = smooth(0.0, 0.15, r) * (1 - smooth(0.46, 0.74, r)), bury = smooth(0.66, 0.98, mass), skirt = Math.max(bar * (1 - 0.18 * r), bury * 0.72);
     const heavy = smooth(0.16, 0.78, mass);
     const fine = rough(s * kr, y / 0.19) * 0.6 + rough(s * kr * 2 + 3, y / 0.1) * 0.4;
-    const push = -0.13 + weight * (heavy * 0.16 + skirt * (0.02 + 0.035 * heavy) * (1 - 0.6 * lobe) + big * (0.06 + 0.5 * heavy) + small * (0.03 + 0.13 * heavy) + 0.03 * fine);
-    const hollow = Math.min(1, Math.max(0, (1 - big) * 0.9 + (1 - small) * 0.4 + (1 - skirt) * 0.2 - 0.34 + 0.1 * pit(s * kp, y / 0.4)));
+    const push = -0.2 + weight * (skirt * (0.25 + 0.10 * heavy + small * 0.10 + big * (0.05 + 0.2 * heavy)) + bury * big * 0.2 + 0.05 * fine * (0.3 + skirt));
+    const hollow = Math.min(1, Math.max(0, (1 - skirt) * 1.15 + (1 - small) * 0.18 - 0.14 + 0.1 * pit(s * kp, y / 0.4)));
     // Clear ridges where water still runs: the crests of the strongest lobes, and the drip lip of a skirt.
-    const glass = smooth(0.5, 0.85, lobe) * smooth(-0.25, 0.35, pit(s * kp + 9, y / 1.7)) * 0.9 + smooth(0.86, 1, skirt) * smooth(0.1, 0.6, pit(s * kp, y / 0.8)) * 0.6;
+    const glass = smooth(0.35, 0.8, big) * bury * smooth(-0.25, 0.35, pit(s * kp + 9, y / 1.7)) * 0.9;
     return { push, hollow, glass: Math.min(1, glass) };
   };
 
   const uv: number[] = [], tiles = Math.max(1, Math.round(length / 2.2)) * 2.2;
-  const at: number[] = [], color: number[] = [], index: number[] = [], rows = Math.round(high / detail), rings = 12, lump = lattice(seed + 9, 1e6);
+  const at: number[] = [], color: number[] = [], index: number[] = [], rows = Math.round(high / (detail * 0.85)), rings = 12, lump = lattice(seed + 9, 1e6);
   const clearAt = (x: number, z: number) => clear ? smooth(clear.r * 0.6, clear.r * 1.35, Math.hypot(x - clear.x, z - clear.z)) : 1;
   const edge: number[] = [];
   for (let j = 0; j <= rows + rings; j++) for (let column = 0; column <= n; column++) {
@@ -131,28 +133,40 @@ export function coilIce({ plan, bottom, top, seed, row = 0.62, weight = 1, clear
   for (let y = bottom + row * 1.5; y < top; y += row) tubes.push(new THREE.TubeGeometry(ring, 40, 0.028, 5, true).translate(0, y, 0));
   add(new THREE.Mesh(mergeGeometries(tubes)!, tubeMaterial()), false).name = 'Coil tubes';
 
+  // Posts at the corners, a rail at the foot and a pipe up each corner, all white with frost.
+  const steel: THREE.BufferGeometry[] = [];
+  plan.forEach(([x, z], i) => {
+    const [u, w] = plan[(i + 1) % plan.length], span = Math.hypot(u - x, w - z), yaw = Math.atan2(-(w - z), u - x), k = 1 + 0.03 / Math.hypot(x - centre.x, z - centre.z);
+    const [px, pz] = [centre.x + (x - centre.x) * k, centre.z + (z - centre.z) * k];
+    steel.push(new THREE.BoxGeometry(0.16, high, 0.16).rotateY(yaw).translate(px, bottom + high / 2, pz));
+    steel.push(new THREE.CylinderGeometry(0.055, 0.055, high - 0.5, 7).translate(px + (px - centre.x) * 0.045, bottom + high / 2 + 0.25, pz + (pz - centre.z) * 0.045));
+    steel.push(new THREE.BoxGeometry(span, 0.17, 0.13).rotateY(yaw).translate((x + u) / 2, bottom + 0.05, (z + w) / 2));
+  });
+  add(new THREE.Mesh(mergeGeometries(steel)!, frameMaterial()), false).name = 'Coil frame';
+
   // Icicles: long ones round the foot, short fringes under the heavier skirts.
   const bare = (x: number, _y: number, z: number) => clearAt(x, z) < 0.95, list: Icicle[] = [];
   const foot = points.filter((_, i) => i % 3 === 0).map((p, i): [number, number] => [p.x + out[i * 3].x * edge[i * 3] * 0.8, p.z + out[i * 3].z * edge[i * 3] * 0.8]);
   const pulled = (k: number) => foot.map(([x, z]): [number, number] => [x + (centre.x - x) * k, z + (centre.z - z) * k]);
-  list.push(...icicleLoop(foot, bottom + 0.05, random, { gap: [0.05, 0.2], length: [0.12, 0.65], big: 0.2, bigLength: [0.9, 2.6], skip: bare }));
-  for (const k of [0.16, 0.4]) list.push(...icicleLoop(pulled(k), bottom - 0.04, random, { gap: [0.16, 0.5], length: [0.1, 0.5], big: 0.24, bigLength: [0.6, 2.1], skip: bare }));
-  for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += 5) {
-    const y = bottom + j * row, { push, glass } = skin(i / n, y + 0.08), next = skin(((i + 4) % n) / n, y + 0.08).push;
-    if (push < 0.12 || random() > 0.34) continue;
+  list.push(...icicleLoop(foot, bottom + 0.05, random, { gap: [0.03, 0.11], length: [0.2, 0.8], big: 0.2, bigLength: [0.8, 2.2], skip: bare }));
+  for (const k of [0.06, 0.16, 0.4]) list.push(...icicleLoop(pulled(k), bottom - 0.04, random, { gap: [0.16, 0.5], length: [0.1, 0.5], big: 0.24, bigLength: [0.6, 2.1], skip: bare }));
+  for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += 4) {
+    const y = bottom + j * row + 0.10 * row, { push } = skin(i / n, y), next = skin(((i + 4) % n) / n, y).push;
+    if (Math.min(push, next) < 0 || random() > 0.8) continue;
     const p = points[i], q = points[(i + 4) % n], reach = push - 0.05, far = next - 0.05;
-    list.push(...icicleRow([p.x + out[i].x * reach, y + 0.07, p.z + out[i].z * reach], [q.x + out[i].x * far, y + 0.07, q.z + out[i].z * far], random,
-      { gap: [0.05, 0.16], length: [0.06, 0.26], big: 0.1 + glass * 0.2, bigLength: [0.3, 0.62] }));
+    list.push(...icicleRow([p.x + out[i].x * reach, y, p.z + out[i].z * reach], [q.x + out[i].x * far, y, q.z + out[i].z * far], random,
+      { gap: [0.05, 0.15], length: [0.08, 0.3], big: 0.08, bigLength: [0.32, 0.6] }));
   }
-  root.add(icicles(list, { sides: 6, seed }));
+  root.add(icicles(list, { seed }));
   root.userData.icicles = list;
   return root;
 }
 
-let ice: THREE.MeshStandardMaterial | null = null, fins: THREE.MeshStandardMaterial | null = null, tubes: THREE.MeshStandardMaterial | null = null;
+let ice: THREE.MeshStandardMaterial | null = null, fins: THREE.MeshStandardMaterial | null = null, tubes: THREE.MeshStandardMaterial | null = null, frame: THREE.MeshStandardMaterial | null = null;
 /** White and silver, bright at its edges. */
 export const coilIceMaterial = () => ice ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0xb9d0d6, roughness: 0.3, metalness: 0 }),
   { cover: 0.42, up: 0.3, vertex: true, grown: true, scale: 1.45, relief: 1.2, through: 0.8, sparkle: 1 }), { name: 'coil-ice' });
+const frameMaterial = () => frame ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0x9aa6a6, roughness: 0.5, metalness: 0.15 }), { cover: 0.56, up: 0.4, scale: 0.8 }), { name: 'coil-frame' });
 const tubeMaterial = () => tubes ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0x8a5a41, roughness: 0.42, metalness: 0.85 }), { cover: 0.28, scale: 0.9 }), { name: 'coil-tube' });
 function finMaterial() {
   if (fins) return fins;

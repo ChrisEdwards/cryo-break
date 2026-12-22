@@ -7,7 +7,7 @@
 //   - lamps on the far side light it up from within, and whatever is frozen into it blocks that glow.
 import * as THREE from 'three';
 import { iceDetail, icePhoto, rimeDetail, rippleDetail } from './ice-detail';
-import { reflectionSteps, snapshotGLSL, snapshotUniforms, surfaceQuality } from '../scene-snapshot';
+import { capGloss, reflectionSteps, snapshotGLSL, snapshotUniforms, surfaceQuality } from '../scene-snapshot';
 
 export interface LakeIceOptions {
   /** Light absorbed per metre. The default is bottle green. */
@@ -112,10 +112,10 @@ export function lakeIce(options: LakeIceOptions = {}) {
 
         vec4 iceA = texture2D(uIce, iceP / 6.7), iceB = texture2D(uIce, iceP.yx * vec2(1.0, -1.0) / 2.3 + 0.37);
         vec4 iceM = texture2D(uIce, iceP / 21.0 + 0.21), iceF = texture2D(uIce, iceP / 0.83 + 0.11);
-        float photo0 = texture2D(uIcePhoto, iceP / 4.3).r, photo1 = texture2D(uIcePhoto, (iceP + iceTravel * iceDepth * 0.42).yx / 6.1 + 0.43).r;
+        float photo0 = smoothstep(0.24, 0.95, texture2D(uIcePhoto, iceP / 4.3).r), photo1 = smoothstep(0.2, 1.0, texture2D(uIcePhoto, (iceP + iceTravel * iceDepth * 0.42).yx / 6.1 + 0.43).r);
         // Fissures that reach the surface: a few long ones that carry across the hall, and the web between them.
         float fissure = pow(iceA.r, 20.0) + pow(iceA.r, 6.0) * 0.16 + pow(iceM.r, 34.0) * 0.9 + pow(iceB.r, 22.0) * 0.5 * iceNear
-          + pow(photo0, 1.5) * 0.62;
+          + photo0 * 0.62;
         // The same fissures seen as sheets hanging down into the ice. Wider steps blur wider, so the sheet has no rungs.
         float veil = 0.0;
         for (int i = 0; i < 5; i++) {
@@ -127,8 +127,8 @@ export function lakeIce(options: LakeIceOptions = {}) {
         // Older cracks that never reached the top, each at one depth.
         vec4 iceC = texture2D(uIce, (iceP + iceTravel * iceDepth * 0.34).yx / 4.6 + 0.61);
         vec4 iceD = texture2D(uIce, (iceP + iceTravel * iceDepth * 0.72) / 9.4 + 0.83);
-        float buried = photo1 * 0.44 * exp(-0.5 * iceDepth) + pow(iceD.r, 5.0) * 0.24 * exp(-1.1 * iceDepth);
-        float cloud = smoothstep(0.34, 0.95, iceD.b * 0.62 + iceC.b * 0.5 + (iceM.b - 0.5) * 0.5);
+        float buried = photo1 * 0.5 * exp(-0.5 * iceDepth) + pow(iceD.r, 5.0) * 0.24 * exp(-1.1 * iceDepth);
+        float cloud = smoothstep(0.46, 1.05, iceD.b * 0.62 + iceC.b * 0.5 + (iceM.b - 0.5) * 0.5);
         float iceMilk = clamp(cloud * (0.35 + uMilk), 0.0, 1.0);
         float strings = bubbleStrings(iceP, iceTravel, iceDepth, 0.62, 0.32 * smoothstep(0.25, 0.7, iceM.b + 0.15), 0.052, icePx)
           + 0.7 * bubbleStrings(iceP + 5.1, iceTravel, iceDepth, 0.17, 0.16, 0.011, icePx);
@@ -183,6 +183,7 @@ export function lakeIce(options: LakeIceOptions = {}) {
         diffuseColor.rgb *= mix(iceBulk, 1.0, max(frost, iceWhite));
         vec3 iceClear = exp(-uAbsorb * icePath) * (1.0 - frost) * (1.0 - iceWhite * 0.8) * (1.0 - iceMilk * 0.55);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${capGloss}
         vec3 iceBack = backIrradiance(geometryPosition, normalize((viewMatrix * vec4(iceN, 0.0)).xyz), 0.35) * RECIPROCAL_PI;
         vec3 iceTint = exp(-uAbsorb * iceDepth * mix(0.55, 0.85, iceUnder));
         totalEmissiveRadiance += iceBack * iceTint * iceBulk * uGlow * (0.06 + 0.55 * iceMilk + 0.5 * grain * grain + 0.9 * iceWhite + 0.5 * frost + 0.55 * iceRim);

@@ -6,16 +6,18 @@ import { audio } from '../../audio';
 import type { Eel } from '../../game/eel';
 import type { Game, Lamp } from '../../game/game';
 import type { V3 } from '../../game/level';
+import { flowWet } from '../../render/materials/wet-steel';
+import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { T } from '../../tuning';
 import { blockoutMaterial, checkerUV, type BlockoutSurface } from '../shared/blockout';
-import { sweep } from '../shared/blockout-round';
+import { sweep, tube } from '../shared/blockout-round';
 import { groundNavigation } from './ground-navigation';
 import { PipePort } from './pipe-port';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';
 import {
   around, DECKS, dishHeight, FACET, facing, HIGH_SHELF, LADDERS, LAST_CLIMB, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
-  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, LOW_SHELF, mouthEnds,
+  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, LOW_SHELF, mouthEnds,
 } from './riser-layout';
 
 /** Dev only: in the main's side hatch, with the garden behind; just out of the main in the tank; the tank with its fight won. */
@@ -48,45 +50,33 @@ function shutter(g: Game, { angle, floor, height }: typeof TANK_DOOR, surface: B
   };
 }
 
-/** What is left in the tank: a sheet lying in the dish, so as it drains its shore closes in on the main by itself. */
+/** What is left in the tank: a sheet over the whole dish. As it drains its shore closes in on the main by itself, and
+ *  what it leaves behind are puddles and runs. Light off it plays on the walls, harder the more it is stirred. */
 function standingWater(g: Game) {
-  const n = 96, inner = 1.95, outer = 10.2, at: number[] = [], uv: number[] = [], index: number[] = [];
-  for (let ring = 0; ring <= 6; ring++) for (let i = 0; i <= n; i++) {
-    const r = inner + (outer - inner) * ring / 6, [x, , z] = around(r, i * 360 / n, 0);
-    at.push(x - MAIN.x, 0, z - MAIN.z);
-    // Streaks wind in toward the drain.
-    uv.push(i / n * 7 + ring * 0.42, r / 5);
-    if (ring < 6 && i < n) { const a = ring * (n + 1) + i, b = a + n + 1; index.push(a, a + 1, b + 1, a, b + 1, b); }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  const size = 64, bytes = new Uint8Array(size * size * 4);
-  for (let v = 0; v < size; v++) for (let u = 0; u < size; u++) {
-    const t = u / size * Math.PI * 2, w = v / size * Math.PI * 2;
-    const foam = Math.max(0, Math.sin(t * 2 + Math.sin(w) * 1.3) * Math.sin(w * 3 + Math.sin(t) * 1.7)) ** 3;
-    bytes.set([70 + foam * 150, 118 + foam * 125, 120 + foam * 120, 150 + foam * 95], (v * size + u) * 4);
-  }
-  const map = new THREE.DataTexture(bytes, size, size);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.magFilter = map.minFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  const sheet = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.16, metalness: 0.15 }));
-  sheet.renderOrder = 2;
-  g.scene.add(sheet);
-  g.tagZone(sheet, vec(TANK_CHECKPOINT));
-  let depth: number = K.water.arrive, spin = 0;
+  const n = 96, rings = Array.from({ length: n }, (_, i): [number, number] => { const [x, , z] = around(TANK_R - 0.05, -i * 360 / n, 0); return [x, z]; });
+  const drips = TANK_DRIPS.map(([deg, r], i) => { const [x, , z] = around(r, deg, 0); return { x, z, period: 1.3 + (deg % 7) * 0.23, phase: i * 0.37, strength: 1.1 }; });
+  const water = new StillWater({
+    name: 'Tank water', plan: waterPlan(rings, [MAIN.x, MAIN.z], 26, 1.95 / (TANK_R - 0.05)), level: TANK_FLOOR + K.water.arrive, drips,
+    bed: (x, z) => dishHeight(Math.hypot(x - MAIN.x, z - MAIN.z)), chop: 0.3, caustics: 0.8, causticColor: 0xcfeae2, puddles: 0.62,
+    absorb: { x: 1.9, y: 0.7, z: 0.8 }, body: 0x0d1b1b, murk: 0.6, drain: { x: MAIN.x, z: MAIN.z },
+  });
+  g.scene.add(water.mesh);
+  g.tagZone(water.mesh, vec(TANK_CHECKPOINT));
+  const wall = waterLight(tube(MAIN, TANK_R - 0.03, WALL_FOOT, TANK_FLOOR + 5, 72, 'in', MOUTHS.map((angle) => ({ angle, facets: 2, y0: WALL_FOOT, y1: WALL_FOOT + 2.3 }))),
+    { y: TANK_FLOOR + 0.3, reach: 4.6, color: 0xbfe6dc, strength: 0.2, scale: 2.6 });
+  g.scene.add(wall.mesh);
+  g.tagZone(wall.mesh, vec(TANK_CHECKPOINT));
+  let depth: number = K.water.arrive;
   return {
     get depth() { return depth; },
     update(dt: number, want: number, churn: number) {
       depth += (want - depth) * (1 - Math.exp(-dt / (want > depth ? K.water.rise : K.water.fall)));
-      spin += dt * (0.05 + churn * 0.22);
-      map.offset.set(spin, -spin * 0.4);
-      sheet.position.set(MAIN.x, TANK_FLOOR + depth, MAIN.z);
-      sheet.visible = depth > 0.012;
+      water.level = TANK_FLOOR + depth;
+      water.stir(0.18 + churn * 0.75, 0.25 + churn * 0.9);
+      water.update(dt, g.player.pos);
+      wall.strength = Math.min(1, Math.max(0.12, depth * 5)) * (0.16 + 0.3 * churn);
+      wall.update(dt * (0.6 + churn));
+      flowWet(dt);
     },
   };
 }

@@ -56,8 +56,8 @@ export interface FractDef {
   own?: { object: THREE.Object3D; shatter(): void };
 }
 /** A self-made object that lives in the level: water, ice, anything with its own material or motion. `at` says which
- *  zone it is drawn with. `update` runs once a frame while that zone is on show. */
-export interface LiveDef { object: THREE.Object3D; at: V3; update?(dt: number, time: number): void }
+ *  zone it is drawn with. `update` runs once a frame while that zone is on show, and is told where the player's feet are. */
+export interface LiveDef { object: THREE.Object3D; at: V3; update?(dt: number, feet: THREE.Vector3): void }
 export interface PickupDef {
   kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string;
   /** Weapon secured to a rack, with a fixed pose and no holographic pickup ring. */

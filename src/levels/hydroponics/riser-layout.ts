@@ -59,6 +59,8 @@ export const dishHeight = (r: number) => TANK_FLOOR + DISH.rise * Math.max(0, Ma
 export const WALL_FOOT = TANK_FLOOR + DISH.rise;
 export const LOW_SHELF = TANK_FLOOR + 3, HIGH_SHELF = TANK_FLOOR + 6;
 export const SHELF = { inner: 10.3, outer: 12.97 }, SHELF_LINE = 11.65;
+/** Where the dome drips: the angle, and metres out. */
+export const TANK_DRIPS = [[30, 6.6], [75, 4.4], [140, 7], [205, 5], [250, 7.4], [320, 4.8]] as const;
 /** The way up, as one helix round the wall. Angles fall as it climbs. */
 export const HELIX = [
   { kind: 'ramp', from: 150, to: 100, low: WALL_FOOT, high: LOW_SHELF },

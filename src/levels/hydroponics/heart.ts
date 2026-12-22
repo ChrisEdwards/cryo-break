@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type LevelBuilder, type V3, type Zone } from '../../game/level';
+import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { blockBox, blockMesh, registerBlockout, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
 import { between, quads, tube } from '../shared/blockout-round';
 import {
@@ -159,6 +160,28 @@ function terraces(b: LevelBuilder) {
   }
 }
 
+/** Water running down off the terraces into the pond. */
+const CASCADES: { from: V3; to: V3 }[] = ([[98.6, 4.5, -69.1, -68.95], [83.15, 1.05, -57, -57], [107, 4.5, -67.5, -67.35]] as const)
+  .map(([x, high, z0, z1]) => ({ from: [x, GROUND + high, z0], to: [x, GROUND + 0.02, z1] }));
+
+/** Warm and alive: clear over the shelving bed at its edge, green where it is deep. */
+function pondWater(b: LevelBuilder) {
+  const level = GROUND - POND.water, wet = pondOutline(POND.slope * POND.water / POND.depth - 0.01), floor = GROUND - POND.depth;
+  const shelf = POND.slope;
+  const bed = (x: number, z: number) => {
+    const [u, w] = [x - HEART_CENTER[0], z - HEART_CENTER[1]], r = Math.hypot(u, w);
+    let edge = 1;
+    for (const [px, pz] of wet) { const [q, s] = [px - HEART_CENTER[0], pz - HEART_CENTER[1]], d = Math.hypot(q, s); if ((q * u + s * w) / (d * (r || 1)) > 0.99) edge = Math.max(edge, d); }
+    return Math.max(floor, GROUND - POND.depth * Math.min(1, (edge * (1 + shelf) - r) / (edge * shelf)));
+  };
+  return new StillWater({
+    name: 'Pond', plan: waterPlan(wet, HEART_CENTER, 12), bed, level, chop: 0.42, caustics: 1.1, causticColor: 0xffe6b4,
+    absorb: { x: 2.1, y: 0.72, z: 0.86 }, body: 0x12403a, murk: 1.0,
+    drips: [...CASCADES.map(({ to: [x, , z] }, i) => ({ x, z, period: 0.42 + i * 0.07, strength: 1.5 })),
+      { x: 108.6, z: -52.4, period: 2.9, strength: 0.9 }, { x: 93.7, z: -65.1, period: 3.7, phase: 0.4, strength: 0.8 }, { x: 99.8, z: -46.2, period: 4.3, phase: 0.7, strength: 0.8 }],
+  });
+}
+
 function pond(b: LevelBuilder) {
   const rim = pondOutline(), bed = pondOutline(POND.slope), y = GROUND - POND.depth;
   blockMesh(b, 'earth', quads(rim.map(([x, z], i) => {
@@ -166,11 +189,11 @@ function pond(b: LevelBuilder) {
     return [[x, GROUND, z], [bed[i][0], y, bed[i][1]], [bed[j][0], y, bed[j][1]], [rim[j][0], GROUND, rim[j][1]]];
   })));
   blockMesh(b, 'earth', slabGeometry(bed, y, 0.3));
-  const [cx, cz] = HEART_CENTER;
-  b.waterTank({
-    id: 'heart-pond', pos: [cx, GROUND - POND.water, cz], outline: pondOutline(POND.slope * POND.water / POND.depth).map(([x, z]) => [x - cx, z - cz]),
-    depth: POND.depth - POND.water - 0.03, tint: 0x93cfae, seed: 4, light: [2, 17, -5], lightColor: SUN,
-  });
+  const water = pondWater(b);
+  b.live(water.mesh, [HEART_CENTER[0], GROUND + 1, HEART_CENTER[1]], (dt, feet) => water.update(dt, feet));
+  // Light off the water plays on the main and on the underside of the deck beside it.
+  const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, color: SUN });
+  b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
   platform(b, MAIN_LANDING, GROUND + 0.05, y - 0.1, 'path');
   platform(b, CAUSEWAY, GROUND + 0.04, y - 0.1, 'path');
 }
@@ -338,7 +361,5 @@ function sounds(b: LevelBuilder) {
   const y = GROUND, { sounds } = b.data;
   for (const [x, up, z] of [[111, 8, -76], [82, 9, -71], [70, 8, -50], [96, 7, -33], [126, 7, -42]]) sounds.push({ kind: 'fan', pos: [x, y + up, z] });
   for (const pos of [[104, y + 3, -70.5], [121.5, y + 0.2, -51.5]] as V3[]) sounds.push({ kind: 'drip', pos });
-  for (const [from, to] of [
-    [[98.6, y + 4.5, -69.1], [98.6, y + 0.02, -68.95]], [[83.1, y + 1.05, -57], [83.2, y + 0.02, -57]], [[107, y + 4.5, -67.5], [107, y + 0.02, -67.35]],
-  ] as [V3, V3][]) b.waterFlow({ kind: 'trickle', from, to, width: 0.07, tint: 0xd8e6c8 });
+  for (const { from, to } of CASCADES) b.waterFlow({ kind: 'trickle', from, to, width: 0.07, tint: 0xd8e6c8 });
 }

@@ -1018,7 +1018,7 @@ export class Game {
     this.updateWorld(dt);
     this.waterEffects?.update(dt, this.player.pos);
     // Zone culling works through layer 0. An object nobody can see doesn't move.
-    for (const { object, update } of this.level.live) if (update && object.layers.isEnabled(0)) update(dt, this.time.now);
+    for (const { object, update } of this.level.live) if (update && object.layers.isEnabled(0)) update(dt, this.player.pos);
     this.runTimers(dt);
     this.stationHeat.update(dt);
     this.sleepers.update(dt);

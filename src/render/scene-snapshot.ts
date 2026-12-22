@@ -94,6 +94,10 @@ export function refracts<T extends THREE.Mesh>(mesh: T, order = 0): T {
 }
 
 /** GLSL for reading the copy: `snapBehind` for refraction and `snapReflect` for reflections. World space, metres. */
+/** A lamp mirrored in something this smooth is brighter than a half-float buffer can hold, and one infinite pixel turns the
+ *  whole frame black once bloom has spread it. Glossy materials cap it, right after the lights. */
+export const capGloss = 'reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(14.0));';
+
 export const snapshotGLSL = /* glsl */ `
 uniform sampler2D uSnapColor;
 uniform highp sampler2D uSnapDepth;
@@ -118,10 +122,16 @@ vec3 snapProject(vec3 world) { // uv, metres in front of the eye
 vec3 snapColorAt(vec2 uv, float blur) {
   return min(textureLod(uSnapColor, uv, clamp(blur, 0.0, uSnapSize.z)).rgb, vec3(24.0));
 }
+/** A nudge that dies away at the border of the picture, where there is nothing further out to show. */
+vec2 snapNudge(vec2 uv, vec2 nudge) {
+  if (!(dot(nudge, nudge) < 1.0)) return uv;
+  vec2 room = min(uv, 1.0 - uv) / max(abs(nudge), vec2(1e-4));
+  return uv + nudge * smoothstep(0.0, 2.0, min(room.x, room.y));
+}
 /** The scene as it would be without the surface, at a nudged place. Falls back to the straight line where the nudge lands
  *  on something in front of the surface. xyz: colour; w: metres of water or ice between the surface and what is seen. */
 vec4 snapBehind(vec2 uv, vec2 nudge, float surface, float blur) {
-  vec2 at = clamp(uv + nudge, 0.001, 0.999);
+  vec2 at = snapNudge(uv, nudge);
   float d = snapDepthAt(at);
   if (d < surface) { at = uv; d = snapDepthAt(uv); }
   return vec4(snapColorAt(at, blur), max(0.0, d - surface));

@@ -2,6 +2,7 @@
 // surface that a script freezes or thaws; this is for cold that has been there for years: it has depth, rounded clumps,
 // blue hollows and a sparkle that stays put as you walk past.
 import * as THREE from 'three';
+import { capGloss } from '../scene-snapshot';
 import { iceDetail, icePhoto, rimeDetail } from './ice-detail';
 import { backLightGLSL } from './lake-ice';
 
@@ -85,7 +86,9 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
         uniform sampler2D uHoarMap, uHoarIce, uHoarPhoto; uniform vec4 uHoar, uHoarPool;
         ${sparkleGLSL}${backLightGLSL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 hoarFlat = normalize(vHoarN) * faceDirection, hoarBlend = pow(abs(hoarFlat), vec3(5.0));
+        // A sliver of geometry can come with no normal at all, and one NaN blacks out the frame.
+        if (!(dot(normal, normal) > 0.1)) normal = normalize(vViewPosition);
+        vec3 hoarFlat = (dot(vHoarN, vHoarN) > 1e-6 ? normalize(vHoarN) : vec3(0.0, 1.0, 0.0)) * faceDirection, hoarBlend = pow(abs(hoarFlat), vec3(5.0));
         hoarBlend /= hoarBlend.x + hoarBlend.y + hoarBlend.z;
         float hoarPx = length(fwidth(vHoarW)), hoarNear = 1.0 - smoothstep(0.012, 0.05, hoarPx);
         vec3 hoarP = vHoarW / ${scale.toFixed(3)};
@@ -128,6 +131,7 @@ export function hoarfrost(material: THREE.MeshStandardMaterial, options: HoarOpt
         #endif
         metalnessFactor *= 1.0 - max(hoar, hoarGlass);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${capGloss}
         // Glints need light to catch: they follow what the lamps put on this spot.
         float hoarLit = dot(reflectedLight.directDiffuse, vec3(0.33)) * 1.4 + dot(reflectedLight.indirectDiffuse, vec3(0.33)) * 0.25;
         totalEmissiveRadiance += vec3(0.86, 0.95, 1.0) * crystalSparkle(vHoarW, normalize(cameraPosition - vHoarW), hoarPx) * hoarLit * max(hoar, hoarGlass * 0.4) * uHoar.w * 7.0;

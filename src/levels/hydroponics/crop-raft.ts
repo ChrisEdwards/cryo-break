@@ -29,6 +29,16 @@ export function raftOutline(raft: CropRaft): [number, number][] {
   });
 }
 
+/** Bevels leave slivers with no area, so no normal, and a normal of nothing shades as NaN. */
+function whole(geometry: THREE.BufferGeometry) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry, p = g.getAttribute('position'), keep: number[] = [], [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a);
+    if (b.cross(c).lengthSq() > 1e-14) keep.push(i, i + 1, i + 2);
+  }
+  return keep.length === p.count ? g : g.setIndex(keep).toNonIndexed();
+}
+
 function rounded<T extends THREE.Path>(path: T, w: number, d: number, r: number) {
   const [x, y] = [w / 2, d / 2];
   path.moveTo(-x + r, -y); path.lineTo(x - r, -y); path.quadraticCurveTo(x, -y, x, -y + r);
@@ -51,7 +61,7 @@ export function cropRafts(b: LevelBuilder, rafts: CropRaft[], y: number, batch: 
     const random = plantRandom(raft.seed), [w, d] = raftSize(raft), [n, m] = raft.rows ?? [7, 4];
     const pose = new THREE.Matrix4().compose(new THREE.Vector3(raft.x, y, raft.z),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(raft.roll ?? 0, raft.yaw, raft.pitch ?? 0, 'YXZ')), new THREE.Vector3(1, 1, 1));
-    const put = (mat: string, g: THREE.BufferGeometry) => b.geo(mat, g.applyMatrix4(pose), { batch, castShadow: false });
+    const put = (mat: string, g: THREE.BufferGeometry) => b.geo(mat, whole(g).applyMatrix4(pose), { batch, castShadow: false });
     const holes: [number, number][] = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) holes.push([(i - (n - 1) / 2) * RAFT_PITCH, (j - (m - 1) / 2) * RAFT_PITCH]);
     // Deck, with a hole for every pot and a slot at each end to lift it by.

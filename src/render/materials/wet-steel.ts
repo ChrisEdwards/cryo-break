@@ -1,0 +1,127 @@
+// Steel that is still wet. `wetten` lays a film over any lit material: it darkens what soaks, turns the rest glossy, runs
+// rivulets down walls, and hangs drops on them. `wetSteel` is a ready-made surface: the coated bore of a water main, or
+// the stainless of a tank, with the tide lines the water left.
+import * as THREE from 'three';
+import { capGloss } from '../scene-snapshot';
+import { rippleDetail } from './ice-detail';
+
+export interface WetOptions {
+  /** How much of the surface is wet, 0..1, and how much more below `tide` (world height). */
+  wet?: number; tide?: number; below?: number;
+  /** Rivulets running down it, 0..1, and hanging drops, 0..1. */
+  runs?: number; drops?: number;
+  /** How much the wet darkens what is under it: paint 0.25, bare steel 0.4, concrete 0.7. */
+  soak?: number;
+  /** A wall that curves round an axis: patterns then follow the wall instead of the compass. */
+  round?: { x: number; z: number; r: number };
+}
+const time = { value: 0 };
+/** Once a frame, from anything on show. The rivulets of every wet surface share it. */
+export const flowWet = (dt: number) => { time.value += dt; };
+
+const COORDS = /* glsl */ `
+vec2 wetWall(vec3 at, vec3 n) {
+  #ifdef WET_ROUND
+    vec2 from = at.xz - uWetRound.xy;
+    return vec2(atan(from.y, from.x) * uWetRound.z, at.y);
+  #else
+    return vec2(dot(at.xz, normalize(vec2(n.z, -n.x) + 1e-5)), at.y);
+  #endif
+}
+vec2 wetHash(vec2 p) { vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+`;
+
+export function wetten(material: THREE.MeshStandardMaterial, { wet = 0.7, tide = 0, below = 0, runs = 0.6, drops = 0.6, soak = 0.35, round }: WetOptions = {}) {
+  const uniforms = {
+    uWet: { value: new THREE.Vector4(wet, runs, drops, soak) }, uWetTide: { value: new THREE.Vector2(tide, below) },
+    uWetRound: { value: new THREE.Vector3(round?.x ?? 0, round?.z ?? 0, round?.r ?? 1) }, uWetTime: time,
+  };
+  material.userData.wet = uniforms.uWet.value;
+  material.defines = { ...material.defines, ...(round ? { WET_ROUND: 1 } : {}) };
+  const before = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    before(shader, renderer);
+    Object.assign(shader.uniforms, uniforms, { uWetNoise: { value: rippleDetail() } });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetW, vWetN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 wetAt = vec4(transformed, 1.0); vec3 wetN = objectNormal;
+        #ifdef USE_INSTANCING
+          wetAt = instanceMatrix * wetAt; wetN = mat3(instanceMatrix) * wetN;
+        #endif
+        vWetW = (modelMatrix * wetAt).xyz; vWetN = mat3(modelMatrix) * wetN;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+        varying vec3 vWetW, vWetN; uniform sampler2D uWetNoise; uniform vec4 uWet; uniform vec2 uWetTide; uniform vec3 uWetRound; uniform float uWetTime;
+        ${COORDS}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (!(dot(normal, normal) > 0.1)) normal = normalize(vViewPosition);
+        vec3 wetFace = (dot(vWetN, vWetN) > 1e-6 ? normalize(vWetN) : vec3(0.0, 1.0, 0.0)) * faceDirection; float wetWallness = 1.0 - smoothstep(0.55, 0.85, abs(wetFace.y));
+        vec2 wetP = mix(vWetW.xz, wetWall(vWetW, wetFace), step(0.5, wetWallness));
+        float wetPx = length(fwidth(vWetW)), wetNear = 1.0 - smoothstep(0.0022, 0.0065, wetPx), wetMid = 1.0 - smoothstep(0.02, 0.09, wetPx);
+        // Sheets of film, drawn out downwards on a wall.
+        vec2 wetDown = vec2(1.0, mix(1.0, 0.16, wetWallness));
+        float wetSheet = texture2D(uWetNoise, wetP * wetDown / 2.3 + 0.13).a * 0.6 + texture2D(uWetNoise, wetP * wetDown / 0.71).a * 0.4;
+        float film = clamp((uWet.x + uWetTide.y * (1.0 - smoothstep(uWetTide.x - 0.1, uWetTide.x + 0.25 + 0.3 * wetSheet, vWetW.y))) * 1.35 - 0.35 + (wetSheet - 0.5) * 1.5, 0.0, 1.0);
+        vec2 wetTilt = vec2(0.0); float wetGlint = 0.0;
+        // Rivulets: each keeps to its own lane, wanders, thins and swells, and carries bright beads down.
+        if (wetWallness > 0.5 && uWet.y > 0.0 && wetMid > 0.0) for (int i = 0; i < 2; i++) {
+          float cell = i == 0 ? 0.31 : 0.13, lane = floor(wetP.x / cell); vec2 h = wetHash(vec2(lane, float(i) * 7.0 + 3.0));
+          if (h.x > uWet.y * 0.62) continue;
+          float x = (fract(wetP.x / cell) - 0.5 - (h.y - 0.5) * 0.4 - 0.11 * sin(wetP.y * (2.1 + h.x * 3.0) + h.y * 40.0) - 0.05 * sin(wetP.y * 9.0 + h.x * 20.0)) * cell;
+          float body = texture2D(uWetNoise, vec2(h.y * 7.0, wetP.y * 0.23 + uWetTime * (0.05 + 0.07 * h.y))).a;
+          float bead = texture2D(uWetNoise, vec2(h.x * 5.0 + 0.3, wetP.y * 0.9 + uWetTime * (0.22 + 0.2 * h.x))).a;
+          float wide = cell * (0.028 + 0.075 * smoothstep(0.35, 0.75, body) + 0.05 * smoothstep(0.62, 0.8, bead)), on = 1.0 - smoothstep(0.75, 1.0, abs(x) / wide);
+          on *= smoothstep(0.22, 0.4, body);
+          wetTilt.x += x / wide * on * 0.75; wetTilt.y += (bead - 0.5) * on * 1.1;
+          film = max(film, on); wetGlint = max(wetGlint, on);
+        }
+        // Drops: lenses that cling, smaller ones between.
+        if (uWet.z > 0.0 && wetNear > 0.0) for (int i = 0; i < 2; i++) {
+          float cell = i == 0 ? 0.034 : 0.013; vec2 q = wetP / cell, id = floor(q), h = wetHash(id + float(i) * 31.0);
+          if (h.x > uWet.z * 0.55) continue;
+          vec2 k = wetHash(id + 91.0), off = fract(q) - 0.5 - (k - 0.5) * 0.45;
+          off.y *= mix(1.0, 0.72, wetWallness);
+          float r = 0.10 + 0.17 * h.y, d = length(off) / r;
+          if (d < 1.0) { wetTilt = off / r * 0.85 * wetNear; film = max(film, wetNear); wetGlint = 0.6; }
+        }
+        // The film itself is never quite flat, so a lamp in it is a broken streak and not a disc.
+        vec2 wetWave = (texture2D(uWetNoise, wetP * wetDown / 0.9 + vec2(0.0, uWetTime * 0.02)).rg - 0.5) * vec2(0.05, 0.16) + (texture2D(uWetNoise, wetP / 0.37).rg - 0.5) * 0.05;
+        wetTilt = (wetTilt * wetMid + wetWave) * film;
+        vec3 wetT = wetWallness > 0.5 ? normalize(vec3(wetFace.z, 0.0, -wetFace.x)) : vec3(1.0, 0.0, 0.0), wetB = wetWallness > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+        normal = normalize(normal + (viewMatrix * vec4(wetT * wetTilt.x + wetB * wetTilt.y, 0.0)).xyz);
+        diffuseColor.rgb *= mix(1.0, 1.0 - uWet.w, film) * (1.0 + 0.35 * wetGlint);
+        roughnessFactor = mix(roughnessFactor, 0.10 + 0.10 * (1.0 - wetSheet), film);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${capGloss}`);
+  };
+  material.customProgramCacheKey = () => `${key()}+wet-${!!round}`;
+  material.needsUpdate = true;
+  return material;
+}
+
+const photos = new Map<string, THREE.Texture>();
+function photo(name: 'lining' | 'steel') {
+  let t = photos.get(name);
+  if (!t) {
+    t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/wet/${name}.avif`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    photos.set(name, t);
+  }
+  return t;
+}
+
+/** `kind` is the photograph. `tint` multiplies it; `tile` is the metres one repeat covers. */
+export function wetSteel(kind: 'lining' | 'steel', { tint = 0xffffff, tile = 2, ...wet }: WetOptions & { tint?: THREE.ColorRepresentation; tile?: number } = {}) {
+  const material = new THREE.MeshStandardMaterial({ color: tint, roughness: kind === 'steel' ? 0.42 : 0.5, metalness: kind === 'steel' ? 0.55 : 0, name: `wet-${kind}` });
+  if (wet.round) material.defines = { WET_ROUND: 1 };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWetPhoto = { value: photo(kind) };
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec3 steelN = dot(vWetN, vWetN) > 1e-6 ? normalize(vWetN) : vec3(0.0, 1.0, 0.0); vec2 steelP = (abs(steelN.y) > 0.7 ? vWetW.xz : wetWall(vWetW, steelN)) / ${tile.toFixed(3)};
+      vec3 steelA = texture2D(uWetPhoto, steelP).rgb, steelB = texture2D(uWetPhoto, steelP * 0.37 + 0.31).rgb;
+      diffuseColor.rgb *= mix(steelA, vec3(dot(steelA, vec3(0.3, 0.5, 0.2))), 0.28) * (0.95 + 2.2 * dot(steelB, vec3(0.33)));
+      roughnessFactor = clamp(roughnessFactor + (dot(steelA, vec3(0.33)) - 0.45) * 0.5, 0.15, 1.0);`)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\nuniform sampler2D uWetPhoto;');
+  };
+  material.customProgramCacheKey = () => `wet-steel-${kind}-${tile}`;
+  return wetten(material, wet);
+}

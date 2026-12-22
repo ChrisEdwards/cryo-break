@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LevelBuilder, V3 } from '../../game/level';
+import { wetSteel } from '../../render/materials/wet-steel';
 import { blockMesh, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
 import { between, quads, railing, sweep, tube, type Quad } from '../shared/blockout-round';
 import { HEART, MAIN } from './heart-layout';
@@ -10,7 +11,7 @@ import { buildPipeMouth } from './pump-hall';
 import {
   around, COLUMN_TOP, CRANK, DECK_ARCS, DECK_EDGE, DECKS, DISH, dishHeight, DOME, domeHeight, facing, FACET, FACETS, FILTERS, FIN_TIP, FINS,
   GANGWAY, HELIX, HIGH_SHELF, LADDERS, ladderYaw, LAST_CHECKPOINT, LAST_CLIMB, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, LOW_SHELF, mouthEnds, MOUTHS,
-  onGangway, outward, RISER, RISER_CHECKPOINT, RISER_RUNGS, RUNGS_AT, SHELF, SIDE_HATCH, SKIN, TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_FLOOR, TANK_R,
+  onGangway, outward, RISER, RISER_CHECKPOINT, RISER_RUNGS, RUNGS_AT, SHELF, SIDE_HATCH, SKIN, TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FLOOR, TANK_R,
   TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT,
 } from './riser-layout';
 
@@ -20,10 +21,20 @@ const disc = (r: number, n = FACETS): Outline => Array.from({ length: n }, (_, i
   const [x, , z] = around(r, i * 360 / n, 0);
   return [x, z];
 });
+const WET_BORE = 'wet-bore', WET_WALL = 'wet-tank-wall', WET_FLOOR = 'wet-tank-floor';
+/** Real wet steel, solid like any other surface. */
+function wet(b: LevelBuilder, surface: string, geometry: THREE.BufferGeometry) {
+  b.physics.addStaticTrimesh(geometry);
+  b.geo(surface, geometry);
+}
 const merged = (list: THREE.BufferGeometry[]) => mergeGeometries(list.map((g) => g.index ? g.toNonIndexed() : g));
 
 /** Zones come before the garden's and the tank's boxes, which both cover the main. */
 export function buildRiser(b: LevelBuilder) {
+  // The bore still runs with water. The tank stood full to its second tide line.
+  b.derive(WET_BORE, 'steel', () => wetSteel('lining', { tint: 0x7f9c96, wet: 0.72, runs: 0.9, drops: 0.8, soak: 0.3, round: { x: MAIN.x, z: MAIN.z, r: SKIN.inner } }));
+  b.derive(WET_WALL, 'steel', () => wetSteel('lining', { tint: 0x6d8a83, tile: 4.2, wet: 0.5, tide: TANK_FLOOR + 5.2, below: 0.25, runs: 0.8, drops: 0.6, round: { x: MAIN.x, z: MAIN.z, r: TANK_R } }));
+  b.derive(WET_FLOOR, 'steel', () => wetSteel('steel', { tint: 0x9aa5a6, tile: 2.6, wet: 0.9, drops: 0, runs: 0, soak: 0.45 }));
   const pipe = { reverb: 'vault' as const, quiet: true, ownLight: true, plan: disc(1.97) };
   const box = (y0: number, y1: number, r = 2.1): { min: V3; max: V3 } => ({ min: [MAIN.x - r, y0, MAIN.z - r], max: [MAIN.x + r, y1, MAIN.z + r] });
   b.data.zones.push({
@@ -108,7 +119,7 @@ function ringFace(inner: number, outer: number, y: number, up: boolean, n = FACE
 function insideMain(b: LevelBuilder) {
   const { floor, height, angle } = SIDE_HATCH, roof = FILTERS.from;
   blockMesh(b, 'floor', slabGeometry(disc(1.99), floor - 0.004, 0.3));
-  blockMesh(b, 'main', tube(MAIN, SKIN.inner, floor - 0.02, roof, FACETS, 'in', [
+  wet(b, WET_BORE, tube(MAIN, SKIN.inner, floor - 0.02, roof, FACETS, 'in', [
     { angle, facets: 4, y0: floor - 0.02, y1: floor + height }, { angle: TANK_DOOR.angle, facets: 4, y0: TANK_FLOOR - 0.3, y1: TANK_FLOOR + TANK_DOOR.height },
   ]));
   blockMesh(b, 'cover', slabGeometry(disc(1.95), roof + 0.1, 0.1));
@@ -133,15 +144,13 @@ function drum(b: LevelBuilder) {
     const [[r0, y0], [r1, y1]] = [profile[k - 1], profile[k]], [p, q] = [i * 5, i * 5 + 5];
     floor.push([around(r0, p, y0), around(r0, q, y0), around(r1, q, y1), around(r1, p, y1)]);
   }
-  blockMesh(b, 'dish', quads(floor));
+  wet(b, WET_FLOOR, quads(floor));
   blockMesh(b, 'seal', ringFace(2.2, 3, TANK_FLOOR + 0.012, true, n), false);
   blockMesh(b, 'drum', merged(Array.from({ length: 24 }, (_, i) => between(around(2.16, i * 15, TANK_FLOOR + 0.03), around(3.06, i * 15, TANK_FLOOR + 0.03), 0.028, 5))), false);
   // The wall, stained where the water stood.
   const gaps = MOUTHS.map((angle) => ({ angle, facets: 2, y0: WALL_FOOT, y1: WALL_FOOT + 2.3 }));
   const eaves = TANK_FLOOR + DOME[0].y0 + 0.02;
-  const bands: [number, number, BlockoutSurface][] = [[WALL_FOOT - 0.05, TANK_FLOOR + 4.4, 'tide'], [TANK_FLOOR + 4.4, TANK_FLOOR + 5, 'tank'],
-    [TANK_FLOOR + 5, TANK_FLOOR + 5.35, 'tide'], [TANK_FLOOR + 5.35, eaves, 'tank']];
-  for (const [y0, y1, surface] of bands) blockMesh(b, surface, tube(MAIN, TANK_R, y0, y1, n, 'in', gaps));
+  wet(b, WET_WALL, tube(MAIN, TANK_R, WALL_FOOT - 0.05, eaves, n, 'in', gaps));
   // The dome steps up to the main in three rings, carried on ribs.
   const soffits: Quad[] = [], ribs: THREE.BufferGeometry[] = [];
   for (const { r0, r1, y0, y1 } of DOME) for (let i = 0; i < 48; i++) {
@@ -260,7 +269,7 @@ function tankExtras(b: LevelBuilder) {
   const from = around(2.5, TOP_HATCH.angle, above + 0.1), to = around(11.6, TOP_HATCH.angle, HIGH_SHELF);
   const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)), len = dir.length();
   b.lamp(from, AMBER, 420, len * 1.6, { spot: { dir: dir.normalize().toArray(), angle: 0.24, len, beam: 0.4, motes: true } });
-  for (const [deg, r] of [[30, 6.6], [75, 4.4], [140, 7], [205, 5], [250, 7.4], [320, 4.8]]) {
+  for (const [deg, r] of TANK_DRIPS) {
     const y = domeHeight(r) - 0.35;
     b.waterFlow({ kind: 'drip', from: around(r, deg, y), to: around(r, deg, dishHeight(r) + 0.02), width: 0.05, period: 1.3 + (deg % 7) * 0.23, phase: deg / 360 });
   }
@@ -271,7 +280,7 @@ function tankExtras(b: LevelBuilder) {
 function lastClimb(b: LevelBuilder) {
   const { angle, floor, height } = TOP_HATCH;
   blockMesh(b, 'floor', slabGeometry(disc(1.99), floor - 0.004, 0.26));
-  blockMesh(b, 'main', tube(MAIN, SKIN.inner, floor - 0.02, LAST_TOP, FACETS, 'in', [{ angle, facets: 4, y0: floor - 0.02, y1: floor + height }]));
+  wet(b, WET_BORE, tube(MAIN, SKIN.inner, floor - 0.02, LAST_TOP, FACETS, 'in', [{ angle, facets: 4, y0: floor - 0.02, y1: floor + height }]));
   const [x, y, z] = LAST_RUNGS;
   b.ladder([x, y, z], [x, LAST_RUNGS_TOP, z], outward(angle));
   joints(b, [floor + 3.4, floor + 6.4, floor + 9.4, floor + 12.2]);

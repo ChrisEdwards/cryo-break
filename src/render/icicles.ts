@@ -34,8 +34,8 @@ export const icicleLoop = (loop: [number, number][], y: number, random: () => nu
 
 /** A metre long, one unit across at the root, hanging from y = 0: a flared root, drip rings, a wandering line and an
  *  uneven section. `color` is what `hoarfrost` reads: frosted at the root, clear below. */
-function icicleGeometry(seed: number, sides: number) {
-  const profile: [number, number][] = [[0, -1], [0.09, -0.965], [0.17, -0.87], [0.31, -0.74], [0.28, -0.69], [0.43, -0.55], [0.40, -0.50],
+function icicleGeometry(seed: number, small: boolean) {
+  const sides = small ? 4 : 6, profile: [number, number][] = small ? [[0, -1], [0.2, -0.8], [0.45, -0.45], [0.8, -0.08], [1.4, 0.02]] : [[0, -1], [0.09, -0.965], [0.17, -0.87], [0.31, -0.74], [0.28, -0.69], [0.43, -0.55], [0.40, -0.50],
     [0.55, -0.37], [0.52, -0.32], [0.68, -0.19], [0.80, -0.09], [1.12, -0.012], [1.5, 0.02], [0.7, 0.05]];
   const lathe = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides);
   lathe.deleteAttribute('normal'); lathe.deleteAttribute('uv');
@@ -57,18 +57,22 @@ let material: THREE.MeshStandardMaterial | null = null;
 export const icicleMaterial = () => material ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0xa9c4c8, roughness: 0.12, metalness: 0 }),
   { cover: 0, up: 0.1, vertex: true, scale: 0.8, through: 1, sparkle: 0.7 }), { name: 'icicle' });
 
-/** One instanced mesh. `sides` 7 is right for anything within reach, 5 for ones overhead. */
-export function icicles(list: Icicle[], { sides = 6, seed = 1, mat = icicleMaterial() as THREE.Material } = {}) {
-  const mesh = new THREE.InstancedMesh(icicleGeometry(seed, sides), mat, list.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), s = new THREE.Vector3();
-  list.forEach((icicle, i) => {
-    q.setFromEuler(e.set(icicle.lean, icicle.yaw, icicle.lean * 0.6, 'YXZ'));
-    mesh.setMatrixAt(i, m.compose(at.set(...icicle.at), q, s.set(icicle.radius, icicle.length, icicle.radius)));
-  });
-  mesh.name = 'Icicles';
-  mesh.castShadow = false; mesh.receiveShadow = true;
-  mesh.userData.shadowSet = mesh.userData.noShadow = true;
-  mesh.computeBoundingSphere(); mesh.computeBoundingBox();
-  return mesh;
+/** Two instanced meshes, so the many short ones cost a quarter of what the long ones do. */
+export function icicles(list: Icicle[], { seed = 1, mat = icicleMaterial() as THREE.Material, long = 0.42 } = {}) {
+  const group = new THREE.Group(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), s = new THREE.Vector3();
+  group.name = 'Icicles';
+  for (const small of [false, true]) {
+    const some = list.filter(({ length }) => length < long === small);
+    if (!some.length) continue;
+    const mesh = new THREE.InstancedMesh(icicleGeometry(seed, small), mat, some.length);
+    some.forEach((icicle, i) => {
+      q.setFromEuler(e.set(icicle.lean, icicle.yaw, icicle.lean * 0.6, 'YXZ'));
+      mesh.setMatrixAt(i, m.compose(at.set(...icicle.at), q, s.set(icicle.radius, icicle.length, icicle.radius)));
+    });
+    mesh.castShadow = false; mesh.receiveShadow = true;
+    mesh.userData.shadowSet = mesh.userData.noShadow = true;
+    mesh.computeBoundingSphere(); mesh.computeBoundingBox();
+    group.add(mesh);
+  }
+  return group;
 }
-export { makeRng };
