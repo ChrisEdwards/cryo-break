@@ -13,6 +13,8 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | Frost growing over a window | [Water and ice](#water-and-ice) | `?level=hydroponics`, the opening |
 | The Spire Lift car | [Lift car](#lift-car) | `?level=hydroponics` |
 | Scenes timed to the words | [Scene timing](#scene-timing) | `?level=hydroponics`, the opening |
+| Walls, floors, pipes, machinery and lights for the frozen ring | [Ring kit](#ring-kit) | `?level=kit-lab` |
+| Textures painted in code, without slowing the load | [Painters](#painters) | any level |
 
 All of these open outside the campaign save.
 
@@ -169,6 +171,16 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 - **Silence between lines:** `pause` on the second line. It counts from the end of the one before. To hold back the whole scene, put the same `after` on every line, or a later line can be spoken first.
 - **On a word inside a line:** `lineCues(g).during(text, clip, length, run)` from the line's `onStart` (`src/levels/shared/line-cues.ts`). It follows the recording, or the subtitle's reading time without one.
 - **Opening without music:** `quietStart` on the `LevelScript`. The script then calls `audio.startMusic()` itself, once.
+
+## Painters
+
+`src/render/painters.ts` paints the procedural textures (material recipes, skin weathering, ice patterns) in workers while a level loads. The texture object exists at once; its pixels arrive before the first frame. The pixels are the same as when they were painted on the page.
+
+- **A new one:** write a function with no DOM and no three, add it to `paint-jobs.ts`, and call `commission(job, textures, done)`. Recipes and skins already go this way.
+- **Reading a texture's size or pixels in a level's build** needs `needPixels(texture)` first. Without it the size is 1 × 1 (Cold Storage's orange tank came out grey).
+- **Call `materials()` on a `ModelSkin` early in the build**, not on first sight: after loading, it is painted on the page and hitches.
+
+Hydroponics went from 10.4 s to 5.8 s (median of 4 and 5 runs, built game, M-series Mac under heavy load both times). Measure with `npm run load-time -- [level] [--runs 5] [--profile]`; `--profile` names the functions that cost most.
 
 ## Ring kit
 

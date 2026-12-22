@@ -1,0 +1,27 @@
+// Painting that needs neither the DOM nor three, so it can run in a worker (painters.ts) or in place. Same job, same
+// pixels, whichever does it: every recipe is seeded, and none depends on what was painted before it.
+import { RECIPES } from './materials/recipes';
+import { FOUNDRY_RECIPES } from './materials/recipes-foundry';
+import { FARM_RECIPES } from './materials/recipes-farm';
+import { VAULT_RECIPES } from './materials/recipes-vault';
+import { clearNoiseCache, releaseSurfPool } from './materials/noise';
+import { paintIceDetail, paintRimeDetail, paintRippleDetail } from './materials/ice-patterns';
+import { weather } from './skin/weather';
+
+const PATTERNS = { ice: paintIceDetail, rime: paintRimeDetail, ripple: paintRippleDetail };
+const recipes: Record<string, () => object> = { ...RECIPES, ...VAULT_RECIPES, ...FOUNDRY_RECIPES, ...FARM_RECIPES };
+
+export type PaintJob =
+  | { kind: 'recipe'; name: string }
+  | { kind: 'pattern'; name: keyof typeof PATTERNS }
+  | { kind: 'weather'; args: Parameters<typeof weather> };
+/** Named pixel buffers. */
+export type Painted = Record<string, Uint8Array | Uint8ClampedArray>;
+
+export function paint(job: PaintJob): Painted {
+  if (job.kind === 'pattern') return { px: PATTERNS[job.name]() };
+  const made = job.kind === 'recipe' ? recipes[job.name]!() : weather(...job.args);
+  return Object.fromEntries(Object.entries(made).filter(([, v]) => ArrayBuffer.isView(v))) as Painted;
+}
+/** Forget the scratch buffers kept between jobs. */
+export function washBrushes() { clearNoiseCache(); releaseSurfPool(); }

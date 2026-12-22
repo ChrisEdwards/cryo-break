@@ -3,17 +3,18 @@
 import * as THREE from 'three';
 import { SkinAtlas, GUTTER } from './atlas';
 import { FacePaint, type Layers, type SkinSpec } from './paint';
-import { weather, type WeatherFace } from './weather';
+import type { WeatherFace } from './weather';
+import { commission, fill } from '../painters';
 
 export { SkinAtlas } from './atlas';
 export { FacePaint, FONT, surf, type Finish, type SkinSpec } from './paint';
 
 export interface SkinTextures { map: THREE.DataTexture; normalMap: THREE.DataTexture; orm: THREE.DataTexture; ms: number }
 
-function tex(data: Uint8ClampedArray, S: number, srgb: boolean): THREE.DataTexture {
-  const t = new THREE.DataTexture(data, S, S, THREE.RGBAFormat, THREE.UnsignedByteType);
+function tex(S: number, srgb: boolean): THREE.DataTexture {
+  const t = new THREE.DataTexture(null, S, S, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; t.needsUpdate = true;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
   return t;
 }
 
@@ -38,8 +39,10 @@ export function bakeSkin(atlas: SkinAtlas<SkinSpec>, o: { edge?: number } = {}):
     });
   }
   const read = (c: CanvasRenderingContext2D) => c.getImageData(0, 0, S, S).data;
-  const px = weather(S, { col: read(L.col), hgt: read(L.hgt), mat: read(L.mat), fx: read(L.fx) }, wf, atlas.density);
-  return { map: tex(px.albedo, S, true), normalMap: tex(px.normal, S, false), orm: tex(px.orm, S, false), ms: performance.now() - t0 };
+  const map = tex(S, true), normalMap = tex(S, false), orm = tex(S, false);
+  commission({ kind: 'weather', args: [S, { col: read(L.col), hgt: read(L.hgt), mat: read(L.mat), fx: read(L.fx) }, wf, atlas.density] }, [map, normalMap, orm],
+    (px) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); });
+  return { map, normalMap, orm, ms: performance.now() - t0 };
 }
 
 /** a material wearing a baked skin (textures shared: clone it, frostify it, it stays one upload) */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
-import { FOUNDRY_RECIPES, FOUNDRY_MACRO, type FoundryPixels } from './recipes-foundry';
+import { FOUNDRY_RECIPES, FOUNDRY_MACRO } from './recipes-foundry';
 import { FARM_RECIPES, QUILT_SPAN, type FarmMat } from './recipes-farm';
 import { VAULT_RECIPES, VAULT_MACRO } from './recipes-vault';
 import { frostify, FROST } from './frost';
@@ -8,6 +8,7 @@ import { clearNoiseCache, releaseSurfPool } from './noise';
 import { applyMacro, type MacroOpts } from './macro';
 import { createDecals } from './decals';
 import { createAtlases } from './atlas';
+import { commission, fill } from '../painters';
 
 export type { MatName };
 export { frostify, FROST } from './frost';
@@ -16,15 +17,14 @@ export { createEnvironment } from './environment';
 type Mat = THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
 
 /** 1 UV unit = 2 m; textures tile with RepeatWrapping. */
-function makeTexture(data: Uint8ClampedArray, size: number, srgb: boolean, aniso: number): THREE.DataTexture {
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+function makeTexture(srgb: boolean, aniso: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(null, 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = aniso;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
-  t.needsUpdate = true;
   return t;
 }
 
@@ -46,7 +46,7 @@ const MACRO: Partial<Record<MatName, MacroOpts>> = {
 
 /**
  * Generates every procedural PBR set (albedo + normal + packed ORM: R=AO, G=roughness,
- * B=metalness) and builds the materials. Synchronous, roughly 1 s on an M1.
+ * B=metalness) and builds the materials. The painting itself goes through painters.ts.
  * Material scalar roughness/metalness are 1 so the maps carry the real values.
  */
 export function createMaterials(renderer: THREE.WebGLRenderer): Record<MatName, Mat> {
@@ -86,12 +86,13 @@ export function ensureMaterials(mats: Record<string, THREE.Material>, names: Ite
   return made;
 }
 
+/** The one surface that shines by itself. */
+const GLOWS: MatName = 'slag';
 function makeMaterial(name: MatName): Mat {
   {
-    const px: FoundryPixels = name in FARM_RECIPES ? FARM_RECIPES[name as FarmMat]() : name in FOUNDRY_RECIPES ? FOUNDRY_RECIPES[name as keyof typeof FOUNDRY_RECIPES]() : name in VAULT_RECIPES ? VAULT_RECIPES[name as keyof typeof VAULT_RECIPES]() : RECIPES[name as keyof typeof RECIPES]();
-    const map = makeTexture(px.albedo, px.size, true, aniso);
-    const normalMap = makeTexture(px.normal, px.size, false, aniso);
-    const orm = makeTexture(px.orm, px.size, false, aniso);
+    const map = makeTexture(true, aniso), normalMap = makeTexture(false, aniso), orm = makeTexture(false, aniso), emissive = name === GLOWS ? makeTexture(true, aniso) : null;
+    commission({ kind: 'recipe', name }, emissive ? [map, normalMap, orm, emissive] : [map, normalMap, orm],
+      (px) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); if (emissive) fill(emissive, px.emissive!); });
     if (name in FARM_RECIPES) {
       // The cladding is mapped by its own geometry: one repeat per four panels and one girt bay.
       const repeat = name === 'farmQuilt' ? 2 / QUILT_SPAN : name === 'farmFloor' ? 0.25 : name === 'farmClad' ? 1 : 0.5;
@@ -119,7 +120,7 @@ function makeMaterial(name: MatName): Mat {
         m = new THREE.MeshStandardMaterial(name === 'medTextile' ? { ...pbr, side: THREE.DoubleSide } : pbr);
     }
     m.name = name;
-    if (px.emissive) { m.emissiveMap = makeTexture(px.emissive, px.size, true, aniso); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.2; }
+    if (emissive) { m.emissiveMap = emissive; m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 2.2; }
     const macro = MACRO[name] ?? FOUNDRY_MACRO[name as keyof typeof FOUNDRY_MACRO] ?? VAULT_MACRO[name as keyof typeof VAULT_MACRO];
     if (macro && m instanceof THREE.MeshStandardMaterial) applyMacro(m, macro);
     return m;

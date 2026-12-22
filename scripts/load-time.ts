@@ -1,0 +1,48 @@
+// Where a level's loading time goes, on the built game as players get it:
+//   npm run load-time -- [level] [--runs 5] [--profile]
+// Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
+import { chromium } from 'playwright-core';
+import { build, preview } from 'vite';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), profile = args.includes('--profile');
+const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--runs') ?? 'hydroponics';
+const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
+await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: profile ? false : undefined } });
+const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5400 } });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), times: number[] = [];
+for (let i = 0; i <= runs; i++) {
+  const page = await context.newPage(), cdp = await context.newCDPSession(page), last = profile && i === runs;
+  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+  if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
+  await page.goto(`${server.resolvedUrls!.local[0]}?level=${level}&playtest`);
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
+  const ms = await page.evaluate(() => ({ total: performance.now(), marks: performance.getEntriesByType('measure').filter((m) => m.name.startsWith('load:')).map((m) => `${m.name.slice(5)} ${Math.round(m.duration)}`) }));
+  if (i) times.push(ms.total); // the first fills the caches
+  console.log(`${i ? `run ${i}` : 'cold '}  ${(ms.total / 1000).toFixed(2)}s  ${ms.marks.join(' · ')}`);
+  if (last) report((await cdp.send('Profiler.stop')).profile);
+  await page.close();
+}
+times.sort((a, b) => a - b);
+console.log(`${level}: median ${(times[times.length >> 1]! / 1000).toFixed(2)}s, best ${(times[0]! / 1000).toFixed(2)}s of ${times.length}`);
+await browser.close(); server.httpServer.close(); process.exit(0);
+
+interface Node { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }
+function report(p: { nodes: Node[]; samples?: number[]; timeDeltas?: number[] }) {
+  const byId = new Map(p.nodes.map((n) => [n.id, n])), self = new Map<number, number>();
+  p.samples!.forEach((s, i) => self.set(s, (self.get(s) ?? 0) + p.timeDeltas![i]! / 1000));
+  const own = new Map<string, number>(), all = new Map<string, number>(), name = (n: Node) => `${n.callFrame.functionName || '(anonymous)'}:${n.callFrame.lineNumber}`;
+  const walk = (id: number, above: Set<string>): number => {
+    const n = byId.get(id)!, k = name(n), fresh = !above.has(k); if (fresh) above.add(k);
+    let t = self.get(id) ?? 0; own.set(k, (own.get(k) ?? 0) + t);
+    for (const c of n.children ?? []) t += walk(c, above);
+    if (fresh) { above.delete(k); all.set(k, (all.get(k) ?? 0) + t); }
+    return t;
+  };
+  walk(p.nodes[0]!.id, new Set());
+  for (const [title, m, n] of [['WITH WHAT THEY CALL', all, 55], ['OWN TIME', own, 30]] as const) {
+    console.log(`\n${title} (ms)`); console.log([...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => `${Math.round(t)} ${k}`).join(' | '));
+  }
+}

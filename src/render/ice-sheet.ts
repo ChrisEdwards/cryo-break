@@ -18,18 +18,22 @@ export function roundLoop(loop: Loop, per = 6): Loop {
   const curve = new THREE.CatmullRomCurve3(loop.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
   return curve.getSpacedPoints(loop.length * per).slice(0, -1).map(({ x, z }): [number, number] => [x, z]);
 }
-export const lineDistance = (line: Loop, x: number, z: number, closed = true) => {
-  let best = Infinity;
+/** Distance to a line. Give `reach` where farther than that is all the same: it returns `reach`, much faster. */
+export const lineDistance = (line: Loop, x: number, z: number, closed = true, reach = Infinity) => {
+  let best = reach * reach;
   for (let i = 0; i < line.length - (closed ? 0 : 1); i++) {
-    const [ax, az] = line[i], [bx, bz] = line[(i + 1) % line.length], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    const a = line[i], b = line[(i + 1) % line.length], ax = a[0], az = a[1], bx = b[0], bz = b[1];
+    if ((x < ax - reach && x < bx - reach) || (x > ax + reach && x > bx + reach) || (z < az - reach && z < bz - reach) || (z > az + reach && z > bz + reach)) continue;
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
-    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    const ox = x - ax - dx * t, oz = z - az - dz * t;
+    best = Math.min(best, ox * ox + oz * oz);
   }
-  return best;
+  return Math.sqrt(best);
 };
 export function edgeFrost(edges: FrostEdge[], x: number, z: number) {
   let frost = 0;
-  for (const { line, closed = true, reach, amount = 1 } of edges) frost = Math.max(frost, amount * (1 - lineDistance(line, x, z, closed) / reach));
+  for (const { line, closed = true, reach, amount = 1 } of edges) frost = Math.max(frost, amount * (1 - lineDistance(line, x, z, closed, reach) / reach));
   return frost;
 }
 

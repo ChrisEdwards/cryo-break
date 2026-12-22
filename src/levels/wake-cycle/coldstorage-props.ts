@@ -1,5 +1,6 @@
 // Cold Storage's freight hardware. X is the direction of carriage travel, +X is the docking side.
 import * as THREE from 'three';
+import { needPixels } from '../../render/painters';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, front, norm, plan, prof, rod, torus, type P2 } from '../../render/models';
@@ -290,6 +291,7 @@ export function consoleModel(mats: Record<string, THREE.Material>) {
 /** Spray the markings into the jacket's albedo, using the same bare-metal chips as the original enamel. */
 function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }: typeof DEWARS[number]) {
   const enamel = base.map as THREE.DataTexture;
+  needPixels(enamel); // its size and its pixels are read here, while the level is still loading
   const packed = base.metalnessMap as THREE.DataTexture;
   const { width: tile, height } = enamel.image;
   const width = tile * 2;

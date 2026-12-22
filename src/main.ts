@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { openStudio, paintsDry } from './render/painters';
 import { Game } from './game/game';
 import { Input } from './game/player';
 import { Hud } from './ui/hud';
@@ -44,6 +45,7 @@ async function boot() {
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
   const input = new Input(renderer.domElement);
   const hud = new Hud();
+  openStudio();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
   const keepTex = new Set<THREE.Texture>([env]);
@@ -56,7 +58,7 @@ async function boot() {
 
   /** tear down the current level (if any) and build `def`, carrying `loadout` */
   async function loadLevel(def: LevelDef, loadout: Loadout) {
-    loading = true;
+    loading = true; openStudio();
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset();
@@ -73,6 +75,7 @@ async function boot() {
     // precompile shaders so the first fight doesn't hitch
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
+    await paintsDry(); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }
