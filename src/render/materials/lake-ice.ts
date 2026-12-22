@@ -18,7 +18,12 @@ export interface LakeIceOptions {
   milk?: number;
   /** Strength of the light that lamps behind it put into it. */
   glow?: number;
+  /** Light that comes down through it whatever the lamps do: what makes it a glowing ceiling from below. */
+  below?: THREE.ColorRepresentation;
+  /** What is frozen into it, seen from below as dark shapes: middle, half size and turn. At most 24. */
+  shadows?: { x: number; z: number; w: number; d: number; yaw: number }[];
 }
+const SHADOWS = 24;
 
 /** Lamps on the far side of a sheet, without shadows: call after the normal lighting. World-independent (view space). */
 export const backLightGLSL = /* glsl */ `
@@ -51,12 +56,14 @@ float iceDither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056
 `;
 
 export function lakeIce(options: LakeIceOptions = {}) {
-  const { absorb = { x: 3.4, y: 0.95, z: 1.7 }, deep = 0x0b2a20, pale = 0x3c806a, milk = 0.5, glow = 1 } = options;
+  const { absorb = { x: 3.4, y: 0.95, z: 1.7 }, deep = 0x0b2a20, pale = 0x3c806a, milk = 0.5, glow = 1, below = 0x000000, shadows = [] } = options;
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0, transparent: true, depthWrite: true });
   material.defines = { ...material.defines, REFLECT_STEPS: reflectionSteps(), SNAPSHOT: surfaceQuality() === 'low' ? 0 : 1 };
   const own = {
     uAbsorb: { value: new THREE.Vector3(absorb.x, absorb.y, absorb.z) }, uDeep: { value: new THREE.Color(deep) },
-    uPale: { value: new THREE.Color(pale) }, uMilk: { value: milk }, uGlow: { value: glow },
+    uPale: { value: new THREE.Color(pale) }, uMilk: { value: milk }, uGlow: { value: glow }, uBelow: { value: new THREE.Color(below) }, uShadowCount: { value: Math.min(SHADOWS, shadows.length) },
+    uShadowAt: { value: Array.from({ length: SHADOWS }, (_, i) => new THREE.Vector4(shadows[i]?.x ?? 0, shadows[i]?.z ?? 0, shadows[i]?.w ?? 0, shadows[i]?.d ?? 0)) },
+    uShadowTurn: { value: Array.from({ length: SHADOWS }, (_, i) => new THREE.Vector2(Math.cos(shadows[i]?.yaw ?? 0), Math.sin(shadows[i]?.yaw ?? 0))) },
   };
   material.userData.uniforms = own;
   material.onBeforeCompile = (shader) => {
@@ -80,8 +87,19 @@ export function lakeIce(options: LakeIceOptions = {}) {
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         varying vec4 vIce; varying vec3 vRest, vIceW, vIceN;
         uniform sampler2D uIce, uIcePhoto, uRime, uRipple;
-        uniform vec3 uAbsorb, uDeep, uPale; uniform float uMilk, uGlow;
+        uniform vec3 uAbsorb, uDeep, uPale; uniform float uMilk, uGlow; uniform vec3 uBelow; uniform int uShadowCount; uniform vec4 uShadowAt[24]; uniform vec2 uShadowTurn[24];
         ${snapshotGLSL}${HASH}${backLightGLSL}
+        /** How much of the light from above is blocked by what is frozen in here: ragged, because roots grew out of it. */
+        float frozenShade(vec2 p, vec2 rag) {
+          float shade = 0.0;
+          for (int i = 0; i < 24; i++) {
+            if (i >= uShadowCount) break;
+            vec2 q = p - uShadowAt[i].xy, t = uShadowTurn[i];
+            q = abs(vec2(q.x * t.x - q.y * t.y, q.x * t.y + q.y * t.x) + rag) - uShadowAt[i].zw;
+            shade = max(shade, 1.0 - smoothstep(-0.10, 0.16, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
+          }
+          return shade;
+        }
         /** Discs of trapped gas, stacked where they rose. */
         float bubbleStrings(vec2 p, vec2 travel, float depth, float cell, float chance, float size, float px) {
           float sum = 0.0;
@@ -136,7 +154,9 @@ export function lakeIce(options: LakeIceOptions = {}) {
         // Frost lies where air reaches it: along every edge, over the stressed ice, and in drifts.
         float rimeH = texture2D(uRime, iceP / 1.9).b, rimeL = texture2D(uRime, iceP / 7.3 + 0.4).b;
         float drift = smoothstep(0.62, 0.9, iceM.b * 0.72 + rimeL * 0.42) * 0.7;
-        float frost = smoothstep(0.50, 0.86, vIce.x * 1.02 + drift * 0.42 + (rimeH - 0.5) * 0.62 + (rimeL - 0.5) * 0.4 + fissure * 0.18 * vIce.z);
+        // It has crept a long way in some places and hardly at all in others.
+        float creep = smoothstep(0.30, 0.66, texture2D(uRime, iceP / 10.7 + 0.71).b * 0.5 + iceM.b * 0.5);
+        float frost = smoothstep(0.50, 0.86, vIce.x * mix(0.52, 1.12, creep) + drift * 0.42 + (rimeH - 0.5) * 0.62 + (rimeL - 0.5) * 0.4 + fissure * 0.18 * vIce.z);
         float iceUnder = step(iceN.y, -0.5);
         frost *= (1.0 - 0.55 * iceRim) * (1.0 - 0.75 * iceUnder);
         float scuff = smoothstep(0.42, 0.95, iceA.a) * 0.5 + smoothstep(0.5, 1.0, iceF.a) * 0.4 * iceNear;
@@ -146,9 +166,11 @@ export function lakeIce(options: LakeIceOptions = {}) {
         float grain = 0.0;
         if (iceUnder > 0.5) {
           float g1 = texture2D(uRime, iceP / 2.7 + iceTravel * 0.02).b, g2 = texture2D(uRime, iceP / 0.9 + 0.3).b;
-          grain = clamp(pow(g1 * 0.75 + g2 * 0.42, 3.4) * 1.3 * (0.5 + iceM.b + 0.5 * iceC.b), 0.0, 1.4);
+          grain = clamp(pow(g1 * 0.75 + g2 * 0.42, 4.2) * 1.45 * (0.5 + iceM.b + 0.5 * iceC.b), 0.0, 1.4);
           iceMilk = clamp(iceMilk * 0.35 + grain * 0.6, 0.0, 1.0);
         }
+        float shade = 0.0;
+        if (iceUnder > 0.5) shade = frozenShade(iceP + iceTravel * 0.12, (vec2(rimeH, rimeL) - 0.5) * 0.38 + (iceF.ba - 0.5) * 0.06);
         float iceWhite = clamp(fissure * 0.85 + veil * 0.9 + buried + strings * 0.8 + scuff * 0.12, 0.0, 1.0);
         float strain = vIce.z * (0.42 + 0.5 * iceC.b) * (1.0 - 0.5 * iceUnder);
         vec3 iceBody = mix(uDeep, uPale, clamp(iceMilk * 0.62 + strain * 0.8, 0.0, 1.0));
@@ -177,24 +199,32 @@ export function lakeIce(options: LakeIceOptions = {}) {
           iceSeen = behind.rgb;
           iceGap = behind.w * length(vViewPosition) / max(0.05, vViewPosition.z);
         #endif
+        // Seen from below, a floor resting on the ice doesn't darken it, and only what is well clear of it shows through.
+        if (iceUnder > 0.5) { iceSeen *= smoothstep(0.15, 0.8, iceGap) * (1.0 - shade); iceGap = 40.0; }
         float icePath = min(iceDepth / iceDown, iceGap);
         // Something frozen in just under the surface leaves little ice to glow.
         float iceBulk = 1.0 - exp(-4.2 * icePath);
         diffuseColor.rgb *= mix(iceBulk, 1.0, max(frost, iceWhite));
+        diffuseColor.rgb *= 1.0 - 0.9 * shade;
         vec3 iceClear = exp(-uAbsorb * icePath) * (1.0 - frost) * (1.0 - iceWhite * 0.8) * (1.0 - iceMilk * 0.55);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         ${capGloss}
         vec3 iceBack = backIrradiance(geometryPosition, normalize((viewMatrix * vec4(iceN, 0.0)).xyz), 0.35) * RECIPROCAL_PI;
         vec3 iceTint = exp(-uAbsorb * iceDepth * mix(0.55, 0.85, iceUnder));
         totalEmissiveRadiance += iceBack * iceTint * iceBulk * uGlow * (0.06 + 0.55 * iceMilk + 0.5 * grain * grain + 0.9 * iceWhite + 0.5 * frost + 0.55 * iceRim);
+        totalEmissiveRadiance *= 1.0 - 0.95 * shade; reflectedLight.directSpecular *= 1.0 - 0.7 * shade;
+        totalEmissiveRadiance += uBelow * iceUnder * (1.0 - 0.96 * shade) * (0.12 + 1.6 * grain * grain + 0.55 * iceMilk + 0.8 * iceWhite) * (0.45 + 0.9 * iceM.b);
         totalEmissiveRadiance += iceSeen * iceClear;
+        #if REFLECT_STEPS == 0
+          reflectedLight.indirectSpecular *= 0.22; // the room's sky colour, not the room
+        #endif
         #if REFLECT_STEPS > 0
           float iceGloss = (1.0 - frost) * (1.0 - smoothstep(0.1, 0.5, roughnessFactor)) * (1.0 - iceRim * 0.6);
           if (iceGloss > 0.02) {
             float facing = clamp(dot(iceV, iceNw), 0.0, 1.0), fresnel = 0.028 + 0.972 * pow(1.0 - facing, 5.0);
             vec3 away = reflect(-iceV, iceNw);
             vec4 mirror = snapReflect(vIceW + iceN * 0.02, away, 32.0, iceDither(gl_FragCoord.xy), 1.0 + roughnessFactor * 5.0);
-            reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mirror.rgb * fresnel, mirror.w * iceGloss);
+            reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mirror.rgb * fresnel, mirror.w * iceGloss) * (1.0 - 0.6 * shade);
           }
         #endif`);
   };

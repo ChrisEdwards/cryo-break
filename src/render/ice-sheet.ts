@@ -18,7 +18,7 @@ export function roundLoop(loop: Loop, per = 6): Loop {
   const curve = new THREE.CatmullRomCurve3(loop.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
   return curve.getSpacedPoints(loop.length * per).slice(0, -1).map(({ x, z }): [number, number] => [x, z]);
 }
-const distToLine = (line: Loop, closed: boolean, x: number, z: number) => {
+export const lineDistance = (line: Loop, x: number, z: number, closed = true) => {
   let best = Infinity;
   for (let i = 0; i < line.length - (closed ? 0 : 1); i++) {
     const [ax, az] = line[i], [bx, bz] = line[(i + 1) % line.length], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
@@ -29,7 +29,7 @@ const distToLine = (line: Loop, closed: boolean, x: number, z: number) => {
 };
 export function edgeFrost(edges: FrostEdge[], x: number, z: number) {
   let frost = 0;
-  for (const { line, closed = true, reach, amount = 1 } of edges) frost = Math.max(frost, amount * (1 - distToLine(line, closed, x, z) / reach));
+  for (const { line, closed = true, reach, amount = 1 } of edges) frost = Math.max(frost, amount * (1 - lineDistance(line, x, z, closed) / reach));
   return frost;
 }
 
@@ -49,11 +49,13 @@ export interface SheetDef {
   depthAt(x: number, z: number): number;
   frost: FrostEdge[];
   stressAt?(x: number, z: number): number;
+  /** Height of the underside, where it isn't level. */
+  underAt?(x: number, z: number): number;
   /** Longest triangle edge, in metres: frost and depth are held per vertex. */
   detail?: number;
 }
 
-export function iceSheet({ outline, holes = [], y, thickness, depthAt, frost, stressAt, detail = 0.75 }: SheetDef) {
+export function iceSheet({ outline, holes = [], y, thickness, depthAt, frost, stressAt, underAt, detail = 0.75 }: SheetDef) {
   const loop = <T extends THREE.Path>(path: T, points: Loop) => { points.forEach(([x, z], i) => i ? path.lineTo(x, -z) : path.moveTo(x, -z)); path.closePath(); return path; };
   const shape = loop(new THREE.Shape(), outline);
   shape.holes = holes.map((hole) => loop(new THREE.Path(), hole));
@@ -63,7 +65,7 @@ export function iceSheet({ outline, holes = [], y, thickness, depthAt, frost, st
     const x = p.getX(k), z = p.getZ(k), values = [edgeFrost(frost, x, z), depthAt(x, z), stressAt?.(x, z) ?? 0, 0];
     top.push(x, y, z); up.push(0, 1, 0); ice.push(...values);
     const ux = p.getX(j), uz = p.getZ(j);
-    under.push(ux, y - thickness, uz); down.push(0, -1, 0);
+    under.push(ux, underAt?.(ux, uz) ?? y - thickness, uz); down.push(0, -1, 0);
     below.push(edgeFrost(frost, ux, uz) * 0.55, depthAt(ux, uz), stressAt?.(ux, uz) ?? 0, 0);
   }
   // The loop above walks each triangle as 0,1,2 for the top; ShapeGeometry already winds it to face up.

@@ -2,7 +2,6 @@
 // rivulets down walls, and hangs drops on them. `wetSteel` is a ready-made surface: the coated bore of a water main, or
 // the stainless of a tank, with the tide lines the water left.
 import * as THREE from 'three';
-import { capGloss } from '../scene-snapshot';
 import { rippleDetail } from './ice-detail';
 
 export interface WetOptions {
@@ -84,14 +83,19 @@ export function wetten(material: THREE.MeshStandardMaterial, { wet = 0.7, tide =
           float r = 0.10 + 0.17 * h.y, d = length(off) / r;
           if (d < 1.0) { wetTilt = off / r * 0.85 * wetNear; film = max(film, wetNear); wetGlint = 0.6; }
         }
-        // The film itself is never quite flat, so a lamp in it is a broken streak and not a disc.
-        vec2 wetWave = (texture2D(uWetNoise, wetP * wetDown / 0.9 + vec2(0.0, uWetTime * 0.02)).rg - 0.5) * vec2(0.05, 0.16) + (texture2D(uWetNoise, wetP / 0.37).rg - 0.5) * 0.05;
+        // The film itself is never quite flat, and on a wall it is combed out downwards: a lamp in it is a soft brush of
+        // light, not a disc.
+        float comb = texture2D(uWetNoise, vec2(wetP.x / 0.34, wetP.y / 5.0)).a - 0.5 + (texture2D(uWetNoise, vec2(wetP.x / 0.09, wetP.y / 2.1)).a - 0.5) * 0.7 * wetMid;
+        vec2 wetWave = (texture2D(uWetNoise, wetP * wetDown / 0.9 + vec2(0.0, uWetTime * 0.02)).rg - 0.5) * vec2(0.05, 0.12) + (texture2D(uWetNoise, wetP / 0.37).rg - 0.5) * 0.04
+          + vec2(comb * 0.34 * wetWallness, 0.0);
         wetTilt = (wetTilt * wetMid + wetWave) * film;
         vec3 wetT = wetWallness > 0.5 ? normalize(vec3(wetFace.z, 0.0, -wetFace.x)) : vec3(1.0, 0.0, 0.0), wetB = wetWallness > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
         normal = normalize(normal + (viewMatrix * vec4(wetT * wetTilt.x + wetB * wetTilt.y, 0.0)).xyz);
         diffuseColor.rgb *= mix(1.0, 1.0 - uWet.w, film) * (1.0 + 0.35 * wetGlint);
-        roughnessFactor = mix(roughnessFactor, 0.10 + 0.10 * (1.0 - wetSheet), film);`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${capGloss}`);
+        roughnessFactor = mix(roughnessFactor, mix(0.13, 0.27, wetWallness) + 0.12 * (1.0 - wetSheet) - 0.10 * wetGlint * wetWallness, film);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // Under a lamp a yard away the film would burn out: it is bright, not a light.
+        reflectedLight.directSpecular *= 1.0 / (1.0 + max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), reflectedLight.directSpecular.b) / 1.6);`);
   };
   material.customProgramCacheKey = () => `${key()}+wet-${!!round}`;
   material.needsUpdate = true;

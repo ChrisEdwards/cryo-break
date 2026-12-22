@@ -13,6 +13,8 @@ export interface CropRaft {
   pitch?: number; roll?: number;
   /** Plants along it and across it. */
   rows?: [number, number];
+  /** Only its roots show: it is frozen in under a floor. */
+  sunk?: boolean;
   crop?: 'lettuce' | 'romaine' | 'basil'; seed: number;
 }
 export const RAFT_PITCH = 0.46, RAFT_BORDER = 0.36;
@@ -64,6 +66,7 @@ export function cropRafts(b: LevelBuilder, rafts: CropRaft[], y: number, batch: 
     const put = (mat: string, g: THREE.BufferGeometry) => b.geo(mat, whole(g).applyMatrix4(pose), { batch, castShadow: false });
     const holes: [number, number][] = [];
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) holes.push([(i - (n - 1) / 2) * RAFT_PITCH, (j - (m - 1) / 2) * RAFT_PITCH]);
+    if (!raft.sunk) {
     // Deck, with a hole for every pot and a slot at each end to lift it by.
     const deck = rounded(new THREE.Shape(), w - 0.12, d - 0.12, 0.09);
     for (const [px, pz] of holes) { const hole = new THREE.Path(); hole.absarc(px, pz, 0.088, 0, Math.PI * 2, true); deck.holes.push(hole); }
@@ -79,6 +82,7 @@ export function cropRafts(b: LevelBuilder, rafts: CropRaft[], y: number, batch: 
       .rotateX(-Math.PI / 2).translate(0, -0.045, 0));
     // Moulded ribs across the deck.
     for (let i = 1; i < n; i += 2) put(PLASTIC, new THREE.BoxGeometry(0.035, 0.022, d - 0.16).translate((i - n / 2) * RAFT_PITCH, TOP - 0.018, 0));
+    }
     // Root mat: grown together, ragged round the edge, sagging out through the underside of the ice.
     const mat = new THREE.SphereGeometry(1, 34, 9, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), p = mat.getAttribute('position');
     const lump = (x: number, z: number, k: number) => Math.sin(x * 3.1 * k + raft.seed) * Math.sin(z * 3.7 * k + raft.seed * 2.3);
@@ -90,8 +94,8 @@ export function cropRafts(b: LevelBuilder, rafts: CropRaft[], y: number, batch: 
       p.setXYZ(i, x, -0.05 - (1 - r ** 7) * (DRAFT - 0.05) * (1 + 0.22 * lump(x, z, 1.3) + 0.14 * lump(z, x, 3.4)), z);
     }
     mat.computeVertexNormals();
-    put(ROOTS, mat);
-    for (const [px, pz] of holes) {
+    if (!raft.sunk) put(ROOTS, mat);
+    if (!raft.sunk) for (const [px, pz] of holes) {
       put(POT, new THREE.CylinderGeometry(0.087, 0.066, 0.075, 9, 1).translate(px, TOP - 0.075, pz));
       if (random() < 0.07) continue; // an empty pot here and there
       const at = new THREE.Vector3(px, TOP - 0.035, pz).applyMatrix4(pose);

@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { IceBreak } from '../../render/ice-break';
-import { crackBox, iceSheet, roundLoop, wobble, type FrostEdge, type Loop } from '../../render/ice-sheet';
+import { crackBox, iceSheet, lineDistance, roundLoop, wobble, type FrostEdge, type Loop } from '../../render/ice-sheet';
 import { lakeIce } from '../../render/materials/lake-ice';
+import { smooth } from '../../render/materials/noise';
 import { refracts } from '../../render/scene-snapshot';
 import { rectangle, slabGeometry } from '../shared/blockout';
-import { cropRafts, raftMaterials, raftOutline, type CropRaft } from './crop-raft';
+import { cropRafts, raftMaterials, raftOutline, raftSize, type CropRaft } from './crop-raft';
 import { ICE_BOUNDS, PUMP_FLOOR, PUMP_ICE, PUMP_ISLAND, SHELF, SHELF_FLOOR } from './pump-layout';
 
 /** The basin's edge. Its long north end is bevelled to frame the island from the header. */
@@ -32,6 +33,15 @@ export const RAFTS: CropRaft[] = [
   { x: 178.9, z: -59.0, yaw: 1.15, rows: [5, 3], seed: 20, crop: 'romaine' }, { x: 164.9, z: -61.2, yaw: 0.08, rows: [6, 3], seed: 21 },
 ];
 
+/** More of the crop, frozen in under the pump floor round the pool, so the ceiling over the shelf is one sheet. */
+const SUNK: CropRaft[] = [
+  { x: 150.0, z: -46.2, yaw: 0.16, rows: [6, 4], seed: 31, sunk: true }, { x: 160.9, z: -45.3, yaw: -0.22, rows: [8, 5], seed: 32, sunk: true },
+  { x: 159.6, z: -48.9, yaw: 0.34, rows: [5, 4], seed: 33, sunk: true }, { x: 165.9, z: -47.6, yaw: 0.1, rows: [6, 4], seed: 34, sunk: true },
+  { x: 174.8, z: -49.5, yaw: -0.3, rows: [6, 4], seed: 35, sunk: true },
+];
+/** Everything that blocks the light from above, a little larger than it is: roots spread past the deck. */
+const shades = [...RAFTS, ...SUNK].filter(({ z }) => z > -64).map((raft) => { const [w, d] = raftSize(raft); return { x: raft.x, z: raft.z, w: w / 2 + 0.12, d: d / 2 + 0.12, yaw: raft.yaw }; });
+
 const inside = (loop: Loop, x: number, z: number) => {
   let hit = false;
   for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
@@ -54,10 +64,10 @@ export function buildPumpIce(b: LevelBuilder) {
   const { x0, x1, z0, z1 } = ICE_BOUNDS, y = PUMP_FLOOR;
   b.physics.addStaticTrimesh(slabGeometry(LAKE, y, THICK, [rectangle(x0, z0, x1, z1), PUMP_ISLAND]));
 
-  const material = lakeIce();
+  const material = lakeIce({ glow: 1.2, below: 0x188a50, shadows: shades });
   const { slabs, rim } = crackBox(x0, z0, x1, z1, [5, 4], 7302);
   const frost: FrostEdge[] = [
-    { line: LAKE, reach: 0.7, amount: 0.95 }, { line: PUMP_ISLAND, reach: 0.55, amount: 0.85 }, { line: rim, reach: 0.4, amount: 0.7 },
+    { line: LAKE, reach: 0.62, amount: 0.95 }, { line: PUMP_ISLAND, reach: 0.55, amount: 0.85 }, { line: rim, reach: 0.4, amount: 0.7 },
     ...RAFTS.map((raft) => ({ line: raftOutline(raft), reach: 0.24, amount: 0.85 })),
   ];
   const middle: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -67,8 +77,16 @@ export function buildPumpIce(b: LevelBuilder) {
   };
   const depth = (x: number, z: number) => inside(SHELF, x, z) ? 0.62 : 1.3;
   const sheet = iceSheet({ outline: LAKE, holes: [rim, PUMP_ISLAND], y, thickness: LOOKS, depthAt: depth, frost, stressAt: stress, detail: 0.62 });
+  // From the shelf the whole ceiling is ice: the pool's underside, and the same water frozen under the floor round it. It
+  // hangs just clear of that floor's slab and rises under the pool, where a jump brings your eyes up to it.
+  const over = (x: number, z: number) => inside(LAKE, x, z) ? smooth(0, 1.3, lineDistance(LAKE, x, z)) : 0;
+  const ceiling = iceSheet({
+    outline: SHELF, holes: [rim, rectangle(153.9, -61, 158.1, -52), rectangle(168, -47.6, 178, -43.4)], y, thickness: LOOKS, detail: 0.62,
+    underAt: (x, z) => y - 0.405 + (0.405 - LOOKS) * over(x, z), depthAt: () => 0.62, stressAt: stress,
+    frost: [{ line: SHELF, reach: 0.6, amount: 0.9 }, { line: rim, reach: 0.4, amount: 0.7 }],
+  });
   const at: V3 = [172, y + 1, -70];
-  for (const [name, geometry] of Object.entries(sheet)) {
+  for (const [name, geometry] of [['top', sheet.top], ['ceiling', ceiling.under]] as const) {
     const mesh = refracts(new THREE.Mesh(geometry, material));
     mesh.name = `Lake ice, ${name}`;
     b.live(mesh, at);
@@ -97,7 +115,7 @@ export function buildPumpIce(b: LevelBuilder) {
   });
 
   raftMaterials(b);
-  const plantings = cropRafts(b, RAFTS, y, 'pump rafts');
+  const plantings = cropRafts(b, [...RAFTS, ...SUNK], y, 'pump rafts');
   b.foliage({ pos: [172, y + 0.1, -70], plantings, frozen: true, hero: true, compact: true });
 
   // The basin's floor, north of the shelf: dark, and only ever seen through the ice.

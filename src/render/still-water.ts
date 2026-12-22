@@ -172,6 +172,9 @@ export class StillWater {
           reflectedLight.directSpecular *= cover;
           reflectedLight.indirectSpecular *= cover;
           totalEmissiveRadiance += under * clear * (1.0 - waterF);
+        #if REFLECT_STEPS == 0
+          reflectedLight.indirectSpecular *= 0.22; // the room's sky colour, not the room
+        #endif
           #if REFLECT_STEPS > 0
             vec4 mirror = snapReflect(vWaterW + vec3(0.0, 0.01, 0.0), reflect(-waterV, normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7))), 26.0,
               fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.6 + uLook.y * 2.0);
@@ -188,11 +191,11 @@ export class StillWater {
 
 /** Light thrown up off moving water onto whatever stands over it: a skin of `geometry`, drawn a finger's width off the
  *  surface it covers. It adds light, so it works over any material. `strength` can follow the water. */
-export function waterLight(geometry: THREE.BufferGeometry, { y, reach, color = 0xfff0cc, strength = 0.4, scale = 1.5 }:
-  { /** the water's height */ y: number; /** metres above it where the light has faded out */ reach: number; color?: THREE.ColorRepresentation; strength?: number; scale?: number }) {
+export function waterLight(geometry: THREE.BufferGeometry, { y, reach, color = 0xfff0cc, strength = 0.4, scale = 1.5, soft = false }:
+  { /** the water's height */ y: number; /** metres above it where the light has faded out */ reach: number; color?: THREE.ColorRepresentation; strength?: number; scale?: number; /** slow broad bands off deep or stirred water in the dark, instead of a net */ soft?: boolean }) {
   const uniforms = { uTime: { value: 0 }, uGlow: { value: new THREE.Color(color) }, uShape: { value: new THREE.Vector4(y, reach, strength, scale) }, uRipple: { value: null as THREE.Texture | null } };
   const material = new THREE.ShaderMaterial({
-    name: 'water-light', uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    name: 'water-light', uniforms, defines: soft ? { SOFT: 1 } : {}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vAt, vN; void main() { vAt = (modelMatrix * vec4(position, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.0); }`,
     fragmentShader: `uniform sampler2D uRipple; uniform float uTime; uniform vec3 uGlow; uniform vec4 uShape; varying vec3 vAt, vN;
       void main() {
@@ -201,7 +204,13 @@ export function waterLight(geometry: THREE.BufferGeometry, { y, reach, color = 0
         p /= uShape.w;
         vec2 bend = (texture2D(uRipple, p * 0.31 + uTime * 0.013).rg - 0.5) * 0.35;
         float a = texture2D(uRipple, p * 0.62 + bend + vec2(0.021, 0.034) * uTime, 1.6).b, b = texture2D(uRipple, p.yx * 0.53 - bend + vec2(-0.027, 0.019) * uTime, 1.6).b;
-        float net = smoothstep(0.12, 0.8, min(a, b) * 1.3 + a * b * 1.3), up = clamp((vAt.y - uShape.x) / uShape.y, 0.0, 1.0);
+        #ifdef SOFT
+          a = texture2D(uRipple, p * vec2(0.16, 0.5) + bend + vec2(0.006, 0.021) * uTime).a; b = texture2D(uRipple, p * vec2(0.23, 0.71) - bend + vec2(-0.009, 0.013) * uTime).a;
+          float net = pow(1.0 - abs(a - b) * 2.6, 3.0) * step(abs(a - b), 0.384);
+        #else
+          float net = smoothstep(0.12, 0.8, min(a, b) * 1.3 + a * b * 1.3);
+        #endif
+        float up = clamp((vAt.y - uShape.x) / uShape.y, 0.0, 1.0);
         float fade = (1.0 - up) * (1.0 - up) * smoothstep(-0.02, 0.06, vAt.y - uShape.x) * (0.35 + 0.65 * texture2D(uRipple, p * 0.09).a * 1.5);
         gl_FragColor = vec4(uGlow * net * fade * uShape.z * (vN.y > 0.6 ? 0.0 : 1.0), 1.0);
       }`,
