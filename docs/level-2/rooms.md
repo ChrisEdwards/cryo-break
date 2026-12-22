@@ -445,7 +445,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - **Plant** (`coil-plant.ts`): ring main under the dome → racks → gutters → sump → irrigation main → drain, with the refrigerant skid at the north wall and brine and drain mains round the pit. Two bursts have frozen down the wall.
 - **Colour is a guide.** Amber: the drain valve, the doors, and the two ramps out of the pit. Jade: panels on standby. Rose: the three lamps that kept the ducts clean.
 - **Rails** stop you and the robots, and let shots through. You can vault all of them into the pit.
-- **Cost at high quality, shadows apart:** `cv1` 1.45 M triangles and 280 draws, `cv2` 1.3 M and 210. Racks are 60,000 to 160,000 of that, and the Brine Gallery through its open door up to 300,000. The room stands at about 850,000 triangles, over its 450,000 guide.
+- **Cost at high quality, shadows apart:** `cv1` 490,000 triangles and 206 draws, `cv2` 475,000 and 141. The dearest view, west across the pit, is 635,000 and 317. Racks are 60,000 to 160,000 of that.
 
 ## 08 Jacket Lane
 

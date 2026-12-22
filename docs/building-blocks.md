@@ -220,7 +220,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 
 **Prints share one atlas for the whole level** (`labels.ts`). A full atlas warns once in the console and then prints the wrong words. Repeat a title rather than number every bay, and keep gauge readings to a few values.
 
-**Two dear rooms joined by an open door:** give the door `sight: true`. The far room is drawn only while there is a clear line to the opening, and then only the 4 m cells inside the wedge you see through it (`src/game/diced.ts`). It took 550,000 triangles off the view into the Brine Gallery with no change to the picture.
+**Two dear rooms joined by an open door:** give the door `sight: true`. The far room is drawn only while there is a clear line to the opening, and then only the 4 m cells inside the wedge you see through it (`CellMesh`, `src/render/tiers.ts`).
 
 **Rails:** `b.physics.addRail(from, to, height, thick)` stops the player and robots and lets shots, sight and debris through. Boxes on each bar catch bolts.
 

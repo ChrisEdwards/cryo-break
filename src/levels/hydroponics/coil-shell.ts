@@ -315,6 +315,8 @@ export function buildWalls(b: LevelBuilder) {
     p.decal({ kind: 'plate', title: run.edge === 2 ? 'BRINE GALLERY' : 'JACKET LANE', lines: [run.edge === 2 ? 'DECK 2 - PUMP HALL' : 'DECK 3 - TOWER HALL'], w: 0.62, h: 0.2 }, g.to + 0.62, g.bottom + 1.75, 0.09);
     p.merge(bulkhead({ color: WORK, strength: 2.4, wash: [0.8, 0.22], frost: 0.2 }, 0.12), g.to + 0.62, g.bottom + 2.2, 0.085);
     p.merge(bulkhead({ color: WORK, strength: 2.4, wash: [0.8, 0.22], frost: 0.2 }, 0.12), g.from - 0.62, g.bottom + 2.2, 0.085);
+    // The lane's floor stops at its own wall's face: a plate bridges the gap between the two.
+    if (run.edge !== 2) p.add('stainless', box(g.to - g.from, 0.05, 0.36, 0.006, { open: ['-y'] }).translate(mid, g.bottom - 0.019, -0.14), { slide: true, frost: 0.35 });
     p.place(b, run.matrix);
   }
 }
