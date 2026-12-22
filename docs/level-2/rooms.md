@@ -543,14 +543,14 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 **The room** [x]
 - **Drum and dome** (`heart-shell.ts`): twelve dark frames from wall to collar, regular ribs and ring joints, plain grey-brown padding between them, pipes in their colours, slow fans, banks of grow panels.
 - **Ground** (`heart-ground.ts`): perforated decking along the whole walk, kerbs with low lamps, yellow rails you can shoot through and vault, yellow hoops along the wall beds (they draw the terraces' lines from across the pond), a pale coping round the pond. The dock and shore decking is dark and damp, with the lamps smeared over it. The store and its secret under the balcony are in `heart-undercroft.ts`. The dogleg, cold and plain on purpose, is `garden-airlock.ts`.
-- **Light** (`heart.ts`): seven warm lamps under the panels and very little ambient, so warm highlights sit on dark green. `rich` puts back the colour the film curve takes. `heart-script.ts` lets all of it sink during the confession.
+- **Light** (`heart.ts`, `heart-bounce.ts`): seven warm lamps under the panels, and a bounce volume that makes the wall, the terraces and the foot of the dome the bright ground everything stands against. The leaves take only a third of it, so warm highlights sit on dark green. `rich` puts back the colour the film curve takes. `heart-script.ts` lets all of it sink during the confession.
 - **The pond** is near-black teal and mirrors the garden and its lamps.
 - **The walk is always drawn.** `tests/heart.test.ts` samples both walks every 0.3 m, 2 m to each side, and wants an upward face within a few centimetres of the collider. The blockout failed it wherever a ramp was drawn from below.
 
 **Plants** [x]
 - About 9,600 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
 - **Cost, one draw call:** at most 584,000 triangles in any view from the routes and the ladders, plus up to 270,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
-- **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, wheat, squash flowers and lavender in bands across the terraces. Vines also hang from rails either side of the main and from hoops under the dome.
+- **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, squash flowers and lavender in bands across the terraces, oranges over the dock. Ripe wheat fills six arcs of the wall beds (`WHEAT` in `garden.ts`). Vines also hang from rails either side of the main and from hoops under the dome and round its foot.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
 **Cost of the room:** 920,000 triangles and 108 draws at GH1, 730,000 and 138 at GH2, plants included; the dearest views, the way in and the west terrace, reach 1.49 M and 225 draws in a frame that redraws the shadows, so add nothing here without taking something out. It stands at about 440,000 triangles besides the main and the plants, over the usual 300,000, and takes 1.2 s of the load. No textures of its own.

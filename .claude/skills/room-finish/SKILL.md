@@ -32,7 +32,7 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 3. **Pick the room's lean before its parts.** The default wall is sage. Mix `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL` or `quilt` by what the wall is for, so neighbouring rooms differ.
 4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)`.
 5. **Give water a source.** `glaze` starts under a ledge, joint or pipe and `puddle` lies below the drip. `rime` on edges and rails is what reads as frozen from ten metres.
-6. **Fake the bounce.** `wash` beside a fixture costs nothing. Spend real lamps on what must cast a shadow.
+6. **Fake the bounce.** `wash` beside a fixture costs nothing. If the picture's far wall glows and yours is brown shade, light it with a [bounce volume](../../../docs/building-blocks.md#bounced-light), and match brightness region by region (10 × 6 cells), not by the frame's median. Spend real lamps on what must cast a shadow.
 7. **Name what casts, and claim what you draw.** A lamp draws every caster six times: name the few paints that cast with `inCells` (`kit/cells.ts`), and give the lamps one plain sheet behind the walls. It cut two rooms' shadow triangles by two thirds with no visible change. Wrap the room in `b.claim(ZONE, …)`, or a panel filed under the neighbour's zone vanishes. Kit shapes thin out with distance and cull themselves: don't cut them up, and recolour them only inside `eachTier` ([how](../../../docs/building-blocks.md#detail-that-goes-with-distance)).
 8. **Missing part?** Add it to the kit with a look in the lab if a second room would use it. Keep existing calls working: other rooms use them.
 

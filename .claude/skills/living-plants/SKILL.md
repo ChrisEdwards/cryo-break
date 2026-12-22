@@ -22,11 +22,27 @@ npm run playtest -- hydroponics --run scripts/playtests/garden.js --size 1600x90
 2. **Plants of one crop in blocks**, low in front, tall behind, over a floor of creepers. Mixing plant by plant reads as weeds.
 3. **Edges broken by vines**, with bare gaps between bunches. An even curtain reads as a hedge.
 4. **Light through leaves:** brightest looking toward the lamp, blue removed. The room's lamps skip surfaces facing away, so the material turns that off.
-5. **Shade baked per leaf** (`Shade` in `mesh.ts`), strong on ambient light and weaker on direct. Ease it at far levels: the few leaves left stand for the outside of the plant.
-6. **Dots of another colour:** fruit and blossom must survive at every level, fewer and larger. Without them all crops look alike past 10 m.
+5. **Shade baked per leaf** (`Shade` in `mesh.ts`), strong on ambient light and weaker on direct. Ease it at the coarser meshes: the few leaves left stand for the outside of the plant.
+6. **Dots of another colour:** fruit and blossom must survive at every level, fewer and larger, and grow brighter with distance (×2 by 30 m), or wheat and flowers turn brown. Without them all crops look alike past 10 m.
 7. **No two leaves alike.** Give each leaf its own shade (`vLeafOwn`): most old and deep, a few young and yellow, dark where it leaves its stalk. One flat green is what makes a crop pale and lets leaves melt together.
 8. **A soft limit on direct light** (`KNEE`), on fruit too. Without it every leaf within 5 m of a lamp is milky lime and tomatoes turn pink. Limit the shine as well.
 9. **Colour:** the film curve pales sunlit green. Raise saturation near the eye, but hold red below green, or the leaf edges rust. Lift brightness only past 12 m. Petals and ears need the garden's warm tint undone, or yellow flowers turn orange.
+
+## Far plants are cards
+
+Past about 15 m every plant but a tree is a **card**: two triangles that turn to the eye and show a baked picture of the plant (`cards.ts`). Nothing to call. A new kind gets one by having `budget[3]` of 1000 or less.
+
+- **It paid:** the Heart's view from the door went from 922,000 triangles to 491,000 with the same planting, and the terraces read better than the 60-triangle meshes did, because each leaf, tomato and ear is in the picture.
+- **Few views are enough** when plants stand turned at random and lean a little: 4 sides × 2 heights (3 for hanging kinds). A full octahedral grid of 64 to 256 views would not fit 36 kinds in 16 MB.
+- **Don't blend two views.** Choose one per pixel by dither, and only near the middle between them. A blend shows two ghosts.
+- **Bake colour, never light:** the albedo, which way each spot faces, how much open sky it has, and whether it's leaf, wood or bloom. The room's lamps, bounce and dimming then work as on the mesh.
+- **Use the same GLSL for the mesh's albedo and for the bake** (`ALBEDO` in `living.ts`), or the two drift apart with the next colour change.
+- **Store colour times coverage, as a square root,** and divide by coverage when reading, or edges go dark. Raise coverage with the mip level, or far plants thin out. In three.js a clear colour is multiplied by its alpha: clear a data target with alpha 1.
+- **Check the change by running past:** draw each frame with the old levels and the new. At 12 m/s no blurred patch changed by more than 12 of 255 between frames, and a full second of changes averaged under 1.5.
+
+## Bounced light on leaves
+
+Give walls and kerbs the whole of a room's [bounce volume](../../../docs/building-blocks.md#bounced-light), and leaves about 0.3 of it, times open sky squared. All of it washed the far terraces out to pale lime. Bright walls behind dark-hearted plants are what makes a garden glow.
 
 ## Pale leaves: how to find the cause
 
@@ -37,13 +53,15 @@ Compare **leaf pixels only** (green to yellow, saturated) with the picture's: br
 - **Fruit has its own share of the triangles** (0.24 in `mesh.ts`), and swells with distance. At 0.13 no harvest was visible from the door.
 - **Vines are separate strands.** Hang them every 0.35 to 0.5 m with a third left bare, and make most of each length random. Closer than that they are square curtains.
 - **Put one crop within 2 m of the first view,** at its edge. Big dark leaves and ripe fruit there make the depth.
+- **A crop meant to be seen across the room is a field, not a mix.** Wheat strewn through the beds never showed. Whole arcs of it, grown 1.6 to 2.1 times as tall, read gold at 25 m, though still only a thin line at 45 m.
+- **Keep vines 2 m clear of a lamp's own position,** or a white blot hangs in the leaves.
 - **Bare ground reads as unfinished.** Lay a `carpet` bed over everything nobody paved, with `clear` to keep it off the walks. `clear` runs for every throw: give each outline its bounds first, or it costs a second of loading.
 - **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.52, 1.08, 0.5]`). Yellower lamps turn the walls brown.
 - **Keep the environment low on leaves** (`LEAF_SKY`). Ambient fills the shade between them, and the shade is what makes them look lush.
 
 ## Add a kind
 
-One entry in `KINDS` (`species.ts`): grow it at its natural size with `Grower`'s `leaf`, `stalk`, `tube`, `fruit`, `bloom` and `flower`. `budget` is triangles at the four levels; the first is only a guide, the rest are enforced. Mark details that only matter up close `near`, and leaves that carry the outline `keep`. Hanging kinds are rooted at the edge and face local +X. Low plants don't cast (`casts: false`).
+One entry in `KINDS` (`species.ts`): grow it at its natural size with `Grower`'s `leaf`, `stalk`, `tube`, `fruit`, `bloom` and `flower`. `budget` is triangles at the four levels; the first is only a guide, the rest are enforced. Only trees use the fourth: other kinds are [cards](#far-plants-are-cards) by then. Mark details that only matter up close `near`, and leaves that carry the outline `keep`. Hanging kinds are rooted at the edge and face local +X. Low plants don't cast (`casts: false`).
 
 ## Add a leaf texture
 

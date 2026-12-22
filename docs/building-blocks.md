@@ -8,6 +8,7 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | The station heat readout on the HUD | [Heat meter](#heat-meter) | `?level=climb-course&heat-readout` |
 | Robots HALCYON sends when you run hot | [Heat squads](#heat-squads) | `?level=heat-range` |
 | Plants, living or frozen | [Foliage](#foliage) | `?level=garden-lab` (living), `?level=foliage-lab` (frozen) |
+| Soft light on walls the lamps don't reach | [Bounced light](#bounced-light) | the Heart |
 | Water, ice, drips, fogged glass | [Water and ice](#water-and-ice) | `?level=foliage-lab` |
 | Low-lying fog, coolant mist, smoke you can walk through | [Ground mist](#ground-mist) | `?level=wake-cycle`, the atrium purge |
 | Frost growing over a window | [Water and ice](#water-and-ice) | `?level=hydroponics`, the opening |
@@ -87,10 +88,11 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/garden-planter.ts`. Frozen crops: `src/render/foliage.ts`. The `living-plants` skill covers adding kinds, leaf textures and tuning.
 
 **Planting a living garden**
-- The level needs `preload: loadLeafSheet`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone.
+- The level needs `preload: loadLeafSheet`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone. `{ wind, bounce }` as a third argument sets the draught and lights the leaves from a [bounce volume](#bounced-light).
 - `garden.bed(outline, top, mix, { back, scale, spacing, clear, inset })` fills an outline with a named mix: `kitchen`, `step`, `wall`, `shade`, `lip`, `understorey`, `carpet`. `back(x, z)` says how far back a point is, 0 at the front to 1, so tall crops stand behind low ones; by default the middle is the back.
 - `garden.drape(line, [shortest, longest], { crops, every, bare, block })` spills vines over an edge. The line runs with the drop on its left, seen from above. `garden.rail(a, b, drop)` hangs them on both sides.
 - `garden.tree('fig' | 'citrus' | 'banana', pos, height)` and `garden.add(kind, pos, { scale, yaw })` for single plants.
+- Beyond about 15 m plants turn into baked cards of two triangles, all but the trees. The cards of 36 kinds take 15.7 MB, and there is nothing to set up.
 - Plants have no collision. Build kerbs and trunks solid in the room.
 - Each plant sways in the draught, parts around whoever wades through, and loses the leaves a shot passes through for good (the 96 most recently shot plants).
 
@@ -109,6 +111,12 @@ Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/ga
 - **Hero tier** (`src/render/foliage-hero.ts`): set `hero: true` on a frozen `plantings` cluster. Within 7 m of the eye, plants swap to whole cupped and ruffled leaves, six-sided stems, tendrils, pods and blossoms. They stream by tray-sized chunk into one shared pool, so any number of plants costs two draw calls and a fixed triangle cap. Each chunk dissolves in over a third of a second while its base cards dissolve out on the same pixels, so there is no pop, and nothing stays half-faded when you stand still. A full pool keeps the nearest plants.
 
 In the foliage lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the flash-frozen collection.
+
+## Bounced light
+
+`bounceVolume({ min, max, cell, color, strength, sample })` (`src/render/materials/bounce-volume.ts`) makes walls as bright as light that has been round the room would, where ten pooled lamps can't reach. `sample(x, y, z)` returns how much light there is and which way it comes from; `field.apply(material, share)` adds it to any lit material. It is one small 3D texture (under 0.1 MB in the Heart) and one read a pixel, with no lamps and no draws. `strength` is a shared value, so a script can dim it.
+
+**How to fill it** (`src/levels/hydroponics/heart-bounce.ts`): say how bright the picture wants each part of the room, subtract what the lamps already give there, and return the rest. Keep it off places meant to be dark. Compare with the picture in a grid of regions, not by the whole frame's median: a dark wall and a hot floor average out.
 
 ## Water and ice
 
