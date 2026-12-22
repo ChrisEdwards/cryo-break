@@ -120,7 +120,7 @@ function lamp(p: Part) {
   p.wash(0xffc070, 0.3, 5, 4, 0.1, 0.02, 0.9, 0, -Math.PI / 2);
 }
 
-const pot = (p: Part, x: number, y: number, z: number, r: number, h: number, seed = 1, fill = true) => {
+export const pot = (p: Part, x: number, y: number, z: number, r: number, h: number, seed = 1, fill = true) => {
   p.add('terracotta', turn([[r * 0.72, 0], [r * 0.93, h * 0.72], [r, h * 0.74], [r, h], [r * 0.9, h], [r * 0.86, h * 0.8]], 14).translate(x, y, z), { shade: pick(0.8, 1.15, seed), slide: true });
   if (fill) p.add('soil', turn([[r * 0.88, h * 0.82], [0, h * 0.86]], 12).translate(x, y, z), { slide: true });
 };
@@ -133,7 +133,7 @@ const sprout = (p: Part, x: number, y: number, z: number, s: number, seed: numbe
     p.add('leafGreen', leaf.translate(x + lean * s, y + s * (0.98 - k * 0.14), z), { shade: pick(0.8, 1.25, seed, k, 4) });
   }
 };
-function mister(p: Part, x: number, y: number, z: number, k = 1) {
+export function mister(p: Part, x: number, y: number, z: number, k = 1) {
   const q = new Part();
   q.ice(turn([[0.046, 0], [0.056, 0.008], [0.058, 0.03], [0.057, 0.12], [0.044, 0.155], [0.022, 0.172], [0.021, 0.186]], 20, { soft: true }), 0.42);
   q.add('lining', turn([[0.05, 0.004], [0.053, 0.03], [0.053, 0.075], [0, 0.076]], 16), { shade: 0.8 });
@@ -168,7 +168,7 @@ function onTheBench(p: Part) {
   for (const y of [-0.2, -0.215, -0.235]) p.add('pipeRed', box(w + 0.002, 0.005, 0.0012, 0.0004).translate(0.93, BENCH + y, 0.3785), { shade: 0.8 });
 }
 
-const crate = (p: Part, x: number, y: number, z: number, w: number, h: number, d: number, paint: Paint) => {
+export const crate = (p: Part, x: number, y: number, z: number, w: number, h: number, d: number, paint: Paint) => {
   p.add(paint, box(w, 0.012, d, 0.004).translate(x, y + 0.008, z), {});
   for (const s of [-1, 1]) {
     p.add(paint, box(w, h, 0.012, 0.004).translate(x, y + h / 2, z + s * (d / 2 - 0.006)), { slide: true }).add(paint, box(0.012, h, d - 0.02, 0.004).translate(x + s * (w / 2 - 0.006), y + h / 2, z), { slide: true });
