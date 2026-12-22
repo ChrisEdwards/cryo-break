@@ -5,7 +5,7 @@ import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
 import { quads } from '../shared/blockout-round';
 import { BANK, bar, beam, clip, deckPanel, dress, front, round, type FrontOptions } from './heart-kit';
 import {
-  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
+  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
   MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS,
   WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
@@ -325,6 +325,12 @@ export const HANDRAILS: V3[][] = (() => {
 })();
 function rails(b: LevelBuilder) {
   const p = new Part();
+  // Low hoops along the wall beds, to keep the crops off the walk. They draw the terraces' lines from across the pond.
+  for (const { r, from, to, floor } of WALL_BEDS) {
+    const n = Math.ceil((to - from) / 3), top = floor + KERB + 0.34, line = Array.from({ length: n + 1 }, (_, i): V3 => { const [x, z] = drumAt(r + 0.004, from + (to - from) * i / n); return [x, top, z]; });
+    p.add('railYellow', beam(line, round(0.028, 8), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
+    for (const [x, , z] of line) p.add('railYellow', tube([[x, floor + KERB, z], [x, top, z]], 0.02, 6), { shade: 1.2 });
+  }
   for (const line of HANDRAILS) {
     const at = (y: number) => line.map(([x, py, z]): V3 => [x, py + y, z]);
     p.add('railYellow', beam(at(H), round(0.034, 10), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });

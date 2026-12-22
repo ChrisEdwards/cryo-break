@@ -157,7 +157,7 @@ function material(uniforms: Uniforms) {
           float young = vLeafOwn * vLeafOwn;
           diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
           // Far off, one leaf stands for many, and the lit ones win.
-          diffuseColor.rgb *= mix(1.0, 1.7, smoothstep(8.0, 32.0, length(vViewPosition)));
+          diffuseColor.rgb *= mix(1.0, 2.1, smoothstep(6.0, 30.0, length(vViewPosition)));
           // The leaf above shades where this one starts.
           diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
         }

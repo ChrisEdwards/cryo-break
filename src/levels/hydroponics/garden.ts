@@ -28,7 +28,7 @@ function nearAny(outlines: Outline[], gap: number) {
 }
 
 export function plantHeart(b: LevelBuilder) {
-  const garden = new GardenPlanter(9, [1.32, 1.08, 0.62]);
+  const garden = new GardenPlanter(9, [1.52, 1.08, 0.5]);
   // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
   for (const { plan, line, near, far, top, foot } of SHELVES) {
     const edge = beside(line, far);
