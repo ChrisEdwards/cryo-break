@@ -413,9 +413,17 @@
   .keys kbd, .help kbd { font-family: inherit; font-weight: 700; font-size: 12px; color: var(--cyan); border: 1px solid rgba(95,227,240,.45); border-bottom-width: 2px; padding: 1px 7px; margin-right: 5px; background: rgba(95,227,240,.08); border-radius: 3px; }
   .keys .hp { opacity: .6; }
   .loadbar { position: relative; height: 3px; background: rgba(255,255,255,.08); margin: 10px 0 30px; max-width: 420px; overflow: visible; }
-  .loadbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: load 1.4s ease-in-out infinite; }
+  .loadbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transform-origin: 0 50%; will-change: transform; animation: load 1.4s ease-in-out infinite; }
   .loadbar span { position: absolute; top: 10px; font-size: 13px; letter-spacing: 3px; opacity: .7; }
-  @keyframes load { 0% { left: 0; width: 10% } 50% { width: 40% } 100% { left: 100%; width: 0 } }
+  /* transforms only: they keep moving while the page is too busy loading to draw */
+  @keyframes load { 0% { transform: scaleX(.25) } 50% { transform: translateX(75%) } 100% { transform: translateX(250%) scaleX(0) } }
+  /* ---- between levels: up the moment you click, down with the level's first frame */
+  #swap { z-index: 40; background: #02060a; }
+  #swap .shot { position: absolute; inset: 0; background: center/cover no-repeat; opacity: .5; }
+  #swap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(1,4,8,.95) 0%, rgba(1,4,8,.8) 36%, rgba(1,4,8,.25) 75%, rgba(0,0,0,.45) 100%); }
+  #swap .mcol { position: relative; z-index: 1; }
+  #swap .loadbar { margin-top: 34px; }
+  #swap.failed .loadbar i { animation: none; width: 100%; background: var(--red); box-shadow: 0 0 10px var(--red); }
   .pgrid { display: flex; align-items: center; gap: 40px; width: 100%; }
   .pmenu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 14px; max-width: 380px; }
   .pmenu .btn { min-width: 0; width: 100%; }
@@ -443,7 +451,6 @@
   .lcard .body { padding: 8px 12px 11px; display: flex; flex-direction: column; gap: 4px; }
   .lcard b { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; }
   .lcard small { font-family: system-ui, sans-serif; font-size: 12px; line-height: 1.35; color: #b4c8d4; }
-  .lcard.busy b::after { content: ' · LOADING'; color: var(--cyan); animation: blink .4s infinite alternate; }
   @keyframes lvlin { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
   /* settings */
   #settings { z-index: 4; }
@@ -594,6 +601,12 @@
   <table id="stats"></table>
   <button class="btn primary" id="nextBtn" style="display:none">CONTINUE</button> <button class="btn" id="againBtn">PLAY AGAIN</button> <button class="btn" id="titleBtn">TITLE SCREEN</button>
   <div class="small" id="r-next">LEVEL 2 — HYDROPONICS — COMING SOON</div>
+</div></div>
+<div id="swap" class="screen menu-screen"><div class="shot"></div><div class="mcol">
+  <div class="kicker"></div>
+  <h1 class="logo"></h1>
+  <div class="lede"></div>
+  <div class="loadbar"><i></i><span></span></div>
 </div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

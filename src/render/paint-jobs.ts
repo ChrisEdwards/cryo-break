@@ -6,6 +6,7 @@ import { FARM_RECIPES } from './materials/recipes-farm';
 import { VAULT_RECIPES } from './materials/recipes-vault';
 import { clearNoiseCache, releaseSurfPool } from './materials/noise';
 import { paintIceDetail, paintRimeDetail, paintRippleDetail } from './materials/ice-patterns';
+import { paintBlades } from './foliage-blades';
 import { weather } from './skin/weather';
 
 const PATTERNS = { ice: paintIceDetail, rime: paintRimeDetail, ripple: paintRippleDetail };
@@ -14,12 +15,14 @@ const recipes: Record<string, () => object> = { ...RECIPES, ...VAULT_RECIPES, ..
 export type PaintJob =
   | { kind: 'recipe'; name: string }
   | { kind: 'pattern'; name: keyof typeof PATTERNS }
+  | { kind: 'blades' }
   | { kind: 'weather'; args: Parameters<typeof weather> };
 /** Named pixel buffers. */
 export type Painted = Record<string, Uint8Array | Uint8ClampedArray>;
 
 export function paint(job: PaintJob): Painted {
   if (job.kind === 'pattern') return { px: PATTERNS[job.name]() };
+  if (job.kind === 'blades') return paintBlades();
   const made = job.kind === 'recipe' ? recipes[job.name]!() : weather(...job.args);
   return Object.fromEntries(Object.entries(made).filter(([, v]) => ArrayBuffer.isView(v))) as Painted;
 }

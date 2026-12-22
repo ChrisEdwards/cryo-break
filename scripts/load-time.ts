@@ -1,5 +1,7 @@
 // Where a level's loading time goes, on the built game as players get it:
-//   npm run load-time -- [level] [--runs 5] [--profile]
+//   npm run load-time -- [level] [--runs 5] [--profile] [--continue [seconds]]
+// `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
+// the level's first frame. It also says how long the click took to be answered on screen.
 // Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
@@ -7,19 +9,31 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), profile = args.includes('--profile');
-const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--runs') ?? 'hydroponics';
+const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && !/^\d/.test(a)) ?? 'hydroponics';
+const resume = args.includes('--continue'), think = Number(args[args.indexOf('--continue') + 1]) || 0;
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
 await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: profile ? false : undefined } });
 const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5400 } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), times: number[] = [];
+if (resume) await context.addInitScript((id) => localStorage.setItem('cryo-break.save', JSON.stringify({ v: 1, difficulty: 'veteran', level: id, loadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 }, results: {} })), level);
 for (let i = 0; i <= runs; i++) {
   const page = await context.newPage(), cdp = await context.newCDPSession(page), last = profile && i === runs;
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-  await page.goto(`${server.resolvedUrls!.local[0]}?level=${level}&playtest`);
+  await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}&playtest`}`);
   await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
+  let from = 0, answered = 0;
+  if (resume) {
+    await page.waitForTimeout(think * 1000);
+    [from, answered] = await page.evaluate(() => new Promise<[number, number]>((done) => {
+      const t = performance.now(); performance.clearMeasures(); document.getElementById('contBtn')!.click();
+      requestAnimationFrame(() => requestAnimationFrame(() => done([t, document.getElementById('swap')!.classList.contains('on') ? performance.now() - t : NaN])));
+    }));
+    await page.waitForFunction(() => !document.getElementById('swap')!.classList.contains('on'), undefined, { timeout: 120000 });
+  }
   const ms = await page.evaluate(() => ({ total: performance.now(), marks: performance.getEntriesByType('measure').filter((m) => m.name.startsWith('load:')).map((m) => `${m.name.slice(5)} ${Math.round(m.duration)}`) }));
+  ms.total -= from; if (resume) ms.marks.push(`answered in ${Math.round(answered)} ms`);
   if (i) times.push(ms.total); // the first fills the caches
   console.log(`${i ? `run ${i}` : 'cold '}  ${(ms.total / 1000).toFixed(2)}s  ${ms.marks.join(' · ')}`);
   if (last) report((await cdp.send('Profiler.stop')).profile);

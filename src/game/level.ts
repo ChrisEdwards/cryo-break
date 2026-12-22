@@ -981,21 +981,21 @@ export function zoneFor(zones: Zone[], x: number, y: number, z: number): string 
   }
   return best;
 }
-/** point in polygon (x, z outline), even-odd rule */
-export function insidePoly(poly: [number, number][], x: number, z: number) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i]!, [xj, zj] = poly[j]!;
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+/** point in polygon (x, z outline), even-odd rule. Asked hundreds of thousands of times in a load: nothing here allocates */
+export function insidePoly(poly: readonly (readonly [number, number])[], x: number, z: number) {
+  let inside = false, b = poly[poly.length - 1]!;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!, zi = a[1], zj = b[1];
+    if ((zi > z) !== (zj > z) && x < ((b[0] - a[0]) * (z - zi)) / (zj - zi) + a[0]) inside = !inside;
+    b = a;
   }
   return inside;
 }
 /** distance from a point to the nearest edge of an outline */
-export function distPoly(poly: [number, number][], x: number, z: number) {
+export function distPoly(poly: readonly (readonly [number, number])[], x: number, z: number) {
   let best = Infinity;
   for (let i = 0; i < poly.length; i++) {
-    const [ax, az] = poly[i]!, [bx, bz] = poly[(i + 1) % poly.length]!;
-    const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+    const a = poly[i]!, b = poly[(i + 1) % poly.length]!, ax = a[0], az = a[1], dx = b[0] - ax, dz = b[1] - az, L2 = dx * dx + dz * dz;
     const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0;
     best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
   }

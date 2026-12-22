@@ -3,6 +3,7 @@
 //
 // Each texel keeps the two finishes either side of its nearest zone boundary and its signed distance to it, so a
 // boundary stays a crisp line at any angle and gets its stainless trim strip exactly on the seam.
+import { chore } from '../../render/painters';
 import { DECK_LAYERS, type DeckLayer } from '../../render/materials/deck-floor';
 
 type Plan = [number, number][];
@@ -111,11 +112,13 @@ export interface PlanSource {
   /** -1 grime … 1 mineral crust. */
   stain?: (x: number, z: number, noise: number) => number;
 }
-/** Paint a whole map. 120k texels take about a fifth of a second. */
+/** Paint a whole map. 120k texels take about a fifth of a second, so while a level loads that waits for a quiet moment:
+ * the maps are filled before the first frame. */
 export function paintPlan(o: PlanSource): FloorPlan {
   const { zones, base, stencils = [] } = o, res = o.res ?? 4;
   const width = Math.ceil(o.size[0] * res), height = Math.ceil(o.size[1] * res);
   const index = new Uint8Array(width * height * 4), fields = new Uint8Array(width * height * 4);
+  chore(() => {
   const sdfs = new Float32Array(zones.length);
   const routes = (o.routes ?? []).map((r) => ({ ...r, line: path(r.points) }));
   const byte = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
@@ -157,6 +160,7 @@ export function paintPlan(o: PlanSource): FloorPlan {
     fields[at + 2] = byte(wear * (0.55 + n * 0.55));
     fields[at + 3] = byte(0.5 + (o.stain?.(x, z, n) ?? 0) * 0.5);
   }
+  });
   const finishes = new Set([base, ...zones.map((z) => z.id)].map((id) => DECK_LAYERS[id % LAYERS]!));
   return { index, fields, width, height, stencils, origin: o.origin, res, finishes };
 }

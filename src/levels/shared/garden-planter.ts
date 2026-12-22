@@ -9,6 +9,7 @@ import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import type { LivingDef, LivingPlanting } from '../../render/foliage-living/living';
 import { kindOf, type LivingKind } from '../../render/foliage-living/species';
 import { seeded } from '../../render/foliage-living/grower';
+import { studioShut } from '../../render/painters';
 
 export type Outline = [number, number][];
 type Mix = [LivingKind, number][];
@@ -110,9 +111,10 @@ export class GardenPlanter {
   }
 
   bed(outline: Outline, y: number, mix: MixName | Tier[], { back, spacing = 1, scale = 1, clear, inset = 0.12 }: BedOptions = {}) {
+    if (studioShut()) return; // a worker building the level for its steel: nobody will see these
     const tiers: Tier[] = typeof mix === 'string' ? MIXES[mix] : mix;
     const xs = outline.map(([x]) => x), zs = outline.map(([, z]) => z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-    const edge = (x: number, z: number) => outline.reduce((best, a, i) => Math.min(best, toSegment(x, z, a, outline[(i + 1) % outline.length]!)), Infinity);
+    const edge = (x: number, z: number) => { let best = Infinity, a = outline[outline.length - 1]!; for (const c of outline) { best = Math.min(best, toSegment(x, z, a, c)); a = c; } return best; };
     let deepest = 0.01;
     for (let i = 0; i < 200; i++) { const x = this.between(x0, x1), z = this.between(z0, z1); if (insidePoly(outline, x, z)) deepest = Math.max(deepest, edge(x, z)); }
     const depth = back ?? ((x: number, z: number) => edge(x, z) / deepest);
@@ -127,7 +129,7 @@ export class GardenPlanter {
         const x = this.between(x0, x1), z = this.between(z0, z1), wobble = this.between(-0.03, 0.03);
         if (!insidePoly(outline, x, z) || edge(x, z) < Math.min(inset, deepest * 0.5) || clear?.(x, z)) continue;
         const d = depth(x, z);
-        if (d < tier.from + (tier.from && wobble) || d > tier.to + (tier.to < 1 ? wobble : 0.01) || taken.some(([a, c]) => (a - x) ** 2 + (c - z) ** 2 < apart)) continue;
+        if (d < tier.from + (tier.from && wobble) || d > tier.to + (tier.to < 1 ? wobble : 0.01) || taken.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < apart)) continue;
         taken.push([x, z]);
         const kind = centres ? centres.reduce((a, c) => ((c.x - x) ** 2 + (c.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? c : a)).kind : this.pick(tier.crops);
         this.add(kind, [x, y, z], { scale: this.between(...tier.scale) * scale });
@@ -165,7 +167,7 @@ export class GardenPlanter {
   build(b: LevelBuilder, anchor: V3, { wind, bounce }: Pick<LivingDef, 'wind' | 'bounce'> = {}) { b.foliage({ pos: anchor, garden: this.plants, wind, bounce }); }
 }
 
-function toSegment(x: number, z: number, [ax, az]: [number, number], [bx, bz]: [number, number]) {
-  const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+function toSegment(x: number, z: number, a: readonly [number, number], b: readonly [number, number]) {
+  const ax = a[0], az = a[1], dx = b[0] - ax, dz = b[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 }

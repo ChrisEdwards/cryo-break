@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { openStudio, paintsDry } from './render/painters';
+import { openStudio, paintsDry, staffed } from './render/painters';
 import { Game } from './game/game';
 import { Input } from './game/player';
 import { Hud } from './ui/hud';
@@ -41,6 +41,23 @@ const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked/${id}.
 const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 async function boot() {
+  // the level shown behind the title (and started by its first button)
+  const requested = params.get('level') ?? '';
+  const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
+  const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
+  const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
+  const garden = requested === 'garden-lab' ? await import('./dev/garden-lab') : null;
+  const kit = requested === 'kit-lab' ? await import('./dev/kit-lab') : null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
+  const asked = course ?? levelById(requested);
+  // ?level=<id> is a preview: it never writes the campaign save (`asked` is checked before every saveRun)
+  const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
+
+  /** the crew's work can start before anyone asks for the level: at page open, behind the title, on the report screen */
+  let early: { id: string; crew: LevelCrew | null } | null = null;
+  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = def.id in CREWED ? { id: def.id, crew: LevelCrew.hire(def.id, bakedAt(def.id)) } : null; }
+  openStudio(); startAhead(first);
+
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1));
   renderer.setSize(innerWidth, innerHeight);
@@ -52,7 +69,6 @@ async function boot() {
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
   const input = new Input(renderer.domElement);
   const hud = new Hud();
-  openStudio();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
   const keepTex = new Set<THREE.Texture>([env]);
@@ -65,7 +81,9 @@ async function boot() {
 
   /** tear down the current level (if any) and build `def`, carrying `loadout` */
   async function loadLevel(def: LevelDef, loadout: Loadout) {
-    try { await tryLevel(def, loadout, def.id in CREWED ? LevelCrew.hire(def.id, bakedAt(def.id)) : null); }
+    if (early?.id !== def.id) startAhead(def);
+    const crew = early?.crew ?? null; early = null;
+    try { await tryLevel(def, loadout, crew); }
     // Only while developing: the level has changed since it was last worked out. Build it here, which works it out again.
     catch (e) { if (!(e instanceof Refused)) throw e; console.warn(`${def.id}: ${e.message} since its bake; building it on the page`); await tryLevel(def, loadout, null, true); }
   }
@@ -76,7 +94,7 @@ async function boot() {
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
-    const [from] = await Promise.all([baked(def.id), g.physics.init(), def.preload?.(renderer, keepTex)]);
+    const [from] = await Promise.all([baked(def.id), g.physics.init(), def.preload?.(renderer, keepTex), staffed()]);
     g.bake = { from: afresh ? null : from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
     if (from?.lots) g.crew = crew; else crew?.dismiss();
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
@@ -86,25 +104,17 @@ async function boot() {
     game = g; post = p;
     if (settings) applySettings(settings.values);
     g.camera.aspect = g.vmCam.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix(); g.vmCam.updateProjectionMatrix();
-    // precompile shaders so the first fight doesn't hitch
+    // precompile shaders so the first fight doesn't hitch. As they will be used: a shader for a render target isn't the one for the screen
+    const target = new THREE.WebGLRenderTarget(1, 1);
+    renderer.setRenderTarget(target);
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
+    renderer.setRenderTarget(null); target.dispose();
     await Promise.all([paintsDry(), g.standing]); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }
 
-  // the level shown behind the title (and started by its first button)
-  const requested = params.get('level') ?? '';
-  const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
-  const range = requested === 'heat-range' ? await import('./dev/heat-range') : null;
-  const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
-  const garden = requested === 'garden-lab' ? await import('./dev/garden-lab') : null;
-  const kit = requested === 'kit-lab' ? await import('./dev/kit-lab') : null;
-  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
-  const asked = course ?? levelById(requested);
-  // ?level=<id> is a preview: it never writes the campaign save (`asked` is checked before every saveRun)
-  const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
   await loadLevel(first, first.coldLoadout);
 
   addEventListener('resize', () => {
@@ -188,9 +198,32 @@ async function boot() {
   }
   /** load a level and go straight into it (next level, restart, continue) */
   async function play(def: LevelDef, r: RunState) {
+    if (loading) return;
     run = r; pickDifficulty(r.difficulty);
-    if (game.started || game.def !== def) await loadLevel(def, r.loadout);
+    if (game.started || game.def !== def) {
+      loading = true;
+      // take the mouse while the click still counts: a browser forgets it after a few seconds
+      if (!playtest) void lock().catch(() => {});
+      audio.setPaused(true); voice.stop();
+      await loadingScreen(def);
+      try { await loadLevel(def, r.loadout); }
+      catch (e) { console.error(e); document.exitPointerLock(); $('swap').classList.add('failed'); swapLine('This deck would not load. Reload the page to try again.'); return; }
+      input.endFrame();
+      begin();
+      requestAnimationFrame(() => requestAnimationFrame(() => $('swap').classList.remove('on')));
+      return;
+    }
     begin();
+  }
+  const swapLine = (text: string) => { $('swap').querySelector('.loadbar span')!.textContent = text; };
+  /** Say at once that the click was heard. Resolves when it is on screen: loading then holds the page for seconds. */
+  async function loadingScreen(def: LevelDef) {
+    const el = $('swap'), put = (what: string, text: string) => { el.querySelector(what)!.textContent = text; };
+    put('.kicker', `LEVEL ${def.number}`); put('.logo', def.name); put('.lede', def.blurb); swapLine('Initialising station systems…');
+    el.querySelector<HTMLElement>('.shot')!.style.backgroundImage = `url('${import.meta.env.BASE_URL}levels/${def.id}.jpg')`;
+    el.classList.remove('failed'); el.classList.add('on');
+    // a hidden tab draws no frames: don't wait for one there
+    await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), new Promise<void>((r) => setTimeout(r, 200))]);
   }
 
   // Continue: the saved run, at the start of the level you'd reached (only offered beyond level 1)
@@ -201,7 +234,8 @@ async function boot() {
     c.querySelector('small')!.textContent = `Level ${d.number} · ${d.name[0]}${d.name.slice(1).toLowerCase()}`;
     startBtn.classList.remove('primary'); startBtn.querySelector('b')!.textContent = 'New game';
     pickDifficulty(saved.difficulty);
-    c.addEventListener('click', () => { c.querySelector('small')!.textContent = 'Loading…'; void play(d, saved); });
+    startAhead(d);
+    c.addEventListener('click', () => void play(d, saved));
   }
   startBtn.addEventListener('click', () => void play(first, newRun(first.id, difficulty, first.coldLoadout)));
 
@@ -214,9 +248,7 @@ async function boot() {
     b.innerHTML = `<div class="shot" style="background-image:url('${import.meta.env.BASE_URL}levels/${d.id}.jpg')"><span class="num">${String(d.number).padStart(2, '0')}</span>${unfinished(d) ? '<span class="wip">BLOCKOUT</span>' : ''}</div><div class="body"><b>${d.name}</b><small>${d.blurb}</small></div>`;
     b.addEventListener('mouseenter', () => audio.play('ui_click', { volume: 0.25 }));
     b.addEventListener('click', () => {
-      if (loading) return;
-      b.classList.add('busy');
-      void play(d, newRun(d.id, difficulty, d.coldLoadout)).finally(() => b.classList.remove('busy'));
+      void play(d, newRun(d.id, difficulty, d.coldLoadout));
     });
     grid.append(b);
   }
@@ -281,7 +313,8 @@ async function boot() {
       if (!asked) saveRun(run);
       nextBtn.style.display = ''; nextBtn.textContent = `CONTINUE — LEVEL ${next.number} · ${next.name}`;
       $('r-next').textContent = unfinished(next) ? 'WORK IN PROGRESS: PLAYABLE START TO FINISH, ROOMS STILL IN BLOCKOUT' : '';
-      nextBtn.onclick = () => { nextBtn.textContent = 'LOADING…'; void play(next, run!); };
+      startAhead(next);
+      nextBtn.onclick = () => void play(next, run!);
     } else {
       if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; if (!asked) saveRun(run); }
       nextBtn.style.display = 'none';
