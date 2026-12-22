@@ -55,6 +55,7 @@ varying vec3 vLeafUv;
 varying vec4 vLeafTint;
 varying vec3 vLeafMass;
 varying vec4 vLeafLit; // open sky, leaf or wood, fade, wetness seed
+varying float vLeafOwn; // this leaf's own dice
 `;
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
@@ -94,6 +95,7 @@ const VERTEX_BODY = /* glsl */ `
   vLeafUv = vec3(uv, plantA.x);
   vLeafTint = vec4(plantT.rgb * 2.0 * dress.rgb, plantT.w);
   vLeafMass = normalize((viewMatrix * vec4(mass, 0.0)).xyz);
+  vLeafOwn = fract(plantC.w * 7.31 + dress.w * 3.17);
   vLeafLit = vec4(plantA.y / 255.0, plantB.w, state.x, dress.w);
 }`;
 const FRAGMENT_HEAD = /* glsl */ `
@@ -103,6 +105,7 @@ varying vec3 vLeafUv;
 varying vec4 vLeafTint;
 varying vec3 vLeafMass;
 varying vec4 vLeafLit;
+varying float vLeafOwn;
 `;
 /** Cut the leaf out, and share each pixel between a plant's old and new level while it changes. */
 const CUTOUT = /* glsl */ `
@@ -114,6 +117,8 @@ if (abs(vLeafLit.z) < 1.0) {
   if (vLeafLit.z >= 0.0 ? threshold >= vLeafLit.z : threshold < -vLeafLit.z) discard;
 }`;
 
+/** Direct light on a leaf bends over above this, and stops at twice as much. */
+const KNEE = '0.16';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
 type Uniforms = Record<string, { value: unknown }>;
@@ -130,7 +135,7 @@ function material(uniforms: Uniforms) {
       .replaceAll('defined( STANDARD ) && ! defined( PHYSICAL )', '0')
       .replaceAll(direct, `${direct} {
         float behind = dot(-geometryNormal, directLight.direction);
-        float through = saturate(behind * 0.7 + 0.3) * 0.62 + pow4(saturate(dot(geometryViewDir, -directLight.direction))) * 0.75;
+        float through = saturate(behind) * 0.7 + pow4(saturate(dot(geometryViewDir, -directLight.direction))) * 0.75;
         reflectedLight.directDiffuse += directLight.color * leafGlow * through * RECIPROCAL_PI;
       }`);
     if (!lights.includes('leafGlow')) throw new Error('Living plants: three.js changed how lights are applied');
@@ -140,8 +145,15 @@ function material(uniforms: Uniforms) {
         vec4 leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
         float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.x;
         diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
-        // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
-        if (isLeaf > 0.5) diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62)) * mix(0.58, 0.82, smoothstep(3.0, 24.0, length(vViewPosition)));
+        if (isLeaf > 0.5) {
+          // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
+          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62));
+          // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
+          float young = vLeafOwn * vLeafOwn;
+          diffuseColor.rgb *= mix(vec3(0.27, 0.36, 0.3), vec3(0.98, 0.84, 0.42), young);
+          // The leaf above shades where this one starts.
+          diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
+        }
         // Undersides are paler and duller.
         if (!gl_FrontFacing && isLeaf > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;`)
       .replace('#include <roughnessmap_fragment>', `
@@ -157,7 +169,7 @@ function material(uniforms: Uniforms) {
         if (most > 0.0) normal = normalize(normal + (along * slope.x + over * slope.y) * inversesqrt(most) * faceDirection);
         // Shade each leaf partly as itself, partly as a bit of the plant's outer surface, so a crown reads as one mass.
         float far = smoothstep(3.0, 22.0, length(vViewPosition));
-        if (isLeaf > 0.5) normal = normalize(mix(normal, normalize(vLeafMass), mix(0.22, 0.62, far)));
+        if (isLeaf > 0.5) normal = normalize(mix(normal, normalize(vLeafMass), mix(0.16, 0.38, far)));
       }`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         // Light coming through a leaf loses its blue and keeps its yellow: that is the glow.
@@ -166,10 +178,12 @@ function material(uniforms: Uniforms) {
       .replace('#include <aomap_fragment>', `{
         // Inside a plant the light has bounced off other leaves: darker, and greener.
         vec3 inner = pow(vec3(openSky), vec3(0.86, 0.66, 1.2));
-        reflectedLight.indirectDiffuse *= inner * mix(1.0, 1.8, isLeaf);
+        reflectedLight.indirectDiffuse *= inner * mix(1.0, 1.4, isLeaf);
         reflectedLight.indirectDiffuse += leafGlow * inner * 0.85 * hemiThrough * RECIPROCAL_PI;
         reflectedLight.indirectSpecular *= openSky * openSky;
-        reflectedLight.directDiffuse *= mix(vec3(1.0), inner, 0.62);
+        reflectedLight.directDiffuse *= isLeaf > 0.5 ? inner * mix(0.55, 1.0, openSky) : mix(vec3(1.0), inner, 0.62);
+        // Beside a lamp a leaf may be bright, never white: a soft knee that keeps its hue.
+        if (isLeaf > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
