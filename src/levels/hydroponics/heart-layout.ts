@@ -184,6 +184,8 @@ export const WAKE_BEDS: Outline[] = [81.6, 84.5, 87.4, 90.3].map((x) => {
 /** Troughs on the balcony's lip, either side of the view from the door. Each line runs with the drop on its left. */
 export const TROUGHS: { line: Outline; far: number }[] = [
   { line: [[106.2, -68.18], [104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
+  // The near leaves on the left as the garden opens, clear of the line to the dock.
+  { line: [[112.3, -68.44], [110.7, -68.25]], far: -0.95 },
 ];
 const tree = (r: number, degrees: number, y: number): V3 => { const [x, z] = drumAt(r, degrees); return [x, y, z]; };
 /** Trees, by height to the top of the crown. */
@@ -214,7 +216,10 @@ export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
   { line: [[121.6, ARRIVAL + 5, -67.4], [110.6, ARRIVAL + 5, -66]], drop: [1.4, 3.3] },
   { line: [[103.4, ARRIVAL + 5, -66.2], [92, ARRIVAL + 5, -68.4]], drop: [0.8, 3.1] },
   // Close by on the left as the garden opens, above the line to the dock.
-  { line: [[114.6, ARRIVAL + 3.8, -69.7], [111.3, ARRIVAL + 3.8, -68.5]], drop: [0.9, 2] },
+  { line: [[114.6, ARRIVAL + 3.8, -69.7], [110.9, ARRIVAL + 3.8, -68.4]], drop: [1.1, 2.5] },
+  // High over the water, either side of the main.
+  { line: [[108.2, GROUND + 13.4, -60.6], [110.6, GROUND + 13.4, -55]], drop: [2, 5.6] },
+  { line: [[94.6, GROUND + 13.2, -64.8], [91.4, GROUND + 13.2, -60.6]], drop: [2, 5.4] },
   // Over SPARK's dock, to one side of the main.
   { line: [[116, GROUND + 5.7, -48.7], [118, GROUND + 5.7, -50.3]], drop: [0.9, 2.4] },
   { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },

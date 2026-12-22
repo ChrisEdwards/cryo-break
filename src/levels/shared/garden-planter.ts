@@ -29,17 +29,17 @@ export const MIXES = {
     { from: 0, to: 1, crops: [['clover', 2], ['thyme', 3], ['moss', 1]], spacing: 0.5, scale: [0.85, 1.2] },
     { from: 0, to: 0.62, crops: [['lettuce', 3], ['basil', 2.4], ['redleaf', 1.2], ['lavender', 1.4], ['parsley', 1.4], ['mint', 1.4], ['marigold', 1.2]], spacing: 0.33, scale: [1, 1.35], block: 0.95 },
     { from: 0.55, to: 0.85, crops: [['basil', 3], ['chard', 2.2], ['kale', 1.2], ['squash', 1.5], ['lavender', 1]], spacing: 0.4, scale: [0.95, 1.3], block: 1.2 },
-    { from: 0.74, to: 1, crops: [['tomato', 4], ['pole', 1.4], ['wheat', 1.4]], spacing: 0.42, scale: [0.72, 0.95], block: 2.6 },
+    { from: 0.74, to: 1, crops: [['tomato', 5], ['pole', 1], ['wheat', 1.6]], spacing: 0.42, scale: [0.72, 0.95], block: 2.6 },
   ],
   /** Climbers on strings along a wall, broad leaves before them, herbs at the kerb. */
   wall: [
     { from: 0, to: 0.85, crops: [['clover', 3], ['moss', 2], ['thyme', 1]], spacing: 0.75, scale: [0.95, 1.35] },
     { from: 0, to: 0.26, crops: [['lettuce', 3], ['basil', 3], ['mint', 2], ['parsley', 1.5], ['fern', 1.5], ['redleaf', 0.8], ['lavender', 1.2], ['marigold', 1.8]], spacing: 0.42, scale: [1.05, 1.5], block: 1.8 },
     { from: 0.22, to: 0.55, crops: [['squash', 3], ['chard', 2], ['kale', 1.5], ['basil', 2], ['fern', 2], ['wheat', 3]], spacing: 0.52, scale: [1.1, 1.5], block: 2.4 },
-    { from: 0.5, to: 0.86, crops: [['taro', 3], ['banana', 0.9], ['tomato', 2.4], ['pole', 2], ['cucumber', 1.6]], spacing: 0.72, scale: [1, 1.35], block: 3.2 },
+    { from: 0.5, to: 0.86, crops: [['taro', 2.4], ['banana', 0.9], ['tomato', 4.2], ['pole', 1.2], ['cucumber', 1.6]], spacing: 0.72, scale: [1, 1.35], block: 3.2 },
     // Broad leaves standing clear of the rest, so the bed's outline rises and falls.
     { from: 0.12, to: 0.8, crops: [['taro', 6], ['banana', 2], ['fern', 1.5]], spacing: 1.25, scale: [0.7, 1.8] },
-    { from: 0.84, to: 1, crops: [['pole', 3], ['cucumber', 2], ['tomato', 2]], spacing: 0.5, scale: [1.2, 1.65], block: 3.6 },
+    { from: 0.84, to: 1, crops: [['tomato', 4], ['pole', 1.6], ['cucumber', 1.8]], spacing: 0.5, scale: [1.2, 1.65], block: 3.6 },
   ],
   /** Shade under a deck. */
   shade: [
@@ -58,7 +58,7 @@ export const MIXES = {
     { from: 0, to: 1, crops: [['clover', 2], ['thyme', 2], ['moss', 1]], spacing: 0.6, scale: [0.95, 1.3] },
     { from: 0, to: 0.5, crops: [['lettuce', 3], ['basil', 3], ['mint', 2.4], ['parsley', 2], ['redleaf', 0.8], ['lavender', 1.1], ['marigold', 1.2]], spacing: 0.4, scale: [1.2, 1.65], block: 1.9 },
     { from: 0.36, to: 0.8, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
-    { from: 0.72, to: 1, crops: [['tomato', 3], ['wheat', 2], ['pole', 1.6], ['cucumber', 1.2], ['chard', 1]], spacing: 0.46, scale: [0.62, 0.9], block: 2.6 },
+    { from: 0.72, to: 1, crops: [['tomato', 4], ['wheat', 3], ['pole', 1], ['cucumber', 1.2]], spacing: 0.46, scale: [0.62, 0.9], block: 2.6 },
     { from: 0.2, to: 0.9, crops: [['taro', 5], ['banana', 1.2], ['fern', 1.4]], spacing: 1.5, scale: [0.5, 1.45] },
   ],
   /** Under a tree. */
@@ -68,11 +68,15 @@ export const MIXES = {
     { from: 0.3, to: 1, crops: [['taro', 4], ['fern', 2], ['squash', 2]], spacing: 0.7, scale: [0.8, 1.4], block: 1.6 },
   ],
   /** Ground cover only. */
-  carpet: [{ from: 0, to: 1, crops: [['clover', 3], ['moss', 2], ['thyme', 2]], spacing: 0.55, scale: [0.9, 1.4] }],
+  carpet: [
+    { from: 0, to: 1, crops: [['clover', 3], ['moss', 2], ['thyme', 2]], spacing: 0.55, scale: [0.9, 1.4] },
+    // Something with a shape of its own here and there, or it reads as confetti.
+    { from: 0, to: 1, crops: [['mint', 2], ['fern', 2.4], ['squash', 2], ['parsley', 1.4], ['chard', 1], ['marigold', 0.8]], spacing: 1.05, scale: [0.8, 1.2], block: 1.8 },
+  ],
 } satisfies Record<string, Tier[]>;
 export type MixName = keyof typeof MIXES;
 
-const VINES: Mix = [['bean-vine', 3], ['pea-vine', 2], ['cucumber-vine', 2], ['heart-vine', 3], ['tomato-vine', 1.4]];
+const VINES: Mix = [['bean-vine', 2.4], ['tomato-vine', 3.2], ['pea-vine', 1.4], ['cucumber-vine', 2.4], ['heart-vine', 1.8]];
 
 export interface BedOptions {
   /** How far back in the bed a point is, 0 to 1. By default the middle is the back. */
@@ -143,7 +147,7 @@ export class GardenPlanter {
       for (let s = this.between(0.2, 0.8) * every; s < run; s += every * this.between(0.75, 1.25)) {
         const t = s / run, at = along + s, swag = 0.5 + 0.5 * Math.sin(at * 1.15 + wave) * Math.cos(at * 0.37 + wave * 2);
         if (this.random() < bare * (1.4 - swag)) continue;
-        const kind = this.pick(crops, (start + Math.floor((at + this.between(-0.3, 0.3)) / block) * 0.618) % 1), length = drop[0] + (drop[1] - drop[0]) * Math.min(1, swag * 0.75 + this.random() * 0.35);
+        const kind = this.pick(crops, (start + Math.floor((at + this.between(-0.3, 0.3)) / block) * 0.618) % 1), length = drop[0] + (drop[1] - drop[0]) * Math.min(1, swag * 0.4 + this.random() ** 1.4 * 0.75);
         this.add(kind, [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t], { scale: Math.min(1.7, Math.max(0.35, length / kindOf(kind).height)), yaw: left + this.between(-0.3, 0.3) });
       }
       along += run;

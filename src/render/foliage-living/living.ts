@@ -143,14 +143,14 @@ function material(uniforms: Uniforms) {
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <map_fragment>', `${CUTOUT}
         vec4 leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
-        float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.x;
+        float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.y < -0.5 ? max(vLeafLit.x, 0.6) : vLeafLit.x; // fruit is picked out, never lost in the shade
         diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
         if (isLeaf > 0.5) {
           // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
           diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62));
           // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
           float young = vLeafOwn * vLeafOwn;
-          diffuseColor.rgb *= mix(vec3(0.27, 0.36, 0.3), vec3(0.98, 0.84, 0.42), young);
+          diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
           // The leaf above shades where this one starts.
           diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
         }

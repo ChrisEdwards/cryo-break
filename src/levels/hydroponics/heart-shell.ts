@@ -97,15 +97,15 @@ function dome(b: LevelBuilder) {
   for (let i = 0; i < N; i++) {
     const [from, to] = span(i), at = (k: number, d: number): [number, number] => [rows[k] || rim(d), d];
     for (let k = 0; k < rows.length - 1; k++) {
-      const n = k < 3 ? 3 : k < 5 ? 2 : 1, step = (to - from) / n;
+      const n = k < 5 ? 2 : 1, step = (to - from) / n;
       for (let j = 0; j < n; j++) {
         const a = from + j * step, z = a + step, [r0, r1] = [at(k, a)[0], at(k + 1, a)[0]], seed = hash(i, j, k);
         const corners = [domeAt(r0, a), domeAt(at(k, z)[0], z), domeAt(at(k + 1, z)[0], z), domeAt(r1, a)] as const, m = (r0 + r1) / 2, nn = domeNormal(m, a + step / 2);
         const w = Math.hypot(corners[1][0] - corners[0][0], corners[1][2] - corners[0][2]), h = Math.hypot(...corners[3].map((v, q) => v - corners[0][q]!));
         p.add(seed < 0.3 ? 'padDark' : 'pad', pillow(corners, nn, pick(0.1, 0.16, seed), { cells: 4, uv: [w, h] }), { shade: pick(0.93, 1.07, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
         // Straps over the seams.
-        if (j) p.add('warmGrey', beam([corners[0], corners[3]], [[-0.06, 0], [-0.05, 0.03], [0.05, 0.03], [0.06, 0]], nn, { open: true }), { shade: 0.8 });
-        if (k) p.add('warmGrey', beam([corners[0], corners[1]], [[-0.06, 0], [-0.05, 0.03], [0.05, 0.03], [0.06, 0]], nn, { open: true }), { shade: 0.8 });
+        if (j) p.add('castGrey', beam([corners[0], corners[3]], [[-0.1, 0], [-0.1, 0.15], [0.1, 0.15], [0.1, 0]], nn, { open: true, wear: 0 }), { shade: 0.8 });
+        if (k) p.add('warmGreyDark', beam([corners[0], corners[1]], [[-0.07, 0], [-0.06, 0.04], [0.06, 0.04], [0.07, 0]], nn, { open: true, wear: 0 }), { shade: 0.62 });
       }
     }
     // Purlins between the frames.

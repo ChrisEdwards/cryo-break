@@ -53,9 +53,9 @@ export function plantHeart(b: LevelBuilder) {
   // Up the walls, off the rails, and over the way in.
   for (const { from, to, y, drop } of WIRES) {
     const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(0.97, to + (from - to) * i / n)));
-    garden.drape(line, drop, { every: 0.36, bare: 0.3, block: 3 });
+    garden.drape(line, drop, { every: 0.34, bare: 0.42, block: 1.8 });
   }
-  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.3, bare: 0.5, block: 1.1 });
+  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.32, bare: 0.42, block: 0.8 });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });
   garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.7], { every: 0.24 });
   garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.28 });
@@ -65,7 +65,7 @@ export function plantHeart(b: LevelBuilder) {
   }
   // The curtain over the store. It has to hide the light behind it, down to its hem.
   const { front, door: [d0, d1] } = NOOK;
-  for (const [z, every] of [[0.46, 0.13], [0.34, 0.2]] as const) garden.drape([[d1 + 0.3, GROUND + 3.15, front + z], [d0 - 0.3, GROUND + 3.15, front + z]], [2.3, 2.8], { every, block: 9, crops: [['heart-vine', 2], ['bean-vine', 1]] });
+  for (const [z, every] of [[0.46, 0.09], [0.34, 0.14]] as const) garden.drape([[d1 + 0.3, GROUND + 3.15, front + z], [d0 - 0.3, GROUND + 3.15, front + z]], [2.3, 2.8], { every, block: 9, crops: [['heart-vine', 2], ['bean-vine', 1]] });
   // Off the decks up the main, between one ladder and the next, and never over the rungs.
   DECK_ARCS.forEach(({ from, to }, i) => {
     const line = Array.from({ length: 9 }, (_, k) => around(DECK_EDGE + 0.04, to + 24 + (from - to - 48) * k / 8, DECKS[i]! - 0.06));
@@ -80,7 +80,7 @@ export function plantHeart(b: LevelBuilder) {
   // His seedlings, and a tray further on.
   for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
-    garden.add(i ? 'romaine' : 'seedlings', [x, GROUND + 0.62, z], { scale: i ? garden.between(0.85, 1.05) : garden.between(1.2, 1.5) });
+    garden.add(i ? 'romaine' : 'basil', [x, GROUND + 0.62, z], { scale: i ? garden.between(1.15, 1.35) : garden.between(0.62, 0.75) });
   }
   garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]]);
 }

@@ -103,7 +103,7 @@ function trefoil(g: Grower, at: THREE.Vector3, turn: number, pitch: number, stal
   }
 }
 
-const RED: Tint = [0.86, 0.11, 0.05], ORANGE: Tint = [0.95, 0.38, 0.07], GREENFRUIT: Tint = [0.42, 0.56, 0.13];
+const RED: Tint = [1.1, 0.07, 0.03], ORANGE: Tint = [1.2, 0.36, 0.04], GREENFRUIT: Tint = [0.42, 0.56, 0.13];
 function truss(g: Grower, at: THREE.Vector3, turn: number, n: number, size: number, sway: number, ripe: number) {
   const out = aim(turn, 0.1), points = [at.clone(), at.clone().addScaledVector(out, 0.06), at.clone().addScaledVector(out, 0.1).add(vec(0, -0.05 - n * 0.014, 0))];
   g.tube(points, 0.0038, 0.0022, { sway });
@@ -168,12 +168,12 @@ function tree(g: Grower, o: { trunk: number; radius: number; spread: number; dom
         g.leaf({ layer: g.pick(['fig', 'fig', 'figB']), at: end, dir: set.addScaledVector(UP, -0.15), face, length, droop: g.r(0.3, 1.2), fold: 0.18, cup: 0.12, sway, flutter: 0.024, rows: 4, tint: g.shade(0.13, light) });
       }
     }
-    if (o.citrus ? i % 5 < 2 : i % 5 === 1) {
+    if (o.citrus ? i % 5 < 3 : i % 3 === 1) {
       // Weighed down under the twig, or caught on the outside of the crown.
       const p = at.clone().addScaledVector(dir, 0.06).addScaledVector(outward, i % 2 ? 0.17 : 0).add(vec(g.r(-0.06, 0.06), i % 2 ? -0.02 : -g.r(0.08, 0.14), g.r(-0.06, 0.06)));
       g.tube([at, p.clone().add(vec(0, 0.04, 0))], 0.004, 0.003, { sway, near: true });
-      if (o.citrus) g.fruit(p, DOWN, g.r(0.042, 0.054), 1.12, scaled(g.random() < 0.8 ? [1, 0.66, 0.05] : [0.72, 0.72, 0.12], g.r(0.9, 1.08)), { sway });
-      else g.fruit(p, DOWN, g.r(0.024, 0.03), 1.45, scaled(g.random() < 0.4 ? [0.36, 0.17, 0.27] : [0.45, 0.55, 0.2], g.r(0.9, 1.1)), { sway });
+      if (o.citrus) g.fruit(p, DOWN, g.r(0.056, 0.07), 1.1, scaled(g.random() < 0.85 ? [1.25, 0.56, 0.03] : [0.95, 0.8, 0.1], g.r(0.9, 1.08)), { sway });
+      else g.fruit(p, DOWN, g.r(0.034, 0.042), 1.35, scaled(g.random() < 0.72 ? [0.42, 0.12, 0.3] : [0.45, 0.55, 0.2], g.r(0.9, 1.1)), { sway });
     }
   }
 }
@@ -209,6 +209,7 @@ const vineLeaf = (g: Grower, layers: Layer[], p: THREE.Vector3, turn: number, k:
   g.leaf({ layer: g.pick(layers), at: end, dir: vec(0, -1, 0).addScaledVector(out, g.r(0.15, 0.7)).add(across), face: out.clone().add(vec(0, g.r(0.35, 0.9), 0)), length: s, droop: g.r(0.0, 0.5), fold: 0.12, cup: 0.12, sway, flutter: 0.016, rows: 4, tint: g.shade(0.13, k * 0.1), ...more });
 };
 
+const CUCUMBER: Tint = [0.2, 0.42, 0.08];
 const PINK: Tint = [1.6, 0.08, 0.95], YELLOW: Tint = [1.75, 0.92, 0.15], PALE: Tint = [1.1, 1.12, 0.92];
 
 export const KINDS = {
@@ -309,9 +310,9 @@ export const KINDS = {
     for (let i = 0; i < 22; i++) {
       const a = i * GOLDEN, d = 0.2 * Math.sqrt((i + 0.3) / 22), foot = vec(Math.cos(a) * d, 0, Math.sin(a) * d), h = g.r(0.74, 0.9), out = aim(a, 0).multiplyScalar(g.r(0.05, 0.14));
       const neck = foot.clone().add(out).add(vec(0, h, 0)), knee = foot.clone().lerp(neck, 0.5).addScaledVector(out, -0.15);
-      g.tube([foot, knee, neck], 0.0026, 0.0016, { swayTo: 0.045, tint: [1.12, 1.05, 0.62] });
+      g.tube([foot, knee, neck], 0.0026, 0.0016, { swayTo: 0.045, tint: [1.4, 1.1, 0.42] });
       const ear = out.clone().normalize().multiplyScalar(0.45).add(UP).normalize();
-      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.08, 1, 0.8], g.r(0.92, 1.1)), keep: !cross });
+      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.5, 1.06, 0.42], g.r(0.92, 1.1)), keep: !cross });
       for (const k of [0.22, 0.48, 0.7]) g.leaf({ layer: 'blade', at: foot.clone().lerp(neck, k), dir: aim(a + k * 9, 1.05), length: g.r(0.24, 0.36), droop: g.r(0.9, 1.9), sway: 0.03, flutter: 0.02, rows: 4, tint: g.shade(0.14, 0.06) });
     }
   } },
@@ -354,9 +355,9 @@ export const KINDS = {
   } },
   squash: { height: 0.5, crowd: 0.5, budget: [2000, 480, 130, 50], casts: false, grow(g) {
     stalked(g, { n: 17, layers: ['cucumber'], spread: [0.15, 1.15], stalk: [0.2, 0.4], radius: 0.0065, blade: [0.2, 0.32], wide: 1, bend: 0.4, droop: [0.3, 0.8], ruffle: 0.03, rows: 5, stem: [PALE], tuck: 0.6, sway: 0.025 });
-    for (let i = 0; i < 3; i++) {
-      const turn = g.r(0, TAU), { end, dir } = g.stalk(vec(), aim(turn, 1), g.r(0.2, 0.3), 0.004, 0.003, vec(0, 0.3, 0), 2);
-      g.bloom(end, dir, 0.12, 'star');
+    for (let i = 0; i < 6; i++) {
+      const turn = i * GOLDEN, { end, dir } = g.stalk(vec(), aim(turn, 1), g.r(0.3, 0.46), 0.004, 0.003, vec(0, 0.3, 0), 2);
+      g.bloom(end, dir, 0.13, 'star');
     }
   } },
   // ---- climbers, straight up a string
@@ -369,7 +370,7 @@ export const KINDS = {
           g.leaf({ layer: g.pick(['tomato', 'tomatoB']), at: p, dir: aim(turn + side, pitch), length: s, droop: g.r(0.7, 1.35), fold: 0.1, cup: 0.12, ruffle: 0.022, sway, flutter: 0.016, rows: 6, tint: g.shade(0.12, k * 0.05), keep: !side });
         }
       }
-      if (i > 2 && i < 15 && i % 2 === 0) truss(g, p, turn + 1.6, 6, g.r(0.028, 0.036), sway, 1.05 - k);
+      if (i > 1 && i < 15 && i % 2 === 0) truss(g, p, turn + 1.6, 7, g.r(0.036, 0.045), sway, 1.45 - k);
       if (i > 12 && i < 15) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(aim(turn + j, 0.1).multiplyScalar(0.09)), aim(turn + j, -0.5), 0.04, 'star');
     });
   } },
@@ -378,7 +379,7 @@ export const KINDS = {
       const size = g.r(0.16, 0.22) * (1.08 - k * 0.36);
       for (const side of [0, 2.4]) trefoil(g, p, turn + side + g.r(-0.3, 0.3), 0.35, g.r(0.1, 0.18), size, sway, g.shade(0.12, k * 0.06));
       if (i % 3 === 1 && k > 0.2) for (let j = 0; j < 3; j++) g.stalk(p.clone().add(aim(turn + j * 0.7, 0).multiplyScalar(0.05)), aim(turn + j, -0.9), g.r(0.13, 0.19), 0.0052, 0.0022, vec(0, -0.6, 0), 3, { sway, tint: [0.98, 1.08, 0.6] });
-      if (i % 3 === 2) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(aim(turn - 1 + j * 0.3, 0.3 + j * 0.2).multiplyScalar(0.1)), aim(turn - 1, 0.3), 0.0399, 'blossom', { sway });
+      if (i % 3 === 2) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(aim(turn - 1 + j * 0.3, 0.3 + j * 0.2).multiplyScalar(0.1)), aim(turn - 1, 0.3), 0.055, 'blossom', { sway });
       if (i % 4 === 0) tendril(g, p, aim(turn + 1.2, 0.3), 0.15, sway);
     });
   } },
@@ -390,9 +391,9 @@ export const KINDS = {
       }
       if (i % 4 === 2) {
         const hang = p.clone().add(aim(turn + 1.3, 0).multiplyScalar(0.05));
-        g.stalk(hang, DOWN, g.r(0.15, 0.22), 0.017, 0.012, aim(turn, 0).multiplyScalar(0.12), 5, { sway, tint: [0.5, 0.72, 0.35] });
+        g.fruit(hang.add(vec(0, -0.12, 0)), DOWN, g.r(0.02, 0.026), 5, CUCUMBER, { sway, ribs: 0.05 });
       }
-      if (i % 3 === 1) g.bloom(p.clone().add(aim(turn - 1.4, 0.2).multiplyScalar(0.07)), aim(turn - 1.4, 0.4), 0.052, 'star', { sway });
+      if (i % 3 === 1) g.bloom(p.clone().add(aim(turn - 1.4, 0.2).multiplyScalar(0.07)), aim(turn - 1.4, 0.4), 0.085, 'star', { sway });
       if (i % 3 === 0) tendril(g, p, aim(turn + 2, 0.4), 0.2, sway);
     });
   } },
@@ -401,46 +402,46 @@ export const KINDS = {
   citrus: { height: 4, lean: 0.006, crowd: 0.1, mass: 0.6, budget: [60000, 17000, 5200, 1700], variants: 2, grow(g) { tree(g, { trunk: 1.5, radius: 0.105, spread: 1.95, dome: 2.5, limbs: 14, twigs: 6, citrus: true }); } },
   // ---- vines over an edge
   'bean-vine': { height: 2.4, hangs: true, crowd: 0, lean: 0.05, budget: [4200, 1050, 330, 112], grow(g) {
-    hanging(g, 2.3, { strands: 3, step: 0.09, at(g, p, side, k, i, sway) {
+    hanging(g, 2.3, { strands: 2, step: 0.09, at(g, p, side, k, i, sway) {
       const turn = outward(g, side, 1.35);
       vineLeaf(g, ['bean', 'bean', 'beanB'], p, turn, k, sway, 0.185, 0.07, { keep: i % 3 === 0 });
       if (i % 4) vineLeaf(g, ['bean', 'beanB'], p, turn * -0.5, k, sway, 0.15, 0.05);
       if (i % 7 === 2 && k > 0.1) for (let j = 0; j < 3; j++) g.stalk(p.clone().add(vec(0.05, 0, side * 0.02 * j)), aim(outward(g, -side), -0.6), g.r(0.13, 0.19), 0.0062, 0.0026, vec(0, -0.9, 0), 3, { sway, tint: [1.0, 1.12, 0.62] });
-      if (i % 9 === 4) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(vec(0.13 + j * 0.01, -0.03 * j, side * (0.02 + j * 0.022))), aim(outward(g, side), 0.25), 0.042, 'blossom', { sway });
+      if (i % 9 === 4) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(vec(0.13 + j * 0.01, -0.03 * j, side * (0.02 + j * 0.022))), aim(outward(g, side), 0.25), 0.062, 'blossom', { sway });
       if (i % 9 === 1) tendril(g, p, aim(outward(g, -side), 0.1), 0.16, sway);
     } });
   } },
   'pea-vine': { height: 1.7, hangs: true, crowd: 0, lean: 0.06, budget: [3800, 960, 300, 100], grow(g) {
-    hanging(g, 1.6, { strands: 4, step: 0.075, at(g, p, side, k, i, sway) {
+    hanging(g, 1.6, { strands: 3, step: 0.075, at(g, p, side, k, i, sway) {
       vineLeaf(g, ['pea'], p, outward(g, side, 1.4), k, sway, 0.125, 0.045, { rows: 3, keep: i % 3 === 0 });
       if (i % 5 === 1) tendril(g, p, aim(outward(g, side), 0.2), 0.15, sway);
       if (i % 7 === 2) for (let j = 0; j < 2; j++) g.stalk(p.clone().add(vec(0.06, 0, side * 0.03 * j)), aim(outward(g, -side), -0.6), g.r(0.07, 0.095), 0.0085, 0.004, vec(0, -0.9, 0), 3, { sway, tint: [1.02, 1.16, 0.62] });
-      if (i % 7 === 5) g.bloom(p.clone().add(vec(0.12, -0.02, side * 0.03)), aim(outward(g, side), 0.25), 0.05, 'blossom', { sway });
+      if (i % 7 === 5) g.bloom(p.clone().add(vec(0.12, -0.02, side * 0.03)), aim(outward(g, side), 0.25), 0.07, 'blossom', { sway });
     } });
   } },
   'cucumber-vine': { height: 2.1, hangs: true, crowd: 0, lean: 0.05, budget: [3400, 940, 300, 100], grow(g) {
-    hanging(g, 2, { strands: 3, step: 0.1, at(g, p, side, k, i, sway) {
+    hanging(g, 2, { strands: 2, step: 0.1, at(g, p, side, k, i, sway) {
       const turn = outward(g, side, 1.35);
       vineLeaf(g, ['cucumber'], p, turn, k, sway, 0.235, 0.09, { ruffle: 0.03, keep: i % 3 === 0 });
       if (i % 4) vineLeaf(g, ['cucumber'], p, -turn, k, sway, 0.18, 0.06);
       if (i % 6 === 1) tendril(g, p, aim(outward(g, -side), 0.15), 0.18, sway);
-      if (i % 8 === 3 && k < 0.8) g.stalk(p.clone().add(vec(0.1, 0, 0)), DOWN, g.r(0.13, 0.19), 0.019, 0.015, vec(0.1, -0.1, 0), 5, { sway, tint: [0.42, 0.62, 0.3] });
-      if (i % 5 === 0) g.bloom(p.clone().add(vec(0.15, -0.01, side * 0.04)), aim(outward(g, side), 0.3), 0.055, 'star', { sway });
+      if (i % 6 === 3 && k < 0.85) g.fruit(p.clone().add(vec(0.17, -0.12, side * 0.05)), vec(0.1, -1, 0), g.r(0.021, 0.028), 5, CUCUMBER, { sway, ribs: 0.05 });
+      if (i % 5 === 0) g.bloom(p.clone().add(vec(0.15, -0.01, side * 0.04)), aim(outward(g, side), 0.3), 0.085, 'star', { sway });
     } });
   } },
   'heart-vine': { height: 2.6, hangs: true, crowd: 0, lean: 0.05, budget: [3400, 940, 300, 100], grow(g) {
-    hanging(g, 2.5, { strands: 4, step: 0.105, at(g, p, side, k, i, sway) {
+    hanging(g, 2.5, { strands: 2, step: 0.105, at(g, p, side, k, i, sway) {
       const turn = outward(g, side, 1.35);
       vineLeaf(g, ['heart'], p, turn, k, sway, 0.175, 0.08, { keep: i % 3 === 0 });
       if (i % 4) vineLeaf(g, ['heart', 'bean'], p, -turn, k, sway, 0.14, 0.05);
     } });
   } },
   'tomato-vine': { height: 1.6, hangs: true, crowd: 0, lean: 0.05, budget: [3800, 960, 310, 108], grow(g) {
-    hanging(g, 1.5, { strands: 4, step: 0.09, at(g, p, side, k, i, sway) {
+    hanging(g, 1.5, { strands: 2, step: 0.09, at(g, p, side, k, i, sway) {
       const turn = outward(g, side, 1.4);
       vineLeaf(g, ['tomato', 'tomatoB'], p, turn, k, sway, 0.25, 0.02, { rows: 5, ruffle: 0.02, keep: i % 3 === 0 });
       if (i % 4) vineLeaf(g, ['tomatoB'], p, -turn, k, sway, 0.19, 0.02);
-      if (i % 7 === 3 && k > 0.12) truss(g, p, outward(g, -side) * 0.6, 6, g.r(0.017, 0.022), sway, g.r(0.45, 1.15));
+      if (i % 5 === 3 && k > 0.08) truss(g, p, outward(g, -side) * 0.5, 9, g.r(0.022, 0.03), sway, g.r(0.75, 1.5));
       if (i % 6 === 0) for (let j = 0; j < 2; j++) g.bloom(p.clone().add(vec(0.12, 0.01 * j, side * 0.03 + j * 0.02)), aim(turn, -0.1), 0.036, 'star', { sway });
     } });
   } },

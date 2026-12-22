@@ -119,7 +119,7 @@ function promenade(p: Part) {
   for (let i = 0; i + 1 < SHORE_NODES.length; i++) {
     const a = SHORE_NODES[i]!, c = SHORE_NODES[i + 1]!, rows = Math.max(1, Math.round(Math.min(a.d, c.d) / 1.5));
     if (Math.min(a.d, c.d) < 0.12 && Math.max(a.d, c.d) < 0.5) continue;
-    for (let r = 0; r < rows; r++) deckPanel(p, [a.at(a.d * r / rows), c.at(c.d * r / rows), c.at(c.d * (r + 1) / rows), a.at(a.d * (r + 1) / rows)], GROUND + PROUD, { seed: hash(i, r) });
+    for (let r = 0; r < rows; r++) deckPanel(p, [a.at(a.d * r / rows), c.at(c.d * r / rows), c.at(c.d * (r + 1) / rows), a.at(a.d * (r + 1) / rows)], GROUND + PROUD, { seed: hash(i, r), wet: 0.6 });
   }
   p.add('castDark', sheet(SHORE_DECK, GROUND + 0.004), {});
 }
@@ -140,10 +140,10 @@ function coping(p: Part, open: (x: number, z: number) => boolean) {
 const PROUD = 0.02;
 const LIP = bar(0.075, -0.02, 0.05, 0.014);
 function lay(p: Part, { y, left, right }: Walk) {
-  const mid = (a: Point, c: Point): Point => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+  const mid = (a: Point, c: Point): Point => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], wet = y === GROUND ? 0.6 : undefined;
   for (let i = 0; i + 1 < left.length; i++) {
     const [a, c, d, e] = [left[i]!, left[i + 1]!, right[i + 1]!, right[i]!], wide = Math.hypot(a[0] - e[0], a[1] - e[1]);
-    if (wide > 1.9) { const m0 = mid(a, e), m1 = mid(c, d); deckPanel(p, [a, c, m1, m0], y + PROUD); deckPanel(p, [m0, m1, d, e], y + PROUD); } else deckPanel(p, [a, c, d, e], y + PROUD);
+    if (wide > 1.9) { const m0 = mid(a, e), m1 = mid(c, d); deckPanel(p, [a, c, m1, m0], y + PROUD, { wet }); deckPanel(p, [m0, m1, d, e], y + PROUD, { wet }); } else deckPanel(p, [a, c, d, e], y + PROUD, { wet });
   }
   for (const edge of [left, right]) p.add('deckFrame', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
 }
@@ -327,8 +327,8 @@ function rails(b: LevelBuilder) {
   const p = new Part();
   for (const line of HANDRAILS) {
     const at = (y: number) => line.map(([x, py, z]): V3 => [x, py + y, z]);
-    p.add('railYellow', beam(at(H), round(0.027, 10), [0, 1, 0], { wear: 0 }), { slide: true });
-    p.add('railYellow', beam(at(H * 0.52), round(0.018, 7), [0, 1, 0], { wear: 0 }), { slide: true });
+    p.add('railYellow', beam(at(H), round(0.034, 10), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
+    p.add('railYellow', beam(at(H * 0.52), round(0.024, 7), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
     for (let i = 1; i < line.length; i++) {
       const a = new THREE.Vector3(...line[i - 1]!), c = new THREE.Vector3(...line[i]!), run = a.distanceTo(c), n = Math.max(1, Math.round(run / 1.6)), yaw = -Math.atan2(c.z - a.z, c.x - a.x);
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {

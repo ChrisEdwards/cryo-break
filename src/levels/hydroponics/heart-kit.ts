@@ -128,9 +128,10 @@ export function deckPanel(p: Part, corners: Outline, y: number, o: { seed?: numb
   if (poly.length < 3 || Math.abs(area(poly)) < 0.05) return;
   if (area(poly) < 0) poly.reverse();
   const seed = o.seed ?? hash(...poly[0]!), rim = o.frame ?? 0.055, outer = shrink(poly, 0.006), inner = shrink(poly, rim), coat: Coat = { shade: pick(0.88, 1.1, seed), slide: [pick(0, 3, seed, 1), pick(0, 3, seed, 2)], wet: o.wet };
-  if (area(inner) < 0.02) { p.add('deckFrame', level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
-  p.add('deckFrame', level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
-  p.add(o.sheet ?? 'deckPerf', level(plate(shrink(poly, rim - 0.004), 0.004, { c: 0.001 }), y - 0.007), coat);
+  const rimPaint: Paint = o.wet ? 'deckWetFrame' : 'deckFrame';
+  if (area(inner) < 0.02) { p.add(rimPaint, level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
+  p.add(rimPaint, level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
+  p.add(o.sheet ?? (o.wet ? 'deckWet' : 'deckPerf'), level(plate(shrink(poly, rim - 0.004), 0.004, { c: 0.001 }), y - 0.007), coat);
   for (const [x, w] of shrink(poly, rim * 0.52)) p.add('stainless', stud(0.013).translate(x, y - 0.001, -w), {});
 }
 /** The part of a convex or concave outline inside a convex window (Sutherland–Hodgman). */
@@ -177,9 +178,9 @@ export function front(p: Part, line: Outline, y0: number, y1: number, o: FrontOp
       if (o.lamps && count % o.lamps === 0) {
         const at = Math.min(y0 + 0.32, y0 + h * 0.52), q = new THREE.Matrix4().makeRotationY(yaw).setPosition(ax + ux * s + uz * 0.045, at, az + uz * s - ux * 0.045);
         put('castDark', plate([[-0.085, -0.11], [0.085, -0.11], [0.085, 0.11], [-0.085, 0.11]], 0.016, { holes: [[[-0.058, -0.083], [0.058, -0.083], [0.058, 0.083], [-0.058, 0.083]]], c: 0.004 }), s, at, 0.06);
-        p.lens(box(0.12, 0.17, 0.006, 0.001, { open: ['-z'] }).translate(0, 0, 0.003).applyMatrix4(q), 0xffc27a, 3.4);
-        p.wash(0xffb060, 0.34, 1.9, 1.5, ax + ux * s + uz * 0.052, at, az + uz * s - ux * 0.052, yaw);
-        p.wash(0xffb060, 0.3, 2, 1.9, ax + ux * s + uz * 0.55, y0 + 0.034, az + uz * s - ux * 0.55, yaw, -Math.PI / 2);
+        p.lens(box(0.12, 0.17, 0.006, 0.001, { open: ['-z'] }).translate(0, 0, 0.003).applyMatrix4(q), 0xffc27a, 4.6);
+        p.wash(0xffb060, 0.62, 2.3, 1.7, ax + ux * s + uz * 0.052, at, az + uz * s - ux * 0.052, yaw);
+        p.wash(0xffb060, 0.55, 2.4, 2.2, ax + ux * s + uz * 0.55, y0 + 0.034, az + uz * s - ux * 0.55, yaw, -Math.PI / 2);
       } else if (o.drains && count % 7 === 3 && h > 0.45) {
         put('stainless', turn([[0.075, 0], [0.075, 0.012], [0.062, 0.018], [0.058, 0.01], [0, 0.01]], 14).rotateX(Math.PI / 2), s - w * 0.2, y0 + foot + 0.13, 0.044);
         put('black', turn([[0.05, 0], [0, 0.0005]], 10).rotateX(Math.PI / 2), s - w * 0.2, y0 + foot + 0.13, 0.055);

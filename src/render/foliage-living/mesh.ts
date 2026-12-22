@@ -230,8 +230,8 @@ function build(name: LivingKind, variant: number): PlantModel {
       meshTube(pile, t, t.radii[0]! > 0.06 && level < 3 ? sides + 2 : sides, stride, lit);
     }
     // Fruit is what tells a crop apart from afar, so it always gets its share: fewer, and larger to keep the colour.
-    const [a, r] = ([[6, 4], [4, 3], [3, 2]] as const)[level - 1]!, some = Math.min(fruits.length, Math.max(1, Math.floor(budget * 0.13 / (a * (r - 1) * 2))));
-    const swell = fruits.length ? Math.min(1.7, Math.sqrt(fruits.length / some)) : 1;
+    const [a, r] = ([[6, 4], [4, 3], [3, 2]] as const)[level - 1]!, some = Math.min(fruits.length, Math.max(1, Math.floor(budget * 0.24 / (a * (r - 1) * 2))));
+    const swell = fruits.length ? Math.min(2.1, Math.sqrt(fruits.length / some)) : 1;
     for (let i = 0; i < some && fruits.length; i++) { const f = fruits[Math.floor((i + 0.5) * fruits.length / some)]!; meshFruit(pile, { ...f, radius: f.radius * swell }, a, r, lit); }
     const room = Math.max(4, budget - pile.triangles), n = leaves.length;
     const [rows, cols] = LEAF_MESHES.find(([r, c]) => (level === 1 || r * c <= 2) && r * c * 2 * n <= room) ?? (level === 1 ? [2, 1] : [1, 1]);

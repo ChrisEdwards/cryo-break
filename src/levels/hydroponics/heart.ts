@@ -2,19 +2,22 @@
 // door to SPARK's dock, and the vault steps up over them the same way, to the irrigation main in the middle.
 import * as THREE from 'three';
 import { type LevelBuilder, type V3, type Zone } from '../../game/level';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gardenEnvironment } from '../../render/materials/garden-environment';
+import { wetStreaks } from '../../render/materials/wet-streaks';
 import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { registerBlockout } from '../shared/blockout';
 import { tube } from '../shared/blockout-round';
 import {
-  AIRLOCK_ZONE, ARRIVAL, CORRIDOR, CRADLE, DOCK_LAMP, GROUND, HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_TOP,
+  AIRLOCK_ZONE, ARRIVAL, CORRIDOR, CRADLE, DOCK_DECK, DOCK_LAMP, GROUND, GROW_PANELS, HEART, HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_CENTER, HEART_PASSAGE, HEART_PLAN, HEART_TOP,
   MAIN, PASSAGE_FROM, POND, pondOutline, THROAT, WAKE_TERRACE, WEST_TERRACE,
 } from './heart-layout';
 import { gardenPassage } from './garden-airlock';
 import { plantHeart } from './garden';
 import { heartDock } from './heart-dock';
 import { heartFittings } from './heart-fittings';
-import { heartGround } from './heart-ground';
+import { day } from './heart-kit';
+import { GROUND_WALKS, heartGround, SHORE_DECK } from './heart-ground';
 import { FANS, fanAt, heartShell } from './heart-shell';
 import { undercroft } from './heart-undercroft';
 import { mainInGarden } from './main-pipe';
@@ -47,6 +50,7 @@ export function buildHeart(b: LevelBuilder) {
     heartFittings(b);
     plantHeart(b);
     light(b);
+    wetFloor(b);
     sounds(b);
   });
 }
@@ -82,15 +86,31 @@ function pond(b: LevelBuilder) {
   b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
 }
 
+/** The lamps, drawn out long over the damp decking at the water's edge. */
+function wetFloor(b: LevelBuilder) {
+  const flat = (plan: [number, number][], y: number) => new THREE.ShapeGeometry(new THREE.Shape(plan.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0);
+  const plan = mergeGeometries([flat(DOCK_DECK, GROUND + 0.066), flat(SHORE_DECK, GROUND + 0.022), ...GROUND_WALKS.map((w) => flat(w, GROUND + 0.022))])!;
+  const lamps = [
+    { pos: { x: DOCK_LAMP[0], y: DOCK_LAMP[1], z: DOCK_LAMP[2] }, color: 0xffb870, strength: 3, width: 0.6 },
+    ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 3.4, width: 2 })),
+  ];
+  const streaks = wetStreaks(plan, { lamps, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r }, floor: GROUND });
+  let shown = -1;
+  b.live(streaks.mesh, [DOCK_LAMP[0], GROUND + 1, DOCK_LAMP[2]], (dt) => {
+    if (day.value !== shown) { shown = day.value; for (let i = 1; i < lamps.length; i++) streaks.set(i, shown); }
+    streaks.update(dt * 0.2);
+  });
+}
+
 function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
   for (const [x, up, z, power, reach, color] of [
-    [88.5, 12, -65, 1000, 26, SUN], [109, 12.2, -66, 1080, 26, SUN], [82.6, 11.2, -56.6, 960, 22, ROSE], [89, 9.5, -42, 840, 22, SUN], [107, 10.8, -42.5, 780, 22, SUN], [119.5, 9.6, -40.5, 900, 23, SUN], [125, 9.6, -57, 860, 23, SUN],
+    [88.5, 10.6, -65, 1000, 26, SUN], [109, 10.8, -66, 1080, 26, SUN], [82.6, 9.6, -56.6, 960, 22, ROSE], [89, 8.4, -42, 1000, 23, SUN], [107, 9.2, -42.5, 960, 23, SUN], [119.5, 8.6, -40.5, 960, 23, SUN], [125, 8.6, -57, 900, 23, SUN],
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.6, -73.2], 0xffb868, 26, 13);
   const [lx, ly, lz] = DOCK_LAMP;
-  b.lamp([lx, ly - 0.2, lz], 0xffd0a0, 6.5, 10);
+  b.lamp([lx, ly - 0.2, lz], 0xffc083, 5, 9);
   const beam = (pos: V3, to: V3, intensity: number, angle: number, strength: number) => {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });

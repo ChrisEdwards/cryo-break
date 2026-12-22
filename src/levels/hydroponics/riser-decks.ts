@@ -8,10 +8,11 @@ import { collidersOnly } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { handwheel } from './kit/pipes';
 import { box, plate as cutPlate, rod, turn, type V2 } from './kit/shape';
+import { deckPanel } from './heart-kit';
 import { MAIN } from './heart-layout';
 import { around, DECK_ARCS, DECK_EDGE, DECKS, FACET, LADDERS, RUNGS_AT, SIDE_HATCH, SKIN } from './riser-layout';
 import { AXIS } from './main-pipe';
-import { facing, grating, lineOf, Part, pol, pool, rect, ringBar, roundRail } from './round-kit';
+import { facing, lineOf, Part, pol, pool, rect, ringBar, roundRail } from './round-kit';
 
 const HALF = FACET * 2;
 const EDGE = DECK_EDGE - 0.1;
@@ -65,8 +66,16 @@ function deck(b: LevelBuilder, i: number) {
   p.add('aluminiumDark', ringBar([[2.004, y - 0.11], [2.1, y - 0.012], [2.004, y - 0.012]], to, from, { bevel: 0.002, step: 2.5 }), { slide: true });
   p.add('aluminiumDark', ringBar(rect(split - 0.03, split + 0.03, y - 0.15, y - 0.036), to, from, { bevel: 0.006 }), { slide: true });
   p.add('aluminium', ringBar([[rim, y - 0.165], [DECK_EDGE, y - 0.165], [DECK_EDGE, y + 0.002], [rim, y + 0.002], [rim, y - 0.02], [DECK_EDGE - 0.02, y - 0.02], [DECK_EDGE - 0.02, y - 0.145], [rim, y - 0.145]], to, from, { bevel: 0.005, step: 2.5 }), { slide: true });
-  grating(p, sole, split, to + 0.4, from - 0.4, y, { pitch: 0.052, cross: 0.055, frame: 'aluminium', paint: 'aluminiumDark', panel: 16 });
-  grating(p, split, rim, to + 0.4, from - 0.4, y, { pitch: 0.052, cross: 0.055, frame: 'aluminium', paint: 'aluminiumDark', panel: 16 });
+  // Perforated plate in framed sectors, and its underside: the garden climbs away beneath you, not through your boots.
+  const cells = Math.round((from - to) / 17), polar = (r: number, d: number): [number, number] => { const [x, , z] = pol(r, d, 0); return [x, z]; };
+  for (let k = 0; k < cells; k++) {
+    const a = to + 0.4 + (from - to - 0.8) * k / cells, c = to + 0.4 + (from - to - 0.8) * (k + 1) / cells;
+    for (const [r0, r1] of [[sole, split], [split, rim]] as const) {
+      const arc = [0, 0.5, 1].map((t) => a + (c - a) * t), plan = [...arc.map((d) => polar(r0, d)), ...[...arc].reverse().map((d) => polar(r1, d))];
+      deckPanel(p, plan, y, { seed: k * 3 + r0 + i });
+      p.add('perf', cutPlate([...plan].reverse(), 0.004, { c: 0.001 }).rotateX(Math.PI / 2).translate(0, y - 0.034, 0), { slide: true, shade: 0.8 });
+    }
+  }
   // Radial joists, each carried by a brace back to a pad on the pipe.
   const braces = Array.from({ length: 12 }, (_, k) => from - 14 - 30 * k).filter((d) => d > to + 2);
   for (const deg of [from - 0.8, ...braces, to + 0.8]) {
