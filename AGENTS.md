@@ -50,6 +50,7 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 - Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
 - Adding an enemy, or replacing a stand-in: skill `new-enemy`. For robot rigging, movement, attack animation and motion review, use the `robot-animation` skill.
 - See or test the running game: `npm run playtest` (skill `playtest`).
+- Ice, frost, water or anything wet: skill `ice-and-water`.
 - Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.
 
 ### Done Means

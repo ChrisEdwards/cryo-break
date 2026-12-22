@@ -15,6 +15,8 @@ for (const code of codes) {
   p.camera([x, y + 1.62, z], at); // its own lens: no hands, and no guided moment can turn it
   g.spark.visible = false;
   p.render();
+  await new Promise((done) => setTimeout(done, 500)); // photographs load the first time something wearing them is drawn
+  p.render();
   const frame = c.render();
   frames[code] = { calls: frame.calls - frame.shadowCalls, triangles: frame.triangles - frame.shadowTriangles };
   await shot(code);

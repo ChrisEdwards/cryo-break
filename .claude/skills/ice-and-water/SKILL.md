@@ -1,0 +1,43 @@
+---
+name: ice-and-water
+description: Place, tune or extend ice, frost, icicles, ponds, puddles and wet steel. Use when a room needs a frozen lake, iced coils or pipes, hoarfrost on an edge, dripping or running water, wet floors with reflections, or when a glassy surface renders black, smears, shimmers or costs too much.
+---
+
+# Ice and water
+
+What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked examples: `pump-ice.ts`, `coil-vault.ts` (racks), `heart.ts` (`pondWater`), `riser.ts` and `riser-script.ts` (wet tank), all in `src/levels/hydroponics/`.
+
+## Pick by what the eye should read
+
+| It should look | Use |
+|---|---|
+| thick, clear, cracked, seen into | `iceSheet` + `lakeIce`. Give it frost lines along every edge and object, or it reads as plastic |
+| white and heavy, hiding what is under it | `coilIce` for racks, `hoarfrost(mat, { grown: true })` for your own lumpy shape. Geometry makes the silhouette; a material alone looks painted |
+| dusted, cold | `hoarfrost(mat, { cover, up, pool })`, then `frostLip` along the edges seen against something dark |
+| dripping cold | `icicleRow` / `icicleLoop` in clumps: use `skip`, never an even comb |
+| standing water, or a level that moves | `StillWater`. One mesh runs from lake to puddles as `level` drops below the bed |
+| damp walls and floors | `wetten(mat)` over any lit material, `wetSteel` for ready-made ones; `round` on any curved wall |
+
+## What makes it convincing
+
+1. **Refract the real room.** `scene-snapshot.ts` copies the frame once, just before the first refracting mesh draws. No second scene render. Every such mesh goes through `refracts()`.
+2. **Depth from parallax.** Look the cracks up several times along the refracted ray at growing depth. A few long fissures plus a fine web beat one busy texture.
+3. **From below, light comes through.** Set `below` for the glow and list what is frozen in as `shadows`. Ragged dark shapes sell the thickness more than detail does.
+4. **Frost creeps unevenly.** Multiply edge frost by slow noise (`creep`). An even white border looks like an outline.
+5. **Film on a wall is combed downwards.** Stretched noise in the normal turns a lamp into a soft brush of light. A disc or a hot white streak means the film is too flat.
+6. **Water light on a wall is out of focus.** A crisp caustic net belongs on a pond bed. On walls it reads as worms: use `waterLight` with a high mip, and `soft` for a dark tank.
+7. **Photographs beat painted noise** for frost, cracks and lining. Bake them with `scripts/ice-photos.ts` and `scripts/wet-photos.ts` (AVIF).
+
+## Pitfalls that cost time
+
+- **A black frame** is one NaN or overflowing pixel spread by bloom. Causes so far: zero normals from `ExtrudeGeometry` bevel slivers (`whole()` in `crop-raft.ts` drops them), and highlights past half-float range (`capGloss`). Put both guards in any glossy shader.
+- **Smears at the screen edge:** refraction reads outside the picture. Nudge with `snapNudge`.
+- **Coloured patches in reflections:** a lost ray must fall back to the blurred picture, not the environment map. At `low` there is no copy: dim `indirectSpecular` or the water turns sky-coloured.
+- **Facets on round walls:** patterns and normals follow each flat face. Pass `round`.
+- **Glow that isn't there in shots:** photos load late. In a script, `p.render()`, wait 700 ms, render again, then shoot.
+- **Tests build levels without a DOM.** Make or load textures inside `onBeforeCompile`, never at module or build time.
+- **A big instanced fringe is costly:** short icicles use a 4-sided shape. Going from one shape to two took the Coil Vault from 1.17 M to 0.52 M triangles.
+
+## Cost
+
+Measure by hiding the meshes in a held frame, several times, and keep the fastest: other work on the machine doubled some readings. Numbers are in `docs/building-blocks.md`; correct them when you change a shader. What fills the screen decides it, so check the closest pose and 3840×2160. Skip the reflected-ray march where there is little to mirror. `--quality low` must still look right.

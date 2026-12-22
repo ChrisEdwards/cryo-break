@@ -117,6 +117,35 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 
 - Frost on any standard material: `frostify(mat, amount, melt?)` (`src/render/materials/frost.ts`). With `melt` (a centre and a radius), the frost thaws back from a point with a ragged edge: Cold Storage's rail melts outward from the fireball (`coldstorage-ice.ts`).
 
+**Finished surfaces** (skill `ice-and-water` says which to pick and why). Objects go in with `b.live(object, at, update?)`; colliders are yours to add.
+
+| What | Call | Notes |
+|---|---|---|
+| Lake ice | `iceSheet({ outline, holes, y, thickness, depthAt, frost, stressAt, underAt })` gives `top` and `under`; material `lakeIce({ below, shadows })` | `depthAt` is how thick it looks. `below` and `shadows` are the glow and dark shapes from underneath |
+| Ice that breaks | `crackBox(...)` for slabs and rim, `new IceBreak({ slabs, rim, settle, clear, onLand })`, and `own` on the `fracts` entry | you choose where slabs rest, so lanes stay open |
+| Iced racks | `coilIce({ plan, bottom, top, seed, weight, clear })` | about 85,000 triangles a rack |
+| Frost on a material | `hoarfrost(mat, { cover, up, pool, grown, through })` | `pool` for cold air lying low |
+| Frost on an edge | `frostLip(path, { width, height, out, gaps })` with `frostLipMaterial()` | merge several into one mesh |
+| Icicles | `icicles([...icicleRow(from, to, random, { big, skip })])` | two draw calls however many |
+| Pond, puddles, draining tank | `new StillWater({ plan: waterPlan(...), bed, level, puddles, drips, drain })`, then `level`, `stir`, `splash` | update it every frame with the player's feet |
+| Light off water onto a wall | `waterLight(geometry, { y, reach, strength, soft, round })` | an additive skin |
+| Wet surfaces | `wetten(mat, { wet, runs, drops, soak, tide, round })`, `wetSteel('lining' \| 'steel', { tint, scum })` | `scum` lists heights of chalk tide lines. Call `flowWet(dt)` once a frame |
+| A dripping edge | `dripLine(b, from, to, floor)` | returns the `drips` for `StillWater` |
+
+The refracting ones (lake ice and still water) share one copy of the frame, colour and depth, taken during the normal draw (`src/render/scene-snapshot.ts`): no second scene render. Low quality takes no copy.
+
+Milliseconds each adds to a held frame, GPU included, on the development Mac (copy of the frame included). The same frame was timed with the ice or water shown and hidden:
+
+| View | 1080p high / low | 4K high / medium / low | Draws | Triangles |
+|---|---|---|---|---|
+| Lake ice from above (`ph1`, `ph2`) | 1.5 / 0.4 | 2.3 to 3.8 / 2.2 / 1.1 | 3 | 21,000 |
+| Lake ice from below, filling the view (`ph3`) | 2.2 / 0.9 | 6.9 / 3.6 / 2.6 | 3 | 21,000 |
+| Three coil racks (`cv1`) | 2.2 / 1.2 | 4.3 / 1.8 / 1.8 | 18 | 507,000 |
+| Garden pond (`gh1`) | 0.4 / 0 | 0.8 / 0.6 / 0.2 | 3 | 1,300 |
+| Tank water and wall light (`wt1`) | 1.0 / 0.2 | 2.8 / 1.8 / 0.8 | 3 | 5,300 |
+
+`wetten`, `hoarfrost` on a room's own materials and the crop rafts aren't in these numbers: they add no pass, and `wetten` adds no draw.
+
 **What it does:** still water with caustics; frozen tanks of cloudy ice with trapped bubbles; drips, trickles and mist; condensation fogging the cold side of glass.
 
 In the lab, the irrigation tank is beside the east passage. Look down into it to see caustics on the liner and rings where the drops land. Cross the passage for the frozen return tank and look back through the fogged inspection glass.

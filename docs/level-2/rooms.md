@@ -392,7 +392,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 **Space** (50 × 65 m, 18 m high, floors at −3, 0 and +5)
 - A frozen basin of grow rafts fills the middle, with the valve on a pump island in the centre and a wide rim all the way round.
 - Tall pumps line the east wall.
-- A maintenance shelf runs under the ice, with a ramp back up.
+- A maintenance shelf runs under the ice, with a ramp back up. Its whole ceiling is glowing ice, with the rafts as dark shapes.
 - **A secret** near the north-west rim.
 
 **The fight (intensity 4)**
