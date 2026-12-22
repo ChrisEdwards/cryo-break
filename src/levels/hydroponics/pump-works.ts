@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import type { FoliagePlanting } from '../../render/foliage';
-import { AMBER, bulkhead, growStrip, JADE, lantern, ROSE } from './kit/fixtures';
+import { AMBER, bulkhead, growStrip, JADE, lantern, mount, ROSE } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, rime, skirt } from './kit/ice';
 import { boltRing, cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from './kit/machines';
@@ -92,6 +92,7 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
   // The landing's own steel: joists under open grating, a fascia hung with ice.
   const q = new Part(), yd = TENDING_DECK;
   for (let x = 163.6; x < 185; x += 2.1) q.add('steel', box(0.12, 0.3, 6.3, 0.008).translate(x, yd - 0.28, -96.8), { slide: true, frost: 0.25 });
+  q.mergeAt(bulkhead({ color: AMBER, strength: 3, frost: 0.2 }, 0.16), mount([172.4, yd - 0.55, -96.8], [0, -1, 0], [1, 0, 0]));
   for (const z of [-94, -96.8, -99.6]) q.add('steel', box(z < -99 ? 18.4 : z < -96 ? 20.5 : 23, 0.12, 0.16, 0.008).translate(z < -99 ? 171.8 : z < -96 ? 172.8 : 174, yd - 0.49, z), { slide: true, frost: 0.25 });
   q.place(b, [0, 0, 0]);
   edge(b, [186.2, yd, -93.5], [162.5, yd, -93.5], { fascia: 0.52, icicles: 0.55, frost: 0.4 });
@@ -361,8 +362,8 @@ export function pumpLight(b: LevelBuilder) {
   flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 760, 0.6, 0);
   for (const [at, color, energy, reach] of [
     [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
-    [[154, Y + 9, -66], WALL_JADE, 150, 21], [[163.5, Y + 6.4, -46], WALL_JADE, 120, 20], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[180.5, Y + 9, -92], ROSE, 60, 14], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
-    [[157, Y + 9, -86], WALL_JADE, 120, 19],
+    [[156.4, Y + 6.2, -66], WALL_JADE, 110, 20], [[163.5, Y + 6.4, -46], WALL_JADE, 120, 20], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[187.4, Y + 8, -88.6], ROSE, 30, 10], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
+    [[157, Y + 9, -86], WALL_JADE, 120, 19], [[172.4, Y + 2.5, -96.4], AMBER, 26, 10],
     [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[165.4, SHELF_FLOOR + 2.1, -57.6], 0x9fe8c6, 52, 13], [[160, SHELF_FLOOR + 1.6, -43.6], ROSE, 9, 6], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
   ] as [V3, number, number, number][]) b.lamp(at, color, energy, reach);
 }

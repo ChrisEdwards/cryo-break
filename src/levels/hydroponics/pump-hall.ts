@@ -7,6 +7,7 @@ import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
 import { DECK, portHousing, PUMP_DECK, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpLight, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
 import { gallerySeal, gallerySill, pumpShelf } from './pump-shelf';
 import { headerBanks, HEADER_ROOF, headerStair } from './header-stair';
+import { casting, shadowShell } from './kit/casting';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, rectangle, registerBlockout, slabGeometry,
@@ -52,7 +53,7 @@ function buildHeader(b: LevelBuilder) {
       [156.45, TENDING_DECK + 2.22, HEADER_Z - w + 0.35]);
   });
   headerBanks(b);
-  headerStair(b);
+  casting(b, true, () => headerStair(b));
   b.data.screens.push({
     kind: 'hullDT', pos: [155.70, TENDING_DECK + 1.53, HEADER_Z - w + 0.36],
     w: 1.31, h: 1.16, yaw: 0, deck: 'DECK 3', brightness: 1.3,
@@ -72,7 +73,7 @@ function buildShelf(b: LevelBuilder) {
   collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(SHELF, SHELF_FLOOR, 0.4)));
   const opening = { edge: 8, along: 2.65, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 };
   collidersOnly(b, () => blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [opening]));
-  pumpShelf(b, opening);
+  casting(b, false, () => pumpShelf(b, opening));
   const landing = rectangle(142.5, -48.4, 146.04, -43.6);
   collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(landing, SHELF_FLOOR - 0.008, 0.32));
@@ -159,21 +160,23 @@ export function buildPumpHall(b: LevelBuilder) {
   });
   // By hand: the passage's zone box reaches over the hall's north wall.
   b.claim(PUMP_HALL, () => {
-    pumpHallShell(b, door);
+    casting(b, false, () => { pumpHallShell(b, door); pumpStrips(b); });
+    shadowShell(b, { outline: PUMP_PLAN, floor: PUMP_FLOOR - 0.3, roof: ROOF, openings: [door], back: 0.3 });
     b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
     b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
-    pumpFloors(b, SHELF);
-    pumpStairs(b);
-    pumpMains(b);
-    surgeVessel(b, SURGE.x, SURGE.z, 13);
-    primingSet(b, PRIMING.x, PRIMING.z);
-    pumpCrane(b);
-    pumpLanterns(b);
-    pumpStrips(b);
-    for (const m of PUMPS) {
-      collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
-      bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
-    }
+    casting(b, true, () => {
+      pumpFloors(b, SHELF);
+      pumpStairs(b);
+      pumpMains(b);
+      surgeVessel(b, SURGE.x, SURGE.z, 13);
+      primingSet(b, PRIMING.x, PRIMING.z);
+      pumpCrane(b);
+      pumpLanterns(b);
+      for (const m of PUMPS) {
+        collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
+        bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
+      }
+    });
   });
   buildShelf(b);
   buildPumpIce(b);
