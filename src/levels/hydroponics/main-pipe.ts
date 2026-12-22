@@ -5,7 +5,7 @@ import type { LevelBuilder } from '../../game/level';
 import type { RingWetOptions } from '../../render/materials/ring-wet';
 import { collidersOnly, pick } from './kit/paint';
 import { hexBolt } from './kit/panels';
-import { gauge, sightGlass } from './kit/pipes';
+import { flange, gauge, pipe, sightGlass } from './kit/pipes';
 import { box, plate as cutPlate, rod, turn, type V2, type V3 } from './kit/shape';
 import { tube as facetTube } from '../shared/blockout-round';
 import { blockMesh } from '../shared/blockout';
@@ -25,7 +25,7 @@ const hatchGap = (pad = 0): Gap => ({ from: SIDE_HATCH.angle - HALF - pad, to: S
 export const CONDUITS = 311;
 
 /** Two flanges face to face with a gasket between, and a stud through both at every hole. */
-export function joint(p: Part, r: number, y: number, o: { count?: number; out?: number; thick?: number; paint?: 'teal' | 'stainless' | 'castTeal' | 'galv'; gaps?: Gap[]; size?: number } = {}) {
+export function joint(p: Part, r: number, y: number, o: { count?: number; out?: number; thick?: number; paint?: 'tealMain' | 'stainless' | 'castTeal' | 'galv'; gaps?: Gap[]; size?: number } = {}) {
   const out = r + (o.out ?? 0.17), t = o.thick ?? 0.075, paint = o.paint ?? 'aluminium', size = o.size ?? 0.021, spans = clear(y, o.gaps);
   for (const [a, c] of spans) {
     for (const k of [-1, 1]) {
@@ -86,7 +86,7 @@ function survey(p: Part, r: number, deg: number, y: number, seed: number) {
 /** A plate welded over a place that had worn thin. */
 function doubler(p: Part, r: number, deg: number, y: number, w: number, h: number) {
   const half = w / 2 / r * 180 / Math.PI, t = 0.012;
-  p.add('teal', ringBar(rect(r - 0.01, r + t, y - h / 2, y + h / 2), deg - half, deg + half, { bevel: 0.004, step: 2.5 }), { slide: true, shade: 1.14 });
+  p.add('tealMain', ringBar(rect(r - 0.01, r + t, y - h / 2, y + h / 2), deg - half, deg + half, { bevel: 0.004, step: 2.5 }), { slide: true, shade: 1.14 });
   const n = Math.ceil(w / 0.012), up = (d: number): V3 => { const [x, , z] = pol(1, d, 0); return [x, 0, z]; };
   for (const s of [-1, 1]) {
     bead(p, Array.from({ length: n + 1 }, (_, i) => pol(r + 0.004, deg + half * (2 * i / n - 1), y + s * (h / 2 + 0.004))), (i) => up(deg + half * (2 * i / n - 1)), { near: true, dense: true, w: 0.012 });
@@ -96,7 +96,7 @@ function doubler(p: Part, r: number, deg: number, y: number, w: number, h: numbe
 /** An air bleed: a boss, a cock and its bent copper tail. */
 function bleed(): Part {
   const p = new Part();
-  p.add('teal', turn([[0.05, 0], [0.05, 0.03], [0.036, 0.04], [0, 0.04]], 16).rotateX(Math.PI / 2), {});
+  p.add('tealMain', turn([[0.05, 0], [0.05, 0.03], [0.036, 0.04], [0, 0.04]], 16).rotateX(Math.PI / 2), {});
   p.add('stainless', rod(0.012, 0.1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.03), {});
   p.add('castGrey', box(0.036, 0.04, 0.045, 0.008).translate(0, 0, 0.105), {});
   p.add('red', box(0.012, 0.085, 0.012, 0.003).translate(0, 0.052, 0.105), {});
@@ -113,11 +113,27 @@ export function mainInGarden(b: LevelBuilder) {
   soaked(b, 'main-sweating', SWEATING, () => {
     const p = new Part(), close = LADDERS.map((l) => l.angle);
     const courses = [foot, ...JOINTS.flatMap((y, i) => i ? [(JOINTS[i - 1]! + y) / 2, y] : [y]), top];
-    shell(p, R, { side: 'out', courses, plates: 3, start: 37, paint: 'teal', gaps: [hatchGap()], close, step: 2.5, seed: 4 });
+    shell(p, R, { side: 'out', courses, plates: 3, start: 37, paint: 'tealMain', gaps: [hatchGap()], close, step: 2.5, seed: 4 });
     for (const y of JOINTS) joint(p, R, y, { count: 40 });
     fittings(p);
+    // Where it leaves through the garden's ceiling.
+    p.add('galv', ringBar([[R, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.24], [R + 0.16, HEART_TOP - 0.2], [R + 0.06, HEART_TOP + 0.1], [R, HEART_TOP + 0.1]], 0, 360, { bevel: 0.008 }), { slide: true });
+    boltCircle(p, R + 0.4, HEART_TOP - 0.3, 40, 0.02, false);
     p.place(b, AXIS);
+    supply(b);
   });
+}
+
+/** The pipe that climbs the drum outside the garden's door runs on over the way in, and joins the main here. */
+function supply(b: LevelBuilder) {
+  const inlet: V3 = [108.48, 34.08, -82.1], joins: V3 = [MAIN.x + 0.55, 34.08, MAIN.z - 1.6], p = new Part();
+  const line = pipe(p, [inlet, joins], 0.75, { paint: 'tealMain', joint: 'galv', flange: 6.4, seg: 36, caps: false, seed: 5, label: { text: 'SUPPLY 3', every: 7, color: 0xcfd6c8 } });
+  flange(p, line.station(0.42), 0.75, { paint: 'galv' }); flange(p, line.station(line.length - 1.02), 0.75, { paint: 'galv' });
+  // Where it is let in: a saddle plate rolled to the main and welded all round.
+  const deg = Math.atan2(joins[2] - inlet[2], joins[0] - inlet[0]) * 180 / Math.PI + 180;
+  const q = new Part(); q.mergeAt(new Part().add('tealMain', turn([[0.74, 0.16], [0.79, 0.05], [0.96, -0.02], [1.02, -0.07], [1.02, -0.2]], 40).rotateX(Math.PI / 2), { shade: 1.05, slide: true }), facing(R + 0.1, deg - 1.5, 34.08));
+  q.place(b, AXIS);
+  p.place(b, [0, 0, 0]);
 }
 
 function fittings(p: Part) {
@@ -170,7 +186,7 @@ function sightGlassOn(p: Part, deg: number, y: number, h: number) {
 
 /** The same pipe where it passes through the tank: a foot bolted to the tank's floor, plain plate, and the roof collar. */
 export function mainInTank(p: Part, low: [number, number], high: [number, number], gaps: Gap[]) {
-  shell(p, R, { side: 'out', courses: [low[0], low[0] + (low[1] - low[0]) * 0.52, low[1]], plates: 3, start: 118, paint: 'teal', gaps, step: 2.5, seed: 8, close: [180] });
-  shell(p, R, { side: 'out', courses: [high[0], high[0] + 1.9, high[0] + 3.7, high[1]], plates: 3, start: 64, paint: 'teal', gaps, step: 2.5, seed: 9, close: [205] });
+  shell(p, R, { side: 'out', courses: [low[0], low[0] + (low[1] - low[0]) * 0.52, low[1]], plates: 3, start: 118, paint: 'tealMain', gaps, step: 2.5, seed: 8, close: [180] });
+  shell(p, R, { side: 'out', courses: [high[0], high[0] + 1.9, high[0] + 3.7, high[1]], plates: 3, start: 64, paint: 'tealMain', gaps, step: 2.5, seed: 9, close: [205] });
 }
 export { FACE };

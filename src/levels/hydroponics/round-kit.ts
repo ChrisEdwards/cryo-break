@@ -174,7 +174,7 @@ function joinAll(list: G[]): G {
 export const rect = (r0: number, r1: number, y0: number, y1: number): V2[] => [[r0, y0], [r1, y0], [r1, y1], [r0, y1]];
 
 /** A thin straight bar: top and two sides, for gratings by the thousand. */
-function slat(f: Faces, a: V3, c: V3, w: number, h: number, shade: number, under = true) {
+export function slat(f: Faces, a: V3, c: V3, w: number, h: number, shade: number, under = true) {
   const d = new THREE.Vector3(c[0] - a[0], 0, c[2] - a[2]).normalize(), s: V3 = [-d.z * w / 2, 0, d.x * w / 2], L = Math.hypot(c[0] - a[0], c[2] - a[2]);
   const q = (p: V3, k: number, y: number): V3 => [p[0] + s[0] * k, p[1] + y, p[2] + s[2] * k], uv: [V2, V2, V2, V2] = [[0, 0], [L, 0], [L, h], [0, h]];
   f.flat(q(a, 1, 0), q(c, 1, 0), q(c, -1, 0), q(a, -1, 0), [[0, 0], [L, 0], [L, w], [0, w]], shade, 0.75);

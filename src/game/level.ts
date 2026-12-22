@@ -5,7 +5,6 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { MatName } from '../render/materials';
 import { resolveCoplanar, type Piece } from './coplanar';
 import { weld } from '../render/weld';
-import { GARDEN_RING, RING } from '../render/materials/ring';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';

@@ -90,6 +90,11 @@ export const RING_PAINTS = p({
   lining: { layer: 'lining', tint: 0x5a7872, metal: 0.15, wear: 'chalk' },
   // the header tank's wall: the same coating in longer lengths, bleached by hard water
   tankLining: { layer: 'lining', tint: 0x7f9389, metal: 0.12, tile: 3.4, wear: 'chalk' },
+  // the irrigation main: deep blue-green outside, wet lining inside
+  tealMain: { layer: 'enamel', tint: 0x1b4c52, metal: 0.12, rough: -0.03 },
+  boreLining: { layer: 'lining', tint: 0x4a6467, metal: 0.16, tile: 2.6, wear: 'chalk' },
+  // the slosh baffles: sheet with real holes, cut by the wet ring material (ring-wet.ts)
+  holed: { layer: 'brushed', tint: 0x9aa0a0, metal: 0.66, wear: 'polish' },
   pvcBlue: { layer: 'plastic', tint: 0x2f5a7c, metal: 0, wear: 'chalk' },
   // ice you can stand next to; clear ice and icicles are ice.ts
   frost: { layer: 'frost', tint: 0xdfe8ec, metal: 0, wear: 'chalk' },

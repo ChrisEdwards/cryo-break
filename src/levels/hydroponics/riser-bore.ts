@@ -108,7 +108,7 @@ export function lowerBore(b: LevelBuilder) {
   soaked(b, 'main-lining', LINING, () => {
     const p = new Part(), gaps: Gap[] = [{ from: angle - HALF, to: angle + HALF, y0: FLOOR - 0.1, y1: FLOOR + height }, { from: 180 - HALF, to: 180 + HALF, y0: TANK_FLOOR - 0.3, y1: TANK_FLOOR + TANK_DOOR.height }];
     const rings = [FLOOR + 3.2, FLOOR + 6.4];
-    shell(p, R, { side: 'in', courses: [FLOOR - 0.06, FLOOR + 1.6, rings[0]!, FLOOR + 4.8, rings[1]!, TANK_FLOOR + 0.6, roof], plates: 3, start: 48, paint: 'lining', weld: 'tank', gaps, close: [180], step: 2.5, seed: 21, coat: {} });
+    shell(p, R, { side: 'in', courses: [FLOOR - 0.06, FLOOR + 1.6, rings[0]!, FLOOR + 4.8, rings[1]!, TANK_FLOOR + 0.6, roof], plates: 3, start: 48, paint: 'boreLining', weld: 'tank', gaps, close: [180], step: 2.5, seed: 21, coat: {} });
     for (const y of rings) { innerRing(p, y, { lamps: y === rings[0] ? [38, 128] : [62], glow: { color: PALE, strength: 2.2 } }); stains(p, y, y); }
     boreFloor(p, FLOOR);
     ties(p, 180, FLOOR, TANK_FLOOR);
@@ -147,7 +147,7 @@ export function upperBore(b: LevelBuilder) {
   const rings = [3.4, 6.4, 9.4, 12.2].map((h) => floor + h), mouth = LAST_TOP - 0.35;
   soaked(b, 'main-lining', LINING, () => {
     const p = new Part(), gaps: Gap[] = [{ from: angle - HALF, to: angle + HALF, y0: floor - 0.1, y1: floor + height }];
-    shell(p, R, { side: 'in', courses: [floor - 0.06, floor + 1.7, rings[0]!, floor + 4.9, rings[1]!, floor + 7.9, rings[2]!, floor + 10.8, rings[3]!, mouth], plates: 3, start: 71, paint: 'lining', weld: 'tank', gaps, close: [ladderAt], step: 2.5, seed: 33 });
+    shell(p, R, { side: 'in', courses: [floor - 0.06, floor + 1.7, rings[0]!, floor + 4.9, rings[1]!, floor + 7.9, rings[2]!, floor + 10.8, rings[3]!, mouth], plates: 3, start: 71, paint: 'boreLining', weld: 'tank', gaps, close: [ladderAt], step: 2.5, seed: 33 });
     rings.forEach((h, i) => { innerRing(p, h, { lamps: i === 0 ? [ladderAt + 62, ladderAt - 62] : i < 3 ? [ladderAt + 50, ladderAt - 50, ladderAt + 130, ladderAt - 130] : [], glow: { strength: 1.9 - i * 0.2 } }); stains(p, h, h, 11); });
     boreFloor(p, floor);
     ties(p, ladderAt, floor, LAST_RUNGS_TOP);

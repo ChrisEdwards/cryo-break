@@ -15,7 +15,8 @@ import {
 import { plantHeart } from './garden';
 import { heartGround } from './heart-ground';
 import { FANS, fanAt, heartShell } from './heart-shell';
-import { FACETS, RISER, SIDE_HATCH } from './riser-layout';
+import { mainInGarden } from './main-pipe';
+import { RISER } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
 export const SUN = 0xffd594, ROSE = 0xff9c86;
@@ -39,7 +40,7 @@ export function buildHeart(b: LevelBuilder) {
     heartShell(b);
     heartGround(b);
     pond(b);
-    main(b);
+    mainInGarden(b);
     dock(b);
     undercroft(b);
     planters(b);
@@ -93,23 +94,6 @@ function pond(b: LevelBuilder) {
   // Light off the water plays on the main and on the underside of the deck beside it.
   const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, color: SUN, round: { x: MAIN.x, z: MAIN.z, r: MAIN.r } });
   b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
-}
-
-function main(b: LevelBuilder) {
-  const { x, z, r } = MAIN, foot = GROUND - POND.depth;
-  const { angle, floor, height } = SIDE_HATCH;
-  blockMesh(b, 'main', tube(MAIN, r, foot, HEART_TOP + 0.4, FACETS, 'out', [{ angle, facets: 4, y0: floor, y1: floor + height }]));
-  const collars = [0.5, 5.7, 11.4, 17.1, 22].map((y) => new THREE.CylinderGeometry(r + 0.13, r + 0.13, 0.34, 28).translate(x, GROUND + y, z));
-  collars.push(new THREE.CylinderGeometry(r + 0.5, r + 0.5, 0.5, 28).translate(x, HEART_TOP - 0.1, z));
-  // The supply pipe that climbs the drum outside the door runs on over the way in, and joins the main here.
-  const inlet: V3 = [108.48, 34.08, -82.1], joint: V3 = [x + 0.55, 34.08, z - 1.6], supply = between(inlet, joint, 0.75, 14);
-  const along = new THREE.Vector3(...joint).sub(new THREE.Vector3(...inlet));
-  for (const t of [0.015, 0.34, 0.67, 0.965]) {
-    const a = new THREE.Vector3(...inlet).addScaledVector(along, t - 0.008), c = new THREE.Vector3(...inlet).addScaledVector(along, t + 0.008);
-    collars.push(between(a.toArray(), c.toArray(), 0.95, 14));
-  }
-  blockMesh(b, 'main', supply, false);
-  blockMesh(b, 'drum', mergeGeometries(collars.map((g) => g.toNonIndexed())), false);
 }
 
 function dock(b: LevelBuilder) {

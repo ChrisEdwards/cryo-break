@@ -74,9 +74,9 @@ function deck(b: LevelBuilder, i: number) {
   }
   for (const deg of braces) {
     p.add('aluminium', lineOf([pol(2.1, deg, y - 1.12), pol(3.1, deg, y - 0.67), pol(DECK_EDGE - 0.36, deg, y - 0.17)], 0.036, 12), { slide: true });
-    const pad = new Part().add('teal', box(0.26, 0.36, 0.03, 0.008, { open: ['-z'] }).translate(0, 0, 0.012), { shade: 1.08 });
+    const pad = new Part().add('tealMain', box(0.26, 0.36, 0.03, 0.008, { open: ['-z'] }).translate(0, 0, 0.012), { shade: 1.08 });
     for (const s of [-1, 1]) {
-      pad.add('teal', cutPlate([[-0.02, -0.1], [0.07, -0.07], [0.12, 0.02], [0.12, 0.09], [-0.02, 0.12]], 0.014, { back: true, c: 0.003 }).rotateY(-Math.PI / 2).translate(s * 0.045 + 0.007, 0, 0.03), {});
+      pad.add('tealMain', cutPlate([[-0.02, -0.1], [0.07, -0.07], [0.12, 0.02], [0.12, 0.09], [-0.02, 0.12]], 0.014, { back: true, c: 0.003 }).rotateY(-Math.PI / 2).translate(s * 0.045 + 0.007, 0, 0.03), {});
       for (const h of [-0.13, 0.13]) pad.add('stainless', hexBolt(0.014).translate(s * 0.095, h, 0.027), {});
     }
     pad.add('stainless', rod(0.013, 0.13, 8).rotateZ(Math.PI / 2).translate(0.065, 0.02, 0.1), {});
@@ -100,7 +100,7 @@ function standoffs(p: Part) {
     const r = RUNGS_AT - 0.56, q = new Part(), L = r - 2;
     q.add('aluminiumDark', box(0.06, 0.07, L, 0.006).translate(0, 0, L / 2), { slide: true });
     q.add('aluminiumDark', lineOf([[0, -0.3, 0.03], [0, -0.16, L * 0.45], [0, -0.03, L * 0.92]], 0.015), {});
-    q.add('teal', box(0.17, 0.46, 0.018, 0.006, { open: ['-z'] }).translate(0, -0.13, 0.008), { shade: 1.06 });
+    q.add('tealMain', box(0.17, 0.46, 0.018, 0.006, { open: ['-z'] }).translate(0, -0.13, 0.008), { shade: 1.06 });
     for (const x of [-1, 1]) for (const h of [0.06, -0.32]) q.add('stainless', hexBolt(0.0115).translate(x * 0.06, h, 0.017), {});
     q.add('stainless', box(0.1, 0.12, 0.05, 0.006).translate(0, 0, L), {});
     p.mergeAt(q, facing(2, angle, y));
@@ -113,9 +113,9 @@ function sideHatch(p: Part) {
   coaming(p, angle, floor, height, 'amber');
   // The leaf: as curved as the hole it shuts, hinged on the north jamb and folded round out of the way.
   const lo = angle - HALF - 7 - HALF * 2 - 2, hi = lo + HALF * 2 + 2, y0 = floor + 0.02, y1 = floor + height + 0.05, mid = (lo + hi) / 2;
-  p.add('teal', ringBar(rect(2.13, 2.19, y0, y1), lo, hi, { bevel: 0.012, step: 2.5 }), { slide: true, shade: 1.05 });
-  for (const h of [y0 + 0.05, y0 + 0.72, y0 + 1.44, y1 - 0.05]) p.add('teal', ringBar(rect(2.19, 2.245, h - 0.025, h + 0.025), lo + 1, hi - 1, { bevel: 0.006, step: 2.5 }), { slide: true });
-  for (const d of [lo + 1.2, mid, hi - 1.2]) p.mergeAt(new Part().add('teal', box(0.05, y1 - y0 - 0.06, 0.055, 0.006).translate(0, 0, 0.027), { slide: true }), facing(2.19, d, (y0 + y1) / 2));
+  p.add('tealMain', ringBar(rect(2.13, 2.19, y0, y1), lo, hi, { bevel: 0.012, step: 2.5 }), { slide: true, shade: 1.05 });
+  for (const h of [y0 + 0.05, y0 + 0.72, y0 + 1.44, y1 - 0.05]) p.add('tealMain', ringBar(rect(2.19, 2.245, h - 0.025, h + 0.025), lo + 1, hi - 1, { bevel: 0.006, step: 2.5 }), { slide: true });
+  for (const d of [lo + 1.2, mid, hi - 1.2]) p.mergeAt(new Part().add('tealMain', box(0.05, y1 - y0 - 0.06, 0.055, 0.006).translate(0, 0, 0.027), { slide: true }), facing(2.19, d, (y0 + y1) / 2));
   p.add('rubber', ringBar(rect(2.108, 2.132, y0 + 0.05, y0 + 0.08), lo + 1.5, hi - 1.5, { bevel: 0.004, step: 3 }), {});
   p.mergeAt(handwheel(0.2, 'red', 0), facing(2.33, lo + HALF, floor + 1.18));
   for (const h of [0.42, 1.9]) for (const d of [lo + 3, hi - 4]) p.mergeAt(new Part().add('stainless', box(0.05, 0.2, 0.03, 0.006).rotateZ(0.5), {}).add('stainless', turn([[0, 0], [0.03, 0], [0.03, 0.05], [0, 0.05]], 10).rotateX(Math.PI / 2), {}), facing(2.25, d, floor + h));
@@ -127,16 +127,16 @@ function sideHatch(p: Part) {
   p.mergeAt(new Part().decal({ kind: 'warning', title: 'SHUT BEFORE FILLING', text: 'MAIN 3 RISER ACCESS', w: 0.42, h: 0.2 }, 0, 0, 0.012), facing(2.19, mid + 6, floor + 1.72));
 }
 /** Frame round an opening four facets wide: posts, a lintel and a worn sill, all following the curve. */
-export function coaming(p: Part, angle: number, floor: number, height: number, paint: 'amber' | 'stainless' | 'teal' | 'castDark', o: { sill?: boolean } = {}) {
-  const a = angle - HALF, c = angle + HALF, top = floor + height;
+export function coaming(p: Part, angle: number, floor: number, height: number, paint: 'amber' | 'stainless' | 'tealMain' | 'castDark', o: { sill?: boolean; out?: number } = {}) {
+  const a = angle - HALF, c = angle + HALF, top = floor + height, out = o.out ?? 2.05;
   for (const [u, v] of [[a - 3.2, a + 0.6], [c - 0.6, c + 3.2]] as const) {
-    p.add(paint, ringBar(rect(1.74, 2.05, floor - 0.02, top + 0.04), u, v, { bevel: 0.012, step: 4 }), { slide: true });
-    for (let y = floor + 0.16; y < top; y += 0.32) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(2.05, (u + v) / 2, y));
+    p.add(paint, ringBar(rect(1.74, out, floor - 0.02, top + 0.04), u, v, { bevel: 0.012, step: 4 }), { slide: true });
+    for (let y = floor + 0.16; y < top; y += 0.32) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(out, (u + v) / 2, y));
     p.add('rubber', ringBar(rect(1.9, 1.94, floor, top), u === a - 3.2 ? v : u - 0.5, u === a - 3.2 ? v + 0.5 : u, { bevel: 0.006, step: 4 }), {});
   }
-  p.add(paint, ringBar(rect(1.72, 2.06, top - 0.02, top + 0.17), a - 3.2, c + 3.2, { bevel: 0.014, step: 2.5 }), { slide: true, shade: 1.04 });
-  for (let i = 0; i < 9; i++) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(2.06, a + (c - a) * i / 8, top + 0.08));
-  if (o.sill !== false) p.add('stainless', ringBar(rect(1.74, 2.05, floor - 0.02, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
+  p.add(paint, ringBar(rect(1.72, out + 0.01, top - 0.02, top + 0.17), a - 3.2, c + 3.2, { bevel: 0.014, step: 2.5 }), { slide: true, shade: 1.04 });
+  for (let i = 0; i < 9; i++) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(out + 0.01, a + (c - a) * i / 8, top + 0.08));
+  if (o.sill !== false) p.add('stainless', ringBar(rect(1.74, out, floor - 0.02, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
 }
 
 export function climbDecks(b: LevelBuilder) {

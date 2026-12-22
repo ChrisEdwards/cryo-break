@@ -4,7 +4,11 @@
 // waterline leaves, the stain below it, and paint with orange peel in it and chips through to primer and steel.
 import type * as THREE from 'three';
 import { RING, ringMaterial } from './ring';
+import { paintIndex } from './ring-paints';
 import { wetten, type WetOptions } from './wet-steel';
+
+/** Holes in the paint `holed`: metres between centres, and their radius. */
+const HOLES = { pitch: 0.074, r: 0.0185, thick: 0.012 };
 
 export interface RingWetOptions extends WetOptions {
   /** World heights where water stood long enough to leave a line, up to four. The surface below the highest is stained. */
@@ -29,6 +33,23 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         uniform float uWetLines[4]; uniform float uWetSkin[3];`)
       .replace('#include <roughnessmap_fragment>', `{
+        // Perforated sheet: a true hole you see through up close, with the plate's thickness in it. Too far off to resolve,
+        // it becomes the shade of sheet and holes averaged.
+        if (int(vRing.r * 255.0 + 0.5) == ${paintIndex.holed}) {
+          vec2 hx = dFdx(vRingUv), hy = dFdy(vRingUv), cell = vRingUv / ${HOLES.pitch.toFixed(4)};
+          cell.x += 0.5 * mod(floor(cell.y), 2.0);
+          float holePx = max(length(hx), length(hy)), solid = smoothstep(0.012, 0.022, holePx);
+          vec2 q = (fract(cell) - 0.5) * ${HOLES.pitch.toFixed(4)};
+          // How far the back of the hole has slid from the front, along the sheet, for this line of sight.
+          vec3 wx = dFdx(vWetW), wy = dFdy(vWetW), eye = normalize(vWetW - cameraPosition), face = normalize(cross(wx, wy));
+          float det = hx.x * hy.y - hx.y * hy.x; vec3 U = (wx * hy.y - wy * hx.y) / det, V = (wy * hx.x - wx * hy.x) / det;
+          vec2 slide = vec2(dot(eye, U), dot(eye, V)) / max(abs(dot(eye, face)), 0.12) * ${HOLES.thick.toFixed(4)};
+          float front = length(q), back = length(q + slide), edge = max(holePx, 0.0006), r = ${HOLES.r.toFixed(4)};
+          if (front < r && back < r && solid < 0.5) discard;
+          float bore = 1.0 - smoothstep(r - edge, r + edge * 0.5, front), rim = smoothstep(r + 0.0035, r + 0.001, front) * (1.0 - bore);
+          diffuseColor.rgb *= mix(1.0, 0.14, bore * (1.0 - solid)) * (1.0 - 0.17 * solid) * (1.0 + 0.35 * rim * (1.0 - solid));
+          diffuseColor.rgb *= 1.0 - 0.6 * bore * solid * (1.0 - smoothstep(0.03, 0.05, holePx));
+        }
         vec3 skinN = normalize(vRingN + 1e-5); float skinWall = 1.0 - smoothstep(0.55, 0.85, abs(skinN.y)), skinPx = length(fwidth(vWetW));
         vec2 skinP = mix(vWetW.xz, wetWall(vWetW, skinN), step(0.5, skinWall));
         bool enamel = uRingPaint[int(vRing.r * 255.0 + 0.5) * 2].w < 0.5;

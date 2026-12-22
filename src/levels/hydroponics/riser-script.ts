@@ -2,6 +2,7 @@
 //   the main unlocks → the climb, in silence → out into the tank → the door shuts → a rattle → the pipes burst → the water
 //   goes down as the robots do → quiet → the plan, on the way up → the crank → the last climb → the report
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { audio } from '../../audio';
 import type { Eel } from '../../game/eel';
 import type { Game, Lamp } from '../../game/game';
@@ -9,15 +10,16 @@ import type { V3 } from '../../game/level';
 import { flowWet } from '../../render/materials/wet-steel';
 import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { T } from '../../tuning';
-import { blockoutMaterial, checkerUV, type BlockoutSurface } from '../shared/blockout';
-import { sweep, tube } from '../shared/blockout-round';
+import { tube } from '../shared/blockout-round';
 import { groundNavigation } from './ground-navigation';
 import { PipePort } from './pipe-port';
+import type { Part } from './round-kit';
+import { guardLeaf, hatchLeaf, movingMesh, shutterLeaf } from './tank-core';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';
 import {
-  around, DECKS, dishHeight, FACET, facing, HIGH_SHELF, LADDERS, LAST_CLIMB, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
-  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, LOW_SHELF, mouthEnds,
+  around, DECKS, dishHeight, facing, HIGH_SHELF, INSPECTION, LADDERS, LAST_CLIMB, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
+  TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, mouthEnds,
 } from './riser-layout';
 
 /** Dev only: in the main's side hatch, with the garden behind; just out of the main in the tank; the tank with its fight won. */
@@ -31,11 +33,10 @@ const smooth = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** A curved shutter that turns round the main to cover an opening in it. `open` is 0 shut to 1 clear of the way. */
-function shutter(g: Game, { angle, floor, height }: typeof TANK_DOOR, surface: BlockoutSurface, zoneAt: V3) {
-  const half = FACET * 2 + 2.6, root = new THREE.Group();
-  const leaf = checkerUV(sweep({ x: 0, z: 0 }, { inner: 2.03, outer: 2.1, from: angle - half, to: angle + half, y0: floor + height + 0.06, y1: floor + height + 0.06, foot: floor + 0.015 }));
-  leaf.computeVertexNormals();
-  root.add(new THREE.Mesh(leaf, g.mats[blockoutMaterial(surface)]));
+function shutter(g: Game, { angle, floor, height }: typeof TANK_DOOR, part: Part, zoneAt: V3) {
+  const root = new THREE.Group(), leaf = movingMesh(part, g.mats);
+  leaf.rotation.y = -angle * Math.PI / 180;
+  root.add(leaf);
   root.position.set(MAIN.x, 0, MAIN.z);
   g.scene.add(root);
   g.tagZone(root, vec(zoneAt));
@@ -76,7 +77,6 @@ function standingWater(g: Game) {
       water.update(dt, g.player.pos);
       wall.strength = Math.min(1, Math.max(0.12, depth * 5)) * (0.09 + 0.13 * churn);
       wall.update(dt * (0.6 + churn));
-      flowWet(dt);
     },
   };
 }
@@ -90,14 +90,14 @@ export function endingBeats(g: Game) {
   const lastFeet = new THREE.Vector3();
 
   // ---- What moves.
-  const first = LADDERS[0], guard = new THREE.Mesh(checkerUV(new THREE.BoxGeometry(0.12, 3.3, 2.3)), g.mats[blockoutMaterial('seal')]);
+  const first = LADDERS[0], guard = movingMesh(guardLeaf(), g.mats, false);
   const guardHome = vec([MAIN.x + 0.3, first.from + 1.65, MAIN.z - 3.2]);
   guard.position.copy(guardHome);
   g.scene.add(guard);
   g.tagZone(guard, guardHome);
   let guardBody: ReturnType<Game['physics']['addStaticBox']> | undefined = g.physics.addStaticBox(guardHome, new THREE.Vector3(0.06, 1.65, 1.15));
 
-  const door = shutter(g, TANK_DOOR, 'seal', TANK_CHECKPOINT), hatch = shutter(g, TOP_HATCH, 'interactive', TANK_CHECKPOINT);
+  const door = shutter(g, TANK_DOOR, shutterLeaf(), TANK_CHECKPOINT), hatch = shutter(g, TOP_HATCH, hatchLeaf(), TANK_CHECKPOINT);
   door.set(1);
   hatch.set(0);
   hatch.block(true);
@@ -105,9 +105,9 @@ export function endingBeats(g: Game) {
   const ports = MOUTHS.map((degrees) => new PipePort(g, mouthEnds(degrees), TANK_CHECKPOINT));
 
   // Inspection lamps round the wall, in the order the way up passes them. A few burn low; the rest wake after the fight.
-  const lamps = ([[158, WALL_FOOT + 3.4], [112, LOW_SHELF + 2.3], [62, LOW_SHELF + 2.3], [12, LOW_SHELF + 2.4], [-42, HIGH_SHELF + 1.2], [-92, HIGH_SHELF + 1.75]] as const).map(([degrees, y], i) => {
+  const lamps = INSPECTION.map(([degrees, y], i) => {
     const glass = new THREE.MeshStandardMaterial({ color: 0x0c1212, emissive: 0xd3ece4, emissiveIntensity: 0 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.95).rotateY(-degrees * Math.PI / 180), glass);
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.15, 0.9, 2, 0.02).rotateY(-degrees * Math.PI / 180), glass);
     body.position.set(...around(TANK_R - 0.1, degrees, y));
     g.scene.add(body);
     g.tagZone(body, vec(TANK_CHECKPOINT));
@@ -329,6 +329,7 @@ export function endingBeats(g: Game) {
 
   return {
     update(dt: number) {
+      flowWet(dt); // the main is wet inside and out, so water runs wherever it is climbed
       for (const port of ports) port.update(dt);
       const p = g.player.pos, zone = g.zone?.id, r = Math.hypot(p.x - MAIN.x, p.z - MAIN.z);
       if (zone !== here) {
