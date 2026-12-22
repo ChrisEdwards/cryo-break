@@ -137,7 +137,7 @@ export function coaming(p: Part, angle: number, floor: number, height: number, p
   }
   p.add(paint, ringBar(rect(1.72, out + 0.01, top - 0.02, top + 0.17), a - 3.2, c + 3.2, { bevel: 0.014, step: 2.5 }), { slide: true, shade: 1.04 });
   for (let i = 0; i < 9; i++) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(out + 0.01, a + (c - a) * i / 8, top + 0.08));
-  if (o.sill !== false) p.add('stainless', ringBar(rect(1.746, out - 0.006, floor - 0.02, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
+  if (o.sill !== false) p.add('stainless', ringBar(rect(1.746, out - 0.006, floor - 0.028, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
 }
 
 export function climbDecks(b: LevelBuilder) {

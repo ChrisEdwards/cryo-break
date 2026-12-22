@@ -24,7 +24,7 @@ export type Decal =
    * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner. */
   | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 2048, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
+const W = 2048, H = 3072, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;
@@ -72,8 +72,9 @@ export function decalQuad(b: LevelBuilder, d: Decal): G {
     b.derive(DECAL, 'steel', () => decalMaterial(paintAtlas(mine)));
   }
   const [w, h] = size(d), tint = 'color' in d && d.kind !== 'plate' && d.kind !== 'hazard' && d.kind !== 'flow' ? d.color : undefined;
-  const cellOf: Decal = GRIME.has(d.kind) ? { ...d, seed: ((d as { seed?: number }).seed ?? 0) % 3, w: 1, h: Math.min(4, Math.max(0.25, Math.round(h / w * 2) / 2)), strength: 1, color: 0 } as Decal
-    : d.kind === 'stencil' ? { ...d, color: 0 } : d.kind === 'hazard' ? { ...d, w: 1, h: Math.round(d.h * 20) / 20 } : d;
+  const cellOf: Decal = GRIME.has(d.kind) ? { ...d, seed: ((d as { seed?: number }).seed ?? 0) % 3, w: 1, h: 2 ** Math.min(2, Math.max(-2, Math.round(Math.log2(h / w)))), strength: 1, color: 0 } as Decal
+    : d.kind === 'stencil' ? { ...d, color: 0, size: d.size > 0.1 ? 0.2 : d.size } // big letters all get the same pixels, whatever their size
+      : d.kind === 'hazard' ? { ...d, w: 1, h: Math.round(d.h * 20) / 20 } : d;
   const [cw, ch] = size(cellOf), k = density(cellOf, cw, ch), cell = atlas.take(JSON.stringify(cellOf), cellOf, cw * k, ch * k);
   const g = new THREE.PlaneGeometry(w, h).toNonIndexed(), uv = g.getAttribute('uv') as THREE.BufferAttribute;
   const pad = 1.5, reach = d.kind === 'hazard' ? Math.min(1, d.w) : 1;

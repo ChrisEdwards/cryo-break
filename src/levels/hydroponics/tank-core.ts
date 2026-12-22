@@ -173,7 +173,7 @@ export function gangway(p: Part) {
   const n = 5; for (let i = 0; i < n; i++) for (const [x0, x1] of [[-w + 0.09, 0], [0, w - 0.09]] as const) flatGrating(g, x0, x1, landing + (end - landing) * i / n, landing + (end - landing) * (i + 1) / n, i * 2 + x0);
   // Channel stringers each side, joists between them, and a diagonal in every bay: this is the roof of the fight below.
   const channel = (x: number, z0: number, z1: number, h: number) => { const s = Math.sign(x), L = z1 - z0; g.add('steel', box(0.016, h, L, 0.004).translate(x - s * 0.008, -h / 2 + 0.002, z0 + L / 2), coat); for (const y of [-0.006, -h + 0.01]) g.add('steel', box(0.085, 0.016, L, 0.004).translate(x - s * 0.046, y, z0 + L / 2), coat); };
-  for (const s of [-1, 1]) { channel(s * w, landing, end, 0.24); channel(s * lw, 1.3, landing, 0.24); }
+  for (const s of [-1, 1]) { channel(s * w, landing, end - 0.055, 0.24); channel(s * lw, 1.3, landing, 0.24); }
   for (const z of [landing - 0.01, edge]) g.add('steel', box(landingWidth - 0.04, 0.18, 0.05, 0.005).translate(0, -0.13, z), coat);
   for (let z = landing + 0.62; z < end; z += 0.62) g.add('steel', box(width - 0.04, 0.11, 0.045, 0.004).translate(0, -0.097, z), coat);
   for (let i = 0, z = landing + 0.1; z < end - 1.3; z += 1.24, i++) { const s = i % 2 ? 1 : -1; g.add('steel', lineOf([[-s * (w - 0.06), -0.19, z], [0, -0.19, z + 0.62], [s * (w - 0.06), -0.19, z + 1.24]], 0.02, 6), {}); }

@@ -122,7 +122,7 @@ export function lowerBore(b: LevelBuilder) {
     p.add('tankDark', cutPlate([...Array.from({ length: 15 }, (_, i): V2 => { const t = (180 - 52 + i * 104 / 14) * Math.PI / 180; return [Math.cos(t) * 1.985, -Math.sin(t) * 1.985]; })], 0.05, { c: 0.006, back: true }).rotateX(-Math.PI / 2).translate(0, TANK_FLOOR, 0), { slide: true, wear: 1 });
     p.add('amber', box(0.05, 0.008, 1.5, 0.003).translate(-RISER_RUNGS - 0.07, TANK_FLOOR + 0.002, 0), {});
     // Overhead: the foot of the filter stack, light in its slots.
-    p.lens(ringBar(rect(0.05, 1.7, roof - 0.012, roof - 0.006), 0, 360, { step: 10, bevel: 0.001 }), 0xffa860, 0.55);
+    p.lens(ringBar(rect(0.05, 1.7, roof - 0.006, roof + 0.002), 0, 360, { step: 10, bevel: 0.001 }), 0xffa860, 0.55);
     grating(p, 0.35, 1.72, 0, 360, roof - 0.03, { pitch: 0.085, cross: 0.075, frame: 'stainless', paint: 'stainless', panel: 45, depth: 0.03 });
     p.add('stainless', ringBar(rect(0.0, 0.36, roof - 0.07, roof - 0.02), 0, 360, { step: 15 }), {});
     p.add('stainless', ringBar(rect(1.66, R, roof - 0.1, roof - 0.01), 0, 360, { bevel: 0.008 }), { slide: true });
