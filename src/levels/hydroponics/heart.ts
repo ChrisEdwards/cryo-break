@@ -90,12 +90,12 @@ function light(b: LevelBuilder) {
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.6, -73.2], 0xffb868, 26, 13);
   const [lx, ly, lz] = DOCK_LAMP;
-  b.lamp([lx, ly - 0.2, lz], 0xffd0a0, 9, 10);
+  b.lamp([lx, ly - 0.2, lz], 0xffd0a0, 6.5, 10);
   const beam = (pos: V3, to: V3, intensity: number, angle: number, strength: number) => {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
-  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.2, 0.06);
+  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.24, 0.03);
   beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.035);
   beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.035);
 }

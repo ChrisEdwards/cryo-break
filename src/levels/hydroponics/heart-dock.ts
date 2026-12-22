@@ -21,7 +21,7 @@ export function heartDock(b: LevelBuilder) {
   collidersOnly(b, () => colliders(b, m));
   dress(b, 'dock', () => {
     const p = new Part();
-    decked(p, inset(DOCK_DECK, 0.05), DECK + 0.004, { cell: 1.7, turn: -yaw });
+    decked(p, inset(DOCK_DECK, 0.05), DECK + 0.004, { cell: 1.7, turn: -yaw, wet: 0.7 });
     p.add('castDark', sheet(DOCK_DECK, DECK - 0.012), {});
     p.add('deckFrame', beam([...DOCK_DECK, DOCK_DECK[0]!].map(([x, z]): V3 => [x, DECK - 0.03, z]), bar(0.1, -0.03, 0.05, 0.014), [0, 1, 0]), { slide: true });
     sides(p, DOCK_DECK, GROUND - 0.3, DECK - 0.03, { foot: false, cap: null, paint: 'warmGreyDark' });
@@ -57,7 +57,7 @@ function bench(p: Part) {
     p.add('galv', box(0.065, BENCH - 0.05, 0.065, 0.008).translate(x, (BENCH - 0.05) / 2, z), { slide: true });
     p.add('castGrey', box(0.13, 0.016, 0.13, 0.005, { open: ['-y'] }).translate(x, 0.014, z), {});
     for (const s of [-1, 1]) p.add('stainless', hexBolt(0.009).rotateX(-Math.PI / 2).translate(x + s * 0.046, 0.022, z + 0.046), {});
-    p.add('galv', plate([[0, 0], [0.13, 0], [0, -0.13]], 0.006, { back: true, c: 0.002 }).scale(x < 0 ? 1 : -1, 1, 1).translate(x + (x < 0 ? 0.03 : -0.03), BENCH - 0.088, z), {});
+    p.add('galv', plate([[0, 0], [0.13, 0], [0, -0.13]], 0.006, { back: true, c: 0.002 }).rotateY(x < 0 ? 0 : Math.PI).translate(x + (x < 0 ? 0.03 : -0.03), BENCH - 0.088, z), {});
   }
   for (const z of [-D / 2 + 0.06, D / 2 - 0.06]) p.add('galv', box(w - 0.16, 0.045, 0.035, 0.006).translate(cx, 0.17, z), { slide: true });
   p.add('galvDark', box(w - 0.1, 0.014, D - 0.08, 0.004).translate(cx, 0.2, 0), { slide: true });
@@ -88,7 +88,7 @@ function cradle(p: Part) {
     s.lens(box(0.1, 0.006, 0.02, 0.002).rotateX(0.32).translate(0, 0.0975, 0.286), 0xffb040, 3.4);
     q.merge(s, 0, 0, 0, a);
     const arm = new Part(), side: V2[] = [[0.2, 0.07], [0.315, 0.07], [0.33, 0.13], [0.338, 0.23], [0.318, 0.262], [0.288, 0.262], [0.268, 0.2], [0.232, 0.13]];
-    arm.add('cream', plate(side, 0.1, { back: true, c: 0.01 }).rotateY(-Math.PI / 2).translate(0.05, 0, 0).scale(-1, 1, 1).rotateY(0), { slide: true });
+    arm.add('cream', plate(side, 0.1, { back: true, c: 0.01 }).rotateY(-Math.PI / 2).translate(-0.05, 0, 0), { slide: true });
     arm.add('charcoal', box(0.106, 0.135, 0.03, 0.012).rotateX(0.31).translate(0, 0.182, 0.248), { slide: true });
     for (const k of [-1, 1]) arm.add('railYellow', box(0.006, 0.14, 0.012, 0.002).rotateX(0.31).translate(k * 0.0555, 0.183, 0.262), {});
     arm.add('copper', box(0.05, 0.05, 0.006, 0.002).rotateX(0.31).translate(0, 0.186, 0.2315), {});
@@ -114,9 +114,9 @@ function lamp(p: Part) {
   const shade: V2[] = [[0.352, -0.012], [0.362, -0.004], [0.36, 0.006], [0.27, 0.075], [0.16, 0.135], [0.09, 0.168], [0.076, 0.185], [0.074, 0.27], [0.06, 0.3], [0, 0.302]];
   p.add('sageDark', turn(shade, 32).translate(lx, ly, lz), { slide: true });
   p.add('cream', turn([[0.07, 0.165], [0.15, 0.128], [0.265, 0.066], [0.35, -0.008]], 32).translate(lx, ly, lz), {});
-  p.lens(ball(0.062, 14, 8).translate(lx, ly + 0.055, lz), 0xffd9a0, 6);
+  p.lens(ball(0.062, 14, 8).translate(lx, ly + 0.055, lz), 0xffd9a0, 4);
   p.lens(turn([[0.24, 0.05], [0, 0.052]], 24).rotateX(Math.PI).translate(lx, ly + 0.09, lz), 0xffd092, 1.7);
-  p.wash(0xffc070, 0.22, 2.6, 1.5, 0.1, BENCH + 0.004, 0, 0, -Math.PI / 2);
+  p.wash(0xffc070, 0.12, 2.6, 1.5, 0.1, BENCH + 0.004, 0, 0, -Math.PI / 2);
   p.wash(0xffc070, 0.3, 5, 4, 0.1, 0.02, 0.9, 0, -Math.PI / 2);
 }
 
@@ -185,7 +185,7 @@ function underTheBench(p: Part) {
     for (const s of [-1, 1]) p.add('stainless', box(0.032, 0.06, 0.014, 0.004).translate(x + s * w * 0.3, yy + h * 0.68, z + d / 2 + 0.008), {});
     p.add('castDark', tube([[x - w * 0.2, yy + h, z], [x - w * 0.18, yy + h + 0.045, z], [x + w * 0.18, yy + h + 0.045, z], [x + w * 0.2, yy + h, z]], 0.009, 6), {});
   };
-  toolbox(-0.93, y + 0.25, 0.05, 0.4, 0.17, 0.24, 'olive'); toolbox(-0.36, y, 0.08, 0.38, 0.24, 0.26, 'railYellow');
+  toolbox(-0.93, y + 0.25, 0.05, 0.4, 0.17, 0.24, 'olive'); toolbox(-0.36, y, 0.08, 0.38, 0.24, 0.26, 'yellow');
   p.add('castGrey', box(0.26, 0.07, 0.15, 0.012).rotateY(0.2).translate(-0.35, y + 0.325, 0.07), { slide: true });
   p.add('stainless', turn([[0.075, 0], [0.1, 0.2], [0.104, 0.205], [0.1, 0.212], [0.093, 0.2], [0.07, 0.01], [0, 0.01]], 22).translate(0.1, y, 0.1), { slide: true });
   p.add('stainless', tube(Array.from({ length: 9 }, (_, i): V3 => { const a = Math.PI * i / 8; return [0.1 + Math.cos(a) * 0.1, y + 0.2 - Math.sin(a) * 0.05, 0.1 + Math.sin(a) * 0.095]; }), 0.0035, 5), {});
@@ -224,7 +224,7 @@ function rack(p: Part) {
   q.add('castDark', tube([[-0.02, 0.095, 0.022], [-0.02, 0.135, 0.022], [0.02, 0.135, 0.022], [0.02, 0.095, 0.022]], 0.007, 6), {});
   p.merge(q, 2.47, 1.52, f + 0.005); hook(2.47, 1.645);
   // The hose has been mended five times.
-  const R = 0.205, cx = 2.82, cy = 1.42, coil: V3[] = Array.from({ length: 82 }, (_, i): V3 => { const a = Math.PI / 2 - i / 81 * TAU * 3.25, r = R + 0.016 * Math.sin(i * 0.35) * 0.5 + (i % 28) * 0.0004; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, f + 0.035 + i / 81 * 0.075]; });
+  const R = 0.205, cx = 2.78, cy = 1.42, coil: V3[] = Array.from({ length: 82 }, (_, i): V3 => { const a = Math.PI / 2 - i / 81 * TAU * 3.25, r = R + 0.016 * Math.sin(i * 0.35) * 0.5 + (i % 28) * 0.0004; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, f + 0.035 + i / 81 * 0.075]; });
   coil.push([cx + 0.26, cy - 0.04, f + 0.1], [cx + 0.265, cy - 0.16, f + 0.075]);
   p.add('hoseGreen', tube(coil, 0.0215, 9, { swap: true }), { slide: true });
   const wrap = (i: number, len: number, r: number, paint: Paint) => p.add(paint, tube(coil.slice(i, i + len), r, 10, { swap: true }), { slide: true, shade: pick(0.9, 1.1, i) });

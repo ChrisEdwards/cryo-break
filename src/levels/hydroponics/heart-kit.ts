@@ -122,12 +122,12 @@ const shrink = (poly: V2[], by: number): V2[] => poly.map((p, i) => {
 });
 const area = (p: V2[]) => p.reduce((s, [x, y], i) => { const [a, c] = p[(i + 1) % p.length]!; return s + x * c - a * y; }, 0) / 2;
 /** One panel of walkway on [x, z] corners: a pressed frame, perforated sheet let into it, a fixing at each corner. */
-export function deckPanel(p: Part, corners: Outline, y: number, o: { seed?: number; frame?: number; sheet?: Paint } = {}) {
+export function deckPanel(p: Part, corners: Outline, y: number, o: { seed?: number; frame?: number; sheet?: Paint; wet?: number } = {}) {
   let poly: V2[] = corners.map(([x, z]) => [x, -z]);
   poly = poly.filter(([x, w], i) => { const [a, c] = poly[(i + 1) % poly.length]!; return Math.hypot(a - x, c - w) > 0.03; });
   if (poly.length < 3 || Math.abs(area(poly)) < 0.05) return;
   if (area(poly) < 0) poly.reverse();
-  const seed = o.seed ?? hash(...poly[0]!), rim = o.frame ?? 0.055, outer = shrink(poly, 0.006), inner = shrink(poly, rim), coat: Coat = { shade: pick(0.88, 1.1, seed), slide: [pick(0, 3, seed, 1), pick(0, 3, seed, 2)] };
+  const seed = o.seed ?? hash(...poly[0]!), rim = o.frame ?? 0.055, outer = shrink(poly, 0.006), inner = shrink(poly, rim), coat: Coat = { shade: pick(0.88, 1.1, seed), slide: [pick(0, 3, seed, 1), pick(0, 3, seed, 2)], wet: o.wet };
   if (area(inner) < 0.02) { p.add('deckFrame', level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
   p.add('deckFrame', level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
   p.add(o.sheet ?? 'deckPerf', level(plate(shrink(poly, rim - 0.004), 0.004, { c: 0.001 }), y - 0.007), coat);

@@ -148,7 +148,7 @@ function lay(p: Part, { y, left, right }: Walk) {
   for (const edge of [left, right]) p.add('deckFrame', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
 }
 /** A floor of square panels, cut to its outline. */
-export function decked(p: Part, region: Outline, y: number, o: { cell?: number; turn?: number; skip?: Outline[] } = {}) {
+export function decked(p: Part, region: Outline, y: number, o: { cell?: number; turn?: number; skip?: Outline[]; wet?: number } = {}) {
   const cell = o.cell ?? 1.5, a = o.turn ?? 0, c = Math.cos(a), s = Math.sin(a), [ox, oz] = region[0]!;
   const into = ([x, z]: Point): Point => [(x - ox) * c + (z - oz) * s, -(x - ox) * s + (z - oz) * c], back = ([u, v]: Point): Point => [ox + u * c - v * s, oz + u * s + v * c];
   const local = region.map(into), us = local.map(([u]) => u), vs = local.map(([, v]) => v);
@@ -156,7 +156,7 @@ export function decked(p: Part, region: Outline, y: number, o: { cell?: number; 
     const cut = clip(local, [[u * cell, v * cell], [(u + 1) * cell, v * cell], [(u + 1) * cell, (v + 1) * cell], [u * cell, (v + 1) * cell]]).map(back);
     if (cut.length < 3) continue;
     if (o.skip?.some((h) => cut.every(([x, z]) => insidePoly(h, x, z)))) continue;
-    deckPanel(p, cut, y, { seed: hash(u, v, y) });
+    deckPanel(p, cut, y, { seed: hash(u, v, y), wet: o.wet });
   }
 }
 
@@ -209,7 +209,9 @@ function arrival(b: LevelBuilder) {
   // The sill, under the mouth of the way in.
   p.add('castDark', sheet([[THROAT.x0 - 0.3, -75.2], [THROAT.x1 + 0.3, -75.2], [THROAT.x1 + 0.3, THROAT.z + 0.2], [THROAT.x0 - 0.3, THROAT.z + 0.2]], y - 0.002), {});
   pave(p, ARRIVAL_SOLID, y); pave(p, inset(ARRIVAL_HANG, 0.05), y);
-  lay(p, WALKS[0]!);
+  // West of the decking the walk is laid on its own.
+  const west = WALKS[0]!, n = west.left.findIndex(([x], i) => Math.max(x, west.right[i]![0]) < 92.6);
+  lay(p, { y, left: west.left.slice(n), right: west.right.slice(n) });
   // The slab's edge: a deep channel over the drop.
   sides(p, ARRIVAL_HANG, UNDERCROFT.roof - 0.02, y, { shows: (x, z) => x > 90.05 && z > -76.2 && !(x > THROAT.x0 - 0.5 && x < THROAT.x1 + 0.5 && z < THROAT.z + 0.1), foot: false, cap: null, pitch: 2.2 });
   const under = inset(ARRIVAL_HANG, 0.03).map(([x, z]) => [x, z] as const);

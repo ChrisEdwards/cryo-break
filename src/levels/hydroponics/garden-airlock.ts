@@ -40,6 +40,9 @@ function airlock(b: LevelBuilder) {
   const name = floorOf(b, 'garden-airlock-deck', room, [[x, inner], [x, -78.6], [x + 0.8, -77.9], [PASSAGE_FROM, -77.9]], 0.5);
   deck(b, name, room, y, 0.06);
   const p = new Part(), mid = (north + south) / 2;
+  backing(p, room, y, roof + 0.02, [0, 3]); p.add('steelDark', box(PASSAGE_FROM - x1, 0.02, south - north, 0.001).translate((x1 + PASSAGE_FROM) / 2, roof + 0.012, mid), {}); p.add('steelDark', box(w, 0.02, south - slot, 0.001).translate(x, top + 0.012, (south + slot) / 2), {});
+  for (const [z0, z1, s] of [[inner, south, x0], [inner, north, x1]] as const) p.add('steelDark', box(0.024, top - roof, z1 - z0, 0.001).translate(s, (top + roof) / 2, (z0 + z1) / 2), {});
+  p.add('steelDark', box(w, top - roof, 0.024, 0.001).translate(x, (top + roof) / 2, south), {});
   // The coaming, and the slot the hatch goes up into.
   p.add('railYellow', box(w, 0.012, 0.16, 0.003).translate(x, sill + 0.004, inner - 0.32), {});
   p.add('stainless', box(w, sill - y, 0.6, 0.02).translate(x, (sill + y) / 2, inner - 0.5), { slide: true, frost: 0.5 });
@@ -73,6 +76,16 @@ function tools(p: Part, x: number, y: number, south: number) {
   p.merge(c, x + 0.6, y + 0.325, z, 0.7);
 }
 
+const PASSAGE_LEN = CORRIDOR.x1 - PASSAGE_FROM;
+/** Sheet behind the panels, up to the plating overhead: no daylight between the two. */
+function backing(p: Part, plan: Outline, y: number, top: number, skip: number[]) {
+  plan.forEach(([ax, az], i) => {
+    if (skip.includes(i)) return;
+    const [cx, cz] = plan[(i + 1) % plan.length]!, l = Math.hypot(cx - ax, cz - az);
+    p.add('steelDark', box(l, top - y, 0.024, 0.001).rotateY(-Math.atan2(cz - az, cx - ax)).translate((ax + cx) / 2, (y + top) / 2, (az + cz) / 2), { slide: true });
+  });
+}
+
 /** East along the drum's wall, then south to the light. The frost gives out on the way. */
 export function gardenPassage(b: LevelBuilder) {
   const { x1, north, south, roof } = CORRIDOR, y = ARRIVAL, plan: Outline = [[PASSAGE_FROM, north], [x1, north], [x1, THROAT.z], [THROAT.x0, THROAT.z], [THROAT.x0, south], [PASSAGE_FROM, south]];
@@ -93,7 +106,8 @@ export function gardenPassage(b: LevelBuilder) {
   const mid = (north + south) / 2, tx = (THROAT.x0 + THROAT.x1) / 2;
   deck(b, floorOf(b, 'heart-passage-deck', plan, [[PASSAGE_FROM, mid], [tx - 0.6, mid], [tx, mid + 0.6], [tx, THROAT.z]], 0.85), plan, y, 0.06);
   const p = new Part();
-  for (const [x, z] of [[107.6, -78.6], [112.2, -78.4], [110.6, -75]] as const) puddle(p, pick(0.4, 0.7, x), pick(0.3, 0.5, z), x, y + 0.004, z, x);
+  backing(p, plan, y, THROAT.roof + 0.02, [2, 5]); p.add('steelDark', box(PASSAGE_LEN + 0.1, 0.02, south - north, 0.001).translate((PASSAGE_FROM + x1) / 2, roof + 0.012, mid), {}); p.add('steelDark', box(THROAT.x1 - THROAT.x0, 0.02, THROAT.z - south, 0.001).translate(tx, THROAT.roof + 0.012, (south + THROAT.z) / 2), {});
+  for (const [x, z] of [[106.6, -78.7]] as const) puddle(p, pick(0.4, 0.7, x), pick(0.3, 0.5, z), x, y + 0.004, z, x);
   p.merge(lowLamp(1.8, { color: 0xcfe6e6, strength: 1.2, wash: [1.4, 0.16] }), 107.4, y + 0.42, north + 0.24);
   // One small lamp at the far end: enough to run toward.
   p.merge(bulkhead({ color: 0xffb469, strength: 2.6, wash: [2.4, 0.3] }, 0.17), x1 - 0.1, y + 2.25, -78.2, -Math.PI / 2);

@@ -39,7 +39,7 @@ function rails(p: Part) {
     p.add('rubber', tube([at(-over + 0.1, -0.13, 0.05), at(run / 2, -0.15, 0.05), at(run + over - 0.1, -0.13, 0.05)], 0.018, 7), {});
     for (let s = 0.2; s < run; s += 0.95) p.add('brass', turn([[0.012, 0], [0.016, 0.01], [0.016, 0.04], [0.02, 0.05], [0, 0.052]], 7).translate(...at(s, -0.2, 0.05)), {}).add('stainless', tube([at(s + 0.1, -0.16, 0.05), at(s + 0.1, 0.09, 0.03)], 0.006, 4), {});
     const [ex, ey, ez] = at(run * 0.94 + 0.12, 0, 0.05), top = heartRoof(ex, ez);
-    p.add('pipeBlue', tube([[ex, ey - 0.14, ez], [ex + 0.05, ey + 0.4, ez], [ex + 0.03, (ey + top) / 2, ez + 0.05], [ex, top, ez]], 0.022, 7), { shade: pick(0.8, 1, i) });
+    p.add('rubber', tube([[ex, ey - 0.14, ez], [ex + 0.05, ey + 0.4, ez], [ex + 0.03, (ey + top) / 2, ez + 0.05], [ex, top, ez]], 0.022, 7), { shade: pick(0.8, 1, i) });
   });
 }
 /** Cable on brackets out from the wall. */
