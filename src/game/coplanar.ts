@@ -228,8 +228,8 @@ function size(g: THREE.BufferGeometry) { if (!g.boundingBox) g.computeBoundingBo
  *    overlap wins
  * Returns how many pieces moved.
  */
-export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
-  const moved = new Set<number>();
+export function resolveCoplanar(pieces: Piece[], eps = 0.004, log?: Move[]): number {
+  const moved = new Set<number>(), make = (m: Move) => { log?.push(m); move(pieces, m); moved.add(m.pi); };
   for (let pass = 0; pass < 4; pass++) {
     // later passes look only where an earlier one moved something (a piece stepped into another's plane)
     const list = coplanarOverlaps(pieces, pass ? { only: new Set(moved) } : {});
@@ -272,22 +272,29 @@ export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
         // so what it overlaps ends up in front; its sides overhang it by a hair (a skirt, never a slit)
         else if (!keep.some((k) => k.clone().normalize().dot(r.v.clone().normalize()) > 0.98)) faces.push({ pi, tris: r.tris, v: r.v.clone().negate() });
       }
-      const dv = keep.reduce((a, b) => a.add(b), new THREE.Vector3()), g = pieces[pi]!.g;
-      g.translate(dv.x, dv.y, dv.z); g.boundingBox = null; g.boundingSphere = null; moved.add(pi);
+      const dv = keep.reduce((a, b) => a.add(b), new THREE.Vector3());
+      make({ pi, x: dv.x, y: dv.y, z: dv.z });
     }
     // structure: only the face in that plane
-    for (const f of faces) {
-      const g = pieces[f.pi]!.g, pos = g.getAttribute('position') as THREE.BufferAttribute, idx = g.index, done = new Set<number>();
-      if (g instanceof Tiered && g.coarse) followFace(g, f.tris, g.coarse, f.v);
-      for (const t of f.tris) for (let k = 0; k < 3; k++) {
-        const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k; if (done.has(vi)) continue; done.add(vi);
-        pos.setXYZ(vi, pos.getX(vi) + f.v.x, pos.getY(vi) + f.v.y, pos.getZ(vi) + f.v.z);
-      }
-      pos.needsUpdate = true; g.boundingBox = null; g.boundingSphere = null; moved.add(f.pi);
-    }
+    for (const f of faces) make({ pi: f.pi, x: f.v.x, y: f.v.y, z: f.v.z, tris: f.tris });
     if (!whole.size && !faces.length) break;
   }
   return moved.size;
+}
+
+/** One step of resolveCoplanar: a piece shifted whole, or only the named triangles of it. */
+export interface Move { pi: number; x: number; y: number; z: number; tris?: number[] }
+export function move(pieces: Piece[], { pi, x, y, z, tris }: Move) {
+  const g = pieces[pi]!.g;
+  g.boundingBox = null; g.boundingSphere = null;
+  if (!tris) { g.translate(x, y, z); g.boundingBox = null; g.boundingSphere = null; return; }
+  const pos = g.getAttribute('position') as THREE.BufferAttribute, idx = g.index, done = new Set<number>();
+  if (g instanceof Tiered && g.coarse) followFace(g, tris, g.coarse, new THREE.Vector3(x, y, z));
+  for (const t of tris) for (let k = 0; k < 3; k++) {
+    const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k; if (done.has(vi)) continue; done.add(vi);
+    pos.setXYZ(vi, pos.getX(vi) + x, pos.getY(vi) + y, pos.getZ(vi) + z);
+  }
+  pos.needsUpdate = true;
 }
 
 /** Move the same face of a shape's coarse version (render/tiers.ts), which has its own triangles. */

@@ -121,7 +121,9 @@ export class Game {
   started = false;
   finished = false;
   /** what building the level cost (dev: __cryo.game.buildStats) */
-  buildStats = { coplanar: { moved: 0, ms: 0 } };
+  buildStats = { coplanar: { moved: 0, ms: 0, baked: false } };
+  /** what the build worked out about this level's geometry (game/coplanar-bake.ts); set before init */
+  bake: LevelBuilder['bake'];
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   private dropModels!: DropModels;
   lightPool: THREE.PointLight[] = [];
@@ -210,7 +212,7 @@ export class Game {
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
-    const b = new LevelBuilder(this.physics);
+    const b = new LevelBuilder(this.physics); b.bake = this.bake;
     this.def.build(b);
     const names = b.materialNames(), ring = names.includes(RING) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);
@@ -220,6 +222,7 @@ export class Game {
     this.level = b.data;
     const built = b.build(mats); this.scene.add(built);
     await ring?.ready; this.buildStats = { coplanar: b.coplanar };
+    performance.measure(b.coplanar.baked ? 'load:planes known' : 'load:planes searched for', { start: performance.now() - b.coplanar.ms, duration: b.coplanar.ms });
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     const water = this.level.water;
     if (water.tanks.length || water.flows.length || water.panes.length) {

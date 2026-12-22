@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MatName } from '../render/materials';
-import { resolveCoplanar, type Piece } from './coplanar';
+import { move, resolveCoplanar, type Piece } from './coplanar';
+import { bakeMoves, readMoves, type MoveBake } from './coplanar-bake';
 import { weld } from '../render/weld';
 import { Tiered, cellMesh, eachTier } from '../render/tiers';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
@@ -879,16 +880,27 @@ export class LevelBuilder {
   /** materials a level asks for that the shared set may not have generated yet */
   materialNames() { return [...this.geos.keys(), ...this.pendants.flatMap((p) => p.parts.map(([m]) => m)), ...[...this.derived.values()].map((d) => d.base)]; }
 
-  /** how the last build() resolved coplanar overlaps (pieces moved, ms) */
-  coplanar = { moved: 0, ms: 0 };
+  /** how the last build() resolved coplanar overlaps (pieces moved, ms, and whether it knew how) */
+  coplanar = { moved: 0, ms: 0, baked: false };
   /** A material that wears several finishes (the ring kit) names each piece's in `userData.skin`: two of them in one plane fight. */
+  /** the coplanar moves worked out beforehand, and who to tell when they had to be searched for */
+  bake?: { from: MoveBake | null; keep?: (made: MoveBake) => void };
+  /** everything static, in the order it was pushed */
+  staticPieces() {
+    const pieces: Piece[] = [];
+    for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner }); }
+    return pieces;
+  }
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
     // no two surfaces share a plane: details stand proud of structure, adjoining structure yields (game/coplanar.ts)
     {
-      const t0 = performance.now(), pieces: Piece[] = [];
-      for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner }); }
-      this.coplanar = { moved: resolveCoplanar(pieces), ms: Math.round(performance.now() - t0) };
+      const t0 = performance.now(), pieces = this.staticPieces(), known = readMoves(this.bake?.from, pieces);
+      let moved = 0;
+      if (known) { known.forEach((m) => move(pieces, m)); moved = new Set(known.map((m) => m.pi)).size; }
+      else if (this.bake?.keep) this.bake.keep(bakeMoves(pieces, (all, log) => { moved = resolveCoplanar(all, undefined, log); }));
+      else moved = resolveCoplanar(pieces);
+      this.coplanar = { moved, ms: Math.round(performance.now() - t0), baked: !!known };
     }
     const pvs = this.data.zones.some((z) => z.sees);
     // A hatch's frame stays with its own room: splitting it off would cost that room a draw call per material.

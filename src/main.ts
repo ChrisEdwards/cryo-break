@@ -17,6 +17,7 @@ import { setSurfaceQuality } from './render/scene-snapshot';
 import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
+import type { MoveBake } from './game/coplanar-bake';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
@@ -32,6 +33,9 @@ const playtest = params.has('playtest');
 /** still partly blockout art: the menus say so */
 const unfinished = (l: LevelDef) => l.status === 'blockout' || !!l.rough;
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
+
+/** The level's coplanar moves, from the build (scripts/level-bake.ts). Without them it loads all the same, slower. */
+const bakedMoves = (id: string): Promise<MoveBake | null> => fetch(`${import.meta.env.BASE_URL}baked/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 async function boot() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -64,7 +68,8 @@ async function boot() {
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
-    await Promise.all([g.physics.init(), def.preload?.(renderer, keepTex)]);
+    const [from] = await Promise.all([bakedMoves(def.id), g.physics.init(), def.preload?.(renderer, keepTex)]);
+    g.bake = { from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
     await g.init(renderer, mats, env, p);
     g.applyLoadout(loadout);
