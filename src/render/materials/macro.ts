@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { fbm } from './noise';
 
 let tex: THREE.DataTexture | null = null;
-function macroNoise() {
+export function macroNoise() {
   if (tex) return tex;
   const n = 256, a = fbm(n, 4, 4, 5, 9101), b = fbm(n, 8, 8, 4, 9102), c = fbm(n, 3, 24, 4, 9103), d = fbm(n, 6, 6, 4, 9104);
   const px = new Uint8Array(n * n * 4);

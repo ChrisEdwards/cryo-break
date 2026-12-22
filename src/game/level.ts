@@ -867,12 +867,13 @@ export class LevelBuilder {
 
   /** how the last build() resolved coplanar overlaps (pieces moved, ms) */
   coplanar = { moved: 0, ms: 0 };
+  /** A material that wears several finishes (the ring kit) names each piece's in `userData.skin`: two of them in one plane fight. */
   build(materials: Record<string, THREE.Material>): THREE.Group {
     const group = new THREE.Group();
     // no two surfaces share a plane: details stand proud of structure, adjoining structure yields (game/coplanar.ts)
     {
       const t0 = performance.now(), pieces: Piece[] = [];
-      for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat, g, structural: !!inner, inner }); }
+      for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner }); }
       this.coplanar = { moved: resolveCoplanar(pieces), ms: Math.round(performance.now() - t0) };
     }
     const pvs = this.data.zones.some((z) => z.sees);

@@ -1,0 +1,153 @@
+// Put a painted shape into the level. Everything in the ring material goes through here.
+import * as THREE from 'three';
+import { RING, ringMaterial } from '../../../render/materials/ring';
+import { paintIndex, type RingPaintName } from '../../../render/materials/ring-paints';
+import type { LevelBuilder } from '../../../game/level';
+import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../../render/materials/ring-extras';
+import { decalQuad, type Decal } from './labels';
+import { join, move, type G } from './shape';
+
+export type Paint = RingPaintName;
+export interface Coat {
+  /** Tone of this piece against its neighbours, around 1. */
+  shade?: number;
+  /** 0..1: rime, then frost that hides the paint at 1. */
+  frost?: number;
+  /** 0..1: condensation. Ignored where there is frost. */
+  wet?: number;
+  /** Scales the rubbing on edges. */
+  wear?: number;
+  /** Metres to slide the texture, so that neighbours don't match. `true` picks a spot from the piece's own place. */
+  slide?: [number, number] | true;
+  shadow?: boolean;
+  /** Own draw call: something a script moves or hides. */
+  batch?: string;
+}
+
+const seen = new WeakSet<LevelBuilder>();
+/** Repeatable 0..1 from numbers: dressing must build the same every time. */
+export const hash = (...k: number[]) => {
+  let h = 2166136261;
+  for (const v of k) { h ^= Math.round(v * 1000) | 0; h = Math.imul(h, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; }
+  return (h >>> 0) / 4294967296;
+};
+/** `hash` stretched over from..to. */
+export const pick = (from: number, to: number, ...k: number[]) => from + (to - from) * hash(...k);
+
+export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
+  if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); }
+  const c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array, id = paintIndex[paint];
+  const shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
+  for (let i = 0; i < a.length; i += 4) {
+    a[i] = id; a[i + 1] = Math.min(255, a[i + 1]! * shade); a[i + 2] = Math.min(255, a[i + 2]! * wear); a[i + 3] = cold;
+  }
+  if (coat.slide) {
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute, p = g.getAttribute('position');
+    const [du, dv] = coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
+  }
+  g.userData.skin = `${RING}:${paint}`;
+  b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
+}
+
+type LampOptions = Parameters<LevelBuilder['lamp']>[4];
+/** A part under construction: gathers shapes by paint in its own space, then places the lot in one go. */
+export class Part {
+  private bins = new Map<string, { paint: Paint; coat: Coat; parts: G[] }>();
+  private extras: ((b: LevelBuilder, m: THREE.Matrix4) => void)[] = [];
+  add(paint: Paint, g: G, coat: Coat = {}) {
+    const key = paint + JSON.stringify(coat);
+    let bin = this.bins.get(key); if (!bin) this.bins.set(key, (bin = { paint, coat, parts: [] }));
+    bin.parts.push(g);
+    return this;
+  }
+  /** A print or a stain, centred at x, y, z, facing +z unless turned. Sits 3 mm off the surface you name. */
+  decal(d: Decal, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) {
+    this.extras.push((b, m) => b.geo(DECAL, move(decalQuad(b, d).translate(0, 0, 0.003), x, y, z, ry, rx, rz).applyMatrix4(m), { nativeUV: true, batch: 'kit-print', castShadow: false }));
+    return this;
+  }
+  /** A print bent round a cylinder of radius r whose axis is the matrix's x and whose front is its z. */
+  wrap(d: Decal, r: number, at: THREE.Matrix4) {
+    this.extras.push((b, m) => b.geo(DECAL, bendQuad(decalQuad(b, d), r).applyMatrix4(at).applyMatrix4(m), { nativeUV: true, batch: 'kit-print', castShadow: false }));
+    return this;
+  }
+  /** A shining lens (any ring shape) in one colour. Strength 1 reads as standby light, 3 as a working lamp. */
+  lens(g: G, color: number, strength: number) {
+    this.extras.push((b, m) => putLens(b, g.applyMatrix4(m), color, strength));
+    return this;
+  }
+  /** Clear ice. Colour attribute as shapes make it; `thick` 0..1 is how milky. */
+  ice(g: G, thick = 0.7) {
+    this.extras.push((b, m) => putIce(b, g.applyMatrix4(m), thick));
+    return this;
+  }
+  /** A soft pool of light on a flat surface: `rx`, `ry` its reach in metres. Faces +z unless turned. */
+  wash(color: number, strength: number, w: number, h: number, x: number, y: number, z: number, ry = 0, rx = 0) {
+    this.extras.push((b, m) => putWash(b, move(washQuad(color, strength, w, h), x, y, z, ry, rx).applyMatrix4(m)));
+    return this;
+  }
+  lamp(x: number, y: number, z: number, color: number, intensity: number, distance: number, o?: LampOptions) {
+    this.extras.push((b, m) => { const p = new THREE.Vector3(x, y, z).applyMatrix4(m); b.lamp([p.x, p.y, p.z], color, intensity, distance, o); });
+    return this;
+  }
+  /** Anything else that wants the part's place in the world. */
+  then(f: (b: LevelBuilder, m: THREE.Matrix4) => void) { this.extras.push(f); return this; }
+  /** Put `other` inside this part. */
+  merge(other: Part, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
+    return this.mergeAt(other, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z));
+  }
+  mergeAt(other: Part, m: THREE.Matrix4) {
+    for (const { paint, coat, parts } of other.bins.values()) for (const g of parts) this.add(paint, g.applyMatrix4(m), coat);
+    for (const f of other.extras) this.extras.push((b, at) => f(b, at.clone().multiply(m)));
+    return this;
+  }
+  /** Place with a matrix, or a position and a turn about y. */
+  place(b: LevelBuilder, at: THREE.Matrix4 | readonly [number, number, number], yaw = 0, over: Coat = {}) {
+    const m = at instanceof THREE.Matrix4 ? at : new THREE.Matrix4().makeRotationY(yaw).setPosition(at[0], at[1], at[2]);
+    for (const { paint, coat, parts } of this.bins.values()) put(b, paint, (parts.length > 1 ? join(...parts) : parts[0]!).applyMatrix4(m), { ...coat, ...over });
+    for (const f of this.extras) f(b, m);
+    this.bins.clear(); this.extras.length = 0;
+  }
+}
+
+/** Roll a flat print round the x axis at radius r, five facets high. */
+function bendQuad(quad: G, r: number): G {
+  quad.computeBoundingBox();
+  const { min, max } = quad.boundingBox!, w = max.x - min.x, h = max.y - min.y, uv = quad.getAttribute('uv'), tint = quad.getAttribute('color').array.slice(0, 4);
+  const us = Array.from({ length: uv.count }, (_, i) => uv.getX(i)), vs = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+  const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs), n = 5, half = Math.min(1.2, h / r / 2);
+  const pos: number[] = [], nor: number[] = [], tex: number[] = [];
+  const corner = (x: number, t: number) => { const a = half * (t * 2 - 1); pos.push((x - 0.5) * w, Math.sin(a) * r, Math.cos(a) * r); nor.push(0, Math.sin(a), Math.cos(a)); tex.push(u0 + (u1 - u0) * x, v0 + (v1 - v0) * t); };
+  for (let k = 0; k < n; k++) for (const [x, e] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) corner(x, (k + e) / n);
+  const g = new THREE.BufferGeometry(), colors = new Uint8Array(pos.length / 3 * 4);
+  for (let i = 0; i < colors.length; i += 4) colors.set(tint, i);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2)); g.setAttribute('color', new THREE.BufferAttribute(colors, 4, true));
+  return g;
+}
+function tintAll(g: G, color: number, alpha: number) {
+  const c = new THREE.Color(color).convertLinearToSRGB(), n = g.getAttribute('position').count, a = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, alpha * 255)], i * 4);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  return g;
+}
+export function putLens(b: LevelBuilder, g: G, color: number, strength: number) {
+  b.derive(LENS, 'farmDiffuser', lensMaterial);
+  b.geo(LENS, tintAll(g, color, strength / LENS_GAIN), { nativeUV: true, batch: 'kit-lens', castShadow: false });
+}
+export function putIce(b: LevelBuilder, g: G, thick: number) {
+  b.derive(ICE, 'ice', clearIceMaterial);
+  const c = g.getAttribute('color') as THREE.BufferAttribute, a = new Uint8Array(c.count * 4);
+  for (let i = 0; i < c.count; i++) { const s = Math.min(255, c.getY(i) * 1.5 * 235); a.set([s * 0.94, s * 0.985, s, (0.35 + 0.65 * c.getZ(i)) * thick * 255], i * 4); }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  b.geo(ICE, g, { nativeUV: true, batch: 'kit-ice', castShadow: false });
+}
+function washQuad(color: number, strength: number, w: number, h: number) {
+  const g = tintAll(new THREE.PlaneGeometry(w, h).toNonIndexed(), color, strength), uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 - 1, uv.getY(i) * 2 - 1);
+  return g;
+}
+export function putWash(b: LevelBuilder, g: G) {
+  b.derive(WASH, 'steel', washMaterial);
+  b.geo(WASH, g, { nativeUV: true, batch: 'kit-wash', castShadow: false });
+}

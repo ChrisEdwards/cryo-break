@@ -63,7 +63,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighti
     const b = new LevelBuilder(physics); def.build(b);
     b.build(new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>); physics.world.step();
     moved = b.coplanar.moved;
-    const pieces: Piece[] = []; for (const [mat, list] of b.geometry()) for (const g of list) pieces.push({ mat, g });
+    const pieces: Piece[] = []; for (const [mat, list] of b.geometry()) for (const g of list) pieces.push({ mat: g.userData.skin ?? mat, g });
     const left = coplanarOverlaps(pieces).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }));
     visible = visibleZFights(physics, left).sort((x, y) => y.area - x.area);
   }, 120000);

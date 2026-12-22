@@ -4,7 +4,7 @@ import { finalize, getSurf, makeRng, noise, scratches, smooth, type PBRPixels } 
 
 export const DECK_TILE = 4;
 /** Layer order is the shader's: keep `DECK_LAYER` in step. */
-export const DECK_LAYERS = ['composite', 'tread', 'epoxy', 'rubber', 'plank', 'drain'] as const;
+export const DECK_LAYERS = ['composite', 'tread', 'epoxy', 'rubber', 'plank', 'drain', 'grating'] as const;
 export type DeckLayer = typeof DECK_LAYERS[number];
 export const DECK_LAYER = Object.fromEntries(DECK_LAYERS.map((name, i) => [name, i])) as Record<DeckLayer, number>;
 
@@ -139,9 +139,19 @@ const drain = (f: Fields): Finish => (u, v, x, y, t) => {
   t.ao = 1 - slot * 0.85;
 };
 
+/** Bar grating in 1 × 2 m framed panels. The bars and their depth are the shader's (deck-material.ts); this is the
+ * galvanised steel they are cut from, the panel frames and the clips. */
+const grating = (f: Fields): Finish => (u, v, x, y, t) => {
+  const e = joint(u, v, 1, 2), broad = f.at(f.broad, x, y), fine = f.at(f.fine, x, y), mark = f.at(f.marks, x, y);
+  const lot = hash(Math.floor(u), Math.floor(v / 2), 15), rime = smooth(0.55, 0.8, broad);
+  const seam = smooth(0.002, 0.006, e), tone = (0.4 + lot * 0.07 + fine * 0.07 + mark * 0.1 + rime * 0.1) * (0.35 + 0.65 * seam);
+  t.r = tone * 0.96; t.g = tone; t.b = tone * 1.01;
+  t.h = 0.4 + seam * 0.1 + fine * 0.02; t.metal = 0.45; t.rough = 0.5 + fine * 0.12 + rime * 0.2 - mark * 0.1; t.ao = 0.6 + seam * 0.4;
+};
+
 const RECIPES: Record<DeckLayer, [seed: number, relief: number, paint: (f: Fields) => Finish]> = {
   composite: [4101, 6, composite], tread: [4111, 7, tread], epoxy: [4121, 3, epoxy],
-  rubber: [4131, 6, rubber], plank: [4141, 5, plank], drain: [4151, 8, drain],
+  rubber: [4131, 6, rubber], plank: [4141, 5, plank], drain: [4151, 8, drain], grating: [4161, 3, grating],
 };
 
 /** Every finish at `n` pixels per tile, in DECK_LAYERS order. */

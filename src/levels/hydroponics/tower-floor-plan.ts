@@ -5,6 +5,9 @@
 // boundary stays a crisp line at any angle and gets its stainless trim strip exactly on the seam.
 import { DECK_LAYER } from '../../render/materials/deck-floor';
 import {
+  BOUNDARY_RANGE, capsule, edgeGroups, flat, lineDist, outline, paintPlan, path, polySdf, rect, zoneId, type FloorPlan, type Route, type SDF, type Stencil, type Zone,
+} from '../shared/floor-plan';
+import {
   BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_X, EAST_STAIR, HALL, HALL_FLOOR, TOWERS, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 
@@ -14,74 +17,6 @@ export const PLAN_SIZE: [number, number] = [98, 78];
 export const PLAN_RES = 4;
 /** Floor heights the map applies to. Anything else is a deck plate, stair insert, ramp or edge. */
 export const PLAN_LEVELS = [BASIN_FLOOR, CHANNEL_FLOOR, HALL_FLOOR - 2, HALL_FLOOR] as const;
-/** Distances are stored over ±BOUNDARY_RANGE metres. */
-export const BOUNDARY_RANGE = 0.75, PAINT_RANGE = 0.5;
-
-/** A zone id is a finish, turned to run along z (+6), with hatching painted over it (+12). */
-export const zoneId = (layer: number, alongZ = false, hatch = false) => layer + (alongZ ? 6 : 0) + (hatch ? 12 : 0);
-const Z = { ...DECK_LAYER };
-
-type SDF = (x: number, z: number) => number;
-interface Zone { id: number; sdf: SDF; why: string }
-
-/** Segments as a flat [ax, az, bx, bz, …] list: these distances run millions of times, so nothing here allocates. */
-const flat = (edges: readonly (readonly number[])[]) => new Float64Array(edges.flat());
-function lineDist(e: Float64Array, px: number, pz: number) {
-  let best = Infinity;
-  for (let k = 0; k < e.length; k += 4) {
-    const ax = e[k]!, az = e[k + 1]!, dx = e[k + 2]! - ax, dz = e[k + 3]! - az, l2 = dx * dx + dz * dz;
-    let t = l2 > 0 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0;
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
-    const ex = ax + dx * t - px, ez = az + dz * t - pz, d = ex * ex + ez * ez;
-    if (d < best) best = d;
-  }
-  return Math.sqrt(best);
-}
-const path = (points: Plan) => flat(points.slice(1).map((q, i) => [...points[i]!, ...q]));
-const ring = (poly: Plan) => flat(poly.map((q, i) => [...q, ...poly[(i + 1) % poly.length]!]));
-/** Signed distance to a closed outline, positive inside. */
-function signedRing(e: Float64Array, px: number, pz: number) {
-  let inside = false;
-  for (let k = 0; k < e.length; k += 4) {
-    const ax = e[k]!, az = e[k + 1]!, bx = e[k + 2]!, bz = e[k + 3]!;
-    if ((az > pz) !== (bz > pz) && px < (bx - ax) * (pz - az) / (bz - az) + ax) inside = !inside;
-  }
-  return inside ? lineDist(e, px, pz) : -lineDist(e, px, pz);
-}
-/** Signed distance to a polygon, exact near it; far outside its bounds only "far" matters, and that costs nothing. */
-function polySdf(poly: Plan): SDF {
-  const edges = ring(poly);
-  const xs = poly.map(([x]) => x), zs = poly.map(([, z]) => z);
-  const x0 = Math.min(...xs) - BOUNDARY_RANGE, x1 = Math.max(...xs) + BOUNDARY_RANGE;
-  const z0 = Math.min(...zs) - BOUNDARY_RANGE, z1 = Math.max(...zs) + BOUNDARY_RANGE;
-  return (x, z) => x < x0 || x > x1 || z < z0 || z > z1 ? -BOUNDARY_RANGE
-    : signedRing(edges, x, z);
-}
-const rect = (x0: number, z0: number, x1: number, z1: number): Plan => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-
-/** Remembers the last point asked about: the painter asks a dozen zones about the same outline at every texel. */
-function remember<T>(f: (x: number, z: number) => T) {
-  let lx = NaN, lz = NaN, last: T;
-  return (x: number, z: number): T => {
-    if (x !== lx || z !== lz) { last = f(x, z); lx = x; lz = z; }
-    return last;
-  };
-}
-/** An outline's signed distance, positive inside. */
-const outline = (poly: Plan) => { const edges = ring(poly); return remember((x, z) => signedRing(edges, x, z)); };
-
-/** Edges of `poly` sorted into those running along x and along z, for planks and trench plates that follow them. */
-function edgeGroups(poly: Plan, skip: (i: number) => boolean = () => false) {
-  const x: number[][] = [], z: number[][] = [];
-  poly.forEach(([ax, az], i) => {
-    if (skip(i)) return;
-    const [bx, bz] = poly[(i + 1) % poly.length]!;
-    (Math.abs(bx - ax) >= Math.abs(bz - az) ? x : z).push([ax, az, bx, bz]);
-  });
-  const ex = flat(x), ez = flat(z);
-  return { x: remember((px, pz) => lineDist(ex, px, pz)), z: remember((px, pz) => lineDist(ez, px, pz)) };
-}
-
 /** A band `from`–`to` metres from an outline, split into mitred runs along x and along z.
  * Outside (+1) is away from the polygon's interior, inside (-1) toward it. */
 function band(poly: Plan, from: number, to: number, layer: number, side: 1 | -1, why: string,
@@ -101,8 +36,6 @@ function band(poly: Plan, from: number, to: number, layer: number, side: 1 | -1,
   ];
 }
 
-const capsule = (points: Plan, half: number): SDF => { const line = path(points); return (x, z) => half - lineDist(line, x, z); };
-
 /** The flush landing plate in front of each stair's first tread, as the deck builds it. */
 export function stairApron([a, end]: readonly [readonly number[], readonly number[]]): Plan {
   const [x, , z] = a as [number, number, number], dx = end[0]! - x, dz = end[2]! - z, run = Math.hypot(dx, dz);
@@ -110,6 +43,7 @@ export function stairApron([a, end]: readonly [readonly number[], readonly numbe
     .map(([side, along]) => [x + (dz * side + dx * along) / run, z + (-dx * side + dz * along) / run]);
 }
 
+const Z = { ...DECK_LAYER };
 const CHANNEL: Plan = rect(CHANNEL_X[0], -123, CHANNEL_X[3], -119);
 const SECRET_BAY: Plan = rect(127.4, -128, 130.6, -123);
 const hallEdge = outline(HALL), basinEdge = outline(BASIN), channelEdge = outline(CHANNEL);
@@ -169,7 +103,6 @@ function paintDistance(x: number, z: number) {
   return d;
 }
 
-interface Route { points: Plan; width: number; weight: number }
 /** Where feet and carts went for eleven years before the freeze: polished paths. */
 const TRAFFIC: Route[] = [
   { points: [[52.7, -87.2], [57.4, -87.2], [57.4, -99.4], [86, -99.4]], width: 0.9, weight: 1 },
@@ -191,15 +124,6 @@ function stainAt(x: number, z: number, noise: number) {
   if (channelEdge(x, z) > 0) s += 0.35 * (0.5 + 0.5 * Math.sin(z * 9 + noise * 3)) + 0.1;
   return Math.max(-1, Math.min(1, s));
 }
-
-const smoothNoise = (x: number, z: number) => {
-  const h = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
-  const i = Math.floor(x), j = Math.floor(z), u = x - i, w = z - j, su = u * u * (3 - 2 * u), sw = w * w * (3 - 2 * w);
-  return (h(i, j) * (1 - su) + h(i + 1, j) * su) * (1 - sw) + (h(i, j + 1) * (1 - su) + h(i + 1, j + 1) * su) * sw;
-};
-
-/** One painted stencil: world centre and size, which way its top faces, and the text. */
-export interface Stencil { at: [number, number]; size: [number, number]; up: [number, number]; text: string }
 
 export function towerStencils(): Stencil[] {
   const out: Stencil[] = [];
@@ -225,59 +149,8 @@ export function towerStencils(): Stencil[] {
   return out;
 }
 
-export interface FloorPlan {
-  /** RGBA per texel: finish inside, finish outside, flags, stencil id (1-based). Read unfiltered. */
-  index: Uint8Array;
-  /** RGBA per texel, filtered: boundary distance, paint distance, wear, stain. */
-  fields: Uint8Array;
-  width: number; height: number;
-  stencils: Stencil[];
-}
-
-/** Paint the whole map. About 120k texels, in about a fifth of a second. */
-export function towerFloorPlan(mats: Mat[]): FloorPlan {
-  const zones = towerZones(mats), stencils = towerStencils();
-  const width = PLAN_SIZE[0] * PLAN_RES, height = PLAN_SIZE[1] * PLAN_RES;
-  const index = new Uint8Array(width * height * 4), fields = new Uint8Array(width * height * 4);
-  const base = zoneId(Z.composite), sdfs = new Float32Array(zones.length);
-  const routes = TRAFFIC.map((r) => ({ ...r, line: path(r.points) }));
-  const byte = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
-  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
-    const x = PLAN_ORIGIN[0] + (i + 0.5) / PLAN_RES, z = PLAN_ORIGIN[1] + (j + 0.5) / PLAN_RES;
-    let top = -1;
-    for (let k = 0; k < zones.length; k++) { sdfs[k] = zones[k]!.sdf(x, z); if (sdfs[k]! > 0) top = k; }
-    const own = top < 0 ? base : zones[top]!.id;
-    let other = own, distance = BOUNDARY_RANGE;
-    if (top >= 0) {
-      // Out across this zone's own edge, onto whatever lies under it.
-      let below = base;
-      for (let k = top - 1; k >= 0; k--) if (sdfs[k]! > 0) { below = zones[k]!.id; break; }
-      if (below !== own && sdfs[top]! < distance) { distance = sdfs[top]!; other = below; }
-    }
-    for (let k = top + 1; k < zones.length; k++) {
-      // In across the edge of a zone laid over this one.
-      if (zones[k]!.id !== own && -sdfs[k]! < distance) { distance = -sdfs[k]!; other = zones[k]!.id; }
-    }
-    const first = Math.min(own, other), second = Math.max(own, other);
-    const signed = own === first ? distance : -distance;
-    const o = (i + j * width) * 4;
-    index[o] = first; index[o + 1] = second; index[o + 2] = 0;
-    const stencil = stencils.findIndex(({ at: [cx, cz], size: [w, d], up: [ux, uz] }) => {
-      if (Math.abs(x - cx) + Math.abs(z - cz) > w + d + 1) return false;
-      const lx = (x - cx) * -uz + (z - cz) * ux, lz = (x - cx) * ux + (z - cz) * uz;
-      return Math.abs(lx) < w / 2 + 0.3 && Math.abs(lz) < d / 2 + 0.3;
-    });
-    index[o + 3] = stencil + 1;
-    const n = smoothNoise(x * 0.7, z * 0.7) * 0.6 + smoothNoise(x * 2.3 + 17, z * 2.3) * 0.4;
-    let wear = 0;
-    for (const { line, width: w, weight } of routes) {
-      const d = lineDist(line, x, z) / w;
-      if (d < 3) wear = Math.max(wear, weight * Math.exp(-d * d));
-    }
-    fields[o] = byte(0.5 + signed / (2 * BOUNDARY_RANGE));
-    fields[o + 1] = byte(0.5 - paintDistance(x, z) / PAINT_RANGE);
-    fields[o + 2] = byte(wear * (0.55 + n * 0.55));
-    fields[o + 3] = byte(0.5 + stainAt(x, z, n) * 0.5);
-  }
-  return { index, fields, width, height, stencils };
-}
+/** The hall's whole map. */
+export const towerFloorPlan = (mats: Mat[]): FloorPlan => paintPlan({
+  origin: PLAN_ORIGIN, size: PLAN_SIZE, res: PLAN_RES, base: zoneId(Z.composite), zones: towerZones(mats), stencils: towerStencils(),
+  routes: TRAFFIC, paint: paintDistance, stain: stainAt,
+});

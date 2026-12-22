@@ -5,6 +5,7 @@ import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
 import { ensureMaterials } from '../render/materials';
+import { RING, ringMaps } from '../render/materials/ring';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import { ViewLight } from '../render/viewlight';
 import { Foliage } from '../render/foliage';
@@ -208,9 +209,11 @@ export class Game {
     // level
     const b = new LevelBuilder(this.physics);
     this.def.build(b);
-    ensureMaterials(mats, b.materialNames());
+    const names = b.materialNames(), ring = names.includes(RING) ? ringMaps(renderer) : null; // decodes while the level builds
+    ensureMaterials(mats, names);
     this.level = b.data;
-    const built = b.build(mats); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
+    const built = b.build(mats); this.scene.add(built);
+    await ring?.ready; this.buildStats = { coplanar: b.coplanar };
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     const water = this.level.water;
     if (water.tanks.length || water.flows.length || water.panes.length) {

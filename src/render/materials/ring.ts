@@ -1,0 +1,216 @@
+// The frozen ring's one hard-surface material. Every kit part (src/levels/hydroponics/kit/) in every paint draws with
+// it, so a room's whole structure, pipework and machinery is one draw per zone.
+//
+// Geometry carries uv in metres and a byte colour: r = paint (ring-paints.ts), g = shade (tone, lot and baked shadow;
+// 170 is neutral), b = how rubbed this edge is, a = cold (128 is dry; above it frost, below it wet).
+//
+// The surfaces are baked files (scripts/textures.ts), decoded off the main thread and copied to the GPU a layer at a
+// time, so load time doesn't grow with the kit.
+import * as THREE from 'three';
+import { macroNoise } from './macro';
+import { RING_LAYERS, RING_LAYER_SIZE } from './ring-layers';
+import { RING_MEANS } from './ring-means';
+import { RING_PAINTS, RING_PAINT_NAMES, paintTile } from './ring-paints';
+
+export const RING = 'ring';
+/** Neutral shade byte, and the cold byte of a dry surface. */
+export const SHADE = 170, DRY = 128;
+
+let maps: { color: THREE.DataArrayTexture; data: THREE.DataArrayTexture; ready: Promise<void> } | null = null;
+
+/** Start loading the baked surfaces. Await `ready` before the first frame. */
+export function ringMaps(renderer?: THREE.WebGLRenderer) {
+  if (maps) return maps;
+  const make = (srgb: boolean) => {
+    const t = new THREE.DataArrayTexture(null, RING_LAYER_SIZE, RING_LAYER_SIZE, RING_LAYERS.length);
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return t;
+  };
+  const color = make(true), data = make(false);
+  if (!renderer) throw new Error('ringMaps: the first call needs the renderer');
+  const load = async (name: string, kind: 'color' | 'data') => {
+    const url = `${import.meta.env.BASE_URL}textures/ring/${name}.${kind}.avif`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  };
+  // One generateMipmap at the end, not one per layer.
+  const fill = async (t: THREE.DataArrayTexture, kind: 'color' | 'data') => {
+    t.generateMipmaps = true;
+    renderer.initTexture(t);
+    t.generateMipmaps = false;
+    const pictures = await Promise.all(RING_LAYERS.map(({ name }) => load(name, kind)));
+    pictures.forEach((picture, i) => {
+      const from = new THREE.Texture(picture);
+      t.generateMipmaps = i === pictures.length - 1;
+      renderer.copyTextureToTexture(from, t, null, new THREE.Vector3(0, 0, i));
+      from.dispose();
+      picture.close();
+    });
+  };
+  maps = { color, data, ready: Promise.all([fill(color, 'color'), fill(data, 'data')]).then(() => undefined) };
+  return maps;
+}
+
+/** The wear kind rides on the tile size's hundreds. */
+const WEAR = { bare: 0, polish: 100, chalk: 200 };
+const N = RING_PAINT_NAMES.length;
+function paintTable() {
+  const rows: THREE.Vector4[] = [], c = new THREE.Color();
+  for (const name of RING_PAINT_NAMES) {
+    const p = RING_PAINTS[name], mean = RING_MEANS[p.layer] ?? [0.3, 0.3, 0.3];
+    c.set(p.tint);
+    rows.push(new THREE.Vector4(c.r / mean[0]!, c.g / mean[1]!, c.b / mean[2]!, RING_LAYERS.findIndex((l) => l.name === p.layer)));
+    rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + paintTile(name)));
+  }
+  return rows;
+}
+
+const FROST_LAYER = RING_LAYERS.findIndex((l) => l.name === 'frost');
+const FROST_TILE = RING_LAYERS[FROST_LAYER]!.tile;
+
+const VERTEX_PARS = /* glsl */`
+  attribute vec4 color;
+  varying vec4 vRing;
+  varying vec2 vRingUv;
+  varying vec3 vRingW;
+  varying vec3 vRingN;
+`;
+const PARS = /* glsl */`
+  uniform highp sampler2DArray uRingColor;
+  uniform highp sampler2DArray uRingData;
+  uniform sampler2D uRingMacro;
+  uniform vec4 uRingPaint[${N * 2}];
+  uniform vec3 uRingCold; // extra frost everywhere, frost on what faces up, wet
+  varying vec4 vRing;
+  varying vec2 vRingUv;
+  varying vec3 vRingW;
+  varying vec3 vRingN;
+  vec3 ringN = vec3(0.0, 0.0, 1.0);
+  vec3 ringFrostN = vec3(0.0);
+  float ringRough = 0.6, ringMetal = 0.0, ringShade = 1.0, ringIce = 0.0;
+  vec2 ringDx = vec2(0.0), ringDy = vec2(0.0);
+  float ringHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  mat3 ringFrame(vec3 eye, vec3 n, vec2 dx, vec2 dy) {
+    vec3 q0 = dFdx(eye), q1 = dFdy(eye), q1p = cross(q1, n), q0p = cross(n, q0);
+    vec3 T = q1p * dx.x + q0p * dy.x, B = q1p * dx.y + q0p * dy.y;
+    float det = max(dot(T, T), dot(B, B)), s = det == 0.0 ? 0.0 : inversesqrt(det);
+    return mat3(T * s, B * s, n);
+  }
+`;
+const SURFACE = /* glsl */`
+  {
+    int id = int(vRing.r * 255.0 + 0.5) * 2;
+    vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
+    float kind = floor(B.w / 100.0), polish = step(0.5, kind) * step(kind, 1.5), chalk = step(1.5, kind);
+    vec2 uv = vRingUv / (B.w - kind * 100.0);
+    ringDx = dFdx(uv); ringDy = dFdy(uv);
+    vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
+    vec4 dat = texture(uRingData, vec3(uv, A.w));
+    vec3 albedo = tex * A.rgb;
+    float rough = clamp(dat.b + B.y, 0.05, 1.0), metal = B.x;
+    vec3 n = vec3((dat.rg * 2.0 - 1.0) * B.z, 1.0);
+
+    float shade = vRing.g * 1.5, up = vRingN.y;
+    vec3 W = vRingW;
+    vec2 wall = vec2(W.x + W.z, W.y), pl = abs(up) > 0.6 ? W.xz : wall;
+    vec4 M1 = texture2D(uRingMacro, pl * 0.043 + 0.37), M2 = texture2D(uRingMacro, pl * 0.31 + 0.11);
+    // Eleven years: tone drifts across a room, damp has run down the walls, dirt sits where a cloth doesn't reach.
+    albedo *= shade * (1.0 + (M1.r * 0.65 + M2.g * 0.35 - 0.5) * 0.42);
+    float corner = 1.0 - smoothstep(0.35, 0.95, shade);
+    float dirt = corner * smoothstep(0.3, 0.7, M2.a * 0.6 + M1.g * 0.5);
+    float run = abs(up) < 0.6 ? smoothstep(0.52, 0.78, texture2D(uRingMacro, vec2((W.x + W.z) * 0.83, W.y * 0.05)).b) * (0.4 + M2.g * 0.8) : 0.0;
+    albedo = mix(albedo, albedo * vec3(0.5, 0.47, 0.4), clamp(dirt * 0.7 + run * 0.26, 0.0, 1.0));
+    rough = clamp(rough + dirt * 0.2 + run * 0.12 + (M2.r - 0.5) * 0.14, 0.05, 1.0);
+
+    // Rubbed edges: paint gone to bright metal, metal polished, plastic chalked.
+    float grit = texture2D(uRingMacro, vec2(wall.x + W.x * 0.7, wall.y + W.z * 0.7) * 2.3).g * 0.6 + M2.b * 0.55;
+    float worn = smoothstep(1.02, 1.18, vRing.b * 0.62 + grit * 0.95) * step(0.02, vRing.b);
+    vec3 bare = chalk > 0.5 ? albedo * 1.22 + 0.02 : polish > 0.5 ? albedo * 1.35 : vec3(0.42, 0.43, 0.43) * shade;
+    albedo = mix(albedo, bare, worn * 0.85);
+    if (chalk < 0.5) { rough = mix(rough, 0.34, worn); metal = mix(metal, 0.6, worn); }
+    n.xy *= 1.0 - worn * 0.6;
+
+    // Water that is still there, or froze clear: darker and glassy.
+    float cold = vRing.a * 255.0 / 128.0 - 1.0, wet = clamp(max(-cold, uRingCold.z * step(-0.01, cold) * 0.5), 0.0, 1.0);
+    if (wet > 0.0) {
+      float film = smoothstep(0.62 - wet * 0.5, 0.78 - wet * 0.3, M2.r * 0.6 + M1.a * 0.5);
+      albedo *= 1.0 - film * 0.38;
+      rough = mix(rough, 0.1, film * 0.85);
+      n.xy *= 1.0 - film * 0.5;
+    }
+
+    // Hoarfrost, photographed: it grows out of the high points of its own relief, thickest on what faces up.
+    float want = max(cold, 0.0) + uRingCold.x + uRingCold.y * smoothstep(0.35, 0.95, up) * (0.45 + M1.g);
+    if (want > 0.004) {
+      vec3 an = abs(vRingN);
+      vec2 f = (an.y > an.x && an.y > an.z ? W.xz : an.x > an.z ? W.zy : W.xy) / ${FROST_TILE.toFixed(2)};
+      vec3 ice = texture(uRingColor, vec3(f, ${FROST_LAYER}.0)).rgb;
+      vec4 iced = texture(uRingData, vec3(f, ${FROST_LAYER}.0));
+      // It starts where the cold comes through: joints, corners and thin edges.
+      float height = dot(ice, vec3(0.33)) * 0.5 + M1.g * 0.35 + M1.b * 0.2 + (texture2D(uRingMacro, f * 1.7).r - 0.5) * 0.3 + corner * 0.42 + vRing.b * 0.12 - 0.06;
+      float edge = 1.18 - want * 1.2;
+      ringIce = smoothstep(edge - 0.05, edge + 0.16, height);
+      // A breath of rime past the edge of the thick frost.
+      float haze = smoothstep(edge - 0.3, edge + 0.05, height) * 0.22;
+      albedo = mix(albedo, vec3(0.62, 0.72, 0.76), haze);
+      albedo = mix(albedo, ice * vec3(1.0, 1.02, 1.03) * mix(1.0, shade, 0.5), ringIce);
+      rough = mix(rough, iced.b, max(ringIce, haze)); metal *= 1.0 - max(ringIce, haze);
+      n.xy *= 1.0 - ringIce * 0.85;
+      vec2 fn = (iced.rg * 2.0 - 1.0) * ringIce;
+      ringFrostN = (an.y > an.x && an.y > an.z ? vec3(fn.x, 0.0, fn.y) : an.x > an.z ? vec3(0.0, fn.y, fn.x) : vec3(fn, 0.0)) * 1.2;
+    }
+    diffuseColor.rgb = albedo;
+    ringN = normalize(n); ringRough = rough; ringMetal = metal;
+    ringShade = clamp(shade, 0.0, 1.0);
+  }
+`;
+const GLINT = /* glsl */`
+  if (ringIce > 0.3) {
+    vec3 cell = floor(vRingW * 90.0);
+    float near = 1.0 - smoothstep(0.002, 0.006, length(fwidth(vRingW)));
+    vec3 dir = normalize(vec3(ringHash(cell), ringHash(cell + 3.1), ringHash(cell + 7.7)) - 0.5);
+    totalEmissiveRadiance += vec3(0.5, 0.62, 0.66) * pow(max(dot(dir, normalize(vViewPosition)), 0.0), 60.0) * step(0.93, ringHash(cell + 11.3)) * ringIce * near;
+  }
+`;
+
+/** A zone's own weather for the whole material: x frost everywhere, y frost on what faces up, z damp. */
+export const RING_COLD = { value: new THREE.Vector3(0, 0.12, 0.25) };
+
+export function ringMaterial(renderer?: THREE.WebGLRenderer) {
+  const { color, data } = ringMaps(renderer);
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.75 });
+  m.name = RING;
+  const uniforms = {
+    uRingColor: { value: color }, uRingData: { value: data }, uRingMacro: { value: macroNoise() },
+    uRingPaint: { value: paintTable() }, uRingCold: RING_COLD,
+  };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vRing = color; vRingUv = uv;
+        vRingW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vRingN = normalize(mat3(modelMatrix) * objectNormal);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${PARS}`)
+      .replace('#include <map_fragment>', SURFACE)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ringRough;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = ringMetal;')
+      .replace('#include <normal_fragment_maps>', `
+        normal = normalize(ringFrame(-vViewPosition, normal, ringDx, ringDy) * ringN);
+        if (ringIce > 0.0) normal = normalize(normal + (viewMatrix * vec4(ringFrostN, 0.0)).xyz);`)
+      .replace('#include <emissivemap_fragment>', GLINT)
+      .replace('#include <aomap_fragment>', `
+        reflectedLight.indirectDiffuse *= mix(0.55, 1.0, ringShade);
+        reflectedLight.indirectSpecular *= ringShade * ringShade;`);
+  };
+  m.customProgramCacheKey = () => RING;
+  return m;
+}

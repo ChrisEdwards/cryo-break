@@ -1,0 +1,74 @@
+// Every finish the frozen ring's kit can wear. A paint is a surface layer (ring-layers.ts) tinted to an average colour,
+// with its own metalness, gloss and relief. Vertices name their paint, so parts in different paints share one draw.
+import { RING_LAYERS, type RingLayer } from './ring-layers';
+
+export interface RingPaint {
+  layer: RingLayer;
+  /** What the surface averages out to under white light, sRGB. */
+  tint: number;
+  metal: number;
+  /** Added to the photographed roughness. */
+  rough?: number;
+  relief?: number;
+  /** What shows on a rubbed edge: bare metal under paint, or the same stuff polished. */
+  wear?: 'bare' | 'polish' | 'chalk';
+  /** Metres per repeat, if not the layer's own. */
+  tile?: number;
+}
+const p = <K extends string>(t: Record<K, RingPaint>) => t;
+export const RING_PAINTS = p({
+  // enamel: production lots of the same green, and the colours that mean something
+  sage: { layer: 'enamel', tint: 0x73886f, metal: 0.12 },
+  sageLight: { layer: 'enamel', tint: 0x86997f, metal: 0.12 },
+  sageDark: { layer: 'enamel', tint: 0x586d58, metal: 0.12, rough: 0.05 },
+  sageGrey: { layer: 'enamel', tint: 0x6f7f74, metal: 0.12, rough: 0.04 },
+  white: { layer: 'enamel', tint: 0xc3c6bf, metal: 0.04, rough: 0.08, wear: 'chalk' },
+  charcoal: { layer: 'enamel', tint: 0x33383a, metal: 0.2, rough: 0.08 },
+  teal: { layer: 'enamel', tint: 0x1f5c58, metal: 0.1 },
+  red: { layer: 'enamel', tint: 0x9a2620, metal: 0.1, rough: -0.04 },
+  amber: { layer: 'enamel', tint: 0xc78a2c, metal: 0.1 },
+  cream: { layer: 'enamel', tint: 0xb9ad95, metal: 0.06, rough: 0.05, wear: 'chalk' },
+  // metals. Metalness stays below mirror: the ring is dark, and a mirror of a dark room is black.
+  aluminium: { layer: 'brushed', tint: 0xadb2b2, metal: 0.45, rough: 0.06, wear: 'polish' },
+  aluminiumDark: { layer: 'brushed', tint: 0x74797b, metal: 0.5, rough: 0.08, wear: 'polish' },
+  stainless: { layer: 'brushed', tint: 0xa6aaac, metal: 0.72, rough: -0.06, wear: 'polish' },
+  tank: { layer: 'tank', tint: 0x9ba19f, metal: 0.55, wear: 'polish' },
+  tankDark: { layer: 'tank', tint: 0x5f6b69, metal: 0.5, rough: 0.06, wear: 'polish' },
+  copper: { layer: 'brushed', tint: 0x9a5f40, metal: 0.62, rough: 0.04, wear: 'polish' },
+  verdigris: { layer: 'cast', tint: 0x5c8372, metal: 0.15, rough: 0.12, relief: 0.6, tile: 0.5, wear: 'chalk' },
+  galv: { layer: 'galv', tint: 0x868d90, metal: 0.5, wear: 'polish' },
+  galvDark: { layer: 'galv', tint: 0x565d61, metal: 0.45, rough: 0.05, wear: 'polish' },
+  steel: { layer: 'steel', tint: 0x6d7375, metal: 0.4 },
+  steelDark: { layer: 'steel', tint: 0x3d4346, metal: 0.32, rough: 0.04 },
+  black: { layer: 'steel', tint: 0x15191b, metal: 0.05, rough: 0.2, wear: 'chalk' },
+  // castings
+  castSage: { layer: 'cast', tint: 0x63786a, metal: 0.12 },
+  castTeal: { layer: 'cast', tint: 0x23605a, metal: 0.12 },
+  castGrey: { layer: 'cast', tint: 0x83898a, metal: 0.35 },
+  castDark: { layer: 'cast', tint: 0x43494b, metal: 0.3 },
+  castWhite: { layer: 'cast', tint: 0xb2b6b1, metal: 0.05, wear: 'chalk' },
+  // pipe, seals, lagging
+  pvcWhite: { layer: 'plastic', tint: 0xc4c7c1, metal: 0, wear: 'chalk' },
+  pvcTeal: { layer: 'plastic', tint: 0x1d625d, metal: 0, wear: 'chalk' },
+  pvcGrey: { layer: 'plastic', tint: 0x767d7e, metal: 0, wear: 'chalk' },
+  rubber: { layer: 'rubber', tint: 0x1b1d1f, metal: 0, wear: 'chalk' },
+  rubberGrey: { layer: 'rubber', tint: 0x3c4142, metal: 0, wear: 'chalk' },
+  jacket: { layer: 'jacket', tint: 0xb4b2a6, metal: 0, wear: 'chalk' },
+  jacketGrey: { layer: 'jacket', tint: 0x7e8584, metal: 0, wear: 'chalk' },
+  quilt: { layer: 'quilt', tint: 0xa9afb1, metal: 0.6, rough: 0.02, wear: 'polish' },
+  quiltDark: { layer: 'quilt', tint: 0x767d80, metal: 0.6, rough: 0.08, wear: 'polish' },
+  // sheet
+  clad: { layer: 'clad', tint: 0xa9b2b2, metal: 0.35, wear: 'polish' },
+  cladSage: { layer: 'clad', tint: 0x72856f, metal: 0.12 },
+  perf: { layer: 'perf', tint: 0x7f8687, metal: 0.4, wear: 'polish' },
+  perfSage: { layer: 'perf', tint: 0x66795f, metal: 0.12 },
+  lining: { layer: 'lining', tint: 0x5a7872, metal: 0.15, wear: 'chalk' },
+  // ice you can stand next to; clear ice and icicles are ice.ts
+  frost: { layer: 'frost', tint: 0xdfe8ec, metal: 0, wear: 'chalk' },
+  coilIce: { layer: 'coilIce', tint: 0xc3d6da, metal: 0, wear: 'chalk' },
+  basinIce: { layer: 'basinIce', tint: 0x1f5a49, metal: 0, wear: 'chalk' },
+});
+export type RingPaintName = keyof typeof RING_PAINTS;
+export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];
+export const paintIndex = Object.fromEntries(RING_PAINT_NAMES.map((n, i) => [n, i])) as Record<RingPaintName, number>;
+export const paintTile = (n: RingPaintName) => RING_PAINTS[n].tile ?? RING_LAYERS.find((l) => l.name === RING_PAINTS[n].layer)!.tile;
