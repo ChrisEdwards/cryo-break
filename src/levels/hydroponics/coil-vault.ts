@@ -1,18 +1,26 @@
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, Shape } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { coilIce } from '../../render/coil-ice';
-import { blockBox, blockIncline, blockMesh, blockoutMaterial, blockWalls, checkerUV, slabGeometry } from '../shared/blockout';
+import { blockBox, blockIncline, blockMesh, blockWalls, slabGeometry } from '../shared/blockout';
 import {
   COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP, COIL_VAULT,
   DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, HIGH_FLIGHT, HIGH_WALK, JACKET_ENTRY, JACKET_OPEN, JACKET_SILL,
-  LOW_WALK, MIDDLE_WALK, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
+  LOW_WALK, MIDDLE_WALK, RACK_TOPS, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, SUMP, SUMP_HEIGHT, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
 } from './coil-layout';
+import { buildFrostFall } from './coil-air';
+import { laneDoor } from './coil-door';
+import { buildFloorIce } from './coil-ice-floor';
+import { lightCoilVault } from './coil-light';
+import { buildDrain, buildRackGear, buildRingMain, buildSkid, buildSump } from './coil-plant';
+import { buildDome, buildWallLights, buildWalls } from './coil-shell';
+import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-walk';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
+import { collidersOnly } from './kit/paint';
 import { DRAIN_OPEN } from './ring-valves';
 import { HALL_FLOOR } from './tower-layout';
 
-function buildRecoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVERY) {
+function recoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVERY) {
   blockIncline(b, low, high, width);
   // Fill below the tread so a robot on the pit floor skirts the ramp instead of chasing underneath it.
   const [x0, y0, z] = low, [x1, y1] = high;
@@ -27,54 +35,43 @@ export function buildCoilVault(b: LevelBuilder) {
     checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`],
     reverb: 'hall', fog: 0x7c94a0, fogDensity: 0.013, sky: 0xe2f4ff, ground: 0xa1aeb6, amb: 1.42, exposure: 1.14, cold: 1,
   });
-  blockMesh(b, 'floor', slabGeometry(COIL_PLAN, COIL_PIT, 0.38));
-  blockMesh(b, 'ceiling', slabGeometry(COIL_PLAN, COIL_ROOF + 0.3, 0.3));
-  blockWalls(b, COIL_PLAN, COIL_PIT - 0.04, COIL_ROOF, [
-    // The gallery supplies the jambs, shutter and lintel on this shared edge.
-    { edge: 2, along: COIL_ENTRY[2] + 20, width: 6.28, bottom: GALLERY_FLOOR - 0.02, top: GALLERY_ROOF },
-    { edge: 11, along: JACKET_ENTRY[0] - 53, width: 4.8, bottom: COIL_TOP, top: COIL_TOP + 3.0 },
-  ]);
+  // The blockout still carries bodies and shots; what you see is built over it, below.
+  collidersOnly(b, () => {
+    blockMesh(b, 'floor', slabGeometry(COIL_PLAN, COIL_PIT, 0.38));
+    blockMesh(b, 'ceiling', slabGeometry(COIL_PLAN, COIL_ROOF + 0.3, 0.3));
+    blockWalls(b, COIL_PLAN, COIL_PIT - 0.04, COIL_ROOF, [
+      // The gallery supplies the jambs, shutter and lintel on this shared edge.
+      { edge: 2, along: COIL_ENTRY[2] + 20, width: 6.28, bottom: GALLERY_FLOOR - 0.02, top: GALLERY_ROOF },
+      { edge: 11, along: JACKET_ENTRY[0] - 53, width: 4.8, bottom: COIL_TOP, top: COIL_TOP + 3.0 },
+    ]);
+    for (const [plan, y] of [[LOW_WALK, GALLERY_FLOOR], [WEST_TURN, HALL_FLOOR],
+      [MIDDLE_WALK, VALVE_LANDING], [HIGH_WALK, COIL_TOP]] as const) blockMesh(b, 'floor', slabGeometry(plan, y, 0.28));
+    for (const { low, high, width } of [SOUTH_FLIGHT, WEST_FLIGHT, HIGH_FLIGHT]) blockIncline(b, low, high, width);
+    recoveryRamp(b, EAST_RECOVERY);
+    recoveryRamp(b, SOUTH_RECOVERY);
+    // A low coil foundation breaks up fire across the sump, clear of both ways out.
+    blockMesh(b, 'cover', slabGeometry(SUMP, COIL_PIT + SUMP_HEIGHT, SUMP_HEIGHT));
+    const [vx, , vz] = DRAIN_WHEEL, drainRun = COIL_ROOF - COIL_PIT - 0.18, [cx, cy, cz] = DROP_COOLANT;
+    blockBox(b, 'main', [vx - 0.52, VALVE_LANDING - 0.42, vz - 0.35], [vx + 0.52, VALVE_LANDING - 0.015, vz + 0.8]);
+    blockMesh(b, 'main', new CylinderGeometry(0.43, 0.43, drainRun, 12).translate(vx, COIL_PIT + drainRun / 2 + 0.16, vz + 1.14));
+    blockBox(b, 'interactive', [vx - 0.78, VALVE_LANDING, vz + 0.085], [vx + 0.78, VALVE_LANDING + 1.92, vz + 0.74]);
+    blockBox(b, 'interactive', [cx - 0.47, cy - 0.29, -20.04], [cx + 0.47, cy, cz + 0.48]);
+  });
   const [x, , z] = JACKET_ENTRY;
   b.data.doors.push({
     id: JACKET_SILL, axis: 'x', pos: [x, COIL_TOP + 1.5, z], size: [4.8, 3, 0.29], openOn: JACKET_OPEN,
-    leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new BoxGeometry(4.8, 3, 0.29)) },
+    leaf: laneDoor(4.8, 3, 0.29),
   });
-
-  for (const [plan, y] of [[LOW_WALK, GALLERY_FLOOR], [WEST_TURN, HALL_FLOOR],
-    [MIDDLE_WALK, VALVE_LANDING], [HIGH_WALK, COIL_TOP]] as const) {
-    blockMesh(b, 'floor', slabGeometry(plan, y, 0.28));
-  }
-  for (const { low, high, width } of [SOUTH_FLIGHT, WEST_FLIGHT, HIGH_FLIGHT]) {
-    blockIncline(b, low, high, width);
-  }
-  buildRecoveryRamp(b, EAST_RECOVERY);
-  buildRecoveryRamp(b, SOUTH_RECOVERY);
-
   RACKS.forEach(({ plan, bottom, hanger: [hx, hz] }, i) => {
     // The blockout's prism still stops shots and bodies. What you see grows round it (src/render/coil-ice.ts).
     b.physics.addStaticTrimesh(slabGeometry(plan, COIL_ROOF - 0.01, COIL_ROOF - bottom - 0.01));
-    b.live(coilIce({ plan, bottom, top: COIL_ROOF, seed: i + 3, clear: { x: hx, z: hz, r: 1.05 } }), [plan[0][0], COIL_PIT + 1, plan[0][1]]);
+    b.live(coilIce({ plan, bottom, top: RACK_TOPS[i]!, seed: i + 3, clear: { x: hx, z: hz, r: 1.05 } }), [plan[0][0], COIL_PIT + 1, plan[0][1]]);
   });
-  // A low coil foundation breaks up fire across the sump, clear of both ways out.
-  blockMesh(b, 'cover', slabGeometry([[64, -10.1], [66.9, -11.1], [69.1, -9.5], [68.1, -7.2], [64.2, -7.8]], COIL_PIT + 1.12, 1.12));
-
-  // The orange valve mount is readable across the open shaft, even before the wheel is in reach.
-  const [vx, , vz] = DRAIN_WHEEL;
-  blockBox(b, 'main', [vx - 0.52, VALVE_LANDING - 0.42, vz - 0.35], [vx + 0.52, VALVE_LANDING - 0.015, vz + 0.8]);
-  const drainRun = COIL_ROOF - COIL_PIT - 0.18;
-  blockMesh(b, 'main', new CylinderGeometry(0.43, 0.43, drainRun, 12)
-    .translate(vx, COIL_PIT + drainRun / 2 + 0.16, vz + 1.14));
-  blockBox(b, 'interactive', [vx - 0.78, VALVE_LANDING, vz + 0.085], [vx + 0.78, VALVE_LANDING + 1.92, vz + 0.74]);
   b.handGear({ kind: 'valve', pos: DRAIN_WHEEL, yaw: Math.PI, label: 'OPEN DRAIN VALVE', signal: DRAIN_OPEN });
-
-  const [cx, cy, cz] = DROP_COOLANT;
-  blockBox(b, 'interactive', [cx - 0.47, cy - 0.29, -20.04], [cx + 0.47, cy, cz + 0.48]);
   b.data.canisters.push(DROP_COOLANT);
 
-  b.lamp([77, GALLERY_FLOOR + 3.7, -14.6], 0xd3f4ff, 52, 15);
-  b.lamp([68.5, HALL_FLOOR + 7.4, 0.9], 0xecf9ff, 90, 22);
-  b.lamp([50.7, VALVE_LANDING + 4.2, -7.5], 0xc9e5ff, 58, 16);
-  b.lamp([vx + 0.55, VALVE_LANDING + 4.2, vz + 1.65], 0xffddae, 79, 19);
-  b.lamp([67.5, COIL_TOP + 2.65, -32.6], 0xdfecff, 58, 12);
-  b.lamp([66, COIL_PIT + 3.6, -7.5], 0xa6cce4, 29, 14);
+  buildWalls(b); buildWallLights(b); buildDome(b);
+  buildFloors(b); buildFloorIce(b); buildDecks(b); buildRails(b); buildValveStand(b);
+  buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b);
+  lightCoilVault(b); buildFrostFall(b);
 }

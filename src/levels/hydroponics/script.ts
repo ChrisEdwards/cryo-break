@@ -19,6 +19,7 @@ import { ringValves } from './ring-valves';
 import { GALLERY } from './gallery-layout';
 import { galleryBeats } from './gallery-script';
 import { COIL_VAULT } from './coil-layout';
+import { coilAir } from './coil-air';
 import { coilBeats } from './coil-script';
 import { ARCHIVE } from './archive-layout';
 import { JACKET_LANE } from './jacket-layout';
@@ -36,7 +37,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   let nursery: ReturnType<typeof nurseryBeats>;
   let pump: ReturnType<typeof pumpHallBeats>;
   let gallery: ReturnType<typeof galleryBeats>;
-  let coil: ReturnType<typeof coilBeats>;
+  let coil: ReturnType<typeof coilBeats>, coilMist: ReturnType<typeof coilAir>;
   let jacket: ReturnType<typeof jacketBeats>;
   let heart: ReturnType<typeof heartBeats>;
   let ending: ReturnType<typeof endingBeats>;
@@ -61,6 +62,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       pump = pumpHallBeats(g, briefing);
       gallery = galleryBeats(g);
       coil = coilBeats(g);
+      coilMist = coilAir(g);
       jacket = jacketBeats(g);
       heart = heartBeats(g);
       ending = endingBeats(g);
@@ -87,6 +89,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       pump.update(dt);
       gallery.update(dt);
       coil.update();
+      coilMist.update(dt);
       jacket.update(dt);
       heart.update(dt);
       ending.update(dt);
@@ -116,7 +119,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id) ?? ending?.onEmit(id); },
     hostilitiesHeld() { return heart.sheltered(); },
     camera(cam) { lift.camera(cam); },
-    dispose() { heart?.dispose(); lift?.dispose(); },
+    dispose() { heart?.dispose(); lift?.dispose(); coilMist?.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
     musicCue(zone) {
