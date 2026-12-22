@@ -185,7 +185,7 @@ export const WAKE_BEDS: Outline[] = [81.6, 84.5, 87.4, 90.3].map((x) => {
 export const TROUGHS: { line: Outline; far: number }[] = [
   { line: [[106.2, -68.18], [104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
   // The near leaves on the left as the garden opens, clear of the line to the dock.
-  { line: [[112.3, -68.44], [110.7, -68.25]], far: -0.95 },
+  { line: [[112.4, -68.45], [111.5, -68.34]], far: -0.95 },
 ];
 const tree = (r: number, degrees: number, y: number): V3 => { const [x, z] = drumAt(r, degrees); return [x, y, z]; };
 /** Trees, by height to the top of the crown. */

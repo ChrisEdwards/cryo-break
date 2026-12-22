@@ -105,10 +105,10 @@ function trefoil(g: Grower, at: THREE.Vector3, turn: number, pitch: number, stal
 
 const RED: Tint = [1.1, 0.07, 0.03], ORANGE: Tint = [1.2, 0.36, 0.04], GREENFRUIT: Tint = [0.42, 0.56, 0.13];
 function truss(g: Grower, at: THREE.Vector3, turn: number, n: number, size: number, sway: number, ripe: number) {
-  const out = aim(turn, 0.1), points = [at.clone(), at.clone().addScaledVector(out, 0.06), at.clone().addScaledVector(out, 0.1).add(vec(0, -0.05 - n * 0.014, 0))];
+  const out = aim(turn, 0.1), points = [at.clone(), at.clone().addScaledVector(out, 0.06), at.clone().addScaledVector(out, 0.1).add(vec(0, -0.04 - n * size * 0.55, 0))];
   g.tube(points, 0.0038, 0.0022, { sway });
   for (let i = 0; i < n; i++) {
-    const k = (i + 0.7) / n, p = points[1]!.clone().lerp(points[2]!, k).add(vec(Math.cos(i * Math.PI + turn) * size * 0.95, -size * 0.5, Math.sin(i * Math.PI + turn) * size * 0.95));
+    const k = (i + 0.7) / n, p = points[1]!.clone().lerp(points[2]!, k).add(vec(Math.cos(i * GOLDEN + turn) * size * 1.15, -size * g.r(0.2, 0.9), Math.sin(i * GOLDEN + turn) * size * 1.15));
     const t = ripe - k * 0.5 + g.r(-0.15, 0.15), tint = t > 0.55 ? RED : t > 0.3 ? ORANGE : GREENFRUIT;
     g.fruit(p, vec(g.r(-0.3, 0.3), -1, g.r(-0.3, 0.3)), size * g.r(0.85, 1.1), 0.92, scaled(tint, g.r(0.88, 1.08)), { sway, ribs: 0.02 });
     for (let j = 0; j < 5; j++) g.leaf({ layer: 'blade', at: p.clone().add(vec(0, size * 0.85, 0)), dir: aim(j * TAU / 5, -0.1), length: size * 1.05, wide: 4, droop: -0.4, rows: 1, near: true, sway });
@@ -312,7 +312,7 @@ export const KINDS = {
       const neck = foot.clone().add(out).add(vec(0, h, 0)), knee = foot.clone().lerp(neck, 0.5).addScaledVector(out, -0.15);
       g.tube([foot, knee, neck], 0.0026, 0.0016, { swayTo: 0.045, tint: [1.4, 1.22, 0.4] });
       const ear = out.clone().normalize().multiplyScalar(0.45).add(UP).normalize();
-      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.5, 1.28, 0.42], g.r(0.92, 1.1)), keep: !cross });
+      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.3, 1.1, 0.5], g.r(0.92, 1.1)), keep: !cross });
       for (const k of [0.22, 0.48, 0.7]) g.leaf({ layer: 'blade', at: foot.clone().lerp(neck, k), dir: aim(a + k * 9, 1.05), length: g.r(0.24, 0.36), droop: g.r(0.9, 1.9), sway: 0.03, flutter: 0.02, rows: 4, tint: g.shade(0.14, 0.06) });
     }
   } },

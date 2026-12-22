@@ -7,7 +7,7 @@ import type { V3 } from '../../game/level';
 import { segSegClosest } from '../../game/assist';
 import { clearPlantModels, plantModel, seeded, type PlantModel } from './mesh';
 import { gardenEnvironment } from '../materials/garden-environment';
-import { CUT, leafSheet } from './sheet';
+import { CUT, layerIndex, leafSheet } from './sheet';
 import { KINDS, kindOf, type LivingKind } from './species';
 
 export interface LivingPlanting {
@@ -121,6 +121,7 @@ if (abs(vLeafLit.z) < 1.0) {
 const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
+const PETALS = [layerIndex('petal'), layerIndex('star')] as const;
 type Uniforms = Record<string, { value: unknown }>;
 function material(uniforms: Uniforms) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
@@ -144,8 +145,12 @@ function material(uniforms: Uniforms) {
       .replace('#include <map_fragment>', `${CUTOUT}
         vec4 leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
         float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.y < -0.5 ? max(vLeafLit.x, 0.6) : vLeafLit.x; // fruit is picked out, never lost in the shade
+        // Petals and ears keep their own colour: they are what the eye counts from across the room.
+        float tile = floor(vLeafUv.z + 0.5), isBloom = isLeaf * max(step(${PETALS[0]}.5, tile + 1.0) * step(tile, ${PETALS[1]}.5), step(abs(tile - ${layerIndex('ear')}.0), 0.5));
+        openSky = mix(openSky, max(openSky, 0.55), isBloom);
         diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
-        if (isLeaf > 0.5) {
+        if (isBloom > 0.5) diffuseColor.rgb *= mix(0.9, 1.5, smoothstep(6.0, 28.0, length(vViewPosition)));
+        else if (isLeaf > 0.5) {
           // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
           diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62));
           // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
