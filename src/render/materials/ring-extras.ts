@@ -25,7 +25,7 @@ export function lensMaterial(diffuser: THREE.MeshStandardMaterial) {
 /** Clear and milky ice: thin where you look straight through, bright at the edges. Vertex rgb tints, alpha thickens. */
 export function clearIceMaterial(ice: THREE.MeshStandardMaterial) {
   const m = new THREE.MeshStandardMaterial({
-    normalMap: ice.normalMap, normalScale: new THREE.Vector2(0.35, 0.35), color: 0xdcebf0, roughness: 0.12, metalness: 0,
+    normalMap: ice.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), color: 0xe4eef2, roughness: 0.16, metalness: 0,
     transparent: true, depthWrite: false, vertexColors: true, envMapIntensity: 1.6,
   });
   m.name = ICE;
@@ -34,8 +34,10 @@ export function clearIceMaterial(ice: THREE.MeshStandardMaterial) {
       .replace('#include <opaque_fragment>', `
         float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
         float edge = pow(1.0 - facing, 2.2);
-        outgoingLight += vec3(0.075, 0.1, 0.105) * (0.3 + edge) * vColor.a * vColor.b;
-        diffuseColor.a = clamp(vColor.a * mix(0.55, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.6)), 0.0, 1.0);
+        // Milk: air trapped in patches scatters what light there is, so ice is never darker than what it hangs on.
+        float milk = smoothstep(0.25, 0.9, vColor.a) * clamp(0.6 + 0.5 * (normal.x + normal.y), 0.2, 1.0);
+        outgoingLight += (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse) * 0.8 * milk + vec3(0.05, 0.068, 0.072) * (0.3 + edge) * vColor.a * vColor.b;
+        diffuseColor.a = clamp(vColor.a * mix(0.35 + 0.45 * milk, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.6)), 0.0, 1.0);
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => ICE;

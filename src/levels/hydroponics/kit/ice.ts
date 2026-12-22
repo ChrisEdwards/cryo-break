@@ -32,7 +32,7 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
     const t = (i + pick(0.1, 0.9, seed, i)) / n, f = (flow(t) - (1 - cover)) / Math.max(0.05, cover);
     if (f <= 0) continue;
     const len = max * (0.12 + 0.88 * f * hash(seed, i, 2) ** 1.5), [x, y, z] = at(t);
-    p.ice(icicle(len, Math.min(0.024, 0.006 + len * 0.045), hash(seed, i, 3), len > 0.25 ? 7 : 5).translate(x, y + 0.006, z), 1);
+    p.ice(icicle(len, Math.min(0.036, 0.008 + len * 0.06), hash(seed, i, 3), len > 0.25 ? 7 : 5).translate(x, y + 0.006, z), 1);
   }
   // The lip: a run of thin ice the icicles grow from.
   const steps = Math.max(2, Math.ceil(L / 0.18)); let from = -1;
@@ -41,9 +41,30 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
     if (on && from < 0) from = i;
     if (!on && from >= 0) {
       const start = from, count = i - from;
-      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.013 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), 6), 0.85);
+      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.018 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), 6), 0.85);
       from = -1;
     }
+  }
+}
+
+/** Rime along an edge, a rail or a pipe: a rough white crust with needles in it, thick in patches. This is the white
+ * that makes metal read as frozen from ten metres. Runs from a to c, `r` thick. */
+export function rime(p: Part, a: V3, c: V3, o: { r?: number; seed?: number; cover?: number; needles?: number } = {}) {
+  const r = o.r ?? 0.03, seed = o.seed ?? 1, L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.max(3, Math.ceil(L / 0.07)), cover = o.cover ?? 0.75;
+  const at = (t: number): V3 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+  const thick = Array.from({ length: n + 1 }, (_, i) => { const x = i / n * L, f = 0.55 + 0.27 * Math.sin(x * 1.7 + seed * 5) + 0.2 * Math.sin(x * 4.3 + seed); return r * Math.max(0, Math.min(1, (f - 1 + cover) / 0.3)) * pick(0.65, 1.3, seed, i) * Math.min(1, 3 * Math.min(i, n - i) / n * L + 0.05); });
+  let from = -1;
+  for (let i = 0; i <= n + 1; i++) {
+    const on = i <= n && thick[i]! > 0.003;
+    if (on && from < 0) from = i;
+    if (on || from < 0) continue;
+    const lo = from, count = i - from; from = -1;
+    if (count > 2) p.add('frost', tube(Array.from({ length: count }, (_, k): V3 => { const q = at((lo + k) / n); return [q[0], q[1] + thick[lo + k]! * 0.35, q[2]]; }), (t) => { const k = t * (count - 1), j = Math.min(count - 2, Math.floor(k)); return thick[lo + j]! + (thick[lo + j + 1]! - thick[lo + j]!) * (k - j); }, 6), { slide: true, frost: 0.6 });
+  }
+  for (let i = 0; i < L * (o.needles ?? 14); i++) {
+    const t = hash(seed, i, 3), k = thick[Math.round(t * n)]!; if (k < r * 0.4) continue;
+    const q = at(t);
+    p.add('frost', turn([[k * 0.32, 0], [k * 0.2, k * 0.9], [0, k * pick(1.4, 2.6, seed, i, 4)]], 4).rotateX(pick(-1.3, 1.3, seed, i, 5)).rotateZ(pick(-1.3, 1.3, seed, i, 6)).translate(q[0], q[1] + k * 0.3, q[2]), { frost: 0.6 });
   }
 }
 

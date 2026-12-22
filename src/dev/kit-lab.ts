@@ -5,13 +5,16 @@ import { ceiling } from '../levels/hydroponics/kit/ceiling';
 import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
 import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
 import { handValve } from '../levels/hydroponics/kit/hand-valve';
-import { glaze, puddle, skirt } from '../levels/hydroponics/kit/ice';
+import { glaze, puddle, rime, skirt } from '../levels/hydroponics/kit/ice';
 import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
 import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
 import { edge, rail, ramp, stairs } from '../levels/hydroponics/kit/stairs';
 import { PLANT_WALL, STEEL_WALL, TEAL_WALL, WHITE_WALL, walls } from '../levels/hydroponics/kit/walls';
+import { conduit, ladder, pressureHatch } from '../levels/hydroponics/kit/access';
+import { cabinet, controlBox, fanUnit, lyingTank, motor, pumpSet, skid, vessel } from '../levels/hydroponics/kit/machines';
 import { arc } from '../levels/hydroponics/kit/run';
-import { drumWall, quilt } from '../levels/hydroponics/kit/surface';
+import { bend } from '../levels/hydroponics/kit/shape';
+import { clad, drumWall, quilt, vaultWall } from '../levels/hydroponics/kit/surface';
 import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
 
@@ -73,6 +76,7 @@ function piping(b: LevelBuilder) {
   gauge(p, [x, 1.15, -3], [1, 0, 0.2], {}); sightGlass(p, [x + 0.26, 0.75, -1.3], 0.5, { yaw: Math.PI / 2 });
   hose(p, [x + 0.1, 1.2, -2.4], [x + 0.5, 0.05, -1.9], 0.025, { ribbed: true, sag: 0.1, out: [0.25, 0, 0] });
   p.merge(cableTray(10, { seed: 4, hang: 0.6 }), x + 0.1, 3.9, 3.2, Math.PI / 2);
+  rime(p, [x, 1.16, -6.4], [x, 1.16, -2.5], { r: 0.05, seed: 3 });
   glaze(p, 1.4, 1.2, 5.4, 3, 8.72, 3, { ry: Math.PI }); puddle(p, 0.9, 0.6, -6.9, 0, -0.6, 4);
   const cold = new Part(); skirt(cold, 0, 6, 0, 0.12, { seed: 2 }); p.merge(cold, 5, 0, 8.84, Math.PI);
   p.place(b, [0, 0, 0]);
@@ -91,6 +95,40 @@ function annex(b: LevelBuilder) {
   for (const [x, c] of [[24, 0xdce9f2], [32, 0xccf1dd], [40, 0xdce9f2]] as const) panelLight(1.6, 0.5, { color: c, strength: 1.4, lamp: [30, 13] }).place(b, mount([x, 5.4, -10.5], [0, -1, 0], [1, 0, 0]));
 }
 
+/** A length of ring corridor as the Header Stair has it, ending at a hatch, with a plant bay beside it. */
+const VAULT: Outline = [[50, -14], [66, -14], [66, 4], [50, 4]];
+function vault(b: LevelBuilder) {
+  collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(VAULT, 0, 0.3)));
+  floorPlan(b, { name: 'kit-lab-vault', outline: VAULT, levels: [0], base: 'tread', zones: [
+    { finish: 'plank', shape: { rect: [50, -13.2, 66, -8.8] }, why: 'Corridor' }, { finish: 'grating', shape: { rect: [50, -11.9, 66, -10.1] }, why: 'Over the drain' }, { finish: 'epoxy', shape: { rect: [50, -7, 66, 4] }, why: 'Plant bay' }] });
+  deck(b, 'kit-lab-vault', VAULT, 0);
+  // Two sides that curve in, and a flat crown between them for trays and lights.
+  for (const s of [-1, 1]) {
+    const p = new Part(), z = -11 + s * 3;
+    const line = [[z, 0], [z, 1.9], ...bend(z - s * 1.9, 1.9, 1.9, s > 0 ? 0 : Math.PI, Math.PI / 2 - s * 0.35, 9).slice(1)] as [number, number][];
+    clad(p, vaultWall(line, 16, [-11, 1.5]), { seed: 5 + s, pitch: 2.7 });
+    if (s < 0) conduit(p, [[0.6, 1.35, z + 0.06], [6, 1.35, z + 0.06], [6, 1.7, z + 0.06], [12, 1.7, z + 0.06]], { n: 3, paints: ['galv', 'copper', 'pvcTeal'] });
+    p.place(b, [50, 0, 0]);
+  }
+  for (const x of [52, 56.5, 61]) panelLight(1.5, 0.7, { lamp: x === 56.5 ? [26, 12] : undefined, strength: 1.3 }).place(b, mount([x, 3.72, -11], [0, -1, 0], [1, 0, 0]));
+  rail(b, [[51, 0, -7.4], [64, 0, -7.4]], { lanterns: { every: 3, glow: { strength: 2.6 } }, ice: 0.2 });
+  // The hatch stands in a white bulkhead across the end.
+  walls(b, { outline: [[66, -14], [66, -8]], open: true, floor: 0, roof: 3.9, style: { ...WHITE_WALL, band: null }, openings: [{ edge: 0, along: 3, width: 1.9, bottom: 0, top: 2.6 }] });
+  pressureHatch(1.5, 2.2, { title: 'PUMP HALL', lamp: true, wheel: 'red' }).place(b, [65.7, 0.16, -11], -Math.PI / 2);
+
+  const p = new Part();
+  p.merge(vessel(0.85, 3.4, { sight: 0.7, ice: 0.3, plate: ['BRINE VESSEL 2', ['WORKING 600 kPa', 'HALCYON 2041']] }), 52.4, 0, -4.4);
+  const { part, discharge } = pumpSet(0.42, 2.3, { ice: 0.22, plate: ['PUMP 3', ['75 kW  1480 RPM', 'HALCYON 2041']], box: 0.5 });
+  pipe(part, [discharge, [discharge[0] + 1.1, discharge[1], discharge[2]], [discharge[0] + 1.1, 3.6, discharge[2]]], 0.176, { paint: 'pvcTeal', joint: 'castTeal', frost: 0.2, ice: 0.2 });
+  p.merge(part, 55.2, 0, -4.4);
+  const set = skid(1.9, 0.75, 0.22); set.merge(motor(0.24, 0.95, { paint: 'castSage' }), -0.05, 0.56, 0, 0, 0, Math.PI / 2); set.merge(lyingTank(0.24, 0.8, { bands: 1, clearance: 0.05 }), 0.5, 0.22, 0);
+  p.merge(set, 58.6, 0, -4.6);
+  p.merge(cabinet(1.3, 1.95, 0.5, { title: 'FEED PUMPS', lamps: [0xff5a3c, 0x9fe8b8, 0xffc070] }), 61, 0, -5.4);
+  p.merge(fanUnit(0.42, 0.24), 62.6, 1.2, -5.4); p.merge(controlBox(0.26, 0.34, 0.13, { lamp: 0x9fe8b8, text: 'FAN 2' }), 62.6, 0.45, -5.4);
+  p.merge(ladder(4.2, { cage: 2.3 }), 64, 0, -5.4);
+  p.place(b, [0, 0, 0]);
+}
+
 export const kitLab: LevelDef = {
   id: 'kit-lab', number: 0, name: 'RING KIT', blurb: 'Every part of the frozen ring, up close.',
   status: 'blockout', par: 120, secrets: 0,
@@ -103,6 +141,9 @@ export const kitLab: LevelDef = {
     b.data.zones.push({ id: 'annex', name: 'SILVER', min: [19, -1, -15], max: [45, 8, 5], checkpoint: [32, 0, -12], yaw: 0, reverb: 'hall',
       fog: 0x121a1e, fogDensity: 0.012, cold: 1, exposure: 1.15, sky: 0xb4c0c4, ground: 0x2a3032, amb: 0.7 });
     annex(b);
+    b.data.zones.push({ id: 'vault', name: 'VAULT', min: [49, -1, -15], max: [67, 8, 5], checkpoint: [51, 0, -11], yaw: 0, reverb: 'corridor',
+      fog: 0x101a1b, fogDensity: 0.014, cold: 1, exposure: 1.15, sky: 0xa8bcb8, ground: 0x283030, amb: 0.7 });
+    vault(b);
   },
   script: () => ({ objective: () => 'Walk the kit.' }),
 };

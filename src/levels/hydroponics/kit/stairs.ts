@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { barX, box, plate, tube, type V2, type V3 } from './shape';
 import { Part, pick, type Paint } from './paint';
 import { hexBolt } from './panels';
-import { fringe } from './ice';
+import { fringe, rime } from './ice';
+import { lantern, type Glow } from './fixtures';
 import { deckGeo } from './floor';
 import type { LevelBuilder } from '../../../game/level';
 
@@ -57,6 +58,10 @@ export interface RailOptions {
   frost?: number; post?: Paint; rail?: Paint; height?: number;
   /** Solid infill below the mid rail, where `railing` has its parapet. */
   infill?: Paint | 'mesh';
+  /** A caged amber lantern on every nth post, to the right of the line's direction (-1 for the left). */
+  lanterns?: { every: number; side?: 1 | -1; glow?: Glow };
+  /** Rime along the top rail, and icicles under it this long. */
+  ice?: number;
   /** A kick plate along the foot. */
   toe?: boolean;
 }
@@ -86,7 +91,16 @@ export function rail(b: LevelBuilder, points: V3[], o: RailOptions = {}) {
       q.add('castGrey', box(0.13, 0.014, 0.15, 0.004, { open: ['-y'] }).translate(0, 0.007, 0), { slide: true, frost: frost * 2 });
       for (const s of [-1, 1]) q.add('stainless', hexBolt(0.011).rotateX(-Math.PI / 2).translate(0, 0.014, s * 0.052), { frost });
       q.add('stainless', box(0.06, 0.035, 0.066, 0.006).translate(0, H - 0.045, 0), { frost });
+      if (o.lanterns && k % o.lanterns.every === Math.floor(o.lanterns.every / 2)) {
+        const s = o.lanterns.side ?? 1;
+        q.add('castGrey', box(0.05, 0.02, 0.17, 0.004).translate(0, H * 0.46, s * 0.1), { frost });
+        q.merge(lantern(o.lanterns.glow, 0.26), 0, H * 0.46 + 0.01, s * 0.15);
+      }
       p.merge(q, ...at(k / n), yaw);
+    }
+    if (o.ice) {
+      const up = (q: V3, y: number): V3 => [q[0], q[1] + H + y, q[2]], seed = a[0] * 3 + c[2];
+      rime(p, up(a, 0.02), up(c, 0.02), { r: 0.02, seed }); fringe(p, up(a, -0.024), up(c, -0.024), { max: o.ice, seed, cover: 0.5 });
     }
     if (o.toe) p.merge(new Part().add(post, box(run, 0.1, 0.012, 0.003).rotateZ(Math.atan2(rise, run)).translate(run / 2, 0.07 + rise / 2, 0), { slide: true, frost }), ...a, yaw);
     if (o.infill) for (let k = 0; k < n; k++) {
