@@ -11,7 +11,8 @@ export interface WetOptions {
   runs?: number; drops?: number;
   /** How much the wet darkens what is under it: paint 0.25, bare steel 0.4, concrete 0.7. */
   soak?: number;
-  /** A wall that curves round an axis: patterns then follow the wall instead of the compass. */
+  /** A wall that curves round an axis: patterns then follow the wall instead of the compass. `r: 0` for a room full of
+   *  things at different distances from it. */
   round?: { x: number; z: number; r: number };
 }
 const time = { value: 0 };
@@ -21,8 +22,11 @@ export const flowWet = (dt: number) => { time.value += dt; };
 const COORDS = /* glsl */ `
 vec2 wetWall(vec3 at, vec3 n) {
   #ifdef WET_ROUND
-    vec2 from = at.xz - uWetRound.xy;
-    return vec2(atan(from.y, from.x) * uWetRound.z, at.y);
+    // Without a radius of its own a surface takes the one it lies at, to the half metre, so fittings at any distance
+    // from the axis keep round drops. The turn where the angle wraps is put where the main carries its cable run.
+    vec2 from = at.xz - uWetRound.xy, turned = vec2(from.x * -0.656 + from.y * 0.755, from.x * -0.755 + from.y * -0.656);
+    float r = uWetRound.z > 0.0 ? uWetRound.z : max(0.5, floor(length(from) * 2.0 + 0.5) * 0.5);
+    return vec2(atan(turned.y, turned.x) * r, at.y);
   #else
     return vec2(dot(at.xz, normalize(vec2(n.z, -n.x) + 1e-5)), at.y);
   #endif
