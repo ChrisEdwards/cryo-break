@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { HAND_VALVE, handValve } from './kit/hand-valve';
 import { collidersOnly } from './kit/paint';
+import { bigPump, type PumpOptions } from './pump-machines';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
@@ -17,6 +18,12 @@ import { SUPPLY_SHUT } from './ring-valves';
 import { GALLERY } from './gallery-layout';
 import { TENDING_DECK, TOWER_HALL } from './tower-layout';
 
+/** The three ring-main pumps, in the blockout's casings. */
+export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
+  { x: 176, z: -87.1, w: 4.6, l: 5.7, h: 8.6, tag: 'P-1', seed: 3, riser: Math.PI, reach: 11.2, ladder: Math.PI / 2 },
+  { x: 190.2, z: -79.9, w: 4.5, l: 5, h: 11.3, tag: 'P-2', seed: 7, riser: Math.PI / 2, reach: 12.4, ladder: 0 },
+  { x: 186.2, z: -51, w: 4.6, l: 5.2, h: 9.5, tag: 'P-3', seed: 11, riser: Math.PI / 2, reach: 12.4, ladder: Math.PI },
+];
 const ROOF = PUMP_FLOOR + 18;
 const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
@@ -145,11 +152,12 @@ export function buildPumpHall(b: LevelBuilder) {
   b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
   b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
   blockBox(b, 'cover', [172.1, TENDING_DECK, -94.0], [177.7, TENDING_DECK + 0.95, -93.51]);
-  casing(b, 176, -87.1, 4.6, 5.7, 8.6);
-  casing(b, 190.2, -79.9, 4.5, 5, 11.3);
   casing(b, 191.0, -62, 4.9, 7, 13);
-  casing(b, 186.2, -51, 4.6, 5.2, 9.5);
   casing(b, 157.8, -91.9, 3.2, 3.3, 3.5);
+  for (const m of PUMPS) {
+    collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
+    bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
+  }
   buildShelf(b);
   buildPumpIce(b);
   buildIsland(b);

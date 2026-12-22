@@ -56,6 +56,7 @@ export const RING_PAINTS = p({
   // machined and painted castings you stand next to: a finer, flatter skin than the raw ones
   castSteel: { layer: 'cast', tint: 0x8f9596, metal: 0.55, rough: -0.1, relief: 0.32, tile: 0.42, wear: 'polish' },
   castPale: { layer: 'cast', tint: 0xa9aea8, metal: 0.12, rough: -0.05, relief: 0.3, tile: 0.55 },
+  yellow: { layer: 'enamel', tint: 0xb98d2c, metal: 0.05, rough: 0.02, wear: 'bare' },
   castGreen: { layer: 'cast', tint: 0x5b7262, metal: 0.14, rough: -0.08, relief: 0.3, tile: 0.55 },
   // pipe, seals, lagging
   pvcWhite: { layer: 'plastic', tint: 0xc4c7c1, metal: 0, wear: 'chalk' },

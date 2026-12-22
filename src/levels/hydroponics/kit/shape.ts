@@ -233,6 +233,8 @@ export function frames(points: P[]) {
 /** A round tube through points already dense enough to be smooth. uv: along (v), round (u) in metres.
  * `shade` as a function of angle's downness makes undersides darker. */
 export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: { caps?: boolean; swap?: boolean } = {}): G {
+  // Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame.
+  points = points.filter((q, i) => !i || Math.hypot(...sub(q, points[i - 1]!)) > 1e-5);
   const f = new Faces(), F = frames(points), radius = typeof r === 'number' ? () => r : r, last = F.length - 1;
   const at: number[] = [0]; for (let i = 1; i <= last; i++) at.push(at[i - 1]! + Math.hypot(...sub(points[i]!, points[i - 1]!)));
   const total = at[last]! || 1, big = radius(0.5);
