@@ -43,7 +43,7 @@ What went wrong while making it, so you needn't repeat it:
 - **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.
 - **A brushed bar under a warm lamp is a broom handle.** Rails, struts and thin tube take a steel paint without grain (`railSteel`), and an amber key light stays pale (`0xffb673`, not `0xffa247`).
 - **A lamp 90 cm off a wall burns a white disc over its own lens.** Stand the pooled lamp 1.5 m or more off, and make the lens brighter than the wall behind it. Then you see the fitting.
-- **Shadows cost more than the view.** Each pooled point lamp draws every caster up to six times. In a room whose lamps stand inside its shell, `place` the shell with `{ shadow: false }`; let one plain shape cast for a cluster of small ones. The tank went from 3.8 M shadow triangles to 1.9 M with no visible change. Keep the wall that stops a neighbour's light.
+- **Shadows cost more than the view.** Each pooled point lamp draws every caster up to six times. In a room whose lamps stand inside its shell, `place` the shell with `{ shadow: false }`; let one plain shape cast for a cluster of small ones. The tank went from 3.8 M shadow triangles to 1.9 M with no visible change. In the Coil Vault, plain boxes cast for the walls and roof, and only walkways and machines for themselves (`buildShadowShell`): 13 M fewer. Keep the wall that stops a neighbour's light.
 - **Flat washes on a curved wall show hard edges.** Use `pool`.
 - **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
 - **Coloured lamps tint everything grey.** Jade lamps over sage paint turned a steel lane green. Keep the lens coloured and the lamp near white; use neutral paint for structure, and colour only for the things that own it.
@@ -57,6 +57,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Look for the neighbour before cutting your own room.** List the visible triangles by zone. A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
 - **Kit shapes simplify and cull themselves.** Don't split them into regions or hide bolts yourself. Change their colours or uv only inside `eachTier(g, …)` (`src/render/tiers.ts`), or the far version keeps the old ones. Wrap what a room draws in `b.claim(ZONE, …)`: a panel filed under the neighbour vanishes when seen through the door.
 - **Marks on a screen or label go on after you have read it.** Frost grew over the last digit of the count. Read every figure at the distance the player reads it.
+- **Black seams, slots and thin cables crawl across a tall wall.** Back panels with mid-grey, draw no pipe under 5 cm across where it is seen from 20 m, and stop frame slots at head height (`plainAbove`).
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
 ## Rules

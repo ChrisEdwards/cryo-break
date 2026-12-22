@@ -399,7 +399,6 @@ export function buildDome(b: LevelBuilder) {
     const path: V2[] = Array.from({ length: n + 1 }, (_, i): V2 => { const t = last * i / n; return [D * Math.cos(t), SPRING + RISE * Math.sin(t)]; });
     // An I-section: wide flange to the hull, deep web, cap flange into the room.
     q.add('aluminium', rib(path, [[-W, 0], [W, 0], [W, 0.03], [web, 0.05], [web, d - 0.05], [W, d - 0.03], [W, d], [-W, d], [-W, d - 0.03], [-web, d - 0.05], [-web, 0.05], [-W, 0.03]]), { slide: [k * 1.3, 0], shade: pick(0.94, 1.08, k, 2), frost: 0.24 });
-    if (main) q.add('stainless', rib(path, [[-0.05, d], [0.05, d], [0.05, d + 0.014], [-0.05, d + 0.014]]), { slide: [k, 0], frost: 0.22 });
     q.place(b, new THREE.Matrix4().makeRotationY(Math.atan2(ux, uz)).setPosition(DOME[0] + ux * CROWN_R, 0, DOME[1] + uz * CROWN_R));
   });
   ringBeam(b);
@@ -460,7 +459,7 @@ function ducts(b: LevelBuilder) {
     for (let i = 0; i <= n; i++) {
       const at = Math.max(0.08, Math.min(length - 0.08, i * step));
       for (const s of [-1, 1]) q.add('galvDark', turn([[r - 0.01, at + s * 0.034 - 0.028], [r + 0.13, at + s * 0.034 - 0.028], [r + 0.13, at + s * 0.034 + 0.028], [r - 0.01, at + s * 0.034 + 0.028]], seg), { frost: 0.35 });
-      for (let k = 0; k < 18; k++) q.add('stainless', box(0.034, 0.17, 0.034, 0.004).translate(r + 0.085, at, 0).rotateY(k / 18 * Math.PI * 2), {});
+      for (let k = 0; k < 12; k++) q.add('stainless', box(0.044, 0.17, 0.05, 0.001, { open: ['+y', '-y', '-x'] }).translate(r + 0.085, at, 0).rotateY(k / 6 * Math.PI), {});
     }
     q.add('galv', turn([[r, length], [r + 0.05, length + 0.2], [r + 0.2, length + 0.45], [r + 0.24, length + 0.46], [r + 0.24, length + 0.43], [r + 0.02, length + 0.12], [r - 0.06, length]], seg, { soft: true }), { frost: 0.45 });
     // Dark throat and its guide vanes.

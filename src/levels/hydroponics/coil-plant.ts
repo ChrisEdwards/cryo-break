@@ -133,7 +133,7 @@ export function buildPitMains(b: LevelBuilder) {
       const at = line.station(s), side = new THREE.Vector3(at.at[0] - DOME[0], 0, at.at[2] - DOME[1]), d = new THREE.Vector3(...at.dir), out = side.addScaledVector(d, -side.dot(d)).normalize();
       support(p, at, r, { kind: 'wall', reach, toward: [out.x, 0, out.z], frost: 0.4, far: true });
     }
-    const at = main.station(main.length * 0.36); if (Math.abs(at.dir[1]) < 0.1) valve(p, at, 0.155, { paint: 'castTeal', wheel: 'red', size: 0.2, frost: 0.3 });
+    const at = main.station(main.length * 0.36); if (k < 2 && Math.abs(at.dir[1]) < 0.1) valve(p, at, 0.155, { paint: 'castTeal', wheel: 'red', size: 0.2, frost: 0.3 });
   });
   p.place(b, [0, 0, 0]);
   // Twice the trough has burst its lagging, and what ran out has been freezing on the wall ever since.

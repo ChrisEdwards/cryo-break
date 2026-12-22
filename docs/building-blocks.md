@@ -125,7 +125,7 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 |---|---|---|
 | Lake ice | `iceSheet({ outline, holes, y, thickness, depthAt, frost, stressAt, underAt })` gives `top` and `under`; material `lakeIce({ below, shadows })` | `depthAt` is how thick it looks. `below` and `shadows` are the glow and dark shapes from underneath |
 | Ice that breaks | `crackBox(...)` for slabs and rim, `new IceBreak({ slabs, rim, settle, clear, onLand })`, and `own` on the `fracts` entry | you choose where slabs rest, so lanes stay open |
-| Iced racks | `coilIce({ plan, bottom, top, seed, weight, clear })` | about 85,000 triangles a rack |
+| Iced racks | `coilIce({ plan, bottom, top, seed, weight, clear })` | two builds in a `THREE.LOD`: about 70,000 triangles within 13.5 m, 20,000 beyond, where each row's fringe is a card |
 | Frost on a material | `hoarfrost(mat, { cover, up, pool, grown, through })` | `pool` for cold air lying low |
 | Frost on an edge | `frostLip(path, { width, height, out, gaps })` with `frostLipMaterial()` | merge several into one mesh |
 | Icicles | `icicles([...icicleRow(from, to, random, { big, skip })])` | two draw calls however many |
@@ -142,7 +142,7 @@ Milliseconds each adds to a held frame, GPU included, on the development Mac (co
 |---|---|---|---|---|
 | Lake ice from above (`ph1`, `ph2`) | 1.5 / 0.4 | 2.3 to 3.8 / 2.2 / 1.1 | 3 | 21,000 |
 | Lake ice from below, filling the view (`ph3`) | 2.2 / 0.9 | 6.9 / 3.6 / 2.6 | 3 | 21,000 |
-| Three coil racks (`cv1`) | 2.2 / 1.2 | 4.3 / 1.8 / 1.8 | 18 | 507,000 |
+| Three coil racks (`cv1`), timed before the far build cut them from 507,000 triangles | 2.2 / 1.2 | 4.3 / 1.8 / 1.8 | 18 | 75,000 |
 | Garden pond (`gh1`) | 0.4 / 0 | 0.8 / 0.6 / 0.2 | 3 | 1,300 |
 | Tank water and wall light (`wt1`) | 1.0 / 0.2 | 2.8 / 1.8 / 0.8 | 3 | 5,300 |
 
@@ -217,6 +217,12 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 **One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece. For something that thaws or sweats while you watch, `Part.bake()` it into a mesh with its own `ringMaterial(undefined, weather)` and move `weather` (`jacket-pipe.ts`).
 
 **Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. Adding a layer costs 11 MB of GPU memory, so prefer a new paint on an old layer.
+
+**Prints share one atlas for the whole level** (`labels.ts`). A full atlas warns once in the console and then prints the wrong words. Repeat a title rather than number every bay, and keep gauge readings to a few values.
+
+**Two dear rooms joined by an open door:** give the door `sight: true`. The far room is drawn only while there is a clear line to the opening, and then only the 4 m cells inside the wedge you see through it (`src/game/diced.ts`). It took 550,000 triangles off the view into the Brine Gallery with no change to the picture.
+
+**Rails:** `b.physics.addRail(from, to, height, thick)` stops the player and robots and lets shots, sight and debris through. Boxes on each bar catch bolts.
 
 ### What a room may spend
 

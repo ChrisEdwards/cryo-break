@@ -40,7 +40,10 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **Wet walls look like cloth from across the room** until broad dark streaks run floor to roof. `ringWet` adds them wherever it has lime `lines`.
 - **Glow that isn't there in shots:** photos load late. In a script, `p.render()`, wait 700 ms, render again, then shoot.
 - **Tests build levels without a DOM.** Make or load textures inside `onBeforeCompile`, never at module or build time.
-- **A big instanced fringe is costly:** short icicles use a 4-sided shape. Going from one shape to two took the Coil Vault from 1.17 M to 0.52 M triangles.
+- **A big fringe is costly.** Real icicles only near the player. Beyond about 13 m use a card per row whose alpha is a distance to the edge, not a mask: it stays whole as it shrinks. With a coarser far build in a `THREE.LOD`, three racks went from 507,000 triangles to 75,000 and looked denser.
+- **White ice with nothing dark in it is a flat slab.** Contrast sells it: near-black, matt coil in the slots, one bare copper pipe, and dark round it. Metal fins under a spot turn as pale as the ice.
+- **A light shaft in front of the ice washes it out.** Keep `beam` near 0.005 where a projector points at the hero.
+- **Put one warm lamp inside or under hanging ice** in a cold room. It lights the icicles from behind, and did more for the Coil Vault than all its other lamps.
 
 ## Cost
 

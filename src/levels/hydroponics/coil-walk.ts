@@ -9,7 +9,7 @@ import {
 import { domeY, STANDBY, strut, WORK } from './coil-shell';
 import { GALLERY_FLOOR } from './gallery-layout';
 import { ceiling } from './kit/ceiling';
-import { growStrip, lantern } from './kit/fixtures';
+import { bulkhead, growStrip, lantern } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, glaze, puddle, rime } from './kit/ice';
 import { hash, Part, pick } from './kit/paint';
@@ -153,6 +153,8 @@ function rampSides(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVERY) 
       if (i) p.add('aluminiumDark', box(0.1, h, 0.05, 0.008, { open: ['-z'] }).translate(i * step, h / 2, 0.025), { slide: true, frost: 0.4 });
     }
     p.add('stainless', box(L, 0.15, 0.045, 0.006, { open: ['-z', '-y'] }).translate(L / 2, 0.075, 0.0225), { slide: true, frost: 0.6 });
+    // Amber is the way on: from anywhere in the pit, the ramps out are the warm things.
+    for (const t of [0.34, 0.62, 0.9]) p.merge(bulkhead({ color: WORK, strength: 3.2, wash: [1.9, 0.26], frost: 0.15 }, 0.13), up ? L * t : L * (1 - t), top(up ? L * t : L * (1 - t)) - 0.38, 0.05);
     fringe(p, [0.2, top(0.2) + 0.03, 0.03], [L - 0.2, top(L - 0.2) + 0.03, 0.03], { max: 0.55, cover: 0.5, density: 7, seed: s + L });
     p.place(b, [s > 0 ? Math.min(low[0], high[0]) : Math.max(low[0], high[0]), low[1], low[2] + s * (width / 2 - 0.012)], s > 0 ? 0 : Math.PI);
   }
