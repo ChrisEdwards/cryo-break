@@ -6,7 +6,7 @@ import type { LevelBuilder } from '../../game/level';
 import { RING } from '../../render/materials/ring';
 import { blockBox, blockIncline, blockMesh, blockWalls, rectangle, slabGeometry } from '../shared/blockout';
 import { COIL_VAULT } from './coil-layout';
-import { galleryCeiling } from './gallery-ceiling';
+import { galleryBacking, galleryCeiling } from './gallery-ceiling';
 import { coilDoorLeaf } from './gallery-door';
 import { galleryDosing } from './gallery-dosing';
 import { galleryDrum } from './gallery-drum';
@@ -69,7 +69,7 @@ export function buildBrineGallery(b: LevelBuilder) {
 
   b.claim(GALLERY, () => byRegion(b, (x) => x > 119.5 ? 'pump end' : x > 97.5 ? 'bay' : 'coil end', () => {
     const cast = new Part(), quiet = new Part();
-    galleryFloor(b, quiet); galleryDrum(b, quiet); galleryRack(quiet, cast); galleryCeiling(cast, quiet); galleryLights(quiet);
+    galleryFloor(b, quiet); galleryDrum(b, quiet); galleryRack(quiet, cast); galleryCeiling(cast, quiet); galleryLights(quiet); galleryBacking(quiet);
     cast.place(b, [0, 0, 0]); quiet.place(b, [0, 0, 0], 0, { shadow: false });
     walls(b, { outline: GALLERY_PLAN, floor: GALLERY_FLOOR, roof: GALLERY_ROOF + 0.1, openings: DOORS, skip: GALLERY_PLAN.flatMap((_, i) => i === COIL_EDGE || i === PUMP_EDGE ? [] : [i]), style: { panel: 'coldSage', lower: 'coldSageDeep', frost: 0.3 }, services: 'none' });
     galleryScreens(b); galleryDosing(b); brineJoint(b);

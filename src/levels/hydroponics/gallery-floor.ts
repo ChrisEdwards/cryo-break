@@ -92,6 +92,7 @@ function trench(b: LevelBuilder, p: Part) {
   for (const s of [-1, 1]) {
     const z = s < 0 ? z0 : z1, yaw = s < 0 ? 0 : Math.PI, n = 8;
     // Lining panels, an old brine line on each, under a bolted coping.
+    p.merge(new Part().add('black', plate([[-(x1 - x0) / 2, -H - 0.04], [(x1 - x0) / 2, -H - 0.04], [(x1 - x0) / 2, -0.04], [-(x1 - x0) / 2, -0.04]], 0.01, { c: 0 }), { shade: 0.3 }), (x0 + x1) / 2, Y, z + s * 0.012, yaw); // behind their joints
     for (let i = 0; i < n; i++) {
       const a = x0 + (x1 - x0) * i / n, c = x0 + (x1 - x0) * (i + 1) / n, q = new Part();
       q.add('lining', plate([[-(c - a) / 2 + 0.008, -H - 0.02], [(c - a) / 2 - 0.008, -H - 0.02], [(c - a) / 2 - 0.008, -0.05], [-(c - a) / 2 + 0.008, -0.05]], 0.02, { c: 0.006 }), { shade: pick(0.85, 1.1, i, s), slide: [pick(0, 5, i, s), pick(0, 5, s, i)], frost: 0.3 });

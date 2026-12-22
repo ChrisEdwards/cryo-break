@@ -2,7 +2,7 @@
 // stringers and removable panels between. The dosing bay swaps the panels for dark foil, because brine drips there.
 // Nothing hangs lower than a jump reaches.
 import * as THREE from 'three';
-import { DRUM, FRAMES, inBay, type Frame } from './gallery-lane';
+import { DRUM, FRAMES, inBay, OUTER, type Frame } from './gallery-lane';
 import { GALLERY_FLOOR, GALLERY_ROOF, JOINT } from './gallery-layout';
 import { fringe, rime } from './kit/ice';
 import { hash, pick, type Paint, type Part } from './kit/paint';
@@ -97,6 +97,20 @@ function bayTray(p: Part) {
   for (const l of [7.1, 7.5]) p.add('galv', sweep(DRUM.face, [[l - 0.008, y], [l + 0.008, y], [l + 0.008, y + 0.08], [l - 0.008, y + 0.08]], s0, s1, { bevel: 0.002 }), { slide: true, frost: 0.35 });
   for (let s = s0 + 0.2; s < s1; s += 0.34) { const c = DRUM.face.at(s, y + 0.012, 7.3), n = DRUM.face.normal(s, 1); p.add('galv', box(0.03, 0.014, 0.4, 0.003, { open: ['+z', '-z'] }).rotateY(Math.atan2(n[0], n[2])).translate(...c), { frost: 0.35 }); }
   (['rubber', 'tubeAmber', 'rubber', 'rubberGrey', 'tubeGreen', 'rubber'] as const).forEach((paint, k) => pipe(p, followed(DRUM.face, s0, s1, y + 0.036 + 0.004 * (k % 2), 7.16 + k * 0.055, 0.8), 0.012 + 0.003 * (k % 2), { paint, curved: true, seg: 5, seed: k }));
+}
+
+/** Black sheet behind everything. The walls curve, and the panels between two frames are straight: at the corners they part
+ *  by a finger's width, and another room's lamps showed through. It folds in over the panels and under the floor. */
+export function galleryBacking(p: Part) {
+  const high = GALLERY_ROOF + 0.3 - GALLERY_FLOOR, lid = new Faces(), y = GALLERY_FLOOR + high, sheet = { shade: 0.3 };
+  // Two runs a wall: an open section with a corner in it is taken for a solid, and drawn facing the other way.
+  for (const [wall, back] of [[OUTER, -0.42], [DRUM, -0.1]] as const) for (const run of [[[0.7, -0.12], [back, -0.12]], [[back, -0.12], [back, high]]] as V2[][])
+    p.add('black', sweep(wall.face, run, 0, wall.length, { closed: false }), sheet);
+  FRAMES.slice(1).forEach((c, i) => {
+    const a = FRAMES[i]!, corner = (f: Frame, by: number, k: number): Vert => ({ p: f.across(k + by / f.width, y), n: [0, -1, 0], uv: [k, 0] });
+    lid.quad(corner(c, -1.3, 0), corner(c, 0.8, 1), corner(a, 0.8, 1), corner(a, -1.3, 0));
+  });
+  p.add('black', lid.build(), sheet);
 }
 
 /** `p` throws shadows; `small` is what nobody would miss one from. */
