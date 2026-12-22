@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
-import { at, cbox, cyl, Kit, rod } from '../../render/models';
+import { RING } from '../../render/materials/ring';
+import { cbox } from '../../render/models';
 import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
+import { Part } from './kit/paint';
+import { box, rod, turn } from './kit/shape';
 import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {
@@ -18,30 +21,31 @@ const AMBER = 0xffae56;
 const GREEN = 0x83ffd0;
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Stainless frame, bars you can see the Nursery through, a yellow pressed kick panel and a counterweight box at the latch. */
+function gateLeaf() {
+  const p = new Part(), w = LEAF_W, coat = { slide: true as const, frost: 0.16 }, mid = w / 2;
+  for (const h of [0.13, 1.12, 2.35]) p.add('stainless', box(GATE_DEPTH, 0.13, w, 0.012).translate(0, h, mid), coat);
+  for (const z of [0.075, w - 0.075]) p.add('galvDark', box(GATE_DEPTH + 0.02, 2.42, 0.14, 0.012).translate(0, 1.23, z), coat);
+  for (let i = 0; i < 15; i++) p.add('stainless', rod(0.021, 1.14, 9).translate(0, 1.17, 0.21 + (w - 0.43) * i / 14), { frost: 0.3 });
+  p.add('stainless', box(0.05, 0.05, w - 0.28, 0.006).translate(0, 1.74, mid), coat);
+  p.add('galvDark', box(0.1, 0.86, w - 0.28, 0.01).translate(0, 0.63, mid), coat);
+  for (const face of [-1, 1]) {
+    const q = new Part();
+    for (let k = 0; k < 3; k++) { const step = (w - 0.34) / 3, x = -(w - 0.34) / 2 + (k + 0.5) * step; q.add('amber', box(step - 0.03, 0.78, 0.02, 0.008, { open: ['-z'] }).translate(x, 0.63, 0.06), { slide: true, frost: 0.12, wear: 1.2 }); for (const y of [0.42, 0.63, 0.84]) q.add('amber', box(step - 0.2, 0.07, 0.02, 0.009, { open: ['-z'] }).translate(x, y, 0.076), { frost: 0.12 }); }
+    p.merge(q, 0, 0, mid, face * Math.PI / 2);
+  }
+  for (const h of [0.24, 1.17, 2.29]) p.add('castDark', turn([[0.1, -0.13], [0.115, -0.12], [0.115, 0.12], [0.1, 0.13], [0, 0.13]], 16).translate(0, h, 0), { frost: 0.2 });
+  p.add('castDark', box(0.3, 0.36, 0.17, 0.02).translate(0, 1.12, w - 0.08), { frost: 0.2 });
+  return p.bake();
+}
+
 export function buildTrolleyGate(g: Game) {
   const gate = new THREE.Group();
   gate.name = 'Counterweighted trolley gate';
   gate.position.set(GATE_X, FLOOR, GATE_HINGE_Z);
-  const { mats } = g;
-  const leaf = new Kit();
-  for (const h of [0.13, 1.12, 2.35]) {
-    leaf.add(h === 1.12 ? mats.copper2 : mats.steel, at(cbox(GATE_DEPTH, 0.145, LEAF_W, 0.029), 0, h, LEAF_W / 2));
-  }
-  for (const z of [0.075, LEAF_W - 0.075]) {
-    leaf.add(mats.gunmetal, at(cbox(GATE_DEPTH + 0.022, 2.42, 0.15, 0.031), 0, 1.23, z));
-  }
-  for (let i = 0; i < 14; i++) {
-    const z = 0.21 + (LEAF_W - 0.43) * i / 13;
-    leaf.add(mats.steel, rod([0, 1.15, z], [0, 2.28, z], 0.025, 8));
-  }
-  leaf.add(mats.gunmetal, at(cbox(0.12, 0.69, LEAF_W - 0.28, 0.067), 0, 0.56, LEAF_W / 2));
-  for (const face of [-1, 1]) {
-    leaf.add(mats.deckPaint, at(cbox(0.025, 0.59, LEAF_W - 0.46, 0.042), face * 0.071, 0.56, LEAF_W / 2));
-    leaf.add(mats.hazard, at(cbox(0.018, 0.092, LEAF_W - 0.27, 0.015), face * 0.094, 0.22, LEAF_W / 2));
-  }
-  for (const h of [0.24, 1.17, 2.29]) leaf.add(mats.steel, at(cyl(0.112, 0.26, 16), 0, h, 0));
-  leaf.add(mats.hullDark, at(cbox(0.34, 0.38, 0.18, 0.051), 0, 1.12, LEAF_W - 0.08));
-  leaf.into(gate);
+  const mesh = new THREE.Mesh(gateLeaf(), g.mats[RING]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  gate.add(mesh);
   const lamp = new THREE.MeshStandardMaterial({ color: 0x232723, emissive: AMBER, emissiveIntensity: 2.35 });
   const indicator = new THREE.Mesh(cbox(0.021, 0.062, 0.25, 0.016), lamp);
   indicator.position.set(-0.12, 1.12, LEAF_W - 0.27);
@@ -67,17 +71,17 @@ function installSigns(g: Game) {
   const ink = '#d9ead7', warm = '#f7bd79', teal = '#6dd0b9';
   fixturePlate(g, [7.77, SERVICE_SILL + 2.48, -97.58], Math.PI / 2, 2.32, 0.42,
     [['FREIGHT RAMP  ↓  DECK 3', 86, ink]], '#518273');
-  fixturePlate(g, [TRANSFER_X - 0.65, FLOOR + 3.44, TRANSFER_Z], -Math.PI / 2, 2.7, 0.48,
+  fixturePlate(g, [TRANSFER_X - 0.62, FLOOR + 3.7, TRANSFER_Z], -Math.PI / 2, 2.7, 0.48,
     [['PLANT TRANSFER', 80, ink], ['QUARANTINE', 49, teal]], '#518273');
   fixturePlate(g, [RACK[0], FLOOR + 2.38, RACK[2] - 0.025], Math.PI, 1.92, 0.26,
     [['QUARANTINE SECURITY', 61, warm]], '#8d6943');
   fixturePlate(g, [20.21, FLOOR + 2.58, -94.493], 0, 2.16, 0.28,
     [['TRAY INSPECTION  /  PASS-THROUGH', 61, ink]], '#518273');
-  fixturePlate(g, [GATE_X - 0.66, FLOOR + 2.94, -90.27], -Math.PI / 2, 2.46, 0.31,
+  fixturePlate(g, [GATE_X - 0.58, FLOOR + 2.98, -90.27], -Math.PI / 2, 2.46, 0.31,
     [['PROPAGATION  →', 70, ink]], '#518273');
-  fixturePlate(g, [LEVER_POS[0] - 0.16, FLOOR + 1.91, LEVER_POS[2] + 0.042], -1.16, 0.76, 0.21,
+  fixturePlate(g, [LEVER_POS[0] - 0.16, FLOOR + 1.91, LEVER_POS[2] + 0.06], -1.16, 0.76, 0.21,
     [['MANUAL RELEASE', 92, warm]], '#ac7341');
-  fixturePlate(g, [NURSERY_X - 0.65, NURSERY_SILL + 3.52, NURSERY_Z], -Math.PI / 2, 2.63, 0.43,
+  fixturePlate(g, [NURSERY_X - 0.6, NURSERY_SILL + 3.36, NURSERY_Z], -Math.PI / 2, 2.63, 0.43,
     [['PROPAGATION NURSERY', 67, ink], ['ISOLATION SHUTTER', 41, teal]], '#518273');
 }
 

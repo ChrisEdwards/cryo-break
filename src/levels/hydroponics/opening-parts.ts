@@ -175,3 +175,27 @@ export function gable(b: LevelBuilder, outline: Outline, sill: number, roof: (x:
 }
 /** World matrix for something standing against run `i`'s wall. */
 export const onRun = (m: THREE.Matrix4, x: number, y: number, z = 0) => m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z));
+
+/** Any height field roofed in flat sheets between beams along x and purlins along z. Draws only, just under `roof`. */
+export function sheetRoof(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, number, number, number], roof: (x: number, z: number) => number, o: { px?: number; pz?: number; lots?: Paint[]; beam?: Paint; deep?: number; frost?: number; seed?: number } = {}) {
+  const nx = Math.max(1, Math.round((x1 - x0) / (o.px ?? 1.5))), nz = Math.max(1, Math.round((z1 - z0) / (o.pz ?? 2))), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
+  const lots = o.lots ?? ['galv', 'aluminium', 'galv', 'aluminiumDark'], beam = o.beam ?? 'aluminiumDark', deep = o.deep ?? 0.17, frost = o.frost ?? 0.2, seed = o.seed ?? 0, p = new Part();
+  /** Built flat with its underside at y = 0, then bent to the roof. */
+  const hang = (g: THREE.BufferGeometry, drop: number) => {
+    const v = g.getAttribute('position');
+    for (let i = 0; i < v.count; i++) v.setY(i, v.getY(i) - drop + roof(Math.min(x1, Math.max(x0, v.getX(i))), Math.min(z1, Math.max(z0, v.getZ(i)))));
+    g.computeVertexNormals(); return g;
+  };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = x0 + (i + 0.5) * dx, z = z0 + (j + 0.5) * dz, h = hash(i, j, seed);
+    p.add('black', hang(box(dx, 0.01, dz, 0.001, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, 0, z), 0.005), {});
+    p.add(lots[Math.floor(h * lots.length)]!, hang(plate([[-dx / 2 + 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, dz / 2 - 0.015], [-dx / 2 + 0.015, dz / 2 - 0.015]], 0.025, { c: 0.01 }).rotateX(Math.PI / 2).translate(x, 0, z), 0.04), { slide: [h * 7, h * 13], shade: pick(0.78, 1.06, i, j, seed), frost: frost * pick(0.3, 1.9, j, i, seed) });
+  }
+  for (let j = 0; j <= nz; j++) for (let i = 0; i < nx; i++) {
+    const z = Math.min(z1 - 0.1, Math.max(z0 + 0.1, z0 + j * dz)), x = x0 + (i + 0.5) * dx;
+    p.add(beam, hang(box(dx, deep, 0.09, 0.008, { open: ['+x', '-x', '+y'] }).translate(x, deep / 2, z), deep), { slide: true, frost });
+    p.add(beam, hang(box(dx, 0.025, 0.24, 0.006, { open: ['+x', '-x'] }).translate(x, 0.0125, z), deep + 0.02), { slide: true, frost: frost * 1.4 });
+  }
+  for (let i = 1; i < nx; i++) for (let j = 0; j < nz; j++) p.add('galv', hang(box(0.06, 0.07, dz, 0.006, { open: ['+z', '-z', '+y'] }).translate(x0 + i * dx, 0.035, z0 + (j + 0.5) * dz), 0.085), { slide: true, frost });
+  p.place(b, [0, 0, 0]);
+}
