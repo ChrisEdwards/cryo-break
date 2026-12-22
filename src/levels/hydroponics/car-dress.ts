@@ -9,7 +9,7 @@ import { hash, Part, type Paint } from './kit/paint';
 import { hexBolt, panel, screw } from './kit/panels';
 import { ball, barX, box, plate, tube, turn, type V2, type V3 } from './kit/shape';
 
-const REPAINT: [string, Paint, number][] = [['steel', 'railSteel', 120], ['hull', 'railSteel', 92], ['hullDark', 'railSteel', 70]];
+const REPAINT: [string, Paint, number][] = [['steel', 'railSteel', 150], ['hull', 'charcoal', 190], ['hullDark', 'charcoal', 230]];
 
 /** Give a plain mesh the attributes the ring material reads. Its uv runs one unit to two metres; the ring's to one, and
  * half that here, so the plate's grain stays fine a metre from your face. */
@@ -44,16 +44,16 @@ export function carTrim() {
   const wallPart = (length: number, from: number, clear: (x: number) => boolean) => {
     // Along a wall: pressed dado panels, a lower rail, posts on cast shoes with a ball tee at each rail.
     const q = new Part(), n = Math.max(1, Math.round(length / 0.82)), step = length / n;
-    for (let i = 0; i < n; i++) if (clear(from + (i + 0.5) * step)) panel(q, i % 3 === 1 ? 'plain' : 'pressed', from + i * step + 0.02, from + (i + 1) * step - 0.02, 0.2, 1.0, 0.003, { paint: 'steel', metal: 'galvDark', seed: hash(length, i), frost: 0.02 });
+    for (let i = 0; i < n; i++) if (clear(from + (i + 0.5) * step)) panel(q, i % 3 === 1 ? 'plain' : 'pressed', from + i * step + 0.02, from + (i + 1) * step - 0.02, 0.2, 1.0, 0.003, { paint: 'tealGrey', metal: 'railSteel', seed: hash(length, i), frost: 0.02 });
     const m = Math.max(1, Math.round(length / 1.65));
     for (let i = 0; i <= m; i++) {
       const x = from + Math.min(length - 0.09, Math.max(0.09, i * length / m)); if (!clear(x)) continue;
-      q.add('galvDark', tube([[x, 0.02, 0.09], [x, 1.06, 0.09]], 0.021, 10), {});
+      q.add('railSteel', tube([[x, 0.02, 0.09], [x, 1.06, 0.09]], 0.021, 10), {});
       q.add('castDark', turn([[0.06, 0], [0.06, 0.012], [0.032, 0.02], [0.03, 0.06], [0.021, 0.065]], 14).translate(x, 0, 0.09), {});
       for (const y of [0.62, 1.06]) q.add('castDark', ball(0.038, 10).translate(x, y, 0.09), {});
       q.add('castDark', box(0.05, 0.05, 0.09, 0.008).translate(x, 0.62, 0.045), {});
     }
-    for (let i = 0; i < n; i++) if (clear(from + i * step) && clear(from + (i + 1) * step)) q.add('galvDark', tube([[from + i * step, 0.62, 0.09], [from + (i + 1) * step, 0.62, 0.09]], 0.017, 8), {});
+    for (let i = 0; i < n; i++) if (clear(from + i * step) && clear(from + (i + 1) * step)) q.add('railSteel', tube([[from + i * step, 0.62, 0.09], [from + (i + 1) * step, 0.62, 0.09]], 0.017, 8), {});
     return q;
   };
   const inside = H - 0.032, all = () => true;
@@ -69,7 +69,7 @@ export function carTrim() {
   const arc = Array.from({ length: 8 }, (_, i) => bend(i / 7));
   const cove = (length: number) => {
     const q = new Part();
-    q.add('steel', barX([...arc.map(([z, y]): V2 => [z + 0.006, y - 0.004]), ...arc.slice().reverse().map(([z, y]): V2 => [Math.max(0, z - 0.004), Math.min(0, y + 0.006)])], length, { bevel: 0.001 }), { slide: true, shade: 0.8 });
+    q.add('tealGrey', barX([...arc.map(([z, y]): V2 => [z + 0.006, y - 0.004]), ...arc.slice().reverse().map(([z, y]): V2 => [Math.max(0, z - 0.004), Math.min(0, y + 0.006)])], length, { bevel: 0.001 }), { slide: true, shade: 0.8 });
     q.add('railSteel', box(length, 0.03, 0.03, 0.005).translate(length / 2, -RY - 0.005, 0.015), { slide: true, shade: 0.8 });
     return q;
   };

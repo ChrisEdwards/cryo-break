@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { SERVICE_RECESS, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import { conduit, ladder } from './kit/access';
-import { AMBER, bulkhead, COLD, JADE, lowLamp } from './kit/fixtures';
+import { bulkhead, COLD, JADE, lowLamp } from './kit/fixtures';
 import { fringe, glaze, puddle, rime, skirt } from './kit/ice';
 import { controlBox, fanUnit } from './kit/machines';
 import { hash, Part, pick, type Paint } from './kit/paint';
@@ -19,6 +19,8 @@ import { portal, sheetRoof } from './opening-parts';
 const { landing: SILL, south: SOUTH, top: TOP } = SPIRE, NORTH = -108, HOLD = 0xff5a34;
 /** Nothing lights the shaft far below the car. */
 const LOW = 7.4;
+/** Paler than the kit's amber: steel under that turns to wood. */
+const WARM = 0xffc893;
 
 export function dressShaft(b: LevelBuilder) {
   const p = new Part();
@@ -45,7 +47,7 @@ function plating(p: Part) {
       const h = hash(id, r, c), near = y > 10.4 && y < 20.6, W = x1 - x0;
       q.add('black', box(W, y1 - y0, 0.01, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate((x0 + x1) / 2, (y0 + y1) / 2, 0.002), {});
       // Frost climbs out of the landing: thickest between its sill and a storey above.
-      const frost = Math.max(0.05, 0.5 - Math.abs(y + 0.9 - 17.2) * 0.075) * pick(0.5, 1.5, h);
+      const frost = Math.max(0.05, 0.4 - Math.abs(y + 0.9 - 16.6) * 0.08) * pick(0.35, 1.3, h);
       q.add(lots[Math.floor(h * lots.length)]!, plate([[x0 + 0.008, y0 + 0.008], [x1 - 0.008, y0 + 0.008], [x1 - 0.008, y1 - 0.008], [x0 + 0.008, y1 - 0.008]], 0.03, { c: 0.008 }).translate(0, 0, 0.035), { slide: [h * 7, h * 11], shade: pick(0.72, 1.12, id, c, r), frost });
       if (!near) continue;
       const n = Math.max(1, Math.round(W / 0.25));
@@ -139,7 +141,7 @@ function cables(p: Part) {
   p.merge(ladder(CAR_ROOF - LOW - 0.2, { width: 0.56, off: 0.17, frost: 0.35, paint: 'galv' }), 3, LOW, SHAFT_RUNG_Z, -Math.PI / 2);
   // Caged lamps up the walls, most of them long dead.
   for (const [x, y, z, yaw, k, lamp] of [[-2.96, 13.2, -107.4, Math.PI / 2, 2.6, undefined], [2.96, 19.2, -107.4, -Math.PI / 2, 2.4, [16, 7]], [2.96, 13.4, -106.9, -Math.PI / 2, 0.2, undefined], [-2.96, 18.7, -107.2, Math.PI / 2, 2.6, undefined], [2.96, CAR_ROOF + 0.62, -104.35, -Math.PI / 2, 2.8, undefined], [2.96, CAR_ROOF + 2.9, -104.35, -Math.PI / 2, 2.6, undefined]] as [number, number, number, number, number, [number, number] | undefined][])
-    p.merge(bulkhead({ color: AMBER, strength: k, lamp, frost: 0.3, wash: k > 1 ? [1.1, 0.26] : undefined }, 0.12), x, y, z, yaw);
+    p.merge(bulkhead({ color: WARM, strength: k, lamp, frost: 0.3, wash: k > 1 ? [1.0, 0.16] : undefined }, 0.12), x, y, z, yaw);
 }
 
 /** The landing they were meant to step out on. Pressed leaves behind a chamfered lintel, buried from the sill up. */
@@ -206,7 +208,7 @@ function recess(b: LevelBuilder) {
   const cheek = (z: number, yaw: number, from: number) => {
     const q = new Part(), w = (x1 - 3.0) / 2;
     q.add('black', box(x1 - 3.0, cap - y, 0.01, 0.001, { open: ['-z'] }).translate((x1 - 3.0) / 2, (cap - y) / 2, 0.003), {});
-    for (let i = 0; i < 2; i++) { panel(q, 'plain', i * w, (i + 1) * w, 0.06, 1.15, 0.012, { paint: 'steelDark', metal: 'galvDark', frost, seed: hash(z, i) }); panel(q, i ? 'pressed' : 'vent', i * w, (i + 1) * w, 1.2, cap - y - 0.05, 0.012, { paint: 'steel', metal: 'galvDark', frost, seed: hash(z, i, 3) }); }
+    for (let i = 0; i < 2; i++) { panel(q, 'plain', i * w, (i + 1) * w, 0.06, 1.15, 0.012, { paint: 'charcoal', metal: 'galvDark', frost: 0.2, seed: hash(z, i) }); panel(q, i ? 'pressed' : 'vent', i * w, (i + 1) * w, 1.2, cap - y - 0.05, 0.012, { paint: 'tealGrey', metal: 'galvDark', frost: 0.16, seed: hash(z, i, 3) }); }
     q.merge(lowLamp(0.9, { color: COLD, strength: 1.7, wash: [0.9, 0.3], frost: 0.3 }), w, 0.42, 0.04);
     p.merge(q, from, y, z, yaw);
   };
@@ -215,7 +217,7 @@ function recess(b: LevelBuilder) {
   // The header stands out to the shaft side so its paint shows from the rungs.
   const face = SERVICE_DOOR_X - 0.61, hh = cap - y - 2.69;
   p.add('steelDark', box(0.7, hh, z1 - z0, 0.01, { open: ['+y', '+x'] }).translate(face + 0.35, y + 2.69 + hh / 2, zc), { slide: true, frost: 0.06 });
-  p.merge(bulkhead({ color: AMBER, strength: 2.8, frost: 0.2, wash: [0.9, 0.3] }, 0.12), 3.7, y + 2.5, z1 - 0.04, Math.PI);
+  p.merge(bulkhead({ color: WARM, strength: 2.8, frost: 0.2, wash: [0.8, 0.18] }, 0.12), 3.7, y + 2.5, z1 - 0.04, Math.PI);
   conduit(p, [[3.2, y + 2.8, z0 + 0.03], [5.0, y + 2.8, z0 + 0.03]], { n: 3, out: [0, 0, 1], frost: 0.3 });
   p.place(b, [0, 0, 0]);
   portal(b, [SERVICE_DOOR_X, y, SERVICE_CENTRE_Z], 'z', 2.46, 2.55, { frame: 'galvDark', color: COLD, strength: 2.4, frost: 0.3, header: false });

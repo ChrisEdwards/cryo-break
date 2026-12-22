@@ -65,19 +65,21 @@ function shaftStructure(b: LevelBuilder) {
   b.box([SERVICE_DOOR_X - 0.61, SERVICE_SILL + 2.69, z0], [SERVICE_DOOR_X + 0.20, cap - 0.20, z1], 'steel');
 }
 
+/** Paler than the fittings it comes from: steel under a true amber turns to wood. */
+const WARM = 0xffd2a6;
 function buildShaft(b: LevelBuilder) {
   const { data: d } = b, sill = SPIRE.landing, wall = SPIRE.south;
   dressShaft(b);
   // Pressure-sealed below the only way out. The thaw-water manifold has frozen across the sill and the guide shoes.
   shaftStencil(b, 'landing', SPIRE.destination, [SPIRE.x, sill + 3.51, wall - 0.352], Math.PI, 2.72, 0.27, 713);
   shaftStencil(b, 'service', 'SERVICE ENTRANCE', [SERVICE_DOOR_X - 0.612, SERVICE_SILL + 2.865, SERVICE_CENTRE_Z], SERVICE_YAW, 2.24, 0.31, 919);
-  b.lamp([0, sill + 3.18, wall - 0.57], 0xff723e, 10, 5);
+  b.lamp([0, sill + 3.18, wall - 0.57], 0xff8a5c, 5, 4.5);
   d.sounds.push({ kind: 'ice', pos: [-2.27, sill + 1.08, wall - 0.26] });
   // The ladder tops out through the east wall's service recess.
   b.ladder([SHAFT_RUNG_X, CAR_ROOF, SHAFT_RUNG_Z], [SHAFT_RUNG_X, SERVICE_SILL, SHAFT_RUNG_Z], SERVICE_YAW, { iced: true });
   d.doors.push({ id: SERVICE_DOOR, pos: [SERVICE_DOOR_X, SERVICE_SILL + 1.27, SERVICE_CENTRE_Z], size: [0.27, 2.54, 2.46], axis: 'z', window: true });
   b.lamp([2.34, CAR_ROOF + 0.43, -104.12], ICE_LIGHT, 17, 7);
-  b.lamp([3.82, SERVICE_SILL + 2.54, -103.15], AMBER, 24, 8);
+  b.lamp([3.82, SERVICE_SILL + 2.54, -103.15], WARM, 17, 8);
   b.lamp([-2.74, STRANDED_Y + 2.05, -106.0], ICE_LIGHT, 5, 7); // behind the car's frosted glass
   b.lamp([-2.45, 18.1, -103.08], ICE_LIGHT, 11, 8);
 }
