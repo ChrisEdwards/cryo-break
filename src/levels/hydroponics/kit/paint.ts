@@ -66,12 +66,21 @@ function paintOn(paint: Paint, g: G, coat: Coat) {
   }
 }
 
+/** Nothing in it reaches 13 cm from its first point. */
+function tiny(g: G) {
+  const p = g.getAttribute('position').array; if (!p.length) return false;
+  for (let i = 3; i < p.length; i += 3) if (Math.hypot(p[i]! - p[0]!, p[i + 1]! - p[1]!, p[i + 2]! - p[2]!) > 0.13) return false;
+  return true;
+}
+
 type LampOptions = Parameters<LevelBuilder['lamp']>[4];
 /** A part under construction: gathers shapes by paint in its own space, then places the lot in one go. */
 export class Part {
   private bins = new Map<string, { paint: Paint; coat: Coat; parts: G[] }>();
   private extras: ((b: LevelBuilder, m: THREE.Matrix4) => void)[] = [];
   add(paint: Paint, g: G, coat: Coat = {}) {
+    // A bolt's shadow is under a pixel of the lamp's map, and every caster is drawn six times a frame.
+    if (coat.shadow === undefined && !coat.batch && tiny(g)) coat = { ...coat, shadow: false };
     const key = paint + JSON.stringify(coat);
     let bin = this.bins.get(key); if (!bin) this.bins.set(key, (bin = { paint, coat, parts: [] }));
     bin.parts.push(g);

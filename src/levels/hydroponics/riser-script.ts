@@ -8,6 +8,7 @@ import type { Eel } from '../../game/eel';
 import type { Game, Lamp } from '../../game/game';
 import type { V3 } from '../../game/level';
 import { flowWet } from '../../render/materials/wet-steel';
+import { wetStreaks } from '../../render/materials/wet-streaks';
 import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { T } from '../../tuning';
 import { tube } from '../shared/blockout-round';
@@ -18,7 +19,7 @@ import { guardLeaf, hatchLeaf, movingMesh, shutterLeaf } from './tank-core';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';
 import {
-  around, DECKS, dishHeight, facing, HIGH_SHELF, INSPECTION, LADDERS, LAST_CLIMB, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
+  around, DECKS, dishHeight, facing, HIGH_SHELF, INSPECTION, LADDERS, LAST_CLIMB, LOW_LAMPS, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
   TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, mouthEnds,
 } from './riser-layout';
 
@@ -67,9 +68,25 @@ function standingWater(g: Game) {
     { y: TANK_FLOOR + 0.3, reach: 4.6, color: 0xbfe6dc, strength: 0.1, scale: 2.6, soft: true, round: { x: MAIN.x, z: MAIN.z, r: TANK_R } });
   g.scene.add(wall.mesh);
   g.tagZone(wall.mesh, vec(TANK_CHECKPOINT));
+  // Every lamp in the room, drawn out long across the wet floor.
+  const bed = waterPlan(rings, [MAIN.x, MAIN.z], 14, 2.2 / (TANK_R - 0.05)), at = bed.getAttribute('position');
+  for (let i = 0; i < at.count; i++) at.setY(i, dishHeight(Math.hypot(at.getX(i) - MAIN.x, at.getZ(i) - MAIN.z)));
+  const spot = (r: number, deg: number, y: number) => { const [x, h, z] = around(r, deg, y); return { x, y: h, z }; };
+  const streaks = wetStreaks(bed, {
+    floor: TANK_FLOOR + 0.2, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r + 0.1 },
+    lamps: [
+      ...INSPECTION.map(([deg, y]) => ({ pos: spot(TANK_R - 0.15, deg, y), color: 0xcfeae2, strength: 1.1, width: 0.8 })),
+      { pos: spot(2.4, TOP_HATCH.angle, HIGH_SHELF + 2.8), color: 0xff9d3a, strength: 1.5, width: 0.9 },
+      ...LOW_LAMPS.map(({ deg, color }) => ({ pos: spot(TANK_R - 0.1, deg, WALL_FOOT + 0.6), color, strength: 0.9, width: 0.4 })),
+    ],
+  });
+  g.scene.add(streaks.mesh);
+  g.tagZone(streaks.mesh, vec(TANK_CHECKPOINT));
   let depth: number = K.water.arrive;
   return {
     get depth() { return depth; },
+    /** Inspection lamp `i` burns at this share of full. */
+    lamp: streaks.set,
     update(dt: number, want: number, churn: number) {
       depth += (want - depth) * (1 - Math.exp(-dt / (want > depth ? K.water.rise : K.water.fall)));
       water.level = TANK_FLOOR + depth;
@@ -77,6 +94,7 @@ function standingWater(g: Game) {
       water.update(dt, g.player.pos);
       wall.strength = Math.min(1, Math.max(0.12, depth * 5)) * (0.09 + 0.13 * churn);
       wall.update(dt * (0.6 + churn));
+      streaks.update(dt, churn, water.level);
     },
   };
 }
@@ -113,6 +131,8 @@ export function endingBeats(g: Game) {
     g.tagZone(body, vec(TANK_CHECKPOINT));
     const lamp = g.addLamp({ pos: around(TANK_R - 0.9, degrees, y), color: 0xcfeae2, intensity: 88, dist: 15 });
     lamp.gain = i % 2 ? K.lampsLow : K.lampsLow * 0.6;
+    glass.emissiveIntensity = lamp.gain * 2.4;
+    water.lamp(i, lamp.gain);
     return { lamp, glass, low: lamp.gain };
   });
   const sparkLamp: Lamp = g.addLamp({ pos: around(3, 90, HIGH_SHELF + 2), color: 0xa4ffd9, intensity: 15, dist: 9 });
@@ -202,6 +222,7 @@ export function endingBeats(g: Game) {
     lamps.forEach(({ lamp, glass }, i) => g.after(K.settle + 0.5 + i * K.lampGap, () => {
       lamp.gain = 1;
       glass.emissiveIntensity = 2.4;
+      water.lamp(i, 1);
       audio.play('lift_clack', { pos: lamp.pos, volume: 0.4, pitch: 1.2 + i * 0.05 });
     }));
     // Queued together, so the pauses count from one line to the next.

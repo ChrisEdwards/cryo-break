@@ -89,12 +89,14 @@ export const RING_PAINTS = p({
   pondBed: { layer: 'lining', tint: 0x46705f, metal: 0, rough: 0.2, wear: 'chalk' },
   lining: { layer: 'lining', tint: 0x5a7872, metal: 0.15, wear: 'chalk' },
   // the header tank's wall: the same coating in longer lengths, bleached by hard water
-  tankLining: { layer: 'lining', tint: 0x7f9389, metal: 0.12, tile: 3.4, wear: 'chalk' },
+  tankLining: { layer: 'lining', tint: 0x7b8f87, metal: 0.12, tile: 3.4, relief: 0.35, wear: 'chalk' },
   // the irrigation main: deep blue-green outside, wet lining inside
   tealMain: { layer: 'enamel', tint: 0x1b4c52, metal: 0.12, rough: -0.03 },
-  boreLining: { layer: 'lining', tint: 0x4a6467, metal: 0.16, tile: 2.6, wear: 'chalk' },
+  boreLining: { layer: 'lining', tint: 0x4a666b, metal: 0.16, tile: 2.6, relief: 0.4, wear: 'chalk' },
   // the slosh baffles: sheet with real holes, cut by the wet ring material (ring-wet.ts)
-  holed: { layer: 'brushed', tint: 0x9aa0a0, metal: 0.66, wear: 'polish' },
+  holed: { layer: 'brushed', tint: 0xb4baba, metal: 0.4, rough: 0.04, wear: 'polish' },
+  // handrails: rolled, pickled, polished by gloves. The brushed sheet's grain reads as timber on a bar this thin
+  railSteel: { layer: 'steel', tint: 0xa9b0b2, metal: 0.62, rough: -0.14, relief: 0.3, wear: 'polish' },
   pvcBlue: { layer: 'plastic', tint: 0x2f5a7c, metal: 0, wear: 'chalk' },
   // ice you can stand next to; clear ice and icicles are ice.ts
   frost: { layer: 'frost', tint: 0xdfe8ec, metal: 0, wear: 'chalk' },

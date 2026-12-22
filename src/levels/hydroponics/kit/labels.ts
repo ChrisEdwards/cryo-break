@@ -27,19 +27,23 @@ export type Decal =
 const W = 2048, H = 2048, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
-  cells = new Map<string, Cell>(); private x = 0; private y = 0; private row = 0; full = 0;
+  cells = new Map<string, Cell>(); full = 0;
+  /** Shelves of like height: a narrow drip doesn't cost a row to itself. */
+  private shelves: { y: number; h: number; x: number }[] = []; private top = 0;
   take(key: string, d: Decal, w: number, h: number): Cell {
     const had = this.cells.get(key); if (had) return had;
     w = Math.min(W, Math.ceil(w)); h = Math.ceil(h);
-    if (this.x + w > W) { this.x = 0; this.y += this.row; this.row = 0; }
+    const fits = this.shelves.filter((s) => s.h >= h && s.x + w <= W).sort((p, q) => p.h - q.h)[0];
+    let shelf = fits && (fits.h <= h * 1.3 || this.top + h > H) ? fits : undefined;
+    if (!shelf && this.top + h <= H) { this.shelves.push((shelf = { y: this.top, h: Math.min(Math.ceil(h * 1.08), H - this.top), x: 0 })); this.top += shelf.h; }
     // Out of room: share the last cell that fits, and say so once rather than break the level.
-    if (this.y + h > H) { if (!this.full++) console.warn('kit labels: the decal atlas is full'); return [...this.cells.values()].find((c) => c.d.kind === d.kind) ?? [...this.cells.values()][0]!; }
-    const cell = { d, x: this.x, y: this.y, w, h };
-    this.x += w; this.row = Math.max(this.row, h); this.cells.set(key, cell);
+    if (!shelf) { if (!this.full++) console.warn('kit labels: the decal atlas is full'); return [...this.cells.values()].find((c) => c.d.kind === d.kind) ?? [...this.cells.values()][0]!; }
+    const cell = { d, x: shelf.x, y: shelf.y, w, h };
+    shelf.x += w; this.cells.set(key, cell);
     return cell;
   }
   /** How much of the atlas is spoken for, 0..1. */
-  get used() { return (this.y + this.row) / H; }
+  get used() { return this.top / H; }
 }
 const atlases = new WeakMap<LevelBuilder, Atlas>();
 export const atlasUse = (b: LevelBuilder) => atlases.get(b)?.used ?? 0;

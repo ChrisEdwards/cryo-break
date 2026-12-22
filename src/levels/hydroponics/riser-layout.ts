@@ -89,6 +89,11 @@ export const mouthEnds = (degrees: number): { tail: V3; lip: V3 } => ({ tail: ar
 /** Inspection lamps round the wall, in the order the way up passes them: angle and height. */
 export const INSPECTION = [[158, WALL_FOOT + 3.4], [112, LOW_SHELF + 2.3], [62, LOW_SHELF + 2.3], [12, LOW_SHELF + 2.4], [-42, HIGH_SHELF + 1.2], [-92, HIGH_SHELF + 1.75]] as const;
 
+/** Wall packs round the foot of the wall. Amber by the way up. */
+export const LOW_LAMPS = [
+  ...[154, 163.5].map((deg) => ({ deg, color: 0xffa648, strength: 3.4 })), ...[217, 256, 293, 338, 37, 67].map((deg) => ({ deg, color: 0xd6efe6, strength: 2.6 })),
+];
+
 /** The stepped dome: each ring's outer and inner edge, with its height at each. */
 export const DOME = [
   { r0: TANK_R + 0.05, r1: 9.4, y0: 8, y1: 8.7 }, { r0: 9.4, r1: 5.6, y0: 9.4, y1: 10 }, { r0: 5.6, r1: MAIN.r - 0.05, y0: 10.7, y1: 11.1 },

@@ -2,13 +2,12 @@
 // dished steel floor. Fittings are what a tank has: depth board, level wells, conduits, an overflow, lamps you can reach.
 import * as THREE from 'three';
 import type { V3 } from '../../game/level';
-import { AMBER, bulkhead, type Glow } from './kit/fixtures';
 import { pick } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { box, extrude, Faces, turn, unit, type V2, type Vert } from './kit/shape';
 import { junction, joint, risers } from './main-pipe';
-import { bead, boltCircle, facing, lineOf, Part, pol, print, rect, ringBar, shell, type Gap } from './round-kit';
-import { DISH, dishHeight, DOME, HIGH_SHELF, INSPECTION, LOW_SHELF, MOUTHS, TANK_FLOOR, TANK_R, WALL_FOOT } from './riser-layout';
+import { bead, boltCircle, facing, lineOf, Part, pol, pool, print, rect, ringBar, shell, type Gap } from './round-kit';
+import { DISH, dishHeight, DOME, HIGH_SHELF, INSPECTION, LOW_LAMPS, LOW_SHELF, MOUTHS, TANK_FLOOR, TANK_R, WALL_FOOT } from './riser-layout';
 
 const PALE = 0xdcefe8;
 const W = TANK_R - 0.004;
@@ -30,7 +29,7 @@ export function tankWall(p: Part) {
     if (foot === WALL_FOOT) q.add('tankLining', box(0.16, 0.2, 0.14, 0.006, { open: ['-z', '-y'] }).translate(0, 0.1, 0.07), coat);
     p.mergeAt(q, facing(W, deg, foot, 'in'));
   }
-  for (const y of [WALL_FOOT + 1.42, LOW_SHELF + 1.78, HIGH_SHELF + 1.12]) {
+  for (const y of [WALL_FOOT + 1.42, LOW_SHELF + 1.78, HIGH_SHELF + 0.82]) {
     const gaps = y < WALL_FOOT + 2.3 ? portGaps : [];
     const spans: [number, number][] = gaps.length ? [[MOUTHS[1] + 6.4, MOUTHS[0] - 6.4], [MOUTHS[0] + 6.4, MOUTHS[1] + 353.6]] : [[0, 360]];
     for (const [a, c] of spans) p.add('tankLining', ringBar([[W, y - 0.012], [W, y + 0.012], [W - 0.1, y + 0.012], [W - 0.1, y + 0.05], [W - 0.118, y + 0.05], [W - 0.118, y - 0.05], [W - 0.1, y - 0.05], [W - 0.1, y - 0.012]], a, c, { bevel: 0.003, step: 3 }), { slide: true, shade: 0.94 });
@@ -79,7 +78,7 @@ export function tankServices(p: Part) {
   p.mergeAt(spill, facing(W, 82, HIGH_SHELF + 0.75, 'in')); print(p, { kind: 'leak', w: 1.1, h: 2.2, seed: 2, strength: 0.9 }, W, 82, HIGH_SHELF - 0.7, 'in');
 
   // Names, big enough to read across the water.
-  for (const [deg, h] of [[142, 5.55], [2, 5.0], [262, 1.95]] as const) {
+  for (const [deg, h] of [[127, 5.45], [7, 5.0], [247.5, 1.95]] as const) {
     print(p, { kind: 'stencil', text: 'HEADER TANK 1', size: 0.42, worn: 0.28, color: 0xc9d2c6 }, W, deg, WALL_FOOT + h, 'in');
     print(p, { kind: 'stencil', text: '3100 CUBIC METRES', size: 0.13, worn: 0.3, color: 0xc9d2c6 }, W, deg, WALL_FOOT + h - 0.36, 'in');
   }
@@ -96,13 +95,21 @@ export function inspectionLamps(p: Part) {
     for (let x = -0.36; x <= 0.37; x += 0.18) q.add('stainless', lineOf([[x, -0.1, 0.1], [x, -0.07, 0.165], [x, 0, 0.18], [x, 0.07, 0.17], [x, 0.1, 0.13]], 0.006, 6), {});
     for (const h of [-0.035, 0.035]) q.add('stainless', lineOf([[-0.47, h, 0.17], [0, h, 0.182], [0.47, h, 0.17]], 0.005, 6), {});
     q.add('rubber', lineOf([[0.42, 0.12, 0.05], [0.44, 0.24, 0.04], [0.44, 0.5, 0.02]], 0.011), {});
-    q.wash(PALE, 0.13, 3.6, 3.2, 0, -0.35, 0.018);
+    pool(p, PALE, 0.13, 3.8, 3.4, W, deg, y - 0.3, 'in');
     p.mergeAt(q, facing(W, deg, y, 'in'));
   }
-  // Low markers round the foot of the wall: amber by the way up, pale elsewhere. Their light lies in the wet.
-  const low = (deg: number, glow: Glow) => p.mergeAt(bulkhead({ housing: 'castDark', wash: [1.1, 0.24], ...glow }, 0.105), facing(W, deg, WALL_FOOT + 0.62, 'in'));
-  low(154, { color: AMBER, strength: 2.6 }); low(163, { color: AMBER, strength: 2.6 });
-  for (const deg of [217, 258, 293, 334, 36, 68]) low(deg, { color: PALE, strength: 1.7 });
+  // Low wall packs round the foot of the wall: amber by the way up, pale elsewhere. Their light lies long in the wet.
+  for (const { deg, color, strength } of LOW_LAMPS) {
+    const q = new Part(), y = WALL_FOOT + 0.62;
+    q.add('castGrey', box(0.4, 0.21, 0.05, 0.016, { open: ['-z'] }).translate(0, 0, 0.025), { slide: true });
+    q.add('castGrey', extrude([[0.05, 0.05], [0.13, 0.062], [0.14, 0.08], [0.05, 0.1]], 0.38, { bevel: 0.004 }).rotateY(-Math.PI / 2).translate(0.19, 0, 0), { slide: true });
+    q.lens(box(0.31, 0.105, 0.05, 0.02).translate(0, -0.012, 0.072), color, strength);
+    for (const x of [-0.1, 0, 0.1]) q.add('stainless', lineOf([[x, -0.085, 0.05], [x, -0.06, 0.108], [x, 0.05, 0.108], [x, 0.07, 0.06]], 0.0055, 6), {});
+    q.add('stainless', lineOf([[-0.18, -0.01, 0.06], [-0.15, -0.01, 0.112], [0.15, -0.01, 0.112], [0.18, -0.01, 0.06]], 0.005, 6), {});
+    q.add('galv', lineOf([[0.12, 0.1, 0.03], [0.12, 0.3, 0.03], [0.12, 0.72, 0.03]], 0.011, 8), {});
+    pool(p, color, 0.2, 2.1, 1.5, W, deg, y - 0.12, 'in');
+    p.mergeAt(q, facing(W, deg, y, 'in'));
+  }
 }
 
 /** One bay of quilted lagging between two ribs: a grid of puffed cells whose hems fall on the photograph's. */
@@ -162,7 +169,7 @@ export function tankDome(p: Part) {
     for (const s of [-1, 1]) q.add('galv', box(0.014, 0.22, 0.05, 0.003).translate(s * 0.225, 0.1, 0), {});
     p.mergeAt(q, facing(DOME[1].r0 + 0.22, deg, y, 'out'));
     const [dx, dy] = [DOME[0].r0 - DOME[0].r1, DOME[0].y1 - DOME[0].y0];
-    p.mergeAt(new Part().wash(0xbfdcd6, 0.11, 5.2, 4.4, 0, 0, 0), facing(11, deg, TANK_FLOOR + DOME[0].y0 + dy * 0.52 - 0.14).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2 - Math.atan2(dy, dx))));
+    p.mergeAt(new Part().wash(0xbfdcd6, 0.13, 3.2, 4.2, 0, 0, 0), facing(11, deg, TANK_FLOOR + DOME[0].y0 + dy * 0.52 - 0.14).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2 - Math.atan2(dy, dx))));
   }
 }
 const between = (a: THREE.Vector3, c: THREE.Vector3) => new THREE.Matrix4().lookAt(c, a, new THREE.Vector3(0, 1, 0)).setPosition(a);
@@ -189,9 +196,9 @@ export function tankFloor(p: Part) {
     for (let x = 0; x < rs.length - 1; x++) for (let y = 0; y < as.length - 1; y++) f.quad(v(x, y), v(x, y + 1), v(x + 1, y + 1), v(x + 1, y));
     p.add('tankDark', f.build(), { shade: pick(0.84, 1.14, r0, i), slide: true });
     const up = (): V3 => [0, 1, 0], radial = r0 < DISH.drain ? [DISH.drain, r1] : [r0, r1];
-    bead(p, radial.map((r) => pol(r, a, dishHeight(r) - 0.003)), up, { paint: 'tank', w: 0.017 });
+    bead(p, radial.map((r) => pol(r, a, dishHeight(r) - 0.003)), up, { paint: 'tankDark', w: 0.012 });
   }
-  for (const r of [6.2, DISH.rim]) bead(p, Array.from({ length: 121 }, (_, i) => pol(r, i * 3, dishHeight(r) - 0.003)), () => [0, 1, 0], { paint: 'tank', w: 0.017 });
+  for (const r of [6.2, DISH.rim]) bead(p, Array.from({ length: 121 }, (_, i) => pol(r, i * 3, dishHeight(r) - 0.003)), () => [0, 1, 0], { paint: 'tankDark', w: 0.012 });
   // The grate: oxide red bars, tapered so the slots stay the same width all the way in.
   const y = TANK_FLOOR + 0.012, bars = 60;
   for (let i = 0; i < bars; i++) {
@@ -208,7 +215,7 @@ export function tankFloor(p: Part) {
 /** Where the main leaves through the roof: a collar bolted to the dome's crown. */
 export function roofCollar(p: Part) {
   const y = TANK_FLOOR + DOME[2].y1;
-  joint(p, 2, y - 0.42, { count: 36, paint: 'stainless' });
+  joint(p, 2, y - 0.42, { paint: 'stainless' });
   p.add('steel', ringBar([[2, y - 0.3], [2.34, y - 0.02], [2.34, y + 0.04], [2, y + 0.04]], 0, 360, { bevel: 0.006, step: 4 }), { slide: true });
   for (let deg = 0; deg < 360; deg += 30) p.mergeAt(new Part().add('steel', box(0.02, 0.4, 0.3, 0.004).translate(0, 0, 0.15), {}), facing(2, deg, y - 0.2));
 }

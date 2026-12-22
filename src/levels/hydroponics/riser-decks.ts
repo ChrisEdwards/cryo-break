@@ -11,17 +11,17 @@ import { box, plate as cutPlate, rod, turn, type V2 } from './kit/shape';
 import { MAIN } from './heart-layout';
 import { around, DECK_ARCS, DECK_EDGE, DECKS, FACET, LADDERS, RUNGS_AT, SIDE_HATCH, SKIN } from './riser-layout';
 import { AXIS } from './main-pipe';
-import { facing, grating, lineOf, Part, pol, rect, ringBar, roundRail } from './round-kit';
+import { facing, grating, lineOf, Part, pol, pool, rect, ringBar, roundRail } from './round-kit';
 
 const HALF = FACET * 2;
 const EDGE = DECK_EDGE - 0.1;
 
 /** A short straight guard rail across a deck, from `r0` out to `r1`. */
-export function radialRail(p: Part, r0: number, r1: number, deg: number, y: number, o: { infill?: boolean; paint?: 'aluminium' | 'stainless' } = {}) {
-  const L = r1 - r0, q = new Part(), H = 0.965, metal = o.paint ?? 'aluminium';
+export function radialRail(p: Part, r0: number, r1: number, deg: number, y: number, o: { infill?: boolean; paint?: 'railSteel' | 'stainless' } = {}) {
+  const L = r1 - r0, q = new Part(), H = 0.965, metal = o.paint ?? 'railSteel';
   // Local x runs out from the axis.
   q.add(metal, box(L + 0.09, 0.05, 0.09, 0.014).translate(L / 2, H, 0), { slide: true });
-  for (const h of o.infill ? [0.62] : [0.34, 0.64]) q.add('stainless', lineOf([[0, h, 0], [L / 2, h, 0], [L, h, 0]], 0.016), {});
+  for (const h of o.infill ? [0.62] : [0.34, 0.64]) q.add('railSteel', lineOf([[0, h, 0], [L / 2, h, 0], [L, h, 0]], 0.016), {});
   const n = Math.max(1, Math.round(L / 1.1));
   for (let i = 0; i <= n; i++) {
     q.add(metal, box(0.055, H - 0.02, 0.055, 0.007, { open: ['-y'] }).translate(L * i / n, (H - 0.02) / 2, 0), { slide: true });
@@ -36,16 +36,16 @@ export function radialRail(p: Part, r0: number, r1: number, deg: number, y: numb
 /** The flat-topped rail of the picture: a folded cap wide enough to lean on, square posts, gussets where they meet. */
 export function capRail(p: Part, r: number, from: number, to: number, y: number) {
   const lo = Math.min(from, to), hi = Math.max(from, to), n = Math.max(1, Math.round((hi - lo) * Math.PI / 180 * r / 1.25));
-  p.add('aluminium', ringBar(rect(r - 0.047, r + 0.047, y + 0.925, y + 0.99), lo, hi, { bevel: 0.014, step: 2.5 }), { slide: true });
-  for (const h of [0.33, 0.62]) p.add('stainless', ringBar(Array.from({ length: 8 }, (_, i): V2 => [r + Math.cos(i * Math.PI / 4) * 0.016, y + h + Math.sin(i * Math.PI / 4) * 0.016]), lo, hi, { bevel: 0, step: 2.5 }), { slide: true });
+  p.add('railSteel', ringBar(rect(r - 0.047, r + 0.047, y + 0.925, y + 0.99), lo, hi, { bevel: 0.014, step: 2.5 }), { slide: true });
+  for (const h of [0.33, 0.62]) p.add('railSteel', ringBar(Array.from({ length: 8 }, (_, i): V2 => [r + Math.cos(i * Math.PI / 4) * 0.016, y + h + Math.sin(i * Math.PI / 4) * 0.016]), lo, hi, { bevel: 0, step: 2.5 }), { slide: true });
   p.add('aluminiumDark', ringBar(rect(r - 0.006, r + 0.006, y + 0.012, y + 0.115), lo, hi, { bevel: 0.002, step: 2.5 }), { slide: true });
   for (let i = 0; i <= n; i++) {
     const q = new Part();
-    q.add('aluminium', box(0.055, 0.93, 0.055, 0.007, { open: ['-y', '+y'] }).translate(0, 0.465, 0), { slide: true });
-    q.add('aluminium', box(0.15, 0.014, 0.15, 0.004, { open: ['-y'] }).translate(0, 0.007, 0), {});
+    q.add('railSteel', box(0.055, 0.93, 0.055, 0.007, { open: ['-y', '+y'] }).translate(0, 0.465, 0), { slide: true });
+    q.add('railSteel', box(0.15, 0.014, 0.15, 0.004, { open: ['-y'] }).translate(0, 0.007, 0), {});
     for (const x of [-1, 1]) for (const z of [-1, 1]) q.add('stainless', hexBolt(0.0105).rotateX(-Math.PI / 2).translate(x * 0.054, 0.014, z * 0.054), {});
     // Gusset under the cap, bolted through the post.
-    for (const s of [-1, 1]) q.add('aluminium', cutPlate([[-0.1, 0], [0.1, 0], [0.1, -0.025], [0.032, -0.12], [-0.032, -0.12], [-0.1, -0.025]], 0.008, { back: true, c: 0.002 }).rotateY(s > 0 ? 0 : Math.PI).translate(0, 0.924, s * 0.036), { slide: true });
+    for (const s of [-1, 1]) q.add('railSteel', cutPlate([[-0.1, 0], [0.1, 0], [0.1, -0.025], [0.032, -0.12], [-0.032, -0.12], [-0.1, -0.025]], 0.008, { back: true, c: 0.002 }).rotateY(s > 0 ? 0 : Math.PI).translate(0, 0.924, s * 0.036), { slide: true });
     for (const x of [-0.065, 0.065]) q.add('stainless', hexBolt(0.0085).translate(x, 0.905, 0.036), {});
     p.mergeAt(q, facing(r, lo + (hi - lo) * i / n, y));
   }
@@ -88,6 +88,7 @@ function deck(b: LevelBuilder, i: number) {
   // Amber: the way on, beside the next thing to take hold of.
   const next = i < 2 ? LADDERS[i + 1]!.angle + 25 : SIDE_HATCH.angle + HALF + 7;
   p.mergeAt(bulkhead({ color: AMBER, strength: 2.6, housing: 'castDark' }, 0.12), facing(2, next, y + 1.9));
+  pool(p, AMBER, 0.2, 1.4, 1.2, 2, next, y + 1.9);
   p.add('stainless', lineOf([pol(2.03, next, y + 1.78), pol(2.03, next, y + 1), pol(2.03, next, y + 0.02)], 0.011), {});
   p.place(b, AXIS);
   b.lamp(around(2.5, next, y + 1.9), AMBER, 12, 7);
@@ -136,7 +137,7 @@ export function coaming(p: Part, angle: number, floor: number, height: number, p
   }
   p.add(paint, ringBar(rect(1.72, out + 0.01, top - 0.02, top + 0.17), a - 3.2, c + 3.2, { bevel: 0.014, step: 2.5 }), { slide: true, shade: 1.04 });
   for (let i = 0; i < 9; i++) p.mergeAt(new Part().add('stainless', hexBolt(0.0125), {}), facing(out + 0.01, a + (c - a) * i / 8, top + 0.08));
-  if (o.sill !== false) p.add('stainless', ringBar(rect(1.74, out, floor - 0.02, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
+  if (o.sill !== false) p.add('stainless', ringBar(rect(1.746, out - 0.006, floor - 0.02, floor + 0.004), a, c, { bevel: 0.003, step: 3 }), { slide: true, wear: 1 });
 }
 
 export function climbDecks(b: LevelBuilder) {

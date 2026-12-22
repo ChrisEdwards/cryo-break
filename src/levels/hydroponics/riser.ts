@@ -37,7 +37,7 @@ export function buildRiser(b: LevelBuilder) {
     sees: [HEART, TANK], fog: 0x10262c, fogDensity: 0.045, sky: 0x9cc6cc, ground: 0x4a3d22, exposure: 1.06, amb: 0.34, cold: 0.45,
   }, {
     id: LAST_CLIMB, name: 'RISER', ...pipe, ...box(HIGH_SHELF - 0.3, LAST_TOP + 1), checkpoint: LAST_CHECKPOINT, yaw: facing(TOP_HATCH.angle + 180),
-    sees: [TANK], fog: 0x171d22, fogDensity: 0.04, sky: 0xc3a183, ground: 0x1c2a2e, exposure: 1.05, amb: 0.3, cold: 0.6,
+    sees: [TANK], fog: 0x121d22, fogDensity: 0.03, sky: 0x9fc0c4, ground: 0x24343a, exposure: 1.08, amb: 0.42, cold: 0.6,
   }, {
     id: TANK, name: 'WATER TANK', quiet: true, ...box(TANK_FLOOR - 0.6, COLUMN_TOP + 0.4, 18), checkpoint: TANK_CHECKPOINT, yaw: facing(TANK_DOOR.angle),
     sees: [RISER, LAST_CLIMB], ownLight: true, reverb: 'vault',
@@ -60,15 +60,17 @@ function climbOut(b: LevelBuilder) {
 
 // ---------------------------------------------------------------- 12: the tank
 /** Drained minutes ago: wet all over, with a line of lime at each height the water used to stand. */
-const TANK_SKIN: RingWetOptions = { round: { x: MAIN.x, z: MAIN.z, r: 0 }, wet: 0.62, runs: 0.75, drops: 0.6, soak: 0.2, chips: 0.8, lines: TIDES, crust: 1 };
+const TANK_SKIN: RingWetOptions = { round: { x: MAIN.x, z: MAIN.z, r: 0 }, wet: 0.62, runs: 0.55, drops: 0.42, soak: 0.2, chips: 0.7, lines: TIDES, crust: 1 };
 
 function tank(b: LevelBuilder) {
   collidersOnly(b, () => tankColliders(b));
   soaked(b, TANK_WET, TANK_SKIN, () => {
-    const p = new Part();
-    tankWall(p); tankServices(p); inspectionLamps(p); tankDome(p); roofCollar(p); tankFloor(p);
+    // The lamps stand inside the shell, so nothing in it needs to throw a shadow: only what is out in the room does.
+    const shell = new Part(), p = new Part();
+    tankWall(shell); tankServices(shell); inspectionLamps(shell); tankDome(shell); roofCollar(shell); tankFloor(shell);
+    for (const degrees of MOUTHS) portHousing(shell, degrees);
+    shell.place(b, AXIS, 0, { shadow: false });
     tankWays(p); baffles(p); gangway(p); hatchGear(p); tankColumn(b, p);
-    for (const degrees of MOUTHS) portHousing(p, degrees);
     p.place(b, AXIS);
   });
   for (const degrees of MOUTHS) buildPipePort(b, mouthEnds(degrees));
@@ -185,7 +187,7 @@ function tankExtras(b: LevelBuilder) {
     { kind: 'cells', pos: around(11.9, -100, HIGH_SHELF + lift), amount: 25 });
   // The lamp over the hatch: amber, the way on, seen from the door below.
   const above = TOP_HATCH.floor + TOP_HATCH.height + 0.62;
-  b.lamp(around(2.9, TOP_HATCH.angle, above), AMBER, 62, 13);
+  b.lamp(around(3.7, TOP_HATCH.angle, above - 0.1), 0xffa247, 40, 13);
   const from = around(2.5, TOP_HATCH.angle, above + 0.1), to = around(11.6, TOP_HATCH.angle, HIGH_SHELF);
   const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)), len = dir.length();
   b.lamp(from, AMBER, 420, len * 1.6, { spot: { dir: dir.normalize().toArray(), angle: 0.24, len, beam: 0.4, motes: true } });

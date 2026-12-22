@@ -75,7 +75,7 @@ const robots = () => game.enemies.filter((e) => !e.dead && e.pos.y > F - 1 && e.
 function fight(limit = 150) {
   player.god = false; player.health = 100;
   const nav = groundNavigation(game.physics, R.TANK_ROUTES), began = now(), hurt = game.stats.damageTaken;
-  let seen = 0, calls = 0, triangles = 0, target = null, since = 0, low = 100, used = 0, cells = game.weapons.cells;
+  let seen = 0, calls = 0, triangles = 0, shadows = [0, 0], target = null, since = 0, low = 100, used = 0, cells = game.weapons.cells;
   const TURN = 7 / 60, REACT = 0.22, off = { yaw: 0, pitch: 0 };
   for (let i = 0; i < limit * 60 && !game.flags.has(R.TANK_FIGHT_CLEAR); i++) {
     const foes = robots(), latched = foes.find((e) => e.mode === 'latched');
@@ -103,11 +103,11 @@ function fight(limit = 150) {
     low = Math.min(low, player.health);
     if (player.health < 25) { player.health = 60; }
     if (cells < 10) game.weapons.cells = cells = 60;
-    if (i % 30 === 0) { p.render(); const r2 = c.render(); calls = Math.max(calls, r2.calls); triangles = Math.max(triangles, r2.triangles); }
+    if (i % 30 === 0) { p.render(); const r2 = c.render(); calls = Math.max(calls, r2.calls - r2.shadowCalls); triangles = Math.max(triangles, r2.triangles - r2.shadowTriangles); shadows = [Math.max(shadows[0], r2.shadowCalls), Math.max(shadows[1], r2.shadowTriangles)]; }
   }
   player.god = true;
   check(game.flags.has(R.TANK_FIGHT_CLEAR), `The fight did not end: ${robots().map((e) => [e.mode, ...e.pos.toArray().map((n) => +n.toFixed(1))])}`);
-  return { seconds: +(now() - began).toFixed(1), most: seen, damage: Math.round(game.stats.damageTaken - hurt), low: Math.round(low), cells: used, calls, triangles };
+  return { seconds: +(now() - began).toFixed(1), most: seen, damage: Math.round(game.stats.damageTaken - hurt), low: Math.round(low), cells: used, calls, triangles, shadows };
 }
 
 // ---- From the dock to the report, without stopping.

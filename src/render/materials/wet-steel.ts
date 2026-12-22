@@ -62,8 +62,8 @@ export function wetten(material: THREE.MeshStandardMaterial, { wet = 0.7, tide =
         if (!(dot(normal, normal) > 0.1)) normal = normalize(vViewPosition);
         vec3 wetFace = (dot(vWetN, vWetN) > 1e-6 ? normalize(vWetN) : vec3(0.0, 1.0, 0.0)) * faceDirection; float wetWallness = 1.0 - smoothstep(0.55, 0.85, abs(wetFace.y));
         #ifdef WET_ROUND
-          // Built of flat facets: light the wall as the cylinder it stands for.
-          if (wetWallness > 0.5) {
+          // Built of flat facets: light the wall as the cylinder it stands for. Not with r 0: rails and ribs have shapes of their own.
+          if (wetWallness > 0.5 && uWetRound.z > 0.0) {
             vec3 axis = normalize(vec3(vWetW.x - uWetRound.x, 0.0, vWetW.z - uWetRound.y)); axis *= sign(dot(axis, wetFace));
             normal = normalize(normal + (viewMatrix * vec4(axis - wetFace, 0.0)).xyz); wetFace = axis;
           }

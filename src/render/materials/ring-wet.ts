@@ -8,7 +8,7 @@ import { paintIndex } from './ring-paints';
 import { wetten, type WetOptions } from './wet-steel';
 
 /** Holes in the paint `holed`: metres between centres, and their radius. */
-const HOLES = { pitch: 0.074, r: 0.0185, thick: 0.012 };
+const HOLES = { pitch: 0.088, r: 0.024, thick: 0.012 };
 
 export interface RingWetOptions extends WetOptions {
   /** World heights where water stood long enough to leave a line, up to four. The surface below the highest is stained. */
@@ -38,7 +38,7 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
         if (int(vRing.r * 255.0 + 0.5) == ${paintIndex.holed}) {
           vec2 hx = dFdx(vRingUv), hy = dFdy(vRingUv), cell = vRingUv / ${HOLES.pitch.toFixed(4)};
           cell.x += 0.5 * mod(floor(cell.y), 2.0);
-          float holePx = max(length(hx), length(hy)), solid = smoothstep(0.012, 0.022, holePx);
+          float holePx = max(length(hx), length(hy)), solid = smoothstep(0.014, 0.026, holePx);
           vec2 q = (fract(cell) - 0.5) * ${HOLES.pitch.toFixed(4)};
           // How far the back of the hole has slid from the front, along the sheet, for this line of sight.
           vec3 wx = dFdx(vWetW), wy = dFdy(vWetW), eye = normalize(vWetW - cameraPosition), face = normalize(cross(wx, wy));
@@ -47,7 +47,7 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
           float front = length(q), back = length(q + slide), edge = max(holePx, 0.0006), r = ${HOLES.r.toFixed(4)};
           if (front < r && back < r && solid < 0.5) discard;
           float bore = 1.0 - smoothstep(r - edge, r + edge * 0.5, front), rim = smoothstep(r + 0.0035, r + 0.001, front) * (1.0 - bore);
-          diffuseColor.rgb *= mix(1.0, 0.14, bore * (1.0 - solid)) * (1.0 - 0.17 * solid) * (1.0 + 0.35 * rim * (1.0 - solid));
+          diffuseColor.rgb *= mix(1.0, 0.14, bore * (1.0 - solid)) * (1.0 - 0.22 * solid) * (1.0 + 0.35 * rim * (1.0 - solid));
           diffuseColor.rgb *= 1.0 - 0.6 * bore * solid * (1.0 - smoothstep(0.03, 0.05, holePx));
         }
         vec3 skinN = normalize(vRingN + 1e-5); float skinWall = 1.0 - smoothstep(0.55, 0.85, abs(skinN.y)), skinPx = length(fwidth(vWetW));
@@ -58,11 +58,11 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
         if (enamel && uWetSkin[1] > 0.0 && skinPx < 0.02) {
           // Chips: rare islands of one noise, their edges broken by a finer one. A lip of primer, then steel that has started to rust.
           #define CHIP(p) (texture2D(uWetNoise, (p) / 2.3 + 0.41).a * 0.62 + texture2D(uWetNoise, (p) / 0.31).a * 0.38 + vRing.b * 0.06)
-          float cut = 0.80 - 0.09 * uWetSkin[1], c0 = CHIP(skinP), soft = max(0.004, skinPx * 2.5), gone = smoothstep(cut, cut + soft, c0), bare = smoothstep(cut + 0.022, cut + 0.022 + soft, c0);
+          float cut = 0.80 - 0.09 * uWetSkin[1], c0 = CHIP(skinP), soft = max(0.004, skinPx * 2.5), gone = smoothstep(cut, cut + soft, c0), bare = smoothstep(cut + 0.012, cut + 0.012 + soft, c0);
           if (gone > 0.0) {
             vec2 lean = vec2(CHIP(skinP + vec2(0.003, 0.0)), CHIP(skinP + vec2(0.0, 0.003))) - c0;
             float rust = texture2D(uWetNoise, skinP / 0.13).a;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.235, 0.085, 0.05), gone);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.052, 0.038), gone);
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.17, 0.165, 0.155), vec3(0.22, 0.085, 0.03), smoothstep(0.42, 0.62, rust)), bare);
             ringRough = mix(ringRough, 0.62, gone); ringMetal = mix(ringMetal, 0.35, bare);
             ringN = normalize(ringN + vec3(lean * 14.0 * gone * (1.0 - bare * 0.7), 0.0));

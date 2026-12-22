@@ -26,19 +26,19 @@ export const CONDUITS = 311;
 
 /** Two flanges face to face with a gasket between, and a stud through both at every hole. */
 export function joint(p: Part, r: number, y: number, o: { count?: number; out?: number; thick?: number; paint?: 'tealMain' | 'stainless' | 'castTeal' | 'galv'; gaps?: Gap[]; size?: number } = {}) {
-  const out = r + (o.out ?? 0.17), t = o.thick ?? 0.075, paint = o.paint ?? 'aluminium', size = o.size ?? 0.021, spans = clear(y, o.gaps);
+  const out = r + (o.out ?? 0.17), t = o.thick ?? 0.075, paint = o.paint ?? 'aluminium', size = o.size ?? 0.03, spans = clear(y, o.gaps);
   for (const [a, c] of spans) {
     for (const k of [-1, 1]) {
       const at = (h: number) => y + k * h, sec: V2[] = [[r - 0.02, at(0.008)], [out, at(0.008)], [out, at(t)], [r + 0.055, at(t)], [r + 0.02, at(t + 0.035)], [r - 0.02, at(t + 0.05)]];
-      p.add(paint, ringBar(sec, a, c, { bevel: 0.007, step: 2.5 }), { slide: true, shade: pick(0.92, 1.06, y, k) });
+      p.add(paint, ringBar(sec, a, c, { bevel: 0.007, step: 4 }), { slide: true, shade: pick(0.92, 1.06, y, k) });
     }
     p.add('rubber', ringBar(rect(r, out - 0.014, y - 0.0085, y + 0.0085), a, c, { bevel: 0.001, step: 4 }), {});
   }
-  for (const k of [-1, 1]) boltCircle(p, r + (out - r) * 0.62, y + k * t, o.count ?? 36, size, k > 0, { gaps: o.gaps, stud: k > 0 ? 0 : undefined });
+  for (const k of [-1, 1]) boltCircle(p, r + (out - r) * 0.62, y + k * t, o.count ?? 28, size, k > 0, { gaps: o.gaps, stud: k > 0 ? 0 : undefined });
   // Studs show through on top, past the nuts.
-  for (let i = 0, n = o.count ?? 36; i < n; i++) {
+  for (let i = 0, n = o.count ?? 28; i < n; i++) {
     const deg = (i + 0.5) / n * 360; if (o.gaps?.some((g) => y > g.y0 && y < g.y1 && Math.abs(((deg - (g.from + g.to) / 2 + 540) % 360) - 180) < (g.to - g.from) / 2)) continue;
-    p.add('stainless', rod(size * 0.55, 0.018, 6).translate(...pol(r + (out - r) * 0.62, deg, y + t + size * 0.9)), {});
+    p.add('stainless', turn([[size * 0.55, 0], [size * 0.5, 0.018], [0, 0.018]], 6).translate(...pol(r + (out - r) * 0.62, deg, y + t + size * 0.9)), {});
   }
 }
 
@@ -114,7 +114,7 @@ export function mainInGarden(b: LevelBuilder) {
     const p = new Part(), close = LADDERS.map((l) => l.angle);
     const courses = [foot, ...JOINTS.flatMap((y, i) => i ? [(JOINTS[i - 1]! + y) / 2, y] : [y]), top];
     shell(p, R, { side: 'out', courses, plates: 3, start: 37, paint: 'tealMain', gaps: [hatchGap()], close, step: 2.5, seed: 4 });
-    for (const y of JOINTS) joint(p, R, y, { count: 40 });
+    for (const y of JOINTS) joint(p, R, y, { count: 28 });
     fittings(p);
     // Where it leaves through the garden's ceiling.
     p.add('galv', ringBar([[R, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.3], [R + 0.5, HEART_TOP - 0.24], [R + 0.16, HEART_TOP - 0.2], [R + 0.06, HEART_TOP + 0.1], [R, HEART_TOP + 0.1]], 0, 360, { bevel: 0.008 }), { slide: true });
@@ -127,8 +127,8 @@ export function mainInGarden(b: LevelBuilder) {
 /** The pipe that climbs the drum outside the garden's door runs on over the way in, and joins the main here. */
 function supply(b: LevelBuilder) {
   const inlet: V3 = [108.48, 34.08, -82.1], joins: V3 = [MAIN.x + 0.55, 34.08, MAIN.z - 1.6], p = new Part();
-  const line = pipe(p, [inlet, joins], 0.75, { paint: 'tealMain', joint: 'galv', flange: 6.4, seg: 36, caps: false, seed: 5, label: { text: 'SUPPLY 3', every: 7, color: 0xcfd6c8 } });
-  flange(p, line.station(0.42), 0.75, { paint: 'galv' }); flange(p, line.station(line.length - 1.02), 0.75, { paint: 'galv' });
+  const line = pipe(p, [inlet, joins], 0.75, { paint: 'tealMain', joint: 'aluminium', flange: 6.4, seg: 36, caps: false, seed: 5, label: { text: 'SUPPLY 3', every: 7 } });
+  flange(p, line.station(0.42), 0.75, { paint: 'aluminium' }); flange(p, line.station(line.length - 1.02), 0.75, { paint: 'aluminium' });
   // Where it is let in: a saddle plate rolled to the main and welded all round.
   const deg = Math.atan2(joins[2] - inlet[2], joins[0] - inlet[0]) * 180 / Math.PI + 180;
   const q = new Part(); q.mergeAt(new Part().add('tealMain', turn([[0.74, 0.16], [0.79, 0.05], [0.96, -0.02], [1.02, -0.07], [1.02, -0.2]], 40).rotateX(Math.PI / 2), { shade: 1.05, slide: true }), facing(R + 0.1, deg - 1.5, 34.08));
@@ -158,7 +158,7 @@ function fittings(p: Part) {
   // What it is and where it goes: letters a hand high, up the pipe.
   for (const [deg, y] of [[228, GROUND + 3.1], [330, GROUND + 9], [140, GROUND + 14.6], [262, GROUND + 14.4]] as const) {
     print(p, { kind: 'stencil', text: 'IRRIGATION MAIN 3', size: 0.3, worn: 0.14, color: 0xcfd6c8 }, R, deg, y, 'out', true);
-    print(p, { kind: 'flow', text: 'TO FOUNDRY QUENCH', w: 1.5, h: 0.17, color: 0xcfd6c8 }, R, deg + 11, y, 'out', true);
+    print(p, { kind: 'flow', text: 'TO FOUNDRY QUENCH', w: 1.7, h: 0.2 }, R, deg + 11, y, 'out', true);
   }
   for (const [deg, y] of [[246, GROUND + 1.9], [203, GROUND + 7.9], [112, GROUND + 13.5]] as const) print(p, { kind: 'warning', title: 'CONFINED SPACE', text: 'DRAIN AND TAG OUT BEFORE ENTRY', w: 0.34, h: 0.2 }, R, deg, y);
   for (const [deg, y, t, l] of [[251, GROUND + 1.45, 'SECTION 3-A', ['PLATE 12 MM', 'ROLLED 2131']], [160, d0 + 1.6, 'SECTION 3-B', ['PLATE 12 MM', 'ROLLED 2131']], [70, d1 + 1.6, 'SECTION 3-C', ['PLATE 12 MM', 'RELINED 2144']], [38, d2 + 1.5, 'ACCESS 3-C', ['KEEP SHUT', 'WATER BEHIND']]] as const)

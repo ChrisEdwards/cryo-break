@@ -6,7 +6,7 @@ import { pick } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { box, Faces, plate as cutPlate, turn, type V2, type V3, type Vert } from './kit/shape';
 import { radialRail } from './riser-decks';
-import { facing, grating, lineOf, Part, pol, print, rect, ringBar, roundRail } from './round-kit';
+import { facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, roundRail } from './round-kit';
 import { dishHeight, FIN_TIP, FINS, GANGWAY, HELIX, HIGH_SHELF, SHELF, TANK_FLOOR, TANK_R, WALL_FOOT } from './riser-layout';
 
 const { inner, outer } = SHELF, coat = { slide: true as const };
@@ -37,15 +37,12 @@ export function tankWays(p: Part) {
       knee(p, d, y);
     }
   }
-  // Seams across where the parts meet: a cover strip, bolted.
-  for (const d of [100, -15, -72]) { const q = new Part().add('stainless', box(0.16, 0.009, outer - inner - 0.12, 0.003).translate(0, 0.004, 0), coat); for (let z = -1.1; z <= 1.11; z += 0.44) q.add('stainless', hexBolt(0.01).rotateX(-Math.PI / 2).translate(0, 0.008, z), {}); p.mergeAt(q, facing((inner + outer) / 2, d, height(d))); }
-
   const rail = inner + 0.07, mouth = GANGWAY.angle - 360, gap = 6.2, end = HELIX[3].to;
   const legs = [[136, 100], [100, -15], [-15, -72], [-72, mouth + gap], [mouth - gap, end + 0.4]] as const;
   for (const [a, c] of legs) roundRail(p, rail, c, a, 0, { rise: height, infill: true });
   radialRail(p, rail, outer - 0.05, end + 0.4, HIGH_SHELF, { infill: true, paint: 'stainless' });
   // Lamps in the rail posts, one to a bay on the slopes: they mark the way when everything else is dark.
-  for (const d of [128, 112, -24, -44, -64]) p.mergeAt(bulkhead({ color: AMBER, strength: 1.9, housing: 'castDark', wash: [0.5, 0.18] }, 0.055), facing(outer - 0.02, d, height(d) + 0.34, 'in'));
+  for (const d of [128, 112, -24, -44, -64]) { p.mergeAt(bulkhead({ color: AMBER, strength: 2.4, housing: 'castDark' }, 0.055), facing(outer - 0.005, d, height(d) + 0.34, 'in')); pool(p, AMBER, 0.2, 1.1, 0.8, outer + 0.02, d, height(d) + 0.3, 'in'); }
   for (const [d, t] of [[88, 'SHELF 1'], [-84, 'SHELF 2']] as const) print(p, { kind: 'stencil', text: t, size: 0.22, worn: 0.25, color: 0xc9d2c6 }, TANK_R - 0.004, d, height(d) + 1.5, 'in');
 }
 
@@ -145,17 +142,18 @@ export function portHousing(p: Part, degrees: number) {
   q.add('tankDark', cutPlate(left, 0.05, { c: 0.008 }), { ...coat, shade: 1.05 }); q.add('tankDark', cutPlate(left.map(([x, y]): V2 => [-x, y]), 0.05, { c: 0.008 }), { ...coat, shade: 1.05 });
   const back = 0.42;
   for (const s of [-1, 1]) {
-    q.add('tankDark', box(0.05, 2.15, back, 0.008).translate(s * (w - 0.025), 1.025, -back / 2), { ...coat, shade: 0.9 });
-    q.add('tankDark', box(0.05, 0.455, back, 0.008).rotateZ(s * 0.785).translate(s * (w - 0.17), 2.25, -back / 2), { ...coat, shade: 0.95 });
+    q.add('tankDark', box(0.05, 2.15, back, 0.008).translate(s * (w - 0.03), 1.02, -back / 2 - 0.035), { ...coat, shade: 0.9 });
+    q.add('tankDark', box(0.05, 0.455, back, 0.008).rotateZ(s * 0.785).translate(s * (w - 0.18), 2.24, -back / 2 - 0.035), { ...coat, shade: 0.95 });
     for (const y of [0.25, 0.8, 1.35, 1.9]) q.add('stainless', hexBolt(0.0165).translate(s * (w - 0.09), y, 0), {});
     q.add('stainless', box(0.05, 1.1, 0.09, 0.01).translate(s * (w - 0.02), 0.7, 0.03), coat);
   }
-  q.add('tankDark', box(2 * w - 0.6, 0.05, back, 0.008).translate(0, 2.395, -back / 2), coat);
-  q.add('steelDark', turn([[1.16, 0.05], [1.16, -back]].map(([r, z]): V2 => [r!, z!]).reverse(), 40).rotateX(Math.PI / 2).translate(0, axis, 0), { shade: 0.5 });
+  q.add('tankDark', box(2 * w - 0.6, 0.05, back, 0.008).translate(0, 2.39, -back / 2 - 0.035), coat);
+  q.add('steelDark', turn([[1.16, 0.05], [1.16, -back]], 40).rotateX(Math.PI / 2).translate(0, axis, 0), { shade: 0.5 });
+  q.add('black', turn([[1.2, 0], [0, 0]], 24).rotateX(Math.PI / 2).translate(0, axis, -4.7), { shade: 0.3 });
   // The amber flange everyone was told to keep clear of.
-  const ring = turn([[1.09, 0], [1.09, 0.06], [1.1, 0.07], [1.29, 0.07], [1.3, 0.06], [1.3, 0]], 56).rotateX(Math.PI / 2).translate(0, axis, 0);
+  const ring = turn([[1.31, 0], [1.31, 0.13], [1.3, 0.14], [1.19, 0.14], [1.18, 0.13], [1.18, 0]], 56).rotateX(Math.PI / 2).translate(0, axis, 0);
   q.add('amber', ring, { ...coat, shade: 0.92 });
-  for (let i = 0; i < 24; i++) { const a = (i + 0.5) * Math.PI / 12, y = axis + Math.sin(a) * 1.2; if (y > 0.05) q.add('stainless', hexBolt(0.021).translate(Math.cos(a) * 1.2, y, 0.07), {}); }
+  for (let i = 0; i < 24; i++) { const a = (i + 0.5) * Math.PI / 12, y = axis + Math.sin(a) * 1.245; if (y > 0.05) q.add('stainless', hexBolt(0.021).translate(Math.cos(a) * 1.245, y, 0.14), {}); }
   q.decal({ kind: 'plate', title: degrees === 190 ? 'CIRCULATION 2' : 'CIRCULATION 4', lines: ['TO COIL BASIN'], w: 0.42, h: 0.14 }, 0, 2.3, 0);
   q.decal({ kind: 'leak', w: 0.7, h: 1.1, seed: degrees, strength: 0.9 }, 0.9, 1.0, 0.001).decal({ kind: 'rust', w: 0.4, h: 0.9, seed: degrees + 1, strength: 0.7 }, -1.05, 1.1, 0.001);
   // The housing is square to its pipe: the lip's own frame.

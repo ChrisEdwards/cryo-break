@@ -11,7 +11,7 @@ import { hexBolt } from './kit/panels';
 import { box, Faces, plate as cutPlate, turn, type V2, type V3 } from './kit/shape';
 import { MAIN } from './heart-layout';
 import { AXIS, junction, risers } from './main-pipe';
-import { boltCircle, clear, facing, grating, lineOf, Part, pol, print, rect, ringBar, shell, soaked, type Gap } from './round-kit';
+import { boltCircle, clear, facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, shell, soaked, type Gap } from './round-kit';
 import {
   around, FACET, FACETS, FILTERS, HIGH_SHELF, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, outward, RISER_RUNGS, SIDE_HATCH, SKIN, TANK_DOOR, TANK_FLOOR, TOP_HATCH,
 } from './riser-layout';
@@ -21,7 +21,7 @@ const R = SKIN.inner, HALF = FACET * 2;
 const FLOOR = SIDE_HATCH.floor;
 /** Drained minutes ago: film and rivulets everywhere, lime where it stood. */
 const LINING: RingWetOptions = {
-  round: { x: MAIN.x, z: MAIN.z, r: 0 }, wet: 0.66, runs: 0.95, drops: 0.85, soak: 0.24, chips: 0.5,
+  round: { x: MAIN.x, z: MAIN.z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, soak: 0.24, chips: 0.5,
   lines: [FLOOR + 2.1, FLOOR + 5.2, HIGH_SHELF + 4.6, HIGH_SHELF + 9.9], crust: 0.95,
 };
 const disc = (r: number, n = FACETS): Outline => Array.from({ length: n }, (_, i): [number, number] => { const [x, , z] = around(r, i * 360 / n, 0); return [x, z]; });
@@ -32,11 +32,12 @@ function innerRing(p: Part, y: number, o: { glow?: Glow; lamps?: number[]; gaps?
   for (const [a, c] of clear(y, o.gaps)) {
     p.add('stainless', ringBar([[inner, y - h], [R + 0.02, y - h], [R + 0.02, y + h * 0.7], [inner + 0.035, y + h * 0.7], [inner, y + h * 0.35]], a, c, { bevel: 0.009, step: 2.5 }), { slide: true, shade: pick(0.94, 1.06, y) });
     p.add('rubber', ringBar(rect(inner + 0.05, R, y - h - 0.012, y - h), a, c, { bevel: 0.003, step: 3 }), {});
-    p.add('stainless', ringBar(rect(inner + 0.07, R + 0.01, y - h - 0.04, y - h - 0.012), a, c, { bevel: 0.005, step: 2.5 }), { slide: true, shade: 0.86 });
+    p.add('stainless', ringBar(rect(inner + 0.07, R + 0.01, y - h - 0.04, y - h - 0.012), a, c, { bevel: 0.005, step: 2.5 }), { slide: true, shade: 1.1, wear: 1 });
   }
-  boltCircle(p, inner + 0.13, y - h - 0.04, 28, 0.0215, false, { gaps: o.gaps });
+  boltCircle(p, inner + 0.12, y - h - 0.04, 24, 0.034, false, { gaps: o.gaps });
   for (const deg of o.lamps ?? []) {
-    const cage = bulkhead({ color: AMBER, strength: 2.1, housing: 'castDark', wash: [0.55, 0.16], ...o.glow }, 0.085);
+    const cage = bulkhead({ color: AMBER, strength: 2.1, housing: 'castDark', ...o.glow }, 0.085);
+    pool(p, o.glow?.color ?? AMBER, 0.2, 0.8, 0.7, R, deg, y - 0.5, 'in');
     p.mergeAt(cage, facing(inner + 0.004, deg, y - 0.015, 'in'));
   }
 }
@@ -158,7 +159,7 @@ export function upperBore(b: LevelBuilder) {
     cable(p, [92, floor + 1.75], [ladderAt + 62, floor + 3.25], 'rubber', 0.009, 0.25);
     box3(p, 'PIG DETECT', 268, floor + 5.1, { glands: 2, top: 1 }); cable(p, [270, floor + 4.92], [303, floor + 4.6], 'amber', 0.01, 0.16);
     print(p, { kind: 'stencil', text: 'FOUNDRY', size: 0.34, worn: 0.3, color: 0xcfd6c8 }, R, ladderAt + 84, floor + 2.3, 'in');
-    print(p, { kind: 'flow', text: 'QUENCH FEED UP', w: 1.1, h: 0.13, color: 0xcfd6c8 }, R, ladderAt + 84, floor + 1.9, 'in');
+    print(p, { kind: 'flow', text: 'QUENCH FEED UP', w: 1.1, h: 0.13 }, R, ladderAt + 84, floor + 1.9, 'in');
     for (const [deg, h] of [[ladderAt - 78, 4.2], [ladderAt + 96, 7.4]] as const) p.mergeAt(new Part().decal({ kind: 'plate', title: 'SECTION 3-D', lines: ['LINED 2144', 'INSPECT YEARLY'], w: 0.24, h: 0.14 }, 0, 0, 0.004), facing(R, deg, floor + h, 'in'));
 
     // The mouth: the pipe steps in to the quench channel's throat, and the Foundry's fires are on the other side.
@@ -167,14 +168,12 @@ export function upperBore(b: LevelBuilder) {
     p.add('castDark', ringBar([[1.34, mouth + 0.12], [1.56, mouth + 0.12], [1.56, mouth + 0.42], [1.34, mouth + 0.42]], 0, 360, { bevel: 0.015 }), { slide: true });
     p.add('steelDark', ringBar([[1.2, mouth + 0.38], [1.42, mouth + 0.38], [1.42, mouth + 1.15], [1.2, mouth + 1.15]], 0, 360, { bevel: 0.015 }), { slide: true });
     for (const h of [0.6, 0.85]) p.add('steelDark', ringBar(rect(1.14, 1.22, mouth + h - 0.03, mouth + h + 0.03), 0, 360, { bevel: 0.01 }), {});
-    // The first bars of the channel's grate, black against it.
-    for (const x1 of [-0.62, 0.62]) p.add('steelDark', box(0.07, 0.1, 2.3, 0.01).rotateY(0.5).translate(Math.cos(0.5) * x1, mouth + 1.05, -Math.sin(0.5) * x1), {});
-    const glow = [[0, 3.6], [0.28, 3.1], [0.6, 1.9], [0.95, 1.05], [1.3, 0.6]] as const;
-    for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 3 ? 0xffc890 : FORGE, (glow[i - 1]![1] + glow[i]![1]) / 2);
+    const glow = [[0, 2.5], [0.18, 1.9], [0.5, 1.35], [0.95, 1.05], [1.3, 0.85]] as const;
+    for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xffc08a : 0xff9c62, (glow[i - 1]![1] + glow[i]![1]) / 2);
     p.place(b, AXIS);
   });
-  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), AMBER, 11, 8); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), AMBER, 9, 8);
-  b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 60, 15);
+  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), AMBER, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), AMBER, 4, 6);
+  b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 20, 9);
   for (const [deg, k] of [[ladderAt - 70, 1], [ladderAt + 70, 0], [ladderAt + 170, 2], [ladderAt - 150, 3], [ladderAt + 110, 1]] as const) b.waterFlow({ kind: 'drip', from: around(1.62, deg, rings[k]! - 0.16), to: around(1.62, deg, floor + 0.02), width: 0.035, period: 1.2 + Math.abs(deg) % 5 * 0.23, phase: Math.abs(deg) / 360 });
   b.data.sounds.push({ kind: 'trickle', pos: around(1.6, angle + 90, floor + 2) }, { kind: 'drip', pos: around(1, angle, floor) });
 }

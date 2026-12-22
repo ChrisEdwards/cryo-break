@@ -12,7 +12,7 @@ import { box, Faces, plate as cutPlate, rod, turn, type V2, type V3 } from './ki
 import { MAIN } from './heart-layout';
 import { joint, junction, mainInTank } from './main-pipe';
 import { coaming } from './riser-decks';
-import { boltCircle, clear, facing, lineOf, Part, pol, print, rect, ringBar, slat, type Gap } from './round-kit';
+import { boltCircle, clear, facing, lineOf, Part, pol, pool, print, rect, ringBar, slat, type Gap } from './round-kit';
 import { COLUMN_TOP, FACET, FILTERS, GANGWAY, HIGH_SHELF, SHELF, TANK_DOOR, TANK_FLOOR, TOP_HATCH } from './riser-layout';
 
 export const TANK_WET = 'tank-wet', SCREEN = 'wedge-screen';
@@ -25,7 +25,7 @@ const hatchGap: Gap = { from: TOP_HATCH.angle - HALF, to: TOP_HATCH.angle + HALF
 export function tankColumn(b: LevelBuilder, p: Part) {
   const { from, to } = FILTERS;
   mainInTank(p, [TANK_FLOOR - 0.3, from], [to, COLUMN_TOP], [doorGap, hatchGap]);
-  joint(p, R, 50.75, { count: 36, paint: 'stainless' });
+  joint(p, R, 50.75, { paint: 'stainless' });
   // Its foot: a flange welded on and bolted to the floor, broken at the door.
   for (const [a, c] of clear(TANK_FLOOR + 0.01, [doorGap], 3.4)) {
     p.add('stainless', ringBar([[R - 0.02, TANK_FLOOR - 0.05], [2.18, TANK_FLOOR - 0.05], [2.18, TANK_FLOOR + 0.035], [R + 0.035, TANK_FLOOR + 0.05], [R - 0.02, TANK_FLOOR + 0.1]], a, c, { bevel: 0.006 }), { slide: true });
@@ -37,7 +37,7 @@ export function tankColumn(b: LevelBuilder, p: Part) {
   filters(b, p);
   // Lettered where you can read it from the way up.
   print(p, { kind: 'stencil', text: 'MAIN 3', size: 0.42, worn: 0.2, color: 0xcfd6c8 }, R, 108, TANK_FLOOR + 1.75);
-  print(p, { kind: 'flow', text: 'FOUNDRY QUENCH', w: 1.5, h: 0.17, color: 0xcfd6c8 }, R, 108, TANK_FLOOR + 1.35);
+  print(p, { kind: 'flow', text: 'FOUNDRY QUENCH', w: 1.5, h: 0.17 }, R, 108, TANK_FLOOR + 1.35);
   print(p, { kind: 'stencil', text: 'MAIN 3', size: 0.42, worn: 0.2, color: 0xcfd6c8 }, R, 318, TANK_FLOOR + 1.75);
   print(p, { kind: 'stencil', text: 'IRRIGATION MAIN 3', size: 0.24, worn: 0.2, color: 0xcfd6c8 }, R, 140, HIGH_SHELF + 1.9);
   for (let i = 0; i < 16; i++) {
@@ -64,7 +64,7 @@ function filters(b: LevelBuilder, p: Part) {
   const { from, to } = FILTERS, count = 8, pitch = (to - from - 0.16) / count;
   b.derive(SCREEN, 'steel', () => wedgeScreen({ x: MAIN.x, z: MAIN.z, r: 1.945, bright: from + 0.1, dark: to + 0.5, strength: 2.9 }));
   b.geo(SCREEN, turn([[1.945, from - 0.02], [1.945, to + 0.02]], 96).translate(MAIN.x, 0, MAIN.z), { nativeUV: true, castShadow: false });
-  const hoop = (y0: number, y1: number, r: number, k: number) => p.add('stainless', ringBar([[1.93, y0], [r - 0.012, y0], [r, y0 + 0.012], [r, y1 - 0.012], [r - 0.012, y1], [1.93, y1]], 0, 360, { bevel: 0.004, step: 2.5 }), { slide: true, shade: pick(0.92, 1.08, k) });
+  const hoop = (y0: number, y1: number, r: number, k: number) => p.add('stainless', ringBar([[1.93, y0], [r - 0.012, y0], [r, y0 + 0.012], [r, y1 - 0.012], [r - 0.012, y1], [1.93, y1]], 0, 360, { bevel: 0.004, step: 4 }), { slide: true, shade: pick(0.92, 1.08, k) });
   hoop(from - 0.1, from + 0.17, 2.1, 0); hoop(to - 0.17, to + 0.08, 2.1, 9);
   boltCircle(p, 2.06, from + 0.17, 42, 0.014, true); boltCircle(p, 2.06, from - 0.1, 42, 0.014, false);
   for (let i = 1; i < count; i++) {
@@ -91,7 +91,7 @@ export function shutterLeaf(): Part {
   const n = 22;
   for (let i = 0; i < n; i++) {
     const deg = -LEAF + 1.6 + (i + 0.5) * (2 * LEAF - 3.2) / n;
-    for (const [a, c] of [[y0 + 0.09, (y0 + y1) / 2 - 0.04], [(y0 + y1) / 2 + 0.04, y1 - 0.09]] as const) p.mergeAt(new Part().add('red', box(0.052, c - a, 0.034, 0.011, { open: ['-z', '+y', '-y'] }).translate(0, (a + c) / 2, 0.016), { ...coat, shade: pick(0.94, 1.06, i) }), facing(2.05, deg, 0));
+    for (const [a, c] of [[y0 + 0.09, (y0 + y1) / 2 - 0.04], [(y0 + y1) / 2 + 0.04, y1 - 0.09]] as const) p.mergeAt(new Part().add('red', box(0.052, c - a, 0.034, 0.011, { open: ['-z', '+y', '-y'] }).translate(0, (a + c) / 2, 0.016), { ...coat, wear: 0.3, shade: pick(0.94, 1.06, i) }), facing(2.05, deg, 0));
   }
   for (const s of [-1, 1]) {
     p.mergeAt(new Part().add('red', box(0.05, y1 - y0, 0.075, 0.01).translate(0, (y0 + y1) / 2, 0.035), coat), facing(2.03, s * (LEAF - 0.75), 0));
@@ -110,11 +110,11 @@ export function shutterLeaf(): Part {
 /** The top hatch: pale leaf, amber rim, a dished ring and the wheel that dogs it. */
 export function hatchLeaf(): Part {
   const p = new Part(), { height, floor } = TOP_HATCH, y0 = floor + 0.02, y1 = floor + height + 0.06, mid = (y0 + y1) / 2 + 0.05, coat = { slide: true as const };
-  p.add('cream', curved(2.03, 2.055, y0, y1, LEAF), coat);
+  p.add('castPale', curved(2.03, 2.055, y0, y1, LEAF), coat);
   for (const [a, c] of [[y0, y0 + 0.07], [y1 - 0.07, y1]] as const) p.add('amber', curved(2.05, 2.085, a, c, LEAF), coat);
   for (const s of [-1, 1]) p.mergeAt(new Part().add('amber', box(0.07, y1 - y0, 0.035, 0.008).translate(0, (y0 + y1) / 2, 0.016), coat), facing(2.05, s * (LEAF - 1), 0));
   const q = new Part();
-  q.add('cream', turn([[0.6, -0.06], [0.6, 0.012], [0.57, 0.03], [0.5, 0.03], [0.46, 0.006], [0, 0.006]], 48).rotateX(Math.PI / 2), coat);
+  q.add('castPale', turn([[0.6, -0.06], [0.6, 0.012], [0.57, 0.03], [0.5, 0.03], [0.46, 0.006], [0, 0.006]], 48).rotateX(Math.PI / 2), coat);
   q.add('castGrey', turn([[0.15, 0], [0.15, 0.03], [0.12, 0.045], [0, 0.045]], 28).rotateX(Math.PI / 2), {});
   for (let i = 0; i < 16; i++) { const a = (i + 0.5) * Math.PI / 8; q.add('stainless', hexBolt(0.0135).translate(Math.cos(a) * 0.535, Math.sin(a) * 0.535, 0.03), {}); }
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; q.add('stainless', lineOf([[Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.03], [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.03], [Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0.005]], 0.013), {}); }
@@ -148,7 +148,7 @@ function flatGrating(p: Part, x0: number, x1: number, z0: number, z1: number, se
 }
 const straightRail = (p: Part, points: V3[]) => {
   const H = 0.985;
-  for (const [h, r] of [[H, 0.028], [H * 0.63, 0.017], [H * 0.33, 0.017]] as const) p.add('stainless', lineOf(points.map(([x, y, z]): V3 => [x, y + h, z]), r, r > 0.02 ? 12 : 8), { slide: true });
+  for (const [h, r] of [[H, 0.028], [H * 0.63, 0.017], [H * 0.33, 0.017]] as const) p.add('railSteel', lineOf(points.map(([x, y, z]): V3 => [x, y + h, z]), r, r > 0.02 ? 12 : 8), { slide: true });
   for (let i = 1; i < points.length; i++) {
     const [a, c] = [points[i - 1]!, points[i]!], L = Math.hypot(c[0] - a[0], c[2] - a[2]), n = Math.max(1, Math.round(L / 1.3)), yaw = Math.atan2(c[0] - a[0], c[2] - a[2]);
     for (let k = i === 1 ? 0 : 1; k <= n; k++) {
@@ -164,9 +164,9 @@ const straightRail = (p: Part, points: V3[]) => {
 
 /** From the top shelf back to the main. Local frame: z out from the axis, x to the right of someone walking in. */
 export function gangway(p: Part) {
-  const g = new Part(), { width, landing, landingWidth } = GANGWAY, w = width / 2, lw = landingWidth / 2, end = SHELF.inner + 0.1, coat = { slide: true as const };
+  const g = new Part(), { width, landing, landingWidth } = GANGWAY, w = width / 2, lw = landingWidth / 2, end = SHELF.inner - 0.006, coat = { slide: true as const };
   // The landing: solid plate cut round the pipe, then grating out to the shelf.
-  const rim = 2.19, edge = 2.95, arc: V2[] = Array.from({ length: 25 }, (_, i) => { const a = -Math.asin(lw / rim) + (i / 24) * 2 * Math.asin(lw / rim); return [Math.sin(a) * rim, Math.cos(a) * rim]; });
+  const rim = 2.19, edge = 2.42, arc: V2[] = Array.from({ length: 25 }, (_, i) => { const a = -Math.asin(lw / rim) + (i / 24) * 2 * Math.asin(lw / rim); return [Math.sin(a) * rim, Math.cos(a) * rim]; });
   g.add('tankDark', cutPlate([...arc, [lw, edge], [-lw, edge]].map(([x, z]): V2 => [x!, -z!]), 0.03, { back: true, c: 0.004 }).rotateX(-Math.PI / 2), coat);
   const cut = [edge + 0.012, landing];
   for (const [x0, x1] of [[-lw + 0.09, 0], [0, lw - 0.09]] as const) flatGrating(g, x0, x1, cut[0]!, cut[1]!, x0 * 3 + 1);
@@ -203,16 +203,16 @@ export function gangway(p: Part) {
 /** The crank's gearbox on its pedestal, shaft and chain guard across to the hatch's top rail, and the lamp over both. */
 export function hatchGear(p: Part) {
   const g = new Part(), coat = { slide: true as const }, x = 1.32, z = 2.66;
-  g.add('castTeal', box(0.5, 0.86, 0.15, 0.02, { open: ['-y'] }).translate(x, 0.43, z - 0.03), coat);
-  g.add('castTeal', box(0.62, 0.72, 0.22, 0.035).translate(x, 1.25, z - 0.01), coat);
-  g.add('castTeal', turn([[0.24, 0], [0.24, 0.05], [0.2, 0.075], [0, 0.075]], 32).rotateX(Math.PI / 2).translate(x, 1.28, z + 0.07), coat);
+  g.add('tealGrey', box(0.5, 0.86, 0.15, 0.02, { open: ['-y'] }).translate(x, 0.43, z - 0.03), coat);
+  g.add('tealGrey', box(0.62, 0.72, 0.22, 0.035).translate(x, 1.25, z - 0.01), coat);
+  g.add('tealGrey', turn([[0.24, 0], [0.24, 0.05], [0.2, 0.075], [0, 0.075]], 32).rotateX(Math.PI / 2).translate(x, 1.28, z + 0.07), coat);
   g.add('castDark', box(0.66, 0.03, 0.3, 0.006).translate(x, 0.015, z - 0.02), coat);
   for (const sx of [-1, 1]) { for (const sz of [-1, 1]) g.add('stainless', hexBolt(0.016).rotateX(-Math.PI / 2).translate(x + sx * 0.28, 0.03, z - 0.02 + sz * 0.11), {}); for (const y of [0.98, 1.52]) g.add('stainless', hexBolt(0.0135).translate(x + sx * 0.26, y, z + 0.1), {}); }
   // Drive: up out of the box, over in a guard, and down to the leaf's rack.
   g.add('stainless', rod(0.032, 0.86, 14).translate(x, 1.6, z - 0.02), {});
-  g.add('castTeal', box(0.2, 0.18, 0.2, 0.02).translate(x, 2.5, z - 0.02), coat);
+  g.add('tealGrey', box(0.2, 0.18, 0.2, 0.02).translate(x, 2.5, z - 0.02), coat);
   g.add('stainless', lineOf([[x, 2.5, z - 0.1], [x - 0.03, 2.5, z - 0.6], [x - 0.06, 2.5, 1.78]], 0.026, 12), {});
-  g.add('castTeal', box(0.24, 0.2, 0.22, 0.02).translate(x - 0.06, 2.5, 1.84), coat);
+  g.add('tealGrey', box(0.24, 0.2, 0.22, 0.02).translate(x - 0.06, 2.5, 1.84), coat);
   g.decal({ kind: 'plate', title: 'TOP HATCH', lines: ['14 TURNS TO OPEN', 'TANK MUST BE DRY'], w: 0.3, h: 0.14 }, x, 0.72, z + 0.048);
   p.mergeAt(g, facing(0, GANGWAY.angle, HIGH_SHELF));
 
@@ -222,11 +222,11 @@ export function hatchGear(p: Part) {
   const lamp = new Part(); // tilted down at the walkway
   lamp.add('castDark', box(0.96, 0.27, 0.1, 0.03).translate(0, 0, -0.05), coat);
   for (let i = -4; i <= 4; i++) lamp.add('castDark', box(0.014, 0.24, 0.07, 0.003).translate(i * 0.1, 0, -0.12), {});
-  lamp.lens(box(0.84, 0.17, 0.05, 0.016).translate(0, 0, 0.012), AMBER, 5);
+  lamp.lens(box(0.84, 0.17, 0.05, 0.016).translate(0, 0, 0.012), 0xffa23e, 3.4);
   for (let i = -3; i <= 3; i++) lamp.add('stainless', lineOf([[i * 0.13, -0.12, 0], [i * 0.13, -0.09, 0.07], [i * 0.13, 0.09, 0.07], [i * 0.13, 0.12, 0]], 0.0065, 6), {});
   for (const h of [-0.045, 0.045]) lamp.add('stainless', lineOf([[-0.47, h, 0.01], [-0.42, h, 0.073], [0.42, h, 0.073], [0.47, h, 0.01]], 0.0055, 6), {});
   q.merge(lamp, 0, 0.04, 0.3, 0, 0.62);
   q.add('rubber', lineOf([[0.38, 0.17, 0.05], [0.5, 0.3, 0.05], [0.52, 0.8, 0.03]], 0.013), {});
-  q.wash(AMBER, 0.3, 2.6, 2.1, 0, -0.2, 0.012);
+  pool(p, 0xff9a3c, 0.16, 2.8, 2.0, R, TOP_HATCH.angle, y + 0.25);
   p.mergeAt(q, facing(R, TOP_HATCH.angle, y - 0.02));
 }

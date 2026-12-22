@@ -7,7 +7,7 @@ import { DECAL } from '../../render/materials/ring-extras';
 import { RING } from '../../render/materials/ring';
 import { ringWet, type RingWetOptions } from '../../render/materials/ring-wet';
 import { box, extrude, Faces, rod, tube, turn, type G, type V2, type V3, type Vert } from './kit/shape';
-import { hash, pick, Part, type Coat, type Paint } from './kit/paint';
+import { hash, pick, Part, putWash, type Coat, type Paint } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { decalQuad, type Decal } from './kit/labels';
 
@@ -85,15 +85,15 @@ export function shell(p: Part, r: number, o: ShellOptions) {
       }
       // The vertical seam, unless it stands in an opening.
       if (!within(o.gaps, a - 0.5, a + 0.5, low, top) && !(o.gaps ?? []).some((g) => within([g], a - 0.4, a + 0.4, Math.max(low, g.y0), Math.min(top, g.y1)))) {
-        const near = o.close?.some((d) => Math.abs(((a - d + 540) % 360) - 180) < 42);
+        const near = o.close?.some((d) => Math.abs(((a - d + 540) % 360) - 180) < 30);
         bead(p, [pol(r, a, low), pol(r, a, top)], () => { const [x, , z] = pol(s, a, 0); return [x, 0, z]; }, { paint: o.weld ?? o.paint, near });
       }
     }
     if (k) {
       const spans = clear(low, o.gaps);
       for (const [a, c] of spans) for (let d = a; d < c - 0.01;) {
-        const near = o.close?.some((x) => Math.abs(((d + 4 - x + 540) % 360) - 180) < 42), e = Math.min(c, d + 8);
-        const n = Math.max(2, Math.ceil(rad(e - d) * r / (near ? 0.009 : 0.25)));
+        const near = o.close?.some((x) => Math.abs(((d + 4 - x + 540) % 360) - 180) < 22), e = Math.min(c, d + 8);
+        const n = Math.max(2, Math.ceil(rad(e - d) * r / (near ? 0.013 : 0.25)));
         bead(p, Array.from({ length: n + 1 }, (_, i) => pol(r, d + (e - d) * i / n, low)), (i) => { const [x, , z] = pol(s, d + (e - d) * i / n, 0); return [x, 0, z]; }, { paint: o.weld ?? o.paint, near, dense: true });
         d = e;
       }
@@ -111,7 +111,7 @@ export function clear(y: number, gaps: Gap[] = [], margin = 0): [number, number]
 export function bead(p: Part, line: V3[], up: (i: number) => V3, o: { paint?: Paint; near?: boolean; dense?: boolean; w?: number; shade?: number } = {}) {
   let pts = line;
   if (o.near && !o.dense) {
-    const [a, c] = [line[0]!, line[line.length - 1]!], L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.ceil(L / 0.009);
+    const [a, c] = [line[0]!, line[line.length - 1]!], L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.ceil(L / 0.013);
     pts = Array.from({ length: n + 1 }, (_, i): V3 => [a[0] + (c[0] - a[0]) * i / n, a[1] + (c[1] - a[1]) * i / n, a[2] + (c[2] - a[2]) * i / n]);
   }
   const f = new Faces(), w = o.w ?? 0.013, seed = hash(...line[0]!);
@@ -121,14 +121,14 @@ export function bead(p: Part, line: V3[], up: (i: number) => V3, o: { paint?: Pa
     const t = d.map((x) => x / l), side = [t[1]! * n[2] - t[2]! * n[1], t[2]! * n[0] - t[0]! * n[2], t[0]! * n[1] - t[1]! * n[0]];
     if (i) run += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]);
     const ripple = o.near ? (i % 2 ? 1 : 0.62) : 0.85, wide = w * (1 + 0.16 * Math.sin(i * 0.9 + seed * 20) + (o.near ? (i % 2) * 0.1 : 0));
-    return ([[-1, -0.12, 0.7], [-0.55, 0.5, 1], [0, 0.72, 1.04], [0.55, 0.5, 1], [1, -0.12, 0.7]] as const).map(([x, h, shade]): Vert => {
+    return (o.near ? [[-1, -0.12, 0.7], [-0.4, 0.62, 1.02], [0.4, 0.62, 1.02], [1, -0.12, 0.7]] as const : [[-1, -0.12, 0.7], [0, 0.72, 1.04], [1, -0.12, 0.7]] as const).map(([x, h, shade]): Vert => {
       const k = x * 0.85, hN = Math.sqrt(1 - k * k), tilt = o.near ? (i % 2 ? 0.35 : -0.35) : 0;
       const nn = [0, 1, 2].map((j) => side[j]! * k + n[j]! * hN + t[j]! * tilt), nl = Math.hypot(...nn);
       return { p: [0, 1, 2].map((j) => q[j]! + side[j]! * x * wide + n[j]! * h * w * 0.75 * (h > 0 ? ripple : 1)), n: nn.map((v) => v / nl), uv: [run, x * w], shade: shade * (o.shade ?? 1) * (o.near && !(i % 2) ? 0.86 : 1) };
     });
   });
-  for (let i = 1; i < rows.length; i++) for (let k = 0; k < 4; k++) f.quad(rows[i - 1]![k]!, rows[i - 1]![k + 1]!, rows[i]![k + 1]!, rows[i]![k]!);
-  p.add(o.paint ?? 'steel', f.build(), {});
+  for (let i = 1; i < rows.length; i++) for (let k = 0; k < rows[i]!.length - 1; k++) f.quad(rows[i - 1]![k]!, rows[i - 1]![k + 1]!, rows[i]![k + 1]!, rows[i]![k]!);
+  p.add(o.paint ?? 'steel', f.build(), { shadow: false });
 }
 
 export interface BarOptions { step?: number; rise?: (deg: number) => number; bevel?: number; caps?: boolean; shade?: number[] }
@@ -204,7 +204,7 @@ export function grating(p: Part, r0: number, r1: number, from: number, to: numbe
 export interface RoundRailOptions { rise?: (deg: number) => number; post?: Paint; rail?: Paint; /** Panel below the middle rail, where the blockout has its parapet. */ infill?: boolean; toe?: boolean; spacing?: number; height?: number; ends?: [boolean, boolean] }
 /** Guard rail round an arc: bent tube, flat posts on bolted feet, a toe board. Over `railing`'s collider: its bar is at 0.96. */
 export function roundRail(p: Part, r: number, from: number, to: number, y: number, o: RoundRailOptions = {}) {
-  const rise = o.rise ?? (() => 0), H = o.height ?? 0.985, lo = Math.min(from, to), hi = Math.max(from, to), n = Math.max(1, Math.round(rad(hi - lo) * r / (o.spacing ?? 1.25))), post = o.post ?? 'galv', bar = o.rail ?? 'stainless';
+  const rise = o.rise ?? (() => 0), H = o.height ?? 0.985, lo = Math.min(from, to), hi = Math.max(from, to), n = Math.max(1, Math.round(rad(hi - lo) * r / (o.spacing ?? 1.25))), post = o.post ?? 'galv', bar = o.rail ?? 'railSteel';
   const line = (h: number): V3[] => { const k = Math.max(2, Math.ceil((hi - lo) / 2.5)); return Array.from({ length: k + 1 }, (_, i) => { const d = lo + (hi - lo) * i / k; return pol(r, d, y + rise(d) + h); }); };
   p.add(bar, tube(line(H), 0.028, 12, { caps: true, swap: true }), { slide: true });
   p.add(bar, tube(line(H * 0.63), 0.017, 8, { caps: true, swap: true }), { slide: true });
@@ -221,7 +221,7 @@ export function roundRail(p: Part, r: number, from: number, to: number, y: numbe
   if (o.toe !== false) p.add(post, ringBar(rect(r - 0.006, r + 0.006, 0.012, 0.11).map(([a, c]): V2 => [a, c + y]), lo, hi, { rise, step: 4, bevel: 0.002 }), { slide: true });
   if (o.infill) for (let i = 0; i < n; i++) {
     const m = 0.045 / r * 180 / Math.PI, a = lo + (hi - lo) * i / n + m, c = lo + (hi - lo) * (i + 1) / n - m;
-    p.add('perf', ringBar(rect(r - 0.005, r + 0.005, y + 0.14, y + H * 0.6), a, c, { rise, step: 4, bevel: 0.002 }), { slide: true, shade: pick(0.85, 1.1, i, r) });
+    p.add('perf', ringBar(rect(r - 0.005, r + 0.005, y + 0.14, y + H * 0.6), a, c, { rise, step: 4, bevel: 0.002 }), { slide: true, shadow: false, shade: pick(0.85, 1.1, i, r) });
   }
 }
 
@@ -242,6 +242,16 @@ export function print(p: Part, d: Decal, r: number, deg: number, y: number, side
     for (let i = 0; i < c.length; i++) c[i] = from[i % 4]!;
     b.geo(DECAL, g.applyMatrix4(m), { nativeUV: true, batch: 'kit-print', castShadow: false });
   });
+}
+
+/** Light a fixture leaves on the curve it hangs on: the kit's `wash`, bent to the wall so that the wall doesn't cut it off. */
+export function pool(p: Part, color: number, strength: number, w: number, h: number, r: number, deg: number, y: number, side: 'out' | 'in' = 'out') {
+  const k = side === 'out' ? -1 : 1, R = r - k * 0.012, n = Math.max(2, Math.ceil(w / R / 0.09)), half = w / 2 / R, f = new Faces();
+  const at = (s: number, t: number): Vert => { const a = rad(deg) + k * s * half; return { p: [Math.cos(a) * R, y + t * h / 2, Math.sin(a) * R], n: [-k * Math.cos(a), 0, -k * Math.sin(a)], uv: [s, t] }; };
+  for (let i = 0; i < n; i++) { const a = -1 + 2 * i / n, c = -1 + 2 * (i + 1) / n; f.quad(at(a, -1), at(c, -1), at(c, 1), at(a, 1)); }
+  const g = f.build(), c = new THREE.Color(color).convertLinearToSRGB(), tint = g.getAttribute('color').array as Uint8Array;
+  for (let i = 0; i < tint.length; i += 4) tint.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, strength * 255)], i);
+  return p.then((b, m) => putWash(b, g.applyMatrix4(m)));
 }
 
 /** Hex bolts round a circle, heads up or down. */
