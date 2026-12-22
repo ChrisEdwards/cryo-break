@@ -21,6 +21,12 @@ The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [ro
 
 The Tower Hall set (TH1–TH8) predates this and was made from text alone.
 
+**Where a picture is wrong,** follow the room instead:
+
+- **CV2** shows green racks. The vault is white and silver: match CV1 and CV3.
+- **HS1**'s pipe banks narrow the passage. Keep the blockout's full width clear.
+- **PH3** has an extra rear hatch, and **GH1** an extra service door high on the back wall. Neither leads anywhere, so leave them out or make them plainly sealed plant access.
+
 **Make it again if you see:** brown or wilted plants, a glass roof or sky, a view into space, vines growing on walls, bridges or water pipes, vines that look limp, bare or stringy, red or orange fruit in a frozen room, people or robots, or the usual dark corridor with blue light.
 
 ## What I'll use them for
