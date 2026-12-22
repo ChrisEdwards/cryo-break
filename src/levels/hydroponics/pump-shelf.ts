@@ -5,7 +5,11 @@ import type { Outline } from '../shared/blockout';
 import { AMBER, bulkhead, growStrip, JADE, lantern, lowLamp, ROSE } from './kit/fixtures';
 import { fringe, puddle, rime, skirt } from './kit/ice';
 import { controlBox, nameplate } from './kit/machines';
-import { hash, Part, pick } from './kit/paint';
+import { hash, Part, pick, useRing } from './kit/paint';
+import { RING } from '../../render/materials/ring';
+import { ceiling } from './kit/ceiling';
+import { deck } from './kit/floor';
+import { SAGE_WALL, walls } from './kit/walls';
 import { hexBolt } from './kit/panels';
 import { pipe, sightGlass, support, valve, gauge } from './kit/pipes';
 import { runs, type Opening } from './kit/run';
@@ -54,7 +58,7 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
   // The grid: tubes both ways at the ice, clamped where they cross, hung on short studs. The hole took its middle out.
   const g = new Part(), r = 0.042, inside = (x: number, z: number) => { let hit = false; SHELF.forEach(([xi, zi], i) => { const [xj, zj] = SHELF[(i + SHELF.length - 1) % SHELF.length]!; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; }); return hit && !HOLES.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1); };
   const pitch = 2.45, xs = Array.from({ length: 13 }, (_, i) => 147.6 + i * pitch), zs = Array.from({ length: 8 }, (_, i) => -60.1 + i * pitch);
-  const spans = (at: (t: number) => [number, number], from: number, to: number) => { const out: [number, number][] = []; let start: number | null = null; for (let t = from; t <= to; t += 0.05) { const on = inside(...at(t)); if (on && start === null) start = t; if (!on && start !== null) { if (t - start > 0.6) out.push([start, t - 0.05]); start = null; } } return out; };
+  const spans = (at: (t: number) => [number, number], from: number, to: number) => { const out: [number, number][] = []; let start: number | null = null; for (let t = from; t <= to; t += 0.05) { const on = inside(...at(t)); if (on && start === null) start = t; if (!on && start !== null) { if (t - start > 0.6) out.push([start, t - 0.05]); start = null; } } if (start !== null && to - start > 0.6) out.push([start, to]); return out; };
   for (const [k, line] of xs.entries()) for (const [s, e] of spans((t) => [line, t], -61.2, -42)) bar([line, GRID, s], [line, GRID, e], k);
   for (const [k, line] of zs.entries()) for (const [s, e] of spans((t) => [t, line], 146, 178.2)) bar([s, GRID + 0.085, line], [e, GRID + 0.085, line], k + 20);
   function bar(a: V3, c: V3, seed: number) {
@@ -84,9 +88,6 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
   sightGlass(p, [163.9, y + 1.25, z + 0.2], 0.55, { fill: 0.4, strength: 2.2 }); gauge(p, [168.4, y + 1.14, z], [0, 0, 1], { r: 0.09, unit: 'kPa', max: 600, value: 0, frost: 0.2 });
   p.place(b, [0, 0, 0]);
 
-  // West lobe, on the left as you come in from the gallery: PH3's wall. It stays off the lane to the ramp.
-  const w = new Part(), zw = -48.18;
-  void zw; w.place(b, [0, 0, 0]);
   const south = new Part(), zs2 = -42.62;
   const ms = pipe(south, [[154.9, y + 1.02, zs2], [167.2, y + 1.02, zs2]], 0.14, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.5, frost: 0.4, ice: 0.22, label: { text: 'BRINE RETURN', every: 5 } });
   const mt = pipe(south, [[154.9, y + 0.56, zs2], [167.2, y + 0.56, zs2]], 0.12, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.5, frost: 0.35, ice: 0.2 });
@@ -115,11 +116,43 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
   // Light: the ice does most of it. Rose strips under the curve, amber where the ramps start, a red standby at the door.
   const strips: [V3, number, number][] = [[[157.4, y + 2.02, -42.24], Math.PI, ROSE], [[162.0, y + 2.02, -42.24], Math.PI, ROSE], [[166.2, y + 2.02, -42.24], Math.PI, JADE], [[163.0, y + 2.02, -60.96], 0, ROSE], [[169.6, y + 2.02, -60.96], 0, JADE]];
   for (const [at, yaw, color] of strips) growStrip(1.5, { color, strength: color === ROSE ? 3.6 : 2.6, frost: 0.3, wash: [1.1, 0.42] }).place(b, at, yaw);
-  bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.7], lamp: [30, 9] }).place(b, [177.86, y + 2.25, -49.0], -Math.PI / 2);
-  for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [1.5, 0.9] }, 0.36).place(b, [x, y + 0.004, zz]);
+  bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.6], lamp: [30, 9] }).place(b, [177.86, y + 2.25, -49.0], -Math.PI / 2);
+  for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [2.1, 0.42] }, 0.36).place(b, [x, y + 0.004, zz]);
   controlBox(0.42, 0.56, 0.2, { lamp: AMBER, text: 'SUMP 3', frost: 0.3 }).place(b, [152.42, y + 1.5, -56.0], Math.PI / 2 - 0.09);
   const pools = new Part();
   for (const [x, zz, s] of [[160.6, -47.2, 0.9], [165.6, -50.2, 1.3], [171.9, -52.4, 0.8], [150.6, -47.4, 0.7]] as const) puddle(pools, s, s * 0.6, x, y + 0.004, zz, x);
   pools.place(b, [0, 0, 0]);
   void lowLamp;
+}
+
+/** The sill between the brine gallery and the shelf: a short steel lobby, and the bulkhead that seals it. */
+export function gallerySill(b: LevelBuilder, landing: Outline, deckName: string) {
+  const y = SHELF_FLOOR - 0.008, roof = SHELF_FLOOR + 2.76;
+  deck(b, deckName, landing, y, 0.32);
+  walls(b, { outline: landing, floor: y, roof, skip: [1, 3], seed: 61, services: 'cables', style: { ...SAGE_WALL, pitch: 1.7, frost: 0.4, panel: 'cladSage', lower: 'sageGrey', band: [1.1, 1.5] } });
+  ceiling(b, { outline: landing, y: roof, beams: 'z', seed: 4, style: { pitch: 1.75, bay: 1.2, frost: 0.35 }, coffer: (_, z) => Math.abs(z + 46) < 0.7 ? 'light' : undefined, light: () => ({ color: AMBER, strength: 1.5, lamp: undefined }) });
+  // Compression frame the leaf drops into: jambs and head on the hall's side, with its guides.
+  const p = new Part();
+  for (const s of [-1, 1]) {
+    p.add('castGrey', box(0.34, 2.9, 0.2, 0.03, { open: ['-y'] }).translate(146.2, y + 1.45, -46 + s * 2.52), { slide: true, frost: 0.45 });
+    p.merge(new Part().decal({ kind: 'hazard', w: 1.6, h: 0.14 }, 0, 0, 0, 0, 0, Math.PI / 2), 146.372, y + 1.1, -46 + s * 2.52, Math.PI / 2);
+    for (let k = 0; k < 5; k++) p.add('stainless', hexBolt(0.022).rotateY(Math.PI / 2).translate(146.37, y + 0.35 + k * 0.56, -46 + s * 2.47), { frost: 0.4 });
+  }
+  p.place(b, [0, 0, 0]);
+}
+/** Its leaf, centred, seen from both sides: a ribbed bulkhead with a stiffening cross and lifting eyes. */
+export function gallerySeal(b: LevelBuilder, w: number, h: number, d: number) {
+  useRing(b);
+  const p = new Part();
+  p.add('cladSage', box(w - 0.04, h - 0.02, d * 0.5, 0.02), { slide: true, frost: 0.45 });
+  for (const s of [-1, 1]) {
+    const q = new Part(), z = d * 0.25;
+    q.add('aluminiumDark', plate([[-w / 2 + 0.02, -h / 2 + 0.01], [w / 2 - 0.02, -h / 2 + 0.01], [w / 2 - 0.02, h / 2 - 0.01], [-w / 2 + 0.02, h / 2 - 0.01]], 0.05, { c: 0.01, holes: [[[-w / 2 + 0.2, -h / 2 + 0.2], [w / 2 - 0.2, -h / 2 + 0.2], [w / 2 - 0.2, h / 2 - 0.2], [-w / 2 + 0.2, h / 2 - 0.2]]] }).translate(0, 0, z + 0.05), { slide: true, frost: 0.5 });
+    for (const x of [-1.2, 0, 1.2]) q.add('sageDark', box(0.16, h - 0.42, 0.05, 0.012, { open: ['-z'] }).translate(x, 0, z + 0.025), { slide: true, frost: 0.45 });
+    for (const yy of [-0.42, 0.42]) q.add('sageDark', box(w - 0.42, 0.13, 0.045, 0.012, { open: ['-z'] }).translate(0, yy, z + 0.0225), { slide: true, frost: 0.45 });
+    q.add('amber', box(w - 0.5, 0.1, 0.012, 0.003, { open: ['-z'] }).translate(0, -h / 2 + 0.32, z + 0.006), { slide: true, frost: 0.3 });
+    for (let i = 0; i < 12; i++) for (const yy of [-1, 1]) q.add('stainless', hexBolt(0.017).translate((i - 5.5) * (w - 0.24) / 11.6, yy * (h / 2 - 0.1), z + 0.05), { frost: 0.4 });
+    p.merge(q, 0, 0, 0, s > 0 ? 0 : Math.PI);
+  }
+  return { mat: RING, geometry: p.bake() };
 }

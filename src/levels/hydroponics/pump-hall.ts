@@ -4,11 +4,12 @@ import { HAND_VALVE, handValve } from './kit/hand-valve';
 import { collidersOnly } from './kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
 import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
-import { DECK, portHousing, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
-import { pumpShelf } from './pump-shelf';
+import { DECK, portHousing, PUMP_DECK, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
+import { gallerySeal, gallerySill, pumpShelf } from './pump-shelf';
+import { headerBanks, HEADER_ROOF, headerStair } from './header-stair';
 import { buildPipePort } from './pipe-port';
 import {
-  blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
+  blockBox, blockIncline, blockMesh, blockWalls, rectangle, registerBlockout, slabGeometry,
   type Outline,
 } from '../shared/blockout';
 import {
@@ -29,7 +30,6 @@ export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
 ];
 const SURGE = { x: 191, z: -62 }, PRIMING = { x: 157.8, z: -91.9 };
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
-const HEADER_ROOF = TENDING_DECK + 4.25;
 const GREEN = 0xcaeee5;
 const WHITE = 0xe6f4ff;
 
@@ -37,24 +37,27 @@ function buildHeader(b: LevelBuilder) {
   const [x, , z] = PUMP_ENTRY;
   const w = HEADER_WIDTH / 2;
   const plan: Outline = [[144, HEADER_Z - w], [x + w, HEADER_Z - w], [x + w, z], [x - w, z], [x - w, HEADER_Z + w], [144, HEADER_Z + w]];
-  blockMesh(b, 'floor', slabGeometry(plan, TENDING_DECK, 0.33));
-  blockMesh(b, 'ceiling', slabGeometry(plan, HEADER_ROOF + 0.24, 0.24));
-  blockWalls(b, plan, TENDING_DECK - 0.02, HEADER_ROOF, [
-    { edge: 2, along: w, width: 5, bottom: TENDING_DECK, top: HEADER_ROOF },
-    { edge: 5, along: w, width: 3.5, bottom: TENDING_DECK, top: TENDING_DECK + 3.05 },
-  ]);
-
-  // Flat meter and ammo sit outside the turn line.
-  blockBox(b, 'cover', [154.95, TENDING_DECK + 0.83, HEADER_Z - w + 0.17],
-    [156.45, TENDING_DECK + 2.22, HEADER_Z - w + 0.35]);
+  collidersOnly(b, () => {
+    blockMesh(b, 'floor', slabGeometry(plan, TENDING_DECK, 0.33));
+    blockMesh(b, 'ceiling', slabGeometry(plan, HEADER_ROOF + 0.24, 0.24));
+    // The hall door's wall. The long sides are the mains themselves (`headerBanks`).
+    blockWalls(b, plan, TENDING_DECK - 0.02, HEADER_ROOF, [
+      ...[0, 1, 3, 4].map((edge) => ({ edge, along: 50, width: 200, bottom: TENDING_DECK - 0.02, top: HEADER_ROOF })),
+      { edge: 2, along: w, width: 5, bottom: TENDING_DECK, top: HEADER_ROOF },
+      { edge: 5, along: w, width: 3.5, bottom: TENDING_DECK, top: TENDING_DECK + 3.05 },
+    ]);
+    // Flat meter and ammo sit outside the turn line.
+    blockBox(b, 'cover', [154.95, TENDING_DECK + 0.83, HEADER_Z - w + 0.17],
+      [156.45, TENDING_DECK + 2.22, HEADER_Z - w + 0.35]);
+  });
+  headerBanks(b);
+  headerStair(b);
   b.data.screens.push({
     kind: 'hullDT', pos: [155.70, TENDING_DECK + 1.53, HEADER_Z - w + 0.36],
     w: 1.31, h: 1.16, yaw: 0, deck: 'DECK 3', brightness: 1.3,
   });
   b.data.pickups.push({ kind: 'cells', pos: [158, TENDING_DECK + 0.32, -108.9], amount: 25 },
     { kind: 'cells', pos: [161.5, TENDING_DECK + 0.32, -108.9], amount: 16 });
-  b.lamp([154.5, HEADER_ROOF - 0.36, HEADER_Z], WHITE, 40, 14);
-  b.lamp([170, HEADER_ROOF - 0.36, -106], GREEN, 37, 13);
   b.data.zones.push({
     id: HEADER, name: 'HEADER STAIR', quiet: true, min: [144.7, TENDING_DECK - 0.35, -113], max: [173, HEADER_ROOF + 0.2, -100],
     checkpoint: [152, TENDING_DECK, HEADER_Z], yaw: -Math.PI / 2,
@@ -69,16 +72,19 @@ function buildShelf(b: LevelBuilder) {
   collidersOnly(b, () => blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [opening]));
   pumpShelf(b, opening);
   const landing = rectangle(142.5, -48.4, 146.04, -43.6);
-  blockMesh(b, 'floor', slabGeometry(landing, SHELF_FLOOR - 0.008, 0.32));
-  blockMesh(b, 'ceiling', slabGeometry(landing, SHELF_FLOOR + 2.98, 0.22));
-  blockWalls(b, landing, SHELF_FLOOR - 0.02, SHELF_FLOOR + 2.76, [
-    { edge: 1, along: 2.4, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 },
-    { edge: 3, along: 2.4, width: 4.8, bottom: SHELF_FLOOR - 0.02, top: SHELF_FLOOR + 2.76 },
-  ]);
+  collidersOnly(b, () => {
+    blockMesh(b, 'floor', slabGeometry(landing, SHELF_FLOOR - 0.008, 0.32));
+    blockMesh(b, 'ceiling', slabGeometry(landing, SHELF_FLOOR + 2.98, 0.22));
+    blockWalls(b, landing, SHELF_FLOOR - 0.02, SHELF_FLOOR + 2.76, [
+      { edge: 1, along: 2.4, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 },
+      { edge: 3, along: 2.4, width: 4.8, bottom: SHELF_FLOOR - 0.02, top: SHELF_FLOOR + 2.76 },
+    ]);
+  });
+  gallerySill(b, landing, PUMP_DECK);
   b.data.doors.push({
     id: GALLERY_DOOR, axis: 'z', pos: [145.85, SHELF_FLOOR + 1.32, GALLERY_ENTRY[2]], size: [0.28, 2.64, 4.74],
     openOn: GALLERY_OPEN,
-    leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new THREE.BoxGeometry(4.74, 2.64, 0.28)) },
+    leaf: gallerySeal(b, 4.74, 2.64, 0.28),
   });
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
     collidersOnly(b, () => blockIncline(b, a, c, 4.2));
