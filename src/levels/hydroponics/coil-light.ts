@@ -7,7 +7,7 @@ import { COLD_WHITE, CROWN, CROWN_R, DOME, strut, WORK } from './coil-shell';
 import { GALLERY_FLOOR } from './gallery-layout';
 import { HALL_FLOOR } from './tower-layout';
 import { Part } from './kit/paint';
-import { box, turn, type V3 } from './kit/shape';
+import { ball, box, tube, turn, type V3 } from './kit/shape';
 
 /** Each projector stands on the lamp ring at this bearing and looks at a rack's flank, down its length. */
 const PROJECTORS: { bearing: number; to: V3; angle: number; power: number; beam: number }[] = [
@@ -16,6 +16,8 @@ const PROJECTORS: { bearing: number; to: V3; angle: number; power: number; beam:
   { bearing: 2.75, to: [52.2, VALVE_LANDING + 4, -12.6], angle: 0.34, power: 620, beam: 0.006 },
   { bearing: 2.05, to: [60.5, COIL_PIT, -6.4], angle: 0.24, power: 2400, beam: 0.006 },
 ];
+
+const LEAD_LAMP: V3 = [65.3, VALVE_LANDING + 1.75, -16.6];
 
 export function lightCoilVault(b: LevelBuilder) {
   const p = new Part();
@@ -34,6 +36,13 @@ export function lightCoilVault(b: LevelBuilder) {
     const from = at.addScaledVector(dir, 0.3).toArray();
     b.lamp(from, COLD_WHITE, power, len * 1.3, { spot: { dir: dir.toArray(), angle, len: len + 5, beam, motes: true } });
   }
+  // Whoever was knocking ice off the middle rack left a lead lamp hooked up inside it: warm light up through the icicles.
+  const [lx, ly, lz] = LEAD_LAMP;
+  p.add('rubber', tube([[lx - 0.5, ly + 2.2, lz + 0.2], [lx - 0.3, ly + 1.5, lz + 0.1], [lx, ly + 0.7, lz], [lx, ly + 0.2, lz]], 0.018, 6), {});
+  p.add('castDark', turn([[0, 0.24], [0.05, 0.22], [0.07, 0.1], [0.2, 0.0], [0.21, -0.02], [0.18, -0.01], [0.05, 0.08], [0, 0.09]], 20).translate(lx, ly, lz), { frost: 0.2 });
+  p.lens(ball(0.07, 14, 10).translate(lx, ly - 0.01, lz), WORK, 6);
+  for (let k = 0; k < 6; k++) { const a = k / 3 * Math.PI, c = Math.cos(a), s = Math.sin(a); p.add('stainless', tube([[lx + c * 0.13, ly + 0.02, lz + s * 0.13], [lx + c * 0.13, ly - 0.1, lz + s * 0.13], [lx + c * 0.05, ly - 0.17, lz + s * 0.05], [lx, ly - 0.18, lz]], 0.006, 5), { frost: 0.2 }); }
+  b.lamp([lx, ly - 0.15, lz], WORK, 30, 9);
   p.place(b, [0, 0, 0]);
 
   // The amber lamp on the valve: the one warm thing in the room, seen from the pit and from the top door.

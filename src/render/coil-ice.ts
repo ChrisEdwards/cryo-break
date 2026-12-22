@@ -258,7 +258,7 @@ function curtainMaterial() {
 }
 function finMaterial() {
   if (fins) return fins;
-  fins = new THREE.MeshStandardMaterial({ color: 0x3b464b, roughness: 0.85, metalness: 0.1, name: 'coil-fins' });
+  fins = new THREE.MeshStandardMaterial({ color: 0x2a3438, roughness: 0.85, metalness: 0.1, name: 'coil-fins' });
   // Fins 11 mm apart, drawn by the shader and gone to their average before they can shimmer.
   fins.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFin; varying vec3 vFinN;')
