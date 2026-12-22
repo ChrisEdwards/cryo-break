@@ -57,7 +57,7 @@ export function plantHeart(b: LevelBuilder) {
     const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(r, to + (from - to) * i / n)));
     garden.drape(line, drop, r < 0.9 ? { every: 0.44, bare: 0.4, block: 1.4 } : { every: 0.34, bare: 0.42, block: 1.8 });
   }
-  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.5, bare: 0.45, block: 0.7 });
+  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.42, bare: 0.32, block: 0.7 });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });
   garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.7], { every: 0.24 });
   garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.28 });
@@ -82,7 +82,7 @@ export function plantHeart(b: LevelBuilder) {
   // His seedlings, and a tray further on.
   for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
-    garden.add(i ? 'romaine' : 'basil', [x, GROUND + 0.62, z], { scale: i ? garden.between(1.15, 1.35) : garden.between(0.62, 0.75) });
+    garden.add(i ? 'chard' : 'basil', [x, GROUND + 0.62, z], { scale: i ? garden.between(0.7, 0.9) : garden.between(0.66, 0.8) });
   }
   garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]]);
 }

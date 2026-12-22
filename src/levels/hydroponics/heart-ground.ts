@@ -327,8 +327,8 @@ function rails(b: LevelBuilder) {
   const p = new Part();
   // Low hoops along the wall beds, to keep the crops off the walk. They draw the terraces' lines from across the pond.
   for (const { r, from, to, floor } of WALL_BEDS) {
-    const n = Math.ceil((to - from) / 3), top = floor + KERB + 0.34, line = Array.from({ length: n + 1 }, (_, i): V3 => { const [x, z] = drumAt(r + 0.004, from + (to - from) * i / n); return [x, top, z]; });
-    p.add('railYellow', beam(line, round(0.028, 8), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
+    const n = Math.ceil((to - from) / 3), top = floor + KERB + 0.52, line = Array.from({ length: n + 1 }, (_, i): V3 => { const [x, z] = drumAt(r - 0.004, from + (to - from) * i / n); return [x, top, z]; });
+    p.add('railYellow', beam(line, round(0.036, 8), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
     for (const [x, , z] of line) p.add('railYellow', tube([[x, floor + KERB, z], [x, top, z]], 0.02, 6), { shade: 1.2 });
   }
   for (const line of HANDRAILS) {

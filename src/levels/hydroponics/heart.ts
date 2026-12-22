@@ -115,7 +115,7 @@ function light(b: LevelBuilder) {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
-  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 260, 0.24, 0);
+  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 0.01, 0.24, 0);
   beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 950, 0.28, 0);
   beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 900, 0.26, 0);
 }

@@ -157,11 +157,11 @@ function material(uniforms: Uniforms) {
           float young = vLeafOwn * vLeafOwn;
           diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
           // Far off, one leaf stands for many, and the lit ones win.
-          diffuseColor.rgb *= mix(1.0, 2.1, smoothstep(6.0, 30.0, length(vViewPosition)));
+          diffuseColor.rgb *= mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition)));
           // The leaf above shades where this one starts.
           diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
         }
-        else if (vLeafLit.y < -0.5) diffuseColor.rgb *= mix(1.0, 1.5, smoothstep(6.0, 28.0, length(vViewPosition)));
+        else if (vLeafLit.y < -0.5) diffuseColor.rgb *= mix(1.0, 1.3, smoothstep(10.0, 30.0, length(vViewPosition)));
         // Undersides are paler and duller.
         if (!gl_FrontFacing && isLeaf > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;`)
       .replace('#include <roughnessmap_fragment>', `
@@ -190,11 +190,11 @@ function material(uniforms: Uniforms) {
         reflectedLight.indirectDiffuse += leafGlow * inner * 0.85 * hemiThrough * RECIPROCAL_PI;
         reflectedLight.indirectSpecular *= openSky * openSky;
         reflectedLight.directDiffuse *= isLeaf > 0.5 ? inner * mix(0.55, 1.0, openSky) : mix(vec3(1.0), inner, 0.62);
-        // Beside a lamp a leaf may be bright, never white: a soft knee that keeps its hue.
-        if (isLeaf > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
+        // Beside a lamp a leaf may be bright, never white, and a tomato red, never pink: a soft knee that keeps the hue.
+        if (vLeafLit.y > 0.5 || vLeafLit.y < -0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
         // Lamps a few metres off would glaze every leaf and fruit white.
-        reflectedLight.directSpecular /= 1.0 + (isLeaf > 0.5 ? 9.0 : 3.0) * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);
+        reflectedLight.directSpecular /= 1.0 + 9.0 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         vec3 hemiThrough = vec3(0.0);

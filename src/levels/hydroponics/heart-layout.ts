@@ -218,8 +218,8 @@ export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
   // Close by on the left as the garden opens, above the line to the dock.
   { line: [[114.6, ARRIVAL + 3.8, -69.7], [110.9, ARRIVAL + 3.8, -68.4]], drop: [1.1, 2.5] },
   // High over the water, either side of the main.
-  { line: [[108.2, GROUND + 13.4, -60.6], [110.6, GROUND + 13.4, -55]], drop: [1.8, 4.2] },
-  { line: [[94.6, GROUND + 13.2, -64.8], [91.4, GROUND + 13.2, -60.6]], drop: [1.8, 4.2] },
+  { line: [[107, GROUND + 11.6, -61], [109, GROUND + 11.6, -54.4]], drop: [2.4, 5.6] },
+  { line: [[97, GROUND + 11.6, -65], [92.6, GROUND + 11.6, -60.2]], drop: [2.4, 5.4] },
   // Over SPARK's dock, to one side of the main.
   { line: [[116, GROUND + 5.7, -48.7], [118, GROUND + 5.7, -50.3]], drop: [0.9, 2.4] },
   { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },
