@@ -6,6 +6,7 @@ import type { Outline } from '../shared/blockout';
 import {
   ARCHIVE_PORTAL, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, LANE_ROUTE, RING_FRAMES,
 } from './jacket-layout';
+import { GLASS_AT } from './jacket-pipe';
 import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { ceiling } from './kit/ceiling';
 import { cabinet } from './kit/machines';
@@ -147,7 +148,12 @@ function drumSide(b: LevelBuilder) {
   const make = (flip: boolean) => drumWall(DRUM, FLOOR + base, height, { flip, lean: (up) => WALL_FACE + lean(up + base) });
   let wall = make(false); const n = wall.normal(20, 1), at = wall.at(20, 1), toHull = acrossAt(20).h;
   if (n[0] * (toHull[0] - at[0]) + n[2] * (toHull[1] - at[2]) < 0) wall = make(true);
-  const p = new Part(); quilt(p, wall, { cell: 1.16, puff: 0.17, paint: 'quiltDark', seed: 21, frost: 0.05, strap: 0, rib: 0 });
+  const p = new Part();
+  // Pulled flat behind the glass length of the drain, or it would belly into the barrel.
+  const tight = (s0: number, s1: number, t0: number) => { const [x, , z] = wall.at((s0 + s1) / 2, 0.4); return t0 < 0.1 && Math.hypot(x - GLASS_AT[0], z - GLASS_AT[2]) < 1.5; };
+  quilt(p, wall, { cell: 1.16, puff: 0.17, paint: 'quiltDark', seed: 21, frost: 0.05, strap: 0, rib: 0, skip: tight });
+  const n1 = Math.round(wall.length / 1.16), cell = wall.length / n1, row = height / Math.round(height / 1.16);
+  for (let i = 0; i < n1; i++) if (tight(i * cell, (i + 1) * cell, 0)) quilt(p, crop(wall, i * cell, (i + 1) * cell, 0, row), { cell: 1.16, puff: 0.03, paint: 'quiltDark', seed: 21 + i, frost: 0.05, strap: 0, rib: 0 });
   // Held at head and foot by one rolled angle, and along two hems by a strap as thin as it can be.
   p.add('aluminium', strip(wall, 0, wall.length, height - 0.05, 0.05, 0.09), { slide: true, frost: 0.3 });
   for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('stainless', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
