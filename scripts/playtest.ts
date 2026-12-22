@@ -22,7 +22,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   shots[=names]  one contact sheet of spots (one name: full size)
   walk[=names]   routes both ways, off-centre and strafing
   vault[=names]  run at a railing and jump it: is there headroom to leave the deck
-  profile=names median draws and triangles per frame at each spot
+  profile=names median draws and triangles, average frame time at each spot
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
   --sheet          put every shot('name') of a script into one labelled picture
@@ -194,18 +194,25 @@ try {
     for (const name of profiles ?? []) {
       const spot = all[name];
       if (!spot) { fail(`profile: no spot "${name}" (have: ${Object.keys(all).join(', ')})`); continue; }
-      const { calls, shadowCalls, triangles } = await page.evaluate((s) => {
+      const { calls, shadowCalls, triangles, shadowTriangles, ms } = await page.evaluate((s) => {
         const c = (window as any).__cryo, p = c.playtest;
         p.pose(s.from, s.at, s.yaw);
+        // Drain queued GPU work at the batch boundaries only. This measures throughput, not display FPS.
+        const gl = c.renderer.getContext() as WebGL2RenderingContext, pixel = new Uint8Array(4);
+        const drain = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        drain();
+        const start = performance.now();
         const frames = Array.from({ length: 24 }, () => { p.step(); p.render(); return c.render(); });
+        drain();
+        const ms = (performance.now() - start) / frames.length;
         const median = (key: string) => {
           const sorted = frames.map((f) => f[key] as number).sort((a, b) => a - b);
           const mid = sorted.length / 2;
           return Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
         };
-        return { calls: median('calls'), shadowCalls: median('shadowCalls'), triangles: median('triangles') };
+        return { ms, calls: median('calls'), shadowCalls: median('shadowCalls'), triangles: median('triangles'), shadowTriangles: median('shadowTriangles') };
       }, spot);
-      console.log(`profile ${name}: ${calls} draws (${shadowCalls} shadow) · ${triangles.toLocaleString('en-US')} tris`);
+      console.log(`profile ${name}: ${ms.toFixed(1)} ms/frame at ${width}×${height} · ${calls} draws (${shadowCalls} shadow) · ${triangles.toLocaleString('en-US')} tris (${shadowTriangles.toLocaleString('en-US')} shadow)`);
     }
   }
 

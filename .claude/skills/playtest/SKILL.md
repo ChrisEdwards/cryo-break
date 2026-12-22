@@ -20,7 +20,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Can you jump off this rail? | `vault=name` | a line per rail |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
-| What does an active frame cost? | `profile=name` | median draw calls, shadow draws and triangles over 24 frames |
+| What does an active frame cost? | `profile=name` | median draws and triangles (including shadow costs), mean ms/frame over 24 frames with GPU readback at batch boundaries. Compare at the same `--size` |
 
 Open an image only when the question is visual.
 
