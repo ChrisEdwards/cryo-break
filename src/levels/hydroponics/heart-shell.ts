@@ -173,13 +173,13 @@ function wallBay(b: LevelBuilder, i: number) {
       if (hard) {
         const kinds: PanelKind[] = fan ? ['plain'] : ['plain', 'vent', 'pressed', 'split', 'ribbed', 'plain'], kind = kinds[Math.floor(hash(seed, 5) * kinds.length)]!;
         q.add('black', box(run, y1 - y0, 0.02, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(run / 2, (y0 + y1) / 2, 0.02), {});
-        panel(q, kind, 0.04, run - 0.04, y0 + 0.03, y1 - 0.03, 0.045, { paint: hash(seed, 6) < 0.3 ? 'warmGreyDark' : 'warmGrey', metal: 'aluminium', seed, far: lift > 3 });
+        panel(q, kind, 0.04, run - 0.04, y0 + 0.03, y1 - 0.03, 0.045, { paint: 'warmGreyDark', metal: 'aluminium', seed, far: lift > 3 });
         if (last && top0 !== top1) q.add('padDark', pillow([[0, low, 0.02], [run, low, 0.02], [run, top1, 0.02], [0, top0, 0.02]], [0, 0, 1], 0.02, { cells: 2 }), {});
         if (kind === 'plain' && !fan && hash(seed, 7) < 0.5 && lift > 2) q.merge(manway(0.62, hash(seed, 8) < 0.5 ? 'castSage' : 'castWhite', 0), run / 2, (y0 + y1) / 2, 0.09);
         else if (hash(seed, 9) < 0.18 && lift < 7 && !fan) q.merge(controlBox(0.5, 0.62, 0.2, { paint: 'warmGreyDark', frost: 0, lamp: hash(seed, 1) < 0.5 ? 0x7dff9a : 0xffb45c, lead: 0.5 }), run * 0.36, (y0 + y1) / 2 + 0.2, 0.09);
       } else {
         const t0 = last ? top0 : y1, t1 = last ? top1 : y1;
-        q.add(hash(seed, 2) < 0.28 ? 'padDark' : 'pad', pillow([[0, y0, 0.02], [run, y0, 0.02], [run, t1, 0.02], [0, t0, 0.02]], [0, 0, 1], pick(0.13, 0.18, seed), { uv: [run, y1 - y0] }), { shade: pick(0.84, 1.1, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
+        q.add('pad', pillow([[0, y0, 0.02], [run, y0, 0.02], [run, t1, 0.02], [0, t0, 0.02]], [0, 0, 1], pick(0.13, 0.18, seed), { uv: [run, y1 - y0] }), { shade: pick(0.94, 1.06, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
       }
       if (k) q.add('cream', box(run, 0.08, 0.035, 0.008, { open: ['-z'] }).translate(run / 2, y0, 0.04), { shade: 0.8 });
     }

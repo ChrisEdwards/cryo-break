@@ -25,7 +25,7 @@ export function buildGardenAirlock(b: LevelBuilder, air: Pick<Zone, 'fog' | 'fog
 }
 
 /** Plain, cold, and lit from the floor: nothing here says what is round the corner. */
-const PLAIN: Partial<WallStyle> = { panel: 'galv', lower: 'aluminiumDark', frame: 'steelDark', metal: 'galvDark', plinth: 'rubber', kinds: ['plain', 'pressed', 'plain', 'split'], lowerKinds: ['plain', 'ribbed'], pitch: 2.1, row: 1.7, band: [1.12, 1.42] };
+const PLAIN: Partial<WallStyle> = { panel: 'castGrey', lower: 'aluminiumDark', frame: 'steelDark', metal: 'galvDark', plinth: 'rubber', kinds: ['plain', 'pressed', 'plain', 'split'], lowerKinds: ['plain', 'ribbed'], pitch: 2.1, row: 1.7, band: [1.12, 1.42] };
 const floorOf = (b: LevelBuilder, name: string, outline: Outline, traffic: Outline, wet: number) => floorPlan(b, {
   name, outline, levels: [ARRIVAL], base: 'tread', film: wet, traffic: [{ path: traffic, width: 1.5 }],
   zones: [{ finish: 'rubber', shape: { path: traffic, width: 1.35 }, why: 'Matting where wet boots go' }],
@@ -51,7 +51,7 @@ function airlock(b: LevelBuilder) {
   p.add('steelDark', box(w, 4.2, 0.03, 0.004).translate(x, top + 2.3, slot - 0.016), { slide: true, frost: 0.4 }); p.add('steelDark', box(w, 0.05, 0.5, 0.004).translate(x, top + 4.36, inner + 0.24), {});
   p.add('steel', box(w, 0.4, 0.16, 0.02).translate(x, top + 0.12, slot + 0.05), { slide: true, frost: 0.5 });
   // Over the way into the passage.
-  const q = new Part(); panel(q, 'plain', 0.02, south - north - 0.02, roof + 0.05, top - 0.36, 0.05, { paint: 'galv', metal: 'galvDark', frost: 0.4, seed: 7 }); q.add('steelDark', box(south - north, 0.16, 0.2, 0.02).translate((south - north) / 2, roof + 0.02, 0.08), { slide: true, frost: 0.3 });
+  const q = new Part(); panel(q, 'plain', 0.02, south - north - 0.02, roof + 0.05, top - 0.36, 0.05, { paint: 'castGrey', metal: 'galvDark', frost: 0.4, seed: 7 }); q.add('steelDark', box(south - north, 0.16, 0.2, 0.02).translate((south - north) / 2, roof + 0.02, 0.08), { slide: true, frost: 0.3 });
   p.merge(q, x1 - 0.024, 0, north, -Math.PI / 2);
   p.merge(controlBox(0.42, 0.55, 0.16, { paint: 'galvDark', frost: 0.4, lamp: 0x9fe8c8, lead: 0.4 }), x0 + 0.1, y + 1.55, -79.6, Math.PI / 2);
   p.merge(lowLamp(1.5, { color: 0xcfe6e6, strength: 1.5, wash: [1.4, 0.2], frost: 0.4 }), x0 + 0.24, y + 0.42, -78.4, Math.PI / 2);

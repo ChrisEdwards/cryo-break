@@ -328,13 +328,13 @@ function rails(b: LevelBuilder) {
   // Low hoops along the wall beds, to keep the crops off the walk. They draw the terraces' lines from across the pond.
   for (const { r, from, to, floor } of WALL_BEDS) {
     const n = Math.ceil((to - from) / 3), top = floor + KERB + 0.52, line = Array.from({ length: n + 1 }, (_, i): V3 => { const [x, z] = drumAt(r - 0.004, from + (to - from) * i / n); return [x, top, z]; });
-    p.add('railYellow', beam(line, round(0.036, 8), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
-    for (const [x, , z] of line) p.add('railYellow', tube([[x, floor + KERB, z], [x, top, z]], 0.02, 6), { shade: 1.2 });
+    p.add('railYellow', beam(line, round(0.036, 8), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.08 });
+    for (const [x, , z] of line) p.add('railYellow', tube([[x, floor + KERB, z], [x, top, z]], 0.02, 6), { shade: 1 });
   }
   for (const line of HANDRAILS) {
     const at = (y: number) => line.map(([x, py, z]): V3 => [x, py + y, z]);
-    p.add('railYellow', beam(at(H), round(0.034, 10), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
-    p.add('railYellow', beam(at(H * 0.52), round(0.024, 7), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.3 });
+    p.add('railYellow', beam(at(H), round(0.034, 10), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.08 });
+    p.add('railYellow', beam(at(H * 0.52), round(0.024, 7), [0, 1, 0], { wear: 0 }), { slide: true, shade: 1.08 });
     for (let i = 1; i < line.length; i++) {
       const a = new THREE.Vector3(...line[i - 1]!), c = new THREE.Vector3(...line[i]!), run = a.distanceTo(c), n = Math.max(1, Math.round(run / 1.6)), yaw = -Math.atan2(c.z - a.z, c.x - a.x);
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {

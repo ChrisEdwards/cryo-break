@@ -84,7 +84,7 @@ export const RING_PAINTS = p({
   padDark: { layer: 'plastic', tint: 0x60544c, metal: 0, rough: 0.12, wear: 'chalk' },
   warmGrey: { layer: 'enamel', tint: 0x9d948a, metal: 0.08, rough: 0.06, wear: 'chalk' },
   warmGreyDark: { layer: 'enamel', tint: 0x7f776e, metal: 0.08, rough: 0.08, wear: 'chalk' },
-  deckPerf: { layer: 'perf', tint: 0x635d58, metal: 0.28, rough: 0, tile: 1.2, wear: 'polish' },
+  deckPerf: { layer: 'perf', tint: 0x565049, metal: 0.28, rough: 0, tile: 1.2, wear: 'polish' },
   deckFrame: { layer: 'brushed', tint: 0x7f7a75, metal: 0.42, rough: 0.02, wear: 'polish' },
   deckPale: { layer: 'perf', tint: 0xbcb0a6, metal: 0.3, rough: 0, tile: 1.2, wear: 'polish' },
   kerbStone: { layer: 'enamel', tint: 0xb9ada0, metal: 0.04, rough: 0.08, wear: 'chalk' },

@@ -92,7 +92,7 @@ function wetFloor(b: LevelBuilder) {
   const plan = mergeGeometries([flat(DOCK_DECK, GROUND + 0.066), flat(SHORE_DECK, GROUND + 0.022), ...GROUND_WALKS.map((w) => flat(w, GROUND + 0.022))])!;
   const lamps = [
     { pos: { x: DOCK_LAMP[0], y: DOCK_LAMP[1], z: DOCK_LAMP[2] }, color: 0xffb870, strength: 1.6, width: 0.4 },
-    ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 3.6, width: 0.7 })),
+    ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 1, width: 0.45 })),
   ];
   const streaks = wetStreaks(plan, { lamps, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r }, floor: GROUND });
   let shown = -1;
@@ -115,7 +115,7 @@ function light(b: LevelBuilder) {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
-  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 0.01, 0.24, 0);
+  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 260, 0.24, 0);
   beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 950, 0.28, 0);
   beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 900, 0.26, 0);
 }
