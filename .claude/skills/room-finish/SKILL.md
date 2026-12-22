@@ -61,6 +61,8 @@ Score each out of 10 against the picture: **shape, light, materials, density, he
 
 ## Several agents at once
 
+Two or three at most (`AGENTS.md`). Finish shared parts before starting the rooms that use them.
+
 - Work in your own worktree and branch, with a cloned `node_modules` (`cp -Rc`). Give each playtest its own `--out`. Only run what answers the question; three playtests at a time is the machine's limit.
 - Stay in your room's files. Shared code (materials, kit, foliage, level builder) may gain things, but don't change how another room looks.
 - **Commit to your branch every time something works.** A usage limit can stop you mid-task.
