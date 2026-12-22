@@ -82,6 +82,11 @@ const VERTEX_PARS = /* glsl */`
   varying vec2 vRingUv;
   varying vec3 vRingW;
   varying vec3 vRingN;
+  #ifdef RING_LOTS
+    attribute vec4 ringLot; // per instance: tone, rubbing, extra frost, and 0..1 which production lot
+    uniform vec4 uRingNear; // instances this close are drawn by the detailed pool instead (w = metres)
+    varying float vRingHue;
+  #endif
 `;
 const PARS = /* glsl */`
   uniform highp sampler2DArray uRingColor;
@@ -93,6 +98,9 @@ const PARS = /* glsl */`
   varying vec2 vRingUv;
   varying vec3 vRingW;
   varying vec3 vRingN;
+  #ifdef RING_LOTS
+    varying float vRingHue;
+  #endif
   vec3 ringN = vec3(0.0, 0.0, 1.0);
   vec3 ringFrostN = vec3(0.0);
   float ringRough = 0.6, ringMetal = 0.0, ringShade = 1.0, ringIce = 0.0;
@@ -169,6 +177,9 @@ const SURFACE = /* glsl */`
       vec2 fn = (iced.rg * 2.0 - 1.0) * ringIce;
       ringFrostN = (an.y > an.x && an.y > an.z ? vec3(fn.x, 0.0, fn.y) : an.x > an.z ? vec3(0.0, fn.y, fn.x) : vec3(fn, 0.0)) * 1.2;
     }
+    #ifdef RING_LOTS
+      albedo *= mix(vec3(0.9, 1.0, 1.03), vec3(1.12, 1.0, 0.86), vRingHue);
+    #endif
     diffuseColor.rgb = albedo;
     ringN = normalize(n); ringRough = rough; ringMetal = metal;
     ringShade = clamp(shade, 0.0, 1.0);
@@ -186,22 +197,44 @@ const GLINT = /* glsl */`
 /** A zone's own weather for the whole material: x frost everywhere, y frost on what faces up, z damp. */
 export const RING_COLD = { value: new THREE.Vector3(0, 0.12, 0.25) };
 
-export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: THREE.Vector3 } = RING_COLD) {
-  const { color, data } = ringMaps(renderer);
+/** The ring material for an `InstancedMesh` whose instances each carry a `ringLot`, so thousands of one part still differ.
+ * `near` leaves out the instances within `near.value.w` metres of a point, for a pool of detailed copies to draw.
+ * Safe to make before the surfaces load. */
+export function ringLots(near?: { value: THREE.Vector4 }) {
+  const m = ringMaterial(undefined, RING_COLD, near ?? { value: new THREE.Vector4(0, 0, 0, -1) });
+  m.name = `${RING}-lots`;
+  return m;
+}
+
+/** `weather` is RING_COLD, or your own for something whose frost comes and goes. */
+export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: THREE.Vector3 } = RING_COLD, lots?: { value: THREE.Vector4 }) {
+  if (!lots && weather === RING_COLD) ringMaps(renderer);
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.75 });
   m.name = RING;
-  const uniforms = {
-    uRingColor: { value: color }, uRingData: { value: data }, uRingMacro: { value: macroNoise() },
-    uRingPaint: { value: paintTable() }, uRingCold: weather,
-  };
+  if (lots) m.defines = { ...m.defines, RING_LOTS: '' };
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    const { color, data } = ringMaps(renderer);
+    Object.assign(shader.uniforms, {
+      uRingColor: { value: color }, uRingData: { value: data }, uRingMacro: { value: macroNoise() },
+      uRingPaint: { value: paintTable() }, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}),
+    });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRing = color; vRingUv = uv;
-        vRingW = (modelMatrix * vec4(transformed, 1.0)).xyz;
-        vRingN = normalize(mat3(modelMatrix) * objectNormal);`);
+        #ifdef USE_INSTANCING
+          mat4 ringM = modelMatrix * instanceMatrix;
+        #else
+          mat4 ringM = modelMatrix;
+        #endif
+        vRingW = (ringM * vec4(transformed, 1.0)).xyz;
+        vRingN = normalize(mat3(ringM) * objectNormal);
+        #ifdef RING_LOTS
+          vRing.g = min(1.0, vRing.g * ringLot.x); vRing.b = min(1.0, vRing.b * ringLot.y); vRing.a = clamp(vRing.a + ringLot.z * 0.5, 0.0, 1.0);
+          vRingUv += fract(ringLot.w * vec2(17.3, 41.7)) * 5.0;
+          vRingHue = ringLot.w;
+          if (distance(ringM[3].xyz, uRingNear.xyz) < uRingNear.w) transformed = vec3(0.0);
+        #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${PARS}`)
       .replace('#include <map_fragment>', SURFACE)
@@ -215,6 +248,6 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
         reflectedLight.indirectDiffuse *= mix(0.55, 1.0, ringShade);
         reflectedLight.indirectSpecular *= ringShade * ringShade;`);
   };
-  m.customProgramCacheKey = () => RING;
+  m.customProgramCacheKey = () => lots ? `${RING}-lots` : RING;
   return m;
 }
