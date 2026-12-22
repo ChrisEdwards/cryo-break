@@ -394,6 +394,7 @@ export class Game {
     let mesh: THREE.Object3D;
     if (def.own) {
       mesh = def.own.object;
+      mesh.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.mat) o.material = this.mats[o.userData.mat]; });
     } else if (def.id === 'podGlass') {
       // the frosted window of your own pod, seen from inside: you have to break out through it
       this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y, def.round ?? 0);

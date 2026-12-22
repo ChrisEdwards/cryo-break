@@ -40,15 +40,18 @@ const SHEET_F = /* glsl */`
     float ragged = (vn(vec2(vAt.x * 9.0, vLayer * 5.0)) - 0.5) * 0.22;
     float here = smoothstep(0.0, 0.07, front + ragged - vAt.y) * smoothstep(-0.05, 0.12, vAt.y - dry + ragged);
     if (here <= 0.003) discard;
-    float speed = age * (2.6 + vLayer * 0.35), stretch = vAt.y * vAt.y * 0.6 + vAt.y;
-    float rope = vn(vec2(vAt.x * 7.0 + vLayer * 11.0, stretch * 1.3 - speed)), thread = vn(vec2(vAt.x * 31.0 + vLayer * 3.0, stretch * 2.4 - speed * 1.5)), bead = vn(vec2(vAt.x * 60.0, stretch * 15.0 - speed * 7.0));
-    float water = smoothstep(0.34, 0.86, rope * 0.62 + thread * 0.44);
-    // It breaks up into spray and ice as it falls.
-    float broken = mix(water, water * smoothstep(0.3, 0.75, bead + rope * 0.3), smoothstep(0.35, 1.0, vAt.y));
-    float a = here * (broken * 0.88 + 0.1) * (0.45 + 0.55 * vTurn) * (1.0 - 0.18 * vLayer) * smoothstep(8.9, 7.6, out_);
+    // A curtain that is freezing: broad ribbons, threads inside them, and white where it has already turned.
+    float speed = age * (2.9 + vLayer * 0.4), stretch = vAt.y * vAt.y * 0.7 + vAt.y, x = vAt.x + (vn(vec2(vAt.x * 1.1, stretch * 0.9 - speed * 0.4)) - 0.5) * 0.18;
+    float rope = vn(vec2(x * 2.7 + vLayer * 11.0, stretch * 0.7 - speed)) * 0.65 + vn(vec2(x * 6.1 + vLayer * 5.0, stretch * 1.1 - speed * 1.2)) * 0.35;
+    float thread = vn(vec2(x * 17.0 + vLayer * 3.0, stretch * 1.7 - speed * 1.5)), bead = vn(vec2(x * 38.0, stretch * 13.0 - speed * 7.0));
+    float water = smoothstep(0.3, 0.72, rope * 0.72 + thread * 0.3);
+    // It breaks up into spray and ice as it falls, and the bright edge of the front leads it down.
+    float broken = mix(water, water * smoothstep(0.15, 0.75, bead * 0.8 + rope * 0.4), smoothstep(0.45, 1.0, vAt.y));
+    float lead = exp(-max(0.0, front - vAt.y) * 7.0) * step(front, 1.35);
+    float a = here * (broken * 0.72 + 0.2 + lead * 0.35) * (0.5 + 0.5 * vTurn) * (1.0 - 0.14 * vLayer) * smoothstep(8.9, 7.6, out_);
     a *= smoothstep(0.35, 1.3, length(vView)); // never a wall in your face
     vec3 deep = vec3(0.17, 0.42, 0.44), white = vec3(0.80, 0.94, 0.96);
-    vec3 c = mix(deep, white, smoothstep(0.25, 0.8, broken * 0.8 + thread * 0.35)) * mix(1.15, 0.62, vAt.y);
+    vec3 c = mix(deep, white, clamp(smoothstep(0.3, 0.9, broken * 0.7 + thread * 0.42) + lead * 0.5, 0.0, 1.0)) * mix(1.1, 0.7, vAt.y);
     c += vec3(1.0, 0.62, 0.26) * exp(-out_ * 1.3) * exp(-vAt.y * 2.2) * 0.35; // the lantern over the break
     gl_FragColor = vec4(c, clamp(a, 0.0, 0.94));
     #include <tonemapping_fragment>
@@ -97,7 +100,7 @@ const SHARD_F = /* glsl */`
     #include <fog_fragment>
   }`;
 
-interface Shard { from: V3; born: number; vx: number; vy: number; vz: number; land: number; rest: number; hop: number; axis: THREE.Vector3; spin: number; size: THREE.Vector3; x: number; z: number }
+interface Shard { from: V3; born: number; vx: number; vy: number; vz: number; land: number; rest: number; hop: number; spear: boolean; axis: THREE.Vector3; spin: number; size: THREE.Vector3; x: number; z: number }
 
 export class BrineFall {
   readonly object = new THREE.Group();
@@ -120,7 +123,7 @@ export class BrineFall {
     const shard = new THREE.OctahedronGeometry(1, 0), P = shard.getAttribute('position');
     for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * (P.getY(i) > 0 ? 0.55 : 0.8) + P.getY(i) * 0.2, P.getY(i), P.getZ(i) * 0.6);
     shard.computeVertexNormals();
-    const n = 340; this.plan(n, y);
+    const n = 420; this.plan(n, y);
     shard.setAttribute('tone', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => pick(0.75, 1.35, i, 88)), 1));
     this.ice = new THREE.InstancedMesh(shard, new THREE.ShaderMaterial({ vertexShader: SHARD_V, fragmentShader: SHARD_F, uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog), fog: true }), n);
     this.ice.position.set(x, 0, z); this.ice.visible = false; this.ice.frustumCulled = false; this.object.add(this.ice);
@@ -135,7 +138,7 @@ export class BrineFall {
     const pos: number[] = [], uv: number[] = [], layer: number[] = [], index: number[] = [], nx = 44, ny = 10, half = 8.6;
     // Two sheets thrown out to either side and one straight down between them.
     [0, 1, 2].forEach((k) => {
-      const reach = [0.12, 1.5, -1.5][k]!, base = pos.length / 3;
+      const reach = [0.1, 0.95, -0.95][k]!, base = pos.length / 3;
       for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
         const dx = -half + 2 * half * i / nx, t = j / ny, top = y + (Math.abs(dx) < 0.45 ? 0 : 0.32), low = this.floor(dx) + 0.01, wob = 0.16 * Math.sin(dx * 1.3 + k * 2);
         pos.push(dx, top + (low - top) * t, (reach + wob) * (t * 1.35 - t * t * 0.35)); uv.push(dx, t); layer.push(k);
@@ -155,11 +158,11 @@ export class BrineFall {
   /** Every piece's whole flight, worked out once: thrown, landed, one bounce, still. */
   private plan(n: number, y: number) {
     for (let i = 0; i < n; i++) {
-      const near = i < n * 0.3, dx = near ? pick(-0.5, 0.5, i, 1) : pick(-8.2, 8.2, i, 1), vx = near ? pick(-3.4, 3.4, i, 2) : pick(-0.7, 0.7, i, 2), vz = pick(-3.6, 3.6, i, 3), vy = -pick(5, 9, i, 4), born = Math.abs(dx) * 0.034 + pick(0, near ? 0.25 : 1.15, i, 5);
-      const from: V3 = [dx, y + pick(-0.2, 0.3, i, 6), pick(-0.15, 0.15, i, 7)], big = hash(i, 8) ** 3, s = 0.018 + 0.085 * big, floor = this.floor(dx + vx * 0.25) + s * 0.4;
+      const near = i < n * 0.3, dx = near ? pick(-0.5, 0.5, i, 1) : pick(-8.2, 8.2, i, 1), vx = near ? pick(-3.4, 3.4, i, 2) : pick(-0.4, 0.4, i, 2), vz = pick(-2.9, 2.9, i, 3), vy = -pick(5, 9, i, 4), born = Math.abs(dx) * 0.034 + pick(0, near ? 0.25 : 1.15, i, 5);
+      const spear = !near && i % 5 < 2, from: V3 = [dx, y + pick(-0.2, 0.3, i, 6), pick(-0.15, 0.15, i, 7)], big = hash(i, 8) ** 3, s = 0.018 + 0.085 * big, floor = this.floor(dx + vx * 0.25) + s * 0.4;
       const land = (vy + Math.sqrt(vy * vy + 2 * 9.8 * (from[1] - floor))) / 9.8, hop = pick(0.12, 0.34, i, 9);
       const lim = (this.trench.z1 - this.trench.z0) / 2 - 0.12, X = dx + vx * (land + hop * 0.5), Z = Math.max(-lim, Math.min(lim, from[2] + vz * (land + hop * 0.5)));
-      this.shards.push({ from, born, vx, vy, vz, land, hop, rest: this.floor(X) + s * 0.34, x: X, z: Z, axis: new THREE.Vector3(hash(i, 10) - 0.5, hash(i, 11) - 0.5, hash(i, 12) - 0.5).normalize(), spin: pick(6, 22, i, 13), size: new THREE.Vector3(s * pick(0.7, 1.2, i, 14), s * pick(0.8, 2.2, i, 15), s) });
+      this.shards.push({ from, born, vx, vy, vz, land, hop, rest: this.floor(X) + s * 0.34, x: X, z: Z, axis: new THREE.Vector3(hash(i, 10) - 0.5, hash(i, 11) - 0.5, hash(i, 12) - 0.5).normalize(), spin: pick(6, 22, i, 13), spear, size: spear ? new THREE.Vector3(0.014 + s * 0.42, pick(0.16, 0.46, i, 15), 0.014 + s * 0.42) : new THREE.Vector3(s * pick(0.7, 1.2, i, 14), s * pick(0.8, 2.2, i, 15), s) });
     }
   }
   /** A breath through the gap while it still holds. `force` 0..1. */
@@ -175,7 +178,7 @@ export class BrineFall {
     if (!this.settled) this.pose();
   }
   private pose() {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), none = new THREE.Vector3(), age = this.age.value; let moving = false;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), none = new THREE.Vector3(), flat = new THREE.Vector3(), age = this.age.value; let moving = false;
     this.shards.forEach((s, i) => {
       const t = age - s.born;
       if (t <= 0) { moving = true; this.ice.setMatrixAt(i, m.compose(at.set(0, -50, 0), q.identity(), none)); return; }
@@ -186,7 +189,7 @@ export class BrineFall {
       if (t < s.land) at.y = s.from[1] + s.vy * t - 4.9 * t * t;
       else { const h = Math.min(1, (t - s.land) / s.hop); at.y = floor + (s.rest - floor) * h + 4 * h * (1 - h) * 0.16 * s.hop * 3; }
       at.y = Math.max(at.y, floor);
-      this.ice.setMatrixAt(i, m.compose(at, q.setFromAxisAngle(s.axis, s.spin * Math.min(t, end) * (t > s.land ? 0.92 : 1)), s.size));
+      this.ice.setMatrixAt(i, m.compose(at, s.spear ? q.setFromAxisAngle(flat.set(s.axis.x, 0, s.axis.z).normalize(), t < s.land ? 0.12 : 0.12 + 1.42 * Math.min(1, (t - s.land) / s.hop) ** 2) : q.setFromAxisAngle(s.axis, s.spin * Math.min(t, end) * (t > s.land ? 0.92 : 1)), s.size));
     });
     this.ice.instanceMatrix.needsUpdate = true;
     if (!moving) this.settled = true;

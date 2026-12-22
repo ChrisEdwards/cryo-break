@@ -11,28 +11,12 @@ import { controlBox, nameplate } from './kit/machines';
 import { hash, pick, Part, type Paint } from './kit/paint';
 import { hexBolt, panel, screw } from './kit/panels';
 import { band, flange, pipe } from './kit/pipes';
-import { barX, box, Faces, plate, tube, turn, type G, type Vert } from './kit/shape';
+import { barX, box, plate, tube, turn, type V3 } from './kit/shape';
 import { onSurface } from './kit/surface';
+import { glassFrost } from './gallery-glass-frost';
 
 /** The glass stands this far off the drum's wall face, and this high. */
 const GLASS = 0.072, MID = GALLERY_SCREENS[0]!.pos[1] - Y, W = 2.24, H = 1.42;
-
-/** Ice ferns on glass, drawn as they grow: stems from a corner, barbs off them at sixty degrees, each a flat sliver. */
-function ferns(sx: number, sy: number, reach: number): G {
-  const out = new Faces(), z = GLASS + 0.0035, cx = sx * (W / 2 - 0.028), cy = MID + sy * (H / 2 - 0.028);
-  const sliver = (x: number, y: number, a: number, l: number, w: number) => {
-    const c = Math.cos(a), s = Math.sin(a), at = (u: number, v: number): Vert => ({ p: [x + c * u - s * v, y + s * u + c * v, z], n: [0, 0, 1], uv: [u * 3, v * 3], shade: 1 });
-    out.tri(at(0, -w / 2), at(l, 0), at(0, w / 2));
-  };
-  const barbs = (x: number, y: number, a: number, l: number, depth: number, k: number) => {
-    sliver(x, y, a, l, depth ? 0.0032 : 0.006);
-    if (depth > 1) return;
-    for (let i = 1; i < (depth ? 7 : 15); i++) { const t = i / (depth ? 7 : 15); for (const s of [-1, 1]) if (hash(k, i, s, depth) > 0.14) barbs(x + Math.cos(a) * l * t, y + Math.sin(a) * l * t, a + s * Math.PI / 3, l * (1 - t * 0.8) * pick(0.2, 0.42, k, i, s) * (depth ? 0.8 : 1), depth + 1, k * 3 + i); }
-  };
-  const inward = Math.atan2(-sy, -sx);
-  for (let k = 0; k < 6; k++) { const off = (k / 5 - 0.5) * 1.75, along = Math.abs(off) * 0.24; barbs(cx - sx * (off < 0 ? along : 0), cy - sy * (off > 0 ? along : 0), inward + off * 0.62 + pick(-0.12, 0.12, k, sx, sy), reach * pick(0.55, 1, k, sx, sy), 0, k + sx * 7 + sy * 31 + 60); }
-  return out.build();
-}
 
 /** The instrument case: a stainless bezel round the glass, its rubber, a drip hood, and the plate that says what it counts. */
 function instrument(p: Part) {
@@ -43,8 +27,7 @@ function instrument(p: Part) {
   p.add('rubber', plate(roundRect(W - 0.004, H - 0.004, 0.05, 5), 0.02, { holes: [roundRect(W - 0.05, H - 0.05, 0.04, 5)], c: 0.004 }).translate(0, MID, GLASS + 0.024), {});
   for (const x of [-1, -0.5, 0, 0.5, 1]) for (const y of [-1, 1]) p.add('stainless', hexBolt(0.0125).translate(x * (W / 2 + 0.03), MID + y * (H / 2 + 0.058), GLASS + 0.052), { shade: 0.8 });
   for (const y of [-0.34, 0.34]) for (const x of [-1, 1]) p.add('stainless', hexBolt(0.0125).translate(x * (W / 2 + 0.058), MID + y * H, GLASS + 0.052), { shade: 0.8 });
-  // Frost has started in from the corners. It stops well short of the figures.
-  for (const [x, y, n] of [[-1, -1, 0.3], [1, -1, 0.24], [-1, 1, 0.2], [1, 1, 0.34]] as const) p.add('frost', ferns(x, y, n), { frost: 1 });
+  p.then((b, m) => glassFrost(b, m, W, H, MID, GLASS + 0.004));
   const top = MID + H / 2 + 0.12;
   p.add('aluminiumDark', barX([[0, top + 0.1], [0.2, top + 0.045], [0.2, top + 0.03], [0, top + 0.078]], W + 0.44, { bevel: 0.003 }).translate(-(W + 0.44) / 2, 0, 0), { slide: true, frost: 0.62 });
   rime(p, [-W / 2 - 0.16, top + 0.075, 0.12], [W / 2 + 0.16, top + 0.075, 0.12], { r: 0.03, seed: 5, cover: 0.92, needles: 12 });
@@ -77,12 +60,12 @@ function flatWall(p: Part, x0: number, x1: number, seed: number) {
   // Low plinth with its breathing grilles, then tall quiet panels; the one behind the screen is unbroken.
   p.add('rubber', barX([[0, 0], [0.105, 0], [0.095, 0.05], [0.08, 0.1], [0, 0.1]], x1 - x0, { caps: false }).translate(x0, 0, 0), { slide: true, frost: 0.4 });
   const low = [x0, x0 + 1.05, -0.95, 0.35, 1.45, x1].filter((x, i, all) => !i || x - all[i - 1]! > 0.3);
-  for (let i = 0; i + 1 < low.length; i++) panel(p, i % 2 ? 'perf' : 'plain', low[i]!, low[i + 1]!, 0.1, 0.3, 0.02, { paint: i % 2 ? 'aluminiumDark' : 'sageGrey', metal: 'aluminiumDark', seed: seed + i, frost: pick(0.2, 0.4, seed, i) });
+  for (let i = 0; i + 1 < low.length; i++) panel(p, i % 2 ? 'perf' : 'plain', low[i]!, low[i + 1]!, 0.1, 0.3, 0.02, { paint: i % 2 ? 'perf' : 'coldSage', metal: 'aluminiumDark', seed: seed + i, frost: pick(0.2, 0.4, seed, i) });
   p.add('aluminiumDark', barX([[0, 0.3], [0.085, 0.3], [0.092, 0.32], [0.085, 0.35], [0, 0.355]], x1 - x0, { caps: false }).translate(x0, 0, 0), { slide: true, frost: 0.55 });
   rime(p, [x0 + 0.05, 0.35, 0.07], [x1 - 0.05, 0.35, 0.07], { r: 0.022, seed, cover: 0.7, needles: 7 });
   const cols = [x0, -1.42, 1.42, x1];
   for (let i = 0; i < 3; i++) for (const [a, c] of [[0.37, 2.62], [2.62, 4.14]] as const) {
-    const paint: Paint = i === 1 ? 'sageDark' : hash(seed, i, a) < 0.5 ? 'sageGrey' : 'sageDark';
+    const paint: Paint = i === 1 ? 'coldSageDeep' : hash(seed, i, a) < 0.5 ? 'coldSage' : 'coldSageDeep';
     panel(p, 'plain', cols[i]!, cols[i + 1]!, a, c, 0.022, { paint, metal: 'stainless', seed: seed + i * 3 + a, frost: i === 1 ? 0.26 : 0.34 });
   }
 }
@@ -103,7 +86,20 @@ function riser(p: Part, s: 1 | -1) {
   // Two copper lines from the box, over the screen, to the lamp.
   for (const k of [0, 1]) pipe(p, [[-s * (1.65 - k * 0.07), 1.95, 0.1], [-s * (1.65 - k * 0.07), 2.76 + k * 0.05, 0.1], [s * (1.56 + k * 0.05), 2.76 + k * 0.05, 0.1], [s * (1.56 + k * 0.05), 2.36, 0.1], [s * 1.72, 2.36, 0.1]], 0.012, { paint: 'copper', flange: 0, frost: 0.15, seg: 8 });
   for (const t of [-0.9, 0, 0.9]) p.add('galv', box(0.03, 0.13, 0.03, 0.004, { open: ['-z'] }).translate(t, 2.785, 0.1), { frost: 0.3 });
-  p.merge(bulkhead({ color: AMBER, strength: 2.3, frost: 0.25, wash: [0.75, 0.3] }, 0.12), s * 1.82, 2.36, 0.066);
+  p.merge(bulkhead({ color: AMBER, strength: 3, frost: 0.12, wash: [1.15, 0.42] }, 0.12), s * 1.82, 2.36, 0.066);
+}
+
+/** What runs overhead: a bundle clipped along the top of the wall, and the two white lines beside the riser. */
+function overhead(p: Part, x0: number, x1: number, s: 1 | -1) {
+  (['rubber', 'rubberGrey', 'rubber', 'rubber', 'rubberGrey'] as const).forEach((paint, k) => {
+    const pts = Array.from({ length: 17 }, (_, i): V3 => { const t = i / 16, sag = 0.05 * Math.abs(Math.sin(t * Math.PI * 4)) * hash(k, i, 8); return [x0 + (x1 - x0) * t, 3.7 - k % 3 * 0.034 - sag, 0.075 + (k % 2) * 0.035]; });
+    p.add(paint, tube(pts, 0.014 + 0.004 * (k % 2), 6), { slide: true, frost: 0.22 });
+  });
+  for (let i = 0; i < 5; i++) { const x = x0 + (x1 - x0) * i / 4 + (i ? i === 4 ? -0.1 : 0 : 0.1); p.add('castGrey', box(0.05, 0.16, 0.1, 0.008, { open: ['-z'] }).translate(x, 3.66, 0.07), { frost: 0.4 }); }
+  rime(p, [x0 + 0.1, 3.72, 0.1], [x1 - 0.1, 3.72, 0.1], { r: 0.024, seed: 6, cover: 0.7, needles: 7 });
+  const X = (k: number) => -s * (2.2 + k * 0.13);
+  for (const k of [0, 1]) if (Math.abs(X(k)) < Math.min(-x0, x1) - 0.08) pipe(p, [[X(k), 0.36, 0.1], [X(k), 3.5, 0.1]], 0.036, { paint: 'pvcWhite', flange: 0, frost: 0.42, seg: 12 });
+  for (const y of [0.8, 1.7, 2.6]) p.add('castGrey', box(0.3, 0.05, 0.1, 0.008, { open: ['-z'] }).translate(-s * 2.265, y, 0.09), { frost: 0.4 });
 }
 
 /** The twin of the case, gone: two rails and four holes. */
@@ -124,9 +120,9 @@ export function galleryScreens(b: LevelBuilder) {
     const spark = Math.sign((screen.spark[0] - screen.pos[0]) * x.x + (screen.spark[2] - screen.pos[2]) * x.z) as 1 | -1;
     const ends = [(s0 - s) * run, (s1 - s) * run].sort((a, c) => a - c) as [number, number], p = new Part();
     flatWall(p, ends[0], ends[1], 20 + i * 9);
-    instrument(p); shelf(p, i === 0); riser(p, spark); empty(p, spark);
+    instrument(p); shelf(p, i === 0); riser(p, spark); empty(p, spark); overhead(p, ends[0], ends[1], spark);
     p.merge(lowLamp(1.5, { color: JADE, strength: 1.6, frost: 0.3 }), 0, 0.53, 0.06); p.wash(JADE, 0.3, 2.3, 0.5, 0, 0.46, 0.075);
-    p.lamp(0, 2.75, 2.1, 0xd9eee8, 15, 6.5);
+    p.lamp(0, 2.75, 2.1, 0xd9eee8, 21, 7.5);
     // Light that has nothing to do with the screen but lies where it would fall.
     p.wash(0xbfe6dc, 0.2, 3.1, 1.9, 0, 0.012, 0.95, 0, -Math.PI / 2);
     p.place(b, m);

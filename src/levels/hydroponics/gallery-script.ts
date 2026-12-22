@@ -7,7 +7,7 @@ import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import {
   BAY_CRAWLERS, BAY_MOUTHS, BRINE_JOINT, COIL_GALLERY_CHECKPOINT, GALLERY, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
-  GALLERY_ROUTES, GALLERY_SCREENS, JOINT, PUMP_GALLERY_CHECKPOINT, TRENCH,
+  GALLERY_ROUTES, GALLERY_SCREENS, JOINT, PUMP_GALLERY_CHECKPOINT, TRENCH, TRENCH_FLOOR,
 } from './gallery-layout';
 import { groundNavigation } from './ground-navigation';
 import { GALLERY_OPEN } from './pump-layout';
@@ -55,8 +55,20 @@ export function galleryBeats(g: Game) {
     return { ...screen, face, spark, lamp };
   });
 
-  let inGallery = false, released = false, vented = false;
+  let inGallery = false, released = false, vented = false, fallen = 0;
   let count: GuideHandle | undefined, staged: typeof screens[number] | undefined;
+
+  /** The fall lands: cold vapour rolls out of the trench both ways and lifts off the lip. */
+  function splash() {
+    const vapor = new Color(0x9fb9bd), frost = new Color(0xbbedff), at = new Vector3(), v = new Vector3(), n = 84;
+    for (let i = 0; i < n; i++) {
+      const u = (i / (n - 1) - 0.5) * 2, side = i % 2 ? 1 : -1, wild = Math.sin(i * 12.9898) * 0.5 + 0.5;
+      at.set(JOINT[0] + u * 7.6, TRENCH_FLOOR + 0.12 + 0.3 * wild, JOINT[2] + side * (0.3 + wild * 1.5));
+      v.set(u * 1.4 + Math.sin(i * 7.1) * 0.5, 0.35 + wild * 0.9, side * (0.9 + wild * 2.2));
+      g.fx.smoke.spawn(at, v, vapor, 0.5 + wild * 0.55, 1.1 + wild * 1.3, -0.12, 1.5, 0.95, 0.17);
+      if (i % 2) g.fx.glow.spawn(at, v.multiplyScalar(1.7), frost, 0.03 + wild * 0.04, 0.5 + wild * 0.3, 2.4, 1.1);
+    }
+  }
 
   function ventBrine() {
     vented = true;
@@ -64,15 +76,6 @@ export function galleryBeats(g: Game) {
     const at = new Vector3(x, y, z);
     audio.play('steam_burst', { pos: at, pitch: 0.76, volume: 0.82 });
     g.fx.flash(at, 0x99edff, 52, 13, 0.24);
-    const vapor = new Color(0xc6e9ef), frost = new Color(0xbbedff);
-    for (let i = 0; i < 96; i++) {
-      const along = (i / 95 - 0.5) * (TRENCH.x1 - TRENCH.x0 - 1.1);
-      const splay = Math.sin(i * 2.4);
-      at.set(x + along, y - 0.09, z + splay * 0.46);
-      const down = new Vector3(Math.sin(i) * 0.8, -8 - (i % 7) * 0.45, splay * 3.6);
-      g.fx.smoke.spawn(at, down, vapor, 0.54 + (i % 5) * 0.1, 0.46 + (i % 4) * 0.10, 0, 1.5, 0.83, 0.32);
-      if (i % 2 === 0) g.fx.glow.spawn(at, down, frost, 0.04 + (i % 5) * 0.013, 0.52, 0.2, 0.9);
-    }
     g.after(T.brineGallery.fallTime, () => {
       for (const unit of crawlers) {
         if (!unit.dead && underBrine(unit.pos)) unit.applyFrost(T.combat.frostThreshold);
@@ -91,6 +94,7 @@ export function galleryBeats(g: Game) {
   return {
     update(dt: number) {
       if (joint.broken && !vented) ventBrine();
+      if (vented && fallen < 0.26 && (fallen += dt) >= 0.26) splash();
       if (g.player.dead) return;
       if (staged) {
         g.spark.position.lerp(staged.spark, 1 - Math.exp(-dt * 8));

@@ -23,7 +23,7 @@ function frame(p: Part, small: Part, f: Frame, i: number) {
   const wide = inBay(f.across(0.5)[0]), r = wide ? 1.35 : 0.8, W = f.width, z = -SET_BACK;
   const path: V2[] = [[W + 0.1, TOP], [z + r, TOP], ...bend(z + r, TOP - r, r, Math.PI / 2, Math.PI, 8).slice(1), [z, GALLERY_FLOOR]];
   const put = (paint: Paint, g: G, frost: number, shade = 1) => (paint === 'stainless' ? small : p).add(paint, g.applyMatrix4(f.matrix), { slide: true, frost, shade });
-  put('sageGrey', rib(path, I_BEAM), 0.36, pick(0.8, 0.92, i));
+  put('coldSage', rib(path, I_BEAM), 0.36, pick(0.8, 0.92, i));
   // Bolts down the inner flange, two by two at each splice.
   const inner = z + DEEP, foot = TOP - DEEP;
   for (let y = GALLERY_FLOOR + 0.72; y < TOP - r - 0.1; y += 0.7) for (const s of [-1, 1]) put('stainless', stud(0.0125).translate(s * 0.062, y, inner), 0.2);
@@ -64,15 +64,20 @@ function infill(p: Part, a: Frame, c: Frame, i: number) {
     const u = [k / n, (k + 1) / n].map((t) => (t * (W + 0.62) - 0.34) / W), q = [a.across(u[0]!, y), c.across(u[0]!, y), c.across(u[1]!, y), a.across(u[1]!, y)], s = hash(i, k, 11);
     if (bay) p.add('quiltDark', pillow(q, 0.09, i * 7 + k), { frost: pick(0.05, 0.3, i, k), shade: pick(0.85, 1.05, i, k, 2) });
     else {
-      const lot: Paint = s < 0.62 ? 'sageDark' : s < 0.82 ? 'sageGrey' : s < 0.92 ? 'perf' : 'aluminiumDark';
+      const lot: Paint = s < 0.62 ? 'coldSageDeep' : s < 0.82 ? 'coldSage' : s < 0.92 ? 'perf' : 'aluminiumDark';
       const o = q[0]!, cut = q.map(([x, , z]): V2 => [x - o[0], z - o[2]]);
       p.add(lot, plate(cut, 0.03, { c: 0.012 }).rotateX(Math.PI / 2).translate(o[0], y, o[2]), { slide: true, frost: pick(0.05, 0.34, i, k, 4), shade: pick(0.86, 1.06, i, k, 5) });
-      for (const [t, v] of [[0.1, 0.12], [0.9, 0.88]] as const) {
+      // A pressed field in the middle of each, so it reads as a pan and not a plank.
+      const mid = [0, 1, 2, 3].map((e): V2 => { const [px, pz] = cut[e]!, mx = (cut[0]![0] + cut[2]![0]) / 2, mz = (cut[0]![1] + cut[2]![1]) / 2; return [mx + (px - mx) * 0.76, mz + (pz - mz) * 0.76]; });
+      p.add(lot, plate(mid, 0.018, { c: 0.016 }).rotateX(Math.PI / 2).translate(o[0], y - 0.017, o[2]), { slide: true, frost: pick(0.1, 0.4, i, k, 6), shade: pick(0.96, 1.16, i, k, 5) });
+      for (const [t, v] of [[0.1, 0.12], [0.9, 0.12], [0.1, 0.88], [0.9, 0.88]] as const) {
         const e = u[0]! + (u[1]! - u[0]!) * v, l = a.across(e, y), r = c.across(e, y);
         p.add('stainless', stud(0.011).rotateX(Math.PI / 2).translate(l[0] + (r[0] - l[0]) * t, y, l[2] + (r[2] - l[2]) * t), {});
       }
     }
-    if (k) p.add('galvDark', bar(a.across(u[0]!, y - 0.03), c.across(u[0]!, y - 0.03), 0.075, bay ? 0.12 : 0.1), { slide: true, frost: 0.28 });
+    if (!k) continue;
+    p.add('galvDark', bar(a.across(u[0]!, y - 0.03), c.across(u[0]!, y - 0.03), 0.06, bay ? 0.16 : 0.12), { slide: true, frost: 0.28 });
+    p.add('coldSage', bar(a.across(u[0]!, y - (bay ? 0.115 : 0.095)), c.across(u[0]!, y - (bay ? 0.115 : 0.095)), 0.15, 0.018), { slide: true, frost: 0.42 });
   }
 }
 
@@ -103,11 +108,11 @@ export function galleryCeiling(p: Part, small: Part) {
   overhead(small); bayTray(small);
   // Ice on the undersides of a few frames, where the damp off the brine lines settles first.
   FRAMES.forEach((f, i) => {
-    if (i < 1 || i > FRAMES.length - 2 || i % 2) return;
+    if (i < 1 || i > FRAMES.length - 2 || i % 3 === 2) return;
     const long = f.width > 9, spans = long ? [[0.12, 0.3], [0.62, 0.78]] : [[0.12, 0.42]];
     for (const [u, v] of spans) {
       const a = f.across(u!, BEAM_FOOT), c = f.across(v!, BEAM_FOOT);
-      if (Math.abs(a[0] - JOINT[0]) > 1) fringe(small, a, c, { max: 0.24, cover: 0.55, density: 7, seed: i * 3 + u! });
+      if (Math.abs(a[0] - JOINT[0]) > 1) fringe(small, a, c, { max: 0.26, cover: 0.62, density: 10, seed: i * 3 + u! });
       rime(small, [a[0], a[1] + 0.01, a[2]], [c[0], c[1] + 0.01, c[2]], { r: 0.02, seed: i, cover: 0.6, needles: 5, step: 0.13 });
     }
   });

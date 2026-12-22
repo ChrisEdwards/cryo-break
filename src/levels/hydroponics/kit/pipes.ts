@@ -134,7 +134,7 @@ export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost
   }
   const paint = o.paint ?? 'castGrey', R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16), n = o.lite ? 8 : r > 0.14 ? 12 : r > 0.06 ? 8 : 6, seg = r > 0.1 && !o.lite ? 28 : 16;
   // The faces and the gasket meet inside: only their rims show.
-  const prof: V2[] = [[R - 0.012, 0.004], [R - 0.003, 0.004], [R, 0.007], [R, 0.002 + t], [R - 0.004, 0.006 + t], [r * 1.18, 0.006 + t], [r * 1.06, 0.006 + t * 2.4], [r * 1.004, 0.006 + t * 3]];
+  const prof: V2[] = o.lite ? [[R, 0.004], [R, 0.004 + t], [r * 1.16, 0.006 + t], [r * 1.004, 0.006 + t * 3]] : [[R - 0.012, 0.004], [R - 0.003, 0.004], [R, 0.007], [R, 0.002 + t], [R - 0.004, 0.006 + t], [r * 1.18, 0.006 + t], [r * 1.06, 0.006 + t * 2.4], [r * 1.004, 0.006 + t * 3]];
   for (const f of [0, Math.PI]) p.add(paint, orient(turn(prof, seg).rotateX(f), s), { frost: o.frost, slide: true });
   p.add('rubber', orient(turn([[R - 0.008, -0.005], [R - 0.008, 0.005]], seg), s), {});
   if (r < 0.025) return;

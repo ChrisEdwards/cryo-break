@@ -24,17 +24,17 @@ function plinth(p: Part, s0: number, s1: number, i: number) {
   const f = slice(DRUM.face, s0, s1), L = s1 - s0, n = L > 2.4 ? 2 : 1;
   p.add('rubber', sweep(f, [[0, 0], [0.13, 0], [0.12, 0.05], [0.1, 0.11], [0, 0.11]], 0, L, { caps: false }), { slide: true, frost: 0.35 });
   for (let k = 0; k < n; k++) {
-    const a = L * k / n, c = L * (k + 1) / n, s = hash(i, k, 21), lot: Paint = s < 0.55 ? 'sageGrey' : s < 0.85 ? 'sage' : 'sageDark';
+    const a = L * k / n, c = L * (k + 1) / n, s = hash(i, k, 21), lot: Paint = s < 0.55 ? 'coldSage' : s < 0.85 ? 'coldSage' : 'coldSageDeep';
     p.add(lot, bentPanel(f, a, c, 0.12, 0.88, { lift: 0.07 }), { shade: pick(0.88, 1.08, i, k), slide: [pick(0, 7, i, k), pick(0, 7, k, i)], frost: pick(0.12, 0.34, i, k, 3) });
     for (const x of [a + 0.09, c - 0.09]) for (const y of [0.19, 0.81]) p.add('stainless', screw(0.012).applyMatrix4(onSurface(f, x, y, 0.07)), { frost: 0.1 });
     // The drum breathes out through these: it is the only warm air in the ring.
-    if (hash(i, k, 22) < 0.42) { const q = new Part(), w = Math.min(0.9, (c - a) * 0.6); panel(q, hash(i, k) < 0.6 ? 'perf' : 'vent', -w / 2, w / 2, 0.26, 0.62, 0, { paint: 'aluminiumDark', metal: 'aluminium', seed: s, frost: 0.2 }); p.mergeAt(q, onSurface(f, (a + c) / 2, 0, 0.055)); }
+    if (hash(i, k, 22) < 0.5) { const q = new Part(), w = Math.min(0.9, (c - a) * 0.6); panel(q, 'perf', -w / 2, w / 2, 0.26, 0.62, 0, { paint: 'perf', metal: 'aluminiumDark', seed: s, frost: 0.12 }); p.mergeAt(q, onSurface(f, (a + c) / 2, 0, 0.055)); }
   }
   const ledge: V2[] = [[0, 0.88], [0.15, 0.88], [0.17, 0.9], [0.17, 0.975], [0.02, 0.995], [0, 0.995]];
   p.add('aluminiumDark', sweep(f, ledge, 0, L, { caps: false }), { slide: true, frost: 0.5 });
   const at = (s: number, t: number, l: number) => f.at(s, t, l);
-  rime(p, at(0.02, 0.985, 0.13), at(L - 0.02, 0.985, 0.13), { r: 0.036, seed: i * 1.7, cover: 0.9, needles: 7, step: 0.11 });
-  if (i % 3 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.42, cover: 0.62, density: 7, seed: i * 2.3 });
+  rime(p, at(0.02, 0.985, 0.13), at(L - 0.02, 0.985, 0.13), { r: 0.05, seed: i * 1.7, cover: 0.95, needles: 12, step: 0.11 });
+  if (i % 3 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.6, cover: 0.68, density: 9, seed: i * 2.3 });
 }
 
 /** Closes the foil's end where it stops at a flat stretch: a plate cut to the drum's own section. */
@@ -44,7 +44,7 @@ function cheek(p: Part, s: number, facing: 1 | -1) {
   const z = new THREE.Vector3(n[2], 0, -n[0]).multiplyScalar(facing), x = new THREE.Vector3(...n).setY(0).normalize(), y = new THREE.Vector3(0, 1, 0);
   // The plate's x runs out from the wall; mirror it where its face must look the other way.
   const right = new THREE.Vector3().crossVectors(x, y).dot(z) > 0, g = plate(right ? cut : cut.map(([a, b]): V2 => [-a, b]), 0.05, { back: true, c: 0.01 });
-  p.add('sageDark', g.applyMatrix4(new THREE.Matrix4().makeBasis(right ? x : x.clone().negate(), y, z).setPosition(at[0], GALLERY_FLOOR, at[2])), { slide: true, frost: 0.22 });
+  p.add('coldSageDeep', g.applyMatrix4(new THREE.Matrix4().makeBasis(right ? x : x.clone().negate(), y, z).setPosition(at[0], GALLERY_FLOOR, at[2])), { slide: true, frost: 0.22 });
 }
 
 export function galleryDrum(b: LevelBuilder, p: Part) {
@@ -52,7 +52,7 @@ export function galleryDrum(b: LevelBuilder, p: Part) {
     const next = FRAMES[i + 1];
     if (next && !inAlcove((f.drum + next.drum) / 2)) {
       plinth(p, f.drum, next.drum, i);
-      quilt(p, slice(FOIL, f.drum, next.drum), { cell: 1.02, puff: 0.15, rib: 0, strap: 0, seed: i + 2, frost: 0.05 });
+      quilt(p, slice(FOIL, f.drum, next.drum), { paint: 'quiltBelly', cell: 1.02, puff: 0.17, grid: 7, rib: 0, strap: 0, seed: i + 2, frost: 0.05 });
       // Straps along the hems, bolted back at every rib, drawn tight between them.
       for (const t of [HEIGHT / 3, HEIGHT * 2 / 3]) p.add('aluminiumDark', strip(FOIL, f.drum, next.drum, t, 0.026, 0.055), { slide: true, frost: 0.3 });
     }

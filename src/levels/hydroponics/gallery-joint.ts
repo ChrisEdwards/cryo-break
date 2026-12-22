@@ -3,7 +3,7 @@
 // go, the flanges come off and the trench gets everything in the main (gallery-brinefall.ts).
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { ringMaterial } from '../../render/materials/ring';
+import { RING } from '../../render/materials/ring';
 import { BrineFall } from './gallery-brinefall';
 import { BRINE_JOINT, GALLERY_FLOOR as Y, GALLERY_ROOF, JOINT, TRENCH } from './gallery-layout';
 import { AMBER, lantern } from './kit/fixtures';
@@ -26,14 +26,30 @@ function loft(rings: { x: number; y: number; r: number; shade?: number }[], seg 
   return out.build();
 }
 
+/** Black and yellow round the main, either side of what is failing: legible from both mouths of the bay. */
+function hazard(p: Part, x: number) {
+  const n = 14, w = 0.15;
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * Math.PI * 2, out = new Faces(), r = R + 0.012, at = (u: number, k: number): Vert => { const a = a0 + (u * 0.62 + k * 1.1) / n * Math.PI * 2; return { p: [x + (k - 0.5) * w * 2, 0.52 + Math.cos(a) * r, Math.sin(a) * r], n: [0, Math.cos(a), Math.sin(a)], uv: [k * w * 2, a * r] }; };
+    for (let j = 0; j < 3; j++) out.quad(at(0, j / 3), at(1, j / 3), at(1, (j + 1) / 3), at(0, (j + 1) / 3));
+    p.add('amber', out.build(), { frost: 0.06 });
+  }
+  band(p, { at: [x, 0.52, 0], dir: [1, 0, 0] }, R + 0.005, w * 2 + 0.03, 'charcoal', 0.12);
+}
+
 /** Where the main is let down into the coupling, both sides. This part never moves. */
 function shoulder(p: Part, s: 1 | -1) {
   const n = 12, rings = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = t * t * (3 - 2 * t); return { x: s * (1.32 - 1.06 * t), y: 0.52 - 0.45 * k, r: R + 0.13 * k }; });
-  p.add('pvcTeal', loft(rings), { slide: true, frost: 0.36 });
+  p.add('tealMain', loft(rings), { slide: true, frost: 0.36 });
   // Cast collar the flange is bolted to, and the hanger it was never meant to need.
   p.add('castTeal', loft([{ x: s * 0.36, y: 0.06, r: 0.352 }, { x: s * 0.352, y: 0.06, r: 0.385 }, { x: s * 0.3, y: 0.055, r: 0.39 }, { x: s * 0.27, y: 0.05, r: 0.42 }, { x: s * 0.26, y: 0.05, r: 0.36 }]), { frost: 0.4 });
   flange(p, { at: [s * 1.36, 0.52, 0], dir: [1, 0, 0] }, R, { paint: 'castGrey', frost: 0.5 });
-  band(p, { at: [s * 1.74, 0.52, 0], dir: [1, 0, 0] }, R + 0.004, 0.16, 'amber', 0.1);
+  hazard(p, s * 1.72);
+  // Years of leak have wrapped it in hoar, thickest at the collar and ragged where the cold gives out.
+  for (let k = 0; k < 34; k++) {
+    const t = hash(k, s, 61) ** 1.5, x = 0.3 + t * 1.25, u = Math.min(1, Math.max(0, (1.32 - x) / 1.06)), e = u * u * (3 - 2 * u), a = pick(-2.5, 2.5, k, s, 62), r = pick(0.07, 0.17, k, s, 63) * (1.15 - t * 0.6), c = R + 0.13 * e - r * 0.1;
+    p.add('frost', turn([[0, -r * 0.3], [r * 1.3, -r * 0.2], [r * 1.55, 0], [r, r * 0.36], [0, r * 0.5]], 10, { soft: true }).rotateX(a).translate(s * x, 0.52 - 0.45 * e + Math.cos(a) * c, Math.sin(a) * c), { frost: 1, shade: pick(0.9, 1.1, k, s) });
+  }
 }
 
 /** One half of the bolted pair, its face toward the gap. */
@@ -89,7 +105,7 @@ function stubs(): G {
 function main(b: LevelBuilder) {
   const p = new Part();
   for (const s of [-1, 1] as const) {
-    const line = pipe(p, [[JX + s * 1.4, FEED, JZ], [JX + s * 7.4, FEED, JZ], [JX + s * 7.4, GALLERY_ROOF + 0.2, JZ]], R, { paint: 'pvcTeal', joint: 'castGrey', at: [2.2, 4.4], frost: 0.42, ice: 0.32, seg: 26, seed: s + 5 });
+    const line = pipe(p, [[JX + s * 1.4, FEED, JZ], [JX + s * 7.4, FEED, JZ], [JX + s * 7.4, GALLERY_ROOF + 0.2, JZ]], R, { paint: 'tealMain', joint: 'castGrey', at: [2.2, 4.4], frost: 0.42, ice: 0.32, seg: 26, seed: s + 5 });
     for (const x of [1.0, 3.3, 5.4]) {
       const at = line.station(x); band(p, at, R + 0.006, 0.07, 'castGrey', 0.45);
       for (const k of [-1, 1]) p.add('galv', rod(0.011, GALLERY_ROOF - FEED - 0.02, 8).translate(at.at[0], FEED + 0.02, JZ + k * (R + 0.03)), { frost: 0.35 });
@@ -99,7 +115,7 @@ function main(b: LevelBuilder) {
     wrapLabel(p, line.station(3.85), R, { kind: 'flow', text: 'BRINE FEED −28', w: 0.95, h: 0.13, back: s < 0 }, [0, 0, 1]);
     const a = JX + s * 1.0, c = JX + s * 5.2;
     rime(p, [Math.min(a, c), FEED + R, JZ], [Math.max(a, c), FEED + R, JZ], { r: 0.055, seed: s + 9, cover: 0.86, needles: 16 });
-    fringe(p, [a, FEED - R - 0.04, JZ], [JX + s * 3.4, FEED - R, JZ], { max: 0.42, cover: 0.8, density: 15, seed: s + 12 });
+    fringe(p, [a, FEED - R - 0.04, JZ], [JX + s * 3.4, FEED - R, JZ], { max: 0.55, cover: 0.9, density: 17, seed: s + 12 });
     fringe(p, [JX + s * 3.4, FEED - R, JZ], [c, FEED - R, JZ], { max: 0.22, cover: 0.45, density: 9, seed: s + 14 });
     const q = new Part(); shoulder(q, s); p.merge(q, ...JOINT);
   }
@@ -107,24 +123,20 @@ function main(b: LevelBuilder) {
   p.add('castDark', box(0.05, 0.3, 0.05, 0.008).translate(JX, FEED + 0.16, JZ - 0.36), { frost: 0.3 });
   p.add('galvDark', box(2.7, 0.06, 0.05, 0.006).translate(JX, FEED + 0.3, JZ - 0.36), { slide: true, frost: 0.4 });
   for (const s of [-1, 1]) p.add('galvDark', box(0.05, 0.05, 0.4, 0.006).translate(JX + s * 1.3, FEED + 0.3, JZ - 0.18), { frost: 0.4 });
-  const l = new Part(); l.merge(lantern({ color: AMBER, strength: 3, housing: 'castDark', frost: 0.2 }, 0.27), 0, 0, 0, 0, Math.PI);
+  const l = new Part(); l.merge(lantern({ color: AMBER, strength: 3, housing: 'castDark', frost: 0.2 }, 0.36), 0, 0, 0, 0, Math.PI);
   p.merge(l, JX, FEED + 0.28, JZ - 0.44);
-  p.lamp(JX - 0.35, JY - 0.35, JZ - 1.15, AMBER, 12, 5.5);
+  p.lamp(JX - 0.4, JY + 0.05, JZ - 1.35, AMBER, 24, 7);
   p.place(b, [0, 0, 0]);
 }
 
 export function brineJoint(b: LevelBuilder) {
   useRing(b);
   main(b);
-  const object = new THREE.Group(), waiting: THREE.Mesh[] = [];
+  const object = new THREE.Group();
   object.position.set(...JOINT); object.name = 'Brine joint';
-  const mesh = (g: G, name: string) => { const m = new THREE.Mesh(g); m.name = name; m.castShadow = true; m.receiveShadow = true; waiting.push(m); object.add(m); return m; };
+  const mesh = (g: G, name: string) => { const m = new THREE.Mesh(g); m.name = name; m.castShadow = true; m.receiveShadow = true; m.userData.mat = RING; object.add(m); return m; };
   const whole = mesh(coupling(), 'Coupling'), torn = mesh(stubs(), 'Torn coupling');
   torn.visible = false;
-  // These meshes are ours to move, and the ring's paint is only made once the level is loaded.
-  b.derive('gallery-joint', 'steel', () => { const m = ringMaterial(); for (const x of waiting) x.material = m; return m; });
-  b.geo('gallery-joint', new THREE.BoxGeometry(0.01, 0.01, 0.01).translate(JX, GALLERY_ROOF + 0.3, JZ).toNonIndexed(), { nativeUV: true, castShadow: false });
-
   const fall = new BrineFall(JOINT, TRENCH);
   let clock = 0, broken = -1;
   b.live(fall.object, [JX, Y + 1, JZ], (dt) => {

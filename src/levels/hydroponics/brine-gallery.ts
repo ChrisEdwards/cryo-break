@@ -61,7 +61,7 @@ export function buildBrineGallery(b: LevelBuilder) {
   b.data.zones.push({
     id: GALLERY, name: 'BRINE GALLERY', min: [COIL_X - 0.2, TRENCH_FLOOR - 0.3, -49], max: [146.35, GALLERY_ROOF + 0.25, -8.3],
     checkpoint: PUMP_GALLERY_CHECKPOINT, yaw: Math.PI / 2, sees: [`${PUMP_HALL}@${GALLERY_DOOR}`, `${COIL_VAULT}@${COIL_SILL}`],
-    reverb: 'corridor', fog: 0x39474a, fogDensity: 0.017, exposure: 1.12, amb: 1.15,
+    reverb: 'corridor', fog: 0x39474a, fogDensity: 0.015, exposure: 1.14, amb: 0.86,
     sky: 0xd6e8e6, ground: 0x8a9290, cold: 0.96,
   });
   collidersOnly(b, () => solids(b));
@@ -71,7 +71,7 @@ export function buildBrineGallery(b: LevelBuilder) {
     const cast = new Part(), quiet = new Part();
     galleryFloor(b, quiet); galleryDrum(b, quiet); galleryRack(quiet, cast); galleryCeiling(cast, quiet); galleryLights(quiet);
     cast.place(b, [0, 0, 0]); quiet.place(b, [0, 0, 0], 0, { shadow: false });
-    walls(b, { outline: GALLERY_PLAN, floor: GALLERY_FLOOR, roof: GALLERY_ROOF + 0.1, openings: DOORS, skip: GALLERY_PLAN.flatMap((_, i) => i === COIL_EDGE || i === PUMP_EDGE ? [] : [i]), style: { panel: 'sageGrey', lower: 'sageDark', frost: 0.3 }, services: 'none' });
+    walls(b, { outline: GALLERY_PLAN, floor: GALLERY_FLOOR, roof: GALLERY_ROOF + 0.1, openings: DOORS, skip: GALLERY_PLAN.flatMap((_, i) => i === COIL_EDGE || i === PUMP_EDGE ? [] : [i]), style: { panel: 'coldSage', lower: 'coldSageDeep', frost: 0.3 }, services: 'none' });
     galleryScreens(b); galleryDosing(b); brineJoint(b);
   }));
 

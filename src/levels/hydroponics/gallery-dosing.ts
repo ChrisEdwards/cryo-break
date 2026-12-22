@@ -3,6 +3,7 @@
 // all alike because one crew looked after them, and no two left the same.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
+import { rimeDetail } from '../../render/materials/ice-detail';
 import { macroNoise } from '../../render/materials/macro';
 import { eachTier } from '../../render/tiers';
 import { BANK, BANK_HEIGHT, COVER, COVER_HEIGHT, GALLERY_FLOOR as Y } from './gallery-layout';
@@ -17,41 +18,42 @@ import { barX, box, plate, rod, tube, turn, type G, type V2, type V3 } from './k
 import { runs } from './kit/run';
 
 const DOSE = 'gallery-dose';
-const GREEN = 0x3fae5c, AMBERS = 0xe0861f, CLEAR = 0x9fc4c8;
+const GREEN = 0x4f9a62, AMBERS = 0xc98a35, CLEAR = 0x9fb4b6;
 
 /** Milky moulded plastic with concentrate behind it. The vertex colour is the liquid; uv.y is height over its surface. */
 function doseMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0, envMapIntensity: 0.6 });
   m.name = DOSE;
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uDoseNoise = { value: macroNoise() };
+    shader.uniforms.uDoseNoise = { value: macroNoise() }; shader.uniforms.uDoseRime = { value: rimeDetail() };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec4 vDose; varying vec2 vOver; varying vec3 vDoseW; varying vec3 vDoseN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDose = color; vOver = uv; vDoseW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDoseN = objectNormal;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D uDoseNoise; varying vec4 vDose; varying vec2 vOver; varying vec3 vDoseW; varying vec3 vDoseN; float doseFrost = 0.0;
+      uniform sampler2D uDoseNoise, uDoseRime; varying vec4 vDose; varying vec2 vOver; varying vec3 vDoseW; varying vec3 vDoseN; float doseFrost = 0.0;
       vec4 doseTex(vec2 q) { return texture2D(uDoseNoise, q); }`)
       .replace('#include <map_fragment>', `
-        vec2 q = vOver + vDoseW.xz * 0.31; float over = vOver.y, foot = vDose.a * 4.0;
-        vec4 slow = doseTex(q * vec2(0.23, 0.17)), fine = doseTex(q * 1.1), grit = doseTex(q * 4.3 + 0.4);
-        float full = smoothstep(0.008, -0.008, over + (slow.g - 0.5) * 0.02), depth = clamp(-over, 0.0, 2.0);
-        vec3 liquid = vDose.rgb * vDose.rgb;
-        // Settled out over eleven years: dense at the foot, clearer near the top, clouded where it froze and thawed.
-        float body = 0.5 + 0.34 * slow.r + 0.34 * (fine.b - 0.5) - depth * 0.16, line = smoothstep(0.035, 0.0, abs(over + 0.004));
-        vec3 shell = vec3(0.50, 0.54, 0.53);
-        diffuseColor.rgb = mix(shell * (0.78 + 0.3 * slow.g), liquid * body * (1.0 - 0.35 * line), full);
-        // The tide mark above it, and runs down the inside.
-        float crept = smoothstep(0.42, 0.0, over) * (1.0 - full) * smoothstep(0.4, 0.68, doseTex(vec2(q.x * 1.3, q.y * 0.09)).g + 0.25 * smoothstep(0.12, 0.0, over));
-        diffuseColor.rgb = mix(diffuseColor.rgb, liquid * 0.62, crept * 0.6);
-        // Rime in ferns: heavy at the foot, at the fill line and on the shoulder.
-        float cold = max(smoothstep(0.24, 0.0, abs(over - 0.03)) * 0.55, max(smoothstep(0.62, 0.05, foot) * 0.72, max(smoothstep(0.3, 0.9, vDoseN.y), 0.16)));
-        float fern = abs(fract(fine.r * 5.0 + grit.g * 1.3) - 0.5) * 2.0;
-        doseFrost = smoothstep(0.92 - cold * 0.52, 1.02 - cold * 0.3, slow.b * 0.3 + grit.g * 0.42 + fern * 0.36);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.72, 0.73) * (0.75 + 0.4 * grit.r), doseFrost * 0.85);`)
+        vec2 q = vOver; float over = vOver.y, foot = vDose.a * 4.0;
+        vec4 slow = doseTex(q * vec2(0.19, 0.31)), fine = doseTex(q * 0.9 + 0.3), grit = doseTex(q * 3.1 + 0.4), rime = texture2D(uDoseRime, q * 1.35), dust = texture2D(uDoseRime, q * 3.7 + 0.5);
+        // The fill line has frozen and thawed for eleven years: it is a band, not an edge.
+        float full = smoothstep(0.05, -0.07, over + (fine.g - 0.5) * 0.16 + (grit.r - 0.5) * 0.05), depth = clamp(-over, 0.0, 2.0);
+        vec3 liquid = vDose.rgb * vDose.rgb, shell = vec3(0.44, 0.49, 0.48);
+        // Milky plastic in front of it: concentrate shows through strongest where it presses against the wall.
+        float body = 0.72 + 0.3 * (slow.r - 0.5) + 0.26 * (fine.b - 0.5) - depth * 0.12;
+        diffuseColor.rgb = mix(shell * (0.74 + 0.34 * slow.g), mix(liquid, shell, 0.12) * body, full);
+        diffuseColor.rgb = mix(diffuseColor.rgb, liquid * 0.6, smoothstep(0.34, 0.0, over) * (1.0 - full) * smoothstep(0.42, 0.7, grit.g * 0.5 + fine.g * 0.5) * 0.45);
+        // Rime in flakes on the outside: a crust at the foot and shoulder and along the fill line, thinning between.
+        float cold = max(smoothstep(0.34, 0.0, abs(over - 0.02)) * 0.62, max(smoothstep(0.7, 0.05, foot) * 0.85, max(smoothstep(0.25, 0.85, vDoseN.y), 0.34)));
+        // Hoar where it is thick, single feathers where it isn't, and a breath of white between them.
+        float grown = 1.02 - cold * 0.62, crust = rime.b * 0.42 + dust.b * 0.2 + grit.g * 0.26 + fine.a * 0.16;
+        float feather = smoothstep(0.35, 0.8, rime.a) * 0.75 + smoothstep(0.5, 0.9, dust.a) * 0.4;
+        doseFrost = clamp(smoothstep(grown - 0.06, grown + 0.2, crust + 0.2) + feather * smoothstep(0.18, 0.8, cold) * 0.62, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, shell * 1.15, cold * 0.2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.70, 0.71) * (0.66 + 0.5 * rime.b), doseFrost * 0.88);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.3, 0.85, doseFrost);')
       .replace('#include <emissivemap_fragment>', `
         // Light gets in at the open top and through the back, and comes out coloured: deepest where you look straight in.
         float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        totalEmissiveRadiance += liquid * full * (0.05 + 0.46 * pow(facing, 2.2)) * (0.35 + 1.1 * fine.b * slow.r) * exp(-depth * 0.5) * (1.0 - doseFrost * 0.7);
+        totalEmissiveRadiance += liquid * full * (0.05 + 0.42 * pow(facing, 1.8)) * (0.55 + 0.7 * slow.r) * exp(-depth * 0.75) * (1.0 - doseFrost * 0.6);
         totalEmissiveRadiance += liquid * (1.0 - full) * 0.07 * smoothstep(0.6, 0.0, over) * facing;`);
   };
   m.customProgramCacheKey = () => DOSE;
@@ -59,10 +61,10 @@ function doseMaterial() {
 }
 /** Tint a shape's skin with its liquid. `fill` and `foot` are heights in the shape's own space. */
 function dose(b: LevelBuilder, g: G, m: THREE.Matrix4, color: number, fill: number, round = 0) {
-  const c = new THREE.Color(color).convertLinearToSRGB();
+  const c = new THREE.Color(color).convertLinearToSRGB(), off = hash(m.elements[12], m.elements[14]) * 9;
   eachTier(g, (t) => {
     const at = t.getAttribute('position'), uv = t.getAttribute('uv') as THREE.BufferAttribute, a = new Uint8Array(at.count * 4);
-    for (let i = 0; i < at.count; i++) { uv.setXY(i, round ? Math.atan2(at.getX(i), at.getZ(i)) * round : at.getX(i) + at.getZ(i), at.getY(i) - fill); a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, Math.max(0, at.getY(i)) * 63)], i * 4); }
+    for (let i = 0; i < at.count; i++) { uv.setXY(i, round ? off + Math.atan2(at.getX(i), at.getZ(i)) * round : off + at.getX(i) + at.getZ(i), at.getY(i) - fill); a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, Math.max(0, at.getY(i)) * 63)], i * 4); }
     t.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
   });
   b.derive(DOSE, 'steel', doseMaterial);
@@ -110,7 +112,7 @@ function meteringPump(p: Part, live: boolean, seed: number) {
 function pumpBoard(p: Part, o: { pumps: number; missing?: number; seed: number }) {
   const W = 1.22, z = 0.03;
   p.merge(skid(W, 0.56, 0.18, { paint: 'aluminiumDark', frost: 0.36 }), 0, 0, 0.3);
-  p.add('sageGrey', box(W - 0.06, 1.2, 0.03, 0.008).translate(0, 0.8, 0), { slide: true, frost: 0.3 });
+  p.add('coldSage', box(W - 0.06, 1.2, 0.03, 0.008).translate(0, 0.8, 0), { slide: true, frost: 0.3 });
   for (const x of [-0.42, 0.42]) for (const y of [0.3, 1.3]) p.add('stainless', screw(0.012).translate(x, y, 0.015), {});
   // Tube frame round it, bent in one piece.
   p.add('stainless', tube([[-W / 2, 0.17, 0.05], [-W / 2, 1.38, 0.05], [-W / 2 + 0.03, 1.46, 0.05], [-W / 2 + 0.11, 1.49, 0.05], [W / 2 - 0.11, 1.49, 0.05], [W / 2 - 0.03, 1.46, 0.05], [W / 2, 1.38, 0.05], [W / 2, 0.17, 0.05]], 0.021, 10), { slide: true, frost: 0.3 });
@@ -172,7 +174,7 @@ function bank(b: LevelBuilder) {
   const q = new Part();
   for (let i = 0; i < boards; i++) for (const [y0, y1] of [[0, 1.3], [1.3, BANK_HEIGHT]] as const) {
     const a = -len / 2 + len * i / boards, c = -len / 2 + len * (i + 1) / boards;
-    panel(q, y0 ? kinds[(i * 3 + 1) % kinds.length]! : 'plain', a, c, y0, y1, 0, { paint: hash(i, y0, 71) < 0.65 ? 'sageGrey' : 'sageDark', seed: i * 1.7 + y0, frost: pick(0.12, 0.34, i, y0, 72) });
+    panel(q, y0 ? kinds[(i * 3 + 1) % kinds.length]! : 'plain', a, c, y0, y1, 0, { paint: hash(i, y0, 71) < 0.65 ? 'coldSage' : 'coldSageDeep', seed: i * 1.7 + y0, frost: pick(0.12, 0.34, i, y0, 72) });
   }
   p.merge(q, 98.6 + len / 2, Y, BOARD + 0.04, into);
   p.add('black', plate(BANK.map(([x, z]): V2 => [x, -z]).reverse(), 0.02).rotateX(-Math.PI / 2).translate(0, Y + BANK_HEIGHT - 0.03, 0.5), { shade: 0.7 });
@@ -196,12 +198,12 @@ function bank(b: LevelBuilder) {
   // The bank's two tapered ends: caged stock waiting to be used, a cabinet, and their feet frozen down.
   const stock = new Part(); caged(stock, 1); p.merge(stock, 115.82, Y, FRONT + 0.52, into);
   const spare = new Part(); caged(spare, 2); p.merge(spare, 100.42, Y, -12.72, into + 0.2);
-  p.merge(cabinet(0.86, 2.12, 0.42, { title: 'DOSING', paint: 'sageLight', doors: 1, lamps: [0xffb45c, 0x9fe8b8], frost: 0.3, seed: 4 }), 117.02, Y, -12.95, into - 0.02);
-  p.merge(cabinet(0.9, 2.12, 0.5, { title: 'REAGENTS', paint: 'sageGrey', doors: 1, vents: false, frost: 0.36, seed: 7 }), 99.35, Y, -12.42, into + 0.22);
+  p.merge(cabinet(0.86, 2.12, 0.42, { title: 'DOSING', paint: 'coldSageLight', doors: 1, lamps: [0xffb45c, 0x9fe8b8], frost: 0.3, seed: 4 }), 117.02, Y, -12.95, into - 0.02);
+  p.merge(cabinet(0.9, 2.12, 0.5, { title: 'REAGENTS', paint: 'coldSage', doors: 1, vents: false, frost: 0.36, seed: 7 }), 99.35, Y, -12.42, into + 0.22);
   const riser = pipe(p, [[118.0, Y, -13.1], [118.0, Y + 3.62, -13.1]], 0.075, { paint: 'pvcTeal', joint: 'castGrey', at: [0.35, 2.1], frost: 0.4, ice: 0.2 });
   valve(p, riser.station(1.12), 0.075, { up: [0, 0, -1], paint: 'castWhite', wheel: 'castTeal', size: 0.13, frost: 0.4, tag: 'CV-40' });
   // The west flank, seen as you come from the coils.
-  const flank = new Part(); for (const [y0, y1] of [[0, 1.3], [1.3, BANK_HEIGHT]] as const) for (const [a, c] of [[-1.44, 0], [0, 1.44]] as const) panel(flank, y0 ? 'pressed' : 'plain', a, c, y0, y1, -0.04, { paint: 'sageGrey', seed: a + y0 + 5, frost: 0.3 });
+  const flank = new Part(); for (const [y0, y1] of [[0, 1.3], [1.3, BANK_HEIGHT]] as const) for (const [a, c] of [[-1.44, 0], [0, 1.44]] as const) panel(flank, y0 ? 'pressed' : 'plain', a, c, y0, y1, -0.04, { paint: 'coldSage', seed: a + y0 + 5, frost: 0.3 });
   p.merge(flank, 98.2, Y, -11.35, -Math.PI / 2 - 0.137);
   const drift = new Part(); skirt(drift, 0, 3.2, 0, 0, { height: 0.1, reach: 0.18, seed: 5 }); skirt(drift, 14.9, 19.3, 0, 0, { height: 0.12, reach: 0.18, seed: 8 }); p.merge(drift, 118.4, Y - 0.004, FRONT - 0.06, into);
   p.place(b, [0, 0, 0]);
@@ -227,8 +229,10 @@ function gantry(p: Part) {
   for (let k = 0; k < 4; k++) {
     const x = EAST - STATION * (k + 0.5), tilt = (g: Part, px: number) => p.mergeAt(g, mount([px, Y + 2.93, GANTRY - 0.1], [0, -0.72, -0.7], [-1, 0, 0]));
     p.add('aluminiumDark', box(0.05, 0.05, 0.18, 0.004).translate(x + 0.5, Y + 2.96, GANTRY), {}); p.add('aluminiumDark', box(0.05, 0.05, 0.18, 0.004).translate(x - 0.8, Y + 2.96, GANTRY), {});
-    tilt(panelLight(0.86, 0.13, { color: JADE, strength: k === 2 ? 0.3 : 1.9, frost: 0.3 }), x + 0.5); tilt(growStrip(0.72, { color: ROSE, strength: k === 1 ? 0.2 : 1.7, frost: 0.3 }), x - 0.8);
-    if (k === 0 || k === 3) p.lamp(x + 0.1, Y + 2.2, -14.6, 0xd6efe2, 24, 8.5);
+    tilt(panelLight(0.86, 0.13, { color: JADE, strength: k === 2 ? 0.3 : 3.2, frost: 0.2 }), x + 0.5); tilt(growStrip(0.72, { color: ROSE, strength: k === 1 ? 0.2 : 2.6, frost: 0.2 }), x - 0.8);
+    if (k !== 2) p.wash(JADE, 0.42, 2.2, 1.5, x + 0.5, Y + 2.05, BOARD - 0.011, into);
+    if (k !== 1) p.wash(ROSE, 0.26, 1.5, 1.2, x - 0.8, Y + 2.1, BOARD - 0.0105, into);
+    if (k === 0 || k === 3) p.lamp(x + 0.1, Y + 2.25, -14.75, 0xc4efd8, 34, 9);
   }
 }
 
@@ -240,7 +244,7 @@ function island(b: LevelBuilder) {
     const p = new Part(), L = run.length, kinds = sides[run.edge % sides.length]!, n = Math.max(1, Math.round(L / 1.15));
     p.add('rubber', box(L - 0.06, 0.1, 0.03, 0.004).translate(L / 2, 0.05, -0.06), { frost: 0.5 });
     p.add('black', box(L, H - 0.12, 0.02, 0.002).translate(L / 2, 0.1 + (H - 0.12) / 2, -0.06), {});
-    for (let k = 0; k < n; k++) panel(p, kinds[k % kinds.length]!, 0.035 + (L - 0.07) * k / n, 0.035 + (L - 0.07) * (k + 1) / n, 0.11, H - 0.12, -0.046, { paint: hash(i, k) < 0.7 ? 'sageLight' : 'sage', metal: 'aluminiumDark', seed: i * 5 + k, frost: pick(0.16, 0.36, i, k) });
+    for (let k = 0; k < n; k++) panel(p, kinds[k % kinds.length]!, 0.035 + (L - 0.07) * k / n, 0.035 + (L - 0.07) * (k + 1) / n, 0.11, H - 0.12, -0.046, { paint: hash(i, k) < 0.7 ? 'coldSageLight' : 'coldSage', metal: 'aluminiumDark', seed: i * 5 + k, frost: pick(0.16, 0.36, i, k) });
     p.add('stainless', barX([[-0.05, H - 0.11], [0.012, H - 0.11], [0.018, H - 0.1], [0.018, H - 0.02], [0.004, H], [-0.05, H]], L, { bevel: 0.004 }), { slide: true, frost: 0.5 });
     p.add('castGrey', box(0.09, H - 0.1, 0.09, 0.02).translate(0, H / 2 - 0.05, -0.034), { slide: true, frost: 0.4 });
     fringe(p, [0.1, H - 0.11, 0.008], [L - 0.1, H - 0.11, 0.008], { max: 0.15, cover: 0.45, density: 8, seed: i + 30 });
@@ -254,7 +258,7 @@ function island(b: LevelBuilder) {
   t.add('aluminiumDark', plate(THREE.ShapeUtils.isClockWise(top.map(([x, y]) => new THREE.Vector2(x, y))) ? [...top].reverse() : top, 0.03, { c: 0.01 }).rotateX(-Math.PI / 2).translate(0, Y + H, 0), { slide: true, frost: 0.62 });
   for (const [x, z, w, d, k] of [[105.2, -20.5, 1.3, 1.2, 1], [107.2, -20.55, 1.5, 1.35, 2], [109.35, -20.55, 1.5, 1.35, 3], [111.35, -20.4, 0.9, 0.9, 4]] as const) {
     const q = new Part();
-    q.add('sageLight', plate(roundRect(w, d, 0.09, 4), 0.014, { c: 0.005 }), { slide: true, frost: pick(0.3, 0.65, k) });
+    q.add('coldSageLight', plate(roundRect(w, d, 0.09, 4), 0.014, { c: 0.005 }), { slide: true, frost: pick(0.3, 0.65, k) });
     for (const a of [-1, 0, 1]) for (const c of [-1, 1]) q.add('stainless', hexBolt(0.011, 0.005).translate(a * (w / 2 - 0.06), c * (d / 2 - 0.06), 0), {});
     handle(q, 0, -d * 0.3, 0, 0.18, 0.3, 'castDark');
     t.mergeAt(q, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, Y + H + 0.014, z));

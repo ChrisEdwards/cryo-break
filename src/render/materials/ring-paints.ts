@@ -22,6 +22,10 @@ export const RING_PAINTS = p({
   sageLight: { layer: 'enamel', tint: 0x97a48f, metal: 0.12 },
   sageDark: { layer: 'enamel', tint: 0x687866, metal: 0.12, rough: 0.05 },
   sageGrey: { layer: 'enamel', tint: 0x7d8a80, metal: 0.12, rough: 0.04 },
+  // the same enamel where it is coldest and never sees a grow lamp: the green has nearly gone out of it
+  coldSage: { layer: 'enamel', tint: 0x65706b, metal: 0.16, rough: -0.02 },
+  coldSageLight: { layer: 'enamel', tint: 0x7a857e, metal: 0.16, rough: -0.02 },
+  coldSageDeep: { layer: 'enamel', tint: 0x4b5653, metal: 0.16 },
   white: { layer: 'enamel', tint: 0xc3c6bf, metal: 0.04, rough: 0.08, wear: 'chalk' },
   whiteCool: { layer: 'enamel', tint: 0xa9b1b1, metal: 0.06, rough: 0.05, wear: 'chalk' },
   charcoal: { layer: 'enamel', tint: 0x33383a, metal: 0.2, rough: 0.08 },
@@ -67,6 +71,8 @@ export const RING_PAINTS = p({
   jacket: { layer: 'jacket', tint: 0xb4b2a6, metal: 0, wear: 'chalk' },
   jacketGrey: { layer: 'jacket', tint: 0x7e8584, metal: 0, wear: 'chalk' },
   quilt: { layer: 'quilt', tint: 0xdde2e4, metal: 0.42, rough: 0.06, wear: 'polish' },
+  // the drum's belly in the Brine Gallery: heavy foil, seen at arm's length, dark until a light slides along it
+  quiltBelly: { layer: 'quilt', tint: 0xb3b8bb, metal: 0.7, rough: 0.07, relief: 0.42, wear: 'polish' },
   quiltDark: { layer: 'quilt', tint: 0xa4abae, metal: 0.45, rough: 0.1, wear: 'polish' },
   // sheet
   clad: { layer: 'clad', tint: 0xa9b2b2, metal: 0.35, wear: 'polish' },
