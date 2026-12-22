@@ -5,7 +5,7 @@ import * as THREE from 'three';
 /** Side of one tile, metres. */
 export const TILE = 0.36;
 export interface SeedlingTile { pos: [number, number, number]; yaw: number; scale: number; height: number; light: number; /** 0 jade .. 1 rose */ rose: number; shape: number }
-const SHAPES = 3, NEAR = 7.5;
+const SHAPES = 3, NEAR = 5.5;
 
 function random(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -20,23 +20,28 @@ function tile(seed: number, near: boolean) {
     n.y += 0.7; n.normalize();
     p.forEach((q, i) => { pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); col.push(c[i]!.r, c[i]!.g, c[i]!.b); });
   };
-  const frost = new THREE.Color(0.86, 0.95, 0.9);
+  const frost = new THREE.Color(0.4, 0.62, 0.42);
   for (let i = 0; i < 25; i++) {
     if (r() < 0.06) { r(); continue; }
     const x = ((i % 5) - 2) * TILE / 5 + (r() - 0.5) * 0.02, z = (Math.floor(i / 5) - 2) * TILE / 5 + (r() - 0.5) * 0.02;
     const h = 0.045 + r() * 0.045, turn = r() * 7, lean = new THREE.Vector3((r() - 0.5) * 0.02, h, (r() - 0.5) * 0.02), top = new THREE.Vector3(x, 0, z).add(lean);
-    const lot = 0.75 + r() * 0.5, green = new THREE.Color(0.12 * lot, 0.34 * lot, 0.09 * lot), pale = green.clone().lerp(new THREE.Color(0.3, 0.5, 0.18), 0.5), rimed = 0.35 + r() * 0.6;
+    const lot = 0.75 + r() * 0.5, green = new THREE.Color(0.045 * lot, 0.2 * lot, 0.03 * lot), pale = green.clone().lerp(new THREE.Color(0.13, 0.36, 0.06), 0.6), rimed = r() ** 1.6 * 0.75;
     if (near) { const w = 0.0022, s = Math.cos(turn) * w, t = Math.sin(turn) * w; tri([new THREE.Vector3(x - s, 0, z - t), new THREE.Vector3(x + s, 0, z + t), top], [pale, pale, pale]); }
-    const leaves = near ? 5 : 3;
+    const leaves = near ? 6 : 4;
     for (let k = 0; k < leaves; k++) {
-      const seedLeaf = k < 2, q = turn + (near ? k * Math.PI / 2 + (k > 3 ? 0.7 : 0) : k * 2.1), long = (near ? seedLeaf ? 0.034 : 0.05 : 0.055) * (0.8 + r() * 0.45), wide = long * (seedLeaf ? 0.42 : 0.36) * (near ? 1 : 1.35), rise = k === 4 ? 0.9 : 0.25 + r() * 0.4;
-      const dir = new THREE.Vector3(Math.cos(q), 0, Math.sin(q)), side = new THREE.Vector3(-dir.z, 0, dir.x), at = top.clone(); at.y -= k > 1 ? 0 : 0.008;
-      const mid = at.clone().addScaledVector(dir, long * 0.5); mid.y += long * rise * 0.55;
-      const tip = at.clone().addScaledVector(dir, long); tip.y += long * rise * 0.6 - long * 0.12;
-      const l = mid.clone().addScaledVector(side, wide), m = mid.clone().addScaledVector(side, -wide); l.y += wide * 0.35; m.y += wide * 0.35;
+      // Two round seed leaves, then true leaves in crossed pairs, the youngest standing up in the middle.
+      const seedLeaf = k < 2, q = turn + (k >> 1) * 1.45 + (k % 2) * Math.PI + (r() - 0.5) * 0.5, long = (seedLeaf ? 0.036 : k < 4 ? 0.056 : 0.042) * (0.8 + r() * 0.45), wide = long * (seedLeaf ? 0.4 : 0.34) * (near ? 1 : 1.25), rise = k > 3 ? 1.1 : 0.2 + r() * 0.45;
+      const dir = new THREE.Vector3(Math.cos(q), 0, Math.sin(q)), side = new THREE.Vector3(-dir.z, 0, dir.x), foot = top.clone(); foot.y += k > 1 ? 0.004 * (k >> 1) : -0.01;
+      const rib = (t: number) => { const c = foot.clone().addScaledVector(dir, long * t); c.y += long * (rise * t - 0.75 * t * t * (k > 3 ? 0.4 : 1) * 0.6); return c; };
       const edge = pale.clone().lerp(frost, rimed), end = pale.clone().lerp(frost, Math.min(1, rimed + 0.25));
-      if (near) { tri([at, l, mid], [green, edge, pale]); tri([at, mid, m], [green, pale, edge]); tri([l, tip, mid], [edge, end, pale]); tri([mid, tip, m], [pale, end, edge]); }
-      else { tri([at, l, tip], [green, edge, end]); tri([at, tip, m], [green, end, edge]); }
+      const rim = (t: number, w: number, s: number) => { const c = rib(t).addScaledVector(side, wide * w * s); c.y += wide * w * 0.4; return c; };
+      const tip = rib(1);
+      if (!near) { tri([foot, rim(0.5, 1, 1), tip], [green, edge, end]); tri([foot, tip, rim(0.5, 1, -1)], [green, end, edge]); continue; }
+      const a0 = rib(0.38), a1 = rib(0.74);
+      for (const s of [1, -1]) {
+        const o0 = rim(0.36, 0.95, s), o1 = rim(0.74, 0.82, s);
+        tri([foot, o0, a0], [green, edge, green]); tri([a0, o0, o1], [green, edge, edge]); tri([a0, o1, a1], [green, edge, pale]); tri([a1, o1, tip], [pale, edge, end]);
+      }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -52,7 +57,7 @@ function kit() {
   material.onBeforeCompile = (shader) => {
     // The strip above each bench lights its own tray. It would take a lamp per bench; the instance carries it instead.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.62;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.45;')
       // Leaves are lit from either side.
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal *= faceDirection; nonPerturbedNormal = normal;\n #endif');
   };

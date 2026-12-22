@@ -2,7 +2,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as THREE from 'three';
 import { CellMesh, reaches } from '../render/tiers';
 import { doorLeaf, doorPlace } from '../render/door-leaf';
-import { buildSpark, buildCanister, buildLampHousing } from '../render/props';
+import { buildSpark, buildCanister, buildColdCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
 import { PodWindow } from '../render/podwindow';
@@ -476,7 +476,7 @@ export class Game {
   }
   addCanister(p: THREE.Vector3) {
     const mesh = new THREE.Group();
-    mesh.add(buildCanister(this.mats, new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false })));
+    mesh.add((this.level.coldCanisters ? buildColdCanister : buildCanister)(this.mats, new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false })));
     mesh.position.copy(p); this.scene.add(mesh);
     const collider = this.physics.addStaticBox(p.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3(0.3, 0.6, 0.3));
     this.movingShadows.add(mesh, { shapes: T.shadows.canister });

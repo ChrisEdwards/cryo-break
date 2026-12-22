@@ -70,6 +70,31 @@ export function buildCanister(mats: M, glow: THREE.Material) {
   return g;
 }
 
+/** The plant decks' coolant cylinder: bright blue, so it reads as the thing to shoot from across a room. Same body as
+ * `buildCanister`, whose collider it shares: a pressed cylinder in a bolted foot ring, a guarded valve, rime where the cold
+ * sits, and the same lit bands. */
+export function buildColdCanister(mats: M, glow: THREE.Material) {
+  const g = new THREE.Group(), k = new Kit(), base = mats.steel as THREE.MeshStandardMaterial;
+  const blue = base.clone(); blue.map = null; blue.color.setHex(0x1a7fe0); blue.metalness = 0.18; blue.roughness = 0.62; blue.emissive.setHex(0x0b4fa8); blue.emissiveIntensity = 0.34; blue.emissiveMap = null;
+  const rime = base.clone(); rime.map = null; rime.color.setHex(0xd3e6ef); rime.metalness = 0; rime.roughness = 0.95;
+  k.add(blue, lathe([[0.27, 0.07], [0.3, 0.1], [0.3, 0.3], [0.306, 0.31], [0.306, 0.33], [0.3, 0.34], [0.3, 0.74], [0.306, 0.75], [0.306, 0.77], [0.3, 0.78], [0.3, 0.88], [0.285, 0.95], [0.24, 1.01], [0.17, 1.05], [0.1, 1.065], [0.08, 1.07]], 32));
+  k.add(mats.robotDark, lathe([[0.25, 0], [0.32, 0], [0.32, 0.09], [0.3, 0.11], [0.29, 0.11]], 32));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; k.add(mats.steel, at(cyl(0.014, 0.02, 6), Math.cos(a) * 0.322, 0.05, Math.sin(a) * 0.322, Math.PI / 2, Math.PI / 2 - a)); }
+  // Rime: a ragged cap on the shoulder and a collar above the foot.
+  const crust = (y: number, r: number, h: number, seed: number) => { const c = cyl(r, h, 40, r * 0.985), v = c.getAttribute('position'); for (let i = 0; i < v.count; i++) { const a = Math.atan2(v.getZ(i), v.getX(i)); v.setY(i, v.getY(i) * (0.62 + 0.38 * Math.sin(a * 5 + seed) * Math.sin(a * 11 + seed * 2))); } c.computeVertexNormals(); return at(c, 0, y, 0); };
+  k.add(rime, crust(0.16, 0.304, 0.09, 1), lathe([[0.292, 0.93], [0.25, 1.012], [0.175, 1.06], [0.1, 1.075]], 32));
+  // Valve under a guard ring on three posts.
+  k.add(mats.steel, at(cyl(0.075, 0.05, 6), 0, 1.09, 0), at(cyl(0.045, 0.12, 14), 0, 1.16, 0), at(cyl(0.028, 0.16, 10), 0.09, 1.16, 0, 0, 0, Math.PI / 2), at(torus(0.17, 0.014, 8, 28), 0, 1.26, 0, Math.PI / 2));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5; k.add(mats.steel, rod([Math.cos(a) * 0.17, 1.03, Math.sin(a) * 0.17], [Math.cos(a) * 0.17, 1.26, Math.sin(a) * 0.17], 0.011, 8)); }
+  k.add(mats.hazard, at(torus(0.075, 0.014, 8, 22), 0, 1.23, 0, Math.PI / 2));
+  k.add(rime, at(cbox(0.3, 0.14, 0.008, 0.003), 0, 0.55, -0.299), at(cbox(0.3, 0.14, 0.008, 0.003), 0, 0.55, 0.299));
+  k.into(g);
+  const b = new Kit();
+  for (const y of [0.41, 0.68]) b.add(glow, at(cyl(0.306, 0.035, 32), 0, y, 0));
+  b.into(g);
+  return g;
+}
+
 /** surgical lamp housing (the emissive lens is the caller's mesh) */
 export function buildLampHousing(mats: M) {
   const k = new Kit();

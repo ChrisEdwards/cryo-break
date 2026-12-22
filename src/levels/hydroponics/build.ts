@@ -24,6 +24,7 @@ export function buildHydroponics(b: LevelBuilder) {
   const { data: d } = b;
   d.start = [SPIRE.x + HATCH_X, STRANDED_Y, SPIRE.z + HATCH_Z + 1.36];
   d.startYaw = LIFT_START_YAW;
+  d.coldCanisters = true;
   d.zones.push({
     id: 'spire-shaft', name: 'SPIRE LIFT', min: [-3.51, SPIRE.y0 - 0.5, -109.41], max: [SERVICE_DOOR_X + 0.30, SPIRE.top + 0.5, -101.5],
     checkpoint: d.start, yaw: LIFT_START_YAW, quiet: true, sees: [`spire-access@${SERVICE_DOOR}`],

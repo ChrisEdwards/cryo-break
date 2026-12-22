@@ -6,17 +6,15 @@ import type { FoliagePlanting } from '../../render/foliage';
 import { makeRng } from '../../render/materials/noise';
 import { frozenSeedlings, TILE, type SeedlingTile } from '../../render/frozen-seedlings';
 import type { Outline } from '../shared/blockout';
-import { conduit } from './kit/access';
 import { AMBER, bulkhead, COLD, JADE, lowLamp, ROSE } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, glaze, puddle, rime, skirt } from './kit/ice';
 import { controlBox, fanUnit, nameplate } from './kit/machines';
 import { hash, Part, pick, type Paint } from './kit/paint';
 import { handle, hexBolt, screw } from './kit/panels';
-import { cableTray, gauge, hose, pipe, support, valve } from './kit/pipes';
-import { barX, box, plate, rod, tube, turn, type V2 } from './kit/shape';
+import { gauge, hose, pipe, support, valve } from './kit/pipes';
+import { barX, box, plate, rib, rod, tube, turn, type V2 } from './kit/shape';
 import { rail, ramp } from './kit/stairs';
-import { clad, onSurface, vaultWall } from './kit/surface';
 import { SAGE_WALL, walls, type WallStyle } from './kit/walls';
 import { NURSERY_X, NURSERY_Z } from './layout';
 import {
@@ -37,6 +35,7 @@ export function dressNursery(b: LevelBuilder) {
   services(b);
   const tiles: SeedlingTile[] = [], crops: FoliagePlanting[] = [];
   for (const bench of BENCHES) growBench(b, tiles, crops, bench);
+  nurseryRack(b, tiles);
   trayLine(b, tiles, crops);
   const north = (z: number) => z < NURSERY_Z - 13;
   for (const [anchor, mine] of [[at(9, 1, -4), (z: number) => !north(z)], [at(6, 1, -21), north]] as const) {
@@ -113,10 +112,10 @@ function floors(b: LevelBuilder) {
     lowLamp(1.3, { color: JADE, strength: 1.7, wash: [1.1, 0.3], frost: 0.2 }).place(b, at(x, BAY + 0.62, z), yaw);
 
   const lamps = (every: number, side: 1 | -1) => ({ every, side, glow: { strength: 2.7, frost: 0.15 } });
-  rail(b, [at(10, BAY + (GALLERY - BAY) / 6.4, -1.78), at(4.6, GALLERY, -1.78), at(4.5, GALLERY, -12), at(4.5, 0.24, -14.4)], { ice: 0.2, frost: 0.3, lanterns: lamps(4, 1), toe: true });
-  rail(b, [at(4.6, GALLERY, 1.83), at(10.9, GALLERY, 1.83), at(10.9, GALLERY, 2.5)], { ice: 0.22, frost: 0.3, lanterns: lamps(3, -1), toe: true });
-  rail(b, [at(7.5, 0, -13), at(7.5, 0, -8.5), at(10.1, 0, -8.5), at(10.1, 0, -14)], { ice: 0.18, frost: 0.3 });
-  rail(b, [at(15.3, 0, -14), at(15.3, 0, -13.4), at(15.3, LANE, -9.5), at(15.3, LANE, 5.7)], { ice: 0.2, frost: 0.3, lanterns: lamps(4, 1), toe: true });
+  rail(b, [at(10, BAY + (GALLERY - BAY) / 6.4, -1.78), at(4.6, GALLERY, -1.78), at(4.5, GALLERY, -12), at(4.5, 0.24, -14.4)], { ice: 0.2, frost: 0.3, post: 'aluminiumDark', lanterns: lamps(4, 1), toe: true });
+  rail(b, [at(4.6, GALLERY, 1.83), at(10.9, GALLERY, 1.83), at(10.9, GALLERY, 2.5)], { ice: 0.22, frost: 0.3, post: 'aluminiumDark', lanterns: lamps(3, -1), toe: true });
+  rail(b, [at(7.5, 0, -13), at(7.5, 0, -8.5), at(10.1, 0, -8.5), at(10.1, 0, -14)], { ice: 0.18, frost: 0.3, post: 'aluminiumDark' });
+  rail(b, [at(15.3, 0, -14), at(15.3, 0, -13.4), at(15.3, LANE, -9.5), at(15.3, LANE, 5.7)], { ice: 0.2, frost: 0.3, post: 'aluminiumDark', lanterns: lamps(4, 1), toe: true });
 
   // Frost has drifted against the walls, and pooled where the pipes wept.
   const cold = new Part();
@@ -125,22 +124,28 @@ function floors(b: LevelBuilder) {
   cold.place(b, at(0, 0, 0));
 }
 
-/** Two barrels side by side on a common girder, clad between ring frames. */
+/** Two barrels side by side on a common girder: flat insulated sheets between ring frames, every joint a flange. It is five
+ * metres up, so the shapes are plain and the count of them does the work. */
 function vaults(b: LevelBuilder) {
-  const p = new Part();
+  const p = new Part(), frost = 0.34;
   for (const [i, v] of VAULTS.entries()) {
-    const section: V2[] = Array.from({ length: 37 }, (_, k): V2 => { const a = Math.PI * k / 36; return [v.z + Math.cos(a) * v.half, SPRING + Math.sin(a) * v.rise]; });
-    const f = vaultWall(section, v.x1 - v.x0, [v.z, 0]), part = new Part();
-    clad(part, f, { pitch: 2.4, paint: 'aluminium', frame: 'aluminiumDark', metal: 'galv', frost: 0.34, seed: 7 + i * 5, rib: [0.24, 0.14], rows: rowsOf(f.height, i ? 11 : 12) });
-    // Purlins and a crown rail, then the frost that grew thickest along them.
-    for (const t of [0.24, 0.5, 0.76]) for (let s = 1.2; s < f.length - 1; s += 2.4) {
-      const m = onSurface(f, s, f.height * t, 0.06);
-      part.mergeAt(new Part().add('aluminiumDark', box(2.1, 0.09, 0.07, 0.01, { open: ['-z', '+x', '-x'] }).translate(0, 0, 0.035), { slide: true, frost: 0.3 }), m);
+    const point = (a: number, lift = 0): V2 => [v.z + Math.cos(a) * (v.half - lift), SPRING + Math.sin(a) * (v.rise - lift)], L = v.x1 - v.x0, bays = Math.round(L / 2.4), step = L / bays, n = 13;
+    // Dark behind the joints.
+    for (let k = 0; k < n; k++) p.mergeAt(sheet('black', L, point(Math.PI * k / n), point(Math.PI * (k + 1) / n), 0, {}), new THREE.Matrix4().makeTranslation(v.x0 + L / 2, 0, 0));
+    for (let s = 0; s < bays; s++) for (let k = 0; k < n; k++) {
+      const h = hash(i, s, k, 5), lot = (['aluminium', 'galv', 'aluminium', 'tank', 'aluminiumDark'] as const)[Math.floor(h * 5)]!, x = v.x0 + (s + 0.5) * step;
+      p.mergeAt(sheet(lot, step - 0.05, point(Math.PI * k / n, 0.05), point(Math.PI * (k + 1) / n, 0.05), 0.03, { frost: frost * pick(0.3, 1.7, i, s, k), shade: pick(0.72, 1.06, i, s, k, 2), slide: [h * 7, h * 13] }), new THREE.Matrix4().makeTranslation(x, 0, 0));
+      if (k && k < n - 1 && k % 3 === 1) { const [z, y] = point(Math.PI * k / n, 0.12); p.add('aluminiumDark', box(step, 0.07, 0.1, 0.012, { open: ['+x', '-x'] }).rotateX(-Math.PI * k / n + Math.PI / 2).translate(x, y, z), { frost, slide: true }); }
     }
-    p.merge(part, v.x0, 0, 0);
+    const path = Array.from({ length: 27 }, (_, k): V2 => point(Math.PI * k / 26, 0.02)), hat: V2[] = [[-0.2, 0], [0.2, 0], [0.2, 0.03], [0.12, 0.04], [0.12, 0.27], [-0.12, 0.27], [-0.12, 0.04], [-0.2, 0.03]], cap: V2[] = [[-0.15, 0.27], [0.15, 0.27], [0.15, 0.288], [-0.15, 0.288]];
+    for (let s = 0; s <= bays; s++) {
+      const x = v.x0 + Math.max(0.16, Math.min(L - 0.16, s * step)), coat = { frost, slide: true as const, shade: pick(0.88, 1.06, i, s, 9) };
+      p.add('aluminiumDark', rib(path, hat).translate(x, 0, 0), coat); p.add('galv', rib(path, cap).translate(x, 0, 0), coat);
+      for (let k = 1; k < 12; k++) { const a = Math.PI * k / 12, [z, y] = point(a, 0.312); for (const e of [-0.09, 0.09]) p.add('stainless', bolt().rotateX(Math.PI / 2 - a + Math.PI).translate(x + e, y, z), { frost }); }
+    }
     // Copper in threes and fours up beside the crown.
-    const y = SPRING + v.rise * Math.sqrt(1 - (2.3 / v.half) ** 2) - 0.36;
-    conduit(p, [[v.x0 + 0.1, y, v.z + 2.3], [v.x1 - 0.1, y, v.z + 2.3]], { n: 4, r: 0.024, out: [0, -1, 0], paints: ['copper', 'copper', 'galv', 'copper'], clip: 2.4, frost: 0.2 });
+    const y = SPRING + v.rise * Math.sqrt(1 - (2.3 / v.half) ** 2) - 0.4;
+    for (let k = 0; k < 4; k++) p.add(k === 2 ? 'galv' : 'copper', tube([[v.x0 + 0.1, y, v.z + 2.3 + k * 0.075], [v.x1 - 0.1, y, v.z + 2.3 + k * 0.075]], 0.026, 7, { swap: true }), { frost: 0.2, slide: true });
   }
   // The valley girder both vaults spring from.
   const L = 19.25, y = SPRING, D = 0.42, z = -12;
@@ -154,26 +159,47 @@ function vaults(b: LevelBuilder) {
   fringe(p, [0.3, y - D, z - 0.26], [L - 0.3, y - D, z - 0.26], { max: 0.42, seed: 9, cover: 0.4 });
   p.place(b, at(0, 0, 0));
 }
-const rowsOf = (height: number, n: number) => Array.from({ length: n - 1 }, (_, i) => height * (i + 1) / n);
+/** Four-sided stud: overhead, that is all a bolt needs. */
+const bolt = () => turn([[0.022, 0], [0.016, 0.018], [0, 0.018]], 4).rotateX(Math.PI / 2);
+/** A flat sheet `long` metres along x between two points [z, y] of a vault, facing the room below. */
+function sheet(paint: Paint, long: number, [z0, y0]: V2, [z1, y1]: V2, d: number, coat: Parameters<Part['add']>[2]): Part {
+  const l = Math.hypot(z1 - z0, y1 - y0), w = l - (d ? 0.025 : 0), ty = (y1 - y0) / l, tz = (z1 - z0) / l;
+  const g = d ? plate([[-long / 2, -w / 2], [long / 2, -w / 2], [long / 2, w / 2], [-long / 2, w / 2]], d, { c: 0.01 }) : box(long, w, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] });
+  const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, ty, tz), new THREE.Vector3(0, tz, -ty)).setPosition(0, (y0 + y1) / 2, (z0 + z1) / 2);
+  return new Part().add(paint, g.applyMatrix4(m), coat);
+}
+/** Strap and rod, for pipe nobody can reach. */
+const sling = (p: Part, [x, y, z]: V3, r: number, up: number) => {
+  p.add('steel', rod(0.009, up - r, 5).translate(x, y + r, z), { frost: 0.2 });
+  p.add('galv', turn([[r + 0.004, -0.025], [r + 0.012, -0.025], [r + 0.012, 0.025], [r + 0.004, 0.025]], 12).rotateZ(Math.PI / 2).translate(x, y, z), { frost: 0.3 });
+};
+/** Ladder tray overhead: rails, rungs and a few fat cables. Runs along x. */
+function tray(p: Part, x0: number, x1: number, y: number, z: number, w: number, seed: number) {
+  const L = x1 - x0;
+  for (const s of [-1, 1]) p.add('galv', box(L, 0.07, 0.016, 0.004, { open: ['+x', '-x'] }).translate(x0 + L / 2, y, z + s * w / 2), { slide: true, frost: 0.3 });
+  for (let x = x0 + 0.2; x < x1; x += 0.36) p.add('galv', box(0.04, 0.012, w, 0.002, { open: ['+z', '-z', '+y'] }).translate(x, y - 0.03, z), { frost: 0.2 });
+  for (let k = 0; k < 6; k++) p.add(k === 2 ? 'jacketGrey' : k === 4 ? 'amber' : 'rubber', tube(Array.from({ length: 25 }, (_, i): V3 => [x0 + L * i / 24, y + 0.005 - (hash(seed, k, i) > 0.86 ? 0.1 : 0), z + (k / 5 - 0.5) * (w - 0.1) + 0.02 * Math.sin(i * 1.3 + k * 2)]), pick(0.013, 0.024, seed, k), 5, { swap: true }), {});
+  for (let x = x0 + 1; x < x1; x += 2.4) for (const s of [-1, 1]) p.add('steel', rod(0.007, roofAt(x, z) - y, 5).translate(x, y - 0.03, z + s * (w / 2 + 0.015)), { frost: 0.2 });
+}
 
 /** Water, air, power: each runs from one wall to another, above anywhere a jump can take you. */
 function services(b: LevelBuilder) {
-  const p = new Part(), hang = (line: ReturnType<typeof pipe>, r: number, step: number, from = 1) => { for (let s = from; s < line.length - 0.4; s += step) { const q = line.station(s); if (Math.abs(q.dir[1]) < 0.3) support(p, q, r, { kind: 'hang', reach: roofAt(q.at[0], q.at[2]) - q.at[1] - 0.05, frost: 0.2 }); } };
+  const p = new Part(), hang = (line: ReturnType<typeof pipe>, r: number, step: number, from = 1) => { for (let s = from; s < line.length - 0.4; s += step) { const q = line.station(s); if (Math.abs(q.dir[1]) < 0.3) { if (Math.abs(q.dir[0]) > 0.8) sling(p, q.at, r, roofAt(q.at[0], q.at[2]) - q.at[1]); } } };
+  const far = { seg: 14, flange: 4.8 };
   // The chilled feed comes in over the hatch and crosses the bay; its return keeps beside it.
-  const feed = pipe(p, [[0.1, 5.3, 1.9], [19.15, 5.3, 1.9]], 0.17, { paint: 'pvcWhite', joint: 'castTeal', frost: 0.35, ice: 0.32, label: { text: 'CHILLED FEED', out: [0, -0.5, -1], every: 6 } });
-  const back = pipe(p, [[0.1, 5.02, 2.6], [12.4, 5.02, 2.6], [12.4, 5.02, 4.4], [12.4, 3.6, 4.4], [12.4, 3.6, 5.9]], 0.1, { paint: 'pvcTeal', joint: 'castGrey', band: 'white', frost: 0.25, ice: 0.22 });
+  const feed = pipe(p, [[0.1, 5.3, 1.9], [19.15, 5.3, 1.9]], 0.17, { ...far, paint: 'pvcWhite', joint: 'castTeal', frost: 0.35, ice: 0.32, label: { text: 'CHILLED FEED', out: [0, -0.5, -1], every: 6 } });
+  const back = pipe(p, [[0.1, 5.02, 2.6], [12.4, 5.02, 2.6], [12.4, 5.02, 4.4], [12.4, 3.6, 4.4], [12.4, 3.6, 5.9]], 0.1, { ...far, paint: 'pvcTeal', joint: 'castGrey', band: 'white', frost: 0.25, ice: 0.22 });
   hang(feed, 0.17, 2.4); hang(back, 0.1, 2.4);
-  const main = pipe(p, [[-4.4, 5.2, -15.6], [13.6, 5.2, -15.6], [13.6, 5.2, -17.6], [23.9, 5.2, -17.6]], 0.19, { paint: 'pvcWhite', joint: 'castTeal', frost: 0.35, ice: 0.36, jacket: 0.04 });
-  const cold = pipe(p, [[-4.4, 5.0, -26.2], [16.8, 5.0, -26.2], [16.8, 5.0, -20.9], [23.9, 5.0, -20.9]], 0.12, { paint: 'pvcTeal', joint: 'castGrey', band: 'white', frost: 0.25, ice: 0.26, label: { text: 'BRINE RETURN', out: [0, -0.5, 1], every: 6 } });
-  hang(main, 0.23, 2.4); hang(cold, 0.12, 2.4);
+  const main = pipe(p, [[-4.4, 5.2, -15.6], [13.6, 5.2, -15.6], [13.6, 5.2, -17.6], [23.9, 5.2, -17.6]], 0.21, { ...far, paint: 'pvcWhite', joint: 'castTeal', frost: 0.35, ice: 0.36 });
+  const cold = pipe(p, [[-4.4, 5.0, -26.2], [16.8, 5.0, -26.2], [16.8, 5.0, -20.9], [23.9, 5.0, -20.9]], 0.12, { ...far, paint: 'pvcTeal', joint: 'castGrey', band: 'white', frost: 0.25, ice: 0.26, label: { text: 'BRINE RETURN', out: [0, -0.5, 1], every: 6 } });
+  hang(main, 0.21, 2.4); hang(cold, 0.12, 2.4);
   // A tee drops to every bench on its line: this is what fed the trays.
   for (const { x, z, y, w, d } of BENCHES) {
     const X = x + w / 2 - 0.3, Z = z - d / 2 + 0.02, top = roofAt(X, Z) - 0.5;
     if (y === BAY) continue;
-    pipe(p, [[X, top, Z], [X, y + 1.0, Z]], 0.022, { paint: 'copper', flange: 0, frost: 0.2 });
+    pipe(p, [[X, top, Z], [X, y + 1.0, Z]], 0.022, { paint: 'copper', flange: 0, frost: 0.2, seg: 6 });
   }
-  p.merge(cableTray(19, { seed: 4, width: 0.42, cables: 12, hang: roofAt(9, -8.2) - 4.95 }), 0.1, 4.95, -8.2);
-  p.merge(cableTray(19, { seed: 14, width: 0.32, cables: 9, hang: roofAt(5, -23.6) - 5.3 }), -4.2, 5.3, -23.2);
+  tray(p, 0.1, 19.1, 4.95, -8.2, 0.42, 4); tray(p, -4.2, 14.8, 5.3, -23.2, 0.34, 14);
   // Extract fans in the west gable, over the way in.
   for (const [x, y, z] of [[0.12, 6.35, -1.2], [0.12, 6.35, -4.8]] as const) p.merge(fanUnit(0.42, 0.2, { paint: 'castWhite', frost: 0.35 }), x, y, z, Math.PI / 2);
   for (const [x, y, z, w, h, yaw, s] of [[2.2, 5.2, -28.2, 1.7, 1.9, 0, 3], [14.2, 5.2, -28.2, 1.4, 1.5, 0, 8], [19.05, 5.2, -8.6, 1.6, 1.7, -Math.PI / 2, 5], [0.2, 5.2, -9.4, 1.4, 1.6, Math.PI / 2, 6], [23.8, 5.2, -16.4, 1.5, 1.8, -Math.PI / 2, 9]] as const) glaze(p, w, h, x, y, z, s, { ry: yaw, thick: 0.6 });
@@ -198,13 +224,13 @@ function growBench(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlantin
     p.add('galv', box(w - 0.2, 0.04, 0.05, 0.005).translate(0, 0.27, s * (hd - 0.1)), coat);
   }
   p.add('galvDark', box(w - 0.06, 0.02, d - 0.06, 0.003, { open: ['-y'] }).translate(0, H + 0.03, 0), coat);
-  for (let k = 0; k < Math.floor((w - 0.3) / 0.16); k++) p.add('galv', box(0.05, 0.014, d - 0.24, 0.003, { open: ['-y'] }).translate(-hw + 0.2 + k * 0.16, 0.296, 0), { frost: 0.35, shade: pick(0.85, 1.1, seed, k) });
+  for (let k = 0; k < Math.floor((w - 0.3) / 0.2); k++) p.add('galv', box(0.06, 0.014, d - 0.24, 0.003, { open: ['-y', '+z', '-z'] }).translate(-hw + 0.2 + k * 0.2, 0.296, 0), { frost: 0.35, shade: pick(0.85, 1.1, seed, k) });
   p.add('castWhite', box(0.86, 0.34, 0.5, 0.05).translate(-hw + 0.72, 0.475, 0.06), { ...coat, frost: 0.3 });
   p.add('rubber', turn([[0.07, 0], [0.07, 0.03], [0.05, 0.04], [0, 0.04]], 14).translate(-hw + 0.92, 0.645, 0.06), {});
   p.decal({ kind: 'stencil', text: 'NUTRIENT A', size: 0.05, worn: 0.3 }, -hw + 0.72, 0.5, 0.311);
-  const drip = pipe(p, [[-hw + 1.15, 0.45, -hd + 0.22], [hw - 0.3, 0.45, -hd + 0.22], [hw - 0.3, 1.02, -hd + 0.03]], 0.035, { paint: 'pvcTeal', joint: 'castGrey', flange: 1.1, frost: 0.2, ice: 0.12 });
+  const drip = pipe(p, [[-hw + 1.15, 0.45, -hd + 0.22], [hw - 0.3, 0.45, -hd + 0.22], [hw - 0.3, 1.02, -hd + 0.03]], 0.035, { paint: 'pvcTeal', joint: 'castGrey', flange: 0, seg: 8, frost: 0.2, ice: 0.12 });
   valve(p, drip.station(0.7), 0.035, { size: 0.075, frost: 0.2 });
-  pipe(p, [[-hw + 1.0, 0.36, 0.2], [hw - 0.5, 0.36, 0.2], [hw - 0.5, 0.02, 0.2]], 0.045, { paint: 'pvcWhite', flange: 0, frost: 0.25, ice: 0.1 });
+  pipe(p, [[-hw + 1.0, 0.36, 0.2], [hw - 0.5, 0.36, 0.2], [hw - 0.5, 0.02, 0.2]], 0.045, { paint: 'pvcWhite', flange: 0, seg: 9, frost: 0.25 });
   if (w > 2.5) p.merge(controlBox(0.2, 0.26, 0.11, { text: `B${seed % 40}`, lamp: dark ? 0xff7a4a : 0x9fe8b8, frost: 0.2 }), hw - 0.34, 0.62, hd - 0.045);
 
   // Trays, two tiles by two, not one of them quite square to its neighbour.
@@ -243,13 +269,35 @@ function growBench(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlantin
   }
   p.add('rubber', tube([[-L / 2 + 0.02, ly + 0.03, 0.03], [-end + 0.07, ly - 0.05, 0.04], [-end + 0.03, ly - 0.02, 0.06]], 0.007, 6), {});
   fringe(p, [-L / 2, ly, 0.075], [L / 2, ly, 0.075], { max: 0.17, seed, cover: 0.6 });
-  rime(p, [-end, top + 0.02, 0], [end, top + 0.02, 0], { r: 0.022, seed });
+  rime(p, [-end, top + 0.02, 0], [end, top + 0.02, 0], { r: 0.022, seed, needles: 4 });
   for (const s of [-1, 1]) {
-    rime(p, [-hw, H + 0.085, s * (hd - 0.005)], [hw, H + 0.085, s * (hd - 0.005)], { r: 0.02, seed: seed + s, cover: 0.6 });
+    rime(p, [-hw, H + 0.085, s * (hd - 0.005)], [hw, H + 0.085, s * (hd - 0.005)], { r: 0.02, seed: seed + s, cover: 0.6, needles: 4 });
     fringe(p, [-hw + 0.05, H - 0.02, s * hd * 0.985], [hw - 0.05, H - 0.02, s * hd * 0.985], { max: 0.2, seed: seed + s, cover: 0.45 });
   }
   p.merge(nameplate(['LACTUCA 04', 'BRASSICA 11', 'OCIMUM 07'][seed % 3]!, ['SOWN DAY 4018', `LOT ${seed}`], 0.2, 0.09), -hw + 0.5, H + 0.03, hd + 0.003);
   p.place(b, at(x, y, z));
+}
+
+/** Three shallow tiers of plug trays up the bay's east wall, each under its own strip: the green you see from the hatch. It
+ * is no deeper than a wall frame. */
+function nurseryRack(b: LevelBuilder, tiles: SeedlingTile[]) {
+  const p = new Part(), z0 = -7.9, z1 = 5.1, x = 15.2, n = 9, step = (z1 - z0) / n, frost = 0.25, D = 0.27, rnd = makeRng(77);
+  for (let i = 0; i <= n; i++) {
+    p.add('aluminium', box(0.05, 1.86, 0.05, 0.006, { open: ['-y'] }).translate(x - D + 0.03, BAY + 0.93, z0 + i * step), { slide: true, frost });
+    p.add('castGrey', box(0.11, 0.02, 0.11, 0.004, { open: ['-y'] }).translate(x - D + 0.03, BAY + 0.01, z0 + i * step), { frost: 0.4 });
+  }
+  for (const [t, y] of [0.3, 0.88, 1.46].entries()) for (let i = 0; i < n; i++) {
+    const z = z0 + (i + 0.5) * step, w = step - 0.07, gone = hash(t, i, 3) < 0.08, rose = t === 1 && (i === 6 || i === 7), dead = hash(t, i, 9) < 0.12;
+    p.add('aluminium', box(D - 0.02, 0.022, w, 0.004).translate(x - D / 2, BAY + y - 0.05, z), { slide: true, frost });
+    p.add('aluminium', box(0.014, 0.06, w, 0.003).translate(x - D + 0.01, BAY + y - 0.032, z), { slide: true, frost: 0.4 });
+    p.lens(box(0.03, 0.02, w - 0.14, 0.005).translate(x - D + 0.05, BAY + y + 0.44, z), rose ? ROSE : JADE, dead ? 0.1 : 2.2);
+    p.add('white', box(0.1, 0.012, w - 0.08, 0.003).translate(x - D + 0.06, BAY + y + 0.462, z), { frost });
+    fringe(p, [x - D + 0.005, BAY + y - 0.06, z - w / 2], [x - D + 0.005, BAY + y - 0.06, z + w / 2], { max: 0.13, seed: t * 20 + i, cover: 0.45, density: 7 });
+    if (gone) continue;
+    p.add('rubber', box(0.23, 0.05, w - 0.02, 0.006, { open: ['-y'] }).translate(x - D / 2 + 0.01, BAY + y - 0.014, z), { slide: true, frost: 0.1 });
+    for (let k = 0; k < 4; k++) tiles.push({ pos: at(x - D / 2 + 0.005, BAY + y + 0.008, z + (k - 1.5) * w / 4), yaw: Math.floor(rnd() * 4) * Math.PI / 2, scale: 0.98, height: 1.3 + rnd() * 0.9, light: (dead ? 0.5 : 1.35) * (0.85 + rnd() * 0.3), rose: rose ? 0.8 : 0, shape: Math.floor(rnd() * 3) });
+  }
+  p.place(b, at(0, 0, 0));
 }
 
 /** Taller plants scattered over a tray, none of them quite in line. */
@@ -306,14 +354,14 @@ function chiller(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, number, nu
     q.add('white', barX([[-0.2, H - 0.36], [0, H - 0.36], [0.03, H - 0.33], [0.03, H - 0.05], [0, H], [-0.2, H]], along, { bevel: 0.006 }).translate(-along / 2, 0, hd - 0.03), coat);
     q.add('stainless', barX([[-0.16, 0.13], [0.0, 0.13], [0.02, 0.15], [0.02, 0.21], [-0.16, 0.21]], along, { bevel: 0.004 }).translate(-along / 2, 0, hd - 0.02), coat);
     for (let i = 0; i < count; i++) {
-      const s = (i + 0.5 - count / 2) * step, w = step - 0.05, y0 = 0.22, y1 = H - 0.37, h = y1 - y0, k = hash(seed, i, side), lit = k > 0.62 ? 1.0 : k > 0.3 ? 0.5 : 0.07, color = hash(seed, i, side, 3) > 0.84 ? ROSE : JADE, z = hd - 0.17;
+      const s = (i + 0.5 - count / 2) * step, w = step - 0.05, y0 = 0.22, y1 = H - 0.37, h = y1 - y0, k = hash(seed, i, side), lit = k > 0.62 ? 0.62 : k > 0.3 ? 0.34 : 0.05, color = hash(seed, i, side, 3) > 0.84 ? ROSE : 0x9fe6bf, z = hd - 0.17;
       // Inside: a glowing back, shelves of trays dark against it.
       q.lens(box(w - 0.1, h - 0.1, 0.006, 0.001, { open: ['-z'] }).translate(s, y0 + h / 2, z), color, lit * 0.8);
       for (const [n, y] of [0.38, 0.86, 1.34, 1.8].entries()) {
         q.add('stainless', box(w - 0.1, 0.014, 0.11, 0.002).translate(s, y, z + 0.065), { frost: 0.4 });
         for (const e of [-0.24, 0.24]) if (hash(seed, i, n, e + 1, side) > 0.18) {
           q.add('rubber', box(0.42, 0.06, 0.1, 0.008).translate(s + e, y + 0.037, z + 0.065), { frost: 0.15 });
-          for (let g = 0; g < 7; g++) q.add('sageDark', turn([[0.018 + 0.012 * hash(g, i, n), 0], [0.026, 0.02], [0, 0.05 + 0.05 * hash(g, n, i, 7)]], 5).translate(s + e - 0.18 + g * 0.06, y + 0.068, z + 0.065), { frost: 0.5, shade: 0.7 });
+          for (let g = 0; g < 7; g++) q.add('castGreen', turn([[0.018 + 0.012 * hash(g, i, n), 0], [0.026, 0.02], [0, 0.05 + 0.05 * hash(g, n, i, 7)]], 5).translate(s + e - 0.18 + g * 0.06, y + 0.068, z + 0.065), { frost: 0.12, shade: 0.9 });
         }
       }
       // The door: a stainless frame, its glass fogged from the bottom up, a long pull.
@@ -328,7 +376,7 @@ function chiller(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, number, nu
       fringe(q, [s - W + 0.05, y1, hd + 0.005], [s + W - 0.05, y1, hd + 0.005], { max: 0.2, seed: seed + i, cover: 0.5 });
     }
     rime(q, [-along / 2, H + 0.005, hd - 0.03], [along / 2, H + 0.005, hd - 0.03], { r: 0.04, seed });
-    skirt(q, -along / 2, along / 2, 0, hd - 0.06, { seed, height: 0.08, reach: 0.18 });
+    skirt(q, -along / 2, along / 2, 0, hd - 0.06, { seed, height: 0.05, reach: 0.16 });
     p.merge(q, 0, 0, 0, side > 0 ? 0 : Math.PI);
   }
   // On the roof: condensers, the crates nobody shipped, and the pair of lines that feed them.
@@ -368,7 +416,7 @@ function returnHeader(b: LevelBuilder) {
 function coolantStand(b: LevelBuilder, [x, y, z]: V3, i: number) {
   const p = new Part(), frost = 0.35, floor = -0.14, open = i ? Math.PI * 1.25 : Math.PI;
   p.add('castDark', turn([[0.56, floor], [0.56, floor + 0.05], [0.5, floor + 0.09], [0.45, -0.02], [0.45, 0], [0, 0]], 28), { slide: true, frost });
-  p.lens(turn([[0.505, floor + 0.092], [0.462, -0.024]], 40), BLUE, 2.6);
+  p.lens(turn([[0.505, floor + 0.092], [0.462, -0.024]], 40), BLUE, 1.8);
   for (let k = 0; k < 8; k++) p.add('stainless', hexBolt(0.018).rotateX(-Math.PI / 2).translate(Math.cos(k * 0.785 + 0.2) * 0.53, floor + 0.05, Math.sin(k * 0.785 + 0.2) * 0.53), { frost });
   const hoop = (h: number, r: number) => tube(Array.from({ length: 19 }, (_, k): V3 => { const a = open + Math.PI + (k / 18 - 0.5) * Math.PI * 1.15; return [Math.cos(a) * 0.49, h, Math.sin(a) * 0.49]; }), r, 8, { caps: true });
   p.add('aluminium', hoop(0.42, 0.018), { frost }); p.add('aluminium', hoop(0.9, 0.024), { frost });
@@ -379,8 +427,8 @@ function coolantStand(b: LevelBuilder, [x, y, z]: V3, i: number) {
   back.merge(controlBox(0.24, 0.3, 0.12, { paint: 'castWhite', lamp: 0x66c4ff, text: 'COOLANT', frost: 0.2 }), 0, 0.72, 0.62);
   p.merge(back, 0, 0, 0, Math.PI / 2 - (open + Math.PI));
   p.decal({ kind: 'frost', w: 2.6, h: 2.6, seed: 3 + i, strength: 1 }, 0, floor + 0.004, 0, 0, -Math.PI / 2);
-  p.wash(BLUE, 0.5, 4.2, 4.2, 0, floor + 0.006, 0, 0, -Math.PI / 2);
-  p.lamp(-Math.cos(open) * -0.55, 0.75, -Math.sin(open) * -0.55, 0x6cc6ff, 15, 4.6);
+  p.wash(BLUE, 0.3, 4.6, 4.6, 0, floor + 0.006, 0, 0, -Math.PI / 2);
+  p.lamp(Math.cos(open) * 1.1, 1.0, Math.sin(open) * 1.1, 0x5fbcff, 7, 5);
   p.place(b, [x, y, z]);
 }
 
@@ -409,7 +457,7 @@ function lights(b: LevelBuilder) {
   for (const [x, y, z, l, axis, color, strength, lamp] of rows) hungLight(b, at(x, y, z), l, NURSERY_FLOOR + roofAt(x, z) - 0.08, { axis, color, strength, lamp, ice: 0.34, width: 0.42 });
   // The way on: caged amber where a hand or a foot needs it.
   const p = new Part();
-  const amber = (x: number, y: number, z: number, yaw: number, lamp?: [number, number]) => p.merge(bulkhead({ color: AMBER, strength: 2.8, lamp, wash: [1.5, 0.42], frost: 0.2 }, 0.15), x, y, z, yaw);
+  const amber = (x: number, y: number, z: number, yaw: number, lamp?: [number, number]) => p.merge(bulkhead({ color: AMBER, strength: 2.8, lamp, wash: [1.0, 0.2], frost: 0.2 }, 0.15), x, y, z, yaw);
   amber(19.05, 4.1, 0.6, -Math.PI / 2); amber(19.05, 4.1, 5.35, -Math.PI / 2);
   amber(19.05, 3.2, -6.6, -Math.PI / 2, [34, 9]); amber(23.78, 3.0, -18.7, -Math.PI / 2, [36, 10]);
   amber(0.2, 3.1, -7.2, Math.PI / 2);

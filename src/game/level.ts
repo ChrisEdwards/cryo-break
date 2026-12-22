@@ -90,7 +90,10 @@ export interface LampDef { pos: V3; color: number; intensity: number; dist: numb
 
 export interface LevelData {
   zones: Zone[]; doors: DoorDef[]; openings: OpeningDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
-  lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[]; dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
+  lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[];
+  /** Draw the coolant canisters as the plant decks' bright blue cylinders. */
+  coldCanisters?: boolean;
+  dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   /** positional environment sound emitters */
   sounds: EmitterDef[];
