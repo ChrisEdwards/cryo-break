@@ -65,7 +65,7 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
     p.add('castGrey', turn([[R * 0.7, 0], [0.24, 0.01], [0.19, 0.06], [0.145, 0.16], [0.135, 0.2]], 22).translate(a.at[0], yR + R * 0.86, zR), { slide: true, frost: 0.4 });
     flange(p, riser.station(0.55), 0.13, { paint: 'castGrey', frost: 0.35 });
     p.add('castGrey', turn([[0.131, 0], [0.24, 0], [0.24, 0.03], [0.16, 0.05], [0.133, 0.1]], 22).rotateX(-s * Math.PI / 2).translate(a.at[0], 2.5, s * (BACK - 0.05)), { frost: 0.4 });
-    if (kind === 0) valve(p, big.station(x - 0.95), R, { up: [0, 1, 0], wheel: 'teal', size: 0.27, frost: 0.3, tag: `H-${10 + i + (s > 0 ? 20 : 0)}` });
+    if (kind === 0) valve(p, big.station(x - 0.86), R, { up: [0, 1, 0], wheel: 'teal', size: 0.27, frost: 0.3, tag: `H-${10 + i + (s > 0 ? 20 : 0)}` });
     else if (kind === 1) valve(p, low.station(x - 0.9), r, { up: [0, 0, -s], wheel: 'teal', size: 0.001, frost: 0.3 });
     else gauge(p, [at - 0.8, yR + R + 0.02, zR - s * 0.05], out, { r: 0.085, unit: 'kPa', max: 900, value: 0, frost: 0.2 });
     if (kind !== 1) sightGlass(p, [at + 0.42, 0.72, s * (CLEAR + 0.045)], 0.7, { yaw: s > 0 ? Math.PI : 0, fill: pick(0.25, 0.7, seed, i), strength: 2.8, frost: 0.2 });

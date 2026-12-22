@@ -24,13 +24,9 @@ import { RING } from '../../render/materials/ring';
 export const PUMP_DECK = 'pump-hall-deck';
 const Y = PUMP_FLOOR, TAU = Math.PI * 2;
 
-/** A thin upright guard you can jump but not walk through, along a sloped or level line. */
+/** What stops you at a rail: bodies can jump it, shots pass between the bars. */
 export function guard(b: LevelBuilder, a: V3, c: V3, height = 1.05) {
-  const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]), run = Math.hypot(d.x, d.z), quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(d.z, d.x));
-  if (Math.abs(d.y) < 0.01) { b.physics.addStaticBox(new THREE.Vector3((a[0] + c[0]) / 2, a[1] + height / 2, (a[2] + c[2]) / 2), new THREE.Vector3(run / 2, height / 2, 0.035), quat); return; }
-  // Sloped: a sheared slab, as a hull.
-  const nx = -d.z / run * 0.035, nz = d.x / run * 0.035;
-  b.physics.addStaticHull(new Float32Array([a, c].flatMap(([x, y, z]) => [0, height].flatMap((h) => [-1, 1].flatMap((s) => [x + nx * s, y + h, z + nz * s])))));
+  b.physics.addRail(new THREE.Vector3(...a), new THREE.Vector3(...c), height);
 }
 /** A kit rail and its collider. */
 export function guarded(b: LevelBuilder, points: V3[], o: RailOptions = {}) {
@@ -140,7 +136,7 @@ export function pumpStairs(b: LevelBuilder) {
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) ramp(b, a, c, 4.2, { deck: PUMP_DECK, frost: 0.3 });
   const y = PUMP_FLOOR, glow = { every: 3, glow: { strength: 2.8 } };
   guarded(b, [[153.86, y, -60.9], [153.86, y, -51.96], [158.14, y, -51.96], [158.14, y, -60.9]], { ...ice, toe: true, lanterns: { ...glow, side: -1 } });
-  guarded(b, [[177.9, y, -47.64], [167.96, y, -47.64], [167.96, y, -43.36], [177.9, y, -43.36]], { ...ice, toe: true, lanterns: { ...glow, side: 1 } });
+  guarded(b, [[176.6, y, -47.64], [167.96, y, -47.64], [167.96, y, -43.36], [177.9, y, -43.36]], { ...ice, toe: true, lanterns: { ...glow, side: 1 } });
 }
 
 /** The ring main: a white 1.1 m pipe on brackets under the coves, taking each pump's delivery, and what runs with it. */
@@ -166,7 +162,7 @@ export function pumpMains(b: LevelBuilder) {
       const l = pipe(q, [[0.3, yy, z], [L - 0.3, yy, z]], r, { paint, flange: r > 0.12 ? 9 : 0, seg: r > 0.08 ? 14 : 7, frost: 0.3, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 9 } : undefined });
       if (r > 0.12) for (let k = 0; k < L / 7; k++) { const u = l.station(L * pick(0.1, 0.85, seed, k, 7)); fringe(q, [u.at[0], u.at[1] - r, u.at[2]], [u.at[0] + 1.1, u.at[1] - r, u.at[2]], { max: 0.4, cover: 0.9, density: 9, seed: seed + k }); }
     }
-    for (let x = 1.1; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
+    for (let x = 1.123; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
     // One riser a wall drops to a valve at chest height.
     if (L > 9) { const x = L * pick(0.3, 0.7, seed, 2); const l = pipe(q, [[x, h, 0.36], [x, Y + 0.12, 0.36]], 0.09, { paint: 'pvcTeal', flange: 1.9, seg: 14, frost: 0.35 }); valve(q, l.station(2.7), 0.09, { up: [0, 0, 1], frost: 0.3, tag: run.edge % 4 ? undefined : `V-${20 + run.edge}` }); q.merge(new Part().add('castGrey', box(0.32, 0.12, 0.3, 0.012, { open: ['-y'] }).translate(0, 0.06, 0), { frost: 0.5 }), x, Y, 0.36); }
     q.place(b, run.matrix);
