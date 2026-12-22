@@ -65,15 +65,16 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
     }
   });
   // a key is worth a look if it, or a neighbouring offset bucket (a plane on a bucket edge), holds another material
-  const hotSlot = new Uint8Array(first.vals.length);
+  const hotSlot = new Uint8Array(first.vals.length), HOT = 1, UNDER = 2;
   let anyHot = false;
   for (let i = 0; i < first.vals.length; i++) {
-    const m = first.vals[i]!; if (m === EMPTY) continue;
-    if (m === -1 && (!touched || touched[i])) { hotSlot[i] = 1; anyHot = true; }
+    // (in a later round only a moved piece's planes, and what neighbours them, can be: a small part of the table)
+    const m = first.vals[i]!; if (m === EMPTY || (touched && !touched[i])) continue;
+    if (m === -1) { hotSlot[i] = 1; anyHot = true; }
     for (const dd of [-1, 1]) {
       const key = first.keys[i]! + dd, o2 = first.get(key);
       if (o2 === EMPTY || o2 === m) continue;
-      const j = first.slot(key); if (!touched || touched[i] || touched[j]) { hotSlot[i] = 1; hotSlot[j] = 1; anyHot = true; }
+      hotSlot[i] = 1; hotSlot[first.slot(key)] = 1; anyHot = true;
     }
   }
   // undersides (normal down) that are hot: the upward-facing plane at the same height is gathered with them, so each
@@ -81,21 +82,22 @@ export function coplanarOverlaps(pieces: Piece[], o: { tol?: number; minArea?: n
   const QW = 2 * QN + 1, decode = (k: number) => { const dp = k % 1048576, r = (k - dp) / 1048576, iz = r % QW, r2 = (r - iz) / QW, iy = r2 % QW, ix = (r2 - iy) / QW; return [ix, iy, iz, dp] as const; };
   const oppOf = new Map<number, number>(); // up-facing key -> the hot down-facing key it lies under
   for (let i = 0; i < first.vals.length; i++) {
-    if (!hotSlot[i]) continue;
+    if (!(hotSlot[i]! & HOT)) continue;
     const [ix, iy, iz, dp] = decode(first.keys[i]!);
     if ((iy - QN) / QN > -0.7) continue;
     const ok = (((2 * QN - ix) * QW + (2 * QN - iy)) * QW + (2 * QN - iz)) * 1048576 + (1048576 - dp);
-    for (const dd of [-1, 0, 1]) if (first.get(ok + dd) !== EMPTY) oppOf.set(ok + dd, first.keys[i]!);
+    for (const dd of [-1, 0, 1]) if (first.get(ok + dd) !== EMPTY) { oppOf.set(ok + dd, first.keys[i]!); hotSlot[first.slot(ok + dd)]! |= UNDER; }
   }
   const groups = new Map<number, number[]>(); // canonical key -> piece, tri pairs
-  const canon = (k: number) => { let c = k; for (;;) { const v2 = first.get(c - 1); if (v2 === EMPTY || !hotSlot[first.slot(c - 1)]) break; c--; } return c; };
+  const canon = (k: number) => { let c = k; for (;;) { const v2 = first.get(c - 1); if (v2 === EMPTY || !(hotSlot[first.slot(c - 1)]! & HOT)) break; c--; } return c; };
   const opp = new Map<number, number[]>(); // canonical down key -> the up-facing triangles under it
   if (anyHot) pieces.forEach((_, pi) => {
     const S = slots[pi]!;
     for (let t = 0; t < S.length; t++) {
       const sl = S[t]!; if (sl < 0) continue;
-      if (oppOf.size) { const dk = oppOf.get(first.keys[sl]!); if (dk !== undefined) { const c = canon(dk); let l = opp.get(c); if (!l) opp.set(c, (l = [])); l.push(pi, t); } }
-      if (!hotSlot[sl]) continue;
+      const look = hotSlot[sl]!; if (!look) continue;
+      if (look & UNDER) { const dk = oppOf.get(first.keys[sl]!); if (dk !== undefined) { const c = canon(dk); let l = opp.get(c); if (!l) opp.set(c, (l = [])); l.push(pi, t); } }
+      if (!(look & HOT)) continue;
       // canonical: the lowest hot key in this run of neighbours
       const c = canon(first.keys[sl]!);
       let l = groups.get(c); if (!l) groups.set(c, (l = [])); l.push(pi, t);

@@ -204,13 +204,13 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
 | Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |
 | Hatches, ladders, conduit | `access.ts`: `pressureHatch` (`open` for a coaming round the blockout's own door), `ladder` with a cage, `conduit` |
-| A full room that costs less | `inCells(b, cell, casts, build)` in `cells.ts` files the geometry by place, so what is behind you isn't drawn, and lets only the paints you name throw shadows |
+| Fewer shadows | `inCells(b, cell, casts, build)` in `cells.ts` lets only the paints you name throw them. (It also files by place whatever isn't a kit shape; kit shapes see to that [themselves](#detail-that-goes-with-distance)) |
 | Seed drawers and their tags | `DrawerWall` and `accessionTag` in `../seed-drawers.ts` |
 | Rails with lamps and ice | `rail(b, points, { lanterns: { every: 3 }, ice: 0.2 })` |
 | Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt` (a solid bank). Loose frost on a floor: `drift` along a wall's foot and `patch`, in `drift.ts`; they fade to crumbs with no outline. For lakes, racks and pools: [Water and ice](#water-and-ice) |
 | Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
-| A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts its meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes pass through whole: they cull and simplify themselves (`src/render/tiers.ts`) |
+| A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts your own meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes [don't need it](#detail-that-goes-with-distance) |
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 
@@ -220,9 +220,21 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 
 **Prints share one atlas for the whole level** (`labels.ts`). A full atlas warns once in the console and then prints the wrong words. Repeat a title rather than number every bay, and keep gauge readings to a few values.
 
-**Two dear rooms joined by an open door:** give the door `sight: true`. The far room is drawn only while there is a clear line to the opening, and then only the 4 m cells inside the wedge you see through it (`CellMesh`, `src/render/tiers.ts`).
-
 **Rails:** `b.physics.addRail(from, to, height, thick)` stops the player and robots and lets shots, sight and debris through. Boxes on each bar catch bolts.
+
+### Detail that goes with distance
+
+Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round-kit.ts` carries a coarse version of itself and the distance at which its bevels and extra sides fall to about half a pixel. Bolts, needles and small icicles just go, at under two pixels. `LevelBuilder` turns a room's kit shapes into a `CellMesh` (`src/render/tiers.ts`): cells 4 m across, each culled by the view and drawn as finely as its distance needs, all in one draw. Each bolt switches by itself, so nothing pops; shadows always use the coarse version.
+
+- **Don't cut kit shapes up yourself.** Loose triangles have no coarse version, and each lot costs a draw. `byRegion`, `inCells` and the Coil Vault's `bySector` let them through whole.
+- **Changing a shape after making it:** transforms, `join`, `Part` and paint take the coarse version along. For anything else (colours or uv vertex by vertex) wrap it in `eachTier(g, (t) => …)`. A shape bent, or mapped anew, behind its back keeps full detail: right, but dear.
+- **Your own `Faces`** are drawn whole at any distance. If it's a big count, return `tiered(fine, depth, () => coarse)`, `depth` being the largest thing the coarse one leaves out.
+- **Something small and bright** can stay longer: `keepLonger(g, 4)`, as lenses do.
+- It fills in `BatchedMesh`'s own ranges, which three doesn't promise to keep. `tests/tiers.test.ts` fails if an upgrade moves them.
+
+**The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only the cells that show through it. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
+
+**What a view costs**, by room and material: `npm run -s playtest -- hydroponics -e 'globalThis.ONLY=["ph1"]' --run scripts/playtests/cost.js`.
 
 ### What a room may spend
 
@@ -230,7 +242,7 @@ Measured at high quality with `scripts/playtests/memory.js`. All rooms' textures
 
 | | Each room | Why |
 |---|---|---|
-| Triangles standing in the room | 300,000; 450,000 for the Pump Hall and Coil Vault | About 60 bytes each once welded, and 0.15 s of loading per 100,000 on a warm, idle Mac |
-| Triangles and draws in any view | The whole view under 1.5 M and 300, robots and the rooms seen through doors included; the room alone under 150 draws | |
+| Triangles standing in the room | 300,000; 450,000 for the Pump Hall and Coil Vault | Distance saves drawing, not this: about 75 bytes each with the coarse version, and 0.15 s of loading per 100,000 on a warm, idle Mac |
+| Triangles and draws in any view | The whole view under 1.5 M and 300, robots and the rooms seen through doors included; the room alone under 150 draws | A finished ring room now draws 250,000–570,000 in its reference views |
 | Textures of its own | 16 MB: one 1024 `ModelSkin`. A 2048 skin is 64 MB: only for a room's one hero machine, and say so in `rooms.md` | The level held 661 MB before the ring kit, which adds about 200 MB once. The ceiling is 1 GB |
 | Lamps in view | 10 points, 4 spots, shared with the rooms beside it | Everything else is `wash` |

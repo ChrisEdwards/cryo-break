@@ -33,7 +33,7 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)`.
 5. **Give water a source.** `glaze` starts under a ledge, joint or pipe and `puddle` lies below the drip. `rime` on edges and rails is what reads as frozen from ten metres.
 6. **Fake the bounce.** `wash` beside a fixture costs nothing. Spend real lamps on what must cast a shadow.
-7. **Cull and cast by hand.** A lamp draws every caster six times. Wrap the room in `inCells` (`kit/cells.ts`): file geometry by quarter, name the few paints that cast, and give the lamps one plain sheet behind the walls. It cut two rooms' shadow triangles by two thirds with no visible change.
+7. **Name what casts, and claim what you draw.** A lamp draws every caster six times: name the few paints that cast with `inCells` (`kit/cells.ts`), and give the lamps one plain sheet behind the walls. It cut two rooms' shadow triangles by two thirds with no visible change. Wrap the room in `b.claim(ZONE, …)`, or a panel filed under the neighbour's zone vanishes. Kit shapes thin out with distance and cull themselves: don't cut them up, and recolour them only inside `eachTier` ([how](../../../docs/building-blocks.md#detail-that-goes-with-distance)).
 8. **Missing part?** Add it to the kit with a look in the lab if a second room would use it. Keep existing calls working: other rooms use them.
 
 What went wrong while making it, so you needn't repeat it:
@@ -55,16 +55,17 @@ What went wrong while making it, so you needn't repeat it:
 - **Foil lit evenly is white cloth.** Silver is mostly what it mirrors: high metalness, dark creases (`quilt`'s `crease`), low ambient, and a few lamps that rake along it. Lower the fill before adding lamps.
 - **A target has to win its view.** Make the thing you must shoot the only warm, bright thing near it, with a pool of light round it, then check it from the far door and not from below.
 - **Look for the neighbour before cutting your own room.** List the visible triangles by zone. A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
-- **Kit shapes simplify and cull themselves.** Don't split them into regions or hide bolts yourself. Change their colours or uv only inside `eachTier(g, …)` (`src/render/tiers.ts`), or the far version keeps the old ones. Wrap what a room draws in `b.claim(ZONE, …)`: a panel filed under the neighbour vanishes when seen through the door.
 - **Marks on a screen or label go on after you have read it.** Frost grew over the last digit of the count. Read every figure at the distance the player reads it.
 - **Black seams, slots and thin cables crawl across a tall wall.** Back panels with mid-grey, draw no pipe under 5 cm across where it is seen from 20 m, and stop frame slots at head height (`plainAbove`).
+- **Hidden faces do harm.** A flange's inner face shared the pipe's surface, and the pass that parts coincident planes pushed facets of the pipe in, leaving a slit. Leave out what can't be seen.
+- **Look for a missing panel by numbers.** Render the view before and after, blur the difference and take its maximum: a lost or recoloured panel stands far above the noise of moved edges, which hides it from an average.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
 ## Rules
 
 - **Collision is the blockout's.** Dressing never narrows a route, adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.
 - **Adjacent surfaces never share a texture tile.** Use the variants, production lots and per-panel tint.
-- **Budgets:** the table in [What a room may spend](../../../docs/building-blocks.md#what-a-room-may-spend). Textures made in code go through [Painters](../../../docs/building-blocks.md#painters), or they slow the load.
+- **Budgets:** the table in [What a room may spend](../../../docs/building-blocks.md#what-a-room-may-spend). Textures made in code go through [Painters](../../../docs/building-blocks.md#painters), or they slow the load. See where a view's triangles go with `scripts/playtests/cost.js` before cutting anything.
 - **No checkerboard left** in any view, including looking back, up, down and through doors.
 
 ## Compare until it's done
