@@ -11,7 +11,9 @@ import type { LevelBuilder } from '../../../game/level';
 
 export const CEILING_DEPTH = 0.32;
 export type Coffer = 'panel' | 'vent' | 'perf' | 'quilt' | 'open' | 'light' | 'ribbed';
-export interface CeilingStyle { beam: Paint; panel: Paint; metal: Paint; frost: number; coffers: Coffer[]; pitch: number; bay: number }
+export interface CeilingStyle { beam: Paint; panel: Paint; metal: Paint; frost: number; coffers: Coffer[]; pitch: number; bay: number;
+  /** Ten metres up and more: leave off the bolts and the holes in the beams. */
+  far?: boolean }
 export const RING_CEILING: CeilingStyle = {
   beam: 'aluminiumDark', panel: 'sageDark', metal: 'aluminium', frost: 0.15, pitch: 2.4, bay: 1.2,
   coffers: ['panel', 'panel', 'open', 'vent', 'panel', 'perf', 'quilt', 'open'],
@@ -62,8 +64,8 @@ export function ceiling(b: LevelBuilder, o: CeilingOptions) {
       const p = new Part(), L = z - a, D = 0.26, web = 0.07;
       p.add(style.beam, barX([[-0.13, 0], [-0.13, -0.02], [-web, -0.035], [-web, -D + 0.03], [-0.115, -D + 0.018], [-0.115, -D], [0.115, -D], [0.115, -D + 0.018], [web, -D + 0.03], [web, -0.035], [0.13, -0.02], [0.13, 0]], L, { bevel: 0.005 }), { slide: [pick(0, 9, seed, i), 0], frost: style.frost });
       p.add(style.metal, box(L, 0.012, 0.1, 0.004, { open: ['+y', '+x', '-x'] }).translate(L / 2, -D - 0.006, 0), { slide: true, frost: style.frost });
-      for (let x = 0.3; x < L - 0.1; x += 0.6) p.add('stainless', hexBolt(0.012).rotateX(Math.PI / 2).translate(x, -D - 0.012, x % 1.2 < 0.6 ? 0.03 : -0.03), { frost: style.frost });
-      for (let x = 0.45; x < L - 0.4; x += 0.9) for (const s of [-1, 1]) p.add('black', plate(octagon(0.16, 0.055), 0.004, { c: 0.002 }).rotateY(s > 0 ? 0 : Math.PI).translate(x, -D / 2, s * (web + 0.0065)), {});
+      if (!style.far) for (let x = 0.3; x < L - 0.1; x += 0.6) p.add('stainless', hexBolt(0.012).rotateX(Math.PI / 2).translate(x, -D - 0.012, x % 1.2 < 0.6 ? 0.03 : -0.03), { frost: style.frost });
+      if (!style.far) for (let x = 0.45; x < L - 0.4; x += 0.9) for (const s of [-1, 1]) p.add('black', plate(octagon(0.16, 0.055), 0.004, { c: 0.002 }).rotateY(s > 0 ? 0 : Math.PI).translate(x, -D / 2, s * (web + 0.0065)), {});
       place(p, a, v);
     }
     if (i === n) continue;

@@ -9,7 +9,7 @@ import { COLD, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { fringe } from './kit/ice';
 import { hash, Part, pick, type Paint } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
-import { barX, box, plate, rod, tube, type V2 } from './kit/shape';
+import { barX, box, Faces, plate, rod, tube, type V2 } from './kit/shape';
 import { bentPanel, drumWall, onSurface, quilt, strip, upright, vaultWall, type Surface } from './kit/surface';
 import { doorSurround, SAGE_WALL, walls, type WallStyle } from './kit/walls';
 import { runs, WALL_FACE, type Opening } from './kit/run';
@@ -25,8 +25,8 @@ const COVE = 5.6, SPRING = ROOF - COVE - 0.1, ROUND = 1.2;
 /** The first storey is walked beside; the second carries the mains. */
 const STOREY = PUMP_FLOOR + 5;
 const HALL_WALL: WallStyle = {
-  ...SAGE_WALL, pitch: 3.1, row: 1.55, frost: 0.24, band: [1.2, 1.75],
-  kinds: ['pressed', 'plain', 'plain', 'split', 'pressed', 'hatch', 'plain'], lowerKinds: ['ribbed', 'plain', 'hatch', 'ribbed', 'vent'],
+  ...SAGE_WALL, pitch: 4.1, row: 1.62, frost: 0.24, band: null,
+  kinds: ['pressed', 'plain', 'plain', 'split', 'plain', 'hatch', 'plain'], lowerKinds: ['ribbed', 'plain', 'hatch', 'ribbed'],
 };
 
 /** A wall that rises straight from `from` to the springing and then curls in overhead. t runs up it in metres. */
@@ -48,7 +48,7 @@ function corbel(): Part {
   for (const x of [-0.17, 0, 0.17]) p.add('castGrey', plate([[0, -0.62], [0.12, -0.62], [0.5, -0.02], [0.5, 0.1], [0, 0.1]], 0.05, { back: true }).rotateY(-Math.PI / 2).translate(x + 0.025, 0, 0.05), { frost: 0.3 });
   p.add('castGrey', box(0.6, 0.09, 0.56, 0.014).translate(0, 0.13, 0.28), { slide: true, frost: 0.45 });
   for (const x of [-0.21, 0.21]) for (const y of [-0.6, -0.3, 0]) p.add('stainless', hexBolt(0.026).translate(x, y, 0.09), { frost: 0.3 });
-  fringe(p, [-0.28, 0.08, 0.54], [0.28, 0.08, 0.54], { max: 0.34, cover: 0.8, density: 14, seed: 4 });
+  fringe(p, [-0.28, 0.08, 0.54], [0.28, 0.08, 0.54], { max: 0.34, cover: 0.7, density: 9, seed: 4 });
   return p;
 }
 
@@ -63,30 +63,38 @@ function upperWall(b: LevelBuilder, edge: number, from: number, to?: number) {
   const back = Math.max(1, Math.ceil(f.height / 2.35)), rows = Array.from({ length: back + 1 }, (_, j) => f.height * j / back);
   for (let i = 0; i < bays; i++) for (let j = 0; j < back; j++) {
     const s0 = S(i * step), s1 = S((i + 1) * step), t0 = rows[j]!, t1 = rows[j + 1]!, curved = to === undefined && t1 > SPRING - from + 0.3;
-    p.add('black', bentPanel(f, s0, s1, t0, t1, { lift: 0.0, gap: 0 }), { shade: 0.6, shadow: false });
+    const step2: [number, number] = curved ? [2, 0.5] : [99, 99];
+    p.add('black', upright(f, (s0 + s1) / 2, t0, t1, (s1 - s0) / 2, 0.004, step2[1]), { shade: 0.6, shadow: false });
     const lot = hash(seed, i, j), paint: Paint = curved ? (lot < 0.5 ? 'sageDark' : lot < 0.85 ? 'sageGrey' : 'cladSage') : lot < 0.28 ? 'sageLight' : lot < 0.62 ? 'sage' : lot < 0.8 ? 'cladSage' : 'sageGrey';
     const cuts = hash(seed, i, j, 3) < 0.42 ? [s0, s0 + step * (lot < 0.5 ? 0.36 : 0.64), s1] : [s0, s1];
     for (let k = 1; k < cuts.length; k++) {
-      p.add(paint, bentPanel(f, cuts[k - 1]!, cuts[k]!, t0, t1, { lift: 0.07 + pick(-0.004, 0.004, seed, i, j, k), gap: 0.014 }), { shade: pick(0.86, 1.1, seed, i, j, k), slide: [pick(0, 7, seed, i, j), pick(0, 7, seed, k, j)], frost: pick(0.02, 0.24, seed, i, j, k + 5) });
+      p.add(paint, bentPanel(f, cuts[k - 1]!, cuts[k]!, t0, t1, { lift: 0.07 + pick(-0.004, 0.004, seed, i, j, k), gap: 0.014, step: step2 }), { shade: pick(0.86, 1.1, seed, i, j, k), slide: [pick(0, 7, seed, i, j), pick(0, 7, seed, k, j)], frost: pick(0.02, 0.24, seed, i, j, k + 5) });
       // Pressed stiffeners across the bigger sheets.
-      if (cuts[k]! - cuts[k - 1]! > 1.6 && hash(seed, i, j, 8) < 0.6) for (const e of [0.33, 0.67]) p.add(paint, strip(f, cuts[k - 1]! + 0.3, cuts[k]! - 0.3, t0 + (t1 - t0) * e, 0.05, 0.095), { slide: true, shadow: false });
+      if (!curved && cuts[k]! - cuts[k - 1]! > 1.6 && hash(seed, i, j, 8) < 0.6) for (const e of [0.33, 0.67]) p.add(paint, strip(f, cuts[k - 1]! + 0.3, cuts[k]! - 0.3, t0 + (t1 - t0) * e, 0.05, 0.095, 99), { slide: true, shadow: false });
     }
     if (!curved && lot > 0.55 && j < 3) p.mergeAt(new Part().decal({ kind: 'drip', w: pick(0.8, 2, seed, i, j), h: pick(1, 2, seed, j, i), seed: i + j, strength: 0.3 }, 0, 0, 0), onSurface(f, s0 + step * pick(0.3, 0.7, seed, i, j, 9), t1 - 1, 0.078));
   }
-  for (const t of rows.slice(1, -1)) p.add('aluminiumDark', strip(f, S(0), S(L), t, 0.05, 0.12), { slide: true, frost: 0.2, shadow: false });
+  for (const t of rows.slice(1, -1)) p.add('aluminiumDark', strip(f, S(0), S(L), t, 0.05, 0.12, 4), { slide: true, frost: 0.2, shadow: false });
   // Big ring frames, with holes cut in their webs, on corbels over head height.
   for (let i = 0; i <= bays; i++) {
     const end = i === 0, s = S(Math.min(L - 0.02, Math.max(0.02, i * step)));
     if (i === bays) continue; // the next wall's first frame stands in this corner
     const coat = { slide: true as const, frost: 0.16, shade: pick(0.92, 1.06, seed, i, 3) }, t0 = 0.0, t1 = f.height;
-    p.add('galvDark', upright(f, s, t0, t1, 0.21, 0.13), coat);
-    p.add('aluminiumDark', upright(f, s, t0, t1, end ? 0.17 : 0.135, RIB), coat);
-    p.add('aluminium', upright(f, s, t0, t1, end ? 0.21 : 0.175, RIB + 0.03), coat);
-    for (let t = 0.5; t < t1 - 0.5; t += 0.95) for (const side of [-1, 1]) {
-      const m = onSurface(f, s, t, 0).multiply(new THREE.Matrix4().makeRotationY(side * Math.PI / 2).setPosition(side * ((end ? 0.17 : 0.135) + 0.002), 0, RIB * 0.6));
-      p.add('black', plate([[-0.09, -0.2], [0.09, -0.2], [0.13, -0.12], [0.13, 0.12], [0.09, 0.2], [-0.09, 0.2], [-0.13, 0.12], [-0.13, -0.12]], 0.003, { c: 0.001 }).applyMatrix4(m), { shadow: false });
+    const bend0 = to === undefined ? Math.max(0, SPRING - from) : t1;
+    for (const [lo, hi, step3] of [[t0, bend0, 99], [bend0, t1, 0.6]] as const) if (hi - lo > 0.05) {
+      p.add('galvDark', upright(f, s, lo, hi, 0.21, 0.13, step3), coat);
+      p.add('aluminiumDark', upright(f, s, lo, hi, end ? 0.17 : 0.135, RIB, step3), coat);
+      p.add('aluminium', upright(f, s, lo, hi, end ? 0.21 : 0.175, RIB + 0.03, step3), coat);
     }
-    for (let t = 0.25; t < t1; t += 0.95) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.02).applyMatrix4(onSurface(f, s + k * 0.12, t, RIB + 0.03)), { frost: 0.2, shadow: false });
+    // Lightening holes, as dark lozenges on the webs.
+    const holes = new Faces();
+    for (let t = 0.5; t < t1 - 0.5; t += 0.95) for (const side of [-1, 1]) {
+      const m = onSurface(f, s, t, 0).multiply(new THREE.Matrix4().makeRotationY(side * Math.PI / 2).setPosition(side * ((end ? 0.17 : 0.135) + 0.006), 0, RIB * 0.6));
+      const q = ([[-0.09, -0.2], [0.09, -0.2], [0.13, -0.12], [0.13, 0.12], [0.09, 0.2], [-0.09, 0.2], [-0.13, 0.12], [-0.13, -0.12]] as V2[]).map(([x, y]) => new THREE.Vector3(x, y, 0).applyMatrix4(m).toArray()), nn = new THREE.Vector3(0, 0, 1).transformDirection(m).toArray();
+      for (let k = 1; k < 7; k++) holes.tri({ p: q[0]!, n: nn, uv: [0, 0] }, { p: q[k]!, n: nn, uv: [1, 0] }, { p: q[k + 1]!, n: nn, uv: [1, 1] });
+    }
+    p.add('black', holes.build(), { shadow: false });
+    for (let t = 0.3; t < Math.min(6, t1); t += 0.95) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.022).applyMatrix4(onSurface(f, s + k * 0.12, t, RIB + 0.03)), { frost: 0.2, shadow: false });
     if (from < STOREY + 1) p.mergeAt(corbel(), onSurface(f, s, 0.02, 0));
   }
   p.place(b, [0, 0, 0]);
@@ -130,7 +138,7 @@ function belly(b: LevelBuilder) {
     normal: (s, t) => { const n = base.normal(s, 1), a = shape(t)[2]; return [n[0] * Math.cos(a), -Math.sin(a), n[2] * Math.cos(a)]; },
     at: (s, t, lift = 0) => { const [y, into, a] = shape(t), n = base.normal(s, 1), q = base.at(s, 0, 0), d = into + lift * Math.cos(a) - 0.5; return [q[0] + n[0] * d, y - Math.sin(a) * lift, q[2] + n[2] * d]; },
   };
-  quilt(p, f, { cell: 1.45, puff: 0.2, strap: 2, rib: 3, seed: 21, frost: 0.14, frame: 'sageDark', metal: 'aluminium' });
+  quilt(p, f, { cell: 1.7, puff: 0.24, grid: 6, strap: 2, rib: 3, seed: 21, frost: 0.14, frame: 'sageDark', metal: 'aluminium' });
   // Copper trace heating along the turn, and the sage border the silver tucks into.
   for (const [t, r, paint] of [[H - R - 0.28, 0.035, 'copper'], [H - R - 0.4, 0.022, 'copper'], [H - R - 0.54, 0.05, 'pvcGrey']] as const) {
     const pts = Array.from({ length: Math.ceil(f.length / 0.5) + 1 }, (_, i) => f.at(Math.min(f.length, i * 0.5), t, 0.34));
@@ -139,7 +147,7 @@ function belly(b: LevelBuilder) {
   p.add('sageDark', strip(f, 0, f.length, last - 0.14, 0.15, 0.3), { slide: true, frost: 0.2 });
   p.place(b, [0, 0, 0]);
   // Its underside: a plated floor, on joists, with service hatches.
-  ceiling(b, { outline: SOFFIT.map(([x, z]): [number, number] => [x > 152.5 ? x - 0.9 : x, z]), y: SOFFIT_UNDER + 0.02, beams: 'x', seed: 5, style: { panel: 'sage', beam: 'aluminiumDark', pitch: 3.2, bay: 2.4, frost: 0.22, coffers: ['panel', 'panel', 'panel', 'ribbed', 'panel', 'vent'] } });
+  ceiling(b, { outline: SOFFIT.map(([x, z]): [number, number] => [x > 152.5 ? x - 0.9 : x, z]), y: SOFFIT_UNDER + 0.02, beams: 'x', seed: 5, style: { panel: 'sage', beam: 'aluminiumDark', pitch: 3.2, bay: 2.4, frost: 0.22, coffers: ['panel', 'panel', 'panel', 'quilt', 'panel', 'perf'], far: true } });
 }
 
 export function pumpHallShell(b: LevelBuilder, door: Opening) {
@@ -153,7 +161,7 @@ export function pumpHallShell(b: LevelBuilder, door: Opening) {
       if (len! < 0.4) continue;
       p.add('aluminiumDark', barX([[0, 0], [0.3, 0], [0.3, 0.05], [0.24, 0.07], [0.24, 0.27], [0.3, 0.29], [0.3, 0.34], [0, 0.34]], len!, { bevel: 0.008 }).translate(a!, STOREY - 0.02, 0), { slide: true, frost: 0.3 });
       for (let x = 0.5; x < len!; x += 1.4) p.add('stainless', hexBolt(0.022).translate(a! + x, STOREY + 0.15, 0.24), { frost: 0.2 });
-      if (hash(run.edge, 5) < 0.75) fringe(p, [a!, STOREY - 0.02, 0.29], [a! + len!, STOREY - 0.02, 0.29], { max: 0.3, cover: 0.35, density: 5, seed: run.edge });
+      if (hash(run.edge, 5) < 0.75) fringe(p, [a!, STOREY - 0.02, 0.29], [a! + len!, STOREY - 0.02, 0.29], { max: 0.3, cover: 0.3, density: 4, seed: run.edge });
     }
     p.place(b, run.matrix);
   }
@@ -180,7 +188,7 @@ export function pumpHallShell(b: LevelBuilder, door: Opening) {
   const aisle = (x: number) => Math.abs(x - 168) < 1.6 || Math.abs(x - 181) < 1.6;
   ceiling(b, {
     outline: roof, y: ROOF, beams: 'x', seed: 9,
-    style: { panel: 'sageDark', beam: 'aluminiumDark', pitch: 3.6, bay: 3, frost: 0.2, coffers: ['panel', 'panel', 'panel', 'vent', 'panel', 'ribbed', 'open'] },
+    style: { panel: 'sageDark', beam: 'aluminiumDark', pitch: 3.6, bay: 3, frost: 0.2, coffers: ['panel', 'panel', 'panel', 'quilt', 'panel', 'panel', 'perf'], far: true },
     coffer: (x, z) => aisle(x) && Math.floor(z / 3.6) % 2 === 0 ? 'light' : undefined,
     light: (x, z) => hash(Math.round(x), Math.round(z), 3) < 0.22 ? { color: COLD, strength: 0.12 } : { color: hash(Math.round(z), 8) < 0.3 ? COLD : JADE, strength: 2.6 },
   });

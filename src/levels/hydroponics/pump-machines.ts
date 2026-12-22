@@ -84,7 +84,7 @@ export function bigPump(o: PumpOptions): Part {
       const q = new Part(), k = 0.36;
       q.add('steelDark', box(k, 0.27, k, 0.012, { open: ['-y'] }).translate(0, 0.135, 0), { slide: true, frost: cold });
       for (let e = 0; e < 4; e++) q.decal({ kind: 'hazard', w: 0.3, h: 0.14 }, Math.sin(e * Math.PI / 2) * k / 2, 0.14, Math.cos(e * Math.PI / 2) * k / 2, e * Math.PI / 2);
-      for (let n = 0; n < 3; n++) q.add('rubber', turn([[0.05, 0], [0.135, 0.005], [0.165, 0.02], [0.172, 0.047], [0.165, 0.075], [0.135, 0.09], [0.05, 0.095]], 22, { soft: true }).translate(0, 0.27 + n * 0.095, 0), { frost: cold * 0.4 });
+      for (let n = 0; n < 3; n++) q.add('rubber', turn([[0.05, 0], [0.135, 0.005], [0.165, 0.02], [0.172, 0.047], [0.165, 0.075], [0.135, 0.09], [0.05, 0.095]], 14, { soft: true }).translate(0, 0.27 + n * 0.095, 0), { frost: cold * 0.4 });
       q.add('castSteel', box(k, 0.045, k, 0.01).translate(0, 0.578, 0), { slide: true, frost: cold });
       q.add('stainless', hexBolt(0.05, 0.05).rotateX(-Math.PI / 2).translate(0, 0.6, 0), { frost: cold });
       q.add('stainless', rod(0.026, 0.13, 12).translate(0, 0.63, 0), { frost: cold });
@@ -99,12 +99,12 @@ export function bigPump(o: PumpOptions): Part {
   const disc = (y: number, thick: number, r: number, paint: Paint, frost: number, seg = 44) => p.add(paint, turn([[r * 0.55, y], [r - 0.012, y], [r, y + 0.012], [r, y + thick - 0.012], [r - 0.012, y + thick], [r * 0.55, y + thick]], seg), { slide: true, frost });
   disc(foot - 0.155, 0.075, R * 1.14, body, cold * 1.3); disc(foot - 0.08, 0.015, R * 1.12, 'rubber', 0, 36); disc(foot - 0.065, 0.075, R * 1.14, body, cold);
   boltRing(p, R * 1.05, foot + 0.01, 20, 0.036, cold);
-  circleIce(p, R * 1.13, foot - 0.155, 0.36, seed, 14);
+  circleIce(p, R * 1.13, foot - 0.155, 0.36, seed, 11);
   const snail: V2[] = [[R * 0.88, foot], [R * 0.84, foot + 0.2], [R * 0.93, foot + 0.38 * S], [R * 1.08, foot + 0.6 * S], [R * 1.17, foot + 0.86 * S], [R * 1.19, belly], [R * 1.13, foot + 1.4 * S], [R, foot + 1.66 * S], [R * 0.86, foot + 1.9 * S], [R * 0.79, foot + 2.16 * S], [R * 0.77, neck]];
   const nozzleAt = o.riser - Math.PI / 2; // as `turn` measures round
   const grow = (a: number, i: number) => { const t = (((a - nozzleAt) % TAU) + TAU) % TAU / TAU, full = Math.sin(Math.PI * Math.min(1, Math.max(0, (i - 1) / 8))); return 1 + 0.13 * full * (t < 0.92 ? t : (1 - t) * 11.5); };
-  p.add(body, turn(snail, 52, { soft: true, flute: grow }), { slide: true, frost: 0.2 });
-  p.add(body, turn([[R * 1.1, belly - 0.035], [R * 1.29, belly - 0.035], [R * 1.3, belly - 0.025], [R * 1.3, belly + 0.025], [R * 1.29, belly + 0.035], [R * 1.1, belly + 0.035]], 52, { flute: (a) => grow(a, 5) }), { slide: true, frost: 0.24 });
+  p.add(body, turn(snail, 44, { soft: true, flute: grow }), { slide: true, frost: 0.2 });
+  p.add(body, turn([[R * 1.1, belly - 0.035], [R * 1.29, belly - 0.035], [R * 1.3, belly - 0.025], [R * 1.3, belly + 0.025], [R * 1.29, belly + 0.035], [R * 1.1, belly + 0.035]], 44, { flute: (a) => grow(a, 5) }), { slide: true, frost: 0.24 });
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = R * 1.255 * grow(a, 5); p.add('stainless', hexBolt(0.021).rotateX(-Math.PI / 2).translate(Math.cos(a) * r, belly + 0.035, -Math.sin(a) * r), { frost: 0.3 }); }
   for (let i = 0; i < 10; i++) {
     const a = (i + 0.5) / 10 * TAU;
@@ -117,7 +117,7 @@ export function bigPump(o: PumpOptions): Part {
   const lathe = (s: V2[], seg = 34) => turn(s, seg).rotateX(Math.PI / 2);
   q.add(body, turn([[bore * 1.5, R * 0.75], [bore * 1.18, R * 1.12], [bore * 1.04, R * 1.28], [bore * 1.02, front - 0.08]], 34, { soft: true }).rotateX(Math.PI / 2), { slide: true, frost: 0.3 });
   q.add(body, lathe([[bore, front - 0.09], [bore * 1.44, front - 0.09], [bore * 1.46, front - 0.078], [bore * 1.46, front - 0.014], [bore * 1.44, front - 0.004], [bore, front - 0.004]]), { slide: true, frost: cold });
-  q.add('castSteel', lathe([[bore, front + 0.004], [bore * 1.44, front + 0.004], [bore * 1.46, front + 0.014], [bore * 1.46, front + 0.066], [bore * 1.44, front + 0.078], [bore * 0.98, front + 0.078], [bore * 0.94, front + 0.05], [bore * 0.5, front + 0.062], [0, front + 0.066]]), { slide: true, frost: cold * 1.3 });
+  q.add('castSteel', lathe([[bore, front + 0.004], [bore * 1.44, front + 0.004], [bore * 1.46, front + 0.014], [bore * 1.46, front + 0.066], [bore * 1.44, front + 0.078], [bore * 0.98, front + 0.078], [bore * 0.94, front + 0.05], [bore * 0.5, front + 0.062], [0, front + 0.066]]), { slide: true, frost: 0.34 });
   for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU; q.add('stainless', hexBolt(0.034).translate(Math.cos(a) * bore * 1.25, Math.sin(a) * bore * 1.25, front + 0.078), { frost: cold }); }
   for (const a of [0.4, 0.4 + Math.PI / 2]) q.add('castSteel', box(bore * 1.8, 0.055, 0.05, 0.012, { open: ['-z'] }).rotateZ(a).translate(0, 0, front + 0.085), { frost: cold });
   handle(q, 0, 0, front + 0.1, 0.24, cold);
@@ -154,9 +154,9 @@ export function bigPump(o: PumpOptions): Part {
   const py = neck + tall * 0.62, pr = Math.min(o.w, o.l) / 2 - 0.06, ri = rc + 0.16, notch = 0.2;
   const hoop = (r: number, y: number, w: number, t: number, paint: Paint, seg = 40, shadow?: false) => p.add(paint, turn([[r - w / 2, y - t], [r + w / 2, y - t], [r + w / 2, y], [r - w / 2, y]], seg), { slide: true, frost: 0.3, shadow });
   hoop(ri, py + 0.006, 0.05, 0.1, 'steel'); hoop(pr, py + 0.13, 0.012, 0.25, 'steel');
-  for (let k = 1; k < 7; k++) hoop(ri + (pr - ri) * k / 7, py - 0.004, 0.01, 0.032, 'galv', 32, false);
-  for (let i = 0; i < 66; i++) {
-    const a = i / 66 * TAU, e = polar(a, pr * 0.93, 0), v = polar(o.riser, out, 0);
+  for (let k = 1; k < 5; k++) hoop(ri + (pr - ri) * k / 5, py - 0.004, 0.012, 0.032, 'galv', 28, false);
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * TAU, e = polar(a, pr * 0.93, 0), v = polar(o.riser, out, 0);
     const reach = Math.hypot(e[0] - v[0], e[2] - v[2]) < RISER_R + 0.2 ? Math.max(ri + 0.05, out - RISER_R - 0.16) : pr;
     p.add('galv', box(0.009, 0.045, reach - ri - 0.02, 0.001).translate(0, -0.024, (ri + reach) / 2).rotateY(a).translate(0, py, 0), { frost: 0.3, shadow: i % 3 ? false : undefined });
   }
@@ -165,7 +165,7 @@ export function bigPump(o: PumpOptions): Part {
     p.add('steel', fin([[rc, py - 0.74], [rc + 0.07, py - 0.76], [pr - 0.03, py - 0.2], [pr - 0.03, py - 0.1], [rc, py - 0.1]], 0.03, a), { slide: true, frost: 0.3 });
   }
   const at = (t: number, y: number) => polar(o.ladder + notch + (TAU - 2 * notch) * t, pr - 0.04, py + y);
-  for (const [y, r] of [[1.05, 0.026], [0.55, 0.018]] as const) p.add('galv', tube(Array.from({ length: 49 }, (_, i) => at(i / 48, y)), r, 9, { caps: true }), { frost: 0.35 });
+  for (const [y, r] of [[1.05, 0.026], [0.55, 0.018]] as const) p.add('galv', tube(Array.from({ length: 37 }, (_, i) => at(i / 36, y)), r, 7, { caps: true }), { frost: 0.35 });
   for (let i = 0; i <= 12; i++) {
     p.add('galv', rod(0.022, 1.05, 10).translate(...at(i / 12, 0)), { frost: 0.3 });
     if (hash(seed, i, 4) < 0.62) { const run = 0.036 + 0.04 * hash(seed, i), t = Math.min(1 - run / 2, Math.max(run / 2, i / 12)); p.add('yellow', tube([0, 1, 2, 3].map((k) => at(t + (k / 3 - 0.5) * run, 1.05)), 0.0275, 9, { caps: true }), { frost: 0.2, slide: true }); }
@@ -190,17 +190,17 @@ export function bigPump(o: PumpOptions): Part {
   p.add(pale, turn([[rm * 0.9, motor + 0.07], [rm * 0.94, motor + 0.18], [rm * 0.94, motor + 0.6], [rm * 0.99, motor + 0.68], [rm * 0.99, motor + 0.76], [rm * 0.87, motor + 0.8], [rm * 0.87, f1 - 0.03], [rm * 0.99, f1], [rm * 0.99, top - 0.5]], 44), { slide: true, frost: 0.16 });
   for (let i = 0; i < 44; i++) p.add(pale, fin([[rm * 0.85, f0], [rm * 0.99, f0], [rm * 1.04, f0 + 0.06], [rm * 1.04, f1 - 0.06], [rm * 0.99, f1], [rm * 0.85, f1]], 0.026, i / 44 * TAU), { frost: 0.2, shade: 0.94 + 0.1 * (i % 3) / 2 });
   p.add('black', turn([[rm * 0.9, top - 0.51], [rm * 0.9, top - 0.1]], 36), {});
-  for (let k = 0; k < 7; k++) p.add('steelDark', turn([[rm * 0.95, 0], [rm * 0.97, 0], [rm * 0.97, 0.018], [rm * 0.95, 0.018]], 36).translate(0, top - 0.47 + k * 0.053, 0), { frost: 0.3 });
+  for (let k = 0; k < 6; k++) p.add('steelDark', turn([[rm * 0.95, 0], [rm * 0.97, 0], [rm * 0.97, 0.022], [rm * 0.95, 0.022]], 28).translate(0, top - 0.47 + k * 0.062, 0), { frost: 0.3 });
   for (let i = 0; i < 12; i++) p.add(pale, box(0.075, 0.42, 0.1, 0.012).translate(0, top - 0.31, rm * 0.96).rotateY((i + 0.5) / 12 * TAU), { frost: 0.35 });
   p.add(pale, turn([[rm * 0.9, top - 0.13], [rm * 1.05, top - 0.12], [rm * 1.07, top - 0.1], [rm * 1.07, top + 0.02], [rm * 1.04, top + 0.05], [rm * 0.99, top + 0.055]], 44), { slide: true, frost: 0.65 });
   const dome = h - 0.08 - top;
   p.add(pale, turn([[rm, top + 0.05], [rm * 0.98, top + dome * 0.3], [rm * 0.87, top + dome * 0.62], [rm * 0.66, top + dome * 0.84], [rm * 0.36, top + dome * 0.96], [0, top + dome]], 44, { soft: true }), { slide: true, frost: 1 });
-  circleIce(p, rm * 1.07, top - 0.11, 0.26, seed + 40, 16);
+  circleIce(p, rm * 1.07, top - 0.11, 0.26, seed + 40, 11);
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + 0.4 + o.ladder, e = polar(a, rm * 1.03, 0);
     p.add('castSteel', box(0.13, 0.26, 0.1, 0.014).translate(0, top - 0.02, rm * 1.07).rotateY(a), { frost: 0.6 });
     p.add('stainless', rod(0.03, 0.2, 10).translate(e[0], top + 0.05, e[2]), { frost: 0.6 });
-    p.add('stainless', tube(Array.from({ length: 19 }, (_, k): V3 => { const t = k / 18 * TAU; return [Math.sin(t) * 0.1, Math.cos(t) * 0.1, 0]; }), 0.026, 8).rotateY(a + Math.PI / 2).translate(e[0], top + 0.33, e[2]), { frost: 0.7 });
+    p.add('stainless', tube(Array.from({ length: 13 }, (_, k): V3 => { const t = k / 12 * TAU; return [Math.sin(t) * 0.1, Math.cos(t) * 0.1, 0]; }), 0.026, 6).rotateY(a + Math.PI / 2).translate(e[0], top + 0.33, e[2]), { frost: 0.7 });
   }
 
   // Electrics: three terminal boxes and their armoured leads, clipped down the machine to the plinth.
@@ -214,8 +214,8 @@ export function bigPump(o: PumpOptions): Part {
       const x = (k - (wires - 1) / 2) * 0.08;
       e.add('stainless', rod(0.037, 0.07, 10).translate(x, y - hh / 2 - 0.06, z + 0.12), {});
       const run: V3[] = [[x, y - hh / 2 - 0.05, z + 0.12], [x, f0 - 0.12, z + 0.1], [x, motor + 0.1, z + 0.08], [x, motor - 0.12, z + 0.07], [x, motor - 0.36, rc + 0.12], [x, neck + 0.4, rc + 0.1], [x, neck + 0.12, R + 0.05], [x, neck - 0.16, R + 0.04], [x, foot + 1.75 * S, R * 1.1], [x, foot + 1.4 * S, R * 1.3], [x, belly, R * 1.42], [x, foot + 0.5 * S, R * 1.36], [x, base, R * 1.36]];
-      const curve = new THREE.CatmullRomCurve3(run.map((c) => new THREE.Vector3(...c)), false, 'centripetal').getPoints(26).map((c): V3 => [c.x, c.y, c.z]);
-      e.add('rubber', tube(curve, 0.027, 7), { slide: true, frost: 0.18 });
+      const curve = new THREE.CatmullRomCurve3(run.map((c) => new THREE.Vector3(...c)), false, 'centripetal').getPoints(20).map((c): V3 => [c.x, c.y, c.z]);
+      e.add('rubber', tube(curve, 0.027, 6), { slide: true, frost: 0.18 });
     }
     for (const [cy, cz] of [[motor - 0.46, rc + 0.11], [neck + 0.5, rc + 0.1]] as const) e.add('stainless', box(wires * 0.08 + 0.05, 0.04, 0.09, 0.008).translate(0, cy, cz), {});
     p.merge(e, 0, 0, 0, a);

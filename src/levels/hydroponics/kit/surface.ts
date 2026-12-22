@@ -79,12 +79,13 @@ export function patch(f: Surface, s0: number, s1: number, t0: number, t1: number
   return out.build();
 }
 
-/** A sheet panel bent to the surface, its folded edges falling back to it; the face stands `lift` off. */
-export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: number, o: { lift?: number; gap?: number } = {}): G {
-  const gap = o.gap ?? 0.008, lift = o.lift ?? 0.05, w = s1 - s0 - 2 * gap, h = t1 - t0 - 2 * gap, out = new Faces();
+/** A sheet panel bent to the surface, its folded edges falling back to it; the face stands `lift` off. `step` is how often
+ * it is cut along and up to follow the curve: make it large where the surface is flat. */
+export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: number, o: { lift?: number; gap?: number; step?: V2 } = {}): G {
+  const gap = o.gap ?? 0.008, lift = o.lift ?? 0.05, [ds, dt] = o.step ?? [0.5, 0.24], w = s1 - s0 - 2 * gap, h = t1 - t0 - 2 * gap, out = new Faces();
   // Lines close together at the rim make the fold; the rest follow the curve.
   const cuts = (l: number, step: number) => { const n = Math.max(1, Math.ceil(l / step)); return [0, 0.004, 0.014, 0.05, ...Array.from({ length: n - 1 }, (_, i) => (i + 1) / n * l).filter((x) => x > 0.09 && x < l - 0.09), l - 0.05, l - 0.014, l - 0.004, l]; };
-  const X = cuts(w, 0.5), Y = cuts(h, 0.24);
+  const X = cuts(w, ds), Y = cuts(h, dt);
   const V = X.map((x) => Y.map((y): Vert => {
     const s = s0 + gap + x, t = t0 + gap + y, n = f.normal(s, t), edge = Math.min(x, w - x, y, h - y), k = edge < 0.001 ? 0 : edge < 0.005 ? 0.8 : 1;
     const us = unit(minus(f.at(s + 0.01, t), f.at(s - 0.01, t))), ut = unit(minus(f.at(s, t + 0.01), f.at(s, t - 0.01))), ds = x < 0.005 ? -1 : x > w - 0.005 ? 1 : 0, dt = y < 0.005 ? -1 : y > h - 0.005 ? 1 : 0;
@@ -107,9 +108,9 @@ function bar(f: Surface, n: number, at: (k: number) => V2, half: number, lift: n
   return out.build();
 }
 /** A strap along the surface at height t. */
-export const strip = (f: Surface, s0: number, s1: number, t: number, half: number, lift: number): G => bar(f, Math.max(1, Math.ceil((s1 - s0) / 0.5)), (k) => [s0 + (s1 - s0) * k, t], half, lift, false);
+export const strip = (f: Surface, s0: number, s1: number, t: number, half: number, lift: number, step = 0.5): G => bar(f, Math.max(1, Math.ceil((s1 - s0) / step)), (k) => [s0 + (s1 - s0) * k, t], half, lift, false);
 /** A rib up the surface at s. */
-export const upright = (f: Surface, s: number, t0: number, t1: number, half: number, lift: number): G => bar(f, Math.max(2, Math.ceil((t1 - t0) / 0.24)), (k) => [s, t0 + (t1 - t0) * k], half, lift, true);
+export const upright = (f: Surface, s: number, t0: number, t1: number, half: number, lift: number, step = 0.24): G => bar(f, Math.max(1, Math.ceil((t1 - t0) / step)), (k) => [s, t0 + (t1 - t0) * k], half, lift, true);
 /** Turns a Part's +z out of the surface and its +y up it, for hanging things on a curve. */
 export function onSurface(f: Surface, s: number, t: number, lift = 0): THREE.Matrix4 {
   const z = new THREE.Vector3(...f.normal(s, t)), y = new THREE.Vector3(...minus(f.at(s, t + 0.01), f.at(s, t - 0.01)));
@@ -120,6 +121,8 @@ export function onSurface(f: Surface, s: number, t: number, lift = 0): THREE.Mat
 export interface QuiltOptions {
   /** Size of a cell before fitting whole ones, and how far its crown stands out. */
   cell?: number; puff?: number;
+  /** How finely a cell is modelled: 8 up close, 5 far overhead. */
+  grid?: number;
   paint?: Paint; seed?: number; frost?: number;
   /** Rows between the straps that hold it (0 for none), and columns between the ribs. */
   strap?: number; rib?: number;
@@ -131,14 +134,14 @@ export interface QuiltOptions {
  * Straps and ribs land on hems, so nothing crosses a puffed face. Returns the hem lines, for fixing more to them. */
 export function quilt(p: Part, f: Surface, o: QuiltOptions = {}) {
   const cell = o.cell ?? 1.1, nx = Math.max(1, Math.round(f.length / cell)), ny = Math.max(1, Math.round(f.height / cell)), dx = f.length / nx, dy = f.height / ny;
-  const seed = o.seed ?? 1, puff = o.puff ?? 0.15, frost = o.frost ?? 0.08, strap = o.strap ?? 2, rib = o.rib ?? 4, metal = o.metal ?? 'stainless', frame = o.frame ?? 'aluminium';
+  const seed = o.seed ?? 1, puff = o.puff ?? 0.15, frost = o.frost ?? 0.08, grid = o.grid ?? 8, strap = o.strap ?? 2, rib = o.rib ?? 4, metal = o.metal ?? 'stainless', frame = o.frame ?? 'aluminium';
   const gone = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= ny || !!o.skip?.(i * dx, (i + 1) * dx, j * dy, (j + 1) * dy);
   // A soft crown, off centre and sagging a little: filling settles.
   const hill = (x: number, c: number) => Math.max(0, Math.sin(Math.PI * (x < c ? x / c * 0.5 : 0.5 + (x - c) / (1 - c) * 0.5)));
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     if (gone(i, j)) continue;
     const full = puff * pick(0.8, 1.15, seed, i, j), cx = pick(0.4, 0.6, seed, i, j, 2), cy = pick(0.36, 0.47, seed, i, j, 3), lot = Math.floor(hash(seed, i, j, 5) * 4);
-    p.add(o.paint ?? 'quilt', patch(f, i * dx, (i + 1) * dx, j * dy, (j + 1) * dy, 8, 8, (u, v) => 0.02 + full * (hill(u, cx) * hill(v, cy)) ** 0.62,
+    p.add(o.paint ?? 'quilt', patch(f, i * dx, (i + 1) * dx, j * dy, (j + 1) * dy, grid, grid, (u, v) => 0.02 + full * (hill(u, cx) * hill(v, cy)) ** 0.62,
       (u, v) => ({ uv: [i + lot + u, j + lot * 2 + v], shade: 0.55 + 0.48 * (hill(u, 0.5) * hill(v, 0.5)) ** 0.35 })), { shade: pick(0.88, 1.08, seed, i, j, 4), frost: frost * (j ? 1 : 2) });
   }
   const seamS = Array.from({ length: nx + 1 }, (_, i) => i * dx), seamT = Array.from({ length: ny + 1 }, (_, j) => j * dy);
