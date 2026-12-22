@@ -1,6 +1,6 @@
 # Hydroponics: image prompts
 
-Reference pictures for building Level 2: 50 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
+Reference pictures for building Level 2: 52 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
 The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
@@ -747,4 +747,24 @@ Whole strands for the garden's terraces and rails.
 Eight separate hanging lengths of crop vine, side by side: bean, pea, cucumber and trailing tomato, two of each, one full and leafy and one thin and delicate. Each hangs from a cut stem at the top, thick with overlapping leaves, and tapers to a fine tip with curling tendrils and small new leaves. White and yellow blossoms, green pods and a few ripening tomatoes hang along them. All fresh, healthy and bright yellow-green to mid green, with natural variation and a few water drops.
 
 Style: photographic plant reference sheet for a 3D artist. Flat, even light, no cast shadows, plain solid mid-grey background. Each strand is separate, facing the camera, hanging straight, fully visible from top to tip and not touching another. Portrait 2:3, highest resolution. No pots, strings, soil, words or watermark.
+```
+
+### LF5. More living leaves
+
+The Heart's beds, trees and pond. Cut out like LF2.
+
+```text
+Sixteen separate leaves, one of each: rainbow chard leaf with pink stem, rainbow chard leaf with yellow stem, taro leaf, whole banana leaf laid straight, round lotus leaf seen from above, water lily pad, cucumber leaf, sweet potato heart-shaped leaf, pea leaf pair with tendril, flat-leaf parsley sprig, mint sprig, kale leaf, citrus twig with eight leaves, clover patch seen from above, whole fern frond laid straight, pink lotus petal. All fresh, healthy and bright yellow-green to mid green, with natural variation.
+
+Style: photographic plant reference sheet for a 3D artist. Flat, even light, no cast shadows, plain solid mid-grey background. Four rows of four. Each leaf is separate, flat to the camera, stem pointing straight down, fully visible and not touching another. Square 1:1, highest resolution. No pots, soil, words or watermark.
+```
+
+### LF6. Bark, moss and ground cover
+
+Four surfaces in one picture, for the Heart's trees and beds.
+
+```text
+Four square surface photographs in a 2 by 2 grid with no gaps, each filling its quarter edge to edge: smooth grey-brown fig tree bark; fissured citrus tree bark with a little moss; dense bright green cushion moss seen from above; a dense bed of small creeping thyme and clover leaves seen from above.
+
+Style: flat, even light, no cast shadows, evenly detailed with no single feature that stands out. Square 1:1, highest resolution. No words or watermark.
 ```
