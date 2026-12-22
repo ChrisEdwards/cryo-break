@@ -64,7 +64,8 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
   });
   // This car's steel whitens too, in the ring's own hoarfrost.
   const weather = { value: new THREE.Vector3(0, 0.05, 0.12) };
-  dressCar(g, car, weather);
+  const ventGlow = dressCar(g, car, weather);
+  ventGlow(1);
   // Its materials are the station's, so it gets its own.
   const cold = new Map<THREE.Material, THREE.Material>();
   const freezes = new Set(['grate', 'hazard'].map((name) => g.mats[name]));
@@ -253,6 +254,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     for (const lamp of shaft) lamp.gain = THREE.MathUtils.lerp(K.outside, 1, power);
     g.mains = THREE.MathUtils.lerp(K.fill, 1, power);
     g.scene.environmentIntensity = fill * g.mains;
+    ventGlow(0.1 + 0.9 * power);
     if (died || phase === 'released') {
       car.lamp.def.color = EMERGENCY; car.lamp.def.intensity = K.emergency; car.lamp.def.flicker = 'steady';
       car.lamp.mat?.emissive.copy(battery.colour);
@@ -276,7 +278,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     if (phase === 'held') grow.value = Math.min(F.to, grow.value + dt * ((F.to - F.from) / F.over + (watching ? F.closeUp : 0)));
     else grow.value += (F.after - grow.value) * (1 - Math.exp(-dt / F.afterFor));
     rime.value = K.rime * Math.min(1, (grow.value - F.from) / (F.to - F.from));
-    weather.value.set(rime.value * 0.5, 0.05 + rime.value * 0.7, 0.12);
+    weather.value.set(rime.value * 0.12, 0.04 + rime.value * 0.3, 0.12);
     const { x, y, z } = panes[NEAR_PANE]!.breath.value, age = t - glassAt;
     const puffs = K.breaths.map((when) => age - when).filter((a) => a >= 0);
     const last = puffs.length ? Math.min(...puffs) : Infinity;

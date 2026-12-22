@@ -35,7 +35,7 @@ function build(b: LevelBuilder) {
   hullMonitor(b, ...p(17.3, 2.5, 5.98), Math.PI, 0.96, 'DECK 3', { conduit: 0.95 });
   b.data.sounds.push({ kind: 'ice', pos: p(8.6, 1.4, -5.4) }, { kind: 'ice', pos: p(6.0, 2.6, -24.0) });
   const { w, h } = TOWER_OPENING;
-  portal(b, [TOWER_X - 0.12, TOWER_SILL, TOWER_Z], 'z', w, h, { color: AMBER, strength: 2.2, frost: 0.22, ice: 0.26, lamp: ['back'], leaf: { back: 3.45 + h + 0.12, reach: 0.12, paint: 'sageGrey' }, casing: { back: { side: 0.42, deep: 0.56, top: h + 0.66, paint: 'sageGrey' } } });
+  portal(b, [TOWER_X - 0.12, TOWER_SILL, TOWER_Z], 'z', w, h, { color: AMBER, strength: 2.2, frost: 0.22, ice: 0.26, lamp: ['back'], leaf: { back: 3.45 + h + 0.12, reach: 0.12, paint: 'sageGrey' }, casing: { back: { side: 0.75, deep: 0.56, top: h + 0.66, paint: 'sageGrey' } } });
   b.data.doors.push({ id: TOWER_SHUTTER, pos: [TOWER_X, TOWER_SILL + h / 2, TOWER_Z],
     size: [0.22, h, w], axis: 'z', lockedUntil: NURSERY_CLEAR, openOn: NURSERY_CLEAR, lampStays: true });
 }

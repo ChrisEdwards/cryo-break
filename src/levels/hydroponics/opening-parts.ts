@@ -1,6 +1,7 @@
 // Pieces the level's first rooms share (shaft, quarantine, nursery): doorways, hung lights, faced drops and the panelled
 // gables that close a vault. All of it draws only; the rooms keep their own colliders.
 import * as THREE from 'three';
+import { eachTier } from '../../render/tiers';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import { AMBER, bulkhead, JADE, mount, panelLight } from './kit/fixtures';
@@ -181,12 +182,15 @@ export const onRun = (m: THREE.Matrix4, x: number, y: number, z = 0) => m.clone(
 /** Any height field roofed in flat sheets between beams along x and purlins along z. Draws only, just under `roof`. */
 export function sheetRoof(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, number, number, number], roof: (x: number, z: number) => number, o: { px?: number; pz?: number; lots?: Paint[]; beam?: Paint; deep?: number; frost?: number; seed?: number } = {}) {
   const nx = Math.max(1, Math.round((x1 - x0) / (o.px ?? 1.5))), nz = Math.max(1, Math.round((z1 - z0) / (o.pz ?? 2))), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz;
-  const lots = o.lots ?? ['galv', 'aluminium', 'galv', 'aluminiumDark'], beam = o.beam ?? 'aluminiumDark', deep = o.deep ?? 0.17, frost = o.frost ?? 0.2, seed = o.seed ?? 0, p = new Part();
+  const lots = o.lots ?? ['galv', 'aluminium', 'galv', 'aluminiumDark'], beam = o.beam ?? 'aluminiumDark', deep = o.deep ?? 0.2, frost = o.frost ?? 0.2, seed = o.seed ?? 0, p = new Part();
   /** Built flat with its underside at y = 0, then bent to the roof. */
   const hang = (g: THREE.BufferGeometry, drop: number) => {
-    const v = g.getAttribute('position');
-    for (let i = 0; i < v.count; i++) v.setY(i, v.getY(i) - drop + roof(Math.min(x1, Math.max(x0, v.getX(i))), Math.min(z1, Math.max(z0, v.getZ(i)))));
-    g.computeVertexNormals(); return g;
+    eachTier(g, (t) => {
+      const v = t.getAttribute('position');
+      for (let i = 0; i < v.count; i++) v.setY(i, v.getY(i) - drop + roof(Math.min(x1, Math.max(x0, v.getX(i))), Math.min(z1, Math.max(z0, v.getZ(i)))));
+      t.computeVertexNormals();
+    });
+    return g;
   };
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = x0 + (i + 0.5) * dx, z = z0 + (j + 0.5) * dz, h = hash(i, j, seed);

@@ -21,12 +21,7 @@ export function rail(b: LevelBuilder, a: V3, c: V3) {
     b.geo('steel', at(cbox(0.1, 1.07, 0.1, 0.024), x, y + 0.52, z));
     b.geo('gunmetal', at(cbox(0.19, 0.055, 0.18, 0.019), x, y + 0.028, z));
   }
-  const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2];
-  const horizontal = Math.hypot(dx, dz);
-  const guard = cbox(Math.hypot(horizontal, dy), 1.06, 0.1, 0.003)
-    .rotateZ(Math.atan2(dy, horizontal))
-    .rotateY(Math.atan2(-dz, dx)).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 0.52, (a[2] + c[2]) / 2);
-  b.physics.addStaticTrimesh(guard);
+  b.physics.addRail(new THREE.Vector3(...a), new THREE.Vector3(...c), 1.05, 0.05);
 }
 
 export function fixturePlate(g: Game, pos: [number, number, number], yaw: number, w: number, h: number, lines: [string, number, string][], edge: string) {
