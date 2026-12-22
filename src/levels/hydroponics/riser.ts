@@ -32,8 +32,8 @@ const merged = (list: THREE.BufferGeometry[]) => mergeGeometries(list.map((g) =>
 /** Zones come before the garden's and the tank's boxes, which both cover the main. */
 export function buildRiser(b: LevelBuilder) {
   // The bore still runs with water. The tank stood full to its second tide line.
-  b.derive(WET_BORE, 'steel', () => wetSteel('lining', { tint: 0x7f9c96, wet: 0.72, runs: 0.9, drops: 0.8, soak: 0.3, round: { x: MAIN.x, z: MAIN.z, r: SKIN.inner } }));
-  b.derive(WET_WALL, 'steel', () => wetSteel('lining', { tint: 0x6d8a83, tile: 4.2, wet: 0.5, tide: TANK_FLOOR + 5.2, below: 0.25, runs: 0.8, drops: 0.6, round: { x: MAIN.x, z: MAIN.z, r: TANK_R } }));
+  b.derive(WET_BORE, 'steel', () => wetSteel('lining', { tint: 0x8d9b97, wet: 0.62, runs: 0.5, drops: 0.8, soak: 0.3, round: { x: MAIN.x, z: MAIN.z, r: SKIN.inner } }));
+  b.derive(WET_WALL, 'steel', () => wetSteel('lining', { tint: 0x9aa9a4, tile: 4.2, scum: [1.35, 3.1, 5.2, 7.4].map((y) => TANK_FLOOR + y), wet: 0.5, tide: TANK_FLOOR + 5.2, below: 0.25, runs: 0.8, drops: 0.6, round: { x: MAIN.x, z: MAIN.z, r: TANK_R } }));
   b.derive(WET_FLOOR, 'steel', () => wetSteel('steel', { tint: 0x9aa5a6, tile: 2.6, wet: 0.9, drops: 0, runs: 0, soak: 0.45 }));
   const pipe = { reverb: 'vault' as const, quiet: true, ownLight: true, plan: disc(1.97) };
   const box = (y0: number, y1: number, r = 2.1): { min: V3; max: V3 } => ({ min: [MAIN.x - r, y0, MAIN.z - r], max: [MAIN.x + r, y1, MAIN.z + r] });

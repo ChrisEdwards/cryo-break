@@ -3,6 +3,7 @@
 // Everything is one mesh for the slabs and one for the rubble. Nothing here collides: the level's own collider goes when
 // the ice does, and where the slabs come to rest is chosen so the ways through stay clear.
 import * as THREE from 'three';
+import { icicleLoop, icicles } from './icicles';
 import { iceRim, iceSlab, mergeIce, type Loop, type Slab } from './ice-sheet';
 import { makeRng } from './materials/noise';
 import { refracts } from './scene-snapshot';
@@ -97,7 +98,10 @@ export class IceBreak {
       this.crumbs.push({ from: at, vel, axis: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(), spin: 3 + random() * 9,
         delay: 0.02 + random() * 0.6, scale: new THREE.Vector3(size * (0.8 + random() * 0.8), size * (0.5 + random() * 0.6), size), floor: floor + size * 0.22, rest: random() * 6.28 });
     }
-    this.debris.add(edge, this.rubble);
+    // Water that ran to the edge while the sheet held: clear icicles in clumps, bare lip between them.
+    const hang = icicleLoop(rim, y - thickness * 0.94, random, { gap: [0.05, 0.16], length: [0.05, 0.22], big: 0.13, bigLength: [0.28, 0.6],
+      skip: (x, _y, z) => Math.sin(x * 2.3 + seed) + Math.sin(z * 2.9 + seed * 2) + Math.sin((x - z) * 5.1) * 0.5 < 0.25 });
+    this.debris.add(edge, this.rubble, icicles(hang, { seed }));
     this.debris.visible = false;
     this.end = Math.max(...this.pieces.map(({ land }) => land)) + 1.2;
   }

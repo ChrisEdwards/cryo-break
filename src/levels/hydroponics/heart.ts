@@ -192,7 +192,7 @@ function pond(b: LevelBuilder) {
   const water = pondWater(b);
   b.live(water.mesh, [HEART_CENTER[0], GROUND + 1, HEART_CENTER[1]], (dt, feet) => water.update(dt, feet));
   // Light off the water plays on the main and on the underside of the deck beside it.
-  const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, color: SUN });
+  const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, color: SUN, round: { x: MAIN.x, z: MAIN.z, r: MAIN.r } });
   b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
   platform(b, MAIN_LANDING, GROUND + 0.05, y - 0.1, 'path');
   platform(b, CAUSEWAY, GROUND + 0.04, y - 0.1, 'path');

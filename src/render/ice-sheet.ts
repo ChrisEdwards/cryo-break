@@ -154,7 +154,7 @@ export function iceSlab({ loop, centre: [cx, cz] }: Slab, y: number, thickness: 
 export function iceRim(rim: Loop, y: number, thickness: number, depth: number, seed: number) {
   const at: number[] = [], normal: number[] = [], ice: number[] = [], n = rim.length, random = makeRng(seed);
   const cx = rim.reduce((s, [x]) => s + x / n, 0), cz = rim.reduce((s, [, z]) => s + z / n, 0);
-  const fang = rim.map(() => 0.03 + 0.07 * random() + (random() < 0.42 ? 0.10 + 0.40 * random() ** 2 : 0));
+  const fang = rim.map(() => 0.015 + 0.06 * random() + (random() < 0.3 ? 0.07 * random() : 0));
   const push = (p: number[][], v: number[][]) => {
     const u = new THREE.Vector3(...p[1].map((q, i) => q - p[0][i]) as [number, number, number]).cross(new THREE.Vector3(...p[2].map((q, i) => q - p[0][i]) as [number, number, number])).normalize();
     // Every face of the rim looks into the hole or down.

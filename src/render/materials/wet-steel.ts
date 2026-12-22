@@ -55,6 +55,13 @@ export function wetten(material: THREE.MeshStandardMaterial, { wet = 0.7, tide =
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (!(dot(normal, normal) > 0.1)) normal = normalize(vViewPosition);
         vec3 wetFace = (dot(vWetN, vWetN) > 1e-6 ? normalize(vWetN) : vec3(0.0, 1.0, 0.0)) * faceDirection; float wetWallness = 1.0 - smoothstep(0.55, 0.85, abs(wetFace.y));
+        #ifdef WET_ROUND
+          // Built of flat facets: light the wall as the cylinder it stands for.
+          if (wetWallness > 0.5) {
+            vec3 axis = normalize(vec3(vWetW.x - uWetRound.x, 0.0, vWetW.z - uWetRound.y)); axis *= sign(dot(axis, wetFace));
+            normal = normalize(normal + (viewMatrix * vec4(axis - wetFace, 0.0)).xyz); wetFace = axis;
+          }
+        #endif
         vec2 wetP = mix(vWetW.xz, wetWall(vWetW, wetFace), step(0.5, wetWallness));
         float wetPx = length(fwidth(vWetW)), wetNear = 1.0 - smoothstep(0.0022, 0.0065, wetPx), wetMid = 1.0 - smoothstep(0.02, 0.09, wetPx);
         // Sheets of film, drawn out downwards on a wall.
@@ -87,15 +94,15 @@ export function wetten(material: THREE.MeshStandardMaterial, { wet = 0.7, tide =
         // light, not a disc.
         float comb = texture2D(uWetNoise, vec2(wetP.x / 0.34, wetP.y / 5.0)).a - 0.5 + (texture2D(uWetNoise, vec2(wetP.x / 0.09, wetP.y / 2.1)).a - 0.5) * 0.7 * wetMid;
         vec2 wetWave = (texture2D(uWetNoise, wetP * wetDown / 0.9 + vec2(0.0, uWetTime * 0.02)).rg - 0.5) * vec2(0.05, 0.12) + (texture2D(uWetNoise, wetP / 0.37).rg - 0.5) * 0.04
-          + vec2(comb * 0.34 * wetWallness, 0.0);
+          + vec2(comb * 0.22 * wetWallness, 0.0);
         wetTilt = (wetTilt * wetMid + wetWave) * film;
         vec3 wetT = wetWallness > 0.5 ? normalize(vec3(wetFace.z, 0.0, -wetFace.x)) : vec3(1.0, 0.0, 0.0), wetB = wetWallness > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
         normal = normalize(normal + (viewMatrix * vec4(wetT * wetTilt.x + wetB * wetTilt.y, 0.0)).xyz);
         diffuseColor.rgb *= mix(1.0, 1.0 - uWet.w, film) * (1.0 + 0.35 * wetGlint);
-        roughnessFactor = mix(roughnessFactor, mix(0.13, 0.27, wetWallness) + 0.12 * (1.0 - wetSheet) - 0.10 * wetGlint * wetWallness, film);`)
+        roughnessFactor = mix(roughnessFactor, mix(0.13, 0.21, wetWallness) + 0.12 * (1.0 - wetSheet) - 0.10 * wetGlint * wetWallness, film);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         // Under a lamp a yard away the film would burn out: it is bright, not a light.
-        reflectedLight.directSpecular *= 1.0 / (1.0 + max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), reflectedLight.directSpecular.b) / 1.6);`);
+        reflectedLight.directSpecular *= 1.0 / (1.0 + max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), reflectedLight.directSpecular.b) / 1.4);`);
   };
   material.customProgramCacheKey = () => `${key()}+wet-${!!round}`;
   material.needsUpdate = true;
@@ -114,17 +121,26 @@ function photo(name: 'lining' | 'steel') {
 }
 
 /** `kind` is the photograph. `tint` multiplies it; `tile` is the metres one repeat covers. */
-export function wetSteel(kind: 'lining' | 'steel', { tint = 0xffffff, tile = 2, ...wet }: WetOptions & { tint?: THREE.ColorRepresentation; tile?: number } = {}) {
+export function wetSteel(kind: 'lining' | 'steel', { tint = 0xffffff, tile = 2, scum = [], ...wet }: WetOptions & { tint?: THREE.ColorRepresentation; tile?: number; /** World heights where water stood long enough to leave a chalk line, at most 4 */ scum?: number[] } = {}) {
   const material = new THREE.MeshStandardMaterial({ color: tint, roughness: kind === 'steel' ? 0.42 : 0.5, metalness: kind === 'steel' ? 0.55 : 0, name: `wet-${kind}` });
   if (wet.round) material.defines = { WET_ROUND: 1 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uWetPhoto = { value: photo(kind) };
+    shader.uniforms.uWetScum = { value: Array.from({ length: 4 }, (_, i) => scum[i] ?? -999) };
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec3 steelN = dot(vWetN, vWetN) > 1e-6 ? normalize(vWetN) : vec3(0.0, 1.0, 0.0); vec2 steelP = (abs(steelN.y) > 0.7 ? vWetW.xz : wetWall(vWetW, steelN)) / ${tile.toFixed(3)};
       vec3 steelA = texture2D(uWetPhoto, steelP).rgb, steelB = texture2D(uWetPhoto, steelP * 0.37 + 0.31).rgb;
-      diffuseColor.rgb *= mix(steelA, vec3(dot(steelA, vec3(0.3, 0.5, 0.2))), 0.28) * (0.95 + 2.2 * dot(steelB, vec3(0.33)));
-      roughnessFactor = clamp(roughnessFactor + (dot(steelA, vec3(0.33)) - 0.45) * 0.5, 0.15, 1.0);`)
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\nuniform sampler2D uWetPhoto;');
+      diffuseColor.rgb *= mix(steelA, vec3(dot(steelA, vec3(0.3, 0.5, 0.2))), 0.45) * (0.95 + 2.2 * dot(steelB, vec3(0.33)));
+      // Chalk where the water stood: a hard ragged top edge, then lime and rust that ran down from it.
+      float chalk = 0.0, rust = 0.0; vec2 scumP = wetWall(vWetW, steelN);
+      if (abs(steelN.y) < 0.5) for (int i = 0; i < 4; i++) {
+        float rag = texture2D(uWetNoise, vec2(scumP.x / 3.1, 0.17 * float(i))).a - 0.5, fine = texture2D(uWetNoise, vec2(scumP.x / 0.42, scumP.y / 1.7)).a, d = uWetScum[i] + rag * 0.07 - scumP.y;
+        float top = smoothstep(-0.012, 0.012, d), run = 0.10 + 0.9 * pow(fine, 3.0);
+        chalk = max(chalk, top * exp(-max(d, 0.0) / (0.045 + 0.10 * run)) * (0.35 + 0.65 * fine)); rust = max(rust, top * exp(-max(d, 0.0) / (0.9 * run)) * smoothstep(0.52, 0.8, fine) * 0.5);
+      }
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.085, 0.035), rust); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.46, 0.42), chalk * 0.75);
+      roughnessFactor = clamp(roughnessFactor + chalk * 0.3 + (dot(steelA, vec3(0.33)) - 0.45) * 0.5, 0.15, 1.0);`)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\nuniform sampler2D uWetPhoto; uniform float uWetScum[4];');
   };
   material.customProgramCacheKey = () => `wet-steel-${kind}-${tile}`;
   return wetten(material, wet);

@@ -63,7 +63,7 @@ function standingWater(g: Game) {
   g.scene.add(water.mesh);
   g.tagZone(water.mesh, vec(TANK_CHECKPOINT));
   const wall = waterLight(tube(MAIN, TANK_R - 0.03, WALL_FOOT, TANK_FLOOR + 5, 72, 'in', MOUTHS.map((angle) => ({ angle, facets: 2, y0: WALL_FOOT, y1: WALL_FOOT + 2.3 }))),
-    { y: TANK_FLOOR + 0.3, reach: 4.6, color: 0xbfe6dc, strength: 0.1, scale: 2.6, soft: true });
+    { y: TANK_FLOOR + 0.3, reach: 4.6, color: 0xbfe6dc, strength: 0.1, scale: 2.6, soft: true, round: { x: MAIN.x, z: MAIN.z, r: TANK_R } });
   g.scene.add(wall.mesh);
   g.tagZone(wall.mesh, vec(TANK_CHECKPOINT));
   let depth: number = K.water.arrive;
@@ -74,7 +74,7 @@ function standingWater(g: Game) {
       water.level = TANK_FLOOR + depth;
       water.stir(0.18 + churn * 0.75, 0.25 + churn * 0.9);
       water.update(dt, g.player.pos);
-      wall.strength = Math.min(1, Math.max(0.12, depth * 5)) * (0.05 + 0.09 * churn);
+      wall.strength = Math.min(1, Math.max(0.12, depth * 5)) * (0.09 + 0.13 * churn);
       wall.update(dt * (0.6 + churn));
       flowWet(dt);
     },
