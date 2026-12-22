@@ -58,7 +58,7 @@ export function buildJacketLane(b: LevelBuilder) {
     id: JACKET_LANE, name: 'JACKET LANE', min: [55.8, LANE_FLOOR - 0.5, -90.4], max: [73.5, LANE_ROOF + 0.3, -35.3],
     checkpoint: LANE_COIL_CHECKPOINT, yaw: 0,
     sees: [`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, ARCHIVE],
-    reverb: 'corridor', fog: 0x18211f, fogDensity: 0.011, sky: 0xc4d2ce, ground: 0x3c4644, amb: 0.7, exposure: 1.22, cold: 1,
+    reverb: 'corridor', fog: 0x18211f, fogDensity: 0.011, sky: 0xc6cfd0, ground: 0x363d3e, amb: 0.5, exposure: 1.2, cold: 1,
   });
   buildGantry(b);
   b.claim(JACKET_LANE, () => {

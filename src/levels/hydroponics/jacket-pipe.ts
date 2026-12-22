@@ -7,7 +7,7 @@ import { ringMaterial } from '../../render/materials/ring';
 import { clearIceMaterial } from '../../render/materials/ring-extras';
 import type { Outline } from '../shared/blockout';
 import { DRAIN_KERB, DRAIN_LINE, LANE_FLOOR } from './jacket-layout';
-import { icicle, rime } from './kit/ice';
+import { fringe, icicle, rime } from './kit/ice';
 import { hash, pick, Part } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { Pipe, wrapLabel } from './kit/pipes';
@@ -58,6 +58,7 @@ function plinth(b: LevelBuilder) {
   const bays = Math.round(face.length / 2.4), step = face.length / bays;
   for (let i = 0; i < bays; i++) p.add('castSage', bentPanel(face, i * step, (i + 1) * step, 0, KERB - 0.012, { lift: 0.012, gap: 0.005 }), { slide: [i * 1.7, i], shade: pick(0.86, 1.06, i), frost: 0.24 * pick(0.5, 1.6, i, 2) });
   p.add('rubber', strip(face, 0, face.length, 0.018, 0.018, 0.02), coat); p.add('aluminium', strip(face, 0, face.length, KERB - 0.02, 0.026, 0.022), { ...coat, frost: 0.4 });
+  for (let i = 1; i < bays - 1; i++) if (hash(i, 33) < 0.6) fringe(p, face.at(i * step + 0.1, KERB - 0.03, 0.03), face.at((i + 1) * step - 0.1, KERB - 0.03, 0.03), { max: 0.17, seed: i + 300, cover: 0.45 });
   for (let i = 0; i < bays; i++) if (hash(i, 31) < 0.8) rime(p, face.at(i * step + 0.05, KERB, 0.004), face.at((i + 1) * step - 0.05, KERB, 0.004), { r: 0.022, seed: i, cover: pick(0.45, 0.9, i, 3), needles: 7 });
   p.place(b, [0, 0, 0]);
 }
@@ -111,14 +112,17 @@ function glass(b: LevelBuilder) {
 }
 const DIAL: V3 = [HALF + 0.17, R + 0.37, 0.05];
 
-/** Icicles beneath, in clumps where the joints weep. One mesh, hung from its own top edge, so it can melt. */
+/** Where the melt lets go: low on the pipe's flank, since the plinth is a hand's breadth under its belly. */
+const FLANK = 1.05, HANG = R * (1 - Math.cos(FLANK));
+const flank = (s: number, side: number): V3 => { const { at } = LINE.station(s), z = new THREE.Vector3().setFromMatrixColumn(upright(s), 2); return [at[0] + z.x * Math.sin(side) * R, 0, at[2] + z.z * Math.sin(side) * R]; };
+/** Icicles in clumps, thickest where a joint weeps. One mesh, hung from its own top edge, so it can melt. */
 function hanging(): THREE.BufferGeometry {
   const parts: G[] = [];
-  for (let s = 0.5; s < LINE.length - 0.4; s += pick(0.05, 0.16, s)) {
+  for (let s = 0.5; s < LINE.length - 0.4; s += pick(0.035, 0.11, s)) {
     const joint = Math.abs(((s - 1.3 + 0.35) % 2.75) - 0.35), wet = 0.5 + 0.5 * Math.sin(s * 1.9) * Math.sin(s * 0.43 + 2);
-    if (Math.abs(s - GLASS) < HALF + 0.1 || hash(s, 1) > wet * 0.75 + (joint < 0.3 ? 0.4 : 0)) continue;
-    const { at } = LINE.station(s), side = pick(-0.55, 0.55, s, 2), m = upright(s), x = new THREE.Vector3().setFromMatrixColumn(m, 2), l = Math.min(0.3, pick(0.04, 0.12, s, 3) + wet * 0.14 * hash(s, 4));
-    parts.push(icicle(l, 0.007 + l * 0.05, hash(s, 5), 5).translate(at[0] + x.x * Math.sin(side) * R, R * (1 - Math.cos(side)) + 0.004, at[2] + x.z * Math.sin(side) * R));
+    if (Math.abs(s - GLASS) < HALF + 0.1 || hash(s, 1) > 0.25 + wet * 0.6 + (joint < 0.3 ? 0.4 : 0)) continue;
+    const l = Math.min(0.215, 0.03 + (0.05 + wet * 0.17) * hash(s, 4)), [x, , z] = flank(s, FLANK + pick(-0.05, 0.05, s, 2));
+    parts.push(icicle(l, 0.006 + l * 0.045, hash(s, 5), 5).translate(x, 0.004, z));
   }
   const g = join(...parts), c = g.getAttribute('color').array as Uint8Array;
   for (let i = 0; i < c.length; i += 4) c.set([222, 236, 242, 190], i);
@@ -162,7 +166,7 @@ function moving(b: LevelBuilder) {
     for (let s = a + 5.45; s < c - 0.3; s += 5.5) body.mergeAt(new Part().add('tealGrey', turn([[R - 0.001, -0.009], [R + 0.004, -0.006], [R + 0.005, 0], [R + 0.004, 0.006], [R - 0.001, 0.009]], 30, { soft: true }), {}), orient(s));
   }
   const pipe = new THREE.Mesh(body.bake(), steel); pipe.name = 'drain line'; pipe.castShadow = pipe.receiveShadow = true;
-  const ice = new THREE.Mesh(hanging(), clearIceMaterial({ normalMap: null } as THREE.MeshStandardMaterial)); ice.position.y = CENTRE - R; ice.name = 'drain line ice';
+  const ice = new THREE.Mesh(hanging(), clearIceMaterial({ normalMap: null } as THREE.MeshStandardMaterial)); ice.position.y = CENTRE - R + HANG; ice.name = 'drain line ice';
 
   const at = upright(GLASS), water = new THREE.Mesh(turn([[0, -HALF + 0.045], [BORE - 0.012, -HALF + 0.045], ...Array.from({ length: 18 }, (_, i): V2 => [BORE - 0.012, -HALF + 0.05 + (2 * HALF - 0.1) * i / 17]), [0, HALF - 0.045]], 40, { soft: true }).rotateZ(-Math.PI / 2), waterMaterial());
   const blades = new Part(); for (let i = 0; i < 6; i++) blades.add('stainless', box(0.012, 0.155, 0.22, 0.003).translate(0, 0.095, 0).rotateZ(i / 6 * Math.PI * 2), {}); blades.add('stainless', rod(0.026, 0.25, 12).rotateX(Math.PI / 2).translate(0, 0, -0.125), {});
@@ -174,7 +178,7 @@ function moving(b: LevelBuilder) {
   // Drops off the belly once it sweats.
   const N = 34, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0055, 6, 5).scale(1, 2.1, 1), new THREE.MeshStandardMaterial({ color: 0xbfe6e0, roughness: 0.05, transparent: true, opacity: 0.75 }), N), m4 = new THREE.Matrix4();
   drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage); drops.frustumCulled = false; drops.name = 'drain drops';
-  const seeds = Array.from({ length: N }, (_, i) => { const at = LINE.station(1 + (LINE.length - 2) * hash(i, 60)).at; return { x: at[0], z: at[2], gap: pick(0.7, 2.6, i, 61), off: pick(0, 3, i, 62) }; });
+  const seeds = Array.from({ length: N }, (_, i) => { const [x, , z] = flank(1 + (LINE.length - 2) * hash(i, 60), FLANK); return { x, z, gap: pick(0.7, 2.6, i, 61), off: pick(0, 3, i, 62) }; });
   group.add(pipe, ice, cell, drops);
   const mid = LINE.station(LINE.length / 2).at;
   b.live(group, [mid[0] - 1, mid[1] + 0.5, mid[2]], (dt) => {
@@ -186,7 +190,7 @@ function moving(b: LevelBuilder) {
     water.visible = now.fill.value > -BORE + 0.02; wheel.rotation.z = -now.travel.value * 2.4;
     needle.rotation.z = 2.36 - 4.72 * Math.max(0, now.needle + (Math.sin(t * 31) * 0.008 + Math.sin(t * 2.3) * 0.02 + now.slug * 0.08) * Math.min(1, now.speed));
     const sweat = Math.min(1, now.weather.value.z / 1.4); drops.visible = sweat > 0.3;
-    if (drops.visible) { seeds.forEach(({ x, z, gap, off }, i) => { const k = ((t + off) % gap), fall = k * k * 4.9, y = CENTRE - R - 0.008 - fall; m4.makeTranslation(x, y > FLOOR + KERB ? y : -99, z); drops.setMatrixAt(i, m4); }); drops.instanceMatrix.needsUpdate = true; }
+    if (drops.visible) { seeds.forEach(({ x, z, gap, off }, i) => { const k = ((t + off) % gap), fall = k * k * 4.9, y = CENTRE - R + HANG - 0.008 - fall; m4.makeTranslation(x, y > FLOOR + KERB ? y : -99, z); drops.setMatrixAt(i, m4); }); drops.instanceMatrix.needsUpdate = true; }
   });
 }
 

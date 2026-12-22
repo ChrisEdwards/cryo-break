@@ -90,8 +90,10 @@ function hullSide(b: LevelBuilder) {
     }
     quilt(p, crop(SHELL, s0, s1, 3.42, FOIL), { cell: Math.min(1.25, (s1 - s0) / 2), puff: 0.1, paint: 'quiltDark', seed: i + 40, frost: 0.14, strap: 2, rib: 0, frame: 'aluminiumDark' });
     const mid = (FOIL + TOP) / 2;
-    for (const [t0, t1, k] of [[FOIL + 0.02, mid, 4], [mid, TOP - 0.02, 5]] as const) p.add(hash(i, k) < 0.3 ? 'perf' : 'galvDark', bentPanel(SHELL, s0, s1, t0, t1, { lift: 0.03 }), lot(k));
-    p.add('aluminiumDark', strip(SHELL, s0, s1, mid, 0.05, 0.075), { slide: true, frost: 0.2 });
+    // The roof is foil too, on purlins; a bay with a lamp in it has sheet to bolt the lamp to.
+    if (i % 3 !== 2) quilt(p, crop(SHELL, s0, s1, FOIL + 0.02, TOP - 0.02), { cell: 1.25, puff: 0.09, paint: 'quiltDark', seed: i + 80, frost: 0.1, strap: 0, rib: 0 });
+    else for (const [t0, t1, k] of [[FOIL + 0.02, mid, 4], [mid, TOP - 0.02, 5]] as const) p.add(hash(i, k) < 0.3 ? 'perf' : 'galvDark', bentPanel(SHELL, s0, s1, t0, t1, { lift: 0.03 }), lot(k));
+    for (const k of [0.06, 0.36, 0.66, 0.96]) { const t = FOIL + (TOP - FOIL) * k; p.add('galvDark', strip(SHELL, s0, s1, t, 0.022, 0.17), { slide: true, frost: 0.2 }).add('galv', strip(SHELL, s0, s1, t, 0.055, 0.012 + 0.17), { slide: true, frost: 0.2 }); }
   }
   // Service rail and its two pipes, hip high. They stop at the archive and go home through the hull.
   for (const [a, c] of [[0.15, OPEN[0] - 0.35], [OPEN[1] + 0.35, LANE_LENGTH - 0.15]] as const) {
@@ -103,7 +105,7 @@ function hullSide(b: LevelBuilder) {
   for (const s of RIBS) {
     if (DEEP.some((d) => Math.abs(d - s) < 0.01)) continue;
     const S = Math.min(LANE_LENGTH - 0.16, Math.max(0.16, s)), coat = { slide: true as const, frost: 0.16, shade: pick(0.94, 1.08, s) };
-    p.add('sageGrey', upright(SHELL, S, 0, TOP - 0.02, 0.13, 0.068), coat).add('sageGrey', upright(SHELL, S, 0, TOP - 0.02, 0.07, 0.2), coat).add('sageGrey', upright(SHELL, S, 0, TOP - 0.02, 0.105, 0.012 + 0.2), coat);
+    p.add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.13, 0.068), coat).add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.07, 0.2), coat).add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.105, 0.012 + 0.2), coat);
     for (let t = 0.32; t < TOP; t += 0.52) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.0135).applyMatrix4(onSurface(SHELL, S + k * 0.072, t, 0.212)), { frost: 0.2 });
   }
   // One tray of cables rides the frames where they start to turn, and three lines run overhead: long curves to follow.
@@ -134,7 +136,7 @@ function drumSide(b: LevelBuilder) {
   const make = (flip: boolean) => drumWall(DRUM, FLOOR + base, height, { flip, lean: (up) => WALL_FACE + lean(up + base) });
   let wall = make(false); const n = wall.normal(20, 1), at = wall.at(20, 1), toHull = acrossAt(20).h;
   if (n[0] * (toHull[0] - at[0]) + n[2] * (toHull[1] - at[2]) < 0) wall = make(true);
-  const p = new Part(); quilt(p, wall, { cell: 1.16, puff: 0.17, seed: 21, frost: 0.05, strap: 0, rib: 0 });
+  const p = new Part(); quilt(p, wall, { cell: 1.16, puff: 0.17, paint: 'quiltDark', seed: 21, frost: 0.05, strap: 0, rib: 0 });
   // Held at head and foot by one rolled angle, and along two hems by a strap as thin as it can be.
   p.add('aluminium', strip(wall, 0, wall.length, height - 0.05, 0.05, 0.09), { slide: true, frost: 0.3 });
   for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('stainless', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
@@ -152,10 +154,10 @@ function deepFrames(b: LevelBuilder) {
     const p = new Part(), coat = { slide: true as const, frost: 0.2, shade: 1.02 }, D = 0.3;
     const holes = Array.from({ length: 5 }, (_, i) => { const x = e + 1.05 + i * (a - e - 2.1) / 4; return arc(x, head + 0.62, i % 2 ? 0.15 : 0.21, 0, Math.PI * 2 * 15 / 16, 15); });
     const web = plate([...arch, [x0, foot], [x0 - 0.0, HIGH + 0.02], [x1, HIGH + 0.02], [x1, 0]], 0.03, { holes, c: 0.004, back: true });
-    for (const s of [-1, 1]) p.add('sageGrey', web.clone().translate(0, 0, s * 0.11 + 0.015), { ...coat });
+    for (const s of [-1, 1]) p.add('galvDark', web.clone().translate(0, 0, s * 0.11 + 0.015), { ...coat });
     // Flanges: a broad cap round the inside of the arch, a lip round every hole.
     const cap = (path: V2[], w: number, d: number, paint: Paint) => p.add(paint, rib(path.map(([x, y]): V2 => [x, y]), [[-w, -d], [w, -d], [w, d], [-w, d]]).rotateY(Math.PI / 2), coat);
-    cap(arch, 0.2, 0.016, 'sageGrey');
+    cap(arch, 0.2, 0.016, 'aluminiumDark');
     for (const h of holes) cap([...h, h[0]!].map(([x, y]): V2 => [x, y]), 0.125, 0.007, 'aluminium');
     arch.forEach(([x, y], i) => { if (!i || y > head - 0.02) return; const [px, py] = arch[i - 1]!; if (Math.hypot(x - px, y - py) < 0.2) return; for (let q = 0.3; q < Math.hypot(x - px, y - py) - 0.1; q += 0.5) for (const s of [-1, 1]) { const f = q / Math.hypot(x - px, y - py); p.add('stainless', hexBolt(0.017).rotateY(Math.PI / 2 * (i < arch.length - 1 ? -1 : 1)).translate(px + (x - px) * f + (i < arch.length - 1 ? -0.016 : 0.016), py + (y - py) * f, s * 0.15), { frost: 0.2 }); } });
     for (let x = e + r; x < a - R + 0.1; x += 0.5) for (const s of [-1, 1]) p.add('stainless', hexBolt(0.017).rotateX(Math.PI / 2).translate(x, head - 0.016, s * 0.15), { frost: 0.2 });
@@ -173,15 +175,15 @@ function lights(b: LevelBuilder) {
   // Jade in the roof, nearer the drum than the hull, so each one slides a long way down the foil.
   bays.forEach(([s0, s1], i) => {
     if (i % 3 !== 1) return;
-    const at = onSurface(SHELL, (s0 + s1) / 2, TOP - 1.45, 0.05), q = panelLight(1.35, 0.6, { strength: 1.5, color: 0xb4f0d2, frost: 0.25 });
+    const at = onSurface(SHELL, (s0 + s1) / 2, TOP - 1.45, 0.05), q = panelLight(1.35, 0.6, { strength: 1.5, color: 0xc2f2da, frost: 0.25 });
     for (const e of [-1, 1]) fringe(q, [e * 0.72, -0.33, 0.05], [e * 0.72, 0.33, 0.05], { max: 0.01, cover: 0.1 });
     p.mergeAt(q, at);
     const c = SHELL.at((s0 + s1) / 2, TOP - 1.45, 0.06); fringe(p, SHELL.at((s0 + s1) / 2 - 0.7, TOP - 1.1, 0.08), SHELL.at((s0 + s1) / 2 + 0.7, TOP - 1.1, 0.08), { max: 0.22, seed: i, cover: 0.7 });
-    b.lamp([c[0], c[1] - 1.0, c[2]], JADE, 30, 12);
+    b.lamp([c[0], c[1] - 1.0, c[2]], 0xcdeadd, 21, 11);
   });
   // Amber at the knee, on the hull: the way round.
   [DEEP[0]! + 1.3, DEEP[1]! + 1.25, OPEN[1] + 2.0, DEEP[2]! + 1.3, DEEP[3]! + 1.25].forEach((s, i) =>
-    p.mergeAt(bulkhead({ strength: 2.2, wash: [0.8, 0.2], ...(i % 2 === 0 ? { lamp: [4.2, 5] as [number, number] } : {}) }, 0.1), onSurface(SHELL, s, 0.74, 0.062)));
+    p.mergeAt(bulkhead({ strength: 2.2, wash: [0.8, 0.2], ...(i % 2 === 0 ? { lamp: [7, 5.5] as [number, number] } : {}) }, 0.1), onSurface(SHELL, s, 0.74, 0.062)));
   p.place(b, [0, 0, 0]);
 }
 
@@ -219,7 +221,7 @@ function floors(b: LevelBuilder) {
   floorPlan(b, {
     name, outline: LANE_PLAN, levels: [FLOOR], base: 'slate',
     zones: [
-      { finish: 'grating', shape: { path: middle, width: 2.9 }, alongZ: true, why: 'The lane walks on open grating: what melts has somewhere to go' },
+      { finish: 'grating', shape: { path: middle, width: 4.1 }, alongZ: true, why: 'The lane walks on open grating: what melts has somewhere to go' },
       { finish: 'plank', shape: { poly: GANTRY }, alongZ: true, why: 'The gantry hangs in air' },
       { finish: 'tread', shape: { rect: [54, ARCHIVE_PORTAL.z - 2.2, 57.2, ARCHIVE_PORTAL.z + 2.2] }, why: 'Where the carts turn in' },
     ],
