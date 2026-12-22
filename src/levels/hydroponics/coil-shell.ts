@@ -307,7 +307,8 @@ export function buildWalls(b: LevelBuilder) {
     if (!gap && index % 3 === 1 && !run.gaps.some((g) => Math.abs(x0 + 0.42 - (g.from + g.to) / 2) < 3)) riser(b, run, x0 + 0.42, seed);
   }
   for (const run of runs(COIL_PLAN, { openings: DOORWAYS })) for (const g of run.gaps) {
-    doorSurround(b, run, g, P, { frame: 'castGrey', metal: 'stainless', frost: 0.3 });
+    // The gallery lines the same opening: ours stands a finger outside it, so the two share no plane.
+    doorSurround(b, run, run.edge === 2 ? { ...g, from: g.from - 0.012, to: g.to + 0.012, top: g.top + 0.012 } : g, P, { frame: 'castGrey', metal: 'stainless', frost: 0.3 });
     const p = new Part(), mid = (g.from + g.to) / 2;
     if (run.edge === 2) shutterBox(p, g.from - 0.16, g.to + 0.16, g.top + 0.36, g.top + 3.9, 0.27); else shutterBox(p, g.from - 0.16, g.to + 0.16, g.top + 0.24, SPRING - 0.36, 0.25);
     p.merge(panelLight(1.5, 0.16, { color: WORK, strength: 2.2, wash: [1.1, 0.2] }), mid, g.top + (run.edge === 2 ? 0.62 : 0.4), 0.262);
