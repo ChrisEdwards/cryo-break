@@ -5,7 +5,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import { ceiling } from './kit/ceiling';
 import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
-import { casting, shadowShell } from './kit/casting';
+import { backing, casting, shadowShell } from './kit/casting';
 import { conduit } from './kit/access';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, glaze, rime, skirt } from './kit/ice';
@@ -161,7 +161,8 @@ export function headerStair(b: LevelBuilder) {
     casting(b, false, () => shell.place(b, at, yaw));
     casting(b, true, () => pipes.place(b, at, yaw));
   };
-  shadowShell(b, { outline: [[144, HEADER_Z - BACK], [ex + BACK, HEADER_Z - BACK], [ex + BACK, ez], [ex - BACK, ez], [ex - BACK, HEADER_Z + BACK], [144, HEADER_Z + BACK]], floor: Y - 0.2, roof: HEADER_ROOF, back: 0.24, openings: [{ edge: 5, along: BACK, width: 3.5, bottom: Y, top: Y + 3.05 }, { edge: 2, along: BACK, width: HEADER_WIDTH, bottom: Y, top: HEADER_ROOF }] });
+  const shell = { outline: <Outline>[[144, HEADER_Z - BACK], [ex + BACK, HEADER_Z - BACK], [ex + BACK, ez], [ex - BACK, ez], [ex - BACK, HEADER_Z + BACK], [144, HEADER_Z + BACK]], floor: Y - 0.2, roof: HEADER_ROOF, back: 0.24, openings: [{ edge: 5, along: BACK, width: 3.5, bottom: Y, top: Y + 3.05 }, { edge: 2, along: BACK, width: HEADER_WIDTH, bottom: Y, top: HEADER_ROOF }] };
+  shadowShell(b, shell); backing(b, { ...shell, back: 0.27, roof: HEADER_ROOF + 0.3 });
   lay([{ side: -1, x0: 0, x1: east - x0 + 0.1, seed: 3, label: 'BRINE SUPPLY', gap: [154.7 - x0, 156.7 - x0], wall: [0, ex + BACK - x0] }, { side: 1, x0: 0, x1: corner - x0 - 0.75, seed: 8, label: 'BRINE RETURN' }],
     [x0, Y, HEADER_Z], 0, [0, corner - x0 + 0.2, 5, 3]);
 

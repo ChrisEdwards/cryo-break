@@ -9,6 +9,7 @@ import {
 } from './jacket-layout';
 import { GLASS_AT } from './jacket-pipe';
 import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from './kit/fixtures';
+import { backing } from './kit/casting';
 import { ceiling } from './kit/ceiling';
 import { inCells } from './kit/cells';
 import { cabinet } from './kit/machines';
@@ -243,6 +244,12 @@ function ends(b: LevelBuilder) {
   // The Coil Vault's shutter closes the other. Its housing and lining are the vault's; the wall just outside them is ours.
   walls(b, { outline: LANE_PLAN, floor: FLOOR, roof: LANE_ROOF, skip: LANE_PLAN.map((_, i) => i).filter((i) => i !== coil), seed: 67, services: 'none',
     openings: [{ edge: coil, along: LANE_PLAN[coil]![0] - JACKET_ENTRY[0], width: 4.96, bottom: FLOOR, top: FLOOR + 3.08 }], style: { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', band: null, frost: 0.3 } });
+  backing(b, { outline: LANE_PLAN, floor: FLOOR - 0.1, roof: LANE_ROOF + 0.3, openings: [
+    { edge: hall, along: HALL_PORTAL_ALONG, width: HULL_OPENING.w, bottom: FLOOR, top: FLOOR + HULL_OPENING.h },
+    { edge: coil, along: LANE_PLAN[coil]![0] - JACKET_ENTRY[0], width: 4.96, bottom: FLOOR, top: FLOOR + 3.08 },
+    { edge: archive, along: ARCHIVE_PORTAL.along, width: ARCHIVE_PORTAL.w, bottom: FLOOR, top: FLOOR + ARCHIVE_PORTAL.h },
+  ] });
+  backing(b, { outline: GANTRY, floor: FLOOR - 0.1, roof: GANTRY_ROOF + 0.3, skip: [4, 8] }); // open to the lane and the hall
   // The gantry: a plain steel box between two rooms, ribbed and cold.
   for (const run of runs(GANTRY)) if (GANTRY_WALLS.includes(run.edge)) wallRun(b, run, { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', kinds: ['pressed', 'plain'], lowerKinds: ['plain'], pitch: 1.9, frost: 0.2, band: [1.12, 1.4] }, { floor: FLOOR, roof: GANTRY_ROOF, seed: 70, services: 'pipes' });
   ceiling(b, { outline: GANTRY, y: GANTRY_ROOF, beams: 'x', seed: 12, style: { beam: 'aluminiumDark', panel: 'sageGrey', frost: 0.2, coffers: ['panel', 'ribbed', 'panel', 'quilt'], pitch: 1.5, bay: 1.6 } });

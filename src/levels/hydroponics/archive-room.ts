@@ -9,6 +9,7 @@ import {
 } from './archive-layout';
 import { frame } from './archive-racks';
 import { ARCHIVE_PORTAL } from './jacket-layout';
+import { backing } from './kit/casting';
 import { ceiling } from './kit/ceiling';
 import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
@@ -143,6 +144,7 @@ const STYLE: Partial<WallStyle> = {
 function shell(b: LevelBuilder) {
   const { w, h } = ARCHIVE_PORTAL, openings = [{ edge: ARCHIVE_DOOR_EDGE, along: ARCHIVE_DOOR_ALONG, width: w, bottom: ARCHIVE_FLOOR, top: ARCHIVE_FLOOR + h }];
   walls(b, { outline: ARCHIVE_PLAN, floor: ARCHIVE_FLOOR, roof: ARCHIVE_ROOF, openings, skip: [0, 4, 5, 6], style: STYLE, services: 'mixed', seed: 40 });
+  backing(b, { outline: ARCHIVE_PLAN, floor: ARCHIVE_FLOOR - 0.1, roof: ARCHIVE_ROOF + 0.32, openings, holes: [DOME] });
   // The missing bay's place on the wall.
   for (const run of runs([MISSING_BAY[0]!, MISSING_BAY[1]!], { open: true })) wallRun(b, run, { ...SAGE_WALL, ...STYLE, panel: 'sageGrey', kinds: ['plain'], band: null, pitch: 3.3, row: 2.2 } as WallStyle, { floor: ARCHIVE_FLOOR, roof: TIERS[2]!, seed: 50 });
 
