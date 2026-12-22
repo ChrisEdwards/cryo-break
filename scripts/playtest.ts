@@ -29,6 +29,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   --hud            keep the HUD in shots  --intro              keep the level's opening
   --fight          keep robots and locks on walks   --headed             show the window
   --purge          wake-cycle only, start the atrium fight with fully developed coolant mist
+  --quality low    high (the default), medium or low graphics
   --timeout 300    give up after this many seconds`;
 
 const { values: opt, positionals } = parseArgs({
@@ -36,7 +37,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     eval: { type: 'string', short: 'e' }, run: { type: 'string' }, size: { type: 'string' }, out: { type: 'string', default: 'playtest-out' },
     hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' }, sheet: { type: 'boolean' },
-    purge: { type: 'boolean' }, timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
+    purge: { type: 'boolean' }, quality: { type: 'string', default: 'high' }, timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [level, ...words] = positionals;
@@ -105,7 +106,7 @@ try {
     let a = 0x9e3779b9;
     Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   });
-  await page.goto(`${server.resolvedUrls!.local[0]}?level=${encodeURIComponent(level)}&playtest`);
+  await page.goto(`${server.resolvedUrls!.local[0]}?level=${encodeURIComponent(level)}&playtest&q=${opt.quality}`);
   await page.waitForFunction(() => (window as any).__cryo?.playtest || document.getElementById('loading')?.textContent?.includes('BOOT FAILURE'), null, { timeout: 120_000 });
   const booted = await page.evaluate(() => (window as any).__cryo?.game.def.id as string | undefined);
   if (booted !== level) throw new Error(booted ? `no level "${level}" (the game opened ${booted})` : 'the game failed to boot');

@@ -54,7 +54,7 @@ In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.
 
 `p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise), `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
 
-Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--sheet`, `--headed`, `--fight`, `--timeout s`.
+Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--quality medium|low`, `--sheet`, `--headed`, `--fight`, `--timeout s`.
 
 ## What it can't tell you
 
