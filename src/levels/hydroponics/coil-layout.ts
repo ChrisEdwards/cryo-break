@@ -87,3 +87,45 @@ export const RACKS: { plan: Outline; bottom: number; hanger: [number, number] }[
     bottom: VALVE_LANDING + 6.0, hanger: [51.5, -13.3] },
 ];
 export const PIT_HANGER = 1;
+
+/** What you see of each rack stops here, on its spreader frame; the hangers go on up to the dome. The collision goes to the roof. */
+export const RACK_TOPS = [26.7, 28.5, 28.2];
+
+const flightEdge = ({ low, high, width }: Flight, side: 1 | -1, from = 0, to = 1): V3[] => {
+  const dx = high[0] - low[0], dz = high[2] - low[2], run = Math.hypot(dx, dz), off = (width / 2 - 0.09) * side;
+  return [from, to].map((t): V3 => [low[0] + dx * t - dz / run * off, low[1] + (high[1] - low[1]) * t, low[2] + dz * t + dx / run * off]);
+};
+const line = (y: number, ...points: [number, number][]): V3[] => points.map(([x, z]) => [x, y, z]);
+/** Guard rails, by their foot points. They stop bodies, and you can jump them; shots pass between the bars. */
+export const RAILS: V3[][] = [
+  // The low walk, open at both ramps.
+  line(GALLERY_FLOOR, [81.7, -19.91], [73.59, -19.91], [73.59, -18.65]),
+  line(GALLERY_FLOOR, [73.59, -13.95], [73.59, -2.45]),
+  line(GALLERY_FLOOR, [73.59, 2.41], [78.95, 2.41]),
+  flightEdge(SOUTH_FLIGHT, 1), flightEdge(SOUTH_FLIGHT, -1, 0, 0.8),
+  line(HALL_FLOOR, [55.41, -2.41], [55.41, -2.91], [54.0, -2.91]),
+  line(HALL_FLOOR, [48.0, -2.91], [45.1, -2.91]),
+  line(HALL_FLOOR, [51.3, 5.11], [55.41, 5.11]),
+  flightEdge(WEST_FLIGHT, 1), flightEdge(WEST_FLIGHT, -1),
+  line(VALVE_LANDING, [43.6, -20.09], [48.0, -20.09]),
+  // Open at the drain valve's stand.
+  line(VALVE_LANDING, [54.0, -20.09], [69.62, -20.09]),
+  line(VALVE_LANDING, [71.48, -20.09], [72.61, -20.09], [72.61, -24.11], [70.1, -24.11]),
+  line(VALVE_LANDING, [64.9, -24.11], [45.2, -24.11]),
+  flightEdge(HIGH_FLIGHT, 1), flightEdge(HIGH_FLIGHT, -1),
+  line(COIL_TOP, [63.89, -34.7], [63.89, -32.29], [64.9, -32.29]),
+  line(COIL_TOP, [70.1, -32.29], [72.41, -32.29], [72.41, -34.0]),
+];
+export const RAIL_HEIGHT = 1.05;
+/** Columns under the walkways: x, z, the deck they carry. They stand clear of every route across the pit. */
+export const COLUMNS: [number, number, number][] = [
+  [50, -23.85, VALVE_LANDING], [57.5, -23.85, VALVE_LANDING], [65, -23.85, VALVE_LANDING], [72.3, -23.85, VALVE_LANDING],
+  [73.85, -12.3, GALLERY_FLOOR], [73.85, -5.4, GALLERY_FLOOR], [54.9, -2.6, HALL_FLOOR],
+];
+/** The refrigerant skid, against the pit's north-west wall behind the columns. */
+export const SKID = { x0: 53.4, x1: 59.8, z0: -34.75, z1: -33.0, top: COIL_PIT + 1.9 };
+/** Where the drain leaves for the Jacket Lane, through the wall beside its door. */
+export const DRAIN_OUT: V3 = [71.45, COIL_TOP + 0.74, -34.84];
+/** The condensate sump: everything that melts off the racks runs here. The blockout's low cover. */
+export const SUMP: Outline = [[64, -10.1], [66.9, -11.1], [69.1, -9.5], [68.1, -7.2], [64.2, -7.8]];
+export const SUMP_HEIGHT = 1.12;
