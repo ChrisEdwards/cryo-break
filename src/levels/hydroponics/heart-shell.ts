@@ -136,11 +136,11 @@ function dome(b: LevelBuilder) {
 /** One frame: up the wall, a knee, and across the dome to the collar, with the lamps' cable run along it. */
 function rafter(p: Part, degrees: number) {
   const foot = footAt(degrees) - 0.1, [wx, wz] = wallAt(degrees, 0.02), n = inwards(degrees), top = domeY(1, degrees), end = collarEdge(degrees) * 0.98;
-  p.add(STEEL, beam([[wx, foot, wz], [wx, top - 0.15, wz]], bar(0.34, 0, 0.36, 0.03), n, { caps: false }), { slide: true, shade: 0.96 });
-  for (const s of [-1, 1]) p.add(BEAM, beam([[wx, foot, wz], [wx, top - 0.3, wz]].map(([x, y, z]): V3 => [x! + n[2] * s * 0.2, y!, z! - n[0] * s * 0.2]), bar(0.07, 0, 0.1, 0.01), n, { caps: false }), { slide: true });
+  p.add(STEEL, beam([[wx, foot, wz], [wx, top - 0.15, wz]], bar(0.44, 0, 0.36, 0.03), n, { caps: false }), { slide: true, shade: 0.74 });
+  for (const s of [-1, 1]) p.add(BEAM, beam([[wx, foot, wz], [wx, top - 0.3, wz]].map(([x, y, z]): V3 => [x! + n[2] * s * 0.25, y!, z! - n[0] * s * 0.25]), bar(0.07, 0, 0.1, 0.01), n, { caps: false }), { slide: true });
   const line = [1, 0.93, 0.85, 0.76, 0.66, 0.56, 0.46, 0.36, 0.26, end].filter((r) => r >= end).map((r) => domeAt(r, degrees)), out = (i: number) => domeNormal(Math.max(end, 1 - i * 0.09), degrees);
   // A box beam with a proud bottom flange.
-  p.add(STEEL, beam(line, [[-0.15, 0], [0.15, 0], [0.15, 0.56], [0.23, 0.57], [0.235, 0.6], [0.225, 0.63], [-0.225, 0.63], [-0.235, 0.6], [-0.23, 0.57], [-0.15, 0.56]], out, { caps: false }), { slide: true });
+  p.add(STEEL, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 0.74 });
   // Its cover plates, bolted at every other panel.
   for (const r of [0.89, 0.71, 0.51, 0.33]) {
     const [x, y, z] = domeAt(r, degrees), nn = domeNormal(r, degrees), tangent = unit([domeAt(r - 0.02, degrees)[0] - x, domeAt(r - 0.02, degrees)[1] - y, domeAt(r - 0.02, degrees)[2] - z]);
@@ -176,7 +176,7 @@ function wallBay(b: LevelBuilder, i: number) {
         panel(q, kind, 0.04, run - 0.04, y0 + 0.03, y1 - 0.03, 0.045, { paint: hash(seed, 6) < 0.3 ? 'warmGreyDark' : 'warmGrey', metal: 'aluminium', seed, far: lift > 3 });
         if (last && top0 !== top1) q.add('padDark', pillow([[0, low, 0.02], [run, low, 0.02], [run, top1, 0.02], [0, top0, 0.02]], [0, 0, 1], 0.02, { cells: 2 }), {});
         if (kind === 'plain' && !fan && hash(seed, 7) < 0.5 && lift > 2) q.merge(manway(0.62, hash(seed, 8) < 0.5 ? 'castSage' : 'castWhite', 0), run / 2, (y0 + y1) / 2, 0.09);
-        else if (hash(seed, 9) < 0.35 && !fan) q.merge(controlBox(0.5, 0.62, 0.2, { paint: 'warmGreyDark', frost: 0, lamp: hash(seed, 1) < 0.5 ? 0x7dff9a : 0xffb45c, lead: 0.5 }), run * 0.36, (y0 + y1) / 2 + 0.2, 0.09);
+        else if (hash(seed, 9) < 0.18 && lift < 7 && !fan) q.merge(controlBox(0.5, 0.62, 0.2, { paint: 'warmGreyDark', frost: 0, lamp: hash(seed, 1) < 0.5 ? 0x7dff9a : 0xffb45c, lead: 0.5 }), run * 0.36, (y0 + y1) / 2 + 0.2, 0.09);
       } else {
         const t0 = last ? top0 : y1, t1 = last ? top1 : y1;
         q.add(hash(seed, 2) < 0.28 ? 'padDark' : 'pad', pillow([[0, y0, 0.02], [run, y0, 0.02], [run, t1, 0.02], [0, t0, 0.02]], [0, 0, 1], pick(0.13, 0.18, seed), { uv: [run, y1 - y0] }), { shade: pick(0.84, 1.1, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });

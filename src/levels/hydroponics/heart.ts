@@ -96,7 +96,7 @@ function light(b: LevelBuilder) {
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
   beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.24, 0.03);
-  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.035);
+  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 950, 0.28, 0.035);
   beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.035);
 }
 

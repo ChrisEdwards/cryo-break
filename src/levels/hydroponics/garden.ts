@@ -18,6 +18,15 @@ const toLine = (x: number, z: number, line: Outline) => {
   return best;
 };
 
+/** Whether a point is on one of these outlines, or within `gap` of it. Asked for every leaf of the carpets, so each keeps its bounds. */
+function nearAny(outlines: Outline[], gap: number) {
+  const list = outlines.map((plan) => {
+    const xs = plan.map(([x]) => x), zs = plan.map(([, z]) => z);
+    return { plan, line: [...plan, plan[0]!] as Outline, x0: Math.min(...xs) - gap, x1: Math.max(...xs) + gap, z0: Math.min(...zs) - gap, z1: Math.max(...zs) + gap };
+  });
+  return (x: number, z: number) => list.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (insidePoly(o.plan, x, z) || toLine(x, z, o.line) < gap));
+}
+
 export function plantHeart(b: LevelBuilder) {
   const garden = new GardenPlanter(9, [1.32, 1.08, 0.62]);
   // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
@@ -86,10 +95,10 @@ const COVERED: Outline[] = [
   ...ISLANDS.filter((i) => i.floor === GROUND).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === GROUND).map((w) => arcBed(w.r, 1, w.from, w.to)),
   ...[NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP].map((r): Outline => [...rampEnd(r, 'high'), ...[...rampEnd(r, 'low')].reverse()]),
 ];
-const paved = (x: number, z: number) => COVERED.some((o) => insidePoly(o, x, z) || toLine(x, z, [...o, o[0]!]) < 0.16);
+const paved = nearAny(COVERED, 0.16);
 
 const WEST_COVERED = [...WEST_WALKS, ...ISLANDS.filter((i) => i.floor === WEST_TERRACE).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === WEST_TERRACE).map((w) => arcBed(w.r, 1, w.from, w.to))];
-const westPaved = (x: number, z: number) => WEST_COVERED.some((o) => insidePoly(o, x, z) || toLine(x, z, [...o, o[0]!]) < 0.3);
+const westPaved = nearAny(WEST_COVERED, 0.3);
 
 /** Clear of the dock, the landing and the causeway. */
 const open = (degrees: number) => !((degrees > 5 && degrees < 62) || (degrees > 268 && degrees < 350));
