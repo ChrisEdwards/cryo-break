@@ -45,6 +45,9 @@ What went wrong while making it, so you needn't repeat it:
 - **A lamp 90 cm off a wall burns a white disc over its own lens.** Stand the pooled lamp 1.5 m or more off, and make the lens brighter than the wall behind it. Then you see the fitting.
 - **Shadows cost more than the view.** Each pooled point lamp draws every caster up to six times. In a room whose lamps stand inside its shell, `place` the shell with `{ shadow: false }`; let one plain shape cast for a cluster of small ones. The tank went from 3.8 M shadow triangles to 1.9 M with no visible change. In the Coil Vault, plain boxes cast for the walls and roof, and only walkways and machines for themselves (`buildShadowShell`): 13 M fewer. Keep the wall that stops a neighbour's light.
 - **Flat washes on a curved wall show hard edges.** Use `pool`.
+- **Dark steel under true amber is rust, or wood.** Light it with `0xffc893` or paler and let the lens itself be amber.
+- **Look up from right underneath.** Nothing lights a tray's or a sign's underside: it's a black hole over your head. Paint it pale, with ribs and a faint `wash`.
+- **A black backing pokes through a twisted roof.** Two flat pieces bent to the same slope split along different diagonals. Set the backing well behind.
 - **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
 - **Coloured lamps tint everything grey.** Jade lamps over sage paint turned a steel lane green. Keep the lens coloured and the lamp near white; use neutral paint for structure, and colour only for the things that own it.
 - **Small lamps steal places.** Ten lamps are lit at once. Two dim rose ones put out the amber that made the picture: recount after adding any.

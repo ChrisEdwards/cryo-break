@@ -163,7 +163,7 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 
 ## Lift car
 
-`src/levels/shared/liftcar.ts`. Wake Cycle and Hydroponics share the glazed cage, crosshead, rope hitch, vertical gate and walkable roof, with a hinged service grille. The gate and hatch colliders move with their respective parts.
+`src/levels/shared/liftcar.ts`. Wake Cycle and Hydroponics share the glazed cage, crosshead, rope hitch, vertical gate and walkable roof, with a hinged service grille. The gate and hatch colliders move with their respective parts. To give one level's car its own look, repaint it after it is built, as Hydroponics does (`car-dress.ts`): Level 1's stays as it was.
 
 ## Scene timing
 
@@ -200,7 +200,9 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
 | Something fixed to a curve | `part.mergeAt(thing, onSurface(surface, along, up))` |
 | A lane that bends | Give each wall its own surface, then place everything by metres along it (`gallery-lane.ts`): `slice` for a bay, `followed` for a pipe's points (`pipe(…, { curved: true, at: [joints] })`), `sweep` for any section run along it |
-| Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib` |
+| Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib`. One that slopes or twists: `sheetRoof(b, box, roof, { px, pz, lots })` in `opening-parts.ts` |
+| A doorway in a deep wall, with a housing for the raised leaf | `portal(b, pos, axis, w, h, { leaf, casing, lamp })` in `opening-parts.ts`. In a room taller than the raised leaf, give the door `lampStays: true` or its status lamps rise into the air |
+| Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
 | Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |

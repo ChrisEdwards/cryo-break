@@ -97,7 +97,7 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 - Still clearly inside a machine, not a jungle or a park.
 
 **To do**
-- [ ] **The shaft, quarantine and nursery were built before this look** and need a pass to match (pictures EL1 and NU1).
+- [x] **The shaft, quarantine and nursery match this look** (pictures EL1 and NU1, for materials, light and density, not layout).
 
 ---
 
@@ -107,6 +107,10 @@ The stranded lift car hangs below the sealed *DECK 3 · HYDROPONICS* landing (de
 
 - **No window:** frost grows over the car's glass in real time, in the scene and after it. No stars.
 - **The elevator scene** opens the level here ([script.md](script.md) §1).
+- **What you see:** riveted black plate, frosted between the sill and a storey above it; planed guide rails on bolted brackets; the counterweight hung in its recess with icicles under it; the travelling cables; the sheave overhead; and the landing's pressed leaves behind a curtain of ice. Jade strips either side say the deck still has power, a red one over it that it's shut. [`shaft-dress.ts`](../../src/levels/hydroponics/shaft-dress.ts) draws it over the well Level 1 shares.
+- **The car is Level 1's, repainted** ([`car-dress.ts`](../../src/levels/hydroponics/car-dress.ts)): painted panels, coved ribs, lines along the cove, and a green ceiling vent that dims with the lift's power. Its steel whitens with the scene's frost.
+- **The lamps here are pale amber.** True amber made the steel look like wood and rust.
+- **Cost:** 59 to 168 draws and 35,000 to 241,000 triangles a view, the passage into the lobby being the dearest.
 
 ## 02 Quarantine — built
 
@@ -114,6 +118,8 @@ The freight ramp brings you down to the lobby side of the sealed lift shutter, b
 
 - **The caged Eel:** an inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through, then retreats down a dry irrigation main. It's a safe first look at something you fight later. Its motion is described in [robots.md](robots.md).
 - **The hand release:** hold **E** on the amber lever to swing the trolley gate. It's the one hand-worked bypass the route depends on, and the two water valves use the same interaction, so nothing new has to be taught. The way on is the nursery's isolation shutter.
+- **What you see:** a white-panelled lobby on slotted steel columns, with the frozen shutter burning red at one end and the green *PLANT TRANSFER* sign at the other; an iced freight ramp on trestles; an amber security rack. Then a washdown lock: spray arch, floor drains, hose reels, a frosted polycarbonate inspection case along one wall and a yellow trolley gate at the end. The intake turns sage, for the Nursery beyond. [`quarantine-dress.ts`](../../src/levels/hydroponics/quarantine-dress.ts).
+- **Cost:** 73 to 176 draws and 42,000 to 258,000 triangles a view. The intake looks into the Nursery: 348,000.
 - **Before the lobby,** on the climb out of the car, SPARK says why the way out is up: the Foundry's freight lift ([script.md](script.md) §2).
 
 ## 03 Nursery — built
@@ -129,8 +135,10 @@ Heights here are from the nursery's own north deck, which is 0.4 m below the res
 
 The isolation shutter lifts on a raised gallery. Straight across the room you see the *TOWER BAYS* shutter, lit, but the way there goes round: down a ramp into the drained germination bay, or along the gallery, up to the north deck, and back down the freight lane. About 55 m door to door, against 19 in a straight line. The overhead tray line runs the same way. Heights and routes are in [`nursery-layout.ts`](../../src/levels/hydroponics/nursery-layout.ts).
 
-- **The lesson, then the test:** one crawler and its canister sit at the foot of the entry ramp, in view from the landing. A pair waits in the north-east bay behind the chiller, where nothing on the gallery or in the bay can see them, with one canister that freezes both. They stay asleep until you are 6 m away, so you get the shot.
+- **The lesson, then the test:** one crawler and its canister sit at the foot of the entry ramp, in view from the landing. A pair waits in the north-east bay behind the chiller, where nothing on the gallery or in the bay can see them (rails don't hide anything: sight and shots pass their bars), with one canister that freezes both. They stay asleep until you are 6 m away, so you get the shot.
 - **The size buys time for the talk.** You run 11 m every second. SPARK's two lines have to fit before the room is over, even when you arrive with the Scatter-Blaster line still playing.
+- **What you see:** two barrel vaults of frosted sheet between bent ribs, a daylight panel in the gable, seedling benches under cold strips, a three-tier rack of trays down the bay's east wall, lit cold cabinets, and the tray line's amber beam pointing the way. The sage is the walls'; blue belongs to the coolant alone, so the thing to shoot is the only blue in the room. [`nursery-dress.ts`](../../src/levels/hydroponics/nursery-dress.ts); the seedlings are [`frozen-seedlings.ts`](../../src/render/frozen-seedlings.ts).
+- **Cost:** 62 to 183 draws and 164,000 to 550,000 triangles a view, looking up the bay being the dearest.
 - **It works with nothing:** both canisters can be reached and the frozen crawlers shattered with zero cells, and ordinary kills also clear the room.
 - **Checkpoint:** the loading landing is the safe return. A restart keeps the shutter, spent canisters and kills, and returns surviving crawlers to their berths.
 - **Replays:** [`nursery.js`](../../scripts/playtests/nursery.js) plays the lesson with real shots. To time the lines from the lift to the Tower Hall, run [`full-run.js`](../../scripts/playtests/full-run.js) with `to: 'In the hall'`.
@@ -298,7 +306,7 @@ Steel trim closes every joint between finishes. Wear follows the cart routes, an
 
 **The crops** stream in full detail within 7 m of the player ([how](../building-blocks.md#foliage)), from the bridge, the deck and the basin alike.
 
-Both stairs arrive through plated landings that leave the flight open to the last tread, which keeps the upper landing clear on off-centre approaches. A deck rail guards each opening where the flight has dropped half a metre below the deck. Every light in the hall is a recessed fixture: the lens and emitter sit behind the rim, and the lamp sits at the lens.
+Both stairs arrive through plated landings that leave the flight open to the last tread, which keeps the upper landing clear on off-centre approaches. Each flight's rail stops at the lip and hands over to the deck's, so none stands in the walkway. A deck rail guards each opening where the flight has dropped half a metre below the deck. Every light in the hall is a recessed fixture: the lens and emitter sit behind the rim, and the lamp sits at the lens.
 
 The architecture review covered the reveal (TH1), bridge (TH2), return channel (TH3), basin (TH8) and airlock (TH6). The hall framing follows the map dimensions. The airlock uses the east-side pipe position, and the basin view shows the channel ramp.
 
