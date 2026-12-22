@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type LevelBuilder, type V3, type Zone } from '../../game/level';
+import { gardenEnvironment } from '../../render/materials/garden-environment';
 import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { blockBox, blockMesh, registerBlockout, slabGeometry, type BlockoutSurface, type Outline } from '../shared/blockout';
 import { between, quads, tube } from '../shared/blockout-round';
@@ -19,9 +20,9 @@ import { mainInGarden } from './main-pipe';
 import { RISER } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
-export const SUN = 0xffd594, ROSE = 0xff9c86;
+export const SUN = 0xffc27a, ROSE = 0xff9478;
 const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'amb' | 'cold'> = {
-  fog: 0xd3ad5e, fogDensity: 0.0098, sky: 0xffe3ae, ground: 0x46602a, exposure: 1.17, amb: 0.5, cold: 0,
+  fog: 0x5a4826, fogDensity: 0.0042, sky: 0xffd9a0, ground: 0x3a5020, exposure: 1.08, amb: 0.1, cold: 0,
 };
 const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.03, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, amb: 0.2, cold: 0.2 };
 
@@ -82,7 +83,7 @@ function pondWater(b: LevelBuilder) {
   };
   return new StillWater({
     name: 'Pond', plan: waterPlan(wet, HEART_CENTER, 12), bed, level, chop: 0.42, caustics: 1.1, causticColor: 0xffe6b4,
-    absorb: { x: 2.1, y: 0.72, z: 0.86 }, body: 0x12403a, murk: 1.0,
+    absorb: { x: 2.4, y: 1.0, z: 1.1 }, body: 0x041917, murk: 1.0, sky: gardenEnvironment(),
     drips: [...CASCADES.map(({ to: [x, , z] }, i) => ({ x, z, period: 0.42 + i * 0.07, strength: 1.5 })),
       { x: 108.6, z: -52.4, period: 2.9, strength: 0.9 }, { x: 93.7, z: -65.1, period: 3.7, phase: 0.4, strength: 0.8 }, { x: 99.8, z: -46.2, period: 4.3, phase: 0.7, strength: 0.8 }],
   });
@@ -188,10 +189,10 @@ function planters(b: LevelBuilder) {
 
 function light(b: LevelBuilder) {
   const y = GROUND;
-  b.lamp([110, y + 14, -63], SUN, 1150, 36);
-  b.lamp([88, y + 14, -63], SUN, 950, 34);
-  b.lamp([101, y + 12, -46], SUN, 560, 28);
-  b.lamp([80, y + 9.5, -45], ROSE, 300, 24);
+  // One pool of gold under each bank of panels, close enough to leave shade between them.
+  for (const [x, up, z, power, reach, color] of [
+    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 760, 22, ROSE], [92, 9.5, -42, 700, 22, SUN], [113, 9.8, -44, 820, 23, SUN], [125, 9.6, -57, 800, 23, SUN],
+  ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.4, -73], 0xffb868, 22, 12);
   const [lx, ly, lz] = DOCK_LAMP;
   b.lamp([lx, ly - 0.2, lz], 0xffc982, 13, 10);
@@ -199,9 +200,9 @@ function light(b: LevelBuilder) {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
-  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.2, 0.42);
-  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.34);
-  beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.34);
+  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.2, 0.2);
+  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.13);
+  beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.13);
 }
 
 function sounds(b: LevelBuilder) {

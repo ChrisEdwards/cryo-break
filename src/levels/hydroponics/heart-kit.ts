@@ -12,7 +12,7 @@ import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
 
 /** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
 export const day = { value: 1 };
-const SKY = 0.85;
+const SKY = 0.42;
 const movers = new WeakMap<LevelBuilder, THREE.Mesh[]>();
 /** A part that moves by itself, in the garden's material. Call inside `dress`. */
 export function mover(b: LevelBuilder, p: Part): THREE.Mesh {

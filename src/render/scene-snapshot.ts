@@ -138,6 +138,7 @@ vec4 snapBehind(vec2 uv, vec2 nudge, float surface, float blur) {
 }
 /** March a reflected ray through the depth copy. Where the ray leaves the screen or passes behind something, the answer
  *  fades to a very blurred copy of the picture where it was lost: the room's own light, and never the wrong sky. */
+float snapSure = 0.0; // how much of the last snapReflect was really found
 vec4 snapReflect(vec3 origin, vec3 dir, float reach, float jitter, float blur) {
 #if REFLECT_STEPS > 0
   vec3 found = vec3(0.0);
@@ -166,6 +167,7 @@ vec4 snapReflect(vec3 origin, vec3 dir, float reach, float jitter, float blur) {
     }
     last = t;
   }
+  snapSure = sure;
   vec3 lost = 0.8 * snapColorAt(clamp(seen, 0.08, 0.92), uSnapSize.z - 2.5);
   return vec4(mix(lost, found, sure), uSnapSize.z > 0.0 ? 1.0 : 0.0);
 #else

@@ -18,6 +18,8 @@ export interface StillWaterDef {
   level: number;
   /** Absorption per metre, and the colour of what floats in it. The default is clear pond water. */
   absorb?: THREE.Vector3Like; body?: THREE.ColorRepresentation; murk?: number;
+  /** The room's own baked environment. Where a reflected ray finds nothing on screen, it shows this instead of a blur. */
+  sky?: THREE.Texture | null;
   /** Height of its own small waves: 1 is a room with moving air. */
   chop?: number;
   /** The net of light on the bed: strength and colour. */
@@ -82,8 +84,9 @@ export class StillWater {
 
   private material() {
     const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, depthWrite: true, name: 'still-water' });
-    const snapshot = surfaceQuality() !== 'low';
-    material.defines = { ...material.defines, REFLECT_STEPS: reflectionSteps(), SNAPSHOT: snapshot ? 1 : 0, RINGS };
+    const snapshot = surfaceQuality() !== 'low', { sky } = this.def;
+    material.defines = { ...material.defines, REFLECT_STEPS: reflectionSteps(), SNAPSHOT: snapshot ? 1 : 0, RINGS, ...(sky && { WATER_SKY: 1 }) };
+    if (sky) { material.envMap = sky; material.envMapIntensity = 1; }
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, snapshotUniforms, this.uniforms, { uRipple: { value: rippleDetail() } });
       shader.vertexShader = shader.vertexShader
@@ -172,19 +175,22 @@ export class StillWater {
           reflectedLight.directSpecular *= cover;
           reflectedLight.indirectSpecular *= cover;
           totalEmissiveRadiance += under * clear * (1.0 - waterF);
-        #if REFLECT_STEPS == 0
+        #if REFLECT_STEPS == 0 && ! defined(WATER_SKY)
           reflectedLight.indirectSpecular *= 0.22; // the room's sky colour, not the room
         #endif
           #if REFLECT_STEPS > 0
             vec4 mirror = snapReflect(vWaterW + vec3(0.0, 0.01, 0.0), reflect(-waterV, normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7))), 26.0,
               fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.6 + uLook.y * 2.0);
+            #ifdef WATER_SKY
+              mirror.w = max(snapSure, step(waterN.y, 0.0));
+            #endif
             reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mirror.rgb * waterF, mirror.w);
           #endif
           #if ! SNAPSHOT
             diffuseColor.a = clamp(1.0 - clear.g * 0.92 + waterF, 0.0, 1.0) * cover;
           #endif`);
     };
-    material.customProgramCacheKey = () => `still-water-${reflectionSteps()}-${snapshot}`;
+    material.customProgramCacheKey = () => `still-water-${reflectionSteps()}-${snapshot}-${!!sky}`;
     return material;
   }
 }

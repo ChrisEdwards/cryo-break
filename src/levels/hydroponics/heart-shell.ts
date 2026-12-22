@@ -255,7 +255,7 @@ function fans(b: LevelBuilder) {
 }
 
 // ---- The grow panels
-const GOLD = new THREE.Color(1, 0.62, 0.27), BLUSH = new THREE.Color(1, 0.4, 0.36);
+const GOLD = new THREE.Color(1, 0.66, 0.36), BLUSH = new THREE.Color(1, 0.46, 0.44);
 function growPanels(b: LevelBuilder) {
   const cells: number[] = [], tint: number[] = [];
   dress(b, 'panels', () => {
@@ -272,7 +272,7 @@ function growPanels(b: LevelBuilder) {
       for (let k = 1; k < rows; k++) q.add('aluminium', box(iw, 0.018, 0.06, 0.003).translate(0, ih * (k / rows - 0.5), -0.055), {});
       for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
         // One cell in thirty has failed; rows alternate gold and rose, as LED strips do.
-        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(5.2, 6.8, i, x, y, 2));
+        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(2.4, 3.3, i, x, y, 2));
         const x0 = iw * (x / cols - 0.5) + 0.02, x1 = iw * ((x + 1) / cols - 0.5) - 0.02, y0 = ih * (y / rows - 0.5) + 0.02, y1 = ih * ((y + 1) / rows - 0.5) - 0.02;
         for (const [vx, vy] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]] as const) { const v = new THREE.Vector3(vx, vy, -0.1).applyMatrix4(m); cells.push(v.x, v.y, v.z); tint.push(glow.r, glow.g, glow.b); }
       }
