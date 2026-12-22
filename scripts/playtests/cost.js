@@ -1,6 +1,7 @@
 // What each view draws, room by room: triangles and draws per zone, then the dearest materials. Every pass counts, not only
 // the picture itself, and `*` marks kit geometry that thins out with distance (src/render/tiers.ts).
 //   npm run -s playtest -- hydroponics [-e 'globalThis.ONLY=["ph1","hs1"]'] --run scripts/playtests/cost.js --size 1600x900 --out playtest-out/cost
+// Without ONLY, all of a level's two-letter spots; the whole answer is in result.json there.
 const level = new URLSearchParams(location.search).get('level') ?? 'hydroponics', out = {};
 const { spots } = await (await fetch(`/src/levels/${level}/playtest.json`)).json();
 g.player.god = true;

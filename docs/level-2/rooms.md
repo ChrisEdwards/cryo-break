@@ -457,7 +457,7 @@ The curved service lane between the garden's wall and the outer hull (about 55 m
 
 The lane meets the Tower Hall through a short enclosed gantry across the pocket beside the drum, because the deck door stands clear of the hull. From the hall it is ribbed sheet on a steel cradle, with its name over the door. It widens to 7 m at the archive's mouth.
 
-**Cost:** 287,000 triangles standing. Views run 74–213 draws and 0.03–1.02 M triangles, with the rooms seen through its doors. The gantry added about 16,000 triangles to the hall's views of it and no draws.
+**Cost:** 287,000 triangles standing. Its reference view draws 294,000 triangles in 95 draws, the rooms seen through its doors included. The gantry added about 16,000 triangles to the hall's views of it and no draws.
 
 ### The drain line
 
@@ -490,7 +490,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - **The nook was slept in:** a bed roll, a blanket, a lantern, books.
 - **One place is empty.** The first seed HALCYON picked, `FIRST_SEED`, has left its tag. SPARK's dock should hang the same one: `accessionTag(b, at, FIRST_SEED)`.
 
-**Cost:** 401,000 triangles standing, over the 300,000 allowance because of the racks and dome. Views run 66–163 draws and 0.46–1.08 M triangles, the lane beyond its door included.
+**Cost:** 401,000 triangles standing, over the 300,000 allowance because of the racks and dome. Views run 53–139 draws and 0.23–0.50 M triangles, the lane beyond its door included.
 
 ## 09 The Heart
 
