@@ -25,12 +25,14 @@ export interface Coat {
   batch?: string;
 }
 
-/** Run blockout code for its colliders alone: what it would have drawn is dropped. Wrap a room's `blockWalls`, slabs and
- * inclines in this once the kit has dressed them, and the walking and shooting stay exactly as they were. */
+/** Run blockout code for its colliders alone: what it would have drawn is dropped, whichever builder call drew it (shells,
+ * boxes, ramps and door frames as well as `geo`). Wrap a room's walls, slabs and inclines in this once the kit has
+ * dressed them, and the walking, the footsteps and the shooting stay exactly as they were. */
 export function collidersOnly(b: LevelBuilder, build: () => void) {
-  const geo = b.geo;
-  b.geo = () => {};
-  try { build(); } finally { b.geo = geo; }
+  const sink = b as unknown as { push?: (mat: string, g: THREE.BufferGeometry) => void }, own = Object.hasOwn(sink, 'push'), push = sink.push;
+  const { geo, strip } = b;
+  b.geo = () => {}; b.strip = () => {}; sink.push = () => {};
+  try { build(); } finally { b.geo = geo; b.strip = strip; if (own) sink.push = push; else delete sink.push; }
 }
 
 const seen = new WeakSet<LevelBuilder>();
