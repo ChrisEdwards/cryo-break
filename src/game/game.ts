@@ -713,15 +713,16 @@ export class Game {
     this.shownKey = '';
   }
   private sighted = new Map<string, { at: number; ray: number }>();
-  /** Is there a clear line from the eye, or from where it will be a quarter of a second from now, to a doorway? A few of the
-   *  21 rays each frame; it stays in sight for a while after the last one lands, so a room never flickers at a corner. */
+  /** Is there a clear line from the eye, or from where it will be a quarter of a second from now, to a doorway? Seven
+   *  rays a frame, each at a new place (the R2 sequence: even cover, no repeats), so a sliver past a cabinet is found within
+   *  a few frames; it stays in sight for a while after the last one lands, so a room never flickers at a corner. */
   private inSight({ id, pos: [x, y, z], size, axis }: OpeningDef) {
     const eye = this.camera.position, now = this.time.real, w = axis === 'x' ? size[0] : size[2];
     let seen = this.sighted.get(id); if (!seen) this.sighted.set(id, (seen = { at: -9, ray: 0 }));
     if (Math.hypot(eye.x - x, eye.y - y, eye.z - z) < w + 3) { seen.at = now; return true; }
     for (let k = 0; k < 7; k++) {
-      const i = (seen.ray = (seen.ray + 1) % 21), u = (i % 7) / 6 - 0.5, v = Math.floor(i / 7) * 0.45 - 0.45, side = u * (w - 0.3);
-      _sightTo.set(axis === 'x' ? x + side : x, y + v * (size[1] - 0.3), axis === 'z' ? z + side : z);
+      const i = ++seen.ray, side = ((i * 0.7548776662) % 1 - 0.5) * (w - 0.1), up = ((i * 0.5698402910) % 1 - 0.5) * (size[1] - 0.1);
+      _sightTo.set(axis === 'x' ? x + side : x, y + up, axis === 'z' ? z + side : z);
       _sightFrom.copy(eye); if (k % 2) _sightFrom.addScaledVector(this.player.vel, 0.25);
       if (this.physics.los(_sightFrom, _sightTo)) { seen.at = now; return true; }
     }
