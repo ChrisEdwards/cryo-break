@@ -2,6 +2,7 @@
 // panels, quilted foil, ribs, straps. Two makers cover the ring: `drumWall` stands on any outline and may lean or
 // bulge with height; `vaultWall` carries a cross-section down a corridor.
 import * as THREE from 'three';
+import { tiered } from '../../../render/tiers';
 import { Faces, box, unit, type G, type V2, type V3, type Vert } from './shape';
 import { hash, pick, Part, type Coat, type Paint } from './paint';
 import { hexBolt, screw } from './panels';
@@ -69,6 +70,10 @@ export const crop = (f: Surface, s0: number, s1: number, t0: number, t1: number)
 
 /** A grid of points on part of a surface, raised by `lift`. */
 export function patch(f: Surface, s0: number, s1: number, t0: number, t1: number, ns: number, nt: number, lift: (u: number, v: number) => number, look: (u: number, v: number) => { shade?: number; uv: V2 }): G {
+  // Half as many cuts from afar. A straight strip has nothing to lose.
+  return tiered(grid(f, s0, s1, t0, t1, ns, nt, lift, look), 0.01, ns * nt < 16 ? undefined : () => grid(f, s0, s1, t0, t1, Math.ceil(ns / 2), Math.ceil(nt / 2), lift, look));
+}
+function grid(...[f, s0, s1, t0, t1, ns, nt, lift, look]: Parameters<typeof patch>): G {
   const out = new Faces(), clamp = (x: number) => Math.max(0, Math.min(1, x)), S = (u: number) => s0 + (s1 - s0) * u, T = (v: number) => t0 + (t1 - t0) * v;
   const P = Array.from({ length: ns + 3 }, (_, i) => Array.from({ length: nt + 3 }, (_, j) => { const u = (i - 1) / ns, v = (j - 1) / nt; return f.at(S(u), T(v), lift(clamp(u), clamp(v))); }));
   const V = Array.from({ length: ns + 1 }, (_, i) => Array.from({ length: nt + 1 }, (_, j): Vert => {
@@ -81,15 +86,19 @@ export function patch(f: Surface, s0: number, s1: number, t0: number, t1: number
 
 /** A sheet panel bent to the surface, its folded edges falling back to it; the face stands `lift` off. `step` is how often
  * it is cut along and up to follow the curve: make it large where the surface is flat. */
-export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: number, o: { lift?: number; gap?: number; step?: V2 } = {}): G {
+export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: number, o: BentOptions = {}): G {
+  return tiered(folded(f, s0, s1, t0, t1, o, false), 0.007, () => folded(f, s0, s1, t0, t1, o, true));
+}
+interface BentOptions { lift?: number; gap?: number; step?: V2 }
+function folded(f: Surface, s0: number, s1: number, t0: number, t1: number, o: BentOptions, coarse: boolean): G {
   const gap = o.gap ?? 0.008, lift = o.lift ?? 0.05, [ds, dt] = o.step ?? [0.5, 0.24], w = s1 - s0 - 2 * gap, h = t1 - t0 - 2 * gap, out = new Faces();
   // Lines close together at the rim make the fold; the rest follow the curve.
-  const cuts = (l: number, step: number) => { const n = Math.max(1, Math.ceil(l / step)); return [0, 0.004, 0.014, 0.05, ...Array.from({ length: n - 1 }, (_, i) => (i + 1) / n * l).filter((x) => x > 0.09 && x < l - 0.09), l - 0.05, l - 0.014, l - 0.004, l]; };
+  const cuts = (l: number, step: number) => { const n = Math.max(1, Math.ceil(l / step)); const between = Array.from({ length: n - 1 }, (_, i) => (i + 1) / n * l).filter((x) => x > 0.09 && x < l - 0.09); return coarse ? [0, 0.006, ...between, l - 0.006, l] : [0, 0.004, 0.014, 0.05, ...between, l - 0.05, l - 0.014, l - 0.004, l]; };
   const X = cuts(w, ds), Y = cuts(h, dt);
   const V = X.map((x) => Y.map((y): Vert => {
     const s = s0 + gap + x, t = t0 + gap + y, n = f.normal(s, t), edge = Math.min(x, w - x, y, h - y), k = edge < 0.001 ? 0 : edge < 0.005 ? 0.8 : 1;
     const us = unit(minus(f.at(s + 0.01, t), f.at(s - 0.01, t))), ut = unit(minus(f.at(s, t + 0.01), f.at(s, t - 0.01))), ds = x < 0.005 ? -1 : x > w - 0.005 ? 1 : 0, dt = y < 0.005 ? -1 : y > h - 0.005 ? 1 : 0;
-    return { p: f.at(s, t, lift * k), n: unit([n[0] + us[0] * ds + ut[0] * dt, n[1] + us[1] * ds + ut[1] * dt, n[2] + us[2] * ds + ut[2] * dt]), uv: [s, t], shade: k === 0 ? 0.35 : edge < 0.02 ? 0.95 : edge < 0.06 ? 0.86 : 1, wear: edge > 0.002 && edge < 0.02 ? 1 : 0 };
+    return { p: f.at(s, t, lift * k), n: unit([n[0] + us[0] * ds + ut[0] * dt, n[1] + us[1] * ds + ut[1] * dt, n[2] + us[2] * ds + ut[2] * dt]), uv: [s, t], shade: k === 0 ? 0.35 : coarse ? 0.98 : edge < 0.02 ? 0.95 : edge < 0.06 ? 0.86 : 1, wear: !coarse && edge > 0.002 && edge < 0.02 ? 1 : 0 };
   }));
   for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++) facingQuad(out, [V[i]![j]!, V[i + 1]![j]!, V[i + 1]![j + 1]!, V[i]![j + 1]!], unit([V[i]![j]!.n[0]! + V[i + 1]![j + 1]!.n[0]!, V[i]![j]!.n[1]! + V[i + 1]![j + 1]!.n[1]!, V[i]![j]!.n[2]! + V[i + 1]![j + 1]!.n[2]!]));
   return out.build();
@@ -97,19 +106,26 @@ export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: nu
 
 /** A bar lying on the surface: a chamfered box section, 2·half wide, `lift` proud. `at` runs 0..1 along it. */
 function bar(f: Surface, n: number, at: (k: number) => V2, half: number, lift: number, up: boolean): G {
-  const out = new Faces(), c = Math.min(0.008, half * 0.3), L = Math.hypot(at(1)[0] - at(0)[0], at(1)[1] - at(0)[1]);
+  return tiered(barOn(f, n, at, half, lift, up, false), 0.007, () => barOn(f, n, at, half, lift, up, true));
+}
+function barOn(f: Surface, n: number, at: (k: number) => V2, half: number, lift: number, up: boolean, coarse: boolean): G {
+  const out = new Faces(), c = coarse ? 0 : Math.min(0.008, half * 0.3), L = Math.hypot(at(1)[0] - at(0)[0], at(1)[1] - at(0)[1]);
   const section: V2[] = [[-half, -0.01], [-half, lift - c], [-half + c, lift], [half - c, lift], [half, lift - c], [half, -0.01]];
   const vert = (i: number, j: number, k: number): Vert => {
     const [s, t] = at(i / n), [w, d] = section[j]!, S = up ? s + w : s, T = up ? t : t + w, m = f.normal(S, T), e = 0.01;
     const side = unit(minus(up ? f.at(S + e, T) : f.at(S, T + e), up ? f.at(S - e, T) : f.at(S, T - e))), a = [-1, -0.4, 0, 0.4, 1][k]!, o = k === 0 || k === 4 ? 0 : 1;
     return { p: f.at(S, T, d), n: unit([m[0] * o + side[0] * a, m[1] * o + side[1] * a, m[2] * o + side[2] * a]), uv: [i / n * L, w + (o ? 0 : d)], wear: k === 1 || k === 3 ? 1 : 0 };
   };
-  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const a = vert(i, k, k); facingQuad(out, [a, vert(i + 1, k, k), vert(i + 1, k + 1, k), vert(i, k + 1, k)], a.n); }
+  for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { if (coarse && (k === 1 || k === 3)) continue; const a = vert(i, k, k); facingQuad(out, [a, vert(i + 1, k, k), vert(i + 1, k + 1, k), vert(i, k + 1, k)], a.n); }
   return out.build();
 }
 /** A cross-section [lift, up] carried along the surface from s0 to s1: ledges, kick plates, girts and rails that follow a
  * curved wall. Walk the section either way round; its corners are chamfered and rub. */
-export function sweep(f: Surface, section: V2[], s0: number, s1: number, o: { step?: number; bevel?: number; caps?: boolean; closed?: boolean } = {}): G {
+export function sweep(f: Surface, section: V2[], s0: number, s1: number, o: SweepOptions = {}): G {
+  return tiered(swept(f, section, s0, s1, o), 0.007, () => swept(f, section, s0, s1, { ...o, bevel: 0 }));
+}
+interface SweepOptions { step?: number; bevel?: number; caps?: boolean; closed?: boolean }
+function swept(f: Surface, section: V2[], s0: number, s1: number, o: SweepOptions): G {
   const out = new Faces(), n = Math.max(1, Math.ceil((s1 - s0) / (o.step ?? 0.6))), bevel = o.bevel ?? 0.006, closed = o.closed ?? true, m = section.length;
   const area = section.reduce((a, [x, y], i) => { const [u, v] = section[(i + 1) % m]!; return a + x * v - u * y; }, 0), pts: V2[] = area < 0 ? [...section].reverse() : section;
   // Cut the corners first, then every edge is a flat strip with its own normal.

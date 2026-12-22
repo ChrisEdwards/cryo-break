@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { macroNoise } from '../../render/materials/macro';
+import { eachTier } from '../../render/tiers';
 import { BANK, BANK_HEIGHT, COVER, COVER_HEIGHT, GALLERY_FLOOR as Y } from './gallery-layout';
 import { roundRect } from './kit/access';
 import { JADE, ROSE, growStrip, mount, panelLight } from './kit/fixtures';
@@ -58,9 +59,12 @@ function doseMaterial() {
 }
 /** Tint a shape's skin with its liquid. `fill` and `foot` are heights in the shape's own space. */
 function dose(b: LevelBuilder, g: G, m: THREE.Matrix4, color: number, fill: number, round = 0) {
-  const at = g.getAttribute('position'), uv = g.getAttribute('uv') as THREE.BufferAttribute, a = new Uint8Array(at.count * 4), c = new THREE.Color(color).convertLinearToSRGB();
-  for (let i = 0; i < at.count; i++) { uv.setXY(i, round ? Math.atan2(at.getX(i), at.getZ(i)) * round : at.getX(i) + at.getZ(i), at.getY(i) - fill); a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, Math.max(0, at.getY(i)) * 63)], i * 4); }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  const c = new THREE.Color(color).convertLinearToSRGB();
+  eachTier(g, (t) => {
+    const at = t.getAttribute('position'), uv = t.getAttribute('uv') as THREE.BufferAttribute, a = new Uint8Array(at.count * 4);
+    for (let i = 0; i < at.count; i++) { uv.setXY(i, round ? Math.atan2(at.getX(i), at.getZ(i)) * round : at.getX(i) + at.getZ(i), at.getY(i) - fill); a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, Math.max(0, at.getY(i)) * 63)], i * 4); }
+    t.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  });
   b.derive(DOSE, 'steel', doseMaterial);
   b.geo(DOSE, g.applyMatrix4(m), { nativeUV: true, batch: 'dose' });
 }

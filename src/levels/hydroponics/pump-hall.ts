@@ -31,6 +31,9 @@ export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
 const SURGE = { x: 191, z: -62 }, PRIMING = { x: 157.8, z: -91.9 };
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
 
+/** Where the passage opens over the stair. */
+const HEADER_MOUTH = 'header-mouth';
+
 function buildHeader(b: LevelBuilder) {
   const [x, , z] = PUMP_ENTRY;
   const w = HEADER_WIDTH / 2;
@@ -56,10 +59,11 @@ function buildHeader(b: LevelBuilder) {
   });
   b.data.pickups.push({ kind: 'cells', pos: [158, TENDING_DECK + 0.32, -108.9], amount: 25 },
     { kind: 'cells', pos: [161.5, TENDING_DECK + 0.32, -108.9], amount: 16 });
+  b.data.openings.push({ id: HEADER_MOUTH, axis: 'x', pos: [x, (TENDING_DECK + HEADER_ROOF) / 2, z], size: [HEADER_WIDTH, HEADER_ROOF - TENDING_DECK, 0.3] });
   b.data.zones.push({
     id: HEADER, name: 'HEADER STAIR', quiet: true, min: [144.7, TENDING_DECK - 0.35, -113], max: [173, HEADER_ROOF + 0.2, -100],
     checkpoint: [152, TENDING_DECK, HEADER_Z], yaw: -Math.PI / 2,
-    sees: [`${TOWER_HALL}@${HEADER_DOOR}`, PUMP_HALL], reverb: 'corridor',
+    sees: [`${TOWER_HALL}@${HEADER_DOOR}`, `${PUMP_HALL}@${HEADER_MOUTH}`], reverb: 'corridor',
     fog: 0x26332f, fogDensity: 0.012, sky: 0xdcefe4, ground: 0x5f6a62, exposure: 1.2, amb: 0.75, cold: 1,
   });
 }
@@ -81,7 +85,7 @@ function buildShelf(b: LevelBuilder) {
   gallerySill(b, landing, PUMP_DECK);
   b.data.doors.push({
     id: GALLERY_DOOR, axis: 'z', pos: [145.85, SHELF_FLOOR + 1.32, GALLERY_ENTRY[2]], size: [0.28, 2.64, 4.74],
-    openOn: GALLERY_OPEN,
+    openOn: GALLERY_OPEN, sight: true,
     leaf: gallerySeal(b, 4.62, 2.64, 0.28),
   });
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
@@ -133,7 +137,7 @@ export function buildPumpHall(b: LevelBuilder) {
   buildHeader(b);
   b.data.zones.push({
     id: PUMP_HALL, name: 'PUMP HALL', min: [146.4, SHELF_FLOOR - 0.4, -100], max: [197, ROOF + 0.3, -34],
-    checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
+    checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [`${HEADER}@${HEADER_MOUTH}`, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
     fog: 0x1c2f2b, fogDensity: 0.0058, exposure: 1.24, amb: 0.9, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
   });
   collidersOnly(b, () => {
@@ -153,21 +157,24 @@ export function buildPumpHall(b: LevelBuilder) {
     blockWalls(b, PUMP_PLAN, PUMP_FLOOR - 0.12, ROOF, [door]);
     blockMesh(b, 'ceiling', slabGeometry(SOFFIT, ROOF - 0.024, 7.5));
   });
-  pumpHallShell(b, door);
-  b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
-  b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
-  pumpFloors(b, SHELF);
-  pumpStairs(b);
-  pumpMains(b);
-  surgeVessel(b, SURGE.x, SURGE.z, 13);
-  primingSet(b, PRIMING.x, PRIMING.z);
-  pumpCrane(b);
-  pumpLanterns(b);
-  pumpStrips(b);
-  for (const m of PUMPS) {
-    collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
-    bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
-  }
+  // By hand: the passage's zone box reaches over the hall's north wall.
+  b.claim(PUMP_HALL, () => {
+    pumpHallShell(b, door);
+    b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
+    b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
+    pumpFloors(b, SHELF);
+    pumpStairs(b);
+    pumpMains(b);
+    surgeVessel(b, SURGE.x, SURGE.z, 13);
+    primingSet(b, PRIMING.x, PRIMING.z);
+    pumpCrane(b);
+    pumpLanterns(b);
+    pumpStrips(b);
+    for (const m of PUMPS) {
+      collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
+      bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
+    }
+  });
   buildShelf(b);
   buildPumpIce(b);
   buildIsland(b);

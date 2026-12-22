@@ -67,13 +67,13 @@ export function buildBrineGallery(b: LevelBuilder) {
   collidersOnly(b, () => solids(b));
   useRing(b);
 
-  byRegion(b, (x) => x > 119.5 ? 'pump end' : x > 97.5 ? 'bay' : 'coil end', () => {
+  b.claim(GALLERY, () => byRegion(b, (x) => x > 119.5 ? 'pump end' : x > 97.5 ? 'bay' : 'coil end', () => {
     const cast = new Part(), quiet = new Part();
     galleryFloor(b, quiet); galleryDrum(b, quiet); galleryRack(quiet, cast); galleryCeiling(cast, quiet); galleryLights(quiet);
     cast.place(b, [0, 0, 0]); quiet.place(b, [0, 0, 0], 0, { shadow: false });
     walls(b, { outline: GALLERY_PLAN, floor: GALLERY_FLOOR, roof: GALLERY_ROOF + 0.1, openings: DOORS, skip: GALLERY_PLAN.flatMap((_, i) => i === COIL_EDGE || i === PUMP_EDGE ? [] : [i]), style: { panel: 'sageGrey', lower: 'sageDark', frost: 0.3 }, services: 'none' });
     galleryScreens(b); galleryDosing(b); brineJoint(b);
-  });
+  }));
 
   b.data.doors.push({
     id: COIL_SILL, axis: 'z', pos: [COIL_X, GALLERY_FLOOR + 1.4, COIL_Z], size: [0.29, 2.8, 4.8],

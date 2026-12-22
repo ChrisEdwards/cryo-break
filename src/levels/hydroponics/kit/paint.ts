@@ -5,6 +5,7 @@ import { paintIndex, type RingPaintName } from '../../../render/materials/ring-p
 import type { LevelBuilder } from '../../../game/level';
 import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../../render/materials/ring-extras';
 import { decalQuad, type Decal } from './labels';
+import { eachTier, keepLonger } from '../../../render/tiers';
 import { join, move, type G } from './shape';
 
 export type Paint = RingPaintName;
@@ -54,16 +55,15 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
 }
 /** Write a paint and its coat into a shape's colours. */
 function paintOn(paint: Paint, g: G, coat: Coat) {
-  const c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array, id = paintIndex[paint];
-  const shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
-  for (let i = 0; i < a.length; i += 4) {
-    a[i] = id; a[i + 1] = Math.min(255, a[i + 1]! * shade); a[i + 2] = Math.min(255, a[i + 2]! * wear); a[i + 3] = cold;
-  }
-  if (coat.slide) {
-    const uv = g.getAttribute('uv') as THREE.BufferAttribute, p = g.getAttribute('position');
-    const [du, dv] = coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
+  const id = paintIndex[paint], shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
+  const p = g.getAttribute('position'), [du, dv] = !coat.slide ? [0, 0] : coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
+  eachTier(g, (t) => {
+    const a = t.getAttribute('color').array as Uint8Array;
+    for (let i = 0; i < a.length; i += 4) { a[i] = id; a[i + 1] = Math.min(255, a[i + 1]! * shade); a[i + 2] = Math.min(255, a[i + 2]! * wear); a[i + 3] = cold; }
+    if (!du && !dv) return;
+    const uv = t.getAttribute('uv') as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
-  }
+  });
 }
 
 /** Nothing in it reaches 13 cm from its first point. */
@@ -157,20 +157,26 @@ function bendQuad(quad: G, r: number): G {
   return g;
 }
 function tintAll(g: G, color: number, alpha: number) {
-  const c = new THREE.Color(color).convertLinearToSRGB(), n = g.getAttribute('position').count, a = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, alpha * 255)], i * 4);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  const c = new THREE.Color(color).convertLinearToSRGB();
+  eachTier(g, (t) => {
+    const n = t.getAttribute('position').count, a = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) a.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, alpha * 255)], i * 4);
+    t.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  });
   return g;
 }
 export function putLens(b: LevelBuilder, g: G, color: number, strength: number) {
   b.derive(LENS, 'farmDiffuser', lensMaterial);
+  keepLonger(g, 4);
   b.geo(LENS, tintAll(g, color, strength / LENS_GAIN), { nativeUV: true, batch: 'kit-lens', castShadow: false });
 }
 export function putIce(b: LevelBuilder, g: G, thick: number) {
   b.derive(ICE, 'ice', clearIceMaterial);
-  const c = g.getAttribute('color') as THREE.BufferAttribute, a = new Uint8Array(c.count * 4);
+  eachTier(g, (t) => {
+  const c = t.getAttribute('color') as THREE.BufferAttribute, a = new Uint8Array(c.count * 4);
   for (let i = 0; i < c.count; i++) { const s = Math.min(255, c.getY(i) * 1.5 * 235); a.set([s * 0.94, s * 0.985, s, (0.7 + 0.3 * c.getZ(i)) * thick * 255], i * 4); }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  t.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+  });
   b.geo(ICE, g, { nativeUV: true, batch: 'kit-ice', castShadow: false });
 }
 function washQuad(color: number, strength: number, w: number, h: number) {

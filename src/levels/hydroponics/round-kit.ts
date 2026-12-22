@@ -6,7 +6,8 @@ import type { LevelBuilder } from '../../game/level';
 import { DECAL } from '../../render/materials/ring-extras';
 import { RING } from '../../render/materials/ring';
 import { ringWet, type RingWetOptions } from '../../render/materials/ring-wet';
-import { box, extrude, Faces, rod, tube, turn, type G, type V2, type V3, type Vert } from './kit/shape';
+import { eachTier, thin, tiered } from '../../render/tiers';
+import { box, extrude, Faces, join, rod, tube, turn, type G, type V2, type V3, type Vert } from './kit/shape';
 import { hash, pick, Part, putWash, type Coat, type Paint } from './kit/paint';
 import { hexBolt } from './kit/panels';
 import { decalQuad, type Decal } from './kit/labels';
@@ -35,17 +36,22 @@ const within = (gaps: Gap[] | undefined, a: number, c: number, y0: number, y1: n
 };
 
 /** One rolled plate: a curved face, its edges dressed back into the joint. `h` can fall from one end to the other. */
-export function plate(r: number, from: number, to: number, y0: number, y1: number, side: 'out' | 'in', o: { step?: number; lip?: number; border?: number; dip?: number } = {}): G {
+export function plate(r: number, from: number, to: number, y0: number, y1: number, side: 'out' | 'in', o: PlateOptions = {}): G {
+  return tiered(rolled(r, from, to, y0, y1, side, o, false), 0.01, () => rolled(r, from, to, y0, y1, side, o, true));
+}
+interface PlateOptions { step?: number; lip?: number; border?: number; dip?: number }
+/** From afar: the open plate and its edges, without the band beside the weld. */
+function rolled(r: number, from: number, to: number, y0: number, y1: number, side: 'out' | 'in', o: PlateOptions, coarse: boolean): G {
   const f = new Faces(), s = side === 'out' ? 1 : -1, n = Math.max(1, Math.ceil((to - from) / (o.step ?? 3))), lip = o.lip ?? 0.006, edge = 0.012, border = o.border ?? 0.12;
   const da = edge / r * 180 / Math.PI, near = Math.min(0.16, (y1 - y0) * 0.2), dn = Math.min(near / r * 180 / Math.PI, (to - from) * 0.2);
   // Lines across and up: a dressed edge, a band where the weld's heat and the dirt show, then the open plate.
-  const as = [from, from + da, from + da + dn, ...Array.from({ length: n - 1 }, (_, i) => from + (to - from) * (i + 1) / n).filter((a) => a > from + da + dn + 0.2 && a < to - da - dn - 0.2), to - da - dn, to - da, to];
-  const ys = [y0, y0 + edge, y0 + edge + near, y1 - edge - near, y1 - edge, y1];
+  const as = [from, from + da, ...(coarse ? [] : [from + da + dn]), ...Array.from({ length: n - 1 }, (_, i) => from + (to - from) * (i + 1) / n).filter((a) => a > from + da + dn + 0.2 && a < to - da - dn - 0.2), ...(coarse ? [] : [to - da - dn]), to - da, to];
+  const ys = [y0, y0 + edge, ...(coarse ? [] : [y0 + edge + near, y1 - edge - near]), y1 - edge, y1], top = ys.length - 1;
   const at = (i: number, j: number): Vert => {
-    const a = as[i]!, t = rad(a), rim = i === 0 || i === as.length - 1 || j === 0 || j === 5, band = i === 1 || i === as.length - 2 || j === 1 || j === 4, R = r - (rim ? s * lip : 0) - s * (o.dip ?? 0);
-    return { p: [Math.cos(t) * R, ys[j]!, Math.sin(t) * R], n: [Math.cos(t) * s, 0, Math.sin(t) * s], uv: [rad(a) * r, ys[j]!], shade: rim ? 0.62 : band ? 1 - border : 1, wear: 0 };
+    const a = as[i]!, t = rad(a), rim = i === 0 || i === as.length - 1 || j === 0 || j === top, band = i === 1 || i === as.length - 2 || j === 1 || j === top - 1, R = r - (rim ? s * lip : 0) - s * (o.dip ?? 0);
+    return { p: [Math.cos(t) * R, ys[j]!, Math.sin(t) * R], n: [Math.cos(t) * s, 0, Math.sin(t) * s], uv: [rad(a) * r, ys[j]!], shade: rim ? 0.62 : band ? 1 - border * (coarse ? 0.3 : 1) : 1, wear: 0 };
   };
-  for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < 5; j++) {
+  for (let i = 0; i < as.length - 1; i++) for (let j = 0; j < top; j++) {
     const q = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
     if (side === 'out') f.quad(q[0]!, q[1]!, q[2]!, q[3]!); else f.quad(q[3]!, q[2]!, q[1]!, q[0]!);
   }
@@ -114,6 +120,13 @@ export function bead(p: Part, line: V3[], up: (i: number) => V3, o: { paint?: Pa
     const [a, c] = [line[0]!, line[line.length - 1]!], L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.ceil(L / 0.013);
     pts = Array.from({ length: n + 1 }, (_, i): V3 => [a[0] + (c[0] - a[0]) * i / n, a[1] + (c[1] - a[1]) * i / n, a[2] + (c[2] - a[2]) * i / n]);
   }
+  p.add(o.paint ?? 'steel', tiered(beadOn(pts, up, o, line), 0.007, () => {
+    // A smooth ridge from afar, cut only where the seam bends.
+    const kept = thin(pts, 0.005), at = kept.map((q) => pts.indexOf(q));
+    return beadOn(kept, (i) => up(at[i]!), { ...o, near: false }, line);
+  }), { shadow: false });
+}
+function beadOn(pts: V3[], up: (i: number) => V3, o: { near?: boolean; w?: number; shade?: number }, line: V3[]): G {
   const f = new Faces(), w = o.w ?? 0.013, seed = hash(...line[0]!);
   let run = 0;
   const rows = pts.map((q, i) => {
@@ -128,7 +141,7 @@ export function bead(p: Part, line: V3[], up: (i: number) => V3, o: { paint?: Pa
     });
   });
   for (let i = 1; i < rows.length; i++) for (let k = 0; k < rows[i]!.length - 1; k++) f.quad(rows[i - 1]![k]!, rows[i - 1]![k + 1]!, rows[i]![k + 1]!, rows[i]![k]!);
-  p.add(o.paint ?? 'steel', f.build(), { shadow: false });
+  return f.build();
 }
 
 export interface BarOptions { step?: number; rise?: (deg: number) => number; bevel?: number; caps?: boolean; shade?: number[] }
@@ -136,15 +149,15 @@ export interface BarOptions { step?: number; rise?: (deg: number) => number; bev
 export function ringBar(section: V2[], from: number, to: number, o: BarOptions = {}): G {
   const n = Math.max(1, Math.ceil(Math.abs(to - from) / (o.step ?? 3))), out: G[] = [], rise = o.rise ?? (() => 0), whole = Math.abs(to - from) > 359.9;
   const raw = extrude(section, 1, { bevel: o.bevel ?? 0.004, caps: false, shade: o.shade }), mean = section.reduce((s, [r]) => s + Math.abs(r), 0) / section.length;
-  const wrap = (g: G, a: number, c: number, along: number) => {
+  const wrap = (all: G, a: number, c: number, along: number) => { eachTier(all, (g) => {
     const p = g.getAttribute('position'), m = g.getAttribute('normal'), uv = g.getAttribute('uv'), L = rad(c - a) * mean;
     for (let i = 0; i < p.count; i++) {
       const z = p.getZ(i), deg = a + (c - a) * z, t = rad(deg), r = p.getX(i), slope = (rise(c) - rise(a)) / (rad(c - a) * Math.max(0.1, r)), nr = m.getX(i), ny = m.getY(i), nt = m.getZ(i) - ny * slope, l = Math.hypot(nr, ny, nt) || 1;
       p.setXYZ(i, Math.cos(t) * r, p.getY(i) + rise(deg), Math.sin(t) * r);
       m.setXYZ(i, (Math.cos(t) * nr - Math.sin(t) * nt) / l, ny / l, (Math.sin(t) * nr + Math.cos(t) * nt) / l);
       if (Math.abs(nt) < 0.7) uv.setX(i, along + uv.getX(i) * L);
-    }
-    return g;
+    } });
+    return all;
   };
   const lo = Math.min(from, to), hi = Math.max(from, to);
   for (let i = 0; i < n; i++) { const a = lo + (hi - lo) * i / n, c = lo + (hi - lo) * (i + 1) / n; out.push(wrap(raw.clone(), a, c, rad(a - lo) * mean)); }
@@ -158,17 +171,7 @@ export function ringBar(section: V2[], from: number, to: number, o: BarOptions =
     }
     out.push(f.build());
   }
-  return joinAll(out);
-}
-function joinAll(list: G[]): G {
-  const names = ['position', 'normal', 'uv', 'color'] as const, out = new THREE.BufferGeometry();
-  for (const name of names) {
-    const first = list[0]!.getAttribute(name) as THREE.BufferAttribute, arrays = list.map((g) => g.getAttribute(name).array as Float32Array | Uint8Array);
-    const all = new (first.array.constructor as Float32ArrayConstructor)(arrays.reduce((s, a) => s + a.length, 0));
-    let k = 0; for (const a of arrays) { all.set(a as Float32Array, k); k += a.length; }
-    out.setAttribute(name, new THREE.BufferAttribute(all, first.itemSize, first.normalized));
-  }
-  return out;
+  return join(...out);
 }
 /** A rectangle section r0..r1 by y0..y1. */
 export const rect = (r0: number, r1: number, y0: number, y1: number): V2[] => [[r0, y0], [r1, y0], [r1, y1], [r0, y1]];

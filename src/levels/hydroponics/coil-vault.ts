@@ -69,13 +69,16 @@ export function buildCoilVault(b: LevelBuilder) {
   });
   b.data.canisters.push(DROP_COOLANT);
 
-  buildShadowShell(b);
-  bySector(b, false, () => {
-    buildWalls(b); buildWallLights(b); buildDome(b); buildRingMain(b); buildRackGear(b); buildFallenIce(b);
+  // By hand: at the doors its walls reach into its neighbours' zone boxes.
+  b.claim(COIL_VAULT, () => {
+    buildShadowShell(b);
+    bySector(b, false, () => {
+      buildWalls(b); buildWallLights(b); buildDome(b); buildRingMain(b); buildRackGear(b); buildFallenIce(b);
+    });
+    bySector(b, true, () => {
+      buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b); buildDrain(b); buildSump(b); buildSkid(b);
+    });
+    buildFloorIce(b);
   });
-  bySector(b, true, () => {
-    buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b); buildDrain(b); buildSump(b); buildSkid(b);
-  });
-  buildFloorIce(b);
   lightCoilVault(b); buildFrostFall(b);
 }

@@ -48,6 +48,8 @@ export const LANE_EDGES = {
   archive: LANE_PLAN.indexOf(bayStart), hall: LANE_PLAN.indexOf(hullWest),
   drum: LANE_PLAN.indexOf(hullEast), coil: LANE_PLAN.length - 1,
 };
+/** The archive's way in, as the zones' `sees` name it. */
+export const ARCHIVE_MOUTH = 'archive-mouth';
 /** Where the openings sit along their walls. */
 export const ARCHIVE_PORTAL = { z: -60, w: 4.4, h: 3.2, along: -55.5 + 60 };
 export const HALL_PORTAL_ALONG = (OPENING.from + OPENING.to) / 2 - 0.9;

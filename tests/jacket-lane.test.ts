@@ -11,6 +11,7 @@ import { COIL_VAULT, JACKET_OPEN, JACKET_SILL } from '../src/levels/hydroponics/
 import {
   alongPath, DECK_EAST_CHECKPOINT, DECK_WEST_CHECKPOINT, DRAIN_LINE, JACKET_HALL_DOOR, JACKET_LANE, LANE_COIL_CHECKPOINT,
   LANE_FLOOR, LANE_HALL_CHECKPOINT, LANE_ROUTE,
+  ARCHIVE_MOUTH,
 } from '../src/levels/hydroponics/jacket-layout';
 import { jacketBeats } from '../src/levels/hydroponics/jacket-script';
 import { HEADER, HEADER_DOOR } from '../src/levels/hydroponics/pump-layout';
@@ -191,7 +192,7 @@ describe('Jacket Lane and Seed Archive build', () => {
       expect(doors.find(({ id }) => id === exit)).toMatchObject({ card: HALL_CARD, lockedUntil: TOWER_EXITS_OPEN });
     }
     const sees = (id: string) => zones.find((z) => z.id === id)!.sees;
-    expect(sees(JACKET_LANE)).toEqual(expect.arrayContaining([`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, ARCHIVE]));
+    expect(sees(JACKET_LANE)).toEqual(expect.arrayContaining([`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, `${ARCHIVE}@${ARCHIVE_MOUTH}`]));
     expect(sees(TOWER_HALL)).toContain(`${JACKET_LANE}@${JACKET_HALL_DOOR}`);
     expect(sees(COIL_VAULT)).toContain(`${JACKET_LANE}@${JACKET_SILL}`);
     expect(triggers.filter(({ id }) => id.startsWith('secret_'))).toHaveLength(hydroponics.secrets);

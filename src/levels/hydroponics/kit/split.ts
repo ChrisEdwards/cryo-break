@@ -2,12 +2,15 @@
 // and each lamp only pay for the stretch they can see.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../../game/level';
+import { Tiered } from '../../../render/tiers';
 
 /** Run `build`, sending every triangle it draws to a batch of its own region. `region` names the place a triangle's
  * middle is in: three or four regions a room, each about as wide as the room is, is plenty. */
 export function byRegion(b: LevelBuilder, region: (x: number, z: number) => string, build: () => void) {
   const geo = b.geo;
   b.geo = (mat, g, o) => {
+    // A kit shape is culled by its own cells, and cutting it up would lose its coarse version (render/tiers.ts).
+    if (g instanceof Tiered) return geo.call(b, mat, g, o);
     const flat = g.index ? g.toNonIndexed() : g, at = flat.getAttribute('position'), lots = new Map<string, number[]>();
     for (let i = 0; i < at.count; i += 3) {
       const key = region((at.getX(i) + at.getX(i + 1) + at.getX(i + 2)) / 3, (at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2)) / 3);

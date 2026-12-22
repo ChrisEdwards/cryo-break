@@ -8,6 +8,7 @@
 // frames) stand a few millimetres proud of the structure they sit on; where two structural surfaces coincide (rooms
 // built back to back) the smaller one yields behind the other; between two details the smaller stands proud.
 import * as THREE from 'three';
+import { Tiered } from '../render/tiers';
 
 export interface Piece {
   mat: string; g: THREE.BufferGeometry;
@@ -275,6 +276,7 @@ export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
     // structure: only the face in that plane
     for (const f of faces) {
       const g = pieces[f.pi]!.g, pos = g.getAttribute('position') as THREE.BufferAttribute, idx = g.index, done = new Set<number>();
+      if (g instanceof Tiered && g.coarse) followFace(g, f.tris, g.coarse, f.v);
       for (const t of f.tris) for (let k = 0; k < 3; k++) {
         const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k; if (done.has(vi)) continue; done.add(vi);
         pos.setXYZ(vi, pos.getX(vi) + f.v.x, pos.getY(vi) + f.v.y, pos.getZ(vi) + f.v.z);
@@ -284,6 +286,17 @@ export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
     if (!whole.size && !faces.length) break;
   }
   return moved.size;
+}
+
+/** Move the same face of a shape's coarse version (render/tiers.ts), which has its own triangles. */
+function followFace(g: THREE.BufferGeometry, tris: number[], coarse: THREE.BufferGeometry, v: THREE.Vector3) {
+  if (!tris.length) return;
+  const from = g.getAttribute('position'), to = coarse.getAttribute('position') as THREE.BufferAttribute, n = v.clone().normalize(), box = new THREE.Box3(), p = new THREE.Vector3();
+  for (const t of tris) for (let k = 0; k < 3; k++) box.expandByPoint(p.fromBufferAttribute(from, g.index ? g.index.getX(t * 3 + k) : t * 3 + k));
+  const d = n.dot(p); box.expandByScalar(0.02);
+  for (let i = 0; i < to.count; i += 3) {
+    if ([0, 1, 2].every((k) => box.containsPoint(p.fromBufferAttribute(to, i + k)) && Math.abs(n.dot(p) - d) < 0.002)) for (let k = 0; k < 3; k++) to.setXYZ(i + k, to.getX(i + k) + v.x, to.getY(i + k) + v.y, to.getZ(i + k) + v.z);
+  }
 }
 
 /** Sutherland-Hodgman: a polygon clipped by a convex polygon (either winding) */

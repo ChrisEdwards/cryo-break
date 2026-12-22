@@ -3,6 +3,7 @@
 // blockout's walls and roof still carry the collision (coil-vault.ts).
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
+import { Tiered } from '../../render/tiers';
 import { COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP } from './coil-layout';
 import { GALLERY_FLOOR } from './gallery-layout';
 import { fringe, glaze, skirt } from './kit/ice';
@@ -100,6 +101,8 @@ export function bySector(b: LevelBuilder, casts: boolean, build: () => void) {
     if (mat !== RING && !ice) return geo.call(b, mat, g, o);
     const castShadow = casts && !ice && o?.castShadow !== false && !NO_SHADOW.has(String(g.userData.skin ?? '').split(':')[1]!);
     const send = (piece: THREE.BufferGeometry, batch: string) => geo.call(b, mat, piece, { ...o, batch: `${batch}${castShadow}`, castShadow });
+    // A kit shape is culled by its own cells, and cutting it up would lose its coarse version (render/tiers.ts).
+    if (g instanceof Tiered) return send(g, ice ? 'coil-ice' : 'coil');
     g.computeBoundingBox(); g.boundingBox!.getCenter(mid); g.boundingBox!.getSize(size);
     if (Math.max(size.x, size.y, size.z) < 7) return send(g, sector(mid.x, mid.y, mid.z, ice));
     // Something that goes round the room: deal out its triangles.

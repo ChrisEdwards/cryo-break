@@ -4,7 +4,7 @@ import { blockMesh, blockWalls, slabGeometry, type Outline } from '../shared/blo
 import { ARCHIVE } from './archive-layout';
 import { COIL_VAULT, JACKET_SILL } from './coil-layout';
 import {
-  ARCHIVE_PORTAL, DRAIN_KERB, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING,
+  ARCHIVE_MOUTH, ARCHIVE_PORTAL, DRAIN_KERB, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING,
   JACKET_HALL_DOOR, JACKET_LANE, LANE_COIL_CHECKPOINT, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, RING_FRAMES,
 } from './jacket-layout';
 import { buildDrainLine } from './jacket-pipe';
@@ -57,7 +57,7 @@ export function buildJacketLane(b: LevelBuilder) {
   b.data.zones.push({
     id: JACKET_LANE, name: 'JACKET LANE', min: [55.8, LANE_FLOOR - 0.5, -90.4], max: [73.5, LANE_ROOF + 0.3, -35.3],
     checkpoint: LANE_COIL_CHECKPOINT, yaw: 0,
-    sees: [`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, ARCHIVE],
+    sees: [`${TOWER_HALL}@${JACKET_HALL_DOOR}`, `${COIL_VAULT}@${JACKET_SILL}`, `${ARCHIVE}@${ARCHIVE_MOUTH}`],
     reverb: 'corridor', fog: 0x18211f, fogDensity: 0.011, sky: 0xc6cfd0, ground: 0x363d3e, amb: 0.5, exposure: 1.2, cold: 1,
   });
   buildGantry(b);

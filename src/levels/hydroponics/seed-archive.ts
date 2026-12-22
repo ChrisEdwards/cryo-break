@@ -9,15 +9,16 @@ import { buildIsland } from './archive-island';
 import { buildNook } from './archive-nook';
 import { buildRacks } from './archive-racks';
 import { buildArchiveRoom, domeShell } from './archive-room';
-import { ARCHIVE_PORTAL, JACKET_LANE } from './jacket-layout';
+import { ARCHIVE_MOUTH, ARCHIVE_PORTAL, JACKET_LANE } from './jacket-layout';
 import { inCells } from './kit/cells';
 import { collidersOnly } from './kit/paint';
 
 export function buildSeedArchive(b: LevelBuilder) {
   const { z, w, h } = ARCHIVE_PORTAL, floor = ARCHIVE_FLOOR;
+  b.data.openings.push({ id: ARCHIVE_MOUTH, axis: 'z', pos: [55.8, floor + h / 2, z], size: [0.3, h, w] });
   b.data.zones.push({
     id: ARCHIVE, name: 'SEED ARCHIVE', min: [30.6, floor - 0.5, -74.4], max: [55.8, ARCHIVE_ROOF + 0.3, -48.6],
-    checkpoint: ARCHIVE_CHECKPOINT, yaw: Math.PI / 2, sees: [JACKET_LANE],
+    checkpoint: ARCHIVE_CHECKPOINT, yaw: Math.PI / 2, sees: [`${JACKET_LANE}@${ARCHIVE_MOUTH}`],
     reverb: 'vault', fog: 0x16211d, fogDensity: 0.009, sky: 0xc6d2cc, ground: 0x3f4742, amb: 0.62, exposure: 1.24, cold: 0.9,
   });
   b.claim(ARCHIVE, () => {

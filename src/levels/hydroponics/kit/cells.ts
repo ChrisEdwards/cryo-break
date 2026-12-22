@@ -1,9 +1,10 @@
-// File a room's merged geometry by where it stands, so that what is behind you isn't drawn, and say which paints throw
-// shadows. A lamp draws every caster six times over: let the big shapes cast and leave foil, bolts and trim out of it.
+// Say which paints throw shadows: a lamp draws every caster six times over, so let the big shapes cast and leave foil, bolts
+// and trim out of it. What isn't a kit shape is also filed by where it stands, so that what is behind you isn't drawn.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../../game/level';
 import { ICE } from '../../../render/materials/ring-extras';
 import { RING } from '../../../render/materials/ring';
+import { Tiered } from '../../../render/tiers';
 import type { Paint } from './paint';
 
 /** `cell` names the place a point belongs to; ice comes with `ice` set, and is best cut coarser. */
@@ -15,6 +16,8 @@ export function inCells(b: LevelBuilder, cell: (x: number, y: number, z: number,
     if ((mat !== RING && !ice) || (o?.batch && o.batch !== 'ring-quiet')) return geo.call(b, mat, g, o);
     const castShadow = !ice && o?.castShadow !== false && casters.has(String(g.userData.skin ?? '').split(':')[1]!);
     const send = (piece: THREE.BufferGeometry, key: string) => geo.call(b, mat, piece, { ...o, batch: `${key}${castShadow ? ' casts' : ''}`, castShadow });
+    // A kit shape is culled by its own cells, and cutting it up would lose its coarse version (render/tiers.ts).
+    if (g instanceof Tiered) return send(g, ice ? 'kit-ice' : 'kit');
     g.computeBoundingBox(); g.boundingBox!.getCenter(mid); g.boundingBox!.getSize(size);
     if (Math.max(size.x, size.y, size.z) < 6) return send(g, cell(mid.x, mid.y, mid.z, ice));
     // Something that goes round the room: deal out its triangles.

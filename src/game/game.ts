@@ -1,5 +1,6 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
+import { CellMesh, reaches } from '../render/tiers';
 import { doorLeaf, doorPlace } from '../render/door-leaf';
 import { buildSpark, buildCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
@@ -31,7 +32,7 @@ import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
 import { Titan } from './titan';
-import { LevelBuilder, doorZones, insidePoly, zoneFor, type DoorDef, type LevelData, type Zone, type V3, type Card } from './level';
+import { LevelBuilder, doorZones, insidePoly, zoneFor, type DoorDef, type OpeningDef, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
@@ -713,7 +714,7 @@ export class Game {
   private sighted = new Map<string, { at: number; ray: number }>();
   /** Is there a clear line from the eye, or from where it will be a quarter of a second from now, to a doorway? A few of the
    *  21 rays each frame; it stays in sight for a while after the last one lands, so a room never flickers at a corner. */
-  private inSight({ id, pos: [x, y, z], size, axis }: DoorDef) {
+  private inSight({ id, pos: [x, y, z], size, axis }: OpeningDef) {
     const eye = this.camera.position, now = this.time.real, w = axis === 'x' ? size[0] : size[2];
     let seen = this.sighted.get(id); if (!seen) this.sighted.set(id, (seen = { at: -9, ray: 0 }));
     if (Math.hypot(eye.x - x, eye.y - y, eye.z - z) < w + 3) { seen.at = now; return true; }
@@ -729,22 +730,25 @@ export class Game {
   showZones(z: Zone | null) {
     if (!this.zoneMeshes.length) return;
     let vis: Set<string> | null = null;
-    const peeks: [string, DoorDef][] = [];
+    const peeks: [string, OpeningDef][] = [];
     if (z?.sees) {
       vis = new Set([z.id]);
       for (const s of z.sees) {
         const [id, name] = s.split('@'), door = name ? this.doors.find((d) => d.def.id === name) : undefined;
-        if (!door || (door.open > 0.02 && (!door.def.sight || this.inSight(door.def)))) {
+        const way = door ? (door.def.sight ? door.def : undefined) : name ? this.level.openings.find((o) => o.id === name) : undefined;
+        if ((!door || door.open > 0.02) && (!way || this.inSight(way))) {
           vis.add(id!);
-          if (door?.def.sight) peeks.push([id!, door.def]);
+          if (way) peeks.push([id!, way]);
         }
       }
     }
-    const key = vis ? [...vis].sort().join() : '*';
+    // The same rooms can be in view from the other side of a doorway: what was trimmed to its wedge no longer is.
+    const key = vis ? [...vis].sort().join() + '|' + peeks.map(([id]) => id).sort().join() : '*';
     if (key === this.shownKey) return this.peek(peeks);
     this.shownKey = key;
     this.shadowVisibilityVersion++;
     const show = (zone: string) => !vis || zone === '' || vis.has(zone);
+    for (const m of this.zoneMeshes) if (m instanceof CellMesh) m.within = null;
     for (const m of this.zoneMeshes) m.visible = (m.userData.zone as string).split(',').some(show);
     for (const o of this.zoned) { const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7); }
     // a door belongs to the zones on both its faces: drawn while either is
@@ -756,7 +760,7 @@ export class Game {
     this.peek(peeks);
   }
   /** Of a room seen only through a doorway, draw what lies in the wedge that opens from the eye through it. */
-  private peek(peeks: [string, DoorDef][]) {
+  private peek(peeks: [string, OpeningDef][]) {
     for (const [zone, { pos, size, axis }] of peeks) {
       const eye = this.camera.position, across = axis === 'x', half = (across ? size[0] : size[2]) / 2 + 0.4, up = size[1] / 2 + 0.4;
       const beyond = across ? pos[2] - eye.z : pos[0] - eye.x, all = Math.abs(beyond) < 2.5;
@@ -767,8 +771,11 @@ export class Game {
         else plane.setFromCoplanarPoints(eye, corners[i]!, corners[(i + 1) % 4]!);
         if (i < 4 && plane.distanceToPoint(_sightTo) < 0) plane.negate();
       });
-      const seen = (box: THREE.Box3) => all || _wedge.every(({ normal: n, constant }) => n.x * (n.x > 0 ? box.max.x : box.min.x) + n.y * (n.y > 0 ? box.max.y : box.min.y) + n.z * (n.z > 0 ? box.max.z : box.min.z) + constant > -0.5);
-      for (const m of this.zoneMeshes) if (m.userData.zone === zone) m.visible = seen((m as THREE.Mesh).geometry.boundingBox!);
+      const seen = (box: THREE.Box3) => all || reaches(box, _wedge);
+      for (const m of this.zoneMeshes) if (m.userData.zone === zone) {
+        m.visible = seen((m as THREE.Mesh).geometry.boundingBox!);
+        if (m instanceof CellMesh) m.within = all ? null : (m.within ?? _wedge.map(() => new THREE.Plane())).map((q, i) => q.copy(_wedge[i]!));
+      }
       for (const o of this.zoned) if (o.zone === zone && o.box) { const layer = seen(o.box) ? 0 : 7; if (!o.parts[0]!.layers.isEnabled(layer)) for (const p of o.parts) p.layers.set(layer); }
     }
   }

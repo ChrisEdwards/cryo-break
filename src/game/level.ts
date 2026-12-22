@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { MatName } from '../render/materials';
 import { resolveCoplanar, type Piece } from './coplanar';
 import { weld } from '../render/weld';
+import { Tiered, cellMesh, eachTier } from '../render/tiers';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
@@ -26,7 +27,7 @@ const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 
 export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 /** quiet: no name banner when you first walk in (the opening room) */
-/** sees: the other zones visible from this one (through openings; 'D@dDG': only while door dDG is open). When a level's zones list them, its static geometry is
+/** sees: the other zones visible from this one (through openings; 'D@dDG': only while door dDG is open, or through opening dDG). When a level's zones list them, its static geometry is
  *  merged per zone and only the zones in view are drawn (a hand-written potentially-visible set) */
 export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; /** 0..1 how cold the air is: your breath fogs the visor and lingers (default: tuning visor.breathColdDefault) */ cold?: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number; sees?: string[];
   /** the room's outline, where its box would also cover a neighbour: only points inside it count as this zone */
@@ -43,9 +44,13 @@ export interface DoorDef {
   /** opens on this event and stays open even after the player leaves */
   openOn?: string;
   /** The only way to see from one side to the other: the room beyond is drawn while there is a clear line from the eye to the
-   *  opening, not whenever the door is open. For doors that stay open between two costly rooms. */
+   *  opening, not whenever the door is open, and only what lies beyond it as seen from there. For doors that stay open
+   *  between two costly rooms. */
   sight?: boolean;
 }
+/** A way through with no door, named in `sees` as a door is: what it says of `sight` holds for it always. `size` is the clear
+ * opening, and `axis` a door's. */
+export interface OpeningDef { id: string; pos: V3; size: V3; axis: 'x' | 'z' }
 /** stack: a pile of cast ingots (breaks into ingots) */
 export interface FractDef {
   id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string;
@@ -84,7 +89,7 @@ export interface SpotDef { dir: V3; angle: number; len: number; beam?: number; m
 export interface LampDef { pos: V3; color: number; intensity: number; dist: number; shootable?: boolean; spot?: SpotDef; flicker?: Flicker; seed?: number; fx?: string }
 
 export interface LevelData {
-  zones: Zone[]; doors: DoorDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
+  zones: Zone[]; doors: DoorDef[]; openings: OpeningDef[]; fracts: FractDef[]; pickups: PickupDef[]; waves: WaveDef[]; triggers: TriggerDef[];
   lifts: LiftDef[]; lamps: LampDef[]; canisters: V3[]; dormant: SpawnDef[]; iceFloors: { min: V3; max: V3 }[];
   pits: { min: V3; max: V3; respawn: V3 }[]; screens: ScreenDef[];
   /** positional environment sound emitters */
@@ -120,7 +125,7 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], water: { tanks: [], flows: [], panes: [] }, live: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], openings: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], water: { tanks: [], flows: [], panes: [] }, live: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -190,7 +195,7 @@ export class LevelBuilder {
   /** Arbitrary world-placed geometry with no collider. Use nativeUV for pieces already mapped to an atlas. */
   geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean }) {
     const n = norm(g, 1);
-    if (!options?.nativeUV) this.worldUV(n);
+    if (!options?.nativeUV) eachTier(n, (t) => this.worldUV(t));
     this.push(mat, n);
     if (options?.batch || options?.castShadow !== undefined) this.geometryBatches.set(n, options);
   }
@@ -892,7 +897,8 @@ export class LevelBuilder {
       if (!m) throw new Error('missing material ' + mat);
       let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
       const buckets = new Map<string, THREE.BufferGeometry[]>();
-      const byCell = verts >= 24000 && this.cell > 0;
+      // (a CellMesh culls its own cells)
+      const byCell = verts >= 24000 && this.cell > 0 && !list.some((g) => g instanceof Tiered);
       // with zone visibility doing the coarse culling, cells only need to split the biggest zones: twice the size
       const cell = pvs ? this.cell * 2 : this.cell;
       if (!byCell && !pvs && !list.some((g) => this.geometryBatches.has(g))) buckets.set('*', list);
@@ -908,9 +914,10 @@ export class LevelBuilder {
       }
       for (const [key, parts] of buckets) {
         // The ring's rooms are dense and all one material (or a copy of it): stored as loose triangles they'd fill a GPU.
-        const loose = mergeGeometries(parts, false)!, merged = loose.getAttribute('color')?.itemSize === 4 ? weld(loose) : loose;
-        merged.computeBoundingSphere(); merged.computeBoundingBox();
-        const mesh = new THREE.Mesh(merged, m);
+        // Shapes that know when to give way to coarser ones are drawn cell by cell (render/tiers.ts).
+        const byte = parts[0]!.getAttribute('color')?.itemSize === 4, loose = byte && parts.some((g) => g instanceof Tiered) ? null : mergeGeometries(parts, false)!, merged = loose && byte ? weld(loose) : loose;
+        merged?.computeBoundingSphere(); merged?.computeBoundingBox();
+        const mesh = merged ? new THREE.Mesh(merged, m) : cellMesh(parts, m);
         const batch = this.geometryBatches.get(parts[0]);
         setLevelMeshShadows(mesh, batch?.castShadow !== false);
         if (batch) mesh.userData.batch = batch.batch;

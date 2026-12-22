@@ -3,6 +3,14 @@
 // beside it ("weighted normals"): 44 triangles catch light like a rounded casting.
 import * as THREE from 'three';
 import { DRY, SHADE } from '../../../render/materials/ring';
+import { Tiered, thin, thinLoop, tiered } from '../../../render/tiers';
+
+/** What the coarse version of a shape may leave out, in metres. It is drawn from about 8 m (render/tiers.ts). */
+const COARSE = 0.007;
+/** Sides a circle needs for its flats to stay within `tol` of it. */
+const sides = (r: number, tol: number, least = 5) => Math.max(least, Math.ceil(Math.PI / Math.acos(1 - Math.min(0.9, tol / Math.max(r, 1e-4)))));
+/** Asked for, but no more than show at arm's length. */
+const enough = (seg: number, r: number) => seg <= 6 ? seg : Math.min(seg, sides(r, 0.0006, 6));
 
 export type G = THREE.BufferGeometry;
 export type V2 = readonly [number, number];
@@ -34,7 +42,7 @@ export class Faces {
   }
   get empty() { return !this.pos.length; }
   build(): G {
-    const g = new THREE.BufferGeometry();
+    const g = new Tiered();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
@@ -46,9 +54,13 @@ export class Faces {
 export type Side = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 /** A box with rounded-looking edges, centred. `open` faces (against a wall) are left out with their chamfers.
  * `border` darkens the outer few centimetres of the front (+z) face, where dirt gathers beside a frame. */
-export function box(w: number, h: number, d: number, c = 0.01, o: { open?: Side[]; border?: number; wear?: number } = {}): G {
+export function box(w: number, h: number, d: number, c = 0.01, o: BoxOptions = {}): G {
+  c = Math.min(c, w * 0.4, h * 0.4, d * 0.4);
+  return tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o));
+}
+interface BoxOptions { open?: Side[]; border?: number; wear?: number }
+function cut(w: number, h: number, d: number, c: number, o: BoxOptions): G {
   const f = new Faces(), half = [w / 2, h / 2, d / 2] as const, open = new Set(o.open), wear = o.wear ?? 1;
-  c = Math.min(c, half[0] * 0.8, half[1] * 0.8, half[2] * 0.8);
   const uvOf = (axis: number, p: P): P => axis === 0 ? [p[2]!, p[1]!] : axis === 1 ? [p[0]!, p[2]!] : [p[0]!, p[1]!];
   const name = (axis: number, s: number) => `${s > 0 ? '+' : '-'}${'xyz'[axis]}` as Side;
   const point = (axis: number, s: number, u: number, su: number, v: number, sv: number): V3 => {
@@ -72,6 +84,7 @@ export function box(w: number, h: number, d: number, c = 0.01, o: { open?: Side[
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) f.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
     } else if (s > 0) f.quad(q[0]!, q[1]!, q[2]!, q[3]!); else f.quad(q[3]!, q[2]!, q[1]!, q[0]!);
   }
+  if (!c) return f.build();
   // Edge chamfers, their normals borrowed from the two faces they join.
   for (let a = 0; a < 3; a++) for (const sa of [-1, 1]) {
     const e = (a + 1) % 3, r = (a + 2) % 3;
@@ -97,7 +110,11 @@ export function box(w: number, h: number, d: number, c = 0.01, o: { open?: Side[
 
 /** A straight run of a cross-section [x, y], swept along z from 0 to `length`. Sharp corners get a small chamfer that
  * wears. An open section shows its right-hand side as you walk it. */
-export function extrude(outline: V2[], length: number, o: { closed?: boolean; bevel?: number; caps?: boolean; shade?: number[] } = {}): G {
+export function extrude(outline: V2[], length: number, o: ExtrudeOptions = {}): G {
+  return tiered(sweep(outline, length, o, false), COARSE, o.shade ? undefined : () => sweep((o.closed ?? true) ? thinLoop(outline, COARSE * 0.7) : thin(outline, COARSE * 0.7), length, o, true));
+}
+interface ExtrudeOptions { closed?: boolean; bevel?: number; caps?: boolean; shade?: number[] }
+function sweep(outline: V2[], length: number, o: ExtrudeOptions, coarse: boolean): G {
   const closed = o.closed ?? true, area = outline.reduce((s, [x, y], i) => { const [a, b] = outline[(i + 1) % outline.length]!; return s + x * b - a * y; }, 0);
   const section = closed && area < 0 ? [...outline].reverse() : outline;
   const f = new Faces(), bevel = o.bevel ?? 0.006, n = section.length;
@@ -105,14 +122,13 @@ export function extrude(outline: V2[], length: number, o: { closed?: boolean; be
   const edges: Edge[] = [], count = closed ? n : n - 1;
   const dir = (i: number): V2 => { const a = section[i]!, b = section[(i + 1) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const outward = (d: V2): P => [d[1], -d[0], 0];
+  const gentle = (i: number) => { const a = dir((i - 1 + n) % n), b = dir(i), turn = a[0] * b[1] - a[1] * b[0]; return Math.abs(turn) < 0.35 && a[0] * b[0] + a[1] * b[1] > 0; };
   const trim = (i: number) => {
-    if (!closed && (i === 0 || i === n - 1)) return 0;
-    const a = dir((i - 1 + n) % n), b = dir(i), turn = a[0] * b[1] - a[1] * b[0];
-    if (Math.abs(turn) < 0.35 && a[0] * b[0] + a[1] * b[1] > 0) return 0;
+    if (coarse || (!closed && (i === 0 || i === n - 1)) || gentle(i)) return 0;
     const len = (j: number) => { const p = section[j % n]!, q = section[(j + 1) % n]!; return Math.hypot(q[0] - p[0], q[1] - p[1]); };
     return Math.min(bevel, len((i - 1 + n) % n) * 0.4, len(i) * 0.4);
   };
-  const smoothAt = (i: number) => (closed || (i > 0 && i < n - 1)) && trim(i) === 0;
+  const smoothAt = (i: number) => (closed || (i > 0 && i < n - 1)) && (coarse ? gentle(i % n) : trim(i) === 0);
   const blend = (i: number): P => { const a = outward(dir((i - 1 + n) % n)), b = outward(dir(i % n)); return unit([a[0]! + b[0]!, a[1]! + b[1]!, 0]); };
   for (let i = 0; i < count; i++) {
     const j = (i + 1) % n, d = dir(i), ta = trim(i), tb = trim(j), a = section[i]!, b = section[j]!, normal = outward(d), s = o.shade?.[i] ?? 1;
@@ -141,7 +157,7 @@ export function extrude(outline: V2[], length: number, o: { closed?: boolean; be
   return f.build();
 }
 
-type Extrude = NonNullable<Parameters<typeof extrude>[2]>;
+type Extrude = ExtrudeOptions;
 /** A section [z out, y up] run along +x, from x = 0. */
 export const barX = (section: V2[], length: number, o?: Extrude) => extrude(section, length, o).rotateY(-Math.PI / 2).translate(length, 0, 0);
 /** A section [x, z out] stood up along +y, from y = 0. */
@@ -191,7 +207,13 @@ export const bend = (cz: number, cy: number, r: number, from: number, to: number
 
 /** Turned about y from a profile of [radius, height], bottom to top on the outside. Hard corners wear.
  * `from`/`arc` for part of a turn. uv runs round (metres at the widest radius) and up the profile. */
-export function turn(profile: V2[], seg = 20, o: { from?: number; arc?: number; soft?: boolean; shade?: number[]; flute?: (a: number, i: number) => number } = {}): G {
+export function turn(profile: V2[], seg = 20, o: TurnOptions = {}): G {
+  const R = Math.max(...profile.map(([r]) => r)), part = (o.arc ?? Math.PI * 2) / (Math.PI * 2);
+  if (!o.flute) seg = Math.min(seg, Math.max(1, Math.ceil(enough(Math.round(seg / part), R) * part)));
+  return tiered(lathe(profile, seg, o), COARSE, o.flute || o.shade ? undefined : () => lathe(thin(profile, COARSE), Math.min(seg, Math.max(1, Math.ceil(sides(R, COARSE) * part))), o));
+}
+interface TurnOptions { from?: number; arc?: number; soft?: boolean; shade?: number[]; flute?: (a: number, i: number) => number }
+function lathe(profile: V2[], seg: number, o: TurnOptions): G {
   const f = new Faces(), from = o.from ?? 0, arc = o.arc ?? Math.PI * 2, R = Math.max(...profile.map(([r]) => r)), n = profile.length;
   const normal = (i: number): V2 => { const [r0, y0] = profile[i]!, [r1, y1] = profile[i + 1]!, l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, -(r1 - r0) / l]; };
   let along = 0;
@@ -232,12 +254,26 @@ export function frames(points: P[]) {
 }
 /** A round tube through points already dense enough to be smooth. uv: along (v), round (u) in metres.
  * `shade` as a function of angle's downness makes undersides darker. */
-export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: { caps?: boolean; swap?: boolean } = {}): G {
+export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: TubeOptions = {}): G {
   // Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame.
   points = points.filter((q, i) => !i || Math.hypot(...sub(q, points[i - 1]!)) > 1e-5);
+  const big = typeof r === 'number' ? r : r(0.5);
+  seg = enough(seg, big);
+  return tiered(hoseOf(points, r, seg, o), COARSE, () => {
+    if (typeof r === 'number') return hoseOf(thin(points, COARSE), r, Math.min(seg, sides(big, COARSE)), o);
+    // Where it swells counts as much as where it bends.
+    const at = [0]; for (let i = 1; i < points.length; i++) at.push(at[i - 1]! + Math.hypot(...sub(points[i]!, points[i - 1]!)));
+    const all = at.at(-1)! || 1, kept = thin(points.map((p, i) => [p[0]!, p[1]!, p[2]!, r(at[i]! / all)]), COARSE);
+    const len = [0]; for (let i = 1; i < kept.length; i++) len.push(len[i - 1]! + Math.hypot(...sub(kept[i]!, kept[i - 1]!)));
+    let k = 0; const radius = (t: number) => { const s = t * len.at(-1)!; k = 0; while (k < len.length - 1 && len[k + 1]! <= s + 1e-6) k++; return kept[k]![3]!; };
+    return hoseOf(kept.map((p) => p.slice(0, 3)), radius, Math.min(seg, sides(big, COARSE)), o, big);
+  });
+}
+interface TubeOptions { caps?: boolean; swap?: boolean }
+function hoseOf(points: P[], r: number | ((t: number) => number), seg: number, o: TubeOptions, wide?: number): G {
   const f = new Faces(), F = frames(points), radius = typeof r === 'number' ? () => r : r, last = F.length - 1;
   const at: number[] = [0]; for (let i = 1; i <= last; i++) at.push(at[i - 1]! + Math.hypot(...sub(points[i]!, points[i - 1]!)));
-  const total = at[last]! || 1, big = radius(0.5);
+  const total = at[last]! || 1, big = wide ?? radius(0.5);
   const ring = (i: number, k: number): Vert => {
     const a = k / seg * Math.PI * 2, { p, n, b } = F[i]!, c = Math.cos(a), s = Math.sin(a), rr = radius(at[i]! / total);
     const m: V3 = [n[0] * c + b[0] * s, n[1] * c + b[1] * s, n[2] * c + b[2] * s];
@@ -253,7 +289,13 @@ export function tube(points: P[], r: number | ((t: number) => number), seg = 12,
 }
 
 /** A flat plate cut to an outline of [x, y], front face toward +z, thickness d behind it, with holes. */
-export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number; back?: boolean } = {}): G {
+export function plate(corners: V2[], d: number, o: PlateOptions = {}): G {
+  const span = (h: V2[]) => { const x = h.map((p) => p[0]), y = h.map((p) => p[1]); return Math.min(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
+  return tiered(stamp(corners, d, o), Math.max(COARSE, Math.min(o.c ?? 0.006, d * 0.45)), () =>
+    stamp(thinLoop(corners, COARSE * 0.7), d, { ...o, c: 0, holes: o.holes?.filter((h) => span(h) > 0.022).map((h) => thinLoop(h, COARSE * 0.7)) }));
+}
+interface PlateOptions { holes?: V2[][]; c?: number; back?: boolean }
+function stamp(corners: V2[], d: number, o: PlateOptions): G {
   const area = (r: V2[]) => r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]!; return s + x * b - a * y; }, 0) / 2;
   const outline = corners.filter(([x, y], i) => { const [a, b] = corners[(i + 1) % corners.length]!; return Math.hypot(a - x, b - y) > 0.004; });
   if (outline.length < 3 || Math.abs(area(outline)) < 1e-4) return new Faces().build();
@@ -265,7 +307,7 @@ export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number;
     const n1 = new THREE.Vector2(-u.y, u.x), n2 = new THREE.Vector2(-v.y, v.x), m = n1.clone().add(n2).normalize();
     return p.clone().addScaledVector(m, k / Math.max(0.3, m.dot(n1)));
   });
-  const tops = all.map((r) => inset(r, c)), pts = tops.flat(), tris = THREE.ShapeUtils.triangulateShape(tops[0]!, tops.slice(1));
+  const tops = c ? all.map((r) => inset(r, c)) : all, pts = tops.flat(), tris = THREE.ShapeUtils.triangulateShape(tops[0]!, tops.slice(1));
   for (const t of tris) {
     const q = t.map((i): Vert => ({ p: [pts[i]!.x, pts[i]!.y, 0], n: [0, 0, 1], uv: [pts[i]!.x, pts[i]!.y] }));
     f.tri(q[0]!, q[1]!, q[2]!);
@@ -276,7 +318,7 @@ export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number;
     r.forEach((a, i) => {
       const j = (i + 1) % r.length, b = r[j]!, ta = top[i]!, tb = top[j]!, l = a.distanceTo(b), n: V3 = [(b.y - a.y) / l, -(b.x - a.x) / l, 0];
       const v = (p: THREE.Vector2, z: number, m: V3, s: number, wear = 0): Vert => ({ p: [p.x, p.y, z], n: m, uv: [run + s, z], wear, shade: wear ? 1 : 0.9 });
-      f.quad(v(a, -c, n, 0, 1), v(b, -c, n, l, 1), v(tb, 0, [0, 0, 1], l, 1), v(ta, 0, [0, 0, 1], 0, 1));
+      if (c) f.quad(v(a, -c, n, 0, 1), v(b, -c, n, l, 1), v(tb, 0, [0, 0, 1], l, 1), v(ta, 0, [0, 0, 1], 0, 1));
       f.quad(v(a, -d, n, 0), v(b, -d, n, l), v(b, -c, n, l), v(a, -c, n, 0));
       run += l;
     });
@@ -286,8 +328,15 @@ export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number;
 
 /** Join shapes that share a paint. */
 export function join(...parts: G[]): G {
+  const out = new Tiered(), low = parts.map((g) => g instanceof Tiered ? g.coarse : null).filter((g) => g !== null);
+  fuse(parts, out);
+  if (low.length) fuse(low, out.coarse = new THREE.BufferGeometry());
+  for (const g of parts) if (g instanceof Tiered && g.pieces.length) out.pieces.push(...g.pieces); else out.pieces.push({ n: g.getAttribute('position').count, m: 0, until: Infinity });
+  return out;
+}
+function fuse(parts: G[], out: G) {
   let n = 0; for (const g of parts) n += g.getAttribute('position').count;
-  const out = new THREE.BufferGeometry(), P3 = new Float32Array(n * 3), N3 = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Uint8Array(n * 4);
+  const P3 = new Float32Array(n * 3), N3 = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Uint8Array(n * 4);
   let at = 0;
   for (const g of parts) {
     P3.set(g.getAttribute('position').array, at * 3); N3.set(g.getAttribute('normal').array, at * 3); U.set(g.getAttribute('uv').array, at * 2); C.set(g.getAttribute('color').array, at * 4);
@@ -295,7 +344,6 @@ export function join(...parts: G[]): G {
   }
   out.setAttribute('position', new THREE.BufferAttribute(P3, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(U, 2)); out.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
-  return out;
 }
 /** Move a shape: turn about x, then y, then z off the axes, then translate. Changes and returns it. */
 export function move(g: G, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0): G {
