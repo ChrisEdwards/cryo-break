@@ -72,7 +72,8 @@ function deck(b: LevelBuilder, i: number) {
     const a = to + 0.4 + (from - to - 0.8) * k / cells, c = to + 0.4 + (from - to - 0.8) * (k + 1) / cells;
     for (const [r0, r1] of [[sole, split], [split, rim]] as const) {
       const arc = [0, 0.5, 1].map((t) => a + (c - a) * t), plan = [...arc.map((d) => polar(r0, d)), ...[...arc].reverse().map((d) => polar(r1, d))];
-      deckPanel(p, plan, y, { seed: k * 3 + r0 + i });
+      deckPanel(p, plan, y, { seed: k * 3 + r0 + i, sheet: 'deckPale' });
+      p.add('castDark', cutPlate([...plan].reverse().map(([x, z]): V2 => [x, -z]).reverse(), 0.004, { c: 0.001 }).rotateX(-Math.PI / 2).translate(0, y - 0.03, 0), {});
       p.add('perf', cutPlate([...plan].reverse(), 0.004, { c: 0.001 }).rotateX(Math.PI / 2).translate(0, y - 0.034, 0), { slide: true, shade: 0.8 });
     }
   }

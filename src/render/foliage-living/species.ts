@@ -310,9 +310,9 @@ export const KINDS = {
     for (let i = 0; i < 22; i++) {
       const a = i * GOLDEN, d = 0.2 * Math.sqrt((i + 0.3) / 22), foot = vec(Math.cos(a) * d, 0, Math.sin(a) * d), h = g.r(0.74, 0.9), out = aim(a, 0).multiplyScalar(g.r(0.05, 0.14));
       const neck = foot.clone().add(out).add(vec(0, h, 0)), knee = foot.clone().lerp(neck, 0.5).addScaledVector(out, -0.15);
-      g.tube([foot, knee, neck], 0.0026, 0.0016, { swayTo: 0.045, tint: [1.4, 1.1, 0.42] });
+      g.tube([foot, knee, neck], 0.0026, 0.0016, { swayTo: 0.045, tint: [1.4, 1.22, 0.4] });
       const ear = out.clone().normalize().multiplyScalar(0.45).add(UP).normalize();
-      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.5, 1.06, 0.42], g.r(0.92, 1.1)), keep: !cross });
+      for (const cross of [0, Math.PI / 2]) g.leaf({ layer: 'ear', at: neck.clone().addScaledVector(ear, -0.01), dir: ear, face: aim(a + cross, 0), length: g.r(0.15, 0.19), wide: 0.8, droop: 0.25, fold: 0, cup: 0.02, sway: 0.05, flutter: 0.003, rows: 2, tint: scaled([1.5, 1.28, 0.42], g.r(0.92, 1.1)), keep: !cross });
       for (const k of [0.22, 0.48, 0.7]) g.leaf({ layer: 'blade', at: foot.clone().lerp(neck, k), dir: aim(a + k * 9, 1.05), length: g.r(0.24, 0.36), droop: g.r(0.9, 1.9), sway: 0.03, flutter: 0.02, rows: 4, tint: g.shade(0.14, 0.06) });
     }
   } },
@@ -441,7 +441,7 @@ export const KINDS = {
       const turn = outward(g, side, 1.4);
       vineLeaf(g, ['tomato', 'tomatoB'], p, turn, k, sway, 0.25, 0.02, { rows: 5, ruffle: 0.02, keep: i % 3 === 0 });
       if (i % 4) vineLeaf(g, ['tomatoB'], p, -turn, k, sway, 0.19, 0.02);
-      if (i % 5 === 3 && k > 0.08) truss(g, p, outward(g, -side) * 0.5, 9, g.r(0.022, 0.03), sway, g.r(0.75, 1.5));
+      if (i % 5 === 3 && k > 0.08) truss(g, p, outward(g, -side) * 0.5, 9, g.r(0.02, 0.026), sway, g.r(0.75, 1.5));
       if (i % 6 === 0) for (let j = 0; j < 2; j++) g.bloom(p.clone().add(vec(0.12, 0.01 * j, side * 0.03 + j * 0.02)), aim(turn, -0.1), 0.036, 'star', { sway });
     } });
   } },

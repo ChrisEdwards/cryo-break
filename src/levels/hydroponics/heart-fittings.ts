@@ -44,11 +44,13 @@ function rails(p: Part) {
 }
 /** Cable on brackets out from the wall. */
 function wires(p: Part) {
-  for (const { from, to, y } of WIRES) {
-    const n = Math.ceil((to - from) / 4), node = (i: number, r = 0.972): V3 => { const [x, z] = drumAt(r, from + (to - from) * i / n); return [x, y, z]; };
+  for (const { from, to, y, r: hoop } of WIRES) {
+    const n = Math.ceil((to - from) / 4), node = (i: number, r = hoop ?? 0.972): V3 => { const [x, z] = drumAt(r, from + (to - from) * i / n); return [x, y, z]; };
     p.add('stainless', tube(Array.from({ length: n + 1 }, (_, i) => node(i)), 0.014, 5), {});
     for (let i = 0; i <= n; i++) {
       const a = node(i), w = node(i, 1);
+      // A hoop hangs from the dome on rods; the rest stand off the wall.
+      if (hoop) { if (i % 2 === 0) p.add('galvDark', tube([a, [a[0], heartRoof(a[0], a[2]) + 0.05, a[2]]], 0.016, 5), {}); continue; }
       p.add('galvDark', tube([a, [w[0], y + 0.05, w[2]]], 0.02, 5), {}).add('galvDark', tube([[a[0] * 0.75 + w[0] * 0.25, y, a[2] * 0.75 + w[2] * 0.25], [w[0], y - 0.32, w[2]]], 0.014, 5), {}).add('castGrey', ball(0.034, 6, 4).translate(...a), {});
     }
   }

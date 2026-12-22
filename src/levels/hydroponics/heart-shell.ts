@@ -16,7 +16,7 @@ import { panel, type PanelKind } from './kit/panels';
 import { box, plate, rod, tube, turn, unit, type V2 } from './kit/shape';
 import { GARDEN_PORTAL } from './tower-layout';
 
-const STEEL: Paint = 'aluminium', BEAM: Paint = 'galv';
+const STEEL: Paint = 'aluminium', BEAM: Paint = 'galv', FRAME: Paint = 'galvDark';
 const N = RIBS.length, span = (i: number): [number, number] => [RIBS[i]!, i + 1 < N ? RIBS[i + 1]! : RIBS[0]! + 360];
 const wrap = (d: number) => (d % 360 + 360) % 360;
 /** The hatch's housing: nothing of the wall shows below its top. */
@@ -104,7 +104,7 @@ function dome(b: LevelBuilder) {
         const w = Math.hypot(corners[1][0] - corners[0][0], corners[1][2] - corners[0][2]), h = Math.hypot(...corners[3].map((v, q) => v - corners[0][q]!));
         p.add(seed < 0.3 ? 'padDark' : 'pad', pillow(corners, nn, pick(0.1, 0.16, seed), { cells: 4, uv: [w, h] }), { shade: pick(0.93, 1.07, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
         // Straps over the seams.
-        if (j) p.add('castGrey', beam([corners[0], corners[3]], [[-0.1, 0], [-0.1, 0.15], [0.1, 0.15], [0.1, 0]], nn, { open: true, wear: 0 }), { shade: 0.8 });
+        if (j) p.add('castGrey', beam([corners[0], corners[3]], [[-0.1, 0], [-0.1, 0.15], [0.1, 0.15], [0.1, 0]], nn, { open: true, wear: 0 }), { shade: 0.6 });
         if (k) p.add('warmGreyDark', beam([corners[0], corners[1]], [[-0.07, 0], [-0.06, 0.04], [0.06, 0.04], [0.07, 0]], nn, { open: true, wear: 0 }), { shade: 0.62 });
       }
     }
@@ -136,11 +136,11 @@ function dome(b: LevelBuilder) {
 /** One frame: up the wall, a knee, and across the dome to the collar, with the lamps' cable run along it. */
 function rafter(p: Part, degrees: number) {
   const foot = footAt(degrees) - 0.1, [wx, wz] = wallAt(degrees, 0.02), n = inwards(degrees), top = domeY(1, degrees), end = collarEdge(degrees) * 0.98;
-  p.add(STEEL, beam([[wx, foot, wz], [wx, top - 0.15, wz]], bar(0.44, 0, 0.36, 0.03), n, { caps: false }), { slide: true, shade: 0.74 });
+  p.add(FRAME, beam([[wx, foot, wz], [wx, top - 0.15, wz]], bar(0.44, 0, 0.36, 0.03), n, { caps: false }), { slide: true, shade: 0.74 });
   for (const s of [-1, 1]) p.add(BEAM, beam([[wx, foot, wz], [wx, top - 0.3, wz]].map(([x, y, z]): V3 => [x! + n[2] * s * 0.25, y!, z! - n[0] * s * 0.25]), bar(0.07, 0, 0.1, 0.01), n, { caps: false }), { slide: true });
   const line = [1, 0.93, 0.85, 0.76, 0.66, 0.56, 0.46, 0.36, 0.26, end].filter((r) => r >= end).map((r) => domeAt(r, degrees)), out = (i: number) => domeNormal(Math.max(end, 1 - i * 0.09), degrees);
   // A box beam with a proud bottom flange.
-  p.add(STEEL, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 0.74 });
+  p.add(FRAME, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 0.74 });
   // Its cover plates, bolted at every other panel.
   for (const r of [0.89, 0.71, 0.51, 0.33]) {
     const [x, y, z] = domeAt(r, degrees), nn = domeNormal(r, degrees), tangent = unit([domeAt(r - 0.02, degrees)[0] - x, domeAt(r - 0.02, degrees)[1] - y, domeAt(r - 0.02, degrees)[2] - z]);

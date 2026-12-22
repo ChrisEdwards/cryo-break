@@ -128,7 +128,7 @@ export function deckPanel(p: Part, corners: Outline, y: number, o: { seed?: numb
   if (poly.length < 3 || Math.abs(area(poly)) < 0.05) return;
   if (area(poly) < 0) poly.reverse();
   const seed = o.seed ?? hash(...poly[0]!), rim = o.frame ?? 0.055, outer = shrink(poly, 0.006), inner = shrink(poly, rim), coat: Coat = { shade: pick(0.88, 1.1, seed), slide: [pick(0, 3, seed, 1), pick(0, 3, seed, 2)], wet: o.wet };
-  const rimPaint: Paint = o.wet ? 'deckWetFrame' : 'deckFrame';
+  const rimPaint: Paint = o.wet ? 'deckWetFrame' : o.sheet === 'deckPale' ? 'aluminium' : 'deckFrame';
   if (area(inner) < 0.02) { p.add(rimPaint, level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
   p.add(rimPaint, level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
   p.add(o.sheet ?? (o.wet ? 'deckWet' : 'deckPerf'), level(plate(shrink(poly, rim - 0.004), 0.004, { c: 0.001 }), y - 0.007), coat);
@@ -161,7 +161,7 @@ export interface FrontOptions {
 /** The front of a planter or a terrace: enamelled panels on a plinth under a rolled cap, along a polyline with the open side on its
  * left seen from above (as `beside`). The cap overhangs the bed by a hand. */
 export function front(p: Part, line: Outline, y0: number, y1: number, o: FrontOptions = {}) {
-  const pitch = o.pitch ?? 1.5, h = y1 - y0, foot = o.foot === false ? 0 : Math.min(0.09, h * 0.2), base = o.paint ?? 'warmGrey', seed = o.seed ?? hash(...line[0]!, y0);
+  const pitch = o.pitch ?? 1.5, h = y1 - y0, foot = o.foot === false ? 0 : Math.min(0.09, h * 0.2), base = o.paint ?? 'kerbStone', seed = o.seed ?? hash(...line[0]!, y0);
   let count = Math.floor(hash(seed) * 3);
   for (let i = 1; i < line.length; i++) {
     const [ax, az] = line[i - 1]!, [cx, cz] = line[i]!, run = Math.hypot(cx - ax, cz - az); if (run < 0.05) continue;

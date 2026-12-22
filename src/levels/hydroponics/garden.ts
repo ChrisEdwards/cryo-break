@@ -51,11 +51,11 @@ export function plantHeart(b: LevelBuilder) {
   for (const { kind, at: pos, height } of TREES) garden.tree(kind, pos, height);
 
   // Up the walls, off the rails, and over the way in.
-  for (const { from, to, y, drop } of WIRES) {
-    const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(0.97, to + (from - to) * i / n)));
-    garden.drape(line, drop, { every: 0.34, bare: 0.42, block: 1.8 });
+  for (const { from, to, y, drop, r = 0.97 } of WIRES) {
+    const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(r, to + (from - to) * i / n)));
+    garden.drape(line, drop, r < 0.9 ? { every: 0.62, bare: 0.5, block: 1.4 } : { every: 0.34, bare: 0.42, block: 1.8 });
   }
-  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.32, bare: 0.42, block: 0.8 });
+  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.5, bare: 0.45, block: 0.7 });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });
   garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.7], { every: 0.24 });
   garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.28 });

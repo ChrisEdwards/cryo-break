@@ -50,9 +50,9 @@ function colliders(b: LevelBuilder, m: THREE.Matrix4) {
 /** Welded steel, wiped down every day for eleven years. */
 function bench(p: Part) {
   const x0 = -1.4, x1 = 1.1, w = x1 - x0, cx = (x0 + x1) / 2, D = 0.72;
-  p.add('stainless', box(w, 0.035, D, 0.008).translate(cx, BENCH - 0.0175, 0), { slide: true, shade: 0.92 });
-  p.add('stainless', box(w, 0.075, 0.012, 0.004).translate(cx, BENCH - 0.05, D / 2 - 0.004), { slide: true, shade: 0.88 });
-  p.add('stainless', box(w, 0.05, 0.014, 0.004).translate(cx, BENCH + 0.025, -D / 2 + 0.007), { slide: true });
+  p.add('aluminiumDark', box(w, 0.035, D, 0.008).translate(cx, BENCH - 0.0175, 0), { slide: true, shade: 0.7, wet: 0.3 });
+  p.add('aluminiumDark', box(w, 0.075, 0.012, 0.004).translate(cx, BENCH - 0.05, D / 2 - 0.004), { slide: true, shade: 0.62 });
+  p.add('aluminiumDark', box(w, 0.05, 0.014, 0.004).translate(cx, BENCH + 0.025, -D / 2 + 0.007), { slide: true, shade: 0.7 });
   for (const x of [x0 + 0.05, x1 - 0.05]) for (const z of [-D / 2 + 0.06, D / 2 - 0.06]) {
     p.add('galv', box(0.065, BENCH - 0.05, 0.065, 0.008).translate(x, (BENCH - 0.05) / 2, z), { slide: true });
     p.add('castGrey', box(0.13, 0.016, 0.13, 0.005, { open: ['-y'] }).translate(x, 0.014, z), {});

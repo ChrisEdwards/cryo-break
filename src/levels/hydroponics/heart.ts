@@ -23,7 +23,7 @@ import { undercroft } from './heart-undercroft';
 import { mainInGarden } from './main-pipe';
 import { RISER } from './riser-layout';
 
-export const SUN = 0xffcda4, ROSE = 0xffbea0;
+export const SUN = 0xffd3b0, ROSE = 0xffc4ac;
 const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'rich' | 'amb' | 'cold'> = {
   fog: 0x5a4826, fogDensity: 0.0042, sky: 0xffd9a0, ground: 0x7a5c44, exposure: 1.08, rich: 0.8, amb: 0.24, cold: 0,
 };
@@ -92,7 +92,7 @@ function wetFloor(b: LevelBuilder) {
   const plan = mergeGeometries([flat(DOCK_DECK, GROUND + 0.066), flat(SHORE_DECK, GROUND + 0.022), ...GROUND_WALKS.map((w) => flat(w, GROUND + 0.022))])!;
   const lamps = [
     { pos: { x: DOCK_LAMP[0], y: DOCK_LAMP[1], z: DOCK_LAMP[2] }, color: 0xffb870, strength: 3, width: 0.6 },
-    ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 3.4, width: 2 })),
+    ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 7, width: 1.6 })),
   ];
   const streaks = wetStreaks(plan, { lamps, block: { x: MAIN.x, z: MAIN.z, r: MAIN.r }, floor: GROUND });
   let shown = -1;
@@ -106,7 +106,7 @@ function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
   for (const [x, up, z, power, reach, color] of [
-    [88.5, 10.6, -65, 1000, 26, SUN], [109, 10.8, -66, 1080, 26, SUN], [82.6, 9.6, -56.6, 960, 22, ROSE], [89, 8.4, -42, 1000, 23, SUN], [107, 9.2, -42.5, 960, 23, SUN], [119.5, 8.6, -40.5, 960, 23, SUN], [125, 8.6, -57, 900, 23, SUN],
+    [88.5, 10.6, -65, 1000, 26, SUN], [109, 10.8, -66, 900, 26, SUN], [82.6, 9.6, -56.6, 960, 22, ROSE], [89, 8.4, -42, 1000, 23, SUN], [107, 9.2, -42.5, 960, 23, SUN], [119.5, 9.4, -39.5, 760, 23, SUN], [125, 8.6, -57, 900, 23, SUN],
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.6, -73.2], 0xffb868, 26, 13);
   const [lx, ly, lz] = DOCK_LAMP;
