@@ -1,0 +1,17 @@
+// The ring kit at 1 m and 10 m, without hands or robots:
+//   npm run playtest -- kit-lab --run scripts/playtests/kit-lab.js --size 1600x900
+//   some views: -e 'globalThis.ONLY = ["pipes"]' before --run
+const VIEWS = {
+  far: [[5, 0, 7.6], [-5, 1.4, -8]], back: [[-5, 1.4, -10], [4, 1.4, 6]], wall: [[4.5, 0, -8], [9, 1.5, -5]], near: [[7.4, 0, -7.4], [8.9, 1.5, -7]],
+  floor: [[1.5, 0, 2.6], [-3, 0, -2]], stairs: [[1.4, 0, -8], [-3, 0.7, -10.4]], ramp: [[-3.4, 0, -1.6], [-6, 0.6, -5.6]],
+  pipes: [[-5.4, 0, 3], [-8.2, 1.2, -2.4]], valve: [[-6.9, 0, -0.9], [-8.2, 1.1, -1.9]], ceiling: [[2, 0, 5], [-1, 4.4, -1]], lights: [[7, 0, -2.4], [8.9, 2.2, -4]], ice: [[4.2, 0, 6.6], [5.6, 1.6, 8.8]],
+};
+const out = {};
+g.player.god = true;
+for (const [name, [from, at]] of Object.entries(VIEWS)) {
+  if (globalThis.ONLY && !globalThis.ONLY.includes(name)) continue;
+  p.pose(from, at); p.step(0.4); p.camera([from[0], from[1] + 1.62, from[2]], at); g.spark.visible = false; p.render();
+  const f = c.render(); out[name] = [f.calls - f.shadowCalls, f.triangles - f.shadowTriangles];
+  await shot(name); p.camera();
+}
+return out;

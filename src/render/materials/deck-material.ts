@@ -165,8 +165,12 @@ const GLSL_SURFACE = /* glsl */`
       if (mod(idx.r, ${(2 * LAYERS).toFixed(1)}) != mod(idx.g, ${(2 * LAYERS).toFixed(1)})) {
         float ex = texture(uDeckField, (tp + vec2(0.35, 0.0)) / uDeckSize).r;
         float ez = texture(uDeckField, (tp + vec2(0.0, 0.35)) / uDeckSize).r;
-        trim = abs(bd);
-        trimDir = normalize(vec2(ex - fld.r, ez - fld.r) + 1e-6) * sign(bd);
+        // Where the map loses track of the far zone its distance jumps sign across one texel: a cliff, not a seam.
+        vec2 slope = vec2(ex - fld.r, ez - fld.r) * uDeckPlan.z * ${(2 * BOUNDARY_RANGE / 0.35).toFixed(3)};
+        if (dot(slope, slope) < 6.25) {
+          trim = abs(bd);
+          trimDir = normalize(vec2(ex - fld.r, ez - fld.r) + 1e-6) * sign(bd);
+        }
       }
       layer = mod(zone, ${LAYERS.toFixed(1)});
       bool alongZ = mod(floor(zone / ${LAYERS.toFixed(1)}), 2.0) > 0.5;
@@ -277,7 +281,7 @@ const GLSL_SURFACE = /* glsl */`
     n.xy *= 1.0 - coat * 0.75;
 
     // Stainless trim on every seam between finishes, crowned so it catches the light.
-    float tw = 0.026, aa = max(fwidth(trim), 0.002);
+    float tw = 0.026, aa = max(min(fwidth(trim), length(fwidth(P)) * 1.5), 0.002);
     float strip = 1.0 - smoothstep(tw - aa, tw + aa, trim);
     if (strip > 0.0) {
       float brush = deckNoise(vec2(dot(P, vec2(-trimDir.y, trimDir.x)) * 40.0, trim * 3.0));

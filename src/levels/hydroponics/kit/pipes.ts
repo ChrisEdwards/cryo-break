@@ -41,6 +41,12 @@ export class Pipe {
   }
   /** The points between two distances. */
   slice(a: number, c: number): V3[] { return [this.station(a).at, ...this.points.filter((_, i) => this.dist[i]! > a + 0.002 && this.dist[i]! < c - 0.002), this.station(c).at]; }
+  /** As `slice`, with rings close together at both ends and every quarter metre, for lagging that tapers and sags. */
+  sample(a: number, c: number): V3[] {
+    const at = [a, a + 0.01, a + 0.026, c - 0.026, c - 0.01, c, ...this.dist.filter((d) => d > a + 0.03 && d < c - 0.03)];
+    for (let s = a + 0.2; s < c - 0.1; s += 0.25) if (!at.some((d) => Math.abs(d - s) < 0.02)) at.push(s);
+    return at.sort((x, y) => x - y).map((s) => this.station(s).at);
+  }
   /** Straight stretches at least `min` long. */
   straights(min = 0.3): [number, number][] {
     const out: [number, number][] = []; let from = 0;
@@ -89,7 +95,7 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
     if (!o.jacket) continue;
     const from = a + (i > 1 ? r * 0.5 + 0.06 : 0.02), to = c - (i < last ? r * 0.5 + 0.06 : 0.02), long = to - from;
     if (long < 0.15) continue;
-    p.add(o.jacketPaint ?? 'jacket', tube(line.slice(from, to), (t) => outer * (1 - 0.35 * Math.max(0, 1 - Math.min(t, 1 - t) * long / 0.025)) + 0.0025 * Math.sin(t * long * 13 + seed * 9), seg, { swap: true }),
+    p.add(o.jacketPaint ?? 'jacket', tube(line.sample(from, to), (t) => outer * (1 - 0.35 * Math.max(0, 1 - Math.min(t, 1 - t) * long / 0.025)) + 0.0025 * Math.sin(t * long * 13 + seed * 9), seg, { swap: true }),
       { ...coat, shade: pick(0.9, 1.08, seed, i, 5), slide: [pick(0, 5, seed, i, 6), 0] });
     for (let s = from + 0.12; s < to - 0.05; s += 0.45) band(p, line.station(s), outer + 0.002, 0.018, 'stainless', o.frost);
   }

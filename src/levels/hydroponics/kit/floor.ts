@@ -66,7 +66,7 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
       origin, size: [Math.max(...xs) + pad - origin[0], Math.max(...zs) + pad - origin[1]],
       base: zoneId(DECK_LAYER[o.base], o.baseAlongZ),
       zones: (o.zones ?? []).map((z) => ({ id: zoneId(DECK_LAYER[z.finish], z.alongZ, z.hatch), sdf: sdf(z.shape, o.outline), why: z.why })),
-      stencils: o.stencils,
+      abut: true, stencils: o.stencils,
       routes: (o.traffic ?? []).map((t) => ({ points: t.path, width: t.width ?? 0.9, weight: t.weight ?? 0.8 })),
       paint: lines.length ? (x, z) => Math.min(...lines.map((l) => lineDist(l, x, z))) - 0.045 : undefined,
       stain: (x, z, n) => {

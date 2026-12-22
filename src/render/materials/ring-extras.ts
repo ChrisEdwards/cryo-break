@@ -34,8 +34,8 @@ export function clearIceMaterial(ice: THREE.MeshStandardMaterial) {
       .replace('#include <opaque_fragment>', `
         float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
         float edge = pow(1.0 - facing, 2.2);
-        outgoingLight += vec3(0.035, 0.05, 0.055) * edge * vColor.a;
-        diffuseColor.a = clamp(vColor.a * mix(0.38, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.6)), 0.0, 1.0);
+        outgoingLight += vec3(0.075, 0.1, 0.105) * (0.3 + edge) * vColor.a * vColor.b;
+        diffuseColor.a = clamp(vColor.a * mix(0.55, 1.0, edge) + dot(reflectedLight.directSpecular, vec3(0.6)), 0.0, 1.0);
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => ICE;

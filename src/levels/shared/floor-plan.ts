@@ -106,6 +106,8 @@ export interface PlanSource {
   zones: Zone[]; stencils?: Stencil[]; routes?: Route[];
   /** Metres to the nearest painted line, negative inside it. */
   paint?: (x: number, z: number) => number;
+  /** Zones that share an edge without overlapping: look for what lies across it, not only for what lies beneath. */
+  abut?: boolean;
   /** -1 grime … 1 mineral crust. */
   stain?: (x: number, z: number, noise: number) => number;
 }
@@ -127,6 +129,7 @@ export function paintPlan(o: PlanSource): FloorPlan {
       // Out across this zone's own edge, onto whatever lies under it.
       let below = base;
       for (let k = top - 1; k >= 0; k--) if (sdfs[k]! > 0) { below = zones[k]!.id; break; }
+      if (o.abut) for (let k = 0; k < zones.length; k++) if (k !== top && Math.abs(sdfs[k]! + sdfs[top]!) < 0.03) below = zones[k]!.id;
       if (below !== own && sdfs[top]! < distance) { distance = sdfs[top]!; other = below; }
     }
     for (let k = top + 1; k < zones.length; k++) {

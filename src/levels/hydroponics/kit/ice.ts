@@ -32,7 +32,7 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
     const t = (i + pick(0.1, 0.9, seed, i)) / n, f = (flow(t) - (1 - cover)) / Math.max(0.05, cover);
     if (f <= 0) continue;
     const len = max * (0.12 + 0.88 * f * hash(seed, i, 2) ** 1.5), [x, y, z] = at(t);
-    p.ice(icicle(len, Math.min(0.024, 0.006 + len * 0.045), hash(seed, i, 3), len > 0.25 ? 7 : 5).translate(x, y + 0.006, z), 0.75);
+    p.ice(icicle(len, Math.min(0.024, 0.006 + len * 0.045), hash(seed, i, 3), len > 0.25 ? 7 : 5).translate(x, y + 0.006, z), 1);
   }
   // The lip: a run of thin ice the icicles grow from.
   const steps = Math.max(2, Math.ceil(L / 0.18)); let from = -1;
@@ -41,27 +41,27 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
     if (on && from < 0) from = i;
     if (!on && from >= 0) {
       const start = from, count = i - from;
-      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.013 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), 6), 0.6);
+      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.013 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), 6), 0.85);
       from = -1;
     }
   }
 }
 
-/** A sheet of ice that ran down a face: thick in ribs, gone at its edges. Hangs from y on the plane z. */
-export function glaze(p: Part, w: number, h: number, x: number, y: number, z: number, seed: number, o: { thick?: number; ry?: number; rx?: number } = {}) {
-  const f = new Faces(), nx = Math.max(6, Math.ceil(w / 0.12)), ny = Math.max(4, Math.ceil(h / 0.22));
-  const reach = Array.from({ length: nx + 1 }, (_, i) => Math.max(0.05, Math.sin(i / nx * Math.PI) ** 0.6 * (0.5 + 0.5 * hash(seed, i)) * (0.75 + 0.25 * Math.sin(i * 1.7 + seed))));
+/** A sheet of ice that ran down a face: thick in ribs, ragged where it stopped, with icicles on its longest runs.
+ * Centred on x, hanging from y on the plane z. */
+export function glaze(p: Part, w: number, h: number, x: number, y: number, z: number, seed: number, o: { thick?: number; ry?: number } = {}) {
+  const f = new Faces(), nx = Math.max(8, Math.ceil(w / 0.055)), ny = Math.max(4, Math.ceil(h / 0.2));
+  const wave = (t: number, k: number) => { const u = t * w * k + seed * 13.7, i = Math.floor(u), q = u - i, s = q * q * (3 - 2 * q); return hash(seed, i, k) * (1 - s) + hash(seed, i + 1, k) * s; };
+  const reach = Array.from({ length: nx + 1 }, (_, i) => { const t = i / nx; return Math.max(0.03, Math.sin(t * Math.PI) ** 0.55 * (0.2 + 0.5 * wave(t, 2.6) + 0.42 * wave(t, 8) ** 2)); });
   const at = (i: number, j: number): Vert => {
-    const t = i / nx, v = j / ny, yy = -v * h * reach[i]!, body = Math.max(0, Math.sin(t * Math.PI)) ** 0.7 * (1 - v ** 3);
-    const rib = 0.55 + 0.45 * Math.sin(t * w * 21 + seed * 5 + v * 1.3) * Math.sin(t * w * 8 + seed), d = 0.004 + 0.03 * body * rib;
-    const n = [-Math.cos(t * w * 21 + seed * 5) * 0.45 * body, 0.12, 1], l = Math.hypot(...n);
-    return { p: [(t - 0.5) * w + Math.sin(v * 5 + i + seed) * 0.012, yy, d], n: n.map((k) => k / l), uv: [t * w, yy], shade: 0.8 + 0.3 * rib, wear: j === ny || i === 0 || i === nx ? 0 : body };
+    const t = i / nx, v = j / ny, body = Math.max(0, Math.sin(t * Math.PI)) ** 0.7 * (1 - v ** 4), rib = wave(t, 8) * 0.6 + wave(t, 19) * 0.4;
+    const slope = (wave(t + 0.01, 8) - wave(t - 0.01, 8)) * 1.3, l = Math.hypot(slope, 0.1, 1), yy = -v * h * reach[i]!;
+    return { p: [(t - 0.5) * w, yy, 0.003 + 0.035 * body * rib], n: [-slope / l, 0.1 / l, 1 / l], uv: [t * w, yy], shade: 0.7 + 0.45 * rib, wear: body * rib };
   };
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) f.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));
-  const g = f.build();
-  if (o.rx) g.rotateX(o.rx);
-  if (o.ry) g.rotateY(o.ry);
-  p.ice(g.translate(x, y, z), o.thick ?? 0.55);
+  const turned = (g: THREE.BufferGeometry) => (o.ry ? g.rotateY(o.ry) : g).translate(x, y, z);
+  p.ice(turned(f.build()), o.thick ?? 0.55);
+  for (let i = 2; i < nx - 1; i++) if (reach[i]! > reach[i - 1]! && reach[i]! >= reach[i + 1]!) p.ice(turned(icicle(0.05 + 0.2 * hash(seed, i, 4), 0.012, hash(seed, i)).translate((i / nx - 0.5) * w, -h * reach[i]! + 0.03, 0.012)), 1);
 }
 
 /** A frozen puddle on a floor: clear in the middle, white at the rim. */

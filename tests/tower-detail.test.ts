@@ -74,8 +74,9 @@ describe('Tower Hall floor plan', () => {
       const o = (iz * width + ix) * 4, layer = index[o + (fields[o]! >= 128 ? 0 : 1)]! % DECK_LAYERS.length;
       share.set(layer, (share.get(layer) ?? 0) + 1);
     }
-    const shares = DECK_LAYERS.map((_, i) => (share.get(i) ?? 0) / inside);
-    const list = DECK_LAYERS.map((n, i) => `${n} ${(shares[i]! * 100).toFixed(1)}%`).join(', ');
+    const own = DECK_LAYERS.filter((n) => n !== 'grating'); // for rooms over a trench: the hall has none
+    const shares = own.map((_, i) => (share.get(i) ?? 0) / inside);
+    const list = own.map((n, i) => `${n} ${(shares[i]! * 100).toFixed(1)}%`).join(', ');
     for (const s of shares) { expect(s, list).toBeGreaterThan(0.005); expect(s, list).toBeLessThan(0.6); }
   });
 });

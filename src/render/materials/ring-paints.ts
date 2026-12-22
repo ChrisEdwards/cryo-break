@@ -18,10 +18,10 @@ export interface RingPaint {
 const p = <K extends string>(t: Record<K, RingPaint>) => t;
 export const RING_PAINTS = p({
   // enamel: production lots of the same green, and the colours that mean something
-  sage: { layer: 'enamel', tint: 0x73886f, metal: 0.12 },
-  sageLight: { layer: 'enamel', tint: 0x86997f, metal: 0.12 },
-  sageDark: { layer: 'enamel', tint: 0x586d58, metal: 0.12, rough: 0.05 },
-  sageGrey: { layer: 'enamel', tint: 0x6f7f74, metal: 0.12, rough: 0.04 },
+  sage: { layer: 'enamel', tint: 0x84937e, metal: 0.12 },
+  sageLight: { layer: 'enamel', tint: 0x97a48f, metal: 0.12 },
+  sageDark: { layer: 'enamel', tint: 0x687866, metal: 0.12, rough: 0.05 },
+  sageGrey: { layer: 'enamel', tint: 0x7d8a80, metal: 0.12, rough: 0.04 },
   white: { layer: 'enamel', tint: 0xc3c6bf, metal: 0.04, rough: 0.08, wear: 'chalk' },
   charcoal: { layer: 'enamel', tint: 0x33383a, metal: 0.2, rough: 0.08 },
   teal: { layer: 'enamel', tint: 0x1f5c58, metal: 0.1 },
@@ -40,7 +40,7 @@ export const RING_PAINTS = p({
   galvDark: { layer: 'galv', tint: 0x565d61, metal: 0.45, rough: 0.05, wear: 'polish' },
   steel: { layer: 'steel', tint: 0x6d7375, metal: 0.4 },
   steelDark: { layer: 'steel', tint: 0x3d4346, metal: 0.32, rough: 0.04 },
-  black: { layer: 'steel', tint: 0x15191b, metal: 0.05, rough: 0.2, wear: 'chalk' },
+  black: { layer: 'steel', tint: 0x111415, metal: 0.02, rough: 0.25, relief: 0.25, wear: 'chalk' },
   // castings
   castSage: { layer: 'cast', tint: 0x63786a, metal: 0.12 },
   castTeal: { layer: 'cast', tint: 0x23605a, metal: 0.12 },

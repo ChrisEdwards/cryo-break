@@ -21,7 +21,7 @@ export interface WallStyle {
   pitch: number;
   /** Bottom and top of the service band above the floor, or null for none. */
   band: [number, number] | null;
-  /** Radius the frames turn through into the ceiling; 0 stops them at the cornice. */
+  /** Radius the frames turn through into a bare vault; 0 ends them under the ceiling's edge on a knee brace. */
   haunch: number;
   /** Tallest panel. */
   row: number;
@@ -31,7 +31,7 @@ export interface WallStyle {
 export const SAGE_WALL: WallStyle = {
   panel: 'sage', lower: 'sageDark', frame: 'aluminiumDark', metal: 'aluminium', plinth: 'rubber',
   kinds: ['plain', 'plain', 'pressed', 'pressed', 'split', 'hatch', 'plain', 'vent'], lowerKinds: ['plain', 'plain', 'hatch', 'perf', 'plain', 'ribbed'],
-  pitch: 2.4, band: [1.12, 1.46], haunch: 0.55, row: 1.7, frost: 0.12,
+  pitch: 2.4, band: [1.12, 1.46], haunch: 0, row: 1.7, frost: 0.12,
 };
 /** Pale metal for plant rooms: machinery decks, coil rooms. */
 export const PLANT_WALL: WallStyle = {
@@ -137,6 +137,8 @@ export function ringFrame(b: LevelBuilder, run: Run, x: number, floor: number, r
   p.add('black', box(0.14, hi - lo, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, (lo + hi) / 2, face + 0.001), {});
   p.add(style.metal, plate([[-0.122, 0], [0.122, 0], [0.122, hi - lo], [-0.122, hi - lo]], 0.016, { holes: slots, c: 0.004 }).translate(x, lo, face + 0.018), { ...coat, shade: 1 });
   for (let i = 0; i <= n; i++) for (const s of [-1, 1]) if (lo + i * step < floor + 3.8) p.add('stainless', hexBolt(0.0125).translate(x + s * 0.088, Math.min(hi - 0.035, Math.max(lo + 0.035, lo + i * step)), face + 0.018), { frost: style.frost });
+  // Knee brace up to the ceiling's beams.
+  if (r <= 0.05) for (const s of [-1, 1]) p.add(style.frame, plate([[0.02, 0], [0.06, 0], [0.42, 0.4], [0.42, 0.5], [0.02, 0.5]], 0.018, { back: true, holes: [[[0.1, 0.2], [0.14, 0.18], [0.28, 0.36], [0.26, 0.42], [0.1, 0.42]]] }).rotateY(-Math.PI / 2).translate(x + s * 0.06 + 0.009, roof - 0.5, FRAME_DEPTH - 0.02), coat);
   // Shoe: where the frame lands on the deck.
   p.add('castGrey', box(0.4, 0.05, 0.25, 0.01, { open: ['-y', '-z'] }).translate(x, floor + 0.025, 0.125), { ...coat, frost: style.frost * 2 });
   for (const s of [-1, 1]) p.add('castGrey', plate([[0, 0], [0.2, 0], [0.12, 0.12], [0.03, 0.24], [0, 0.24]], 0.016, { back: true }).rotateY(-Math.PI / 2).translate(x + s * 0.126 + (s > 0 ? 0 : 0.016), floor + 0.05, 0.02), { ...coat, frost: style.frost * 2 });
@@ -153,8 +155,8 @@ function corner(b: LevelBuilder, run: Run, x: number, floor: number, roof: numbe
   p.add(style.metal, box(w * 0.42, h - 0.5, 0.012, 0.005, { open: ['-z'] }).translate(0, floor + h / 2, d + 0.006), { slide: true, frost: style.frost });
   for (let y = floor + 0.5; y < Math.min(roof - 0.3, floor + 3.6); y += 0.62) p.add('stainless', hexBolt(0.012).translate(0, y, d + 0.012), { frost: style.frost });
   p.add('castGrey', box(w + 0.05, 0.16, d + 0.03, 0.015, { open: ['-z', '-y'] }).translate(0, floor + 0.08, (d + 0.03) / 2), { frost: style.frost * 2 });
-  // This run starts at the corner; the bisector leans back by half the turn.
-  const reach = inside ? 0.05 : -0.01, a = -turn / 2;
+  // This run starts at the corner; the bisector is half the turn round.
+  const reach = inside ? PANEL_FACE / Math.cos(Math.min(1.3, turn) / 2) + 0.075 - d : -0.01, a = turn / 2;
   const holder = new Part(); holder.merge(p, x + Math.sin(a) * reach, 0, Math.cos(a) * reach, a);
   holder.place(b, run.matrix);
 }
@@ -169,6 +171,9 @@ export function doorSurround(b: LevelBuilder, run: Run, g: Run['gaps'][number], 
     p.add(style.metal, box(0.05, h * 0.72, 0.012, 0.004, { open: ['-z'] }).translate(x, g.bottom + h * 0.52, d + 0.006), coat);
     p.decal({ kind: 'hazard', w: 0.6, h: 0.1 }, x, g.bottom + 0.42, d, 0, 0, Math.PI / 2);
   }
+  // Reveals line the wall's thickness; the blockout's opening stays as wide as it was to walk through.
+  for (const s of [-1, 1]) p.add(style.frame, box(0.014, h, 0.36, 0.003).translate((s < 0 ? g.from : g.to), g.bottom + h / 2, -0.15), coat);
+  p.add(style.frame, box(g.to - g.from, 0.014, 0.36, 0.003).translate((g.from + g.to) / 2, g.top, -0.15), coat);
   p.add(style.frame, box(g.to - g.from, w, d, 0.018, { open: ['-z', '+x', '-x'] }).translate((g.from + g.to) / 2, g.top + w / 2, d / 2), coat);
   if (g.bottom > floor + 0.05) p.add(style.metal, box(g.to - g.from + 2 * w, 0.06, d + 0.02, 0.01, { open: ['-z'] }).translate((g.from + g.to) / 2, g.bottom - 0.03, (d + 0.02) / 2), coat);
   p.place(b, run.matrix);

@@ -67,14 +67,14 @@ export const RECIPES: Record<RingLayer, Recipe> = {
       return { c: [base[0]![i]! * tone, base[1]![i]! * tone, base[2]![i]! * tone],
         h: fine[i]! + (peel[i]! - 0.5) * 0.05 - scratch * 0.06,
         rough: 0.46 + (broad[i]! - 0.5) * 0.34 + (chips[i]! - 0.5) * 0.12 + scratch * 0.12 };
-    }, 1.1);
+    }, 0.6);
     s.seam = seam(l, N);
     return s;
   },
 
   brushed(photo) {
     const src = wanted(photo, 'MT9');
-    if (src) return fromPhoto(src, { flat: { radius: 130, keep: 0.25 }, relief: 0.8, scales: [[2, 1.1], [9, 0.5]], rough: (l) => 0.36 + (l - 0.6) * 0.5 });
+    if (src) return fromPhoto(src, { flat: { radius: 130, keep: 0.25 }, relief: 0.22, scales: [[2, 1.1], [9, 0.5]], rough: (l) => 0.36 + (l - 0.6) * 0.5 });
     const grain = fbm(N, 3, 380, 3, 21), coarse = fbm(N, 2, 90, 3, 22), bloom = fbm(N, 4, 4, 5, 23), smudge = fbm(N, 7, 5, 4, 24), marks = lines(25, 60, 20, 180, 0.1, 0.9);
     return paint((_u, _v, i) => {
       const g = (grain[i]! - 0.5) * 0.12 + (coarse[i]! - 0.5) * 0.08, cloud = smooth(0.5, 0.75, bloom[i]!), dull = smooth(0.52, 0.7, smudge[i]!), t = 0.66 + g + cloud * 0.06 - dull * 0.05 + marks[i]! * 0.08;
@@ -84,7 +84,7 @@ export const RECIPES: Record<RingLayer, Recipe> = {
 
   tank(photo) {
     const src = wanted(photo, 'MT10');
-    if (src) return fromPhoto(src, { flat: { radius: 200, keep: 0.45 }, relief: 0.9, scales: [[2, 0.9], [8, 0.6]], rough: (l) => clamp(0.3 + (l - 0.5) * 0.55, 0.14, 0.8) });
+    if (src) return fromPhoto(src, { flat: { radius: 200, keep: 0.45 }, relief: 0.4, scales: [[2, 0.9], [8, 0.6]], rough: (l) => clamp(0.3 + (l - 0.5) * 0.55, 0.14, 0.8) });
     const grain = fbm(N, 260, 3, 3, 31), runs = fbm(N, 46, 1, 4, 32), broad = fbm(N, 3, 3, 4, 33), bead = worley(N, 60, 34), edge = fbm(N, 7, 7, 4, 35), fine = fbm(N, 60, 60, 3, 36);
     return paint((_u, v, i) => {
       // Eight old waterlines, each a crisp upper edge with bloom fading below it.

@@ -168,8 +168,7 @@ export function rib(path: V2[], section: V2[], o: { caps?: boolean; closed?: boo
       const nor = (e: number, which: V2): P => { const q = nodes[e]!, u = q.smooth ? q.mid : which; return [sx, u[1] * sd, u[0] * sd]; };
       const v = (e: number, c: number, at: number, y: number, which: V2): Vert => ({ p: place(e, c), n: nor(e, which), uv: [y, at], wear: w < 0.03 ? 1 : 0, shade: d0 < 0.02 && d1 < 0.02 ? 0.6 : 1 });
       const A = v(i, k, run, across, nodes[i]!.b), B = v(i, l, run, across + w, nodes[i]!.b), C = v(j, l, run + len, across + w, nodes[j]!.a), D = v(j, k, run + len, across, nodes[j]!.a);
-      // x across, d left of the path: for a counter-clockwise section this winding faces out.
-      if (s > 0) f.quad(A, D, C, B); else f.quad(A, B, C, D);
+      if (s > 0) f.quad(A, B, C, D); else f.quad(A, D, C, B);
       across += w;
     }
     run += len;
@@ -252,8 +251,10 @@ export function tube(points: P[], r: number | ((t: number) => number), seg = 12,
 }
 
 /** A flat plate cut to an outline of [x, y], front face toward +z, thickness d behind it, with holes. */
-export function plate(outline: V2[], d: number, o: { holes?: V2[][]; c?: number; back?: boolean } = {}): G {
+export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number; back?: boolean } = {}): G {
   const area = (r: V2[]) => r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]!; return s + x * b - a * y; }, 0) / 2;
+  const outline = corners.filter(([x, y], i) => { const [a, b] = corners[(i + 1) % corners.length]!; return Math.hypot(a - x, b - y) > 0.004; });
+  if (outline.length < 3 || Math.abs(area(outline)) < 1e-4) return new Faces().build();
   const face = (area(outline) < 0 ? [...outline].reverse() : [...outline]).map(([x, y]) => new THREE.Vector2(x, y));
   const holes = (o.holes ?? []).map((h) => (area(h) > 0 ? [...h].reverse() : [...h]).map(([x, y]) => new THREE.Vector2(x, y)));
   const f = new Faces(), c = o.c ?? 0.006, all = [face, ...holes];

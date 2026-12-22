@@ -24,6 +24,14 @@ export interface Coat {
   batch?: string;
 }
 
+/** Run blockout code for its colliders alone: what it would have drawn is dropped. Wrap a room's `blockWalls`, slabs and
+ * inclines in this once the kit has dressed them, and the walking and shooting stay exactly as they were. */
+export function collidersOnly(b: LevelBuilder, build: () => void) {
+  const geo = b.geo;
+  b.geo = () => {};
+  try { build(); } finally { b.geo = geo; }
+}
+
 const seen = new WeakSet<LevelBuilder>();
 /** Repeatable 0..1 from numbers: dressing must build the same every time. */
 export const hash = (...k: number[]) => {
@@ -35,6 +43,7 @@ export const hash = (...k: number[]) => {
 export const pick = (from: number, to: number, ...k: number[]) => from + (to - from) * hash(...k);
 
 export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
+  if (!g.getAttribute('position').count) return;
   if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); }
   const c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array, id = paintIndex[paint];
   const shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
@@ -138,7 +147,7 @@ export function putLens(b: LevelBuilder, g: G, color: number, strength: number) 
 export function putIce(b: LevelBuilder, g: G, thick: number) {
   b.derive(ICE, 'ice', clearIceMaterial);
   const c = g.getAttribute('color') as THREE.BufferAttribute, a = new Uint8Array(c.count * 4);
-  for (let i = 0; i < c.count; i++) { const s = Math.min(255, c.getY(i) * 1.5 * 235); a.set([s * 0.94, s * 0.985, s, (0.35 + 0.65 * c.getZ(i)) * thick * 255], i * 4); }
+  for (let i = 0; i < c.count; i++) { const s = Math.min(255, c.getY(i) * 1.5 * 235); a.set([s * 0.94, s * 0.985, s, (0.7 + 0.3 * c.getZ(i)) * thick * 255], i * 4); }
   g.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
   b.geo(ICE, g, { nativeUV: true, batch: 'kit-ice', castShadow: false });
 }

@@ -1,26 +1,77 @@
-// Every part of the frozen ring's kit in one place, for judging up close: ?level=kit-lab. Spots are in
-// src/dev/kit-lab.json. Add a part to the kit, add it here.
-import { rectangle, registerBlockout, blockWalls, slabGeometry, blockMesh, type Outline } from '../levels/shared/blockout';
+// Every part of the frozen ring's kit in one place, for judging up close: ?level=kit-lab. Add a part to the kit, add
+// it here, and add a view of it to scripts/playtests/kit-lab.js.
+import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from '../levels/shared/blockout';
+import { ceiling } from '../levels/hydroponics/kit/ceiling';
+import { AMBER, bulkhead, growStrip, lantern, lowLamp } from '../levels/hydroponics/kit/fixtures';
+import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
+import { glaze, puddle, skirt } from '../levels/hydroponics/kit/ice';
+import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
+import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
+import { edge, rail, ramp, stairs } from '../levels/hydroponics/kit/stairs';
 import { walls } from '../levels/hydroponics/kit/walls';
-import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
-import type { LevelBuilder } from '../game/level';
+import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
 
-/** An honest test: no right angle but one, a recess, a doorway and a raised opening. */
+/** An honest test: no right angle but two, a recess, a doorway and a raised opening. */
 const ROOM: Outline = [[-9, -12], [3, -13.5], [9, -9], [9, 2], [6.4, 5], [6.4, 9], [-4, 9], [-9, 4.4]];
-const ROOF = 4.6;
+const ROOF = 4.6, FLOOR = 'kit-lab-floor';
 const PORTALS = [{ edge: 2, along: 5.5, width: 2.4, bottom: 0, top: 2.9 }, { edge: 7, along: 5, width: 2, bottom: 0.9, top: 2.9 }];
+/** A raised stage with a stair and a ramp up to it. */
+const STAGE: Outline = [[-8.84, -11.8], [-3, -12.6], [-3, -7.4], [-8.84, -7.4]];
 
 function hall(b: LevelBuilder) {
-  registerBlockout(b);
-  blockMesh(b, 'floor', slabGeometry(ROOM, 0, 0.3)); blockMesh(b, 'ceiling', slabGeometry(ROOM, ROOF + 0.3, 0.3));
-  blockWalls(b, ROOM, 0, ROOF, PORTALS);
+  const up: [V3, V3] = [[-1.2, 0, -10.6], [-3, 1.4, -10.6]], slope: [V3, V3] = [[-5.9, 0, -3.2], [-5.9, 1.4, -7.4]];
+  collidersOnly(b, () => {
+    blockWalls(b, ROOM, 0, ROOF, PORTALS);
+    blockMesh(b, 'floor', slabGeometry(ROOM, 0, 0.3)); blockMesh(b, 'ceiling', slabGeometry(ROOM, ROOF + 0.3, 0.3)); blockMesh(b, 'floor', slabGeometry(STAGE, 1.4, 0.3));
+    blockIncline(b, ...up, 2.2, true); blockIncline(b, ...slope, 2);
+  });
   walls(b, { outline: ROOM, floor: 0, roof: ROOF, openings: PORTALS });
-  for (const [x, z] of [[-3, -7], [3, -2], [-3, 4]]) panelLight(1.5, 0.7, { strength: 1.6, lamp: [26, 11] }).place(b, mount([x!, ROOF, z!], [0, -1, 0], [1, 0, 0]));
+  ceiling(b, { outline: ROOM, y: ROOF, beams: 'x', coffer: (x, z) => Math.abs(x) < 0.8 && Math.abs(z % 4.8) < 1.3 ? 'light' : undefined, light: () => ({ strength: 1.5, lamp: [24, 11] }) });
+  floorPlan(b, {
+    name: FLOOR, outline: ROOM, levels: [0, 1.4], base: 'composite',
+    zones: [
+      { finish: 'epoxy', shape: { band: [0, 1.1] }, why: 'Washdown margin' },
+      { finish: 'drain', shape: { band: [1.1, 1.4] }, why: 'It falls to this drain' },
+      { finish: 'plank', shape: { path: [[8, -3.5], [2, -3.5], [0, 0], [0, 8]], width: 1.9 }, alongZ: true, why: 'The way through' },
+      { finish: 'grating', shape: { rect: [-5, -5, -1, 1] }, why: 'Over the pipe trench' },
+      { finish: 'rubber', shape: { rect: [4, -8, 7, -6.4] }, why: 'Where someone stood' },
+      { finish: 'grating', shape: { poly: STAGE }, why: 'Drip deck' },
+    ],
+    lines: [[[7.4, -4.7], [2.6, -4.7], [1.2, -2.2]]], stencils: [{ at: [4.4, -2.1], size: [2.4, 0.45], up: [0, -1], text: 'PUMP HALL 04' }],
+    traffic: [{ path: [[8, -3.5], [2, -3.5], [0, 0], [0, 8]] }], upper: 0.4,
+  });
+  deck(b, FLOOR, ROOM, 0);
+  deck(b, FLOOR, STAGE, 1.4, 0.28);
+  stairs(b, ...up, 2.2, { icicles: true });
+  ramp(b, ...slope, 2, { deck: FLOOR });
+  rail(b, [[-3.05, 1.4, -9.3], [-3.05, 1.4, -7.5], [-4.8, 1.4, -7.5]]);
+  rail(b, [[-1.1, 0, -9.45], [-3.05, 1.4, -9.45]]); rail(b, [[-4.85, 0, -3.3], [-4.85, 1.4, -7.4]], { infill: 'mesh' });
+  edge(b, [-3, 1.4, -12.4], [-3, 1.4, -7.4], { icicles: 0.35 });
+
   growStrip(1.4, { lamp: [8, 5], wash: [0.9, 0.12] }).place(b, [8.72, 2.5, -4.6], -Math.PI / 2);
   bulkhead({ lamp: [9, 6], wash: [0.7, 0.2] }).place(b, [8.72, 2.2, -1.2], -Math.PI / 2);
-  lantern({ lamp: [7, 5] }).place(b, [5.5, 0, 3]);
+  lantern({ lamp: [7, 5], wash: [0.8, 0.25] }).place(b, [5.4, 0, 3.4]);
   lowLamp(1.2, { color: AMBER, wash: [0.6, 0.2] }).place(b, [8.72, 0.6, 0.6], -Math.PI / 2);
+  piping(b);
+}
+
+/** A bank as the Header Stair has it: lagged main over a teal return, risers, valve, gauges, tray above. */
+function piping(b: LevelBuilder) {
+  const p = new Part(), x = -8.15;
+  const main = pipe(p, [[x, 0.95, -6.9], [x, 0.95, 3.2]], 0.2, { paint: 'pvcWhite', joint: 'castTeal', frost: 0.4, ice: 0.3, label: { text: 'BRINE FEED', out: [1, 0, 0] } });
+  const back = pipe(p, [[x + 0.1, 0.32, -6.9], [x + 0.1, 0.32, 3.2]], 0.13, { paint: 'pvcTeal', joint: 'castGrey', band: 'white', frost: 0.15, label: { text: 'RETURN TO SUMP', out: [1, 0, 0] } });
+  for (const s of [1, 3.6, 6.2, 8.8]) { support(p, main.station(s), 0.2, { kind: 'stand', reach: 0.95 }); support(p, back.station(s + 0.5), 0.13, { kind: 'stand', reach: 0.32 }); }
+  valve(p, main.station(5), 0.2, { size: 0.24, frost: 0.3, tag: 'LOCKED' });
+  pipe(p, [[x, 1.15, -4.4], [x, 2.35, -4.4], [x - 0.62, 2.35, -4.4]], 0.09, { paint: 'pvcWhite', frost: 0.2, ice: 0.15 });
+  const lagged = pipe(p, [[x - 0.35, 2.85, -6.9], [x - 0.35, 2.85, 0.4], [x - 0.35, 3.5, 0.4], [x - 0.35, 3.5, 3.2]], 0.075, { paint: 'copper', joint: 'verdigris', jacket: 0.045, frost: 0.1, ice: 0.2 });
+  for (const s of [1.2, 3.4, 5.6]) support(p, lagged.station(s), 0.12, { kind: 'wall', reach: 0.35, toward: [-1, 0, 0] });
+  gauge(p, [x, 1.15, -3], [1, 0, 0.2], {}); sightGlass(p, [x + 0.26, 0.75, -1.3], 0.5, { yaw: Math.PI / 2 });
+  hose(p, [x + 0.1, 1.2, -2.4], [x + 0.5, 0.05, -1.9], 0.025, { ribbed: true, sag: 0.1, out: [0.25, 0, 0] });
+  p.merge(cableTray(10, { seed: 4, hang: 0.6 }), x + 0.1, 3.9, 3.2, Math.PI / 2);
+  glaze(p, 1.4, 1.2, 5.4, 3, 8.72, 3, { ry: Math.PI }); puddle(p, 0.9, 0.6, -6.9, 0, -0.6, 4);
+  const cold = new Part(); skirt(cold, 0, 6, 0, 0.12, { seed: 2 }); p.merge(cold, 5, 0, 8.84, Math.PI);
+  p.place(b, [0, 0, 0]);
 }
 
 export const kitLab: LevelDef = {
@@ -35,4 +86,3 @@ export const kitLab: LevelDef = {
   },
   script: () => ({ objective: () => 'Walk the kit.' }),
 };
-export { rectangle };
