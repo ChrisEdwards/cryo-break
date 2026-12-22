@@ -193,6 +193,11 @@ function freightFrame(b: LevelBuilder, roof: Height) {
   for (const [x, z] of [[14.3, WALK_Z - 0.2]] as const) { p.add('galvDark', box(0.2, SERVICE_SILL - FLOOR - 0.3, 0.2, 0.016, { open: ['-y', '+y'] }).translate(x, (FLOOR + SERVICE_SILL - 0.3) / 2, z), { slide: true, frost }); p.add('castGrey', box(0.42, 0.06, 0.42, 0.01, { open: ['-y'] }).translate(x, FLOOR + 0.03, z), { frost: 0.5 }); p.decal({ kind: 'hazard', w: 0.9, h: 0.2 }, x - 0.1, FLOOR + 1.0, z, -Math.PI / 2, 0, Math.PI / 2); }
   p.decal({ kind: 'stencil', text: 'MAX 3 T', size: 0.16, worn: 0.25 }, 12.4, SERVICE_SILL - 0.16, WALK_Z + 0.056);
   fringe(p, [10.4, SERVICE_SILL - 0.31, WALK_Z + 0.03], [14.4, SERVICE_SILL - 0.31, WALK_Z + 0.03], { max: 0.5, seed: 31, cover: 0.5 });
+  // The ramp's own underside: sheets on angle, and one strip still lit in there.
+  const rise = Math.atan2(SERVICE_SILL - FLOOR, LOBBY_ENTRY_X - RAMP_START), long = Math.hypot(SERVICE_SILL - FLOOR, LOBBY_ENTRY_X - RAMP_START), soffit = new Part();
+  for (let k = 1; k < 7; k++) for (const s of [-1, 1]) panel(soffit, (['plain', 'ribbed', 'perf'] as const)[(k + (s > 0 ? 1 : 0)) % 3]!, k * long / 7 + 0.03, (k + 1) * long / 7 - 0.03, s > 0 ? 0.04 : -RAMP_W / 2 + 0.1, s > 0 ? RAMP_W / 2 - 0.1 : -0.04, 0, { paint: k % 2 ? 'galv' : 'aluminiumDark', metal: 'stainless', frost: 0.3, seed: hash(k, s) });
+  p.mergeAt(soffit, new THREE.Matrix4().makeRotationZ(rise).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).setPosition(RAMP_START + 0.3 * Math.sin(rise), FLOOR - 0.3 * Math.cos(rise), RAMP_Z));
+  p.merge(growStrip(1.8, { color: COLD, strength: 1.9, frost: 0.4, lamp: [22, 7] }), 7.3, FLOOR + height(7.3) - 0.52, RAMP_Z, 0, Math.PI / 2);
   // Crates of empty trays under the low end.
   for (const [x, z, w, h, s] of [[3.1, -96.2, 1.0, 0.62, 1], [3.0, -97.6, 0.9, 0.5, 2], [4.75, -97.0, 0.9, 0.8, 3], [4.8, -95.9, 0.8, 0.5, 4], [5.3, -98.2, 0.8, 0.95, 5]] as const) {
     const paint: Paint = hash(s, 4) > 0.5 ? 'pvcGrey' : 'tealGrey';
@@ -289,7 +294,7 @@ export function dressLock(b: LevelBuilder, roof: Height, cageZ: number, flange: 
   portal(b, [GATE_X, FLOOR, GATE_Z], 'z', GATE_W, 2.51, { frame: 'aluminium', strength: 2.2, frost: 0.14, ice: 0.16 });
 
   // Flat clinical panels in the ceiling, one of them failing to a glow; amber by the release.
-  for (const [x, z, k, lamp] of [[19.2, -92.2, 2.4, [70, 10]], [22.4, -91.0, 2.2, undefined], [25.4, -91.0, 2.3, [58, 9]], [22.6, -93.6, 0.3, undefined]] as [number, number, number, [number, number] | undefined][])
+  for (const [x, z, k, lamp] of [[19.2, -92.2, 2.2, [44, 10]], [22.4, -91.0, 2.2, undefined], [25.4, -91.0, 2.1, [38, 9]], [22.6, -93.6, 0.3, undefined]] as [number, number, number, [number, number] | undefined][])
     hungLight(b, [x, roof(x, z) - 0.32, z], 1.7, roof(x, z), { color: COLD, strength: k, lamp, axis: 'z', width: 0.5, ice: 0.12, frost: 0.2, housing: 'white' });
 }
 
@@ -330,12 +335,12 @@ function cage(p: Part, z: number, flange: V3) {
   q.add('aluminium', box(L, 1.02, 0.02, 0.003, { open: ['-z'] }).translate((X0 + X1) / 2, Y(0.55), back + 0.3), coat);
   for (let k = 0; k < 4; k++) {
     const w = L / 4, x = X0 + (k + 0.5) * w;
-    q.lens(box(w - 0.12, 1.62, 0.012, 0.004, { open: ['-z'] }).translate(x, Y(2.02), back), COLD, k === 0 ? 0.34 : 0.62);
+    q.lens(box(w - 0.12, 1.62, 0.012, 0.004, { open: ['-z'] }).translate(x, Y(2.02), back), COLD, k === 0 ? 0.24 : 0.42);
     q.add('stainless', box(0.1, 1.86, 0.06, 0.008).translate(X0 + k * w, Y(2.02), back + 0.02), coat);
     for (const e of [-1, 1]) q.decal({ kind: 'frost', w: 0.7, h: 0.8, seed: k + (e > 0 ? 1 : 0), strength: 0.8 }, x + e * (w / 2 - 0.4), Y(1.6), back + 0.008);
   }
   for (const y of [1.14, 2.9]) q.add('stainless', box(L, 0.1, 0.06, 0.008).translate((X0 + X1) / 2, Y(y), back + 0.02), coat);
-  q.lamp(20.36, Y(2.5), -95.75, COLD, 34, 6); q.lamp(22.92, Y(2.4), -95.7, 0xffc387, 22, 5);
+  q.lamp(20.36, Y(2.5), -95.75, COLD, 22, 6); q.lamp(22.92, Y(2.4), -95.7, 0xffc387, 22, 5);
   q.merge(growStrip(3.4, { color: COLD, strength: 2.4 }), 20.2, Y(2.6), -95.5, 0, Math.PI / 2);
   // The bore it leaves by.
   const [fx, fy, fz] = flange, port = new Part();

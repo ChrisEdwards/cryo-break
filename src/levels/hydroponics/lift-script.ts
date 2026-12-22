@@ -14,6 +14,7 @@ import { T } from '../../tuning';
 import { CAR_PANE_SIZE, CAR_PANES, HATCH_X, HATCH_Z, type LiftCar, ROOF_Y, ROPE_HITCH } from '../shared/liftcar';
 import { lineCues } from '../shared/line-cues';
 import { SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
+import { dressCar } from './car-dress';
 import { CHECK_YOUR_HUD, heatReadoutBeat } from './heat-readout';
 import { inShaft, STRANDED_Y } from './layout';
 
@@ -61,9 +62,12 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     car.car.add(mesh);
     return pane;
   });
-  // This car's steel whitens too. Its materials are the station's, so it gets its own.
+  // This car's steel whitens too, in the ring's own hoarfrost.
+  const weather = { value: new THREE.Vector3(0, 0.05, 0.12) };
+  dressCar(g, car, weather);
+  // Its materials are the station's, so it gets its own.
   const cold = new Map<THREE.Material, THREE.Material>();
-  const freezes = new Set(['steel', 'hull', 'hullDark', 'grate', 'hazard'].map((name) => g.mats[name]));
+  const freezes = new Set(['grate', 'hazard'].map((name) => g.mats[name]));
   car.car.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || !freezes.has(o.material)) return;
     if (!cold.has(o.material)) cold.set(o.material, frostify(o.material as THREE.MeshStandardMaterial, rime));
@@ -272,6 +276,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     if (phase === 'held') grow.value = Math.min(F.to, grow.value + dt * ((F.to - F.from) / F.over + (watching ? F.closeUp : 0)));
     else grow.value += (F.after - grow.value) * (1 - Math.exp(-dt / F.afterFor));
     rime.value = K.rime * Math.min(1, (grow.value - F.from) / (F.to - F.from));
+    weather.value.set(rime.value * 0.5, 0.05 + rime.value * 0.7, 0.12);
     const { x, y, z } = panes[NEAR_PANE]!.breath.value, age = t - glassAt;
     const puffs = K.breaths.map((when) => age - when).filter((a) => a >= 0);
     const last = puffs.length ? Math.min(...puffs) : Infinity;

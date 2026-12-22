@@ -77,7 +77,7 @@ function installSigns(g: Game) {
     [['QUARANTINE SECURITY', 61, warm]], '#8d6943');
   fixturePlate(g, [20.21, FLOOR + 2.58, -94.493], 0, 2.16, 0.28,
     [['TRAY INSPECTION  /  PASS-THROUGH', 61, ink]], '#518273');
-  fixturePlate(g, [GATE_X - 0.58, FLOOR + 2.98, -90.27], -Math.PI / 2, 2.46, 0.31,
+  fixturePlate(g, [GATE_X - 0.66, FLOOR + 3.02, -90.27], -Math.PI / 2, 2.46, 0.31,
     [['PROPAGATION  →', 70, ink]], '#518273');
   fixturePlate(g, [LEVER_POS[0] - 0.16, FLOOR + 1.91, LEVER_POS[2] + 0.06], -1.16, 0.76, 0.21,
     [['MANUAL RELEASE', 92, warm]], '#ac7341');

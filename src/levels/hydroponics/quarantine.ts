@@ -27,7 +27,7 @@ export function buildQuarantine(b: LevelBuilder) {
     id: 'quarantine-lock', name: 'QUARANTINE SALLY PORT', min: [TRANSFER_X, FLOOR - 0.2, -98.2], max: [GATE_X, 20.9, -88.64],
     checkpoint: [18.65, FLOOR, -92.84], yaw: SERVICE_YAW,
     sees: [`quarantine-lobby@${TRANSFER_SHUTTER}`, 'nursery-intake'],
-    reverb: 'corridor', fog: 0x142324, fogDensity: 0.027, sky: 0xa6d1ca, ground: 0x3b2922, exposure: 1.10, amb: 0.48, cold: 0.91,
+    reverb: 'corridor', fog: 0x142324, fogDensity: 0.02, sky: 0xa6d1ca, ground: 0x3b2922, exposure: 1.10, amb: 0.48, cold: 0.91,
   }, {
     id: 'nursery-intake', name: 'PROPAGATION INTAKE', min: [GATE_X, FLOOR - 0.2, -92.05], max: [NURSERY_X, 19, -88.52],
     checkpoint: [31.1, NURSERY_SILL, NURSERY_Z], yaw: -Math.PI / 2, sees: ['quarantine-lock', `${NURSERY}@${NURSERY_HATCH}`],
@@ -108,7 +108,7 @@ function buildTransferLock(b: LevelBuilder) {
   dressLock(b, lockRoof, z, INSPECTION_FLANGE);
   // The tray pass-through has its own pressure envelope and backed-up lighting.
   b.box([18.31, FLOOR + 0.79, z - 0.016], [21.86, FLOOR + 2.18, z + 0.021], 'glass');
-  b.condensation({ pos: [20.085, FLOOR + 1.485, z + 0.028], size: [3.55, 1.39], yaw: 0, amount: 0.42, seed: 31, tint: 0x9fbfca });
+  b.condensation({ pos: [20.085, FLOOR + 1.485, z + 0.028], size: [3.55, 1.39], yaw: 0, amount: 0.26, seed: 31, tint: 0x9fbfca });
   b.handGear({
     kind: 'lever', pos: LEVER_POS, yaw: -1.16, label: 'PULL TROLLEY GATE RELEASE', signal: BYPASS,
     interaction: T.quarantine.leverInteraction,

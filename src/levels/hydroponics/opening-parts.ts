@@ -21,6 +21,8 @@ export interface PortalOptions {
   ice?: number;
   /** How far the frame stands out on each side of the leaf. `b.doorFrame`'s jambs are 0.6. */
   depth?: number;
+  /** false where the room builds its own header. */
+  header?: boolean;
   /** An open leaf stands over the door and is as thick as the wall. This boxes it in: the height the box reaches on each side, and
    * how far its face stands off the leaf's centre line. */
   leaf?: { front?: number; back?: number; reach?: number; paint?: Paint };
@@ -50,7 +52,7 @@ export function portal(b: LevelBuilder, pos: V3, axis: 'x' | 'z', w: number, h: 
   }
   const head: V2[] = [[-D + 0.12, h - 0.04], [-D, h + 0.03], [-D, h + J], [D, h + J], [D, h + 0.03], [D - 0.12, h - 0.04]];
   p.add(frame, barX(head.map(([z, y]): V2 => [z, y]), w + 2 * J - 0.01, { bevel: 0.006 }).translate(-hw - J + 0.005, 0, 0), coat);
-  for (const f of [-1, 1] as const) {
+  for (const f of o.header === false ? [] : [-1, 1] as const) {
     const q = new Part(), name = f > 0 ? o.front : o.back, side = f > 0 ? 'front' as const : 'back' as const;
     // Header box over the frame, where the drive lives.
     q.add(frame, barX([[0, h + J], [0.14, h + J], [0.2, h + J + 0.06], [0.2, h + J + 0.42], [0.12, h + J + 0.5], [0, h + J + 0.5]], w + 2 * J, { bevel: 0.006 }).translate(-hw - J, 0, -0.3), coat);

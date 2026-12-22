@@ -162,7 +162,7 @@ export function ringFrame(b: LevelBuilder, run: Run, x: number, floor: number, r
     if ((i + 0.5) * step < cutTo) slots.push(slot((i + 0.5) * step, step * 0.3, 0.032));
     else if (!style.plainAbove) p.add('black', box(0.06, step * 0.56, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, lo + (i + 0.5) * step, face + 0.018), {});
   }
-  p.add('black', box(0.14, hi - lo, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, (lo + hi) / 2, face + 0.001), {});
+  p.add('black', box(0.14, hi - lo, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, (lo + hi) / 2, face + 0.005), {});
   if (cutTo < hi - lo - 0.01) p.add(style.metal, box(0.244, hi - lo - cutTo, 0.016, 0.004, { open: ['-z'] }).translate(x, (lo + cutTo + hi) / 2, face + 0.01), { ...coat, shade: 1 });
   p.add(style.metal, plate([[-0.122, 0], [0.122, 0], [0.122, cutTo], [-0.122, cutTo]], 0.016, { holes: slots, c: 0.004 }).translate(x, lo, face + 0.018), { ...coat, shade: 1 });
   for (let i = 0; i <= n; i++) for (const s of [-1, 1]) if (lo + i * step < floor + 3.8) p.add('stainless', hexBolt(0.0125).translate(x + s * 0.088, Math.min(hi - 0.035, Math.max(lo + 0.035, lo + i * step)), face + 0.018), { frost: style.frost });
