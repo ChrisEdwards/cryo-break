@@ -80,8 +80,8 @@ export const RING_PAINTS = p({
   perf: { layer: 'perf', tint: 0x7f8687, metal: 0.4, wear: 'polish' },
   perfSage: { layer: 'perf', tint: 0x66795f, metal: 0.12 },
   // the Heart: warm fabric over the insulation, sheet you walk on, and what things grow in
-  pad: { layer: 'plastic', tint: 0x7f7673, metal: 0, rough: 0.12, wear: 'chalk' },
-  padDark: { layer: 'plastic', tint: 0x746b68, metal: 0, rough: 0.12, wear: 'chalk' },
+  pad: { layer: 'plastic', tint: 0x6d6159, metal: 0, rough: 0.12, wear: 'chalk' },
+  padDark: { layer: 'plastic', tint: 0x625750, metal: 0, rough: 0.12, wear: 'chalk' },
   warmGrey: { layer: 'enamel', tint: 0x9d948a, metal: 0.08, rough: 0.06, wear: 'chalk' },
   warmGreyDark: { layer: 'enamel', tint: 0x7f776e, metal: 0.08, rough: 0.08, wear: 'chalk' },
   deckPerf: { layer: 'perf', tint: 0x6b6763, metal: 0.45, rough: -0.14, tile: 1.2, wear: 'polish' },

@@ -171,7 +171,7 @@ export function front(p: Part, line: Outline, y0: number, y1: number, o: FrontOp
     if (foot) put('castDark', box(run, foot, 0.05, 0.008, { open: ['-z', '-y'] }), run / 2, y0 + foot / 2, 0.012, { slide: true });
     for (let k = 0; k < n; k++) for (let r = 0; r < rows; r++) {
       const s = (k + 0.5) * w, ph = (h - foot) / rows, y = y0 + foot + (r + 0.5) * ph, coat: Coat = { shade: pick(0.87, 1.1, seed, i, k, r), slide: [pick(0, 5, seed, i, k), pick(0, 5, seed, i, k, r)] };
-      put(hash(seed, i, k, r, 4) < 0.16 ? 'warmGreyDark' : base, box(w - 0.014, ph - 0.014, 0.05, 0.012, { open: ['-z'], border: 0.3 }), s, y, 0.02, coat);
+      put(base, box(w - 0.014, ph - 0.014, 0.05, 0.012, { open: ['-z'], border: 0.3 }), s, y, 0.02, coat);
       if (h > 0.3) for (const x of [-1, 1]) for (const v of ph > 0.6 ? [-1, 1] : [1]) put('stainless', stud(0.013).rotateX(Math.PI / 2), s + x * (w / 2 - 0.06), y + v * (ph / 2 - 0.055), 0.045);
       if (r || h < 0.4) continue;
       count++;

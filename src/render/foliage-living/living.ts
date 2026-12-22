@@ -151,9 +151,12 @@ function material(uniforms: Uniforms) {
           // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
           float young = vLeafOwn * vLeafOwn;
           diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
+          // Far off, one leaf stands for many, and the lit ones win.
+          diffuseColor.rgb *= mix(1.0, 1.7, smoothstep(8.0, 32.0, length(vViewPosition)));
           // The leaf above shades where this one starts.
           diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
         }
+        else if (vLeafLit.y < -0.5) diffuseColor.rgb *= mix(1.0, 1.5, smoothstep(6.0, 28.0, length(vViewPosition)));
         // Undersides are paler and duller.
         if (!gl_FrontFacing && isLeaf > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;`)
       .replace('#include <roughnessmap_fragment>', `
