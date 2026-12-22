@@ -5,7 +5,7 @@ import { ARRIVAL, domeY, GROUND, HEART_CENTER, HEART_TOP, inDrum, UNDERCROFT } f
 
 /** What each lamp under the panels throws: x, height over the ground, z, candelas, reach. heart.ts hangs them. */
 export const DAY_LAMPS = [
-  { at: [88.5, 9.3, -63], power: 700, reach: 26 }, { at: [109, 10.4, -65], power: 620, reach: 26 }, { at: [82.6, 9.6, -56.6], power: 960, reach: 22, rose: true }, { at: [89, 8.4, -42], power: 1000, reach: 23 },
+  { at: [87.5, 9.8, -64], power: 700, reach: 26 }, { at: [109, 10.4, -65], power: 620, reach: 26 }, { at: [82.6, 9.6, -56.6], power: 960, reach: 22, rose: true }, { at: [89, 8.4, -42], power: 1000, reach: 23 },
   { at: [107, 8, -42.5], power: 720, reach: 23 }, { at: [119.5, 9.4, -39.5], power: 760, reach: 23 }, { at: [125, 8.6, -57], power: 900, reach: 23 },
 ] as const;
 /** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
