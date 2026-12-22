@@ -31,7 +31,7 @@ function rails(p: Part) {
       p.add('castGrey', tube([at(s - 0.035), at(s + 0.035)], 0.098, 12, { caps: true }), {});
       if (s === run * 0.5 && run < 6) continue;
       const [x, y, z] = at(s, 0.09), top = heartRoof(x, z) + 0.05;
-      p.add('galv', tube([[x, y, z], [x, top, z]], 0.022, 7), {});
+      p.add('castGrey', tube([[x, y, z], [x, top, z]], 0.022, 7), { shade: 0.8 });
       p.add('castGrey', turn([[0.022, 0], [0.036, 0.01], [0.036, 0.14], [0.022, 0.15]], 8).translate(x, y + 0.02, z), {});
       p.add('castGrey', box(0.22, 0.05, 0.22, 0.012).translate(x, top - 0.12, z), {});
     }

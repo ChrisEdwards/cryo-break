@@ -68,7 +68,7 @@ function column(i: number): Part {
 /** Somebody has kept spares here for eleven years, and a chair to look at them from. */
 function store(b: LevelBuilder, plan: Outline) {
   const { roof, back } = UNDERCROFT, y = GROUND, { front, door: [d0, d1] } = NOOK, [x0, x1] = [plan[0]![0], plan[1]![0]];
-  walls(b, { outline: plan, floor: y, roof, face: 0, services: 'none', seed: 31, openings: [{ edge: 2, along: x1 - (d0 + d1) / 2, width: d1 - d0, bottom: y, top: y + 2.9 }], style: { ...WARM, panel: 'sageLight', lower: 'sage', kinds: ['plain', 'pressed', 'split', 'plain'] } });
+  walls(b, { outline: plan, floor: y, roof, face: 0, services: 'none', seed: 31, openings: [{ edge: 2, along: x1 - (d0 + d1) / 2, width: d1 - d0, bottom: y, top: y + 2.9 }], style: { ...WARM, panel: 'warmGrey', lower: 'sageGrey', kinds: ['plain', 'pressed', 'split', 'plain'] } });
   const p = new Part();
   p.merge(cabinet(2.3, 1.1, 0.8, { paint: 'sage', frost: 0, doors: 3, title: 'GARDEN STORE', vents: false }), NOOK.x1 - 0.3, y, back + 1.25, -Math.PI / 2);
   for (let i = 0; i < 6; i++) pot(p, NOOK.x1 - 0.55 - (i % 2) * 0.2, y + 1.132, back + 0.45 + Math.floor(i / 2) * 0.2, 0.075, 0.13, i, i !== 3);
@@ -89,7 +89,7 @@ function store(b: LevelBuilder, plan: Outline) {
   for (let i = 0; i < 4; i++) p.add('pvcGrey', turn([[0.1, 0], [0.105, 0.24], [0.06, 0.3], [0.045, 0.31], [0.045, 0.35], [0, 0.352]], 16).translate(cx - 0.45 + i * 0.26, y + 1.518, z), { slide: true, shade: pick(0.85, 1.1, i) });
   crate(p, cx + 0.95, y + 1.518, z, 0.6, 0.26, 0.42, 'railYellow');
   // A panel's worth of light, turned low.
-  p.merge(bulkhead({ color: AMBER, strength: 2.4, wash: [2.2, 0.35], housing: 'castGrey' }, 0.16), (d0 + d1) / 2, y + 2.72, back + 0.1);
-  p.lamp((d0 + d1) / 2, y + 1.9, back + 2.2, AMBER, 34, 8);
+  p.merge(bulkhead({ color: 0xffdcb8, strength: 2.4, wash: [2.2, 0.3], housing: 'castGrey' }, 0.16), (d0 + d1) / 2, y + 2.72, back + 0.1);
+  p.lamp((d0 + d1) / 2, y + 1.9, back + 2.2, 0xffdcb8, 30, 8);
   p.place(b, [0, 0, 0]); void front;
 }

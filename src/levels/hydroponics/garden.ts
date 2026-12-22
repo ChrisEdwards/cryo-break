@@ -3,9 +3,9 @@ import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import { GardenPlanter, type Outline } from '../shared/garden-planter';
 import {
   arcBed, ARRIVAL, ARRIVAL_SOLID, BALCONY, BANKS, beside, BLOCK_TOP, CAUSEWAY, DOCK_DECK, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, NORTHWEST_RAMP, POND, pondOutline, RAILS, rampEnd,
-  SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES, TROUGHS, WAKE_PLAN, WALL, WALL_BEDS, WEST_PLAN, WIRES,
+  SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES, TROUGHS, WAKE_PLAN, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES,
 } from './heart-layout';
-import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY } from './heart-ground';
+import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY, WEST_WALKS } from './heart-ground';
 import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
 
 const at = (y: number) => ([x, z]: [number, number]): V3 => [x, y, z];
@@ -67,6 +67,7 @@ export function plantHeart(b: LevelBuilder) {
   // Creepers over the ground nobody paved.
   for (const [from, to] of [[-56, 14], [14, 82]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 1.05, scale: 1.15, inset: 0.05, clear: paved });
   for (const [from, to] of [[84, 176], [176, 262]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 0.95, scale: 1.2, inset: 0.05, clear: paved });
+  garden.bed(WEST_PLAN, WEST_TERRACE, 'carpet', { spacing: 0.9, scale: 1.1, inset: 0.3, clear: westPaved });
   // His seedlings, and a tray further on.
   for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
@@ -86,6 +87,9 @@ const COVERED: Outline[] = [
   ...[NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP].map((r): Outline => [...rampEnd(r, 'high'), ...[...rampEnd(r, 'low')].reverse()]),
 ];
 const paved = (x: number, z: number) => COVERED.some((o) => insidePoly(o, x, z) || toLine(x, z, [...o, o[0]!]) < 0.16);
+
+const WEST_COVERED = [...WEST_WALKS, ...ISLANDS.filter((i) => i.floor === WEST_TERRACE).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === WEST_TERRACE).map((w) => arcBed(w.r, 1, w.from, w.to))];
+const westPaved = (x: number, z: number) => WEST_COVERED.some((o) => insidePoly(o, x, z) || toLine(x, z, [...o, o[0]!]) < 0.3);
 
 /** Clear of the dock, the landing and the causeway. */
 const open = (degrees: number) => !((degrees > 5 && degrees < 62) || (degrees > 268 && degrees < 350));

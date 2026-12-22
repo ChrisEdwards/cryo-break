@@ -115,6 +115,12 @@ function dome(b: LevelBuilder) {
     }
     rafter(p, from);
   }
+  // Behind the blankets, where wide ones meet narrow ones.
+  const back = (r: number, d: number): V3 => { const [x, y, z] = domeAt(r, d), n = domeNormal(Math.max(0.05, r), d); return [x - n[0] * 0.05, y - n[1] * 0.05, z - n[2] * 0.05]; };
+  for (let d = 0; d < 360; d += 7.5) for (let k = 0; k < rows.length - 1; k++) for (let h = 0; h < 2; h++) {
+    const [r0, r1] = [rows[k]!, rows[k + 1] || 0.12], a = r0 + (r1 - r0) * h / 2, c = r0 + (r1 - r0) * (h + 1) / 2;
+    p.add('padDark', pillow([back(a, d), back(a, d + 7.5), back(c, d + 7.5), back(c, d)], domeNormal((a + c) / 2, d + 3.75), 0, { cells: 1, uv: [3, 2] }), { shade: 0.7 });
+  }
   // The collar round the main, and the padded cone inside it.
   const ring = (r: number, y: number, n = 36) => Array.from({ length: n }, (_, i): V3 => [MAIN.x + r * Math.cos(i / n * Math.PI * 2), y, MAIN.z + r * Math.sin(i / n * Math.PI * 2)]);
   p.add(STEEL, beam(ring(COLLAR.r, COLLAR.y), [[-0.24, -0.34], [0.24, -0.34], [0.26, -0.32], [0.26, 0.34], [-0.26, 0.34], [-0.26, -0.32]], [0, 1, 0], { closed: true }), { slide: true });
@@ -255,7 +261,7 @@ function fans(b: LevelBuilder) {
 }
 
 // ---- The grow panels
-const GOLD = new THREE.Color(1, 0.56, 0.19), BLUSH = new THREE.Color(1, 0.42, 0.25);
+const GOLD = new THREE.Color(1, 0.58, 0.24), BLUSH = new THREE.Color(1, 0.44, 0.28);
 function growPanels(b: LevelBuilder) {
   const cells: number[] = [], tint: number[] = [];
   dress(b, 'panels', () => {
@@ -272,7 +278,7 @@ function growPanels(b: LevelBuilder) {
       for (let k = 1; k < rows; k++) q.add('aluminium', box(iw, 0.018, 0.06, 0.003).translate(0, ih * (k / rows - 0.5), -0.055), {});
       for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
         // One cell in thirty has failed; rows alternate gold and rose, as LED strips do.
-        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(1.6, 2.5, i, x, y, 2));
+        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(2.4, 3.8, i, x, y, 2));
         const x0 = iw * (x / cols - 0.5) + 0.02, x1 = iw * ((x + 1) / cols - 0.5) - 0.02, y0 = ih * (y / rows - 0.5) + 0.02, y1 = ih * ((y + 1) / rows - 0.5) - 0.02;
         for (const [vx, vy] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]] as const) { const v = new THREE.Vector3(vx, vy, -0.1).applyMatrix4(m); cells.push(v.x, v.y, v.z); tint.push(glow.r, glow.g, glow.b); }
       }

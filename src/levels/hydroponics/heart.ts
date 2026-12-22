@@ -24,7 +24,7 @@ export const SUN = 0xffcda4, ROSE = 0xffbea0;
 const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'rich' | 'amb' | 'cold'> = {
   fog: 0x5a4826, fogDensity: 0.0042, sky: 0xffd9a0, ground: 0x7a5c44, exposure: 1.08, rich: 0.8, amb: 0.24, cold: 0,
 };
-const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.03, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, rich: 0, amb: 0.2, cold: 0.2 };
+const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.008, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, rich: 0, amb: 0.2, cold: 0.2 };
 
 export function buildHeart(b: LevelBuilder) {
   registerBlockout(b);
@@ -86,7 +86,7 @@ function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
   for (const [x, up, z, power, reach, color] of [
-    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 980, 22, ROSE], [89, 9.5, -42, 840, 22, SUN], [106.5, 9.6, -38.5, 760, 21, SUN], [119.5, 9.6, -40.5, 900, 23, SUN], [125, 9.6, -57, 860, 23, SUN],
+    [88.5, 12, -65, 1000, 26, SUN], [109, 12.2, -66, 1080, 26, SUN], [82.6, 11.2, -56.6, 960, 22, ROSE], [89, 9.5, -42, 840, 22, SUN], [107, 10.8, -42.5, 780, 22, SUN], [119.5, 9.6, -40.5, 900, 23, SUN], [125, 9.6, -57, 860, 23, SUN],
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.6, -73.2], 0xffb868, 26, 13);
   const [lx, ly, lz] = DOCK_LAMP;

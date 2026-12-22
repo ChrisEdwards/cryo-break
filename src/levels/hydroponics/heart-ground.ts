@@ -100,7 +100,8 @@ export const WALKS: Walk[] = PATHS.map(({ line, y, width }) => {
   const L = ease('l'), R = ease('r');
   return { y, left: stations.map((s, i): Point => [s.x + s.nx * L[i]!, s.z + s.nz * L[i]!]), right: stations.map((s, i): Point => [s.x - s.nx * R[i]!, s.z - s.nz * R[i]!]) };
 });
-export const GROUND_WALKS: Outline[] = WALKS.filter((w) => w.y === GROUND).map((w) => [...w.left, ...[...w.right].reverse()]);
+const walkAt = (y: number): Outline[] => WALKS.filter((w) => w.y === y).map((w) => [...w.left, ...[...w.right].reverse()]);
+export const GROUND_WALKS = walkAt(GROUND), WEST_WALKS = walkAt(WEST_TERRACE);
 /** Under the balcony, where nobody plants. */
 export const UNDER_BALCONY: Outline = [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]];
 /** The promenade: grating from the pond's coping out to the walk, the dock or a bed. Its nodes, by angle. */
@@ -126,7 +127,7 @@ function promenade(p: Part) {
 function coping(p: Part, open: (x: number, z: number) => boolean) {
   const line = pondOutline(-0.0055), n = line.length;
   for (let i = 0; i < n; i++) {
-    const [ax, az] = line[i]!, [cx, cz] = line[(i + 1) % n]!; if (!open((ax + cx) / 2, (az + cz) / 2)) continue;
+    const [ax, az] = line[i]!, [cx, cz] = line[(i + 1) % n]!; if (![0.08, 0.5, 0.92].every((t) => open(ax + (cx - ax) * t, az + (cz - az) * t))) continue;
     const u: Point = [cx - ax, cz - az], l = Math.hypot(...u), j = 0.006 / l, a: V3 = [ax + u[0] * j, GROUND, az + u[1] * j], c: V3 = [cx - u[0] * j, GROUND, cz - u[1] * j];
     p.add(hash(i, 4) < 0.25 ? 'warmGreyDark' : 'warmGrey', beam([a, c], [[-0.2, -0.2], [0.2, -0.05], [0.2, 0.05], [0.185, 0.065], [-0.18, 0.065], [-0.2, 0.045]], [0, 1, 0]), { shade: pick(0.85, 1.08, i), slide: [pick(0, 3, i, 2), pick(0, 3, i, 3)] });
   }
@@ -311,7 +312,7 @@ export const HANDRAILS: V3[][] = (() => {
   };
   const inner = 0.12, w = beside([rampEnd(NORTHWEST_RAMP, 'low')[0], [79.2, -61.5], [79.6, -57], [78, -53], rampEnd(SOUTHWEST_RAMP, 'high')[0]], -inner), s = beside([rampEnd(SOUTHWEST_RAMP, 'low')[0], [85, -42.3], [91, -41.6], rampEnd(SOUTH_RAMP, 'high')[0]], -inner);
   return [
-    [...slope(NORTHWEST_RAMP, 0, inner), ...flat(w.slice(1, 2), WEST_TERRACE)],
+    [...flat(beside([[93.3, -70.5], [88.2, -70.2]], -inner), ARRIVAL), ...slope(NORTHWEST_RAMP, 0, inner), ...flat(w.slice(1, 2), WEST_TERRACE)],
     [...flat(w.slice(2, 4), WEST_TERRACE), ...slope(SOUTHWEST_RAMP, 0, inner), ...flat(s.slice(1, 2), WAKE_TERRACE)],
     [...flat(s.slice(2, 3), WAKE_TERRACE), ...slope(SOUTH_RAMP, 0, inner)],
   ];
@@ -320,8 +321,8 @@ function rails(b: LevelBuilder) {
   const p = new Part();
   for (const line of HANDRAILS) {
     const at = (y: number) => line.map(([x, py, z]): V3 => [x, py + y, z]);
-    p.add('railYellow', beam(at(H), round(0.027, 10), [0, 1, 0]), { slide: true });
-    p.add('railYellow', beam(at(H * 0.52), round(0.018, 7), [0, 1, 0]), { slide: true });
+    p.add('railYellow', beam(at(H), round(0.027, 10), [0, 1, 0], { wear: 0 }), { slide: true });
+    p.add('railYellow', beam(at(H * 0.52), round(0.018, 7), [0, 1, 0], { wear: 0 }), { slide: true });
     for (let i = 1; i < line.length; i++) {
       const a = new THREE.Vector3(...line[i - 1]!), c = new THREE.Vector3(...line[i]!), run = a.distanceTo(c), n = Math.max(1, Math.round(run / 1.6)), yaw = -Math.atan2(c.z - a.z, c.x - a.x);
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
