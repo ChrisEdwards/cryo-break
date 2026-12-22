@@ -6,7 +6,17 @@ const { spots } = await (await fetch('/src/levels/hydroponics/playtest.json')).j
 const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^(hs|ph|bg|cv|jl|sa|gh|wt|ip|th)\d/.test(name));
 const frames = {};
 g.player.god = true;
+/** Pictures of a room after something has happened to it. */
+const after = {
+  ph3: async () => { // the lake has come down
+    const { DRAIN_OPEN, SUPPLY_SHUT } = await import('/src/levels/hydroponics/ring-valves.ts'), { COIL_FIGHT_CLEAR } = await import('/src/levels/hydroponics/coil-layout.ts');
+    p.pose([172, 14.8, -65.3], [172, 16, -69]);
+    g.flags.add(DRAIN_OPEN).add(COIL_FIGHT_CLEAR); g.emit(SUPPLY_SHUT);
+    for (let i = 0; i < 70; i++) { p.step(0.2); p.clearRobots(); }
+  },
+};
 for (const code of codes) {
+  await after[code]?.();
   p.pose(spots[code].from, spots[code].at);
   p.clearRobots();
   p.step(0.6);

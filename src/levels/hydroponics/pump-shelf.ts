@@ -1,8 +1,9 @@
 // The maintenance shelf under the lake (picture PH3): a low steel room whose ceiling is glowing ice. A stainless strut
 // grid holds the floor and the sheet above it; pipes, a cooler and rose strips run along the walls; the way up is amber.
+import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
-import { AMBER, bulkhead, growStrip, JADE, lantern, lowLamp, ROSE } from './kit/fixtures';
+import { AMBER, bulkhead, growStrip, JADE, lantern, ROSE } from './kit/fixtures';
 import { fringe, puddle, rime, skirt } from './kit/ice';
 import { controlBox, nameplate } from './kit/machines';
 import { hash, Part, pick, useRing } from './kit/paint';
@@ -98,7 +99,7 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
   coolerBlock(2.6, 1.45, 0.8).place(b, [174.3, y, -57.0], -Math.PI / 2 + 0.52 + Math.PI);
 
   // Ramp cheeks and the void under each high end.
-  for (const [lo, hi, seed] of [[WEST_SHELF_RAMP[0], WEST_SHELF_RAMP[1], 1], [EAST_SHELF_RAMP[0], EAST_SHELF_RAMP[1], 2]] as const) {
+  for (const [lo, hi] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
     const run = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]), rise = hi[1] - lo[1], yaw = -Math.atan2(hi[2] - lo[2], hi[0] - lo[0]);
     for (const s of [-1, 1]) {
       const q = new Part(), cut: V2[] = [[0.5, 0], [run * 0.58, 0], [run * 0.58, rise * 0.58 - 0.3], [0.9, 0.02]];
@@ -110,19 +111,17 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
     back.add('sageDark', box(3.9, h, 0.04, 0.01, { border: 0.2 }).translate(0, h / 2, 0), { slide: true, frost: 0.4 });
     back.merge(nameplate('NO STORAGE', ['UNDER RAMP'], 0.3, 0.12), 0, h * 0.6, 0.021);
     back.place(b, [lo[0] + (hi[0] - lo[0]) * 0.58, y, lo[2] + (hi[2] - lo[2]) * 0.58], yaw + Math.PI / 2);
-    void seed;
   }
 
   // Light: the ice does most of it. Rose strips under the curve, amber where the ramps start, a red standby at the door.
-  const strips: [V3, number, number][] = [[[157.4, y + 2.02, -42.24], Math.PI, ROSE], [[162.0, y + 2.02, -42.24], Math.PI, ROSE], [[166.2, y + 2.02, -42.24], Math.PI, JADE], [[163.0, y + 2.02, -60.96], 0, ROSE], [[169.6, y + 2.02, -60.96], 0, JADE]];
-  for (const [at, yaw, color] of strips) growStrip(1.5, { color, strength: color === ROSE ? 3.6 : 2.6, frost: 0.3, wash: [1.1, 0.42] }).place(b, at, yaw);
+  const strips: [V3, number, number][] = [[[157.4, y + 2.02, -42.24], Math.PI, ROSE], [[162.0, y + 2.02, -42.24], Math.PI, ROSE], [[166.2, y + 2.02, -42.24], Math.PI, JADE], [[161.0, y + 2.02, -60.96], 0, ROSE], [[165.1, y + 2.02, -60.96], 0, JADE], [[169.2, y + 2.02, -60.96], 0, ROSE], [[173.0, y + 2.02, -60.96], 0, JADE]];
+  for (const [at, yaw, color] of strips) growStrip(1.5, { color, strength: color === ROSE ? 3.6 : 2.6, frost: 0.3, wash: [0.8, 0.3] }).place(b, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.2, yaw, 0, 'YXZ')).setPosition(...at));
   bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.6], lamp: [30, 9] }).place(b, [177.86, y + 2.25, -49.0], -Math.PI / 2);
-  for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [2.1, 0.42] }, 0.36).place(b, [x, y + 0.004, zz]);
+  for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [1.2, 0.3] }, 0.36).place(b, [x, y + 0.004, zz]);
   controlBox(0.42, 0.56, 0.2, { lamp: AMBER, text: 'SUMP 3', frost: 0.3 }).place(b, [152.42, y + 1.5, -56.0], Math.PI / 2 - 0.09);
   const pools = new Part();
   for (const [x, zz, s] of [[160.6, -47.2, 0.9], [165.6, -50.2, 1.3], [171.9, -52.4, 0.8], [150.6, -47.4, 0.7]] as const) puddle(pools, s, s * 0.6, x, y + 0.004, zz, x);
   pools.place(b, [0, 0, 0]);
-  void lowLamp;
 }
 
 /** The sill between the brine gallery and the shelf: a short steel lobby, and the bulkhead that seals it. */

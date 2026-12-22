@@ -72,7 +72,7 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
             float fade = 1.0 - far / ${(NEAR * NEAR).toFixed(1)};
             sum += uGlint[i * 3 + 2].rgb * (a2 / (3.14159 * q * q)) * nl / (4.0 * mix(nv, 1.0, 0.3) * max(nl, 0.1)) * fade * fade / (0.4 + d2);
           }
-          reflectedLight.directSpecular += sum * sheen * glintFilm;
+          reflectedLight.directSpecular += 2.6 * sum * sheen * glintFilm;
         }
         #endif`);
   };

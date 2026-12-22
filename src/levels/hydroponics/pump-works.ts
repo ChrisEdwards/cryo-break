@@ -63,7 +63,7 @@ export const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5
 export function pumpFloors(b: LevelBuilder, shelf: Outline) {
   const dist = (x: number, z: number, line: Outline) => { let d = 1e9; line.forEach((a, i) => { const c = line[(i + 1) % line.length]!, dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }); return d; };
   floorPlan(b, {
-    name: PUMP_DECK, outline: PUMP_PLAN, levels: [Y, TENDING_DECK, SHELF_FLOOR], base: 'grating',
+    name: PUMP_DECK, outline: PUMP_PLAN, levels: [Y, TENDING_DECK, SHELF_FLOOR], base: 'grating', upper: SHELF_FLOOR - 1,
     wet: { film: 0.8, rough: 0.2, split: Y - 0.4 },
     zones: [
       { finish: 'tread', shape: { path: [[155.5, -84], [155.6, -66], [150.6, -53], [157, -46], [165, -40.6]], width: 2.2 }, why: 'The round: plate down the west side for the trolley' },
@@ -144,7 +144,7 @@ export function pumpStairs(b: LevelBuilder) {
 /** The ring main: a white 1.1 m pipe on brackets under the coves, taking each pump's delivery, and what runs with it. */
 export function pumpMains(b: LevelBuilder) {
   const p = new Part(), y = Y + 12.6;
-  const line = pipe(p, [[183.6, y, -96.9], [192, y, -86.6], [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], [171, y, -37.8]], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: true, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
+  const line = pipe(p, [[183.6, y, -96.9], [192, y, -86.6], [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], [165.8, y, -34.9]], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: true, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
   for (const [a, c] of line.straights(1.5)) for (let s = a + 0.8; s < c - 0.4; s += 4.1) support(p, line.station(s), 0.55, { kind: 'hang', reach: 4.4, frost: 0.3 });
   for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.8, cover: 0.34, density: 4, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
   // Pump 1 is too far out to stand under it: its delivery crosses over the landing.
@@ -317,7 +317,7 @@ export function pumpStrips(b: LevelBuilder) {
         cropRack(p, x, Y + 5.55, run.edge * 9 + i, run.matrix, heads);
         strip(9.15, s < 0.55 ? ROSE : WALL_JADE, s < 0.9);
       } else if (s < 0.85) strip(s < 0.3 ? 7.6 : 6.1, s < 0.3 ? ROSE : WALL_JADE, s < 0.75);
-      if ((i + run.edge) % 2 === 0) p.merge(bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.34] }, 0.15), x + step / 2 - 0.5, Y + 2.45, 0.1);
+      if ((i + run.edge) % 2 === 0) { p.add('castGrey', box(0.42, 0.42, 0.06, 0.012, { open: ['-z'] }).translate(x + step / 2 - 0.6, Y + 2.45, 0.125), { slide: true, frost: 0.3 }); p.merge(bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.5, 0.3] }, 0.15), x + step / 2 - 0.6, Y + 2.45, 0.156); }
       p.place(b, run.matrix);
     }
   }
@@ -363,6 +363,6 @@ export function pumpLight(b: LevelBuilder) {
     [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
     [[154, Y + 9, -66], WALL_JADE, 150, 21], [[163.5, Y + 6.4, -46], WALL_JADE, 120, 20], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[180.5, Y + 9, -92], ROSE, 60, 14], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
     [[157, Y + 9, -86], WALL_JADE, 120, 19],
-    [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[166, SHELF_FLOOR + 2.3, -55.4], 0x8fe0bc, 44, 13], [[160, SHELF_FLOOR + 1.6, -43.6], ROSE, 9, 6], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
+    [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[165.4, SHELF_FLOOR + 2.1, -57.6], 0x9fe8c6, 52, 13], [[160, SHELF_FLOOR + 1.6, -43.6], ROSE, 9, 6], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
   ] as [V3, number, number, number][]) b.lamp(at, color, energy, reach);
 }
