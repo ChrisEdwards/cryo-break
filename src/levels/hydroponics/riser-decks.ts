@@ -91,7 +91,7 @@ function deck(b: LevelBuilder, i: number) {
   pool(p, AMBER, 0.2, 1.4, 1.2, 2, next, y + 1.9);
   p.add('stainless', lineOf([pol(2.03, next, y + 1.78), pol(2.03, next, y + 1), pol(2.03, next, y + 0.02)], 0.011), {});
   p.place(b, AXIS);
-  b.lamp(around(2.5, next, y + 1.9), AMBER, 12, 7);
+  b.lamp(around(2.95, next, y + 1.95), 0xffc186, 9, 7);
 }
 
 /** Arms from each ladder's near stile back to the main, clear of the lane. */
