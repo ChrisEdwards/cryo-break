@@ -1,0 +1,108 @@
+// The Pump Hall's frozen basin: bottle-green ice with crop rafts locked in it, and the one section that gives way.
+// The blockout's colliders are all here unchanged: the sheet, the island and the panel's box.
+import * as THREE from 'three';
+import { audio } from '../../audio';
+import type { LevelBuilder, V3 } from '../../game/level';
+import { IceBreak } from '../../render/ice-break';
+import { crackBox, iceSheet, roundLoop, wobble, type FrostEdge, type Loop } from '../../render/ice-sheet';
+import { lakeIce } from '../../render/materials/lake-ice';
+import { refracts } from '../../render/scene-snapshot';
+import { rectangle, slabGeometry } from '../shared/blockout';
+import { cropRafts, raftMaterials, raftOutline, type CropRaft } from './crop-raft';
+import { ICE_BOUNDS, PUMP_FLOOR, PUMP_ICE, PUMP_ISLAND, SHELF, SHELF_FLOOR } from './pump-layout';
+
+/** The basin's edge. Its long north end is bevelled to frame the island from the header. */
+export const LAKE: Loop = roundLoop([
+  [160, -58], [159, -75], [163, -85], [174, -88], [182, -84], [187, -74],
+  [185, -63], [178, -53], [171, -50], [162, -50],
+], 5);
+/** What carries the player, and how thick the ice looks where you can see its edge. */
+const THICK = 0.2, LOOKS = 0.32;
+/** The basin's own floor, north of the maintenance shelf. */
+export const BASIN_BED = PUMP_FLOOR - 1.55;
+
+export const RAFTS: CropRaft[] = [
+  // Seen from the header, either side of the way in.
+  { x: 176.9, z: -78.6, yaw: 0.35, roll: 0.02, rows: [7, 4], seed: 11 }, { x: 164.4, z: -76.4, yaw: -0.42, pitch: 0.02, rows: [8, 4], seed: 12 },
+  { x: 183.2, z: -72.6, yaw: 1.35, rows: [6, 3], seed: 13, crop: 'romaine' }, { x: 162.1, z: -69.2, yaw: 1.62, pitch: -0.02, rows: [6, 3], seed: 14 },
+  { x: 181.4, z: -66.3, yaw: 0.22, rows: [5, 3], seed: 15 }, { x: 165.6, z: -83.6, yaw: 0.62, rows: [5, 3], seed: 16, crop: 'romaine' },
+  { x: 178.9, z: -84.3, yaw: -0.32, roll: -0.02, rows: [5, 3], seed: 17 },
+  // Over the shelf, where they show as dark shapes from below.
+  { x: 174.6, z: -58.9, yaw: 0.5, pitch: 0.015, rows: [7, 4], seed: 18 }, { x: 173.4, z: -53.4, yaw: -0.18, rows: [6, 3], seed: 19 },
+  { x: 178.9, z: -59.0, yaw: 1.15, rows: [5, 3], seed: 20, crop: 'romaine' }, { x: 164.9, z: -61.2, yaw: 0.08, rows: [6, 3], seed: 21 },
+];
+
+const inside = (loop: Loop, x: number, z: number) => {
+  let hit = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [xi, zi] = loop[i], [xj, zj] = loop[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+/** The part of an outline where `keep` is positive. */
+function clip(loop: Loop, keep: (x: number, z: number) => number): Loop {
+  return loop.flatMap((a, i) => {
+    const b = loop[(i + 1) % loop.length], ka = keep(...a), kb = keep(...b), out: Loop = ka >= 0 ? [a] : [];
+    if (ka * kb < 0) { const t = ka / (ka - kb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    return out;
+  });
+}
+
+export function buildPumpIce(b: LevelBuilder) {
+  const { x0, x1, z0, z1 } = ICE_BOUNDS, y = PUMP_FLOOR;
+  b.physics.addStaticTrimesh(slabGeometry(LAKE, y, THICK, [rectangle(x0, z0, x1, z1), PUMP_ISLAND]));
+
+  const material = lakeIce();
+  const { slabs, rim } = crackBox(x0, z0, x1, z1, [5, 4], 7302);
+  const frost: FrostEdge[] = [
+    { line: LAKE, reach: 0.7, amount: 0.95 }, { line: PUMP_ISLAND, reach: 0.55, amount: 0.85 }, { line: rim, reach: 0.4, amount: 0.7 },
+    ...RAFTS.map((raft) => ({ line: raftOutline(raft), reach: 0.24, amount: 0.85 })),
+  ];
+  const middle: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const stress = (x: number, z: number) => {
+    const out = Math.max(Math.abs(x - middle[0]) - (x1 - x0) / 2, Math.abs(z - middle[1]) - (z1 - z0) / 2);
+    return Math.max(0, 0.75 * (1 - (out + wobble(x, z, 4) * 0.7) / 2.1));
+  };
+  const depth = (x: number, z: number) => inside(SHELF, x, z) ? 0.62 : 1.3;
+  const sheet = iceSheet({ outline: LAKE, holes: [rim, PUMP_ISLAND], y, thickness: LOOKS, depthAt: depth, frost, stressAt: stress, detail: 0.62 });
+  const at: V3 = [172, y + 1, -70];
+  for (const [name, geometry] of Object.entries(sheet)) {
+    const mesh = refracts(new THREE.Mesh(geometry, material));
+    mesh.name = `Lake ice, ${name}`;
+    b.live(mesh, at);
+  }
+
+  // What gives way. The slabs come to rest against the two sides, clear of the lane that crosses under the hole.
+  const lane = (x: number, z: number) => Math.abs(z + 54.9 - (x - 162) * 0.2) < 1.15;
+  let landed = 0;
+  const panel = new IceBreak({
+    slabs, rim, y, thickness: LOOKS, depth: 0.5, floor: SHELF_FLOOR, material, seed: 7302, rubble: 340,
+    settle: (slab, random) => {
+      if (slab.area < 1.7) return null;
+      const north = slab.centre[1] < middle[1] - 0.4, spread = random();
+      return { x: slab.centre[0] + (random() - 0.5) * 1.2, z: north ? -58.4 + spread * 1.3 : -52.5 + spread * 1.2, tilt: 0.05 + 0.3 * random() ** 1.6, lift: random() * 0.13 };
+    },
+    clear: lane,
+    onLand: (point, size) => {
+      if (landed++ % 3 === 0) audio.play('cryo_break', { pos: point, volume: 0.32 + size * 0.12, pitch: 0.62 + (landed % 5) * 0.06 });
+      if (landed % 4 === 1) audio.play('land_heavy', { pos: point, volume: 0.5 });
+    },
+  });
+  b.live(panel.mesh, at, (dt) => panel.update(dt));
+  b.live(panel.debris, at);
+  b.data.fracts.push({
+    id: PUMP_ICE, kind: 'ice', hp: 1, min: [x0, y - THICK, z0], max: [x1, y, z1], own: { object: panel.mesh, shatter: () => panel.shatter() },
+  });
+
+  raftMaterials(b);
+  const plantings = cropRafts(b, RAFTS, y, 'pump rafts');
+  b.foliage({ pos: [172, y + 0.1, -70], plantings, frozen: true, hero: true, compact: true });
+
+  // The basin's floor, north of the shelf: dark, and only ever seen through the ice.
+  b.derive('basin-bed', 'steel', () => new THREE.MeshStandardMaterial({ color: 0x1b2f29, roughness: 0.9 }));
+  // It stops at the shelf's own walls, which stand under the ice.
+  const north = clip(LAKE, (_, z) => -61.3 - z), east = clip(clip(LAKE, (_, z) => z + 61.3), (x, z) => (x - 173.2) - (z + 61.2) * 0.565);
+  for (const part of [north, east]) b.geo('basin-bed', slabGeometry(part, BASIN_BED, 0.1), { castShadow: false });
+}

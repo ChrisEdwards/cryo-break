@@ -12,6 +12,7 @@ import type { WeaponId } from './game/weapons';
 import type { GuideLine, GuideOpts } from './game/guided';
 import { HeatGraph } from './dev/heatgraph';
 import { installLampShadows } from './render/lampshadows';
+import { setSurfaceQuality } from './render/scene-snapshot';
 import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
@@ -22,6 +23,7 @@ import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, t
 const $ = (id: string) => document.getElementById(id)!;
 const params = new URLSearchParams(location.search);
 const quality = (params.get('q') as 'high' | 'medium' | 'low') ?? 'high';
+setSurfaceQuality(quality);
 /** dev mode: work-in-progress (blockout) levels are reachable. ?dev, or jump straight in with ?level=<id> */
 const dev = params.has('dev') || params.has('level');
 /** driven by scripts/playtest.ts: the game only advances when the script steps it (src/dev/playtest.ts) */

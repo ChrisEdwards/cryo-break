@@ -222,7 +222,7 @@ describe('Tower Hall grow towers', () => {
   it('leaves space at every tower’s harvest cleats and keeps hanging crops above both floor heights', () => {
     const builder = new LevelBuilder(physics);
     buildHydroponics(builder);
-    const clusters = builder.data.foliage.flatMap((def) => 'plantings' in def && def.pos[0] > 60 ? [def.plantings] : []);
+    const clusters = builder.data.foliage.flatMap((def) => 'plantings' in def && def.pos[2] < -95 ? [def.plantings] : []);
     expect(clusters).toHaveLength(3);
     const plantings = clusters.flat();
     expect(plantings.length).toBeGreaterThan(2_000);

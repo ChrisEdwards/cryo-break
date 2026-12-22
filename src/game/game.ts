@@ -217,6 +217,7 @@ export class Game {
       this.waterEffects = new WaterEffects(this.scene, water, (root, at) => this.tagZone(root, at),
         (point) => audio.play('drip', { pos: point, volume: 0.7 }));
     }
+    for (const { object, at } of this.level.live) { this.scene.add(object); this.tagZone(object, v3(at)); }
     if (this.level.foliage.length) {
       this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
         (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
@@ -383,7 +384,9 @@ export class Game {
     const mat = def.kind === 'glass' ? this.mats.glass : def.kind === 'ice' ? this.mats.ice : def.kind === 'panel' ? this.mats.hull : def.kind === 'stack' ? this.mats.castIron3 : this.mats.hullDark;
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), def.yaw ?? 0);
     let mesh: THREE.Object3D;
-    if (def.id === 'podGlass') {
+    if (def.own) {
+      mesh = def.own.object;
+    } else if (def.id === 'podGlass') {
       // the frosted window of your own pod, seen from inside: you have to break out through it
       this.podWindow = new PodWindow(new THREE.Vector3(c.x, c.y, max.z), s.x, s.y, def.round ?? 0);
       mesh = this.podWindow.mesh;
@@ -435,16 +438,18 @@ export class Game {
     if (f.hp > 0) { if (f.def.kind !== 'glass') audio.play('impact_metal', { pos: d.point, volume: 0.5 }); return; }
     f.broken = true;
     const c = f.mesh.getWorldPosition(new THREE.Vector3()), s = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3()); // the pane may ride a moving part
-    f.mesh.removeFromParent();
+    if (!f.def.own) f.mesh.removeFromParent();
     this.physics.owners.delete(f.collider.handle); this.physics.world.removeCollider(f.collider, false);
     const vol = s.x * s.y * s.z;
+    f.def.own?.shatter();
     if (f.def.kind === 'glass') {
       audio.play('glass_shatter', { pos: c });
       const n = Math.min(40, 14 + Math.floor(s.x * s.y * 6));
       for (let i = 0; i < n; i++) this.fx.shards(c.clone().add(new THREE.Vector3(rnd(-s.x / 2, s.x / 2), rnd(-s.y / 2, s.y / 2), rnd(-s.z / 2, s.z / 2))), 1, this.fx.glassMat, rnd(0.06, 0.16), 4, 0.1);
     } else if (f.def.kind === 'ice') {
       audio.play('cryo_break', { pos: c, volume: 0.7 });
-      this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2); this.fx.frostCloud(c, 1.5);
+      if (!f.def.own) this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2);
+      this.fx.frostCloud(c, 1.5);
     } else if (f.def.kind === 'stack') {
       // a wall of stacked ingots comes down: heavy bars tumbling, dust; the thud of each bundle landing a beat later
       audio.play('impact_metal', { pos: c }); audio.play('land_heavy', { pos: c }); this.fx.addTrauma(0.25);
@@ -1012,6 +1017,8 @@ export class Game {
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.waterEffects?.update(dt, this.player.pos);
+    // Zone culling works through layer 0. An object nobody can see doesn't move.
+    for (const { object, update } of this.level.live) if (update && object.layers.isEnabled(0)) update(dt, this.time.now);
     this.runTimers(dt);
     this.stationHeat.update(dt);
     this.sleepers.update(dt);

@@ -231,6 +231,11 @@ export const T = {
     mistPixels: 768 * 432, // maximum rays per frame, independent of display density
     fullResAoPixels: 2560 * 1440, // beyond this, evaluate contact shadows at half width and height
   },
+  // Water and ice that show the room through them (src/render/scene-snapshot.ts)
+  surfaces: {
+    fullCopyPixels: 2560 * 1440, // beyond this, the copy of the frame they refract is half as wide and high
+    reflectionSteps: { high: 20, medium: 10, low: 0 }, // along each reflected ray
+  },
   // Shadows from the pooled lamps (src/render/lampshadows.ts)
   shadows: {
     faceSize: 512, // texels across one face of a lamp's shadow cube

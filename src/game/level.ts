@@ -52,7 +52,12 @@ export interface FractDef {
   /** its own look instead of a plain box: chunks of parts in the box's frame (centre origin, before yaw), already UV'd
    *  (LevelBuilder.prep). Drawn merged; when it breaks, each chunk falls as one rigid piece. */
   chunks?: { mat: string; g: THREE.BufferGeometry }[][];
+  /** its own object, placed in the world, which stays in the scene and breaks itself up when told to */
+  own?: { object: THREE.Object3D; shatter(): void };
 }
+/** A self-made object that lives in the level: water, ice, anything with its own material or motion. `at` says which
+ *  zone it is drawn with. `update` runs once a frame while that zone is on show. */
+export interface LiveDef { object: THREE.Object3D; at: V3; update?(dt: number, time: number): void }
 export interface PickupDef {
   kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string;
   /** Weapon secured to a rack, with a fixed pose and no holographic pickup ring. */
@@ -82,6 +87,7 @@ export interface LevelData {
   sounds: EmitterDef[];
   ladders: Ladder[]; handGear: HandGearDef[]; foliage: FoliageDef[];
   water: WaterEffectsDef;
+  live: LiveDef[];
   /** where HALCYON's heat squads come in (squad-port.ts), and what she may send (reinforce.ts) */
   squadPorts: SquadPortDef[]; reinforce?: ReinforceDef;
   /** walkable tops by material, for footstep sounds: xz rect, top height range [y0, y1] */
@@ -110,7 +116,7 @@ export class LevelBuilder {
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
   derive(name: string, base: string, make: (m: THREE.MeshStandardMaterial) => THREE.Material) { this.derived.set(name, { base, make }); return name; }
-  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], water: { tanks: [], flows: [], panes: [] }, squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
+  data: LevelData = { zones: [], doors: [], fracts: [], pickups: [], waves: [], triggers: [], lifts: [], lamps: [], canisters: [], dormant: [], iceFloors: [], pits: [], screens: [], sounds: [], ladders: [], handGear: [], foliage: [], water: { tanks: [], flows: [], panes: [] }, live: [], squadPorts: [], surfaces: [], start: [0, 0, 0], startYaw: 0 };
   constructor(public physics: Physics) {}
   physics_box(c: V3, half: V3) { this.physics.addStaticBox(v(c), v(half)); }
 
@@ -165,6 +171,12 @@ export class LevelBuilder {
     }
     this.data.water.flows.push(def);
     if (def.kind === 'trickle') this.data.sounds.push({ kind: 'trickle', pos: def.to });
+  }
+
+  /** Put a ready-made object in the level: the water and ice in src/render that bring their own meshes. Lit objects built
+   *  from a shared material can use `b.geo` instead. */
+  live(object: THREE.Object3D, at: V3, update?: LiveDef['update']) {
+    this.data.live.push({ object, at, update });
   }
 
   condensation(def: CondensationDef) {

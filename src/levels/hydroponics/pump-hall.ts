@@ -2,25 +2,21 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { buildPipePort } from './pipe-port';
 import {
-  blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, ICE_WINDOW, rectangle, registerBlockout, slabGeometry,
+  blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
   type Outline,
 } from '../shared/blockout';
 import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_DOOR, GALLERY_ENTRY, GALLERY_OPEN, HEADER, HEADER_DOOR, HEADER_WIDTH, HEADER_Z,
-  ICE_BOUNDS, LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ICE, PUMP_ISLAND,
+  LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
   PUMP_PLAN, SHELF, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
+import { buildPumpIce, LAKE } from './pump-ice';
 import { SUPPLY_SHUT } from './ring-valves';
 import { GALLERY } from './gallery-layout';
 import { TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 const ROOF = PUMP_FLOOR + 18;
 const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
-// A bevel on the northern end frames the view of the island from the header.
-const LAKE: Outline = [
-  [160, -58], [159, -75], [163, -85], [174, -88], [182, -84], [187, -74],
-  [185, -63], [178, -53], [171, -50], [162, -50],
-];
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
 const HEADER_ROOF = TENDING_DECK + 4.25;
 const GREEN = 0xcaeee5;
@@ -84,45 +80,14 @@ function buildShelf(b: LevelBuilder) {
   b.lamp([173, SHELF_FLOOR + 1.9, -46], WHITE, 32, 10);
 }
 
-function buildIce(b: LevelBuilder) {
-  const { x0, x1, z0, z1 } = ICE_BOUNDS;
-  const panel = rectangle(x0, z0, x1, z1);
-  const window = rectangle(162, -60.85, 171, -59.25);
-  const y = PUMP_FLOOR, depth = 0.2;
-  // The low approach passes below this panel. The other ice is opaque and supports the fight.
-  // The collars leave a narrow visual joint wherever two vertical slab faces would coincide.
-  // Keep the support continuous for the character controller and projectiles.
-  const inset = (plan: Outline, factor: number): Outline => {
-    const center = plan.reduce(([x, z], [px, pz]) => [x + px / plan.length, z + pz / plan.length], [0, 0]);
-    return plan.map(([x, z]) => [center[0] + (x - center[0]) * factor, center[1] + (z - center[1]) * factor]);
-  };
-  b.physics.addStaticTrimesh(slabGeometry(LAKE, y, depth, [panel, PUMP_ISLAND]));
-  blockMesh(b, 'ice', slabGeometry(inset(LAKE, 0.996), y, depth, [panel, window, PUMP_ISLAND]), false);
-  blockMesh(b, ICE_WINDOW, slabGeometry(inset(window, 0.97), y, depth), false);
+function buildIsland(b: LevelBuilder) {
+  const y = PUMP_FLOOR;
   b.physics.addStaticTrimesh(slabGeometry(PUMP_ISLAND, y, 0.42));
-  blockMesh(b, 'floor', slabGeometry(inset(PUMP_ISLAND, 0.99), y, 0.42), false);
-  const center: V3 = [(x0 + x1) / 2, y - depth / 2, (z0 + z1) / 2];
-  const size: V3 = [x1 - x0, depth, z1 - z0];
-  const marks: { mat: string; g: THREE.BufferGeometry }[] = [];
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    for (const leg of ['x', 'z'] as const) {
-      const alongX = leg === 'x';
-      marks.push({
-        mat: blockoutMaterial('interactive'),
-        g: checkerUV(new THREE.BoxGeometry(alongX ? 1.2 : 0.09, 0.013, alongX ? 0.09 : 1.2)
-          .translate(x * (size[0] / 2 - (alongX ? 0.95 : 0.33)), depth / 2 + 0.012,
-            z * (size[2] / 2 - (alongX ? 0.33 : 0.95)))),
-      });
-    }
-  }
-  b.data.fracts.push({
-    id: PUMP_ICE, kind: 'ice', hp: 1, min: [x0, y - depth, z0], max: [x1, y, z1],
-    chunks: [[{ mat: ICE_WINDOW, g: checkerUV(new THREE.BoxGeometry(size[0] - 0.026, depth, size[2] - 0.026)) }, ...marks]],
-  });
+  blockMesh(b, 'floor', slabGeometry(PUMP_ISLAND, y, 0.42), false);
   // Pedestal and supply header make the island legible from either approach.
   blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]);
   b.handGear({ kind: 'valve', pos: VALVE, yaw: 0, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT });
-  b.lamp([center[0] - 2, y + 4, center[2]], 0x97cfbf, 58, 17);
+  b.lamp([164, y + 4, -55.5], 0x97cfbf, 58, 17);
   b.lamp([172, y + 4.8, -68], 0xffddad, 72, 16);
 }
 
@@ -183,7 +148,8 @@ export function buildPumpHall(b: LevelBuilder) {
   casing(b, 186.2, -51, 4.6, 5.2, 9.5);
   casing(b, 157.8, -91.9, 3.2, 3.3, 3.5);
   buildShelf(b);
-  buildIce(b);
+  buildPumpIce(b);
+  buildIsland(b);
   for (const mouth of PIPE_MOUTHS) buildPipeMouth(b, mouth);
 
   for (const [x, y, z, energy, distance] of [
