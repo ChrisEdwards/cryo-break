@@ -3,7 +3,7 @@
 //   npm run playtest -- hydroponics compare=ph1,ph2      each beside its picture; all of them without a list
 //   npm run playtest -- hydroponics --run scripts/playtests/reference.js --size 1600x900      the plates alone
 const { spots } = await (await fetch('/src/levels/hydroponics/playtest.json')).json();
-const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^(hs|ph|bg|cv|jl|sa|gh|wt|ip|th|el|nu)\d/.test(name));
+const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^(hs|ph|bg|cv|jl|sa|gh|wt|ip|th|el|nu|td|tf|hw)\d/.test(name));
 const frames = {};
 g.player.god = true;
 /** Pictures of a room after something has happened to it. */

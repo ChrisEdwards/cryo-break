@@ -1,6 +1,6 @@
 # Hydroponics: image prompts
 
-Reference pictures for building Level 2: 52 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
+Reference pictures for building Level 2: 58 prompts, grouped by room. Each block is complete, so copy one and paste it as it is.
 
 The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [rooms.md](../level-2/rooms.md).
 
@@ -19,7 +19,7 @@ The rooms and sizes follow the [map](../../public/level-2-redesign.html) and [ro
 4. **Model sheets, surfaces and leaves** have no plate. Attach the style picture only for a model sheet.
 5. **Save** as `reference-images/hydroponics/<CODE>.jpeg`. Keep a second version as `<CODE>-b.jpeg` only if it has something the first lacks.
 
-The Tower Hall set (TH1–TH8) predates this and was made from text alone.
+The first Tower Hall set (TH1–TH8) predates this and was made from text alone; [its upgrade](#the-upgrade-plates-for-th1th4-th8-and-six-new-views) is painted over plates.
 
 **Where a picture is wrong,** follow the room instead:
 
@@ -163,6 +163,115 @@ Parts to build the routes from.
 A kit of matching walkway parts, laid out separately: one straight walkway section with grating, one bridge section, one stair flight about 5 metres high, one handrail length, one support post with a wall bracket, and one corner piece. Pale anodised aluminium and sage-green enamelled steel, black rubber edge strips, light frost on upward faces.
 
 Style: photorealistic model reference sheet for a 3D artist. Plain mid-grey background, soft even light, no dramatic shadows, no scene. The same object in every view, matching in proportion and detail. Show construction clearly: panel seams, bolts, welds, hinges, brackets, hoses, wear at the points people touch. It belongs on a real space station: compact, serviceable, bolted down. Format: 16:9, highest resolution. No readable words, labels, dimension lines or watermark.
+```
+
+### The upgrade: plates for TH1–TH4, TH8 and six new views
+
+The first TH pictures set the look but were made from text, so they don't fit the room as built. The second set is painted over plates like every other room, and replaces all of the first, whose pictures also disagreed with each other (Chris, 2026-12-22).
+
+**One master, then the rest.** Make TH2 first. Attach it as the style picture to every other view, so these things look the same in all of them:
+
+- **Towers:** ringed white trays with black bands, pale jade panels glowing between them, slim dark guard rails outside, dense frozen crops and long vine curtains, small rose-pink strips at the crown only.
+- **Hull walls and basin walls:** sage-green enamelled panels with pale metal ring frames. Not grey.
+- **The drum wall:** quilted silver, every pad crinkled differently, frost along the seams. Not a repeated tile.
+- **The garden door** is cream with rounded corners under a warm amber lamp. **The main** is one fat teal pipe with a sight glass.
+- **Floor:** dark deck plate in zones with a cart rail, drains and thin clear ice.
+- **Light:** jade from the towers, cold white from a few fixtures, amber only where the way on is.
+
+### TH9. The floor, beside a tower
+
+```text
+A person stands on the main floor of a vast frozen crop hall, right beside the foot of a cylindrical grow tower 3.5 metres thick. The tower fills the left of the picture: a ringed white tray packed with frozen leafy crops, more tiers above, a pale jade glow shining out through ice and leaves from between the trays, long frozen vines hanging in thick curtains, icicles on the rims. To the right, the floor runs past the edge of a deep basin to a huge curved wall of quilted silver insulation, each pad a different crinkle, held by hull frames with frost gathered along the seams. High on that wall a heavy round-cornered pressure door is lit warm amber, at the end of a bridge, with a big teal water pipe beside it. The floor is dark wet-looking deck plate in zones, with drain gratings, a cart rail, hose reels, crop trolleys and crates parked where people left them, thin ice in the low places.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
+### TD1. The tending deck, down into the basin
+
+```text
+From a steel walkway five metres above the floor, looking down across a vast frozen crop hall. Four cylindrical grow towers rise out of a deep square basin below the walkway, so their feet are far beneath and their tops far above. Every tower is wrapped in frozen green crops and long hanging vine curtains, glowing pale jade from inside. Stairs and ramps lead down into the basin. Left, the curved quilted silver wall with its amber-lit door. Behind, more towers fading into pale mist under curved hull ribs. The walkway has frosted handrails, a cable tray, small lamps low on the posts, and icicles hanging from its edge.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
+### TF1. The lane under the deck
+
+```text
+A long straight service lane on the main floor of a vast frozen crop hall, running away under a raised steel walkway. Left: a sage-green panelled wall with pipe runs, cable trays, valve boxes, pressure cabinets and clear partition panels with rows of dark frozen towers behind them. Above: the underside of the walkway, real beams and gratings with pipes and work lamps slung beneath. Right: the open hall, a great grow tower glowing pale jade through its frozen vines, and others beyond it. The floor changes from plank-like deck plate to steel plate to grating, with a frosted drain channel and a cart rail along it.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
+### HW1. The passage, from the nursery door
+
+```text
+The start of a low, narrow, dim service passage, seen from inside an open pressure door. Warm amber light from the room behind falls in and fades softly along the first panels. The passage goes a few metres to a wall and turns left. Low ceiling, about three metres, crowded with real pipes, cable trays and one caged lamp; the pipes come through the bulkhead above the door in sealed collars and lead the eye round the corner. Walls: sage-green removable liner panels above, pale padded bumpers below, with a cart bumper rail, fasteners, small signs and an open access hatch. Floor: deck plate with a recessed cart rail and a parked crop cart. First frost on the pipes.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
+### HW2. The passage, its long leg
+
+```text
+A low, narrow, dim service passage about twelve metres long, running straight to a dead-end wall where it turns right. It gets colder as it goes: near the camera bare metal and sage-green panels, further on white frost creeping along the pipes and panel seams, icicles on the joints, ice on the floor by a drain. The ceiling is low and full: insulated pipes, copper cooling lines, cable trays, hull frames at regular spacing, two caged lamps, one of them dead. A recessed cart rail leads down the middle of the floor. At the far end a cold, pale jade light spills round the corner from something very large and unseen. Quiet, close and a little frightening.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
+```
+
+### HW3. The passage, its last corner
+
+```text
+The last corner of a low dark service passage, where it opens under a raised walkway into a vast frozen hall. The near half is close and dim: a thick frosted door frame with rubber seals and warning stripes, pipes passing overhead through collars, frost thick on every edge, a cart rail in the floor leading out. Through the opening, far brighter than the passage: the foot of a stair, dark wet floor, and the lower tiers of great cylindrical towers wrapped in frozen green vines, glowing pale jade, their tops hidden by the walkway above.
+
+Camera: exactly the plate's.
+
+Setting: the inside of a real, working orbital space station with gravity from rotation. It looks like an Antarctic plant-growth laboratory and a commercial vertical farm built into a spacecraft pressure hull. Everything is engineered: curved hull ring frames at regular spacing, removable wall panels with visible fasteners, cable trays, colour-coded pipe runs on brackets, equipment on bolted skids, handrails, pressure doors with thick seals. No greenhouse roof, no sky, no windows to space, no stone, no wood, no ornament, no fantasy shapes.
+
+Look: a bright green farm that froze in one instant, eleven years ago, and has been kept dark and cold since. Sage-green enamelled panels, pale anodised aluminium, frosted translucent polycarbonate, stainless steel, matt white and teal plastic water pipes, black rubber. Copper only on cooling lines, dulled green at the joints. Clear ice and white frost collect where water and cold air would really leave them. Light: mostly dark, lit only by fixtures you can see: frosted light panels on low standby glowing pale jade through the ice, a few small rose-pink grow-light strips still on standby, and an occasional warm amber work lamp marking the way on. Mood: silent, beautiful, tense. Avoid the usual dark grey sci-fi corridor with blue-teal light.
+
+Plants: flash-frozen while healthy, in two layers. Leafy crops stand upright and full-leaved in the tower trays. Vining crops (runner beans, peas, cucumbers and sweet potato) spill over the tray edges and hang down the towers in long, graceful curtains, 2 to 6 metres long. The curtains overlap at different lengths, thick with heart-shaped leaves at the top and thinning to single fine strands, curled tendrils, slim green pods and small white blossoms at the tips. Some were caught mid-sway. Every plant is clearly green, bottle green to blue-green, sealed in thin clear ice with white frost along the leaf edges, as if cast in glass, and pale jade light glows through the hanging leaves. The vines hang only from the tower trays, in the gaps between the tower rails, so the rails and hoops still show, and their tips end above head height. None grow on the walls, roof, bridge, overhead rails or water pipes. Not brown, black, limp, bare, dead or overgrown. No red or orange fruit.
+
+Style: photorealistic environment concept art for a AAA first-person game, physically believable materials and light, crisp detail from near to far, natural contrast with readable shadows. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, creatures, weapons, hands, game interface, readable words or logos, watermark.
 ```
 
 ## Header Stair
