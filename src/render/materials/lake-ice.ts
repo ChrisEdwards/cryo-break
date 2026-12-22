@@ -171,10 +171,11 @@ export function lakeIce(options: LakeIceOptions = {}) {
           iceMilk = clamp(iceMilk * 0.35 + grain * 0.6, 0.0, 1.0);
         }
         float shade = 0.0;
-        if (iceUnder > 0.5) shade = frozenShade(iceP + iceTravel * 0.12, (vec2(rimeH, rimeL) - 0.5) * 0.38 + (iceF.ba - 0.5) * 0.06);
+        if (iceUnder > 0.5) shade = 0.8 * frozenShade(iceP + iceTravel * 0.12, (vec2(rimeH, rimeL) - 0.5) * 0.38 + (iceF.ba - 0.5) * 0.06);
         float iceWhite = clamp(fissure * 0.85 + veil * 0.9 + buried + strings * 0.8 + scuff * 0.12, 0.0, 1.0);
-        float strain = vIce.z * (0.42 + 0.5 * iceC.b) * (1.0 - 0.5 * iceUnder);
+        float strain = vIce.z * (0.62 + 0.5 * iceC.b) * (1.0 - 0.5 * iceUnder);
         vec3 iceBody = mix(uDeep, uPale, clamp(iceMilk * 0.62 + strain * 0.8, 0.0, 1.0));
+        iceBody = mix(iceBody, vec3(0.34, 0.58, 0.51), smoothstep(0.5, 0.95, strain)); // about to go: pale right through
         // A broken face is bright and fibrous, clearest in the middle and crusted white along its top.
         float fibre = texture2D(uIce, vec2(iceP.x / 1.1, iceP.y / 0.34) + 0.17).b, chip = texture2D(uIce, iceP / 0.47 + 0.4).g;
         iceBody = mix(iceBody, mix(uPale * 1.25, vec3(0.62, 0.85, 0.75), fibre * 0.6 + chip * 0.5), iceRim);
@@ -211,6 +212,7 @@ export function lakeIce(options: LakeIceOptions = {}) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         ${capGloss}
         vec3 iceBack = backIrradiance(geometryPosition, normalize((viewMatrix * vec4(iceN, 0.0)).xyz), 0.35) * RECIPROCAL_PI;
+        iceBack /= 1.0 + 0.55 * max(iceBack.r, max(iceBack.g, iceBack.b)); // a lamp close under it glows, and never burns out
         vec3 iceTint = exp(-uAbsorb * iceDepth * mix(0.55, 0.85, iceUnder));
         totalEmissiveRadiance += iceBack * iceTint * iceBulk * uGlow * (0.06 + 0.55 * iceMilk + 0.5 * grain * grain + 0.9 * iceWhite + 0.5 * frost + 0.55 * iceRim);
         totalEmissiveRadiance *= 1.0 - 0.95 * shade; reflectedLight.directSpecular *= 1.0 - 0.7 * shade;

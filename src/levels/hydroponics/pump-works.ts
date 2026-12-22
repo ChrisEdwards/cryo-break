@@ -149,8 +149,8 @@ export function pumpMains(b: LevelBuilder) {
   for (const [a, c] of line.straights(1.5)) for (let s = a + 0.8; s < c - 0.4; s += 4.1) support(p, line.station(s), 0.55, { kind: 'hang', reach: 4.4, frost: 0.3 });
   for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.8, cover: 0.34, density: 4, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
   // Pump 1 is too far out to stand under it: its delivery crosses over the landing.
-  pipe(p, [[176, Y + 10.7, -89.51], [176, y, -89.51], [189.4, y, -90.1]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
-  valve(p, { at: [181.6, y, -89.75], dir: [1, 0, 0] }, 0.34, { up: [0, 1, 0], frost: 0.3, tag: 'V-11' });
+  const over = pipe(p, [[177.86, Y + 10.7, -87.1], [177.86, y, -87.1], [189.4, y, -90.1]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
+  valve(p, over.station(6.2), 0.34, { up: [0, 1, 0], frost: 0.3, tag: 'V-11' });
   // Tees where the others join.
   for (const [x, z] of [[192, -79.9], [188.06, -51]] as const) p.add('castTeal', turn([[0.36, -1.0], [0.5, -0.98], [0.5, -0.9], [0.38, -0.86], [0.4, -0.5], [0.52, -0.2]], 28).translate(x, y, z), { slide: true, frost: 0.4 });
 
@@ -344,9 +344,9 @@ function cropRack(p: Part, x: number, y: number, seed: number, wall: THREE.Matri
     const on = hash(seed, k, 5) < 0.86, rose = hash(seed, k, 6) < 0.18;
     p.merge(growStrip(W - 0.3, { color: rose ? ROSE : WALL_JADE, strength: on ? 3.4 : 0.06, frost: 0.2, wash: on ? [1.0, rose ? 0.22 : 0.34] : undefined }), x, yy + 1.12, 0.02);
     for (let i = 0; i < 6; i++) {
-      if (hash(seed, k, i, 9) < 0.14) continue;
-      const at = new THREE.Vector3(x + (i - 2.5) * 0.46 + pick(-0.05, 0.05, seed, k, i), yy + 0.1, D * 0.54 + pick(-0.05, 0.05, seed, i, k)).applyMatrix4(wall);
-      heads.push({ species: 'lettuce', pos: [at.x, at.y, at.z], yaw: hash(seed, i, k) * 6.28, height: pick(0.34, 0.46, seed, k, i, 2), spread: 1.05, seed: seed * 31 + k * 7 + i });
+      if (hash(seed, k, i, 9) < 0.07) continue;
+      const at = new THREE.Vector3(x + (i - 2.5) * 0.46 + pick(-0.05, 0.05, seed, k, i), yy + 0.13, D * 0.62 + pick(-0.05, 0.05, seed, i, k)).applyMatrix4(wall);
+      heads.push({ species: 'lettuce', pos: [at.x, at.y, at.z], yaw: hash(seed, i, k) * 6.28, height: pick(0.46, 0.62, seed, k, i, 2), spread: 1.1, seed: seed * 31 + k * 7 + i });
     }
   }
 }
@@ -360,8 +360,9 @@ export function pumpLight(b: LevelBuilder) {
   };
   flood([165, Y + 15.4, -80], [160.5, Y, -68], 0xd8f4e6, 760, 0.62, 0);
   flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 760, 0.6, 0);
+  flood([167, Y + 14.6, -97.5], [181, Y + 6, -84.5], 0xe2f4ee, 1100, 0.5, 0); // the motor heads, over your shoulder as you come in
   for (const [at, color, energy, reach] of [
-    [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
+    [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 26, 9], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
     [[156.4, Y + 6.2, -66], WALL_JADE, 110, 20], [[163.5, Y + 6.4, -46], WALL_JADE, 120, 20], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[187.4, Y + 8, -88.6], ROSE, 30, 10], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
     [[157, Y + 9, -86], WALL_JADE, 120, 19], [[172.4, Y + 2.5, -96.4], AMBER, 26, 10],
     [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[165.4, SHELF_FLOOR + 2.1, -57.6], 0x9fe8c6, 52, 13], [[160, SHELF_FLOOR + 1.6, -43.6], ROSE, 9, 6], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],

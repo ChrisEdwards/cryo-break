@@ -25,7 +25,7 @@ import { TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 /** The three ring-main pumps, in the blockout's casings. */
 export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
-  { x: 176, z: -87.1, w: 4.6, l: 5.7, h: 8.6, tag: 'P-1', seed: 3, riser: Math.PI, reach: 10.7, ladder: Math.PI / 2 },
+  { x: 176, z: -87.1, w: 4.6, l: 5.7, h: 8.6, tag: 'P-1', seed: 3, riser: Math.PI / 2, reach: 10.7, ladder: Math.PI },
   { x: 190.2, z: -79.9, w: 4.5, l: 5, h: 11.3, tag: 'P-2', seed: 7, riser: Math.PI / 2, reach: 11.7, ladder: 0 },
   { x: 186.2, z: -51, w: 4.6, l: 5.2, h: 9.5, tag: 'P-3', seed: 11, riser: Math.PI / 2, reach: 11.7, ladder: Math.PI },
 ];
@@ -53,7 +53,7 @@ function buildHeader(b: LevelBuilder) {
       [156.45, TENDING_DECK + 2.22, HEADER_Z - w + 0.35]);
   });
   headerBanks(b);
-  casting(b, true, () => headerStair(b));
+  b.claim(HEADER, () => casting(b, false, () => headerStair(b)));
   b.data.screens.push({
     kind: 'hullDT', pos: [155.70, TENDING_DECK + 1.53, HEADER_Z - w + 0.36],
     w: 1.31, h: 1.16, yaw: 0, deck: 'DECK 3', brightness: 1.3,
@@ -73,7 +73,7 @@ function buildShelf(b: LevelBuilder) {
   collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(SHELF, SHELF_FLOOR, 0.4)));
   const opening = { edge: 8, along: 2.65, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 };
   collidersOnly(b, () => blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [opening]));
-  casting(b, false, () => pumpShelf(b, opening));
+  b.claim(PUMP_HALL, () => casting(b, false, () => pumpShelf(b, opening)));
   const landing = rectangle(142.5, -48.4, 146.04, -43.6);
   collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(landing, SHELF_FLOOR - 0.008, 0.32));

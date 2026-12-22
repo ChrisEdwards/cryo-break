@@ -5,13 +5,15 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import { ceiling } from './kit/ceiling';
 import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
+import { casting, shadowShell } from './kit/casting';
 import { conduit } from './kit/access';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, glaze, rime, skirt } from './kit/ice';
 import { controlBox, nameplate } from './kit/machines';
 import { hash, Part, pick } from './kit/paint';
-import { cableTray, flange, gauge, pipe, sightGlass, valve } from './kit/pipes';
-import { bend, box, plate, turn, type V2 } from './kit/shape';
+import { cableTray, flange, gauge, handwheel, pipe, sightGlass, type Station } from './kit/pipes';
+import { hexBolt } from './kit/panels';
+import { bend, box, plate, rod, tube, turn, type V2 } from './kit/shape';
 import { clad, onSurface, vaultWall } from './kit/surface';
 import { SAGE_WALL, walls } from './kit/walls';
 import { HEADER_WIDTH, HEADER_Z, PUMP_ENTRY } from './pump-layout';
@@ -31,23 +33,31 @@ const arch = (s: 1 | -1): V2[] => {
   return ([[BACK, 0], [BACK, up], ...bend(CROWN, up, r, 0, Math.PI / 2, 10).slice(1)] as V2[]).map(([z, y]): V2 => [z * s, y]);
 };
 
-interface Bank { side: 1 | -1; x0: number; x1: number; seed: number; label: string; /** Leave the bank out here: something stands in it. */ gap?: [number, number] }
+interface Bank { side: 1 | -1; x0: number; x1: number; seed: number; label: string; /** Leave the bank out here: something stands in it. */ gap?: [number, number]; /** The wall runs on behind a corner the pipes stop at. */ wall?: [number, number] }
 /** One side of the passage: the wall, its ribs, two mains on cast stands and everything that branches off them. */
-function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
-  const L = x1 - x0, wall = vaultWall(arch(s), L, [0, 1.6]), q = new Part(), out: V3 = [0, 0, -s];
+function bankWall(p: Part, { side: s, seed, ...k }: Bank) {
+  const [x0, x1] = k.wall ?? [k.x0, k.x1], L = x1 - x0, wall = vaultWall(arch(s), L, [0, 1.6]), q = new Part();
   const height = wall.height, pitch = L / Math.max(1, Math.round(L / BAY));
-  clad(q, wall, { pitch, rows: [1.45, 2.55, height - 1.35], seed, rib: [0.26, 0.17], frost: 0.2, paint: 'sage', frame: 'aluminiumDark', metal: 'aluminium', panel: (_, row) => row === 3 ? 'quilt' : undefined });
+  clad(q, wall, { pitch, rows: [1.45, 2.55, height - 1.35], seed, rib: [0.26, 0.17], frost: 0.36, paint: 'sage', frame: 'aluminiumDark', metal: 'aluminium', panel: (_, row) => row === 3 ? 'quilt' : undefined });
   for (let i = 0; i < Math.round(L / pitch); i++) {
     const at = (i + 0.5) * pitch;
-    if (hash(seed, i, 2) < 0.62) { const g = new Part(); glaze(g, pick(0.8, 1.7, seed, i), pick(0.7, 1.5, seed, i, 1), 0, 0, 0, seed + i, { thick: 0.3 }); q.mergeAt(g, onSurface(wall, at + pick(-0.4, 0.4, seed, i, 4), pick(2.7, 3.3, seed, i, 5), 0.056)); }
+    // Ice that ran from the seam between two panels, down as far as the lines under it.
+    if (hash(seed, i, 2) < 0.7) { const g = new Part(); glaze(g, pick(0.35, 0.9, seed, i), pick(0.3, 0.56, seed, i, 1), 0, 0, 0, seed + i, { thick: 0.12 }); q.mergeAt(g, onSurface(wall, at + pick(-0.6, 0.6, seed, i, 4), 2.54, 0.056)); }
     if (i % 2 === (s > 0 ? 0 : 1)) q.mergeAt(growStrip(0.9, { color: ROSE, strength: 3.4, frost: 0.2, wash: [0.8, 0.4] }), onSurface(wall, at, height - 1.75, 0.055));
   }
   p.merge(q, x0, 0, 0);
-
+}
+function bankPipes(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
+  const L = x1 - x0, out: V3 = [0, 0, -s];
   // The mains. The big one is at elbow height, the teal one at your shin; both stop a hand short of the clear way.
   const R = 0.4, r = 0.29, zR = s * (CLEAR + R + 0.05), zr = s * (CLEAR + r + 0.1), yR = 1.16, yr = 0.42;
-  const big = pipe(p, [[x0 + 0.02, yR, zR], [x1 - 0.02, yR, zR]], R, { paint: 'pvcWhite', joint: 'castGrey', flange: BAY, seg: 28, frost: 0.34, caps: true, ice: 0.55, seed, label: { text: label, every: BAY * 2, out } });
-  const low = pipe(p, [[x0 + 0.02, yr, zr], [x1 - 0.02, yr, zr]], r, { paint: 'pvcTeal', joint: 'castTeal', flange: BAY, seg: 24, frost: 0.3, caps: true, ice: 0.4, seed: seed + 1, label: { text: 'FEED', every: BAY * 2, out } });
+  const joints = Array.from({ length: Math.floor((L - 0.3) / BAY) }, (_, k) => (k + 1) * BAY), gated = (k: number) => k % 3 === 1 && !(gap && x0 + (k + 1) * BAY > gap[0] - 0.8 && x0 + (k + 1) * BAY < gap[1] + 0.8);
+  const big = pipe(p, [[x0 + 0.02, yR, zR], [x1 - 0.02, yR, zR]], R, { paint: 'pvcWhite', joint: 'castGrey', at: joints.filter((_, k) => !gated(k)), seg: 28, frost: 0.34, caps: true, seed, label: { text: label, every: BAY * 2, out } });
+  const low = pipe(p, [[x0 + 0.02, yr, zr], [x1 - 0.02, yr, zr]], r, { paint: 'pvcTeal', joint: 'castTeal', flange: BAY, seg: 24, frost: 0.3, caps: true, seed: seed + 1, label: { text: 'FEED', every: BAY * 2, out } });
+  joints.forEach((at, k) => { if (gated(k)) gate(p, big.station(at), R, seed + k); });
+  // What dripped and froze: a fringe under each main, thickest below its joints.
+  for (const [y, z, c] of [[yR - R * 0.9, zR - s * R * 0.43, 0.6], [yr - r * 0.9, zr - s * r * 0.43, 0.28]] as const) fringe(p, [x0 + 0.1, y + 0.01, z], [x1 - 0.1, y + 0.01, z], { max: c, cover: 0.7, density: 11, seed: seed + y });
+  for (const at of joints) fringe(p, [x0 + at - 0.12, yR - R * 1.3, zR - s * R * 0.5], [x0 + at + 0.12, yR - R * 1.3, zR - s * R * 0.5], { max: 0.4, cover: 1, density: 30, seed: seed + at });
   rime(p, [x0 + 0.2, yR + R - 0.01, zR], [x1 - 0.2, yR + R - 0.01, zR], { r: 0.06, seed, cover: 0.6 });
   for (let i = 0; (i + 0.5) * BAY < L; i++) {
     const x = (i + 0.5) * BAY, at = x0 + x, off = gap && at > gap[0] - 0.3 && at < gap[1] + 0.3;
@@ -58,16 +68,14 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
     st.add('castSteel', turn([[R + 0.004, -0.13], [R + 0.035, -0.125], [R + 0.035, 0.125], [R + 0.004, 0.13]], 28).rotateZ(Math.PI / 2).translate(0, yR, 0), { slide: true, frost: 0.4 });
     p.merge(st, at, 0, s * (CLEAR + 0.2));
     if (off) continue;
-    const kind = Math.floor(hash(seed, i, 11) * 4), a = big.station(x + 0.95);
-    // A riser on a saddle, up and back into the wall through a collar.
+    const a = big.station(x + 0.75);
+    // A riser on a saddle, up and back into the wall through a collar, broken by two pairs of flanges.
     const riser = pipe(p, [[a.at[0], yR + R * 0.7, zR], [a.at[0], 2.5, zR], [a.at[0], 2.5, s * (BACK + 0.1)]], 0.13, { paint: 'pvcWhite', joint: 'castGrey', flange: 0, sweep: 1.7, seg: 18, frost: 0.36, caps: false });
     p.add('castGrey', turn([[R * 0.7, 0], [0.24, 0.01], [0.19, 0.06], [0.145, 0.16], [0.135, 0.2]], 22).translate(a.at[0], yR + R * 0.86, zR), { slide: true, frost: 0.4 });
-    flange(p, riser.station(0.55), 0.13, { paint: 'castGrey', frost: 0.35 });
+    for (const at of [0.42, 0.74]) flange(p, riser.station(at), 0.13, { paint: 'castGrey', frost: 0.35 });
     p.add('castGrey', turn([[0.131, 0], [0.24, 0], [0.24, 0.03], [0.16, 0.05], [0.133, 0.1]], 22).rotateX(-s * Math.PI / 2).translate(a.at[0], 2.5, s * (BACK - 0.05)), { frost: 0.4 });
-    if (kind === 0) valve(p, big.station(x - 0.86), R, { up: [0, 1, 0], wheel: 'teal', size: 0.27, frost: 0.3, tag: `H-${10 + i + (s > 0 ? 20 : 0)}` });
-    else if (kind === 1) valve(p, low.station(x - 0.9), r, { up: [0, 0, -s], wheel: 'teal', size: 0.001, frost: 0.3 });
-    else gauge(p, [at - 0.8, yR + R + 0.02, zR - s * 0.05], out, { r: 0.085, unit: 'kPa', max: 900, value: 0, frost: 0.2 });
-    if (kind !== 1) sightGlass(p, [at + 0.42, 0.72, s * (CLEAR + 0.045)], 0.7, { yaw: s > 0 ? Math.PI : 0, fill: pick(0.25, 0.7, seed, i), strength: 2.8, frost: 0.2 });
+    if (i % 3 !== 2) gauge(p, [at - 0.8, yR + R + 0.02, zR - s * 0.05], out, { r: 0.085, unit: 'kPa', max: 900, value: 0, frost: 0.2 });
+    if (i % 3 !== 0) levelGlass(p, at - 0.36, s, seed + i);
   }
   // Small lines on the wall over them: water sampling, trace heat, power.
   const zw = s * (BACK - 0.055);
@@ -75,6 +83,32 @@ function bank(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
   // Gutter: a frosted kerb and what froze in it.
   p.add('stainless', box(L, 0.07, 0.05, 0.006).translate((x0 + x1) / 2, 0.035, s * (CLEAR + 0.035)), { slide: true, frost: 0.5 });
   const g = new Part(); skirt(g, 0, L, 0, 0, { height: 0.16, reach: 0.5, seed }); p.merge(g, s > 0 ? x1 : x0, 0.002, s * (CLEAR + 0.42), s > 0 ? Math.PI : 0);
+}
+
+/** A gate valve between two of the big main's flanges. Its wheel lies flat at eye height, clear of the wall. */
+function gate(p: Part, at: Station, R: number, seed: number) {
+  const q = new Part(), coat = { slide: true as const, frost: 0.3 }, half = 0.3;
+  q.add('castTeal', turn([[R * 1.02, -half], [R * 1.08, -half * 0.75], [R * 1.13, -0.1], [R * 1.22, -0.07], [R * 1.22, 0.07], [R * 1.13, 0.1], [R * 1.08, half * 0.75], [R * 1.02, half]], 30).rotateZ(Math.PI / 2), coat);
+  // Bonnet: a neck off the body, its own bolted joint, and the yoke that carries the stem.
+  q.add('castTeal', turn([[R * 0.66, R * 0.8], [R * 0.56, R * 1.22], [R * 0.74, R * 1.27], [R * 0.74, R * 1.4]], 24), coat);
+  q.add('rubber', turn([[R * 0.72, R * 1.4], [R * 0.72, R * 1.42]], 24), {});
+  q.add('castTeal', turn([[R * 0.74, R * 1.42], [R * 0.74, R * 1.55], [R * 0.5, R * 1.6], [R * 0.36, R * 1.78], [R * 0.2, R * 1.84], [R * 0.2, R * 2.0], [0, R * 2.0]], 24), coat);
+  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; q.add('stainless', hexBolt(0.02).rotateX(-Math.PI / 2).translate(Math.cos(a) * R * 0.64, R * 1.55, Math.sin(a) * R * 0.64), { frost: 0.3 }); }
+  const top = R * 2.22;
+  q.add('stainless', rod(0.022, top + 0.1 - R * 1.9, 12).translate(0, R * 1.9, 0), { frost: 0.1 });
+  q.merge(handwheel(0.29, 'castTeal', 0.55), 0, top, 0, hash(seed, 3) * 2, -Math.PI / 2);
+  q.decal({ kind: 'tag', title: `H-${10 + seed}` }, 0.2, R * 1.3, R * 0.76, 0.3);
+  fringe(q, [-half * 0.6, -R * 1.18, 0], [half * 0.6, -R * 1.18, 0], { max: 0.36, cover: 1, density: 26, seed });
+  p.merge(q, ...at.at);
+  for (const k of [-1, 1]) flange(p, { at: [at.at[0] + k * (half + 0.075), at.at[1], at.at[2]], dir: at.dir }, R, { paint: 'castTeal', frost: 0.4 });
+}
+/** The low main's level, read off a glass you pass at arm's length: up from the teal line and home into the top of the white. */
+function levelGlass(p: Part, x: number, s: 1 | -1, seed: number) {
+  const z = s * (CLEAR + 0.03), y0 = 1.34, h = 0.52, coat = { frost: 0.25 };
+  p.add('pvcGrey', tube([[x, y0, z], [x, 0.66, z], [x, 0.58, z + s * 0.06], [x, 0.56, z + s * 0.2]], 0.021, 10), coat);
+  for (const y of [y0 - 0.1, 0.98, 0.72]) p.add('castGrey', turn([[0.021, -0.045], [0.034, -0.04], [0.034, -0.012], [0.041, -0.01], [0.041, 0.01], [0.034, 0.012], [0.034, 0.04], [0.021, 0.045]], 10).translate(x, y, z), coat);
+  sightGlass(p, [x, y0, z + s * 0.012], h, { yaw: s > 0 ? Math.PI : 0, fill: pick(0.3, 0.75, seed), strength: 2.6, frost: 0.2 });
+  p.add('pvcGrey', tube([[x, y0 + h + 0.02, z + s * 0.012], [x, y0 + h + 0.09, z + s * 0.05], [x, y0 + h + 0.09, z + s * 0.3], [x, y0 + h, z + s * 0.4], [x, 1.5, z + s * 0.4]], 0.018, 10), coat);
 }
 
 /** The crown: panel lights down the middle, a tray of cables each side. */
@@ -119,18 +153,22 @@ export function headerStair(b: LevelBuilder) {
   });
   deck(b, DECK_NAME, plan, Y, 0.33);
 
-  const p = new Part();
-  bank(p, { side: -1, x0: 0, x1: east - x0 + 0.1, seed: 3, label: 'BRINE SUPPLY', gap: [154.7 - x0, 156.7 - x0] });
-  bank(p, { side: 1, x0: 0, x1: corner - x0 - 0.75, seed: 8, label: 'BRINE RETURN' });
-  crown(p, 0, corner - x0 + 0.2, 5, 3);
-  p.place(b, [x0, Y, HEADER_Z]);
+  // Only what stands on the floor throws a shadow: ribs and trays this close to the lamps would stripe every panel.
+  const lay = (banks: Bank[], at: V3, yaw: number, over: [number, number, number, number]) => {
+    const shell = new Part(), pipes = new Part();
+    for (const k of banks) { bankWall(shell, k); bankPipes(pipes, k); }
+    crown(shell, ...over);
+    casting(b, false, () => shell.place(b, at, yaw));
+    casting(b, true, () => pipes.place(b, at, yaw));
+  };
+  shadowShell(b, { outline: [[144, HEADER_Z - BACK], [ex + BACK, HEADER_Z - BACK], [ex + BACK, ez], [ex - BACK, ez], [ex - BACK, HEADER_Z + BACK], [144, HEADER_Z + BACK]], floor: Y - 0.2, roof: HEADER_ROOF, back: 0.24, openings: [{ edge: 5, along: BACK, width: 3.5, bottom: Y, top: Y + 3.05 }, { edge: 2, along: BACK, width: HEADER_WIDTH, bottom: Y, top: HEADER_ROOF }] });
+  lay([{ side: -1, x0: 0, x1: east - x0 + 0.1, seed: 3, label: 'BRINE SUPPLY', gap: [154.7 - x0, 156.7 - x0], wall: [0, ex + BACK - x0] }, { side: 1, x0: 0, x1: corner - x0 - 0.75, seed: 8, label: 'BRINE RETURN' }],
+    [x0, Y, HEADER_Z], 0, [0, corner - x0 + 0.2, 5, 3]);
 
   // The second leg, toward the pumps: local x runs along +z.
-  const q = new Part(), leg = ez - south;
-  bank(q, { side: 1, x0: 0.75, x1: leg - 0.24, seed: 14, label: 'BRINE RETURN' });
-  bank(q, { side: -1, x0: -HEADER_WIDTH + 1.0, x1: leg - 0.24, seed: 19, label: 'BRINE SUPPLY' });
-  crown(q, 0.6, leg - 0.1, 7, 1);
-  q.place(b, [ex, Y, south], -Math.PI / 2);
+  const leg = ez - south;
+  lay([{ side: 1, x0: 0.75, x1: leg - 0.24, seed: 14, label: 'BRINE RETURN' }, { side: -1, x0: -HEADER_WIDTH + 1.0, x1: leg - 0.24, wall: [-HEADER_WIDTH / 2 - BACK, leg - 0.24], seed: 19, label: 'BRINE SUPPLY' }],
+    [ex, Y, south], -Math.PI / 2, [0.6, leg - 0.1, 7, 1]);
 
   // The corner: a flat coffered roof between the two vaults, and a post on the inside for the mains to go into.
   ceiling(b, { outline: [[corner - 0.2, HEADER_Z - BACK], [east + BACK - 2.5, HEADER_Z - BACK], [east + BACK - 2.5, south + 0.7], [corner - 0.2, south + 0.7]], y: HEADER_ROOF, beams: 'x', seed: 6, style: { pitch: 2.1, bay: 1.7, frost: 0.3, coffers: ['panel', 'quilt', 'open', 'panel'] } });
@@ -148,9 +186,10 @@ export function headerStair(b: LevelBuilder) {
   c.place(b, [corner - 0.43, Y, south + 0.43]);
   // Amber over the way on: what you see glowing from the far end.
   const far = new Part();
-  far.merge(bulkhead({ color: AMBER, strength: 3.6, frost: 0.2, wash: [2.0, 0.9], lamp: [52, 13] }, 0.2), 0, 3.05, 0.0);
+  far.merge(bulkhead({ color: AMBER, strength: 3.6, frost: 0.2, wash: [2.4, 1.1] }, 0.2), 0, 3.05, 0.0);
   far.merge(nameplate('PUMP HALL', ['BASIN LEVEL', 'HANDRAILS MAY BE ICED'], 0.5, 0.2), 0, 2.62, 0);
   far.place(b, [east + 0.42, Y, -108.4], -Math.PI / 2);
+  b.lamp([east - 0.7, Y + 3.0, -109.4], AMBER, 52, 40);
 
   // End bulkheads: round the hall door, and where the vault meets the pump hall's wall.
   const wide = BACK * 2;

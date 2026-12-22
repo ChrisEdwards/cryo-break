@@ -141,11 +141,11 @@ export function iceSlab({ loop, centre: [cx, cz] }: Slab, y: number, thickness: 
   // Which way round the loop runs decides which way the faces look.
   const turn = loop.reduce((sum, [ax, az], k) => { const [bx, bz] = loop[(k + 1) % n]; return sum + ax * bz - bx * az; }, 0) > 0;
   const face = (a: number[], b: number[], c: number[], v: [number[], number[], number[]], up?: number) => turn ? tri(a, c, b, [v[0], v[2], v[1]], up) : tri(a, b, c, v, up);
-  const lip = [0.92, depth, 1, 0], inner = [0.3, depth, 0.62, 0], side = [0.1, depth, 0.5, 1], crust = [0.8, depth, 0.7, 1];
+  const lip = [0.92, depth, 1, 0], inner = [0.3, depth, 0.95, 0], side = [0.1, depth, 0.5, 1], crust = [0.8, depth, 0.7, 1];
   for (let k = 0; k < n; k++) {
-    const a = loop[k], b = loop[(k + 1) % n], a1 = pull(a, 0.02), b1 = pull(b, 0.02), a2 = pull(a, 0.17), b2 = pull(b, 0.17);
+    const a = loop[k], b = loop[(k + 1) % n], a1 = pull(a, 0.025), b1 = pull(b, 0.025), a2 = pull(a, 0.2), b2 = pull(b, 0.2);
     const ta = [a1[0], y, a1[1]], tb = [b1[0], y, b1[1]], ia = [a2[0], y, a2[1]], ib = [b2[0], y, b2[1]], c = [cx, y, cz];
-    face(ta, tb, ib, [lip, lip, inner], 1); face(ta, ib, ia, [lip, inner, inner], 1); face(ia, ib, c, [inner, inner, [0.12, depth, 0.55, 0]], 1);
+    face(ta, tb, ib, [lip, lip, inner], 1); face(ta, ib, ia, [lip, inner, inner], 1); face(ia, ib, c, [inner, inner, [0.1, depth, 0.85, 0]], 1);
     const la = [a[0], y - 0.028, a[1]], lb = [b[0], y - 0.028, b[1]], ba = [a2[0] * 0.35 + a[0] * 0.65, belly(...a), a2[1] * 0.35 + a[1] * 0.65], bb = [b2[0] * 0.35 + b[0] * 0.65, belly(...b), b2[1] * 0.35 + b[1] * 0.65];
     face(tb, ta, la, [crust, crust, crust]); face(tb, la, lb, [crust, crust, crust]);
     face(lb, la, ba, [crust, crust, side]); face(lb, ba, bb, [crust, side, side]);

@@ -70,7 +70,7 @@ export const RISER_R = 0.34;
 export const riserOut = (o: Pick<PumpOptions, 'w' | 'l' | 'riser'>) => (Math.abs(Math.sin(o.riser)) > 0.5 ? o.w : o.l) / 2 - RISER_R - 0.1;
 
 export function bigPump(o: PumpOptions): Part {
-  const p = new Part(), { h, seed } = o, body: Paint = o.body ?? 'castGreen', pale: Paint = o.motor ?? 'castPale', cold = 0.42;
+  const p = new Part(), { h, seed } = o, body: Paint = o.body ?? 'castTeal', pale: Paint = o.motor ?? 'castPale', cold = 0.42;
   const base = 0.8, S = Math.min(o.w, o.l) / 4.5, out = riserOut(o);
   p.merge(plinth(o.w, o.l, base, seed));
 
@@ -128,7 +128,7 @@ export function bigPump(o: PumpOptions): Part {
   // Delivery: out of the snail, one tight bend, and straight up past the platform to the mains.
   const d = new Part(), rr = RISER_R, start = Math.max(R * 0.95, out - rr * 1.5);
   d.add(body, turn([[rr * 1.9, R * 0.5], [rr * 1.3, R * 0.95], [rr * 1.04, start], [rr * 1.02, start + 0.05]], 30, { soft: true }).rotateX(Math.PI / 2).translate(0, belly, 0), { slide: true, frost: 0.3 });
-  const line = pipe(d, [[0, belly, start], [0, belly, out], [0, o.reach, out]], rr, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.35, flange: 3.1, seg: 26, frost: 0.22, caps: false, label: { text: 'BRINE', out: [0, 0, 1], every: 3.6 } });
+  const line = pipe(d, [[0, belly, start], [0, belly, out], [0, o.reach, out]], rr, { paint: 'pvcWhite', joint: 'castTeal', sweep: 1.35, flange: 3.1, seg: 26, frost: 0.22, caps: false, label: { text: 'BRINE', out: [0, 0, 1], every: 3.6 } });
   for (const s of [3.9, 6.4]) if (s < line.length - 1.4) support(d, line.station(s), rr, { kind: 'wall', reach: out - R * 0.8, toward: [0, 0, -1] });
   p.merge(d, 0, 0, 0, o.riser);
 
@@ -192,9 +192,9 @@ export function bigPump(o: PumpOptions): Part {
   p.add('black', turn([[rm * 0.9, top - 0.51], [rm * 0.9, top - 0.1]], 36), {});
   for (let k = 0; k < 6; k++) p.add('steelDark', turn([[rm * 0.95, 0], [rm * 0.97, 0], [rm * 0.97, 0.022], [rm * 0.95, 0.022]], 28).translate(0, top - 0.47 + k * 0.062, 0), { frost: 0.3 });
   for (let i = 0; i < 12; i++) p.add(pale, box(0.075, 0.42, 0.1, 0.012).translate(0, top - 0.31, rm * 0.96).rotateY((i + 0.5) / 12 * TAU), { frost: 0.35 });
-  p.add(pale, turn([[rm * 0.9, top - 0.13], [rm * 1.05, top - 0.12], [rm * 1.07, top - 0.1], [rm * 1.07, top + 0.02], [rm * 1.04, top + 0.05], [rm * 0.99, top + 0.055]], 44), { slide: true, frost: 0.65 });
+  p.add(pale, turn([[rm * 0.9, top - 0.13], [rm * 1.05, top - 0.12], [rm * 1.07, top - 0.1], [rm * 1.07, top + 0.02], [rm * 1.04, top + 0.05], [rm * 0.99, top + 0.055]], 44), { slide: true, frost: 0.45 });
   const dome = h - 0.08 - top;
-  p.add(pale, turn([[rm, top + 0.05], [rm * 0.98, top + dome * 0.3], [rm * 0.87, top + dome * 0.62], [rm * 0.66, top + dome * 0.84], [rm * 0.36, top + dome * 0.96], [0, top + dome]], 44, { soft: true }), { slide: true, frost: 1 });
+  p.add(pale, turn([[rm, top + 0.05], [rm * 0.98, top + dome * 0.3], [rm * 0.87, top + dome * 0.62], [rm * 0.66, top + dome * 0.84], [rm * 0.36, top + dome * 0.96], [0, top + dome]], 44, { soft: true }), { slide: true, frost: 0.44 });
   circleIce(p, rm * 1.07, top - 0.11, 0.26, seed + 40, 11);
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + 0.4 + o.ladder, e = polar(a, rm * 1.03, 0);
