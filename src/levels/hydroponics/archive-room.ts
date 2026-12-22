@@ -10,14 +10,14 @@ import {
 import { frame } from './archive-racks';
 import { ARCHIVE_PORTAL } from './jacket-layout';
 import { ceiling } from './kit/ceiling';
-import { AMBER, bulkhead, growStrip, JADE, mount } from './kit/fixtures';
+import { AMBER, bulkhead, growStrip, JADE, mount, panelLight } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
-import { fringe } from './kit/ice';
+import { fringe, rime } from './kit/ice';
 import { hash, pick, Part } from './kit/paint';
 import { hexBolt, panel, type PanelKind } from './kit/panels';
 import { cableTray, flange, pipe, support } from './kit/pipes';
 import { runs } from './kit/run';
-import { along, box, Faces, rib, tube, turn, unit, type V2, type V3, type Vert } from './kit/shape';
+import { along, box, Faces, rib, rod, tube, turn, unit, type V2, type V3, type Vert } from './kit/shape';
 import { SAGE_WALL, wallRun, walls, type WallStyle } from './kit/walls';
 
 export const ARCHIVE_DECK = 'seed-archive-floor';
@@ -67,12 +67,12 @@ function dome(b: LevelBuilder) {
         const grid = Array.from({ length: n + 1 }, (_, x) => Array.from({ length: n + 1 }, (_, y) => V(x / n, y / n)));
         for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
           const q = [grid[x]![y]!, grid[x + 1]![y]!, grid[x + 1]![y + 1]!, grid[x]![y + 1]!] as const, u = q[0].p, v = q[1].p, w = q[2].p, e1 = [v[0]! - u[0]!, v[1]! - u[1]!, v[2]! - u[2]!], e2 = [w[0]! - u[0]!, w[1]! - u[1]!, w[2]! - u[2]!];
-          const facing = (e1[1]! * e2[2]! - e1[2]! * e2[1]!) * q[0].n[0]! + (e1[2]! * e2[0]! - e1[0]! * e2[2]!) * q[0].n[1]! + (e1[0]! * e2[1]! - e1[1]! * e2[0]!) * q[0].n[2]!;
+          const s = inward([u[0]!, u[1]!, u[2]!]), facing = (e1[1]! * e2[2]! - e1[2]! * e2[1]!) * s[0] + (e1[2]! * e2[0]! - e1[0]! * e2[2]!) * s[1] + (e1[0]! * e2[1]! - e1[1]! * e2[0]!) * s[2];
           if (facing > 0) f.quad(...q); else f.quad(q[3], q[2], q[1], q[0]);
         }
         if (halves > 1 && h) p.add('galvDark', tube(Array.from({ length: 5 }, (_, y) => domeAt(a, c, 0.5, (k + y / 4) / tiers, 0.03)), 0.014, 5), {});
       }
-      p.add('quilt', f.build(), { shade: pick(0.72, 1.0, i, k), frost: k ? 0.05 : 0.14 });
+      p.add('quiltDark', f.build(), { shade: pick(0.7, 0.95, i, k), frost: k ? 0.05 : 0.14 });
       // Purlins ride the hems between one rib and the next.
       const lo = domeAt(a, c, 0, k / tiers, 0.05), hi = domeAt(a, c, 1, k / tiers, 0.05), run = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
       p.add('aluminium', along(box(0.07, run, 0.06, 0.008, { open: ['+y', '-y'] }).translate(0, run / 2, 0), lo, hi), { slide: true, frost: 0.2 });
@@ -97,7 +97,7 @@ function dome(b: LevelBuilder) {
   const y = CROWN, metal = { slide: true as const, frost: 0.15 };
   p.add('aluminium', turn([[RING - 0.16, y - 0.06], [RING - 0.16, y - 0.22], [RING - 0.12, y - 0.26], [RING + 0.08, y - 0.26], [RING + 0.12, y - 0.2], [RING + 0.12, y + 0.06]], 42).translate(CX, 0, CZ), metal);
   p.add('white', turn([[0.62, y - 0.05], [RING - 0.14, y - 0.05]], 42).translate(CX, 0, CZ), { shade: 0.9 });
-  p.lens(turn([[0.82, y - 0.12], [1.52, y - 0.12]], 42).translate(CX, 0, CZ), JADE, 1.9);
+  p.lens(turn([[0.82, y - 0.12], [1.52, y - 0.12]], 42).translate(CX, 0, CZ), JADE, 0.9);
   p.add('aluminiumDark', turn([[0.5, y - 0.04], [0.5, y - 0.24], [0.56, y - 0.28], [0.8, y - 0.17], [0.8, y - 0.1]], 36).translate(CX, 0, CZ), metal);
   for (let k = 0; k < 14; k++) {
     const a = (k + 0.5) / 14 * Math.PI * 2, m = new THREE.Matrix4().makeRotationY(a).setPosition(CX, 0, CZ), q = new Part();
@@ -105,14 +105,34 @@ function dome(b: LevelBuilder) {
     q.add('stainless', hexBolt(0.02).rotateX(Math.PI / 2).translate(0, y - 0.26, RING - 0.02), {});
     q.place(b, m);
   }
-  p.lamp(CX + 1.35, y - 0.75, CZ + 0.5, JADE, 96, 21);
   // Dry air, down into the cabinets on the island.
   const duct = pipe(p, [[CX, CORE_TOP + 0.02, CZ], [CX, y + 0.02, CZ]], 0.34, { paint: 'galv', joint: 'aluminiumDark', flange: 1.9, frost: 0.12, seg: 28, caps: false });
   flange(p, { at: [CX, CORE_TOP + 0.09, CZ], dir: [0, 1, 0] }, 0.34, { paint: 'aluminiumDark', frost: 0.4 });
   p.decal({ kind: 'flow', text: 'DRY AIR', w: 0.7, h: 0.12, color: 0x4f5a55 }, CX + 0.345, CORE_TOP + 1.2, CZ, Math.PI / 2, 0, Math.PI / 2);
   for (const s of [1.2, 4.1]) if (s < duct.length) p.add('stainless', turn([[0.34, 0], [0.352, 0.002], [0.352, 0.05], [0.34, 0.052]], 28).translate(CX, CORE_TOP + s, CZ), {});
   p.place(b, [0, 0, 0]);
+
+  // Three working lights hang in it on rods, one before the island and one over each long aisle.
+  HUNG.forEach(([x, z, w, yaw, power, reach], k) => {
+    const q = new Part(), hy = ARCHIVE_ROOF - (k ? 0.55 : 1.35), D = 0.62, d = Math.hypot(x - CX, z - CZ), rise = SPRING + (CROWN - SPRING) * Math.sqrt(Math.max(0.05, 1 - (Math.min(d, 9) / 9.6) ** 2)) - hy;
+    q.mergeAt(panelLight(w, D, { color: 0x9deec4, strength: 1.35, frost: 0.25, housing: 'aluminiumDark' }), mount([0, 0, 0], [0, -1, 0], [1, 0, 0]));
+    q.add('aluminiumDark', box(w + 0.2, 0.1, D + 0.2, 0.02).translate(0, 0.045, 0), { slide: true, frost: 0.45 });
+    q.add('castDark', box(0.42, 0.09, 0.2, 0.012).translate(-w * 0.2, 0.135, 0), { slide: true, frost: 0.2 });
+    for (const s of [-1, 1]) {
+      // A frame of angle either side, slung from two rods with turnbuckles.
+      q.add('aluminium', box(w + 0.5, 0.05, 0.035, 0.005).translate(0, 0.03, s * (D / 2 + 0.17)), { slide: true, frost: 0.4 });
+      q.add('aluminium', box(0.04, 0.045, D + 0.42, 0.005).translate(s * (w / 2 + 0.17), 0.035, 0), { slide: true, frost: 0.4 });
+      for (const sz of [-1, 1]) { const rx = s * (w / 2 + 0.17), rz = sz * (D / 2 + 0.17); q.add('stainless', rod(0.007, rise, 6).translate(rx, 0.03, rz), {}); q.add('stainless', rod(0.015, 0.13, 8).translate(rx, 0.24, rz), {}); q.add('stainless', hexBolt(0.016).rotateX(Math.PI / 2).translate(rx, 0.004, rz), {}); }
+      rime(q, [-w / 2 - 0.22, 0.056, s * (D / 2 + 0.17)], [w / 2 + 0.22, 0.056, s * (D / 2 + 0.17)], { r: 0.026, seed: k * 2 + s, needles: 10 });
+      fringe(q, [-w / 2 - 0.05, -0.045, s * (D / 2 + 0.05)], [w / 2 + 0.05, -0.045, s * (D / 2 + 0.05)], { max: 0.26, seed: k * 3 + s + 5, cover: 0.75, density: 11 });
+    }
+    q.add('rubber', tube([[-w * 0.2, 0.17, 0], [-w * 0.2, 0.6, 0.05], [-w * 0.2 + 0.12, rise, 0.02]], 0.012, 6), {});
+    q.lamp(0, -1.5, 0, 0xc4f0d8, power, reach);
+    q.place(b, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, hy, z));
+  });
 }
+/** x, z, length, turn, and what its lamp gives. */
+const HUNG: [x: number, z: number, w: number, yaw: number, power: number, reach: number][] = [[46.8, -60.9, 1.9, Math.PI / 2, 40, 16], [41.0, -55.4, 1.7, 0.1, 46, 15], [42.4, -67.0, 1.7, -0.12, 46, 15]];
 
 /** The walls with no racks: cabinet steel, darker than the farm's, and what keeps the room dry. */
 const STYLE: Partial<WallStyle> = {
@@ -147,14 +167,14 @@ function overhead(b: LevelBuilder) {
     coffer: (x, z) => near(x, z) ? 'light' : undefined,
     light: () => ({ strength: 1.7, frost: 0.2 }),
   });
-  // The lamps those panels carry, on the aisles where they do most.
-  b.lamp([36.4, ARCHIVE_ROOF - 0.9, -57.8], JADE, 46, 13); b.lamp([36.6, ARCHIVE_ROOF - 0.9, -67.2], JADE, 40, 12); b.lamp([48.4, ARCHIVE_ROOF - 0.9, -53.4], JADE, 34, 12);
+  // One of those panels does carry a lamp: the far end, so the ring closes behind the island.
+  b.lamp([35.9, ARCHIVE_ROOF - 0.9, -61.6], JADE, 40, 13);
 
   // The canopy over the door: a dropped plenum, plain below, its face a bank of grilles that dries what comes in.
   const y = ARCHIVE_ROOF - CANOPY_DROP;
   ceiling(b, { outline: CANOPY, y, beams: 'z', seed: 14, style: { beam: 'aluminiumDark', panel: 'vaultGreen', frost: 0.1, coffers: ['panel', 'perf', 'panel'], pitch: 1.75, bay: 1.35 },
     coffer: (x, z) => Math.abs(z + 60.2) < 0.7 && x < 52.2 ? 'light' : undefined, light: () => ({ color: AMBER, strength: 1.2 }) });
-  b.lamp([51.3, y - 0.6, -60.2], AMBER, 11, 6.5);
+  b.lamp([51.3, y - 0.6, -60.2], AMBER, 8, 6);
   const faces: [V2, V2][] = [[CANOPY[0]! as V2, CANOPY[3]! as V2], [CANOPY[1]! as V2, CANOPY[0]! as V2], [CANOPY[3]! as V2, CANOPY[2]! as V2]];
   faces.forEach(([a, c], k) => {
     let { m, length } = frame(a, c);
@@ -178,6 +198,14 @@ function overhead(b: LevelBuilder) {
   const north = pipe(p, [[53.0, 26.3, -66.8], [48.3, 26.3, -72.9], [38.4, 26.3, -72.0]], r, { paint: 'pvcWhite', joint: 'castTeal', band: 'pvcTeal', flange: 2.4, frost: 0.22 });
   const south = pipe(p, [[53.0, 26.3, -56.8], [47.4, 26.3, -50.2], [36.6, 26.3, -51.9], [32.1, 26.3, -60.6]], r, { paint: 'galv', joint: 'castGrey', band: 'pvcTeal', flange: 2.4, frost: 0.22 });
   for (const line of [north, south]) for (let s = 1.1; s < line.length - 0.5; s += 2.7) support(p, line.station(s), r, { kind: 'hang', reach: 0.44, frost: 0.2 });
+  // And round the outside of the dome's edge: what the island is fed by.
+  const ring = (k: number, h: number): V3[] => [...DOME, DOME[0]!].map(([x, z]) => { const d = Math.hypot(x - CX, z - CZ); return [CX + (x - CX) * (d + k) / d, ARCHIVE_ROOF + h, CZ + (z - CZ) * (d + k) / d]; });
+  pipe(p, ring(0.34, -0.2), 0.062, { paint: 'pvcTeal', joint: 'castGrey', flange: 2.1, frost: 0.2, seg: 12 });
+  pipe(p, ring(0.5, -0.14), 0.034, { paint: 'copper', flange: 0, frost: 0.12, seg: 8 }); pipe(p, ring(0.6, -0.16), 0.02, { paint: 'galv', flange: 0, frost: 0.2, seg: 7 });
+  DOME.forEach(([x0, z0], i) => {
+    const [x1, z1] = DOME[(i + 1) % DOME.length]!, { m, length } = frame([x0, z0], [x1, z1]), inward = new THREE.Vector3(CX, 0, CZ).applyMatrix4(m.clone().invert()).z > 0 ? -1 : 1;
+    for (let s = 0.8, n = Math.max(1, Math.round((length - 1.2) / 1.9)); s < length - 0.4; s += (length - 1.6) / n || 9) p.mergeAt(new Part().add('galv', box(0.05, 0.03, 0.5, 0.005).translate(0, ARCHIVE_ROOF - 0.285, inward * 0.42), { slide: true, frost: 0.25 }).add('stainless', rod(0.007, 0.3, 6).translate(0, ARCHIVE_ROOF - 0.29, inward * 0.64), {}), m.clone().multiply(new THREE.Matrix4().makeTranslation(s, 0, 0)));
+  });
   p.merge(cableTray(9.4, { seed: 8, hang: 0.3, width: 0.34, cables: 10, frost: 0.14 }), 38, 26.42, -51.0, -0.165);
   p.place(b, [0, 0, 0]);
 }
@@ -186,7 +214,7 @@ function floors(b: LevelBuilder) {
   const { z, w } = ARCHIVE_PORTAL, isle = (k: number): Outline => ISLAND.map(([x, zz]) => { const d = Math.hypot(x - CX, zz - CZ); return [CX + (x - CX) * (d + k) / d, CZ + (zz - CZ) * (d + k) / d]; });
   floorPlan(b, {
     name: ARCHIVE_DECK, outline: [...ARCHIVE_PLAN.slice(0, 3), [54, z - w / 2], [55.9, z - w / 2], [55.9, z + w / 2], [54, z + w / 2], ...ARCHIVE_PLAN.slice(3)],
-    levels: [ARCHIVE_FLOOR, ...TIERS], base: 'epoxy', upper: ARCHIVE_FLOOR + 0.8,
+    levels: [ARCHIVE_FLOOR, ...TIERS], base: 'slate', upper: ARCHIVE_FLOOR + 0.8,
     zones: [
       { finish: 'rubber', shape: { poly: isle(1.05) }, why: 'Where people stood all day, sorting' },
       { finish: 'plank', shape: { rect: [50.4, z - 1.5, 56, z + 1.5] }, why: 'Carts come in here' },
@@ -224,5 +252,5 @@ function mouth(b: LevelBuilder) {
 export function buildArchiveRoom(b: LevelBuilder) {
   floors(b); shell(b); dome(b); overhead(b); mouth(b);
   // One amber eye by the open drawers. It is the only lamp in the room low enough to light a foot.
-  bulkhead({ color: AMBER, strength: 2, wash: [0.8, 0.2], lamp: [7, 5] }, 0.1).place(b, mount([43.35, ARCHIVE_FLOOR + 0.42, -52.17], [-0.16, 0, -0.98], [-0.98, 0, 0.16]));
+  bulkhead({ color: AMBER, strength: 2, wash: [0.8, 0.2], lamp: [3.4, 4.5] }, 0.1).place(b, mount([43.35, ARCHIVE_FLOOR + 0.42, -52.17], [-0.16, 0, -0.98], [-0.98, 0, 0.16]));
 }

@@ -4,7 +4,8 @@ import type { LevelBuilder } from '../../game/level';
 import { cards, FAMILY_START } from '../../render/materials/accession';
 import type { Outline } from '../shared/blockout';
 import { ARCHIVE_FLOOR, ARCHIVE_PLAN, FACES, MISSING_BAY, NEST_END, NEST_FRONT, NEST_TOP, STEP, TIERS } from './archive-layout';
-import { barX, box, rod, tube } from './kit/shape';
+import { barX, box, plate, rod, tube, turn, type V2 } from './kit/shape';
+import { fringe, rime } from './kit/ice';
 import { hash, pick, Part } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
 import { hose } from './kit/pipes';
@@ -40,8 +41,8 @@ class Racks {
 
   face(m: THREE.Matrix4, length: number, f: Face) {
     const p = new Part(), H = f.y1 - f.y0, frost = f.frost ?? 0.1, lo = f.y0 + (f.plinth === false ? 0.03 : PLINTH), hi = f.y1 - (f.cap === false ? 0.03 : HEAD);
-    // Bays of six columns between posts. The pitch gives a few millimetres to fit the wall it stands on.
-    const bays = Math.max(1, Math.round(length / (DRAWER_W * 6 + POST))), wide = length / bays, cols = Math.max(1, Math.round((wide - POST) / DRAWER_W)), pitch = (wide - POST) / cols;
+    // Bays of five columns between posts. The pitch gives a few millimetres to fit the wall it stands on.
+    const bays = Math.max(1, Math.round(length / (DRAWER_W * 5 + POST))), wide = length / bays, cols = Math.max(1, Math.round((wide - POST) / DRAWER_W)), pitch = (wide - POST) / cols;
     const rows = Math.max(1, Math.round((hi - lo) / DRAWER_H)), step = (hi - lo) / rows, scale = new THREE.Vector3(pitch / DRAWER_W, step / DRAWER_H, 1);
     p.add('black', box(length, H, 0.02, 0.001, { open: ['-z'] }).translate(length / 2, f.y0 + H / 2, -0.014), { shade: 0.7 });
     const total = bays * cols * rows, first = f.open?.find((o) => o.first), base = first ? FIRST_SEED.number - (first.col * rows + rows - 1 - first.row) : 400000 + Math.floor(f.seed * 9100);
@@ -59,10 +60,10 @@ class Racks {
       const card = open?.first ? FIRST_SEED : { number: base + index, species: from + Math.floor((t % 1) * n), note: hash(s, 5) < 0.4 ? Math.floor(hash(s, 6) * 31) : -1, age: pick(0.1, 1, s, 7) };
       this.drawers.push({ at, card, lot: [pick(0.8, 1.16, s, 9) * (hash(bay, f.seed) * 0.12 + 0.94), pick(0.75, 1.3, s, 10) + hands * 0.35, frost * (0.25 + damp * 0.9) * pick(0.2, 1.4, s, 11), hash(s, 12)] });
       if (ajar > 0.006) p.add('black', box(pitch - 0.03, step - 0.03, 0.002, 0.0005, { open: ['-z'] }).translate(x, y, 0.0005), { shade: 0.5 });
-      const pull = (dx: number) => at.clone().multiply(shift(dx, -0.034, 0.064));
+      const pull = (dx: number) => at.clone().multiply(shift(dx, -0.04, 0.066));
       if (open) {
         const print = (q: THREE.Matrix4, i: number) => {
-          this.prints.push({ at: at.clone().multiply(q).multiply(new THREE.Matrix4().makeScale(0.066, 0.03, 1)), card: { ...card, note: hash(s, i) < 0.3 ? Math.floor(hash(s, i, 2) * 31) : -1, age: pick(0, 0.5, s, i) } });
+          this.prints.push({ at: at.clone().multiply(q).multiply(new THREE.Matrix4().makeScale(0.092, 0.04, 1)), card: { ...card, note: hash(s, i) < 0.3 ? Math.floor(hash(s, i, 2) * 31) : -1, age: pick(0, 0.5, s, i) } });
         };
         drawerTray(open.out, open.contents, s, { gap: open.first ? 3 : undefined, print }).place(this.b, at);
         if (open.first) accessionTag(this.b, pull(-0.04), FIRST_SEED, { print: this.prints, tilt: 0.07 });
@@ -77,6 +78,18 @@ class Racks {
       p.add('aluminiumDark', box(POST - 0.008, H - 0.01, 0.045, 0.006, { open: ['-z', '-y'] }).translate(x, f.y0 + H / 2, 0.0185), coat);
       for (let y = f.y0 + 0.12; y < Math.min(f.y1 - 0.06, ARCHIVE_FLOOR + 3.4); y += 0.3) p.add('stainless', hexBolt(0.008).translate(x, y, 0.041), { frost });
     }
+    // It could be picked up and carried: feet bolted down through domed nuts, lifting eyes along the top.
+    if (f.plinth !== false) for (let i = 0; i <= bays; i++) {
+      const x = Math.min(length - 0.08, Math.max(0.08, i * wide)), y = f.y0;
+      if (f.skip && x > f.skip[0] - 0.1 && x < f.skip[1] + 0.1) continue;
+      p.add('vaultGreen', box(0.15, 0.012, 0.11, 0.004, { open: ['-y'] }).translate(x, y + 0.006, 0.085), coat);
+      for (const s of [-1, 1]) p.add('vaultGreen', plate([[0, 0], [0.085, 0], [0.085, 0.018], [0.018, 0.12], [0, 0.12]], 0.008, { c: 0.002, back: true }).rotateY(-Math.PI / 2).translate(x + s * 0.066 + 0.004, y + 0.012, 0.042), coat);
+      p.add('stainless', turn([[0.03, 0.012], [0.03, 0.016], [0.019, 0.016], [0.019, 0.032], [0.013, 0.034], [0.012, 0.042], [0.007, 0.049], [0, 0.051]], 10).translate(x, y, 0.094), {});
+    }
+    if (f.cap !== false && f.plinth !== false) for (let i = 1; i < bays; i += 2) {
+      const lug: V2[] = [[-0.05, 0], [0.05, 0], [0.05, 0.02], [0.03, 0.068], [0.014, 0.084], [-0.014, 0.084], [-0.03, 0.068], [-0.05, 0.02]], eye = Array.from({ length: 8 }, (_, k): V2 => [Math.cos(k * Math.PI / 4) * 0.02, 0.052 + Math.sin(k * Math.PI / 4) * 0.02]);
+      p.add('vaultGreen', plate(lug, 0.014, { holes: [eye], c: 0.003, back: true }).translate(i * wide, f.y1 + 0.008, 0.012), { ...coat, frost: 0.35 });
+    }
     if (f.plinth !== false) for (let i = 0; i < bays; i++) {
       const x0 = i * wide + POST / 2, x1 = (i + 1) * wide - POST / 2, y = f.y0;
       if (f.skip && x1 > f.skip[0] && x0 < f.skip[1]) continue;
@@ -88,6 +101,8 @@ class Racks {
       p.add('vaultGreen', box(length, HEAD - 0.045, 0.04, 0.005, { open: ['-z', '+x', '-x'], border: 0.2 }).translate(length / 2, f.y1 - 0.045 - (HEAD - 0.045) / 2, 0.012), coat);
       // The top edge: a folded angle, white with rime where the dry air lets go of its last water.
       p.add('aluminium', barX([[-0.05, 0.004], [-0.05, -0.002], [0.034, -0.002], [0.034, -0.046], [0.05, -0.046], [0.05, 0.004], [0.044, 0.01], [-0.05, 0.01]], length, { bevel: 0.004 }).translate(0, f.y1, 0), { slide: true, frost: 0.42 });
+      rime(p, [0.03, f.y1 + 0.006, 0.036], [length - 0.03, f.y1 + 0.006, 0.036], { r: 0.034, seed: f.seed * 3, cover: 0.82, needles: 9 });
+      fringe(p, [0.1, f.y1 - 0.044, 0.044], [length - 0.1, f.y1 - 0.044, 0.044], { max: 0.13, seed: f.seed, cover: 0.3, density: 7 });
       if (f.bay !== undefined) for (let i = 0; i < bays; i += 2) p.decal({ kind: 'stencil', text: `BAY ${String(f.bay + i).padStart(2, '0')}`, size: 0.062, color: 0xcfcbb4, worn: 0.2 }, i * wide + 0.24, f.y1 - 0.088, 0.032);
     }
     p.place(this.b, m);
@@ -117,6 +132,7 @@ function side(b: LevelBuilder, m: THREE.Matrix4, length: number, y0: number, y1:
     }
   }
   p.add('aluminium', box(length + 0.06, 0.05, 0.05, 0.006, { open: ['-z'] }).translate(length / 2, y1 - 0.02, 0.02), { slide: true, frost: 0.4 });
+  rime(p, [0, y1 + 0.004, 0.03], [length, y1 + 0.004, 0.03], { r: 0.032, seed, needles: 9 });
   p.place(b, m);
 }
 
@@ -129,7 +145,7 @@ function deepDrawers(b: LevelBuilder, prints: Print[]) {
     const cx = x0 + (i + 0.5) * w, lo = y + 0.1 + j * H, cy = lo + H / 2, s = i * 2 + j, lot = { ...coat, shade: pick(0.86, 1.12, s, 4) };
     // Tray: folded sides on heavy runners.
     for (const k of [-1, 1]) {
-      p.add('aluminium', box(0.012, H - 0.03, D - 0.05, 0.003, { open: ['-z'] }).translate(cx + k * (w / 2 - 0.008), cy, D / 2 - 0.02), { ...lot, frost: 0.18 });
+      p.add('vaultGreen', box(0.012, H - 0.03, D - 0.05, 0.003, { open: ['-z'] }).translate(cx + k * (w / 2 - 0.008), cy, D / 2 - 0.02), { ...lot, frost: 0.18 });
       p.add('galv', box(0.022, 0.07, D - 0.09, 0.004, { open: ['-z'] }).translate(cx + k * (w / 2 - 0.002), cy - 0.06, D / 2 - 0.02), coat);
       for (let z = 0.16; z < D - 0.2; z += 0.17) p.add('black', box(0.002, 0.016, 0.07, 0.0005).translate(cx + k * (w / 2 + 0.0095), cy - 0.06, z), {});
     }
@@ -158,6 +174,7 @@ function deepDrawers(b: LevelBuilder, prints: Print[]) {
       p.add('stainless', rod(0.006, 0.05, 6).rotateZ(Math.PI / 2).translate(cx + k * w + 0.025, top - 0.036, D + 0.017), {});
     }
   }
+  rime(p, [x0 + 0.02, top - 0.004, D - 0.01], [x0 + L - 0.02, top - 0.004, D - 0.01], { r: 0.022, seed: 4, cover: 0.7, needles: 8 });
   p.place(b, m);
 }
 
@@ -191,12 +208,12 @@ function nookBacks(b: LevelBuilder) {
 export function buildRacks(b: LevelBuilder) {
   const racks = new Racks(b), F = FACES, y = ARCHIVE_FLOOR, on = (k: keyof typeof F) => frame(F[k].from, F[k].to);
   const south = on('south'), west = on('west'), gs = on('gapSouth'), gn = on('gapNorth'), nw = on('northWest'), north = on('north');
-  racks.face(south.m, south.length, { y0: y, y1: F.south.top, families: [3, 4], bay: 1, seed: 1, skip: [south.length * STEP.from, south.length * STEP.to], open: [{ col: 7, row: 6, out: 0.17, contents: 'envelopes' }] });
-  racks.face(west.m, west.length, { y0: y, y1: F.west.top, families: [4, 5, 7], bay: 7, seed: 2, open: [{ col: 8, row: 5, out: 0.21, contents: 'packets' }, { col: 19, row: 4, out: 0.12, contents: 'vials' }] });
+  racks.face(south.m, south.length, { y0: y, y1: F.south.top, families: [3, 4], bay: 1, seed: 1, skip: [south.length * STEP.from, south.length * STEP.to], open: [{ col: 5, row: 5, out: 0.17, contents: 'envelopes' }] });
+  racks.face(west.m, west.length, { y0: y, y1: F.west.top, families: [4, 5, 7], bay: 7, seed: 2, open: [{ col: 6, row: 4, out: 0.21, contents: 'packets' }, { col: 15, row: 3, out: 0.12, contents: 'vials' }] });
   racks.face(gs.m, gs.length, { y0: y, y1: F.gapSouth.top, families: [7], seed: 3 });
   racks.face(gn.m, gn.length, { y0: y, y1: F.gapNorth.top, families: [6], seed: 4 });
-  racks.face(nw.m, nw.length, { y0: y, y1: F.northWest.top, families: [1, 6, 2], bay: 18, seed: 5, open: [{ col: 5, row: 6, out: 0.2, contents: 'envelopes', first: true }, { col: 20, row: 4, out: 0.16, contents: 'packets' }] });
-  racks.face(north.m, north.length, { y0: y, y1: F.north.top, families: [0, 1], bay: 23, seed: 6, open: [{ col: 21, row: 5, out: 0.19, contents: 'packets' }, { col: 27, row: 7, out: 0.1, contents: 'vials' }, { col: 9, row: 6, out: 0.14, contents: 'envelopes' }] });
+  racks.face(nw.m, nw.length, { y0: y, y1: F.northWest.top, families: [1, 6, 2], bay: 18, seed: 5, open: [{ col: 5, row: 4, out: 0.2, contents: 'envelopes', first: true }, { col: 16, row: 3, out: 0.16, contents: 'packets' }] });
+  racks.face(north.m, north.length, { y0: y, y1: F.north.top, families: [0, 1], bay: 23, seed: 6, open: [{ col: 17, row: 4, out: 0.19, contents: 'packets' }, { col: 21, row: 5, out: 0.1, contents: 'vials' }, { col: 7, row: 5, out: 0.14, contents: 'envelopes' }] });
   // The nook's front carries the rows on up.
   const nest = frame(NEST_FRONT[0]!, NEST_FRONT[1]!);
   racks.face(nest.m, nest.length, { y0: TIERS[2]!, y1: NEST_TOP, families: [0], seed: 7, plinth: false, cap: false });

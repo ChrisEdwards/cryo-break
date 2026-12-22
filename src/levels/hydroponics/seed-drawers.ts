@@ -12,13 +12,13 @@ import { hash, pick, Part, type Paint } from './kit/paint';
 import { screw } from './kit/panels';
 
 /** Pitch of the grid, and the drawer that sits in it. */
-export const DRAWER_W = 0.3, DRAWER_H = 0.2;
+export const DRAWER_W = 0.38, DRAWER_H = 0.25;
 const W = DRAWER_W - 0.014, H = DRAWER_H - 0.012;
 /** How far the drawer's front stands off the rack's face. */
 const FRONT = 0.017;
-const CARD: [w: number, h: number, y: number] = [0.108, 0.042, 0.036];
+export const CARD: [w: number, h: number, y: number] = [0.132, 0.05, 0.048];
 /** Detailed drawers in the pool, and how far off they can start. */
-const POOL = 380, REACH = 4.4;
+const POOL = 320, REACH = 5;
 
 const rounded = (w: number, h: number, r: number, n = 3): V2[] => {
   const out: V2[] = [];
@@ -28,23 +28,23 @@ const rounded = (w: number, h: number, r: number, n = 3): V2[] => {
 };
 /** A bent-bar pull on two feet, across the drawer. */
 function pull(y: number, detail: boolean): [Paint, G][] {
-  const half = 0.062, out = 0.036, z = FRONT;
-  if (!detail) return [['stainless', tube([[-half, y, z], [-half * 0.92, y - 0.004, z + out], [half * 0.92, y - 0.004, z + out], [half, y, z]], 0.0075, 4)]];
+  const half = 0.074, out = 0.038, z = FRONT;
+  if (!detail) return [['stainless', tube([[-half, y, z], [-half * 0.92, y - 0.004, z + out], [half * 0.92, y - 0.004, z + out], [half, y, z]], 0.0095, 4)]];
   const path: V3[] = [];
   for (const s of [-1, 1]) {
     const leg: V3[] = Array.from({ length: 5 }, (_, i): V3 => { const a = i / 4 * Math.PI / 2, r = 0.017; return [s * (half - r + Math.cos(a) * r), y - 0.004, z + out - r + Math.sin(a) * r]; });
     path.push(...(s < 0 ? [[-half, y, z] as V3, ...leg] : [...leg.reverse(), [half, y, z] as V3]));
   }
-  const parts: [Paint, G][] = [['stainless', tube(path, 0.0072, 8)], ['aluminium', tube([[-0.024, y - 0.004, z + out], [0.024, y - 0.004, z + out]], 0.0088, 8, { caps: true })]];
+  const parts: [Paint, G][] = [['stainless', tube(path, 0.0092, 8)], ['aluminium', tube([[-0.024, y - 0.004, z + out], [0.024, y - 0.004, z + out]], 0.0112, 8, { caps: true })]];
   for (const s of [-1, 1]) {
-    parts.push(['stainless', plate(rounded(0.026, 0.036, 0.006, 1), 0.004).translate(s * half, y + 0.002, z + 0.004)]);
-    parts.push(['steelDark', screw(0.0042).translate(s * half, y + 0.0145, z + 0.004)]);
+    parts.push(['stainless', plate(rounded(0.03, 0.044, 0.007, 1), 0.005).translate(s * half, y + 0.002, z + 0.004)]);
+    parts.push(['steelDark', screw(0.0046).translate(s * half, y + 0.0165, z + 0.004)]);
   }
   return parts;
 }
 /** A drawer's front, centred on its place in the grid, facing +z from the rack's face at z = 0. */
 export function drawerFront(detail: boolean): [Paint, G][] {
-  const [cw, ch, cy] = CARD, y = -0.036;
+  const [cw, ch, cy] = CARD, y = -0.042;
   if (!detail) return [
     ['vaultGreen', box(W, H, 0.03, 0.006, { open: ['-z'], border: 0.3 }).translate(0, 0, FRONT - 0.015)],
     ['aluminium', box(cw + 0.018, ch + 0.016, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(0, cy, FRONT + 0.001)],
@@ -157,18 +157,18 @@ export function drawerTray(out: number, contents: Contents, seed: number, o: { g
     const k = r * 2 + (s > 0 ? 1 : 0), z = front - 0.032 - r * step;
     if (k === o.gap || hash(seed, k, 3) < 0.07) continue;
     if (contents === 'vials') {
-      for (let i = 0; i < 3; i++) {
-        const x = s * w / 4 + (i - 1) * 0.033, fill = pick(0.25, 0.6, seed, k, i);
+      for (let i = 0; i < 4; i++) {
+        const x = s * w / 4 + (i - 1.5) * 0.033, fill = pick(0.25, 0.6, seed, k, i);
         p.add(hash(seed, k, i) < 0.5 ? 'cream' : 'verdigris', rod(0.0085, 0.05 * fill, 7).translate(x, y0 + 0.004, z), { shade: pick(0.5, 1, seed, k, i, 2) });
         p.ice(rod(0.0112, 0.066, 9).translate(x, y0 + 0.003, z), 0.5);
         p.add('rubberGrey', rod(0.0105, 0.012, 8).translate(x, y0 + 0.069, z), {});
       }
       continue;
     }
-    const foil = contents === 'packets', g = packet(seed * 31 + k, foil ? 0.084 : 0.08, foil ? 0.1 : 0.092);
+    const foil = contents === 'packets', g = packet(seed * 31 + k, foil ? 0.124 : 0.112, foil ? 0.146 : 0.13);
     const at = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pick(-0.34, -0.12, seed, k, 4), pick(-0.05, 0.05, seed, k, 5), pick(-0.03, 0.03, seed, k, 6))).setPosition(s * w / 4, y0 + 0.003, z);
     p.add(foil ? 'quilt' : hash(seed, k, 8) < 0.7 ? 'cream' : 'jacket', g.applyMatrix4(at), { slide: true, shade: foil ? pick(0.95, 1.25, seed, k, 9) : pick(0.7, 1, seed, k, 9) });
-    o.print?.(at.clone().multiply(new THREE.Matrix4().makeTranslation(0, foil ? 0.056 : 0.05, 0.0062)), k);
+    o.print?.(at.clone().multiply(new THREE.Matrix4().makeTranslation(0, foil ? 0.09 : 0.078, 0.0064)), k);
   }
   return p;
 }

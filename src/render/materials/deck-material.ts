@@ -167,10 +167,10 @@ const GLSL_SURFACE = /* glsl */`
         float ez = texture(uDeckField, (tp + vec2(0.0, 0.35)) / uDeckSize).r;
         // Where the map loses track of the far zone its distance jumps sign across one texel: a cliff, not a seam.
         vec2 slope = vec2(ex - fld.r, ez - fld.r) * uDeckPlan.z * ${(2 * BOUNDARY_RANGE / 0.35).toFixed(3)};
-        if (dot(slope, slope) < 6.25) {
+        if (dot(slope, slope) < 1.8) { // a true distance climbs a metre a metre
           trim = abs(bd);
           trimDir = normalize(vec2(ex - fld.r, ez - fld.r) + 1e-6) * sign(bd);
-        }
+        } else zone = texelFetch(uDeckField, ti, 0).r >= 0.5 ? idx.r : idx.g; // and the blend across it means nothing
       }
       layer = mod(zone, ${LAYERS.toFixed(1)});
       bool alongZ = mod(floor(zone / ${LAYERS.toFixed(1)}), 2.0) > 0.5;
@@ -217,7 +217,7 @@ const GLSL_SURFACE = /* glsl */`
     vec3 orm = textureGrad(uDeckOrm, cell, deckUVdx, deckUVdy).rgb;
     float rough = orm.g, metal = orm.b, ao = orm.r;
     #ifdef DECK_GRATING
-    if (layer > 5.5 && Ng.y > 0.9) {
+    if (layer > 5.5 && layer < 6.5 && Ng.y > 0.9) {
       // Real depth, worked out rather than modelled: follow the eye down into the cell to the first bar it meets.
       vec2 mesh = vec2(${GRATING.bar.toFixed(3)}, ${GRATING.cross.toFixed(3)}), q = deckUV * TILE;
       vec3 eye = normalize(W - cameraPosition);

@@ -40,18 +40,18 @@ export function lensLamp(p: Part) {
   }
   p.add('castDark', tube([wrist, [wrist[0] + 0.05, wrist[1] - 0.02, wrist[2] + 0.01], [head[0] - 0.12, head[1] + 0.06, head[2]], [head[0] - 0.09, head[1] + 0.03, head[2]]], 0.011, 8), {});
   const h = new Part(), R = 0.135;
-  h.add('castDark', turn([[R - 0.036, -0.012], [R - 0.004, -0.03], [R + 0.006, -0.026], [R + 0.01, 0], [R + 0.002, 0.026], [R - 0.02, 0.04], [R - 0.05, 0.042], [R - 0.058, 0.034], [R - 0.058, 0.006]], 40, { soft: true }), { slide: true });
+  h.add('charcoal', turn([[R - 0.036, -0.012], [R - 0.004, -0.03], [R + 0.006, -0.026], [R + 0.01, 0], [R + 0.002, 0.026], [R - 0.02, 0.04], [R - 0.05, 0.042], [R - 0.058, 0.034], [R - 0.058, 0.006]], 40, { soft: true }), { slide: true });
   h.lens(turn([[R - 0.056, -0.004], [R - 0.034, -0.017], [R - 0.008, -0.024]], 40), WARM, 6.5);
   h.ice(turn([[0, -0.012], [0.045, -0.009], [R - 0.055, 0.004]], 28, { soft: true }), 0.18).ice(turn([[R - 0.055, 0.018], [0.045, 0.03], [0, 0.034]], 28, { soft: true }), 0.28);
   p.merge(h, ...head, 0, 0.14, -0.1);
   p.add('rubber', tube([[0, 0.15, -0.03], [-0.13, 0.34, -0.11], [knee[0] - 0.02, knee[1] + 0.03, knee[2] - 0.03], [0, 0.63, -0.08], [wrist[0], wrist[1] + 0.035, wrist[2] - 0.03], [head[0] - 0.08, head[1] + 0.05, head[2] - 0.02]], 0.0042, 5), {});
-  p.lamp(head[0] + 0.01, head[1] - 0.09, head[2] + 0.02, WARM, 9.5, 7.5);
+  p.lamp(head[0] + 0.01, head[1] - 0.06, head[2] + 0.02, WARM, 6.5, 7.5);
   p.wash(WARM, 0.2, 1.7, 1.7, head[0], 0.0045, head[2], 0, -Math.PI / 2);
 }
 
 /** The mat with the last count on it: tens, in rows, for whoever checks. The last row stops at seven. */
 export function countingMat(p: Part) {
-  p.add('rubberGrey', box(0.62, 0.006, 0.4, 0.002).translate(0, 0.003, 0), { slide: true });
+  p.add('tealGrey', box(0.62, 0.006, 0.4, 0.002).translate(0, 0.003, 0), { slide: true });
   for (let i = 0; i <= 5; i++) p.add('jacket', box(0.0014, 0.0004, 0.37, 0.0001).translate(-0.29 + i * 0.05, 0.0064, 0), { shade: 0.7 });
   const rows: [Paint, number, number][] = [['red', 0.0062, 10], ['red', 0.0062, 10], ['red', 0.0062, 10], ['cream', 0.0055, 10], ['cream', 0.0055, 7]];
   for (const [j, [paint, r, n]] of rows.entries()) for (let i = 0; i < n; i++) {

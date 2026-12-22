@@ -4,7 +4,7 @@ import { finalize, getSurf, makeRng, noise, scratches, smooth, type PBRPixels } 
 
 export const DECK_TILE = 4;
 /** Layer order is the shader's: keep `DECK_LAYER` in step. */
-export const DECK_LAYERS = ['composite', 'tread', 'epoxy', 'rubber', 'plank', 'drain', 'grating'] as const;
+export const DECK_LAYERS = ['composite', 'tread', 'epoxy', 'rubber', 'plank', 'drain', 'grating', 'slate'] as const;
 export type DeckLayer = typeof DECK_LAYERS[number];
 export const DECK_LAYER = Object.fromEntries(DECK_LAYERS.map((name, i) => [name, i])) as Record<DeckLayer, number>;
 
@@ -149,9 +149,23 @@ const grating = (f: Fields): Finish => (u, v, x, y, t) => {
   t.h = 0.4 + seam * 0.1 + fine * 0.02; t.metal = 0.45; t.rough = 0.5 + fine * 0.12 + rime * 0.2 - mark * 0.1; t.ao = 0.6 + seam * 0.4;
 };
 
+/** Blued steel floor plates, 2 × 1.33 m, held down by a pair of washered bolts at each corner. Dark and satin, so lamps
+ * lie down across it in long streaks; the frost that never melts has settled along the joints. */
+const slate = (f: Fields): Finish => (u, v, x, y, t) => {
+  const W = 2, H = DECK_TILE / 3, lot = hash(Math.floor(u / W), Math.floor(v / H), 21), e = joint(u, v, W, H), seam = smooth(0.003, 0.007, e);
+  const bu = Math.min(fract(u / W), 1 - fract(u / W)) * W, bv = Math.min(fract(v / H), 1 - fract(v / H)) * H;
+  const r = Math.min(Math.hypot(bu - 0.07, bv - 0.07), Math.hypot(bu - 0.19, bv - 0.07)), washer = 1 - smooth(0.019, 0.022, r), head = 1 - smooth(0.0095, 0.0115, r);
+  const broad = f.at(f.broad, x, y), fine = f.at(f.fine, x, y), mark = f.at(f.marks, x, y);
+  const lie = (1 - smooth(0, 0.42, e)) * 0.5 + broad * 0.62, grain = hash(x, y, 23), dust = (smooth(0.55, 1.0, lie) * (0.25 + grain * 0.75) + smooth(0.93, 1, grain) * 0.3 * broad) * 0.62;
+  const tone = ((0.2 + lot * 0.045 + (broad - 0.5) * 0.07 + mark * 0.05 + (fine - 0.5) * 0.03) * (1 - washer * 0.2) + head * 0.12) * seam + (1 - seam) * 0.05;
+  t.r = tone * 0.96 + dust * 0.33; t.g = tone * 1.0 + dust * 0.37; t.b = tone * 1.03 + dust * 0.39;
+  t.h = 0.35 + seam * 0.12 + washer * 0.05 + head * 0.07 + fine * 0.008; t.metal = 0.25 * (1 - dust);
+  t.rough = 0.36 + (broad - 0.5) * 0.14 + fine * 0.08 + dust * 0.45 - mark * 0.04; t.ao = 0.55 + seam * 0.45;
+};
+
 const RECIPES: Record<DeckLayer, [seed: number, relief: number, paint: (f: Fields) => Finish]> = {
   composite: [4101, 6, composite], tread: [4111, 7, tread], epoxy: [4121, 3, epoxy],
-  rubber: [4131, 6, rubber], plank: [4141, 5, plank], drain: [4151, 8, drain], grating: [4161, 3, grating],
+  rubber: [4131, 6, rubber], plank: [4141, 5, plank], drain: [4151, 8, drain], grating: [4161, 3, grating], slate: [4171, 5, slate],
 };
 
 /** Every finish at `n` pixels per tile, in DECK_LAYERS order. */

@@ -5,11 +5,12 @@ import type { LevelBuilder } from '../../game/level';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import { ARCHIVE_FLOOR, CORE, CORE_TOP, ISLAND, ISLAND_TOP } from './archive-layout';
 import { balance, bean, carryCase, countingMat, ledger, lensLamp, mug, sampleBoxes, vialRack, WARM } from './archive-props';
+import { rime } from './kit/ice';
 import { hash, pick, Part, type Paint } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
 import { runs, type Run } from './kit/run';
 import { ball, barX, box, plate, rod, turn, type V2 } from './kit/shape';
-import { accessionTag, drawerFront, drawerTray, packet, type Print } from './seed-drawers';
+import { accessionTag, CARD, drawerFront, drawerTray, packet, type Print } from './seed-drawers';
 
 const at = (run: Run, x: number, y: number, z: number, yaw = 0) => run.matrix.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
 const quad = (w: number, h: number, x: number, y: number, z: number) => new THREE.Matrix4().makeScale(w, h, 1).setPosition(x, y, z);
@@ -53,12 +54,12 @@ function glazed(p: Part, run: Run, k: number, x0: number, x1: number, lo: number
   for (const h of [-0.36, 0.36]) p.add('stainless', rod(0.009, 0.07, 8).translate(x0 + 0.012, cy + h * H - 0.035, 0.028), {});
   p.add('cream', box(w, H, 0.01, 0.001, { open: ['-z'], border: 0.5 }).translate(cx, cy, back), { shade: 0.7, slide: true });
   for (const s of [-1, 1]) p.add('cream', box(0.01, H, -back - 0.03, 0.001).translate(cx + s * (w / 2 - 0.008), cy, back / 2 - 0.02), { shade: 0.55 });
-  p.lens(box(W - 0.2, 0.014, 0.05, 0.003).translate(cx, hi - bar - 0.012, -0.07), WARM, 3.2);
+  p.lens(box(W - 0.2, 0.014, 0.05, 0.003).translate(cx, hi - bar - 0.012, -0.07), WARM, 4);
   const rows = 4, sh = (H - bar) / rows;
   for (let j = 0; j < rows; j++) {
     const sy = lo + bar * 0.6 + j * sh, kind = Math.floor(hash(i, k, j, 6) * 3);
     p.add('stainless', box(w - 0.03, 0.008, -back - 0.09, 0.002).translate(cx, sy, back / 2 - 0.03), { shade: 0.8, slide: true });
-    if (j < rows - 1) p.lens(box(W - 0.24, 0.004, 0.012, 0.001).translate(cx, sy + sh - 0.009, -0.055), WARM, 1.5);
+    if (j < rows - 1) p.lens(box(W - 0.24, 0.004, 0.012, 0.001).translate(cx, sy + sh - 0.009, -0.055), WARM, 2.2);
     for (let x = x0 + 0.075, m = 0; x < x1 - 0.1; m++) {
       const id = i * 997 + k * 131 + j * 29 + m, q = hash(id, 7);
       const label = (lw: number, lh: number, ly: number, lz: number, lean = 0, dx = 0) => prints.push({ at: run.matrix.clone().multiply(new THREE.Matrix4().makeRotationX(lean).multiply(new THREE.Matrix4().makeScale(lw, lh, 1)).setPosition(x + dx, ly, lz)), card: { number: 410000 + id, species: id % 48, note: q < 0.6 ? id % 31 : -1, age: pick(0, 0.7, id, 8) } });
@@ -116,26 +117,31 @@ export function buildIsland(b: LevelBuilder) {
   for (const run of outer) bench(b, run);
   for (const run of inner) cabinet(b, run, prints);
   // Tops, cut to the outline: brushed steel to work on, frosted sheet over the cabinets.
-  const lid = (outline: typeof ISLAND, y: number, paint: Paint, frost: number) =>
-    new Part().add(paint, plate(outline.map(([x, z]): V2 => [x, -z]).reverse(), 0.02, { c: 0.002 }).rotateX(-Math.PI / 2).translate(0, y, 0), { slide: true, frost }).place(b, [0, 0, 0]);
-  lid(ISLAND, ISLAND_TOP + 0.002, 'stainless', 0.1); lid(CORE, CORE_TOP + 0.002, 'aluminiumDark', 0.4);
+  const lid = (outline: typeof ISLAND, y: number, paint: Paint, frost: number, shade = 1) =>
+    new Part().add(paint, plate(outline.map(([x, z]): V2 => [x, -z]).reverse(), 0.02, { c: 0.002 }).rotateX(-Math.PI / 2).translate(0, y, 0), { slide: true, frost, shade }).place(b, [0, 0, 0]);
+  lid(ISLAND, ISLAND_TOP + 0.002, 'aluminium', 0.14, 0.66); lid(CORE, CORE_TOP + 0.002, 'aluminiumDark', 0.55);
+  const ice = new Part();
+  for (const run of inner) { const [a, c] = [run.at(0, CORE_TOP + 0.012, 0.04), run.at(run.length, CORE_TOP + 0.012, 0.04)]; rime(ice, a, c, { r: 0.034, seed: run.edge + 2, cover: 0.85, needles: 9 }); }
+  // Nobody has leaned on the back benches for eleven years.
+  for (const run of outer) if (run.edge > 1) rime(ice, run.at(0.05, ISLAND_TOP + 0.008, 0.026), run.at(run.length - 0.05, ISLAND_TOP + 0.008, 0.026), { r: 0.024, seed: run.edge, cover: 0.7, needles: 8 });
+  ice.place(b, [0, 0, 0]);
 
   const y = ISLAND_TOP + 0.004, right = side(0), left = side(1), L = left.length;
   const put = (run: Run, x: number, z: number, yaw: number, build: (p: Part, m: THREE.Matrix4) => void) => { const m = at(run, x, y, z, yaw), p = new Part(); build(p, m); p.place(b, m); };
   const bean409: Card = { number: 409338, species: speciesIndex('Phaseolus vulgaris'), note: 1, age: 0.3 };
   // The work, as you see it from the door: the lamp at the island's corner with the count beneath it.
-  put(right, 1.42, -0.46, Math.PI, lensLamp);
+  put(right, 1.56, -0.5, Math.PI, (p) => { const lamp = new Part(); lensLamp(lamp); p.mergeAt(lamp, new THREE.Matrix4().makeScale(1.3, 1.3, 1.3)); });
   put(right, 0.92, -0.32, 0.06, (p, m) => { countingMat(p); accessionTag(b, m.clone().multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0.37, 0.004, -0.1)), bean409, { print: prints, tilt: 0.3, string: 0.03, width: 0.06 }); });
-  put(right, 2.05, -0.36, -0.1, (p, m) => ledger(p, prints, m));
-  put(right, 1.7, -0.24, 0.7, mug);
+  put(right, 2.14, -0.36, -0.1, (p, m) => ledger(p, prints, m));
+  put(right, 1.78, -0.22, 0.7, mug);
   put(right, 2.75, -0.5, 0.12, balance);
   put(right, 3.4, -0.4, -0.2, (p, m) => sampleBoxes(p, prints, m, 3));
   // A drawer brought over to be gone through, and what it is being checked against.
   put(left, L - 0.72, -0.12, 0.16, (p, m) => {
-    const lift = new THREE.Matrix4().makeTranslation(0, 0.098, 0), here = m.clone().multiply(lift);
+    const lift = new THREE.Matrix4().makeTranslation(0, 0.122, 0), here = m.clone().multiply(lift);
     for (const [paint, g] of drawerFront(true)) p.add(paint, g.applyMatrix4(lift), {});
-    p.mergeAt(drawerTray(0.42, 'packets', 91, { print: (q, k) => prints.push({ at: here.clone().multiply(q).multiply(quad(0.066, 0.03, 0, 0, 0)), card: { ...bean409, note: hash(k, 77) < 0.4 ? k % 31 : -1 } }) }), lift);
-    prints.push({ at: here.clone().multiply(quad(0.108, 0.042, 0, 0.036, 0.0205)), card: { ...bean409, note: 14, age: 0.5 } });
+    p.mergeAt(drawerTray(0.42, 'packets', 91, { print: (q, k) => prints.push({ at: here.clone().multiply(q).multiply(quad(0.092, 0.04, 0, 0, 0)), card: { ...bean409, note: hash(k, 77) < 0.4 ? k % 31 : -1 } }) }), lift);
+    prints.push({ at: here.clone().multiply(quad(CARD[0], CARD[1], 0, CARD[2], 0.0205)), card: { ...bean409, note: 14, age: 0.5 } });
   });
   put(left, L - 1.3, -0.42, -0.08, (p) => vialRack(p, 8, 3, 5));
   put(left, L - 1.95, -0.46, 0.1, (p) => carryCase(p, 0.52, 0.2, 0.34));
