@@ -23,7 +23,7 @@ export function heartDock(b: LevelBuilder) {
     const p = new Part();
     decked(p, inset(DOCK_DECK, 0.05), DECK + 0.004, { cell: 1.7, turn: -yaw });
     p.add('castDark', sheet(DOCK_DECK, DECK - 0.012), {});
-    p.add('aluminium', beam([...DOCK_DECK, DOCK_DECK[0]!].map(([x, z]): V3 => [x, DECK - 0.03, z]), bar(0.1, -0.03, 0.05, 0.014), [0, 1, 0]), { slide: true });
+    p.add('deckFrame', beam([...DOCK_DECK, DOCK_DECK[0]!].map(([x, z]): V3 => [x, DECK - 0.03, z]), bar(0.1, -0.03, 0.05, 0.014), [0, 1, 0]), { slide: true });
     sides(p, DOCK_DECK, GROUND - 0.3, DECK - 0.03, { foot: false, cap: null, paint: 'warmGreyDark' });
     p.place(b, [0, 0, 0]);
   });
@@ -116,7 +116,7 @@ function lamp(p: Part) {
   p.add('cream', turn([[0.07, 0.165], [0.15, 0.128], [0.265, 0.066], [0.35, -0.008]], 32).translate(lx, ly, lz), {});
   p.lens(ball(0.062, 14, 8).translate(lx, ly + 0.055, lz), 0xffd9a0, 6);
   p.lens(turn([[0.24, 0.05], [0, 0.052]], 24).rotateX(Math.PI).translate(lx, ly + 0.09, lz), 0xffd092, 1.7);
-  p.wash(0xffc070, 0.55, 2.6, 1.5, 0.1, BENCH + 0.004, 0, 0, -Math.PI / 2);
+  p.wash(0xffc070, 0.22, 2.6, 1.5, 0.1, BENCH + 0.004, 0, 0, -Math.PI / 2);
   p.wash(0xffc070, 0.3, 5, 4, 0.1, 0.02, 0.9, 0, -Math.PI / 2);
 }
 
@@ -197,8 +197,8 @@ function underTheBench(p: Part) {
 /** A pegboard on two legs, everything in its own place. */
 function rack(p: Part) {
   const x = 2.35, y = 1.4, z = -0.95, W = 1.5, H = 1.1, f = z + 0.04;
-  p.add('warmGreyDark', plate(roundRect(W, H, 0.05), 0.02, { c: 0.004 }).translate(x, y, f), { slide: true });
-  p.add('warmGrey', plate(roundRect(W + 0.03, H + 0.03, 0.06), 0.045, { holes: [roundRect(W - 0.05, H - 0.05, 0.035)], c: 0.01 }).translate(x, y, f + 0.022), { slide: true });
+  p.add('aluminiumDark', plate(roundRect(W, H, 0.05), 0.02, { c: 0.004 }).translate(x, y, f), { slide: true });
+  p.add('galv', plate(roundRect(W + 0.03, H + 0.03, 0.06), 0.045, { holes: [roundRect(W - 0.05, H - 0.05, 0.035)], c: 0.01 }).translate(x, y, f + 0.022), { slide: true });
   for (let i = 0; i < 17; i++) for (let j = 0; j < 12; j++) p.add('black', box(0.016, 0.016, 0.001, 0.0002, { open: ['-z'] }).translate(x + (i - 8) * 0.08, y + (j - 5.5) * 0.082, f + 0.0008), {});
   for (const s of [-1, 1]) {
     p.add('galv', box(0.06, 2.0, 0.06, 0.008).translate(x + s * 0.65, 1.0, z - 0.05), { slide: true }).add('castGrey', box(0.16, 0.016, 0.16, 0.005, { open: ['-y'] }).translate(x + s * 0.65, 0.012, z - 0.05), {});
@@ -224,7 +224,7 @@ function rack(p: Part) {
   q.add('castDark', tube([[-0.02, 0.095, 0.022], [-0.02, 0.135, 0.022], [0.02, 0.135, 0.022], [0.02, 0.095, 0.022]], 0.007, 6), {});
   p.merge(q, 2.47, 1.52, f + 0.005); hook(2.47, 1.645);
   // The hose has been mended five times.
-  const R = 0.205, cx = 2.82, cy = 1.42, coil: V3[] = Array.from({ length: 82 }, (_, i): V3 => { const a = Math.PI / 2 - i / 81 * TAU * 2.86, r = R + 0.016 * Math.sin(i * 0.35) * 0.5 + (i % 28) * 0.0004; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, f + 0.035 + i / 81 * 0.075]; });
+  const R = 0.205, cx = 2.82, cy = 1.42, coil: V3[] = Array.from({ length: 82 }, (_, i): V3 => { const a = Math.PI / 2 - i / 81 * TAU * 3.25, r = R + 0.016 * Math.sin(i * 0.35) * 0.5 + (i % 28) * 0.0004; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, f + 0.035 + i / 81 * 0.075]; });
   coil.push([cx + 0.26, cy - 0.04, f + 0.1], [cx + 0.265, cy - 0.16, f + 0.075]);
   p.add('hoseGreen', tube(coil, 0.0215, 9, { swap: true }), { slide: true });
   const wrap = (i: number, len: number, r: number, paint: Paint) => p.add(paint, tube(coil.slice(i, i + len), r, 10, { swap: true }), { slide: true, shade: pick(0.9, 1.1, i) });
@@ -253,7 +253,7 @@ function trays(p: Part) {
     if (k) { p.add('cream', box(0.09, 0.055, 0.003, 0.001).rotateX(-0.1).translate(x + 0.1, 0.66, z + 0.2), {}); p.add('cream', box(0.012, 0.16, 0.003, 0.0008).translate(x + 0.1, 0.57, z + 0.19), {}); }
   });
   // This morning's picking, on the floor by the bench's end.
-  crate(p, 1.62, 0.004, 0.02, 0.56, 0.34, 0.42, 'pipeBlue');
+  crate(p, 1.62, 0.004, 0.02, 0.56, 0.34, 0.42, 'pvcGrey');
   const berry = (x: number, y: number, z: number, r: number, paint: Paint, seed: number) => p.add(paint, ball(r, 10, 6).scale(1, 0.86, 1).translate(x, y, z), { shade: pick(0.85, 1.15, seed), slide: true });
   for (let i = 0; i < 26; i++) berry(1.4 + (i % 6) * 0.083 + pick(-0.012, 0.012, i), 0.27 + pick(0, 0.045, i, 2), -0.11 + Math.floor(i / 6) * 0.075, pick(0.034, 0.044, i, 3), hash(i, 9) < 0.7 ? 'tomato' : hash(i, 8) < 0.5 ? 'amber' : 'leafGreen', i);
   for (const [x, z, a] of [[1.46, 0.06, 0.3], [1.52, 0.12, 0.7], [1.6, 0.1, 0.1]] as const) p.add('leafStem', tube([[x - 0.1 * Math.cos(a), 0.34, z - 0.1 * Math.sin(a)], [x, 0.352, z], [x + 0.1 * Math.cos(a), 0.335, z + 0.1 * Math.sin(a)]], (t) => 0.019 * Math.sin(Math.PI * (0.08 + 0.84 * t)) + 0.004, 8), {});

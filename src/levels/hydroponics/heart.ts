@@ -21,11 +21,11 @@ import { mainInGarden } from './main-pipe';
 import { RISER } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
 
-export const SUN = 0xffc27a, ROSE = 0xff9478;
-const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'amb' | 'cold'> = {
-  fog: 0x5a4826, fogDensity: 0.0042, sky: 0xffd9a0, ground: 0x3a5020, exposure: 1.08, amb: 0.1, cold: 0,
+export const SUN = 0xffcda4, ROSE = 0xffa890;
+const AIR: Pick<Zone, 'fog' | 'fogDensity' | 'sky' | 'ground' | 'exposure' | 'rich' | 'amb' | 'cold'> = {
+  fog: 0x5a4826, fogDensity: 0.0042, sky: 0xffd9a0, ground: 0x7a5c44, exposure: 1.08, rich: 0.8, amb: 0.24, cold: 0,
 };
-const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.03, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, amb: 0.2, cold: 0.2 };
+const PASSAGE_AIR: typeof AIR = { fog: 0x2b2419, fogDensity: 0.03, sky: 0xa98f6a, ground: 0x2a2620, exposure: 0.95, rich: 0, amb: 0.2, cold: 0.2 };
 
 export function buildHeart(b: LevelBuilder) {
   registerBlockout(b);
@@ -151,11 +151,11 @@ function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
   for (const [x, up, z, power, reach, color] of [
-    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 980, 22, ROSE], [92, 9.5, -42, 880, 22, SUN], [113, 9.8, -44, 820, 23, SUN], [125, 9.6, -57, 800, 23, SUN],
+    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 980, 22, ROSE], [92, 9.5, -42, 880, 22, SUN], [119.5, 9.6, -40.5, 900, 23, SUN], [125, 9.6, -57, 860, 23, SUN],
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.4, -73], 0xffb868, 22, 12);
   const [lx, ly, lz] = DOCK_LAMP;
-  b.lamp([lx, ly - 0.2, lz], 0xffc982, 13, 10);
+  b.lamp([lx, ly - 0.2, lz], 0xffd0a0, 9, 10);
   const beam = (pos: V3, to: V3, intensity: number, angle: number, strength: number) => {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });

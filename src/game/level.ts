@@ -29,7 +29,7 @@ export type Reverb = 'corridor' | 'hall' | 'vault' | 'ward';
 /** quiet: no name banner when you first walk in (the opening room) */
 /** sees: the other zones visible from this one (through openings; 'D@dDG': only while door dDG is open, or through opening dDG). When a level's zones list them, its static geometry is
  *  merged per zone and only the zones in view are drawn (a hand-written potentially-visible set) */
-export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; /** 0..1 how cold the air is: your breath fogs the visor and lingers (default: tuning visor.breathColdDefault) */ cold?: number; checkpoint: V3; yaw: number; exposure: number; sky?: number; ground?: number; amb?: number; sees?: string[];
+export interface Zone { id: string; name: string; quiet?: boolean; min: V3; max: V3; reverb: Reverb; fog: number; fogDensity: number; /** 0..1 how cold the air is: your breath fogs the visor and lingers (default: tuning visor.breathColdDefault) */ cold?: number; checkpoint: V3; yaw: number; exposure: number; /** 0..1 more saturated and contrasty, for a warm living place (post.ts) */ rich?: number; sky?: number; ground?: number; amb?: number; sees?: string[];
   /** the room's outline, where its box would also cover a neighbour: only points inside it count as this zone */
   plan?: [number, number][];
   /** its walls stop light: its lamps shine only in zones that see it, and only lamps from zones it sees shine inside */

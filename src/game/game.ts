@@ -180,8 +180,8 @@ export class Game {
   });
   /** zone ambience: sky/ground fill and exposure ease toward the current zone's (bright med-deck, warm atrium...) */
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
-  private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1 };
-  private exposure = 1;
+  private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1, rich: 0 };
+  private exposure = 1; private rich = 0;
   /** the station's power to the room you're in, 0..1: a brownout takes the ambient fill down with the fixtures */
   mains = 1;
   private hemiK = 0.35;
@@ -1033,7 +1033,7 @@ export class Game {
   zoneAtmosphere(z: Zone | null = this.zone) {
     if (!z) return;
     this.fogTarget.set(z.fog); this.fogDensityTarget = z.fogDensity;
-    this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure;
+    this.ambTarget.sky.set(z.sky ?? 0x8fa6c0); this.ambTarget.ground.set(z.ground ?? 0x1a1612); this.ambTarget.k = z.amb ?? 0.35; this.ambTarget.exposure = z.exposure; this.ambTarget.rich = z.rich ?? 0;
   }
   /** re-pick which lamps the pooled lights show now (after recolouring or moving lamps) */
   refreshLights() { this.lampTimer = 0; }
@@ -1268,7 +1268,7 @@ export class Game {
     (this.scene.background as THREE.Color).copy(fog.color).multiplyScalar(0.3);
     const ka = Math.min(1, dt * 1.2);
     this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemiK += (this.ambTarget.k - this.hemiK) * ka; this.hemi.intensity = this.hemiK * (0.25 + 0.75 * this.mains);
-    this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.post.setExposure(this.exposure);
+    this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.rich += (this.ambTarget.rich - this.rich) * ka; this.post.setExposure(this.exposure, this.rich);
     // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
     // same frame you land, so 'grounded' alone would miss it)
     const touched = p.grounded || this.time.now - p.landedAt < 0.15;

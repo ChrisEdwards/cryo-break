@@ -26,7 +26,7 @@ export async function bakeGardenEnvironment(sky: SkyPanel[], renderer?: THREE.We
   ball.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const shell = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }); bin.push(ball, shell);
   scene.add(new THREE.Mesh(ball, shell));
-  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(15, 9.6, 5.6), side: THREE.DoubleSide, toneMapped: false }); bin.push(glow);
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(13, 6.6, 2.9), side: THREE.DoubleSide, toneMapped: false }); bin.push(glow);
   for (const { dir, size, tall } of sky) {
     const g = new THREE.PlaneGeometry(1, tall), m = new THREE.Mesh(g, glow); bin.push(g);
     m.position.set(...dir).normalize().multiplyScalar(17); m.scale.setScalar(size * 17); m.lookAt(0, 0, 0); scene.add(m);

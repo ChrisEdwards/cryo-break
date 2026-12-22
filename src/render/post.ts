@@ -15,12 +15,17 @@ class GammaEffect extends Effect {
   }
 }
 
-/** scene exposure before tone mapping: each zone sets its own (the med-deck is bright, the cold store misty-bright) */
+/** scene exposure before tone mapping: each zone sets its own (the med-deck is bright, the cold store misty-bright).
+ *  `rich` gives back the colour and contrast that AgX takes from a warm, saturated place: 0 for none, 1 for a garden. */
 class ExposureEffect extends Effect {
   constructor() {
-    super('ExposureEffect', /* glsl */ `uniform float exposure;
-      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) { outputColor = vec4(inputColor.rgb * exposure, inputColor.a); }`,
-    { uniforms: new Map([['exposure', new THREE.Uniform(1)]]) });
+    super('ExposureEffect', /* glsl */ `uniform float exposure, rich;
+      void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+        vec3 c = inputColor.rgb * exposure; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(c, max(vec3(0.0), mix(vec3(l), c, 1.45)) * pow(max(l, 1e-4) / 0.18, 0.2), rich);
+        outputColor = vec4(c, inputColor.a);
+      }`,
+    { uniforms: new Map([['exposure', new THREE.Uniform(1)], ['rich', new THREE.Uniform(0)]]) });
   }
 }
 
@@ -104,7 +109,7 @@ export class Post {
     this.focusK = k;
     this.vig.darkness = 0.62 + k * T.guided.focus; this.vig.offset = 0.3 - k * 0.06;
   }
-  setExposure(e: number) { (this.exposureFx.uniforms.get('exposure') as THREE.Uniform<number>).value = e; }
+  setExposure(e: number, rich = 0) { this.exposureFx.uniforms.get('exposure')!.value = e; this.exposureFx.uniforms.get('rich')!.value = rich; }
   private halfResAo() {
     const canvas = this.renderer.domElement;
     return this.quality !== 'high' || canvas.width * canvas.height > T.render.fullResAoPixels;

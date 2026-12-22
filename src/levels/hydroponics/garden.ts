@@ -65,7 +65,7 @@ export function plantHeart(b: LevelBuilder) {
 
   pond(garden);
   // Creepers over the ground nobody paved.
-  for (const [from, to] of [[-56, -2], [18, 82]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 1.05, scale: 1.15, inset: 0.05, clear: paved });
+  for (const [from, to] of [[-56, 14], [14, 82]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 1.05, scale: 1.15, inset: 0.05, clear: paved });
   for (const [from, to] of [[84, 176], [176, 262]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 0.95, scale: 1.2, inset: 0.05, clear: paved });
   // His seedlings, and a tray further on.
   for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
