@@ -11,10 +11,10 @@ import { box, turn, type V3 } from './kit/shape';
 
 /** Each projector stands on the lamp ring at this bearing and looks at a rack's flank, down its length. */
 const PROJECTORS: { bearing: number; to: V3; angle: number; power: number; beam: number }[] = [
-  { bearing: 0.35, to: [74.6, GALLERY_FLOOR + 6, -4.6], angle: 0.3, power: 1500, beam: 0.05 },
-  { bearing: 1.45, to: [65.4, VALVE_LANDING + 3.4, -15.2], angle: 0.34, power: 1000, beam: 0.04 },
-  { bearing: 2.75, to: [52.2, VALVE_LANDING + 4, -12.6], angle: 0.34, power: 1250, beam: 0.05 },
-  { bearing: 2.05, to: [60.5, COIL_PIT, -6.4], angle: 0.24, power: 2400, beam: 0.05 },
+  { bearing: 0.35, to: [74.6, GALLERY_FLOOR + 6, -4.6], angle: 0.3, power: 800, beam: 0.018 },
+  { bearing: 1.45, to: [65.4, VALVE_LANDING + 3.4, -15.2], angle: 0.34, power: 800, beam: 0.03 },
+  { bearing: 2.75, to: [52.2, VALVE_LANDING + 4, -12.6], angle: 0.34, power: 850, beam: 0.018 },
+  { bearing: 2.05, to: [60.5, COIL_PIT, -6.4], angle: 0.24, power: 2400, beam: 0.018 },
 ];
 
 export function lightCoilVault(b: LevelBuilder) {

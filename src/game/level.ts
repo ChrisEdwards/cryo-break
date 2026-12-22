@@ -42,6 +42,9 @@ export interface DoorDef {
   hatch?: { recess: number; lift: number; seconds: number };
   /** opens on this event and stays open even after the player leaves */
   openOn?: string;
+  /** The only way to see from one side to the other: the room beyond is drawn while there is a clear line from the eye to the
+   *  opening, not whenever the door is open. For doors that stay open between two costly rooms. */
+  sight?: boolean;
 }
 /** stack: a pile of cast ingots (breaks into ingots) */
 export interface FractDef {

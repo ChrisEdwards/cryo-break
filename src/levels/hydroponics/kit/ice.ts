@@ -130,7 +130,9 @@ function putSheet(b: LevelBuilder, g: THREE.BufferGeometry) {
 export function skirt(p: Part, x0: number, x1: number, y: number, z: number, o: { height?: number; reach?: number; seed?: number } = {}) {
   const f = new Faces(), seed = o.seed ?? 1, H = o.height ?? 0.09, R = o.reach ?? 0.2, n = Math.max(3, Math.ceil((x1 - x0) / 0.16));
   const prof = [[0, 1], [0.18, 0.72], [0.5, 0.3], [1, 0]] as const;
-  const size = (i: number) => Math.max(0.12, Math.sin(Math.min(1, Math.min(i, n - i) / 2.5) * Math.PI / 2) * pick(0.55, 1.1, seed, i));
+  // Drifts swell and thin over half a metre or so; independent heights read as torn paper.
+  const drift = (i: number) => { const u = i / 3.4, k = Math.floor(u), q = u - k, s = q * q * (3 - 2 * q); return pick(0.5, 1.12, seed, k) * (1 - s) + pick(0.5, 1.12, seed, k + 1) * s + pick(-0.09, 0.09, seed, i, 7); };
+  const size = (i: number) => Math.max(0.12, Math.sin(Math.min(1, Math.min(i, n - i) / 2.5) * Math.PI / 2) * drift(i));
   const at = (i: number, k: number): Vert => {
     const s = size(i), [d, h] = prof[k]!;
     return { p: [x0 + (x1 - x0) * i / n, y + H * h * s, z + R * d * s], n: k === 3 ? [0, 1, 0.1] : [0, 0.75, 0.66], uv: [i * 0.16, d * R], shade: 1.02 };

@@ -1,7 +1,9 @@
 // Years of ice on a hanging coil rack. The rack is a prism of finned coil rows; the ice is a skin round it, displaced
 // outwards by what makes such ice look heavy: a fat bar of frost on every coil row with a dark slot under it, lobes that
 // run down through the rows, and slow swells that close the slots in one place and leave the coil bare in the next.
-// Icicles fringe every bar, and hang long from the foot.
+// Icicles fringe every bar, and hang long from the foot. Underneath, the skin curls in as a rim round open coil: rows of
+// frozen pipe with dark fin between them, each with its own icicles.
+// Two builds of each rack share one shape, sampled finely for whoever stands under it and coarsely from across the room.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { icicleLoop, icicleRow, icicles, type Icicle } from './icicles';
@@ -17,10 +19,14 @@ export interface CoilIceDef {
   weight?: number;
   /** Nothing hangs below `bottom` within `r` of here: something clings to it. */
   clear?: { x: number; z: number; r: number };
-  /** Edge of one cell of the skin. */
+  /** Edge of one cell of the skin, close to. */
   detail?: number;
+  /** Beyond this many metres from its middle the coarse build takes over. */
+  near?: number;
 }
 const TAU = Math.PI * 2;
+/** How far up inside the rim the open coil sits. */
+const UNDER = 0.3;
 
 /** Smooth lattice noise, -1..1. `period` wraps the first axis. */
 function lattice(seed: number, period: number) {
@@ -31,9 +37,21 @@ function lattice(seed: number, period: number) {
   };
 }
 
-export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, detail = 0.085 }: CoilIceDef) {
+export function coilIce(def: CoilIceDef) {
+  const lod = new THREE.LOD(), detail = def.detail ?? 0.11, n = def.plan.length;
+  const x = def.plan.reduce((t, p) => t + p[0] / n, 0), y = (def.bottom + def.top) / 2, z = def.plan.reduce((t, p) => t + p[1] / n, 0);
+  lod.name = 'Coil rack';
+  lod.position.set(x, y, z);
+  for (const [far, from] of [[false, 0], [true, def.near ?? 13.5]] as const) {
+    const rack = buildRack({ ...def, detail: far ? 0.2 : detail }, far);
+    rack.position.set(-x, -y, -z);
+    lod.addLevel(rack, from, 0.08);
+  }
+  return lod;
+}
+
+function buildRack({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, detail = 0.11 }: CoilIceDef, far: boolean) {
   const root = new THREE.Group(), random = makeRng(seed * 977 + 5);
-  root.name = 'Coil rack';
   // Keep the rack's flat faces and round only its corners.
   const outline = roundLoop(plan.flatMap(([x, z], i): Loop => {
     const [u, w] = plan[(i + 1) % plan.length], d = Math.min(0.32, 0.45 / Math.hypot(u - x, w - z));
@@ -85,7 +103,7 @@ export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear
   };
 
   const uv: number[] = [], tiles = Math.max(1, Math.round(length / 2.2)) * 2.2;
-  const at: number[] = [], color: number[] = [], index: number[] = [], rows = Math.round(high / (detail * 0.85)), rings = 12, lump = lattice(seed + 9, 1e6);
+  const at: number[] = [], color: number[] = [], index: number[] = [], rows = Math.round(high / (detail * 0.85)), rings = far ? 4 : 7, lump = lattice(seed + 9, 1e6);
   const clearAt = (x: number, z: number) => clear ? smooth(clear.r * 0.6, clear.r * 1.35, Math.hypot(x - clear.x, z - clear.z)) : 1;
   const edge: number[] = [];
   for (let j = 0; j <= rows + rings; j++) for (let column = 0; column <= n; column++) {
@@ -97,11 +115,11 @@ export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear
       // Frost gathers in the hollows and on the shoulders; the thin parts and the wet ridges go without.
       color.push(0.62 + 0.3 * hollow - glass * 0.7, hollow, glass);
     } else {
-      // Curl under and close the bottom, sagging in bags between the icicles.
-      const k = (j - rows) / rings, inwards = Math.min(1, k ** 1.25), ex = p.x + out[i].x * edge[i] * (1 - k), ez = p.z + out[i].z * edge[i] * (1 - k);
-      const x = ex + (centre.x - ex) * inwards, z = ez + (centre.z - ez) * inwards;
-      const bag = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.72) * (0.26 + 0.24 * lump(x * 0.9, z * 0.9) + 0.12 * lump(x * 2.6 + 9, z * 2.6)) * (1 - k * 0.35) * clearAt(x, z);
-      at.push(x, bottom - bag, z);
+      // Curl under in a heavy rim, then up inside it to the open coil.
+      const k = (j - rows) / rings, inwards = 0.3 * k, round = Math.sin(Math.min(1, k * 1.25) * Math.PI);
+      const ex = p.x + out[i].x * edge[i] * (1 - k), ez = p.z + out[i].z * edge[i] * (1 - k), x = ex + (centre.x - ex) * inwards, z = ez + (centre.z - ez) * inwards;
+      const bag = round * (0.12 + 0.14 * lump(x * 0.9, z * 0.9) + 0.1 * lump(x * 2.6 + 9, z * 2.6)) * clearAt(x, z);
+      at.push(x, bottom - bag + UNDER * smooth(0.55, 1, k), z);
       color.push(0.75, 0.55 * k, 0.1);
     }
   }
@@ -128,9 +146,9 @@ export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear
   // The rack inside: finned coil, copper return bends at the corners, stainless posts and a drip gutter.
   const inner = outline.map(([x, z]): [number, number] => { const r = Math.hypot(x - centre.x, z - centre.z), k = 1 - 0.09 / r; return [centre.x + (x - centre.x) * k, centre.z + (z - centre.z) * k]; });
   const shape = new THREE.Shape(inner.map(([x, z]) => new THREE.Vector2(x, -z)));
-  add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: high - 0.12, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, bottom + 0.12, 0), finMaterial()), true).name = 'Coil fins';
+  add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: high - UNDER, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, bottom + UNDER, 0), finMaterial()), true).name = 'Coil fins';
   const tubes: THREE.BufferGeometry[] = [], ring = new THREE.CatmullRomCurve3(inner.map(([x, z]) => new THREE.Vector3(x, 0, z)), true);
-  for (let y = bottom + row * 1.5; y < top; y += row) tubes.push(new THREE.TubeGeometry(ring, 40, 0.028, 5, true).translate(0, y, 0));
+  for (let y = bottom + row * 1.5; y < top; y += row) tubes.push(new THREE.TubeGeometry(ring, far ? 24 : 40, 0.028, far ? 3 : 5, true).translate(0, y, 0));
   add(new THREE.Mesh(mergeGeometries(tubes)!, tubeMaterial()), false).name = 'Coil tubes';
 
   // Posts at the corners, a rail at the foot and a pipe up each corner, all white with frost.
@@ -147,19 +165,45 @@ export function coilIce({ plan, bottom, top, seed, row = 0.92, weight = 1, clear
   // Icicles: long ones round the foot, short fringes under the heavier skirts.
   const bare = (x: number, _y: number, z: number) => clearAt(x, z) < 0.95, list: Icicle[] = [];
   const foot = points.filter((_, i) => i % 3 === 0).map((p, i): [number, number] => [p.x + out[i * 3].x * edge[i * 3] * 0.8, p.z + out[i * 3].z * edge[i * 3] * 0.8]);
-  const pulled = (k: number) => foot.map(([x, z]): [number, number] => [x + (centre.x - x) * k, z + (centre.z - z) * k]);
-  list.push(...icicleLoop(foot, bottom + 0.05, random, { gap: [0.03, 0.11], length: [0.2, 0.8], big: 0.2, bigLength: [0.8, 2.2], skip: bare }));
-  for (const k of [0.06, 0.16, 0.4]) list.push(...icicleLoop(pulled(k), bottom - 0.04, random, { gap: [0.16, 0.5], length: [0.1, 0.5], big: 0.24, bigLength: [0.6, 2.1], skip: bare }));
-  for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += 4) {
-    const y = bottom + j * row + 0.10 * row, { push } = skin(i / n, y), next = skin(((i + 4) % n) / n, y).push;
-    if (Math.min(push, next) < 0 || random() > 0.8) continue;
-    const p = points[i], q = points[(i + 4) % n], reach = push - 0.05, far = next - 0.05;
-    list.push(...icicleRow([p.x + out[i].x * reach, y, p.z + out[i].z * reach], [q.x + out[i].x * far, y, q.z + out[i].z * far], random,
-      { gap: [0.05, 0.15], length: [0.08, 0.3], big: 0.08, bigLength: [0.32, 0.6] }));
+  list.push(...icicleLoop(foot, bottom + 0.05, random, { gap: far ? [0.06, 0.2] : [0.03, 0.13], length: [0.2, 0.8], big: 0.2, bigLength: [0.8, 2.2], skip: bare }));
+  if (!far) list.push(...icicleLoop(foot.map(([x, z]): [number, number] => [x + (centre.x - x) * 0.12, z + (centre.z - z) * 0.12]), bottom - 0.04, random, { gap: [0.16, 0.5], length: [0.1, 0.5], big: 0.2, bigLength: [0.6, 1.6], skip: bare }));
+
+  // Open coil underneath: pipes run across the rack's short way, each swollen with ice and hung with icicles.
+  const pipes: THREE.BufferGeometry[] = [], xs = inner.map(([x]) => x), x0 = Math.min(...xs), x1 = Math.max(...xs), lanes = Math.max(3, Math.round((x1 - x0) / 0.62));
+  for (let i = 0; i < lanes; i++) {
+    const x = x0 + (x1 - x0) * (i + 0.5) / lanes, cuts = inner.flatMap(([ax, az], k) => { const [cx, cz] = inner[(k + 1) % inner.length]; return (ax > x) === (cx > x) ? [] : [az + (cz - az) * (x - ax) / (cx - ax)]; });
+    if (cuts.length < 2) continue;
+    const z0 = Math.min(...cuts), z1 = Math.max(...cuts), y = bottom + UNDER - 0.1;
+    const fat = (z: number) => (0.13 + 0.075 * lump(x * 5 + 3, z * 0.8) + 0.05 * lump(x * 5, z * 2.6) + (far ? 0 : 0.022 * lump(x * 9, z * 7))) * (0.62 + 0.38 * clearAt(x, z));
+    pipes.push(frozenPipe(x, y, z0, z1, detail * 1.5, far ? 5 : 9, fat, (z, a) => lump(z * 3 + i * 7, a * 1.1)));
+    list.push(...icicleRow([x, y - 0.1, z0 + 0.3], [x, y - 0.1, z1 - 0.3], random, { gap: far ? [0.16, 0.5] : [0.06, 0.24], length: [0.12, 0.42], big: 0.22, bigLength: [0.5, 1.7], skip: bare }));
   }
-  root.add(icicles(list, { seed }));
+  add(new THREE.Mesh(mergeGeometries(pipes)!, coilIceMaterial()), false).name = 'Coil underside';
+  const step = far ? 3 : 4;
+  for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += step) {
+    const y = bottom + j * row + 0.10 * row, { push } = skin(i / n, y), next = skin(((i + step) % n) / n, y).push;
+    if (Math.min(push, next) < 0 || random() > (far ? 0.55 : 0.8)) continue;
+    const p = points[i], q = points[(i + step) % n], reach = push - 0.05, reachTo = next - 0.05;
+    list.push(...icicleRow([p.x + out[i].x * reach, y, p.z + out[i].z * reach], [q.x + out[i].x * reachTo, y, q.z + out[i].z * reachTo], random,
+      { gap: far ? [0.16, 0.4] : [0.06, 0.18], length: far ? [0.16, 0.34] : [0.08, 0.3], big: 0.08, bigLength: [0.32, 0.6] }));
+  }
+  root.add(icicles(list, { seed, long: far ? Infinity : 0.6 }));
   root.userData.icicles = list;
   return root;
+}
+
+/** A pipe along z under years of ice: thicker below than above, lumpy, closed at neither end. */
+function frozenPipe(x: number, y: number, z0: number, z1: number, step: number, sides: number, fat: (z: number) => number, rough: (z: number, a: number) => number) {
+  const n = Math.max(3, Math.round((z1 - z0) / step)), at: number[] = [], color: number[] = [], uv: number[] = [], index: number[] = [];
+  for (let i = 0; i <= n; i++) for (let k = 0; k <= sides; k++) {
+    const z = z0 + (z1 - z0) * i / n, a = (k % sides) / sides * TAU, down = 0.5 - 0.5 * Math.sin(a), r = fat(z) * (1 + 0.45 * down * down) * (1 + 0.16 * rough(z, k % sides));
+    at.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z);
+    color.push(0.8 - 0.35 * down, 0.35 * (1 - down), 0.3 * down * down); uv.push(k / sides, z);
+  }
+  for (let i = 0; i < n; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, b = a + 1, c = a + sides + 1, d = c + 1; index.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('color', new THREE.Float32BufferAttribute(color, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index); g.computeVertexNormals();
+  return g;
 }
 
 let ice: THREE.MeshStandardMaterial | null = null, fins: THREE.MeshStandardMaterial | null = null, tubes: THREE.MeshStandardMaterial | null = null, frame: THREE.MeshStandardMaterial | null = null;

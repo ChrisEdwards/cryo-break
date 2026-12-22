@@ -115,11 +115,11 @@ export function rail(b: LevelBuilder, points: V3[], o: RailOptions = {}) {
 
 /** Trim for the lip of a drop: a nosing angle, a taped edge and a fascia below. Walk from a to c with the drop on
  * your left. */
-export function edge(b: LevelBuilder, a: V3, c: V3, o: { fascia?: number; hazard?: boolean; frost?: number; icicles?: number } = {}) {
+export function edge(b: LevelBuilder, a: V3, c: V3, o: { fascia?: number; hazard?: boolean; frost?: number; icicles?: number; far?: boolean } = {}) {
   const { run, yaw } = between(a, c), p = new Part(), h = o.fascia ?? 0.3, frost = o.frost ?? 0.25;
   p.add('stainless', barX([[-0.012, 0.004], [0.11, 0.004], [0.11, 0], [0, 0], [0, -0.07], [-0.012, -0.07]], run, { bevel: 0.0015 }), { slide: true, frost });
   p.add('aluminiumDark', box(run, h - 0.07, 0.02, 0.004).translate(run / 2, -0.07 - (h - 0.07) / 2, 0), { slide: true, frost });
   if (o.hazard) for (let x = 0; x < run - 0.05; x += 1) { const w = Math.min(1, run - x); p.decal({ kind: 'hazard', w, h: 0.08 }, x + w / 2, 0.002, 0.17, 0, -Math.PI / 2); }
-  if (o.icicles) fringe(p, [0, -h, 0], [run, -h, 0], { max: o.icicles, seed: a[0] + c[2] });
+  if (o.icicles) fringe(p, [0, -h, 0], [run, -h, 0], { max: o.icicles, seed: a[0] + c[2], far: o.far });
   p.place(b, a, yaw);
 }

@@ -31,7 +31,7 @@ import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
 import { Titan } from './titan';
-import { LevelBuilder, doorZones, insidePoly, zoneFor, type LevelData, type Zone, type V3, type Card } from './level';
+import { LevelBuilder, doorZones, insidePoly, zoneFor, type DoorDef, type LevelData, type Zone, type V3, type Card } from './level';
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
@@ -54,6 +54,7 @@ export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const _sightFrom = new THREE.Vector3(), _sightTo = new THREE.Vector3(), _corners = [0, 1, 2, 3].map(() => new THREE.Vector3()), _wedge = [0, 1, 2, 3, 4].map(() => new THREE.Plane());
 const _q0 = new THREE.Vector3(), _q1 = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0);
 const inBox = (p: THREE.Vector3, min: V3, max: V3, pad = 0) => p.x >= min[0] - pad && p.x <= max[0] + pad && p.y >= min[1] - pad && p.y <= max[1] + pad && p.z >= min[2] - pad && p.z <= max[2] + pad;
@@ -224,7 +225,7 @@ export class Game {
       this.waterEffects = new WaterEffects(this.scene, water, (root, at) => this.tagZone(root, at),
         (point) => audio.play('drip', { pos: point, volume: 0.7 }));
     }
-    for (const { object, at } of this.level.live) { this.scene.add(object); this.tagZone(object, v3(at)); }
+    for (const { object, at } of this.level.live) { this.scene.add(object); this.tagZone(object, v3(at), true); }
     if (this.level.foliage.length) {
       this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
         (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
@@ -695,26 +696,48 @@ export class Game {
   private zoneMeshes: THREE.Object3D[] = [];
   /** live objects (pickups, doors, lamps, canisters, breakables) by zone: hidden through render layers, so their own
    *  visibility logic (a locked pickup, a flickering beam) is left alone */
-  private zoned: { parts: THREE.Object3D[]; zone: string }[] = [];
+  private zoned: { parts: THREE.Object3D[]; zone: string; box?: THREE.Box3 }[] = [];
   private shownKey = '';
   shadowVisibilityVersion = 0;
   /** tag a live object with the zone it stands in (only in levels that list what each zone sees) */
-  tagZone(obj: THREE.Object3D, at: THREE.Vector3) {
+  tagZone(obj: THREE.Object3D, at: THREE.Vector3, still = false) {
     if (!this.zoneMeshes.length) return;
     const parts: THREE.Object3D[] = []; obj.traverse((o) => parts.push(o));
-    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z) });
+    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z), box: still ? new THREE.Box3().setFromObject(obj) : undefined });
     this.shownKey = '';
+  }
+  private sighted = new Map<string, { at: number; ray: number }>();
+  /** Is there a clear line from the eye, or from where it will be a quarter of a second from now, to a doorway? A few of the
+   *  21 rays each frame; it stays in sight for a while after the last one lands, so a room never flickers at a corner. */
+  private inSight({ id, pos: [x, y, z], size, axis }: DoorDef) {
+    const eye = this.camera.position, now = this.time.real, w = axis === 'x' ? size[0] : size[2];
+    let seen = this.sighted.get(id); if (!seen) this.sighted.set(id, (seen = { at: -9, ray: 0 }));
+    if (Math.hypot(eye.x - x, eye.y - y, eye.z - z) < w + 3) { seen.at = now; return true; }
+    for (let k = 0; k < 7; k++) {
+      const i = (seen.ray = (seen.ray + 1) % 21), u = (i % 7) / 6 - 0.5, v = Math.floor(i / 7) * 0.45 - 0.45, side = u * (w - 0.3);
+      _sightTo.set(axis === 'x' ? x + side : x, y + v * (size[1] - 0.3), axis === 'z' ? z + side : z);
+      _sightFrom.copy(eye); if (k % 2) _sightFrom.addScaledVector(this.player.vel, 0.25);
+      if (this.physics.los(_sightFrom, _sightTo)) { seen.at = now; return true; }
+    }
+    return now - seen.at < 1.2;
   }
   /** draw only the zone you're in and the ones it can see (and those behind open doors); null: everything */
   showZones(z: Zone | null) {
     if (!this.zoneMeshes.length) return;
     let vis: Set<string> | null = null;
+    const peeks: [string, DoorDef][] = [];
     if (z?.sees) {
       vis = new Set([z.id]);
-      for (const s of z.sees) { const [id, door] = s.split('@'); if (!door || (this.doors.find((d) => d.def.id === door)?.open ?? 1) > 0.02) vis.add(id!); }
+      for (const s of z.sees) {
+        const [id, name] = s.split('@'), door = name ? this.doors.find((d) => d.def.id === name) : undefined;
+        if (!door || (door.open > 0.02 && (!door.def.sight || this.inSight(door.def)))) {
+          vis.add(id!);
+          if (door?.def.sight) peeks.push([id!, door.def]);
+        }
+      }
     }
     const key = vis ? [...vis].sort().join() : '*';
-    if (key === this.shownKey) return;
+    if (key === this.shownKey) return this.peek(peeks);
     this.shownKey = key;
     this.shadowVisibilityVersion++;
     const show = (zone: string) => !vis || zone === '' || vis.has(zone);
@@ -725,6 +748,24 @@ export class Game {
       d.zones ??= doorZones(this.level.zones, d.def);
       const on = d.zones.some(show);
       d.mesh.traverse((o) => o.layers.set(on ? 0 : 7));
+    }
+    this.peek(peeks);
+  }
+  /** Of a room seen only through a doorway, draw what lies in the wedge that opens from the eye through it. */
+  private peek(peeks: [string, DoorDef][]) {
+    for (const [zone, { pos, size, axis }] of peeks) {
+      const eye = this.camera.position, across = axis === 'x', half = (across ? size[0] : size[2]) / 2 + 0.4, up = size[1] / 2 + 0.4;
+      const beyond = across ? pos[2] - eye.z : pos[0] - eye.x, all = Math.abs(beyond) < 2.5;
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v], i) => _corners[i]!.set(pos[0] + (across ? u! * half : 0), pos[1] + v! * up, pos[2] + (across ? 0 : u! * half)));
+      _sightTo.set(...pos);
+      _wedge.forEach((plane, i) => {
+        if (i === 4) plane.setFromNormalAndCoplanarPoint(_sightFrom.set(across ? 0 : Math.sign(beyond), 0, across ? Math.sign(beyond) : 0), _sightTo);
+        else plane.setFromCoplanarPoints(eye, corners[i]!, corners[(i + 1) % 4]!);
+        if (i < 4 && plane.distanceToPoint(_sightTo) < 0) plane.negate();
+      });
+      const seen = (box: THREE.Box3) => all || _wedge.every(({ normal: n, constant }) => n.x * (n.x > 0 ? box.max.x : box.min.x) + n.y * (n.y > 0 ? box.max.y : box.min.y) + n.z * (n.z > 0 ? box.max.z : box.min.z) + constant > -0.5);
+      for (const m of this.zoneMeshes) if (m.userData.zone === zone) m.visible = seen((m as THREE.Mesh).geometry.boundingBox!);
+      for (const o of this.zoned) if (o.zone === zone && o.box) { const layer = seen(o.box) ? 0 : 7; if (!o.parts[0]!.layers.isEnabled(layer)) for (const p of o.parts) p.layers.set(layer); }
     }
   }
   /** per-level world systems that outlive the enemy that made them (slag pools, ...): made on first use, ticked each frame */

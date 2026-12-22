@@ -108,7 +108,6 @@ export function buildDrain(b: LevelBuilder) {
   sightGlass(p, [vx - 0.34, vy + 2.0, z - 0.4], 2.4, { yaw: Math.PI * 0.82, color: 0xa9efe2, strength: 3.2, fill: 0.93, frost: 0.2 });
   for (const y of [11.4, 14.6, 23, 26.4]) band(p, { at: [vx, y, z], dir: [0, 1, 0] }, r + 0.004, 0.16, 'white', 0.2);
   for (const [y, out] of [[21.9, [-0.2, 0, -1]], [13.2, [-0.5, 0, 1]]] as [number, V3][]) wrapLabel(p, { at: [vx, y, z], dir: [0, 1, 0] }, r, { kind: 'flow', text: RISER_MARK, w: 1.5, h: 0.24, color: 0x123f3a }, out);
-  for (const y of [12.6, 24.6]) for (const s of [-1, 1]) { strut(p, [vx + s * 0.44, y, z], [vx + s * 1.5, y + 0.05, z - 1.2], 0.05, 0.06, 'aluminium', { frost: 0.4 }); }
   fringe(p, [vx - 0.4, vy - 0.75, z - 0.35], [vx + 0.4, vy - 0.75, z - 0.35], { max: 0.8, density: 12, cover: 0.8, seed: 3 });
   // Below the gate: out to the east, up the end of the bridge and through the north wall to the lane.
   const [ox, oy, oz] = DRAIN_OUT, x = 73.05, low = 15.05;
@@ -135,7 +134,7 @@ export function buildSump(b: LevelBuilder) {
     q.add('stainless', box(run.length, 0.14, 0.05, 0.008, { open: ['-z'] }).translate(run.length / 2, 0.07, 0.01), { slide: true, frost: 0.6 });
     for (const x of [0, run.length]) q.add('castGrey', box(0.1, SUMP_HEIGHT - 0.12, 0.06, 0.012, { open: ['-z'] }).translate(x, SUMP_HEIGHT / 2 - 0.05, 0.01), { frost: 0.4 });
     fringe(q, [0.05, SUMP_HEIGHT - 0.11, 0.02], [run.length - 0.05, SUMP_HEIGHT - 0.11, 0.02], { max: 0.45, density: 9, cover: 0.7, seed: run.edge + 2 });
-    skirt(q, 0.1, run.length - 0.1, 0, 0.03, { height: 0.16, reach: 0.3, seed: run.edge });
+    skirt(q, 0.1, run.length - 0.1, 0, 0.03, { height: 0.12, reach: 0.15, seed: run.edge });
     if (run.edge === 3) { q.decal({ kind: 'plate', title: 'CONDENSATE SUMP', lines: ['RECLAIM TO MAIN', '4 200 L'], w: 0.44, h: 0.2 }, run.length / 2, 0.72, 0.03); gauge(q, [run.length * 0.24, 0.62, 0.06], [0, 0, 1], { r: 0.08, unit: '%', max: 100, value: 0.62 }); }
     q.merge(new Part(), 0, 0, 0);
     q.place(b, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(run.matrix));
@@ -191,7 +190,7 @@ export function buildSkid(b: LevelBuilder) {
   // Gauge board over the pumps.
   p.add('white', box(1.5, 0.5, 0.05, 0.012).translate(x0 + 4.4, y + 1.72, zc + 0.16), { slide: true, frost: 0.2 });
   for (const s of [-0.65, 0.65]) p.add('aluminiumDark', box(0.05, 1.7, 0.05, 0.006).translate(x0 + 4.4 + s, y + 1, zc + 0.12), { frost: 0.35 });
-  for (let i = 0; i < 4; i++) gauge(p, [x0 + 3.9 + i * 0.33, y + 1.55, zc + 0.22], [0, 0, 1], { r: 0.095, unit: i % 2 ? 'C' : 'bar', max: i % 2 ? 40 : 60, value: pick(0.02, 0.4, i), stem: 0.02 });
+  for (let i = 0; i < 4; i++) gauge(p, [x0 + 3.9 + i * 0.33, y + 1.55, zc + 0.22], [0, 0, 1], { r: 0.095, unit: i % 2 ? 'C' : 'bar', max: i % 2 ? 40 : 60, value: i % 2 ? 0.12 : 0.3, stem: 0.02 });
   p.merge(bulkhead({ color: WORK, strength: 2.2, wash: [0.6, 0.14], frost: 0.2 }, 0.1), x0 + 5.05, y + 1.72, zc + 0.19);
   hose(p, [x0 + 3.3, y + 0.8, zc + 0.2], [x0 + 3.75, y + 0.3, zc + 0.5], 0.03, { ribbed: true, sag: 0.18 });
   skirt(p, x0 + 0.1, x1 - 0.1, y, z1 + 0.01, { height: 0.07, reach: 0.13, seed: 8 });

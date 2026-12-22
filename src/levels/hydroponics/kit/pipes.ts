@@ -99,7 +99,7 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
     if (!o.jacket) continue;
     const from = a + (i > 1 ? r * 0.5 + 0.06 : 0.02), to = c - (i < last ? r * 0.5 + 0.06 : 0.02), long = to - from;
     if (long < 0.15) continue;
-    p.add(o.jacketPaint ?? 'jacket', tube(line.sample(from, to), (t) => outer * (1 - 0.35 * Math.max(0, 1 - Math.min(t, 1 - t) * long / 0.025)) + 0.0025 * Math.sin(t * long * 13 + seed * 9), seg, { swap: true }),
+    p.add(o.jacketPaint ?? 'jacket', tube(o.far ? line.slice(from, to) : line.sample(from, to), (t) => o.far ? outer : outer * (1 - 0.35 * Math.max(0, 1 - Math.min(t, 1 - t) * long / 0.025)) + 0.0025 * Math.sin(t * long * 13 + seed * 9), seg, { swap: true }),
       { ...coat, shade: pick(0.9, 1.08, seed, i, 5), slide: [pick(0, 5, seed, i, 6), 0] });
     for (let s = from + 0.12; s < to - 0.05; s += o.far ? 2.4 : 0.45) band(p, line.station(s), outer + 0.002, 0.018, 'stainless', o.frost);
   }

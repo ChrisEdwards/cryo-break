@@ -91,7 +91,7 @@ export function panel(p: Part, kind: PanelKind, x0: number, x1: number, y0: numb
       const n = Math.max(3, Math.round(w / (o.far ? 0.17 : 0.115))), pitch = w / n, prof: V2[] = [];
       for (let i = 0; i < n; i++) prof.push([i * pitch, d - 0.014], [i * pitch + pitch * 0.3, d - 0.014], [i * pitch + pitch * 0.42, d], [i * pitch + pitch * 0.88, d]);
       prof.push([w, d - 0.014]);
-      p.add(paint, barY([...prof].reverse(), h, { closed: false, bevel: 0.004 }).translate(cx - w / 2, cy - h / 2, z), coat);
+      p.add(paint, barY([...prof].reverse(), h, { closed: false, bevel: o.far ? 0 : 0.004 }).translate(cx - w / 2, cy - h / 2, z), coat);
       for (const k of [-1, 1]) p.add(metal, box(w, 0.045, d + 0.008, 0.005, { open: ['-z'] }).translate(cx, cy + k * (h / 2 - 0.022), z + (d + 0.008) / 2), trim);
       break;
     }

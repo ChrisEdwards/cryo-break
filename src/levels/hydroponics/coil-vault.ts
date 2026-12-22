@@ -12,7 +12,7 @@ import { laneDoor } from './coil-door';
 import { buildFloorIce } from './coil-ice-floor';
 import { lightCoilVault } from './coil-light';
 import { buildDrain, buildRackGear, buildRingMain, buildSkid, buildSump } from './coil-plant';
-import { buildDome, buildWallLights, buildWalls } from './coil-shell';
+import { bySector, buildDome, buildWallLights, buildWalls } from './coil-shell';
 import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-walk';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
@@ -32,7 +32,7 @@ export function buildCoilVault(b: LevelBuilder) {
   b.data.zones.push({
     id: COIL_VAULT, name: 'COIL VAULT', min: [41.7, COIL_PIT - 0.35, -35.25], max: [82.05, COIL_ROOF + 0.15, 8.1],
     checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`],
-    reverb: 'hall', fog: 0x5b7480, fogDensity: 0.005, sky: 0xe2f4ff, ground: 0x8d9aa2, amb: 0.72, exposure: 1.14, cold: 1,
+    reverb: 'hall', fog: 0x5b7480, fogDensity: 0.005, sky: 0xe2f4ff, ground: 0x8d9aa2, amb: 0.6, exposure: 1.14, cold: 1,
   });
   // The blockout still carries bodies and shots; what you see is built over it, below.
   collidersOnly(b, () => {
@@ -58,7 +58,7 @@ export function buildCoilVault(b: LevelBuilder) {
   });
   const [x, , z] = JACKET_ENTRY;
   b.data.doors.push({
-    id: JACKET_SILL, axis: 'x', pos: [x, COIL_TOP + 1.5, z], size: [4.8, 3, 0.29], openOn: JACKET_OPEN,
+    id: JACKET_SILL, axis: 'x', pos: [x, COIL_TOP + 1.5, z], size: [4.8, 3, 0.29], openOn: JACKET_OPEN, sight: true,
     leaf: laneDoor(4.8, 3, 0.29),
   });
   RACKS.forEach(({ plan, bottom, hanger: [hx, hz] }, i) => {
@@ -68,8 +68,11 @@ export function buildCoilVault(b: LevelBuilder) {
   });
   b.data.canisters.push(DROP_COOLANT);
 
-  buildWalls(b); buildWallLights(b); buildDome(b);
-  buildFloors(b); buildFloorIce(b); buildDecks(b); buildRails(b); buildValveStand(b);
-  buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b);
+  bySector(b, () => {
+    buildWalls(b); buildWallLights(b); buildDome(b);
+    buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b);
+    buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b);
+  });
+  buildFloorIce(b);
   lightCoilVault(b); buildFrostFall(b);
 }

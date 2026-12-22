@@ -129,7 +129,7 @@ export function buildDecks(b: LevelBuilder) {
   // The bridge across the vault carries its own deeper trusses, and is hung from the dome as well.
   underside(b, [44.6, VALVE_LANDING, -22.1], [72.7, VALVE_LANDING, -22.1], 4.2, { depth: 1.12, seed: 13, soffit: false, lights: 3 });
   underside(b, [73.62, GALLERY_FLOOR, -20], [73.62, GALLERY_FLOOR, 2.5], 0.36, { depth: 0.72, seed: 17, soffit: false });
-  const drop = (y: number, ...p: [number, number][]) => { for (let i = 1; i < p.length; i++) edge(b, [p[i - 1]![0], y, p[i - 1]![1]], [p[i]![0], y, p[i]![1]], { fascia: 0.3, frost: 0.5, icicles: 0.55 }); };
+  const drop = (y: number, ...p: [number, number][]) => { for (let i = 1; i < p.length; i++) edge(b, [p[i - 1]![0], y, p[i - 1]![1]], [p[i]![0], y, p[i]![1]], { fascia: 0.3, frost: 0.5, icicles: 0.55, far: true }); };
   drop(GALLERY_FLOOR, [82, -20], [73.5, -20]); drop(GALLERY_FLOOR, [73.5, -14], [73.5, -2.5]); drop(GALLERY_FLOOR, [73.5, 2.5], [79.2, 2.5]);
   drop(HALL_FLOOR, [48, -3], [44.8, -3]); drop(HALL_FLOOR, [51.1, 5.2], [55.5, 5.2]); drop(HALL_FLOOR, [55.5, -2.5], [55.5, -3], [54, -3]);
   drop(VALVE_LANDING, [43.3, -20], [48, -20]); drop(VALVE_LANDING, [54, -20], [72.7, -20], [72.7, -24.2], [70.1, -24.2]); drop(VALVE_LANDING, [64.9, -24.2], [45.1, -24.2]);
@@ -225,7 +225,7 @@ export function buildRails(b: LevelBuilder) {
       const lifted = (v: V3, h: number): V3 => [v[0], v[1] + h, v[2]];
       fringe(p, lifted(a, RAIL_HEIGHT - 0.03), lifted(c, RAIL_HEIGHT - 0.03), { max: 0.3, cover: 0.62, density: 10, seed: r * 7 + i, far: true });
       fringe(p, lifted(a, RAIL_HEIGHT * 0.55 - 0.02), lifted(c, RAIL_HEIGHT * 0.55 - 0.02), { max: 0.17, cover: 0.42, density: 6, seed: r * 7 + i + 0.5, far: true });
-      rime(p, lifted(a, RAIL_HEIGHT + 0.018), lifted(c, RAIL_HEIGHT + 0.018), { r: 0.022, seed: r * 3 + i, cover: 0.8, needles: 6 });
+      rime(p, lifted(a, RAIL_HEIGHT + 0.018), lifted(c, RAIL_HEIGHT + 0.018), { r: 0.022, seed: r * 3 + i, cover: 0.8, needles: 3 });
     }
     p.place(b, [0, 0, 0]);
   });
@@ -263,8 +263,8 @@ export function buildValveStand(b: LevelBuilder) {
   const shade = new Part(), [lx, ly, lz] = neck.at(-1)!;
   shade.add('castDark', turn([[0.24, -0.16], [0.235, -0.13], [0.13, -0.02], [0.05, 0.02], [0.05, 0.1], [0, 0.1]], 24), { frost: 0.3 });
   const lining: V2[] = [[0.24, -0.16], [0.225, -0.135], [0.12, -0.03]];
-  shade.add('white', turn(lining, 24), {});
-  shade.lens(turn([[0, -0.15], [0.07, -0.13], [0.085, -0.08], [0.05, -0.03]], 16, { soft: true }), WORK, 4.5);
+  shade.add('galv', turn(lining, 24), {});
+  shade.lens(turn([[0, -0.15], [0.07, -0.13], [0.085, -0.08], [0.05, -0.03]], 16, { soft: true }), WORK, 2.6);
   p.merge(shade, lx, ly, lz, 0, 0.12);
   fringe(p, [lx - 0.2, ly - 0.15, lz - 0.1], [lx + 0.2, ly - 0.15, lz - 0.1], { max: 0.16, density: 14, cover: 0.8, seed: 4 });
   fringe(p, [vx - 0.7, y + 1.82, front + 0.48], [vx + 0.7, y + 1.82, front + 0.48], { max: 0.28, density: 11, cover: 0.6, seed: 6 });

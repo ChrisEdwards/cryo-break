@@ -61,7 +61,7 @@ const density = (d: Decal, w: number, h: number) => {
   if (GRIME.has(d.kind)) return Math.min(256 / Math.max(w, h), 400);
   if (d.kind === 'hazard') return 256;
   if (d.kind === 'stencil') return Math.min(900, 88 / d.size, 1400 / w);
-  return Math.min(1500, 300 / Math.max(w, h * 0.8));
+  return Math.min(1500, (d.kind === 'dial' ? 200 : 300) / Math.max(w, h * 0.8));
 };
 
 /** A quad for this print, centred, facing +z, up +y. Give it to `b.geo(DECAL, …)` through Part.decal. */

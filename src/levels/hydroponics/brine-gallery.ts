@@ -70,7 +70,7 @@ export function buildBrineGallery(b: LevelBuilder) {
   ], (edge) => edge < coilEdge ? 'drum' : 'wall');
   b.data.doors.push({
     id: COIL_SILL, axis: 'z', pos: [coilX, GALLERY_FLOOR + 1.4, coilZ], size: [0.29, 2.8, 4.8],
-    openOn: COIL_OPEN,
+    openOn: COIL_OPEN, sight: true,
     leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new BoxGeometry(4.8, 2.8, 0.29)) },
   });
 
