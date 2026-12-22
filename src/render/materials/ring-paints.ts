@@ -72,7 +72,7 @@ export const RING_PAINTS = p({
   jacketGrey: { layer: 'jacket', tint: 0x7e8584, metal: 0, wear: 'chalk' },
   quilt: { layer: 'quilt', tint: 0xdde2e4, metal: 0.42, rough: 0.06, wear: 'polish' },
   // the drum's belly in the Brine Gallery: heavy foil, seen at arm's length, dark until a light slides along it
-  quiltBelly: { layer: 'quilt', tint: 0xb3b8bb, metal: 0.7, rough: 0.07, relief: 0.42, wear: 'polish' },
+  quiltBelly: { layer: 'quilt', tint: 0xb4babe, metal: 0.78, rough: 0.03, relief: 0.5, wear: 'polish' },
   quiltDark: { layer: 'quilt', tint: 0xa4abae, metal: 0.45, rough: 0.1, wear: 'polish' },
   // sheet
   clad: { layer: 'clad', tint: 0xa9b2b2, metal: 0.35, wear: 'polish' },

@@ -29,7 +29,7 @@ function frame(p: Part, small: Part, f: Frame, i: number) {
   for (let y = GALLERY_FLOOR + 0.72; y < TOP - r - 0.1; y += 0.7) for (const s of [-1, 1]) put('stainless', stud(0.0125).translate(s * 0.062, y, inner), 0.2);
   for (let d = z + r + 0.2, k = 0; d < W - 0.6; d += 1.05, k++) for (const s of k % 3 ? [k % 2 ? 1 : -1] : [-1, 1]) put('stainless', stud(0.0125).rotateX(Math.PI / 2).translate(s * 0.062, foot, d), 0.2);
   // Splice plate where the haunch joins the beam, and a cast shoe on the floor.
-  put('galvDark', box(0.17, 0.012, 0.42, 0.003).translate(0, foot - 0.005, z + r + 0.32), 0.25);
+  put('galvDark', box(0.17, 0.012, 0.42, 0.003).translate(0, foot - 0.002, z + r + 0.32), 0.25);
   put('castGrey', box(0.3, 0.05, 0.34, 0.01, { open: ['-y'] }).translate(0, GALLERY_FLOOR + 0.52, z + DEEP - 0.14), 0.55);
 }
 

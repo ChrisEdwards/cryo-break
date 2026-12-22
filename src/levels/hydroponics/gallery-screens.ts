@@ -86,7 +86,7 @@ function riser(p: Part, s: 1 | -1) {
   // Two copper lines from the box, over the screen, to the lamp.
   for (const k of [0, 1]) pipe(p, [[-s * (1.65 - k * 0.07), 1.95, 0.1], [-s * (1.65 - k * 0.07), 2.76 + k * 0.05, 0.1], [s * (1.56 + k * 0.05), 2.76 + k * 0.05, 0.1], [s * (1.56 + k * 0.05), 2.36, 0.1], [s * 1.72, 2.36, 0.1]], 0.012, { paint: 'copper', flange: 0, frost: 0.15, seg: 8 });
   for (const t of [-0.9, 0, 0.9]) p.add('galv', box(0.03, 0.13, 0.03, 0.004, { open: ['-z'] }).translate(t, 2.785, 0.1), { frost: 0.3 });
-  p.merge(bulkhead({ color: AMBER, strength: 3, frost: 0.12, wash: [1.15, 0.42] }, 0.12), s * 1.82, 2.36, 0.066);
+  p.merge(bulkhead({ color: 0xff8d24, strength: 1.5, frost: 0.12, wash: [1.25, 0.5] }, 0.12), s * 1.82, 2.36, 0.066);
 }
 
 /** What runs overhead: a bundle clipped along the top of the wall, and the two white lines beside the riser. */
@@ -122,7 +122,7 @@ export function galleryScreens(b: LevelBuilder) {
     flatWall(p, ends[0], ends[1], 20 + i * 9);
     instrument(p); shelf(p, i === 0); riser(p, spark); empty(p, spark); overhead(p, ends[0], ends[1], spark);
     p.merge(lowLamp(1.5, { color: JADE, strength: 1.6, frost: 0.3 }), 0, 0.53, 0.06); p.wash(JADE, 0.3, 2.3, 0.5, 0, 0.46, 0.075);
-    p.lamp(0, 2.75, 2.1, 0xd9eee8, 21, 7.5);
+    p.lamp(0, 2.75, 2.1, 0xd9eee8, 27, 8);
     // Light that has nothing to do with the screen but lies where it would fall.
     p.wash(0xbfe6dc, 0.2, 3.1, 1.9, 0, 0.012, 0.95, 0, -Math.PI / 2);
     p.place(b, m);

@@ -34,7 +34,7 @@ function plinth(p: Part, s0: number, s1: number, i: number) {
   p.add('aluminiumDark', sweep(f, ledge, 0, L, { caps: false }), { slide: true, frost: 0.5 });
   const at = (s: number, t: number, l: number) => f.at(s, t, l);
   rime(p, at(0.02, 0.985, 0.13), at(L - 0.02, 0.985, 0.13), { r: 0.05, seed: i * 1.7, cover: 0.95, needles: 12, step: 0.11 });
-  if (i % 3 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.6, cover: 0.68, density: 9, seed: i * 2.3 });
+  if (i % 3 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.62, cover: 0.8, density: 10, seed: i * 2.3 });
 }
 
 /** Closes the foil's end where it stops at a flat stretch: a plate cut to the drum's own section. */
@@ -52,7 +52,7 @@ export function galleryDrum(b: LevelBuilder, p: Part) {
     const next = FRAMES[i + 1];
     if (next && !inAlcove((f.drum + next.drum) / 2)) {
       plinth(p, f.drum, next.drum, i);
-      quilt(p, slice(FOIL, f.drum, next.drum), { paint: 'quiltBelly', cell: 1.02, puff: 0.17, grid: 7, rib: 0, strap: 0, seed: i + 2, frost: 0.05 });
+      quilt(p, slice(FOIL, f.drum, next.drum), { paint: 'quiltBelly', cell: 1.02, puff: 0.19, crease: 0.7, rib: 0, strap: 0, seed: i + 2, frost: 0.05 });
       // Straps along the hems, bolted back at every rib, drawn tight between them.
       for (const t of [HEIGHT / 3, HEIGHT * 2 / 3]) p.add('aluminiumDark', strip(FOIL, f.drum, next.drum, t, 0.026, 0.055), { slide: true, frost: 0.3 });
     }

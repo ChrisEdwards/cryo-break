@@ -38,7 +38,7 @@ export function galleryLights(p: Part) {
   overLane(p, 23, 0.46, COOL, [22, 9.5]);
   overLane(p, 25, 0.5, WARM, [24, 9]);
   // Amber at the mouths of the bay, on the frames you see round the bend.
-  const lit = (side: typeof OUTER, s: number, t: number, lift: number, lamp?: [number, number]) => p.mergeAt(bulkhead({ color: AMBER, strength: 2.7, frost: 0.15, lamp }, 0.13), onSurface(side.face, s, t, lift));
+  const lit = (side: typeof OUTER, s: number, t: number, lift: number, lamp?: [number, number]) => p.mergeAt(bulkhead({ color: 0xff8d24, strength: 1.6, frost: 0.15, lamp, wash: [0.8, 0.5] }, 0.13), onSurface(side.face, s, t, lift));
   lit(OUTER, FRAMES[11]!.outer, 2.14, 0.035, [22, 8.5]);
   lit(OUTER, FRAMES[22]!.outer, 2.14, 0.035, [18, 8]);
   lit(OUTER, FRAMES[1]!.outer, 2.14, 0.035);

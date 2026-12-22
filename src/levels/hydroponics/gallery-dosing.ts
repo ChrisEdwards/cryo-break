@@ -9,7 +9,8 @@ import { eachTier } from '../../render/tiers';
 import { BANK, BANK_HEIGHT, COVER, COVER_HEIGHT, GALLERY_FLOOR as Y } from './gallery-layout';
 import { roundRect } from './kit/access';
 import { JADE, ROSE, growStrip, mount, panelLight } from './kit/fixtures';
-import { fringe, rime, skirt } from './kit/ice';
+import { drift } from './kit/drift';
+import { fringe, rime } from './kit/ice';
 import { cabinet, controlBox, nameplate, skid } from './kit/machines';
 import { hash, pick, Part, type Paint } from './kit/paint';
 import { handle, hexBolt, panel, screw, type PanelKind } from './kit/panels';
@@ -42,7 +43,7 @@ function doseMaterial() {
         diffuseColor.rgb = mix(shell * (0.74 + 0.34 * slow.g), mix(liquid, shell, 0.12) * body, full);
         diffuseColor.rgb = mix(diffuseColor.rgb, liquid * 0.6, smoothstep(0.34, 0.0, over) * (1.0 - full) * smoothstep(0.42, 0.7, grit.g * 0.5 + fine.g * 0.5) * 0.45);
         // Rime in flakes on the outside: a crust at the foot and shoulder and along the fill line, thinning between.
-        float cold = max(smoothstep(0.34, 0.0, abs(over - 0.02)) * 0.62, max(smoothstep(0.7, 0.05, foot) * 0.85, max(smoothstep(0.25, 0.85, vDoseN.y), 0.34)));
+        float cold = max(smoothstep(0.34, 0.0, abs(over - 0.02)) * 0.62, max(smoothstep(0.7, 0.05, foot) * 0.85, max(smoothstep(0.25, 0.85, vDoseN.y), 0.22)));
         // Hoar where it is thick, single feathers where it isn't, and a breath of white between them.
         float grown = 1.02 - cold * 0.62, crust = rime.b * 0.42 + dust.b * 0.2 + grit.g * 0.26 + fine.a * 0.16;
         float feather = smoothstep(0.35, 0.8, rime.a) * 0.75 + smoothstep(0.5, 0.9, dust.a) * 0.4;
@@ -53,7 +54,7 @@ function doseMaterial() {
       .replace('#include <emissivemap_fragment>', `
         // Light gets in at the open top and through the back, and comes out coloured: deepest where you look straight in.
         float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        totalEmissiveRadiance += liquid * full * (0.05 + 0.42 * pow(facing, 1.8)) * (0.55 + 0.7 * slow.r) * exp(-depth * 0.75) * (1.0 - doseFrost * 0.6);
+        totalEmissiveRadiance += liquid * full * (0.07 + 0.55 * pow(facing, 1.6)) * (0.55 + 0.7 * slow.r) * exp(-depth * 0.75) * (1.0 - doseFrost * 0.6);
         totalEmissiveRadiance += liquid * (1.0 - full) * 0.07 * smoothstep(0.6, 0.0, over) * facing;`);
   };
   m.customProgramCacheKey = () => DOSE;
@@ -205,8 +206,9 @@ function bank(b: LevelBuilder) {
   // The west flank, seen as you come from the coils.
   const flank = new Part(); for (const [y0, y1] of [[0, 1.3], [1.3, BANK_HEIGHT]] as const) for (const [a, c] of [[-1.44, 0], [0, 1.44]] as const) panel(flank, y0 ? 'pressed' : 'plain', a, c, y0, y1, -0.04, { paint: 'coldSage', seed: a + y0 + 5, frost: 0.3 });
   p.merge(flank, 98.2, Y, -11.35, -Math.PI / 2 - 0.137);
-  const drift = new Part(); skirt(drift, 0, 3.2, 0, 0, { height: 0.1, reach: 0.18, seed: 5 }); skirt(drift, 14.9, 19.3, 0, 0, { height: 0.12, reach: 0.18, seed: 8 }); p.merge(drift, 118.4, Y - 0.004, FRONT - 0.06, into);
-  p.place(b, [0, 0, 0]);
+  for (const [a, c, k] of [[118.4, 115.3, 5], [103.5, 99.1, 8]] as const) drift(p, Array.from({ length: 14 }, (_, i): V3 => [a + (c - a) * i / 13, Y - 0.006, FRONT - 0.04]), () => [0, 0, -1], { reach: 0.5, height: 0.08, seed: k });
+  // The tanks and the island throw the bank's shadows; tubing and pumps would cost six times what they show.
+  p.place(b, [0, 0, 0], 0, { shadow: false });
 }
 
 /** Heights of the coloured rows, and the line they hang on. */
@@ -230,7 +232,7 @@ function gantry(p: Part) {
     const x = EAST - STATION * (k + 0.5), tilt = (g: Part, px: number) => p.mergeAt(g, mount([px, Y + 2.93, GANTRY - 0.1], [0, -0.72, -0.7], [-1, 0, 0]));
     p.add('aluminiumDark', box(0.05, 0.05, 0.18, 0.004).translate(x + 0.5, Y + 2.96, GANTRY), {}); p.add('aluminiumDark', box(0.05, 0.05, 0.18, 0.004).translate(x - 0.8, Y + 2.96, GANTRY), {});
     tilt(panelLight(0.86, 0.13, { color: JADE, strength: k === 2 ? 0.3 : 3.2, frost: 0.2 }), x + 0.5); tilt(growStrip(0.72, { color: ROSE, strength: k === 1 ? 0.2 : 2.6, frost: 0.2 }), x - 0.8);
-    if (k !== 2) p.wash(JADE, 0.42, 2.2, 1.5, x + 0.5, Y + 2.05, BOARD - 0.011, into);
+    if (k !== 2) p.wash(JADE, 0.3, 2.2, 1.5, x + 0.5, Y + 2.05, BOARD - 0.011, into);
     if (k !== 1) p.wash(ROSE, 0.26, 1.5, 1.2, x - 0.8, Y + 2.1, BOARD - 0.0105, into);
     if (k === 0 || k === 3) p.lamp(x + 0.1, Y + 2.25, -14.75, 0xc4efd8, 34, 9);
   }
@@ -248,7 +250,7 @@ function island(b: LevelBuilder) {
     p.add('stainless', barX([[-0.05, H - 0.11], [0.012, H - 0.11], [0.018, H - 0.1], [0.018, H - 0.02], [0.004, H], [-0.05, H]], L, { bevel: 0.004 }), { slide: true, frost: 0.5 });
     p.add('castGrey', box(0.09, H - 0.1, 0.09, 0.02).translate(0, H / 2 - 0.05, -0.034), { slide: true, frost: 0.4 });
     fringe(p, [0.1, H - 0.11, 0.008], [L - 0.1, H - 0.11, 0.008], { max: 0.15, cover: 0.45, density: 8, seed: i + 30 });
-    skirt(p, 0.02, L - 0.02, -0.002, -0.03, { height: 0.07, reach: 0.15, seed: i + 40 });
+    drift(p, Array.from({ length: 2 + Math.ceil(L / 0.28) }, (_, k, all = 1 + Math.ceil(L / 0.28)): V3 => [L * k / all, -0.006, -0.03]), () => [0, 0, 1], { reach: 0.48, height: 0.08, seed: i + 40 });
     // The end toward the pumps carries the set's own dosing lines, up out of the deck and in under the lid.
     if (run.edge === 3 || run.edge === 5) LINES.forEach(({ paint }, k) => { const x = L * 0.25 + k * 0.095; pipe(p, [[x, 0, 0.035], [x, 0.92 - k * 0.05, 0.035], [x, 0.92 - k * 0.05, -0.05]], 0.019, { paint, flange: 0, frost: 0.2, seg: 9 }); for (const y of [0.25, 0.65]) band(p, { at: [x, y, 0.035], dir: [0, 1, 0] }, 0.02, 0.025, 'stainless'); });
     if (run.edge === 1) { p.merge(nameplate('MIXING SET 2', ['NUTRIENT  ·  BRINE', '3 STAGE'], 0.3, 0.14), L * 0.62, 0.84, 0.0); gauge(p, [L * 0.08, 0.72, 0.01], [0, 0, 1], { r: 0.055, stem: 0.03 }); }

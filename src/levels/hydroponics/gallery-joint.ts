@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { RING } from '../../render/materials/ring';
 import { BrineFall } from './gallery-brinefall';
-import { BRINE_JOINT, GALLERY_FLOOR as Y, GALLERY_ROOF, JOINT, TRENCH } from './gallery-layout';
+import { BRINE_JOINT, GALLERY_FLOOR as Y, GALLERY_ROOF, JOINT, TRENCH, TRENCH_FLOOR } from './gallery-layout';
 import { AMBER, lantern } from './kit/fixtures';
 import { fringe, icicle, rime } from './kit/ice';
 import { hash, pick, Part, useRing } from './kit/paint';
@@ -37,6 +37,25 @@ function hazard(p: Part, x: number) {
   band(p, { at: [x, 0.52, 0], dir: [1, 0, 0] }, R + 0.005, w * 2 + 0.03, 'charcoal', 0.12);
 }
 
+/** Years of leak have wrapped it in hoar: a sleeve that swells and dives back under the pipe, so its edge is as ragged
+ * as real frost's. Solid at the collar, patches by the first hanger. */
+function hoar(p: Part, s: 1 | -1) {
+  const nx = 34, seg = 40, out = new Faces(), wrap = (v: number, n: number) => ((v % n) + n) % n;
+  const noise = (x: number, a: number, k: number, n: number) => { const i = Math.floor(x), j = Math.floor(a), u = x - i, v = a - j, e = u * u * (3 - 2 * u), f = v * v * (3 - 2 * v), h = (q: number, w: number) => hash(q, wrap(w, n), k, s); return (h(i, j) * (1 - e) + h(i + 1, j) * e) * (1 - f) + (h(i, j + 1) * (1 - e) + h(i + 1, j + 1) * e) * f; };
+  const point = (i: number, k: number): V3 => {
+    const t = i / nx, x = 0.34 + t * 2, u = Math.min(1, Math.max(0, (1.32 - x) / 1.06)), e = u * u * (3 - 2 * u), a = k / seg * Math.PI * 2, n = noise(x * 3.2, k / seg * 6, 1, 6) * 0.6 + noise(x * 9, k / seg * 15, 2, 15) * 0.4;
+    const thick = 0.095 * (n + 0.52 - 1.42 * t ** 0.85 + 0.12 * Math.cos(a)), r = R + 0.13 * e + Math.max(-0.03, thick);
+    return [s * x, 0.52 - 0.45 * e + Math.cos(a) * r, Math.sin(a) * r];
+  };
+  const grid = Array.from({ length: nx + 1 }, (_, i) => Array.from({ length: seg + 1 }, (_, k) => point(i, k)));
+  const vert = (i: number, k: number): Vert => {
+    const a = grid[Math.max(0, i - 1)]![k]!, b = grid[Math.min(nx, i + 1)]![k]!, c = grid[i]![(k + seg - 1) % seg]!, d = grid[i]![(k + 1) % seg]!, m = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(d[0] - c[0], d[1] - c[1], d[2] - c[2])).normalize().multiplyScalar(-s);
+    return { p: grid[i]![k]!, n: [m.x, m.y, m.z], uv: [i / nx * 2, k / seg * 1.5] };
+  };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < seg; k++) { const q = [vert(i, k), vert(i, k + 1), vert(i + 1, k + 1), vert(i + 1, k)] as const; if (s < 0) out.quad(q[0], q[3], q[2], q[1]); else out.quad(...q); }
+  p.add('frost', out.build(), { frost: 1 });
+}
+
 /** Where the main is let down into the coupling, both sides. This part never moves. */
 function shoulder(p: Part, s: 1 | -1) {
   const n = 12, rings = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = t * t * (3 - 2 * t); return { x: s * (1.32 - 1.06 * t), y: 0.52 - 0.45 * k, r: R + 0.13 * k }; });
@@ -44,18 +63,14 @@ function shoulder(p: Part, s: 1 | -1) {
   // Cast collar the flange is bolted to, and the hanger it was never meant to need.
   p.add('castTeal', loft([{ x: s * 0.36, y: 0.06, r: 0.352 }, { x: s * 0.352, y: 0.06, r: 0.385 }, { x: s * 0.3, y: 0.055, r: 0.39 }, { x: s * 0.27, y: 0.05, r: 0.42 }, { x: s * 0.26, y: 0.05, r: 0.36 }]), { frost: 0.4 });
   flange(p, { at: [s * 1.36, 0.52, 0], dir: [1, 0, 0] }, R, { paint: 'castGrey', frost: 0.5 });
-  hazard(p, s * 1.72);
-  // Years of leak have wrapped it in hoar, thickest at the collar and ragged where the cold gives out.
-  for (let k = 0; k < 34; k++) {
-    const t = hash(k, s, 61) ** 1.5, x = 0.3 + t * 1.25, u = Math.min(1, Math.max(0, (1.32 - x) / 1.06)), e = u * u * (3 - 2 * u), a = pick(-2.5, 2.5, k, s, 62), r = pick(0.07, 0.17, k, s, 63) * (1.15 - t * 0.6), c = R + 0.13 * e - r * 0.1;
-    p.add('frost', turn([[0, -r * 0.3], [r * 1.3, -r * 0.2], [r * 1.55, 0], [r, r * 0.36], [0, r * 0.5]], 10, { soft: true }).rotateX(a).translate(s * x, 0.52 - 0.45 * e + Math.cos(a) * c, Math.sin(a) * c), { frost: 1, shade: pick(0.9, 1.1, k, s) });
-  }
+  hazard(p, s * 2.02);
+  hoar(p, s);
 }
 
 /** One half of the bolted pair, its face toward the gap. */
 function face(p: Part, s: 1 | -1, whole: boolean) {
   const x0 = s * 0.26, x1 = s * 0.075;
-  p.add('castSteel', loft([{ x: x0, y: 0, r: 0.34 }, { x: x0, y: 0, r: FLANGE - 0.012 }, { x: x0 - s * 0.012, y: 0, r: FLANGE }, { x: x1 + s * 0.012, y: 0, r: FLANGE }, { x: x1, y: 0, r: FLANGE - 0.012 }, { x: x1, y: 0, r: 0.3, shade: 0.4 }], 44), { slide: true, frost: 0.34 });
+  p.add('amber', loft([{ x: x0, y: 0, r: 0.34 }, { x: x0, y: 0, r: FLANGE - 0.012 }, { x: x0 - s * 0.012, y: 0, r: FLANGE }, { x: x1 + s * 0.012, y: 0, r: FLANGE }, { x: x1, y: 0, r: FLANGE - 0.012 }, { x: x1, y: 0, r: 0.3, shade: 0.4 }], 44), { slide: true, frost: 0.12 });
   for (let i = 0; i < 12; i++) {
     const a = (i + 0.5) / 12 * Math.PI * 2, c = 0.43;
     if (!whole && hash(i, s, 3) < 0.4) continue;
@@ -115,7 +130,7 @@ function main(b: LevelBuilder) {
     wrapLabel(p, line.station(3.85), R, { kind: 'flow', text: 'BRINE FEED −28', w: 0.95, h: 0.13, back: s < 0 }, [0, 0, 1]);
     const a = JX + s * 1.0, c = JX + s * 5.2;
     rime(p, [Math.min(a, c), FEED + R, JZ], [Math.max(a, c), FEED + R, JZ], { r: 0.055, seed: s + 9, cover: 0.86, needles: 16 });
-    fringe(p, [a, FEED - R - 0.04, JZ], [JX + s * 3.4, FEED - R, JZ], { max: 0.55, cover: 0.9, density: 17, seed: s + 12 });
+    fringe(p, [a, FEED - R - 0.04, JZ], [JX + s * 3.4, FEED - R, JZ], { max: 0.75, cover: 0.95, density: 18, seed: s + 12 });
     fringe(p, [JX + s * 3.4, FEED - R, JZ], [c, FEED - R, JZ], { max: 0.22, cover: 0.45, density: 9, seed: s + 14 });
     const q = new Part(); shoulder(q, s); p.merge(q, ...JOINT);
   }
@@ -123,9 +138,11 @@ function main(b: LevelBuilder) {
   p.add('castDark', box(0.05, 0.3, 0.05, 0.008).translate(JX, FEED + 0.16, JZ - 0.36), { frost: 0.3 });
   p.add('galvDark', box(2.7, 0.06, 0.05, 0.006).translate(JX, FEED + 0.3, JZ - 0.36), { slide: true, frost: 0.4 });
   for (const s of [-1, 1]) p.add('galvDark', box(0.05, 0.05, 0.4, 0.006).translate(JX + s * 1.3, FEED + 0.3, JZ - 0.18), { frost: 0.4 });
-  const l = new Part(); l.merge(lantern({ color: AMBER, strength: 3, housing: 'castDark', frost: 0.2 }, 0.36), 0, 0, 0, 0, Math.PI);
+  const l = new Part(); l.merge(lantern({ color: AMBER, strength: 4.2, housing: 'castDark', frost: 0.1 }, 0.44), 0, 0, 0, 0, Math.PI);
   p.merge(l, JX, FEED + 0.28, JZ - 0.44);
-  p.lamp(JX - 0.4, JY + 0.05, JZ - 1.35, AMBER, 24, 7);
+  p.lamp(JX + 0.55, JY - 0.35, JZ - 1.5, AMBER, 46, 9);
+  // Its pool on the foil over it and on the trench it will empty into: from either mouth, the warmest thing in the bay.
+  p.wash(AMBER, 0.55, 5.2, 3.4, JX, GALLERY_ROOF - 0.02, JZ, 0, Math.PI / 2); p.wash(AMBER, 0.3, 6.5, 4.4, JX, TRENCH_FLOOR + 0.03, JZ, 0, -Math.PI / 2);
   p.place(b, [0, 0, 0]);
 }
 

@@ -61,7 +61,7 @@ export function buildBrineGallery(b: LevelBuilder) {
   b.data.zones.push({
     id: GALLERY, name: 'BRINE GALLERY', min: [COIL_X - 0.2, TRENCH_FLOOR - 0.3, -49], max: [146.35, GALLERY_ROOF + 0.25, -8.3],
     checkpoint: PUMP_GALLERY_CHECKPOINT, yaw: Math.PI / 2, sees: [`${PUMP_HALL}@${GALLERY_DOOR}`, `${COIL_VAULT}@${COIL_SILL}`],
-    reverb: 'corridor', fog: 0x39474a, fogDensity: 0.015, exposure: 1.14, amb: 0.86,
+    reverb: 'corridor', fog: 0x39474a, fogDensity: 0.015, exposure: 1.14, amb: 0.8,
     sky: 0xd6e8e6, ground: 0x8a9290, cold: 0.96,
   });
   collidersOnly(b, () => solids(b));

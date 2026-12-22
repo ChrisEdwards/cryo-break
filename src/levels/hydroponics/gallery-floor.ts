@@ -6,6 +6,7 @@ import { DRUM, FRAMES, OUTER, type LaneWall } from './gallery-lane';
 import { GALLERY_FLOOR as Y, GALLERY_PLAN, TRENCH, TRENCH_CENTER, TRENCH_FLOOR } from './gallery-layout';
 import { TANKS_FROM, TANKS_TO } from './gallery-rack';
 import { deck, floorPlan } from './kit/floor';
+import { drift, patch } from './kit/drift';
 import { puddle } from './kit/ice';
 import { Part, pick } from './kit/paint';
 import { hexBolt, screw } from './kit/panels';
@@ -66,20 +67,21 @@ function mats(p: Part) {
   }
 }
 
-/** Frost lies in the angle of floor and wall all the way round, deepest on the pipes' side. It follows the curve. */
-function drift(wall: LaneWall, s0: number, s1: number, reach: number, foot: number, seed: number): G {
-  const out = new Faces(), n = Math.ceil((s1 - s0) / 0.11), prof = [[0, 1], [0.16, 0.66], [0.45, 0.24], [1, 0]] as const;
-  const size = (i: number) => { const s = i * 0.11; return Math.max(0.16, Math.min(1, i / 5, (n - i) / 5) * (0.66 + 0.3 * Math.sin(s * 0.9 + seed) + 0.2 * Math.sin(s * 2.3 + seed * 3) + 0.1 * Math.sin(s * 6.1) + pick(-0.05, 0.05, seed, i))); };
-  const vert = (i: number, k: number): Vert => { const s = s0 + (s1 - s0) * i / n, z = size(i), [d, h] = prof[k]!, m = wall.face.normal(s, 0), l = k === 3 ? 0.15 : 0.55; return { p: wall.face.at(s, h * z * reach * 0.36 - 0.006, foot + d * z * reach), n: [m[0] * l, 0.85, m[2] * l], uv: [s, d * reach], shade: 1 }; };
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const q = [vert(i, k), vert(i + 1, k), vert(i + 1, k + 1), vert(i, k + 1)] as const; if (up(q[0].p, q[1].p, q[2].p)) out.quad(...q); else out.quad(q[0], q[3], q[2], q[1]); }
-  return out.build();
+/** The bay's deck is laid in big plates: a cover strip on every frame line, stopping at the trench's own curb. */
+function plates(p: Part) {
+  for (let i = MATS_TO + 1; i < MATS_FROM; i++) {
+    const f = FRAMES[i]!, d = DRUM.face.at(f.drum, 0, MARGIN - 0.2), o = OUTER.face.at(f.outer, 0, MARGIN - 0.2), t = (TRENCH.z0 - 0.42 - d[2]) / (o[2] - d[2]), x = d[0] + (o[0] - d[0]) * t;
+    strap(p, d, x > TRENCH.x0 - 1.5 && x < TRENCH.x1 + 1.5 ? [x, 0, TRENCH.z0 - 0.42] : o, 0.075, 0.2);
+  }
 }
-const up = (a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>) => (b[2]! - a[2]!) * (c[0]! - a[0]!) - (b[0]! - a[0]!) * (c[2]! - a[2]!) > 0;
+
+/** Frost lies in the angle of floor and wall all the way round, deepest on the pipes' side, and thins out to the mats. */
 function drifts(p: Part) {
-  const cold = { slide: true, frost: 0.9 } as const;
-  p.add('frost', drift(OUTER, 0.1, FRAMES[TANKS_FROM]!.outer, 0.36, 0.1, 1), cold);
-  p.add('frost', drift(OUTER, FRAMES[TANKS_TO]!.outer, OUTER.length - 0.1, 0.36, 0.1, 4), cold);
-  p.add('frost', drift(DRUM, 0.1, DRUM.length - 0.1, 0.26, 0.11, 2), cold);
+  const along = (wall: LaneWall, s0: number, s1: number, foot: number, reach: number, seed: number) => {
+    const n = Math.ceil((s1 - s0) / 0.26), at = (i: number) => s0 + (s1 - s0) * i / n;
+    drift(p, Array.from({ length: n + 1 }, (_, i): V3 => { const [x, , z] = wall.face.at(at(i), 0, foot); return [x, Y - 0.006, z]; }), (i) => wall.face.normal(at(i), 0), { reach, height: 0.07, seed });
+  };
+  along(OUTER, 0.1, FRAMES[TANKS_FROM]!.outer, 0.1, 0.72, 1); along(OUTER, FRAMES[TANKS_TO]!.outer, OUTER.length - 0.1, 0.1, 0.72, 4); along(DRUM, 0.1, DRUM.length - 0.1, 0.11, 0.6, 2);
 }
 
 function trench(b: LevelBuilder, p: Part) {
@@ -130,7 +132,7 @@ export function galleryFloor(b: LevelBuilder, p: Part) {
     stain: (x, z, n) => x > 98 && x < 118 && z > z0 && z < z1 ? 0.55 * n : 0.1 * (n - 0.5),
   });
   deck(b, DECK, GALLERY_PLAN, Y - 0.008, 0.32, [rectangle(x0, z0, x1, z1)]);
-  mats(p); drifts(p); trench(b, p);
-  // Frost on the plate where the bay's cold air settles; thin enough to walk on.
-  for (const [x, z, rx, rz, k] of [[114.6, -23.8, 1.6, 0.7, 6], [101.3, -22.6, 1.3, 0.6, 7], [96.4, -15.2, 1.1, 0.8, 8]] as const) puddle(p, rx, rz, x, Y - 0.006, z, k);
+  mats(p); plates(p); drifts(p); trench(b, p);
+  // Where the bay's cold air settles: a dusting on the plate, scuffed through where people walked.
+  for (const [x, z, rx, rz, k, deep] of [[115.4, -25.2, 2.4, 1.1, 6, 0.6], [101.6, -24.6, 2.6, 1, 7, 0.62], [96.2, -15.4, 1.6, 1.2, 8, 0.7], [109.4, -25.8, 1.9, 0.7, 9, 0.5], [119.6, -18.6, 1.3, 1.6, 10, 0.55]] as const) patch(p, x, Y - 0.006, z, rx, rz, k, deep);
 }

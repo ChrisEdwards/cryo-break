@@ -2,6 +2,7 @@
 // frost, a teal return to the sump and a drain below them, and above them power, signal and the thin lines that work the
 // valves. Every line threads the frames and carries on into the next room; what hangs on them changes bay by bay.
 import { FRAMES, OUTER } from './gallery-lane';
+import { GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JADE, growStrip, panelLight } from './kit/fixtures';
 import { fringe, icicle, rime } from './kit/ice';
 import { controlBox } from './kit/machines';
@@ -36,7 +37,7 @@ function backing(p: Part, i: number, a: number, c: number, low: boolean) {
     p.mergeAt(q, onSurface(f, w * (k + 0.5), (rows[j]! + rows[j + 1]!) / 2, BACK));
   }
   // Channel posts between the frames, and the girts the brackets bolt to.
-  for (let k = 0; k <= cols; k++) if (k || W < 1.6) p.mergeAt(new Part().add('galvDark', box(0.055, low ? 3.6 : 1.55, 0.09, 0.006, { open: ['-z', '+y', '-y'] }), { slide: true, frost: 0.26 }), onSurface(f, Math.min(W - 0.04, W * k / cols), low ? 2.3 : 3.25, BACK + 0.075));
+  for (let k = 0; k <= cols; k++) if (k || W < 1.6) p.mergeAt(new Part().add('galv', box(0.055, low ? 3.6 : 1.55, 0.09, 0.006, { open: ['-z', '+y', '-y'] }), { slide: true, frost: 0.38, shade: 0.78 }), onSurface(f, Math.min(W - 0.04, W * k / cols), low ? 2.3 : 3.25, BACK + 0.075));
   for (const y of [1.72, 2.72]) p.add('galvDark', sweep(f, [[BACK, y - 0.045], [BACK + 0.07, y - 0.045], [BACK + 0.07, y - 0.03], [BACK + 0.02, y - 0.02], [BACK + 0.02, y + 0.02], [BACK + 0.07, y + 0.03], [BACK + 0.07, y + 0.045], [BACK, y + 0.045]], 0, W, { bevel: 0.003, caps: false }), { slide: true, frost: 0.2 });
 }
 
@@ -51,11 +52,11 @@ function foot(p: Part, i: number, a: number, c: number) {
   }
   const on = i % 3 !== 1;
   p.add('coldSageDeep', bentPanel(f, cuts[1]!, cuts[2]!, 0.07, LEDGE - 0.05, { lift: 0.04 }), { shade: 0.8, frost: 0.25 });
-  p.mergeAt(panelLight(wide, 0.2, { color: JADE, strength: on ? 1.5 : 0.16, housing: 'aluminiumDark', frost: 0.35 }), onSurface(f, mid, 0.255, 0.045));
+  p.mergeAt(panelLight(wide, 0.23, { color: 0x7fd6a2, strength: on ? 1.7 : 0.16, housing: 'aluminiumDark', frost: 0.35 }), onSurface(f, mid, 0.255, 0.045));
   if (on) {
     // What it throws on the floor in front of it.
     const n = f.normal(mid, 0), at = f.at(mid, 0.006, 0.72);
-    p.wash(JADE, 0.34, 2.3, 1.7, at[0], at[1], at[2], Math.atan2(n[0], n[2]), -Math.PI / 2);
+    p.wash(JADE, 0.5, 2.5, 1.9, at[0], at[1], at[2], Math.atan2(n[0], n[2]), -Math.PI / 2);
   }
   const ledge: V2[] = [[BACK, LEDGE - 0.045], [0.115, LEDGE - 0.045], [0.125, LEDGE - 0.03], [0.125, LEDGE], [BACK, LEDGE + 0.012]];
   p.add('aluminiumDark', sweep(f, ledge, 0, W, { caps: false }), { slide: true, frost: 0.72 });
@@ -69,17 +70,17 @@ function lines(p: Part, cast: Part) {
   const ends = (s: number, t: number, lift: number, dir: 1 | -1): V3[] => [F.at(s, t, lift), F.at(s + dir * 0.55, t, lift), F.at(s + dir * 0.55, 0, lift)];
   const label = (line: Pipe, off: number, text: string, r: number, every: number, color?: number) => { for (let s = every * 0.4; s < line.length - 0.5; s += every) { const k = Math.min(L - 0.1, off + s); wrapLabel(p, line.station(s), r, { kind: 'flow', text, w: Math.max(0.34, r * 3.6), h: Math.max(0.045, r * 0.6), color }, F.normal(k, 1)); } };
   // The feed keeps going behind the tanks: everything in the bay is fed off it.
-  const feed = pipe(cast, run(0.02, L - 0.02, FEED, -0.115), 0.135, { paint: 'pvcWhite', curved: true, at: FRAMES.slice(1, -1).filter((_, i) => i % 2).map((f, i) => f.outer + (i % 2 ? 0.34 : -0.34)), lite: true, joint: 'castGrey', frost: 0.8, seg: 18, seed: 1 });
-  label(feed, 0.02, 'BRINE FEED −28', 0.135, 9.5);
+  const feed = pipe(cast, run(0.02, L - 0.02, FEED, -0.14), 0.13, { paint: 'pvcWhite', curved: true, at: FRAMES.slice(1, -1).filter((_, i) => i % 2).map((f, i) => f.outer + (i % 2 ? 0.34 : -0.34)), lite: true, joint: 'castGrey', frost: 0.8, seg: 18, seed: 1 });
+  label(feed, 0.02, 'BRINE FEED −28', 0.13, 9.5);
   for (const [a, c] of [[0.02, s0], [s1, L - 0.02]] as const) {
     const joints = mids.filter((s) => s > a && s < c && kindOf(here(s)) !== 'valve').map((s) => s - a + pick(-0.4, 0.4, s));
-    pipe(cast, run(a, c, MAIN, -0.13), 0.158, { paint: 'pvcWhite', curved: true, at: joints, lite: true, joint: 'castGrey', frost: 0.72, seg: 20, seed: a + 3 });
+    pipe(cast, run(a, c, MAIN, -0.148), 0.148, { paint: 'pvcWhite', curved: true, at: joints, lite: true, joint: 'castGrey', frost: 0.72, seg: 20, seed: a + 3 });
     const back = pipe(p, run(a, c, RETURN, -0.02), 0.082, { paint: 'pvcTeal', curved: true, at: joints.map((s) => s + 0.7), lite: true, joint: 'castTeal', frost: 0.24, seg: 14, seed: a + 5 });
     label(back, a, 'RETURN TO SUMP', 0.082, 5.6);
     pipe(p, run(a, c, DRAIN, -0.1), 0.036, { paint: 'galv', curved: true, frost: 0.42, seg: 8, seed: a + 7 });
     // Where they leave the lane: down through the ledge to the sump.
     const dir = a > 1 ? -1 : 1, end = a > 1 ? a : c;
-    pipe(p, ends(end, MAIN, -0.13, dir), 0.158, { paint: 'pvcWhite', flange: 0, frost: 0.72, seg: 20 });
+    pipe(p, ends(end, MAIN, -0.148, dir), 0.148, { paint: 'pvcWhite', flange: 0, frost: 0.72, seg: 20 });
     pipe(p, ends(end, RETURN, -0.02, dir), 0.082, { paint: 'pvcTeal', flange: 0, joint: 'castTeal', frost: 0.24, seg: 14 });
     pipe(p, ends(end, DRAIN, -0.1, dir), 0.036, { paint: 'galv', flange: 0, frost: 0.42, seg: 8 });
   }
@@ -129,8 +130,8 @@ function fittings(p: Part, i: number, a: number, c: number) {
   switch (kind) {
     case 'valve': {
       // The main's own stop valve, wheel to the lane, and its bypass over it.
-      const at = F.at(mid, MAIN, -0.13), n = F.normal(mid, 1), q = new Part(), d = F.at(mid + 0.05, MAIN, -0.13), e = F.at(mid - 0.05, MAIN, -0.13), dir: V3 = [(d[0] - e[0]) * 10, 0, (d[2] - e[2]) * 10], l = Math.hypot(...dir);
-      valve(p, { at, dir: [dir[0] / l, 0, dir[2] / l] }, 0.158, { paint: 'castWhite', wheel: 'castTeal', size: 0.17, frost: 0.62, tag: sign });
+      const at = F.at(mid, MAIN, -0.148), n = F.normal(mid, 1), q = new Part(), d = F.at(mid + 0.05, MAIN, -0.13), e = F.at(mid - 0.05, MAIN, -0.13), dir: V3 = [(d[0] - e[0]) * 10, 0, (d[2] - e[2]) * 10], l = Math.hypot(...dir);
+      valve(p, { at, dir: [dir[0] / l, 0, dir[2] / l] }, 0.148, { paint: 'castWhite', wheel: 'castTeal', size: 0.17, frost: 0.62, tag: sign });
       void n;
       // Side spindle and its big wheel, for whoever had to turn it by hand.
       q.add('castWhite', turn([[0.1, 0], [0.1, 0.04], [0.06, 0.06], [0.05, 0.14], [0.03, 0.15], [0, 0.15]], 18).rotateX(Math.PI / 2), { frost: 0.55 });
@@ -200,7 +201,12 @@ export function galleryRack(p: Part, cast: Part) {
     if (low) { foot(p, i, a, c); fittings(p, i, a, c); }
     hanging(p, i, a, c); brackets(p, i);
     // Grow lamps on standby, brought down here to keep the valves' seals from cracking.
-    if (low && i % 3 === 0 && i > 0) { const s = (a + c) / 2, q = new Part(); q.merge(growStrip(0.95, { strength: 1.5, frost: 0.25 }), 0, 0, 0.02, 0, 0.5); p.mergeAt(q, onSurface(F, s, 2.98, -0.06)); const n = F.normal(s, 1), at = F.at(s, 2.75, BACK + 0.075); p.wash(0xff8fb0, 0.26, 1.7, 0.9, at[0], at[1], at[2], Math.atan2(n[0], n[2])); }
+    if (low && i % 2 === 0 && i > 0) { const s = (a + c) / 2, q = new Part(); q.merge(growStrip(1.05, { color: 0xff7fae, strength: 1.9, frost: 0.12 }), 0, 0, 0.02, 0, 0.5); p.mergeAt(q, onSurface(F, s, 2.98, -0.06)); const n = F.normal(s, 1), at = F.at(s, 2.75, BACK + 0.075); p.wash(0xff8fb0, 0.42, 1.9, 1.1, at[0], at[1], at[2], Math.atan2(n[0], n[2])); }
   }
   lines(p, cast);
+  // A return closes the recess at each door, and the lines go through it into the next room.
+  for (const s of [0.03, L - 0.03]) for (const [paint, deep, proud] of [['coldSage', 0.05, 0.15], ['galv', 0.1, 0.17]] as const) {
+    const q = new Part(), w = paint === 'galv' ? 0.05 : proud - BACK; q.add(paint, box(deep, GALLERY_ROOF - GALLERY_FLOOR + 0.1, w, 0.008, { open: ['+y', '-y'] }).translate(0, 0, proud - w / 2), { slide: true, frost: 0.34 });
+    p.mergeAt(q, onSurface(F, s, 2.05, 0));
+  }
 }

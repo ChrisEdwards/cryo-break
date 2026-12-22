@@ -180,6 +180,8 @@ export interface QuiltOptions {
   /** How finely a cell is modelled: 8 up close, 5 far overhead. */
   grid?: number;
   paint?: Paint; seed?: number; frost?: number;
+  /** How dark the hems fall between the puffs: 0.45 by default, more where raking light has to draw them. */
+  crease?: number;
   /** Rows between the straps that hold it (0 for none), and columns between the ribs. */
   strap?: number; rib?: number;
   frame?: Paint; metal?: Paint;
@@ -190,7 +192,7 @@ export interface QuiltOptions {
  * Straps and ribs land on hems, so nothing crosses a puffed face. Returns the hem lines, for fixing more to them. */
 export function quilt(p: Part, f: Surface, o: QuiltOptions = {}) {
   const cell = o.cell ?? 1.1, nx = Math.max(1, Math.round(f.length / cell)), ny = Math.max(1, Math.round(f.height / cell)), dx = f.length / nx, dy = f.height / ny;
-  const seed = o.seed ?? 1, puff = o.puff ?? 0.15, frost = o.frost ?? 0.08, grid = o.grid ?? 8, strap = o.strap ?? 2, rib = o.rib ?? 4, metal = o.metal ?? 'stainless', frame = o.frame ?? 'aluminium';
+  const seed = o.seed ?? 1, puff = o.puff ?? 0.15, frost = o.frost ?? 0.08, crease = o.crease ?? 0.45, grid = o.grid ?? 8, strap = o.strap ?? 2, rib = o.rib ?? 4, metal = o.metal ?? 'stainless', frame = o.frame ?? 'aluminium';
   const gone = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= ny || !!o.skip?.(i * dx, (i + 1) * dx, j * dy, (j + 1) * dy);
   // A soft crown, off centre and sagging a little: filling settles.
   const hill = (x: number, c: number) => Math.max(0, Math.sin(Math.PI * (x < c ? x / c * 0.5 : 0.5 + (x - c) / (1 - c) * 0.5)));
@@ -198,7 +200,7 @@ export function quilt(p: Part, f: Surface, o: QuiltOptions = {}) {
     if (gone(i, j)) continue;
     const full = puff * pick(0.8, 1.15, seed, i, j), cx = pick(0.4, 0.6, seed, i, j, 2), cy = pick(0.36, 0.47, seed, i, j, 3), lot = Math.floor(hash(seed, i, j, 5) * 4);
     p.add(o.paint ?? 'quilt', patch(f, i * dx, (i + 1) * dx, j * dy, (j + 1) * dy, grid, grid, (u, v) => 0.02 + full * (hill(u, cx) * hill(v, cy)) ** 0.62,
-      (u, v) => ({ uv: [i + lot + u, j + lot * 2 + v], shade: 0.55 + 0.48 * (hill(u, 0.5) * hill(v, 0.5)) ** 0.35 })), { shade: pick(0.88, 1.08, seed, i, j, 4), frost: frost * (j ? 1 : 2) });
+      (u, v) => ({ uv: [i + lot + u, j + lot * 2 + v], shade: 1.03 - crease - 0.03 + (crease + 0.03) * (hill(u, 0.5) * hill(v, 0.5)) ** (crease > 0.5 ? 0.6 : 0.35) })), { shade: pick(0.88, 1.08, seed, i, j, 4), frost: frost * (j ? 1 : 2) });
   }
   const seamS = Array.from({ length: nx + 1 }, (_, i) => i * dx), seamT = Array.from({ length: ny + 1 }, (_, j) => j * dy);
   const inS = (s: number, half: number) => Math.min(f.length - half, Math.max(half, s)), inT = (t: number, half: number) => Math.min(f.height - half, Math.max(half, t));
