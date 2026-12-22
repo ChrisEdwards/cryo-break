@@ -26,6 +26,12 @@ npm run playtest -- hydroponics --run scripts/playtests/garden.js --size 1600x90
 6. **Dots of another colour:** fruit and blossom must survive at every level, fewer and larger. Without them all crops look alike past 10 m.
 7. **Colour:** the film curve pales sunlit green. Raise saturation and lower brightness near the eye; do the reverse with distance.
 
+## Planting a whole room
+
+- **Bare ground reads as unfinished.** Lay a `carpet` bed over everything nobody paved, with `clear` to keep it off the walks. `clear` runs for every throw: give each outline its bounds first, or it costs a second of loading.
+- **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.32, 1.08, 0.62]`). Yellower lamps turn the walls brown.
+- **Keep the environment low on leaves** (`LEAF_SKY`). Ambient fills the shade between them, and the shade is what makes them look lush.
+
 ## Add a kind
 
 One entry in `KINDS` (`species.ts`): grow it at its natural size with `Grower`'s `leaf`, `stalk`, `tube`, `fruit`, `bloom` and `flower`. `budget` is triangles at the four levels; the first is only a guide, the rest are enforced. Mark details that only matter up close `near`, and leaves that carry the outline `keep`. Hanging kinds are rooted at the edge and face local +X. Low plants don't cast (`casts: false`).
@@ -41,4 +47,4 @@ Ask for clean cut-outs on flat grey, evenly lit, no overlap. Add its box, base a
 - **Shadows cost as much as the view if you let them.** A lamp over the garden redraws every caster. They have their own batch with the furthest level's budget, and only tall plants and vines are in it.
 - Leaves need alpha test with coverage-preserving mipmaps and one array layer per tile. This renderer has no multisampling, so alpha-to-coverage does nothing.
 - Change levels by a timed dither, old and new sharing the pixels. By distance alone, plants stay half-dissolved when you stop. When every ghost is busy, a plant waits; it never pops.
-- Measure plants from a settled camera. A pose in mid-air drops the player, and the levels follow the player.
+- Measure plants from a settled camera. A pose in mid-air drops the player, and the levels follow the player. Right after a jump the levels are still drawing in, and the count reads up to 300,000 too high.

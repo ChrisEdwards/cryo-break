@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Game } from '../src/game/game';
 import { insidePoly, LevelBuilder, zoneFor, type V3 } from '../src/game/level';
-import { Physics, Q_WORLD } from '../src/game/physics';
+import { Physics, Q_MOVE_ENEMY, Q_MOVE_PLAYER, Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WORLD } from '../src/game/physics';
+import { HANDRAILS } from '../src/levels/hydroponics/heart-ground';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_LINE_HEARD,
@@ -77,6 +78,17 @@ describe('the Heart', () => {
   });
 
   // The ramps were once drawn inside out: solid underfoot, and a hole to look at.
+  it('stops bodies at every handrail and lets shots through', () => {
+    for (const line of HANDRAILS) for (let i = 1; i < line.length; i++) for (const up of [0.45, 0.8]) {
+      const [a, c] = [new Vector3(...line[i - 1]!), new Vector3(...line[i]!)], across = new Vector3(a.z - c.z, 0, c.x - a.x).normalize();
+      for (const side of [across, across.clone().negate()]) {
+        const from = a.clone().lerp(c, 0.5).addScaledVector(side, -0.35).setY((a.y + c.y) / 2 + up), hit = (query: number) => physics.ray(from, side, 0.7, query);
+        for (const body of [Q_MOVE_PLAYER, Q_MOVE_ENEMY]) expect(hit(body), `body at ${from.toArray()}`).toBeTruthy();
+        for (const shot of [Q_SHOT_PLAYER, Q_SHOT_ENEMY]) expect(hit(shot), `shot at ${from.toArray()}`).toBeNull();
+      }
+    }
+  });
+
   it('draws the floor wherever the walk is solid, facing up and level with it', () => {
     const cells = new Map<string, number[][]>(), key = (x: number, z: number) => `${Math.floor(x)} ${Math.floor(z)}`;
     for (const [mat, list] of b.geometry()) if (!/^(decal|emi_)|lens|leaf/.test(mat)) for (const g of list) {

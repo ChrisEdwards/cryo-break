@@ -255,6 +255,10 @@
     "lobby-mezzanine-side-north": { "from": [11.8, 19.25, -96.0], "over": [14.45, 20.3, -96.0] },
     "lobby-mezzanine-east": { "from": [13.9, 19.25, -97.8], "over": [13.9, 20.3, -95.06] },
     "lobby-mezzanine-front": { "from": [12.3, 19.25, -97.8], "over": [12.3, 20.3, -95.06] },
-    "lobby-mezzanine-side": { "from": [11.8, 19.25, -98.4], "over": [14.45, 20.3, -98.4] }
+    "lobby-mezzanine-side": { "from": [11.8, 19.25, -98.4], "over": [14.45, 20.3, -98.4] },
+    "heart-arrival": { "from": [90.7, 19.8, -72.1], "over": [90.74, 20.85, -70.47] },
+    "heart-west": { "from": [77.2, 18.2, -54.45], "over": [78.7, 19.25, -55.05] },
+    "heart-wake": { "from": [82.65, 16.5, -40.9], "over": [82.5, 17.55, -42.43] },
+    "heart-wake-end": { "from": [92.5, 16.5, -38.8], "over": [93.3, 17.55, -40.18] }
   }
 }

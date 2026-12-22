@@ -336,9 +336,8 @@ function rails(b: LevelBuilder) {
         for (const s of [-1, 1]) q.add('stainless', ball(0.012, 5, 3).translate(s * 0.045, 0.022, 0), {});
         const at = a.clone().lerp(c, k / n); p.merge(q, at.x, at.y, at.z, yaw);
       }
-      // Solid to lean on, and low enough to jump.
-      const mid = a.clone().lerp(c, 0.5), box3 = new THREE.BoxGeometry(run, H, 0.05), dir = c.clone().sub(a).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-      b.physics.addStaticTrimesh(box3.applyMatrix4(new THREE.Matrix4().makeBasis(dir, side.clone().cross(dir), side)).translate(mid.x, mid.y + H / 2, mid.z));
+      // Stops a body, which can vault it; shots pass between the bars.
+      b.physics.addRail(a, c, H);
     }
   }
   p.place(b, [0, 0, 0]);

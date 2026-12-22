@@ -521,23 +521,32 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - The visor fogs, then clears. The sound opens up: fans, water, leaves. Colour floods back.
 - **HALCYON's robots don't follow you in.**
 
-**What it shows, without text** [ ]
-- seed stock in labelled drawers, matching the archive;
-- a living crop cycle that SPARK tends at his dock (sowing, a seedling tray, a harvest bin);
-- a planting plan for *WAKE + 0*.
+**What it shows, without text** [x]
+- seed stock: nine green drawers from the archive's cabinets, with its cards, beside the dock;
+- a living crop cycle at the dock: sown trays, seedlings, a grown tray, a harvest crate;
+- the *WAKE + 0* plan on the south-west terrace: four empty beds with strings and blank markers, and a PLANTING PLAN that ends 110 days after waking.
 
-**SPARK's dock** [x] as simple shapes
+**SPARK's dock** [x] (`heart-dock.ts`)
 - His charging cradle under a grow lamp, and his tool rack: pruning shears, a mister, a soil probe, a patched hose.
 - A coffee mug that isn't his: Chief Briggs's, kept understated.
 - Chief Briggs's expired badge on a lanyard. He tried it 31 times on the day he broke your pod (STORY.md Part 2, point 11).
 - No line needed for either; these are for a replay (decision 150).
 
+**The room** [x]
+- **Drum and dome** (`heart-shell.ts`): twelve frames from wall to collar, pinkish-grey padding between them, pipes in their colours, slow fans, banks of grow panels.
+- **Ground** (`heart-ground.ts`): perforated decking along the whole walk, kerbs with low lamps, yellow rails you can shoot through and vault, a pale coping round the pond. The store and its secret under the balcony are in `heart-undercroft.ts`. The dogleg, cold and plain on purpose, is `garden-airlock.ts`.
+- **Light** (`heart.ts`): seven warm lamps under the panels and very little ambient, so leaves glow over dark green. `rich` puts back the colour the film curve takes. `heart-script.ts` lets all of it sink during the confession.
+- **The pond** is near-black teal and mirrors the garden and its lamps.
+- **The walk is always drawn.** `tests/heart.test.ts` samples both walks every 0.3 m, 2 m to each side, and wants an upward face within a few centimetres of the collider. The blockout failed it wherever a ramp was drawn from below.
+
 **Plants** [x]
-- About 7,400 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them, `heart-layout.ts` places them, `heart.ts` builds the kerbs, wires, rails and trunks they need.
+- About 9,000 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
 - **Cost, one draw call:** at most 579,000 triangles in any view from the routes and the ladders, plus up to 270,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
-**Built in blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
+**Cost of the room:** 860,000 triangles and 118 draws at GH1, 800,000 and 148 at GH2, plants included. It stands at about 440,000 triangles besides the main and the plants, over the usual 300,000, and takes 1.2 s of the load. No textures of its own.
+
+**From the blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 
 ## 11 Riser
 

@@ -45,6 +45,9 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **A light shaft in front of the ice washes it out.** Keep `beam` near 0.005 where a projector points at the hero.
 - **Put one warm lamp inside or under hanging ice** in a cold room. It lights the icicles from behind, and did more for the Coil Vault than all its other lamps.
 
+- **A pond in a warm room turns to milk.** Make its `body` nearly black and `absorb` strong in red, and let reflections carry the colour. Pass `sky` and `room`: without them, rays that leave the screen find nothing and the water goes flat.
+- **In a shader of your own, three r187's blurred environment is a real cube.** Use `textureLod(envMap, envMapRotation * dir, roughnessToMip(r))`; `textureCubeUV` is gone.
+
 ## Cost
 
 Measure by hiding the meshes in a held frame, several times, and keep the fastest: other work on the machine doubled some readings. Numbers are in `docs/building-blocks.md`; correct them when you change a shader. What fills the screen decides it, so check the closest pose and 3840×2160. Skip the reflected-ray march where there is little to mirror. `--quality low` must still look right.

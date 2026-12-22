@@ -68,6 +68,12 @@ What went wrong while making it, so you needn't repeat it:
 - **Look for a missing panel by numbers.** Render the view before and after, blur the difference and take its maximum: a lost or recoloured panel stands far above the noise of moved edges, which hides it from an average.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
+- **A milky veil has one main cause: find it, don't guess.** Take the picture's brightness percentiles (1, 5, 25, 50, 75, 95, 99) and your frame's, then switch off ambient, bloom, fog and light shafts one at a time and measure again. In the Heart it was the environment light, then bloom. Match the 5 % and 50 % first. If colour is still thin, set the zone's `rich` (0 to 1): saturation and contrast before the film curve.
+- **Mirroring with `scale(-1)` turns a shape inside out,** and it vanishes. Rotate it, or build the other hand.
+- **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.
+- **Where wide panels meet narrow ones on a curve, you see through the corner.** Stand a dark sheet a few centimetres behind.
+- **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
+
 ## Rules
 
 - **Collision is the blockout's.** Dressing never narrows a route, adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.

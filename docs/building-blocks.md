@@ -130,6 +130,7 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 | Frost on an edge | `frostLip(path, { width, height, out, gaps })` with `frostLipMaterial()` | merge several into one mesh |
 | Icicles | `icicles([...icicleRow(from, to, random, { big, skip })])` | two draw calls however many |
 | Pond, puddles, draining tank | `new StillWater({ plan: waterPlan(...), bed, level, puddles, drips, drain })`, then `level`, `stir`, `splash` | update it every frame with the player's feet |
+| Water in a lit room | `StillWater({ …, sky, room: { at, size } })` | `sky` is an environment picture for what the screen can't show; `room` an ellipsoid it is mirrored inside, so reflections move as you walk |
 | Light off water onto a wall | `waterLight(geometry, { y, reach, strength, soft, round })` | an additive skin |
 | Wet surfaces | `wetten(mat, { wet, runs, drops, soak, tide, round })`, `wetSteel('lining' \| 'steel', { tint, scum })` | `scum` lists heights of chalk tide lines. Call `flowWet(dt)` once a frame |
 | A dripping edge | `dripLine(b, from, to, floor)` | returns the `drips` for `StillWater` |
