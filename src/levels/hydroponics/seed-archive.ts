@@ -10,6 +10,7 @@ import { buildNook } from './archive-nook';
 import { buildRacks } from './archive-racks';
 import { buildArchiveRoom, domeShell } from './archive-room';
 import { ARCHIVE_PORTAL, JACKET_LANE } from './jacket-layout';
+import { inCells } from './kit/cells';
 import { collidersOnly } from './kit/paint';
 
 export function buildSeedArchive(b: LevelBuilder) {
@@ -46,10 +47,9 @@ export function buildSeedArchive(b: LevelBuilder) {
       const rise = ARCHIVE_ROOF + DOME_RISE - CORE_TOP;
       b.physics.addStaticTrimesh(new CylinderGeometry(0.36, 0.36, rise, 12).translate(ISLAND_CENTRE[0], CORE_TOP + rise / 2, ISLAND_CENTRE[1]));
     });
-    buildArchiveRoom(b);
-    buildRacks(b);
-    buildIsland(b);
-    buildNook(b);
+    // Quarters of the ring, with the island and the dome apart. The racks and benches cast; the drawers in them needn't.
+    const [ix, iz] = ISLAND_CENTRE, part = (x: number, y: number, z: number) => y > floor + 5.4 ? `archive high ${x > ix}` : Math.hypot(x - ix, z - iz) < 4.2 ? 'archive island' : `archive ${x > ix} ${z > iz}`;
+    inCells(b, (x, y, z, ice) => ice ? `archive ice ${x > ix}` : part(x, y, z), ['vaultGreen', 'vaultDark', 'aluminiumDark', 'galvDark', 'charcoal', 'black'], () => { buildArchiveRoom(b); buildRacks(b); buildIsland(b); buildNook(b); });
 
     b.data.pickups.push(
       { kind: 'cells', pos: [50.2, floor + 0.3, -60.6], amount: 25 },

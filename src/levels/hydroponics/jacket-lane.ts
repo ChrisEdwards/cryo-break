@@ -8,7 +8,7 @@ import {
   JACKET_HALL_DOOR, JACKET_LANE, LANE_COIL_CHECKPOINT, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, RING_FRAMES,
 } from './jacket-layout';
 import { buildDrainLine } from './jacket-pipe';
-import { buildLaneShell } from './jacket-shell';
+import { dressLane } from './jacket-shell';
 import { collidersOnly } from './kit/paint';
 import { TOWER_HALL } from './tower-layout';
 import { beam, HULL, STEEL } from './tower-structure';
@@ -82,8 +82,7 @@ export function buildJacketLane(b: LevelBuilder) {
           .rotateY(-Math.atan2(Math.sin(t) * 40, Math.cos(t) * 31)).translate(x, (LANE_ROOF + LANE_FLOOR + 3.6) / 2, z));
       }
     });
-    buildLaneShell(b);
-    buildDrainLine(b);
+    dressLane(b, () => buildDrainLine(b));
     b.data.pickups.push({ kind: 'cells', pos: [58.2, LANE_FLOOR + 0.3, -50.2], amount: 16 });
   });
 }

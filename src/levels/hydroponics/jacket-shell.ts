@@ -9,6 +9,7 @@ import {
 import { GLASS_AT } from './jacket-pipe';
 import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { ceiling } from './kit/ceiling';
+import { inCells } from './kit/cells';
 import { cabinet } from './kit/machines';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, rime } from './kit/ice';
@@ -81,11 +82,13 @@ const RIBS = (() => {
   return out;
 })();
 
+/** Behind the foil, plain black sheet: it closes every gap, and it is what the lamps see of the walls. */
+const SHADE = { batch: 'lane-shade' };
 function hullSide(b: LevelBuilder) {
   const p = new Part(), frost = 0.14;
   for (let i = 1; i < RIBS.length; i++) {
     const s0 = RIBS[i - 1]!, s1 = RIBS[i]!, door = s0 === OPEN[0], lot = (k: number) => ({ shade: pick(0.88, 1.08, i, k), slide: [pick(0, 7, i, k, 1), pick(0, 7, i, k, 2)] as [number, number], frost: frost * pick(0.6, 1.5, i, k, 3) });
-    p.add('black', patch(SHELL, s0, s1, door ? 3.4 : 0, TOP, 3, 18, () => -0.03, (u, v) => ({ uv: [s0 + u, v * TOP], shade: 0.5 })), { shadow: false });
+    p.add('black', patch(SHELL, s0, s1, door ? 3.4 : 0, TOP, 2, 10, () => -0.03, (u, v) => ({ uv: [s0 + u, v * TOP], shade: 0.5 })), SHADE);
     if (!door) {
       // The dado: heavy pressed sage, one sheet a bay, on a rubber kick.
       p.add('rubber', strip(SHELL, s0, s1, 0.07, 0.07, 0.04), { slide: true, frost: 0.2 });
@@ -154,6 +157,7 @@ function drumSide(b: LevelBuilder) {
   quilt(p, wall, { cell: 1.16, puff: 0.17, paint: 'quiltDark', seed: 21, frost: 0.05, strap: 0, rib: 0, skip: tight });
   const n1 = Math.round(wall.length / 1.16), cell = wall.length / n1, row = height / Math.round(height / 1.16);
   for (let i = 0; i < n1; i++) if (tight(i * cell, (i + 1) * cell, 0)) quilt(p, crop(wall, i * cell, (i + 1) * cell, 0, row), { cell: 1.16, puff: 0.03, paint: 'quiltDark', seed: 21 + i, frost: 0.05, strap: 0, rib: 0 });
+  p.add('black', patch(wall, 0, wall.length, 0, height, 40, 2, () => -0.03, (u, v) => ({ uv: [u, v], shade: 0.5 })), SHADE);
   // Held at head and foot by one rolled angle, and along two hems by a strap as thin as it can be.
   p.add('aluminium', strip(wall, 0, wall.length, height - 0.05, 0.05, 0.09), { slide: true, frost: 0.3 });
   for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('stainless', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
@@ -254,5 +258,10 @@ function floors(b: LevelBuilder) {
   deck(b, name, LANE_PLAN, FLOOR, 0.33); deck(b, name, GANTRY, FLOOR, 0.25);
 }
 
-export function buildLaneShell(b: LevelBuilder) { floors(b); drumSide(b); hullSide(b); deepFrames(b); lights(b); mouth(b); ends(b); }
+/** Quarters of the bend, and the gantry by itself. */
+const quarter = (_x: number, _y: number, z: number, ice: boolean) => z < -81.5 ? 'lane gantry' : ice ? `lane ice ${z > -60}` : `lane ${Math.min(3, Math.floor((z + 81.5) / 10.9))}`;
+export function dressLane(b: LevelBuilder, more: () => void) {
+  floors(b);
+  inCells(b, quarter, ['aluminiumDark', 'galvDark', 'galv', 'castSage', 'sageLight', 'castTeal', 'castDark', 'pvcWhite'], () => { drumSide(b); hullSide(b); deepFrames(b); lights(b); mouth(b); ends(b); more(); });
+}
 
