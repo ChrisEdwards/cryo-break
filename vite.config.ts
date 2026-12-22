@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { levelBake } from './scripts/level-bake.ts';
 
 // Relative base: the same build runs at the domain root (npm run dev / preview) and under a subpath
@@ -6,6 +6,8 @@ import { levelBake } from './scripts/level-bake.ts';
 export default defineConfig({
   base: './',
   plugins: [levelBake()],
+  // a test may be the first to look at a whole level's shapes, which is when they are made (src/render/later.ts)
+  test: { testTimeout: 30000 },
   // one bundle: three.js + the Rapier physics WASM inlined
   build: { chunkSizeWarningLimit: 6500 },
 });
