@@ -89,7 +89,7 @@ function pond(b: LevelBuilder) {
 /** The lamps, drawn out long over the damp decking at the water's edge. */
 function wetFloor(b: LevelBuilder) {
   const flat = (plan: [number, number][], y: number) => new THREE.ShapeGeometry(new THREE.Shape(plan.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0);
-  const plan = mergeGeometries([flat(DOCK_DECK, GROUND + 0.066), flat(SHORE_DECK, GROUND + 0.022), ...GROUND_WALKS.map((w) => flat(w, GROUND + 0.022))])!;
+  const plan = mergeGeometries([flat(DOCK_DECK, GROUND + 0.074), flat(SHORE_DECK, GROUND + 0.03), ...GROUND_WALKS.map((w) => flat(w, GROUND + 0.03))])!;
   const lamps = [
     { pos: { x: DOCK_LAMP[0], y: DOCK_LAMP[1], z: DOCK_LAMP[2] }, color: 0xffb870, strength: 1.6, width: 0.4 },
     ...GROW_PANELS.filter((_, i) => i % Math.ceil(GROW_PANELS.length / 19) === 0).slice(0, 19).map(({ at: [x, y, z], rose }) => ({ pos: { x, y, z }, color: rose ? ROSE : SUN, strength: 1, width: 0.45 })),

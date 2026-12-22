@@ -24,12 +24,21 @@ npm run playtest -- hydroponics --run scripts/playtests/garden.js --size 1600x90
 4. **Light through leaves:** brightest looking toward the lamp, blue removed. The room's lamps skip surfaces facing away, so the material turns that off.
 5. **Shade baked per leaf** (`Shade` in `mesh.ts`), strong on ambient light and weaker on direct. Ease it at far levels: the few leaves left stand for the outside of the plant.
 6. **Dots of another colour:** fruit and blossom must survive at every level, fewer and larger. Without them all crops look alike past 10 m.
-7. **Colour:** the film curve pales sunlit green. Raise saturation and lower brightness near the eye; do the reverse with distance.
+7. **No two leaves alike.** Give each leaf its own shade (`vLeafOwn`): most old and deep, a few young and yellow, dark where it leaves its stalk. One flat green is what makes a crop pale and lets leaves melt together.
+8. **A soft limit on direct light** (`KNEE`), on fruit too. Without it every leaf within 5 m of a lamp is milky lime and tomatoes turn pink. Limit the shine as well.
+9. **Colour:** the film curve pales sunlit green. Raise saturation near the eye, but hold red below green, or the leaf edges rust. Lift brightness only past 12 m. Petals and ears need the garden's warm tint undone, or yellow flowers turn orange.
+
+## Pale leaves: how to find the cause
+
+Compare **leaf pixels only** (green to yellow, saturated) with the picture's: brightness at 5, 25, 50, 75 and 95 %, and median saturation. The whole frame's histogram hides it. Then switch off one term at a time. In the Heart, ambient, environment, fog and bloom hardly mattered; direct light that hit every leaf alike did, and so did the visible cone of a spotlight, which laid a hard-edged pale wedge over everything behind it. After the fixes the median was 88 against the picture's 82.
 
 ## Planting a whole room
 
+- **Fruit has its own share of the triangles** (0.24 in `mesh.ts`), and swells with distance. At 0.13 no harvest was visible from the door.
+- **Vines are separate strands.** Hang them every 0.35 to 0.5 m with a third left bare, and make most of each length random. Closer than that they are square curtains.
+- **Put one crop within 2 m of the first view,** at its edge. Big dark leaves and ripe fruit there make the depth.
 - **Bare ground reads as unfinished.** Lay a `carpet` bed over everything nobody paved, with `clear` to keep it off the walks. `clear` runs for every throw: give each outline its bounds first, or it costs a second of loading.
-- **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.32, 1.08, 0.62]`). Yellower lamps turn the walls brown.
+- **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.52, 1.08, 0.5]`). Yellower lamps turn the walls brown.
 - **Keep the environment low on leaves** (`LEAF_SKY`). Ambient fills the shade between them, and the shade is what makes them look lush.
 
 ## Add a kind

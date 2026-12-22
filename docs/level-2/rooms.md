@@ -541,18 +541,19 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - No line needed for either; these are for a replay (decision 150).
 
 **The room** [x]
-- **Drum and dome** (`heart-shell.ts`): twelve frames from wall to collar, pinkish-grey padding between them, pipes in their colours, slow fans, banks of grow panels.
-- **Ground** (`heart-ground.ts`): perforated decking along the whole walk, kerbs with low lamps, yellow rails you can shoot through and vault, a pale coping round the pond. The store and its secret under the balcony are in `heart-undercroft.ts`. The dogleg, cold and plain on purpose, is `garden-airlock.ts`.
-- **Light** (`heart.ts`): seven warm lamps under the panels and very little ambient, so leaves glow over dark green. `rich` puts back the colour the film curve takes. `heart-script.ts` lets all of it sink during the confession.
+- **Drum and dome** (`heart-shell.ts`): twelve dark frames from wall to collar, regular ribs and ring joints, plain grey-brown padding between them, pipes in their colours, slow fans, banks of grow panels.
+- **Ground** (`heart-ground.ts`): perforated decking along the whole walk, kerbs with low lamps, yellow rails you can shoot through and vault, yellow hoops along the wall beds (they draw the terraces' lines from across the pond), a pale coping round the pond. The dock and shore decking is dark and damp, with the lamps smeared over it. The store and its secret under the balcony are in `heart-undercroft.ts`. The dogleg, cold and plain on purpose, is `garden-airlock.ts`.
+- **Light** (`heart.ts`): seven warm lamps under the panels and very little ambient, so warm highlights sit on dark green. `rich` puts back the colour the film curve takes. `heart-script.ts` lets all of it sink during the confession.
 - **The pond** is near-black teal and mirrors the garden and its lamps.
 - **The walk is always drawn.** `tests/heart.test.ts` samples both walks every 0.3 m, 2 m to each side, and wants an upward face within a few centimetres of the collider. The blockout failed it wherever a ramp was drawn from below.
 
 **Plants** [x]
-- About 9,000 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
-- **Cost, one draw call:** at most 579,000 triangles in any view from the routes and the ladders, plus up to 270,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
+- About 9,600 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
+- **Cost, one draw call:** at most 584,000 triangles in any view from the routes and the ladders, plus up to 270,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
+- **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, wheat, squash flowers and lavender in bands across the terraces. Vines also hang from rails either side of the main and from hoops under the dome.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
-**Cost of the room:** 860,000 triangles and 118 draws at GH1, 800,000 and 148 at GH2, plants included. It stands at about 440,000 triangles besides the main and the plants, over the usual 300,000, and takes 1.2 s of the load. No textures of its own.
+**Cost of the room:** 920,000 triangles and 108 draws at GH1, 730,000 and 138 at GH2, plants included; at most 1.24 M anywhere in a frame that redraws the plants' shadows. It stands at about 440,000 triangles besides the main and the plants, over the usual 300,000, and takes 1.2 s of the load. No textures of its own.
 
 **From the blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 
@@ -566,7 +567,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - SPARK lights the way.
 
 **What was built** (`main-pipe.ts`, `riser-decks.ts`, `riser-bore.ts`)
-- **Outside:** rolled teal plate with weld beads, five bolted joints, conduits, a sight glass, inspection marks, chips through to primer and cold sweat, drawn for a face 40 cm away. The decks are bar grating you see the garden through.
+- **Outside:** rolled teal plate with weld beads, five bolted joints, conduits, a sight glass, inspection marks, chips through to primer and cold sweat, drawn for a face 40 cm away. The decks are framed perforated plate, solid from below.
 - **Inside:** the same pipe lined, with lime lines, rivulets, instrument lines and machined joint rings. Cold lamps on the first climb; small warm ones and the Foundry's glow at the top on the last.
 - **Cost, whole view:** at most 1.18 M triangles and 153 draws with the garden behind the hatch; 81 draws and 465,000 on the last climb.
 

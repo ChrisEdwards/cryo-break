@@ -72,6 +72,8 @@ What went wrong while making it, so you needn't repeat it:
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
 - **A milky veil has one main cause: find it, don't guess.** Take the picture's brightness percentiles (1, 5, 25, 50, 75, 95, 99) and your frame's, then switch off ambient, bloom, fog and light shafts one at a time and measure again. In the Heart it was the environment light, then bloom. Match the 5 % and 50 % first. If colour is still thin, set the zone's `rich` (0 to 1): saturation and contrast before the film curve.
+- **Texture seams on big plain panels read as cracks.** A padded or stitched layer, stretched over a dome, drew random dark lines. Use a plain layer there and build the joints as ribs at a regular pitch. For the same reason keep neighbours within 6 % of each other in shade: random light and dark panels are a checkerboard.
+- **Galvanised spangle at 1 m is camouflage.** Use painted or brushed steel on a wall you walk past.
 - **Mirroring with `scale(-1)` turns a shape inside out,** and it vanishes. Rotate it, or build the other hand.
 - **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.
 - **Where wide panels meet narrow ones on a curve, you see through the corner.** Stand a dark sheet a few centimetres behind.

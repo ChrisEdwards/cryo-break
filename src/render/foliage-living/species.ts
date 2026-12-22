@@ -209,7 +209,7 @@ const vineLeaf = (g: Grower, layers: Layer[], p: THREE.Vector3, turn: number, k:
   g.leaf({ layer: g.pick(layers), at: end, dir: vec(0, -1, 0).addScaledVector(out, g.r(0.15, 0.7)).add(across), face: out.clone().add(vec(0, g.r(0.35, 0.9), 0)), length: s, droop: g.r(0.0, 0.5), fold: 0.12, cup: 0.12, sway, flutter: 0.016, rows: 4, tint: g.shade(0.13, k * 0.1), ...more });
 };
 
-const CUCUMBER: Tint = [0.2, 0.42, 0.08];
+const CUCUMBER: Tint = [0.32, 0.66, 0.12];
 const PINK: Tint = [1.6, 0.08, 0.95], YELLOW: Tint = [1.75, 0.92, 0.15], PALE: Tint = [1.1, 1.12, 0.92];
 
 export const KINDS = {

@@ -153,7 +153,9 @@ function material(uniforms: Uniforms) {
         if (isBloom > 0.5) diffuseColor.rgb *= vec3(0.86, 1.22, 1.1) * mix(1.1, 1.8, smoothstep(6.0, 28.0, length(vViewPosition)));
         else if (isLeaf > 0.5) {
           // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
-          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.9));
+          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.8));
+          // Saturation finds the rust in a green leaf's edge. Only what is truly red in the photograph (chard's veins) may be.
+          if (leafTexel.g > leafTexel.r * 0.72 && vLeafTint.g > vLeafTint.r * 0.6) diffuseColor.r = min(diffuseColor.r, diffuseColor.g * 0.92);
           // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
           float young = vLeafOwn * vLeafOwn;
           diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);

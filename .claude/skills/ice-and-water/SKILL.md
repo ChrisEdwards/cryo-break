@@ -34,7 +34,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **Smears at the screen edge:** refraction reads outside the picture. Nudge with `snapNudge`.
 - **Coloured patches in reflections:** a lost ray must fall back to the blurred picture, not the environment map. At `low` there is no copy: dim `indirectSpecular` or the water turns sky-coloured.
 - **Facets on round walls:** patterns and normals follow each flat face. Pass `round`. With `r: 0` patterns still wrap the axis but shapes keep their own shading: use it for a round room full of fittings, or every rail is lit as if it were the wall.
-- **Lamps on a wet floor look like dots.** A film stretches each into a long broken smear. Real specular can't: most lamps are lenses with no light. Use `wetStreaks`.
+- **Lamps on a wet floor look like dots.** A film stretches each into a long broken smear. Real specular can't: most lamps are lenses with no light. Use `wetStreaks`. Keep high ceiling panels at strength 1 and 0.45 m wide: at 3.6 and 0.7 their broken smears became a pink blotch that looked like leaf shadow. Lay the plan 1 cm above the deck's frames, or the z-fight test fails.
 - **Threads of water that loop look like worms or cracks.** Give each its own lane and let it wander only inside it, gently, as a function of distance.
 - **Lime runs drawn from one smooth noise come out as wide tongues.** Mix a coarse and a fine noise, and let each run fade along its length.
 - **Wet walls look like cloth from across the room** until broad dark streaks run floor to roof. `ringWet` adds them wherever it has lime `lines`.

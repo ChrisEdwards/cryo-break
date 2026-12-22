@@ -189,5 +189,5 @@ export function front(p: Part, line: Outline, y0: number, y1: number, o: FrontOp
   }
   if (o.cap === null) return;
   // The rim you lean on: folded metal, its lip turned down over the panels.
-  p.add(o.cap ?? 'castGrey', beam(line.map(([x, z]): V3 => [x, y1, z]), [[0.075, -0.055], [0.085, 0.012], [0.072, 0.026], [-0.1, 0.026], [-0.112, 0.014], [-0.112, -0.05]], [0, 1, 0], { open: true }), { slide: true, shade: pick(0.94, 1.06, seed, 9) });
+  p.add(o.cap ?? 'castGrey', beam(line.map(([x, z]): V3 => [x, y1, z]), [[0.075, -0.055], [0.085, 0.012], [0.072, 0.026], [-0.1, 0.026], [-0.112, 0.014], [-0.112, -0.05]], [0, 1, 0], { open: true }), { slide: true, shade: pick(0.56, 0.66, seed, 9) });
 }
