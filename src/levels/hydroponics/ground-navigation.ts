@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
 import type { V3 } from '../../game/level';
-import { Q_WORLD } from '../../game/physics';
+import { Q_FOOTING, Q_WORLD } from '../../game/physics';
 
 const DOWN = new Vector3(0, -1, 0);
 
@@ -15,7 +15,7 @@ export function clearFooting(physics: Game['physics'], a: Vector3, b: Vector3, h
   const A = a.clone().addScaledVector(DOWN, -0.55), B = b.clone().addScaledVector(DOWN, -0.55);
   const side = new Vector3(B.z - A.z, 0, A.x - B.x).normalize().multiplyScalar(halfWidth);
   for (const offset of [-1, 0, 1]) {
-    if (!physics.los(A.clone().addScaledVector(side, offset), B.clone().addScaledVector(side, offset))) return false;
+    if (!physics.los(A.clone().addScaledVector(side, offset), B.clone().addScaledVector(side, offset), Q_FOOTING)) return false;
   }
   const back = new Vector3(A.x - B.x, 0, A.z - B.z).normalize().multiplyScalar(0.05);
   const steps = Math.ceil(h / 0.8);

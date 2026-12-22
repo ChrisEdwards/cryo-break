@@ -22,6 +22,7 @@ export function beam(b: LevelBuilder, a: V3, end: V3, width: number, depth: numb
   if (solid) b.physics.addStaticBox(mid, new THREE.Vector3(width / 2, depth / 2, line.length() / 2), q);
 }
 
+/** `solid` gives it a collider: bodies stop at it and can jump it, shots pass between the bars. */
 export function guardrail(b: LevelBuilder, a: V3, end: V3, solid = false) {
   const dx = end[0] - a[0], dy = end[1] - a[1], dz = end[2] - a[2];
   const run = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
@@ -38,14 +39,14 @@ export function guardrail(b: LevelBuilder, a: V3, end: V3, solid = false) {
   }
   for (let i = 0; i <= bays; i++) {
     const t = THREE.MathUtils.lerp(inset, 1 - inset, i / bays);
-    box(b, SAGE, [0.084, 1.035, 0.097], point(t, 0.52), 0.012, yaw);
+    box(b, SAGE, [0.084, 1.01, 0.097], point(t, 0.533), 0.012, yaw); // its foot is inside the base plate
     box(b, STEEL, [0.19, 0.055, 0.19], point(t, 0.028), 0.013, yaw);
     box(b, SILVER, [0.105, 0.09, 0.105], point(t, 1.04), 0.012, yaw);
   }
   if (solid) {
-    const shape = new THREE.BoxGeometry(0.095, 1.12, run)
-      .rotateX(-Math.atan2(dy, run)).rotateY(yaw).translate(...point(0.5, 0.54));
-    b.physics.addStaticTrimesh(shape);
+    // On a stair it stops short at both ends, so a tight turn on to the landing doesn't catch on the end post.
+    const short = (1 - run / Math.hypot(run, dy)) / 2;
+    b.physics.addRail(new THREE.Vector3(...point(short, 0)), new THREE.Vector3(...point(1 - short, 0)), 1.1, 0.0475);
   }
 }
 

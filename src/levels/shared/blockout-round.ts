@@ -70,7 +70,8 @@ export function sweep(axis: Axis, { inner, outer, from, to, y0, y1, thick = 0.3,
   return quads(list);
 }
 
-/** A waist-high rail: a parapet a knee-high robot can't see over, and a bar above it. Both are solid. */
+/** A waist-high rail. Its parapet is a solid panel that stops shots and hides a knee-high robot; only draw one there if it has one.
+ *  The bar and posts stop bodies, which can jump them, and let shots through. */
 export function railing(b: LevelBuilder, points: V3[], { parapet = 0.6, surface = 'cover' as BlockoutSurface } = {}) {
   const panel: THREE.BufferGeometry[] = [], bar: THREE.BufferGeometry[] = [];
   const up = new THREE.Vector3(0, 1, 0);
@@ -84,5 +85,6 @@ export function railing(b: LevelBuilder, points: V3[], { parapet = 0.6, surface 
   }
   points.forEach(([x, y, z], i) => { if (i % 2 === 0 || i === points.length - 1) bar.push(new THREE.BoxGeometry(0.08, 1, 0.08).translate(x, y + 0.46, z)); });
   for (const g of panel) blockMesh(b, surface, g);
-  for (const g of bar) blockMesh(b, 'drum', g);
+  for (const g of bar) blockMesh(b, 'drum', g, false);
+  for (let i = 1; i < points.length; i++) b.physics.addRail(new THREE.Vector3(...points[i - 1]), new THREE.Vector3(...points[i]), 1.005, 0.05);
 }

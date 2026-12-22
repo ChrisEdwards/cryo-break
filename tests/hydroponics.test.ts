@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Climb } from '../src/game/climb';
 import type { Game } from '../src/game/game';
 import { LevelBuilder } from '../src/game/level';
-import { Physics, Q_WORLD } from '../src/game/physics';
+import { Physics, Q_FOOTING, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import { CAR_ROOF, GATE_X, inShaft, LOBBY_FLOOR, NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z, SERVICE_CENTRE_Z, SERVICE_DOOR_X, SHAFT_RUNG_X, SHAFT_RUNG_Z, STRANDED_Y } from '../src/levels/hydroponics/layout';
 import { NURSERY, NURSERY_RELEASE } from '../src/levels/hydroponics/nursery';
@@ -254,7 +254,7 @@ describe('Tower Hall stair landings', () => {
           const probe = edge.clone().addScaledVector(towardChannel, depth).addScaledVector(up, 0.2);
           expect(deck.ray(probe, down, 0.3, Q_WORLD)?.point.y, `landing at ${probe.toArray()}`).toBeCloseTo(HALL_FLOOR, 2);
         }
-        const guard = deck.ray(edge.addScaledVector(up, 0.72), towardChannel, 8, Q_WORLD);
+        const guard = deck.ray(edge.addScaledVector(up, 0.72), towardChannel, 8, Q_FOOTING);
         expect(guard?.point.z).toBeGreaterThan(CHANNEL_Z + 2);
         expect(guard?.point.z).toBeLessThan(edge.z - 3.5);
       }

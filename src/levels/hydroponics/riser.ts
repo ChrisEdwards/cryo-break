@@ -173,7 +173,7 @@ function wayUp(b: LevelBuilder) {
   blockMesh(b, 'floor', slab(1.72, landing, landingWidth));
   for (const side of [-1, 1]) {
     const [near, far] = [side * (width / 2 - 0.05), side * (landingWidth / 2 - 0.05)];
-    railing(b, [onGangway(1.2, far, y), onGangway(landing - 0.05, far, y), onGangway(landing - 0.05, near, y), onGangway((landing + inner) / 2, near, y), onGangway(inner + 0.02, near, y)]);
+    railing(b, [onGangway(1.2, far, y), onGangway(landing - 0.05, far, y), onGangway(landing - 0.05, near, y), onGangway((landing + inner) / 2, near, y), onGangway(inner + 0.02, near, y)], { parapet: 0 });
   }
   const [px, , pz] = onGangway(2.66, 1.32, 0);
   blockMesh(b, 'interactive', new THREE.BoxGeometry(0.62, 1.62, 0.2).rotateY(outward(GANGWAY.angle)).translate(px, y + 0.81, pz));

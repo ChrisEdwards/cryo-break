@@ -223,7 +223,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 
 **Prints share one atlas for the whole level** (`labels.ts`). A full atlas warns once in the console and then prints the wrong words. Repeat a title rather than number every bay, and keep gauge readings to a few values.
 
-**Rails:** `b.physics.addRail(from, to, height, thick)` stops the player and robots and lets shots, sight and debris through. Boxes on each bar catch bolts.
+**Rails:** `b.physics.addRail(from, to, height, thick)` stops the player and robots and lets shots, sight and debris through. Boxes on each bar catch bolts. Ask `Q_FOOTING` whether a body can walk somewhere: `Q_WORLD` sees straight through a rail.
 
 ### Detail that goes with distance
 

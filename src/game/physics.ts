@@ -19,6 +19,8 @@ export const G_RAIL = groups(GROUP.RAIL, GROUP.PLAYER | GROUP.ENEMY);
 export const Q_MOVE_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.RAIL);
 export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY_BLOCK | GROUP.RAIL);
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
+/** What stops a body on foot: the world, and the rails shots pass through. */
+export const Q_FOOTING = groups(0xffff, GROUP.WORLD | GROUP.RAIL);
 export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.ENEMY_PART);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
 export const PLAYER_CENTER = T.player.halfHeight + T.player.radius;
@@ -90,10 +92,10 @@ export class Physics {
     return !!this.world.castShape(c, UPRIGHT, { x: 0, y: -depth, z: 0 }, new RAPIER.Ball(radius), 0, 1, true,
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);
   }
-  /** Can a ball travel from a to b without touching the world? */
+  /** Can a ball travel from a to b without touching the world or a rail? */
   ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
     return !this.world.castShape(a, UPRIGHT, new THREE.Vector3().subVectors(b, a), new RAPIER.Ball(radius), 0, 1, true,
-      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_WORLD);
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_FOOTING);
   }
 
   /** One step of a robot's character controller. On open floor Rapier sometimes loses the whole stride of a step that
@@ -110,7 +112,7 @@ export class Physics {
     return level.run > step.run + wanted * 0.1 ? level : step;
   }
 
-  /** A guard rail between two foot points: bodies stop at it and can jump it, shots pass between its bars. */
+  /** A guard rail between two foot points: bodies stop at it and can jump it, shots pass between its bars. `thick` is half its width. */
   addRail(from: THREE.Vector3, to: THREE.Vector3, height: number, thick = 0.036) {
     const run = to.clone().sub(from), length = run.length(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.asin(run.y / length), Math.atan2(run.x, run.z), 0, 'YXZ'));
     const c = this.addStaticBox(from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, height / 2, 0)), new THREE.Vector3(thick, height / 2, length / 2), q);
@@ -166,12 +168,12 @@ export class Physics {
     return { point, normal: new THREE.Vector3(h.normal.x, h.normal.y, h.normal.z), dist: h.timeOfImpact, collider: h.collider };
   }
 
-  /** true if nothing in world geometry between a and b */
-  los(a: THREE.Vector3, b: THREE.Vector3) {
+  /** true if nothing in world geometry between a and b. You can see and shoot through a guard rail; pass `Q_FOOTING` to ask about walking. */
+  los(a: THREE.Vector3, b: THREE.Vector3, filter = Q_WORLD) {
     const d = b.clone().sub(a);
     const len = d.length();
     if (len < 1e-4) return true;
     d.divideScalar(len);
-    return !this.ray(a, d, len - 0.05, Q_WORLD);
+    return !this.ray(a, d, len - 0.05, filter);
   }
 }
