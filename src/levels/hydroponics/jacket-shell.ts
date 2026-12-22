@@ -95,9 +95,9 @@ function hullSide(b: LevelBuilder) {
       // The dado: heavy pressed sage, one sheet a bay, on a rubber kick.
       p.add('rubber', strip(SHELL, s0, s1, 0.07, 0.07, 0.04), { slide: true, frost: 0.2 });
       p.add(hash(i, 9) < 0.5 ? 'sageGrey' : 'sageDark', bentPanel(SHELL, s0, s1, 0.15, 1.2, { lift: 0.06 }), lot(1));
-      quilt(p, crop(SHELL, s0, s1, 1.62, 3.42), { cell: (s1 - s0) / 2, puff: 0.11, paint: 'quiltDark', seed: i, frost: 0.12, strap: 2, rib: 0, frame: 'aluminiumDark' });
+      quilt(p, crop(SHELL, s0, s1, 1.62, 3.42), { cell: (s1 - s0) / 2, puff: 0.11, paint: 'quiltDark', seed: i, frost: 0.12, strap: 2, rib: 0, frame: 'railSteel' });
     }
-    quilt(p, crop(SHELL, s0, s1, 3.42, FOIL), { cell: Math.min(1.25, (s1 - s0) / 2), puff: 0.1, paint: 'quiltDark', seed: i + 40, frost: 0.14, strap: 2, rib: 0, frame: 'aluminiumDark' });
+    quilt(p, crop(SHELL, s0, s1, 3.42, FOIL), { cell: Math.min(1.25, (s1 - s0) / 2), puff: 0.1, paint: 'quiltDark', seed: i + 40, frost: 0.14, strap: 2, rib: 0, frame: 'railSteel' });
     const mid = (FOIL + TOP) / 2;
     // The roof is foil too, on purlins; a bay with a lamp in it has sheet to bolt the lamp to.
     if (i % 3 !== 2) quilt(p, crop(SHELL, s0, s1, FOIL + 0.02, TOP - 0.02), { cell: 1.25, puff: 0.09, paint: 'quiltDark', seed: i + 80, frost: 0.1, strap: 0, rib: 0 });
@@ -106,7 +106,7 @@ function hullSide(b: LevelBuilder) {
   }
   // Service rail and its two pipes, hip high. They stop at the archive and go home through the hull.
   for (const [a, c] of [[0.15, OPEN[0] - 0.35], [OPEN[1] + 0.35, LANE_LENGTH - 0.15]] as const) {
-    for (const t of [1.24, 1.58]) p.add('aluminium', strip(SHELL, a, c, t, 0.03, 0.09), { slide: true, frost: 0.24 });
+    for (const t of [1.24, 1.58]) p.add('railSteel', strip(SHELL, a, c, t, 0.03, 0.09), { slide: true, frost: 0.24 });
     p.add('steelDark', strip(SHELL, a, c, 1.41, 0.15, 0.02), { slide: true, shade: 0.7 });
     along(p, 'jacketGrey', a, c, 1.46, 0.1, 0.05, 12); along(p, 'copper', a, c, 1.33, 0.07, 0.019, 8);
   }
@@ -122,7 +122,7 @@ function hullSide(b: LevelBuilder) {
   for (const s of RIBS) {
     if (DEEP.some((d) => Math.abs(d - s) < 0.01)) continue;
     const S = Math.min(LANE_LENGTH - 0.16, Math.max(0.16, s)), coat = { slide: true as const, frost: 0.16, shade: pick(0.94, 1.08, s) };
-    p.add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.13, 0.068), coat).add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.07, 0.2), coat).add('aluminiumDark', upright(SHELL, S, 0, TOP - 0.02, 0.105, 0.012 + 0.2), coat);
+    p.add('railSteel', upright(SHELL, S, 0, TOP - 0.02, 0.13, 0.068), coat).add('railSteel', upright(SHELL, S, 0, TOP - 0.02, 0.07, 0.2), coat).add('railSteel', upright(SHELL, S, 0, TOP - 0.02, 0.105, 0.012 + 0.2), coat);
     for (let t = 0.32; t < TOP; t += 0.52) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.0135).applyMatrix4(onSurface(SHELL, S + k * 0.072, t, 0.212)), { frost: 0.2 });
   }
   // One tray of cables rides the frames where they start to turn, and three lines run overhead: long curves to follow.
@@ -162,7 +162,7 @@ function drumSide(b: LevelBuilder) {
   p.add('black', patch(wall, 0, wall.length, 0, height, 72, 5, () => -0.1, (u, v) => ({ uv: [u, v], shade: 0.5 })), SHADE);
   // Held at head and foot by one rolled angle, and along two hems by a strap as thin as it can be.
   p.add('aluminium', strip(wall, 0, wall.length, height - 0.05, 0.05, 0.09), { slide: true, frost: 0.3 });
-  for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('stainless', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
+  for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('railSteel', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
   p.place(b, [0, 0, 0]);
 }
 
@@ -210,8 +210,11 @@ function lights(b: LevelBuilder) {
     const c = SHELL.at(s, FOIL + 0.5, 0.5); b.lamp(c, ROSE, 7, 6);
   }
   // Amber at the knee, on the hull: the way round.
-  [DEEP[0]! + 1.3, DEEP[1]! + 1.25, OPEN[1] + 2.0, DEEP[2]! + 1.3, DEEP[3]! + 1.25].forEach((s, i) =>
-    p.mergeAt(bulkhead({ strength: 2.2, wash: [0.5, 0.2], ...(i % 2 === 0 ? { lamp: [6, 7] as [number, number] } : {}) }, 0.1), onSurface(SHELL, s, 0.74, 0.062)));
+  [DEEP[0]! + 1.3, DEEP[1]! + 1.25, OPEN[1] + 2.0, DEEP[2]! + 1.3, DEEP[3]! + 1.25].forEach((s, i) => {
+    p.mergeAt(bulkhead({ strength: 6, wash: [0.6, 0.35] }, 0.1), onSurface(SHELL, s, 0.74, 0.062));
+    // Well off the wall, or it burns a white disc over its own lens.
+    if (i % 2 === 0) b.lamp(SHELL.at(s, 0.95, 1.3), AMBER, 7.5, 7);
+  });
   p.place(b, [0, 0, 0]);
 }
 
@@ -267,6 +270,6 @@ function floors(b: LevelBuilder) {
 const quarter = (_x: number, _y: number, z: number, ice: boolean) => z < -81.5 ? 'lane gantry' : ice ? `lane ice ${z > -60}` : `lane ${Math.min(3, Math.floor((z + 81.5) / 10.9))}`;
 export function dressLane(b: LevelBuilder, more: () => void) {
   floors(b);
-  inCells(b, quarter, ['aluminiumDark', 'galvDark', 'galv', 'castSage', 'sageLight', 'castTeal', 'castDark', 'pvcWhite'], () => { drumSide(b); hullSide(b); deepFrames(b); lights(b); mouth(b); ends(b); more(); });
+  inCells(b, quarter, ['railSteel', 'aluminiumDark', 'galvDark', 'galv', 'castSage', 'sageLight', 'castTeal', 'castDark', 'pvcWhite'], () => { drumSide(b); hullSide(b); deepFrames(b); lights(b); mouth(b); ends(b); more(); });
 }
 
