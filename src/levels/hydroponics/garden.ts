@@ -35,6 +35,8 @@ export function plantHeart(b: LevelBuilder) {
   for (const { line, far } of TROUGHS) {
     garden.bed(strip(line, far, -0.12), ARRIVAL + 0.42, 'lip');
     garden.drape(beside(line, 0.16).map(at(ARRIVAL + 0.4)), [0.6, 2.6], { bare: 0.25 });
+    // Roots have found their way out under the troughs.
+    garden.drape(beside(line, 0.1).map(at(ARRIVAL - 0.28)), [0.35, 0.85], { crops: [['roots', 1]], every: 0.45, bare: 0.3 });
   }
   for (const { kind, at: pos, height } of TREES) garden.tree(kind, pos, height);
 

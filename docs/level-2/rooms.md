@@ -490,8 +490,8 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - No line needed for either; these are for a replay (decision 150).
 
 **Plants** [x]
-- About 7,350 plants of 35 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them, `heart-layout.ts` places them, `heart.ts` builds the kerbs, wires, rails and trunks they need.
-- **Cost, one draw call:** at most 579,000 triangles in any view from the routes and the ladders, plus up to 264,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
+- About 7,400 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them, `heart-layout.ts` places them, `heart.ts` builds the kerbs, wires, rails and trunks they need.
+- **Cost, one draw call:** at most 579,000 triangles in any view from the routes and the ladders, plus up to 270,000 for the frame in which a lamp over the garden redraws its shadows (about 8 draw calls). `scripts/playtests/garden.js` measures it.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
 **Built in blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
