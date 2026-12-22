@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GardenPlanter, MIXES } from '../src/levels/shared/garden-planter';
+import { PlantCards } from '../src/render/foliage-living/cards';
 import { LIVING_CAP, LivingPlants, type LivingPlanting } from '../src/render/foliage-living/living';
 import { plantModel } from '../src/render/foliage-living/mesh';
 import { KINDS, LIVING_KINDS } from '../src/render/foliage-living/species';
@@ -11,16 +12,28 @@ const garden = (plants: LivingPlanting[]) => new LivingPlants({ pos: [0, 0, 0], 
 const basil = (x: number, z: number): LivingPlanting => ({ kind: 'basil', pos: [x, 0, z], yaw: 0, scale: 1, seed: 3 });
 
 describe('living plants', () => {
-  it('grows every kind at four levels, each within its budget and simpler than the last', () => {
+  it('grows every kind at its levels, each within its budget and simpler than the last', () => {
     for (const kind of LIVING_KINDS) {
       const { levels } = plantModel(kind, 0), counts = levels.map(triangles);
-      for (let i = 1; i < 4; i++) {
+      for (let i = 1; i < counts.length; i++) {
         expect(counts[i], `${kind} level ${i}`).toBeLessThanOrEqual(Math.max(counts[i - 1]!, KINDS[kind].budget[i]!));
         expect(counts[i], `${kind} level ${i} budget`).toBeLessThanOrEqual(KINDS[kind].budget[i]! * 1.35);
       }
       for (const g of levels) expect([...g.getAttribute('position').array].every(Number.isFinite), kind).toBe(true);
     }
   }, 60_000);
+
+  it('draws the furthest level of all but the trees as a card of two triangles, and packs their views without overlap', () => {
+    const kinds = LIVING_KINDS.filter((k) => plantModel(k, 0).levels.length === 3);
+    expect(LIVING_KINDS.filter((k) => !kinds.includes(k)).sort()).toEqual(['citrus', 'fig']);
+    const cards = new PlantCards(kinds.map((k) => ({ model: plantModel(k, 0), hangs: 'hangs' in KINDS[k] })));
+    expect(cards.bytes).toBeLessThanOrEqual(16 * 1024 * 1024);
+    const blocks = cards.quads.map((q) => { const uv = q.getAttribute('uv'), n = q.getAttribute('normal').array, rows = n[2] ? 3 : 2; expect(triangles(q)).toBe(2); return [uv.getX(0), uv.getY(0), (n[0]! * 2 + 4) * 4, (n[1]! * 2 + 4) * rows] as const; });
+    blocks.forEach(([x, y, w, h], i) => {
+      expect(x + w <= cards.size.x && y + h <= cards.size.y, kinds[i]).toBe(true);
+      for (const [a, b, c, d] of blocks.slice(i + 1)) expect(x + w <= a || a + c <= x || y + h <= b || b + d <= y, kinds[i]).toBe(true);
+    });
+  });
 
   it('hangs vines below their edge and stands everything else on its bed', () => {
     for (const kind of LIVING_KINDS) {

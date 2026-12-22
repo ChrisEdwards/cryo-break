@@ -148,7 +148,7 @@ const ALBEDO = /* glsl */ `
   openSky = mix(openSky, max(openSky, 0.55), isBloom);
   diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
   // A garden's warm tint is for its leaves: on a petal it turns yellow to rust.
-  if (isBloom > 0.5) diffuseColor.rgb *= vec3(0.95, 1.34, 1.2);
+  if (isBloom > 0.5) diffuseColor.rgb *= abs(tile - ${layerIndex('ear')}.0) < 0.5 ? vec3(1.04, 1.2, 0.42) : vec3(0.95, 1.34, 1.2);
   else if (isLeaf > 0.5) {
     // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
     diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.8));
@@ -200,7 +200,7 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
           if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
         // Far off, one leaf stands for many, and the lit ones win.
-        diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 1.4, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
+        diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 2.0, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
       .replace('#include <roughnessmap_fragment>', `
         // A film of water: low-lying drops and veins shine, the flesh between them less.
         float roughnessFactor = isCard ? 0.52 : isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
@@ -223,7 +223,7 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
       .replace('#include <aomap_fragment>', `{
         // Inside a plant the light has bounced off other leaves: darker, and greener.
         vec3 inner = pow(vec3(openSky), vec3(0.86, 0.66, 1.2));
-        reflectedLight.indirectDiffuse *= inner * mix(1.0, 1.4, isLeaf);
+        reflectedLight.indirectDiffuse *= inner * mix(1.0, 2.0, isLeaf);
         reflectedLight.indirectDiffuse += leafGlow * inner * 0.85 * hemiThrough * RECIPROCAL_PI;
         reflectedLight.indirectSpecular *= openSky * openSky;
         reflectedLight.directDiffuse *= isLeaf > 0.5 ? inner * mix(0.55, 1.0, openSky) : mix(vec3(1.0), inner, 0.62);
@@ -239,7 +239,7 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
           hemiThrough = getHemisphereLightIrradiance(hemisphereLights[0], -geometryNormal);
         #endif`);
   };
-  return bounce ? bounce.apply(m, '0.42 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
+  return bounce ? bounce.apply(m, '0.3 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
 }
 function shadowMaterial(uniforms: Uniforms, point: boolean) {
   const m = point ? new THREE.MeshDistanceMaterial() : new THREE.MeshDepthMaterial();

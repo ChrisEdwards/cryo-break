@@ -49,7 +49,7 @@ export function plantHeart(b: LevelBuilder) {
     garden.bed(arcBed(r, WALL, from, to), floor + KERB, 'wall', { scale: 1.2, back, clear: ripe });
     for (const [a, c] of WHEAT) if (a < to && c > from) garden.bed(arcBed(r, WALL, Math.max(a, from), Math.min(c, to)), floor + KERB, [
       { from: 0, to: 0.3, crops: [['basil', 2], ['lettuce', 2], ['lavender', 1]], spacing: 0.42, scale: [1.05, 1.4], block: 1.6 },
-      { from: 0.2, to: 1, crops: [['wheat', 1]], spacing: 0.32, scale: [1.2, 1.6] },
+      { from: 0.2, to: 1, crops: [['wheat', 1]], spacing: 0.32, scale: [1.6, 2.1] },
     ], { back });
   }
   for (const { plan, floor, mix } of ISLANDS) garden.bed(plan, floor + KERB, mix, mix === 'shade' ? { back: (_, z) => (-75.1 - z) / 1.1 } : {});
