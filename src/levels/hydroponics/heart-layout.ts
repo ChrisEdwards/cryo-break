@@ -233,6 +233,7 @@ export const WIRES: { from: number; to: number; y: number; drop: [number, number
   { from: 62, to: 97, y: GROUND + 5.6, drop: [1.2, 3.4] }, { from: 18, to: 60, y: GROUND + 5.2, drop: [1.2, 3.4] },
   { from: 322, to: 378, y: GROUND + 6.6, drop: [1.2, 4.2] },
   { from: 38, to: 88, y: GROUND + 11.9, drop: [1.4, 4.2], r: 0.78 }, { from: 96, to: 146, y: GROUND + 11.6, drop: [1.4, 4.2], r: 0.78 }, { from: 154, to: 200, y: GROUND + 13, drop: [1.4, 4.2], r: 0.78 },
+  { from: 44, to: 74, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 }, { from: 108, to: 140, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 },
 ];
 
 // ---- The pond, its shore, and the irrigation main standing in it.

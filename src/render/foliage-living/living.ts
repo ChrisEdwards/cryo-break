@@ -193,8 +193,8 @@ function material(uniforms: Uniforms) {
         // Beside a lamp a leaf may be bright, never white: a soft knee that keeps its hue.
         if (isLeaf > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
-        // Lamps a few metres off would glaze every leaf white.
-        if (isLeaf > 0.5) reflectedLight.directSpecular /= 1.0 + 9.0 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);
+        // Lamps a few metres off would glaze every leaf and fruit white.
+        reflectedLight.directSpecular /= 1.0 + (isLeaf > 0.5 ? 9.0 : 3.0) * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         vec3 hemiThrough = vec3(0.0);

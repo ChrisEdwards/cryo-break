@@ -48,12 +48,14 @@ export function plantHeart(b: LevelBuilder) {
     // Roots have found their way out under the troughs.
     garden.drape(beside(line, 0.1).map(at(ARRIVAL - 0.28)), [0.35, 0.85], { crops: [['roots', 1]], every: 0.45, bare: 0.3 });
   }
+  // Ripe tomatoes at the door, in the corner of the first view.
+  for (const [x, z, scale] of [[112.25, -69.05, 0.8], [112, -68.75, 0.66], [111.7, -69.15, 0.56]] as const) garden.add('tomato', [x, ARRIVAL + 0.42, z], { scale });
   for (const { kind, at: pos, height } of TREES) garden.tree(kind, pos, height);
 
   // Up the walls, off the rails, and over the way in.
   for (const { from, to, y, drop, r = 0.97 } of WIRES) {
     const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(r, to + (from - to) * i / n)));
-    garden.drape(line, drop, r < 0.9 ? { every: 0.62, bare: 0.5, block: 1.4 } : { every: 0.34, bare: 0.42, block: 1.8 });
+    garden.drape(line, drop, r < 0.9 ? { every: 0.44, bare: 0.4, block: 1.4 } : { every: 0.34, bare: 0.42, block: 1.8 });
   }
   for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.5, bare: 0.45, block: 0.7 });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });

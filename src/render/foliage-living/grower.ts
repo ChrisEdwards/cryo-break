@@ -95,7 +95,7 @@ export class Grower {
   /** A small open flower on one cupped card, `across` metres wide. */
   bloom(at: THREE.Vector3, face: THREE.Vector3, across: number, layer: 'blossom' | 'star', { sway = 0.02, near = false, tint = [1, 1, 1] as Tint } = {}) {
     const axis = face.clone().normalize(), dir = vec().crossVectors(axis, Math.abs(axis.y) < 0.9 ? UP : vec(1)).normalize().applyAxisAngle(axis, this.r(0, TAU));
-    this.leaf({ layer, at: at.clone().addScaledVector(dir, -across / 2), dir, face: axis, length: across, droop: -0.5, fold: 0, cup: 0.22, sway, flutter: 0.003, rows: 2, near, tint: layer === 'star' ? [tint[0] * 0.86, tint[1] * 1.16, tint[2] * 0.7] : tint });
+    this.leaf({ layer, at: at.clone().addScaledVector(dir, -across / 2), dir, face: axis, length: across, droop: -0.5, fold: 0, cup: 0.22, sway, flutter: 0.003, rows: 2, near, tint: layer === 'star' ? [tint[0] * 0.95, tint[1] * 1.62, tint[2] * 0.4] : tint });
   }
   /** An open flower built petal by petal, facing `face`. */
   flower(at: THREE.Vector3, face: THREE.Vector3, size: number, petals: number, layer: Layer, tint: Tint, { open = 0.9, sway = 0.02, keep = false, near = true, rows = 2, rings = 1 } = {}) {

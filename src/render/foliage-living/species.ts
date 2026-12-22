@@ -103,7 +103,7 @@ function trefoil(g: Grower, at: THREE.Vector3, turn: number, pitch: number, stal
   }
 }
 
-const RED: Tint = [1.1, 0.07, 0.03], ORANGE: Tint = [1.2, 0.36, 0.04], GREENFRUIT: Tint = [0.42, 0.56, 0.13];
+const RED: Tint = [1.05, 0.045, 0.015], ORANGE: Tint = [1.2, 0.36, 0.04], GREENFRUIT: Tint = [0.42, 0.56, 0.13];
 function truss(g: Grower, at: THREE.Vector3, turn: number, n: number, size: number, sway: number, ripe: number) {
   const out = aim(turn, 0.1), points = [at.clone(), at.clone().addScaledVector(out, 0.06), at.clone().addScaledVector(out, 0.1).add(vec(0, -0.04 - n * size * 0.55, 0))];
   g.tube(points, 0.0038, 0.0022, { sway });
