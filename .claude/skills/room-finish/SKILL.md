@@ -33,7 +33,8 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)`.
 5. **Give water a source.** `glaze` starts under a ledge, joint or pipe and `puddle` lies below the drip. `rime` on edges and rails is what reads as frozen from ten metres.
 6. **Fake the bounce.** `wash` beside a fixture costs nothing. Spend real lamps on what must cast a shadow.
-7. **Missing part?** Add it to the kit with a look in the lab if a second room would use it. Keep existing calls working: other rooms use them.
+7. **Cull and cast by hand.** A lamp draws every caster six times. Wrap the room in `inCells` (`kit/cells.ts`): file geometry by quarter, name the few paints that cast, and give the lamps one plain sheet behind the walls. It cut two rooms' shadow triangles by two thirds with no visible change.
+8. **Missing part?** Add it to the kit with a look in the lab if a second room would use it. Keep existing calls working: other rooms use them.
 
 What went wrong while making it, so you needn't repeat it:
 
@@ -45,6 +46,12 @@ What went wrong while making it, so you needn't repeat it:
 - **Shadows cost more than the view.** Each pooled point lamp draws every caster up to six times. In a room whose lamps stand inside its shell, `place` the shell with `{ shadow: false }`; let one plain shape cast for a cluster of small ones. The tank went from 3.8 M shadow triangles to 1.9 M with no visible change. Keep the wall that stops a neighbour's light.
 - **Flat washes on a curved wall show hard edges.** Use `pool`.
 - **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
+- **Coloured lamps tint everything grey.** Jade lamps over sage paint turned a steel lane green. Keep the lens coloured and the lamp near white; use neutral paint for structure, and colour only for the things that own it.
+- **Small lamps steal places.** Ten lamps are lit at once. Two dim rose ones put out the amber that made the picture: recount after adding any.
+- **Puffed foil reaches further than its wall.** It bellied into a pipe 40 cm away. Look through glass and behind pipes.
+- **A plain sheet behind a curved wall cuts through it.** Give it facets as fine as the wall's and stand it 10 cm back, then look at every bay: the hole shows only where the bend is tightest.
+- **Seen through glass, a thing needs light behind it.** Water in a sight glass was grey milk until a lit panel stood at its back.
+- **Many small things need two builds.** Thousands of drawers: one cheap instanced shape for all, and a pool of full models moved to the nearest few hundred.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
 ## Rules

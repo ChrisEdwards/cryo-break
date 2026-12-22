@@ -196,12 +196,15 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Flat walls on any outline, doorways included | `walls(b, { outline, floor, roof, openings, style })`. Styles: `SAGE_WALL`, `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL`, `PLANT_WALL`, or your own. `bay` picks a bay's panels or leaves it bare |
 | The silver drum, bulging or not | `quilt(part, drumWall(line, floor, height, { lean }))` in `surface.ts`. The room is on the left as you walk `line`; `lean(up)` is how far the wall comes in at that height |
 | Curved ring frames and bent panels | `clad(part, vaultWall(section, length, inside))`, or `clad` on a `drumWall` |
+| A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
 | Something fixed to a curve | `part.mergeAt(thing, onSurface(surface, along, up))` |
 | Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib` |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
 | Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |
 | Hatches, ladders, conduit | `access.ts`: `pressureHatch` (`open` for a coaming round the blockout's own door), `ladder` with a cage, `conduit` |
+| A full room that costs less | `inCells(b, cell, casts, build)` in `cells.ts` files the geometry by place, so what is behind you isn't drawn, and lets only the paints you name throw shadows |
+| Seed drawers and their tags | `DrawerWall` and `accessionTag` in `../seed-drawers.ts` |
 | Rails with lamps and ice | `rail(b, points, { lanterns: { every: 3 }, ice: 0.2 })` |
 | Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt`. For lakes, racks and pools: [Water and ice](#water-and-ice) |
 | Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
@@ -209,7 +212,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 
-**One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece.
+**One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece. For something that thaws or sweats while you watch, `Part.bake()` it into a mesh with its own `ringMaterial(undefined, weather)` and move `weather` (`jacket-pipe.ts`).
 
 **Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. Adding a layer costs 11 MB of GPU memory, so prefer a new paint on an old layer.
 

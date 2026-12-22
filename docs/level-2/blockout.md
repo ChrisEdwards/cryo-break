@@ -91,7 +91,7 @@ Tower west deck (+5) → door → gantry over the pocket → through the hull �
 - **The ring is closed** and runs both ways from the first Tower Hall clear, which now opens both deck doors. Leaving by either one without the garden talk gives SPARK's two goal lines. `scripts/playtests/ring.js` plays the whole ring in both orders.
 - **Drawing.** Zone boxes overlap around the drum. Wrap geometry in `b.claim(zone, …)` when its neighbour's box covers it. The Heart needs this too.
 - **Seed Archive, hidden area (0).** Climb the open drawers, the south racks and the west racks, then jump the missing bay to the nook. Its two lance charges turn into cells unless the player already has the Volt-Lance, because Level 2 gives out no other new weapon.
-- **Left for dressing:** the accession tags in the archive, and their match at SPARK's dock.
+- **Left for the Heart:** the archive's [accession tag](rooms.md#10-seed-archive--optional) on one living tray at SPARK's dock.
 
 ### Unit 5
 

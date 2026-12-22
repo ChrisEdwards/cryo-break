@@ -7,6 +7,7 @@ import {
   DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, HIGH_FLIGHT, HIGH_WALK, JACKET_ENTRY, JACKET_OPEN, JACKET_SILL,
   LOW_WALK, MIDDLE_WALK, RACK_TOPS, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, SUMP, SUMP_HEIGHT, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
 } from './coil-layout';
+import { ARCHIVE } from './archive-layout';
 import { buildFrostFall } from './coil-air';
 import { laneDoor } from './coil-door';
 import { buildFallenIce, buildFloorIce } from './coil-ice-floor';
@@ -31,7 +32,7 @@ function recoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVER
 export function buildCoilVault(b: LevelBuilder) {
   b.data.zones.push({
     id: COIL_VAULT, name: 'COIL VAULT', min: [41.7, COIL_PIT - 0.35, -35.25], max: [82.05, COIL_ROOF + 0.15, 8.1],
-    checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`],
+    checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`, `${ARCHIVE}@${JACKET_SILL}`], // the archive's mouth shows down the lane
     reverb: 'hall', fog: 0x5b7480, fogDensity: 0.005, sky: 0xe2f4ff, ground: 0x8d9aa2, amb: 0.6, exposure: 1.14, cold: 1,
   });
   // The blockout still carries bodies and shots; what you see is built over it, below.

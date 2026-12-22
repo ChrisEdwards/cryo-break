@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
+import { JACKET_ENTRY } from './coil-layout';
 import {
   ARCHIVE_PORTAL, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, LANE_ROUTE, RING_FRAMES,
 } from './jacket-layout';
@@ -82,13 +83,14 @@ const RIBS = (() => {
   return out;
 })();
 
-/** Behind the foil, plain black sheet: it closes every gap, and it is what the lamps see of the walls. */
+/** Behind the foil, plain black sheet: it closes every gap, and it is what the lamps see of the walls.
+ * It stands well back, or on the bend its flats would cut in front of the foil. */
 const SHADE = { batch: 'lane-shade' };
 function hullSide(b: LevelBuilder) {
   const p = new Part(), frost = 0.14;
   for (let i = 1; i < RIBS.length; i++) {
     const s0 = RIBS[i - 1]!, s1 = RIBS[i]!, door = s0 === OPEN[0], lot = (k: number) => ({ shade: pick(0.88, 1.08, i, k), slide: [pick(0, 7, i, k, 1), pick(0, 7, i, k, 2)] as [number, number], frost: frost * pick(0.6, 1.5, i, k, 3) });
-    p.add('black', patch(SHELL, s0, s1, door ? 3.4 : 0, TOP, 2, 10, () => -0.03, (u, v) => ({ uv: [s0 + u, v * TOP], shade: 0.5 })), SHADE);
+    p.add('black', patch(SHELL, s0, s1, door ? 3.4 : 0, TOP, 4, 16, () => -0.12, (u, v) => ({ uv: [s0 + u, v * TOP], shade: 0.5 })), SHADE);
     if (!door) {
       // The dado: heavy pressed sage, one sheet a bay, on a rubber kick.
       p.add('rubber', strip(SHELL, s0, s1, 0.07, 0.07, 0.04), { slide: true, frost: 0.2 });
@@ -157,7 +159,7 @@ function drumSide(b: LevelBuilder) {
   quilt(p, wall, { cell: 1.16, puff: 0.17, paint: 'quiltDark', seed: 21, frost: 0.05, strap: 0, rib: 0, skip: tight });
   const n1 = Math.round(wall.length / 1.16), cell = wall.length / n1, row = height / Math.round(height / 1.16);
   for (let i = 0; i < n1; i++) if (tight(i * cell, (i + 1) * cell, 0)) quilt(p, crop(wall, i * cell, (i + 1) * cell, 0, row), { cell: 1.16, puff: 0.03, paint: 'quiltDark', seed: 21 + i, frost: 0.05, strap: 0, rib: 0 });
-  p.add('black', patch(wall, 0, wall.length, 0, height, 40, 2, () => -0.03, (u, v) => ({ uv: [u, v], shade: 0.5 })), SHADE);
+  p.add('black', patch(wall, 0, wall.length, 0, height, 72, 5, () => -0.1, (u, v) => ({ uv: [u, v], shade: 0.5 })), SHADE);
   // Held at head and foot by one rolled angle, and along two hems by a strap as thin as it can be.
   p.add('aluminium', strip(wall, 0, wall.length, height - 0.05, 0.05, 0.09), { slide: true, frost: 0.3 });
   for (const t of [height / 4 * 1, height / 4 * 3]) { p.add('stainless', strip(wall, 0, wall.length, t, 0.016, 0.04), { slide: true }); for (let s = 1.16; s < wall.length; s += wall.length / Math.round(wall.length / 1.16)) p.add('stainless', rod(0.034, 0.012, 12).rotateX(Math.PI / 2).applyMatrix4(onSurface(wall, s, t, 0.036)), { frost: 0.1 }); }
@@ -235,6 +237,9 @@ function ends(b: LevelBuilder) {
   // The hall's bulkhead closes one end.
   walls(b, { outline: LANE_PLAN, floor: FLOOR, roof: LANE_ROOF, skip: LANE_PLAN.map((_, i) => i).filter((i) => i !== hall), seed: 61, services: 'none',
     openings: [{ edge: hall, along: HALL_PORTAL_ALONG, width: HULL_OPENING.w, bottom: FLOOR, top: FLOOR + HULL_OPENING.h }], style: { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', band: null, frost: 0.2 } });
+  // The Coil Vault's shutter closes the other. Its housing and lining are the vault's; the wall just outside them is ours.
+  walls(b, { outline: LANE_PLAN, floor: FLOOR, roof: LANE_ROOF, skip: LANE_PLAN.map((_, i) => i).filter((i) => i !== coil), seed: 67, services: 'none',
+    openings: [{ edge: coil, along: LANE_PLAN[coil]![0] - JACKET_ENTRY[0], width: 4.96, bottom: FLOOR, top: FLOOR + 3.08 }], style: { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', band: null, frost: 0.3 } });
   // The gantry: a plain steel box between two rooms, ribbed and cold.
   for (const run of runs(GANTRY)) if (GANTRY_WALLS.includes(run.edge)) wallRun(b, run, { ...SAGE_WALL, panel: 'sageGrey', lower: 'sageDark', kinds: ['pressed', 'plain'], lowerKinds: ['plain'], pitch: 1.9, frost: 0.2, band: [1.12, 1.4] }, { floor: FLOOR, roof: GANTRY_ROOF, seed: 70, services: 'pipes' });
   ceiling(b, { outline: GANTRY, y: GANTRY_ROOF, beams: 'x', seed: 12, style: { beam: 'aluminiumDark', panel: 'sageGrey', frost: 0.2, coffers: ['panel', 'ribbed', 'panel', 'quilt'], pitch: 1.5, bay: 1.6 } });

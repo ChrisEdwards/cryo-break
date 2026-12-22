@@ -436,9 +436,15 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 The curved service lane between the garden's wall and the outer hull (about 55 m long, 6 m wide, at +5). No fight, no lines. It curves, so you never see the end. The drain line runs beside you, and its sound leads you back to the hall. The Seed Archive is off to one side.
 
-**Blocked out.** The lane meets the Tower Hall through a short enclosed gantry across the pocket beside the drum, because the deck door stands clear of the hull. It widens to 7 m at the archive's mouth.
+**Built** (`jacket-shell.ts`, `jacket-pipe.ts`, `jacket-gantry.ts`; colliders in `jacket-lane.ts`). One unbroken curve of quilted silver leans over you, with nothing on it but two thin straps and the lamps' light. Facing it, the hull's frames are carried up and over as whole arches, with darker foil behind them and sage sheet below. Four deep portals cut the view along the bend, and one has the lane's only rose light. Jade panels light the roof; low amber marks the way round.
+
+The lane meets the Tower Hall through a short enclosed gantry across the pocket beside the drum, because the deck door stands clear of the hull. From the hall it is ribbed sheet on a steel cradle, with its name over the door. It widens to 7 m at the archive's mouth.
+
+**Cost:** 287,000 triangles standing. Views run 74–213 draws and 0.03–1.02 M triangles, with the rooms seen through its doors. The gantry added about 16,000 triangles to the hall's views of it and no draws.
 
 ### The drain line
+
+**In the lane you can see what it carries.** Dry, the pipe is furred with frost, hung with icicles and still. Fed, it thaws to wet green enamel, sweats, drips and trembles by a millimetre. A glass length opposite the archive's mouth has a red and white rotor against a lit panel, and a gauge above: full and racing, half full and surging as slugs of water pass, or down to a trickle with the frost coming back. `showDrain` in `jacket-pipe.ts` holds each state's look; `jacket-script.ts` calls it with the state it is sounding.
 
 It carries the main's water from the Coil Vault, along the lane, to the Tower Hall's return channel (decision 181). The drain valve lets the water out; the supply valve decides whether the pumps keep refilling the main. `drainLine()` in `ring-valves.ts` gives the state, and `T.drainLine` the tuning.
 
@@ -460,7 +466,14 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - It can be skipped without losing any plot.
 - **Lance charges only for a player who already has the Volt-Lance.** Anyone else finds cells there.
 
-**Blocked out.** The horseshoe is a ring of racks 3 to 4.5 m high around a sorting island. The climb starts at a run of open drawers and crosses the rack tops to a nook on the north side.
+**Built** (`archive-room.ts`, `archive-racks.ts`, `archive-island.ts`, `archive-nook.ts`, `archive-props.ts`, `seed-drawers.ts`; colliders in `seed-archive.ts`). A ring of racks 3 to 4.5 m high stands under a foil dome, round a sorting island. The climb starts at a run of open drawers and crosses the rack tops to a nook on the north side.
+
+- **2,554 drawers, no two alike:** each has its own species card, accession number, tags, wear and set. Some are ajar, with packets inside. Within 5 m they are full models; beyond that, one instanced mesh of about 18 triangles each.
+- **The island is the only warm place.** Under the lens lamp: a counting mat with beans on it, a ledger, a mug, a carrying case. Somebody meant to come back.
+- **The nook was slept in:** a bed roll, a blanket, a lantern, books.
+- **One place is empty.** The first seed HALCYON picked, `FIRST_SEED`, has left its tag. SPARK's dock should hang the same one: `accessionTag(b, at, FIRST_SEED)`.
+
+**Cost:** 401,000 triangles standing, over the 300,000 allowance because of the racks and dome. Views run 66–163 draws and 0.46–1.08 M triangles, the lane beyond its door included.
 
 ## 09 The Heart
 
