@@ -14,6 +14,7 @@ import {
   TROUGHS, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES, type Incline,
 } from './heart-layout';
 import { plantHeart } from './garden';
+import { heartDock } from './heart-dock';
 import { heartGround } from './heart-ground';
 import { FANS, fanAt, heartShell } from './heart-shell';
 import { mainInGarden } from './main-pipe';
@@ -42,7 +43,7 @@ export function buildHeart(b: LevelBuilder) {
     heartGround(b);
     pond(b);
     mainInGarden(b);
-    dock(b);
+    heartDock(b);
     undercroft(b);
     planters(b);
     plantHeart(b);
@@ -82,8 +83,9 @@ function pondWater(b: LevelBuilder) {
     return Math.max(floor, GROUND - POND.depth * Math.min(1, (edge * (1 + shelf) - r) / (edge * shelf)));
   };
   return new StillWater({
-    name: 'Pond', plan: waterPlan(wet, HEART_CENTER, 12), bed, level, chop: 0.42, caustics: 1.1, causticColor: 0xffe6b4,
-    absorb: { x: 2.4, y: 1.0, z: 1.1 }, body: 0x041917, murk: 1.0, sky: gardenEnvironment(),
+    name: 'Pond', plan: waterPlan(wet, HEART_CENTER, 12), bed, level, chop: 0.62, caustics: 1.1, causticColor: 0xffe6b4,
+    absorb: { x: 2.6, y: 1.05, z: 0.85 }, body: 0x03191d, murk: 1.0, sky: gardenEnvironment(),
+    room: { at: new THREE.Vector3(HEART_CENTER[0], GROUND + 2, HEART_CENTER[1]), size: new THREE.Vector3(35, 20, 26) },
     drips: [...CASCADES.map(({ to: [x, , z] }, i) => ({ x, z, period: 0.42 + i * 0.07, strength: 1.5 })),
       { x: 108.6, z: -52.4, period: 2.9, strength: 0.9 }, { x: 93.7, z: -65.1, period: 3.7, phase: 0.4, strength: 0.8 }, { x: 99.8, z: -46.2, period: 4.3, phase: 0.7, strength: 0.8 }],
   });
@@ -95,48 +97,6 @@ function pond(b: LevelBuilder) {
   // Light off the water plays on the main and on the underside of the deck beside it.
   const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, soft: true, color: SUN, round: { x: MAIN.x, z: MAIN.z, r: MAIN.r } });
   b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
-}
-
-function dock(b: LevelBuilder) {
-  const y = GROUND + 0.06;
-  blockMesh(b, 'path', slabGeometry(DOCK_DECK, y, 0.2));
-  const [ax, az] = dockAt(0, 0), [cx, cz] = dockAt(0, 1), yaw = Math.atan2(ax - cx, az - cz);
-  // Dock space: x to the right seen from the player's mark, z toward the player.
-  const put = (surface: BlockoutSurface, g: THREE.BufferGeometry, right: number, up: number, toward: number, solid = false) => {
-    const [px, pz] = dockAt(right, -toward);
-    blockMesh(b, surface, g.rotateY(yaw).translate(px, y + up, pz), solid);
-  };
-  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-  // The bench, with the cradle standing on it.
-  put('path', box(2.5, 0.1, 0.72), -0.15, 0.86, 0, true);
-  for (const side of [-1.3, 1]) put('drum', box(0.1, 0.81, 0.6), side, 0.405, 0, true);
-  put('drum', box(0.16, 0.14, 0.16), 0, 0.98, 0);
-  put('drum', new THREE.TorusGeometry(0.25, 0.035, 6, 18).rotateX(Math.PI / 2), 0, 1.07, 0);
-  for (const side of [-1, 1]) put('drum', box(0.05, 0.34, 0.1).rotateZ(side * -0.22), side * 0.31, 1.19, 0);
-  // His lamp leans over the cradle from a post.
-  put('drum', new THREE.CylinderGeometry(0.05, 0.07, 2.8, 8), 1.28, 1.4, -0.5, true);
-  const [px, pz] = dockAt(1.28, 0.5), [lx, ly, lz] = DOCK_LAMP;
-  blockMesh(b, 'drum', between([px, y + 2.74, pz], [lx, ly + 0.18, lz], 0.045), false);
-  blockMesh(b, 'drum', new THREE.CylinderGeometry(0.09, 0.36, 0.26, 12, 1, true).translate(lx, ly + 0.08, lz), false);
-  b.glow(new THREE.CylinderGeometry(0.31, 0.31, 0.04, 14).translate(lx, ly - 0.03, lz), 0xffe3ac, 3.2);
-  // Tool rack: shears, a mister, a soil probe, a patched hose.
-  put('wall', box(1.5, 1.1, 0.08), 2.35, 1.4, -0.95, true);
-  for (const side of [1.7, 3]) put('drum', box(0.08, 1.95, 0.08), side, 0.975, -1.02);
-  put('cover', box(0.06, 0.5, 0.05).rotateZ(0.16), 1.85, 1.45, -0.88);
-  put('cover', box(0.06, 0.5, 0.05).rotateZ(-0.16), 1.85, 1.45, -0.88);
-  put('main', new THREE.CylinderGeometry(0.09, 0.11, 0.34, 8), 2.2, 1.4, -0.82);
-  put('cover', new THREE.CylinderGeometry(0.02, 0.02, 0.75, 6), 2.48, 1.42, -0.87);
-  put('main', new THREE.TorusGeometry(0.2, 0.045, 6, 14), 2.8, 1.42, -0.87);
-  // Chief Briggs's mug, and his badge on its lanyard.
-  put('cover', new THREE.CylinderGeometry(0.06, 0.055, 0.14, 10), -0.78, 0.98, 0.12);
-  put('cover', new THREE.TorusGeometry(0.04, 0.013, 5, 10), -0.71, 0.98, 0.12);
-  put('seal', box(0.025, 0.4, 0.012), 1.16, 1.5, -0.42);
-  put('cover', box(0.13, 0.19, 0.02), 1.16, 1.22, -0.42);
-  // What he grows: a tray of seedlings, and one further on.
-  for (const right of DOCK_TRAYS) {
-    put('cover', box(0.85, 0.5, 0.6), right, 0.25, 0.1, true);
-    put('soil', box(0.75, 0.06, 0.5), right, 0.53, 0.1);
-  }
 }
 
 function undercroft(b: LevelBuilder) {
@@ -191,7 +151,7 @@ function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
   for (const [x, up, z, power, reach, color] of [
-    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 760, 22, ROSE], [92, 9.5, -42, 700, 22, SUN], [113, 9.8, -44, 820, 23, SUN], [125, 9.6, -57, 800, 23, SUN],
+    [89, 14, -66, 1080, 26, SUN], [109, 13.5, -67, 1200, 26, SUN], [77, 11.5, -55, 980, 22, ROSE], [92, 9.5, -42, 880, 22, SUN], [113, 9.8, -44, 820, 23, SUN], [125, 9.6, -57, 800, 23, SUN],
   ] as const) b.lamp([x, y + up, z], color, power, reach);
   b.lamp([102, y + 2.4, -73], 0xffb868, 22, 12);
   const [lx, ly, lz] = DOCK_LAMP;
@@ -200,9 +160,9 @@ function light(b: LevelBuilder) {
     const dir = new THREE.Vector3(...to).sub(new THREE.Vector3(...pos)), len = dir.length();
     b.lamp(pos, SUN, intensity, len * 1.4, { spot: { dir: dir.normalize().toArray(), angle, len, beam: strength, motes: true } });
   };
-  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.2, 0.2);
-  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.13);
-  beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.13);
+  beam([lx + 1.2, y + 12.6, lz + 1.4], [CRADLE[0] + 0.6, y, CRADLE[2] + 0.8], 800, 0.2, 0.06);
+  beam([84.5, y + 15.5, -64], [75.5, WEST_TERRACE, -59], 1300, 0.28, 0.035);
+  beam([90, y + 14.6, -46], [87, WAKE_TERRACE, -37.5], 1100, 0.26, 0.035);
 }
 
 function sounds(b: LevelBuilder) {

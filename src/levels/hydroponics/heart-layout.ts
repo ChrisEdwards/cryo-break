@@ -63,10 +63,12 @@ export const GROW_PANELS: GrowPanel[] = ([
 }));
 
 /** The same panels, as the room's reflections see them. */
-export const GARDEN_SKY = GROW_PANELS.map(({ at: [x, y, z], w }) => {
-  const dir: V3 = [x - HEART_CENTER[0], y - GROUND - 2, z - HEART_CENTER[1]];
-  return { dir, size: w / Math.hypot(...dir) };
-});
+const seen = ([x, y, z]: V3, w: number, tall: number) => { const dir: V3 = [x - HEART_CENTER[0], y - GROUND - 2, z - HEART_CENTER[1]]; return { dir, size: w / Math.hypot(...dir), tall }; };
+export const GARDEN_SKY = [
+  ...GROW_PANELS.map(({ at, w }) => seen(at, w, 0.5)),
+  // The strip lamps under the eaves, which draw the gold lines on the pond.
+  ...RIBS.flatMap((from, i) => i ? [7.5, 17.5, 27.5].map((d) => { const [x, z] = drumAt(0.97, from + d); return seen([x, domeY(1, from + d) - 1.35, z], 1.6, 0.34); }) : []),
+];
 
 // ---- The way in: hatch, airlock, a low corridor east, then a short throat that opens onto the top terrace.
 export const CORRIDOR = { x0: GARDEN_PORTAL.x + GARDEN_PORTAL.w / 2, x1: 113.6, north: -79.4, south: -76.4, roof: ARRIVAL + 2.95 };

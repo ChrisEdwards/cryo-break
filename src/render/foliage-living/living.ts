@@ -115,7 +115,7 @@ if (abs(vLeafLit.z) < 1.0) {
 }`;
 
 /** How much of the garden's own sky the leaves take up. */
-const LEAF_SKY = 0.4;
+const LEAF_SKY = 0.12;
 type Uniforms = Record<string, { value: unknown }>;
 function material(uniforms: Uniforms) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });

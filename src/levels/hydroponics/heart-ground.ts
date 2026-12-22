@@ -100,6 +100,37 @@ export const WALKS: Walk[] = PATHS.map(({ line, y, width }) => {
   const L = ease('l'), R = ease('r');
   return { y, left: stations.map((s, i): Point => [s.x + s.nx * L[i]!, s.z + s.nz * L[i]!]), right: stations.map((s, i): Point => [s.x - s.nx * R[i]!, s.z - s.nz * R[i]!]) };
 });
+export const GROUND_WALKS: Outline[] = WALKS.filter((w) => w.y === GROUND).map((w) => [...w.left, ...[...w.right].reverse()]);
+/** Under the balcony, where nobody plants. */
+export const UNDER_BALCONY: Outline = [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]];
+/** The promenade: grating from the pond's coping out to the walk, the dock or a bed. Its nodes, by angle. */
+const SHORE_NODES = (() => {
+  const blocked = [...GROUND_WALKS, DOCK_DECK, UNDER_BALCONY, CAUSEWAY, ...ISLANDS.filter((i) => i.floor === GROUND).map((i) => i.plan), SHELVES[5]!.plan, BANKS[2]!.plan, [...rampEnd(SOUTH_RAMP, 'high'), ...[...rampEnd(SOUTH_RAMP, 'low')].reverse()]], rim = pondOutline(-0.013);
+  return Array.from({ length: 49 }, (_, i) => {
+    const degrees = -88 + i * 3.75, k = ((degrees / 7.5) % 48 + 48) % 48, a = rim[Math.floor(k)]!, c = rim[Math.ceil(k) % 48]!, t = k % 1, near: Point = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+    const out = Math.hypot(near[0] - MAIN.x, near[1] - MAIN.z), dir = [(near[0] - MAIN.x) / out, (near[1] - MAIN.z) / out], at = (d: number): Point => [near[0] + dir[0]! * d, near[1] + dir[1]! * d];
+    let d = 0; while (d < 3.4 && !blocked.some((o) => insidePoly(o, ...at(d + 0.06)))) d += 0.05;
+    return { near, d, at };
+  });
+})();
+export const SHORE_DECK: Outline = [...SHORE_NODES.map((n) => n.near), ...[...SHORE_NODES].reverse().map((n) => n.at(n.d))];
+function promenade(p: Part) {
+  for (let i = 0; i + 1 < SHORE_NODES.length; i++) {
+    const a = SHORE_NODES[i]!, c = SHORE_NODES[i + 1]!, rows = Math.max(1, Math.round(Math.min(a.d, c.d) / 1.5));
+    if (Math.min(a.d, c.d) < 0.12 && Math.max(a.d, c.d) < 0.5) continue;
+    for (let r = 0; r < rows; r++) deckPanel(p, [a.at(a.d * r / rows), c.at(c.d * r / rows), c.at(c.d * (r + 1) / rows), a.at(a.d * (r + 1) / rows)], GROUND + PROUD, { seed: hash(i, r) });
+  }
+  p.add('castDark', sheet(SHORE_DECK, GROUND + 0.004), {});
+}
+/** The pond's rim: a cast kerb you could sit on, open where the causeway and the dock meet it. */
+function coping(p: Part, open: (x: number, z: number) => boolean) {
+  const line = pondOutline(-0.0055), n = line.length;
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = line[i]!, [cx, cz] = line[(i + 1) % n]!; if (!open((ax + cx) / 2, (az + cz) / 2)) continue;
+    const u: Point = [cx - ax, cz - az], l = Math.hypot(...u), j = 0.006 / l, a: V3 = [ax + u[0] * j, GROUND, az + u[1] * j], c: V3 = [cx - u[0] * j, GROUND, cz - u[1] * j];
+    p.add(hash(i, 4) < 0.25 ? 'warmGreyDark' : 'warmGrey', beam([a, c], [[-0.2, -0.2], [0.2, -0.05], [0.2, 0.05], [0.185, 0.065], [-0.18, 0.065], [-0.2, 0.045]], [0, 1, 0]), { shade: pick(0.85, 1.08, i), slide: [pick(0, 3, i, 2), pick(0, 3, i, 3)] });
+  }
+}
 /** How far the panels stand above the floor under them. */
 const PROUD = 0.02;
 const LIP = bar(0.075, -0.02, 0.05, 0.014);
@@ -109,7 +140,7 @@ function lay(p: Part, { y, left, right }: Walk) {
     const [a, c, d, e] = [left[i]!, left[i + 1]!, right[i + 1]!, right[i]!], wide = Math.hypot(a[0] - e[0], a[1] - e[1]);
     if (wide > 1.9) { const m0 = mid(a, e), m1 = mid(c, d); deckPanel(p, [a, c, m1, m0], y + PROUD); deckPanel(p, [m0, m1, d, e], y + PROUD); } else deckPanel(p, [a, c, d, e], y + PROUD);
   }
-  for (const edge of [left, right]) p.add('aluminium', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
+  for (const edge of [left, right]) p.add('deckFrame', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
 }
 /** A floor of square panels, cut to its outline. */
 export function decked(p: Part, region: Outline, y: number, o: { cell?: number; turn?: number; skip?: Outline[] } = {}) {
@@ -137,7 +168,7 @@ function rampDeck(p: Part, ramp: Incline) {
   }
   // What shows down the joints, and reaches under the floors at both ends.
   q.add('castDark', sheet([[-width / 2, -zs * 0.12], [width / 2, -zs * 0.12], [width / 2, zs * (long + 0.12)], [-width / 2, zs * (long + 0.12)]], -0.012), {});
-  for (let z = 0.35; z < long - 0.2; z += 0.42) q.add('aluminium', box(w - 0.3, 0.014, 0.035, 0.005, { open: ['-y'] }).translate(0, PROUD + 0.006, zs * z), { shade: 1.05 });
+  for (let z = 0.35; z < long - 0.2; z += 0.42) q.add('deckFrame', box(w - 0.3, 0.014, 0.035, 0.005, { open: ['-y'] }).translate(0, PROUD + 0.006, zs * z), { shade: 1.05 });
   for (const s of [-1, 1]) q.add('aluminium', beam([[s * (w / 2 + 0.01), 0, 0], [s * (w / 2 + 0.01), 0, zs * long]], bar(0.09, -0.12, 0.09, 0.016), [0, 1, 0]), { slide: true });
   p.mergeAt(q, m);
   const [[ax, az], [bx, bz]] = rampEnd(ramp, 'high'), [[cx, cz], [ex, ez]] = rampEnd(ramp, 'low');
@@ -169,7 +200,7 @@ function arrival(b: LevelBuilder) {
   // The balcony is decked from the bed at its back to the lip over the pond.
   const lip = beside(BALCONY, -0.07), region: Outline = [[121.4, -76.5], ...lip.map(([x, z]): Point => [Math.min(121.4, x), z]), [91.2, -70.6], [91.2, -75.75], [109, -75.75], [109, THROAT.z + 0.02], [114.3, THROAT.z + 0.02], [114.3, -78.5], [120, -78.3]];
   decked(p, region, y + PROUD, { skip });
-  p.add('aluminium', beam(region.slice(1, 7).map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
+  p.add('deckFrame', beam(region.slice(1, 7).map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
   // The sill, under the mouth of the way in.
   p.add('castDark', sheet([[THROAT.x0 - 0.3, -75.2], [THROAT.x1 + 0.3, -75.2], [THROAT.x1 + 0.3, THROAT.z + 0.2], [THROAT.x0 - 0.3, THROAT.z + 0.2]], y - 0.002), {});
   pave(p, ARRIVAL_SOLID, y); pave(p, inset(ARRIVAL_HANG, 0.05), y);
@@ -217,7 +248,7 @@ function ground(b: LevelBuilder) {
   for (const w of WALKS.filter((k) => k.y === y)) { shoulder(p, w, 0.6); lay(p, w); }
   p.add('paver', sheet(inset(DOCK_DECK, -0.7), y + 0.002, [], 0.03), {});
   // Under the balcony, where nobody plants.
-  pave(p, [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]], y + 0.008);
+  pave(p, UNDER_BALCONY, y + 0.008); promenade(p);
   for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97), drains: true }); soil(p, plan, floor + KERB); }
   for (const { plan, floor, mix } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: mix === 'shade' ? 3 : 4, shows: (_, z) => z > -76.1 }); soil(p, plan, floor + KERB); }
   // The landing round the main, and the causeway to it.
@@ -242,7 +273,7 @@ function ground(b: LevelBuilder) {
 function bank(b: LevelBuilder) {
   const p = new Part(), rim = pondOutline(), bed = pondOutline(POND.slope), foot = GROUND - POND.depth, up = pondOutline(-0.02), n = rim.length;
   const crossing = (x: number, z: number) => insidePoly(inset(CAUSEWAY, -0.1), x, z) || insidePoly(inset(DOCK_DECK, -0.1), x, z) || insidePoly(MAIN_LANDING, x, z);
-  p.add('pondBed', sheet(bed, foot), {});
+  p.add('pondBed', sheet(bed, foot), {}); coping(p, (x, z) => !crossing(x, z));
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, long = Math.hypot(rim[j]![0] - rim[i]![0], rim[j]![1] - rim[i]![1]), v3 = ([x, z]: Point, y: number): V3 => [x, y, z];
     // The bank: soil at the top, algae on the liner below the waterline.
@@ -251,11 +282,12 @@ function bank(b: LevelBuilder) {
     p.add('pondBed', slab4(v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(bed[j]!, foot), v3(bed[i]!, foot)), { slide: [long * i, 0] });
     // Stones: bigger on the rim, small ones scattered both ways.
     const mid = mix(rim[i]!, rim[j]!, 0.5), nx = (rim[j]![1] - rim[i]![1]) / long, nz = -(rim[j]![0] - rim[i]![0]) / long;
-    for (let k = 0; k < 13; k++) {
-      const s = pick(-0.5, 0.5, i, k, 1) * long, big = k < 5, out = (big ? pick(-0.12, 0.24, i, k, 2) : pick(-0.5, 0.55, i, k, 2)), r = big ? pick(0.12, 0.27, i, k, 3) : pick(0.035, 0.09, i, k, 3);
+    if (Math.sin(i * 0.9) + Math.sin(i * 0.37 + 2) < 0.25) continue;
+    for (let k = 0; k < 7; k++) {
+      const s = pick(-0.5, 0.5, i, k, 1) * long, big = k < 3, out = pick(-0.75, -0.3, i, k, 2), r = big ? pick(0.12, 0.24, i, k, 3) : pick(0.045, 0.1, i, k, 3);
       const x = mid[0] + (rim[j]![0] - rim[i]![0]) / long * s + nx * out, z = mid[1] + (rim[j]![1] - rim[i]![1]) / long * s + nz * out; if (crossing(x, z)) continue;
-      const inside = insidePoly(rim, x, z), y = inside ? GROUND - 0.12 - Math.max(0, -out) * 0.1 : GROUND, paint: Paint = hash(i, k, 7) < 0.35 ? 'castGrey' : hash(i, k, 8) < 0.5 ? 'castPale' : 'warmStone';
-      p.add(paint, ball(r, big ? 7 : 5, big ? 4 : 3).scale(pick(0.9, 1.35, i, k, 4), pick(0.38, 0.6, i, k, 5), 1).rotateY(pick(0, 6, i, k, 6)).translate(x, y + r * 0.1, z), { shade: pick(0.6, 1.05, i, k, 9) });
+      const y = GROUND - 0.1 + out * 0.32, paint: Paint = hash(i, k, 7) < 0.35 ? 'castGrey' : hash(i, k, 8) < 0.5 ? 'castPale' : 'warmStone';
+      p.add(paint, ball(r, big ? 7 : 5, big ? 4 : 3).scale(pick(0.9, 1.35, i, k, 4), pick(0.45, 0.7, i, k, 5), 1).rotateY(pick(0, 6, i, k, 6)).translate(x, y + r * 0.1, z), { shade: pick(0.6, 1.05, i, k, 9) });
     }
   }
   p.place(b, [0, 0, 0]);

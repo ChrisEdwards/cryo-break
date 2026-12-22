@@ -1,10 +1,11 @@
 // What grows in the Heart (docs/level-2/rooms.md, 09). heart.ts builds what it stands in; heart-layout.ts places both.
-import type { LevelBuilder, V3 } from '../../game/level';
+import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import { GardenPlanter, type Outline } from '../shared/garden-planter';
 import {
-  arcBed, ARRIVAL, BALCONY, BANKS, beside, BLOCK_TOP, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, POND, pondOutline, RAILS,
-  SHELVES, strip, THROAT, TREES, TROUGHS, WALL, WALL_BEDS, WIRES,
+  arcBed, ARRIVAL, ARRIVAL_SOLID, BALCONY, BANKS, beside, BLOCK_TOP, CAUSEWAY, DOCK_DECK, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, NORTHWEST_RAMP, POND, pondOutline, RAILS, rampEnd,
+  SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES, TROUGHS, WAKE_PLAN, WALL, WALL_BEDS, WEST_PLAN, WIRES,
 } from './heart-layout';
+import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY } from './heart-ground';
 import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
 
 const at = (y: number) => ([x, z]: [number, number]): V3 => [x, y, z];
@@ -18,7 +19,7 @@ const toLine = (x: number, z: number, line: Outline) => {
 };
 
 export function plantHeart(b: LevelBuilder) {
-  const garden = new GardenPlanter(9);
+  const garden = new GardenPlanter(9, [1.32, 1.08, 0.62]);
   // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
   for (const { plan, line, near, far, top, foot } of SHELVES) {
     const edge = beside(line, far);
@@ -63,6 +64,9 @@ export function plantHeart(b: LevelBuilder) {
   });
 
   pond(garden);
+  // Creepers over the ground nobody paved.
+  for (const [from, to] of [[-56, -2], [18, 82]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 1.05, scale: 1.15, inset: 0.05, clear: paved });
+  for (const [from, to] of [[84, 176], [176, 262]] as const) garden.bed(ring(from, to), GROUND, 'carpet', { spacing: 0.95, scale: 1.2, inset: 0.05, clear: paved });
   // His seedlings, and a tray further on.
   for (const [i, right] of DOCK_TRAYS.entries()) for (let n = 0; n < (i ? 5 : 6); n++) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
@@ -70,6 +74,18 @@ export function plantHeart(b: LevelBuilder) {
   }
   garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]]);
 }
+
+/** The ground level from the pond's coping to the wall. */
+const ring = (from: number, to: number): Outline => {
+  const n = Math.ceil((to - from) / 6), shoreAt = pondOutline(-0.03).map(([x, z]) => inDrum(x, z).r), line = (r: (d: number) => number) => Array.from({ length: n + 1 }, (_, i) => { const d = from + (to - from) * i / n; return drumAt(r(d), d); });
+  return [...line((d) => shoreAt[((Math.round(d / 7.5) % 48) + 48) % 48]!), ...line(() => 0.97).reverse()];
+};
+const COVERED: Outline[] = [
+  ...GROUND_WALKS, SHORE_DECK, DOCK_DECK, UNDER_BALCONY, ARRIVAL_SOLID, WEST_PLAN, WAKE_PLAN, ...SHELVES.map((s) => s.plan), ...BANKS.map((k) => k.plan), CAUSEWAY,
+  ...ISLANDS.filter((i) => i.floor === GROUND).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === GROUND).map((w) => arcBed(w.r, 1, w.from, w.to)),
+  ...[NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP].map((r): Outline => [...rampEnd(r, 'high'), ...[...rampEnd(r, 'low')].reverse()]),
+];
+const paved = (x: number, z: number) => COVERED.some((o) => insidePoly(o, x, z) || toLine(x, z, [...o, o[0]!]) < 0.16);
 
 /** Clear of the dock, the landing and the causeway. */
 const open = (degrees: number) => !((degrees > 5 && degrees < 62) || (degrees > 268 && degrees < 350));

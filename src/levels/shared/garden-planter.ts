@@ -88,7 +88,8 @@ export interface BedOptions {
 export class GardenPlanter {
   readonly plants: LivingPlanting[] = [];
   private random: () => number;
-  constructor(seed: number) { this.random = seeded(seed); }
+  /** `warm` tints every leaf: above 1 in red and below 1 in blue is foliage under golden light. */
+  constructor(seed: number, private warm: readonly [number, number, number] = [1, 1, 1]) { this.random = seeded(seed); }
 
   between(lo: number, hi: number) { return lo + (hi - lo) * this.random(); }
   private pick(mix: Mix, roll = this.random()) {
@@ -101,7 +102,7 @@ export class GardenPlanter {
   add(kind: LivingKind, pos: V3, { scale = 1, yaw = this.between(0, Math.PI * 2), tint, tilt = kindOf(kind).hangs ? 0 : this.between(0, 0.09) }: Partial<Omit<LivingPlanting, 'kind' | 'pos'>> = {}) {
     // Neighbours differ a little in colour: a warmer one here, a deeper one there.
     const v = this.between(0.88, 1.1), w = this.between(-0.05, 0.08);
-    this.plants.push({ kind, pos, yaw, scale, tilt, seed: Math.floor(this.random() * 2 ** 31), tint: tint ?? [v * (1 + w), v, v * (1 - w)] });
+    this.plants.push({ kind, pos, yaw, scale, tilt, seed: Math.floor(this.random() * 2 ** 31), tint: tint ?? [v * (1 + w) * this.warm[0], v * this.warm[1], v * (1 - w) * this.warm[2]] });
   }
 
   bed(outline: Outline, y: number, mix: MixName | Tier[], { back, spacing = 1, scale = 1, clear, inset = 0.12 }: BedOptions = {}) {

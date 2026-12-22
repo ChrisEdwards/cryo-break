@@ -20,6 +20,8 @@ export interface StillWaterDef {
   absorb?: THREE.Vector3Like; body?: THREE.ColorRepresentation; murk?: number;
   /** The room's own baked environment. Where a reflected ray finds nothing on screen, it shows this instead of a blur. */
   sky?: THREE.Texture | null;
+  /** Where `sky` was seen from and the half-size of the room round it, so that lights reflect in the right places. */
+  room?: { at: THREE.Vector3; size: THREE.Vector3 };
   /** Height of its own small waves: 1 is a room with moving air. */
   chop?: number;
   /** The net of light on the bed: strength and colour. */
@@ -85,10 +87,10 @@ export class StillWater {
   private material() {
     const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, depthWrite: true, name: 'still-water' });
     const snapshot = surfaceQuality() !== 'low', { sky } = this.def;
-    material.defines = { ...material.defines, REFLECT_STEPS: reflectionSteps(), SNAPSHOT: snapshot ? 1 : 0, RINGS, ...(sky && { WATER_SKY: 1 }) };
+    material.defines = { ...material.defines, REFLECT_STEPS: reflectionSteps(), SNAPSHOT: snapshot ? 1 : 0, RINGS, WATER_REACH: sky ? '12.0' : '26.0', ...(sky && { WATER_SKY: 1 }) }; // lamps far off are truer in the sky than on screen
     if (sky) { material.envMap = sky; material.envMapIntensity = 1; }
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, snapshotUniforms, this.uniforms, { uRipple: { value: rippleDetail() } });
+      Object.assign(shader.uniforms, snapshotUniforms, this.uniforms, { uRipple: { value: rippleDetail() }, uSkyAt: { value: this.def.room?.at ?? new THREE.Vector3() }, uSkySize: { value: this.def.room?.size ?? new THREE.Vector3(1e3, 1e3, 1e3) } });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           attribute float aBed; uniform float uLevel;
@@ -101,7 +103,7 @@ export class StillWater {
         .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
           varying vec3 vWaterW; varying float vWaterD;
           uniform sampler2D uRipple; uniform float uTime; uniform vec4 uRings[RINGS], uLook, uDrain;
-          uniform vec3 uAbsorb, uBody, uCausticColor;
+          uniform vec3 uAbsorb, uBody, uCausticColor, uSkyAt, uSkySize;
           ${snapshotGLSL}
           vec2 waveSlope(vec2 p, float t) {
             return (texture2D(uRipple, p / 2.9 + vec2(0.011, 0.007) * t).rg - 0.5) + (texture2D(uRipple, p.yx / 1.17 + vec2(-0.017, 0.013) * t).rg - 0.5) * 0.7
@@ -178,8 +180,16 @@ export class StillWater {
         #if REFLECT_STEPS == 0 && ! defined(WATER_SKY)
           reflectedLight.indirectSpecular *= 0.22; // the room's sky colour, not the room
         #endif
+        #ifdef WATER_SKY
+          { // The room it stands in, seen from this spot of the water and not from the middle of the room.
+            vec3 ray = reflect(-waterV, normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7))); ray.y = max(ray.y, 0.04);
+            vec3 from = (vWaterW - uSkyAt) / uSkySize, along = ray / uSkySize;
+            float a = dot(along, along), b = dot(from, along), c = dot(from, from) - 1.0, far = (-b + sqrt(max(0.0, b * b - a * c))) / a;
+            reflectedLight.indirectSpecular = textureLod(envMap, envMapRotation * normalize(vWaterW + ray * far - uSkyAt), roughnessToMip(0.04)).rgb * envMapIntensity * waterF;
+          }
+        #endif
           #if REFLECT_STEPS > 0
-            vec4 mirror = snapReflect(vWaterW + vec3(0.0, 0.01, 0.0), reflect(-waterV, normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7))), 26.0,
+            vec4 mirror = snapReflect(vWaterW + vec3(0.0, 0.01, 0.0), reflect(-waterV, normalize(vec3(-slope.x * 0.7, 1.0, -slope.y * 0.7))), WATER_REACH,
               fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.6 + uLook.y * 2.0);
             #ifdef WATER_SKY
               mirror.w = max(snapSure, step(waterN.y, 0.0));

@@ -12,7 +12,7 @@ import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
 
 /** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
 export const day = { value: 1 };
-const SKY = 0.42;
+const SKY = 0.15;
 const movers = new WeakMap<LevelBuilder, THREE.Mesh[]>();
 /** A part that moves by itself, in the garden's material. Call inside `dress`. */
 export function mover(b: LevelBuilder, p: Part): THREE.Mesh {
@@ -100,7 +100,7 @@ export function pillow([a, c, d, e]: readonly [V3, V3, V3, V3], n: V3, puff: num
   const vert = (i: number, j: number): Vert => {
     // A cell drawn in to a point has no tangent there.
     const c = cross(sub(at(i + 0.5, j), at(i - 0.5, j)), sub(at(i, j + 0.5), at(i, j - 0.5))), m = Math.hypot(...c) > 1e-6 ? unit(c) : n.map((v) => v * sign), rim = Math.min(i, k - i, j, k - j) === 0;
-    return { p: at(i, j), n: [m[0]! * sign, m[1]! * sign, m[2]! * sign], uv: [u0 + U * i / k, v0 + V * j / k], shade: rim ? 0.6 : 1.04 };
+    return { p: at(i, j), n: [m[0]! * sign, m[1]! * sign, m[2]! * sign], uv: [u0 + U * i / k, v0 + V * j / k], shade: rim ? 0.8 : 1.03 };
   };
   for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
     const q = [vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)] as const;
@@ -128,8 +128,8 @@ export function deckPanel(p: Part, corners: Outline, y: number, o: { seed?: numb
   if (poly.length < 3 || Math.abs(area(poly)) < 0.05) return;
   if (area(poly) < 0) poly.reverse();
   const seed = o.seed ?? hash(...poly[0]!), rim = o.frame ?? 0.055, outer = shrink(poly, 0.006), inner = shrink(poly, rim), coat: Coat = { shade: pick(0.88, 1.1, seed), slide: [pick(0, 3, seed, 1), pick(0, 3, seed, 2)] };
-  if (area(inner) < 0.02) { p.add('aluminium', level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
-  p.add('aluminium', level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
+  if (area(inner) < 0.02) { p.add('deckFrame', level(plate(outer, 0.03, { c: 0.004 }), y), coat); return; }
+  p.add('deckFrame', level(plate(outer, 0.03, { holes: [inner], c: 0.004 }), y), coat);
   p.add(o.sheet ?? 'deckPerf', level(plate(shrink(poly, rim - 0.004), 0.004, { c: 0.001 }), y - 0.007), coat);
   for (const [x, w] of shrink(poly, rim * 0.52)) p.add('stainless', stud(0.013).translate(x, y - 0.001, -w), {});
 }
