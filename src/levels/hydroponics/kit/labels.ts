@@ -24,7 +24,7 @@ export type Decal =
    * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner. */
   | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 3072, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
+const W = 2048, H = 4096, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;
@@ -58,10 +58,10 @@ const size = (d: Decal): [number, number] => {
 };
 /** Pixels per metre: small things are read close up. */
 const density = (d: Decal, w: number, h: number) => {
-  if (GRIME.has(d.kind)) return Math.min(256 / Math.max(w, h), 400);
+  if (GRIME.has(d.kind)) return Math.min(208 / Math.max(w, h), 400); // soft-edged: they can be stretched
   if (d.kind === 'hazard') return 256;
   if (d.kind === 'stencil') return Math.min(900, 88 / d.size, 1400 / w);
-  return Math.min(1500, (d.kind === 'dial' ? 200 : 300) / Math.max(w, h * 0.8));
+  return Math.min(1200, (d.kind === 'dial' ? 200 : 264) / Math.max(w, h * 0.8));
 };
 
 /** A quad for this print, centred, facing +z, up +y. Give it to `b.geo(DECAL, …)` through Part.decal. */
@@ -73,7 +73,7 @@ export function decalQuad(b: LevelBuilder, d: Decal): G {
   }
   const [w, h] = size(d), tint = 'color' in d && d.kind !== 'plate' && d.kind !== 'hazard' && d.kind !== 'flow' ? d.color : undefined;
   const cellOf: Decal = GRIME.has(d.kind) ? { ...d, seed: ((d as { seed?: number }).seed ?? 0) % 3, w: 1, h: 2 ** Math.min(2, Math.max(-2, Math.round(Math.log2(h / w)))), strength: 1, color: 0 } as Decal
-    : d.kind === 'stencil' ? { ...d, color: 0, size: d.size > 0.1 ? 0.2 : d.size } // big letters all get the same pixels, whatever their size
+    : d.kind === 'stencil' ? { ...d, color: 0, worn: 0, size: d.size > 0.1 ? 0.2 : d.size } // big letters all get the same pixels, whatever their size
       : d.kind === 'hazard' ? { ...d, w: 1, h: Math.round(d.h * 20) / 20 } : d;
   const [cw, ch] = size(cellOf), k = density(cellOf, cw, ch), cell = atlas.take(JSON.stringify(cellOf), cellOf, cw * k, ch * k);
   const g = new THREE.PlaneGeometry(w, h).toNonIndexed(), uv = g.getAttribute('uv') as THREE.BufferAttribute;

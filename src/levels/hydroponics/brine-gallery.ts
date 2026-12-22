@@ -77,7 +77,7 @@ export function buildBrineGallery(b: LevelBuilder) {
 
   b.data.doors.push({
     id: COIL_SILL, axis: 'z', pos: [COIL_X, GALLERY_FLOOR + 1.4, COIL_Z], size: [0.29, 2.8, 4.8],
-    openOn: COIL_OPEN, sight: true, leaf: { mat: RING, geometry: coilDoorLeaf(4.8, 2.8) },
+    openOn: COIL_OPEN, sight: { [GALLERY]: 42 }, leaf: { mat: RING, geometry: coilDoorLeaf(4.8, 2.8) },
   });
   for (const { pos, yaw } of GALLERY_SCREENS) b.data.screens.push({ kind: 'resident-count', pos, w: 2.24, h: 1.42, yaw });
 }

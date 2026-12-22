@@ -56,7 +56,7 @@ export function buildFloors(b: LevelBuilder) {
   });
   const gutters: Outline[] = [[[65.5, -16.6], [sx, sz]], [[51.5, -13.3], [58, -10.5], [sx, sz]], [[75.4, -5.3], [70, -7.6], [sx, sz]], [[56, -30], [58, -20], [62, -13], [sx, sz]]];
   floorPlan(b, {
-    name: PIT, outline: COIL_PLAN, levels: [COIL_PIT], base: 'epoxy',
+    name: PIT, outline: COIL_PLAN, levels: [COIL_PIT], base: 'epoxy', film: 0.55,
     zones: [
       { finish: 'composite', shape: { band: [2.2, 5.4] }, why: 'Walked round the wall' },
       { finish: 'drain', shape: { band: [0.5, 0.86] }, why: 'Perimeter gutter' },
