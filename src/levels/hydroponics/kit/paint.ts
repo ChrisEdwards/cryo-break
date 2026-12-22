@@ -42,9 +42,18 @@ export const hash = (...k: number[]) => {
 /** `hash` stretched over from..to. */
 export const pick = (from: number, to: number, ...k: number[]) => from + (to - from) * hash(...k);
 
+/** The level needs the ring's material: `put` asks for itself, and so must anything that hands ring geometry elsewhere. */
+export function useRing(b: LevelBuilder) { if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); } }
 export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
   if (!g.getAttribute('position').count) return;
-  if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); }
+  useRing(b);
+  paintOn(paint, g, coat);
+  // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
+  g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
+  b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
+}
+/** Write a paint and its coat into a shape's colours. */
+function paintOn(paint: Paint, g: G, coat: Coat) {
   const c = g.getAttribute('color') as THREE.BufferAttribute, a = c.array as Uint8Array, id = paintIndex[paint];
   const shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
   for (let i = 0; i < a.length; i += 4) {
@@ -55,9 +64,6 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
     const [du, dv] = coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
   }
-  // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
-  g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
-  b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
 }
 
 type LampOptions = Parameters<LevelBuilder['lamp']>[4];
@@ -110,6 +116,12 @@ export class Part {
     for (const { paint, coat, parts } of other.bins.values()) for (const g of parts) this.add(paint, g.applyMatrix4(m), coat);
     for (const f of other.extras) this.extras.push((b, at) => f(b, at.clone().multiply(m)));
     return this;
+  }
+  /** The painted shapes as one geometry, for a mesh that moves by itself: draw it with the level's RING material. Prints,
+   * lenses and ice are left behind. */
+  bake(): G {
+    const all = [...this.bins.values()].map(({ paint, coat, parts }) => { const g = parts.length > 1 ? join(...parts) : parts[0]!; paintOn(paint, g, coat); return g; });
+    return all.length > 1 ? join(...all) : all[0]!;
   }
   /** Place with a matrix, or a position and a turn about y. */
   place(b: LevelBuilder, at: THREE.Matrix4 | readonly [number, number, number], yaw = 0, over: Coat = {}) {

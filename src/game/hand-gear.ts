@@ -23,11 +23,27 @@ export interface HandGearDef {
   /** A box that also focuses the control: the console or panel it is wired to, so looking at the machine is
    * enough. World centre, half extents and yaw. It should enclose that machine's colliders. */
   volume?: { center: V3; half: V3; yaw: number };
+  /** The level's own look for it, in place of the stock plate and handle. The grip stays where the stock one is, so hands
+   * still land: a valve's rim is T.valve.rimRadius from the pivot, 0.055 in front of it. */
+  art?: HandGearArt;
   /** Play at the start of movement and again at this fraction of the stroke. */
   strokeSound?: { cue: SfxName; accentAt: number };
 }
 
+type Drawn = { mat: string; geometry: THREE.BufferGeometry }[];
+export interface HandGearArt {
+  /** Turns with the work. Built round the pivot, which stands PIVOT_OUT in front of `pos`. */
+  turning: Drawn;
+  /** Swings from one angle to the other as the work runs: a pointer. Built round its own pin, `at` in the mount's frame. */
+  pointer?: { parts: Drawn; at: V3; from: number; to: number };
+  /** The status lamp's lens, in the mount's frame. Amber until the work is done, then green. */
+  lamp?: THREE.BufferGeometry;
+}
+/** The turning axis stands this far in front of the mount's centre. */
+export const PIVOT_OUT = 0.135;
+
 interface Gear {
+  pointer?: { group: THREE.Group; from: number; to: number };
   def: HandGearDef;
   pivot: THREE.Group;
   spinner?: THREE.Group;
@@ -123,51 +139,70 @@ export class HandGear {
     const g = this.game, root = new THREE.Group();
     root.position.set(...def.pos); root.rotation.y = def.yaw;
     const lamp = new THREE.MeshStandardMaterial({ color: 0x242009, emissive: AMBER, emissiveIntensity: 1.7, toneMapped: false });
-    const guard = new Kit();
+    const guard = new Kit(), { art } = def;
     const wheel = def.kind === 'valve';
     const halfWidth = wheel ? T.valve.rimRadius + 0.085 : 0.265;
     const halfHeight = wheel ? T.valve.rimRadius + 0.105 : 0.31;
     const rail = halfWidth - 0.04;
-    guard.add(mats.hullDark, at(cbox(2 * halfWidth, 2 * halfHeight, 0.14, 0.045), 0, 0, -0.045));
-    guard.add(mats.steel, at(cyl(0.115, 0.085, 16), 0, 0, 0.065, Math.PI / 2));
-    for (const x of [-rail, rail]) {
-      guard.add(mats.hazard, at(cbox(0.064, 2 * halfHeight - 0.10, 0.095, 0.018), x, 0, 0.044));
-      for (const y of [0.07 - halfHeight, halfHeight - 0.07]) guard.add(mats.steel, at(cyl(0.026, 0.025, 6), x, y, 0.098, Math.PI / 2));
+    if (art) { if (art.lamp) root.add(new THREE.Mesh(art.lamp, lamp)); }
+    else {
+      guard.add(mats.hullDark, at(cbox(2 * halfWidth, 2 * halfHeight, 0.14, 0.045), 0, 0, -0.045));
+      guard.add(mats.steel, at(cyl(0.115, 0.085, 16), 0, 0, 0.065, Math.PI / 2));
+      for (const x of [-rail, rail]) {
+        guard.add(mats.hazard, at(cbox(0.064, 2 * halfHeight - 0.10, 0.095, 0.018), x, 0, 0.044));
+        for (const y of [0.07 - halfHeight, halfHeight - 0.07]) guard.add(mats.steel, at(cyl(0.026, 0.025, 6), x, y, 0.098, Math.PI / 2));
+      }
+      guard.add(lamp, at(cbox(0.12, 0.032, 0.021, 0.007), 0, halfHeight - (wheel ? 0.04 : 0.063), 0.043));
     }
-    guard.add(lamp, at(cbox(0.12, 0.032, 0.021, 0.007), 0, halfHeight - (wheel ? 0.04 : 0.063), 0.043));
     guard.into(root);
     const pivot = new THREE.Group();
-    pivot.position.z = 0.135; pivot.rotation.z = def.kind === 'lever' ? 0.72 : 0;
+    pivot.position.z = PIVOT_OUT; pivot.rotation.z = def.kind === 'lever' ? 0.72 : 0;
     root.add(pivot);
     const handle = new Kit();
     let spinner: THREE.Group | undefined;
     const handleMeshes: THREE.Mesh[] = [];
-    handle.add(mats.steel, at(cyl(0.072, 0.08, 12), 0, 0, 0, Math.PI / 2));
-    if (wheel) {
-      const { rimRadius, tubeRadius } = T.valve;
-      handle.add(mats.steel, at(cyl(0.085, 0.026, 24), 0, 0, 0.046, Math.PI / 2));
-      handle.add(mats.hullDark, at(cyl(0.058, 0.02, 24), 0, 0, 0.065, Math.PI / 2));
-      handle.add(mats.steel, at(cyl(0.032, 0.024, 6), 0, 0, 0.078, Math.PI / 2));
-      handle.add(mats.hazard, at(torus(rimRadius, tubeRadius, 16, 64), 0, 0, 0.055));
-      for (const a of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) {
-        handle.add(mats.steel, rod([0, 0, 0.04], [Math.sin(a) * rimRadius, Math.cos(a) * rimRadius, 0.055], 0.019));
+    const drawn = (parts: Drawn, to: THREE.Group) => parts.map(({ mat, geometry }) => {
+      const mesh = new THREE.Mesh(geometry, mats[mat]);
+      mesh.castShadow = mesh.receiveShadow = true;
+      to.add(mesh);
+      return mesh;
+    });
+    let pointer: Gear['pointer'];
+    if (art) {
+      handleMeshes.push(...drawn(art.turning, pivot));
+      if (art.pointer) {
+        const group = new THREE.Group(), { at: pin, from, to, parts } = art.pointer;
+        group.position.set(...pin); root.add(group); drawn(parts, group);
+        pointer = { group, from, to };
       }
     } else {
-      const crank = def.kind === 'crank';
-      handle.add(mats.steel, rod([0, 0, 0.028], [0, 0.248, 0.07], 0.025));
-      if (crank) {
-        // Vertical grip on a free bearing. The throw rotates, the fist stays upright.
-        spinner = new THREE.Group();
-        spinner.position.set(0, 0.248, 0.105);
-        pivot.add(spinner);
-        const grip = new Kit();
-        grip.add(mats.rubber, cyl(0.034, 0.11, 20));
-        for (const y of [-0.055, 0.055]) grip.add(mats.steel, at(cyl(0.036, 0.007, 20), 0, y, 0));
-        handleMeshes.push(...grip.into(spinner));
+      handle.add(mats.steel, at(cyl(0.072, 0.08, 12), 0, 0, 0, Math.PI / 2));
+      if (wheel) {
+        const { rimRadius, tubeRadius } = T.valve;
+        handle.add(mats.steel, at(cyl(0.085, 0.026, 24), 0, 0, 0.046, Math.PI / 2));
+        handle.add(mats.hullDark, at(cyl(0.058, 0.02, 24), 0, 0, 0.065, Math.PI / 2));
+        handle.add(mats.steel, at(cyl(0.032, 0.024, 6), 0, 0, 0.078, Math.PI / 2));
+        handle.add(mats.hazard, at(torus(rimRadius, tubeRadius, 16, 64), 0, 0, 0.055));
+        for (const a of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) {
+          handle.add(mats.steel, rod([0, 0, 0.04], [Math.sin(a) * rimRadius, Math.cos(a) * rimRadius, 0.055], 0.019));
+        }
       } else {
-        handle.add(mats.rubber, at(cyl(0.034, 0.11, 20), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
+        const crank = def.kind === 'crank';
+        handle.add(mats.steel, rod([0, 0, 0.028], [0, 0.248, 0.07], 0.025));
+        if (crank) {
+          // Vertical grip on a free bearing. The throw rotates, the fist stays upright.
+          spinner = new THREE.Group();
+          spinner.position.set(0, 0.248, 0.105);
+          pivot.add(spinner);
+          const grip = new Kit();
+          grip.add(mats.rubber, cyl(0.034, 0.11, 20));
+          for (const y of [-0.055, 0.055]) grip.add(mats.steel, at(cyl(0.036, 0.007, 20), 0, y, 0));
+          handleMeshes.push(...grip.into(spinner));
+        } else {
+          handle.add(mats.rubber, at(cyl(0.034, 0.11, 20), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
+        }
+        handle.add(mats.steel, at(cyl(0.026, 0.024, 8), 0, 0.248, 0.152, Math.PI / 2));
       }
-      handle.add(mats.steel, at(cyl(0.026, 0.024, 8), 0, 0.248, 0.152, Math.PI / 2));
     }
     handleMeshes.push(...handle.into(pivot));
     const rim = new THREE.ShaderMaterial({
@@ -189,7 +224,7 @@ export class HandGear {
       center: new THREE.Vector3(...def.volume.center), half: new THREE.Vector3(...def.volume.half),
       inverse: new THREE.Quaternion().setFromAxisAngle(UP, -def.volume.yaw),
     };
-    this.gears.push({ def, pivot, spinner, lamp, rim, rims, glow: 0, collider, grip: root.localToWorld(new THREE.Vector3(0, 0.08, 0.24)), progress: 0, volume });
+    this.gears.push({ def, pivot, spinner, pointer, lamp, rim, rims, glow: 0, collider, grip: root.localToWorld(new THREE.Vector3(0, 0.08, 0.24)), progress: 0, volume });
   }
 
   /** How well this control is focused from the eye along the aim, or -Infinity. Three ways in, best one wins:
@@ -316,6 +351,7 @@ export class HandGear {
     const { def, progress } = gear;
     gear.pivot.rotation.z = (def.kind === 'lever' ? 0.72 : 0) + travel[def.kind] * (def.kind === 'valve' ? valveTurn(progress) : progress);
     if (gear.spinner) gear.spinner.rotation.z = -gear.pivot.rotation.z;
+    if (gear.pointer) gear.pointer.group.rotation.z = THREE.MathUtils.lerp(gear.pointer.from, gear.pointer.to, def.kind === 'valve' ? valveTurn(progress) : progress);
     gear.lamp.emissive.copy(AMBER).lerp(GREEN, this.game.flags.has(def.signal) ? 1 : progress * 0.35);
     // Focused: the status lamp flares and the handle takes a breathing rim light, brightening as the stroke runs.
     const breathe = 0.78 + 0.22 * Math.sin(this.game.time.now * 7.5);

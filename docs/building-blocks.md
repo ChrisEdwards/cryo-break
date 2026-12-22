@@ -27,6 +27,7 @@ All of these open outside the campaign save.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.
 - A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery. The script's `onEmit` can return `false` to refuse a pull (the handle runs back with a locked buzz).
+- `art` gives it the level's own look: what turns, a pointer that swings with the work, a status lens. The red wheel on a gate valve that Hydroponics uses twice is `handValve(b, …)` (`src/levels/hydroponics/kit/hand-valve.ts`): it draws only, so keep a pedestal collider.
 - A control that can be worked more than once (Level 1's crane drive master): call `g.handGear.rearm(signal)` when it's ready again. The handle runs back and the prompt returns.
 
 **How it behaves**

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
+import { HAND_VALVE, handValve } from './kit/hand-valve';
+import { collidersOnly } from './kit/paint';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
@@ -85,8 +87,9 @@ function buildIsland(b: LevelBuilder) {
   b.physics.addStaticTrimesh(slabGeometry(PUMP_ISLAND, y, 0.42));
   blockMesh(b, 'floor', slabGeometry(PUMP_ISLAND, y, 0.42), false);
   // Pedestal and supply header make the island legible from either approach.
-  blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]);
-  b.handGear({ kind: 'valve', pos: VALVE, yaw: 0, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT });
+  collidersOnly(b, () => blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]));
+  handValve(b, { pos: VALVE, yaw: 0, floor: y, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT, turns: 'shut' });
+  for (const side of [-1, 1]) b.physics_box([VALVE[0] + side * 0.95, y + 0.47, VALVE[2] - HAND_VALVE.behind], [0.3, 0.47, HAND_VALVE.r]);
   b.lamp([164, y + 4, -55.5], 0x97cfbf, 58, 17);
   b.lamp([172, y + 4.8, -68], 0xffddad, 72, 16);
 }

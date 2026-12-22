@@ -4,6 +4,7 @@ import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from 
 import { ceiling } from '../levels/hydroponics/kit/ceiling';
 import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
 import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
+import { handValve } from '../levels/hydroponics/kit/hand-valve';
 import { glaze, puddle, skirt } from '../levels/hydroponics/kit/ice';
 import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
 import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
@@ -55,6 +56,7 @@ function hall(b: LevelBuilder) {
   bulkhead({ lamp: [9, 6], wash: [0.7, 0.2] }).place(b, [8.72, 2.2, -1.2], -Math.PI / 2);
   lantern({ lamp: [7, 5], wash: [0.8, 0.25] }).place(b, [5.4, 0, 3.4]);
   lowLamp(1.2, { color: AMBER, wash: [0.6, 0.2] }).place(b, [8.72, 0.6, 0.6], -Math.PI / 2);
+  handValve(b, { pos: [2.6, 1.35, 6.4], yaw: Math.PI, floor: 0, label: 'TURN IT', signal: 'kit-lab:valve', turns: 'shut' });
   piping(b);
 }
 
