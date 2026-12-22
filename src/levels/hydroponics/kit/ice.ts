@@ -1,6 +1,8 @@
 // Ice where water really hung, ran and pooled. Everything takes a Part and points in its space, so ice goes on with
 // the pipe or ledge it belongs to.
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import type { LevelBuilder } from '../../../game/level';
+import { SHEET, sheetIceMaterial } from '../../../render/materials/sheet-ice';
 import { Faces, turn, tube, type V2, type V3, type Vert } from './shape';
 import { hash, pick, type Part } from './paint';
 
@@ -68,36 +70,58 @@ export function rime(p: Part, a: V3, c: V3, o: { r?: number; seed?: number; cove
   }
 }
 
-/** A sheet of ice that ran down a face: thick in ribs, ragged where it stopped, with icicles on its longest runs.
- * Centred on x, hanging from y on the plane z. */
+/** A sheet of ice that ran down a face: fluted where it ran, ragged where it stopped, icicles on its longest runs.
+ * Centred on x, hanging from y on the plane z. Start it at a ledge, a pipe or a seam: water comes from somewhere.
+ * `thick` 0..1 goes from a clear skin to a milky cascade. */
 export function glaze(p: Part, w: number, h: number, x: number, y: number, z: number, seed: number, o: { thick?: number; ry?: number } = {}) {
-  const f = new Faces(), nx = Math.max(8, Math.ceil(w / 0.055)), ny = Math.max(4, Math.ceil(h / 0.2));
-  const wave = (t: number, k: number) => { const u = t * w * k + seed * 13.7, i = Math.floor(u), q = u - i, s = q * q * (3 - 2 * q); return hash(seed, i, k) * (1 - s) + hash(seed, i + 1, k) * s; };
-  const reach = Array.from({ length: nx + 1 }, (_, i) => { const t = i / nx; return Math.max(0.03, Math.sin(t * Math.PI) ** 0.55 * (0.2 + 0.5 * wave(t, 2.6) + 0.42 * wave(t, 8) ** 2)); });
-  const at = (i: number, j: number): Vert => {
-    const t = i / nx, v = j / ny, body = Math.max(0, Math.sin(t * Math.PI)) ** 0.7 * (1 - v ** 4), rib = wave(t, 8) * 0.6 + wave(t, 19) * 0.4;
-    const slope = (wave(t + 0.01, 8) - wave(t - 0.01, 8)) * 1.3, l = Math.hypot(slope, 0.1, 1), yy = -v * h * reach[i]!;
-    return { p: [(t - 0.5) * w, yy, 0.003 + 0.035 * body * rib], n: [-slope / l, 0.1 / l, 1 / l], uv: [t * w, yy], shade: 0.7 + 0.45 * rib, wear: body * rib };
+  const s = sheet(), nx = Math.max(10, Math.ceil(w / 0.03)), ny = Math.max(5, Math.ceil(h / 0.11)), thick = o.thick ?? 0.55, deep = 0.02 + 0.07 * thick;
+  const wave = (m: number, k: number) => { const u = m * k + seed * 13.7, i = Math.floor(u), q = u - i, e = q * q * (3 - 2 * q); return hash(seed, i, k) * (1 - e) + hash(seed, i + 1, k) * e; };
+  // How far down each run got, in metres; and how proud the ice stands there.
+  const run = (m: number) => h * Math.max(0.1, Math.sin(Math.min(1, Math.max(0, m / w)) * Math.PI) ** 0.5 * (0.25 + 0.42 * wave(m, 2.3) + 0.4 * wave(m, 6.5) ** 2));
+  const proud = (m: number, down: number) => {
+    const side = Math.min(1, Math.min(m, w - m) / 0.16), end = Math.min(1, Math.max(0, run(m) - down) / 0.22);
+    return deep * Math.sqrt(Math.max(0, side * end)) * (0.12 + 1.05 * wave(m + 0.03 * Math.sin(down * 5), 10) + 0.1 * Math.sin(down * 21 + wave(m, 9) * 9));
   };
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) f.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));
-  const turned = (g: THREE.BufferGeometry) => (o.ry ? g.rotateY(o.ry) : g).translate(x, y, z);
-  p.ice(turned(f.build()), o.thick ?? 0.55);
-  for (let i = 2; i < nx - 1; i++) if (reach[i]! > reach[i - 1]! && reach[i]! >= reach[i + 1]!) p.ice(turned(icicle(0.05 + 0.2 * hash(seed, i, 4), 0.012, hash(seed, i)).translate((i / nx - 0.5) * w, -h * reach[i]! + 0.03, 0.012)), 1);
+  const at = (i: number, j: number) => {
+    const m = i / nx * w, down = j / ny * h, e = 0.012, a = proud(m, down);
+    const nxx = -(proud(m + e, down) - proud(m - e, down)) / (2 * e), nyy = (proud(m, down + e) - proud(m, down - e)) / (2 * e), l = Math.hypot(nxx, nyy, 1);
+    const inside = Math.min(1, Math.min(m, w - m) / 0.2, (run(m) - down) / 0.24 + 0.1);
+    s.vert([m - w / 2, -down, 0.004 + a], [nxx / l, nyy / l, 1 / l], [m, -down * 0.5], inside, a / 0.09, thick * 0.55 + 0.25 * (1 - inside));
+  };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (run(i / nx * w) > j / ny * h - 0.12 || run((i + 1) / nx * w) > j / ny * h - 0.12) for (const [u, v] of [[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]] as const) at(i + u, j + v);
+  const placed = (g: THREE.BufferGeometry) => (o.ry ? g.rotateY(o.ry) : g).translate(x, y, z);
+  const g = placed(s.build()); p.then((b, m) => putSheet(b, g.applyMatrix4(m)));
+  for (let i = 2; i < nx - 1; i++) {
+    const m = i / nx * w, r = run(m); if (r < run(m - w / nx) || r < run(m + w / nx) || r < h * 0.22 || Math.min(m, w - m) < 0.14) continue;
+    // A cluster on each longest run: one long, a few short beside it.
+    for (let k = 0; k < 4; k++) { const off = (k ? pick(-0.09, 0.09, seed, i, k) : 0), len = (k ? 0.35 : 1) * (0.1 + 0.24 * thick + 0.18 * hash(seed, i, k)); p.ice(placed(icicle(len, 0.009 + len * 0.045, hash(seed, i, k), 6).translate(m + off - w / 2, -run(m + off) + 0.07, 0.008 + deep * 0.3)), 0.95); }
+  }
 }
 
-/** A frozen puddle on a floor: clear in the middle, white at the rim. */
+/** A frozen puddle on a floor: clear and dark in the middle, white where it ends. `rx`, `rz` are about where it does. */
 export function puddle(p: Part, rx: number, rz: number, x: number, y: number, z: number, seed: number) {
-  const f = new Faces(), n = 22, rim = Array.from({ length: n }, (_, i) => 0.72 + 0.28 * hash(seed, i) + 0.12 * Math.sin(i * 1.4 + seed));
-  const at = (i: number, k: number): Vert => {
-    const a = i / n * Math.PI * 2, r = rim[i % n]! * k;
-    return { p: [Math.cos(a) * rx * r, 0.005 + 0.012 * (1 - k * k), -Math.sin(a) * rz * r], n: [Math.cos(a) * k * 0.1, 1, -Math.sin(a) * k * 0.1], uv: [Math.cos(a) * r * rx, Math.sin(a) * r * rz], shade: k > 0.7 ? 1.1 : 0.7, wear: k === 1 ? 0 : k > 0.7 ? 0.8 : 0.35 };
+  const s = sheet(), n = 28, rings = [0, 0.35, 0.65, 0.85, 1] as const;
+  const reach = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return 1.12 + 0.2 * Math.sin(a * 2 + seed * 3) + 0.13 * Math.sin(a * 3 + seed * 5) + 0.07 * Math.sin(a * 5 + seed); });
+  const at = (i: number, r: number) => {
+    const a = i / n * Math.PI * 2, k = rings[r]!, q = reach[i % n]! * k, u = Math.cos(a) * rx * q, v = -Math.sin(a) * rz * q;
+    s.vert([u, 0.004 + 0.012 * (1 - k * k), v], [Math.cos(a) * k * 0.03, 1, -Math.sin(a) * k * 0.03], [u + seed, -v], Math.min(1, (1 - k) * 2.1), 0.6 - k * 0.4, 0);
   };
-  const mid: Vert = { p: [0, 0.017, 0], n: [0, 1, 0], uv: [0, 0], shade: 0.65, wear: 0.3 };
-  for (let i = 0; i < n; i++) {
-    f.tri(mid, at(i, 0.5), at(i + 1, 0.5));
-    f.quad(at(i, 0.5), at(i, 0.85), at(i + 1, 0.85), at(i + 1, 0.5)); f.quad(at(i, 0.85), at(i, 1), at(i + 1, 1), at(i + 1, 0.85));
-  }
-  p.ice(f.build().translate(x, y, z), 0.8);
+  for (let i = 0; i < n; i++) for (let r = 0; r < rings.length - 1; r++) { at(i, r); at(i, r + 1); at(i + 1, r + 1); if (r) { at(i, r); at(i + 1, r + 1); at(i + 1, r); } }
+  const g = s.build().translate(x, y, z); p.then((b, m) => putSheet(b, g.applyMatrix4(m)));
+}
+
+/** Triangles for `sheetIceMaterial`: `inside` 0 at the outline, `thick` and `milk` 0..1. */
+function sheet() {
+  const pos: number[] = [], nor: number[] = [], uvs: number[] = [], col: number[] = [], byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+  return {
+    vert(at: V3, n: V3, uv: V2, inside: number, thick: number, milk: number) { pos.push(...at); nor.push(...n); uvs.push(...uv); col.push(byte(inside), byte(thick), byte(milk), 255); },
+    build: () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+      .setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)).setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)),
+  };
+}
+function putSheet(b: LevelBuilder, g: THREE.BufferGeometry) {
+  b.derive(SHEET, 'ice', sheetIceMaterial);
+  b.geo(SHEET, g, { nativeUV: true, batch: 'kit-ice', castShadow: false });
 }
 
 /** A bank of frost where a wall or a machine meets the floor. Runs along x, piled against the plane z. */
