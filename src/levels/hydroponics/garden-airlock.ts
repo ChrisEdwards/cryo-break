@@ -49,7 +49,7 @@ function airlock(b: LevelBuilder) {
   p.add('steel', box(w, 0.4, 0.16, 0.02).translate(x, top + 0.12, slot + 0.05), { slide: true, frost: 0.5 });
   // Over the way into the passage.
   const q = new Part(); panel(q, 'plain', 0.02, south - north - 0.02, roof + 0.05, top - 0.36, 0.05, { paint: 'galv', metal: 'galvDark', frost: 0.4, seed: 7 }); q.add('steelDark', box(south - north, 0.16, 0.2, 0.02).translate((south - north) / 2, roof + 0.02, 0.08), { slide: true, frost: 0.3 });
-  p.merge(q, x1 - 0.01, 0, north, -Math.PI / 2);
+  p.merge(q, x1 - 0.024, 0, north, -Math.PI / 2);
   p.merge(controlBox(0.42, 0.55, 0.16, { paint: 'galvDark', frost: 0.4, lamp: 0x9fe8c8, lead: 0.4 }), x0 + 0.1, y + 1.55, -79.6, Math.PI / 2);
   p.merge(lowLamp(1.5, { color: 0xcfe6e6, strength: 1.5, wash: [1.4, 0.2], frost: 0.4 }), x0 + 0.24, y + 0.42, -78.4, Math.PI / 2);
   p.merge(lowLamp(1.8, { color: 0xcfe6e6, strength: 1.5, wash: [1.4, 0.2], frost: 0.3 }), 103.6, y + 0.42, north + 0.24);

@@ -261,7 +261,7 @@ function ground(b: LevelBuilder) {
   decked(p, inset(MAIN_LANDING, 0.05), GROUND + 0.05 + PROUD);
   for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) p.add('castDark', sheet(plan, top + 0.004), {});
   for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) {
-    sides(p, plan, GROUND - 0.42, top + 0.01, { foot: false, cap: null, paint: 'warmGreyDark', shows: (x, z) => !(plan === MAIN_LANDING ? insidePoly(CAUSEWAY, x, z) : insidePoly(inset(MAIN_LANDING, -0.2), x, z)) });
+    sides(p, plan, GROUND - 0.42, top + 0.001, { foot: false, cap: null, paint: 'warmGreyDark', shows: (x, z) => !(plan === MAIN_LANDING ? insidePoly(CAUSEWAY, x, z) : insidePoly(inset(MAIN_LANDING, -0.2), x, z)) });
     const loop = [...plan, plan[0]!].map(([x, z]): V3 => [x, top, z]);
     for (let i = 0; i < plan.length; i++) {
       const [a, c] = [loop[i]!, loop[i + 1]!], mx = (a[0] + c[0]) / 2, mz = (a[2] + c[2]) / 2;
