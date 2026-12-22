@@ -16,7 +16,7 @@ import { gardenPassage } from './garden-airlock';
 import { plantHeart } from './garden';
 import { heartDock } from './heart-dock';
 import { heartFittings } from './heart-fittings';
-import { day } from './heart-kit';
+import { DAY_LAMPS, day } from './heart-bounce';
 import { GROUND_WALKS, heartGround, SHORE_DECK } from './heart-ground';
 import { FANS, fanAt, heartShell } from './heart-shell';
 import { undercroft } from './heart-undercroft';
@@ -105,9 +105,7 @@ function wetFloor(b: LevelBuilder) {
 function light(b: LevelBuilder) {
   const y = GROUND;
   // One pool of gold under each bank of panels, close enough to leave shade between them.
-  for (const [x, up, z, power, reach, color] of [
-    [88.5, 10.6, -65, 1000, 26, SUN], [109, 10.8, -66, 900, 26, SUN], [82.6, 9.6, -56.6, 960, 22, ROSE], [89, 8.4, -42, 1000, 23, SUN], [107, 9.2, -42.5, 960, 23, SUN], [119.5, 9.4, -39.5, 760, 23, SUN], [125, 8.6, -57, 900, 23, SUN],
-  ] as const) b.lamp([x, y + up, z], color, power, reach);
+  for (const { at: [x, up, z], power, reach, ...o } of DAY_LAMPS) b.lamp([x, y + up, z], 'rose' in o ? ROSE : SUN, power, reach);
   b.lamp([102, y + 2.6, -73.2], 0xffb868, 26, 13);
   const [lx, ly, lz] = DOCK_LAMP;
   b.lamp([lx, ly - 0.2, lz], 0xffc083, 5, 9);

@@ -6,7 +6,7 @@
 //   garden.tree('fig', [x, y, z], 5.5);
 //   garden.build(b, anchor);
 import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
-import type { LivingPlanting } from '../../render/foliage-living/living';
+import type { LivingDef, LivingPlanting } from '../../render/foliage-living/living';
 import { kindOf, type LivingKind } from '../../render/foliage-living/species';
 import { seeded } from '../../render/foliage-living/grower';
 
@@ -162,7 +162,7 @@ export class GardenPlanter {
   /** `height` in metres, to the top of the crown. */
   tree(kind: 'fig' | 'citrus' | 'banana', pos: V3, height: number) { this.add(kind, pos, { scale: height / kindOf(kind).height, tilt: 0 }); }
 
-  build(b: LevelBuilder, anchor: V3, wind?: [number, number]) { b.foliage({ pos: anchor, garden: this.plants, wind }); }
+  build(b: LevelBuilder, anchor: V3, { wind, bounce }: Pick<LivingDef, 'wind' | 'bounce'> = {}) { b.foliage({ pos: anchor, garden: this.plants, wind, bounce }); }
 }
 
 function toSegment(x: number, z: number, [ax, az]: [number, number], [bx, bz]: [number, number]) {

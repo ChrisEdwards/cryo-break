@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh } from '../shared/blockout';
 import { quads } from '../shared/blockout-round';
-import { bar, beam, day, dress, front, mover, pillow, stud } from './heart-kit';
+import { day } from './heart-bounce';
+import { bar, beam, dress, front, mover, pillow, stud } from './heart-kit';
 import {
   ARRIVAL, BLOCK_TOP, COLLAR, collarEdge, CORRIDOR, domeAt, domeY, drumAt, GROUND, GROW_PANELS, HEART_CENTER, HEART_PLAN, HEART_TOP, inDrum, MAIN, RIBS,
   THROAT, WAKE_TERRACE, WEST_TERRACE, WIRES,

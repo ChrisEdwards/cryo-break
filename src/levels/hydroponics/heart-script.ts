@@ -12,7 +12,7 @@ import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
   HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, WAKE_SIGN, WAKE_TERRACE,
 } from './heart-layout';
-import { day as daylit } from './heart-kit';
+import { day as daylit } from './heart-bounce';
 import { LAST_CLIMB, RISER, TANK } from './riser-layout';
 import { GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
 

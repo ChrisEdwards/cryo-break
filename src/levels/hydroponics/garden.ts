@@ -5,6 +5,7 @@ import {
   arcBed, ARRIVAL, ARRIVAL_SOLID, BALCONY, BANKS, beside, BLOCK_TOP, CAUSEWAY, DOCK_DECK, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, NORTHWEST_RAMP, POND, pondOutline, RAILS, rampEnd,
   SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES, TROUGHS, WAKE_PLAN, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES,
 } from './heart-layout';
+import { heartBounce } from './heart-bounce';
 import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY, WEST_WALKS } from './heart-ground';
 import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
 
@@ -84,7 +85,7 @@ export function plantHeart(b: LevelBuilder) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
     garden.add(i ? 'chard' : 'basil', [x, GROUND + 0.62, z], { scale: i ? garden.between(0.7, 0.9) : garden.between(0.66, 0.8) });
   }
-  garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]]);
+  garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]], { bounce: heartBounce });
 }
 
 /** The ground level from the pond's coping to the wall. */

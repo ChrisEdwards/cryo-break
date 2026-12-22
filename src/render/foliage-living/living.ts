@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { V3 } from '../../game/level';
 import { segSegClosest } from '../../game/assist';
 import { clearPlantModels, plantModel, seeded, type PlantModel } from './mesh';
+import type { BounceField } from '../materials/bounce-volume';
 import { gardenEnvironment } from '../materials/garden-environment';
 import { CARD_BASIS, CARD_FRAGMENT, CARD_VERTEX, PlantCards } from './cards';
 import { CUT, layerIndex, leafSheet } from './sheet';
@@ -27,6 +28,8 @@ export interface LivingDef {
   /** A visibility-zone anchor. */
   pos: V3;
   garden: LivingPlanting[];
+  /** The room's bounced light, if it has any. */
+  bounce?: BounceField;
   /** World-space airflow along X/Z, about 1 in a fan's draught. */
   wind?: [x: number, z: number];
 }
@@ -165,7 +168,7 @@ const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
 type Uniforms = Record<string, { value: unknown }>;
-function material(uniforms: Uniforms) {
+function material(uniforms: Uniforms, bounce?: BounceField) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
   m.name = 'Living plants';
   m.customProgramCacheKey = () => 'living-plants';
@@ -236,7 +239,7 @@ function material(uniforms: Uniforms) {
           hemiThrough = getHemisphereLightIrradiance(hemisphereLights[0], -geometryNormal);
         #endif`);
   };
-  return m;
+  return bounce ? bounce.apply(m, '0.42 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
 }
 function shadowMaterial(uniforms: Uniforms, point: boolean) {
   const m = point ? new THREE.MeshDistanceMaterial() : new THREE.MeshDepthMaterial();
@@ -314,7 +317,7 @@ export class LivingPlants {
       cardColor: { value: cards.color.texture }, cardData: { value: cards.data.texture }, cardSize: { value: cards.size }, cardWarm: { value: warm },
       livingPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) }, livingPushAt: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) },
     };
-    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms));
+    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms, def.bounce));
     this.batch.name = 'Living plants';
     this.batch.first = (renderer) => cards.bake(renderer, { leafColor: this.uniforms.leafColor, leafData: this.uniforms.leafData }, ALBEDO, CUT, warm);
     for (const e of entries) for (const g of meshes.get(e)!) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }

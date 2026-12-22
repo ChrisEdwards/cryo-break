@@ -1,0 +1,32 @@
+// The Heart's bounced daylight: soft light on the wall, the terraces and the foot of the dome, as bright as the lamps
+// left them dark. In the pictures that ring is the bright ground the main, the vines and the leaves stand against.
+import { bounceVolume } from '../../render/materials/bounce-volume';
+import { ARRIVAL, domeY, GROUND, HEART_CENTER, HEART_TOP, inDrum, UNDERCROFT } from './heart-layout';
+
+/** What each lamp under the panels throws: x, height over the ground, z, candelas, reach. heart.ts hangs them. */
+export const DAY_LAMPS = [
+  { at: [88.5, 10.6, -65], power: 1000, reach: 26 }, { at: [109, 10.8, -66], power: 900, reach: 26 }, { at: [82.6, 9.6, -56.6], power: 960, reach: 22, rose: true }, { at: [89, 8.4, -42], power: 1000, reach: 23 },
+  { at: [107, 9.2, -42.5], power: 960, reach: 23 }, { at: [119.5, 9.4, -39.5], power: 760, reach: 23 }, { at: [125, 8.6, -57], power: 900, reach: 23 },
+] as const;
+/** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
+export const day = { value: 1 };
+
+/** Light wanted on the wall, and further in; the least anywhere. In candelas over metres squared, like a lamp's. */
+const WALL = 9.5, INNER = 2.6, LEAST = 1.2;
+const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+export const heartBounce = bounceVolume({
+  min: [63, GROUND - 1.5, -84], max: [137, HEART_TOP + 1, -28], cell: 2, color: 0xffc7a2, strength: day,
+  sample(x, y, z) {
+    const { r, degrees } = inDrum(x, z), roof = domeY(Math.min(1, r), degrees), up = Math.max(0, Math.min(1.2, (y - GROUND) / (roof - GROUND)));
+    // Full on the ring outside the walk, and up over the foot of the dome; the crown stays as dark as the panels leave it.
+    const ring = ease(0.42, 0.8, r), wanted = INNER * (1 - ease(0.5, 1, up) * 0.6) + (WALL - INNER) * ring;
+    let has = 0;
+    for (const { at: [lx, ly, lz], power, reach } of DAY_LAMPS) { const d = Math.hypot(x - lx, y - GROUND - ly, z - lz); if (d < reach) has += power / Math.max(9, d * d) * (1 - (d / reach) ** 4) ** 2 * 0.62; }
+    let light = Math.max(LEAST, wanted - has);
+    // Under the balcony it is dim: that is the undercroft's own light.
+    if (y < ARRIVAL - 0.4 && z < -69.4 && x > UNDERCROFT.x0 - 1 && x < 122) light *= 0.12;
+    const ox = HEART_CENTER[0] - x, oz = HEART_CENTER[1] - z, o = Math.max(1, Math.hypot(ox, oz)), rise = y > roof - 5 ? -0.1 : 0.62, l = Math.hypot(1, rise);
+    return { light, from: [ox / o / l * 0.75, rise / l * 0.75, oz / o / l * 0.75] };
+  },
+});

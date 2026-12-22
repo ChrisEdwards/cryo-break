@@ -6,12 +6,11 @@ import { gardenEnvironment } from '../../render/materials/garden-environment';
 import { GARDEN_RING, RING, ringMaterial } from '../../render/materials/ring';
 import { wetten } from '../../render/materials/wet-steel';
 import type { Outline } from '../shared/blockout';
+import { day, heartBounce } from './heart-bounce';
 import { GROUND, POND } from './heart-layout';
 import { box, Faces, plate, turn, unit, type G, type V2, type Vert } from './kit/shape';
 import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
 
-/** The room's daylight, 0..1: the script lets it sink. Panels, reflections and bounced light follow it. */
-export const day = { value: 1 };
 const SKY = 0.15;
 const movers = new WeakMap<LevelBuilder, THREE.Mesh[]>();
 /** A part that moves by itself, in the garden's material. Call inside `dress`. */
@@ -29,6 +28,7 @@ export function dress(b: LevelBuilder, sector: string, build: () => void, mat = 
   b.derive(mat, 'steel', () => {
     const m = ringMaterial(undefined, WEATHER);
     if (mat === BANK) wetten(m, { wet: 0, tide: GROUND - POND.water + 0.03, below: 1, runs: 0, drops: 0.3, soak: 0.55 });
+    heartBounce.apply(m);
     m.name = mat; m.envMap = gardenEnvironment(); m.envMapIntensity = SKY;
     if (mat === GARDEN_RING) for (const mesh of movers.get(b) ?? []) mesh.material = m;
     return m;
