@@ -62,7 +62,7 @@ export function portal(b: LevelBuilder, pos: V3, axis: 'x' | 'z', w: number, h: 
     q.add('black', box(1.0, 0.18, 0.13, 0.01, { open: ['-z'] }).translate(0, h + 0.42, -0.035), {});
     const top = o.leaf?.[side];
     if (top) {
-      const y0 = h + J + 0.48, W = w + 0.3, z = -D + (o.leaf!.reach ?? 0.24), n = 3, step = (W - 0.12) / n, tall = top - y0, rows = Math.max(1, Math.round(tall / 1.3));
+      const y0 = h + J + 0.44, W = w + 0.3, z = -D + (o.leaf!.reach ?? 0.24), n = 3, step = (W - 0.12) / n, tall = top - y0, rows = Math.max(1, Math.round(tall / 1.3));
       const deep = o.leaf!.reach ?? 0.24, out = f * (deep - 0.3) / 2, half = (deep + 0.3) / 2, [hx, hz] = axis === 'x' ? [W / 2, half] : [half, W / 2];
       b.physics_box([pos[0] + (axis === 'x' ? 0 : out), pos[1] + y0 + tall / 2, pos[2] + (axis === 'x' ? out : 0)], [hx, tall / 2, hz]);
       q.add(frame, box(W, tall, 0.2, 0.012, { open: ['-z'] }).translate(0, y0 + tall / 2, z - 0.1), coat);
@@ -194,7 +194,7 @@ export function sheetRoof(b: LevelBuilder, [x0, z0, x1, z1]: readonly [number, n
     p.add(lots[Math.floor(h * lots.length)]!, hang(plate([[-dx / 2 + 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, -dz / 2 + 0.015], [dx / 2 - 0.015, dz / 2 - 0.015], [-dx / 2 + 0.015, dz / 2 - 0.015]], 0.025, { c: 0.01 }).rotateX(Math.PI / 2).translate(x, 0, z), 0.04), { slide: [h * 7, h * 13], shade: pick(0.78, 1.06, i, j, seed), frost: frost * pick(0.3, 1.9, j, i, seed) });
   }
   for (let j = 0; j <= nz; j++) for (let i = 0; i < nx; i++) {
-    const z = Math.min(z1 - 0.1, Math.max(z0 + 0.1, z0 + j * dz)), x = x0 + (i + 0.5) * dx;
+    const z = Math.min(z1 - 0.13, Math.max(z0 + 0.13, z0 + j * dz)), x = x0 + (i + 0.5) * dx;
     p.add(beam, hang(box(dx, deep, 0.09, 0.008, { open: ['+x', '-x', '+y'] }).translate(x, deep / 2, z), deep), { slide: true, frost });
     p.add(beam, hang(box(dx, 0.025, 0.24, 0.006, { open: ['+x', '-x'] }).translate(x, 0.0125, z), deep + 0.02), { slide: true, frost: frost * 1.4 });
   }

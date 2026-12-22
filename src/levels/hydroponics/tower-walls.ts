@@ -554,7 +554,7 @@ export function buildPassageWalls(b: LevelBuilder, x0: number, zMid: number, zMo
     const yaw = yawOf(w), mid = w.length / 2;
     box(b, DARK, [w.length, 0.22, 0.07], local(w, mid, 0.045, 0.11), 0.01, yaw);
     const bays = Math.max(1, Math.round(w.length / 1.2)), pw = w.length / bays;
-    for (let i = 0; i < bays; i++) box(b, SAGE, [pw - 0.03, 1.08, 0.04], local(w, (i + 0.5) * pw, 0.035, 0.8), 0.01, yaw);
+    for (let i = 0; i < bays; i++) box(b, SAGE, [pw - 0.03, 1.01, 0.04], local(w, (i + 0.5) * pw, 0.035, 0.835), 0.01, yaw);
     // The cart rail, scuffed steel on brackets.
     b.geo(STEEL, rod(local(w, 0.1, 0.13, 1.44), local(w, w.length - 0.1, 0.13, 1.44), 0.045, 8));
     for (let s = 0.5; s < w.length; s += 1.2) box(b, DARK, [0.07, 0.1, 0.12], local(w, s, 0.07, 1.44), 0.01, yaw);

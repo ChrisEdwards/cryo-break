@@ -10,10 +10,11 @@ import { ball, barX, box, tube, turn, type V3 } from './kit/shape';
 
 const REPAINT: [string, Paint][] = [['steel', 'aluminiumDark'], ['hull', 'steel'], ['hullDark', 'steel']];
 
-/** Give a plain mesh the attributes the ring material reads. Its uv runs one unit to two metres; the ring's to one. */
+/** Give a plain mesh the attributes the ring material reads. Its uv runs one unit to two metres; the ring's to one, and
+ * half that here, so the plate's grain stays fine a metre from your face. */
 function repaint(mesh: THREE.Mesh, paint: Paint) {
   const g = mesh.geometry.clone(), n = g.getAttribute('position').count, uv = g.getAttribute('uv').clone() as THREE.BufferAttribute, color = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) { color.set([0, 164, 60, 128], i * 4); uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 2); }
+  for (let i = 0; i < n; i++) { color.set([0, 164, 60, 128], i * 4); uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * 4); }
   g.setAttribute('uv', uv); g.setAttribute('color', new THREE.BufferAttribute(color, 4, true));
   mesh.geometry = new Part().add(paint, g).bake();
 }

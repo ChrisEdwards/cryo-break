@@ -150,8 +150,8 @@ function landing(p: Part) {
   q.add('black', at(box(3.0, 3.5, 0.02, 0.002, { open: ['-z'] }), 0, 1.75, Z + 0.4), {});
   for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
     const h = 0.66, w = 1.42, y = 0.1 + k * 0.68, x = s * 0.735;
-    q.add(k % 2 ? 'aluminium' : 'galv', at(plate([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], 0.06, { c: 0.02 }), x, y, Z + 0.33), { ...coat, frost: 0.82 - k * 0.1, shade: pick(0.85, 1.05, k, s) });
-    q.add('stainless', at(plate([[-w / 2 + 0.08, 0.2 - s * 0.05], [w / 2 - 0.08, 0.2 + s * 0.05], [w / 2 - 0.08, 0.36 + s * 0.05], [-w / 2 + 0.08, 0.36 - s * 0.05]], 0.05, { c: 0.018 }), x, y, Z + 0.28), { ...coat, frost: 0.78 - k * 0.1 });
+    q.add(k % 2 ? 'aluminium' : 'galv', at(plate([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], 0.06, { c: 0.02 }), x, y, Z + 0.33), { ...coat, frost: 0.62 - k * 0.09, shade: pick(0.85, 1.05, k, s) });
+    q.add('stainless', at(plate([[-w / 2 + 0.08, 0.2 - s * 0.05], [w / 2 - 0.08, 0.2 + s * 0.05], [w / 2 - 0.08, 0.36 + s * 0.05], [-w / 2 + 0.08, 0.36 - s * 0.05]], 0.05, { c: 0.018 }), x, y, Z + 0.28), { ...coat, frost: 0.55 - k * 0.09 });
     for (const e of [-0.58, 0, 0.58]) q.add('stainless', at(hexBolt(0.017), x + e, y + 0.09, Z + 0.33), { frost });
   }
   q.add('rubber', at(box(0.06, 3.4, 0.05, 0.008), 0, 1.75, Z + 0.3), { frost: 0.4 });
