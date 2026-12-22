@@ -36,9 +36,9 @@ export interface LivingDef {
 export interface Body { pos: THREE.Vector3; centerY: number; halfH: number; radius: number }
 
 /** Distances (m) at which a plant half a metre across steps down a level. Larger plants hold on for longer. */
-const STEPS = [5.5, 11, 15];
+const STEPS = [6.5, 12.5, 15.5];
 /** Triangles the governor allows in view, and how far it may draw the levels in or let them out. */
-export const LIVING_CAP = 590_000;
+export const LIVING_CAP = 420_000;
 const PULL: [number, number] = [0.12, 1.25];
 const LEVELS = 4, FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
 const CUT_JUMP = 3;
@@ -200,7 +200,7 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
           if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
         // Far off, one leaf stands for many, and the lit ones win.
-        diffuseColor.rgb *= isBloom > 0.5 ? mix(1.0, 1.4, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
+        diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 1.4, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
       .replace('#include <roughnessmap_fragment>', `
         // A film of water: low-lying drops and veins shine, the flesh between them less.
         float roughnessFactor = isCard ? 0.52 : isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
@@ -228,7 +228,7 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
         reflectedLight.indirectSpecular *= openSky * openSky;
         reflectedLight.directDiffuse *= isLeaf > 0.5 ? inner * mix(0.55, 1.0, openSky) : mix(vec3(1.0), inner, 0.62);
         // Beside a lamp a leaf may be bright, never white, and a tomato red, never pink: a soft knee that keeps the hue.
-        if (isLeaf + isBloom > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
+        if (isLeaf + isBloom > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), knee = ${KNEE} * (1.0 + 1.6 * isLeaf * isBloom), over = max(0.0, hot - knee); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / knee)) / max(hot, 1e-4); }
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
         // Lamps a few metres off would glaze every leaf and fruit white.
         reflectedLight.directSpecular /= 1.0 + 9.0 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);

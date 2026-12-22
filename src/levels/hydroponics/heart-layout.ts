@@ -194,7 +194,7 @@ export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number 
   { kind: 'fig', at: [70.4, WEST_TERRACE + 0.4, -58.6], height: 6.4 }, { kind: 'citrus', at: [78.4, ARRIVAL + 0.4, -75.2], height: 4.8 },
   { kind: 'citrus', at: [72.2, WEST_TERRACE + 0.4, -43.2], height: 5 }, { kind: 'citrus', at: [101.8, WAKE_TERRACE + 0.4, -32], height: 4.6 },
   { kind: 'fig', at: [111.4, GROUND + 0.4, -32.6], height: 5.6 }, { kind: 'fig', at: [131.4, GROUND + 0.4, -49.4], height: 6.8 },
-  { kind: 'citrus', at: [130.4, GROUND + 0.4, -63], height: 6 }, { kind: 'fig', at: [121.2, GROUND + 0.4, -57.6], height: 5.4 },
+  { kind: 'citrus', at: [130.4, GROUND + 0.4, -63], height: 6 }, { kind: 'citrus', at: [121.2, GROUND + 0.4, -57.6], height: 5.4 },
   { kind: 'citrus', at: [91, ARRIVAL + 0.4, -79.4], height: 5 }, { kind: 'fig', at: [125, GROUND + 0.4, -36.6], height: 5.6 },
   { kind: 'citrus', at: [84.5, WAKE_TERRACE + 0.2, -32.6], height: 4.4 },
   // In the wall beds, between the big ones.
@@ -220,6 +220,7 @@ export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
   // High over the water, either side of the main.
   { line: [[107, GROUND + 11.6, -61], [109, GROUND + 11.6, -54.4]], drop: [2.4, 5.6] },
   { line: [[97, GROUND + 11.6, -65], [92.6, GROUND + 11.6, -60.2]], drop: [2.4, 5.4] },
+  { line: [[91.2, GROUND + 11.2, -66.8], [86.4, GROUND + 11.2, -62]], drop: [1.8, 5.4] },
   // Over SPARK's dock, to one side of the main.
   { line: [[116, GROUND + 5.7, -48.7], [118, GROUND + 5.7, -50.3]], drop: [0.9, 2.4] },
   { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },
@@ -232,8 +233,10 @@ export const WIRES: { from: number; to: number; y: number; drop: [number, number
   { from: 136, to: 160, y: WEST_TERRACE + 5.2, drop: [1.2, 3.4] }, { from: 98, to: 134, y: WAKE_TERRACE + 4.8, drop: [1, 3] },
   { from: 62, to: 97, y: GROUND + 5.6, drop: [1.2, 3.4] }, { from: 18, to: 60, y: GROUND + 5.2, drop: [1.2, 3.4] },
   { from: 322, to: 378, y: GROUND + 6.6, drop: [1.2, 4.2] },
-  { from: 38, to: 88, y: GROUND + 11.9, drop: [1.4, 4.2], r: 0.78 }, { from: 96, to: 146, y: GROUND + 11.6, drop: [1.4, 4.2], r: 0.78 }, { from: 154, to: 200, y: GROUND + 13, drop: [1.4, 4.2], r: 0.78 },
+  { from: 38, to: 88, y: GROUND + 11.9, drop: [0.7, 4.2], r: 0.78 }, { from: 96, to: 146, y: GROUND + 11.6, drop: [0.7, 4.2], r: 0.78 }, { from: 154, to: 200, y: GROUND + 13, drop: [0.7, 4.2], r: 0.78 },
   { from: 44, to: 74, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 }, { from: 108, to: 140, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 },
+  // The foot of the dome, all the way round the far side: it closes the view up the main.
+  { from: 20, to: 66, y: GROUND + 9.4, drop: [0.6, 4.6], r: 0.9 }, { from: 72, to: 118, y: GROUND + 9, drop: [0.6, 4.2], r: 0.9 }, { from: 124, to: 176, y: GROUND + 9.8, drop: [0.6, 4], r: 0.9 },
 ];
 
 // ---- The pond, its shore, and the irrigation main standing in it.

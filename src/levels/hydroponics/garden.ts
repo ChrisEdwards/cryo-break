@@ -28,6 +28,9 @@ function nearAny(outlines: Outline[], gap: number) {
   return (x: number, z: number) => list.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (insidePoly(o.plan, x, z) || toLine(x, z, o.line) < gap));
 }
 
+/** Fields of ripe wheat in the wall beds, by angle: gold bands you can see from the door, the dock and the foot of the main. */
+const WHEAT = [[28, 40], [61, 72], [172, 184], [195, 206], [244, 252], [345, 355]] as const;
+
 export function plantHeart(b: LevelBuilder) {
   const garden = new GardenPlanter(9, [1.52, 1.08, 0.5]);
   // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
@@ -40,7 +43,15 @@ export function plantHeart(b: LevelBuilder) {
   for (const { line, near, top } of SHELVES) if (!near) garden.drape(beside(line, 0.05).map(([x, z]): V3 => [x, top + 1.1, z]), [0.4, 1.05], { bare: 0.6 });
 
   for (const { plan, top } of BANKS) garden.bed(plan, top, 'wall', { scale: 1.2, back: (x, z) => Math.min(1, toLine(x, z, plan.slice(0, 2)) / 5) });
-  for (const { r, from, to, floor } of WALL_BEDS) garden.bed(arcBed(r, WALL, from, to), floor + KERB, 'wall', { scale: 1.2, back: (x, z) => (inDrum(x, z).r - r) / (WALL - r) });
+  const ripe = (x: number, z: number) => { const { degrees } = inDrum(x, z); return WHEAT.some(([from, to]) => degrees > from && degrees < to); };
+  for (const { r, from, to, floor } of WALL_BEDS) {
+    const back = (x: number, z: number) => (inDrum(x, z).r - r) / (WALL - r);
+    garden.bed(arcBed(r, WALL, from, to), floor + KERB, 'wall', { scale: 1.2, back, clear: ripe });
+    for (const [a, c] of WHEAT) if (a < to && c > from) garden.bed(arcBed(r, WALL, Math.max(a, from), Math.min(c, to)), floor + KERB, [
+      { from: 0, to: 0.3, crops: [['basil', 2], ['lettuce', 2], ['lavender', 1]], spacing: 0.42, scale: [1.05, 1.4], block: 1.6 },
+      { from: 0.2, to: 1, crops: [['wheat', 1]], spacing: 0.32, scale: [1.2, 1.6] },
+    ], { back });
+  }
   for (const { plan, floor, mix } of ISLANDS) garden.bed(plan, floor + KERB, mix, mix === 'shade' ? { back: (_, z) => (-75.1 - z) / 1.1 } : {});
   for (const { plan, floor, mix } of ISLANDS) if (mix === 'understorey') garden.drape([...plan, plan[0]!].map(at(floor + KERB)), [0.35, 0.62], { bare: 0.45 });
   for (const { line, far } of TROUGHS) {
@@ -56,7 +67,7 @@ export function plantHeart(b: LevelBuilder) {
   // Up the walls, off the rails, and over the way in.
   for (const { from, to, y, drop, r = 0.97 } of WIRES) {
     const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(r, to + (from - to) * i / n)));
-    garden.drape(line, drop, r < 0.9 ? { every: 0.44, bare: 0.4, block: 1.4 } : { every: 0.34, bare: 0.42, block: 1.8 });
+    garden.drape(line, drop, r < 0.95 ? { every: 0.42, bare: r > 0.85 ? 0.62 : 0.42, block: 1.1 } : { every: 0.34, bare: 0.42, block: 1.8 });
   }
   for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.42, bare: 0.32, block: 0.7 });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });

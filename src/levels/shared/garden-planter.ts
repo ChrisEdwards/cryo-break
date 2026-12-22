@@ -35,7 +35,7 @@ export const MIXES = {
   wall: [
     { from: 0, to: 0.85, crops: [['clover', 3], ['moss', 2], ['thyme', 1]], spacing: 0.75, scale: [0.95, 1.35] },
     { from: 0, to: 0.26, crops: [['lettuce', 3], ['basil', 3], ['mint', 2], ['parsley', 1.5], ['fern', 1.5], ['redleaf', 0.8], ['lavender', 1.2], ['marigold', 1.8]], spacing: 0.42, scale: [1.05, 1.5], block: 1.8 },
-    { from: 0.22, to: 0.55, crops: [['squash', 3], ['chard', 2], ['kale', 1.5], ['basil', 2], ['fern', 2], ['wheat', 3]], spacing: 0.52, scale: [1.1, 1.5], block: 2.4 },
+    { from: 0.22, to: 0.55, crops: [['squash', 3], ['chard', 2], ['kale', 1.5], ['basil', 2], ['fern', 1.4], ['wheat', 6]], spacing: 0.52, scale: [1.1, 1.5], block: 2.4 },
     { from: 0.5, to: 0.86, crops: [['taro', 2.4], ['banana', 0.9], ['tomato', 4.2], ['pole', 1.2], ['cucumber', 1.6]], spacing: 0.72, scale: [1, 1.35], block: 3.2 },
     // Broad leaves standing clear of the rest, so the bed's outline rises and falls.
     { from: 0.12, to: 0.8, crops: [['taro', 6], ['banana', 2], ['fern', 1.5]], spacing: 1.25, scale: [0.7, 1.8] },
@@ -57,8 +57,8 @@ export const MIXES = {
   step: [
     { from: 0, to: 1, crops: [['clover', 2], ['thyme', 2], ['moss', 1]], spacing: 0.6, scale: [0.95, 1.3] },
     { from: 0, to: 0.5, crops: [['lettuce', 3], ['basil', 3], ['mint', 2.4], ['parsley', 2], ['redleaf', 0.8], ['lavender', 1.1], ['marigold', 1.2]], spacing: 0.4, scale: [1.2, 1.65], block: 1.9 },
-    { from: 0.36, to: 0.8, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
-    { from: 0.72, to: 1, crops: [['tomato', 4], ['wheat', 3], ['pole', 1], ['cucumber', 1.2]], spacing: 0.46, scale: [0.62, 0.9], block: 2.6 },
+    { from: 0.36, to: 0.8, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 3.4], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
+    { from: 0.72, to: 1, crops: [['tomato', 4], ['wheat', 5], ['pole', 1], ['cucumber', 1.2]], spacing: 0.46, scale: [0.62, 0.9], block: 2.6 },
     { from: 0.2, to: 0.9, crops: [['taro', 5], ['banana', 1.2], ['fern', 1.4]], spacing: 1.5, scale: [0.5, 1.45] },
   ],
   /** Under a tree. */
