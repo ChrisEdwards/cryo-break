@@ -12,7 +12,7 @@ The blockout has settled where you walk and fight. Keep it. Finishing decides wh
 1. Read the room in `docs/level-2/rooms.md` (*The deck*, *The look*, the room), its layout file, build file and handoff in `docs/level-2/blockout.md`. Load `level-design` and `playtest`; load `unique-skin` for hero machines, `volumetric-mist` for fog.
 2. Open the room's reference pictures and its plates side by side. Write down the five things that make the picture: the big shape, where the light comes from, the darkest and brightest areas, the hero object, the materials that repeat.
 3. Research how current AAA games and three.js work build the hard parts of *this* room. Check three.js APIs against current docs.
-4. List what already exists before making anything: `docs/building-blocks.md`, the Tower Hall's modules (`src/levels/hydroponics/tower-*.ts`, `grow-tower.ts`), `src/render/materials/`, `src/render/skin/`.
+4. List what already exists before making anything: the [ring kit](../../../docs/building-blocks.md#ring-kit) first (see it at `?level=kit-lab`; copy calls from `src/dev/kit-lab.ts`), the rest of `docs/building-blocks.md`, then `ice-and-water` for anything frozen or wet.
 
 ## Build in this order
 
@@ -25,20 +25,37 @@ The blockout has settled where you walk and fight. Keep it. Finishing decides wh
 
 Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips, hoses. That is the difference between good and finished.
 
+## Building with the ring kit
+
+1. **Wrap the blockout, don't delete it.** `collidersOnly(b, () => { …the blockout's calls… })` keeps every collider and drops the checkers. Lay the kit over the same outlines.
+2. **Assemble in a `Part`, then `place` it.** Everything in a zone merges into a few draws, so detail costs triangles, not calls. A machine of your own is a `Part` of `box`, `turn`, `tube` and `plate` from `shape.ts` in named paints, with `boltRing`, `nameplate` and `mountFoot` for scale.
+3. **Pick the room's lean before its parts.** The default wall is sage. Mix `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL` or `quilt` by what the wall is for, so neighbouring rooms differ.
+4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)`.
+5. **Give water a source.** `glaze` starts under a ledge, joint or pipe and `puddle` lies below the drip. `rime` on edges and rails is what reads as frozen from ten metres.
+6. **Fake the bounce.** `wash` beside a fixture costs nothing. Spend real lamps on what must cast a shadow.
+7. **Missing part?** Add it to the kit with a look in the lab if a second room would use it. Keep existing calls working: other rooms use them.
+
+What went wrong while making it, so you needn't repeat it:
+
+- **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
+- **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
+- **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.
+- **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
+
 ## Rules
 
 - **Collision is the blockout's.** Dressing never narrows a route, adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.
 - **Adjacent surfaces never share a texture tile.** Use the variants, production lots and per-panel tint.
-- **Budgets per view:** under 300 draw calls and 1.5 M triangles with the room's own fight at its peak. Merge static geometry by material and visibility cell; instance repeats.
+- **Budgets:** the table in [What a room may spend](../../../docs/building-blocks.md#what-a-room-may-spend). Textures made in code go through [Painters](../../../docs/building-blocks.md#painters), or they slow the load.
 - **No checkerboard left** in any view, including looking back, up, down and through doors.
 
 ## Compare until it's done
 
 ```sh
-npm run playtest -- hydroponics --run scripts/playtests/reference.js --size 1600x900 --out playtest-out/<name>
+npm run -s playtest -- hydroponics compare=ph1,ph2 --out playtest-out/<name>
 ```
 
-Look at your frame beside its reference picture at full size. List every gap in shape, light, colour, material and density, worst first. Fix, reshoot, repeat. Do at least four rounds. Then look from the spots nobody framed: each entrance, each corner, straight up, and 1 m from the walls.
+Each image has the reference picture on the left and your frame on the right. List every gap in shape, light, colour, material and density, worst first. Fix, reshoot, repeat. Do at least four rounds. Then look from the spots nobody framed: each entrance, each corner, straight up, and 1 m from the walls.
 
 Score each out of 10 against the picture: **shape, light, materials, density, hero, close-up**. Done means nothing under 8, and you would show the frame as the game's screenshot. Report the scores honestly with the remaining gaps.
 
@@ -46,6 +63,7 @@ Score each out of 10 against the picture: **shape, light, materials, density, he
 
 - Work in your own worktree and branch, with a cloned `node_modules` (`cp -Rc`). Give each playtest its own `--out`. Only run what answers the question; three playtests at a time is the machine's limit.
 - Stay in your room's files. Shared code (materials, kit, foliage, level builder) may gain things, but don't change how another room looks.
+- **Commit to your branch every time something works.** A usage limit can stop you mid-task.
 - **Land small and often:** commit, `git rebase main`, typecheck and tests, then `git -C <main checkout> merge --ff-only <branch>` and push. If main moved, rebase again. Never touch or commit `TODO.md`: Chris edits it.
 
 ## Finish

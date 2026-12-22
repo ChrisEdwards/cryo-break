@@ -1,9 +1,9 @@
 // Clean plates from the reference cameras: no hands, robots or SPARK. The same poses frame the pictures in
 // reference-images/hydroponics/, so a plate lies straight over its picture.
-//   npm run playtest -- hydroponics --run scripts/playtests/reference.js --size 1600x900
-//   one room: -e 'globalThis.ONLY = ["ph1", "ph2"]' before --run
+//   npm run playtest -- hydroponics compare=ph1,ph2      each beside its picture; all of them without a list
+//   npm run playtest -- hydroponics --run scripts/playtests/reference.js --size 1600x900      the plates alone
 const { spots } = await (await fetch('/src/levels/hydroponics/playtest.json')).json();
-const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^(hs|ph|bg|cv|jl|sa|gh|wt|ip)\d/.test(name));
+const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^(hs|ph|bg|cv|jl|sa|gh|wt|ip|th)\d/.test(name));
 const frames = {};
 g.player.god = true;
 for (const code of codes) {

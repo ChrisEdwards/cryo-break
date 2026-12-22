@@ -2,7 +2,7 @@
 // runs the commands, prints a short report and saves small images. Both Claude and Codex use it:
 // .claude/skills/playtest/SKILL.md. Node 22.18+ runs this TypeScript directly.
 //
-//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [-e 'js'] [--run file.js]
+//   npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [compare[=ph1,ph2]] [-e 'js'] [--run file.js]
 //
 // Spots and routes: src/levels/<level>/playtest.json (every zone checkpoint is a spot without any).
 import { chromium, type Page } from 'playwright-core';
@@ -23,6 +23,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   walk[=names]   routes both ways, off-centre and strafing
   vault[=names]  run at a railing and jump it: is there headroom to leave the deck
   profile=names median draws and triangles, average frame time at each spot
+  compare[=codes] each reference camera's frame beside its picture in reference-images/<level>/
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
   --sheet          put every shot('name') of a script into one labelled picture
@@ -46,18 +47,21 @@ if (!level || opt.help) { console.log(USAGE); process.exit(level || opt.help ? 0
 const commands = new Map<string, string[]>();
 for (const w of words) {
   const [name, list] = w.split('=');
-  if (!['info', 'shots', 'walk', 'vault', 'profile'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
+  if (!['info', 'shots', 'walk', 'vault', 'profile', 'compare'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
   commands.set(name!, list?.split(',').filter(Boolean) ?? []);
 }
 // With both, -e runs first: it sets up what the script reads.
-const code = opt.eval && opt.run ? `${opt.eval};\n${readFileSync(opt.run, 'utf8')}` : opt.eval ?? (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
+const compare = commands.get('compare');
+if (compare) opt.run ??= join(import.meta.dirname, 'playtests/reference.js');
+const setup = [compare?.length ? `globalThis.ONLY = ${JSON.stringify(compare)}` : '', opt.eval ?? ''].filter(Boolean).join(';\n');
+const code = setup && opt.run ? `${setup};\n${readFileSync(opt.run, 'utf8')}` : setup || (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
 if (!commands.size && code === undefined) commands.set('info', []);
 
 const configFile = join(ROOT, 'src/levels', level, 'playtest.json');
 const config: Config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
 const out = resolve(ROOT, opt.out!);
 const one = commands.get('shots')?.length === 1;
-const [width, height] = (opt.size ?? (one ? '960x540' : '480x270')).split('x').map(Number) as [number, number];
+const [width, height] = (opt.size ?? (compare ? '1280x720' : one ? '960x540' : '480x270')).split('x').map(Number) as [number, number];
 
 // a hung level must not hang the agent
 setTimeout(() => { console.error(`FAIL: gave up after ${opt.timeout}s (a frozen game loop? try a smaller command)`); process.exit(1); }, Number(opt.timeout) * 1000).unref();
@@ -91,6 +95,18 @@ async function sheet(tiles: { name: string; jpeg: Buffer }[]) {
   await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${width}px);background:#000">${tiles.map((t) =>
     `<div style="position:relative;height:${height}px"><img src="data:image/jpeg;base64,${t.jpeg.toString('base64')}"><b style="position:absolute;left:0;top:0;padding:2px 6px;background:#000c;color:#0ff;font:14px monospace">${t.name.replace(/</g, '')}</b></div>`).join('')}</body>`);
   const image = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: true });
+  await page.close();
+  return image;
+}
+
+/** The picture we are after, left, and the frame, right, at the same height. */
+async function beside(name: string, jpeg: Buffer) {
+  const picture = join(ROOT, 'reference-images', level!, `${name.toUpperCase()}.jpeg`);
+  if (!existsSync(picture)) { console.log(`     ${name}: no ${relative(ROOT, picture)}, frame only`); return jpeg; }
+  const page = await browser.newPage({ viewport: { width: width * 2 + 8, height } });
+  const img = (data: Buffer) => `<img style="width:${width}px;height:${height}px;object-fit:contain" src="data:image/jpeg;base64,${data.toString('base64')}">`;
+  await page.setContent(`<body style="margin:0;display:flex;gap:8px;background:#000">${img(readFileSync(picture))}${img(jpeg)}`);
+  const image = await page.screenshot({ type: 'jpeg', quality: 85 });
   await page.close();
   return image;
 }
@@ -142,6 +158,7 @@ try {
 
   const strip: { name: string; jpeg: Buffer }[] = [];
   await page.exposeFunction('__shot', async (name: string) => {
+    if (compare) return console.log(`compare: ${await save(page, `${name}-compare`, await beside(name, await grab(page)))}`);
     if (!opt.sheet) return save(page, name, await grab(page));
     strip.push({ name, jpeg: await grab(page) });
     return name;

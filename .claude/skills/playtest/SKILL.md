@@ -20,9 +20,12 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Can you jump off this rail? | `vault=name` | a line per rail |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
+| How close is a room to its reference picture? | `compare=ph1,ph2` | one 2568×720 image per camera: picture left, frame right |
 | What does an active frame cost? | `profile=name` | median draws and triangles (including shadow costs), mean ms/frame over 24 frames with GPU readback at batch boundaries. Compare at the same `--size` |
 
 For atrium lockdown, add `--purge` to `wake-cycle` shots or profiles. It verifies full mist density and keeps combat running. Use `--size 3840x2160 profile=atrium-mist-deck,atrium-mist-well,atrium-mist-under` for 4K. Each profile also times the same held frame with and without mist. See the `volumetric-mist` skill for interpretation.
+
+How long does a level take to load, and why? `npm run load-time -- hydroponics --profile` (built game, several runs). What fills the GPU's memory? `--run scripts/playtests/memory.js`.
 
 Open an image only when the question is visual.
 
