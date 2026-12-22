@@ -248,7 +248,7 @@ export const KINDS = {
     rosette(g, { n: 24, layers: ['lettuce', 'lettuce', 'lettuceB'], length: [0.13, 0.27], wide: 1, pitch: [0.2, 1.35], droop: [0.85, -0.5], ruffle: 0.085, cup: 0.2, rise: 0.05, rows: 6 });
   } },
   redleaf: { height: 0.25, crowd: 0.45, budget: [2400, 420, 110, 44], casts: false, grow(g) {
-    rosette(g, { n: 23, layers: ['lettuceB', 'lettuce'], length: [0.12, 0.26], wide: 1, pitch: [0.16, 1.3], droop: [0.95, -0.4], ruffle: 0.11, cup: 0.18, rise: 0.05, rows: 6, tint: () => { const k = g.r(0.55, 1); return [0.8 * k + 0.08, 0.26 * k + 0.03, 0.62 * k]; } });
+    rosette(g, { n: 23, layers: ['lettuceB', 'lettuce'], length: [0.12, 0.26], wide: 1, pitch: [0.16, 1.3], droop: [0.95, -0.4], ruffle: 0.11, cup: 0.18, rise: 0.05, rows: 6, tint: () => { const k = g.r(0.55, 1); return [0.62 * k + 0.06, 0.13 * k + 0.02, 0.6 * k]; } });
   } },
   romaine: { height: 0.38, crowd: 0.45, budget: [2200, 420, 110, 44], casts: false, grow(g) {
     rosette(g, { n: 19, layers: ['lettuceB'], length: [0.22, 0.38], wide: 0.66, pitch: [0.75, 1.42], droop: [0.55, -0.35], ruffle: 0.045, cup: 0.24, rise: 0.05, rows: 6 });
