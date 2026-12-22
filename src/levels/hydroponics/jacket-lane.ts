@@ -8,6 +8,7 @@ import {
   JACKET_HALL_DOOR, JACKET_LANE, LANE_COIL_CHECKPOINT, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, RING_FRAMES,
 } from './jacket-layout';
 import { buildDrainLine } from './jacket-pipe';
+import { dressGantry } from './jacket-gantry';
 import { dressLane } from './jacket-shell';
 import { collidersOnly } from './kit/paint';
 import { TOWER_HALL } from './tower-layout';
@@ -20,7 +21,7 @@ const open = (plan: Outline, edges: number[], floor: number, roof: number) => ed
   return { edge, along: length / 2, width: length + 1, bottom: floor, top: roof };
 });
 
-/** Outside, the gantry wears the hall's own plate and steel. Inside, it is the lane's (jacket-shell.ts). */
+/** Outside, plain plate closes it to light and jacket-gantry.ts dresses it. Inside, it is the lane's (jacket-shell.ts). */
 function buildGantry(b: LevelBuilder) {
   b.claim(JACKET_LANE, () => collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(GANTRY, LANE_FLOOR, 0.25));
@@ -40,8 +41,6 @@ function buildGantry(b: LevelBuilder) {
       const at = (p: [number, number], off: number, y: number): V3 => [p[0] + n[0] * off, y, p[1] + n[1] * off];
       const [x, y, z] = at(mid, 0.22, (bottom + top) / 2);
       b.geo(HULL, new BoxGeometry(run + 0.12, top - bottom, 0.1).rotateY(-Math.atan2(dz, dx)).translate(x, y, z));
-      for (const level of [bottom + 0.1, top - 0.1]) beam(b, at(a, 0.31, level), at(c, 0.31, level), 0.12, 0.3, STEEL);
-      beam(b, at(mid, 0.3, bottom), at(mid, 0.3, top), 0.1, 0.24, STEEL);
     }
     const shell = GANTRY.filter((_, i) => i !== 4 && i !== 5);
     b.geo(HULL, slabGeometry(shell, LANE_FLOOR - 0.26, 0.2));
@@ -50,6 +49,7 @@ function buildGantry(b: LevelBuilder) {
     for (const [from, to] of [[[70, -85.4], [69.0, -83.1]], [[72.4, -84.4], [72.5, -79.6]]]) {
       beam(b, [from[0], bottom, from[1]], [to[0], bottom - 1.15, to[1]], 0.16, 0.24, STEEL);
     }
+    dressGantry(b);
   });
 }
 
