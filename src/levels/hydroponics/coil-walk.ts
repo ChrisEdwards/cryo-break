@@ -11,10 +11,12 @@ import { GALLERY_FLOOR } from './gallery-layout';
 import { ceiling } from './kit/ceiling';
 import { growStrip, lantern } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
-import { fringe, glaze, puddle } from './kit/ice';
+import { fringe, glaze, puddle, rime } from './kit/ice';
 import { hash, Part, pick } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
-import { gauge, hose, sightGlass } from './kit/pipes';
+import { HAND_VALVE, handValve } from './kit/hand-valve';
+import { flange, gauge, hose, pipe } from './kit/pipes';
+import { DRAIN_OPEN } from './ring-valves';
 import { box, plate, rod, tube, turn, type V2, type V3 } from './kit/shape';
 import { edge, rail, ramp } from './kit/stairs';
 import { HALL_FLOOR } from './tower-layout';
@@ -35,7 +37,7 @@ export function buildFloors(b: LevelBuilder) {
   floorPlan(b, {
     name: WALK, outline: COIL_PLAN, levels: [GALLERY_FLOOR, HALL_FLOOR, VALVE_LANDING, COIL_TOP], base: 'grating', upper: 0,
     zones: [
-      { finish: 'plank', shape: { path: [[82, -17], [76.8, -13], [76.6, 0], [73.5, 0]], width: 2.2 }, alongZ: true, why: 'The way through: solid underfoot' },
+      { finish: 'composite', shape: { path: [[82, -17], [76.8, -13], [76.6, 0], [73.5, 0]], width: 2.2 }, why: 'The way through: solid underfoot' },
       { finish: 'tread', shape: { rect: [73.5, -20, 74.15, 2.5] }, why: 'Plate at the drop' },
       { finish: 'tread', shape: { rect: [54.2, -3, 55.5, 5.2] }, why: 'Ramp landing' },
       { finish: 'tread', shape: { rect: [46, -20.75, 72.7, -20] }, why: 'Plate at the drop' },
@@ -74,7 +76,7 @@ export function buildFloors(b: LevelBuilder) {
     // Seen from the pit: joists, lagged runs and drip trays under every deck.
     ceiling(b, {
       outline: plan, y: y - SLAB, beams: y === GALLERY_FLOOR ? 'x' : y === HALL_FLOOR || y === COIL_TOP ? 'x' : 'z', seed: y,
-      style: { beam: 'aluminiumDark', panel: 'aluminium', metal: 'galv', frost: 0.42, pitch: 1.9, bay: 1.9, coffers: ['ribbed', 'open', 'panel', 'perf', 'open', 'ribbed'] },
+      style: { beam: 'aluminiumDark', panel: 'aluminium', metal: 'galv', frost: 0.42, pitch: 1.9, bay: 1.9, coffers: ['ribbed', 'panel', 'panel', 'perf', 'open', 'ribbed'] },
     });
   }
 }
@@ -92,11 +94,10 @@ function underside(b: LevelBuilder, a: V3, c: V3, width: number, o: { depth: num
       const x = Math.min(L - 0.06, Math.max(0.06, i * step));
       strut(p, [x, -SLAB, z], [x, -D, z], 0.09, 0.09, 'aluminiumDark', coat);
       p.add('castGrey', plate([[-0.17, 0], [0.17, 0], [0.12, 0.2], [-0.12, 0.2]], 0.014, { back: true }).rotateY(s > 0 ? 0 : Math.PI).translate(x, -D + 0.01, z + out + s * 0.012), coat);
-      for (const k of [-0.09, 0.09]) p.add('stainless', hexBolt(0.014).rotateY(s > 0 ? 0 : Math.PI).translate(x + k, -D + 0.08, z + out + s * 0.014), {});
       if (i < n) { const flip = i % 2; strut(p, [x + 0.05, flip ? -D : -SLAB, z], [(i + 1) * step - 0.05, flip ? -SLAB : -D, z], 0.06, 0.075, 'aluminium', coat); }
     }
-    fringe(p, [0.1, -SLAB - 0.02, s * (width / 2)], [L - 0.1, -SLAB - 0.02, s * (width / 2)], { max: 0.42, cover: 0.5, density: 7, seed: o.seed + s });
-    fringe(p, [0.1, -D - 0.08, z], [L - 0.1, -D - 0.08, z], { max: 0.95, cover: 0.46, density: 5, seed: o.seed + s * 3 });
+    fringe(p, [0.1, -SLAB - 0.02, s * (width / 2)], [L - 0.1, -SLAB - 0.02, s * (width / 2)], { max: 0.42, cover: 0.5, density: 6, seed: o.seed + s, far: true });
+    fringe(p, [0.1, -D - 0.08, z], [L - 0.1, -D - 0.08, z], { max: 0.95, cover: 0.46, density: 5, seed: o.seed + s * 3, far: true });
   }
   for (let i = 0; i <= n; i++) {
     const x = Math.min(L - 0.07, Math.max(0.07, i * step));
@@ -110,8 +111,8 @@ function underside(b: LevelBuilder, a: V3, c: V3, width: number, o: { depth: num
   }
   // Trays hung inside the truss: chilled line, liquid line, power.
   for (const [z, r, paint] of [[-width * 0.22, 0.09, 'jacket'], [-width * 0.22 + 0.2, 0.025, 'copper'], [width * 0.2, 0.055, 'pvcTeal'], [width * 0.2 + 0.13, 0.02, 'rubber']] as const)
-    p.add(paint, tube([[0.1, -SLAB - 0.3, z], [L - 0.1, -SLAB - 0.3, z]], r, r > 0.05 ? 14 : 8, { swap: true }), { slide: true, frost: paint === 'rubber' ? 0 : 0.4 });
-  fringe(p, [0.4, -SLAB - 0.38, -width * 0.22], [L - 0.4, -SLAB - 0.38, -width * 0.22], { max: 0.5, cover: 0.5, density: 6, seed: o.seed + 9 });
+    p.add(paint, tube([[0.1, -SLAB - 0.3, z], [L - 0.1, -SLAB - 0.3, z]], r, r > 0.05 ? 10 : 6, { swap: true }), { slide: true, frost: paint === 'rubber' ? 0 : 0.4 });
+  fringe(p, [0.4, -SLAB - 0.38, -width * 0.22], [L - 0.4, -SLAB - 0.38, -width * 0.22], { max: 0.5, cover: 0.5, density: 6, seed: o.seed + 9, far: true });
   for (let k = 0; k < (o.lights ?? 0); k++) {
     const q = new Part(); q.merge(growStrip(1.4, { color: STANDBY, strength: 2.6, frost: 0.4, housing: 'aluminium' }), 0, 0, 0, 0, Math.PI / 2);
     p.merge(q, L * (k + 0.5) / o.lights!, -SLAB - 0.2, 0);
@@ -222,10 +223,9 @@ export function buildRails(b: LevelBuilder) {
       const n = Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[2] - a[2]) / 1.4));
       for (let k = i === 1 ? 0 : 1; k <= n; k++) b.physics_box(at(k / n, RAIL_HEIGHT / 2).toArray(), [0.03, RAIL_HEIGHT / 2, 0.03]);
       const lifted = (v: V3, h: number): V3 => [v[0], v[1] + h, v[2]];
-      fringe(p, lifted(a, RAIL_HEIGHT - 0.03), lifted(c, RAIL_HEIGHT - 0.03), { max: 0.3, cover: 0.62, density: 10, seed: r * 7 + i });
-      fringe(p, lifted(a, RAIL_HEIGHT * 0.55 - 0.02), lifted(c, RAIL_HEIGHT * 0.55 - 0.02), { max: 0.17, cover: 0.42, density: 8, seed: r * 7 + i + 0.5 });
-      // Hoarfrost has built up along the top of the bar.
-      if (L > 0.5) p.add('frost', tube(Array.from({ length: Math.ceil(L / 0.13) + 1 }, (_, k) => { const t = Math.min(1, k * 0.13 / L), v = at(t, RAIL_HEIGHT + 0.012); return [v.x, v.y, v.z] as V3; }), (t) => 0.026 + 0.01 * Math.sin(t * L * 7 + r) * Math.sin(t * L * 2.3 + i), 7), { slide: true });
+      fringe(p, lifted(a, RAIL_HEIGHT - 0.03), lifted(c, RAIL_HEIGHT - 0.03), { max: 0.3, cover: 0.62, density: 10, seed: r * 7 + i, far: true });
+      fringe(p, lifted(a, RAIL_HEIGHT * 0.55 - 0.02), lifted(c, RAIL_HEIGHT * 0.55 - 0.02), { max: 0.17, cover: 0.42, density: 6, seed: r * 7 + i + 0.5, far: true });
+      rime(p, lifted(a, RAIL_HEIGHT + 0.018), lifted(c, RAIL_HEIGHT + 0.018), { r: 0.022, seed: r * 3 + i, cover: 0.8, needles: 6 });
     }
     p.place(b, [0, 0, 0]);
   });
@@ -237,36 +237,37 @@ export function buildRails(b: LevelBuilder) {
 /** The drain valve's stand: an amber gearbox on the main, its gauge and lamp. The wheel itself is the player's. */
 export function buildValveStand(b: LevelBuilder) {
   const [vx, vy, vz] = DRAIN_WHEEL, y = VALVE_LANDING, p = new Part(), front = vz + 0.085;
-  p.add('castGrey', box(1.5, 0.12, 0.66, 0.02).translate(vx, y + 0.06, front + 0.33), { slide: true, frost: 0.5 });
-  p.add('castGrey', box(1.04, 0.36, 1.1, 0.03).translate(vx, y - 0.22, vz + 0.24), { slide: true, frost: 0.4 });
-  p.add('amber', box(1.12, 1.5, 0.52, 0.06, { border: 0.2 }).translate(vx, y + 0.87, front + 0.3), { slide: true, frost: 0.14 });
-  p.add('amber', box(1.24, 0.12, 0.62, 0.025).translate(vx, y + 1.66, front + 0.31), { slide: true, frost: 0.4 });
-  p.add('castDark', box(0.98, 0.98, 0.05, 0.02).translate(vx, vy, front + 0.02), { frost: 0.12 });
+  handValve(b, { pos: DRAIN_WHEEL, yaw: Math.PI, floor: y, label: 'OPEN DRAIN VALVE', signal: DRAIN_OPEN, turns: 'open', ends: 'open', frost: 0.3 });
+  // Its foot stands on a bracket off the bridge, inside a bump frame that fills out the stand's collision.
+  p.add('castGrey', box(1.5, 0.4, 1.12, 0.03).translate(vx, y - 0.2, vz + 0.25), { slide: true, frost: 0.4 });
+  p.decal({ kind: 'hazard', w: 1.4, h: 0.09 }, vx, y - 0.07, vz - 0.31, Math.PI);
+  const bar = (points: V3[], r = 0.03) => p.add('amber', tube(points, r, 10), { slide: true, frost: 0.3 });
   for (const s of [-1, 1]) {
-    // Bump bars either side fill out the stand to its collision.
-    p.add('stainless', tube([[vx + s * 0.7, y + 0.1, front + 0.1], [vx + s * 0.7, y + 1.78, front + 0.1], [vx + s * 0.7, y + 1.86, front + 0.2], [vx + s * 0.7, y + 1.86, front + 0.5], [vx + s * 0.7, y + 1.78, front + 0.58], [vx + s * 0.7, y + 0.1, front + 0.58]], 0.03, 10), { frost: 0.4 });
-    for (const h of [0.42, 1.24]) p.add('castGrey', box(0.18, 0.06, 0.1, 0.01).translate(vx + s * 0.62, y + h, front + 0.34), { frost: 0.3 });
-    for (const h of [0.24, 0.6, 1.14, 1.5]) p.add('stainless', hexBolt(0.02).rotateY(Math.PI).translate(vx + s * 0.5, y + h, front + 0.04), {});
+    bar([[vx + s * 0.72, y, front + 0.06], [vx + s * 0.72, y + 1.74, front + 0.06], [vx + s * 0.72, y + 1.85, front + 0.16], [vx + s * 0.72, y + 1.85, front + 0.48], [vx + s * 0.72, y + 1.74, front + 0.58], [vx + s * 0.72, y, front + 0.58]]);
+    bar([[vx + s * 0.72, y + 1.2, front + 0.06], [vx + s * 0.72, y + 1.2, front + 0.58]], 0.02);
+    for (const z of [0.06, 0.58]) p.add('castGrey', box(0.13, 0.03, 0.13, 0.006).translate(vx + s * 0.72, y + 0.015, front + z), { frost: 0.4 });
+    // The main's loop through the valve, out of the column and back into it.
+    const yb = y + HAND_VALVE.height, zc = vz + HAND_VALVE.behind, col = vz + 1.14, x = (d: number) => vx + s * d;
+    pipe(p, [[x(HAND_VALVE.half + 0.03), yb, zc], [x(HAND_VALVE.elbow), yb, zc], [x(HAND_VALVE.elbow), yb, col], [x(0.3), yb, col]], HAND_VALVE.r, { paint: 'pvcTeal', joint: 'castGrey', flange: 0, sweep: 1.65, frost: 0.4, caps: false, ice: 0.4 });
+    flange(p, { at: [x(0.56), yb, col], dir: [s, 0, 0] }, HAND_VALVE.r, { paint: 'castTeal', frost: 0.35 });
   }
-  // Bonnet and coupling back to the main.
-  p.add('castTeal', turn([[0.3, 0], [0.3, 0.06], [0.2, 0.09], [0.2, 0.24], [0.33, 0.27], [0.33, 0.36]], 24).rotateX(Math.PI / 2).translate(vx, vy, front + 0.5), { frost: 0.3 });
-  p.decal({ kind: 'plate', title: 'IRRIGATION MAIN', lines: ['DRAIN VALVE', 'OPEN: ANTICLOCKWISE'], w: 0.46, h: 0.19 }, vx, y + 0.34, front + 0.04, Math.PI);
-  p.decal({ kind: 'hazard', w: 1, h: 0.07 }, vx, y + 0.17, front + 0.04, Math.PI);
-  p.add('white', box(0.2, 0.32, 0.14, 0.02).translate(vx - 0.68, y + 1.02, front - 0.02), { frost: 0.3 });
-  hose(p, [vx - 0.68, y + 0.86, front], [vx - 0.5, y + 0.2, front + 0.3], 0.018, { sag: 0.12 });
-  gauge(p, [vx + 0.3, y + 1.72, front + 0.12], [0, 0, -1], { r: 0.1, unit: 'kPa', max: 400, value: 0.78, frost: 0.2 });
-  sightGlass(p, [vx + 0.62, y + 0.55, front + 0.02], 0.62, { yaw: Math.PI, color: 0x9fe6dc, strength: 2.4, fill: 0.86, frost: 0.3 });
+  bar([[vx - 0.72, y + 1.85, front + 0.48], [vx + 0.72, y + 1.85, front + 0.48]]);
+  p.add('white', box(0.62, 0.24, 0.025, 0.006).translate(vx + 0.02, y + 1.72, front + 0.49), { frost: 0.2 });
+  p.decal({ kind: 'plate', title: 'IRRIGATION MAIN', lines: ['DRAIN: OPEN ANTICLOCKWISE'], w: 0.54, h: 0.18 }, vx + 0.02, y + 1.72, front + 0.476, Math.PI);
+  gauge(p, [vx + 0.52, y + 1.66, front + 0.42], [0, 0, -1], { r: 0.1, unit: 'kPa', max: 400, value: 0.78, frost: 0.2 });
+  p.add('white', box(0.2, 0.32, 0.14, 0.02).translate(vx - 0.72, y + 1.02, front - 0.02), { frost: 0.3 });
+  hose(p, [vx - 0.72, y + 0.86, front], [vx - 0.6, y + 0.03, front + 0.3], 0.016, { sag: 0.06 });
   // The work lamp: a hooded shade on a gooseneck, square over the wheel.
   const neck: V3[] = Array.from({ length: 15 }, (_, i) => { const a = Math.PI * i / 14; return [vx - 0.42 + (1 - Math.cos(a)) * 0.2, y + 2.7 + Math.sin(a) * 0.34, front + 0.3 - (i / 14) * 0.72]; });
-  p.add('castDark', tube([[vx - 0.42, y + 1.7, front + 0.3], ...neck], 0.024, 10), { frost: 0.3 });
+  p.add('castDark', tube([[vx - 0.42, y + 1.85, front + 0.48], [vx - 0.42, y + 2.1, front + 0.4], ...neck], 0.024, 10), { frost: 0.3 });
   const shade = new Part(), [lx, ly, lz] = neck.at(-1)!;
   shade.add('castDark', turn([[0.24, -0.16], [0.235, -0.13], [0.13, -0.02], [0.05, 0.02], [0.05, 0.1], [0, 0.1]], 24), { frost: 0.3 });
   const lining: V2[] = [[0.24, -0.16], [0.225, -0.135], [0.12, -0.03]];
   shade.add('white', turn(lining, 24), {});
-  shade.lens(turn([[0, -0.15], [0.07, -0.13], [0.085, -0.08], [0.05, -0.03]], 16, { soft: true }), WORK, 8);
+  shade.lens(turn([[0, -0.15], [0.07, -0.13], [0.085, -0.08], [0.05, -0.03]], 16, { soft: true }), WORK, 4.5);
   p.merge(shade, lx, ly, lz, 0, 0.12);
   fringe(p, [lx - 0.2, ly - 0.15, lz - 0.1], [lx + 0.2, ly - 0.15, lz - 0.1], { max: 0.16, density: 14, cover: 0.8, seed: 4 });
-  fringe(p, [vx - 0.6, y + 1.6, front], [vx + 0.6, y + 1.6, front], { max: 0.28, density: 11, cover: 0.6, seed: 6 });
+  fringe(p, [vx - 0.7, y + 1.82, front + 0.48], [vx + 0.7, y + 1.82, front + 0.48], { max: 0.28, density: 11, cover: 0.6, seed: 6 });
   // The coolant bottle's cradle, bolted out over the pit.
   const [cx, cy, cz] = DROP_COOLANT;
   p.add('castGrey', box(0.94, 0.05, 1.6, 0.012).translate(cx, cy - 0.025, cz - 0.33), { slide: true, frost: 0.5 });

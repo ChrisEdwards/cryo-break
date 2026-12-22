@@ -7,8 +7,8 @@ import { Faces, turn, tube, type V2, type V3, type Vert } from './shape';
 import { hash, pick, type Part } from './paint';
 
 /** One icicle hanging from the origin: lumpy, slightly crooked, with a bright tip. */
-export function icicle(length: number, r: number, seed: number, seg = 6): THREE.BufferGeometry {
-  const n = Math.max(3, Math.min(7, Math.round(length / 0.09) + 2)), pts: V2[] = [];
+export function icicle(length: number, r: number, seed: number, seg = 6, rings = Math.max(3, Math.min(7, Math.round(length / 0.09) + 2))): THREE.BufferGeometry {
+  const n = rings, pts: V2[] = [];
   for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t === 1 ? 0 : r * (1 - t) ** 0.8 * (1 + 0.16 * Math.sin(t * 19 + seed * 40)), -length * t]); }
   // Turned upward, so walk it from the tip.
   const g = turn(pts.reverse(), seg, { soft: true }), p = g.getAttribute('position'), lean = [pick(-0.06, 0.06, seed, 1), pick(-0.06, 0.06, seed, 2)];
@@ -24,6 +24,8 @@ export interface FringeOptions {
   seed?: number;
   /** 0..1 how much of the edge has any: they gather where water found a way. */
   cover?: number;
+  /** Never seen from nearer than about four metres: four-sided, and a third of the triangles. */
+  far?: boolean;
 }
 /** Icicles along an edge: gathered in clusters, long in the middle of each, joined by a glazed lip. */
 export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
@@ -34,16 +36,16 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
     const t = (i + pick(0.1, 0.9, seed, i)) / n, f = (flow(t) - (1 - cover)) / Math.max(0.05, cover);
     if (f <= 0) continue;
     const len = max * (0.12 + 0.88 * f * hash(seed, i, 2) ** 1.5), [x, y, z] = at(t);
-    p.ice(icicle(len, Math.min(0.036, 0.008 + len * 0.06), hash(seed, i, 3), len > 0.25 ? 7 : 5).translate(x, y + 0.006, z), 1);
+    p.ice(icicle(len, Math.min(0.036, 0.008 + len * 0.06), hash(seed, i, 3), o.far ? 4 : len > 0.25 ? 7 : 5, o.far ? (len > 0.3 ? 3 : 2) : undefined).translate(x, y + 0.006, z), 1);
   }
   // The lip: a run of thin ice the icicles grow from.
-  const steps = Math.max(2, Math.ceil(L / 0.18)); let from = -1;
+  const steps = Math.max(2, Math.ceil(L / (o.far ? 0.4 : 0.18))); let from = -1;
   for (let i = 0; i <= steps; i++) {
     const on = i < steps && flow(i / steps) > 1 - cover;
     if (on && from < 0) from = i;
     if (!on && from >= 0) {
       const start = from, count = i - from;
-      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.018 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), 6), 0.85);
+      if (count > 1) p.ice(tube(Array.from({ length: count + 1 }, (_, k) => at((start + k) / steps)), (t) => 0.018 * Math.min(1, 6 * Math.min(t, 1 - t) + 0.15), o.far ? 4 : 6), 0.85);
       from = -1;
     }
   }
@@ -73,8 +75,8 @@ export function rime(p: Part, a: V3, c: V3, o: { r?: number; seed?: number; cove
 /** A sheet of ice that ran down a face: fluted where it ran, ragged where it stopped, icicles on its longest runs.
  * Centred on x, hanging from y on the plane z. Start it at a ledge, a pipe or a seam: water comes from somewhere.
  * `thick` 0..1 goes from a clear skin to a milky cascade. */
-export function glaze(p: Part, w: number, h: number, x: number, y: number, z: number, seed: number, o: { thick?: number; ry?: number } = {}) {
-  const s = sheet(), nx = Math.max(10, Math.ceil(w / 0.03)), ny = Math.max(5, Math.ceil(h / 0.11)), thick = o.thick ?? 0.55, deep = 0.02 + 0.07 * thick;
+export function glaze(p: Part, w: number, h: number, x: number, y: number, z: number, seed: number, o: { thick?: number; ry?: number; far?: boolean } = {}) {
+  const s = sheet(), nx = Math.max(10, Math.ceil(w / (o.far ? 0.1 : 0.03))), ny = Math.max(5, Math.ceil(h / (o.far ? 0.4 : 0.11))), thick = o.thick ?? 0.55, deep = 0.02 + 0.07 * thick;
   const wave = (m: number, k: number) => { const u = m * k + seed * 13.7, i = Math.floor(u), q = u - i, e = q * q * (3 - 2 * q); return hash(seed, i, k) * (1 - e) + hash(seed, i + 1, k) * e; };
   // How far down each run got, in metres; and how proud the ice stands there.
   const run = (m: number) => h * Math.max(0.1, Math.sin(Math.min(1, Math.max(0, m / w)) * Math.PI) ** 0.5 * (0.25 + 0.42 * wave(m, 2.3) + 0.4 * wave(m, 6.5) ** 2));
@@ -94,7 +96,7 @@ export function glaze(p: Part, w: number, h: number, x: number, y: number, z: nu
   for (let i = 2; i < nx - 1; i++) {
     const m = i / nx * w, r = run(m); if (r < run(m - w / nx) || r < run(m + w / nx) || r < h * 0.22 || Math.min(m, w - m) < 0.14) continue;
     // A cluster on each longest run: one long, a few short beside it.
-    for (let k = 0; k < 4; k++) { const off = (k ? pick(-0.09, 0.09, seed, i, k) : 0), len = (k ? 0.35 : 1) * (0.1 + 0.24 * thick + 0.18 * hash(seed, i, k)); p.ice(placed(icicle(len, 0.009 + len * 0.045, hash(seed, i, k), 6).translate(m + off - w / 2, -run(m + off) + 0.07, 0.008 + deep * 0.3)), 0.95); }
+    for (let k = 0; k < (o.far ? 1 : 4); k++) { const off = (k ? pick(-0.09, 0.09, seed, i, k) : 0), len = (k ? 0.35 : 1) * (0.1 + 0.24 * thick + 0.18 * hash(seed, i, k)); p.ice(placed(icicle(len, 0.009 + len * 0.045, hash(seed, i, k), o.far ? 4 : 6).translate(m + off - w / 2, -run(m + off) + 0.07, 0.008 + deep * 0.3)), 0.95); }
   }
 }
 

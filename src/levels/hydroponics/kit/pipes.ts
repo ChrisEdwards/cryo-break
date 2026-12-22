@@ -77,6 +77,8 @@ export interface PipeOptions {
   seg?: number; seed?: number;
   /** Close the ends (default). */
   caps?: boolean;
+  /** Never seen from nearer than about six metres: no bolts, plain collars, fewer straps. A tenth of the triangles. */
+  far?: boolean;
 }
 /** Draw a pipe into a Part, and return its line for hanging things on. */
 export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pipe {
@@ -99,10 +101,10 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
     if (long < 0.15) continue;
     p.add(o.jacketPaint ?? 'jacket', tube(line.sample(from, to), (t) => outer * (1 - 0.35 * Math.max(0, 1 - Math.min(t, 1 - t) * long / 0.025)) + 0.0025 * Math.sin(t * long * 13 + seed * 9), seg, { swap: true }),
       { ...coat, shade: pick(0.9, 1.08, seed, i, 5), slide: [pick(0, 5, seed, i, 6), 0] });
-    for (let s = from + 0.12; s < to - 0.05; s += 0.45) band(p, line.station(s), outer + 0.002, 0.018, 'stainless', o.frost);
+    for (let s = from + 0.12; s < to - 0.05; s += o.far ? 2.4 : 0.45) band(p, line.station(s), outer + 0.002, 0.018, 'stainless', o.frost);
   }
   for (const s of joints) {
-    flange(p, line.station(s), r, { paint: o.joint, frost: (o.frost ?? 0) + 0.1 });
+    flange(p, line.station(s), r, { paint: o.joint, frost: (o.frost ?? 0) + 0.1, far: o.far });
     if (o.band && s + r * 0.5 + 0.26 < line.length) band(p, line.station(s + r * 0.5 + 0.16), outer + 0.0015, 0.07, o.band, o.frost);
   }
   if (o.label) for (const [a, c] of line.straights(1)) for (let s = a + 0.7; s < c - 0.5; s += o.label.every ?? 3.2) {
@@ -110,14 +112,19 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
   }
   if (o.ice) for (const [a, c] of line.straights(0.4)) {
     const u = line.station(a + 0.1), v = line.station(c - 0.1), under = ({ at: [x, y, z] }: Station): V3 => [x, y - outer * 0.97, z];
-    if (Math.abs(u.dir[1]) < 0.4) fringe(p, under(u), under(v), { max: o.ice, cover: 0.45, seed: seed * 50 + a });
+    if (Math.abs(u.dir[1]) < 0.4) fringe(p, under(u), under(v), { max: o.ice, cover: 0.45, seed: seed * 50 + a, far: o.far });
   }
   return line;
 }
 
 const orient = (g: THREE.BufferGeometry, { at, dir }: Station, back = 0) => lay(g, push(at, dir, -back), push(at, dir, 1));
 /** A pair of bolted flanges with a gasket between, and the weld necks behind them. */
-export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost?: number } = {}) {
+export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost?: number; far?: boolean } = {}) {
+  if (o.far) {
+    const R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16) + 0.006;
+    p.add(o.paint ?? 'castGrey', orient(turn([[r * 1.004, -t * 2.6], [R, -t], [R, t], [r * 1.004, t * 2.6]], r > 0.1 ? 20 : 10), s), { frost: o.frost, slide: true });
+    return;
+  }
   const paint = o.paint ?? 'castGrey', R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16), n = r > 0.14 ? 12 : r > 0.06 ? 8 : 6, seg = r > 0.1 ? 28 : 16;
   const prof: V2[] = [[r * 1.002, 0.004], [R - 0.003, 0.004], [R, 0.007], [R, 0.002 + t], [R - 0.004, 0.006 + t], [r * 1.18, 0.006 + t], [r * 1.06, 0.006 + t * 2.4], [r * 1.004, 0.006 + t * 3]];
   for (const f of [0, Math.PI]) p.add(paint, orient(turn(prof, seg).rotateX(f), s), { frost: o.frost, slide: true });
@@ -148,9 +155,9 @@ export function wrapLabel(p: Part, s: Station, r: number, d: Decal, out: V3 = [0
 
 /** A saddle with a U-bolt: on a cast stand (`reach` = centre line to floor), a wall bracket (centre line to wall, which
  * lies `toward`), or a hanger rod (centre line to what it hangs from). */
-export function support(p: Part, s: Station, r: number, o: { kind: 'stand' | 'wall' | 'hang'; reach: number; paint?: Paint; frost?: number; toward?: V3 }) {
+export function support(p: Part, s: Station, r: number, o: { kind: 'stand' | 'wall' | 'hang'; reach: number; paint?: Paint; frost?: number; toward?: V3; far?: boolean }) {
   const paint = o.paint ?? 'galv', frost = o.frost ?? 0.1, yaw = -Math.atan2(s.dir[2], s.dir[0]), q = new Part(), w = Math.max(0.05, Math.min(0.14, r * 0.7)), W = r * 1.15 + 0.03, foot = -r - 0.05;
-  const hoop = (up: 1 | -1) => Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI * i / 12; return [0, up * Math.sin(a) * (r + 0.008), Math.cos(a) * (r + 0.008)]; });
+  const bends = o.far ? 6 : 12, hoop = (up: 1 | -1) => Array.from({ length: bends + 1 }, (_, i): V3 => { const a = Math.PI * i / bends; return [0, up * Math.sin(a) * (r + 0.008), Math.cos(a) * (r + 0.008)]; });
   if (o.kind === 'hang') {
     q.add(paint, tube([[0, r + 0.05, 0.02], ...hoop(-1), [0, r + 0.05, -0.02]], 0.007, 6), { frost });
     q.add('stainless', rod(0.007, Math.max(0.02, o.reach - r - 0.02), 6).translate(0, r + 0.02, 0), { frost });
@@ -177,7 +184,7 @@ export function support(p: Part, s: Station, r: number, o: { kind: 'stand' | 'wa
     q.add(paint, box(0.05, 0.045, R + W, 0.005).translate(0, foot - 0.022, k * (R - W) / 2), { slide: true, frost });
     q.add(paint, box(0.09, 0.26, 0.014, 0.004).translate(0, foot - 0.09, k * (R - 0.007)), { slide: true, frost });
     q.add(paint, tube([[0, foot - 0.045, -k * W * 0.4], [0, foot - 0.2, k * (R - 0.012)]], 0.012, 6), { frost });
-    for (const y of [0.01, -0.19]) q.add('stainless', hexBolt(0.012).rotateY(k < 0 ? 0 : Math.PI).translate(0, foot + y, k * (R - 0.014)), { frost });
+    if (!o.far) for (const y of [0.01, -0.19]) q.add('stainless', hexBolt(0.012).rotateY(k < 0 ? 0 : Math.PI).translate(0, foot + y, k * (R - 0.014)), { frost });
   }
   p.merge(q, ...s.at, yaw);
 }

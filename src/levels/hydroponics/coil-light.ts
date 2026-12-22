@@ -11,10 +11,10 @@ import { box, turn, type V3 } from './kit/shape';
 
 /** Each projector stands on the lamp ring at this bearing and looks at a rack's flank, down its length. */
 const PROJECTORS: { bearing: number; to: V3; angle: number; power: number; beam: number }[] = [
-  { bearing: 0.35, to: [74.6, GALLERY_FLOOR + 6, -4.6], angle: 0.3, power: 1500, beam: 0.16 },
-  { bearing: 1.45, to: [65.4, VALVE_LANDING + 3.4, -15.2], angle: 0.34, power: 1200, beam: 0.13 },
-  { bearing: 2.75, to: [52.2, VALVE_LANDING + 4, -12.6], angle: 0.34, power: 1300, beam: 0.16 },
-  { bearing: 2.05, to: [60.5, COIL_PIT, -6.4], angle: 0.24, power: 1900, beam: 0.1 },
+  { bearing: 0.35, to: [74.6, GALLERY_FLOOR + 6, -4.6], angle: 0.3, power: 1500, beam: 0.05 },
+  { bearing: 1.45, to: [65.4, VALVE_LANDING + 3.4, -15.2], angle: 0.34, power: 1000, beam: 0.04 },
+  { bearing: 2.75, to: [52.2, VALVE_LANDING + 4, -12.6], angle: 0.34, power: 1250, beam: 0.05 },
+  { bearing: 2.05, to: [60.5, COIL_PIT, -6.4], angle: 0.24, power: 2400, beam: 0.05 },
 ];
 
 export function lightCoilVault(b: LevelBuilder) {
@@ -40,7 +40,9 @@ export function lightCoilVault(b: LevelBuilder) {
   const [vx, , vz] = DRAIN_WHEEL;
   b.lamp([vx, VALVE_LANDING + 2.42, vz - 0.42], WORK, 34, 11);
   // What the crown's lenses and the standby panels give back.
-  b.lamp([DOME[0], CROWN - 2.6, DOME[1]], 0xdcebf2, 210, 30);
+  b.lamp([DOME[0] - 3, CROWN - 6.5, DOME[1] + 1], 0xdcebf2, 110, 30);
+  // The ducts' mouths: work lights on the lamp ring's far side.
+  b.lamp([63.5, CROWN - 4.6, -25.5], 0xd8ecff, 70, 18);
   b.lamp([77.4, GALLERY_FLOOR + 3.6, -13.6], 0xdff5ff, 34, 14);
   b.lamp([50.7, HALL_FLOOR + 4.2, -3.5], 0xd6ecff, 40, 15);
   b.lamp([68.2, COIL_TOP + 2.7, -32.2], 0xe4f0ff, 34, 12);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { COIL_PIT, COIL_PLAN, DRAIN_OUT, DRAIN_WHEEL, RACKS, RACK_TOPS, SKID, SUMP, SUMP_HEIGHT } from './coil-layout';
 import { DOME, domeY, SPRING, strut, WORK } from './coil-shell';
-import { fringe, puddle, skirt } from './kit/ice';
+import { fringe, skirt } from './kit/ice';
 import { bulkhead } from './kit/fixtures';
 import { hash, Part, pick } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
@@ -28,7 +28,7 @@ function inset(by: number): [number, number][] {
 }
 
 /** Where each rack's lines leave the ring main: which edge of the room, and how far along it. */
-const FEEDS: [edge: number, along: number][] = [[3, 3.2], [0, 11.6], [9, 3.4]];
+const FEEDS: [edge: number, along: number][] = [[3, 3.2], [0, 3.6], [9, 3.4]];
 const MAIN_Y = SPRING - 1.05;
 
 export function buildRingMain(b: LevelBuilder) {
@@ -39,12 +39,12 @@ export function buildRingMain(b: LevelBuilder) {
     const a = pts[from + 1]!, c = pts[0]!, t = (k: number): V3 => [a[0] + (c[0] - a[0]) * k, y, a[1] + (c[1] - a[1]) * k];
     return [t(1 - cut), ...order.slice(1).map((i): V3 => [pts[i]![0], y, pts[i]![1]]), [pts[from + 1]![0], y, pts[from + 1]![1]], t(cut)];
   };
-  const suction = pipe(p, loop(outer, MAIN_Y, 0.03), 0.19, { paint: 'pvcWhite', jacket: 0.05, jacketPaint: 'jacket', flange: 5.2, joint: 'castGrey', frost: 0.42, ice: 0.7, sweep: 2.2, seg: 18, label: { text: 'SUCTION HEADER', every: 14 } });
-  pipe(p, loop(upper, MAIN_Y + 0.42, 0.025), 0.05, { paint: 'copper', flange: 5.2, joint: 'verdigris', frost: 0.2, ice: 0.25, seg: 10 });
+  const suction = pipe(p, loop(outer, MAIN_Y, 0.03), 0.19, { paint: 'pvcWhite', jacket: 0.05, jacketPaint: 'jacket', flange: 5.2, joint: 'castGrey', frost: 0.42, far: true, ice: 0.7, sweep: 2.2, seg: 18, label: { text: 'SUCTION HEADER', every: 14 } });
+  pipe(p, loop(upper, MAIN_Y + 0.42, 0.025), 0.05, { paint: 'copper', flange: 5.2, joint: 'verdigris', frost: 0.2, far: true, ice: 0.25, seg: 10 });
   for (let s = 1.4; s < suction.length - 1; s += 2.75) {
     const at = suction.station(s), side = new THREE.Vector3(DOME[0] - at.at[0], 0, DOME[1] - at.at[2]), d = new THREE.Vector3(...at.dir), out = side.addScaledVector(d, -side.dot(d)).normalize().negate();
     if (suction.elbows.some(([a, c]) => s > a - 0.3 && s < c + 0.3)) continue;
-    support(p, at, 0.24, { kind: 'wall', reach: 0.42, toward: [out.x, 0, out.z], frost: 0.4 });
+    support(p, at, 0.24, { kind: 'wall', reach: 0.42, toward: [out.x, 0, out.z], frost: 0.4, far: true });
   }
   p.place(b, [0, 0, 0]);
 }
@@ -64,11 +64,11 @@ export function buildRackGear(b: LevelBuilder) {
       // Clevis, turnbuckle and rod up to a pad on the dome.
       const y1 = domeY(x, z) - 0.25, y0 = top + 0.35;
       for (const s of [-1, 1]) p.add('castGrey', plate([[-0.13, 0], [0.13, 0], [0.09, 0.24], [0, 0.3], [-0.09, 0.24]], 0.03, { back: true }).translate(x, y0, z + s * 0.055 + 0.015), { frost: 0.4 });
-      p.add('stainless', rod(0.035, 0.2, 10).rotateX(Math.PI / 2).translate(x, y0 + 0.19, z - 0.1), {});
-      p.add('stainless', rod(0.028, Math.max(0.1, y1 - y0 - 0.18), 10).translate(x, y0 + 0.18, z), { frost: 0.42 });
+      p.add('stainless', rod(0.035, 0.2, 6).rotateX(Math.PI / 2).translate(x, y0 + 0.19, z - 0.1), {});
+      p.add('stainless', rod(0.028, Math.max(0.1, y1 - y0 - 0.18), 6).translate(x, y0 + 0.18, z), { frost: 0.42 });
       p.add('castGrey', turn([[0.03, 0], [0.06, 0.05], [0.06, 0.36], [0.03, 0.41]], 6).translate(x, y0 + (y1 - y0) * 0.4, z), { frost: 0.35 });
       p.add('castGrey', box(0.44, 0.07, 0.44, 0.015).translate(x, y1, z), { frost: 0.25 });
-      fringe(p, [x - 0.16, top - 0.02, z + 0.16], [x + 0.16, top - 0.02, z + 0.16], { max: 0.4, density: 16, cover: 0.9, seed: i * 7 + k });
+      fringe(p, [x - 0.16, top - 0.02, z + 0.16], [x + 0.16, top - 0.02, z + 0.16], { max: 0.4, density: 16, cover: 0.9, seed: i * 7 + k, far: true });
     });
     // The rack's own number, big enough to read across the room.
     const [edge, along] = FEEDS[i]!, a = COIL_PLAN[edge]!, c = COIL_PLAN[(edge + 1) % COIL_PLAN.length]!, L = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -84,8 +84,8 @@ export function buildRackGear(b: LevelBuilder) {
     p.merge(body, cx, yD, cz, Math.atan2(-ez, ex));
     // Suction back to the ring main and the liquid line in, following the dome's curve.
     const near = Math.min(dl - 1.5, 5.5), knee = drum(near, Math.min(yD + 0.1, domeY(...([drum(near, 0)[0], drum(near, 0)[2]] as [number, number])) - 0.9));
-    pipe(p, [drum(1.2, yD), knee, wall(1.25, SPRING + 0.7), wall(0.62, MAIN_Y + 0.05)], 0.15, { paint: 'pvcWhite', jacket: 0.05, flange: 3.1, joint: 'castGrey', frost: 0.45, ice: 0.8, seg: 16 });
-    pipe(p, [drum(-0.9, yD + 0.52, 0.5), drum(1.2, yD + 0.4, 0.5), [knee[0] - ez * 0.5, knee[1] + 0.15, knee[2] + ex * 0.5], wall(1.0, SPRING + 0.95, 0.55), wall(0.42, MAIN_Y + 0.42, 0.55)], 0.042, { paint: 'copper', flange: 3.1, joint: 'verdigris', frost: 0.22, ice: 0.3, seg: 10 });
+    pipe(p, [drum(1.2, yD), knee, wall(1.25, SPRING + 0.7), wall(0.62, MAIN_Y + 0.05)], 0.15, { paint: 'pvcWhite', jacket: 0.05, flange: 3.1, joint: 'castGrey', frost: 0.45, far: true, ice: 0.8, seg: 16 });
+    pipe(p, [drum(-0.9, yD + 0.52, 0.5), drum(1.2, yD + 0.4, 0.5), [knee[0] - ez * 0.5, knee[1] + 0.15, knee[2] + ex * 0.5], wall(1.0, SPRING + 0.95, 0.55), wall(0.42, MAIN_Y + 0.42, 0.55)], 0.042, { paint: 'copper', flange: 3.1, joint: 'verdigris', frost: 0.22, far: true, ice: 0.3, seg: 10 });
     valve(p, { at: drum(1.75, yD + 0.02), dir: [ex, 0, ez] }, 0.15, { size: 0.24, wheel: 'castGrey', paint: 'castGrey', frost: 0.35 });
     // Expansion valve and its bulb on the liquid line.
     p.add('stainless', turn([[0, 0], [0.09, 0], [0.11, 0.03], [0.11, 0.07], [0.06, 0.1], [0.06, 0.2], [0, 0.2]], 18).translate(...drum(-0.9, yD + 0.52, 0.5)), { frost: 0.2 });
@@ -107,7 +107,7 @@ export function buildDrain(b: LevelBuilder) {
   // Lit level gauge up the column: it reads the main.
   sightGlass(p, [vx - 0.34, vy + 2.0, z - 0.4], 2.4, { yaw: Math.PI * 0.82, color: 0xa9efe2, strength: 3.2, fill: 0.93, frost: 0.2 });
   for (const y of [11.4, 14.6, 23, 26.4]) band(p, { at: [vx, y, z], dir: [0, 1, 0] }, r + 0.004, 0.16, 'white', 0.2);
-  for (const [y, out] of [[21.9, [-0.2, 0, -1]], [13.2, [-0.5, 0, 1]]] as [number, V3][]) wrapLabel(p, { at: [vx, y, z], dir: [0, 1, 0] }, r, { kind: 'flow', text: RISER_MARK, w: 1.5, h: 0.24, color: 0xdfe6e0 }, out);
+  for (const [y, out] of [[21.9, [-0.2, 0, -1]], [13.2, [-0.5, 0, 1]]] as [number, V3][]) wrapLabel(p, { at: [vx, y, z], dir: [0, 1, 0] }, r, { kind: 'flow', text: RISER_MARK, w: 1.5, h: 0.24, color: 0x123f3a }, out);
   for (const y of [12.6, 24.6]) for (const s of [-1, 1]) { strut(p, [vx + s * 0.44, y, z], [vx + s * 1.5, y + 0.05, z - 1.2], 0.05, 0.06, 'aluminium', { frost: 0.4 }); }
   fringe(p, [vx - 0.4, vy - 0.75, z - 0.35], [vx + 0.4, vy - 0.75, z - 0.35], { max: 0.8, density: 12, cover: 0.8, seed: 3 });
   // Below the gate: out to the east, up the end of the bridge and through the north wall to the lane.
@@ -194,7 +194,7 @@ export function buildSkid(b: LevelBuilder) {
   for (let i = 0; i < 4; i++) gauge(p, [x0 + 3.9 + i * 0.33, y + 1.55, zc + 0.22], [0, 0, 1], { r: 0.095, unit: i % 2 ? 'C' : 'bar', max: i % 2 ? 40 : 60, value: pick(0.02, 0.4, i), stem: 0.02 });
   p.merge(bulkhead({ color: WORK, strength: 2.2, wash: [0.6, 0.14], frost: 0.2 }, 0.1), x0 + 5.05, y + 1.72, zc + 0.19);
   hose(p, [x0 + 3.3, y + 0.8, zc + 0.2], [x0 + 3.75, y + 0.3, zc + 0.5], 0.03, { ribbed: true, sag: 0.18 });
-  skirt(p, x0 + 0.1, x1 - 0.1, y, z1 + 0.01, { height: 0.12, reach: 0.34, seed: 8 }); puddle(p, 1.1, 0.7, x0 + 2, y + 0.004, z1 + 0.6, 9);
+  skirt(p, x0 + 0.1, x1 - 0.1, y, z1 + 0.01, { height: 0.07, reach: 0.13, seed: 8 });
   p.place(b, [0, 0, 0]);
   b.physics_box([(x0 + x1) / 2, (y + top) / 2, zc], [L / 2, (top - y) / 2, (z1 - z0) / 2]);
 }

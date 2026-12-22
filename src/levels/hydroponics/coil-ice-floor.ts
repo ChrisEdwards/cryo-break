@@ -16,7 +16,7 @@ const ROUND_SUMP: Loop = ragged(SUMP.map(([x, z]) => { const l = Math.hypot(x - 
 export function buildFloorIce(b: LevelBuilder) {
   const material = lakeIce({ absorb: { x: 1.5, y: 0.62, z: 0.5 }, deep: 0x16272c, pale: 0x8fb3b8, milk: 0.42, glow: 0.4 });
   for (const [outline, holes] of [[SOUTH, [ROUND_SUMP]], [NORTH, []]] as [Loop, Loop[]][]) {
-    const frost: FrostEdge[] = [{ line: outline, reach: 1.1, amount: 1 }, ...holes.map((line) => ({ line, reach: 0.7, amount: 0.95 }))];
+    const frost: FrostEdge[] = [{ line: outline, reach: 1.5, amount: 0.85 }, ...holes.map((line) => ({ line, reach: 0.8, amount: 0.62 }))];
     const { top, under } = iceSheet({ outline, holes, y: COIL_PIT + 0.022, thickness: 0.02, frost, detail: 0.6,
       depthAt: (x, z) => 0.34 + 0.12 * wobble(x * 0.4, z * 0.4, 1), stressAt: (x, z) => Math.max(0, 0.3 * wobble(x * 0.35, z * 0.35, 9)) });
     under.dispose();

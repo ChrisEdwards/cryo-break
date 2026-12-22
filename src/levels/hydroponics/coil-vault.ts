@@ -17,7 +17,6 @@ import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-wal
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
 import { collidersOnly } from './kit/paint';
-import { DRAIN_OPEN } from './ring-valves';
 import { HALL_FLOOR } from './tower-layout';
 
 function recoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVERY) {
@@ -33,7 +32,7 @@ export function buildCoilVault(b: LevelBuilder) {
   b.data.zones.push({
     id: COIL_VAULT, name: 'COIL VAULT', min: [41.7, COIL_PIT - 0.35, -35.25], max: [82.05, COIL_ROOF + 0.15, 8.1],
     checkpoint: COIL_LOW_CHECKPOINT, yaw: Math.PI / 2, sees: [`${GALLERY}@${COIL_SILL}`, `${JACKET_LANE}@${JACKET_SILL}`],
-    reverb: 'hall', fog: 0x7c94a0, fogDensity: 0.013, sky: 0xe2f4ff, ground: 0xa1aeb6, amb: 1.42, exposure: 1.14, cold: 1,
+    reverb: 'hall', fog: 0x5b7480, fogDensity: 0.005, sky: 0xe2f4ff, ground: 0x8d9aa2, amb: 0.72, exposure: 1.14, cold: 1,
   });
   // The blockout still carries bodies and shots; what you see is built over it, below.
   collidersOnly(b, () => {
@@ -67,7 +66,6 @@ export function buildCoilVault(b: LevelBuilder) {
     b.physics.addStaticTrimesh(slabGeometry(plan, COIL_ROOF - 0.01, COIL_ROOF - bottom - 0.01));
     b.live(coilIce({ plan, bottom, top: RACK_TOPS[i]!, seed: i + 3, clear: { x: hx, z: hz, r: 1.05 } }), [plan[0][0], COIL_PIT + 1, plan[0][1]]);
   });
-  b.handGear({ kind: 'valve', pos: DRAIN_WHEEL, yaw: Math.PI, label: 'OPEN DRAIN VALVE', signal: DRAIN_OPEN });
   b.data.canisters.push(DROP_COOLANT);
 
   buildWalls(b); buildWallLights(b); buildDome(b);
