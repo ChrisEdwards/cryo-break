@@ -1,0 +1,307 @@
+// Everything in the Pump Hall that is walked on, held on to, or carries something: decks and kerbs, the two ways down
+// from the header, the ring main overhead, the surge vessel, the priming set, the crane and the lanterns.
+import * as THREE from 'three';
+import type { LevelBuilder, V3 } from '../../game/level';
+import type { Outline } from '../shared/blockout';
+import { duct } from './kit/ceiling';
+import { AMBER, bulkhead, growStrip, JADE, lantern, lowLamp, ROSE } from './kit/fixtures';
+import { deck, floorPlan } from './kit/floor';
+import { fringe, puddle, rime, skirt } from './kit/ice';
+import { cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from './kit/machines';
+import { hash, Part, pick, type Paint } from './kit/paint';
+import { hexBolt } from './kit/panels';
+import { cableTray, gauge, pipe, sightGlass, support, valve } from './kit/pipes';
+import { runs } from './kit/run';
+import { barX, box, Faces, plate, rod, tube, turn, type V2 } from './kit/shape';
+import { edge, rail, ramp, stairs, type RailOptions } from './kit/stairs';
+import { LAKE } from './pump-ice';
+import {
+  EAST_PUMP_RAMP, EAST_SHELF_RAMP, NORTH_STAIR, PUMP_FLOOR, PUMP_ISLAND, PUMP_PLAN, SHELF_FLOOR, VALVE, WEST_SHELF_RAMP,
+} from './pump-layout';
+import { TENDING_DECK } from './tower-layout';
+import { RING } from '../../render/materials/ring';
+
+export const PUMP_DECK = 'pump-hall-deck';
+const Y = PUMP_FLOOR, TAU = Math.PI * 2;
+
+/** A thin upright guard you can jump but not walk through, along a sloped or level line. */
+export function guard(b: LevelBuilder, a: V3, c: V3, height = 1.05) {
+  const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]), run = Math.hypot(d.x, d.z), quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(d.z, d.x));
+  if (Math.abs(d.y) < 0.01) { b.physics.addStaticBox(new THREE.Vector3((a[0] + c[0]) / 2, a[1] + height / 2, (a[2] + c[2]) / 2), new THREE.Vector3(run / 2, height / 2, 0.035), quat); return; }
+  // Sloped: a sheared slab, as a hull.
+  const nx = -d.z / run * 0.035, nz = d.x / run * 0.035;
+  b.physics.addStaticHull(new Float32Array([a, c].flatMap(([x, y, z]) => [0, height].flatMap((h) => [-1, 1].flatMap((s) => [x + nx * s, y + h, z + nz * s])))));
+}
+/** A kit rail and its collider. */
+export function guarded(b: LevelBuilder, points: V3[], o: RailOptions = {}) {
+  rail(b, points, o);
+  for (let i = 1; i < points.length; i++) guard(b, points[i - 1]!, points[i]!, o.height ?? 1.05);
+}
+
+/** Bolted plate laid flat round a loop: `width` metres outside it, standing `up` proud. */
+function curb(p: Part, loop: Outline, width: number, y: number, o: { up?: number; paint?: Paint; bolts?: number; frost?: number; inward?: boolean } = {}) {
+  const f = new Faces(), n = loop.length, up = o.up ?? 0.006, area = loop.reduce((s, [x, z], i) => { const [a, c] = loop[(i + 1) % n]!; return s + x * c - a * z; }, 0), side = (area > 0 ? 1 : -1) * (o.inward ? -1 : 1);
+  const normal = (i: number): V2 => { const a = loop[(i + n - 1) % n]!, c = loop[(i + 1) % n]!, l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[1] - a[1]) / l * side, -(c[0] - a[0]) / l * side]; };
+  let run = 0;
+  for (let i = 0; i < n; i++) {
+    const a = loop[i]!, c = loop[(i + 1) % n]!, na = normal(i), nc = normal((i + 1) % n), L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    const at = (q: readonly [number, number], m: V2, d: number, h: number): V3 => [q[0] + m[0] * d, y + h, q[1] + m[1] * d];
+    const v = (q: readonly [number, number], m: V2, d: number, h: number, u: number, nn: V3, wear = 0) => ({ p: at(q, m, d, h), n: nn, uv: [run + u, d] as V2, wear });
+    const flat: V3 = [0, 1, 0], quad = (d0: number, h0: number, d1: number, h1: number, tilt: number, wear: number) => {
+      const ma: V3 = tilt ? [na[0] * tilt, 1, na[1] * tilt] : flat, mc: V3 = tilt ? [nc[0] * tilt, 1, nc[1] * tilt] : flat;
+      const A = v(a, na, d0, h0, 0, ma, wear), B = v(c, nc, d0, h0, L, mc, wear), C = v(c, nc, d1, h1, L, mc, wear), D = v(a, na, d1, h1, 0, ma, wear);
+      const e1 = [B.p[0] - A.p[0], B.p[2] - A.p[2]], e2 = [D.p[0] - A.p[0], D.p[2] - A.p[2]];
+      if (e1[1]! * e2[0]! - e1[0]! * e2[1]! > 0) f.quad(A, B, C, D); else f.quad(A, D, C, B);
+    };
+    quad(0, -0.05, 0.012, up, -1, 1); quad(0.012, up, width - 0.012, up, 0, 0); quad(width - 0.012, up, width, -0.004, 1, 1);
+    if (o.bolts) for (let s = o.bolts * 0.5; s < L; s += o.bolts) { const k = s / L, x = a[0] + (c[0] - a[0]) * k + (na[0] + (nc[0] - na[0]) * k) * width * 0.5, z = a[1] + (c[1] - a[1]) * k + (na[1] + (nc[1] - na[1]) * k) * width * 0.5; p.add('stainless', hexBolt(0.02, 0.012).rotateX(-Math.PI / 2).translate(x, y + up, z), { frost: 0.2, shadow: false }); }
+    run += L;
+  }
+  p.add(o.paint ?? 'stainless', f.build(), { frost: o.frost ?? 0.3, shadow: false });
+}
+
+const HOLES: Outline[] = [[[153.9, -61], [158.1, -61], [158.1, -52], [153.9, -52]], [[168, -47.6], [178, -47.6], [178, -43.4], [168, -43.4]]];
+export const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
+
+export function pumpFloors(b: LevelBuilder, shelf: Outline) {
+  const dist = (x: number, z: number, line: Outline) => { let d = 1e9; line.forEach((a, i) => { const c = line[(i + 1) % line.length]!, dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }); return d; };
+  floorPlan(b, {
+    name: PUMP_DECK, outline: PUMP_PLAN, levels: [Y, TENDING_DECK, SHELF_FLOOR], base: 'grating',
+    zones: [
+      { finish: 'tread', shape: { path: [[155.5, -84], [155.6, -66], [150.6, -53], [157, -46], [165, -40.6]], width: 2.2 }, why: 'The round: plate down the west side for the trolley' },
+      { finish: 'tread', shape: { path: [[190, -73], [191.8, -57], [185, -46]], width: 1.6 }, why: 'Behind the pumps, between the ports' },
+      { finish: 'epoxy', shape: { band: [0, 0.75] }, why: 'Coated gutter along the walls' },
+      { finish: 'tread', shape: { rect: [167.1, -81.4, 171.9, -79.6] }, why: 'Foot of the stair' },
+      { finish: 'rubber', shape: { rect: [167.6, -99.8, 172.4, -94.6] }, why: 'Mat inside the header door' },
+      { finish: 'rubber', shape: { disc: [172, -65.6, 1.25] }, why: 'Where you stand to turn the wheel' },
+    ],
+    stencils: [
+      { text: 'P-3', at: [182.6, -50.4], size: [1.6, 0.8], up: [0, -1] }, { text: 'SUPPLY', at: [172, -64.75], size: [1.6, 0.3], up: [0, -1] },
+    ],
+    traffic: [{ path: [[169.7, -99], [169.7, -94]], width: 1.4 }, { path: [[155.5, -84], [155.6, -66], [150.6, -53]], width: 1.0 }],
+    // Ice crept out over the grating from the basin, and lies white in the bars.
+    stain: (x, z, n) => Math.max(0, 1 - dist(x, z, LAKE) / (0.6 + n * 1.5)) * 0.9 * n,
+  });
+  deck(b, PUMP_DECK, PUMP_PLAN, Y, 0.37, [LAKE, ...HOLES]);
+  deck(b, PUMP_DECK, PUMP_ISLAND, Y, 0.42);
+  deck(b, PUMP_DECK, DECK, TENDING_DECK, 0.12);
+  deck(b, PUMP_DECK, shelf, SHELF_FLOOR, 0.4);
+  const p = new Part();
+  curb(p, LAKE, 0.34, Y, { bolts: 0.85, frost: 0.35 });
+  curb(p, PUMP_ISLAND, 0.3, Y, { bolts: 0.55, frost: 0.4, inward: true, paint: 'galv' });
+  p.place(b, [0, 0, 0]);
+
+  // The landing's own steel: joists under open grating, a fascia hung with ice.
+  const q = new Part(), yd = TENDING_DECK;
+  for (let x = 163.6; x < 185; x += 2.1) q.add('steel', box(0.12, 0.3, 6.3, 0.008).translate(x, yd - 0.28, -96.8), { slide: true, frost: 0.25 });
+  for (const z of [-94, -96.8, -99.6]) q.add('steel', box(z < -99 ? 18.4 : z < -96 ? 20.5 : 23, 0.12, 0.16, 0.008).translate(z < -99 ? 171.8 : z < -96 ? 172.8 : 174, yd - 0.49, z), { slide: true, frost: 0.25 });
+  q.place(b, [0, 0, 0]);
+  edge(b, [186.2, yd, -93.5], [162.5, yd, -93.5], { fascia: 0.52, icicles: 0.55, frost: 0.4 });
+  edge(b, [162.5, yd, -93.5], [162.5, yd, -99.8], { fascia: 0.52, icicles: 0.4, frost: 0.4 });
+}
+
+/** Two ways down from the header, and their hands. */
+export function pumpStairs(b: LevelBuilder) {
+  const ice = { ice: 0.16, frost: 0.4 }, lit = { lanterns: { every: 3, glow: { strength: 2.8, wash: [0.9, 0.5] as [number, number] } } };
+  stairs(b, ...NORTH_STAIR, 4.8, { icicles: true, frost: 0.4, tread: 'galv' });
+  ramp(b, ...EAST_PUMP_RAMP, 4.5, { deck: PUMP_DECK, frost: 0.3 });
+  const [[sx, sy, sz], [, hy, hz]] = NORTH_STAIR, half = 2.4;
+  for (const s of [-1, 1] as const) {
+    const x = sx + s * (half - 0.05);
+    guarded(b, [[x, sy + 0.12, sz - 0.35], [x, hy + 0.04, hz + 0.05]], { ...ice, ...lit, lanterns: { ...lit.lanterns, side: -s as 1 | -1 } });
+    // Closed in with sheet below, where the headroom runs out.
+    const p = new Part(), run = sz - hz, cut: V2[] = [[0.2, 0], [run * 0.42, 0], [run * 0.42, (hy - sy) * 0.42 - 0.3], [0.2, 0.02]];
+    p.add('sageDark', plate(cut, 0.03, { back: true, c: 0.006 }).translate(0, 0, 0.015), { slide: true, frost: 0.3 });
+    for (let k = 1; k < 4; k++) { const at = 0.2 + (run * 0.42 - 0.2) * k / 4, h = at / run * (hy - sy) - 0.32; if (h > 0.1) p.add('aluminiumDark', box(0.06, h, 0.05, 0.006, { open: ['-y'] }).translate(at, h / 2, 0), { frost: 0.3 }); }
+    skirt(p, 0.3, run * 0.42, 0, 0.02 * s, { height: 0.12, reach: 0.25 * s, seed: 3 + s });
+    p.place(b, [sx + s * (half - 0.12), sy, sz], Math.PI / 2);
+  }
+  // Far end wall of the void under the stair.
+  b.geo; const back = new Part(), at = 0.42, h = (hy - sy) * at - 0.3;
+  back.add('sageDark', box(4.5, h, 0.04, 0.01, { border: 0.2 }).translate(0, h / 2, 0), { slide: true, frost: 0.3 });
+  back.merge(controlBox(0.4, 0.5, 0.18, { lamp: JADE, text: 'STAIR LTG' }), 1.2, 1.1, -0.02, Math.PI);
+  back.place(b, [sx, sy, sz + (hz - sz) * at]);
+
+  const [[ex, ey, ez], [fx, fy, fz]] = EAST_PUMP_RAMP, L = Math.hypot(fx - ex, fz - ez), nx = -(fz - ez) / L, nz = (fx - ex) / L;
+  for (const s of [-1, 1]) {
+    const o = s * 2.2;
+    guarded(b, [[ex + nx * o + (fx - ex) * 0.03, ey + 0.16, ez + nz * o + (fz - ez) * 0.03], [fx + nx * o, fy, fz + nz * o]], { ...ice, ...lit, lanterns: { ...lit.lanterns, side: s as 1 | -1 } });
+  }
+  // The landing's open edges. The lockers guard the stretch between the stair and the ramp.
+  const d = TENDING_DECK;
+  guarded(b, [[162.56, d, -99.6], [162.56, d, -93.56], [167.1, d, -93.56]], { ...ice, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
+  guarded(b, [[182.45, d, -93.56], [185.9, d, -93.56]], { ...ice, toe: true });
+  const row = new Part();
+  for (let i = 0; i < 4; i++) row.merge(cabinet(1.38, 0.92, 0.46, { title: ['VALVE DRIVE', 'PUMP P-1', 'PUMP P-2', 'PUMP P-3'][i], doors: 2, seed: i + 2, frost: 0.35, lamps: i % 2 ? [0x9fe8b8] : [0xffc070, 0x9fe8b8], paint: i === 0 ? 'white' : 'sageLight' }), -2.1 + i * 1.4, 0, 0);
+  rime(row, [-2.8, 0.95, 0.2], [2.8, 0.95, 0.2], { r: 0.05, seed: 6 });
+  row.place(b, [174.9, d, -93.52], Math.PI);
+
+  // Down to the shelf: a ramp in each hole, its three open sides railed.
+  for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) ramp(b, a, c, 4.2, { deck: PUMP_DECK, frost: 0.3 });
+  const y = PUMP_FLOOR, glow = { every: 3, glow: { strength: 2.8 } };
+  guarded(b, [[153.86, y, -60.9], [153.86, y, -51.96], [158.14, y, -51.96], [158.14, y, -60.9]], { ...ice, toe: true, lanterns: { ...glow, side: -1 } });
+  guarded(b, [[177.9, y, -47.64], [167.96, y, -47.64], [167.96, y, -43.36], [177.9, y, -43.36]], { ...ice, toe: true, lanterns: { ...glow, side: 1 } });
+}
+
+/** The ring main: a white 1.1 m pipe on brackets under the coves, taking each pump's delivery, and what runs with it. */
+export function pumpMains(b: LevelBuilder) {
+  const p = new Part(), y = Y + 12.6;
+  const line = pipe(p, [[183.6, y, -96.9], [192, y, -86.6], [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], [171, y, -37.8]], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: true, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
+  for (const [a, c] of line.straights(1.5)) for (let s = a + 0.8; s < c - 0.4; s += 4.1) support(p, line.station(s), 0.55, { kind: 'hang', reach: 4.4, frost: 0.3 });
+  for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.7, cover: 0.4, density: 5, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
+  // Pump 1 is too far out to stand under it: its delivery crosses over the landing.
+  pipe(p, [[176, Y + 10.7, -89.51], [176, y, -89.51], [189.4, y, -90.1]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
+  valve(p, { at: [181.6, y, -89.75], dir: [1, 0, 0] }, 0.34, { up: [0, 1, 0], frost: 0.3, tag: 'V-11' });
+  // Tees where the others join.
+  for (const [x, z] of [[192, -79.9], [188.06, -51]] as const) p.add('castTeal', turn([[0.36, -1.0], [0.5, -0.98], [0.5, -0.9], [0.38, -0.86], [0.4, -0.5], [0.52, -0.2]], 28).translate(x, y, z), { slide: true, frost: 0.4 });
+
+  // Pipes at the top of the first storey, round every wall but the one with the landing against it.
+  for (const run of runs(PUMP_PLAN)) {
+    if (run.edge === 4) continue;
+    const q = new Part(), L = run.length, h = Y + 4.05, seed = run.edge * 5;
+    const set: [number, number, number, Paint][] = [[h, 0.36, 0.15, 'pvcTeal'], [h + 0.42, 0.34, 0.1, 'pvcWhite'], [h - 0.34, 0.3, 0.045, 'copper'], [h - 0.46, 0.3, 0.035, 'pvcGrey']];
+    for (const [yy, z, r, paint] of set) if (L > 3) {
+      const l = pipe(q, [[0.3, yy, z], [L - 0.3, yy, z]], r, { paint, flange: r > 0.08 ? 4.1 : 0, seg: r > 0.08 ? 14 : 8, frost: 0.3, ice: r > 0.12 ? 0.35 : 0, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 6 } : undefined });
+      void l;
+    }
+    for (let x = 1.1; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
+    // One riser a wall drops to a valve at chest height.
+    if (L > 9) { const x = L * pick(0.3, 0.7, seed, 2); const l = pipe(q, [[x, h, 0.36], [x, Y + 0.12, 0.36]], 0.09, { paint: 'pvcTeal', flange: 1.9, seg: 14, frost: 0.35 }); valve(q, l.station(2.7), 0.09, { up: [0, 0, 1], frost: 0.3, tag: `V-${20 + run.edge}` }); q.merge(new Part().add('castGrey', box(0.32, 0.12, 0.3, 0.012, { open: ['-y'] }).translate(0, 0.06, 0), { frost: 0.5 }), x, Y, 0.36); }
+    q.place(b, run.matrix);
+  }
+}
+
+/** Fourteen tonnes of surge: the one pale thing on the east side that isn't a pump. */
+export function surgeVessel(b: LevelBuilder, x: number, z: number, h: number) {
+  const p = new Part(), r = 2.12;
+  p.merge(vessel(r, h - 0.2, { paint: 'cream', base: 0.7, sight: 0.62, manway: false, ice: 0.6, frost: 0.24, seed: 3, plate: ['SURGE VESSEL 1', ['14 000 l   900 kPa', 'HALCYON 2041']] }));
+  // Gauge glasses taller than you, still faintly lit, on the side the room sees.
+  for (const [a, y0] of [[-0.62, 3.2], [0.62, 6.1]] as const) { const q = new Part(); sightGlass(q, [0, 0, 0.18], 2.6, { fill: 0.55, strength: 2.6, frost: 0.2 }); q.wash(JADE, 0.4, 1.4, 3.4, 0, 1.3, 0.01); p.merge(q, Math.sin(a) * r, y0, Math.cos(a) * r, a); }
+  // Its line comes off the top, over, and down to the main behind it.
+  pipe(p, [[0, h - 0.5, 0], [0, h + 0.9, 0], [0, h + 0.9, -2.0], [0, 12.7, -2.0]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.7, flange: 0, frost: 0.4, seg: 24 });
+  pipe(p, [[-1.0, 0.9, r * 0.8], [-1.0, 0.9, r + 0.36], [-1.0, 0.1, r + 0.36]], 0.16, { paint: 'pvcTeal', sweep: 1.4, seg: 16, frost: 0.4 });
+  for (let i = 0; i < 3; i++) p.add('castWhite', turn([[r + 0.004, 0], [r + 0.05, 0.02], [r + 0.05, 0.1], [r + 0.004, 0.12]], 40).translate(0, 2.6 + i * 3.1, 0), { slide: true, frost: 0.3 });
+  p.decal({ kind: 'stencil', text: 'SV-1', size: 0.7, color: 0x33443f, worn: 0.3 }, 0, 5.1, r + 0.01);
+  p.place(b, [x, Y, z], -Math.PI / 2 + 0.35);
+}
+
+/** The priming set by the north-west port: a chiller block, a lying tank and a small pump on one skid. */
+export function primingSet(b: LevelBuilder, x: number, z: number) {
+  const p = skid(3.1, 3.1, 0.26);
+  p.merge(coolerBlock(2.7, 1.9, 1.0), 0, 0.26, 0.92);
+  p.merge(lyingTank(0.5, 2.5, { frost: 0.4, clearance: 0.12 }), 0, 0.26, -0.85);
+  const { part, discharge } = pumpSet(0.26, 1.5, { ice: 0.16, plate: ['PRIMING 2', ['7 kW  1480 RPM', 'HEAVY WORKS']], box: 0.5 });
+  pipe(part, [discharge, [discharge[0] + 0.4, discharge[1], discharge[2]], [discharge[0] + 0.4, 1.9, discharge[2]], [-0.2, 1.9, discharge[2]]], 0.11, { paint: 'pvcTeal', frost: 0.3, ice: 0.2 });
+  p.merge(part, -0.85, 1.36, -0.85);
+  p.merge(cabinet(0.7, 1.5, 0.4, { title: 'PRIMING', doors: 1, lamps: [0xff5a3c, 0x9fe8b8], frost: 0.3 }), 1.0, 0.26, -1.45, Math.PI);
+  p.place(b, [x, Y, z], Math.PI / 2);
+}
+/** Finned cooler in a frame, its face grown over with frost, a fan on each half (PH3's block by the wall). */
+export function coolerBlock(w: number, h: number, d: number): Part {
+  const p = new Part(), z = d / 2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('stainless', box(0.08, h, 0.08, 0.008, { open: ['-y'] }).translate(sx * (w / 2 - 0.04), h / 2, sz * (z - 0.04)), { slide: true, frost: 0.4 });
+  for (const y of [0.12, h - 0.04]) for (const sz of [-1, 1]) p.add('stainless', box(w, 0.08, 0.08, 0.008).translate(0, y, sz * (z - 0.041)), { slide: true, frost: 0.5 });
+  p.add('sageDark', box(w - 0.1, 0.05, d + 0.06, 0.012).translate(0, h + 0.02, 0), { slide: true, frost: 0.95 });
+  p.add('galvDark', box(w - 0.18, h - 0.28, d - 0.24, 0.006).translate(0, h / 2 + 0.04, 0), { slide: true, frost: 0.55 });
+  for (const s of [-1, 1]) for (let x = -w / 2 + 0.13; x < w / 2 - 0.1; x += 0.045) p.add('aluminium', box(0.006, h - 0.3, 0.05, 0.001).translate(x, h / 2 + 0.04, s * (z - 0.1)), { frost: 0.5, shadow: false });
+  for (const x of w > 1.6 ? [-0.25, 0.25] : [0]) p.merge(fanUnit(Math.min(0.36, h * 0.24), 0.16, { frost: 0.4 }), x * w, h * 0.55, z - 0.08);
+  for (const [y, r] of [[h * 0.3, 0.05], [h * 0.75, 0.05]] as const) pipe(p, [[w / 2 - 0.2, y, 0], [w / 2 + 0.22, y, 0], [w / 2 + 0.22, 0.02, 0]], r, { paint: 'pvcWhite', flange: 0, frost: 0.7, ice: 0.12 });
+  fringe(p, [-w / 2, h - 0.02, z + 0.03], [w / 2, h - 0.02, z + 0.03], { max: 0.35, cover: 0.85, density: 13, seed: w });
+  rime(p, [-w / 2, h + 0.05, z], [w / 2, h + 0.05, z], { r: 0.07, seed: h });
+  p.merge(nameplate('BRINE COOLER', ['110 kW', 'HALCYON 2041'], 0.24, 0.12), 0, 0.27, z + 0.002);
+  return p;
+}
+
+/** The casing round an Eel's pipe: a ribbed cast box on the deck, iced over the top. z = 0 is the lip, facing +z; it runs
+ * back `length` metres. The bore is `pipe-port.ts`'s. */
+export function portHousing(length: number, tag: string): Part {
+  const p = new Part(), w = 1.28, h = 2.5, c = 0.42, body: Paint = 'castGreen', frost = 0.3;
+  const shell: V2[] = [[-w, 0], [-w, h - c], [-w + c, h], [w - c, h], [w, h - c], [w, 0]];
+  const hole = Array.from({ length: 28 }, (_, i): V2 => { const a = i / 28 * TAU; return [Math.cos(a) * 1.08, Math.max(0.012, 0.88 + Math.sin(a) * 1.08)]; }).filter(([x, y], i, all) => { const [m, n] = all[(i + 1) % all.length]!; return Math.hypot(x - m, y - n) > 0.02; });
+  p.add(body, plate([...shell].reverse(), 0.1, { c: 0.03, holes: [hole] }).translate(0, 0, -0.01), { slide: true, frost });
+  // Barrel, ribbed: seen from outside only.
+  const skin = (o: number, from: number, len: number, paint: Paint) => p.add(paint, barX([[w + o, 0], [w + o, h - c + o * 0.4], [w - c + o * 0.4, h + o], [-w + c - o * 0.4, h + o], [-w - o, h - c + o * 0.4], [-w - o, 0]], len, { closed: false, bevel: 0.03 }).rotateY(-Math.PI / 2).translate(0, 0, from), { slide: true, frost });
+  skin(-0.03, -length + 0.05, length - 0.1, body);
+  for (let z = -0.22; z > -length + 0.2; z -= 1.12) skin(0.03, z - 0.16, 0.16, body);
+  for (const s of [-1, 1]) for (let y = 0.3; y < h - c; y += 0.42) p.add('stainless', hexBolt(0.03).translate(s * (w - 0.1), y, -0.01), { frost });
+  for (const x of [-0.7, -0.35, 0, 0.35, 0.7]) p.add('stainless', hexBolt(0.03).translate(x, h - 0.11, -0.01), { frost });
+  for (const s of [-1, 1]) p.decal({ kind: 'hazard', w: 0.62, h: 0.13 }, s * (w - 0.24), 0.17, -0.008, 0, 0, 0);
+  // What feeds it: a junction box, a steel conduit and a big lifting lug each side.
+  p.merge(controlBox(0.34, 0.44, 0.16, { lamp: AMBER, text: tag }), w - 0.03, 1.45, -1.0, Math.PI / 2);
+  p.merge(nameplate(`PIPE ACCESS ${tag}`, ['BLANK UNDER PRESSURE', 'STAND CLEAR'], 0.3, 0.13), -w + 0.03, 1.5, -1.0, -Math.PI / 2);
+  for (const z of [-0.8, -length + 1]) { p.add('castSteel', plate([[-0.16, 0], [0.16, 0], [0.07, 0.24], [-0.07, 0.24]], 0.05, { back: true, holes: [Array.from({ length: 10 }, (_, i): V2 => [Math.cos(i / 10 * TAU) * 0.045, 0.15 + Math.sin(i / 10 * TAU) * 0.045])] }).translate(0, h - 0.03, z), { frost: 0.5 }); }
+  for (const s of [-1, 1]) { rime(p, [s * (w - c), h - 0.01, -0.05], [s * (w - c), h - 0.01, -length + 0.2], { r: 0.1, seed: s + 2 }); fringe(p, [s * (w + 0.03), h - c - 0.02, -0.1], [s * (w + 0.03), h - c - 0.02, -length + 0.3], { max: 0.5, cover: 0.5, density: 8, seed: 5 + s }); }
+  rime(p, [-w + c, h, 0], [w - c, h, 0], { r: 0.09, seed: 8 });
+  fringe(p, [-w + c, h - 0.02, 0.02], [w - c, h - 0.02, 0.02], { max: 0.3, cover: 0.6, density: 10, seed: 9 });
+  for (const s of [-1, 1]) { const q = new Part(); skirt(q, 0.1, length - 0.2, 0, 0, { height: 0.16, reach: 0.34, seed: 11 + s }); p.merge(q, s * w, 0, s > 0 ? 0 : -length, s * Math.PI / 2); }
+  return p;
+}
+
+/** Overhead travelling crane, parked with an impeller in its slings over the island. */
+export function pumpCrane(b: LevelBuilder) {
+  const p = new Part(), y = Y + 15.1, x0 = 160.6, x1 = 189.6, z = -69;
+  for (const x of [x0, x1]) {
+    p.add('steelDark', barX([[-0.16, 0], [0.16, 0], [0.16, 0.04], [0.03, 0.06], [0.03, 0.4], [0.16, 0.42], [0.16, 0.46], [-0.16, 0.46], [-0.16, 0.42], [-0.03, 0.4], [-0.03, 0.06], [-0.16, 0.04]], 36, { bevel: 0.006 }).rotateY(-Math.PI / 2).translate(x, y, -88), { slide: true, frost: 0.2 });
+    for (let k = -87.4; k < -52; k += 4.6) { p.add('steelDark', box(0.1, 1.6, 0.1, 0.01).translate(x, y + 1.24, k), { frost: 0.15 }); p.add('steelDark', box(0.44, 0.05, 0.3, 0.008).translate(x, y + 0.48, k), { frost: 0.15 }); }
+  }
+  const L = x1 - x0;
+  for (const s of [-0.75, 0.75]) p.add('sageLight', box(L + 0.5, 0.62, 0.36, 0.02).translate((x0 + x1) / 2, y - 0.2, z + s), { slide: true, frost: 0.16 });
+  for (const x of [x0, x1]) { p.add('charcoal', box(0.5, 0.4, 2.7, 0.03).translate(x, y - 0.19, z), { slide: true, frost: 0.2 }); for (const s of [-1.36, 1.36]) p.decal({ kind: 'hazard', w: 0.48, h: 0.3 }, x, y - 0.19, z + s, s > 0 ? 0 : Math.PI); }
+  for (const s of [-1, 1]) p.decal({ kind: 'stencil', text: 'SWL 12 t', size: 0.4, color: 0x26322d, worn: 0.25 }, 167, y - 0.2, z + s * 0.931, s > 0 ? 0 : Math.PI);
+  const tx = VALVE[0] - 3.2;
+  p.add('charcoal', box(1.7, 0.36, 2.2, 0.03).translate(tx, y + 0.32, z), { slide: true, frost: 0.2 });
+  p.add('castGreen', rod(0.34, 1.3, 24).rotateZ(Math.PI / 2).translate(tx + 0.65, y + 0.78, z), { slide: true, frost: 0.3 });
+  p.add('castPale', rod(0.24, 0.6, 20).rotateZ(Math.PI / 2).translate(tx + 1.3, y + 0.78, z), { slide: true, frost: 0.3 });
+  p.merge(controlBox(0.5, 0.4, 0.2, { lamp: 0x9fe8b8 }), tx - 0.4, y - 0.05, z + 1.12);
+  p.merge(cableTray(12, { width: 0.2, cables: 4, seed: 4, loops: 3 }), tx + 1, y + 0.16, z - 1.1);
+  p.place(b, [0, 0, 0]);
+
+  // The load hangs from a pivot and never quite stops moving.
+  const drop = 6.2, load = new Part();
+  for (const s of [-1, 1]) for (const k of [-1, 1]) load.add('steelDark', rod(0.014, drop, 6).translate(s * 0.16, -drop, k * 0.1), { frost: 0.3 });
+  load.add('yellow', box(0.62, 0.7, 0.36, 0.04).translate(0, -drop - 0.3, 0), { slide: true, frost: 0.25 });
+  load.add('castSteel', rod(0.2, 0.44, 20).rotateX(Math.PI / 2).translate(0, -drop - 0.2, 0.22 - 0.44), { frost: 0.25 });
+  load.add('castSteel', tube(Array.from({ length: 15 }, (_, i): V3 => { const a = 0.6 + i / 14 * 4.4; return [Math.sin(a) * 0.17, -drop - 1.02 + Math.cos(a) * 0.17, 0]; }), (t) => 0.055 * (1 - 0.45 * t), 10, { caps: true }), { frost: 0.4 });
+  const low = -drop - 3.1;
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; load.add('steel', tube([[0, -drop - 1.16, 0], [Math.cos(a) * 0.5, low + 0.75, Math.sin(a) * 0.5]], 0.016, 6), { frost: 0.3 }); }
+  // A spare impeller: hub, shroud and seven curved vanes.
+  load.add('castSteel', turn([[0.16, low + 0.02], [0.24, low], [0.24, low + 0.52], [0.18, low + 0.76], [0.1, low + 0.78]], 24), { slide: true, frost: 0.3 });
+  load.add('castSteel', turn([[0.24, low], [0.92, low], [0.94, low + 0.03], [0.92, low + 0.06], [0.24, low + 0.08]], 40), { slide: true, frost: 0.4 });
+  load.add('castSteel', turn([[0.92, low + 0.36], [0.94, low + 0.38], [0.92, low + 0.42], [0.6, low + 0.5], [0.48, low + 0.66], [0.44, low + 0.66], [0.55, low + 0.46], [0.92, low + 0.36]], 40), { slide: true, frost: 0.4 });
+  for (let i = 0; i < 7; i++) for (let k = 0; k < 4; k++) { const r0 = 0.24 + k * 0.17, r1 = r0 + 0.18, a0 = i / 7 * TAU + k * 0.24, a1 = a0 + 0.24, A = [Math.cos(a0) * r0, Math.sin(a0) * r0], C = [Math.cos(a1) * r1, Math.sin(a1) * r1]; load.add('castSteel', box(Math.hypot(C[0]! - A[0]!, C[1]! - A[1]!) + 0.02, 0.4, 0.03, 0.004).rotateY(-Math.atan2(C[1]! - A[1]!, C[0]! - A[0]!)).translate((A[0]! + C[0]!) / 2, low + 0.24, (A[1]! + C[1]!) / 2), { frost: 0.35 }); }
+  const swing = new THREE.Group(); swing.position.set(tx, y, z);
+  const mesh = new THREE.Mesh(load.bake()); mesh.userData.mat = RING; mesh.castShadow = mesh.receiveShadow = true; swing.add(mesh);
+  let t = 0;
+  b.live(swing, [tx, Y + 5, z], (dt) => { t += dt; swing.rotation.set(0.011 * Math.sin(t * 0.83), 0.12 * Math.sin(t * 0.11), 0.014 * Math.sin(t * 0.71 + 1)); });
+}
+
+/** Lanterns set down along the basin's edge and on the island, and the swan-neck lamp over the wheel. */
+export function pumpLanterns(b: LevelBuilder) {
+  const stand = (x: number, z: number, lamp?: [number, number]) => lantern({ strength: 3.2, frost: 0.2, wash: [1.7, 0.95], lamp }, 0.4).place(b, [x, Y + 0.006, z]);
+  for (const [x, z] of [[158.4, -66.2], [158.6, -74.6], [161.6, -84.4], [180.9, -86.6], [187.4, -72.6], [186.0, -64.6], [180.2, -53.2], [165.4, -49.4]] as const) stand(x, z);
+  stand(169.2, -66.3); stand(174.4, -66.3);
+  // Swan neck: PH1's little street lamp in the middle of the ice.
+  const p = new Part(), h = 2.75;
+  p.add('castDark', turn([[0.17, 0], [0.17, 0.03], [0.09, 0.07], [0.06, 0.16], [0.045, 0.2]], 18), { slide: true, frost: 0.4 });
+  p.add('castDark', tube([[0, 0.1, 0], [0, h - 0.5, 0], ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - i / 12 * Math.PI * 1.02; return [0, h - 0.4 + Math.sin(a) * 0.4, 0.4 + Math.cos(a) * 0.4]; })], 0.035, 12), { slide: true, frost: 0.35 });
+  p.merge(lantern({ strength: 3.6, frost: 0.2, lamp: [46, 13] }, 0.36), 0, h - 0.38, 0.8, 0, Math.PI);
+  p.wash(AMBER, 1.0, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
+  p.place(b, [173.3, Y, -69.0]);
+  b.physics_box([173.3, Y + 1.2, -69.0], [0.06, 1.2, 0.06]);
+}
+
+/** Tubes on the walls: jade working light low, rose above, some of them long dead. */
+export function pumpStrips(b: LevelBuilder) {
+  for (const run of runs(PUMP_PLAN)) {
+    const L = run.length, bays = Math.max(1, Math.round(L / 4.1)), step = L / bays;
+    if (run.edge === 4) continue;
+    for (let i = 0; i < bays; i++) {
+      const s = hash(run.edge, i, 77), x = (i + 0.5) * step, rose = s < 0.3, on = s < 0.8;
+      if (s > 0.93) continue;
+      const p = new Part();
+      p.merge(growStrip(1.9, { color: rose ? ROSE : JADE, strength: on ? (rose ? 2.4 : 2.0) : 0.06, frost: 0.3, wash: on ? [1.9, rose ? 0.55 : 0.5] : undefined }), x, Y + (rose ? 7.4 : 5.85), -0.07);
+      p.place(b, run.matrix);
+    }
+    void bulkhead; void lowLamp; void puddle; void duct; void gauge;
+  }
+}

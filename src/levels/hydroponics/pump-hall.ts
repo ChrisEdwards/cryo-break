@@ -4,6 +4,7 @@ import { HAND_VALVE, handValve } from './kit/hand-valve';
 import { collidersOnly } from './kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
 import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
+import { DECK, portHousing, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
@@ -21,11 +22,11 @@ import { TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 /** The three ring-main pumps, in the blockout's casings. */
 export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
-  { x: 176, z: -87.1, w: 4.6, l: 5.7, h: 8.6, tag: 'P-1', seed: 3, riser: Math.PI, reach: 11.2, ladder: Math.PI / 2 },
-  { x: 190.2, z: -79.9, w: 4.5, l: 5, h: 11.3, tag: 'P-2', seed: 7, riser: Math.PI / 2, reach: 12.4, ladder: 0 },
-  { x: 186.2, z: -51, w: 4.6, l: 5.2, h: 9.5, tag: 'P-3', seed: 11, riser: Math.PI / 2, reach: 12.4, ladder: Math.PI },
+  { x: 176, z: -87.1, w: 4.6, l: 5.7, h: 8.6, tag: 'P-1', seed: 3, riser: Math.PI, reach: 10.7, ladder: Math.PI / 2 },
+  { x: 190.2, z: -79.9, w: 4.5, l: 5, h: 11.3, tag: 'P-2', seed: 7, riser: Math.PI / 2, reach: 11.7, ladder: 0 },
+  { x: 186.2, z: -51, w: 4.6, l: 5.2, h: 9.5, tag: 'P-3', seed: 11, riser: Math.PI / 2, reach: 11.7, ladder: Math.PI },
 ];
-const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
+const SURGE = { x: 191, z: -62 }, PRIMING = { x: 157.8, z: -91.9 };
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
 const HEADER_ROOF = TENDING_DECK + 4.25;
 const GREEN = 0xcaeee5;
@@ -62,7 +63,7 @@ function buildHeader(b: LevelBuilder) {
 }
 
 function buildShelf(b: LevelBuilder) {
-  blockMesh(b, 'floor', slabGeometry(SHELF, SHELF_FLOOR, 0.4));
+  collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(SHELF, SHELF_FLOOR, 0.4)));
   blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [
     { edge: 8, along: 2.65, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 },
   ]);
@@ -79,7 +80,7 @@ function buildShelf(b: LevelBuilder) {
     leaf: { mat: blockoutMaterial('seal'), geometry: checkerUV(new THREE.BoxGeometry(4.74, 2.64, 0.28)) },
   });
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
-    blockIncline(b, a, c, 4.2);
+    collidersOnly(b, () => blockIncline(b, a, c, 4.2));
     b.physics.fillUnderRamp(a, c, 4.2);
   }
   // Close the capsule-width strip between the ascending ramp and its outboard foundation.
@@ -92,7 +93,6 @@ function buildShelf(b: LevelBuilder) {
 function buildIsland(b: LevelBuilder) {
   const y = PUMP_FLOOR;
   b.physics.addStaticTrimesh(slabGeometry(PUMP_ISLAND, y, 0.42));
-  blockMesh(b, 'floor', slabGeometry(PUMP_ISLAND, y, 0.42), false);
   // Pedestal and supply header make the island legible from either approach.
   collidersOnly(b, () => blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]));
   handValve(b, { pos: VALVE, yaw: 0, floor: y, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT, turns: 'shut' });
@@ -112,20 +112,19 @@ function casing(b: LevelBuilder, x: number, z: number, width: number, length: nu
 }
 
 /** An Eel's way in: a marked bore with a clear floor, from its sealed tail to its lip. */
-export function buildPipeMouth(b: LevelBuilder, { tail, lip }: { tail: V3; lip: V3 }) {
+export function buildPipeMouth(b: LevelBuilder, { tail, lip }: { tail: V3; lip: V3 }, tag = 'E-1') {
   const axis = new THREE.Vector3(...lip).sub(new THREE.Vector3(...tail));
   const run = axis.length(), yaw = Math.atan2(axis.x, axis.z);
   const center = new THREE.Vector3(...tail).lerp(new THREE.Vector3(...lip), 0.5).add(new THREE.Vector3(0, 0.88, 0));
   const pose = (g: THREE.BufferGeometry, x = 0, y = 0, z = 0) =>
     g.translate(x, y, z).rotateY(yaw).translate(center.x, center.y, center.z);
   // Clear at foot level so the stand-ins physically run out of each bore.
-  blockMesh(b, 'main', pose(new THREE.CylinderGeometry(1.1, 1.1, run, 12, 1, true).rotateX(Math.PI / 2)), false);
-  blockMesh(b, 'seal', pose(new THREE.CircleGeometry(1.05, 12), 0, 0, -run / 2 + 0.04));
-  blockMesh(b, 'cover', pose(new THREE.BoxGeometry(2.55, 0.75, run - 0.18), 0, 1.26));
-  for (const side of [-1, 1]) {
-    blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
-    blockMesh(b, 'interactive', pose(new THREE.BoxGeometry(0.3, 1.11, 0.13), side * 1.07, 0.16, run / 2 + 0.03), false);
-  }
+  collidersOnly(b, () => {
+    blockMesh(b, 'seal', pose(new THREE.CircleGeometry(1.05, 12), 0, 0, -run / 2 + 0.04));
+    blockMesh(b, 'cover', pose(new THREE.BoxGeometry(2.55, 0.75, run - 0.18), 0, 1.26));
+    for (const side of [-1, 1]) blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
+  });
+  portHousing(run, tag).place(b, lip, yaw);
   buildPipePort(b, { tail, lip });
 }
 
@@ -137,9 +136,17 @@ export function buildPumpHall(b: LevelBuilder) {
     checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
     fog: 0x3e585b, fogDensity: 0.013, exposure: 1.12, amb: 1.35, sky: 0xe4f4ff, ground: 0x7b9395, cold: 1,
   });
-  blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [
-    LAKE, rectangle(153.9, -61, 158.1, -52), rectangle(168, -47.6, 178, -43.4),
-  ]));
+  collidersOnly(b, () => {
+    blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [
+      LAKE, rectangle(153.9, -61, 158.1, -52), rectangle(168, -47.6, 178, -43.4),
+    ]));
+    blockMesh(b, 'floor', slabGeometry(DECK, TENDING_DECK, 0.55));
+    blockIncline(b, ...NORTH_STAIR, 4.8, true);
+    blockIncline(b, ...EAST_PUMP_RAMP, 4.5);
+    blockBox(b, 'cover', [172.1, TENDING_DECK, -94.0], [177.7, TENDING_DECK + 0.95, -93.51]);
+    casing(b, SURGE.x, SURGE.z, 4.9, 7, 13);
+    casing(b, PRIMING.x, PRIMING.z, 3.2, 3.3, 3.5);
+  });
   const door = { edge: 4, along: 8, width: HEADER_WIDTH, bottom: TENDING_DECK, top: HEADER_ROOF };
   collidersOnly(b, () => {
     blockMesh(b, 'ceiling', slabGeometry(PUMP_PLAN, ROOF + 0.46, 0.46));
@@ -147,14 +154,16 @@ export function buildPumpHall(b: LevelBuilder) {
     blockMesh(b, 'ceiling', slabGeometry(SOFFIT, ROOF - 0.024, 7.5));
   });
   pumpHallShell(b, door);
-  blockMesh(b, 'floor', slabGeometry(DECK, TENDING_DECK, 0.55));
-  blockIncline(b, ...NORTH_STAIR, 4.8, true);
-  blockIncline(b, ...EAST_PUMP_RAMP, 4.5);
   b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
   b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
-  blockBox(b, 'cover', [172.1, TENDING_DECK, -94.0], [177.7, TENDING_DECK + 0.95, -93.51]);
-  casing(b, 191.0, -62, 4.9, 7, 13);
-  casing(b, 157.8, -91.9, 3.2, 3.3, 3.5);
+  pumpFloors(b, SHELF);
+  pumpStairs(b);
+  pumpMains(b);
+  surgeVessel(b, SURGE.x, SURGE.z, 13);
+  primingSet(b, PRIMING.x, PRIMING.z);
+  pumpCrane(b);
+  pumpLanterns(b);
+  pumpStrips(b);
   for (const m of PUMPS) {
     collidersOnly(b, () => casing(b, m.x, m.z, m.w, m.l, m.h));
     bigPump(m).place(b, [m.x, PUMP_FLOOR, m.z]);
@@ -162,7 +171,7 @@ export function buildPumpHall(b: LevelBuilder) {
   buildShelf(b);
   buildPumpIce(b);
   buildIsland(b);
-  for (const mouth of PIPE_MOUTHS) buildPipeMouth(b, mouth);
+  PIPE_MOUTHS.forEach((mouth, i) => buildPipeMouth(b, mouth, `E-${i + 1}`));
 
   for (const [x, y, z, energy, distance] of [
     [170, TENDING_DECK + 3.4, -98, 92, 20], [166.5, PUMP_FLOOR + 9, -80, 160, 26],

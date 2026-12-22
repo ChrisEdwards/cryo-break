@@ -225,7 +225,11 @@ export class Game {
       this.waterEffects = new WaterEffects(this.scene, water, (root, at) => this.tagZone(root, at),
         (point) => audio.play('drip', { pos: point, volume: 0.7 }));
     }
-    for (const { object, at } of this.level.live) { this.scene.add(object); this.tagZone(object, v3(at), true); }
+    for (const { object, at } of this.level.live) {
+      // A moving mesh can wear one of the level's own materials by name: they don't exist until the level is built.
+      object.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.mat) o.material = this.mats[o.userData.mat]; });
+      this.scene.add(object); this.tagZone(object, v3(at), true);
+    }
     if (this.level.foliage.length) {
       this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
         (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
