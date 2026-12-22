@@ -22,7 +22,9 @@ export class Pipe {
     for (let i = 1; i < corners.length - 1; i++) {
       const p = corners[i]!, u = unit(sub(corners[i - 1]!, p)), v = unit(sub(corners[i + 1]!, p)), cos = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
       if (cos < -0.9995) { out.push(p); continue; }
-      const half = Math.acos(Math.max(-1, Math.min(1, cos))) / 2, room = Math.min(len(sub(corners[i - 1]!, p)), len(sub(corners[i + 1]!, p))) * 0.49;
+      const half = Math.acos(Math.max(-1, Math.min(1, cos))) / 2;
+      // A leg between two elbows is shared; one that ends the run is all this elbow's.
+      const room = Math.min(len(sub(corners[i - 1]!, p)) * (i === 1 ? 0.98 : 0.49), len(sub(corners[i + 1]!, p)) * (i === corners.length - 2 ? 0.98 : 0.49));
       const cut = Math.min(r * sweep / Math.tan(half), room), R = cut * Math.tan(half), c = push(p, unit([u[0] + v[0], u[1] + v[1], u[2] + v[2]]), R / Math.sin(half));
       const a = push(p, u, cut), e = push(p, v, cut), start = out.length;
       for (let k = 0; k <= steps; k++) out.push(push(c, unit(sub(mix(a, e, k / steps), c)), R));
