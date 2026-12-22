@@ -56,7 +56,7 @@ function strap(p: Part, a: V3, c: V3, w: number, frost: number) {
 }
 
 function mats(p: Part) {
-  const edges = FRAMES.map((f): [V3, V3] => { const a = f.outer, d = f.drum; return [OUTER.face.at(a, 0, MARGIN - 0.06), DRUM.face.at(d, 0, MARGIN)]; });
+  const edges = FRAMES.map((f, i): [V3, V3] => { const off = i === 0 ? 0.36 : i === FRAMES.length - 1 ? -0.36 : 0, a = f.outer + off, d = f.drum + off; /* clear of the doors' own sills */ return [OUTER.face.at(a, 0, MARGIN - 0.06), DRUM.face.at(d, 0, MARGIN)]; });
   for (let i = 0; i < FRAMES.length - 1; i++) {
     if (i >= MATS_TO && i < MATS_FROM) continue;
     const a = edges[i]!, c = edges[i + 1]!, k = 0.035 / Math.max(0.5, Math.hypot(a[0][0] - c[0][0], a[0][2] - c[0][2])), mix = (p0: V3, p1: V3, t: number): V3 => [p0[0] + (p1[0] - p0[0]) * t, Y, p0[2] + (p1[2] - p0[2]) * t];
