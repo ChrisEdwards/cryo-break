@@ -41,6 +41,8 @@ export interface DoorDef {
   leaf?: { mat: string; geometry: THREE.BufferGeometry };
   /** A pressure hatch, with no status lamps: it draws back `recess` metres along its axis, then rises behind the wall. */
   hatch?: { recess: number; lift: number; seconds: number };
+  /** Its status lamps stay over the opening instead of riding up with the leaf. For tall rooms, where they would hang in the air. */
+  lampStays?: boolean;
   /** opens on this event and stays open even after the player leaves */
   openOn?: string;
   /** The only way to see from one side to the other: the room beyond is drawn while there is a clear line from the eye to the

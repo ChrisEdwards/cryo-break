@@ -350,9 +350,11 @@ export class Game {
     }
     // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
     const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });
-    if (!def.hatch) for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); }
+    const lamps: THREE.Mesh[] = [];
+    if (!def.hatch) for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); lamps.push(l); }
     mesh.position.copy(base); this.scene.add(mesh);
     lamp.userData.fixed = true;
+    if (def.lampStays) mesh.userData.lamps = lamps;
     const body = this.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(base.x, base.y, base.z));
     this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setCollisionGroups((1 << 16) | 0xffff), body);
     // Robot models reach well past their colliders (drone rotor arms 0.85 m vs a 0.45 m ball), so a 0.3 m door let them
@@ -1182,6 +1184,7 @@ export class Game {
       const red = !allowed || (d.def.openOn !== undefined && !requested), blink = d.denied > 0 && Math.sin(this.time.real * 30) < 0;
       d.lamp.emissive.setHex(red ? 0xff1a20 : 0x30ff70); d.lamp.emissiveIntensity = blink ? 0.2 : red ? 2.6 : 2.2;
       const at = doorPlace(d.def, d.open, d.mesh.position);
+      for (const l of (d.mesh.userData.lamps ?? []) as THREE.Mesh[]) l.position.y = d.def.size[1] / 2 + 0.42 - (at.y - d.base.y);
       d.body.setNextKinematicTranslation(at);
       // keep-out is live only while the door is (nearly) shut, and never switches on around a robot already inside it
       const wantBlock = d.open < 0.6;

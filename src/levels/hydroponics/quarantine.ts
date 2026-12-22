@@ -4,6 +4,7 @@ import { at, cbox, cyl, rod, torus } from '../../render/models';
 import { T } from '../../tuning';
 import { NURSERY, NURSERY_RELEASE } from './nursery';
 import { lightBar, rail } from './fixtures';
+import { portal } from './opening-parts';
 import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
 import {
   BYPASS, GATE_W, GATE_X, GATE_Z, LEVER_POS, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, LOBBY_FLOOR as FLOOR,
@@ -263,8 +264,8 @@ function buildIntake(b: LevelBuilder) {
   });
   b.ramp([28.7, FLOOR, NURSERY_Z], [30.05, NURSERY_SILL, NURSERY_Z], 3.45, 'deckPaint', 0.27, false);
   b.box([30.035, FLOOR, -92.005], [NURSERY_X + 0.14, NURSERY_SILL, -88.56], 'deckPaint');
-  b.doorFrame([NURSERY_X, NURSERY_SILL, NURSERY_Z], 'z', 2.76, 2.66, TEAL, 2.0);
-  b.data.doors.push({ id: NURSERY_HATCH, pos: [NURSERY_X, NURSERY_SILL + 1.33, NURSERY_Z], size: [0.29, 2.66, 2.76], axis: 'z', openOn: NURSERY_RELEASE });
+  portal(b, [NURSERY_X, NURSERY_SILL, NURSERY_Z], 'z', 2.76, 2.66, { front: 'QUARANTINE', strength: 2.0, frost: 0.2, ice: 0.22, leaf: { front: 3.45 + 2.66 + 0.12, reach: 0.27, paint: 'sageGrey' }, casing: { front: { side: 0.42, deep: 0.56, top: 3.3, paint: 'sageGrey' } } });
+  b.data.doors.push({ id: NURSERY_HATCH, pos: [NURSERY_X, NURSERY_SILL + 1.33, NURSERY_Z], size: [0.29, 2.66, 2.76], axis: 'z', openOn: NURSERY_RELEASE, lampStays: true });
   lightBar(b, [30.54, NURSERY_SILL + 2.78, NURSERY_Z], 2.21, TEAL, 36, 7.3, Math.PI / 2);
   b.floorInset([31.91, NURSERY_Z - 1.19], [32.22, NURSERY_Z + 1.19], NURSERY_SILL, 'hazard', null);
 }

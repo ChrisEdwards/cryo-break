@@ -56,9 +56,9 @@ function shell(b: LevelBuilder) {
   const side = (points: Outline, floor: number, seed: number, openings: { edge: number; along: number; width: number; bottom: number; top: number }[] = []) =>
     walls(b, { outline: onPlan(points), open: true, face: 0, floor: NURSERY_FLOOR + floor, roof: NURSERY_FLOOR + SPRING, style: wall, seed,
       openings: openings.map((o) => ({ ...o, bottom: NURSERY_FLOOR + o.bottom, top: NURSERY_FLOOR + o.top })) });
-  side([[11, 6], [2.4, 6], [0, 3.4], [0, -11.5]], GALLERY, 11, [{ edge: 2, along: 3.4, width: 2.76, bottom: GALLERY, top: GALLERY + 2.66 }]);
+  side([[11, 6], [2.4, 6], [0, 3.4], [0, -11.5]], GALLERY, 11, [{ edge: 2, along: 3.4, width: 2.76, bottom: GALLERY, top: SPRING }]);
   side(NURSERY_PLAN.slice(0, 9).concat([[19.25, -9.5]]), 0, 23);
-  side([[19.25, -9.5], [19.25, 6], [15.2, 6]], LANE, 37, [{ edge: 0, along: 12.48, width: 3.22, bottom: LANE, top: LANE + 2.77 }]);
+  side([[19.25, -9.5], [19.25, 6], [15.2, 6]], LANE, 37, [{ edge: 0, along: 12.48, width: 3.22, bottom: LANE, top: SPRING }]);
   side([[15.2, 6], [11, 6]], 0, 41);
   // Above the springing the end walls follow the vaults. The east end of the first is a daylight panel: eighteen metres of
   // frosted glass that woke the seedlings every morning, with a standby glow left in it.
@@ -274,7 +274,7 @@ function growBench(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlantin
     rime(p, [-hw, H + 0.085, s * (hd - 0.005)], [hw, H + 0.085, s * (hd - 0.005)], { r: 0.02, seed: seed + s, cover: 0.6, needles: 4 });
     fringe(p, [-hw + 0.05, H - 0.02, s * hd * 0.985], [hw - 0.05, H - 0.02, s * hd * 0.985], { max: 0.2, seed: seed + s, cover: 0.45 });
   }
-  p.merge(nameplate(['LACTUCA 04', 'BRASSICA 11', 'OCIMUM 07'][seed % 3]!, ['SOWN DAY 4018', `LOT ${seed}`], 0.2, 0.09), -hw + 0.5, H + 0.03, hd + 0.003);
+  p.merge(nameplate(['LACTUCA 04', 'BRASSICA 11', 'OCIMUM 07'][seed % 3]!, ['SOWN DAY 4018', `LOT ${120 + seed % 3}`], 0.2, 0.09), -hw + 0.5, H + 0.03, hd + 0.003);
   p.place(b, at(x, y, z));
 }
 
@@ -447,11 +447,12 @@ function servicePad(b: LevelBuilder, pos: V3, i: number) {
 
 /** Cool over the crops; amber marks the way: down the ramp, up to the north deck, along the lane to the shutter. */
 function lights(b: LevelBuilder) {
-  // [x, y, z, length, axis, colour, strength, lamp]
+  // Two rows of troughs down each vault, some dead: [x, y, z, length, axis, colour, strength, lamp].
   const rows: [number, number, number, number, 'x' | 'z', number, number, [number, number]?][] = [
-    [7.6, 5.7, -5.2, 1.9, 'x', JADE, 2.2, [70, 13]], [13.2, 6.2, -3, 1.9, 'x', JADE, 2.0], [2.6, 6.2, -3, 1.9, 'x', JADE, 1.5, [40, 11]], [17.4, 5.8, -5.4, 1.6, 'x', JADE, 1.4, [40, 11]],
-    [7.9, 6.3, -0.8, 1.9, 'x', JADE, 0.25], [2.3, 5.4, -9.4, 1.6, 'x', JADE, 1.8, [44, 11]],
-    [4.2, 5.7, -18.2, 1.9, 'x', JADE, 2.2, [92, 14]], [-1.4, 6.3, -21.4, 1.9, 'x', JADE, 1.7, [44, 11]], [9.6, 5.9, -23.2, 1.9, 'x', JADE, 2.2, [96, 14]], [14.4, 6.2, -19.4, 1.9, 'x', JADE, 1.2], [3.6, 6.3, -23.8, 1.9, 'x', JADE, 0.2],
+    [2.6, 5.6, -5.3, 1.9, 'x', JADE, 2.0, [52, 12]], [6.4, 5.6, -5.3, 1.9, 'x', JADE, 2.3, [96, 14]], [10.2, 5.6, -5.3, 1.9, 'x', JADE, 2.2], [14.0, 5.6, -5.3, 1.9, 'x', JADE, 0.2], [17.5, 5.6, -5.3, 1.9, 'x', JADE, 2.0, [48, 11]],
+    [2.6, 5.9, -0.4, 1.9, 'x', JADE, 0.25], [6.4, 5.9, -0.4, 1.9, 'x', JADE, 1.9], [10.2, 5.9, -0.4, 1.9, 'x', JADE, 2.1, [58, 12]], [14.0, 5.9, -0.4, 1.9, 'x', JADE, 1.8],
+    [-1.6, 5.6, -18.6, 1.9, 'x', JADE, 1.8], [2.6, 5.6, -18.6, 1.9, 'x', JADE, 2.3, [104, 14]], [6.8, 5.6, -18.6, 1.9, 'x', JADE, 2.1], [11.0, 5.6, -18.6, 1.9, 'x', JADE, 0.2], [14.6, 5.6, -18.6, 1.9, 'x', JADE, 1.8],
+    [-1.6, 5.8, -22.9, 1.9, 'x', JADE, 1.9, [48, 11]], [2.6, 5.8, -22.9, 1.9, 'x', JADE, 0.3], [6.8, 5.8, -22.9, 1.9, 'x', JADE, 2.0], [11.0, 5.8, -22.9, 1.9, 'x', JADE, 2.3, [104, 14]], [15.0, 5.8, -22.9, 1.9, 'x', JADE, 1.7],
     [21.4, 5.6, -20.4, 1.7, 'z', COLD, 1.4, [40, 11]],
   ];
   for (const [x, y, z, l, axis, color, strength, lamp] of rows) hungLight(b, at(x, y, z), l, NURSERY_FLOOR + roofAt(x, z) - 0.08, { axis, color, strength, lamp, ice: 0.34, width: 0.42 });
