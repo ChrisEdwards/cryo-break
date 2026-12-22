@@ -47,7 +47,7 @@ export function pressureHatch(w: number, h: number, o: HatchOptions = {}): Part 
       p.merge(q, s * (w / 2 + 0.03), h * y, 0.15, 0, 0, s < 0 ? Math.PI : 0);
       p.add('stainless', box(w / 2 - 0.12, 0.02, 0.014, 0.004).translate(s * (w / 4 + 0.0), h * y, 0.129), { frost });
     }
-    for (const s of [-0.16, 0.16]) p.add('stainless', box(0.02, h * 0.66, 0.012, 0.004).translate(s, cy, 0.139), { frost });
+    for (const s of [-0.16, 0.16]) p.add('stainless', box(0.02, h * 0.32, 0.012, 0.004).translate(s, h * 0.34, 0.139), { frost });
     p.add('castGrey', turn([[0.11, 0], [0.11, 0.02], [0.08, 0.035], [0, 0.035]], 20).rotateX(Math.PI / 2).translate(0, cy, 0.128), { frost });
     p.merge(handwheel(Math.min(0.22, w * 0.15), o.wheel ?? 'castGrey', frost), 0, cy, 0.25);
     p.add('stainless', rod(0.018, 0.11, 10).rotateX(Math.PI / 2).translate(0, cy, 0.14), {});
@@ -55,7 +55,7 @@ export function pressureHatch(w: number, h: number, o: HatchOptions = {}): Part 
       p.add('castGrey', rod(0.028, 0.2, 12).translate(-w / 2 - 0.1, h * y - 0.1, 0.17), { frost });
       p.add('castGrey', box(0.3, 0.07, 0.022, 0.007).translate(-w / 2 + 0.04, h * y, 0.157), { frost });
     }
-    if (o.title) p.decal({ kind: 'stencil', text: o.title, size: Math.min(0.09, w / o.title.length * 1.3), worn: 0.2 }, 0, h * 0.7, 0.1205);
+    if (o.title) p.decal({ kind: 'stencil', text: o.title, size: Math.min(0.09, w / o.title.length * 1.3), worn: 0.1, color: 0x232b29 }, 0, h * 0.69, 0.1205);
     p.decal({ kind: 'warning', title: 'PRESSURE DOOR', text: 'KEEP DOGS CLEAR', w: 0.24, h: 0.12 }, w * 0.27, h * 0.3, 0.1205);
   }
   if (o.lamp) p.merge(bulkhead({ wash: [0.8, 0.25], frost, housing: 'castGrey' }, 0.1), 0, h + B + 0.16, 0);

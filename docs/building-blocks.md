@@ -159,6 +159,10 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib` |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
+| Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |
+| Hatches, ladders, conduit | `access.ts`: `pressureHatch` (`open` for a coaming round the blockout's own door), `ladder` with a cage, `conduit` |
+| Rails with lamps and ice | `rail(b, points, { lanterns: { every: 3 }, ice: 0.2 })` |
+| Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze`, `puddle`, `skirt` |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 
 **One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece.

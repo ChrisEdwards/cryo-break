@@ -257,7 +257,7 @@ export function plate(corners: V2[], d: number, o: { holes?: V2[][]; c?: number;
   if (outline.length < 3 || Math.abs(area(outline)) < 1e-4) return new Faces().build();
   const face = (area(outline) < 0 ? [...outline].reverse() : [...outline]).map(([x, y]) => new THREE.Vector2(x, y));
   const holes = (o.holes ?? []).map((h) => (area(h) > 0 ? [...h].reverse() : [...h]).map(([x, y]) => new THREE.Vector2(x, y)));
-  const f = new Faces(), c = o.c ?? 0.006, all = [face, ...holes];
+  const f = new Faces(), c = Math.min(o.c ?? 0.006, d * 0.45), all = [face, ...holes];
   const inset = (r: THREE.Vector2[], k: number) => r.map((p, i) => {
     const a = r[(i - 1 + r.length) % r.length]!, b = r[(i + 1) % r.length]!, u = p.clone().sub(a).normalize(), v = b.clone().sub(p).normalize();
     const n1 = new THREE.Vector2(-u.y, u.x), n2 = new THREE.Vector2(-v.y, v.x), m = n1.clone().add(n2).normalize();
