@@ -84,7 +84,7 @@ function buildShelf(b: LevelBuilder) {
   b.data.doors.push({
     id: GALLERY_DOOR, axis: 'z', pos: [145.85, SHELF_FLOOR + 1.32, GALLERY_ENTRY[2]], size: [0.28, 2.64, 4.74],
     openOn: GALLERY_OPEN,
-    leaf: gallerySeal(b, 4.74, 2.64, 0.28),
+    leaf: gallerySeal(b, 4.62, 2.64, 0.28),
   });
   for (const [a, c] of [WEST_SHELF_RAMP, EAST_SHELF_RAMP]) {
     collidersOnly(b, () => blockIncline(b, a, c, 4.2));

@@ -82,7 +82,7 @@ function upperWall(b: LevelBuilder, edge: number, from: number, to?: number) {
     const coat = { slide: true as const, frost: 0.16, shade: pick(0.92, 1.06, seed, i, 3) }, t0 = 0.0, t1 = f.height;
     const bend0 = to === undefined ? Math.max(0, SPRING - from) : t1;
     for (const [lo, hi, step3] of [[t0, bend0, 99], [bend0, t1, 0.6]] as const) if (hi - lo > 0.05) {
-      p.add('galvDark', upright(f, s, lo, hi, 0.21, 0.13, step3), coat);
+      p.add('galvDark', upright(f, s, lo, hi, end ? 0.232 : 0.21, 0.13, step3), coat);
       p.add('aluminiumDark', upright(f, s, lo, hi, end ? 0.17 : 0.135, RIB, step3), coat);
       p.add('aluminium', upright(f, s, lo, hi, end ? 0.21 : 0.175, RIB + 0.03, step3), coat);
     }
@@ -168,7 +168,7 @@ export function pumpHallShell(b: LevelBuilder, door: Opening) {
   const deckTop = TENDING_DECK + 4.75;
   // The storey you arrive on has the door in it, and walls of its own.
   const north = PUMP_PLAN[4]!, east = PUMP_PLAN[5]!;
-  walls(b, { outline: [north, east], open: true, floor: TENDING_DECK, roof: deckTop, style: HALL_WALL, seed: 77, services: 'cables', openings: [{ ...door, edge: 0 }] });
+  walls(b, { outline: [north, east], open: true, floor: TENDING_DECK + 0.006, roof: deckTop, style: HALL_WALL, seed: 77, services: 'cables', openings: [{ ...door, edge: 0 }] });
   for (let e = 0; e < PUMP_PLAN.length; e++) {
     const west = e === 0 || e === 1 || e === 10 || e === 11;
     upperWall(b, e, e === 4 ? deckTop : STOREY + 0.3, west ? SOFFIT_UNDER : undefined);

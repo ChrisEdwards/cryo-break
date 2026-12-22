@@ -168,7 +168,7 @@ export function pumpMains(b: LevelBuilder) {
     }
     for (let x = 1.1; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
     // One riser a wall drops to a valve at chest height.
-    if (L > 9) { const x = L * pick(0.3, 0.7, seed, 2); const l = pipe(q, [[x, h, 0.36], [x, Y + 0.12, 0.36]], 0.09, { paint: 'pvcTeal', flange: 1.9, seg: 14, frost: 0.35 }); valve(q, l.station(2.7), 0.09, { up: [0, 0, 1], frost: 0.3, tag: `V-${20 + run.edge}` }); q.merge(new Part().add('castGrey', box(0.32, 0.12, 0.3, 0.012, { open: ['-y'] }).translate(0, 0.06, 0), { frost: 0.5 }), x, Y, 0.36); }
+    if (L > 9) { const x = L * pick(0.3, 0.7, seed, 2); const l = pipe(q, [[x, h, 0.36], [x, Y + 0.12, 0.36]], 0.09, { paint: 'pvcTeal', flange: 1.9, seg: 14, frost: 0.35 }); valve(q, l.station(2.7), 0.09, { up: [0, 0, 1], frost: 0.3, tag: run.edge % 4 ? undefined : `V-${20 + run.edge}` }); q.merge(new Part().add('castGrey', box(0.32, 0.12, 0.3, 0.012, { open: ['-y'] }).translate(0, 0.06, 0), { frost: 0.5 }), x, Y, 0.36); }
     q.place(b, run.matrix);
   }
 }
@@ -230,7 +230,7 @@ export function portHousing(length: number, tag: string): Part {
   for (const s of [-1, 1]) p.decal({ kind: 'hazard', w: 0.62, h: 0.13 }, s * (w - 0.24), 0.17, -0.008, 0, 0, 0);
   // What feeds it: a junction box, a steel conduit and a big lifting lug each side.
   p.merge(controlBox(0.34, 0.44, 0.16, { lamp: AMBER, text: tag }), w - 0.03, 1.45, -1.0, Math.PI / 2);
-  p.merge(nameplate(`PIPE ACCESS ${tag}`, ['BLANK UNDER PRESSURE', 'STAND CLEAR'], 0.3, 0.13), -w + 0.03, 1.5, -1.0, -Math.PI / 2);
+  p.merge(nameplate('PIPE ACCESS', ['BLANK UNDER PRESSURE', 'STAND CLEAR'], 0.3, 0.13), -w + 0.03, 1.5, -1.0, -Math.PI / 2);
   for (const z of [-0.8, -length + 1]) { p.add('castSteel', plate([[-0.16, 0], [0.16, 0], [0.07, 0.24], [-0.07, 0.24]], 0.05, { back: true, holes: [Array.from({ length: 10 }, (_, i): V2 => [Math.cos(i / 10 * TAU) * 0.045, 0.15 + Math.sin(i / 10 * TAU) * 0.045])] }).translate(0, h - 0.03, z), { frost: 0.5 }); }
   for (const s of [-1, 1]) { rime(p, [s * (w - c), h - 0.01, -0.05], [s * (w - c), h - 0.01, -length + 0.2], { r: 0.1, seed: s + 2 }); fringe(p, [s * (w + 0.03), h - c - 0.02, -0.1], [s * (w + 0.03), h - c - 0.02, -length + 0.3], { max: 0.5, cover: 0.5, density: 8, seed: 5 + s }); }
   rime(p, [-w + c, h, 0], [w - c, h, 0], { r: 0.09, seed: 8 });
