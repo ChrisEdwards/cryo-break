@@ -1,5 +1,5 @@
 // The Coil Vault's way up: floors, ramps, trusses, columns, hangers and rails over the blockout's own collision, and the
-// drain valve's stand. The rails and columns are new: bodies stop at them, shots pass between the bars.
+// drain valve's stand. The rails and columns are new: bodies stop at both, and shots pass between a rail's bars (`addRail`).
 import * as THREE from 'three';
 import { insidePoly, type LevelBuilder } from '../../game/level';
 import {
@@ -217,11 +217,7 @@ export function buildRails(b: LevelBuilder) {
     const p = new Part();
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!, c = points[i]!, L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
-      const yaw = Math.atan2(c[0] - a[0], c[2] - a[2]), pitch = -Math.asin((c[1] - a[1]) / L), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-      const at = (t: number, h: number) => new THREE.Vector3(a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t + h, a[2] + (c[2] - a[2]) * t);
-      for (const [h, thick] of [[RAIL_HEIGHT, 0.036], [RAIL_HEIGHT * 0.55, 0.024], [RAIL_HEIGHT * 0.26, 0.024], [0.07, 0.05]] as const) b.physics.addStaticBox(at(0.5, h), new THREE.Vector3(0.036, thick, L / 2), q);
-      const n = Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[2] - a[2]) / 1.4));
-      for (let k = i === 1 ? 0 : 1; k <= n; k++) b.physics_box(at(k / n, RAIL_HEIGHT / 2).toArray(), [0.03, RAIL_HEIGHT / 2, 0.03]);
+      b.physics.addRail(new THREE.Vector3(...a), new THREE.Vector3(...c), RAIL_HEIGHT);
       const lifted = (v: V3, h: number): V3 => [v[0], v[1] + h, v[2]];
       fringe(p, lifted(a, RAIL_HEIGHT - 0.03), lifted(c, RAIL_HEIGHT - 0.03), { max: 0.3, cover: 0.62, density: 10, seed: r * 7 + i, far: true });
       fringe(p, lifted(a, RAIL_HEIGHT * 0.55 - 0.02), lifted(c, RAIL_HEIGHT * 0.55 - 0.02), { max: 0.17, cover: 0.42, density: 6, seed: r * 7 + i + 0.5, far: true });

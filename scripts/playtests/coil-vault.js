@@ -123,8 +123,11 @@ for (const fromHigh of [false, true]) {
   check(pitCrawler.pos.y < COIL_PIT + 0.2, `The frozen crawler did not reach the sump floor: ${pitCrawler.pos.toArray()}`);
 
   if (!fromHigh) {
-    // Drop alongside the crawler, then take the low recovery ramp out on foot.
-    walk([[59.4, VALVE_LANDING, -21.1], [59.4, COIL_PIT, -18.9]]);
+    // Over the rail alongside the crawler, then take the low recovery ramp out on foot.
+    walk([[59.4, VALVE_LANDING, -22.6]]);
+    aim([59.4, player.eye().y, -10]);
+    for (let i = 0; i < 180 && player.pos.y > COIL_PIT + 0.3; i++) p.step(1 / 60, { keys: player.pos.z > -21.6 && player.pos.y > VALVE_LANDING - 0.3 ? ['KeyW', 'Space'] : ['KeyW'] });
+    walk([[59.4, COIL_PIT, -18.9]]);
     walk([[59.4, COIL_PIT, -16.3], EAST_RECOVERY.low, EAST_RECOVERY.high,
       [75.4, COIL_LOW_CHECKPOINT[1], -16.3], COIL_LOW_CHECKPOINT]);
     check(player.pos.y > COIL_PIT + 3.8, 'The player could not walk out of the sump');

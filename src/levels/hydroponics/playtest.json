@@ -238,6 +238,13 @@
     "ip1": {"from": [99.55, 46.8, -56.22], "at": [100.54, 58.8, -55.74]}
   },
   "vaults": {
+    "coil-low-walk": { "from": [76.2, 11.8, -8], "over": [73.59, 12.85, -8] },
+    "coil-low-walk-south": { "from": [77, 11.8, 0.2], "over": [77, 12.85, 2.41] },
+    "coil-south-flight": { "from": [64.5, 13.3, -0.6], "over": [64.5, 14.35, -2.41] },
+    "coil-west-flight": { "from": [51, 15.8, -11.5], "over": [53.91, 16.85, -11.5] },
+    "coil-landing": { "from": [58.5, 16.8, -22.4], "over": [58.5, 17.85, -20.09] },
+    "coil-landing-north": { "from": [58.5, 16.8, -21.8], "over": [58.5, 17.85, -24.11] },
+    "coil-high-flight": { "from": [66.8, 18.3, -28.2], "over": [64.99, 19.35, -28.2] },
     "lobby-mezzanine-side-south": { "from": [11.8, 19.25, -99.6], "over": [14.45, 20.3, -99.6] },
     "lobby-mezzanine-side-north": { "from": [11.8, 19.25, -96.0], "over": [14.45, 20.3, -96.0] },
     "lobby-mezzanine-east": { "from": [13.9, 19.25, -97.8], "over": [13.9, 20.3, -95.06] },

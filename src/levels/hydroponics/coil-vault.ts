@@ -9,7 +9,7 @@ import {
 } from './coil-layout';
 import { buildFrostFall } from './coil-air';
 import { laneDoor } from './coil-door';
-import { buildFloorIce } from './coil-ice-floor';
+import { buildFallenIce, buildFloorIce } from './coil-ice-floor';
 import { lightCoilVault } from './coil-light';
 import { buildDrain, buildRackGear, buildRingMain, buildSkid, buildSump } from './coil-plant';
 import { bySector, buildDome, buildWallLights, buildWalls } from './coil-shell';
@@ -71,7 +71,7 @@ export function buildCoilVault(b: LevelBuilder) {
   bySector(b, () => {
     buildWalls(b); buildWallLights(b); buildDome(b);
     buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b);
-    buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b);
+    buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b); buildFallenIce(b);
   });
   buildFloorIce(b);
   lightCoilVault(b); buildFrostFall(b);

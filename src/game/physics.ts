@@ -3,19 +3,21 @@ import * as THREE from 'three';
 import { T } from '../tuning';
 
 export { RAPIER };
-/** ENEMY_BLOCK: invisible keep-out volumes only robots collide with (closed doors) */
-export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8, ENEMY_BLOCK: 16, ENEMY_PART: 32 } as const;
+/** ENEMY_BLOCK: invisible keep-out volumes only robots collide with (closed doors). RAIL: guard rails, which stop bodies and
+ *  let shots, sight lines and debris through. */
+export const GROUP = { WORLD: 1, PLAYER: 2, ENEMY: 4, DEBRIS: 8, ENEMY_BLOCK: 16, ENEMY_PART: 32, RAIL: 64 } as const;
 export const groups = (member: number, filter: number) => (member << 16) | filter;
 export const G_WORLD = groups(GROUP.WORLD, 0xffff);
-export const G_PLAYER = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.ENEMY);
-export const G_ENEMY = groups(GROUP.ENEMY, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY);
+export const G_PLAYER = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.ENEMY | GROUP.RAIL);
+export const G_ENEMY = groups(GROUP.ENEMY, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY | GROUP.RAIL);
 export const G_DEBRIS = groups(GROUP.DEBRIS, GROUP.WORLD | GROUP.DEBRIS);
 /** a robot's own hit volumes, apart from the body it moves with: shots stop at them, the player and robots walk through */
 export const G_ENEMY_PART = groups(GROUP.ENEMY_PART, 0xffff);
 export const G_ENEMY_BLOCK = groups(GROUP.ENEMY_BLOCK, GROUP.ENEMY);
 /** Movement queries: only world geometry blocks (enemies don't stop the player / each other in KCC). */
-export const Q_MOVE_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY);
-export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY_BLOCK);
+export const G_RAIL = groups(GROUP.RAIL, GROUP.PLAYER | GROUP.ENEMY);
+export const Q_MOVE_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.RAIL);
+export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.ENEMY_BLOCK | GROUP.RAIL);
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
 export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.ENEMY_PART);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
@@ -108,6 +110,13 @@ export class Physics {
     return level.run > step.run + wanted * 0.1 ? level : step;
   }
 
+  /** A guard rail between two foot points: bodies stop at it and can jump it, shots pass between its bars. */
+  addRail(from: THREE.Vector3, to: THREE.Vector3, height: number, thick = 0.036) {
+    const run = to.clone().sub(from), length = run.length(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.asin(run.y / length), Math.atan2(run.x, run.z), 0, 'YXZ'));
+    const c = this.addStaticBox(from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, height / 2, 0)), new THREE.Vector3(thick, height / 2, length / 2), q);
+    c.setCollisionGroups(G_RAIL);
+    return c;
+  }
   addStaticBox(center: THREE.Vector3, half: THREE.Vector3, quat?: THREE.Quaternion, owner?: unknown) {
     const d = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z)
       .setTranslation(center.x, center.y, center.z)

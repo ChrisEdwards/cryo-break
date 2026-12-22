@@ -9,6 +9,7 @@ import { fringe, glaze, skirt } from './kit/ice';
 import { gauge } from './kit/pipes';
 import { bulkhead, growStrip, panelLight, ROSE } from './kit/fixtures';
 import { ICE } from '../../render/materials/ring-extras';
+import { SHEET } from '../../render/materials/sheet-ice';
 import { RING } from '../../render/materials/ring';
 import { hash, Part, pick, type Paint } from './kit/paint';
 import { hexBolt, panel, type PanelKind } from './kit/panels';
@@ -91,14 +92,15 @@ export function bySector(b: LevelBuilder, build: () => void) {
     return ice ? `coil-ice-${level}-${level === 'dome' || x > DOME[0]}-${level === 'dome' || z > DOME[1]}` : level === 'dome' ? `coil-dome-${x > DOME[0]}-${z > DOME[1]}` : `coil-${level}-${Math.floor((x - 41) / 14)}-${Math.floor((z + 36) / 15)}`;
   };
   b.geo = (mat, g, o) => {
-    if (mat !== RING && mat !== ICE) return geo.call(b, mat, g, o);
+    const ice = mat === ICE || mat === SHEET;
+    if (mat !== RING && !ice) return geo.call(b, mat, g, o);
     const send = (piece: THREE.BufferGeometry, batch: string) => geo.call(b, mat, piece, { ...o, batch, castShadow: o?.castShadow ?? mat === RING });
     g.computeBoundingBox(); g.boundingBox!.getCenter(mid); g.boundingBox!.getSize(size);
-    if (Math.max(size.x, size.y, size.z) < 7) return send(g, sector(mid.x, mid.y, mid.z, mat === ICE));
+    if (Math.max(size.x, size.y, size.z) < 7) return send(g, sector(mid.x, mid.y, mid.z, ice));
     // Something that goes round the room: deal out its triangles.
     const loose = g.index ? g.toNonIndexed() : g, p = loose.getAttribute('position'), bins = new Map<string, number[]>();
     for (let i = 0; i < p.count; i += 3) {
-      const key = sector((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, mat === ICE);
+      const key = sector((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, ice);
       const bin = bins.get(key); if (bin) bin.push(i, i + 1, i + 2); else bins.set(key, [i, i + 1, i + 2]);
     }
     for (const [key, list] of bins) {
