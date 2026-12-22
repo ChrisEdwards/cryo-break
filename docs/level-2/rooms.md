@@ -416,7 +416,16 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 **The fight (intensity 1):** two crawlers in the bay. One blow on the brine joint over their heads drops a frost curtain across them. Then nothing. The quiet is the point.
 
-**From the older design, not reviewed:** leave a 3.5 m dry bypass in the bay, and keep pump handles out of the through-lane.
+**Keep:** the 3.5 m dry bypass, and pump handles out of the through-lane.
+
+**Built** (`gallery-*.ts`, laid out by `gallery-lane.ts`: 28 frames, each placed by metres along both walls)
+- **The drum's side** is dark quilted foil leaning out overhead (`quiltBelly`, deep creases), over a sage plinth with a rimed, icicled ledge. It is solid from head height up, so a jump meets foil.
+- **The pipe side** is a rack let into the hull: brine feed and main white with frost, teal return, drain, copper lines and a cable tray. Every bay carries something different: a stop valve, control boxes, risers, gauges. Jade panels at its foot, a third of them on standby. Rose strips between.
+- **The dosing bay:** four stations, each a metering skid, a green day tank and an amber one, feeding colour-coded rows on a gantry. The mixing set is the cover block.
+- **The brine joint** is the warmest thing in the bay: lantern, yellow coupling, hazard bands, hoar and icicles. It shudders every three seconds. Broken, it drops the curtain in 0.24 s, runs dry in about two, and leaves ice and frost in the trench (`gallery-brinefall.ts`).
+- **The two screens** sit in instrument cases on a flat, cold wall with an empty bracket beside each. Frost has started in at the corners and stays off the figures. The pump end has a mug, frozen full.
+
+**Cost per view:** 0.3–1.4 M triangles and 80–220 draws, neighbours included. At the Pump Hall's sill it is 1.9 M, about 1.2 M of it the Pump Hall. The gallery itself stands at about 570,000 triangles, over its 300,000 allowance: `closeUp` and `byRegion` keep that out of the views, not out of memory.
 
 ## 07 Coil Vault
 

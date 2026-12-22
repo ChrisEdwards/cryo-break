@@ -51,7 +51,7 @@ function turnOver(g: G) {
 /** A strip of steel laid flat between two points, screwed down. */
 function strap(p: Part, a: V3, c: V3, w: number, frost: number) {
   const L = Math.hypot(c[0] - a[0], c[2] - a[2]), yaw = -Math.atan2(c[2] - a[2], c[0] - a[0]);
-  p.add('stainless', box(L, 0.016, w, 0.004, { open: ['-y'] }).rotateY(yaw).translate((a[0] + c[0]) / 2, Y + 0.0025, (a[2] + c[2]) / 2), { slide: true, frost });
+  p.add('stainless', box(L, 0.016, w, 0, { open: ['-y'] }).rotateY(yaw).translate((a[0] + c[0]) / 2, Y + 0.0025, (a[2] + c[2]) / 2), { slide: true, frost });
   const n = Math.max(2, Math.round(L / 0.55));
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; p.add('stainless', screw(0.012).rotateX(-Math.PI / 2).translate(a[0] + (c[0] - a[0]) * t, Y + 0.0105, a[2] + (c[2] - a[2]) * t), { shade: 0.6 }); }
 }

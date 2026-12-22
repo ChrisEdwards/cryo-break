@@ -38,7 +38,7 @@ function backing(p: Part, i: number, a: number, c: number, low: boolean) {
   }
   // Channel posts between the frames, and the girts the brackets bolt to.
   for (let k = 0; k <= cols; k++) if (k || W < 1.6) p.mergeAt(new Part().add('galv', box(0.055, low ? 3.6 : 1.55, 0.09, 0.006, { open: ['-z', '+y', '-y'] }), { slide: true, frost: 0.38, shade: 0.78 }), onSurface(f, Math.min(W - 0.04, W * k / cols), low ? 2.3 : 3.25, BACK + 0.075));
-  for (const y of [1.72, 2.72]) p.add('galvDark', sweep(f, [[BACK, y - 0.045], [BACK + 0.07, y - 0.045], [BACK + 0.07, y - 0.03], [BACK + 0.02, y - 0.02], [BACK + 0.02, y + 0.02], [BACK + 0.07, y + 0.03], [BACK + 0.07, y + 0.045], [BACK, y + 0.045]], 0, W, { bevel: 0.003, caps: false }), { slide: true, frost: 0.2 });
+  for (const y of [1.72, 2.72]) p.add('galvDark', sweep(f, [[BACK, y - 0.045], [BACK + 0.07, y - 0.045], [BACK + 0.07, y + 0.045], [BACK, y + 0.045]], 0, W, { bevel: 0.003, caps: false }), { slide: true, frost: 0.2 });
 }
 
 /** The foot of the rack: a sage kick box with a frosted panel in every bay, about a third of them still on standby. */

@@ -5,6 +5,7 @@ import { ceiling } from '../levels/hydroponics/kit/ceiling';
 import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
 import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
 import { handValve } from '../levels/hydroponics/kit/hand-valve';
+import { drift, patch } from '../levels/hydroponics/kit/drift';
 import { glaze, puddle, rime, skirt } from '../levels/hydroponics/kit/ice';
 import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
 import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
@@ -78,6 +79,7 @@ function piping(b: LevelBuilder) {
   p.merge(cableTray(10, { seed: 4, hang: 0.6 }), x + 0.1, 3.9, 3.2, Math.PI / 2);
   rime(p, [x, 1.16, -6.4], [x, 1.16, -2.5], { r: 0.05, seed: 3 });
   glaze(p, 1.5, 1.3, 5.6, 3.02, 8.72, 3, { ry: Math.PI, thick: 0.8 }); rime(p, [4.9, 3.02, 8.7], [6.3, 3.02, 8.7], { r: 0.035, seed: 6, cover: 1 }); glaze(p, 0.8, 0.9, 7.5, 1.1, 8.72, 8, { ry: Math.PI, thick: 0.3 }); puddle(p, 0.9, 0.6, -6.9, 0, -0.6, 4);
+  drift(p, Array.from({ length: 24 }, (_, i): [number, number, number] => [-3.6 + i * 0.25, 0, 8.62]), () => [0, 0, -1], { reach: 0.7, height: 0.07, seed: 3 }); patch(p, -1.6, 0, 7, 1.1, 0.6, 5);
   const cold = new Part(); skirt(cold, 0, 6, 0, 0.12, { seed: 2 }); p.merge(cold, 5, 0, 8.84, Math.PI);
   p.place(b, [0, 0, 0]);
 }

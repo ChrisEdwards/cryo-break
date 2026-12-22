@@ -218,7 +218,7 @@ export function quilt(p: Part, f: Surface, o: QuiltOptions = {}) {
     const held = rib && (i % rib === 0 || i === nx), half = held ? 0.075 : 0.011, S = inS(s, held ? 0.12 : half), lift = held ? puff + 0.07 : 0.028;
     for (const [a, c] of stretches(ny, (j) => !gone(i - 1, j) || !gone(i, j))) {
       const coat: Coat = { slide: true, frost, shade: pick(0.92, 1.08, seed, i, 9) };
-      p.add(held ? frame : 'galvDark', upright(f, S, a * dy, c * dy, half, lift), coat);
+      p.add(held ? frame : 'galvDark', upright(f, S, a * dy, c * dy, half, lift, held ? 0.24 : 0.4), coat);
       if (!held) continue;
       p.add(frame, upright(f, S, a * dy, c * dy, half + 0.045, 0.062), coat);
       p.add(metal, upright(f, S, a * dy, c * dy, half - 0.016, lift + 0.012), coat);

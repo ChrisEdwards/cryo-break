@@ -198,6 +198,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Curved ring frames and bent panels | `clad(part, vaultWall(section, length, inside))`, or `clad` on a `drumWall` |
 | A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
 | Something fixed to a curve | `part.mergeAt(thing, onSurface(surface, along, up))` |
+| A lane that bends | Give each wall its own surface, then place everything by metres along it (`gallery-lane.ts`): `slice` for a bay, `followed` for a pipe's points (`pipe(…, { curved: true, at: [joints] })`), `sweep` for any section run along it |
 | Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib` |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
@@ -206,9 +207,10 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | A full room that costs less | `inCells(b, cell, casts, build)` in `cells.ts` files the geometry by place, so what is behind you isn't drawn, and lets only the paints you name throw shadows |
 | Seed drawers and their tags | `DrawerWall` and `accessionTag` in `../seed-drawers.ts` |
 | Rails with lamps and ice | `rail(b, points, { lanterns: { every: 3 }, ice: 0.2 })` |
-| Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt`. For lakes, racks and pools: [Water and ice](#water-and-ice) |
+| Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt` (a solid bank). Loose frost on a floor: `drift` along a wall's foot and `patch`, in `drift.ts`; they fade to crumbs with no outline. For lakes, racks and pools: [Water and ice](#water-and-ice) |
 | Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
+| A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts its meshes by place, so the camera and each lamp pay only for what they can see. `closeUp(b, region, build)` inside it draws bolts, screws and needles only within 15 m |
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 

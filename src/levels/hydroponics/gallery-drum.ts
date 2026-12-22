@@ -34,7 +34,7 @@ function plinth(p: Part, s0: number, s1: number, i: number) {
   p.add('aluminiumDark', sweep(f, ledge, 0, L, { caps: false }), { slide: true, frost: 0.5 });
   const at = (s: number, t: number, l: number) => f.at(s, t, l);
   rime(p, at(0.02, 0.985, 0.13), at(L - 0.02, 0.985, 0.13), { r: 0.05, seed: i * 1.7, cover: 0.95, needles: 12, step: 0.11 });
-  if (i % 3 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.62, cover: 0.8, density: 10, seed: i * 2.3 });
+  if (i % 4 !== 1) fringe(p, at(0.1, 0.885, 0.15), at(L - 0.1, 0.885, 0.15), { max: 0.62, cover: 0.8, density: 10, seed: i * 2.3 });
 }
 
 /** Closes the foil's end where it stops at a flat stretch: a plate cut to the drum's own section. */
@@ -59,8 +59,8 @@ export function galleryDrum(b: LevelBuilder, p: Part) {
     const s = Math.min(DRUM.length - 0.12, Math.max(0.12, f.drum));
     if (inAlcove(s)) return;
     // A strap over the foil on every frame line, from the plinth to the beam that carries it.
-    p.add('aluminiumDark', upright(FOIL, s, 0, HEIGHT - 0.1, 0.115, 0.05), { slide: true, frost: 0.2 });
-    p.add('aluminiumDark', upright(FOIL, s, 0, HEIGHT - 0.1, 0.06, 0.205), { slide: true, frost: 0.24, shade: pick(0.92, 1.06, i) });
+    p.add('aluminiumDark', upright(FOIL, s, 0, HEIGHT - 0.1, 0.115, 0.05, 0.36), { slide: true, frost: 0.2 });
+    p.add('aluminiumDark', upright(FOIL, s, 0, HEIGHT - 0.1, 0.06, 0.205, 0.32), { slide: true, frost: 0.24, shade: pick(0.92, 1.06, i) });
     for (let t = 0.16; t < HEIGHT - 0.3; t += 0.62) for (const k of [-1, 1]) p.add('stainless', stud(0.0125).applyMatrix4(onSurface(FOIL, s + k * 0.034, t, 0.205)), { frost: 0.1 });
     p.add('castGrey', upright(DRUM.face, s, 0.0, 0.9, 0.085, 0.125), { slide: true, frost: 0.45 });
   });

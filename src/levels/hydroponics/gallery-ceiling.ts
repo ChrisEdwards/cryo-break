@@ -70,7 +70,7 @@ function infill(p: Part, a: Frame, c: Frame, i: number) {
       // A pressed field in the middle of each, so it reads as a pan and not a plank.
       const mid = [0, 1, 2, 3].map((e): V2 => { const [px, pz] = cut[e]!, mx = (cut[0]![0] + cut[2]![0]) / 2, mz = (cut[0]![1] + cut[2]![1]) / 2; return [mx + (px - mx) * 0.76, mz + (pz - mz) * 0.76]; });
       p.add(lot, plate(mid, 0.018, { c: 0.016 }).rotateX(Math.PI / 2).translate(o[0], y - 0.017, o[2]), { slide: true, frost: pick(0.1, 0.4, i, k, 6), shade: pick(0.96, 1.16, i, k, 5) });
-      for (const [t, v] of [[0.1, 0.12], [0.9, 0.12], [0.1, 0.88], [0.9, 0.88]] as const) {
+      for (const [t, v] of [[0.1, 0.12], [0.9, 0.88]] as const) {
         const e = u[0]! + (u[1]! - u[0]!) * v, l = a.across(e, y), r = c.across(e, y);
         p.add('stainless', stud(0.011).rotateX(Math.PI / 2).translate(l[0] + (r[0] - l[0]) * t, y, l[2] + (r[2] - l[2]) * t), {});
       }
