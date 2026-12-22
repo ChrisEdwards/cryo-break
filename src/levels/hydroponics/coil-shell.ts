@@ -336,7 +336,7 @@ export function buildWallLights(b: LevelBuilder) {
   const byEdge = new Map(runs(COIL_PLAN, { openings: DOORWAYS }).map((r) => [r.edge, r]));
   const put = (edge: number, x: number, y: number, w: number, strength = 1.5) => {
     const p = new Part(), run = byEdge.get(edge)!;
-    p.merge(panelLight(w * 1.15, 0.3, { color: STANDBY, strength: strength * 1.5, wash: [3.3, 0.85], frost: 0.45, housing: 'aluminium' }), x, y, 0.1);
+    p.merge(panelLight(w * 1.15, 0.3, { color: STANDBY, strength: strength * 1.5, wash: [3.3, 0.85], frost: 0.45, housing: 'aluminium' }), x, y, 0.118); // proud of every panel, or the wash fights with them
     p.place(b, run.matrix);
   };
   // Pit level, then the walkway's own headlights, then high up.

@@ -79,6 +79,6 @@ export function buildCoilVault(b: LevelBuilder) {
       buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b); buildDrain(b); buildPitMains(b); buildSump(b); buildSkid(b);
     });
     buildFloorIce(b);
+    lightCoilVault(b); buildFrostFall(b);
   });
-  lightCoilVault(b); buildFrostFall(b);
 }
