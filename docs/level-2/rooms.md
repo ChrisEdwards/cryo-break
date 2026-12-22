@@ -406,7 +406,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - **The shelf** (`pump-shelf.ts`): a strut grid under the glowing ice. Raft shadows let a fifth of the green through.
 - **Wet decks** mirror every lantern and strip (`reflectLamps`).
 
-**Cost per view:** 0.39–0.62 M triangles and 100–200 draws. With the lake broken and six robots out: 0.77 M from the landing, and 313 draws from the east rim looking west, 13 over budget. The open Brine Gallery and the robots are most of that.
+**Cost per view:** 0.39–0.62 M triangles and 100–200 draws. With the lake broken and six robots out: 0.77 M from the landing, and 314 draws from the east rim looking west, 14 over budget. The open Brine Gallery and the robots are most of that.
 
 **The fight (intensity 4)**
 - Crawlers hold the rim when you arrive.
