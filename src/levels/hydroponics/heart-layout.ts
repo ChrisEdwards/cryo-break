@@ -137,6 +137,7 @@ export const TROUGHS: { line: Outline; far: number }[] = [
 ];
 /** Trees, by height to the top of the crown. */
 export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number }[] = [
+  { kind: 'fig', at: [120, ARRIVAL + 0.35, -70.95], height: 3.6 },
   { kind: 'fig', at: [70.4, WEST_TERRACE + 0.4, -58.6], height: 6.4 }, { kind: 'citrus', at: [78.4, ARRIVAL + 0.4, -75.2], height: 4.8 },
   { kind: 'citrus', at: [72.2, WEST_TERRACE + 0.4, -43.2], height: 5 }, { kind: 'citrus', at: [101.8, WAKE_TERRACE + 0.4, -32], height: 4.6 },
   { kind: 'fig', at: [111.4, GROUND + 0.4, -32.6], height: 5.6 }, { kind: 'fig', at: [131.4, GROUND + 0.4, -49.4], height: 6.8 },

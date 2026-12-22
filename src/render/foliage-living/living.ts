@@ -33,9 +33,9 @@ export interface Body { pos: THREE.Vector3; centerY: number; halfH: number; radi
 /** Distances (m) at which a plant half a metre across steps down a level. Larger plants hold on for longer. */
 const STEPS = [5.5, 12.5, 25];
 /** Triangles the governor allows in view, and how far it may draw the levels in or let them out. */
-export const LIVING_CAP = 620_000;
+export const LIVING_CAP = 590_000;
 const PULL: [number, number] = [0.3, 1.25];
-const FADE = 0.34, GHOSTS = 384, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
+const FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
 const CUT_JUMP = 3;
 
 const VERTEX_HEAD = /* glsl */ `
@@ -138,12 +138,12 @@ function material(uniforms: Uniforms) {
         float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.x;
         diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
         // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
-        if (isLeaf > 0.5) diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.5)) * 0.74;
+        if (isLeaf > 0.5) diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.62)) * mix(0.58, 0.82, smoothstep(3.0, 24.0, length(vViewPosition)));
         // Undersides are paler and duller.
         if (!gl_FrontFacing && isLeaf > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;`)
       .replace('#include <roughnessmap_fragment>', `
         // A film of water: low-lying drops and veins shine, the flesh between them less.
-        float roughnessFactor = isLeaf > 0.5 ? mix(0.62, 0.36, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
+        float roughnessFactor = isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
       .replace('#include <normal_fragment_maps>', `{
         vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition);
         vec2 u1 = dFdx(vLeafUv.xy), u2 = dFdy(vLeafUv.xy);
@@ -163,8 +163,8 @@ function material(uniforms: Uniforms) {
       .replace('#include <aomap_fragment>', `{
         // Inside a plant the light has bounced off other leaves: darker, and greener.
         vec3 inner = pow(vec3(openSky), vec3(0.86, 0.66, 1.2));
-        reflectedLight.indirectDiffuse *= inner * mix(1.0, 1.7, isLeaf);
-        reflectedLight.indirectDiffuse += leafGlow * inner * 0.5 * hemiThrough * RECIPROCAL_PI;
+        reflectedLight.indirectDiffuse *= inner * mix(1.0, 1.8, isLeaf);
+        reflectedLight.indirectDiffuse += leafGlow * inner * 0.85 * hemiThrough * RECIPROCAL_PI;
         reflectedLight.indirectSpecular *= openSky * openSky;
         reflectedLight.directDiffuse *= mix(vec3(1.0), inner, 0.62);
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
@@ -297,7 +297,7 @@ export class LivingPlants {
     for (let i = cut ? 14 : 1; i > 0; i--) {
       this.triangles = this.measure(view, forward, this.pull);
       const over = this.triangles / LIVING_CAP;
-      if (over > 1) this.pull *= cut ? 0.9 : Math.max(0.97, 1 - (over - 1) * 0.2);
+      if (over > 1) this.pull *= cut ? 0.9 : Math.max(0.93, 1 - (over - 1) * 0.5);
       else if (over < 0.86) this.pull *= cut ? 1.06 : 1.004;
       else break;
       this.pull = THREE.MathUtils.clamp(this.pull, ...PULL);
@@ -318,7 +318,8 @@ export class LivingPlants {
   }
   private change(p: Plant, level: number, cut: boolean) {
     const id = p.id;
-    if (!cut && this.free.length) {
+    if (!cut) {
+      if (!this.free.length) return; // wait its turn rather than pop
       const ghost = this.free.pop()!, data = this.state.image.data as Float32Array;
       this.batch.setGeometryIdAt(ghost, p.ids[p.level]!); this.batch.setMatrixAt(ghost, p.matrix); this.batch.setVisibleAt(ghost, true);
       data.copyWithin(ghost * 8, id * 8, id * 8 + 8);
@@ -340,7 +341,8 @@ export class LivingPlants {
     for (const p of this.plants) {
       const d = p.centre.distanceTo(view);
       if (forward && d > p.radius + 1 && this.a.subVectors(p.centre, view).dot(forward) < d * 0.62 - p.radius) continue;
-      sum += this.triangleCount[p.ids[this.levelOf(p, d - p.radius * 0.6, pull)]!]!;
+      const level = this.levelOf(p, d - p.radius * 0.6, pull);
+      sum += this.triangleCount[p.ids[level]!]!;
     }
     return sum;
   }

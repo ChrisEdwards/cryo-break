@@ -57,7 +57,7 @@ export function plantHeart(b: LevelBuilder) {
   // Off the decks up the main, between one ladder and the next, and never over the rungs.
   DECK_ARCS.forEach(({ from, to }, i) => {
     const line = Array.from({ length: 9 }, (_, k) => around(DECK_EDGE + 0.04, to + 24 + (from - to - 48) * k / 8, DECKS[i]! - 0.06));
-    garden.drape(line, [0.4, [2.2, 2.8, 1.5][i]!], { bare: 0.3 });
+    garden.drape(line, [0.7, [3, 3.6, 2.2][i]!], { every: 0.26, bare: 0.2 });
   });
 
   pond(garden);

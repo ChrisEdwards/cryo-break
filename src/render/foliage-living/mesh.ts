@@ -204,7 +204,7 @@ function build(name: LivingKind, variant: number): PlantModel {
   const near0: Lit = {
     ao: (p) => {
       const deep = kind.hangs ? 1 : 1 - crowd * (1 - THREE.MathUtils.smoothstep(p.y, 0, height * 0.8));
-      return Math.max(0.1, shade.open(p) ** 0.75 * deep);
+      return Math.max(masses.length ? 0.34 : 0.1, shade.open(p) ** 0.75 * deep);
     },
     mass: (p) => {
       if (kind.hangs) return vec(1, 0.3, p.z * 1.6).normalize();

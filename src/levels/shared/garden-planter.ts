@@ -24,12 +24,12 @@ export interface Tier {
 
 /** What grows together. Crops stand in blocks, low at the front and tall at the back, over a floor of creepers. */
 export const MIXES = {
-  /** Salads and herbs in front of leafy crops: beds you walk beside. */
+  /** Salads and herbs in front of leafy crops, with tomatoes on strings at the back: a bed you walk beside. */
   kitchen: [
-    { from: 0, to: 1, crops: [['clover', 3], ['thyme', 2], ['moss', 1]], spacing: 0.62, scale: [0.85, 1.2] },
-    { from: 0, to: 0.42, crops: [['lettuce', 4], ['redleaf', 1.2], ['parsley', 2], ['mint', 2], ['basil', 2], ['marigold', 1.2]], spacing: 0.36, scale: [0.95, 1.35], block: 1.5 },
-    { from: 0.36, to: 0.78, crops: [['basil', 3], ['chard', 2.4], ['kale', 1.4], ['romaine', 1.2], ['squash', 1.5], ['mint', 1.5]], spacing: 0.44, scale: [1, 1.4], block: 1.8 },
-    { from: 0.72, to: 1, crops: [['taro', 2], ['wheat', 1.4], ['squash', 1.2], ['fern', 1], ['pole', 1]], spacing: 0.55, scale: [0.95, 1.25], block: 2.4 },
+    { from: 0, to: 1, crops: [['clover', 2], ['thyme', 3], ['moss', 1]], spacing: 0.5, scale: [0.85, 1.2] },
+    { from: 0, to: 0.62, crops: [['lettuce', 3], ['basil', 2.4], ['redleaf', 1.2], ['lavender', 1.4], ['parsley', 1.4], ['mint', 1.4], ['marigold', 1.2]], spacing: 0.33, scale: [1, 1.35], block: 0.95 },
+    { from: 0.55, to: 0.85, crops: [['basil', 3], ['chard', 2.2], ['kale', 1.2], ['squash', 1.5], ['lavender', 1]], spacing: 0.4, scale: [0.95, 1.3], block: 1.2 },
+    { from: 0.74, to: 1, crops: [['tomato', 4], ['pole', 1.4], ['wheat', 1.4]], spacing: 0.42, scale: [0.72, 0.95], block: 2.6 },
   ],
   /** Climbers on strings along a wall, broad leaves before them, herbs at the kerb. */
   wall: [
@@ -54,7 +54,8 @@ export const MIXES = {
   step: [
     { from: 0, to: 1, crops: [['clover', 2], ['thyme', 2], ['moss', 1]], spacing: 0.6, scale: [0.95, 1.3] },
     { from: 0, to: 0.5, crops: [['lettuce', 3], ['basil', 3], ['mint', 2.4], ['parsley', 2], ['redleaf', 0.8], ['lavender', 1.1], ['marigold', 1.2]], spacing: 0.4, scale: [1.2, 1.65], block: 1.9 },
-    { from: 0.36, to: 1, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
+    { from: 0.36, to: 0.8, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
+    { from: 0.72, to: 1, crops: [['tomato', 3], ['wheat', 2], ['pole', 1.6], ['cucumber', 1.2], ['chard', 1]], spacing: 0.46, scale: [0.62, 0.82], block: 2.6 },
   ],
   /** Under a tree. */
   understorey: [
@@ -111,13 +112,13 @@ export class GardenPlanter {
       // Blocks: the crop belongs to the nearest of a scatter of centres.
       const centres = tier.block ? Array.from({ length: Math.max(1, Math.ceil((x1 - x0 + tier.block) * (z1 - z0 + tier.block) / (tier.block * tier.block))) },
         (_, i) => ({ x: this.between(x0, x1), z: this.between(z0, z1), kind: this.pick(tier.crops, (roll + i * 0.618) % 1) })) : null;
-      const rows = Math.ceil((z1 - z0) / (step * 0.87)) + 1, columns = Math.ceil((x1 - x0) / step) + 1;
-      for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
-        const x = x0 + (i + (j % 2) * 0.5 + this.between(-0.2, 0.2)) * step, z = z0 + (j * 0.87 + this.between(-0.2, 0.2)) * step;
-        const keep = this.random();
+      // Darts: throw until the tier is as full as its spacing allows. Unlike rows, it fills a strip half a metre deep.
+      const throws = Math.ceil((x1 - x0) * (z1 - z0) / (step * step) * 14), apart = (step * 0.8) ** 2;
+      for (let i = 0; i < throws; i++) {
+        const x = this.between(x0, x1), z = this.between(z0, z1), wobble = this.between(-0.03, 0.03);
         if (!insidePoly(outline, x, z) || edge(x, z) < Math.min(inset, deepest * 0.5) || clear?.(x, z)) continue;
-        const d = depth(x, z) + (keep - 0.5) * 0.06;
-        if (d < tier.from || d > tier.to || taken.some(([a, c]) => (a - x) ** 2 + (c - z) ** 2 < (step * 0.62) ** 2)) continue;
+        const d = depth(x, z);
+        if (d < tier.from + (tier.from && wobble) || d > tier.to + (tier.to < 1 ? wobble : 0.01) || taken.some(([a, c]) => (a - x) ** 2 + (c - z) ** 2 < apart)) continue;
         taken.push([x, z]);
         const kind = centres ? centres.reduce((a, c) => ((c.x - x) ** 2 + (c.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? c : a)).kind : this.pick(tier.crops);
         this.add(kind, [x, y, z], { scale: this.between(...tier.scale) * scale });

@@ -151,7 +151,7 @@ function tree(g: Grower, o: { trunk: number; radius: number; spread: number; dom
   for (const [i, { at, dir, sway }] of ends.entries()) {
     if (i % 3 === 0) g.mass(at, o.spread * 0.3);
     const outward = at.clone().sub(crown).normalize(), light = 0.05 * outward.y;
-    const n = o.citrus ? 6 : 7, base = g.r(0, TAU);
+    const n = o.citrus ? 6 : 5, base = g.r(0, TAU);
     for (let j = 0; j < n; j++) {
       const turn = base + j * GOLDEN, lift = o.citrus ? g.r(-0.35, 0.95) : g.r(-0.15, 0.85);
       const d = aim(turn, lift).addScaledVector(dir, 0.75).addScaledVector(outward, 0.35).normalize(), face = UP.clone().addScaledVector(outward, 0.55);
@@ -164,12 +164,13 @@ function tree(g: Grower, o: { trunk: number; radius: number; spread: number; dom
         }
       } else {
         const { end, dir: set } = g.stalk(at.clone().addScaledVector(dir, (j - n / 2) * 0.022), d, g.r(0.08, 0.15), 0.004, 0.0026, vec(0, 0.15, 0), 2, { sway, near: true });
-        const length = g.r(0.2, 0.34);
+        const length = g.r(0.26, 0.42);
         g.leaf({ layer: g.pick(['fig', 'fig', 'figB']), at: end, dir: set.addScaledVector(UP, -0.15), face, length, droop: g.r(0.25, 0.85), fold: 0.14, cup: 0.12, sway, flutter: 0.024, rows: 4, tint: g.shade(0.13, light) });
       }
     }
-    if (o.citrus ? i % 3 === 1 : i % 5 === 1) {
-      const p = at.clone().addScaledVector(dir, 0.06).add(vec(g.r(-0.06, 0.06), -g.r(0.08, 0.14), g.r(-0.06, 0.06)));
+    if (o.citrus ? i % 5 < 2 : i % 5 === 1) {
+      // Weighed down under the twig, or caught on the outside of the crown.
+      const p = at.clone().addScaledVector(dir, 0.06).addScaledVector(outward, i % 2 ? 0.17 : 0).add(vec(g.r(-0.06, 0.06), i % 2 ? -0.02 : -g.r(0.08, 0.14), g.r(-0.06, 0.06)));
       g.tube([at, p.clone().add(vec(0, 0.04, 0))], 0.004, 0.003, { sway, near: true });
       if (o.citrus) g.fruit(p, DOWN, g.r(0.042, 0.054), 1.12, scaled(g.random() < 0.8 ? [1, 0.66, 0.05] : [0.72, 0.72, 0.12], g.r(0.9, 1.08)), { sway });
       else g.fruit(p, DOWN, g.r(0.024, 0.03), 1.45, scaled(g.random() < 0.4 ? [0.36, 0.17, 0.27] : [0.45, 0.55, 0.2], g.r(0.9, 1.1)), { sway });
@@ -289,7 +290,7 @@ export const KINDS = {
     // Sown among the vegetables to keep pests off them.
     herb(g, { stems: 9, reach: 0.17, height: 0.32, layers: ['parsley'], pairs: 4, leaf: 0.12, wide: 0.9, pitch: 0.45, droop: 0.4 });
     for (let i = 0; i < 9; i++) {
-      const a = i * GOLDEN + 0.4, d = 0.2 * Math.sqrt((i + 0.4) / 9), top = vec(Math.cos(a) * d, g.r(0.33, 0.43), Math.sin(a) * d), tint = scaled(i % 3 ? [0.8, 0.22, 0.0] : [0.85, 0.45, 0.01], g.r(0.88, 1.1)), face = vec(g.r(-0.4, 0.4), 1, g.r(-0.4, 0.4));
+      const a = i * GOLDEN + 0.4, d = 0.2 * Math.sqrt((i + 0.4) / 9), top = vec(Math.cos(a) * d, g.r(0.33, 0.43), Math.sin(a) * d), tint = scaled(i % 3 ? [0.85, 0.36, 0.0] : [0.88, 0.52, 0.01], g.r(0.88, 1.1)), face = vec(g.r(-0.4, 0.4), 1, g.r(-0.4, 0.4));
       g.tube([vec(top.x * 0.5, 0.12, top.z * 0.5), top], 0.0032, 0.0028, { swayTo: 0.02 });
       g.flower(top, face, 0.042, 9, 'petal', tint, { open: 1.15, rings: 3, near: true });
       g.bloom(top.clone().add(vec(0, 0.012, 0)), face, 0.085, 'blossom', { tint });
@@ -360,15 +361,15 @@ export const KINDS = {
   } },
   // ---- climbers, straight up a string
   tomato: { height: 2.1, crowd: 0.35, lean: 0.012, budget: [3000, 740, 240, 90], grow(g) {
-    trellis(g, 2.05, 15, 0.0085, (p, turn, k, i, sway) => {
+    trellis(g, 2.05, 17, 0.0085, (p, turn, k, i, sway) => {
       if (k > 0.1) {
-        const length = g.r(0.3, 0.42) * (1.08 - k * 0.42), pitch = g.r(0, 0.4) + k * 0.4;
-        for (const side of k > 0.9 ? [0] : [0, 2.6]) {
+        const length = g.r(0.34, 0.47) * (1.08 - k * 0.42), pitch = g.r(0, 0.4) + k * 0.4;
+        for (const side of k > 0.92 ? [0] : [0, 2.2, 4.1]) {
           const s = length * (side ? 0.72 : 1);
           g.leaf({ layer: g.pick(['tomato', 'tomatoB']), at: p, dir: aim(turn + side, pitch), length: s, droop: g.r(0.7, 1.35), fold: 0.1, cup: 0.12, ruffle: 0.022, sway, flutter: 0.016, rows: 6, tint: g.shade(0.12, k * 0.05), keep: !side });
         }
       }
-      if (i > 2 && i < 13 && i % 3 === 0) truss(g, p, turn + 1.6, 6, g.r(0.026, 0.033), sway, 1.05 - k);
+      if (i > 2 && i < 15 && i % 2 === 0) truss(g, p, turn + 1.6, 6, g.r(0.028, 0.036), sway, 1.05 - k);
       if (i > 12 && i < 15) for (let j = 0; j < 3; j++) g.bloom(p.clone().add(aim(turn + j, 0.1).multiplyScalar(0.09)), aim(turn + j, -0.5), 0.04, 'star');
     });
   } },
