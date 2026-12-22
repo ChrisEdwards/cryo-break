@@ -16,6 +16,8 @@ export interface WetOptions {
   round?: { x: number; z: number; r: number };
 }
 const time = { value: 0 };
+/** For other shaders that show the same running water. */
+export const wetClock = time;
 /** Once a frame, from anything on show. The rivulets of every wet surface share it. */
 export const flowWet = (dt: number) => { time.value += dt; };
 

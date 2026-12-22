@@ -86,6 +86,9 @@ export const FIN_TIP = 7.5;
 export const MOUTHS = [190, 20] as const;
 export const mouthEnds = (degrees: number): { tail: V3; lip: V3 } => ({ tail: around(17.5, degrees, WALL_FOOT), lip: around(12.65, degrees, WALL_FOOT) });
 
+/** Inspection lamps round the wall, in the order the way up passes them: angle and height. */
+export const INSPECTION = [[158, WALL_FOOT + 3.4], [112, LOW_SHELF + 2.3], [62, LOW_SHELF + 2.3], [12, LOW_SHELF + 2.4], [-42, HIGH_SHELF + 1.2], [-92, HIGH_SHELF + 1.75]] as const;
+
 /** The stepped dome: each ring's outer and inner edge, with its height at each. */
 export const DOME = [
   { r0: TANK_R + 0.05, r1: 9.4, y0: 8, y1: 8.7 }, { r0: 9.4, r1: 5.6, y0: 9.4, y1: 10 }, { r0: 5.6, r1: MAIN.r - 0.05, y0: 10.7, y1: 11.1 },
