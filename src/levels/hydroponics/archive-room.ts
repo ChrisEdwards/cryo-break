@@ -133,7 +133,7 @@ function dome(b: LevelBuilder) {
   });
 }
 /** x, z, length, turn, and what its lamp gives. */
-const HUNG: [x: number, z: number, w: number, yaw: number, power: number, reach: number][] = [[46.8, -60.9, 1.9, Math.PI / 2, 26, 14], [41.0, -55.4, 1.7, 0.1, 30, 11.5], [42.4, -67.0, 1.7, -0.12, 30, 11.5]];
+const HUNG: [x: number, z: number, w: number, yaw: number, power: number, reach: number][] = [[46.8, -60.9, 1.9, Math.PI / 2, 26, 14], [41.0, -55.4, 1.7, 0.1, 42, 12.5], [42.4, -67.0, 1.7, -0.12, 42, 12.5]];
 
 /** The walls with no racks: cabinet steel, darker than the farm's, and what keeps the room dry. */
 const STYLE: Partial<WallStyle> = {

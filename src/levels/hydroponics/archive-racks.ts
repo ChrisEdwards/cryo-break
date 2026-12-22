@@ -35,6 +35,8 @@ interface Face {
 }
 const POST = 0.07, PLINTH = 0.26, HEAD = 0.13;
 
+/** The racks are painted lighter than the room's other green, so that their grid still reads at the back wall. */
+const LIFT = 1.8;
 class Racks {
   readonly drawers: Drawer[] = []; readonly prints: Print[] = [];
   constructor(private b: LevelBuilder) {}
@@ -58,7 +60,7 @@ class Racks {
       const hands = Math.exp(-((y - ARCHIVE_FLOOR - 1.35) ** 2) / 0.5), damp = Math.max(0, 1 - (y - ARCHIVE_FLOOR) / 0.8);
       const at = m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, ajar), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, pick(-0.004, 0.004, s, 3))), scale));
       const card = open?.first ? FIRST_SEED : { number: base + index, species: from + Math.floor((t % 1) * n), note: hash(s, 5) < 0.4 ? Math.floor(hash(s, 6) * 31) : -1, age: pick(0.1, 1, s, 7) };
-      this.drawers.push({ at, card, lot: [(hash(s, 20) < 0.035 ? pick(1.3, 1.6, s, 21) : pick(0.7, 1.16, s, 9)) * (hash(bay, f.seed) * 0.12 + 0.94), pick(0.75, 1.3, s, 10) + hands * 0.35, frost * (0.25 + damp * 0.9) * pick(0.2, 1.4, s, 11), hash(s, 12)] });
+      this.drawers.push({ at, card, lot: [LIFT * (hash(s, 20) < 0.035 ? pick(1.3, 1.6, s, 21) : pick(0.7, 1.16, s, 9)) * (hash(bay, f.seed) * 0.12 + 0.94), pick(0.75, 1.3, s, 10) + hands * 0.35, frost * (0.25 + damp * 0.9) * pick(0.2, 1.4, s, 11), hash(s, 12)] });
       if (ajar > 0.006) p.add('black', box(pitch - 0.03, step - 0.03, 0.002, 0.0005, { open: ['-z'] }).translate(x, y, 0.0005), { shade: 0.5 });
       const pull = (dx: number) => at.clone().multiply(shift(dx, -0.04, 0.066));
       if (open) {
@@ -72,7 +74,7 @@ class Racks {
       }
     }
     // Carcass: bolted posts, a vented plinth to stand on, and the head the bay numbers are painted on.
-    const coat = { slide: true as const, frost };
+    const coat = { slide: true as const, frost, shade: LIFT };
     for (let i = 0; i <= bays; i++) {
       const x = Math.min(length - POST / 2, Math.max(POST / 2, i * wide));
       p.add('aluminiumDark', box(POST - 0.008, H - 0.01, 0.045, 0.006, { open: ['-z', '-y'] }).translate(x, f.y0 + H / 2, 0.0185), coat);
