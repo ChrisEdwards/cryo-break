@@ -65,7 +65,7 @@ function buildHeader(b: LevelBuilder) {
     id: HEADER, name: 'HEADER STAIR', quiet: true, min: [144.7, TENDING_DECK - 0.35, -113], max: [173, HEADER_ROOF + 0.2, -100],
     checkpoint: [152, TENDING_DECK, HEADER_Z], yaw: -Math.PI / 2,
     sees: [`${TOWER_HALL}@${HEADER_DOOR}`, `${PUMP_HALL}@${HEADER_MOUTH}`], reverb: 'corridor',
-    fog: 0x26332f, fogDensity: 0.012, sky: 0xdcefe4, ground: 0x5f6a62, exposure: 1.2, amb: 0.75, cold: 1,
+    fog: 0x1c2824, fogDensity: 0.008, sky: 0xdcefe4, ground: 0x4a544d, exposure: 1.16, amb: 0.5, cold: 1,
   });
 }
 

@@ -211,6 +211,8 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
 | A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts your own meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes [don't need it](#detail-that-goes-with-distance) |
+| A whole deck under water that mirrors every fixture | `floorPlan`'s `wet: { film, rough, split }`; fixtures register themselves (`glints.ts`, `reflectLamps`). `film` instead gives glossy patches under real lamps. `split` keeps one storey's lamps off the next |
+| Say what throws a shadow | `casting(b, on, build)` in `casting.ts` (calls nest, the innermost wins), with `shadowShell(b, { outline, floor, roof, openings })` behind the walls to stop light leaking next door |
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 

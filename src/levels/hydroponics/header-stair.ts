@@ -38,7 +38,7 @@ interface Bank { side: 1 | -1; x0: number; x1: number; seed: number; label: stri
 function bankWall(p: Part, { side: s, seed, ...k }: Bank) {
   const [x0, x1] = k.wall ?? [k.x0, k.x1], L = x1 - x0, wall = vaultWall(arch(s), L, [0, 1.6]), q = new Part();
   const height = wall.height, pitch = L / Math.max(1, Math.round(L / BAY));
-  clad(q, wall, { pitch, rows: [1.45, 2.55, height - 1.35], seed, rib: [0.26, 0.17], frost: 0.36, paint: 'sage', frame: 'aluminiumDark', metal: 'aluminium', panel: (_, row) => row === 3 ? 'quilt' : undefined });
+  clad(q, wall, { pitch, rows: [1.45, 2.55, height - 1.35], seed, rib: [0.26, 0.17], frost: 0.24, paint: 'sage', frame: 'aluminiumDark', metal: 'aluminium', panel: (_, row) => row === 3 ? 'quilt' : undefined });
   for (let i = 0; i < Math.round(L / pitch); i++) {
     const at = (i + 0.5) * pitch;
     // Ice that ran from the seam between two panels, down as far as the lines under it.

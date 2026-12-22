@@ -381,7 +381,11 @@ Reach the first visit through the nursery in `?level=hydroponics`, and the retur
 
 ## Header stair
 
-A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and a breath, and a hull monitor that shows what your last fight cost.
+A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and a breath, and a hull monitor that shows what your last fight cost. Picture HS1.
+
+**Built** (`header-stair.ts`): a white brine main at elbow height and a teal feed at your shin, both sides, on cast stands. Every third joint is a gate valve with its wheel at eye height; between them are risers, gauges and level glasses. Sage panels arch over behind the pipes. The mains' front face is the collision, so the whole 5 m is clear. The turn to the hall is the only amber light in it.
+
+**Cost per view:** 0.18–0.65 M triangles and 75–125 draws.
 
 ## 05 Pump Hall
 
@@ -394,6 +398,15 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - Tall pumps line the east wall.
 - A maintenance shelf runs under the ice, with a ramp back up. Its whole ceiling is glowing ice, with the rafts as dark shapes.
 - **A secret** near the north-west rim.
+
+**Built**
+- **The pumps** (`pump-machines.ts`): teal volute, pale finned motor, so they stand off the sage wall. A spot from over the landing lights the motor heads as you walk in. P-1's riser stands behind it, out of that view.
+- **The shell** (`pump-architecture.ts`, `pump-works.ts`): ribs curve through true mitres into a compression ring, a sealed roof and a travelling crane. Lettuce racks with white and rose strips ring the wall.
+- **The ice** (`pump-ice.ts`): the section that gives way is paler, with white cracks along the slabs' own edges and the shelf's struts showing below.
+- **The shelf** (`pump-shelf.ts`): a strut grid under the glowing ice. Raft shadows let a fifth of the green through.
+- **Wet decks** mirror every lantern and strip (`reflectLamps`).
+
+**Cost per view:** 0.39–0.62 M triangles and 100–200 draws. With the lake broken and six robots out: 0.77 M from the landing, and 313 draws from the east rim looking west, 13 over budget. The open Brine Gallery and the robots are most of that.
 
 **The fight (intensity 4)**
 - Crawlers hold the rim when you arrive.

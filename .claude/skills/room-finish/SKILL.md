@@ -55,6 +55,13 @@ What went wrong while making it, so you needn't repeat it:
 - **Foil lit evenly is white cloth.** Silver is mostly what it mirrors: high metalness, dark creases (`quilt`'s `crease`), low ambient, and a few lamps that rake along it. Lower the fill before adding lamps.
 - **A target has to win its view.** Make the thing you must shoot the only warm, bright thing near it, with a pool of light round it, then check it from the far door and not from below.
 - **Look for the neighbour before cutting your own room.** List the visible triangles by zone. A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
+- **Ribs and trays near a ceiling lamp stripe every wall.** In a low room, let only what stands on the floor cast (`casting(b, false, …)` for the shell).
+- **A far lamp goes out when nearer ones fill the pool.** The ten are picked by distance less half their range. Give the light at the end of a long view a long range and low power, or it is dark from the door.
+- **Make the hero a different colour from its wall, then light its head.** Sage pumps on sage panels vanished. Teal bodies, pale heads and one spot from behind the entrance fixed it. Move pipes out of the entrance view.
+- **Blockout ambient (1.3) flattens finished art.** Use 0.45–0.9, and lower it before adding lamps.
+- **Coves on an angled plan need true mitres.** Interpolated corner normals twist the ribs and open holes in the roof.
+- **A white cap is icing.** Frost above about 0.5 hides the paint; stop at 0.45 and let the shape show.
+- **Look at the slit beside every doorway** from both sides with the door open: two kits' walls meet there, and neither closes it.
 - **Marks on a screen or label go on after you have read it.** Frost grew over the last digit of the count. Read every figure at the distance the player reads it.
 - **Black seams, slots and thin cables crawl across a tall wall.** Back panels with mid-grey, draw no pipe under 5 cm across where it is seen from 20 m, and stop frame slots at head height (`plainAbove`).
 - **Hidden faces do harm.** A flange's inner face shared the pipe's surface, and the pass that parts coincident planes pushed facets of the pipe in, leaving a slit. Leave out what can't be seen.

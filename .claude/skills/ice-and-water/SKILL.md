@@ -11,7 +11,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 
 | It should look | Use |
 |---|---|
-| thick, clear, cracked, seen into | `iceSheet` + `lakeIce`. Give it frost lines along every edge and object, or it reads as plastic |
+| thick, clear, cracked, seen into | `iceSheet` + `lakeIce`. Mark ice that will break with `stressAt`: it goes pale right through. Give it frost lines along every edge and object, or it reads as plastic |
 | white and heavy, hiding what is under it | `coilIce` for racks, `hoarfrost(mat, { grown: true })` for your own lumpy shape. Geometry makes the silhouette; a material alone looks painted |
 | dusted, cold | `hoarfrost(mat, { cover, up, pool })`, then `frostLip` along the edges seen against something dark |
 | dripping cold | `icicleRow` / `icicleLoop` in clumps: use `skip`, never an even comb |
@@ -22,7 +22,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 
 1. **Refract the real room.** `scene-snapshot.ts` copies the frame once, just before the first refracting mesh draws. No second scene render. Every such mesh goes through `refracts()`.
 2. **Depth from parallax.** Look the cracks up several times along the refracted ray at growing depth. A few long fissures plus a fine web beat one busy texture.
-3. **From below, light comes through.** Set `below` for the glow and list what is frozen in as `shadows`. Ragged dark shapes sell the thickness more than detail does.
+3. **From below, light comes through.** Set `below` for the glow and list what is frozen in as `shadows`. Ragged dark shapes sell the thickness more than detail does, but let a fifth of the light through: full black reads as a hole.
 4. **Frost creeps unevenly.** Multiply edge frost by slow noise (`creep`). An even white border looks like an outline.
 5. **Film on a wall is combed downwards.** Stretched noise in the normal turns a lamp into a soft brush of light. A disc or a hot white streak means the film is too flat.
 6. **Water light on a wall is out of focus.** A crisp caustic net belongs on a pond bed. On walls it reads as worms: use `waterLight` with a high mip, and `soft` for a dark tank.
