@@ -94,8 +94,9 @@ export function lakeIce(options: LakeIceOptions = {}) {
           float shade = 0.0;
           for (int i = 0; i < 24; i++) {
             if (i >= uShadowCount) break;
-            vec2 q = p - uShadowAt[i].xy, t = uShadowTurn[i];
-            q = abs(vec2(q.x * t.x - q.y * t.y, q.x * t.y + q.y * t.x) + rag) - uShadowAt[i].zw;
+            vec2 q = p - uShadowAt[i].xy, t = uShadowTurn[i], far = uShadowAt[i].zw;
+            if (dot(q, q) > dot(far, far) + 1.6) continue;
+            q = abs(vec2(q.x * t.x - q.y * t.y, q.x * t.y + q.y * t.x) + rag) - far;
             shade = max(shade, 1.0 - smoothstep(-0.10, 0.16, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
           }
           return shade;
@@ -149,7 +150,7 @@ export function lakeIce(options: LakeIceOptions = {}) {
         float cloud = smoothstep(0.46, 1.05, iceD.b * 0.62 + iceC.b * 0.5 + (iceM.b - 0.5) * 0.5);
         float iceMilk = clamp(cloud * (0.35 + uMilk), 0.0, 1.0);
         float strings = bubbleStrings(iceP, iceTravel, iceDepth, 0.62, 0.32 * smoothstep(0.25, 0.7, iceM.b + 0.15), 0.052, icePx)
-          + 0.7 * bubbleStrings(iceP + 5.1, iceTravel, iceDepth, 0.17, 0.16, 0.011, icePx);
+          + (icePx < 0.012 ? 0.7 * bubbleStrings(iceP + 5.1, iceTravel, iceDepth, 0.17, 0.16, 0.011, icePx) : 0.0);
 
         // Frost lies where air reaches it: along every edge, over the stressed ice, and in drifts.
         float rimeH = texture2D(uRime, iceP / 1.9).b, rimeL = texture2D(uRime, iceP / 7.3 + 0.4).b;
@@ -223,7 +224,9 @@ export function lakeIce(options: LakeIceOptions = {}) {
           if (iceGloss > 0.02) {
             float facing = clamp(dot(iceV, iceNw), 0.0, 1.0), fresnel = 0.028 + 0.972 * pow(1.0 - facing, 5.0);
             vec3 away = reflect(-iceV, iceNw);
-            vec4 mirror = snapReflect(vIceW + iceN * 0.02, away, 32.0, iceDither(gl_FragCoord.xy), 1.0 + roughnessFactor * 5.0);
+            // The melt-worn underside fills the screen and only has a floor to mirror: the room's blurred light will do.
+            vec4 mirror = iceN.y < -0.5 ? vec4(0.8 * snapColorAt(iceUv, uSnapSize.z - 2.5), 1.0)
+              : snapReflect(vIceW + iceN * 0.02, away, 32.0, iceDither(gl_FragCoord.xy), 1.0 + roughnessFactor * 5.0);
             reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, mirror.rgb * fresnel, mirror.w * iceGloss) * (1.0 - 0.6 * shade);
           }
         #endif`);
