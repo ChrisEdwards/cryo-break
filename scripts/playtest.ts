@@ -28,6 +28,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   --sheet          put every shot('name') of a script into one labelled picture
   --hud            keep the HUD in shots  --intro              keep the level's opening
   --fight          keep robots and locks on walks   --headed             show the window
+  --purge          wake-cycle only, start the atrium fight with fully developed coolant mist
   --timeout 300    give up after this many seconds`;
 
 const { values: opt, positionals } = parseArgs({
@@ -35,7 +36,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     eval: { type: 'string', short: 'e' }, run: { type: 'string' }, size: { type: 'string' }, out: { type: 'string', default: 'playtest-out' },
     hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' }, sheet: { type: 'boolean' },
-    timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
+    purge: { type: 'boolean' }, timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [level, ...words] = positionals;
@@ -117,6 +118,26 @@ try {
   console.log(`${level} ready in ${((Date.now() - t0) / 1000).toFixed(1)}s${/swiftshader/i.test(gpu) ? ' · WARNING: software rendering, shots are not representative' : ''}`);
   if (!opt.hud) await page.addStyleTag({ content: '#hud, #caption, #cine, #fps { display: none !important; }' });
 
+  if (opt.purge) {
+    if (level !== 'wake-cycle' || opt.intro) throw new Error('--purge needs wake-cycle without --intro');
+    const state = await page.evaluate((deck) => {
+      const { game: g, playtest: p } = (window as any).__cryo;
+      g.emit('pod_broken');
+      p.pose(deck.from, deck.at);
+      g.cards.add('amber');
+      g.emit('lockdown');
+      p.step(0.5);
+      const atrium = g.script.atrium;
+      atrium.respawn(); // skip the story beat, leave the real fight running
+      p.step(13);
+      const mist = atrium.coolant.mist;
+      if (!g.flags.has('coolant_purge') || mist.amount < 0.99 || !mist.pass.enabled) throw new Error('Purge did not start');
+      const target = mist.effect.target;
+      return { age: mist.age, width: target.width, height: target.height };
+    }, config.spots!['atrium-mist-deck']!);
+    console.log(`purge active at ${state.age.toFixed(1)}s · mist ${state.width}×${state.height}`);
+  }
+
   const strip: { name: string; jpeg: Buffer }[] = [];
   await page.exposeFunction('__shot', async (name: string) => {
     if (!opt.sheet) return save(page, name, await grab(page));
@@ -194,7 +215,7 @@ try {
     for (const name of profiles ?? []) {
       const spot = all[name];
       if (!spot) { fail(`profile: no spot "${name}" (have: ${Object.keys(all).join(', ')})`); continue; }
-      const { calls, shadowCalls, triangles, shadowTriangles, ms } = await page.evaluate((s) => {
+      const { calls, shadowCalls, triangles, shadowTriangles, ms, comparison, size } = await page.evaluate(({ s, purge }) => {
         const c = (window as any).__cryo, p = c.playtest;
         p.pose(s.from, s.at, s.yaw);
         // Drain queued GPU work at the batch boundaries only. This measures throughput, not display FPS.
@@ -210,9 +231,26 @@ try {
           const mid = sorted.length / 2;
           return Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
         };
-        return { ms, calls: median('calls'), shadowCalls: median('shadowCalls'), triangles: median('triangles'), shadowTriangles: median('shadowTriangles') };
-      }, spot);
-      console.log(`profile ${name}: ${ms.toFixed(1)} ms/frame at ${width}×${height} · ${calls} draws (${shadowCalls} shadow) · ${triangles.toLocaleString('en-US')} tris (${shadowTriangles.toLocaleString('en-US')} shadow)`);
+        const size = `${gl.drawingBufferWidth}×${gl.drawingBufferHeight}`;
+        let comparison = '';
+        if (purge) {
+          const mist = c.game.script.atrium.coolant.mist;
+          if (!mist.pass.enabled || mist.amount < 0.99) throw new Error('Purge no longer active');
+          // Hold the same simulation frame for both batches, including smoke sprites and lighting.
+          const time = (enabled: boolean) => {
+            mist.pass.enabled = enabled;
+            p.render(); drain();
+            const t = performance.now();
+            for (let i = 0; i < 8; i++) p.render();
+            drain();
+            return (performance.now() - t) / 8;
+          };
+          const off = time(false), on = time(true);
+          comparison = ` · held frame ${off.toFixed(1)} ms without mist, ${on.toFixed(1)} ms with mist`;
+        }
+        return { ms, comparison, size, calls: median('calls'), shadowCalls: median('shadowCalls'), triangles: median('triangles'), shadowTriangles: median('shadowTriangles') };
+      }, { s: spot, purge: !!opt.purge });
+      console.log(`profile ${name}: ${ms.toFixed(1)} ms/frame at ${size} · ${calls} draws (${shadowCalls} shadow) · ${triangles.toLocaleString('en-US')} tris (${shadowTriangles.toLocaleString('en-US')} shadow)${comparison}`);
     }
   }
 
