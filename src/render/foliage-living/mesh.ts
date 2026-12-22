@@ -9,12 +9,14 @@ import { kindOf, type LivingKind } from './species';
 /** What a shot can hit, in the plant's own space: where each leaf starts, where it ends, and how wide it is. */
 export interface Hit { a: THREE.Vector3; b: THREE.Vector3; radius: number; tint: readonly number[]; fruit: boolean }
 export interface PlantModel {
+  /** Four, or three for a kind whose furthest level is a card. */
   levels: THREE.BufferGeometry[]; shadow: THREE.BufferGeometry | null; hits: Hit[];
   /** Tight sphere round the plant, and its height or drop. */
   sphere: THREE.Sphere; height: number;
 }
 
-const LEVELS = 4;
+/** Kinds whose furthest mesh would be smaller than this are drawn as cards instead. Trees are too large and too few. */
+const CARD_BELOW = 1000;
 /** Attributes as the shader reads them. Sway and flutter are packed: see the vertex shader. */
 class Pile {
   position: number[] = []; normal: number[] = []; uv: number[] = []; plantA: number[] = []; plantB: number[] = []; plantC: number[] = []; plantT: number[] = []; index: number[] = [];
@@ -246,8 +248,7 @@ function build(name: LivingKind, variant: number): PlantModel {
   for (const t of g.tubes) { const r = t.radii[0]!; meshTube(near, t, r > 0.08 ? 12 : r > 0.03 ? 8 : r > 0.008 ? 6 : 4, 1, lit); }
   for (const f of g.fruits) meshFruit(near, f, f.radius > 0.028 ? 12 : f.radius > 0.012 ? 8 : 6, f.radius > 0.028 ? 8 : f.radius > 0.012 ? 6 : 4, lit);
   for (const l of g.leaves) meshLeaf(near, l, l.rows, l.rows < 2 ? 1 : l.ruffle > 0.05 ? 4 : 2, 1, lit);
-  const levels = [near.geometry(), ...kind.budget.slice(1).map((b, i) => simplify(b, i + 1))];
-  if (levels.length !== LEVELS) throw new Error(`${name} needs ${LEVELS} detail budgets`);
+  const card = kind.budget[3] <= CARD_BELOW, levels = [near.geometry(), ...kind.budget.slice(1, card ? 3 : 4).map((b, i) => simplify(b, i + 1))];
   const shadow = kind.casts === false ? null : simplify(kind.budget[3] * (kind.budget[3] > 1000 ? 1.4 : 0.85), 3);
   const sphere = new THREE.Sphere();
   levels[0]!.computeBoundingSphere(); sphere.copy(levels[0]!.boundingSphere!);

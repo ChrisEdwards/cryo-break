@@ -1,5 +1,5 @@
 // Living plants for a whole garden in one draw call. Every plant is an instance in a BatchedMesh of grown specimens at
-// four detail levels; the nearest is whole leaves and tendrils. A plant changes level by dissolving from one to the
+// four detail levels; the nearest is whole leaves and tendrils, the furthest a card (cards.ts), or a thin mesh for trees. A plant changes level by dissolving from one to the
 // other on the same pixels over a third of a second, and a governor holds the triangles on screen under a cap by
 // drawing the levels in when the view fills up. Shots leave wounds: leaves that start inside one are gone, at every level.
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import type { V3 } from '../../game/level';
 import { segSegClosest } from '../../game/assist';
 import { clearPlantModels, plantModel, seeded, type PlantModel } from './mesh';
 import { gardenEnvironment } from '../materials/garden-environment';
+import { CARD_BASIS, CARD_FRAGMENT, CARD_VERTEX, PlantCards } from './cards';
 import { CUT, layerIndex, leafSheet } from './sheet';
 import { KINDS, kindOf, type LivingKind } from './species';
 
@@ -32,11 +33,11 @@ export interface LivingDef {
 export interface Body { pos: THREE.Vector3; centerY: number; halfH: number; radius: number }
 
 /** Distances (m) at which a plant half a metre across steps down a level. Larger plants hold on for longer. */
-const STEPS = [5.5, 12.5, 25];
+const STEPS = [5.5, 11, 15];
 /** Triangles the governor allows in view, and how far it may draw the levels in or let them out. */
 export const LIVING_CAP = 590_000;
 const PULL: [number, number] = [0.12, 1.25];
-const FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
+const LEVELS = 4, FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
 const CUT_JUMP = 3;
 
 const VERTEX_HEAD = /* glsl */ `
@@ -56,6 +57,10 @@ varying vec4 vLeafTint;
 varying vec3 vLeafMass;
 varying vec4 vLeafLit; // open sky, leaf or wood, fade, wetness seed
 varying float vLeafOwn; // this leaf's own dice
+uniform vec3 cardWarm;
+flat varying vec4 vCardAt; // a card's block in the atlas, and a view's size
+varying vec3 vCardAxis;
+${CARD_BASIS}
 `;
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
@@ -64,6 +69,8 @@ const VERTEX_BODY = /* glsl */ `
   int livingWidth = textureSize(livingState, 0).x;
   vec4 state = texelFetch(livingState, ivec2(livingId % livingWidth, livingId / livingWidth), 0); // fade, lean, height, wound row
   vec4 dress = texelFetch(livingState, ivec2(livingId % livingWidth + 1, livingId / livingWidth), 0); // colour, seed
+  bool card = plantA.x > 200.0;
+  if (card) {${CARD_VERTEX}}
   mat3 turn = mat3(batchingMatrix);
   float size2 = dot(turn[0], turn[0]);
   vec3 root = batchingMatrix[3].xyz, world = turn * transformed + root;
@@ -92,10 +99,12 @@ const VERTEX_BODY = /* glsl */ `
     vec3 off = plantC.xyz - wound.xyz;
     if (dot(off, off) < wound.w) { transformed = plantC.xyz; break; }
   }
-  vLeafUv = vec3(uv, plantA.x);
-  vLeafTint = vec4(plantT.rgb * 2.0 * dress.rgb, plantT.w);
-  vLeafMass = normalize((viewMatrix * vec4(mass, 0.0)).xyz);
-  vLeafOwn = fract(plantC.w * 7.31 + dress.w * 3.17);
+  if (!card) {
+    vLeafUv = vec3(uv, plantA.x);
+    vLeafTint = vec4(plantT.rgb * 2.0 * dress.rgb, plantT.w);
+    vLeafMass = normalize((viewMatrix * vec4(mass, 0.0)).xyz);
+    vLeafOwn = fract(plantC.w * 7.31 + dress.w * 3.17);
+  }
   vLeafLit = vec4(plantA.y / 255.0, plantB.w, state.x, dress.w);
 }`;
 const FRAGMENT_HEAD = /* glsl */ `
@@ -106,22 +115,55 @@ varying vec4 vLeafTint;
 varying vec3 vLeafMass;
 varying vec4 vLeafLit;
 varying float vLeafOwn;
+uniform sampler2D cardColor;
+uniform sampler2D cardData;
+uniform vec2 cardSize;
+flat varying vec4 vCardAt;
+varying vec3 vCardAxis;
+${CARD_BASIS}
 `;
 /** Cut the leaf out, and share each pixel between a plant's old and new level while it changes. */
 const CUTOUT = /* glsl */ `
-vec4 leafTexel = texture(leafColor, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
-if (leafTexel.a < ${CUT.toFixed(2)} && vLeafLit.y > 0.5) discard;
+bool isCard = vLeafUv.z > 200.0;
+vec4 leafTexel; vec3 cardFace = vec3(0.0, 0.0, 1.0); vec2 cardMore = vec2(1.0);
+if (isCard) {${CARD_FRAGMENT}}
+else {
+  leafTexel = texture(leafColor, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
+  if (leafTexel.a < ${CUT.toFixed(2)} && vLeafLit.y > 0.5) discard;
+}
 if (abs(vLeafLit.z) < 1.0) {
   vec2 px = floor(gl_FragCoord.xy);
   float threshold = (mod(2.0 * px.x + 3.0 * px.y, 4.0) * 4.0 + mod(floor(px.x / 2.0) + 2.0 * floor(px.y / 2.0), 4.0) + 0.5) / 16.0;
   if (vLeafLit.z >= 0.0 ? threshold >= vLeafLit.z : threshold < -vLeafLit.z) discard;
 }`;
 
+/** A leaf's own colour, from its photograph, its tint and its dice. Cards are baked with the same words. */
+const ALBEDO = /* glsl */ `
+  // Petals and ears keep their own colour: they are what the eye counts from across the room.
+  float tile = floor(vLeafUv.z + 0.5);
+  isBloom = isLeaf * max(step(${layerIndex('petal')}.5, tile + 1.0) * step(tile, ${layerIndex('star')}.5), step(abs(tile - ${layerIndex('ear')}.0), 0.5));
+  openSky = mix(openSky, max(openSky, 0.55), isBloom);
+  diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
+  // A garden's warm tint is for its leaves: on a petal it turns yellow to rust.
+  if (isBloom > 0.5) diffuseColor.rgb *= vec3(0.95, 1.34, 1.2);
+  else if (isLeaf > 0.5) {
+    // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
+    diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.8));
+    // Saturation finds the rust in a green leaf's edge. Only what is truly red in the photograph (chard's veins) may be.
+    if (leafTexel.g > leafTexel.r * 0.72 && vLeafTint.g > vLeafTint.r * 0.6) diffuseColor.r = min(diffuseColor.r, diffuseColor.g * 0.92);
+    // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
+    float young = vLeafOwn * vLeafOwn;
+    diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
+    // The leaf above shades where this one starts.
+    diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
+    // Undersides are paler and duller.
+    if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;
+  }`;
+
 /** Direct light on a leaf bends over above this, and stops at twice as much. */
 const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
-const PETALS = [layerIndex('petal'), layerIndex('star')] as const;
 type Uniforms = Record<string, { value: unknown }>;
 function material(uniforms: Uniforms) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
@@ -143,34 +185,23 @@ function material(uniforms: Uniforms) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <map_fragment>', `${CUTOUT}
-        vec4 leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
-        float isLeaf = step(0.5, vLeafLit.y), openSky = vLeafLit.y < -0.5 ? max(vLeafLit.x, 0.6) : vLeafLit.x; // fruit is picked out, never lost in the shade
-        // Petals and ears keep their own colour: they are what the eye counts from across the room.
-        float tile = floor(vLeafUv.z + 0.5), isBloom = isLeaf * max(step(${PETALS[0]}.5, tile + 1.0) * step(tile, ${PETALS[1]}.5), step(abs(tile - ${layerIndex('ear')}.0), 0.5));
-        openSky = mix(openSky, max(openSky, 0.55), isBloom);
-        diffuseColor.rgb *= leafTexel.rgb * vLeafTint.rgb;
-        // A garden's warm tint is for its leaves: on a petal it turns yellow to rust.
-        if (isBloom > 0.5) diffuseColor.rgb *= vec3(0.86, 1.22, 1.1) * mix(1.1, 1.8, smoothstep(6.0, 28.0, length(vViewPosition)));
-        else if (isLeaf > 0.5) {
-          // The film curve washes greens out: put the colour back, and leave room for the light to brighten it.
-          diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 1.8));
-          // Saturation finds the rust in a green leaf's edge. Only what is truly red in the photograph (chard's veins) may be.
-          if (leafTexel.g > leafTexel.r * 0.72 && vLeafTint.g > vLeafTint.r * 0.6) diffuseColor.r = min(diffuseColor.r, diffuseColor.g * 0.92);
-          // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
-          float young = vLeafOwn * vLeafOwn;
-          diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
-          // Far off, one leaf stands for many, and the lit ones win.
-          diffuseColor.rgb *= mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition)));
-          // The leaf above shades where this one starts.
-          diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
+        float isLeaf, openSky, isBloom = 0.0;
+        vec4 leafMore = vec4(0.5, 0.5, 0.6, 0.5);
+        if (isCard) {
+          openSky = cardMore.x; isBloom = step(cardMore.y, 0.3); isLeaf = step(0.3, abs(cardMore.y - 0.5));
+          diffuseColor.rgb = leafTexel.rgb * vLeafTint.rgb;
+        } else {
+          leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
+          isLeaf = step(0.5, vLeafLit.y); openSky = vLeafLit.y < -0.5 ? max(vLeafLit.x, 0.6) : vLeafLit.x; // fruit is picked out, never lost in the shade
+          ${ALBEDO}
+          if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
-        else if (vLeafLit.y < -0.5) diffuseColor.rgb *= mix(1.0, 1.3, smoothstep(10.0, 30.0, length(vViewPosition)));
-        // Undersides are paler and duller.
-        if (!gl_FrontFacing && isLeaf > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;`)
+        // Far off, one leaf stands for many, and the lit ones win.
+        diffuseColor.rgb *= isBloom > 0.5 ? mix(1.0, 1.4, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
       .replace('#include <roughnessmap_fragment>', `
         // A film of water: low-lying drops and veins shine, the flesh between them less.
-        float roughnessFactor = isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
-      .replace('#include <normal_fragment_maps>', `{
+        float roughnessFactor = isCard ? 0.52 : isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
+      .replace('#include <normal_fragment_maps>', `if (isCard) normal = cardFace; else {
         vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition);
         vec2 u1 = dFdx(vLeafUv.xy), u2 = dFdy(vLeafUv.xy);
         vec3 q1 = cross(p2, normal), q0 = cross(normal, p1);
@@ -194,7 +225,7 @@ function material(uniforms: Uniforms) {
         reflectedLight.indirectSpecular *= openSky * openSky;
         reflectedLight.directDiffuse *= isLeaf > 0.5 ? inner * mix(0.55, 1.0, openSky) : mix(vec3(1.0), inner, 0.62);
         // Beside a lamp a leaf may be bright, never white, and a tomato red, never pink: a soft knee that keeps the hue.
-        if (vLeafLit.y > 0.5 || vLeafLit.y < -0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
+        if (isLeaf + isBloom > 0.5) { float hot = max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), over = max(0.0, hot - ${KNEE}); reflectedLight.directDiffuse *= (hot - over + over / (1.0 + over / ${KNEE})) / max(hot, 1e-4); }
         reflectedLight.directSpecular *= mix(1.0, openSky, 0.8);
         // Lamps a few metres off would glaze every leaf and fruit white.
         reflectedLight.directSpecular /= 1.0 + 9.0 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);
@@ -219,6 +250,15 @@ function shadowMaterial(uniforms: Uniforms, point: boolean) {
   return m;
 }
 
+/** Bakes its cards the first time it is drawn: that is the first moment there is a renderer. */
+class PlantBatch extends THREE.BatchedMesh {
+  first: ((renderer: THREE.WebGLRenderer) => void) | null = null;
+  override onBeforeRender(...args: Parameters<THREE.BatchedMesh['onBeforeRender']>) {
+    this.first?.(args[0]); this.first = null;
+    super.onBeforeRender(...args);
+  }
+}
+
 /** Stands in the scene only to be drawn into the lamps' shadow maps. */
 class ShadowBatch extends THREE.BatchedMesh {
   override onBeforeRender() { (this as unknown as { _multiDrawCount: number })._multiDrawCount = 0; }
@@ -231,7 +271,8 @@ interface Plant {
 
 export class LivingPlants {
   readonly root = new THREE.Group();
-  readonly batch: THREE.BatchedMesh;
+  readonly batch: PlantBatch;
+  readonly cards: PlantCards;
   readonly shadows: ShadowBatch | null;
   /** Triangles in front of the camera at the last update, and how far the levels are drawn in. */
   triangles = 0;
@@ -261,16 +302,22 @@ export class LivingPlants {
     };
     const chosen = plantings.map(pick), entries = [...used.values()];
     const total = (list: (THREE.BufferGeometry | null)[]) => list.reduce(([v, i], g) => [v + (g?.getAttribute('position').count ?? 0), i + (g?.index!.count ?? 0)], [0, 0]) as [number, number];
+    const carded = entries.filter((e) => e.model.levels.length < LEVELS), cards = this.cards = new PlantCards(carded.map((e) => ({ model: e.model, hangs: !!kindOf(e.kind).hangs })));
+    const meshes = new Map(entries.map((e) => [e, [...e.model.levels, ...(carded.includes(e) ? [cards.quads[carded.indexOf(e)]!] : [])]]));
+    // Cards are baked in the garden's usual tint, and each plant's own is laid over it.
+    const warm = plantings.reduce((sum, { tint: [r, g, b] = [1, 1, 1] }) => sum.add(new THREE.Color(r, g, b)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / Math.max(1, plantings.length));
     const state = this.state = texture(2, plantings.length + GHOSTS), wounds = this.wounds = texture(1, WOUNDS * WOUND_ROWS, WOUNDS);
     const sheet = leafSheet();
     this.uniforms = {
       leafColor: { value: sheet.color }, leafData: { value: sheet.data }, livingState: { value: state }, livingWounds: { value: wounds }, livingTime: { value: 0 },
       livingWind: { value: new THREE.Vector2(...(def.wind ?? [0.8, 0.35])) }, livingPushes: { value: 0 },
+      cardColor: { value: cards.color.texture }, cardData: { value: cards.data.texture }, cardSize: { value: cards.size }, cardWarm: { value: warm },
       livingPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) }, livingPushAt: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) },
     };
-    this.batch = new THREE.BatchedMesh(plantings.length + GHOSTS, ...total(entries.flatMap((e) => e.model.levels)), material(this.uniforms));
+    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms));
     this.batch.name = 'Living plants';
-    for (const e of entries) for (const g of e.model.levels) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }
+    this.batch.first = (renderer) => cards.bake(renderer, { leafColor: this.uniforms.leafColor, leafData: this.uniforms.leafData }, ALBEDO, CUT, warm);
+    for (const e of entries) for (const g of meshes.get(e)!) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }
     const casting = entries.filter((e) => e.model.shadow), casters = chosen.filter((e) => e.model.shadow).length;
     this.shadows = casters ? new ShadowBatch(casters, ...total(casting.map((e) => e.model.shadow)), this.batch.material as THREE.Material) : null;
     for (const e of casting) e.shadow = this.shadows!.addGeometry(e.model.shadow!);
@@ -460,7 +507,7 @@ export class LivingPlants {
   dispose() {
     this.state.dispose(); this.wounds.dispose(); this.shadowTexture?.dispose();
     this.shadows?.customDepthMaterial?.dispose(); this.shadows?.customDistanceMaterial?.dispose();
-    this.shadows?.dispose(); this.batch.dispose();
+    this.shadows?.dispose(); this.batch.dispose(); this.cards.dispose();
     clearPlantModels();
   }
 }
