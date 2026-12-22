@@ -135,9 +135,9 @@ for (const fromHigh of [false, true]) {
   }
   walk([DRAIN_APPROACH]);
   aim([DRAIN_WHEEL[0], DRAIN_WHEEL[1] + 0.08, DRAIN_WHEEL[2] - 0.24]);
-  p.step(0.9, { keys: ['KeyE'] });
+  p.step(1.8, { keys: ['KeyE'] });
   check(!game.flags.has(DRAIN_OPEN), 'The drain latched before a full hold');
-  p.step(0.6, { keys: ['KeyE'] });
+  p.step(1.1, { keys: ['KeyE'] });
   check(game.flags.has(DRAIN_OPEN), 'A full hold did not latch the drain');
   p.step(1.35);
   check(!game.flags.has(COIL_FIGHT_CLEAR) && !log.includes(lines.both) && !log.includes(lines.supplyNext),
