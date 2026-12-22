@@ -210,7 +210,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt` (a solid bank). Loose frost on a floor: `drift` along a wall's foot and `patch`, in `drift.ts`; they fade to crumbs with no outline. For lakes, racks and pools: [Water and ice](#water-and-ice) |
 | Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
-| A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts its meshes by place, so the camera and each lamp pay only for what they can see. `closeUp(b, region, build)` inside it draws bolts, screws and needles only within 15 m |
+| A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts its meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes pass through whole: they cull and simplify themselves (`src/render/tiers.ts`) |
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 

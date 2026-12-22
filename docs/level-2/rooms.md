@@ -425,7 +425,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - **The brine joint** is the warmest thing in the bay: lantern, yellow coupling, hazard bands, hoar and icicles. It shudders every three seconds. Broken, it drops the curtain in 0.24 s, runs dry in about two, and leaves ice and frost in the trench (`gallery-brinefall.ts`).
 - **The two screens** sit in instrument cases on a flat, cold wall with an empty bracket beside each. Frost has started in at the corners and stays off the figures. The pump end has a mug, frozen full.
 
-**Cost per view:** 0.3–1.4 M triangles and 80–220 draws, neighbours included. At the Pump Hall's sill it is 1.9 M, about 1.2 M of it the Pump Hall. The gallery itself stands at about 570,000 triangles, over its 300,000 allowance: `closeUp` and `byRegion` keep that out of the views, not out of memory.
+**Cost per view:** 0.1–0.45 M triangles and 70–145 draws, neighbours and both sills included; the fight peaks at 140 draws and 0.37 M. In memory the gallery is about 790,000 triangles, near and far versions together.
 
 ## 07 Coil Vault
 

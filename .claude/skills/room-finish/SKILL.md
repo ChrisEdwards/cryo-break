@@ -55,7 +55,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Foil lit evenly is white cloth.** Silver is mostly what it mirrors: high metalness, dark creases (`quilt`'s `crease`), low ambient, and a few lamps that rake along it. Lower the fill before adding lamps.
 - **A target has to win its view.** Make the thing you must shoot the only warm, bright thing near it, with a pool of light round it, then check it from the far door and not from below.
 - **Look for the neighbour before cutting your own room.** List the visible triangles by zone. A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
-- **A quarter of a dressed room is bolts.** Wrap the build in `closeUp`.
+- **Kit shapes simplify and cull themselves.** Don't split them into regions or hide bolts yourself. Change their colours or uv only inside `eachTier(g, …)` (`src/render/tiers.ts`), or the far version keeps the old ones. Wrap what a room draws in `b.claim(ZONE, …)`: a panel filed under the neighbour vanishes when seen through the door.
 - **Marks on a screen or label go on after you have read it.** Frost grew over the last digit of the count. Read every figure at the distance the player reads it.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 
