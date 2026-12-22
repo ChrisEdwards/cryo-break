@@ -414,7 +414,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - **The shelf** (`pump-shelf.ts`): a strut grid under the glowing ice. Raft shadows let a fifth of the green through.
 - **Wet decks** mirror every lantern and strip (`reflectLamps`).
 
-**Cost per view:** 0.39–0.62 M triangles and 100–200 draws. With the lake broken and six robots out: 0.77 M from the landing, and 314 draws from the east rim looking west, 14 over budget. The open Brine Gallery and the robots are most of that.
+**Cost per view:** 0.39–0.62 M triangles and 100–200 draws. With the lake broken and six robots out: 0.77 M from the landing, and at most 256 draws from the east rim looking west (spot `pump-east-rim-west`).
 
 **The fight (intensity 4)**
 - Crawlers hold the rim when you arrive.
@@ -466,7 +466,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 - **Plant** (`coil-plant.ts`): ring main under the dome → racks → gutters → sump → irrigation main → drain, with the refrigerant skid at the north wall and brine and drain mains round the pit. Two bursts have frozen down the wall.
 - **Colour is a guide.** Amber: the drain valve, the doors, and the two ramps out of the pit. Jade: panels on standby. Rose: the three lamps that kept the ducts clean.
 - **Rails** stop you and the robots, and let shots through. You can vault all of them into the pit.
-- **Cost at high quality, shadows apart:** `cv1` 490,000 triangles and 206 draws, `cv2` 475,000 and 141. The dearest view, west across the pit, is 635,000 and 317. Racks are 60,000 to 160,000 of that.
+- **Cost at high quality, shadows apart:** `cv1` 490,000 triangles and 206 draws, `cv2` 475,000 and 141. The dearest view, west across the pit (spot `coil-west-turn`), is 656,000 and 220. Racks are 60,000 to 160,000 of that.
 
 ## 08 Jacket Lane
 

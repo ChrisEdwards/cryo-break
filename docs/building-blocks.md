@@ -237,7 +237,9 @@ Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round-kit.ts` ca
 - **Something small and bright** can stay longer: `keepLonger(g, 4)`, as lenses do.
 - It fills in `BatchedMesh`'s own ranges, which three doesn't promise to keep. `tests/tiers.test.ts` fails if an upgrade moves them.
 
-**The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only the cells that show through it. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
+**The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only what shows through it: its cells, doors, door frames and pickups that stay put. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
+
+**Gaps in a room's walls** let the room next door show through. `scripts/playtests/leaks.js` finds them: it counts the pixels that see out of one room from its routes. `backing` (`kit/casting.ts`) stands a black sheet behind the walls and over the roof, and closes nearly all of them.
 
 **What a view costs**, by room and material: `npm run -s playtest -- hydroponics -e 'globalThis.ONLY=["ph1"]' --run scripts/playtests/cost.js`.
 

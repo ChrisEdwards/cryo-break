@@ -76,7 +76,8 @@ What went wrong while making it, so you needn't repeat it:
 - **Galvanised spangle at 1 m is camouflage.** Use painted or brushed steel on a wall you walk past.
 - **Mirroring with `scale(-1)` turns a shape inside out,** and it vanishes. Rotate it, or build the other hand.
 - **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.
-- **Where wide panels meet narrow ones on a curve, you see through the corner.** Stand a dark sheet a few centimetres behind.
+- **Panel joints and corners are see-through.** They look like dark seams until a lamp next door shines in them. Call `backing(b, { outline, floor, roof, openings })` for every room and prove it with `scripts/playtests/leaks.js`. It cut the Seed Archive from 102,919 leaking pixels to 2,126, with `sa1` at 114 draws before and after.
+- **An open `sweep` with a corner in it faces the wrong way,** and draws nothing you can see. Sweep each flat separately, listed floor to roof.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 
 ## Rules
