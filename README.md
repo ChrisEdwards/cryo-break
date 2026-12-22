@@ -1,6 +1,6 @@
 # CRYO-BREAK
 
-[![CRYO-BREAK: a frozen Bulwark and a Strider under the holo core of the Grand Atrium](docs/img/screenshot.jpg)](https://chrisedwards.github.io/cryo-break/)
+[![CRYO-BREAK: the Scatter-Blaster in a frost-covered corridor beside the resident count display](docs/img/screenshot.jpg)](https://chrisedwards.github.io/cryo-break/)
 
 **[▶ Play in your browser](https://chrisedwards.github.io/cryo-break/)**: https://chrisedwards.github.io/cryo-break/
 
