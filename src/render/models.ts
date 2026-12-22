@@ -2,6 +2,7 @@
 // turns many small pieces into one mesh per material (few draw calls, sensible debris chunks).
 // Conventions: forward = -z, up = +y. Profile points are [forward, up] (side view), [x, forward] (plan) or [x, y] (front).
 import * as THREE from 'three';
+import { unmade } from './later';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 type G = THREE.BufferGeometry;
@@ -9,6 +10,7 @@ export type P2 = [number, number];
 
 /** non-indexed, position/normal/uv only, uv scaled to roughly `uvk` repeats per metre */
 export function norm(g: G, uvk = 3): G {
+  if (uvk === 1 && unmade(g)) return g; // kit shapes come with all they need
   const n = g.index ? g.toNonIndexed() : g;
   for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) n.deleteAttribute(k); // color: baked shading (LevelBuilder.derive)
   if (!n.getAttribute('normal')) n.computeVertexNormals();

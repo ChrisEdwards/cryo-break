@@ -5,14 +5,18 @@ import type * as THREE from 'three';
 import { paint, washBrushes, type Painted, type PaintJob } from './paint-jobs';
 
 interface Task { id: number; job: PaintJob; done: (p: Painted) => void }
-let open = false, workers: Worker[] = [], idle: Worker[] = [], next = 0, settled: (() => void)[] = [];
+let open = false, shut = false, workers: Worker[] = [], idle: Worker[] = [], next = 0, settled: (() => void)[] = [];
 const waiting: Task[] = [], running = new Map<number, { task: Task; worker: Worker }>(), owed = new Map<THREE.Texture, Task>();
 
 /** A level starts to load: jobs may go to workers until `paintsDry`. */
 export function openStudio() { open = typeof Worker !== 'undefined'; }
 
+/** Nothing here will be drawn (a worker that builds a level for its geometry): textures stay blank. */
+export function shutStudio() { shut = true; }
+
 /** Paint, and hand over the pixels: now, or before `paintsDry` resolves. `fills` are the textures waiting for them. */
 export function commission(job: PaintJob, fills: THREE.Texture[], done: (p: Painted) => void) {
+  if (shut) return;
   if (!open) { done(paint(job)); return; }
   const task: Task = { id: next++, job, done };
   for (const t of fills) owed.set(t, task);

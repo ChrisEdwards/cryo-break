@@ -1,12 +1,12 @@
 import { ladderGeometry } from '../render/ladder';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MatName } from '../render/materials';
-import { move, resolveCoplanar, type Piece } from './coplanar';
-import { bakeMoves, readMoves, type MoveBake } from './coplanar-bake';
-import { weld } from '../render/weld';
-import { Tiered, cellMesh, eachTier } from '../render/tiers';
+import { move, resolveCoplanar, type Move, type Piece } from './coplanar';
+import { markPieces, readMoves, writeBake, type Bake } from './level-bake';
+import { emptyMesh, fillMesh, frameOf, pack, type Frame, type Lot } from './static-lots';
+import { unmade } from '../render/later';
+import { Tiered, eachTier } from '../render/tiers';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
@@ -377,11 +377,11 @@ export class LevelBuilder {
     try { build(); } finally { this.owner = outer; }
   }
   private push(mat: string, g: THREE.BufferGeometry) {
-    const ng = g.index ? g.toNonIndexed() : g;
+    const made = !unmade(g), ng = made && g.index ? g.toNonIndexed() : g;
     if (this.owner !== null) this.owners.set(ng, this.owner);
     if (this.structuralNow) this.structural.set(ng, this.structuralNow);
-    if (!ng.getAttribute('uv')) throw new Error('uv');
-    for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) ng.deleteAttribute(k);
+    if (made && !ng.getAttribute('uv')) throw new Error('uv');
+    if (made) for (const k of Object.keys(ng.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) ng.deleteAttribute(k);
     if (!this.geos.has(mat)) this.geos.set(mat, []);
     this.geos.get(mat)!.push(ng);
   }
@@ -883,69 +883,85 @@ export class LevelBuilder {
   /** how the last build() resolved coplanar overlaps (pieces moved, ms, and whether it knew how) */
   coplanar = { moved: 0, ms: 0, baked: false };
   /** A material that wears several finishes (the ring kit) names each piece's in `userData.skin`: two of them in one plane fight. */
-  /** the coplanar moves worked out beforehand, and who to tell when they had to be searched for */
-  bake?: { from: MoveBake | null; keep?: (made: MoveBake) => void };
+  /** what the build worked out about this level's geometry, and who to tell when it had to be done here */
+  bake?: { from: Bake | null; keep?: (made: Bake) => void };
   /** everything static, in the order it was pushed */
   staticPieces() {
     const pieces: Piece[] = [];
     for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner }); }
     return pieces;
   }
-  build(materials: Record<string, THREE.Material>): THREE.Group {
-    const group = new THREE.Group();
-    // no two surfaces share a plane: details stand proud of structure, adjoining structure yields (game/coplanar.ts)
-    {
-      const t0 = performance.now(), pieces = this.staticPieces(), known = readMoves(this.bake?.from, pieces);
-      let moved = 0;
-      if (known) { known.forEach((m) => move(pieces, m)); moved = new Set(known.map((m) => m.pi)).size; }
-      else if (this.bake?.keep) this.bake.keep(bakeMoves(pieces, (all, log) => { moved = resolveCoplanar(all, undefined, log); }));
-      else moved = resolveCoplanar(pieces);
-      this.coplanar = { moved, ms: Math.round(performance.now() - t0), baked: !!known };
-    }
-    const pvs = this.data.zones.some((z) => z.sees);
+  /** which pieces share a mesh, in the order the meshes are drawn */
+  private lots(pieces: Piece[]): Lot[] {
+    const pvs = this.data.zones.some((z) => z.sees), lots: Lot[] = [];
     // A hatch's frame stays with its own room: splitting it off would cost that room a draw call per material.
     const portals = pvs ? this.data.doors.filter(({ hatch }) => !hatch).map((door) => ({
       pos: door.pos,
       zones: this.localDoorFrames ? [...new Set(doorZones(this.data.zones, door))].sort().join(',') : '',
     })) : [];
-    for (const [mat, list] of this.geos) {
-      const d = this.derived.get(mat);
-      const m = materials[mat] ?? this.emissive.get(mat) ?? (d && materials[d.base] ? (materials[mat] = d.make(materials[d.base] as THREE.MeshStandardMaterial)) : undefined);
-      if (!m) throw new Error('missing material ' + mat);
+    let i = 0;
+    for (const [mat, { length }] of this.geos) {
+      const all = Array.from({ length }, (_, k) => i + k).filter((k) => pieces[k]!.g.getAttribute('position').count), list = all.map((k) => pieces[k]!.g); i += length;
+      if (!all.length) continue;
       let verts = 0; for (const g of list) verts += g.getAttribute('position').count;
-      const buckets = new Map<string, THREE.BufferGeometry[]>();
+      const buckets = new Map<string, Lot>();
       // (a CellMesh culls its own cells)
       const byCell = verts >= 24000 && this.cell > 0 && !list.some((g) => g instanceof Tiered);
       // with zone visibility doing the coarse culling, cells only need to split the biggest zones: twice the size
       const cell = pvs ? this.cell * 2 : this.cell;
-      if (!byCell && !pvs && !list.some((g) => this.geometryBatches.has(g))) buckets.set('*', list);
-      else for (const g of list) {
+      if (!byCell && !pvs && !list.some((g) => this.geometryBatches.has(g))) buckets.set('*', { mat, cast: true, of: all });
+      else list.forEach((g, n) => {
         g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
         // Door frames and the walls around them are visible from either side.
         const portal = portals.find(({ pos }) => Math.abs(pos[0] - cx) < 2.2 && Math.abs(pos[2] - cz) < 2.2 && Math.abs(pos[1] - cy) < 4);
         const zone = portal?.zones ?? this.owners.get(g) ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
-        const batch = this.geometryBatches.get(g);
-        const key = zone + '|' + (batch ? `batch:${batch.batch}:${batch.castShadow !== false}`
-          : byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');
-        let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(g);
-      }
-      for (const [key, parts] of buckets) {
-        // The ring's rooms are dense and all one material (or a copy of it): stored as loose triangles they'd fill a GPU.
-        // Shapes that know when to give way to coarser ones are drawn cell by cell (render/tiers.ts).
-        const byte = parts[0]!.getAttribute('color')?.itemSize === 4, loose = byte && parts.some((g) => g instanceof Tiered) ? null : mergeGeometries(parts, false)!, merged = loose && byte ? weld(loose) : loose;
-        merged?.computeBoundingSphere(); merged?.computeBoundingBox();
-        const mesh = merged ? new THREE.Mesh(merged, m) : cellMesh(parts, m);
-        const batch = this.geometryBatches.get(parts[0]);
-        setLevelMeshShadows(mesh, batch?.castShadow !== false);
-        if (batch) mesh.userData.batch = batch.batch;
-        mesh.matrixAutoUpdate = false;
-        mesh.name = mat;
-        if (pvs) mesh.userData.zone = key.split('|')[0];
-        group.add(mesh);
-      }
+        const batch = this.geometryBatches.get(g), cast = batch?.castShadow !== false;
+        const key = zone + '|' + (batch ? `batch:${batch.batch}:${cast}` : byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');
+        let lot = buckets.get(key); if (!lot) buckets.set(key, (lot = { mat, zone: pvs ? zone : undefined, batch: batch?.batch, cast, of: [] })); lot.of.push(all[n]!);
+      });
+      lots.push(...buckets.values());
+    }
+    return lots;
+  }
+  private materialOf(mat: string, materials: Record<string, THREE.Material>) {
+    const d = this.derived.get(mat);
+    const m = materials[mat] ?? this.emissive.get(mat) ?? (d && materials[d.base] ? (materials[mat] = d.make(materials[d.base] as THREE.MeshStandardMaterial)) : undefined);
+    if (!m) throw new Error('missing material ' + mat);
+    return m;
+  }
+  /** One mesh per lot, in place and in its material, with nothing in it yet. */
+  frame(materials: Record<string, THREE.Material>, lots: readonly (Omit<Lot, 'of'> & { frame: Frame })[]): THREE.Group {
+    const group = new THREE.Group();
+    for (const { mat, zone, batch, cast, frame } of lots) {
+      const mesh = emptyMesh(frame, this.materialOf(mat, materials));
+      setLevelMeshShadows(mesh, cast);
+      if (batch) mesh.userData.batch = batch;
+      mesh.matrixAutoUpdate = false;
+      mesh.name = mat;
+      if (zone !== undefined) mesh.userData.zone = zone;
+      group.add(mesh);
     }
     return group;
   }
+  /** Everything static, as meshes. */
+  build(materials: Record<string, THREE.Material>): THREE.Group {
+    const { lots, loads } = this.prepare(), group = this.frame(materials, lots.map((lot, i) => ({ ...lot, frame: frameOf(loads[i]!) })));
+    group.children.forEach((m, i) => fillMesh(m as THREE.Mesh, loads[i]!));
+    return group;
+  }
+  /** The work of `build` that needs no page and no materials. `whole`: note down what a crew needs to share it out (level-crew.ts). */
+  prepare(whole = this.crewed) {
+    // no two surfaces share a plane: details stand proud of structure, adjoining structure yields (game/coplanar.ts)
+    const t0 = performance.now(), pieces = this.staticPieces(), known = readMoves(this.bake?.from, pieces), log: Move[] = [];
+    const mark = !known && this.bake?.keep ? markPieces(pieces) : null;
+    if (known) known.forEach((m) => move(pieces, m)); else resolveCoplanar(pieces, undefined, log);
+    this.coplanar = { moved: new Set((known ?? log).map((m) => m.pi)).size, ms: Math.round(performance.now() - t0), baked: !!known };
+    const lots = this.lots(pieces), loads = lots.map((lot) => pack(lot.of.map((i) => pieces[i]!.g)));
+    if (mark) this.bake!.keep!(writeBake(pieces, mark, log, whole ? lots.map((lot, i) => ({ ...lot, frame: frameOf(loads[i]!) })) : undefined));
+    return { lots, loads };
+  }
+  /** this level is built by a crew when there is a bake to share it out by */
+  crewed = false;
 }
 
 export function doorZones(zones: Zone[], door: DoorDef) {

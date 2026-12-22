@@ -1,6 +1,9 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { CellMesh, reaches } from '../render/tiers';
+import { CREWED } from '../levels/crewed';
+import { fits } from './level-bake';
+import type { LevelCrew } from './level-crew';
 import { doorLeaf, doorPlace } from '../render/door-leaf';
 import { buildSpark, buildCanister, buildColdCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
@@ -122,8 +125,10 @@ export class Game {
   finished = false;
   /** what building the level cost (dev: __cryo.game.buildStats) */
   buildStats = { coplanar: { moved: 0, ms: 0, baked: false } };
-  /** what the build worked out about this level's geometry (game/coplanar-bake.ts); set before init */
-  bake: LevelBuilder['bake'];
+  /** what the build worked out about this level's geometry (level-bake.ts), and the workers making it; set before init */
+  bake: LevelBuilder['bake']; crew: LevelCrew | null = null;
+  /** the static geometry is all there */
+  standing: Promise<void> = Promise.resolve();
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
   private dropModels!: DropModels;
   lightPool: THREE.PointLight[] = [];
@@ -212,7 +217,7 @@ export class Game {
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
-    const b = new LevelBuilder(this.physics); b.bake = this.bake;
+    const b = new LevelBuilder(this.physics); b.bake = this.bake; b.crewed = this.def.id in CREWED;
     this.def.build(b);
     const names = b.materialNames(), ring = names.includes(RING) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);
@@ -220,9 +225,14 @@ export class Game {
     const fielded = new Set<string>([...b.data.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...b.data.dormant.map((d) => d.type), ...(b.data.reinforce?.squads.flatMap((q) => q.units) ?? [])]);
     for (const t of fielded) (ROBOT_SKINS as Record<string, { materials(): unknown } | undefined>)[t]?.materials();
     this.level = b.data;
-    const built = b.build(mats); this.scene.add(built);
-    await ring?.ready; this.buildStats = { coplanar: b.coplanar };
-    performance.measure(b.coplanar.baked ? 'load:planes known' : 'load:planes searched for', { start: performance.now() - b.coplanar.ms, duration: b.coplanar.ms });
+    let built: THREE.Group;
+    if (this.crew && fits(this.bake!.from, b.staticPieces())) {
+      built = b.frame(mats, this.bake!.from.lots!);
+      this.standing = Promise.all([this.crew.fill([...built.children]), ring?.ready]).then(() => {});
+      this.standing.catch(() => {}); // (whoever waits for it hears of it)
+    } else { this.crew?.dismiss(); built = b.build(mats); await ring?.ready; }
+    this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
+    if (b.coplanar.ms) performance.measure(b.coplanar.baked ? 'load:planes known' : 'load:planes searched for', { start: performance.now() - b.coplanar.ms, duration: b.coplanar.ms });
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     const water = this.level.water;
     if (water.tanks.length || water.flows.length || water.panes.length) {

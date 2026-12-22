@@ -1,9 +1,9 @@
-// The coplanar moves a build works out beforehand (game/coplanar-bake.ts) must be the ones the search would make, and must
+// The coplanar moves a build works out beforehand (game/level-bake.ts) must be the ones the search would make, and must
 // be refused by any geometry but the one they were made for.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { resolveCoplanar, move, type Piece } from '../src/game/coplanar';
-import { bakeMoves, readMoves, type MoveBake } from '../src/game/coplanar-bake';
+import { resolveCoplanar, move, type Move, type Piece } from '../src/game/coplanar';
+import { markPieces, readMoves, writeBake, type Bake } from '../src/game/level-bake';
 
 const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed().translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 /** a floor with plates let into it, and two rooms' walls back to back: whole moves and single faces */
@@ -14,7 +14,7 @@ const scene = (nudge = 0): Piece[] => [
   { mat: 'brick', g: box(-1, 0, -5.5, 1, 3, -5), structural: true, inner: new THREE.Vector3(0, 0, -1) },
 ];
 const corners = (pieces: Piece[]) => pieces.map(({ g }) => [...g.getAttribute('position').array]);
-const shipped = (pieces: Piece[]) => JSON.parse(JSON.stringify(bakeMoves(pieces, (all, log) => { resolveCoplanar(all, undefined, log); }))) as MoveBake;
+const shipped = (pieces: Piece[]) => { const marks = markPieces(pieces), log: Move[] = []; resolveCoplanar(pieces, undefined, log); return JSON.parse(JSON.stringify(writeBake(pieces, marks, log))) as Bake; };
 
 describe('moves worked out beforehand', () => {
   it('are the ones the search makes', () => {

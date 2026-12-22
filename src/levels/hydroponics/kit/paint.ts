@@ -5,6 +5,7 @@ import { paintIndex, type RingPaintName } from '../../../render/materials/ring-p
 import type { LevelBuilder } from '../../../game/level';
 import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../../render/materials/ring-extras';
 import { decalQuad, type Decal } from './labels';
+import { cook, reachOf, unmade, whenMade } from '../../../render/later';
 import { eachTier, keepLonger } from '../../../render/tiers';
 import { join, move, type G } from './shape';
 
@@ -48,9 +49,9 @@ export const pick = (from: number, to: number, ...k: number[]) => from + (to - f
 /** The level needs the ring's material: `put` asks for itself, and so must anything that hands ring geometry elsewhere. */
 export function useRing(b: LevelBuilder) { if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); } }
 export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
-  if (!g.getAttribute('position').count) return;
+  if (!unmade(g) && !g.getAttribute('position').count) return;
   useRing(b);
-  paintOn(paint, g, coat);
+  whenMade(g, (t) => paintOn(paint, t, coat));
   // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
   g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
   b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
@@ -58,7 +59,8 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
 /** Write a paint and its coat into a shape's colours. */
 function paintOn(paint: Paint, g: G, coat: Coat) {
   const id = paintIndex[paint], shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
-  const p = g.getAttribute('position'), [du, dv] = !coat.slide ? [0, 0] : coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
+  const p = g.getAttribute('position'); if (!p.count) return;
+  const [du, dv] = !coat.slide ? [0, 0] : coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
   eachTier(g, (t) => {
     const a = t.getAttribute('color').array as Uint8Array;
     for (let i = 0; i < a.length; i += 4) { a[i] = id; a[i + 1] = Math.min(255, a[i + 1]! * shade); a[i + 2] = Math.min(255, a[i + 2]! * wear); a[i + 3] = cold; }
@@ -70,7 +72,8 @@ function paintOn(paint: Paint, g: G, coat: Coat) {
 
 /** Nothing in it reaches 13 cm from its first point. */
 function tiny(g: G) {
-  const p = g.getAttribute('position').array; if (!p.length) return false;
+  const reach = reachOf(g); if (reach && reach[0] > 0.13) return false; if (reach && reach[1] < 0.13) return true;
+  const p = cook(g).getAttribute('position').array; if (!p.length) return false;
   for (let i = 3; i < p.length; i += 3) if (Math.hypot(p[i]! - p[0]!, p[i + 1]! - p[1]!, p[i + 2]! - p[2]!) > 0.13) return false;
   return true;
 }

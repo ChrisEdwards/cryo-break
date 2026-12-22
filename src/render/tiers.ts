@@ -4,23 +4,10 @@
 // and drawn only as finely as its distance needs, all of it one draw call.
 import * as THREE from 'three';
 import { weld } from './weld';
+import { Tiered, cook, whenMade } from './later';
 
-/** One primitive in a soup: its vertices, its coarse version's, and how many metres off it gives way to that. */
-export interface TierPiece { n: number; m: number; until: number }
+export { Tiered, eachTier, type TierPiece } from './later';
 
-/** Moves, copies and joins together with its coarse version. Code that knows nothing of tiers sees the full detail. */
-export class Tiered extends THREE.BufferGeometry {
-  pieces: TierPiece[] = [];
-  coarse: THREE.BufferGeometry | null = null;
-  override applyMatrix4(m: THREE.Matrix4) { super.applyMatrix4(m); this.coarse?.applyMatrix4(m); return this; }
-  override copy(from: THREE.BufferGeometry) {
-    super.copy(from);
-    if (from instanceof Tiered) { this.pieces = from.pieces.map((p) => ({ ...p })); this.coarse = from.coarse?.clone() ?? null; }
-    return this;
-  }
-}
-/** Do the same to a geometry and to its coarse version. */
-export function eachTier(g: THREE.BufferGeometry, f: (g: THREE.BufferGeometry) => void) { f(g); if (g instanceof Tiered && g.coarse) f(g.coarse); }
 
 /** Pixels a metre covers one metre off, at 1080 lines and the game's own lens: what the distances below are reckoned in. */
 const LENS = 806;
@@ -29,7 +16,7 @@ export const goneBy = (depth: number) => depth * LENS / 0.55;
 /** A whole small thing is let go at under two pixels across. */
 const TINY = 0.075, vanishesBy = (size: number) => Math.max(5, size * LENS / 1.7);
 /** Keep a shape's detail this many times as far: for what outshines its size, such as a lit lens. */
-export function keepLonger(g: THREE.BufferGeometry, times: number) { if (g instanceof Tiered) for (const p of g.pieces) p.until *= times; }
+export function keepLonger(g: THREE.BufferGeometry, times: number) { whenMade(g, (t) => { if (t instanceof Tiered) for (const p of t.pieces) p.until *= times; }); }
 
 /** Give a primitive its tiers. `depth` is the largest thing `coarse` leaves out, in metres. */
 export function tiered(near: THREE.BufferGeometry, depth: number, coarse?: () => THREE.BufferGeometry): THREE.BufferGeometry {
@@ -46,7 +33,7 @@ export function tiered(near: THREE.BufferGeometry, depth: number, coarse?: () =>
 }
 const _v = new THREE.Vector3();
 
-interface Cell { box: THREE.Box3; sphere: THREE.Sphere; near: Float32Array; nearAt: Uint32Array; far: Float32Array; farAt: Uint32Array }
+export interface Cell { box: THREE.Box3; sphere: THREE.Sphere; near: Float32Array; nearAt: Uint32Array; far: Float32Array; farAt: Uint32Array }
 const CELL = 4, LONG = 7;
 type Internals = { _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _multiDrawCount: number; _matricesTexture: THREE.DataTexture; _indirectTexture: THREE.DataTexture };
 
@@ -59,16 +46,24 @@ type Internals = { _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _
  * of three moves what it uses).
  */
 export class CellMesh extends THREE.BatchedMesh {
-  constructor(private cells: Cell[], geometry: THREE.BufferGeometry, material: THREE.Material) {
-    super(cells.length, 3, 3, material);
-    this.geometry.dispose(); this.geometry = geometry;
-    this.boundingBox = new THREE.Box3(); for (const c of cells) this.boundingBox.union(c.box);
-    this.boundingSphere = this.boundingBox.getBoundingSphere(new THREE.Sphere());
-    geometry.boundingBox = this.boundingBox.clone(); geometry.boundingSphere = this.boundingSphere.clone();
+  private cells: Cell[] = [];
+  /** About `count` cells, to be filled before the first frame. (A few over: a shape on the line between two may fall on
+   * the other side in another browser.) */
+  constructor(count: number, material: THREE.Material) {
+    super(count + 16, 3, 3, material);
     // Every range uses instance 0: where it was built.
     const { _matricesTexture: matrices, _indirectTexture: which } = this as unknown as Internals;
     new THREE.Matrix4().toArray(matrices.image.data as Float32Array);
     matrices.needsUpdate = which.needsUpdate = true;
+  }
+  fill(cells: Cell[], geometry: THREE.BufferGeometry) {
+    if (cells.length > this.maxInstanceCount) throw new Error(`CellMesh: ${cells.length} cells`);
+    this.cells = cells;
+    this.geometry.dispose(); this.geometry = geometry;
+    this.boundingBox = new THREE.Box3(); for (const c of cells) this.boundingBox.union(c.box);
+    this.boundingSphere = this.boundingBox.getBoundingSphere(new THREE.Sphere());
+    geometry.boundingBox = this.boundingBox.clone(); geometry.boundingSphere = this.boundingSphere.clone();
+    return this;
   }
   /** Seen only through a doorway: the planes of the wedge that opens from the eye through it. Shadows ignore it. */
   within: THREE.Plane[] | null = null;
@@ -105,6 +100,10 @@ function past(sorted: Float32Array, d: number) { let a = 0, b = sorted.length; w
 const NAMES = ['position', 'normal', 'uv', 'color'] as const;
 /** Merge soups, tiered or not, into one CellMesh. */
 export function cellMesh(parts: THREE.BufferGeometry[], material: THREE.Material): CellMesh {
+  const { cells, geometry } = packCells(parts); return new CellMesh(cells.length, material).fill(cells, geometry);
+}
+/** The work of it, which needs no page: the cells, and one welded geometry they are ranges of. */
+export function packCells(parts: THREE.BufferGeometry[]): { cells: Cell[]; geometry: THREE.BufferGeometry } {
   interface Bit { g: THREE.BufferGeometry; from: number; n: number; until: number }
   interface Bin { box: THREE.Box3; near: Bit[]; always: Bit[]; far: Bit[] }
   const bins = new Map<string, Bin>(), a = new THREE.Box3(), b = new THREE.Box3(), centre = new THREE.Vector3(), size = new THREE.Vector3();
@@ -164,7 +163,7 @@ export function cellMesh(parts: THREE.BufferGeometry[], material: THREE.Material
   }
   for (const { k, size: w, array, normalized } of kept) out.setAttribute(k, new THREE.BufferAttribute(array, w, normalized));
   // Welding keeps the triangles' order, so the ranges stand.
-  return new CellMesh(cells, weld(out), material);
+  return { cells, geometry: weld(out) };
 }
 
 /** Whether the two cover different stretches of texture. */

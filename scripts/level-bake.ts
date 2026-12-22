@@ -1,4 +1,4 @@
-// Vite's part in src/game/coplanar-bake.ts. A build works out each level's moves and ships them as baked/<level>.json:
+// Vite's part in src/game/level-bake.ts. A build works out each level and ships the answer as baked/<level>.json:
 // they are never committed, so they can't go stale or conflict. While developing, the first load of a changed level
 // searches as it always did and leaves its answer here for the next one.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

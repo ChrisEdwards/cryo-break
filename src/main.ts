@@ -17,7 +17,9 @@ import { setSurfaceQuality } from './render/scene-snapshot';
 import { impact, type ImpactOpts } from './game/impact';
 import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
-import type { MoveBake } from './game/coplanar-bake';
+import type { Bake } from './game/level-bake';
+import { LevelCrew, Refused } from './game/level-crew';
+import { CREWED } from './levels/crewed';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
@@ -34,8 +36,9 @@ const playtest = params.has('playtest');
 const unfinished = (l: LevelDef) => l.status === 'blockout' || !!l.rough;
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
-/** The level's coplanar moves, from the build (scripts/level-bake.ts). Without them it loads all the same, slower. */
-const bakedMoves = (id: string): Promise<MoveBake | null> => fetch(`${import.meta.env.BASE_URL}baked/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+/** What the build worked out about the level (scripts/level-bake.ts). Without it the level loads all the same, slower. */
+const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked/${id}.json`, location.href).href;
+const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 async function boot() {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -62,14 +65,20 @@ async function boot() {
 
   /** tear down the current level (if any) and build `def`, carrying `loadout` */
   async function loadLevel(def: LevelDef, loadout: Loadout) {
+    try { await tryLevel(def, loadout, def.id in CREWED ? LevelCrew.hire(def.id, bakedAt(def.id)) : null); }
+    // Only while developing: the level has changed since it was last worked out. Build it here, which works it out again.
+    catch (e) { if (!(e instanceof Refused)) throw e; console.warn(`${def.id}: ${e.message} since its bake; building it on the page`); await tryLevel(def, loadout, null, true); }
+  }
+  async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, afresh = false) {
     loading = true; openStudio();
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
-    const [from] = await Promise.all([bakedMoves(def.id), g.physics.init(), def.preload?.(renderer, keepTex)]);
-    g.bake = { from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
+    const [from] = await Promise.all([baked(def.id), g.physics.init(), def.preload?.(renderer, keepTex)]);
+    g.bake = { from: afresh ? null : from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
+    if (from?.lots) g.crew = crew; else crew?.dismiss();
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
     await g.init(renderer, mats, env, p);
     g.applyLoadout(loadout);
@@ -80,7 +89,7 @@ async function boot() {
     // precompile shaders so the first fight doesn't hitch
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
-    await paintsDry(); // the drivers have been linking those shaders meanwhile
+    await Promise.all([paintsDry(), g.standing]); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }

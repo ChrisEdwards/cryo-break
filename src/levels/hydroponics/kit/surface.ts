@@ -2,6 +2,7 @@
 // panels, quilted foil, ribs, straps. Two makers cover the ring: `drumWall` stands on any outline and may lean or
 // bulge with height; `vaultWall` carries a cross-section down a corridor.
 import * as THREE from 'three';
+import { later } from '../../../render/later';
 import { tiered } from '../../../render/tiers';
 import { Faces, box, unit, type G, type V2, type V3, type Vert } from './shape';
 import { hash, pick, Part, type Coat, type Paint } from './paint';
@@ -68,10 +69,12 @@ export function vaultWall(section: V2[], length: number, inside: V2): Surface {
 export const crop = (f: Surface, s0: number, s1: number, t0: number, t1: number): Surface =>
   ({ length: s1 - s0, height: t1 - t0, at: (s, t, lift) => f.at(s0 + s, t0 + t, lift), normal: (s, t) => f.normal(s0 + s, t0 + t) });
 
+/** At least half the way between two opposite corners, for `later`: whichever comes first, one of them is that far off. */
+const between = (f: Surface, s0: number, s1: number, t0: number, t1: number) => { const a = f.at(s0, t0), b = f.at(s1, t1); return [Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2 - 0.05, Infinity] as const; };
 /** A grid of points on part of a surface, raised by `lift`. */
 export function patch(f: Surface, s0: number, s1: number, t0: number, t1: number, ns: number, nt: number, lift: (u: number, v: number) => number, look: (u: number, v: number) => { shade?: number; uv: V2 }): G {
   // Half as many cuts from afar. A straight strip has nothing to lose.
-  return tiered(grid(f, s0, s1, t0, t1, ns, nt, lift, look), 0.01, ns * nt < 16 ? undefined : () => grid(f, s0, s1, t0, t1, Math.ceil(ns / 2), Math.ceil(nt / 2), lift, look));
+  return later(() => tiered(grid(f, s0, s1, t0, t1, ns, nt, lift, look), 0.01, ns * nt < 16 ? undefined : () => grid(f, s0, s1, t0, t1, Math.ceil(ns / 2), Math.ceil(nt / 2), lift, look)), () => between(f, s0, s1, t0, t1));
 }
 function grid(...[f, s0, s1, t0, t1, ns, nt, lift, look]: Parameters<typeof patch>): G {
   const out = new Faces(), clamp = (x: number) => Math.max(0, Math.min(1, x)), S = (u: number) => s0 + (s1 - s0) * u, T = (v: number) => t0 + (t1 - t0) * v;
@@ -87,7 +90,7 @@ function grid(...[f, s0, s1, t0, t1, ns, nt, lift, look]: Parameters<typeof patc
 /** A sheet panel bent to the surface, its folded edges falling back to it; the face stands `lift` off. `step` is how often
  * it is cut along and up to follow the curve: make it large where the surface is flat. */
 export function bentPanel(f: Surface, s0: number, s1: number, t0: number, t1: number, o: BentOptions = {}): G {
-  return tiered(folded(f, s0, s1, t0, t1, o, false), 0.007, () => folded(f, s0, s1, t0, t1, o, true));
+  return later(() => tiered(folded(f, s0, s1, t0, t1, o, false), 0.007, () => folded(f, s0, s1, t0, t1, o, true)), () => between(f, s0, s1, t0, t1));
 }
 interface BentOptions { lift?: number; gap?: number; step?: V2 }
 function folded(f: Surface, s0: number, s1: number, t0: number, t1: number, o: BentOptions, coarse: boolean): G {
@@ -106,7 +109,7 @@ function folded(f: Surface, s0: number, s1: number, t0: number, t1: number, o: B
 
 /** A bar lying on the surface: a chamfered box section, 2·half wide, `lift` proud. `at` runs 0..1 along it. */
 function bar(f: Surface, n: number, at: (k: number) => V2, half: number, lift: number, up: boolean): G {
-  return tiered(barOn(f, n, at, half, lift, up, false), 0.007, () => barOn(f, n, at, half, lift, up, true));
+  return later(() => tiered(barOn(f, n, at, half, lift, up, false), 0.007, () => barOn(f, n, at, half, lift, up, true)), () => { const a = at(0), b = at(1); return between(f, a[0], b[0], a[1], b[1]); });
 }
 function barOn(f: Surface, n: number, at: (k: number) => V2, half: number, lift: number, up: boolean, coarse: boolean): G {
   const out = new Faces(), c = coarse ? 0 : Math.min(0.008, half * 0.3), L = Math.hypot(at(1)[0] - at(0)[0], at(1)[1] - at(0)[1]);
@@ -122,7 +125,7 @@ function barOn(f: Surface, n: number, at: (k: number) => V2, half: number, lift:
 /** A cross-section [lift, up] carried along the surface from s0 to s1: ledges, kick plates, girts and rails that follow a
  * curved wall. Walk the section either way round; its corners are chamfered and rub. */
 export function sweep(f: Surface, section: V2[], s0: number, s1: number, o: SweepOptions = {}): G {
-  return tiered(swept(f, section, s0, s1, o), 0.007, () => swept(f, section, s0, s1, { ...o, bevel: 0 }));
+  return later(() => tiered(swept(f, section, s0, s1, o), 0.007, () => swept(f, section, s0, s1, { ...o, bevel: 0 })), () => between(f, s0, s1, 0, 0));
 }
 interface SweepOptions { step?: number; bevel?: number; caps?: boolean; closed?: boolean }
 function swept(f: Surface, section: V2[], s0: number, s1: number, o: SweepOptions): G {

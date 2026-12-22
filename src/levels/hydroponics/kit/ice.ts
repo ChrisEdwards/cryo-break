@@ -1,6 +1,7 @@
 // Ice where water really hung, ran and pooled. Everything takes a Part and points in its space, so ice goes on with
 // the pipe or ledge it belongs to.
 import * as THREE from 'three';
+import { whenMade } from '../../../render/later';
 import type { LevelBuilder } from '../../../game/level';
 import { SHEET, sheetIceMaterial } from '../../../render/materials/sheet-ice';
 import { Faces, turn, tube, type V2, type V3, type Vert } from './shape';
@@ -11,9 +12,11 @@ export function icicle(length: number, r: number, seed: number, seg = 6, rings =
   const n = rings, pts: V2[] = [];
   for (let i = 0; i <= n; i++) { const t = i / n; pts.push([t === 1 ? 0 : r * (1 - t) ** 0.8 * (1 + 0.16 * Math.sin(t * 19 + seed * 40)), -length * t]); }
   // Turned upward, so walk it from the tip.
-  const g = turn(pts.reverse(), seg, { soft: true }), p = g.getAttribute('position'), lean = [pick(-0.06, 0.06, seed, 1), pick(-0.06, 0.06, seed, 2)];
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y * y / length; p.setXYZ(i, p.getX(i) + lean[0]! * t, y, p.getZ(i) + lean[1]! * t); }
-  return g;
+  const lean = [pick(-0.06, 0.06, seed, 1), pick(-0.06, 0.06, seed, 2)];
+  return whenMade(turn(pts.reverse(), seg, { soft: true }), (g) => {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y * y / length; p.setXYZ(i, p.getX(i) + lean[0]! * t, y, p.getZ(i) + lean[1]! * t); }
+  });
 }
 
 export interface FringeOptions {

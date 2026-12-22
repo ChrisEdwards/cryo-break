@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { DRY, SHADE } from '../../../render/materials/ring';
 import { Tiered, thin, thinLoop, tiered } from '../../../render/tiers';
+import { cook, later, reachOf, still, unmade } from '../../../render/later';
 
 /** What the coarse version of a shape may leave out, in metres. It is drawn from about 8 m (render/tiers.ts). */
 const COARSE = 0.007;
@@ -56,7 +57,8 @@ export type Side = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
  * `border` darkens the outer few centimetres of the front (+z) face, where dirt gathers beside a frame. */
 export function box(w: number, h: number, d: number, c = 0.01, o: BoxOptions = {}): G {
   c = Math.min(c, w * 0.4, h * 0.4, d * 0.4);
-  return tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o));
+  const far = Math.hypot(w, h, d);
+  return later(() => tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o)), () => [(o.open?.length ?? 0) > 2 ? 0 : far - 4 * c, far]);
 }
 interface BoxOptions { open?: Side[]; border?: number; wear?: number }
 function cut(w: number, h: number, d: number, c: number, o: BoxOptions): G {
@@ -108,10 +110,13 @@ function cut(w: number, h: number, d: number, c: number, o: BoxOptions): G {
   return f.build();
 }
 
+/** The least and the most two points of an outline can lie apart. */
+const span = (pts: readonly P[]): [number, number] => { let m = 0; for (const p of pts) m = Math.max(m, Math.hypot(...p.map((v, i) => v - pts[0]![i]!))); return [m, m * 2]; };
 /** A straight run of a cross-section [x, y], swept along z from 0 to `length`. Sharp corners get a small chamfer that
  * wears. An open section shows its right-hand side as you walk it. */
 export function extrude(outline: V2[], length: number, o: ExtrudeOptions = {}): G {
-  return tiered(sweep(outline, length, o, false), COARSE, o.shade ? undefined : () => sweep((o.closed ?? true) ? thinLoop(outline, COARSE * 0.7) : thin(outline, COARSE * 0.7), length, o, true));
+  return later(() => tiered(sweep(outline, length, o, false), COARSE, o.shade ? undefined : () => sweep((o.closed ?? true) ? thinLoop(outline, COARSE * 0.7) : thin(outline, COARSE * 0.7), length, o, true)),
+    () => { const s = span(outline); return [length, Math.hypot(length, s[1])]; });
 }
 interface ExtrudeOptions { closed?: boolean; bevel?: number; caps?: boolean; shade?: number[] }
 function sweep(outline: V2[], length: number, o: ExtrudeOptions, coarse: boolean): G {
@@ -165,7 +170,9 @@ export const barY = (section: V2[], height: number, o?: Extrude) => extrude(sect
 
 /** Sweep a section [x across, d out] along a path [z, y] that lies in the plane x = 0, `d` reaching to the path's left.
  * For ring frames that climb a wall, round a corner and cross a ceiling. */
-export function rib(path: V2[], section: V2[], o: { caps?: boolean; closed?: boolean } = {}): G {
+export function rib(path: V2[], section: V2[], o: RibOptions = {}): G { return later(() => ribOf(path, section, o), () => { const [lo, hi] = span(path), w = span(section)[1] * 2.5; return [lo - w, hi + w]; }); }
+interface RibOptions { caps?: boolean; closed?: boolean }
+function ribOf(path: V2[], section: V2[], o: RibOptions): G {
   const f = new Faces(), n = path.length, closed = !!o.closed, m = section.length;
   const dir = (i: number): V2 => { const a = path[(i + n) % n]!, b = path[(i + 1 + n) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const nodes = path.map((p, i) => {
@@ -210,7 +217,11 @@ export const bend = (cz: number, cy: number, r: number, from: number, to: number
 export function turn(profile: V2[], seg = 20, o: TurnOptions = {}): G {
   const R = Math.max(...profile.map(([r]) => r)), part = (o.arc ?? Math.PI * 2) / (Math.PI * 2);
   if (!o.flute) seg = Math.min(seg, Math.max(1, Math.ceil(enough(Math.round(seg / part), R) * part)));
-  return tiered(lathe(profile, seg, o), COARSE, o.flute || o.shade ? undefined : () => lathe(thin(profile, COARSE), Math.min(seg, Math.max(1, Math.ceil(sides(R, COARSE) * part))), o));
+  return later(() => tiered(lathe(profile, seg, o), COARSE, o.flute || o.shade ? undefined : () => lathe(thin(profile, COARSE), Math.min(seg, Math.max(1, Math.ceil(sides(R, COARSE) * part))), o)), () => {
+    const [r0, y0] = profile[0]!;
+    // (straight up from where it starts, and across to the far side)
+    return o.flute ? [0, Infinity] : [Math.max(...profile.map(([r, y]) => Math.hypot(r - r0, y - y0))), Math.max(...profile.map(([r, y]) => Math.hypot(r + r0, y - y0)))];
+  });
 }
 interface TurnOptions { from?: number; arc?: number; soft?: boolean; shade?: number[]; flute?: (a: number, i: number) => number }
 function lathe(profile: V2[], seg: number, o: TurnOptions): G {
@@ -255,6 +266,9 @@ export function frames(points: P[]) {
 /** A round tube through points already dense enough to be smooth. uv: along (v), round (u) in metres.
  * `shade` as a function of angle's downness makes undersides darker. */
 export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: TubeOptions = {}): G {
+  return later(() => tubeOf(points, r, seg, o), () => { const [lo, hi] = span(points), w = typeof r === 'number' ? r * 2 : Infinity; return [lo - w, hi + w]; });
+}
+function tubeOf(points: P[], r: number | ((t: number) => number), seg: number, o: TubeOptions): G {
   // Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame.
   points = points.filter((q, i) => !i || Math.hypot(...sub(q, points[i - 1]!)) > 1e-5);
   const big = typeof r === 'number' ? r : r(0.5);
@@ -290,9 +304,10 @@ function hoseOf(points: P[], r: number | ((t: number) => number), seg: number, o
 
 /** A flat plate cut to an outline of [x, y], front face toward +z, thickness d behind it, with holes. */
 export function plate(corners: V2[], d: number, o: PlateOptions = {}): G {
-  const span = (h: V2[]) => { const x = h.map((p) => p[0]), y = h.map((p) => p[1]); return Math.min(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
-  return tiered(stamp(corners, d, o), Math.max(COARSE, Math.min(o.c ?? 0.006, d * 0.45)), () =>
-    stamp(thinLoop(corners, COARSE * 0.7), d, { ...o, c: 0, holes: o.holes?.filter((h) => span(h) > 0.022).map((h) => thinLoop(h, COARSE * 0.7)) }));
+  const across = (h: V2[]) => { const x = h.map((p) => p[0]), y = h.map((p) => p[1]); return Math.min(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
+  return later(() => tiered(stamp(corners, d, o), Math.max(COARSE, Math.min(o.c ?? 0.006, d * 0.45)), () =>
+    stamp(thinLoop(corners, COARSE * 0.7), d, { ...o, c: 0, holes: o.holes?.filter((h) => across(h) > 0.022).map((h) => thinLoop(h, COARSE * 0.7)) })),
+  () => { const [lo, hi] = span(corners), e = 4 * (o.c ?? 0.006); return [lo - e, hi + d + e]; });
 }
 interface PlateOptions { holes?: V2[][]; c?: number; back?: boolean }
 function stamp(corners: V2[], d: number, o: PlateOptions): G {
@@ -328,6 +343,12 @@ function stamp(corners: V2[], d: number, o: PlateOptions): G {
 
 /** Join shapes that share a paint. */
 export function join(...parts: G[]): G {
+  if (!parts.some(unmade)) return joinNow(parts);
+  const now = parts.map(still);
+  // Two corners far apart can't both be near the first.
+  return later(() => joinNow(now.map(cook)), () => [Math.max(0, ...parts.slice(0, 40).map((g) => reachOf(g)?.[0] ?? 0)) / 2, Infinity]);
+}
+function joinNow(parts: G[]): G {
   const out = new Tiered(), low = parts.map((g) => g instanceof Tiered ? g.coarse : null).filter((g) => g !== null);
   fuse(parts, out);
   if (low.length) fuse(low, out.coarse = new THREE.BufferGeometry());

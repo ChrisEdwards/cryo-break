@@ -6,6 +6,7 @@ import type { LevelBuilder } from '../../game/level';
 import { DECAL } from '../../render/materials/ring-extras';
 import { RING } from '../../render/materials/ring';
 import { ringWet, type RingWetOptions } from '../../render/materials/ring-wet';
+import { later } from '../../render/later';
 import { eachTier, thin, tiered } from '../../render/tiers';
 import { box, extrude, Faces, join, rod, tube, turn, type G, type V2, type V3, type Vert } from './kit/shape';
 import { hash, pick, Part, putWash, type Coat, type Paint } from './kit/paint';
@@ -37,7 +38,7 @@ const within = (gaps: Gap[] | undefined, a: number, c: number, y0: number, y1: n
 
 /** One rolled plate: a curved face, its edges dressed back into the joint. `h` can fall from one end to the other. */
 export function plate(r: number, from: number, to: number, y0: number, y1: number, side: 'out' | 'in', o: PlateOptions = {}): G {
-  return tiered(rolled(r, from, to, y0, y1, side, o, false), 0.01, () => rolled(r, from, to, y0, y1, side, o, true));
+  return later(() => tiered(rolled(r, from, to, y0, y1, side, o, false), 0.01, () => rolled(r, from, to, y0, y1, side, o, true)), () => [Math.hypot(y1 - y0, 2 * r * Math.sin(Math.min(Math.PI, rad(to - from)) / 2)) * 0.9 - 0.05, Infinity]);
 }
 interface PlateOptions { step?: number; lip?: number; border?: number; dip?: number }
 /** From afar: the open plate and its edges, without the band beside the weld. */
@@ -99,8 +100,8 @@ export function shell(p: Part, r: number, o: ShellOptions) {
       const spans = clear(low, o.gaps);
       for (const [a, c] of spans) for (let d = a; d < c - 0.01;) {
         const near = o.close?.some((x) => Math.abs(((d + 4 - x + 540) % 360) - 180) < 22), e = Math.min(c, d + 8);
-        const n = Math.max(2, Math.ceil(rad(e - d) * r / (near ? 0.013 : 0.25)));
-        bead(p, Array.from({ length: n + 1 }, (_, i) => pol(r, d + (e - d) * i / n, low)), (i) => { const [x, , z] = pol(s, d + (e - d) * i / n, 0); return [x, 0, z]; }, { paint: o.weld ?? o.paint, near, dense: true });
+        const n = Math.max(2, Math.ceil(rad(e - d) * r / (near ? 0.013 : 0.25))), from = d; // (the bead is laid later, when d has gone on)
+        bead(p, Array.from({ length: n + 1 }, (_, i) => pol(r, d + (e - d) * i / n, low)), (i) => { const [x, , z] = pol(s, from + (e - from) * i / n, 0); return [x, 0, z]; }, { paint: o.weld ?? o.paint, near, dense: true });
         d = e;
       }
     }
@@ -115,16 +116,17 @@ export function clear(y: number, gaps: Gap[] = [], margin = 0): [number, number]
 
 /** A weld bead along a line on a surface whose normal is `up`. Near ones are a row of ripples, as a hand lays them. */
 export function bead(p: Part, line: V3[], up: (i: number) => V3, o: { paint?: Paint; near?: boolean; dense?: boolean; w?: number; shade?: number } = {}) {
+  line = line.map((q): V3 => [...q]); // the bead is laid later, the line may be used again
   let pts = line;
   if (o.near && !o.dense) {
     const [a, c] = [line[0]!, line[line.length - 1]!], L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.ceil(L / 0.013);
     pts = Array.from({ length: n + 1 }, (_, i): V3 => [a[0] + (c[0] - a[0]) * i / n, a[1] + (c[1] - a[1]) * i / n, a[2] + (c[2] - a[2]) * i / n]);
   }
-  p.add(o.paint ?? 'steel', tiered(beadOn(pts, up, o, line), 0.007, () => {
+  p.add(o.paint ?? 'steel', later(() => tiered(beadOn(pts, up, o, line), 0.007, () => {
     // A smooth ridge from afar, cut only where the seam bends.
     const kept = thin(pts, 0.005), at = kept.map((q) => pts.indexOf(q));
     return beadOn(kept, (i) => up(at[i]!), { ...o, near: false }, line);
-  }), { shadow: false });
+  }), () => { const a = line[0]!, c = line[line.length - 1]!; return [Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) - 0.05, Infinity]; }), { shadow: false });
 }
 function beadOn(pts: V3[], up: (i: number) => V3, o: { near?: boolean; w?: number; shade?: number }, line: V3[]): G {
   const f = new Faces(), w = o.w ?? 0.013, seed = hash(...line[0]!);
@@ -147,6 +149,10 @@ function beadOn(pts: V3[], up: (i: number) => V3, o: { near?: boolean; w?: numbe
 export interface BarOptions { step?: number; rise?: (deg: number) => number; bevel?: number; caps?: boolean; shade?: number[] }
 /** A cross-section [radius, height] carried round from one angle to another, climbing with `rise` if it is given. */
 export function ringBar(section: V2[], from: number, to: number, o: BarOptions = {}): G {
+  const r = Math.min(...section.map(([x]) => Math.abs(x)));
+  return later(() => bentBar(section, from, to, o), () => [2 * r * Math.sin(Math.min(Math.PI / 2, rad(Math.abs(to - from))) / 2), Infinity]);
+}
+function bentBar(section: V2[], from: number, to: number, o: BarOptions): G {
   const n = Math.max(1, Math.ceil(Math.abs(to - from) / (o.step ?? 3))), out: G[] = [], rise = o.rise ?? (() => 0), whole = Math.abs(to - from) > 359.9;
   const raw = extrude(section, 1, { bevel: o.bevel ?? 0.004, caps: false, shade: o.shade }), mean = section.reduce((s, [r]) => s + Math.abs(r), 0) / section.length;
   const wrap = (all: G, a: number, c: number, along: number) => { eachTier(all, (g) => {
