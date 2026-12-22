@@ -134,9 +134,9 @@ export function gallerySill(b: LevelBuilder, landing: Outline, deckName: string)
   // Compression frame the leaf drops into: jambs and head on the hall's side, with its guides.
   const p = new Part();
   for (const s of [-1, 1]) {
-    p.add('castGrey', box(0.36, 2.9, 0.31, 0.03, { open: ['-y'] }).translate(146.15, y + 1.45, -46 + s * 2.52), { slide: true, frost: 0.45 });
-    p.merge(new Part().decal({ kind: 'hazard', w: 1.6, h: 0.14 }, 0, 0, 0, 0, 0, Math.PI / 2), 146.332, y + 1.1, -46 + s * 2.52, Math.PI / 2);
-    for (let k = 0; k < 5; k++) p.add('stainless', hexBolt(0.022).rotateY(Math.PI / 2).translate(146.33, y + 0.35 + k * 0.56, -46 + s * 2.47), { frost: 0.4 });
+    p.add('castGrey', box(0.74, 2.9, 0.4, 0.03, { open: ['-y'] }).translate(145.96, y + 1.45, -46 + s * 2.46), { slide: true, frost: 0.45 });
+    p.merge(new Part().decal({ kind: 'hazard', w: 1.6, h: 0.14 }, 0, 0, 0, 0, 0, Math.PI / 2), 146.332, y + 1.1, -46 + s * 2.36, Math.PI / 2);
+    for (let k = 0; k < 5; k++) p.add('stainless', hexBolt(0.022).rotateY(Math.PI / 2).translate(146.33, y + 0.35 + k * 0.56, -46 + s * 2.3), { frost: 0.4 });
   }
   // Each jamb laps the hall's last rib and the landing's wall: between them you could see out.
   b.claim(PUMP_HALL, () => p.place(b, [0, 0, 0]));
