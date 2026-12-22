@@ -270,6 +270,19 @@ export const RECIPES: Record<RingLayer, Recipe> = {
     }, 1.6);
   },
 
+  soil(photo) {
+    const src = wanted(photo, 'MT12');
+    if (!src) return paint((_u, _v, i) => ({ c: [0.2, 0.15, 0.1], h: (i % 7) / 14, rough: 0.9 }), 1);
+    // Lift the blacks a little: a wet black goes to nothing in the shade of a bed.
+    return fromPhoto(src.map((v) => 0.03 + v * 0.97), { flat: { radius: 160, keep: 0.3 }, relief: 1.7, scales: [[2, 1], [7, 0.8], [20, 0.4]], rough: (l) => clamp(0.92 - l * 0.35, 0.5, 0.95) });
+  },
+
+  paver(photo) {
+    const src = wanted(photo, 'MT8');
+    if (!src) return paint((_u, _v, i) => ({ c: [0.5, 0.5, 0.48], h: (i % 5) / 10, rough: 0.8 }), 1);
+    return fromPhoto(src, { whole: true, flat: { radius: 200, keep: 0.2 }, relief: 1.5, scales: [[2, 1], [6, 0.7]], rough: (l) => clamp(0.8 - (l - 0.4) * 0.5, 0.45, 0.95) });
+  },
+
   lining(photo) {
     const src = wanted(photo, 'MT7');
     if (src) return fromPhoto(src, { flat: { radius: 200, keep: 0.5 }, relief: 1, scales: [[2, 1], [9, 0.6]], rough: (l) => clamp(0.2 + l * 0.35, 0.12, 0.7) });

@@ -13,6 +13,8 @@ import { RING_MEANS } from './ring-means';
 import { RING_PAINTS, RING_PAINT_NAMES, paintTile } from './ring-paints';
 
 export const RING = 'ring';
+/** The same material in the Heart: no frost, damp, and lit by the garden instead of the frozen farm. */
+export const GARDEN_RING = 'ring-garden';
 /** Neutral shade byte, and the cold byte of a dry surface. */
 export const SHADE = 170, DRY = 128;
 
@@ -184,13 +186,13 @@ const GLINT = /* glsl */`
 /** A zone's own weather for the whole material: x frost everywhere, y frost on what faces up, z damp. */
 export const RING_COLD = { value: new THREE.Vector3(0, 0.12, 0.25) };
 
-export function ringMaterial(renderer?: THREE.WebGLRenderer) {
+export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: THREE.Vector3 } = RING_COLD) {
   const { color, data } = ringMaps(renderer);
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, envMapIntensity: 0.75 });
   m.name = RING;
   const uniforms = {
     uRingColor: { value: color }, uRingData: { value: data }, uRingMacro: { value: macroNoise() },
-    uRingPaint: { value: paintTable() }, uRingCold: RING_COLD,
+    uRingPaint: { value: paintTable() }, uRingCold: weather,
   };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);

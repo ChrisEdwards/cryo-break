@@ -64,7 +64,7 @@ async function boot() {
     hud.reset();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
-    await Promise.all([g.physics.init(), def.preload?.()]);
+    await Promise.all([g.physics.init(), def.preload?.(renderer, keepTex)]);
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
     await g.init(renderer, mats, env, p);
     g.applyLoadout(loadout);

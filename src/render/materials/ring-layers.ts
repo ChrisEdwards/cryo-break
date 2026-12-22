@@ -19,5 +19,7 @@ export const RING_LAYERS = [
   { name: 'steel', tile: 2 },      // structural steel, painted dark and rubbed
   { name: 'perf', tile: 0.5 },     // perforated acoustic sheet
   { name: 'lining', tile: 2 },     // coated pipe lining with tide lines (MT7)
+  { name: 'soil', tile: 1.8 },     // potting mix with bark, perlite and moss (MT12)
+  { name: 'paver', tile: 2.4 },    // ribbed pavers with moss in the joints (MT8)
 ] as const;
 export type RingLayer = typeof RING_LAYERS[number]['name'];

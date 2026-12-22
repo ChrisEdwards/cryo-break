@@ -1,4 +1,5 @@
 import { loadLeafSheet } from '../../render/foliage-living/sheet';
+import { bakeGardenEnvironment } from '../../render/materials/garden-environment';
 import type { LevelDef } from '../types';
 import { buildHydroponics } from './build';
 import { COIL_OPEN } from './gallery-layout';
@@ -16,7 +17,7 @@ export const hydroponics: LevelDef = {
   heatReadout: 'briefing',
   status: 'playable', rough: true, par: 8 * 60, secrets: 4,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
-  preload: loadLeafSheet,
+  preload: (renderer, keep) => Promise.all([loadLeafSheet(), bakeGardenEnvironment(renderer, keep)]),
   build: buildHydroponics,
   script: hydroponicsScript,
 };

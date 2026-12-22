@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { MatName } from '../render/materials';
 import { resolveCoplanar, type Piece } from './coplanar';
 import { weld } from '../render/weld';
-import { RING } from '../render/materials/ring';
+import { GARDEN_RING, RING } from '../render/materials/ring';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
 import type { Physics } from './physics';
@@ -906,7 +906,7 @@ export class LevelBuilder {
       }
       for (const [key, parts] of buckets) {
         // The ring's rooms are dense and all one material: stored as loose triangles they'd fill a GPU.
-        const merged = mat === RING ? weld(mergeGeometries(parts, false)!) : mergeGeometries(parts, false)!;
+        const merged = mat === RING || mat === GARDEN_RING ? weld(mergeGeometries(parts, false)!) : mergeGeometries(parts, false)!;
         merged.computeBoundingSphere(); merged.computeBoundingBox();
         const mesh = new THREE.Mesh(merged, m);
         const batch = this.geometryBatches.get(parts[0]);

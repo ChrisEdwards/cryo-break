@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { V3 } from '../../game/level';
 import { segSegClosest } from '../../game/assist';
 import { clearPlantModels, plantModel, seeded, type PlantModel } from './mesh';
+import { gardenEnvironment } from '../materials/garden-environment';
 import { CUT, leafSheet } from './sheet';
 import { KINDS, kindOf, type LivingKind } from './species';
 
@@ -113,9 +114,11 @@ if (abs(vLeafLit.z) < 1.0) {
   if (vLeafLit.z >= 0.0 ? threshold >= vLeafLit.z : threshold < -vLeafLit.z) discard;
 }`;
 
+/** How much of the garden's own sky the leaves take up. */
+const LEAF_SKY = 0.55;
 type Uniforms = Record<string, { value: unknown }>;
 function material(uniforms: Uniforms) {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
   m.name = 'Living plants';
   m.customProgramCacheKey = () => 'living-plants';
   m.onBeforeCompile = (shader) => {

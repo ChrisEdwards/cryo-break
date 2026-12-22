@@ -16,4 +16,6 @@ export const RING_MEANS: Record<string, number[]> = {
   steel: [0.25, 0.253, 0.258],
   perf: [0.302, 0.309, 0.312],
   lining: [0.144, 0.239, 0.195],
+  soil: [0.112, 0.082, 0.04],
+  paver: [0.301, 0.292, 0.258],
 };

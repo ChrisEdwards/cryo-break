@@ -46,7 +46,7 @@ export interface LevelDef {
   /** events the level script emits itself (not from a trigger volume or a wave): doors and pickups may wait on them */
   events?: string[];
   /** Fetch what the level can't be built without (the garden's leaf sheet). */
-  preload?(): Promise<unknown>;
+  preload?(renderer?: THREE.WebGLRenderer, keep?: Set<THREE.Texture>): Promise<unknown>;
   build(b: LevelBuilder): void;
   script(g: Game): LevelScript;
 }
