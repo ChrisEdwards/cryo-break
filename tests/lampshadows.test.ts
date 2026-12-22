@@ -13,6 +13,16 @@ describe('lamp shadows', () => {
     expect(THREE.ShaderChunk.lights_fragment_begin).not.toContain('getPointShadow(');
   });
 
+  it('guards both lamp loops without rejecting backlighting on physical materials', () => {
+    const lights = THREE.ShaderChunk.lights_fragment_begin;
+    for (const kind of ['Point', 'Spot']) {
+      const loop = lights.split(`get${kind}LightInfo(`)[1]!.split('#pragma unroll_loop_end')[0]!;
+      expect(loop).toContain('defined( STANDARD ) && ! defined( PHYSICAL )');
+      expect(loop).toContain('if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0 )');
+      expect(loop).toMatch(/#else\s+if \( directLight.visible \) \{\s+#endif[\s\S]*RE_Direct\([^;]+;\s*\}/);
+    }
+  });
+
   it('gives every material the same atlas, not a copy', () => {
     const atlas = THREE.ShaderLib.standard.uniforms.lampShadowAtlas!.value;
     for (const id of ['standard', 'physical'] as const) expect(THREE.UniformsUtils.clone(THREE.ShaderLib[id].uniforms).lampShadowAtlas!.value).toBe(atlas);

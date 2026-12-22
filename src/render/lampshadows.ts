@@ -28,6 +28,17 @@ function patch(chunk: 'shadowmap_pars_fragment' | 'lights_fragment_begin', find:
 }
 patch('shadowmap_pars_fragment', /#if defined\( SHADOWMAP_TYPE_PCF \)\s*uniform samplerCubeShadow pointShadowMap\[ NUM_POINT_LIGHT_SHADOWS \];[\s\S]*?#endif/,
   'uniform highp sampler2DShadow lampShadowAtlas;');
+// The pool keeps every slot in the shader, including dark lamps and idle weapon flashes.
+// Skip shadow sampling and the physical material calculation where irradiance is zero.
+// Physical materials can still catch light on a clearcoat normal or through a leaf.
+patch('lights_fragment_begin', /(get(?:Point|Spot)LightInfo\( [^;]+;)([\s\S]*?RE_Direct\( [^;]+;)/g, /* glsl */ `$1
+  #if defined( STANDARD ) && ! defined( PHYSICAL )
+    if ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0 ) {
+  #else
+    if ( directLight.visible ) {
+  #endif
+    $2
+  }`);
 // Combine visibility per lamp so the silhouette does not darken already shadowed surfaces a second time.
 patch('lights_fragment_begin', /getPointShadow\( pointShadowMap\[ i \][^?]*?pointLightShadow\.shadowCameraFar \)/,
   /* glsl */ `min( getLampShadow( UNROLLED_LOOP_INDEX, pointLightShadow, vPointShadowCoord[ i ] ),

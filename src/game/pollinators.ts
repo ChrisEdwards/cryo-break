@@ -424,6 +424,7 @@ export class PollenRenderer {
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
     this.group.name = 'pollinators';
+    this.group.userData.ownShadows = true;
     g.scene.add(this.group);
   }
   private batch(geo: THREE.BufferGeometry, mat: THREE.Material) {

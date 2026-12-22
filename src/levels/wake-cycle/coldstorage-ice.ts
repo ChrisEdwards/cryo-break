@@ -111,8 +111,8 @@ class IcicleSet {
   constructor(readonly parent: THREE.Object3D, hangs: Hang[], geo: THREE.BufferGeometry, mat: THREE.Material) {
     this.mesh = new THREE.InstancedMesh(geo, mat, hangs.length);
     this.mesh.name = 'Icicles';
-    this.mesh.frustumCulled = false;
-    this.mesh.castShadow = false;
+    // Hanging instances only shrink. Detached ice moves in its own unculled batch.
+    this.mesh.userData.noShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     hangs.forEach((h, index) => {
@@ -230,6 +230,7 @@ export class CraneIce {
     this.fallMesh = new THREE.InstancedMesh(geo, this.iceMat, this.sets.reduce((n, s) => n + s.items.length, 0));
     this.fallMesh.name = 'Falling icicles';
     this.fallMesh.frustumCulled = false;
+    this.fallMesh.userData.noShadow = true; this.fallMesh.receiveShadow = true;
     this.fallMesh.count = 0;
     this.fallMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     g.scene.add(this.fallMesh);

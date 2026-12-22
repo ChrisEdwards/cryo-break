@@ -65,7 +65,7 @@ export class Stacks {
       if (src.name === 'podFrost') continue; // the canopy gets its own lit, per-pod material below
       const im = new THREE.InstancedMesh(src.geometry, src.material as THREE.Material, n);
       matrices.forEach((m, i) => im.setMatrixAt(i, m));
-      im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false;
+      im.userData.noShadow = true; im.receiveShadow = true;
       g.scene.add(im); this.meshes.push(im);
     }
     // --- the canopies: dense frost lit from inside, coloured per pod by the count
@@ -74,13 +74,13 @@ export class Stacks {
     const gm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.glass = new THREE.InstancedMesh(frostSrc.geometry, gm, n);
     matrices.forEach((m, i) => { this.glass.setMatrixAt(i, m); this.glass.setColorAt(i, ASLEEP); });
-    this.glass.frustumCulled = false; g.scene.add(this.glass);
+    g.scene.add(this.glass);
     // --- the status beads on each crown
     const bq = new THREE.Vector3(0.42, POD.top - 0.12 - POD.pivotQ.y, -POD.D - 0.04 - POD.pivotQ.z).applyAxisAngle(new THREE.Vector3(1, 0, 0), POD.REST).add(new THREE.Vector3(0, POD.PH, 0));
     const bg = sphere(0.028, 8, 6); bg.translate(bq.x, bq.y, bq.z);
     this.beads = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n);
     matrices.forEach((m, i) => { this.beads.setMatrixAt(i, m); this.beads.setColorAt(i, BEAD); });
-    this.beads.frustumCulled = false; g.scene.add(this.beads);
+    g.scene.add(this.beads);
     // --- which sleeper each one is: west bay 1, east bay 3, in rank-and-column order
     this.pods = new Int32Array(n); this.phase = new Float32Array(n);
     let w = 0, e = 0;
