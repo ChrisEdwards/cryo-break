@@ -20,14 +20,14 @@ export function tankWays(p: Part) {
       const split = 11.62;
       for (const [r0, r1] of [[inner + 0.09, split], [split, outer - 0.07]] as const) grating(p, r0, r1, to + 0.05, from - 0.05, low, { rise, pitch: 0.055, cross: 0.11, panel: kind === 'ramp' ? 9.5 : 9.6, seed: from + r0 });
       // Cleats on the slope, where the grating is always wet.
-      if (kind === 'ramp') for (let d = from - 1.6; d > to; d -= 1.75) p.mergeAt(new Part().add('galv', box(0.022, 0.012, outer - inner - 0.3, 0.003).translate(0, 0.006, 0), coat), facing((inner + outer) / 2, d, low + rise(d)));
+      if (kind === 'ramp') for (let d = from - 1.6; d > to; d -= 1.75) p.mergeAt(new Part().add('galv', box(0.022, 0.012, outer - inner - 0.3, 0.003).translate(0, 0.006, 0), { ...coat, shadow: false }), facing((inner + outer) / 2, d, low + rise(d)));
     }
     // Rolled channel along the inner edge, its lip painted amber; an angle on the wall; a joist ring between.
     const web = 0.27;
     p.add('steel', ringBar([[inner + 0.09, low - web], [inner, low - web], [inner, low + 0.004], [inner + 0.09, low + 0.004], [inner + 0.09, low - 0.014], [inner + 0.016, low - 0.014], [inner + 0.016, low - web + 0.018], [inner + 0.09, low - web + 0.018]], to, from, { rise, bevel: 0.004, step: 2.5 }), { ...coat, shade: 0.95 });
-    p.add('amber', ringBar(rect(inner - 0.007, inner + 0.001, low - 0.1, low - 0.004), to + 0.02, from - 0.02, { rise, bevel: 0.002, step: 2.5 }), { ...coat, shade: 0.9 });
+    p.add('amber', ringBar(rect(inner - 0.007, inner + 0.001, low - 0.1, low - 0.004), to + 0.02, from - 0.02, { rise, bevel: 0.002, step: 2.5 }), { ...coat, shade: 0.9, shadow: false });
     if (foot) continue;
-    p.add('steel', ringBar([[outer - 0.08, low - 0.02], [outer - 0.08, low + 0.004], [outer, low + 0.004], [outer, low - 0.15], [outer - 0.016, low - 0.15], [outer - 0.016, low - 0.02]], to, from, { rise, bevel: 0.003, step: 3 }), coat);
+    p.add('steel', ringBar([[outer - 0.08, low - 0.02], [outer - 0.08, low + 0.004], [outer, low + 0.004], [outer, low - 0.15], [outer - 0.016, low - 0.15], [outer - 0.016, low - 0.02]], to, from, { rise, bevel: 0.003, step: 3 }), { ...coat, shadow: false });
     p.add('steel', ringBar(rect(11.58, 11.66, low - 0.15, low - 0.04), to, from, { rise, bevel: 0.004, step: 3 }), coat);
     const n = Math.round((from - to) / 7.5);
     for (let i = 0; i <= n; i++) {

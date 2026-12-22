@@ -109,7 +109,8 @@ export function lowerBore(b: LevelBuilder) {
   soaked(b, 'main-lining', LINING, () => {
     const p = new Part(), gaps: Gap[] = [{ from: angle - HALF, to: angle + HALF, y0: FLOOR - 0.1, y1: FLOOR + height }, { from: 180 - HALF, to: 180 + HALF, y0: TANK_FLOOR - 0.3, y1: TANK_FLOOR + TANK_DOOR.height }];
     const rings = [FLOOR + 3.2, FLOOR + 6.4];
-    shell(p, R, { side: 'in', courses: [FLOOR - 0.06, FLOOR + 1.6, rings[0]!, FLOOR + 4.8, rings[1]!, TANK_FLOOR + 0.6, roof], plates: 3, start: 48, paint: 'boreLining', weld: 'tank', gaps, close: [180], step: 2.5, seed: 21, coat: {} });
+    const wall = new Part();
+    shell(wall, R, { side: 'in', courses: [FLOOR - 0.06, FLOOR + 1.6, rings[0]!, FLOOR + 4.8, rings[1]!, TANK_FLOOR + 0.6, roof], plates: 3, start: 48, paint: 'boreLining', weld: 'tank', gaps, close: [180], step: 2.5, seed: 21, coat: {} });
     for (const y of rings) { innerRing(p, y, { lamps: y === rings[0] ? [38, 128] : [62], glow: { color: PALE, strength: 2.2 } }); stains(p, y, y); }
     boreFloor(p, FLOOR);
     ties(p, 180, FLOOR, TANK_FLOOR);
@@ -127,7 +128,7 @@ export function lowerBore(b: LevelBuilder) {
     p.add('stainless', ringBar(rect(0.0, 0.36, roof - 0.07, roof - 0.02), 0, 360, { step: 15 }), {});
     p.add('stainless', ringBar(rect(1.66, R, roof - 0.1, roof - 0.01), 0, 360, { bevel: 0.008 }), { slide: true });
     print(p, { kind: 'stencil', text: 'TANK 1 UP', size: 0.16, worn: 0.25, color: 0xcfd6c8 }, R, 232, FLOOR + 1.9, 'in');
-    p.place(b, AXIS);
+    p.place(b, AXIS, 0, { shadow: false }); wall.place(b, AXIS); // the wall alone keeps the garden's light out
   });
   // Lamps outside the pipe can't light the climb: its wall shades them.
   b.lamp(around(1.35, 38, FLOOR + 3.05), PALE, 14, 9); b.lamp(around(1.2, 62, FLOOR + 6.2), PALE, 13, 10);
@@ -170,7 +171,7 @@ export function upperBore(b: LevelBuilder) {
     for (const h of [0.6, 0.85]) p.add('steelDark', ringBar(rect(1.14, 1.22, mouth + h - 0.03, mouth + h + 0.03), 0, 360, { bevel: 0.01 }), {});
     const glow = [[0, 2.5], [0.18, 1.9], [0.5, 1.35], [0.95, 1.05], [1.3, 0.85]] as const;
     for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xffc08a : 0xff9c62, (glow[i - 1]![1] + glow[i]![1]) / 2);
-    p.place(b, AXIS);
+    p.place(b, AXIS, 0, { shadow: false });
   });
   b.lamp(around(1.3, ladderAt + 62, floor + 3.05), 0xffd9ae, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), 0xffd0a0, 4, 6);
   b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 17, 7);

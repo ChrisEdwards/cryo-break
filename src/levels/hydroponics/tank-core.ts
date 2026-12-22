@@ -52,31 +52,32 @@ export function tankColumn(b: LevelBuilder, p: Part) {
 /** Rails above and below that a curved leaf runs in, from shut to clear of the way. */
 function tracks(p: Part, { angle, floor, height }: typeof TANK_DOOR) {
   const a = angle - LEAF - 1.5, c = angle + LEAF + SWING + 1.5, top = floor + height;
-  p.add('castDark', ringBar([[2.0, top + 0.09], [2.17, top + 0.09], [2.17, top + 0.03], [2.185, top + 0.03], [2.185, top + 0.2], [2.0, top + 0.24]], a, c, { bevel: 0.006 }), { slide: true });
-  p.add('stainless', ringBar(rect(2.135, 2.165, floor - 0.06, floor + 0.012), a, c, { bevel: 0.004 }), { slide: true });
-  p.add('stainless', ringBar(rect(2.0, 2.024, floor - 0.06, floor + 0.012), a, c, { bevel: 0.004 }), { slide: true });
+  p.add('castDark', ringBar([[2.0, top + 0.09], [2.17, top + 0.09], [2.17, top + 0.03], [2.185, top + 0.03], [2.185, top + 0.2], [2.0, top + 0.24]], a, c, { bevel: 0.006 }), { slide: true, shadow: false });
+  p.add('stainless', ringBar(rect(2.135, 2.165, floor - 0.06, floor + 0.012), a, c, { bevel: 0.004 }), { slide: true, shadow: false });
+  p.add('stainless', ringBar(rect(2.0, 2.024, floor - 0.06, floor + 0.012), a, c, { bevel: 0.004 }), { slide: true, shadow: false });
   for (let d = a + 3; d < c; d += 11) p.mergeAt(new Part().add('stainless', hexBolt(0.015), {}), facing(2.185, d, top + 0.135));
   for (const d of [a, c]) p.mergeAt(new Part().add('castDark', box(0.05, 0.26, 0.2, 0.008).translate(0, 0, 0.1), {}), facing(R, d, top + 0.12));
 }
 
 /** Eight bands of wedge-wire screen between steel hoops, strapped top to bottom. Water went through them, you don't. */
 function filters(b: LevelBuilder, p: Part) {
+  // The screen itself is a plain cylinder: it throws the shadow for everything clamped round it.
   const { from, to } = FILTERS, count = 8, pitch = (to - from - 0.16) / count;
   b.derive(SCREEN, 'steel', () => wedgeScreen({ x: MAIN.x, z: MAIN.z, r: 1.945, bright: from + 0.1, dark: to + 0.5, strength: 2.9 }));
-  b.geo(SCREEN, turn([[1.945, from - 0.02], [1.945, to + 0.02]], 96).translate(MAIN.x, 0, MAIN.z), { nativeUV: true, castShadow: false });
-  const hoop = (y0: number, y1: number, r: number, k: number) => p.add('stainless', ringBar([[1.93, y0], [r - 0.012, y0], [r, y0 + 0.012], [r, y1 - 0.012], [r - 0.012, y1], [1.93, y1]], 0, 360, { bevel: 0.004, step: 4 }), { slide: true, shade: pick(0.92, 1.08, k) });
+  b.geo(SCREEN, turn([[1.945, from - 0.02], [1.945, to + 0.02]], 96).translate(MAIN.x, 0, MAIN.z), { nativeUV: true });
+  const hoop = (y0: number, y1: number, r: number, k: number) => p.add('stainless', ringBar([[1.93, y0], [r - 0.012, y0], [r, y0 + 0.012], [r, y1 - 0.012], [r - 0.012, y1], [1.93, y1]], 0, 360, { bevel: 0.004, step: 4 }), { slide: true, shade: pick(0.92, 1.08, k), shadow: false });
   hoop(from - 0.1, from + 0.17, 2.1, 0); hoop(to - 0.17, to + 0.08, 2.1, 9);
   boltCircle(p, 2.06, from + 0.17, 42, 0.014, true); boltCircle(p, 2.06, from - 0.1, 42, 0.014, false);
   for (let i = 1; i < count; i++) {
     const y = from + 0.08 + pitch * i;
     hoop(y - 0.075, y + 0.075, 2.068, i);
     // Each hoop's lip turned in behind it, and its welded lugs.
-    p.add('steelDark', ringBar(rect(1.93, 1.99, y + 0.06, y + 0.1), 0, 360, { bevel: 0.004, step: 4 }), { slide: true });
+    p.add('steelDark', ringBar(rect(1.93, 1.99, y + 0.06, y + 0.1), 0, 360, { bevel: 0.004, step: 4 }), { slide: true, shadow: false });
   }
   for (let i = 0; i < 7; i++) {
     const deg = (i + 0.5) * 360 / 7, q = new Part(), H = to - from + 0.12, y0 = from - 0.02;
-    q.add('stainless', box(0.13, H, 0.03, 0.007).translate(0, H / 2, 0.1), { slide: true });
-    q.add('stainless', box(0.02, H, 0.075, 0.004).translate(0, H / 2, 0.055), { slide: true });
+    q.add('stainless', box(0.13, H, 0.03, 0.007).translate(0, H / 2, 0.1), { slide: true, shadow: false });
+    q.add('stainless', box(0.02, H, 0.075, 0.004).translate(0, H / 2, 0.055), { slide: true, shadow: false });
     for (let k = 0; k <= count; k++) for (const x of [-0.036, 0.036]) q.add('stainless', hexBolt(0.0145).translate(x, k === 0 ? 0.08 : k === count ? H - 0.1 : 0.1 + pitch * k, 0.115), {});
     p.mergeAt(q, facing(2, deg, y0));
   }
