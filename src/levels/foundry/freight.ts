@@ -3,6 +3,7 @@
 // (open to the tunnel), a control pedestal, a work light and two amber beacons. A live set piece: at the exit its gate
 // drops across the tunnel side, the brake lets go and it sinks down the shaft with you on it, ropes paying out above.
 import * as THREE from 'three';
+import { setLevelMeshShadows } from '../../render/lampshadows';
 import { at, cbox, cyl, rod } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import { Prop } from '../../game/furniture';
@@ -97,7 +98,7 @@ export class FreightLift {
     // hoist ropes from the sheaves down to the crosshead sockets: unit cylinders hung from their top, stretched as it sinks
     const ropeGeo = cyl(0.045, 1, 8).translate(0, -0.5, 0);
     for (const [x, z] of SHEAVES) for (const dz of [-0.12, 0.12]) {
-      const m = new THREE.Mesh(ropeGeo, g.mats.steel); m.position.set(x, SHEAVE_Y, z + dz); m.castShadow = false;
+      const m = new THREE.Mesh(ropeGeo, g.mats.steel); m.position.set(x, SHEAVE_Y, z + dz); setLevelMeshShadows(m, false);
       g.scene.add(m); g.tagZone(m, new THREE.Vector3(x, 8, z)); this.ropes.push(m);
     }
     // the deck you stand on and the three railed sides ride a kinematic body

@@ -10,6 +10,7 @@
 //     curtains seal it, and the Titan comes out of it with its core exposed;
 //  5. the Titan down, the quench channel (H) opens and the freight lift (I) takes you down.
 import * as THREE from 'three';
+import { setLevelMeshShadows } from '../../render/lampshadows';
 import type { Game, Lamp } from '../../game/game';
 import type { Zone } from '../../game/level';
 import type { Enemy } from '../../game/enemies';
@@ -98,7 +99,7 @@ export class Foundry implements LevelScript {
     const { paint, frame } = titanSkin();
     const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye });
     rig.lensMat.emissive.setHex(0x9fd8ff);
-    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
+    root.traverse((o) => { if (o instanceof THREE.Mesh) setLevelMeshShadows(o, false); });
     root.visible = false; g.scene.add(root);
     const motor = new TitanMotor(root, rig); motor.ground = () => 0; motor.settle();
     motor.onStep = (p) => { const d = p.distanceTo(g.player.pos); audio.play('titan_step', { pos: p, volume: 0.7 }); g.fx.addTrauma(Math.max(0, 0.12 - d * 0.0015)); };
@@ -182,7 +183,7 @@ export class Foundry implements LevelScript {
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => (i % 3 === 0 ? [pos[i]! * 0.5, pos[i + 2]! * 0.5] : [])), 2));
-      const m = new THREE.Mesh(geo, g.mats['hullDark~f']); m.position.set(cx, cy, cz); m.castShadow = false; m.receiveShadow = true;
+      const m = new THREE.Mesh(geo, g.mats['hullDark~f']); m.position.set(cx, cy, cz); setLevelMeshShadows(m, false);
       add(m, m.position); this.fragments.push(m);
     }
     // the coolant mains' rupture valves (shoot one: it sprays cryogenic coolant across the floor for a few seconds)

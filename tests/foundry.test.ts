@@ -7,6 +7,9 @@ import { LEVELS } from '../src/levels';
 import { strikeDue, STRIKE_TIMING, inPoly } from '../src/game/strike';
 import { titanArmour, titanHp, TITAN_PHASE } from '../src/game/titan';
 import { BREAKERS, HALL, FURNACE, BREACH, inHall } from '../src/levels/foundry/layout';
+import type { Game } from '../src/game/game';
+import { FreightLift } from '../src/levels/foundry/freight';
+import { castShadows } from '../src/render/lampshadows';
 import { PIT } from '../src/levels/foundry/hall';
 
 const v = (a: V3) => new THREE.Vector3(...a);
@@ -45,6 +48,21 @@ describe('the Foundry Titan', () => {
     expect(titanArmour(max * 0.51, max, 100, false)).toBeLessThan(100);
   });
   it('after the strike every hit lands', () => expect(titanArmour(300, 2400, 500, true)).toBe(500));
+});
+
+it('keeps the freight ropes out of shadow maps when the scene is rescanned', async () => {
+  const physics = new Physics(); await physics.init();
+  const scene = new THREE.Scene(), steel = new THREE.MeshStandardMaterial();
+  const lift = new FreightLift({
+    scene, physics, mats: new Proxy({}, { get: () => steel }), tagZone() {},
+    addLamp: () => ({ pos: new THREE.Vector3() }),
+  } as unknown as Game);
+  castShadows(scene);
+  const ropes = scene.children.filter((o) => o !== lift.root);
+  expect(ropes).toHaveLength(8);
+  expect(ropes.every((o) => !o.castShadow && o.receiveShadow)).toBe(true);
+  expect(lift.root.getObjectByName('steel')!.castShadow).toBe(true);
+  physics.world.free();
 });
 
 describe('Level 3 (foundry): the set pieces', () => {
