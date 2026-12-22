@@ -5,6 +5,7 @@ import { collidersOnly } from './kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
 import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
 import { DECK, portHousing, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
+import { pumpShelf } from './pump-shelf';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
@@ -64,9 +65,9 @@ function buildHeader(b: LevelBuilder) {
 
 function buildShelf(b: LevelBuilder) {
   collidersOnly(b, () => blockMesh(b, 'floor', slabGeometry(SHELF, SHELF_FLOOR, 0.4)));
-  blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [
-    { edge: 8, along: 2.65, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 },
-  ]);
+  const opening = { edge: 8, along: 2.65, width: 4.8, bottom: SHELF_FLOOR, top: SHELF_FLOOR + 2.65 };
+  collidersOnly(b, () => blockWalls(b, SHELF, SHELF_FLOOR - 0.04, PUMP_FLOOR - 0.13, [opening]));
+  pumpShelf(b, opening);
   const landing = rectangle(142.5, -48.4, 146.04, -43.6);
   blockMesh(b, 'floor', slabGeometry(landing, SHELF_FLOOR - 0.008, 0.32));
   blockMesh(b, 'ceiling', slabGeometry(landing, SHELF_FLOOR + 2.98, 0.22));
@@ -84,7 +85,7 @@ function buildShelf(b: LevelBuilder) {
     b.physics.fillUnderRamp(a, c, 4.2);
   }
   // Close the capsule-width strip between the ascending ramp and its outboard foundation.
-  blockBox(b, 'wall', [168, SHELF_FLOOR + 0.01, -43.37], [178, PUMP_FLOOR - 0.44, -42.1]);
+  collidersOnly(b, () => blockBox(b, 'wall', [168, SHELF_FLOOR + 0.01, -43.37], [178, PUMP_FLOOR - 0.44, -42.1]));
   b.lamp([152, SHELF_FLOOR + 2.1, -46], 0x8ad1ca, 48, 13);
   b.lamp([167, SHELF_FLOOR + 2.1, -51.4], GREEN, 30, 13);
   b.lamp([173, SHELF_FLOOR + 1.9, -46], WHITE, 32, 10);

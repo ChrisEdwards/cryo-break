@@ -1,0 +1,125 @@
+// The maintenance shelf under the lake (picture PH3): a low steel room whose ceiling is glowing ice. A stainless strut
+// grid holds the floor and the sheet above it; pipes, a cooler and rose strips run along the walls; the way up is amber.
+import type { LevelBuilder, V3 } from '../../game/level';
+import type { Outline } from '../shared/blockout';
+import { AMBER, bulkhead, growStrip, JADE, lantern, lowLamp, ROSE } from './kit/fixtures';
+import { fringe, puddle, rime, skirt } from './kit/ice';
+import { controlBox, nameplate } from './kit/machines';
+import { hash, Part, pick } from './kit/paint';
+import { hexBolt } from './kit/panels';
+import { pipe, sightGlass, support, valve, gauge } from './kit/pipes';
+import { runs, type Opening } from './kit/run';
+import { box, plate, rod, tube, type V2 } from './kit/shape';
+import { bentPanel, drumWall, onSurface, strip, upright } from './kit/surface';
+import { EAST_SHELF_RAMP, ICE_BOUNDS, PUMP_FLOOR, SHELF, SHELF_FLOOR, WEST_SHELF_RAMP } from './pump-layout';
+import { coolerBlock } from './pump-works';
+
+/** Underside of the strut grid: over a jumping head's reach is not possible in three metres, so it hangs close to the ice. */
+const GRID = PUMP_FLOOR - 0.62, H = PUMP_FLOOR - 0.13 - SHELF_FLOOR;
+const HOLES: [number, number, number, number][] = [
+  [153.9, -61, 158.1, -52], [168, -47.6, 178, -43.4], [ICE_BOUNDS.x0 - 0.35, ICE_BOUNDS.z0 - 0.35, ICE_BOUNDS.x1 + 0.35, ICE_BOUNDS.z1 + 0.35],
+];
+
+export function pumpShelf(b: LevelBuilder, door: Opening) {
+  // Walls: bent sage panels between ribs that lean in to carry the grid.
+  for (const run of runs(SHELF, { openings: [door], face: 0.16 })) {
+    const L = run.length, a = run.at(0, 0, 0), c = run.at(L, 0, 0);
+    const flare = 0.62, straight = 1.75;
+    const f = drumWall([[a[0], a[2]], [c[0], c[2]]] as Outline, SHELF_FLOOR, H - 0.02, { flip: true, lean: (up) => up < straight ? 0 : flare * (1 - Math.sqrt(Math.max(0, 1 - ((up - straight) / (H - straight)) ** 2))) });
+    const p = new Part(), gap = run.gaps[0], n = Math.max(1, Math.round(L / 2.05)), step = L / n, seed = run.edge * 11 + 3, rows = [0.12, 1.02, 1.75, H - 0.02];
+    for (let i = 0; i < n; i++) {
+      const s0 = i * step, s1 = s0 + step;
+      if (gap && s1 > gap.from - 0.02 && s0 < gap.to + 0.02) continue;
+      p.add('black', upright(f, (s0 + s1) / 2, 0, H - 0.03, step / 2, 0.004, 0.3), { shade: 0.7, shadow: false });
+      for (let j = 0; j < 3; j++) {
+        const lot = hash(seed, i, j);
+        p.add(j === 0 ? (lot < 0.5 ? 'sageGrey' : 'cladSage') : lot < 0.3 ? 'sageLight' : lot < 0.75 ? 'sage' : 'sageGrey', bentPanel(f, s0, s1, rows[j]!, rows[j + 1]!, { lift: 0.05, gap: 0.01, step: [4, j === 2 ? 0.22 : 4] }),
+          { shade: pick(0.88, 1.08, seed, i, j), slide: [pick(0, 6, seed, i, j), pick(0, 6, seed, j, i)], frost: pick(0.1, 0.36, seed, i, j) * (j ? 0.7 : 1.4) });
+      }
+      p.add('rubberGrey', strip(f, s0, s1, 0.06, 0.06, 0.09, 9), { frost: 0.7 });
+    }
+    for (let i = 0; i <= n; i++) {
+      const s = Math.min(L - 0.16, Math.max(0.16, i * step));
+      if (gap && s > gap.from - 0.2 && s < gap.to + 0.2) continue;
+      p.add('sageDark', upright(f, s, 0, H - 0.03, 0.16, 0.2, 0.2), { slide: true, frost: 0.3 });
+      p.add('aluminiumDark', upright(f, s, 0, H - 0.03, 0.2, 0.075, 0.2), { slide: true, frost: 0.3 });
+      for (let t = 0.3; t < H - 0.3; t += 0.42) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.014).applyMatrix4(onSurface(f, s + k * 0.115, t, 0.2)), { frost: 0.3, shadow: false });
+    }
+    p.place(b, [0, 0, 0]);
+    if (gap || L < 3) continue;
+    // Low white frost along the foot of every wall.
+    const q = new Part(); skirt(q, 0.2, L - 0.2, SHELF_FLOOR, 0.05, { height: 0.12, reach: 0.42, seed }); q.place(b, run.matrix);
+  }
+
+  // The grid: tubes both ways at the ice, clamped where they cross, hung on short studs. The hole took its middle out.
+  const g = new Part(), r = 0.042, inside = (x: number, z: number) => { let hit = false; SHELF.forEach(([xi, zi], i) => { const [xj, zj] = SHELF[(i + SHELF.length - 1) % SHELF.length]!; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; }); return hit && !HOLES.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1); };
+  const pitch = 2.45, xs = Array.from({ length: 13 }, (_, i) => 147.6 + i * pitch), zs = Array.from({ length: 8 }, (_, i) => -60.1 + i * pitch);
+  const spans = (at: (t: number) => [number, number], from: number, to: number) => { const out: [number, number][] = []; let start: number | null = null; for (let t = from; t <= to; t += 0.05) { const on = inside(...at(t)); if (on && start === null) start = t; if (!on && start !== null) { if (t - start > 0.6) out.push([start, t - 0.05]); start = null; } } return out; };
+  for (const [k, line] of xs.entries()) for (const [s, e] of spans((t) => [line, t], -61.2, -42)) bar([line, GRID, s], [line, GRID, e], k);
+  for (const [k, line] of zs.entries()) for (const [s, e] of spans((t) => [t, line], 146, 178.2)) bar([s, GRID + 0.085, line], [e, GRID + 0.085, line], k + 20);
+  function bar(a: V3, c: V3, seed: number) {
+    g.add('stainless', tube([a, c], r, 9, { swap: true, caps: true }), { slide: true, frost: pick(0.2, 0.5, seed) });
+    if (hash(seed, 9) < 0.55) fringe(g, [a[0], a[1] - r, a[2]], [c[0], c[1] - r, c[2]], { max: 0.24, cover: 0.3, density: 4, seed });
+  }
+  for (const x of xs) for (const z of zs) if (inside(x, z) && inside(x + 0.2, z) && inside(x - 0.2, z) && inside(x, z + 0.2) && inside(x, z - 0.2)) {
+    const n = new Part();
+    n.add('castSteel', box(0.17, 0.075, 0.17, 0.012).translate(0, -0.02, 0), { slide: true, frost: 0.4 });
+    n.add('castSteel', box(0.17, 0.075, 0.17, 0.012).translate(0, 0.105, 0), { slide: true, frost: 0.4 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) n.add('stainless', hexBolt(0.017).rotateX(Math.PI / 2).translate(sx * 0.06, -0.058, sz * 0.06), { frost: 0.3, shadow: false });
+    n.add('stainless', rod(0.02, 0.2, 8).translate(0, 0.13, 0), { frost: 0.3 });
+    g.merge(n, x, GRID, z);
+  }
+  // Round the break the bars were cut away and a frame bolted in, long before the ice went.
+  const [x0, z0, x1, z1] = HOLES[2]!;
+  for (const [a, c] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]] as const) g.add('stainless', tube([[a[0], GRID + 0.04, a[1]], [c[0], GRID + 0.04, c[1]]], 0.055, 10, { swap: true, caps: true }), { slide: true, frost: 0.45 });
+  g.place(b, [0, 0, 0]);
+
+  // Services along the north wall, where nobody walks through: two mains on stands, a cooler, a strainer, valves.
+  const y = SHELF_FLOOR, p = new Part(), z = -60.55;
+  const main = pipe(p, [[160.6, y + 0.98, z], [172.2, y + 0.98, z]], 0.15, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.6, frost: 0.4, ice: 0.22, label: { text: 'CHILLED SUPPLY', every: 5 } });
+  const low = pipe(p, [[160.6, y + 0.5, z + 0.04], [166.2, y + 0.5, z + 0.04], [166.2, y + 0.5, z - 0.02], [172.2, y + 0.5, z - 0.02]], 0.13, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.6, frost: 0.35, ice: 0.2, sweep: 1 });
+  for (let s = 0.7; s < main.length; s += 1.9) support(p, main.station(s), 0.15, { kind: 'stand', reach: 0.98, frost: 0.4 });
+  for (const s of [2.2, 7.6]) { const l = pipe(p, [main.station(s).at, [main.station(s).at[0], y + 2.3, z], [main.station(s).at[0], y + 2.3, z - 0.5]], 0.075, { paint: 'pvcWhite', flange: 0, frost: 0.4, sweep: 1.6 }); valve(p, l.station(0.62), 0.075, { up: [0, 0, 1], size: 0.2, wheel: 'teal', frost: 0.3, tag: `V-3${s | 0}` }); }
+  valve(p, low.station(9.1), 0.13, { up: [0, 0, 1], frost: 0.35, size: 0.2, tag: 'V-39' });
+  sightGlass(p, [163.9, y + 1.25, z + 0.2], 0.55, { fill: 0.4, strength: 2.2 }); gauge(p, [168.4, y + 1.14, z], [0, 0, 1], { r: 0.09, unit: 'kPa', max: 600, value: 0, frost: 0.2 });
+  p.place(b, [0, 0, 0]);
+
+  // West lobe, on the left as you come in from the gallery: PH3's wall. It stays off the lane to the ramp.
+  const w = new Part(), zw = -48.18;
+  void zw; w.place(b, [0, 0, 0]);
+  const south = new Part(), zs2 = -42.62;
+  const ms = pipe(south, [[154.9, y + 1.02, zs2], [167.2, y + 1.02, zs2]], 0.14, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.5, frost: 0.4, ice: 0.22, label: { text: 'BRINE RETURN', every: 5 } });
+  const mt = pipe(south, [[154.9, y + 0.56, zs2], [167.2, y + 0.56, zs2]], 0.12, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.5, frost: 0.35, ice: 0.2 });
+  for (let s = 0.8; s < ms.length; s += 2.05) support(south, ms.station(s), 0.14, { kind: 'stand', reach: 1.02, frost: 0.4 });
+  valve(south, ms.station(4.1), 0.14, { up: [0, 1, 0], wheel: 'teal', size: 0.24, frost: 0.3, tag: 'V-41' }); valve(south, mt.station(8.3), 0.12, { up: [0, 0, -1], frost: 0.3, size: 0.2, tag: 'V-42' });
+  rime(south, [155, y + 1.17, zs2], [167, y + 1.17, zs2], { r: 0.05, seed: 3 });
+  south.place(b, [0, 0, 0]);
+  coolerBlock(2.6, 1.45, 0.8).place(b, [174.3, y, -57.0], -Math.PI / 2 + 0.52 + Math.PI);
+
+  // Ramp cheeks and the void under each high end.
+  for (const [lo, hi, seed] of [[WEST_SHELF_RAMP[0], WEST_SHELF_RAMP[1], 1], [EAST_SHELF_RAMP[0], EAST_SHELF_RAMP[1], 2]] as const) {
+    const run = Math.hypot(hi[0] - lo[0], hi[2] - lo[2]), rise = hi[1] - lo[1], yaw = -Math.atan2(hi[2] - lo[2], hi[0] - lo[0]);
+    for (const s of [-1, 1]) {
+      const q = new Part(), cut: V2[] = [[0.5, 0], [run * 0.58, 0], [run * 0.58, rise * 0.58 - 0.3], [0.9, 0.02]];
+      q.add('sageDark', plate(cut, 0.03, { back: true, c: 0.006 }).translate(0, 0, 0.015), { slide: true, frost: 0.4 });
+      for (let k = 1; k < 5; k++) { const x = 0.9 + (run * 0.58 - 0.9) * k / 5, h = x / run * rise - 0.3; if (h > 0.12) q.add('aluminiumDark', box(0.07, h, 0.06, 0.006, { open: ['-y'] }).translate(x, h / 2, 0), { frost: 0.4 }); }
+      q.place(b, [lo[0] + Math.sin(yaw) * s * 1.98, y, lo[2] + Math.cos(yaw) * s * 1.98], yaw);
+    }
+    const back = new Part(), h = rise * 0.58 - 0.3;
+    back.add('sageDark', box(3.9, h, 0.04, 0.01, { border: 0.2 }).translate(0, h / 2, 0), { slide: true, frost: 0.4 });
+    back.merge(nameplate('NO STORAGE', ['UNDER RAMP'], 0.3, 0.12), 0, h * 0.6, 0.021);
+    back.place(b, [lo[0] + (hi[0] - lo[0]) * 0.58, y, lo[2] + (hi[2] - lo[2]) * 0.58], yaw + Math.PI / 2);
+    void seed;
+  }
+
+  // Light: the ice does most of it. Rose strips under the curve, amber where the ramps start, a red standby at the door.
+  const strips: [V3, number, number][] = [[[157.4, y + 2.02, -42.24], Math.PI, ROSE], [[162.0, y + 2.02, -42.24], Math.PI, ROSE], [[166.2, y + 2.02, -42.24], Math.PI, JADE], [[163.0, y + 2.02, -60.96], 0, ROSE], [[169.6, y + 2.02, -60.96], 0, JADE]];
+  for (const [at, yaw, color] of strips) growStrip(1.5, { color, strength: color === ROSE ? 3.6 : 2.6, frost: 0.3, wash: [1.1, 0.42] }).place(b, at, yaw);
+  bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.7], lamp: [30, 9] }).place(b, [177.86, y + 2.25, -49.0], -Math.PI / 2);
+  for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [1.5, 0.9] }, 0.36).place(b, [x, y + 0.004, zz]);
+  controlBox(0.42, 0.56, 0.2, { lamp: AMBER, text: 'SUMP 3', frost: 0.3 }).place(b, [152.42, y + 1.5, -56.0], Math.PI / 2 - 0.09);
+  const pools = new Part();
+  for (const [x, zz, s] of [[160.6, -47.2, 0.9], [165.6, -50.2, 1.3], [171.9, -52.4, 0.8], [150.6, -47.4, 0.7]] as const) puddle(pools, s, s * 0.6, x, y + 0.004, zz, x);
+  pools.place(b, [0, 0, 0]);
+  void lowLamp;
+}

@@ -102,7 +102,7 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
 
 /** Two ways down from the header, and their hands. */
 export function pumpStairs(b: LevelBuilder) {
-  const ice = { ice: 0.16, frost: 0.4 }, lit = { lanterns: { every: 3, glow: { strength: 2.8, wash: [0.9, 0.5] as [number, number] } } };
+  const ice = { frost: 0.62 }, lit = { lanterns: { every: 3, glow: { strength: 2.8, wash: [0.9, 0.5] as [number, number] } } };
   stairs(b, ...NORTH_STAIR, 4.8, { icicles: true, frost: 0.4, tread: 'galv' });
   ramp(b, ...EAST_PUMP_RAMP, 4.5, { deck: PUMP_DECK, frost: 0.3 });
   const [[sx, sy, sz], [, hy, hz]] = NORTH_STAIR, half = 2.4;
@@ -129,7 +129,7 @@ export function pumpStairs(b: LevelBuilder) {
   }
   // The landing's open edges. The lockers guard the stretch between the stair and the ramp.
   const d = TENDING_DECK;
-  guarded(b, [[162.56, d, -99.6], [162.56, d, -93.56], [167.1, d, -93.56]], { ...ice, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
+  guarded(b, [[162.56, d, -99.6], [162.56, d, -93.56], [167.1, d, -93.56]], { ...ice, ice: 0.18, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
   guarded(b, [[182.45, d, -93.56], [185.9, d, -93.56]], { ...ice, toe: true });
   const row = new Part();
   for (let i = 0; i < 4; i++) row.merge(cabinet(1.38, 0.92, 0.46, { title: ['VALVE DRIVE', 'PUMP P-1', 'PUMP P-2', 'PUMP P-3'][i], doors: 2, seed: i + 2, frost: 0.35, lamps: i % 2 ? [0x9fe8b8] : [0xffc070, 0x9fe8b8], paint: i === 0 ? 'white' : 'sageLight' }), -2.1 + i * 1.4, 0, 0);
@@ -148,12 +148,14 @@ export function pumpMains(b: LevelBuilder) {
   const p = new Part(), y = Y + 12.6;
   const line = pipe(p, [[183.6, y, -96.9], [192, y, -86.6], [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], [171, y, -37.8]], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: true, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
   for (const [a, c] of line.straights(1.5)) for (let s = a + 0.8; s < c - 0.4; s += 4.1) support(p, line.station(s), 0.55, { kind: 'hang', reach: 4.4, frost: 0.3 });
-  for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.7, cover: 0.4, density: 5, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
+  for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.8, cover: 0.34, density: 4, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
   // Pump 1 is too far out to stand under it: its delivery crosses over the landing.
   pipe(p, [[176, Y + 10.7, -89.51], [176, y, -89.51], [189.4, y, -90.1]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
   valve(p, { at: [181.6, y, -89.75], dir: [1, 0, 0] }, 0.34, { up: [0, 1, 0], frost: 0.3, tag: 'V-11' });
   // Tees where the others join.
   for (const [x, z] of [[192, -79.9], [188.06, -51]] as const) p.add('castTeal', turn([[0.36, -1.0], [0.5, -0.98], [0.5, -0.9], [0.38, -0.86], [0.4, -0.5], [0.52, -0.2]], 28).translate(x, y, z), { slide: true, frost: 0.4 });
+
+  p.place(b, [0, 0, 0]);
 
   // Pipes at the top of the first storey, round every wall but the one with the landing against it.
   for (const run of runs(PUMP_PLAN)) {
@@ -161,8 +163,8 @@ export function pumpMains(b: LevelBuilder) {
     const q = new Part(), L = run.length, h = Y + 4.05, seed = run.edge * 5;
     const set: [number, number, number, Paint][] = [[h, 0.36, 0.15, 'pvcTeal'], [h + 0.42, 0.34, 0.1, 'pvcWhite'], [h - 0.34, 0.3, 0.045, 'copper'], [h - 0.46, 0.3, 0.035, 'pvcGrey']];
     for (const [yy, z, r, paint] of set) if (L > 3) {
-      const l = pipe(q, [[0.3, yy, z], [L - 0.3, yy, z]], r, { paint, flange: r > 0.08 ? 4.1 : 0, seg: r > 0.08 ? 14 : 8, frost: 0.3, ice: r > 0.12 ? 0.35 : 0, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 6 } : undefined });
-      void l;
+      const l = pipe(q, [[0.3, yy, z], [L - 0.3, yy, z]], r, { paint, flange: r > 0.12 ? 9 : 0, seg: r > 0.08 ? 14 : 7, frost: 0.3, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 9 } : undefined });
+      if (r > 0.12) for (let k = 0; k < L / 7; k++) { const u = l.station(L * pick(0.1, 0.85, seed, k, 7)); fringe(q, [u.at[0], u.at[1] - r, u.at[2]], [u.at[0] + 1.1, u.at[1] - r, u.at[2]], { max: 0.4, cover: 0.9, density: 9, seed: seed + k }); }
     }
     for (let x = 1.1; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
     // One riser a wall drops to a valve at chest height.
@@ -299,7 +301,7 @@ export function pumpStrips(b: LevelBuilder) {
       const s = hash(run.edge, i, 77), x = (i + 0.5) * step, rose = s < 0.3, on = s < 0.8;
       if (s > 0.93) continue;
       const p = new Part();
-      p.merge(growStrip(1.9, { color: rose ? ROSE : JADE, strength: on ? (rose ? 2.4 : 2.0) : 0.06, frost: 0.3, wash: on ? [1.9, rose ? 0.55 : 0.5] : undefined }), x, Y + (rose ? 7.4 : 5.85), -0.07);
+      p.merge(growStrip(2.7, { color: rose ? ROSE : JADE, strength: on ? (rose ? 3.4 : 3.0) : 0.06, frost: 0.3, wash: on ? [1.5, rose ? 0.34 : 0.4] : undefined }), x, Y + (rose ? 7.4 : 5.85), -0.07);
       p.place(b, run.matrix);
     }
     void bulkhead; void lowLamp; void puddle; void duct; void gauge;
