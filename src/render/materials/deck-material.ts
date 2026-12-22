@@ -294,6 +294,13 @@ const GLSL_SURFACE = /* glsl */`
     // The seam itself: a dark hairline either side of the strip.
     albedo *= 1.0 - 0.6 * (1.0 - smoothstep(0.0, aa * 1.5, abs(trim - tw)));
 
+    // Standing film: it lies in the hollows and stops at the crust, and keeps only a little of the relief under it.
+    if (uDeckPlan.w > 0.0 && Ng.y > 0.6) {
+      float lie = deckNoise(P * 0.55 + 3.1) * 0.5 + deckNoise(P * 1.9) * 0.28 + deckNoise(P * 6.7) * 0.14 + (1.0 - ao) * 0.3;
+      float film = smoothstep(0.78 - uDeckPlan.w * 0.5, 0.9 - uDeckPlan.w * 0.42, lie) * (1.0 - crust) * (1.0 - coat * 0.5);
+      albedo *= 1.0 - film * 0.34; rough = mix(rough, 0.13 + 0.1 * deckNoise(P * 13.0), film * 0.92); metal *= 1.0 - film * 0.5;
+      n.xy *= 1.0 - film * 0.72;
+    }
     diffuseColor.rgb = albedo;
     deckN = normalize(n);
     deckRough = rough; deckMetal = metal; deckAO = ao;
@@ -307,6 +314,8 @@ export interface DeckOptions {
   levels: readonly number[];
   /** Off the plan, plate above this height and rubber below it. */
   upper?: number;
+  /** 0..1: clear ice or water left standing on it in broad patches, dark and glossy, so lamps lie in it as long streaks. */
+  film?: number;
   /** Drain rings round posts and columns: x, z, floor height, outer radius. */
   rings?: [number, number, number, number][];
 }
@@ -321,7 +330,7 @@ export function deckMaterial(o: DeckOptions) {
     uDeckAlbedo: { value: albedo }, uDeckNormal: { value: normal }, uDeckOrm: { value: orm },
     uDeckIndex: { value: planTexture(plan.index, plan, false) }, uDeckField: { value: planTexture(plan.fields, plan, true) },
     uDeckStencil: { value: atlas }, uDeckStencilData: { value: table },
-    uDeckPlan: { value: new THREE.Vector4(plan.origin[0], plan.origin[1], plan.res, 0) },
+    uDeckPlan: { value: new THREE.Vector4(plan.origin[0], plan.origin[1], plan.res, o.film ?? 0) },
     uDeckSize: { value: new THREE.Vector2(plan.width, plan.height) },
     uDeckLevels: { value: new THREE.Vector4(...[0, 1, 2, 3].map((i) => o.levels[i] ?? -1e4)) },
     uDeckUpper: { value: o.upper ?? 1e4 },

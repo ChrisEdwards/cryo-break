@@ -107,6 +107,46 @@ function bar(f: Surface, n: number, at: (k: number) => V2, half: number, lift: n
   for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const a = vert(i, k, k); facingQuad(out, [a, vert(i + 1, k, k), vert(i + 1, k + 1, k), vert(i, k + 1, k)], a.n); }
   return out.build();
 }
+/** A cross-section [lift, up] carried along the surface from s0 to s1: ledges, kick plates, girts and rails that follow a
+ * curved wall. Walk the section either way round; its corners are chamfered and rub. */
+export function sweep(f: Surface, section: V2[], s0: number, s1: number, o: { step?: number; bevel?: number; caps?: boolean; closed?: boolean } = {}): G {
+  const out = new Faces(), n = Math.max(1, Math.ceil((s1 - s0) / (o.step ?? 0.6))), bevel = o.bevel ?? 0.006, closed = o.closed ?? true, m = section.length;
+  const area = section.reduce((a, [x, y], i) => { const [u, v] = section[(i + 1) % m]!; return a + x * v - u * y; }, 0), pts: V2[] = area < 0 ? [...section].reverse() : section;
+  // Cut the corners first, then every edge is a flat strip with its own normal.
+  const line: { p: V2; cut: boolean }[] = [];
+  pts.forEach((p, i) => {
+    const a = pts[(i - 1 + m) % m]!, b = pts[(i + 1) % m]!, la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const straight = Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) < 0.35 * la * lb, c = Math.min(bevel, la * 0.4, lb * 0.4);
+    if (straight || (!closed && (i === 0 || i === m - 1))) { line.push({ p, cut: false }); return; }
+    line.push({ p: [p[0] + (a[0] - p[0]) / la * c, p[1] + (a[1] - p[1]) / la * c], cut: true }, { p: [p[0] + (b[0] - p[0]) / lb * c, p[1] + (b[1] - p[1]) / lb * c], cut: false });
+  });
+  const rows = Array.from({ length: n + 1 }, (_, i) => { const s = s0 + (s1 - s0) * i / n, at = f.at(s, 0), k = f.normal(s, 0); return { s, at, k: unit([k[0], 0, k[2]]) }; });
+  const place = (r: typeof rows[number], [l, y]: V2): V3 => [r.at[0] + r.k[0] * l, r.at[1] + y, r.at[2] + r.k[2] * l];
+  let across = 0;
+  for (let j = 0; j < line.length - (closed ? 0 : 1); j++) {
+    const { p: a, cut } = line[j]!, b = line[(j + 1) % line.length]!.p, w = Math.hypot(b[0] - a[0], b[1] - a[1]); if (w < 1e-6) continue;
+    const nl = (b[1] - a[1]) / w, ny = -(b[0] - a[0]) / w, vert = (r: typeof rows[number], q: V2, v: number): Vert => ({ p: place(r, q), n: [r.k[0] * nl, ny, r.k[2] * nl], uv: [r.s, v], wear: cut ? 1 : 0, shade: ny < -0.5 ? 0.8 : 1 });
+    for (let i = 0; i < n; i++) { const A = vert(rows[i]!, a, across); facingQuad(out, [A, vert(rows[i + 1]!, a, across), vert(rows[i + 1]!, b, across + w), vert(rows[i]!, b, across + w)], A.n); }
+    across += w;
+  }
+  if (closed && o.caps !== false) {
+    const flat = line.map(({ p }) => new THREE.Vector2(p[0], p[1])), tris = THREE.ShapeUtils.triangulateShape(flat, []);
+    for (const [i, k] of [[0, -1], [n, 1]] as const) {
+      const r = rows[i]!, q = rows[i ? n - 1 : 1]!, face = unit([r.at[0] - q.at[0], 0, r.at[2] - q.at[2]]);
+      for (const t of tris) {
+        const [a, b, c] = t.map((x): Vert => ({ p: place(r, line[x]!.p), n: face, uv: [line[x]!.p[0], line[x]!.p[1] * k] })) as [Vert, Vert, Vert];
+        if (dot(cross(minus(b.p as V3, a.p as V3), minus(c.p as V3, a.p as V3)), face) > 0) out.tri(a, b, c); else out.tri(a, c, b);
+      }
+    }
+  }
+  return out.build();
+}
+/** Part of a surface as one of its own, so a run can be dressed bay by bay. */
+export const slice = (f: Surface, s0: number, s1: number): Surface => ({ length: s1 - s0, height: f.height, at: (s, t, lift) => f.at(s0 + s, t, lift), normal: (s, t) => f.normal(s0 + s, t) });
+/** Points along a surface at one height and lift, for pipes and cables that follow it. */
+export const followed = (f: Surface, s0: number, s1: number, t: number, lift: number, step = 0.7): V3[] => {
+  const n = Math.max(1, Math.ceil((s1 - s0) / step)); return Array.from({ length: n + 1 }, (_, i) => f.at(s0 + (s1 - s0) * i / n, t, lift));
+};
 /** A strap along the surface at height t. */
 export const strip = (f: Surface, s0: number, s1: number, t: number, half: number, lift: number, step = 0.5): G => bar(f, Math.max(1, Math.ceil((s1 - s0) / step)), (k) => [s0 + (s1 - s0) * k, t], half, lift, false);
 /** A rib up the surface at s. */

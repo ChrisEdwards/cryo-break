@@ -17,11 +17,11 @@ export interface Station { at: V3; dir: V3 }
 export class Pipe {
   readonly points: V3[]; readonly elbows: [number, number][]; readonly length: number;
   private dist: number[] = [0];
-  constructor(corners: V3[], readonly r: number, sweep = 3) {
+  constructor(corners: V3[], readonly r: number, sweep = 3, curved = false) {
     const out: V3[] = [corners[0]!], marks: [number, number][] = [], steps = 7;
     for (let i = 1; i < corners.length - 1; i++) {
       const p = corners[i]!, u = unit(sub(corners[i - 1]!, p)), v = unit(sub(corners[i + 1]!, p)), cos = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
-      if (cos < -0.9995) { out.push(p); continue; }
+      if (curved || cos < -0.9995) { out.push(p); continue; }
       const half = Math.acos(Math.max(-1, Math.min(1, cos))) / 2;
       // A leg between two elbows is shared; one that ends the run is all this elbow's.
       const room = Math.min(len(sub(corners[i - 1]!, p)) * (i === 1 ? 0.98 : 0.49), len(sub(corners[i + 1]!, p)) * (i === corners.length - 2 ? 0.98 : 0.49));
@@ -61,6 +61,12 @@ export interface PipeOptions {
   paint?: Paint;
   /** Bend radius to the centre line, in pipe radii. */
   sweep?: number;
+  /** The points already lie close along a bend (`followed` in surface.ts): no elbows, and joints only at `at`. */
+  curved?: boolean;
+  /** Exactly where the joints go, in metres along, instead of `flange`. */
+  at?: number[];
+  /** Simpler joints, for lines with a great many. */
+  lite?: boolean;
   /** Flanged joints: every so many metres, and at each end of every elbow. 0 for a welded line. */
   flange?: number;
   joint?: Paint;
@@ -82,8 +88,9 @@ export interface PipeOptions {
 }
 /** Draw a pipe into a Part, and return its line for hanging things on. */
 export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pipe {
-  const line = new Pipe(corners, r, o.sweep), seg = o.seg ?? (r > 0.12 ? 24 : r > 0.05 ? 16 : r > 0.02 ? 10 : 6), seed = o.seed ?? hash(...corners[0]!);
-  const coat = { frost: o.frost, wet: o.wet }, joints: number[] = [], every = o.flange ?? 2.4;
+  const line = new Pipe(corners, r, o.sweep, o.curved), seg = o.seg ?? (r > 0.12 ? 24 : r > 0.05 ? 16 : r > 0.02 ? 10 : 6), seed = o.seed ?? hash(...corners[0]!);
+  const coat = { frost: o.frost, wet: o.wet }, joints: number[] = [], every = o.at || (o.curved && !o.flange) ? 0 : o.flange ?? 2.4;
+  if (o.at) joints.push(...o.at.filter((s) => s > 0.05 && s < line.length - 0.05).sort((x, y) => x - y));
   if (every) {
     for (const [a, c] of line.straights(0.05)) for (let k = 1; k * every < c - a - 0.3; k++) joints.push(a + k * every);
     for (const [a, c] of line.elbows) { if (a > 0.1) joints.push(a - 0.02); if (c < line.length - 0.1) joints.push(c + 0.02); }
@@ -104,7 +111,7 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
     for (let s = from + 0.12; s < to - 0.05; s += o.far ? 2.4 : 0.45) band(p, line.station(s), outer + 0.002, 0.018, 'stainless', o.frost);
   }
   for (const s of joints) {
-    flange(p, line.station(s), r, { paint: o.joint, frost: (o.frost ?? 0) + 0.1, far: o.far });
+    flange(p, line.station(s), r, { paint: o.joint, frost: (o.frost ?? 0) + 0.1, far: o.far, lite: o.lite });
     if (o.band && s + r * 0.5 + 0.26 < line.length) band(p, line.station(s + r * 0.5 + 0.16), outer + 0.0015, 0.07, o.band, o.frost);
   }
   if (o.label) for (const [a, c] of line.straights(1)) for (let s = a + 0.7; s < c - 0.5; s += o.label.every ?? 3.2) {
@@ -119,13 +126,13 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
 
 const orient = (g: THREE.BufferGeometry, { at, dir }: Station, back = 0) => lay(g, push(at, dir, -back), push(at, dir, 1));
 /** A pair of bolted flanges with a gasket between, and the weld necks behind them. */
-export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost?: number; far?: boolean } = {}) {
+export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost?: number; far?: boolean; lite?: boolean } = {}) {
   if (o.far) {
     const R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16) + 0.006;
     p.add(o.paint ?? 'castGrey', orient(turn([[r * 1.004, -t * 2.6], [R, -t], [R, t], [r * 1.004, t * 2.6]], r > 0.1 ? 20 : 10), s), { frost: o.frost, slide: true });
     return;
   }
-  const paint = o.paint ?? 'castGrey', R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16), n = r > 0.14 ? 12 : r > 0.06 ? 8 : 6, seg = r > 0.1 ? 28 : 16;
+  const paint = o.paint ?? 'castGrey', R = r * 1.42 + 0.018, t = Math.max(0.012, r * 0.16), n = o.lite ? 8 : r > 0.14 ? 12 : r > 0.06 ? 8 : 6, seg = r > 0.1 && !o.lite ? 28 : 16;
   const prof: V2[] = [[r * 1.002, 0.004], [R - 0.003, 0.004], [R, 0.007], [R, 0.002 + t], [R - 0.004, 0.006 + t], [r * 1.18, 0.006 + t], [r * 1.06, 0.006 + t * 2.4], [r * 1.004, 0.006 + t * 3]];
   for (const f of [0, Math.PI]) p.add(paint, orient(turn(prof, seg).rotateX(f), s), { frost: o.frost, slide: true });
   p.add('rubber', orient(turn([[r, -0.005], [R - 0.008, -0.005], [R - 0.008, 0.005], [r, 0.005]], seg), s), {});

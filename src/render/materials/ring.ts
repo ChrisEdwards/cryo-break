@@ -163,6 +163,7 @@ const SURFACE = /* glsl */`
       vec3 an = abs(vRingN);
       vec2 f = (an.y > an.x && an.y > an.z ? W.xz : an.x > an.z ? W.zy : W.xy) / ${FROST_TILE.toFixed(2)};
       vec3 ice = texture(uRingColor, vec3(f, ${FROST_LAYER}.0)).rgb;
+      ice = mix(vec3(dot(ice, vec3(0.3, 0.5, 0.2))), ice, 0.45); // the photograph is bluer than our lamps
       vec4 iced = texture(uRingData, vec3(f, ${FROST_LAYER}.0));
       // It starts where the cold comes through: joints, corners and thin edges.
       float height = dot(ice, vec3(0.33)) * 0.5 + M1.g * 0.35 + M1.b * 0.2 + (texture2D(uRingMacro, f * 1.7).r - 0.5) * 0.3 + corner * 0.42 + vRing.b * 0.12 - 0.06;

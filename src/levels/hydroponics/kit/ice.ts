@@ -53,8 +53,8 @@ export function fringe(p: Part, a: V3, c: V3, o: FringeOptions = {}) {
 
 /** Rime along an edge, a rail or a pipe: a rough white crust with needles in it, thick in patches. This is the white
  * that makes metal read as frozen from ten metres. Runs from a to c, `r` thick. */
-export function rime(p: Part, a: V3, c: V3, o: { r?: number; seed?: number; cover?: number; needles?: number } = {}) {
-  const r = o.r ?? 0.03, seed = o.seed ?? 1, L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.max(3, Math.ceil(L / 0.07)), cover = o.cover ?? 0.75;
+export function rime(p: Part, a: V3, c: V3, o: { r?: number; seed?: number; cover?: number; needles?: number; step?: number } = {}) {
+  const r = o.r ?? 0.03, seed = o.seed ?? 1, L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = Math.max(3, Math.ceil(L / (o.step ?? 0.07))), cover = o.cover ?? 0.75;
   const at = (t: number): V3 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
   const thick = Array.from({ length: n + 1 }, (_, i) => { const x = i / n * L, f = 0.55 + 0.27 * Math.sin(x * 1.7 + seed * 5) + 0.2 * Math.sin(x * 4.3 + seed); return r * Math.max(0, Math.min(1, (f - 1 + cover) / 0.3)) * pick(0.65, 1.3, seed, i) * Math.min(1, 3 * Math.min(i, n - i) / n * L + 0.05); });
   let from = -1;

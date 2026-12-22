@@ -19,6 +19,9 @@ export interface PanelOptions {
 export const screw = (r = 0.011) => turn([[r, 0], [r * 0.85, r * 0.45], [0, r * 0.6]], 6, { soft: true }).rotateX(Math.PI / 2);
 export const hexBolt = (r = 0.016, h = r * 0.9) => turn([[r, 0], [r, h * 0.8], [r * 0.86, h], [0, h]], 6).rotateX(Math.PI / 2);
 
+/** The same bolt for places you only see from across the room: a third of the triangles. */
+export const stud = (r = 0.013, h = r * 0.8) => turn([[r, 0], [r * 0.86, h], [0, h]], 5).rotateX(Math.PI / 2);
+
 /** One panel filling x0..x1, y0..y1, its back at z and its face about 4 cm in front. */
 export function panel(p: Part, kind: PanelKind, x0: number, x1: number, y0: number, y1: number, z: number, o: PanelOptions = {}) {
   const gap = 0.008, w = x1 - x0 - gap * 2, h = y1 - y0 - gap * 2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;

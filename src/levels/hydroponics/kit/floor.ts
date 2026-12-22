@@ -43,6 +43,8 @@ export interface FloorOptions {
   stain?: (x: number, z: number, noise: number) => number;
   /** Drain rings round posts: x, z, floor height, outer radius. */
   rings?: [number, number, number, number][];
+  /** 0..1: clear ice or water left on it in patches. Lamps then lie in the floor as long reflections. */
+  film?: number;
   /** Off the plan, level faces above this are plate and below it rubber. */
   upper?: number;
 }
@@ -74,7 +76,7 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
         return Math.max(-1, Math.min(1, dirt + (o.stain?.(x, z, n) ?? 0)));
       },
     });
-    return deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rings: o.rings });
+    return deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rings: o.rings, film: o.film });
   });
   return o.name;
 }

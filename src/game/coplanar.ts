@@ -245,8 +245,10 @@ export function resolveCoplanar(pieces: Piece[], eps = 0.004): number {
       const rank = (id: number) => { const P = pieces[id]!; if (!P.structural) return 1; return P.inner && P.inner.dot(n) > 0.98 ? 0 : 2; };
       const ids = [...nb.keys()].sort((a, b) => rank(a) - rank(b) || size(pieces[b]!.g) - size(pieces[a]!.g) || (pieces[a]!.mat < pieces[b]!.mat ? -1 : 1));
       const layer = new Map<number, number>();
-      // a run of planes can hold two faces of one piece: only the triangles that overlapped are its face here
-      const own = (id: number) => (tris.get(id) ?? []).filter((t) => { const g = pieces[id]!.g, at = _a.fromBufferAttribute(g.getAttribute('position'), g.index ? g.index.getX(t * 3) : t * 3).dot(n); return fs.some((f) => (f.i === id || f.j === id) && Math.abs(f.d - at) < 0.0025); });
+      // a run of planes can hold two faces of one piece: only the triangles that overlapped are its face here. Each is
+      // measured by its own normal: a bent facet a tenth of a degree off shares the run, and a hundred metres out that is
+      // a hand's width
+      const own = (id: number) => (tris.get(id) ?? []).filter((t) => { const g = pieces[id]!.g, m = triNormal(g, t), at = m.dot(_a.fromBufferAttribute(g.getAttribute('position'), g.index ? g.index.getX(t * 3) : t * 3)); return fs.some((f) => (f.i === id || f.j === id) && Math.abs(f.d - at) < 0.0025); });
       for (const id of ids) {
         const below = [...nb.get(id)!].filter((o) => layer.has(o)).map((o) => layer.get(o)!), r = rank(id);
         const L = !below.length ? 0 : r === 1 ? Math.max(0, ...below) + 1 : Math.min(0, ...below) - 1;

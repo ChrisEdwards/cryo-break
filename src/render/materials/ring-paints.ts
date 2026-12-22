@@ -99,6 +99,10 @@ export const RING_PAINTS = p({
   // handrails: rolled, pickled, polished by gloves. The brushed sheet's grain reads as timber on a bar this thin
   railSteel: { layer: 'steel', tint: 0xa9b0b2, metal: 0.62, rough: -0.14, relief: 0.3, wear: 'polish' },
   pvcBlue: { layer: 'plastic', tint: 0x2f5a7c, metal: 0, wear: 'chalk' },
+  // dosing tube and cable jackets, coloured by what they carry
+  tubeGreen: { layer: 'plastic', tint: 0x3f9a63, metal: 0, rough: -0.1, wear: 'chalk' },
+  tubeAmber: { layer: 'plastic', tint: 0xc98f2c, metal: 0, rough: -0.1, wear: 'chalk' },
+  tubeOrange: { layer: 'plastic', tint: 0xb4592a, metal: 0, wear: 'chalk' },
   // ice you can stand next to; clear ice and icicles are ice.ts
   frost: { layer: 'frost', tint: 0xdfe8ec, metal: 0, wear: 'chalk' },
   coilIce: { layer: 'coilIce', tint: 0xc3d6da, metal: 0, wear: 'chalk' },

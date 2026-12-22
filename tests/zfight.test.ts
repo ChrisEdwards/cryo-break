@@ -50,6 +50,14 @@ describe('coplanar resolution (unit)', () => {
       expect(coplanarOverlaps(pieces).filter((o) => pieces[o.i]!.mat === 'rubber' || pieces[o.j]!.mat === 'rubber'), `yaw ${yaw}`).toHaveLength(0);
     }
   });
+  it('separates a far-off pair though a bent facet, a hair off level, shares their plane', () => {
+    const far = (g: THREE.BufferGeometry) => g.translate(100, 0, -100), tilt = 0.0008, on = (x: number) => 2 + (x - 100) * tilt + 100 * tilt;
+    const bent = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 1, 1, 0, 0].map((v, i, all) => i % 3 === 1 ? on(all[i - 1]!) : v), 3));
+    const facet: Piece = { mat: 'foil', g: bent }, floor: Piece = { mat: 'concrete', g: far(box(-5, 1, -5, 5, 2, 5)), structural: true, inner: new THREE.Vector3(0, 1, 0) }, sill: Piece = { mat: 'steel', g: far(box(-1, 1.9, -1, 1, 2, 1)), structural: true, inner: new THREE.Vector3(0, 1, 0) };
+    resolveCoplanar([facet, floor, sill]);
+    const at = sill.g.getAttribute('position'), n = sill.g.getAttribute('normal');
+    expect(Math.max(...Array.from({ length: at.count }, (_, i) => n.getY(i) > 0.9 ? at.getY(i) : 0))).toBeCloseTo(1.996, 3);
+  });
   it('finds a pair however many other planes lie a hair above and below it', () => {
     // A floor with trims stepped 1.5 mm apart beneath it: the run of planes that hid the Pump Hall's flickering sill.
     const steps: Piece[] = [1, 2, 3, 4, 5].map((k) => ({ mat: k % 2 ? 'steel' : 'rubber', g: box(k * 3, 1, 0, k * 3 + 1, 2 - k * 0.0015, 1) }));

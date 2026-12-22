@@ -13,11 +13,11 @@ export const GALLERY_FLOOR = GALLERY_ENTRY[1];
 export const GALLERY_ROOF = GALLERY_FLOOR + 4;
 export const galleryFeet = (x: number, z: number): V3 => [x, GALLERY_FLOOR, z];
 
-const DRUM_WALL: Outline = [
+export const DRUM_WALL: Outline = [
   [142.5, -48.4], [138, -48.4], [133, -45], [130, -36], [125, -32],
   [117, -28], [109, -27], [100, -26], [93, -25], [87, -23], [82, -20],
 ];
-const OUTBOARD_WALL: Outline = [
+export const OUTBOARD_WALL: Outline = [
   [142.5, -43.6], [140, -43.6], [137.9, -41.3], [137, -35], [132, -28],
   [124, -21], [119, -13.4], [113, -9.4], [104, -8.8], [98, -10],
   [91, -15.5], [86.5, -16.3], [82, -14],
@@ -48,6 +48,9 @@ function screenAt(edge: number) {
 export const GALLERY_SCREENS = [screenAt(2), screenAt(8)];
 
 export const TRENCH = { x0: 99, westToe: 103, eastToe: 113, x1: 117, z0: -18.9, z1: -13.4 };
+/** The block of dosing equipment that splits the bay, and the bank of tanks along the sump's outer side. */
+export const COVER: Outline = [[102.8, -19.7], [104.2, -21.55], [110.4, -21.8], [113.1, -20.6], [112.1, -19.35], [104.1, -19.3]], COVER_HEIGHT = 1.23;
+export const BANK: Outline = [[98.4, -12.8], [101.2, -13.36], [114.9, -13.36], [118.6, -13.45], [113, -9.3], [104, -8.7], [98, -9.9]], BANK_HEIGHT = 2.45;
 export const TRENCH_FLOOR = GALLERY_FLOOR - 0.65;
 export const TRENCH_CENTER = (TRENCH.z0 + TRENCH.z1) / 2;
 export const JOINT: V3 = [108, GALLERY_ROOF - 0.91, TRENCH_CENTER];
