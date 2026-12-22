@@ -13,6 +13,7 @@ import {
   TROUGHS, UNDERCROFT, WAKE_PLAN, WAKE_SIGN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES, type Incline,
 } from './heart-layout';
 import { plantHeart } from './garden';
+import { heartGround } from './heart-ground';
 import { FANS, fanAt, heartShell } from './heart-shell';
 import { FACETS, RISER, SIDE_HATCH } from './riser-layout';
 import { GARDEN_PORTAL } from './tower-layout';
@@ -36,7 +37,7 @@ export function buildHeart(b: LevelBuilder) {
   b.claim(HEART_PASSAGE, () => passage(b));
   b.claim(HEART, () => {
     heartShell(b);
-    terraces(b);
+    heartGround(b);
     pond(b);
     main(b);
     dock(b);
@@ -64,35 +65,6 @@ function passage(b: LevelBuilder) {
   b.lamp([lx - 0.35, y + 2.2, lz], 0xffb469, 9, 8);
 }
 
-/** A ramp filled in down to the ground. */
-function solidRamp(b: LevelBuilder, ramp: Incline) {
-  const [[ax, az], [bx, bz]] = rampEnd(ramp, 'high'), [[cx, cz], [dx, dz]] = rampEnd(ramp, 'low');
-  const [hi, lo, foot] = [ramp.high[1], ramp.low[1], GROUND - 0.3];
-  const top: V3[] = [[ax, hi, az], [bx, hi, bz], [dx, lo, dz], [cx, lo, cz]], under = top.map(([x, , z]): V3 => [x, foot, z]);
-  blockMesh(b, 'path', quads([
-    [top[3], top[2], top[1], top[0]], ...top.map((p, i): [V3, V3, V3, V3] => { const j = (i + 1) % 4; return [p, top[j], under[j], under[i]]; }),
-  ]));
-}
-/** A raised floor: pale sides, dark walking surface. */
-function platform(b: LevelBuilder, plan: Outline, top: number, foot = GROUND - 0.02, surface: BlockoutSurface = 'earth') {
-  blockMesh(b, surface, slabGeometry(plan, top, 0.3));
-  if (top - 0.3 > foot) blockMesh(b, 'cover', slabGeometry(plan, top - 0.3, top - 0.3 - foot));
-}
-
-function terraces(b: LevelBuilder) {
-  blockMesh(b, 'earth', slabGeometry(HEART_PLAN, GROUND, 0.4, [pondOutline()]));
-  platform(b, ARRIVAL_SOLID, ARRIVAL);
-  platform(b, ARRIVAL_HANG, ARRIVAL, UNDERCROFT.roof);
-  platform(b, WEST_PLAN, WEST_TERRACE);
-  platform(b, WAKE_PLAN, WAKE_TERRACE);
-  for (const ramp of [NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP]) solidRamp(b, ramp);
-  for (const { line, y, width } of PATHS) {
-    const curve = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-    const middle = curve.getSpacedPoints(Math.ceil(curve.getLength() / 1.2)).map(({ x, z }): [number, number] => [x, z]);
-    blockMesh(b, 'path', slabGeometry(strip(middle, -width / 2, width / 2), y + 0.022, 0.03), false);
-  }
-}
-
 /** Water running down off the terraces into the pond. */
 const CASCADES: { from: V3; to: V3 }[] = ([[98.6, 4.5, -69.1, -68.95], [83.15, 1.05, -57, -57], [107, 4.5, -67.5, -67.35]] as const)
   .map(([x, high, z0, z1]) => ({ from: [x, GROUND + high, z0], to: [x, GROUND + 0.02, z1] }));
@@ -116,19 +88,11 @@ function pondWater(b: LevelBuilder) {
 }
 
 function pond(b: LevelBuilder) {
-  const rim = pondOutline(), bed = pondOutline(POND.slope), y = GROUND - POND.depth;
-  blockMesh(b, 'earth', quads(rim.map(([x, z], i) => {
-    const j = (i + 1) % rim.length;
-    return [[x, GROUND, z], [bed[i][0], y, bed[i][1]], [bed[j][0], y, bed[j][1]], [rim[j][0], GROUND, rim[j][1]]];
-  })));
-  blockMesh(b, 'earth', slabGeometry(bed, y, 0.3));
   const water = pondWater(b);
   b.live(water.mesh, [HEART_CENTER[0], GROUND + 1, HEART_CENTER[1]], (dt, feet) => water.update(dt, feet));
   // Light off the water plays on the main and on the underside of the deck beside it.
   const glow = waterLight(tube(MAIN, MAIN.r + 0.02, GROUND, GROUND + 5.4, 28, 'out'), { y: GROUND - POND.water, reach: 5, strength: 0.42, scale: 2.2, color: SUN, round: { x: MAIN.x, z: MAIN.z, r: MAIN.r } });
   b.live(glow.mesh, [MAIN.x, GROUND + 1, MAIN.z], glow.update);
-  platform(b, MAIN_LANDING, GROUND + 0.05, y - 0.1, 'path');
-  platform(b, CAUSEWAY, GROUND + 0.04, y - 0.1, 'path');
 }
 
 function main(b: LevelBuilder) {
@@ -213,27 +177,8 @@ function undercroft(b: LevelBuilder) {
   b.data.triggers.push({ id: HEART_SECRET, min: [x1 + 0.3, y - 0.2, back], max: [NOOK.x1 - 0.3, y + 2.4, front - 0.4], once: true });
 }
 
-/** An outline drawn in from its own edge. */
-function inset(plan: Outline, by: number): Outline {
-  const side = Math.sign(plan.reduce((sum, [x, z], i) => { const [nx, nz] = plan[(i + 1) % plan.length]; return sum + x * nz - nx * z; }, 0));
-  return plan.map(([x, z], i) => {
-    const [ax, az] = plan[(i + plan.length - 1) % plan.length], [cx, cz] = plan[(i + 1) % plan.length];
-    const p = Math.hypot(x - ax, z - az) || 1, q = Math.hypot(cx - x, cz - z) || 1;
-    const nx = -(z - az) / p - (cz - z) / q, nz = (x - ax) / p + (cx - x) / q, n = Math.max(1, (nx * nx + nz * nz) / 2);
-    return [x + nx * side * by / n, z + nz * side * by / n];
-  });
-}
-
 /** Kerbs, trunks, wires and rails: everything solid under the plants. garden.ts plants them. */
 function planters(b: LevelBuilder) {
-  const kerb = (plan: Outline, floor: number, top: number) => {
-    blockMesh(b, 'cover', slabGeometry(plan, top, top - floor + 0.02));
-    blockMesh(b, 'soil', slabGeometry(inset(plan, 0.1), top + 0.02, 0.02), false);
-  };
-  for (const { plan, top } of [...BANKS, ...SHELVES]) kerb(plan, GROUND, top);
-  for (const { r, from, to, floor } of WALL_BEDS) kerb(arcBed(r, WALL, from, to), floor, floor + KERB);
-  for (const { plan, floor } of ISLANDS) kerb(plan, floor, floor + KERB);
-  for (const { line, far } of TROUGHS) kerb(strip(line, far, -0.12), ARRIVAL, ARRIVAL + 0.42);
   for (const { at: [x, y, z], height } of TREES) b.physics.addStaticTrimesh(new THREE.CylinderGeometry(0.14, 0.24, height * 0.75, 7).translate(x, y + height * 0.375, z));
 
   // Empty beds, for the first harvest after everyone wakes.

@@ -79,6 +79,7 @@ export const RING_PAINTS = p({
   pipeBlue: { layer: 'plastic', tint: 0x2b5f94, metal: 0, wear: 'chalk' },
   pipeRed: { layer: 'plastic', tint: 0xa8402c, metal: 0, wear: 'chalk' },
   pipeYellow: { layer: 'plastic', tint: 0xcf9a2a, metal: 0, wear: 'chalk' },
+  warmStone: { layer: 'cast', tint: 0x7a6650, metal: 0, relief: 0.5, tile: 0.9, wear: 'chalk' },
   terracotta: { layer: 'cast', tint: 0x9a5534, metal: 0, relief: 0.4, wear: 'chalk' },
   soil: { layer: 'soil', tint: 0x4a3a2a, metal: 0, relief: 1.4, wear: 'chalk' },
   paver: { layer: 'paver', tint: 0x7d776c, metal: 0, wear: 'chalk' },

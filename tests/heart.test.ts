@@ -76,6 +76,42 @@ describe('the Heart', () => {
     }
   });
 
+  // The ramps were once drawn inside out: solid underfoot, and a hole to look at.
+  it('draws the floor wherever the walk is solid, facing up and level with it', () => {
+    const cells = new Map<string, number[][]>(), key = (x: number, z: number) => `${Math.floor(x)} ${Math.floor(z)}`;
+    for (const [mat, list] of b.geometry()) if (!/^(decal|emi_)|lens|leaf/.test(mat)) for (const g of list) {
+      const p = g.getAttribute('position'), index = g.index, n = index ? index.count : p.count, v = (i: number) => { const k = index ? index.getX(i) : i; return [p.getX(k), p.getY(k), p.getZ(k)] as V3; };
+      for (let i = 0; i < n; i += 3) {
+        const [a, c, d] = [v(i), v(i + 1), v(i + 2)], up = (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]);
+        if (up < 1e-6 || Math.max(a[1], c[1], d[1]) < GROUND - 0.2 || Math.min(a[1], c[1], d[1]) > ARRIVAL + 0.6) continue;
+        const xs = [a[0], c[0], d[0]], zs = [a[2], c[2], d[2]], tri = [...a, ...c, ...d];
+        if (Math.max(...xs) < 62 || Math.min(...xs) > 138 || Math.max(...zs) < -80 || Math.min(...zs) > -28) continue;
+        for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) for (let z = Math.floor(Math.min(...zs)); z <= Math.max(...zs); z++) {
+          const cell = key(x, z); if (!cells.has(cell)) cells.set(cell, []); cells.get(cell)!.push(tri);
+        }
+      }
+    }
+    const drawn = (x: number, z: number) => (cells.get(key(x, z)) ?? []).flatMap(([ax, ay, az, cx, cy, cz, dx, dy, dz]) => {
+      const den = (cz - dz) * (ax - dx) + (dx - cx) * (az - dz), u = ((cz - dz) * (x - dx) + (dx - cx) * (z - dz)) / den, w = ((dz - az) * (x - dx) + (ax - dx) * (z - dz)) / den;
+      return u >= -1e-6 && w >= -1e-6 && u + w <= 1 + 1e-6 ? [u * ay + w * cy + (1 - u - w) * dy] : [];
+    });
+    const holes: string[] = []; let looked = 0;
+    for (const route of [WALK_DOWN, DOCK_TO_MAIN]) for (let i = 1; i < route.length; i++) {
+      const [ax, ay, az] = route[i - 1]!, [cx, cy, cz] = route[i]!, run = Math.hypot(cx - ax, cz - az);
+      for (let s = 0; s < run; s += 0.3) for (let off = -2; off <= 2; off += 0.4) {
+        const t = s / run, x = ax + (cx - ax) * t + (cz - az) / run * off + 0.013, z = az + (cz - az) * t - (cx - ax) / run * off + 0.017, y = ay + (cy - ay) * t;
+        const floor = physics.ray(new Vector3(x, y + 0.7, z), new Vector3(0, -1, 0), 1.6, Q_WORLD)?.point.y;
+        // Not off the walk's own level, not wading, and not nearer a wall than a body can stand.
+        if (floor === undefined || Math.abs(floor - y) > 0.3 || floor < GROUND - 0.05) continue;
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, w]) => physics.ray(new Vector3(x, floor + 0.9, z), new Vector3(u, 0, w), 0.3, Q_WORLD))) continue;
+        looked++;
+        if (!drawn(x, z).some((h) => h > floor - 0.05 && h < floor + 0.09)) holes.push(`${x.toFixed(1)}, ${floor.toFixed(2)}, ${z.toFixed(1)}`);
+      }
+    }
+    expect(looked).toBeGreaterThan(4000);
+    expect(holes).toEqual([]);
+  });
+
   it('hides a store under the lookout that can be walked into', () => {
     const secret = b.data.triggers.find(({ id }) => id === HEART_SECRET)!;
     expect(secret.once).toBe(true);

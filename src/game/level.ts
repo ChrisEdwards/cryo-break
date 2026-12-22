@@ -906,7 +906,7 @@ export class LevelBuilder {
       }
       for (const [key, parts] of buckets) {
         // The ring's rooms are dense and all one material: stored as loose triangles they'd fill a GPU.
-        const merged = mat === RING || mat === GARDEN_RING ? weld(mergeGeometries(parts, false)!) : mergeGeometries(parts, false)!;
+        const merged = mat === RING || mat.startsWith(GARDEN_RING) ? weld(mergeGeometries(parts, false)!) : mergeGeometries(parts, false)!;
         merged.computeBoundingSphere(); merged.computeBoundingBox();
         const mesh = new THREE.Mesh(merged, m);
         const batch = this.geometryBatches.get(parts[0]);

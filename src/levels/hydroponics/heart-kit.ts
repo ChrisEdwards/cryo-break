@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { gardenEnvironment } from '../../render/materials/garden-environment';
 import { GARDEN_RING, RING, ringMaterial } from '../../render/materials/ring';
+import { wetten } from '../../render/materials/wet-steel';
 import type { Outline } from '../shared/blockout';
+import { GROUND, POND } from './heart-layout';
 import { box, Faces, plate, turn, unit, type G, type V2, type Vert } from './kit/shape';
 import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
 
@@ -18,21 +20,24 @@ export function mover(b: LevelBuilder, p: Part): THREE.Mesh {
   movers.set(b, [...list, mesh]);
   return mesh;
 }
+/** The pond's bank: the same, wet up to the water and a little over it. */
+export const BANK = `${GARDEN_RING}-bank`;
 const WEATHER = { value: new THREE.Vector3(0, 0, 0.55) };
 /** Draw everything `build` makes in the garden's own ring material. `sector` splits the room so that what is behind you
  * isn't drawn; only a sector named with a trailing `*` casts shadows. */
-export function dress(b: LevelBuilder, sector: string, build: () => void) {
-  b.derive(GARDEN_RING, 'steel', () => {
+export function dress(b: LevelBuilder, sector: string, build: () => void, mat = GARDEN_RING) {
+  b.derive(mat, 'steel', () => {
     const m = ringMaterial(undefined, WEATHER);
-    m.name = GARDEN_RING; m.envMap = gardenEnvironment(); m.envMapIntensity = SKY;
-    for (const mesh of movers.get(b) ?? []) mesh.material = m;
+    if (mat === BANK) wetten(m, { wet: 0, tide: GROUND - POND.water + 0.03, below: 1, runs: 0, drops: 0.3, soak: 0.55 });
+    m.name = mat; m.envMap = gardenEnvironment(); m.envMapIntensity = SKY;
+    if (mat === GARDEN_RING) for (const mesh of movers.get(b) ?? []) mesh.material = m;
     return m;
   });
   const { geo } = b, casts = sector.endsWith('*');
-  b.geo = (mat, g, o) => {
-    if (mat !== RING) return geo.call(b, mat, g, o);
-    if (g.userData.skin) g.userData.skin = g.userData.skin.replace(RING, GARDEN_RING);
-    geo.call(b, GARDEN_RING, g, { nativeUV: true, batch: `heart-${sector}`, castShadow: casts });
+  b.geo = (name, g, o) => {
+    if (name !== RING) return geo.call(b, name, g, o);
+    if (g.userData.skin) g.userData.skin = g.userData.skin.replace(RING, mat);
+    geo.call(b, mat, g, { nativeUV: true, batch: `heart-${sector}`, castShadow: casts });
   };
   try { build(); } finally { b.geo = geo; }
 }

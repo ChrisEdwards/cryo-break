@@ -1,0 +1,306 @@
+// The Heart's floors: terraces, ramps and the walk across them, planter fronts, the pond's bank, and the rails.
+import * as THREE from 'three';
+import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
+import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
+import { quads } from '../shared/blockout-round';
+import { BANK, bar, beam, clip, deckPanel, dress, front, round, type FrontOptions } from './heart-kit';
+import {
+  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, GROUND, HEART_CENTER, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
+  MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS, WAKE_PLAN, WAKE_TERRACE,
+  WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, type Incline,
+} from './heart-layout';
+import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
+import { ball, box, plate, tube, unit, type G } from './kit/shape';
+
+type Point = Outline[number];
+const area = (o: Outline) => o.reduce((s, [x, z], i) => { const [a, c] = o[(i + 1) % o.length]!; return s + x * c - a * z; }, 0);
+/** A level sheet with its top at y. */
+export const sheet = (plan: Outline, y: number, holes: Outline[] = [], thick = 0.02): G =>
+  plate(plan.map(([x, z]) => [x, -z] as const), thick, { holes: holes.map((h) => h.map(([x, z]) => [x, -z] as const)), c: 0.001 }).rotateX(-Math.PI / 2).translate(0, y, 0);
+/** Fronts round an outline, wherever `shows` says there is something to see. */
+export function sides(p: Part, plan: Outline, y0: number, y1: number, o: FrontOptions & { shows?: (x: number, z: number) => boolean } = {}) {
+  const loop = area(plan) < 0 ? [...plan].reverse() : [...plan], n = loop.length;
+  const seen = loop.map(([x, z], i) => { const [a, c] = loop[(i + 1) % n]!; return Math.hypot(a - x, c - z) > 0.02 && (o.shows?.((x + a) / 2, (z + c) / 2) ?? true); });
+  const start = seen.findIndex((s, i) => s && !seen[(i + n - 1) % n]);
+  if (start < 0) { if (seen[0]) front(p, [...loop, loop[0]!], y0, y1, o); return; }
+  for (let i = 0; i < n; i++) {
+    const at = (start + i) % n; if (!seen[at] || (i && seen[(at + n - 1) % n])) continue;
+    const line = [loop[at]!]; let k = at; while (seen[k] && line.length <= n) { k = (k + 1) % n; line.push(loop[k]!); }
+    front(p, line, y0, y1, o);
+  }
+}
+const off = (r: number) => (x: number, z: number) => inDrum(x, z).r < r;
+
+export function heartGround(b: LevelBuilder) {
+  collidersOnly(b, () => colliders(b));
+  dress(b, 'cast*', () => shade(b));
+  dress(b, 'ground', () => ground(b));
+  dress(b, 'north', () => arrival(b));
+  dress(b, 'west', () => west(b));
+  dress(b, 'south', () => south(b));
+  dress(b, 'bank', () => bank(b), BANK);
+  dress(b, 'rails*', () => rails(b));
+}
+
+// ---- What you stand on
+const RAMPS = [NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP];
+/** A ramp filled in down to the ground. */
+function rampGeometry(ramp: Incline) {
+  const [[ax, az], [bx, bz]] = rampEnd(ramp, 'high'), [[cx, cz], [dx, dz]] = rampEnd(ramp, 'low'), [hi, lo, foot] = [ramp.high[1], ramp.low[1], GROUND - 0.3];
+  const top: V3[] = [[ax, hi, az], [bx, hi, bz], [dx, lo, dz], [cx, lo, cz]], under = top.map(([x, , z]): V3 => [x, foot, z]);
+  return quads([[top[0]!, top[1]!, top[2]!, top[3]!], ...top.map((p, i): [V3, V3, V3, V3] => { const j = (i + 1) % 4; return [p, under[i]!, under[j]!, top[j]!]; })]);
+}
+function colliders(b: LevelBuilder) {
+  const platform = (plan: Outline, top: number, foot = GROUND - 0.02) => { blockMesh(b, 'earth', slabGeometry(plan, top, 0.3)); if (top - 0.3 > foot) blockMesh(b, 'cover', slabGeometry(plan, top - 0.3, top - 0.3 - foot)); };
+  blockMesh(b, 'earth', slabGeometry(HEART_PLAN, GROUND, 0.4, [pondOutline()]));
+  platform(ARRIVAL_SOLID, ARRIVAL); platform(ARRIVAL_HANG, ARRIVAL, UNDERCROFT.roof); platform(WEST_PLAN, WEST_TERRACE); platform(WAKE_PLAN, WAKE_TERRACE);
+  for (const ramp of RAMPS) blockMesh(b, 'path', rampGeometry(ramp));
+  const y = GROUND - POND.depth;
+  blockMesh(b, 'earth', bankGeometry()); blockMesh(b, 'earth', slabGeometry(pondOutline(POND.slope), y, 0.3));
+  platform(MAIN_LANDING, GROUND + 0.05, y - 0.1); platform(CAUSEWAY, GROUND + 0.04, y - 0.1);
+  const kerb = (plan: Outline, floor: number, top: number) => blockMesh(b, 'cover', slabGeometry(plan, top, top - floor + 0.02));
+  for (const { plan, top } of [...BANKS, ...SHELVES]) kerb(plan, GROUND, top);
+  for (const { r, from, to, floor } of WALL_BEDS) kerb(arcBed(r, WALL, from, to), floor, floor + KERB);
+  for (const { plan, floor } of ISLANDS) kerb(plan, floor, floor + KERB);
+  for (const { line, far } of TROUGHS) kerb(strip(line, far, -0.12), ARRIVAL, ARRIVAL + 0.42);
+}
+const bankGeometry = () => {
+  const rim = pondOutline(), bed = pondOutline(POND.slope), y = GROUND - POND.depth;
+  return quads(rim.map(([x, z], i) => {
+    const j = (i + 1) % rim.length;
+    return [[x, GROUND, z], [bed[i]![0], y, bed[i]![1]], [bed[j]![0], y, bed[j]![1]], [rim[j]![0], GROUND, rim[j]![1]]];
+  }));
+};
+/** Only its shadow matters: without it the lamps shine straight through the balcony. */
+function shade(b: LevelBuilder) {
+  const p = new Part(), slab = (plan: Outline, y: number, d: number) => p.add('castDark', plate(plan.map(([x, z]) => [x, -z] as const), d, { back: true, c: 0.002 }).rotateX(-Math.PI / 2).translate(0, y, 0));
+  slab(inset(ARRIVAL_HANG, 0.06), ARRIVAL - 0.1, 0.3); slab(MAIN_LANDING, GROUND - 0.02, 0.2); slab(CAUSEWAY, GROUND - 0.03, 0.2);
+  p.place(b, [0, 0, 0]);
+}
+
+// ---- The walk: pressed panels of perforated sheet between two lips, drawn in wherever the terrace is narrow.
+export interface Walk { y: number; left: Point[]; right: Point[] }
+const obstacles = (y: number): Outline[] => [
+  ...ISLANDS.filter((i) => i.floor === y).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === y).map((w) => arcBed(w.r, WALL, w.from, w.to)),
+  ...(y === ARRIVAL ? TROUGHS.map(({ line, far }) => strip(line, far, -0.12)) : []), ...(y === WAKE_TERRACE ? WAKE_BEDS : []),
+];
+const platforms = (y: number): Outline[] => y === ARRIVAL ? [ARRIVAL_SOLID, ARRIVAL_HANG] : y === WEST_TERRACE ? [WEST_PLAN] : y === WAKE_TERRACE ? [WAKE_PLAN] : [HEART_PLAN];
+/** The walk's two edges on every level, never over a drop or through a bed. */
+export const WALKS: Walk[] = PATHS.map(({ line, y, width }) => {
+  const curve = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), length = curve.getLength(), n = Math.max(2, Math.round(length / 1.5));
+  const floors = platforms(y), blocked = obstacles(y), pond = y === GROUND ? pondOutline() : null;
+  const open = (x: number, z: number) => floors.some((f) => insidePoly(f, x, z)) && !blocked.some((o) => insidePoly(o, x, z)) && !(pond && insidePoly(pond, x, z));
+  const stations = Array.from({ length: n + 1 }, (_, i) => {
+    const s = Math.min(length - 0.3, Math.max(0.3, length * i / n)) / length, p = curve.getPointAt(s), t = curve.getTangentAt(s), true_ = curve.getPointAt(i / n), nx = t.z, nz = -t.x;
+    const reach = (side: number) => { let d = 0; while (d < width / 2 && open(p.x + nx * side * (d + 0.3), p.z + nz * side * (d + 0.3))) d += 0.05; return d; };
+    return { x: true_.x, z: true_.z, nx, nz, l: reach(1), r: reach(-1) };
+  });
+  // Ease each edge in to its narrowest neighbours, so that it bends instead of stepping.
+  const ease = (k: 'l' | 'r') => stations.map((s, i) => Math.min(s[k], ((stations[i - 1] ?? s)[k] + s[k] + (stations[i + 1] ?? s)[k]) / 3));
+  const L = ease('l'), R = ease('r');
+  return { y, left: stations.map((s, i): Point => [s.x + s.nx * L[i]!, s.z + s.nz * L[i]!]), right: stations.map((s, i): Point => [s.x - s.nx * R[i]!, s.z - s.nz * R[i]!]) };
+});
+/** How far the panels stand above the floor under them. */
+const PROUD = 0.02;
+const LIP = bar(0.075, -0.02, 0.05, 0.014);
+function lay(p: Part, { y, left, right }: Walk) {
+  const mid = (a: Point, c: Point): Point => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+  for (let i = 0; i + 1 < left.length; i++) {
+    const [a, c, d, e] = [left[i]!, left[i + 1]!, right[i + 1]!, right[i]!], wide = Math.hypot(a[0] - e[0], a[1] - e[1]);
+    if (wide > 1.9) { const m0 = mid(a, e), m1 = mid(c, d); deckPanel(p, [a, c, m1, m0], y + PROUD); deckPanel(p, [m0, m1, d, e], y + PROUD); } else deckPanel(p, [a, c, d, e], y + PROUD);
+  }
+  for (const edge of [left, right]) p.add('aluminium', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
+}
+/** A floor of square panels, cut to its outline. */
+export function decked(p: Part, region: Outline, y: number, o: { cell?: number; turn?: number; skip?: Outline[] } = {}) {
+  const cell = o.cell ?? 1.5, a = o.turn ?? 0, c = Math.cos(a), s = Math.sin(a), [ox, oz] = region[0]!;
+  const into = ([x, z]: Point): Point => [(x - ox) * c + (z - oz) * s, -(x - ox) * s + (z - oz) * c], back = ([u, v]: Point): Point => [ox + u * c - v * s, oz + u * s + v * c];
+  const local = region.map(into), us = local.map(([u]) => u), vs = local.map(([, v]) => v);
+  for (let u = Math.floor(Math.min(...us) / cell); u * cell < Math.max(...us); u++) for (let v = Math.floor(Math.min(...vs) / cell); v * cell < Math.max(...vs); v++) {
+    const cut = clip(local, [[u * cell, v * cell], [(u + 1) * cell, v * cell], [(u + 1) * cell, (v + 1) * cell], [u * cell, (v + 1) * cell]]).map(back);
+    if (cut.length < 3) continue;
+    if (o.skip?.some((h) => cut.every(([x, z]) => insidePoly(h, x, z)))) continue;
+    deckPanel(p, cut, y, { seed: hash(u, v, y) });
+  }
+}
+
+/** Panels down a slope with raised cleats, a lip each side, and solid flanks. */
+function rampDeck(p: Part, ramp: Incline) {
+  const { high, low, width } = ramp, dx = low[0] - high[0], dz = low[2] - high[2], run = Math.hypot(dx, dz), drop = low[1] - high[1], long = Math.hypot(run, drop);
+  const down = new THREE.Vector3(dx, drop, dz).normalize(), across = new THREE.Vector3(-dz, 0, dx).normalize(), up = across.clone().cross(down).normalize();
+  if (up.y < 0) { up.negate(); across.negate(); }
+  // Local: x across, y up off the slope, z down it.
+  const m = new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up)).setPosition(...high), w = width - 0.1, q = new Part(), rows = Math.round(long / 1.5), zs = m.elements[8]! * down.x + m.elements[9]! * down.y + m.elements[10]! * down.z > 0 ? 1 : -1;
+  for (let i = 0; i < rows; i++) for (let j = 0; j < 3; j++) {
+    const [z0, z1] = [zs * long * i / rows, zs * long * (i + 1) / rows], [x0, x1] = [w * (j / 3 - 0.5), w * ((j + 1) / 3 - 0.5)];
+    deckPanel(q, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], PROUD, { seed: hash(i, j, long) });
+  }
+  // What shows down the joints, and reaches under the floors at both ends.
+  q.add('castDark', sheet([[-width / 2, -zs * 0.12], [width / 2, -zs * 0.12], [width / 2, zs * (long + 0.12)], [-width / 2, zs * (long + 0.12)]], -0.012), {});
+  for (let z = 0.35; z < long - 0.2; z += 0.42) q.add('aluminium', box(w - 0.3, 0.014, 0.035, 0.005, { open: ['-y'] }).translate(0, PROUD + 0.006, zs * z), { shade: 1.05 });
+  for (const s of [-1, 1]) q.add('aluminium', beam([[s * (w / 2 + 0.01), 0, 0], [s * (w / 2 + 0.01), 0, zs * long]], bar(0.09, -0.12, 0.09, 0.016), [0, 1, 0]), { slide: true });
+  p.mergeAt(q, m);
+  const [[ax, az], [bx, bz]] = rampEnd(ramp, 'high'), [[cx, cz], [ex, ez]] = rampEnd(ramp, 'low');
+  // Flanks: sheet, down to the lower floor.
+  const flank = (hx: number, hz: number, lx: number, lz: number, side: number) => {
+    const l = Math.hypot(lx - hx, lz - hz), n = Math.round(l / 1.6), yaw = -Math.atan2(lz - hz, lx - hx), g = new Part();
+    for (let i = 0; i < n; i++) { const [s0, s1] = [l * i / n + 0.006, l * (i + 1) / n - 0.006], t = (s: number) => drop * s / l - 0.04, foot = drop - 0.4; g.add('warmGreyDark', plate([[s0, foot], [s1, foot], [s1, t(s1)], [s0, t(s0)]], 0.03, { back: true }), { shade: pick(0.88, 1.08, i, l), slide: true }); }
+    p.merge(g, hx, high[1], hz, yaw); void side;
+  };
+  flank(ax, az, cx, cz, 1); flank(bx, bz, ex, ez, -1);
+}
+
+// ---- Level by level
+const soil = (p: Part, plan: Outline, top: number) => {
+  p.add('soil', sheet(inset(plan, 0.06), top + 0.008), { slide: true });
+  // The drip line lies on the soil a hand in from the edge, with an emitter every half metre.
+  const line = inset(plan, 0.32), loop: V3[] = [...line, line[0]!].map(([x, z], i) => [x, top + 0.03 + 0.006 * Math.sin(i * 2.3), z]);
+  if (Math.abs(area(line)) > 1) p.add('rubber', beam(loop, round(0.011, 4), [0, 1, 0], { caps: false }), {});
+};
+const pave = (p: Part, plan: Outline, y: number, holes: Outline[] = []) => p.add('paver', sheet(plan, y - 0.006, holes), {});
+/** Pavers a stride wide either side of the walk. */
+const shoulder = (p: Part, w: Walk, by: number) => {
+  const l = beside(w.left, by), r = beside(w.right, -by);
+  p.add('paver', sheet([...l, ...[...r].reverse()], w.y + 0.004, [], 0.03), {});
+};
+
+function arrival(b: LevelBuilder) {
+  const p = new Part(), y = ARRIVAL, skip = [...obstacles(y), [[THROAT.x0 - 0.7, -77], [THROAT.x0 - 0.7, THROAT.z], [THROAT.x1 + 0.7, THROAT.z], [THROAT.x1 + 0.7, -80]] as Outline];
+  // The balcony is decked from the bed at its back to the lip over the pond.
+  const lip = beside(BALCONY, -0.07), region: Outline = [[121.4, -76.5], ...lip.map(([x, z]): Point => [Math.min(121.4, x), z]), [91.2, -70.6], [91.2, -75.75], [109, -75.75], [109, THROAT.z + 0.02], [114.3, THROAT.z + 0.02], [114.3, -78.5], [120, -78.3]];
+  decked(p, region, y + PROUD, { skip });
+  p.add('aluminium', beam(region.slice(1, 7).map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
+  // The sill, under the mouth of the way in.
+  p.add('castDark', sheet([[THROAT.x0 - 0.3, -75.2], [THROAT.x1 + 0.3, -75.2], [THROAT.x1 + 0.3, THROAT.z + 0.2], [THROAT.x0 - 0.3, THROAT.z + 0.2]], y - 0.002), {});
+  pave(p, ARRIVAL_SOLID, y); pave(p, inset(ARRIVAL_HANG, 0.05), y);
+  lay(p, WALKS[0]!);
+  // The slab's edge: a deep channel over the drop.
+  sides(p, ARRIVAL_HANG, UNDERCROFT.roof - 0.02, y, { shows: (x, z) => x > 90.05 && z > -76.2 && !(x > THROAT.x0 - 0.5 && x < THROAT.x1 + 0.5 && z < THROAT.z + 0.1), foot: false, cap: null, pitch: 2.2 });
+  const under = inset(ARRIVAL_HANG, 0.03).map(([x, z]) => [x, z] as const);
+  p.add('warmGreyDark', plate(under, 0.02).rotateX(Math.PI / 2).translate(0, UNDERCROFT.roof, 0), { slide: true, shade: 0.8 });
+  for (const { plan, floor } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: 3, shows: (_, z) => z > -75.7 }); soil(p, plan, floor + KERB); }
+  for (const { line, far } of TROUGHS) { const plan = strip(line, far, -0.12); sides(p, plan, y, y + 0.42, { lamps: 3 }); soil(p, plan, y + 0.42); }
+  for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97) }); soil(p, plan, floor + KERB); }
+  shelves(p, [0, 1]); rampDeck(p, NORTHWEST_RAMP);
+  front(p, [[93.2, -70.45], [88, -70.2], rampEnd(NORTHWEST_RAMP, 'high')[0]].map(([x, z]): Point => [x!, z!]), SHELVES[0]!.top - 0.05, y, { foot: false, lamps: 2 });
+  p.place(b, [0, 0, 0]);
+}
+/** The stepped planters between terrace and water. */
+function shelves(p: Part, which: number[]) {
+  for (const i of which) {
+    const { plan, line, near, top, foot } = SHELVES[i]!, back = beside(line, near);
+    const hidden = (x: number, z: number) => back.some((a, k) => { const c = back[k + 1]; return c && Math.hypot((a[0] + c[0]) / 2 - x, (a[1] + c[1]) / 2 - z) < 0.05; });
+    sides(p, plan, foot, top, { lamps: 3, drains: true, shows: (x, z) => !hidden(x, z) });
+    soil(p, plan, top);
+  }
+}
+const bankFront = (p: Part, i: number, foot: number) => { const { plan, top } = BANKS[i]!; sides(p, plan, foot, top, { lamps: 0, shows: off(0.95) }); soil(p, plan, top); };
+function west(b: LevelBuilder) {
+  const p = new Part(), y = WEST_TERRACE, walk = WALKS[1]!;
+  p.add('soil', sheet(WEST_PLAN, y - 0.01), {}); shoulder(p, walk, 0.55); lay(p, walk);
+  shelves(p, [2, 3, 4]); rampDeck(p, SOUTHWEST_RAMP); bankFront(p, 0, y); bankFront(p, 1, WAKE_TERRACE);
+  const edge: Outline = [rampEnd(NORTHWEST_RAMP, 'low')[0], [79.2, -61.5], [79.6, -57], [78, -53], rampEnd(SOUTHWEST_RAMP, 'high')[0]];
+  front(p, edge, SHELVES[2]!.top - 0.05, y, { foot: false, lamps: 2 });
+  for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97), drains: true }); soil(p, plan, floor + KERB); }
+  for (const { plan, floor } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: 4 }); soil(p, plan, floor + KERB); }
+  p.place(b, [0, 0, 0]);
+}
+function south(b: LevelBuilder) {
+  const p = new Part(), y = WAKE_TERRACE;
+  pave(p, WAKE_PLAN, y); lay(p, WALKS[2]!); shelves(p, [5]); rampDeck(p, SOUTH_RAMP); bankFront(p, 2, GROUND);
+  front(p, [rampEnd(SOUTHWEST_RAMP, 'low')[0], [85, -42.3], [91, -41.6], rampEnd(SOUTH_RAMP, 'high')[0]], SHELVES[5]!.top - 0.05, y, { foot: false, lamps: 2 });
+  p.place(b, [0, 0, 0]);
+}
+function ground(b: LevelBuilder) {
+  const p = new Part(), y = GROUND;
+  p.add('soil', sheet(HEART_PLAN, y - 0.012, [pondOutline(-0.004)]), {});
+  for (const w of WALKS.filter((k) => k.y === y)) { shoulder(p, w, 0.6); lay(p, w); }
+  p.add('paver', sheet(inset(DOCK_DECK, -0.7), y + 0.002, [], 0.03), {});
+  // Under the balcony, where nobody plants.
+  pave(p, [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]], y + 0.008);
+  for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97), drains: true }); soil(p, plan, floor + KERB); }
+  for (const { plan, floor, mix } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: mix === 'shade' ? 3 : 4, shows: (_, z) => z > -76.1 }); soil(p, plan, floor + KERB); }
+  // The landing round the main, and the causeway to it.
+  decked(p, inset(CAUSEWAY, 0.05), GROUND + 0.04 + PROUD, { turn: Math.atan2(CAUSEWAY[2]![1] - CAUSEWAY[1]![1], CAUSEWAY[2]![0] - CAUSEWAY[1]![0]) });
+  decked(p, inset(MAIN_LANDING, 0.05), GROUND + 0.05 + PROUD);
+  for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) p.add('castDark', sheet(plan, top + 0.004), {});
+  for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) {
+    sides(p, plan, GROUND - 0.42, top + 0.01, { foot: false, cap: null, paint: 'warmGreyDark', shows: (x, z) => !(plan === MAIN_LANDING ? insidePoly(CAUSEWAY, x, z) : insidePoly(inset(MAIN_LANDING, -0.2), x, z)) });
+    const loop = [...plan, plan[0]!].map(([x, z]): V3 => [x, top, z]);
+    for (let i = 0; i < plan.length; i++) {
+      const [a, c] = [loop[i]!, loop[i + 1]!], mx = (a[0] + c[0]) / 2, mz = (a[2] + c[2]) / 2;
+      if (plan === MAIN_LANDING ? insidePoly(CAUSEWAY, mx, mz) : insidePoly(inset(MAIN_LANDING, -0.2), mx, mz)) continue;
+      p.add('aluminium', beam([a, c], bar(0.1, -0.03, 0.052, 0.016), [0, 1, 0]), { slide: true });
+    }
+    // Piles, down into the green.
+    for (const [x, z] of inset(plan, 0.35)) if (insidePoly(pondOutline(0.02), x, z)) p.add('castDark', tube([[x, GROUND - POND.depth, z], [x, GROUND - 0.1, z]], 0.13, 10), {});
+  }
+  p.place(b, [0, 0, 0]);
+}
+
+// ---- The pond's bank: wet lining, a gravel beach, and stones round its rim.
+function bank(b: LevelBuilder) {
+  const p = new Part(), rim = pondOutline(), bed = pondOutline(POND.slope), foot = GROUND - POND.depth, up = pondOutline(-0.02), n = rim.length;
+  const crossing = (x: number, z: number) => insidePoly(inset(CAUSEWAY, -0.1), x, z) || insidePoly(inset(DOCK_DECK, -0.1), x, z) || insidePoly(MAIN_LANDING, x, z);
+  p.add('pondBed', sheet(bed, foot), {});
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, long = Math.hypot(rim[j]![0] - rim[i]![0], rim[j]![1] - rim[i]![1]), v3 = ([x, z]: Point, y: number): V3 => [x, y, z];
+    // The bank: soil at the top, algae on the liner below the waterline.
+    const mix = (a: Point, c: Point, t: number): Point => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], t = 0.3;
+    p.add('soil', slab4(v3(up[i]!, GROUND + 0.012), v3(up[j]!, GROUND + 0.012), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t)), { slide: [long * i, 0] });
+    p.add('pondBed', slab4(v3(mix(rim[i]!, bed[i]!, t), GROUND - POND.depth * t), v3(mix(rim[j]!, bed[j]!, t), GROUND - POND.depth * t), v3(bed[j]!, foot), v3(bed[i]!, foot)), { slide: [long * i, 0] });
+    // Stones: bigger on the rim, small ones scattered both ways.
+    const mid = mix(rim[i]!, rim[j]!, 0.5), nx = (rim[j]![1] - rim[i]![1]) / long, nz = -(rim[j]![0] - rim[i]![0]) / long;
+    for (let k = 0; k < 13; k++) {
+      const s = pick(-0.5, 0.5, i, k, 1) * long, big = k < 5, out = (big ? pick(-0.12, 0.24, i, k, 2) : pick(-0.5, 0.55, i, k, 2)), r = big ? pick(0.12, 0.27, i, k, 3) : pick(0.035, 0.09, i, k, 3);
+      const x = mid[0] + (rim[j]![0] - rim[i]![0]) / long * s + nx * out, z = mid[1] + (rim[j]![1] - rim[i]![1]) / long * s + nz * out; if (crossing(x, z)) continue;
+      const inside = insidePoly(rim, x, z), y = inside ? GROUND - 0.12 - Math.max(0, -out) * 0.1 : GROUND, paint: Paint = hash(i, k, 7) < 0.35 ? 'castGrey' : hash(i, k, 8) < 0.5 ? 'castPale' : 'warmStone';
+      p.add(paint, ball(r, big ? 7 : 5, big ? 4 : 3).scale(pick(0.9, 1.35, i, k, 4), pick(0.38, 0.6, i, k, 5), 1).rotateY(pick(0, 6, i, k, 6)).translate(x, y + r * 0.1, z), { shade: pick(0.6, 1.05, i, k, 9) });
+    }
+  }
+  p.place(b, [0, 0, 0]);
+}
+/** Four corners, going round, facing whichever way is up. */
+function slab4(a: V3, c: V3, d: V3, e: V3): G {
+  const g = new THREE.BufferGeometry(), u = new THREE.Vector3(...c).sub(new THREE.Vector3(...a)), v = new THREE.Vector3(...e).sub(new THREE.Vector3(...a)), n = u.clone().cross(v).normalize(), turned = n.y < 0; if (turned) n.negate();
+  const U = u.length(), V = v.length(), list: [V3, [number, number]][] = [[a, [0, 0]], [c, [U, 0]], [d, [U, V]], [e, [0, V]]], order = turned ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(order.flatMap((i) => list[i]![0]), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(order.flatMap(() => n.toArray()), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(order.flatMap((i) => list[i]![1]), 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(order.flatMap(() => [0, 170, 0, 128])), 4, true));
+  return g;
+}
+
+// ---- Rails: grey posts, yellow where you put your hand. They follow the walk on its pond side and leave the balcony's view open.
+const H = 0.98;
+export const HANDRAILS: V3[][] = (() => {
+  const flat = (line: Outline, y: number) => line.map(([x, z]): V3 => [x, y, z]), slope = (ramp: Incline, side: 0 | 1, by: number): V3[] => {
+    const [hx, hz] = rampEnd(ramp, 'high')[side], [lx, lz] = rampEnd(ramp, 'low')[side], [ox, oz] = rampEnd(ramp, 'high')[1 - side as 0 | 1], l = Math.hypot(ox - hx, oz - hz), ix = (ox - hx) / l * by, iz = (oz - hz) / l * by;
+    return [[hx + ix, ramp.high[1], hz + iz], [lx + ix, ramp.low[1], lz + iz]];
+  };
+  const inner = 0.12, w = beside([rampEnd(NORTHWEST_RAMP, 'low')[0], [79.2, -61.5], [79.6, -57], [78, -53], rampEnd(SOUTHWEST_RAMP, 'high')[0]], -inner), s = beside([rampEnd(SOUTHWEST_RAMP, 'low')[0], [85, -42.3], [91, -41.6], rampEnd(SOUTH_RAMP, 'high')[0]], -inner);
+  return [
+    [...slope(NORTHWEST_RAMP, 0, inner), ...flat(w.slice(1, 2), WEST_TERRACE)],
+    [...flat(w.slice(2, 4), WEST_TERRACE), ...slope(SOUTHWEST_RAMP, 0, inner), ...flat(s.slice(1, 2), WAKE_TERRACE)],
+    [...flat(s.slice(2, 3), WAKE_TERRACE), ...slope(SOUTH_RAMP, 0, inner)],
+  ];
+})();
+function rails(b: LevelBuilder) {
+  const p = new Part();
+  for (const line of HANDRAILS) {
+    const at = (y: number) => line.map(([x, py, z]): V3 => [x, py + y, z]);
+    p.add('railYellow', beam(at(H), round(0.027, 10), [0, 1, 0]), { slide: true });
+    p.add('railYellow', beam(at(H * 0.52), round(0.018, 7), [0, 1, 0]), { slide: true });
+    for (let i = 1; i < line.length; i++) {
+      const a = new THREE.Vector3(...line[i - 1]!), c = new THREE.Vector3(...line[i]!), run = a.distanceTo(c), n = Math.max(1, Math.round(run / 1.6)), yaw = -Math.atan2(c.z - a.z, c.x - a.x);
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        const q = new Part(); q.add('galv', tube([[0, 0, 0], [0, H, 0]], 0.022, 8), { slide: true }).add('castGrey', box(0.13, 0.014, 0.1, 0.004, { open: ['-y'] }).translate(0, 0.012, 0), {});
+        for (const s of [-1, 1]) q.add('stainless', ball(0.012, 5, 3).translate(s * 0.045, 0.022, 0), {});
+        const at = a.clone().lerp(c, k / n); p.merge(q, at.x, at.y, at.z, yaw);
+      }
+      // Solid to lean on, and low enough to jump.
+      const mid = a.clone().lerp(c, 0.5), box3 = new THREE.BoxGeometry(run, H, 0.05), dir = c.clone().sub(a).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
+      b.physics.addStaticTrimesh(box3.applyMatrix4(new THREE.Matrix4().makeBasis(dir, side.clone().cross(dir), side)).translate(mid.x, mid.y + H / 2, mid.z));
+    }
+  }
+  p.place(b, [0, 0, 0]);
+}

@@ -142,6 +142,17 @@ export const SHELVES: Shelf[] = [
   shelf(southwestEdge, 0, 2.2, 1.3, 0), shelf(southEdge, 0, 1.6, 0.85, 0),
 ];
 
+/** An outline drawn in from its own edge. */
+export function inset(plan: Outline, by: number): Outline {
+  const side = Math.sign(plan.reduce((sum, [x, z], i) => { const [nx, nz] = plan[(i + 1) % plan.length]; return sum + x * nz - nx * z; }, 0));
+  return plan.map(([x, z], i) => {
+    const [ax, az] = plan[(i + plan.length - 1) % plan.length], [cx, cz] = plan[(i + 1) % plan.length];
+    const p = Math.hypot(x - ax, z - az) || 1, q = Math.hypot(cx - x, cz - z) || 1;
+    const nx = -(z - az) / p - (cz - z) / q, nz = (x - ax) / p + (cx - x) / q, n = Math.max(1, (nx * nx + nz * nz) / 2);
+    return [x + nx * side * by / n, z + nz * side * by / n];
+  });
+}
+
 // ---- What is planted, and where. heart.ts builds the kerbs; garden.ts plants them.
 export const arcBed = (r0: number, r1: number, from: number, to: number): Outline => {
   const n = Math.ceil(Math.abs(to - from) / 5), line = (r: number) => Array.from({ length: n + 1 }, (_, i) => drumAt(r, from + (to - from) * i / n));
@@ -163,6 +174,11 @@ export const ISLANDS: { plan: Outline; floor: number; mix: 'understorey' | 'shad
   { plan: [[91, UNDERCROFT.back], [114.8, UNDERCROFT.back], [114.8, -75.1], [91, -75.1]], floor: GROUND, mix: 'shade' },
   { plan: [[97.6, -75.78], [108.4, -75.78], [108.4, -74.7], [97.6, -74.7]], floor: ARRIVAL, mix: 'kitchen' },
 ];
+/** Empty beds, for the first harvest after everyone wakes. */
+export const WAKE_BEDS: Outline[] = [81.6, 84.5, 87.4, 90.3].map((x) => {
+  const wall = HEART_CENTER[1] + B * Math.sqrt(1 - ((x - HEART_CENTER[0]) / A) ** 2) - 1.3;
+  return [[x - 0.75, -37.2], [x + 0.75, -37.2], [x + 0.75, wall], [x - 0.75, wall]];
+});
 /** Troughs on the balcony's lip, either side of the view from the door. Each line runs with the drop on its left. */
 export const TROUGHS: { line: Outline; far: number }[] = [
   { line: [[106.2, -68.18], [104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
