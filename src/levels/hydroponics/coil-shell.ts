@@ -3,7 +3,7 @@
 // blockout's walls and roof still carry the collision (coil-vault.ts).
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { COIL_PIT, COIL_PLAN, COIL_TOP } from './coil-layout';
+import { COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP } from './coil-layout';
 import { GALLERY_FLOOR } from './gallery-layout';
 import { fringe, glaze, skirt } from './kit/ice';
 import { gauge } from './kit/pipes';
@@ -11,7 +11,7 @@ import { bulkhead, growStrip, panelLight, ROSE } from './kit/fixtures';
 import { ICE } from '../../render/materials/ring-extras';
 import { SHEET } from '../../render/materials/sheet-ice';
 import { RING } from '../../render/materials/ring';
-import { hash, Part, pick, type Paint } from './kit/paint';
+import { hash, Part, pick, put, type Paint } from './kit/paint';
 import { hexBolt, panel, type PanelKind } from './kit/panels';
 import { runs, type Opening, type Run } from './kit/run';
 import { barX, box, Faces, plate, rib, rod, tube, turn, type V2, type V3, type Vert } from './kit/shape';
@@ -84,8 +84,12 @@ function bays(): Bay[] {
   });
 }
 
-/** Build with every merged piece filed by where it stands, so that half the room behind you isn't drawn. */
-export function bySector(b: LevelBuilder, build: () => void) {
+/** Paints that never cast: bolts, rime, cable, linings. They'd cost more in shadow than in the picture. */
+const NO_SHADOW = new Set(['stainless', 'frost', 'rubber', 'rubberGrey', 'black', 'copper', 'verdigris', 'quilt', 'perf']);
+/** Build with every merged piece filed by where it stands, so that half the room behind you isn't drawn. A lamp draws what
+ * casts six times over: walls and dome lean on the plain shell in `buildShadowShell`, and only the walkways and machines
+ * (`casts`) throw shadows of their own. */
+export function bySector(b: LevelBuilder, casts: boolean, build: () => void) {
   const geo = b.geo, mid = new THREE.Vector3(), size = new THREE.Vector3();
   const sector = (x: number, y: number, z: number, ice: boolean) => {
     const level = y > SPRING - 0.6 ? 'dome' : y > 14.8 ? 'high' : 'low';
@@ -94,7 +98,8 @@ export function bySector(b: LevelBuilder, build: () => void) {
   b.geo = (mat, g, o) => {
     const ice = mat === ICE || mat === SHEET;
     if (mat !== RING && !ice) return geo.call(b, mat, g, o);
-    const send = (piece: THREE.BufferGeometry, batch: string) => geo.call(b, mat, piece, { ...o, batch, castShadow: o?.castShadow ?? mat === RING });
+    const castShadow = casts && !ice && o?.castShadow !== false && !NO_SHADOW.has(String(g.userData.skin ?? '').split(':')[1]!);
+    const send = (piece: THREE.BufferGeometry, batch: string) => geo.call(b, mat, piece, { ...o, batch: `${batch}${castShadow}`, castShadow });
     g.computeBoundingBox(); g.boundingBox!.getCenter(mid); g.boundingBox!.getSize(size);
     if (Math.max(size.x, size.y, size.z) < 7) return send(g, sector(mid.x, mid.y, mid.z, ice));
     // Something that goes round the room: deal out its triangles.
@@ -278,6 +283,16 @@ function riser(b: LevelBuilder, run: Run, x: number, seed: number) {
     p.add('galv', box(0.42, 0.045, 0.03, 0.005).translate(x, y, 0.205), { slide: true, frost: 0.3 });
   }
   p.place(b, run.matrix);
+}
+
+/** What the lamps see of the walls and roof: a dozen plain boxes and a lid, just outside what you see. */
+export function buildShadowShell(b: LevelBuilder) {
+  for (const run of runs(COIL_PLAN, { openings: DOORWAYS })) {
+    const p = new Part();
+    for (const [x0, x1, y0, y1] of clear(run, -0.1, run.length + 0.1, P - 0.1, COIL_ROOF, 0)) p.add('black', box(x1 - x0, y1 - y0, 0.04, 0.002).translate((x0 + x1) / 2, (y0 + y1) / 2, -0.06), {});
+    p.place(b, run.matrix, 0, { batch: 'coil-shadow-shell' });
+  }
+  put(b, 'black', plate(COIL_PLAN.map(([x, z]): V2 => [x, -z]), 0.06, { back: true, c: 0.002 }).rotateX(-Math.PI / 2).translate(0, COIL_ROOF + 0.1, 0), { batch: 'coil-shadow-shell' });
 }
 
 export function buildWalls(b: LevelBuilder) {

@@ -12,7 +12,7 @@ import { laneDoor } from './coil-door';
 import { buildFallenIce, buildFloorIce } from './coil-ice-floor';
 import { lightCoilVault } from './coil-light';
 import { buildDrain, buildRackGear, buildRingMain, buildSkid, buildSump } from './coil-plant';
-import { bySector, buildDome, buildWallLights, buildWalls } from './coil-shell';
+import { bySector, buildDome, buildShadowShell, buildWallLights, buildWalls } from './coil-shell';
 import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-walk';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
@@ -68,10 +68,12 @@ export function buildCoilVault(b: LevelBuilder) {
   });
   b.data.canisters.push(DROP_COOLANT);
 
-  bySector(b, () => {
-    buildWalls(b); buildWallLights(b); buildDome(b);
-    buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b);
-    buildRingMain(b); buildRackGear(b); buildDrain(b); buildSump(b); buildSkid(b); buildFallenIce(b);
+  buildShadowShell(b);
+  bySector(b, false, () => {
+    buildWalls(b); buildWallLights(b); buildDome(b); buildRingMain(b); buildRackGear(b); buildFallenIce(b);
+  });
+  bySector(b, true, () => {
+    buildFloors(b); buildDecks(b); buildRails(b); buildValveStand(b); buildDrain(b); buildSump(b); buildSkid(b);
   });
   buildFloorIce(b);
   lightCoilVault(b); buildFrostFall(b);
