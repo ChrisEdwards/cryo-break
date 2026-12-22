@@ -3,6 +3,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { HAND_VALVE, handValve } from './kit/hand-valve';
 import { collidersOnly } from './kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
+import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, blockoutMaterial, checkerUV, rectangle, registerBlockout, slabGeometry,
@@ -24,7 +25,6 @@ export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
   { x: 190.2, z: -79.9, w: 4.5, l: 5, h: 11.3, tag: 'P-2', seed: 7, riser: Math.PI / 2, reach: 12.4, ladder: 0 },
   { x: 186.2, z: -51, w: 4.6, l: 5.2, h: 9.5, tag: 'P-3', seed: 11, riser: Math.PI / 2, reach: 12.4, ladder: Math.PI },
 ];
-const ROOF = PUMP_FLOOR + 18;
 const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
 const HEADER_ROOF = TENDING_DECK + 4.25;
@@ -140,12 +140,13 @@ export function buildPumpHall(b: LevelBuilder) {
   blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [
     LAKE, rectangle(153.9, -61, 158.1, -52), rectangle(168, -47.6, 178, -43.4),
   ]));
-  blockMesh(b, 'ceiling', slabGeometry(PUMP_PLAN, ROOF + 0.46, 0.46));
-  blockWalls(b, PUMP_PLAN, PUMP_FLOOR - 0.12, ROOF, [
-    { edge: 4, along: 8, width: HEADER_WIDTH, bottom: TENDING_DECK, top: HEADER_ROOF },
-  ]);
-  blockMesh(b, 'ceiling', slabGeometry([[145.95, -49], [150.95, -62], [151.95, -78], [157, -77], [159, -60], [156, -43], [153, -36.2], [145.95, -43]],
-    ROOF - 0.024, 7.5));
+  const door = { edge: 4, along: 8, width: HEADER_WIDTH, bottom: TENDING_DECK, top: HEADER_ROOF };
+  collidersOnly(b, () => {
+    blockMesh(b, 'ceiling', slabGeometry(PUMP_PLAN, ROOF + 0.46, 0.46));
+    blockWalls(b, PUMP_PLAN, PUMP_FLOOR - 0.12, ROOF, [door]);
+    blockMesh(b, 'ceiling', slabGeometry(SOFFIT, ROOF - 0.024, 7.5));
+  });
+  pumpHallShell(b, door);
   blockMesh(b, 'floor', slabGeometry(DECK, TENDING_DECK, 0.55));
   blockIncline(b, ...NORTH_STAIR, 4.8, true);
   blockIncline(b, ...EAST_PUMP_RAMP, 4.5);

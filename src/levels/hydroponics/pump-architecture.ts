@@ -1,0 +1,197 @@
+// The Pump Hall's shell (pictures PH1, PH2): sage walls at a person's scale, tall cladding above them that curves over
+// into the roof on corbelled ring frames, a compression ring, cross girders, and the silver belly of the Jacket Lane
+// leaning in along the west side. Draws only: the blockout's walls and roof still stop you.
+import * as THREE from 'three';
+import type { LevelBuilder, V3 } from '../../game/level';
+import type { Outline } from '../shared/blockout';
+import { ceiling, duct } from './kit/ceiling';
+import { COLD, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
+import { fringe } from './kit/ice';
+import { hash, Part, pick, type Paint } from './kit/paint';
+import { hexBolt, panel } from './kit/panels';
+import { barX, box, plate, rod, tube, type V2 } from './kit/shape';
+import { bentPanel, drumWall, onSurface, quilt, strip, upright, vaultWall, type Surface } from './kit/surface';
+import { doorSurround, SAGE_WALL, walls, type WallStyle } from './kit/walls';
+import { runs, WALL_FACE, type Opening } from './kit/run';
+import { PUMP_FLOOR, PUMP_PLAN } from './pump-layout';
+import { TENDING_DECK } from './tower-layout';
+
+export const ROOF = PUMP_FLOOR + 18;
+/** The Jacket Lane's belly: 7.5 m of it hangs into the hall. */
+export const SOFFIT: Outline = [[145.95, -49], [150.95, -62], [151.95, -78], [157, -77], [159, -60], [156, -43], [153, -36.2], [145.95, -43]];
+export const SOFFIT_UNDER = ROOF - 7.5;
+/** Where the walls start to curve, how tightly, and how far round. */
+const COVE = 5.6, SPRING = ROOF - COVE - 0.1, ROUND = 1.2;
+/** The first storey is walked beside; the second carries the mains. */
+const STOREY = PUMP_FLOOR + 5;
+const HALL_WALL: WallStyle = {
+  ...SAGE_WALL, pitch: 3.1, row: 1.55, frost: 0.24, band: [1.2, 1.75],
+  kinds: ['pressed', 'plain', 'plain', 'split', 'pressed', 'hatch', 'plain'], lowerKinds: ['ribbed', 'plain', 'hatch', 'ribbed', 'vent'],
+};
+
+/** A wall that rises straight from `from` to the springing and then curls in overhead. t runs up it in metres. */
+function coved(line: Outline, from: number, o: { to?: number } = {}): Surface {
+  const base = drumWall(line, 0, 100, { flip: true }), straight = SPRING - from, height = o.to !== undefined ? o.to - from : straight + COVE * ROUND;
+  const shape = (t: number): [number, number, number] => { if (o.to !== undefined || t <= straight) return [from + t, 0, 0]; const a = (t - straight) / COVE; return [SPRING + Math.sin(a) * COVE, (1 - Math.cos(a)) * COVE, a]; };
+  const flat = (s: number) => base.normal(s, 1);
+  const normal = (s: number, t: number): V3 => { const n = flat(s), a = shape(t)[2]; return [n[0] * Math.cos(a), -Math.sin(a), n[2] * Math.cos(a)]; };
+  return {
+    length: base.length, height, normal,
+    at: (s, t, lift = 0) => { const [y, into, a] = shape(t), n = flat(s), p = base.at(s, 0, 0), d = into + lift * Math.cos(a); return [p[0] + n[0] * d, y - Math.sin(a) * lift, p[2] + n[2] * d]; },
+  };
+}
+
+/** The bracket a big frame lands on, clear over everyone's head. Its back is on z = 0. */
+function corbel(): Part {
+  const p = new Part();
+  p.add('castGrey', plate([[-0.26, -0.72], [0.26, -0.72], [0.3, 0.1], [-0.3, 0.1]], 0.05, { c: 0.01 }).translate(0, 0, 0.09), { slide: true, frost: 0.3 });
+  for (const x of [-0.17, 0, 0.17]) p.add('castGrey', plate([[0, -0.62], [0.12, -0.62], [0.5, -0.02], [0.5, 0.1], [0, 0.1]], 0.05, { back: true }).rotateY(-Math.PI / 2).translate(x + 0.025, 0, 0.05), { frost: 0.3 });
+  p.add('castGrey', box(0.6, 0.09, 0.56, 0.014).translate(0, 0.13, 0.28), { slide: true, frost: 0.45 });
+  for (const x of [-0.21, 0.21]) for (const y of [-0.6, -0.3, 0]) p.add('stainless', hexBolt(0.026).translate(x, y, 0.09), { frost: 0.3 });
+  fringe(p, [-0.28, 0.08, 0.54], [0.28, 0.08, 0.54], { max: 0.34, cover: 0.8, density: 14, seed: 4 });
+  return p;
+}
+
+const RIB = 0.46;
+/** One wall's upper storey: tall panels in lots between box frames, the frames' slots, and the light strips. */
+function upperWall(b: LevelBuilder, edge: number, from: number, to?: number) {
+  const n = PUMP_PLAN.length, prev = PUMP_PLAN[(edge + n - 1) % n]!, a = PUMP_PLAN[edge]!, c = PUMP_PLAN[(edge + 1) % n]!, next = PUMP_PLAN[(edge + 2) % n]!;
+  const toward = (p: readonly [number, number], q: readonly [number, number], d: number): [number, number] => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * d / l, p[1] + (q[1] - p[1]) * d / l]; };
+  // A stub of each neighbour turns the corners' normals half way round, so the coves meet in a mitre.
+  const stub = 0.05, line: Outline = [toward(a, prev, stub), a, c, toward(c, next, stub)], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const f = coved(line, from, { to }), bays = Math.max(1, Math.round(L / 4.1)), step = L / bays, p = new Part(), S = (s: number) => stub + s, seed = edge * 7 + 1;
+  const back = Math.max(1, Math.ceil(f.height / 2.35)), rows = Array.from({ length: back + 1 }, (_, j) => f.height * j / back);
+  for (let i = 0; i < bays; i++) for (let j = 0; j < back; j++) {
+    const s0 = S(i * step), s1 = S((i + 1) * step), t0 = rows[j]!, t1 = rows[j + 1]!, curved = to === undefined && t1 > SPRING - from + 0.3;
+    p.add('black', bentPanel(f, s0, s1, t0, t1, { lift: 0.0, gap: 0 }), { shade: 0.6, shadow: false });
+    const lot = hash(seed, i, j), paint: Paint = curved ? (lot < 0.5 ? 'sageDark' : lot < 0.85 ? 'sageGrey' : 'cladSage') : lot < 0.28 ? 'sageLight' : lot < 0.62 ? 'sage' : lot < 0.8 ? 'cladSage' : 'sageGrey';
+    const cuts = hash(seed, i, j, 3) < 0.42 ? [s0, s0 + step * (lot < 0.5 ? 0.36 : 0.64), s1] : [s0, s1];
+    for (let k = 1; k < cuts.length; k++) {
+      p.add(paint, bentPanel(f, cuts[k - 1]!, cuts[k]!, t0, t1, { lift: 0.07 + pick(-0.004, 0.004, seed, i, j, k), gap: 0.014 }), { shade: pick(0.86, 1.1, seed, i, j, k), slide: [pick(0, 7, seed, i, j), pick(0, 7, seed, k, j)], frost: pick(0.02, 0.24, seed, i, j, k + 5) });
+      // Pressed stiffeners across the bigger sheets.
+      if (cuts[k]! - cuts[k - 1]! > 1.6 && hash(seed, i, j, 8) < 0.6) for (const e of [0.33, 0.67]) p.add(paint, strip(f, cuts[k - 1]! + 0.3, cuts[k]! - 0.3, t0 + (t1 - t0) * e, 0.05, 0.095), { slide: true, shadow: false });
+    }
+    if (!curved && lot > 0.55 && j < 3) p.mergeAt(new Part().decal({ kind: 'drip', w: pick(0.8, 2, seed, i, j), h: pick(1, 2, seed, j, i), seed: i + j, strength: 0.3 }, 0, 0, 0), onSurface(f, s0 + step * pick(0.3, 0.7, seed, i, j, 9), t1 - 1, 0.078));
+  }
+  for (const t of rows.slice(1, -1)) p.add('aluminiumDark', strip(f, S(0), S(L), t, 0.05, 0.12), { slide: true, frost: 0.2, shadow: false });
+  // Big ring frames, with holes cut in their webs, on corbels over head height.
+  for (let i = 0; i <= bays; i++) {
+    const end = i === 0, s = S(Math.min(L - 0.02, Math.max(0.02, i * step)));
+    if (i === bays) continue; // the next wall's first frame stands in this corner
+    const coat = { slide: true as const, frost: 0.16, shade: pick(0.92, 1.06, seed, i, 3) }, t0 = 0.0, t1 = f.height;
+    p.add('galvDark', upright(f, s, t0, t1, 0.21, 0.13), coat);
+    p.add('aluminiumDark', upright(f, s, t0, t1, end ? 0.17 : 0.135, RIB), coat);
+    p.add('aluminium', upright(f, s, t0, t1, end ? 0.21 : 0.175, RIB + 0.03), coat);
+    for (let t = 0.5; t < t1 - 0.5; t += 0.95) for (const side of [-1, 1]) {
+      const m = onSurface(f, s, t, 0).multiply(new THREE.Matrix4().makeRotationY(side * Math.PI / 2).setPosition(side * ((end ? 0.17 : 0.135) + 0.002), 0, RIB * 0.6));
+      p.add('black', plate([[-0.09, -0.2], [0.09, -0.2], [0.13, -0.12], [0.13, 0.12], [0.09, 0.2], [-0.09, 0.2], [-0.13, 0.12], [-0.13, -0.12]], 0.003, { c: 0.001 }).applyMatrix4(m), { shadow: false });
+    }
+    for (let t = 0.25; t < t1; t += 0.95) for (const k of [-1, 1]) p.add('stainless', hexBolt(0.02).applyMatrix4(onSurface(f, s + k * 0.12, t, RIB + 0.03)), { frost: 0.2, shadow: false });
+    if (from < STOREY + 1) p.mergeAt(corbel(), onSurface(f, s, 0.02, 0));
+  }
+  p.place(b, [0, 0, 0]);
+  return f;
+}
+
+/** Inset of the plan where the coves end: the compression ring. */
+function crown(): { ring: Outline; roof: Outline } {
+  const lines = PUMP_PLAN.map((a, i) => { const c = PUMP_PLAN[(i + 1) % PUMP_PLAN.length]!, l = Math.hypot(c[0] - a[0], c[1] - a[1]); return { a, n: [-(c[1] - a[1]) / l, (c[0] - a[0]) / l] as const, d: [(c[0] - a[0]) / l, (c[1] - a[1]) / l] as const }; });
+  // The plan runs so that its inside is on one side all the way: find which.
+  const [mx, mz] = [172, -68], inset = (1 - Math.cos(ROUND)) * COVE;
+  const ring = PUMP_PLAN.map((v, i): [number, number] => {
+    const p = lines[(i + lines.length - 1) % lines.length]!, q = lines[i]!, s = (e: typeof p) => ((mx - e.a[0]) * e.n[0] + (mz - e.a[1]) * e.n[1] > 0 ? 1 : -1);
+    const m = [p.n[0] * s(p) + q.n[0] * s(q), p.n[1] * s(p) + q.n[1] * s(q)], l = Math.hypot(m[0]!, m[1]!);
+    return [v[0] + m[0]! / l * inset, v[1] + m[1]! / l * inset];
+  });
+  // West of the belly's face there is no ceiling to see.
+  const roof: Outline = [[156.9, -77], [158.9, -60], [155.9, -43], [154.2, -39.2], ring[9]!, ring[8]!, ring[7]!, ring[6]!, ring[5]!, ring[4]!, ring[3]!, ring[2]!].reverse() as Outline;
+  return { ring, roof };
+}
+
+/** Cross girder hung under the roof: a deep box with round holes and stiffeners. x from 0 to `L`, its top at y = 0. */
+function girder(L: number, seed: number): Part {
+  const p = new Part(), D = 0.95, n = Math.round(L / 1.5), pitch = L / n;
+  const web = plate([[0, -D + 0.05], [L, -D + 0.05], [L, 0], [0, 0]], 0.05, { back: true, c: 0.003, holes: Array.from({ length: n }, (_, i) => Array.from({ length: 12 }, (_, k): V2 => { const a = k / 12 * Math.PI * 2; return [(i + 0.5) * pitch + Math.cos(a) * 0.3, -D * 0.5 + Math.sin(a) * 0.3]; })) });
+  p.add('sageDark', web.translate(0, 0, 0.025), { slide: true, frost: 0.12 });
+  for (const y of [-D, -0.06]) p.add('sageDark', box(L, 0.05, 0.44, 0.008, { open: ['+x', '-x'] }).translate(L / 2, y + 0.025, 0), { slide: true, frost: 0.18, shade: pick(0.9, 1.05, seed, y) });
+  for (let i = 0; i <= n; i += 2) p.add('sageDark', box(0.03, D - 0.1, 0.36, 0.004).translate(Math.min(L - 0.02, Math.max(0.02, i * pitch)), -D / 2, 0), { frost: 0.12 });
+  for (let i = 1; i < n; i += 2) for (const s of [-1, 1]) p.add('stainless', hexBolt(0.022).rotateX(Math.PI / 2).translate(i * pitch, -D, s * 0.14), { shadow: false });
+  return p;
+}
+
+/** The Jacket Lane from below and beside: quilted silver rolling under into a sage soffit. */
+function belly(b: LevelBuilder) {
+  const p = new Part(), line: Outline = [[152.0, -77.98], [157, -77], [159, -60], [156, -43], [153, -36.3]], R = 1.1, H = ROOF - SOFFIT_UNDER;
+  // The face leans out over the rim a little as it falls, then rounds under.
+  const base = drumWall(line, 0, 100), last = H - R + R * 1.45;
+  const shape = (t: number): [number, number, number] => { if (t <= H - R) return [ROOF - t, 0.55 * Math.sin(t / (H - R) * Math.PI / 2), 0]; const a = (t - (H - R)) / R; return [SOFFIT_UNDER + R - Math.sin(a) * R, 0.55 - (1 - Math.cos(a)) * R, a]; };
+  const f: Surface = {
+    length: base.length, height: last,
+    normal: (s, t) => { const n = base.normal(s, 1), a = shape(t)[2]; return [n[0] * Math.cos(a), -Math.sin(a), n[2] * Math.cos(a)]; },
+    at: (s, t, lift = 0) => { const [y, into, a] = shape(t), n = base.normal(s, 1), q = base.at(s, 0, 0), d = into + lift * Math.cos(a) - 0.5; return [q[0] + n[0] * d, y - Math.sin(a) * lift, q[2] + n[2] * d]; },
+  };
+  quilt(p, f, { cell: 1.45, puff: 0.2, strap: 2, rib: 3, seed: 21, frost: 0.14, frame: 'sageDark', metal: 'aluminium' });
+  // Copper trace heating along the turn, and the sage border the silver tucks into.
+  for (const [t, r, paint] of [[H - R - 0.28, 0.035, 'copper'], [H - R - 0.4, 0.022, 'copper'], [H - R - 0.54, 0.05, 'pvcGrey']] as const) {
+    const pts = Array.from({ length: Math.ceil(f.length / 0.5) + 1 }, (_, i) => f.at(Math.min(f.length, i * 0.5), t, 0.34));
+    p.add(paint, tube(pts, r, 8, { swap: true }), { slide: true, frost: 0.2 });
+  }
+  p.add('sageDark', strip(f, 0, f.length, last - 0.14, 0.15, 0.3), { slide: true, frost: 0.2 });
+  p.place(b, [0, 0, 0]);
+  // Its underside: a plated floor, on joists, with service hatches.
+  ceiling(b, { outline: SOFFIT.map(([x, z]): [number, number] => [x > 152.5 ? x - 0.9 : x, z]), y: SOFFIT_UNDER + 0.02, beams: 'x', seed: 5, style: { panel: 'sage', beam: 'aluminiumDark', pitch: 3.2, bay: 2.4, frost: 0.22, coffers: ['panel', 'panel', 'panel', 'ribbed', 'panel', 'vent'] } });
+}
+
+export function pumpHallShell(b: LevelBuilder, door: Opening) {
+  walls(b, { outline: PUMP_PLAN, floor: PUMP_FLOOR, roof: STOREY, style: HALL_WALL, seed: 40, services: 'mixed' });
+  // The belt between the storeys: a channel, and the cable tray that rides on it.
+  for (const run of runs(PUMP_PLAN)) {
+    const p = new Part(), gaps = run.edge === door.edge ? run.gaps : [];
+    void gaps;
+    const L = run.length, x0 = 0.05, w = L - 0.1, over = run.edge === door.edge ? door.along - door.width / 2 - 0.4 : w;
+    for (const [a, len] of run.edge === door.edge ? [[x0, over], [door.along + door.width / 2 + 0.4, L - door.along - door.width / 2 - 0.45]] : [[x0, w]]) {
+      if (len! < 0.4) continue;
+      p.add('aluminiumDark', barX([[0, 0], [0.3, 0], [0.3, 0.05], [0.24, 0.07], [0.24, 0.27], [0.3, 0.29], [0.3, 0.34], [0, 0.34]], len!, { bevel: 0.008 }).translate(a!, STOREY - 0.02, 0), { slide: true, frost: 0.3 });
+      for (let x = 0.5; x < len!; x += 1.4) p.add('stainless', hexBolt(0.022).translate(a! + x, STOREY + 0.15, 0.24), { frost: 0.2 });
+      if (hash(run.edge, 5) < 0.75) fringe(p, [a!, STOREY - 0.02, 0.29], [a! + len!, STOREY - 0.02, 0.29], { max: 0.3, cover: 0.35, density: 5, seed: run.edge });
+    }
+    p.place(b, run.matrix);
+  }
+  const deckTop = TENDING_DECK + 4.75;
+  // The storey you arrive on has the door in it, and walls of its own.
+  const north = PUMP_PLAN[4]!, east = PUMP_PLAN[5]!;
+  walls(b, { outline: [north, east], open: true, floor: TENDING_DECK, roof: deckTop, style: HALL_WALL, seed: 77, services: 'cables', openings: [{ ...door, edge: 0 }] });
+  for (let e = 0; e < PUMP_PLAN.length; e++) {
+    const west = e === 0 || e === 1 || e === 10 || e === 11;
+    upperWall(b, e, e === 4 ? deckTop : STOREY + 0.3, west ? SOFFIT_UNDER : undefined);
+  }
+
+  const { ring, roof } = crown(), y = SPRING + Math.sin(ROUND) * COVE;
+  // The compression ring all the frames push against.
+  const p = new Part(), round = [ring[9]!, ring[8]!, ring[7]!, ring[6]!, ring[5]!, ring[4]!, ring[3]!, ring[2]!];
+  for (let i = 1; i < round.length; i++) {
+    const a = round[i - 1]!, c = round[i]!, L = Math.hypot(c[0] - a[0], c[1] - a[1]), q = new Part();
+    q.add('aluminiumDark', barX([[-0.4, -0.18], [0.24, -0.18], [0.3, -0.12], [0.3, 0.3], [-0.4, 0.3]], L + 0.24, { bevel: 0.012 }).translate(-0.12, 0, 0), { slide: true, frost: 0.2 });
+    for (let x = 0.6; x < L; x += 1.2) q.add('stainless', hexBolt(0.024).translate(x, 0.02, 0.3), { shadow: false });
+    p.merge(q, a[0], y, a[1], -Math.atan2(c[1] - a[1], c[0] - a[0]) + Math.PI);
+  }
+  p.place(b, [0, 0, 0]);
+  // Two aisles of standby panels, most of them still burning; the coffers between are panels, vents and bare joists.
+  const aisle = (x: number) => Math.abs(x - 168) < 1.6 || Math.abs(x - 181) < 1.6;
+  ceiling(b, {
+    outline: roof, y: ROOF, beams: 'x', seed: 9,
+    style: { panel: 'sageDark', beam: 'aluminiumDark', pitch: 3.6, bay: 3, frost: 0.2, coffers: ['panel', 'panel', 'panel', 'vent', 'panel', 'ribbed', 'open'] },
+    coffer: (x, z) => aisle(x) && Math.floor(z / 3.6) % 2 === 0 ? 'light' : undefined,
+    light: (x, z) => hash(Math.round(x), Math.round(z), 3) < 0.22 ? { color: COLD, strength: 0.12 } : { color: hash(Math.round(z), 8) < 0.3 ? COLD : JADE, strength: 2.6 },
+  });
+  // Cross girders from ring to ring.
+  for (const [i, z] of [-90, -80.5, -71, -61.5, -52, -43].entries()) {
+    const hits: number[] = []; roof.forEach((v, k) => { const w = roof[(k + 1) % roof.length]!; if ((v[1] > z) !== (w[1] > z)) hits.push(v[0] + (z - v[1]) / (w[1] - v[1]) * (w[0] - v[0])); });
+    hits.sort((m, n) => m - n); if (hits.length < 2) continue;
+    girder(hits[hits.length - 1]! - hits[0]!, i).place(b, [hits[0]!, ROOF - 0.3, z]);
+  }
+  // Extract ducts down the length of the roof, between the light aisles.
+  duct(44, 1.1, 0.75, { frost: 0.2 }).place(b, [174.6, ROOF - 1.3, -45], Math.PI / 2);
+  belly(b);
+  void COLD; void ROSE; void growStrip; void mount; void panelLight; void panel; void rod; void vaultWall; void WALL_FACE; void doorSurround;
+}
