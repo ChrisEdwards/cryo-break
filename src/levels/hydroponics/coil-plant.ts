@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { COIL_PIT, COIL_PLAN, DRAIN_OUT, DRAIN_WHEEL, RACKS, RACK_TOPS, SKID, SUMP, SUMP_HEIGHT } from './coil-layout';
 import { DOME, domeY, SPRING, strut, WORK } from './coil-shell';
-import { fringe, skirt } from './kit/ice';
+import { fringe, glaze, skirt } from './kit/ice';
 import { bulkhead } from './kit/fixtures';
 import { hash, Part, pick } from './kit/paint';
 import { hexBolt, panel } from './kit/panels';
@@ -116,6 +116,35 @@ export function buildDrain(b: LevelBuilder) {
   for (const s of [5.6, 9.2, 12.8]) support(p, out.station(s), 0.27, { kind: 'hang', reach: 1.2, frost: 0.4 });
   p.place(b, [0, 0, 0]);
   b.physics_box([71.7, oy, -34.4], [0.8, 0.75, 0.4]);
+}
+
+/** Brine and drain mains round the foot of the wall, each coming down out of the pipe trough and going back up into it,
+ * and the plate exchanger between them that chills one with the other. Tight to the wall: nobody has to walk round it. */
+export function buildPitMains(b: LevelBuilder) {
+  const p = new Part(), y = COIL_PIT, trough = y + 3.12, teal = inset(0.3), white = inset(0.22);
+  const on = (pts: [number, number][], edge: number, t: number, h: number): V3 => { const a = pts[edge]!, c = pts[(edge + 1) % pts.length]!; return [a[0] + (c[0] - a[0]) * t, h, a[1] + (c[1] - a[1]) * t]; };
+  const chains: [from: [number, number], corners: number[], to: [number, number]][] = [[[8, 0.35], [9, 10], [10, 0.86]], [[11, 0.42], [0], [0, 0.72]], [[5, 0.3], [6, 7], [7, 0.8]]];
+  chains.forEach(([from, corners, to], k) => {
+    const run = (pts: [number, number][], h: number, inwards: number) => [on(pts, from[0], from[1] + inwards, trough), on(pts, from[0], from[1] + inwards, h), ...corners.map((i): V3 => [pts[i]![0], h, pts[i]![1]]), on(pts, to[0], to[1] - inwards, h), on(pts, to[0], to[1] - inwards, trough)];
+    const main = pipe(p, run(teal, y + 0.52, 0), 0.155, { paint: 'pvcTeal', joint: 'castTeal', flange: 3.1, frost: 0.4, ice: 0.26, sweep: 1.7, seg: 14, far: true, band: 'white', label: { text: k === 1 ? 'DRAIN MAIN' : 'BRINE RETURN', every: 9, color: 0xbfd6cf } });
+    const feed = pipe(p, run(white, y + 0.98, 0.045), 0.085, { paint: 'pvcWhite', jacket: 0.03, joint: 'castGrey', flange: 3.6, frost: 0.45, ice: 0.34, sweep: 2, seg: 10, far: true });
+    for (const [line, r, reach] of [[main, 0.155, 0.3], [feed, 0.115, 0.22]] as const) for (let s = 3.9; s < line.length - 3.4; s += 2.7) {
+      if (line.elbows.some(([a, c]) => s > a - 0.3 && s < c + 0.3)) continue;
+      const at = line.station(s), side = new THREE.Vector3(at.at[0] - DOME[0], 0, at.at[2] - DOME[1]), d = new THREE.Vector3(...at.dir), out = side.addScaledVector(d, -side.dot(d)).normalize();
+      support(p, at, r, { kind: 'wall', reach, toward: [out.x, 0, out.z], frost: 0.4, far: true });
+    }
+    const at = main.station(main.length * 0.36); if (Math.abs(at.dir[1]) < 0.1) valve(p, at, 0.155, { paint: 'castTeal', wheel: 'red', size: 0.2, frost: 0.3 });
+  });
+  p.place(b, [0, 0, 0]);
+  // Twice the trough has burst its lagging, and what ran out has been freezing on the wall ever since.
+  const walls = runs(COIL_PLAN);
+  for (const [edge, x, w, seed] of [[8, 2.7, 3.4, 31], [5, 1.7, 2.4, 47]] as const) {
+    const q = new Part();
+    for (const [dx, k, h, z] of [[-w * 0.22, 0.62, 4.2, 0.1], [w * 0.24, 0.56, 3.6, 0.13], [0, 0.42, 4.4, 0.19]] as const) glaze(q, w * k, h, x + dx, y + 3.1, z, seed + z * 100, { thick: 1, far: true });
+    skirt(q, x - w * 0.62, x + w * 0.62, y, 0.1, { height: 0.24, reach: 0.55, seed });
+    fringe(q, [x - w * 0.45, y + 3.08, 0.2], [x + w * 0.45, y + 3.08, 0.2], { max: 1.5, cover: 0.85, density: 9, seed, far: true });
+    q.place(b, walls.find((r) => r.edge === edge)!.matrix);
+  }
 }
 
 /** The condensate sump, in the blockout's low cover: an insulated tank with everything on it sunk level with its lid. */

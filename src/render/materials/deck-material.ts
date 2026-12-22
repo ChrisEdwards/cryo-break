@@ -100,7 +100,7 @@ const GLSL_COMMON = /* glsl */`
   #if DECK_RINGS > 0
   uniform vec4 uDeckRings[DECK_RINGS];
   #endif
-  uniform float uDeckUpper;
+  uniform float uDeckUpper, uDeckRime;
   varying vec3 vDeckW;
   varying vec3 vDeckN;
   vec3 deckN = vec3(0.0, 0.0, 1.0);
@@ -147,6 +147,7 @@ const GLSL_SURFACE = /* glsl */`
     vec2 trimDir = vec2(0.0);
     bool plan = false, polar = false;
     vec2 base = P / TILE, bdx = Px / TILE, bdy = Py / TILE;
+    stain = uDeckRime * step(0.5, Ng.y); // ramps and landings; the plan has its own
     if (Ng.y > 0.985) {
       vec4 lv = abs(vec4(wy) - uDeckLevels);
       plan = min(min(lv.x, lv.y), min(lv.z, lv.w)) < 0.07;
@@ -316,6 +317,8 @@ export interface DeckOptions {
   upper?: number;
   /** 0..1: clear ice or water left standing on it in broad patches, dark and glossy, so lamps lie in it as long streaks. */
   film?: number;
+  /** White crust on ramps and anything else off the plan, 0..1: match what `stain` puts on the flats. */
+  rime?: number;
   /** Drain rings round posts and columns: x, z, floor height, outer radius. */
   rings?: [number, number, number, number][];
 }
@@ -333,7 +336,7 @@ export function deckMaterial(o: DeckOptions) {
     uDeckPlan: { value: new THREE.Vector4(plan.origin[0], plan.origin[1], plan.res, o.film ?? 0) },
     uDeckSize: { value: new THREE.Vector2(plan.width, plan.height) },
     uDeckLevels: { value: new THREE.Vector4(...[0, 1, 2, 3].map((i) => o.levels[i] ?? -1e4)) },
-    uDeckUpper: { value: o.upper ?? 1e4 },
+    uDeckUpper: { value: o.upper ?? 1e4 }, uDeckRime: { value: o.rime ?? 0 },
     uDeckRings: { value: rings.map((r) => new THREE.Vector4(...r)) },
   };
   material.onBeforeCompile = (shader) => {

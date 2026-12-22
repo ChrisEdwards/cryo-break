@@ -151,6 +151,20 @@ function buildRack({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, det
   for (let y = bottom + row * 1.5; y < top; y += row) tubes.push(new THREE.TubeGeometry(ring, far ? 24 : 40, 0.028, far ? 3 : 5, true).translate(0, y, 0));
   add(new THREE.Mesh(mergeGeometries(tubes)!, tubeMaterial()), false).name = 'Coil tubes';
 
+  // Hot-gas headers: bare copper up two corners, with a return bend at every coil row. The only warm colour on the rack.
+  const copper: THREE.BufferGeometry[] = [];
+  plan.forEach(([x, z], i) => {
+    if (i % 2) return;
+    const [u, w] = plan[(i + 1) % plan.length], span = Math.hypot(u - x, w - z), tx = (u - x) / span, tz = (w - z) / span, sx = area > 0 ? tz : -tz, sz = area > 0 ? -tx : tx;
+    const at = (along: number, outBy: number, y: number) => new THREE.Vector3(x + tx * along + sx * outBy, y, z + tz * along + sz * outBy);
+    copper.push(new THREE.CylinderGeometry(0.075, 0.075, high - 0.7, far ? 6 : 10).translate(...at(0.3, 0.4, bottom + high / 2 + 0.1).toArray()));
+    for (let y = bottom + row * 0.62; y < top - row; y += row) {
+      copper.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(0.3, 0.4, y), at(0.52, 0.42, y), at(0.66, 0.36, y + 0.05), at(0.7, 0.05, y + 0.06)]), far ? 4 : 10, 0.042, far ? 4 : 7));
+      if (!far) copper.push(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10).translate(...at(0.3, 0.4, y).toArray()));
+    }
+  });
+  add(new THREE.Mesh(mergeGeometries(copper)!, headerMaterial()), false).name = 'Coil headers';
+
   // Posts at the corners, a rail at the foot and a pipe up each corner, all white with frost.
   const steel: THREE.BufferGeometry[] = [];
   plan.forEach(([x, z], i) => {
@@ -179,13 +193,29 @@ function buildRack({ plan, bottom, top, seed, row = 0.92, weight = 1, clear, det
     list.push(...icicleRow([x, y - 0.1, z0 + 0.3], [x, y - 0.1, z1 - 0.3], random, { gap: far ? [0.16, 0.5] : [0.06, 0.24], length: [0.12, 0.42], big: 0.22, bigLength: [0.5, 1.7], skip: bare }));
   }
   add(new THREE.Mesh(mergeGeometries(pipes)!, coilIceMaterial()), false).name = 'Coil underside';
-  const step = far ? 3 : 4;
-  for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += step) {
+  const step = 4;
+  if (!far) for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i += step) {
     const y = bottom + j * row + 0.10 * row, { push } = skin(i / n, y), next = skin(((i + step) % n) / n, y).push;
-    if (Math.min(push, next) < 0 || random() > (far ? 0.55 : 0.8)) continue;
+    if (Math.min(push, next) < 0 || random() > 0.8) continue;
     const p = points[i], q = points[(i + step) % n], reach = push - 0.05, reachTo = next - 0.05;
     list.push(...icicleRow([p.x + out[i].x * reach, y, p.z + out[i].z * reach], [q.x + out[i].x * reachTo, y, q.z + out[i].z * reachTo], random,
-      { gap: far ? [0.16, 0.4] : [0.06, 0.18], length: far ? [0.16, 0.34] : [0.08, 0.3], big: 0.08, bigLength: [0.32, 0.6] }));
+      { gap: [0.06, 0.18], length: [0.08, 0.3], big: 0.08, bigLength: [0.32, 0.6] }));
+  }
+  if (far) {
+    // From across the room a row's fringe is a strip of card with icicles cut out of it: thousands of points for two
+    // triangles a stride. Whoever is near enough to see round one has the real ones.
+    const curtains: { at: number[]; uv: number[]; index: number[]; color: number[] } = { at: [], uv: [], index: [], color: [] };
+    for (let j = 1; j < high / row; j++) for (let i = 0; i < n; i++) {
+      const y = bottom + (j + 0.12) * row, k = (i + 1) % n, a = skin(i / n, y + 0.12 * row).push - 0.05, c = skin(k / n, y + 0.12 * row).push - 0.05;
+      if (Math.min(a, c) < -0.05) continue;
+      const p = points[i], q = points[k], h = 0.4 + 0.16 * lump(i * 0.23 + j * 9, j), base = curtains.at.length / 3, u0 = i / n * Math.round(length / 1.1) + j * 0.37, u1 = (i + 1) / n * Math.round(length / 1.1) + j * 0.37;
+      curtains.at.push(p.x + out[i].x * a, y, p.z + out[i].z * a, q.x + out[k].x * c, y, q.z + out[k].z * c, q.x + out[k].x * c, y - h, q.z + out[k].z * c, p.x + out[i].x * a, y - h, p.z + out[i].z * a);
+      curtains.uv.push(u0, 1, u1, 1, u1, 0, u0, 0); curtains.color.push(0.7, 0, 0.3, 0.7, 0, 0.3, 0, 0, 1, 0, 0, 1);
+      curtains.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const strip = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(curtains.at, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(curtains.uv, 2)).setAttribute('color', new THREE.Float32BufferAttribute(curtains.color, 3));
+    strip.setIndex(curtains.index); strip.computeVertexNormals();
+    add(new THREE.Mesh(strip, curtainMaterial()), false).name = 'Coil fringe';
   }
   root.add(icicles(list, { seed, long: far ? Infinity : 0.6 }));
   root.userData.icicles = list;
@@ -206,15 +236,29 @@ function frozenPipe(x: number, y: number, z0: number, z1: number, step: number, 
   return g;
 }
 
-let ice: THREE.MeshStandardMaterial | null = null, fins: THREE.MeshStandardMaterial | null = null, tubes: THREE.MeshStandardMaterial | null = null, frame: THREE.MeshStandardMaterial | null = null;
+let ice: THREE.MeshStandardMaterial | null = null, fins: THREE.MeshStandardMaterial | null = null, tubes: THREE.MeshStandardMaterial | null = null, frame: THREE.MeshStandardMaterial | null = null, header: THREE.MeshStandardMaterial | null = null, curtain: THREE.MeshStandardMaterial | null = null;
 /** White and silver, bright at its edges. */
 export const coilIceMaterial = () => ice ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0xb9d0d6, roughness: 0.3, metalness: 0 }),
-  { cover: 0.42, up: 0.3, vertex: true, grown: true, scale: 1.45, relief: 1.2, through: 0.8, sparkle: 1 }), { name: 'coil-ice' });
+  { cover: 0.42, up: 0.3, vertex: true, grown: true, scale: 1.45, relief: 1.5, through: 0.55, sparkle: 1 }), { name: 'coil-ice' });
 const frameMaterial = () => frame ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0x9aa6a6, roughness: 0.5, metalness: 0.15 }), { cover: 0.56, up: 0.4, scale: 0.8 }), { name: 'coil-frame' });
 const tubeMaterial = () => tubes ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0x8a5a41, roughness: 0.42, metalness: 0.85 }), { cover: 0.28, scale: 0.9 }), { name: 'coil-tube' });
+const headerMaterial = () => header ??= Object.assign(hoarfrost(new THREE.MeshStandardMaterial({ color: 0xb87a52, roughness: 0.4, metalness: 0.7 }), { cover: 0.26, up: 0.3, scale: 0.7 }), { name: 'coil-header' });
+/** Icicles cut from card. The map holds a distance to the nearest edge, not a mask, so it stays whole as it shrinks. */
+function curtainMaterial() {
+  if (curtain) return curtain;
+  const W = 256, H = 64, data = new Uint8Array(W * H * 4), random = makeRng(41), teeth = Array.from({ length: 34 }, () => ({ x: random(), l: 0.25 + 0.75 * random() ** 1.7, w: 0.012 + 0.016 * random() }));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = x / W, down = 1 - (y + 0.5) / H; let d = 0.05 - down;
+    for (const t of teeth) { const across = Math.abs(((u - t.x + 0.5) % 1 + 1) % 1 - 0.5); d = Math.max(d, (t.w * (1 - down / t.l) ** 0.75 || 0) * (down < t.l ? 1 : 0) - across + (down < t.l ? 0 : (t.l - down) * 0.1)); }
+    const k = (y * W + x) * 4; data[k] = data[k + 1] = data[k + 2] = 255; data[k + 3] = Math.max(0, Math.min(255, 128 + d * 128 / 0.03));
+  }
+  const map = new THREE.DataTexture(data, W, H); map.wrapS = THREE.RepeatWrapping; map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.anisotropy = 4; map.needsUpdate = true;
+  curtain = new THREE.MeshStandardMaterial({ color: 0xc6dbe0, roughness: 0.2, metalness: 0, alphaMap: null, map, alphaTest: 0.42, side: THREE.DoubleSide });
+  return curtain = Object.assign(hoarfrost(curtain, { cover: 0, up: 0, vertex: true, scale: 0.8, through: 1, sparkle: 0.6 }), { name: 'coil-fringe' });
+}
 function finMaterial() {
   if (fins) return fins;
-  fins = new THREE.MeshStandardMaterial({ color: 0x8f9a9b, roughness: 0.5, metalness: 0.6, name: 'coil-fins' });
+  fins = new THREE.MeshStandardMaterial({ color: 0x3b464b, roughness: 0.85, metalness: 0.1, name: 'coil-fins' });
   // Fins 11 mm apart, drawn by the shader and gone to their average before they can shimmer.
   fins.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFin; varying vec3 vFinN;')
@@ -225,5 +269,5 @@ function finMaterial() {
         float fin = mix(smoothstep(0.12, 0.5, abs(fract(finU) - 0.5) * 2.0), 0.55, smoothstep(0.3, 0.9, finPx));
         diffuseColor.rgb *= 0.16 + 0.84 * fin;`);
   };
-  return fins = hoarfrost(fins, { cover: 0.3, scale: 1.2 });
+  return fins = hoarfrost(fins, { cover: 0.02, up: 0, scale: 1.2 });
 }

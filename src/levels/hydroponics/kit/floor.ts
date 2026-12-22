@@ -52,6 +52,8 @@ export interface FloorOptions {
   /** Instead of `film`: water over the whole deck that also mirrors every lantern, strip and panel above it, not only real lamps
    * (`reflectLamps`). `split`: a slab at this height parts two storeys. */
   wet?: { film?: number; rough?: number; split?: number };
+  /** Rime on ramps and landings off the plan, 0..1, where `stain` can't reach. */
+  rime?: number;
 }
 
 function sdf(shape: Shape, room: Outline): Zone['sdf'] {
@@ -81,7 +83,7 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
         return Math.max(-1, Math.min(1, dirt + (o.stain?.(x, z, n) ?? 0)));
       },
     });
-    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rings: o.rings, film: o.film });
+    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rime: o.rime, rings: o.rings, film: o.film });
     if (!o.wet) return mat;
     const lamps = glintsOver(b, [origin[0] + pad, origin[1] + pad, Math.max(...xs), Math.max(...zs)], [Math.min(...o.levels), Math.max(...o.levels)]);
     return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, mask: 'deckAO * 1.4 - 0.4' });

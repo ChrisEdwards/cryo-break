@@ -144,7 +144,7 @@ export function wallRun(b: LevelBuilder, run: Run, style: WallStyle, o: Pick<Wal
 }
 
 /** One ring frame: a hat section up the wall with a slotted cap, turning in under the roof. */
-export function ringFrame(b: LevelBuilder, run: Run, x: number, floor: number, roof: number, style: Pick<WallStyle, 'frame' | 'metal' | 'haunch' | 'frost'>, seed = 0.5, slotsTo = Infinity) {
+export function ringFrame(b: LevelBuilder, run: Run, x: number, floor: number, roof: number, style: Pick<WallStyle, 'frame' | 'metal' | 'haunch' | 'frost'> & { plainAbove?: boolean }, seed = 0.5, slotsTo = Infinity) {
   const p = new Part(), h = roof - floor, r = Math.min(style.haunch, h * 0.3), web = 0.105, foot = 0.17, D = FRAME_DEPTH - 0.02;
   // Path up the wall at z = 0 and round into the roof; the section reaches to its left, so walk it top to bottom.
   const path: V2[] = r > 0.05 ? [[r * 1.5, roof], ...bend(r, roof - r, r, Math.PI / 2, Math.PI, 7), [0, floor]] : [[0, roof], [0, floor]];
@@ -155,11 +155,12 @@ export function ringFrame(b: LevelBuilder, run: Run, x: number, floor: number, r
   // Cap plate with lightening slots: dark behind, so it reads as hollow.
   const lo = floor + 0.34, hi = roof - Math.max(r, 0.1) - 0.12, n = Math.max(1, Math.round((hi - lo) / 0.62)), step = (hi - lo) / n, slots: V2[][] = [];
   const slot = (cy: number, half: number, wide: number): V2[] => [[-wide, cy - half + wide * 0.6], [-wide * 0.5, cy - half], [wide * 0.5, cy - half], [wide, cy - half + wide * 0.6], [wide, cy + half - wide * 0.6], [wide * 0.5, cy + half], [-wide * 0.5, cy + half], [-wide, cy + half - wide * 0.6]];
-  // Holes are dear: above `slotsTo` metres they are only drawn on.
+  // Holes are dear: above `slotsTo` metres they are only drawn on, or left out
+  // (`plainAbove`) where a tall wall of them would read as dashed lines.
   const cutTo = Math.max(1, Math.min(n, Math.ceil((slotsTo - lo) / step))) * step;
   for (let i = 0; i < n; i++) {
     if ((i + 0.5) * step < cutTo) slots.push(slot((i + 0.5) * step, step * 0.3, 0.032));
-    else p.add('black', box(0.06, step * 0.56, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, lo + (i + 0.5) * step, face + 0.018), {});
+    else if (!style.plainAbove) p.add('black', box(0.06, step * 0.56, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, lo + (i + 0.5) * step, face + 0.018), {});
   }
   p.add('black', box(0.14, hi - lo, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(x, (lo + hi) / 2, face + 0.001), {});
   if (cutTo < hi - lo - 0.01) p.add(style.metal, box(0.244, hi - lo - cutTo, 0.016, 0.004, { open: ['-z'] }).translate(x, (lo + cutTo + hi) / 2, face + 0.01), { ...coat, shade: 1 });

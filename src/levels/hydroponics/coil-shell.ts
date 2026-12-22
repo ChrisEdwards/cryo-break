@@ -42,7 +42,7 @@ export const DOORWAYS: Opening[] = [
   { edge: 2, along: 3, width: 4.8, bottom: GALLERY_FLOOR, top: GALLERY_FLOOR + 2.8 },
   { edge: 11, along: 14.5, width: 4.8, bottom: COIL_TOP, top: COIL_TOP + 3 },
 ];
-const STYLE = { ...PLANT_WALL, frame: 'aluminiumDark' as Paint, metal: 'aluminium' as Paint, frost: 0.34, haunch: 0 };
+const STYLE = { ...PLANT_WALL, frame: 'aluminiumDark' as Paint, metal: 'aluminium' as Paint, frost: 0.34, haunch: 0, plainAbove: true };
 
 /** How far the wall is from the dome's axis in the direction of (x, z). */
 function reach(x: number, z: number) {
@@ -156,7 +156,7 @@ const LEDGES = [P + 3.76, P + 9.92, P + 13.02];
 
 /** One pillow of quilted foil in the wall's plane: puffed between its hems, dark where it is stitched down. */
 function pillow(p: Part, x0: number, x1: number, y0: number, y1: number, z: number, seed: number, frost: number, paint: Paint = 'quilt') {
-  const nx = Math.max(1, Math.round((x1 - x0) / 0.95)), ny = Math.max(1, Math.round((y1 - y0) / 0.95)), n = 4, f = new Faces();
+  const nx = Math.max(1, Math.round((x1 - x0) / 0.95)), ny = Math.max(1, Math.round((y1 - y0) / 0.95)), n = 3, f = new Faces();
   const w = (x1 - x0) / nx, h = (y1 - y0) / ny;
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const puff = pick(0.045, 0.085, seed, i, j);
@@ -174,7 +174,7 @@ function wallBay(b: LevelBuilder, { run, x0, x1, seed, first, last, index }: Bay
   const p = new Part(), end = 0.085, a = x0 + (first && run.turn[0] > 0.1 ? end : 0), c = x1 - (last && run.turn[1] > 0.1 ? end : 0), w = c - a, mid = (a + c) / 2;
   const close = (y: number, d?: number) => { const [x, , z] = run.at(mid, 0, 0.1); return near(x, y, z, d); };
   const back = (lo: number, hi: number) => clear(run, a, c, lo, hi).forEach(([p0, p1, q0, q1]) =>
-    p.add('black', box(p1 - p0, q1 - q0, 0.02, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.002), { shade: 0.9 }));
+    p.add('aluminiumDark', box(p1 - p0, q1 - q0, 0.02, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.002), { shade: 0.5, frost: 0.1 })); // black seams would crawl from across the pit
   back(P, SPRING);
   STAGES.forEach(({ y0, y1, rows, paints, kinds, frost }, s) => {
     const step = (y1 - y0) / rows, bank = hash(run.edge, Math.floor(index / 2), s), paint = paints[Math.floor(bank * paints.length)]!;
@@ -197,9 +197,9 @@ function wallBay(b: LevelBuilder, { run, x0, x1, seed, first, last, index }: Bay
   for (const [p0, p1, q0, q1] of clear(run, a, c, ...PIPE_BAND)) {
     if (q1 - q0 < 0.5) continue;
     const L = p1 - p0;
-    p.add('steelDark', box(L, q1 - q0, 0.012, 0.002, { open: ['-z', '+x', '-x'], border: 0.35 }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.02), { slide: true, shade: 0.8 });
+    p.add('galvDark', box(L, q1 - q0, 0.012, 0.002, { open: ['-z', '+x', '-x'], border: 0.35 }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.02), { slide: true, shade: 0.8, frost: 0.2 });
     const line = (paint: Paint, y: number, r: number, frost: number, z = 0.04 + r) => p.add(paint, tube([[p0, y, z], [p1, y, z]], r, r > 0.04 ? 12 : 6, { swap: true }), { slide: [seed * 9, y], frost });
-    line('jacket', q0 + 0.16, 0.068, 0.35); line('pvcTeal', q0 + 0.33, 0.05, 0.4); line('copper', q0 + 0.45, 0.019, 0.1, 0.1); line('copper', q0 + 0.51, 0.013, 0.15, 0.1); line('rubber', q0 + 0.58, 0.014, 0, 0.09); line('rubberGrey', q0 + 0.615, 0.011, 0, 0.09);
+    line('jacket', q0 + 0.16, 0.068, 0.35); line('pvcTeal', q0 + 0.33, 0.05, 0.4); line('copper', q0 + 0.475, 0.034, 0.08, 0.09); line('rubberGrey', q0 + 0.58, 0.026, 0, 0.09); // nothing thinner: it would crawl from across the pit
     for (let x = p0 + 0.35; x < p1 - 0.1; x += 0.9) {
       p.add('galv', box(0.035, q1 - q0 - 0.03, 0.022, 0.004, { open: ['-z'] }).translate(x, (q0 + q1) / 2, 0.178), { slide: true, frost: 0.4 });
     }
@@ -208,12 +208,10 @@ function wallBay(b: LevelBuilder, { run, x0, x1, seed, first, last, index }: Bay
   // Cable trough above head height on the walkway.
   for (const [p0, p1, q0, q1] of clear(run, a, c, ...TRAY_BAND)) {
     if (q1 - q0 < 0.35) continue;
-    p.add('steelDark', box(p1 - p0, q1 - q0, 0.012, 0.002, { open: ['-z', '+x', '-x'] }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.02), { slide: true, shade: 0.7 });
-    for (let k = 0; k < 5; k++) {
-      const y = q0 + 0.05 + k * 0.045, sag = pick(0.004, 0.03, seed, k);
-      p.add(k === 3 ? 'amber' : k % 2 ? 'rubberGrey' : 'rubber', tube(Array.from({ length: 6 }, (_, i): V3 => [p0 + (p1 - p0) * i / 5, y - Math.sin(i / 5 * Math.PI) * sag, 0.05 + (k % 2) * 0.03]), k === 0 ? 0.021 : 0.013, 6, { swap: true }), {});
-    }
-    p.add('copper', tube([[p0, q1 - 0.07, 0.08], [p1, q1 - 0.07, 0.08]], 0.021, 8, { swap: true }), { slide: true, frost: 0.12 });
+    p.add('galvDark', box(p1 - p0, q1 - q0, 0.012, 0.002, { open: ['-z', '+x', '-x'] }).translate((p0 + p1) / 2, (q0 + q1) / 2, 0.02), { slide: true, shade: 0.8, frost: 0.2 });
+    p.add('rubberGrey', tube(Array.from({ length: 5 }, (_, i): V3 => [p0 + (p1 - p0) * i / 4, q0 + 0.06 - Math.sin(i / 4 * Math.PI) * pick(0.004, 0.02, seed), 0.07]), 0.04, 7, { swap: true }), {});
+    p.add('pvcGrey', tube([[p0, q0 + 0.16, 0.07], [p1, q0 + 0.16, 0.07]], 0.032, 7, { swap: true }), { slide: true, frost: 0.2 });
+    p.add('copper', tube([[p0, q1 - 0.1, 0.08], [p1, q1 - 0.1, 0.08]], 0.036, 8, { swap: true }), { slide: true, frost: 0.08 });
     p.add('galv', barX([[0.02, -0.01], [0.15, -0.01], [0.15, 0.045], [0.138, 0.045], [0.138, 0.004], [0.02, 0.004]], p1 - p0, { bevel: 0.002 }).translate(p0, q0, 0), { slide: true, frost: 0.35 });
   }
   // Ledges: a folded sill with frost lying on it and a fringe of ice under its lip.
@@ -338,7 +336,7 @@ export function buildWallLights(b: LevelBuilder) {
   const byEdge = new Map(runs(COIL_PLAN, { openings: DOORWAYS }).map((r) => [r.edge, r]));
   const put = (edge: number, x: number, y: number, w: number, strength = 1.5) => {
     const p = new Part(), run = byEdge.get(edge)!;
-    p.merge(panelLight(w * 1.15, 0.3, { color: STANDBY, strength: strength * 1.5, wash: [2.4, 0.5], frost: 0.45, housing: 'aluminium' }), x, y, 0.1);
+    p.merge(panelLight(w * 1.15, 0.3, { color: STANDBY, strength: strength * 1.5, wash: [3.3, 0.85], frost: 0.45, housing: 'aluminium' }), x, y, 0.1);
     p.place(b, run.matrix);
   };
   // Pit level, then the walkway's own headlights, then high up.
@@ -367,18 +365,18 @@ export function buildDome(b: LevelBuilder) {
   for (let j = 0; j < rings.length - 1; j++) {
     const wide = j >= 4 ? 2 : 1, t0 = rings[j]!, t1 = rings[j + 1]!;
     for (let k = 0; k < N; k += wide) {
-      const seed = hash(j, k, 5), n = 6, span = Math.min(wide, N - k), f = new Faces(), smooth = seed > 0.93;
+      const seed = hash(j, k, 5), span = Math.min(wide, N - k), f = new Faces(), smooth = seed > 0.93;
       const [a, c] = [at(k, t0), at(k + span, t0)], w = Math.hypot(c[0] - a[0], c[2] - a[2]), [d, e] = [at(k, t0), at(k, t1)], h = Math.hypot(e[0] - d[0], e[1] - d[1], e[2] - d[2]);
       const cx = Math.max(1, Math.round(w / 1.4)), cy = Math.max(1, Math.round(h / 1.4)), puff = smooth ? 0 : 0.11;
       // Lagging pillows: two or three to a bay, each puffed between its hems.
       const lift = (u: number, v: number) => puff * Math.sqrt(Math.max(0, Math.abs(Math.sin(Math.PI * u * cx) * Math.sin(Math.PI * v * cy))));
       const spot = (u: number, v: number) => at(k + 0.03 + (span - 0.06) * u, t0 + (t1 - t0) * v, lift(u, v));
-      const nu = cx * (cx > 1 ? 4 : 5), nv = cy * (cy > 1 ? 4 : 5);
+      const nu = cx * 3, nv = cy * 3;
       const vert = (i: number, q: number): Vert => {
         const u = i / nu, v = q / nv, s = spot(u, v), s1 = spot(Math.min(1, u + 0.02), v), s0 = spot(Math.max(0, u - 0.02), v), q1 = spot(u, Math.min(1, v + 0.02)), q0 = spot(u, Math.max(0, v - 0.02));
         const nn = new THREE.Vector3(s1[0] - s0[0], s1[1] - s0[1], s1[2] - s0[2]).cross(new THREE.Vector3(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2])).normalize();
         if (nn.x * (DOME[0] - s[0]) + nn.z * (DOME[1] - s[2]) - nn.y * 6 < 0) nn.negate();
-        return { p: s, n: [nn.x, nn.y, nn.z], uv: [u * w * 1.1, v * h * 1.1], shade: smooth ? 0.85 : 0.6 + 4.2 * lift(u, v) };
+        return { p: s, n: [nn.x, nn.y, nn.z], uv: [u * w * 1.1, v * h * 1.1], shade: smooth ? 0.62 : 0.4 + 3.6 * lift(u, v) };
       };
       const grid = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, q) => vert(i, q)));
       const m = grid[1]![1]!, o = grid[0]![0]!, r = grid[1]![0]!, face = new THREE.Vector3(r.p[0]! - o.p[0]!, r.p[1]! - o.p[1]!, r.p[2]! - o.p[2]!).cross(new THREE.Vector3(m.p[0]! - o.p[0]!, m.p[1]! - o.p[1]!, m.p[2]! - o.p[2]!));
@@ -393,14 +391,14 @@ export function buildDome(b: LevelBuilder) {
   // Purlins between the ribs.
   for (let j = 1; j < rings.length - 1; j++) for (let k = 0; k < N; k++) {
     const t = rings[j]!, a = at(k, t, 0.12), c = at(k + 1, t, 0.12), up = at(k + 0.5, t, 0), dn = at(k + 0.5, t, 1);
-    strut(p, a, c, 0.11, 0.2, 'aluminiumDark', { frost: 0.2, up: [dn[0] - up[0], dn[1] - up[1], dn[2] - up[2]] });
+    strut(p, a, c, 0.11, 0.2, 'aluminium', { frost: 0.24, up: [dn[0] - up[0], dn[1] - up[1], dn[2] - up[2]] });
   }
   p.place(b, [0, 0, 0]);
   feet.forEach(({ p: foot, main }, k) => {
     const { ux, uz, D } = polar(foot), q = new Part(), last = main ? Math.PI / 2 : rings[4]!, n = main ? 14 : 8, W = main ? 0.17 : 0.09, d = main ? 0.46 : 0.24, web = main ? 0.03 : 0.022;
     const path: V2[] = Array.from({ length: n + 1 }, (_, i): V2 => { const t = last * i / n; return [D * Math.cos(t), SPRING + RISE * Math.sin(t)]; });
     // An I-section: wide flange to the hull, deep web, cap flange into the room.
-    q.add('aluminiumDark', rib(path, [[-W, 0], [W, 0], [W, 0.03], [web, 0.05], [web, d - 0.05], [W, d - 0.03], [W, d], [-W, d], [-W, d - 0.03], [-web, d - 0.05], [-web, 0.05], [-W, 0.03]]), { slide: [k * 1.3, 0], shade: pick(0.94, 1.08, k, 2), frost: 0.24 });
+    q.add('aluminium', rib(path, [[-W, 0], [W, 0], [W, 0.03], [web, 0.05], [web, d - 0.05], [W, d - 0.03], [W, d], [-W, d], [-W, d - 0.03], [-web, d - 0.05], [-web, 0.05], [-W, 0.03]]), { slide: [k * 1.3, 0], shade: pick(0.94, 1.08, k, 2), frost: 0.24 });
     if (main) q.add('stainless', rib(path, [[-0.05, d], [0.05, d], [0.05, d + 0.014], [-0.05, d + 0.014]]), { slide: [k, 0], frost: 0.22 });
     q.place(b, new THREE.Matrix4().makeRotationY(Math.atan2(ux, uz)).setPosition(DOME[0] + ux * CROWN_R, 0, DOME[1] + uz * CROWN_R));
   });

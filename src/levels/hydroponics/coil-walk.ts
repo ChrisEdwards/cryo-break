@@ -35,7 +35,7 @@ const middle = (o: Outline): [number, number] => [o.reduce((s, [x]) => s + x / o
 export function buildFloors(b: LevelBuilder) {
   const [sx, sz] = middle(SUMP), under = RACKS.map(({ plan }) => grow(plan, 0.7));
   floorPlan(b, {
-    name: WALK, outline: COIL_PLAN, levels: [GALLERY_FLOOR, HALL_FLOOR, VALVE_LANDING, COIL_TOP], base: 'grating', upper: 0,
+    name: WALK, outline: COIL_PLAN, levels: [GALLERY_FLOOR, HALL_FLOOR, VALVE_LANDING, COIL_TOP], base: 'grating', upper: 0, rime: 0.62,
     zones: [
       { finish: 'composite', shape: { path: [[82, -17], [76.8, -13], [76.6, 0], [73.5, 0]], width: 2.2 }, why: 'The way through: solid underfoot' },
       { finish: 'tread', shape: { rect: [73.5, -20, 74.15, 2.5] }, why: 'Plate at the drop' },
@@ -52,7 +52,7 @@ export function buildFloors(b: LevelBuilder) {
     ],
     traffic: [{ path: [[81, -17], [76.8, -13], [76.5, -1], [73, 0]] }, { path: [[51, -20.5], [57.7, -21.9], [66.5, -21.8], [70.4, -21.5]] }],
     // Rime along every free edge and drifts under the wet end of each coil.
-    stain: (x, z, n) => 0.75 * Math.max(0, n - 0.42) * 2 + (under.some((u) => insidePoly(u, x, z)) ? 0.7 : 0),
+    stain: (x, z, n) => 0.42 + 0.75 * Math.max(0, n - 0.38) * 2 + (under.some((u) => insidePoly(u, x, z)) ? 0.5 : 0),
   });
   const gutters: Outline[] = [[[65.5, -16.6], [sx, sz]], [[51.5, -13.3], [58, -10.5], [sx, sz]], [[75.4, -5.3], [70, -7.6], [sx, sz]], [[56, -30], [58, -20], [62, -13], [sx, sz]]];
   floorPlan(b, {
