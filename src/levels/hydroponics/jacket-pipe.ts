@@ -194,6 +194,6 @@ function moving(b: LevelBuilder) {
 export function buildDrainLine(b: LevelBuilder) {
   plinth(b); saddles(b); glass(b); moving(b);
   const p = new Part();
-  for (const s of [4.6, 15.4, GLASS + 3.2, 38, 47]) if (s < LINE.length - 1) { const m = upright(s), z = new THREE.Vector3().setFromMatrixColumn(m, 2); wrapLabel(p, LINE.station(s), R + 0.004, { kind: 'flow', text: 'DRAIN MAIN', w: 1.15, h: 0.16, color: 0xd9ddd2, back: true }, [z.x, 0.35, z.z]); }
+  for (const s of [4.6, 15.4, GLASS + 3.2, 38, 47]) if (s < LINE.length - 1) { const m = upright(s), z = new THREE.Vector3().setFromMatrixColumn(m, 2); wrapLabel(p, LINE.station(s), R + 0.004, { kind: 'flow', text: 'DRAIN MAIN', w: 1.15, h: 0.16, color: 0x14443f, back: true }, [z.x, 0.35, z.z]); }
   p.place(b, [0, 0, 0]);
 }
