@@ -112,7 +112,7 @@ airlock → dim passage east → arrival terrace (+5) → west terrace (+3.4) �
               undercroft and secret below ↓                                  the main ← causeway ← round the pond ↙
 ```
 
-- **The Heart, quiet (0).** Layout, heights and routes are in `heart-layout.ts`, the room in `heart.ts`, the scene in `heart-script.ts`, its timing in `T.heart`. Stand-in plants come from `blockout-greenery.ts`. `scripts/playtests/heart.js` plays it at a run, at a stroll and straight over the balcony, with skips, deaths and restarts.
+- **The Heart, quiet (0).** Layout, heights and routes are in `heart-layout.ts`, the room in `heart.ts`, the scene in `heart-script.ts`, its timing in `T.heart`. Its plants are finished, in `garden.ts`. `scripts/playtests/heart.js` plays it at a run, at a stroll and straight over the balcony, with skips, deaths and restarts.
 - **Start there:** `__cryo.emit('heart-confessed')` stands on the dock with the confession over. `__cryo.emit('heart')` stands on the arrival terrace with it still to come.
 - **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. Nobody speaks after it.
 - **Pursuit ends at the hatch.** Robots stop and hold fire once the player is in the airlock, and any that got in are put back outside. Don't bar the doorway with a keep-out: a robot caught against it plugs the door. `sheltered()` covers the riser too, and ends at the tank.

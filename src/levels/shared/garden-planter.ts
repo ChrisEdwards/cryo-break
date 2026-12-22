@@ -37,6 +37,8 @@ export const MIXES = {
     { from: 0, to: 0.26, crops: [['lettuce', 3], ['basil', 3], ['mint', 2], ['parsley', 1.5], ['fern', 1.5], ['redleaf', 0.8], ['lavender', 1.2], ['marigold', 1.8]], spacing: 0.42, scale: [1.05, 1.5], block: 1.8 },
     { from: 0.22, to: 0.55, crops: [['squash', 3], ['chard', 2], ['kale', 1.5], ['basil', 2], ['fern', 2], ['wheat', 3]], spacing: 0.52, scale: [1.1, 1.5], block: 2.4 },
     { from: 0.5, to: 0.86, crops: [['taro', 3], ['banana', 0.9], ['tomato', 2.4], ['pole', 2], ['cucumber', 1.6]], spacing: 0.72, scale: [1, 1.35], block: 3.2 },
+    // Broad leaves standing clear of the rest, so the bed's outline rises and falls.
+    { from: 0.12, to: 0.8, crops: [['taro', 6], ['banana', 2], ['fern', 1.5]], spacing: 1.25, scale: [0.7, 1.8] },
     { from: 0.84, to: 1, crops: [['pole', 3], ['cucumber', 2], ['tomato', 2]], spacing: 0.5, scale: [1.2, 1.65], block: 3.6 },
   ],
   /** Shade under a deck. */
@@ -45,23 +47,25 @@ export const MIXES = {
     { from: 0, to: 0.7, crops: [['fern', 4], ['mint', 2]], spacing: 0.5, scale: [0.8, 1.3], block: 1.5 },
     { from: 0.45, to: 1, crops: [['taro', 3], ['fern', 2]], spacing: 0.62, scale: [0.9, 1.35], block: 2.5 },
   ],
-  /** A low, trimmed strip on a lip you look over. */
+  /** A low strip on a lip you look over: full, but under eye height. */
   lip: [
     { from: 0, to: 1, crops: [['thyme', 2], ['clover', 2]], spacing: 0.48, scale: [0.9, 1.25] },
     { from: 0, to: 1, crops: [['basil', 4], ['squash', 3], ['lettuce', 1], ['mint', 2]], spacing: 0.4, scale: [1.15, 1.6], block: 1.5 },
+    { from: 0.2, to: 1, crops: [['squash', 3], ['chard', 2], ['taro', 2]], spacing: 1, scale: [0.85, 1.25] },
   ],
   /** A narrow step between terraces: one crop deep, spilling. */
   step: [
     { from: 0, to: 1, crops: [['clover', 2], ['thyme', 2], ['moss', 1]], spacing: 0.6, scale: [0.95, 1.3] },
     { from: 0, to: 0.5, crops: [['lettuce', 3], ['basil', 3], ['mint', 2.4], ['parsley', 2], ['redleaf', 0.8], ['lavender', 1.1], ['marigold', 1.2]], spacing: 0.4, scale: [1.2, 1.65], block: 1.9 },
     { from: 0.36, to: 0.8, crops: [['basil', 3], ['chard', 2.4], ['squash', 3], ['kale', 1.6], ['wheat', 1.8], ['fern', 1.2], ['taro', 0.8]], spacing: 0.5, scale: [1.2, 1.65], block: 2.3 },
-    { from: 0.72, to: 1, crops: [['tomato', 3], ['wheat', 2], ['pole', 1.6], ['cucumber', 1.2], ['chard', 1]], spacing: 0.46, scale: [0.62, 0.82], block: 2.6 },
+    { from: 0.72, to: 1, crops: [['tomato', 3], ['wheat', 2], ['pole', 1.6], ['cucumber', 1.2], ['chard', 1]], spacing: 0.46, scale: [0.62, 0.9], block: 2.6 },
+    { from: 0.2, to: 0.9, crops: [['taro', 5], ['banana', 1.2], ['fern', 1.4]], spacing: 1.5, scale: [0.5, 1.45] },
   ],
   /** Under a tree. */
   understorey: [
     { from: 0, to: 1, crops: [['moss', 2], ['clover', 3], ['thyme', 1]], spacing: 0.6, scale: [0.95, 1.35] },
     { from: 0, to: 0.55, crops: [['mint', 1.4], ['lavender', 1.6], ['lettuce', 1], ['basil', 2.6], ['marigold', 1.6]], spacing: 0.4, scale: [1.05, 1.45], block: 1.4 },
-    { from: 0.4, to: 1, crops: [['fern', 3], ['taro', 2], ['squash', 2]], spacing: 0.62, scale: [0.85, 1.2], block: 1.6 },
+    { from: 0.3, to: 1, crops: [['taro', 4], ['fern', 2], ['squash', 2]], spacing: 0.7, scale: [0.8, 1.4], block: 1.6 },
   ],
   /** Ground cover only. */
   carpet: [{ from: 0, to: 1, crops: [['clover', 3], ['moss', 2], ['thyme', 2]], spacing: 0.55, scale: [0.9, 1.4] }],

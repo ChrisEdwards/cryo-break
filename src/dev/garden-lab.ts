@@ -22,7 +22,7 @@ export const gardenLab: LevelDef = {
   build(b) {
     b.data.start = [0, 0, 16]; b.data.startYaw = 0;
     b.data.zones.push({ id: 'garden-lab', name: 'GARDEN LAB', min: [-34, -1, -14], max: [34, 9, 20], checkpoint: [0, 0, 16], yaw: 0, reverb: 'hall', sees: [],
-      fog: 0xd3ad5e, fogDensity: 0.004, sky: 0xffe3ae, ground: 0x46602a, exposure: 1.17, amb: 0.5, cold: 0 });
+      fog: 0x9a9a96, fogDensity: 0.004, sky: 0xffffff, ground: 0x6a6a66, exposure: 1.1, amb: 0.5, cold: 0 });
     b.shell([[-33, -13], [33, -13], [33, 19], [-33, 19]], 0, { wall: 'hullDark', floor: 'concrete', ceil: 'hullDark', ceilAt: () => 8, wainscot: 'hull', trimMat: 'steel', ribs: 4 });
     const planter = new GardenPlanter(12), garden = planter.plants;
     for (const [i, { kind, x, z, top }] of PLINTHS.entries()) {
@@ -36,7 +36,7 @@ export const gardenLab: LevelDef = {
     planter.bed([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], top, 'kitchen', { back: (_, z) => (z1 - z) / (z1 - z0) });
     planter.drape([[x0 + 2.1, top, z1], [x0, top, z1]], [0.5, 0.85], { crops: [['bean-vine', 1]], every: 0.26 });
     planter.build(b, [0, 1, 0]);
-    for (let x = -24; x <= 24; x += 12) for (const z of [-5, 6, 15]) b.lamp([x, 7, z], 0xffd594, 260, 20);
+    for (let x = -24; x <= 24; x += 12) for (const z of [-5, 6, 15]) b.lamp([x, 7, z], 0xfff6ea, 230, 20);
   },
   script: () => ({ objective: () => 'Walk among the plants.' }),
 };

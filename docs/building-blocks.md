@@ -7,7 +7,7 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | Ladders, mantling, hand levers | [Climbing](#climbing) | `?level=climb-course` |
 | The station heat readout on the HUD | [Heat meter](#heat-meter) | `?level=climb-course&heat-readout` |
 | Robots HALCYON sends when you run hot | [Heat squads](#heat-squads) | `?level=heat-range` |
-| Plants, living or frozen | [Foliage](#foliage) | `?level=foliage-lab` |
+| Plants, living or frozen | [Foliage](#foliage) | `?level=garden-lab` (living), `?level=foliage-lab` (frozen) |
 | Water, ice, drips, fogged glass | [Water and ice](#water-and-ice) | `?level=foliage-lab` |
 | Low-lying fog, coolant mist, smoke you can walk through | [Ground mist](#ground-mist) | `?level=wake-cycle`, the atrium purge |
 | Frost growing over a window | [Water and ice](#water-and-ice) | `?level=hydroponics`, the opening |
@@ -81,9 +81,17 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 
 ## Foliage
 
-`src/render/foliage.ts`.
+Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/garden-planter.ts`. Frozen crops: `src/render/foliage.ts`. The `living-plants` skill covers adding kinds, leaf textures and tuning.
 
-**Using it**
+**Planting a living garden**
+- The level needs `preload: loadLeafSheet`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone.
+- `garden.bed(outline, top, mix, { back, scale, spacing, clear, inset })` fills an outline with a named mix: `kitchen`, `step`, `wall`, `shade`, `lip`, `understorey`, `carpet`. `back(x, z)` says how far back a point is, 0 at the front to 1, so tall crops stand behind low ones; by default the middle is the back.
+- `garden.drape(line, [shortest, longest], { crops, every, bare, block })` spills vines over an edge. The line runs with the drop on its left, seen from above. `garden.rail(a, b, drop)` hangs them on both sides.
+- `garden.tree('fig' | 'citrus' | 'banana', pos, height)` and `garden.add(kind, pos, { scale, yaw })` for single plants.
+- Plants have no collision. Build kerbs and trunks solid in the room.
+- Each plant sways in the draught, parts around whoever wades through, and loses the leaves a shot passes through for good (the 96 most recently shot plants).
+
+**Frozen crops and the older kit**
 - `b.foliage({ species, pos, size, layout, seed, wind, frozen })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
 - `b.foliage({ pos, plantings, frozen })` batches individually placed specimens in one visibility zone. Each planting has `species`, `pos`, `yaw`, `seed` and `height`. For `hanging-bean`, `hanging-pea`, `hanging-cucumber` and `hanging-sweet-potato`, `height` is the drop length. The vine spills over the lip along local +X before hanging.
 - Set `height` to size a specimen, `seed` to repeat a planting.
@@ -97,7 +105,7 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 - Few shadow casters, and first-use assets prewarmed.
 - **Hero tier** (`src/render/foliage-hero.ts`): set `hero: true` on a frozen `plantings` cluster. Within 7 m of the eye, plants swap to whole cupped and ruffled leaves, six-sided stems, tendrils, pods and blossoms. They stream by tray-sized chunk into one shared pool, so any number of plants costs two draw calls and a fixed triangle cap. Each chunk dissolves in over a third of a second while its base cards dissolve out on the same pixels, so there is no pop, and nothing stays half-faded when you stand still. A full pool keeps the nearest plants.
 
-In the lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the flash-frozen collection.
+In the foliage lab, walk through the wheat or rice, shoot through the living crops, then cross the east passage to the flash-frozen collection.
 
 ## Water and ice
 

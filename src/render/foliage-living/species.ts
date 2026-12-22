@@ -151,10 +151,10 @@ function tree(g: Grower, o: { trunk: number; radius: number; spread: number; dom
   for (const [i, { at, dir, sway }] of ends.entries()) {
     if (i % 3 === 0) g.mass(at, o.spread * 0.3);
     const outward = at.clone().sub(crown).normalize(), light = 0.05 * outward.y;
-    const n = o.citrus ? 6 : 5, base = g.r(0, TAU);
+    const n = o.citrus ? 6 : 5, own = vec(g.r(-0.4, 0.4), 0, g.r(-0.4, 0.4)), base = g.r(0, TAU);
     for (let j = 0; j < n; j++) {
-      const turn = base + j * GOLDEN, lift = o.citrus ? g.r(-0.35, 0.95) : g.r(-0.15, 0.85);
-      const d = aim(turn, lift).addScaledVector(dir, 0.75).addScaledVector(outward, 0.35).normalize(), face = UP.clone().addScaledVector(outward, 0.55);
+      const turn = base + j * GOLDEN, lift = o.citrus ? g.r(-0.35, 0.95) : g.r(-0.75, 0.8);
+      const d = aim(turn, lift).addScaledVector(dir, 0.75).addScaledVector(outward, 0.35).normalize(), face = UP.clone().addScaledVector(outward, 0.55).add(own).add(jitter(g, 0.35));
       if (o.citrus) {
         const length = g.r(0.3, 0.44);
         g.leaf({ layer: 'citrusSprig', at: at.clone().addScaledVector(d, 0.02), dir: d, face, length, wide: 1.1, droop: g.r(0.15, 0.7), fold: 0.2, cup: 0.12, sway, flutter: 0.02, rows: 3, tint: g.shade(0.13, light) });
@@ -164,8 +164,8 @@ function tree(g: Grower, o: { trunk: number; radius: number; spread: number; dom
         }
       } else {
         const { end, dir: set } = g.stalk(at.clone().addScaledVector(dir, (j - n / 2) * 0.022), d, g.r(0.08, 0.15), 0.004, 0.0026, vec(0, 0.15, 0), 2, { sway, near: true });
-        const length = g.r(0.26, 0.42);
-        g.leaf({ layer: g.pick(['fig', 'fig', 'figB']), at: end, dir: set.addScaledVector(UP, -0.15), face, length, droop: g.r(0.25, 0.85), fold: 0.14, cup: 0.12, sway, flutter: 0.024, rows: 4, tint: g.shade(0.13, light) });
+        const length = g.r(0.24, 0.45);
+        g.leaf({ layer: g.pick(['fig', 'fig', 'figB']), at: end, dir: set.addScaledVector(UP, -0.15), face, length, droop: g.r(0.3, 1.2), fold: 0.18, cup: 0.12, sway, flutter: 0.024, rows: 4, tint: g.shade(0.13, light) });
       }
     }
     if (o.citrus ? i % 5 < 2 : i % 5 === 1) {
@@ -397,7 +397,7 @@ export const KINDS = {
     });
   } },
   // ---- trees
-  fig: { height: 4.2, lean: 0.006, crowd: 0.1, mass: 0.55, budget: [60000, 17000, 5200, 1700], variants: 2, grow(g) { tree(g, { trunk: 1.7, radius: 0.13, spread: 2.1, dome: 2.4, limbs: 14, twigs: 6, citrus: false }); } },
+  fig: { height: 4.2, lean: 0.006, crowd: 0.1, mass: 0.55, budget: [60000, 17000, 5200, 1700], variants: 2, grow(g) { tree(g, { trunk: 1.85, radius: 0.13, spread: 2.35, dome: 2.0, limbs: 13, twigs: 5, citrus: false }); } },
   citrus: { height: 4, lean: 0.006, crowd: 0.1, mass: 0.6, budget: [60000, 17000, 5200, 1700], variants: 2, grow(g) { tree(g, { trunk: 1.5, radius: 0.105, spread: 1.95, dome: 2.5, limbs: 14, twigs: 6, citrus: true }); } },
   // ---- vines over an edge
   'bean-vine': { height: 2.4, hangs: true, crowd: 0, lean: 0.05, budget: [4200, 1050, 330, 112], grow(g) {

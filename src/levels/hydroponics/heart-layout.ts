@@ -133,8 +133,9 @@ export const ISLANDS: { plan: Outline; floor: number; mix: 'understorey' | 'shad
 ];
 /** Troughs on the balcony's lip, either side of the view from the door. Each line runs with the drop on its left. */
 export const TROUGHS: { line: Outline; far: number }[] = [
-  { line: [[104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
+  { line: [[106.2, -68.18], [104.2, -68.43], [101, -68.9], [94, -70.6]], far: -1.15 }, { line: [[120.9, -70.76], [116.2, -68.9], [114.4, -68.68]], far: -1.05 },
 ];
+const tree = (r: number, degrees: number, y: number): V3 => { const [x, z] = drumAt(r, degrees); return [x, y, z]; };
 /** Trees, by height to the top of the crown. */
 export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number }[] = [
   { kind: 'fig', at: [120, ARRIVAL + 0.35, -70.95], height: 3.6 },
@@ -144,6 +145,12 @@ export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number 
   { kind: 'citrus', at: [130.4, GROUND + 0.4, -63], height: 6 }, { kind: 'fig', at: [121.2, GROUND + 0.4, -57.6], height: 5.4 },
   { kind: 'citrus', at: [91, ARRIVAL + 0.4, -79.4], height: 5 }, { kind: 'fig', at: [125, GROUND + 0.4, -36.6], height: 5.6 },
   { kind: 'citrus', at: [84.5, WAKE_TERRACE + 0.2, -32.6], height: 4.4 },
+  // In the wall beds, between the big ones.
+  { kind: 'citrus', at: tree(0.93, 179, WEST_TERRACE + 0.4), height: 4.2 }, { kind: 'banana', at: tree(0.92, 204, WEST_TERRACE + 0.4), height: 3.7 },
+  { kind: 'banana', at: tree(0.92, 351, GROUND + 0.4), height: 3.9 }, { kind: 'citrus', at: tree(0.92, 0, GROUND + 0.4), height: 4.4 },
+  { kind: 'citrus', at: tree(0.94, 28, GROUND + 0.4), height: 4.2 }, { kind: 'banana', at: tree(0.94, 60, GROUND + 0.4), height: 3.5 },
+  // Dwarfs on the cascades, rooted a step below the terrace behind them.
+  { kind: 'citrus', at: [87.6, GROUND + 3.2, -69.2], height: 3.1 }, { kind: 'citrus', at: [80, GROUND + 2.1, -61.8], height: 2.9 }, { kind: 'fig', at: [88.4, GROUND + 0.8, -41], height: 3 },
 ];
 /** Rails that vines hang from. */
 export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
@@ -154,8 +161,10 @@ export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [
   { line: [[85, GROUND + 10.8, -39.2], [98, GROUND + 10.8, -35.4]], drop: [1.5, 4.6] },
   { line: [[103, GROUND + 10.2, -35.2], [115.5, GROUND + 10.2, -37.4]], drop: [1, 4] },
   // Over the balcony, either side of the main as you come out of the door.
-  { line: [[121.6, ARRIVAL + 5, -67.4], [110.6, ARRIVAL + 5, -66]], drop: [0.8, 2.9] },
+  { line: [[121.6, ARRIVAL + 5, -67.4], [110.6, ARRIVAL + 5, -66]], drop: [1.4, 3.3] },
   { line: [[103.4, ARRIVAL + 5, -66.2], [92, ARRIVAL + 5, -68.4]], drop: [0.8, 3.1] },
+  // Close by on the left as the garden opens, above the line to the dock.
+  { line: [[114.6, ARRIVAL + 3.8, -69.7], [111.3, ARRIVAL + 3.8, -68.5]], drop: [0.9, 2] },
   // Over SPARK's dock, to one side of the main.
   { line: [[116, GROUND + 5.7, -48.7], [118, GROUND + 5.7, -50.3]], drop: [0.9, 2.4] },
   { line: [[123.8, ARRIVAL + 6.4, -66.4], [127.4, ARRIVAL + 6.4, -58.2]], drop: [2.4, 6.4] },

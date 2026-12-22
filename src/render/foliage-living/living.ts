@@ -34,7 +34,7 @@ export interface Body { pos: THREE.Vector3; centerY: number; halfH: number; radi
 const STEPS = [5.5, 12.5, 25];
 /** Triangles the governor allows in view, and how far it may draw the levels in or let them out. */
 export const LIVING_CAP = 590_000;
-const PULL: [number, number] = [0.3, 1.25];
+const PULL: [number, number] = [0.12, 1.25];
 const FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
 const CUT_JUMP = 3;
 
@@ -294,7 +294,7 @@ export class LivingPlants {
     const cut = !(view.distanceToSquared(this.last) < CUT_JUMP * CUT_JUMP);
     this.last.copy(view);
     // Settle the governor before a cut is seen; otherwise let it drift, so it never shows.
-    for (let i = cut ? 14 : 1; i > 0; i--) {
+    for (let i = cut ? 24 : 1; i > 0; i--) {
       this.triangles = this.measure(view, forward, this.pull);
       const over = this.triangles / LIVING_CAP;
       if (over > 1) this.pull *= cut ? 0.9 : Math.max(0.93, 1 - (over - 1) * 0.5);
