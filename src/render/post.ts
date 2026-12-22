@@ -55,13 +55,13 @@ export class Post {
   private vig: VignetteEffect;
   private focusK = -1;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
-  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera, quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
+  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(scene, camera));
     if (quality !== 'low') {
       const ao = new N8AOPostPass(scene, camera, innerWidth, innerHeight);
       ao.configuration.aoRadius = 1.6; ao.configuration.distanceFalloff = 0.6; ao.configuration.intensity = 2.6;
-      ao.configuration.aoSamples = quality === 'high' ? 16 : 8; ao.configuration.denoiseSamples = 4; ao.configuration.halfRes = quality !== 'high';
+      ao.configuration.aoSamples = quality === 'high' ? 16 : 8; ao.configuration.denoiseSamples = 4; ao.configuration.halfRes = this.halfResAo();
       ao.configuration.gammaCorrection = false;
       this.composer.addPass(ao); this.ao = ao;
     }
@@ -105,7 +105,14 @@ export class Post {
     this.vig.darkness = 0.62 + k * T.guided.focus; this.vig.offset = 0.3 - k * 0.06;
   }
   setExposure(e: number) { (this.exposureFx.uniforms.get('exposure') as THREE.Uniform<number>).value = e; }
-  setSize(w: number, h: number) { this.composer.setSize(w, h); }
+  private halfResAo() {
+    const canvas = this.renderer.domElement;
+    return this.quality !== 'high' || canvas.width * canvas.height > T.render.fullResAoPixels;
+  }
+  setSize(w: number, h: number) {
+    if (this.ao) this.ao.configuration.halfRes = this.halfResAo();
+    this.composer.setSize(w, h);
+  }
   /** free the render targets and passes (a new level brings a new scene, and a new Post to draw it) */
   dispose() {
     this.composer.dispose();

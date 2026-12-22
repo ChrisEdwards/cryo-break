@@ -1,6 +1,6 @@
 // GROUND MIST: low-lying fog rendered as a real volume, not as stacked transparent sheets.
 //
-// A post pass (it runs straight after the scene, before the first-person weapon) marches each pixel's view ray through
+// A post pass (it runs straight after the scene, before the first-person weapon) marches a bounded grid of view rays through
 // a box the level gives it, stopping at the depth buffer, so the mist thickens with distance, swallows the floor and
 // whatever stands in it, and thins where it is shallow. What it is made of comes from best practice for volumetric fog
 // and clouds in shipped games:
@@ -22,14 +22,18 @@
 // Use: `new GroundMist(game.post, camera, { box, field })`, then `update()` every frame with the lights, and `stir()` /
 // `carve()` for movers and shots. It costs nothing while `amount` is 0 (the pass is switched off).
 import * as THREE from 'three';
-import { BlendFunction, Effect, EffectAttribute, type EffectPass } from 'postprocessing';
+import { BlendFunction, Effect, EffectAttribute, ShaderPass, type EffectPass } from 'postprocessing';
+import { T } from '../tuning';
 import type { Post } from './post';
 
 const LIGHTS = 8;
 const NOISE = 32;
 const WAKE = 72;
 
-const FRAGMENT = /* glsl */ `
+// The expensive pass stores scattered HDR radiance and transmittance, never scene colour.
+const MARCH = /* glsl */ `
+uniform highp sampler2D sceneDepth;
+uniform vec2 marchSize;
 uniform highp sampler3D noiseVolume;
 uniform sampler2D wakeField;
 uniform mat4 projInverse;
@@ -56,8 +60,6 @@ float mistPhase(float c) {
   float k = 1.0 + g * g - 2.0 * g * c;
   return (1.0 - g * g) / (12.566 * k * sqrt(k));
 }
-
-float mistRemap(float v, float lo, float hi) { return clamp((v - lo) / max(hi - lo, 1e-3), 0.0, 1.0); }
 
 /** extinction per metre at p: the level's field, its surface heaved up and down by the billows (so the top of a bank
  *  rolls and puts up tendrils), its body thickened and thinned by them, and parted wherever something moved through */
@@ -93,9 +95,11 @@ vec3 mistLight(vec3 p, vec3 rd) {
     vec4 lp = lightPos[i];
     if (lp.w <= 0.0) continue;
     vec3 d = lp.xyz - p;
-    float r2 = dot(d, d), r = sqrt(r2);
-    vec3 l = d / r;
-    float window = clamp(1.0 - pow(r / lp.w, 4.0), 0.0, 1.0);
+    float r2 = dot(d, d), range2 = lp.w * lp.w;
+    if (r2 >= range2) continue;
+    vec3 l = d * inversesqrt(max(r2, 1e-6));
+    float ratio = r2 / range2;
+    float window = 1.0 - ratio * ratio;
     window *= window;
     float cone = lightDir[i].w < -1.5 ? 1.0 : smoothstep(lightDir[i].w, lightDir[i].w + 0.05, dot(-l, lightDir[i].xyz));
     sum += lightCol[i].rgb * (window * cone / max(r2, 0.25)) * mistPhase(dot(l, rd)) * mix(1.0, lit, 0.65) * lightGain;
@@ -103,8 +107,11 @@ vec3 mistLight(vec3 p, vec3 rd) {
   return sum;
 }
 
-void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
-  outputColor = inputColor;
+void main() {
+  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+  if (mistAmount <= 0.0) return;
+  vec2 uv = gl_FragCoord.xy / marchSize;
+  float depth = texture2D(sceneDepth, uv).r;
   vec4 view = projInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
   view /= view.w;
   vec3 world = (viewWorld * vec4(view.xyz, 1.0)).xyz;
@@ -131,8 +138,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     float dt = (s - prev) * span;
     prev = s;
     vec3 p = eyePos + rd * (near + s * span);
-    // nothing within reach of the billows' heave: skip the noise
-    if (mistBase(p - vec3(0.0, HEAVE * 0.5, 0.0)).x + mistBase(p + vec3(0.0, HEAVE * 0.5, 0.0)).x < 0.004) continue;
+    // Evaluating the whole procedural field twice to predict empty space costs
+    // more than sampling the noise. Reject only the guaranteed clear eye bubble.
+    if (near + s * span <= 0.25) continue;
     // a clear bubble round the eye: walking down into a bank never blinds you outright
     float sigma = mistDensity(p) * smoothstep(0.25, NEAR_CLEAR, near + s * span);
     if (sigma < 0.002) continue;
@@ -141,9 +149,45 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     T *= through;
     if (T < 0.015) break;
   }
-  outputColor = vec4(inputColor.rgb * T + light, inputColor.a);
+  gl_FragColor = vec4(light, T);
 }
 `;
+
+// Compare linear depths at exactly the four ray centres. A plain bilinear upscale
+// puts the bright cloud behind a robot onto its silhouette. No frame history to
+// smear a muzzle flash or leave the old camera pose behind during a dash.
+const RESOLVE = /* glsl */ `
+uniform highp sampler2D mistBuffer;
+uniform vec2 marchSize;
+
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  vec2 grid = uv * marchSize - 0.5;
+  vec2 f = fract(grid);
+  float z = -getViewZ(depth);
+  vec4 fog = vec4(0.0);
+  float total = 0.0, best = 0.0;
+  for (int i = 0; i < 4; ++i) {
+    vec2 corner = vec2(i % 2, i / 2);
+    vec2 tap = clamp(floor(grid) + corner + 0.5, vec2(0.5), marchSize - 0.5) / marchSize;
+    vec2 spatial = mix(1.0 - f, f, corner);
+    float dz = (z + getViewZ(readDepth(tap))) / max(0.1, z * 0.05);
+    float matchDepth = 1.0 / (1.0 + dz * dz);
+    best = max(best, matchDepth);
+    float w = (spatial.x * spatial.y + 0.001) * matchDepth;
+    fog += texture2D(mistBuffer, tap) * w;
+    total += w;
+  }
+  fog /= total;
+  // A subpixel foreground wire can miss all four rays. Keep it clear in that case.
+  float confidence = smoothstep(0.001, 0.01, best);
+  outputColor = vec4(mix(inputColor.rgb, inputColor.rgb * fog.a + fog.rgb, confidence), inputColor.a);
+}
+`;
+
+export function mistSize(width: number, height: number) {
+  const scale = Math.min(0.5, Math.sqrt(T.render.mistPixels / (width * height)));
+  return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))] as const;
+}
 
 /** a tileable noise volume: R a billowy fbm (the banks), G inverted Worley cells (the curls eating their edges) */
 function bakeNoise(): THREE.Data3DTexture {
@@ -274,6 +318,10 @@ export interface GroundMistOpts {
 }
 
 class GroundMistEffect extends Effect {
+  // Effect.dispose owns both the render target and the nested pass.
+  private readonly target: THREE.WebGLRenderTarget;
+  private readonly march: ShaderPass;
+  private readonly field: Map<string, THREE.Uniform>;
   constructor(o: GroundMistOpts, noise: THREE.Data3DTexture, wake: THREE.Texture) {
     const vec4s = () => Array.from({ length: LIGHTS }, () => new THREE.Vector4());
     const uniforms = new Map<string, THREE.Uniform>([
@@ -287,20 +335,42 @@ class GroundMistEffect extends Effect {
       ['lightPos', new THREE.Uniform(vec4s())], ['lightCol', new THREE.Uniform(vec4s())], ['lightDir', new THREE.Uniform(vec4s())],
       ...Object.entries(o.uniforms ?? {}),
     ]);
-    super('GroundMist', FRAGMENT.replace('FIELD_CODE', o.field), {
-      attributes: EffectAttribute.DEPTH, blendFunction: BlendFunction.SET, uniforms,
-      defines: new Map([['LIGHTS', String(LIGHTS)], ['STEPS', String(o.steps ?? 26)], ['HEAVE', (o.heave ?? 0.8).toFixed(3)], ['NEAR_CLEAR', (o.nearClear ?? 1.6).toFixed(3)]]),
+    const target = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
     });
+    const size = new THREE.Uniform(new THREE.Vector2());
+    super('GroundMist', RESOLVE, {
+      attributes: EffectAttribute.DEPTH, blendFunction: BlendFunction.SET,
+      uniforms: new Map<string, THREE.Uniform>([['mistBuffer', new THREE.Uniform(target.texture)], ['marchSize', size]]),
+    });
+    this.target = target;
+    this.field = uniforms;
+    uniforms.set('sceneDepth', new THREE.Uniform(null));
+    uniforms.set('marchSize', size);
+    this.march = new ShaderPass(new THREE.ShaderMaterial({
+      uniforms: Object.fromEntries(uniforms),
+      defines: { LIGHTS, STEPS: o.steps ?? 26, HEAVE: (o.heave ?? 0.8).toFixed(3), NEAR_CLEAR: (o.nearClear ?? 1.6).toFixed(3) },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: MARCH.replace('FIELD_CODE', o.field),
+      depthWrite: false, depthTest: false, blending: THREE.NoBlending,
+    }));
   }
-  u<T>(name: string) { return this.uniforms.get(name) as THREE.Uniform<T>; }
-  /** the camera as it is for this very frame (read at render time: a frame-old view would make the mist swim) */
+  u<T>(name: string) { return this.field.get(name) as THREE.Uniform<T>; }
+  override setDepthTexture(depth: THREE.Texture) { this.u<THREE.Texture>('sceneDepth').value = depth; }
+  override setSize(width: number, height: number) {
+    const size = mistSize(width, height);
+    this.target.setSize(...size);
+    this.u<THREE.Vector2>('marchSize').value.set(...size);
+  }
+  /** Read the current pose after the world pass, including guided camera motion. */
   camera?: THREE.Camera;
-  override update() {
+  override update(renderer: THREE.WebGLRenderer) {
     const cam = this.camera;
     if (!cam) return;
     this.u<THREE.Matrix4>('projInverse').value.copy(cam.projectionMatrixInverse);
     this.u<THREE.Matrix4>('viewWorld').value.copy(cam.matrixWorld);
     this.u<THREE.Vector3>('eyePos').value.setFromMatrixPosition(cam.matrixWorld);
+    this.march.render(renderer, null, this.target);
   }
 }
 

@@ -118,7 +118,7 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 
 **Using it:** `new GroundMist(game.post, game.camera, { box, field, ambient, lightGain, heave })` (`src/render/groundmist.ts`), then every frame set `amount` (0 switches it off) and `age`, and call `update(dt, lights)`. `field` is GLSL defining `vec3 mistBase(vec3 p)` (extinction per metre, how full the cover is, how much movers clear it) and `vec2 mistFlow(vec3 p)`. Feed movers to `stir(pos, radius, amount, vel)` and shots to `carve(from, to)`. The atrium's coolant purge is the worked example (`src/levels/wake-cycle/coolant-purge.ts`); skill `volumetric-mist` has the method.
 
-**What it does:** a post pass marches each pixel's ray through the box up to the depth buffer: noise-carved billows on the level's density field, a flow map moving them, lamps, spots and muzzle flashes scattering into it, a shaded underside, and a wake where anything moves or fires through it. One full-screen draw; nothing while `amount` is 0. If the mist hides things from robots, put the shape's numbers in one constant that both the GLSL and the rule read (`WELL_MIST`).
+**What it does:** a reduced-resolution pass marches rays through the box up to scene depth. It includes noise-carved billows on the level's density field, a flow map moving them, lamps, spots and muzzle flashes scattering into it, a shaded underside, and a wake where anything moves or fires through it. A second pass combines the mist with the full-resolution scene using depth to preserve silhouettes. Both passes switch off after warmup while `amount` is 0. If the mist hides things from robots, put the shape's numbers in one constant that both the GLSL and the rule read (`WELL_MIST`).
 
 ## Lift car
 

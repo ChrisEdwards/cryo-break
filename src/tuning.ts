@@ -227,6 +227,10 @@ export const T = {
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,
   },
+  render: {
+    mistPixels: 768 * 432, // maximum rays per frame, independent of display density
+    fullResAoPixels: 2560 * 1440, // beyond this, evaluate contact shadows at half width and height
+  },
   // Shadows from the pooled lamps (src/render/lampshadows.ts)
   shadows: {
     faceSize: 512, // texels across one face of a lamp's shadow cube
