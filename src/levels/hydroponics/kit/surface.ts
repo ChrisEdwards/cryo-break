@@ -25,7 +25,8 @@ const facingQuad = (out: Faces, [a, b, c, d]: readonly [Vert, Vert, Vert, Vert],
   if (dot(g, n) > 0) out.quad(a, b, c, d); else out.quad(a, d, c, b);
 };
 
-function surface(length: number, height: number, base: (s: number, t: number) => V3, facing: (s: number, t: number) => V3): Surface {
+/** Your own surface: `base` maps (along, up) to a point, and `facing` points roughly into the room. */
+export function surface(length: number, height: number, base: (s: number, t: number) => V3, facing: (s: number, t: number) => V3): Surface {
   const normal = (s: number, t: number): V3 => {
     const e = 0.01, n = unit(cross(minus(base(s + e, t), base(s - e, t)), minus(base(s, t + e), base(s, t - e))));
     return dot(n, facing(s, t)) < 0 ? back(n) : n;
@@ -62,8 +63,12 @@ export function vaultWall(section: V2[], length: number, inside: V2): Surface {
   return surface(length, sums[last]!, (s, t) => { const [z, y] = at(t); return [s, y, z]; }, (_, t) => { const [z, y] = at(t); return [0, inside[1] - y, inside[0] - z]; });
 }
 
+/** Part of a surface as one of its own, for quilting one bay of a wall. */
+export const crop = (f: Surface, s0: number, s1: number, t0: number, t1: number): Surface =>
+  ({ length: s1 - s0, height: t1 - t0, at: (s, t, lift) => f.at(s0 + s, t0 + t, lift), normal: (s, t) => f.normal(s0 + s, t0 + t) });
+
 /** A grid of points on part of a surface, raised by `lift`. */
-function patch(f: Surface, s0: number, s1: number, t0: number, t1: number, ns: number, nt: number, lift: (u: number, v: number) => number, look: (u: number, v: number) => { shade?: number; uv: V2 }): G {
+export function patch(f: Surface, s0: number, s1: number, t0: number, t1: number, ns: number, nt: number, lift: (u: number, v: number) => number, look: (u: number, v: number) => { shade?: number; uv: V2 }): G {
   const out = new Faces(), clamp = (x: number) => Math.max(0, Math.min(1, x)), S = (u: number) => s0 + (s1 - s0) * u, T = (v: number) => t0 + (t1 - t0) * v;
   const P = Array.from({ length: ns + 3 }, (_, i) => Array.from({ length: nt + 3 }, (_, j) => { const u = (i - 1) / ns, v = (j - 1) / nt; return f.at(S(u), T(v), lift(clamp(u), clamp(v))); }));
   const V = Array.from({ length: ns + 1 }, (_, i) => Array.from({ length: nt + 1 }, (_, j): Vert => {

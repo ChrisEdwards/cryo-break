@@ -7,7 +7,7 @@ import { paintIndex } from '../../render/materials/ring-paints';
 import { ringLots } from '../../render/materials/ring';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import type { LevelBuilder } from '../../game/level';
-import { box, join, plate, rod, tube, type G, type V2, type V3 } from './kit/shape';
+import { box, Faces, join, plate, rod, tube, type G, type V2, type V3, type Vert } from './kit/shape';
 import { hash, pick, Part, type Paint } from './kit/paint';
 import { screw } from './kit/panels';
 
@@ -26,10 +26,29 @@ const rounded = (w: number, h: number, r: number, n = 3): V2[] => {
     for (let i = 0; i <= n; i++) { const a = (from + 0.5 * i / n) * Math.PI; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
   return out;
 };
+/** A flat front with its edge folded back `fold` metres (0 for none). */
+function face(w: number, h: number, z: number, fold: number): G {
+  const f = new Faces(), v = (x: number, y: number, q: number, n: V3, wear = 0): Vert => ({ p: [x, y, q], n, uv: [x, y], shade: wear ? 0.85 : 1, wear }), a = w / 2 - fold, c = h / 2 - fold;
+  f.quad(v(-a, -c, z, [0, 0, 1]), v(a, -c, z, [0, 0, 1]), v(a, c, z, [0, 0, 1]), v(-a, c, z, [0, 0, 1]));
+  if (fold) for (const [nx, ny] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+    const at = (s: number, o: number): [number, number] => nx ? [nx * (a + o * fold), -s * nx * (c + o * fold)] : [s * ny * (a + o * fold), ny * (c + o * fold)], n: V3 = [nx * 0.8, ny * 0.8, 0.6];
+    const q = [at(1, 0), at(-1, 0), at(-1, 1), at(1, 1)].map(([x, y], i) => v(x, y, i > 1 ? z - fold * 2 : z, n, 1)) as [Vert, Vert, Vert, Vert];
+    f.quad(...q);
+  }
+  return f.build();
+}
+/** An open strip of section [z, y], centred across x: three faces and no ends. */
+function bent(section: V2[], w: number): G {
+  const f = new Faces();
+  for (let i = 1; i < section.length; i++) {
+    const [z0, y0] = section[i - 1]!, [z1, y1] = section[i]!, l = Math.hypot(z1 - z0, y1 - y0), n: V3 = [0, (z1 - z0) / l, -(y1 - y0) / l], v = (x: number, y: number, z: number): Vert => ({ p: [x, y, z], n, uv: [x, y], wear: 0.6 });
+    f.quad(v(-w / 2, y1, z1), v(w / 2, y1, z1), v(w / 2, y0, z0), v(-w / 2, y0, z0));
+  }
+  return f.build();
+}
 /** A bent-bar pull on two feet, across the drawer. */
-function pull(y: number, detail: boolean): [Paint, G][] {
+function pull(y: number): [Paint, G][] {
   const half = 0.074, out = 0.038, z = FRONT;
-  if (!detail) return [['stainless', tube([[-half, y, z], [-half * 0.92, y - 0.004, z + out], [half * 0.92, y - 0.004, z + out], [half, y, z]], 0.0095, 4)]];
   const path: V3[] = [];
   for (const s of [-1, 1]) {
     const leg: V3[] = Array.from({ length: 5 }, (_, i): V3 => { const a = i / 4 * Math.PI / 2, r = 0.017; return [s * (half - r + Math.cos(a) * r), y - 0.004, z + out - r + Math.sin(a) * r]; });
@@ -46,9 +65,9 @@ function pull(y: number, detail: boolean): [Paint, G][] {
 export function drawerFront(detail: boolean): [Paint, G][] {
   const [cw, ch, cy] = CARD, y = -0.042;
   if (!detail) return [
-    ['vaultGreen', box(W, H, 0.03, 0.006, { open: ['-z'], border: 0.3 }).translate(0, 0, FRONT - 0.015)],
-    ['aluminium', box(cw + 0.018, ch + 0.016, 0.004, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(0, cy, FRONT + 0.001)],
-    ...pull(y, false),
+    // Past five metres: a bevelled face, a frame, and a bar with a top and an underside for the light to find.
+    ['vaultGreen', face(W, H, FRONT, 0.007)], ['aluminiumDark', face(cw + 0.018, ch + 0.016, FRONT + 0.0015, 0)],
+    ['aluminiumDark', bent([[0.026, 0.0065], [0.04, 0.004], [0.04, -0.008], [0.026, -0.0095]], 0.15).translate(0, y - 0.004, FRONT)],
   ];
   const parts: [Paint, G][] = [
     // The seal: a fat rubber lip the drawer is pulled down on to.
@@ -56,7 +75,7 @@ export function drawerFront(detail: boolean): [Paint, G][] {
     ['vaultGreen', plate(rounded(W - 0.01, H - 0.01, 0.017), 0.014, { c: 0.004 }).translate(0, 0, FRONT)],
     // Holder: a folded frame the card slides into from the side.
     ['aluminium', plate(rounded(cw + 0.018, ch + 0.016, 0.003, 1), 0.005, { holes: [rounded(cw - 0.003, ch - 0.004, 0.002, 1)], c: 0.0014 }).translate(0, cy, FRONT + 0.0052)],
-    ...pull(y, true),
+    ...pull(y),
   ];
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) parts.push(['stainless', screw(0.0052).translate(sx * (W / 2 - 0.021), sy * (H / 2 - 0.021), FRONT)]);
   for (const s of [-1, 1]) parts.push(['steelDark', screw(0.0028).translate(s * (cw / 2 + 0.0045), cy, FRONT + 0.0052)]);

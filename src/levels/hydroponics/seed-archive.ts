@@ -17,7 +17,7 @@ export function buildSeedArchive(b: LevelBuilder) {
   b.data.zones.push({
     id: ARCHIVE, name: 'SEED ARCHIVE', min: [30.6, floor - 0.5, -74.4], max: [55.8, ARCHIVE_ROOF + 0.3, -48.6],
     checkpoint: ARCHIVE_CHECKPOINT, yaw: Math.PI / 2, sees: [JACKET_LANE],
-    reverb: 'vault', fog: 0x16211d, fogDensity: 0.009, sky: 0xcddad2, ground: 0x464e48, amb: 0.8, exposure: 1.22, cold: 0.9,
+    reverb: 'vault', fog: 0x16211d, fogDensity: 0.009, sky: 0xc6d2cc, ground: 0x3f4742, amb: 0.62, exposure: 1.24, cold: 0.9,
   });
   b.claim(ARCHIVE, () => {
     // What you stand on and hit. All of it is drawn by the modules below.

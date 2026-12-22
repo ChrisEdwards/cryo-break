@@ -10,7 +10,7 @@ import {
 import { frame } from './archive-racks';
 import { ARCHIVE_PORTAL } from './jacket-layout';
 import { ceiling } from './kit/ceiling';
-import { AMBER, bulkhead, growStrip, JADE, mount, panelLight } from './kit/fixtures';
+import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
 import { fringe, rime } from './kit/ice';
 import { hash, pick, Part } from './kit/paint';
@@ -72,7 +72,7 @@ function dome(b: LevelBuilder) {
         }
         if (halves > 1 && h) p.add('galvDark', tube(Array.from({ length: 5 }, (_, y) => domeAt(a, c, 0.5, (k + y / 4) / tiers, 0.03)), 0.014, 5), {});
       }
-      p.add('quiltDark', f.build(), { shade: pick(0.7, 0.95, i, k), frost: k ? 0.05 : 0.14 });
+      p.add('quiltDark', f.build(), { shade: pick(0.52, 0.76, i, k), frost: k ? 0.05 : 0.14 });
       // Purlins ride the hems between one rib and the next.
       const lo = domeAt(a, c, 0, k / tiers, 0.05), hi = domeAt(a, c, 1, k / tiers, 0.05), run = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
       p.add('aluminium', along(box(0.07, run, 0.06, 0.008, { open: ['+y', '-y'] }).translate(0, run / 2, 0), lo, hi), { slide: true, frost: 0.2 });
@@ -132,7 +132,7 @@ function dome(b: LevelBuilder) {
   });
 }
 /** x, z, length, turn, and what its lamp gives. */
-const HUNG: [x: number, z: number, w: number, yaw: number, power: number, reach: number][] = [[46.8, -60.9, 1.9, Math.PI / 2, 40, 16], [41.0, -55.4, 1.7, 0.1, 46, 15], [42.4, -67.0, 1.7, -0.12, 46, 15]];
+const HUNG: [x: number, z: number, w: number, yaw: number, power: number, reach: number][] = [[46.8, -60.9, 1.9, Math.PI / 2, 26, 14], [41.0, -55.4, 1.7, 0.1, 30, 11.5], [42.4, -67.0, 1.7, -0.12, 30, 11.5]];
 
 /** The walls with no racks: cabinet steel, darker than the farm's, and what keeps the room dry. */
 const STYLE: Partial<WallStyle> = {
@@ -154,7 +154,7 @@ function shell(b: LevelBuilder) {
     pipe(p, [[0.1, y + 0.2, 0.1], [run.length - 0.1, y + 0.2, 0.1]], 0.036, { paint: 'pvcTeal', flange: 2.2, joint: 'castGrey', frost: 0.15, seg: 10 });
     pipe(p, [[0.1, y + 0.3, 0.075], [run.length - 0.1, y + 0.3, 0.075]], 0.017, { paint: 'copper', flange: 0, frost: 0.15 });
     p.place(b, run.matrix);
-    for (let k = 0, n = Math.max(1, Math.round(run.length / 5)); k < n; k++) growStrip(1.05, { strength: 1.7, wash: [0.85, 0.16], frost: 0.1 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeRotationX(0.45).setPosition((k + 0.5) / n * run.length, y - 0.055, 0.045)));
+    for (let k = 0, n = Math.max(1, Math.round(run.length / 5)); k < n; k++) growStrip(1.05, { strength: 1.9, wash: [1.3, 0.34], frost: 0.1 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeRotationX(0.45).setPosition((k + 0.5) / n * run.length, y - 0.055, 0.045)));
   }
 }
 
@@ -165,10 +165,10 @@ function overhead(b: LevelBuilder) {
     outline: ARCHIVE_PLAN, y: ARCHIVE_ROOF, beams: 'x', holes: [DOME, CANOPY], seed: 9,
     style: { beam: 'aluminiumDark', panel: 'sageGrey', metal: 'aluminium', frost: 0.16, coffers: ['panel', 'quilt', 'open', 'quilt', 'perf', 'panel'] },
     coffer: (x, z) => near(x, z) ? 'light' : undefined,
-    light: () => ({ strength: 1.7, frost: 0.2 }),
+    light: () => ({ strength: 1, frost: 0.2 }),
   });
-  // One of those panels does carry a lamp: the far end, so the ring closes behind the island.
-  b.lamp([35.9, ARCHIVE_ROOF - 0.9, -61.6], JADE, 40, 13);
+  // Behind the island the grow strips have it: a rose dusk at the far end, for the jade to stand against.
+  b.lamp([34.6, ARCHIVE_ROOF - 1.3, -58.4], ROSE, 15, 9); b.lamp([36.2, ARCHIVE_ROOF - 1.2, -69.2], ROSE, 13, 8.5);
 
   // The canopy over the door: a dropped plenum, plain below, its face a bank of grilles that dries what comes in.
   const y = ARCHIVE_ROOF - CANOPY_DROP;
@@ -200,7 +200,7 @@ function overhead(b: LevelBuilder) {
   for (const line of [north, south]) for (let s = 1.1; s < line.length - 0.5; s += 2.7) support(p, line.station(s), r, { kind: 'hang', reach: 0.44, frost: 0.2 });
   // And round the outside of the dome's edge: what the island is fed by.
   const ring = (k: number, h: number): V3[] => [...DOME, DOME[0]!].map(([x, z]) => { const d = Math.hypot(x - CX, z - CZ); return [CX + (x - CX) * (d + k) / d, ARCHIVE_ROOF + h, CZ + (z - CZ) * (d + k) / d]; });
-  pipe(p, ring(0.34, -0.2), 0.062, { paint: 'pvcTeal', joint: 'castGrey', flange: 2.1, frost: 0.2, seg: 12 });
+  pipe(p, ring(0.34, -0.2), 0.062, { paint: 'pvcTeal', flange: 0, frost: 0.2, seg: 12 });
   pipe(p, ring(0.5, -0.14), 0.034, { paint: 'copper', flange: 0, frost: 0.12, seg: 8 }); pipe(p, ring(0.6, -0.16), 0.02, { paint: 'galv', flange: 0, frost: 0.2, seg: 7 });
   DOME.forEach(([x0, z0], i) => {
     const [x1, z1] = DOME[(i + 1) % DOME.length]!, { m, length } = frame([x0, z0], [x1, z1]), inward = new THREE.Vector3(CX, 0, CZ).applyMatrix4(m.clone().invert()).z > 0 ? -1 : 1;

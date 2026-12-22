@@ -126,7 +126,8 @@ export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost
   const bolt = Math.min(0.014, r * 0.16), c = (r * 1.2 + R) / 2, L = 0.012 + 2 * t + bolt * 2.2;
   for (let k = 0; k < n; k++) {
     const a = (k + 0.5) / n * Math.PI * 2;
-    p.add('stainless', orient(turn([[0, 0], [bolt, 0], [bolt, bolt * 0.8], [bolt * 0.55, bolt * 0.82], [bolt * 0.55, L - bolt * 0.8], [bolt, L - bolt * 0.78], [bolt, L], [0, L]], 6)
+    // A big line's studs show their necks; on anything smaller the flanges hide them.
+    p.add('stainless', orient(turn(r > 0.2 ? [[0, 0], [bolt, 0], [bolt, bolt * 0.8], [bolt * 0.55, bolt * 0.82], [bolt * 0.55, L - bolt * 0.8], [bolt, L - bolt * 0.78], [bolt, L], [0, L]] : [[0, 0], [bolt, 0], [bolt, L], [0, L]], 6)
       .translate(Math.cos(a) * c, 0, Math.sin(a) * c), s, L / 2), { frost: o.frost });
   }
 }

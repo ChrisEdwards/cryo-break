@@ -31,7 +31,7 @@ export const RING_PAINTS = p({
   red: { layer: 'enamel', tint: 0x9a2620, metal: 0.1, rough: -0.04 },
   amber: { layer: 'enamel', tint: 0xc78a2c, metal: 0.1 },
   // The Seed Archive's own green, darker and older than the farm's: a cabinet maker's colour.
-  vaultGreen: { layer: 'enamel', tint: 0x4b614d, metal: 0.1, rough: -0.03, wear: 'chalk' },
+  vaultGreen: { layer: 'enamel', tint: 0x3d5644, metal: 0.1, rough: -0.03, wear: 'chalk' },
   vaultDark: { layer: 'enamel', tint: 0x2c3c32, metal: 0.1, wear: 'chalk' },
   cream: { layer: 'enamel', tint: 0xb9ad95, metal: 0.06, rough: 0.05, wear: 'chalk' },
   // metals. Metalness stays below mirror: the ring is dark, and a mirror of a dark room is black.

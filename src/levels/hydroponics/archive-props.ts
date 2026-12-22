@@ -12,8 +12,8 @@ export const flat = (x: number, y: number, z: number, w: number, h: number, turn
   new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, turnBy, 'YXZ')).multiply(new THREE.Matrix4().makeScale(w, h, 1)).setPosition(x, y, z);
 
 /** A bean: kidney-shaped, on its side. */
-export function bean(r: number, seed: number): G {
-  const g = ball(r, 7, 5).scale(1.55, 0.86, 1), p = g.getAttribute('position');
+export function bean(r: number, seed: number, fine = true): G {
+  const g = (fine ? ball(r, 7, 5) : ball(r, 5, 3)).scale(1.55, 0.86, 1), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r; p.setZ(i, p.getZ(i) + (0.35 - x * x * 0.24) * r * (p.getZ(i) < 0 ? 0.55 : 1)); }
   return g.rotateY(pick(0, 6.3, seed)).translate(0, r * 0.8, 0);
 }
@@ -45,7 +45,7 @@ export function lensLamp(p: Part) {
   h.ice(turn([[0, -0.012], [0.045, -0.009], [R - 0.055, 0.004]], 28, { soft: true }), 0.18).ice(turn([[R - 0.055, 0.018], [0.045, 0.03], [0, 0.034]], 28, { soft: true }), 0.28);
   p.merge(h, ...head, 0, 0.14, -0.1);
   p.add('rubber', tube([[0, 0.15, -0.03], [-0.13, 0.34, -0.11], [knee[0] - 0.02, knee[1] + 0.03, knee[2] - 0.03], [0, 0.63, -0.08], [wrist[0], wrist[1] + 0.035, wrist[2] - 0.03], [head[0] - 0.08, head[1] + 0.05, head[2] - 0.02]], 0.0042, 5), {});
-  p.lamp(head[0] + 0.01, head[1] - 0.06, head[2] + 0.02, WARM, 6.5, 7.5);
+  p.lamp(head[0] + 0.01, head[1] - 0.06, head[2] + 0.02, WARM, 10, 8);
   p.wash(WARM, 0.2, 1.7, 1.7, head[0], 0.0045, head[2], 0, -Math.PI / 2);
 }
 

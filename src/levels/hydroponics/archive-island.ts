@@ -75,7 +75,7 @@ function glazed(p: Part, run: Run, k: number, x0: number, x1: number, lo: number
         label(0.078, 0.03, sy + 0.08, -0.115, -0.2, 0.02); x += 0.125;
       } else {
         p.add('aluminiumDark', box(0.17, 0.03, 0.22, 0.004).translate(x + 0.045, sy + 0.02, back / 2 - 0.02), { slide: true, shade: 0.8 + 0.1 * (id % 3) });
-        for (let e = 0; e < 14; e++) p.add(id % 2 ? 'cream' : 'verdigris', bean(0.009, id + e).translate(x + 0.045 + pick(-0.07, 0.07, id, e), sy + 0.034, back / 2 - 0.02 + pick(-0.09, 0.09, id, e, 2)), { shade: 0.7 + 0.2 * (e % 3) });
+        for (let e = 0; e < 14; e++) p.add(id % 2 ? 'cream' : 'verdigris', bean(0.009, id + e, false).translate(x + 0.045 + pick(-0.07, 0.07, id, e), sy + 0.034, back / 2 - 0.02 + pick(-0.09, 0.09, id, e, 2)), { shade: 0.7 + 0.2 * (e % 3) });
         label(0.07, 0.022, sy + 0.021, back / 2 + 0.092, 0, 0.045); x += 0.2;
       }
     }

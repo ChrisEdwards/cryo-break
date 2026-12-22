@@ -52,13 +52,13 @@ class Racks {
       const col = bay * cols + c, x = bay * wide + POST / 2 + (c + 0.5) * pitch, y = lo + (r + 0.5) * step, s = f.seed * 77 + col * 1.37 + r * 0.173;
       if (f.skip && x > f.skip[0] && x < f.skip[1] && y < TIERS[0] + 0.05) continue;
       const open = f.open?.find((o) => o.col === col && o.row === r);
-      // One in ninety was never quite pushed home.
-      const ajar = open?.out ?? (hash(s, 1) < 0.011 ? pick(0.012, 0.05, s, 2) : pick(-0.0012, 0.0012, s, 2));
+      // One in forty-five was never quite pushed home.
+      const ajar = open?.out ?? (hash(s, 1) < 0.022 ? pick(0.012, 0.075, s, 2) : pick(-0.0012, 0.0012, s, 2));
       const t = Math.min(0.999, Math.max(0, index / total + pick(-0.004, 0.004, s, 8))) * f.families.length, k = f.families[Math.floor(t)]!, from = FAMILY_START[k]!, n = FAMILY_START[k + 1]! - from;
       const hands = Math.exp(-((y - ARCHIVE_FLOOR - 1.35) ** 2) / 0.5), damp = Math.max(0, 1 - (y - ARCHIVE_FLOOR) / 0.8);
       const at = m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, ajar), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, pick(-0.004, 0.004, s, 3))), scale));
       const card = open?.first ? FIRST_SEED : { number: base + index, species: from + Math.floor((t % 1) * n), note: hash(s, 5) < 0.4 ? Math.floor(hash(s, 6) * 31) : -1, age: pick(0.1, 1, s, 7) };
-      this.drawers.push({ at, card, lot: [pick(0.8, 1.16, s, 9) * (hash(bay, f.seed) * 0.12 + 0.94), pick(0.75, 1.3, s, 10) + hands * 0.35, frost * (0.25 + damp * 0.9) * pick(0.2, 1.4, s, 11), hash(s, 12)] });
+      this.drawers.push({ at, card, lot: [(hash(s, 20) < 0.035 ? pick(1.3, 1.6, s, 21) : pick(0.7, 1.16, s, 9)) * (hash(bay, f.seed) * 0.12 + 0.94), pick(0.75, 1.3, s, 10) + hands * 0.35, frost * (0.25 + damp * 0.9) * pick(0.2, 1.4, s, 11), hash(s, 12)] });
       if (ajar > 0.006) p.add('black', box(pitch - 0.03, step - 0.03, 0.002, 0.0005, { open: ['-z'] }).translate(x, y, 0.0005), { shade: 0.5 });
       const pull = (dx: number) => at.clone().multiply(shift(dx, -0.04, 0.066));
       if (open) {
@@ -67,7 +67,7 @@ class Racks {
         };
         drawerTray(open.out, open.contents, s, { gap: open.first ? 3 : undefined, print }).place(this.b, at);
         if (open.first) accessionTag(this.b, pull(-0.04), FIRST_SEED, { print: this.prints, tilt: 0.07 });
-      } else if (hash(s, 14) < 0.009 && y < ARCHIVE_FLOOR + 2.2) {
+      } else if (hash(s, 14) < 0.022 && y < ARCHIVE_FLOOR + 2.2) {
         accessionTag(this.b, pull(pick(-0.04, 0.04, s, 15)), { ...card, note: Math.floor(hash(s, 16) * 31), age: pick(0.3, 1, s, 17) }, { print: this.prints, string: pick(0.03, 0.06, s, 18) });
       }
     }
@@ -84,7 +84,7 @@ class Racks {
       if (f.skip && x > f.skip[0] - 0.1 && x < f.skip[1] + 0.1) continue;
       p.add('vaultGreen', box(0.15, 0.012, 0.11, 0.004, { open: ['-y'] }).translate(x, y + 0.006, 0.085), coat);
       for (const s of [-1, 1]) p.add('vaultGreen', plate([[0, 0], [0.085, 0], [0.085, 0.018], [0.018, 0.12], [0, 0.12]], 0.008, { c: 0.002, back: true }).rotateY(-Math.PI / 2).translate(x + s * 0.066 + 0.004, y + 0.012, 0.042), coat);
-      p.add('stainless', turn([[0.03, 0.012], [0.03, 0.016], [0.019, 0.016], [0.019, 0.032], [0.013, 0.034], [0.012, 0.042], [0.007, 0.049], [0, 0.051]], 10).translate(x, y, 0.094), {});
+      p.add('stainless', turn([[0.03, 0.012], [0.03, 0.016], [0.019, 0.016], [0.019, 0.032], [0.011, 0.044], [0, 0.051]], 6).translate(x, y, 0.094), {});
     }
     if (f.cap !== false && f.plinth !== false) for (let i = 1; i < bays; i += 2) {
       const lug: V2[] = [[-0.05, 0], [0.05, 0], [0.05, 0.02], [0.03, 0.068], [0.014, 0.084], [-0.014, 0.084], [-0.03, 0.068], [-0.05, 0.02]], eye = Array.from({ length: 8 }, (_, k): V2 => [Math.cos(k * Math.PI / 4) * 0.02, 0.052 + Math.sin(k * Math.PI / 4) * 0.02]);
@@ -208,12 +208,12 @@ function nookBacks(b: LevelBuilder) {
 export function buildRacks(b: LevelBuilder) {
   const racks = new Racks(b), F = FACES, y = ARCHIVE_FLOOR, on = (k: keyof typeof F) => frame(F[k].from, F[k].to);
   const south = on('south'), west = on('west'), gs = on('gapSouth'), gn = on('gapNorth'), nw = on('northWest'), north = on('north');
-  racks.face(south.m, south.length, { y0: y, y1: F.south.top, families: [3, 4], bay: 1, seed: 1, skip: [south.length * STEP.from, south.length * STEP.to], open: [{ col: 5, row: 5, out: 0.17, contents: 'envelopes' }] });
+  racks.face(south.m, south.length, { y0: y, y1: F.south.top, families: [3, 4], bay: 1, seed: 1, skip: [south.length * STEP.from, south.length * STEP.to], open: [{ col: 1, row: 4, out: 0.24, contents: 'packets' }, { col: 5, row: 5, out: 0.17, contents: 'envelopes' }] });
   racks.face(west.m, west.length, { y0: y, y1: F.west.top, families: [4, 5, 7], bay: 7, seed: 2, open: [{ col: 6, row: 4, out: 0.21, contents: 'packets' }, { col: 15, row: 3, out: 0.12, contents: 'vials' }] });
   racks.face(gs.m, gs.length, { y0: y, y1: F.gapSouth.top, families: [7], seed: 3 });
   racks.face(gn.m, gn.length, { y0: y, y1: F.gapNorth.top, families: [6], seed: 4 });
   racks.face(nw.m, nw.length, { y0: y, y1: F.northWest.top, families: [1, 6, 2], bay: 18, seed: 5, open: [{ col: 5, row: 4, out: 0.2, contents: 'envelopes', first: true }, { col: 16, row: 3, out: 0.16, contents: 'packets' }] });
-  racks.face(north.m, north.length, { y0: y, y1: F.north.top, families: [0, 1], bay: 23, seed: 6, open: [{ col: 17, row: 4, out: 0.19, contents: 'packets' }, { col: 21, row: 5, out: 0.1, contents: 'vials' }, { col: 7, row: 5, out: 0.14, contents: 'envelopes' }] });
+  racks.face(north.m, north.length, { y0: y, y1: F.north.top, families: [0, 1], bay: 23, seed: 6, open: [{ col: 24, row: 3, out: 0.23, contents: 'packets' }, { col: 17, row: 4, out: 0.19, contents: 'packets' }, { col: 21, row: 5, out: 0.1, contents: 'vials' }, { col: 7, row: 5, out: 0.14, contents: 'envelopes' }] });
   // The nook's front carries the rows on up.
   const nest = frame(NEST_FRONT[0]!, NEST_FRONT[1]!);
   racks.face(nest.m, nest.length, { y0: TIERS[2]!, y1: NEST_TOP, families: [0], seed: 7, plinth: false, cap: false });
