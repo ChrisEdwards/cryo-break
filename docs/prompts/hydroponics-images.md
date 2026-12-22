@@ -25,6 +25,10 @@ The Tower Hall set (TH1–TH8) predates this and was made from text alone.
 
 - **CV2** shows green racks. The vault is white and silver: match CV1 and CV3.
 - **HS1**'s pipe banks narrow the passage. Keep the blockout's full width clear.
+- **JL1** adds a second teal pipe on the hull side and frosted shelving through the archive's mouth. The lane has one drain line, and the archive is dark green drawers (SA1).
+- **SA1** puts a table in front of the island. Build the lit work place into the island itself, so the loop round it stays clear.
+- **BG2** shows an ice basin where the room has a shallow trench. **BG3** shows a blank screen: ours reads 1,472.
+- **NU1** and **EL1** were made without a plate. Take their materials and light, not their layout.
 - **PH3** has an extra rear hatch, and **GH1** an extra service door high on the back wall. Neither leads anywhere, so leave them out or make them plainly sealed plant access.
 
 **Make it again if you see:** brown or wilted plants, a glass roof or sky, a view into space, vines growing on walls, bridges or water pipes, vines that look limp, bare or stringy, red or orange fruit in a frozen room, people or robots, or the usual dark corridor with blue light.
