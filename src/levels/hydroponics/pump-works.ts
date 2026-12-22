@@ -3,14 +3,15 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
-import { duct } from './kit/ceiling';
-import { AMBER, bulkhead, growStrip, JADE, lantern, lowLamp, ROSE } from './kit/fixtures';
+import type { FoliagePlanting } from '../../render/foliage';
+import { AMBER, bulkhead, growStrip, JADE, lantern, ROSE } from './kit/fixtures';
 import { deck, floorPlan } from './kit/floor';
-import { fringe, puddle, rime, skirt } from './kit/ice';
-import { cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from './kit/machines';
+import { fringe, rime, skirt } from './kit/ice';
+import { boltRing, cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from './kit/machines';
 import { hash, Part, pick, type Paint } from './kit/paint';
+import { glint } from './kit/glints';
 import { hexBolt } from './kit/panels';
-import { cableTray, gauge, pipe, sightGlass, support, valve } from './kit/pipes';
+import { cableTray, pipe, support, valve } from './kit/pipes';
 import { runs } from './kit/run';
 import { barX, box, Faces, plate, rod, tube, turn, type V2 } from './kit/shape';
 import { edge, rail, ramp, stairs, type RailOptions } from './kit/stairs';
@@ -174,8 +175,22 @@ export function pumpMains(b: LevelBuilder) {
 export function surgeVessel(b: LevelBuilder, x: number, z: number, h: number) {
   const p = new Part(), r = 2.12;
   p.merge(vessel(r, h - 0.2, { paint: 'cream', base: 0.7, sight: 0.62, manway: false, ice: 0.6, frost: 0.24, seed: 3, plate: ['SURGE VESSEL 1', ['14 000 l   900 kPa', 'HALCYON 2041']] }));
-  // Gauge glasses taller than you, still faintly lit, on the side the room sees.
-  for (const [a, y0] of [[-0.62, 3.2], [0.62, 6.1]] as const) { const q = new Part(); sightGlass(q, [0, 0, 0.18], 2.6, { fill: 0.55, strength: 2.6, frost: 0.2 }); q.wash(JADE, 0.4, 1.4, 3.4, 0, 1.3, 0.01); p.merge(q, Math.sin(a) * r, y0, Math.cos(a) * r, a); }
+  // Two gauge glasses taller than you, still lit from inside: guarded columns on bolted blocks.
+  for (const [a, y0, L, fill] of [[-0.55, 2.0, 3.6, 0.5], [0.62, 6.4, 3.6, 0.82]] as const) {
+    const q = new Part();
+    for (const y of [0, L]) { q.add('castTeal', box(0.52, 0.42, 0.34, 0.03).translate(0, y, 0.17), { slide: true, frost: 0.35 }); for (const sx of [-1, 1]) for (const sy of [-1, 1]) q.add('stainless', hexBolt(0.026).translate(sx * 0.19, y + sy * 0.14, 0.34), { frost: 0.3 }); }
+    q.lens(turn([[0.105, 0.2], [0.105, L * fill], [0, L * fill + 0.01]], 20), 0xa9f2cb, 2.6);
+    q.ice(turn([[0.125, 0.2], [0.125, L - 0.2]], 20, { soft: true }), 0.5);
+    for (const x of [-0.19, 0.19]) q.add('stainless', box(0.05, L - 0.3, 0.09, 0.008).translate(x, L / 2, 0.2), { slide: true, frost: 0.3 });
+    for (let k = 1; k < 5; k++) q.add('stainless', box(0.42, 0.03, 0.04, 0.006).translate(0, L * k / 5, 0.335), { frost: 0.3 });
+    q.wash(0x9ff0c4, 0.5, 2.2, L * 1.35, 0, L * 0.45, 0.012);
+    glint(q, [0, 0.2, 0.2], [0, L * fill, 0.2], 0xa9f2cb, 6);
+    p.merge(q, Math.sin(a) * (r - 0.08), y0, Math.cos(a) * (r - 0.08), a);
+  }
+  // Girth flange below the dome, and ribs that carry it.
+  p.add('cream', turn([[r, 0], [r + 0.2, 0.02], [r + 0.2, 0.1], [r + 0.02, 0.1], [r + 0.02, 0.12], [r + 0.2, 0.12], [r + 0.2, 0.2], [r, 0.24]], 48).translate(0, h - 2.6, 0), { slide: true, frost: 0.5 });
+  boltRing(p, r + 0.13, h - 2.39, 36, 0.034, 0.4);
+  for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU, q = new Part(); q.add('cream', plate([[0, 0], [0.18, 0], [0, -0.42]], 0.04, { back: true }).rotateY(-Math.PI / 2).translate(0.02, 0, 0), { frost: 0.3 }); p.merge(q, Math.sin(a) * r, h - 2.6, Math.cos(a) * r, a); }
   // Its line comes off the top, over, and down to the main behind it.
   pipe(p, [[0, h - 0.5, 0], [0, h + 0.9, 0], [0, h + 0.9, -2.0], [0, 12.7, -2.0]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.7, flange: 0, frost: 0.4, seg: 24 });
   pipe(p, [[-1.0, 0.9, r * 0.8], [-1.0, 0.9, r + 0.36], [-1.0, 0.1, r + 0.36]], 0.16, { paint: 'pvcTeal', sweep: 1.4, seg: 16, frost: 0.4 });
@@ -276,7 +291,7 @@ export function pumpCrane(b: LevelBuilder) {
 
 /** Lanterns set down along the basin's edge and on the island, and the swan-neck lamp over the wheel. */
 export function pumpLanterns(b: LevelBuilder) {
-  const stand = (x: number, z: number, lamp?: [number, number]) => lantern({ strength: 3.2, frost: 0.2, wash: [1.7, 0.95], lamp }, 0.4).place(b, [x, Y + 0.006, z]);
+  const stand = (x: number, z: number, lamp?: [number, number]) => lantern({ strength: 3.2, frost: 0.2, wash: [1.5, 0.6], lamp }, 0.4).place(b, [x, Y + 0.006, z]);
   for (const [x, z] of [[158.4, -66.2], [158.6, -74.6], [161.6, -84.4], [180.9, -86.6], [187.4, -72.6], [186.0, -64.6], [180.2, -53.2], [165.4, -49.4]] as const) stand(x, z);
   stand(169.2, -66.3); stand(174.4, -66.3);
   // Swan neck: PH1's little street lamp in the middle of the ice.
@@ -284,24 +299,54 @@ export function pumpLanterns(b: LevelBuilder) {
   p.add('castDark', turn([[0.17, 0], [0.17, 0.03], [0.09, 0.07], [0.06, 0.16], [0.045, 0.2]], 18), { slide: true, frost: 0.4 });
   p.add('castDark', tube([[0, 0.1, 0], [0, h - 0.5, 0], ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - i / 12 * Math.PI * 1.02; return [0, h - 0.4 + Math.sin(a) * 0.4, 0.4 + Math.cos(a) * 0.4]; })], 0.035, 12), { slide: true, frost: 0.35 });
   p.merge(lantern({ strength: 3.6, frost: 0.2, lamp: [17, 9] }, 0.36), 0, h - 0.38, 0.8, 0, Math.PI);
-  p.wash(AMBER, 0.5, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
+  p.wash(AMBER, 0.22, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
   p.place(b, [173.3, Y, -69.0]);
   b.physics_box([173.3, Y + 1.2, -69.0], [0.06, 1.2, 0.06]);
 }
 
 /** Tubes on the walls: jade working light low, rose above, some of them long dead. */
 export function pumpStrips(b: LevelBuilder) {
+  const heads: FoliagePlanting[] = [];
   for (const run of runs(PUMP_PLAN)) {
     const L = run.length, bays = Math.max(1, Math.round(L / 4.1)), step = L / bays;
     if (run.edge === 4) continue;
     for (let i = 0; i < bays; i++) {
-      const s = hash(run.edge, i, 77), x = (i + 0.5) * step, rose = s < 0.3, on = s < 0.8;
-      if (s > 0.93) continue;
-      const p = new Part();
-      p.merge(growStrip(2.7, { color: rose ? ROSE : JADE, strength: on ? (rose ? 3.4 : 3.0) : 0.06, frost: 0.3, wash: on ? [1.5, rose ? 0.34 : 0.4] : undefined }), x, Y + (rose ? 7.4 : 5.85), -0.07);
+      const s = hash(run.edge, i, 77), x = (i + 0.5) * step, rack = step > 3.4 && (i + run.edge) % 3 !== 1;
+      const p = new Part(), strip = (y: number, color: number, on: boolean) => p.merge(growStrip(2.6, { color, strength: on ? (color === ROSE ? 3.4 : 2.8) : 0.06, frost: 0.3, wash: on ? [1.7, color === ROSE ? 0.24 : 0.24] : undefined }), x, Y + y, -0.07);
+      if (rack) {
+        cropRack(p, x, Y + 5.55, run.edge * 9 + i, run.matrix, heads);
+        strip(9.15, s < 0.55 ? ROSE : WALL_JADE, s < 0.9);
+      } else if (s < 0.85) strip(s < 0.3 ? 7.6 : 6.1, s < 0.3 ? ROSE : WALL_JADE, s < 0.75);
+      if ((i + run.edge) % 2 === 0) p.merge(bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.34] }, 0.15), x + step / 2 - 0.5, Y + 2.45, 0.1);
       p.place(b, run.matrix);
     }
-    void bulkhead; void lowLamp; void puddle; void duct; void gauge;
+  }
+  b.foliage({ pos: [172, Y + 7, -70], plantings: heads, frozen: true, compact: true });
+}
+/** Greener than the panels: what eleven years of standby does to a grow tube. */
+const WALL_JADE = 0xb4f0cf;
+/** Two shelves of crops bolted between the ring frames, each under its own tube, all frozen where they grew. */
+function cropRack(p: Part, x: number, y: number, seed: number, wall: THREE.Matrix4, heads: FoliagePlanting[]) {
+  const W = 2.9, D = 0.56, gap = 1.5;
+  for (const s of [-1, 1]) {
+    p.add('aluminiumDark', box(0.07, gap * 2 + 0.35, 0.07, 0.006).translate(x + s * (W / 2 + 0.05), y + gap + 0.1, 0.04), { slide: true, frost: 0.3 });
+    for (let k = 0; k < 2; k++) p.add('aluminiumDark', plate([[0, 0], [D, 0], [D, 0.05], [0.05, 0.3], [0, 0.3]].map(([a, c]): V2 => [a!, c! - 0.3]), 0.03, { back: true }).rotateY(-Math.PI / 2).translate(x + s * (W / 2 + 0.05) + 0.015, y + k * gap - 0.02, 0.03), { frost: 0.3 });
+  }
+  for (let k = 0; k < 2; k++) {
+    const yy = y + k * gap;
+    p.add('stainless', box(W, 0.16, 0.02, 0.005).translate(x, yy + 0.06, D), { slide: true, frost: 0.4 });
+    p.add('stainless', box(W - 0.05, 0.02, D, 0.004).translate(x, yy - 0.004, D / 2), { slide: true, frost: 0.4 });
+    for (const s of [-1, 1]) p.add('stainless', box(0.02, 0.15, D, 0.004).translate(x + s * W / 2, yy + 0.06, D / 2), { frost: 0.4 });
+    p.add('frost', box(W - 0.05, 0.02, D - 0.05, 0.004).translate(x, yy + 0.1, D / 2), { slide: true, shadow: false });
+    fringe(p, [x - W / 2, yy - 0.02, D], [x + W / 2, yy - 0.02, D], { max: 0.32, cover: 0.55, density: 6, seed: seed + k });
+    rime(p, [x - W / 2, yy + 0.14, D], [x + W / 2, yy + 0.14, D], { r: 0.02, seed: seed + k, cover: 0.6 });
+    const on = hash(seed, k, 5) < 0.86, rose = hash(seed, k, 6) < 0.18;
+    p.merge(growStrip(W - 0.3, { color: rose ? ROSE : WALL_JADE, strength: on ? 3.4 : 0.06, frost: 0.2, wash: on ? [1.0, rose ? 0.22 : 0.34] : undefined }), x, yy + 1.12, 0.02);
+    for (let i = 0; i < 6; i++) {
+      if (hash(seed, k, i, 9) < 0.14) continue;
+      const at = new THREE.Vector3(x + (i - 2.5) * 0.46 + pick(-0.05, 0.05, seed, k, i), yy + 0.1, D * 0.54 + pick(-0.05, 0.05, seed, i, k)).applyMatrix4(wall);
+      heads.push({ species: 'lettuce', pos: [at.x, at.y, at.z], yaw: hash(seed, i, k) * 6.28, height: pick(0.34, 0.46, seed, k, i, 2), spread: 1.05, seed: seed * 31 + k * 7 + i });
+    }
   }
 }
 
@@ -310,14 +355,14 @@ export function pumpStrips(b: LevelBuilder) {
 export function pumpLight(b: LevelBuilder) {
   const flood = (at: V3, to: V3, color: number, energy: number, angle: number, beam = 0.05) => {
     const d = new THREE.Vector3(to[0] - at[0], to[1] - at[1], to[2] - at[2]), len = d.length();
-    b.lamp(at, color, energy, len * 1.7, { spot: { dir: d.normalize().toArray(), angle, len, beam, motes: true } });
+    b.lamp(at, color, energy, len * 1.7, { spot: { dir: d.normalize().toArray(), angle, len, beam, motes: beam > 0 } });
   };
-  flood([171, Y + 15.4, -78], [170, Y, -62], 0xd8f4e6, 620, 0.62);
-  flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 520, 0.5);
+  flood([171, Y + 15.4, -78], [170, Y, -62], 0xd8f4e6, 900, 0.75, 0);
+  flood([182, Y + 15.4, -60], [187.5, Y + 4, -80], 0xe6f2ee, 760, 0.6, 0);
   for (const [at, color, energy, reach] of [
-    [[169.7, TENDING_DECK + 2.9, -98.4], AMBER, 34, 11], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
-    [[150.4, Y + 6.6, -66], JADE, 60, 15], [[166, Y + 6.6, -39.6], JADE, 60, 15], [[193.6, Y + 6.8, -70.5], JADE, 60, 14], [[181, Y + 7.8, -91.5], ROSE, 46, 13], [[190.8, Y + 7.4, -47.5], ROSE, 42, 12],
-    [[153.6, Y + 6.6, -86], JADE, 50, 14],
+    [[166.2, TENDING_DECK + 2.6, -98.6], AMBER, 62, 12], [[163.4, Y + 1.6, -84.8], AMBER, 22, 9], [[159.6, Y + 1.5, -70.5], AMBER, 20, 9], [[183.6, Y + 1.5, -58.5], AMBER, 22, 9],
+    [[154, Y + 9, -66], WALL_JADE, 150, 21], [[166.5, Y + 9, -44], WALL_JADE, 140, 21], [[188.6, Y + 9.4, -69], WALL_JADE, 150, 21], [[180.5, Y + 9, -92], ROSE, 60, 14], [[189.6, Y + 9, -46.5], ROSE, 54, 13],
+    [[157, Y + 9, -86], WALL_JADE, 120, 19],
     [[152, SHELF_FLOOR + 2.1, -46], AMBER, 22, 9], [[166, SHELF_FLOOR + 2.3, -55.4], 0x8fe0bc, 44, 13], [[160, SHELF_FLOOR + 1.9, -44.2], ROSE, 18, 8], [[174, SHELF_FLOOR + 2, -54], 0x8fe0bc, 24, 10],
   ] as [V3, number, number, number][]) b.lamp(at, color, energy, reach);
 }

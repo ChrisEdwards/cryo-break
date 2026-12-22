@@ -4,7 +4,7 @@
 // instead: a soft pool on the surface behind, which costs nothing.
 import * as THREE from 'three';
 import { barX, box, plate, rod, tube, turn, type V2 } from './shape';
-import { Part, type Paint } from './paint';
+import { Part, putWash, type Paint } from './paint';
 import { hexBolt, screw } from './panels';
 import type { V3 } from './shape';
 import { glint } from './glints';
@@ -74,8 +74,20 @@ export function growStrip(length: number, g: Glow = {}): Part {
   p.add('rubber', tube([[-L / 2 + 0.14, 0.12, 0.02], [-L / 2 + 0.06, 0.125, 0.03], [-L / 2 + 0.03, 0.08, 0.05], [-L / 2 + 0.04, 0.03, 0.06]], 0.007, 6), {});
   glint(p, [-L / 2, 0, 0.08], [L / 2, 0, 0.08], color, k * L * 0.75);
   if (g.lamp) p.lamp(0, 0, 0.3, color, g.lamp[0], g.lamp[1]);
-  if (g.wash) p.wash(color, g.wash[1], L + g.wash[0] * 1.6, g.wash[0] * 2, 0, 0, 0.004);
+  if (g.wash) barWash(p, color, g.wash[1], L, g.wash[0]);
   return p;
+}
+
+/** The glow behind a tube: a lozenge with round ends, not the disc a round lamp makes. */
+function barWash(p: Part, color: number, strength: number, L: number, reach: number) {
+  const x = L / 2 - 0.1, at: number[] = [], uv: number[] = [];
+  for (const [x0, x1, u0, u1] of [[-x - reach, -x, -1, 0], [-x, x, 0, 0], [x, x + reach, 0, 1]] as const)
+    for (const [i, v] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]] as const) { at.push(i ? x1 : x0, v * reach, 0.004); uv.push(i ? u1 : u0, v); }
+  const g = new THREE.BufferGeometry(), c = new THREE.Color(color).convertLinearToSRGB(), n = at.length / 3, tint = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) tint.set([c.r * 255, c.g * 255, c.b * 255, Math.min(255, strength * 255)], i * 4);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(tint, 4, true));
+  p.then((b, m) => putWash(b, g.applyMatrix4(m)));
 }
 
 /** Caged amber lantern standing on +y: rails, stair posts, the edge of a deck. The way-on light. */

@@ -44,7 +44,7 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
           float flatness = smoothstep(0.82, 0.97, dot(normal, glintUp));
           float lie = glintNoise(vGlintW.xz * 0.55) * 0.6 + glintNoise(vGlintW.xz * 1.9 + 7.0) * 0.4;
           glintFilm = flatness * uGlintWet.x * (0.45 + 0.55 * smoothstep(0.32, 0.62, lie)) * clamp(${mask}, 0.0, 1.0);
-          diffuseColor.rgb *= 1.0 - 0.42 * glintFilm;
+          diffuseColor.rgb *= 1.0 - 0.6 * glintFilm;
           roughnessFactor = mix(roughnessFactor, uGlintWet.y, glintFilm);
           normal = normalize(mix(normal, glintUp, glintFilm * 0.6));
         }

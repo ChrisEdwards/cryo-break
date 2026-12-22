@@ -14,7 +14,7 @@ import {
 } from '../shared/blockout';
 import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_DOOR, GALLERY_ENTRY, GALLERY_OPEN, HEADER, HEADER_DOOR, HEADER_WIDTH, HEADER_Z,
-  LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
+  NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
   PUMP_PLAN, SHELF, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import { buildPumpIce, LAKE } from './pump-ice';
@@ -30,8 +30,6 @@ export const PUMPS: (PumpOptions & { x: number; z: number })[] = [
 ];
 const SURGE = { x: 191, z: -62 }, PRIMING = { x: 157.8, z: -91.9 };
 const SECRET: V3 = [154.6, PUMP_FLOOR, -93.5];
-const GREEN = 0xcaeee5;
-const WHITE = 0xe6f4ff;
 
 function buildHeader(b: LevelBuilder) {
   const [x, , z] = PUMP_ENTRY;
@@ -136,7 +134,7 @@ export function buildPumpHall(b: LevelBuilder) {
   b.data.zones.push({
     id: PUMP_HALL, name: 'PUMP HALL', min: [146.4, SHELF_FLOOR - 0.4, -100], max: [197, ROOF + 0.3, -34],
     checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [HEADER, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
-    fog: 0x1c2f2b, fogDensity: 0.0058, exposure: 1.2, amb: 0.62, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
+    fog: 0x1c2f2b, fogDensity: 0.0058, exposure: 1.24, amb: 0.9, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
   });
   collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [
