@@ -71,7 +71,7 @@ export class Stacks {
     // --- which sleeper each one is: west bay 1, east bay 3, in rank-and-column order; below, bay 2's, after those with numbers
     let w = 0, e = 0;
     const slots: BankSlot[] = stackSlots().map((s) => ({ ...s, yaw: s.side * Math.PI / 2, sleeper: s.side < 0 ? podIndex(1, ++w) : podIndex(3, ++e) })); // every canopy looks up and in, toward the nave
-    deckSlots().forEach((s, i) => slots.push({ ...s, yaw: s.side * Math.PI / 2, sleeper: podIndex(2, 17 + i) }));
+    deckSlots().forEach((s, i) => slots.push({ ...s, yaw: s.side * Math.PI / 2, sleeper: podIndex(2, 17 + i), lamp: 2.6 })); // (seen only through the bars of the grating)
     slots.forEach((s, i) => { s.child = i % 7 === 3; });
     const n = slots.length, matrices = slots.map((s) => _m.compose(_p.set(s.x, s.y, s.z), _q.setFromAxisAngle(UP, s.yaw), _s).clone());
     this.bank = new PodBank(g, slots);

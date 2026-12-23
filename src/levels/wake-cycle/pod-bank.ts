@@ -18,7 +18,7 @@ import { Part } from '../kit/paint';
 import { POD, canopy, podBody, ensurePodMaterials } from './cryopod';
 
 /** Where one stands: the hinge line's floor, its turn, and which sleeper of the count it holds. */
-export interface BankSlot { x: number; y: number; z: number; yaw: number; sleeper: number; child?: boolean }
+export interface BankSlot { x: number; y: number; z: number; yaw: number; sleeper: number; child?: boolean; /** how bright its lamp is while they sleep, against the others' */ lamp?: number }
 
 /** The full pod inside this many metres, the plain one inside that many, the shell beyond. */
 const NEAR = 7, FAR = 15;
@@ -126,7 +126,7 @@ export class PodBank {
     const mats = g.mats as Record<string, THREE.Material>, { bodies, panes } = versions();
     this.bodies = new Bank(bodies, mats[BAY_RING]!, slots, (l) => l);
     this.panes = new Bank(panes, mats.podCanopy!, slots, (l, s) => (l === 2 ? 2 : 0) + (s.child ? 1 : 0));
-    slots.forEach((_, i) => this.panes.setColorAt(i, ASLEEP));
+    slots.forEach(({ lamp }, i) => this.panes.setColorAt(i, _c.copy(ASLEEP).multiplyScalar(lamp ?? 1)));
     this.bodies.name = 'pod-bank'; this.panes.name = 'pod-bank-canopies';
     for (const mesh of [this.bodies, this.panes]) { g.scene.add(mesh); g.tagZone(mesh, new THREE.Vector3(0, 1, -10)); }
   }
@@ -139,8 +139,8 @@ export class PodBank {
   /** every pod's lamps from its sleeper's state; a loss animates for a few seconds */
   private light() {
     const sl = this.g.sleepers; let anim = -1;
-    this.slots.forEach(({ sleeper }, i) => {
-      if (sl.state[sleeper] !== Pod.Lost) { this.panes.setColorAt(i, ASLEEP); return; }
+    this.slots.forEach(({ sleeper, lamp }, i) => {
+      if (sl.state[sleeper] !== Pod.Lost) { this.panes.setColorAt(i, _c.copy(ASLEEP).multiplyScalar(lamp ?? 1)); return; }
       const age = sl.t - sl.changed[sleeper]!;
       if (age < 0.25) _c.copy(LOST_HOT);
       else if (age < 1.6) _c.copy(LOST_HOT).lerp(LOST_RED, (age - 0.25) / 1.35);

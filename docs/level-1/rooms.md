@@ -200,7 +200,7 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 - **Everything of the bay's is built inside `inBay(b, …)`**, which draws it in the bay's own light. Live things (your pod, the ranks, the cranes) take it from `inBayLight(mats)`.
 - **Real lamps:** four floods on the ribs, the amber one over the exit, the bench's, two in each bay, and one that keeps *BAY 2*, *LN2 SUPPLY* and *QUIET PLEASE* as bright as they were.
 - **The hatch to S1** is six loose panels that fall one by one (`hatchPanels`).
-- **Cost** (draws, triangles with shadows apart): the four cameras 119 to 167, 271k to 410k; the most found, from the exit looking back, 160, 394k.
+- **Cost** (draws, triangles with shadows apart): the four cameras 107 to 153, 270k to 409k; the most found, from the exit looking back, 160, 394k.
 
 ## B. Thaw Corridor
 
