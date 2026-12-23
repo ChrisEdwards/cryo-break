@@ -117,7 +117,7 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 
 ## Bounced light
 
-`bounceVolume({ min, max, cell, color, strength, sample })` (`src/render/materials/bounce-volume.ts`) makes walls as bright as light that has been round the room would, where ten pooled lamps can't reach. `sample(x, y, z)` returns how much light there is and which way it comes from; `field.apply(material, share)` adds it to any lit material. It is one small 3D texture (under 0.1 MB in the Heart) and one read a pixel, with no lamps and no draws. `strength` is a shared value, so a script can dim it.
+`bounceVolume({ min, max, cell, color, strength, sample })` (`src/render/materials/bounce-volume.ts`) makes walls as bright as light that has been round the room would, where ten pooled lamps can't reach. `sample(x, y, z)` returns how much light there is and which way it comes from; `field.apply(material, share)` adds it to any lit material. It is one small 3D texture (under 0.1 MB in the Heart) and one read a pixel, with no lamps and no draws. A second field on the same material needs its own name (`as: 'raking'`). `strength` is a shared value, so a script can dim it.
 
 **How to fill it** (`src/levels/hydroponics/heart-bounce.ts`): say how bright the picture wants each part of the room, subtract what the lamps already give there, and return the rest. Keep it off places meant to be dark. Compare with the picture in a grid of regions, not by the whole frame's median: a dark wall and a hot floor average out.
 
@@ -201,7 +201,7 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 **How it works**
 - **The bake** (`src/game/level-bake.ts`, `scripts/level-bake.ts`). `vite build` builds each level once and ships what took longest to find out: which coplanar faces move, and which piece goes into which mesh. Nothing is committed, so nothing goes stale. While developing, the first load after a level changes searches (about 10 s slower) and keeps the answer in `node_modules/.cache/cryo-bake`. A bake that doesn't match is refused and the level is built the slow way.
 - **Later shapes** (`src/render/later.ts`). Kit parts are recipes, made when somebody looks at one. The page seldom looks, so it makes few of them.
-- **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts`, workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
+- **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts` (Hydroponics and Wake Cycle), workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
 
 **What a crewed level's `build` must do**
 - Come out the same every time: no `Math.random`, no clock. `tests/level-crew.test.ts` checks it.
@@ -228,10 +228,10 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Flat walls on any outline, doorways included | `walls(b, { outline, floor, roof, openings, style })`. Styles: `SAGE_WALL`, `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL`, `PLANT_WALL`, or your own. `bay` picks a bay's panels or leaves it bare |
 | The cryo deck's walls | `vaultWalls(b, { outline, floor, roof, openings, style, screens, bay })` in `vault.ts`. Styles: `VAULT_WALL` (ink padding between pearl ribs), `CLINIC_WALL` (rounded pearl panels, chalk line). `bay` picks a filling: `quilt`, `panels`, `riser`, `hatch`, `plain`, `bare`. One arch of any size, as deep as you like: `vaultBay(w, h, { recess })` |
 | A screen that must not move | Name it in `screens: [{ at, w, h, back }]`, `at` being the middle of its glass. No rib crosses it, and a plain dark mount brings the wall out to it. By hand: `screenMount` |
-| Pearl ribs | `vaultRib(line, { width, depth, splices, socket, cap })`: `line` is [out, up] from the foot, bent with `bend`; the room is on +z |
+| Pearl ribs | `vaultRib(line, { width, depth, splices, socket, cap })`: `line` is [out, up] from the foot, bent with `bend`; the room is on +z. `cast: true` makes a deep casting with rolled shoulders and shaded sides, for ribs lit from the front |
 | The lavender line | `pulseLine(part, points, facing)`. `VAULT_WALL` has it in its cornice; elsewhere give it a `channel`. The game drives every line at once, off the mains (`breathe`) |
 | Coolant plumbing | `coolantMain` (white, with bellows and sprung brackets) and `goldLine` (thin, with bayonets) in `coolant.ts` |
-| A pearl door | `const leaf = deckDoor(b, pos, axis, 3, 3.5, { color, window })`, then give `leaf` to the door |
+| A pearl door | `const leaf = deckDoor(b, pos, axis, 3, 3.5, { color, window })`, then give `leaf` to the door. `dark: true` for a leaf that mustn't compete with a screen |
 | Any section along any line: arches, seals, trim | `molding(points, facing, section)`; `archLine` and `rounded` make the points |
 | Dark clinic floors | `floorPlan`'s `colors: CRYO_FLOOR`: any finish in your own colour, kept clean |
 | The silver drum, bulging or not | `quilt(part, drumWall(line, floor, height, { lean }))` in `surface.ts`. The room is on the left as you walk `line`; `lean(up)` is how far the wall comes in at that height |
@@ -256,7 +256,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Round rooms and pipes | `kit/round.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
 | A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts your own meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes [don't need it](#detail-that-goes-with-distance) |
-| A whole deck under water that mirrors every fixture | `floorPlan`'s `wet: { film, rough, split }`; fixtures register themselves (`glints.ts`, `reflectLamps`). `film` instead gives glossy patches under real lamps. `split` keeps one storey's lamps off the next |
+| A whole deck under water that mirrors every fixture | `floorPlan`'s `wet: { film, rough, split }`; fixtures register themselves (`glints.ts`, `reflectLamps`). `film` instead gives glossy patches under real lamps. `split` keeps one storey's lamps off the next; `sky` tints the shared environment (its teal showed on dark floors); `level` dims every reflection from a script, and `glint(…, level)` one lamp's. `under` lays another finish below the zones |
 | Say what throws a shadow | `casting(b, on, build)` in `casting.ts` (calls nest, the innermost wins), with `shadowShell(b, { outline, floor, roof, openings })` behind the walls to stop light leaking next door |
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |

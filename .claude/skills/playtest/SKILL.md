@@ -25,7 +25,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 
 For atrium lockdown, add `--purge` to `wake-cycle` shots or profiles. It verifies full mist density and keeps combat running. Use `--size 3840x2160 profile=atrium-mist-deck,atrium-mist-well,atrium-mist-under` for 4K. Each profile also times the same held frame with and without mist. See the `volumetric-mist` skill for interpretation.
 
-How long does a level take to load, and why? `npm run load-time -- hydroponics --profile` (built game, several runs; `--continue` times the title's Continue). A playtest's own first load after you change a level is about 10 s slower than the next. What fills the GPU's memory? `--run scripts/playtests/memory.js`.
+How long does a level take to load, and why? `npm run load-time -- hydroponics --profile` (built game, several runs; `--continue` times the title's Continue). A playtest's own first load after you change a level is about 10 s slower than the next. "Planes searched for" there means the build's bake was refused: some name or shape differs between Node and Chrome. One unrounded number in a paint's name cost Level 1 2.3 s. What fills the GPU's memory? `--run scripts/playtests/memory.js`.
 
 Open an image only when the question is visual.
 

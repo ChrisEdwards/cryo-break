@@ -2,5 +2,6 @@
 // time: no clock, no Math.random.
 import type { LevelBuilder } from '../game/level';
 import { buildHydroponics } from './hydroponics/build';
+import { buildLevel1 } from './wake-cycle/build';
 
-export const CREWED: Record<string, (b: LevelBuilder) => void> = { hydroponics: buildHydroponics };
+export const CREWED: Record<string, (b: LevelBuilder) => void> = { hydroponics: buildHydroponics, 'wake-cycle': buildLevel1 };

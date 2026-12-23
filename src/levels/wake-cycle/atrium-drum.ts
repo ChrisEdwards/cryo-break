@@ -144,7 +144,7 @@ function hood(p: Part, x: number, h: number, deep: number) {
   const y = h - 0.42, z = -deep;
   p.add('pearl', box(0.62, 0.07, 0.3, 0.02).translate(x, y, z + 0.28), {});
   p.add('pearlCool', box(0.1, 0.14, 0.16, 0.02).translate(x, y + 0.06, z + 0.1), {});
-  p.lens(box(0.54, 0.02, 0.22, 0.004).translate(x, y - 0.042, z + 0.29), 0xe8efff, 4.5);
+  p.lens(box(0.54, 0.02, 0.24, 0.004).rotateX(-0.55).translate(x, y - 0.06, z + 0.4), 0xe8efff, 4.5);
 }
 /** Between two arches: dark padding, and what climbs it. */
 function pier(p: Part, x0: number, x1: number, h: number, seed: number, mains: number) {
@@ -170,10 +170,11 @@ function cornice(b: LevelBuilder) {
   const steps = 5;
   for (let i = 0; i < ANGLES.length; i++) {
     const a = ANGLES[i]!, c = i + 1 < ANGLES.length ? ANGLES[i + 1]! : ANGLES[0]! + Math.PI * 2, mid = (a + c) / 2, n = Math.max(1, Math.round((c - a) / 0.16));
-    if (Math.abs(reach(HALL, mid) - reach(DRUM, mid)) < 0.05) continue;
+    // The drum stands straight on the wall there; behind the board that is the lift's own wall.
+    if (Math.abs(reach(HALL, mid) - reach(DRUM, mid)) < 0.05 && Math.sin(mid) < 0) continue;
     p.add('ink', sheet(Array.from({ length: steps + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, k): V3 => {
       const w = a + (c - a) * k / n, t = j / steps * Math.PI / 2, from = on(HALL, w), to = on(DRUM, w), over = reach(HALL, w) > reach(DRUM, w), s = over ? 1 - Math.cos(t) : Math.sin(t), y = over ? Math.sin(t) : 1 - Math.cos(t);
-      return [from[0] + (to[0] - from[0]) * s, CORNICE + (SPRING - CORNICE) * y, AC + from[1] + (to[1] - from[1]) * s];
+      return [from[0] + (to[0] - from[0]) * s, CORNICE - 0.1 + (SPRING - CORNICE + 0.1) * y, AC + from[1] + (to[1] - from[1]) * s];
     })), [0, 4, AC], (j) => 1 - 0.3 * j / steps), {});
   }
   p.place(b, [0, 0, 0]);

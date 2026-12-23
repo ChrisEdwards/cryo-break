@@ -53,7 +53,9 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
   useRing(b); paintByte(paint); // (the shape may be made long after its surface is needed)
   whenMade(g, (t) => paintOn(paint, t, coat));
   // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
-  g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
+  // Rounded: the last digits of a sine differ from one browser to the next, and with the name the whole level's bake.
+  const short = (v: number) => +v.toFixed(4), { slide } = coat;
+  g.userData.skin = `${RING}:${paint}:${Array.isArray(slide) ? slide.map(short) : slide ?? ''}:${short(coat.shade ?? 1)}`;
   b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
 }
 /** Write a paint and its coat into a shape's colours. */

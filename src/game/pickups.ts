@@ -2,6 +2,7 @@
 // KEYCARD = big glowing card with a light beam and orbiting rings (nothing else in the level looks like it).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from '../render/models';
 import type { ShadowShape } from '../render/moving-shadows';
 
@@ -62,8 +63,8 @@ export function ammoPickup(steel: THREE.Material): THREE.Object3D {
   const body = new THREE.Mesh(new RoundedBoxGeometry(...ammoBody, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.7 }));
   g.add(body);
   const bandMaterial = emi(AMBER, 3);
-  for (const x of [-0.14, 0.14]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.23, 0.29), bandMaterial); band.position.x = x; g.add(band); }
-  for (const x of [-0.07, 0, 0.07]) { const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8), steel); cell.position.set(x, 0.145, 0); g.add(cell); }
+  g.add(new THREE.Mesh(mergeGeometries([-0.14, 0.14].map((x) => new THREE.BoxGeometry(0.04, 0.23, 0.29).translate(x, 0, 0))), bandMaterial));
+  g.add(new THREE.Mesh(mergeGeometries([-0.07, 0, 0.07].map((x) => new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8).translate(x, 0.145, 0))), steel));
   bothFaces(g, () => icon(0.14, 0.18, (x) => { x.beginPath(); x.moveTo(74, 6); x.lineTo(30, 70); x.lineTo(62, 70); x.lineTo(50, 122); x.lineTo(100, 52); x.lineTo(66, 52); x.closePath(); x.fill(); }, AMBER, 4), 0.145);
   g.add(halo(AMBER, 1.05, 2, 0.5));
   return g;

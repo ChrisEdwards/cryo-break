@@ -219,7 +219,7 @@ Three parts in 35 m, each a different section of tube:
 
 ### Space
 - **Below the catwalk, nothing moves.** Octagon floor, well, bridges, dais, ramps, lifts.
-- **Above it (y 12.6), the hall opens into a ten-sided drum**, apothem 21 m, under a dome springing at 22 and closing at 30 on the oculus. Ten pearl ribs, plain and modern, run up to the oculus collar: eight from the floor, and the east and west pair from the drum's foot, because a door and a vault map stand under each.
+- **Above it (y 12.6), the hall opens into a ten-sided drum**, apothem 21 m, under a dome that closes at 22.8 on a round window 12 m across. (30 was the plan: from the door the window was out of sight.) Ten pearl ribs, plain and modern, run up to the oculus collar: eight from the floor, and the east and west pair from the drum's foot, because a door and a vault map stand under each.
 - **One side is the lift wall:** the Spire's shaft climbing it, the board on its front, where it hangs today.
 - **The other nine sides are tall arches,** 10 m wide and 8.5 m high, 1.5 m deep: deep ink-blue quilted padding between slim pearl ribs, with white coolant pipes and thin gold lines climbing them to the dome. Vary them: a pipe riser here, a cable tray and ladder there, one with a service hatch. Calm walls, so her screens and the board carry the room.
 - **A place on standby for eleven years:** pools of light, deep shade between them, the dome mostly in shadow, cool starlight falling through the round window.
@@ -252,6 +252,14 @@ The sequence is `atrium-lockdown.ts` as it stands. This is what the *room* does 
 Nothing breaks open: no holes, fire or wreckage.
 
 **Cameras:** `at1` first sight (**master picture**), `at2` the hall from the side, `at3` from the catwalk, `at4` looking back, `at5` the board, `at6` the purge, `at7` the way out.
+
+### As built
+`atrium.ts` calls the rest: `atrium-drum.ts` (shell, ribs, arches), `atrium-deck.ts` (floors, dais, walk, ramps), `atrium-fittings.ts` and `atrium-ops.ts` (skids, manifolds, consoles), `atrium-light.ts` (bounced light and the board's red).
+
+- **One light level for the room.** What is built inside `inHall(b, …)` follows `hall.level`, set per phase in `atrium-lockdown.ts`: 1 before, 0.24 from the hit to the verdict, 0.72 in the purge, 0.85 after.
+- **The board's red** is `boardGlow`: its alarm times its power, as its own shader has it. It drives the walk's edge, the wall below, the floor's streaks and one red lamp at (0, 5.2, −95), low enough that its reflection stays out of the glass.
+- **Cost** (draws, triangles with shadows apart): `at1` 274, 427k; `at2` 200, 252k; `at3` 230, 472k; `at4` 231, 428k; `at5` 227, 327k; `at6` 265, 418k; `at7` 185, 145k. HALCYON's hologram is 38 of the draws. Three views through the door windows into B and D are still over 300 (322 to 339): those rooms' share.
+- `tests/atrium.test.ts` checks that a floor is drawn wherever you can stand.
 
 ## D. Med-Deck
 
@@ -305,7 +313,7 @@ Approved 2026-12-22, except the last. None touches a place you can stand.
 
 | | Change | Touches | Risk |
 |---|---|---|---|
-| 1 | **Atrium: ten-sided drum above y 12.6, dome to 30** (19.5 today), nine arches of quilting and pipes, oculus up from 23 to 32 | `b.shell` roof and walls, oculus, its spot (22 m long today), dome lamps, the girders round HALCYON's ring (the ring stays at y 13.15), where the hit's dust falls from, reverb | The drum is outside zone C's box, so it needs `b.claim('C')`. The arches overhang Med-Deck and Cold Storage by up to 3 m: keep both roofs under 12.2 m |
+| 1 | **Atrium: ten-sided drum above y 12.6, dome to 30** (19.5 today; built to 22.8), nine arches of quilting and pipes, oculus up from 23 to 32 | `b.shell` roof and walls, oculus, its spot (22 m long today), dome lamps, the girders round HALCYON's ring (the ring stays at y 13.15), where the hit's dust falls from, reverb | The drum is outside zone C's box, so it needs `b.claim('C')`. The arches overhang Med-Deck and Cold Storage by up to 3 m: keep both roofs under 12.2 m |
 | 2 | **Planters out, dry coolant skids in,** same footprint | (±10, −62.1) and their lamps | None: same colliders |
 | 3 | **Cryo-Bay 2: ribs and roof to 15 m; five decks of pods below the trench grating** | roof; trench floor (drawn only) | Something dropped through the grating must still land: keep the −0.7 collider |
 | 4 | **Corridor: the tube swells to 7 m high and 1 m wider behind the colliders at the Break** | walls and roof, z −35 to −45 | A wall seen 1 m behind its collider: put a rail or pipe on the collider's line |

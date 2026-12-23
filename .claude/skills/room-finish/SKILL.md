@@ -65,7 +65,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Many small things need two builds.** Thousands of drawers: one cheap instanced shape for all, and a pool of full models moved to the nearest few hundred.
 - **Foil lit evenly is white cloth.** Silver is mostly what it mirrors: high metalness, dark creases (`quilt`'s `crease`), low ambient, and a few lamps that rake along it. Lower the fill before adding lamps.
 - **A target has to win its view.** Make the thing you must shoot the only warm, bright thing near it, with a pool of light round it, then check it from the far door and not from below.
-- **Look for the neighbour before cutting your own room.** List the visible triangles by zone. A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
+- **Look for the neighbour before cutting your own room.** List the visible draws and triangles by zone, and look for meshes with no zone at all: 25 untagged screens were 75 draws in every view of Level 1 (`at3` 300 to 231). A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay.
 - **Ribs and trays near a ceiling lamp stripe every wall.** In a low room, let only what stands on the floor cast (`casting(b, false, …)` for the shell).
 - **A far lamp goes out when nearer ones fill the pool.** The ten are picked by distance less half their range. Give the light at the end of a long view a long range and low power, or it is dark from the door.
 - **Make the hero a different colour from its wall, then light its head.** Sage pumps on sage panels vanished. Teal bodies, pale heads and one spot from behind the entrance fixed it. Move pipes out of the entrance view.
@@ -103,7 +103,13 @@ What went wrong while making it, so you needn't repeat it:
 - **Patterns that repeat by the hand's breadth belong in the shader,** not in a texture or in triangles: holes (`slots`) and quilting (`stitch`) stay crisp at 50 cm, average out from afar, and cost no memory. Quilting reads as cloth when it is matt (roughness 0.92), shallow, and its seam is a hairline; round pillows with dark, wide creases read as a leather sofa.
 - **Tune a white paint under neutral light, then fix the room's light.** The same pearl went tan under a zone's orange `sky`, and right once `sky` was near neutral (0xd6dcec). Don't cool the paint to fight the zone.
 - **"Clean" takes three things off,** not one: the photograph's own drips, the damp runs, and the zone's water film (`RING_COLD`). A paint's `clean` does all three.
-- **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
+- **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`, `tests/atrium.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed. In a dark room run `leaks.js` too: a band 1.2 m high stood open over the atrium's entrance and only looked black.
+
+- **A pale rib lit from the front is a flat ribbon.** Bake a tone into each face of the section (sides 0.3 to 0.5 of the front), roll its shoulders, and darken the padding beside it.
+- **A wash card can't show quilting.** Light laid over a surface has no direction. Put small wall lamps in a bounce volume with their true directions, so they rake the stitches, falling to ink within 3 m. In the atrium that took the arches from painted ovals to padding.
+- **A room that reacts to a screen follows what the screen's shader uses,** not its on/off state. The sleeper board's glass is red before its alarm, and the hall first went red with it. Photograph the screen with your lamp on and off: they must match. A point lamp in front of glass leaves a spark in it; put it below, where the reflection misses every eye.
+- **Give your own lamp `spare: [lamp]` in a strike,** or the brownout rewrites its gain. In lockdown the game also takes pure red for a beacon and pulses it: use `0xf0301c`.
+- **Work out what the first look can see before fixing a roof's height.** The atrium's window at 30 m was out of frame from the door; at 22.8 it's in it.
 
 ## Rules
 

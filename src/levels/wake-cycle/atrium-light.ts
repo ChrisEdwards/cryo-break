@@ -38,12 +38,12 @@ const bounce = () => bounceVolume({
 const raking = () => {
   const lamps = archLamps();
   return bounceVolume({
-    ...BOX, cell: 1, color: 0xaee0f8, as: 'raking',
+    ...BOX, cell: 1, color: 0xc4dcee, as: 'raking',
     sample(x, y, z) {
       let light = 0, fx = 0, fy = 0, fz = 0;
       const take = (dx: number, dy: number, dz: number, k: number) => { const l = Math.hypot(dx, dy, dz) || 1; light += k; fx += dx / l * k; fy += dy / l * k; fz += dz / l * k; };
-      if (y > 4.5 && y < 13) for (const [a, h, c] of lamps) { const dx = a - x, dy = h - y, dz = c - z, d = dx * dx * 2 + dy * dy + dz * dz; if (d < 60) take(dx, dy, dz, 1.6 / (0.5 + d) ** 1.35); }
-      if (y > 12.5) { const r = Math.hypot(x, z - CZ) || 1, s = 6 / r, dx = x * s - x, dz = (z - CZ) * s - (z - CZ), dy = CROWN - 0.6 - y; take(dx, dy, dz, 0.3 / (1 + (dx * dx + dy * dy + dz * dz) / 14)); }
+      if (y > 4.5 && y < 12) for (const [a, h, c] of lamps) { const dx = a - x, dy = h - y, dz = c - z, d = dx * dx * 2 + dy * dy + dz * dz; if (d < 60) take(dx, dy, dz, 2.1 / (0.45 + d) ** 1.75); }
+      if (y > 12.5) { const r = Math.hypot(x, z - CZ) || 1, s = 6 / r, dx = x * s - x, dz = (z - CZ) * s - (z - CZ), dy = CROWN - 0.6 - y; take(dx, dy, dz, 0.24 / (1 + (dx * dx + dy * dy + dz * dz) / 14)); }
       const l = light || 1;
       return { light, from: [fx / l, fy / l, fz / l] };
     },
@@ -79,7 +79,7 @@ const REPAINTED: Record<string, Paint> = {
 };
 /** Draw what `build` makes in the hall's own materials, in as few calls as can be. Only `casts` throws shadows. */
 export function inHall(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(HALL_RING, 'steel', () => { const m = satin(raking().apply(bounce().apply(ringMaterial(), `mix(0.5, 1.0, ${PALE})`), `mix(19.0, 0.3, ${PALE})`)); m.name = HALL_RING; return m; });
+  b.derive(HALL_RING, 'steel', () => { const m = satin(raking().apply(bounce().apply(ringMaterial(), `mix(0.35, 1.0, ${PALE})`), `mix(19.0, 0.3, ${PALE})`)); m.name = HALL_RING; return m; });
   b.derive(HALL_LENS, 'farmDiffuser', (d) => dims(lensMaterial(d), HALL_LENS, 'totalEmissiveRadiance = vColor.rgb', `float warm = smoothstep(1.15, 1.7, vColor.r / (vColor.b + 0.01)) * uBoard; // the amber fittings burn red with the board
     totalEmissiveRadiance = mix(uHall, 1.0, warm) * mix(vColor.rgb, vec3(0.4, 0.01, 0.005), warm)`));
   b.derive(HALL_WASH, 'steel', () => dims(washMaterial(), HALL_WASH, 'vColor.a * r * r', '(vColor.g + vColor.b < 0.004 ? uBoard : vColor.b < 0.5 * vColor.r ? uHall * (1.0 - 0.85 * uBoard) : uHall) * vColor.a * r * r'));

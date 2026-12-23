@@ -50,6 +50,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **Put one warm lamp inside or under hanging ice** in a cold room. It lights the icicles from behind, and did more for the Coil Vault than all its other lamps.
 
 - **A pond in a warm room turns to milk.** Make its `body` nearly black and `absorb` strong in red, and let reflections carry the colour. Pass `sky` and `room`: without them, rays that leave the screen find nothing and the water goes flat.
+- **A dark dry floor that mirrors teal is showing the shared environment.** Tint it with `wet.sky`. For lamps 11 m up `glint` wants a power near 60 to 70, for lamps close by 4 to 9; 26 at the foot of a wall burnt out.
 - **In a shader of your own, three r187's blurred environment is a real cube.** Use `textureLod(envMap, envMapRotation * dir, roughnessToMip(r))`; `textureCubeUV` is gone.
 - **Heavy frost on dark plate reads as lichen.** Over about 0.4 cover, the speckle hides the rivets and seams. Keep plates near 0.2, and let `rime`, `fringe` and `glaze` on the edges say frozen.
 - **A frozen floor is flat, with cracks.** Sine ripples in the mirror made the Tower Hall's rink look like wet sand. Hold the mirror level, and draw thin white lines along cell borders at two scales with a fainter copy deeper down (`iceCrack` in `tower-water.ts`).

@@ -292,6 +292,13 @@ function dais(b: LevelBuilder) {
     red.wash(BOARD_POOL, 0.19, 11, 7, s * 9.6, 4, -100.42);
   }
   red.place(b, [0, 0, 0]);
+  // Beyond the dais's ends the hall's wall goes on down to the deck.
+  const low = new Part();
+  for (const s of [-1, 1]) {
+    low.add('ink', box(2.1, 1.24, 0.04, 0.004, { open: ['-z'] }).translate(s * 15.05, 0.6, -100.99), {});
+    low.add('plum', box(2.0, 0.34, 0.1, 0.02, { open: ['-z', '-y'] }).translate(s * 15.0, 0.17, -100.93), {});
+  }
+  low.place(b, [0, 0, 0]);
   stair(6).place(b, [0, 0, -93.2]);
   for (const s of [-1, 1]) stair(2).place(b, [s * 15.8, 0, -98], s * Math.PI / 2);
   table().place(b, [0, DAIS, -97.6]);
@@ -321,7 +328,7 @@ function table(): Part {
     for (const x of [-0.72, 0, 0.72]) { const q = new Part(); q.add('plum', plate([[-0.32, 0.18], [0.32, 0.18], [0.32, 0.6], [-0.32, 0.6]], 0.03, { c: 0.012 }), {}); q.add('steelDark', box(0.2, 0.03, 0.03, 0.006).translate(0, 0.54, 0.02), {}); p.merge(q, s * x, 0, s * 0.62, s > 0 ? 0 : Math.PI); }
     p.lens(box(0.02, 0.05, 1.5, 0.004).translate(s * 1.352, 0.8, 0), 0xa9c7ff, 1.4);
   }
-  p.add('charcoal', box(2.7, 0.1, 1.7, 0.045).translate(0, 0.79, 0), {});
+  p.add('plum', box(2.7, 0.1, 1.7, 0.045).translate(0, 0.79, 0), {});
   p.add('steelDark', box(2.42, 0.012, 1.42, 0.004, { open: ['-y'] }).translate(0, 0.845, 0), {});
   // Dark glass, faintly lit: what stands on it is drawn in pale blue lines.
   p.add('ink', box(2.3, 0.006, 1.3, 0.002, { open: ['-y'] }).translate(0, 0.853, 0), {});
