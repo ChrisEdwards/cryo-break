@@ -60,7 +60,7 @@ function deckEdge(b: LevelBuilder) {
   p.add('plum', molding([[EDGE, DECK_Y, LOW], [EDGE, DECK_Y, HIGH]], [1, 0, 0], [[0.02, -0.1], [0.02, 0.13], [0, 0.155], [-0.05, 0.16], [-0.06, 0.13], [-0.3, 0.13], [-0.31, 0.16], [-0.4, 0.16], [-0.42, 0.13], [-0.42, -0.1]], {}), {});
   for (let z = LOW + 0.6; z < HIGH; z += 1.2) p.add('stainless', hexBolt(0.014).rotateY(Math.PI / 2).translate(EDGE + 0.13, DECK_Y - 0.18, z), {});
   const w = EDGE - INNER - 0.1, x = (EDGE + INNER) / 2, bays = 8;
-  p.add('pearlCool', box(w, 0.02, L, 0.002, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, DECK_Y - 0.28, (LOW + HIGH) / 2), { shade: 0.62 });
+  p.add('pearlCool', box(w, 0.02, L, 0.002, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, DECK_Y - 0.28, (LOW + HIGH) / 2), { shade: 0.8 });
   for (let i = 0; i <= bays; i++) p.add('plum', box(w, 0.09, 0.11, 0.014, { open: ['+y'] }).translate(x, DECK_Y - 0.32, LOW + 0.06 + (L - 0.12) * i / bays), {});
   for (let i = 0; i < bays; i++) if (i % 2 === 1) {
     const z = LOW + L * (i + 0.5) / bays;
@@ -80,8 +80,8 @@ function deckEdge(b: LevelBuilder) {
 export function railing(p: Part, a: V3, c: V3, o: { height?: number; rail?: Paint; ends?: [boolean, boolean]; every?: number; mids?: number[] } = {}) {
   const H = o.height ?? 1.04, L = Math.hypot(c[0] - a[0], c[2] - a[2]), n = Math.max(1, Math.round(L / (o.every ?? 1.35))), at = (k: number, y = 0): V3 => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k + y, a[2] + (c[2] - a[2]) * k];
   const rail = (y: number, r: number, paint: Paint, seg: number) => p.add(paint, tube([at(0, y), at(1, y)], r, seg, { swap: true, caps: true }), {});
-  rail(H, 0.036, o.rail ?? 'ink', 16);
-  const mids = o.mids ?? [0.36, 0.7]; for (const y of mids) rail(y * H, 0.017, o.rail ?? 'ink', 10);
+  rail(H, 0.036, o.rail ?? 'plum', 16);
+  const mids = o.mids ?? [0.36, 0.7]; for (const y of mids) rail(y * H, 0.017, o.rail ?? 'plum', 10);
   for (let i = 0; i <= n; i++) {
     if ((i === 0 && o.ends?.[0] === false) || (i === n && o.ends?.[1] === false)) continue;
     const q = new Part();
@@ -117,7 +117,7 @@ function ramp(b: LevelBuilder) {
   for (const s of [-1, 1]) railing(q, [RAMP.x + s * (w / 2 - 0.034), 0.02, RAMP.foot - 0.12], [RAMP.x + s * (w / 2 - 0.034), DECK_Y + 0.0, RAMP.head + 0.02], { height: 0.95, ends: [true, s < 0] });
   // The wedge underneath, closed: plum, with pearl let into it.
   const wedge = (g: number): V2[] => [[0.9 + g * 6, 0], [run, 0], [run, DECK_Y - 0.26 - g], [0.9 + g * 6, (0.9 + g * 6) * DECK_Y / run - 0.12 - g]];
-  q.merge(new Part().add('plum', plate(wedge(0), 0.05, { c: 0.006 }), {}).add('pearlCool', plate([[4.2, 0.12], [9.2, 0.12], [9.2, 9.2 * DECK_Y / run - 0.4], [4.2, 4.2 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}).add('pearl', plate([[9.3, 0.12], [run - 0.1, 0.12], [run - 0.1, DECK_Y - 0.42], [9.3, 9.3 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}), INNER + 0.02, 0, RAMP.foot, Math.PI / 2);
+  q.merge(new Part().add('plum', plate(wedge(0), 0.05, { c: 0.006 }), {}).add('plum', plate([[4.2, 0.12], [9.2, 0.12], [9.2, 9.2 * DECK_Y / run - 0.4], [4.2, 4.2 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}).add('plum', plate([[9.3, 0.12], [run - 0.1, 0.12], [run - 0.1, DECK_Y - 0.42], [9.3, 9.3 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}), INNER + 0.02, 0, RAMP.foot, Math.PI / 2);
   // Small white foot lamps along the wall side.
   for (let i = 0; i < 6; i++) { const z = RAMP.foot - 1.2 - i * 2.5, y = (RAMP.foot - z) * DECK_Y / run; q.add('pearl', plate(roundRect(0.34, 0.12, 0.05), 0.04, { c: 0.012 }).rotateY(Math.PI / 2).translate(-45.86, y + 0.42, z), {}); q.lens(box(0.008, 0.03, 0.22, 0.002).translate(-45.855, y + 0.42, z), DAY, 1.6); }
   q.place(b, [0, 0, 0]);

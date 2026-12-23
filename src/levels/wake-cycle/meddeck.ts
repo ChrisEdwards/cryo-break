@@ -20,6 +20,8 @@ const EAST = -Math.PI / 2, WEST = Math.PI / 2;
 const LOW = -91.75, HIGH = -71.30, INNER = RAMP.x + RAMP.width / 2;
 /** Cabinets of supplies: x, z, facing, and whether it's the emergency one. */
 const CABINETS = [[-30.14, -69.04, 0, true], [-32.68, -84.95, EAST, false], [-37.30, -92.96, Math.PI, false], [-42.91, -78.65, EAST, false], [-33.32, -75.07, WEST, true]] as const;
+/** Beds made up and monitored, with nobody in them. */
+const OCCUPIED = [0, 3, 4];
 const DESKS = [[-82.8, 'vitals'], [-78.5, 'off']] as const;
 
 function shell(b: LevelBuilder) {
@@ -58,9 +60,11 @@ function equipment(b: LevelBuilder) {
   tableSolids(b, TABLE[0], TABLE[1], EAST);
   inMed(b, () => {
     BEDS.forEach(({ x, z, east, near, far }, i) => {
-      // Seen from the aisle, its left is toward -z on the atrium's side and toward +z on the other.
-      const made = i % 3 !== 1, bay = bedBay({ left: east ? near : far, right: east ? far : near, made, curtain: made ? 1 : -1, pulled: made ? 1.25 : 0.62, ceiling: overBed(x, east ? -1 : 1) });
+      // Seen from the aisle, its left is toward -z on the atrium's side and toward +z on the other. The long curtains hang
+      // where they always have: never between the ward and the heat-loss screen.
+      const made = OCCUPIED.includes(i), bay = bedBay({ left: east ? near : far, right: east ? far : near, made, curtain: made ? 1 : -1, pulled: made ? 1.25 : 0.6, ceiling: overBed(x, east ? -1 : 1) });
       bay.place(b, [x, 0, z], east ? -Math.PI / 2 : Math.PI / 2);
+      b.decal('decalCartShadow', [x + (east ? -1.35 : 1.35), 0, z], 'y', 2.7, 1.5);
     });
     CABINETS.forEach(([x, z, yaw, urgent], i) => cabinetOf(i + 1, urgent).place(b, [x, 0, z], yaw + Math.PI));
     trough(false).place(b, [-24.90, 0, -69.04], Math.PI); trough(true).place(b, [-35.15, 0, -92.96]);
@@ -70,6 +74,8 @@ function equipment(b: LevelBuilder) {
     for (const [z] of DESKS) desk('plum', null, true).place(b, [EDGE - 0.49, DECK_Y, z], WEST);
   });
   inMed(b, () => table().place(b, [TABLE[0], 0, TABLE[1]], EAST), true);
+  b.decal('decalCartShadow', [-27.4, 0, -70.85], 'y', 2.3, 1.3);
+  for (const [x, z, yaw] of CABINETS) b.decal('decalCartShadow', [x, 0, z], 'y', 1.5, 0.9, yaw);
   inMed(b, () => booms(CROWN - 0.12).place(b, [TABLE[0], 0, TABLE[1]]));
 }
 
@@ -82,7 +88,7 @@ function plates(b: LevelBuilder, build: () => void) {
 
 /** Screens and signs, in their own housings and their own materials. */
 function screens(b: LevelBuilder) {
-  BEDS.forEach(({ x, z, east }, i) => wallScreen(b, x + (east ? -0.35 : 0.35), 1.85, z + (east ? 0.85 : -0.85), east ? WEST : EAST, i % 3 === 0 || i === 4 ? 'vitals' : 'off', 0.46));
+  BEDS.forEach(({ x, z, east }, i) => wallScreen(b, x + (east ? -0.35 : 0.35), 1.85, z + (east ? 0.85 : -0.85), east ? WEST : EAST, OCCUPIED.includes(i) ? 'vitals' : 'off', 0.46));
   terminal(b, -27.4, 0, -70.85, Math.PI, ['sedation', 'vitals'], { chair: false, desk: false });
   for (const [z, monitor] of DESKS) terminal(b, EDGE - 0.49, DECK_Y, z, EAST, [monitor], { chair: false, desk: false });
   wallScreen(b, -42.73, 1.77, -81.8, EAST, 'vitals', 0.58);

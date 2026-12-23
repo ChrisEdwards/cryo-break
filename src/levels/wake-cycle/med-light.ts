@@ -13,7 +13,7 @@ export const MED_RING = 'ring-med';
 /** Quilting drawn this much larger than the pods' bay has it. */
 const BIG = 1.35;
 /** How much more of it dark paint takes than pale: enough to see the quilting by, or ink is only black. */
-const INK = '3.4';
+const INK = '2.2';
 /** What the ward's ceiling gives, and the pool. */
 export const DAY = 0xf1f2ff, POOL = 0xf3f6ff, VIOLET = 0xa88eff;
 
@@ -25,32 +25,36 @@ export const medBounce = () => field ??= bounceVolume({
     if (x > WALL) {
       // A lit ceiling: even, from above, and thinner in the corners and down by the skirting.
       const in0 = Math.min(x + 32.7, -21 - x), end = Math.min(z + 93, -69 - z);
-      return { light: 1.75 * (0.52 + 0.48 * ease(-0.4, 2.6, in0)) * (0.7 + 0.3 * ease(0, 3, end)) * (0.8 + 0.2 * ease(0, 2.2, y)), from: [in0 < 2 ? (x < -26.85 ? 0.3 : -0.3) : 0, 0.5, end < 2 ? (z < -81 ? 0.25 : -0.25) : 0] };
+      return { light: 2.6 * (0.52 + 0.48 * ease(-0.4, 2.6, in0)) * (0.7 + 0.3 * ease(0, 3, end)) * (0.8 + 0.2 * ease(0, 2.2, y)), from: [in0 < 2 ? (x < -26.85 ? 0.3 : -0.3) : 0, 0.5, end < 2 ? (z < -81 ? 0.25 : -0.25) : 0] };
     }
-    let light = 0.03, fx = 0, fy = 0.2, fz = 0;
+    let light = 0.09, fx = 0, fy = 0.2, fz = 0;
     const take = (dx: number, dy: number, dz: number, k: number) => { const l = Math.hypot(dx, dy, dz) || 1; light += k; fx += dx / l * k; fy += dy / l * k; fz += dz / l * k; };
     // Up off the pale floor under the table, and down the dome from the window.
     const dx = TABLE[0] - x, dz = TABLE[1] - z, d = dx * dx + dz * dz + (y - 0.4) ** 2, shut = x < EDGE - 0.1 && y < 3.3 && y > 1.9 ? 0.15 : 1;
-    take(dx, 0.4 - y, dz, shut * 0.95 / (1 + d / 7));
+    take(dx, 0.4 - y, dz, shut * 1.35 / (1 + d / 7));
     if (y > 4.6) {
       const r2 = dx * dx + dz * dz; take(dx * 0.3, -6, dz * 0.3, 0.5 / (1 + r2 / 30)); take(dx, CROWN - 0.3 - y, dz, 0.3 / (1 + r2 / 14));
     }
     // A little down every wall from the cornice, so that the padding shows its stitches and not only its dark.
     const near = Math.min(x + 46, z + 93, -69 - z), wall = WALL - 0.3 - x; if (y < 5.6) take(near === x + 46 ? 0.35 : 0, 1, near === z + 93 ? 0.35 : near === -69 - z ? -0.35 : 0, 0.2 * ease(1.4, 0.2, Math.min(near, wall)) * ease(-0.5, 5, y));
+    // Down off the dome onto the dark floor, so that it reads as a floor.
+    if (y < 1.2 && x > EDGE) take(0, 1, 0, 0.55 / (1 + (dx * dx + dz * dz) / 40));
     // Daylight through the two doorways, a couple of metres and no more.
     for (const [at, w] of DOORS) if (y < DOOR_H + 0.6) take(1, 0.3, (at - z) * 0.2, 0.5 * Math.exp(-(WALL - 0.3 - x) / 1.5) * ease(w / 2 + 1, w / 2 - 0.4, Math.abs(z - at)));
     // The sterilising strips over the scrub trough.
     if (z < -90) take(-35.2 - x, 2.9 - y, -92.8 - z, 0.10 / (0.5 + (x + 35.2) ** 2 * 0.4 + (z + 92.8) ** 2));
     // The gallery's own small lamps.
-    if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.055);
+    if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.5);
+    // Under it, what its lamps throw back off the floor: overhead stays readable.
+    if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.6 * ease(-45.5, -43, x) * ease(0.4, 2, y));
     const l = Math.hypot(fx, fy, fz) || 1, one = Math.min(0.92, l / light);
-    return { light, from: [fx / l * one, fy / l * one, fz / l * one] };
+    return { light: light * 1.45, from: [fx / l * one, fy / l * one, fz / l * one] };
   },
 });
 
 /** Draw what `build` makes in the room's own material. Only `casts` throws shadows. */
 export function inMed(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(MED_RING, 'steel', () => { const m = medBounce().apply(ringMaterial(), `mix(${INK}, 1.0, smoothstep(0.03, 0.2, dot(diffuseColor.rgb, vec3(0.3333))))`); m.name = MED_RING; return m; });
+  b.derive(MED_RING, 'steel', () => { const m = medBounce().apply(ringMaterial(), `mix(${INK}, 1.0, smoothstep(0.03, 0.065, dot(diffuseColor.rgb, vec3(0.3333))))`); m.name = MED_RING; return m; });
   const geo = b.geo;
   b.geo = (mat, g, o) => {
     if (mat !== RING) return geo.call(b, mat, g, o);

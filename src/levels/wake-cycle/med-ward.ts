@@ -30,6 +30,7 @@ export function buildWard(b: LevelBuilder) {
 
 // ---------------------------------------------------------------- walls
 
+// Ink padding between the pearl at both ends: a room all in white goes flat however well it is lit.
 function walls(b: LevelBuilder) {
   const all = runs(WARD, { face: 0, openings: WARD_DOORS }), H = CORNICE[0], run = (e: number) => all.find((r) => r.edge === e)!;
   const along = (r: Run, x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(r.matrix.clone().invert()).x;
@@ -48,10 +49,10 @@ function walls(b: LevelBuilder) {
   frosted(b, w, q(-75.25), q(main + mw / 2 + 0.25));
   for (const [d, width] of DOORS) over(w, q(d), width + 0.5, DOOR_H + 0.2);
   const n = run(NORTH), gap = n.gaps[0]!, first = [0, 1.72, gap.from], rest = [gap.to, n.length];
-  for (let i = 1; i < first.length; i++) bay(n, first[i - 1]!, first[i]!, {}); bay(n, rest[0]!, rest[1]!, {});
+  for (let i = 1; i < first.length; i++) bay(n, first[i - 1]!, first[i]!, i === 1 ? { fill: 'quilt' } : {}); bay(n, rest[0]!, rest[1]!, { fill: 'quilt' });
   over(n, (gap.from + gap.to) / 2, 2.2, 2.3); post(n, first[1]!);
   const s = run(SOUTH), sx = (v: number) => along(s, v, -69), cuts = [-22.35, -26.1, -28.7, -31.1, -32.7].map(sx);
-  for (let i = 1; i < cuts.length; i++) bay(s, cuts[i - 1]!, cuts[i]!, i === 2 ? { fill: 'plain', plain: 'pearlCool' } : {});
+  for (let i = 1; i < cuts.length; i++) bay(s, cuts[i - 1]!, cuts[i]!, i === 2 ? { fill: 'plain', plain: 'pearlCool' } : i < 4 ? { fill: 'quilt' } : {});
   for (const c of cuts.slice(1, -1)) post(s, c);
   for (const edge of [1, 3]) bay(run(edge), 0, run(edge).length, pipes);
   // Corners: a slim quarter column.

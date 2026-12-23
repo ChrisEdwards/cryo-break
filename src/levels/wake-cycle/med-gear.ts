@@ -109,11 +109,11 @@ function bed(p: Part, made: boolean) {
 /** A sheet drawn tight, folded back at the chest, falling over both sides. Nobody has ever pulled it up. */
 function sheet(p: Part) {
   const f = new Faces(), z0 = 1.36, z1 = 2.66, us = Array.from({ length: 23 }, (_, i) => -1 + i / 11), vs = Array.from({ length: 13 }, (_, i) => i / 12);
-  const at = (u: number, v: number): V3 => { const a = Math.abs(u), s = Math.sign(u), z = z0 + (z1 - z0) * v, flat = 0.62, top = 0.888 - 0.012 * Math.cos(v * 3); if (a < flat) return [u / flat * 0.44, top + 0.008 * Math.sin(v * 19 + u * 3) * a, z]; const t = (a - flat) / (1 - flat), wave = 0.012 * Math.sin(v * 34) * t; return [s * (0.44 + 0.04 * Math.sin(Math.min(1, t * 4) * Math.PI / 2) + wave), top - 0.02 * Math.min(1, t * 5) - t * 0.23, z]; };
+  const at = (u: number, v: number): V3 => { const a = Math.abs(u), s = Math.sign(u), z = z0 + (z1 - z0) * v, flat = 0.62, top = 0.906 - 0.01 * Math.cos(v * 3); if (a < flat) return [u / flat * 0.44, top + 0.008 * Math.sin(v * 19 + u * 3) * a, z]; const t = (a - flat) / (1 - flat), wave = 0.012 * Math.sin(v * 34) * t; return [s * (0.44 + 0.04 * Math.sin(Math.min(1, t * 4) * Math.PI / 2) + wave), top - 0.02 * Math.min(1, t * 5) - t * 0.23, z]; };
   const V = us.map((u) => vs.map((v): Vert => { const a = new THREE.Vector3(...at(Math.min(1, u + 0.02), v)).sub(new THREE.Vector3(...at(Math.max(-1, u - 0.02), v))), c = new THREE.Vector3(...at(u, v + 0.02)).sub(new THREE.Vector3(...at(u, v - 0.02))), n = c.cross(a).normalize(); return { p: at(u, v), n: [n.x, n.y, n.z], uv: [u * 0.6, v * 1.3], shade: 1 - 0.12 * Math.abs(u) }; }));
   for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) f.quad(V[i]![j]!, V[i]![j + 1]!, V[i + 1]![j + 1]!, V[i + 1]![j]!);
   p.add('chalk', f.build(), {});
-  p.add('linen', tray(0.97, 0.26, 0.03, 0.03, 0.012).translate(0, 0.918, 1.42), {});
+  p.add('linen', tray(0.97, 0.26, 0.03, 0.03, 0.012).translate(0, 0.94, 1.42), {});
 }
 /** Pole, pump and a full bag, waiting. */
 function drip(p: Part) {
@@ -159,11 +159,11 @@ export function trough(violet: boolean): Part {
   for (const x of [-0.75, 0, 0.75]) { p.add('pearlCool', panel(0.68, 0.46, 0.016, 0.05, 0.006).translate(x, 0.42, 0.69), {}); p.add('rubber', box(0.24, 0.022, 0.02, 0.008).translate(x, 0.6, 0.7), {}); }
   p.add('plum', box(2.2, 0.1, 0.5, 0.01).translate(0, 0.07, 0.3), { shade: 0.6 });
   const basin = (x: number) => roundRect(1.0, 0.4, 0.13, 6).map(([a, c]): V2 => [a + x, c]);
-  p.add('stainless', plate(roundRect(2.36, 0.72, 0.06), 0.05, { c: 0.012, holes: [basin(-0.58), basin(0.58)] }).rotateX(-Math.PI / 2).translate(0, 1.0, 0.41), {});
+  p.add('aluminium', plate(roundRect(2.36, 0.72, 0.06), 0.05, { c: 0.012, holes: [basin(-0.58), basin(0.58)] }).rotateX(-Math.PI / 2).translate(0, 1.0, 0.41), {});
   for (const x of [-0.58, 0.58]) {
     const loop = [...basin(x), basin(x)[0]!].map(([a, c]): V3 => [a, 0.99, 0.41 - c]);
-    p.add('stainless', molding(loop, [0, 1, 0], [[0, 0], [0.004, -0.2], [0.012, -0.2], [0.008, 0]], { caps: false }), { shade: 0.7 });
-    p.add('stainless', tray(1.02, 0.42, 0.01, 0.13, 0.002).translate(x, 0.8, 0.41), { shade: 0.55 });
+    p.add('aluminium', molding(loop, [0, 1, 0], [[0, 0], [0.004, -0.2], [0.012, -0.2], [0.008, 0]], { caps: false }), { shade: 0.7 });
+    p.add('aluminium', tray(1.02, 0.42, 0.01, 0.13, 0.002).translate(x, 0.8, 0.41), { shade: 0.55 });
     p.add('black', turn([[0.036, 0], [0.036, 0.004], [0, 0.004]], 18).translate(x, 0.802, 0.43), {});
     p.add('stainless', wire(bent([[x, 1.0, 0.16], [x, 1.33, 0.16], [x, 1.33, 0.42], [x, 1.25, 0.42]], 0.1), 0.02, 14), {});
     p.add('stainless', turn([[0.02, 0], [0.045, 0], [0.045, 0.02], [0.026, 0.04], [0.02, 0.04]], 20).translate(x, 1.0, 0.16), {});

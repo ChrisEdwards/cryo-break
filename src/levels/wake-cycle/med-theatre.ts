@@ -2,7 +2,7 @@
 // the table.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { goldLine } from '../kit/coolant';
+import { coolantMain, goldLine } from '../kit/coolant';
 import { glint } from '../kit/glints';
 import { molding } from '../kit/molding';
 import { Part } from '../kit/paint';
@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, [CX, CZ] = TABLE;
 /** Even steps round the ellipse as an angle at its middle. */
 const angle = (t: number) => Math.atan2(REACH[1] * Math.sin(t), REACH[0] * Math.cos(t));
 const RIBS = 14, ribAngle = (k: number) => angle((k + 0.5) / RIBS * TAU);
-const COLLAR = 0.2;
+const COLLAR = 0.46;
 
 export function buildTheatre(b: LevelBuilder) {
   vaultWalls(b, {
@@ -27,7 +27,18 @@ export function buildTheatre(b: LevelBuilder) {
     // Pearl on the partition: it faces the gallery's glass, and it is the only wall in here that gives light back.
     bay: ({ edge, index }) => edge === 2 ? { fill: 'panels', plain: 'pearlCool', inlay: null } : (edge * 5 + index) % 4 === 1 ? 'riser' : undefined,
   });
-  flat(b); dome(b); window(b);
+  pipes(b); flat(b); dome(b); window(b);
+}
+
+/** Gas for the table: a white main and its gold line, round three walls at the height of the gallery's rail. */
+function pipes(b: LevelBuilder) {
+  const p = new Part(), y = 3.52, off = 0.24, w = -46 + off, n = -93 + off, s = -69 - off, c = 0.55 * off;
+  const run = (o: number): V3[] => [[-33.5, y - o, n + o * 0.2], [-44.75 - c + o * 0.2, y - o, n + o * 0.2], [w + o * 0.2, y - o, -91.75 + c], [w + o * 0.2, y - o, -70.25 - c], [-44.75 - c + o * 0.2, y - o, s - o * 0.2], [-33.5, y - o, s - o * 0.2]];
+  coolantMain(p, run(0), 0.05, { every: 2.6, far: true }); goldLine(p, run(0.13), 0.019, { every: 5.2, clips: 2.6, far: true });
+  // A saddle off every other rib.
+  for (let z = -90.4; z < -71; z += 2.6) p.add('pearlCool', box(0.2, 0.3, 0.07, 0.012).translate(w - 0.09, y - 0.07, z), {});
+  for (let x = -43.4; x < -34; x += 2.6) for (const [z, d] of [[n, -1], [s, 1]] as const) p.add('pearlCool', box(0.07, 0.3, 0.2, 0.012).translate(x, y - 0.07, z + d * 0.09), {});
+  p.place(b, [0, 0, 0]);
 }
 
 /** The flat part of the roof, in dark padding between battens, with the dome cut out of it. */
@@ -53,6 +64,11 @@ function flat(b: LevelBuilder) {
     const z = CZ + s * dz, u = Math.min(1, dz / REACH[1]), edge = REACH[0] * Math.sqrt(1 - u * u), a = from === x0 ? x0 : Math.max(from, CX + edge), c = from === x0 ? Math.min(to, CX - edge) : to; if (c - a < 0.4) continue;
     p.add('pearl', molding([[a, FLAT - 0.02, z], [c, FLAT - 0.02, z]], [0, -1, 0], [[0.11, 0], [0.11, 0.08], [0.08, 0.11], [-0.08, 0.11], [-0.11, 0.08], [-0.11, 0]], { shade: [0.5, 0.8, 1, 0.8, 0.5, 1] }), {});
   }
+  // Over the gallery, four flush lamps turned low.
+  for (const z of [-89.4, -83.6, -76.4, -72.4]) {
+    p.add('pearl', box(0.36, 0.06, 1.3, 0.02).translate(-43.1, FLAT - 0.04, z), {}); p.lens(box(0.2, 0.01, 1.1, 0.003).translate(-43.1, FLAT - 0.073, z), POOL, 1.5);
+    p.wash(0xdfe4ff, 0.22, 1.6, 2.6, -43.1, FLAT - 0.026, z, 0, Math.PI / 2);
+  }
   p.place(b, [0, 0, 0]);
 }
 
@@ -70,10 +86,10 @@ function dome(b: LevelBuilder) {
       return f.build();
     };
     // A pearl collar round the window, then ink padding down to the wall.
-    p.add(k % 3 ? 'pearl' : 'pearlWarm', cut(0.02, () => COLLAR, 3, false), { slide: [k * 1.3, k] });
+    p.add(k % 3 ? 'pearl' : 'pearlWarm', cut(0.02, () => COLLAR, 5, false), { slide: [k * 1.3, k] });
     p.add('inkPad', cut(COLLAR, () => 1, 9, true), {});
     // Screws along the collar's joints.
-    for (const s of [0.05, 0.16]) for (const t of [0.18, 0.5, 0.82]) { const a = a0 + (a1 - a0) * t, q = domeAt(a, s, 0.015), nn = new THREE.Vector3(...domeNormal(a, s)); p.add('stainless', hexBolt(0.016).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn)).translate(...q), {}); }
+    for (const s of [0.05, 0.24, 0.42]) for (const t of [0.18, 0.5, 0.82]) { const a = a0 + (a1 - a0) * t, q = domeAt(a, s, 0.015), nn = new THREE.Vector3(...domeNormal(a, s)); p.add('stainless', hexBolt(0.016).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nn)).translate(...q), {}); }
     // The rib between two of them.
     const a = ribAngle(k), end = 1, m = 16, line: V3[] = [], look: V3[] = [];
     for (let j = 0; j <= m; j++) { const s = 0.03 + (end - 0.03) * (1 - (1 - j / m) ** 1.7); line.push(domeAt(a, s, 0.01)); look.push(domeNormal(a, s)); }
@@ -87,8 +103,8 @@ function dome(b: LevelBuilder) {
   const gold = round(() => COLLAR + 0.055, 0.075, 36); goldLine(p, [...gold, gold[0]!], 0.016, { far: true, joints: [] });
   // Where the dome lands: a deep pearl ring with the light in it, looking down at the table.
   const foot = steps.map((a) => { const q = domeAt(a, 1); return [q[0], q[1] - 0.04, q[2]] as V3; }), into = steps.map((a): V3 => { const l = Math.hypot(1, 0.75); return [-Math.cos(a) / l, -0.75 / l, -Math.sin(a) / l]; });
-  p.add('pearl', molding(foot, into, [[0.2, -0.05], [0.2, 0.1], [0.17, 0.14], [0.05, 0.16], [0.035, 0.145], [-0.035, 0.145], [-0.05, 0.16], [-0.17, 0.14], [-0.2, 0.1], [-0.2, -0.05]], { closed: true, shade: [0.7, 0.9, 1, 0.7, 0.6, 0.7, 1, 0.8, 0.6, 1] }), {});
-  const lit = foot.map((q, i): V3 => { const n = into[i]!; return [q[0] + n[0] * 0.152, q[1] + n[1] * 0.152, q[2] + n[2] * 0.152]; });
+  p.add('pearl', molding(foot, into, [[0.2, -0.05], [0.2, 0.1], [0.17, 0.14], [0.05, 0.16], [0.035, 0.145], [-0.035, 0.145], [-0.05, 0.16], [-0.17, 0.14], [-0.2, 0.1], [-0.2, -0.05]], { closed: true, coarse: 0.004, shade: [0.7, 0.9, 1, 0.7, 0.6, 0.7, 1, 0.8, 0.6, 1] }), {});
+  const lit = foot.map((q, i): V3 => { const n = into[i]!; return [q[0] + n[0] * 0.156, q[1] + n[1] * 0.156, q[2] + n[2] * 0.156]; });
   pulseLine(p, [...lit, lit[0]!], [...into, into[0]!], { glow: [0.3, 0.16] });
   p.place(b, [0, 0, 0]);
 }

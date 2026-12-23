@@ -20,7 +20,7 @@ export function buildMedFloor(b: LevelBuilder) {
       ...DOORS.map(([z, w]) => ({ finish: 'rubber' as const, shape: { rect: [WALL - 0.6, z - w / 2 - 0.1, WALL + 0.6, z + w / 2 + 0.1] as [number, number, number, number] }, why: 'Wheels are cleaned as they cross into the theatre' })),
     ],
     lines: [[[-21.8, -79.45], [-32.2, -79.45]], [[-21.8, -82.55], [-32.2, -82.55]], ...bays.map((o): Outline => [...o]), [[-25.9, -70.2], [-25.9, -79.1]], [[-25.9, -82.9], [-25.9, -91.8]]],
-    bounce: { field: medBounce(), share: '0.6' }, wet: { film: 0.7, rough: 0.27, sky: 0x707ca8, even: 0.85, wall: WALL },
+    bounce: { field: medBounce(), share: '0.8' }, wet: { film: 0.7, rough: 0.27, sky: 0x707ca8, even: 0.85, wall: WALL },
   });
   deck(b, MED_FLOOR, HULL, 0);
   const inner = RAMP.x + RAMP.width / 2;
