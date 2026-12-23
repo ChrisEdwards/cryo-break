@@ -21,6 +21,10 @@ vi.mock('../src/levels/wake-cycle/yourpod', () => ({
   },
 }));
 
+/** The bay's own air, and what the opening last asked for. */
+const bay = { id: 'A', fog: 0x0c1222, fogDensity: 0.012 };
+const air = () => { const zone = { ...bay }, asked = { ...bay }; return { asked, level: { zones: [zone] }, zone, zoneAtmosphere: (z: typeof bay) => void Object.assign(asked, z) }; };
+
 describe('Wake Cycle opening encounter', () => {
   it('moves SPARK clear of the rising pod and holds the restraint through the wrench recording', () => {
     let speaking = true;
@@ -31,7 +35,7 @@ describe('Wake Cycle opening encounter', () => {
       voiceBusy: () => speaking,
     });
     const g = {
-      dialogue, say: dialogue.say.bind(dialogue),
+      ...air(), dialogue, say: dialogue.say.bind(dialogue),
       input: { firePressed: false, hit: () => false },
       hud: { prompt: () => {}, setFrost: () => {} },
       fx: { addTrauma: () => {}, frostCloud: () => {} },
@@ -41,7 +45,8 @@ describe('Wake Cycle opening encounter', () => {
     const opening = new ColdOpen(g as unknown as Game);
     const step = () => { opening.placeSpark(); opening.update(0.05); dialogue.update(0.05); };
     opening.start();
-    opening.placeSpark();
+    opening.placeSpark(); opening.update(0.05);
+    expect(g.asked.fogDensity).toBeGreaterThan(bay.fogDensity); // cold haze, for as long as you lie there
     const startingZ = g.spark.position.z;
     for (let i = 0; i < 700 && !dialogue.current?.text.endsWith(tutorial); i++) step();
     expect(dialogue.current?.text).toContain(tutorial);
@@ -49,6 +54,7 @@ describe('Wake Cycle opening encounter', () => {
 
     for (let i = 0; i < 160; i++) step();
     expect(g.spark.position.z).toBeLessThan(startingZ - 0.7);
+    expect(g.asked).toEqual(bay); // cleared as the capsule rose
     expect(g.restraint.allows('move')).toBe(false);
     expect(opening.glassAllowed()).toBe(false);
     expect(opening.pod.feed.s.restraintsReleased).toBe(false);
@@ -91,7 +97,7 @@ describe('Wake Cycle opening encounter', () => {
     const guide = new Guide({ eye: () => ({ x: 0, y: 0, z: 0 }), view: () => ({ yaw: 0, pitch: 0 }), alive: () => true, say: () => {}, pending: () => 0, cut: () => {} });
     const fades: number[] = [];
     const g = {
-      dialogue, say: dialogue.say.bind(dialogue), guide,
+      ...air(), dialogue, say: dialogue.say.bind(dialogue), guide,
       input: { firePressed: false, hit: () => false, down: () => false },
       hud: { prompt: () => {}, setFrost: () => {}, fade: (v: number) => fades.push(v), caption: () => {} },
       fx: { addTrauma: () => {}, frostCloud: () => {} },
@@ -109,6 +115,7 @@ describe('Wake Cycle opening encounter', () => {
     expect(g.restraint.allows('move')).toBe(false);
     for (let i = 0; i < 70; i++) step(true);
     expect(opening.phase).toBe('free');
+    expect(g.asked).toEqual(bay); // skipping leaves no haze behind
     expect(opening.pod.tilt).toBe(0);
     expect(opening.glassAllowed()).toBe(true);
     expect(g.restraint.allows('move')).toBe(true);
