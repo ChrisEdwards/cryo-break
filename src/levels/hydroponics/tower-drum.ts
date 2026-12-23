@@ -3,9 +3,9 @@ import type { LevelBuilder } from '../../game/level';
 import { QUILT_PITCH } from '../../render/materials/recipes-farm';
 import { DRUM, GARDEN_PORTAL, HALL_FLOOR, RIBS } from './tower-layout';
 import { FRAME, PALE, SILVER, STEEL, beam } from './tower-structure';
-import { fringe } from './kit/ice';
-import { Part, hash, pick } from './kit/paint';
-import { crop, quilt, surface } from './kit/surface';
+import { fringe } from '../kit/ice';
+import { Part, hash, pick } from '../kit/paint';
+import { crop, quilt, surface } from '../kit/surface';
 
 // The garden drum's quilted foil is laid out on one grid of welded hems. Every edge of the foil,
 // every strap, belt, plate and bracket lands on a hem, so no member crosses a puffed face.

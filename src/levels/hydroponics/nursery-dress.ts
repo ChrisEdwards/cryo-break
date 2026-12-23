@@ -6,16 +6,16 @@ import type { FoliagePlanting } from '../../render/foliage';
 import { makeRng } from '../../render/materials/noise';
 import { frozenSeedlings, TILE, type SeedlingTile } from '../../render/frozen-seedlings';
 import type { Outline } from '../shared/blockout';
-import { AMBER, bulkhead, COLD, JADE, lowLamp, ROSE } from './kit/fixtures';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, glaze, puddle, rime, skirt } from './kit/ice';
-import { controlBox, fanUnit, nameplate } from './kit/machines';
-import { hash, Part, pick, type Paint } from './kit/paint';
-import { handle, hexBolt, screw } from './kit/panels';
-import { gauge, hose, pipe, support, valve } from './kit/pipes';
-import { barX, box, plate, rib, rod, tube, turn, type V2 } from './kit/shape';
-import { rail, ramp } from './kit/stairs';
-import { SAGE_WALL, walls, type WallStyle } from './kit/walls';
+import { AMBER, bulkhead, COLD, JADE, lowLamp, ROSE } from '../kit/fixtures';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, glaze, puddle, rime, skirt } from '../kit/ice';
+import { controlBox, fanUnit, nameplate } from '../kit/machines';
+import { hash, Part, pick, type Paint } from '../kit/paint';
+import { handle, hexBolt, screw } from '../kit/panels';
+import { gauge, hose, pipe, support, valve } from '../kit/pipes';
+import { barX, box, plate, rib, rod, tube, turn, type V2 } from '../kit/shape';
+import { rail, ramp } from '../kit/stairs';
+import { SAGE_WALL, walls, type WallStyle } from '../kit/walls';
 import { NURSERY_X, NURSERY_Z } from './layout';
 import {
   BAY, BAY_PLAN, CHILLER, GALLERY, GALLERY_CHILLER, GALLERY_PLAN, LANE, LANE_PLAN, NURSERY_BENCHES, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_PLAN, nurseryPoint as at, nurseryRoof, onPlan, RAMPS, SPRING, VAULTS,

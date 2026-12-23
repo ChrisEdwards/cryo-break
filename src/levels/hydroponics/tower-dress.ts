@@ -5,10 +5,10 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import type { GardenPlanter } from '../shared/garden-planter';
 import { kindOf, type LivingKind } from '../../render/foliage-living/species';
 import { drumFrame, seamS } from './tower-drum';
-import { drift } from './kit/drift';
-import { fringe } from './kit/ice';
-import { Part, hash, pick, type Coat } from './kit/paint';
-import { box, rod, tube, turn } from './kit/shape';
+import { drift } from '../kit/drift';
+import { fringe } from '../kit/ice';
+import { Part, hash, pick, type Coat } from '../kit/paint';
+import { box, rod, tube, turn } from '../kit/shape';
 import { HALL, HALL_FLOOR } from './tower-layout';
 
 const TAU = Math.PI * 2, FROST = 0.32;

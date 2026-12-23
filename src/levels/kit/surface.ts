@@ -2,13 +2,13 @@
 // panels, quilted foil, ribs, straps. Two makers cover the ring: `drumWall` stands on any outline and may lean or
 // bulge with height; `vaultWall` carries a cross-section down a corridor.
 import * as THREE from 'three';
-import { later } from '../../../render/later';
-import { tiered } from '../../../render/tiers';
+import { later } from '../../render/later';
+import { tiered } from '../../render/tiers';
 import { Faces, box, unit, type G, type V2, type V3, type Vert } from './shape';
 import { hash, pick, Part, type Coat, type Paint } from './paint';
 import { hexBolt, screw } from './panels';
 import { LOTS } from './walls';
-import type { Outline } from '../../shared/blockout';
+import type { Outline } from '../shared/blockout';
 
 export interface Surface {
   /** Metres along and up. */

@@ -19,9 +19,9 @@ import {
 import { galleryLights } from './gallery-lights';
 import { galleryRack } from './gallery-rack';
 import { galleryScreens } from './gallery-screens';
-import { collidersOnly, Part, useRing } from './kit/paint';
-import { byRegion } from './kit/split';
-import { walls } from './kit/walls';
+import { collidersOnly, Part, useRing } from '../kit/paint';
+import { byRegion } from '../kit/split';
+import { walls } from '../kit/walls';
 import { GALLERY_DOOR, PUMP_HALL } from './pump-layout';
 
 const [COIL_X, , COIL_Z] = COIL_ENTRY;

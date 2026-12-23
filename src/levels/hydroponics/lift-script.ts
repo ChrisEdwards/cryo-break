@@ -14,7 +14,7 @@ import { T } from '../../tuning';
 import { CAR_PANE_SIZE, CAR_PANES, HATCH_X, HATCH_Z, type LiftCar, ROOF_Y, ROPE_HITCH } from '../shared/liftcar';
 import { lineCues } from '../shared/line-cues';
 import { SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
-import { dressCar } from './car-dress';
+import { dressCar } from '../shared/car-dress';
 import { CHECK_YOUR_HUD, heatReadoutBeat } from './heat-readout';
 import { inShaft, STRANDED_Y } from './layout';
 

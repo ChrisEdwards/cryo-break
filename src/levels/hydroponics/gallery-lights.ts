@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { BEAM_FOOT } from './gallery-ceiling';
 import { FRAMES, OUTER } from './gallery-lane';
-import { AMBER, bulkhead, panelLight } from './kit/fixtures';
-import { fringe } from './kit/ice';
-import { Part } from './kit/paint';
-import { box } from './kit/shape';
-import { onSurface } from './kit/surface';
+import { AMBER, bulkhead, panelLight } from '../kit/fixtures';
+import { fringe } from '../kit/ice';
+import { Part } from '../kit/paint';
+import { box } from '../kit/shape';
+import { onSurface } from '../kit/surface';
 
 const COOL = 0xe2efee, WARM = 0xffe3c0;
 

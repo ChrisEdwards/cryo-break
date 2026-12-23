@@ -6,7 +6,7 @@ import type { LevelBuilder } from '../../game/level';
 import { DRY, RING, SHADE, ringMaterial } from '../../render/materials/ring';
 import { BRIDGE_MARKERS, CHANNEL_FLOOR, CHANNEL_Z, HALL_FLOOR, TENDING_DECK, TOWERS, VAULT_PANELS, towerFoot } from './tower-layout';
 import { Tiered, tiered } from '../../render/tiers';
-import { put, useRing, type Coat, type Paint } from './kit/paint';
+import { put, useRing, type Coat, type Paint } from '../kit/paint';
 import { DARK, FRAME, HULL, PALE, SAGE, SILVER, STEEL } from './tower-structure';
 
 export const HALL_RING = 'ring-hall';

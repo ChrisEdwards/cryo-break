@@ -6,17 +6,17 @@ import type { LevelBuilder } from '../../game/level';
 import { Tiered } from '../../render/tiers';
 import { COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP } from './coil-layout';
 import { GALLERY_FLOOR } from './gallery-layout';
-import { fringe, glaze, skirt } from './kit/ice';
-import { gauge } from './kit/pipes';
-import { bulkhead, growStrip, panelLight, ROSE } from './kit/fixtures';
+import { fringe, glaze, skirt } from '../kit/ice';
+import { gauge } from '../kit/pipes';
+import { bulkhead, growStrip, panelLight, ROSE } from '../kit/fixtures';
 import { ICE } from '../../render/materials/ring-extras';
 import { SHEET } from '../../render/materials/sheet-ice';
 import { RING } from '../../render/materials/ring';
-import { hash, Part, pick, put, type Paint } from './kit/paint';
-import { hexBolt, panel, type PanelKind } from './kit/panels';
-import { runs, type Opening, type Run } from './kit/run';
-import { barX, box, Faces, plate, rib, rod, tube, turn, type V2, type V3, type Vert } from './kit/shape';
-import { doorSurround, ringFrame, PLANT_WALL } from './kit/walls';
+import { hash, Part, pick, put, type Paint } from '../kit/paint';
+import { hexBolt, panel, type PanelKind } from '../kit/panels';
+import { runs, type Opening, type Run } from '../kit/run';
+import { barX, box, Faces, plate, rib, rod, tube, turn, type V2, type V3, type Vert } from '../kit/shape';
+import { doorSurround, ringFrame, PLANT_WALL } from '../kit/walls';
 
 /** Everywhere you can stand: a rectangle, and the heights of its two ends (along x, or along z). */
 const STAND: [x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, along?: 'z'][] = [

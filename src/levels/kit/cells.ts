@@ -1,10 +1,10 @@
 // Say which paints throw shadows: a lamp draws every caster six times over, so let the big shapes cast and leave foil, bolts
 // and trim out of it. What isn't a kit shape is also filed by where it stands, so that what is behind you isn't drawn.
 import * as THREE from 'three';
-import type { LevelBuilder } from '../../../game/level';
-import { ICE } from '../../../render/materials/ring-extras';
-import { RING } from '../../../render/materials/ring';
-import { Tiered } from '../../../render/tiers';
+import type { LevelBuilder } from '../../game/level';
+import { ICE } from '../../render/materials/ring-extras';
+import { RING } from '../../render/materials/ring';
+import { Tiered } from '../../render/tiers';
 import type { Paint } from './paint';
 
 /** `cell` names the place a point belongs to; ice comes with `ice` set, and is best cut coarser. */

@@ -1,13 +1,13 @@
 // A room's floor in the layered deck material: say which finish goes where and why, and the seams, trim, lines,
 // stencils, wear and stains are drawn for you in one draw. Geometry only: keep the blockout's colliders.
 import * as THREE from 'three';
-import { DECK_LAYER, type DeckLayer } from '../../../render/materials/deck-floor';
-import { deckMaterial } from '../../../render/materials/deck-material';
-import { reflectLamps } from '../../../render/materials/lamp-glints';
+import { DECK_LAYER, type DeckLayer } from '../../render/materials/deck-floor';
+import { deckMaterial } from '../../render/materials/deck-material';
+import { reflectLamps } from '../../render/materials/lamp-glints';
 import { glintsOver } from './glints';
-import { BOUNDARY_RANGE, capsule, flat, lineDist, outline as inside, paintPlan, polySdf, rect, zoneId, type Stencil, type Zone } from '../../shared/floor-plan';
-import { slabGeometry, type Outline } from '../../shared/blockout';
-import type { LevelBuilder } from '../../../game/level';
+import { BOUNDARY_RANGE, capsule, flat, lineDist, outline as inside, paintPlan, polySdf, rect, zoneId, type Stencil, type Zone } from '../shared/floor-plan';
+import { slabGeometry, type Outline } from '../shared/blockout';
+import type { LevelBuilder } from '../../game/level';
 
 export type Shape =
   | { rect: [x0: number, z0: number, x1: number, z1: number] }

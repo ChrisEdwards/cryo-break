@@ -1,7 +1,7 @@
 // Loose frost where cold air stops: banked in the angle of a wall and a floor, or lying in a patch. It thins to crumbs and
 // then to nothing. Use this on floors; `skirt` (ice.ts) is a solid bank, for the foot of something that never moves.
 import * as THREE from 'three';
-import { SOFT_FROST, softFrostMaterial } from '../../../render/materials/soft-frost';
+import { SOFT_FROST, softFrostMaterial } from '../../render/materials/soft-frost';
 import { pick, type Part } from './paint';
 import type { V3 } from './shape';
 

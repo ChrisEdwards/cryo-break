@@ -8,19 +8,19 @@ import {
   ARCHIVE_PORTAL, GANTRY, GANTRY_ROOF, GANTRY_WALLS, HALL_PORTAL_ALONG, HULL_OPENING, LANE_EDGES, LANE_FLOOR, LANE_PLAN, LANE_ROOF, LANE_ROUTE, RING_FRAMES,
 } from './jacket-layout';
 import { GLASS_AT } from './jacket-pipe';
-import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from './kit/fixtures';
-import { backing } from './kit/casting';
-import { ceiling } from './kit/ceiling';
-import { inCells } from './kit/cells';
-import { cabinet } from './kit/machines';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, rime } from './kit/ice';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { runs, WALL_FACE } from './kit/run';
-import { box, plate, rib, rod, tube, type V2 } from './kit/shape';
-import { bentPanel, crop, drumWall, onSurface, patch, quilt, strip, surface, upright, type Surface } from './kit/surface';
-import { SAGE_WALL, wallRun, walls } from './kit/walls';
+import { AMBER, bulkhead, JADE, mount, panelLight, ROSE } from '../kit/fixtures';
+import { backing } from '../kit/casting';
+import { ceiling } from '../kit/ceiling';
+import { inCells } from '../kit/cells';
+import { cabinet } from '../kit/machines';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, rime } from '../kit/ice';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { runs, WALL_FACE } from '../kit/run';
+import { box, plate, rib, rod, tube, type V2 } from '../kit/shape';
+import { bentPanel, crop, drumWall, onSurface, patch, quilt, strip, surface, upright, type Surface } from '../kit/surface';
+import { SAGE_WALL, wallRun, walls } from '../kit/walls';
 
 type Point = Outline[number];
 const FLOOR = LANE_FLOOR, HIGH = LANE_ROOF - LANE_FLOOR - 0.03, { archive, hall, drum, coil } = LANE_EDGES;

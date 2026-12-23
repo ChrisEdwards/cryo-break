@@ -1,10 +1,10 @@
 import { hullMonitor } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { rail } from './fixtures';
-import { AMBER } from './kit/fixtures';
-import { collidersOnly } from './kit/paint';
+import { AMBER } from '../kit/fixtures';
+import { collidersOnly } from '../kit/paint';
 import { dressNursery } from './nursery-dress';
-import { portal } from './opening-parts';
+import { portal } from '../kit/portal';
 import { TOWER_TRANSFER, TOWER_SHUTTER } from './tower-layout';
 import { slabGeometry } from '../shared/blockout';
 import { NURSERY_HATCH, NURSERY_SILL, NURSERY_X, NURSERY_Z } from './layout';

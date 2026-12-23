@@ -3,16 +3,16 @@
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh } from '../shared/blockout';
 import { railing, sweep } from '../shared/blockout-round';
-import { AMBER, bulkhead } from './kit/fixtures';
-import { collidersOnly } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { handwheel } from './kit/pipes';
-import { box, plate as cutPlate, rod, turn, type V2 } from './kit/shape';
+import { AMBER, bulkhead } from '../kit/fixtures';
+import { collidersOnly } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { handwheel } from '../kit/pipes';
+import { box, plate as cutPlate, rod, turn, type V2 } from '../kit/shape';
 import { deckPanel } from './heart-kit';
 import { MAIN } from './heart-layout';
 import { around, DECK_ARCS, DECK_EDGE, DECKS, FACET, LADDERS, RUNGS_AT, SIDE_HATCH, SKIN } from './riser-layout';
 import { AXIS } from './main-pipe';
-import { facing, lineOf, Part, pol, pool, rect, ringBar, roundRail } from './round-kit';
+import { facing, lineOf, Part, pol, pool, rect, ringBar, roundRail } from '../kit/round';
 
 const HALF = FACET * 2;
 const EDGE = DECK_EDGE - 0.1;

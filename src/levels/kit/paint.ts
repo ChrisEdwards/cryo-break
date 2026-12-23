@@ -1,12 +1,12 @@
 // Put a painted shape into the level. Everything in the ring material goes through here.
 import * as THREE from 'three';
-import { RING, ringMaterial } from '../../../render/materials/ring';
-import { paintIndex, type RingPaintName } from '../../../render/materials/ring-paints';
-import type { LevelBuilder } from '../../../game/level';
-import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../../render/materials/ring-extras';
+import { RING, ringMaterial } from '../../render/materials/ring';
+import { paintIndex, type RingPaintName } from '../../render/materials/ring-paints';
+import type { LevelBuilder } from '../../game/level';
+import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../render/materials/ring-extras';
 import { decalQuad, type Decal } from './labels';
-import { cook, reachOf, unmade, whenMade } from '../../../render/later';
-import { eachTier, keepLonger } from '../../../render/tiers';
+import { cook, reachOf, unmade, whenMade } from '../../render/later';
+import { eachTier, keepLonger } from '../../render/tiers';
 import { join, move, type G } from './shape';
 
 export type Paint = RingPaintName;

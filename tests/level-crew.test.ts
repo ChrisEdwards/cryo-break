@@ -9,7 +9,7 @@ import { Physics } from '../src/game/physics';
 import type { Piece } from '../src/game/coplanar';
 import type { Load } from '../src/game/static-lots';
 import { CREWED } from '../src/levels/crewed';
-import { box, join, tube } from '../src/levels/hydroponics/kit/shape';
+import { box, join, tube } from '../src/levels/kit/shape';
 import { makeAtOnce, unmade } from '../src/render/later';
 
 describe('a shape made later', () => {

@@ -6,11 +6,11 @@ import type { LevelBuilder } from '../../game/level';
 import { RING } from '../../render/materials/ring';
 import { BrineFall } from './gallery-brinefall';
 import { BRINE_JOINT, GALLERY_FLOOR as Y, GALLERY_ROOF, JOINT, TRENCH, TRENCH_FLOOR } from './gallery-layout';
-import { AMBER, lantern } from './kit/fixtures';
-import { fringe, icicle, rime } from './kit/ice';
-import { hash, pick, Part, useRing } from './kit/paint';
-import { band, flange, pipe, wrapLabel } from './kit/pipes';
-import { box, Faces, rod, turn, type G, type V3, type Vert } from './kit/shape';
+import { AMBER, lantern } from '../kit/fixtures';
+import { fringe, icicle, rime } from '../kit/ice';
+import { hash, pick, Part, useRing } from '../kit/paint';
+import { band, flange, pipe, wrapLabel } from '../kit/pipes';
+import { box, Faces, rod, turn, type G, type V3, type Vert } from '../kit/shape';
 
 const [JX, JY, JZ] = JOINT, FEED = JY + 0.52, R = 0.22, FLANGE = 0.5;
 

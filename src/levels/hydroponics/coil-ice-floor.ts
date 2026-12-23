@@ -6,8 +6,8 @@ import { iceSheet, roundLoop, wobble, type FrostEdge, type Loop } from '../../re
 import { lakeIce } from '../../render/materials/lake-ice';
 import { refracts } from '../../render/scene-snapshot';
 import { COIL_PIT, RACKS, SUMP } from './coil-layout';
-import { icicle } from './kit/ice';
-import { hash, Part } from './kit/paint';
+import { icicle } from '../kit/ice';
+import { hash, Part } from '../kit/paint';
 
 const ragged = (loop: Loop, seed: number): Loop => roundLoop(loop, 9).map(([x, z]) => [x + wobble(x * 0.8, z * 0.8, seed) * 0.42, z + wobble(z * 0.8, x * 0.8, seed + 3) * 0.42]);
 const SOUTH = ragged([[56.8, -11.6], [61.6, -12.9], [70.6, -12.8], [72.2, -8.4], [72, -2], [68.6, 1.4], [61, 1.4], [55.4, -1.4], [53.6, -7]], 2);

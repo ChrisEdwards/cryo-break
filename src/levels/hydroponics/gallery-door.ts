@@ -1,8 +1,8 @@
 // The door to the coils: a wide freezer leaf in two halves, ribbed, gasketed and iced along its foot.
-import { icicle } from './kit/ice';
-import { pick, Part } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { barX, box, plate, turn, type G, type V2 } from './kit/shape';
+import { icicle } from '../kit/ice';
+import { pick, Part } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { barX, box, plate, turn, type G, type V2 } from '../kit/shape';
 
 /** One face, looking along +z from z = 0. */
 function face(w: number, h: number, seed: number): Part {

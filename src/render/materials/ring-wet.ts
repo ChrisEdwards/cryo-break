@@ -1,5 +1,5 @@
 // The ring kit's material with water still on it. Same paints and vertex data as ring.ts, so any kit part can wear it
-// (levels/hydroponics/round-kit.ts, `soaked`), with what wet-steel.ts adds (film, rivulets, hanging drops) and three
+// (levels/kit/round.ts, `soaked`), with what wet-steel.ts adds (film, rivulets, hanging drops) and three
 // things you only see on a surface that has been under water or that you climb past at arm's length: the mineral crust a
 // waterline leaves, the stain below it, and paint with orange peel in it and chips through to primer and steel.
 import type * as THREE from 'three';

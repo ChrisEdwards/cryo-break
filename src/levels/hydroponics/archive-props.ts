@@ -2,8 +2,8 @@
 // y = 0 of its own part. Nothing here is a crate: every object says somebody was counting, checking or keeping.
 import * as THREE from 'three';
 import { FAMILY_START } from '../../render/materials/accession';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { ball, box, rod, tube, turn, type G, type V3 } from './kit/shape';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { ball, box, rod, tube, turn, type G, type V3 } from '../kit/shape';
 import type { Print } from './seed-drawers';
 
 export const WARM = 0xffb768;

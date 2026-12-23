@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { ALCOVES, DRUM, FRAMES } from './gallery-lane';
 import { GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
-import { fringe, rime } from './kit/ice';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { panel, screw, stud } from './kit/panels';
-import { plate, type V2 } from './kit/shape';
-import { bentPanel, drumWall, onSurface, quilt, slice, strip, sweep, upright } from './kit/surface';
-import { WALL_FACE } from './kit/run';
+import { fringe, rime } from '../kit/ice';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { panel, screw, stud } from '../kit/panels';
+import { plate, type V2 } from '../kit/shape';
+import { bentPanel, drumWall, onSurface, quilt, slice, strip, sweep, upright } from '../kit/surface';
+import { WALL_FACE } from '../kit/run';
 
 const PLINTH = 0.96, HEIGHT = GALLERY_ROOF + 0.16 - GALLERY_FLOOR - PLINTH, REACH = 0.98, ROLL = 1.22;
 const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };

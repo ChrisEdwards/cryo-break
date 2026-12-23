@@ -3,14 +3,14 @@
 // valves. Every line threads the frames and carries on into the next room; what hangs on them changes bay by bay.
 import { FRAMES, OUTER } from './gallery-lane';
 import { GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
-import { JADE, growStrip, panelLight } from './kit/fixtures';
-import { fringe, icicle, rime } from './kit/ice';
-import { controlBox } from './kit/machines';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { hexBolt, panel, screw, stud } from './kit/panels';
-import { band, gauge, handwheel, pipe, sightGlass, valve, wrapLabel, type Pipe } from './kit/pipes';
-import { box, rod, tube, turn, type V2, type V3 } from './kit/shape';
-import { bentPanel, followed, onSurface, slice, sweep } from './kit/surface';
+import { JADE, growStrip, panelLight } from '../kit/fixtures';
+import { fringe, icicle, rime } from '../kit/ice';
+import { controlBox } from '../kit/machines';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { hexBolt, panel, screw, stud } from '../kit/panels';
+import { band, gauge, handwheel, pipe, sightGlass, valve, wrapLabel, type Pipe } from '../kit/pipes';
+import { box, rod, tube, turn, type V2, type V3 } from '../kit/shape';
+import { bentPanel, followed, onSurface, slice, sweep } from '../kit/surface';
 
 const F = OUTER.face, L = OUTER.length;
 /** The rack's back panels, behind the face. */

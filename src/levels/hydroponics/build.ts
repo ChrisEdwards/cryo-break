@@ -13,8 +13,9 @@ import { buildBrineGallery } from './brine-gallery';
 import { buildCoilVault } from './coil-vault';
 import { buildJacketLane } from './jacket-lane';
 import { buildSeedArchive } from './seed-archive';
-import { collidersOnly } from './kit/paint';
-import { dressAccess, dressShaft } from './shaft-dress';
+import { collidersOnly } from '../kit/paint';
+import { dressShaft } from '../shared/shaft-dress';
+import { dressAccess, dressRecess } from './access-dress';
 import { shaftStencil } from './shaft-stencil';
 
 const ICE_LIGHT = 0x9ce8ff;
@@ -53,7 +54,7 @@ export function buildHydroponics(b: LevelBuilder) {
   buildCoilVault(b);
 }
 
-/** The shaft's colliders beyond the shared well: the way from the car's roof to the lobby. shaft-dress.ts draws over them. */
+/** The shaft's colliders beyond the shared well: the way from the car's roof to the lobby. access-dress.ts draws over them. */
 function shaftStructure(b: LevelBuilder) {
   const cap = SPIRE.top, [z0, z1] = SERVICE_RECESS;
   // An inspection grating spans the counterweight recess behind the cage. The roof catches the shaft climb.
@@ -69,7 +70,8 @@ function shaftStructure(b: LevelBuilder) {
 const WARM = 0xffd2a6;
 function buildShaft(b: LevelBuilder) {
   const { data: d } = b, sill = SPIRE.landing, wall = SPIRE.south;
-  dressShaft(b);
+  dressShaft(b, CAR_ROOF);
+  dressRecess(b);
   // Pressure-sealed below the only way out. The thaw-water manifold has frozen across the sill and the guide shoes.
   shaftStencil(b, 'landing', SPIRE.destination, [SPIRE.x, sill + 3.51, wall - 0.352], Math.PI, 2.72, 0.27, 713);
   shaftStencil(b, 'service', 'SERVICE ENTRANCE', [SERVICE_DOOR_X - 0.612, SERVICE_SILL + 2.865, SERVICE_CENTRE_Z], SERVICE_YAW, 2.24, 0.31, 919);

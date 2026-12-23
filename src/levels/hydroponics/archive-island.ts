@@ -5,11 +5,11 @@ import type { LevelBuilder } from '../../game/level';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import { ARCHIVE_FLOOR, CORE, CORE_TOP, ISLAND, ISLAND_TOP } from './archive-layout';
 import { balance, bean, carryCase, countingMat, ledger, lensLamp, mug, sampleBoxes, vialRack, WARM } from './archive-props';
-import { rime } from './kit/ice';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { hexBolt, panel } from './kit/panels';
-import { runs, type Run } from './kit/run';
-import { ball, barX, box, plate, rod, turn, type V2 } from './kit/shape';
+import { rime } from '../kit/ice';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { hexBolt, panel } from '../kit/panels';
+import { runs, type Run } from '../kit/run';
+import { ball, barX, box, plate, rod, turn, type V2 } from '../kit/shape';
 import { accessionTag, CARD, drawerFront, drawerTray, packet, type Print } from './seed-drawers';
 
 const at = (run: Run, x: number, y: number, z: number, yaw = 0) => run.matrix.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));

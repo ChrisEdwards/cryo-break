@@ -1,9 +1,9 @@
 // Ice where water really hung, ran and pooled. Everything takes a Part and points in its space, so ice goes on with
 // the pipe or ledge it belongs to.
 import * as THREE from 'three';
-import { whenMade } from '../../../render/later';
-import type { LevelBuilder } from '../../../game/level';
-import { SHEET, sheetIceMaterial } from '../../../render/materials/sheet-ice';
+import { whenMade } from '../../render/later';
+import type { LevelBuilder } from '../../game/level';
+import { SHEET, sheetIceMaterial } from '../../render/materials/sheet-ice';
 import { Faces, turn, tube, type V2, type V3, type Vert } from './shape';
 import { hash, pick, type Part } from './paint';
 

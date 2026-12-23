@@ -10,11 +10,11 @@ import {
   ARRIVAL, BLOCK_TOP, COLLAR, collarEdge, CORRIDOR, domeAt, domeY, drumAt, GROUND, GROW_PANELS, HEART_CENTER, HEART_PLAN, HEART_TOP, inDrum, MAIN, RIBS,
   THROAT, WAKE_TERRACE, WEST_TERRACE, WIRES,
 } from './heart-layout';
-import { controlBox, manway } from './kit/machines';
-import { mount } from './kit/fixtures';
-import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
-import { panel, type PanelKind } from './kit/panels';
-import { box, plate, rod, tube, turn, unit, type V2 } from './kit/shape';
+import { controlBox, manway } from '../kit/machines';
+import { mount } from '../kit/fixtures';
+import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
+import { panel, type PanelKind } from '../kit/panels';
+import { box, plate, rod, tube, turn, unit, type V2 } from '../kit/shape';
 import { GARDEN_PORTAL } from './tower-layout';
 
 const STEEL: Paint = 'aluminium', BEAM: Paint = 'galv', FRAME: Paint = 'galvDark';

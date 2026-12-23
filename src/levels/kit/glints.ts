@@ -1,8 +1,8 @@
 // Which lamps a wet floor should mirror. Every lit fixture notes its glowing line as it is placed; the room's floor asks
 // for those over it when its material is made, which is after everything stands.
 import * as THREE from 'three';
-import type { LevelBuilder } from '../../../game/level';
-import type { Glint } from '../../../render/materials/lamp-glints';
+import type { LevelBuilder } from '../../game/level';
+import type { Glint } from '../../render/materials/lamp-glints';
 import type { Part } from './paint';
 import type { V3 } from './shape';
 

@@ -10,8 +10,8 @@ import { buildNook } from './archive-nook';
 import { buildRacks } from './archive-racks';
 import { buildArchiveRoom, domeShell } from './archive-room';
 import { ARCHIVE_MOUTH, ARCHIVE_PORTAL, JACKET_LANE } from './jacket-layout';
-import { inCells } from './kit/cells';
-import { collidersOnly } from './kit/paint';
+import { inCells } from '../kit/cells';
+import { collidersOnly } from '../kit/paint';
 
 export function buildSeedArchive(b: LevelBuilder) {
   const { z, w, h } = ARCHIVE_PORTAL, floor = ARCHIVE_FLOOR;

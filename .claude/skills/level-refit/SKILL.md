@@ -23,6 +23,7 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
    - **Break it on purpose first.** The first version of that script reported 1,752 views without a fault because it was comparing black with black. Take a room away and see the check fail before you believe it passes.
 6. **Make an expensive room cheap before making it beautiful,** and land that alone. The Tower Hall fell from 1.49M to 0.80M triangles in its worst fight, and that paid for its crops. Dressing a room that is already at its limit stalls.
 7. **Shared parts before rooms.** One agent builds what several rooms need. On Level 2 that was the ring kit, and cutting its triangles once made every room cheaper on the same day (the Pump Hall's entrance view: 2.56M to 0.57M).
+   - **Moving shared code? Prove it by hash, not by eye.** Build the level before and after, hash every piece from `staticPieces()` and `b.data` without its uuids. Moving the ring kit out of Level 2 gave the same hash over 80,386 pieces in a minute; then a few pictures are enough.
 8. **Then rooms, one agent each,** with its neighbours' doorways named in the brief. Load time last, when the geometry has stopped changing.
 
 ## Agents

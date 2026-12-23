@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { HAND_VALVE, handValve } from './kit/hand-valve';
-import { collidersOnly } from './kit/paint';
+import { HAND_VALVE, handValve } from '../kit/hand-valve';
+import { collidersOnly } from '../kit/paint';
 import { bigPump, type PumpOptions } from './pump-machines';
 import { pumpHallShell, ROOF, SOFFIT } from './pump-architecture';
 import { DECK, portHousing, PUMP_DECK, primingSet, pumpCrane, pumpFloors, pumpLanterns, pumpLight, pumpMains, pumpStairs, pumpStrips, surgeVessel } from './pump-works';
 import { gallerySeal, gallerySill, pumpShelf } from './pump-shelf';
 import { headerBanks, HEADER_ROOF, headerStair } from './header-stair';
-import { casting, shadowShell } from './kit/casting';
+import { casting, shadowShell } from '../kit/casting';
 import { buildPipePort } from './pipe-port';
 import {
   blockBox, blockIncline, blockMesh, blockWalls, rectangle, registerBlockout, slabGeometry,

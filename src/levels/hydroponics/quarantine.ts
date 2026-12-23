@@ -3,9 +3,9 @@ import { hullMonitor } from '../../game/furniture';
 import { T } from '../../tuning';
 import { NURSERY, NURSERY_RELEASE } from './nursery';
 import { rail } from './fixtures';
-import { collidersOnly } from './kit/paint';
+import { collidersOnly } from '../kit/paint';
 import { SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
-import { portal } from './opening-parts';
+import { portal } from '../kit/portal';
 import { DOOR_H, dressIntake, dressLobby, dressLock, quarantineFloor, RAMP_START, RAMP_W, RAMP_Z, WALK_Z } from './quarantine-dress';
 import {
   BYPASS, GATE_W, GATE_X, GATE_Z, LEVER_POS, LOBBY_ENTRY_W, LOBBY_ENTRY_X, LOBBY_ENTRY_Z, LOBBY_FLOOR as FLOOR,

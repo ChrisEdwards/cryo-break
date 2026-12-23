@@ -3,8 +3,8 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, lathe } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
-import { fringe, rime } from './kit/ice';
-import { Part, hash } from './kit/paint';
+import { fringe, rime } from '../kit/ice';
+import { Part, hash } from '../kit/paint';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
 import { AMBER, COLD, DARK, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 

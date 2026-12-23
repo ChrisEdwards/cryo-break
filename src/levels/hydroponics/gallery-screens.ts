@@ -4,15 +4,15 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { ALCOVES, DRUM } from './gallery-lane';
 import { GALLERY_FLOOR as Y, GALLERY_ROOF, GALLERY_SCREENS } from './gallery-layout';
-import { roundRect } from './kit/access';
-import { AMBER, JADE, bulkhead, lowLamp } from './kit/fixtures';
-import { fringe, rime } from './kit/ice';
-import { controlBox, nameplate } from './kit/machines';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { hexBolt, panel, screw } from './kit/panels';
-import { band, flange, pipe } from './kit/pipes';
-import { barX, box, plate, tube, turn, type V3 } from './kit/shape';
-import { onSurface } from './kit/surface';
+import { roundRect } from '../kit/access';
+import { AMBER, JADE, bulkhead, lowLamp } from '../kit/fixtures';
+import { fringe, rime } from '../kit/ice';
+import { controlBox, nameplate } from '../kit/machines';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { hexBolt, panel, screw } from '../kit/panels';
+import { band, flange, pipe } from '../kit/pipes';
+import { barX, box, plate, tube, turn, type V3 } from '../kit/shape';
+import { onSurface } from '../kit/surface';
 import { glassFrost } from './gallery-glass-frost';
 
 /** The glass stands this far off the drum's wall face, and this high. */

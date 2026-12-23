@@ -2,11 +2,11 @@
 // dished steel floor. Fittings are what a tank has: depth board, level wells, conduits, an overflow, lamps you can reach.
 import * as THREE from 'three';
 import type { V3 } from '../../game/level';
-import { pick } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { box, extrude, Faces, turn, unit, type V2, type Vert } from './kit/shape';
+import { pick } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { box, extrude, Faces, turn, unit, type V2, type Vert } from '../kit/shape';
 import { junction, joint, risers } from './main-pipe';
-import { bead, boltCircle, facing, lineOf, Part, pol, pool, print, rect, ringBar, shell, type Gap } from './round-kit';
+import { bead, boltCircle, facing, lineOf, Part, pol, pool, print, rect, ringBar, shell, type Gap } from '../kit/round';
 import { DISH, dishHeight, DOME, HIGH_SHELF, INSPECTION, LOW_LAMPS, LOW_SHELF, MOUTHS, TANK_FLOOR, TANK_R, WALL_FOOT } from './riser-layout';
 
 const PALE = 0xdcefe8;

@@ -1,4 +1,4 @@
-// The frozen ring's one hard-surface material. Every kit part (src/levels/hydroponics/kit/) in every paint draws with
+// The frozen ring's one hard-surface material. Every kit part (src/levels/kit/) in every paint draws with
 // it, so a room's whole structure, pipework and machinery is one draw per zone.
 //
 // Geometry carries uv in metres and a byte colour: r = paint (ring-paints.ts), g = shade (tone, lot and baked shadow;

@@ -1,12 +1,12 @@
 // Fixed round the header tank's wall: the way up, two shelves and two ramps of open steel on knee braces; the slosh
 // baffles that stand out across the floor; and the housings of the two pipes the Eels come from.
 import * as THREE from 'three';
-import { AMBER, bulkhead } from './kit/fixtures';
-import { pick } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { box, Faces, plate as cutPlate, turn, type V2, type V3, type Vert } from './kit/shape';
+import { AMBER, bulkhead } from '../kit/fixtures';
+import { pick } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { box, Faces, plate as cutPlate, turn, type V2, type V3, type Vert } from '../kit/shape';
 import { radialRail } from './riser-decks';
-import { facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, roundRail } from './round-kit';
+import { facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, roundRail } from '../kit/round';
 import { dishHeight, FIN_TIP, FINS, GANGWAY, HELIX, HIGH_SHELF, SHELF, TANK_FLOOR, TANK_R, WALL_FOOT } from './riser-layout';
 
 const { inner, outer } = SHELF, coat = { slide: true as const };

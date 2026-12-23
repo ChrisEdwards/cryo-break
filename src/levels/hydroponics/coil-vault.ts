@@ -17,7 +17,7 @@ import { bySector, buildDome, buildShadowShell, buildWallLights, buildWalls } fr
 import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-walk';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
-import { collidersOnly } from './kit/paint';
+import { collidersOnly } from '../kit/paint';
 import { HALL_FLOOR } from './tower-layout';
 
 function recoveryRamp(b: LevelBuilder, { low, high, width }: typeof EAST_RECOVERY) {

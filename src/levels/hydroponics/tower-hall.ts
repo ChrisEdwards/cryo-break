@@ -21,7 +21,7 @@ import { towerFloorMaterial } from './tower-floor';
 import { dressTowerHall } from './tower-dress';
 import { lateIce } from './tower-late-ice';
 import { buildPassage } from './tower-passage';
-import { lantern } from './kit/fixtures';
+import { lantern } from '../kit/fixtures';
 import { buildWalls, stationMats } from './tower-walls';
 import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z } from './pump-layout';

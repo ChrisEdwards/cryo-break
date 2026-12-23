@@ -3,9 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { BufferGeometry } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { RING } from '../../render/materials/ring';
-import { Part } from './kit/paint';
-import { hexBolt, panel } from './kit/panels';
-import { box, tube } from './kit/shape';
+import { Part } from '../kit/paint';
+import { hexBolt, panel } from '../kit/panels';
+import { box, tube } from '../kit/shape';
 
 /** A door leaf from ring paints, centred on its opening. */
 export function laneDoor(w: number, h: number, t: number) {

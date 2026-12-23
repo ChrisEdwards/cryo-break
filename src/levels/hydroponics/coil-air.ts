@@ -6,7 +6,7 @@ import type { LevelBuilder } from '../../game/level';
 import { GroundMist } from '../../render/groundmist';
 import { COIL_PIT, COIL_VAULT, DRAIN_WHEEL, RACKS } from './coil-layout';
 import { DRAIN_OPEN } from './ring-valves';
-import { hash } from './kit/paint';
+import { hash } from '../kit/paint';
 
 const FROST = { count: 900, name: 'Coil frost fall' };
 const clock = { value: 0 }, flurry = { value: 0 };

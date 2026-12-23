@@ -8,17 +8,17 @@ import {
 } from './coil-layout';
 import { domeY, STANDBY, strut, WORK } from './coil-shell';
 import { GALLERY_FLOOR } from './gallery-layout';
-import { ceiling } from './kit/ceiling';
-import { bulkhead, growStrip, lantern } from './kit/fixtures';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, glaze, puddle, rime } from './kit/ice';
-import { hash, Part, pick } from './kit/paint';
-import { hexBolt, panel } from './kit/panels';
-import { HAND_VALVE, handValve } from './kit/hand-valve';
-import { flange, gauge, hose, pipe } from './kit/pipes';
+import { ceiling } from '../kit/ceiling';
+import { bulkhead, growStrip, lantern } from '../kit/fixtures';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, glaze, puddle, rime } from '../kit/ice';
+import { hash, Part, pick } from '../kit/paint';
+import { hexBolt, panel } from '../kit/panels';
+import { HAND_VALVE, handValve } from '../kit/hand-valve';
+import { flange, gauge, hose, pipe } from '../kit/pipes';
 import { DRAIN_OPEN } from './ring-valves';
-import { box, plate, rod, tube, turn, type V2, type V3 } from './kit/shape';
-import { edge, rail, ramp } from './kit/stairs';
+import { box, plate, rod, tube, turn, type V2, type V3 } from '../kit/shape';
+import { edge, rail, ramp } from '../kit/stairs';
 import { HALL_FLOOR } from './tower-layout';
 import type { Outline } from '../shared/blockout';
 

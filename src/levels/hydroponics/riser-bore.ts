@@ -5,13 +5,13 @@ import type { LevelBuilder } from '../../game/level';
 import type { RingWetOptions } from '../../render/materials/ring-wet';
 import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
 import { tube as facetTube } from '../shared/blockout-round';
-import { AMBER, bulkhead, type Glow } from './kit/fixtures';
-import { collidersOnly, pick } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { box, Faces, plate as cutPlate, turn, type V2, type V3 } from './kit/shape';
+import { AMBER, bulkhead, type Glow } from '../kit/fixtures';
+import { collidersOnly, pick } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { box, Faces, plate as cutPlate, turn, type V2, type V3 } from '../kit/shape';
 import { MAIN } from './heart-layout';
 import { AXIS, junction, risers } from './main-pipe';
-import { boltCircle, clear, facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, shell, soaked, type Gap } from './round-kit';
+import { boltCircle, clear, facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, shell, soaked, type Gap } from '../kit/round';
 import {
   around, FACET, FACETS, FILTERS, HIGH_SHELF, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, outward, RISER_RUNGS, SIDE_HATCH, SKIN, TANK_DOOR, TANK_FLOOR, TOP_HATCH,
 } from './riser-layout';

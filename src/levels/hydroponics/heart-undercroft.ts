@@ -5,12 +5,12 @@ import { blockBox, blockMesh, type Outline } from '../shared/blockout';
 import { crate, mister, pot } from './heart-dock';
 import { dress, stud } from './heart-kit';
 import { ARRIVAL, ARRIVAL_HANG, GROUND, HEART_SECRET, inset, NOOK, NOOK_PRIZE, THROAT, UNDERCROFT } from './heart-layout';
-import { ceiling } from './kit/ceiling';
-import { bulkhead } from './kit/fixtures';
-import { cabinet, controlBox } from './kit/machines';
-import { collidersOnly, Part, pick } from './kit/paint';
-import { box, rod, tube, turn } from './kit/shape';
-import { walls, type WallStyle } from './kit/walls';
+import { ceiling } from '../kit/ceiling';
+import { bulkhead } from '../kit/fixtures';
+import { cabinet, controlBox } from '../kit/machines';
+import { collidersOnly, Part, pick } from '../kit/paint';
+import { box, rod, tube, turn } from '../kit/shape';
+import { walls, type WallStyle } from '../kit/walls';
 
 const AMBER = 0xffc27a, COLUMNS = [[96.5, -71], [103, -69.9], [109.5, -69.4]] as const;
 const WARM: Partial<WallStyle> = {

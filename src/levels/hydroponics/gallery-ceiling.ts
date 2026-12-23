@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { DRUM, FRAMES, inBay, OUTER, type Frame } from './gallery-lane';
 import { GALLERY_FLOOR, GALLERY_ROOF, JOINT } from './gallery-layout';
-import { fringe, rime } from './kit/ice';
-import { hash, pick, type Paint, type Part } from './kit/paint';
-import { stud } from './kit/panels';
-import { band, pipe } from './kit/pipes';
-import { bend, box, Faces, plate, rib, type G, type V2, type V3, type Vert } from './kit/shape';
-import { followed, sweep } from './kit/surface';
+import { fringe, rime } from '../kit/ice';
+import { hash, pick, type Paint, type Part } from '../kit/paint';
+import { stud } from '../kit/panels';
+import { band, pipe } from '../kit/pipes';
+import { bend, box, Faces, plate, rib, type G, type V2, type V3, type Vert } from '../kit/shape';
+import { followed, sweep } from '../kit/surface';
 
 /** Panels lie in the thickness of the blockout's roof, so that the frames can be deep and still clear your head. */
 const TOP = GALLERY_ROOF + 0.16, DEEP = 0.285;

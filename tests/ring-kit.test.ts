@@ -5,7 +5,7 @@ import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/copla
 import { LevelBuilder } from '../src/game/level';
 import { Physics } from '../src/game/physics';
 import { visibleZFights } from '../src/dev/zfight-visible';
-import { runs } from '../src/levels/hydroponics/kit/run';
+import { runs } from '../src/levels/kit/run';
 import { RING_LAYERS } from '../src/render/materials/ring-layers';
 import { RING_MEANS } from '../src/render/materials/ring-means';
 import { RING_PAINT_NAMES } from '../src/render/materials/ring-paints';

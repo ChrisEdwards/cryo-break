@@ -6,8 +6,8 @@ import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
 import { bar, beam, dress, stud } from './heart-kit';
 import { sheet, sides } from './heart-ground';
 import { drumAt, heartRoof, inset, RAILS, TREES, WAKE_BEDS, WAKE_SIGN, WAKE_TERRACE, WIRES } from './heart-layout';
-import { collidersOnly, Part, pick } from './kit/paint';
-import { ball, box, plate, rod, tube, turn } from './kit/shape';
+import { collidersOnly, Part, pick } from '../kit/paint';
+import { ball, box, plate, rod, tube, turn } from '../kit/shape';
 
 export function heartFittings(b: LevelBuilder) {
   for (const { at: [x, y, z], height } of TREES) b.physics.addStaticTrimesh(new THREE.CylinderGeometry(0.14, 0.24, height * 0.75, 7).translate(x, y + height * 0.375, z));

@@ -2,7 +2,7 @@
 // round its doorways. In a run's own space x goes along the wall, y is world height and z comes into the room, with
 // z = 0 on the blockout's wall face.
 import * as THREE from 'three';
-import type { Outline } from '../../shared/blockout';
+import type { Outline } from '../shared/blockout';
 import type { V3 } from './shape';
 
 /** As `blockWalls` takes them: where along which edge, how wide, and its height range. */

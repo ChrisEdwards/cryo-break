@@ -6,8 +6,8 @@ import { ICE, clearIceMaterial } from '../../render/materials/ring-extras';
 import { RING } from '../../render/materials/ring';
 import { HALL_FROST, HALL_RING, hallRing, vaultPanels } from './hall-ring';
 import { FIRST_TRAY, TRAY_PITCH } from './grow-tower';
-import { fringe, rime } from './kit/ice';
-import { Part, hash, pick } from './kit/paint';
+import { fringe, rime } from '../kit/ice';
+import { Part, hash, pick } from '../kit/paint';
 import { TENDING_DECK, TOWERS, towerFoot } from './tower-layout';
 
 const LATE_RING = 'hall-late-ring', LATE_ICE = 'hall-late-ice';

@@ -3,9 +3,9 @@
 // them at a steady pitch, straight across the way you walk.
 import * as THREE from 'three';
 import { DRUM_WALL, GALLERY_FLOOR, GALLERY_ROOF, OUTBOARD_WALL } from './gallery-layout';
-import { drumWall, type Surface } from './kit/surface';
-import type { V2, V3 } from './kit/shape';
-import { WALL_FACE } from './kit/run';
+import { drumWall, type Surface } from '../kit/surface';
+import type { V2, V3 } from '../kit/shape';
+import { WALL_FACE } from '../kit/run';
 import type { Outline } from '../shared/blockout';
 
 /** Round a polyline's corners, cutting each `cut` metres back, and give it points about every `step`. */

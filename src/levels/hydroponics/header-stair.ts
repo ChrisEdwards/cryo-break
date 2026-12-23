@@ -3,19 +3,19 @@
 // as wide as the blockout's. It is built once along x and used for both legs of the corner.
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
-import { ceiling } from './kit/ceiling';
-import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
-import { backing, casting, shadowShell } from './kit/casting';
-import { conduit } from './kit/access';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, glaze, rime, skirt } from './kit/ice';
-import { controlBox, nameplate } from './kit/machines';
-import { hash, Part, pick } from './kit/paint';
-import { cableTray, flange, gauge, handwheel, pipe, sightGlass, type Station } from './kit/pipes';
-import { hexBolt } from './kit/panels';
-import { bend, box, plate, rod, tube, turn, type V2 } from './kit/shape';
-import { clad, onSurface, vaultWall } from './kit/surface';
-import { SAGE_WALL, walls } from './kit/walls';
+import { ceiling } from '../kit/ceiling';
+import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from '../kit/fixtures';
+import { backing, casting, shadowShell } from '../kit/casting';
+import { conduit } from '../kit/access';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, glaze, rime, skirt } from '../kit/ice';
+import { controlBox, nameplate } from '../kit/machines';
+import { hash, Part, pick } from '../kit/paint';
+import { cableTray, flange, gauge, handwheel, pipe, sightGlass, type Station } from '../kit/pipes';
+import { hexBolt } from '../kit/panels';
+import { bend, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { clad, onSurface, vaultWall } from '../kit/surface';
+import { SAGE_WALL, walls } from '../kit/walls';
 import { HEADER_WIDTH, HEADER_Z, PUMP_ENTRY } from './pump-layout';
 import { TENDING_DECK } from './tower-layout';
 

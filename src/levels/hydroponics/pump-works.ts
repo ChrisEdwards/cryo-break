@@ -4,17 +4,17 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import type { FoliagePlanting } from '../../render/foliage';
-import { AMBER, bulkhead, growStrip, JADE, lantern, mount, ROSE } from './kit/fixtures';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, rime, skirt } from './kit/ice';
-import { boltRing, cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from './kit/machines';
-import { hash, Part, pick, type Paint } from './kit/paint';
-import { glint } from './kit/glints';
-import { hexBolt } from './kit/panels';
-import { cableTray, pipe, support, valve } from './kit/pipes';
-import { runs } from './kit/run';
-import { barX, box, Faces, plate, rod, tube, turn, type V2 } from './kit/shape';
-import { edge, rail, ramp, stairs, type RailOptions } from './kit/stairs';
+import { AMBER, bulkhead, growStrip, JADE, lantern, mount, ROSE } from '../kit/fixtures';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, rime, skirt } from '../kit/ice';
+import { boltRing, cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, skid, vessel } from '../kit/machines';
+import { hash, Part, pick, type Paint } from '../kit/paint';
+import { glint } from '../kit/glints';
+import { hexBolt } from '../kit/panels';
+import { cableTray, pipe, support, valve } from '../kit/pipes';
+import { runs } from '../kit/run';
+import { barX, box, Faces, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { edge, rail, ramp, stairs, type RailOptions } from '../kit/stairs';
 import { LAKE } from './pump-ice';
 import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, NORTH_STAIR, PUMP_FLOOR, PUMP_ISLAND, PUMP_PLAN, SHELF_FLOOR, VALVE, WEST_SHELF_RAMP,

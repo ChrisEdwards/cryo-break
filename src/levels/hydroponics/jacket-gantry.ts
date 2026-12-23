@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 import { GANTRY, GANTRY_ROOF, GANTRY_WALLS, LANE_FLOOR, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
-import { fringe, rime } from './kit/ice';
-import { bulkhead, JADE } from './kit/fixtures';
-import { Part, type Paint } from './kit/paint';
-import { hexBolt, panel } from './kit/panels';
-import { box, plate, rod, type V2 } from './kit/shape';
+import { fringe, rime } from '../kit/ice';
+import { bulkhead, JADE } from '../kit/fixtures';
+import { Part, type Paint } from '../kit/paint';
+import { hexBolt, panel } from '../kit/panels';
+import { box, plate, rod, type V2 } from '../kit/shape';
 
 const BOTTOM = LANE_FLOOR - 0.45, TOP = GANTRY_ROOF + 0.35, HEIGHT = TOP - BOTTOM;
 /** The cradle's outline, without the two corners that go into the hull. */

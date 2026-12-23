@@ -14,7 +14,7 @@ import { T } from '../../tuning';
 import { tube } from '../shared/blockout-round';
 import { groundNavigation } from './ground-navigation';
 import { PipePort } from './pipe-port';
-import type { Part } from './round-kit';
+import type { Part } from '../kit/round';
 import { guardLeaf, hatchLeaf, movingMesh, shutterLeaf } from './tank-core';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';

@@ -2,7 +2,7 @@
 // of the figures, however far it has come.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { hash, pick } from './kit/paint';
+import { hash, pick } from '../kit/paint';
 
 const FROST = 'decal-gallery-frost', PX = 420;
 

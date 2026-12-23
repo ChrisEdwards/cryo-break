@@ -5,8 +5,8 @@ import { barX, bend, box, plate, rib, tube, type V2 } from './shape';
 import { hash, pick, Part, type Paint } from './paint';
 import { hexBolt, panel, type PanelKind } from './panels';
 import { runs, spans, type Opening, type Run, type RunOptions } from './run';
-import type { Outline } from '../../shared/blockout';
-import type { LevelBuilder } from '../../../game/level';
+import type { Outline } from '../shared/blockout';
+import type { LevelBuilder } from '../../game/level';
 
 export const FRAME_DEPTH = 0.2;
 /** Where the panels' faces lie, and the service band's recess. */

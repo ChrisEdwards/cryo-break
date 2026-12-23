@@ -7,9 +7,9 @@ import { paintIndex } from '../../render/materials/ring-paints';
 import { ringLots } from '../../render/materials/ring';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import type { LevelBuilder } from '../../game/level';
-import { box, Faces, join, plate, rod, tube, type G, type V2, type V3, type Vert } from './kit/shape';
-import { hash, pick, Part, type Paint } from './kit/paint';
-import { screw } from './kit/panels';
+import { box, Faces, join, plate, rod, tube, type G, type V2, type V3, type Vert } from '../kit/shape';
+import { hash, pick, Part, type Paint } from '../kit/paint';
+import { screw } from '../kit/panels';
 
 /** Pitch of the grid, and the drawer that sits in it. */
 export const DRAWER_W = 0.38, DRAWER_H = 0.25;

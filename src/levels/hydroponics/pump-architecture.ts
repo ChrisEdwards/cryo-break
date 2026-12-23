@@ -4,15 +4,15 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import type { Outline } from '../shared/blockout';
-import { ceiling, duct } from './kit/ceiling';
-import { COLD, JADE } from './kit/fixtures';
-import { fringe } from './kit/ice';
-import { hash, Part, pick, type Paint } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { barX, box, Faces, plate, tube, type V2 } from './kit/shape';
-import { bentPanel, drumWall, onSurface, quilt, strip, upright, type Surface } from './kit/surface';
-import { SAGE_WALL, walls, type WallStyle } from './kit/walls';
-import { runs, type Opening } from './kit/run';
+import { ceiling, duct } from '../kit/ceiling';
+import { COLD, JADE } from '../kit/fixtures';
+import { fringe } from '../kit/ice';
+import { hash, Part, pick, type Paint } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { barX, box, Faces, plate, tube, type V2 } from '../kit/shape';
+import { bentPanel, drumWall, onSurface, quilt, strip, upright, type Surface } from '../kit/surface';
+import { SAGE_WALL, walls, type WallStyle } from '../kit/walls';
+import { runs, type Opening } from '../kit/run';
 import { PUMP_FLOOR, PUMP_PLAN } from './pump-layout';
 import { TENDING_DECK } from './tower-layout';
 

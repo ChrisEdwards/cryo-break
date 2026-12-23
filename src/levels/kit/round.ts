@@ -8,10 +8,10 @@ import { RING } from '../../render/materials/ring';
 import { ringWet, type RingWetOptions } from '../../render/materials/ring-wet';
 import { later } from '../../render/later';
 import { eachTier, thin, tiered } from '../../render/tiers';
-import { box, extrude, Faces, join, rod, tube, turn, type G, type V2, type V3, type Vert } from './kit/shape';
-import { hash, pick, Part, putWash, type Coat, type Paint } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { decalQuad, type Decal } from './kit/labels';
+import { box, extrude, Faces, join, rod, tube, turn, type G, type V2, type V3, type Vert } from './shape';
+import { hash, pick, Part, putWash, type Coat, type Paint } from './paint';
+import { hexBolt } from './panels';
+import { decalQuad, type Decal } from './labels';
 
 const rad = (deg: number) => deg * Math.PI / 180;
 export const pol = (r: number, deg: number, y: number): V3 => [Math.cos(rad(deg)) * r, y, Math.sin(rad(deg)) * r];

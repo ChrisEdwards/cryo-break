@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RING, ringMaterial } from '../../render/materials/ring';
 import type { Game } from '../../game/game';
-import { CAR_HALF, GATE_W, HATCH_X, HATCH_Z, type LiftCar, ROOF_Y } from '../shared/liftcar';
-import { hash, Part, type Paint } from './kit/paint';
-import { hexBolt, panel, screw } from './kit/panels';
-import { ball, barX, box, plate, tube, turn, type V2, type V3 } from './kit/shape';
+import { CAR_HALF, GATE_W, HATCH_X, HATCH_Z, type LiftCar, ROOF_Y } from './liftcar';
+import { hash, Part, type Paint } from '../kit/paint';
+import { hexBolt, panel, screw } from '../kit/panels';
+import { ball, barX, box, plate, tube, turn, type V2, type V3 } from '../kit/shape';
 
 const REPAINT: [string, Paint, number][] = [['steel', 'railSteel', 150], ['hull', 'charcoal', 190], ['hullDark', 'charcoal', 230]];
 

@@ -2,10 +2,10 @@
 // swings from OPEN to SHUT as you turn it. The wheel is hand gear, so the hold, the clanks and the hands are the game's.
 // Everything stands behind the wheel, toward the mount's -z; the wheel faces +z.
 import * as THREE from 'three';
-import type { LevelBuilder, V3 } from '../../../game/level';
-import type { HandGearDef } from '../../../game/hand-gear';
-import { RING } from '../../../render/materials/ring';
-import { T } from '../../../tuning';
+import type { LevelBuilder, V3 } from '../../game/level';
+import type { HandGearDef } from '../../game/hand-gear';
+import { RING } from '../../render/materials/ring';
+import { T } from '../../tuning';
 import { fringe, puddle } from './ice';
 import { Part, useRing, type Paint } from './paint';
 import { hexBolt } from './panels';

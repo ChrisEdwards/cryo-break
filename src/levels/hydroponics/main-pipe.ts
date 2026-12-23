@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import type { RingWetOptions } from '../../render/materials/ring-wet';
-import { collidersOnly, pick } from './kit/paint';
-import { hexBolt } from './kit/panels';
-import { flange, gauge, pipe, sightGlass } from './kit/pipes';
-import { box, plate as cutPlate, rod, turn, type V2, type V3 } from './kit/shape';
+import { collidersOnly, pick } from '../kit/paint';
+import { hexBolt } from '../kit/panels';
+import { flange, gauge, pipe, sightGlass } from '../kit/pipes';
+import { box, plate as cutPlate, rod, turn, type V2, type V3 } from '../kit/shape';
 import { tube as facetTube } from '../shared/blockout-round';
 import { blockMesh } from '../shared/blockout';
 import { GROUND, HEART_TOP, MAIN, POND } from './heart-layout';
 import { DECKS, FACET, FACETS, LADDERS, SIDE_HATCH, SKIN } from './riser-layout';
-import { bead, boltCircle, clear, facing, lineOf, Part, pol, print, rect, ringBar, shell, soaked, type Gap } from './round-kit';
+import { bead, boltCircle, clear, facing, lineOf, Part, pol, print, rect, ringBar, shell, soaked, type Gap } from '../kit/round';
 
 export const AXIS: V3 = [MAIN.x, 0, MAIN.z];
 const ROUND = { x: MAIN.x, z: MAIN.z, r: 0 };

@@ -11,7 +11,7 @@ import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/copla
 import { ladderGeometry } from '../src/render/ladder';
 import { doorLeaf, doorPlace } from '../src/render/door-leaf';
 import { visibleZFights, type ZFight } from '../src/dev/zfight-visible';
-import { labelsLost } from '../src/levels/hydroponics/kit/labels';
+import { labelsLost } from '../src/levels/kit/labels';
 
 describe('coplanar resolution (unit)', () => {
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };

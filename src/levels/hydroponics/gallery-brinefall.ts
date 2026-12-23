@@ -3,8 +3,8 @@
 // it, bounces, and stays. Frost then grows out over the trench floor. All of it is drawn from one clock, `age`.
 import * as THREE from 'three';
 import { TRENCH_FLOOR, GALLERY_FLOOR, type TRENCH } from './gallery-layout';
-import { hash, pick } from './kit/paint';
-import type { V3 } from './kit/shape';
+import { hash, pick } from '../kit/paint';
+import type { V3 } from '../kit/shape';
 
 type Bounds = typeof TRENCH;
 /** Seconds for the front to reach the floor, for the main to run dry, and for the last of it to land. */

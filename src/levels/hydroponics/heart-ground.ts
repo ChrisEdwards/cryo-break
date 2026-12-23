@@ -9,8 +9,8 @@ import {
   MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS,
   WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WALL_STEPS, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
-import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
-import { ball, box, plate, tube, type G } from './kit/shape';
+import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
+import { ball, box, plate, tube, type G } from '../kit/shape';
 
 type Point = Outline[number];
 const area = (o: Outline) => o.reduce((s, [x, z], i) => { const [a, c] = o[(i + 1) % o.length]!; return s + x * c - a * z; }, 0);

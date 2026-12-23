@@ -5,8 +5,8 @@ import { RING } from '../../render/materials/ring';
 import { cbox } from '../../render/models';
 import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
-import { Part } from './kit/paint';
-import { box, rod, turn } from './kit/shape';
+import { Part } from '../kit/paint';
+import { box, rod, turn } from '../kit/shape';
 import { SERVICE_SILL } from '../shared/spire-shaft';
 import { makeInspectionEel } from './inspection-eel';
 import {

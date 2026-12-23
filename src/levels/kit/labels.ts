@@ -1,8 +1,8 @@
 // Words, warnings, dials and dirt. Each distinct print gets a cell in one atlas the first time a level asks for it and
 // is painted when the level's materials are made, so labels cost one draw per zone however many there are.
 import * as THREE from 'three';
-import { DECAL, decalMaterial } from '../../../render/materials/ring-extras';
-import type { LevelBuilder } from '../../../game/level';
+import { DECAL, decalMaterial } from '../../render/materials/ring-extras';
+import type { LevelBuilder } from '../../game/level';
 import type { G } from './shape';
 
 export type Decal =

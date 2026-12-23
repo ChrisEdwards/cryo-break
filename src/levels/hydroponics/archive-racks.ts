@@ -4,12 +4,12 @@ import type { LevelBuilder } from '../../game/level';
 import { cards, FAMILY_START } from '../../render/materials/accession';
 import type { Outline } from '../shared/blockout';
 import { ARCHIVE_FLOOR, ARCHIVE_PLAN, FACES, MISSING_BAY, NEST_END, NEST_FRONT, NEST_TOP, STEP, TIERS } from './archive-layout';
-import { barX, box, plate, rod, tube, turn, type V2 } from './kit/shape';
-import { fringe, rime } from './kit/ice';
-import { hash, pick, Part } from './kit/paint';
-import { hexBolt, panel } from './kit/panels';
-import { hose } from './kit/pipes';
-import { runs, WALL_FACE } from './kit/run';
+import { barX, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { fringe, rime } from '../kit/ice';
+import { hash, pick, Part } from '../kit/paint';
+import { hexBolt, panel } from '../kit/panels';
+import { hose } from '../kit/pipes';
+import { runs, WALL_FACE } from '../kit/run';
 import { accessionTag, drawerTray, DrawerWall, DRAWER_H, DRAWER_W, FIRST_SEED, type Contents, type Drawer, type Print } from './seed-drawers';
 
 type Point = readonly [number, number];

@@ -6,10 +6,10 @@ import { cards, speciesIndex, type Card } from '../../render/materials/accession
 import { bar, beam, dress, round, stud } from './heart-kit';
 import { decked, sheet, sides } from './heart-ground';
 import { CRADLE, DOCK_DECK, DOCK_LAMP, DOCK_TRAYS, dockAt, GROUND, inset } from './heart-layout';
-import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
-import { hexBolt, screw } from './kit/panels';
-import { ball, bend, box, plate, rod, tube, turn, type V2 } from './kit/shape';
-import { roundRect } from './kit/access';
+import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
+import { hexBolt, screw } from '../kit/panels';
+import { ball, bend, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { roundRect } from '../kit/access';
 import { accessionTag, CARD, DRAWER_H, DRAWER_W, drawerFront, drawerTray, FIRST_SEED, type Print } from './seed-drawers';
 
 const DECK = GROUND + 0.06, BENCH = 0.91, TAU = Math.PI * 2;

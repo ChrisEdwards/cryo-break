@@ -8,8 +8,8 @@ import { wetten } from '../../render/materials/wet-steel';
 import type { Outline } from '../shared/blockout';
 import { day, heartBounce } from './heart-bounce';
 import { GROUND, POND } from './heart-layout';
-import { box, Faces, plate, turn, unit, type G, type V2, type Vert } from './kit/shape';
-import { hash, pick, type Coat, type Paint, type Part } from './kit/paint';
+import { box, Faces, plate, turn, unit, type G, type V2, type Vert } from '../kit/shape';
+import { hash, pick, type Coat, type Paint, type Part } from '../kit/paint';
 
 const SKY = 0.15;
 const movers = new WeakMap<LevelBuilder, THREE.Mesh[]>();

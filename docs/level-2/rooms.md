@@ -108,7 +108,7 @@ The stranded lift car hangs below the sealed *DECK 3 · HYDROPONICS* landing (de
 - **No window:** frost grows over the car's glass in real time, in the scene and after it. No stars.
 - **The elevator scene** opens the level here ([script.md](script.md) §1).
 - **What you see:** riveted black plate, frosted between the sill and a storey above it; planed guide rails on bolted brackets; the counterweight hung in its recess with icicles under it; the travelling cables; the sheave overhead; and the landing's pressed leaves behind a curtain of ice. Jade strips either side say the deck still has power, a red one over it that it's shut. [`shaft-dress.ts`](../../src/levels/hydroponics/shaft-dress.ts) draws it over the well Level 1 shares.
-- **The car is Level 1's, repainted** ([`car-dress.ts`](../../src/levels/hydroponics/car-dress.ts)): painted panels, coved ribs, lines along the cove, and a green ceiling vent that dims with the lift's power. Its steel whitens with the scene's frost.
+- **The car is Level 1's, repainted** ([`car-dress.ts`](../../src/levels/shared/car-dress.ts)): painted panels, coved ribs, lines along the cove, and a green ceiling vent that dims with the lift's power. Its steel whitens with the scene's frost.
 - **The lamps here are pale amber.** True amber made the steel look like wood and rust.
 - **Cost:** 59 to 168 draws and 35,000 to 241,000 triangles a view, the passage into the lobby being the dearest.
 

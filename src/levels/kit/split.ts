@@ -1,8 +1,8 @@
 // A room that is one long mesh is drawn, and shadowed, whole from everywhere in it. Cut it up by place and the camera
 // and each lamp only pay for the stretch they can see.
 import * as THREE from 'three';
-import type { LevelBuilder } from '../../../game/level';
-import { Tiered } from '../../../render/tiers';
+import type { LevelBuilder } from '../../game/level';
+import { Tiered } from '../../render/tiers';
 
 /** Run `build`, sending every triangle it draws to a batch of its own region. `region` names the place a triangle's
  * middle is in: three or four regions a room, each about as wide as the room is, is plenty. */

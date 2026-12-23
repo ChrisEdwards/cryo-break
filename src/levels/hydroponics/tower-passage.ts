@@ -2,14 +2,14 @@
 // corners, and every metre is colder than the last. Nothing of the hall shows before the second corner but its light.
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { drift } from './kit/drift';
-import { COLD, JADE, bulkhead, lantern, mount } from './kit/fixtures';
-import { fringe, rime } from './kit/ice';
-import { cableTray, gauge, pipe, valve } from './kit/pipes';
-import { ringRib } from './kit/ceiling';
-import { Part, hash, pick, type Paint } from './kit/paint';
-import { barX, box, plate, tube, turn, type V2 } from './kit/shape';
-import { screw } from './kit/panels';
+import { drift } from '../kit/drift';
+import { COLD, JADE, bulkhead, lantern, mount } from '../kit/fixtures';
+import { fringe, rime } from '../kit/ice';
+import { cableTray, gauge, pipe, valve } from '../kit/pipes';
+import { ringRib } from '../kit/ceiling';
+import { Part, hash, pick, type Paint } from '../kit/paint';
+import { barX, box, plate, tube, turn, type V2 } from '../kit/shape';
+import { screw } from '../kit/panels';
 import { HALL_FLOOR } from './tower-layout';
 
 const WEST = 55.5, EAST = 59.5, Y = HALL_FLOOR, TOP = 3.18;

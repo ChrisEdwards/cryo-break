@@ -9,17 +9,17 @@ import {
 } from './archive-layout';
 import { frame } from './archive-racks';
 import { ARCHIVE_PORTAL } from './jacket-layout';
-import { backing } from './kit/casting';
-import { ceiling } from './kit/ceiling';
-import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from './kit/fixtures';
-import { deck, floorPlan } from './kit/floor';
-import { fringe, rime } from './kit/ice';
-import { hash, pick, Part } from './kit/paint';
-import { hexBolt, panel, type PanelKind } from './kit/panels';
-import { cableTray, flange, pipe, support } from './kit/pipes';
-import { runs } from './kit/run';
-import { along, box, Faces, rib, rod, tube, turn, unit, type V2, type V3, type Vert } from './kit/shape';
-import { SAGE_WALL, wallRun, walls, type WallStyle } from './kit/walls';
+import { backing } from '../kit/casting';
+import { ceiling } from '../kit/ceiling';
+import { AMBER, bulkhead, growStrip, JADE, mount, panelLight, ROSE } from '../kit/fixtures';
+import { deck, floorPlan } from '../kit/floor';
+import { fringe, rime } from '../kit/ice';
+import { hash, pick, Part } from '../kit/paint';
+import { hexBolt, panel, type PanelKind } from '../kit/panels';
+import { cableTray, flange, pipe, support } from '../kit/pipes';
+import { runs } from '../kit/run';
+import { along, box, Faces, rib, rod, tube, turn, unit, type V2, type V3, type Vert } from '../kit/shape';
+import { SAGE_WALL, wallRun, walls, type WallStyle } from '../kit/walls';
 
 export const ARCHIVE_DECK = 'seed-archive-floor';
 const [CX, CZ] = ISLAND_CENTRE, RING = 1.85, SPRING = ARCHIVE_ROOF + 0.42, CROWN = ARCHIVE_ROOF + DOME_RISE;

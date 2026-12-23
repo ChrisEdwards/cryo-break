@@ -290,7 +290,7 @@ Nothing breaks open: no holes, fire or wreckage.
 
 **Feeling:** leaving. **Remember:** the light changing colour. **Keep:** the car, the ride, the landing's jade. **What looks bad today:** blotched rust-brown everywhere, bare concrete outside the gate.
 
-- **It's Level 2's car and shaft, before the frost.** Use [`shaft-dress.ts`](../../src/levels/hydroponics/shaft-dress.ts) and [`car-dress.ts`](../../src/levels/hydroponics/car-dress.ts) without theirs, so the car you leave in is the car you wake up stuck in: riveted black plate, planed rails, painted panels, coved ribs, its green ceiling vent.
+- **It's Level 2's car and shaft, before the frost.** Wrap `buildSpireShaft` in `collidersOnly` and call `dressShaft(b)` ([`shaft-dress.ts`](../../src/levels/shared/shaft-dress.ts)); hang `counterweight()` on the moving ropes; repaint the car with `dressCar` ([`car-dress.ts`](../../src/levels/shared/car-dress.ts)) and a weather of 0, 0, 0, so the car you leave in is the car you wake up stuck in: riveted black plate, planed rails, painted panels, coved ribs, its green ceiling vent.
 - **The approach** from the dais is a pearl reveal two metres deep, in the atrium's ribs. The threshold is where white ends and black steel starts.
 - **The ride:** the lavender line runs up the shaft wall for eight metres and stops. A stretch lit only by the car. Then, from above, jade edges down the plates from the *DECK 3 · HYDROPONICS* landing. Fade as today.
 - **Life:** counterweight passing, cables running, the gate's shadow sliding over the wall.
@@ -335,7 +335,7 @@ Approved 2026-12-22, except the last. None touches a place you can stand.
 | `at4` | 592 | 392 | 841k | 212k | | `sl2` | 733 | 172 | 860k | 11k |
 | `at5` | 420 | 288 | 224k | 165k | | `sl3` | 695 | 174 | 855k | 11k |
 
-*Before* is without culling: every room in the view's direction was drawn through its walls, so waking in the pod bay (`ac2`) drew Cold Storage's icicles, four walls away. *Now* a room is drawn only when a line of sight reaches its door ([how](../building-blocks.md#detail-that-goes-with-distance)). What is left over the 300 is the atrium's own: 135 to 170 draws of small loose parts in its half of the view (`at3`, `at6`, `tc3`, `md3`). The kit merges those. The pod bay alone stands about 570,000 triangles, nearly all of it pods.
+*Before* is without culling: every room in the view's direction was drawn through its walls, so waking in the pod bay (`ac2`) drew Cold Storage's icicles, four walls away. *Now* a room is drawn only when a line of sight reaches its door ([how](../building-blocks.md#detail-that-goes-with-distance)). Nine views are still over 300. In seven the atrium is in sight, with 135 to 170 draws of small loose parts of its own (`at3`, `at6`, `tc3`); in `ac1` and `ac2` it is the pod bay. The kit merges those. The pod bay alone stands about 570,000 triangles, nearly all of it pods.
 
 ### Targets
 
@@ -354,7 +354,7 @@ Textures: 16 MB a room. No 2048 skins. Ten point lamps and four spots in view; t
 
 **1. One agent, first, alone: cheap, then shared.** Land each by itself.
 1. **Culling, no change to the picture: done.** Give a door `sight: true` by building it with `door()` in `doors.ts`. After changing a wall or a doorway, run `scripts/playtests/culling.js`, standing and with `MOVE=1`; it must find no differences.
-2. **Move the ring kit** from `src/levels/hydroponics/kit/` to `src/levels/kit/`. It imports nothing of Hydroponics' (only `render/`, `game/`, `levels/shared/`), so it's a move and an import change. Move `portal` and `sheetRoof` out of `opening-parts.ts`, `round-kit.ts`, `shaft-dress.ts` and `car-dress.ts` with it (the last two to `levels/shared/`). Hydroponics' pictures must not change.
+2. **The ring kit is in `src/levels/kit/`: done,** with `portal.ts` and `round.ts`; the shaft and the car are in `src/levels/shared/`.
 3. **Shared parts for this deck,** each with a look in the kit lab: paints `pearl`, `ink`, `plum`, `chalk`, `gold` in `ring-paints.ts`; wall styles `CLINIC_WALL` (pearl panel, plum base, chalk line) and `VAULT_WALL` (ink quilt between pearl ribs); `rib` (a curved vault rib with socket and cap); `pulseLine` (the lavender line, one driver for the whole level); `goldLine` (thin coolant line with bayonets and frosted joints); deck doors in pearl.
 4. **`pod-bank.ts`, for the pod bay only:** the instanced ranks of `stacks.ts` with three versions of the pod (hero; 1,500 triangles inside 15 m; 120 beyond), for bays 1 and 3 and the decks under the grating. Today's pods are most of the bay's 600,000 triangles. New canopies: frost, inner light, the sleeper's outline.
 

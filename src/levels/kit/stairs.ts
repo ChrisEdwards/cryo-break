@@ -7,7 +7,7 @@ import { hexBolt } from './panels';
 import { fringe, rime } from './ice';
 import { lantern, type Glow } from './fixtures';
 import { deckGeo } from './floor';
-import type { LevelBuilder } from '../../../game/level';
+import type { LevelBuilder } from '../../game/level';
 
 /** Plan length, rise, and the turn that points x from low to high. */
 const between = (low: V3, high: V3) => {

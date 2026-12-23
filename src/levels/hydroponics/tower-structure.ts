@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at } from '../../render/models';
-import { along, box as kitBox, rod as kitRod } from './kit/shape';
+import { along, box as kitBox, rod as kitRod } from '../kit/shape';
 import { hallIceCluster } from './grow-tower';
 import { railToFreeze } from './tower-late-ice';
 

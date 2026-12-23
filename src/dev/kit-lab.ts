@@ -1,21 +1,21 @@
 // Every part of the frozen ring's kit in one place, for judging up close: ?level=kit-lab. Add a part to the kit, add
 // it here, and add a view of it to scripts/playtests/kit-lab.js.
 import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from '../levels/shared/blockout';
-import { ceiling } from '../levels/hydroponics/kit/ceiling';
-import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/hydroponics/kit/fixtures';
-import { deck, floorPlan } from '../levels/hydroponics/kit/floor';
-import { handValve } from '../levels/hydroponics/kit/hand-valve';
-import { drift, patch } from '../levels/hydroponics/kit/drift';
-import { glaze, puddle, rime, skirt } from '../levels/hydroponics/kit/ice';
-import { collidersOnly, Part } from '../levels/hydroponics/kit/paint';
-import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/hydroponics/kit/pipes';
-import { edge, rail, ramp, stairs } from '../levels/hydroponics/kit/stairs';
-import { PLANT_WALL, STEEL_WALL, TEAL_WALL, WHITE_WALL, walls } from '../levels/hydroponics/kit/walls';
-import { conduit, ladder, pressureHatch } from '../levels/hydroponics/kit/access';
-import { cabinet, controlBox, fanUnit, lyingTank, motor, pumpSet, skid, vessel } from '../levels/hydroponics/kit/machines';
-import { arc } from '../levels/hydroponics/kit/run';
-import { bend } from '../levels/hydroponics/kit/shape';
-import { clad, drumWall, quilt, vaultWall } from '../levels/hydroponics/kit/surface';
+import { ceiling } from '../levels/kit/ceiling';
+import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/kit/fixtures';
+import { deck, floorPlan } from '../levels/kit/floor';
+import { handValve } from '../levels/kit/hand-valve';
+import { drift, patch } from '../levels/kit/drift';
+import { glaze, puddle, rime, skirt } from '../levels/kit/ice';
+import { collidersOnly, Part } from '../levels/kit/paint';
+import { cableTray, gauge, hose, pipe, sightGlass, support, valve } from '../levels/kit/pipes';
+import { edge, rail, ramp, stairs } from '../levels/kit/stairs';
+import { PLANT_WALL, STEEL_WALL, TEAL_WALL, WHITE_WALL, walls } from '../levels/kit/walls';
+import { conduit, ladder, pressureHatch } from '../levels/kit/access';
+import { cabinet, controlBox, fanUnit, lyingTank, motor, pumpSet, skid, vessel } from '../levels/kit/machines';
+import { arc } from '../levels/kit/run';
+import { bend } from '../levels/kit/shape';
+import { clad, drumWall, quilt, vaultWall } from '../levels/kit/surface';
 import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
 

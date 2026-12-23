@@ -4,8 +4,8 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
 import { bar, beam, dress, front, round, stud } from './heart-kit';
 import { beside, drumAt, eaves, GALLERY, GROUND, HEART_CENTER, heartRoof, inDrum, RIBS, strip } from './heart-layout';
-import { collidersOnly, Part, pick, type Paint } from './kit/paint';
-import { ball, box, tube, unit, type V2 } from './kit/shape';
+import { collidersOnly, Part, pick, type Paint } from '../kit/paint';
+import { ball, box, tube, unit, type V2 } from '../kit/shape';
 
 const { from, to, wide, y } = GALLERY, STEP = 3, N = Math.round((to - from) / STEP);
 /** Its edge over the garden, with the drop on its left. */

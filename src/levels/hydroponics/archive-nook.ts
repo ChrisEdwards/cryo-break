@@ -4,9 +4,9 @@ import type { LevelBuilder } from '../../game/level';
 import { cards, speciesIndex } from '../../render/materials/accession';
 import { FACES, TIERS } from './archive-layout';
 import { frame } from './archive-racks';
-import { AMBER, lantern } from './kit/fixtures';
-import { pick, Part } from './kit/paint';
-import { ball, box, Faces, rod, tube, turn, unit, type V3, type Vert } from './kit/shape';
+import { AMBER, lantern } from '../kit/fixtures';
+import { pick, Part } from '../kit/paint';
+import { ball, box, Faces, rod, tube, turn, unit, type V3, type Vert } from '../kit/shape';
 import { accessionTag, packet, type Print } from './seed-drawers';
 
 /** A wool blanket, pushed down the bed: folds bunched at its foot, one corner over the edge. Centred on the bed. */

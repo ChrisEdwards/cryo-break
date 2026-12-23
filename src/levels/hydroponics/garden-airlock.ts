@@ -1,15 +1,15 @@
 import type { LevelBuilder, Zone } from '../../game/level';
 import { blockBox, blockIncline, registerBlockout, type Outline } from '../shared/blockout';
 import { AIRLOCK_SOUTH, ARRIVAL, CORRIDOR, HEART_PASSAGE, PASSAGE_FROM, THROAT } from './heart-layout';
-import { ceiling } from './kit/ceiling';
-import { bulkhead, lowLamp } from './kit/fixtures';
-import { deck, floorPlan } from './kit/floor';
-import { puddle } from './kit/ice';
-import { controlBox } from './kit/machines';
-import { collidersOnly, Part, pick } from './kit/paint';
-import { panel } from './kit/panels';
-import { box, plate, tube, turn, type V2 } from './kit/shape';
-import { walls, type WallStyle } from './kit/walls';
+import { ceiling } from '../kit/ceiling';
+import { bulkhead, lowLamp } from '../kit/fixtures';
+import { deck, floorPlan } from '../kit/floor';
+import { puddle } from '../kit/ice';
+import { controlBox } from '../kit/machines';
+import { collidersOnly, Part, pick } from '../kit/paint';
+import { panel } from '../kit/panels';
+import { box, plate, tube, turn, type V2 } from '../kit/shape';
+import { walls, type WallStyle } from '../kit/walls';
 import { GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK, TOWER_HALL } from './tower-layout';
 
 /** Behind the garden hatch: straight in, then a hard left into the passage, so the hall never sees the garden. The raised

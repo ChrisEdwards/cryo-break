@@ -2,9 +2,9 @@
 // and which edges get rubbed (render/materials/ring.ts). Corners are one chamfer whose normals belong to the faces
 // beside it ("weighted normals"): 44 triangles catch light like a rounded casting.
 import * as THREE from 'three';
-import { DRY, SHADE } from '../../../render/materials/ring';
-import { Tiered, thin, thinLoop, tiered } from '../../../render/tiers';
-import { cook, later, reachOf, still, unmade } from '../../../render/later';
+import { DRY, SHADE } from '../../render/materials/ring';
+import { Tiered, thin, thinLoop, tiered } from '../../render/tiers';
+import { cook, later, reachOf, still, unmade } from '../../render/later';
 
 /** What the coarse version of a shape may leave out, in metres. It is drawn from about 8 m (render/tiers.ts). */
 const COARSE = 0.007;

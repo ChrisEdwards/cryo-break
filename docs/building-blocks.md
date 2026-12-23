@@ -31,7 +31,7 @@ All of these open outside the campaign save.
 - `b.ladder(base, top, yaw)`: both endpoints in the rung plane, at the deck heights. Leave room for the capsule on the ladder's +Z side, rotated by `yaw`, and support the top exit behind the rung plane.
 - Place a catch deck under each required run.
 - A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery. The script's `onEmit` can return `false` to refuse a pull (the handle runs back with a locked buzz).
-- `art` gives it the level's own look: what turns, a pointer that swings with the work, a status lens. The red wheel on a gate valve that Hydroponics uses twice is `handValve(b, …)` (`src/levels/hydroponics/kit/hand-valve.ts`): it draws only, so keep a pedestal collider.
+- `art` gives it the level's own look: what turns, a pointer that swings with the work, a status lens. The red wheel on a gate valve that Hydroponics uses twice is `handValve(b, …)` (`src/levels/kit/hand-valve.ts`): it draws only, so keep a pedestal collider.
 - A control that can be worked more than once (Level 1's crane drive master): call `g.handGear.rearm(signal)` when it's ready again. The handle runs back and the prompt returns.
 
 **How it behaves**
@@ -215,7 +215,7 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 
 ## Ring kit
 
-The frozen ring's shared construction set: `src/levels/hydroponics/kit/`, all visual, no colliders. Every part appears in [`src/dev/kit-lab.ts`](../src/dev/kit-lab.ts), which is the example to copy from. See it at `?level=kit-lab`, or:
+The shared construction set for every deck: `src/levels/kit/`, made for the frozen ring, all visual, no colliders. Every part appears in [`src/dev/kit-lab.ts`](../src/dev/kit-lab.ts), which is the example to copy from. See it at `?level=kit-lab`, or:
 
 ```sh
 npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/playtests/kit-lab.js --size 1600x900 --out playtest-out/lab
@@ -230,8 +230,8 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
 | Something fixed to a curve | `part.mergeAt(thing, onSurface(surface, along, up))` |
 | A lane that bends | Give each wall its own surface, then place everything by metres along it (`gallery-lane.ts`): `slice` for a bay, `followed` for a pipe's points (`pipe(…, { curved: true, at: [joints] })`), `sweep` for any section run along it |
-| Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib`. One that slopes or twists: `sheetRoof(b, box, roof, { px, pz, lots })` in `opening-parts.ts` |
-| A doorway in a deep wall, with a housing for the raised leaf | `portal(b, pos, axis, w, h, { leaf, casing, lamp })` in `opening-parts.ts`. In a room taller than the raised leaf, give the door `lampStays: true` or its status lamps rise into the air |
+| Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib`. One that slopes or twists: `sheetRoof(b, box, roof, { px, pz, lots })` |
+| A doorway in a deep wall, with a housing for the raised leaf | `portal(b, pos, axis, w, h, { leaf, casing, lamp })`. In a room taller than the raised leaf, give the door `lampStays: true` or its status lamps rise into the air |
 | Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
@@ -241,7 +241,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Seed drawers and their tags | `DrawerWall` and `accessionTag` in `../seed-drawers.ts` |
 | Rails with lamps and ice | `rail(b, points, { lanterns: { every: 3 }, ice: 0.2 })` |
 | Ice | `ice.ts`: `rime` along any edge (the white that reads at ten metres), `fringe` of icicles, `glaze` down a wall (`thick` 0..1 from clear skin to milky cascade), `puddle`, `skirt` (a solid bank). Loose frost on a floor: `drift` along a wall's foot and `patch`, in `drift.ts`; they fade to crumbs with no outline. For lakes, racks and pools: [Water and ice](#water-and-ice) |
-| Round rooms and pipes | `round-kit.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
+| Round rooms and pipes | `kit/round.ts`: `shell` (welded plate, inside or out), `ringBar` (any section bent round an arc), `facing(r, deg, y, 'in' \| 'out')`, `grating`, `roundRail`, `print` for curved decals, `pool` for curved washes |
 | The same parts, wet | `soaked(b, name, look, () => { … })`: everything placed inside wears `ringWet` (film, runs, drops, lime lines, chips). Paint `holed` is sheet with real holes |
 | A long room without drawing all of it | `byRegion(b, (x, z) => name, build)` cuts your own meshes by place, so the camera and each lamp pay only for what they can see. Kit shapes [don't need it](#detail-that-goes-with-distance) |
 | A whole deck under water that mirrors every fixture | `floorPlan`'s `wet: { film, rough, split }`; fixtures register themselves (`glints.ts`, `reflectLamps`). `film` instead gives glossy patches under real lamps. `split` keeps one storey's lamps off the next |
@@ -259,7 +259,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 
 ### Detail that goes with distance
 
-Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round-kit.ts` carries a coarse version of itself and the distance at which its bevels and extra sides fall to about half a pixel. Bolts, needles and small icicles just go, at under two pixels. `LevelBuilder` turns a room's kit shapes into a `CellMesh` (`src/render/tiers.ts`): cells 4 m across, each culled by the view and drawn as finely as its distance needs, all in one draw. Each bolt switches by itself, so nothing pops; shadows always use the coarse version.
+Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round.ts` carries a coarse version of itself and the distance at which its bevels and extra sides fall to about half a pixel. Bolts, needles and small icicles just go, at under two pixels. `LevelBuilder` turns a room's kit shapes into a `CellMesh` (`src/render/tiers.ts`): cells 4 m across, each culled by the view and drawn as finely as its distance needs, all in one draw. Each bolt switches by itself, so nothing pops; shadows always use the coarse version.
 
 - **Don't cut kit shapes up yourself.** Loose triangles have no coarse version, and each lot costs a draw. `byRegion`, `inCells` and the Coil Vault's `bySector` let them through whole.
 - **Changing a shape after making it:** transforms, `join`, `Part` and paint take the coarse version along. For anything else (colours or uv vertex by vertex) wrap it in `eachTier(g, (t) => …)`. A shape bent, or mapped anew, behind its back keeps full detail: right, but dear.

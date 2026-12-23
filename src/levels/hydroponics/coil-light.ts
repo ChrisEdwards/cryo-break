@@ -6,8 +6,8 @@ import { COIL_PIT, COIL_TOP, DRAIN_WHEEL, VALVE_LANDING } from './coil-layout';
 import { COLD_WHITE, CROWN, CROWN_R, DOME, strut, WORK } from './coil-shell';
 import { GALLERY_FLOOR } from './gallery-layout';
 import { HALL_FLOOR } from './tower-layout';
-import { Part } from './kit/paint';
-import { ball, box, tube, turn, type V3 } from './kit/shape';
+import { Part } from '../kit/paint';
+import { ball, box, tube, turn, type V3 } from '../kit/shape';
 
 /** Each projector stands on the lamp ring at this bearing and looks at a rack's flank, down its length. */
 const PROJECTORS: { bearing: number; to: V3; angle: number; power: number; beam: number }[] = [

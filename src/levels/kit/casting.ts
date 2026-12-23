@@ -2,8 +2,8 @@
 // shadow than in the picture. Dress a room's shell inside `casting(b, false, …)`, its machines and walkways inside
 // `casting(b, true, …)`, and stand a plain `shadowShell` behind the walls to keep one room's lamps out of the next.
 import * as THREE from 'three';
-import type { LevelBuilder } from '../../../game/level';
-import type { Outline } from '../../shared/blockout';
+import type { LevelBuilder } from '../../game/level';
+import type { Outline } from '../shared/blockout';
 import { put } from './paint';
 import { runs, type Opening } from './run';
 import { box, Faces, plate, type V2, type V3 } from './shape';

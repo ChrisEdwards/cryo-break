@@ -2,13 +2,13 @@
 // finned motor, each on its own machinery plinth. Every shape stays inside the footprint the blockout gave it, so its
 // collider still tells the truth. y = 0 is the floor; a quarter turn of any angle here is +x, none is +z.
 import * as THREE from 'three';
-import { AMBER, bulkhead, JADE, lantern } from './kit/fixtures';
-import { fringe } from './kit/ice';
-import { boltRing, circleIce, nameplate } from './kit/machines';
-import { hash, Part, pick, type Paint } from './kit/paint';
-import { handle, hexBolt } from './kit/panels';
-import { gauge, pipe, support } from './kit/pipes';
-import { barX, box, plate, rod, tube, turn, type V2, type V3 } from './kit/shape';
+import { AMBER, bulkhead, JADE, lantern } from '../kit/fixtures';
+import { fringe } from '../kit/ice';
+import { boltRing, circleIce, nameplate } from '../kit/machines';
+import { hash, Part, pick, type Paint } from '../kit/paint';
+import { handle, hexBolt } from '../kit/panels';
+import { gauge, pipe, support } from '../kit/pipes';
+import { barX, box, plate, rod, tube, turn, type V2, type V3 } from '../kit/shape';
 
 const TAU = Math.PI * 2;
 /** The blockout's casing: a rectangle with its corners cut by a quarter of its short side. */

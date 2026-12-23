@@ -1,7 +1,7 @@
 // Distance detail (src/render/tiers.ts): what is drawn at each distance, and the parts of three's BatchedMesh it leans on.
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { box, join, tube, turn } from '../src/levels/hydroponics/kit/shape';
+import { box, join, tube, turn } from '../src/levels/kit/shape';
 import { type CellMesh, Tiered, cellMesh, thin } from '../src/render/tiers';
 
 const count = (g: THREE.BufferGeometry | null) => (g?.getAttribute('position').count ?? 0) / 3;

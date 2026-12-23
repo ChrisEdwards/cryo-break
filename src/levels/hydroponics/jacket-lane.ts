@@ -10,7 +10,7 @@ import {
 import { buildDrainLine } from './jacket-pipe';
 import { dressGantry } from './jacket-gantry';
 import { dressLane } from './jacket-shell';
-import { collidersOnly } from './kit/paint';
+import { collidersOnly } from '../kit/paint';
 import { TOWER_HALL } from './tower-layout';
 import { beam, HULL, STEEL } from './tower-structure';
 
