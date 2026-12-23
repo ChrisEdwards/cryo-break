@@ -26,7 +26,7 @@ npm run playtest -- hydroponics --run scripts/playtests/garden.js --size 1600x90
 6. **Dots of another colour:** fruit and blossom must survive at every level, fewer and larger, and grow brighter with distance (×2 by 30 m), or wheat and flowers turn brown. Without them all crops look alike past 10 m.
 7. **No two leaves alike.** Give each leaf its own shade (`vLeafOwn`): most old and deep, a few young and yellow, dark where it leaves its stalk. One flat green is what makes a crop pale and lets leaves melt together.
 8. **A soft limit on direct light** (`KNEE`), on fruit too. Without it every leaf within 5 m of a lamp is milky lime and tomatoes turn pink. Limit the shine as well.
-9. **Colour:** the film curve pales sunlit green. Raise saturation near the eye, but hold red below green, or the leaf edges rust. Lift brightness only past 12 m. Petals and ears need the garden's warm tint undone, or yellow flowers turn orange.
+9. **Colour:** the film curve pales sunlit green. Raise saturation near the eye, but hold red below green, or the leaf edges rust. **Don't lift brightness with distance:** the Heart's ×2.1 by 34 m was what made its wide views pale (GH3's saturation 29 against the picture's 50; ×1.15 and a darker old leaf gave 37). Spread the leaves' own shades instead: old ones deeper, few young ones, brighter (cube `vLeafOwn`, don't square it). Petals and ears need the garden's warm tint undone, or yellow flowers turn orange.
 
 ## Far plants are cards
 
@@ -69,7 +69,7 @@ Compare **leaf pixels only** (green to yellow, saturated) with the picture's: br
 - **Fill the height, not only the ground.** Looking up a tall garden, two thirds of the frame was bare dome. A planted trough hung round it (`heart-gallery.ts`), with a rail, pipes and struts, ties wall and dome together. Its front row needs 1.7 to 2.3 times the usual size to show over the lip from 15 m below.
 - **Keep vines 2 m clear of a lamp's own position,** or a white blot hangs in the leaves.
 - **Bare ground reads as unfinished.** Lay a `carpet` bed over everything nobody paved, with `clear` to keep it off the walks. `clear` runs for every throw: give each outline its bounds first, or it costs a second of loading.
-- **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.52, 1.08, 0.5]`). Yellower lamps turn the walls brown.
+- **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.4, 1.06, 0.44]`; 1.52 red turned it yellowish). Yellower lamps turn the walls brown.
 - **Keep the environment low on leaves** (`LEAF_SKY`). Ambient fills the shade between them, and the shade is what makes them look lush.
 
 ## Add a kind

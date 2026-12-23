@@ -182,6 +182,20 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 
 `src/levels/shared/liftcar.ts`. Wake Cycle and Hydroponics share the glazed cage, crosshead, rope hitch, vertical gate and walkable roof, with a hinged service grille. The gate and hatch colliders move with their respective parts. To give one level's car its own look, repaint it after it is built, as Hydroponics does (`car-dress.ts`): Level 1's stays as it was.
 
+## Edge samples
+
+`samples: 2` on a `LevelDef` draws the world with two samples a pixel, at high quality only. Rails, girders, gratings, pipes and wires stop breaking into dots, with nothing to coat. On in Hydroponics; off in Level 1 and the Foundry, whose picture and cost it leaves alone.
+
+| At 2268×1290 (Chris's screen at 1.5), added to a frame | 2 samples | 4 samples |
+|---|---|---|
+| Middle of eleven views | 1.1 ms | 3.1 ms |
+| Heaviest view (Heart, west terrace, 47 ms) | 1.8 ms | 5.4 ms |
+| Return fight, 12 robots | 1.1 ms | 3.0 to 3.6 ms |
+| Worst (PH1; for four, GH1) | 2.4 ms | 5.5 ms |
+| Memory, worked out | 94 MB | 164 MB |
+
+Two mend rails and gratings nearly as well as four. `Post.sample` samples only the buffer the world is drawn in, and gives the passes after it a plain one; without that every full-screen pass pays for a resolve. `scene-snapshot.ts` copies from the sampled buffer, for ice, ponds and wet floors.
+
 ## Scene timing
 
 For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-script.ts`.
@@ -288,7 +302,7 @@ Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round.ts` carrie
 - **Changing a shape after making it:** transforms, `join`, `Part` and paint take the coarse version along. For anything else (colours or uv vertex by vertex) wrap it in `eachTier(g, (t) => …)`. A shape bent, or mapped anew, behind its back keeps full detail: right, but dear.
 - **Your own `Faces`** are drawn whole at any distance. If it's a big count, return `tiered(fine, depth, () => coarse)`, `depth` being the largest thing the coarse one leaves out.
 - **Something small and bright** can stay longer: `keepLonger(g, 4)`, as lenses do.
-- **Thin tubes that must not break into dots:** the coat `{ fine: radius }`. The shader (`fineRing`) never draws them under 1.3 pixels across and darkens them by what it added, for one more draw a room. It's its own float attribute and its own material, so a tube without it is drawn exactly as before. On in Level 1's atrium and Cold Storage. **To turn it on in Level 2:** coat its thin tubes, and derive a fine variant wherever a room swaps the `ring` material for its own (`hall-ring`, `heart-kit`, `coil-shell`, `cells.ts`, `round.ts`'s `soaked`, `tower-late-ice`), as `HALL_FINE` does; about 4 bytes a vertex on those tubes. Chris hasn't decided this yet.
+- **Thin tubes that must not break into dots:** the coat `{ fine: radius }`. The shader (`fineRing`) never draws them under 1.3 pixels across and darkens them by what it added, for one more draw a room. It's its own float attribute and its own material, so a tube without it is drawn exactly as before. On in Level 1's atrium and Cold Storage. A level drawn with [edge samples](#edge-samples) needs far fewer of these, or none: Level 2 has none.
 - It fills in `BatchedMesh`'s own ranges, which three doesn't promise to keep. `tests/tiers.test.ts` fails if an upgrade moves them.
 
 **The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only what shows through it: its cells, doors, door frames and pickups that stay put. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
