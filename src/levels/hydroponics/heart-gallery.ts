@@ -70,7 +70,7 @@ function arm(p: Part, degrees: number) {
   const I: V2[] = [[-0.13, -0.17], [0.13, -0.17], [0.13, -0.14], [0.025, -0.13], [0.025, 0.13], [0.13, 0.14], [0.13, 0.17], [-0.13, 0.17], [-0.13, 0.14], [-0.025, 0.13], [-0.025, -0.13], [-0.13, -0.14]];
   p.add('galvDark', beam([at(0.3, foot), at(s, LOW - 0.36), at(run + 0.02, LOW - 0.36)], I, up, { wear: 0 }), { slide: true, shade: 0.95 });
   p.add('galvDark', beam([at(s - 0.1, LOW - 0.36), at(s - 0.1, Math.min(LOW + 1.4, GROUND + eaves(degrees) + 1))], bar(0.16, -0.06, 0.06), dir, { wear: 0 }), { slide: true });
-  p.add('castGrey', box(0.5, 0.62, 0.5, 0.02).rotateY(Math.atan2(dir[0], dir[2])).translate(...at(0.3, foot)), {});
+  p.add('castGrey', box(0.56, 0.62, 0.8, 0.02).rotateY(Math.atan2(dir[0], dir[2])).translate(...at(0.15, foot)), {});
   for (const v of [-0.2, 0.2]) for (const u of [-0.18, 0.18]) p.add('stainless', ball(0.03, 6, 4).translate(...at(0.56, foot + v)).translate(-dir[2] * u, 0, dir[0] * u), {});
 }
 /** A plate over each end. */

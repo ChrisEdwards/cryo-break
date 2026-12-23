@@ -158,7 +158,7 @@ function rafter(p: Part, degrees: number) {
   const up: V3 = [0, 1, 0], d1 = domeAt(0.955, degrees), run = Math.hypot(d1[0] - wx, d1[2] - wz), rise = d1[1] - top;
   const knee: V2[] = [[0.02, 0], [run, rise], [run, rise - 0.62], [run * 0.62, -0.95], [0.38, -1.7], [0.02, -1.7]];
   for (const s of [-1, 1]) p.mergeAt(new Part().add('castGrey', plate(knee.map(([x, y]): V2 => [x * s, y]), 0.025, { back: true, c: 0.006 }), { slide: true }),
-    new THREE.Matrix4().makeBasis(new THREE.Vector3(...n).multiplyScalar(s), new THREE.Vector3(...up), new THREE.Vector3(...n).multiplyScalar(s).cross(new THREE.Vector3(...up))).setPosition(wx + n[2] * s * 0.19, top, wz - n[0] * s * 0.19));
+    new THREE.Matrix4().makeBasis(new THREE.Vector3(...n).multiplyScalar(s), new THREE.Vector3(...up), new THREE.Vector3(...n).multiplyScalar(s).cross(new THREE.Vector3(...up))).setPosition(wx + n[2] * s * 0.228, top, wz - n[0] * s * 0.228));
   // Cable to the panels.
   const side: V3 = unit([n[2], 0, -n[0]]), lift = (r: number): V3 => { const [x, y, z] = domeAt(r, degrees), nn = domeNormal(r, degrees); return [x + nn[0] * 0.42 + side[0] * 0.2, y + nn[1] * 0.42, z + nn[2] * 0.42 + side[2] * 0.2]; };
   p.add('rubber', tube([1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4].map(lift), 0.035, 5, { swap: true }), {});
