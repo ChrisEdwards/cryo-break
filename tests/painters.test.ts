@@ -38,12 +38,13 @@ it('waits for every painter, then lets them go', async () => {
   expect([t.image.width, FakeWorker.made[0]!.stopped]).toEqual([512, true]);
 });
 
-it('paints a texture at once for code that must read it, and ignores the late copy', async () => {
-  const p = await studio(), t = blank(); let times = 0;
-  p.openStudio(); p.commission(job, [t], (px) => { times++; p.fill(t, px.albedo!); });
-  p.needPixels(t); expect(t.image.width).toBe(512);
-  FakeWorker.made[0]!.answer(); await p.paintsDry();
-  expect(times).toBe(1);
+it('hands pixels to whoever waits for them before the load is over', async () => {
+  const p = await studio(), t = blank(), seen: number[] = [], look = () => { seen.push(t.image.width); };
+  p.openStudio(); p.commission(job, [t], (px) => p.fill(t, px.albedo!));
+  p.whenPainted(t, look); p.whenPainted(t, look); expect(seen).toEqual([]);
+  const dry = p.paintsDry().then(() => seen.push(0)); FakeWorker.made[0]!.answer(); await dry;
+  expect(seen).toEqual([512, 512, 0]);
+  p.whenPainted(t, look); expect(seen.length).toBe(4);
 });
 
 it('does the work on the page when a worker fails', async () => {

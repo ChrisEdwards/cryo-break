@@ -1,6 +1,7 @@
 import { loadLeafSheet } from '../../render/foliage-living/sheet';
 import { bakeGardenEnvironment } from '../../render/materials/garden-environment';
 import { GARDEN_SKY } from './heart-layout';
+import { orderIce } from '../../render/materials/ice-detail';
 import { owe } from '../../render/painters';
 import type { LevelDef } from '../types';
 import { buildHydroponics } from './build';
@@ -19,7 +20,7 @@ export const hydroponics: LevelDef = {
   heatReadout: 'briefing', samples: 2,
   status: 'playable', par: 8 * 60, secrets: 4,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
-  preload: (renderer, keep) => { owe(loadLeafSheet()); return bakeGardenEnvironment(GARDEN_SKY, renderer, keep); },
+  preload: (renderer, keep) => { orderIce(); owe(loadLeafSheet()); return bakeGardenEnvironment(GARDEN_SKY, renderer, keep); },
   build: buildHydroponics,
   script: hydroponicsScript,
 };

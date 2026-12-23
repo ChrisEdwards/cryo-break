@@ -2,7 +2,8 @@
 // (levels/shared/floor-plan.ts). One material and one draw for every floor, ramp, insert and landing of a room. Trim on
 // the seams, drain rings, painted lines, stencils, wear and stains are all drawn here, not modelled.
 import * as THREE from 'three';
-import { DECK_LAYERS, DECK_TILE, type DeckLayer, deckFloorLayers } from './deck-floor';
+import { DECK_LAYERS, DECK_TILE, type DeckLayer } from './deck-floor';
+import { commission } from '../painters';
 import { BOUNDARY_RANGE, type FloorPlan, type Stencil } from '../../levels/shared/floor-plan';
 
 const LAYERS = DECK_LAYERS.length;
@@ -12,19 +13,21 @@ const GRATING = { bar: 0.045, cross: 0.1, depth: 0.045 };
 let layers: { albedo: THREE.DataArrayTexture; normal: THREE.DataArrayTexture; orm: THREE.DataArrayTexture } | null = null;
 function finishes() {
   if (layers) return layers;
-  const pixels = deckFloorLayers(512), size = pixels[0]!.size, depth = pixels.length;
-  const stack = (key: 'albedo' | 'normal' | 'orm', srgb: boolean) => {
-    const data = new Uint8Array(size * size * 4 * depth);
-    pixels.forEach((p, i) => data.set(p[key], i * size * size * 4));
-    const t = new THREE.DataArrayTexture(data, size, size, depth);
+  const size = 512, layer = size * size * 4;
+  const stack = (srgb: boolean) => {
+    const t = new THREE.DataArrayTexture(new Uint8Array(layer * LAYERS), size, size, LAYERS);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true; t.anisotropy = 8;
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.needsUpdate = true;
     return t;
   };
-  layers = { albedo: stack('albedo', true), normal: stack('normal', false), orm: stack('orm', false) };
+  const made = layers = { albedo: stack(true), normal: stack(false), orm: stack(false) }; let left = LAYERS;
+  // Each finish is painted by itself; the last one in sends them all to the GPU.
+  DECK_LAYERS.forEach((name, i) => commission({ kind: 'deck', name, size }, Object.values(made), (px) => {
+    left--;
+    for (const key of ['albedo', 'normal', 'orm'] as const) { made[key].image.data!.set(px[key]!, i * layer); if (!left) made[key].needsUpdate = true; }
+  }));
   return layers;
 }
 

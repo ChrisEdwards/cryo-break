@@ -7,6 +7,7 @@ import { VAULT_RECIPES } from './materials/recipes-vault';
 import { clearNoiseCache, releaseSurfPool } from './materials/noise';
 import { paintIceDetail, paintRimeDetail, paintRippleDetail } from './materials/ice-patterns';
 import { paintBlades } from './foliage-blades';
+import { deckFloorLayer, type DeckLayer } from './materials/deck-floor';
 import { weather } from './skin/weather';
 
 const PATTERNS = { ice: paintIceDetail, rime: paintRimeDetail, ripple: paintRippleDetail };
@@ -16,6 +17,7 @@ export type PaintJob =
   | { kind: 'recipe'; name: string }
   | { kind: 'pattern'; name: keyof typeof PATTERNS }
   | { kind: 'blades' }
+  | { kind: 'deck'; name: DeckLayer; size: number }
   | { kind: 'weather'; args: Parameters<typeof weather> };
 /** Named pixel buffers. */
 export type Painted = Record<string, Uint8Array | Uint8ClampedArray>;
@@ -23,7 +25,7 @@ export type Painted = Record<string, Uint8Array | Uint8ClampedArray>;
 export function paint(job: PaintJob): Painted {
   if (job.kind === 'pattern') return { px: PATTERNS[job.name]() };
   if (job.kind === 'blades') return paintBlades();
-  const made = job.kind === 'recipe' ? recipes[job.name]!() : weather(...job.args);
+  const made = job.kind === 'recipe' ? recipes[job.name]!() : job.kind === 'deck' ? deckFloorLayer(job.name, job.size) : weather(...job.args);
   return Object.fromEntries(Object.entries(made).filter(([, v]) => ArrayBuffer.isView(v))) as Painted;
 }
 /** Forget the scratch buffers kept between jobs. */

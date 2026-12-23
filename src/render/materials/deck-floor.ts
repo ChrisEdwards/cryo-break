@@ -168,10 +168,7 @@ const RECIPES: Record<DeckLayer, [seed: number, relief: number, paint: (f: Field
   rubber: [4131, 6, rubber], plank: [4141, 5, plank], drain: [4151, 8, drain], grating: [4161, 3, grating], slate: [4171, 5, slate],
 };
 
-/** Every finish at `n` pixels per tile, in DECK_LAYERS order. */
-export function deckFloorLayers(n = 512): PBRPixels[] {
-  return DECK_LAYERS.map((name) => {
-    const [seed, relief, paint] = RECIPES[name];
-    return bake(n, seed, relief, paint);
-  });
-}
+/** One finish at `n` pixels per tile. */
+export function deckFloorLayer(name: DeckLayer, n = 512): PBRPixels { const [seed, relief, paint] = RECIPES[name]; return bake(n, seed, relief, paint); }
+/** Every finish, in DECK_LAYERS order. */
+export const deckFloorLayers = (n = 512) => DECK_LAYERS.map((name) => deckFloorLayer(name, n));

@@ -211,7 +211,7 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 - **A new one:** write a function with no DOM and no three, add it to `paint-jobs.ts`, and call `commission(job, textures, done)`. Recipes and skins already go this way.
 - **Pixels that hang on functions** (floor plans) can't go to a worker. Wrap the work in `chore(() => …)`: it runs once everything else is under way.
 - **Pixels from elsewhere** (a download, a worker of your own): `owe(promise)`. The first frame waits for it, the build doesn't.
-- **Reading a texture's size or pixels in a level's build** needs `needPixels(texture)` first. Without it the size is 1 × 1 (Cold Storage's orange tank came out grey).
+- **Reading a texture's size or pixels in a level's build** goes in `whenPainted(texture, () => …)`: until its painter is done the size is 1 × 1 (Cold Storage's orange tank came out grey). The texture you make from it can exist at once and be filled in there.
 - **Call `materials()` on a `ModelSkin` early in the build**, not on first sight: after loading, it is painted on the page and hitches.
 
 ## Loading a level

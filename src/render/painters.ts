@@ -37,7 +37,7 @@ export function commission(job: PaintJob, fills: THREE.Texture[], done: (p: Pain
   tasks.set(task.id, task); by.load += cost(job); by.worker.postMessage({ id: task.id, job });
 }
 /** About how many ms a job takes. */
-const cost = (job: PaintJob) => (job.kind === 'weather' ? job.args[0] ** 2 / 7000 : job.kind === 'pattern' ? 350 : 110);
+const cost = (job: PaintJob) => (job.kind === 'weather' ? job.args[0] ** 2 / 7000 : job.kind === 'pattern' ? { ice: 500, rime: 370, ripple: 120 }[job.name] : job.kind === 'deck' ? 25 : 110);
 
 const chores: (() => void)[] = [];
 /** Pixels the page has to work out itself (they hang on functions, or a canvas). While a level loads they wait until
@@ -49,9 +49,12 @@ const promised: Promise<unknown>[] = [];
 /** Pixels on their way from somewhere else: the first frame waits for them too. */
 export function owe(pixels: Promise<unknown>) { pixels.catch(() => {}); promised.push(pixels); }
 
-/** For code that reads a texture's pixels back while the level is still loading: paint it here and now if it's still owed. */
-export function needPixels(t: THREE.Texture) { const task = owed.get(t); if (task) finish(task, paint(task.job)); }
-
+/** Do something with a texture's pixels as soon as it has them: now, or, while a level loads, before `paintsDry` resolves. */
+export function whenPainted(t: THREE.Texture, work: () => void) {
+  if (shut) return;
+  const task = owed.get(t); if (!task) { work(); return; }
+  const { done } = task; task.done = (p) => { done(p); work(); };
+}
 /** Every job is done. Lets the workers go, and their scratch memory with them. */
 export async function paintsDry() {
   for (const work of chores.splice(0)) work();

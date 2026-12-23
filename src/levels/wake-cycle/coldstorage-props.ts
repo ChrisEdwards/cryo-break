@@ -2,7 +2,7 @@
 import { icePhoto, rimeDetail } from '../../render/materials/ice-detail';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { needPixels } from '../../render/painters';
+import { whenPainted } from '../../render/painters';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, front, norm, plan, prof, rod, torus, type P2 } from '../../render/models';
@@ -261,45 +261,46 @@ export function consoleModel(mats: Record<string, THREE.Material>) {
  *  ghost of its old chips are left. */
 function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }: typeof DEWARS[number]) {
   const enamel = base.map as THREE.DataTexture;
-  needPixels(enamel); // its size and its pixels are read here, while the level is still loading
-  const packed = base.metalnessMap as THREE.DataTexture;
-  const { width: tile, height } = enamel.image;
-  const width = tile * 2;
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const c = canvas.getContext('2d')!;
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  const fonts = '"Arial Narrow", Arial, sans-serif';
-  const px = height / h;
-  for (const centre of [0.25, 0.75]) {
-    const x = centre * width;
-    c.fillStyle = '#26271f';
-    c.font = `900 41px ${fonts}`;
-    c.fillText('PROPELLANT', x, 0.76 * px, 218);
-    c.fillRect(x - 105, 0.855 * px, 210, 5);
-    c.font = `bold 24px ${fonts}`;
-    c.fillText(name, x, 0.96 * px, 215);
-    c.font = 'bold 27px monospace';
-    c.fillText(`${id} / ${gas}`, x, 1.125 * px, 203);
-  }
-  const ink = c.getImageData(0, 0, width, height).data;
-  const paint = enamel.image.data!, orm = packed.image.data!;
-  const albedo = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const src = (y * tile + x % tile) * 4;
-    const dst = (y * width + x) * 4;
-    const mask = ((height - 1 - y) * width + x) * 4; // canvas starts at the top of the jacket
-    const bare = THREE.MathUtils.smoothstep(orm[src + 2] / 255, 0.14, 0.84);
-    const coverage = (ink[mask + 3]! / 255) * (0.95 - 0.5 * bare);
-    const grain = (paint[src]! + paint[src + 1]! + paint[src + 2]!) / 330;
-    for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(CLEAN[k]! * THREE.MathUtils.lerp(1, Math.min(1.2, grain), 0.16), ink[mask + k]!, coverage);
-    albedo[dst + 3] = 255;
-  }
-  const map = new THREE.DataTexture(albedo, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const packed = base.metalnessMap as THREE.DataTexture, map = new THREE.DataTexture(null, 1, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+  whenPainted(enamel, () => {
+    const { width: tile, height } = enamel.image;
+    const width = tile * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const c = canvas.getContext('2d')!;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const fonts = '"Arial Narrow", Arial, sans-serif';
+    const px = height / h;
+    for (const centre of [0.25, 0.75]) {
+      const x = centre * width;
+      c.fillStyle = '#26271f';
+      c.font = `900 41px ${fonts}`;
+      c.fillText('PROPELLANT', x, 0.76 * px, 218);
+      c.fillRect(x - 105, 0.855 * px, 210, 5);
+      c.font = `bold 24px ${fonts}`;
+      c.fillText(name, x, 0.96 * px, 215);
+      c.font = 'bold 27px monospace';
+      c.fillText(`${id} / ${gas}`, x, 1.125 * px, 203);
+    }
+    const ink = c.getImageData(0, 0, width, height).data;
+    const paint = enamel.image.data!, orm = packed.image.data!;
+    const albedo = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const src = (y * tile + x % tile) * 4;
+      const dst = (y * width + x) * 4;
+      const mask = ((height - 1 - y) * width + x) * 4; // canvas starts at the top of the jacket
+      const bare = THREE.MathUtils.smoothstep(orm[src + 2] / 255, 0.14, 0.84);
+      const coverage = (ink[mask + 3]! / 255) * (0.95 - 0.5 * bare);
+      const grain = (paint[src]! + paint[src + 1]! + paint[src + 2]!) / 330;
+      for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(CLEAN[k]! * THREE.MathUtils.lerp(1, Math.min(1.2, grain), 0.16), ink[mask + k]!, coverage);
+      albedo[dst + 3] = 255;
+    }
+    Object.assign(map.image, { data: albedo, width, height }); map.needsUpdate = true;
+  });
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.anisotropy = enamel.anisotropy; map.generateMipmaps = true; map.needsUpdate = true;
+  map.anisotropy = enamel.anisotropy; map.generateMipmaps = true;
   const normal = base.normalMap!.clone(), ormAtlas = packed.clone();
   normal.repeat.set(2, 1); ormAtlas.repeat.set(2, 1);
   const material = base.clone();

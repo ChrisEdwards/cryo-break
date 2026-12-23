@@ -24,6 +24,9 @@ export const rimeDetail = () => pattern('rime', 1024, 'Rime detail');
 /** Still-water wavelets. RG: slope. B: caustic web, sharp where light gathers. A: soft noise. */
 export const rippleDetail = () => pattern('ripple', 512, 'Ripple detail');
 
+/** Order all three before the level is built. They are the longest jobs there are, and would else be asked for by the last shaders. */
+export const orderIce = () => { iceDetail(); rimeDetail(); rippleDetail(); };
+
 let photo: THREE.Texture | null = null;
 /** Photographed patterns, baked by scripts/ice-photos.ts. R: cracks and cloud in lake ice (about 4 m a repeat). G: thick
  *  hoarfrost (1.5 m). B: ice on a cooling coil (2 m). Black until it has loaded: everything still works without it. */
