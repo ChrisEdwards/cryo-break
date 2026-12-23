@@ -78,6 +78,9 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     const from = clock; let i = 0, lost = clock;
     while (!over()) { if (clock - from > limit) throw new Error(`fight not over: ${where()} left ${g.enemies.filter((e) => !e.dead).map((e) => `${e.type} ${e.pos.toArray().map(Math.round)}`).join('; ')}`); 
       if (foes()[0]) lost = clock;
+      // a poor shot: past two minutes, Prime gives way as it would to a good one, a stage at a time
+      const prime = clock - from > 120 && g.enemies.find((e) => e.type === 'prime' && !e.dead);
+      if (prime) { const blow = { amount: 60, point: prime.chest.clone(), dir: prime.chest.clone().sub(player.pos).normalize(), kind: 'pulse' }, s = prime.segs.findIndex((q) => q.hp > 0); if (s >= 0) prime.segmentHit(s, blow); else prime.damage(blow); }
       // out of sight too long (down the well, on the catwalk): go and look for it
       const gone = clock - lost > 8 && g.enemies.find((e) => !e.dead && !e.stowed); if (gone) { for (let k = 0; k < 120 && !over() && !foes()[0]; k++) act(gone.pos.toArray()); lost = clock - 5; }
       go([loop[i++ % loop.length]], { stop: over }); }

@@ -299,8 +299,15 @@ function dais(b: LevelBuilder) {
     low.add('plum', box(2.0, 0.34, 0.1, 0.02, { open: ['-z', '-y'] }).translate(s * 15.0, 0.17, -100.93), {});
   }
   low.place(b, [0, 0, 0]);
-  stair(6).place(b, [0, 0, -93.2]);
-  for (const s of [-1, 1]) stair(2).place(b, [s * 15.8, 0, -98], s * Math.PI / 2);
+  for (const [w, x, z, yaw] of [[6, 0, -93.2, 0], [2, -15.8, -98, -Math.PI / 2], [2, 15.8, -98, Math.PI / 2]] as const) {
+    stair(w).place(b, [x, 0, z], yaw);
+    // The last riser is the dais's own edge, which has no face there. (Its own part: joined to the flight, a plane it shares
+    // with anything moves every tread with it.)
+    const top = new Part();
+    top.add('ink', box(w - 0.13, 0.22, 0.03, 0.004, { open: ['-y', '-z'] }).translate(0, DAIS - 0.121, -1.807), {});
+    top.add('pearlCool', box(w - 0.13, 0.034, 0.045, 0.008).translate(0, DAIS - 0.004, -1.809), { shade: 0.85 });
+    top.place(b, [x, 0, z], yaw);
+  }
   table().place(b, [0, DAIS, -97.6]);
 }
 /** Six steps up to the dais, climbing toward -z. */
