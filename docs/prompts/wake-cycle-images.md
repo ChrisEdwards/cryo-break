@@ -26,6 +26,9 @@ The game decides layout and every screen; the pictures decide architecture, mate
 - **WM1:** the pod is the wrong shape. Today's pod (`cryopod.ts`) stays; AC2 to AC4 show it right. Take only the canopy's frost, the inner light and the hose fittings from this sheet.
 - **AC1, AC2:** the lavender line is a bright neon stripe down the middle of the roof. Build it as `rooms.md` says: recessed in a cornice, soft, 4 cm wide.
 - **AT3:** the walkway's edge is a solid white parapet. Keep today's edge and its collider, and take only the enamel and the dark cap.
+- **CS2:** the floor went dark and dry. It's the pale ice sheet of CS1 and CS3.
+- **CS4:** the thaw ends in a hard circle. Its edge is ragged and slushy, and only as wide as the thaw built today. The tanks keep their stencils.
+- **WM3:** the crane's cab has a new sloped shape. Today's cab stays; take the ice, the trolley's detail, and the tanks' steel bands and frost line.
 - **AT6:** the purge pours from big columns at the picture's edges. The four manifolds stay where they are, and the mist keeps the shape the fight was tuned for.
 
 ## The same in every picture
