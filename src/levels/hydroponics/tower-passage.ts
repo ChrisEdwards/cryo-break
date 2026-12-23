@@ -79,7 +79,7 @@ export function buildPassage(b: LevelBuilder, x0: number, zMid: number, zMouth: 
   // The nursery's warmth stays on its own door: in here the light is cold from the sill on.
   p.lamp(x0 + 2.2, Y + 2.2, zMid - 0.4, COLD, 7, 6.5);
   p.lamp(60.5, Y + 1.5, zMouth - 0.7, 0x86f5c4, 15, 9);
-  p.lamp(57.5, Y + 1.5, -92.6, COLD, 3.2, 7); // what bounces back off the pale pads
+  p.lamp(57.5, Y + 1.5, -92.6, COLD, 6, 8); // what bounces back off the pale pads
 
   openBox(p, EAST - 0.05, Y + 1.5, zMid - 0.75);
   platformCart(b, p, 58.92, Y, near - 0.78);

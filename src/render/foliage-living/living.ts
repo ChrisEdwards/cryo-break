@@ -189,8 +189,9 @@ const RIME = /* glsl */ `
     float crystals = sin(q.x + 1.7 * sin(q.y * 0.73)) * sin(q.y + 1.9 * sin(q.z * 0.61)) * sin(q.z + 2.1 * sin(q.x * 0.57));
     float climbed = livingFrost.z * (1.0 - smoothstep(livingFrost.y - 3.0, livingFrost.y + 0.6, vFrostAt.y + crystals * 0.7));
     float amount = livingFrost.x + climbed;
-    rime = clamp(amount * (rim * (1.25 + 0.5 * climbed) + top * (0.14 + 0.3 * crystals) * (1.0 - 0.5 * climbed) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.06), 0.0, 0.92);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.74, 0.76) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
+    diffuseColor.rgb *= 1.0 - 0.2 * climbed; // the leaf under the ice darkens, and the white reads against it
+    rime = clamp(amount * (rim * (1.25 + 1.3 * climbed) + top * (0.14 + 0.3 * crystals) * (1.0 - 0.9 * climbed) + (vLeafOwn > 0.86 ? 0.3 : 0.0)), 0.0, 0.92);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.62, 0.74, 0.76), vec3(0.66, 0.92, 1.0), climbed) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
   }`;
 
 /** Direct light on a leaf bends over above this, and stops at twice as much. */

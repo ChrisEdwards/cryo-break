@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import { towerFog } from './tower-fog';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { plantRandom } from '../../render/foliage-species';
 import { at, cbox, cyl, Kit } from '../../render/models';
-import { WaterEffects, type WaterFlowDef } from '../../render/water';
 import { T } from '../../tuning';
 import { BASIN_FLOOR, BASIN_ICE, HALL_FLOOR, TOWER_HALL, TOWER_TRANSFER } from './tower-layout';
 import { towerGrips, towerPatrol } from './tower-rails';
@@ -100,25 +100,8 @@ export function towerAir(g: Game, clock: THREE.Uniform<number>) {
     new THREE.Vector3(123, HALL_FLOOR + 1.1, -122.8),
   ];
   let lastTick = -1;
-  let floorFog: WaterEffects | undefined;
-  const floorFlows: WaterFlowDef[] = [
-    { kind: 'mist', from: [81, HALL_FLOOR + 0.16, -114], to: [88, HALL_FLOOR + 0.7, -106], width: 2.7, phase: 1.5 },
-    { kind: 'mist', from: [114, HALL_FLOOR + 0.16, -108], to: [123, HALL_FLOOR + 0.68, -113], width: 3.15, phase: 2.6 },
-    { kind: 'mist', from: [93, HALL_FLOOR + 0.16, -128], to: [110, HALL_FLOOR + 0.82, -129], width: 3.1, phase: 4.1 },
-    { kind: 'mist', from: [98, BASIN_ICE + 0.22, -118], to: [102, BASIN_ICE + 0.91, -107], width: 3.6, phase: 0.2 },
-    // Along the rink's sides, where the air off the walls meets the ice.
-    { kind: 'mist', from: [88.6, BASIN_ICE + 0.3, -116], to: [89.6, BASIN_ICE + 1.7, -98], width: 3.4, phase: 0.9 },
-    { kind: 'mist', from: [111.2, BASIN_ICE + 0.3, -98], to: [110.4, BASIN_ICE + 1.7, -115], width: 3.4, phase: 2.1 },
-    { kind: 'mist', from: [91, BASIN_ICE + 0.3, -96], to: [109, BASIN_ICE + 1.9, -96.6], width: 3.2, phase: 3.3 },
-  ];
+  const fog = towerFog(g);
   return {
-    returnVisit() {
-      floorFog = new WaterEffects(g.scene, {
-        tanks: [], panes: [], flows: floorFlows.map((flow) => ({
-          ...flow, tint: 0xb8ccd2, opacity: 0.67, mistBatch: 'Return-floor fog',
-        })),
-      }, (object) => g.tagZone(object, ZONE_POINT), () => {});
-    },
     onGrip(from: THREE.Vector3, to: THREE.Vector3) {
       const now = clock.value;
       if (g.zone?.id !== TOWER_HALL || now - railImpulse < K.railRest) return;
@@ -126,7 +109,9 @@ export function towerAir(g: Game, clock: THREE.Uniform<number>) {
       railImpulse = now;
       audio.play('harvest_rail_settle', { pos: railContact });
     },
+    dispose() { fog.dispose(); },
     update(dt: number, iced: boolean) {
+      fog.update(dt, iced);
       const now = clock.value;
       const age = now - railImpulse;
       const ring = Math.exp(-age * 1.75);
@@ -138,7 +123,6 @@ export function towerAir(g: Game, clock: THREE.Uniform<number>) {
       const zone = g.zone?.id;
       if (zone !== TOWER_HALL && zone !== TOWER_TRANSFER) return;
       const eye = g.player.eye();
-      floorFog?.update(dt, eye);
       if (now >= nextTick) {
         const candidates = tickSites.filter((site, i) => i !== lastTick && site.distanceToSquared(eye) < 32 ** 2);
         if (!candidates.length) return;

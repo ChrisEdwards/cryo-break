@@ -119,7 +119,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id) ?? ending?.onEmit(id); },
     hostilitiesHeld() { return heart.sheltered(); },
     camera(cam) { lift.camera(cam); },
-    dispose() { heart?.dispose(); lift?.dispose(); coilMist?.dispose(); },
+    dispose() { tower?.dispose(); heart?.dispose(); lift?.dispose(); coilMist?.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
     musicCue(zone) {

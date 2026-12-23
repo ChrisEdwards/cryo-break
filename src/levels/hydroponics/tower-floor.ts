@@ -31,8 +31,8 @@ export function towerFloorMaterial(mats: Mat[], vault: (x: number, z: number) =>
     rough = mix(rough, min(rough, 0.17 + 0.2 * deckNoise(P * 1.3) * deckNoise(P * 0.37 + 5.0) + 0.1 * grain), wetness * 0.9); metal *= 1.0 - 0.6 * wetness;
     // Frost sits on the crowns of the tread in loose drifts: speckled, never a solid patch.
     float shore = deckNoise(P * 0.55 + 3.1) * 0.5 + deckNoise(P * 1.9) * 0.28 + deckNoise(P * 6.7) * 0.22;
-    float lace = smoothstep(0.56, 0.86, shore) * smoothstep(0.42, 0.8, deckNoise(P * 31.0) * 0.55 + deckNoise(P * 83.0) * 0.45) * wetness * (1.0 - 0.8 * wear);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.57, 0.57), lace * 0.62); rough = mix(rough, 0.75, lace);`);
+    float lace = smoothstep(0.6, 0.95, shore) * smoothstep(0.3, 0.95, deckNoise(P * 31.0) * 0.55 + deckNoise(P * 83.0) * 0.45) * wetness * (1.0 - 0.8 * wear);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.57, 0.57), lace * 0.5); rough = mix(rough, 0.75, lace);`);
     // The second visit: hoarfrost over everything the climbing cold has reached.
     put('float crust = clamp(stain, 0.0, 1.0)', `stain = max(stain * (stain > 0.0 ? 0.3 : 1.0), uHallFrost.y * 1.5 * (1.0 - smoothstep(uHallFrost.x - 3.5, uHallFrost.x + 0.4, wy + grain * 3.0)) * (0.35 + 0.65 * deckNoise(P * 0.8)) * (1.0 - wear * 0.6));
     float crust = clamp(stain, 0.0, 1.0)`);

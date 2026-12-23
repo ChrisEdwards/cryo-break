@@ -68,7 +68,7 @@ export function hallRing(vaultPanels: THREE.Vector3[]) {
     // stay dark down the middle, where the cold falls through the bars.
     swap('float want = max(cold, 0.0)', `float settled = max(smoothstep(0.2, 0.8, up), 0.75 * (1.0 - smoothstep(0.0, 1.5, W.y - ${HALL_FLOOR.toFixed(1)} + M1.g * 0.8)) * step(${HALL_FLOOR.toFixed(1)}, W.y));
     settled *= 1.0 - 0.8 * (1.0 - smoothstep(0.06, 0.16, abs(W.y - ${TENDING_DECK.toFixed(1)}))) * (1.0 - smoothstep(1.35, 2.0, abs(W.x - 100.0) + M1.g * 0.5) * step(-132.6, W.z) * step(W.z, -91.0));
-    float want = uHallFrost.y * (0.1 + 0.9 * settled) * (1.0 - smoothstep(uHallFrost.x - 3.5, uHallFrost.x + 0.4, W.y + M1.g * 3.0)) + max(cold, 0.0)`);
+    float want = uHallFrost.y * (0.015 + 1.2 * settled) * (1.0 - smoothstep(uHallFrost.x - 3.5, uHallFrost.x + 0.4, W.y + M1.g * 3.0)) + max(cold, 0.0)`);
     // The farm's sage, seen under jade light: the yellow goes out of it.
     swap('diffuseColor.rgb = albedo;', `float green = smoothstep(0.01, 0.05, albedo.g - max(albedo.r, albedo.b)) * (1.0 - ringIce);
     diffuseColor.rgb = albedo * mix(vec3(1.0), vec3(0.84, 0.99, 0.94), green);`);

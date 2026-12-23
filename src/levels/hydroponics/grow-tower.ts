@@ -107,8 +107,13 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
   // Foot: a floor ring, a cast plinth and its drain skirt.
   p.add('steelDark', turn([[2.06, 0], [2.06, 0.012], [2.02, 0.018], [1.86, 0.018]], seg), { frost: 0.35 });
   p.add('castDark', hoop([[1.84, 0], [1.84, 0.1], [1.76, 0.14], [1.66, 0.16]], [[1.84, 0], [1.84, 0.12], [1.66, 0.16]], seg), { frost });
-  p.add('castPale', hoop([[1.66, 0.14], [1.7, 0.2], [1.7, 0.4], [1.64, 0.46], [1.5, 0.5], [1.44, 0.62], [1.44, 0.78], [1.3, 0.84]], [[1.66, 0.14], [1.7, 0.42], [1.46, 0.52], [1.44, 0.78], [1.3, 0.84]], seg), { frost });
-  p.add('black', turn([[1.715, 0.27], [1.715, 0.33]], seg), {});
+  // The drain ring stands clear of the core on cast ribs, over a dark well: the tower floats a little.
+  // The drain ring stands clear of the core on cast ribs, over a dark well: the tower floats a little.
+  p.add('steelDark', hoop([[1.62, 0.14], [1.7, 0.16], [1.7, 0.32]], [[1.62, 0.14], [1.7, 0.16], [1.7, 0.32]], seg), { frost: frost * 0.3 });
+  p.add('castPale', hoop([[1.56, 0.3], [1.72, 0.31], [1.78, 0.36], [1.78, 0.48], [1.72, 0.54], [1.58, 0.55], [1.52, 0.5], [1.52, 0.4]], [[1.56, 0.3], [1.78, 0.36], [1.78, 0.48], [1.52, 0.54]], seg), { frost: frost * 1.2 });
+  p.add('black', turn([[1.7, 0.2], [1.708, 0.2], [1.708, 0.26]], seg), {});
+  p.add('charcoal', turn([[1.6, 0.28], [1.18, 0.3], [1.1, 0.4], [1.08, 0.86], [CORE_R - 0.06, 0.88]], far ? 12 : 28), {});
+  if (!far) for (let j = 0; j < 24; j++) p.add('steelDark', out(box(0.06, 0.66, 0.1, 0.012).rotateX(-0.52), 1.36, (j + 0.25) / 24 * TAU, 0.72), { frost: frost * 0.25, slide: true });
   p.add('charcoal', turn([[CORE_R - 0.06, 0.8], [CORE_R - 0.06, FIRST_TRAY - 0.14], [CORE_R + 0.2, FIRST_TRAY - 0.14]], far ? 8 : 16), {});
 
   for (let tier = 0; tier < count; tier++) {
@@ -120,8 +125,7 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
     p.add('white', hoop([[1.7, 0.075], [1.75, 0.085], [1.76, 0.1], [1.76, 0.19], [1.74, 0.215], [1.66, 0.225], [1.62, 0.2], [CORE_R, 0.185]], [[1.7, 0.075], [1.76, 0.09], [1.76, 0.21], [CORE_R, 0.19]], seg).translate(0, y, 0), { shade: shade * 1.04, frost: frost * 1.3 });
     // The ring of light under it, proud enough to be seen from below and from the side.
     const ring = turn([[1.05, -0.2], [1.056, -0.226], [1.092, -0.232], [1.1, -0.2]], far ? 14 : 28).translate(0, y, 0);
-    if (tier) p.lens(ring, JADE, 1.5 * light);
-    else p.add('steelDark', ring, {});
+    p.lens(ring, JADE, (tier ? 1.5 : 0.9) * light);
     const panel = whenMade(turn([[CORE_R, 0], [CORE_R, top - y - 0.18]], far ? 10 : 24).translate(0, y + 0.18, 0), (g) => eachTier(g, (part) => {
       const c = part.getAttribute('color').array as Uint8Array;
       for (let i = 0; i < c.length; i += 4) c.set([(top - y - 0.18) / 4 * 255, light / 2 * 255, 0, 255], i);
@@ -143,7 +147,7 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
     // Uprights in lengths of one tray, so each is culled with its own tier, clamped to the rim.
     for (let j = 0; j < legs; j++) {
       const a = legAt(j), low = tier ? y - 0.2 : 0.14, high = tier === count - 1 ? crown : y + TRAY_PITCH - 0.2;
-      p.add('steelDark', out(box(0.08, high - low, 0.08, 0.01, { open: ['+y', '-y'] }), CAGE_R, a, (high + low) / 2), { frost: frost * 0.5, slide: true });
+      p.add('steelDark', out(box(0.08, high - low, 0.08, 0.01, { open: ['+y', '-y'] }), CAGE_R, a, (high + low) / 2), { frost: frost * 0.1, slide: true }); // bare: the frost is on the collars
       if (far) continue;
       p.add('castPale', out(box(0.21, 0.1, 0.15, 0.014), CAGE_R + 0.005, a, y + 0.13), { shade: 0.92, frost });
       for (const s of [-1, 1]) p.add('stainless', out(turn([[0.014, 0], [0.012, 0.01], [0, 0.012]], 6).rotateX(Math.PI / 2), CAGE_R + 0.09, a + s * 0.04, y + 0.13), {});

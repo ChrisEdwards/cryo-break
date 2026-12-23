@@ -102,7 +102,6 @@ export function towerHallBeats(g: Game) {
     runoff.meetIce();
     if (streaming) for (const sound of stream) g.level.sounds.splice(g.level.sounds.indexOf(sound), 1);
     streaming = false;
-    sceneAir.returnVisit();
     g.level.sounds.push(...waterSounds);
     fight.stage();
   }
@@ -163,6 +162,7 @@ export function towerHallBeats(g: Game) {
       fight.begin();
     },
     onRespawn() { fight.onRespawn(); keycard.onRespawn(); },
+    dispose() { sceneAir.dispose(); },
     onCard() { keycard.onCard(); },
     placeSpark(dt: number) { return keycard.placeSpark(dt); },
     isReturn() { return fight.phase !== 'away'; },

@@ -36,7 +36,7 @@ const CROP_CAP = 300_000;
 /** Under jade light: the garden's green with the yellow taken out. */
 const CROP_TINT = [0.66, 0.9, 0.98] as const;
 /** The airlock breathes the hall's air. */
-export const HALL_AIR = { fog: 0x2f4640, fogDensity: 0.0082, sky: 0xcfe8e0, ground: 0x4a5f58, exposure: 1.5, amb: 0.68, cold: 1 };
+export const HALL_AIR = { fog: 0x2f4640, fogDensity: 0.0082, sky: 0xcfe8e0, ground: 0x4a5f58, exposure: 1.55, amb: 0.76, cold: 1 };
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -391,7 +391,7 @@ function build(b: LevelBuilder) {
   b.foliage({ pos: [100, HALL_FLOOR, -116], garden: garden.plants, frozen: 0.42, cap: CROP_CAP });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];
-    beam(b, from, to, 0.12, 0.11, STEEL);
+    beam(b, from, to, 0.12, 0.11, DARK);
   }
   TOWERS.forEach(([x, z], i) => {
     for (const height of [10, 16]) {

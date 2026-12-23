@@ -17,20 +17,38 @@ export const PLAN_SIZE: [number, number] = [98, 78];
 export const PLAN_RES = 4;
 /** Floor heights the map applies to. Anything else is a deck plate, stair insert, ramp or edge. */
 export const PLAN_LEVELS = [BASIN_FLOOR, CHANNEL_FLOOR, HALL_FLOOR - 2, HALL_FLOOR] as const;
+/** Signed distance to the mitre between the runs along x (+) and along z (-): the bisector of the nearest corner where
+ * one meets the other. Comparing the distances to the two edges won't do: past a corner both are the distance to the
+ * corner itself, so the whole wedge would count as seam. */
+function mitreOf(poly: Plan, skip: (i: number) => boolean = () => false): SDF {
+  const n = poly.length, corners: [vx: number, vz: number, bx: number, bz: number][] = [];
+  const alongX = (i: number) => { const [ax, az] = poly[i]!, [cx, cz] = poly[(i + 1) % n]!; return Math.abs(cx - ax) >= Math.abs(cz - az); };
+  for (let i = 0; i < n; i++) {
+    const before = (i + n - 1) % n;
+    if (skip(i) || skip(before) || alongX(i) === alongX(before)) continue;
+    const [vx, vz] = poly[i]!, unit = ([px, pz]: Plan[number]) => { const L = Math.hypot(px - vx, pz - vz); return [(px - vx) / L, (pz - vz) / L] as const; };
+    const a = unit(poly[before]!), c = unit(poly[(i + 1) % n]!), L = Math.hypot(a[0] + c[0], a[1] + c[1]), bx = (a[0] + c[0]) / L, bz = (a[1] + c[1]) / L;
+    const run = alongX(i) ? c : a, turn = Math.sign(run[0] * bz - run[1] * bx);
+    corners.push([vx, vz, bx * turn, bz * turn]);
+  }
+  return (x, z) => {
+    let near = Infinity, out = BOUNDARY_RANGE;
+    for (const [vx, vz, bx, bz] of corners) { const dx = x - vx, dz = z - vz, d = dx * dx + dz * dz; if (d < near) { near = d; out = dx * bz - dz * bx; } }
+    return out;
+  };
+}
+
 /** A band `from`–`to` metres from an outline, split into mitred runs along x and along z.
  * Outside (+1) is away from the polygon's interior, inside (-1) toward it. */
 function band(poly: Plan, from: number, to: number, layer: number, side: 1 | -1, why: string,
   opts: { hatch?: boolean; whole?: boolean; skip?: (i: number) => boolean } = {}): Zone[] {
-  const groups = edgeGroups(poly, opts.skip);
   const edge = poly === HALL ? hallEdge : poly === BASIN ? basinEdge : outline(poly);
   const depth: SDF = (x, z) => {
     const d = -side * edge(x, z);
     return Math.min(d - from, to - d); // a true distance on both sides: a constant here is a seam everywhere
   };
   if (opts.whole) return [{ id: zoneId(layer, false, opts.hatch), sdf: depth, why }];
-  // The mitre between the runs lies where the nearest x-edge and z-edge are equally far: (dz - dx) / 2 is the
-  // distance to it across a right-angled corner and a close estimate across the basin's chamfers.
-  const mitre = (x: number, z: number) => (groups.z(x, z) - groups.x(x, z)) * 0.62;
+  const mitre = mitreOf(poly, opts.skip);
   return [
     { id: zoneId(layer, false, opts.hatch), sdf: (x, z) => { const d = depth(x, z); return d < -BOUNDARY_RANGE ? d : Math.min(d, mitre(x, z)); }, why },
     { id: zoneId(layer, true, opts.hatch), sdf: (x, z) => { const d = depth(x, z); return d < -BOUNDARY_RANGE ? d : Math.min(d, -mitre(x, z)); }, why },
