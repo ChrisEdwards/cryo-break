@@ -8,7 +8,7 @@ description: Design rules for single-player levels — flow, layout, combat aren
 Levels support the story of the game. 
 
 - Make sure nothing you do contradicts the story. 
-- **Make a list of beats against cameras:** where the player stands, what must be in sight, which spot shows it. Then move architecture so the world acts the line out. In Level 1's atrium design three arches of sleepers flank the board that counts them, so the count and its people go dark in one view.
+- **Make a list of beats against cameras:** where the player stands, what must be in sight, which spot shows it. Then design the room so nothing competes with it: when Level 1's sleeper board falls, every lamp round it goes dim.
 - Ensure the level supports the story flow and all its rooms and props and connections support it as well.
 
 ## Build order
