@@ -285,14 +285,14 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
     const ink = c.getImageData(0, 0, width, height).data;
     const paint = enamel.image.data!, orm = packed.image.data!;
     const albedo = new Uint8ClampedArray(width * height * 4);
+    // Two million of these before the level can start: what hangs on a byte or on the sum of three is worked out once for each.
+    const enamelled = Float64Array.from({ length: 766 * 3 }, (_, i) => CLEAN[i % 3]! * THREE.MathUtils.lerp(1, Math.min(1.2, Math.floor(i / 3) / 330), 0.16));
+    const takes = Float64Array.from({ length: 256 }, (_, v) => 0.95 - 0.5 * THREE.MathUtils.smoothstep(v / 255, 0.14, 0.84));
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const src = (y * tile + x % tile) * 4;
-      const dst = (y * width + x) * 4;
-      const mask = ((height - 1 - y) * width + x) * 4; // canvas starts at the top of the jacket
-      const bare = THREE.MathUtils.smoothstep(orm[src + 2] / 255, 0.14, 0.84);
-      const coverage = (ink[mask + 3]! / 255) * (0.95 - 0.5 * bare);
-      const grain = (paint[src]! + paint[src + 1]! + paint[src + 2]!) / 330;
-      for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(CLEAN[k]! * THREE.MathUtils.lerp(1, Math.min(1.2, grain), 0.16), ink[mask + k]!, coverage);
+      const src = (y * tile + x % tile) * 4, dst = (y * width + x) * 4;
+      const mask = ((height - 1 - y) * width + x) * 4, a = ink[mask + 3]!, c = (paint[src]! + paint[src + 1]! + paint[src + 2]!) * 3; // canvas starts at the top of the jacket
+      const covers = a ? a / 255 * takes[orm[src + 2]!]! : 0;
+      for (let k = 0; k < 3; k++) albedo[dst + k] = covers ? (1 - covers) * enamelled[c + k]! + covers * ink[mask + k]! : enamelled[c + k]!;
       albedo[dst + 3] = 255;
     }
     Object.assign(map.image, { data: albedo, width, height }); map.needsUpdate = true;

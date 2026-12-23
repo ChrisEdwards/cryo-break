@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { SkinAtlas, GUTTER } from './atlas';
 import { FacePaint, type Layers, type SkinSpec } from './paint';
 import type { WeatherFace } from './weather';
-import { commission, fill } from '../painters';
+import { commission, fill, studioOpen } from '../painters';
+import type { Painted, PaintJob } from '../paint-jobs';
 
 export { SkinAtlas } from './atlas';
 export { FacePaint, FONT, surf, type Finish, type SkinSpec } from './paint';
@@ -21,7 +22,23 @@ function tex(S: number, srgb: boolean): THREE.DataTexture {
 /** paint every face of a packed atlas, age it, and upload the result */
 /** edge: the edge-wear band's width relative to the Titan's (small machines want less than 1) */
 export function bakeSkin(atlas: SkinAtlas<SkinSpec>, o: { edge?: number } = {}): SkinTextures {
-  const t0 = performance.now(), S = atlas.size;
+  const t0 = performance.now(), S = atlas.size, map = tex(S, true), normalMap = tex(S, false), orm = tex(S, false);
+  const done = (px: Painted) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); };
+  const drawn = () => {
+    const { L: { col, hgt, mat, fx }, faces } = paintLayers(atlas, o);
+    return { faces, each: <T>(of: (c: CanvasRenderingContext2D) => T) => ({ col: of(col), hgt: of(hgt), mat: of(mat), fx: of(fx) }) };
+  };
+  const read = (): PaintJob => { const { faces, each } = drawn(); return { kind: 'weather', args: [S, each((c) => c.getImageData(0, 0, S, S).data), faces, atlas.density] }; };
+  if (studioOpen() && typeof OffscreenCanvas !== 'undefined') {
+    // Copied across, not drawn there in the first place: an OffscreenCanvas doesn't smooth the edge of a clip.
+    const { faces, each } = drawn(), layers = each((c) => { const x = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true })!; x.globalCompositeOperation = 'copy'; x.drawImage(c.canvas, 0, 0); return x.canvas.transferToImageBitmap(); });
+    commission({ kind: 'skin', size: S, layers, faces, density: atlas.density }, [map, normalMap, orm], done, { away: Object.values(layers), again: read });
+  } else commission(read(), [map, normalMap, orm], done);
+  return { map, normalMap, orm, ms: performance.now() - t0 };
+}
+/** Every face of the atlas, drawn; and what its ageing needs to know of it. */
+function paintLayers(atlas: SkinAtlas<SkinSpec>, o: { edge?: number }): { L: Layers; faces: WeatherFace[] } {
+  const S = atlas.size;
   const ctx = () => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); return x; };
   const L: Layers = { col: ctx(), hgt: ctx(), mat: ctx(), fx: ctx() };
   L.hgt.fillStyle = '#808080'; L.hgt.fillRect(0, 0, S, S);
@@ -38,11 +55,7 @@ export function bakeSkin(atlas: SkinAtlas<SkinSpec>, o: { edge?: number } = {}):
       grain: fin.grain, roughVar: fin.roughVar, primer: fin.primer, bare: fin.bare, edge: o.edge,
     });
   }
-  const read = (c: CanvasRenderingContext2D) => c.getImageData(0, 0, S, S).data;
-  const map = tex(S, true), normalMap = tex(S, false), orm = tex(S, false);
-  commission({ kind: 'weather', args: [S, { col: read(L.col), hgt: read(L.hgt), mat: read(L.mat), fx: read(L.fx) }, wf, atlas.density] }, [map, normalMap, orm],
-    (px) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); });
-  return { map, normalMap, orm, ms: performance.now() - t0 };
+  return { L, faces: wf };
 }
 
 /** a material wearing a baked skin (textures shared: clone it, frostify it, it stays one upload) */

@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import { paint, washBrushes, type Painted, type PaintJob } from './paint-jobs';
 
-interface Task { id: number; job: PaintJob; done: (p: Painted) => void; by: Painter }
+interface Task { id: number; job: PaintJob; again?: () => PaintJob; done: (p: Painted) => void; by: Painter }
 interface Painter { worker: Worker; ready: boolean; load: number }
 let open = false, shut = false, painters: Painter[] = [], next = 0, settled: (() => void)[] = [], arrived: (() => void)[] = [];
 const tasks = new Map<number, Task>(), owed = new Map<THREE.Texture, Task>();
@@ -27,17 +27,20 @@ export const staffed = () => Promise.race([new Promise<void>((r) => { arrived.pu
 export function shutStudio() { shut = true; }
 export const studioShut = () => shut;
 
-/** Paint, and hand over the pixels: now, or before `paintsDry` resolves. `fills` are the textures waiting for them. */
-export function commission(job: PaintJob, fills: THREE.Texture[], done: (p: Painted) => void) {
+/** Whether a job would go to a worker. */
+export const studioOpen = () => open && !shut;
+/** Paint, and hand over the pixels: now, or before `paintsDry` resolves. `fills` are the textures waiting for them.
+ * `give`: what the job hands over for good, and how to make the job again should its painter fail. */
+export function commission(job: PaintJob, fills: THREE.Texture[], done: (p: Painted) => void, give?: { away: Transferable[]; again: () => PaintJob }) {
   if (shut) return;
   if (!open) { done(paint(job)); return; }
-  const by = painters.reduce((x, y) => (y.load < x.load ? y : x)), task: Task = { id: next++, job, done, by };
+  const by = painters.reduce((x, y) => (y.load < x.load ? y : x)), task: Task = { id: next++, job, again: give?.again, done, by };
   for (const t of fills) owed.set(t, task);
   // Dealt out at once, not as they fall idle: the page is too busy to hear that one has.
-  tasks.set(task.id, task); by.load += cost(job); by.worker.postMessage({ id: task.id, job });
+  tasks.set(task.id, task); by.load += cost(job); by.worker.postMessage({ id: task.id, job }, give?.away ?? []);
 }
 /** About how many ms a job takes. */
-const cost = (job: PaintJob) => (job.kind === 'weather' ? job.args[0] ** 2 / 7000 : job.kind === 'pattern' ? { ice: 500, rime: 370, ripple: 120 }[job.name] : job.kind === 'deck' ? 25 : 110);
+const cost = (job: PaintJob) => (job.kind === 'weather' || job.kind === 'skin' ? (job.kind === 'skin' ? job.size : job.args[0]) ** 2 / 7000 : job.kind === 'pattern' ? { ice: 500, rime: 370, ripple: 120 }[job.name] : job.kind === 'deck' ? 25 : 110);
 
 const chores: (() => void)[] = [];
 /** Pixels the page has to work out itself (they hang on functions, or a canvas). While a level loads they wait until
@@ -77,7 +80,7 @@ function hire() {
     e.preventDefault(); console.warn('painters: a worker failed, painting on the page instead:', e.message);
     painters = painters.filter((p) => p !== painter); painter.worker.terminate();
     if (!painters.length) open = false;
-    for (const task of [...tasks.values()]) if (task.by === painter) finish(task, paint(task.job));
+    for (const task of [...tasks.values()]) if (task.by === painter) finish(task, paint(task.again?.() ?? task.job));
   };
   painters.push(painter);
 }

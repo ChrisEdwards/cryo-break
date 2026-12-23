@@ -3,6 +3,7 @@
 // and no blending, and looks the same as an instance 40 m off as it does under your hand. The outline is a picture of the real suit
 // (`silhouette`) laid 40 cm behind the glass, so it slides as you pass and never shows a face.
 import * as THREE from 'three';
+import { chore } from '../painters';
 
 /** The pane, in metres. */
 export const PANE = { w: 1, h: 1.92, corner: 0.18 };
@@ -123,9 +124,9 @@ let pane: THREE.MeshStandardMaterial | null = null;
  * pod's colour is its lamp's: white asleep, black out. */
 export function canopyMaterial(figures: () => [ReturnType<typeof silhouette>, ReturnType<typeof silhouette>]) {
   if (pane) return pane;
-  const [a, c] = figures(), px = new Uint8Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) px.set([a.near[i]! * 255, a.cover[i]! * 255, c.near[i]! * 255, c.cover[i]! * 255], i * 4);
-  const outline = new THREE.DataTexture(px, W, H); outline.minFilter = THREE.LinearMipmapLinearFilter; outline.magFilter = THREE.LinearFilter; outline.generateMipmaps = true; outline.name = 'Sleepers'; outline.needsUpdate = true;
+  const px = new Uint8Array(W * H * 4);
+  const outline = new THREE.DataTexture(px, W, H); outline.minFilter = THREE.LinearMipmapLinearFilter; outline.magFilter = THREE.LinearFilter; outline.generateMipmaps = true; outline.name = 'Sleepers';
+  chore(() => { const [a, c] = figures(); for (let i = 0; i < W * H; i++) px.set([a.near[i]! * 255, a.cover[i]! * 255, c.near[i]! * 255, c.cover[i]! * 255], i * 4); outline.needsUpdate = true; });
   const m = pane = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.9 });
   m.name = 'podCanopy';
   m.onBeforeCompile = (shader) => {

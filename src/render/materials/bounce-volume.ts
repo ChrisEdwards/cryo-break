@@ -2,6 +2,7 @@
 // at each point, and where most of it comes from; any lit material can add it. It costs one 3D texture read, so a room
 // can have as many soft lamps as it likes, and walls a pooled lamp can't reach still stand bright behind what is in front.
 import * as THREE from 'three';
+import { chore } from '../painters';
 
 /** Irradiance (the unit a point lamp's candelas over metres squared gives), and the way to its source; its length says how one-sided it is, 0..1. */
 export interface BounceSample { light: number; from: readonly [number, number, number] }
@@ -24,20 +25,22 @@ export function bounceVolume({ min, max, cell, color, strength, sample, as = 'bo
   as?: string;
 }): BounceField {
   const size = [0, 1, 2].map((i) => max[i]! - min[i]!) as [number, number, number], n = size.map((s) => Math.max(2, Math.round(s / cell))) as [number, number, number];
-  const all: BounceSample[] = [];
-  let most = 1e-4;
-  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
-    const s = sample(min[0] + (i + 0.5) / n[0] * size[0], min[1] + (j + 0.5) / n[1] * size[1], min[2] + (k + 0.5) / n[2] * size[2]);
-    most = Math.max(most, s.light); all.push(s);
-  }
-  const data = new Uint8Array(all.length * 4);
-  all.forEach(({ light, from }, i) => data.set([Math.sqrt(Math.max(0, light) / most) * 255, ...from.map((c) => 127.5 + 127.5 * c)], i * 4));
-  const map = new THREE.Data3DTexture(data, ...n);
-  map.format = THREE.RGBAFormat; map.type = THREE.UnsignedByteType; map.minFilter = map.magFilter = THREE.LinearFilter; map.unpackAlignment = 1; map.needsUpdate = true; map.name = 'Bounce volume';
+  const data = new Uint8Array(n[0] * n[1] * n[2] * 4), map = new THREE.Data3DTexture(data, ...n), shade = new THREE.Color(color);
+  chore(() => {
+    const all: BounceSample[] = [];
+    let most = 1e-4;
+    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+      const s = sample(min[0] + (i + 0.5) / n[0] * size[0], min[1] + (j + 0.5) / n[1] * size[1], min[2] + (k + 0.5) / n[2] * size[2]);
+      most = Math.max(most, s.light); all.push(s);
+    }
+    all.forEach(({ light, from }, i) => data.set([Math.sqrt(Math.max(0, light) / most) * 255, ...from.map((c) => 127.5 + 127.5 * c)], i * 4));
+    shade.multiplyScalar(most); map.needsUpdate = true;
+  });
+  map.format = THREE.RGBAFormat; map.type = THREE.UnsignedByteType; map.minFilter = map.magFilter = THREE.LinearFilter; map.unpackAlignment = 1; map.name = 'Bounce volume';
   const own = (text: string) => as === 'bounce' ? text : text.replaceAll('bounce', as);
   const uniforms = Object.fromEntries(Object.entries({
     bounceMap: { value: map }, bounceMin: { value: new THREE.Vector3(...min) }, bounceSize: { value: new THREE.Vector3(...size) },
-    bounceColor: { value: new THREE.Color(color).multiplyScalar(most) }, bounceStrength: strength,
+    bounceColor: { value: shade }, bounceStrength: strength,
   }).map(([k, v]) => [own(k), v]));
   const glsl = own(/* glsl */ `
     uniform mediump sampler3D bounceMap; uniform vec3 bounceMin, bounceSize, bounceColor; uniform float bounceStrength;
