@@ -85,7 +85,13 @@ export const still = (g: THREE.BufferGeometry) => g instanceof Later ? g.clone()
 /** How far its farthest corner lies from its first, at least and at most, where that is known without making it. */
 export function reachOf(g: THREE.BufferGeometry): readonly [number, number] | null {
   if (!(g instanceof Later) || !g.recipe.reach) return null;
-  // Turned and moved, nothing changes; stretched, all bets are off.
-  for (const s of g.recipe.steps) if (s instanceof THREE.Matrix4 && Math.abs(s.getMaxScaleOnAxis() - 1) + Math.abs(Math.abs(s.determinant()) - 1) > 1e-4) return null;
-  return g.recipe.reach();
+  // Turned and moved, nothing changes. Stretched, no length changes by more than the matrix's own least and most.
+  let least = 1, most = 1;
+  for (const s of g.recipe.steps) if (s instanceof THREE.Matrix4) {
+    const e = s.elements, dot = (i: number, j: number) => e[i]! * e[j]! + e[i + 1]! * e[j + 1]! + e[i + 2]! * e[j + 2]!, x = dot(0, 0), y = dot(4, 4), z = dot(8, 8), mean = (x + y + z) / 3;
+    const off = Math.sqrt((x / mean - 1) ** 2 + (y / mean - 1) ** 2 + (z / mean - 1) ** 2 + 2 * (dot(0, 4) ** 2 + dot(0, 8) ** 2 + dot(4, 8) ** 2) / mean ** 2);
+    least *= Math.sqrt(mean * Math.max(0, 1 - off)); most *= Math.sqrt(mean * (1 + off));
+  }
+  const [lo, hi] = g.recipe.reach();
+  return [lo > 0 ? lo * least : lo, hi * most];
 }

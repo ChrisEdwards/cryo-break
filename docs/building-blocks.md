@@ -216,6 +216,7 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 
 **Working on load time**
 - **A message to a worker that is still starting waits until the page is idle.** Painters hired mid-build sat for 4.5 s. Hire early and wait for "ready" (`staffed`), or put the orders in the worker's `name`. Deal jobs out at once: a busy page can't hear that a worker is free.
+- **Give a new lazy shape a tight `reach`.** `Part.add` asks every shape whether it is a bolt, and one that can't say is made on the page to find out. Loose bounds made 5,400 shapes there; exact ones took Level 1 from 3.05 s to 2.2 s, measured in turns. `tests/tiers.test.ts` holds the bounds to the truth: add your shape to its list.
 - **Compile shaders with a render target bound.** `renderer.compile` for the screen makes different programs from the ones the post chain draws with: 260 programs instead of 159, and a second of linking in the first frame.
 
 ## Ring kit

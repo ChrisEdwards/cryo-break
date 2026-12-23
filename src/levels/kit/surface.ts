@@ -282,8 +282,10 @@ export function latch(frost = 0.1): Part {
 
 /** Rows of points as one smooth sheet that faces `toward`: domes, vaults, coves. Its uv is in metres, up the middle and out
  * from there both ways, with the texture drawn `scale` times as large. `shade(row, column)` tones it: tuck padding dark
- * beside a rib. */
-export function bentSheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1, scale = 1): G {
+ * beside a rib. (Made when it is looked at: don't change `rows` afterwards.) */
+export const bentSheet = (rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1, scale = 1): G =>
+  later(() => bent(rows, toward, shade, scale), () => { const a = rows[0]![0]!, far = Math.max(...rows.flat().map((q) => Math.hypot(...minus(q, a)))); return [far / 2 - 1e-5, far * 2]; });
+function bent(rows: V3[][], toward: V3, shade: (i: number, j: number) => number, scale: number): G {
   const f = new Faces(), len = (a: V3, b: V3) => Math.hypot(...minus(a, b)); let up = 0;
   const n = (i: number, j: number): V3 => {
     const p = rows[i]![j]!, rise = minus(rows[Math.min(rows.length - 1, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!), on = minus(rows[i]![Math.min(rows[i]!.length - 1, j + 1)]!, rows[i]![Math.max(0, j - 1)]!);

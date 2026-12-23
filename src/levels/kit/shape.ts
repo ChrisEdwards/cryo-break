@@ -57,8 +57,14 @@ export type Side = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
  * `border` darkens the outer few centimetres of the front (+z) face, where dirt gathers beside a frame. */
 export function box(w: number, h: number, d: number, c = 0.01, o: BoxOptions = {}): G {
   c = Math.min(c, w * 0.4, h * 0.4, d * 0.4);
-  const far = Math.hypot(w, h, d);
-  return later(() => tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o)), () => [(o.open?.length ?? 0) > 2 ? 0 : far - 4 * c, far]);
+  // The farthest corner from one on the face across `a`, whose corners lie `c` in from its edges.
+  const from = (a: number, b: number, e: number) => Math.max(Math.hypot(a, b - 2 * c, e - 2 * c), Math.hypot(a - c, b - c, e - 2 * c), Math.hypot(a - c, b - 2 * c, e - c));
+  return later(() => tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o)), () => {
+    const all = [from(w, h, d), from(h, w, d), from(d, w, h)], out = o.open?.length ?? 0;
+    // (beside a face left out, its neighbours run right to the edge; with three gone, all that's sure is one face, corner to corner)
+    if (out) return [(out > 2 ? Math.min(Math.hypot(w, h), Math.hypot(h, d), Math.hypot(w, d)) - 3 * c : Math.hypot(w, h, d) - 4 * c) - 1e-5, Math.hypot(w, h, d) + 1e-5];
+    return [Math.min(...all) - 1e-5, Math.max(...all) + 1e-5];
+  });
 }
 interface BoxOptions { open?: Side[]; border?: number; wear?: number }
 function cut(w: number, h: number, d: number, c: number, o: BoxOptions): G {
@@ -218,9 +224,12 @@ export function turn(profile: V2[], seg = 20, o: TurnOptions = {}): G {
   const R = Math.max(...profile.map(([r]) => r)), part = (o.arc ?? Math.PI * 2) / (Math.PI * 2);
   if (!o.flute) seg = Math.min(seg, Math.max(1, Math.ceil(enough(Math.round(seg / part), R) * part)));
   return later(() => tiered(lathe(profile, seg, o), COARSE, o.flute || o.shade ? undefined : () => lathe(thin(profile, COARSE), Math.min(seg, Math.max(1, Math.ceil(sides(R, COARSE) * part))), o)), () => {
-    const [r0, y0] = profile[0]!;
-    // (straight up from where it starts, and across to the far side)
-    return o.flute ? [0, Infinity] : [Math.max(...profile.map(([r, y]) => Math.hypot(r - r0, y - y0))), Math.max(...profile.map(([r, y]) => Math.hypot(r + r0, y - y0)))];
+    // Corner by corner, which is still a hundredth of the work of making it.
+    const from = o.from ?? 0, arc = o.arc ?? Math.PI * 2, wide = (j: number, a: number) => profile[j]![0] * (o.flute ? o.flute(a, j) : 1), r0 = wide(0, from), y0 = profile[0]![1];
+    let far = 0;
+    if (o.flute) { for (let k = 0; k <= seg; k++) { const a = arc * k / seg, c = Math.cos(a); for (let j = 0; j < profile.length; j++) { const r = wide(j, from + a); far = Math.max(far, r0 * r0 + r * r - 2 * r0 * r * c + (profile[j]![1] - y0) ** 2); } } }
+    else { let c = 1; for (let k = 0; k <= seg; k++) c = Math.min(c, Math.cos(arc * k / seg)); for (const [r, y] of profile) far = Math.max(far, r0 * r0 + r * r - 2 * r0 * r * c + (y - y0) ** 2); }
+    return [Math.sqrt(far) - 1e-5, Math.sqrt(far) + 1e-5];
   });
 }
 interface TurnOptions { from?: number; arc?: number; soft?: boolean; shade?: number[]; flute?: (a: number, i: number) => number }
@@ -266,7 +275,9 @@ export function frames(points: P[]) {
 /** A round tube through points already dense enough to be smooth. uv: along (v), round (u) in metres.
  * `shade` as a function of angle's downness makes undersides darker. */
 export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: TubeOptions = {}): G {
-  return later(() => tubeOf(points, r, seg, o), () => { const [lo, hi] = span(points), w = typeof r === 'number' ? r * 2 : Infinity; return [lo - w, hi + w]; });
+  return later(() => tubeOf(points, r, seg, o), () => { const [lo, hi] = span(points); if (typeof r === 'number') return [lo - r * 2, hi + r * 2];
+    let l = 0, w = 0; const at = points.map((p, i) => l += i ? Math.hypot(...sub(p, points[i - 1]!)) : 0); for (const a of at) w = Math.max(w, r(a / (l || 1)));
+    return [lo - w - r(0), hi + w + r(0)]; });
 }
 function tubeOf(points: P[], r: number | ((t: number) => number), seg: number, o: TubeOptions): G {
   // Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame.
