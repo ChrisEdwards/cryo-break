@@ -48,7 +48,7 @@ describe('campaign', () => {
 for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, () => {
   let physics: Physics, level: LevelData;
   // Full geometry and collider builds take ten seconds alone, and several times that on a busy machine or a CI runner.
-  beforeAll(async () => { ({ physics, level } = await build(def.id)); }, 90_000);
+  beforeAll(async () => { ({ physics, level } = await build(def.id)); });
   const floorBelow = (p: THREE.Vector3, max = 3) => { const h = physics.ray(p, new THREE.Vector3(0, -1, 0), max, Q_WORLD); return h ? h.dist : Infinity; };
   const insideSolid = (p: THREE.Vector3) => { let hit = false; physics.world.intersectionsWithPoint(p, () => { hit = true; return false; }, undefined, Q_WORLD); return hit; };
 
@@ -111,7 +111,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
 });
 
 let level: LevelData;
-beforeAll(async () => { ({ level } = await build('wake-cycle')); }, 90_000);
+beforeAll(async () => { ({ level } = await build('wake-cycle')); });
 
 describe('Level 1 specifics', () => {
   it('has all zones A-G', () => {

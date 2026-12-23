@@ -49,5 +49,5 @@ describe('one session, level after level', () => {
       expect(here.words.includes('IRRIGATION MAIN 3'), def.id).toBe(def.id === 'hydroponics');
     }
     expect(sheets.length).toBeGreaterThan(1);
-  }, 240_000);
+  });
 });

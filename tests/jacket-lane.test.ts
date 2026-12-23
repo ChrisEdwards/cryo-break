@@ -184,7 +184,7 @@ describe('Jacket Lane and Seed Archive build', () => {
     hydroponics.build(b);
     physics.step();
     vi.unstubAllGlobals();
-  }, 60_000);
+  });
 
   it('links the ring through both doors and counts every secret', () => {
     const { doors, zones, triggers } = b.data;

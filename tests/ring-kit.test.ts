@@ -17,7 +17,7 @@ import { weld } from '../src/render/weld';
 
 describe('ring kit', () => {
   let b: LevelBuilder, physics: Physics;
-  beforeAll(async () => { physics = new Physics(); await physics.init(); b = new LevelBuilder(physics); kitLab.build(b); physics.world.step(); }, 60000);
+  beforeAll(async () => { physics = new Physics(); await physics.init(); b = new LevelBuilder(physics); kitLab.build(b); physics.world.step(); });
 
   it('draws whole, finite, painted geometry', () => {
     const ring = [...b.geometry()].find(([mat]) => mat === 'ring')![1];
@@ -55,7 +55,7 @@ describe('ring kit', () => {
     const seen = visibleZFights(physics, coplanarOverlaps(pieces).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }))).sort((x, y) => y.area - x.area);
     const area = seen.reduce((s, z) => s + z.area, 0);
     expect(area, seen.slice(0, 8).map((z) => JSON.stringify(z)).join('\n')).toBeLessThan(0.1);
-  }, 60000);
+  });
   it('has every surface baked', () => {
     const files = new Set(Object.keys(import.meta.glob('/public/textures/ring/*.avif')).map((f) => f.split('/').pop()));
     for (const { name } of RING_LAYERS) {

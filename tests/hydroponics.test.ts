@@ -29,7 +29,7 @@ beforeAll(async () => {
   level = new LevelBuilder(deck);
   buildHydroponics(level);
   deck.step();
-}, 120_000);
+});
 afterAll(() => deck.world.free());
 
 beforeEach(async () => {

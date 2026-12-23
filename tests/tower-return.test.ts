@@ -201,7 +201,7 @@ describe('Tower Hall return build', () => {
     freezeBasin(physics, hallSlab(BASIN, BASIN_ICE, 0.6));
     physics.step();
     vi.unstubAllGlobals();
-  }, 60_000);
+  });
 
   it('hides every waiting robot from outside both deck doors', () => {
     const outside = [

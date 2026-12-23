@@ -25,7 +25,7 @@ describe('the riser and the water tank', () => {
     buildHydroponics(b);
     physics.step();
     vi.unstubAllGlobals();
-  }, 60_000);
+  });
 
   it('climbs from the garden to the Foundry without a gap: each ladder starts on the deck the last one reached', () => {
     const rungs = (y: number) => b.data.ladders.filter((l) => Math.hypot(l.base.x - MAIN.x, l.base.z - MAIN.z) < 4 && Math.abs(l.base.y - y) < 0.01);

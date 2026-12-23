@@ -19,4 +19,4 @@ it('Level 1 asks for the surfaces it wears, and not for all of them', async () =
   expect(worn.size).toBeGreaterThan(2);
   for (const layer of worn) expect(asked).toContain(layer);
   expect(asked.length).toBeLessThan(RING_LAYERS.length);
-}, 60000);
+});

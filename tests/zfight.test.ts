@@ -116,7 +116,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighti
     const doors = (o: { i: number; j: number }) => pieces[o.i]!.mat.startsWith('door') && pieces[o.j]!.mat.startsWith('door');
     const left = coplanarOverlaps(pieces).filter((o) => !doors(o)).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }));
     visible = visibleZFights(physics, left).sort((x, y) => y.area - x.area);
-  }, 120000);
+  });
   it('every printed label has its own place on the sheet', () => expect(lost).toBe(0));
   it('nothing is drawn across an open doorway', () => expect(hung).toEqual([]));
   it('the build separated its coplanar surfaces', () => expect(moved).toBeGreaterThan(0));

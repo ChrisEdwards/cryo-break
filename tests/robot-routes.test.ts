@@ -34,7 +34,7 @@ describe('robot routes', () => {
     controller.enableSnapToGround(0.4);
     controller.setMaxSlopeClimbAngle(50 * Math.PI / 180);
     body = physics.world.createCollider(RAPIER.ColliderDesc.ball(CRAWLER.radius).setCollisionGroups(G_ENEMY));
-  }, 60_000);
+  });
 
   function step(feet: Vector3, vel: Vector3) {
     body.setTranslation({ x: feet.x, y: feet.y + CRAWLER.centerY, z: feet.z });
@@ -82,7 +82,7 @@ describe('robot routes', () => {
       if (stop) stalled.push(`${beside.toArray().map((n) => n.toFixed(1))} to ${to.toArray()}: stopped at ${stop}`);
     }
     expect(stalled).toEqual([]);
-  }, 60_000);
+  });
 
   it('accepts the crease between a ramp and its floor, whichever face the ray reports there', () => {
     // Level for x < 0, then up one in three. A ray at x = 0 can come back with the ramp's end face.

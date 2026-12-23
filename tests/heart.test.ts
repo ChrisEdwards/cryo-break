@@ -34,7 +34,7 @@ describe('the Heart', () => {
     buildHydroponics(b);
     physics.step();
     vi.unstubAllGlobals();
-  }, 60_000);
+  });
 
   it('keeps every sightline from the hall out of the garden, with the hatch open', () => {
     const { x, w, sill } = GARDEN_PORTAL, hidden: V3[] = [];

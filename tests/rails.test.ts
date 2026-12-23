@@ -38,7 +38,7 @@ describe('guard rails', () => {
     hydroponics.build(new LevelBuilder(physics));
     vi.unstubAllGlobals();
     physics.step();
-  }, 60_000);
+  });
 
   it.each(Object.entries(rails))('%s: stops bodies, lets shots through, and can be jumped', (_name, { at, way, parapet = 0 }) => {
     const dir = new Vector3(...way), from = (h: number) => new Vector3(...at).setY(at[1] + h), REACH = 5;

@@ -6,7 +6,7 @@ import { buildLevel1 } from '../src/levels/wake-cycle/build';
 
 describe('the Grand Atrium', () => {
   let physics: Physics, b: LevelBuilder;
-  beforeAll(async () => { physics = new Physics(); await physics.init(); b = new LevelBuilder(physics); buildLevel1(b); physics.step(); }, 60000);
+  beforeAll(async () => { physics = new Physics(); await physics.init(); b = new LevelBuilder(physics); buildLevel1(b); physics.step(); });
   const CZ = -81, down = new Vector3(0, -1, 0);
 
   // Its colliders are the old hall's and its floors are the kit's: they can come apart without anything looking wrong from the door.

@@ -21,7 +21,7 @@ describe('living plants', () => {
       }
       for (const g of levels) expect([...g.getAttribute('position').array].every(Number.isFinite), kind).toBe(true);
     }
-  }, 60_000);
+  });
 
   it('draws the furthest level of all but the trees as a card, and packs their views without overlap', () => {
     const kinds = LIVING_KINDS.filter((k) => plantModel(k, 0).levels.length === 3);
