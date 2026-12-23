@@ -17,12 +17,16 @@ export interface GlintOptions {
   sky?: number;
   /** Brightness of every lamp that has no level of its own. */
   level?: { value: number };
+  /** 0..1: how evenly the film lies. 1 is polished resin, not water left standing. */
+  even?: number;
+  /** A wall at this x: lamps on one side of it don't show in the floor on the other. */
+  wall?: number;
   /** At most this many lamps, the strongest first. */
   max?: number;
 }
 const NEAR = 24;
 
-export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky, level: lit }: GlintOptions = {}) {
+export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky, level: lit, even = 0, wall }: GlintOptions = {}) {
   const list = [...lamps].sort((p, q) => q.power - p.power).slice(0, max), n = list.length;
   // Three rows a lamp: one end, the way to the other, its colour. A lamp with a `level` is read again for every frame.
   const data = list.flatMap(({ a, b, color, power, level = lit }) => {
@@ -54,7 +58,7 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
         {
           float flatness = smoothstep(0.82, 0.97, dot(normal, glintUp));
           float lie = glintNoise(vGlintW.xz * 0.55) * 0.6 + glintNoise(vGlintW.xz * 1.9 + 7.0) * 0.4;
-          glintFilm = flatness * uGlintWet.x * (0.45 + 0.55 * smoothstep(0.32, 0.62, lie)) * clamp(${mask}, 0.0, 1.0);
+          glintFilm = flatness * uGlintWet.x * mix(0.45 + 0.55 * smoothstep(0.32, 0.62, lie), 1.0, ${even.toFixed(2)}) * clamp(${mask}, 0.0, 1.0);
           diffuseColor.rgb *= 1.0 - 0.6 * glintFilm;
           roughnessFactor = mix(roughnessFactor, uGlintWet.y, glintFilm);
           normal = normalize(mix(normal, glintUp, glintFilm * 0.6));
@@ -72,7 +76,7 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
           vec3 sum = vec3(0.0);
           for (int i = 0; i < ${n}; i++) {
             vec3 A = uGlint[i * 3].xyz, D = uGlint[i * 3 + 1].xyz;
-            if ((A.y < uGlintWet.z) != low || A.y < vGlintW.y - 0.05) continue;
+            if ((A.y < uGlintWet.z) != low || A.y < vGlintW.y - 0.05) continue;${wall === undefined ? '' : `\n            if ((A.x < ${wall.toFixed(2)}) != (vGlintW.x < ${wall.toFixed(2)})) continue;`}
             vec3 L = A - vGlintW;
             float far = dot(L, L);
             if (far > ${(NEAR * NEAR).toFixed(1)}) continue;
@@ -89,6 +93,6 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
         }
         #endif`);
   };
-  material.customProgramCacheKey = () => `${key} glints ${n} ${mask} ${sky !== undefined}`;
+  material.customProgramCacheKey = () => `${key} glints ${n} ${mask} ${sky !== undefined} ${even} ${wall}`;
   return material;
 }

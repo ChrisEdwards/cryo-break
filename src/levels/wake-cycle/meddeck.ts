@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hullMonitor, sign, terminal, wallScreen } from '../../game/furniture';
 import { backing, shadowShell } from '../kit/casting';
-import { collidersOnly, Part } from '../kit/paint';
+import { collidersOnly, Part, put, toRing } from '../kit/paint';
 import { box } from '../kit/shape';
 import { DECK } from './podbay';
 import { buildMedFloor, MED_FLOOR } from './med-floor';
@@ -26,7 +26,7 @@ function shell(b: LevelBuilder) {
   b.shell(HULL.map(([x, z]) => [x, z]), 0, { wall: 'medPanel', floor: 'lino', ceil: 'medPanel', ceilAt: ceiling, res: 0.5, conduit: false,
     open: [{ at: [-21, -81], w: 3, h: 3.5 }, { at: [-27, -93], w: 2.2, h: 2.3 }] });
   // The partition, and its two doorways.
-  const leaf = (a: number, c: number, y: number) => b.box([WALL - 0.30, y, a], [WALL + 0.30, 5.32, c], 'medPanel'), [[main, mw], [staff, sw]] = DOORS;
+  const leaf = (a: number, c: number, y: number) => b.box([WALL - 0.30, y, a], [WALL + 0.30, 6.1, c], 'medPanel'), [[main, mw], [staff, sw]] = DOORS;
   leaf(-93, staff - sw / 2, 0); leaf(staff - sw / 2, staff + sw / 2, DOOR_H); leaf(staff + sw / 2, main - mw / 2, 0); leaf(main - mw / 2, main + mw / 2, DOOR_H); leaf(main + mw / 2, -69, 0);
   for (const [z, w] of DOORS) b.doorFrame([WALL, 0, z], 'z', w, DOOR_H, 0xffffff);
 }
@@ -73,6 +73,13 @@ function equipment(b: LevelBuilder) {
   inMed(b, () => booms(CROWN - 0.12).place(b, [TABLE[0], 0, TABLE[1]]));
 }
 
+/** A sign's plate, in clean plum in place of the farm's scratched steel. What it says is untouched. */
+function plates(b: LevelBuilder, build: () => void) {
+  const geo = b.geo;
+  b.geo = (mat, g, o) => mat === 'steel' ? put(b, 'plum', toRing(g), { shadow: false }) : geo.call(b, mat, g, o);
+  try { build(); } finally { b.geo = geo; }
+}
+
 /** Screens and signs, in their own housings and their own materials. */
 function screens(b: LevelBuilder) {
   BEDS.forEach(({ x, z, east }, i) => wallScreen(b, x + (east ? -0.35 : 0.35), 1.85, z + (east ? 0.85 : -0.85), east ? WEST : EAST, i % 3 === 0 || i === 4 ? 'vitals' : 'off', 0.46));
@@ -80,18 +87,20 @@ function screens(b: LevelBuilder) {
   for (const [z, monitor] of DESKS) terminal(b, EDGE - 0.49, DECK_Y, z, EAST, [monitor], { chair: false, desk: false });
   wallScreen(b, -42.73, 1.77, -81.8, EAST, 'vitals', 0.58);
   hullMonitor(b, -21.04, 2.85, -83.47, WEST, 0.88, DECK, { conduit: 0.65 });
+  plates(b, () => {
   for (const [z, type] of [[TRANSFER, 'theatre'], [SCRUB, 'scrub']] as const) { sign(b, WALL + 0.62, 4.24, z, EAST, type, 1.50); sign(b, WALL - 0.62, 4.24, z, WEST, 'medDeck', 1.32); }
   sign(b, -27.4, 2.55, -69.08, 0, 'triage', 1.88);
   sign(b, -32.62, 2.17, -84.94, EAST, 'oxygen', 0.71);
   sign(b, -35.15, 2.33, -92.84, Math.PI, 'scrub', 1.10);
   sign(b, EDGE + 0.16, 5.25, -81.15, EAST, 'observation', 1.03);
   sign(b, -45.95, 2.36, -73.35, EAST, 'observation', 1.24);
+  });
 }
 
 export function buildMedDeck(b: LevelBuilder) {
   const D = b.data;
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 8.1, -69], reverb: 'ward', fog: 0x2a3150, fogDensity: 0.006,
-    checkpoint: [-23, 0, -81], yaw: Math.PI / 2, sees: ['C@dCD', 'E@dCE'], exposure: 1.26, sky: 0xdfe3f2, ground: 0x565c7c, amb: 0.34 });
+    checkpoint: [-23, 0, -81], yaw: Math.PI / 2, sees: ['C@dCD', 'E@dCE'], exposure: 1.26, rich: 0.45, sky: 0xdfe3f2, ground: 0x565c7c, amb: 0.24 });
   collidersOnly(b, () => { shell(b); gallery(b); });
   b.surface([-46, -0.1, -93], [-21, 0.1, -69], MED_FLOOR); b.surface([-46, 0.1, -91.75], [EDGE + STAIR.steps * STAIR.tread, DECK_Y + 0.1, HIGH], MED_FLOOR);
   buildMedFloor(b);

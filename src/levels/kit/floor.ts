@@ -52,7 +52,7 @@ export interface FloorOptions {
   under?: DeckLayer;
   /** Instead of `film`: water over the whole deck that also mirrors every lantern, strip and panel above it, not only real lamps
    * (`reflectLamps`). `split`: a slab at this height parts two storeys. */
-  wet?: { film?: number; rough?: number; split?: number; sky?: number; level?: { value: number } };
+  wet?: { film?: number; rough?: number; split?: number; sky?: number; level?: { value: number }; even?: number; wall?: number };
   /** Finishes in your own colours, kept clean (`CRYO_FLOOR`). */
   colors?: Partial<Record<DeckLayer, number>>;
   /** Your own last word on the material: the room's bounced light, a pattern laid over a finish. */
@@ -77,7 +77,9 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
   b.derive(o.name, 'steel', () => {
     const xs = o.outline.map(([x]) => x), zs = o.outline.map(([, z]) => z), pad = BOUNDARY_RANGE + 0.25;
     const origin: [number, number] = [Math.min(...xs) - pad, Math.min(...zs) - pad];
-    const edge = inside(o.outline), lines = o.lines?.map((l) => flat(l.slice(1).map((q, i) => [...l[i]!, ...q]))) ?? [];
+    // The map has a point every 25 cm. A line running between two rows of them would never be drawn, so it moves onto one.
+    const snap = ([x, z]: readonly [number, number]): [number, number] => [origin[0] + (Math.floor((x - origin[0]) * 4) + 0.5) / 4, origin[1] + (Math.floor((z - origin[1]) * 4) + 0.5) / 4];
+    const edge = inside(o.outline), lines = o.lines?.map((l) => l.map(snap)).map((l) => flat(l.slice(1).map((q, i) => [...l[i]!, ...q]))) ?? [];
     const plan = paintPlan({
       origin, size: [Math.max(...xs) + pad - origin[0], Math.max(...zs) + pad - origin[1]],
       base: zoneId(DECK_LAYER[o.base], o.baseAlongZ),
@@ -94,7 +96,7 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
     o.finish?.(mat);
     if (!o.wet) return mat;
     const lamps = glintsOver(b, [origin[0] + pad, origin[1] + pad, Math.max(...xs), Math.max(...zs)], [Math.min(...o.levels), Math.max(...o.levels)]);
-    return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, sky: o.wet.sky, level: o.wet.level, mask: 'deckAO * 1.4 - 0.4' });
+    return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, sky: o.wet.sky, level: o.wet.level, even: o.wet.even, wall: o.wet.wall, mask: 'deckAO * 1.4 - 0.4' });
   });
   return o.name;
 }

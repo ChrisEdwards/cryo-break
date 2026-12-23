@@ -6,10 +6,11 @@ import { glint } from '../kit/glints';
 import { molding, rounded } from '../kit/molding';
 import { Part } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
-import { pulseLine } from '../kit/pulse';
+import { power, pulseLine } from '../kit/pulse';
 import { runs, type Run } from '../kit/run';
 import { box, Faces, plate, type V2, type V3, type Vert } from '../kit/shape';
 import { CLINIC_WALL, vaultBay, vaultRib, type BayOptions } from '../kit/vault';
+import { FROSTED, frostedView } from '../../render/materials/frosted-view';
 import { DAY, putGlow } from './med-light';
 import { barrel, barrelAt, CORNICE, DOOR_H, DOORS, WALL, WARD, WARD_DOORS } from './med-plan';
 
@@ -32,7 +33,7 @@ export function buildWard(b: LevelBuilder) {
 function walls(b: LevelBuilder) {
   const all = runs(WARD, { face: 0, openings: WARD_DOORS }), H = CORNICE[0], run = (e: number) => all.find((r) => r.edge === e)!;
   const along = (r: Run, x: number, z: number) => new THREE.Vector3(x, 0, z).applyMatrix4(r.matrix.clone().invert()).x;
-  const bay = (r: Run, a: number, c: number, o: BayOptions) => { const x0 = Math.min(a, c), x1 = Math.max(a, c); if (x1 - x0 > 0.1) vaultBay(x1 - x0, H, { ...CLINIC_WALL, cornice: 'pearlCool', rise: 0.04, inlay: null, seed: x0 * 7 + r.edge, ...o }).place(b, r.matrix.clone().multiply(moved((x0 + x1) / 2))); };
+  const bay = (r: Run, a: number, c: number, o: BayOptions) => { const x0 = Math.min(a, c), x1 = Math.max(a, c); if (x1 - x0 > 0.1) vaultBay(x1 - x0, H, { ...CLINIC_WALL, cornice: 'pearlCool', rise: 0, inlay: null, seed: x0 * 7 + r.edge, ...o }).place(b, r.matrix.clone().multiply(moved((x0 + x1) / 2))); };
   const post = (r: Run, x: number, width = 0.16) => vaultRib([[0, 0], [0, H]], { width, depth: 0.1, splices: [] }).place(b, r.matrix.clone().multiply(moved(x)));
   const over = (r: Run, x: number, w: number, y: number) => { const p = new Part(); p.add('pearl', plate([[-w / 2, y], [w / 2, y], [w / 2, H], [-w / 2, H]], 0.034, { c: 0.006 }).translate(0, 0, 0.034), { slide: true }); p.place(b, r.matrix.clone().multiply(moved(x))); };
   const pipes: BayOptions = { fill: 'riser', cornice: 'pearlCool' };
@@ -42,8 +43,9 @@ function walls(b: LevelBuilder) {
   post(e, z(-87.75));
   over(e, z(-81), 3.6, 3.77);
   const w = run(PARTITION), q = (v: number) => along(w, -32.7, v), [[main, mw], [staff, sw]] = DOORS;
-  for (const [a, c, o] of [[-69, -70.6, {}], [-70.6, -72.35, {}], [-75.25, main + mw / 2 + 0.25, { fill: 'bare' }], [main - mw / 2 - 0.25, staff + sw / 2 + 0.25, {}], [-92.49, -93, {}]] as [number, number, BayOptions][]) bay(w, q(a), q(c), o);
+  for (const [a, c, o] of [[-69, -70.6, {}], [-70.6, -72.35, {}], [main - mw / 2 - 0.25, staff + sw / 2 + 0.25, {}], [-92.49, -93, {}]] as [number, number, BayOptions][]) bay(w, q(a), q(c), o);
   post(w, q(-70.6));
+  frosted(b, w, q(-75.25), q(main + mw / 2 + 0.25));
   for (const [d, width] of DOORS) over(w, q(d), width + 0.5, DOOR_H + 0.2);
   const n = run(NORTH), gap = n.gaps[0]!, first = [0, 1.72, gap.from], rest = [gap.to, n.length];
   for (let i = 1; i < first.length; i++) bay(n, first[i - 1]!, first[i]!, {}); bay(n, rest[0]!, rest[1]!, {});
@@ -60,6 +62,21 @@ function walls(b: LevelBuilder) {
     const up = along(r, bed.x, bed.z + 1) > x, left = up ? bed.near : bed.far, right = up ? bed.far : bed.near;
     alcove(left, right).place(b, r.matrix.clone().multiply(moved(x)));
   }
+}
+
+/** A frosted pane in the partition, from hip to lintel: the theatre is a shadow in it before you ever stand there. */
+function frosted(b: LevelBuilder, run: Run, a: number, c: number) {
+  const p = new Part(), x0 = Math.min(a, c), w = Math.abs(c - a), H = CORNICE[0], m = 0.3, y0 = 0.92, y1 = 3.42, loop = (g: number): V2[] => rounded([[-w / 2 + m - g, y0 - g], [w / 2 - m + g, y0 - g], [w / 2 - m + g, y1 + g], [-w / 2 + m - g, y1 + g]], 0.3 + g, 9);
+  p.add('pearl', plate([[-w / 2, 0], [w / 2, 0], [w / 2, H], [-w / 2, H]], 0.034, { c: 0.005, holes: [loop(0)] }).translate(0, 0, 0.044), { slide: true });
+  p.add('plum', box(w, 0.56, 0.085, 0.02, { open: ['-z', '-y', '+x', '-x'] }).translate(0, 0.28, 0.0425), {});
+  p.add('pearlWarm', molding(loop(0.05).map(([x, y]): V3 => [x, y, 0.03]).reverse(), [0, 0, 1], [[-0.075, 0], [-0.075, 0.07], [-0.05, 0.1], [0.05, 0.1], [0.075, 0.07], [0.075, -0.02]], { closed: true }), {});
+  p.add('plum', molding(loop(-0.02).map(([x, y]): V3 => [x, y, 0.03]).reverse(), [0, 0, 1], [[-0.02, -0.02], [-0.02, 0.02], [0, 0.03], [0.02, 0.02], [0.02, -0.02]], { closed: true }), {});
+  for (const s of [-1, 1]) for (let y = 1.1; y < 3.4; y += 0.55) p.add('stainless', hexBolt(0.012).translate(s * (w / 2 - m + 0.05), y, 0.13), {});
+  // Two slim bars across it, and the pane.
+  for (const y of [1.75, 2.58]) p.add('pearlCool', box(w - 2 * m, 0.045, 0.03, 0.01).translate(0, y, 0.035), {});
+  const M = run.matrix.clone().multiply(moved(x0 + w / 2)); p.place(b, M);
+  b.derive(FROSTED, 'steel', () => frostedView({ at: [(run.at(x0 + w / 2, 0, 0))[2], 2.0], scale: 1.5, ring: [1.18, 0.25], level: power }));
+  b.geo(FROSTED, new THREE.PlaneGeometry(w - 2 * m + 0.02, y1 - y0 + 0.02).translate(0, (y0 + y1) / 2, 0.012).applyMatrix4(M), { nativeUV: true, castShadow: false, batch: 'glass' });
 }
 
 /** Where the arch stands out from the wall at the floor, and its top. */
@@ -140,6 +157,11 @@ function roof(b: LevelBuilder) {
   const end = ts.map((t): V2 => barrel(t).p), cap: V2[] = [...end].map(([x, y]): V2 => [x, y + 0.02]);
   p.add('pearlCool', plate([[-32.7, CORNICE[1] - 0.02], [-21, CORNICE[1] - 0.02], ...[...cap].reverse()], 0.02, { c: 0 }).translate(0, 0, -92.97), {});
   p.add('pearlCool', plate([[21, CORNICE[1] - 0.02], [32.7, CORNICE[1] - 0.02], ...cap.map(([x, y]): V2 => [-x, y])], 0.02, { c: 0 }).rotateY(Math.PI).translate(0, 0, -69.03), {});
+  // The two cut corners rise past the cornice to meet it.
+  for (const [ax, az, cx, cz] of [[-21, -70.35, -22.35, -69], [-22.35, -93, -21, -91.65]] as const) {
+    const L = Math.hypot(cx - ax, cz - az), top = Array.from({ length: 9 }, (_, i): V2 => { const k = 1 - i / 8; return [L * k, barrelAt(ax + (cx - ax) * k) + 0.03]; });
+    p.add('pearlCool', plate([[0, CORNICE[1] - 0.02], [L, CORNICE[1] - 0.02], ...top], 0.02, { c: 0 }).applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.atan2(cz - az, cx - ax)).setPosition(ax, 0, az)), {});
+  }
   p.place(b, [0, 0, 0]);
   // Ribs. In their own space they climb from the atrium's wall, so +z runs west.
   const across = (z: number, width: number, depth: number, o: { splices?: number[] } = {}) => {
@@ -170,13 +192,13 @@ function cloth(b: LevelBuilder, za: number, zc: number) {
   const half = (d: number) => { const e = Math.min(d, L - d); return e >= R ? w : w - R + Math.sqrt(Math.max(0, R * R - (R - e) ** 2)); };
   const vs = [-1, -0.93, -0.8, -0.55, -0.25, 0, 0.25, 0.55, 0.8, 0.93, 1], pts: V3[][] = [], lit: number[][] = [];
   for (const d of cuts) { const q = at(s0 + d), h = half(d); pts.push(vs.map((v): V3 => [q.p[0], q.p[1], m + v * h])); lit.push(vs.map((v) => { const e = Math.min(d, L - d, (1 - Math.abs(v)) * h); return 0.62 + 0.38 * (1 - Math.exp(-e / 0.42)); })); }
-  putGlow(b, pts, lit, DAY, 1.0);
+  putGlow(b, pts, lit, DAY, 1.2);
   const p = new Part(), ring: V3[] = [], look: V3[] = [];
   const put = (d: number, z: number) => { const q = at(s0 + d); ring.push([q.p[0], q.p[1], z]); look.push([q.n[0], q.n[1], 0]); };
   for (const d of cuts) put(d, m - half(d)); for (const d of [...cuts].reverse()) if (d > 0.001 || half(0) > 0.01) put(d, m + half(d));
   p.add('pearlWarm', molding(ring, look, [[-0.045, -0.03], [-0.045, 0.02], [-0.03, 0.034], [0.018, 0.034], [0.03, 0.02], [0.03, -0.03]], { closed: true }), {});
   // The polished floor mirrors it as a long soft bar.
-  const a = at(1.4).p, c = at(total - 1.4).p; for (const z of [m - w * 0.45, m + w * 0.45]) glint(p, [a[0], a[1], z], [c[0], c[1], z], DAY, 5);
+  const a = at(1.4).p, c = at(total - 1.4).p; for (const z of [m - w * 0.45, m + w * 0.45]) glint(p, [a[0], a[1], z], [c[0], c[1], z], DAY, 1.5);
   p.place(b, [0, 0, 0]);
 }
 /** White tiles of light down the middle of the wide rib: the way to the theatre is written on the roof. */
@@ -189,7 +211,7 @@ function spine(b: LevelBuilder) {
     p.merge(q, x, y, SPINE[0], 0, 0, lean);
   }
   for (const s of [-1, 1]) for (let x = -31.6; x < -22; x += 1.35) p.add('stainless', hexBolt(0.013).rotateX(Math.PI / 2).translate(x, barrelAt(x) - 0.152, SPINE[0] + s * 0.5), {});
-  glint(p, [-31.6, 5, SPINE[0]], [-22.2, 5, SPINE[0]], 0xf4f5ff, 9);
+  glint(p, [-31.6, 5, SPINE[0]], [-22.2, 5, SPINE[0]], 0xf4f5ff, 4);
   p.place(b, [0, 0, 0]);
 }
 

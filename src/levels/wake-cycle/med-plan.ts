@@ -1,5 +1,5 @@
 // Med-Deck's shape: two rooms either side of one thick partition, a barrel roof over the ward and a dome over the table.
-import { JUMP_HEADROOM, smoothRamp } from '../../game/level';
+import { JUMP_HEADROOM } from '../../game/level';
 import type { V2, V3 } from '../kit/shape';
 import type { Opening } from '../kit/run';
 import type { Outline } from '../shared/blockout';
@@ -32,28 +32,23 @@ export function barrel(t: number, off = 0): { p: V2; n: V2 } {
 }
 export const barrelAt = (x: number) => CORNICE[1] + RISE * Math.max(0, 1 - Math.abs((x - MID) / HALF) ** ROUND) ** (1 / ROUND);
 
-/** The theatre's flat roof: high over the gallery, so that a running jump clears the guard; lower toward the partition. */
-export const LOW = 5.16, HIGH = DECK_Y + JUMP_HEADROOM + 0.25;
-export const flatRoof = (x: number) => Math.max(LOW, HIGH - 0.82 * smoothRamp(EDGE + 1.15, EDGE + 2.6, x));
+/** The theatre's flat roof, high enough for a running jump over the gallery's guard, and level all round the dome. */
+export const FLAT = DECK_Y + JUMP_HEADROOM + 0.25;
 /** The dome: an ellipse on plan that coves up to a round window. */
 export const WINDOW = 2.5, CROWN = 7.92, REACH = [4.2, 8.4] as const;
 const rim = (a: number) => 1 / Math.hypot(Math.cos(a) / REACH[0], Math.sin(a) / REACH[1]);
 /** A point on the dome: angle, and s from 0 at the window to 1 at the ellipse. */
 export function domeAt(a: number, s: number, off = 0): V3 {
-  const at = (q: number): V3 => { const r = WINDOW + (rim(a) - WINDOW) * q; return [TABLE[0] + Math.cos(a) * r, LOW + (CROWN - LOW) * Math.sqrt(Math.max(0, 1 - q * q)), TABLE[1] + Math.sin(a) * r]; };
+  const at = (q: number): V3 => { const r = WINDOW + (rim(a) - WINDOW) * q; return [TABLE[0] + Math.cos(a) * r, FLAT + (CROWN - FLAT) * Math.sqrt(Math.max(0, 1 - q * q)), TABLE[1] + Math.sin(a) * r]; };
   const p = at(s); if (!off) return p;
   const n = domeNormal(a, s); return [p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off];
 }
 export function domeNormal(a: number, s: number): V3 {
-  const run = rim(a) - WINDOW, slope = (CROWN - LOW) * s / Math.sqrt(Math.max(1e-4, 1 - s * s)) / run, l = Math.hypot(1, slope);
+  const run = rim(a) - WINDOW, slope = (CROWN - FLAT) * s / Math.sqrt(Math.max(1e-4, 1 - s * s)) / run, l = Math.hypot(1, slope);
   return [-Math.cos(a) * slope / l, -1 / l, -Math.sin(a) * slope / l];
 }
-/** Where the dome meets the flat roof, along each angle. */
-export function domeFoot(a: number): number {
-  let s = 1; while (s > 0.3) { const p = domeAt(a, s); if (p[1] >= flatRoof(p[0])) return s; s -= 0.004; } return s;
-}
-const dome = (x: number, z: number) => { const dx = x - TABLE[0], dz = z - TABLE[1], a = Math.atan2(dz, dx), q = (Math.hypot(dx, dz) - WINDOW) / (rim(a) - WINDOW); return q >= 1 ? 0 : LOW + (CROWN - LOW) * Math.sqrt(1 - Math.max(0, q) ** 2); };
-export const theatreRoof = (x: number, z: number) => Math.max(flatRoof(x), dome(x, z));
+const dome = (x: number, z: number) => { const dx = x - TABLE[0], dz = z - TABLE[1], a = Math.atan2(dz, dx), q = (Math.hypot(dx, dz) - WINDOW) / (rim(a) - WINDOW); return q >= 1 ? 0 : FLAT + (CROWN - FLAT) * Math.sqrt(1 - Math.max(0, q) ** 2); };
+export const theatreRoof = (x: number, z: number) => Math.max(FLAT, dome(x, z));
 
 /** What stops a wasp or a shot. The roofs drawn lie just under it. */
 export function ceiling(x: number, z: number) {
