@@ -24,23 +24,21 @@ function tex(S: number, srgb: boolean): THREE.DataTexture {
 export function bakeSkin(atlas: SkinAtlas<SkinSpec>, o: { edge?: number } = {}): SkinTextures {
   const t0 = performance.now(), S = atlas.size, map = tex(S, true), normalMap = tex(S, false), orm = tex(S, false);
   const done = (px: Painted) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); };
-  const drawn = () => {
-    const { L: { col, hgt, mat, fx }, faces } = paintLayers(atlas, o);
-    return { faces, each: <T>(of: (c: CanvasRenderingContext2D) => T) => ({ col: of(col), hgt: of(hgt), mat: of(mat), fx: of(fx) }) };
-  };
-  const read = (): PaintJob => { const { faces, each } = drawn(); return { kind: 'weather', args: [S, each((c) => c.getImageData(0, 0, S, S).data), faces, atlas.density] }; };
+  const page = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; }, apart = () => new OffscreenCanvas(S, S);
+  const read = (): PaintJob => { const { L, faces } = paintLayers(atlas, o, page), of = (c: CanvasRenderingContext2D) => c.getImageData(0, 0, S, S).data; return { kind: 'weather', args: [S, { col: of(L.col), hgt: of(L.hgt), mat: of(L.mat), fx: of(L.fx) }, faces, atlas.density] }; };
   if (studioOpen() && typeof OffscreenCanvas !== 'undefined') {
-    // Copied across, not drawn there in the first place: an OffscreenCanvas doesn't smooth the edge of a clip.
-    const { faces, each } = drawn(), layers = each((c) => { const x = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true })!; x.globalCompositeOperation = 'copy'; x.drawImage(c.canvas, 0, 0); return x.canvas.transferToImageBitmap(); });
+    // Colour is copied across, not drawn there in the first place: an OffscreenCanvas doesn't smooth the edge of a clip, and stripes have one.
+    const { L, faces } = paintLayers(atlas, o, apart, page), col = apart().getContext('2d', { willReadFrequently: true })!; col.globalCompositeOperation = 'copy'; col.drawImage(L.col.canvas, 0, 0);
+    const of = (c: { canvas: unknown }) => (c.canvas as OffscreenCanvas).transferToImageBitmap(), layers = { col: of(col), hgt: of(L.hgt), mat: of(L.mat), fx: of(L.fx) };
     commission({ kind: 'skin', size: S, layers, faces, density: atlas.density }, [map, normalMap, orm], done, { away: Object.values(layers), again: read });
   } else commission(read(), [map, normalMap, orm], done);
   return { map, normalMap, orm, ms: performance.now() - t0 };
 }
 /** Every face of the atlas, drawn; and what its ageing needs to know of it. */
-function paintLayers(atlas: SkinAtlas<SkinSpec>, o: { edge?: number }): { L: Layers; faces: WeatherFace[] } {
+function paintLayers(atlas: SkinAtlas<SkinSpec>, o: { edge?: number }, canvas: () => HTMLCanvasElement | OffscreenCanvas, colour = canvas): { L: Layers; faces: WeatherFace[] } {
   const S = atlas.size;
-  const ctx = () => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true })!; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); return x; };
-  const L: Layers = { col: ctx(), hgt: ctx(), mat: ctx(), fx: ctx() };
+  const ctx = (make = canvas) => { const x = make().getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); return x; };
+  const L: Layers = { col: ctx(colour), hgt: ctx(), mat: ctx(), fx: ctx() };
   L.hgt.fillStyle = '#808080'; L.hgt.fillRect(0, 0, S, S);
   const wf: WeatherFace[] = [];
   for (const f of atlas.faces) {
