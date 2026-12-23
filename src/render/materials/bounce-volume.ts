@@ -15,11 +15,13 @@ export interface BounceField {
 
 const VIEW_TO_WORLD = '(-vViewPosition) * mat3(viewMatrix) + cameraPosition';
 
-export function bounceVolume({ min, max, cell, color, strength, sample }: {
+export function bounceVolume({ min, max, cell, color, strength, sample, as = 'bounce' }: {
   min: readonly [number, number, number]; max: readonly [number, number, number]; cell: number; color: THREE.ColorRepresentation;
   /** 0..1, read every frame: a script can dim the room. */
   strength: { value: number };
   sample(x: number, y: number, z: number): BounceSample;
+  /** Its name in the shader, when one material takes two: light for the pale things and light for the dark ones, say. */
+  as?: string;
 }): BounceField {
   const size = [0, 1, 2].map((i) => max[i]! - min[i]!) as [number, number, number], n = size.map((s) => Math.max(2, Math.round(s / cell))) as [number, number, number];
   const all: BounceSample[] = [];
@@ -32,18 +34,19 @@ export function bounceVolume({ min, max, cell, color, strength, sample }: {
   all.forEach(({ light, from }, i) => data.set([Math.sqrt(Math.max(0, light) / most) * 255, ...from.map((c) => 127.5 + 127.5 * c)], i * 4));
   const map = new THREE.Data3DTexture(data, ...n);
   map.format = THREE.RGBAFormat; map.type = THREE.UnsignedByteType; map.minFilter = map.magFilter = THREE.LinearFilter; map.unpackAlignment = 1; map.needsUpdate = true; map.name = 'Bounce volume';
-  const uniforms = {
+  const own = (text: string) => as === 'bounce' ? text : text.replaceAll('bounce', as);
+  const uniforms = Object.fromEntries(Object.entries({
     bounceMap: { value: map }, bounceMin: { value: new THREE.Vector3(...min) }, bounceSize: { value: new THREE.Vector3(...size) },
     bounceColor: { value: new THREE.Color(color).multiplyScalar(most) }, bounceStrength: strength,
-  };
-  const glsl = /* glsl */ `
+  }).map(([k, v]) => [own(k), v]));
+  const glsl = own(/* glsl */ `
     uniform mediump sampler3D bounceMap; uniform vec3 bounceMin, bounceSize, bounceColor; uniform float bounceStrength;
     vec3 bounceAt(vec3 world, vec3 n) {
       vec3 at = (world - bounceMin) / bounceSize;
       if (any(lessThan(at, vec3(0.0))) || any(greaterThan(at, vec3(1.0)))) return vec3(0.0);
       vec4 s = texture(bounceMap, at); vec3 from = s.gba * 2.0 - 1.0; float one = min(1.0, length(from));
       return bounceColor * (s.r * s.r * bounceStrength * mix(0.45, max(0.0, dot(n, from / max(one, 0.01)) * 0.7 + 0.3), one));
-    }`;
+    }`);
   return {
     uniforms, glsl,
     apply(m, share = '1.0') {
@@ -52,10 +55,10 @@ export function bounceVolume({ min, max, cell, color, strength, sample }: {
         before(shader, renderer);
         Object.assign(shader.uniforms, uniforms);
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${glsl}`)
-          .replace('#include <lights_fragment_end>', `irradiance += bounceAt(${VIEW_TO_WORLD}, inverseTransformDirection(normal, viewMatrix)) * (${share});\n#include <lights_fragment_end>`);
-        if (!shader.fragmentShader.includes('irradiance += bounceAt')) throw new Error('Bounce volume: this material has no lights to add to');
+          .replace('#include <lights_fragment_end>', `irradiance += ${as}At(${VIEW_TO_WORLD}, inverseTransformDirection(normal, viewMatrix)) * (${share});\n#include <lights_fragment_end>`);
+        if (!shader.fragmentShader.includes(`irradiance += ${as}At`)) throw new Error('Bounce volume: this material has no lights to add to');
       };
-      m.customProgramCacheKey = () => `${key()}|bounce`;
+      m.customProgramCacheKey = () => `${key()}|${as}`;
       return m;
     },
   };

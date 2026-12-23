@@ -81,7 +81,7 @@ export function buildAtrium(b: LevelBuilder) {
 
   door(b, 'dCD', [-20.5, 0, AC], 'z', { window: true });
   door(b, 'dCE', [20.5, 0, AC], 'z', { card: 'cyan' });
-  door(b, 'dCG', [0, 1.2, -101.5], 'x', { card: 'amber', lockedUntil: 'purge_done' });
+  door(b, 'dCG', [0, 1.2, -101.5], 'x', { card: 'amber', lockedUntil: 'purge_done', dark: true });
 }
 
 /** What stops you in the hall below its roof: deck, well, bridges, pylons, dais, walk, ramps. Every number here is a route or
@@ -162,7 +162,7 @@ export function dressAtrium(b: LevelBuilder) {
     F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
     // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais
     for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });
-    F.sign(b, -19.98, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.98, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
+    F.sign(b, -19.84, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.84, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
     F.sign(b, -6, 2.4, -61.02, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.02, 0, 'deck2', 0.8);
   });
 }

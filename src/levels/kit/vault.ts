@@ -23,6 +23,9 @@ export interface RibOptions {
   splices?: number[];
   /** What it stands in: a plum drum with a steel ring, a square block against a wall, or nothing. */
   socket?: 'drum' | 'block' | null;
+  /** A great casting instead of a post: flange, rolled shoulders, and tones that keep its sides in shade under any lamp.
+   * For ribs over about 60 cm deep. */
+  cast?: boolean;
   /** A bolted cap where it ends in the air or meets a hub. */
   cap?: boolean;
 }
@@ -31,6 +34,13 @@ const lobes = (w: number, d: number, grow = 0): V2[] => {
   const h = w / 2 + grow, D = d + grow, r = Math.min(0.05, w * 0.16, d * 0.4), half: V2[] = [[h, 0], ...Array.from({ length: 5 }, (_, i): V2 => { const a = Math.PI / 2 * i / 4; return [h - r + Math.cos(a) * r, D - r + Math.sin(a) * r]; }), [w * 0.1, D], [w * 0.075, D - 0.004], [w * 0.05, D - 0.016], [w * 0.018, D - 0.016]];
   return [...half, ...half.map(([x, y]): V2 => [-x, y]).reverse()];
 };
+/** The casting's section and the tone of each of its faces: a bolting flange, sides in shade, and one broad face that rolls
+ * over at both shoulders, so that a single light draws a line down it. */
+const casting = (w: number, d: number): { section: V2[]; shade: number[] } => {
+  const h = w / 2, r = Math.min(0.2, w * 0.22), roll = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 2 * i / 5; return [h - r + Math.cos(a) * r, d - r + Math.sin(a) * r, i < 1 ? 0.5 : i < 2 ? 0.75 : 1] as const; });
+  const half = [[h + 0.1, 0, 0.14], [h + 0.1, 0.05, 0.26], [h, 0.07, 0.3], [h, (d - r) * 0.6, 0.38], ...roll] as const, tone = half.map((q) => q[2]);
+  return { section: [...half.map(([x, y]): V2 => [x, y]), ...half.map(([x, y]): V2 => [-x, y]).reverse()], shade: [...tone, ...tone.slice(0, -1).reverse(), 1] };
+};
 /** A pearl rib standing on a line [out from the wall, up], from its foot to its far end, with the room on the +z side.
  * In its own space x goes across it. Bend it with `bend` (shape.ts). */
 export function vaultRib(line: V2[], o: RibOptions = {}): Part {
@@ -38,7 +48,8 @@ export function vaultRib(line: V2[], o: RibOptions = {}): Part {
   // Which way is "into the room": to the right of the line as it climbs.
   const face = pts.map((_, i): V3 => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!; return unit([0, -(b[2] - a[2]), b[1] - a[1]]); });
   const foot = o.socket === undefined ? 'block' : o.socket;
-  p.add(paint, molding(pts, face, lobes(w, d)), { slide: [hash(w, pts.length) * 3, 0] });
+  const cast = o.cast ? casting(w, d) : undefined;
+  p.add(paint, cast ? molding(pts, face, cast.section, { shade: cast.shade }) : molding(pts, face, lobes(w, d)), { slide: [hash(w, pts.length) * 3, 0] });
   const dist = [0]; for (let i = 1; i < pts.length; i++) dist.push(dist[i - 1]! + Math.hypot(pts[i]![1] - pts[i - 1]![1], pts[i]![2] - pts[i - 1]![2]));
   const total = dist.at(-1)!;
   const at = (s: number) => { let i = 1; while (i < pts.length - 1 && dist[i]! < s) i++; const k = (s - dist[i - 1]!) / (dist[i]! - dist[i - 1]!), mix = (a: V3, b: V3): V3 => [0, 1, 2].map((e) => a[e]! + (b[e]! - a[e]!) * k) as V3; return { p: mix(pts[i - 1]!, pts[i]!), n: unit(mix(face[i - 1]!, face[i]!)) }; };

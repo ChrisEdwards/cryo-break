@@ -2,10 +2,11 @@
 // in the room (lenses, pools of light on the walls, bounced light) reads `hall.level`; atrium-lockdown.ts drives it.
 import type * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { bounceVolume } from '../../render/materials/bounce-volume';
+import { BOUNCE_WORLD, bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
 import { LENS, lensMaterial, WASH, washMaterial } from '../../render/materials/ring-extras';
 import { eachTier, Tiered } from '../../render/tiers';
+import { archLamps, CROWN } from './atrium-drum';
 import { lineMaterial, PULSE } from '../kit/pulse';
 import { put, putLens, toRing, type Paint } from '../kit/paint';
 
@@ -20,17 +21,55 @@ export const BOARD_POOL = 0xff0000;
 
 const CZ = -81;
 const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Light from her column and from the lamps, once it has been round the room: it draws the ribs and leaves the ink dark. */
+const BOX = { min: [-25, -3, CZ - 24], max: [25, 27, CZ + 24], strength: hall.level } as const;
+/** Light from her column once it has been round the room: it draws the ribs, and dies away up the dome. */
 const bounce = () => bounceVolume({
-  min: [-25, -3, CZ - 24], max: [25, 27, CZ + 24], cell: 2, color: 0xc3cdee, strength: hall.level,
+  ...BOX, cell: 2, color: 0xc3cdee,
   sample(x, y, z) {
     const dz = z - CZ, r = Math.hypot(x, dz);
     // Most on the arcade and the drum, thinning up the dome; the floor and what lies under the walk keep their own pools.
-    const light = 0.2 + ease(4, 9, y) * ease(8, 19, r) * (0.35 + 0.75 * ease(24, 15, y));
+    const light = 0.2 - 0.1 * ease(13, 20, y) + ease(4, 9, y) * ease(8, 19, r) * (0.22 + 0.88 * ease(22, 14, y));
     const l = Math.max(1, Math.hypot(r, 9 - y)); // it comes from the middle of the column
-    return { light, from: [-x / l * 0.8, (9 - y) / l * 0.8, -dz / l * 0.8] };
+    return { light, from: [-x / l * 0.95, (9 - y) / l * 0.95, -dz / l * 0.95] };
   },
 });
+/** Light on the padding: each arch's own lamp falling down it, and what the window spills over the crown. It comes from its
+ * lamp, nearly along the wall, so that the quilting stands out; and it ends, so that the ink between is black. */
+const raking = () => {
+  const lamps = archLamps();
+  return bounceVolume({
+    ...BOX, cell: 1, color: 0xaee0f8, as: 'raking',
+    sample(x, y, z) {
+      let light = 0, fx = 0, fy = 0, fz = 0;
+      const take = (dx: number, dy: number, dz: number, k: number) => { const l = Math.hypot(dx, dy, dz) || 1; light += k; fx += dx / l * k; fy += dy / l * k; fz += dz / l * k; };
+      if (y > 4.5 && y < 13) for (const [a, h, c] of lamps) { const dx = a - x, dy = h - y, dz = c - z, d = dx * dx * 2 + dy * dy + dz * dz; if (d < 60) take(dx, dy, dz, 1.6 / (0.5 + d) ** 1.35); }
+      if (y > 12.5) { const r = Math.hypot(x, z - CZ) || 1, s = 6 / r, dx = x * s - x, dz = (z - CZ) * s - (z - CZ), dy = CROWN - 0.6 - y; take(dx, dy, dz, 0.3 / (1 + (dx * dx + dy * dy + dz * dz) / 14)); }
+      const l = light || 1;
+      return { light, from: [fx / l, fy / l, fz / l] };
+    },
+  });
+};
+/** How pale a pixel's paint is, 0..1. */
+const PALE = 'smoothstep(0.05, 0.22, dot(diffuseColor.rgb, vec3(0.3333)))';
+/** Satin on pale metal: her column and the window, as shapes the reflection can find. It moves along a rib as you do. */
+function satin(m: THREE.MeshStandardMaterial) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (s, r) => {
+    before.call(m, s, r);
+    s.uniforms.uHall = hall.level;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uHall;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      {
+        vec3 at = ${BOUNCE_WORLD}, N = inverseTransformDirection(normal, viewMatrix), R = reflect(normalize(at - cameraPosition), N);
+        vec2 flat2 = vec2(0.0, ${CZ.toFixed(1)}) - at.xz; float far = length(flat2);
+        vec3 column = normalize(vec3(flat2.x, clamp(at.y + R.y / max(0.05, length(R.xz)) * far, 2.0, 13.0) - at.y, flat2.y));
+        vec3 window = normalize(vec3(0.0, ${CROWN.toFixed(1)}, ${CZ.toFixed(1)}) - at);
+        float shine = 1.5 * pow(max(0.0, dot(R, column)), 16.0) + 0.6 * uHall * pow(max(0.0, dot(R, window)), 14.0);
+        reflectedLight.directSpecular += vec3(0.62, 0.72, 1.0) * shine * ${PALE} * min(1.0, dot(vRing.rgb, vec3(0.3333)) * 1.2);
+      }`);
+  };
+  m.customProgramCacheKey = () => `${key()}|satin`;
+  return m;
+}
 
 /** Quilting drawn this many times larger than the pods' bay has it: these walls are seen from thirty metres. */
 const BIG = 2.3;
@@ -40,7 +79,7 @@ const REPAINTED: Record<string, Paint> = {
 };
 /** Draw what `build` makes in the hall's own materials, in as few calls as can be. Only `casts` throws shadows. */
 export function inHall(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(HALL_RING, 'steel', () => { const m = bounce().apply(ringMaterial()); m.name = HALL_RING; return m; });
+  b.derive(HALL_RING, 'steel', () => { const m = satin(raking().apply(bounce().apply(ringMaterial(), `mix(0.5, 1.0, ${PALE})`), `mix(19.0, 0.3, ${PALE})`)); m.name = HALL_RING; return m; });
   b.derive(HALL_LENS, 'farmDiffuser', (d) => dims(lensMaterial(d), HALL_LENS, 'totalEmissiveRadiance = vColor.rgb', `float warm = smoothstep(1.15, 1.7, vColor.r / (vColor.b + 0.01)) * uBoard; // the amber fittings burn red with the board
     totalEmissiveRadiance = mix(uHall, 1.0, warm) * mix(vColor.rgb, vec3(0.4, 0.01, 0.005), warm)`));
   b.derive(HALL_WASH, 'steel', () => dims(washMaterial(), HALL_WASH, 'vColor.a * r * r', '(vColor.g + vColor.b < 0.004 ? uBoard : vColor.b < 0.5 * vColor.r ? uHall * (1.0 - 0.85 * uBoard) : uHall) * vColor.a * r * r'));

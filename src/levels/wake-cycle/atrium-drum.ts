@@ -39,8 +39,8 @@ const domeAt = (i: number, u: number, k: number, lift = 0): V3 => {
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const cross = (u: V3, v: V3): V3 => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-/** Rows of points as a sheet that faces `toward`. */
-function sheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1) {
+/** Rows of points as a sheet that faces `toward`, its texture drawn `scale` times as large. */
+function sheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1, scale = 1) {
   const f = new Faces(), n = (i: number, j: number): V3 => {
     const p = rows[i]![j]!, up = add(rows[Math.min(rows.length - 1, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!, -1), on = add(rows[i]![Math.min(rows[i]!.length - 1, j + 1)]!, rows[i]![Math.max(0, j - 1)]!, -1);
     const m = cross(up, on); if (Math.hypot(...m) < 1e-9) return unit(add(toward, p, -1)); const q = unit(m); return dot(q, add(toward, p, -1)) < 0 ? [-q[0], -q[1], -q[2]] : q;
@@ -49,7 +49,7 @@ function sheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number
   // uv in metres: up the middle of the sheet, and out from it either way.
   const V: Vert[][] = rows.map((row, i) => {
     const mid = Math.floor(row.length / 2); if (i) up += len(row[mid]!, rows[i - 1]![mid]!); const v = up;
-    return row.map((p, j) => { let s = 0; for (let k = Math.min(j, mid); k < Math.max(j, mid); k++) s += len(row[k]!, row[k + 1]!); return { p, n: n(i, j), uv: [j < mid ? -s : s, v], shade: shade(i, j) }; });
+    return row.map((p, j) => { let s = 0; for (let k = Math.min(j, mid); k < Math.max(j, mid); k++) s += len(row[k]!, row[k + 1]!); return { p, n: n(i, j), uv: [(j < mid ? -s : s) / scale, v / scale], shade: shade(i, j) }; });
   });
   for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i]!.length; j++) {
     const q = [V[i - 1]![j - 1]!, V[i - 1]![j]!, V[i]![j]!, V[i]![j - 1]!] as const, p = q.map((v) => v.p as V3), g = cross(add(p[2]!, p[0]!, -1), add(p[3]!, p[1]!, -1));
@@ -113,12 +113,12 @@ function arcade(b: LevelBuilder) {
     const n = Math.max(1, Math.round(L / 4.8)), w = L / n;
     let free = 0;
     for (let k = 0; k < n; k++) {
-      const m = (k + 0.5) * w, [x, , z] = at(m), map = (i === EAST || i === WEST) && Math.abs(z - AC) < 1, cabinets = z < -100 && Math.abs(x) < 11.6;
+      const m = (k + 0.5) * w, [x, , z] = at(m), map = vaultMap(i, z), cabinets = cabinet(x, z);
       // No arch, pipe or rib may cross a screen: the vault maps and the board's own cabinets have a flat dark wall.
       const half = map ? w / 2 - 0.1 : cabinets ? w / 2 : (w - 1.36) / 2;
       if (m - half > free + 0.05) pier(p, free, m - half, h, i * 10 + k, 2);
       if (map || cabinets) p.add('ink', plate([[-half, 0], [half, 0], [half, h], [-half, h]], 0.03, { c: 0.006 }).translate(m, 0, 0.034), {});
-      else { p.merge(vaultBay(2 * half, h, { ...VAULT_WALL, cornice: 'pearl', pulse: false, rise: 0.5, base0: 0.3, recess: deep, seed: i * 7 + k, fill: 'quilt' }), m, 0, 0); jambs(p, m, h, half); hood(p, m, h, deep, half); }
+      else { p.merge(vaultBay(2 * half, h, { ...VAULT_WALL, cornice: 'pearl', pulse: false, rise: 0.5, base0: 0.3, recess: deep, seed: i * 7 + k, fill: 'quilt' }), m, 0, 0); jambs(p, m, h, half); hood(p, m, h, deep); }
       free = m + half;
     }
     if (L > free + 0.05) pier(p, free, L, h, i * 10 + 9, 2);
@@ -130,19 +130,26 @@ function jambs(p: Part, x: number, h: number, half: number) {
   const spring = h - 0.286 - Math.min(half, (h - 0.286 - 0.38) * 0.4), W = 0.266, sec: V2[] = [[0, 0], [0, 0.082], [0.045, 0.082], [0.062, 0.096], [0.2, 0.096], [0.214, 0.122], [W - 0.012, 0.128], [W, 0.118], [W, 0]];
   for (const s of [-1, 1]) p.add('pearl', molding(s > 0 ? [[x + half, spring + 0.01, 0], [x + half, 0, 0]] : [[x - half, 0, 0], [x - half, spring + 0.01, 0]], [0, 0, 1], sec, { caps: false }), {});
 }
-/** The lamp at an arch's head, and the blue light it lets fall down the padding. */
-function hood(p: Part, x: number, h: number, deep: number, half: number) {
+/** Where the arches' lamps hang: atrium-light.ts lets their light fall down the padding. */
+export const archLamps = (): V3[] => runs(HALL, { face: 0, skip: [NORTH] }).flatMap((run) => {
+  const n = run.length < 4 ? 0 : Math.max(1, Math.round(run.length / 4.8));
+  return Array.from({ length: n }, (_, k) => run.at((k + 0.5) * run.length / n, CORNICE - 0.46, -0.1)).filter(([x, , z]) => !flat(run.edge, x, z));
+});
+/** Bays without an arch, because a screen hangs there: the vault maps and the board's own cabinets. */
+const vaultMap = (edge: number, z: number) => (edge === EAST || edge === WEST) && Math.abs(z - AC) < 1;
+const cabinet = (x: number, z: number) => z < -100 && Math.abs(x) < 11.6;
+const flat = (edge: number, x: number, z: number) => vaultMap(edge, z) || cabinet(x, z);
+/** The lamp at an arch's head. */
+function hood(p: Part, x: number, h: number, deep: number) {
   const y = h - 0.42, z = -deep;
   p.add('pearl', box(0.62, 0.07, 0.3, 0.02).translate(x, y, z + 0.28), {});
   p.add('pearlCool', box(0.1, 0.14, 0.16, 0.02).translate(x, y + 0.06, z + 0.1), {});
   p.lens(box(0.54, 0.02, 0.22, 0.004).translate(x, y - 0.042, z + 0.29), 0xe8efff, 4.5);
-  p.wash(0x7893cc, 0.17, 2 * half, 6.4, x, y - 1.9, z + 0.06);
-  p.wash(0xaec4f2, 0.24, half * 1.3, 2.6, x, y - 0.95, z + 0.065);
 }
 /** Between two arches: dark padding, and what climbs it. */
 function pier(p: Part, x0: number, x1: number, h: number, seed: number, mains: number) {
   const w = x1 - x0, m = (x0 + x1) / 2, wall = { toward: [0, 0, -1] as V3, reach: 0.17 }, kind = hash(seed, 3);
-  p.add('ink', box(w, h, 0.03, 0.004, { open: ['-z'] }).translate(m, h / 2, 0.01), {});
+  p.add('ink', box(w - 0.02, h, 0.03, 0.004, { open: ['-z', '+x', '-x'] }).translate(m, h / 2, 0.01), {});
   if (w < 0.5) return;
   const n = Math.min(mains, Math.max(1, Math.floor(w / 0.5))), step = Math.min(0.34, w / (n + 1));
   for (let i = 0; i < n; i++) {
@@ -184,13 +191,20 @@ function liftWall(b: LevelBuilder) {
 const STARS = 'hall-stars';
 /** Quilting in ten gores, hoops of white tube between the ribs, and the window with the stars behind it. */
 function roof(b: LevelBuilder) {
-  const p = new Part(), rows = 12, n = 4, y = CROWN;
+  const p = new Part(), rows = 12, y = CROWN;
+  // The padding tucks in dark beside each rib, and thins to black toward its foot.
+  const across = [0, 0.045, 0.09, 0.17, 0.3, 0.5, 0.7, 0.83, 0.91, 0.955, 1], tuck = (u: number) => { const d = Math.min(u, 1 - u); return d < 0.05 ? 0.12 : d < 0.1 ? 0.4 : d < 0.2 ? 0.75 : 1; };
   RIBS.forEach((_, i) => {
-    p.add('inkPad', sheet(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, k) => domeAt(i, k / n, j / rows))), [0, 14, AC]), { slide: [0, i * 1.3] });
-    for (const [k, r] of [[0.3, 0.1], [0.62, 0.09]] as const) {
-      p.add('pearl', tube([domeAt(i, 0, k, 0.2), domeAt(i, 1, k, 0.2)], r, 10, { swap: true }), { slide: [i, k] });
-      // A gold line keeps each hoop company, a hand above it.
-      p.add('gold', tube([domeAt(i, 0.02, k + 0.026, 0.1), domeAt(i, 0.98, k + 0.026, 0.1)], 0.024, 6, { swap: true }), {});
+    p.add('inkPad', sheet(Array.from({ length: rows + 1 }, (_, j) => across.map((u) => domeAt(i, u, j / rows))), [0, 14, AC], (j, k) => tuck(across[k]!) * (0.3 + 0.7 * Math.min(1, j / 6)), 1.6), { slide: [0, i * 1.3] });
+    const mid = (RIBS[i]![0] + RIBS[(i + 1) % RIBS.length]![0]) / 2, deep = (RIBS[i]![1] + RIBS[(i + 1) % RIBS.length]![1]) / 2, out = unit([mid, 0, deep]);
+    for (const [k, r] of [[0.17, 0.105], [0.42, 0.1], [0.69, 0.09]] as const) {
+      const a = domeAt(i, 0.03, k, 0.26), c = domeAt(i, 0.97, k, 0.26), L = Math.hypot(a[0] - c[0], a[2] - c[2]);
+      coolantMain(p, [a, c], r, { brackets: [0.55, L * 0.36, L * 0.64, L - 0.55], wall: { toward: unit([out[0], Math.tan(k * Math.PI / 2) * 0.6, out[2]]), reach: 0.24 }, every: 3.1, far: true });
+    }
+    // Two gold lines to a bay climb beside its ribs and step across to the hoops.
+    for (const s of [0, 1]) {
+      const u = s ? 0.925 : 0.075;
+      goldLine(p, Array.from({ length: 9 }, (_, j) => domeAt(i, u, 0.02 + j * 0.107, 0.1)), 0.036, { every: 1.7, wall: { toward: out, reach: 0.09 } });
     }
   });
   // The collar: a deep pearl ring, stepped inside.
@@ -205,7 +219,7 @@ function ribs(b: LevelBuilder) {
   RIBS.forEach(([x, z]) => {
     const r = Math.hypot(x, z), yaw = Math.atan2(-x, -z), p = new Part(), n = 18;
     const line = Array.from({ length: n + 1 }, (_, k): V2 => { const d = dome(k / n); return [0.02 + (r - COLLAR) * d.in, d.y]; });
-    p.merge(vaultRib(line, { width: 0.92, depth: 0.7, socket: null, splices: [3.4, 8.2, 13.2] }));
+    p.merge(vaultRib(line, { width: 1.02, depth: 0.78, cast: true, socket: null, splices: [3.4, 8.2, 13.2] }));
     // The casting where rib, post and cornice meet.
     p.add('pearlCool', box(1.14, 0.8, 0.95, 0.06).translate(0, SPRING, 0.36), {});
     p.add('plum', box(1.22, 0.12, 1.03, 0.03).translate(0, SPRING - 0.44, 0.36), {});
@@ -213,8 +227,9 @@ function ribs(b: LevelBuilder) {
     p.place(b, [x, 0, AC + z], yaw);
     if (Math.abs(z) < 1) return;
     // Its post stands flat on the wall below, clear of the walk, and leans in under the casting.
-    const side = Math.abs(z) < 15, out = side ? 20 - Math.abs(x) : 0;
-    vaultRib([[0, z < -19 ? 1.2 : 0], [0, 9.4], ...Array.from({ length: 8 }, (_, k): V2 => { const t = (k + 1) / 8; return [out * t * t, 9.4 + (SPRING - 0.5 - 9.4) * t]; })], { width: 0.74, depth: 0.15, splices: [1.9, 4.6] })
+    // The two beside the board are dark: nothing pale may stand next to it.
+    const board = z < -19, side = Math.abs(z) < 15, out = side ? 20 - Math.abs(x) : 0;
+    vaultRib([[0, z < -19 ? 1.2 : 0], [0, 9.4], ...Array.from({ length: 8 }, (_, k): V2 => { const t = (k + 1) / 8; return [out * t * t, 9.4 + (SPRING - 0.5 - 9.4) * t]; })], { width: 0.74, depth: 0.15, splices: [1.9, 4.6], paint: board ? 'steelDark' : 'pearl' })
       .place(b, side ? [Math.sign(x) * 20, 0, AC + z] : [x, 0, AC + z], side ? -Math.sign(x) * Math.PI / 2 : z > 0 ? Math.PI : 0);
   });
 }

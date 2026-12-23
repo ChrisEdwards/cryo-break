@@ -318,12 +318,14 @@ function table(): Part {
   p.add('plum', box(2.4, 0.12, 1.4, 0.04).translate(0, 0.06, 0), {});
   p.add('ink', box(2.2, 0.56, 1.2, 0.05).translate(0, 0.4, 0), {});
   for (const s of [-1, 1]) {
-    for (const x of [-0.72, 0, 0.72]) { const q = new Part(); q.add('pearlCool', plate([[-0.32, 0.18], [0.32, 0.18], [0.32, 0.6], [-0.32, 0.6]], 0.03, { c: 0.012 }), {}); q.add('steelDark', box(0.2, 0.03, 0.03, 0.006).translate(0, 0.54, 0.02), {}); p.merge(q, s * x, 0, s * 0.62, s > 0 ? 0 : Math.PI); }
+    for (const x of [-0.72, 0, 0.72]) { const q = new Part(); q.add('plum', plate([[-0.32, 0.18], [0.32, 0.18], [0.32, 0.6], [-0.32, 0.6]], 0.03, { c: 0.012 }), {}); q.add('steelDark', box(0.2, 0.03, 0.03, 0.006).translate(0, 0.54, 0.02), {}); p.merge(q, s * x, 0, s * 0.62, s > 0 ? 0 : Math.PI); }
     p.lens(box(0.02, 0.05, 1.5, 0.004).translate(s * 1.352, 0.8, 0), 0xa9c7ff, 1.4);
   }
-  p.add('pearl', box(2.7, 0.1, 1.7, 0.045).translate(0, 0.79, 0), {});
+  p.add('charcoal', box(2.7, 0.1, 1.7, 0.045).translate(0, 0.79, 0), {});
   p.add('steelDark', box(2.42, 0.012, 1.42, 0.004, { open: ['-y'] }).translate(0, 0.845, 0), {});
-  p.lens(box(2.3, 0.006, 1.3, 0.002, { open: ['-y'] }).translate(0, 0.853, 0), 0x35527e, 0.35);
+  // Dark glass, faintly lit: what stands on it is drawn in pale blue lines.
+  p.add('ink', box(2.3, 0.006, 1.3, 0.002, { open: ['-y'] }).translate(0, 0.853, 0), {});
+  p.wash(0x5f8fe0, 0.3, 3.4, 2.4, 0, 0.862, 0, 0, -Math.PI / 2);
   return p;
 }
 
