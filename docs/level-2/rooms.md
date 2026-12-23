@@ -324,7 +324,7 @@ The architecture review covered the reveal (TH1), bridge (TH2), return channel (
 
 #### Cost and checks
 
-**Cost:** about 190,000 to 880,000 triangles and 84 to 195 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler or Pollinator trailing a player who never stops.
+**Cost:** about 190,000 to 880,000 triangles and 84 to 195 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler trailing a player who never stops. A Pollinator follows the player's trail, and one that hasn't found them for 14 s comes back closer by.
 
 - `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`: both visits from the dev shortcut. `tower-return.js` and `tower-keycard.js` play their fights through, and `tower-hall-photos.js` takes both visits' pictures.
 - The dev shortcut to the return is `__cryo.emit('tower-hall-return')` from the deck. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built.
@@ -493,11 +493,11 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 **Plants** [x]
 - About 12,300 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
-- **Cost, one draw call:** at most 428,000 triangles in any view from the routes and the ladders, plus up to 370,000 for the frame in which a lamp over the garden redraws its shadows (8 draw calls). Past 15 m each plant is a baked card of two triangles. `scripts/playtests/garden.js` measures it.
+- **Cost, two draw calls:** at most 420,000 triangles in any view from the routes and the ladders, plus up to 370,000 for the frame in which a lamp over the garden redraws its shadows (8 draw calls). Past 15 m each plant is a baked card of two triangles, all of them in one instanced draw. `scripts/playtests/garden.js` measures it.
 - **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, squash flowers and lavender in bands across the terraces, oranges over the dock. Wheat stands in two fields stepped up the wall, west and east (`WALL_STEPS`), and in smaller arcs. Lavender and marigold line both sides of the walk. Vines hang from the gallery, and from rails either side of the main.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
-**Cost of the room:** 597,000 triangles and 111 draws at GH1, 381,000 and 141 at GH2, plants included. In a frame that redraws the shadows, the dearest views reach 1.21 M and 176 draws (the way in) and 1.20 M and 230 (the west terrace). No textures of its own.
+**Cost of the room:** 599,000 triangles and 104 draws at GH1, 382,000 and 113 at GH2, plants included; at most 684,000 and 141 anywhere. A frame takes 19 ms at GH1 and 24 ms on the west terrace, the dearest view in the level (2268 × 1290, M4 Max). In a frame that redraws the shadows, the dearest views reach 1.21 M and 176 draws (the way in) and 1.20 M and 230 (the west terrace). No textures of its own.
 
 **From the blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 

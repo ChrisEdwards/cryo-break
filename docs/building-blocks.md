@@ -303,6 +303,7 @@ Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round.ts` carrie
 - **Your own `Faces`** are drawn whole at any distance. If it's a big count, return `tiered(fine, depth, () => coarse)`, `depth` being the largest thing the coarse one leaves out.
 - **Something small and bright** can stay longer: `keepLonger(g, 4)`, as lenses do.
 - **Thin tubes that must not break into dots:** the coat `{ fine: radius }`. The shader (`fineRing`) never draws them under 1.3 pixels across and darkens them by what it added, for one more draw a room. It's its own float attribute and its own material, so a tube without it is drawn exactly as before. On in Level 1's atrium and Cold Storage. A level drawn with [edge samples](#edge-samples) needs far fewer of these, or none: Level 2 has none.
+- Once its geometry is on the graphics card the page's copy is let go, so nothing can read a kit mesh's vertices after its first frame (their count still tells).
 - It fills in `BatchedMesh`'s own ranges, which three doesn't promise to keep. `tests/tiers.test.ts` fails if an upgrade moves them.
 
 **The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only what shows through it: its cells, doors, door frames and pickups that stay put. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
