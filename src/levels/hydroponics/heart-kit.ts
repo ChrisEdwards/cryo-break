@@ -109,6 +109,16 @@ export function pillow([a, c, d, e]: readonly [V3, V3, V3, V3], n: V3, puff: num
   return f.build();
 }
 
+/** The stitched seams of a pillow, along its own cell lines: they turn a wide smooth swelling into a quilt. */
+export function stitches(corners: readonly [V3, V3, V3, V3], n: V3, puff: number, k: number): G[] {
+  const [a, c, d, e] = corners, hill = (t: number) => Math.sin(Math.PI * t) ** 0.6;
+  const at = (u: number, v: number): V3 => [0, 1, 2].map((q) => (a[q]! * (1 - u) + c[q]! * u) * (1 - v) + (e[q]! * (1 - u) + d[q]! * u) * v + n[q]! * puff * hill(u) * hill(v)) as V3;
+  return Array.from({ length: (k - 1) * 2 }, (_, i) => {
+    const t = (i % (k - 1) + 1) / k, line = Array.from({ length: k + 1 }, (_, j) => i < k - 1 ? at(t, j / k) : at(j / k, t));
+    return beam(line, [[-0.045, -0.01], [0, 0.035], [0.045, -0.01]], n, { open: true, wear: 0 });
+  });
+}
+
 /** A pan-headed fixing for places nobody kneels: five triangles, standing on +y. */
 export const stud = (r = 0.018) => turn([[r, 0], [r * 0.7, r * 0.5], [0, r * 0.55]], 5, { soft: true });
 

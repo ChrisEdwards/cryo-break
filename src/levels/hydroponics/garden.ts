@@ -79,12 +79,12 @@ export function plantHeart(b: LevelBuilder) {
   // Up the walls, off the rails, and over the way in.
   for (const { from, to, y, drop, r = 0.97 } of WIRES) {
     const n = Math.ceil((to - from) / 4), line = Array.from({ length: n + 1 }, (_, i) => at(y)(drumAt(r, to + (from - to) * i / n)));
-    garden.drape(line, drop, r < 0.95 ? { every: 0.42, bare: r > 0.85 ? 0.62 : 0.42, block: 1.1 } : { every: 0.34, bare: 0.42, block: 1.8 });
+    garden.drape(line, drop, { every: 0.62, bare: 0.5, block: 1.8, strands: true });
   }
-  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.42, bare: 0.32, block: 0.7 });
+  for (const { line: [a, c], drop } of RAILS) garden.rail(a, c, drop, { every: 0.52, bare: 0.16, block: 0.7, strands: true });
   garden.bed([[97.6, -81], [113.8, -81], [113.8, THROAT.z - 0.2], [109, THROAT.z - 0.2], [108.8, -76], [97.6, -76]], BLOCK_TOP, 'understorey', { spacing: 1.15 });
-  garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.7], { every: 0.24 });
-  garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.28 });
+  garden.drape([[114.2, BLOCK_TOP, THROAT.z + 0.14], [109, BLOCK_TOP, THROAT.z + 0.14]], [0.7, 1.9], { every: 0.36, strands: true });
+  garden.drape([[108.6, BLOCK_TOP, -75.65], [97.4, BLOCK_TOP, -75.65]], [0.8, 3.6], { every: 0.4, strands: true });
   // The rest of the balcony's edge.
   for (const [from, to] of [[93, 100], [104.5, 110], [115, 122]] as const) {
     garden.drape(beside(BALCONY, 0.1).filter(([x]) => x >= from && x <= to).map(at(ARRIVAL - 0.03)), [0.5, 2.4], { bare: 0.3 });
@@ -95,7 +95,7 @@ export function plantHeart(b: LevelBuilder) {
   // Off the decks up the main, between one ladder and the next, and never over the rungs.
   DECK_ARCS.forEach(({ from, to }, i) => {
     const line = Array.from({ length: 9 }, (_, k) => around(DECK_EDGE + 0.04, to + 24 + (from - to - 48) * k / 8, DECKS[i]! - 0.06));
-    garden.drape(line, [0.7, [3, 3.6, 2.2][i]!], { every: 0.26, bare: 0.2 });
+    garden.drape(line, [0.7, [3, 3.6, 2.2][i]!], { every: 0.34, bare: 0.15, strands: true });
   });
 
   pond(garden);
@@ -121,7 +121,7 @@ function gallery(garden: GardenPlanter) {
     garden.bed(plan, GALLERY_SOIL, 'gallery', { back: galleryBack, clear: wheat });
     garden.bed(plan, GALLERY_SOIL, [{ ...FIELD[0]!, scale: [1.25, 1.6] }], { back: galleryBack, clear: (x, z) => !wheat(x, z) || galleryBack(x, z) < 0.12 });
   }
-  garden.drape(GALLERY_LINE.map(at(GALLERY.y + 0.36)), [0.6, 4.4], { every: 0.3, bare: 0.5, block: 1.4 });
+  garden.drape(GALLERY_LINE.map(at(GALLERY.y + 0.36)), [0.6, 4.4], { every: 0.44, bare: 0.3, block: 1.4, strands: true });
   for (const [degrees, height] of [[352, 3.3], [24, 2.6], [64, 2.1], [128, 2.2], [186, 3], [214, 3.4]] as const) { const [x, z] = drumAt(GALLERY.r * 1.035, degrees); garden.tree('citrus', [x, GALLERY_SOIL, z], height); }
 }
 

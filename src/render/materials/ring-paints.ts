@@ -11,7 +11,8 @@ export interface RingPaint {
   rough?: number;
   relief?: number;
   /** What shows on a rubbed edge: bare metal under paint, or the same stuff polished. */
-  wear?: 'bare' | 'polish' | 'chalk';
+  /** `slots` is polished plate with rows of square holes 5 cm apart, cut in the shader so they stay crisp at your feet. */
+  wear?: 'bare' | 'polish' | 'chalk' | 'slots';
   /** Metres per repeat, if not the layer's own. */
   tile?: number;
 }
@@ -80,15 +81,15 @@ export const RING_PAINTS = p({
   perf: { layer: 'perf', tint: 0x7f8687, metal: 0.4, wear: 'polish' },
   perfSage: { layer: 'perf', tint: 0x66795f, metal: 0.12 },
   // the Heart: warm fabric over the insulation, sheet you walk on, and what things grow in
-  pad: { layer: 'plastic', tint: 0x766a62, metal: 0, rough: 0.12, wear: 'chalk' },
-  padDark: { layer: 'plastic', tint: 0x695d56, metal: 0, rough: 0.12, wear: 'chalk' },
+  pad: { layer: 'plastic', tint: 0x746c66, metal: 0, rough: 0.12, wear: 'chalk' },
+  padDark: { layer: 'plastic', tint: 0x68605a, metal: 0, rough: 0.12, wear: 'chalk' },
   warmGrey: { layer: 'enamel', tint: 0x9d948a, metal: 0.08, rough: 0.06, wear: 'chalk' },
   warmGreyDark: { layer: 'enamel', tint: 0x7f776e, metal: 0.08, rough: 0.08, wear: 'chalk' },
-  deckPerf: { layer: 'perf', tint: 0x5c4f49, metal: 0.28, rough: 0, tile: 1.2, wear: 'polish' },
+  deckPerf: { layer: 'brushed', tint: 0x6a5c54, metal: 0.28, rough: 0.02, wear: 'slots' },
   deckFrame: { layer: 'brushed', tint: 0x7f7a75, metal: 0.42, rough: 0.02, wear: 'polish' },
-  deckPale: { layer: 'perf', tint: 0xc4afa4, metal: 0.3, rough: 0, tile: 1.2, wear: 'polish' },
+  deckPale: { layer: 'brushed', tint: 0xb9a79c, metal: 0.3, rough: 0.02, wear: 'slots' },
   kerbStone: { layer: 'enamel', tint: 0xbda89c, metal: 0.04, rough: 0.08, wear: 'chalk' },
-  deckWet: { layer: 'perf', tint: 0x25221f, metal: 0, rough: 0.04, tile: 1.2, wear: 'polish' },
+  deckWet: { layer: 'brushed', tint: 0x4a423c, metal: 0.2, rough: -0.06, wear: 'slots' },
   deckWetFrame: { layer: 'brushed', tint: 0x4a433d, metal: 0.1, rough: 0.02, wear: 'polish' },
   railYellow: { layer: 'enamel', tint: 0xe8dc00, metal: 0.05, rough: -0.02 },
   pipeBlue: { layer: 'plastic', tint: 0x2b5f94, metal: 0, wear: 'chalk' },

@@ -155,7 +155,7 @@ export class GardenPlanter {
    * Vines over an edge. The line runs along the edge with the drop on its left, seen from above. Long and short gather
    * into swags, so the hem rises and falls and shows what is behind it.
    */
-  drape(line: V3[], drop: [number, number], { crops = VINES, every = 0.34, block = 2.2, bare = 0 }: { crops?: Mix; every?: number; block?: number; bare?: number } = {}) {
+  drape(line: V3[], drop: [number, number], { crops = VINES, every = 0.34, block = 2.2, bare = 0, strands = false }: { crops?: Mix; every?: number; block?: number; bare?: number; /** Separate strands of small leaves: a long one is several plants end to end. A plant scaled up to reach has leaves like plates, and closes into a sheet. */ strands?: boolean } = {}) {
     const wave = this.between(0, 6), start = this.random();
     let along = 0;
     for (let i = 1; i < line.length; i++) {
@@ -164,7 +164,13 @@ export class GardenPlanter {
         const t = s / run, at = along + s, swag = 0.5 + 0.5 * Math.sin(at * 1.15 + wave) * Math.cos(at * 0.37 + wave * 2);
         if (this.random() < bare * (1.4 - swag)) continue;
         const kind = this.pick(crops, (start + Math.floor((at + this.between(-0.3, 0.3)) / block) * 0.618) % 1), length = drop[0] + (drop[1] - drop[0]) * Math.min(1, swag * 0.4 + this.random() ** 1.4 * 0.75);
-        this.add(kind, [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t], { scale: Math.min(1.7, Math.max(0.35, length / kindOf(kind).height)), yaw: left + this.between(-0.3, 0.3) });
+        const at3: V3 = [ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t], tall = kindOf(kind).height, yaw = left + this.between(-0.3, 0.3);
+        if (!strands) { this.add(kind, at3, { scale: Math.min(1.7, Math.max(0.35, length / tall)), yaw }); continue; }
+        for (let left = length, y = ay + (by - ay) * t; left > 0.3;) {
+          const scale = Math.min(this.between(0.9, 1.08), Math.max(0.4, left / tall)), over = y === at3[1] ? 0 : 0.08;
+          this.add(kind, [at3[0] + Math.sin(yaw) * over, y, at3[2] + Math.cos(yaw) * over], { scale, yaw });
+          const reach = tall * scale * 0.8; y -= reach; left -= tall * scale > left - 0.2 ? left : reach;
+        }
       }
       along += run;
     }

@@ -5,7 +5,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh } from '../shared/blockout';
 import { quads } from '../shared/blockout-round';
 import { day } from './heart-bounce';
-import { bar, beam, dress, front, mover, pillow, stud } from './heart-kit';
+import { bar, beam, dress, front, mover, pillow, stitches, stud } from './heart-kit';
 import {
   ARRIVAL, BLOCK_TOP, COLLAR, collarEdge, CORRIDOR, domeAt, domeY, drumAt, GROUND, GROW_PANELS, HEART_CENTER, HEART_PLAN, HEART_TOP, inDrum, MAIN, RIBS,
   THROAT, WAKE_TERRACE, WEST_TERRACE, WIRES,
@@ -104,6 +104,7 @@ function dome(b: LevelBuilder) {
         const corners = [domeAt(r0, a), domeAt(at(k, z)[0], z), domeAt(at(k + 1, z)[0], z), domeAt(r1, a)] as const, m = (r0 + r1) / 2, nn = domeNormal(m, a + step / 2);
         const w = Math.hypot(corners[1][0] - corners[0][0], corners[1][2] - corners[0][2]), h = Math.hypot(...corners[3].map((v, q) => v - corners[0][q]!));
         p.add(seed < 0.3 ? 'padDark' : 'pad', pillow(corners, nn, pick(0.1, 0.16, seed), { cells: 4, uv: [w, h] }), { shade: pick(0.93, 1.07, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
+        for (const g of stitches(corners, nn, pick(0.1, 0.16, seed), 4)) p.add('castGrey', g, { shade: 0.85 });
         // Straps over the seams.
         if (j) p.add('castGrey', beam([corners[0], corners[3]], [[-0.1, 0], [-0.1, 0.15], [0.1, 0.15], [0.1, 0]], nn, { open: true, wear: 0 }), { shade: 0.6 });
         if (k) p.add('warmGreyDark', beam([corners[0], corners[1]], [[-0.07, 0], [-0.06, 0.04], [0.06, 0.04], [0.07, 0]], nn, { open: true, wear: 0 }), { shade: 0.62 });
@@ -116,6 +117,10 @@ function dome(b: LevelBuilder) {
     }
     rafter(p, from);
   }
+  // The mains for the panels and the mist go round it in one band, clamped at every frame.
+  const mains = (r: number, off: number): V3[] => Array.from({ length: 121 }, (_, i) => { const d = i * 3, [x, y, z] = domeAt(r, d), n = domeNormal(r, d); return [x + n[0] * off, y + n[1] * off, z + n[2] * off]; });
+  for (const [r, w, paint] of [[0.628, 0.085, 'pipeBlue'], [0.6215, 0.055, 'pipeRed'], [0.616, 0.055, 'pipeYellow'], [0.6105, 0.05, 'pvcWhite'], [0.604, 0.07, 'pipeBlue']] as [number, number, Paint][]) p.add(paint, tube(mains(r, 0.7), w, 6, { swap: true }), { slide: true });
+  for (let d = 4; d < 360; d += 7.5) p.mergeAt(new Part().add('galvDark', box(1.2, 0.1, 0.07, 0.01).translate(0, 0, 0.6), {}).add('galvDark', box(0.07, 0.07, 0.6, 0.01).translate(0, 0, 0.3), {}), mount(domeAt(0.616, d), domeNormal(0.616, d), unit(domeAt(0.6, d).map((v, i) => v - domeAt(0.63, d)[i]!) as V3)));
   // Behind the blankets, where wide ones meet narrow ones.
   const back = (r: number, d: number): V3 => { const [x, y, z] = domeAt(r, d), n = domeNormal(Math.max(0.05, r), d); return [x - n[0] * 0.05, y - n[1] * 0.05, z - n[2] * 0.05]; };
   for (let d = 0; d < 360; d += 7.5) for (let k = 0; k < rows.length - 1; k++) for (let h = 0; h < 2; h++) {
@@ -141,7 +146,7 @@ function rafter(p: Part, degrees: number) {
   for (const s of [-1, 1]) p.add(BEAM, beam([[wx, foot, wz], [wx, top - 0.3, wz]].map(([x, y, z]): V3 => [x! + n[2] * s * 0.25, y!, z! - n[0] * s * 0.25]), bar(0.07, 0, 0.1, 0.01), n, { caps: false }), { slide: true });
   const line = [1, 0.93, 0.85, 0.76, 0.66, 0.56, 0.46, 0.36, 0.26, end].filter((r) => r >= end).map((r) => domeAt(r, degrees)), out = (i: number) => domeNormal(Math.max(end, 1 - i * 0.09), degrees);
   // A box beam with a proud bottom flange.
-  p.add(FRAME, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 0.74 });
+  p.add(FRAME, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 1.25 });
   // Its cover plates, bolted at every other panel.
   for (const r of [0.89, 0.71, 0.51, 0.33]) {
     const [x, y, z] = domeAt(r, degrees), nn = domeNormal(r, degrees), tangent = unit([domeAt(r - 0.02, degrees)[0] - x, domeAt(r - 0.02, degrees)[1] - y, domeAt(r - 0.02, degrees)[2] - z]);
@@ -262,7 +267,7 @@ function fans(b: LevelBuilder) {
 }
 
 // ---- The grow panels
-const GOLD = new THREE.Color(1, 0.6, 0.34), BLUSH = new THREE.Color(1, 0.42, 0.36);
+const GOLD = new THREE.Color(1, 0.46, 0.2), BLUSH = new THREE.Color(1, 0.3, 0.24);
 function growPanels(b: LevelBuilder) {
   const cells: number[] = [], tint: number[] = [];
   dress(b, 'panels', () => {
@@ -274,12 +279,12 @@ function growPanels(b: LevelBuilder) {
       // Drivers with their fins, on the back.
       for (const s of [-1, 1]) q.add('castDark', box(0.5, 0.7, 0.14, 0.015).translate(s * w * 0.27, 0, -d - 0.09), { slide: true });
       // Slats, which keep the light off the path and out of your eyes.
-      const cols = 7, rows = 4, iw = w - 0.15, ih = h - 0.15;
+      const cols = 9, rows = 5, iw = w - 0.15, ih = h - 0.15;
       for (let k = 1; k < cols; k++) q.add('aluminium', box(0.018, ih, 0.075, 0.003).translate(iw * (k / cols - 0.5), 0, -0.05), {});
       for (let k = 1; k < rows; k++) q.add('aluminium', box(iw, 0.018, 0.06, 0.003).translate(0, ih * (k / rows - 0.5), -0.055), {});
       for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
         // One cell in thirty has failed; rows alternate gold and rose, as LED strips do.
-        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(1.3, 2.2, i, x, y, 2));
+        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(1.25, 2.1, i, x, y, 2));
         const x0 = iw * (x / cols - 0.5) + 0.02, x1 = iw * ((x + 1) / cols - 0.5) - 0.02, y0 = ih * (y / rows - 0.5) + 0.02, y1 = ih * ((y + 1) / rows - 0.5) - 0.02;
         for (const [vx, vy] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]] as const) { const v = new THREE.Vector3(vx, vy, -0.1).applyMatrix4(m); cells.push(v.x, v.y, v.z); tint.push(glow.r, glow.g, glow.b); }
       }

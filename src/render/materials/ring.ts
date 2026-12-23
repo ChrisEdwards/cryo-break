@@ -60,7 +60,7 @@ export function ringMaps(renderer?: THREE.WebGLRenderer) {
 }
 
 /** The wear kind rides on the tile size's hundreds. */
-const WEAR = { bare: 0, polish: 100, chalk: 200 };
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300 };
 const N = RING_PAINT_NAMES.length;
 function paintTable() {
   const rows: THREE.Vector4[] = [], c = new THREE.Color();
@@ -103,7 +103,7 @@ const PARS = /* glsl */`
   #endif
   vec3 ringN = vec3(0.0, 0.0, 1.0);
   vec3 ringFrostN = vec3(0.0);
-  float ringRough = 0.6, ringMetal = 0.0, ringShade = 1.0, ringIce = 0.0;
+  float ringRough = 0.6, ringMetal = 0.0, ringShade = 1.0, ringIce = 0.0, ringOpen = 0.0;
   vec2 ringDx = vec2(0.0), ringDy = vec2(0.0);
   float ringHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   mat3 ringFrame(vec3 eye, vec3 n, vec2 dx, vec2 dy) {
@@ -117,7 +117,7 @@ const SURFACE = /* glsl */`
   {
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
-    float kind = floor(B.w / 100.0), polish = step(0.5, kind) * step(kind, 1.5), chalk = step(1.5, kind);
+    float kind = floor(B.w / 100.0), slots = step(2.5, kind), polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
     ringDx = dFdx(uv); ringDy = dFdy(uv);
     vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
@@ -177,6 +177,13 @@ const SURFACE = /* glsl */`
       n.xy *= 1.0 - ringIce * 0.85;
       vec2 fn = (iced.rg * 2.0 - 1.0) * ringIce;
       ringFrostN = (an.y > an.x && an.y > an.z ? vec3(fn.x, 0.0, fn.y) : an.x > an.z ? vec3(0.0, fn.y, fn.x) : vec3(fn, 0.0)) * 1.2;
+    }
+    if (slots > 0.5) {
+      // Rounded square holes, 34 mm on a 52 mm pitch, averaged out where they are finer than a pixel.
+      vec2 cell = vRingUv / 0.052, at = abs(fract(cell) - 0.5), foot = max(fwidth(cell), vec2(1e-4));
+      float px = max(foot.x, foot.y), hole = 1.0 - smoothstep(-px * 0.6, px * 0.6, length(max(at - 0.24, 0.0)) - 0.09);
+      hole = mix(hole, 0.42, smoothstep(0.45, 1.0, px));
+      albedo *= 1.0 - 0.9 * hole; rough = mix(rough, 0.95, hole); metal *= 1.0 - hole; ringOpen = hole;
     }
     #ifdef RING_LOTS
       albedo *= mix(vec3(0.9, 1.0, 1.03), vec3(1.12, 1.0, 0.86), vRingHue);
@@ -247,7 +254,7 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
       .replace('#include <emissivemap_fragment>', GLINT)
       .replace('#include <aomap_fragment>', `
         reflectedLight.indirectDiffuse *= mix(0.55, 1.0, ringShade);
-        reflectedLight.indirectSpecular *= ringShade * ringShade;`);
+        reflectedLight.indirectSpecular *= ringShade * ringShade * (1.0 - ringOpen); reflectedLight.directSpecular *= 1.0 - ringOpen;`);
   };
   m.customProgramCacheKey = () => lots ? `${RING}-lots` : RING;
   return m;
