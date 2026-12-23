@@ -11,7 +11,7 @@ import { buildDrum, CORNICE, CROWN, drumCollider, stayAt } from './atrium-drum';
 import { buildDeck, liftPlate, OCT } from './atrium-deck';
 import { buildFittings, transitCase } from './atrium-fittings';
 import { HALL_RING, inHall } from './atrium-light';
-import { buildAtriumOperations } from './atrium-ops';
+import { buildAtriumOperations, buildVaultBoard } from './atrium-ops';
 import { door } from './doors';
 
 /** the hall's centre */
@@ -46,6 +46,7 @@ export function buildAtrium(b: LevelBuilder) {
     collidersOnly(b, () => b.gravLift(from, to, { color: CY, k: dim(5) }));
     inHall(b, () => liftPlate(from, to).place(b, from));
   }
+  buildVaultBoard(b);
   inHall(b, () => { buildAtriumOperations(b); buildFittings(b); });
   // working light under the walk, from the small lamps in its soffit
   for (const sg of [-1, 1]) for (const z of [-71, -91]) b.lamp([sg * 18.2, 4.7, z], 0xdfe7ff, 17, 13, { flicker: sg > 0 && z === -91 ? 'faulty' : 'hum', seed: sg * 4 + z });
@@ -157,12 +158,13 @@ export function dressAtrium(b: LevelBuilder) {
   collidersOnly(b, () => { F.bench(b, -19.3, 0, -80, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2); });
   // the coolant skids along the south wall: waist-high cover, where the crew's planters used to be
   for (const x of [-10, 10]) b.physics_box([x, 0.4, -62.1], [3.8, 0.4, 0.45]);
+  // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais. No screen
+  // changes in the refit, so they keep their own materials.
+  for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });
   inHall(b, () => {
     // security desk facing the entrance
     F.terminal(b, -4.6, 0, -64.2, Math.PI, ['map', 'fault'], { chair: 'pushed' });
-    // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais
-    for (const sg of [-1, 1]) F.hullMonitor(b, sg * 3.45, 1.2 + 2.15, -101, Math.PI, 1.5, DECK, { conduit: 0.45 });
     F.sign(b, -19.84, 2.6, AC - 3.1, -Math.PI / 2, 'medDeck', 1.2); F.sign(b, 19.84, 2.6, AC + 3.1, Math.PI / 2, 'coldStore', 1.2);
-    F.sign(b, -6, 2.4, -61.02, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.02, 0, 'deck2', 0.8);
+    F.sign(b, -6, 2.4, -61.22, 0, 'poster', 1.0); F.sign(b, 6, 2.4, -61.22, 0, 'deck2', 0.8);
   });
 }

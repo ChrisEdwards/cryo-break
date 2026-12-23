@@ -96,7 +96,11 @@ export function buildDrum(b: LevelBuilder) {
 function lowerWalls(b: LevelBuilder) {
   const style = { ...VAULT_WALL, pulse: false, pitch: 2.9, post0: 0.24, post: 'plum' as const }, open = { outline: HALL, openings: DOORS, face: 0 }, north = [NORTH_EAST, NORTH, NORTH_WEST];
   const fills = ['quilt', 'riser', 'quilt', 'quilt', 'hatch', 'quilt', 'riser'] as const;
-  vaultWalls(b, { ...open, floor: 0, roof: 5.7, style, skip: north, seed: 3, bay: ({ edge, index }) => fills[(edge * 3 + index) % fills.length] });
+  vaultWalls(b, { ...open, floor: 0, roof: 5.7, style, skip: north, seed: 3, bay: ({ edge, index, x0, x1, run }) => {
+    const [x, , z] = run.at((x0 + x1) / 2, 0, 0), half = (x1 - x0) / 2;
+    if (z > -62 && Math.abs(Math.abs(x) - 6) < half + 0.5) return 'quilt'; // the entrance's two signs hang here
+    return fills[(edge * 3 + index) % fills.length];
+  } });
   // The dais side stands a step higher, and is plain where the watch's screens hang.
   vaultWalls(b, { ...open, floor: 1.2, roof: 5.7, style, skip: HALL.map((_, i) => i).filter((i) => !north.includes(i)), seed: 9,
     bay: ({ edge, x0, x1, run }) => { const x = Math.abs(run.at((x0 + x1) / 2, 0, 0)[0]); return edge === NORTH || x < 9.6 ? 'plain' : x > 12 ? 'riser' : 'quilt'; } });
