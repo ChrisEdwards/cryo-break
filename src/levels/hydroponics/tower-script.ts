@@ -16,6 +16,7 @@ import { PIPE_X, PIPE_Z } from './tower-drum';
 import { BASIN, BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER,
   TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
 import { hallSlab, towerRoof } from './tower-hall';
+import { hallLight, vaultPanels } from './hall-ring';
 import { airlockBounce } from './tower-light';
 import { towerPatrol } from './tower-rails';
 import { freezeBasin, towerReturn } from './tower-return';
@@ -56,10 +57,10 @@ export function towerHallBeats(g: Game) {
   // Built with the level, so its shader is ready before the first look at the rink.
   const iceGeometry = hallSlab(BASIN, BASIN_ICE, 0.6);
   const iceMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x697c7f, roughness: 0.28, metalness: 0.37, clearcoat: 0.75, clearcoatRoughness: 0.18,
-    emissive: 0x1e2529, emissiveIntensity: 0.21, envMapIntensity: 0.69,
+    color: 0x3f6d5f, roughness: 0.22, metalness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.1,
+    emissive: 0x1c4a3c, emissiveIntensity: 0.3, envMapIntensity: 0.6,
   });
-  illuminateTowerIce(iceMaterial, clock, flow, 'ice');
+  illuminateTowerIce(iceMaterial, clock, flow, 'ice', hallLight(vaultPanels(towerRoof)));
   const ice = new THREE.Mesh(iceGeometry, iceMaterial);
   ice.name = 'tower-hall frozen basin';
   ice.receiveShadow = true;

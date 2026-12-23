@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import type { V3 } from '../../game/level';
+import { HALL_LIGHT, type hallLight } from './hall-ring';
 import { BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR } from './tower-layout';
 
 // Reconstruct the reflections of the low tray lamps and channel fixtures analytically.
 // The reflected ray is softened by roughness and the advancing sheet of runoff.
 export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: THREE.Uniform<number>,
-  flow: THREE.Uniform<number>, surface: 'glaze' | 'ice' | 'channel') {
+  flow: THREE.Uniform<number>, surface: 'glaze' | 'ice' | 'channel',
+  light?: ReturnType<typeof hallLight>) {
   const basin = surface === 'ice', channel = surface === 'channel';
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTowerTime: clock, uTowerFlow: flow });
+    Object.assign(shader.uniforms, { uTowerTime: clock, uTowerFlow: flow, ...light });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vIcePosition;${channel ? '\nattribute vec2 aRun;\nvarying vec2 vRun;' : ''}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIcePosition = (modelMatrix * vec4(position, 1.0)).xyz;' + (channel ? '\nvRun = aRun;' : ''));
@@ -17,6 +19,7 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       varying vec3 vIcePosition;
       ${channel ? 'varying vec2 vRun; // metres downstream, and -1 to 1 across' : ''}
       uniform float uTowerTime, uTowerFlow;
+      ${light ? HALL_LIGHT : ''}
       float iceSq(float x) { return x * x; }
 
       float fissure(vec2 p, vec2 scale, float frequency) {
@@ -75,7 +78,11 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       ray += vec2(rib * 0.15 + waves * sheet * 0.18, rib * 0.08);
       float y = vIcePosition.y;
       float reflection = 0.0;
-      ${channel ? '' : `
+      ${light ? `
+        // The rink mirrors the lit towers standing in it, broken up by its ripples.
+        vec3 mirrored = reflect(-eyeRay, normalize(vec3(rib * 0.022 + waves * sheet * 0.03 + cloud * 0.012, 1.0, rib * 0.017)));
+        totalEmissiveRadiance += towerMirror(vIcePosition, mirrored, 0.42) * vec3(0.6, 1.0, 0.8) * (0.2 + 0.8 * fresnel) * 0.55 * (1.0 - 0.7 * veins);
+      ` : channel ? '' : `
         for (int i = 0; i < 3; i++) {
           vec2 reflected = p + ray * (${BASIN_ICE.toFixed(2)} + 1.6 + float(i) * 2.2 - y);
           float width = 0.22 + float(i) * 0.23 + sheet * 0.27;

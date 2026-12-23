@@ -106,6 +106,10 @@ export function towerAir(g: Game, clock: THREE.Uniform<number>) {
     { kind: 'mist', from: [114, HALL_FLOOR + 0.16, -108], to: [123, HALL_FLOOR + 0.68, -113], width: 3.15, phase: 2.6 },
     { kind: 'mist', from: [93, HALL_FLOOR + 0.16, -128], to: [110, HALL_FLOOR + 0.82, -129], width: 3.1, phase: 4.1 },
     { kind: 'mist', from: [98, BASIN_ICE + 0.22, -118], to: [102, BASIN_ICE + 0.91, -107], width: 3.6, phase: 0.2 },
+    // Along the rink's sides, where the air off the walls meets the ice.
+    { kind: 'mist', from: [88.6, BASIN_ICE + 0.3, -116], to: [89.6, BASIN_ICE + 1.7, -98], width: 3.4, phase: 0.9 },
+    { kind: 'mist', from: [111.2, BASIN_ICE + 0.3, -98], to: [110.4, BASIN_ICE + 1.7, -115], width: 3.4, phase: 2.1 },
+    { kind: 'mist', from: [91, BASIN_ICE + 0.3, -96], to: [109, BASIN_ICE + 1.9, -96.6], width: 3.2, phase: 3.3 },
   ];
   return {
     returnVisit() {

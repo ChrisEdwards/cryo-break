@@ -189,7 +189,7 @@ const RIME = /* glsl */ `
     float crystals = sin(q.x + 1.7 * sin(q.y * 0.73)) * sin(q.y + 1.9 * sin(q.z * 0.61)) * sin(q.z + 2.1 * sin(q.x * 0.57));
     float climbed = livingFrost.z * (1.0 - smoothstep(livingFrost.y - 3.0, livingFrost.y + 0.6, vFrostAt.y + crystals * 0.7));
     float amount = livingFrost.x + climbed;
-    rime = clamp(amount * (rim * 1.25 + top * (0.14 + 0.3 * crystals) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.35), 0.0, 0.92);
+    rime = clamp(amount * (rim * (1.25 + 0.5 * climbed) + top * (0.14 + 0.3 * crystals) * (1.0 - 0.5 * climbed) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.06), 0.0, 0.92);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.74, 0.76) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
   }`;
 
@@ -285,7 +285,8 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
       put('mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition)))', 'mix(1.0, 1.25, smoothstep(12.0, 34.0, length(vViewPosition)))');
       put('float roughnessFactor = ', `if (isLeaf > 0.5 && isBloom < 0.5) diffuseColor.rgb = vec3(min(diffuseColor.r, diffuseColor.g * 0.34), diffuseColor.g, clamp(diffuseColor.b, diffuseColor.g * 0.24, diffuseColor.g * 0.42));
         ${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
-      put('vec3 leafGlow = isLeaf * ', 'vec3 leafGlow = (1.0 - 0.8 * rime) * vec3(0.8, 1.0, 1.75) * isLeaf * ');
+      // A lit drum stands behind every leaf in here, and ice carries its light: more comes through than in the garden.
+      put('vec3 leafGlow = isLeaf * ', 'vec3 leafGlow = (1.0 - 0.8 * rime) * vec3(0.8, 1.0, 1.75) * 2.1 * isLeaf * ');
     };
   }
   return bounce ? bounce.apply(m, '0.3 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
