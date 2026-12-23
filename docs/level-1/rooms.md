@@ -32,9 +32,9 @@ The story, the lines and the screens are right and stay. Only the look contradic
 1. **Living plants under magenta lamps** in the atrium, at (±10, −62.1). Eleven years at minimum heat, and they spoil Level 2, where the garden is the only living place. They go.
 2. **Rust, leaks and stains everywhere.** It reads as a derelict ship left in the rain, not a clinic kept cold and dry by robots.
 3. **The lift car and shaft are not the ones Level 2 opens in**: rust-brown here, black steel and pale panels there, a minute later.
-4. **2-08 and 2-09 wear clear printed numbers.** Part 9 says frosted over and unlabelled: let frost lie over both plates.
+4. **2-08 and 2-09 wear clear printed numbers.** Part 9 says frosted over and unlabelled: let frost lie over both plates, never over their screens.
 
-The screens, signs, hologram and oculus were checked: no planet, no military half, right counts.
+Every screen, sign and window was checked too, and is right.
 
 ---
 
@@ -59,7 +59,7 @@ It's the vault of a sleep-research hospital: pearl-white enamel ribs and panels 
 
 ### Colours that mean something
 
-- **Lavender light `0xc3b5ff`** is HALCYON's colour: her column and screens, and one recessed line, 4 cm wide, along a cornice in every room from your pod to the lift. The line swells and fades by about 15% every five seconds, like someone asleep. It runs off the mains, so it dips and comes back with the other lamps. It does nothing else.
+- **Lavender light `0xc3b5ff`** is one recessed line, 4 cm wide, along a cornice in every room from your pod to the lift. It's a light fitting: HALCYON's own column and screens stay the pale blue they are. The line swells and fades by about 15% every five seconds, like someone asleep. It runs off the mains, so it dips and comes back with the other lamps. It does nothing else.
 - **Amber `0xffb673` is the way on**: exit lamps, the amber card, the amber door. Nothing else.
 - **Orange paint is propellant.** Only in Cold Storage.
 - **Pale cyan is coolant**: canisters you can burst, and the purge. Keep it off trim and doors, so the thing to shoot stands out. The blue-card door keeps its blue.
@@ -71,6 +71,8 @@ It's the vault of a sleep-research hospital: pearl-white enamel ribs and panels 
 
 Mostly dark, from fixtures you can see. Pearl catches it, ink swallows it: contrast comes from the paint, so rooms need fewer lamps. One key light a room, on its hero. Low ambient (0.45–0.6). Greyscale test: exits must still read.
 
+**Screens keep their contrast.** HALCYON's column and screens add their light to whatever is behind them, so a pale or bright wall there washes them out: keep it ink-dark. Point no lamp at a display, and let no beam, mist or bright rib cross one.
+
 ### Surfaces
 
 No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold Storage after the fireball). Wear is what robots and eleven years of cold do: polished tracks where units have rolled, faint wheel arcs, yellowed sealant, a panel swapped for a slightly different white. Frost only on what is really cold: transfer-line joints, valve stems, canopies, Cold Storage. Boil-off lies on the floor by pods, never as haze at eye height.
@@ -81,7 +83,7 @@ No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold S
 |---|---|---|---|---|
 | Cryo-Bay 2 | awe, alone | long, high, ribbed nave | from the pods, both sides | the avenue of sleepers |
 | Thaw Corridor | promise, then unease | tight tube that swells and splits | warm lamps gone dark, then cold from below | the Break |
-| Grand Atrium | being watched | ten-sided drum and dome | HALCYON's column; pools between deep shade | her floating screens, then the sleeper board |
+| Grand Atrium | being watched | ten-sided drum and dome | her blue column as built; pools between deep shade | HALCYON's screens, then the sleeper board, both as built |
 | Med-Deck | too clean | low and bright, then a domed theatre | white, even, shadowless | the operating table in its pool of light |
 | Cold Storage | exposed, −60 °C | shed, open on a rack canyon | hard cold floods, orange tanks | Crane 2 in ice |
 | Spire Lift | leaving | small box, tall shaft | lavender falls away, jade arrives | the shaft |
@@ -90,26 +92,56 @@ No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold S
 
 ## What must not change
 
-**No screen changes (Chris, 2026-12-22): "The screens with the heat monitor should not change. Just the room decor and models. The game works well with the story and dialog."** That covers every live display as built, its look as well as its words: the HULL ΔT screens, the sleeper board, the pod and vitals screens, the status terminals, the planning table's hologram, and HALCYON's floating screens with their column of light. The refit is room decor and models: walls, roofs, floors, light fittings, props. A new wall or mount may go behind a screen; the screen keeps its place, size and picture, and stays as easy to read. Where the text below remakes HALCYON's screens or column, this overrules it.
+**This refit is room decor and models: walls, roofs, floors, light fittings, props.** Chris, 2026-12-22: *"The screens with the heat monitor should not change. Just the room decor and models. The game works well with the story and dialog."* And: *"The board looked perfect as it was. No change to it. I just wanted the rooms to look much better."* So it adds no story, and changes no screen.
 
-**Better rooms, not new story.** Chris, 2026-12-22: *"The board looked perfect as it was. No change to it. I just wanted the rooms to look much better."* The refit changes architecture, materials, light, dressing and how well things are made. What the story already put here stays what it is.
+### Screens: leave them alone
 
-**The sleeper board.** Chris: *"The sign with all the sleepers on it has to stay... and how it gets bled with red when it gets hit. Dont change that."* Its place, size, look, the fall from 2,184 to 1,472 and the red bleeding across it stay exactly as built. Nothing may cover it, outshine it or draw the eye away while it falls. Leave `sleeperboard.ts`, `VAULT_BOARD` and its call in `atrium-ops.ts` alone.
+Every live display keeps its place, size, picture, colour, brightness and behaviour. A new wall may go behind one; its glass stays where it is, in clear view, with nothing in front.
+
+**The sleeper board.** Chris: *"The sign with all the sleepers on it has to stay... and how it gets bled with red when it gets hit. Dont change that."* At (0, 10.15, −100.48), 11.6 × 4.1 m, with the fall from 2,184 to 1,472 and the red bleeding across it. Nothing may outshine it or draw the eye away while it falls. Leave `sleeperboard.ts`, `VAULT_BOARD` and its call in `atrium-ops.ts` alone.
+
+**HALCYON.** Her 260 floating screens, the blue column, its white ring at y 13.15, the wire sphere, and how they orbit, look, brace, die and gutter. Leave `corearray.ts` alone.
+
+**HULL ΔT, the heat monitor.** Seven screens in six places. Positions are the glass's centre; it's 0.94 as tall as it is wide:
+
+| Room | Position | Width | Where |
+|---|---|---|---|
+| A | (3.45, 1.95, −24) | 1.0 m | end wall, right of the exit |
+| B | (0, 4.31, −49.94) | 1.0 m | over the shutter |
+| C | (±3.45, 3.35, −101) | 1.5 m each | dais, either side of the amber door |
+| D | (−21.04, 2.85, −83.47) | 0.88 m | ward, beside the atrium door |
+| E | (21, 5.7, −84.6) | 2.0 m | high on the west wall, by the blue door |
+| E | (47, 6.75, −75.5) | 1.0 m | gantry, east wall |
+
+**The others:**
+
+| Room | Displays |
+|---|---|
+| **A** | your pod's unit screen and the tablet on every pod; crew log (3.99, 1.85, −12.6); desk terminal (−3.8, −22.6) |
+| **B** | *ACCESS DENIED* (−2.48, 1.7, −49.5) |
+| **C** | two vault maps, 3.4 m wide, over the catwalk at (±19.49, 7.77, −81); entrance terminal (−4.6, −64.2); dais terminals (±8.15, −100.29); planning table's hologram (0, 2.45, −97.8) |
+| **D** | bed headwalls; the scanner's screen; triage terminal (−27.4, −70.85); two gallery terminals; the note in S2 |
+| **E** | inventory (46.98, 6.4, −86); Crane 2's console |
+| **G** | the car's control post |
+
+A desk, headwall or post may be remodelled round its screens; the screens don't move.
 
 **Everywhere**
 - **Collision inside the play space**: floors, ramps, stairs, cover, rails, doorways. Wrap the old build in `collidersOnly` and dress over it. Dressing stands no more than 0.15 m into a lane and never narrows one under 1.8 m. Walls and roofs may move out and up.
 - **Every line, trigger, wave, flag, pickup, canister, checkpoint and door**, by id and position. [`script.ts`](../../src/levels/wake-cycle/script.ts) finds doors, canisters and waves by id.
-- **Every screen, sign and note**: what it says and where it hangs.
+- **Every sign and note**: what it says and where it hangs, *BAY 2* on the wall included.
 - **Every route, vault and old spot** in `playtest.json`. Add to them; all must pass.
 - **The four secrets** and how they open. The refit neither hides them nor points at them.
 
-**What already works, by room.** *Keep* means the same thing in the same place doing the same job. Its materials, finish and light may improve.
+### What already works, by room
+
+*Keep* means the same thing in the same place doing the same job. A model's finish may improve; screens are as above.
 
 | Room | Keep |
 |---|---|
 | **A** | **The sleep pods** (`cryopod.ts`, the best model in the level) and their two rows; your pod at (0, 0.35, −1.6) and the capsule's ride; 2-08 at x +2.55, 2-09 at −2.55; **the frost on your canopy** and the pod screen; the glass walls onto bays 1 and 3, their ranks and gantry cranes; boil-off on the floor; the wrench at (3.4, 1.25, −13), first thing on your right; the Wasp asleep at (0, 5.5, −19); the opening's timing; S1's hatch at (−8, −20) and hideout |
 | **B** | The pit at z −36 to −44 (you must jump it, −3.5 deep, respawn before it); the decontamination arch; the barricade crates at (±1.95, −32) and the toppled chair; the Pulse Repeater alcove at (4, −30); *ACCESS DENIED* at (−2.48, −49.5); the shutter at z −50.4 with the HULL ΔT over it; two docked Wasps, each by its canister; S4 at (2.5, −52); the window in the atrium door |
-| **C** | **The board. HALCYON's core array**: centre (0, 8, −81), 260 screens, how they orbit, look, brace, die and gutter; the round well, bridges and pedestal; the dais and its table; pylons, catwalk at +6, ramps, four grav-lifts, crates, canisters; **the purge's mist** and its four manifolds; Prime's entry at (0, 0, −65.5); every door |
+| **C** | **The board, HALCYON's core and every display, untouched**; the round well, bridges and pedestal; the dais and its table; pylons, catwalk at +6, ramps, four grav-lifts, crates, canisters; **the purge's mist** and its four manifolds; Prime's entry at (0, 0, −65.5); every door |
 | **D** | **The operating table, scanner ring and surgical lamps**; the glazed gallery over them, its ramp and stairs; panes that break; six ward bays with their beds, headwalls and curtains; the triage desk; the card in the scanner's cradle; S2 |
 | **E** | **Crane 2 in its ice**, its stall, thaw and dock; the orange tanks and valve; the six hanging cassettes; **the ice as open floor** (decision 192); the ramp along the z −68 wall, the four wall pylons, canisters, console, gantry; S3's ice wall |
 | **G** | Car, gate, ride, counterweight, fade; the landing sign *DECK 3 · HYDROPONICS* and its jade light; no window |
@@ -126,7 +158,7 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 | The capsule rises | same, about 5 s | ribs → lavender line → stacks both sides → the avenue → the exit, in that order | `ac1` to `ac2` |
 | *"Hold still, Engineer"* | at the bench (3.4, −13) | the Wasp unfolding over the lit exit, against pale ribs | `ac2` |
 | Someone tried to get out | corridor | the barricade, before the locked shutter | `tc1` |
-| *"Every one of them is sleeping peacefully"* | atrium door | HALCYON's column and screens; the board behind them, as little hidden as the hall allows | `at1` |
+| *"Every one of them is sleeping peacefully"* | atrium door | HALCYON's column and screens; the board behind them, half hidden by the screens as today | `at1` |
 | Which way first | same | Med-Deck's lit door left; blue door right; amber door dead ahead on the dais, shut | `at1` |
 | *"You are the warmest thing aboard"* | anywhere in the hall | every panel turned to you, amber. No new dressing above head height round the well, so nothing comes between you and the array | `at2` |
 | *"Please lie on the table"* | theatre | the table in the only pool of light | `md2` |
@@ -140,7 +172,7 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 | *"The lift — go!"* | on the bridge | amber door, green lamp, stairs clear, board reading 1,472 | `at7` |
 | *"There is no one to call"* | in the car | shaft wall sliding down, then the first jade light | `sl2`, `sl3` |
 
-**The screens that matter:** the pod unit (arm's length, read lying down) and the sleeper board (big figures legible at 30 m). Keep frost, reflections, beams and mist off both.
+**The screens that matter:** the pod unit (arm's length, read lying down) and the sleeper board (big figures legible at 30 m). Keep frost, reflections, beams and mist off both: the only frost near the pod's is the canopy's, as built.
 
 **Order of discovery:** sleepers as individuals (bay) → someone tried to leave (corridor) → how many, and who watches them (atrium) → where she wants you (Med-Deck) → fire in the coldest room (Cold Storage) → what that cost (atrium again).
 
@@ -158,7 +190,7 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 - **Bays 1 and 3:** clear dark air instead of fog, and a strip of light along each rank, so the rows read 30 m deep.
 - **Light:** key = the lit canopies, from both sides. Lavender spine. A small amber lamp over the exit. A clean white task lamp on the wrench.
 - **Life:** boil-off sliding off the daises, the gantry cranes' slow trips, status beads out of step.
-- **Dressing:** today's bench, tool cart, desk, lockers and signs, remade from the kit and stood where they are.
+- **Dressing:** today's bench, tool cart, desk and lockers, remade from the kit and stood where they are. The exit's deep reveal stops short of the HULL ΔT beside it, and *BAY 2* stays on the half-dome's wall.
 
 **Cameras:** `ac1` opening, `ac2` the avenue, `ac3` back to the three pods, `ac4` Bay 1 through glass.
 
@@ -172,7 +204,7 @@ Three parts in 35 m, each a different section of tube:
 
 1. **The thaw walk** (z −25 to −35). A clinic passage: pearl coves, a padded handrail in a warm pale tone, a bench ledge, rounded closed lockers, a run of petal-shaped warming lamps overhead on standby. The decontamination arch is its first ring. The Pulse Repeater's alcove is an open security locker, amber-lit.
 2. **The Break** (z −35 to −45). The vault rides on its own thermal mounts, so here the deck has a joint. The white lining stops at a clean edge; the tube swells, roof up to 7 m; a pleated silver bellows, 60 cm folds, wraps the gap. The pit is the joint itself: white coolant mains and thin gold lines cross it below, one joint furred with frost, lit cold from underneath with slow vapour. You jump it.
-3. **The dock end** (z −45 to −60). Pressure-hull steel and ink panels, a heavy ring shutter, ceiling cradles for the two docked Wasps, each beside its canister.
+3. **The dock end** (z −45 to −60). Pressure-hull steel and ink panels, a heavy ring shutter, ceiling cradles for the two docked Wasps, each beside its canister. The ring shutter's frame leaves the HULL ΔT over it clear.
 
 - **Not a repeated wall:** lockers and handrail, then bellows, then ribs and cradles. The lavender line jumps the gap on a flexible loop.
 - **Light:** one warm pilot; cold from the pit; one hard white over the shutter.
@@ -183,37 +215,38 @@ Three parts in 35 m, each a different section of tube:
 
 **Story:** beats 2, 3, 5, 6, 7. HALCYON's hall, and the board.
 
-**Feeling:** being watched by something beautiful. **Remember:** her screens, wheeling round a column of light; and then the board. **Keep:** both of them. **What looks bad today:** everything round them is nearly black, the walls are flat plate, the roof is lost, the column is a flat blue tube with a wire ball in it.
+**Feeling:** being watched by something beautiful. **Remember:** her screens, wheeling round a column of light; and then the board. **Keep:** both, exactly as they are. **What looks bad today:** the hall round them. It's nearly black, the walls are flat plate, the roof is a tangle of girders, the light cones are grey-green.
 
 ### Space
 - **Below the catwalk, nothing moves.** Octagon floor, well, bridges, dais, ramps, lifts.
-- **Above it (y 12.6), the hall opens into a ten-sided drum**, apothem 21 m, under a dome springing at 22 and closing at 30 on the oculus. Ten pearl ribs, plain and modern, run from the floor to the oculus collar.
+- **Above it (y 12.6), the hall opens into a ten-sided drum**, apothem 21 m, under a dome springing at 22 and closing at 30 on the oculus. Ten pearl ribs, plain and modern, run up to the oculus collar: eight from the floor, and the east and west pair from the drum's foot, because a door and a vault map stand under each.
 - **One side is the lift wall:** the Spire's shaft climbing it, the board on its front, where it hangs today.
 - **The other nine sides are tall arches,** 10 m wide and 8.5 m high, 1.5 m deep: deep ink-blue quilted padding between slim pearl ribs, with white coolant pipes and thin gold lines climbing them to the dome. Vary them: a pipe riser here, a cable tray and ladder there, one with a service hatch. Calm walls, so her screens and the board carry the room.
 - **A place on standby for eleven years:** pools of light, deep shade between them, the dome mostly in shadow, cool starlight falling through the round window.
 
 ### HALCYON
-Exactly what she is, made beautiful. **A slender column of pale lavender-white light**, soft and see-through, rising from the pedestal, with a pearl and glass ring at its top. **About 260 thin glass vital-sign screens orbit it at every angle**, as `corearray.ts` moves them: real glass now, a bevelled edge that catches the light, a fine trace in each, lit from within. The light fades out below the board, and the lift door stays clear behind it. The wire ball becomes a soft knot of light in the column. The master picture paints the screens clear of the board. In the game they keep their orbit, so from the entrance some still cross in front of it: keep them thin and let the count show between them.
+**Not touched** (see [screens](#screens-leave-them-alone)). The refit makes the hall worthy of her: ink-dark padding behind the screens so they stand out, pearl ribs framing them. The black girders and hub that hold her white ring are room: replace them with slim pearl stays to the ribs, and leave the ring itself where it hangs, y 13.15. From the entrance the screens cross in front of the board, as today.
 
 ### Floor and edges
-- Well terraces in dark resin with pearl nosings; the pedestal pearl with lit rings. Dark rubber walks to each door, their edge lines pearl, not neon.
+- Well terraces in dark resin with pearl nosings; the pedestal's body pearl, its lit rings as they are. Dark rubber walks to each door, their edge lines pearl, not neon.
 - **Pylons:** plain modern pillars with a frosted lantern top. No rivets, no brass boxes.
 - The four purge manifolds at (±19.65, −72.7 / −89.3): tall white valve bodies with gold throats, frost on their lips. Two more dry skids stand where the planters were.
-- The dais is a watch-keeper's bridge: curved plum consoles where today's desks are, the planning table, amber door dead centre.
+- The dais is a watch-keeper's bridge: plum consoles built round today's terminals, the planning table, amber door dead centre. The two HULL ΔT screens by the door stay in clear view.
+- The two vault maps over the catwalk keep a plain dark wall behind them: no rib, pipe or arch crosses one.
 - Catwalk underside pale and ribbed: you spend a third of the fight below it.
 
 ### Its states
 
 The sequence is `atrium-lockdown.ts` as it stands. This is what the *room* does round it.
 
-| State | HALCYON and the board, as built | The room |
+| State | HALCYON and the board, already built | The room |
 |---|---|---|
-| **1. Before** (`at1`–`at4`) | slow orbit, lavender-white. Board calm, 2,184 | standby pools, starlight, clear air |
+| **1. Before** (`at1`–`at4`) | slow orbit, pale blue. Board calm, 2,184 | standby pools, starlight, clear air |
 | **2. The gaze** | screens stop, turn to you, warm to amber | still |
 | **3. Alarm** | screens snap toward the hit, red | red beacons, one door at a time |
-| **4. The hit** | a third of the screens die | lamps out, then back weaker; haze sifting from the dome |
-| **5. The count** (`at5`) | **the board falls to 1,472 and bleeds red.** It is the whole picture | every lamp dim. Its red light falls on the lift wall, the catwalk and the floor |
-| **6. Purge and Prime** (`at6`) | orbit fast, coolant blue | manifolds pour, the well fills to its rim, frost climbs the ribs' feet; red over sealed doors |
+| **4. The hit** | a third of the screens die | lamps out, then back weaker, and dust from the roof, as built |
+| **5. The count** (`at5`) | **the board falls to 1,472 and bleeds red.** It is the whole picture | every lamp dim, so its red reaches the lift wall, the catwalk and the floor |
+| **6. Purge and Prime** (`at6`) | orbit fast, coolant blue, as built | manifolds pour and the well fills, as built; red over sealed doors |
 | **7. After** (`at7`) | standby. Board steady at 1,472 | **amber door and green lamp** are the brightest things; mist thinning at your knees |
 
 Nothing breaks open: no holes, fire or wreckage.
@@ -230,7 +263,7 @@ Nothing breaks open: no holes, fire or wreckage.
 - **Theatre.** An ellipse drawn in the roof, the light and the floor, since the walls stay put: a shallow coved dome (up to 8 m from 6.7), a round clean-air ceiling 5 m wide, and under it the only pale floor on the deck. The table and scanner ring stand at its focus, properly modelled: padded plum top, white ring with a lit inner edge. Today's two surgical lamps hang over them on slimmer pearl arms.
 - **Gallery** (+2.4): dark and quiet, low plum seats and desks at the glass (inside today's desk footprints), slim pearl rails, looking down at a bright table.
 - **Light:** white and shadowless in the ward, one hard pool in the theatre, violet sterilising strips in the scrub room, the gallery dark.
-- **Dressing:** today's cabinets, trolleys and monitors, remade; instruments under sealed film.
+- **Dressing:** today's cabinets and trolleys, remade; instruments under sealed film. The alcoves are built round the headwalls' screens.
 
 **Cameras:** `md1` ward, `md2` theatre, `md3` from the gallery, `md4` ward, looking back.
 
@@ -241,7 +274,7 @@ Nothing breaks open: no holes, fire or wreckage.
 **Feeling:** stepping outside in winter. **Remember:** the crane in its ice. **Keep:** crane, tanks, cassettes, open ice, gantry. **What looks bad today:** dark blue warehouse walls with pale panel grids, flat blue fog, rusty rails and tanks.
 
 - **Shape.** The ice, ramp, gantry and pylons stay. **The z −94 wall opens, behind a mesh guard, onto a rack canyon**: two rack faces 12 m high, 4 m apart, running 35 m back into frost and dark, with a stacker crane stopped in the aisle. The sawtooth roof keeps its height, 10 to 11.8 m: deep pearl trusses with finned coolers hung between them.
-- **Walls** of padded freezer panel, quilted by frost at every joint: hoarfrost feathers thickest at the door seals and the ceiling, where warm air got in, and thins toward the floor.
+- **Walls** of padded freezer panel, quilted by frost at every joint: hoarfrost feathers thickest at the door seals and the ceiling, where warm air got in, and thins toward the floor. None on the screens: the big HULL ΔT on the west wall reads from the ice.
 - **Crane 2:** cab, trolley and rail in clear, layered ice, icicles a metre long, the amber card glowing through the cab's frosted glass. The hero, and the only thing lit from inside.
 - **The ice floor** is a pale, scraped sheet with depth, wheel tracks frozen into it, blue where it's thick (`ice-and-water`). It must read as slippery and stay easy to see robots against.
 - **Tanks:** thick-walled, clean bright orange, banded in steel, a frost line at the liquid level. The one with the valve has the clearest floor round it.
@@ -272,7 +305,7 @@ Approved 2026-12-22, except the last. None touches a place you can stand.
 
 | | Change | Touches | Risk |
 |---|---|---|---|
-| 1 | **Atrium: ten-sided drum above y 12.6, dome to 30** (19.5 today), nine arches of quilting and pipes, oculus up from 23 to 32 | `b.shell` roof and walls, oculus, its spot (22 m long today), dome lamps, dust at the hit, reverb | The drum is outside zone C's box, so it needs `b.claim('C')`. The arches overhang Med-Deck and Cold Storage by up to 3 m: keep both roofs under 12.2 m |
+| 1 | **Atrium: ten-sided drum above y 12.6, dome to 30** (19.5 today), nine arches of quilting and pipes, oculus up from 23 to 32 | `b.shell` roof and walls, oculus, its spot (22 m long today), dome lamps, the girders round HALCYON's ring (the ring stays at y 13.15), where the hit's dust falls from, reverb | The drum is outside zone C's box, so it needs `b.claim('C')`. The arches overhang Med-Deck and Cold Storage by up to 3 m: keep both roofs under 12.2 m |
 | 2 | **Planters out, dry coolant skids in,** same footprint | (±10, −62.1) and their lamps | None: same colliders |
 | 3 | **Cryo-Bay 2: ribs and roof to 15 m; five decks of pods below the trench grating** | roof; trench floor (drawn only) | Something dropped through the grating must still land: keep the −0.7 collider |
 | 4 | **Corridor: the tube swells to 7 m high and 1 m wider behind the colliders at the Break** | walls and roof, z −35 to −45 | A wall seen 1 m behind its collider: put a rail or pipe on the collider's line |
@@ -326,7 +359,7 @@ Textures: 16 MB a room. No 2048 skins. Ten point lamps and four spots in view; t
 4. **`pod-bank.ts`, for the pod bay only:** the instanced ranks of `stacks.ts` with three versions of the pod (hero; 1,500 triangles inside 15 m; 120 beyond), for bays 1 and 3 and the decks under the grating. Today's pods are most of the bay's 600,000 triangles. New canopies: frost, inner light, the sleeper's outline.
 
 **2. Two agents.**
-- **Atrium:** C with its seven states. The master picture, so it sets the deck. The biggest job. Shoot `at5` and `at7` before and after: the board itself must look the same in both.
+- **Atrium:** C with its seven states. The master picture, so it sets the deck. The biggest job. Shoot `at1`, `at2`, `at5` and `at7` before and after: the board and HALCYON must look the same in both.
 - **Pod bay:** A, then B. Starts on A because it shares `pod-bank` and the ribs.
 
 **3. Two agents.**
@@ -335,7 +368,9 @@ Textures: 16 MB a room. No 2048 skins. Ten point lamps and four spots in view; t
 
 **4. One agent, last:** the doorways between rooms from both sides, `leaks.js`, one walk of the whole level with every line, then load time (a deterministic build and a place in `crewed.ts`).
 
-Never more than three at once, counting the lead's reviewer. `corearray.ts` and `atrium-lockdown.ts` belong to the atrium's agent; `cryopod.ts` to the shared-parts agent, then the pod bay's.
+**Every agent** shoots each screen in its rooms head-on before and after, from the same pose: same place, same picture.
+
+Never more than three at once, counting the lead's reviewer. `atrium-lockdown.ts` belongs to the atrium's agent; nobody edits `corearray.ts`, `sleeperboard.ts`, `hullscreen.ts`, `podscreen.ts` or `panelfx.ts`; `cryopod.ts` to the shared-parts agent, then the pod bay's.
 
 ---
 
