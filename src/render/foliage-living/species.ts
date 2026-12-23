@@ -291,7 +291,7 @@ export const KINDS = {
     // Sown among the vegetables to keep pests off them.
     herb(g, { stems: 9, reach: 0.17, height: 0.32, layers: ['parsley'], pairs: 4, leaf: 0.12, wide: 0.9, pitch: 0.45, droop: 0.4 });
     for (let i = 0; i < 9; i++) {
-      const a = i * GOLDEN + 0.4, d = 0.2 * Math.sqrt((i + 0.4) / 9), top = vec(Math.cos(a) * d, g.r(0.33, 0.43), Math.sin(a) * d), tint = scaled(i % 3 ? [0.85, 0.36, 0.0] : [0.88, 0.52, 0.01], g.r(0.88, 1.1)), face = vec(g.r(-0.4, 0.4), 1, g.r(-0.4, 0.4));
+      const a = i * GOLDEN + 0.4, d = 0.2 * Math.sqrt((i + 0.4) / 9), top = vec(Math.cos(a) * d, g.r(0.33, 0.43), Math.sin(a) * d), tint = scaled(i % 3 ? [0.8, 0.43, 0.0] : [0.84, 0.6, 0.01], g.r(0.88, 1.1)), face = vec(g.r(-0.4, 0.4), 1, g.r(-0.4, 0.4));
       g.tube([vec(top.x * 0.5, 0.12, top.z * 0.5), top], 0.0032, 0.0028, { swayTo: 0.02 });
       g.flower(top, face, 0.042, 9, 'petal', tint, { open: 1.15, rings: 3, near: true });
       g.bloom(top.clone().add(vec(0, 0.012, 0)), face, 0.085, 'blossom', { tint });

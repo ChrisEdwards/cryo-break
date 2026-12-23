@@ -88,8 +88,8 @@ export const RING_PAINTS = p({
   deckFrame: { layer: 'brushed', tint: 0x7f7a75, metal: 0.42, rough: 0.02, wear: 'polish' },
   deckPale: { layer: 'perf', tint: 0xc4afa4, metal: 0.3, rough: 0, tile: 1.2, wear: 'polish' },
   kerbStone: { layer: 'enamel', tint: 0xbda89c, metal: 0.04, rough: 0.08, wear: 'chalk' },
-  deckWet: { layer: 'perf', tint: 0x362f2a, metal: 0, rough: 0.1, tile: 1.2, wear: 'polish' },
-  deckWetFrame: { layer: 'brushed', tint: 0x3c3530, metal: 0.1, rough: 0.02, wear: 'polish' },
+  deckWet: { layer: 'perf', tint: 0x25221f, metal: 0, rough: 0.04, tile: 1.2, wear: 'polish' },
+  deckWetFrame: { layer: 'brushed', tint: 0x4a433d, metal: 0.1, rough: 0.02, wear: 'polish' },
   railYellow: { layer: 'enamel', tint: 0xe8dc00, metal: 0.05, rough: -0.02 },
   pipeBlue: { layer: 'plastic', tint: 0x2b5f94, metal: 0, wear: 'chalk' },
   pipeRed: { layer: 'plastic', tint: 0xa8402c, metal: 0, wear: 'chalk' },
@@ -115,7 +115,7 @@ export const RING_PAINTS = p({
   // the header tank's wall: the same coating in longer lengths, bleached by hard water
   tankLining: { layer: 'lining', tint: 0x6a7773, metal: 0.12, tile: 3.4, relief: 0.35, wear: 'chalk' },
   // the irrigation main: deep blue-green outside, wet lining inside
-  tealMain: { layer: 'enamel', tint: 0x1b4c52, metal: 0.12, rough: -0.03 },
+  tealMain: { layer: 'enamel', tint: 0x2b5850, metal: 0.12, rough: -0.03 },
   boreLining: { layer: 'lining', tint: 0x4a6b73, metal: 0.16, tile: 2.6, relief: 0.4, wear: 'chalk' },
   // the slosh baffles: sheet with real holes, cut by the wet ring material (ring-wet.ts)
   holed: { layer: 'brushed', tint: 0xc9cfcf, metal: 0.3, rough: 0.04, wear: 'polish' },

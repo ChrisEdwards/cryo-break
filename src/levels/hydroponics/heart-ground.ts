@@ -7,7 +7,7 @@ import { BANK, bar, beam, clip, deckPanel, dress, front, round, type FrontOption
 import {
   arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
   MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS,
-  WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, type Incline,
+  WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WALL_STEPS, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
 import { collidersOnly, hash, Part, pick, type Paint } from './kit/paint';
 import { ball, box, plate, tube, type G } from './kit/shape';
@@ -61,6 +61,7 @@ function colliders(b: LevelBuilder) {
   const kerb = (plan: Outline, floor: number, top: number) => blockMesh(b, 'cover', slabGeometry(plan, top, top - floor + 0.02));
   for (const { plan, top } of [...BANKS, ...SHELVES]) kerb(plan, GROUND, top);
   for (const { r, from, to, floor } of WALL_BEDS) kerb(arcBed(r, WALL, from, to), floor, floor + KERB);
+  for (const { r, out, from, to, foot, top } of WALL_STEPS) kerb(arcBed(r, out, from, to), foot, top);
   for (const { plan, floor } of ISLANDS) kerb(plan, floor, floor + KERB);
   for (const { line, far } of TROUGHS) kerb(strip(line, far, -0.12), ARRIVAL, ARRIVAL + 0.42);
 }
@@ -223,6 +224,10 @@ function arrival(b: LevelBuilder) {
   front(p, [[93.2, -70.45], [88, -70.2], rampEnd(NORTHWEST_RAMP, 'high')[0]].map(([x, z]): Point => [x!, z!]), SHELVES[0]!.top - 0.05, y, { foot: false, lamps: 2 });
   p.place(b, [0, 0, 0]);
 }
+/** The steps a wall bed climbs in. */
+const steps = (p: Part, low: number, high: number) => {
+  for (const { r, out, from, to, foot, top } of WALL_STEPS) if (foot > low && foot < high) { const plan = arcBed(r, out, from, to); sides(p, plan, foot, top, { lamps: 0, foot: false, pitch: 2, shows: off(out - 0.004) }); soil(p, plan, top); }
+};
 /** The stepped planters between terrace and water. */
 function shelves(p: Part, which: number[]) {
   for (const i of which) {
@@ -240,6 +245,7 @@ function west(b: LevelBuilder) {
   const edge: Outline = [rampEnd(NORTHWEST_RAMP, 'low')[0], [79.2, -61.5], [79.6, -57], [78, -53], rampEnd(SOUTHWEST_RAMP, 'high')[0]];
   front(p, edge, SHELVES[2]!.top - 0.05, y, { foot: false, lamps: 2 });
   for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97), drains: true }); soil(p, plan, floor + KERB); }
+  steps(p, y, 99);
   for (const { plan, floor } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: 4 }); soil(p, plan, floor + KERB); }
   p.place(b, [0, 0, 0]);
 }
@@ -257,6 +263,7 @@ function ground(b: LevelBuilder) {
   // Under the balcony, where nobody plants.
   pave(p, UNDER_BALCONY, y + 0.008); promenade(p);
   for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97), drains: true }); soil(p, plan, floor + KERB); }
+  steps(p, y, WEST_TERRACE);
   for (const { plan, floor, mix } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: mix === 'shade' ? 3 : 4, shows: (_, z) => z > -76.1 }); soil(p, plan, floor + KERB); }
   // The landing round the main, and the causeway to it.
   decked(p, inset(CAUSEWAY, 0.05), GROUND + 0.04 + PROUD, { turn: Math.atan2(CAUSEWAY[2]![1] - CAUSEWAY[1]![1], CAUSEWAY[2]![0] - CAUSEWAY[1]![0]) });

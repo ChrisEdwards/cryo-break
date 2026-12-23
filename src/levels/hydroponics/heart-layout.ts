@@ -54,8 +54,8 @@ export const collarEdge = (degrees: number) => { const t = degrees * Math.PI / 1
 export interface GrowPanel { at: V3; roof: V3; w: number; h: number; yaw: number; tilt: number; rose: number }
 export const GROW_PANELS: GrowPanel[] = ([
   // angle, distance out, how many side by side, how rosy
-  [12, 0.66, 2, 0.2], [42, 0.68, 3, 0.1], [72, 0.7, 2, 0], [103, 0.7, 3, 0.15], [136, 0.68, 2, 0.6], [166, 0.66, 2, 1], [198, 0.64, 2, 0.35], [228, 0.6, 2, 0.1],
-  [306, 0.58, 2, 0.15], [342, 0.62, 2, 0.5], [26, 0.36, 1, 0.3], [86, 0.4, 2, 0], [150, 0.36, 1, 0.8], [212, 0.34, 1, 0.2], [326, 0.34, 1, 0.3],
+  [12, 0.55, 2, 0.2], [42, 0.55, 3, 0.1], [72, 0.55, 2, 0], [103, 0.55, 3, 0.15], [136, 0.55, 2, 0.6], [166, 0.55, 2, 1], [198, 0.55, 2, 0.35], [228, 0.54, 2, 0.1],
+  [306, 0.58, 2, 0.15], [342, 0.55, 2, 0.5], [26, 0.36, 1, 0.3], [86, 0.4, 2, 0], [150, 0.36, 1, 0.8], [212, 0.34, 1, 0.2], [326, 0.34, 1, 0.3],
 ] as const).flatMap(([degrees, r, count, rose]) => Array.from({ length: count }, (_, i): GrowPanel => {
   const [cx, cz] = drumAt(r, degrees), out = Math.atan2(cx - HEART_CENTER[0], cz - HEART_CENTER[1]), off = (i - (count - 1) / 2) * 3.5;
   const x = cx + Math.cos(out) * off, z = cz - Math.sin(out) * off, y = heartRoof(x, z);
@@ -169,6 +169,13 @@ export const WALL_BEDS = [
   { r: 0.89, from: 22, to: 54, floor: GROUND }, { r: 0.89, from: 56, to: 78, floor: GROUND },
 ];
 export const KERB = 0.5;
+/** Two of them climb the wall in steps, so that what grows there stands up as a field from across the pond: the step's edge, and its
+ * height over the bed. */
+export const WALL_STEPS = [
+  { from: 168, to: 212, floor: WEST_TERRACE + KERB, steps: [[0.898, 0.75], [0.94, 1.5]] }, { from: 22, to: 54, floor: GROUND + KERB, steps: [[0.916, 0.7], [0.948, 1.4]] },
+].flatMap(({ from, to, floor, steps }) => steps.map(([r, up], i) => ({ r: r!, out: steps[i + 1]?.[0] ?? WALL, from, to, foot: floor + (steps[i - 1]?.[1] ?? 0), top: floor + up! })));
+/** The planted gallery hung under the dome's foot: the ring of green, wheat and pipework round the main. */
+export const GALLERY = { r: 0.72, wide: 1.55, y: GROUND + 13.4, from: 334, to: 592 };
 /** Beds standing free: two the path winds past, the island on the west terrace, the undercroft's, and the one along the way in. */
 export const ISLANDS: { plan: Outline; floor: number; mix: 'understorey' | 'shade' | 'kitchen' }[] = [
   { plan: oval(120.6, -57.2, 2.2, 3.4), floor: GROUND, mix: 'understorey' }, { plan: oval(109.4, -32.9, 3.4, 1.3), floor: GROUND, mix: 'understorey' },
@@ -198,9 +205,9 @@ export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number 
   { kind: 'citrus', at: [91, ARRIVAL + 0.4, -79.4], height: 5 }, { kind: 'fig', at: [125, GROUND + 0.4, -36.6], height: 5.6 },
   { kind: 'citrus', at: [84.5, WAKE_TERRACE + 0.2, -32.6], height: 4.4 },
   // In the wall beds, between the big ones.
-  { kind: 'citrus', at: tree(0.93, 179, WEST_TERRACE + 0.4), height: 4.2 }, { kind: 'banana', at: tree(0.92, 204, WEST_TERRACE + 0.4), height: 3.7 },
+  { kind: 'citrus', at: tree(0.92, 179, WEST_TERRACE + 1.1), height: 3.8 }, { kind: 'banana', at: tree(0.92, 204, WEST_TERRACE + 1.1), height: 3.4 },
   { kind: 'banana', at: tree(0.92, 351, GROUND + 0.4), height: 3.9 }, { kind: 'citrus', at: tree(0.92, 0, GROUND + 0.4), height: 4.4 },
-  { kind: 'citrus', at: tree(0.94, 28, GROUND + 0.4), height: 4.2 }, { kind: 'banana', at: tree(0.94, 60, GROUND + 0.4), height: 3.5 },
+  { kind: 'citrus', at: tree(0.932, 28, GROUND + 1.1), height: 3.8 }, { kind: 'banana', at: tree(0.94, 60, GROUND + 0.4), height: 3.5 },
   // Dwarfs on the cascades, rooted a step below the terrace behind them.
   { kind: 'citrus', at: [87.6, GROUND + 3.2, -69.2], height: 3.1 }, { kind: 'citrus', at: [80, GROUND + 2.1, -61.8], height: 2.9 }, { kind: 'fig', at: [88.4, GROUND + 0.8, -41], height: 3 },
 ];
@@ -234,10 +241,6 @@ export const WIRES: { from: number; to: number; y: number; drop: [number, number
   { from: 136, to: 160, y: WEST_TERRACE + 5.2, drop: [1.2, 3.4] }, { from: 98, to: 134, y: WAKE_TERRACE + 4.8, drop: [1, 3] },
   { from: 62, to: 97, y: GROUND + 5.6, drop: [1.2, 3.4] }, { from: 18, to: 60, y: GROUND + 5.2, drop: [1.2, 3.4] },
   { from: 322, to: 378, y: GROUND + 6.6, drop: [1.2, 4.2] },
-  { from: 38, to: 88, y: GROUND + 11.9, drop: [0.7, 4.2], r: 0.78 }, { from: 96, to: 146, y: GROUND + 11.6, drop: [0.7, 4.2], r: 0.78 }, { from: 154, to: 200, y: GROUND + 13, drop: [0.7, 4.2], r: 0.78 },
-  { from: 44, to: 74, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 }, { from: 108, to: 140, y: GROUND + 15.4, drop: [1.6, 4.2], r: 0.6 },
-  // The foot of the dome, all the way round the far side: it closes the view up the main.
-  { from: 20, to: 66, y: GROUND + 9.4, drop: [0.6, 4.6], r: 0.9 }, { from: 72, to: 118, y: GROUND + 9, drop: [0.6, 4.2], r: 0.9 }, { from: 124, to: 176, y: GROUND + 9.8, drop: [0.6, 4], r: 0.9 },
 ];
 
 // ---- The pond, its shore, and the irrigation main standing in it.

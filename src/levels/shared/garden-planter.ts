@@ -21,6 +21,8 @@ export interface Tier {
   spacing: number; scale: [number, number];
   /** Metres of one crop before the next begins. 0 mixes them plant by plant. */
   block?: number;
+  /** Times the garden's own tint. */
+  tint?: [number, number, number];
 }
 
 /** What grows together. Crops stand in blocks, low at the front and tall at the back, over a floor of creepers. */
@@ -68,6 +70,17 @@ export const MIXES = {
     { from: 0, to: 0.55, crops: [['mint', 1.4], ['lavender', 1.6], ['lettuce', 1], ['basil', 2.6], ['marigold', 1.6]], spacing: 0.4, scale: [1.05, 1.45], block: 1.4 },
     { from: 0.3, to: 1, crops: [['taro', 4], ['fern', 2], ['squash', 2]], spacing: 0.7, scale: [0.8, 1.4], block: 1.6 },
   ],
+  /** Flowers beside a walk, in drifts of one colour, a step or two from your feet. */
+  border: [
+    { from: 0, to: 1, crops: [['clover', 2], ['thyme', 3]], spacing: 0.5, scale: [0.85, 1.2] },
+    { from: 0, to: 0.6, crops: [['marigold', 4], ['lavender', 2.4], ['thyme', 1], ['basil', 0.8]], spacing: 0.34, scale: [0.95, 1.3], block: 1.5 },
+    { from: 0.45, to: 1, crops: [['lavender', 4], ['marigold', 2.4], ['squash', 1.6], ['mint', 0.6]], spacing: 0.4, scale: [1.15, 1.55], block: 1.7 },
+  ],
+  /** A trough high overhead: seen from below and from far off, so only outline and colour count. */
+  gallery: [
+    { from: 0, to: 0.4, crops: [['basil', 3], ['lettuce', 2], ['mint', 2], ['fern', 2], ['marigold', 1.6], ['squash', 2]], spacing: 0.46, scale: [1.3, 1.8], block: 1.8 },
+    { from: 0.4, to: 1, crops: [['tomato', 3], ['chard', 2], ['taro', 2], ['pole', 1.6], ['kale', 1]], spacing: 0.62, scale: [0.95, 1.4], block: 2.6 },
+  ],
   /** Ground cover only. */
   carpet: [
     { from: 0, to: 1, crops: [['clover', 3], ['moss', 2], ['thyme', 2]], spacing: 0.55, scale: [0.9, 1.4] },
@@ -104,10 +117,10 @@ export class GardenPlanter {
   }
 
   /** One plant. The same call always grows the same plant. */
-  add(kind: LivingKind, pos: V3, { scale = 1, yaw = this.between(0, Math.PI * 2), tint, tilt = kindOf(kind).hangs ? 0 : this.between(0, 0.09) }: Partial<Omit<LivingPlanting, 'kind' | 'pos'>> = {}) {
+  add(kind: LivingKind, pos: V3, { scale = 1, yaw = this.between(0, Math.PI * 2), tint, ripe = [1, 1, 1], tilt = kindOf(kind).hangs ? 0 : this.between(0, 0.09) }: Partial<Omit<LivingPlanting, 'kind' | 'pos'>> & { /** Times the garden's own tint. */ ripe?: [number, number, number] } = {}) {
     // Neighbours differ a little in colour: a warmer one here, a deeper one there.
     const v = this.between(0.88, 1.1), w = this.between(-0.05, 0.08);
-    this.plants.push({ kind, pos, yaw, scale, tilt, seed: Math.floor(this.random() * 2 ** 31), tint: tint ?? [v * (1 + w) * this.warm[0], v * this.warm[1], v * (1 - w) * this.warm[2]] });
+    this.plants.push({ kind, pos, yaw, scale, tilt, seed: Math.floor(this.random() * 2 ** 31), tint: tint ?? [v * (1 + w) * this.warm[0] * ripe[0], v * this.warm[1] * ripe[1], v * (1 - w) * this.warm[2] * ripe[2]] });
   }
 
   bed(outline: Outline, y: number, mix: MixName | Tier[], { back, spacing = 1, scale = 1, clear, inset = 0.12 }: BedOptions = {}) {
@@ -133,7 +146,7 @@ export class GardenPlanter {
         if (d < tier.from + (tier.from && wobble) || d > tier.to + (tier.to < 1 ? wobble : 0.01) || taken.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < apart)) continue;
         taken.push([x, z]);
         const kind = centres ? centres.reduce((a, c) => ((c.x - x) ** 2 + (c.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? c : a)).kind : this.pick(tier.crops);
-        this.add(kind, [x, y, z], { scale: this.between(...tier.scale) * scale });
+        this.add(kind, [x, y, z], { scale: this.between(...tier.scale) * scale, ripe: tier.tint });
       }
     }
   }

@@ -8,21 +8,21 @@ import { rippleDetail } from './ice-detail';
 
 export interface Streak { pos: THREE.Vector3Like; color: THREE.ColorRepresentation; /** 1 is a small wall lamp. */ strength: number; /** Metres across. */ width?: number }
 const MAX = 20;
-export function wetStreaks(plan: THREE.BufferGeometry, { lamps, block, floor, rills = 0 }: { lamps: Streak[]; /** A round pillar that hides lamps behind it. */ block: { x: number; z: number; r: number }; /** Height the lamps mirror in. */ floor: number; /** Threads of water still running in to the pillar's foot, 0..1. */ rills?: number }) {
+export function wetStreaks(plan: THREE.BufferGeometry, { lamps, block, floor, rills = 0, fray = 1 }: { lamps: Streak[]; /** A round pillar that hides lamps behind it. */ block: { x: number; z: number; r: number }; /** Height the lamps mirror in. */ floor: number; /** How much the film breaks the smears up: 1 is a patchy, half-dry floor, 0 an even film. */ fray?: number; /** Threads of water still running in to the pillar's foot, 0..1. */ rills?: number }) {
   if (lamps.length > MAX) throw new Error(`wetStreaks: ${lamps.length} lamps, at most ${MAX}`);
   const at = Array.from({ length: MAX }, (_, i) => { const l = lamps[i]; return new THREE.Vector4(l?.pos.x ?? 0, l?.pos.y ?? 0, l?.pos.z ?? 0, l ? (l.width ?? 0.35) / 2 : 0); });
   const color = Array.from({ length: MAX }, (_, i) => new THREE.Color(lamps[i]?.color ?? 0).multiplyScalar(lamps[i]?.strength ?? 0));
   const material = new THREE.ShaderMaterial({
     name: 'wet-streaks', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uAt: { value: at }, uColor: { value: color }, uBlock: { value: new THREE.Vector4(block.x, block.z, block.r, floor) }, uNoise: { value: null }, uTime: { value: 0 }, uLevel: { value: -9999 }, uStir: { value: 0 }, uRills: { value: rills } },
+    uniforms: { uAt: { value: at }, uColor: { value: color }, uBlock: { value: new THREE.Vector4(block.x, block.z, block.r, floor) }, uNoise: { value: null }, uTime: { value: 0 }, uLevel: { value: -9999 }, uStir: { value: 0 }, uRills: { value: rills }, uFray: { value: fray } },
     vertexShader: 'varying vec3 vW; uniform float uLevel; void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.y = max(w.y, uLevel) + 0.007; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: /* glsl */ `
-      varying vec3 vW; uniform vec4 uAt[${MAX}]; uniform vec3 uColor[${MAX}]; uniform vec4 uBlock; uniform sampler2D uNoise; uniform float uTime, uStir, uRills, uLevel;
+      varying vec3 vW; uniform vec4 uAt[${MAX}]; uniform vec3 uColor[${MAX}]; uniform vec4 uBlock; uniform sampler2D uNoise; uniform float uFray, uTime, uStir, uRills, uLevel;
       void main() {
         vec2 eye = cameraPosition.xz, here = vW.xz - eye; float far = length(here), up = cameraPosition.y - uBlock.w; vec2 dir = here / max(far, 0.01), side = vec2(-dir.y, dir.x);
         // Slopes in the film: coarse ones bend the smear, fine ones fray it.
         vec4 a = texture2D(uNoise, vW.xz / 1.7 + uTime * vec2(0.012, 0.009)), b = texture2D(uNoise, vW.xz / 0.43 - uTime * vec2(0.02, 0.013));
-        float bend = (a.r - 0.5) * 0.24 + (b.r - 0.5) * 0.16, film = smoothstep(0.25, 0.62, a.a * 0.55 + b.a * 0.45), grain = 0.55 + 0.9 * b.a;
+        float bend = ((a.r - 0.5) * 0.24 + (b.r - 0.5) * 0.16) * mix(0.5, 1.0, uFray), film = smoothstep(0.25, 0.62, a.a * 0.55 + b.a * 0.45), grain = 0.55 + 0.9 * b.a;
         vec3 sum = vec3(0.0);
         // Threads of water finding their way to the drain: they split, wander and pulse, and take the light twice.
         float rill = 0.0;
@@ -56,7 +56,7 @@ export function wetStreaks(plan: THREE.BufferGeometry, { lamps, block, floor, ri
           s *= smoothstep(uBlock.z - 0.05, uBlock.z + 0.15, length(c - ray * t));
           sum += uColor[i] * s;
         }
-        gl_FragColor = vec4(sum * (film * grain + 2.2 * rill) + rill * vec3(0.016, 0.022, 0.021), 1.0);
+        gl_FragColor = vec4(sum * (mix(1.0, film * grain, uFray) + 2.2 * rill) + rill * vec3(0.016, 0.022, 0.021), 1.0);
       }`,
   });
   // Textures need a DOM, and tests build levels without one.

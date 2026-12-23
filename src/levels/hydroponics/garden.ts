@@ -2,11 +2,12 @@
 import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import { GardenPlanter, type Outline } from '../shared/garden-planter';
 import {
-  arcBed, ARRIVAL, ARRIVAL_SOLID, BALCONY, BANKS, beside, BLOCK_TOP, CAUSEWAY, DOCK_DECK, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, NORTHWEST_RAMP, POND, pondOutline, RAILS, rampEnd,
+  arcBed, ARRIVAL, ARRIVAL_SOLID, BALCONY, BANKS, beside, BLOCK_TOP, CAUSEWAY, DOCK_DECK, DOCK_TRAYS, dockAt, drumAt, GROUND, HEART_CENTER, inDrum, ISLANDS, KERB, NOOK, NORTHWEST_RAMP, POND, pondOutline, RAILS, rampEnd, GALLERY, WAKE_TERRACE, WALL_STEPS,
   SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TREES, TROUGHS, WAKE_PLAN, WALL, WALL_BEDS, WEST_PLAN, WEST_TERRACE, WIRES,
 } from './heart-layout';
 import { heartBounce } from './heart-bounce';
-import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY, WEST_WALKS } from './heart-ground';
+import { GALLERY_LINE, GALLERY_SOIL, galleryBack } from './heart-gallery';
+import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY, WALKS, WEST_WALKS } from './heart-ground';
 import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
 
 const at = (y: number) => ([x, z]: [number, number]): V3 => [x, y, z];
@@ -28,8 +29,8 @@ function nearAny(outlines: Outline[], gap: number) {
   return (x: number, z: number) => list.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && (insidePoly(o.plan, x, z) || toLine(x, z, o.line) < gap));
 }
 
-/** Fields of ripe wheat in the wall beds, by angle: gold bands you can see from the door, the dock and the foot of the main. */
-const WHEAT = [[28, 40], [61, 72], [172, 184], [195, 206], [244, 252], [345, 355]] as const;
+/** Ripe wheat in the flat wall beds, by angle. The big fields stand on WALL_STEPS, and there are two on the gallery. */
+const WHEAT = [[61, 72], [244, 252], [345, 355]] as const;
 
 export function plantHeart(b: LevelBuilder) {
   const garden = new GardenPlanter(9, [1.52, 1.08, 0.5]);
@@ -45,12 +46,23 @@ export function plantHeart(b: LevelBuilder) {
   for (const { plan, top } of BANKS) garden.bed(plan, top, 'wall', { scale: 1.2, back: (x, z) => Math.min(1, toLine(x, z, plan.slice(0, 2)) / 5) });
   const ripe = (x: number, z: number) => { const { degrees } = inDrum(x, z); return WHEAT.some(([from, to]) => degrees > from && degrees < to); };
   for (const { r, from, to, floor } of WALL_BEDS) {
+    const step = WALL_STEPS.find((s) => s.from === from && s.foot === floor + KERB);
+    if (step) { garden.bed(arcBed(r, step.r, from, to), floor + KERB, 'border', { back: (x, z) => (inDrum(x, z).r - r) / (step.r - r) }); continue; }
     const back = (x: number, z: number) => (inDrum(x, z).r - r) / (WALL - r);
     garden.bed(arcBed(r, WALL, from, to), floor + KERB, 'wall', { scale: 1.2, back, clear: ripe });
     for (const [a, c] of WHEAT) if (a < to && c > from) garden.bed(arcBed(r, WALL, Math.max(a, from), Math.min(c, to)), floor + KERB, [
       { from: 0, to: 0.3, crops: [['basil', 2], ['lettuce', 2], ['lavender', 1]], spacing: 0.42, scale: [1.05, 1.4], block: 1.6 },
-      { from: 0.2, to: 1, crops: [['wheat', 1]], spacing: 0.32, scale: [1.6, 2.1] },
+      { from: 0.2, to: 1, crops: [['wheat', 1]], spacing: 0.32, scale: [1.6, 2.1], tint: FIELD[0]!.tint },
     ], { back });
+  }
+  // Fields of wheat, stepped up the wall, so that from the door they stand as tall as a man and as wide as the terrace.
+  for (const { r, out, from, to, top } of WALL_STEPS) garden.bed(arcBed(r, out, from, to), top, FIELD, { inset: 0.1 });
+  gallery(garden);
+  // Flowers either side of the walk, where the ground is open.
+  for (const { y, left, right } of WALKS) for (const [line, by] of [[left, 1], [right, -1]] as const) {
+    if (y === ARRIVAL || y === WAKE_TERRACE) continue;
+    const blocked = y === GROUND ? besideWalk : westPaved;
+    garden.bed(strip(line, by * 0.3, by * 1.25), y, 'border', { back: (x, z) => Math.min(1, (toLine(x, z, line) - 0.3) / 0.95), clear: blocked });
   }
   for (const { plan, floor, mix } of ISLANDS) garden.bed(plan, floor + KERB, mix, mix === 'shade' ? { back: (_, z) => (-75.1 - z) / 1.1 } : {});
   for (const { plan, floor, mix } of ISLANDS) if (mix === 'understorey') garden.drape([...plan, plan[0]!].map(at(floor + KERB)), [0.35, 0.62], { bare: 0.45 });
@@ -99,6 +111,20 @@ export function plantHeart(b: LevelBuilder) {
   garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]], { bounce: heartBounce });
 }
 
+const FIELD = [{ from: 0, to: 1, crops: [['wheat', 1] as ['wheat', number]], spacing: 0.33, scale: [1.35, 1.75] as [number, number], tint: [1.75, 1.5, 0.7] as [number, number, number] }];
+/** The trough under the dome: low crops spilling over its lip, tall ones behind the rail, two stretches of wheat and small trees. */
+function gallery(garden: GardenPlanter) {
+  const { from, to } = GALLERY, wheat = (x: number, z: number) => { const { degrees } = inDrum(x, z); return (degrees > 78 && degrees < 98) || (degrees > 150 && degrees < 172); };
+  // A stretch at a time, or the search for a free spot covers the whole room.
+  for (let a = from; a < to - 1; a += 21.5) {
+    const span = [Math.round((to - a - 21.5) / 3), Math.round((to - a) / 3) + 1] as const, plan = strip(GALLERY_LINE.slice(Math.max(0, span[0]), span[1]), -0.1, 0.1 - GALLERY.wide);
+    garden.bed(plan, GALLERY_SOIL, 'gallery', { back: galleryBack, clear: wheat });
+    garden.bed(plan, GALLERY_SOIL, [{ ...FIELD[0]!, scale: [1.25, 1.6] }], { back: galleryBack, clear: (x, z) => !wheat(x, z) || galleryBack(x, z) < 0.12 });
+  }
+  garden.drape(GALLERY_LINE.map(at(GALLERY.y + 0.36)), [0.6, 4.4], { every: 0.3, bare: 0.5, block: 1.4 });
+  for (const [degrees, height] of [[352, 3.3], [24, 2.6], [64, 2.1], [128, 2.2], [186, 3], [214, 3.4]] as const) { const [x, z] = drumAt(GALLERY.r * 1.035, degrees); garden.tree('citrus', [x, GALLERY_SOIL, z], height); }
+}
+
 /** The ground level from the pond's coping to the wall. */
 const ring = (from: number, to: number): Outline => {
   const n = Math.ceil((to - from) / 6), shoreAt = pondOutline(-0.03).map(([x, z]) => inDrum(x, z).r), line = (r: (d: number) => number) => Array.from({ length: n + 1 }, (_, i) => { const d = from + (to - from) * i / n; return drumAt(r(d), d); });
@@ -109,7 +135,7 @@ const COVERED: Outline[] = [
   ...ISLANDS.filter((i) => i.floor === GROUND).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === GROUND).map((w) => arcBed(w.r, 1, w.from, w.to)),
   ...[NORTHWEST_RAMP, SOUTHWEST_RAMP, SOUTH_RAMP].map((r): Outline => [...rampEnd(r, 'high'), ...[...rampEnd(r, 'low')].reverse()]),
 ];
-const paved = nearAny(COVERED, 0.16);
+const paved = nearAny(COVERED, 0.16), besideWalk = nearAny([...COVERED, pondOutline(-0.02)], 0.1);
 
 const WEST_COVERED = [...WEST_WALKS, ...ISLANDS.filter((i) => i.floor === WEST_TERRACE).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === WEST_TERRACE).map((w) => arcBed(w.r, 1, w.from, w.to))];
 const westPaved = nearAny(WEST_COVERED, 0.3);
