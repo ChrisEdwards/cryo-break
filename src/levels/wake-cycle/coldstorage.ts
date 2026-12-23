@@ -137,7 +137,7 @@ export class ColdStorage {
     const master = plate(0.46, 0.15, [['DRIVE MASTER', 46, IVORY], ['CRANE 2  /  PULL TO RUN', 20, '#9fd6dd']], '#15262b', '#77949f', 0.4);
     master.position.set(...MASTER_LABEL.pos); master.rotation.y = MASTER_LABEL.yaw; scene.add(master);
     const temp = plate(1.75, 0.60, [['−60 °C', 89, '#d7f2ff'], ['DECK 2  /  COLD STORAGE', 27, '#a1c4d4']], '#122632', '#498093', 0.48);
-    temp.rotation.y = Math.PI / 2; temp.position.set(21.025, 3.27, -79.03); scene.add(temp);
+    temp.rotation.y = Math.PI / 2; temp.position.set(21.09, 3.3, -77.3); scene.add(temp);
 
     for (const spec of DEWARS) {
       const model = dewarModel(mats, spec);

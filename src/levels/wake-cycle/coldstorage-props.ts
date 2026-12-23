@@ -4,7 +4,6 @@ import { needPixels } from '../../render/painters';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, front, norm, plan, prof, rod, torus, type P2 } from '../../render/models';
-import { frostify } from '../../render/materials/frost';
 import { plateTexture } from '../shared/liftcar';
 
 export const CRANE = { home: 33.8, dock: 41.52, z: -82.4, railY: 9.25, parkY: 6.15, dockY: 5, gauge: 1.02 };
@@ -33,6 +32,8 @@ export const DEWARS = [
 ];
 export const VALVE: V3 = [32.45, 1.34, -81.2];
 const IVORY = '#e4edf1';
+/** Propellant orange, sRGB. Nothing else in the deck is painted with it. */
+const CLEAN = [232, 98, 26];
 
 export function plate(w: number, h: number, lines: [string, number, string][], bg = '#132226', edge = '#889ea8', lit = 0.22) {
   const map = plateTexture(lines, 512, Math.round(512 * h / w), bg, edge);
@@ -42,56 +43,16 @@ export function plate(w: number, h: number, lines: [string, number, string][], b
 }
 
 export function buildCraneBay(b: LevelBuilder) {
-  const { z, railY, gauge } = CRANE;
-  const p = new Prop();
-  // Two continuous, replaceable running rails on deep girders. Splices and gussets sit outside the wheel paths.
-  for (const side of [-1, 1]) {
-    const rz = side * gauge;
-    p.add('hullDark', at(cbox(18.8, 0.36, 0.24, 0.035), 0, 0.29, rz));
-    p.add('steel', at(cbox(18.8, 0.09, 0.42, 0.018), 0, 0.51, rz), at(cbox(18.8, 0.08, 0.34, 0.012), 0, 0.08, rz));
-    p.add('gunmetal', at(cbox(18.65, 0.12, 0.13, 0.022), 0, -0.017, rz));
-    p.add('steel', at(cbox(18.65, 0.055, 0.21, 0.012), 0, -0.095, rz));
-    for (const x of [-8.35, -4.18, 0, 4.18, 8.35]) {
-      p.add('gunmetal', at(cbox(0.76, 0.21, 0.04), x, 0.26, rz + side * 0.14));
-      for (const dx of [-0.26, -0.12, 0.12, 0.26]) p.add('steel', at(cyl(0.027, 0.034, 6), x + dx, 0.26, rz + side * 0.17, Math.PI / 2));
-      // Hang the girders from transverse roof steel where the sawtooth rises.
-      p.add('steel', at(cbox(0.34, 0.18, gauge * 2 + 0.86, 0.03), x, 0.6, 0));
-      p.add('hullDark', at(front([[-0.29, 0.5], [0.29, 0.5], [0.18, 0.77], [0.14, 1.85], [-0.14, 1.85], [-0.18, 0.77]], 0.2), x, 0, rz));
-    }
-    for (const end of [-1, 1]) {
-      p.add('gunmetal', at(cbox(0.28, 0.58, 0.48, 0.04), end * 9.21, -0.06, rz));
-      p.add('hazard', at(cbox(0.19, 0.36, 0.50, 0.02), end * 9.03, -0.17, rz));
-    }
-  }
-  // The power bus on the north girder and its ceramic mounts.
-  p.add('hoseBlue', rod([-9.3, 0.29, -1.37], [9.3, 0.29, -1.37], 0.037));
-  for (let x = -8.8; x <= 9; x += 0.85) p.add('podWhite', at(cyl(0.055, 0.11, 8), x, 0.29, -1.3, Math.PI / 2));
-  // The whole runway is rimed over. The fireball melts it back from the crane; the far ends stay white.
-  for (const part of p.parts) {
-    const frosted = part.mat + 'CraneRime';
-    b.derive(frosted, part.mat, (m) => frostify(m, CRANE_FROST.rail, CRANE_FROST.melt));
-    part.mat = frosted;
-  }
-  p.place(b, 36.15, railY, z);
   driveMaster(b);
   for (const x of [30.9, 37.4]) b.geo('hazard', at(cbox(0.17, 0.012, 5.8, 0.005), x, 0.073, -81.45));
   for (const end of [-84.3, -78.6]) for (const x of [31.37, 36.93]) {
     b.geo('hazard', at(cbox(0.82, 0.012, 0.17, 0.005), x, 0.073, end));
   }
   b.lamp([31.25, 7.9, -80.65], 0xd8efff, 26, 9);
-  b.flood([30.6, 5.4, -78.6], [0.65, -0.84, -0.52], { mount: 8.4, color: 0xffba79, intensity: 70, angle: 0.44, len: 7, beam: 0.10 });
+  b.flood([30.6, 5.4, -78.6], [0.65, -0.84, -0.52], { mount: 8.4, color: 0xffe2c4, intensity: 80, angle: 0.44, len: 7, beam: 0.02 });
   b.wallpack(46.94, CONSOLE[1] + 3.05, CONSOLE[2], Math.PI / 2, { color: 0xb4eaff, intensity: 12, dist: 6 });
   b.geo('gunmetal', rod([46.63, CONSOLE[1] + 0.08, CONSOLE[2]], [46.92, CONSOLE[1] + 0.08, CONSOLE[2]], 0.055));
   b.geo('steel', rod([46.92, CONSOLE[1] + 0.08, CONSOLE[2]], [46.92, CONSOLE[1] + 2.7, CONSOLE[2]], 0.038));
-  // Trunk lines are routed off the central crane aisle, with isolation couplers where they reach each rack.
-  for (const x of [30.6, 37.4]) for (const [from, to] of [[-93.6, -85.4], [-79, -68.4]]) {
-    b.geo('hoseBlue', rod([x - 0.37, 8.60, from], [x - 0.37, 8.60, to], 0.10));
-    b.geo('steel', rod([x + 0.32, 8.96, from], [x + 0.32, 8.96, to], 0.055));
-    for (let z = from + 0.6; z < to - 0.3; z += 2.35) {
-      b.geo('gunmetal', at(cbox(0.91, 0.09, 0.17, 0.02), x, 8.65, z, 0, 0, 0.08));
-      b.geo('steel', at(cyl(0.134, 0.15, 12), x - 0.37, 8.60, z, Math.PI / 2));
-    }
-  }
 }
 
 /** A pedestal beside the console carrying the drive master lever, with a conduit into the console's flank. */
@@ -288,7 +249,8 @@ export function consoleModel(mats: Record<string, THREE.Material>) {
   return root;
 }
 
-/** Spray the markings into the jacket's albedo, using the same bare-metal chips as the original enamel. */
+/** Spray the markings into the jacket's albedo. The enamel is the one bright, clean thing in here: only its grain and the
+ *  ghost of its old chips are left. */
 function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }: typeof DEWARS[number]) {
   const enamel = base.map as THREE.DataTexture;
   needPixels(enamel); // its size and its pixels are read here, while the level is still loading
@@ -320,8 +282,9 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
     const dst = (y * width + x) * 4;
     const mask = ((height - 1 - y) * width + x) * 4; // canvas starts at the top of the jacket
     const bare = THREE.MathUtils.smoothstep(orm[src + 2] / 255, 0.14, 0.84);
-    const coverage = (ink[mask + 3] / 255) * (0.95 - 0.91 * bare);
-    for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(paint[src + k], ink[mask + k], coverage);
+    const coverage = (ink[mask + 3]! / 255) * (0.95 - 0.5 * bare);
+    const grain = (paint[src]! + paint[src + 1]! + paint[src + 2]!) / 330;
+    for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(CLEAN[k]! * THREE.MathUtils.lerp(1, Math.min(1.2, grain), 0.16), ink[mask + k]!, coverage);
     albedo[dst + 3] = 255;
   }
   const map = new THREE.DataTexture(albedo, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -332,8 +295,9 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
   const normal = base.normalMap!.clone(), ormAtlas = packed.clone();
   normal.repeat.set(2, 1); ormAtlas.repeat.set(2, 1);
   const material = base.clone();
+  material.metalness = 0; material.roughness = 0.62; material.normalScale.setScalar(0.25);
   material.map = map; material.normalMap = normal;
-  material.aoMap = material.roughnessMap = material.metalnessMap = ormAtlas;
+  material.aoMap = material.roughnessMap = ormAtlas; material.metalnessMap = null;
   return material;
 }
 
@@ -346,38 +310,6 @@ export function dewarModel(mats: Record<string, THREE.Material>, spec: typeof DE
   const uv = jacket.getAttribute('uv'), positions = jacket.getAttribute('position');
   for (let i = 0; i < uv.count; i++) uv.setY(i, positions.getY(i) / h);
   p.parts.push({ mat: paint, g: jacket, raw: true });
-  for (const y of [0.58, h - 0.52]) {
-    p.add('gunmetal', at(cyl(r * 0.996, 0.14, 44), 0, y, 0));
-    p.add('steel', at(torus(r * 0.99, 0.038, 6, 44), 0, y + 0.065, 0, Math.PI / 2));
-    p.add('gunmetal', at(torus(r * 0.99, 0.030, 6, 44), 0, y - 0.057, 0, Math.PI / 2));
-  }
-  p.add('steel', at(cyl(r * 0.37, 0.14, 24), 0, h - 0.015, 0));
-  p.add('gunmetal', at(cyl(r * 0.29, 0.17, 16), 0, h + 0.06, 0));
-  p.add('steel', at(torus(r * 0.29, 0.035, 6, 24), 0, h + 0.136, 0, Math.PI / 2));
-  // Raised aluminium channels hold the feed line and fasteners clear of the painted pressure jacket.
-  const feed = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.13, h + 0.08, -0.15), new THREE.Vector3(0.26, h + 0.19, -0.53),
-    new THREE.Vector3(0.43, h - 0.23, -r * 0.92), new THREE.Vector3(0.52, h - 0.65, -r * 0.88),
-    new THREE.Vector3(0.48, 0.66, -r * 0.91), new THREE.Vector3(0.28, 0.41, -r * 0.8),
-  ]);
-  p.add('steel', new THREE.TubeGeometry(feed, 28, 0.039, 8, false));
-  for (const y of [0.75, h - 0.69]) p.add('gunmetal', at(cbox(0.22, 0.094, 0.14, 0.022), 0.49, y, -r * 0.87));
-  // Protected lifting eyes, saddle feet and a recessed, curved seam at the head.
-  for (let i = 0; i < 4; i++) {
-    const a = (i + 0.5) * Math.PI / 2, x = Math.cos(a), z = Math.sin(a);
-    p.add('gunmetal', at(cbox(0.29, 0.12, 0.44, 0.027), x * r * 0.71, 0.067, z * r * 0.71, 0, -a),
-      at(prof([[-0.23, 0.11], [-0.18, 0.36], [0.03, 0.62], [0.15, 0.62], [0.19, 0.11]], 0.15, 0.027), x * r * 0.75, 0, z * r * 0.75, 0, Math.PI / 2 - a));
-    p.add('steel', at(cyl(0.044, 0.046, 6), x * r * 0.94, 0.14, z * r * 0.94));
-    if (i % 2 === 0) p.add('gunmetal', at(torus(0.11, 0.036, 7, 16), x * r * 0.64, h - 0.035, z * r * 0.64, 0, -a));
-  }
-  if (spec.vent) {
-    p.add('gunmetal', at(cyl(0.21, 0.14, 16), -r * 0.99, VALVE[1], 0, 0, Math.PI / 2));
-    p.add('steel', at(cyl(0.12, 0.22, 10), -r * 1.12, VALVE[1], 0, 0, Math.PI / 2));
-    // A guard above and below the hit point, with the handwheel clear from the western aisle.
-    for (const sign of [-1, 1]) p.add('gunmetal', rod([-r * 0.98, VALVE[1] + sign * 0.27, -0.22], [-r * 1.32, VALVE[1] + sign * 0.22, -0.16], 0.034),
-      rod([-r * 1.32, VALVE[1] + sign * 0.22, -0.16], [-r * 1.32, VALVE[1] + sign * 0.22, 0.16], 0.034),
-      rod([-r * 1.32, VALVE[1] + sign * 0.22, 0.16], [-r * 0.98, VALVE[1] + sign * 0.27, 0.22], 0.034));
-  }
   const root = p.object(mats); root.position.set(...spec.base);
   const shell = root.getObjectByName(paint) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   shell.material = stencilledEnamel(shell.material, spec);
