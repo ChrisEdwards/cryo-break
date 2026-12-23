@@ -72,7 +72,7 @@ export function flickerLevel(kind: Flicker, t: number, seed: number): number {
 
 // ------------------------------------------------------------------------------------------------ volumetric beam
 const beamVert = /* glsl */ `
-  varying float vAlong; varying vec3 vN; varying vec3 vView; varying vec3 vWorld;
+  varying float vAlong; varying vec3 vN; varying vec3 vWorld;
   #ifdef USE_INSTANCING
     attribute float beamStrength;
     varying vec4 vBeam;
@@ -89,12 +89,11 @@ const beamVert = /* glsl */ `
     #endif
     vec4 wp = transform * vec4(position, 1.0); vWorld = wp.xyz;
     vN = normalize(mat3(transform) * n);
-    vView = normalize(cameraPosition - wp.xyz);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 const beamFrag = /* glsl */ `
   uniform vec3 color; uniform float strength; uniform float time;
-  varying float vAlong; varying vec3 vN; varying vec3 vView; varying vec3 vWorld;
+  varying float vAlong; varying vec3 vN; varying vec3 vWorld;
   #ifdef BATCH
     varying vec4 vBeam;
   #endif
@@ -103,12 +102,10 @@ const beamFrag = /* glsl */ `
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
   void main() {
-    #ifdef BATCH
-      // Long cones have big faces, and the player walks through them: view direction per pixel, and nothing near the eye.
-      vec3 toEye = cameraPosition - vWorld; float away = length(toEye), edge = abs(dot(normalize(vN), toEye / away)) * smoothstep(1.0, 7.0, away);
-    #else
-      float edge = abs(dot(normalize(vN), vView));         // 1 facing the camera (beam core), 0 at the silhouette
-    #endif
+    // 1 facing the camera (beam core), 0 at the silhouette. Cones have big faces and the player walks through them:
+    // the view direction is per pixel, and there is nothing near the eye.
+    vec3 toEye = cameraPosition - vWorld; float away = length(toEye);
+    float edge = abs(dot(normalize(vN), toEye / away)) * smoothstep(NEAR.x, NEAR.y, away);
     float soft = pow(edge, 2.2);
     float fall = pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.06, vAlong);
     float dust = 0.75 + 0.5 * n3(vWorld * 1.3 + vec3(0.0, -time * 0.12, time * 0.05));
@@ -125,7 +122,7 @@ export function buildBeam(pos: THREE.Vector3, dir: THREE.Vector3, angle: number,
   const g = new THREE.CylinderGeometry(0.12, r, len, 28, 1, true);
   const mat = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color(color) }, strength: { value: strength }, time: { value: 0 } },
-    defines: { LEN: len.toFixed(3) },
+    defines: { LEN: len.toFixed(3), NEAR: 'vec2(0.3, 2.5)' },
     vertexShader: beamVert, fragmentShader: beamFrag,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
   });
@@ -146,7 +143,7 @@ export function buildBeamBatch(beams: { pos: THREE.Vector3; dir: THREE.Vector3; 
   geometry.setAttribute('beamStrength', new THREE.InstancedBufferAttribute(
     new Float32Array(beams.map((beam) => beam.strength)), 1));
   const material = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 } }, defines: { LEN: '1.0', BATCH: 1 },
+    uniforms: { time: { value: 0 } }, defines: { LEN: '1.0', BATCH: 1, NEAR: 'vec2(1.0, 7.0)' },
     vertexShader: beamVert, fragmentShader: beamFrag, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
   });

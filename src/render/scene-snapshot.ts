@@ -29,7 +29,8 @@ export const surfaceQuality = () => quality;
 export const reflectionSteps = () => T.surfaces.reflectionSteps[quality];
 
 let target: THREE.WebGLRenderTarget | null = null, taken = -1;
-type Buffers = { __webglFramebuffer?: WebGLFramebuffer };
+/** three.js keeps two for a multisampled target: the one being drawn into, and the plain one it is resolved to. */
+type Buffers = { __webglFramebuffer?: WebGLFramebuffer; __webglMultisampledFramebuffer?: WebGLFramebuffer };
 
 function ensure(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget) {
   const k = from.width * from.height > T.surfaces.fullCopyPixels ? 0.5 : 1;
@@ -56,17 +57,24 @@ function take(renderer: THREE.WebGLRenderer, _scene: THREE.Scene, camera: THREE.
   const from = renderer.getRenderTarget() as THREE.WebGLRenderTarget | null, frame = renderer.info.render.frame;
   if (frame === taken || quality === 'low') return;
   // Prewarming draws to small targets of its own.
-  if (!from || !from.depthBuffer || from.width < 64 || from.samples > 0) return;
+  if (!from || !from.depthBuffer || from.width < 64) return;
   taken = frame;
   const to = ensure(renderer, from), gl = renderer.getContext() as WebGL2RenderingContext;
   const buffer = (t: THREE.WebGLRenderTarget) => (renderer.properties.get(t) as Buffers).__webglFramebuffer!;
-  const { state } = renderer;
-  state.bindFramebuffer(gl.READ_FRAMEBUFFER, buffer(from));
+  const { state } = renderer, drawing = (from.samples > 0 && (renderer.properties.get(from) as Buffers).__webglMultisampledFramebuffer) || buffer(from);
+  let source = drawing;
+  if (drawing !== buffer(from) && (to.width !== from.width || to.height !== from.height)) {
+    // Samples can only be resolved at the same size: into the target's own plain buffer first.
+    source = buffer(from);
+    state.bindFramebuffer(gl.READ_FRAMEBUFFER, drawing); state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, source);
+    gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, from.width, from.height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+  }
+  state.bindFramebuffer(gl.READ_FRAMEBUFFER, source);
   state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, buffer(to));
   gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
   gl.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
   state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-  state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, buffer(from));
+  state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawing);
   const texture = (renderer.properties.get(to.texture) as { __webglTexture: WebGLTexture }).__webglTexture;
   state.bindTexture(gl.TEXTURE_2D, texture);
   gl.generateMipmap(gl.TEXTURE_2D);

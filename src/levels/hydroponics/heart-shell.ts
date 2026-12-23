@@ -103,8 +103,9 @@ function dome(b: LevelBuilder) {
         const a = from + j * step, z = a + step, [r0, r1] = [at(k, a)[0], at(k + 1, a)[0]], seed = hash(i, j, k);
         const corners = [domeAt(r0, a), domeAt(at(k, z)[0], z), domeAt(at(k + 1, z)[0], z), domeAt(r1, a)] as const, m = (r0 + r1) / 2, nn = domeNormal(m, a + step / 2);
         const w = Math.hypot(corners[1][0] - corners[0][0], corners[1][2] - corners[0][2]), h = Math.hypot(...corners[3].map((v, q) => v - corners[0][q]!));
-        p.add(seed < 0.3 ? 'padDark' : 'pad', pillow(corners, nn, pick(0.1, 0.16, seed), { cells: 4, uv: [w, h] }), { shade: pick(0.93, 1.07, seed, 1), slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
-        for (const g of stitches(corners, nn, pick(0.1, 0.16, seed), 4)) p.add('castGrey', g, { shade: 0.85 });
+        const paint = seed < 0.3 ? 'quiltTanDark' : 'quiltTan', shade = pick(0.72, 1, seed, 1);
+        p.add(paint, pillow(corners, nn, pick(0.1, 0.16, seed), { cells: 4, uv: [w, h] }), { shade, slide: [pick(0, 4, seed, 2), pick(0, 4, seed, 3)] });
+        for (const g of stitches(corners, nn, pick(0.1, 0.16, seed), 2)) p.add(paint, g, { shade: shade * 1.05 }); // sewn in the blanket's own colour: relief, not a drawn grid
         // Straps over the seams.
         if (j) p.add('castGrey', beam([corners[0], corners[3]], [[-0.1, 0], [-0.1, 0.15], [0.1, 0.15], [0.1, 0]], nn, { open: true, wear: 0 }), { shade: 0.6 });
         if (k) p.add('warmGreyDark', beam([corners[0], corners[1]], [[-0.07, 0], [-0.06, 0.04], [0.06, 0.04], [0.07, 0]], nn, { open: true, wear: 0 }), { shade: 0.62 });
@@ -125,16 +126,16 @@ function dome(b: LevelBuilder) {
   const back = (r: number, d: number): V3 => { const [x, y, z] = domeAt(r, d), n = domeNormal(Math.max(0.05, r), d); return [x - n[0] * 0.05, y - n[1] * 0.05, z - n[2] * 0.05]; };
   for (let d = 0; d < 360; d += 7.5) for (let k = 0; k < rows.length - 1; k++) for (let h = 0; h < 2; h++) {
     const [r0, r1] = [rows[k]!, rows[k + 1] || 0.12], a = r0 + (r1 - r0) * h / 2, c = r0 + (r1 - r0) * (h + 1) / 2;
-    p.add('padDark', pillow([back(a, d), back(a, d + 7.5), back(c, d + 7.5), back(c, d)], domeNormal((a + c) / 2, d + 3.75), 0, { cells: 1, uv: [3, 2] }), { shade: 0.7 });
+    p.add('quiltTanDark', pillow([back(a, d), back(a, d + 7.5), back(c, d + 7.5), back(c, d)], domeNormal((a + c) / 2, d + 3.75), 0, { cells: 1, uv: [3, 2] }), { shade: 0.7 });
   }
   // The collar round the main, and the padded cone inside it.
   const ring = (r: number, y: number, n = 36) => Array.from({ length: n }, (_, i): V3 => [MAIN.x + r * Math.cos(i / n * Math.PI * 2), y, MAIN.z + r * Math.sin(i / n * Math.PI * 2)]);
-  p.add(STEEL, beam(ring(COLLAR.r, COLLAR.y), [[-0.24, -0.34], [0.24, -0.34], [0.26, -0.32], [0.26, 0.34], [-0.26, 0.34], [-0.26, -0.32]], [0, 1, 0], { closed: true }), { slide: true });
+  p.add(STEEL, beam(ring(COLLAR.r, COLLAR.y), [[-0.24, -0.34], [0.24, -0.34], [0.26, -0.32], [0.26, 0.34], [-0.26, 0.34], [-0.26, -0.32]], [0, 1, 0], { closed: true }), { slide: true, shade: 0.62 });
   for (const s of [-1, 1]) p.add(BEAM, beam(ring(COLLAR.r + s * 0.3, COLLAR.y - 0.3), bar(0.12, -0.03, 0.03, 0.01), [0, 1, 0], { closed: true }), { slide: true });
   const inner = ring(2.35, HEART_TOP - 0.5, 12), outer = ring(COLLAR.r - 0.2, COLLAR.y + 0.2, 12);
   for (let i = 0; i < 12; i++) {
     const j = (i + 1) % 12;
-    p.add('padDark', pillow([outer[i]!, outer[j]!, inner[j]!, inner[i]!], [0, -1, 0], 0.12, { cells: 3, uv: [2, 2] }), { slide: true, shade: pick(0.85, 1.05, i) });
+    p.add('quiltTanDark', pillow([outer[i]!, outer[j]!, inner[j]!, inner[i]!], [0, -1, 0], 0.12, { cells: 3, uv: [2, 2] }), { slide: true, shade: pick(0.85, 1.05, i) });
     p.add(STEEL, beam([outer[i]!, inner[i]!], bar(0.09, -0.02, 0.1), [0, -1, 0]), { slide: true });
   }
   p.place(b, [0, 0, 0]);
@@ -146,7 +147,7 @@ function rafter(p: Part, degrees: number) {
   for (const s of [-1, 1]) p.add(BEAM, beam([[wx, foot, wz], [wx, top - 0.3, wz]].map(([x, y, z]): V3 => [x! + n[2] * s * 0.25, y!, z! - n[0] * s * 0.25]), bar(0.07, 0, 0.1, 0.01), n, { caps: false }), { slide: true });
   const line = [1, 0.93, 0.85, 0.76, 0.66, 0.56, 0.46, 0.36, 0.26, end].filter((r) => r >= end).map((r) => domeAt(r, degrees)), out = (i: number) => domeNormal(Math.max(end, 1 - i * 0.09), degrees);
   // A box beam with a proud bottom flange.
-  p.add(FRAME, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 1.25 });
+  p.add(FRAME, beam(line, [[-0.21, 0], [0.21, 0], [0.21, 0.56], [0.32, 0.57], [0.325, 0.6], [0.315, 0.63], [-0.315, 0.63], [-0.325, 0.6], [-0.32, 0.57], [-0.21, 0.56]], out, { caps: false }), { slide: true, shade: 0.8 });
   // Its cover plates, bolted at every other panel.
   for (const r of [0.89, 0.71, 0.51, 0.33]) {
     const [x, y, z] = domeAt(r, degrees), nn = domeNormal(r, degrees), tangent = unit([domeAt(r - 0.02, degrees)[0] - x, domeAt(r - 0.02, degrees)[1] - y, domeAt(r - 0.02, degrees)[2] - z]);
@@ -269,7 +270,7 @@ function fans(b: LevelBuilder) {
 // ---- The grow panels
 const GOLD = new THREE.Color(1, 0.46, 0.2), BLUSH = new THREE.Color(1, 0.3, 0.24);
 function growPanels(b: LevelBuilder) {
-  const cells: number[] = [], tint: number[] = [];
+  const cells: number[] = [], tint: number[] = [], uv: number[] = [];
   dress(b, 'panels', () => {
     const p = new Part();
     GROW_PANELS.forEach(({ at, roof, w, h, yaw, tilt, rose }, i) => {
@@ -280,13 +281,13 @@ function growPanels(b: LevelBuilder) {
       for (const s of [-1, 1]) q.add('castDark', box(0.5, 0.7, 0.14, 0.015).translate(s * w * 0.27, 0, -d - 0.09), { slide: true });
       // Slats, which keep the light off the path and out of your eyes.
       const cols = 9, rows = 5, iw = w - 0.15, ih = h - 0.15;
-      for (let k = 1; k < cols; k++) q.add('aluminium', box(0.018, ih, 0.075, 0.003).translate(iw * (k / cols - 0.5), 0, -0.05), {});
-      for (let k = 1; k < rows; k++) q.add('aluminium', box(iw, 0.018, 0.06, 0.003).translate(0, ih * (k / rows - 0.5), -0.055), {});
+      for (let k = 1; k < cols; k++) q.add('castDark', box(0.018, ih, 0.075, 0.003).translate(iw * (k / cols - 0.5), 0, -0.05), {});
+      for (let k = 1; k < rows; k++) q.add('castDark', box(iw, 0.018, 0.06, 0.003).translate(0, ih * (k / rows - 0.5), -0.055), {});
       for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
         // One cell in thirty has failed; rows alternate gold and rose, as LED strips do.
-        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.12 : pick(1.25, 2.1, i, x, y, 2));
+        const dead = hash(i, x, y) < 0.03, glow = new THREE.Color().copy(GOLD).lerp(BLUSH, THREE.MathUtils.clamp(rose * 0.75 + (y % 2 ? 0.16 : 0), 0, 1)).multiplyScalar(dead ? 0.06 : pick(0.8, 1.25, i, x, y, 2));
         const x0 = iw * (x / cols - 0.5) + 0.02, x1 = iw * ((x + 1) / cols - 0.5) - 0.02, y0 = ih * (y / rows - 0.5) + 0.02, y1 = ih * ((y + 1) / rows - 0.5) - 0.02;
-        for (const [vx, vy] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]] as const) { const v = new THREE.Vector3(vx, vy, -0.1).applyMatrix4(m); cells.push(v.x, v.y, v.z); tint.push(glow.r, glow.g, glow.b); }
+        for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) { const vx = u ? x1 : x0, vy = w ? y1 : y0; uv.push(u, w); const v = new THREE.Vector3(vx, vy, -0.1).applyMatrix4(m); cells.push(v.x, v.y, v.z); tint.push(glow.r, glow.g, glow.b); }
       }
       p.mergeAt(q, m);
       // Hung on rods from the dome, with a lead.
@@ -301,8 +302,15 @@ function growPanels(b: LevelBuilder) {
     p.place(b, [0, 0, 0]);
   });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(cells, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(cells, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const lit = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), mesh = new THREE.Mesh(g, lit);
+  // Each cell is a lamp and not a lit tile: a hot core that blooms, falling off to amber at its edges. Far off, the average.
+  lit.defines = { USE_UV: '' };
+  lit.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vUv * 2.0 - 1.0; float core = exp(-dot(q, q) * 2.6), blur = smoothstep(0.15, 0.7, length(fwidth(vUv)));
+        core = mix(core, 0.36, blur); diffuseColor.rgb *= 0.55 + 7.0 * core * vec3(1.0, 1.02, 1.05); }`);
+  };
   mesh.name = 'Grow panels';
   b.live(mesh, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]], () => { lit.color.setScalar(0.12 + 0.88 * day.value); });
 }

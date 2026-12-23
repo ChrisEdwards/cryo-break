@@ -16,7 +16,7 @@ const WALL = 9.5, DOME = 5.2, INNER = 2.6, LEAST = 1.2;
 const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export const heartBounce = bounceVolume({
-  min: [63, GROUND - 1.5, -84], max: [137, HEART_TOP + 1, -28], cell: 2, color: 0xffc7a2, strength: day,
+  min: [63, GROUND - 1.5, -84], max: [137, HEART_TOP + 1, -28], cell: 2, color: 0xffb588, strength: day,
   sample(x, y, z) {
     const { r, degrees } = inDrum(x, z), roof = domeY(Math.min(1, r), degrees), up = Math.max(0, Math.min(1.2, (y - GROUND) / (roof - GROUND)));
     // Full on the ring outside the walk, and up over the foot of the dome; less on the crown.

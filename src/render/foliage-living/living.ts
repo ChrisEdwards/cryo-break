@@ -161,8 +161,8 @@ const ALBEDO = /* glsl */ `
     // Saturation finds the rust in a green leaf's edge. Only what is truly red in the photograph (chard's veins) may be.
     if (leafTexel.g > leafTexel.r * 0.72 && vLeafTint.g > vLeafTint.r * 0.6) diffuseColor.r = min(diffuseColor.r, diffuseColor.g * 0.92);
     // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
-    float young = vLeafOwn * vLeafOwn;
-    diffuseColor.rgb *= mix(vec3(0.31, 0.38, 0.27), vec3(1.25, 1.02, 0.4), young);
+    float young = vLeafOwn * vLeafOwn * vLeafOwn;
+    diffuseColor.rgb *= mix(vec3(0.25, 0.29, 0.17), vec3(1.6, 1.28, 0.42), young);
     // The leaf above shades where this one starts.
     diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
     // Undersides are paler and duller.
@@ -231,7 +231,7 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
           if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
         // Far off, one leaf stands for many, and the lit ones win.
-        diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 2.0, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
+        diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 2.0, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 1.15, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
       .replace('#include <roughnessmap_fragment>', `
         // A film of water: low-lying drops and veins shine, the flesh between them less.
         float roughnessFactor = isCard ? 0.52 : isLeaf > 0.5 ? mix(0.6, 0.37, smoothstep(0.45, 0.85, leafMore.a)) + (gl_FrontFacing ? 0.0 : 0.2) : vLeafLit.y < -0.5 ? 0.22 : 0.74;`)
@@ -283,7 +283,7 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
       put('#include <common>', '#include <common>\nvarying vec3 vFrostAt; uniform vec3 livingFrost; vec2 cardAt;');
       put('vec2 dx = dFdx(vLeafUv.xy)', 'cardAt = at; vec2 dx = dFdx(vLeafUv.xy)');
       // No sun in here: far leaves aren't lifted, and the light is jade, so young ones are green and not yellow.
-      put('mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition)))', 'mix(1.0, 1.25, smoothstep(12.0, 34.0, length(vViewPosition)))');
+      put('mix(1.0, 1.15, smoothstep(12.0, 34.0, length(vViewPosition)))', 'mix(1.0, 1.25, smoothstep(12.0, 34.0, length(vViewPosition)))');
       put('float roughnessFactor = ', `if (isLeaf > 0.5 && isBloom < 0.5) diffuseColor.rgb = vec3(min(diffuseColor.r, diffuseColor.g * 0.34), diffuseColor.g, clamp(diffuseColor.b, diffuseColor.g * 0.24, diffuseColor.g * 0.42));
         ${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
       // A lit drum stands behind every leaf in here, and ice carries its light: more comes through than in the garden.

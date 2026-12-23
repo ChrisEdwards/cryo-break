@@ -33,7 +33,7 @@ function nearAny(outlines: Outline[], gap: number) {
 const WHEAT = [[61, 72], [244, 252], [345, 355]] as const;
 
 export function plantHeart(b: LevelBuilder) {
-  const garden = new GardenPlanter(9, [1.52, 1.08, 0.5]);
+  const garden = new GardenPlanter(9, [1.4, 1.06, 0.44]);
   // Cascades from the terraces to the pond: crops in blocks, and vines over every edge.
   for (const { plan, line, near, far, top, foot } of SHELVES) {
     const edge = beside(line, far);

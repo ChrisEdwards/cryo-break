@@ -152,6 +152,9 @@ export const RING_PAINTS = p({
   goldDull: { layer: 'cast', tint: 0xa47c3f, metal: 0.6, rough: -0.08, relief: 0.3, tile: 0.42, wear: 'polish', clean: true },
   // Braided sleeving over a coolant hose.
   hoseBraid: { layer: 'plastic', tint: 0x35557e, metal: 0.08, rough: -0.05, relief: 0.2, wear: 'braid', clean: true },
+  // The Heart's dome: insulation quilt, tan where the warm lamps find it.
+  quiltTan: { layer: 'plastic', tint: 0x7b6759, metal: 0, rough: 0.12, wear: 'chalk' },
+  quiltTanDark: { layer: 'plastic', tint: 0x67554a, metal: 0, rough: 0.12, wear: 'chalk' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

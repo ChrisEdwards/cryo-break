@@ -23,6 +23,9 @@ export type LevelStatus = 'playable' | 'blockout';
 export type HeatReadoutEntry = 'off' | 'briefing' | 'unlocked';
 
 export interface LevelDef {
+  /** Edge samples a pixel for the world, on the high setting (none without it). It mends what is thinner than a pixel:
+   *  gaps between panels, rails, far pipes. */
+  samples?: 2 | 4;
   /** stable id used in saves and URLs (?level=foundry) */
   id: string;
   number: number;

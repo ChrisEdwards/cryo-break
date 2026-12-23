@@ -102,7 +102,7 @@ async function boot() {
     const [from] = await Promise.all([baked(def.id), g.physics.init(), def.preload?.(renderer, keepTex), staffed()]);
     g.bake = { from: afresh ? null : from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
     if (from?.lots) g.crew = crew; else crew?.dismiss();
-    const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam);
+    const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam, def.samples);
     await g.init(renderer, mats, env, p);
     g.applyLoadout(loadout);
     g.onFinish = onFinish;

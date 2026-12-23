@@ -115,6 +115,17 @@ export function carTrim() {
   p.add('galvDark', box(2 * H - 0.12, 0.006, 0.12, 0.002, { open: ['-y'] }).translate(0, 0.004, -H + 0.1), {});
   for (const x of [-H + 0.1, ...seams, H - 0.1]) for (const z of [-H + 0.1, ...seams]) for (const [dx, dz] of [[0.03, 0.03], [-0.03, -0.03]] as const) p.add('stainless', screw(0.01).rotateX(-Math.PI / 2).translate(x + dx, 0.0075, z + dz), {});
 
+  // The ceiling between its stiffeners: pressed panels in frames, each bay its own, and a conduit down to the lamp.
+  const over = new Part(), bays: [number, number, number, number][] = [
+    [-0.82, -2.04, 0.58, -1.24], [0.62, -2.04, 2.04, -1.24], [-0.82, -1.08, 0.58, -0.26], [0.62, -1.08, 2.04, -0.26], [-2.04, 0.0, -1.1, 1.0], [-2.04, 1.04, -1.1, 2.05], [-1.06, 0.26, 0.0, 1.14], [-1.06, 1.18, 0.0, 2.05]];
+  bays.forEach(([x0, z0, x1, z1], i) => {
+    panel(over, i % 3 === 1 ? 'vent' : 'pressed', x0, x1, z0, z1, 0.004, { paint: i % 3 === 2 ? 'steelDark' : 'tealGrey', metal: 'railSteel', seed: 90 + i });
+    for (const x of [x0 + 0.05, x1 - 0.05]) for (const z of [z0 + 0.05, (z0 + z1) / 2, z1 - 0.05]) over.add('stainless', hexBolt(0.011).translate(x, z, 0.018), {});
+  });
+  over.add('rubber', tube([[-0.65, 0.1, 0.045], [-0.65, 0.2, 0.045], [0.06, 0.22, 0.045], [0.06, 2.0, 0.045], [0.3, 2.2, 0.045]], 0.02, 8), {});
+  for (const z of [0.5, 1.1, 1.7]) over.add('castDark', box(0.1, 0.03, 0.05, 0.006).translate(0.06, z, 0.05), {});
+  p.merge(over, 0, roof, 0, 0, Math.PI / 2);
+
   // A framed vent in the ceiling, clear of the hatch, its bars proud of a dark plenum.
   const { x: vx, z: vz, w: vw, d: vd } = VENT;
   for (const s of [-1, 1]) { p.add('galvDark', box(vw + 0.16, 0.05, 0.08, 0.008, { open: ['+y'] }).translate(vx, roof - 0.025, vz + s * vd / 2), {}); p.add('galvDark', box(0.08, 0.05, vd, 0.008, { open: ['+y'] }).translate(vx + s * vw / 2, roof - 0.025, vz), {}); }

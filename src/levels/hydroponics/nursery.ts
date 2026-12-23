@@ -26,7 +26,7 @@ function build(b: LevelBuilder) {
   b.data.zones.push({
     id: NURSERY, name: 'PROPAGATION NURSERY', min: p(-4.8, BAY - 0.6, -28.6), max: p(24.2, 8, 6.2), plan,
     checkpoint: p(1.4, GALLERY, 0), yaw: -Math.PI / 2, sees: [`nursery-intake@${NURSERY_HATCH}`, 'quarantine-lock', `${TOWER_TRANSFER}@${TOWER_SHUTTER}`],
-    reverb: 'hall', fog: 0x151d1c, fogDensity: 0.013, sky: 0xaebfb6, ground: 0x2e312c, exposure: 1.12, amb: 0.5, cold: 1,
+    reverb: 'hall', fog: 0x24302e, fogDensity: 0.013, sky: 0xaebfb6, ground: 0x2e312c, exposure: 1.42, amb: 0.72, cold: 1,
   });
   collidersOnly(b, () => structure(b));
   dressNursery(b);

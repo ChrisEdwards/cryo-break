@@ -6,6 +6,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { SERVICE_RECESS, SERVICE_SILL, SPIRE } from './spire-shaft';
 import { ladder } from '../kit/access';
 import { bulkhead, JADE } from '../kit/fixtures';
+import { drift } from '../kit/drift';
 import * as ICE from '../kit/ice';
 import { controlBox } from '../kit/machines';
 import { hash, Part, pick, type Paint } from '../kit/paint';
@@ -182,7 +183,13 @@ function landing(p: Part, { carRoof, ice: { fringe, rime, glaze, skirt } }: Look
   fringe(q, [-1.85, SILL + 3.25, Z - 0.3], [1.85, SILL + 3.25, Z - 0.3], { max: 1.15, seed: 6, cover: 0.62 }); fringe(q, [-1.3, SILL + 3.22, Z + 0.12], [1.3, SILL + 3.22, Z + 0.12], { max: 1.7, seed: 14, cover: 0.6 });
   rime(q, [-1.93, SILL + 3.81, Z - 0.2], [1.93, SILL + 3.81, Z - 0.2], { r: 0.07, seed: 11 });
   fringe(q, [-1.5, SILL - 0.25, Z - 0.44], [1.5, SILL - 0.25, Z - 0.44], { max: 1.0, seed: 21, cover: 0.75 });
-  const heap = new Part(); skirt(heap, -1.45, 1.45, 0, 0, { height: 0.55, reach: 0.62, seed: 4 }); q.merge(heap, 0, SILL + 0.004, Z + 0.27, Math.PI);
+  if (carRoof !== undefined) {
+    // Frost swept against the leaves: a low bank, a loose feathered edge out over the sill, and what the lintel has dropped.
+    const heap = new Part(); skirt(heap, -1.45, 1.45, 0, 0, { height: 0.26, reach: 0.42, seed: 4 });
+    drift(heap, Array.from({ length: 13 }, (_, i): V3 => [-1.44 + i * 0.24, 0, 0.02]), () => [0, 0, 1], { reach: 0.72, height: 0.1, seed: 9 });
+    for (let i = 0; i < 9; i++) { const len = pick(0.1, 0.34, 31, i); heap.ice(ICE.icicle(len, 0.012 + len * 0.045, i).rotateZ(Math.PI / 2 + pick(-0.12, 0.12, 32, i)).rotateY(pick(0, 6.28, 33, i)).translate(pick(-1.25, 1.25, 34, i), 0.05, pick(0.3, 0.58, 35, i))); }
+    q.merge(heap, 0, SILL + 0.004, Z + 0.27, Math.PI);
+  }
   p.merge(q);
 }
 

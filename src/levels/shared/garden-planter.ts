@@ -54,7 +54,7 @@ export const MIXES = {
   lip: [
     { from: 0, to: 1, crops: [['thyme', 2], ['clover', 2]], spacing: 0.48, scale: [0.9, 1.25] },
     { from: 0, to: 1, crops: [['basil', 4], ['squash', 3], ['marigold', 2.4], ['mint', 1.6]], spacing: 0.4, scale: [1.15, 1.6], block: 1.5 },
-    { from: 0.2, to: 1, crops: [['squash', 3], ['chard', 2], ['taro', 2]], spacing: 1, scale: [0.85, 1.25] },
+    { from: 0.2, to: 1, crops: [['squash', 3], ['chard', 2], ['basil', 2]], spacing: 1, scale: [0.85, 1.25] },
   ],
   /** A narrow step between terraces: one crop deep, spilling. */
   step: [

@@ -215,13 +215,13 @@ export function growTowerEffects(g: Game, vaultPanels: readonly (readonly [numbe
       pos: new THREE.Vector3(x + 1.35 * Math.cos(a), towerFoot(i) + height - 0.82, z + 1.35 * Math.sin(a)),
       dir: new THREE.Vector3(0.24 * Math.cos(a), -1, 0.24 * Math.sin(a)),
       len: height * 0.58, angle: 0.105 + (i % 3) * 0.022, color: new THREE.Color(JADE),
-      strength: 0.089 * STOCK[i]!.light,
+      strength: 0.055 * STOCK[i]!.light,
     };
   }), ...vaultPanels.flatMap(([x, y, z], i) => [-1, 0, 1].map((side) => ({
     pos: new THREE.Vector3(x + side * 0.97, y, z),
     dir: new THREE.Vector3((i % 2 ? -0.17 : 0.14) + side * 0.078, -1, -0.25 + side * 0.034),
     len: 23 + (side === 0 ? 5 : 0), angle: side === 0 ? 0.091 : 0.052,
-    color: new THREE.Color(0xc8e2df), strength: side === 0 ? 0.095 : 0.072,
+    color: new THREE.Color(0xc8e2df), strength: side === 0 ? 0.05 : 0.038,
   })))]);
   g.scene.add(shafts);
   g.tagZone(shafts, new THREE.Vector3(100, 21, -111));

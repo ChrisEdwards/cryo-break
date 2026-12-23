@@ -16,7 +16,7 @@ export const hydroponics: LevelDef = {
   id: 'hydroponics', number: 2, name: 'HYDROPONICS',
   blurb: 'Deck 3, a frozen farm. Turn two valves, win the fight, climb the pipe.',
   events: [BYPASS, NURSERY_RELEASE, NURSERY_CLEAR, TOWER_EXITS_OPEN, GALLERY_OPEN, COIL_OPEN, JACKET_OPEN, GARDEN_OPEN],
-  heatReadout: 'briefing',
+  heatReadout: 'briefing', samples: 2,
   status: 'playable', rough: true, par: 8 * 60, secrets: 4,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
   preload: (renderer, keep) => { owe(loadLeafSheet()); return bakeGardenEnvironment(GARDEN_SKY, renderer, keep); },

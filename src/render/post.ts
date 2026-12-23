@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect,
-  ChromaticAberrationEffect, SMAAEffect, NoiseEffect, BlendFunction, KernelSize, ClearPass, Effect,
+  ChromaticAberrationEffect, SMAAEffect, NoiseEffect, BlendFunction, KernelSize, ClearPass, Effect, Pass,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { T } from '../tuning';
@@ -60,7 +60,7 @@ export class Post {
   private vig: VignetteEffect;
   private focusK = -1;
   ao: { configuration: Record<string, unknown>; setSize(w: number, h: number): void } | null = null;
-  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera) {
+  constructor(public renderer: THREE.WebGLRenderer, scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private quality: 'high' | 'medium' | 'low', vmScene?: THREE.Scene, vmCam?: THREE.Camera, samples = 0) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(scene, camera));
     if (quality !== 'low') {
@@ -83,6 +83,29 @@ export class Post {
     const noise = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SCREEN }); noise.blendMode.opacity.value = 0.18; this.noise = noise;
     this.composer.addPass(new EffectPass(camera, this.bloom, this.ca));
     this.composer.addPass(new EffectPass(camera, this.exposureFx, tone, this.critical, this.gamma, vig, noise, new SMAAEffect()));
+    if (samples && quality === 'high') this.sample(samples);
+  }
+  private plain: THREE.WebGLRenderTarget | null = null;
+  /** Several edge samples a pixel for the world, and for nothing else. The composer passes two buffers back and forth, so
+   *  without this the passes after the world would write whole pictures into the sampled one and pay for its resolve again. */
+  private sample(samples: number) {
+    const world = this.composer.inputBuffer;
+    world.samples = samples;
+    const plain = this.plain = world.clone();
+    plain.samples = 0; plain.depthTexture = null; plain.texture.name = 'EffectComposer.Plain';
+    let moved = false; // the picture has left the sampled buffer this frame
+    const wrap = (pass: Pass, first = false) => {
+      const draw = pass.render.bind(pass);
+      pass.render = (renderer, input, output, ...rest) => {
+        if (first) moved = false;
+        const back = output === world && pass.needsSwap && !pass.renderToScreen;
+        draw(renderer, input === world && moved ? plain : input, back ? plain : output, ...rest);
+        if (back) moved = true;
+      };
+    };
+    this.composer.passes.forEach((pass, i) => wrap(pass, i === 0));
+    const add = this.composer.addPass.bind(this.composer);
+    this.composer.addPass = (pass: Pass, at?: number) => { wrap(pass); add(pass, at); };
   }
   /** an effect on the world itself (it sees the scene's depth), drawn before the first-person weapon and the bloom:
    *  ground mist (render/groundmist.ts). Returns its pass, to switch on and off */
@@ -117,10 +140,11 @@ export class Post {
   setSize(w: number, h: number) {
     if (this.ao) this.ao.configuration.halfRes = this.halfResAo();
     this.composer.setSize(w, h);
+    const { width, height } = this.composer.inputBuffer; this.plain?.setSize(width, height);
   }
   /** free the render targets and passes (a new level brings a new scene, and a new Post to draw it) */
   dispose() {
-    this.composer.dispose();
+    this.composer.dispose(); this.plain?.dispose();
     // N8AO's dispose leaves its own textures (blue noise, AO targets) behind: free whatever it still holds
     // (duck-typed: n8ao may be bundled against its own copy of three, so instanceof can miss)
     type Disposable = { dispose?: () => void; isTexture?: boolean; isRenderTarget?: boolean; isWebGLRenderTarget?: boolean };

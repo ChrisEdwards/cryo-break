@@ -139,7 +139,7 @@ export function buildPumpHall(b: LevelBuilder) {
   b.data.zones.push({
     id: PUMP_HALL, name: 'PUMP HALL', min: [146.4, SHELF_FLOOR - 0.4, -100], max: [197, ROOF + 0.3, -34],
     checkpoint: UPPER_CHECKPOINT, yaw: Math.PI, sees: [`${HEADER}@${HEADER_MOUTH}`, `${GALLERY}@${GALLERY_DOOR}`], reverb: 'hall',
-    fog: 0x1c2f2b, fogDensity: 0.0058, exposure: 1.24, amb: 0.9, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
+    fog: 0x2c423c, fogDensity: 0.009, exposure: 1.6, amb: 1.3, sky: 0xd4eade, ground: 0x4c6158, cold: 1,
   });
   collidersOnly(b, () => {
     blockMesh(b, 'floor', slabGeometry(PUMP_PLAN, PUMP_FLOOR, 0.37, [

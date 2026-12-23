@@ -42,7 +42,7 @@ function bankWall(p: Part, { side: s, seed, ...k }: Bank) {
   for (let i = 0; i < Math.round(L / pitch); i++) {
     const at = (i + 0.5) * pitch;
     // Ice that ran from the seam between two panels, down as far as the lines under it.
-    if (hash(seed, i, 2) < 0.7) { const g = new Part(); glaze(g, pick(0.35, 0.9, seed, i), pick(0.3, 0.56, seed, i, 1), 0, 0, 0, seed + i, { thick: 0.12 }); q.mergeAt(g, onSurface(wall, at + pick(-0.6, 0.6, seed, i, 4), 2.54, 0.056)); }
+    if (hash(seed, i, 2) < 0.7) { const g = new Part(); glaze(g, pick(0.35, 0.9, seed, i), pick(0.3, 0.56, seed, i, 1), 0, 0, 0, seed + i, { thick: 0.42 }); q.mergeAt(g, onSurface(wall, at + pick(-0.6, 0.6, seed, i, 4), 2.54, 0.056)); }
     if (i % 2 === (s > 0 ? 0 : 1)) q.mergeAt(growStrip(0.9, { color: ROSE, strength: 3.4, frost: 0.2, wash: [0.8, 0.4] }), onSurface(wall, at, height - 1.75, 0.055));
   }
   p.merge(q, x0, 0, 0);

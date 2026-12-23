@@ -58,7 +58,7 @@ export function towerHallBeats(g: Game) {
   const iceGeometry = hallSlab(BASIN, BASIN_ICE, 0.6);
   const iceMaterial = new THREE.MeshPhysicalMaterial({
     color: 0x3f6d5f, roughness: 0.22, metalness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.1,
-    emissive: 0x1c4a3c, emissiveIntensity: 0.3, envMapIntensity: 0.6,
+    emissive: 0x1c4a3c, emissiveIntensity: 0.3, envMapIntensity: 0.1, // the game's studio has a white panel in it, and this would mirror it at the ramp's foot
   });
   illuminateTowerIce(iceMaterial, clock, flow, 'ice', hallLight(vaultPanels(towerRoof)));
   const ice = new THREE.Mesh(iceGeometry, iceMaterial);

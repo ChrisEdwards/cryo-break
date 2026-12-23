@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { V3 } from '../../game/level';
 import { HALL_LIGHT, type hallLight } from './hall-ring';
-import { BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR } from './tower-layout';
+import { FIRST_TRAY, TRAY_PITCH } from './grow-tower';
+import { BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, TOWERS, VAULT_PANELS } from './tower-layout';
 
 // Reconstruct the reflections of the low tray lamps and channel fixtures analytically.
 // The reflected ray is softened by roughness and the advancing sheet of runoff.
@@ -19,7 +20,28 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       varying vec3 vIcePosition;
       ${channel ? 'varying vec2 vRun; // metres downstream, and -1 to 1 across' : ''}
       uniform float uTowerTime, uTowerFlow;
-      ${light ? HALL_LIGHT : ''}
+      ${light ? `${HALL_LIGHT}
+      /** The towers standing in the ice, upside down in it: white trays, dark crops and lit drum at their own heights. Sharp
+       * at the foot and softer the farther the light has come, as in any rough mirror; one softness for all is a smear. */
+      vec3 towerTwin(vec3 P, vec3 R) {
+        vec3 seen = vec3(0.0); float flat2 = max(length(R.xz), 1e-3), first = 1e4;
+        for (int i = 0; i < ${TOWERS.length}; i++) {
+          vec4 t = uTowers[i]; vec2 to = t.xy - P.xz; float along = dot(R.xz, to) / flat2;
+          if (along < -1.0 || along > first + 1.0) continue;
+          float off = abs(R.x * to.y - R.z * to.x) / flat2, b = 0.03 + 0.03 * max(along, 0.0);
+          float shell = 1.0 - smoothstep(1.74 - b, 1.74 + b, off); if (shell <= 0.0) continue;
+          float foot = t.z - 0.8, rise = R.y / flat2, at = P.y + rise * max(0.0, along - sqrt(max(0.0, 3.0 - off * off))), core = P.y + rise * max(0.0, along - sqrt(max(0.0, 1.0 - off * off)));
+          float up = mod(at - foot - ${(FIRST_TRAY - 0.2).toFixed(2)}, ${TRAY_PITCH.toFixed(1)}), deep = mod(core - foot - ${(FIRST_TRAY - 0.2).toFixed(2)}, ${TRAY_PITCH.toFixed(1)}), far = smoothstep(0.25, 0.9, b);
+          float tray = mix(smoothstep(-b, b, up) * (1.0 - smoothstep(0.42 - b, 0.42 + b, up)), 0.19, far), crop = mix(1.0 - smoothstep(0.8 - b, 0.95 + b, up), 0.41, far);
+          float lit = (1.0 - smoothstep(1.0 - b, 1.0 + b, off)) * mix(0.35 + 0.65 * smoothstep(0.7, 2.1, deep), 0.62, far) * (1.0 - smoothstep(t.w - b, t.w + b, core));
+          vec3 one = mix(vec3(0.42, 0.92, 0.64) * lit, vec3(0.05, 0.13, 0.05), crop * (1.0 - far * 0.5));
+          one = mix(one, vec3(0.40, 0.50, 0.47), tray) * (1.0 - smoothstep(t.w - b, t.w + 0.4 + b, at));
+          seen = mix(seen, one, shell); if (shell > 0.6) first = along;
+        }
+        float glint = 0.0;
+        for (int i = 0; i < ${VAULT_PANELS.length}; i++) glint += pow(max(0.0, dot(R, normalize(uVaultPanels[i] - P))), 190.0);
+        return seen + vec3(0.62, 0.86, 0.74) * 0.8 * glint;
+      }` : ''}
       float iceSq(float x) { return x * x; }
 
       float fissure(vec2 p, vec2 scale, float frequency) {
@@ -99,7 +121,7 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       ${light ? `
         // The rink mirrors the lit towers standing in it, broken up by its ripples.
         vec3 mirrored = reflect(-eyeRay, normalize(vec3(rib * 0.003 + waves * sheet * 0.014, 1.0, rib * 0.003)));
-        totalEmissiveRadiance += towerMirror(vIcePosition, mirrored, 0.3) * vec3(0.6, 1.0, 0.8) * (0.16 + 0.84 * fresnel) * 0.46 * (1.0 - 0.7 * veins);
+        totalEmissiveRadiance += towerTwin(vIcePosition, mirrored) * (0.16 + 0.84 * fresnel) * 0.5 * (1.0 - 0.7 * veins);
       ` : channel ? '' : `
         for (int i = 0; i < 3; i++) {
           vec2 reflected = p + ray * (${BASIN_ICE.toFixed(2)} + 1.6 + float(i) * 2.2 - y);
