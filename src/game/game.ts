@@ -262,7 +262,10 @@ export class Game {
     this.spotSlots = this.spotPool.map(() => ({ lamp: null, w: 0, leaving: false }));
     for (const def of this.level.lamps) this.addLamp(def);
     for (const p of b.pendants) this.addPendant(p);
-    for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds, this.sleepers); this.scene.add(sc.root); this.screens.push(sc); }
+    for (const def of this.level.screens) { const sc = buildScreen(def, this.screenFeeds, this.sleepers); this.scene.add(sc.root); this.screens.push(sc);
+      // It belongs to the room it faces, whichever side of a wall it hangs on.
+      this.tagZone(sc.root, sc.root.getWorldPosition(new THREE.Vector3()).addScaledVector(sc.root.getWorldDirection(new THREE.Vector3()), 0.8), true);
+    }
     for (const d of this.level.doors) this.addDoor(d);
     this.handGear = new HandGear(this, this.level.handGear, mats);
     this.director = new HeatDirector(this, this.level.squadPorts, this.level.reinforce, mats);

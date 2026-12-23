@@ -13,7 +13,10 @@ import { pulseLine } from '../kit/pulse';
 import { box, plate, tube, turn, type V2 } from '../kit/shape';
 import { slabGeometry, type Outline } from '../shared/blockout';
 import { AC, stayAt, WALK } from './atrium-drum';
+import { BOARD_POOL, BOARD_RED, boardGlow, hall } from './atrium-light';
 
+/** Her column's light is her own: it doesn't dim with the hall. */
+const HERS = { value: 1 };
 const DECK_MAT = 'hall-deck';
 const WHITE = 0xe4ecff, WARM = 0xffe6c4, AMBER = 0xffb45c, CYAN = 0x7fdcf0;
 /** The octagon, and the hole the walk runs round. */
@@ -25,7 +28,9 @@ const DAIS_PLAN: Outline = [[-14, -101], [14, -101], [14, -97], [9, -95], [-9, -
 export function buildDeck(b: LevelBuilder) {
   // What shines down on it, for the reflections: her column first, then the lamps.
   const lights = new Part();
-  glint(lights, [0, 2, AC], [0, 13, AC], 0x8fb0ff, 60);
+  glint(lights, [0, 2, AC], [0, 13, AC], 0x8fb0ff, 60, HERS);
+  // The board, when it burns red: a pane of light four metres tall, taken as three lines.
+  for (const y of [8.6, 10.2, 11.8]) glint(lights, [-5.4, y, -100.3], [5.4, y, -100.3], BOARD_RED, 420, boardGlow);
   for (const i of [1, 4, 6, 9]) { const [x, , z] = stayAt(i, 14.3); glint(lights, [x - 0.2, 11.4, z], [x + 0.2, 11.4, z], 0xdfe8ff, 70); }
   lights.place(b, [0, 0, 0]);
   floor(b);
@@ -58,7 +63,7 @@ function floor(b: LevelBuilder) {
       { path: [[0, -61], [0, -70]], width: 1.6 }, { path: [[-20, AC], [-11.5, AC], [-8.5, -89.5], [0, -93]], width: 1.4 }, { path: [[20, AC], [11.5, AC], [8.5, -89.5], [0, -93]], width: 1.4 },
       { path: [[0, -68], [-9, -72.5], [-12.5, AC]], width: 1.8, weight: 0.6 }, { path: [[0, -68], [9, -72.5], [12.5, AC]], width: 1.8, weight: 0.6 },
     ],
-    wet: { film: 0.9, rough: 0.2, sky: 0x7f92c8 },
+    wet: { film: 0.9, rough: 0.2, sky: 0x7f92c8, level: hall.level },
   });
   const hole = Array.from({ length: 144 }, (_, i): [number, number] => { const a = i / 144 * Math.PI * 2; return [Math.cos(a) * WELL, AC + Math.sin(a) * WELL]; });
   b.geo(DECK_MAT, slabGeometry(OCT, 0, 0.3, [hole]), { castShadow: false });
@@ -159,8 +164,11 @@ function pylon(): Part {
 /** The walk at +6: grating above, pale ribs below, and along its edge the deck's lavender line under a solid parapet. */
 function walk(b: LevelBuilder) {
   const { x, z0, z1 } = IN, hole: Outline = [[-x, z1], [x, z1], [x, z0], [-x, z0]], p = new Part(), y = WALK;
-  deckGeo(b, DECK_MAT, slabGeometry(OCT, y, 0.06, [hole]));
   const flip = (o: Outline) => o.map(([a, c]): V2 => [a, c]).reverse();
+  // Punched plate in the room's own paint: the deck's floor would mirror lamps that hang on the parapet's far side.
+  p.add('deckPerf', plate(OCT.map(([a, c]): V2 => [a, -c]), 0.03, { c: 0, holes: [hole.map(([a, c]): V2 => [a, -c])] }).rotateX(-Math.PI / 2).translate(0, y, 0), {});
+  for (const s of [-1, 1]) for (let z = -97; z < -65; z += 2.5) p.add('steelDark', box(2.9, 0.006, 0.05, 0.002, { open: ['-y'] }).translate(s * 18.5, y + 0.002, z), {});
+  for (const z of [-62.5, -99.5]) for (let c = -13.75; c < 15; c += 2.5) p.add('steelDark', box(0.05, 0.006, 2.9, 0.002, { open: ['-y'] }).translate(c, y + 0.002, z), {});
   p.add('pearlCool', plate(flip(OCT), 0.02, { c: 0, holes: [flip(hole)] }).rotateX(Math.PI / 2).translate(0, y - 0.3, 0), { shade: 0.72 });
   const under = (cx: number, cz: number, w: number, d: number) => {
     p.add('pearlCool', box(w, 0.13, d, 0.02, { open: ['+y'] }).translate(cx, y - 0.365, cz), {});
@@ -197,7 +205,7 @@ function walk(b: LevelBuilder) {
 function fascia(q: Part, L: number) {
   const at = (h: number, out: number): V3[] => [[0, h, out], [L, h, out]];
   q.add('plum', molding(at(-0.13, 0.05), [0, 0, 1], [[-0.27, 0], [-0.27, 0.07], [-0.22, 0.12], [0.22, 0.12], [0.27, 0.07], [0.27, 0]]), {});
-  pulseLine(q, at(-0.13, 0.185), [0, 0, 1], { width: 0.05, strength: 1.5, channel: 'pearlCool', glow: [0.3, 0.16] });
+  pulseLine(q, at(-0.13, 0.185), [0, 0, 1], { width: 0.07, strength: 2, channel: 'pearlCool', glow: [0.4, 0.2] });
 }
 function parapet(q: Part, L: number) {
   const n = Math.round(L / 2.1), w = L / n, H = 1.05;
@@ -217,8 +225,8 @@ function parapet(q: Part, L: number) {
 }
 function lantern(q: Part, x: number) {
   q.add('steelDark', box(0.18, 0.05, 0.12, 0.01).translate(x, 0.97, 0.13), {}); q.add('steelDark', box(0.18, 0.03, 0.12, 0.008).translate(x, 0.74, 0.13), {});
-  q.lens(box(0.14, 0.18, 0.1, 0.012).translate(x, 0.85, 0.13), AMBER, 1.7);
-  q.wash(AMBER, 0.5, 0.9, 0.9, x, 0.8, 0.09);
+  q.lens(box(0.14, 0.18, 0.1, 0.012).translate(x, 0.85, 0.13), 0xffa040, 3.4);
+  q.wash(AMBER, 0.3, 0.8, 0.8, x, 0.8, 0.09);
   glint(q, [x - 0.06, 0.85, 0.15], [x + 0.06, 0.85, 0.15], AMBER, 5);
 }
 /** A pearl post from the deck to the walk. */
@@ -276,6 +284,14 @@ function dais(b: LevelBuilder) {
     p.place(b, [a[0], 0, a[1]], -Math.atan2(dz, dx));
   };
   face([-14, -101], [-14, -99]); face([-14, -97], [-9, -95]); face([-9, -95], [-3, -95]); face([3, -95], [9, -95]); face([9, -95], [14, -97]); face([14, -99], [14, -101]);
+  // The board's red, as the room gives it back: streaks in the floor below the lip, pools on the wall each side of the door.
+  const red = new Part();
+  for (const s of [-1, 1]) {
+    for (const x of [4.1, 6, 7.9]) glint(red, [s * (x - 0.12), 1.02, -94.9], [s * (x + 0.12), 1.02, -94.9], BOARD_POOL, 6, boardGlow);
+    glint(red, [s * 11.4, 1.02, -95.8], [s * 11.6, 1.02, -95.9], BOARD_POOL, 6, boardGlow);
+    red.wash(BOARD_POOL, 0.19, 11, 7, s * 9.6, 4, -100.42);
+  }
+  red.place(b, [0, 0, 0]);
   stair(6).place(b, [0, 0, -93.2]);
   for (const s of [-1, 1]) stair(2).place(b, [s * 15.8, 0, -98], s * Math.PI / 2);
   table().place(b, [0, DAIS, -97.6]);
@@ -314,12 +330,13 @@ function table(): Part {
 /** A grav lift's plate: pearl collar, eight wound magnets, and cyan rings that point the way you will fly. */
 export function liftPlate(from: V3, to: V3): Part {
   const p = new Part(), k = 1.5;
-  p.add('pearl', turn([[1.3, 0], [1.3, 0.03], [1.22, 0.085], [1.08, 0.095], [1.02, 0.05]], 48), {});
+  p.add('charcoal', turn([[1.3, 0], [1.3, 0.03], [1.22, 0.085], [1.08, 0.095], [1.02, 0.05]], 48), {});
+  p.add('pearlCool', turn([[1.235, 0.076], [1.235, 0.088], [1.2, 0.093], [1.2, 0.084]], 48), { shade: 0.8 });
   p.add('steelDark', turn([[1.03, 0.05], [0, 0.04]], 40), {});
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; p.add('amber', box(0.1, 0.004, 0.16, 0.001, { open: ['-y'] }).rotateY(-a).translate(Math.cos(a) * 1.15, 0.0925, Math.sin(a) * 1.15), {}); }
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2 + Math.PI / 8, q = new Part();
-    q.add('copper', box(0.3, 0.07, 0.15, 0.02).translate(0, 0.075, 0), {}); q.add('pearlCool', box(0.34, 0.025, 0.2, 0.008).translate(0, 0.12, 0), {});
+    q.add('copper', box(0.3, 0.07, 0.15, 0.02).translate(0, 0.075, 0), {}); q.add('steelDark', box(0.34, 0.025, 0.2, 0.008).translate(0, 0.12, 0), {});
     p.merge(q, Math.cos(a) * 0.86, 0, Math.sin(a) * 0.86, -a + Math.PI / 2);
   }
   for (const [r0, r1, s] of [[0.62, 0.7, 1], [0.4, 0.44, 0.7], [0.12, 0.18, 1.2]] as const) p.lens(turn([[r1, 0.045], [r1, 0.057], [r0, 0.057], [r0, 0.045]], 40), CYAN, k * s);

@@ -44,8 +44,19 @@ function coolantSkid(hand: number): Part {
     gauge(p, [cx + 0.02, 1.4, 0.04], [0, 0, 1], { value: 0 });
   }
   // The manifold that joins them, along the wall, and its gold lines.
-  coolantMain(p, [[-3.5, 3.0, -0.72], [3.5, 3.0, -0.72]], 0.1, { bellows: [1.2, 5.6], brackets: [0.4, 2.3, 4.4, 6.6], wall, every: 1.6 });
-  for (const [y, r] of [[2.72, 0.024], [2.64, 0.018]] as const) goldLine(p, [[-3.5, y, -0.8], [at(-2.6), y, -0.8], [at(-2.6), 0.95, -0.8], [at(-2.6), 0.95, -0.1], [at(-2.6), 0.78, -0.1]].sort((q, w) => (hand > 0 ? 0 : q[0]! - w[0]!)) as V3[], r, { wall: { toward: [0, 0, -1], reach: 0.1 } });
+  coolantMain(p, [[-3.4, 3.0, -1.04], [-3.4, 3.0, -0.72], [3.4, 3.0, -0.72], [3.4, 3.0, -1.04]], 0.1, { bellows: [1.2, 5.6], brackets: [0.4, 2.3, 4.4, 6.6], wall, every: 1.6 });
+  for (const [y, r] of [[2.72, 0.024], [2.64, 0.018]] as const) goldLine(p, [[at(-3.3), y, -1.04], [at(-3.3), y, -0.82], [at(-2.65), y, -0.82], [at(-2.65), 0.95, -0.82], [at(-2.65), 0.95, -0.1], [at(-2.65), 0.76, -0.1]], r, { wall: { toward: [0, 0, -1], reach: 0.1 } });
+  // Between the pumps: a filter bank, its three bowls on one header, and the frame that carries them all.
+  for (let i = 0; i < 3; i++) {
+    const x = at(-0.02) + (i - 1) * 0.27;
+    p.add('pearl', turn([[0, 0.02], [0.06, 0.02], [0.105, 0.08], [0.105, 0.46], [0.09, 0.5], [0, 0.5]], 20, { soft: true }).translate(x, T, -0.12), {});
+    p.add('plum', turn([[0.122, 0.44], [0.122, 0.5], [0.1, 0.545], [0, 0.55]], 20).translate(x, T, -0.12), {});
+    p.add('gold', turn([[0.109, 0.3], [0.109, 0.33], [0.104, 0.33]], 20).translate(x, T, -0.12), {});
+  }
+  p.add('pearlCool', tube([[at(-0.02) - 0.42, T + 0.13, 0.12], [at(-0.02) + 0.42, T + 0.13, 0.12]], 0.05, 14, { caps: true }), {});
+  for (const x of [-3.62, -1.55, 1.95, 3.62]) for (const z of [-0.36, 0.36]) p.add('steelDark', box(0.07, 0.6, 0.07, 0.008).translate(at(x), T + 0.3, z), {});
+  for (const z of [-0.36, 0.36]) p.add('plum', box(7.3, 0.08, 0.08, 0.012).translate(0, T + 0.6, z), {});
+  for (const x of [-3.62, -1.55, 1.95, 3.62]) p.add('steelDark', box(0.06, 0.06, 0.66, 0.006).translate(at(x), T + 0.6, 0), {});
   // Controls: a sloped desk, dark now.
   const desk: V2[] = [[-0.3, 0], [0.32, 0], [0.32, 0.36], [0.1, 0.6], [-0.3, 0.6]];
   p.add('plum', plate(desk, 1.3, { back: true, c: 0.02 }).rotateY(-Math.PI / 2).translate(at(2.9) + 0.65, T, 0.04), {});
@@ -80,8 +91,8 @@ function mains(b: LevelBuilder) {
   const wall = { toward: [0, 0, -1] as V3, reach: 0.24 };
   for (const s of [-1, 1]) {
     const p = new Part(), L = 30;
-    coolantMain(p, [[0, 5.2, 0.24], [L, 5.2, 0.24]], 0.12, { bellows: [5, 14.6, 25], brackets: [1, 3.6, 8.7, 12.2, 17.6, 21.2, 27, 29.4], wall, every: 2.4 });
-    coolantMain(p, [[0, 4.9, 0.2], [L, 4.9, 0.2]], 0.07, { bellows: [9.6, 20.2], brackets: [2.2, 7.4, 13.1, 18.6, 23.6, 28], wall: { ...wall, reach: 0.2 }, every: 2.4 });
+    coolantMain(p, [[0, 5.2, -0.05], [0, 5.2, 0.24], [L, 5.2, 0.24], [L, 5.2, -0.05]], 0.12, { bellows: [5, 14.6, 25], brackets: [1, 3.6, 8.7, 12.2, 17.6, 21.2, 27, 29.4], wall, every: 2.4 });
+    coolantMain(p, [[0.15, 4.9, -0.05], [0.15, 4.9, 0.2], [L - 0.15, 4.9, 0.2], [L - 0.15, 4.9, -0.05]], 0.07, { bellows: [9.6, 20.2], brackets: [2.2, 7.4, 13.1, 18.6, 23.6, 28], wall: { ...wall, reach: 0.2 }, every: 2.4 });
     for (const y of [4.73, 4.66]) goldLine(p, [[0, y, 0.12], [L, y, 0.12]], 0.02, { every: 5, wall: { toward: [0, 0, -1], reach: 0.1 } });
     p.place(b, [s * 20, 0, AC + s * 15 * (s > 0 ? -1 : 1)].map((v, i) => (i === 2 ? AC + (s > 0 ? -15 : 15) : v)) as V3, -s * Math.PI / 2);
   }

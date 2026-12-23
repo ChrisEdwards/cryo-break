@@ -4,7 +4,7 @@
 // is lit through the usual GGX lobe, so the streak stretches toward you by itself. One material, no pass, no draw.
 import * as THREE from 'three';
 
-export interface Glint { a: THREE.Vector3; b: THREE.Vector3; color: THREE.Color; power: number }
+export interface Glint { a: THREE.Vector3; b: THREE.Vector3; color: THREE.Color; power: number; /** How bright it is now, 0..1, if that changes. */ level?: { value: number } }
 export interface GlintOptions {
   /** How much of the floor is under a film of water, 0..1, and how rough that film is. */
   wet?: number; rough?: number;
@@ -15,14 +15,21 @@ export interface GlintOptions {
   /** The levels' shared environment has teal panels in it, and a smooth floor mirrors them. This takes its brightness only, in this
    * colour. */
   sky?: number;
+  /** Brightness of every lamp that has no level of its own. */
+  level?: { value: number };
   /** At most this many lamps, the strongest first. */
   max?: number;
 }
 const NEAR = 24;
 
-export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky }: GlintOptions = {}) {
+export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky, level: lit }: GlintOptions = {}) {
   const list = [...lamps].sort((p, q) => q.power - p.power).slice(0, max), n = list.length;
-  const data = list.flatMap(({ a, b, color, power }) => [new THREE.Vector4(a.x, a.y, a.z, 0), new THREE.Vector4(b.x - a.x, b.y - a.y, b.z - a.z, 0), new THREE.Vector4(color.r * power, color.g * power, color.b * power, 0)]);
+  // Three rows a lamp: one end, the way to the other, its colour. A lamp with a `level` is read again for every frame.
+  const data = list.flatMap(({ a, b, color, power, level = lit }) => {
+    const glow = new THREE.Vector4(color.r * power, color.g * power, color.b * power, 0);
+    if (level) glow.toArray = ((to: number[] = [], at = 0) => { to[at] = glow.x * level.value; to[at + 1] = glow.y * level.value; to[at + 2] = glow.z * level.value; to[at + 3] = 0; return to; }) as typeof glow.toArray;
+    return [new THREE.Vector4(a.x, a.y, a.z, 0), new THREE.Vector4(b.x - a.x, b.y - a.y, b.z - a.z, 0), glow];
+  });
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);

@@ -136,8 +136,8 @@ function hood(p: Part, x: number, h: number, deep: number, half: number) {
   p.add('pearl', box(0.62, 0.07, 0.3, 0.02).translate(x, y, z + 0.28), {});
   p.add('pearlCool', box(0.1, 0.14, 0.16, 0.02).translate(x, y + 0.06, z + 0.1), {});
   p.lens(box(0.54, 0.02, 0.22, 0.004).translate(x, y - 0.042, z + 0.29), 0xe8efff, 4.5);
-  p.wash(0x5f84d6, 0.2, 2 * half, 6.4, x, y - 1.9, z + 0.06);
-  p.wash(0x8fb0f0, 0.22, half * 1.3, 2.6, x, y - 0.95, z + 0.065);
+  p.wash(0x7893cc, 0.17, 2 * half, 6.4, x, y - 1.9, z + 0.06);
+  p.wash(0xaec4f2, 0.24, half * 1.3, 2.6, x, y - 0.95, z + 0.065);
 }
 /** Between two arches: dark padding, and what climbs it. */
 function pier(p: Part, x0: number, x1: number, h: number, seed: number, mains: number) {

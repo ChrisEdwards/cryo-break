@@ -8,8 +8,19 @@ import { STRIKE_LOSSES } from '../../game/sleepers';
 import type { BoardFeed } from '../../render/sleeperboard';
 import type { CoreArray } from './corearray';
 import { CoolantPurge } from './coolant-purge';
+import { boardGlow, hall } from './atrium-light';
 import { VAULT_BOARD } from './atrium-ops';
 
+/** The hall's own light through all this. The strike takes most of it, and the board's red has the room to itself; the purge
+ * runs on what came back; it never quite recovers. `amb` is what the sky and the ground still give. */
+const HALL = { idle: 1, incoming: 1, reaction: 0.24, board: 0.24, verdict: 0.24, purge: 0.72, done: 0.85 } as const;
+const DARK_AMB = 0.2;
+/** The board's red as a lamp. A shade under full: the game takes any purer red in a lockdown for a beacon, and pulses it. */
+const LAMP_RED = 0xf0301c;
+/** The board's light on the room, thrown back up off the floor. Higher, and the lamp shows as a spark in the board's own
+ * glass; from here its reflection falls below the frame wherever you stand. */
+const BOARD_LAMP: [number, number, number] = [0, 5.2, -95];
+type LampDef = Game['lamps'][number]['def'];
 const BULKHEADS = ['dCE', 'dCD', 'dB', 'dCG'];
 const WARNING = 'cold-return';
 const STORY = 'atrium-strike';
@@ -41,9 +52,17 @@ export class AtriumLockdown {
   private guide?: GuideHandle;
   private readonly coolant: CoolantPurge;
   private readonly board?: THREE.Object3D;
+  /** the hall's own lamps, which dim with it, and what each gives on standby */
+  private readonly lamps: [LampDef, number][];
+  private readonly lamp: ReturnType<Game['addLamp']>;
 
   constructor(private g: Game, private core: CoreArray) {
     this.coolant = new CoolantPurge(g);
+    hall.level.value = 1; boardGlow.value = 0;
+    this.lamps = g.lamps.filter(({ pos }) => Math.hypot(pos.x, pos.z - CORE.z) < 21 && Math.hypot(pos.x, pos.z - CORE.z) > 1).map(({ def }) => [def, def.intensity]);
+    this.lamp = g.addLamp({ pos: BOARD_LAMP, color: LAMP_RED, intensity: 0, dist: 30 });
+    this.lamp.on = false;
+    this.lamp.key = true; // while it burns it has a place among the ten, wherever you stand
     this.board = g.screens.find((s) => (s.root.userData.sleepers as BoardFeed | undefined)?.layout === 'board')?.root;
   }
 
@@ -102,7 +121,10 @@ export class AtriumLockdown {
     // her warning plays out under the hit if it is already being said; one that never got its turn is dropped
     if (this.braceAt < 0) g.dialogue.cut(BRACE);
     g.dialogue.flush('story');
-    impact(g, { origin: ORIGIN, centre: CENTRE, reach: 28, alarm: 3 });
+    const room = g.level.zones.find((z) => z.id === 'C')!;
+    room.amb = DARK_AMB;
+    if (g.zone === room) g.zoneAtmosphere(room);
+    impact(g, { origin: ORIGIN, centre: CENTRE, reach: 28, alarm: 3, spare: [this.lamp] });
     this.core.loseBank(ORIGIN);
     const lines = { group: STORY, priority: 'story' as const, after: 1.25 };
     g.say('spark', "That wasn't us. That came from outside.", lines);
@@ -127,8 +149,21 @@ export class AtriumLockdown {
     if (t >= due) this.hit();
   }
 
+  /** The room answers the board: it reads how red the glass is and lights the walk, the wall and the floor to match. */
+  private light(dt: number) {
+    const g = this.g, feed = this.board?.userData.sleepers as BoardFeed | undefined, ease = 1 - Math.exp(-dt * 3);
+    hall.level.value += (HALL[this.phase] - hall.level.value) * ease;
+    if (HALL[this.phase] < 0.5) hall.level.value = Math.min(hall.level.value, g.mains);
+    const red = feed && this.revealing ? Math.min(1, feed.alarm / 0.5) * feed.power.level : 0;
+    boardGlow.value = red;
+    for (const [def, full] of this.lamps) def.intensity = full * Math.min(1, 0.2 + hall.level.value * 1.12);
+    this.lamp.on = red > 0.02;
+    this.lamp.def.intensity = 130 * red;
+  }
+
   update(dt: number) {
     const g = this.g;
+    this.light(dt);
     const before = this.elapsed;
     this.elapsed += dt;
     this.coolant.update(dt);

@@ -7,12 +7,12 @@ import type { Part } from './paint';
 import type { V3 } from './shape';
 
 const lit = new WeakMap<LevelBuilder, Glint[]>();
-/** The part shines along a..c. `power` is roughly lens brightness times its size. */
-export function glint(p: Part, a: V3, c: V3, color: number, power: number) {
+/** The part shines along a..c. `power` is roughly lens brightness times its size; `level` follows a lamp that changes. */
+export function glint(p: Part, a: V3, c: V3, color: number, power: number, level?: { value: number }) {
   if (power < 0.4) return p;
   return p.then((b, m) => {
     let list = lit.get(b); if (!list) lit.set(b, (list = []));
-    list.push({ a: new THREE.Vector3(...a).applyMatrix4(m), b: new THREE.Vector3(...c).applyMatrix4(m), color: new THREE.Color(color), power });
+    list.push({ a: new THREE.Vector3(...a).applyMatrix4(m), b: new THREE.Vector3(...c).applyMatrix4(m), color: new THREE.Color(color), power, level });
   });
 }
 /** Lamps within `reach` metres of a floor's bounds. */

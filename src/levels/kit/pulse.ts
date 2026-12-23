@@ -11,7 +11,8 @@ import { unit, type V2, type V3 } from './shape';
 /** What the line looks like, and what it has to give off to look so once the film curve has paled it. */
 export const LAVENDER = 0xc3b5ff;
 const EMITS = 0xa88eff;
-const PULSE = 'pulse-line', HALO = 'decal-pulse-halo';
+export const PULSE = 'pulse-line';
+const HALO = 'decal-pulse-halo';
 /** How bright every line is now: 1 on average. */
 const breath = { value: 1 };
 export const breathing = () => breath.value;
@@ -23,7 +24,7 @@ export function breathe(seconds: number, mains: number) {
   breath.value = (1 + SWELL * Math.sin(t - 0.35 * Math.cos(t))) * mains * mains;
 }
 
-function lineMaterial() {
+export function lineMaterial() {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
   m.name = PULSE;
   m.onBeforeCompile = (s) => {

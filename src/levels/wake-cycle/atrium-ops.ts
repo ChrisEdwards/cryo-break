@@ -61,7 +61,7 @@ export function buildAtriumOperations(b: LevelBuilder) {
     for (let i = 0; i < 6; i++) {
       const y = 8.0 + i * 0.59;
       const face = x + s * 0.19;
-      panel(i % 3 === 1 ? 'paintTeal' : trim, face, y, -100.39, 2.03, 0.52, 0.17);
+      panel(i % 3 === 1 ? 'hullDark' : trim, face, y, -100.39, 2.03, 0.52, 0.17);
       panel('vent', face + s * 0.09, y, -100.294, 1.45, 0.36, 0.045, 0.012);
       panel('steel', face - s * 0.85, y, -100.26, 0.13, 0.28, 0.13, 0.024);
       b.glow(at(cbox(0.045, 0.023, 0.014, 0.005), face + s * 0.88, y + 0.09, -100.296), i === 1 ? 0xc89155 : 0x82bb9b, 1.05);
