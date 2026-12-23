@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { openStudio, paintsDry, staffed } from './render/painters';
+import { ringDry } from './render/materials/ring';
 import { Game } from './game/game';
 import { Controller, B } from './game/controller';
 import { ControllerMenu } from './ui/controller-menu';
@@ -114,7 +115,7 @@ async function boot() {
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
-    await Promise.all([paintsDry(), g.standing]); // the drivers have been linking those shaders meanwhile
+    await Promise.all([paintsDry(), ringDry(), g.standing]); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }

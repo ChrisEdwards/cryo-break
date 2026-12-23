@@ -3,8 +3,7 @@
 // follows the player. Both come from the same dimensions and the same lots, so nothing changes shape as you walk up.
 // Also what goes in them, and the accession tag that ties them to the tray at SPARK's dock.
 import * as THREE from 'three';
-import { paintIndex } from '../../render/materials/ring-paints';
-import { ringLots } from '../../render/materials/ring';
+import { paintByte, ringLots } from '../../render/materials/ring';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import type { LevelBuilder } from '../../game/level';
 import { box, Faces, join, plate, rod, tube, type G, type V2, type V3, type Vert } from '../kit/shape';
@@ -85,7 +84,7 @@ export function drawerFront(detail: boolean): [Paint, G][] {
 export function painted(parts: [Paint, G][]): G {
   return join(...parts.map(([paint, g]) => {
     const c = g.getAttribute('color').array as Uint8Array;
-    for (let i = 0; i < c.length; i += 4) c[i] = paintIndex[paint];
+    for (let i = 0; i < c.length; i += 4) c[i] = paintByte(paint);
     return g;
   }));
 }

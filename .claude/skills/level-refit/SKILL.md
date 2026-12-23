@@ -24,6 +24,7 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 6. **Make an expensive room cheap before making it beautiful,** and land that alone. The Tower Hall fell from 1.49M to 0.80M triangles in its worst fight, and that paid for its crops. Dressing a room that is already at its limit stalls.
 7. **Shared parts before rooms.** One agent builds what several rooms need. On Level 2 that was the ring kit, and cutting its triangles once made every room cheaper on the same day (the Pump Hall's entrance view: 2.56M to 0.57M).
    - **Moving shared code? Prove it by hash, not by eye.** Build the level before and after, hash every piece from `staticPieces()` and `b.data` without its uuids. Moving the ring kit out of Level 2 gave the same hash over 80,386 pieces in a minute; then a few pictures are enough.
+   - **Arrive in the next level from this one, as a player does.** Every check loaded a level by itself, so nobody saw that Level 2, reached from Level 1, had lost its printed labels and wore the atrium's material on the Tower Hall roof: both levels used the same names. In a playtest script, `c.load('hydroponics')` from `wake-cycle`, shoot three views, and compare with the same script started in Level 2.
 8. **Then rooms, one agent each,** with its neighbours' doorways named in the brief. Load time last, when the geometry has stopped changing.
 
 ## Agents

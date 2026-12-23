@@ -1,10 +1,11 @@
 // A kit Part as something that moves: your pod's capsule, a lap bar. Built on the page from the level's own materials, one
-// mesh to a material, with its lenses and prints as well as its paint (Part.bake gives the painted shapes alone).
+// mesh to a material, with its lenses as well as its paint (Part.bake gives the painted shapes alone). No kit labels.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LevelBuilder } from '../../game/level';
 import { ensureMaterials } from '../../render/materials';
 import { cook } from '../../render/later';
+import { DECAL } from '../../render/materials/ring-extras';
 import { norm } from '../../render/models';
 import type { Part } from './paint';
 
@@ -12,6 +13,7 @@ export function liveGroup(part: Part, mats: Record<string, THREE.Material>): THR
   const by = new Map<string, { gs: THREE.BufferGeometry[]; cast: boolean }>(), base = new Map<string, [string, (m: THREE.MeshStandardMaterial) => THREE.Material]>();
   const sink = {
     geo(mat: string, g: THREE.BufferGeometry, o?: { castShadow?: boolean }) {
+      if (mat === DECAL) throw new Error('liveGroup: kit labels live on the level\'s own sheet. Place them with the level, or use a print of your own');
       const cast = o?.castShadow !== false, key = mat + cast, lot = by.get(key) ?? by.set(key, { gs: [], cast }).get(key)!;
       lot.gs.push(plain(norm(cook(g), 1)));
     },

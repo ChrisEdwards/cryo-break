@@ -6,7 +6,7 @@ import { hash, Part, pick } from '../kit/paint';
 import { rime } from '../kit/ice';
 import { box, Faces, plate, tube, turn, type G, type V2 } from '../kit/shape';
 import { rounded } from '../kit/molding';
-import { paintIndex } from '../../render/materials/ring-paints';
+import { paintByte } from '../../render/materials/ring';
 import { AISLE_LAMPS, CANYON_END, canyonFade, coldLots, NORTH } from './cold-light';
 
 const FLOOR = -3, LEVELS = 8, RISE = 1.5, BAY = 1.3, DEEP = 1.05, START = -95.1, BAYS = 27, TOP = FLOOR + LEVELS * RISE;
@@ -106,7 +106,7 @@ function farCase(): G {
   face(-w, w, 0, H, d - 0.05, 0.42); face(-w + 0.06, w - 0.06, 0.07, H - 0.06, d, 1); face(-0.3, 0.3, 0.62, 0.82, d + 0.004, 0.24); face(-0.24, 0.24, 0.37, 0.42, d + 0.004, 0.5);
   f.flat([-w, H, d - 0.05], [w, H, d - 0.05], [w, H, -d], [-w, H, -d], [[-w, 0], [w, 0], [w, D], [-w, D]], 1.1);
   for (const s of [-1, 1]) f.flat(s > 0 ? [w, 0, d - 0.05] : [-w, 0, -d], s > 0 ? [w, 0, -d] : [-w, 0, d - 0.05], s > 0 ? [w, H, -d] : [-w, H, d - 0.05], s > 0 ? [w, H, d - 0.05] : [-w, H, -d], [[0, 0], [D, 0], [D, H], [0, H]], 0.62);
-  const g = f.build(), c = g.getAttribute('color').array as Uint8Array; for (let i = 0; i < c.length; i += 4) c[i] = paintIndex.pearl;
+  const g = f.build(), c = g.getAttribute('color').array as Uint8Array; for (let i = 0; i < c.length; i += 4) c[i] = paintByte('pearl');
   return g;
 }
 function freight(): THREE.InstancedMesh {

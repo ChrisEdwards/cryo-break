@@ -50,7 +50,7 @@ export function decalMaterial(atlas: THREE.Texture) {
     map: atlas, transparent: true, depthWrite: false, vertexColors: true, roughness: 0.62, metalness: 0.05,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.5,
   });
-  m.name = DECAL;
+  m.name = DECAL; m.userData.owns = [atlas];
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       vec4 cell = texture2D(map, vMapUv);

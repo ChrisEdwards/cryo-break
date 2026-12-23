@@ -1,7 +1,7 @@
 // Put a painted shape into the level. Everything in the ring material goes through here.
 import * as THREE from 'three';
-import { DRY, RING, SHADE, ringMaterial } from '../../render/materials/ring';
-import { paintIndex, type RingPaintName } from '../../render/materials/ring-paints';
+import { DRY, RING, SHADE, paintByte, ringMaterial } from '../../render/materials/ring';
+import type { RingPaintName } from '../../render/materials/ring-paints';
 import type { LevelBuilder } from '../../game/level';
 import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../render/materials/ring-extras';
 import { decalQuad, type Decal } from './labels';
@@ -50,7 +50,7 @@ export const pick = (from: number, to: number, ...k: number[]) => from + (to - f
 export function useRing(b: LevelBuilder) { if (!seen.has(b)) { seen.add(b); b.derive(RING, 'steel', () => ringMaterial()); } }
 export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
   if (!unmade(g) && !g.getAttribute('position').count) return;
-  useRing(b);
+  useRing(b); paintByte(paint); // (the shape may be made long after its surface is needed)
   whenMade(g, (t) => paintOn(paint, t, coat));
   // Two pieces of one paint, cut from different places on the sheet, flicker as surely as two paints do.
   g.userData.skin = `${RING}:${paint}:${coat.slide ?? ''}:${coat.shade ?? 1}`;
@@ -58,7 +58,7 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
 }
 /** Write a paint and its coat into a shape's colours. */
 function paintOn(paint: Paint, g: G, coat: Coat) {
-  const id = paintIndex[paint], shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
+  const id = paintByte(paint), shade = coat.shade ?? 1, wear = coat.wear ?? 1, cold = Math.round(128 + 127 * (coat.frost || -(coat.wet ?? 0)));
   const p = g.getAttribute('position'); if (!p.count) return;
   const [du, dv] = !coat.slide ? [0, 0] : coat.slide === true ? [hash(p.getX(0), p.getY(0), p.getZ(0)) * 7, hash(p.getZ(0), p.getX(0), p.getY(0), 5) * 7] : coat.slide;
   eachTier(g, (t) => {

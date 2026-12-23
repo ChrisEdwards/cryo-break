@@ -5,12 +5,12 @@
 // 170 is neutral), b = how rubbed this edge is, a = cold (128 is dry; above it frost, below it wet).
 //
 // The surfaces are baked files (scripts/textures.ts), decoded off the main thread and copied to the GPU a layer at a
-// time, so load time doesn't grow with the kit.
+// time. A level loads only those its own paints are made of.
 import * as THREE from 'three';
 import { macroNoise } from './macro';
-import { RING_LAYERS, RING_LAYER_SIZE } from './ring-layers';
+import { RING_LAYERS, RING_LAYER_SIZE, type RingLayer } from './ring-layers';
 import { RING_MEANS } from './ring-means';
-import { RING_PAINTS, RING_PAINT_NAMES, paintTile } from './ring-paints';
+import { RING_PAINTS, RING_PAINT_NAMES, paintIndex, paintTile, type RingPaintName } from './ring-paints';
 
 export const RING = 'ring';
 /** The same material in the Heart: no frost, damp, and lit by the garden instead of the frozen farm. */
@@ -18,45 +18,81 @@ export const GARDEN_RING = 'ring-garden';
 /** Neutral shade byte, and the cold byte of a dry surface. */
 export const SHADE = 170, DRY = 128;
 
-let maps: { color: THREE.DataArrayTexture; data: THREE.DataArrayTexture; ready: Promise<void> } | null = null;
+/** The surfaces on the GPU: only the ones this session's paints are made of, in RING_LAYERS' order. 11 MB each. Bare enamel
+ * (ring-wet.ts looks for it in the first place) and frost are always there. */
+let layers: RingLayer[] = [], graphics: THREE.WebGLRenderer | undefined, filling: Promise<void> = Promise.resolve(), asked = false;
+const wanted = new Set<RingLayer>(['enamel', 'frost']);
+const U = { color: { value: null as THREE.DataArrayTexture | null }, data: { value: null as THREE.DataArrayTexture | null }, paint: { value: [] as THREE.Vector4[] }, frost: { value: 0 } };
 
-/** Start loading the baked surfaces. Await `ready` before the first frame. */
+/** The byte that names a paint in a shape's colours. Asking for it is what gets the paint's surface loaded. */
+export function paintByte(paint: RingPaintName) {
+  const { layer } = RING_PAINTS[paint];
+  if (!wanted.has(layer)) {
+    wanted.add(layer);
+    // The level is already dressed, and something new has come in: fetch the set again with this one in it.
+    if (layers.length && !asked) { asked = true; filling = filling.then(() => { asked = false; return fill(); }); filling.catch((e) => console.error('ring surfaces', e)); }
+  }
+  return paintIndex[paint];
+}
+
+/** Load the surfaces the level's paints need, once its `build` has run. Await `ready` before the first frame, and `ringDry` after
+ * the script has made its own parts. */
 export function ringMaps(renderer?: THREE.WebGLRenderer) {
-  if (maps) return maps;
-  const make = (srgb: boolean) => {
-    const t = new THREE.DataArrayTexture(null, RING_LAYER_SIZE, RING_LAYER_SIZE, RING_LAYERS.length);
-    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.anisotropy = 8;
-    t.needsUpdate = true;
-    return t;
+  if (renderer) graphics = renderer;
+  if (!graphics) throw new Error('ringMaps: the first call needs the renderer');
+  if (!layers.length) filling = fill();
+  return { ready: filling };
+}
+/** What has been asked for so far, in the order it is stored. */
+export const ringSurfaces = (): RingLayer[] => RING_LAYERS.filter((l) => wanted.has(l.name)).map((l) => l.name);
+/** Every surface asked for so far is on the GPU. */
+export const ringDry = async (): Promise<void> => { const now = filling; await now; if (now !== filling) await ringDry(); };
+
+async function fill() {
+  const list = ringSurfaces(), first = !layers.length;
+  if (list.length === layers.length) return;
+  if (first) layers = list;
+  const color = arrayOf(list.length, true), data = arrayOf(list.length, false);
+  const wear = () => {
+    const old = [U.color.value, U.data.value]; layers = list;
+    U.color.value = color; U.data.value = data; U.paint.value = paintTable(); U.frost.value = list.indexOf('frost');
+    for (const t of old) t?.dispose();
   };
-  const color = make(true), data = make(false);
-  if (!renderer) throw new Error('ringMaps: the first call needs the renderer');
-  const load = async (name: string, kind: 'color' | 'data') => {
-    const url = `${import.meta.env.BASE_URL}textures/ring/${name}.${kind}.avif`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  };
-  // One generateMipmap at the end, not one per layer.
-  const fill = async (t: THREE.DataArrayTexture, kind: 'color' | 'data') => {
-    t.generateMipmaps = true;
-    renderer.initTexture(t);
-    t.generateMipmaps = false;
-    const pictures = await Promise.all(RING_LAYERS.map(({ name }) => load(name, kind)));
-    pictures.forEach((picture, i) => {
-      const from = new THREE.Texture(picture);
-      t.generateMipmaps = i === pictures.length - 1;
-      renderer.copyTextureToTexture(from, t, null, new THREE.Vector3(0, 0, i));
-      from.dispose();
-      picture.close();
-    });
-  };
-  maps = { color, data, ready: Promise.all([fill(color, 'color'), fill(data, 'data')]).then(() => undefined) };
-  return maps;
+  // (the first set is worn while it loads, so that shaders can be compiled; a later one when it is whole)
+  if (first) wear();
+  await Promise.all([pour(color, list, 'color'), pour(data, list, 'data')]);
+  if (!first) wear();
+}
+function arrayOf(depth: number, srgb: boolean) {
+  const t = new THREE.DataArrayTexture(null, RING_LAYER_SIZE, RING_LAYER_SIZE, depth);
+  t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+async function picture(name: string, kind: 'color' | 'data') {
+  const url = `${import.meta.env.BASE_URL}textures/ring/${name}.${kind}.avif`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+}
+/** One generateMipmap at the end, not one per layer. */
+async function pour(t: THREE.DataArrayTexture, list: RingLayer[], kind: 'color' | 'data') {
+  const renderer = graphics!;
+  t.generateMipmaps = true;
+  renderer.initTexture(t);
+  t.generateMipmaps = false;
+  const pictures = await Promise.all(list.map((name) => picture(name, kind)));
+  pictures.forEach((p, i) => {
+    const from = new THREE.Texture(p);
+    t.generateMipmaps = i === pictures.length - 1;
+    renderer.copyTextureToTexture(from, t, null, new THREE.Vector3(0, 0, i));
+    from.dispose();
+    p.close();
+  });
 }
 
 /** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
@@ -69,14 +105,13 @@ function paintTable() {
   for (const name of RING_PAINT_NAMES) {
     const p = RING_PAINTS[name], mean = RING_MEANS[p.layer] ?? [0.3, 0.3, 0.3];
     c.set(p.tint);
-    rows.push(new THREE.Vector4(c.r / mean[0]!, c.g / mean[1]!, c.b / mean[2]!, RING_LAYERS.findIndex((l) => l.name === p.layer)));
+    rows.push(new THREE.Vector4(c.r / mean[0]!, c.g / mean[1]!, c.b / mean[2]!, Math.max(0, layers.indexOf(p.layer)))); // (one still to come wears enamel)
     rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + (p.clean ? CLEAN : 0) + paintTile(name)));
   }
   return rows;
 }
 
-const FROST_LAYER = RING_LAYERS.findIndex((l) => l.name === 'frost');
-const FROST_TILE = RING_LAYERS[FROST_LAYER]!.tile;
+const FROST_TILE = RING_LAYERS.find((l) => l.name === 'frost')!.tile;
 
 const VERTEX_PARS = /* glsl */`
   attribute vec4 color;
@@ -95,6 +130,7 @@ const PARS = /* glsl */`
   uniform highp sampler2DArray uRingData;
   uniform sampler2D uRingMacro;
   uniform vec4 uRingPaint[${N * 2}];
+  uniform float uRingFrost; // where the frost is among the surfaces
   uniform vec3 uRingCold; // extra frost everywhere, frost on what faces up, wet
   varying vec4 vRing;
   varying vec2 vRingUv;
@@ -166,9 +202,9 @@ const SURFACE = /* glsl */`
     if (want > 0.004) {
       vec3 an = abs(vRingN);
       vec2 f = (an.y > an.x && an.y > an.z ? W.xz : an.x > an.z ? W.zy : W.xy) / ${FROST_TILE.toFixed(2)};
-      vec3 ice = texture(uRingColor, vec3(f, ${FROST_LAYER}.0)).rgb;
+      vec3 ice = texture(uRingColor, vec3(f, uRingFrost)).rgb;
       ice = mix(vec3(dot(ice, vec3(0.3, 0.5, 0.2))), ice, 0.45); // the photograph is bluer than our lamps
-      vec4 iced = texture(uRingData, vec3(f, ${FROST_LAYER}.0));
+      vec4 iced = texture(uRingData, vec3(f, uRingFrost));
       // It starts where the cold comes through: joints, corners and thin edges.
       float height = dot(ice, vec3(0.33)) * 0.5 + M1.g * 0.35 + M1.b * 0.2 + (texture2D(uRingMacro, f * 1.7).r - 0.5) * 0.3 + corner * 0.42 + vRing.b * 0.12 - 0.06;
       float edge = 1.18 - want * 1.2;
@@ -253,10 +289,10 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
   m.name = RING;
   if (lots) m.defines = { ...m.defines, RING_LOTS: '' };
   m.onBeforeCompile = (shader) => {
-    const { color, data } = ringMaps(renderer);
+    ringMaps(renderer);
     Object.assign(shader.uniforms, {
-      uRingColor: { value: color }, uRingData: { value: data }, uRingMacro: { value: macroNoise() },
-      uRingPaint: { value: paintTable() }, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}),
+      uRingColor: U.color, uRingData: U.data, uRingFrost: U.frost, uRingMacro: { value: macroNoise() },
+      uRingPaint: U.paint, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}),
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)

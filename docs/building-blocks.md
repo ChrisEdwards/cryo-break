@@ -205,6 +205,7 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 
 **What a crewed level's `build` must do**
 - Come out the same every time: no `Math.random`, no clock. `tests/level-crew.test.ts` checks it.
+- A material it derives is its own, whatever other level uses the same name. Go through `b.derive`; don't put one in `g.mats` by hand.
 - Stay off the DOM: textures and canvases belong in `b.derive(…)` or the script, which workers never run.
 - **Copy what you pass to a kit part if you change it afterwards.** The part may be made later: a loop variable that had moved on changed five pieces.
 - Touch a kit part's attributes only if you must. Reading one makes it, on the page and in every worker.
@@ -243,7 +244,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
-| Kit parts on something that moves | `liveGroup(part, mats)` in `live.ts`: a `THREE.Group` with its lamps and prints, to hang on a pivot (your pod in `yourpod.ts`). Rebuilding one with two hoses takes 1.5 ms |
+| Kit parts on something that moves | `liveGroup(part, mats)` in `live.ts`: a `THREE.Group` with its lenses but no kit labels, to hang on a pivot (your pod in `yourpod.ts`). Rebuilding one with two hoses takes 1.5 ms |
 | A braided hose | `tube` in paint `hoseBraid`, 42 mm radius |
 | Sleep pods | `sleeperPod(b, opts, x, y, z, yaw)` for one with its colliders and screen, `PodBank` for ranks of them, both in `src/levels/wake-cycle/`. The canopy alone: `canopyMaterial` (`src/render/materials/canopy.ts`) |
 | Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |
@@ -262,7 +263,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 
 **One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `clean: true` keeps damp runs, dirt and the photograph's own stains off it; `wear: 'stitch'` quilts it in diamonds, by its uv. `frost`, `wet`, `shade` and `wear` are per piece. For something that thaws or sweats while you watch, `Part.bake()` it into a mesh with its own `ringMaterial(undefined, weather)` and move `weather` (`jacket-pipe.ts`).
 
-**Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. Adding a layer costs 11 MB of GPU memory, so prefer a new paint on an old layer.
+**Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. A level loads only the surfaces its paints use, 11 MB each (Level 1: 7 of 18; Level 2: 17), so before you choose a paint on a surface no room of the level has yet, look for one on a surface it has. It's automatic: `put` and `Part` ask for what they wear, and a moving part made later gets its surface a moment later. Code that writes the paint byte itself must take it from `paintByte(paint)`.
 
 **Prints share one atlas for the whole level** (`labels.ts`). A full atlas warns once in the console and then prints the wrong words. Repeat a title rather than number every bay, and keep gauge readings to a few values.
 

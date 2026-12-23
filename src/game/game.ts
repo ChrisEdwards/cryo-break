@@ -218,7 +218,7 @@ export class Game {
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
-    const b = new LevelBuilder(this.physics); b.bake = this.bake; b.crewed = this.def.id in CREWED;
+    const b = new LevelBuilder(this.physics); b.level = this.def.id; b.bake = this.bake; b.crewed = this.def.id in CREWED;
     this.def.build(b);
     const names = b.materialNames(), ring = names.some((n) => n.startsWith(RING)) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);

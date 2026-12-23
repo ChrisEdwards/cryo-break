@@ -127,6 +127,9 @@ export class LevelBuilder {
   /** the static geometry pushed so far, per material, world space and unmerged (the z-fight check reads it) */
   geometry(): ReadonlyMap<string, THREE.BufferGeometry[]> { return this.geos; }
   emissive = new Map<string, THREE.MeshStandardMaterial>();
+  /** Which level this is. The materials are shared by all of them, but one a level derives is its own: another level's of the
+   * same name (its labels, its hall's bounce) is thrown away and made again. */
+  level = '';
   /** level-made variants of shared materials (name -> base + how to make it), resolved when the level is built */
   private derived = new Map<string, { base: string; make: (m: THREE.MeshStandardMaterial) => THREE.Material }>();
   /** register a variant of a shared material: e.g. vertex-coloured sand whose geometry bakes its own shading */
@@ -924,8 +927,13 @@ export class LevelBuilder {
     return lots;
   }
   private materialOf(mat: string, materials: Record<string, THREE.Material>) {
-    const d = this.derived.get(mat);
+    const d = this.derived.get(mat), had = materials[mat];
+    if (d && had?.userData.level !== undefined && had.userData.level !== this.level) {
+      for (const t of (had.userData.owns ?? []) as THREE.Texture[]) t.dispose();
+      had.dispose(); delete materials[mat];
+    }
     const m = materials[mat] ?? this.emissive.get(mat) ?? (d && materials[d.base] ? (materials[mat] = d.make(materials[d.base] as THREE.MeshStandardMaterial)) : undefined);
+    if (d && m && m !== had) m.userData.level = this.level;
     if (!m) throw new Error('missing material ' + mat);
     return m;
   }
