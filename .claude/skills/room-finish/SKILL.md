@@ -78,6 +78,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.
 - **Panel joints and corners are see-through.** They look like dark seams until a lamp next door shines in them. Call `backing(b, { outline, floor, roof, openings })` for every room and prove it with `scripts/playtests/leaks.js`. It cut the Seed Archive from 102,919 leaking pixels to 2,126, with `sa1` at 114 draws before and after.
 - **An open `sweep` with a corner in it faces the wrong way,** and draws nothing you can see. Sweep each flat separately, listed floor to roof.
+- **A room is built again in workers.** Its `build` can't use the DOM, the clock or `Math.random`, and a kit part may be made after the call returns: see [Loading a level](../../../docs/building-blocks.md#loading-a-level).
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 
 ## Rules

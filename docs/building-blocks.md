@@ -16,6 +16,7 @@ Finished, reusable systems for any level: what each does, how to place it, and t
 | Scenes timed to the words | [Scene timing](#scene-timing) | `?level=hydroponics`, the opening |
 | Walls, floors, pipes, machinery and lights for the frozen ring | [Ring kit](#ring-kit) | `?level=kit-lab` |
 | Textures painted in code, without slowing the load | [Painters](#painters) | any level |
+| A big level that loads fast | [Loading a level](#loading-a-level) | `npm run load-time` |
 
 All of these open outside the campaign save.
 
@@ -88,7 +89,7 @@ HALCYON sends more (STORY.md Part 6). `src/game/reinforce.ts` decides, `heat-dir
 Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/garden-planter.ts`. Frozen crops: `src/render/foliage.ts`. The `living-plants` skill covers adding kinds, leaf textures and tuning.
 
 **Planting a living garden**
-- The level needs `preload: loadLeafSheet`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone. `{ wind, bounce }` as a third argument sets the draught and lights the leaves from a [bounce volume](#bounced-light).
+- The level needs `owe(loadLeafSheet())` in its `preload`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone. `{ wind, bounce }` as a third argument sets the draught and lights the leaves from a [bounce volume](#bounced-light).
 - `garden.bed(outline, top, mix, { back, scale, spacing, clear, inset })` fills an outline with a named mix: `kitchen`, `step`, `wall`, `shade`, `lip`, `understorey`, `carpet`. `back(x, z)` says how far back a point is, 0 at the front to 1, so tall crops stand behind low ones; by default the middle is the back.
 - `garden.drape(line, [shortest, longest], { crops, every, bare, block })` spills vines over an edge. The line runs with the drop on its left, seen from above. `garden.rail(a, b, drop)` hangs them on both sides.
 - `garden.tree('fig' | 'citrus' | 'banana', pos, height)` and `garden.add(kind, pos, { scale, yaw })` for single plants.
@@ -183,13 +184,32 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 
 ## Painters
 
-`src/render/painters.ts` paints the procedural textures (material recipes, skin weathering, ice patterns) in workers while a level loads. The texture object exists at once; its pixels arrive before the first frame. The pixels are the same as when they were painted on the page.
+`src/render/painters.ts` paints the procedural textures (material recipes, skin weathering, ice patterns, leaf blades) in workers while a level loads. The texture object exists at once; its pixels arrive before the first frame. The pixels are the same as when they were painted on the page.
 
 - **A new one:** write a function with no DOM and no three, add it to `paint-jobs.ts`, and call `commission(job, textures, done)`. Recipes and skins already go this way.
+- **Pixels that hang on functions** (floor plans) can't go to a worker. Wrap the work in `chore(() => …)`: it runs once everything else is under way.
+- **Pixels from elsewhere** (a download, a worker of your own): `owe(promise)`. The first frame waits for it, the build doesn't.
 - **Reading a texture's size or pixels in a level's build** needs `needPixels(texture)` first. Without it the size is 1 × 1 (Cold Storage's orange tank came out grey).
 - **Call `materials()` on a `ModelSkin` early in the build**, not on first sight: after loading, it is painted on the page and hitches.
 
-Hydroponics went from 10.4 s to 5.8 s (median of 4 and 5 runs, built game, M-series Mac under heavy load both times). Measure with `npm run load-time -- [level] [--runs 5] [--profile]`; `--profile` names the functions that cost most.
+## Loading a level
+
+Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the same picture (medians of 5, built game, 16-core Mac under load). Measure with `npm run load-time -- [level] [--runs 5] [--profile]`, or `--continue [seconds]` for the title's Continue. It prints how long the page waited for the workers; `--profile` names the functions that cost most.
+
+**How it works**
+- **The bake** (`src/game/level-bake.ts`, `scripts/level-bake.ts`). `vite build` builds each level once and ships what took longest to find out: which coplanar faces move, and which piece goes into which mesh. Nothing is committed, so nothing goes stale. While developing, the first load after a level changes searches (about 10 s slower) and keeps the answer in `node_modules/.cache/cryo-bake`. A bake that doesn't match is refused and the level is built the slow way.
+- **Later shapes** (`src/render/later.ts`). Kit parts are recipes, made when somebody looks at one. The page never looks, so it never makes them.
+- **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts`, workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
+
+**What a crewed level's `build` must do**
+- Come out the same every time: no `Math.random`, no clock. `tests/level-crew.test.ts` checks it.
+- Stay off the DOM: textures and canvases belong in `b.derive(…)` or the script, which workers never run.
+- **Copy what you pass to a kit part if you change it afterwards.** The part may be made later: a loop variable that had moved on changed five pieces.
+- Touch a kit part's attributes only if you must. Reading one makes it, on the page and in every worker.
+
+**Working on load time**
+- **A message to a worker that is still starting waits until the page is idle.** Painters hired mid-build sat for 4.5 s. Hire early and wait for "ready" (`staffed`), or put the orders in the worker's `name`. Deal jobs out at once: a busy page can't hear that a worker is free.
+- **Compile shaders with a render target bound.** `renderer.compile` for the screen makes different programs from the ones the post chain draws with: 260 programs instead of 159, and a second of linking in the first frame.
 
 ## Ring kit
 
@@ -257,7 +277,7 @@ Measured at high quality with `scripts/playtests/memory.js`. All rooms' textures
 
 | | Each room | Why |
 |---|---|---|
-| Triangles standing in the room | 300,000; 450,000 for the Pump Hall and Coil Vault | Distance saves drawing, not this: about 75 bytes each with the coarse version, and 0.15 s of loading per 100,000 on a warm, idle Mac |
+| Triangles standing in the room | 300,000; 450,000 for the Pump Hall and Coil Vault | Distance saves drawing, not this: about 75 bytes each with the coarse version, and every one is made again at each load |
 | Triangles and draws in any view | The whole view under 1.5 M and 300, robots and the rooms seen through doors included; the room alone under 150 draws | A finished ring room now draws 250,000–570,000 in its reference views |
 | Textures of its own | 16 MB: one 1024 `ModelSkin`. A 2048 skin is 64 MB: only for a room's one hero machine, and say so in `rooms.md` | The level held 661 MB before the ring kit, which adds about 200 MB once. The ceiling is 1 GB |
 | Lamps in view | 10 points, 4 spots, shared with the rooms beside it | Everything else is `wash` |

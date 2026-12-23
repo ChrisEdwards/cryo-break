@@ -117,7 +117,6 @@ export class GardenPlanter {
     const edge = (x: number, z: number) => { let best = Infinity, a = outline[outline.length - 1]!; for (const c of outline) { best = Math.min(best, toSegment(x, z, a, c)); a = c; } return best; };
     let deepest = 0.01;
     for (let i = 0; i < 200; i++) { const x = this.between(x0, x1), z = this.between(z0, z1); if (insidePoly(outline, x, z)) deepest = Math.max(deepest, edge(x, z)); }
-    const depth = back ?? ((x: number, z: number) => edge(x, z) / deepest);
     for (const tier of tiers) {
       const step = tier.spacing * spacing, taken: Outline = [], roll = this.random();
       // Blocks: the crop belongs to the nearest of a scatter of centres.
@@ -127,8 +126,10 @@ export class GardenPlanter {
       const throws = Math.ceil((x1 - x0) * (z1 - z0) / (step * step) * 14), apart = (step * 0.8) ** 2;
       for (let i = 0; i < throws; i++) {
         const x = this.between(x0, x1), z = this.between(z0, z1), wobble = this.between(-0.03, 0.03);
-        if (!insidePoly(outline, x, z) || edge(x, z) < Math.min(inset, deepest * 0.5) || clear?.(x, z)) continue;
-        const d = depth(x, z);
+        if (!insidePoly(outline, x, z)) continue;
+        const e = edge(x, z);
+        if (e < Math.min(inset, deepest * 0.5) || clear?.(x, z)) continue;
+        const d = back ? back(x, z) : e / deepest;
         if (d < tier.from + (tier.from && wobble) || d > tier.to + (tier.to < 1 ? wobble : 0.01) || taken.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < apart)) continue;
         taken.push([x, z]);
         const kind = centres ? centres.reduce((a, c) => ((c.x - x) ** 2 + (c.z - z) ** 2 < (a.x - x) ** 2 + (a.z - z) ** 2 ? c : a)).kind : this.pick(tier.crops);

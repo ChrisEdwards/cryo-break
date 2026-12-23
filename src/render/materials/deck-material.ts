@@ -40,7 +40,7 @@ function stencilAtlas(stencils: Stencil[]) {
     x += cell; row = Math.max(row, h);
     return [s, r] as const;
   });
-  const H = THREE.MathUtils.ceilPowerOfTwo(y + row);
+  const H = THREE.MathUtils.ceilPowerOfTwo(Math.max(1, y + row)); // a floor may have no stencils
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d')!;
