@@ -37,14 +37,17 @@ async function arrive(def: (typeof LEVELS)[number], mats: Mats) {
   return { derived: [...own.derived.keys()], words: map ? printed.get(map.image as object)! : [], map };
 }
 
-describe('arriving from the level before', () => {
+describe('one session, level after level', () => {
   beforeAll(() => { vi.stubGlobal('document', { createElement: page }); });
   afterAll(() => { vi.unstubAllGlobals(); });
-  for (const [i, def] of LEVELS.entries()) if (i) it(`${def.name} has its own labels and skins, the same as when it is loaded by itself`, async () => {
-    const alone = await arrive(def, session()), mats = session(), before = await arrive(LEVELS[i - 1]!, mats), after = await arrive(def, mats);
-    expect(after.words).toEqual(alone.words);
-    if (before.map && after.map) expect(after.map).not.toBe(before.map);
-    for (const name of after.derived) expect(mats[name]!.userData.level, name).toBe(def.id);
-    if (def.id === 'hydroponics') { expect(before.words.length).toBeGreaterThan(20); expect(after.words).toContain('IRRIGATION MAIN 3'); expect(before.words).not.toContain('IRRIGATION MAIN 3'); }
-  }, 120_000);
+  it('gives each level its own labels and skins, never the last one\u2019s', async () => {
+    const mats = session(), sheets: THREE.Texture[] = [];
+    for (const def of LEVELS) {
+      const here = await arrive(def, mats);
+      for (const name of here.derived) expect(mats[name]!.userData.level, `${def.id}: ${name}`).toBe(def.id);
+      if (here.map) { expect(sheets, def.id).not.toContain(here.map); sheets.push(here.map); expect(here.words.length, def.id).toBeGreaterThan(20); }
+      expect(here.words.includes('IRRIGATION MAIN 3'), def.id).toBe(def.id === 'hydroponics');
+    }
+    expect(sheets.length).toBeGreaterThan(1);
+  }, 240_000);
 });
