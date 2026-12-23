@@ -229,7 +229,7 @@ Three parts in 35 m, each a different section of tube:
 - **At the Break bodies stop at the old line and shots go on to the bellows,** up to a metre behind it. The kerb and the coolant mains stand on the line.
 - **The pit is drawn to −11 m.** Its solid floor is still at −3.5 and its trigger at −1.2, so nobody gets that far. The vapour is in the material of whatever is under the deck: no pass, no draw.
 - **The shutter is the palest thing at the end,** so the first Wasps cross it dark. Its white bar hangs under the heat monitor's glass, and the lamp's reach stops short of it.
-- **Cost** (draws, triangles with shadows apart): `tc1` 102, 217k; `tc2` 83, 215k; `tc3` 221, 208k; `tc4` 65, 177k; the fight's peak 246, 257k. `tc3` is mostly the atrium, seen through its door's window.
+- **Cost** (draws, triangles with shadows apart): `tc1` 111, 243k; `tc2` 83, 215k; `tc3` 221, 208k; `tc4` 65, 177k; the fight's peak 246, 257k. `tc3` is mostly the atrium, seen through its door's window.
 
 ## C. Grand Atrium
 
