@@ -92,7 +92,11 @@ No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold S
 
 **The sleeper board (Chris, 2026-12-22): "The sign with all the sleepers on it has to stay... and how it gets bled with red when it gets hit. Dont change that."** Its place, size, look, the fall from 2,184 to 1,472 and the red bleeding across it stay exactly as built. Nothing may cover it, outshine it or draw the eye away while it falls.
 
-**The sleepers round the atrium are on hold.** Chris isn't sure about them. Until he decides, treat every mention below of pods in the atrium's arches, and of banks going dark, as not approved.
+**Better rooms, not new story (Chris, 2026-12-22): "The board looked perfect as it was. No change to it. I just wanted the rooms to look much better."** So the refit changes architecture, materials, light, dressing and props. What the story already put here stays what it is, only better made. That overrules these parts of the design below:
+
+- **No sleepers round the atrium.** Its arches hold ink quilting, pearl ribs and coolant pipes. The board alone shows the count and the loss.
+- **HALCYON's core stays what it is:** her floating vital-sign screens round a column of light. Make the glass, the light and the ring beautiful. No gold machine.
+- **No wake kits, no unfolding surgical arms, no shadow over the window.**
 
 **Everywhere**
 - **Collision inside the play space**: floors, ramps, stairs, cover, rails, doorways. Wrap the old build in `collidersOnly` and dress over it. Dressing stands no more than 0.15 m into a lane and never narrows one under 1.8 m. Walls and roofs may move out and up.
@@ -276,6 +280,8 @@ None touches a place you can stand. For the lead to decide before building.
 | 7 | Cut the four 4 m pylons by the bridges to 1.1 m | They stand in the view of the core and the lift door from the dais | cover in the Prime fight, bolts, robot paths | Changes the best fight in the level | **Don't.** Dress them as slim lamp standards inside the same collider |
 
 ## Needs Chris's approval
+
+**Closed 2026-12-22: none of these is built.** Chris wants better-looking rooms, not new story elements. Kept as a record.
 
 New story facts. Each is left out until he says yes, and the rooms work without it.
 
