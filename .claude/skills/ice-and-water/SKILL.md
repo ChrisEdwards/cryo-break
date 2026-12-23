@@ -59,7 +59,8 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **Ice that arrives later** is best built with the level in its own material that discards above a rising height, and collapses to nothing before it starts. No pop, and no load when it comes.
 - **Frost in big blotches is camouflage on paint and plaster on quilting.** Use fine crystals (a pattern repeating every 20 cm or less), only high up. White seams over dark quilt read as chain-link: keep them under 0.3.
 - **Pale things behind a mesh fight the room.** Take racks behind a guard almost to black (0.04 to 0.24 of full) and keep hoar off the wire, or it's a milky veil over the view.
-- **Give a tank a liquid line:** ferns on the paint below it, thick for 10 cm and thinning to bare enamel, with hoar on the line. Solid white below it read as a painted band from the door (`propellant` in `coldstorage-props.ts`).
+- **Give a tank a liquid line:** hoar along it, a few ferns just below, bare enamel under that (`propellant` in `coldstorage-props.ts`). Cut the ferns hard-edged: soft white over orange is pink, and frost over the whole lower half read as patchy pink paint.
+- **The ice is only the palest thing if you let it be.** Pearl beams and white mains over the gantry hid the frozen crane in a white tangle. Dark steel and ink-lagged pipe, white only on top, gave it the view back.
 - **Frost made of value noise shows its cells at 2 m.** `frostify(…, crystal: true)` uses real needles. Use it on anything the player stands beside.
 
 ## Cost

@@ -40,10 +40,12 @@ export function buildColdShell(b: LevelBuilder) {
   guard(b);
   coolers(b);
   backing(b, { outline: HALL, floor: -0.4, roof: 12.1, openings: [...DOORS, { edge: EAST, along: 13, width: 26, bottom: 0, top: STOREY }], skip: [2], back: 0.26 }); // its runs start 16 cm in
-  // Two plain slabs keep this room's lamps in; the atrium has its own behind the west wall.
+  // Plain slabs between the lamps on either side of each wall. The atrium's own, 16 cm away, isn't enough: it is hidden
+  // with the atrium, and then the atrium's lamps shone through onto this floor.
   const p = new Part(), slab = { batch: 'shadow-shell', shadow: true } as const;
   for (const [x0, x1, y0] of [[25, S3 - 1.1, 0], [S3 + 1.1, 47.2, 0], [S3 - 1.1, S3 + 1.1, 2.6]] as const) p.add('black', box(x1 - x0, 12 - y0, 0.04, 0.002).translate((x0 + x1) / 2, (12 + y0) / 2, -67.86), slab);
   p.add('black', box(0.04, 12, 26.4, 0.002).translate(48.2, 6, -81), slab);
+  for (const [z0, z1, y0] of [[-95, -82.5, 0], [-79.5, -67, 0], [-82.5, -79.5, 3.5]] as const) p.add('black', box(0.04, 12 - y0, z1 - z0, 0.002).translate(20.72, (12 + y0) / 2, (z0 + z1) / 2), slab);
   // The cages' two ends, where the wall behind them stops short of the corner.
   for (const z of [-94.1, -67.9]) p.add('black', box(1.3, STOREY + 0.4, 0.04, 0.002).translate(47.55, STOREY / 2, z), { batch: 'shadow-shell' });
   p.place(b, [0, 0, 0]);
@@ -232,19 +234,18 @@ function roof(b: LevelBuilder) {
     for (const u of [0.34, 0.68]) p.add('plum', box(0.09, 0.1, z1 - z0, 0.012, { open: ['+y'] }).translate(x0 + 6.5 * u, EAVES + 1.8 * u - 0.16, (z0 + z1) / 2), { slide: true });
     if (i < 3) p.add('ink', box(0.02, 1.86, z1 - z0, 0.002, { open: ['+y', '-y', '+x'] }).translate(x1 - 0.01, EAVES + 0.9, (z0 + z1) / 2), {});
   }
-  // The freight steel: two lines of pearl I-beam, each broken where the crane's rail passes.
+  // The freight steel: two lines of dark I-beam, white only on top, so nothing up here is as pale as the crane's ice. Each is broken where the crane's rail passes.
   for (const x of STEEL) for (const [from, to] of [[NORTH, -85.1], [-79, -68]] as const) {
     const L = to - from, m = (from + to) / 2;
-    for (const y of [9.43, 9.77]) p.add('pearl', box(0.4, 0.07, L, 0.012).translate(x, y, m), { slide: true });
-    p.add('pearlCool', box(0.1, 0.3, L, 0.004, { open: ['+y', '-y'] }).translate(x, 9.6, m), {});
-    for (let z = from + 0.5; z < to; z += 1.1) for (const s of [-1, 1]) p.add('pearlCool', plate([[0, 0], [0.14, 0], [0.14, 0.27], [0, 0.27]], 0.02, { back: true, c: 0.003 }).rotateY(s > 0 ? 0 : Math.PI).translate(x + s * 0.045, 9.465, z), {});
-    // A white main and its gold return, routed off the steel and clear of the crane's aisle.
-    coolantMain(p, [[x - 0.4, 8.62, from + 0.35], [x - 0.4, 8.62, to - 0.35]], 0.1, { bellows: [L * 0.5], every: 2.3, far: true });
-    goldLine(p, [[x + 0.33, 8.96, from + 0.35], [x + 0.33, 8.96, to - 0.35]], 0.032, { every: 3.1, far: true });
-    for (let z = from + 1.2; z < to - 0.6; z += 2.35) {
-      p.add('steelDark', box(1.0, 0.07, 0.12, 0.012).translate(x, 8.46, z), {});
-      for (const s of [-1, 1]) p.add('steelDark', box(0.035, 0.98, 0.035, 0.006).translate(x + s * 0.46, 8.94, z), {});
-      p.add('steelDark', box(0.98, 0.05, 0.06, 0.01).translate(x, 9.42, z), {});
+    for (const y of [9.43, 9.77]) p.add('steelDark', box(0.4, 0.07, L, 0.012).translate(x, y, m), {});
+    p.add('steelDark', box(0.1, 0.3, L, 0.004, { open: ['+y', '-y'] }).translate(x, 9.6, m), {});
+    for (let z = from + 0.5; z < to; z += 1.1) for (const s of [-1, 1]) p.add('steelDark', plate([[0, 0], [0.14, 0], [0.14, 0.27], [0, 0.27]], 0.02, { back: true, c: 0.003 }).rotateY(s > 0 ? 0 : Math.PI).translate(x + s * 0.045, 9.465, z), {});
+    // One lagged main in ink, collared in gold, on a trapeze under the steel and clear of the crane's aisle.
+    p.add('inkPad', tube([[x, 8.62, from + 0.35], [x, 8.62, to - 0.35]], 0.12, 14, { swap: true, caps: true }), {});
+    for (let z = from + 1.2; z < to - 0.6; z += 2.35) p.add('goldDull', turn([[0.12, -0.05], [0.14, -0.05], [0.14, 0.05], [0.12, 0.05]], 14).rotateX(Math.PI / 2).translate(x, 8.62, z + 0.6), {});
+    for (let z = from + 1.2; z < to - 0.6; z += 4.7) {
+      p.add('steelDark', box(0.44, 0.07, 0.12, 0.012).translate(x, 8.46, z), {});
+      for (const s of [-1, 1]) p.add('steelDark', box(0.035, 0.98, 0.035, 0.006).translate(x + s * 0.18, 8.94, z), {});
     }
     for (let z = from + 0.2; z < to - 0.4; z += 2.4) { const e = Math.min(to - 0.1, z + 2.4); fringe(p, [x + 0.17, 9.4, z], [x + 0.17, 9.4, e], { max: 0.4, seed: x + z, cover: 0.5, far: true, density: 6 }); rime(p, [x - 0.17, 9.81, z], [x - 0.17, 9.81, e], { r: 0.05, seed: x * 2 + z, step: 0.16, needles: 5 }); }
   }

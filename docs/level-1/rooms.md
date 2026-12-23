@@ -290,8 +290,8 @@ Nothing breaks open: no holes, fire or wreckage.
 - **Light:** four hard cold floods with visible cones, blue-black canyon behind, amber at the console. Clear air between.
 - **After the fireball** (`cs4`): the thaw as built, seen in the room too. Rail and cab bare and dripping, the frost gone in one round patch above and below them, the ice there wet and mirror-bright, steam. The far corners are still white.
 
-- **As built:** the east wall under the gantry holds caged stores; steel shelving stands by the blue door; the closet behind the ice wall has the burst main that froze it shut. Everything with frost on it goes through `inCold` (`cold-light.ts`), which is what the fireball's melt front clears. The −60 °C sign moved 1.7 m along its wall, out from behind the door frame.
-- **Costs** (1600×900, neighbours in): `cs1` 234 draws and 464k triangles, `cs2` 198 and 463k, `cs3` 175 and 499k, `cs4` 237 and 462k. The fight's dearest view, from the door, is 294 and 502k.
+- **As built:** the east wall under the gantry holds caged stores; steel shelving stands by the blue door; the closet behind the ice wall has the burst main that froze it shut. Everything with frost on it goes through `inCold` (`cold-light.ts`), which is what the fireball's melt front clears. The −60 °C sign moved 1.7 m along its wall, out from behind the door's arch.
+- **Costs** (1600×900, neighbours in): `cs1` 228 draws and 460k triangles, `cs2` 198 and 458k, `cs3` 176 and 493k, `cs4` 231 and 457k. The fight's dearest view, from the door, is 287 and 491k.
 
 **Cameras:** `cs1` in, `cs2` crane from the floor, `cs3` from the console, `cs4` after the fire.
 
