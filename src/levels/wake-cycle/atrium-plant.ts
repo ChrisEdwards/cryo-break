@@ -29,7 +29,7 @@ export function plantBays(b: LevelBuilder, diagonals: readonly Run[]) {
 function shell(length: number): Part {
   const p = new Part(), side = length / 2, C = TOP + 0.12;
   p.add('charcoal', plate([[-HALF, 0], [HALF, 0], [IN, DEEP], [-IN, DEEP]], 0.03, { c: 0 }).rotateX(-Math.PI / 2), { slide: true });
-  p.add('inkPad', plate([[-IN, 0], [IN, 0], [IN, C], [-IN, C]], 0.03, { c: 0 }).translate(0, 0, -DEEP), {});
+  p.add('inkPad', plate([[-IN, 0], [IN, 0], [IN, C + 0.08], [-IN, C + 0.08]], 0.03, { c: 0 }).translate(0, 0, -DEEP), {});
   p.add('charcoal', plate([[-IN, -DEEP], [IN, -DEEP], [HALF, 0], [-HALF, 0]], 0.03, { c: 0 }).rotateX(Math.PI / 2).translate(0, C, 0), {});
   // Splayed cheeks, with a rib each.
   const L = Math.hypot(HALF - IN, DEEP), turnBy = Math.atan2(DEEP, HALF - IN);
@@ -112,6 +112,7 @@ function vessels(hand: number): Part {
 export function switchBay(w: number, seed: number): Part {
   const p = new Part(), n = 3, k = (w - 0.12) / n, back = -0.42;
   p.add('charcoal', plate([[-w / 2, 0], [w / 2, 0], [w / 2, 5.7], [-w / 2, 5.7]], 0.02, { c: 0 }).translate(0, 0, back - 0.01), {});
+  p.add('steelDark', box(w, 0.03, 0.5, 0.004, { open: ['-y'] }).translate(0, 0.002, back / 2 + 0.03), {});
   for (const s of [-1, 1]) p.add('ink', plate([[0, 0], [-back, 0], [-back, 5.7], [0, 5.7]], 0.02, { c: 0, back: true }).rotateY(Math.PI / 2).translate(s * w / 2, 0, 0), {});
   for (let i = 0; i < n; i++) {
     const x = (i - 1) * k, h = [1.95, 1.95, 1.5][(i + seed) % 3]!;

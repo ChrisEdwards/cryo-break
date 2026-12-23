@@ -120,6 +120,8 @@ function arcade(b: LevelBuilder) {
   for (const run of runs(HALL, { face: 0, skip: [NORTH] })) {
     const L = run.length, p = new Part(), i = run.edge, at = (x: number) => run.at(x, 0, 0);
     p.add('black', box(L, h, 0.02, 0.001, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(L / 2, h / 2, -deep - 0.02), {});
+    // A lid on the cavity: from below you look up past an arch's trim to over its back.
+    p.add('black', box(L, 0.02, deep + 0.04, 0.001).translate(L / 2, h - 0.03, -deep / 2), {});
     // Too narrow for an arch: the mains' own bay.
     if (L < 4) { pier(p, 0, L, h, i, 4); p.place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, WALK, 0))); continue; }
     const n = Math.max(1, Math.round(L / 4.8)), w = L / n;
