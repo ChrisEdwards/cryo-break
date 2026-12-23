@@ -8,6 +8,7 @@
 //   - the secret (S1): a service hatch in the west glazing opens onto a bridge over the stacks to rank 2's walkway,
 //     where someone hid for a while.
 // Your own pod's base is built here; its capsule moves (it swings upright at the thaw) so the script builds it live.
+import { door } from './doors';
 import * as THREE from 'three';
 import * as F from '../../game/furniture';
 import { Prop } from '../../game/furniture';
@@ -75,7 +76,7 @@ function rail(b: LevelBuilder, a: [number, number], c: [number, number], y: numb
 export function buildPodBay(b: LevelBuilder) {
   const D = b.data;
   registerPodMaterials(b);
-  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', quiet: true, cold: 0.8, min: [-31, -4.5, -24], max: [31, 13, 1.2], reverb: 'vault', fog: 0x10202e, fogDensity: 0.024, checkpoint: [0, 0, -6], yaw: 0, exposure: 1.1, sky: 0x9fc0e0, ground: 0x182028, amb: 0.42 });
+  D.zones.push({ id: 'A', name: 'CRYO-BAY 2', quiet: true, cold: 0.8, min: [-31, -4.5, -24], max: [31, 13, 1.2], reverb: 'vault', fog: 0x10202e, fogDensity: 0.024, checkpoint: [0, 0, -6], yaw: 0, sees: ['B@dA', 'C@dB'], exposure: 1.1, sky: 0x9fc0e0, ground: 0x182028, amb: 0.42 });
 
   // ---------------- the nave shell: glazed long walls, a ribbed barrel vault
   const panes = (s: number) => s < 0
@@ -202,8 +203,7 @@ export function buildPodBay(b: LevelBuilder) {
 
   D.dormant.push({ type: 'wasp', pos: [0, 5.5, -19] });
   b.pipe([-7.6, 9.8, -1.4], [-7.6, 9.8, -21.4], 0.18, 'pipe'); b.pipe([7.6, 9.6, -1.4], [7.6, 9.6, -21.4], 0.25, 'pipe~c');
-  D.doors.push({ id: 'dA', pos: [0, 1.75, -24.5], size: [3, 3.5, 0.3], axis: 'x' });
-  b.doorFrame([0, 0, -24.5], 'x', 3, 3.5, 0x9fb0c0, 2.5);
+  door(b, 'dA', [0, 0, -24.5], 'x');
 
   // ---------------- sound
   const snd = (kind: 'pod' | 'fan' | 'drip' | 'spark' | 'steam', ...ps: V3[]) => { for (const pos of ps) D.sounds.push({ kind, pos }); };

@@ -269,6 +269,10 @@ Nothing to call. Every shape from `shape.ts`, `surface.ts` and `round-kit.ts` ca
 
 **The room next door.** A zone's `sees` can name the way through: `'zone@id'`, `id` being a door with `sight: true` or an opening in `b.data.openings`. Then the room beyond is drawn only while there is a clear line to the opening, and only what shows through it: its cells, doors, door frames and pickups that stay put. So **wrap what a room draws in `b.claim(ZONE, …)`**: a wall panel whose middle lies in the neighbour's zone box is taken for the neighbour's, and vanishes.
 
+A `sight` door with a `window` shows the room beyond while it is shut, too. One without a window must hide it completely: shut leaves are sealed edge to edge (`buildDoorLeaf`'s `sealed`) and stand on a sill (`door` in `wake-cycle/doors.ts`). What a level's script adds to the scene is drawn with its room if you `g.tagZone` it: `inRoom` in `wake-cycle/script.ts` does that for everything a constructor adds. Live screens belong to no room, so they are always drawn.
+
+**Prove it:** `scripts/playtests/culling.js` draws the same moment with and without culling from every spot and route in eight directions, and counts the views that differ. The answer should be none.
+
 **Gaps in a room's walls** let the room next door show through. `scripts/playtests/leaks.js` finds them: it counts the pixels that see out of one room from its routes. `backing` (`kit/casting.ts`) stands a black sheet behind the walls and over the roof, and closes nearly all of them.
 
 **What a view costs**, by room and material: `npm run -s playtest -- hydroponics -e 'globalThis.ONLY=["ph1"]' --run scripts/playtests/cost.js`.

@@ -27,8 +27,9 @@ export function buildSpark(mats: M, mint: number, eyeMat: THREE.Material) {
 }
 
 /** sliding door leaf, built with its width along x; rotate for z-axis doors. size = [w, h, t] */
-/** window: a vision panel in the middle (see into the next room) or, without one, a solid riveted plate */
-export function buildDoorLeaf(mats: M, w: number, h: number, t: number, window = true) {
+/** window: a vision panel in the middle (see into the next room) or, without one, a solid riveted plate. sealed: the plate
+ *  reaches both edges; otherwise there's a slot down each side that shows the next room */
+export function buildDoorLeaf(mats: M, w: number, h: number, t: number, window = true, sealed = false) {
   const g = new THREE.Group(), k = new Kit(), c = 0.18, hw = w / 2, hh = h / 2;
   // lower and upper slabs with cut corners
   k.add(mats.hullDark, front([[-hw, -hh + c], [-hw + c, -hh], [hw - c, -hh], [hw, -hh + c], [hw, -0.5], [-hw, -0.5]], t, 0.03));
@@ -41,7 +42,7 @@ export function buildDoorLeaf(mats: M, w: number, h: number, t: number, window =
   for (const x of [-hw + 0.25, hw - 0.25]) for (const y of [-1.25, 1.2]) k.add(mats.robotDark, at(cyl(0.07, t + 0.1, 10), x, y, 0, Math.PI / 2));
   if (!window) {
     // solid: the mid section is plate too, with a recessed panel, a rivet line and a pull bar
-    k.add(mats.hullDark, at(cbox(w * 0.86, 1.22, t * 0.7, 0.01), 0, 0.1, 0));
+    k.add(mats.hullDark, at(cbox(w * (sealed ? 0.99 : 0.86), 1.22, t * 0.7, 0.01), 0, 0.1, 0));
     k.add(mats.steel, at(cbox(w * 0.6, 0.86, t + 0.02, 0.02), 0, 0.1, 0));
     k.add(mats.hullDark, at(cbox(w * 0.52, 0.74, t + 0.04, 0.015), 0, 0.1, 0));
     for (let x = -w * 0.38; x <= w * 0.38 + 1e-3; x += w * 0.095) for (const y of [-0.42, 0.62]) k.add(mats.robotDark, at(cyl(0.018, t + 0.08, 6), x, y, 0, Math.PI / 2));

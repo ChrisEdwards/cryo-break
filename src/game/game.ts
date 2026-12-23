@@ -724,21 +724,24 @@ export class Game {
    *  half a metre of where it is now, so it can be left out when its place doesn't show through the doorway. */
   tagZone(obj: THREE.Object3D, at: THREE.Vector3, still = false) {
     if (!this.zoneMeshes.length) return;
-    const parts: THREE.Object3D[] = []; obj.traverse((o) => parts.push(o));
-    this.zoned.push({ parts, zone: zoneFor(this.level.zones, at.x, at.y, at.z), box: still ? new THREE.Box3().setFromObject(obj).expandByScalar(0.5) : undefined });
+    const parts: THREE.Object3D[] = [], zone = zoneFor(this.level.zones, at.x, at.y, at.z); obj.traverse((o) => parts.push(o));
+    obj.userData.zone ??= zone; // for the tools that say what a view costs
+    this.zoned.push({ parts, zone, box: still ? new THREE.Box3().setFromObject(obj).expandByScalar(0.5) : undefined });
     this.shownKey = '';
   }
   private sighted = new Map<string, { at: number; ray: number }>();
   /** Is there a clear line from the eye, or from where it will be a quarter of a second from now, to a doorway? Seven
    *  rays a frame, each at a new place (the R2 sequence: even cover, no repeats), so a sliver past a cabinet is found within
    *  a few frames; it stays in sight for a while after the last one lands, so a room never flickers at a corner. */
-  private inSight({ id, pos: [x, y, z], size, axis }: OpeningDef) {
+  private inSight({ id, pos: [x, y, z], size, axis }: OpeningDef, glazed = false) {
     const eye = this.camera.position, now = this.time.real, w = axis === 'x' ? size[0] : size[2];
     let seen = this.sighted.get(id); if (!seen) this.sighted.set(id, (seen = { at: -9, ray: 0 }));
     if (Math.hypot(eye.x - x, eye.y - y, eye.z - z) < w + 3) { seen.at = now; return true; }
     for (let k = 0; k < 7; k++) {
       const i = ++seen.ray, side = ((i * 0.7548776662) % 1 - 0.5) * (w - 0.1), up = ((i * 0.5698402910) % 1 - 0.5) * (size[1] - 0.1);
       _sightTo.set(axis === 'x' ? x + side : x, y + up, axis === 'z' ? z + side : z);
+      // the leaf itself is no obstacle: aim at the face on this side
+      if (glazed) { if (axis === 'x') _sightTo.z += Math.sign(eye.z - z) * (size[2] / 2 + 0.1); else _sightTo.x += Math.sign(eye.x - x) * (size[0] / 2 + 0.1); }
       _sightFrom.copy(eye); if (k % 2) _sightFrom.addScaledVector(this.player.vel, 0.25);
       if (this.physics.los(_sightFrom, _sightTo)) { seen.at = now; return true; }
     }
@@ -754,7 +757,9 @@ export class Game {
       for (const s of z.sees) {
         const [id, name] = s.split('@'), door = name ? this.doors.find((d) => d.def.id === name) : undefined;
         const way = door ? (door.def.sight ? door.def : undefined) : name ? this.level.openings.find((o) => o.id === name) : undefined;
-        if ((!door || door.open > 0.02) && (!way || this.inSight(way))) {
+        // a door with a window shows the room beyond when it's shut, too
+        const glazed = !!door?.def.window && !!door.def.sight;
+        if ((!door || door.open > 0.02 || glazed) && (!way || this.inSight(way, glazed))) {
           vis.add(id!);
           if (way) peeks.push([id!, way]);
         }

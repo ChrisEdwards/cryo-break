@@ -268,7 +268,7 @@ function surgicalTheatre(b: LevelBuilder) {
 export function buildMedDeck(b: LevelBuilder) {
   const D = b.data;
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 7, -69], reverb: 'ward', fog: 0x718a8d,
-    fogDensity: 0.009, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, exposure: 1.26, sky: 0xe7faff, ground: 0x657e7c, amb: 0.77 });
+    fogDensity: 0.009, checkpoint: [-23, 0, -81], yaw: Math.PI / 2, sees: ['C@dCD', 'E@dCE'], exposure: 1.26, sky: 0xe7faff, ground: 0x657e7c, amb: 0.77 });
   b.shell([[-46, -91.75], [-44.75, -93], [-22.35, -93], [-21, -91.65], [-21, -70.35], [-22.35, -69], [-44.75, -69], [-46, -70.25]], 0, {
     wall: 'medPanel', floor: 'lino', ceil: 'medPanel', ceilAt: ceiling, res: 0.5, wainscot: 'medTrim', conduit: false,
     open: [{ at: [-21, -81], w: 3, h: 3.5 }, { at: [-27, -93], w: 2.2, h: 2.3 }],

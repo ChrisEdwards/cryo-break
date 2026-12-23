@@ -46,12 +46,18 @@ export class WakeCycle implements LevelScript {
 
   init() {
     this.g.canisterArea = ATRIUM_DROP;
-    this.coreArray = new CoreArray(this.g, new THREE.Vector3(0, 8, -81));
-    this.lift = new SpireLift(this.g);
-    this.coldOpen = new ColdOpen(this.g);
-    this.stacks = new Stacks(this.g);
-    this.coldStorage = new ColdStorage(this.g);
-    this.atrium = new AtriumLockdown(this.g, this.coreArray);
+    // what each of these puts in the scene is drawn with its room
+    const inRoom = <T>(id: string, make: () => T): T => {
+      const before = new Set(this.g.scene.children), made = make(), at = v3(this.g.level.zones.find((z) => z.id === id)!.checkpoint);
+      for (const o of this.g.scene.children) if (!before.has(o)) this.g.tagZone(o, at);
+      return made;
+    };
+    this.coreArray = inRoom('C', () => new CoreArray(this.g, new THREE.Vector3(0, 8, -81)));
+    this.lift = inRoom('G', () => new SpireLift(this.g));
+    this.coldOpen = inRoom('A', () => new ColdOpen(this.g));
+    this.stacks = inRoom('A', () => new Stacks(this.g));
+    this.coldStorage = inRoom('E', () => new ColdStorage(this.g));
+    this.atrium = inRoom('C', () => new AtriumLockdown(this.g, this.coreArray));
     // The Wasp is already above the passage when you wake. HALCYON sends it down from standby.
     this.openingWasp = this.g.spawnEnemy('wasp', v3(this.g.level.dormant[0].pos), false, undefined, false);
     this.openingWasp.hold = true;

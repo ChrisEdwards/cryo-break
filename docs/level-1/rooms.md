@@ -319,23 +319,23 @@ Approved 2026-12-22, except the last. None touches a place you can stand.
 
 1600×900, robots cleared, from `reference.js`:
 
-| Camera | Draws | Triangles | | Camera | Draws | Triangles |
-|---|---|---|---|---|---|---|
-| `ac1` | 926 | 1,037k | | `at6` | 724 | 998k |
-| `ac2` | 997 | 1,042k | | `at7` | 335 | 157k |
-| `ac3` | 256 | 606k | | `md1` | 188 | 161k |
-| `ac4` | 234 | 596k | | `md2` | 163 | 130k |
-| `tc1` | 880 | 859k | | `md3` | 691 | 429k |
-| `tc2` | 695 | 780k | | `md4` | 718 | 998k |
-| `tc3` | 730 | 457k | | `cs1` | 325 | 280k |
-| `tc4` | 370 | 649k | | `cs2` | 290 | 285k |
-| `at1` | 501 | 336k | | `cs3` | 713 | 461k |
-| `at2` | 594 | 373k | | `cs4` | 323 | 278k |
-| `at3` | 637 | 849k | | `sl1` | 209 | 114k |
-| `at4` | 592 | 841k | | `sl2` | 733 | 860k |
-| `at5` | 420 | 224k | | `sl3` | 695 | 855k |
+| Camera | Draws, before | now | Triangles, before | now | | Camera | Draws, before | now | Triangles, before | now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `ac1` | 926 | 327 | 1,037k | 583k | | `at6` | 724 | 429 | 998k | 215k |
+| `ac2` | 997 | 323 | 1,042k | 580k | | `at7` | 335 | 233 | 157k | 81k |
+| `ac3` | 256 | 205 | 606k | 578k | | `md1` | 188 | 142 | 161k | 141k |
+| `ac4` | 234 | 181 | 596k | 567k | | `md2` | 163 | 115 | 130k | 119k |
+| `tc1` | 880 | 297 | 859k | 412k | | `md3` | 691 | 387 | 429k | 170k |
+| `tc2` | 695 | 227 | 780k | 24k | | `md4` | 718 | 339 | 998k | 179k |
+| `tc3` | 730 | 417 | 457k | 120k | | `cs1` | 325 | 272 | 280k | 221k |
+| `tc4` | 370 | 178 | 649k | 20k | | `cs2` | 290 | 235 | 285k | 218k |
+| `at1` | 501 | 379 | 336k | 185k | | `cs3` | 713 | 293 | 461k | 216k |
+| `at2` | 594 | 297 | 373k | 98k | | `cs4` | 323 | 270 | 278k | 219k |
+| `at3` | 637 | 393 | 849k | 215k | | `sl1` | 209 | 181 | 114k | 81k |
+| `at4` | 592 | 392 | 841k | 212k | | `sl2` | 733 | 172 | 860k | 11k |
+| `at5` | 420 | 288 | 224k | 165k | | `sl3` | 695 | 174 | 855k | 11k |
 
-**Where it goes** (`cost.js`): no zone here has `sees`, no door has `sight`, and nothing is claimed, so every room in the view's direction is drawn through its walls. Waking in the pod bay (`ac2`) draws the crane's icicles in Cold Storage, 127,000 triangles, four walls away. The pod bay alone stands about 600,000 (`ac3`, `ac4` face away from everything else).
+*Before* is without culling: every room in the view's direction was drawn through its walls, so waking in the pod bay (`ac2`) drew Cold Storage's icicles, four walls away. *Now* a room is drawn only when a line of sight reaches its door ([how](../building-blocks.md#detail-that-goes-with-distance)). What is left over the 300 is the atrium's own: 135 to 170 draws of small loose parts in its half of the view (`at3`, `at6`, `tc3`, `md3`). The kit merges those. The pod bay alone stands about 570,000 triangles, nearly all of it pods.
 
 ### Targets
 
@@ -353,7 +353,7 @@ Textures: 16 MB a room. No 2048 skins. Ten point lamps and four spots in view; t
 ### Order
 
 **1. One agent, first, alone: cheap, then shared.** Land each by itself.
-1. **Culling, no change to the picture.** `b.claim` per zone, `sees: ['X@door']`, `sight: true` on the doors, except those with a window (`dB`, `dCD`): you can see through them shut. Expect `ac2`, `tc1`, `at6`, `md4`, `cs3` and `sl2` to fall by more than half. Prove with `cost.js` and a before-and-after picture of each camera.
+1. **Culling, no change to the picture: done.** Give a door `sight: true` by building it with `door()` in `doors.ts`. After changing a wall or a doorway, run `scripts/playtests/culling.js`, standing and with `MOVE=1`; it must find no differences.
 2. **Move the ring kit** from `src/levels/hydroponics/kit/` to `src/levels/kit/`. It imports nothing of Hydroponics' (only `render/`, `game/`, `levels/shared/`), so it's a move and an import change. Move `portal` and `sheetRoof` out of `opening-parts.ts`, `round-kit.ts`, `shaft-dress.ts` and `car-dress.ts` with it (the last two to `levels/shared/`). Hydroponics' pictures must not change.
 3. **Shared parts for this deck,** each with a look in the kit lab: paints `pearl`, `ink`, `plum`, `chalk`, `gold` in `ring-paints.ts`; wall styles `CLINIC_WALL` (pearl panel, plum base, chalk line) and `VAULT_WALL` (ink quilt between pearl ribs); `rib` (a curved vault rib with socket and cap); `pulseLine` (the lavender line, one driver for the whole level); `goldLine` (thin coolant line with bayonets and frosted joints); deck doors in pearl.
 4. **`pod-bank.ts`, for the pod bay only:** the instanced ranks of `stacks.ts` with three versions of the pod (hero; 1,500 triangles inside 15 m; 120 beyond), for bays 1 and 3 and the decks under the grating. Today's pods are most of the bay's 600,000 triangles. New canopies: frost, inner light, the sleeper's outline.

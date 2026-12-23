@@ -8,7 +8,7 @@ g.player.god = true;
 for (const name of globalThis.ONLY ?? Object.keys(spots).filter((n) => /^[a-z]{2}\d$/.test(n))) {
   const s = spots[name], zones = {}, mats = {}, hooks = [];
   if (!s) { out[name] = 'no such spot'; continue; }
-  p.pose(s.from, s.at); p.clearRobots(); p.step(0.3); p.clearRobots(); p.camera([s.from[0], s.from[1] + 1.62, s.from[2]], s.at); p.render();
+  p.pose(s.from, s.at); p.clearRobots(); p.step(1.4); /* rooms linger in sight for 1.2 s */ p.clearRobots(); p.camera([s.from[0], s.from[1] + 1.62, s.from[2]], s.at); p.render();
   g.scene.traverseVisible((o) => {
     if (!o.isMesh || !o.geometry) return;
     const was = o.onAfterRender; hooks.push([o, was]);
