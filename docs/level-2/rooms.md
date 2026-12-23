@@ -304,7 +304,7 @@ Steel trim closes every joint between finishes. Wear follows the cart routes, an
 
 **The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, a dished white tray every 2.2 m with a black seal round it and a ring of light under it, eight dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
 
-**The crops** are one [frozen garden](../building-blocks.md#foliage) of about 3,500 plants. Vines hang outside the cage in bunches, with the drum glowing between them. They stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
+**The crops** are one [frozen garden](../building-blocks.md#foliage) of about 3,950 plants, the distant bay included. Vines hang outside the cage in bunches, with the drum glowing between them. They stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
 
 **The steel** is all in the hall's own ring material (`hall-ring.ts`), which adds the light the towers throw and the frost that climbs on the second visit. `hallSkin` also repaints whatever still asks for one of the hall's first materials.
 

@@ -30,7 +30,7 @@ Read this page, then only what your job needs.
 - **The Eel and the Pollinators are prototyped** and fight in every room meant for them ([robots.md](robots.md)). They need Chris's hands and ears.
 - **Not built:** heat squads. Hydroponics has none configured, so no Eel comes from the heat Director yet.
 
-**Tower Hall:** the [finish review](rooms.md#finish-review) records the lighting and atmosphere, the frozen return encounter, the reference comparisons and the replay results.
+**Tower Hall:** [04 Tower Hall](rooms.md#04-tower-hall) says what it must be and what is built, with its [cost and checks](rooms.md#cost-and-checks).
 
 ## Open questions for Chris
 
