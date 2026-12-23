@@ -90,10 +90,14 @@ const MIST_FIELD = /* glsl */ `
       jets += vent * 2.6 * exp(-along / 5.5) * exp(-dot(off, off) / (width * width)) * step(0.0, along);
     }
 
+    // It slops over the rim: low tongues that run out over the deck and draw back, so that the cloud has no edge you could trace
+    float tongue = noise(q * 0.55 + vec2(mistTime * 0.05, mistTime * 0.035)) * 0.7 + noise(q * 1.5 - vec2(mistTime * 0.09, 0.0)) * 0.3;
+    float slop = smoothstep(4.0, 11.0, mistAge) * step(-0.05, p.y) * smoothstep(${(WELL_MIST.rim - 1).toFixed(2)}, ${WELL_MIST.rim.toFixed(2)}, r)
+      * (1.0 - smoothstep(0.0, 1.0, (r - ${(WELL_MIST.rim - 0.3).toFixed(2)}) / (0.6 + 6.5 * tongue * tongue))) * exp(-max(p.y, 0.0) / 0.19) * 3.4;
     float haze = well * 0.05 * step(p.y, ${WELL_MIST.lidBottom.toFixed(2)});
-    float sigma = (creep + blanket + lid + haze) * spread + jets;
-    float cover = ((creep * 0.72 + blanket * (0.28 + 0.45 * exp(-max(p.y, 0.0) / 0.35)) + lid * 0.78 + haze * 0.5) * spread + jets * 0.6) / max(sigma, 1e-4);
-    float stir = ((creep * 0.95 + blanket * 0.95 + lid * 0.22 + haze * 0.6) * spread + jets * 0.3) / max(sigma, 1e-4);
+    float sigma = (creep + blanket + lid + slop + haze) * spread + jets;
+    float cover = ((creep * 0.72 + blanket * (0.28 + 0.45 * exp(-max(p.y, 0.0) / 0.35)) + lid * 0.78 + slop * 0.7 + haze * 0.5) * spread + jets * 0.6) / max(sigma, 1e-4);
+    float stir = ((creep * 0.95 + blanket * 0.95 + lid * 0.22 + slop * 0.6 + haze * 0.6) * spread + jets * 0.3) / max(sigma, 1e-4);
     return vec3(sigma * inside, cover, stir);
   }
   vec2 mistFlow(vec3 p) {
@@ -121,9 +125,11 @@ const FROST = /* glsl */ `
     // The underside of the grate and the lower wall seams keep the most rime.
     float coast = mix(.72,1.0, smoothstep(8.0,19.8,abs(p.x))) * exp(-max(0.0,vWorld.y-0.1)*.82);
     if (y < .04 && length(p) < 11.0) discard;
+    // (bare round the well, where the cold gas runs over it; the rime comes in raggedly from there)
+    float bank = y < .04 ? smoothstep(10.9, 13.4, length(p) + (field - .5) * 2.6) : 1.0;
     vec3 colour = mix(vec3(.08,.19,.25),vec3(.58,.79,.91),smoothstep(.32,.84,fern));
     vec2 edgeUv = min(vUv, 1.0-vUv);
-    gl_FragColor = vec4(colour,crust*growth*coast*.28*smoothstep(0.0,.075,min(edgeUv.x,edgeUv.y)));
+    gl_FragColor = vec4(colour,crust*growth*coast*bank*.28*smoothstep(0.0,.075,min(edgeUv.x,edgeUv.y)));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

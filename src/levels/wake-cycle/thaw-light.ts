@@ -25,7 +25,7 @@ const thawBounce = () => field ??= bounceVolume({
       // The walk: standby light down from the cornices, and what the pilot throws about.
       const walk = ease(NEAR - 1.4, NEAR + 0.8, z);
       if (walk) {
-        take(0, 1, 0.1, walk * 0.95 * (0.72 + 0.28 * ease(0, 3, y)) * ease(-25, -28, z) + walk * 0.12);
+        take(0, 1, 0.1, walk * 0.95 * (0.72 + 0.28 * ease(0, 3, y)) * ease(-24.5, -27, z) + walk * 0.22);
         const [px, py, pz] = PILOT, d2 = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2; take(px - x, py - y, pz - z, walk * 1.15 / (0.6 + d2 * 0.32));
       }
       // Up out of the pit: strongest over its middle, and gone where the deck shades the walls low down.
@@ -132,7 +132,9 @@ export { thawBounce };
 
 /** The lamps that light what moves, and put a highlight on the pleats. The walls have the bounce. */
 export function thawLamps(b: LevelBuilder) {
-  b.lamp([PILOT[0], PILOT[1] - 0.45, PILOT[2]], WARM, 7, 5.2, { flicker: 'hum', seed: 3 });
+  b.lamp([PILOT[0], PILOT[1] - 0.45, PILOT[2]], 0xffe9d2, 7, 5.2, { flicker: 'hum', seed: 3 });
+  // The way back into the pod bay: its leaf is dark and nothing else reaches it.
+  b.lamp([0, 3.35, -27.3], 0xffe9d2, 6, 3.4);
   for (const z of [-38, -42.2]) b.lamp([0, -2.2, z], COLD, 9, 6);
   // Its reach (1.4 times the range) ends short of the monitor over the shutter.
   b.lamp([0, 2.6, -46.2], WHITE, 9, 2.8);
