@@ -94,6 +94,9 @@ requireThat(until(() => g.flags.has('hydroponics:tower-first-clear'), 100), 'Fir
 // The walk round the ring takes minutes. Let the first fight's wreckage and drops go first.
 p.step(32);
 p.pose(spots['east-deck'].from, spots['east-deck'].at);
+// The fog is a pass over the picture, on only while there is some to draw.
+const fogged = () => g.post.composer.passes.some((pass) => pass.enabled && pass.effects?.some((effect) => effect.name === 'GroundMist'));
+requireThat(!fogged(), 'The first visit should have no fog');
 for (let i = 0; i < 220; i++) g.fx.decal(new V(83 + i % 44, 14.82, -114 + Math.floor(i / 44)), new V(0, 1, 0));
 c.emit('tower-hall-return');
 const returning = hallRobots(), harvesters = returning.filter((e) => e.type === 'harvester');
@@ -103,12 +106,12 @@ requireThat(returning.length === posted.reduce((a, n) => a + n) && harvesters.le
   'Return should field every posted robot, seal all three exits and add the ice floor');
 const ice = g.scene.getObjectByName('tower-hall frozen basin');
 const iceY = ice.position.y;
-requireThat(runoff.visible && gauge.scale.y > 0 && gauge.scale.y < 1
-  && g.scene.getObjectByName('Return-floor fog'), 'The return should show fog, runoff and the part-drained gauge');
+requireThat(runoff.visible && gauge.scale.y > 0 && gauge.scale.y < 1, 'The return should show runoff and the part-drained gauge');
 for (let i = 0; i < 214; i++) {
   p.step(1 / 60, { fire: true });
   sample('east return fight');
 }
+requireThat(fogged(), 'Fog should lie in the hall on the return');
 // Nobody shot down: the second group joins the first, and every robot that can be out at once is out.
 p.step(T.towerReturn.joins[0].after);
 requireThat(returning.filter((e) => e.alerted).length === posted[0] + posted[1], 'The second group should have joined by now');

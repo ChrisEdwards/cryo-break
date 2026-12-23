@@ -48,6 +48,9 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **A pond in a warm room turns to milk.** Make its `body` nearly black and `absorb` strong in red, and let reflections carry the colour. Pass `sky` and `room`: without them, rays that leave the screen find nothing and the water goes flat.
 - **In a shader of your own, three r187's blurred environment is a real cube.** Use `textureLod(envMap, envMapRotation * dir, roughnessToMip(r))`; `textureCubeUV` is gone.
 - **Heavy frost on dark plate reads as lichen.** Over about 0.4 cover, the speckle hides the rivets and seams. Keep plates near 0.2, and let `rime`, `fringe` and `glaze` on the edges say frozen.
+- **A frozen floor is flat, with cracks.** Sine ripples in the mirror made the Tower Hall's rink look like wet sand. Hold the mirror level, and draw thin white lines along cell borders at two scales with a fainter copy deeper down (`iceCrack` in `tower-water.ts`).
+- **Clear icicles vanish against a pale wall.** Give them white down one side (`LATE_ICE` in `tower-late-ice.ts`); then a rail's fringe reads from 10 m.
+- **Ice that arrives later** is best built with the level in its own material that discards above a rising height, and collapses to nothing before it starts. No pop, and no load when it comes.
 
 ## Cost
 

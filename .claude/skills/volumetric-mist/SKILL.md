@@ -5,7 +5,7 @@ description: Make smoke, ground fog, coolant mist or steam that reads as a real 
 
 # Volumetric mist
 
-Engine block: `src/render/groundmist.ts` (`GroundMist`). Worked example: the atrium purge, `src/levels/wake-cycle/coolant-purge.ts` (`MIST_FIELD`). Placement summary: `docs/building-blocks.md#ground-mist`.
+Engine block: `src/render/groundmist.ts` (`GroundMist`). Worked example: the atrium purge, `src/levels/wake-cycle/coolant-purge.ts` (`MIST_FIELD`). A big room with a pit: `src/levels/hydroponics/tower-fog.ts`. Placement summary: `docs/building-blocks.md#ground-mist`.
 
 ## The method (what reads as real)
 
@@ -21,7 +21,7 @@ Stacked transparent planes and big soft sprites never read as fog: seen edge-on 
 
 ## Gameplay rules it must keep
 
-- **Readability.** A knee-high blanket goes opaque at grazing angles a dozen metres out, so keep it thin: σ about 0.15 to 0.4 at the floor. Robots on the deck must stay visible. Keep dense volumes to places the design says hide things.
+- **Readability.** A knee-high blanket goes opaque at grazing angles a dozen metres out, so keep it thin: σ about 0.15 to 0.4 at the floor, and in a hall 80 m across only 0.005 to 0.012 in the open, with the banks (0.09 to 0.18) against walls and pit sides. At 0.02 the open floor and its reflections were gone. Robots on the deck must stay visible. Keep dense volumes to places the design says hide things.
 - **If the mist hides robots** (`script.obscures`), put the shape's numbers in one exported constant read by both the GLSL and the rule (`WELL_MIST`). Keep the wake's clearing weak there (`stir` about 0.2), or a moving robot carves itself a window.
 
 ## Pitfalls that cost time

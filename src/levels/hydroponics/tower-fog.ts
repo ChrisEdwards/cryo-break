@@ -26,7 +26,7 @@ const FIELD = /* glsl */`
 export function towerFog(g: Game) {
   const mist = new GroundMist(g.post, g.camera, {
     box: new THREE.Box3(new THREE.Vector3(60, BASIN_ICE - 0.05, -139), new THREE.Vector3(144, HALL_FLOOR + 2.4, -85)),
-    field: FIELD, ambient: { top: new THREE.Color(0.34, 0.5, 0.45), low: new THREE.Color(0.07, 0.12, 0.1) }, lightGain: 1.3, heave: 0.7,
+    field: FIELD, ambient: { top: new THREE.Color(0.34, 0.5, 0.45), low: new THREE.Color(0.07, 0.12, 0.1) }, lightGain: 0.7, heave: 0.7,
   });
   const lights = [...g.lightPool, ...g.spotPool, ...g.fx.lights.map((l) => l.light)];
   return {

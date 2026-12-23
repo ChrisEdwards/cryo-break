@@ -293,9 +293,9 @@ The hull is sage: pressed sheets from three production lots on the walls and acr
 
 **The floor** (`tower-floor-plan.ts`) is one material with six finishes, laid where the work calls for them:
 
-- **Tread plate** is the open deck, the passage from the nursery, and the edge of every drop, stair landing and tower foot. A film of ice lies on it in patches and carries the towers' light.
+- **Tread plate** is the open deck, the passage from the nursery, and the edge of every drop, stair landing and tower foot. It is dark and wet all over: the towers lie in it as long jade streaks, with frost speckled loosely on its crowns.
 - **Ribbed plank** runs along the cart aisles and round the basin.
-- **Trowelled epoxy** covers what got wet: the wall apron, the first rank of towers, the channel and the basin. **Composite tile** (MT4) is the crate-wash bay by the east aisle.
+- **Trowelled epoxy** covers what got wet: the wall apron, the channel and the basin. **Composite tile** (MT4) is the crate-wash bay by the east aisle.
 - **Rubber** lies where people stood: at each station, and in the potting lanes by the entry.
 - **Slotted drain** takes the runoff along the walls, down the channel and round each tower.
 
@@ -305,7 +305,14 @@ Steel trim closes every joint between finishes. Wear follows the cart routes, an
 
 **The passage from the nursery** (`tower-passage.ts`, HW1–HW3): sage panels over a rubber cart rail over cream pads, under a low ribbed ceiling. Two lagged mains, a copper line and a cable tray lead round both corners, and a cart track runs between slot drains out into the hall. Everything takes its frost from one `cold(x, z)`: bare metal at the shutter, rime and icicles at the hall. The lamp in the middle is dead, so jade light round the last corner is what you walk towards. `b.shell` leaves half a metre of wall sticking out at each outside corner, and players bump into it, so both are dressed as bolted piers.
 
-**The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, brightest under a thin strip of light at the top of each tier, a dished white tray every 2.2 m with a black band round it, eight slim dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
+**The channel** gets the towers' light through its gratings as broken bars (`channelBars` in `hall-ring.ts`), painted on the walls, pipes and floor by the materials. Its gratings are an open mesh of shallow bars, so from below you see the towers through them.
+
+**The second visit** adds what the cold would, all of it below the height the frost has climbed to:
+- **Ice** (`tower-late-ice.ts`): rime along every rail and tray rim, and white icicles under them. It is built with the level and discarded above that height, so it costs nothing to bring in.
+- **Fog** (`tower-fog.ts`): a real volume, in a bank along the rink's sides and the hall's walls, and thin over the ice and the open floor so that robots stay readable. Movers stir it.
+- **Leaves** stay green, with white edges. **Tops** go white; upright steel stays dark. **The rink** mirrors the towers.
+
+**The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, brightest under a thin strip of light at the top of each tier, a dished white tray every 2.2 m with a black band round it and ribs, a feed ring and drips beneath, a foot that stands on cast ribs over a dark well, eight slim dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
 
 **The crops** are one [frozen garden](../building-blocks.md#foliage) of about 5,350 plants, the distant bay included. Vines hang outside the cage in bunches, with the drum glowing between them. Each tray has a low row at its rim and a tall row of romaine and kale behind it. The vines stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
 
@@ -317,7 +324,7 @@ The architecture review covered the reveal (TH1), bridge (TH2), return channel (
 
 #### Cost and checks
 
-**Cost:** about 60,000 to 720,000 triangles and 75 to 180 draws a view, looking across the hall from the deck being the dearest. The return fight peaks at about 1,010,000 and 255 draws played through, and 850,000 and 238 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler or Pollinator trailing a player who never stops.
+**Cost:** about 190,000 to 880,000 triangles and 97 to 187 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler or Pollinator trailing a player who never stops.
 
 - `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`: both visits from the dev shortcut. `tower-return.js` and `tower-keycard.js` play their fights through, and `tower-hall-photos.js` takes both visits' pictures.
 - The dev shortcut to the return is `__cryo.emit('tower-hall-return')` from the deck. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built.

@@ -41,6 +41,19 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       }
       ` : ''}
 
+      ${basin ? `
+      vec2 iceHash(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+      // Distance to the nearest border between cells: the lines a sheet of ice breaks along.
+      float iceBorder(vec2 q) {
+        q += 0.18 * vec2(sin(q.y * 2.3), sin(q.x * 2.9 + 1.0));
+        vec2 c = floor(q), f = fract(q), near, to; float best = 8.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(i, j), r = o + iceHash(c + o) - f; float d = dot(r, r); if (d < best) { best = d; near = o; to = r; } }
+        best = 8.0;
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 o = near + vec2(i, j), r = o + iceHash(c + o) - f; if (dot(to - r, to - r) > 0.0001) best = min(best, dot(0.5 * (to + r), normalize(r - to))); }
+        return best;
+      }
+      float iceCrack(vec2 q, float wide) { float d = iceBorder(q), px = fwidth(d) + 1e-4; return (1.0 - smoothstep(wide, wide + max(px * 1.5, wide), d)) * min(1.0, wide * 2.5 / px + 0.25); }
+      ` : ''}
       float ringReflection(vec2 p, vec2 origin, float width) {
         float dist = abs(length(p - origin) - 1.48);
         return exp(-dist * dist / width) * 0.30;
@@ -53,9 +66,14 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
         : channel ? 'uTowerFlow' : '0.0'};
       float rib = sin(p.x * 2.9 + p.y * 0.95) * sin(p.y * 2.17 - p.x * 0.77);
       float waves = sin(${channel ? 'vRun.x * 5.2 + vRun.y * vRun.y * 1.7' : 'length((p - vec2(100.0, -118.3)) * vec2(1.45, 1.0)) * 13.0'} - uTowerTime * 11.0 + rib);
-      float veins = fissure(p, vec2(0.43, 0.34), 1.8) + fissure(p.yx + 24.0, vec2(0.91, 0.83), 2.6) * 0.48;
+      ${basin ? `// White cracks through the top, and the same ones seen again deeper down.
+      vec3 into = normalize(vIcePosition - cameraPosition);
+      float open = 0.35 + 0.65 * smoothstep(-0.3, 0.5, sin(p.x * 0.61 + 1.3 * sin(p.y * 0.37)) * sin(p.y * 0.53 + 0.8));
+      vec2 deep = p + into.xz / max(0.3, -into.y) * 0.22;
+      float veins = (iceCrack(p * 0.42, 0.0025) + 0.4 * iceCrack(p * 1.15 + 9.0, 0.004) * open) * open + 0.16 * iceCrack(deep * 0.42, 0.016) * open;`
+        : 'float veins = fissure(p, vec2(0.43, 0.34), 1.8) + fissure(p.yx + 24.0, vec2(0.91, 0.83), 2.6) * 0.48;'}
       float cloud = sin(p.x * 0.52 + sin(p.y * 1.8)) * cos(p.y * 0.69 + sin(p.x * 0.91));
-      diffuseColor.rgb *= ${basin ? '0.73 + cloud * 0.13 + rib * 0.09 + veins * 0.86' : '1.0 + rib * 0.07'};
+      diffuseColor.rgb *= ${basin ? '0.5 + cloud * 0.06 + veins * 2.6' : '1.0 + rib * 0.07'};
       ${channel ? `
         // Less water runs in a narrower film. Its edges wander, and it thins out where it starts.
         float reach = mix(0.46, 1.0, uTowerFlow) * (0.9 + 0.1 * sin(vRun.x * 1.9 + sin(vRun.x * 0.83) * 1.4));
@@ -80,8 +98,8 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       float reflection = 0.0;
       ${light ? `
         // The rink mirrors the lit towers standing in it, broken up by its ripples.
-        vec3 mirrored = reflect(-eyeRay, normalize(vec3(rib * 0.022 + waves * sheet * 0.03 + cloud * 0.012, 1.0, rib * 0.017)));
-        totalEmissiveRadiance += towerMirror(vIcePosition, mirrored, 0.42) * vec3(0.6, 1.0, 0.8) * (0.2 + 0.8 * fresnel) * 0.55 * (1.0 - 0.7 * veins);
+        vec3 mirrored = reflect(-eyeRay, normalize(vec3(rib * 0.003 + waves * sheet * 0.014, 1.0, rib * 0.003)));
+        totalEmissiveRadiance += towerMirror(vIcePosition, mirrored, 0.3) * vec3(0.6, 1.0, 0.8) * (0.16 + 0.84 * fresnel) * 0.46 * (1.0 - 0.7 * veins);
       ` : channel ? '' : `
         for (int i = 0; i < 3; i++) {
           vec2 reflected = p + ray * (${BASIN_ICE.toFixed(2)} + 1.6 + float(i) * 2.2 - y);
@@ -99,9 +117,9 @@ export function illuminateTowerIce(material: THREE.MeshStandardMaterial, clock: 
       float underChannel = (1.0 - smoothstep(-119.15, -117.8, p.y)) * smoothstep(-123.9, -122.6, p.y);
       totalEmissiveRadiance += fresnel * (vec3(0.56, 0.82, 0.73) * reflection * ${basin ? '0.91' : '0.69'}
         + underChannel * (vec3(0.40, 0.61, 0.51) * lamp * (0.32 + slats * 0.1) + vec3(0.79, 0.49, 0.20) * exitLight * 0.65));
-      totalEmissiveRadiance += vec3(0.42, 0.56, 0.54) * sheet * (0.07 + 0.095 * waves);
+      totalEmissiveRadiance += vec3(0.42, 0.56, 0.54) * sheet * (0.03 + 0.05 * waves);
       ${channel ? 'totalEmissiveRadiance += vec3(0.42, 0.52, 0.53) * foam * 0.16;' : ''}
-      ${basin ? 'totalEmissiveRadiance += vec3(0.33, 0.48, 0.50) * veins * (0.07 + 0.10 * (1.0 - sheet));' : ''}
+      ${basin ? 'totalEmissiveRadiance += vec3(0.33, 0.48, 0.50) * veins * (0.16 + 0.12 * (1.0 - sheet));' : ''}
     `);
   };
   material.customProgramCacheKey = () => `tower-water-${surface}`;
