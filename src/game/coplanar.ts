@@ -14,6 +14,8 @@ export interface Piece {
   mat: string; g: THREE.BufferGeometry;
   /** structure (a room's wall, floor, ceiling): `inner` is the normal of its face that looks into its room */
   structural?: boolean; inner?: THREE.Vector3;
+  /** what else decides which mesh it goes into: its room, its batch */
+  lot?: string;
 }
 export interface Overlap {
   i: number; j: number; n: THREE.Vector3; d: number; area: number; at: THREE.Vector3;

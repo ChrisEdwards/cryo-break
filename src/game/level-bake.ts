@@ -49,12 +49,12 @@ export function runsOf(marks: readonly Mark[], order?: readonly number[]): Mark[
   }
   return out;
 }
-/** What the pieces are called, which takes no triangles to know. */
+/** What the pieces are called and how they are batched, which takes no triangles to know. */
 function textOf(pieces: readonly Piece[]) {
   let text = 2166136261, last = '';
   const say = (n: number) => { text = Math.imul(text ^ n, 16777619); };
-  for (const { mat, structural, inner } of pieces) {
-    if (mat !== last) { for (let i = 0; i < mat.length; i++) say(mat.charCodeAt(i)); last = mat; }
+  for (const { mat, structural, inner, lot = '' } of pieces) {
+    const name = mat + lot; if (name !== last) { for (let i = 0; i < name.length; i++) say(name.charCodeAt(i)); last = name; }
     say(structural ? 1 : 2); if (inner) say(Math.round(inner.x * 9) * 512 + Math.round(inner.y * 9) * 64 + Math.round(inner.z * 9));
   }
   return text | 0;

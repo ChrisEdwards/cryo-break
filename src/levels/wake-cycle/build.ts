@@ -14,6 +14,7 @@ import { buildThaw, dressThaw } from './thaw';
 export function buildLevel1(b: LevelBuilder) {
   const D = b.data;
   b.localDoorFrames = true;
+  b.cell = 0; // the rooms do the culling: the grid's x = 0 line would only cut each of them down the middle, for twice the draws
   b.claim('A', () => buildPodBay(b)); // the nave, your pod and your family's, the stacks through the glass, the S1 hatch
   b.claim('B', () => buildThaw(b));
   b.claim('C', () => buildAtrium(b));
@@ -46,5 +47,6 @@ export function buildLevel1(b: LevelBuilder) {
 
   // a couple of supply pickups along the critical path
   D.pickups.push({ kind: 'cells', pos: [0, 0.5, -62.5], amount: 40 }, { kind: 'health', pos: [-18.5, 6.5, -95], amount: 25 }, { kind: 'cells', pos: [18.5, 6.5, -66], amount: 60 }, { kind: 'overcharge', pos: [0, 6.5, -99.5] });
+  b.gatherGlows();
 }
 

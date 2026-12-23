@@ -188,6 +188,8 @@ export function buildMotes(pos: THREE.Vector3, dir: THREE.Vector3, angle: number
       void main() { vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.0, length(c)) * vA * strength; gl_FragColor = vec4(color * a * 0.9, 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
   });
-  const pts = new THREE.Points(g, mat); pts.frustumCulled = false;
-  return pts;
+  // the drift above is at most 0.35 m on each axis
+  g.computeBoundingSphere(); g.boundingSphere!.radius += 0.6;
+  const motes = new THREE.Points(g, mat); motes.userData.treatAsOpaque = true; // as its beam
+  return motes;
 }

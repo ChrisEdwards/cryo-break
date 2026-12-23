@@ -1,5 +1,6 @@
 // Bulwark front shield: finite integrity, visibly degrades (hex cells drop out, cracks, electric arcs) until it breaks.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { audio } from '../audio';
 import type { Game } from './game';
 
@@ -188,20 +189,22 @@ export class ShieldFx {
     // projector nodes on each flank, where the field is emitted from
     const nodeMat = new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xffa040, emissiveIntensity: 4, toneMapped: false });
     const shell = new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.8, roughness: 0.35 });
+    // They are fixed to the field, all six: one draw for the lit nodes and one for the collars.
+    const lit: THREE.BufferGeometry[] = [], collars: THREE.BufferGeometry[] = [];
     for (const u of [0.035, 0.965]) {
       const th = THETA0 + u * THETA_LEN, r = radiusAt(0.5) - 0.04;
       for (const [y, s] of [[0, 1], [-0.62, 0.7], [0.62, 0.7]] as const) {
-        const n = new THREE.Mesh(new THREE.CapsuleGeometry(0.035 * s, 0.14 * s, 4, 10), nodeMat);
-        n.position.set(Math.sin(th) * r, y, Math.cos(th) * r); n.userData.noDebris = true; mesh.add(n);
-        const c = new THREE.Mesh(new THREE.TorusGeometry(0.05 * s, 0.012, 6, 14), shell);
-        c.rotation.x = Math.PI / 2; n.add(c); c.userData.noDebris = true;
+        const at = [Math.sin(th) * r, y, Math.cos(th) * r] as const;
+        lit.push(new THREE.CapsuleGeometry(0.035 * s, 0.14 * s, 4, 10).translate(...at));
+        collars.push(new THREE.TorusGeometry(0.05 * s, 0.012, 6, 14).rotateX(Math.PI / 2).translate(...at));
       }
     }
+    for (const [parts, m] of [[lit, nodeMat], [collars, shell]] as const) { const n = new THREE.Mesh(mergeGeometries(parts), m); n.userData.noDebris = true; mesh.add(n); }
     for (let i = 0; i < ARCS; i++) this.arcs.push({ life: 0, u0: 0, v0: 0, u1: 0, v1: 0 });
     this.arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ARCS * (PTS - 1) * 6), 3));
     const lm = new THREE.LineBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     lm.color.setRGB(2.4, 3.0, 3.8);
-    const lines = new THREE.LineSegments(this.arcGeo, lm); lines.frustumCulled = false; lines.userData.noDebris = true;
+    const lines = new THREE.LineSegments(this.arcGeo, lm); lines.frustumCulled = false; lines.userData.noDebris = true; lines.userData.treatAsOpaque = true;
     mesh.add(lines);
   }
 

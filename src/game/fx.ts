@@ -41,7 +41,8 @@ class PointSystem {
     });
     this.points = new THREE.Points(this.geo, mat);
     this.points.frustumCulled = false;
-    this.points.renderOrder = 10;
+    this.points.renderOrder = 10; this.points.visible = false;
+    this.points.userData.treatAsOpaque = blending === THREE.AdditiveBlending; // glow covers nothing: ambient occlusion needn't draw it again
   }
   spawn(p: THREE.Vector3, v: THREE.Vector3, color: THREE.Color, size: number, life: number, grav = 0, drag = 0, grow = 0, alpha = 1) {
     let i = this.count;
@@ -71,7 +72,7 @@ class PointSystem {
       const t = this.life[i] / this.maxLife[i];
       this.alpha[i] = this.baseA[i] * Math.min(1, t * 2.5) * Math.min(1, (1 - t) * 12 + 0.2);
     }
-    this.geo.setDrawRange(0, this.count);
+    this.geo.setDrawRange(0, this.count); this.points.visible = this.count > 0;
     for (const n of ['position', 'color', 'size', 'alpha']) (this.geo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
   }
 }
@@ -88,7 +89,8 @@ class SparkSystem {
     this.geo.setAttribute('color', new THREE.BufferAttribute(this.cols, 3).setUsage(THREE.DynamicDrawUsage));
     this.lines = new THREE.LineSegments(this.geo, new THREE.LineBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     this.lines.frustumCulled = false;
-    this.lines.renderOrder = 11;
+    this.lines.renderOrder = 11; this.lines.visible = false;
+    this.lines.userData.treatAsOpaque = true;
   }
   spawn(p: THREE.Vector3, v: THREE.Vector3, col: THREE.Color, life: number, floorY: number) {
     let i = this.count;
@@ -118,7 +120,7 @@ class SparkSystem {
       this.cols[o] = this.c[k] * b; this.cols[o + 1] = this.c[k + 1] * b; this.cols[o + 2] = this.c[k + 2] * b;
       this.cols[o + 3] = 0; this.cols[o + 4] = 0; this.cols[o + 5] = 0;
     }
-    this.geo.setDrawRange(0, this.count * 2);
+    this.geo.setDrawRange(0, this.count * 2); this.lines.visible = this.count > 0;
     (this.geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     (this.geo.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
   }

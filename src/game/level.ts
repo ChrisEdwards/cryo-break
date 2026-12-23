@@ -5,7 +5,8 @@ import type { MatName } from '../render/materials';
 import { move, resolveCoplanar, type Move, type Piece } from './coplanar';
 import { markPieces, readMoves, writeBake, type Bake } from './level-bake';
 import { emptyMesh, fillMesh, frameOf, pack, type Frame, type Lot } from './static-lots';
-import { unmade } from '../render/later';
+import { unmade, whenMade } from '../render/later';
+import { glowMaterial, ONE_GLOW } from '../render/materials/one-glow';
 import { Tiered, eachTier } from '../render/tiers';
 import { norm, plan, cbox, lathe, at, prof, torus, cyl, sphere, rod } from '../render/models';
 import { LIGHT, type Flicker } from '../render/lighting';
@@ -203,8 +204,9 @@ export class LevelBuilder {
     this.data.water.panes.push(def);
   }
 
-  /** Arbitrary world-placed geometry with no collider. Use nativeUV for pieces already mapped to an atlas. */
-  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean }) {
+  /** Arbitrary world-placed geometry with no collider. Use nativeUV for pieces already mapped to an atlas. `ownRoom`: seen
+   * from its own room only, however near a door it is, so it needn't be drawn apart for the room beyond. */
+  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean; ownRoom?: boolean }) {
     const n = norm(g, 1);
     if (!options?.nativeUV) eachTier(n, (t) => this.worldUV(t));
     this.push(mat, n);
@@ -881,7 +883,7 @@ export class LevelBuilder {
   cell = 32;
   /** Keep door-adjacent static geometry in the adjoining zones on compartmentalized decks. */
   localDoorFrames = false;
-  private geometryBatches = new WeakMap<THREE.BufferGeometry, { batch?: string; castShadow?: boolean }>();
+  private geometryBatches = new WeakMap<THREE.BufferGeometry, { batch?: string; castShadow?: boolean; ownRoom?: boolean }>();
   /** materials a level asks for that the shared set may not have generated yet */
   materialNames() { return [...this.geos.keys(), ...this.pendants.flatMap((p) => p.parts.map(([m]) => m)), ...[...this.derived.values()].map((d) => d.base)]; }
 
@@ -893,8 +895,30 @@ export class LevelBuilder {
   /** everything static, in the order it was pushed */
   staticPieces() {
     const pieces: Piece[] = [];
-    for (const [mat, list] of this.geos) for (const g of list) { const inner = this.structural.get(g); pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner }); }
+    for (const [mat, list] of this.geos) for (const g of list) { 
+      const inner = this.structural.get(g), { batch, castShadow, ownRoom } = this.geometryBatches.get(g) ?? {};
+      pieces.push({ mat: g.userData.skin ?? mat, g, structural: !!inner, inner, lot: `${mat} ${this.owners.get(g)} ${batch} ${castShadow} ${ownRoom} ${this.cell}` });
+    }
     return pieces;
+  }
+  /** Every steady strip and lens in one material, its colour on its own vertices: a room full of small lights costs one draw.
+   * Call it when the level has been built. A lamp that flickers, and what its material lights, keeps its own. */
+  gatherGlows() {
+    const all: THREE.BufferGeometry[] = [];
+    for (const [mat, list] of [...this.geos]) {
+      const [, hex, k] = /^emi_([0-9a-f]+)_([\d.]+)$/.exec(mat) ?? []; if (!hex) continue;
+      const { r, g: green, b } = new THREE.Color(parseInt(hex, 16)).multiplyScalar(+k!);
+      for (const g of list) {
+        whenMade(g, (made) => {
+          const n = made.getAttribute('position').count, colour = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) colour.set([r, green, b], i * 3);
+          made.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+        });
+        g.userData.skin ??= mat; all.push(g);
+      }
+      this.geos.delete(mat);
+    }
+    if (all.length) this.geos.set(this.derive(ONE_GLOW, 'steel', glowMaterial), all);
   }
   /** which pieces share a mesh, in the order the meshes are drawn */
   private lots(pieces: Piece[]): Lot[] {
@@ -919,8 +943,9 @@ export class LevelBuilder {
         g.computeBoundingBox(); const bb = g.boundingBox!, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
         // Door frames and the walls around them are visible from either side.
         const portal = portals.find(({ pos }) => Math.abs(pos[0] - cx) < 2.2 && Math.abs(pos[2] - cz) < 2.2 && Math.abs(pos[1] - cy) < 4);
-        const zone = portal?.zones ?? this.owners.get(g) ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
-        const batch = this.geometryBatches.get(g), cast = batch?.castShadow !== false;
+        const batch = this.geometryBatches.get(g), owner = this.owners.get(g);
+        const zone = (batch?.ownRoom ? owner : undefined) ?? portal?.zones ?? owner ?? (pvs ? zoneFor(this.data.zones, cx, cy, cz) : '');
+        const cast = batch?.castShadow !== false;
         const key = zone + '|' + (batch ? `batch:${batch.batch}:${cast}` : byCell ? `${Math.floor(cx / cell)},${Math.floor(cz / cell)}` : '*');
         let lot = buckets.get(key); if (!lot) buckets.set(key, (lot = { mat, zone: pvs ? zone : undefined, batch: batch?.batch, cast, of: [] })); lot.of.push(all[n]!);
       });

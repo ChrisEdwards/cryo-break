@@ -105,7 +105,7 @@ export function inHall(b: LevelBuilder, build: () => void, casts = false) {
     if (skin.startsWith(`${RING}:inkPad`)) eachTier(g, (t) => { const uv = t.getAttribute('uv').array as Float32Array; for (let i = 0; i < uv.length; i++) uv[i] = uv[i]! / BIG; });
     g.userData.skin = skin.replace(RING, HALL_RING);
     const shade = casts && o?.castShadow !== false;
-    geo.call(b, mat === RING ? HALL_RING : HALL_FINE, g, { nativeUV: true, batch: shade ? 'hall-casts' : o?.batch === 'shadow-shell' ? o.batch : 'hall', castShadow: shade || o?.batch === 'shadow-shell' });
+    geo.call(b, mat === RING ? HALL_RING : HALL_FINE, g, { nativeUV: true, batch: shade ? 'hall-casts' : o?.batch === 'shadow-shell' ? o.batch : 'hall', castShadow: shade || o?.batch === 'shadow-shell', ownRoom: o?.batch !== 'shadow-shell' });
   };
   // Boxes with colliders don't go through `geo`.
   sink.push = (mat, g) => { if (REPAINTED[mat]) b.geo(mat, g); else push.call(b, mat, g); };

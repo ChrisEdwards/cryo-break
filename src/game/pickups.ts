@@ -30,8 +30,8 @@ function icon(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void,
 }
 /** put a decal on both faces of a spinning object */
 function bothFaces(g: THREE.Group, mk: () => THREE.Mesh, z: number) {
-  const a = mk(); a.position.z = z; g.add(a);
-  const b = a.clone(); b.position.z = -z; b.rotation.y = Math.PI; g.add(b);
+  const a = mk(), back = a.geometry.clone().rotateY(Math.PI).translate(0, 0, -z);
+  a.geometry = mergeGeometries([a.geometry.translate(0, 0, z), back]); g.add(a);
 }
 
 const healthBody = [0.42, 0.3, 0.26] as const;
@@ -68,6 +68,18 @@ export function ammoPickup(steel: THREE.Material): THREE.Object3D {
   bothFaces(g, () => icon(0.14, 0.18, (x) => { x.beginPath(); x.moveTo(74, 6); x.lineTo(30, 70); x.lineTo(62, 70); x.lineTo(50, 122); x.lineTo(100, 52); x.lineTo(66, 52); x.closePath(); x.fill(); }, AMBER, 4), 0.145);
   g.add(halo(AMBER, 1.05, 2, 0.5));
   return g;
+}
+
+/** A weapon on show: its viewmodel at rest, one mesh per material. Nothing on it moves, so nothing needs a draw of its own. */
+export function restingWeapon(viewmodel: THREE.Object3D): THREE.Group {
+  const kit = new Kit(), home = viewmodel.matrixWorld.clone().invert();
+  const walk = (o: THREE.Object3D) => {
+    if (o !== viewmodel && !o.visible) return;
+    if (o instanceof THREE.Mesh) kit.add(o.material, o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(home));
+    o.children.forEach(walk);
+  };
+  walk(viewmodel);
+  return kit.group(null);
 }
 
 export const batchableDrop = (kind: string): kind is 'health' | 'cells' => kind === 'health' || kind === 'cells';

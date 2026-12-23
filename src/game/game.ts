@@ -27,7 +27,7 @@ import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
-import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, shellsPickup, halo } from './pickups';
+import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, restingWeapon, shellsPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Harvester } from './harvester';
 import { Eel } from './eel';
@@ -368,7 +368,11 @@ export class Game {
     // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
     const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });
     const lamps: THREE.Mesh[] = [];
-    if (!def.hatch) for (const side of [1, -1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.08), lamp); l.position.set(0, s.y / 2 + 0.42, side * 0.66); if (def.axis === 'z') { l.rotation.y = Math.PI / 2; l.position.set(side * 0.66, s.y / 2 + 0.42, 0); } mesh.add(l); lamps.push(l); }
+    if (!def.hatch) {
+      const both = new THREE.Mesh(mergeGeometries([1, -1].map((side) => new THREE.BoxGeometry(0.9, 0.12, 0.08).translate(0, 0, side * 0.66))), lamp);
+      both.position.y = s.y / 2 + 0.42; if (def.axis === 'z') both.rotation.y = Math.PI / 2;
+      mesh.add(both); lamps.push(both);
+    }
     mesh.position.copy(base); this.scene.add(mesh);
     lamp.userData.fixed = true;
     if (def.lampStays) mesh.userData.lamps = lamps;
@@ -431,7 +435,7 @@ export class Game {
     const f: Fract = { def, mesh, collider, hp: def.hp, broken: false };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => this.hitFract(f, d) });
     this.fracts.push(f);
-    this.tagZone(mesh, c);
+    this.tagZone(mesh, c, !def.own); // its own model may ride a moving part
   }
   /** a fracturable with its own chunks comes apart chunk by chunk: each falls as one rigid piece, away from the shot */
   private topple(f: Fract, d: DamageInfo) {
@@ -493,7 +497,8 @@ export class Game {
     if (sid) this.say('spark', 'Structural gap. Something back there.', { valid: () => !this.stats.secrets.has(sid) });
     void vol;
   }
-  addCanister(p: THREE.Vector3) {
+  /** `still`: it stands where it is until it bursts (a venting one only spins) */
+  addCanister(p: THREE.Vector3, still = true) {
     const mesh = new THREE.Group();
     mesh.add((this.level.coldCanisters ? buildColdCanister : buildCanister)(this.mats, new THREE.MeshStandardMaterial({ color: 0x021016, emissive: 0x5fe3f0, emissiveIntensity: 4, toneMapped: false })));
     mesh.position.copy(p); this.scene.add(mesh);
@@ -502,7 +507,7 @@ export class Game {
     const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
     this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
     this.canisters.push(c);
-    this.tagZone(mesh, p);
+    this.tagZone(mesh, p, still);
     return c;
   }
   /** where coolant canisters fall from during set pieces (the level script sets it): a box, y = the height they drop from */
@@ -511,7 +516,7 @@ export class Game {
   dropCanister() {
     if (!this.canisterArea) return;
     const [min, max] = this.canisterArea;
-    const c = this.addCanister(new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])));
+    const c = this.addCanister(new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])), false);
     // In the air it's no obstacle: a static box stepped down through you would leave you inside it, and the movement
     // controller can't leave a collider it starts in (Level 1: pinned against an atrium bridge for good). It turns solid
     // where it comes to rest, and that is always somewhere clear.
@@ -621,7 +626,7 @@ export class Game {
         ring.rotation.x = Math.PI / 2; ring.position.y = -0.35; g.add(ring);
       }
       const w = this.weapons?.vms.get(kind as WeaponId);
-      if (w) { const c = w.group.clone(); c.visible = true; c.scale.setScalar(2.2); c.rotation.set(0, Math.PI / 2, 0); c.position.set(0, 0, 0); g.add(c); }
+      if (w) { w.group.updateWorldMatrix(true, true); const c = restingWeapon(w.group); c.scale.setScalar(2.2); c.rotation.set(0, Math.PI / 2, 0); c.position.set(0, 0, 0); g.add(c); }
       g.userData.weapon = true;
     }
     return g;
