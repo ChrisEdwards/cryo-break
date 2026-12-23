@@ -144,6 +144,9 @@ export const RING_PAINTS = p({
   plum: { layer: 'enamel', tint: 0x51435a, metal: 0.03, rough: -0.02, relief: 0.25, wear: 'chalk', clean: true },
   plumPad: { layer: 'rubber', tint: 0x51435a, metal: 0, rough: -0.12, relief: 0.6, wear: 'chalk', clean: true },
   chalk: { layer: 'enamel', tint: 0x8fa3ba, metal: 0.03, rough: -0.04, relief: 0.25, wear: 'chalk', clean: true },
+  // Pressed sheets and pillows, and the curtains round a bed.
+  linen: { layer: 'jacket', tint: 0xd4d7e0, metal: 0, relief: 0.4, tile: 0.5, wear: 'chalk', clean: true },
+  curtain: { layer: 'jacket', tint: 0x6286b0, metal: 0, relief: 0.35, tile: 0.4, wear: 'chalk', clean: true },
   // Only for coolant lines a finger or two thick, and their joints.
   gold: { layer: 'brushed', tint: 0xcfa559, metal: 0.62, rough: 0.04, relief: 0.5, wear: 'polish', clean: true },
   goldDull: { layer: 'cast', tint: 0xa47c3f, metal: 0.6, rough: -0.08, relief: 0.3, tile: 0.42, wear: 'polish', clean: true },

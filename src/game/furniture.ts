@@ -132,12 +132,14 @@ export function monitor(p: Prop, x: number, y: number, z: number, screen: Monito
 }
 
 /** operator console: sloped desk with keyboard, two monitors. ~1.6 m wide, faces -z */
-export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: number, screens: [MonitorId, MonitorId?], o: { chair?: 'ok' | 'pushed' | 'tipped' | false; deck?: string } = {}) {
+export function terminal(b: LevelBuilder, x: number, y: number, z: number, yaw: number, screens: [MonitorId, MonitorId?], o: { chair?: 'ok' | 'pushed' | 'tipped' | false; deck?: string; desk?: boolean } = {}) {
   const p = new Prop();
+  if (o.desk !== false) { // (a room may build its own desk under the screens)
   p.add('hullDark', at(cbox(1.6, 0.06, 0.75, 0.01), 0, 0.76, 0)); // desktop
   p.add('steel', at(cbox(0.06, 0.73, 0.6, 0.01), -0.74, 0.37, 0.02), at(cbox(0.06, 0.73, 0.6, 0.01), 0.74, 0.37, 0.02));
   p.add('robotDark', at(cbox(0.45, 0.6, 0.6, 0.01), 0.5, 0.4, 0.04)); // drawer pedestal
   for (const yy of [0.3, 0.5]) p.add('steel', at(cbox(0.3, 0.015, 0.01, 0.003), 0.5, yy, -0.265));
+  }
   p.add('robotDark', at(cbox(0.46, 0.02, 0.16, 0.005), 0, 0.8, -0.18)); // keyboard
   for (let i = 0; i < 4; i++) p.add('steel', at(cbox(0.42, 0.008, 0.025, 0.002), 0, 0.813, -0.24 + i * 0.035));
   p.add('robotDark', at(cbox(0.08, 0.015, 0.11, 0.005), 0.36, 0.797, -0.16)); // mouse pad
