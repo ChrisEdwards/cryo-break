@@ -2,6 +2,7 @@
 // that climb to it. Draws only; its colliders are in meddeck.ts.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
+import { coolantMain, goldLine } from '../kit/coolant';
 import { molding } from '../kit/molding';
 import { Part, type Paint } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
@@ -60,7 +61,14 @@ function deckEdge(b: LevelBuilder) {
   p.add('plum', molding([[EDGE, DECK_Y, LOW], [EDGE, DECK_Y, HIGH]], [1, 0, 0], [[0.02, -0.1], [0.02, 0.13], [0, 0.155], [-0.05, 0.16], [-0.06, 0.13], [-0.3, 0.13], [-0.31, 0.16], [-0.4, 0.16], [-0.42, 0.13], [-0.42, -0.1]], {}), {});
   for (let z = LOW + 0.6; z < HIGH; z += 1.2) p.add('stainless', hexBolt(0.014).rotateY(Math.PI / 2).translate(EDGE + 0.13, DECK_Y - 0.18, z), {});
   const w = EDGE - INNER - 0.1, x = (EDGE + INNER) / 2, bays = 8;
-  p.add('pearlCool', box(w, 0.02, L, 0.002, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, DECK_Y - 0.28, (LOW + HIGH) / 2), { shade: 0.8 });
+  p.add('plum', box(w, 0.02, L, 0.002, { open: ['+y', '+x', '-x', '+z', '-z'] }).translate(x, DECK_Y - 0.266, (LOW + HIGH) / 2), { shade: 0.6 });
+  // Its underside is close overhead: small screwed panels between the joists, three to a bay, and two pipes through them.
+  for (let i = 0; i < bays; i++) for (let k = 0; k < 3; k++) {
+    const pw = w / 3 - 0.03, pd = L / bays - 0.15, z = LOW + L * (i + 0.5) / bays, px = x + (k - 1) * w / 3;
+    p.add(['pearlCool', 'pearl', 'pearlWarm'][(i * 2 + k) % 3] as Paint, plate(roundRect(pw, pd, 0.05, 3), 0.02, { c: 0.006 }).rotateX(Math.PI / 2).translate(px, DECK_Y - 0.276, z), { shade: 0.62, slide: [i * 1.3, k] });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('stainless', hexBolt(0.011).rotateX(Math.PI / 2).translate(px + sx * (pw / 2 - 0.05), DECK_Y - 0.296, z + sz * (pd / 2 - 0.05)), {});
+  }
+  coolantMain(p, [[INNER + 0.24, DECK_Y - 0.375, LOW + 0.1], [INNER + 0.24, DECK_Y - 0.375, HIGH - 0.1]], 0.035, { every: 2.55 }); goldLine(p, [[INNER + 0.36, DECK_Y - 0.36, LOW + 0.1], [INNER + 0.36, DECK_Y - 0.36, HIGH - 0.1]], 0.014, { clips: 2.55, far: true });
   for (let i = 0; i <= bays; i++) p.add('plum', box(w, 0.09, 0.11, 0.014, { open: ['+y'] }).translate(x, DECK_Y - 0.32, LOW + 0.06 + (L - 0.12) * i / bays), {});
   for (let i = 0; i < bays; i++) if (i % 2 === 1) {
     const z = LOW + L * (i + 0.5) / bays;

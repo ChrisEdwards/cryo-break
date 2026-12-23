@@ -65,7 +65,7 @@ function flat(b: LevelBuilder) {
     p.add('pearl', molding([[a, FLAT - 0.02, z], [c, FLAT - 0.02, z]], [0, -1, 0], [[0.11, 0], [0.11, 0.08], [0.08, 0.11], [-0.08, 0.11], [-0.11, 0.08], [-0.11, 0]], { shade: [0.5, 0.8, 1, 0.8, 0.5, 1] }), {});
   }
   // Over the gallery, four flush lamps turned low.
-  for (const z of [-89.4, -83.6, -76.4, -72.4]) {
+  for (const z of [-90, -84.9, -77.1, -72]) {
     p.add('pearl', box(0.36, 0.06, 1.3, 0.02).translate(-43.1, FLAT - 0.04, z), {}); p.lens(box(0.2, 0.01, 1.1, 0.003).translate(-43.1, FLAT - 0.073, z), POOL, 1.5);
     p.wash(0xdfe4ff, 0.22, 1.6, 2.6, -43.1, FLAT - 0.026, z, 0, Math.PI / 2);
   }

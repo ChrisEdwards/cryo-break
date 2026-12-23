@@ -120,6 +120,12 @@ What went wrong while making it, so you needn't repeat it:
 - **Lamp shadows refresh one a rendered frame, while the clock runs.** After a jump in a script, alternate `p.step(1/60)` and `p.render()` about 20 times before you trust a shadow in a picture.
 - **A frame drawn as one flat strip is tape.** Build it up: pale flange, dark web, pale back flange, stiffeners and a splice every few metres. The dark line between the flanges does the work.
 - **A cone of light you stand in veils the whole view.** Halve `beam` for lamps near the entrance and keep the strong cones at the far end.
+- **A white room needs dark in it.** Med-Deck's ward was flat with every wall pearl, however it was lit. Ink padding inside the alcoves and at both ends, a dark floor and plum bases made the same light read as white.
+- **A luminous ceiling isn't a white sheet.** Dim it toward the hem, rib it, and put one row of brighter tiles down the spine (`glowSheet`). Keep it darker than the room's hero lamp.
+- **Dark paint needs more of the bounce than pale.** Padding was a black hole beside well-lit pearl. Give ink about twice the share (`INK` in `med-light.ts`); at three times it turned electric blue.
+- **Keep room lamps off the line square to a screen.** Its glass mirrors a pooled lamp as a white star over the figures. Stand each lamp 2.5 m to one side of whoever reads it.
+- **A dome needs a level roof round it.** Cut into a roof of two heights, its rim dips where the step is.
+- **`backing` and `shadowShell` stand 16 cm in front of the outline** unless `back` is more than that. At 0.12 the shadow wall covered the panels and the room went black.
 - **Run `npm run load-time` before you land.** "planes searched for" in its output means the bake was refused: Level 1 went from 1.5 s to 6 s that way and nothing on screen showed it.
 
 ## Rules

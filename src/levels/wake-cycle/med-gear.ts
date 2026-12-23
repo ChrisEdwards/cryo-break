@@ -251,7 +251,7 @@ export function trolley(): Part {
 }
 /** Bright steel in a row, each a hand's breadth from the next, all pointing the same way. */
 export function instruments(p: Part, w: number, d: number, y: number) {
-  p.add('linen', tray(w, d, 0.012, 0.03, 0.004).translate(0, y + 0.012, 0), {});
+  p.add('linen', tray(w, d, 0.012, 0.03, 0.004).translate(0, y + 0.012, 0), { shade: 0.5 });
   const n = Math.max(3, Math.round(w / 0.075));
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + (i + 0.5) * w / n, L = d * (0.62 + 0.24 * hash(i, 3)), kind = i % 3, z0 = d * 0.42;

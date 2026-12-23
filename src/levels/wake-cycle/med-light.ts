@@ -46,7 +46,7 @@ export const medBounce = () => field ??= bounceVolume({
     // The gallery's own small lamps.
     if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.5);
     // Under it, what its lamps throw back off the floor: overhead stays readable.
-    if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.6 * ease(-45.5, -43, x) * ease(0.4, 2, y));
+    if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.42 * ease(-45.5, -43, x) * ease(0.4, 2, y));
     const l = Math.hypot(fx, fy, fz) || 1, one = Math.min(0.92, l / light);
     return { light: light * 1.45, from: [fx / l * one, fy / l * one, fz / l * one] };
   },
@@ -75,7 +75,8 @@ export function putGlow(b: LevelBuilder, points: Parameters<typeof glowSheet>[0]
 /** The lamps that light what moves. The walls have the bounce. */
 export function medLamps(b: LevelBuilder) {
   const soft = (x: number, z: number, k: number) => b.lamp([x, 3.7, z], DAY, k, 8.5, { flicker: 'hum', seed: x * 3.1 + z });
-  for (const z of [-73.2, -78.2, -83.8, -89.2]) soft(-26.6, z, 9);
+  // None opposite the heat-loss screen (z -83.5): its glass would show the lamp as a white star over the graph.
+  for (const z of [-71.8, -76.4, -81, -86.6]) soft(-26.6, z, 9);
   // The pool: straight down from the window.
   b.lamp([TABLE[0], CROWN - 0.35, TABLE[1]], POOL, 620, 12, { spot: { dir: [0, -1, 0], angle: 0.325, len: 8, beam: 0.035 } });
   b.lamp([-35.2, 2.5, -91.6], VIOLET, 2.2, 4.5);
