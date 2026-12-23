@@ -14,6 +14,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 | thick, clear, cracked, seen into | `iceSheet` + `lakeIce`. Mark ice that will break with `stressAt`: it goes pale right through. Give it frost lines along every edge and object, or it reads as plastic |
 | white and heavy, hiding what is under it | `coilIce` for racks, `hoarfrost(mat, { grown: true })` for your own lumpy shape. Geometry makes the silhouette; a material alone looks painted |
 | dusted, cold | `hoarfrost(mat, { cover, up, pool })`, then `frostLip` along the edges seen against something dark |
+| frozen, from across the room | `feather` along every top edge and joint (`materials/hoar-feather.ts`). It did more for Cold Storage than any tube of `rime`, at about 4 triangles a segment |
 | dripping cold | `icicleRow` / `icicleLoop` in clumps: use `skip`, never an even comb |
 | frosted glass with something behind it, many times over | One opaque pane that works out frost, light and contents in its shader (`src/render/materials/canopy.ts`). Nothing to sort or blend, and 160 pods are one draw |
 | standing water, or a level that moves | `StillWater`. One mesh runs from lake to puddles as `level` drops below the bed |
@@ -54,8 +55,12 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **In a shader of your own, three r187's blurred environment is a real cube.** Use `textureLod(envMap, envMapRotation * dir, roughnessToMip(r))`; `textureCubeUV` is gone.
 - **Heavy frost on dark plate reads as lichen.** Over about 0.4 cover, the speckle hides the rivets and seams. Keep plates near 0.2, and let `rime`, `fringe` and `glaze` on the edges say frozen.
 - **A frozen floor is flat, with cracks.** Sine ripples in the mirror made the Tower Hall's rink look like wet sand. Hold the mirror level, and draw thin white lines along cell borders at two scales with a fainter copy deeper down (`iceCrack` in `tower-water.ts`).
-- **Clear icicles vanish against a pale wall.** Give them white down one side (`LATE_ICE` in `tower-late-ice.ts`); then a rail's fringe reads from 10 m.
+- **Clear icicles vanish against a pale wall, and opaque blue ones look like plastic.** Use `clearIce`: see-through body, bright rim, cracks inside, white at the root and down one side. White at the root alone was lost at 10 m.
 - **Ice that arrives later** is best built with the level in its own material that discards above a rising height, and collapses to nothing before it starts. No pop, and no load when it comes.
+- **Frost in big blotches is camouflage on paint and plaster on quilting.** Use fine crystals (a pattern repeating every 20 cm or less), only high up. White seams over dark quilt read as chain-link: keep them under 0.3.
+- **Pale things behind a mesh fight the room.** Take racks behind a guard almost to black (0.04 to 0.24 of full) and keep hoar off the wire, or it's a milky veil over the view.
+- **Give a tank a liquid line:** ferns on the paint below it, thick for 10 cm and thinning to bare enamel, with hoar on the line. Solid white below it read as a painted band from the door (`propellant` in `coldstorage-props.ts`).
+- **Frost made of value noise shows its cells at 2 m.** `frostify(…, crystal: true)` uses real needles. Use it on anything the player stands beside.
 
 ## Cost
 

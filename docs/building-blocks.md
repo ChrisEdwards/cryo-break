@@ -128,7 +128,7 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 - `b.waterFlow({ kind, from, to, tank })`: attach it to a liquid tank by ID for up to four ripple sources. Flows can also stand alone.
 - `b.condensation({ pos, size, yaw, amount, growSeconds })`: face local +Z toward the cold side and add glazing collision where needed.
 
-- Frost on any standard material: `frostify(mat, amount, melt?)` (`src/render/materials/frost.ts`). With `melt` (a centre and a radius), the frost thaws back from a point with a ragged edge: Cold Storage's rail melts outward from the fireball (`coldstorage-ice.ts`).
+- Frost on any standard material: `frostify(mat, amount, melt?, crystal?)` (`src/render/materials/frost.ts`). With `melt` (a centre and a radius), the frost thaws back from a point with a ragged edge: Cold Storage's rail melts outward from the fireball (`coldstorage-ice.ts`).
 
 **Finished surfaces** (skill `ice-and-water` says which to pick and why). Objects go in with `b.live(object, at, update?)`; colliders are yours to add.
 
@@ -138,6 +138,10 @@ In the foliage lab, walk through the wheat or rice, shoot through the living cro
 | Ice that breaks | `crackBox(...)` for slabs and rim, `new IceBreak({ slabs, rim, settle, clear, onLand })`, and `own` on the `fracts` entry | you choose where slabs rest, so lanes stay open |
 | Iced racks | `coilIce({ plan, bottom, top, seed, weight, clear })` | two builds in a `THREE.LOD`: about 70,000 triangles within 13.5 m, 20,000 beyond, where each row's fringe is a card |
 | Frost on a material | `hoarfrost(mat, { cover, up, pool, grown, through })` | `pool` for cold air lying low |
+| Hoar on an edge, as fur | `feather(path, out, { h, seed, splay })` in `hoarMaterial()` (`materials/hoar-feather.ts`) | two crossed ribbons, needles cut in the shader: about 4 triangles a segment, one draw for a room |
+| Clear ice hanging or poured | `clearIce(name, { body, cracks })` (`materials/clear-ice.ts`) | reads `color.r` as how white it is. No copy of the frame needed. See `coldstorage-ice.ts` |
+| A scraped floor you fight on | `scrapedIce({ sheet, tracks, melt, lamps, warm })` (`materials/scraped-ice.ts`) | `lamps` are smeared in the ice; `melt` turns it to black water; `warm` is one lamp that shows only there. See `cold-floor.ts` |
+| Mesh guard with hoar | `materials/mesh-guard.ts` | one sheet, wire drawn in the shader. See `cold-shell.ts` |
 | Frost on an edge | `frostLip(path, { width, height, out, gaps })` with `frostLipMaterial()` | merge several into one mesh |
 | Icicles | `icicles([...icicleRow(from, to, random, { big, skip })])` | two draw calls however many |
 | Pond, puddles, draining tank | `new StillWater({ plan: waterPlan(...), bed, level, puddles, drips, drain })`, then `level`, `stir`, `splash` | update it every frame with the player's feet |

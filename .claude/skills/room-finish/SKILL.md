@@ -87,7 +87,7 @@ What went wrong while making it, so you needn't repeat it:
 - **A strong lamp within about 4 m of a wall or dome burns a white patch on it,** and vines only hide it from some views. Move it toward the middle of the room: the four Heart views also got 6 to 16 % brighter.
 - **Mirroring with `scale(-1)` turns a shape inside out,** and it vanishes. Rotate it, or build the other hand.
 - **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.
-- **Panel joints and corners are see-through.** They look like dark seams until a lamp next door shines in them. Call `backing(b, { outline, floor, roof, openings })` for every room and prove it with `scripts/playtests/leaks.js`. It cut the Seed Archive from 102,919 leaking pixels to 2,126, with `sa1` at 114 draws before and after.
+- **Panel joints and corners are see-through.** They look like dark seams until a lamp next door shines in them. Call `backing(b, { outline, floor, roof, openings })` for every room (0.26 m back behind walls with recessed panels: at 0.1 m it hid them) and prove it with `scripts/playtests/leaks.js`. It cut the Seed Archive from 102,919 leaking pixels to 2,126, with `sa1` at 114 draws before and after.
 - **An open `sweep` with a corner in it faces the wrong way,** and draws nothing you can see. Sweep each flat separately, listed floor to roof.
 - **A room is built again in workers.** Its `build` can't use the DOM, the clock or `Math.random`, and a kit part may be made after the call returns: see [Loading a level](../../../docs/building-blocks.md#loading-a-level).
 - **Metal should mirror the room's own lights.** Silver under a small lamp pool is grey. Put the room's big lights in the material as shapes the reflection can hit (`towerMirror` in `hall-ring.ts`): foil, ice and wet floors then carry long jade streaks for no draws. On tread plate reflect off a nearly flat normal (0.22 of the bumps), or the streaks break into grey blotches, and stop the mirror at the room's walls: it lit the corridor next door. With many lights keep only the heart of each streak (`smoothstep` on the sum): the skirts of twelve towers painted the whole floor green.
@@ -104,12 +104,15 @@ What went wrong while making it, so you needn't repeat it:
 - **Tune a white paint under neutral light, then fix the room's light.** The same pearl went tan under a zone's orange `sky`, and right once `sky` was near neutral (0xd6dcec). Don't cool the paint to fight the zone.
 - **"Clean" takes three things off,** not one: the photograph's own drips, the damp runs, and the zone's water film (`RING_COLD`). A paint's `clean` does all three.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`, `tests/atrium.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed. In a dark room run `leaks.js` too: a band 1.2 m high stood open over the atrium's entrance and only looked black.
-
 - **A pale rib lit from the front is a flat ribbon.** Bake a tone into each face of the section (sides 0.3 to 0.5 of the front), roll its shoulders, and darken the padding beside it.
 - **A wash card can't show quilting.** Light laid over a surface has no direction. Put small wall lamps in a bounce volume with their true directions, so they rake the stitches, falling to ink within 3 m. In the atrium that took the arches from painted ovals to padding.
 - **A room that reacts to a screen follows what the screen's shader uses,** not its on/off state. The sleeper board's glass is red before its alarm, and the hall first went red with it. Photograph the screen with your lamp on and off: they must match. A point lamp in front of glass leaves a spark in it; put it below, where the reflection misses every eye.
 - **Give your own lamp `spare: [lamp]` in a strike,** or the brownout rewrites its gain. In lockdown the game also takes pure red for a beacon and pulses it: use `0xf0301c`.
 - **Work out what the first look can see before fixing a roof's height.** The atrium's window at 30 m was out of frame from the door; at 22.8 it's in it.
+- **See-through things draw twice.** The AO pass draws every `transparent` mesh again. If it lies on a surface or writes depth, set `userData.treatAsOpaque`; level meshes named `decal…` get it by themselves. A two-sided one doubles again: set `forceSinglePass`. Together they took 20 draws and 150,000 triangles off Cold Storage with no visible change.
+- **A frame drawn as one flat strip is tape.** Build it up: pale flange, dark web, pale back flange, stiffeners and a splice every few metres. The dark line between the flanges does the work.
+- **A cone of light you stand in veils the whole view.** Halve `beam` for lamps near the entrance and keep the strong cones at the far end.
+- **Run `npm run load-time` before you land.** "planes searched for" in its output means the bake was refused: Level 1 went from 1.5 s to 6 s that way and nothing on screen showed it.
 
 ## Rules
 

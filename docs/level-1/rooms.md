@@ -279,7 +279,7 @@ Nothing breaks open: no holes, fire or wreckage.
 
 **Story:** beat 4. The coldest room aboard holds the most violent heat source.
 
-**Feeling:** stepping outside in winter. **Remember:** the crane in its ice. **Keep:** crane, tanks, cassettes, open ice, gantry. **What looks bad today:** dark blue warehouse walls with pale panel grids, flat blue fog, rusty rails and tanks.
+**Feeling:** stepping outside in winter. **Remember:** the crane in its ice. **Keep:** crane, tanks, cassettes, open ice, gantry. **Built** (`cold-*.ts` in `src/levels/wake-cycle/`).
 
 - **Shape.** The ice, ramp, gantry and pylons stay. **The z −94 wall opens, behind a mesh guard, onto a rack canyon**: two rack faces 12 m high, 4 m apart, running 35 m back into frost and dark, with a stacker crane stopped in the aisle. The sawtooth roof keeps its height, 10 to 11.8 m: deep pearl trusses with finned coolers hung between them.
 - **Walls** of padded freezer panel, quilted by frost at every joint: hoarfrost feathers thickest at the door seals and the ceiling, where warm air got in, and thins toward the floor. None on the screens: the big HULL ΔT on the west wall reads from the ice.
@@ -289,6 +289,9 @@ Nothing breaks open: no holes, fire or wreckage.
 - **The six cassettes:** pearl sample drums in cages, on the same overhead line.
 - **Light:** four hard cold floods with visible cones, blue-black canyon behind, amber at the console. Clear air between.
 - **After the fireball** (`cs4`): the thaw as built, seen in the room too. Rail and cab bare and dripping, the frost gone in one round patch above and below them, the ice there wet and mirror-bright, steam. The far corners are still white.
+
+- **As built:** the east wall under the gantry holds caged stores; steel shelving stands by the blue door; the closet behind the ice wall has the burst main that froze it shut. Everything with frost on it goes through `inCold` (`cold-light.ts`), which is what the fireball's melt front clears. The −60 °C sign moved 1.7 m along its wall, out from behind the door frame.
+- **Costs** (1600×900, neighbours in): `cs1` 234 draws and 464k triangles, `cs2` 198 and 463k, `cs3` 175 and 499k, `cs4` 237 and 462k. The fight's dearest view, from the door, is 294 and 502k.
 
 **Cameras:** `cs1` in, `cs2` crane from the floor, `cs3` from the console, `cs4` after the fire.
 
