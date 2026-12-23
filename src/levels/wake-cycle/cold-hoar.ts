@@ -79,7 +79,7 @@ function freight(fur: Fur) {
 
 function tanks(fur: Fur) {
   for (const { base: [x, , z], r, h } of DEWARS) {
-    for (const s of [-1, 1]) fur(ring(x, liquid(h) + s * 0.045, z, r + 0.02, 32), ([px, , pz]) => [px - x, s * r * 0.7, pz - z], { h: 0.08, seed: x + s, splay: 0.45 });
+    fur(ring(x, liquid(h), z, r + 0.002, 32), ([px, , pz]) => [px - x, r * 0.35, pz - z], { h: 0.06, seed: x, splay: 0.6 });
     fur(ring(x, h + 0.03, z, r * 0.4, 20), ([px, , pz]) => [px - x, r * 0.3, pz - z], { h: 0.06, seed: x + 7, splay: 0.5 });
   }
 }

@@ -26,7 +26,7 @@ const TRACKS: Track[] = [
 export function buildColdFloor(b: LevelBuilder) {
   const [x0, z0, x1, z1] = ICE, name = 'cold-deck';
   floorPlan(b, {
-    name, outline: HALL, levels: [0], base: 'epoxy', colors: { ...CRYO_FLOOR, epoxy: 0x4d5568, composite: 0x2f3440, drain: 0x3b404c },
+    name, outline: HALL, levels: [0], base: 'epoxy', colors: { ...CRYO_FLOOR, epoxy: 0x39404e, composite: 0x2f3440, drain: 0x3b404c },
     zones: [
       { finish: 'rubber', shape: { rect: [21, -83.2, 22.4, -78.8] }, why: 'Boots are knocked clean here' },
       { finish: 'composite', shape: { rect: [42.9, -94, 47, -68] }, why: 'The stores under the gantry' },
@@ -35,7 +35,7 @@ export function buildColdFloor(b: LevelBuilder) {
     ],
     lines: [[[27.1, -90.9], [27.1, -72.5]], [[41.0, -91.1], [41.0, -72.5]]],
     traffic: [{ path: [[21, -81], [27, -81]], width: 2.2 }, { path: [[23, -88], [23, -73], [28, -70.2]], width: 1.6 }, { path: [[41.8, -92], [41.8, -72]], width: 1.4 }],
-    wet: { film: 0.3, rough: 0.3 },
+    wet: { film: 0.75, rough: 0.16 },
   });
   deck(b, name, HALL, 0);
   sill(b);
