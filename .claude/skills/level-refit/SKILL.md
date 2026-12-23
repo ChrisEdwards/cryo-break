@@ -5,18 +5,22 @@ description: Run the refit of a whole level, or several rooms at once, as the le
 
 # Refit a level
 
-Every rule here was paid for on Level 2 (twelve rooms, December 2026). Add what the next level teaches; replace what it disproves.
+Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's refit, December 2026. Add what the next level teaches; replace what it disproves.
 
 ## Order
 
+0. **Write the story facts first,** each with its place in `docs/STORY.md`, then hunt for what the built level already gets wrong. Level 1 had six contradictions after its story pass was finished, among them living plants in a station frozen for eleven years, and HALCYON's *"every one of them is sleeping"* said in a hall with no sleepers. The second one became the design: its fix is the atrium's whole idea.
 1. **Photograph every room first,** from its door and its middle, with the draws and triangles beside each picture. You can't direct what you haven't looked at, and the numbers decide the order.
 2. **Decide the look of the whole level** in one page: palette, light, what each room is for, one thing people remember in each, and how each differs from its neighbours. Research real places and current games before writing it.
    **The story outranks the look** (Chris). List the facts the level must show from `docs/STORY.md`, give each room its beat and what the player must understand there, and put the facts into the picture prompts too. A new story fact goes to Chris, not into a room.
 3. **Fix the cameras.** Two to four poses a room in `playtest.json`: the first sight of it, the hero object, the view back, the fight. Every later comparison uses these, so choose them once.
 4. **Make the pictures, master first.** Shoot plates, paint one master, approve it, then paint the rest with the master attached and a written list of what must look the same in all of them (materials, doors, lamps, pipes). The Tower Hall's first pictures were made separately from text: they disagreed with each other and with the room, and had to be redone.
-5. **Make an expensive room cheap before making it beautiful,** and land that alone. The Tower Hall fell from 1.49M to 0.80M triangles in its worst fight, and that paid for its crops. Dressing a room that is already at its limit stalls.
-6. **Shared parts before rooms.** One agent builds what several rooms need. On Level 2 that was the ring kit, and cutting its triangles once made every room cheaper on the same day (the Pump Hall's entrance view: 2.56M to 0.57M).
-7. **Then rooms, one agent each,** with its neighbours' doorways named in the brief. Load time last, when the geometry has stopped changing.
+   - **State the plate's exceptions.** Where walls or roof change, the prompt says which parts of the plate to overrule, or the painter keeps the old roof.
+   - **Work out by angles what each camera sees** before writing its prompt (camera, target, 100° across at 16:9). Of Level 1's atrium pictures, one asked for the dead sleepers in the only view that shows just the living ones.
+5. **Look for culling before anything else.** `cost.js` with every zone as `-` means nothing is claimed: waking in Level 1's pod bay drew 127,000 triangles of Cold Storage's icicles, three rooms away through shut doors.
+6. **Make an expensive room cheap before making it beautiful,** and land that alone. The Tower Hall fell from 1.49M to 0.80M triangles in its worst fight, and that paid for its crops. Dressing a room that is already at its limit stalls.
+7. **Shared parts before rooms.** One agent builds what several rooms need. On Level 2 that was the ring kit, and cutting its triangles once made every room cheaper on the same day (the Pump Hall's entrance view: 2.56M to 0.57M).
+8. **Then rooms, one agent each,** with its neighbours' doorways named in the brief. Load time last, when the geometry has stopped changing.
 
 ## Agents
 

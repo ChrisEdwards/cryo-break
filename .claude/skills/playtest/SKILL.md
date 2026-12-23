@@ -29,6 +29,8 @@ How long does a level take to load, and why? `npm run load-time -- hydroponics -
 
 Open an image only when the question is visual.
 
+`compare` and `reference.js` work for any level: every spot named with two letters and a digit (`ph1`) is a reference camera. A view that needs the room in some state (drained, struck, purging) gets an entry in `after` in `scripts/playtests/reference.js`. Don't clear robots while stepping a fight's state: with its wave dead the purge ended itself, and the plate showed 0.24 of the mist. Play it out, then clear them on the last frame (`held: true`).
+
 ## Spots and routes: `src/levels/<id>/playtest.json`
 
 ```json

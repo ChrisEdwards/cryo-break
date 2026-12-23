@@ -2,6 +2,8 @@
 
 `docs/STORY.md` is the source of truth. This file only breaks the work into steps so we can refine it. Sources: Part 7 *Level 1 — WAKE CYCLE: the script* (beats 1–8 below), Part 9 *Level 1 changes needed*, Part 5 *guided moments*, Part 6 *station heat*, Part 7 *The count*.
 
+**How the rooms should look, and the plan to rebuild them:** [level-1/rooms.md](level-1/rooms.md).
+
 Groups are in build order: each one rests on the ones above it. Within a group the items are mostly independent.
 
 ---

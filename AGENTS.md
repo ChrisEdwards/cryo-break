@@ -44,6 +44,7 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 ### Working in This Repo
 - **Run at most 2 or 3 subagents at once** (Chris, 2026-12-22). More than that burns through the usage limit, and every agent stops mid-job and has to pick up its context again. Queue the rest, and start one when another finishes.
 - Read `CONTEXT.md` first: vocabulary and code rules.
+- Level 1's refit: `docs/level-1/rooms.md` (rooms, story facts, build plan).
 - Level 2: start at `docs/level-2/README.md`. It says what to read for each job; don't read the rest.
 - `docs/STORY.md` is the story's source of truth; Level 2's script is in `docs/level-2/script.md`. Past decisions and rejected ideas: `docs/DECISIONS.md`. Reusable engine systems: `docs/building-blocks.md`. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
 - Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
