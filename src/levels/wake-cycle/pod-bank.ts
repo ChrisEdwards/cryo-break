@@ -12,7 +12,7 @@ import { Pod } from '../../game/sleepers';
 import { cook, type TierPiece } from '../../render/later';
 import { Tiered } from '../../render/tiers';
 import { weld } from '../../render/weld';
-import { RING } from '../../render/materials/ring';
+import { BAY_RING } from './podbay-light';
 import { box, extrude, join, type G, type V2 } from '../kit/shape';
 import { Part } from '../kit/paint';
 import { POD, canopy, podBody, ensurePodMaterials } from './cryopod';
@@ -124,7 +124,7 @@ export class PodBank {
   constructor(private g: Game, private slots: BankSlot[]) {
     ensurePodMaterials(g.mats);
     const mats = g.mats as Record<string, THREE.Material>, { bodies, panes } = versions();
-    this.bodies = new Bank(bodies, mats[RING]!, slots, (l) => l);
+    this.bodies = new Bank(bodies, mats[BAY_RING]!, slots, (l) => l);
     this.panes = new Bank(panes, mats.podCanopy!, slots, (l, s) => (l === 2 ? 2 : 0) + (s.child ? 1 : 0));
     slots.forEach((_, i) => this.panes.setColorAt(i, ASLEEP));
     this.bodies.name = 'pod-bank'; this.panes.name = 'pod-bank-canopies';

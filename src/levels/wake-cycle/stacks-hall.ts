@@ -46,7 +46,7 @@ export function stacksHall(b: LevelBuilder, s: 1 | -1) {
   // The far walls and the roof: dark plate in courses, a little out of step.
   const wall = (w: number, h: number, at: V3, yaw: number, pitch: number) => {
     const n = Math.round(w / pitch), m = Math.round(h / 2.6), q = new Part();
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) q.add(hash(i, j, w) < 0.22 ? 'plum' : 'ink', plate([[(i / n - 0.5) * w + 0.015, j / m * h + 0.015], [((i + 1) / n - 0.5) * w - 0.015, j / m * h + 0.015], [((i + 1) / n - 0.5) * w - 0.015, (j + 1) / m * h - 0.015], [(i / n - 0.5) * w + 0.015, (j + 1) / m * h - 0.015]], 0.03, { c: 0.01 }), { slide: [i * 1.3, j * 0.7], shade: 0.9 + 0.2 * hash(j, i) });
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) q.add('ink', plate([[(i / n - 0.5) * w + 0.015, j / m * h + 0.015], [((i + 1) / n - 0.5) * w - 0.015, j / m * h + 0.015], [((i + 1) / n - 0.5) * w - 0.015, (j + 1) / m * h - 0.015], [(i / n - 0.5) * w + 0.015, (j + 1) / m * h - 0.015]], 0.03, { c: 0.01 }), { slide: [i * 1.3, j * 0.7], shade: 0.94 + 0.12 * hash(j, i) });
     q.add('black', box(w, h, 0.02, 0, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(0, h / 2, -0.04), {});
     p.merge(q, ...at, yaw);
   };
@@ -71,7 +71,7 @@ export function stacksHall(b: LevelBuilder, s: 1 | -1) {
   goldLine(p, [[s * 11.3, floor, Z0 + 0.2], [s * 11.3, 9.5, Z0 + 0.2], [s * (S.back - 0.4), 9.5, Z0 + 0.2]], 0.05, { every: 3, far: true });
   for (const [x, y, z] of BAY_LAMPS) {
     p.add('steelDark', tube([[s * x, S.ceil - 0.4, z], [s * x, y + 0.3, z]], 0.03, 8, { swap: true }), {}).add('pearl', box(0.5, 0.2, 0.9, 0.06).translate(s * x, y + 0.22, z), {});
-    p.lens(box(0.36, 0.03, 0.74, 0.006).translate(s * x, y + 0.11, z), 0xdfe6ff, 2.4);
+    p.lens(box(0.36, 0.03, 0.74, 0.006).translate(s * x, y + 0.11, z), 0xdfe6ff, 1.3);
   }
   p.place(b, [0, 0, 0]);
 }
@@ -81,6 +81,8 @@ function rail(p: Part, x: number, y: number) {
   const n = 9;
   for (let i = 0; i <= n; i++) p.add('steelDark', box(0.05, 1.02, 0.05, 0).translate(x, y + 0.51, Z0 + 0.3 + (L - 0.6) * i / n), {});
   for (const [h, r] of [[1.04, 0.03], [0.56, 0.02]] as const) p.add('yellow', tube([[x, y + h, Z0 + 0.3], [x, y + h, Z1 - 0.3]], r, 6, { swap: true }), {});
+  // A second line of light, let into the underside of the handrail: the ranks in front hide the one below the lip.
+  p.lens(box(0.035, 0.022, L - 0.6, 0.003).translate(x, y + 0.995, ZM), COLD, 1.7);
 }
 
 /** The secret's side of the west bay, close enough to touch: a rail with a kick plate. */

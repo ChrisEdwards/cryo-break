@@ -40,6 +40,7 @@ const ACROSS = [0, 0.05, 0.1, 0.2, 0.5, 0.8, 0.9, 0.95, 1], tuck = (u: number) =
 export function buildShell(b: LevelBuilder) {
   roof(b);
   ribs(b);
+  floods(b);
   for (const end of [1, -1] as const) halfDome(b, end);
   cornice(b);
   const walls = runs(NAVE, { face: -0.05 });
@@ -69,9 +70,10 @@ function roof(b: LevelBuilder) {
     goldLine(p, [[s * 7.42, y + 0.27, -1.4], [s * 7.42, y + 0.27, -20.6]], 0.03, { every: 2.5 });
     for (const z0 of [-3.5, -8.5, -16]) {
       const climb = (z: number, from: number, to: number, r: number, lift: number) => { const pts = Array.from({ length: 11 }, (_, k): V3 => onVault(s < 0 ? from + (to - from) * k / 10 : Math.PI - from - (to - from) * k / 10, z, lift)); return pts; };
-      const top = 1.36;
+      const top = 1.5;
       for (const [dz, r, bell] of [[-0.62, 0.095, 2.1], [-0.92, 0.095, 3.4], [-1.22, 0.075, 1.4]] as const) coolantMain(p, [[x, y + 0.1, z0 + dz], ...climb(z0 + dz, 0.2, top, r, 0.19)], r, { bellows: [bell], brackets: [1.1, 4.2, 6.6], wall: { toward: unit([s * 0.8, 0.6, 0]), reach: 0.18 }, every: 1.9 });
       goldLine(p, [[x, y + 0.3, z0 - 1.42], ...climb(z0 - 1.42, 0.2, top, 0.03, 0.1)], 0.03, { every: 1.8 });
+      p.add('plum', box(0.24, 0.2, 1.3, 0.03).translate(s * 0.44, CROWN - 0.16, z0 - 0.98), {}).add('stainless', box(0.03, 0.08, 1.1, 0.006).translate(s * 0.57, CROWN - 0.2, z0 - 0.98), {});
       // The manifold they come out of: a valve body on the main.
       p.add('pearlCool', turn([[0.22, -0.52], [0.235, -0.5], [0.235, 0.5], [0.22, 0.52], [0, 0.52]], 28).rotateX(Math.PI / 2).translate(x, y, z0 - 0.92), {});
       p.add('gold', turn([[0.24, -0.03], [0.255, -0.02], [0.255, 0.02], [0.24, 0.03]], 28).rotateX(Math.PI / 2).translate(x, y, z0 - 0.36), {});
@@ -89,6 +91,19 @@ function ribs(b: LevelBuilder) {
     const yaw = -s * Math.PI / 2;
     for (const z of MAIN) vaultRib([[0, DAIS], [0, 4.6], ...curve(SPRING, 16)], { width: 0.44, depth: 0.42, cast: true, socket: null, splices: [1.7, 5.4, 11.4, 15.2] }).merge(foot(), 0, DAIS, 0).place(b, [s * 8, 0, z], yaw);
     for (const z of LIGHT) vaultRib(curve(SPRING, 16), { width: 0.26, depth: 0.26, cast: true, socket: null, splices: [3.4, 7.2] }).place(b, [s * 8, 0, z], yaw);
+  }
+}
+/** Where the four floods hang, under the cornice on the bay's ribs, and the way each looks: across the bay at the deck. */
+export const FLOODS = ([[-1, -6], [1, -6], [-1, -16], [1, -16]] as const).map(([s, z]) => ({ at: [s * 7.06, 8.7, z - 0.02] as V3, dir: [-s * 0.72, -1, z > -10 ? 0.12 : -0.05] as V3 }));
+function floods(b: LevelBuilder) {
+  for (const { at: [x, y, z], dir } of FLOODS) {
+    const p = new Part(), q = new Part(), s = Math.sign(x);
+    p.add('pearlCool', box(0.34, 0.12, 0.16, 0.03).translate(-s * -0.3, 0.12, 0), {}).add('stainless', turn([[0.045, -0.16], [0.045, 0.16], [0, 0.16]], 14).rotateX(Math.PI / 2).translate(0, 0.1, 0), {});
+    q.add('pearl', turn([[0.15, 0.02], [0.2, 0], [0.21, 0.04], [0.21, 0.2], [0.17, 0.3], [0.09, 0.36], [0, 0.37]], 28), {}).add('plum', turn([[0.212, 0.06], [0.222, 0.07], [0.222, 0.1], [0.212, 0.11]], 28), {});
+    for (let i = 0; i < 6; i++) q.add('pearlCool', box(0.012, 0.1, 0.44, 0.003).rotateY(i * Math.PI / 6).translate(0, 0.24, 0), {});
+    q.lens(turn([[0, 0.03], [0.16, 0.03]], 24), 0xe2e9ff, 2.4);
+    p.mergeAt(q, new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(...dir).normalize())));
+    p.place(b, [x, y, z]);
   }
 }
 /** The bolted socket a rib stands in. */
@@ -122,17 +137,18 @@ function halfDome(b: LevelBuilder, end: 1 | -1) {
 
 /** A pearl cornice right round the bay, with the deck's lavender line let in under its shelf. */
 function cornice(b: LevelBuilder) {
-  const p = new Part(), [cx, cz] = [0, -11.5], n = NAVE.length;
-  const inward = NAVE.map((_, i): V3 => { const of = (k: number) => { const [ax, az] = NAVE[(k + n) % n]!, [bx, bz] = NAVE[(k + 1 + n) % n]!; let q: V2 = [-(bz - az), bx - ax]; if (q[0] * (cx - ax) + q[1] * (cz - az) < 0) q = [-q[0], -q[1]]; return unit([q[0], 0, q[1]]); }; const a = of(i - 1), c = of(i); return unit([a[0] + c[0], 0, a[2] + c[2]]); });
+  // (walked so that the room is in front and "up" on the section is up)
+  const p = new Part(), [cx, cz] = [0, -11.5], line0 = [...NAVE].reverse(), n = NAVE.length;
+  const inward = line0.map((_, i): V3 => { const of = (k: number) => { const [ax, az] = line0[(k + n) % n]!, [bx, bz] = line0[(k + 1 + n) % n]!; let q: V2 = [-(bz - az), bx - ax]; if (q[0] * (cx - ax) + q[1] * (cz - az) < 0) q = [-q[0], -q[1]]; return unit([q[0], 0, q[1]]); }; const a = of(i - 1), c = of(i); return unit([a[0] + c[0], 0, a[2] + c[2]]); });
   // [up, out]: a lower lip, a sloping soffit with the light let into it, and the shelf the mains lie over.
   const sec: V2[] = [[-0.26, 0], [-0.26, 0.05], [-0.22, 0.08], [-0.16, 0.08], [-0.13, 0.05], [0.02, 0.2], [0.02, 0.27], [0.05, 0.3], [0.15, 0.3], [0.19, 0.26], [0.19, 0]];
-  p.add('pearl', molding(NAVE.map(([x, z]): V3 => [x, CORNICE, z]), inward, sec, { closed: true, coarse: 0.02, shade: [0.4, 0.7, 1, 0.6, 0.45, 0.4, 0.7, 1, 1, 0.8, 1] }), {});
-  const line = NAVE.map(([x, z], i): V3 => { const q = inward[i]!, s = 0.132 / Math.max(0.5, Math.cos(turnAt(i) / 2)); return [x + q[0] * s, CORNICE - 0.058, z + q[2] * s]; }), down = inward.map(([x, , z]): V3 => unit([x, -1, z]));
+  p.add('pearl', molding(line0.map(([x, z]): V3 => [x, CORNICE, z]), inward, sec, { closed: true, coarse: 0.02, shade: [0.4, 0.7, 1, 0.6, 0.45, 0.4, 0.7, 1, 1, 0.8, 1] }), {});
+  const line = line0.map(([x, z], i): V3 => { const q = inward[i]!, s = 0.132 / Math.max(0.5, Math.cos(turnAt(line0, i) / 2)); return [x + q[0] * s, CORNICE - 0.058, z + q[2] * s]; }), down = inward.map(([x, , z]): V3 => unit([x, -1, z]));
   pulseLine(p, [...line, line[0]!], [...down, down[0]!], { width: 0.04, strength: 1.25, glow: [0.34, 0.16] });
   p.place(b, [0, 0, 0]);
 }
 /** How far the wall turns at a corner of the plan. */
-const turnAt = (i: number) => { const n = NAVE.length, [a, c, d] = [NAVE[(i + n - 1) % n]!, NAVE[i]!, NAVE[(i + 1) % n]!], u = [c[0] - a[0], c[1] - a[1]], v = [d[0] - c[0], d[1] - c[1]]; return Math.acos((u[0]! * v[0]! + u[1]! * v[1]!) / Math.hypot(...u) / Math.hypot(...v)); };
+const turnAt = (o: Outline, i: number) => { const n = o.length, [a, c, d] = [o[(i + n - 1) % n]!, o[i]!, o[(i + 1) % n]!], u = [c[0] - a[0], c[1] - a[1]], v = [d[0] - c[0], d[1] - c[1]]; return Math.acos((u[0]! * v[0]! + u[1]! * v[1]!) / Math.hypot(...u) / Math.hypot(...v)); };
 
 const PAD = { ...VAULT_WALL, pulse: false, rise: 0, base0: 0.34, cornice: 'ink' as const };
 /** Quilting on a wall from `x0` to `x1` of its run, and the slim ribs at its ends. */
@@ -242,7 +258,7 @@ function hatchWall(b: LevelBuilder) {
 
 /** The end wall: rounded pearl panels under one great arch, a deep round-headed reveal for the door, and three mains that loop over it all. */
 function portal(b: LevelBuilder, run: Run) {
-  vaultBay(run.length - 0.3, CORNICE - 0.2 - 3.6, { ...PAD, seed: 31, base0: 0.1 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2, 3.6, -0.1)));
+  vaultBay(run.length - 0.3, CORNICE - 0.2, { ...PAD, seed: 31 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2, 0, -0.16)));
   const p = new Part(), F: V3 = [0, 0, 1], half = 4.14, spring = 3.9, rise = 3.75, inner = 2.24, foot = 3.2, head = 1.72;
   const over = (w: number, y: number, r: number) => (x: number) => Math.abs(x) >= w ? 0 : y + r * Math.sqrt(1 - (x / w) ** 2), hi = over(half, spring, rise), lo = over(inner, foot, head);
   const loop = (w: number, y: number, r: number, from = 0): V3[] => { const n = 26; return [[-w, from, 0], ...Array.from({ length: n + 1 }, (_, i): V3 => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * w, y + Math.sin(a) * r, 0]; }), [w, from, 0]]; };
@@ -258,13 +274,11 @@ function portal(b: LevelBuilder, run: Run) {
   }
   // The great arch, and the reveal: its throat runs back to the door's own frame.
   p.add('pearl', molding(loop(half, spring, rise), F, [[-0.02, -0.04], [-0.02, 0.12], [0.04, 0.2], [0.1, 0.22], [0.32, 0.22], [0.38, 0.2], [0.44, 0.12], [0.44, -0.04]], { caps: false, shade: [0.38, 0.75, 1, 1, 1, 0.75, 0.38, 1], coarse: 0.02 }), {});
-  p.add('pearl', molding(loop(inner, foot, head), F, [[0, -0.24], [0, 0.03], [0.05, 0.1], [0.12, 0.13], [0.24, 0.13], [0.29, 0.1], [0.31, 0.04], [0.31, -0.03]], { caps: false, shade: [0.42, 0.75, 1, 1, 0.9, 0.7, 0.4, 1], coarse: 0.02 }), {});
-  p.add('plum', molding(loop(inner - 0.05, foot, head - 0.05), F, [[-0.03, -0.2], [-0.03, -0.14], [0.05, -0.12], [0.05, -0.2]], { caps: false }), {});
-  const door: V2[] = [[1.76, 0], [1.76, 3.76], [-1.76, 3.76], [-1.76, 0]];
-  p.add('pearlCool', plate([[-inner, 0], ...door.reverse(), [inner, 0], ...loop(inner, foot, head).slice(1, -1).reverse().map(([x, y]): V2 => [x, y])], 0.02, { c: 0 }).translate(0, 0, -0.2), { shade: 0.8 });
+  p.add('pearl', molding(loop(inner, foot, head), F, [[0, -0.2], [0, 0.03], [0.05, 0.1], [0.12, 0.13], [0.24, 0.13], [0.29, 0.1], [0.31, 0.04], [0.31, -0.03]], { caps: false, shade: [0.42, 0.75, 1, 1, 0.9, 0.7, 0.4, 1], coarse: 0.02 }), {});
+  p.add('plum', molding(loop(inner - 0.05, foot, head - 0.05), F, [[-0.03, -0.18], [-0.03, -0.12], [0.05, -0.1], [0.05, -0.18]], { caps: false }), {});
   // Amber over the way out.
   p.add('pearlCool', box(0.16, 0.12, 0.2, 0.03).translate(0, foot + head - 0.14, -0.06), {}).add('gold', turn([[0.02, 0.1], [0.07, 0.09], [0.16, 0.02], [0.17, -0.02], [0.16, -0.02], [0.06, 0.06]], 28).translate(0, foot + head - 0.26, 0.06), {});
-  p.lens(turn([[0.13, 0], [0.12, -0.02], [0, -0.035]], 24).translate(0, foot + head - 0.27, 0.06), 0xffa94d, 2.6);
+  p.lens(turn([[0.13, 0], [0.12, -0.02], [0, -0.035]], 24).translate(0, foot + head - 0.27, 0.06), 0xffa04a, 4);
   // The mains: up one side, over, down the other, and away along the corners to the valve stations.
   for (const [d, r] of [[0.58, 0.085], [0.77, 0.08], [0.94, 0.068]] as const) {
     const z = 0.2, arc = loop(half + d, spring, rise + d - 0.05, 1.2).map(([x, y]): V3 => [x, y, z]);

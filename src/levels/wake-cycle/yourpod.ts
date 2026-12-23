@@ -12,6 +12,7 @@ import { box } from '../kit/shape';
 import type { Screen } from '../../render/screens';
 import { podScreen, podFeed, type PodFeed } from '../../render/podscreen';
 import { POD, LAP, EYE_REL, capsule, lapBar, podRig, ensurePodMaterials } from './cryopod';
+import { inBayLight } from './podbay-light';
 import { YOUR_POD } from './podbay';
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -38,7 +39,7 @@ export class YourPod {
 
   constructor(private g: Game) {
     ensurePodMaterials(g.mats);
-    const mats = g.mats as Record<string, THREE.Material>;
+    const mats = inBayLight(g.mats);
     // the capsule: your own lot, numbered, no sleeper and no frosted shell glass (the breakable pane is the game's)
     this.pivot.position.set(YOUR_POD.x, YOUR_POD.y + POD.PH, YOUR_POD.z);
     this.pivot.add(liveGroup(capsule({ lot: 1, number: '2-07' }), mats));
@@ -89,7 +90,7 @@ export class YourPod {
   private rebuildRig() {
     this.rigTilt = this.tilt;
     for (const c of [...this.rig.children]) { const m = c as THREE.Mesh; m.geometry.dispose(); this.rig.remove(m); }
-    this.rig.add(...liveGroup(podRig(this.tilt), this.g.mats as Record<string, THREE.Material>).children);
+    this.rig.add(...liveGroup(podRig(this.tilt), inBayLight(this.g.mats)).children);
   }
 
   /** your eye, carried by the capsule: the view rides the pod's recline (look stays yours, in the pod's frame) */

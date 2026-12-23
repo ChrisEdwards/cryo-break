@@ -2,7 +2,7 @@
 // rib, lamps lying in the cornice that rake the padding overhead, and the glow each terrace of bays 1 and 3 gives off.
 import type * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
+import { BOUNCE_WORLD, bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
 import { eachTier } from '../../render/tiers';
 import { COVES, EXIT_LAMP, HOODS, SPRING } from './podbay-shell';
@@ -15,28 +15,33 @@ const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.m
 /** The floor of the terrace at this distance from the middle. */
 const terrace = (x: number) => -3.85 + 2.1 * Math.max(0, Math.min(5, (Math.abs(x) - 8.6) / 3.5));
 
+/** Where the lit canopies face the nave. */
+const CANOPIES = [[-2.5, -2.3], [2.5, -2.3], ...[-1, 1].flatMap((s) => [-6, -11, -16].map((z) => [s * 4.7, z]))] as [number, number][];
 let field: BounceField | null = null;
 export const bounce = () => field ??= bounceVolume({
   min: [-31, -5, -25], max: [31, 16, 2], cell: 1.5, color: 0xc6cfee, strength: FULL,
   sample(x, y, z) {
+    if (y < -0.6 && Math.abs(x) < 8.2) return { light: 0, from: [0, 1, 0] };
     if (Math.abs(x) > 8.2) { // a bay: each rank lights the air over it, and it dies away into the roof
-      const up = y - terrace(x), l = 0.62 * Math.exp(-Math.max(0, up - 1.5) / 2.6) + 0.035;
+      const up = y - terrace(x), l = 1.1 * Math.exp(-Math.max(0, up - 1.5) / 3.2) + 0.12;
       return { light: l, from: [-Math.sign(x) * 0.35, -0.6, 0] };
     }
     // Through the glass from both sides, strongest at the height of the pods; the ends of the bay get less.
-    const side = (s: number) => { const d = 8.6 - s * x; return 1.15 / (1 + d * d / 26); }, a = side(-1), c = side(1), k = (1 - 0.62 * ease(4, 15, y)) * (0.45 + 0.55 * ease(2, -3, z) * ease(-26, -20, z)), l = (a + c) * k + 0.05;
-    return { light: l, from: [(c - a) / (a + c) * 0.95, y > 3 ? -0.5 : -0.1, 0] };
+    const side = (s: number) => { const d = 8.6 - s * x; return 2.5 / (1 + d * d / 40); }, a = side(-1), c = side(1), k = (1 - 0.5 * ease(4, 15, y)) * (0.7 + 0.3 * ease(2, -3, z) * ease(-26, -20, z)), l0 = (a + c) * k + 0.08; let l = l0;
+    // (toward an end wall it comes from the middle of the bay)
+    for (const [px, pz] of CANOPIES) l += 0.9 / (1 + 2.4 * ((x - px) ** 2 + (y - 1.9) ** 2 + (z - pz) ** 2)); // and each canopy near it
+    const deep = ease(-17, -23, z) - ease(-6, 0, z); return { light: l, from: [(c - a) / (a + c) * 0.95 * (1 - Math.abs(deep) * 0.7), y > 3 ? -0.4 : 0, deep * 0.75] };
   },
 });
 /** Lamps close to the padding, each from its own place, so that the stitches stand out and the ink between pools is black. */
 const raking = () => bounceVolume({
-  min: [-9, 0, -25], max: [9, 16, 2], cell: 0.75, color: 0xd9dbe4, strength: FULL, as: 'raking',
+  min: [-9, 0, -25], max: [9, 16, 2], cell: 0.75, color: 0xe9e1d2, strength: FULL, as: 'raking',
   sample(x, y, z) {
     let light = 0, fx = 0, fy = 0, fz = 0;
-    const take = ([a, h, c]: readonly number[], k: number, fall: number) => { const dx = a! - x, dy = h! - y, dz = c! - z, d = dx * dx + dy * dy + dz * dz, l = Math.sqrt(d) || 1, e = k / (0.5 + d) ** fall; light += e; fx += dx / l * e; fy += dy / l * e; fz += dz / l * e; };
-    if (y > SPRING - 0.8) COVES.forEach((q, i) => take(q, 1.5 * [1, 0.75, 1, 0.55, 0.9, 1, 0.5, 0.9][i % 8]!, 1.05));
-    if (z > -3) for (const q of HOODS) take(q, 1.9, 1.2);
-    if (z < -21) take(EXIT_LAMP, 0.5, 1.3);
+    const take = ([a, h, c]: readonly number[], k: number, fall: number) => { const dx = a! - x, dy = h! - y, dz = c! - z, d = dx * dx + dy * dy + dz * dz, l = Math.sqrt(d) || 1, e = k / (1.3 + d) ** fall; light += e; fx += dx / l * e; fy += dy / l * e; fz += dz / l * e; };
+    if (y > SPRING - 0.8) COVES.forEach((q, i) => take(q, 1.5 * [1, 0.75, 1, 0.55, 0.9, 1, 0.5, 0.9][i % 8]!, 1.35));
+    if (z > -3) for (const q of HOODS) take(q, 2.2, 1.35);
+    if (z < -21) take(EXIT_LAMP, 0.6, 1.3);
     const l = light || 1;
     return { light, from: [fx / l, fy / l, fz / l] };
   },
@@ -45,7 +50,7 @@ const PALE = 'smoothstep(0.05, 0.22, dot(diffuseColor.rgb, vec3(0.3333)))';
 
 /** Draw what `build` makes in the bay's own material. Only `casts` throws shadows. */
 export function inBay(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(BAY_RING, 'steel', () => { const m = raking().apply(bounce().apply(ringMaterial(), `mix(0.35, 1.0, ${PALE})`), `mix(4.2, 0.5, ${PALE})`); m.name = BAY_RING; return m; });
+  b.derive(BAY_RING, 'steel', () => { const m = raking().apply(bounce().apply(ringMaterial(), `mix(0.26, 1.0, ${PALE})`), `mix(4.6, 0.8, ${PALE})`); m.name = BAY_RING; return m; });
   const geo = b.geo;
   b.geo = (mat, g, o) => {
     if (mat !== RING) return geo.call(b, mat, g, o);
@@ -58,6 +63,27 @@ export function inBay(b: LevelBuilder, build: () => void, casts = false) {
   try { build(); } finally { b.geo = geo; }
 }
 
+/** The level's materials for something a script builds in this room: kit paint in the bay's own light. */
+export const inBayLight = (mats: object): Record<string, THREE.Material> => { const all = mats as Record<string, THREE.Material>; return Object.assign(Object.create(all) as typeof all, { [RING]: all[BAY_RING]! }); };
+
+/** The nave's deck laid in tiles two feet across: a dark joint, each tile its own tone, and one in a dozen from a paler lot. */
+export function tiled<M extends THREE.Material>(m: M): M {
+  const before = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (s, r) => {
+    before(s, r);
+    if (!s.fragmentShader.includes('#include <lights_physical_fragment>')) throw new Error('The deck has no lit surface to tile');
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `{
+        vec3 at = ${BOUNCE_WORLD}; float nave = step(abs(at.x), 3.98) * step(at.y, 0.05) * step(1.52, abs(at.x)) * step(at.z, -3.52) * step(-22.6, at.z);
+        vec2 q = (at.xz - vec2(1.52 * sign(at.x), -3.52)) / 0.615, cell = floor(q), e = abs(fract(q) - 0.5), w = fwidth(q) + 1e-4;
+        float lot = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), gap = max(smoothstep(0.488 - w.x, 0.492 + w.x * 0.5, e.x) * min(1.0, 0.016 / w.x), smoothstep(0.488 - w.y, 0.492 + w.y * 0.5, e.y) * min(1.0, 0.016 / w.y));
+        diffuseColor.rgb *= mix(1.0, 0.72 * (0.7 + 0.34 * fract(lot * 7.3)) * (1.0 + 1.1 * step(0.915, lot)) * (1.0 - 0.8 * gap), nave);
+        roughnessFactor = clamp(roughnessFactor + nave * (0.12 * fract(lot * 13.7) - 0.08 + 0.4 * gap), 0.05, 1.0);
+      }
+      #include <lights_physical_fragment>`);
+  };
+  m.customProgramCacheKey = () => `${key()}|tiled`;
+  return m;
+}
 /** Clean old glass: you see what is behind it, and a little of the light in front. */
 export function bayGlass(b: LevelBuilder) {
   b.derive(BAY_GLASS, 'glass', (d) => {

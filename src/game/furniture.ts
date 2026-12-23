@@ -121,7 +121,7 @@ const sUV = (id: ScreenId) => cellUV(SCREENS.indexOf(id), SCREEN_COLS, SCREEN_RO
 const gUV = (id: SignId) => cellUV(SIGNS.indexOf(id), SIGN_COLS, SIGN_ROWS);
 
 /** flat-panel monitor on a stand. local origin = bottom of stand */
-function monitor(p: Prop, x: number, y: number, z: number, screen: MonitorId, w = 0.62, tilt = 0.12, yaw = 0, deck = DEFAULT_DECK) {
+export function monitor(p: Prop, x: number, y: number, z: number, screen: MonitorId, w = 0.62, tilt = 0.12, yaw = 0, deck = DEFAULT_DECK) {
   const h = w * 0.62;
   p.add('hullDark', at(cbox(0.22, 0.02, 0.16, 0.006), x, y + 0.01, z), at(cbox(0.04, 0.24, 0.03, 0.006), x, y + 0.13, z + 0.03));
   const body = cbox(w + 0.04, h + 0.04, 0.035, 0.008); body.rotateX(tilt); body.rotateY(yaw); body.translate(x, y + 0.26 + h / 2, z);

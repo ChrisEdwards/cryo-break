@@ -3,13 +3,14 @@
 import type { LevelBuilder } from '../../game/level';
 import { coolantMain, goldLine } from '../kit/coolant';
 import { floorPlan } from '../kit/floor';
+import { glint } from '../kit/glints';
 import { molding } from '../kit/molding';
 import { hash, Part } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { box, type V3 } from '../kit/shape';
 import { slabGeometry, type Outline } from '../shared/blockout';
-import { bounce } from './podbay-light';
-import { DAIS, NAVE } from './podbay-shell';
+import { bounce, tiled } from './podbay-light';
+import { DAIS, FLOODS, NAVE } from './podbay-shell';
 
 const FLOOR = 'podbay-deck', WHITE = 0xdfe8ff;
 /** The grating's slot, and the edge of the daises: in front of your pod, and along both sides. */
@@ -17,9 +18,15 @@ const SLOT = { x: 0.9, z0: -22, z1: -5 }, EDGE = 4.4, HEAD = -3, STEP = 0.4;
 const rect = (x0: number, z0: number, x1: number, z1: number): Outline => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
 export function buildFloor(b: LevelBuilder) {
+  // What lies in its sheen besides the lamps: every canopy, and the four floods.
+  const lights = new Part();
+  for (const s of [-1, 1]) for (const z of [-6, -11, -16]) glint(lights, [s * 5.3, 2.4, z - 0.35], [s * 5.3, 2.4, z + 0.35], 0xa9ccff, 11);
+  for (const x of [-2.55, 2.55]) glint(lights, [x - 0.3, 2.2, -2], [x + 0.3, 2.2, -2], 0xa9ccff, 9);
+  for (const { at: [x, y, z] } of FLOODS) glint(lights, [x, y, z - 0.1], [x, y, z + 0.1], 0xe2e9ff, 60);
+  lights.place(b, [0, 0, 0]);
   floorPlan(b, {
     name: FLOOR, outline: NAVE, levels: [0, DAIS], base: 'slate', upper: 3, under: 'tread',
-    colors: { slate: 0x3c4356, epoxy: 0x343a4c, tread: 0x3d4353, rubber: 0x2a2e3a },
+    colors: { slate: 0x3a3e4a, epoxy: 0x323640, tread: 0x3b3f49, rubber: 0x292c33 },
     zones: [
       ...[-1, 1].map((s) => ({ finish: 'epoxy' as const, shape: { rect: (s < 0 ? [-8, -21, -EDGE, 1] : [EDGE, -21, 8, 1]) as [number, number, number, number] }, why: 'The daises: sealed resin, so that spilt coolant can be swept off it' })),
       { finish: 'epoxy', shape: { rect: [-8, HEAD, 8, 1] }, why: 'The head dais' },
@@ -28,7 +35,7 @@ export function buildFloor(b: LevelBuilder) {
       { finish: 'tread', shape: { rect: [-1.8, -24.6, 1.8, -22.6] }, why: 'The way out' },
     ],
     traffic: [{ path: [[2.4, -5], [2.4, -21], [0, -23.6]], width: 1.5 }, { path: [[-2.4, -5], [-2.4, -21], [0, -23.6]], width: 1.5 }, { path: [[0, -4.6], [2.4, -6.4]], width: 1.4 }, { path: [[0, -4.6], [-2.4, -6.4]], width: 1.4 }],
-    wet: { film: 0.45, rough: 0.27, sky: 0x8d99c0 }, bounce: [bounce(), 1.6],
+    wet: { film: 0.45, rough: 0.27, sky: 0x8d99c0 }, finish: (m) => { tiled(bounce().apply(m, '1.1')); },
   });
   const slab = (o: Outline, y: number, depth: number, holes: Outline[] = []) => b.geo(FLOOR, slabGeometry(o, y, depth, holes), { castShadow: false });
   slab([[-EDGE + STEP, HEAD - 0.5], [EDGE - STEP, HEAD - 0.5], [EDGE - STEP, -21], [8, -21], [5, -24.2], [-5, -24.2], [-8, -21], [-EDGE + STEP, -21]], 0, 0.3, [rect(-SLOT.x, SLOT.z0, SLOT.x, SLOT.z1)]);
@@ -69,9 +76,9 @@ function slot(b: LevelBuilder) {
     p.lens(box(0.01, 0.02, L - 0.3, 0.002).translate(s * (x - 0.008), -0.2, m), 0xa9bcff, 0.7);
   }
   // Bearing bars run the way you walk, so that you see down between them; every metre a deeper one carries them.
-  const pitch = 0.045, n = Math.floor((2 * x - 0.06) / pitch);
-  for (let i = 0; i <= n; i++) p.add('aluminiumDark', box(0.006, 0.035, L, 0, { open: ['-y', '+z', '-z'] }).translate(-x + 0.035 + i * pitch, -0.0175, m), { shadow: false });
-  for (let z = z0 + 0.05; z < z1; z += 0.1) p.add('aluminiumDark', box(2 * x, 0.008, 0.008, 0, { open: ['-y', '+x', '-x'] }).translate(0, -0.006, z), { shadow: false });
+  const pitch = 0.06, n = Math.floor((2 * x - 0.06) / pitch);
+  for (let i = 0; i <= n; i++) p.add('aluminiumDark', box(0.011, 0.035, L, 0, { open: ['-y', '+z', '-z'] }).translate(-x + 0.035 + i * pitch, -0.0175, m), { shadow: false });
+  for (let z = z0 + 0.05; z < z1; z += 0.15) p.add('aluminiumDark', box(2 * x, 0.01, 0.012, 0, { open: ['-y', '+x', '-x'] }).translate(0, -0.006, z), { shadow: false });
   for (let z = z0 + 1; z < z1 - 0.5; z += 2) { p.add('steelDark', box(2 * x, 0.09, 0.05, 0.004).translate(0, -0.075, z), {}); for (const s of [-1, 1]) p.add('stainless', hexBolt(0.014).rotateX(-Math.PI / 2).translate(s * (x + 0.05), 0.003, z), {}); }
   coolantMain(p, [[-0.72, -0.5, z0 + 0.1], [-0.72, -0.5, z1 - 0.1]], 0.11, { bellows: [5, 12], brackets: [], every: 1.75 });
   coolantMain(p, [[0.74, -0.5, z0 + 0.1], [0.74, -0.5, z1 - 0.1]], 0.085, { bellows: [8.4], every: 1.75 });
