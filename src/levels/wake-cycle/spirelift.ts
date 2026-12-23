@@ -1,16 +1,22 @@
 // The Spire Lift closes on Deck 2 and carries the Engineer toward Hydroponics.
 // The farewell plays over a moving car. The actual stop belongs to the next story level.
 import * as THREE from 'three';
-import { Kit } from '../../render/models';
+import { RING } from '../../render/materials/ring';
 import { hangingSpireRopes, makeSpireCar, spireLandingLabel, SHAFT_ROPE_TOP, SPIRE } from '../shared/spire-shaft';
-import { type LiftCar, CAR_HALF, GATE_UP, ROPE_HITCH, ROPE_OFFSETS, blk } from '../shared/liftcar';
+import { type LiftCar, CAR_HALF, GATE_UP, plateTexture, ROPE_HITCH } from '../shared/liftcar';
+import { dressCar } from '../shared/car-dress';
+import { counterweight } from '../shared/shaft-dress';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 
 export const PRIME_FAREWELL = 'prime-farewell';
 const LIFT_FAREWELL = 'spire-farewell';
 const CW_Z = -108.5, CW_H = 3.2, CW_TOP0 = SPIRE.landing + 3.6;
+/** The weight is 60 cm shorter than the space it's timed by. Its own ropes end at CW_STUBS; the moving ones carry on. */
+const CW_FOOT = 0.3, CW_STUBS = 4.7, CW_REACH = SHAFT_ROPE_TOP - CW_STUBS;
 const GATE_TIME = 0.92, HORN_TIME = 1.12, BRAKE_TIME = 2.05;
+/** Paler than the kit's halogen: black steel under that turns to rust. */
+const PALE = 0xffe6d2;
 const FADE_TIME = 1.5, BLACK_TIME = 0.22;
 const ACCEL_TIME = 1.35, CRUISE_SPEED = 2.05, CRUISE_END = 5.1;
 const HEIGHT = SPIRE.landing - SPIRE.y0;
@@ -46,21 +52,27 @@ export class SpireLift {
   constructor(private g: Game) {
     const { mats: M, scene } = g;
     this.lc = makeSpireCar(g, SPIRE.y0, true);
+    // The car you'll wake up stuck in, before the frost.
+    dressCar(g, this.lc, { value: new THREE.Vector3() })(0.05);
+    // Its deck's grating is bare steel here: the shared texture is rust between the bars.
+    const deck = M.grate.clone(); (deck as THREE.MeshStandardMaterial).color.setRGB(0.62, 0.8, 1.02);
+    this.lc.car.traverse((o) => { if (o instanceof THREE.Mesh && o.material === M.grate) o.material = deck; });
+    Object.assign(this.lc.lamp.def, { color: PALE, intensity: 17 });
 
     // The counterweight drops in the recess behind the cage.
-    const ck = new Kit();
-    for (const sx of [-1, 1]) ck.add(M.hullDark, blk(sx * 1.05 - 0.08, 0, -0.32, sx * 1.05 + 0.08, CW_H, 0.32));
-    ck.add(M.hullDark, blk(-1.1, CW_H - 0.25, -0.3, 1.1, CW_H, 0.3), blk(-1.1, 0, -0.3, 1.1, 0.25, 0.3));
-    for (let i = 0; i < 9; i++) ck.add(i % 4 === 0 ? M.hazard : M.robotDark, blk(-0.95, 0.3 + i * 0.29, -0.26, 0.95, 0.3 + i * 0.29 + 0.27, 0.26, 0.02));
-    ck.into(this.cw);
+    const weight = new THREE.Mesh(counterweight(undefined, CW_REACH).bake(), g.mats[RING]);
+    weight.castShadow = weight.receiveShadow = true;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), new THREE.MeshStandardMaterial({ map: plateTexture([['4 200 KG', 84, '#c9c2b4']], 512, 114, '#2b2e33', '#2b2e33'), roughness: 0.7, metalness: 0.3 }));
+    plate.position.set(0, 1.4, 0.182);
+    this.cw.add(weight, plate);
     this.cw.position.set(SPIRE.x, CW_TOP0 - CW_H, CW_Z);
     scene.add(this.cw);
 
     const unit = new THREE.CylinderGeometry(0.014, 0.014, 1, 6);
     unit.translate(0, 0.5, 0);
     this.ropes = hangingSpireRopes(scene, M.pipe, SPIRE.y0);
-    for (const [x, z] of ROPE_OFFSETS) {
-      const c = new THREE.Mesh(unit, M.pipe); c.position.set(SPIRE.x + x * 2, 0, CW_Z + z); scene.add(c); this.cwRopes.push(c);
+    for (const x of [-0.27, -0.09, 0.09, 0.27]) {
+      const c = new THREE.Mesh(unit, M.pipe); c.position.set(SPIRE.x + x, 0, CW_Z); scene.add(c); this.cwRopes.push(c);
     }
 
     scene.add(spireLandingLabel());
@@ -166,10 +178,11 @@ export class SpireLift {
   private place(y: number) {
     this.carY = y;
     this.lc.place(y);
+    this.lc.lamp.pos.y -= 0.24; // a hand's breadth under the lens it burns a star into the roof
     const hitch = y + ROPE_HITCH;
     for (const r of this.ropes) { r.position.y = hitch; r.scale.y = Math.max(0.01, SHAFT_ROPE_TOP - hitch); }
-    const cy = this.cwY(y); this.cw.position.y = cy;
-    for (const r of this.cwRopes) { r.position.y = cy + CW_H; r.scale.y = Math.max(0.01, SHAFT_ROPE_TOP - cy - CW_H); }
+    const cy = this.cwY(y) + CW_FOOT; this.cw.position.y = cy;
+    for (const r of this.cwRopes) { r.position.y = cy + CW_STUBS; r.scale.y = Math.max(0.01, SHAFT_ROPE_TOP - cy - CW_STUBS); }
   }
 
   private drawScreen(force: boolean, travel: number, v: number) {

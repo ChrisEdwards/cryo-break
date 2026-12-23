@@ -27,12 +27,12 @@ export function deckDoor(b: LevelBuilder, pos: V3, axis: 'x' | 'z', w: number, h
 }
 
 /** Up one side of a w × h doorway, over, and down the other. */
-const round = (w: number, h: number, r: number, grow = 0): V3[] => {
+export const doorLine = (w: number, h: number, r = CORNER, grow = 0): V3[] => {
   const x = w / 2 + grow, y = h + grow;
   return rounded([[-x, 0], [-x, y], [x, y], [x, 0]], [0, Math.max(0.02, r + grow), Math.max(0.02, r + grow), 0], 9).map(([a, c]): V3 => [a, c, 0]);
 };
 export function deckDoorFrame(w: number, h: number, o: DeckDoorOptions = {}): Part {
-  const p = new Part(), D = o.depth ?? 0.6, J = 0.27, line = round(w, h, CORNER), F: V3 = [0, 0, 1];
+  const p = new Part(), D = o.depth ?? 0.6, J = 0.27, line = doorLine(w, h), F: V3 = [0, 0, 1];
   // The lining: a throat that opens out toward either room, with a groove for the leaf in the middle.
   const throat: V2[] = [[0, -D + 0.14], [-0.03, -D + 0.24], [-0.03, -0.2], [0.05, -0.19], [0.05, 0.19], [-0.03, 0.2], [-0.03, D - 0.24], [0, D - 0.14], [0.06, D - 0.03], [0.075, D], [J - 0.03, D], [J, D - 0.03], [J, -D + 0.03], [J - 0.03, -D], [0.075, -D], [0.06, -D + 0.03]];
   p.add('pearl', molding(line, F, throat, { caps: false }), {});
@@ -46,7 +46,7 @@ export function deckDoorFrame(w: number, h: number, o: DeckDoorOptions = {}): Pa
       q.add('plum', molding(line.map(([x, y]): V3 => [x, y, a > 0 ? D - 0.03 : D - 0.15]), F, bead, { caps: false }), {});
     }
     // The line of light, standing in a raised pearl channel.
-    const lit = round(w, h, CORNER, 0.135).map(([x, y]): V3 => [x, y, D]);
+    const lit = doorLine(w, h, CORNER, 0.135).map(([x, y]): V3 => [x, y, D]);
     q.add('pearlCool', molding(lit, F, [[-0.048, -0.004], [-0.048, 0.014], [-0.04, 0.022], [-0.027, 0.022], [-0.024, 0.006], [0.024, 0.006], [0.027, 0.022], [0.04, 0.022], [0.048, 0.014], [0.048, -0.004]], { caps: false, coarse: 0.004, shade: [1, 1, 1, 0.6, 0.5, 0.6, 1, 1, 1, 1] }), {});
     q.lens(evenly(molding(lit.map(([x, y, z]): V3 => [x, y, z + 0.013]), F, [[-0.024, -0.004], [0.024, -0.004], [0.024, 0.004], [-0.024, 0.004]], { coarse: 0.003 })), o.color ?? 0xdce6f6, o.strength ?? 1.1);
     for (const s of [-1, 1]) for (let y = 0.3; y < h - 0.4; y += 0.72) q.add('stainless', screwHead(0.012).translate(s * (w / 2 + 0.215), y, D), {});

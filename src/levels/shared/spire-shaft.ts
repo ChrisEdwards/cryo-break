@@ -95,7 +95,10 @@ export function buildSpireShaft(b: LevelBuilder, carRoof?: number) {
   b.geo('gunmetal', at(cbox(3.68, 0.43, 0.50, 0.075), 0, landing + 3.51, south - 0.10));
   b.geo('hullDark', at(cbox(3.60, 0.72, 0.27, 0.048), 0, landing - 0.62, south - 0.10));
   b.strip([-1.45, landing - 0.98, south - 0.253], [1.45, landing - 0.94, south - 0.235], growLight, 1.8);
-  b.lamp([0, landing - 0.8, south - 0.77], growLight, stopped ? 8 : 23, 12, { flicker: 'hum', seed: 3 });
+  // A working car passes this lamp, so it hangs between the plates and the gate: the bars' shadows sweep the cabin, and none of it
+  // reaches you before it's time.
+  if (stopped) b.lamp([0, landing - 0.8, south - 0.77], growLight, 8, 12, { flicker: 'hum', seed: 3 });
+  else b.lamp([0, landing - 1.08, south - 0.4], growLight, 11, 4.4, { flicker: 'hum', seed: 3 });
 }
 
 export function spireLandingLabel() {
@@ -103,7 +106,7 @@ export function spireLandingLabel() {
     map: plateTexture([[`DECK ${SPIRE.deck}`, 52, '#a9eacb'], [SPIRE.destination, 58, '#e7fff0']], 768, 144, '#10231f', '#5b997f'),
     toneMapped: false,
   }));
-  label.position.set(SPIRE.x, SPIRE.landing - 0.58, SPIRE.south - 0.243);
+  label.position.set(SPIRE.x, SPIRE.landing - 0.58, SPIRE.south - 0.256);
   label.rotation.y = Math.PI;
   return label;
 }

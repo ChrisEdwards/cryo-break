@@ -5,10 +5,11 @@ import { type LevelBuilder, type V3 } from '../../game/level';
 import type { EmitterDef } from '../../audio/emitters';
 import { buildPodBay } from './podbay';
 import { buildMedDeck } from './meddeck';
-import { buildSpireShaft, SPIRE } from '../shared/spire-shaft';
+import { SPIRE } from '../shared/spire-shaft';
 export { SPIRE } from '../shared/spire-shaft';
 import { buildAtrium, dressAtrium } from './atrium';
 import { buildColdRoom, dressColdRoom } from './cold-room';
+import { buildLiftShaft, dressLiftDoor } from './spire-room';
 import { buildThaw, dressThaw } from './thaw';
 
 export function buildLevel1(b: LevelBuilder) {
@@ -21,13 +22,13 @@ export function buildLevel1(b: LevelBuilder) {
   b.claim('D', () => buildMedDeck(b));
   b.claim('E', () => buildColdRoom(b));
   // ---------------- G. SPIRE LIFT ----------------
-  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, SPIRE.y0, -108], max: [3, SPIRE.top, SPIRE.south], reverb: 'corridor', fog: 0x131e22, fogDensity: 0.026, checkpoint: [0, SPIRE.y0, -104], yaw: 0, sees: ['C@dCG', 'B@dB'], exposure: 1.05, sky: 0xa8c2d3, ground: 0x221a14, amb: 0.42 });
-  b.claim('G', () => buildSpireShaft(b));
+  D.zones.push({ id: 'G', name: 'SPIRE LIFT', min: [-3, SPIRE.y0, -108], max: [3, SPIRE.top, SPIRE.south], reverb: 'corridor', fog: 0x131e22, fogDensity: 0.026, checkpoint: [0, SPIRE.y0, -104], yaw: 0, sees: ['C@dCG', 'B@dB'], exposure: 1.05, sky: 0xa8b4d3, ground: 0x14161f, amb: 0.42 });
+  b.claim('G', () => buildLiftShaft(b));
   // The whole car floor inside the gate line (the gate is at -102.5).
   D.triggers.push({ id: 'exit', min: [-2.6, SPIRE.y0 - 0.3, -107.6], max: [2.6, SPIRE.y0 + 5, -102.85], once: true });
   // what was lived and worked in
   b.claim('B', () => dressThaw(b));
-  b.claim('C', () => dressAtrium(b));
+  b.claim('C', () => { dressAtrium(b); dressLiftDoor(b); });
   b.claim('E', () => dressColdRoom(b));
 
   // ---------------- SOUNDSCAPE: what each space sounds like up close ----------------

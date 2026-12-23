@@ -51,6 +51,7 @@ const after = {
       p.pose([40.2, 0, -78.4], [31.3, 0.5, -81.2]); cs.shot(game.player.eye(), new V(31.3, 0.5, -81.2)); steps(50);
       cs.drive(); steps(60);
     },
+    sl1: async () => { game.cards.add('amber'); game.flags.add('purge_done'); }, // the dais door has to open
     sl2: async () => { game.script.lift.place(7.4); }, // on the way up
     sl3: async () => { game.script.lift.place(11.9); }, // the Deck 3 landing coming down to meet you
   },
