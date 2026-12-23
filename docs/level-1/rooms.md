@@ -90,6 +90,10 @@ No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold S
 
 ## What must not change
 
+**The sleeper board (Chris, 2026-12-22): "The sign with all the sleepers on it has to stay... and how it gets bled with red when it gets hit. Dont change that."** Its place, size, look, the fall from 2,184 to 1,472 and the red bleeding across it stay exactly as built. Nothing may cover it, outshine it or draw the eye away while it falls.
+
+**The sleepers round the atrium are on hold.** Chris isn't sure about them. Until he decides, treat every mention below of pods in the atrium's arches, and of banks going dark, as not approved.
+
 **Everywhere**
 - **Collision inside the play space**: floors, ramps, stairs, cover, rails, doorways. Wrap the old build in `collidersOnly` and dress over it. Dressing stands no more than 0.15 m into a lane and never narrows one under 1.8 m. Walls and roofs may move out and up.
 - **Every line, trigger, wave, flag, pickup, canister, checkpoint and door**, by id and position. [`script.ts`](../../src/levels/wake-cycle/script.ts) finds doors, canisters and waves by id.
