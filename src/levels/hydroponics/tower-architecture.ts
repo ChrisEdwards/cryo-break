@@ -8,7 +8,7 @@ import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
 import { PIPE_BEND, PIPE_REACH, PIPE_TOP, PIPE_TURN, PIPE_X, PIPE_Z, RIB_COLUMN, drumRibs, pipeSleeve } from './tower-drum';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
+import { AMBER, COLD, DARK, FRAME, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
 export const AIRLOCK = 'tower-airlock-skin';
@@ -201,9 +201,9 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], end = points[i];
       // The web runs between the flanges' inner faces, so none of its faces shares a plane with a flange.
-      beam(b, [x, a[1] - 0.035, a[2]], [x, end[1] - 0.035, end[2]], 0.44, 0.79, DARK);
+      beam(b, [x, a[1] - 0.035, a[2]], [x, end[1] - 0.035, end[2]], 0.44, 0.79, FRAME);
       for (const h of [-0.49, 0.42]) {
-        beam(b, [x, a[1] + h, a[2]], [x, end[1] + h, end[2]], h < 0 ? 1.07 : 0.91, 0.16, STEEL);
+        beam(b, [x, a[1] + h, a[2]], [x, end[1] + h, end[2]], h < 0 ? 1.0 : 0.91, 0.16, h < 0 ? PALE : FRAME);
       }
       if (i % 3 === 2) {
         box(b, SILVER, [1.15, 0.21, 0.31], [x, a[1] - 0.52, a[2]], 0.038);
@@ -214,8 +214,26 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
     // the floor as a full-height hull frame (tower-walls.ts).
     const drum = drumRibs.find((rib) => rib.x === x);
     if (drum) {
-      box(b, DARK, RIB_COLUMN, [drum.pos.x, roof(x, drum.pos.z) - 4.78, drum.pos.z], 0.092, drum.yaw);
-      box(b, STEEL, [1.05, 8.27, 0.85], [drum.pos.x, roof(x, drum.pos.z) - 4.97, drum.pos.z], 0.075, drum.yaw);
+      box(b, FRAME, RIB_COLUMN, [drum.pos.x, roof(x, drum.pos.z) - 4.78, drum.pos.z], 0.092, drum.yaw);
+      box(b, FRAME, [1.05, 8.27, 0.85], [drum.pos.x, roof(x, drum.pos.z) - 4.97, drum.pos.z], 0.075, drum.yaw);
+    }
+  }
+
+  // The hull's sheets between them: a seam every 2.4 m along the vault and one down the middle of each bay.
+  const across = HALL.map(([x]) => x), west = Math.min(...across), east = Math.max(...across);
+  for (let z = -138; z < -84; z += 2.4) {
+    const cuts = HALL.flatMap(([ax, az], i) => { const [bx, bz] = HALL[(i + 1) % HALL.length]!; return (az > z) !== (bz > z) ? [THREE.MathUtils.lerp(ax, bx, (z - az) / (bz - az))] : []; });
+    const left = Math.min(...cuts), right = Math.max(...cuts), y = roof(left, z) - 0.035;
+    beam(b, [left, y, z], [right, y, z], 0.09, 0.05, FRAME);
+  }
+  const bays = [west, ...RIBS, east];
+  for (let k = 1; k < bays.length; k++) {
+    const x = (bays[k - 1]! + bays[k]!) / 2;
+    const cuts = HALL.flatMap(([ax, az], i) => { const [bx, bz] = HALL[(i + 1) % HALL.length]!; return (ax > x) !== (bx > x) ? [THREE.MathUtils.lerp(az, bz, (x - ax) / (bx - ax))] : []; });
+    const north = Math.min(...cuts), south = Math.max(...cuts), n = Math.ceil((south - north) / 2.4);
+    for (let i = 0; i < n; i++) {
+      const z0 = THREE.MathUtils.lerp(north, south, i / n), z1 = THREE.MathUtils.lerp(north, south, (i + 1) / n);
+      beam(b, [x, roof(x, z0) - 0.04, z0], [x, roof(x, z1) - 0.04, z1], 0.1, 0.05, FRAME);
     }
   }
 
@@ -226,7 +244,7 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
       return (az > z) !== (bz > z) ? [THREE.MathUtils.lerp(ax, bx, (z - az) / (bz - az))] : [];
     });
     const left = Math.min(...cuts) + 0.32, right = Math.max(...cuts) - 0.32, y = roof(left, z);
-    beam(b, [left, y - 0.30, z], [right, y - 0.30, z], 0.24, 0.44, STEEL);
+    beam(b, [left, y - 0.30, z], [right, y - 0.30, z], 0.24, 0.44, PALE);
     if (z === -119.8 || z === -101.8) continue;
     const mainDuct = z === -131.8 || z === -90.8;
     const count = mainDuct ? 2 : 3;

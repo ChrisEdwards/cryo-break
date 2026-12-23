@@ -287,9 +287,9 @@ The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](.
 - **Steel plates** take over from the foil. The deck landing meets the drum on a kick band. The airlock and its service port sit in a collar. Each rib that comes down on the drum stands on a pilaster two cells wide.
 - **The supply pipe** rides a strut on seam 12, held by three clevis clamps. At the top it bends back and enters the drum through a flanged sleeve on its own plate.
 
-The hall's deck, vault, steelwork and haze use cool grays, with green concentrated in the crops and a pale jade tint in their fixtures. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes.
+The hull is sage: pressed sheets from three production lots on the walls and across the vault, between sage frames with pale, frosted faces. Decks, stairs and rails are dark steel, so that the green belongs to the walls and the crops. The airlock and its plumbing share a separate skin that paints the hatch, service port, pipe and gauge at their own sizes.
 
-**The walls** (`tower-walls.ts`) carry the same working layers all the way round: a kick plinth, sage access panels, a band of feed, return and cable tray, a ledger, then frosted standing-seam cladding on girts up to the vault. Every vault rib comes down to the floor as a frame. At the panels are 21 stations (dosing, power, washdown, air return), and a stopped air handler sits high on each gable; these share one unique skin. The basin's north face, under the channel mouth, is panelled like its other sides.
+**The walls** (`tower-walls.ts`) carry the same working layers all the way round: a kick plinth, sage access panels, a band of feed, return and cable tray, a ledger, then the hull's own sage sheets between pale girts, up to the vault. Every vault rib comes down to the floor as a frame. At the panels are 21 stations (dosing, power, washdown, air return), and a stopped air handler sits high on each gable; these share one unique skin. The basin's north face, under the channel mouth, is panelled like its other sides.
 
 **The floor** (`tower-floor-plan.ts`) is one material with six finishes, laid where the work calls for them:
 

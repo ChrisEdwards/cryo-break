@@ -13,10 +13,12 @@ import { CLAD_PANEL, CLAD_PANELS } from '../../render/materials/recipes-farm';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { FacePaint, SkinSpec } from '../../render/skin/paint';
 import { hallIceCluster } from './grow-tower';
+import { Part, hash, pick } from './kit/paint';
+import { plate } from './kit/shape';
 import { HULL_OPENING } from './jacket-layout';
 import { HALL, HALL_FLOOR, RIBS } from './tower-layout';
 import type { Mat } from './tower-floor-plan';
-import { COLD, DARK, SAGE, SILVER, STEEL, box, lightFixture, rod } from './tower-structure';
+import { COLD, DARK, FRAME, PALE as FACE, SAGE, SILVER, STEEL, box, lightFixture, rod } from './tower-structure';
 
 export const WALL_SKIN = 'tower-wall-skin';
 const CLAD = 'farmClad';
@@ -348,6 +350,22 @@ function cladding(w: Wall, s0: number, s1: number, y0: number, y1: number, roof:
   return g;
 }
 
+/** Pressed sheets from s0 to s1 between two heights, cut to the roof line, each from its own production lot. */
+function sheets(b: LevelBuilder, w: Wall, s0: number, s1: number, y0: number, y1: number, roof: Roof) {
+  const n = Math.max(1, Math.round((s1 - s0) / 1.9)), wide = (s1 - s0) / n, p = new Part();
+  const top = (s: number) => { const q = point(w, s, OFF.clad); return Math.min(y1, roof(q.x, q.y) - HALL_FLOOR - 0.04); };
+  for (let i = 0; i < n; i++) {
+    const a = s0 + i * wide + 0.008, c = s0 + (i + 1) * wide - 0.008, ta = top(a) - 0.008, tc = top(c) - 0.008;
+    if (Math.max(ta, tc) < y0 + 0.12) continue;
+    const lot = hash(w.length, a, y0);
+    // Seen from the hall, `along` runs to the left.
+    p.add(lot < 0.7 ? 'sage' : lot < 0.88 ? 'sageGrey' : 'sageLight', plate([[-c, y0 + 0.008], [-a, y0 + 0.008], [-a, Math.max(ta, y0 + 0.02)], [-c, Math.max(tc, y0 + 0.02)]], 0.035, { c: 0.012 }),
+      { slide: true, shade: pick(0.9, 1.06, w.length, a, y0, 1), frost: pick(0, 0.2, w.length, a, y0, 2), shadow: false });
+  }
+  const o = point(w, 0, OFF.clad + 0.035);
+  p.place(b, new THREE.Matrix4().makeBasis(new THREE.Vector3(-w.along.x, 0, -w.along.y), new THREE.Vector3(0, 1, 0), new THREE.Vector3(w.inward.x, 0, w.inward.y)).setPosition(o.x, HALL_FLOOR, o.y));
+}
+
 /** Split [s0, s1] × [y0, y1] round the wall's openings. */
 function around(w: Wall, s0: number, s1: number, y0: number, y1: number): [number, number, number, number][] {
   const cuts = [s0, s1, ...w.openings.flatMap((o) => [o.s0, o.s1]).filter((s) => s > s0 && s < s1)].sort((p, q) => p - q);
@@ -377,8 +395,8 @@ function hullFrame(b: LevelBuilder, w: Wall, s: number, roof: Roof, heavy: boole
   const p = point(w, s, 0), top = roof(p.x, p.y) - HALL_FLOOR - 0.3;
   const depth = heavy ? 0.76 : 0.34, web = heavy ? 1.46 : 0.16, face = heavy ? 1.05 : 0.46;
   const yaw = yawOf(w);
-  box(b, DARK, [web, top, depth], local(w, s, 0.05 + depth / 2, top / 2), heavy ? 0.09 : 0.012, yaw);
-  box(b, STEEL, [face, top - 0.2, heavy ? 0.06 : 0.045], local(w, s, 0.05 + depth + 0.02, top / 2 + 0.05), 0.01, yaw);
+  box(b, FRAME, [web, top, depth], local(w, s, 0.05 + depth / 2, top / 2), heavy ? 0.09 : 0.012, yaw);
+  box(b, FACE, [face, top - 0.2, heavy ? 0.06 : 0.045], local(w, s, 0.05 + depth + 0.02, top / 2 + 0.05), 0.01, yaw);
   box(b, STEEL, [face + 0.3, 0.05, depth + 0.24], local(w, s, 0.05 + depth / 2 + 0.06, 0.025), 0.01, yaw);
   for (const dx of [-1, 1]) for (const dz of [0.12, depth + 0.1]) {
     b.geo(SILVER, cyl(0.028, 0.05, 6).translate(...local(w, s + dx * (face / 2 + 0.08), 0.05 + dz, 0.07)));
@@ -393,7 +411,7 @@ function cornerColumn(b: LevelBuilder, x: number, z: number, roof: Roof) {
   const toward = v2(100 - x, -111 - z).normalize(), c = v2(x, z).addScaledVector(toward, 0.55);
   const yaw = Math.atan2(toward.x, toward.y), top = roof(c.x, c.y) - HALL_FLOOR - 0.3;
   // The column runs into the deck, so its foot and the guard's never share a plane.
-  box(b, DARK, [0.86, top + 0.06, 0.86], [c.x, HALL_FLOOR + top / 2 - 0.03, c.y], 0.04, yaw + Math.PI / 4);
+  box(b, FRAME, [0.86, top + 0.06, 0.86], [c.x, HALL_FLOOR + top / 2 - 0.03, c.y], 0.04, yaw + Math.PI / 4);
   // A cart guard round its foot: the corner every trolley clipped.
   box(b, STEEL, [0.98, 1.1, 0.98], [c.x, HALL_FLOOR + 0.55, c.y], 0.03, yaw + Math.PI / 4);
   box(b, SILVER, [1.0, 0.08, 1.0], [c.x, HALL_FLOOR + 1.12, c.y], 0.02, yaw + Math.PI / 4);
@@ -449,7 +467,7 @@ export function buildWalls(b: LevelBuilder, roof: Roof) {
     for (const [lo, hi] of [[DADO + 0.07, LEDGER], ...GIRTS.map((y) => [y, y + GIRT])] as [number, number][]) {
       for (let i = 1; i < marks.length; i++) for (const [a, end, y0, y1] of around(w, marks[i - 1]!, marks[i]!, lo, hi)) {
         if (y0 >= Math.max(top(a), top(end)) - 0.1) continue;
-        b.geo(CLAD, cladding(w, a, end, y0, y1, roof, (n * 7 + i * 3 + Math.round(lo)) % CLAD_PANELS), { nativeUV: true, castShadow: false });
+        sheets(b, w, a, end, y0, y1, roof);
       }
     }
     // Girts span the wall between corners; each stops at the roof line.
@@ -458,7 +476,7 @@ export function buildWalls(b: LevelBuilder, roof: Roof) {
       while (a < end && top(a) < y + 0.4) a += 0.25;
       while (end > a && top(end) < y + 0.4) end -= 0.25;
       for (const [s0, s1] of around(w, a, end, y - 0.12, y + 0.12)) {
-        box(b, STEEL, [s1 - s0, 0.24, 0.14], local(w, (s0 + s1) / 2, OFF.clad + 0.07, y), 0.012, yaw);
+        box(b, FACE, [s1 - s0, 0.2, 0.14], local(w, (s0 + s1) / 2, OFF.clad + 0.07, y), 0.012, yaw);
         if ((n + Math.round(y)) % 3 === 0 && s1 - s0 > 4) {
           const s = s0 + (s1 - s0) * (0.3 + (n % 4) * 0.12);
           hallIceCluster(b, local(w, s, 0.2, y - 0.13), local(w, s + 1.6, 0.2, y - 0.13), n * 97 + Math.round(y * 10), 0.42);

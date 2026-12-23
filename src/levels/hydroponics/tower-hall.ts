@@ -17,7 +17,6 @@ import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSp
 import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
-import { VAULT_DIFFUSER } from './tower-light';
 import { towerFloorMaterial } from './tower-floor';
 import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
 import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
@@ -33,7 +32,7 @@ const CROP_CAP = 170_000;
 /** Under jade light: the garden's green with the yellow taken out. */
 const CROP_TINT = [0.66, 0.9, 0.98] as const;
 /** The airlock breathes the hall's air. */
-export const HALL_AIR = { fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1 };
+export const HALL_AIR = { fog: 0x3c534d, fogDensity: 0.0105, sky: 0xcfe8e0, ground: 0x576b65, exposure: 1.29, amb: 1.08, cold: 1 };
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -77,7 +76,7 @@ function floorAndBasin(b: LevelBuilder) {
     for (const side of [-1, 1]) {
       const at = (t: number): V3 => [a[0] + dx * t - side * dz / run * (width / 2 + 0.03),
         a[1] + (end[1] - a[1]) * t - 0.27, a[2] + dz * t + side * dx / run * (width / 2 + 0.03)];
-      beam(b, at(0.06), at(0.985), 0.1, 0.42, SAGE);
+      beam(b, at(0.06), at(0.985), 0.1, 0.42, DARK);
       // The outboard ramps already meet the basin walls. Leave the low approaches and the
       // side entries at the second visit's ice level clear.
       if (side === 1 || a === CHANNEL_RAMP[0]) {
@@ -201,7 +200,7 @@ function deck(b: LevelBuilder) {
     for (const side of [-1.94, 1.94]) {
       const sx = dz / run * side, sz = -dx / run * side;
       const start: V3 = [x + sx, y, z + sz], finish: V3 = [end[0] + sx, end[1], end[2] + sz];
-      beam(b, [start[0], start[1] - 0.27, start[2]], [finish[0], finish[1] - 0.27, finish[2]], 0.16, 0.41, SAGE);
+      beam(b, [start[0], start[1] - 0.27, start[2]], [finish[0], finish[1] - 0.27, finish[2]], 0.16, 0.41, DARK);
       beam(b, [start[0], start[1] - 0.36, start[2]], [finish[0], finish[1] - 0.36, finish[2]], 0.20, 0.10, STEEL);
     }
   }
@@ -351,7 +350,6 @@ function build(b: LevelBuilder) {
   ] as const) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
-  b.derive(VAULT_DIFFUSER, 'farmDiffuser', (base) => base.clone());
   b.derive(FLOOR, 'steel', () => towerFloorMaterial(stationMats()));
   b.data.zones.push({
     id: TOWER_TRANSFER, name: 'TOWER TRANSFER', quiet: true, min: [52.71, HALL_FLOOR - 0.08, -101.5], max: [60, HALL_FLOOR + 3.3, -85],
@@ -364,7 +362,7 @@ function build(b: LevelBuilder) {
   });
   passage(b);
   b.shell(HALL, HALL_FLOOR, {
-    wall: HULL, floor: FLOOR, ceil: VAULT_DIFFUSER, ceilAt: towerRoof, noFloor: true, concave: true, conduit: false, res: 2.5,
+    wall: HULL, floor: FLOOR, ceil: HULL, ceilAt: towerRoof, noFloor: true, concave: true, conduit: false, res: 2.5,
     open: [
       { at: [60, -99.4], w: 4, h: 3.17 },
       { at: [98, -139], w: 43.8, h: 22.1, y0: 4 },

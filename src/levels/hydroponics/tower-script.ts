@@ -16,7 +16,7 @@ import { PIPE_X, PIPE_Z } from './tower-drum';
 import { BASIN, BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, TENDING_DECK, TOWER_HALL, TOWER_SHUTTER,
   TOWER_TRANSFER, VAULT_PANELS } from './tower-layout';
 import { hallSlab, towerRoof } from './tower-hall';
-import { towerBounceLight } from './tower-light';
+import { airlockBounce } from './tower-light';
 import { towerPatrol } from './tower-rails';
 import { freezeBasin, towerReturn } from './tower-return';
 import { towerKeycard } from './tower-keycard';
@@ -36,7 +36,7 @@ export function towerHallBeats(g: Game) {
   const clock = new THREE.Uniform(0), flow = new THREE.Uniform(0);
   const fixtures = VAULT_PANELS.map(([x, z]) => [x, towerRoof(x, z) - 1.11, z] as const);
   const updateGrowTowers = growTowerEffects(g, fixtures);
-  towerBounceLight(g, fixtures);
+  airlockBounce(g);
   const updateGauge = irrigationGauge(g);
   const sceneAir = towerAir(g, clock);
   const runoff = channelRunoff(clock, flow);

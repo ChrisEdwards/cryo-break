@@ -6,6 +6,8 @@ import { hallIceCluster } from './grow-tower';
 
 export const HULL = 'tower-shell', FLOOR = 'tower-deck-floor', STEEL = 'tower-steel', SILVER = 'tower-silver';
 export const DARK = 'tower-dark', SAGE = 'farmSage';
+/** The hull's frames: sage webs with pale, frosted faces. Drawn only inside `hallSkin`. */
+export const FRAME = 'hall-frame', PALE = 'hall-pale';
 export const COLD = 0xe6edf4, AMBER = 0xffba67;
 
 export function box(b: LevelBuilder, mat: string, size: V3, pos: V3, bevel = 0, yaw = 0) {
@@ -34,19 +36,19 @@ export function guardrail(b: LevelBuilder, a: V3, end: V3, solid = false) {
   const point = (t: number, h: number): V3 => [a[0] + dx * t, a[1] + dy * t + h, a[2] + dz * t];
   const bays = Math.ceil(run / 2.36);
   const inset = Math.min(0.10 / run, 0.2);
-  for (const [h, r, mat] of [[1.08, 0.043, SILVER], [0.54, 0.027, STEEL], [0.12, 0.027, DARK]] as const) {
+  for (const [h, r, mat] of [[1.08, 0.034, DARK], [0.54, 0.02, DARK], [0.12, 0.02, DARK]] as const) {
     b.geo(mat, rod(point(inset, h), point(1 - inset, h), r, 8));
   }
   for (const t of [inset, 1 - inset]) {
-    b.geo(SILVER, rod(point(t, 0.95), point(t, 1.08), 0.043, 8));
+    b.geo(DARK, rod(point(t, 0.95), point(t, 1.08), 0.034, 8));
     // The end cap encloses the post's silver cap, 1 cm clear on every face.
-    box(b, DARK, [0.125, 0.125, 0.125], point(t, 1.03), 0.012, yaw);
+    box(b, DARK, [0.092, 0.11, 0.092], point(t, 1.035), 0.012, yaw);
   }
   for (let i = 0; i <= bays; i++) {
     const t = THREE.MathUtils.lerp(inset, 1 - inset, i / bays);
-    box(b, SAGE, [0.084, 1.01, 0.097], point(t, 0.533), 0.012, yaw); // its foot is inside the base plate
-    box(b, STEEL, [0.19, 0.055, 0.19], point(t, 0.028), 0.013, yaw);
-    box(b, SILVER, [0.105, 0.09, 0.105], point(t, 1.04), 0.012, yaw);
+    box(b, DARK, [0.05, 1.01, 0.07], point(t, 0.533), 0.01, yaw); // its foot is inside the base plate
+    box(b, STEEL, [0.15, 0.03, 0.16], point(t, 0.0155), 0.008, yaw);
+    box(b, STEEL, [0.08, 0.07, 0.085], point(t, 1.045), 0.01, yaw);
   }
   if (solid) {
     // On a stair it stops short at both ends, so a tight turn on to the landing doesn't catch on the end post.
@@ -75,7 +77,7 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
   }
   for (const [start, finish] of [[a, end], [c, d]]) {
     beam(b, [start[0], y - 0.075, start[2]], [finish[0], y - 0.075, finish[2]], 0.16, 0.15, SILVER);
-    if (truss) beam(b, [start[0], y - 0.60, start[2]], [finish[0], y - 0.60, finish[2]], 0.14, 0.23, SAGE);
+    if (truss) beam(b, [start[0], y - 0.60, start[2]], [finish[0], y - 0.60, finish[2]], 0.14, 0.23, STEEL);
   }
   const bays = Math.ceil(length / 2.55);
   for (let i = 0; i <= bays; i++) {
@@ -85,7 +87,7 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
     const nextL = left((i + 1) / bays), nextR = right((i + 1) / bays);
     for (const [start, end] of [[l, nextL], [r, nextR]]) {
       const h = i % 2 ? 0.13 : 0.59, other = i % 2 ? 0.59 : 0.13;
-      beam(b, [start[0], y - h, start[2]], [end[0], y - other, end[2]], 0.088, 0.128, SAGE);
+      beam(b, [start[0], y - h, start[2]], [end[0], y - other, end[2]], 0.088, 0.128, STEEL);
       box(b, STEEL, [0.17, 0.48, 0.14], [start[0], y - 0.37, start[2]]);
     }
     beam(b, [l[0], y - 0.48, l[2]], [nextR[0], y - 0.48, nextR[2]], 0.072, 0.11, STEEL);

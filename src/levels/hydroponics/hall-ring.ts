@@ -7,7 +7,7 @@ import { DRY, RING, SHADE, ringMaterial } from '../../render/materials/ring';
 import { BRIDGE_MARKERS, TENDING_DECK, TOWERS, VAULT_PANELS, towerFoot } from './tower-layout';
 import { Tiered, tiered } from '../../render/tiers';
 import { put, useRing, type Coat, type Paint } from './kit/paint';
-import { DARK, HULL, SAGE, SILVER, STEEL } from './tower-structure';
+import { DARK, FRAME, HULL, PALE, SAGE, SILVER, STEEL } from './tower-structure';
 
 export const HALL_RING = 'ring-hall';
 /** Frost everywhere, frost on what faces up, damp. */
@@ -34,13 +34,16 @@ function hallRing(vaultPanels: THREE.Vector3[]) {
     swap('uniform vec3 uRingCold;', `uniform vec3 uRingCold; uniform vec2 uHallFrost; uniform float uTowerGlow;
       uniform vec4 uTowers[${TOWERS.length}]; uniform vec3 uVaultPanels[${VAULT_PANELS.length}]; uniform float uBridgeMarkers[${BRIDGE_MARKERS.length}];`);
     swap('float want = max(cold, 0.0)', 'float want = uHallFrost.y * (1.0 - smoothstep(uHallFrost.x - 3.5, uHallFrost.x + 0.4, W.y + M1.g * 3.0)) + max(cold, 0.0)');
+    // The farm's sage, seen under jade light: the yellow goes out of it.
+    swap('diffuseColor.rgb = albedo;', `float green = smoothstep(0.01, 0.05, albedo.g - max(albedo.r, albedo.b)) * (1.0 - ringIce);
+    diffuseColor.rgb = albedo * mix(vec3(1.0), vec3(0.74, 0.98, 0.95), green);`);
     swap('if (ringIce > 0.3) {', `{
       vec3 P = vRingW, N = normalize(vRingN), jade = vec3(0.0);
       for (int i = 0; i < ${TOWERS.length}; i++) {
         vec4 t = uTowers[i];
         vec3 to = vec3(t.x - P.x, clamp(P.y, t.z, t.w) - P.y, t.y - P.z);
         float d = max(1.1, length(to));
-        jade += vec3(0.30, 0.50, 0.37) * (0.3 + 0.7 * max(0.0, dot(N, to / d))) / (1.0 + d * d * 0.16);
+        jade += vec3(0.25, 0.50, 0.40) * (0.3 + 0.7 * max(0.0, dot(N, to / d))) / (1.0 + d * d * 0.16);
       }
       vec3 bounce = jade * uTowerGlow;
       if (P.y > 34.0) for (int i = 0; i < ${VAULT_PANELS.length}; i++) { vec3 d = (P - uVaultPanels[i]) / vec3(9.5, 3.1, 8.1); bounce += vec3(0.30, 0.40, 0.42) * exp(-dot(d, d) * 0.52); }
@@ -60,7 +63,8 @@ function hallRing(vaultPanels: THREE.Vector3[]) {
 
 /** The hall's first materials, and the kit paint each has become. Code that still asks for one by name gets the paint. */
 const REPAINTED: Record<string, [Paint, Coat]> = {
-  [HULL]: ['sage', {}], [STEEL]: ['steel', { frost: 0.12 }], [SILVER]: ['aluminium', { frost: 0.12 }], [DARK]: ['steelDark', { frost: 0.05 }], [SAGE]: ['sageGrey', {}],
+  [HULL]: ['sage', {}], [STEEL]: ['steel', { frost: 0.12 }], [SILVER]: ['aluminium', { frost: 0.12 }], [DARK]: ['steelDark', { frost: 0.05 }], [SAGE]: ['sage', { frost: 0.06 }],
+  [FRAME]: ['sageDark', { frost: 0.08 }], [PALE]: ['whiteCool', { frost: 0.32 }],
 };
 
 /** Everything the kit draws inside `build` wears the hall's version, and so does whatever asks for a first material. One

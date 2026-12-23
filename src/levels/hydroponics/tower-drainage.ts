@@ -4,7 +4,7 @@ import { at, cbox, cyl, lathe } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
+import { AMBER, COLD, DARK, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 
 export const GLAZE = 'farm-drainage-glaze';
 const TIDE = 'farm-watermark';
@@ -68,7 +68,7 @@ export function finishChannel(b: LevelBuilder) {
     }
 
     if (end - start < 1.6) continue;
-    for (const [h, r, offset, mat] of [[0.94, 0.14, 0.205, SILVER], [1.32, 0.105, 0.235, STEEL], [2.48, 0.095, 0.18, SILVER]] as const) {
+    for (const [h, r, offset, mat] of [[0.94, 0.14, 0.205, PALE], [1.32, 0.105, 0.235, PALE], [2.48, 0.095, 0.18, PALE]] as const) {
       const pz = z + inward * offset, x0 = start + 0.12, x1 = end - 0.12;
       b.geo(mat, rod([x0, y + h, pz], [x1, y + h, pz], r, 12));
       const run = x1 - x0;
