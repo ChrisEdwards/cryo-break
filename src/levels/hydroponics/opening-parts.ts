@@ -30,6 +30,8 @@ export interface PortalOptions {
   /** Where the wall beyond is thicker than this room's: a panelled surround that boxes its end in. Metres past the jamb and past the
    * wall on that side, and its height. */
   casing?: Partial<Record<'front' | 'back', { side: number; deep: number; top: number; paint?: Paint }>>;
+  /** Panels over the jambs' inner faces, each between two depths through the wall (-: back). Keep clear of the leaf. */
+  lining?: { from: number; to: number; paint: Paint; lower: Paint }[];
 }
 /** A deep pressure-door frame on `b.doorFrame`'s colliders: folded jambs with a bolted cap, a slim access strip let into
  * each side, tape at the foot and a header with room for a name. */
@@ -50,6 +52,14 @@ export function portal(b: LevelBuilder, pos: V3, axis: 'x' | 'z', w: number, h: 
       q.decal({ kind: 'hazard', w: 0.34, h: 0.1 }, 0, 0.22, 0.0, 0, 0, Math.PI / 2);
       p.merge(q, s * (hw + 0.15), 0, f * D, f > 0 ? 0 : Math.PI);
     }
+  }
+  for (const { from, to, paint, lower } of o.lining ?? []) for (const s of [-1, 1]) {
+    const q = new Part(), W = to - from, split = 0.98;
+    for (const [y0, y1, coatOf] of [[0.05, split - 0.01, lower], [split + 0.01, h - 0.07, paint]] as const) {
+      q.add(coatOf, plate([[-W / 2, y0], [W / 2, y0], [W / 2, y1], [-W / 2, y1]], 0.014, { back: true, c: 0.005 }), { slide: true, frost: frost * 0.4 });
+      for (const e of [-1, 1]) for (let i = 0; i < 4; i++) q.add('stainless', hexBolt(0.011).translate(e * (W / 2 - 0.035), y0 + 0.08 + i * (y1 - y0 - 0.16) / 3, 0.014), { frost });
+    }
+    p.merge(q, s * (hw - 0.054), 0, (from + to) / 2, -s * Math.PI / 2);
   }
   const head: V2[] = [[-D + 0.12, h - 0.04], [-D, h + 0.03], [-D, h + J], [D, h + J], [D, h + 0.03], [D - 0.12, h - 0.04]];
   p.add(frame, barX(head.map(([z, y]): V2 => [z, y]), w + 2 * J - 0.01, { bevel: 0.006 }).translate(-hw - J + 0.005, 0, 0), coat);

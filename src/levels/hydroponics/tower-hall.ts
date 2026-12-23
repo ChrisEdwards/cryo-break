@@ -19,8 +19,9 @@ import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { towerFloorMaterial } from './tower-floor';
 import { dressTowerHall } from './tower-dress';
+import { buildPassage } from './tower-passage';
 import { lantern } from './kit/fixtures';
-import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
+import { buildWalls, stationMats } from './tower-walls';
 import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z } from './pump-layout';
 
@@ -51,11 +52,7 @@ function passage(b: LevelBuilder) {
   });
   b.box([TOWER_X - 0.02, HALL_FLOOR - 0.4, TOWER_Z - 1.61], [53.25, TOWER_SILL, TOWER_Z + 1.61], FLOOR);
   b.ramp([53.7, HALL_FLOOR, TOWER_Z], [53.25, TOWER_SILL, TOWER_Z], 3.22, FLOOR, 0.16, false, false);
-  for (const [x, z] of [[56.9, -87.4], [57.4, -98.2]]) {
-    lightFixture(b, { at: [x, HALL_FLOOR + 3.18, z], face: [0, -1, 0], along: [1, 0, 0], size: [0.8, 0.11],
-      emit: (g) => b.glow(g, COLD, 0.95), lamp: [COLD, 9, 7] });
-  }
-  buildPassageWalls(b, TOWER_X, TOWER_Z, hallMouth, 3.18);
+  buildPassage(b, TOWER_X, TOWER_Z, hallMouth);
 }
 
 function floorAndBasin(b: LevelBuilder) {

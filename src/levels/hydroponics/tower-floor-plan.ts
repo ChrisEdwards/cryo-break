@@ -25,7 +25,7 @@ function band(poly: Plan, from: number, to: number, layer: number, side: 1 | -1,
   const edge = poly === HALL ? hallEdge : poly === BASIN ? basinEdge : outline(poly);
   const depth: SDF = (x, z) => {
     const d = -side * edge(x, z);
-    return d <= 0 ? -from - 0.01 : Math.min(d - from, to - d);
+    return Math.min(d - from, to - d); // a true distance on both sides: a constant here is a seam everywhere
   };
   if (opts.whole) return [{ id: zoneId(layer, false, opts.hatch), sdf: depth, why }];
   // The mitre between the runs lies where the nearest x-edge and z-edge are equally far: (dz - dx) / 2 is the
@@ -85,7 +85,6 @@ export function towerZones(mats: Mat[]): Zone[] {
     { id: zoneId(Z.epoxy), sdf: (x, z) => Math.max(channel(x, z), secretBay(x, z)), why: 'Return channel: coated, it ran with water' },
     { id: zoneId(Z.drain), sdf: (x, z) => Math.min(centreDrain(x, z), channel(x, z)), why: 'Channel centre drain' },
     { id: zoneId(Z.epoxy), sdf: polySdf(BASIN), why: 'Sump floor: coated, with its own drains' },
-    { id: zoneId(Z.plank, true), sdf: capsule([[52.7, -87.22], [57.45, -87.22], [57.45, -99.4], [60.2, -99.4]], 0.95), why: 'Passage runner' },
   ];
 }
 
@@ -108,7 +107,8 @@ function paintDistance(x: number, z: number) {
 
 /** Where feet and carts went for eleven years before the freeze: polished paths. */
 const TRAFFIC: Route[] = [
-  { points: [[52.7, -87.2], [57.4, -87.2], [57.4, -99.4], [86, -99.4]], width: 0.9, weight: 1 },
+  { points: [[52.7, -87.2], [57.4, -87.2], [57.4, -99.4], [60, -99.4]], width: 0.34, weight: 0.42 },
+  { points: [[60, -99.4], [86, -99.4]], width: 0.9, weight: 1 },
   { points: [[84.6, -92.6], [84.6, -118], [90, -128.5], [120, -130.9], [121.9, -118], [121.9, -92.6], [84.6, -92.6]], width: 1.1, weight: 0.85 },
   { points: [[77.8, -92.5], [77.8, -116.1], [76, -113.5]], width: 0.8, weight: 0.7 },
   { points: [[121.9, -116.2], [128.5, -116.2], [131, -113.5]], width: 0.8, weight: 0.8 },

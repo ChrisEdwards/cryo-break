@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { cbox, cyl, Kit, lathe } from '../../render/models';
 import { FIN, paintFin, spec } from '../../render/robots-skin';
-import { CLAD_PANEL, CLAD_PANELS } from '../../render/materials/recipes-farm';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { FacePaint, SkinSpec } from '../../render/skin/paint';
 import { hallIceCluster } from './grow-tower';
@@ -21,7 +20,6 @@ import type { Mat } from './tower-floor-plan';
 import { COLD, DARK, FRAME, PALE as FACE, SAGE, SILVER, STEEL, box, lightFixture, rod } from './tower-structure';
 
 export const WALL_SKIN = 'tower-wall-skin';
-const CLAD = 'farmClad';
 type Roof = (x: number, z: number) => number;
 
 /** Heights above the hall floor. */
@@ -325,31 +323,6 @@ const wallSkin = new ModelSkin('Tower Hall walls', 2048, (root, m) => {
 
 // ------------------------------------------------------------------ building
 
-/** A strip of cladding from s0 to s1 between two heights, cut to the roof line, mapped one repeat per four panels
- * and one girt bay. Each bay is shuffled by whole panels so neighbouring bays never show the same lot order. */
-function cladding(w: Wall, s0: number, s1: number, y0: number, y1: number, roof: Roof, shuffle: number) {
-  const steps = Math.max(1, Math.ceil((s1 - s0) / 1.2));
-  const pos: number[] = [], uv: number[] = [], index: number[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const s = THREE.MathUtils.lerp(s0, s1, i / steps), p = point(w, s, OFF.clad);
-    const top = Math.min(y1, roof(p.x, p.y) - HALL_FLOOR - 0.05);
-    for (const y of [y0, Math.max(y0, top)]) {
-      pos.push(p.x, HALL_FLOOR + y, p.y);
-      uv.push((s / CLAD_PANEL + shuffle) / CLAD_PANELS, (y - y0) / GIRT);
-    }
-    if (i) { const k = (i - 1) * 2; index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  // Face the hall.
-  const n = g.getAttribute('normal');
-  if (n.count && n.getX(0) * w.inward.x + n.getZ(0) * w.inward.y < 0) { g.setIndex(index.map((_, j) => index[j - j % 3 + [0, 2, 1][j % 3]!]!)); g.computeVertexNormals(); }
-  return g;
-}
-
 /** Pressed sheets from s0 to s1 between two heights, cut to the roof line, each from its own production lot. */
 function sheets(b: LevelBuilder, w: Wall, s0: number, s1: number, y0: number, y1: number, roof: Roof) {
   const n = Math.max(1, Math.round((s1 - s0) / 1.9)), wide = (s1 - s0) / n, p = new Part();
@@ -551,55 +524,4 @@ function wallWash(b: LevelBuilder) {
         housing: STEEL, emit: (g) => b.glow(g, COLD, 1.5), lamp: i % 4 === 1 ? [COLD, 30, 12] : undefined });
     }
   }
-}
-
-/** The way in from the nursery: low, dim and quiet, so the hall still opens up at its mouth. Washable liner panels
- * behind a cart rail, insulated cladding above, portal frames, and the hall's feed and return lines leading you on. */
-export function buildPassageWalls(b: LevelBuilder, x0: number, zMid: number, zMouth: number, height: number) {
-  const wall = (code: string, ax: number, az: number, length: number, inward: THREE.Vector2): Wall => ({
-    name: `passage ${code}`, code, a: v2(ax, az), length, along: v2(-inward.y, inward.x), inward, openings: [], frames: [], deck: false,
-  });
-  const west = 55.5, east = 59.5, near = zMid + 2, far = zMouth - 2;
-  const list = [
-    wall('west', west, far, zMid - 2 - far, v2(1, 0)),
-    wall('east', east, near, near - (zMouth + 2), v2(-1, 0)),
-    wall('south', x0 + 1.2, near, east - x0 - 1.2, v2(0, -1)),
-    wall('stub', west, zMid - 2, west - x0 - 1.2, v2(0, 1)),
-    wall('end', 60, far, 60 - west, v2(0, 1)),
-  ];
-  const roof: Roof = () => HALL_FLOOR + height + 0.05;
-  for (const [n, w] of list.entries()) {
-    const yaw = yawOf(w), mid = w.length / 2;
-    box(b, DARK, [w.length, 0.22, 0.07], local(w, mid, 0.045, 0.11), 0.01, yaw);
-    const bays = Math.max(1, Math.round(w.length / 1.2)), pw = w.length / bays;
-    for (let i = 0; i < bays; i++) box(b, SAGE, [pw - 0.03, 1.01, 0.04], local(w, (i + 0.5) * pw, 0.035, 0.835), 0.01, yaw);
-    // The cart rail, scuffed steel on brackets.
-    b.geo(STEEL, rod(local(w, 0.1, 0.13, 1.44), local(w, w.length - 0.1, 0.13, 1.44), 0.045, 8));
-    for (let s = 0.5; s < w.length; s += 1.2) box(b, DARK, [0.07, 0.1, 0.12], local(w, s, 0.07, 1.44), 0.01, yaw);
-    b.geo(CLAD, cladding(w, 0, w.length, 1.5, height, roof, n), { nativeUV: true, castShadow: false });
-  }
-  // Portal frames down the long run and across the first leg.
-  const frame = (w: Wall, s: number) => {
-    box(b, DARK, [0.2, height, 0.16], local(w, s, 0.08, height / 2), 0.015, yawOf(w));
-    box(b, STEEL, [0.3, height - 0.1, 0.025], local(w, s, 0.172, height / 2), 0.008, yawOf(w));
-    box(b, STEEL, [0.36, 0.05, 0.3], local(w, s, 0.13, 0.025), 0.008, yawOf(w));
-  };
-  const [long, opposite] = [list[0]!, list[1]!];
-  for (const z of [-90.4, -93.0, -95.6]) {
-    frame(long, long.along.y * (z - long.a.y));
-    frame(opposite, opposite.along.y * (z - opposite.a.y));
-    box(b, DARK, [east - west - 0.3, 0.2, 0.2], [(east + west) / 2, HALL_FLOOR + height - 0.1, z], 0.015);
-    box(b, STEEL, [east - west - 0.34, 0.025, 0.3], [(east + west) / 2, HALL_FLOOR + height - 0.21, z], 0.008);
-  }
-  // Feed, return and cable tray turn the corner overhead, all the way to the hall's service band.
-  const lines: [mat: string, r: number, inset: number, y: number][] = [[SILVER, 0.07, 0.34, 2.78], [STEEL, 0.09, 0.56, 2.76]];
-  for (const [mat, r, inset, y] of lines) {
-    const pts: V3[] = [[x0 + 1.2, HALL_FLOOR + y, near - inset], [east - inset, HALL_FLOOR + y, near - inset],
-      [east - inset, HALL_FLOOR + y, zMouth + 2.1]];
-    for (let i = 1; i < pts.length; i++) b.geo(mat, rod(pts[i - 1]!, pts[i]!, r, 10));
-    b.geo(mat, new THREE.SphereGeometry(r * 1.25, 12, 8).translate(...pts[1]!));
-    for (const z of [-87.6, -91.7, -94.3, -97.1]) b.geo(DARK, rod([east - inset, HALL_FLOOR + y, z - 0.05], [east - inset, HALL_FLOOR + y, z + 0.05], r + 0.03, 10));
-  }
-  box(b, DARK, [0.34, 0.05, zMid - 2 - far - 0.3], [west + 0.36, HALL_FLOOR + 2.84, (zMid - 2 + far) / 2], 0.01);
-  for (const dx of [0.28, 0.42]) b.geo(DARK, rod([west + dx, HALL_FLOOR + 2.89, far + 0.2], [west + dx, HALL_FLOOR + 2.89, zMid - 2.2], 0.035, 6));
 }
