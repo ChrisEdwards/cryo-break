@@ -492,12 +492,12 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - **The walk is always drawn.** `tests/heart.test.ts` samples both walks every 0.3 m, 2 m to each side, and wants an upward face within a few centimetres of the collider. The blockout failed it wherever a ramp was drawn from below.
 
 **Plants** [x]
-- About 9,900 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
-- **Cost, one draw call:** at most 434,000 triangles in any view from the routes and the ladders, plus up to 292,000 for the frame in which a lamp over the garden redraws its shadows (about 9 draw calls). Past 15 m each plant is a baked card of two triangles. `scripts/playtests/garden.js` measures it.
+- About 12,300 plants of 36 kinds, cut from pictures LF2, LF5 and LF6: `garden.ts` plants them and `heart-layout.ts` places them.
+- **Cost, one draw call:** at most 428,000 triangles in any view from the routes and the ladders, plus up to 370,000 for the frame in which a lamp over the garden redraws its shadows (8 draw calls). Past 15 m each plant is a baked card of two triangles. `scripts/playtests/garden.js` measures it.
 - **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, squash flowers and lavender in bands across the terraces, oranges over the dock. Wheat stands in two fields stepped up the wall, west and east (`WALL_STEPS`), and in smaller arcs. Lavender and marigold line both sides of the walk. Vines hang from the gallery, and from rails either side of the main.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
-**Cost of the room:** 470,000 triangles and 108 draws at GH1, 300,000 and 138 at GH2, plants included. In a frame that redraws the shadows, the dearest views reach 1.13 M and 173 draws (the way in) and 0.98 M and 228 (the west terrace). It stands at about 440,000 triangles besides the main and the plants, over the usual 300,000, and takes 1.2 s of the load. No textures of its own.
+**Cost of the room:** 597,000 triangles and 111 draws at GH1, 381,000 and 141 at GH2, plants included. In a frame that redraws the shadows, the dearest views reach 1.21 M and 176 draws (the way in) and 1.09 M and 230 (the west terrace). No textures of its own.
 
 **From the blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 
