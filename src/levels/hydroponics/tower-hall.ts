@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { slabGeometry as hallSlab } from '../shared/blockout';
 import { hullMonitor } from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
-import type { FoliagePlanting } from '../../render/foliage';
-import { at, rod } from '../../render/models';
-import { distantGrowTower, finishedGrowTower, growTowerMaterials, hallGrowStrip, hallIceCluster } from './grow-tower';
+import { at } from '../../render/models';
+import { GardenPlanter } from '../shared/garden-planter';
+import { distantGrowTower, growTower, growTowerMaterials, hallGrowStrip, hallIceCluster, hallTower } from './grow-tower';
+import { hallSkin } from './hall-ring';
 import { NURSERY, TOWER_OPENING, TOWER_SILL, TOWER_X, TOWER_Z } from './nursery';
 import {
   BASIN, BASIN_FLOOR, BASIN_ICE, BRIDGE_MARKERS, BRIDGE_WIDTH, BRIDGE_X, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z,
@@ -12,7 +13,7 @@ import {
   SECRET, TENDING_DECK, TOWER_EXITS_OPEN, TOWER_HALL, TOWER_SHUTTER, TOWER_TRANSFER, TOWERS, WEST_RAMP, WEST_STAIR, towerFoot, type Plan,
 } from './tower-layout';
 import { towerGrips } from './tower-rails';
-import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture } from './tower-structure';
+import { AMBER, COLD, DARK, FLOOR, HULL, SAGE, SILVER, STEEL, beam, box, grateSpan, guardrail, lightFixture, rod } from './tower-structure';
 import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
@@ -27,6 +28,10 @@ export { hallSlab };
 export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
 
+/** Triangles of crops in view. The twelve towers' plants are cards past 15 m, so this is what stands close. */
+const CROP_CAP = 170_000;
+/** Under jade light: the garden's green with the yellow taken out. */
+const CROP_TINT = [0.66, 0.9, 0.98] as const;
 /** The airlock breathes the hall's air. */
 export const HALL_AIR = { fog: 0x434b50, fogDensity: 0.0105, sky: 0xd9e6e6, ground: 0x60676a, exposure: 1.29, amb: 1.08, cold: 1 };
 
@@ -314,7 +319,7 @@ function towerHull(b: LevelBuilder, x: number, y: number, z: number, h: number) 
   }).flat()));
 }
 
-function bay(b: LevelBuilder) {
+function bay(b: LevelBuilder, garden: GardenPlanter) {
   const plan: Plan = [[76, -139], [78, -152], [118, -152], [121, -139]];
   b.shell(plan, HALL_FLOOR - 2, {
     wall: DARK, floor: FLOOR, ceil: HULL, ceilAt: () => HALL_FLOOR + 25, res: 3, conduit: false,
@@ -322,7 +327,7 @@ function bay(b: LevelBuilder) {
     open: [{ at: [98, -139], w: 43.8, h: 30.5, y0: 0 }],
   });
   for (const [row, z] of [-143, -149].entries()) for (let i = 0; i < 5; i++) {
-    distantGrowTower(b, [81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z], 14 + ((i * 3 + row * 4) % 9), 8123 + row * 41 + i * 17);
+    distantGrowTower(b, garden, [81 + 8 * i + row * 1.8, HALL_FLOOR - 2, z], 14 + ((i * 3 + row * 4) % 9), 60 + row * 5 + i);
   }
   const glass = b.derive('tower-partition', 'steel', () => new THREE.MeshStandardMaterial({
     color: 0xc1cfd2, transparent: true, opacity: 0.13, roughness: 0.2, metalness: 0.3, depthWrite: false,
@@ -338,7 +343,8 @@ function bay(b: LevelBuilder) {
   b.lamp([106, HALL_FLOOR + 7.5, -151.45], COLD, 135, 27);
 }
 
-export function buildTowerHall(b: LevelBuilder) {
+export const buildTowerHall = (b: LevelBuilder) => hallSkin(b, towerRoof, () => build(b));
+function build(b: LevelBuilder) {
   for (const [name, color, metalness, roughness] of [
     [HULL, 0x464d53, 0.30, 0.8], [DARK, 0x202529, 0.32, 0.77],
     [STEEL, 0x687077, 0.45, 0.60], [SILVER, 0xb2b9c1, 0.52, 0.47],
@@ -376,16 +382,13 @@ export function buildTowerHall(b: LevelBuilder) {
   });
   finishVault(b, towerRoof);
   growTowerMaterials(b);
-  bay(b);
-  const sectors: { pos: V3; plantings: FoliagePlanting[] }[] = [83, 100, 117]
-    .map((x) => ({ pos: [x, HALL_FLOOR, -116], plantings: [] }));
+  const garden = new GardenPlanter(77, CROP_TINT);
+  b.claim(TOWER_HALL, () => bay(b, garden));
   TOWERS.forEach(([x, z, h], i) => {
-    const foot = towerFoot(i);
-    towerHull(b, x, foot, z, h);
-    const sector = foot === BASIN_FLOOR ? 1 : x < 100 ? 0 : 2;
-    finishedGrowTower(b, i, sectors[sector].plantings);
+    towerHull(b, x, towerFoot(i), z, h);
+    b.claim(TOWER_HALL, () => growTower(b, garden, hallTower(i)));
   });
-  for (const sector of sectors) b.foliage({ ...sector, frozen: true, compact: true, hero: true });
+  b.foliage({ pos: [100, HALL_FLOOR, -116], garden: garden.plants, frozen: 0.42, cap: CROP_CAP });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];
     beam(b, from, to, 0.12, 0.11, STEEL);

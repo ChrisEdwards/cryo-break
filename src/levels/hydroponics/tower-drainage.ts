@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at, cbox, cyl, lathe, rod } from '../../render/models';
+import { at, cbox, cyl, lathe } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
+import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 
 export const GLAZE = 'farm-drainage-glaze';
 const TIDE = 'farm-watermark';

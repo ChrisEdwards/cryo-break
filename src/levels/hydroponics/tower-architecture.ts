@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at, cbox, cyl, Kit, rod } from '../../render/models';
+import { at, cbox, cyl, Kit } from '../../render/models';
 import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
 import { PIPE_BEND, PIPE_REACH, PIPE_TOP, PIPE_TURN, PIPE_X, PIPE_Z, RIB_COLUMN, drumRibs, pipeSleeve } from './tower-drum';
-import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture } from './tower-structure';
+import { AMBER, COLD, DARK, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
 export const AIRLOCK = 'tower-airlock-skin';

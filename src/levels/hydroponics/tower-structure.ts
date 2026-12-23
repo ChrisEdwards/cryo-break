@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at, cbox, rod } from '../../render/models';
+import { at } from '../../render/models';
+import { along, box as kitBox, rod as kitRod } from './kit/shape';
 import { hallIceCluster } from './grow-tower';
 
 export const HULL = 'tower-shell', FLOOR = 'tower-deck-floor', STEEL = 'tower-steel', SILVER = 'tower-silver';
@@ -8,9 +9,13 @@ export const DARK = 'tower-dark', SAGE = 'farmSage';
 export const COLD = 0xe6edf4, AMBER = 0xffba67;
 
 export function box(b: LevelBuilder, mat: string, size: V3, pos: V3, bevel = 0, yaw = 0) {
-  const geometry = bevel ? cbox(...size, bevel) : new THREE.BoxGeometry(...size);
+  const geometry = bevel ? kitBox(...size, bevel) : new THREE.BoxGeometry(...size);
   b.geo(mat, at(geometry, ...pos, 0, yaw));
 }
+
+/** A round bar between two points. */
+export const rod = (a: V3, end: V3, r: number, seg = 8) =>
+  along(kitRod(r, Math.hypot(end[0] - a[0], end[1] - a[1], end[2] - a[2]), seg), a, end);
 
 export function beam(b: LevelBuilder, a: V3, end: V3, width: number, depth: number, material: string, solid = false) {
   const start = new THREE.Vector3(...a), finish = new THREE.Vector3(...end);

@@ -7,7 +7,7 @@
 // unit, stopped and frozen, feeds the vault's two main ducts. The stations and the air handlers wear one unique skin.
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { cbox, cyl, Kit, lathe, rod } from '../../render/models';
+import { cbox, cyl, Kit, lathe } from '../../render/models';
 import { FIN, paintFin, spec } from '../../render/robots-skin';
 import { CLAD_PANEL, CLAD_PANELS } from '../../render/materials/recipes-farm';
 import { ModelSkin, P } from '../../render/skin/model';
@@ -16,7 +16,7 @@ import { hallIceCluster } from './grow-tower';
 import { HULL_OPENING } from './jacket-layout';
 import { HALL, HALL_FLOOR, RIBS } from './tower-layout';
 import type { Mat } from './tower-floor-plan';
-import { COLD, DARK, SAGE, SILVER, STEEL, box, lightFixture } from './tower-structure';
+import { COLD, DARK, SAGE, SILVER, STEEL, box, lightFixture, rod } from './tower-structure';
 
 export const WALL_SKIN = 'tower-wall-skin';
 const CLAD = 'farmClad';

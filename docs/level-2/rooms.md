@@ -255,8 +255,6 @@ The isolation shutter lifts on a raised gallery. Straight across the room you se
 
 ### Finish brief
 
-Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower rollout](#twelve-tower-rollout) covers the grow towers and the distant bay.
-
 | Picture | Direction |
 | --- | --- |
 | [TH1](../../reference-images/hydroponics/TH1.jpeg) | Compose the first view with the deck overhead, the bridge across the middle and the towers continuing into the distance. |
@@ -268,7 +266,7 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 | [TH7](../../reference-images/hydroponics/TH7.jpeg) | Fitted grating, trussed edges, two rail heights and plated stair landings. |
 | [TH8](../../reference-images/hydroponics/TH8.jpeg) | Look up from the basin at the repeating trays, overhead bridge and lit vault. Follow the map and the dimensions above, including the 34 m roof, overhead harvest rails and basin ramps. |
 
-- [x] **Crops:** thousands of frozen plants, upright and green under clear glaze. The towers vary crop mixes, vine drops, ice and fixture brightness. The [foliage system](../building-blocks.md#foliage) supplies crop and vine batches. The distant bay uses simplified trays and crop silhouettes in the same palette.
+- [x] **Crops:** thousands of frozen plants, upright and green under clear glaze. The towers vary crop mixes, vine drops, ice and fixture brightness. The distant bay has the same towers in plainer parts.
 - [x] **Ice:** long icicles under trays, rails and the bridge, clear sheets down the towers, and frost where water and cold air would leave it. Preserve walking and grip clearance.
 - [x] **Deck and bridge:** grating, framed edges and fitted safety rails. Keep the openings, ramp landings and combat routes clear.
 - [x] **The silver wall:** quilted insulation that catches the light as it curves away.
@@ -280,7 +278,7 @@ Chris approved the blockout and [pilot tower](#pilot-tower). The [twelve-tower r
 - [x] **Life in the stillness:** drifting mist, falling frost, one swaying cable, a tray rail still creaking where the Harvester passed.
 - [x] **Sound:** a huge, dead-quiet room. Long echoes, ticking ice, and the Harvester's hands on steel somewhere above you.
 - [x] **The second visit:** climbing frost, floor fog, running water and the ice floor.
-- [x] **Review:** compare TH1, TH2, TH3, TH4 and TH8, with the return active for TH4. See the [finish review](#finish-review) for the comparisons, both visits, the Harvester fight, the routes and the [render budget](todo.md#performance).
+- [x] **Review:** compare TH1, TH2, TH3, TH4 and TH8, with the return active for TH4. See [cost and checks](#cost-and-checks).
 
 #### Architecture and surfaces
 
@@ -304,88 +302,23 @@ The hall's deck, vault, steelwork and haze use cool grays, with green concentrat
 
 Steel trim closes every joint between finishes. Wear follows the cart routes, and stencils name the towers, the deck and the keep-clear edge.
 
-**The crops** stream in full detail within 7 m of the player ([how](../building-blocks.md#foliage)), from the bridge, the deck and the basin alike.
+**The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, a dished white tray every 2.2 m with a black seal round it and a ring of light under it, eight dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
+
+**The crops** are one [frozen garden](../building-blocks.md#foliage) of about 3,500 plants. Vines hang outside the cage in bunches, with the drum glowing between them. They stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
+
+**The steel** is all in the hall's own ring material (`hall-ring.ts`), which adds the light the towers throw and the frost that climbs on the second visit. `hallSkin` also repaints whatever still asks for one of the hall's first materials.
 
 Both stairs arrive through plated landings that leave the flight open to the last tread, which keeps the upper landing clear on off-centre approaches. Each flight's rail stops at the lip and hands over to the deck's, so none stands in the walkway. A deck rail guards each opening where the flight has dropped half a metre below the deck. Every light in the hall is a recessed fixture: the lens and emitter sit behind the rim, and the lamp sits at the lens.
 
 The architecture review covered the reveal (TH1), bridge (TH2), return channel (TH3), basin (TH8) and airlock (TH6). The hall framing follows the map dimensions. The airlock uses the east-side pipe position, and the basin view shows the channel ramp.
 
-| High-quality replay | Peak draw calls | Headroom to 300 |
-| --- | ---: | ---: |
-| East return fight before batching | 297 | 3 |
-| Same replay after culling the remote door trim and gate, before dressing | 266 | 34 |
-| Finished first and return visit camera sweep, 1,402 frames | 260 | 40 |
-| Finished east return fight with weapon fire | 287 | 13 |
-| Finished east deck with Scatter-Blaster and stacked Cryo-Breaks | 287 | 13 |
+#### Cost and checks
 
-The 1,531-frame encounter replay sweeps nine positions during Scatter-Blaster and Cryo-Break overlap. The entry, bridge and ice peaked at 198, 257 and 258 calls, respectively. The highest sampled triangle count was 1,137,627 against 1.5 million. All eighteen walk routes and the three iced ramps passed forward, backward, off-centre and strafing checks. The Harvester warned, dropped and lunged on entry. On the return it climbed nine grips from the ice to the rail, fell when frozen and scored a Cryo-Break. The shutter held through respawn and opened on clear.
+**Cost:** 46,000 to 476,000 triangles and 59 to 171 draws a view, looking up from the basin being the dearest. The return fight peaks at 797,000 and 243 draws played through, and 713,000 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places.
 
-Run the routes with `npm run playtest -- hydroponics walk` and the [encounter replay](../../scripts/playtests/tower-hall.js) with `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`. The first visit plays through the nursery in the Hydroponics blockout. The return still uses `__cryo.emit('tower-hall-return')` from the deck. Audio, hands-on feel and live frame rate need a human pass.
-
-#### Pilot tower
-
-The 26 m tower west of the bridge stands at x 94, z −111 on the basin floor. Eleven socketed trays carry 165 upright crops and 51 hanging vines. The tower has an eight-post cage and collector foot, jade-lit diffusers, rose fixtures under the crown, and glazed runoff and icicles where the trays spill. The grip cleats stand clear of the canopy. The lowest vines clear both basin floor heights, and the Harvester has a mount at each waterline.
-
-The [review poses](../../src/levels/hydroponics/playtest.json) are `grow-tower-bridge`, `grow-tower-floor` and `grow-tower-basin`. Review them against TH2 and TH5 before duplicating the tower.
-
-| Playtest view | Draw calls | Triangles |
-| --- | ---: | ---: |
-| Pilot from the bridge | 229 | 246,435 |
-| Pilot from the floor | 143 | 237,953 |
-| Pilot from the basin | 197 | 247,349 |
-| First view | 146 | 238,037 |
-| East deck | 261 | 223,291 |
-| East deck during the scripted last fight | 293 | 233,439 |
-
-The repeatable east-deck run measured 250 calls on the blockout. The last-fight sample fell from 513 to 293 after the 220 reusable scorch marks became one instanced mesh. The Harvester took 19 grips from the ice to the upper course on the pilot tower. The 13 Hall routes and all three iced ramps passed both directions, off-centre and strafing.
-
-**Budget for the twelve towers**
-
-- **Merge the hardware by material and hall cell.** Share tray, diffuser, jade and rose emitter, and ice materials across all towers. Reuse the existing frame and fastener materials for the cage. Apply seeded geometry and colour variation within those batches. Budget 10 new static calls over the blockout for the five new materials in two cells. Count light shafts and transparent passes separately.
-- **Instance the living shapes by hall sector.** The pilot uses three batches for 216 specimens: stems, base leaves and detail leaves. Use west, basin and east sectors so the bridge does not submit the entire hall's crops. Budget up to 12 foliage calls across the sectors, including detail during transitions. Keep the full silhouette at distance with coarser sleeves, rings and crop clusters, and reserve socket bevels, thicker vine geometry and longer ice clusters for the nearest towers.
-- **Cap triangle submission.** A pilot view adds about 200,000 triangles over the blockout. Target 210,000 for a close tower, 62,000 for a distant one, and four close towers at once including fades. That gives 1.40M triangles with a 60,000-triangle room allowance. The distant bay stays on cheaper stand-ins and is counted with the room.
-- **Make room for the fight.** The recorded blockout east-end view used 262 calls. The scripted return has seven calls of headroom with the pilot. Keep the finished tower layer's net increase over the pilot to 22 calls at most, and recover at least 24 from the return for a projected east-end peak of 291. Share the tower light shafts in a batch and profile the mist passes. Then capture from the east, entry, bridge and ice at peak overlap and bring any view above 300 down before adding more detail.
-
-#### Twelve-tower rollout
-
-The play space has three crop sectors. Two hardware cells share the tray, diffuser, jade and rose emitters, and ice materials. At most four towers submit socket bevels, fasteners, extra icicles and finer foliage at once. The two rows behind the partition use folded crop silhouettes and coarse trays and sleeves. The tower shafts share one instanced mesh, and the crown and basin mist use one batch each.
-
-| Reference | Gap in the first capture | Tower revision |
-| --- | --- | --- |
-| TH1 | The reveal compressed the rows, and the green towers read as one repeating profile. | Moved the camera under the west deck, strengthened the cold haze at the crowns, and varied crop silhouettes and standby light across the main hall and the deep bay. |
-| TH2 | The foreground cropped out most of the trays, with thin vine drops and dim tray edges. | Moved the pose back along the bridge, thickened the nearest vine curtains, and widened the pale tray shoulders and their jade light strips. |
-| TH8 | The steep pose lost the tower feet, and near-camera glow competed with the repeating tiers. | Lowered the aim to frame the collector feet under the bridge and filled the low basin trays with upright crops above the ice. Longer frozen runoff follows the cage uprights. |
-
-The finished reference views also depend on the deck grating and railings, the quilted drum and fitted airlock, and the vault and basin finishes listed above.
-
-The high-quality playtest sweep covered 1,402 frames in both visits, including the entry, bridge, basin, floor, ramps and east deck. The sweep peaked at 271 draw calls and 853,201 triangles. The east deck reached 297 calls while firing through the return fight. With the Scatter-Blaster and stacked Cryo-Breaks, the east deck, entry, bridge and ice peaked at 295, 168, 170 and 181 calls respectively. The 16 walk routes and all three iced ramps passed all six directional and offset passes. The first Harvester swung, warned, dropped, and lunged. On the return a Harvester took nine grips from the ice back to the rail, then fell and shattered when frozen. The preview shutter stayed locked through respawn and reopened on clear.
-
-#### Finish review
-
-The [photo replay](../../scripts/playtests/tower-hall-photos.js) uses the fixed [photo spots](../../src/levels/hydroponics/playtest.json) in both visits. It captures TH4 during lockdown and adds views of the ice and live runoff from below the bridge. Run it with `npm run playtest -- hydroponics --run scripts/playtests/tower-hall-photos.js --size 960x540`.
-
-| View | Gap in the first comparison | Result after two lighting revisions | Draw calls |
-| --- | --- | --- | ---: |
-| TH1 | The vault read as a dim backdrop, with weak separation between the rows. | High-bay shafts and bounced light reveal the ribs behind the shaded entry. The west stair occupies more foreground than in the reference. | 142 |
-| TH2 | The grate was a dark strip, and the airlock light disappeared at bridge distance. | Rail markers wash across the grate and the hatch reads amber at the end of the bridge. The approved east-side pipe appears on the left when facing the hatch. | 131 |
-| TH3 | One bright fixture dominated the grating, and the floor had little reflected light. | Softened the fixture, added drifting frost below the grates and tapered the wet reflections toward the ramp. The return replay shows the stronger moving film from the same pose. | 123 |
-| TH4 | The iced return looked much like the first visit from the bridge, and a close attacker obscured the airlock in the first return capture. | The return has whitening trays, low fog and a fixed ice floor below the clear line to the door. The bridge frame has the active fight, and the basin frame shows the ice and attackers together. | 138 |
-| TH8 | The roof and underside of the bridge disappeared above the tower bases, and pools read as flat patches. | Cool bounce separates the ribs, bridge and successive tray tiers. The ramps and the nearest towers occupy more of the frame than in the reference. | 148 |
-
-The second visit's gauge and channel flow follow the encounter. The last kill empties the gauge, stops the runoff and releases all three exits, then the garden door opens. The ice keeps the same height throughout. The reveal uses a quiet score lead-in, positional ice ticks and the Harvester's grip sounds in the hall's long reverb. Its pass makes the tray-rail keeper oscillate and ring.
-
-The final high-quality [encounter replay](../../scripts/playtests/tower-hall.js) sampled 3,475 frames, including Scatter-Blaster fire and stacked Cryo-Breaks in nine areas. Its peak is the east return fight:
-
-| Replay of 2026-12-17 | Peak draw calls | Headroom to 300 | Peak triangles | Headroom to 1.5 M |
-| --- | ---: | ---: | ---: | ---: |
-| Before the walls, floor and hero crops | 237 | 63 | 1,114,467 | 385,533 |
-| After them | **253** | **47** | **1,399,409** | **100,591** |
-
-Triangles are now the tighter limit: the hero crops cost up to about 240,000. Their pool sizes in `foliage.ts` are the first thing to cut if the hall needs room. The remote lift car now follows the shaft's visibility zone, and the Harvesters each render in three material batches.
-
-All 20 walk routes and the three ramps with the basin iced passed all six directional and offset checks. A flood probe from every floor, the deck, the channel and the iced basin finds no gap to fall through. The `fix-*` [photo spots](../../src/levels/hydroponics/playtest.json) frame each punch-list fix. The opening Harvester swung, warned, dropped and lunged before it went down to the Pulse Repeater. On the return a Harvester climbed nine grips from the ice and scored one landing Cryo-Break. The shutter held through respawn and reopened on clear. Typecheck, all 357 tests and the production build passed.
-
-Reach the first visit through the nursery in `?level=hydroponics`, and the return by turning both valves. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built and its dev shortcut. In-room audio, hands-on combat feel and live frame rate need a human pass.
+- `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`: both visits from the dev shortcut. `tower-return.js` and `tower-keycard.js` play their fights through, and `tower-hall-photos.js` takes both visits' pictures.
+- The dev shortcut to the return is `__cryo.emit('tower-hall-return')` from the deck. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built.
+- The second visit's gauge and channel follow the encounter. The last kill empties the gauge, stops the runoff and releases all three exits. The ice keeps the same height throughout.
 
 ## Header stair
 

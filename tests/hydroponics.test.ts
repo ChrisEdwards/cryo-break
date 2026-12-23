@@ -13,8 +13,10 @@ import { BASIN_FLOOR, BASIN_ICE, CHANNEL_Z, EAST_STAIR, HALL_FLOOR, TOWERS, WEST
 import { towerGrips } from '../src/levels/hydroponics/tower-rails';
 import { GATE_UP, HATCH_X, HATCH_Z, LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { SERVICE_SILL, SPIRE } from '../src/levels/shared/spire-shaft';
-import { growPlant, hangs, PLANT_HEIGHT } from '../src/render/foliage-species';
+import { plantModel } from '../src/render/foliage-living/mesh';
+import { kindOf, type LivingKind } from '../src/render/foliage-living/species';
 
+const hangs = (kind: LivingKind) => !!kindOf(kind).hangs;
 const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const up = vec(0, 1, 0), east = vec(1, 0, 0), south = vec(0, 0, 1);
 /** An empty world for each test, and one with the whole level in it. Building the level takes seconds, and longer on a
@@ -219,20 +221,23 @@ describe('propagation nursery connection', () => {
 
 describe('Tower Hall grow towers', () => {
   it('leaves space at every tower’s harvest cleats and keeps hanging crops above both floor heights', () => {
-    const clusters = level.data.foliage.flatMap((def) => 'plantings' in def && def.pos[0] > 60 && def.pos[2] < -95 ? [def.plantings] : []);
-    expect(clusters).toHaveLength(3);
-    const plantings = clusters.flat();
-    expect(plantings.length).toBeGreaterThan(2_000);
+    const gardens = level.data.foliage.flatMap((def) => 'garden' in def && def.frozen ? [def.garden] : []);
+    expect(gardens).toHaveLength(1);
+    const plants = gardens[0]!, at = new THREE.Vector3();
+    expect(plants.length).toBeGreaterThan(2_000);
     for (const [i, [x, z]] of TOWERS.entries()) {
-      const stock = plantings.filter(({ pos }) => Math.hypot(pos[0] - x, pos[2] - z) < 2);
+      const stock = plants.filter(({ pos }) => Math.hypot(pos[0] - x, pos[2] - z) < 2);
       expect(stock.length, `tower ${i + 1}`).toBeGreaterThan(80);
       const gripRadius = Math.min(...towerGrips.grips.map(([gx, , gz]) => Math.hypot(gx - x, gz - z)));
       let canopyRadius = 0, vineTip = Infinity;
-      for (const { species, seed, pos, height, yaw, spread } of stock) {
-        for (const part of growPlant(species, seed, true, height / PLANT_HEIGHT[species], vec(...pos), yaw, spread)) {
-          for (const p of [part.a, part.b]) {
-            canopyRadius = Math.max(canopyRadius, Math.hypot(p.x - x, p.z - z) + part.width * 0.55);
-            if (hangs(species)) vineTip = Math.min(vineTip, p.y - part.width * 0.55);
+      for (const { kind, pos, yaw, scale } of stock) {
+        // Whichever of its shapes the garden's dice give it, so all of them.
+        for (let variant = 0; variant < 3; variant++) {
+          const leaves = plantModel(kind, variant).levels[0]!.getAttribute('position');
+          for (let k = 0; k < leaves.count; k += 7) {
+            at.fromBufferAttribute(leaves, k).multiplyScalar(scale).applyAxisAngle(up, yaw);
+            canopyRadius = Math.max(canopyRadius, Math.hypot(pos[0] + at.x - x, pos[2] + at.z - z));
+            if (hangs(kind)) vineTip = Math.min(vineTip, pos[1] + at.y);
           }
         }
       }

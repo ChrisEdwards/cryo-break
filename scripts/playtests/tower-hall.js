@@ -2,11 +2,12 @@
 // Run on a freshly loaded level. The return starts from its dev event; tower-return.js reaches it by playing.
 const { routes, spots } = await (await fetch('/src/levels/hydroponics/playtest.json')).json();
 const { towerIceClimbs, towerGrips } = await import('/src/levels/hydroponics/tower-rails.ts');
-const { BASIN_ICE, RETURN_CHECKPOINT } = await import('/src/levels/hydroponics/tower-layout.ts');
+const { BASIN_ICE, RETURN_CHECKPOINT, RETURN_POSTS } = await import('/src/levels/hydroponics/tower-layout.ts');
 const { T } = await import('/src/tuning.ts');
 
 const requireThat = (value, message) => { if (!value) throw new Error(message); };
-const hit = (enemy, amount) => enemy.damage({ kind: 'bolt', amount, point: enemy.chest, dir: new V(0, 0, 1) });
+// A swarm loses a few machines to each hit, however hard: keep hitting until it's down.
+const hit = (enemy, amount) => { for (let i = 0; i < 40 && !enemy.dead; i++) enemy.damage({ kind: 'bolt', amount, point: enemy.chest, dir: new V(0, 0, 1) }); };
 const hallRobots = () => g.enemies.filter((e) => !e.dead && e.home.x > 60 && e.home.x < 144 && e.home.z < -86);
 const peaks = {};
 let frames = 0, maxTriangles = 0;
@@ -38,8 +39,8 @@ p.pose(routes['nursery-tower-hall'][0]);
 const shutter = g.doors.find((d) => d.def.id === 'tower-hall-shutter');
 const gauge = g.scene.getObjectByName('Irrigation sight gauge liquid');
 const runoff = g.scene.getObjectByName('Running return channel');
-const frost = g.mats['grow-tray'].userData.frostHeight;
-const dryFrost = frost.value;
+const { HALL_FROST: frost } = await import('/src/levels/hydroponics/hall-ring.ts');
+const dryFrost = frost.value.x;
 requireThat(gauge.scale.y === 1 && !runoff.visible && g.level.iceFloors.length === 0, 'First visit starts full and dry');
 c.emit('tower-hall-return');
 requireThat(!g.flags.has('tower-hall-return'), 'The return preview must wait until the player is on the deck');
@@ -96,8 +97,10 @@ p.pose(spots['east-deck'].from, spots['east-deck'].at);
 for (let i = 0; i < 220; i++) g.fx.decal(new V(83 + i % 44, 14.82, -114 + Math.floor(i / 44)), new V(0, 1, 0));
 c.emit('tower-hall-return');
 const returning = hallRobots(), harvesters = returning.filter((e) => e.type === 'harvester');
-requireThat(returning.length === 14 && harvesters.length === 2 && g.sealed.size === 3 && g.level.iceFloors.length > 0,
-  'Return should field fourteen robots, seal all three exits and add the ice floor');
+// One Harvester leads each of the first two groups.
+const posted = RETURN_POSTS.map(({ swarms, crawlers }, i) => swarms.length + crawlers.length + (i < 2 ? 1 : 0));
+requireThat(returning.length === posted.reduce((a, n) => a + n) && harvesters.length === 2 && g.sealed.size === 3 && g.level.iceFloors.length > 0,
+  'Return should field every posted robot, seal all three exits and add the ice floor');
 const ice = g.scene.getObjectByName('tower-hall frozen basin');
 const iceY = ice.position.y;
 requireThat(runoff.visible && gauge.scale.y > 0 && gauge.scale.y < 1
@@ -108,8 +111,8 @@ for (let i = 0; i < 214; i++) {
 }
 // Nobody shot down: the second group joins the first, and every robot that can be out at once is out.
 p.step(T.towerReturn.joins[0].after);
-requireThat(returning.filter((e) => e.alerted).length === 10, 'The second group should have joined by now');
-requireThat(frost.value > dryFrost && ice.position.y === iceY, 'Frost should climb while the ice floor stays fixed');
+requireThat(returning.filter((e) => e.alerted).length === posted[0] + posted[1], 'The second group should have joined by now');
+requireThat(frost.value.x > dryFrost && ice.position.y === iceY, 'Frost should climb while the ice floor stays fixed');
 
 g.playerDied();
 g.respawn();

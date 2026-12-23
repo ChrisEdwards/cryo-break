@@ -97,6 +97,8 @@ Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/ga
 - Plants have no collision. Build kerbs and trunks solid in the room.
 - Each plant sways in the draught, parts around whoever wades through, and loses the leaves a shot passes through for good (the 96 most recently shot plants).
 
+**A garden frozen while still green:** `b.foliage({ pos, garden: planter.plants, frozen: 0.42, cap })`. Rimed and still; shots break it into ice; `climb()` raises the frost. If it grows only what the level's first garden does, it borrows that garden's cards. Example: the Tower Hall.
+
 **Frozen crops and the older kit**
 - `b.foliage({ species, pos, size, layout, seed, wind, frozen })`. The origin is the centre of the root plane, with `size` in metres and `layout` in columns and rows. Moss uses a vertical root plane facing local +Z.
 - `b.foliage({ pos, plantings, frozen })` batches individually placed specimens in one visibility zone. Each planting has `species`, `pos`, `yaw`, `seed` and `height`. For `hanging-bean`, `hanging-pea`, `hanging-cucumber` and `hanging-sweet-potato`, `height` is the drop length. The vine spills over the lip along local +X before hanging.
