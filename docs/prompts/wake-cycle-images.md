@@ -17,6 +17,13 @@ Reference pictures for refitting Level 1: 36 prompts, grouped by room. Each bloc
 
 **Order:** AT1 (AT1-D) · AT5 · AT2, AT4, AT3 · AT7, AT6 (attach AT5 to AT7) · WM4, WM1 · AC2, AC1, AC3, AC4 · WM3, CS1, CS2, CS3, then CS4 with CS2 attached · WM2, MD2, MD1, MD3, MD4 · TC2, TC1, TC3, TC4 · SL1, SL2, SL3 · WS1–WS6.
 
+## Where the pictures are wrong
+
+The game decides layout and every screen; the pictures decide architecture, materials and light.
+
+- **AT1, AT5:** the walkway, side doors and small wall displays sit a little off the plate, and the board's frame in AT5 is wider on the left. Build them where they are today.
+- **AT1:** the ribs lean towards bare steel. They are satin pearl enamel, not metal.
+
 ## The same in every picture
 
 - **The sleeper board** is exactly the plate's board: same place, size, layout and red. Nothing new in front of it, nothing brighter near it but the lift door.
