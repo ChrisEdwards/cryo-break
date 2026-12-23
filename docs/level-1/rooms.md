@@ -90,6 +90,8 @@ No rust, streaks, mould, flaking paint, puddles or scorch (one exception: Cold S
 
 ## What must not change
 
+**No screen changes (Chris, 2026-12-22): "The screens with the heat monitor should not change. Just the room decor and models. The game works well with the story and dialog."** That covers every live display as built, its look as well as its words: the HULL ΔT screens, the sleeper board, the pod and vitals screens, the status terminals, the planning table's hologram, and HALCYON's floating screens with their column of light. The refit is room decor and models: walls, roofs, floors, light fittings, props. A new wall or mount may go behind a screen; the screen keeps its place, size and picture, and stays as easy to read. Where the text below remakes HALCYON's screens or column, this overrules it.
+
 **Better rooms, not new story.** Chris, 2026-12-22: *"The board looked perfect as it was. No change to it. I just wanted the rooms to look much better."* The refit changes architecture, materials, light, dressing and how well things are made. What the story already put here stays what it is.
 
 **The sleeper board.** Chris: *"The sign with all the sleepers on it has to stay... and how it gets bled with red when it gets hit. Dont change that."* Its place, size, look, the fall from 2,184 to 1,472 and the red bleeding across it stay exactly as built. Nothing may cover it, outshine it or draw the eye away while it falls. Leave `sleeperboard.ts`, `VAULT_BOARD` and its call in `atrium-ops.ts` alone.
