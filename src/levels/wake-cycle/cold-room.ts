@@ -8,6 +8,7 @@ import { buildCanyon } from './cold-canyon';
 import { buildColdFloor, ICE } from './cold-floor';
 import { floods, inCold } from './cold-light';
 import { buildColdCasters, buildColdGear } from './cold-gear';
+import { buildColdHoar } from './cold-hoar';
 import { buildColdShell, HALL, saw, STEEL } from './cold-shell';
 import { buildColdWalk, DECK as GANTRY, EDGE, POSTS, RAILS, RAMP } from './cold-walk';
 import { buildCraneBay, CRANE } from './coldstorage-props';
@@ -15,7 +16,7 @@ import { buildCraneBay, CRANE } from './coldstorage-props';
 export function buildColdRoom(b: LevelBuilder) {
   const D = b.data;
   // ---------------- E. COLD STORAGE ----------------
-  D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x141d30, fogDensity: 0.0085, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, sees: ['C@dCE', 'D@dCD'], exposure: 1.2, sky: 0xd3def2, ground: 0x5d6c84, amb: 0.5 });
+  D.zones.push({ id: 'E', name: 'COLD STORAGE', cold: 1, min: [21, 0, -94], max: [47, 10, -68], reverb: 'vault', fog: 0x141d30, fogDensity: 0.0085, checkpoint: [23, 0, -81], yaw: -Math.PI / 2, sees: ['C@dCE', 'D@dCD'], exposure: 1.32, rich: 0.35, sky: 0xd3def2, ground: 0x5d6c84, amb: 0.5 });
   // What stops bodies and shots is the plain warehouse; what you see is built over it: cold-shell.ts, cold-canyon.ts and
   // cold-floor.ts. The north wall is a mesh guard, and still a wall to a bullet.
   collidersOnly(b, () => {
@@ -36,7 +37,7 @@ export function buildColdRoom(b: LevelBuilder) {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), slope);
     for (const side of [-1, 1]) b.physics.addStaticBox(new THREE.Vector3((foot + top) / 2, rise / 2 + 0.55 / Math.cos(slope), z + side * (width / 2 + 0.05)), new THREE.Vector3(len / 2, 0.55, 0.05), q);
   });
-  inCold(b, () => { buildColdWalk(b); buildColdGear(b); });
+  inCold(b, () => { buildColdWalk(b); buildColdGear(b); buildColdHoar(b); });
   inCold(b, () => buildColdCasters(b), true);
   buildCraneBay(b);
   D.pickups.push({ kind: 'card_amber', pos: [CRANE.home - 0.72, CRANE.parkY + 1.37, CRANE.z], lockedUntil: 'crane_docked' });
@@ -45,7 +46,7 @@ export function buildColdRoom(b: LevelBuilder) {
   D.canisters.push([30, 0, -78], [35.1, 0, -87.1], [38.5, 0, -77.65], [28.5, 0, -86], [40, 0, -91], [44.5, 5, -78]);
   D.pickups.push({ kind: 'cells', pos: [46, 0.5, -70], amount: 60 }, { kind: 'health', pos: [46, 5.4, -92], amount: 25 });
   floods(b, saw);
-  b.wallpack(46.98, 8, -80, Math.PI / 2, { intensity: 12, dist: 10 });
+  b.wallpack(46.98, 8, -80, Math.PI / 2, { color: 0xffc893, intensity: 6, dist: 7 });
   D.triggers.push({ id: 'enter_E', min: [22, 0, -94], max: [47, 10, -68], once: true });
   D.waves.push({ id: 'coldA', trigger: 'enter_E', onDone: 'cold_clear', waves: [
     [{ type: 'bulwark', pos: [38, 0, -82] }, { type: 'wasp', pos: [34, 4, -76] }, { type: 'wasp', pos: [34, 4, -86] }, { type: 'wasp', pos: [40, 4, -80] }],

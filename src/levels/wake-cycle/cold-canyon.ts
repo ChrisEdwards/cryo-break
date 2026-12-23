@@ -26,7 +26,7 @@ export function buildCanyon(b: LevelBuilder) {
 /** Is anything on this shelf? */
 const stocked = (bank: number, bay: number, level: number) => hash(bank, bay, level, 5) > 0.13;
 /** The end of the aisles falls away into the dark long before you reach it. */
-const fade = (z: number) => 0.07 + 0.55 * canyonFade(z);
+const fade = (z: number) => 0.04 + 0.2 * canyonFade(z);
 
 /** Floor, sides, far end and roof: plain dark sheet that takes the light lower with every metre. */
 function hull(b: LevelBuilder) {
@@ -79,7 +79,7 @@ function racks(b: LevelBuilder) {
     p.add('pearl', plate(rounded([[-0.24, -0.05], [0.24, -0.05], [0.24, 0.34], [-0.24, 0.34]], 0.03, 3), 0.012, { c: 0.004 }).translate(x, 3.1, z + 0.094), {});
     p.lens(turn([[0.035, 0], [0.032, 0.02], [0, 0.03]], 12).rotateX(Math.PI / 2).translate(x, 2.85, z + 0.085), AMBER, 3);
     // Cases in the first bays, built whole.
-    for (let j = 0; j < CLOSE; j++) for (let k = 0; k < LEVELS; k++) if (stocked(i, j, k)) p.merge(closeCase(hash(i, j, k), 0.6 - 0.1 * j), x, FLOOR + k * RISE + 0.06, START - BAY * (j + 0.5), out * Math.PI / 2);
+    for (let j = 0; j < CLOSE; j++) for (let k = 0; k < LEVELS; k++) if (stocked(i, j, k)) p.merge(closeCase(hash(i, j, k), 0.24 - 0.05 * j), x, FLOOR + k * RISE + 0.06, START - BAY * (j + 0.5), out * Math.PI / 2);
     // A few cases still answer: amber pinpoints deep in the dark.
     for (let j = CLOSE; j < BAYS; j++) for (let k = 0; k < LEVELS; k++) if (hash(i, j, k, 9) < 0.055 && stocked(i, j, k)) p.lens(box(0.02, 0.05, 0.11, 0).translate(front + out * 0.03, FLOOR + k * RISE + 0.3, START - BAY * (j + 0.5)), AMBER, 3.2 * (0.35 + 0.65 * canyonFade(START - BAY * j)));
   });
@@ -165,7 +165,7 @@ function haze(b: LevelBuilder) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaze;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaze = (modelMatrix * vec4(position, 1.0)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaze;')
         .replace('#include <color_fragment>', `float drift = 0.5 + 0.25 * sin(vHaze.x * 0.9 + vHaze.z) + 0.25 * sin(vHaze.x * 0.37 - vHaze.y * 0.5 + vHaze.z * 0.3);
-          diffuseColor.a = (0.10 + 0.22 * smoothstep(8.0, -3.0, vHaze.y)) * (0.6 + 0.8 * drift) * smoothstep(12.0, 9.0, vHaze.y);`);
+          diffuseColor.a = (0.05 + 0.14 * smoothstep(8.0, -3.0, vHaze.y)) * (0.6 + 0.8 * drift) * smoothstep(12.0, 9.0, vHaze.y);`);
     };
     m.customProgramCacheKey = () => HAZE;
     return m;

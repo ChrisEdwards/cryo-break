@@ -25,8 +25,8 @@ export function buildColdWalk(b: LevelBuilder) {
 /** One guard: posts, a kick rail, a mid rail and a cap you could lean on with snow lying along it. */
 function guard(p: Part, a: V3, c: V3, seed: number) {
   const L = Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), q = new Part(), lean = Math.atan2(c[1] - a[1], Math.hypot(c[0] - a[0], c[2] - a[2])), yaw = -Math.atan2(c[2] - a[2], c[0] - a[0]);
-  for (const [y, h, d] of [[0.16, 0.05, 0.045], [0.57, 0.05, 0.045]] as const) q.add('steelDark', box(L, h, d, 0.008).translate(L / 2, y, 0), { slide: true, wear: 0.2 });
-  q.add('steelDark', box(L, 0.06, 0.095, 0.014).translate(L / 2, 1.05, 0), { slide: true, wear: 0.3 });
+  for (const [y, h, d] of [[0.16, 0.05, 0.045], [0.57, 0.05, 0.045]] as const) q.add('steelDark', box(L, h, d, 0.008).translate(L / 2, y, 0), { slide: true, wear: 0 });
+  q.add('steelDark', box(L, 0.06, 0.095, 0.014).translate(L / 2, 1.05, 0), { slide: true, wear: 0 });
   for (let x = 0; x < L; x += 1.9) { const e = Math.min(L, x + 1.9); rime(q, [x, 1.082, 0], [e, 1.082, 0], { r: 0.02, seed: seed + x, cover: 0.8, step: 0.06, needles: 14 }); fringe(q, [x, 1.02, 0.03], [e, 1.02, 0.03], { max: 0.12, seed: seed * 2 + x, cover: 0.42, density: 8 }); }
   p.merge(q, a[0], a[1], a[2], yaw, 0, lean);
   const n = Math.ceil(L / 1.95);

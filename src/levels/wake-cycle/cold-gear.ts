@@ -45,8 +45,8 @@ function drums(b: LevelBuilder) {
   const { y, h, r } = DRUM;
   HANGS.forEach(({ x, z }, i) => {
     const p = new Part();
-    p.add('pearl', turn([[0, 0], [r * 0.6, 0.05], [r * 0.82, 0.13], [r * 0.95, 0.27], [r, 0.48], [r, h * 0.5], [r, h - 0.48], [r * 0.95, h - 0.27], [r * 0.82, h - 0.13], [r * 0.6, h - 0.05], [0, h]], 44, { soft: true }), { frost: 0.16, slide: [i * 1.3, 0] });
-    p.add('pearlCool', turn([[0.2, h - 0.02], [0.3, h - 0.02], [0.3, h + 0.08], [0.24, h + 0.12], [0.24, h + 0.2], [0, h + 0.2]], 28), { frost: 0.25 });
+    p.add('pearl', turn([[0, 0], [r * 0.6, 0.05], [r * 0.82, 0.13], [r * 0.95, 0.27], [r, 0.48], [r, h * 0.5], [r, h - 0.48], [r * 0.95, h - 0.27], [r * 0.82, h - 0.13], [r * 0.6, h - 0.05], [0, h]], 44, { soft: true }), { frost: 0.97, slide: [i * 1.3, 0] });
+    p.add('frost', turn([[0.2, h - 0.02], [0.3, h - 0.02], [0.3, h + 0.08], [0.24, h + 0.12], [0.24, h + 0.2], [0, h + 0.2]], 28), { frost: 0.25 });
     for (const [at, k] of [[h - 0.3, 0.12], [0.36, 0.08]] as const) crust(p, r * (at > 1 ? 0.96 : 0.98), at, k, i * 3 + at, 0.02);
     p.lens(box(0.05, 0.42, 0.02, 0.004).translate(0, h / 2, -(r + 0.012)), COOL, 2.2); p.lens(box(0.05, 0.42, 0.02, 0.004).translate(0, h / 2, r + 0.012), COOL, 2.2);
     for (let k = 0; k < 9; k++) { const a = hash(i, k) * Math.PI * 2; fringe(p, [Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4], [Math.cos(a + 0.5) * 0.4, 0.05, Math.sin(a + 0.5) * 0.4], { max: 0.3, seed: i * 9 + k, cover: 0.7, far: true }); }
@@ -76,7 +76,7 @@ function cages(b: LevelBuilder) {
 
 /** The crane's running rails on their girders: bare dark steel under the rime, and bare again after the fire. */
 function runway(b: LevelBuilder) {
-  const { z, railY, gauge } = CRANE, p = new Part(), L = 18.8, STEELY = { frost: 0.14 } as const;
+  const { z, railY, gauge } = CRANE, p = new Part(), L = 18.8, STEELY = { frost: 0.24 } as const;
   for (const s of [-1, 1]) {
     const rz = s * gauge;
     p.add('steelDark', box(L, 0.36, 0.1, 0.008).translate(0, 0.29, rz), { slide: true, ...STEELY });

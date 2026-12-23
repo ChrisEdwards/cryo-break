@@ -28,6 +28,8 @@ const BLUE = -81, S3 = 44;
 const DOORS: Opening[] = [{ edge: WEST, along: 90 + BLUE, width: 3, bottom: 0, top: 3.5 }, { edge: SOUTH, along: S3 - 25, width: 2.2, bottom: 0, top: 2.6 }];
 /** The storey line: the gantry's deck, and the line of light that runs on from it round the room. */
 export const STOREY = 4.72;
+/** Where the big heat-loss monitor hangs on the west wall. */
+export const MONITOR_Z = -84.6;
 
 const moved = (x: number, y: number, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
 
@@ -113,7 +115,7 @@ function cage(b: LevelBuilder, run: Run, x0: number, x1: number, seed: number) {
   for (let k = 0; k < 3; k++) {
     const y = y0 + 0.02 + k * 1.24;
     if (k) { p.add('steelDark', box(w, 0.05, CAGE - 0.1, 0.004, { open: ['-z', '+x', '-x'] }).translate(w / 2, y - 0.025, -CAGE / 2 - 0.04), { shade: 0.8 }); rime(p, [0.02, y + 0.005, -0.1], [w - 0.02, y + 0.005, -0.1], { r: 0.02, seed: seed * 3 + k, cover: 0.8, step: 0.12, needles: 5 }); }
-    for (let i = 0; i < n; i++) if (hash(seed, i, k) > 0.12) p.merge(closeCase(hash(seed, i, k, 2), 0.62), 0.05 + (i + 0.5) * step, y, -0.62, pick(-0.03, 0.03, seed, i, k));
+    for (let i = 0; i < n; i++) if (hash(seed, i, k) > 0.12) p.merge(closeCase(hash(seed, i, k, 2), 0.4), 0.05 + (i + 0.5) * step, y, -0.62, pick(-0.03, 0.03, seed, i, k));
   }
   for (const x of [0.03, w / 2, w - 0.03]) p.add('pearlCool', box(0.05, y1 - y0, 0.05, 0.008).translate(x, (y0 + y1) / 2, 0.03), {});
   p.add('steelDark', box(0.12, 0.26, 0.07, 0.012).translate(w / 2, 1.5, 0.07), {}); p.lens(box(0.03, 0.03, 0.01, 0.002).translate(w / 2, 1.56, 0.108), 0xffb673, 2);
@@ -162,14 +164,30 @@ function gables(b: LevelBuilder) {
 
 // ---------------------------------------------------------------- frames and roof
 
-const CHORD = 10.36, HAUNCH = 1.9;
+const CHORD = 10.36, HAUNCH = 1.9, INSET = -0.35, SPAN = 26;
+/** Half a frame's width and how far it stands in, for what grows on its edges. */
+export const FRAME_EDGE = [0.28, 0.5] as const;
+/** A frame's outline, metres from the south wall and up: up, round, across, round and down the guard line. `off` steps inside it. */
+export function portal(off = 0): V2[] {
+  const arc = (k: number, far: boolean): V2 => { const a = Math.PI / 2 * k, r = HAUNCH - off, z = INSET + HAUNCH - r * Math.cos(a), y = CHORD - HAUNCH + r * Math.sin(a); return [far ? SPAN - z : z, y]; };
+  return [[INSET + off, 0], [INSET + off, 4.1], ...Array.from({ length: 10 }, (_, i) => arc(i / 9, false)), ...[5, 9, 13, 17, 21].map((z): V2 => [z, CHORD - off]), ...Array.from({ length: 10 }, (_, i) => arc(1 - i / 9, true)), [SPAN - INSET - off, 4.1], [SPAN - INSET - off, 0]];
+}
 function frames(b: LevelBuilder) {
-  const span = 26;
+  const span = SPAN, [half, deep] = FRAME_EDGE;
   for (const at of FRAMES) {
-    const x = at - 0.25, p = new Part(), inset = -0.35, arc = (k: number, far: boolean): V2 => { const a = Math.PI / 2 * k, z = inset + HAUNCH * (1 - Math.cos(a)), y = CHORD - HAUNCH + HAUNCH * Math.sin(a); return [far ? span - z : z, y]; };
-    // One pearl member: up the south wall, round, across, round and down the guard line. Its shape is the room's.
-    const line: V2[] = [[inset, 0], [inset, 4.1], ...Array.from({ length: 10 }, (_, i) => arc(i / 9, false)), ...[5, 9, 13, 17, 21].map((z): V2 => [z, CHORD]), ...Array.from({ length: 10 }, (_, i) => arc(1 - i / 9, true)), [span - inset, 4.1], [span - inset, 0]];
-    p.merge(vaultRib(line, { width: 0.56, depth: 0.5, socket: null, splices: [2.1, 6.4, 13.2, 18.4, 23.6, 30.4, 34.7] }));
+    const x = at - 0.25, p = new Part(), splices = [2.1, 6.4, 13.2, 18.4, 23.6, 30.4, 34.7];
+    // A built-up beam, up the south wall, round, across, round and down the guard line. Its shape is the room's. Between
+    // two pearl flanges the web is dark, so every side of it reads: a pale face, a shadow, a pale edge.
+    p.merge(vaultRib(portal(-0.01), { width: half * 2 + 0.1, depth: 0.1, socket: null }));
+    p.merge(vaultRib(portal(0.08), { width: 0.26, depth: 0.32, paint: 'ink', socket: null }));
+    p.merge(vaultRib(portal(deep - 0.13), { width: half * 2, depth: 0.13, socket: null, splices }));
+    // Stiffeners stand in the web, closer where the beam bends.
+    const web = portal(0.09), length = web.slice(1).map(([z, y], i) => Math.hypot(z - web[i]![0], y - web[i]![1])); let run = 0, next = 0.9;
+    for (let i = 0; i < length.length; i++) {
+      const [z0, y0] = web[i]!, [z1, y1] = web[i + 1]!, L = length[i]!, n = Math.atan2(y1 - y0, z1 - z0) - Math.PI / 2;
+      for (; next < run + L; next += 0.95) { const t = (next - run) / L; for (const s of [-1, 1]) p.add('pearlCool', box(0.13, 0.03, 0.29, 0.004).rotateX(-n).translate(s * 0.195, y0 + (y1 - y0) * t + Math.sin(n) * 0.145, z0 + (z1 - z0) * t + Math.cos(n) * 0.145), { shade: 0.85 }); }
+      run += L;
+    }
     for (const z of [0.0, span]) { const s = z ? -1 : 1; p.add('plum', box(0.7, 0.34, 0.2, 0.02).translate(0, 0.17, z + s * 0.07), {}); }
     // The truss above it, and a web of light bracing.
     p.add('pearl', box(0.2, 0.2, span - 0.1, 0.02).translate(0, 11.56, span / 2), { slide: true });

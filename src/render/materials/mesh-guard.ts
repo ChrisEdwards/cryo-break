@@ -7,7 +7,7 @@ export const GUARD = 'mesh-guard';
 const PITCH = 0.1, WIRE = 0.0042;
 
 export function guardMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x9aa6b4, roughness: 0.5, metalness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.6 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x76828f, roughness: 0.5, metalness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.6 });
   m.name = GUARD;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWire = uv;');
@@ -18,16 +18,16 @@ export function guardMaterial() {
         return mix(mix(guardHash(i), guardHash(i + vec2(1.0, 0.0)), f.x), mix(guardHash(i + vec2(0.0, 1.0)), guardHash(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `
         // Hoar grows out from the wires where the air is stillest: high up, along the foot, and in drifts between.
-        float hoar = smoothstep(0.42, 0.95, guardNoise(vWire * 0.7) * 0.5 + guardNoise(vWire * 3.1) * 0.35 + 0.35 * smoothstep(5.5, 9.6, vWire.y) + 0.25 * smoothstep(1.4, 0.45, vWire.y));
+        float hoar = smoothstep(0.55, 1.05, guardNoise(vWire * 0.7) * 0.5 + guardNoise(vWire * 3.1) * 0.35 + 0.35 * smoothstep(5.5, 9.6, vWire.y) + 0.25 * smoothstep(1.4, 0.45, vWire.y));
         vec2 at = abs(fract(vWire / ${PITCH.toFixed(4)}) - 0.5) * ${PITCH.toFixed(4)}, px = max(fwidth(vWire), vec2(1e-5));
-        float thick = ${WIRE.toFixed(4)} * (1.0 + 1.6 * hoar);
+        float thick = ${WIRE.toFixed(4)} * (1.0 + 1.1 * hoar);
         // How much of this pixel each family of wires covers: a box as wide as the pixel laid over a line.
         vec2 on = clamp((thick - (${(PITCH / 2).toFixed(4)} - at)) / px + 0.5, 0.0, 1.0) * min(vec2(1.0), 2.0 * thick / px);
         vec2 even = vec2(2.0 * thick / ${PITCH.toFixed(4)});
         vec2 wires = mix(on, even, smoothstep(0.3, 0.8, px / ${PITCH.toFixed(4)}));
         float cover = 1.0 - (1.0 - wires.x) * (1.0 - wires.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.88, 0.94), 0.25 + 0.7 * hoar);
-        diffuseColor.a = clamp(cover + hoar * 0.05, 0.0, 0.97);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.88, 0.94), 0.1 + 0.6 * hoar);
+        diffuseColor.a = clamp(cover * 0.9 + hoar * 0.02, 0.0, 0.97);`);
   };
   m.customProgramCacheKey = () => GUARD;
   return m;

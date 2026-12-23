@@ -8,6 +8,7 @@ import { CRYO_FLOOR, deck, floorPlan } from '../kit/floor';
 import { drift, patch } from '../kit/drift';
 import { Part } from '../kit/paint';
 import { box, type V3 } from '../kit/shape';
+import { FLOODS, inCold } from './cold-light';
 import { HALL } from './cold-shell';
 import { CRANE_FROST } from './coldstorage-props';
 
@@ -40,7 +41,7 @@ export function buildColdFloor(b: LevelBuilder) {
   deck(b, name, HALL, 0);
   sill(b);
   ice(b);
-  frost(b);
+  inCold(b, () => frost(b));
 }
 
 /** The gap under the door: the atrium's floor stops at its own threshold. */
@@ -56,7 +57,7 @@ function ice(b: LevelBuilder) {
   for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) { const a = j * 7 + i; index.push(a, a + 7, a + 1, a + 1, a + 7, a + 8); }
   const g = new THREE.BufferGeometry().setIndex(index);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const mesh = refracts(new THREE.Mesh(g, scrapedIce({ sheet: ICE, tracks: TRACKS, melt: FLOOR_MELT })), 0);
+  const mesh = refracts(new THREE.Mesh(g, scrapedIce({ sheet: ICE, tracks: TRACKS, melt: FLOOR_MELT, lamps: FLOODS })), 0);
   mesh.name = 'Scraped ice';
   b.live(mesh, [34, 1, -81], () => { FLOOR_MELT.radius.value = CRANE_FROST.melt.radius.value * 0.68; });
 }
