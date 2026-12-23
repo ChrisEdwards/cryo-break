@@ -59,8 +59,10 @@ export function ringMaps(renderer?: THREE.WebGLRenderer) {
   return maps;
 }
 
-/** The wear kind rides on the tile size's hundreds. */
-const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300 };
+/** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400 }, CLEAN = 1000;
+/** Quilting: a diamond's width and height, and how far across it is between two seams. Metres. */
+const DIAMOND = [0.26, 0.3] as const, BETWEEN = 1 / Math.hypot(1 / DIAMOND[0], 1 / DIAMOND[1]);
 const N = RING_PAINT_NAMES.length;
 function paintTable() {
   const rows: THREE.Vector4[] = [], c = new THREE.Color();
@@ -68,7 +70,7 @@ function paintTable() {
     const p = RING_PAINTS[name], mean = RING_MEANS[p.layer] ?? [0.3, 0.3, 0.3];
     c.set(p.tint);
     rows.push(new THREE.Vector4(c.r / mean[0]!, c.g / mean[1]!, c.b / mean[2]!, RING_LAYERS.findIndex((l) => l.name === p.layer)));
-    rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + paintTile(name)));
+    rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + (p.clean ? CLEAN : 0) + paintTile(name)));
   }
   return rows;
 }
@@ -117,11 +119,13 @@ const SURFACE = /* glsl */`
   {
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
-    float kind = floor(B.w / 100.0), slots = step(2.5, kind), polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
+    float clean = step(${CLEAN.toFixed(1)}, B.w); B.w -= clean * ${CLEAN.toFixed(1)};
+    float kind = floor(B.w / 100.0), stitch = step(3.5, kind), slots = step(2.5, kind) - stitch, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
     ringDx = dFdx(uv); ringDy = dFdy(uv);
     vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
     vec4 dat = texture(uRingData, vec3(uv, A.w));
+    if (clean > 0.5) { tex = mix(tex, textureLod(uRingColor, vec3(0.5, 0.5, A.w), 12.0).rgb, 0.93); dat.b = mix(dat.b, textureLod(uRingData, vec3(0.5, 0.5, A.w), 12.0).b, 0.85); }
     vec3 albedo = tex * A.rgb;
     float rough = clamp(dat.b + B.y, 0.05, 1.0), metal = B.x;
     vec3 n = vec3((dat.rg * 2.0 - 1.0) * B.z, 1.0);
@@ -131,10 +135,10 @@ const SURFACE = /* glsl */`
     vec2 wall = vec2(W.x + W.z, W.y), pl = abs(up) > 0.6 ? W.xz : wall;
     vec4 M1 = texture2D(uRingMacro, pl * 0.043 + 0.37), M2 = texture2D(uRingMacro, pl * 0.31 + 0.11);
     // Eleven years: tone drifts across a room, damp has run down the walls, dirt sits where a cloth doesn't reach.
-    albedo *= shade * (1.0 + (M1.r * 0.65 + M2.g * 0.35 - 0.5) * 0.42);
+    albedo *= shade * (1.0 + (M1.r * 0.65 + M2.g * 0.35 - 0.5) * 0.42 * (1.0 - clean * 0.8));
     float corner = 1.0 - smoothstep(0.35, 0.95, shade);
-    float dirt = corner * smoothstep(0.3, 0.7, M2.a * 0.6 + M1.g * 0.5);
-    float run = abs(up) < 0.6 ? smoothstep(0.52, 0.78, texture2D(uRingMacro, vec2((W.x + W.z) * 0.83, W.y * 0.05)).b) * (0.4 + M2.g * 0.8) : 0.0;
+    float dirt = corner * smoothstep(0.3, 0.7, M2.a * 0.6 + M1.g * 0.5) * (1.0 - clean * 0.7);
+    float run = clean < 0.5 && abs(up) < 0.6 ? smoothstep(0.52, 0.78, texture2D(uRingMacro, vec2((W.x + W.z) * 0.83, W.y * 0.05)).b) * (0.4 + M2.g * 0.8) : 0.0;
     albedo = mix(albedo, albedo * vec3(0.5, 0.47, 0.4), clamp(dirt * 0.7 + run * 0.26, 0.0, 1.0));
     rough = clamp(rough + dirt * 0.2 + run * 0.12 + (M2.r - 0.5) * 0.14, 0.05, 1.0);
 
@@ -147,7 +151,7 @@ const SURFACE = /* glsl */`
     n.xy *= 1.0 - worn * 0.6;
 
     // Water that is still there, or froze clear: darker and glassy.
-    float cold = vRing.a * 255.0 / 128.0 - 1.0, wet = clamp(max(-cold, uRingCold.z * step(-0.01, cold) * 0.5), 0.0, 1.0);
+    float cold = vRing.a * 255.0 / 128.0 - 1.0, wet = clamp(max(-cold, uRingCold.z * step(-0.01, cold) * (1.0 - clean) * 0.5), 0.0, 1.0);
     if (wet > 0.0) {
       // It lies in patches on what faces up, and runs down what doesn't.
       float lie = abs(up) > 0.6 ? M2.r * 0.6 + M1.a * 0.5 : texture2D(uRingMacro, vec2((W.x + W.z) * 1.4, W.y * 0.09)).g * 0.75 + M2.r * 0.3;
@@ -184,6 +188,22 @@ const SURFACE = /* glsl */`
       float px = max(foot.x, foot.y), hole = 1.0 - smoothstep(-px * 0.6, px * 0.6, length(max(at - 0.24, 0.0)) - 0.09);
       hole = mix(hole, 0.42, smoothstep(0.45, 1.0, px));
       albedo *= 1.0 - 0.9 * hole; rough = mix(rough, 0.95, hole); metal *= 1.0 - hole; ringOpen = hole;
+    }
+    if (stitch > 0.5) {
+      // Two families of seams, a unit apart, and a pillow between them: flat on top, falling away steeply at the thread.
+      vec2 seams = vRingUv / vec2(${DIAMOND[0].toFixed(3)}, ${DIAMOND[1].toFixed(3)}); seams = vec2(seams.x + seams.y, seams.x - seams.y);
+      vec2 at = fract(seams) - 0.5, off = abs(at) * 2.0, foot = fwidth(seams);
+      float px = max(foot.x, foot.y), seen = 1.0 - smoothstep(0.12, 0.5, px), close = 1.0 - smoothstep(0.004, 0.03, px);
+      vec2 fall = sign(at) * (0.2 * off + 0.9 * pow(off, vec2(6.0)));
+      // The cloth gathers at each stitch: short folds across the seam that die out within a few centimetres.
+      vec2 gap = (1.0 - off) * ${(BETWEEN / 2).toFixed(4)}, alongSeam = seams.yx * ${BETWEEN.toFixed(4)};
+      vec2 gather = sin(alongSeam * 210.0 + sin(alongSeam * 47.0 + floor(seams + 0.5) * 9.0) * 2.4) * exp(-gap * 42.0) * close * 0.3;
+      vec2 lean = fall + gather.yx;
+      n.xy = n.xy * 0.6 + vec2(lean.x + lean.y, lean.x - lean.y) * 0.62 * seen;
+      float d = min(gap.x, gap.y), crease = 1.0 - smoothstep(0.0, 0.02, d), run = gap.x < gap.y ? alongSeam.x : alongSeam.y;
+      float thread = (1.0 - smoothstep(0.0012, 0.0026, d)) * smoothstep(0.25, 0.4, abs(fract(run / 0.0085) - 0.5) * 2.0) * close;
+      float dark = mix(0.86, (1.0 - 0.62 * crease * crease) * (1.0 - 0.12 * dot(off, off) * 0.5), seen);
+      albedo *= dark * (1.0 + thread * 2.2); rough = clamp(rough + crease * 0.2 * seen, 0.05, 1.0); ringOpen = crease * 0.7 * seen;
     }
     #ifdef RING_LOTS
       albedo *= mix(vec3(0.9, 1.0, 1.03), vec3(1.12, 1.0, 0.86), vRingHue);

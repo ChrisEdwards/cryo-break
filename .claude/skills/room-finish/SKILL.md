@@ -91,6 +91,11 @@ What went wrong while making it, so you needn't repeat it:
 - **Frost on dark steel embosses it like leather.** Keep `frost` at 0.05 on frames and posts, and put `rime` along their edges. On a second, colder visit whiten what faces up and leave uprights dark (`settled` in `hall-ring.ts`): a coat on everything is grey noise.
 - **`shell` runs each wall half a metre past an outside corner,** in the collision too. Dress it as a pier; a black slab there is the blockout showing.
 - **Tall labels fill the shared sheet,** and then signs in other rooms go wrong. Stack one-metre hazard tape. `tests/zfight.test.ts` fails when a label finds no room.
+- **A coloured lamp comes out white.** The film curve pales anything bright: lavender given off at its own colour and strength 2 read as a white tube. Give off a deeper colour (`0xa88eff` to look like `0xc3b5ff`) at 1.3 or less, and let a faint halo carry the hue.
+- **A lamp let into a groove vanishes from below.** At 4 cm deep the lip hid it from anybody standing near; at 14 mm it reads from everywhere.
+- **Grooves fill in with distance.** A shape's coarse version drops whatever is finer than its tolerance: a 14 mm channel closed over its lamp eight metres off. Pass a `coarse` smaller than the groove.
+- **Patterns that repeat by the hand's breadth belong in the shader,** not in a texture or in triangles: holes (`slots`) and quilting (`stitch`) stay crisp at 50 cm, average out from afar, and cost no memory.
+- **"Clean" takes three things off,** not one: the photograph's own drips, the damp runs, and the zone's water film (`RING_COLD`). A paint's `clean` does all three.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 
 ## Rules

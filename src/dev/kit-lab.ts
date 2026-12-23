@@ -3,7 +3,7 @@
 import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from '../levels/shared/blockout';
 import { ceiling } from '../levels/kit/ceiling';
 import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/kit/fixtures';
-import { deck, floorPlan } from '../levels/kit/floor';
+import { CRYO_FLOOR, deck, floorPlan } from '../levels/kit/floor';
 import { handValve } from '../levels/kit/hand-valve';
 import { drift, patch } from '../levels/kit/drift';
 import { glaze, puddle, rime, skirt } from '../levels/kit/ice';
@@ -16,6 +16,9 @@ import { cabinet, controlBox, fanUnit, lyingTank, motor, pumpSet, skid, vessel }
 import { arc } from '../levels/kit/run';
 import { bend } from '../levels/kit/shape';
 import { clad, drumWall, quilt, vaultWall } from '../levels/kit/surface';
+import { coolantMain, goldLine } from '../levels/kit/coolant';
+import { deckDoor } from '../levels/kit/deck-door';
+import { CLINIC_WALL, vaultBay, vaultRib, vaultWalls, VAULT_WALL } from '../levels/kit/vault';
 import type { LevelBuilder, V3 } from '../game/level';
 import type { LevelDef } from '../levels/types';
 
@@ -131,6 +134,40 @@ function vault(b: LevelBuilder) {
   p.place(b, [0, 0, 0]);
 }
 
+/** The cryo deck's parts under the cryo deck's light: a room of vault wall and clinic wall with a door and a screen that was
+ * there first, then a deep arch and a standing rib. */
+const CRYO: Outline = [[72, -14], [86, -14], [86, -3], [72, -3]], NAVE: Outline = [[86, -14], [108, -14], [108, 0], [86, 0]];
+function cryo(b: LevelBuilder) {
+  const roof = 4.4, door: V3 = [86, 0, -8.5];
+  collidersOnly(b, () => { blockMesh(b, 'floor', slabGeometry(CRYO, 0, 0.3)); blockMesh(b, 'floor', slabGeometry(NAVE, 0, 0.3)); });
+  floorPlan(b, { name: 'kit-lab-cryo', outline: CRYO, levels: [0], base: 'epoxy', colors: CRYO_FLOOR, zones: [{ finish: 'rubber', shape: { rect: [73.5, -9.4, 86, -7.6] }, why: 'The way through' }] });
+  deck(b, 'kit-lab-cryo', CRYO, 0);
+  floorPlan(b, { name: 'kit-lab-nave', outline: NAVE, levels: [0], base: 'rubber', colors: CRYO_FLOOR }); deck(b, 'kit-lab-nave', NAVE, 0);
+  const screen = { at: [79.2, 2.1, -13.45] as V3, w: 1, h: 0.94 };
+  b.data.screens.push({ kind: 'hullDT', pos: screen.at, yaw: 0, w: 1, h: 0.94, deck: 'KIT LAB' });
+  const openings = [{ edge: 1, along: 5.5, width: 3, bottom: 0, top: 3.5 }];
+  // North: padding, a riser, a screen, a hatch. South and west: the clinic.
+  vaultWalls(b, { outline: CRYO, floor: 0, roof, openings, skip: [2, 3], screens: [screen], bay: ({ edge, index }) => edge === 0 ? (['quilt', 'riser', undefined, undefined, 'hatch', 'quilt'] as const)[index] : undefined });
+  vaultWalls(b, { outline: CRYO, floor: 0, roof, skip: [0, 1], style: CLINIC_WALL });
+  ceiling(b, { outline: CRYO, y: roof, beams: 'x', coffer: () => 'panel', style: { beam: 'pearlCool', panel: 'ink', metal: 'pearl', frost: 0 } });
+  const leaf = deckDoor(b, door, 'z', 3, 3.5, { color: 0xffb673 });
+  b.data.doors.push({ id: 'cryo', pos: [door[0], 1.75, door[2]], size: [0.3, 3.5, 3], axis: 'z', leaf, lockedUntil: 'never' });
+  for (const x of [75.5, 82.5]) panelLight(1.4, 0.4, { color: 0xe6ebf6, strength: 1.5, lamp: [26, 13], housing: 'pearlCool' }).place(b, mount([x, roof - 0.3, -8.5], [0, -1, 0], [1, 0, 0]));
+
+  // The hall's kind of arch, a metre and a half deep, with pipes climbing beside it.
+  const arch = new Part();
+  arch.merge(vaultBay(5.4, 6.4, { ...VAULT_WALL, recess: 1.2, downlight: 1.3, seed: 4 }), 0, 0, 0);
+  for (const s of [-1, 1]) {
+    arch.merge(vaultRib([[0, 0], [0, 4.6], ...bend(3.2, 4.6, 3.2, Math.PI, Math.PI * 0.62, 12).slice(1)], { width: 0.42, depth: 0.4, socket: 'drum', splices: [2.1, 5.2], cap: true }), s * 3, 0, 0);
+    const pipes = new Part(), wall = { toward: [0, 0, -1] as V3, reach: 0.2 };
+    coolantMain(pipes, [[0, 0, 0.2], [0, 6.8, 0.2]], 0.085, { bellows: [1.6], brackets: [1.1, 2.4, 5], wall }); coolantMain(pipes, [[0.27, 0, 0.2], [0.27, 6.8, 0.2]], 0.085, { bellows: [3.4], brackets: [0.8, 2.7, 5], wall });
+    goldLine(pipes, [[0.45, 0, 0.12], [0.45, 6.8, 0.12]], 0.022, { joints: [1.5, 4.4], wall: { toward: [0, 0, -1], reach: 0.12 } });
+    arch.merge(pipes, s * 3.5 + (s < 0 ? -0.45 : 0), 0, 0);
+  }
+  arch.place(b, [99, 0, -13.6]);
+  panelLight(1.6, 0.5, { color: 0xdfe6f8, strength: 1.4, lamp: [60, 18], housing: 'pearlCool' }).place(b, mount([97, 6.8, -7.5], [0, -1, 0], [1, 0, 0]));
+}
+
 export const kitLab: LevelDef = {
   id: 'kit-lab', number: 0, name: 'RING KIT', blurb: 'Every part of the frozen ring, up close.',
   status: 'blockout', par: 120, secrets: 0,
@@ -146,6 +183,9 @@ export const kitLab: LevelDef = {
     b.data.zones.push({ id: 'vault', name: 'VAULT', min: [49, -1, -15], max: [67, 8, 5], checkpoint: [51, 0, -11], yaw: 0, reverb: 'corridor',
       fog: 0x101a1b, fogDensity: 0.014, cold: 1, exposure: 1.15, sky: 0xa8bcb8, ground: 0x283030, amb: 0.7 });
     vault(b);
+    b.data.zones.push({ id: 'cryo', name: 'CRYO DECK', min: [71, -1, -15.5], max: [109, 12, 1], checkpoint: [74, 0, -8.5], yaw: 0, reverb: 'hall',
+      fog: 0x10131f, fogDensity: 0.012, cold: 0.6, exposure: 1.15, sky: 0xc4c6d8, ground: 0x2c2a38, amb: 0.6 });
+    cryo(b);
   },
   script: () => ({ objective: () => 'Walk the kit.' }),
 };

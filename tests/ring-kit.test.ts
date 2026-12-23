@@ -10,6 +10,8 @@ import { RING_LAYERS } from '../src/render/materials/ring-layers';
 import { RING_MEANS } from '../src/render/materials/ring-means';
 import { RING_PAINT_NAMES } from '../src/render/materials/ring-paints';
 import type { Outline } from '../src/levels/shared/blockout';
+import { deckDoorFrame, deckDoorLeaf } from '../src/levels/kit/deck-door';
+import { breathe, breathing } from '../src/levels/kit/pulse';
 import * as THREE from 'three';
 import { weld } from '../src/render/weld';
 
@@ -76,4 +78,19 @@ it('welds a soup without changing a triangle', () => {
   const soup = new THREE.TorusGeometry(1, 0.3, 12, 40).toNonIndexed(), g = weld(soup), p = soup.getAttribute('position'), q = g.getAttribute('position');
   expect(q.count).toBeLessThan(p.count / 4);
   for (let i = 0; i < p.count; i++) for (const get of ['getX', 'getY', 'getZ'] as const) expect(q[get](g.index!.getX(i))).toBe(p[get](i));
+});
+
+it('breathes together every five seconds, by 15%, and goes dark with the mains', () => {
+  const over = Array.from({ length: 500 }, (_, i) => { breathe(i / 100, 1); return breathing(); });
+  expect(Math.max(...over)).toBeCloseTo(1.15, 2); expect(Math.min(...over)).toBeCloseTo(0.85, 2);
+  breathe(5, 1); expect(breathing()).toBeCloseTo(over[0]!, 6);
+  breathe(1, 0.15); expect(breathing()).toBeLessThan(0.05);
+});
+it('shuts a deck door from edge to edge, and lets you through as wide as its colliders do', () => {
+  const { geometry, glass } = deckDoorLeaf(3, 3.5, 0.3), leaf = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), pane = new THREE.Mesh(glass, leaf.material), ray = new THREE.Raycaster();
+  for (let x = -1.48; x <= 1.48; x += 0.08) for (let y = -1.73; y <= 1.73; y += 0.08) {
+    ray.set(new THREE.Vector3(x, y, 2), new THREE.Vector3(0, 0, -1)); expect(ray.intersectObjects([leaf, pane]).length, `${x}, ${y}`).toBeGreaterThan(0);
+  }
+  const frame = deckDoorFrame(3, 3.5).bake(), at = frame.getAttribute('position');
+  for (let i = 0; i < at.count; i++) if (at.getY(i) > 0.1 && at.getY(i) < 2.6) expect(Math.abs(at.getX(i))).toBeGreaterThan(1.45);
 });

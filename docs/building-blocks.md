@@ -225,6 +225,14 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 |---|---|
 | The blockout's colliders without its checkerboard | `collidersOnly(b, () => { blockWalls(…); blockMesh(…) })` in `paint.ts` |
 | Flat walls on any outline, doorways included | `walls(b, { outline, floor, roof, openings, style })`. Styles: `SAGE_WALL`, `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL`, `PLANT_WALL`, or your own. `bay` picks a bay's panels or leaves it bare |
+| The cryo deck's walls | `vaultWalls(b, { outline, floor, roof, openings, style, screens, bay })` in `vault.ts`. Styles: `VAULT_WALL` (ink padding between pearl ribs), `CLINIC_WALL` (rounded pearl panels, chalk line). `bay` picks a filling: `quilt`, `panels`, `riser`, `hatch`, `plain`, `bare`. One arch of any size, as deep as you like: `vaultBay(w, h, { recess })` |
+| A screen that must not move | Name it in `screens: [{ at, w, h, back }]`, `at` being the middle of its glass. No rib crosses it, and a plain dark mount brings the wall out to it. By hand: `screenMount` |
+| Pearl ribs | `vaultRib(line, { width, depth, splices, socket, cap })`: `line` is [out, up] from the foot, bent with `bend`; the room is on +z |
+| The lavender line | `pulseLine(part, points, facing)`. `VAULT_WALL` has it in its cornice; elsewhere give it a `channel`. The game drives every line at once, off the mains (`breathe`) |
+| Coolant plumbing | `coolantMain` (white, with bellows and sprung brackets) and `goldLine` (thin, with bayonets) in `coolant.ts` |
+| A pearl door | `const leaf = deckDoor(b, pos, axis, 3, 3.5, { color, window })`, then give `leaf` to the door |
+| Any section along any line: arches, seals, trim | `molding(points, facing, section)`; `archLine` and `rounded` make the points |
+| Dark clinic floors | `floorPlan`'s `colors: CRYO_FLOOR`: any finish in your own colour, kept clean |
 | The silver drum, bulging or not | `quilt(part, drumWall(line, floor, height, { lean }))` in `surface.ts`. The room is on the left as you walk `line`; `lean(up)` is how far the wall comes in at that height |
 | Curved ring frames and bent panels | `clad(part, vaultWall(section, length, inside))`, or `clad` on a `drumWall` |
 | A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
@@ -249,7 +257,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Lamps smeared on a wet floor | `wetStreaks(plan, { lamps, block, floor, rills })`: one additive draw for up to 20 lamps |
 | Lights | `panelLight`, `growStrip`, `lantern`, `bulkhead`, `lowLamp`. `lamp` takes one of ten pooled lamps, `wash` fakes the bounce for nothing |
 
-**One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `frost`, `wet`, `shade` and `wear` are per piece. For something that thaws or sweats while you watch, `Part.bake()` it into a mesh with its own `ringMaterial(undefined, weather)` and move `weather` (`jacket-pipe.ts`).
+**One material.** Everything is the material `ring` in a named paint (`src/render/materials/ring-paints.ts`), so a room's whole construction merges into a few draws. A new colour is one line there. `clean: true` keeps damp runs, dirt and the photograph's own stains off it; `wear: 'stitch'` quilts it in diamonds, by its uv. `frost`, `wet`, `shade` and `wear` are per piece. For something that thaws or sweats while you watch, `Part.bake()` it into a mesh with its own `ringMaterial(undefined, weather)` and move `weather` (`jacket-pipe.ts`).
 
 **Surfaces** are photographs made seamless by `node scripts/textures.ts [layer…] [--preview]` from `reference-images/hydroponics/MT*.jpeg`, or painted there when no photograph suits. The pictures were generated for this project; none is stock or third-party. Adding a layer costs 11 MB of GPU memory, so prefer a new paint on an old layer.
 

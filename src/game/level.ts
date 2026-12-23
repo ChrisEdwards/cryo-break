@@ -39,7 +39,7 @@ export type Card = 'cyan' | 'amber';
 export interface DoorDef {
   id: string; pos: V3; size: V3; card?: Card; axis: 'x' | 'z'; lockedUntil?: string; window?: boolean;
   /** Optional art for the moving leaf, centred on its X/Y face and using a material registered by the level. */
-  leaf?: { mat: string; geometry: THREE.BufferGeometry };
+  leaf?: { mat: string; geometry: THREE.BufferGeometry; /** its window, in the shared `glass` */ glass?: THREE.BufferGeometry };
   /** A pressure hatch, with no status lamps: it draws back `recess` metres along its axis, then rises behind the wall. */
   hatch?: { recess: number; lift: number; seconds: number };
   /** Its status lamps stay over the opening instead of riding up with the leaf. For tall rooms, where they would hang in the air. */

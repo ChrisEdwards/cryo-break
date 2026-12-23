@@ -12,7 +12,10 @@ export interface RingPaint {
   relief?: number;
   /** What shows on a rubbed edge: bare metal under paint, or the same stuff polished. */
   /** `slots` is polished plate with rows of square holes 5 cm apart, cut in the shader so they stay crisp at your feet. */
-  wear?: 'bare' | 'polish' | 'chalk' | 'slots';
+  /** `stitch` is padding quilted in diamonds 26 cm across, also worked out in the shader. The shape's uv decides where they fall. */
+  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch';
+  /** Kept dry and wiped down for eleven years: no damp has run down it, and its tone hardly drifts. */
+  clean?: boolean;
   /** Metres per repeat, if not the layer's own. */
   tile?: number;
 }
@@ -131,6 +134,18 @@ export const RING_PAINTS = p({
   frost: { layer: 'frost', tint: 0xdfe8ec, metal: 0, wear: 'chalk' },
   coilIce: { layer: 'coilIce', tint: 0xc3d6da, metal: 0, wear: 'chalk' },
   basinIce: { layer: 'basinIce', tint: 0x1f5a49, metal: 0, wear: 'chalk' },
+  // The cryo deck: a clinic, not a farm. Enamel kept clean, and nothing green in it.
+  pearl: { layer: 'enamel', tint: 0xc6c8cf, metal: 0.03, rough: -0.1, relief: 0.25, wear: 'chalk', clean: true },
+  pearlWarm: { layer: 'enamel', tint: 0xc9c8c9, metal: 0.03, rough: -0.07, relief: 0.25, wear: 'chalk', clean: true },
+  pearlCool: { layer: 'enamel', tint: 0xbdc1cb, metal: 0.03, rough: -0.08, relief: 0.25, wear: 'chalk', clean: true },
+  ink: { layer: 'plastic', tint: 0x232a45, metal: 0, rough: 0.05, relief: 0.5, wear: 'chalk', clean: true },
+  inkPad: { layer: 'plastic', tint: 0x232a45, metal: 0, rough: 0.02, relief: 0.25, tile: 0.9, wear: 'stitch', clean: true },
+  plum: { layer: 'enamel', tint: 0x51435a, metal: 0.03, rough: -0.02, relief: 0.25, wear: 'chalk', clean: true },
+  plumPad: { layer: 'rubber', tint: 0x51435a, metal: 0, rough: -0.12, relief: 0.6, wear: 'chalk', clean: true },
+  chalk: { layer: 'enamel', tint: 0x8fa3ba, metal: 0.03, rough: -0.04, relief: 0.25, wear: 'chalk', clean: true },
+  // Only for coolant lines a finger or two thick, and their joints.
+  gold: { layer: 'brushed', tint: 0xcfa559, metal: 0.62, rough: 0.04, relief: 0.5, wear: 'polish', clean: true },
+  goldDull: { layer: 'cast', tint: 0xa47c3f, metal: 0.6, rough: -0.08, relief: 0.3, tile: 0.42, wear: 'polish', clean: true },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

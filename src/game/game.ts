@@ -5,6 +5,7 @@ import { CREWED } from '../levels/crewed';
 import { fits } from './level-bake';
 import type { LevelCrew } from './level-crew';
 import { doorLeaf, doorPlace } from '../render/door-leaf';
+import { breathe } from '../levels/kit/pulse';
 import { buildSpark, buildCanister, buildColdCanister, buildLampHousing } from '../render/props';
 import { buildScreen, type Screen, type ScreenWorld } from '../render/screens';
 import { flickerLevel, buildBeam, buildMotes } from '../render/lighting';
@@ -1317,6 +1318,7 @@ export class Game {
     (this.scene.background as THREE.Color).copy(fog.color).multiplyScalar(0.3);
     const ka = Math.min(1, dt * 1.2);
     this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemiK += (this.ambTarget.k - this.hemiK) * ka; this.hemi.intensity = this.hemiK * (0.25 + 0.75 * this.mains);
+    breathe(this.time.now, this.mains);
     this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.rich += (this.ambTarget.rich - this.rich) * ka; this.post.setExposure(this.exposure, this.rich);
     // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
     // same frame you land, so 'grounded' alone would miss it)

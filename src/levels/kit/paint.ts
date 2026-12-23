@@ -161,7 +161,7 @@ function bendQuad(quad: G, r: number): G {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2)); g.setAttribute('color', new THREE.BufferAttribute(colors, 4, true));
   return g;
 }
-function tintAll(g: G, color: number, alpha: number) {
+export function tintAll(g: G, color: number, alpha: number) {
   const c = new THREE.Color(color).convertLinearToSRGB();
   eachTier(g, (t) => {
     const n = t.getAttribute('position').count, a = new Uint8Array(n * 4);

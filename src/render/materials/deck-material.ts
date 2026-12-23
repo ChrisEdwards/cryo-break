@@ -2,7 +2,7 @@
 // (levels/shared/floor-plan.ts). One material and one draw for every floor, ramp, insert and landing of a room. Trim on
 // the seams, drain rings, painted lines, stencils, wear and stains are all drawn here, not modelled.
 import * as THREE from 'three';
-import { DECK_LAYERS, DECK_TILE, deckFloorLayers } from './deck-floor';
+import { DECK_LAYERS, DECK_TILE, type DeckLayer, deckFloorLayers } from './deck-floor';
 import { BOUNDARY_RANGE, type FloorPlan, type Stencil } from '../../levels/shared/floor-plan';
 
 const LAYERS = DECK_LAYERS.length;
@@ -101,6 +101,9 @@ const GLSL_COMMON = /* glsl */`
   uniform vec4 uDeckRings[DECK_RINGS];
   #endif
   uniform float uDeckUpper, uDeckRime;
+  #ifdef DECK_COLORS
+  uniform vec4 uDeckColors[${DECK_LAYERS.length}];
+  #endif
   varying vec3 vDeckW;
   varying vec3 vDeckN;
   vec3 deckN = vec3(0.0, 0.0, 1.0);
@@ -217,6 +220,21 @@ const GLSL_SURFACE = /* glsl */`
     vec3 n = textureGrad(uDeckNormal, cell, deckUVdx, deckUVdy).xyz * 2.0 - 1.0;
     vec3 orm = textureGrad(uDeckOrm, cell, deckUVdx, deckUVdy).rgb;
     float rough = orm.g, metal = orm.b, ao = orm.r;
+    #ifdef DECK_COLORS
+    vec4 own = uDeckColors[int(layer)];
+    if (own.a > 0.5) {
+      float mean = dot(textureLod(uDeckAlbedo, vec3(0.5, 0.5, layer), 10.0).rgb, vec3(0.333));
+      albedo = own.rgb * mix(1.0, dot(albedo, vec3(0.333)) / mean, 0.35); stain = min(stain, 0.0) * 0.4;
+      if (layer > 1.5 && layer < 2.5) {
+        // Flecks a few millimetres across, thrown in while it was wet; from afar, their average.
+        float px = max(length(Px), length(Py));
+        vec2 f = P * 46.0, at = fract(f) - 0.5 - 0.3 * (vec2(deckHash(floor(f)), deckHash(floor(f) + 7.7)) - 0.5);
+        float kind = deckHash(floor(f) + 3.3), dot1 = 1.0 - smoothstep(0.12, 0.3, length(at * vec2(1.0, 1.0 + kind)));
+        float fleck = mix(dot1 * step(0.8, kind), 0.03, smoothstep(0.006, 0.02, px));
+        albedo = mix(albedo, kind > 0.93 ? vec3(0.2, 0.15, 0.24) : vec3(0.4, 0.43, 0.5), fleck * 0.55); rough = 0.34 + (rough - 0.4) * 0.35;
+      }
+    }
+    #endif
     #ifdef DECK_GRATING
     if (layer > 5.5 && layer < 6.5 && Ng.y > 0.9) {
       // Real depth, worked out rather than modelled: follow the eye down into the cell to the first bar it meets.
@@ -319,6 +337,8 @@ export interface DeckOptions {
   film?: number;
   /** White crust on ramps and anything else off the plan, 0..1: match what `stain` puts on the flats. */
   rime?: number;
+  /** Finishes in a colour of your own, kept clean: no bloom, no crust, and pale flecks in the resin. */
+  colors?: Partial<Record<DeckLayer, number>>;
   /** Drain rings round posts and columns: x, z, floor height, outer radius. */
   rings?: [number, number, number, number][];
 }
@@ -329,7 +349,9 @@ export function deckMaterial(o: DeckOptions) {
   material.defines = { ...material.defines, DECK_RINGS: rings.length };
   const grating = plan.finishes.has('grating');
   if (grating) material.defines.DECK_GRATING = '';
+  if (o.colors) material.defines.DECK_COLORS = '';
   const uniforms: Record<string, THREE.IUniform> = {
+    uDeckColors: { value: DECK_LAYERS.map((name) => { const c = o.colors?.[name]; if (c === undefined) return new THREE.Vector4(); const { r, g, b } = new THREE.Color(c); return new THREE.Vector4(r, g, b, 1); }) },
     uDeckAlbedo: { value: albedo }, uDeckNormal: { value: normal }, uDeckOrm: { value: orm },
     uDeckIndex: { value: planTexture(plan.index, plan, false) }, uDeckField: { value: planTexture(plan.fields, plan, true) },
     uDeckStencil: { value: atlas }, uDeckStencilData: { value: table },
@@ -358,7 +380,7 @@ export function deckMaterial(o: DeckOptions) {
         reflectedLight.indirectDiffuse *= deckAO;
         reflectedLight.indirectSpecular *= mix(1.0, deckAO, 0.7);`);
   };
-  material.customProgramCacheKey = () => `deck ${rings.length} ${grating}`;
+  material.customProgramCacheKey = () => `deck ${rings.length} ${grating} ${!!o.colors}`;
   material.userData.plan = plan;
   return material;
 }

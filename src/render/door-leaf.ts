@@ -12,7 +12,7 @@ const CLEAR = 0.012;
 /** The leaf, centred on the door's position and turned to its axis. */
 export function doorLeaf(mats: Record<string, THREE.Material>, { axis, size: [x, h, z], leaf: art, window, hatch, sight }: DoorDef): THREE.Object3D {
   const [w, t] = axis === 'x' ? [x, z] : [z, x];
-  const leaf = art ? new THREE.Mesh(art.geometry, mats[art.mat]) : buildDoorLeaf(mats as Parameters<typeof buildDoorLeaf>[0], w, h, t, window ?? false, sight);
+  const leaf = art ? new THREE.Group().add(new THREE.Mesh(art.geometry, mats[art.mat]), ...(art.glass ? [new THREE.Mesh(art.glass, mats.glass)] : [])) : buildDoorLeaf(mats as Parameters<typeof buildDoorLeaf>[0], w, h, t, window ?? false, sight);
   if (!hatch) leaf.scale.set((w - CLEAR) / w, 1, (t - CLEAR) / t);
   if (axis === 'z') leaf.rotation.y = Math.PI / 2;
   return leaf;
