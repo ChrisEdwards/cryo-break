@@ -313,10 +313,12 @@ Nothing breaks open: no holes, fire or wreckage.
 
 **Feeling:** leaving. **Remember:** the light changing colour. **Keep:** the car, the ride, the landing's jade. **What looks bad today:** blotched rust-brown everywhere, bare concrete outside the gate.
 
-- **It's Level 2's car and shaft, before the frost.** Wrap `buildSpireShaft` in `collidersOnly` and call `dressShaft(b)` ([`shaft-dress.ts`](../../src/levels/shared/shaft-dress.ts)); hang `counterweight()` on the moving ropes; repaint the car with `dressCar` ([`car-dress.ts`](../../src/levels/shared/car-dress.ts)) and a weather of 0, 0, 0, so the car you leave in is the car you wake up stuck in: riveted black plate, planed rails, painted panels, coved ribs, its green ceiling vent.
-- **The approach** from the dais is a pearl reveal two metres deep, in the atrium's ribs. The threshold is where white ends and black steel starts.
-- **The ride:** the lavender line runs up the shaft wall for eight metres and stops. A stretch lit only by the car. Then, from above, jade edges down the plates from the *DECK 3 · HYDROPONICS* landing. Fade as today.
-- **Life:** counterweight passing, cables running, the gate's shadow sliding over the wall.
+- **It's Level 2's car and shaft, before the frost** ([`spire-room.ts`](../../src/levels/wake-cycle/spire-room.ts) over [`shaft-dress.ts`](../../src/levels/shared/shaft-dress.ts) and [`car-dress.ts`](../../src/levels/shared/car-dress.ts), weather 0, 0, 0), so the car you leave in is the car you wake up stuck in: riveted black plate, planed rails, painted panels, coved ribs, its ceiling vent, dim here. Its lamp is paler than halogen and hangs 24 cm lower than Level 2's, so black steel stays black.
+- **The approach:** collars on the dais door's lining, then a pearl throat to 8 cm short of the car, with the lavender line in a groove all the way round. The threshold is where white ends and black steel starts.
+- **The ride:** the line climbs out of the arch in a white channel and stops at a blank cap eight metres up. With it on the wall that slides past the gate: a cable ladder with three gold cores, governor ropes, a planed track, and the metres above Deck 2 in stencil, which are what tell your eye you're climbing. Then a stretch lit only by the car. Then approach lamps, each brighter than the last, and the jade landing. Fade as before; every sound and the end come at the same tick.
+- **Life:** Level 2's counterweight, 4 200 KG, passes the rear panes at the same moment as the old one did.
+- **The landing's jade lamp hangs behind the gate line,** or the car swallows it and it burns out the sign.
+- **Costs (draws/triangles):** `sl1` 119/107k with the atrium behind you, `sl2` 87/102k, `sl3` 84/95k, the ride's peak 74/78k. Looking back into the atrium from the car 213/359k, nearly all atrium.
 
 **Cameras:** `sl1` from the dais, `sl2` climbing, `sl3` the first jade.
 
