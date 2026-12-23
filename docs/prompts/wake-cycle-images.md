@@ -23,6 +23,10 @@ The game decides layout and every screen; the pictures decide architecture, mate
 
 - **AT1, AT5:** the walkway, side doors and small wall displays sit a little off the plate, and the board's frame in AT5 is wider on the left. Build them where they are today.
 - **AT1:** the ribs lean towards bare steel. They are satin pearl enamel, not metal.
+- **WM1:** the pod is the wrong shape. Today's pod (`cryopod.ts`) stays; AC2 to AC4 show it right. Take only the canopy's frost, the inner light and the hose fittings from this sheet.
+- **AC1, AC2:** the lavender line is a bright neon stripe down the middle of the roof. Build it as `rooms.md` says: recessed in a cornice, soft, 4 cm wide.
+- **AT3:** the walkway's edge is a solid white parapet. Keep today's edge and its collider, and take only the enamel and the dark cap.
+- **AT6:** the purge pours from big columns at the picture's edges. The four manifolds stay where they are, and the mist keeps the shape the fight was tuned for.
 
 ## The same in every picture
 
