@@ -70,7 +70,7 @@ export function stacksHall(b: LevelBuilder, s: 1 | -1) {
   }
   goldLine(p, [[s * 11.3, floor, Z0 + 0.2], [s * 11.3, 9.5, Z0 + 0.2], [s * (S.back - 0.4), 9.5, Z0 + 0.2]], 0.05, { every: 3, far: true });
   for (const [x, y, z] of BAY_LAMPS) {
-    p.add('steelDark', tube([[s * x, S.ceil - 0.4, z], [s * x, y + 0.3, z]], 0.03, 8, { swap: true }), {}).add('pearl', box(0.5, 0.2, 0.9, 0.06).translate(s * x, y + 0.22, z), {});
+    p.add('steelDark', tube([[s * x, S.ceil - 0.4, z], [s * x, y + 0.3, z]], 0.03, 8, { swap: true }), { fine: 0.03 }).add('pearl', box(0.5, 0.2, 0.9, 0.06).translate(s * x, y + 0.22, z), {});
     p.lens(box(0.36, 0.03, 0.74, 0.006).translate(s * x, y + 0.11, z), 0xdfe6ff, 1.3);
   }
   p.place(b, [0, 0, 0]);
@@ -80,7 +80,7 @@ export function stacksHall(b: LevelBuilder, s: 1 | -1) {
 function rail(p: Part, x: number, y: number) {
   const n = 9;
   for (let i = 0; i <= n; i++) p.add('steelDark', box(0.05, 1.02, 0.05, 0).translate(x, y + 0.51, Z0 + 0.3 + (L - 0.6) * i / n), {});
-  for (const [h, r] of [[1.04, 0.03], [0.56, 0.02]] as const) p.add('yellow', tube([[x, y + h, Z0 + 0.3], [x, y + h, Z1 - 0.3]], r, 6, { swap: true }), {});
+  for (const [h, r] of [[1.04, 0.03], [0.56, 0.02]] as const) p.add('yellow', tube([[x, y + h, Z0 + 0.3], [x, y + h, Z1 - 0.3]], r, 6, { swap: true }), { fine: r });
   // A second line of light, let into the underside of the handrail: the ranks in front hide the one below the lip.
   p.lens(box(0.035, 0.022, L - 0.6, 0.003).translate(x, y + 0.995, ZM), COLD, 1.7);
 }
@@ -89,7 +89,7 @@ function rail(p: Part, x: number, y: number) {
 export function walkRail(a: V2, c: V2, y: number): Part {
   const p = new Part(), len = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(len / 1.5)), at = (t: number): V2 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), [mx, mz] = at(0.5);
   for (let i = 0; i <= n; i++) { const [x, z] = at(i / n); p.add('pearlCool', box(0.05, 1.06, 0.05, 0.01).rotateY(yaw).translate(x, y + 0.53, z), {}).add('plum', box(0.12, 0.03, 0.12, 0.006).rotateY(yaw).translate(x, y + 0.015, z), {}).add('stainless', hexBolt(0.01).rotateX(-Math.PI / 2).translate(x, y + 0.03, z + 0.045), {}); }
-  for (const [h, r] of [[1.08, 0.03], [0.56, 0.02]] as const) p.add('yellow', tube([[a[0], y + h, a[1]], [c[0], y + h, c[1]]], r, 10, { swap: true, caps: true }), {});
+  for (const [h, r] of [[1.08, 0.03], [0.56, 0.02]] as const) p.add('yellow', tube([[a[0], y + h, a[1]], [c[0], y + h, c[1]]], r, 10, { swap: true, caps: true }), { fine: r });
   p.add('steelDark', box(len, 0.1, 0.012, 0.003).rotateY(yaw).translate(mx, y + 0.08, mz), {});
   return p;
 }

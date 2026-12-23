@@ -3,11 +3,11 @@
 import type * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { BOUNCE_WORLD, bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
-import { RING, ringMaterial } from '../../render/materials/ring';
+import { fineRing, RING, RING_FINE, ringMaterial } from '../../render/materials/ring';
 import { eachTier } from '../../render/tiers';
 import { COVES, EXIT_LAMP, HOODS, SPRING } from './podbay-shell';
 
-export const BAY_RING = 'ring-podbay', BAY_GLASS = 'podbay-glass';
+export const BAY_RING = 'ring-podbay', BAY_FINE = 'ring-podbay-fine', BAY_GLASS = 'podbay-glass';
 /** Quilting drawn this many times larger than the shader's own: this roof is seen from ten metres. */
 const BIG = 1.9;
 const FULL = { value: 1 };
@@ -57,21 +57,22 @@ const PALE = 'smoothstep(0.05, 0.22, dot(diffuseColor.rgb, vec3(0.3333)))';
 
 /** Draw what `build` makes in the bay's own material. Only `casts` throws shadows. */
 export function inBay(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(BAY_RING, 'steel', () => { const m = raking().apply(bounce().apply(aubergine(ringMaterial()), `mix(0.2, 1.4, ${PALE})`), `mix(4.0, 1.1, ${PALE})`); m.name = BAY_RING; return m; });
+  const made = () => { const m = raking().apply(bounce().apply(aubergine(ringMaterial()), `mix(0.2, 1.4, ${PALE})`), `mix(4.0, 1.1, ${PALE})`); m.name = BAY_RING; return m; };
+  b.derive(BAY_RING, 'steel', made); b.derive(BAY_FINE, 'steel', () => fineRing(made()));
   const geo = b.geo;
   b.geo = (mat, g, o) => {
-    if (mat !== RING) return geo.call(b, mat, g, o);
+    if (mat !== RING && mat !== RING_FINE) return geo.call(b, mat, g, o);
     const skin = String(g.userData.skin ?? '');
     if (skin.startsWith(`${RING}:inkPad`)) eachTier(g, (t) => { const uv = t.getAttribute('uv').array as Float32Array; for (let i = 0; i < uv.length; i++) uv[i] = uv[i]! / BIG; });
     g.userData.skin = skin.replace(RING, BAY_RING);
     const shell = o?.batch === 'shadow-shell', shade = casts && o?.castShadow !== false;
-    geo.call(b, BAY_RING, g, { nativeUV: true, batch: shell ? 'shadow-shell' : shade ? 'bay-casts' : 'bay', castShadow: shade || shell });
+    geo.call(b, mat === RING ? BAY_RING : BAY_FINE, g, { nativeUV: true, batch: shell ? 'shadow-shell' : shade ? 'bay-casts' : 'bay', castShadow: shade || shell });
   };
   try { build(); } finally { b.geo = geo; }
 }
 
 /** The level's materials for something a script builds in this room: kit paint in the bay's own light. */
-export const inBayLight = (mats: object): Record<string, THREE.Material> => { const all = mats as Record<string, THREE.Material>; return Object.assign(Object.create(all) as typeof all, { [RING]: all[BAY_RING]! }); };
+export const inBayLight = (mats: object): Record<string, THREE.Material> => { const all = mats as Record<string, THREE.Material>; return Object.assign(Object.create(all) as typeof all, { [RING]: all[BAY_RING]!, [RING_FINE]: all[BAY_FINE]! }); };
 
 /** The nave's deck laid in tiles two feet across: a dark joint, each tile its own tone, and one in a dozen from a paler lot. */
 export function tiled<M extends THREE.Material>(m: M): M {
