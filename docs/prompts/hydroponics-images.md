@@ -29,6 +29,8 @@ The first Tower Hall set (TH1–TH8) predates this and was made from text alone;
 - **SA1** puts a table in front of the island. Build the lit work place into the island itself, so the loop round it stays clear.
 - **BG2** shows an ice basin where the room has a shallow trench. **BG3** shows a blank screen: ours reads 1,472.
 - **NU1** and **EL1** were made without a plate. Take their materials and light, not their layout.
+- **TH1–TH4, TH8, TH9, TD1 and TF1** are evenly bright. Take their colour, planting, frost and materials, and keep deeper shade between the pools of light, so the towers are what glows. **TH9**'s carts stand against the drum: keep them out of the fighting lanes.
+- **HW1** to **HW3** are brighter than the passage should be: low, dim and quiet comes first. **HW1**'s cart must leave the full width clear to run through.
 - **PH3** has an extra rear hatch, and **GH1** an extra service door high on the back wall. Neither leads anywhere, so leave them out or make them plainly sealed plant access.
 
 **Make it again if you see:** brown or wilted plants, a glass roof or sky, a view into space, vines growing on walls, bridges or water pipes, vines that look limp, bare or stringy, red or orange fruit in a frozen room, people or robots, or the usual dark corridor with blue light.
