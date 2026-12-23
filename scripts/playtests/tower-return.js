@@ -203,12 +203,15 @@ player.teleport(new V(...gantry[3]), 0); p.step(0.6);
 run([...gantry.slice(0, 3).reverse(), deck(66.6, -93.2)]);
 check(!game.sealed.size, 'The west door shut on the player');
 p.render(); await shot('tower-return-west');
-for (let i = 0; i < 400 && !game.sealed.size; i++) {
-  const eye = player.eye(), seen = foes().find((e) => game.physics.los(eye, e.chest));
-  if (seen) aim(seen.chest.toArray());
+// They are 40 to 60 m off and zigzag: take the nearest, lead it, and allow for misses.
+for (let i = 0; i < 3000 && !game.sealed.size; i++) {
+  const eye = player.eye(), away = (e) => e.chest.distanceTo(eye), seen = foes().filter((e) => game.physics.los(eye, e.chest)).sort((a, b) => away(a) - away(b))[0];
+  if (seen) aim(seen.chest.addScaledVector(seen.vel, seen.chest.distanceTo(eye) / 90).toArray());
+  game.weapons.cells = 200;
   p.step(1 / 60, { fire: Boolean(seen) });
 }
 check(player.pos.z > -94, 'The player moved');
+check(game.sealed.size, 'No shot from the doorstep landed in 50 s');
 locked('A shot from the doorstep');
 hurt = 0;
 const t1 = game.time.now;
