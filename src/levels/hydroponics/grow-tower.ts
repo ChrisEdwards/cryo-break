@@ -15,7 +15,7 @@ import { JADE, ROSE } from './kit/fixtures';
 import { fringe } from './kit/ice';
 import { Part, hash, pick, putLens } from './kit/paint';
 import { box, rod, turn, type G, type V2 } from './kit/shape';
-import { BASIN_FLOOR, BASIN_ICE, CHANNEL_FLOOR, GRATES, HALL_FLOOR, TENDING_DECK, TOWERS, towerFoot } from './tower-layout';
+import { BASIN_FLOOR, BASIN_ICE, HALL_FLOOR, TENDING_DECK, TOWERS, towerFoot } from './tower-layout';
 
 const TAU = Math.PI * 2;
 export const TRAY_PITCH = 2.2, FIRST_TRAY = 1.29;
@@ -63,7 +63,7 @@ export function growTowerMaterials(b: LevelBuilder) {
           // The ring of light is just above: it falls off down the panel, and the crop shades the foot of it.
           panelLight = vColor.g * 2.0 * body * mix(0.12, 1.0, seam) * (0.2 + 0.36 * up + 0.62 * pow(up, 7.0)) * smoothstep(-0.04, 0.2, up);`)
         .replace('#include <emissivemap_fragment>', `
-          totalEmissiveRadiance = mix(vec3(0.12, 0.46, 0.25), vec3(0.42, 0.88, 0.60), panelLight * panelLight) * panelLight;`);
+          totalEmissiveRadiance = mix(vec3(0.12, 0.46, 0.25), vec3(0.42, 0.88, 0.60), panelLight * panelLight) * panelLight * 1.4;`);
     };
     m.customProgramCacheKey = () => CORE;
     return m;
@@ -132,6 +132,13 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
       const a = (j + tier % 2 / 2) / POTS * TAU, cup = turn([[0.185, 0], [0.18, 0.018], [0.155, 0.02], [0.14, 0.006]], 12);
       p.add('pvcGrey', upClose(cup, 13).translate(1.35 * Math.cos(a), y + 0.19, 1.35 * Math.sin(a)), { shade: 0.7, shadow: false });
       p.add('black', upClose(turn([[0.15, 0.011], [0, 0.011]], 10), 15).translate(1.35 * Math.cos(a), y + 0.19, 1.35 * Math.sin(a)), { shadow: false });
+    }
+    // Its underside is plant: ribs out to the rim, the feed ring, and a drain from each pair of cups. Jade off the ring of light washes over it.
+    if (!far && tier) {
+      p.add('steelDark', turn([[1.12, -0.203], [1.5, -0.203], [1.5, -0.18]], 28).translate(0, y, 0), { frost: frost * 0.5 });
+      for (let j = 0; j < 12; j++) { const a = (j + 0.5) / 12 * TAU; p.add('whiteCool', out(box(0.035, 0.06, 0.5, 0.006), 1.36, a, y - 0.215), { frost: frost * 1.4, slide: true }); }
+      p.add('teal', turn([[1.3, -0.25], [1.325, -0.225], [1.35, -0.25], [1.325, -0.275], [1.3, -0.25]], 24).translate(0, y, 0), { frost });
+      for (let j = 0; j < 4; j++) { const a = (j + 0.2) / 4 * TAU; fringe(p, [1.32 * Math.cos(a), y - 0.27, 1.32 * Math.sin(a)], [1.32 * Math.cos(a + 0.5), y - 0.27, 1.32 * Math.sin(a + 0.5)], { max: 0.26 * stock.frost, seed: seed * 9 + tier * 4 + j, density: 6, cover: 0.7, far: true }); }
     }
     // Uprights in lengths of one tray, so each is culled with its own tier, clamped to the rim.
     for (let j = 0; j < legs; j++) {
@@ -211,10 +218,6 @@ export function growTowerEffects(g: Game, vaultPanels: readonly (readonly [numbe
     dir: new THREE.Vector3((i % 2 ? -0.17 : 0.14) + side * 0.078, -1, -0.25 + side * 0.034),
     len: 23 + (side === 0 ? 5 : 0), angle: side === 0 ? 0.091 : 0.052,
     color: new THREE.Color(0xc8e2df), strength: side === 0 ? 0.095 : 0.072,
-  }))), ...GRATES.flatMap(([start, end]) => [0.28, 0.5, 0.73].map((t) => ({
-    pos: new THREE.Vector3(THREE.MathUtils.lerp(start!, end!, t), CHANNEL_FLOOR + 2.91, -122.62),
-    dir: new THREE.Vector3(0.24, -1, 0.49), len: 2.89, angle: 0.17,
-    color: new THREE.Color(0xc6e3d3), strength: 0.046,
   })))]);
   g.scene.add(shafts);
   g.tagZone(shafts, new THREE.Vector3(100, 21, -111));

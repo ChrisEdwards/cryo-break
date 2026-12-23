@@ -3,6 +3,8 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, lathe } from '../../render/models';
 import { plantRandom } from '../../render/foliage-species';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
+import { fringe, rime } from './kit/ice';
+import { Part, hash } from './kit/paint';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
 import { AMBER, COLD, DARK, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
 
@@ -71,6 +73,12 @@ export function finishChannel(b: LevelBuilder) {
     for (const [h, r, offset, mat] of [[0.94, 0.14, 0.205, PALE], [1.32, 0.105, 0.235, PALE], [2.48, 0.095, 0.18, PALE]] as const) {
       const pz = z + inward * offset, x0 = start + 0.12, x1 = end - 0.12;
       b.geo(mat, rod([x0, y + h, pz], [x1, y + h, pz], r, 12));
+      for (let x = x0; x < x1 - 1; x += 1.6) {
+        const cold = new Part(), k = x * 3 + h * 7, to = Math.min(x1, x + 1.5);
+        rime(cold, [x, y + h + r - 0.004, pz], [to, y + h + r - 0.004, pz], { r: 0.026, seed: k, cover: 0.8, step: 0.12, needles: 6 });
+        if (hash(k, 1) < 0.62) fringe(cold, [x, y + h - r + 0.006, pz], [to, y + h - r + 0.006, pz], { max: h > 2 ? 0.42 : 0.22, seed: k, density: 7, cover: 0.6 });
+        cold.place(b, [0, 0, 0]);
+      }
       const run = x1 - x0;
       const supports = Math.max(2, Math.ceil(run / 3.8));
       for (let j = 0; j < supports; j++) {

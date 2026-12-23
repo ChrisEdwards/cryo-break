@@ -3,6 +3,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { at } from '../../render/models';
 import { along, box as kitBox, rod as kitRod } from './kit/shape';
 import { hallIceCluster } from './grow-tower';
+import { railToFreeze } from './tower-late-ice';
 
 export const HULL = 'tower-shell', FLOOR = 'tower-deck-floor', STEEL = 'tower-steel', SILVER = 'tower-silver';
 export const DARK = 'tower-dark', SAGE = 'farmSage';
@@ -31,6 +32,7 @@ export function beam(b: LevelBuilder, a: V3, end: V3, width: number, depth: numb
 
 /** `solid` gives it a collider: bodies stop at it and can jump it, shots pass between the bars. */
 export function guardrail(b: LevelBuilder, a: V3, end: V3, solid = false) {
+  railToFreeze(b, a, end);
   const dx = end[0] - a[0], dy = end[1] - a[1], dz = end[2] - a[2];
   const run = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
   const point = (t: number, h: number): V3 => [a[0] + dx * t, a[1] + dy * t + h, a[2] + dz * t];
@@ -63,17 +65,19 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
   const right = (t: number): V3 => [THREE.MathUtils.lerp(c[0], d[0], t), c[1], THREE.MathUtils.lerp(c[2], d[2], t)];
   const length = Math.hypot(end[0] - a[0], end[2] - a[2]);
   const y = a[1];
-  const members = Math.ceil(length / 0.11);
+  // Over the channel you look up through it at a slant: wider mesh, shallower bars.
+  const mesh = truss ? 0.11 : 0.16, deep = truss ? 0.032 : 0.018;
+  const members = Math.ceil(length / mesh);
   const width = Math.hypot(a[0] - c[0], a[2] - c[2]);
   for (let i = 0; i < members; i++) {
     const t = (i + 0.5) / members, l = left(t), r = right(t);
-    beam(b, [l[0], y - 0.034, l[2]], [r[0], y - 0.034, r[2]], 0.022, 0.068, STEEL);
+    beam(b, [l[0], y - deep / 2, l[2]], [r[0], y - deep / 2, r[2]], 0.02, deep, DARK);
   }
-  const cross = Math.ceil(width / 0.11);
+  const cross = Math.ceil(width / mesh);
   for (let i = 1; i < cross; i++) {
     const t = i / cross;
     beam(b, [THREE.MathUtils.lerp(a[0], c[0], t), y - 0.022, THREE.MathUtils.lerp(a[2], c[2], t)],
-      [THREE.MathUtils.lerp(end[0], d[0], t), y - 0.022, THREE.MathUtils.lerp(end[2], d[2], t)], 0.018, 0.034, STEEL);
+      [THREE.MathUtils.lerp(end[0], d[0], t), y - 0.022, THREE.MathUtils.lerp(end[2], d[2], t)], 0.016, deep * 0.6, DARK);
   }
   for (const [start, finish] of [[a, end], [c, d]]) {
     beam(b, [start[0], y - 0.075, start[2]], [finish[0], y - 0.075, finish[2]], 0.16, 0.15, SILVER);

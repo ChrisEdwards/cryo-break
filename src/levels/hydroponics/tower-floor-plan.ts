@@ -61,7 +61,6 @@ export function towerZones(mats: Mat[]): Zone[] {
   const channel = polySdf(CHANNEL), secretBay = polySdf(SECRET_BAY), centreDrain = polySdf(rect(76, -121.26, 131, -120.74));
   return [
     // Lowest first. The hall's open floor is tread plate: the default.
-    { id: zoneId(Z.epoxy), sdf: polySdf(rect(72.4, -129.7, 131.2, -123.5)), why: 'Wet row: the first rank of towers dripped here all day, so it is coated to the aisle' },
     { id: zoneId(Z.composite), sdf: polySdf(rect(125.2, -117.2, 138.6, -95.2)), why: 'Crate-wash bay off the east aisle: harvest crates were hosed down and stacked' },
     { id: zoneId(Z.drain, true), sdf: polySdf(rect(133.6, -115.6, 133.96, -96.8)), why: 'The wash bay falls to its own drain' },
     ...[63.8, 67.8, 71.8].map((x) => ({ id: zoneId(Z.rubber), sdf: polySdf(rect(x, -96.2, x + 2.6, -90.4)), why: 'Potting floor by the entry: a rubber lane along each row of benches' })),

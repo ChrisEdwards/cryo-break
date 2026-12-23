@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { drift } from './kit/drift';
-import { AMBER, COLD, JADE, bulkhead, lantern, mount } from './kit/fixtures';
+import { COLD, JADE, bulkhead, lantern, mount } from './kit/fixtures';
 import { fringe, rime } from './kit/ice';
 import { cableTray, gauge, pipe, valve } from './kit/pipes';
 import { ringRib } from './kit/ceiling';
@@ -73,11 +73,11 @@ export function buildPassage(b: LevelBuilder, x0: number, zMid: number, zMouth: 
   p.merge(tray(inner + 0.42 - far - 0.1, 6, 0.4), WEST + 0.32, Y + TOP - 0.34, inner + 0.42, Math.PI / 2);
 
   // One caged lamp still burns at each end. The one between has been dead for years.
-  p.merge(lantern({ color: 0xffd9a0, strength: 1.8, lamp: [7, 6.5], housing: 'galvDark' }, 0.26), 56.6, Y + TOP - 0.04, zMid, 0, Math.PI);
+  p.merge(lantern({ color: 0xffe2b8, strength: 2, lamp: [3.5, 4], housing: 'galvDark' }, 0.26), 56.6, Y + TOP - 0.04, zMid, 0, Math.PI);
   p.mergeAt(bulkhead({ color: 0x20262a, strength: 0.02, housing: 'castGrey', frost: 0.7 }, 0.17), mount([57.5, Y + TOP - 0.1, -93.6], [0, -1, 0], [1, 0, 0]));
   p.mergeAt(bulkhead({ color: COLD, strength: 1.6, housing: 'castGrey', frost: 0.6, lamp: [5.5, 6.5] }, 0.17), mount([57.5, Y + TOP - 0.1, -98.4], [0, -1, 0], [1, 0, 0]));
-  // The nursery's warmth reaches a couple of metres in; the hall's light comes to meet it round the far corner.
-  p.lamp(x0 + 0.9, Y + 1.9, zMid, AMBER, 4.5, 4.6);
+  // The nursery's warmth stays on its own door: in here the light is cold from the sill on.
+  p.lamp(x0 + 2.2, Y + 2.2, zMid - 0.4, COLD, 7, 6.5);
   p.lamp(60.5, Y + 1.5, zMouth - 0.7, 0x86f5c4, 15, 9);
   p.lamp(57.5, Y + 1.5, -92.6, COLD, 3.2, 7); // what bounces back off the pale pads
 
