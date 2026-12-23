@@ -82,10 +82,12 @@ Ask for clean cut-outs on flat grey, evenly lit, no overlap. Add its box, base a
 
 ## Cost
 
-- **Two draws: a `BatchedMesh` for near plants, one instanced quad for all the cards.** A batch counts as one draw and isn't: the browser makes a separate GPU draw of each thing in it, about 2.5 µs apiece here. The Heart's 8,500 plants in view cost 29 ms that way and 11 ms with the cards out of the batch, for the same picture.
-- To find what a garden costs, push its vertices off screen (`gl_Position = vec4(2.0)`). If the time stays, it's the number of things drawn, and no cheaper shader or depth pre-pass will help.
+- **A `BatchedMesh` for near plants, one instanced quad for all the cards.** A batch counts as one draw and isn't: the browser makes a separate GPU draw of each thing in it, about 2.5 µs apiece here. The Heart's 8,500 plants in view cost 29 ms that way and 11 ms with the cards out of the batch, for the same picture.
+- To find what a garden costs, push its vertices off screen (`gl_Position = vec4(2.0)`). If the time stays, it's the number of things drawn: fix that first. If it goes, it's lighting leaves that other leaves hide.
+- **A cover: the same plants drawn first, cut out and not coloured** (`coverOf`). It took the west terrace from 19.4 to 15.4 ms, same picture, for 2 draws and the near plants' triangles again. Set it back a hair (`polygonOffset`) and leave the plants' own shader and depth test alone. Asking for exactly equal depth lost every far card, and let through a bad pixel that bloom spread over the whole screen. The frozen crops gained nothing from one.
+- **The lamps' shadow maps have to keep up with the wind.** Redrawing one a frame costs the Heart 2 to 3 ms, but with the sway stopped up to 15 % of the picture changed.
 - `LIVING_CAP` holds the view: the levels draw in when it fills up. Vines cost the most, being many and near. Trees near the eye are 50,000 to 70,000 triangles each.
 - **Shadows cost as much as the view if you let them.** A lamp over the garden redraws every caster. They have their own batch with the furthest level's budget, and only tall plants and vines are in it.
-- Leaves need alpha test with coverage-preserving mipmaps and one array layer per tile. This renderer has no multisampling, so alpha-to-coverage does nothing.
+- Leaves need alpha test with coverage-preserving mipmaps and one array layer per tile. Level 2's two edge samples don't smooth a cut-out: alpha-to-coverage hasn't been tried.
 - Change levels by a timed dither, old and new sharing the pixels. By distance alone, plants stay half-dissolved when you stop. When every ghost is busy, a plant waits; it never pops.
 - Measure plants from a settled camera. A pose in mid-air drops the player, and the levels follow the player. Right after a jump the levels are still drawing in, and the count reads up to 300,000 too high.

@@ -35,8 +35,8 @@ export function gardenBriefing(g: Game) {
   };
 }
 
-const FIRST_VALVE_HEARD = 'hydroponics:first-valve-heard';
-const BOTH_VALVES_HEARD = 'hydroponics:both-valves-heard';
+export const FIRST_VALVE_HEARD = 'hydroponics:first-valve-heard';
+export const BOTH_VALVES_HEARD = 'hydroponics:both-valves-heard';
 
 export function valveAnnouncements(g: Game, quiet: () => boolean, backInHall = () => false) {
   const canSpeak = () => !g.player.dead && !g.guide.frame.owns && quiet();

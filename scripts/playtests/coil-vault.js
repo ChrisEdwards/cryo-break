@@ -6,6 +6,7 @@ const {
 const {
   BAY_CRAWLERS, COIL_ENTRY, COIL_GALLERY_CHECKPOINT, COIL_SILL, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
 } = await import('/src/levels/hydroponics/gallery-layout.ts');
+const { BOTH_VALVES_HEARD, FIRST_VALVE_HEARD } = await import('/src/levels/hydroponics/ring-dialogue.ts');
 const { DRAIN_OPEN, PUMP_FIGHT_CLEAR, SUPPLY_SHUT } = await import('/src/levels/hydroponics/ring-valves.ts');
 
 const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -165,8 +166,11 @@ for (const fromHigh of [false, true]) {
   }
   check(live().length === 0, `Could not finish the vault fight: ${positions()}`);
   const expected = (fromHigh ? [lines.entry, lines.supplyNext] : [lines.drainNext, lines.entry, lines.both]);
-  // Let SPARK finish the route hint before testing that a death won't repeat a heard line.
-  for (let i = 0; i < 48 && (log.length < expected.length || game.dialogue.current?.text === expected.at(-1)); i++) p.step(0.25);
+  // Let SPARK finish the route hint: dying through it earns it again, dying after it must not. Her voice plays in real
+  // time and these steps don't, so wait for the line to count as heard, not for a number of seconds.
+  const heard = fromHigh ? FIRST_VALVE_HEARD : BOTH_VALVES_HEARD;
+  for (let i = 0; i < 160 && !game.flags.has(heard); i++) p.step(0.25);
+  check(game.flags.has(heard), 'SPARK never finished the route hint');
   check(JSON.stringify(log) === JSON.stringify(expected), `Valve lines had the wrong timing or order: ${JSON.stringify(log)}`);
 
   game.playerDied();

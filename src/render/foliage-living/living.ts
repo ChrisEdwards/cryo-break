@@ -324,8 +324,9 @@ function material(uniforms: Uniforms, far: boolean, bounce?: BounceField, frozen
   }
   return bounce ? bounce.apply(m, '0.3 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
 }
-function shadowMaterial(uniforms: Uniforms, point: boolean) {
+function shadowMaterial(uniforms: Uniforms, point: boolean, far = false) {
   const m = point ? new THREE.MeshDistanceMaterial() : new THREE.MeshDepthMaterial();
+  if (far) m.defines = { LIVING_FAR: '' };
   m.side = THREE.DoubleSide;
   m.customProgramCacheKey = () => `living-plants-${point ? 'distance' : 'depth'}`;
   m.onBeforeCompile = (shader) => {
@@ -334,6 +335,16 @@ function shadowMaterial(uniforms: Uniforms, point: boolean) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`).replace('#include <map_fragment>', CUTOUT);
   };
   return m;
+}
+
+/** The plants that are near enough to be meshes. The cover is drawn from the same list, so it is sorted once. */
+class NearPlants extends THREE.BatchedMesh {
+  private sortedAt = -1;
+  override onBeforeRender(...args: Parameters<THREE.BatchedMesh['onBeforeRender']>) {
+    const { frame } = args[0].info.render;
+    if (frame === this.sortedAt) return;
+    this.sortedAt = frame; super.onBeforeRender(...args);
+  }
 }
 
 /** Every plant that is a card just now: one quad, drawn as many times as there are. */
@@ -369,6 +380,15 @@ class FarPlants extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material
   override onBeforeRender(renderer: THREE.WebGLRenderer) { this.first?.(renderer); this.first = null; }
 }
 
+/** Lighting a leaf is dear, and most leaves stand behind others. The same plants again, drawn before everything else: cut
+ * out but not coloured, and set a hair further back. What stands behind them is then never lit, leaves and walls alike. The
+ * plants themselves draw as they would without it, so a card that rounds depth differently can't lose a leaf. */
+function coverOf<M extends THREE.Mesh>(plants: M, uniforms: Uniforms): M {
+  const material = shadowMaterial(uniforms, false, plants instanceof FarPlants), cover = Object.create(plants) as M; // whatever changes in the plants changes here
+  material.colorWrite = false; material.polygonOffset = true; material.polygonOffsetFactor = 1; material.polygonOffsetUnits = 4;
+  return Object.assign(cover, { parent: null, material, name: `${plants.name}: cover`, renderOrder: -5, onBeforeRender: plants.onBeforeRender.bind(plants) });
+}
+
 /** Stands in the scene only to be drawn into the lamps' shadow maps. */
 class ShadowBatch extends THREE.BatchedMesh {
   override onBeforeRender() { (this as unknown as { _multiDrawCount: number })._multiDrawCount = 0; }
@@ -386,10 +406,11 @@ const LIKE: Partial<Record<LivingKind, LivingKind>> = { romaine: 'lettuce' };
 
 export class LivingPlants {
   readonly root = new THREE.Group();
-  readonly batch: THREE.BatchedMesh;
+  readonly batch: NearPlants;
   readonly far: FarPlants;
   readonly cards: PlantCards;
   readonly shadows: ShadowBatch | null;
+  readonly covers: THREE.Mesh[];
   /** Triangles in front of the camera at the last update, and how far the levels are drawn in. */
   triangles = 0;
   pull = 1;
@@ -443,7 +464,7 @@ export class LivingPlants {
       cardColor: { value: cards.color.texture }, cardData: { value: cards.data.texture }, cardSize: { value: cards.size }, cardWarm: { value: warm },
       livingPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) }, livingPushAt: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) },
     };
-    this.batch = new THREE.BatchedMesh(plantings.length + GHOSTS, ...total(entries.flatMap((e) => e.model.levels)), material(this.uniforms, false, def.bounce, this.frozen));
+    this.batch = new NearPlants(plantings.length + GHOSTS, ...total(entries.flatMap((e) => e.model.levels)), material(this.uniforms, false, def.bounce, this.frozen));
     this.batch.name = 'Living plants';
     this.far = new FarPlants(plantings.length + GHOSTS, material(this.uniforms, true, def.bounce, this.frozen));
     this.far.name = 'Living plants (far)';
@@ -473,8 +494,11 @@ export class LivingPlants {
     });
     for (let i = 0; i < GHOSTS; i++) { const id = this.batch.addInstance(0); this.batch.setVisibleAt(id, false); this.free.push(id); }
     state.needsUpdate = wounds.needsUpdate = true;
+    // (a frozen crop is thin and lit by one or two lamps: there it wins nothing)
+    this.covers = (this.frozen ? [] : [this.batch, this.far]).map((plants) => coverOf<THREE.Mesh>(plants, this.uniforms));
     for (const mesh of [this.batch, this.far, this.shadows]) if (mesh) { mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; this.root.add(mesh); }
     this.batch.receiveShadow = this.far.receiveShadow = true; this.batch.castShadow = this.far.castShadow = false;
+    if (this.covers.length) this.root.add(...this.covers);
     if (this.shadows) {
       this.shadows.name = 'Living plants (shadows)';
       this.shadows.castShadow = true; this.shadows.sortObjects = false;
@@ -652,7 +676,7 @@ export class LivingPlants {
   dispose() {
     this.state.dispose(); this.wounds.dispose(); this.places.dispose(); this.shadowTexture?.dispose();
     this.shadows?.customDepthMaterial?.dispose(); this.shadows?.customDistanceMaterial?.dispose();
-    this.shadows?.dispose(); this.batch.dispose();
+    this.shadows?.dispose(); this.batch.dispose(); for (const { material } of this.covers) (material as THREE.Material).dispose();
     // A borrower leaves the cards to the garden that made them.
     if (!this.borrows) { this.cards.dispose(); if (lent?.cards === this.cards) lent = null; }
     clearPlantModels();

@@ -79,6 +79,19 @@ describe('living plants', () => {
     plants.dispose();
   });
 
+  it('covers the living garden with the very plants it draws, before anything else, and leaves frozen crops alone', () => {
+    const plants = garden([basil(0, 0), basil(1, 0)]), hall = new LivingPlants({ pos: [0, 0, 0], garden: [basil(0, 0)], frozen: 0.5 });
+    expect(plants.covers.map((c) => c.geometry)).toEqual([plants.batch.geometry, plants.far.geometry]);
+    for (const [i, of] of [plants.batch, plants.far].entries()) {
+      const cover = plants.covers[i]!, m = cover.material as THREE.Material;
+      expect(plants.root.children).toContain(cover);
+      expect(cover.renderOrder).toBeLessThan(of.renderOrder); expect(m.colorWrite).toBe(false); expect(m.polygonOffset).toBe(true);
+      of.visible = false; expect(cover.visible).toBe(false);
+    }
+    expect(hall.covers).toEqual([]);
+    hall.dispose(); plants.dispose();
+  });
+
   it('holds a crowded view under its triangle cap', () => {
     const planter = new GardenPlanter(4);
     planter.bed([[-9, -18], [9, -18], [9, 0], [-9, 0]], 0, 'kitchen', { scale: 1.3, spacing: 0.7 });

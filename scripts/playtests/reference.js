@@ -7,6 +7,10 @@ const codes = globalThis.ONLY ?? Object.keys(spots).filter((name) => /^[a-z]{2}\
 const frames = {};
 let game = c.game;
 const steps = (n, dt = 0.2) => { for (let i = 0; i < n; i++) { p.step(dt); p.clearRobots(); } };
+/** Light, haze and exposure ease into a room over about 5 s. Wait until this one's have arrived, and no longer. */
+const near = (a, b) => Math.abs(a - b) < 0.01 * Math.max(Math.abs(b), 0.01);
+const settled = () => near(game.exposure, game.ambTarget.exposure) && near(game.hemiK, game.ambTarget.k) && near(game.scene.fog.density, game.fogDensityTarget);
+const settle = () => { for (let i = 0; i < 35 && !settled(); i++) steps(1); };
 /** Pictures of a room after something has happened to it. What a code does stays done for the codes after it. `own: true`
  *  keeps the player's own view (a held camera, someone in the picture); `held: true` stops the clock once the pose is taken. */
 const after = {
@@ -63,7 +67,7 @@ for (const code of codes) {
   if (!state.own) {
     p.pose(spots[code].from, spots[code].at);
     p.clearRobots(); game.projectiles.clearEnemy();
-    if (!state.held) { p.step(0.6); p.clearRobots(); }
+    if (!state.held) { p.step(0.6); settle(); }
     p.camera([x, y + 1.62, z], at); // its own lens: no hands, and no guided moment can turn it
     game.spark.visible = false;
   }
