@@ -60,7 +60,7 @@ export function ringMaps(renderer?: THREE.WebGLRenderer) {
 }
 
 /** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
-const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400 }, CLEAN = 1000;
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500 }, CLEAN = 1000;
 /** Quilting: a diamond's width and height, and how far across it is between two seams. Metres. */
 const DIAMOND = [0.26, 0.3] as const, BETWEEN = 1 / Math.hypot(1 / DIAMOND[0], 1 / DIAMOND[1]);
 const N = RING_PAINT_NAMES.length;
@@ -120,7 +120,7 @@ const SURFACE = /* glsl */`
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
     float clean = step(${CLEAN.toFixed(1)}, B.w); B.w -= clean * ${CLEAN.toFixed(1)};
-    float kind = floor(B.w / 100.0), stitch = step(3.5, kind), slots = step(2.5, kind) - stitch, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
+    float kind = floor(B.w / 100.0), braid = step(4.5, kind), stitch = step(3.5, kind) - braid, slots = step(2.5, kind) - stitch - braid, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
     ringDx = dFdx(uv); ringDy = dFdy(uv);
     vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
@@ -207,6 +207,16 @@ const SURFACE = /* glsl */`
       float dark = mix(0.93, 1.0 - 0.4 * crease * crease, seen) * (1.0 + 0.14 * knit);
       albedo *= dark * (1.0 + thread * 2.2); rough = max(rough, 0.92); ringOpen = crease * 0.35 * seen;
     }
+    if (braid > 0.5) {
+      // Two sets of strands wound opposite ways, each passing over one and under the next. Averaged out where finer than a pixel.
+      vec2 turns = vec2(vRingUv.x + vRingUv.y, vRingUv.x - vRingUv.y) / 0.012, id2 = floor(turns), in01 = fract(turns) - 0.5;
+      float px = max(fwidth(turns.x), fwidth(turns.y)), seen = 1.0 - smoothstep(0.2, 0.7, px), over = mod(id2.x + id2.y, 2.0);
+      float across = mix(in01.x, in01.y, over), along = mix(in01.y, in01.x, over), crown = 1.0 - 4.0 * across * across, dive = cos(along * 3.1416);
+      vec2 tip = mix(vec2(1.0, 1.0), vec2(1.0, -1.0), over);
+      n.xy += normalize(tip) * across * 1.7 * seen;
+      float wire = 0.8 + 0.2 * cos(across * 37.7) * (1.0 - smoothstep(0.03, 0.12, px));
+      albedo *= mix(0.72, (0.25 + 0.95 * crown * dive) * wire, seen); ringOpen = (1.0 - crown * dive) * 0.6 * seen;
+    }
     #ifdef RING_LOTS
       albedo *= mix(vec3(0.9, 1.0, 1.03), vec3(1.12, 1.0, 0.86), vRingHue);
     #endif
@@ -254,6 +264,8 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
         vRing = color; vRingUv = uv;
         #ifdef USE_INSTANCING
           mat4 ringM = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+          mat4 ringM = modelMatrix * batchingMatrix;
         #else
           mat4 ringM = modelMatrix;
         #endif

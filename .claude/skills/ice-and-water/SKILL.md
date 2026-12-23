@@ -15,6 +15,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 | white and heavy, hiding what is under it | `coilIce` for racks, `hoarfrost(mat, { grown: true })` for your own lumpy shape. Geometry makes the silhouette; a material alone looks painted |
 | dusted, cold | `hoarfrost(mat, { cover, up, pool })`, then `frostLip` along the edges seen against something dark |
 | dripping cold | `icicleRow` / `icicleLoop` in clumps: use `skip`, never an even comb |
+| frosted glass with something behind it, many times over | One opaque pane that works out frost, light and contents in its shader (`src/render/materials/canopy.ts`). Nothing to sort or blend, and 160 pods are one draw |
 | standing water, or a level that moves | `StillWater`. One mesh runs from lake to puddles as `level` drops below the bed |
 | damp walls and floors | `wetten(mat)` over any lit material, `wetSteel` for ready-made ones; `round` on any curved wall |
 
@@ -27,6 +28,9 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 5. **Film on a wall is combed downwards.** Stretched noise in the normal turns a lamp into a soft brush of light. A disc or a hot white streak means the film is too flat.
 6. **Water light on a wall is out of focus.** A crisp caustic net belongs on a pond bed. On walls it reads as worms: use `waterLight` with a high mip, and `soft` for a dark tank.
 7. **Photographs beat painted noise** for frost, cracks and lining. Bake them with `scripts/ice-photos.ts` and `scripts/wet-photos.ts` (AVIF).
+
+8. **Feather frost is grown, not drawn.** `scripts/canopy-frost.ts` plants stems on the frame and branches them at 60°, big ones first, each stopping at what is already there. A row of feathers of one size reads as shark's teeth from 5 m: mix sizes from 14 to 360 px, and let rime run past them in clouds.
+9. **A figure behind frosted glass is a shadow, not a model.** Draw the real model to a small mask, blur it by about 5 of 128 texels, lay it 36 cm behind the pane so it slides as you pass, and lose it toward the feet. Rolls and gaps in the suit made a voodoo doll until solid limbs filled them.
 
 ## Pitfalls that cost time
 

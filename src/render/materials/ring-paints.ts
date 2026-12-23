@@ -12,8 +12,9 @@ export interface RingPaint {
   relief?: number;
   /** What shows on a rubbed edge: bare metal under paint, or the same stuff polished. */
   /** `slots` is polished plate with rows of square holes 5 cm apart, cut in the shader so they stay crisp at your feet. */
-  /** `stitch` is padding quilted in diamonds 26 cm across, also worked out in the shader. The shape's uv decides where they fall. */
-  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch';
+  /** `stitch` is padding quilted in diamonds 26 cm across, also worked out in the shader. The shape's uv decides where they fall.
+   * `braid` is woven sleeving in 12 mm strands, for hoses: make the tube 42 mm in radius, or a multiple, and the weave meets itself. */
+  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid';
   /** Kept dry and wiped down for eleven years: no damp has run down it, and its tone hardly drifts. */
   clean?: boolean;
   /** Metres per repeat, if not the layer's own. */
@@ -146,6 +147,8 @@ export const RING_PAINTS = p({
   // Only for coolant lines a finger or two thick, and their joints.
   gold: { layer: 'brushed', tint: 0xcfa559, metal: 0.62, rough: 0.04, relief: 0.5, wear: 'polish', clean: true },
   goldDull: { layer: 'cast', tint: 0xa47c3f, metal: 0.6, rough: -0.08, relief: 0.3, tile: 0.42, wear: 'polish', clean: true },
+  // Braided sleeving over a coolant hose.
+  hoseBraid: { layer: 'plastic', tint: 0x35557e, metal: 0.08, rough: -0.05, relief: 0.2, wear: 'braid', clean: true },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

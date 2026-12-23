@@ -59,6 +59,9 @@ What went wrong while making it, so you needn't repeat it:
 - **Puffed foil reaches further than its wall.** It bellied into a pipe 40 cm away. Look through glass and behind pipes.
 - **A plain sheet behind a curved wall cuts through it.** Give it facets as fine as the wall's and stand it 10 cm back, then look at every bay: the hole shows only where the bend is tightest.
 - **Seen through glass, a thing needs light behind it.** Water in a sight glass was grey milk until a lit panel stood at its back.
+- **Ranks of one big thing: a `BatchedMesh` that swaps versions.** `setGeometryIdAt` per pod by distance to the eye, in `onBeforeRender`, with 60 cm of slack so none flickers (`pod-bank.ts`). 160 pods are two draws, and the pod bay's views lost about 60 % of their triangles. For the far version keep the outline, the lit face and the dark clasps; drop everything under 25 cm.
+- **Things seen through a slot need gaps between them.** Five closed decks under the grating showed one deck's edges. In every other place, no two decks alike, all five show.
+- **Close the back of a well.** Its end wall had no outer face, and the corridor's pit looked straight into it. `culling.js` found it: when the whole picture shows more than the culled one, the hole is in the room, not in the culling.
 - **Many small things need two builds.** Thousands of drawers: one cheap instanced shape for all, and a pool of full models moved to the nearest few hundred.
 - **Foil lit evenly is white cloth.** Silver is mostly what it mirrors: high metalness, dark creases (`quilt`'s `crease`), low ambient, and a few lamps that rake along it. Lower the fill before adding lamps.
 - **A target has to win its view.** Make the thing you must shoot the only warm, bright thing near it, with a pool of light round it, then check it from the far door and not from below.

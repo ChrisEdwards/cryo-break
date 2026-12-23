@@ -1,23 +1,24 @@
 // The cryo-stasis unit: the pod every sleeper aboard Aegis-9 lies in (reference: reference-images/cryo-pod.jpeg).
-// An octagonal off-white composite capsule with gunmetal end caps, a long framed canopy of frosted glass, hinge
-// knuckles down one side and clamp latches down the other, an EMERGENCY MANUAL RELEASE box, braided coolant hoses
-// into a base manifold, a vitals tablet on an arm, and a skid base it pivots on: sleepers lie back at REST (50°),
-// and a thaw swings the capsule upright on its rams so the occupant can step out (your pod does, in the cold open).
+// An octagonal capsule in pearl enamel with plum end caps and seals, a long framed canopy of frosted glass, hinge
+// knuckles down one side and clamp latches down the other, an EMERGENCY MANUAL RELEASE box, gold couplings and braided
+// coolant hoses into a base manifold, a vitals tablet on an arm, and a skid base it pivots on: sleepers lie back at REST
+// (50°), and a thaw swings the capsule upright on its rams so the occupant can step out (your pod does, in the cold open).
 //
 // Frames (metres):
 //   capsule Q: foot bottom y = 0, up the capsule's length +y, window side -z (front), x across. Built in Q, then moved
 //              so the pivot (PIVOT_Q, the back-bottom hinge line) is the origin.
 //   pod P:     origin on the floor under the pivot, front -z, pivot at (0, PH, 0). The capsule turns about the pivot's
 //              x axis: a positive angle lays its head back (+z).
-// Everything is a Prop (furniture.ts) so it merges into the level, or becomes a live object (your pod's capsule).
+// Everything is a kit Part in the ring's paints. A closed pod shows nothing of its inside but what its canopy draws
+// (render/materials/canopy.ts), so only yours, which opens, has an inside. The banks of them are pod-bank.ts.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder } from '../../game/level';
-import { at, cbox, cyl, sphere, torus, rod, fins, plan, norm, mirrorX, type P2 } from '../../render/models';
-import { sag } from '../foundry/props';
-
-type G = THREE.BufferGeometry;
+import { ball, box, extrude, plate, rod as post, tube, turn, along, type G, type V2, type V3 } from '../kit/shape';
+import { Part, type Paint } from '../kit/paint';
+import { roundRect } from '../kit/access';
+import { hexBolt } from '../kit/panels';
+import { CanopyBit, canopyMaterial, silhouette } from '../../render/materials/canopy';
 
 /** the capsule's section: half-width, half-depth, corner chamfer */
 export const POD = {
@@ -58,7 +59,7 @@ const CELLS: Record<string, Cell> = {
   caution: [0, 0, 600, 200], emergency: [600, 0, 560, 170], hazard: [1160, 0, 600, 80], warn: [1760, 0, 180, 160],
   unit: [0, 220, 900, 110], maker: [900, 220, 640, 120], lidLock: [1540, 220, 500, 120], vent: [1160, 90, 600, 100],
   bay1: [0, 900, 640, 300], bay3: [640, 900, 640, 300], bay2: [1280, 900, 640, 300], ln2: [0, 1220, 700, 180], stacks: [700, 1220, 1000, 180],
-  noStep: [1700, 1220, 340, 110],
+  noStep: [1700, 1220, 340, 110], rime: [0, 1420, 512, 256],
 };
 /** pod numbers 2-01 … 2-16 and the stacks' rack labels */
 for (let i = 1; i <= 16; i++) CELLS[`n2-${String(i).padStart(2, '0')}`] = [((i - 1) % 8) * 256, 360 + Math.floor((i - 1) / 8) * 110, 256, 100];
@@ -113,347 +114,330 @@ function drawSheet(): HTMLCanvasElement {
   for (const [k, t] of [['bay1', 'BAY 1'], ['bay3', 'BAY 3'], ['bay2', 'BAY 2']] as const) { const r = CELLS[k]; text(t, r[0] + r[2] / 2, r[1] + r[3] / 2, 230, 'rgba(232,238,242,0.95)', 'center', '600'); wear(r, 0.9); }
   for (let i = 1; i <= 16; i++) { const k = `n2-${String(i).padStart(2, '0')}`, r = CELLS[k]; text(`2-${String(i).padStart(2, '0')}`, r[0] + r[2] / 2, r[1] + 54, 92, 'rgba(30,34,40,0.95)', 'center', '600'); wear(r, 0.5); }
   RACK_LABELS.forEach((t, i) => { const r = CELLS[`rack${i}`]; x.fillStyle = '#e9c21c'; x.fillRect(r[0] + 10, r[1] + 10, 22, r[3] - 20); text(t, r[0] + 50, r[1] + 66, 120, 'rgba(232,238,242,0.95)', 'left', '600'); wear(r, 0.6); });
+  // Rime thick enough to bury a number: piled from soft clumps, ragged at its edge, a few crystals standing out.
+  { const [ox, oy, w, h] = CELLS.rime; let s = 77; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2600; i++) {
+      const a = r() * 6.283, d = Math.sqrt(r()), px = ox + w / 2 + Math.cos(a) * d * w * 0.42, py = oy + h / 2 + Math.sin(a) * d * h * 0.38, q = (6 + r() * 20) * (1.15 - d * 0.75), g = x.createRadialGradient(px, py, 0, px, py, q), v = 200 + r() * 55;
+      g.addColorStop(0, `rgba(${v - 14},${v - 4},${v},${0.55 - 0.3 * d})`); g.addColorStop(1, `rgba(${v - 14},${v - 4},${v},0)`); x.fillStyle = g; x.fillRect(px - q, py - q, q * 2, q * 2);
+    }
+    x.lineCap = 'round';
+    for (let i = 0; i < 900; i++) { const a = r() * 6.283, d = 0.4 + r() * 0.62, px = ox + w / 2 + Math.cos(a) * d * w * 0.44, py = oy + h / 2 + Math.sin(a) * d * h * 0.4, l = 2 + r() * 7, b = a + (r() - 0.5) * 1.6; x.strokeStyle = `rgba(246,251,255,${0.3 + r() * 0.6})`; x.lineWidth = 0.7 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * l, py + Math.sin(b) * l); x.stroke(); } }
   return c;
 }
 
-/** the canopy's frost: thick ferns grown in from the frame over a dense veil: who is inside is barely a shadow */
-export function frostTexture(seed: number, W = 256, H = 512, clear = 0.8): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d')!;
-  let s = seed; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const g = x.createRadialGradient(W / 2, H * 0.52, 10, W / 2, H * 0.52, Math.max(W, H) * 0.6);
-  // dense all over (Chris: the sleepers should be almost hidden): only a faint shadow shows through the middle
-  g.addColorStop(0, `rgba(222,238,250,${clear})`); g.addColorStop(0.5, `rgba(228,241,251,${Math.min(0.95, clear + 0.08)})`); g.addColorStop(0.85, 'rgba(236,246,252,0.95)'); g.addColorStop(1, 'rgba(244,250,254,0.99)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < W * H / 14; i++) { const px = r() * W, py = r() * H, e = Math.min(px, W - px, py, H - py) / (W / 2); x.fillStyle = `rgba(248,252,255,${(0.04 + r() * 0.3) * (1.1 - e)})`; x.fillRect(px, py, 1 + r() * 1.5, 1 + r() * 1.5); }
-  x.lineCap = 'round';
-  const fern = (px: number, py: number, a: number, len: number, w: number, d: number) => {
-    if (d <= 0 || len < 2) return;
-    const ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len;
-    x.strokeStyle = `rgba(252,254,255,${0.16 + d * 0.13})`; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke();
-    const n = 2 + Math.floor(r() * 3);
-    for (let k = 1; k <= n; k++) { const t = k / (n + 1), bx = px + (ex - px) * t, by = py + (ey - py) * t, bl = len * (0.35 + r() * 0.25) * (1 - t * 0.5); fern(bx, by, a + 1.05, bl, w * 0.6, d - 1); fern(bx, by, a - 1.05, bl, w * 0.6, d - 1); }
-    fern(ex, ey, a + (r() - 0.5) * 0.4, len * 0.7, w * 0.8, d - 1);
-  };
-  for (let i = 0; i < 110; i++) {
-    const side = Math.floor(r() * 4), t = r(), inset = r() * r() * 30;
-    const [px, py, a] = side === 0 ? [t * W, inset, Math.PI / 2] : side === 1 ? [t * W, H - inset, -Math.PI / 2] : side === 2 ? [inset, t * H, 0] : [W - inset, t * H, Math.PI];
-    fern(px, py, a + (r() - 0.5) * 1.6, 8 + r() * 26, 1.1, 3);
-  }
-  // condensation run-off: faint clearer tracks down the pane
-  x.save(); x.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 5; i++) { let px = W * (0.15 + r() * 0.7), py = H * (0.05 + r() * 0.4); x.strokeStyle = 'rgba(0,0,0,0.14)'; x.lineWidth = 1.5 + r() * 2; x.beginPath(); x.moveTo(px, py); const L = H * (0.2 + r() * 0.5); for (let k = 0; k < L; k += 6) { px += (r() - 0.5) * 2; py += 6; x.lineTo(px, py); } x.stroke(); }
-  x.restore();
-  return c;
-}
-
+/** the canopy's glass, in Q: where its middle lies, and how far its sides fall back from it */
+const PANE_Z = -POD.D + 0.015, BOW = 0.035;
 let shared: Record<string, THREE.Material> | null = null;
-/** the pods' own materials: the decal sheet, the lit frosted canopy (two growths, so neighbours differ) */
+/** the pods' own materials: the decal sheet, and the lit, frosted canopy with a sleeper behind it */
 export function podMaterials(): Record<string, THREE.Material> {
   if (shared) return shared;
   const sheet = new THREE.CanvasTexture(drawSheet()); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
   const decal = new THREE.MeshStandardMaterial({ map: sheet, transparent: true, roughness: 0.55, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   decal.name = 'podDecal';
-  const frost = (seed: number, name: string) => {
-    const t = new THREE.CanvasTexture(frostTexture(seed)); t.colorSpace = THREE.SRGBColorSpace;
-    // lit from inside: the frost glows faintly with the pod's own light, and still catches the room's
-    const m = new THREE.MeshStandardMaterial({ map: t, color: 0xe6f4ff, transparent: true, roughness: 0.28, metalness: 0, emissive: 0x7fb6e0, emissiveMap: t, emissiveIntensity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 });
-    m.name = name; return m;
-  };
-  shared = { podDecal: decal, podFrost: frost(2071, 'podFrost'), podFrost2: frost(9113, 'podFrost2') };
-  return shared;
+  const figure = (child: boolean) => silhouette(sleeper(child).map((g) => g.translate(0, -POD.win.y0, 0)));
+  return shared = { podDecal: decal, podCanopy: canopyMaterial(() => [figure(false), figure(true)]) };
 }
 /** register the pods' materials with a level (static pods) and the game's set (your pod's live capsule) */
 export function registerPodMaterials(b: LevelBuilder) {
-  for (const name of ['podDecal', 'podFrost', 'podFrost2']) b.derive(name, 'steel', () => podMaterials()[name]!); // made when the level is built (not in headless tests)
+  for (const name of ['podDecal', 'podCanopy']) b.derive(name, 'steel', () => podMaterials()[name]!); // made when the level is built (not in headless tests)
 }
 export function ensurePodMaterials(mats: Record<string, THREE.Material>) { for (const [n, m] of Object.entries(podMaterials())) mats[n] ??= m; }
 
 // ------------------------------------------------------------------ geometry helpers
 
-const oct = (W: number, D: number, C: number): P2[] => [[-W + C, -D], [W - C, -D], [W, -D + C], [W, D - C], [W - C, D], [-W + C, D], [-W, D - C], [-W, -D + C]];
-function rrect<T extends THREE.Path = THREE.Shape>(x0: number, y0: number, x1: number, y1: number, r: number, path: T = new THREE.Shape() as unknown as T): T {
-  path.moveTo(x0 + r, y0); path.lineTo(x1 - r, y0); path.quadraticCurveTo(x1, y0, x1, y0 + r); path.lineTo(x1, y1 - r); path.quadraticCurveTo(x1, y1, x1 - r, y1);
-  path.lineTo(x0 + r, y1); path.quadraticCurveTo(x0, y1, x0, y1 - r); path.lineTo(x0, y0 + r); path.quadraticCurveTo(x0, y0, x0 + r, y0);
-  return path;
-}
-/** a plate with a hole in it (window frames, bezels), in the xy plane, `depth` along -z from z = 0 */
-function framePlate(outer: THREE.Shape, hole: THREE.Path, depth: number, bevel = 0.008): G {
-  outer.holes = [hole];
-  const g = new THREE.ExtrudeGeometry(outer, { depth: depth - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: 8 });
-  g.translate(0, 0, -depth + bevel);
-  return norm(g, 1);
-}
+const TURN = Math.PI / 2;
+/** hinges, clamps, posts: the caps' plum, nearly black */
+const dark = (p: Part, g: G) => p.add('plum', g, { shade: 0.55 });
+/** a shape turned (x, then y, then z) and moved */
+const at = (g: G, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): G => { if (rx || ry || rz) g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz))); return g.translate(x, y, z); };
+/** a cylinder about its own middle, standing on y */
+const cyl = (r: number, h: number, seg = 16, c?: number) => post(r, h, seg, c).translate(0, -h / 2, 0);
+/** a round bar from a to b */
+const bar = (a: THREE.Vector3 | V3, b: THREE.Vector3 | V3, r: number, seg = 12): G => { const A = Array.isArray(a) ? a : a.toArray() as V3, B = Array.isArray(b) ? b : b.toArray() as V3; return along(post(r, Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), seg), A, B); };
+/** part of a ring in the xy plane */
+const hoop = (R: number, r: number, seg: number, n: number, arc = Math.PI * 2) => tube(Array.from({ length: n + 1 }, (_, i): V3 => { const a = arc * i / n; return [Math.cos(a) * R, Math.sin(a) * R, 0]; }), r, seg, { caps: arc < 6 });
+const oct = (W: number, D: number, C: number): V2[] => [[-W + C, -D], [W - C, -D], [W, -D + C], [W, D - C], [W - C, D], [-W + C, D], [-W, D - C], [-W, -D + C]];
+/** a plan outline [x, z] stood up from y = 0 */
+const slab = (outline: V2[], h: number, c: number) => extrude(outline.map(([x, z]): V2 => [x, -z]), h, { bevel: c }).rotateX(-TURN);
+/** a row of blades up y */
+const blades = (p: Part, n: number, w: number, d: number, t: number, gap: number, put: (g: G) => G) => { for (let i = 0; i < n; i++) dark(p, put(box(w, t, d, t / 3).translate(0, (i - (n - 1) / 2) * gap, 0))); };
+const { hw, y0: SILL, y1: LINTEL, r: CORNER } = POD.win;
+const window_ = (grow: number, r = CORNER + grow, n = 10): V2[] => roundRect((hw + grow) * 2, LINTEL - SILL + grow * 2, r, n).map(([x, y]): V2 => [x, y + (SILL + LINTEL) / 2]);
+/** a plate with a window in it, its face at z, looking out of the pod (-z) */
+const face = (outer: V2[], hole: V2[], z: number, d: number, c: number) => plate(outer, d, { holes: [hole], c }).rotateY(Math.PI).translate(0, 0, z);
 /** a panel along an outline edge (a→b in x,z), from y0 to y1, `t` thick, its outer face on the edge */
-function edgeSlab(a: P2, b: P2, y0: number, y1: number, t: number, inset = 0): G {
+function edgeSlab(a: V2, b: V2, y0: number, y1: number, t: number, inset = 0): G {
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = dz / L, nz = -dx / L; // outward for a CCW-in-xz outline
-  const g = cbox(L - inset * 2, y1 - y0, t, 0.006);
-  return at(g, (a[0] + b[0]) / 2 - nx * t / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2 - nz * t / 2, 0, Math.atan2(-dz, dx));
+  return at(box(L - inset * 2, y1 - y0, t, 0.006), (a[0] + b[0]) / 2 - nx * t / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2 - nz * t / 2, 0, Math.atan2(-dz, dx));
 }
+type Face = '-z' | '+z' | '+x' | '-x' | '+y' | '-y';
 /** a decal quad from the sheet, centred at c, facing `face`, rotated `roll` in its own plane */
-function decal(p: Prop, cell: string, c: [number, number, number], w: number, h: number, face: '-z' | '+z' | '+x' | '-x' | '+y' | '-y', roll = 0) {
+function decal(p: Part, cell: string, c: V3, w: number, h: number, face: Face, roll = 0) {
   const r = CELLS[cell]; if (!r) return;
-  const g = new THREE.PlaneGeometry(w, h);
+  const g = new THREE.PlaneGeometry(w, h).toNonIndexed();
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / SHEET, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / SHEET);
   if (roll) g.rotateZ(roll);
-  if (face === '-z') g.rotateY(Math.PI); else if (face === '+x') g.rotateY(Math.PI / 2); else if (face === '-x') g.rotateY(-Math.PI / 2); else if (face === '+y') g.rotateX(-Math.PI / 2); else if (face === '-y') g.rotateX(Math.PI / 2);
+  if (face === '-z') g.rotateY(Math.PI); else if (face === '+x') g.rotateY(TURN); else if (face === '-x') g.rotateY(-TURN); else if (face === '+y') g.rotateX(-TURN); else if (face === '-y') g.rotateX(TURN);
   g.translate(c[0], c[1], c[2]);
-  p.parts.push({ mat: 'podDecal', g, raw: true });
+  raw(p, 'podDecal', g);
 }
-/** decal on a face of the pod (a ±x side face here, at height y, offset along z) */
-const sideDecal = (p: Prop, cell: string, side: 1 | -1, y: number, z: number, w: number, h: number, roll = 0) => decal(p, cell, [side * (POD.W + 0.004), y, z], w, h, side > 0 ? '+x' : '-x', roll);
+/** a shape in one of the pods' own materials */
+function raw(p: Part, mat: string, g: G) { p.then((b, m) => b.geo(mat, g.clone().applyMatrix4(m), { nativeUV: true, castShadow: false, batch: 'pod' })); }
+/** decal on a side of the capsule, at height y, offset along z */
+const sideDecal = (p: Part, cell: string, side: 1 | -1, y: number, z: number, w: number, h: number, roll = 0) => decal(p, cell, [side * (POD.W + 0.004), y, z], w, h, side > 0 ? '+x' : '-x', roll);
 
 /** a hinge: knuckle barrel on the front-left corner, a leaf onto the frame and one onto the side, bolted */
-function hinge(p: Prop, y: number) {
+function hinge(p: Part, y: number) {
   const x = -POD.W + 0.03, z = -POD.D + 0.03;
-  p.add('gunmetal', at(cyl(0.058, 0.32, 16), x - 0.02, y, z - 0.02));
-  for (const k of [-1, 1]) p.add('steel', at(cyl(0.064, 0.012, 16), x - 0.02, y + k * 0.105, z - 0.02)); // knuckle seams
-  p.add('steel', at(cyl(0.022, 0.38, 8), x - 0.02, y, z - 0.02)); // the pin
-  p.add('gunmetal', at(cbox(0.2, 0.26, 0.03, 0.008), x + 0.12, y, -POD.D - 0.012)); // frame leaf
-  p.add('gunmetal', at(cbox(0.03, 0.26, 0.24, 0.008), -POD.W - 0.012, y, z + 0.12)); // side leaf
-  for (const [bx, by] of [[0.07, 0.08], [0.17, 0.08], [0.07, -0.08], [0.17, -0.08]]) {
-    p.add('steel', at(cyl(0.014, 0.012, 6), x + bx, y + by, -POD.D - 0.03, Math.PI / 2));
-    p.add('steel', at(cyl(0.014, 0.012, 6), -POD.W - 0.03, y + by, z + bx, 0, 0, Math.PI / 2));
+  dark(p, at(turn([[0, -0.16], [0.052, -0.16], [0.058, -0.154], [0.058, -0.058], [0.053, -0.054], [0.053, -0.049], [0.058, -0.045], [0.058, 0.045], [0.053, 0.049], [0.053, 0.054], [0.058, 0.058], [0.058, 0.154], [0.052, 0.16], [0, 0.16]], 18), x - 0.02, y, z - 0.02));
+  p.add('stainless', at(cyl(0.022, 0.38, 10), x - 0.02, y, z - 0.02)); // the pin
+  dark(p, at(box(0.2, 0.26, 0.03, 0.008), x + 0.12, y, -POD.D - 0.012)); // frame leaf
+  dark(p, at(box(0.03, 0.26, 0.24, 0.008), -POD.W - 0.012, y, z + 0.12)); // side leaf
+  for (const [bx, by] of [[0.07, 0.08], [0.17, 0.08], [0.07, -0.08], [0.17, -0.08]] as const) {
+    p.add('stainless', at(hexBolt(0.014), x + bx, y + by, -POD.D - 0.027, 0, Math.PI));
+    p.add('stainless', at(hexBolt(0.014), -POD.W - 0.027, y + by, z + bx, 0, -TURN));
   }
 }
 /** a clamp latch on the front-right corner: a base block, the over-centre lever and its hook onto the frame */
-function latch(p: Prop, y: number) {
+function latch(p: Part, y: number) {
   const x = POD.W - 0.02, z = -POD.D + 0.02;
-  p.add('gunmetal', at(cbox(0.05, 0.22, 0.2, 0.01), POD.W + 0.02, y, z + 0.11)); // base on the side
-  p.add('gunmetal', at(cbox(0.12, 0.2, 0.05, 0.01), x - 0.05, y, -POD.D - 0.022)); // keeper on the frame
-  p.add('steel', at(cbox(0.035, 0.3, 0.04, 0.008), x + 0.035, y + 0.02, z - 0.03, -0.35, 0, 0)); // lever
-  p.add('steel', at(cyl(0.018, 0.09, 8), x + 0.035, y - 0.1, z - 0.01, 0, 0, Math.PI / 2)); // pivot
-  p.add('steel', at(torus(0.035, 0.009, 5, 10, Math.PI), x + 0.035, y + 0.17, z - 0.07, 0, Math.PI / 2, 0)); // finger loop
+  dark(p, at(box(0.05, 0.22, 0.2, 0.01), POD.W + 0.02, y, z + 0.11)); // base on the side
+  dark(p, at(box(0.12, 0.2, 0.05, 0.01), x - 0.05, y, -POD.D - 0.022)); // keeper on the frame
+  p.add('stainless', at(box(0.035, 0.3, 0.04, 0.008), x + 0.035, y + 0.02, z - 0.03, -0.35, 0, 0)); // lever
+  p.add('stainless', at(cyl(0.018, 0.09, 10), x + 0.035, y - 0.1, z - 0.01, 0, 0, TURN)); // pivot
+  p.add('stainless', at(hoop(0.035, 0.009, 6, 10, Math.PI), x + 0.035, y + 0.17, z - 0.07, 0, TURN, 0)); // finger loop
+  for (const [by, bz] of [[0.08, 0.05], [0.08, 0.17], [-0.08, 0.05], [-0.08, 0.17]] as const) p.add('stainless', at(hexBolt(0.011), POD.W + 0.045, y + by, z + bz, 0, TURN));
 }
-/** a side port: a flanged boss and a chrome elbow fitting turning down toward the base */
-function port(p: Prop, side: 1 | -1, y: number, z: number) {
-  p.add('gunmetal', at(cyl(0.1, 0.05, 20), side * (POD.W + 0.02), y, z, 0, 0, Math.PI / 2));
-  p.add('steel', at(cyl(0.07, 0.07, 16), side * (POD.W + 0.075), y, z, 0, 0, Math.PI / 2));
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.add('steel', at(cyl(0.011, 0.02, 6), side * (POD.W + 0.05), y + Math.cos(a) * 0.082, z + Math.sin(a) * 0.082, 0, 0, Math.PI / 2)); }
-  // elbow: a quarter torus from horizontal (out of the port) to vertical (down)
-  const R = 0.07, e0 = torus(R, 0.042, 8, 10, Math.PI / 2); // quarter circle about (0,-R): leaves (0,0) along +x, ends at (R,-R) heading down
-  e0.translate(0, -R, 0);
-  p.add('pipe', at(side < 0 ? mirrorX(e0) : e0, side * (POD.W + 0.11), y, z));
+/** a coolant port: a bolted boss, and the gold coupling whose sleeve frosts, turned to point out of the side */
+function port(p: Part, side: 1 | -1, y: number, z: number) {
+  const out = (g: G, x: number) => at(side > 0 ? g.rotateZ(-TURN) : g.rotateZ(TURN), side * x, y, z), { W } = POD;
+  p.add('castGrey', out(turn([[0, 0], [0.1, 0], [0.1, 0.02], [0.094, 0.026], [0.07, 0.026], [0.066, 0.034], [0, 0.034]], 28), W));
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; p.add('stainless', at(hexBolt(0.0095), side * (W + 0.026), y + Math.cos(a) * 0.083, z + Math.sin(a) * 0.083, 0, side * TURN)); }
+  p.add('gold', out(turn([[0.05, 0], [0.058, 0], [0.063, 0.005], [0.063, 0.045], [0.058, 0.05], [0.046, 0.05]], 28, { flute: (a, i) => i > 0 && i < 4 ? 1 - 0.05 * (Math.sin(a * 24) > 0 ? 1 : 0) : 1 }), W + 0.03));
+  p.add('pvcWhite', out(turn([[0.043, 0], [0.043, COUPLE.sleeve], [0, COUPLE.sleeve]], 20), W + 0.076), { frost: 0.62 });
+  ferrule(p, [side * (W + 0.076 + COUPLE.sleeve), y, z], [side, 0, 0]);
+}
+/** how far a coupling stands out of the capsule: its nut, its frosted sleeve, and the ferrule that takes the hose */
+const COUPLE = { sleeve: 0.06, reach: 0.076 + 0.06 + 0.05 };
+/** steel, a gold band, steel: the end of a braided hose */
+function ferrule(p: Part, a: V3, d: V3) {
+  const lay = (g: G) => along(g, a, [a[0] + d[0], a[1] + d[1], a[2] + d[2]]);
+  p.add('stainless', lay(turn([[0.04, 0], [0.047, 0], [0.05, 0.003], [0.05, 0.016], [0.047, 0.018]], 20)));
+  p.add('gold', lay(turn([[0.046, 0.018], [0.049, 0.02], [0.049, 0.034], [0.046, 0.036]], 20)));
+  p.add('stainless', lay(turn([[0.047, 0.036], [0.05, 0.038], [0.05, 0.052], [0.046, 0.055], [0.042, 0.055]], 20)));
 }
 
 // ------------------------------------------------------------------ the sleeper
 
-/** a suited sleeper, standing in Q at the capsule's floor (the pod lies them back). `child`: a smaller suit, head bigger for its size */
-export function sleeper(p: Prop, child = false) {
-  const s = child ? 0.7 : 1, hs = child ? 1.18 : 1, y0 = POD.floor, z0 = -0.02;
-  const S = (g: G, x: number, y: number, z: number) => at(g, x * s, y0 + y * s, z0 + z * s, 0, 0, 0, s);
-  const suit = 'padded~c', plate = 'gunmetal~c', shell = 'podWhite~c';
+/** a suited sleeper, standing in Q at the capsule's floor. Only their shape: the canopy draws it as a shadow, with no face.
+ *  `child`: a smaller suit, head bigger for its size */
+export function sleeper(child = false): THREE.BufferGeometry[] {
+  const s = child ? 0.7 : 1, hs = child ? 1.18 : 1, y0 = POD.floor, z0 = -0.02, out: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, x: number, y: number, z: number) => out.push(g.scale(s, s, s).translate(x * s, y0 + y * s, z0 + z * s));
+  const limb = (a: V3, b: V3, r: number) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A); return new THREE.CapsuleGeometry(r, d.length(), 5, 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.addScaledVector(d, 0.5).toArray()); };
+  // The suit is padded in rolls, a hand's breadth each.
+  const rolls = (a: V3, b: V3, r: number, squash: V3 = [1, 1, 1]) => { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.085); for (let i = 0; i <= n; i++) { const t = i / n, g = new THREE.SphereGeometry(r, 18, 12).scale(squash[0], 0.5 * squash[1], squash[2]); add(g, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); } };
+  const solid = (a: V3, b: V3, r: number) => add(limb([0, 0, 0], [b[0] - a[0], b[1] - a[1], b[2] - a[2]], r), a[0], a[1], a[2]);
   for (const k of [-1, 1]) {
-    p.add(plate, S(cbox(0.12, 0.13, 0.27, 0.03), k * 0.11, 0.065, -0.04)); // boots
-    p.add(suit, S(rod([0, 0.13, 0], [0, 0.48, -0.01], 0.064, 12), k * 0.11, 0, 0)); // shins
-    p.add(shell, S(sphere(0.07, 12, 8), k * 0.11, 0.5, -0.05)); // knee caps
-    p.add(suit, S(rod([0, 0.5, 0], [0, 0.88, 0.01], 0.085, 12), k * 0.11, 0, 0)); // thighs
-    p.add(shell, S(sphere(0.095, 14, 10), k * 0.245, 1.42, 0)); // shoulder bells
-    p.add(suit, S(rod([0, 1.4, 0], [0.03, 1.12, -0.03], 0.055, 10), k * 0.27, 0, 0)); // upper arms
-    p.add(plate, S(cyl(0.06, 0.08, 10), k * 0.285, 1.08, -0.035)); // elbow ring
-    p.add(suit, S(rod([0, 1.05, -0.04], [-0.02, 0.84, -0.1], 0.048, 10), k * 0.29, 0, 0)); // forearms
-    p.add(plate, S(cbox(0.07, 0.12, 0.06, 0.02), k * 0.27, 0.78, -0.11)); // gloves
+    add(new THREE.CapsuleGeometry(0.07, 0.14, 4, 12).rotateX(TURN), k * 0.11, 0.075, -0.04); // boots
+    rolls([k * 0.11, 0.18, 0], [k * 0.115, 0.48, -0.01], 0.078); add(new THREE.SphereGeometry(0.074, 14, 10), k * 0.115, 0.52, -0.045); // shins, knees
+    rolls([k * 0.118, 0.56, 0], [k * 0.12, 0.88, 0.01], 0.1); // thighs
+    add(new THREE.SphereGeometry(0.115, 16, 12), k * 0.215, 1.4, 0); // shoulders
+    rolls([k * 0.255, 1.35, 0], [k * 0.27, 1.08, -0.03], 0.078); rolls([k * 0.265, 1.04, -0.05], [k * 0.17, 0.94, -0.16], 0.068); // arms, folded in
+    solid([k * 0.25, 1.36, 0.02], [k * 0.265, 1.06, 0], 0.066); solid([k * 0.265, 1.06, -0.02], [k * 0.17, 0.93, -0.12], 0.056); solid([k * 0.115, 0.15, 0.01], [k * 0.12, 0.92, 0.02], 0.068);
+    add(limb([0, 0, 0], [-k * 0.05, -0.05, 0], 0.045), k * 0.13, 0.93, -0.18); // hands
   }
-  p.add(plate, S(cbox(0.36, 0.17, 0.24, 0.04), 0, 0.95, 0)); // belt and hip ring
-  p.add(suit, S(cbox(0.4, 0.42, 0.25, 0.08), 0, 1.2, 0)); // torso
-  p.add(shell, S(cbox(0.34, 0.26, 0.06, 0.03), 0, 1.3, -0.13)); // chest plate
-  p.add(plate, S(cbox(0.12, 0.08, 0.03, 0.01), 0.07, 1.27, -0.165)); // suit controls
-  p.add(plate, S(at(torus(0.1, 0.028, 6, 18), 0, 0, 0, Math.PI / 2), 0, 1.5, 0)); // neck ring
-  // the helmet: a shell, a dark visor across the front, a crest
-  const hy = 1.67, hr = 0.14 * hs;
-  p.add(shell, S(at(sphere(hr, 18, 14), 0, 0, 0, 0, 0, 0, [1, 1.08, 1.04]), 0, hy, 0.01));
-  const visor = new THREE.SphereGeometry(hr * 1.035, 18, 10, Math.PI * 1.17, Math.PI * 0.66, Math.PI * 0.3, Math.PI * 0.34);
-  p.add('robotDark', S(norm(visor, 1), 0, hy, 0.01));
-  p.add(plate, S(cbox(0.04, 0.05, hr * 2, 0.01), 0, hy + hr * 1.02, 0.01));
-  // life-support lines from the chest into the cradle behind
-  for (const k of [-1, 1]) p.add('hoseBlue', at(sag([k * 0.15 * s, y0 + 1.2 * s, z0 - 0.05 * s], [k * 0.28, y0 + 1.25 * s, 0.4], 0.06, 0.018, 8), 0, 0, 0));
+  rolls([0, 0.94, 0], [0, 1.4, 0], 0.21, [1, 1.2, 0.72]); add(new THREE.CapsuleGeometry(0.17, 0.3, 5, 16).scale(1, 1, 0.75), 0, 1.17, 0.02); // body
+  add(new THREE.CapsuleGeometry(0.05, 0.18, 4, 12).rotateZ(TURN).scale(1, 1.4, 1), 0, 1.31, -0.12); // chest pack
+  add(new THREE.TorusGeometry(0.1, 0.034, 8, 24).rotateX(TURN), 0, 1.5, 0); // neck ring
+  add(new THREE.SphereGeometry(0.155 * hs, 24, 18).scale(1, 1.08, 1.04), 0, 1.67, 0.01); // helmet
+  return out;
 }
 
 // ------------------------------------------------------------------ the capsule
 
 export interface CapsuleOpts {
-  /** which composite lot the shell came from (neighbours differ) */
+  /** which enamel lot the shell came from (neighbours differ) */
   lot?: 1 | 2;
-  /** who is inside: a sleeper, a child, nobody (your pod, or the stacks' far copies skip it) */
+  /** who is inside. 'none': your pod, which opens, so it has an inside and no canopy (its pane is the breakable window, made by the game) */
   occupant?: 'adult' | 'child' | 'none';
-  /** the canopy: frosted glass (a sleeper's), none (your pod: its pane is the breakable window, made by the game) */
-  glass?: 'frost' | 'frost2' | 'none';
   /** pod number on the shell ("2-08") */
   number?: string;
-  /** far copies for the stacks: no interior, no small fittings, no decals */
-  far?: boolean;
-  /** your pod: no lap bar in the merge (it is its own moving part) */
-  ownLapBar?: boolean;
+  /** frosted harder than the rest, over its number plates too */
+  frosted?: boolean;
+  /** which patches of the canopy have stayed clear, 0..15 */
+  seed?: number;
+}
+
+/** the canopy as one curved pane, in Q, its uv telling the canopy's material who is behind it */
+export function canopy(o: CapsuleOpts = {}, coarse = false): THREE.BufferGeometry {
+  const seed = o.seed ?? 0, bits = (seed % 2 ? CanopyBit.mirror : 0) + (o.occupant === 'child' ? CanopyBit.child : 0) + (o.frosted ? CanopyBit.heavy : 0) + CanopyBit.seed * seed;
+  // Strips up and down follow the bow; the round corners come from cutting each strip to the window's edge.
+  const n = coarse ? 2 : 16, xs = Array.from({ length: n + 1 }, (_, i) => -Math.cos(Math.PI * i / n) * hw), h = LINTEL - SILL, pos: number[] = [], nor: number[] = [], uv: number[] = [];
+  if (coarse) { const k = hw - CORNER * 0.5; xs.splice(0, 3, -hw, -k, k, hw); }
+  const edge = (x: number) => { const over = Math.max(0, Math.abs(x) - (hw - CORNER)); return CORNER - Math.sqrt(Math.max(0, CORNER * CORNER - over * over)); };
+  const put = (x: number, top: boolean) => {
+    const e = edge(x), y = top ? LINTEL - e : SILL + e, a = Math.atan(2 * BOW * x / (hw * hw));
+    pos.push(x, y, PANE_Z + BOW * (x / hw) ** 2); nor.push(Math.sin(a), 0, -Math.cos(a));
+    // Seen from outside, its left is the pod's +x.
+    uv.push(bits + 0.001 + 0.998 * (0.5 - x / (2 * hw)), (y - SILL) / h);
+  };
+  for (let i = 0; i + 1 < xs.length; i++) { const a = xs[i]!, b = xs[i + 1]!; put(a, false); put(a, true); put(b, true); put(a, false); put(b, true); put(b, false); }
+  // The lit bar across the crown.
+  const y = POD.head + 0.215, z = -POD.D - 0.036, l = 0.25, t = 0.011, q = [[-l, y - t], [-l, y + t], [l, y + t], [l, y - t]] as const;
+  for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(q[i]![0], q[i]![1], z); nor.push(0, 0, -1); uv.push(CanopyBit.lamp + 0.5, 0.5); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
 }
 
 /** the capsule, pivot-relative (Q moved so POD.pivotQ is the origin), upright */
-export function capsule(o: CapsuleOpts = {}): Prop {
-  const p = new Prop(), { W, D, C, foot, head, top, win } = POD, white = o.lot === 2 ? 'podWhite2' : 'podWhite', far = !!o.far;
+export function capsule(o: CapsuleOpts = {}): Part {
+  const p = new Part(), { W, D, C, foot, head, top } = POD, white: Paint = o.lot === 2 ? 'pearlWarm' : 'pearl', open = !o.occupant || o.occupant === 'none';
   const outline = oct(W, D, C);
-  // --- shell: seven panels round the back and sides, split in three along the length; the gunmetal core shows in the seams
+  // --- shell: seven panels round the back and sides, split in three along the length; the dark core shows in the seams
   const breaks = [foot, 0.86, 1.56, head];
   for (let e = 1; e < 8; e++) {
     const a = outline[e]!, b = outline[(e + 1) % 8]!;
-    for (let k = 0; k < 3; k++) p.add(white, edgeSlab(a, b, breaks[k]! + 0.006, breaks[k + 1]! - 0.006, 0.05, 0.004));
+    for (let k = 0; k < 3; k++) p.add(white, edgeSlab(a, b, breaks[k]! + 0.006, breaks[k + 1]! - 0.006, 0.05, 0.004), { slide: true });
   }
-  // the gunmetal core that shows in the seams: the same seven faces, set in (open at the front, where the canopy is)
   const core = oct(W - 0.035, D - 0.035, C - 0.01);
-  for (let e = 1; e < 8; e++) p.add('gunmetal', edgeSlab(core[e]!, core[(e + 1) % 8]!, foot, head, 0.02));
-  // --- front: the canopy frame, its gunmetal bezel and the gasket
-  {
-    const outer = new THREE.Shape([new THREE.Vector2(-(W - C), foot), new THREE.Vector2(W - C, foot), new THREE.Vector2(W - C, head), new THREE.Vector2(-(W - C), head)]);
-    p.add(white, at(framePlate(outer, rrect(-win.hw, win.y0, win.hw, win.y1, win.r, new THREE.Path()), 0.06), 0, 0, -D + 0.06));
-    if (!far) {
-      const bez = rrect(-win.hw - 0.05, win.y0 - 0.045, win.hw + 0.05, win.y1 + 0.045, win.r + 0.05);
-      p.add('gunmetal', at(framePlate(bez, rrect(-win.hw, win.y0, win.hw, win.y1, win.r, new THREE.Path()), 0.025, 0.006), 0, 0, -D - 0.0));
-      const gk = rrect(-win.hw, win.y0, win.hw, win.y1, win.r);
-      p.add('rubber', at(framePlate(gk, rrect(-win.hw + 0.025, win.y0 + 0.025, win.hw - 0.025, win.y1 - 0.025, win.r - 0.02, new THREE.Path()), 0.03, 0.004), 0, 0, -D + 0.075));
-    }
-  }
-  // the chamfer faces either side of the canopy (part of the frame): fill them so the front reads as one moulding
-  // (outline edge 0 is the front face itself, covered by the frame plate above)
+  for (let e = 1; e < 8; e++) p.add('plum', edgeSlab(core[e]!, core[(e + 1) % 8]!, foot, head, 0.02), { shade: 0.5 });
+  // --- front: the canopy frame, its plum bezel and the gasket
+  p.add(white, face([[-(W - C), foot], [W - C, foot], [W - C, head], [-(W - C), head]], window_(0), -D, 0.06, 0.008));
+  p.add('plum', face(window_(0.05), window_(0, CORNER), -D - 0.025, 0.026, 0.009));
+  p.add('rubber', face(window_(0.004), window_(-0.022), -D + 0.002, 0.04, 0.004));
   // --- foot cap
-  p.add('gunmetal', at(plan(oct(W + 0.03, D + 0.03, C + 0.01), foot, 0.02), 0, 0, 0));
-  if (!far) {
-    p.add('gunmetal', at(cbox(W * 2 - 0.3, 0.05, 0.08, 0.01), 0, foot * 0.5, -D - 0.05)); // kick plate lip
-    // the sole: a sleeper's pod lies back and shows it to the room, so it is moulded like the reference's end cap
-    p.add(white, at(cbox(1.1, 0.025, 0.86, 0.008), 0, -0.014, 0));
-    for (const k of [-1, 1]) { p.add('vent', at(cbox(0.32, 0.012, 0.2, 0.004), k * 0.3, -0.032, 0.16)); p.add('steel', at(cbox(0.36, 0.014, 0.24, 0.004), k * 0.3, -0.03, 0.16)); }
-    for (const k of [-1, 1]) p.add('gunmetal', at(cbox(0.04, 0.07, 0.04, 0.008), k * 0.16, -0.06, -0.3));
-    p.add('steel', at(cyl(0.018, 0.36, 10), 0, -0.095, -0.3, 0, 0, Math.PI / 2)); // grab handle
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.add('steel', at(cyl(0.014, 0.01, 6), Math.cos(a) * 0.62, -0.03, Math.sin(a) * 0.46)); }
-    decal(p, 'hazard', [0, -0.028, -0.12], 0.5, 0.06, '-y');
-    decal(p, 'warn', [0, -0.028, 0.32], 0.1, 0.09, '-y', Math.PI);
+  p.add('plum', slab(oct(W + 0.03, D + 0.03, C + 0.01), foot, 0.02));
+  p.add('plum', at(box(W * 2 - 0.3, 0.05, 0.08, 0.01), 0, foot * 0.5, -D - 0.05)); // kick plate lip
+  // the sole: a sleeper's pod lies back and shows it to the room, so it is moulded like the reference's end cap
+  p.add(white, at(box(1.1, 0.025, 0.86, 0.008), 0, -0.014, 0));
+  for (const k of [-1, 1]) {
+    p.add('plum', at(plate(roundRect(0.38, 0.26, 0.03, 3), 0.014, { holes: [roundRect(0.31, 0.19, 0.02, 3)], c: 0.004 }).rotateX(TURN), k * 0.3, -0.04, 0.16));
+    p.add('black', at(box(0.32, 0.004, 0.2, 0), k * 0.3, -0.0285, 0.16));
+    for (let i = 0; i < 6; i++) dark(p, at(box(0.31, 0.012, 0.008, 0.002), k * 0.3, -0.034, 0.16 - 0.075 + i * 0.03, 0.5));
   }
-  // --- head cap: a stepped gunmetal crown with a vent grille, a lifting handle and the umbilical coupling
-  p.add('gunmetal', at(plan(oct(W + 0.03, D + 0.03, C + 0.01), 0.24, 0.02), 0, head, 0));
-  p.add('gunmetal', at(plan(oct(W - 0.08, D - 0.08, C - 0.02), top - head - 0.24, 0.04), 0, head + 0.24, 0));
-  if (!far) {
-    p.add('vent', at(cbox(0.56, 0.13, 0.02, 0.005), 0, head + 0.12, -D - 0.035));
-    p.add('steel', at(fins(5, 0.54, 0.035, 0.012, 0.024), 0, head + 0.12, -D - 0.05));
-    p.add('emi_7fe0ff_2.4', at(cbox(0.5, 0.018, 0.01, 0.003), 0, head + 0.215, -D - 0.035)); // status bar across the crown
-    p.add('steel', at(torus(0.16, 0.022, 6, 14, Math.PI), 0, top, 0.1, 0, 0, 0)); // handle
-    p.add('gunmetal', at(cyl(0.12, 0.08, 18), 0, top + 0.03, -0.18), at(torus(0.12, 0.02, 6, 18), 0, top + 0.07, -0.18, Math.PI / 2)); // umbilical coupling
+  for (const k of [-1, 1]) dark(p, at(box(0.04, 0.07, 0.04, 0.008), k * 0.16, -0.06, -0.3));
+  p.add('stainless', at(cyl(0.018, 0.36, 12), 0, -0.095, -0.3, 0, 0, TURN)); // grab handle
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; p.add('stainless', at(hexBolt(0.012), Math.cos(a) * 0.62, -0.0265, Math.sin(a) * 0.46, TURN)); }
+  decal(p, 'hazard', [0, -0.028, -0.12], 0.5, 0.06, '-y');
+  decal(p, 'warn', [0, -0.028, 0.32], 0.1, 0.09, '-y', Math.PI);
+  // --- head cap: a stepped plum crown with a vent grille, a lifting handle and the umbilical coupling
+  p.add('plum', slab(oct(W + 0.03, D + 0.03, C + 0.01), 0.24, 0.02).translate(0, head, 0));
+  p.add('plum', slab(oct(W - 0.08, D - 0.08, C - 0.02), top - head - 0.24, 0.04).translate(0, head + 0.24, 0));
+  p.add('black', at(box(0.56, 0.13, 0.02, 0.005), 0, head + 0.12, -D - 0.035));
+  blades(p, 5, 0.54, 0.035, 0.012, 0.024, (g) => at(g, 0, head + 0.12, -D - 0.05));
+  p.add('stainless', at(hoop(0.16, 0.022, 8, 14, Math.PI), 0, top, 0.1)); // handle
+  dark(p, at(turn([[0, 0], [0.12, 0], [0.12, 0.05], [0.14, 0.055], [0.14, 0.08], [0.1, 0.085], [0.1, 0.06], [0, 0.06]], 22), 0, top - 0.01, -0.18)); // umbilical coupling
+  // --- hinges down the left, latches down the right, the manual release box, the coolant ports
+  hinge(p, 0.55); hinge(p, 1.75);
+  latch(p, 0.72); latch(p, 1.6);
+  p.add(white, at(box(0.1, 0.46, 0.36, 0.02), W + 0.05, 1.22, -0.08)); // release box
+  p.add('black', at(box(0.03, 0.1, 0.24, 0.008), W + 0.088, 1.1, -0.08)); // pull slot
+  p.add('red', at(box(0.03, 0.03, 0.18, 0.008), W + 0.115, 1.1, -0.08)); // the pull handle
+  decal(p, 'emergency', [W + 0.101, 1.32, -0.08], 0.32, 0.1, '+x');
+  port(p, 1, PORT.y, PORT.z); port(p, -1, PORT.y, PORT.z);
+  // status LEDs above the release box, the stencil and number down the right flank, a maker's plate on the left
+  for (const [z, c, k] of [[-0.2, 0x40ff9a, 2.4], [-0.16, 0x60b0ff, 2.4], [-0.12, 0xffb040, 1.2]] as const) p.lens(at(box(0.012, 0.025, 0.025, 0.003), W + 0.006, 1.96, z), c, k);
+  sideDecal(p, 'unit', 1, 1.6, 0.18, 0.9, 0.11, TURN);
+  if (o.number) { sideDecal(p, 'n2-' + o.number.slice(2), 1, 1.98, 0.2, 0.26, 0.1); p.add(white, at(box(0.24, 0.084, 0.012, 0.004), 0, 0.05, -D - 0.094)); decal(p, 'n2-' + o.number.slice(2), [0, 0.05, -D - 0.103], 0.2, 0.078, '-z'); }
+  // frozen over: nothing says whose they are
+  if (o.frosted) {
+    decal(p, 'rime', [W + 0.007, 1.97, 0.2], 0.56, 0.3, '+x'); decal(p, 'rime', [W + 0.009, 1.99, 0.18], 0.44, 0.24, '+x', Math.PI);
+    decal(p, 'rime', [0, 0.05, -D - 0.106], 0.56, 0.17, '-z'); decal(p, 'rime', [0.02, 0.05, -D - 0.109], 0.4, 0.15, '-z', Math.PI);
   }
-  if (!far) {
-    // --- hinges down the left, latches down the right, the manual release box, side ports
-    hinge(p, 0.55); hinge(p, 1.75);
-    latch(p, 0.72); latch(p, 1.6);
-    p.add(white, at(cbox(0.1, 0.46, 0.36, 0.02), W + 0.05, 1.22, -0.08)); // release box
-    p.add('gunmetal', at(cbox(0.03, 0.1, 0.24, 0.008), W + 0.1, 1.1, -0.08)); // pull slot
-    p.add('steel', at(cbox(0.03, 0.03, 0.18, 0.008), W + 0.12, 1.1, -0.08)); // the pull handle
-    decal(p, 'emergency', [W + 0.101, 1.32, -0.08], 0.32, 0.1, '+x');
-    port(p, 1, PORT.y, PORT.z); port(p, -1, PORT.y, PORT.z);
-    // status LEDs above the release box, the stencil and number down the right flank, a maker's plate on the left
-    p.add('emi_40ff9a_3', at(cbox(0.012, 0.025, 0.025, 0.003), W + 0.006, 1.96, -0.2));
-    p.add('emi_60b0ff_3', at(cbox(0.012, 0.025, 0.025, 0.003), W + 0.006, 1.96, -0.16));
-    p.add('emi_ffb040_1.2', at(cbox(0.012, 0.025, 0.025, 0.003), W + 0.006, 1.96, -0.12));
-    sideDecal(p, 'unit', 1, 1.6, 0.18, 0.9, 0.11, Math.PI / 2);
-    if (o.number) { sideDecal(p, 'n2-' + o.number.slice(2), 1, 1.98, 0.2, 0.26, 0.1); decal(p, 'n2-' + o.number.slice(2), [0, foot + 0.05, -D - 0.032], 0.2, 0.078, '-z'); }
-    sideDecal(p, 'maker', -1, 1.2, 0.05, 0.36, 0.068);
-    sideDecal(p, 'caution', -1, 0.78, 0.1, 0.3, 0.1);
-    sideDecal(p, 'warn', 1, 0.5, -0.3, 0.08, 0.072);
-    // the back: a ribbed spine and the ram lugs
-    p.add('gunmetal', at(cbox(0.34, head - foot - 0.2, 0.06, 0.012), 0, (head + foot) / 2, D + 0.03));
-    p.add('steel', at(fins(9, 0.3, 0.05, 0.02, 0.18), 0, (head + foot) / 2, D + 0.06));
-    for (const k of [-1, 1]) p.add('gunmetal', at(cbox(0.06, 0.16, 0.14, 0.012), k * POD.ramLug.x, POD.ramLug.y, D + 0.06), at(cyl(0.04, 0.16, 12), k * POD.ramLug.x, POD.ramLug.y, POD.ramLug.z + 0.08, 0, 0, Math.PI / 2));
-    // --- inside: the padded cradle in quilted segments, bolsters, side rails, the inner light ring
-    const cz = D - 0.1;
-    for (const [y0, y1, w] of [[0.12, 0.42, 0.56], [0.45, 0.8, 0.6], [0.83, 1.2, 0.62], [1.23, 1.56, 0.64], [1.6, 1.98, 0.42]] as const)
-      p.add('padded', at(cbox(w, y1 - y0, 0.12, 0.045), 0, (y0 + y1) / 2, cz));
-    for (const k of [-1, 1]) {
-      p.add('padded', at(cbox(0.1, 0.3, 0.16, 0.04), k * 0.27, 1.8, cz - 0.05, 0, k * 0.35, 0)); // head wings
-      p.add('padded', at(cbox(0.08, 1.0, 0.14, 0.035), k * 0.36, 0.9, cz - 0.02)); // side bolsters
-      p.add('gunmetal', at(cbox(0.05, head - foot - 0.1, 0.42, 0.01), k * (W - 0.12), (head + foot) / 2, 0.02)); // inner side rails
-      p.add('vent', at(cbox(0.02, 0.18, 0.22, 0.004), k * (W - 0.15), 0.32, -0.1)); // mist vents low on the sides
-    }
-    p.add('emi_bfe6ff_2.2', at(cbox(win.hw * 2 - 0.1, 0.025, 0.02, 0.006), 0, win.y1 - 0.04, -D + 0.12)); // light bar over the window, inside
-    p.add('emi_bfe6ff_1.4', at(cbox(0.5, 0.02, 0.3, 0.006), 0, head - 0.02, 0.05)); // ceiling panel
-    p.add('gunmetal', at(cbox(win.hw * 2, 0.05, 0.12, 0.01), 0, POD.floor - 0.01, -0.35)); // floor plate
-    if (!o.ownLapBar) lapBar(p, 0);
-  }
-  if (o.occupant === 'adult' || o.occupant === 'child') sleeper(p, o.occupant === 'child');
-  else if (far) p.add('gunmetal', at(cbox(0.32, 1.5, 0.2, 0.1), 0, 0.95, -0.05), at(sphere(0.13, 10, 8), 0, 1.72, -0.04)); // the far copies' sleeper
-  // --- canopy glass: curved slightly outward, rounded to the window
-  if (o.glass && o.glass !== 'none') {
-    const sg = new THREE.ShapeGeometry(rrect(-win.hw, win.y0, win.hw, win.y1, win.r), 10);
-    const pos = sg.getAttribute('position') as THREE.BufferAttribute, uv = sg.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i);
-      uv.setXY(i, (x + win.hw) / (win.hw * 2), (y - win.y0) / (win.y1 - win.y0));
-      pos.setZ(i, -D + 0.05 - 0.035 * (1 - (x / win.hw) ** 2));
-    }
-    sg.computeVertexNormals();
-    p.parts.push({ mat: o.glass === 'frost2' ? 'podFrost2' : 'podFrost', g: sg.toNonIndexed(), raw: true });
-  }
+  sideDecal(p, 'maker', -1, 1.2, 0.05, 0.36, 0.068);
+  sideDecal(p, 'caution', -1, 0.78, -0.12, 0.3, 0.1);
+  sideDecal(p, 'warn', 1, 0.5, -0.3, 0.08, 0.072);
+  // the back: a ribbed spine and the ram lugs
+  p.add('plum', at(box(0.34, head - foot - 0.2, 0.06, 0.012), 0, (head + foot) / 2, D + 0.03));
+  blades(p, 9, 0.3, 0.05, 0.02, 0.18, (g) => at(g, 0, (head + foot) / 2, D + 0.06));
+  for (const k of [-1, 1]) dark(p, at(box(0.06, 0.16, 0.14, 0.012), k * POD.ramLug.x, POD.ramLug.y, D + 0.06)), dark(p, at(cyl(0.04, 0.16, 14), k * POD.ramLug.x, POD.ramLug.y, POD.ramLug.z + 0.08, 0, 0, TURN));
+  if (open) inside(p); else raw(p, 'podCanopy', canopy(o));
   // pivot-relative
-  for (const part of p.parts) part.g.translate(qx(0), -POD.pivotQ.y, -POD.pivotQ.z);
-  return p;
+  return new Part().merge(p, 0, -POD.pivotQ.y, -POD.pivotQ.z);
+}
+
+/** what is behind the canopy, for a pod that opens: the padded cradle, side rails, the light over the window */
+function inside(p: Part) {
+  const { W, D, foot, head, win } = POD, cz = D - 0.1;
+  for (const [y0, y1, w] of [[0.12, 0.42, 0.56], [0.45, 0.8, 0.6], [0.83, 1.2, 0.62], [1.23, 1.56, 0.64], [1.6, 1.98, 0.42]] as const)
+    p.add('pad', at(box(w, y1 - y0, 0.12, 0.045), 0, (y0 + y1) / 2, cz), { shade: 1.45, slide: true });
+  for (const k of [-1, 1]) {
+    p.add('pad', at(box(0.1, 0.3, 0.16, 0.04), k * 0.27, 1.8, cz - 0.05, 0, k * 0.35, 0), { shade: 1.45 }); // head wings
+    p.add('pad', at(box(0.08, 1.0, 0.14, 0.035), k * 0.36, 0.9, cz - 0.02), { shade: 1.4 }); // side bolsters
+    p.add('castGrey', at(box(0.05, head - foot - 0.1, 0.42, 0.01), k * (W - 0.12), (head + foot) / 2, 0.02)); // inner side rails
+    p.add('black', at(box(0.02, 0.18, 0.22, 0.004), k * (W - 0.15), 0.32, -0.1)); // mist vents low on the sides
+  }
+  p.lens(at(box(win.hw * 2 - 0.1, 0.025, 0.02, 0.006), 0, win.y1 - 0.04, -D + 0.12), 0xbfe6ff, 2.2); // light bar over the window, inside
+  p.lens(at(box(0.5, 0.02, 0.3, 0.006), 0, head - 0.02, 0.05), 0xbfe6ff, 1.4); // ceiling panel
+  dark(p, at(box(win.hw * 2, 0.05, 0.12, 0.01), 0, POD.floor - 0.01, -0.35)); // floor plate
 }
 
 /** the lap bar's hinge line across the side rails (Q) */
 export const LAP = { y: POD.floor + 0.98, z: -0.12 };
-/** the padded lap bar across the occupant's hips, hinged at the side rails; `open` swings it down out of the way
- *  (radians). Built in Q, or about its own hinge (`frame` 'hinge') for the live one in your pod */
-export function lapBar(p: Prop, open: number, frame: 'q' | 'hinge' = 'q') {
-  const g: G[] = [], pad: G[] = [], arm = 0.36;
-  for (const k of [-1, 1]) g.push(at(cbox(0.04, 0.06, arm, 0.012), k * 0.56, 0, -arm / 2), at(cyl(0.05, 0.06, 14), k * 0.56, 0, 0, 0, 0, Math.PI / 2));
-  g.push(at(cbox(1.1, 0.05, 0.05, 0.012), 0, 0, -arm));
-  pad.push(at(cbox(0.7, 0.1, 0.1, 0.04), 0, 0.01, -arm + 0.02));
-  const place = (x: G) => { x.rotateX(-open); if (frame === 'q') x.translate(0, LAP.y, LAP.z); return x; };
-  p.add('gunmetal', ...g.map(place)); p.add('padded', ...pad.map(place));
-  p.add('emi_ffb040_2', place(at(cbox(0.08, 0.02, 0.012, 0.004), 0.22, 0.05, -arm - 0.055))); // lock lamp on the bar
+/** the padded lap bar across the occupant's hips, about its own hinge */
+export function lapBar(): Part {
+  const p = new Part(), arm = 0.36;
+  for (const k of [-1, 1]) { p.add('castGrey', at(box(0.04, 0.06, arm, 0.012), k * 0.56, 0, -arm / 2)); p.add('castGrey', at(cyl(0.05, 0.06, 16), k * 0.56, 0, 0, 0, 0, TURN)); }
+  p.add('castGrey', at(box(1.1, 0.05, 0.05, 0.012), 0, 0, -arm));
+  p.add('pad', at(box(0.7, 0.1, 0.1, 0.04), 0, 0.01, -arm + 0.02), { shade: 1.3 });
+  p.lens(at(box(0.08, 0.02, 0.012, 0.004), 0.22, 0.05, -arm - 0.055), 0xffb040, 2); // lock lamp on the bar
+  return p;
 }
 
 /** the capsule's hinge-line clevises on the base (they don't turn), and the pin */
-function trunnions(p: Prop) {
+function trunnions(p: Part) {
   const { PH } = POD;
   for (const k of [-1, 1]) {
-    p.add('gunmetal', at(plan([[-0.05, -0.45], [0.05, -0.45], [0.05, 0.35], [-0.05, 0.35]], PH + 0.06, 0.012), k * 0.9, 0.14, 0)); // cheek plate
-    p.add('steel', at(cyl(0.11, 0.06, 20), k * 0.96, PH, 0, 0, 0, Math.PI / 2), at(cyl(0.045, 0.04, 6), k * 1.0, PH, 0, 0, 0, Math.PI / 2));
+    p.add('plum', slab([[-0.05, -0.35], [0.05, -0.35], [0.05, 0.45], [-0.05, 0.45]], PH + 0.06, 0.012).translate(k * 0.9, 0.14, 0)); // cheek plate
+    p.add('stainless', at(cyl(0.11, 0.06, 22), k * 0.96, PH, 0, 0, 0, TURN)); p.add('stainless', at(cyl(0.045, 0.04, 6), k * 1.0, PH, 0, 0, 0, TURN));
   }
-  p.add('steel', at(cyl(0.05, 1.86, 16), 0, PH, 0, 0, 0, Math.PI / 2));
+  p.add('stainless', at(cyl(0.05, 1.86, 16), 0, PH, 0, 0, 0, TURN));
 }
 
 /** the skid base: rails, the foot cradle, the trunnions, the manifold with its valve and gauges, the tablet arm */
-export function podBase(o: { lot?: 1 | 2; tablet?: boolean } = {}): Prop {
-  const p = new Prop(), white = o.lot === 2 ? 'podWhite2' : 'podWhite';
-  // rails: white end castings, gunmetal channel between, feet
+export function podBase(o: { lot?: 1 | 2; tablet?: boolean } = {}): Part {
+  const p = new Part(), white: Paint = o.lot === 2 ? 'pearlWarm' : 'pearl';
+  // rails: white end castings, plum channel between, feet
   for (const k of [-1, 1]) {
-    p.add('gunmetal', at(cbox(0.16, 0.14, 2.6, 0.02), k * 0.98, 0.07, 0.45));
-    p.add(white, at(cbox(0.2, 0.18, 0.4, 0.04), k * 0.98, 0.09, -1.0), at(cbox(0.2, 0.18, 0.4, 0.04), k * 0.98, 0.09, 1.9));
-    for (const z of [-1.08, 1.98]) p.add('steel', at(cyl(0.07, 0.03, 12), k * 1.12, 0.015, z), at(cyl(0.02, 0.02, 6), k * 1.12, 0.04, z));
-    p.add('vent', at(cbox(0.01, 0.07, 0.9, 0.003), k * 1.065, 0.075, 0.6));
+    p.add('plum', at(box(0.16, 0.14, 2.6, 0.02), k * 0.98, 0.07, 0.45));
+    p.add(white, at(box(0.2, 0.18, 0.4, 0.04), k * 0.98, 0.09, -1.0)); p.add(white, at(box(0.2, 0.18, 0.4, 0.04), k * 0.98, 0.09, 1.9));
+    for (const z of [-1.08, 1.98]) { p.add('stainless', at(cyl(0.07, 0.03, 16), k * 1.12, 0.015, z)); p.add('stainless', at(cyl(0.02, 0.02, 6), k * 1.12, 0.04, z)); }
+    p.add('black', at(box(0.01, 0.07, 0.9, 0.003), k * 1.065, 0.075, 0.6));
   }
-  for (const z of [-0.95, 0.55, 1.85]) p.add('gunmetal', at(cbox(1.8, 0.1, 0.14, 0.015), 0, 0.05, z));
-  // the foot cradle the capsule stands on when upright: a tread-plate top, white nose casting, hazard bar, LEDs
-  p.add('gunmetal', at(cbox(1.66, 0.18, 1.25, 0.03), 0, 0.23, -0.4));
-  p.add('floor', at(cbox(1.5, 0.012, 1.1, 0.003), 0, 0.326, -0.4));
-  p.add(white, at(cbox(1.86, 0.24, 0.22, 0.06), 0, 0.12, -1.12));
+  for (const z of [-0.95, 0.55, 1.85]) p.add('plum', at(box(1.8, 0.1, 0.14, 0.015), 0, 0.05, z));
+  // the foot cradle the capsule stands on when upright: a ribbed rubber top, white nose casting, hazard bar, LEDs
+  p.add('plum', at(box(1.66, 0.18, 1.25, 0.03), 0, 0.23, -0.4));
+  p.add('rubberGrey', at(box(1.5, 0.012, 1.1, 0.003), 0, 0.326, -0.4));
+  for (let i = 0; i < 9; i++) p.add('rubberGrey', at(box(1.44, 0.008, 0.05, 0.003), 0, 0.335, -0.86 + i * 0.115));
+  p.add(white, at(box(1.86, 0.24, 0.22, 0.06), 0, 0.12, -1.12));
   decal(p, 'hazard', [-0.45, 0.17, -1.232], 0.7, 0.08, '-z');
   decal(p, 'caution', [0.42, 0.14, -1.232], 0.6, 0.2, '-z');
-  for (const [i, c] of (['emi_60b0ff_4', 'emi_40ff9a_4', 'emi_ffb040_3'] as const).entries()) p.add(c, at(cyl(0.012, 0.01, 8), -0.86 + i * 0.05, 0.12, -1.234, Math.PI / 2));
+  for (const [i, c] of ([0x60b0ff, 0x40ff9a, 0xffb040] as const).entries()) p.lens(at(cyl(0.012, 0.01, 8), -0.86 + i * 0.05, 0.12, -1.234, TURN), c, 3);
   trunnions(p);
   // rear post and ram clevises
-  p.add('gunmetal', at(cbox(1.5, 0.2, 0.22, 0.03), 0, 0.2, POD.ramBase.z));
-  for (const k of [-1, 1]) p.add('steel', at(cbox(0.05, 0.12, 0.14, 0.01), k * (POD.ramBase.x + 0.06), POD.ramBase.y + 0.04, POD.ramBase.z), at(cbox(0.05, 0.12, 0.14, 0.01), k * (POD.ramBase.x - 0.06), POD.ramBase.y + 0.04, POD.ramBase.z));
+  p.add('plum', at(box(1.5, 0.2, 0.22, 0.03), 0, 0.2, POD.ramBase.z));
+  for (const k of [-1, 1]) for (const f of [-1, 1]) p.add('castGrey', at(box(0.05, 0.12, 0.14, 0.01), k * (POD.ramBase.x + f * 0.06), POD.ramBase.y + 0.04, POD.ramBase.z));
   // the manifold on the right rail: a white housing, a red handwheel, two gauges, braided feed lines in from the deck
-  p.add(white, at(cbox(0.3, 0.46, 0.6, 0.04), 1.2, 0.3, 0.2));
-  p.add('gunmetal', at(cbox(0.32, 0.06, 0.62, 0.01), 1.2, 0.54, 0.2));
-  p.add('emi_ff3a2a_0.6', at(torus(0.085, 0.014, 6, 20), 1.36, 0.36, 0.05, 0, Math.PI / 2)); // handwheel (red, catches the light)
-  for (let k = 0; k < 3; k++) p.add('steel', at(cbox(0.012, 0.16, 0.012, 0.003), 1.365, 0.36, 0.05, k * (Math.PI / 3), 0, 0));
-  p.add('steel', at(cyl(0.025, 0.06, 10), 1.34, 0.36, 0.05, 0, 0, Math.PI / 2));
-  for (const z of [0.26, 0.4]) { p.add('steel', at(cyl(0.05, 0.03, 18), 1.36, 0.38, z, 0, 0, Math.PI / 2)); p.add('emi_d8f0ff_0.5', at(cyl(0.04, 0.005, 18), 1.377, 0.38, z, 0, 0, Math.PI / 2)); }
+  p.add(white, at(box(0.3, 0.46, 0.6, 0.04), 1.2, 0.3, 0.2));
+  p.add('plum', at(box(0.32, 0.06, 0.62, 0.01), 1.2, 0.54, 0.2));
+  p.add('red', at(hoop(0.085, 0.014, 8, 22), 1.36, 0.36, 0.05, 0, TURN)); // handwheel
+  for (let k = 0; k < 3; k++) p.add('stainless', at(box(0.012, 0.16, 0.012, 0.003), 1.365, 0.36, 0.05, k * (Math.PI / 3), 0, 0));
+  p.add('stainless', at(cyl(0.025, 0.06, 12), 1.34, 0.36, 0.05, 0, 0, TURN));
+  for (const z of [0.26, 0.4]) { p.add('stainless', at(turn([[0, 0], [0.05, 0], [0.05, 0.028], [0.047, 0.031], [0.042, 0.031], [0.042, 0.026], [0, 0.026]], 22).rotateZ(-TURN), 1.346, 0.38, z)); p.lens(at(cyl(0.04, 0.003, 18, 0.0005), 1.374, 0.38, z, 0, 0, TURN), 0xd8f0ff, 0.5); }
   decal(p, 'ln2', [1.352, 0.2, 0.25], 0.36, 0.09, '+x');
   // the tablet arm off the front-right of the rail: post, elbow knuckle, and the bezel the live screen sits in
   if (o.tablet !== false) {
-    p.add('gunmetal', at(cyl(0.045, 1.0, 12), 1.16, 0.62, -0.92), at(cyl(0.07, 0.08, 14), 1.16, 0.14, -0.92));
-    p.add('steel', at(sphere(0.06, 12, 8), 1.16, 1.14, -0.92));
-    p.add('gunmetal', at(rod([1.16, 1.14, -0.92], [1.3, 1.3, -1.06], 0.035, 10), 0, 0, 0));
-    p.add(white, at(cbox(0.46, 0.34, 0.05, 0.03), 0, 0, 0).applyMatrix4(TABLET), at(cbox(0.1, 0.06, 0.04, 0.01), 0, -0.2, 0.01).applyMatrix4(TABLET));
-    for (const k of [-1, 1]) p.add('gunmetal', at(torus(0.07, 0.014, 5, 10, Math.PI), k * 0.26, 0, 0.01, 0, 0, -k * Math.PI / 2).applyMatrix4(TABLET));
-    for (let i = 0; i < 4; i++) p.add(i === 0 ? 'emi_40ff9a_3' : 'emi_7fe0ff_1.5', at(cbox(0.035, 0.018, 0.01, 0.003), -0.1 + i * 0.05, -0.21, -0.028).applyMatrix4(TABLET));
+    dark(p, at(cyl(0.045, 1.0, 16), 1.16, 0.62, -0.92)); dark(p, at(cyl(0.07, 0.08, 18), 1.16, 0.14, -0.92));
+    p.add('stainless', at(ball(0.06, 16, 10), 1.16, 1.14, -0.92));
+    dark(p, bar([1.16, 1.14, -0.92], [1.3, 1.3, -1.06], 0.035, 12));
+    const t = new Part();
+    t.add(white, box(0.46, 0.34, 0.05, 0.03)); t.add(white, at(box(0.1, 0.06, 0.04, 0.01), 0, -0.2, 0.01));
+    for (const k of [-1, 1]) dark(t, at(hoop(0.07, 0.014, 6, 10, Math.PI), k * 0.26, 0, 0.01, 0, 0, -k * TURN));
+    for (let i = 0; i < 4; i++) t.lens(at(box(0.035, 0.018, 0.01, 0.003), -0.1 + i * 0.05, -0.21, -0.028), i === 0 ? 0x40ff9a : 0x7fe0ff, i === 0 ? 2.4 : 1.5);
+    p.mergeAt(t, TABLET);
   }
   return p;
 }
@@ -461,39 +445,32 @@ export function podBase(o: { lot?: 1 | 2; tablet?: boolean } = {}): Prop {
 const TABLET_TILT = 0.32, TABLET_YAW = -0.62;
 export const TABLET = new THREE.Matrix4().compose(new THREE.Vector3(1.34, 1.36, -1.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(TABLET_TILT, TABLET_YAW, 0, 'YXZ')), new THREE.Vector3(1, 1, 1));
 
-/** the rams for a capsule at `tilt`: [cylinder, rod] geometry per side, in P */
-export function ramParts(tilt: number): { mat: string; g: G }[] {
-  const out: { mat: string; g: G }[] = [];
-  for (const k of [-1, 1]) {
-    const lug = lugAt(tilt, k), base = new THREE.Vector3(k * POD.ramBase.x, POD.ramBase.y, POD.ramBase.z);
-    const d = lug.clone().sub(base), L = d.length(); d.normalize();
-    const c0 = base.clone(), c1 = base.clone().addScaledVector(d, Math.min(0.78, L - 0.08));
-    const r0 = lug.clone().addScaledVector(d, -Math.min(0.95, L - 0.05)), r1 = lug.clone();
-    out.push({ mat: 'gunmetal', g: rod(c0, c1, 0.058, 12) }, { mat: 'steel', g: rod(c1.clone().addScaledVector(d, -0.02), c1.clone().addScaledVector(d, 0.03), 0.068, 12) }, { mat: 'pipe', g: rod(r0, r1, 0.03, 10) });
-  }
-  return out;
-}
 /** the capsule's ram lug for side k, in P, at `tilt` */
 export function lugAt(tilt: number, k: number) {
   const v = new THREE.Vector3(k * POD.ramLug.x, POD.ramLug.y - POD.pivotQ.y, POD.ramLug.z - POD.pivotQ.z + 0.08);
   return v.applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).add(new THREE.Vector3(0, POD.PH, 0));
 }
-/** a side port's elbow outlet, in P, at `tilt` (the braided hose runs from here down to the manifold) */
+/** a coupling's mouth, in P, at `tilt` (the braided hose runs from here down to the manifold) */
 export function portAt(tilt: number, k: number) {
-  const v = new THREE.Vector3(k * (POD.W + 0.18), PORT.y - 0.07 - POD.pivotQ.y, PORT.z - POD.pivotQ.z);
+  const v = new THREE.Vector3(k * (POD.W + COUPLE.reach), PORT.y - POD.pivotQ.y, PORT.z - POD.pivotQ.z);
   return v.applyAxisAngle(new THREE.Vector3(1, 0, 0), tilt).add(new THREE.Vector3(0, POD.PH, 0));
 }
-/** the braided hoses from the capsule's ports to the base, at `tilt` */
-export function hoseParts(tilt: number): { mat: string; g: G }[] {
-  const out: { mat: string; g: G }[] = [];
+/** what spans the base and the capsule while it is at `tilt`: the two rams, and the braided hoses from its ports, in P */
+export function podRig(tilt: number): Part {
+  const p = new Part();
   for (const k of [-1, 1]) {
-    const a = portAt(tilt, k), b = new THREE.Vector3(k > 0 ? 1.2 : -1.02, k > 0 ? 0.56 : 0.16, k > 0 ? 0.42 : 0.7);
-    const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(k * 0.12, -0.15, 0));
-    const curve = new THREE.CatmullRomCurve3([a, a.clone().add(new THREE.Vector3(0, -0.12, 0)), mid, b]);
-    out.push({ mat: 'hoseBlue', g: new THREE.TubeGeometry(curve, 18, 0.042, 8, false) });
-    out.push({ mat: 'steel', g: rod(b.clone().add(new THREE.Vector3(0, 0.05, 0)), b.clone().add(new THREE.Vector3(0, -0.04, 0)), 0.055, 12) }); // ferrule
+    const lug = lugAt(tilt, k), base = new THREE.Vector3(k * POD.ramBase.x, POD.ramBase.y, POD.ramBase.z);
+    const d = lug.clone().sub(base), L = d.length(); d.normalize();
+    const c1 = base.clone().addScaledVector(d, Math.min(0.78, L - 0.08)), r0 = lug.clone().addScaledVector(d, -Math.min(0.95, L - 0.05));
+    dark(p, bar(base, c1, 0.058, 16)); p.add('stainless', bar(c1.clone().addScaledVector(d, -0.02), c1.clone().addScaledVector(d, 0.03), 0.068, 16)); p.add('aluminium', bar(r0, lug, 0.03, 12));
+    const a = portAt(tilt, k), b = new THREE.Vector3(k > 0 ? 1.2 : -1.02, k > 0 ? 0.6 : 0.2, k > 0 ? 0.42 : 0.7), drop = b.clone().add(new THREE.Vector3(0, 0.14, 0));
+    const run = new THREE.CatmullRomCurve3([a, a.clone().add(new THREE.Vector3(k * 0.1, -0.015, 0)), a.clone().lerp(drop, 0.5).add(new THREE.Vector3(k * 0.12, 0.03, 0)), drop, b]);
+    const line = run.getSpacedPoints(22).map((v) => v.toArray() as V3);
+    p.add('hoseBraid', tube(line, 0.042, 12, { swap: true }));
+    const mid = run.getPointAt(0.5), way = run.getTangentAt(0.5); ferrule(p, mid.toArray() as V3, way.toArray() as V3);
+    ferrule(p, [b.x, b.y - 0.04, b.z], [0, 1, 0]);
   }
-  return out;
+  return p;
 }
 
 /** colliders for a pod at `tilt` (P, axis-aligned boxes before the pod's yaw) */
@@ -506,18 +483,20 @@ export function podSolids(p: Prop, tilt: number) {
   p.solid([0, 2.15, 1.6], [0.8, 0.65, 0.4]);
 }
 
-/**
- * A whole sleeping pod (base, capsule at its tilt, rams, hoses, tablet screen), ready to place. The tablet's live
- * vitals screen is registered on the level by place().
- */
-export function sleeperPod(o: CapsuleOpts & { tilt?: number; screen?: 'podVitals' | 'pod' | false } = {}): Prop {
-  const tilt = o.tilt ?? POD.REST, p = podBase({ lot: o.lot });
-  const cap = capsule(o); cap.turn(tilt, 0, 0, 0, POD.PH, 0);
-  p.parts.push(...cap.parts);
-  for (const r of [...ramParts(tilt), ...hoseParts(tilt)]) p.add(r.mat, r.g);
-  podSolids(p, tilt);
-  if (o.screen !== false) tabletScreen(p, o.screen ?? 'podVitals', o.number ? 'POD ' + o.number : 'POD');
-  return p;
+/** Place a pod: what you see, and what the level has to know (colliders and the live tablet). */
+export function placePod(b: LevelBuilder, look: Part, fixed: Prop, x: number, y: number, z: number, yaw = 0) { look.place(b, [x, y, z], yaw); fixed.place(b, x, y, z, yaw); }
+
+/** a whole sleeping pod (base, capsule at its tilt, rams, hoses), in P */
+export function podBody(o: CapsuleOpts & { tilt?: number; tablet?: boolean } = {}): Part {
+  const tilt = o.tilt ?? POD.REST, p = podBase({ lot: o.lot, tablet: o.tablet });
+  p.merge(capsule({ occupant: 'adult', ...o }), 0, POD.PH, 0, 0, tilt);
+  return p.merge(podRig(tilt));
+}
+/** The same, stood in the level with its colliders and its live vitals screen. */
+export function sleeperPod(b: LevelBuilder, o: CapsuleOpts & { tilt?: number; screen?: 'podVitals' | 'pod' | false }, x: number, y: number, z: number, yaw = 0) {
+  const fixed = new Prop(); podSolids(fixed, o.tilt ?? POD.REST);
+  if (o.screen !== false) tabletScreen(fixed, o.screen ?? 'podVitals', o.number ? 'POD ' + o.number : 'POD');
+  placePod(b, podBody(o), fixed, x, y, z, yaw);
 }
 
 /** the live screen in a pod base's tablet: 'podVitals' a sleeper's, 'pod' your pod's unit display */
@@ -528,19 +507,5 @@ export function tabletScreen(p: Prop, kind: 'pod' | 'podVitals', label: string) 
 
 /** a decal from the vault's sheet stuck flat on the level (signs, bay numbers) */
 export function wallDecal(b: LevelBuilder, cell: string, c: [number, number, number], w: number, h: number, face: '-z' | '+z' | '+x' | '-x' | '+y') {
-  const p = new Prop(); decal(p, cell, c, w, h, face); p.place(b, 0, 0, 0, 0);
-}
-
-/** merge a prop's parts per material (the stacks' instanced pods, your pod's moving capsule) */
-export function mergeByMat(p: Prop): Map<string, G> {
-  const by = new Map<string, G[]>();
-  for (const part of p.parts) {
-    const g = part.g.index ? part.g.toNonIndexed() : part.g.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    if (!g.getAttribute('uv')) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count * 2), 2));
-    (by.get(part.mat) ?? by.set(part.mat, []).get(part.mat)!).push(g);
-  }
-  const out = new Map<string, G>();
-  for (const [m, gs] of by) out.set(m, mergeGeometries(gs, false)!);
-  return out;
+  const p = new Part(); decal(p, cell, c, w, h, face); p.place(b, [0, 0, 0]);
 }

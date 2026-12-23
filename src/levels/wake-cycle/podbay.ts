@@ -14,7 +14,9 @@ import * as F from '../../game/furniture';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { at, cbox, cyl, rod, torus } from '../../render/models';
-import { POD, GLASS_P, STAND_P, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
+import { box } from '../kit/shape';
+import { Part, collidersOnly } from '../kit/paint';
+import { POD, GLASS_P, STAND_P, placePod, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
 
 /** the deck Level 1's live screens read (HULL ΔT) */
 export const DECK = 'DECK 2';
@@ -43,6 +45,13 @@ export function stackSlots(): { side: 1 | -1; rank: number; col: number; x: numb
     out.push({ side, rank, col, x: side * x, y: STACKS.rankY[rank]!, z });
   }));
   return out;
+}
+/** Below the grating bay 2 goes on down: five decks of pods, looking up and in across a well. They stand in every other
+ * place, no two decks alike, on open rails: closed ranks would let the first deck hide the four under it. */
+export const DECKS = { y: [-3.1, -5.65, -8.2, -10.75, -13.3], x: [2.75, 2.35, 2.05, 1.8, 1.65], shift: [0, 2, 1, 3, 0.5], from: -5, to: -22 };
+export function deckSlots() {
+  const { y, x, shift, from, to } = DECKS;
+  return y.flatMap((floor, k) => ([-1, 1] as const).flatMap((side) => Array.from({ length: 5 }, (_, i) => ({ side, x: side * x[k]!, y: floor, z: from - 0.6 - (shift[k]! + (side > 0 ? 2 : 0)) % 4 - 4 * i })).filter(({ z }) => z > to + 0.4)));
 }
 const vault = (x: number) => 9.6 + 2.4 * Math.sqrt(Math.max(0, 1 - (x / 8.6) ** 2));
 
@@ -112,30 +121,33 @@ export function buildPodBay(b: LevelBuilder) {
   b.box([-4.4, DAIS - 0.03, -3.05], [4.4, DAIS + 0.004, -3.0], 'hazard', false); b.box([-4.4, DAIS / 2 - 0.03, -3.55], [4.4, DAIS / 2 + 0.004, -3.5], 'hazard', false); // nosings
   b.floorInset([-3.6, -23.4], [-1.4, -5.2], 0.05, 'rubberTile');
   const walkwayTop = b.floorInset([1.4, -23.4], [3.6, -5.2], 0.05, 'rubberTile');
-  // the trench: a concrete channel 0.7 m deep, three frosted coolant mains with flow bands, real bar grating over it
-  b.box([-0.95, -0.9, -22], [0.95, -0.7, -5], 'concrete');
+  // the trench: three frosted coolant mains with flow bands, real bar grating over them, and nothing under them but the decks.
+  // Whatever drops through still lands, on a floor you can't see.
+  collidersOnly(b, () => b.box([-0.95, -0.9, -22], [0.95, -0.7, -5], 'concrete'));
+  lowerDecks(b);
   for (const s of [-1, 1]) b.box([Math.min(s * 0.9, s * 0.95), -0.7, -22], [Math.max(s * 0.9, s * 0.95), 0, -5], 'gunmetal', false);
   const bands = new Prop();
-  for (const x of [-0.45, 0, 0.45]) {
-    b.pipe([x, -0.5, -21.8], [x, -0.5, -5.2], x === 0 ? 0.11 : 0.08, x === 0 ? 'pipe~c' : 'hoseBlue');
-    for (let z = -20.5; z > -6; z -= 1.75) bands.add('steel', at(torus(x === 0 ? 0.115 : 0.085, 0.02, 6, 18), x, -0.5, z)); // clamp bands
-    for (let z = -21; z > -6; z -= 3.5) bands.add('gunmetal', at(cbox(0.08, 0.2, 0.1, 0.01), x, -0.62, z)); // saddles
+  // (the mains keep to the sides, so that you see down between them)
+  for (const [x, r] of [[-0.74, 0.11], [0.77, 0.08], [0.55, 0.08]] as const) {
+    b.pipe([x, -0.5, -21.8], [x, -0.5, -5.2], r, r > 0.1 ? 'pipe~c' : 'hoseBlue');
+    for (let z = -20.5; z > -6; z -= 1.75) bands.add('steel', at(torus(r + 0.005, 0.02, 6, 18), x, -0.5, z)); // clamp bands
   }
-  for (let z = -21; z > -6; z -= 3) b.strip([-0.04, -0.37, z - 0.5], [0.04, -0.36, z + 0.5], 0x5fe3f0, 2.2); // flow markers over the main
+  for (let z = -21; z > -6; z -= 3.5) bands.add('gunmetal', at(cbox(1.8, 0.08, 0.1, 0.01), 0, -0.65, z)); // the bearers they lie on
+  for (let z = -21; z > -6; z -= 3) b.strip([-0.78, -0.37, z - 0.5], [-0.7, -0.36, z + 0.5], 0x5fe3f0, 2.2); // flow markers over the main
   barGrate(b, -0.9, -22, 0.9, -5, 0, 'z');
-  b.lamp([0, -0.4, -13.5], 0x5fd8f0, 6, 7, { flicker: 'breathe', seed: 4 }); // cold light up through the grating
+  b.lamp([0, -3.6, -13.5], 0xa8ccff, 16, 13, { flicker: 'breathe', seed: 4 }); // cold light up through the grating
 
   // ---------------- the head dais: your pod between your family's; the manifold header on the front wall
-  const yours = podBase({ tablet: true });
+  const yours = new Prop();
   podSolids(yours, 0);
   tabletScreen(yours, 'pod', 'POD 2-07'); // your pod's own unit display (the script drives it)
-  yours.place(b, YOUR_POD.x, YOUR_POD.y, YOUR_POD.z, 0);
+  placePod(b, podBase(), yours, YOUR_POD.x, YOUR_POD.y, YOUR_POD.z);
   yourPodWalls(b);
   D.fracts.push({ id: 'podGlass', min: [YOUR_POD.x - GLASS_P.w / 2, YOUR_POD.y + GLASS_P.c.y - GLASS_P.h / 2, YOUR_POD.z + GLASS_P.c.z - 0.02], max: [YOUR_POD.x + GLASS_P.w / 2, YOUR_POD.y + GLASS_P.c.y + GLASS_P.h / 2, YOUR_POD.z + GLASS_P.c.z + 0.02], kind: 'glass', hp: 3, round: POD.win.r });
   D.start = [YOUR_POD.x + STAND_P.x, YOUR_POD.y + STAND_P.y, YOUR_POD.z + STAND_P.z]; D.startYaw = 0;
   // the family: 2-09 (your daughter) on your left, 2-08 (your wife) on your right, turned a touch toward you
-  sleeperPod({ number: '2-09', occupant: 'child', glass: 'frost2', lot: 2 }).place(b, -2.55, DAIS, -1.45, -0.16);
-  sleeperPod({ number: '2-08', occupant: 'adult', glass: 'frost', lot: 1 }).place(b, 2.55, DAIS, -1.45, 0.16);
+  sleeperPod(b, { number: '2-09', occupant: 'child', lot: 2, frosted: true, seed: 3 }, -2.55, DAIS, -1.45, -0.16);
+  sleeperPod(b, { number: '2-08', occupant: 'adult', lot: 1, frosted: true, seed: 6 }, 2.55, DAIS, -1.45, 0.16);
   // the coolant header across the front wall, a drop line to each of the three pods, the bay number high above
   for (const [y, r] of [[3.3, 0.16], [3.75, 0.12], [4.12, 0.09]] as const) {
     b.pipe([-6.2, y, 0.7], [6.2, y, 0.7], r, y < 3.5 ? 'pipe~c' : 'pipe');
@@ -148,7 +160,7 @@ export function buildPodBay(b: LevelBuilder) {
 
   // ---------------- the side daises: the bay's sleepers, lying back
   const side: [number, number, string, 'adult' | 'child'][] = [[-1, -6, '2-01', 'adult'], [-1, -11, '2-02', 'adult'], [-1, -16, '2-03', 'child'], [1, -6, '2-04', 'adult'], [1, -11, '2-05', 'adult'], [1, -16, '2-06', 'adult']];
-  side.forEach(([s, z, n, who], i) => sleeperPod({ number: n, occupant: who, glass: i % 2 ? 'frost2' : 'frost', lot: (i % 2 ? 2 : 1) as 1 | 2 }).place(b, s * 5.6, DAIS, z, s * Math.PI / 2)); // canopies up and in, toward the aisle
+  side.forEach(([s, z, n, who], i) => sleeperPod(b, { number: n, occupant: who, lot: i % 2 ? 2 : 1, seed: i + 7 }, s * 5.6, DAIS, z, s * Math.PI / 2)); // canopies up and in, toward the aisle
 
   // ---------------- the maintenance bench (the Arc-Wrench), the night-watch desk, lockers, cables, signs
   workbench().place(b, 3.55, 0, -13, Math.PI / 2);
@@ -190,7 +202,7 @@ export function buildPodBay(b: LevelBuilder) {
   rail(b, [wx, -0.8], [wx, bz + 0.62], wy); rail(b, [wx, bz - 0.62], [wx, -23.2], wy);
   rail(b, [wx - 0.97, -0.8], [wx, -0.8], wy); rail(b, [wx - 0.97, -23.2], [wx, -23.2], wy);
   // rank 2's sleepers along the walkway, close enough to read their numbers' absence: bay 1 has its own (never mind)
-  STACKS.cols.forEach((z, i) => sleeperPod({ occupant: i % 4 === 3 ? 'child' : 'adult', glass: i % 2 ? 'frost2' : 'frost', lot: (i % 3 ? 1 : 2) as 1 | 2 }).place(b, -STACKS.rankX[2]!, wy, z, -Math.PI / 2)); // facing the walkway and the nave
+  STACKS.cols.forEach((z, i) => sleeperPod(b, { occupant: i % 4 === 3 ? 'child' : 'adult', lot: i % 3 ? 1 : 2, seed: i }, -STACKS.rankX[2]!, wy, z, -Math.PI / 2)); // facing the walkway and the nave
   // the hideout at the walkway's north end: a bedroll, a lamp spliced into the walkway's conduit, a stash
   F.bedroll(b, wx - 0.5, wy, -2.0, Math.PI / 2);
   b.bulb(wx - 0.05, wy + 2.1, -1.6, -Math.PI / 2, { flicker: 'faulty', intensity: 4 });
@@ -213,6 +225,20 @@ export function buildPodBay(b: LevelBuilder) {
   snd('steam', [0, -0.4, -16]);
   snd('spark', [wx - 0.05, wy + 2.1, -1.6]);
   snd('fan', [-20, 6, -12], [20, 6, -12]);
+}
+
+/** what the pods under the grating stand on: two rails to a file, brackets back to dark walls, and a line of light along each deck */
+function lowerDecks(b: LevelBuilder) {
+  const p = new Part(), { y, x, from, to } = DECKS, L = from - to, zc = (from + to) / 2, wall = 5.6, deep = y.at(-1)! - 2.4;
+  y.forEach((floor, k) => { for (const s of [-1, 1]) {
+    for (const [at, w] of [[-0.85, 0.1], [1.75, 0.14]] as const) p.add('steelDark', box(w, 0.16, L, 0.015).translate(s * (x[k]! + at), floor - 0.085, zc));
+    for (let z = from - 1.2; z > to; z -= 4) p.add('steelDark', box(wall - x[k]! + 0.85, 0.12, 0.12, 0, { open: ['+x', '-x'] }).translate(s * (wall + x[k]! - 0.85) / 2, floor - 0.23, z));
+    p.lens(box(0.03, 0.05, L - 0.4, 0.005).translate(s * (wall - 0.13), floor + 0.5, zc), 0x9fc8ff, 1.5);
+  } });
+  for (const s of [-1, 1]) p.add('ink', box(0.2, -deep - 0.5, L, 0, { open: ['-z', '+z', '+y', '-y', s > 0 ? '+x' : '-x'] }).translate(s * wall, (deep - 0.5) / 2, zc));
+  for (const at of [to, from]) p.add('ink', box(wall * 2, -deep - 0.5, 0.2, 0, { open: ['+y', '-y', '+x', '-x'] }) /* (the corridor's pit sees the back) */.translate(0, (deep - 0.5) / 2, at));
+  p.add('black', box(wall * 2, 0.2, L, 0, { open: ['-y', '+x', '-x', '+z', '-z'] }).translate(0, deep - 0.1, zc));
+  p.place(b, [0, 0, 0]);
 }
 
 /** the stacks hall on one side: terraced ranks with lit risers and guard rails, steel columns, the far walls and signs */

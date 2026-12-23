@@ -243,6 +243,9 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
+| Kit parts on something that moves | `liveGroup(part, mats)` in `live.ts`: a `THREE.Group` with its lamps and prints, to hang on a pivot (your pod in `yourpod.ts`). Rebuilding one with two hoses takes 1.5 ms |
+| A braided hose | `tube` in paint `hoseBraid`, 42 mm radius |
+| Sleep pods | `sleeperPod(b, opts, x, y, z, yaw)` for one with its colliders and screen, `PodBank` for ranks of them, both in `src/levels/wake-cycle/`. The canopy alone: `canopyMaterial` (`src/render/materials/canopy.ts`) |
 | Machinery | `machines.ts`: `pumpSet`, `motor`, `volute`, `vessel`, `lyingTank`, `skid`, `cabinet`, `controlBox`, `fanUnit`, `manway`, `nameplate`. All return a Part standing on y = 0; `pumpSet` and `volute` also return where to pipe on from |
 | Hatches, ladders, conduit | `access.ts`: `pressureHatch` (`open` for a coaming round the blockout's own door), `ladder` with a cage, `conduit` |
 | Fewer shadows | `inCells(b, cell, casts, build)` in `cells.ts` lets only the paints you name throw them. (It also files by place whatever isn't a kit shape; kit shapes see to that [themselves](#detail-that-goes-with-distance)) |

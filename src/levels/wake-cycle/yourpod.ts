@@ -6,12 +6,12 @@
 // are rebuilt whenever the capsule moves.
 import * as THREE from 'three';
 import type { Game, Lamp } from '../../game/game';
-import { Prop } from '../../game/furniture';
-import { ensureMaterials } from '../../render/materials';
+import { Part } from '../kit/paint';
+import { liveGroup } from '../kit/live';
+import { box } from '../kit/shape';
 import type { Screen } from '../../render/screens';
 import { podScreen, podFeed, type PodFeed } from '../../render/podscreen';
-import { at, cbox } from '../../render/models';
-import { POD, LAP, EYE_REL, capsule, lapBar, ramParts, hoseParts, ensurePodMaterials } from './cryopod';
+import { POD, LAP, EYE_REL, capsule, lapBar, podRig, ensurePodMaterials } from './cryopod';
 import { YOUR_POD } from './podbay';
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -40,13 +40,10 @@ export class YourPod {
     ensurePodMaterials(g.mats);
     const mats = g.mats as Record<string, THREE.Material>;
     // the capsule: your own lot, numbered, no sleeper and no frosted shell glass (the breakable pane is the game's)
-    const cap = capsule({ lot: 1, occupant: 'none', glass: 'none', number: '2-07', ownLapBar: true });
-    ensureMaterials(mats, cap.parts.map((p) => p.mat).filter((m) => !m.startsWith('emi_')));
     this.pivot.position.set(YOUR_POD.x, YOUR_POD.y + POD.PH, YOUR_POD.z);
-    this.pivot.add(cap.object(mats));
+    this.pivot.add(liveGroup(capsule({ lot: 1, number: '2-07' }), mats));
     // the lap bar on its own hinge
-    const bar = new Prop(); lapBar(bar, 0, 'hinge');
-    this.lap.add(bar.object(mats)); this.lap.position.set(0, LAP.y - POD.pivotQ.y, LAP.z - POD.pivotQ.z);
+    this.lap.add(liveGroup(lapBar(), mats)); this.lap.position.set(0, LAP.y - POD.pivotQ.y, LAP.z - POD.pivotQ.z);
     this.pivot.add(this.lap);
     // the unit display: a gunmetal bezel on a stub arm, the live screen in it, turned toward your eye
     this.feed = podFeed(g.screenFeeds, 'POD 2-07');
@@ -54,8 +51,8 @@ export class YourPod {
     const sp = SCREEN_Q.pos, eye = new THREE.Vector3(0, POD.floor + 1.62, -0.08);
     mount.position.set(sp.x, sp.y - POD.pivotQ.y, sp.z - POD.pivotQ.z);
     mount.rotation.set(0, Math.atan2(eye.x - sp.x, eye.z - sp.z), 0); mount.rotateX(-Math.atan2(eye.y - sp.y, Math.hypot(eye.x - sp.x, eye.z - sp.z)));
-    const bez = new Prop(); bez.add('gunmetal', at(cbox(SCREEN_Q.w + 0.05, SCREEN_Q.h + 0.05, 0.035, 0.01), 0, 0, -0.02)); bez.add('emi_ffb040_2', at(cbox(0.03, 0.012, 0.006, 0.002), SCREEN_Q.w / 2 - 0.03, -SCREEN_Q.h / 2 - 0.012, 0.0));
-    mount.add(bez.object(mats));
+    const bez = new Part(); bez.add('castDark', box(SCREEN_Q.w + 0.05, SCREEN_Q.h + 0.05, 0.035, 0.01).translate(0, 0, -0.02)); bez.lens(box(0.03, 0.012, 0.006, 0.002).translate(SCREEN_Q.w / 2 - 0.03, -SCREEN_Q.h / 2 - 0.012, 0), 0xffb040, 2);
+    mount.add(liveGroup(bez, mats));
     this.screen = podScreen(g.screenFeeds, 'pod', 'POD 2-07', SCREEN_Q.w, SCREEN_Q.h);
     this.screen.root.position.z = 0.0;
     mount.add(this.screen.root);
@@ -84,7 +81,7 @@ export class YourPod {
     const jit = this.shake * 0.006 * Math.sin(this.shakeT * 61);
     this.pivot.rotation.set(this.tilt + jit, 0, 0);
     this.lap.rotation.set(-this.lapOpen * 1.45 + this.shake * 0.04 * Math.sin(this.shakeT * 47), 0, 0);
-    if (Math.abs(this.tilt - this.rigTilt) > 1e-4) this.rebuildRig();
+    if (!(Math.abs(this.tilt - this.rigTilt) < 1e-4)) this.rebuildRig(); // (NaN at first)
     if (this.lamp) this.lamp.pos.copy(this.lampLocal).applyAxisAngle(X, this.tilt).add(this.pivot.position);
   }
 
@@ -92,9 +89,7 @@ export class YourPod {
   private rebuildRig() {
     this.rigTilt = this.tilt;
     for (const c of [...this.rig.children]) { const m = c as THREE.Mesh; m.geometry.dispose(); this.rig.remove(m); }
-    const p = new Prop();
-    for (const r of [...ramParts(this.tilt), ...hoseParts(this.tilt)]) p.add(r.mat, r.g);
-    for (const c of [...p.object(this.g.mats as Record<string, THREE.Material>).children]) this.rig.add(c);
+    this.rig.add(...liveGroup(podRig(this.tilt), this.g.mats as Record<string, THREE.Material>).children);
   }
 
   /** your eye, carried by the capsule: the view rides the pod's recline (look stays yours, in the pod's frame) */
