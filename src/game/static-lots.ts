@@ -18,14 +18,14 @@ export interface Load {
 export interface Frame { like: [name: string, size: number, normalized: boolean, bytes: number][]; cells: number }
 export const frameOf = ({ columns, cells }: Load): Frame => ({ like: columns.map((c) => [c.name, c.size, c.normalized, c.array.BYTES_PER_ELEMENT]), cells: cells ? cells[0]! : -1 });
 
-/** One lot's mesh data. Shapes not yet made are made here, for this reading only. */
-export function pack(parts: THREE.BufferGeometry[]): Load {
+/** One lot's mesh data. Shapes not yet made are made here, for this reading only. `part`: some of a lot that is drawn cell by cell. */
+export function pack(parts: THREE.BufferGeometry[], part = false): Load {
   const real = parts.map(cook).filter((g) => g.getAttribute('position').count > 0);
   // Shapes that know when to give way to coarser ones are drawn cell by cell (render/tiers.ts); the ring's other dense
   // rooms are at least welded: stored as loose triangles they'd fill a GPU.
   let geometry: THREE.BufferGeometry, cells: Cell[] | null = null;
   const dense = real[0]!.getAttribute('color')?.itemSize === 4;
-  if (dense && real.some((g) => g instanceof Tiered)) ({ cells, geometry } = packCells(real));
+  if (part || (dense && real.some((g) => g instanceof Tiered))) ({ cells, geometry } = packCells(real));
   else { const merged = mergeGeometries(real, false)!; geometry = dense ? weld(merged) : merged; }
   return {
     columns: Object.entries(geometry.attributes).map(([name, a]) => ({ name, size: a.itemSize, normalized: a.normalized, array: a.array as Numbers })),
@@ -33,12 +33,27 @@ export function pack(parts: THREE.BufferGeometry[]): Load {
     cells: cells && flat(cells),
   };
 }
+/** A lot made in parts, as one mesh's data. A cell that two parts had shapes in is there twice, which costs nothing: it's one draw all the same. */
+export function whole(parts: readonly Load[]): Load {
+  if (parts.length === 1) return parts[0]!;
+  const sum = (of: (l: Load) => number) => parts.reduce((s, l) => s + of(l), 0);
+  const columns = parts[0]!.columns.map((c, i) => { const array = new (c.array.constructor as new (n: number) => Numbers)(sum((l) => l.columns[i]!.array.length)); let at = 0; for (const l of parts) { array.set(l.columns[i]!.array, at); at += l.columns[i]!.array.length; } return { ...c, array }; });
+  const index = new Uint32Array(sum((l) => l.index!.length)), cells = [new Float64Array([sum((l) => l.cells![0]!)])]; let vertex = 0, at = 0;
+  for (const { index: own, cells: flat, columns: [first] } of parts) {
+    for (let i = 0, n = own!.length; i < n; i++) index[at + i] = own![i]! + vertex;
+    // Each step says where it begins in the index.
+    const moved = flat!.slice(1); for (let k = 0; k < moved.length;) { const near = moved[k + 6]!, far = moved[k + 7]!, a = k + 8 + near, b = a + near + 1 + far; for (let i = a; i <= a + near; i++) moved[i]! += at; for (let i = b; i <= b + far; i++) moved[i]! += at; k = b + far + 1; }
+    cells.push(moved); vertex += first!.array.length / first!.size; at += own!.length;
+  }
+  const out = new Float64Array(cells.reduce((s, c) => s + c.length, 0)); let to = 0; for (const c of cells) { out.set(c, to); to += c.length; }
+  return { columns, index, cells: out };
+}
 function flat(cells: Cell[]) {
   const out = [cells.length];
   for (const { box: { min, max }, near, nearAt, far, farAt } of cells) out.push(min.x, min.y, min.z, max.x, max.y, max.z, near.length, far.length, ...near, ...nearAt, ...far, ...farAt);
   return Float64Array.from(out);
 }
-function cellsOf(flat: Float64Array): Cell[] {
+export function cellsOf(flat: Float64Array): Cell[] {
   let at = 1; const take = (n: number) => flat.subarray(at, (at += n));
   return Array.from({ length: flat[0]! }, () => {
     const [x0, y0, z0, x1, y1, z1, near, far] = take(8) as unknown as number[], box = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));

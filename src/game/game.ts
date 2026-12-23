@@ -229,7 +229,7 @@ export class Game {
     took('materials'); this.level = b.data;
     let built: THREE.Group;
     if (this.crew && fits(this.bake!.from, b.staticPieces())) {
-      built = b.frame(mats, this.bake!.from.lots!);
+      built = b.frame(mats, this.crew.lots(this.bake!.from));
       this.standing = Promise.all([this.crew.fill([...built.children]), ring?.ready]).then(() => {});
       this.standing.catch(() => {}); // (whoever waits for it hears of it)
     } else { this.crew?.dismiss(); built = b.build(mats); await ring?.ready; }

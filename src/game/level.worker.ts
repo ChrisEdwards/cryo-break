@@ -14,7 +14,7 @@ const pieces = shapesOf(id); took('build');
 void known.then((bake) => {
   took('bake');
   for (const r of makeShare(pieces, bake, bake?.lots ? shareOut(bake, hands)[hand]! : [])) {
-    if ('lot' in r) { const { mat, zone } = bake!.lots![r.lot]!; took(`${mat} in ${zone}`); }
+    if ('task' in r) { const { lot, part, parts } = r.task, { mat, zone } = bake!.lots![lot]!; took(`${mat} in ${zone}${parts > 1 ? ` ${part + 1}/${parts}` : ''}`); }
     (postMessage as (m: Report, t: Transferable[]) => void)(r, 'load' in r ? cargo(r.load) : []);
   }
 });

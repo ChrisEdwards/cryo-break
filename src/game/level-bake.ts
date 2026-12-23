@@ -73,11 +73,28 @@ export function writeBake(pieces: readonly Piece[], marks: readonly Mark[], move
     }),
   };
 }
-/** Deal the lots out, dearest first, each to whoever has least to do. */
-export function shareOut({ lots }: Bake, hands: number): number[][] {
-  const cost = lots!.map((l) => l.marks.reduce((s, m) => s + m[0], 0)), out = Array.from({ length: hands }, () => ({ load: 0, lots: [] as number[] }));
-  for (const i of cost.map((_, i) => i).sort((a, b) => cost[b]! - cost[a]! || a - b)) { const h = out.reduce((a, b) => (b.load < a.load ? b : a)); h.lots.push(i); h.load += cost[i]!; }
-  return out.map((h) => h.lots);
+/** Some of a lot's runs of pieces, or all of them: one of the `parts` its mesh is made in. */
+export interface Task { lot: number; from: number; to: number; part: number; parts: number }
+/** What there is to do between so many hands. A lot too big for one of them is cut in parts of about one size: Level 1's
+ * hall was a third of the work, and four hands waited half a second for the fifth. */
+export function tasksOf({ lots }: Bake, hands: number): (Task & { cost: number })[] {
+  const dear = (l: BakedLot) => l.marks.reduce((s, m) => s + m[0], 0), fair = lots!.reduce((s, l) => s + dear(l), 0) / hands;
+  return lots!.flatMap((l, lot) => {
+    // (only what is drawn cell by cell can be made in parts)
+    const all = dear(l), parts = l.frame.cells < 0 ? 1 : Math.min(l.marks.length, Math.ceil(all / fair / 1.15)) || 1, out: (Task & { cost: number })[] = [];
+    let from = 0, cost = 0, sum = 0;
+    l.marks.forEach(([n], i) => {
+      cost += n; sum += n; const left = l.marks.length - 1 - i, due = parts - out.length - 1;
+      if (left === 0 || (due > 0 && (sum >= all * (out.length + 1) / parts || left === due))) { out.push({ lot, from, to: i + 1, part: out.length, parts, cost }); from = i + 1; cost = 0; }
+    });
+    return out;
+  });
+}
+/** Deal it out, dearest first, each to whoever has least to do. */
+export function shareOut(bake: Bake, hands: number): Task[][] {
+  const out = Array.from({ length: hands }, () => ({ load: 0, tasks: [] as Task[] }));
+  for (const { cost, ...task } of tasksOf(bake, hands).sort((a, b) => b.cost - a.cost || a.lot - b.lot || a.part - b.part)) { const h = out.reduce((a, b) => (b.load < a.load ? b : a)); h.tasks.push(task); h.load += cost; }
+  return out.map((h) => h.tasks);
 }
 /** The pieces of a lot. */
 export function piecesOf({ runs }: BakedLot) { const of: number[] = []; let at = 0; for (let i = 0; i < runs.length; i += 2) { at += runs[i]!; for (let k = 0; k < runs[i + 1]!; k++) of.push(at++); } return of; }

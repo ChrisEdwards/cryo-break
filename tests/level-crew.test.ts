@@ -7,7 +7,7 @@ import { markPiece, shareOut, type Bake } from '../src/game/level-bake';
 import { makeShare, shapesOf } from '../src/game/level-share';
 import { Physics } from '../src/game/physics';
 import type { Piece } from '../src/game/coplanar';
-import type { Load } from '../src/game/static-lots';
+import { cellsOf, whole, type Load } from '../src/game/static-lots';
 import { CREWED } from '../src/levels/crewed';
 import { box, join, tube } from '../src/levels/kit/shape';
 import { makeAtOnce, unmade } from '../src/render/later';
@@ -27,6 +27,24 @@ describe('a shape made later', () => {
 /** A whole level, several times over, on a busy machine. */
 const SLOW = 240000;
 const same = (a: ArrayLike<number> | null | undefined, b: ArrayLike<number> | null | undefined) => { if (!a || !b) return a === b; if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+
+/** Every triangle a mesh draws, whatever their order: how many, from how far, and a sum over all their corners' numbers. A
+ * mesh made in parts must come to the same as one made whole. */
+function drawn(l: Load) {
+  const words = l.columns.map((c) => ({ w: c.size * c.array.BYTES_PER_ELEMENT / 4, u: new Uint32Array(c.array.buffer, c.array.byteOffset, c.array.byteLength / 4) }));
+  let n = 0, a = 0, b = 0; const f = new Float32Array(1), bits = new Uint32Array(f.buffer);
+  const run = (from: number, to: number, until: number) => {
+    f[0] = until;
+    for (let i = from; i < to; i += 3) {
+      let h = bits[0]! ^ 0x811c9dc5; for (let k = i; k < i + 3; k++) { const v = l.index![k]!; for (const { w, u } of words) for (let j = v * w; j < (v + 1) * w; j++) { h = Math.imul(h ^ u[j]!, 0x01000193); h ^= h >>> 15; } }
+      n++; a = (a + h) | 0; b = (b + Math.imul(h ^ (h >>> 13), 0x5bd1e995)) | 0;
+    }
+  };
+  for (const c of cellsOf(l.cells!)) {
+    c.near.forEach((until, i) => run(c.nearAt[i]!, c.nearAt[i + 1]!, until)); run(c.nearAt.at(-1)!, c.farAt[0]!, Infinity); c.far.forEach((until, i) => run(c.farAt[i]!, c.farAt[i + 1]!, -until));
+  }
+  expect(n * 3).toBe(l.index!.length); return [n, a, b];
+}
 
 describe.each(Object.keys(CREWED))('%s', (id) => {
   let bake: Bake, loads: Load[];
@@ -53,16 +71,21 @@ describe.each(Object.keys(CREWED))('%s', (id) => {
   }, SLOW);
 
   it('comes out of the crew as the page would build it', () => {
-    const shares = shareOut(bake, 4), got = new Map<number, Load>(); shapes.of = shapesOf(id);
-    expect(shares.flat().sort((a, b) => a - b)).toEqual(loads.map((_, i) => i));
-    // (one worker's share will do)
-    for (const r of makeShare(shapes.of, bake, shares[3]!)) { if ('refused' in r) throw new Error(r.refused); got.set(r.lot, r.load); }
-    const differ = [...got].filter(([i, b]) => { const a = loads[i]!; return [a.index, a.cells, ...a.columns.map((c) => c.array)].some((x, k) => { const y = [b.index, b.cells, ...b.columns.map((c) => c.array)][k]; return !same(x, y); }); });
-    expect(differ.length).toBe(0);
+    const HANDS = 5, shares = shareOut(bake, HANDS), all = shares.flat(), got = new Map<number, Load[]>(); shapes.of = shapesOf(id);
+    // Every run of every lot is dealt out, once.
+    for (const [i, { marks }] of bake.lots!.entries()) { let at = 0; const own = all.filter((t) => t.lot === i).sort((p, q) => p.part - q.part); own.forEach((t, k) => { expect([t.from, t.part, t.parts]).toEqual([at, k, own.length]); at = t.to; }); expect(at).toBe(marks.length); }
+    // (one worker's share will do, and all that is made in parts)
+    const tasks = all.filter((t) => t.parts > 1 || shares.at(-1)!.includes(t));
+    for (const r of makeShare(shapes.of, bake, tasks)) { if ('refused' in r) throw new Error(r.refused); const l = got.get(r.task.lot) ?? []; l[r.task.part] = r.load; got.set(r.task.lot, l); }
+    for (const [i, parts] of got) {
+      const a = loads[i]!, b = whole(parts), name = `${bake.lots![i]!.mat} in ${bake.lots![i]!.zone}`;
+      if (parts.length === 1) expect([a.index, a.cells, ...a.columns.map((c) => c.array)].every((x, k) => same(x, [b.index, b.cells, ...b.columns.map((c) => c.array)][k])), name).toBe(true);
+      else { expect(b.cells![0], name).toBeLessThanOrEqual(a.cells![0]! * parts.length); expect(drawn(b), name).toEqual(drawn(a)); }
+    }
   }, SLOW);
 
   it('refuses a bake of another build', () => {
-    const pieces = shapes.of, one = shareOut(bake, 1)[0]!.slice(0, 1), stale = structuredClone(bake); (stale.lots![one[0]!]!.marks[0] as unknown as number[])[1]! += 1; (stale.lots![one[0]!]!.marks[0] as unknown as number[])[2]! += 1;
+    const pieces = shapes.of, one = shareOut(bake, 1)[0]!.slice(0, 1), stale = structuredClone(bake); stale.lots![one[0]!.lot]!.marks[0]!.forEach((_, k, m) => { if (k) (m as unknown as number[])[k]! += 1; });
     expect([...makeShare(pieces, stale, one)].some((r) => 'refused' in r)).toBe(true);
     expect([...makeShare(pieces.slice(1), bake, one)]).toEqual([{ refused: 'its shapes have changed' }]);
   }, SLOW);
