@@ -194,7 +194,7 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 | Worst (PH1; for four, GH1) | 2.4 ms | 5.5 ms |
 | Memory, worked out | 94 MB | 164 MB |
 
-Two mend rails and gratings nearly as well as four. `Post.sample` samples only the buffer the world is drawn in, and gives the passes after it a plain one; without that every full-screen pass pays for a resolve. `scene-snapshot.ts` copies from the sampled buffer, for ice, ponds and wet floors.
+Two mend rails and gratings nearly as well as four. `Post.sample` samples only the buffer the world is drawn in, and gives the passes after it a plain one; without that every full-screen pass pays for a resolve. `scene-snapshot.ts` copies from the sampled buffer, for ice, ponds and wet floors. The first frame ever drawn in each room takes no longer with it.
 
 ## Scene timing
 
