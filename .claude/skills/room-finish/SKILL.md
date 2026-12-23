@@ -5,6 +5,8 @@ description: Turn a playable checkerboard blockout into a finished room — mode
 
 # Finish a room
 
+Several rooms or a whole level: read `level-refit` first.
+
 The blockout has settled where you walk and fight. Keep it. Finishing decides what every surface is, why it is there, and how light finds it. The bar is the [Tower Hall](../../../docs/level-2/rooms.md#04-tower-hall): match it at arm's length and beat it from the door.
 
 ## Before you build
