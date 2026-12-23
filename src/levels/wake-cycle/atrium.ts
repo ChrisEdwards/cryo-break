@@ -5,6 +5,10 @@ import { LIGHT } from '../../render/lighting';
 import * as F from '../../game/furniture';
 import { type LevelBuilder, type V3 } from '../../game/level';
 import { DECK } from './podbay';
+import { collidersOnly, Part } from '../kit/paint';
+import { turn } from '../kit/shape';
+import { buildDrum, CORNICE, CROWN, drumCollider, stayAt } from './atrium-drum';
+import { HALL_RING, inHall } from './atrium-light';
 import { buildAtriumOperations } from './atrium-ops';
 import { door } from './doors';
 
@@ -21,21 +25,15 @@ export function buildAtrium(b: LevelBuilder) {
   const DIAPHRAGM_R = 5.15; // where the well stairs leave the bridges under 2 m of headroom
   // neon accents are trim, not floodlights: everything emissive in the hall runs at 40% so the hue survives tone mapping
   const dim = (k: number) => k * 0.4;
-  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x221a16, fogDensity: 0.016, checkpoint: [0, 0, -64], yaw: 0, sees: ['B@dB', 'A@dA', 'D@dCD', 'E@dCE', 'G@dCG'], exposure: 1.15, sky: 0xffd8b0, ground: 0x2a1e14, amb: 0.5 });
-  // an octagonal hall under a ribbed dome; at its crown an oculus looks straight out into space over the core
-  const OCUL = 4.6;
-  const dome = (x: number, z: number) => { const r2 = x * x + (z - AC) ** 2; return r2 < OCUL * OCUL ? 23 : 14 + 5.5 * Math.sqrt(Math.max(0, 1 - r2 / (26 * 26))); };
+  D.zones.push({ id: 'C', name: 'GRAND ATRIUM', min: [-20, -3, -101], max: [20, 14, -61], reverb: 'hall', fog: 0x0c101c, fogDensity: 0.011, checkpoint: [0, 0, -64], yaw: 0, sees: ['B@dB', 'A@dA', 'D@dCD', 'E@dCE', 'G@dCG'], exposure: 1.15, sky: 0xd6dcec, ground: 0x22263a, amb: 0.6 });
   const OCT: [number, number][] = [[-16, -61], [16, -61], [20, -65], [20, -97], [16, -101], [-16, -101], [-20, -97], [-20, -65]];
-  b.shell(OCT, 0, {
-    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: dome, res: 0.5, ribs: 5, noFloor: true, panels: ['vent', 'padded', 'hullDark', 'vent', 'paintTeal'], wainscot: 'hullDark', stains: 18,
-    open: [{ at: [0, -61], w: 3, h: 3.5 }, { at: [0, -101], w: 3, h: 3.5, y0: 1.2 }, { at: [-20, AC], w: 3, h: 3.5 }, { at: [20, AC], w: 3, h: 3.5 }] });
-  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, R = k % 2 ? 23 : 27; b.ceilingRib(dome, [Math.cos(a) * (OCUL + 0.6), AC + Math.sin(a) * (OCUL + 0.6)], [Math.cos(a) * R, AC + Math.sin(a) * R], 0.4, 0.5, 'hullDark', 0.5); }
-  for (const R of [9, 15]) for (let k = 0; k < 48; k++) { const a0 = (k / 48) * Math.PI * 2, a1 = ((k + 1) / 48) * Math.PI * 2; b.ceilingRib(dome, [Math.cos(a0) * R, AC + Math.sin(a0) * R], [Math.cos(a1) * R, AC + Math.sin(a1) * R], 0.3, 0.3, 'steel', 2); }
-  // the oculus: a steel collar, a window frame, and the sky beyond (stars only: it faces away from Earth)
-  b.geo('steel', at(torus(OCUL + 0.15, 0.3, 10, 64), 0, dome(OCUL + 0.5, AC) - 0.1, AC, Math.PI / 2));
-  for (let k = 0; k < 6; k++) b.geo('hullDark', at(cbox(OCUL * 2.05, 0.18, 0.14, 0.02), 0, 22.6, AC, 0, (k / 6) * Math.PI));
-  { const g = new THREE.CircleGeometry(OCUL + 0.4, 48); g.rotateX(Math.PI / 2); g.translate(0, 22.85, AC); b.raw('sky', g); }
-  b.lamp([0, 22, AC], 0xbfd4ff, 260, 30, { spot: { dir: [0, -1, 0], angle: 0.2, len: 22, beam: 0.12, motes: true }, seed: 3 }); // cold light down through the oculus
+  // The octagon stops you; the drum and the dome over it stop shots. What you see of them is atrium-drum.ts.
+  collidersOnly(b, () => b.shell(OCT, 0, {
+    wall: 'hull', floor: 'floor', ceil: 'hullDark', ceilAt: () => CORNICE, ceilSkip: () => true, wallTop: CORNICE, noFloor: true,
+    open: [{ at: [0, -61], w: 3, h: 3.5 }, { at: [0, -101], w: 3, h: 3.5, y0: 1.2 }, { at: [-20, AC], w: 3, h: 3.5 }, { at: [20, AC], w: 3, h: 3.5 }] }));
+  drumCollider(b);
+  inHall(b, () => buildDrum(b));
+  b.lamp([0, CROWN - 0.5, AC], 0xbfd4ff, 420, 32, { spot: { dir: [0, -1, 0], angle: 0.2, len: 25, beam: 0.05, motes: true }, seed: 3 }); // starlight down through the window
   // main deck (y 0) with the well cut out of it
   {
     const sh = new THREE.Shape(); OCT.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); sh.closePath();
@@ -164,13 +162,7 @@ export function buildAtrium(b: LevelBuilder) {
     b.strip([Math.min(sg * 1.2, sg * 1.35), 0, -70], [Math.max(sg * 1.2, sg * 1.35), 0.02, -61.2], CY, dim(1.5));
   }
   for (const x of [-10, 10]) b.bulb(x, 3.2, -61.02, 0, { intensity: 6, dist: 6 });
-  // overhead: radial girders converging on a ring around the core shaft
-  b.geo('steel', at(torus(5.6, 0.35, 8, 64), 0, 13.3, AC, Math.PI / 2));
-  for (let k = 0; k < 8; k++) {
-    const a = k * Math.PI / 4, L = k % 2 ? 25 : 20 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), mid = (5.6 + L) / 2;
-    b.geo('hullDark', at(cbox(L - 5.6, 0.7, 0.45, 0.04), Math.cos(a) * mid, 13.3, AC + Math.sin(a) * mid, 0, -a));
-  }
-  b.cylinder([0, 13.2, AC], 2.6, 0.8, 'hullDark', false, 40); b.glowRing([0, 13.15, AC], 2.0, 2.45, LB, dim(3));
+  b.glowRing([0, 13.15, AC], 2.0, 2.45, LB, dim(3)); // her ring: atrium-drum.ts hangs it
   // cover on the deck
   const crate = (x: number, z: number, h = 1.2, w = 1.6) => b.crate(x, z, h, w);
   crate(-8, -65.5); crate(8, -66.5, 1.0, 2.0); crate(-12.5, -71, 1.4, 1.4); crate(12.2, -72, 1.0, 1.4); crate(-16, -86, 1.2, 1.6); crate(16, -86, 1.0, 1.6);
@@ -178,12 +170,16 @@ export function buildAtrium(b: LevelBuilder) {
   // lighting: lavender core, cyan well uplights, red-orange dais, cool ceiling, warm sides
   // lighting: mercury high-bays hang from the girders and cut visible shafts through the haze; halogen floods on the
   // catwalk rake the core; the AI's own lavender glow comes up out of the well; tungsten work light on the dais
-  for (const [x, z] of [[-10, -70.8], [10, -70.8], [-10, -91.2], [10, -91.2]]) b.highbay(x, dome(x, z), z, dome(x, z) - 11.8, { intensity: 520, angle: 0.42, beam: 0.13, flicker: x > 0 && z < -90 ? 'faulty' : 'hum' });
-  b.flood([-16.5, 7.4, -63.5], [0.75, -0.42, -0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
-  b.flood([16.5, 7.4, -98.5], [-0.75, -0.42, 0.5], { intensity: 420, angle: 0.22, len: 18, beam: 0.1, mount: 6 });
+  for (const i of [1, 4, 6, 9]) {
+    const [x, y, z] = stayAt(i, 14.3), drop = y - 11.8;
+    b.highbay(x, y, z, drop, { color: 0xd9e4ff, intensity: 460, angle: 0.4, beam: 0.05, flicker: i === 9 ? 'faulty' : 'hum' });
+    // The same lamp in the hall's own metal: one draw, and its lens.
+    const pendant = b.pendants.at(-1)!, shade = new Part();
+    shade.add('stainless', turn([[0.02, -drop + 0.3], [0.02, 0]], 8), {}).add('pearl', turn([[0.4, -drop - 0.36], [0.47, -drop - 0.42], [0.46, -drop - 0.34], [0.36, -drop - 0.12], [0.16, -drop + 0.06], [0.09, -drop + 0.3], [0.03, -drop + 0.34]], 32), {});
+    pendant.parts = [[HALL_RING, shade.bake()], pendant.parts.at(-1)!];
+  }
   b.lamp([0, 9, AC], LB, 32, 22, { flicker: 'breathe', seed: 2 }); b.lamp([-6.5, -1.3, AC], LB, 9, 9); b.lamp([6.5, -1.3, AC], LB, 9, 9);
   b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11);
-  b.pipe([-19.5, 12.5, -65.6], [-19.5, 12.5, -96.4], 0.4, 'pipe'); b.pipe([19.5, 12.0, -65.6], [19.5, 12.0, -96.4], 0.3, 'pipe');
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', onDone: 'atrium_clear', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
   // The Cold Storage threshold gives the quiet warning its own beat ahead of the original atrium trigger.

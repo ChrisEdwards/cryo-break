@@ -220,7 +220,7 @@ export class Game {
     // level
     const b = new LevelBuilder(this.physics); b.bake = this.bake; b.crewed = this.def.id in CREWED;
     this.def.build(b);
-    const names = b.materialNames(), ring = names.includes(RING) ? ringMaps(renderer) : null; // decodes while the level builds
+    const names = b.materialNames(), ring = names.some((n) => n.startsWith(RING)) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);
     // every robot this level fields wears a unique skin baked once a session: bake them now, not at a wave's first spawn
     const fielded = new Set<string>([...b.data.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...b.data.dormant.map((d) => d.type), ...(b.data.reinforce?.squads.flatMap((q) => q.units) ?? [])]);

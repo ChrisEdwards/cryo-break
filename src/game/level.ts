@@ -823,7 +823,7 @@ export class LevelBuilder {
     }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     cg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); cg.computeVertexNormals();
-    this.worldUV(cg); this.structuralNow = new THREE.Vector3(0, -1, 0); this.push(o.ceil, cg); this.structuralNow = null; this.physics.addStaticTrimesh(cg);
+    this.worldUV(cg); this.structuralNow = new THREE.Vector3(0, -1, 0); this.push(o.ceil, cg); this.structuralNow = null; if (pos.length) this.physics.addStaticTrimesh(cg);
   }
   /** a structural beam hugging a ceiling surface from (x0,z0) to (x1,z1), sampled every `step` m, hanging `drop` below it */
   ceilingRib(ceilAt: (x: number, z: number) => number, a: [number, number], b: [number, number], w = 0.3, d = 0.35, mat: MatName = 'hullDark', step = 0.6) {

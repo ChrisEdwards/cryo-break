@@ -342,8 +342,9 @@ export class Impact {
       const from = _d.set(eye.x - Math.sin(a) * r, eye.y, eye.z - Math.cos(a) * r);
       if (from.distanceTo(this.centre) > this.reach) continue;
       if (!g.physics.los(eye, from)) continue;
-      const h = g.physics.ray(from, UP, 24, Q_WORLD);
-      if (h && h.normal.y < -0.3) return h.point.clone().add(_v.set(0, -0.15, 0));
+      const h = g.physics.ray(from, UP, 32, Q_WORLD);
+      // Under a high roof it is already on its way down: grit let go twenty metres up is gone before it reaches you.
+      if (h && h.normal.y < -0.3) { h.point.y = Math.min(h.point.y, eye.y + 17); return h.point.clone().add(_v.set(0, -0.15, 0)); }
     }
     return null;
   }
