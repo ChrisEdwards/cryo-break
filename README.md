@@ -4,7 +4,7 @@
 
 **[▶ Play in your browser](https://chrisedwards.github.io/cryo-break/)**: https://chrisedwards.github.io/cryo-break/
 
-Desktop Chrome, Edge or Firefox, with mouse and keyboard. Headphones recommended.
+Desktop Chrome, Edge or Firefox, with mouse and keyboard or a USB DualShock 4. Headphones recommended.
 
 Browser FPS: industrial hard sci-fi, heavy destruction, freeze-then-shatter combat. Level 1 "WAKE CYCLE" is playable start to finish. Design: [`docs/DESIGN.md`](docs/DESIGN.md).
 
@@ -21,7 +21,23 @@ No Vite? Bun fallback: `./build.sh && cd dist-bun && python3 -m http.server 5199
 
 ## Controls
 
-WASD move · Space jump · Shift dash (2 charges, works in air) · Mouse fire · Hold fire with the Arc-Wrench to charge a freezing strike · 1–4 / wheel switch · Esc pause. Walk into ledges mid-air to mantle.
+WASD move · Space jump · Shift dash (2 charges, works in air) · Mouse fire · Hold fire with the Arc-Wrench to charge a freezing strike · 1–5 / wheel switch · E interact · Tab comms · Esc pause
+
+**PS4 controller** — Connect the DualShock 4 with a USB data cable, focus the game and press a button. Use HTTPS or localhost in a browser that reports the standard gamepad layout. If audio is blocked, click the page once.
+
+| Control | Action |
+| --- | --- |
+| Left / right stick | Move / look |
+| R2 / L2 | Fire or strike / hold for precision aim |
+| ✕ / ○ | Jump / dash (also L3) |
+| □ | Hold to interact |
+| L1 / R1 | Previous / next weapon (△ also cycles forward) |
+| R3 | Equip wrench |
+| D-pad ↑ → ← ↓ | Pulse, Scatter, Lance, Nova |
+| Touchpad click or Share | Hold for comms |
+| Options | Pause / resume |
+
+Hold R2 with the wrench and release when the ring closes to freeze. Hold ✕ to skip guided scenes. In menus use the D-pad or left stick, ✕ to select and ○ to go back. Adjust stick speed, dead zone and Y inversion under Settings → Controls. Walk into ledges mid-air to mantle.
 
 ## Layout
 

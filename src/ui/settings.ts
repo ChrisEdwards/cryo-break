@@ -1,3 +1,4 @@
+import { T } from '../tuning';
 // Settings: one schema drives the UI, persistence (localStorage) and live application.
 // Add a setting = add one entry to SCHEMA; the screen, save/load and "reset defaults" come for free.
 
@@ -18,6 +19,8 @@ export const SCHEMA: Setting[] = [
     hint: 'Lower = more precise. Most shooter players sit between 25 and 45 cm per full turn.' },
   { id: 'dpi', tab: 'controls', label: 'MOUSE DPI (FOR THE CM/360 READOUT)', kind: 'choice', options: [['400', '400'], ['800', '800'], ['1600', '1600'], ['3200', '3200']], def: '800' },
   { id: 'raw', tab: 'controls', label: 'RAW MOUSE INPUT', kind: 'toggle', def: true, hint: 'Bypasses operating-system pointer acceleration so the same hand movement always turns the same amount.' },
+  { id: 'stick', tab: 'controls', label: 'CONTROLLER LOOK SPEED', kind: 'range', min: 0.25, max: 2, step: 0.05, def: 1, fmt: pct, hint: 'Hold L2 for finer aim.' },
+  { id: 'dead', tab: 'controls', label: 'STICK DEAD ZONE', kind: 'range', min: 0.05, max: 0.35, step: 0.01, def: T.pad.dead, fmt: pct, hint: 'Raise until both sticks stay still at rest.' },
   { id: 'invertY', tab: 'controls', label: 'INVERT LOOK Y', kind: 'toggle', def: false },
   { id: 'doorAssist', tab: 'controls', label: 'DOORWAY ASSIST', kind: 'toggle', def: true, hint: 'Gently funnels you through doors you run at slightly off-centre.' },
 

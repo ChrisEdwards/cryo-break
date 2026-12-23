@@ -276,7 +276,9 @@ export class Weapons {
     audio.play('dry_fire'); this.checkT = 0.45; this.kick(0.01, -0.02);
     this.dryN++; this.dryT = 1.2;
     const alt = ORDER.find((w) => w !== id && this.owned.has(w) && w !== 'wrench' && this.hasAmmo(w));
-    this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : id === 'nova' ? 'NOVA SHELLS' : 'CELLS'} — PRESS ${ORDER.indexOf(alt) + 1}` : 'NO CELLS — PRESS 1 FOR THE WRENCH', 1.4);
+    const slot = ORDER.indexOf(alt ?? 'wrench');
+    const key = this.g.input.usingPad ? ['R3', '↑', '→', '←', '↓'][slot] : slot + 1;
+    this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : id === 'nova' ? 'NOVA SHELLS' : 'CELLS'} — PRESS ${key}` : `NO CELLS — PRESS ${key} FOR THE WRENCH`, 1.4);
     if (this.dryN >= 3) { this.select(alt ?? 'wrench'); this.dryN = 0; } // keep squeezing and we swap for you
   }
 

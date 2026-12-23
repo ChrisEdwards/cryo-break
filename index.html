@@ -362,6 +362,10 @@
   /* menus */
   .screen { position: fixed; inset: 0; display: none; place-items: safe center; overflow-y: auto; padding: 24px 0; background: radial-gradient(ellipse at center, rgba(5,12,20,.55), rgba(0,0,0,.92)); pointer-events: auto; }
   .screen.on { display: grid; }
+  .screen .pad-focus { outline: 3px solid var(--cyan); outline-offset: 3px; scroll-margin: 9px; }
+  body.controller .keyboard-only, body:not(.controller) .pad-only { display: none; }
+  #enableSound { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; background: #081119; color: var(--cyan); padding: 8px 16px; border: 1px solid currentColor; }
+  .controller #prompt .ap-mouse { display: none; }
   .panel { text-align: center; }
   h1 { font-size: 110px; letter-spacing: 26px; margin: 0; font-weight: 800; color: transparent; background: linear-gradient(180deg,#f4fbff 0%,#9fd8ef 48%,#4b7a92 52%,#cfefff 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 22px rgba(95,227,240,.35)); }
   .tag { letter-spacing: 8px; opacity: .6; margin: 6px 0 40px; font-size: 14px; }
@@ -481,6 +485,7 @@
 </style>
 </head>
 <body>
+<button id="enableSound" hidden>Click to enable audio</button>
 <div id="hud" class="layer">
   <div id="frost" class="layer"></div>
   <div id="breath" class="layer"></div>
@@ -513,12 +518,12 @@
     <div id="interact-mark"><i></i><i></i><i></i><i></i></div>
     <div id="traversal"></div>
     <div id="sticker"></div>
-    <div id="commslog"><div class="hd">COMMS LOG · TAB</div><div id="commslog-list"></div></div>
+    <div id="commslog"><div class="hd">COMMS LOG · <span data-pad="TOUCHPAD / SHARE">TAB</span></div><div id="commslog-list"></div></div>
     <div id="crit">VITALS CRITICAL — GET TO COVER</div>
     <div id="vitals" class="plate">
       <div class="vrow hp"><div class="ic">✚</div><div class="big" id="hp-num">100</div><div class="segbar"><div id="hp-lag"></div><div id="hp-fill"></div><div class="ticks"></div></div></div>
       <div class="vrow sh off"><div class="ic" style="color:#8fb8ff;font-size:17px">⬢</div><div class="mid" id="sh-num">0</div><div class="segbar thin"><div id="sh-fill"></div><div class="ticks"></div></div></div>
-      <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint">SHIFT</label></div>
+      <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint" data-pad="○">SHIFT</label></div>
     </div>
     <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div><div class="slot none" data-w="nova"><span class="k">5</span><svg viewBox="0 0 64 24"><path d="M2 14l4-6h8V5h4v3h10a6 6 0 0 1 12 0h18v8H40a6 6 0 0 1-12 0h-6l-2 6h-7l1-6H6z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span>HEAT</span><div id="heat"></div></div></div>
   </div>
@@ -537,7 +542,7 @@
   <div id="banner"></div>
   <div id="toast"></div>
   <div id="subtitle"><span id="sub-who"></span><span id="sub-text"></span></div>
-  <div id="skip"><span class="key"><span>SPACE</span><span class="kf" aria-hidden="true">SPACE</span></span><span class="lbl">HOLD TO SKIP</span></div>
+  <div id="skip"><span class="key"><span data-pad="✕">SPACE</span><span data-pad="✕" class="kf" aria-hidden="true">SPACE</span></span><span class="lbl">HOLD TO SKIP</span></div>
 </div>
 <div id="fade" class="layer"></div>
 <div id="caption"></div>
@@ -554,9 +559,10 @@
       <button class="btn dcard sel" data-d="veteran"><b>Veteran</b><small>The intended fight. Use cover, freeze and shatter, keep moving.</small><em>NORMAL</em></button>
       <button class="btn dcard" data-d="ironclad"><b>Ironclad</b><small>Robots hit 60% harder with faster shots, three can fire at once, supplies are scarce.</small><em>HARD</em></button>
     </div>
-    <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="lvlBtn"><b>Levels</b><small>Jump to any level</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Mouse, video, audio</small></button></div>
+    <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="lvlBtn"><b>Levels</b><small>Jump to any level</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Controls, video, audio</small></button></div>
     <div id="lvlsel"><div class="sect">Level select <span>· starts fresh with that level's standard loadout</span></div><div id="lvlgrid"></div></div>
-    <div class="keys"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">Headphones recommended</span></div>
+    <div class="keys pad-only"><span><kbd>✕</kbd> select / jump</span><span><kbd>○</kbd> back / dash</span><span><kbd>□</kbd> interact</span><span><kbd>R2</kbd> fire</span><span><kbd>L2</kbd> precision</span><span><kbd>Options</kbd> pause · controls</span></div>
+    <div class="keys keyboard-only"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">USB controller · press any button</span></div>
   </div>
 </div></div>
 
@@ -577,7 +583,18 @@
   </div>
   <div class="ccard">
     <div class="sect">Controls</div>
-    <div class="help">
+    <div class="help pad-only">
+      <div><kbd>Left / Right stick</kbd></div><div>Move / look · hold L2 for precision</div>
+      <div><kbd>✕</kbd></div><div>Jump · climb ledges · hold to skip scenes</div>
+      <div><kbd>○ / L3</kbd></div><div>Thruster dash (2 charges)</div>
+      <div><kbd>□</kbd></div><div>Hold to interact</div>
+      <div><kbd>R2</kbd></div><div>Fire · hold the wrench until the ring closes, release to freeze</div>
+      <div><kbd>L1 / R1</kbd></div><div>Previous / next weapon · △ next · R3 wrench</div>
+      <div><kbd>D-pad</kbd></div><div>↑ Pulse · → Scatter · ← Lance · ↓ Nova</div>
+      <div><kbd>Touchpad / Share</kbd></div><div>Hold for comms log</div>
+      <div><kbd>Options</kbd></div><div>Pause / resume</div>
+    </div>
+    <div class="help keyboard-only">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>Move</div>
       <div><kbd>Mouse</kbd></div><div>Look</div>
       <div><kbd>Space</kbd></div><div>Jump · jump into a ledge to climb it</div>

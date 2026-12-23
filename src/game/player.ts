@@ -8,7 +8,14 @@ import { audio } from '../audio';
 export class Input {
   keys = new Set<string>();
   mouseDX = 0; mouseDY = 0;
-  fire = false; fire2 = false; firePressed = false;
+  strafe = 0; forward = 0;
+  padKeys = new Set<string>();
+  usingPad = false;
+  padFire = false;
+  private mouseFire = false;
+  get fire() { return this.mouseFire || this.padFire; }
+  set fire(value: boolean) { this.mouseFire = value; }
+  fire2 = false; firePressed = false;
   wheel = 0;
   pressed = new Set<string>();
   locked = false;
@@ -28,11 +35,18 @@ export class Input {
     addEventListener('mouseup', (e) => { if (e.button === 0) this.fire = false; if (e.button === 2) this.fire2 = false; });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (!this.locked) { this.fire = false; this.keys.clear(); } });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (!this.locked) this.reset(); });
   }
-  down(c: string) { return this.keys.has(c); }
+  down(c: string) { return this.keys.has(c) || this.padKeys.has(c); }
   hit(c: string) { return this.pressed.has(c); }
-  endFrame() { this.pressed.clear(); this.firePressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; }
+  reset() {
+    this.keys.clear(); this.fire = this.fire2 = false;
+    this.endFrame();
+  }
+  endFrame() {
+    this.padKeys.clear(); this.padFire = false; this.strafe = this.forward = 0;
+    this.pressed.clear(); this.firePressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
+  }
   /** take the accumulated mouse motion (consumed once, every rendered frame) */
   takeLook() { const r = [this.mouseDX, this.mouseDY]; this.mouseDX = 0; this.mouseDY = 0; return r; }
   lookDX = 0; lookDY = 0; // last frame's applied look, for weapon sway
@@ -178,7 +192,9 @@ export class Player {
     if (input.down('KeyS')) wish.sub(f);
     if (input.down('KeyD')) wish.add(r);
     if (input.down('KeyA')) wish.sub(r);
-    if (wish.lengthSq() > 0) wish.normalize();
+    wish.addScaledVector(f, input.forward || 0).addScaledVector(r, input.strafe || 0);
+    const throttle = Math.min(1, wish.length());
+    if (throttle > 0) wish.normalize();
 
     const now = this.g.time.now;
     if (input.hit('Space')) this.jumpBuffered = now;
@@ -220,8 +236,9 @@ export class Player {
         this.updateFeel(dt, r);
         return;
       } else if (!this.launched && (this.climb.active || this.jumpBuffered < 0 || now - this.jumpBuffered >= P.jumpBuffer)) {
-        const descend = input.down('KeyS') || (input.down('KeyW') && this.pitch < T.climb.lookDown);
-        const ladderDir = descend ? -1 : input.down('KeyW') ? 1 : 0;
+        const up = input.down('KeyW') || input.forward > 0;
+        const descend = input.down('KeyS') || input.forward < 0 || (up && this.pitch < T.climb.lookDown);
+        const ladderDir = descend ? -1 : up ? 1 : 0;
         if (!this.climb.active) this.climb.grab(this.g.physics, this.g.level?.ladders ?? [], this.pos, wish, descend);
         const ladder = this.climb.ladder;
         if (ladder) {
@@ -247,7 +264,7 @@ export class Player {
       this.vel.set(this.dashDir.x * sp, 0, this.dashDir.z * sp);
       if (this.dashTime <= 0) this.vel.multiplyScalar((P.speed * 1.15) / sp);
     } else {
-      const target = wish.clone().multiplyScalar(P.speed * speedMul * this.g.overclockMove());
+      const target = wish.clone().multiplyScalar(throttle * P.speed * speedMul * this.g.overclockMove());
       const hv = new THREE.Vector3(this.vel.x, 0, this.vel.z);
       if (this.grounded) {
         const rate = this.onIce ? 9 : wish.lengthSq() > 0 ? P.accel : P.decel;
@@ -255,7 +272,7 @@ export class Player {
       } else if (!this.launched && wish.lengthSq() > 0) {
         // air control: steer toward wish without killing momentum beyond speed
         const cur = hv.length();
-        const add = wish.clone().multiplyScalar(P.accel * P.airControl * dt);
+        const add = wish.clone().multiplyScalar(throttle * P.accel * P.airControl * dt);
         hv.add(add);
         const cap = Math.max(cur, P.speed * speedMul);
         if (hv.length() > cap) hv.setLength(cap);

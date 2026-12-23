@@ -18,7 +18,7 @@ const MOUSE = `<svg class="ap-mouse" viewBox="0 0 28 40"><rect x="2" y="2" width
 <path d="M14 2.5a11.5 11.5 0 0 0-11.5 11.5v3h11.5z" fill="currentColor"/><line x1="14" y1="3" x2="14" y2="17" stroke="#161b1f" stroke-width="1.6"/></svg>`;
 
 function keyCap(key: string, ring: boolean) {
-  const cap = key === 'CLICK' ? MOUSE : `<b>${key}</b>`;
+  const cap = key === 'CLICK' ? MOUSE + '<b class="pad-only">R2</b>' : `<b>${key}</b>`;
   const wide = key.length > 1 && key !== 'CLICK' ? ' wide' : '';
   const svg = ring ? `<svg class="ap-ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45"/><circle class="fill" cx="50" cy="50" r="45" stroke-dasharray="${RING}" stroke-dashoffset="${RING}"/></svg>` : '';
   return `<span class="ap-key${wide}${ring ? ' ringed' : ''}">${svg}${cap}</span>`;

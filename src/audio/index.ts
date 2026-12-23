@@ -65,6 +65,9 @@ class AudioEngine {
   private pendingReverb: ReverbKind = 'corridor';
   private paused = false;
 
+  get needsGesture() { return !this.paused && this.ctx?.state === 'suspended'; }
+  unlock() { if (this.needsGesture) void this.ctx?.resume(); }
+
   get ready(): boolean {
     return this.isReady;
   }

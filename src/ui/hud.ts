@@ -414,12 +414,13 @@ export class Hud {
     if (this.done && (gear || (this.done.t -= dt) <= 0)) this.done = null;
     if (!gear && this.done) gear = this.done.gear;
     const state: PromptState = this.done ? 'done' : hg.refused ? 'refused' : hg.engaged ? 'working' : 'idle';
+    const pad = document.body.classList.contains('controller');
     if (p.dead) this.action.set(null);
     else if (gear) {
       const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : 'HOLD';
-      this.action.set([{ key: state === 'done' ? '✓' : 'E', verb, text: gear.def.label }], gear.progress, state);
+      this.action.set([{ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }], gear.progress, state);
     } else if (p.climb.active) {
-      this.action.set([{ key: 'W', verb: 'HOLD', text: 'CLIMB' }, { key: 'S', verb: 'OR LOOK DOWN + W', text: 'DESCEND' }, { key: 'SPACE', verb: 'TAP', text: 'KICK OFF' }]);
+      this.action.set([{ key: pad ? 'LS↑' : 'W', verb: 'HOLD', text: 'CLIMB' }, { key: pad ? 'LS↓' : 'S', verb: pad ? 'OR LOOK DOWN + LS↑' : 'OR LOOK DOWN + W', text: 'DESCEND' }, { key: pad ? '✕' : 'SPACE', verb: 'TAP', text: 'KICK OFF' }]);
     } else this.action.set(null);
     this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);
   }

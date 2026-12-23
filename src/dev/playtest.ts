@@ -3,6 +3,7 @@
 // keep it cheap to use: .claude/skills/playtest/SKILL.md.
 import * as THREE from 'three';
 import type { Game } from '../game/game';
+import { B, Controller } from '../game/controller';
 import type { Input } from '../game/player';
 import { T } from '../tuning';
 
@@ -170,12 +171,21 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
   };
   const v = (p: Point) => new THREE.Vector3(...p);
 
+  const pad = new Controller();
   /** advance the simulation, holding `keys` (and fire) for the whole time */
-  function step(seconds = STEP, opts: { keys?: Key[]; fire?: boolean } = {}) {
+  function step(seconds = STEP, opts: { keys?: Key[]; fire?: boolean; buttons?: (keyof typeof B)[]; axes?: number[] } = {}) {
+    const held = opts.buttons?.map(name => B[name]);
+    const buttons = Array.from({ length: 18 }, (_, i) => ({ pressed: !!held?.includes(i), touched: false, value: 0 }));
+    const sample = { index: 0, connected: true, mapping: 'standard' as const, axes: opts.axes ?? [], buttons };
+    if (!held && !opts.axes) pad.poll([]);
     const keys = opts.keys ?? [];
     for (const k of keys) { input.keys.add(k); input.pressed.add(k); }
     for (let i = Math.max(1, Math.round(seconds / STEP)); i > 0; i--) {
       input.fire = !!opts.fire;
+      if (held || opts.axes) {
+        pad.poll([sample]);
+        pad.apply(input, STEP, game().settings.sensitivity);
+      }
       game().update(STEP);
     }
     input.fire = false;

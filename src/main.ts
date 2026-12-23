@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { openStudio, paintsDry, staffed } from './render/painters';
 import { Game } from './game/game';
+import { Controller, B } from './game/controller';
+import { ControllerMenu } from './ui/controller-menu';
 import { Input } from './game/player';
 import { Hud } from './ui/hud';
 import { Post } from './render/post';
@@ -68,6 +70,8 @@ async function boot() {
 
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
   const input = new Input(renderer.domElement);
+  const pad = new Controller();
+  const padMenu = new ControllerMenu();
   const hud = new Hud();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
@@ -142,6 +146,8 @@ async function boot() {
     game.settings.sensitivity = SENS_BASE * (v.sens as number);
     game.settings.fov = v.fov as number; game.settings.invertY = v.invertY as boolean;
     game.settings.shake = v.shake as number; game.settings.bob = v.bob as number; game.settings.doorAssist = v.doorAssist as boolean;
+    pad.sensitivity = v.stick as number;
+    pad.dead = v.dead as number;
     rawInput = v.raw as boolean;
     game.settings.pace = Number(v.pace); voice.enabled = v.voice as boolean; voice.volume = v.master as number;
     if (!voice.enabled) voice.stop();
@@ -168,8 +174,47 @@ async function boot() {
     return Promise.resolve();
   };
   // pointer lock can be refused for ~1 s after Esc (browser rule): say so instead of silently doing nothing
-  const lock2 = () => { void lock().catch(() => { $('relock').style.opacity = '.8'; }); };
-  let paused = false;
+  const lock2 = () => { if (usingPad) return setPaused(false); void lock().catch(() => { $('relock').style.opacity = '.8'; }); };
+  let paused = false, usingPad = false;
+  const enableSound = $('enableSound');
+  enableSound.onclick = () => audio.unlock();
+  function device(controller: boolean) {
+    if (usingPad === controller) return;
+    usingPad = input.usingPad = controller;
+    document.body.classList.toggle('controller', controller);
+    if (!controller) padMenu.clear();
+    for (const el of document.querySelectorAll<HTMLElement>('[data-pad]')) {
+      el.dataset.keyboard ??= el.textContent!;
+      el.textContent = controller ? el.dataset.pad! : el.dataset.keyboard;
+    }
+  }
+  addEventListener('keydown', e => {
+    if (e.code === 'Escape' && !input.locked && !paused) setPaused(true);
+    device(false);
+  });
+  addEventListener('pointerdown', e => { if (e.target !== enableSound) device(false); });
+  addEventListener('mousemove', e => { if (e.movementX || e.movementY) device(false); });
+  addEventListener('blur', () => { if (!paused) setPaused(true); });
+  function controllerFrame(now: number, dt: number) {
+    let pads: (Gamepad | null)[] = [];
+    try { pads = navigator.getGamepads?.() ?? []; } catch { /* blocked by embedding policy */ }
+    pad.poll(pads);
+    if (pad.lost && usingPad) {
+      device(false);
+      if (!paused) setPaused(true);
+    }
+    if (!document.hasFocus() || document.hidden) { pad.suppressHeld(); return; }
+    if (pad.active) device(true);
+    const blocked = game.started && !game.finished && !paused && audio.needsGesture;
+    if (enableSound.hidden === blocked) enableSound.hidden = !blocked;
+    if (game.started && !game.finished && !paused) {
+      if (pad.hit(B.options)) setPaused(true);
+      else pad.apply(input, dt, game.settings.sensitivity);
+    } else if (usingPad) {
+      if (paused && pad.hit(B.options)) setPaused(false);
+      else padMenu.update(pad, now);
+    }
+  }
 
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
   function begin() {
@@ -187,12 +232,14 @@ async function boot() {
     game.difficulty = run.difficulty;
     void audio.init().then(() => voice.warm()); // never block the game on audio
     for (const id of ['title', 'report', 'pause', 'settings']) $(id).classList.remove('on');
+    input.reset(); pad.suppressHeld(); padMenu.clear();
     paused = false; audio.setPaused(false); voice.pause(false);
     hud.show(true);
     game.start();
     if (g.def === course && params.has('heat-readout')) shaft?.previewHeatReadout(g);
     // nobody is at the mouse, and waiting on voice clips would tie dialogue to the wall clock
     if (playtest) { voice.enabled = false; return; }
+    if (usingPad) return;
     // after a level load the click that asked for it may have gone stale: then wait on the pause screen for a fresh click
     void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
   }
@@ -203,7 +250,7 @@ async function boot() {
     if (game.started || game.def !== def) {
       loading = true;
       // take the mouse while the click still counts: a browser forgets it after a few seconds
-      if (!playtest) void lock().catch(() => {});
+      if (!playtest && !usingPad) void lock().catch(() => {});
       audio.setPaused(true); voice.stop();
       await loadingScreen(def);
       try { await loadLevel(def, r.loadout); }
@@ -257,7 +304,7 @@ async function boot() {
   $('resumeBtn').addEventListener('click', lock2);
   // two-step confirm for anything that throws progress away
   const armed = (b: HTMLElement, go: () => void) => b.addEventListener('click', () => {
-    if (!b.classList.contains('armed')) { b.dataset.label = b.innerHTML; b.innerHTML = `<b>${b.dataset.confirm ?? 'SURE?'}</b><small>Click again to confirm</small>`; b.classList.add('armed'); return; }
+    if (!b.classList.contains('armed')) { b.dataset.label = b.innerHTML; b.innerHTML = `<b>${b.dataset.confirm ?? 'SURE?'}</b><small>Select again to confirm</small>`; b.classList.add('armed'); return; }
     go();
   });
   const disarm = () => document.querySelectorAll<HTMLElement>('.btn.armed').forEach((b) => { b.classList.remove('armed'); b.innerHTML = b.dataset.label ?? b.innerHTML; });
@@ -271,7 +318,10 @@ async function boot() {
   /** pause (pointer released) or resume (pointer captured) */
   function setPaused(p: boolean) {
     if (loading || !game.started || game.finished) return;
+    if (paused === p) return;
     paused = p;
+    input.reset(); pad.suppressHeld(); padMenu.clear();
+    if (p && document.pointerLockElement) document.exitPointerLock();
     if (!paused) $('settings').classList.remove('on');
     if (paused) { disarm(); $('relock').style.opacity = '0'; }
     if (paused) game.weapons.letDown(); // the button is released unseen: never swing on resume, or come back to a charge nobody is holding
@@ -469,7 +519,8 @@ async function boot() {
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
   const frame = (now: number) => {
     const dt = (now - last) / 1000; last = now;
-    if (loading) { requestAnimationFrame(frame); return; } // a level is being swapped in: hold the last frame
+    if (!loading) controllerFrame(now, dt);
+    if (loading) { requestAnimationFrame(frame); return; }
     if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} FPS`; fpsAcc = 0; fpsN = 0; } }
     if (!paused || !game.started) {
       if (!game.started) { game.idle(dt); game.player.yaw = Math.sin(game.time.real * 0.1) * 0.6; game.player.applyCamera(game.camera, 1); }
