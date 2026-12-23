@@ -10,10 +10,10 @@ import { cook, later, whenMade } from '../../render/later';
 import { buildBeamBatch } from '../../render/lighting';
 import { T } from '../../tuning';
 import type { GardenPlanter } from '../shared/garden-planter';
-import { HALL_FROST, toRing } from './hall-ring';
+import { HALL_FROST } from './hall-ring';
 import { JADE, ROSE } from '../kit/fixtures';
 import { fringe } from '../kit/ice';
-import { Part, hash, pick, putLens } from '../kit/paint';
+import { Part, hash, pick, putLens, toRing } from '../kit/paint';
 import { box, rod, turn, type G, type V2 } from '../kit/shape';
 import { BASIN_FLOOR, BASIN_ICE, HALL_FLOOR, TENDING_DECK, TOWERS, towerFoot } from './tower-layout';
 

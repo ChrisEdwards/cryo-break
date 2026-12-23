@@ -3,12 +3,12 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import { cbox } from '../../render/models';
 import { GroundMist } from '../../render/groundmist';
+import { PORTS } from './atrium-fittings';
 
 const CENTRE_Z = -81;
 /** the cloud deck the coolant forms over the atrium's sunken well: its rim (m from the hall centre) and the heights
  *  it spans. One home for both the picture (MIST_FIELD) and the rule that robots under it are hidden (script.ts) */
 export const WELL_MIST = { centreZ: CENTRE_Z, rim: 11.2, lidBottom: -0.75, lidTop: 0.35, eyeAbove: 0.9 } as const;
-const PORTS = [-72.7, -89.3];
 const PALE = new THREE.Color(0.72, 0.88, 0.99);
 
 const VERTEX = /* glsl */ `
@@ -208,32 +208,13 @@ export class CoolantPurge {
   }
 
   private buildPort(side: number, z: number) {
-    const g = this.g, root = new THREE.Group();
+    const root = new THREE.Group();
     root.position.set(side * 19.81, 0.66, z);
     root.rotation.y = -side * Math.PI / 2;
-    const body = (w: number, h: number, d: number, bevel: number, x: number, y: number, at: number, material: THREE.Material) => {
-      const m = new THREE.Mesh(cbox(w, h, d, bevel), material);
-      m.position.set(x, y, at);
-      root.add(m);
-      return m;
-    };
-    const dark = g.mats.hullDark!, steel = g.mats.steel!, pipe = g.mats.pipe!;
-    body(2.67, 1.15, 0.24, 0.08, 0, 0, 0.05, dark);
-    body(2.46, 0.76, 0.28, 0.09, 0, -0.07, 0.17, steel);
-    body(2.22, 0.53, 0.25, 0.035, 0, -0.07, 0.24, dark);
-    for (const x of [-1.18, 1.18]) {
-      body(0.18, 1.07, 0.27, 0.035, x, 0, 0.18, pipe);
-      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.28, 12), steel);
-      flange.rotation.x = Math.PI / 2;
-      flange.position.set(x, -0.47, 0.28);
-      root.add(flange);
-    }
-    for (let i = -2; i <= 2; i++) {
-      const louvre = body(2.04, 0.067, 0.15, 0.021, 0, -0.07+i*0.095, 0.35, pipe);
-      louvre.rotation.x = -0.27;
-    }
+    // The manifold it stands on is drawn with the room: atrium-fittings.ts.
     const lamp = new THREE.MeshStandardMaterial({ color: 0x162f39, emissive: 0x61d7ff, emissiveIntensity: 0.22, roughness: 0.3 });
-    body(1.5, 0.035, 0.038, 0.012, 0, 0.44, 0.19, lamp);
+    const strip = new THREE.Mesh(cbox(1.5, 0.035, 0.038, 0.012), lamp);
+    strip.position.set(0, 0.44, 0.19); root.add(strip);
     this.root.add(root);
     this.ports.push({ mouth: new THREE.Vector3(side*19.34, 0.6, z), inward: -side, lamp,
       opens: this.ports.length * 0.54, soundAt: 0, particles: 0 });

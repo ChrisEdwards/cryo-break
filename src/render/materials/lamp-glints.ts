@@ -12,18 +12,22 @@ export interface GlintOptions {
   split?: number;
   /** GLSL, 0..1: where the surface can't hold a film (the holes of a grating). */
   mask?: string;
+  /** The levels' shared environment has teal panels in it, and a smooth floor mirrors them. This takes its brightness only, in this
+   * colour. */
+  sky?: number;
   /** At most this many lamps, the strongest first. */
   max?: number;
 }
 const NEAR = 24;
 
-export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40 }: GlintOptions = {}) {
+export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky }: GlintOptions = {}) {
   const list = [...lamps].sort((p, q) => q.power - p.power).slice(0, max), n = list.length;
   const data = list.flatMap(({ a, b, color, power }) => [new THREE.Vector4(a.x, a.y, a.z, 0), new THREE.Vector4(b.x - a.x, b.y - a.y, b.z - a.z, 0), new THREE.Vector4(color.r * power, color.g * power, color.b * power, 0)]);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     shader.uniforms.uGlint = { value: data.length ? data : [new THREE.Vector4()] };
+    shader.uniforms.uGlintSky = { value: new THREE.Color(sky ?? 0) };
     shader.uniforms.uGlintWet = { value: new THREE.Vector3(wet, rough, split) };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlintW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvGlintW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -31,7 +35,7 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
       .replace('#include <common>', `#include <common>
         varying vec3 vGlintW;
         uniform vec4 uGlint[${Math.max(1, data.length)}];
-        uniform vec3 uGlintWet;
+        uniform vec3 uGlintWet, uGlintSky;
         float glintFilm = 0.0;
         float glintHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float glintNoise(vec2 p) {
@@ -49,6 +53,8 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
           normal = normalize(mix(normal, glintUp, glintFilm * 0.6));
         }
         #include <lights_physical_fragment>`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        ${sky === undefined ? '' : 'radiance = dot(radiance, vec3(0.2126, 0.7152, 0.0722)) * uGlintSky;'}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if ${n} > 0
         if (glintFilm > 0.02) {
@@ -76,6 +82,6 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
         }
         #endif`);
   };
-  material.customProgramCacheKey = () => `${key} glints ${n} ${mask}`;
+  material.customProgramCacheKey = () => `${key} glints ${n} ${mask} ${sky !== undefined}`;
   return material;
 }

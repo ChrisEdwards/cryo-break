@@ -10,7 +10,7 @@ export function buildAtriumOperations(b: LevelBuilder) {
   const [, y, z] = VAULT_BOARD, w = 11.6, h = 4.1;
   const panel = (mat: string, x: number, y: number, z: number, w: number, h: number, d: number, bevel = 0.045) =>
     b.geo(mat, at(cbox(w, h, d, bevel), x, y, z));
-  const metal = 'gunmetal', trim = 'medPanel';
+  const metal = 'gunmetal', trim = 'steel';
 
   const xh = w / 2 + 0.28, yh = h / 2 + 0.27, c = 0.28;
   const caseOutline: [number, number][] = [
@@ -86,14 +86,6 @@ export function buildAtriumOperations(b: LevelBuilder) {
   // The staffed consoles sit back against the hull, leaving the lift approaches and center aisle open.
   terminal(b, -8.15, 1.2, -100.29, Math.PI, ['status', 'roster'], { chair: 'pushed' });
   terminal(b, 8.15, 1.2, -100.29, Math.PI, ['map', 'denied'], { chair: 'ok' });
-  for (const [x, colour] of [[-10.85, 'paintTeal'], [10.85, trim]] as const) {
-    panel(colour, x, 1.9, -100.62, 2.10, 1.36, 0.67, 0.085);
-    b.physics_box([x, 1.89, -100.62], [1.05, 0.69, 0.35]);
-    panel(metal, x, 1.39, -100.25, 2.02, 0.24, 0.18);
-    panel('vent', x - 0.49, 1.90, -100.261, 0.79, 0.64, 0.065, 0.021);
-    for (const y of [1.68, 1.98, 2.27]) {
-      panel(metal, x + 0.44, y, -100.235, 0.85, 0.23, 0.12);
-      panel('steel', x + 0.45, y + 0.04, -100.147, 0.47, 0.045, 0.055, 0.01);
-    }
-  }
+  // The dais's service units: atrium-fittings.ts draws them.
+  for (const x of [-10.85, 10.85]) b.physics_box([x, 1.89, -100.62], [1.05, 0.69, 0.35]);
 }

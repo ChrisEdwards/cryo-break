@@ -5,9 +5,10 @@ import type { LevelBuilder } from '../../game/level';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
 import { LENS, lensMaterial, WASH, washMaterial } from '../../render/materials/ring-extras';
-import { eachTier } from '../../render/tiers';
+import { eachTier, Tiered } from '../../render/tiers';
+import { put, putLens, toRing, type Paint } from '../kit/paint';
 
-export const HALL_RING = 'ring-hall', HALL_LENS = 'hall-lens', HALL_WASH = 'decal-hall-wash';
+export const HALL_RING = 'ring-atrium', HALL_LENS = 'hall-lens', HALL_WASH = 'decal-hall-wash';
 /** 1 is the hall on standby. */
 export const hall = { level: { value: 1 } };
 
@@ -27,15 +28,22 @@ const bounce = () => bounceVolume({
 
 /** Quilting drawn this many times larger than the pods' bay has it: these walls are seen from thirty metres. */
 const BIG = 2.3;
+/** What the hall's first fittings were made of, and the kit paint each has become. */
+const REPAINTED: Record<string, Paint> = {
+  gunmetal: 'steelDark', hullDark: 'plum', robotDark: 'charcoal', steel: 'aluminiumDark', medPanel: 'pearlCool', paintTeal: 'pearl', pipe: 'pearl', vent: 'charcoal', rubber: 'rubber',
+};
 /** Draw what `build` makes in the hall's own materials, in as few calls as can be. Only `casts` throws shadows. */
 export function inHall(b: LevelBuilder, build: () => void, casts = false) {
   b.derive(HALL_RING, 'steel', () => { const m = bounce().apply(ringMaterial()); m.name = HALL_RING; return m; });
   b.derive(HALL_LENS, 'farmDiffuser', (d) => dims(lensMaterial(d), HALL_LENS, 'totalEmissiveRadiance = vColor.rgb', 'totalEmissiveRadiance = uHall * vColor.rgb'));
   b.derive(HALL_WASH, 'steel', () => dims(washMaterial(), HALL_WASH, 'vColor.a * r * r', 'uHall * vColor.a * r * r'));
-  const geo = b.geo;
+  const geo = b.geo, sink = b as unknown as { push: (mat: string, g: THREE.BufferGeometry) => void }, own = Object.hasOwn(sink, 'push'), push = sink.push;
   b.geo = (mat, g, o) => {
     if (mat === LENS) return geo.call(b, HALL_LENS, g, o);
     if (mat === WASH) return geo.call(b, HALL_WASH, g, o);
+    if (REPAINTED[mat]) return put(b, REPAINTED[mat], g instanceof Tiered ? g : toRing(g), { shadow: o?.castShadow });
+    const glow = /^emi_([0-9a-f]+)_([\d.]+)$/.exec(mat);
+    if (glow) return putLens(b, toRing(g), parseInt(glow[1]!, 16), Number(glow[2]) * 0.7);
     if (mat !== RING) return geo.call(b, mat, g, o);
     const skin = String(g.userData.skin ?? '');
     if (skin.startsWith(`${RING}:inkPad`)) eachTier(g, (t) => { const uv = t.getAttribute('uv').array as Float32Array; for (let i = 0; i < uv.length; i++) uv[i] = uv[i]! / BIG; });
@@ -43,7 +51,9 @@ export function inHall(b: LevelBuilder, build: () => void, casts = false) {
     const shade = casts && o?.castShadow !== false;
     geo.call(b, HALL_RING, g, { nativeUV: true, batch: shade ? 'hall-casts' : o?.batch === 'shadow-shell' ? o.batch : 'hall', castShadow: shade || o?.batch === 'shadow-shell' });
   };
-  try { build(); } finally { b.geo = geo; }
+  // Boxes with colliders don't go through `geo`.
+  sink.push = (mat, g) => { if (REPAINTED[mat]) b.geo(mat, g); else push.call(b, mat, g); };
+  try { build(); } finally { b.geo = geo; if (own) sink.push = push; else delete (sink as { push?: unknown }).push; }
 }
 /** A material whose glow follows the hall's level. */
 function dims<M extends THREE.Material>(m: M, name: string, from: string, to: string): M {

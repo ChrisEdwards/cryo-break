@@ -47,11 +47,12 @@ export interface FloorOptions {
   rings?: [number, number, number, number][];
   /** 0..1: clear ice or water left on it in patches. Lamps then lie in the floor as long reflections. */
   film?: number;
-  /** Off the plan, level faces above this are plate and below it rubber. */
+  /** Off the plan, level faces above this are plate and those below it `under`: rubber, unless you say. */
   upper?: number;
+  under?: DeckLayer;
   /** Instead of `film`: water over the whole deck that also mirrors every lantern, strip and panel above it, not only real lamps
    * (`reflectLamps`). `split`: a slab at this height parts two storeys. */
-  wet?: { film?: number; rough?: number; split?: number };
+  wet?: { film?: number; rough?: number; split?: number; sky?: number };
   /** Finishes in your own colours, kept clean (`CRYO_FLOOR`). */
   colors?: Partial<Record<DeckLayer, number>>;
   /** Rime on ramps and landings off the plan, 0..1, where `stain` can't reach. */
@@ -87,10 +88,10 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
         return Math.max(-1, Math.min(1, dirt + (o.stain?.(x, z, n) ?? 0)));
       },
     });
-    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, rime: o.rime, rings: o.rings, film: o.film, colors: o.colors });
+    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, under: o.under, rime: o.rime, rings: o.rings, film: o.film, colors: o.colors });
     if (!o.wet) return mat;
     const lamps = glintsOver(b, [origin[0] + pad, origin[1] + pad, Math.max(...xs), Math.max(...zs)], [Math.min(...o.levels), Math.max(...o.levels)]);
-    return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, mask: 'deckAO * 1.4 - 0.4' });
+    return reflectLamps(mat, lamps, { wet: o.wet.film, rough: o.wet.rough, split: o.wet.split, sky: o.wet.sky, mask: 'deckAO * 1.4 - 0.4' });
   });
   return o.name;
 }

@@ -100,7 +100,7 @@ const GLSL_COMMON = /* glsl */`
   #if DECK_RINGS > 0
   uniform vec4 uDeckRings[DECK_RINGS];
   #endif
-  uniform float uDeckUpper, uDeckRime;
+  uniform float uDeckUpper, uDeckUnder, uDeckRime;
   #ifdef DECK_COLORS
   uniform vec4 uDeckColors[${DECK_LAYERS.length}];
   #endif
@@ -154,8 +154,8 @@ const GLSL_SURFACE = /* glsl */`
     if (Ng.y > 0.985) {
       vec4 lv = abs(vec4(wy) - uDeckLevels);
       plan = min(min(lv.x, lv.y), min(lv.z, lv.w)) < 0.07;
-      // Off the plan: deck plates, or the rubber inserts on the stair treads.
-      if (!plan) layer = wy > uDeckUpper ? 1.0 : 3.0;
+      // Off the plan: deck plates, or whatever the stair treads are finished in.
+      if (!plan) layer = wy > uDeckUpper ? 1.0 : uDeckUnder;
     } else if (Ng.y < 0.5) {
       // Edges of slabs, ramps and treads: the same plate seen end on, in shade.
       vec2 t = normalize(vec2(-Ng.z, Ng.x) + 1e-5);
@@ -331,8 +331,9 @@ export interface DeckOptions {
   plan: FloorPlan;
   /** Up to four floor heights the plan applies to. Other level faces are deck plate or rubber inserts, others edges. */
   levels: readonly number[];
-  /** Off the plan, plate above this height and rubber below it. */
+  /** Off the plan, plate above this height and `under` (rubber) below it. */
   upper?: number;
+  under?: DeckLayer;
   /** 0..1: clear ice or water left standing on it in broad patches, dark and glossy, so lamps lie in it as long streaks. */
   film?: number;
   /** White crust on ramps and anything else off the plan, 0..1: match what `stain` puts on the flats. */
@@ -358,7 +359,7 @@ export function deckMaterial(o: DeckOptions) {
     uDeckPlan: { value: new THREE.Vector4(plan.origin[0], plan.origin[1], plan.res, o.film ?? 0) },
     uDeckSize: { value: new THREE.Vector2(plan.width, plan.height) },
     uDeckLevels: { value: new THREE.Vector4(...[0, 1, 2, 3].map((i) => o.levels[i] ?? -1e4)) },
-    uDeckUpper: { value: o.upper ?? 1e4 }, uDeckRime: { value: o.rime ?? 0 },
+    uDeckUpper: { value: o.upper ?? 1e4 }, uDeckUnder: { value: DECK_LAYERS.indexOf(o.under ?? 'rubber') }, uDeckRime: { value: o.rime ?? 0 },
     uDeckRings: { value: rings.map((r) => new THREE.Vector4(...r)) },
   };
   material.onBeforeCompile = (shader) => {

@@ -1,12 +1,12 @@
 // Put a painted shape into the level. Everything in the ring material goes through here.
 import * as THREE from 'three';
-import { RING, ringMaterial } from '../../render/materials/ring';
+import { DRY, RING, SHADE, ringMaterial } from '../../render/materials/ring';
 import { paintIndex, type RingPaintName } from '../../render/materials/ring-paints';
 import type { LevelBuilder } from '../../game/level';
 import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../render/materials/ring-extras';
 import { decalQuad, type Decal } from './labels';
 import { cook, reachOf, unmade, whenMade } from '../../render/later';
-import { eachTier, keepLonger } from '../../render/tiers';
+import { eachTier, keepLonger, Tiered, tiered } from '../../render/tiers';
 import { join, move, type G } from './shape';
 
 export type Paint = RingPaintName;
@@ -68,6 +68,23 @@ function paintOn(paint: Paint, g: G, coat: Coat) {
     const uv = t.getAttribute('uv') as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
   });
+}
+
+/** Any plain geometry made fit for a kit paint: loose triangles, uv in metres on the side each faces, and a neutral coat. */
+export function toRing(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const from = g.index ? g.toNonIndexed() : g, out = new Tiered(), p = from.getAttribute('position');
+  if (!from.getAttribute('normal')) from.computeVertexNormals();
+  const n = from.getAttribute('normal'), uv = new Float32Array(p.count * 2), color = new Uint8Array(p.count * 4);
+  for (let i = 0; i < p.count; i += 3) {
+    const nx = Math.abs(n.getX(i) + n.getX(i + 1) + n.getX(i + 2)), ny = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)), nz = Math.abs(n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2));
+    for (let k = i; k < i + 3; k++) {
+      const [u, v] = ny > nx && ny > nz ? [p.getX(k), p.getZ(k)] : nx > nz ? [p.getZ(k), p.getY(k)] : [p.getX(k), p.getY(k)];
+      uv.set([u, v], k * 2); color.set([0, SHADE, 0, DRY], k * 4);
+    }
+  }
+  out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.array), 3)).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n.array), 3))
+    .setAttribute('uv', new THREE.BufferAttribute(uv, 2)).setAttribute('color', new THREE.BufferAttribute(color, 4, true));
+  return tiered(out, 0.007);
 }
 
 /** Nothing in it reaches 13 cm from its first point. */

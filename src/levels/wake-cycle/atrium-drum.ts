@@ -1,6 +1,6 @@
 // The Grand Atrium's walls and roof. Up to the cornice it is the octagon you walk in: a quilted wall under the walk, an
 // arcade above it. On that stands a ten-sided dome that closes on a round window, low enough to show from the door. Ten
-// pearl ribs hold it up, and ten stays hang HALCYON's ring in it.
+// pearl ribs hold it up, and four stays hang HALCYON's ring in it.
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { shadowShell } from '../kit/casting';
@@ -94,7 +94,7 @@ export function buildDrum(b: LevelBuilder) {
 
 /** Under the walk: quilted bays between slim pearl posts, with the plumbing climbing past. */
 function lowerWalls(b: LevelBuilder) {
-  const style = { ...VAULT_WALL, pulse: false, pitch: 2.9, post0: 0.26 }, open = { outline: HALL, openings: DOORS, face: 0 }, north = [NORTH_EAST, NORTH, NORTH_WEST];
+  const style = { ...VAULT_WALL, pulse: false, pitch: 2.9, post0: 0.24, post: 'plum' as const }, open = { outline: HALL, openings: DOORS, face: 0 }, north = [NORTH_EAST, NORTH, NORTH_WEST];
   const fills = ['quilt', 'riser', 'quilt', 'quilt', 'hatch', 'quilt', 'riser'] as const;
   vaultWalls(b, { ...open, floor: 0, roof: 5.7, style, skip: north, seed: 3, bay: ({ edge, index }) => fills[(edge * 3 + index) % fills.length] });
   // The dais side stands a step higher, and is plain where the watch's screens hang.
@@ -187,7 +187,7 @@ function roof(b: LevelBuilder) {
   const p = new Part(), rows = 12, n = 4, y = CROWN;
   RIBS.forEach((_, i) => {
     p.add('inkPad', sheet(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, k) => domeAt(i, k / n, j / rows))), [0, 14, AC]), { slide: [0, i * 1.3] });
-    for (const [k, r] of [[0.2, 0.11], [0.4, 0.11], [0.6, 0.1], [0.8, 0.09]] as const) {
+    for (const [k, r] of [[0.3, 0.1], [0.62, 0.09]] as const) {
       p.add('pearl', tube([domeAt(i, 0, k, 0.2), domeAt(i, 1, k, 0.2)], r, 10, { swap: true }), { slide: [i, k] });
       // A gold line keeps each hoop company, a hand above it.
       p.add('gold', tube([domeAt(i, 0.02, k + 0.026, 0.1), domeAt(i, 0.98, k + 0.026, 0.1)], 0.024, 6, { swap: true }), {});
@@ -200,7 +200,7 @@ function roof(b: LevelBuilder) {
   b.derive(STARS, 'sky', (m) => { const near = (m as unknown as THREE.MeshBasicMaterial).clone(); near.color.set(0.72, 0.95, 1.9).multiplyScalar(1.7); near.fog = false; return near as unknown as THREE.MeshStandardMaterial; });
 }
 
-/** Ten ribs. Eight have a flat post under them, down both storeys to the floor; two stand on brackets, over a door and a vault map. */
+/** Ten ribs. Eight have a flat post under them, down both storeys to the floor; two stand on short brackets, clear of the rooms next door, whose roofs end at the cornice. */
 function ribs(b: LevelBuilder) {
   RIBS.forEach(([x, z]) => {
     const r = Math.hypot(x, z), yaw = Math.atan2(-x, -z), p = new Part(), n = 18;
@@ -209,7 +209,7 @@ function ribs(b: LevelBuilder) {
     // The casting where rib, post and cornice meet.
     p.add('pearlCool', box(1.14, 0.8, 0.95, 0.06).translate(0, SPRING, 0.36), {});
     p.add('plum', box(1.22, 0.12, 1.03, 0.03).translate(0, SPRING - 0.44, 0.36), {});
-    if (Math.abs(z) < 1) p.add('pearlCool', turn([[0, -1.5], [0.1, -1.46], [0.16, -1.2], [0.34, -0.5], [0.42, -0.02]], 24).translate(0, SPRING - 0.48, 0.36), {});
+    if (Math.abs(z) < 1) p.add('pearlCool', turn([[0, -0.5], [0.16, -0.46], [0.3, -0.26], [0.42, -0.02]], 24).translate(0, SPRING - 0.48, 0.36), {});
     p.place(b, [x, 0, AC + z], yaw);
     if (Math.abs(z) < 1) return;
     // Its post stands flat on the wall below, clear of the walk, and leans in under the casting.
@@ -221,13 +221,13 @@ function ribs(b: LevelBuilder) {
 
 /** Where the stays are made fast to the ribs. */
 const STAY = 17.6;
-/** HALCYON's white ring hangs in ten slim stays, where a hub and eight black girders used to hold it. The ring itself is hers. */
+/** HALCYON's white ring hangs in four slim stays, where a hub and eight black girders used to hold it. The ring itself is hers. */
 function ring(b: LevelBuilder) {
   const p = new Part(), y = 13.24;
   p.add('pearl', turn([[1.9, y], [2.56, y], [2.62, y + 0.05], [2.62, y + 0.26], [2.5, y + 0.36], [2.02, y + 0.36], [1.9, y + 0.26], [1.9, y]], 64).translate(0, 0, AC), {});
-  for (const [x, z] of RIBS) {
+  for (const [x, z] of [1, 4, 6, 9].map((i) => RIBS[i]!)) {
     const r = Math.hypot(x, z), at = (d: number, h: number): V3 => [x / r * d, h, AC + z / r * d];
-    p.add('pearl', tube([at(2.6, y + 0.18), at(r - 1.0, STAY)], 0.042, 8, { swap: true }), {});
+    p.add('steelDark', tube([at(2.6, y + 0.18), at(r - 1.0, STAY)], 0.035, 8, { swap: true }), {});
     for (const [a, c] of [[at(2.45, y + 0.12), at(3.1, y + 0.36)], [at(r - 1.7, STAY - 0.2), at(r - 0.9, STAY + 0.03)]] as const) p.add('pearlCool', tube([a, c], 0.085, 10, { swap: true, caps: true }), {});
   }
   p.place(b, [0, 0, 0]);
