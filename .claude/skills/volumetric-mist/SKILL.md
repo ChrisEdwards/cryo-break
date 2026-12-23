@@ -23,6 +23,14 @@ Stacked transparent planes and big soft sprites never read as fog: seen edge-on 
 
 For a skin of vapour on a dais, march a shallow box in its own surface, from where you look in down to the deck (`src/levels/wake-cycle/bay-mist.ts`: nine steps, one draw for five beds). Make the steps shorter towards the deck: evenly spaced, only the last one met the vapour, and its dither showed as white dots. It replaced three patterned sheets a bed, which read as grey stains. It doesn't know what stands in it, so keep it under 10 cm thick, and thickest round the feet of whatever is cold. At twice that depth it buried the pods' bases.
 
+## A pit nobody stands in: no pass at all
+
+Seen only from above, vapour can be worked out by the surfaces under it. Each one's shader marches the part of its own view ray below the vapour's top, then does `color * T + light` (`pitCloud`, `src/levels/wake-cycle/thaw-light.ts`). No depth buffer, no draw, no half-size target. Everything below the deck must be in that material, and robots over the pit stay clear.
+
+- **Two layers.** Eight noisy steps for a thin bank under the lip, then a closed form for air that thickens with depth. The closed form has no steps to see, and it's what makes the pit deep: columns fade out at different heights.
+- **Light it from the room's bounce volume, and dimly.** The first try scattered six times too much: a pale lid that hid the machinery. Thicker and darker (extinction up, light down) reads deeper than brighter.
+- **Give the eye a ladder to count.** Repeated rings, girders and short broken strips going down. Unbroken strips read as a neon grid.
+
 ## Gameplay rules it must keep
 
 - **Readability.** A knee-high blanket goes opaque at grazing angles a dozen metres out, so keep it thin: σ about 0.15 to 0.4 at the floor, and in a hall 80 m across only 0.005 to 0.012 in the open, with the banks (0.09 to 0.18) against walls and pit sides. At 0.02 the open floor and its reflections were gone. Robots on the deck must stay visible. Keep dense volumes to places the design says hide things.

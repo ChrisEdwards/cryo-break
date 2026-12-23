@@ -63,7 +63,7 @@ Judge each room from where the player enters:
 - One focal point, usually the landmark or the way on.
 - Near, middle and far layers.
 - The exit readable at a glance.
-- Robots and pickups stand out from what is behind them.
+- Robots and pickups stand out from what is behind them. A pale door behind a doorway's first robots does it for nothing: the Wasps in Level 1's corridor cross its white shutter.
 - Not a mirror image with a door in the middle, unless the room's purpose calls for it.
 - Floors darker than walls. Detail in clusters, with calmer surfaces between.
 - A colour of its own, so neighbouring rooms don't read as one.

@@ -222,6 +222,15 @@ Three parts in 35 m, each a different section of tube:
 
 **Cameras:** `tc1` in, `tc2` the Break, `tc3` the dock, `tc4` back.
 
+### As built (Thaw Corridor)
+`thaw.ts` keeps what stops you, the fight, pickups, screens and signs. How it looks: `thaw-plan.ts` (every measurement and roof line), `thaw-walk.ts`, `thaw-break.ts`, `thaw-dock.ts`, `thaw-light.ts`.
+
+- **The roof goes low, then high:** a lobby at 3.8 m, the walk's vault at 4.6, the bellows at 7, the dock at 5.1.
+- **At the Break bodies stop at the old line and shots go on to the bellows,** up to a metre behind it. The kerb and the coolant mains stand on the line.
+- **The pit is drawn to −11 m.** Its solid floor is still at −3.5 and its trigger at −1.2, so nobody gets that far. The vapour is in the material of whatever is under the deck: no pass, no draw.
+- **The shutter is the palest thing at the end,** so the first Wasps cross it dark. Its white bar hangs under the heat monitor's glass, and the lamp's reach stops short of it.
+- **Cost** (draws, triangles with shadows apart): `tc1` 102, 217k; `tc2` 83, 215k; `tc3` 221, 208k; `tc4` 65, 177k; the fight's peak 246, 257k. `tc3` is mostly the atrium, seen through its door's window.
+
 ## C. Grand Atrium
 
 **Story:** beats 2, 3, 5, 6, 7. HALCYON's hall, and the board.
@@ -336,7 +345,7 @@ Approved 2026-12-22, except the last. None touches a place you can stand.
 | 1 | **Atrium: ten-sided drum above y 12.6, dome to 30** (19.5 today; built to 22.8), nine arches of quilting and pipes, oculus up from 23 to 32 | `b.shell` roof and walls, oculus, its spot (22 m long today), dome lamps, the girders round HALCYON's ring (the ring stays at y 13.15), where the hit's dust falls from, reverb | The drum is outside zone C's box, so it needs `b.claim('C')`. The arches overhang Med-Deck and Cold Storage by up to 3 m: keep both roofs under 12.2 m |
 | 2 | **Planters out, dry coolant skids in,** same footprint | (±10, −62.1) and their lamps | None: same colliders |
 | 3 | **Cryo-Bay 2: ribs and roof to 15 m; five decks of pods below the trench grating** | roof; trench floor (drawn only) | Something dropped through the grating must still land: keep the −0.7 collider |
-| 4 | **Corridor: the tube swells to 7 m high and 1 m wider behind the colliders at the Break** | walls and roof, z −35 to −45 | A wall seen 1 m behind its collider: put a rail or pipe on the collider's line |
+| 4 | **Corridor: the tube swells to 7 m high and 1 m wider behind the colliders at the Break** | walls and roof, z −33 to −47 | A wall seen 1 m behind its collider: put a rail or pipe on the collider's line |
 | 5 | **Cold Storage: rack canyon beyond the z −94 wall,** no higher than 12 m | wall panels; a mesh guard on the old wall's line | The guard must stop shots, or canisters and bolts sail off for 35 m |
 | 6 | **Theatre roof to 8 m, domed** | roof only; the gallery's `vaults` get more headroom | None |
 | ✗ | Cut the four 4 m pylons by the bridges to 1.1 m. **Rejected:** they're cover in the Prime fight | | |

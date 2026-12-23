@@ -60,7 +60,7 @@ function solids(b: LevelBuilder) {
 function floors(b: LevelBuilder) {
   floorPlan(b, {
     name: FLOOR, outline: HULL, levels: [0], base: 'tread',
-    colors: { tread: 0x3a3e4d, epoxy: 0x3a3f4d, rubber: 0x373842 },
+    colors: { tread: 0x3a3e4d, epoxy: 0x3a3f4d, rubber: 0x373842 }, flecks: 0.3,
     zones: [
       { finish: 'rubber', shape: { rect: [-HALF, NEAR, HALF, ARCH - 0.6] }, why: 'The one soft thing on the deck, for people who came out of the ice barefoot' },
       { finish: 'epoxy', shape: { rect: [-1.15, NEAR, 1.15, -25] }, why: 'Where the pod sledge runs' }, { finish: 'epoxy', shape: { rect: [-1.15, -60, 1.15, FAR] }, why: 'Where the pod sledge runs' },
