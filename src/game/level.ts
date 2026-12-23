@@ -121,6 +121,8 @@ export const JUMP_HEADROOM = (T.player.halfHeight + T.player.radius) * 2 + T.pla
 export const smoothRamp = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 type Opening = { wall: 'n' | 's' | 'e' | 'w'; c: number; w: number; h: number; y0?: number };
 
+/** Prints, washes, drifts and hoar: see-through, but part of what they lie on. */
+const LIES_ON = /^(decal|cold-hoar|mesh-guard|canyon-haze)/;
 /** Collects geometry by material, merges it into a handful of draw calls, and creates colliders. */
 export class LevelBuilder {
   private geos = new Map<string, THREE.BufferGeometry[]>();
@@ -947,6 +949,8 @@ export class LevelBuilder {
       mesh.matrixAutoUpdate = false;
       mesh.name = mat;
       if (zone !== undefined) mesh.userData.zone = zone;
+      // The AO pass draws every see-through mesh once more, to leave it unshaded. What lies on a surface is shaded with it.
+      if (LIES_ON.test((mesh.material as THREE.Material).name)) mesh.userData.treatAsOpaque = true;
       group.add(mesh);
     }
     return group;

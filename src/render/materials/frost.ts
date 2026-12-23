@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rimeDetail } from './ice-detail';
 
 const COMMON_FRAG = /* glsl */ `
 uniform float uFrost;
@@ -7,6 +8,9 @@ uniform vec3 uMeltCentre;
 uniform float uMeltRadius;
 #endif
 varying vec3 vFrostWorld;
+#ifdef FROST_CRYSTAL
+uniform sampler2D uFrostRime;
+#endif
 float fHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float fNoise(vec3 x){
   vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -30,15 +34,26 @@ if (uFrostHere > 0.0001) {
   float front = 1.0 - uFrostHere * 1.4;
   frostAmt = smoothstep(front, front + 0.22, frostN * 0.72 + rimF * 0.28);
   frostAmt = clamp(frostAmt + rimF * uFrostHere * 0.35, 0.0, 1.0);
+  float fPx = length(fwidth(vFrostWorld));
+#ifdef FROST_CRYSTAL
+  // Needles from the shared rime pattern, laid flat on whichever way the surface faces: holds up at arm's length, where
+  // the cheap noise below shows its cells.
+  vec3 fw = abs(normalize(cross(dFdx(vFrostWorld), dFdy(vFrostWorld))));
+  vec2 fu = fw.y > max(fw.x, fw.z) ? vFrostWorld.xz : fw.x > fw.z ? vFrostWorld.zy : vFrostWorld.xy;
+  vec4 fr = texture2D(uFrostRime, fu * 2.6), fs = texture2D(uFrostRime, fu * 0.9 + 0.37);
+  frostAmt = clamp(frostAmt * (0.72 + 0.5 * fr.b) + (fs.a - 0.5) * 0.25 * frostAmt, 0.0, 1.0);
+  normal = normalize(normal + vec3((fr.rg - 0.5) * 0.9 + (fs.rg - 0.5) * 0.5, 0.0) * frostAmt);
+  frostN = mix(frostN, fr.b, 0.6);
+#else
   // crystalline micro-relief
   vec3 fp = vFrostWorld * 90.0;
   float fb = fNoise(fp);
   vec3 fg = vec3(fNoise(fp + vec3(0.7,0,0)) - fb, fNoise(fp + vec3(0,0.7,0)) - fb, fNoise(fp + vec3(0,0,0.7)) - fb);
   // the relief and glints must never be finer than a pixel or they shimmer as noise (a starfield on far surfaces):
   // fade them by the world size of this pixel, which also catches grazing angles a distance fade misses
-  float fPx = length(fwidth(vFrostWorld));
   fNear = 1.0 - smoothstep(0.006, 0.016, fPx);
   normal = normalize(normal + (viewMatrix * vec4(fg, 0.0)).xyz * 0.9 * frostAmt * fNear);
+#endif
   vec3 frostCol = mix(vec3(0.74, 0.88, 1.0), vec3(1.0), frostN * frostN);
   diffuseColor.rgb = mix(diffuseColor.rgb, frostCol, frostAmt * 0.92);
   roughnessFactor = mix(roughnessFactor, clamp(0.22 + 0.3 * frostN, 0.0, 1.0), frostAmt * 0.85);
@@ -52,6 +67,9 @@ if (frostAmt > 0.0) {
   vec3 sc = floor(vFrostWorld * 40.0);
   vec3 sdir = normalize(vec3(fHash(sc), fHash(sc + 3.1), fHash(sc + 7.7)) - 0.5);
   float sFade = 1.0 - smoothstep(0.004, 0.009, length(fwidth(vFrostWorld)));
+  #ifdef FROST_CRYSTAL
+  sFade = 0.0; // the glints are 2.5 cm squares up close
+#endif
   float spark = pow(max(dot(sdir, normalize(vViewPosition)), 0.0), 40.0) * step(0.9, fHash(sc + 11.3));
   totalEmissiveRadiance += vec3(0.75, 0.93, 1.0) * spark * frostAmt * 1.6 * sFade;
 }
@@ -65,14 +83,17 @@ export interface FrostMelt { centre: { value: THREE.Vector3 }; radius: { value: 
  * `clone.userData.uFrost.value` in [0,1]: a noise-based growth front (world space) that
  * whitens toward pale blue frost, strongest on silhouettes, with view-dependent sparkle.
  * The clone shares the original's textures. With `melt`, the frost also thaws outward from a point.
+ * `crystal` draws real needles, for things the player stands beside.
  */
-export function frostify(mat: THREE.MeshStandardMaterial, shared?: { value: number }, melt?: FrostMelt): THREE.MeshStandardMaterial {
+export function frostify(mat: THREE.MeshStandardMaterial, shared?: { value: number }, melt?: FrostMelt, crystal = false): THREE.MeshStandardMaterial {
   const m = mat.clone();
   const uFrost = shared ?? { value: 0 };
   m.userData.uFrost = uFrost;
   if (melt) m.defines = { ...m.defines, FROST_MELT: '' };
+  if (crystal) m.defines = { ...m.defines, FROST_CRYSTAL: '' };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFrost = uFrost;
+    if (crystal) shader.uniforms.uFrostRime = { value: rimeDetail() };
     if (melt) { shader.uniforms.uMeltCentre = melt.centre; shader.uniforms.uMeltRadius = melt.radius; }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFrostWorld;')
@@ -90,7 +111,7 @@ vFrostWorld = (modelMatrix * frostP).xyz;`,
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FROST_FRAG)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPARKLE_FRAG);
   };
-  m.customProgramCacheKey = () => melt ? 'cryo-frost-v2-melt' : 'cryo-frost-v2';
+  m.customProgramCacheKey = () => `cryo-frost-v2${melt ? '-melt' : ''}${crystal ? '-crystal' : ''}`;
   m.needsUpdate = true;
   return m;
 }

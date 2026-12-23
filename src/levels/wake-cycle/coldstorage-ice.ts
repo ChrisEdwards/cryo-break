@@ -13,6 +13,7 @@ import type { Game } from '../../game/game';
 import { Q_WORLD } from '../../game/physics';
 import { frostify } from '../../render/materials/frost';
 import { makeRng } from '../../render/materials/noise';
+import { clearIce } from '../../render/materials/clear-ice';
 import { CRANE, CRANE_FROST } from './coldstorage-props';
 
 /** how heavily the rime lies before the fire, on the runway and on the moving crane */
@@ -34,13 +35,13 @@ function lumpy(x: number, y: number, z: number, seed: number) {
 
 /**
  * One icicle, a metre long and unit radius at the root, hanging from y = 0. A frosted flare where it froze on, a
- * tapering body with drip rings, a slight bend and an uneven cross-section. Vertex colour runs from white rime at the
- * root to clear blue at the tip.
+ * tapering body with drip rings, a slight bend and an uneven cross-section. Vertex colour says how white it is: rime at
+ * the root, clear at the tip.
  */
 function icicleGeometry() {
   const profile: [number, number][] = [[0, -1], [0.1, -0.93], [0.24, -0.77], [0.38, -0.63], [0.35, -0.56], [0.47, -0.41],
-    [0.58, -0.29], [0.54, -0.23], [0.72, -0.12], [1.06, -0.02], [1.18, 0.02], [0.6, 0.06], [0, 0.06]];
-  const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 7);
+    [0.58, -0.29], [0.54, -0.23], [0.70, -0.12], [0.84, -0.05], [1.05, 0.0], [0.6, 0.06], [0, 0.06]];
+  const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 8);
   geo.deleteAttribute('normal');
   const welded = mergeVertices(geo, 1e-4);
   const pos = welded.getAttribute('position') as THREE.BufferAttribute;
@@ -52,8 +53,10 @@ function icicleGeometry() {
     x *= k; z *= k;
     x += 0.09 * y * y; // a hang that drifted while it grew
     pos.setXYZ(i, x, y, z);
-    const rime = THREE.MathUtils.smoothstep(y, -0.32, -0.02);
-    colour.set([0.6 + 0.4 * rime, 0.8 + 0.2 * rime, 0.94 + 0.06 * rime], i * 3);
+    const rime = THREE.MathUtils.smoothstep(y, -0.3, 0.0);
+    // Snowed on down one side: clear ice alone vanishes against a pale wall.
+    const side = 0.62 * THREE.MathUtils.smoothstep(Math.sin(a + 0.6 * Math.sin(y * 9)), 0.1, 0.8) * THREE.MathUtils.smoothstep(y, -1, -0.5);
+    const white = Math.max(rime, side); colour.set([white, white, white], i * 3);
   }
   welded.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   welded.computeVertexNormals();
@@ -62,15 +65,17 @@ function icicleGeometry() {
 
 /** A lump of clear glaze, unit size, sagging into drip lobes underneath. */
 function glazeGeometry(seed: number) {
-  const geo = mergeVertices(new THREE.IcosahedronGeometry(1, 3), 1e-4);
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const geo = mergeVertices(new THREE.IcosahedronGeometry(1, 7).deleteAttribute('uv').deleteAttribute('normal'), 1e-4);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute, white = new Float32Array(pos.count * 3);
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
     v.multiplyScalar(1 + 0.2 * lumpy(v.x, v.y, v.z, seed));
     if (v.y < -0.25) v.y -= (-v.y - 0.25) * (0.5 + 0.9 * Math.max(0, lumpy(v.x * 1.9, 0, v.z * 1.9, seed + 4)));
     pos.setXYZ(i, v.x, v.y, v.z);
+    white.fill(THREE.MathUtils.smoothstep(v.y, 0.45, 1.1), i * 3, i * 3 + 3); // snowed on from above
   }
+  geo.setAttribute('color', new THREE.BufferAttribute(white, 3));
   geo.computeVertexNormals();
   return geo;
 }
@@ -111,6 +116,7 @@ class IcicleSet {
   constructor(readonly parent: THREE.Object3D, hangs: Hang[], geo: THREE.BufferGeometry, mat: THREE.Material) {
     this.mesh = new THREE.InstancedMesh(geo, mat, hangs.length);
     this.mesh.name = 'Icicles';
+    this.mesh.userData.treatAsOpaque = true; // it writes depth, so the AO pass needn't draw it again
     // Hanging instances only shrink. Detached ice moves in its own unculled batch.
     this.mesh.userData.noShadow = true;
     this.mesh.receiveShadow = true;
@@ -168,13 +174,7 @@ export class CraneIce {
     CRANE_FROST.melt.centre.value.set(0, -500, 0);
     this.frost(parts.frost, parts.keepClear);
 
-    const ice = g.mats.ice as THREE.MeshPhysicalMaterial;
-    this.iceMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, vertexColors: true, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06,
-      ior: 1.31, specularIntensity: 1, emissive: 0x2c8db4, emissiveIntensity: 0.2, envMapIntensity: 1.35,
-      normalMap: ice.normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
-    });
-    this.iceMat.name = 'icicle';
+    this.iceMat = clearIce('icicle', { body: 0.42 });
     const geo = icicleGeometry();
     const rng = makeRng(77031);
     const { home, z, railY, gauge } = CRANE;
@@ -229,6 +229,7 @@ export class CraneIce {
 
     this.fallMesh = new THREE.InstancedMesh(geo, this.iceMat, this.sets.reduce((n, s) => n + s.items.length, 0));
     this.fallMesh.name = 'Falling icicles';
+    this.fallMesh.userData.treatAsOpaque = true;
     this.fallMesh.frustumCulled = false;
     this.fallMesh.userData.noShadow = true; this.fallMesh.receiveShadow = true;
     this.fallMesh.count = 0;
@@ -249,7 +250,7 @@ export class CraneIce {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (!mat.isMeshStandardMaterial || mat.transparent || !mat.name || mat.name === 'glass' || mat.name.startsWith('emi_')) return;
       if (!made.has(mat)) {
-        const frosted = frostify(mat, CRANE_FROST.crane);
+        const frosted = frostify(mat, CRANE_FROST.crane, undefined, true);
         made.set(mat, frosted);
         this.wet.push({ mat: frosted, dry: frosted.roughness, env: frosted.envMapIntensity });
       }
@@ -260,10 +261,7 @@ export class CraneIce {
   /** Clear ice welding each wheel truck to the running rail, with a sheath running along the rail either side. */
   private buildGlaze() {
     const { home, z, gauge } = CRANE;
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: 0xcfeaff, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, ior: 1.31,
-      transparent: true, opacity: 0.8, emissive: 0x1d6f92, emissiveIntensity: 0.2, envMapIntensity: 1.4,
-    });
+    const mat = clearIce('brake-glaze', { body: 0.3, cracks: 0.8 });
     const rng = makeRng(4417);
     const lumps: [number, number, number, number, number, number][] = [];
     for (const [wx, side] of WHEELS) {
@@ -275,6 +273,7 @@ export class CraneIce {
     for (const side of [-1, 1]) for (const dx of [-1.9, 1.95]) lumps.push([home + dx, CRANE.railY - 0.08, z + side * gauge, 0.55, 0.11, 0.17]);
     this.glaze = new THREE.InstancedMesh(glazeGeometry(1.37), mat, lumps.length);
     this.glaze.name = 'Brake glaze';
+    this.glaze.userData.treatAsOpaque = true;
     this.glaze.frustumCulled = false;
     this.glaze.receiveShadow = true;
     lumps.forEach(([x, y, zz, sx, sy, sz], index) => {

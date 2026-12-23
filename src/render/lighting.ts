@@ -135,6 +135,7 @@ export function buildBeam(pos: THREE.Vector3, dir: THREE.Vector3, angle: number,
   m.position.copy(pos).addScaledVector(dir.clone().normalize(), len / 2);
   m.renderOrder = 5; m.frustumCulled = true;
   m.userData.base = strength;
+  m.userData.treatAsOpaque = true; // no second draw for ambient occlusion's sake: light in air covers nothing
   return m;
 }
 

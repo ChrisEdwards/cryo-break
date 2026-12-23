@@ -95,6 +95,11 @@ function runway(b: LevelBuilder) {
     for (const e of [-1, 1]) { p.add('steelDark', box(0.28, 0.58, 0.48, 0.04).translate(e * 9.21, -0.06, rz), STEELY); p.add('rubber', box(0.16, 0.3, 0.4, 0.05).translate(e * 9.02, -0.17, rz), {}); }
     for (let x = -9.3; x < 9.2; x += 2.65) { const e = Math.min(9.3, x + 2.65); rime(p, [x, 0.57, rz + s * 0.12], [e, 0.57, rz + s * 0.12], { r: 0.085, seed: x * 3 + s, cover: 0.95, step: 0.1, needles: 12 }); rime(p, [x, 0.13, rz + s * 0.16], [e, 0.13, rz + s * 0.16], { r: 0.04, seed: x * 5 + s, cover: 0.8, step: 0.1, needles: 8 }); }
   }
+  // Clear ice poured along both flanges: thick, lumpy and lit from inside, as deep as a hand where it dripped.
+  for (const s of [-1, 1]) for (const [y, z0, r] of [[0.555, 0.13, 0.05], [0.09, 0.17, 0.045], [0.47, 0.2, 0.04]] as const) for (let k = 0; k < 7; k++) {
+    const a = -9.3 + k * 2.65 + hash(s, y, k) * 0.5, n = 16, L = 2.6;
+    p.ice(tube(Array.from({ length: n + 1 }, (_, i): V3 => [a + L * i / n, y + (hash(k, i, y) - 0.5) * 0.02, s * gauge + s * z0]), (t) => r * Math.min(1, 9 * Math.min(t, 1 - t) + 0.1) * (0.6 + 0.8 * hash(k, Math.round(t * n), y + s)), 7), 0.95);
+  }
   // The power bus and its ceramic mounts.
   p.add('goldDull', tube([[-9.3, 0.29, -1.37], [9.3, 0.29, -1.37]], 0.03, 10, { swap: true }), { frost: 0.3 });
   for (let x = -8.8; x <= 9; x += 0.85) p.add('pvcWhite', turn([[0, 0], [0.06, 0], [0.06, 0.02], [0.035, 0.03], [0.06, 0.05], [0.035, 0.07], [0.05, 0.1], [0, 0.1]], 14).rotateX(-Math.PI / 2).translate(x, 0.29, -1.24), { frost: 0.3 });
@@ -127,8 +132,8 @@ function tankSteel(b: LevelBuilder) {
     const feed = new THREE.CatmullRomCurve3([[0.13, h + 0.1, -0.15], [0.26, h + 0.21, -0.53], [0.43, h - 0.23, -r * 0.98], [0.52, h - 0.65, -r * 0.96], [0.48, 0.66, -r * 0.98], [0.28, 0.41, -r * 0.84]].map((q) => new THREE.Vector3(...(q as V3)))).getPoints(34).map((q): V3 => [q.x, q.y, q.z]);
     p.add('rubber', tube(feed, 0.036, 12, { caps: true }), {});
     for (const y of [0.78, h - 0.74]) p.add('steelDark', box(0.2, 0.08, 0.16, 0.014).translate(0.49, y, -r * 0.92), {});
-    // White where the liquid stops: the cold comes through the wall there and nowhere above.
-    crust(p, r + 0.004, liquid(h), 0.13, base[0], 0.03); crust(p, r * 0.36, h + 0.02, 0.07, base[2], 0.02);
+    // The ferns below the liquid line are the jacket's own; here only the rime round the neck.
+    crust(p, r * 0.36, h + 0.02, 0.07, base[2], 0.02);
     skirt(p, -r, r, 0.004, r * 0.7, { height: 0.05, reach: 0.3, seed: base[0] });
     if (vent) {
       const y = VALVE[1];
