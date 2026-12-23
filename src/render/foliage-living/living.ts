@@ -32,6 +32,10 @@ export interface LivingDef {
   bounce?: BounceField;
   /** World-space airflow along X/Z, about 1 in a fan's draught. */
   wind?: [x: number, z: number];
+  /** Frozen hard while still green, 0 to 1: how thickly rimed. Nothing moves, and a shot breaks off a fistful. */
+  frozen?: number;
+  /** Triangles in view to aim for, if not `LIVING_CAP`. Plants right beside the eye keep their detail whatever it says. */
+  cap?: number;
 }
 export interface Body { pos: THREE.Vector3; centerY: number; halfH: number; radius: number }
 
@@ -42,6 +46,8 @@ export const LIVING_CAP = 420_000;
 const PULL: [number, number] = [0.12, 1.25];
 const LEVELS = 4, FADE = 0.34, GHOSTS = 512, WOUND_ROWS = 96, WOUNDS = 16, PUSHERS = 8;
 const CUT_JUMP = 3;
+/** What a shard's colour is worked out from (Foliage.shred), for one that comes out the colour of frosted ice. */
+const ICE_SHARD = [2.7, 1.55, 11.5] as const;
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec4 plantA; // tile, open sky, sway, flutter
@@ -163,15 +169,38 @@ const ALBEDO = /* glsl */ `
     if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.82, 1.08, 0.6), 0.34) * 1.04;
   }`;
 
+/** Rime: white along a leaf's edge, then on what faces up, in crystals and not a wash.
+ * `livingFrost`: how much; the height it has climbed to; how much more there is below that. */
+const RIME = /* glsl */ `
+  float rime;
+  {
+    vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    // The mipmaps keep their coverage, so a blurred look-up is never thin at an edge: feel for it on four sides.
+    float soft = 0.0;
+    if (isLeaf > 0.5) for (int i = 0; i < 4; i++) {
+      vec2 way = vec2(i < 2 ? float(i) * 2.0 - 1.0 : 0.0, i > 1 ? float(i) * 2.0 - 5.0 : 0.0);
+      soft += 0.25 * (isCard ? textureLod(cardColor, (cardAt + way * 3.0) / cardSize, 0.0).a : textureLod(leafColor, vec3(vLeafUv.xy + way * 0.045, floor(vLeafUv.z + 0.5)), 1.0).a);
+    }
+    float rim = isLeaf > 0.5 ? 1.0 - smoothstep(0.55, 1.0, soft) : 0.35;
+    vec3 face = isCard ? cardFace : normalize(vLeafMass);
+    float top = smoothstep(-0.1, 0.9, dot(face, up)) * openSky;
+    vec3 q = vFrostAt * 61.0;
+    float crystals = sin(q.x + 1.7 * sin(q.y * 0.73)) * sin(q.y + 1.9 * sin(q.z * 0.61)) * sin(q.z + 2.1 * sin(q.x * 0.57));
+    float climbed = livingFrost.z * (1.0 - smoothstep(livingFrost.y - 3.0, livingFrost.y + 0.6, vFrostAt.y + crystals * 0.7));
+    float amount = livingFrost.x + climbed;
+    rime = clamp(amount * (rim * 1.15 + top * (0.3 + 0.35 * crystals) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.35), 0.0, 0.92);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.74, 0.76) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
+  }`;
+
 /** Direct light on a leaf bends over above this, and stops at twice as much. */
 const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
 type Uniforms = Record<string, { value: unknown }>;
-function material(uniforms: Uniforms, bounce?: BounceField) {
+function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
   m.name = 'Living plants';
-  m.customProgramCacheKey = () => 'living-plants';
+  m.customProgramCacheKey = () => frozen ? 'living-plants-frozen' : 'living-plants';
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`).replace('#include <begin_vertex>', VERTEX_BODY);
@@ -239,6 +268,22 @@ function material(uniforms: Uniforms, bounce?: BounceField) {
           hemiThrough = getHemisphereLightIrradiance(hemisphereLights[0], -geometryNormal);
         #endif`);
   };
+  if (frozen) {
+    const thawed = m.onBeforeCompile;
+    m.onBeforeCompile = (shader, renderer) => {
+      thawed(shader, renderer);
+      const put = (from: string, to: string) => {
+        if (!shader.fragmentShader.includes(from)) throw new Error(`Living plants: nowhere to put frost (${from})`);
+        shader.fragmentShader = shader.fragmentShader.replace(from, to);
+      };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFrostAt;')
+        .replace('vLeafLit = vec4(plantA.y', 'vFrostAt = (batchingMatrix * vec4(transformed, 1.0)).xyz;\n  vLeafLit = vec4(plantA.y');
+      put('#include <common>', '#include <common>\nvarying vec3 vFrostAt; uniform vec3 livingFrost; vec2 cardAt;');
+      put('vec2 dx = dFdx(vLeafUv.xy)', 'cardAt = at; vec2 dx = dFdx(vLeafUv.xy)');
+      put('float roughnessFactor = ', `${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
+      put('vec3 leafGlow = isLeaf * ', 'vec3 leafGlow = (1.0 - 0.8 * rime) * vec3(0.8, 1.0, 1.75) * isLeaf * ');
+    };
+  }
   return bounce ? bounce.apply(m, '0.3 * openSky * openSky') : m; // on the outer leaves only, or the shade between them goes
 }
 function shadowMaterial(uniforms: Uniforms, point: boolean) {
@@ -272,6 +317,9 @@ interface Plant {
   centre: THREE.Vector3; radius: number; reach: number; level: number; ghost: number; fade: number; wound: number; wounds: number;
 }
 
+/** The far plants of a level's first garden: a frozen one draws the same kinds from them. Two atlases would be 32 MB. */
+let lent: { cards: PlantCards; quads: Map<PlantModel, THREE.BufferGeometry>; warm: THREE.Color } | null = null;
+
 export class LivingPlants {
   readonly root = new THREE.Group();
   readonly batch: PlantBatch;
@@ -293,9 +341,15 @@ export class LivingPlants {
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
   private bounds = new THREE.Box3();
+  readonly frozen: boolean;
+  private cap: number;
+  private borrows: boolean;
+  /** Called where a shot snaps a frozen plant, with how thick it was. */
+  snap: ((at: THREE.Vector3, thickness: number) => void) | null = null;
 
   constructor(def: LivingDef) {
-    this.root.name = 'Living garden';
+    this.root.name = def.frozen ? 'Frozen garden' : 'Living garden';
+    this.frozen = !!def.frozen; this.cap = def.cap ?? LIVING_CAP;
     const plantings = def.garden, used = new Map<string, { kind: LivingKind; model: PlantModel; ids: number[]; shadow: number }>();
     const pick = (p: LivingPlanting) => {
       const variants = kindOf(p.kind).variants ?? 3, variant = Math.floor(seeded(p.seed)() * variants), key = `${p.kind} ${variant}`;
@@ -305,19 +359,24 @@ export class LivingPlants {
     };
     const chosen = plantings.map(pick), entries = [...used.values()];
     const total = (list: (THREE.BufferGeometry | null)[]) => list.reduce(([v, i], g) => [v + (g?.getAttribute('position').count ?? 0), i + (g?.index!.count ?? 0)], [0, 0]) as [number, number];
-    const carded = entries.filter((e) => e.model.levels.length < LEVELS), cards = this.cards = new PlantCards(carded.map((e) => ({ model: e.model, hangs: !!kindOf(e.kind).hangs })));
-    const meshes = new Map(entries.map((e) => [e, [...e.model.levels, ...(carded.includes(e) ? [cards.quads[carded.indexOf(e)]!] : [])]]));
+    const carded = entries.filter((e) => e.model.levels.length < LEVELS);
+    const borrowed = def.frozen && lent && carded.every((e) => lent!.quads.has(e.model)) ? lent : null;
+    this.borrows = !!borrowed;
+    const cards = this.cards = borrowed?.cards ?? new PlantCards(carded.map((e) => ({ model: e.model, hangs: !!kindOf(e.kind).hangs })));
+    const quads = borrowed?.quads ?? new Map(carded.map((e, i) => [e.model, cards.quads[i]!]));
+    const meshes = new Map(entries.map((e) => [e, [...e.model.levels, ...(quads.has(e.model) ? [quads.get(e.model)!] : [])]]));
     // Cards are baked in the garden's usual tint, and each plant's own is laid over it.
-    const warm = plantings.reduce((sum, { tint: [r, g, b] = [1, 1, 1] }) => sum.add(new THREE.Color(r, g, b)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / Math.max(1, plantings.length));
+    const warm = borrowed?.warm ?? plantings.reduce((sum, { tint: [r, g, b] = [1, 1, 1] }) => sum.add(new THREE.Color(r, g, b)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / Math.max(1, plantings.length));
+    if (!borrowed) lent = { cards, quads, warm };
     const state = this.state = texture(2, plantings.length + GHOSTS), wounds = this.wounds = texture(1, WOUNDS * WOUND_ROWS, WOUNDS);
     const sheet = leafSheet();
     this.uniforms = {
       leafColor: { value: sheet.color }, leafData: { value: sheet.data }, livingState: { value: state }, livingWounds: { value: wounds }, livingTime: { value: 0 },
-      livingWind: { value: new THREE.Vector2(...(def.wind ?? [0.8, 0.35])) }, livingPushes: { value: 0 },
+      livingWind: { value: new THREE.Vector2(...(def.frozen ? [0, 0] as const : def.wind ?? [0.8, 0.35])) }, livingFrost: { value: new THREE.Vector3(def.frozen ?? 0, -1e4, 0) }, livingPushes: { value: 0 },
       cardColor: { value: cards.color.texture }, cardData: { value: cards.data.texture }, cardSize: { value: cards.size }, cardWarm: { value: warm },
       livingPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) }, livingPushAt: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) },
     };
-    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms, def.bounce));
+    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms, def.bounce, this.frozen));
     this.batch.name = 'Living plants';
     this.batch.first = (renderer) => cards.bake(renderer, { leafColor: this.uniforms.leafColor, leafData: this.uniforms.leafData }, ALBEDO, CUT, warm);
     for (const e of entries) for (const g of meshes.get(e)!) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }
@@ -363,20 +422,22 @@ export class LivingPlants {
     return out;
   }
 
+  /** Frost that has climbed the plants from below: up to this height, and how much thicker there. */
+  climb(height: number, more: number) { const f = this.uniforms.livingFrost.value; f.y = height; f.z = more; }
+
   /** Draws and vertices the whole garden holds, for tuning. */
   get size() { return { plants: this.plants.length, vertices: this.batch.geometry.getAttribute('position').count, triangles: this.batch.geometry.index!.count / 3 }; }
 
   private setState(id: number, fade: number) { (this.state.image.data as Float32Array)[id * 8] = fade; this.state.needsUpdate = true; }
 
   update(dt: number, view: THREE.Vector3, bodies: Body[], forward: THREE.Vector3 | null) {
-    this.uniforms.livingTime.value += dt;
-    this.push(dt, bodies);
+    if (!this.frozen) { this.uniforms.livingTime.value += dt; this.push(dt, bodies); }
     const cut = !(view.distanceToSquared(this.last) < CUT_JUMP * CUT_JUMP);
     this.last.copy(view);
     // Settle the governor before a cut is seen; otherwise let it drift, so it never shows.
     for (let i = cut ? 24 : 1; i > 0; i--) {
       this.triangles = this.measure(view, forward, this.pull);
-      const over = this.triangles / LIVING_CAP;
+      const over = this.triangles / this.cap;
       if (over > 1) this.pull *= cut ? 0.9 : Math.max(0.93, 1 - (over - 1) * 0.5);
       else if (over < 0.86) this.pull *= cut ? 1.06 : 1.004;
       else break;
@@ -464,10 +525,13 @@ export class LivingPlants {
       found.sort((x, y) => x.s - y.s);
       let here = 0;
       for (const { hit } of found) {
-        if (here >= 4) break;
+        if (here >= (this.frozen ? 7 : 4)) break;
         if (this.wounded(p, hit.a)) continue; // the wound before it took this one too
-        this.wound(p, hit.a, 0.018 + 0.03 / size);
-        burst(hit.b.clone().lerp(hit.a, 0.5).applyMatrix4(p.matrix), hit.tint, hit.fruit);
+        this.wound(p, hit.a, this.frozen ? 0.095 / size : 0.018 + 0.03 / size);
+        const at = hit.b.clone().lerp(hit.a, 0.5).applyMatrix4(p.matrix);
+        // Frozen leaves fly off as pale ice, and crack.
+        burst(at, this.frozen ? ICE_SHARD : hit.tint, hit.fruit && !this.frozen);
+        if (this.frozen && !cuts && !here) this.snap?.(at, hit.radius * size);
         here++;
       }
       cuts += here;
@@ -510,7 +574,9 @@ export class LivingPlants {
   dispose() {
     this.state.dispose(); this.wounds.dispose(); this.shadowTexture?.dispose();
     this.shadows?.customDepthMaterial?.dispose(); this.shadows?.customDistanceMaterial?.dispose();
-    this.shadows?.dispose(); this.batch.dispose(); this.cards.dispose();
+    this.shadows?.dispose(); this.batch.dispose();
+    // A borrower leaves the cards to the garden that made them.
+    if (!this.borrows) { this.cards.dispose(); if (lent?.cards === this.cards) lent = null; }
     clearPlantModels();
   }
 }

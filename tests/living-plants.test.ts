@@ -80,6 +80,45 @@ describe('living plants', () => {
   });
 });
 
+describe('a frozen garden', () => {
+  const frozen = (plants: LivingPlanting[], cap?: number) => new LivingPlants({ pos: [0, 0, 0], garden: plants, frozen: 0.5, cap });
+
+  it('draws its far plants from the living garden\u2019s cards, and leaves them to it', () => {
+    const heart = garden([basil(0, 0), { ...basil(1, 0), kind: 'kale' }]), hall = frozen([basil(3, 0)]);
+    expect(hall.cards).toBe(heart.cards);
+    let freed = 0;
+    heart.cards.color.addEventListener('dispose', () => { freed++; });
+    hall.dispose(); expect(freed).toBe(0);
+    heart.dispose(); expect(freed).toBe(1);
+  });
+
+  it('makes its own cards for a kind nobody else grows', () => {
+    const heart = garden([basil(0, 0)]), hall = frozen([{ ...basil(3, 0), kind: 'fern' }]);
+    expect(hall.cards).not.toBe(heart.cards);
+    hall.dispose(); heart.dispose();
+  });
+
+  it('snaps off a fistful at a time, once for each shot, in the colour of ice', () => {
+    const live = garden([basil(0, 0)]), hall = frozen([basil(0, 0)]), from = new THREE.Vector3(-1, 0.25, 0), to = new THREE.Vector3(1, 0.25, 0);
+    let snaps = 0; const tints: (readonly number[])[] = [];
+    hall.snap = () => { snaps++; };
+    const cut = hall.shred(from, to, 0.05, (_at, tint) => { tints.push(tint); });
+    expect(cut).toBeGreaterThanOrEqual(live.shred(from, to, 0.05, () => {}));
+    expect(snaps).toBe(1);
+    // Foliage.shred lays its leaf green over the tint: together they come out pale and blue.
+    const [r, g, b] = [tints[0]![0]! * 0.16, tints[0]![1]! * 0.36, tints[0]![2]! * 0.05];
+    expect(Math.min(r, g, b)).toBeGreaterThan(0.4); expect(b).toBeGreaterThan(r);
+    hall.dispose(); live.dispose();
+  });
+
+  it('draws its levels in under a lower cap', () => {
+    const planter = new GardenPlanter(4);
+    planter.bed([[-10, -10], [10, -10], [10, 10], [-10, 10]], 0, 'kitchen');
+    const settle = (cap?: number) => { const hall = frozen(planter.plants, cap); hall.update(0.1, new THREE.Vector3(0, 1.6, 0), [], forward); const n = hall.triangles; hall.dispose(); return n; };
+    expect(settle(90_000)).toBeLessThan(settle() * 0.8);
+  });
+});
+
 describe('the garden planter', () => {
   it('fills an outline and leaves the clearing empty', () => {
     for (const mix of Object.keys(MIXES) as (keyof typeof MIXES)[]) {

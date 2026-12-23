@@ -5,7 +5,7 @@ description: Plant, extend or tune living vegetation that holds up at 1 m and fi
 
 # Living plants
 
-Engine: `src/render/foliage-living/`. Planting: `src/levels/shared/garden-planter.ts`. Worked example: `src/levels/hydroponics/garden.ts`. API summary: [building-blocks.md, Foliage](../../../docs/building-blocks.md#foliage). Frozen crops are a separate system, `foliage.ts` and `foliage-hero.ts`: leave them alone.
+Engine: `src/render/foliage-living/`. Planting: `src/levels/shared/garden-planter.ts`. Worked example: `src/levels/hydroponics/garden.ts`. API summary: [building-blocks.md, Foliage](../../../docs/building-blocks.md#foliage). Plants frozen while still green are the same system with [`frozen`](#frozen-while-still-green). The nursery's and the Pump Works' crops still use an older frozen kit, `foliage.ts` and `foliage-hero.ts`: don't build on it.
 
 ## Look
 
@@ -39,6 +39,15 @@ Past about 15 m every plant but a tree is a **card**: two triangles that turn to
 - **Use the same GLSL for the mesh's albedo and for the bake** (`ALBEDO` in `living.ts`), or the two drift apart with the next colour change.
 - **Store colour times coverage, as a square root,** and divide by coverage when reading, or edges go dark. Raise coverage with the mip level, or far plants thin out. In three.js a clear colour is multiplied by its alpha: clear a data target with alpha 1.
 - **Check the change by running past:** draw each frame with the old levels and the new. At 12 m/s no blurred patch changed by more than 12 of 255 between frames, and a full second of changes averaged under 1.5.
+
+## Frozen while still green
+
+`b.foliage({ pos, garden, frozen: 0.42, cap: 240_000 })`: nothing moves, leaves are rimed and glassy, and a shot breaks off a fistful as pale ice. `climb(height, more)` thickens the frost from below. Set `garden.snap` for the sound.
+
+- **It borrows the first garden's far cards** when that garden grows the same kinds, so a second garden costs no texture. One kind the first doesn't grow costs a whole second atlas (15.7 MB): check `LIVING_KINDS` against the first garden's plan.
+- **Frost is drawn in the shader.** White along the leaf's edge is what says frozen from 5 m; frost only on what faces up read as pale leaves.
+- **Find the edge by feeling for it on four sides.** The mipmaps keep their coverage, so a blurred look-up is never thin at an edge and gave no rim at all.
+- **Tint for the light it stands in.** The Heart's yellow-green looked lime under jade lamps; `[0.66, 0.9, 0.98]` put it right.
 
 ## Bounced light on leaves
 
