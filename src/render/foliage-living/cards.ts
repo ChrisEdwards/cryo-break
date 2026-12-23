@@ -46,22 +46,13 @@ function lay(all: CardModel[]) {
   return { blocks: best.blocks, high: Math.ceil(best.high / 16) * 16 };
 }
 
-/** The quad. Everything the shader needs to place it and find its views is in its attributes, the same on all four corners. */
-function quad(b: Block) {
-  const g = new THREE.BufferGeometry(), four = (values: number[]) => Array.from({ length: 4 }, () => values).flat();
-  const floats = (name: string, size: number, values: number[]) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(values), size));
-  floats('position', 3, [0, 1, 2, 3].flatMap((corner) => [corner, b.x, b.z]));
-  floats('uv', 2, four([b.at[0], b.at[1]]));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(four([b.size[0] / 2, b.size[1] / 2, b.source.hangs ? 127 : 0, 0])), 4, true));
-  g.setAttribute('plantA', new THREE.BufferAttribute(new Uint8Array(four([255, 0, 0, 0])), 4));
-  g.setAttribute('plantB', new THREE.BufferAttribute(new Int8Array(four([0, 0, 0, 127])), 4, true));
-  floats('plantC', 4, four([b.radius, b.low, b.high, -1]));
-  g.setAttribute('plantT', new THREE.BufferAttribute(new Uint8Array(four([127, 127, 127, 255])), 4, true));
-  g.setIndex([0, 1, 3, 0, 3, 2]);
-  g.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index!.array), 1));
-  g.boundingSphere = b.source.model.sphere.clone();
-  g.boundingBox = b.source.model.sphere.getBoundingBox(new THREE.Box3());
-  return g;
+/** Texels a card has in the table: where its views start and their size, its radius, foot, top and whether it hangs, its middle. */
+const ROW = 3;
+/** What the shader needs to place each card and find its views. */
+function table(blocks: Block[]) {
+  const t = new THREE.DataTexture(new Float32Array(blocks.flatMap((b) => [...b.at, ...b.size, b.radius, b.low, b.high, b.source.hangs ? 1 : 0, b.x, b.z, 0, 0])), ROW, blocks.length, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
 }
 
 /** Which way a view looks, in the plant's own space: `side` counts round from +X, `height` is in radians. */
@@ -71,20 +62,22 @@ mat3 cardBasis(float turn, float height) { // right, up, toward the eye
   return mat3(b, 0.0, -a, -s * a, c, -s * b, c * a, s, c * b);
 }`;
 
-/** In place of the leaf's own varyings, when `plantA.x` is 255: they carry the corner, the view it wants and the plant's axes. */
+/** In place of the leaf's own varyings: they carry the corner, the view it wants and the plant's axes. `farAt.y` is which card. */
 export const CARD_VERTEX = /* glsl */ `
+  vec4 views = texelFetch(cardTable, ivec2(0, int(farAt.y)), 0), body = texelFetch(cardTable, ivec2(1, int(farAt.y)), 0); // radius, foot, top, hangs
+  vec2 stem = texelFetch(cardTable, ivec2(2, int(farAt.y)), 0).xy;
   vec3 eye = (cameraPosition - batchingMatrix[3].xyz) * mat3(batchingMatrix) / dot(batchingMatrix[0].xyz, batchingMatrix[0].xyz);
-  vec3 middle = vec3(position.y, (plantC.y + plantC.z) * 0.5, position.z);
+  vec3 middle = vec3(stem.x, (body.y + body.z) * 0.5, stem.y);
   vec3 to = normalize(eye - middle);
-  float turn = atan(to.z, to.x), height = asin(clamp(to.y, -1.0, 1.0)), tall = (plantC.z - plantC.y) * 0.5;
+  float turn = atan(to.z, to.x), height = asin(clamp(to.y, -1.0, 1.0)), tall = (body.z - body.y) * 0.5;
   mat3 basis = cardBasis(turn, height);
   vec2 corner = vec2(mod(position.x, 2.0), floor(position.x / 2.0)) * 2.0 - 1.0;
-  transformed = middle + basis[0] * corner.x * plantC.x + basis[1] * corner.y * (tall * cos(height) + plantC.x * abs(sin(height)));
-  vCardAt = vec4(uv, floor(normal.xy * 127.0 + 0.5) * 2.0); vCardAxis = normalize(mat3(viewMatrix) * batchingMatrix[2].xyz);
+  transformed = middle + basis[0] * corner.x * body.x + basis[1] * corner.y * (tall * cos(height) + body.x * abs(sin(height)));
+  vCardAt = views; vCardAxis = normalize(mat3(viewMatrix) * batchingMatrix[2].xyz);
   // Sides from 0 to ${SIDES}, then rows: between two, only the middle of the way is shared.
-  float rows = normal.z > 0.5 ? clamp((height + ${(-HANGING[0]!).toFixed(2)}) / ${HANGING[2]!.toFixed(2)}, 0.0, 2.0) : clamp((height - ${UPRIGHT[0]!.toFixed(2)}) / ${(UPRIGHT[1]! - UPRIGHT[0]!).toFixed(2)}, 0.0, 1.0);
+  float rows = body.w > 0.5 ? clamp((height + ${(-HANGING[0]!).toFixed(2)}) / ${HANGING[2]!.toFixed(2)}, 0.0, 2.0) : clamp((height - ${UPRIGHT[0]!.toFixed(2)}) / ${(UPRIGHT[1]! - UPRIGHT[0]!).toFixed(2)}, 0.0, 1.0);
   vLeafUv = vec3(corner * 0.5 + 0.5, 255.0); vLeafMass = normalize(mat3(viewMatrix) * batchingMatrix[0].xyz);
-  vLeafTint = vec4(dress.rgb / cardWarm, fract(turn / 6.2831853 + 1.0) * ${SIDES}.0); vLeafOwn = normal.z > 0.5 ? rows + 8.0 : rows;`;
+  vLeafTint = vec4(dress.rgb / cardWarm, fract(turn / 6.2831853 + 1.0) * ${SIDES}.0); vLeafOwn = body.w > 0.5 ? rows + 8.0 : rows;`;
 
 /** Reads a card's texel: `leafTexel` (colour, coverage), and `cardFace` (which way it faces, in view space) and `cardMore`. */
 export const CARD_FRAGMENT = /* glsl */ `
@@ -108,7 +101,9 @@ export const CARD_FRAGMENT = /* glsl */ `
   cardFace = normalize(vLeafMass * local.x + cross(vCardAxis, vLeafMass) * local.y + vCardAxis * local.z);`;
 
 export class PlantCards {
-  readonly quads: THREE.BufferGeometry[];
+  /** Each card's block of views in the atlas (texels), gaps and all. */
+  readonly tiles: { x: number; y: number; wide: number; high: number }[];
+  readonly table: THREE.DataTexture;
   readonly size: THREE.Vector2;
   readonly color: THREE.WebGLRenderTarget;
   readonly data: THREE.WebGLRenderTarget;
@@ -117,7 +112,8 @@ export class PlantCards {
 
   constructor(all: CardModel[]) {
     const { blocks, high } = lay(all);
-    this.blocks = blocks; this.quads = blocks.map(quad);
+    this.blocks = blocks; this.table = table(blocks);
+    this.tiles = blocks.map((b) => ({ x: b.at[0], y: b.at[1], wide: (b.size[0] + PAD * 2) * SIDES, high: (b.size[1] + PAD * 2) * b.heights.length }));
     this.size = new THREE.Vector2(WIDE, Math.max(16, high));
     const target = (k: number, name: string) => {
       const t = new THREE.WebGLRenderTarget(this.size.x / k, this.size.y / k, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 2 });
@@ -220,5 +216,5 @@ export class PlantCards {
     for (const m of made) m.dispose();
   }
 
-  dispose() { this.color.dispose(); this.data.dispose(); for (const q of this.quads) q.dispose(); }
+  dispose() { this.color.dispose(); this.data.dispose(); this.table.dispose(); }
 }

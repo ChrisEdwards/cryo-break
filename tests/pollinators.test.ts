@@ -129,6 +129,16 @@ describe('Pollinators', () => {
     expect(a.run(14, () => e.canSee())).toBe(true);
   });
 
+  it('goes round bars it can see a player through, and brings its drones', () => {
+    for (let x = -9; x <= 9; x += 0.5) a.physics.addStaticBox(v(x, 4, -8), v(0.06, 4, 0.06));
+    a.physics.addStaticBox(v(0, 8.2, -8), v(9.2, 0.2, 6));
+    for (const x of [-9.2, 9.2]) a.physics.addStaticBox(v(x, 4, -11), v(0.2, 4, 3));
+    a.physics.step();
+    a.g.player.pos.set(0, 0, 12);
+    const e = clump(v(0, 2.4, -12));
+    expect(a.run(90, () => e.chest.z > -5)).toBe(true);
+  });
+
   it('sleeps on its roost until woken, or shot', () => {
     const spots = Array.from({ length: 10 }, (_, i) => v(i * 0.5 - 6, 0.95, -4));
     const e = a.add(new Pollinators(a.g), spots[4]!.clone());

@@ -1,6 +1,5 @@
 // The campaign, in order. To add a level: make a folder with build.ts (geometry), script.ts (story beats) and
-// index.ts (its LevelDef), then list it here. Mark it 'blockout' until the campaign can be played through it, and
-// `rough` while it plays through but its art is still blockout.
+// index.ts (its LevelDef), then list it here. Mark it 'blockout' until the campaign can be played through it.
 import type { LevelDef } from './types';
 import { wakeCycle } from './wake-cycle';
 import { hydroponics } from './hydroponics';

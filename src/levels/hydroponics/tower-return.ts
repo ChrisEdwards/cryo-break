@@ -111,7 +111,7 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
     else {
       const spots = (robot.flying ? units.filter((u) => u.robot.flying && !u.out).map((u) => u.post) : RECOVERY)
         .filter((p) => p.distanceTo(g.player.pos) > K.recoveryGap)
-        .sort((a, b) => a.distanceToSquared(robot.pos) - b.distanceToSquared(robot.pos));
+        .sort((a, b) => { const to = robot.flying ? g.player.pos : robot.pos; return a.distanceToSquared(to) - b.distanceToSquared(to); });
       // Nothing appears in front of the player unless the fight would stall otherwise.
       const hidden = spots.find((p) => !g.physics.los(eye, p.clone().setY(p.y + 0.6)));
       const spot = hidden ?? (unit.idle < K.idleLimit * 3 ? undefined : spots[spots.length - 1]);
@@ -153,11 +153,12 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
       nextCheck = g.time.now + 0.5;
       for (const unit of left()) {
         const { robot } = unit;
-        if (robot.hold || robot.frozen > 0 || robot.pos.distanceTo(unit.anchor) > 2.2
+        // A clump never sits still, so moving about proves nothing: only finding the player does.
+        if (robot.hold || robot.frozen > 0 || (!robot.flying && robot.pos.distanceTo(unit.anchor) > 2.2)
           || (robot.canSee() && robot.pos.distanceTo(p) < K.engaged)) {
           unit.anchor.copy(robot.pos);
           unit.idle = 0;
-        } else if ((unit.idle += 0.5) >= K.idleLimit) recover(unit);
+        } else if ((unit.idle += 0.5) >= (robot.flying ? K.flyingLimit : K.idleLimit)) recover(unit);
       }
     },
     onRespawn() {

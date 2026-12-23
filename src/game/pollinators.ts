@@ -12,7 +12,7 @@ import { T } from '../tuning';
 import { attitude, flock, makeDrone, move, ringSlot, tumble, type Drone, type FlockField } from './flock';
 import { Enemy, type DamageInfo, type HitPart } from './enemies';
 import type { Game } from './game';
-import { Q_WORLD } from './physics';
+import { Q_ROBOT_WAY, Q_WORLD } from './physics';
 
 type V = THREE.Vector3;
 const K = T.pollinators;
@@ -168,12 +168,16 @@ export class Pollinators extends Enemy {
     for (const b of this.drones) if (b.alive) { b.mode = 'fall'; b.wait = rnd(0, 0.16); b.rest = false; b.stung = true; b.spin.set(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)); }
     this.wasFrozen = true;
   }
+  private apart = 0;
+  private settle(at: V, up = 0) {
+    this.pos.copy(at).y += up;
+    this.body.setTranslation(this.pos, true); this.body.setNextKinematicTranslation(this.pos);
+    this.vel.setScalar(0);
+  }
   private thaw() {
     this.wasFrozen = false;
     // lift the middle back over them, clear of the floor
-    const c = this.chest; this.pos.copy(c); this.pos.y += 0.9;
-    this.body.setTranslation(this.pos, true); this.body.setNextKinematicTranslation(this.pos);
-    this.vel.setScalar(0);
+    const c = this.chest; this.settle(c, 0.9);
     for (const b of this.drones) if (b.alive) { b.mode = 'perch'; b.wait = rnd(0.05, 0.5); b.t = 0; }
     this.cooldown = rnd(1.6, 2.4);
     audio.play('swarm_wake', { pos: c, volume: 0.7 });
@@ -204,6 +208,7 @@ export class Pollinators extends Enemy {
   private lookRound(sees: boolean, chest: V, dt: number) {
     if (sees) { this.blind = 0; this.round = null; return false; }
     this.blind += dt;
+    if (this.follow(chest, dt)) return true;
     if (this.round && (this.pos.distanceToSquared(this.round) < 0.8 || this.blind > 4)) { this.round = null; this.blind = 1; }
     if (this.round || this.blind < 1.4) return this.round !== null;
     let best = Infinity;
@@ -211,15 +216,84 @@ export class Pollinators extends Enemy {
       const to = new THREE.Vector3(rnd(-1, 1), rnd(-0.6, 0.8), rnd(-1, 1)).normalize().multiplyScalar(rnd(3, 13)).add(this.pos);
       if (to.y > chest.y + 5 || (this.bounds && !this.bounds.containsPoint(to))) continue;
       const far = to.distanceTo(chest) + to.distanceTo(this.pos);
-      if (far < best && this.g.physics.los(this.pos, to) && this.g.physics.los(to, chest)) { best = far; this.round = to; this.blind = 1.4; }
+      if (far < best && this.clear(this.pos, to) && this.clear(to, chest)) { best = far; this.round = to; this.blind = 1.4; }
     }
     return this.round !== null;
+  }
+  /** Where you have been since it last saw you, from where it was then. Anywhere you could walk, it can fly: so however well
+   *  you hide, it comes. It cuts across to the newest place it has a clear line to. */
+  private trail: V[] = []; private lost = 0; private scan = 0; private leg: V | null = null; private stuck = 0;
+  private track(sees: boolean, chest: V, dt: number) {
+    if (sees) { this.trail = [this.pos.clone()]; this.leg = null; this.lost = 0; }
+    else this.lost += dt;
+    if (!((this.trail.at(-1)?.distanceToSquared(chest) ?? Infinity) <= K.crumb ** 2)) this.trail.push(chest.clone());
+    if (this.trail.length > K.trail) this.trail.splice(1, 1);
+  }
+  /** Whether the clump would get along a line. Sight won't do: you can see through a guard rail, and nothing flies through one. */
+  private clear(a: V, b: V) { return this.g.physics.ballClear(a, b, this.radius, Q_ROBOT_WAY); }
+  private follow(chest: V, dt: number) {
+    if (this.lost < K.lost) return false;
+    this.stuck = this.vel.lengthSq() < 1 ? this.stuck + dt : 0;
+    if (this.leg && (this.pos.distanceToSquared(this.leg) < 0.5 || this.stuck > 1)) { this.trail.splice(0, this.trail.indexOf(this.leg) + 1); this.leg = null; this.stuck = 0; }
+    // Newest first, two a frame, back as far as the one it is making for.
+    const oldest = this.leg ? this.trail.indexOf(this.leg) + 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      if (this.scan < oldest || this.scan >= this.trail.length) this.scan = this.trail.length - 1;
+      const at = this.trail[this.scan--];
+      if (at && at !== this.leg && this.clear(this.pos, at)) { this.leg = at; this.scan = -1; break; }
+    }
+    if (!this.leg && this.lost > K.lost * 3) this.scout(chest);
+    if (!this.leg) return false;
+    this.round = this.leg;
+    return true;
+  }
+  /** It never saw you, or you came by a way it can't: feel out from you, a few guesses a frame, until one is in its sight. */
+  private web: { at: V; from: number }[] = [];
+  private scout(chest: V) {
+    const web = this.web;
+    if (!web.length || web.length > 240 || web[0]!.at.distanceToSquared(chest) > 9) { web.length = 0; web.push({ at: chest.clone(), from: -1 }); }
+    for (let i = 0; i < 4; i++) {
+      const from = Math.floor(Math.random() * web.length), start = web[from]!.at;
+      const at = new THREE.Vector3(rnd(-1, 1), rnd(-0.6, 0.6), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 11)).add(start);
+      if ((this.bounds && !this.bounds.containsPoint(at)) || !this.clear(start, at)) continue;
+      web.push({ at, from });
+      if (!this.clear(at, this.pos)) continue;
+      this.trail = [];
+      for (let k = web.length - 1; k >= 0; k = web[k]!.from) this.trail.push(web[k]!.at);
+      web.length = 0; this.scan = -1;
+      return;
+    }
+  }
+  /** Up against a rail it can see you through: back off to one side, then come on again. True while it does. */
+  private jammed = false; private mark = new THREE.Vector3(); private marked = 0; private dodge: V | null = null; private dodging = 0;
+  private sidestep(dt: number) {
+    if (this.dodge) {
+      if ((this.dodging -= dt) > 0 && this.pos.distanceToSquared(this.dodge) > 0.5) return true;
+      this.dodge = null;
+    }
+    if (!this.jammed || this.mode !== 'mill') return false;
+    this.jammed = false;
+    const into = this.vel.clone().normalize();
+    for (let i = 0; i < 6 && !this.dodge; i++) {
+      const way = new THREE.Vector3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize(), to = way.clone().multiplyScalar(rnd(2.5, 6)).add(this.pos);
+      if (way.dot(into) < 0.4 && !(this.bounds && !this.bounds.containsPoint(to)) && this.clear(this.pos, to)) { this.dodge = to; this.dodging = 1.4; }
+    }
+    // Nowhere to go: its middle has sunk into something, and nothing walks out of that (Physics.freeSpot). The drones are all
+    // that shows, so it slips to the nearest air.
+    for (let i = 0; i < 12 && !this.dodge; i++) {
+      const to = new THREE.Vector3(rnd(-1, 1), rnd(-0.4, 1), rnd(-1, 1)).normalize().multiplyScalar(0.4 + i * 0.18).add(this.pos);
+      if (this.clear(to, to.clone().setY(to.y + 0.01)) && this.g.physics.los(this.pos, to)) { this.settle(to); break; }
+    }
+    return this.dodge !== null;
   }
   think(dt: number) {
     this.t += dt; this.cooldown -= dt; this.stagger = Math.max(0, this.stagger - dt);
     if (this.mode === 'roost') return;
     const pl = this.g.player, chest = _w.copy(pl.pos).setY(pl.pos.y + 1.15).clone();
     const sees = this.canSee(), dist = this.pos.distanceTo(chest);
+    // It can sting from here, or fly straight at you. Seeing you through a railing is neither.
+    const open = sees && (dist < K.diveRange * 0.8 || this.clear(this.pos, chest));
+    if (this.alerted) this.track(open, chest, dt);
     this.climb = clamp(this.climb + (sees ? -1.5 : 0.9) * dt, 0, 2.4); // no line to you: go up and over
     // the middle circles you, sinking and rising, and never hangs still
     const want = _v;
@@ -229,14 +303,27 @@ export class Pollinators extends Enemy {
       const r = this.hunting ? K.orbit * 0.7 : K.orbit;
       want.set(pl.pos.x + Math.cos(a) * r, pl.pos.y + K.height + 0.55 * Math.sin(this.g.time.now * 1.1 + this.phase) + this.climb, pl.pos.z + Math.sin(a) * r).sub(this.pos).multiplyScalar(1.6);
       if (this.mode !== 'mill') want.multiplyScalar(this.mode === 'gather' ? 0.12 : 0.4);
-      else if (this.lookRound(sees, chest, dt)) want.copy(this.round!).sub(this.pos).normalize().multiplyScalar(K.centreSpeed);
+      else if (this.lookRound(open, chest, dt)) want.copy(this.round!).sub(this.pos).normalize().multiplyScalar(this.leg ? K.chaseSpeed : K.centreSpeed);
     }
     for (const e of this.g.enemies) if (e !== this as Enemy && e.type === 'pollinator' && !e.dead) { const d = e.pos.distanceTo(this.pos); if (d < 3 && d > 0.01) want.addScaledVector(_w.copy(this.pos).sub(e.pos).normalize(), (3 - d) * 2.4); }
     if (this.bounds && !this.bounds.containsPoint(this.pos)) want.add(this.bounds.clampPoint(this.pos, _w).sub(this.pos).multiplyScalar(5));
-    want.clampLength(0, this.alerted ? K.centreSpeed : 0.8);
+    if (this.sidestep(dt)) want.copy(this.dodge!).sub(this.pos).normalize().multiplyScalar(K.centreSpeed);
+    want.clampLength(0, this.leg ? K.chaseSpeed : this.alerted ? K.centreSpeed : 0.8);
+    // The middle is a thought; the drones are what flies. It waits for them round a corner, and goes back if they are caught.
+    const near = this.chest, behind = near.distanceTo(this.pos);
+    if (this.alerted && this.mode === 'mill') {
+      want.multiplyScalar(1 - smooth(behind, 1.3, 3));
+      this.apart = behind > 2.4 ? this.apart + dt : 0;
+      if (this.apart > 0.8) { this.apart = 0; this.leg = this.round = this.dodge = null; this.settle(near); } // and thinks again from there
+    }
     this.vel.lerp(want, ease(2.6, dt));
     const { moved } = this.move(this.vel.clone().multiplyScalar(dt));
     if (this.alerted && moved.length() < this.vel.length() * dt * 0.3 && this.mode === 'mill') this.way = Math.random() < dt * 2 ? -this.way : this.way;
+    // Ground gained, not steps taken: against a rail it shudders on the spot.
+    if ((this.marked += dt) > 0.8 || !this.alerted) {
+      this.jammed = this.alerted && this.mode === 'mill' && this.vel.lengthSq() > 2 && this.mark.distanceTo(this.pos) < 0.4;
+      this.mark.copy(this.pos); this.marked = 0;
+    }
     this.yaw = Math.atan2(this.pos.x - chest.x, this.pos.z - chest.z);
 
     if (this.mode === 'mill') {

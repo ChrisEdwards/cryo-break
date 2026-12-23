@@ -21,6 +21,8 @@ export const Q_MOVE_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER | GROUP.EN
 export const Q_WORLD = groups(0xffff, GROUP.WORLD);
 /** What stops a body on foot: the world, and the rails shots pass through. */
 export const Q_FOOTING = groups(0xffff, GROUP.WORLD | GROUP.RAIL);
+/** What stops a robot, other robots and the player aside. */
+export const Q_ROBOT_WAY = groups(0xffff, GROUP.WORLD | GROUP.RAIL | GROUP.ENEMY_BLOCK);
 export const Q_SHOT_PLAYER = groups(0xffff, GROUP.WORLD | GROUP.ENEMY | GROUP.ENEMY_PART);
 export const Q_SHOT_ENEMY = groups(0xffff, GROUP.WORLD | GROUP.PLAYER);
 export const PLAYER_CENTER = T.player.halfHeight + T.player.radius;
@@ -93,9 +95,9 @@ export class Physics {
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude);
   }
   /** Can a ball travel from a to b without touching the world or a rail? */
-  ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
+  ballClear(a: THREE.Vector3, b: THREE.Vector3, radius: number, filter = Q_FOOTING) {
     return !this.world.castShape(a, UPRIGHT, new THREE.Vector3().subVectors(b, a), new RAPIER.Ball(radius), 0, 1, true,
-      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_FOOTING);
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter);
   }
 
   /** One step of a robot's character controller. On open floor Rapier sometimes loses the whole stride of a step that

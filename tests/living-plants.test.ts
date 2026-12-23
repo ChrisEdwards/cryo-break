@@ -23,12 +23,13 @@ describe('living plants', () => {
     }
   }, 60_000);
 
-  it('draws the furthest level of all but the trees as a card of two triangles, and packs their views without overlap', () => {
+  it('draws the furthest level of all but the trees as a card, and packs their views without overlap', () => {
     const kinds = LIVING_KINDS.filter((k) => plantModel(k, 0).levels.length === 3);
     expect(LIVING_KINDS.filter((k) => !kinds.includes(k)).sort()).toEqual(['citrus', 'fig']);
     const cards = new PlantCards(kinds.map((k) => ({ model: plantModel(k, 0), hangs: 'hangs' in KINDS[k] })));
     expect(cards.bytes).toBeLessThanOrEqual(16 * 1024 * 1024);
-    const blocks = cards.quads.map((q) => { const uv = q.getAttribute('uv'), n = q.getAttribute('normal').array, rows = n[2] ? 3 : 2; expect(triangles(q)).toBe(2); return [uv.getX(0), uv.getY(0), (n[0]! * 2 + 4) * 4, (n[1]! * 2 + 4) * rows] as const; });
+    expect(cards.tiles.length).toBe(kinds.length);
+    const blocks = cards.tiles.map((t) => [t.x, t.y, t.wide, t.high] as const);
     blocks.forEach(([x, y, w, h], i) => {
       expect(x + w <= cards.size.x && y + h <= cards.size.y, kinds[i]).toBe(true);
       for (const [a, b, c, d] of blocks.slice(i + 1)) expect(x + w <= a || a + c <= x || y + h <= b || b + d <= y, kinds[i]).toBe(true);
@@ -56,6 +57,26 @@ describe('living plants', () => {
     for (let i = 0; i < 90; i++) plants.update(1 / 60, new THREE.Vector3(0, 1, 2), [], forward);
     expect(plant.level).toBe(0);
     expect(plant.ghost).toBe(-1);
+  });
+
+  it('draws far plants with one instanced quad, and never a plant twice or not at all', () => {
+    const plants = garden(Array.from({ length: 60 }, (_, i) => basil((i % 10) * 0.6, -Math.floor(i / 10) * 5))), { batch, far } = plants, eye = new THREE.Vector3(3, 1, 40);
+    const solid = () => {
+      const card = new Set([...(far.geometry.getAttribute('farAt').array as Float32Array)].filter((_, i) => i % 3 === 0).slice(0, far.geometry.instanceCount));
+      expect(card.size).toBe(far.geometry.instanceCount);
+      for (const p of plants.plants) { expect(card.has(p.id), `card ${p.id}`).toBe(p.level === 3); expect(batch.getVisibleAt(p.id)).toBe(p.level < 3); }
+      return card.size;
+    };
+    plants.update(0.1, eye, [], forward);
+    expect(solid()).toBe(60);
+    // In among them and out again, dissolving all the way.
+    for (; eye.z > -12; eye.z -= 0.2) { plants.update(1 / 60, eye, [], forward); if (Math.round(eye.z * 5) % 10 === 0) solid(); }
+    for (let i = 0; i < 60; i++) plants.update(1 / 60, eye, [], forward);
+    expect(solid()).toBeLessThan(45);
+    for (; eye.z < 40; eye.z += 0.2) plants.update(1 / 60, eye, [], forward);
+    for (let i = 0; i < 60; i++) plants.update(1 / 60, eye, [], forward);
+    expect(solid()).toBe(60);
+    plants.dispose();
   });
 
   it('holds a crowded view under its triangle cap', () => {

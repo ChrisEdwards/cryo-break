@@ -1,5 +1,6 @@
-// Living plants for a whole garden in one draw call. Every plant is an instance in a BatchedMesh of grown specimens at
-// four detail levels; the nearest is whole leaves and tendrils, the furthest a card (cards.ts), or a thin mesh for trees. A plant changes level by dissolving from one to the
+// Living plants for a whole garden in two draw calls. Every near plant is an instance in a BatchedMesh of grown specimens at
+// four detail levels; the nearest is whole leaves and tendrils, the furthest a card (cards.ts), or a thin mesh for trees. The
+// cards are one instanced quad: a browser makes a separate draw of everything in a batch, and most plants are far ones. A plant changes level by dissolving from one to the
 // other on the same pixels over a third of a second, and a governor holds the triangles on screen under a cap by
 // drawing the levels in when the view fills up. Shots leave wounds: leaves that start inside one are gone, at every level.
 import * as THREE from 'three';
@@ -50,10 +51,21 @@ const CUT_JUMP = 3;
 const ICE_SHARD = [2.7, 1.55, 11.5] as const;
 
 const VERTEX_HEAD = /* glsl */ `
+#ifdef LIVING_FAR
+attribute vec3 farAt; // its row in livingState, its card, its place
+uniform sampler2D cardTable;
+uniform sampler2D livingPlaces;
+const vec4 plantA = vec4(255.0, 0.0, 0.0, 0.0), plantB = vec4(0.0, 0.0, 0.0, 1.0);
+mat4 farPlace(int i) {
+  int wide = textureSize(livingPlaces, 0).x; ivec2 at = ivec2(i * 3 % wide, i * 3 / wide);
+  return transpose(mat4(texelFetch(livingPlaces, at, 0), texelFetch(livingPlaces, at + ivec2(1, 0), 0), texelFetch(livingPlaces, at + ivec2(2, 0), 0), vec4(0.0, 0.0, 0.0, 1.0)));
+}
+#else
 attribute vec4 plantA; // tile, open sky, sway, flutter
 attribute vec4 plantB; // which way the mass it sits on faces; 1 leaf, 0 wood, -1 fruit
 attribute vec4 plantC; // where the leaf starts; its phase, or -1
 attribute vec4 plantT; // colour / 2, how far along the leaf
+#endif
 uniform sampler2D livingState;
 uniform sampler2D livingWounds;
 uniform vec4 livingPush[${PUSHERS}];
@@ -74,12 +86,18 @@ ${CARD_BASIS}
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
 {
+  #ifdef LIVING_FAR
+  int livingId = int(farAt.x) * 2;
+  mat4 batchingMatrix = farPlace(int(farAt.z));
+  #else
   int livingId = int(getIndirectIndex(gl_DrawID)) * 2;
+  #endif
   int livingWidth = textureSize(livingState, 0).x;
   vec4 state = texelFetch(livingState, ivec2(livingId % livingWidth, livingId / livingWidth), 0); // fade, lean, height, wound row
   vec4 dress = texelFetch(livingState, ivec2(livingId % livingWidth + 1, livingId / livingWidth), 0); // colour, seed
-  bool card = plantA.x > 200.0;
-  if (card) {${CARD_VERTEX}}
+  #ifdef LIVING_FAR
+  {${CARD_VERTEX}}
+  #endif
   mat3 turn = mat3(batchingMatrix);
   float size2 = dot(turn[0], turn[0]);
   vec3 root = batchingMatrix[3].xyz, world = turn * transformed + root;
@@ -88,6 +106,7 @@ const VERTEX_BODY = /* glsl */ `
   // A gust crosses the garden, leaning whole plants, then the twigs answer it, then each leaf shivers on its stalk.
   float gust = 0.55 + 0.45 * sin(dot(root.xz, vec2(0.31, 0.23)) - t * 0.85 + sin(t * 0.29 + root.x * 0.13) * 1.4);
   vec3 move = vec3(livingWind.x, 0.0, livingWind.y) * state.y * up * up * (0.3 + gust * (0.7 + 0.35 * sin(t * 1.55 + seed)));
+  #ifndef LIVING_FAR
   float at = dot(position, vec3(2.3, 1.4, 1.9)) + seed;
   move += vec3(sin(t * 1.85 + at), 0.45 * sin(t * 2.55 + at * 1.6), cos(t * 1.6 + at * 1.25)) * (plantA.z / 1500.0) * (0.35 + 0.65 * gust);
   vec3 mass = turn * plantB.xyz;
@@ -102,19 +121,23 @@ const VERTEX_BODY = /* glsl */ `
     float shove = k * (1.6 - k * 0.6) * body.w * 0.62 * reach.y * give;
     move += vec3(off.x / max(d, 0.05) * shove, -abs(shove) * 0.32, off.y / max(d, 0.05) * shove);
   }
+  #endif
   transformed += (move * turn) / size2;
+  #ifndef LIVING_FAR
   if (state.w >= 0.0 && plantC.w >= 0.0) for (int i = 0; i < ${WOUNDS}; i++) {
     vec4 wound = texelFetch(livingWounds, ivec2(i, int(state.w)), 0);
     vec3 off = plantC.xyz - wound.xyz;
     if (dot(off, off) < wound.w) { transformed = plantC.xyz; break; }
   }
-  if (!card) {
-    vLeafUv = vec3(uv, plantA.x);
-    vLeafTint = vec4(plantT.rgb * 2.0 * dress.rgb, plantT.w);
-    vLeafMass = normalize((viewMatrix * vec4(mass, 0.0)).xyz);
-    vLeafOwn = fract(plantC.w * 7.31 + dress.w * 3.17);
-  }
+  vLeafUv = vec3(uv, plantA.x);
+  vLeafTint = vec4(plantT.rgb * 2.0 * dress.rgb, plantT.w);
+  vLeafMass = normalize((viewMatrix * vec4(mass, 0.0)).xyz);
+  vLeafOwn = fract(plantC.w * 7.31 + dress.w * 3.17);
+  #endif
   vLeafLit = vec4(plantA.y / 255.0, plantB.w, state.x, dress.w);
+  #ifdef LIVING_FAR
+  transformed = (batchingMatrix * vec4(transformed, 1.0)).xyz;
+  #endif
 }`;
 const FRAGMENT_HEAD = /* glsl */ `
 uniform highp sampler2DArray leafColor;
@@ -133,7 +156,11 @@ ${CARD_BASIS}
 `;
 /** Cut the leaf out, and share each pixel between a plant's old and new level while it changes. */
 const CUTOUT = /* glsl */ `
-bool isCard = vLeafUv.z > 200.0;
+#ifdef LIVING_FAR
+const bool isCard = true;
+#else
+const bool isCard = false;
+#endif
 vec4 leafTexel; vec3 cardFace = vec3(0.0, 0.0, 1.0); vec2 cardMore = vec2(1.0);
 if (isCard) {${CARD_FRAGMENT}}
 else {
@@ -201,9 +228,10 @@ const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
 const LEAF_SKY = 0.12;
 type Uniforms = Record<string, { value: unknown }>;
-function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
+function material(uniforms: Uniforms, far: boolean, bounce?: BounceField, frozen = false) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.5, metalness: 0, envMap: gardenEnvironment(), envMapIntensity: LEAF_SKY });
   m.name = 'Living plants';
+  if (far) m.defines = { ...m.defines, LIVING_FAR: '' };
   m.customProgramCacheKey = () => frozen ? 'living-plants-frozen' : 'living-plants';
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -308,13 +336,37 @@ function shadowMaterial(uniforms: Uniforms, point: boolean) {
   return m;
 }
 
-/** Bakes its cards the first time it is drawn: that is the first moment there is a renderer. */
-class PlantBatch extends THREE.BatchedMesh {
+/** Every plant that is a card just now: one quad, drawn as many times as there are. */
+class FarPlants extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Material> {
+  /** Bakes the cards the first time it is drawn: that is the first moment there is a renderer. */
   first: ((renderer: THREE.WebGLRenderer) => void) | null = null;
-  override onBeforeRender(...args: Parameters<THREE.BatchedMesh['onBeforeRender']>) {
-    this.first?.(args[0]); this.first = null;
-    super.onBeforeRender(...args);
+  private at: THREE.InstancedBufferAttribute;
+  private slots: Int32Array;
+  constructor(most: number, material: THREE.Material) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 0]), 3)); // which corner
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+    g.setIndex([0, 1, 3, 0, 3, 2]);
+    const at = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('farAt', at); g.instanceCount = 0;
+    super(g, material);
+    this.at = at; this.slots = new Int32Array(most).fill(-1);
+    this.visible = false;
   }
+  put(id: number, card: number, place: number) {
+    if (this.slots[id]! >= 0) return;
+    const slot = this.slots[id] = this.geometry.instanceCount++;
+    (this.at.array as Float32Array).set([id, card, place], slot * 3);
+    this.at.needsUpdate = true; this.visible = true;
+  }
+  drop(id: number) {
+    const slot = this.slots[id]!, last = this.geometry.instanceCount - 1, a = this.at.array as Float32Array;
+    if (slot < 0) return;
+    a.copyWithin(slot * 3, last * 3, last * 3 + 3);
+    this.slots[a[slot * 3]!] = slot; this.slots[id] = -1;
+    this.geometry.instanceCount = last; this.at.needsUpdate = true; this.visible = last > 0;
+  }
+  override onBeforeRender(renderer: THREE.WebGLRenderer) { this.first?.(renderer); this.first = null; }
 }
 
 /** Stands in the scene only to be drawn into the lamps' shadow maps. */
@@ -323,18 +375,19 @@ class ShadowBatch extends THREE.BatchedMesh {
 }
 
 interface Plant {
-  id: number; kind: LivingKind; model: PlantModel; ids: number[]; matrix: THREE.Matrix4; inverse: THREE.Matrix4;
+  id: number; /** Its far card, or -1 for a tree. */ card: number; kind: LivingKind; model: PlantModel; ids: number[]; matrix: THREE.Matrix4; inverse: THREE.Matrix4;
   centre: THREE.Vector3; radius: number; reach: number; level: number; ghost: number; fade: number; wound: number; wounds: number;
 }
 
 /** The far plants of a level's first garden: a frozen one draws the same kinds from them. Two atlases would be 32 MB. */
-let lent: { cards: PlantCards; quads: Map<PlantModel, THREE.BufferGeometry>; kinds: Map<LivingKind, THREE.BufferGeometry>; warm: THREE.Color } | null = null;
+let lent: { cards: PlantCards; of: Map<PlantModel, number>; kinds: Map<LivingKind, number>; warm: THREE.Color } | null = null;
 /** Whose card a frozen plant may wear from afar when the first garden doesn't grow it. */
 const LIKE: Partial<Record<LivingKind, LivingKind>> = { romaine: 'lettuce' };
 
 export class LivingPlants {
   readonly root = new THREE.Group();
-  readonly batch: PlantBatch;
+  readonly batch: THREE.BatchedMesh;
+  readonly far: FarPlants;
   readonly cards: PlantCards;
   readonly shadows: ShadowBatch | null;
   /** Triangles in front of the camera at the last update, and how far the levels are drawn in. */
@@ -344,6 +397,8 @@ export class LivingPlants {
   private triangleCount: number[] = [];
   private state: THREE.DataTexture;
   private wounds: THREE.DataTexture;
+  /** Where each plant stands: the top three rows of its matrix. */
+  private places: THREE.DataTexture;
   private woundRow = 0;
   private free: number[] = [];
   private fading = new Set<Plant>();
@@ -372,26 +427,28 @@ export class LivingPlants {
     const chosen = plantings.map(pick), entries = [...used.values()];
     const total = (list: (THREE.BufferGeometry | null)[]) => list.reduce(([v, i], g) => [v + (g?.getAttribute('position').count ?? 0), i + (g?.index!.count ?? 0)], [0, 0]) as [number, number];
     const carded = entries.filter((e) => e.model.levels.length < LEVELS);
-    const borrowed = def.frozen && lent && carded.every((e) => lent!.quads.has(e.model) || lent!.kinds.has(LIKE[e.kind]!)) ? lent : null;
+    const borrowed = def.frozen && lent && carded.every((e) => lent!.of.has(e.model) || lent!.kinds.has(LIKE[e.kind]!)) ? lent : null;
     this.borrows = !!borrowed;
     const cards = this.cards = borrowed?.cards ?? new PlantCards(carded.map((e) => ({ model: e.model, hangs: !!kindOf(e.kind).hangs })));
-    const quads = new Map(carded.map((e, i) => [e.model, borrowed ? borrowed.quads.get(e.model) ?? borrowed.kinds.get(LIKE[e.kind]!)! : cards.quads[i]!]));
-    const meshes = new Map(entries.map((e) => [e, [...e.model.levels, ...(quads.has(e.model) ? [quads.get(e.model)!] : [])]]));
+    const cardOf = new Map(carded.map((e, i) => [e.model, borrowed ? borrowed.of.get(e.model) ?? borrowed.kinds.get(LIKE[e.kind]!)! : i]));
     // Cards are baked in the garden's usual tint, and each plant's own is laid over it.
     const warm = borrowed?.warm ?? plantings.reduce((sum, { tint: [r, g, b] = [1, 1, 1] }) => sum.add(new THREE.Color(r, g, b)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / Math.max(1, plantings.length));
-    if (!borrowed) lent = { cards, quads, kinds: new Map(carded.map((e) => [e.kind, quads.get(e.model)!])), warm };
+    if (!borrowed) lent = { cards, of: cardOf, kinds: new Map(carded.map((e) => [e.kind, cardOf.get(e.model)!])), warm };
     const state = this.state = texture(2, plantings.length + GHOSTS), wounds = this.wounds = texture(1, WOUNDS * WOUND_ROWS, WOUNDS);
     const sheet = leafSheet();
     this.uniforms = {
       leafColor: { value: sheet.color }, leafData: { value: sheet.data }, livingState: { value: state }, livingWounds: { value: wounds }, livingTime: { value: 0 },
       livingWind: { value: new THREE.Vector2(...(def.frozen ? [0, 0] as const : def.wind ?? [0.8, 0.35])) }, livingFrost: { value: new THREE.Vector3(def.frozen ?? 0, -1e4, 0) }, livingPushes: { value: 0 },
+      livingPlaces: { value: this.places = texture(3, plantings.length) }, cardTable: { value: cards.table },
       cardColor: { value: cards.color.texture }, cardData: { value: cards.data.texture }, cardSize: { value: cards.size }, cardWarm: { value: warm },
       livingPush: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) }, livingPushAt: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4()) },
     };
-    this.batch = new PlantBatch(plantings.length + GHOSTS, ...total(entries.flatMap((e) => meshes.get(e)!)), material(this.uniforms, def.bounce, this.frozen));
+    this.batch = new THREE.BatchedMesh(plantings.length + GHOSTS, ...total(entries.flatMap((e) => e.model.levels)), material(this.uniforms, false, def.bounce, this.frozen));
     this.batch.name = 'Living plants';
-    this.batch.first = (renderer) => cards.bake(renderer, { leafColor: this.uniforms.leafColor, leafData: this.uniforms.leafData }, ALBEDO, CUT, warm);
-    for (const e of entries) for (const g of meshes.get(e)!) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }
+    this.far = new FarPlants(plantings.length + GHOSTS, material(this.uniforms, true, def.bounce, this.frozen));
+    this.far.name = 'Living plants (far)';
+    this.far.first = (renderer) => cards.bake(renderer, { leafColor: this.uniforms.leafColor, leafData: this.uniforms.leafData }, ALBEDO, CUT, warm);
+    for (const e of entries) for (const g of e.model.levels) { const id = this.batch.addGeometry(g); e.ids.push(id); this.triangleCount[id] = g.index!.count / 3; }
     const casting = entries.filter((e) => e.model.shadow), casters = chosen.filter((e) => e.model.shadow).length;
     this.shadows = casters ? new ShadowBatch(casters, ...total(casting.map((e) => e.model.shadow)), this.batch.material as THREE.Material) : null;
     for (const e of casting) e.shadow = this.shadows!.addGeometry(e.model.shadow!);
@@ -402,20 +459,22 @@ export class LivingPlants {
       turn.setFromAxisAngle(up, p.yaw);
       if (p.tilt) turn.multiply(lean.setFromAxisAngle(this.a.set(0, 0, 1), -p.tilt));
       const matrix = new THREE.Matrix4().compose(position.set(...p.pos), turn, scale.setScalar(p.scale));
-      const id = this.batch.addInstance(ids[3]!);
+      const id = this.batch.addInstance(ids[3] ?? ids[0]!), card = cardOf.get(model) ?? -1, m = matrix.elements;
       if (id !== i) throw new Error('Living plants: instances must be numbered in order');
       this.batch.setMatrixAt(id, matrix);
+      (this.places.image.data as Float32Array).set([m[0]!, m[4]!, m[8]!, m[12]!, m[1]!, m[5]!, m[9]!, m[13]!, m[2]!, m[6]!, m[10]!, m[14]!], i * 12);
+      if (card >= 0) { this.batch.setVisibleAt(id, false); this.far.put(id, card, i); }
       const at = i * 8, tint = p.tint ?? [1, 1, 1];
       data.set([1, (kind.lean ?? 0.05) * height, kind.hangs ? -height : height, -1, tint[0], tint[1], tint[2], random()], at);
       if (this.shadows && shadow >= 0) this.shadows.setMatrixAt(this.shadows.addInstance(shadow), matrix);
       const centre = model.sphere.center.clone().applyMatrix4(matrix), radius = model.sphere.radius * p.scale;
       this.bounds.expandByPoint(this.a.copy(centre).addScalar(radius)).expandByPoint(this.a.copy(centre).addScalar(-radius));
-      this.plants.push({ id, kind: p.kind, model, ids, matrix, inverse: matrix.clone().invert(), centre, radius, reach: THREE.MathUtils.clamp(Math.sqrt(radius / 0.5), 0.72, kind.hangs ? 1.05 : 1.9), level: 3, ghost: -1, fade: 1, wound: -1, wounds: 0 });
+      this.plants.push({ id, card, kind: p.kind, model, ids, matrix, inverse: matrix.clone().invert(), centre, radius, reach: THREE.MathUtils.clamp(Math.sqrt(radius / 0.5), 0.72, kind.hangs ? 1.05 : 1.9), level: 3, ghost: -1, fade: 1, wound: -1, wounds: 0 });
     });
     for (let i = 0; i < GHOSTS; i++) { const id = this.batch.addInstance(0); this.batch.setVisibleAt(id, false); this.free.push(id); }
     state.needsUpdate = wounds.needsUpdate = true;
-    for (const mesh of [this.batch, this.shadows]) if (mesh) { mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; this.root.add(mesh); }
-    this.batch.receiveShadow = true; this.batch.castShadow = false;
+    for (const mesh of [this.batch, this.far, this.shadows]) if (mesh) { mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; this.root.add(mesh); }
+    this.batch.receiveShadow = this.far.receiveShadow = true; this.batch.castShadow = this.far.castShadow = false;
     if (this.shadows) {
       this.shadows.name = 'Living plants (shadows)';
       this.shadows.castShadow = true; this.shadows.sortObjects = false;
@@ -466,7 +525,7 @@ export class LivingPlants {
       const id = p.ghost;
       this.setState(p.id, p.fade);
       if (p.fade < 1) { this.setState(id, -p.fade); continue; }
-      this.batch.setVisibleAt(id, false); this.free.push(id); p.ghost = -1; this.fading.delete(p);
+      this.batch.setVisibleAt(id, false); this.far.drop(id); this.free.push(id); p.ghost = -1; this.fading.delete(p);
     }
   }
   private change(p: Plant, level: number, cut: boolean) {
@@ -474,14 +533,21 @@ export class LivingPlants {
     if (!cut) {
       if (!this.free.length) return; // wait its turn rather than pop
       const ghost = this.free.pop()!, data = this.state.image.data as Float32Array;
-      this.batch.setGeometryIdAt(ghost, p.ids[p.level]!); this.batch.setMatrixAt(ghost, p.matrix); this.batch.setVisibleAt(ghost, true);
+      this.batch.setMatrixAt(ghost, p.matrix); this.draw(ghost, p, p.level);
       data.copyWithin(ghost * 8, id * 8, id * 8 + 8);
       p.ghost = ghost; p.fade = 0; this.fading.add(p);
       this.setState(ghost, 0); this.setState(id, 0);
     }
     p.level = level;
-    this.batch.setGeometryIdAt(id, p.ids[level]!);
+    this.draw(id, p, level);
   }
+  /** Draws one plant at a level under a number of its own: as a mesh in the batch, or as a card. */
+  private draw(id: number, p: Plant, level: number) {
+    const card = level === 3 && p.card >= 0;
+    if (card) this.far.put(id, p.card, p.id); else { this.far.drop(id); this.batch.setGeometryIdAt(id, p.ids[level]!); }
+    this.batch.setVisibleAt(id, !card);
+  }
+  private trianglesOf(p: Plant, level: number) { return level === 3 && p.card >= 0 ? 2 : this.triangleCount[p.ids[level]!]!; }
 
   private levelOf(p: Plant, distance: number, pull: number) {
     const d = distance / (p.reach * pull);
@@ -495,7 +561,7 @@ export class LivingPlants {
       const d = p.centre.distanceTo(view);
       if (forward && d > p.radius + 1 && this.a.subVectors(p.centre, view).dot(forward) < d * 0.62 - p.radius) continue;
       const level = this.levelOf(p, d - p.radius * 0.6, pull);
-      sum += this.triangleCount[p.ids[level]!]!;
+      sum += this.trianglesOf(p, level);
     }
     return sum;
   }
@@ -584,7 +650,7 @@ export class LivingPlants {
   }
 
   dispose() {
-    this.state.dispose(); this.wounds.dispose(); this.shadowTexture?.dispose();
+    this.state.dispose(); this.wounds.dispose(); this.places.dispose(); this.shadowTexture?.dispose();
     this.shadows?.customDepthMaterial?.dispose(); this.shadows?.customDistanceMaterial?.dispose();
     this.shadows?.dispose(); this.batch.dispose();
     // A borrower leaves the cards to the garden that made them.

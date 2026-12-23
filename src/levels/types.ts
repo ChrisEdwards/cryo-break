@@ -34,8 +34,6 @@ export interface LevelDef {
   /** one line for the level-select card: where you are and what you're there to do */
   blurb: string;
   status: LevelStatus;
-  /** Playable, but still partly blockout art: the menus and the report before it say so. */
-  rough?: boolean;
   /** par time in seconds (report and grade) */
   par: number;
   /** number of secrets placed in the level */

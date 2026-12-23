@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RECIPES, type MatName } from './recipes';
 import { FOUNDRY_RECIPES, FOUNDRY_MACRO } from './recipes-foundry';
-import { FARM_RECIPES, QUILT_SPAN, type FarmMat } from './recipes-farm';
+import { FARM_RECIPES, type FarmMat } from './recipes-farm';
 import { VAULT_RECIPES, VAULT_MACRO } from './recipes-vault';
 import { frostify, FROST } from './frost';
 import { clearNoiseCache, releaseSurfPool } from './noise';
@@ -41,7 +41,6 @@ const MACRO: Partial<Record<MatName, MacroOpts>> = {
   steel: { tone: 0.15, grime: 0.2, wet: 0.2 },
   medPanel: { tone: 0.12, grime: 0.16, wet: 0 }, medEpoxy: { tone: 0.2, grime: 0.12, wet: 0.15, wear: 0.28 },
   medGrip: { tone: 0.23, grime: 0.16, wet: 0, wear: 0.28 },
-  farmClad: { tone: 0.22, grime: 0.42, wet: 0 },
 };
 
 /**
@@ -93,11 +92,7 @@ function makeMaterial(name: MatName): Mat {
     const map = makeTexture(true, aniso), normalMap = makeTexture(false, aniso), orm = makeTexture(false, aniso), emissive = name === GLOWS ? makeTexture(true, aniso) : null;
     commission({ kind: 'recipe', name }, emissive ? [map, normalMap, orm, emissive] : [map, normalMap, orm],
       (px) => { fill(map, px.albedo!); fill(normalMap, px.normal!); fill(orm, px.orm!); if (emissive) fill(emissive, px.emissive!); });
-    if (name in FARM_RECIPES) {
-      // The cladding is mapped by its own geometry: one repeat per four panels and one girt bay.
-      const repeat = name === 'farmQuilt' ? 2 / QUILT_SPAN : name === 'farmFloor' ? 0.25 : name === 'farmClad' ? 1 : 0.5;
-      for (const texture of [map, normalMap, orm]) texture.repeat.setScalar(repeat);
-    }
+    if (name in FARM_RECIPES) for (const texture of [map, normalMap, orm]) texture.repeat.setScalar(0.5);
     const common = { map, normalMap, normalScale: new THREE.Vector2(1, 1), envMapIntensity: ENV };
     const pbr = { ...common, roughness: 1, metalness: 1, roughnessMap: orm, metalnessMap: orm, aoMap: orm, aoMapIntensity: 1 };
     let m: Mat;

@@ -21,6 +21,9 @@ Work in this order. Each step can be judged before the next one starts.
 - **Frost:** override `freezeCloud()` if the stock cloud hides the effect. On thaw, drop stale speed, timers and tokens.
 - **Interruption:** `standDown`, `onWarp`, death halfway through an attack, and freezing halfway through an entrance. Release the attack token in every one.
 - **Losing sight of the player,** and a player who can't be reached. If it can stall, a locked room never opens.
+  - Seeing you and reaching you are different questions. Sight passes through guard rails and bodies don't, so plan ways with `physics.ballClear(…, Q_ROBOT_WAY)`, not `los`. A lone Pollinator hung against a rail for over a minute, looking straight at the player.
+  - Judge being stuck by ground gained over most of a second. Against a rail a body shudders on the spot, and each step looks like movement.
+  - The player's trail is a way in: anywhere they walked, it can go (`Pollinators.follow`). Soak it: spawn one alone, move the player out of sight, a hundred times, and look at the worst.
 - **Entrances:** spawn it hidden and `stowed`, warn, then emerge. No pop-in.
 
 ## Costs that hide

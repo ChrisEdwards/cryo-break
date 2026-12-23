@@ -36,7 +36,7 @@ const dev = params.has('dev') || params.has('level');
 /** driven by scripts/playtest.ts: the game only advances when the script steps it (src/dev/playtest.ts) */
 const playtest = params.has('playtest');
 /** still partly blockout art: the menus say so */
-const unfinished = (l: LevelDef) => l.status === 'blockout' || !!l.rough;
+const unfinished = (l: LevelDef) => l.status === 'blockout';
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
 /** What the build worked out about the level (scripts/level-bake.ts). Without it the level loads all the same, slower. */

@@ -76,7 +76,7 @@ A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Ha
 Dozens of palm-sized pollination drones flocking as one cloud. **Home:** the Tower Hall's last fight, and one clump in the nursery.
 
 - **Built** (`src/game/pollinators.ts`, `flock.ts`; numbers in `T.pollinators`). A clump is one enemy of 14 drones, or 10 asleep in the nursery.
-  - **It mills** round you, parting round cover. Out of sight, it looks for a spot nearby that can see you.
+  - **It mills** round you, parting round cover. Out of sight, it looks for a spot nearby that can see you, then follows your trail, then feels its way out from you. You can't hide from it for long: across the whole Tower Hall it takes 5 s on average, and under half a minute nearly always.
   - **It attacks** by gathering into a ring that burns brighter and tighter, then pouring through where you were heading. At most five drones sting per dive.
   - **Shooting it** takes a drone or two per bolt. The last two give up.
   - **Drawing them:** one set of batches for every drone in the level. Fine parts are drawn within 11 m, and clumps well behind you not at all. Call `pollenRenderer(g)` as a level loads if its first clump arrives later.

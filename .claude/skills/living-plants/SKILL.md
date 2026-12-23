@@ -82,7 +82,8 @@ Ask for clean cut-outs on flat grey, evenly lit, no overlap. Add its box, base a
 
 ## Cost
 
-- One `BatchedMesh` draws every plant, culled and detailed one by one. An `InstancedMesh` never culls and needs a draw per kind and level.
+- **Two draws: a `BatchedMesh` for near plants, one instanced quad for all the cards.** A batch counts as one draw and isn't: the browser makes a separate GPU draw of each thing in it, about 2.5 µs apiece here. The Heart's 8,500 plants in view cost 29 ms that way and 11 ms with the cards out of the batch, for the same picture.
+- To find what a garden costs, push its vertices off screen (`gl_Position = vec4(2.0)`). If the time stays, it's the number of things drawn, and no cheaper shader or depth pre-pass will help.
 - `LIVING_CAP` holds the view: the levels draw in when it fills up. Vines cost the most, being many and near. Trees near the eye are 50,000 to 70,000 triangles each.
 - **Shadows cost as much as the view if you let them.** A lamp over the garden redraws every caster. They have their own batch with the furthest level's budget, and only tall plants and vines are in it.
 - Leaves need alpha test with coverage-preserving mipmaps and one array layer per tile. This renderer has no multisampling, so alpha-to-coverage does nothing.

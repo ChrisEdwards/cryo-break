@@ -221,6 +221,7 @@ export const T = {
     cooldown: [2, 3.4], regroup: 0.9,
     splash: 0.34, swat: 1.3, // m: what else a bolt takes with it, and a wrench
     crunch: 0.55, // run over them frozen and they break
+    lost: 2.5, crumb: 1.5, trail: 90, chaseSpeed: 7.6, // s without sight of you before it follows your trail; m between marks, how many; m/s
   },
   harvester: {
     hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
@@ -281,7 +282,7 @@ export const T = {
     foundAt: 5, // or when the player walks in on it
     climbOut: 7.5, // m/s, up from under the north deck
     // a robot that neither moves nor has the player in sight and in range for this long is put back on open floor
-    idleLimit: 5, engaged: 14, recoveryGap: 12,
+    idleLimit: 5, flyingLimit: 14, engaged: 14, recoveryGap: 12,
     respawnGap: 16, respawnGrace: 1.8,
     settle: 1.1, // last robot down to the water stopping and the doors opening
     hatchDelay: 1.3, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."

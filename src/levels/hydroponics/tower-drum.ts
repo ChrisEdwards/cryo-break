@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { QUILT_PITCH } from '../../render/materials/recipes-farm';
 import { DRUM, GARDEN_PORTAL, HALL_FLOOR, RIBS } from './tower-layout';
 import { FRAME, PALE, SILVER, STEEL, beam } from './tower-structure';
 import { fringe } from '../kit/ice';
@@ -17,6 +16,8 @@ const ARC = DRUM.reduce<number[]>((sums, [x, z], i) => {
 export const DRUM_LENGTH = ARC[ARC.length - 1]!;
 /** Whole foil cells round the curve, so both ends finish on a hem. The door centre falls on seam 18. */
 export const QUILT_COLUMNS = 36, QUILT_ROWS = 16;
+/** Height of a foil cell (m). */
+const QUILT_PITCH = 1.36;
 export const COLUMN = DRUM_LENGTH / QUILT_COLUMNS;
 /** The top hem meets the vault where it springs from the drum, 22 m up. */
 export const QUILT_BASE = HALL_FLOOR + 22 - QUILT_ROWS * QUILT_PITCH;
