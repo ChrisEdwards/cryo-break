@@ -91,6 +91,8 @@ What went wrong while making it, so you needn't repeat it:
 - **Look for one prop that owns a texture set.** A bedroll nobody notices held 16 MB of 'padded' maps on its own. List the textures only your room uses before you trim your own. White lettering needs one channel, not four (a red-format canvas and one line of shader), and nothing needs more texels than the screen shows from where the player can stand: that took the bay from 25 MB to 16 with no difference to be seen.
 - **A new floor needs new footsteps.** The sound comes from `b.surface`, which a floor that is only drawn doesn't set.
 - **Hidden faces do harm.** A flange's inner face shared the pipe's surface, and the pass that parts coincident planes pushed facets of the pipe in, leaving a slit. Leave out what can't be seen.
+- **Look through every door from both sides, open.** Cryo-Bay 2's end wall was one padded sheet from corner to corner, so the game's first door opened on a wall. It had no collider: every walk, `leaks.js` and `culling.js` passed. `tests/zfight.test.ts` now fails when anything is drawn across a doorway.
+- **A part moves as one when planes are parted.** One more tread in a stair's `Part` shared a plane with something, and every tread's edge strip sank out of sight with it. Give a late addition its own `Part`.
 - **Look for a missing panel by numbers.** Render the view before and after, blur the difference and take its maximum: a lost or recoloured panel stands far above the noise of moved edges, which hides it from an average.
 - **A shape's outline shouldn't be its polygon.** For ice, stains and frost, let the shader cut a ragged edge inside a loose shape (`sheet-ice.ts`), and vary the border's width.
 

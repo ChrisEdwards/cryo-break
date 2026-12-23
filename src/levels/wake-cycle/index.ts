@@ -8,7 +8,7 @@ export const wakeCycle: LevelDef = {
   name: 'WAKE CYCLE',
   blurb: 'Cryobay, Deck 2. Break out of your pod, find the keycards, reach the Spire Lift.',
   status: 'playable', teachesCryo: true,
-  heatReadout: 'off',
+  heatReadout: 'off', samples: 2,
   par: 6 * 60,
   secrets: 4,
   // you wake with nothing: the Arc-Wrench is on the maintenance station across the bay

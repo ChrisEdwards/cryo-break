@@ -403,7 +403,7 @@ Textures: 16 MB a room. No 2048 skins. Ten point lamps and four spots in view; t
 - **Cold Storage:** E. Needs `ice-and-water` more than the shared parts, so it can start as soon as one of the two above is done.
 - **Med-Deck:** D, then G.
 
-**4. One agent, last:** the doorways between rooms from both sides, `leaks.js`, one walk of the whole level with every line, then load time (a deterministic build and a place in `crewed.ts`).
+**4. One agent, last: done.** The doorways from both sides, `leaks.js`, `culling.js` and one play-through of the whole level. `node scripts/level-1-run.ts` plays it from the title into Level 2 and writes down every line, trigger, pickup, door and stage in order; run it with `--root` on an older checkout and `diff` the two lists.
 
 **Every agent** shoots each screen in its rooms head-on before and after, from the same pose: same place, same picture.
 

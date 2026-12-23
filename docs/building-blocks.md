@@ -184,7 +184,7 @@ In the lab, the irrigation tank is beside the east passage. Look down into it to
 
 ## Edge samples
 
-`samples: 2` on a `LevelDef` draws the world with two samples a pixel, at high quality only. Rails, girders, gratings, pipes and wires stop breaking into dots, with nothing to coat. On in Hydroponics; off in Level 1 and the Foundry, whose picture and cost it leaves alone.
+`samples: 2` on a `LevelDef` draws the world with two samples a pixel, at high quality only. Rails, girders, gratings, pipes and wires stop breaking into dots, with nothing to coat. On in Wake Cycle and Hydroponics; off in the Foundry. The table is Hydroponics. Wake Cycle pays less: +0.6 ms in the middle of nine views, +1.4 at worst (`cs3`), +0.9 in the purge with 30 robots; its board, monitors, frost and coolant look the same.
 
 | At 2268×1290 (Chris's screen at 1.5), added to a frame | 2 samples | 4 samples |
 |---|---|---|
