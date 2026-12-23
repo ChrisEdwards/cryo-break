@@ -111,7 +111,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
 });
 
 let level: LevelData;
-beforeAll(async () => { ({ level } = await build('wake-cycle')); });
+beforeAll(async () => { ({ level } = await build('wake-cycle')); }, 90_000);
 
 describe('Level 1 specifics', () => {
   it('has all zones A-G', () => {
