@@ -62,9 +62,11 @@ Compare **leaf pixels only** (green to yellow, saturated) with the picture's: br
 ## Planting a whole room
 
 - **Fruit has its own share of the triangles** (0.24 in `mesh.ts`), and swells with distance. At 0.13 no harvest was visible from the door.
-- **Vines are separate strands.** Hang them every 0.35 to 0.5 m with a third left bare, and make most of each length random. Closer than that they are square curtains.
+- **Vines are separate strands.** Hang them every 0.35 to 0.5 m with a third left bare, and make most of each length random. Closer than that they are square curtains. For a drop over about 2.5 m pass `strands: true`: it hangs plants end to end at their own size. One plant scaled up to reach has leaves like plates, and a row of them closes into a sheet (GH1, right).
 - **Put one crop within 2 m of the first view,** at its edge. Big dark leaves and ripe fruit there make the depth.
-- **A crop meant to be seen across the room is a field, not a mix.** Wheat strewn through the beds never showed. Whole arcs of it, grown 1.6 to 2.1 times as tall, read gold at 25 m, though still only a thin line at 45 m.
+- **A crop meant to be seen across the room is a field, not a mix.** Wheat strewn through the beds never showed. Whole arcs of it, grown 1.6 to 2.1 times as tall, read gold at 25 m but were a thin line at 45 m: you see a flat bed edge-on. **Step the bed up the wall** (`WALL_STEPS`: two steps of 0.75 m) and it stands up as a field from the door. The garden's warm tint also browns it: give the tier its own `tint` (the Heart's wheat has `[1.75, 1.5, 0.7]`).
+- **Flowers belong where you walk.** Lavender and marigold in drifts of one colour, 0.3 to 1.25 m outside both edges of a path (`border`), changed the walk more than any planting further off.
+- **Fill the height, not only the ground.** Looking up a tall garden, two thirds of the frame was bare dome. A planted trough hung round it (`heart-gallery.ts`), with a rail, pipes and struts, ties wall and dome together. Its front row needs 1.7 to 2.3 times the usual size to show over the lip from 15 m below.
 - **Keep vines 2 m clear of a lamp's own position,** or a white blot hangs in the leaves.
 - **Bare ground reads as unfinished.** Lay a `carpet` bed over everything nobody paved, with `clear` to keep it off the walks. `clear` runs for every throw: give each outline its bounds first, or it costs a second of loading.
 - **Warm the plants, not the light.** `new GardenPlanter(seed, warm)` tints every leaf (the Heart uses `[1.52, 1.08, 0.5]`). Yellower lamps turn the walls brown.

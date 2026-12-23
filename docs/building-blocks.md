@@ -90,8 +90,8 @@ Living gardens: `src/render/foliage-living/`, planted with `src/levels/shared/ga
 
 **Planting a living garden**
 - The level needs `owe(loadLeafSheet())` in its `preload`. Make one `GardenPlanter(seed)` per room, plant into it, then `garden.build(b, anchor)`: everything in it is one draw call and one visibility zone. `{ wind, bounce }` as a third argument sets the draught and lights the leaves from a [bounce volume](#bounced-light).
-- `garden.bed(outline, top, mix, { back, scale, spacing, clear, inset })` fills an outline with a named mix: `kitchen`, `step`, `wall`, `shade`, `lip`, `understorey`, `carpet`. `back(x, z)` says how far back a point is, 0 at the front to 1, so tall crops stand behind low ones; by default the middle is the back.
-- `garden.drape(line, [shortest, longest], { crops, every, bare, block })` spills vines over an edge. The line runs with the drop on its left, seen from above. `garden.rail(a, b, drop)` hangs them on both sides.
+- `garden.bed(outline, top, mix, { back, scale, spacing, clear, inset })` fills an outline with a named mix: `kitchen`, `step`, `wall`, `shade`, `lip`, `understorey`, `carpet`, `border` (flowers beside a path), `gallery` (a trough high overhead). `back(x, z)` says how far back a point is, 0 at the front to 1, so tall crops stand behind low ones; by default the middle is the back.
+- `garden.drape(line, [shortest, longest], { crops, every, bare, block, strands })` spills vines over an edge. The line runs with the drop on its left, seen from above. `garden.rail(a, b, drop)` hangs them on both sides.
 - `garden.tree('fig' | 'citrus' | 'banana', pos, height)` and `garden.add(kind, pos, { scale, yaw })` for single plants.
 - Beyond about 15 m plants turn into baked cards of two triangles, all but the trees. The cards of 36 kinds take 15.7 MB, and there is nothing to set up.
 - Plants have no collision. Build kerbs and trunks solid in the room.
