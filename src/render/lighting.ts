@@ -103,7 +103,12 @@ const beamFrag = /* glsl */ `
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
   void main() {
-    float edge = abs(dot(normalize(vN), vView));           // 1 facing the camera (beam core), 0 at the silhouette
+    #ifdef BATCH
+      // Long cones have big faces, and the player walks through them: view direction per pixel, and nothing near the eye.
+      vec3 toEye = cameraPosition - vWorld; float away = length(toEye), edge = abs(dot(normalize(vN), toEye / away)) * smoothstep(1.0, 7.0, away);
+    #else
+      float edge = abs(dot(normalize(vN), vView));         // 1 facing the camera (beam core), 0 at the silhouette
+    #endif
     float soft = pow(edge, 2.2);
     float fall = pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.06, vAlong);
     float dust = 0.75 + 0.5 * n3(vWorld * 1.3 + vec3(0.0, -time * 0.12, time * 0.05));
