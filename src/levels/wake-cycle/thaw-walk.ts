@@ -77,7 +77,7 @@ function lobby(b: LevelBuilder) {
 function ring(b: LevelBuilder) {
   const p = new Part(), F: V3 = [0, 0, 1], X = 2.13, Y = 3.34, R = 0.78, D = 0.3;
   const loop = (g: number): V3[] => rounded([[-X - g, 0], [-X - g, Y + g], [X + g, Y + g], [X + g, 0]], [0, R + g, R + g, 0], 10).map(([x, y]): V3 => [x, y, 0]);
-  p.add('plum', molding(loop(0), F, [[0.05, -D + 0.05], [0, -D + 0.09], [0, D - 0.09], [0.05, D - 0.05]], { caps: false }), {});
+  p.add('plum', molding(loop(0), F, [[0.05, -D + 0.07], [0, -D + 0.11], [0, D - 0.11], [0.05, D - 0.07]], { caps: false }), {});
   for (const f of [1, -1]) {
     const q = new Part(), sec: V2[] = [[0.0, D - 0.1], [0, D - 0.05], [0.05, D], [0.2, D], [0.25, D - 0.05], [0.25, D - 0.14]];
     q.add('pearl', molding(loop(0), F, sec, { caps: false }), {});
