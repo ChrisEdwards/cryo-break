@@ -19,7 +19,7 @@ import { barX, box, plate, rod, tube, turn, type G, type V2, type V3 } from '../
 import { runs } from '../kit/run';
 
 const DOSE = 'gallery-dose';
-const GREEN = 0x4f9a62, AMBERS = 0xc98a35, CLEAR = 0x9fb4b6;
+const GREEN = 0x3c8a48, AMBERS = 0xc87418, CLEAR = 0x9fb4b6;
 
 /** Milky moulded plastic with concentrate behind it. The vertex colour is the liquid; uv.y is height over its surface. */
 function doseMaterial() {
@@ -39,22 +39,22 @@ function doseMaterial() {
         float full = smoothstep(0.05, -0.07, over + (fine.g - 0.5) * 0.16 + (grit.r - 0.5) * 0.05), depth = clamp(-over, 0.0, 2.0);
         vec3 liquid = vDose.rgb * vDose.rgb, shell = vec3(0.44, 0.49, 0.48);
         // Milky plastic in front of it: concentrate shows through strongest where it presses against the wall.
-        float body = 0.72 + 0.3 * (slow.r - 0.5) + 0.26 * (fine.b - 0.5) - depth * 0.12;
-        diffuseColor.rgb = mix(shell * (0.74 + 0.34 * slow.g), mix(liquid, shell, 0.12) * body, full);
+        float body = 0.5 + 0.3 * (slow.r - 0.5) + 0.26 * (fine.b - 0.5) - depth * 0.12;
+        diffuseColor.rgb = mix(shell * (0.74 + 0.34 * slow.g), mix(liquid, shell, 0.035) * body, full);
         diffuseColor.rgb = mix(diffuseColor.rgb, liquid * 0.6, smoothstep(0.34, 0.0, over) * (1.0 - full) * smoothstep(0.42, 0.7, grit.g * 0.5 + fine.g * 0.5) * 0.45);
         // Rime in flakes on the outside: a crust at the foot and shoulder and along the fill line, thinning between.
-        float cold = max(smoothstep(0.34, 0.0, abs(over - 0.02)) * 0.62, max(smoothstep(0.7, 0.05, foot) * 0.85, max(smoothstep(0.25, 0.85, vDoseN.y), 0.22)));
+        float cold = max(smoothstep(0.34, 0.0, abs(over - 0.02)) * 0.62, max(smoothstep(0.7, 0.05, foot) * 0.85, max(smoothstep(0.25, 0.85, vDoseN.y), 0.12)));
         // Hoar where it is thick, single feathers where it isn't, and a breath of white between them.
         float grown = 1.02 - cold * 0.62, crust = rime.b * 0.42 + dust.b * 0.2 + grit.g * 0.26 + fine.a * 0.16;
         float feather = smoothstep(0.35, 0.8, rime.a) * 0.75 + smoothstep(0.5, 0.9, dust.a) * 0.4;
         doseFrost = clamp(smoothstep(grown - 0.06, grown + 0.2, crust + 0.2) + feather * smoothstep(0.18, 0.8, cold) * 0.62, 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, shell * 1.15, cold * 0.2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, shell * 1.1, cold * 0.1);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.70, 0.71) * (0.66 + 0.5 * rime.b), doseFrost * 0.88);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.3, 0.85, doseFrost);')
       .replace('#include <emissivemap_fragment>', `
         // Light gets in at the open top and through the back, and comes out coloured: deepest where you look straight in.
         float facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-        totalEmissiveRadiance += liquid * full * (0.07 + 0.55 * pow(facing, 1.6)) * (0.55 + 0.7 * slow.r) * exp(-depth * 0.75) * (1.0 - doseFrost * 0.6);
+        totalEmissiveRadiance += liquid * full * (0.1 + 0.8 * pow(facing, 1.6)) * (0.55 + 0.7 * slow.r) * exp(-depth * 0.75) * (1.0 - doseFrost * 0.6);
         totalEmissiveRadiance += liquid * (1.0 - full) * 0.07 * smoothstep(0.6, 0.0, over) * facing;`);
   };
   m.customProgramCacheKey = () => DOSE;

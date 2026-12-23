@@ -46,6 +46,7 @@ export function ringWet({ lines = [], crust = 0.8, chips = 0, ...wet }: RingWetO
           vec2 slide = vec2(dot(eye, U), dot(eye, V)) / max(abs(dot(eye, face)), 0.12) * ${HOLES.thick.toFixed(4)};
           float front = length(q), back = length(q + slide), edge = max(holePx, 0.0006), r = ${HOLES.r.toFixed(4)};
           if (front < r && back < r && solid < 0.5) discard;
+          diffuseColor.rgb *= 1.7; // bare bright sheet: the palest thing in the tank, so cover reads from the door
           float bore = 1.0 - smoothstep(r - edge, r + edge * 0.5, front), rim = smoothstep(r + 0.0035, r + 0.001, front) * (1.0 - bore);
           diffuseColor.rgb *= mix(1.0, 0.14, bore * (1.0 - solid)) * (1.0 - 0.22 * solid) * (1.0 + 0.35 * rim * (1.0 - solid));
           diffuseColor.rgb *= 1.0 - 0.6 * bore * solid * (1.0 - smoothstep(0.03, 0.05, holePx));

@@ -2,10 +2,10 @@
 // round from each route through the room. Whatever is magenta sees out of it.
 //   npm run -s playtest -- hydroponics -e 'globalThis.ZONE="brine-gallery"' --run scripts/playtests/leaks.js --out playtest-out/leaks
 // Answers how many pixels leak in all, and the worst places: how many, where on the wall, and an eye and direction to look
-// along. Without ZONE it lists the zones. SHOT=[[name, eye, at], ...] takes pictures with the magenta in place.
+// along. Without ZONE it lists the zones. HOLES=1 draws every room and counts only what has nothing at all behind it: the holes a player can see. SHOT=[[name, eye, at], ...] takes pictures with the magenta in place.
 const level = new URLSearchParams(location.search).get('level') ?? 'hydroponics', SIZE = 384;
 const three = await import('/node_modules/.vite/deps/three.js'), { zoneFor } = await import('/src/game/level.ts'), { Q_WORLD } = await import('/src/game/physics.ts');
-const zone = globalThis.ZONE, zones = g.level.zones.map((z) => z.id);
+const holes = globalThis.HOLES, zone = globalThis.ZONE, zones = g.level.zones.map((z) => z.id);
 if (!zones.includes(zone)) return { zones };
 const { routes } = await (await fetch(`/src/levels/${level}/playtest.json`)).json(), eyes = new Map();
 for (const line of Object.values(routes)) for (let i = 1; i < line.length; i++) {
@@ -20,8 +20,8 @@ g.player.god = true; p.pose([first.x, first.y - 1.62, first.z], [first.x + 1, fi
 let renderer; g.scene.traverseVisible((o) => { if (o.isMesh) o.onAfterRender = ((was) => (r, ...rest) => { renderer = r; was.call(o, r, ...rest); })(o.onAfterRender); }); p.render();
 const camera = new three.PerspectiveCamera(90, 1, 0.05, 200), target = new three.WebGLRenderTarget(SIZE, SIZE), px = new Uint8Array(SIZE * SIZE * 4), restore = [];
 const set = (o, key, value) => { const was = o[key]; restore.push(() => { o[key] = was; }); o[key] = value; };
-for (const { d } of ways) { const m = new three.Mesh(new three.BoxGeometry(...d.size.map((v) => v + 0.5)), new three.MeshBasicMaterial({ color: 0, fog: false })); m.position.set(...d.pos); g.scene.add(m); restore.push(() => g.scene.remove(m)); }
-for (const m of g.zoneMeshes) { set(m, 'visible', m.userData.zone.split(',').includes(zone)); if (m.within) set(m, 'within', null); }
+if (!holes) for (const { d } of ways) { const m = new three.Mesh(new three.BoxGeometry(...d.size.map((v) => v + 0.5)), new three.MeshBasicMaterial({ color: 0, fog: false })); m.position.set(...d.pos); g.scene.add(m); restore.push(() => g.scene.remove(m)); }
+for (const m of g.zoneMeshes) { set(m, 'visible', holes || m.userData.zone.split(',').includes(zone)); if (m.within) set(m, 'within', null); }
 for (const o of g.scene.children) if (o.isPoints || o.isLine || o === g.spark) set(o, 'visible', false);
 set(g.scene, 'background', new three.Color(1, 0, 1)); set(g.scene, 'fog', null); set(renderer.shadowMap, 'autoUpdate', false);
 for (const [name, eye, at] of globalThis.SHOT ?? []) { p.camera(eye, at); await shot(name); p.camera(); }

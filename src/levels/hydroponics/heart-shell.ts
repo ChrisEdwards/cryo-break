@@ -14,7 +14,7 @@ import { controlBox, manway } from '../kit/machines';
 import { mount } from '../kit/fixtures';
 import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
 import { panel, type PanelKind } from '../kit/panels';
-import { box, plate, rod, tube, turn, unit, type V2 } from '../kit/shape';
+import { box, Faces, plate, rod, tube, turn, unit, type V2 } from '../kit/shape';
 import { GARDEN_PORTAL } from './tower-layout';
 
 const STEEL: Paint = 'aluminium', BEAM: Paint = 'galv', FRAME: Paint = 'galvDark';
@@ -84,11 +84,23 @@ export function heartShell(b: LevelBuilder) {
     blockMesh(b, 'vault', quads(list));
   });
   dress(b, 'dome', () => dome(b));
+  dress(b, 'skirt', () => skirting(b));
   // A quarter of the wall at a time, so that what is behind you isn't drawn.
   for (let q = 0; q < 4; q++) dress(b, `wall-${q}`, () => { for (let i = q * 3; i < q * 3 + 3; i++) wallBay(b, i); });
   dress(b, 'services', () => { services(b); fans(b); });
   growPanels(b);
   dress(b, 'gate', () => gate(b));
+}
+
+/** Black behind the wall's foot and under the edge of the ground: where a planter stops short, the gap is dark and not a hole. */
+function skirting(b: LevelBuilder) {
+  const p = new Part(), sheet = new Faces(), low = GROUND - 0.45;
+  for (let d = 0; d < 360; d += 7.5) {
+    const [ax, az] = wallAt(d, -0.05), [cx, cz] = wallAt(d + 7.5, -0.05), [ex, ez] = wallAt(d, 6), [gx, gz] = wallAt(d + 7.5, 6), top = Math.min(footAt(d + 0.1), footAt(d + 7.4)) + 0.25, uv = [[0, 0], [1, 0], [1, 1], [0, 1]] as [V2, V2, V2, V2];
+    const wall: V3[] = [[ax, low, az], [cx, low, cz], [cx, top, cz], [ax, top, az]], floor: V3[] = [[ax, low, az], [cx, low, cz], [gx, low, gz], [ex, low, ez]];
+    for (const [q, r, s, t] of [wall, floor]) { sheet.flat(q!, r!, s!, t!, uv); sheet.flat(t!, s!, r!, q!, uv); }
+  }
+  p.add('black', sheet.build(), {}); p.place(b, [0, 0, 0]);
 }
 
 // ---- The dome

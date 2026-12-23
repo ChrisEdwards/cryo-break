@@ -188,6 +188,8 @@ function freightFrame(b: LevelBuilder, roof: Height) {
     }
     fringe(p, [x + 0.09, top - 0.1, z0 + 0.3], [x + 0.09, top - 0.1, z1 - 0.3], { max: 0.4, seed: x * 3, cover: 0.5 });
   }
+  // The wall's two runs part company at this corner: dark behind the slot.
+  p.add('black', box(0.8, 7.4, 0.5, 0.01).rotateY(-0.98).translate(16.78, FLOOR + 3.6, -98.12), {});
   // Under the mezzanine: joists, a pair of lamps' worth of cable, and posts against the walls.
   const under = SERVICE_SILL - 0.24;
   for (let z = -104.2; z < WALK_Z; z += 1.3) p.add('galvDark', barX([[-0.05, 0], [-0.05, -0.04], [-0.015, -0.05], [-0.015, -0.17], [-0.06, -0.18], [-0.06, -0.21], [0.06, -0.21], [0.06, -0.18], [0.015, -0.17], [0.015, -0.05], [0.05, -0.04], [0.05, 0]], 4.2, { bevel: 0.003 }).translate(10.28, under, z), { slide: true, frost });

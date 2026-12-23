@@ -70,7 +70,7 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
       { finish: 'tread', shape: { path: [[190, -73], [191.8, -57], [185, -46]], width: 1.6 }, why: 'Behind the pumps, between the ports' },
       { finish: 'epoxy', shape: { band: [0, 0.75] }, why: 'Coated gutter along the walls' },
       { finish: 'tread', shape: { rect: [167.1, -81.4, 171.9, -79.6] }, why: 'Foot of the stair' },
-      { finish: 'rubber', shape: { rect: [167.6, -99.8, 172.4, -94.6] }, why: 'Mat inside the header door' },
+      { finish: 'rubber', shape: { rect: [167.6, -99.8, 172.4, -97.9] }, why: 'Mat inside the header door' },
       { finish: 'rubber', shape: { disc: [172, -65.6, 1.25] }, why: 'Where you stand to turn the wheel' },
     ],
     stencils: [

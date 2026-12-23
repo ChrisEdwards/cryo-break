@@ -66,6 +66,13 @@ function floorAndBasin(b: LevelBuilder) {
   ];
   b.solid(FLOOR, hallSlab(HALL, HALL_FLOOR, 0.4, [cut]));
   b.solid(FLOOR, hallSlab(BASIN, BASIN_FLOOR, 0.54));
+  // The deck's edge round the pit: a steel channel with a worn nosing. The slab itself draws none.
+  cut.forEach(([x, z], i) => {
+    const [x2, z2] = cut[(i + 1) % cut.length]!;
+    if (x === x2 && (x === 67 || x === 140)) return; // the channel's ramps run in here
+    beam(b, [x, HALL_FLOOR - 0.215, z], [x2, HALL_FLOOR - 0.215, z2], 0.07, 0.4, DARK);
+    beam(b, [x, HALL_FLOOR - 0.04, z], [x2, HALL_FLOOR - 0.04, z2], 0.1, 0.055, STEEL);
+  });
 
   for (const [a, end] of [WEST_RAMP, EAST_RAMP, CHANNEL_RAMP]) {
     const width = a === CHANNEL_RAMP[0] ? 4 : 3.5;
