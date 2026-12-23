@@ -41,7 +41,9 @@ export function buildColdShell(b: LevelBuilder) {
   // Two plain slabs keep this room's lamps in; the atrium has its own behind the west wall.
   const p = new Part(), slab = { batch: 'shadow-shell', shadow: true } as const;
   for (const [x0, x1, y0] of [[25, S3 - 1.1, 0], [S3 + 1.1, 47.2, 0], [S3 - 1.1, S3 + 1.1, 2.6]] as const) p.add('black', box(x1 - x0, 12 - y0, 0.04, 0.002).translate((x0 + x1) / 2, (12 + y0) / 2, -67.86), slab);
-  p.add('black', box(0.04, 12, 26, 0.002).translate(48.2, 6, -81), slab);
+  p.add('black', box(0.04, 12, 26.4, 0.002).translate(48.2, 6, -81), slab);
+  // The cages' two ends, where the wall behind them stops short of the corner.
+  for (const z of [-94.1, -67.9]) p.add('black', box(1.3, STOREY + 0.4, 0.04, 0.002).translate(47.55, STOREY / 2, z), { batch: 'shadow-shell' });
   p.place(b, [0, 0, 0]);
 }
 
