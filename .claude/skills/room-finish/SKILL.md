@@ -89,7 +89,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Two sheets less than 5 mm apart are a z-fight waiting for a neighbour.** The pass that parts them depends on everything else in that plane, so the test fails in someone else's room. Leave 2 cm.
 - **Frost on dark steel embosses it like leather.** Keep `frost` at 0.05 on frames and posts, and put `rime` along their edges.
 - **`shell` runs each wall half a metre past an outside corner,** in the collision too. Dress it as a pier; a black slab there is the blockout showing.
-- **Tall labels fill the shared sheet,** and then signs in other rooms go wrong. Stack one-metre hazard tape; the tests print `decal atlas is full`.
+- **Tall labels fill the shared sheet,** and then signs in other rooms go wrong. Stack one-metre hazard tape. `tests/zfight.test.ts` fails when a label finds no room.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 
 ## Rules

@@ -24,7 +24,7 @@ export type Decal =
    * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner. */
   | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 4096, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
+const W = 2048, H = 5120, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;
@@ -47,6 +47,8 @@ class Atlas {
 }
 const atlases = new WeakMap<LevelBuilder, Atlas>();
 export const atlasUse = (b: LevelBuilder) => atlases.get(b)?.used ?? 0;
+/** Prints that found no room, and so wear another's face. */
+export const labelsLost = (b: LevelBuilder) => atlases.get(b)?.full ?? 0;
 
 const size = (d: Decal): [number, number] => {
   switch (d.kind) {

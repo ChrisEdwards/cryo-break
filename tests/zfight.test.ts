@@ -11,6 +11,7 @@ import { coplanarOverlaps, resolveCoplanar, type Piece } from '../src/game/copla
 import { ladderGeometry } from '../src/render/ladder';
 import { doorLeaf, doorPlace } from '../src/render/door-leaf';
 import { visibleZFights, type ZFight } from '../src/dev/zfight-visible';
+import { labelsLost } from '../src/levels/hydroponics/kit/labels';
 
 describe('coplanar resolution (unit)', () => {
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed(); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
@@ -77,12 +78,12 @@ describe('coplanar resolution (unit)', () => {
 
 const still = new THREE.MeshBasicMaterial();
 for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
-  let visible: ZFight[] = [], moved = 0;
+  let visible: ZFight[] = [], moved = 0, lost = 0;
   beforeAll(async () => {
     const physics = new Physics(); await physics.init();
     const b = new LevelBuilder(physics); def.build(b);
     b.build(new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>); physics.world.step();
-    moved = b.coplanar.moved;
+    moved = b.coplanar.moved; lost = labelsLost(b);
     const pieces: Piece[] = []; for (const [mat, list] of b.geometry()) for (const g of list) pieces.push({ mat: g.userData.skin ?? mat, g });
     // What the merged geometry never holds: ice, water and machines with their own meshes, and every door leaf, shut and open.
     const own = (root: THREE.Object3D, name: string) => {
@@ -99,6 +100,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighti
     const left = coplanarOverlaps(pieces).filter((o) => !doors(o)).map((o) => ({ a: pieces[o.i]!.mat, b: pieces[o.j]!.mat, at: o.at.toArray() as [number, number, number], normal: o.n.toArray() as [number, number, number], area: o.area }));
     visible = visibleZFights(physics, left).sort((x, y) => y.area - x.area);
   }, 120000);
+  it('every printed label has its own place on the sheet', () => expect(lost).toBe(0));
   it('the build separated its coplanar surfaces', () => expect(moved).toBeGreaterThan(0));
   it('what the player can see shares no plane (under 0.1 m2 in all, no patch over 0.05 m2)', () => {
     const list = visible.slice(0, 5).map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(1))} ${(f.area * 1e4).toFixed(0)} cm2`).join('; ');
