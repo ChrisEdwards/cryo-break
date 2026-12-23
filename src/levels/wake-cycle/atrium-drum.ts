@@ -8,7 +8,8 @@ import { coolantMain, goldLine } from '../kit/coolant';
 import { archLine, molding } from '../kit/molding';
 import { hash, Part } from '../kit/paint';
 import { runs, type Opening } from '../kit/run';
-import { box, Faces, plate, tube, turn, unit, type V2, type Vert } from '../kit/shape';
+import { bentSheet as sheet } from '../kit/surface';
+import { box, plate, tube, turn, unit, type V2 } from '../kit/shape';
 import { VAULT_WALL, vaultBay, vaultRib, vaultWalls } from '../kit/vault';
 import type { Outline } from '../shared/blockout';
 import { plantBays, switchBay } from './atrium-plant';
@@ -40,27 +41,6 @@ const domeAt = (i: number, u: number, k: number, lift = 0): V3 => {
   return [a[0] + (c[0] - a[0]) * u, d.y - lift * Math.sin(k * Math.PI / 2), AC + a[1] + (c[1] - a[1]) * u];
 };
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const cross = (u: V3, v: V3): V3 => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-/** Rows of points as a sheet that faces `toward`, its texture drawn `scale` times as large. */
-function sheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1, scale = 1) {
-  const f = new Faces(), n = (i: number, j: number): V3 => {
-    const p = rows[i]![j]!, up = add(rows[Math.min(rows.length - 1, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!, -1), on = add(rows[i]![Math.min(rows[i]!.length - 1, j + 1)]!, rows[i]![Math.max(0, j - 1)]!, -1);
-    const m = cross(up, on); if (Math.hypot(...m) < 1e-9) return unit(add(toward, p, -1)); const q = unit(m); return dot(q, add(toward, p, -1)) < 0 ? [-q[0], -q[1], -q[2]] : q;
-  };
-  const len = (a: V3, b: V3) => Math.hypot(...add(a, b, -1)); let up = 0;
-  // uv in metres: up the middle of the sheet, and out from it either way.
-  const V: Vert[][] = rows.map((row, i) => {
-    const mid = Math.floor(row.length / 2); if (i) up += len(row[mid]!, rows[i - 1]![mid]!); const v = up;
-    return row.map((p, j) => { let s = 0; for (let k = Math.min(j, mid); k < Math.max(j, mid); k++) s += len(row[k]!, row[k + 1]!); return { p, n: n(i, j), uv: [(j < mid ? -s : s) / scale, v / scale], shade: shade(i, j) }; });
-  });
-  for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i]!.length; j++) {
-    const q = [V[i - 1]![j - 1]!, V[i - 1]![j]!, V[i]![j]!, V[i]![j - 1]!] as const, p = q.map((v) => v.p as V3), g = cross(add(p[2]!, p[0]!, -1), add(p[3]!, p[1]!, -1));
-    if (dot(g, add(toward, p[0]!, -1)) > 0) f.quad(...q); else f.quad(q[0], q[3], q[2], q[1]);
-  }
-  return f.build();
-}
-
 /** How far from the middle an outline is at this angle. */
 function reach(outline: Outline, angle: number) {
   const ux = Math.cos(angle), uz = Math.sin(angle); let best = 0;

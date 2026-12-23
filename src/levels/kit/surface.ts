@@ -279,3 +279,20 @@ export function latch(frost = 0.1): Part {
   for (const y of [-0.107, 0.107]) p.add('stainless', screw(0.007).translate(0, y, 0.01), {});
   return p;
 }
+
+/** Rows of points as one smooth sheet that faces `toward`: domes, vaults, coves. Its uv is in metres, up the middle and out
+ * from there both ways, with the texture drawn `scale` times as large. `shade(row, column)` tones it: tuck padding dark
+ * beside a rib. */
+export function bentSheet(rows: V3[][], toward: V3, shade: (i: number, j: number) => number = () => 1, scale = 1): G {
+  const f = new Faces(), len = (a: V3, b: V3) => Math.hypot(...minus(a, b)); let up = 0;
+  const n = (i: number, j: number): V3 => {
+    const p = rows[i]![j]!, rise = minus(rows[Math.min(rows.length - 1, i + 1)]![j]!, rows[Math.max(0, i - 1)]![j]!), on = minus(rows[i]![Math.min(rows[i]!.length - 1, j + 1)]!, rows[i]![Math.max(0, j - 1)]!);
+    const m = cross(rise, on); if (Math.hypot(...m) < 1e-9) return unit(minus(toward, p)); const q = unit(m); return dot(q, minus(toward, p)) < 0 ? back(q) : q;
+  };
+  const V: Vert[][] = rows.map((row, i) => {
+    const mid = Math.floor(row.length / 2); if (i) up += len(row[mid]!, rows[i - 1]![mid]!); const v = up;
+    return row.map((p, j) => { let s = 0; for (let k = Math.min(j, mid); k < Math.max(j, mid); k++) s += len(row[k]!, row[k + 1]!); return { p, n: n(i, j), uv: [(j < mid ? -s : s) / scale, v / scale], shade: shade(i, j) }; });
+  });
+  for (let i = 1; i < rows.length; i++) for (let j = 1; j < rows[i]!.length; j++) facingQuad(f, [V[i - 1]![j - 1]!, V[i - 1]![j]!, V[i]![j]!, V[i]![j - 1]!], minus(toward, rows[i - 1]![j - 1]!));
+  return f.build();
+}
