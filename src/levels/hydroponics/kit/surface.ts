@@ -180,6 +180,8 @@ export function onSurface(f: Surface, s: number, t: number, lift = 0): THREE.Mat
 export interface QuiltOptions {
   /** Size of a cell before fitting whole ones, and how far its crown stands out. */
   cell?: number; puff?: number;
+  /** Height of a cell where it isn't as tall as it is wide. */
+  tall?: number;
   /** How finely a cell is modelled: 8 up close, 5 far overhead. */
   grid?: number;
   paint?: Paint; seed?: number; frost?: number;
@@ -194,7 +196,7 @@ export interface QuiltOptions {
 /** Quilted silver blanket over a whole surface: foil puffed between welded hems, strapped and ribbed back to the hull.
  * Straps and ribs land on hems, so nothing crosses a puffed face. Returns the hem lines, for fixing more to them. */
 export function quilt(p: Part, f: Surface, o: QuiltOptions = {}) {
-  const cell = o.cell ?? 1.1, nx = Math.max(1, Math.round(f.length / cell)), ny = Math.max(1, Math.round(f.height / cell)), dx = f.length / nx, dy = f.height / ny;
+  const cell = o.cell ?? 1.1, nx = Math.max(1, Math.round(f.length / cell)), ny = Math.max(1, Math.round(f.height / (o.tall ?? cell))), dx = f.length / nx, dy = f.height / ny;
   const seed = o.seed ?? 1, puff = o.puff ?? 0.15, frost = o.frost ?? 0.08, crease = o.crease ?? 0.45, grid = o.grid ?? 8, strap = o.strap ?? 2, rib = o.rib ?? 4, metal = o.metal ?? 'stainless', frame = o.frame ?? 'aluminium';
   const gone = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= ny || !!o.skip?.(i * dx, (i + 1) * dx, j * dy, (j + 1) * dy);
   // A soft crown, off centre and sagging a little: filling settles.

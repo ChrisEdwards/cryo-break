@@ -167,7 +167,7 @@ export function buildSilverWall(b: LevelBuilder) {
     const r0 = rows[k - 1]!, r1 = rows[k]!, whole = !PLATES.some(([p0, p1, q0, q1]) => p0 < c + 3 && p1 > c && q0 < r1 && q1 > r0), lot = hash(c, k, 9);
     const bay = crop(FOIL, c * COLUMN, (c + 3) * COLUMN, r0 * QUILT_PITCH, r1 * QUILT_PITCH);
     quilt(foil, bay, {
-      cell: whole && lot < 0.42 ? COLUMN * 1.5 : (COLUMN + QUILT_PITCH) / 2, paint: 'quiltBelly', puff: PUFF * pick(0.85, 1.15, c, k), crease: 0.66, seed: c * 5 + k, frost: k === 1 ? 0.16 : 0.08, strap: 1, rib: 0, frame: 'whiteCool',
+      cell: whole ? COLUMN * (lot < 0.45 ? 3 : 1.5) : (COLUMN + QUILT_PITCH) / 2, tall: whole ? QUILT_PITCH * 1.4 : undefined, grid: whole && lot < 0.45 ? 10 : 8, paint: 'quiltBelly', puff: PUFF * (whole ? lot < 0.45 ? 2.1 : 1.6 : 1) * pick(0.85, 1.15, c, k), crease: 0.5, seed: c * 5 + k, frost: k === 1 ? 0.16 : 0.08, strap: 1, rib: 0, frame: 'whiteCool',
       skip: whole ? undefined : (s0, s1, t0, t1) => PLATES.some((plate) => inside(plate, c + Math.floor((s0 + s1) / 2 / COLUMN), r0 + Math.floor((t0 + t1) / 2 / QUILT_PITCH))),
     });
   }
