@@ -37,7 +37,7 @@ describe('Eel', () => {
       expect([...seen], `at ${Math.round(1 / dt)} fps`).toEqual(expect.arrayContaining(['hunt', 'rear', 'strike', 'recover']));
       eel.destroy(); a.g.enemies.length = 0;
     }
-  }, 30_000);
+  });
 
   it('warns, commits, and bites a player who stands still once', () => {
     const eel = hunting(v(0, 0, -4)); eel.cooldown = 0;
@@ -75,7 +75,7 @@ describe('Eel', () => {
       if (turnsBack) expect(hits).toBeLessThan(strikes * 0.35); else expect(hits).toBeGreaterThan((strikes - 1) * 0.4);
       eel.destroy(); a.g.enemies.length = 0; player.pos.set(0, 0, 0); player.vel.set(0, 0, 0);
     }
-  }, 30_000);
+  });
 
   it('is hurt more down the throat, and enough of it breaks the strike', () => {
     const eel = hunting(v(0, 0, -4)); eel.cooldown = 0;

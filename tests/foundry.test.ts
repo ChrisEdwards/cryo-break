@@ -74,7 +74,7 @@ describe('Level 3 (foundry): the set pieces', () => {
     b.build(new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>);
     physics.world.step();
     level = b.data;
-  }, 30_000); // Allow the full Foundry geometry and collider build to finish on shared CI runners.
+  });
   const floorBelow = (p: THREE.Vector3, max = 3) => { const h = physics.ray(p, new THREE.Vector3(0, -1, 0), max, Q_WORLD); return h ? h.dist : Infinity; };
   const insideSolid = (p: THREE.Vector3) => { let hit = false; physics.world.intersectionsWithPoint(p, () => { hit = true; return false; }, undefined, Q_WORLD); return hit; };
   const zoneAt = (p: THREE.Vector3) => level.zones.find((z) => p.x >= z.min[0] && p.x <= z.max[0] && p.y >= z.min[1] - 0.5 && p.y <= z.max[1] && p.z >= z.min[2] && p.z <= z.max[2]);
