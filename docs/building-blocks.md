@@ -198,7 +198,7 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 
 **How it works**
 - **The bake** (`src/game/level-bake.ts`, `scripts/level-bake.ts`). `vite build` builds each level once and ships what took longest to find out: which coplanar faces move, and which piece goes into which mesh. Nothing is committed, so nothing goes stale. While developing, the first load after a level changes searches (about 10 s slower) and keeps the answer in `node_modules/.cache/cryo-bake`. A bake that doesn't match is refused and the level is built the slow way.
-- **Later shapes** (`src/render/later.ts`). Kit parts are recipes, made when somebody looks at one. The page never looks, so it never makes them.
+- **Later shapes** (`src/render/later.ts`). Kit parts are recipes, made when somebody looks at one. The page seldom looks, so it makes few of them.
 - **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts`, workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
 
 **What a crewed level's `build` must do**
