@@ -108,7 +108,8 @@ export function buildMedDeck(b: LevelBuilder) {
   D.zones.push({ id: 'D', name: 'MED-DECK', min: [-46, 0, -93], max: [-21, 8.1, -69], reverb: 'ward', fog: 0x2a3150, fogDensity: 0.006,
     checkpoint: [-23, 0, -81], yaw: Math.PI / 2, sees: ['C@dCD', 'E@dCE'], exposure: 1.26, rich: 0.45, sky: 0xdfe3f2, ground: 0x565c7c, amb: 0.24 });
   collidersOnly(b, () => { shell(b); gallery(b); });
-  b.surface([-46, -0.1, -93], [-21, 0.1, -69], MED_FLOOR); b.surface([-46, 0.1, -91.75], [EDGE + STAIR.steps * STAIR.tread, DECK_Y + 0.1, HIGH], MED_FLOOR);
+  // Boots click on the resin and are quiet on the gallery's rubber.
+  b.surface([-46, -0.1, -93], [-21, 0.1, -69], 'lino'); b.surface([-46, 0.1, -91.75], [EDGE + STAIR.steps * STAIR.tread, DECK_Y + 0.1, HIGH], 'medGrip');
   buildMedFloor(b);
   inMed(b, () => {
     buildWard(b); buildTheatre(b); buildGallery(b);
