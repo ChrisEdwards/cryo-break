@@ -43,13 +43,15 @@ export function cornice(b: LevelBuilder, side: Side, z0: number, z1: number, y0 
   p.place(b, [0, 0, 0]);
 }
 
+/** A line with its corners cut twice over. */
+const eased = (pts: V3[]): V3[] => { let q = pts; for (let k = 0; k < 2; k++) q = q.flatMap((a, i): V3[] => { const c = q[i + 1]; if (!c) return [a]; const m = (t: number): V3 => [0, 1, 2].map((e) => a[e]! + (c[e]! - a[e]!) * t) as V3; return i ? [m(0.25), m(0.75)] : [a, m(0.75)]; }); return q; };
 export function buildWalk(b: LevelBuilder) {
   lobby(b); ring(b); walls(b); roof(b); alcove(b); lamps(b);
   for (const s of [-1, 1] as const) { cornice(b, s, -25.02, ARCH + 0.3); cornice(b, s, ARCH - 0.3, NEAR + 0.12); }
   crate(1.0, 1.0).place(b, [-1.95, 0, -32.2]); crate(0.9, 0.8).place(b, [1.95, 0, -31.8]);
   // The strap that held the two together, where it let go.
-  const strap = new Part(), line: V3[] = [[-1.44, 0.72, -32.25], [-1.36, 0.5, -32.3], [-1.33, 0.12, -32.34], [-1.2, 0.02, -32.4], [-0.8, 0.012, -32.62], [-0.35, 0.012, -32.55], [-0.1, 0.012, -32.8]];
-  strap.add('chalk', molding(line, line.map((_, i): V3 => i < 3 ? [1, 0.1, 0] : [0, 1, 0]), [[-0.025, 0], [0.025, 0], [0.025, 0.004], [-0.025, 0.004]]), {}).add('stainless', box(0.05, 0.022, 0.09, 0.006).rotateY(0.9).translate(-0.08, 0.016, -32.82), {});
+  const strap = new Part(), line: V3[] = eased([[-1.44, 0.72, -32.25], [-1.36, 0.5, -32.3], [-1.33, 0.12, -32.34], [-1.2, 0.02, -32.4], [-0.8, 0.012, -32.62], [-0.35, 0.012, -32.55], [-0.1, 0.012, -32.8]]);
+  strap.add('chalk', molding(line, line.map(([, y]): V3 => y > 0.03 ? [1, 0.1, 0] : [0, 1, 0]), [[-0.025, 0], [0.025, 0], [0.025, 0.004], [-0.025, 0.004]]), {}).add('stainless', box(0.05, 0.022, 0.09, 0.006).rotateY(0.9).translate(-0.08, 0.016, -32.82), {});
   strap.place(b, [0, 0, 0]);
 }
 
@@ -99,7 +101,7 @@ function ring(b: LevelBuilder) {
 
 function walls(b: LevelBuilder) {
   // West: the bench in its niche, the muster locker behind a roller, panels.
-  bay(b, -1, -27.72, -29.62, CORNICE, { fill: 'quilt', pad: 'inkPad', recess: 0.4 }); bench(1.9).place(b, face(-1, -28.67));
+  bay(b, -1, -27.72, -29.62, CORNICE, { fill: 'quilt', pad: 'inkPad', recess: 0.4, base0: 0.42 }); bench(1.9).place(b, face(-1, -28.67));
   post(b, -1, -29.7, CORNICE); roller(1.26).place(b, face(-1, -30.41)); post(b, -1, -31.12, CORNICE);
   bay(b, -1, -31.2, NEAR + 0.28, CORNICE); rail(1.36).place(b, face(-1, -32.06));
   // East: panels and the rail, the security locker's arch, three closed lockers.
@@ -117,6 +119,8 @@ function bench(w: number): Part {
     p.add('plum', plate(rounded([[-step / 2 + 0.04, 0.06], [step / 2 - 0.04, 0.06], [step / 2 - 0.04, 0.35], [-step / 2 + 0.04, 0.35]], 0.03, 3), 0.012, { c: 0.005 }).translate(x, 0, z + D / 2 + 0.012), { shade: 1.12 });
     p.add('stainless', box(0.09, 0.016, 0.012, 0.004).translate(x, 0.31, z + D / 2 + 0.016), {});
   }
+  // A slot of standby light at the niche's head.
+  p.add('steelDark', box(W - 0.3, 0.04, 0.08, 0.01).translate(0, CORNICE - 0.35, -0.3), {}); p.lens(box(W - 0.4, 0.012, 0.045, 0.003).translate(0, CORNICE - 0.372, -0.3), WARM, 1.6); p.wash(WARM, 0.045, W, 2.2, 0, 1.95, -0.3);
   // A folded blanket nobody came back for.
   p.add('linen', box(0.36, 0.05, 0.26, 0.022).translate(-W / 2 + 0.3, 0.566, z), {}).add('curtain', box(0.37, 0.04, 0.27, 0.018).translate(-W / 2 + 0.3, 0.61, z), {}).add('linen', box(0.35, 0.03, 0.25, 0.014).translate(-W / 2 + 0.3, 0.643, z), {});
   return p;
@@ -202,14 +206,14 @@ function petals(p: Part, open: number, at: V3) {
     q.add('pearlWarm', bentSheet(rows, [Math.cos(a) * 3, -L / 2, Math.sin(a) * 3], tone), {});
     if (open) q.add('pearlWarm', bentSheet(rows.map((r) => r.map(([x, y, z]): V3 => [x * 0.97, y, z * 0.97])), [0, -L / 2, 0], () => 1.2), {});
   }
-  q.add('gold', spun([[0, 0.05], [0.02, 0.05], [0.045, 0.02], [0.05, -0.015], [0.04, -0.03]], 20), {}).add('pearlCool', tube([[0, 0.03, 0], [0, walkRoof(0) - at[1] - 0.05, 0]], 0.014, 10, { swap: true }), {}).add('plum', spun([[0.075, 0], [0.075, -0.02], [0.05, -0.045], [0.014, -0.05]], 22).translate(0, walkRoof(0) - at[1] - 0.045, 0), {});
+  q.add('gold', spun([[0, 0.05], [0.02, 0.05], [0.045, 0.02], [0.05, -0.015], [0.04, -0.03]], 20), {}).add('pearlCool', tube([[0, 0.03, 0], [0, (walkRoof(0) - at[1]) / 1.3 - 0.05, 0]], 0.014, 10, { swap: true }), {}).add('plum', spun([[0.075, 0], [0.075, -0.02], [0.05, -0.045], [0.014, -0.05]], 22).translate(0, (walkRoof(0) - at[1]) / 1.3 - 0.045, 0), {});
   if (open) { q.lens(spun([[0, -0.36], [0.035, -0.35], [0.058, -0.3], [0.055, -0.2], [0.03, -0.12], [0, -0.1]], 16), WARM, 4); glint(q, [-0.05, -0.3, 0], [0.05, -0.3, 0], WARM, 9); }
   else q.lens(spun([[0, -L - 0.012], [0.012, -L], [0, -L + 0.02]], 8), WARM, 0.9);
-  p.merge(q, ...at);
+  p.mergeAt(q, new THREE.Matrix4().makeScale(1.3, 1.3, 1.3).setPosition(...at));
 }
 function lamps(b: LevelBuilder) {
   const p = new Part();
-  petals(p, 0, [0, 4.1, -28.4]); petals(p, 0, [0, 4.1, -29.86]); petals(p, 1, [PILOT[0], 4.1, PILOT[2]]); petals(p, 0, [0, 4.1, -32.6]);
+  petals(p, 0, [0, 4.16, -28.4]); petals(p, 0, [0, 4.1, -29.86]); petals(p, 1, [PILOT[0], 4.1, PILOT[2]]); petals(p, 0, [0, 4.1, -32.6]);
   p.place(b, [0, 0, 0]);
 }
 
@@ -222,6 +226,8 @@ function alcove(b: LevelBuilder) {
   p.add('pearl', plate([[-0.94, 0], ...loop(0.12).map(([x, y]): V2 => [x, y]), [1.0, 0], [1.0, CORNICE], [-0.94, CORNICE]], 0.03, { c: 0.004 }).translate(0, 0, 0.034), { slide: true });
   for (const s of [-1, 1]) for (const y of [0.4, 1.1, 1.8]) p.add('stainless', hexBolt(0.012).translate(s * (W + 0.115), y, 0.08), {});
   p.add('stainless', box(1.6, 0.02, 1.0, 0.004, { open: ['-y'] }).translate(0, -0.004, -0.52), { slide: true });
+  // Cream doors down the reveal, so that the arch shows what it is from the far end of the walk.
+  for (const s of [-1, 1]) for (const z of [-0.29, -0.76]) p.add('creamPad', plate(rounded([[-0.215, 0.12], [0.215, 0.12], [0.215, 1.98], [-0.215, 1.98]], 0.045, 4), 0.02, { c: 0.008 }).rotateY(-s * Math.PI / 2).translate(s * (W - 0.022), 0, z), { slide: true }).add('steelDark', box(0.008, 0.13, 0.03, 0.003).translate(s * (W - 0.024), 1.16, z + 0.14), {});
   // Inside. (Deeper into the wall is -z; the room is 2 m by 1.2.)
   const q = new Part(), back = -2.2;
   q.add('plum', box(2, 2.6, 0.04, 0.002).translate(0, 1.3, back - 0.02), {}).add('plum', box(2, 0.04, 1.2, 0.002).translate(0, 2.62, back + 0.6), {});
@@ -237,5 +243,5 @@ function alcove(b: LevelBuilder) {
   q.add('steelDark', box(1.2, 0.06, 0.12, 0.016).translate(0, 2.3, back + 0.1), {}); q.lens(evenly(box(1.1, 0.014, 0.07, 0.003).translate(0, 2.264, back + 0.11)), AMBER, 4.2);
   q.wash(AMBER, 0.42, 1.7, 1.5, 0, 1.6, back + 0.075); glint(q, [-0.5, 2.26, back + 0.11], [0.5, 2.26, back + 0.11], AMBER, 14);
   p.merge(q); p.place(b, face(1, ALCOVE));
-  b.lamp([4.35, 2.1, ALCOVE], AMBER, 6, 4);
+  b.lamp([4.35, 2.1, ALCOVE], AMBER, 7, 2.6);
 }

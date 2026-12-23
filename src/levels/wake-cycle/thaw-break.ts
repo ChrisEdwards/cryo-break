@@ -36,7 +36,7 @@ function mouth(b: LevelBuilder, z: number, f: 1 | -1) {
   const L = dist.at(-1)!, straps = [1.5, 3.55, L - 3.55, L - 1.5];
   for (const s of straps) {
     const ps = [s - 0.17, s, s + 0.17].map((q): V3 => { const e = at(q); return [e.x, e.y, 0]; });
-    p.add('pearlWarm', molding(ps, F, sec.map(([x, y]): V2 => [x < 0.1 ? x - 0.014 : x + 0.014, y + Math.sign(y) * 0.016])), {});
+    p.add('pearlWarm', molding(ps, F, sec.map(([x, y]): V2 => [x < 0.1 ? x - 0.014 : x + 0.014, y + Math.sign(y) * 0.016]), { shade: [0.8, 0.95, 1, 1, 1, 0.9, 0.7, 0.9, 1, 1, 1, 0.95] }), {});
     for (const q of [s - 0.11, s + 0.11]) for (const r of [0.09, 0.28]) for (const d of [1, -1]) { const e = at(q); p.add('stainless', hexBolt(0.02).rotateY(d > 0 ? 0 : Math.PI).translate(e.x + e.n[0] * r, e.y + e.n[1] * r, d * 0.296), {}); }
   }
   for (let s = 0.5; s < L - 0.4; s += 0.34) if (!straps.some((q) => Math.abs(q - s) < 0.26)) { const e = at(s); for (const d of [1, -1]) p.add('stainless', hexBolt(0.013).rotateY(d > 0 ? 0 : Math.PI).translate(e.x + e.n[0] * 0.185, e.y + e.n[1] * 0.185, d * 0.28), {}); }
@@ -46,7 +46,7 @@ function mouth(b: LevelBuilder, z: number, f: 1 | -1) {
   // The gasket between the ring and the first pleat.
   const mid = z - f * 0.27, ring = Array.from({ length: 41 }, (_, i): V3 => { const q = lung(i / 40, mid, 0.02).p; return [q[0], q[1], -f * 0.27]; });
   p.add('rubber', molding(ring, F, [[-0.09, -0.07], [-0.09, 0.07], [0.09, 0.07], [0.09, -0.07]], { caps: false }), {});
-  p.add('black', plate([...line(-0.3).map(([x, y]): V2 => [x, y]).reverse(), ...ring.map(([x, y]): V2 => [x * 1.09, y + 0.12]).filter(([, y]) => y > CORNICE)], 0.01, { c: 0, back: true }).translate(0, 0, -f * 0.2), {});
+  p.add('pearlCool', plate([...line(-0.3).map(([x, y]): V2 => [x, y]).reverse(), ...ring.map(([x, y]): V2 => [Math.sign(x) * Math.min(HALF + 0.12, Math.abs(x) * 1.03), y < SILL + 0.1 ? 0 : y + 0.05])], 0.01, { c: 0, back: true }).translate(0, 0, -f * 0.2), {});
   p.place(b, [0, 0, z]);
 }
 
@@ -62,8 +62,8 @@ function bellows(b: LevelBuilder) {
       for (let j = 0; j <= across; j++) {
         const u = j / across, side = Math.abs(u - 0.5) * 2, foot = Math.exp(-(1 - side) / 0.05), sway = (hash(id, 3) - 0.5) * 0.10 * Math.sin(side * 5 + id) + 0.05 * Math.sin(u * 19 + 2);
         // Round on the room's side and sharp at the crease; fuller where it hangs than over the crown.
-        const puff = Math.sin(Math.PI * k) ** 0.62, deep = (0.2 + 0.13 * side ** 2) * (0.88 + 0.24 * hash(id, 5)) * (1 - 0.55 * foot), z = z0 - s * step + sway * puff;
-        const q = lung(u, z, 0.03 + deep * puff).p; row.push([q[0], q[1], z]); shades.push((0.3 + 0.7 * Math.min(1, puff * 1.08)) * (1 - 0.35 * foot));
+        const puff = Math.sin(Math.PI * k) ** 0.62, slack = Math.exp(-(1 - side) / 0.3) * 0.022 * Math.sin(u * 47 + id * 1.9 + 2.2 * Math.sin(k * 4 + id)), deep = (0.2 + 0.13 * side ** 2 + slack) * (0.88 + 0.24 * hash(id, 5)) * (1 - 0.7 * foot), z = z0 - s * step + sway * puff;
+        const q = lung(u, z, 0.03 + deep * puff).p, end = j === 0 || j === across; row.push(end ? [Math.sign(q[0]) * Math.max(Math.abs(q[0]), half(z) - 0.02), SILL - 0.03, z] : [q[0], q[1], z]); shades.push((0.2 + 0.72 * Math.min(1, puff * 1.05) ** 1.4 + 0.36 * puff ** 9 * (0.5 + 0.5 * Math.sin(u * 23 + id * 2.7) * Math.sin(u * 9 + id))) * (1 - 0.35 * foot));
       }
       rows.push(row); tone.push(shades);
     }
@@ -97,14 +97,13 @@ function frame(b: LevelBuilder, z: number) {
   p.place(b, [0, 0, 0]);
 }
 
-/** The roof's two mains come out of the lining, cross the shoulder and go straight down past the deck; on the far side they
- * come up again. */
+/** The roof's two mains come out of the lining, cross the shoulder and go straight down past the deck, at the near corners
+ * only: a second pair would stand in front of the way on. */
 function plunge(b: LevelBuilder) {
   const p = new Part();
   for (const s of [-1, 1]) {
     const wall = { toward: [s, 0, 0] as V3, reach: 0.24 }, x = s * 3.9;
     coolantMain(p, [[s * 2.06, 3.77, NEAR - 0.05], [s * 2.06, 3.77, -33.9], [x, 3.15, -35.3], [x, 2.7, -36.62], [x, -9, -36.62]], 0.135, { brackets: [8.2, 10.6], bellows: [7.0], wall, every: 1.5 });
-    coolantMain(p, [[s * 2.06, 3.98, FAR + 0.05], [s * 2.06, 3.98, -46.2], [x, 3.2, -44.8], [x, 2.7, -43.38], [x, -9, -43.38]], 0.135, { brackets: [8.2, 10.6], bellows: [7.4], wall, every: 1.5 });
     goldLine(p, [[s * 2.3, 3.62, NEAR - 0.05], [s * 2.3, 3.62, -33.8], [s * 3.86, 2.9, -35.2], [s * 3.94, 2.4, -36.98], [s * 3.94, -9, -36.98]], 0.02, { every: 2.2, frost: 0.7 });
   }
   p.place(b, [0, 0, 0]);
@@ -152,7 +151,7 @@ function pitWalls(b: LevelBuilder) {
   const p = new Part(), deep = PIT.deep, L = PIT.z0 - PIT.z1;
   const side = (w: number, m: THREE.Matrix4, i: number) => {
     const q = new Part(), n = Math.round(w / 1.34), step = w / n;
-    q.add('ink', box(w + 0.1, -deep, 0.04, 0, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(0, deep / 2 - 0.02, -0.03), {});
+    q.add('charcoal', box(w + 0.1, -deep, 0.04, 0, { open: ['-z', '+x', '-x', '+y', '-y'] }).translate(0, deep / 2 - 0.02, -0.03), {});
     for (const [y, k] of STRIPS) {
       q.add('plum', box(w, 0.24, 0.12, 0.02, { open: ['-z', '+x', '-x'] }).translate(0, y + 0.2, 0.05), {}).add('plum', box(w, 0.04, 0.17, 0.01, { open: ['-z', '+x', '-x'] }).translate(0, y + 0.33, 0.07), { shade: 1.15 });
       // (the deck's lip has its own on the two ends)
@@ -162,8 +161,8 @@ function pitWalls(b: LevelBuilder) {
     for (let c = 0; c < n; c++) for (const [hi, lo] of [[-0.55, -0.72], [-1.12, -3.72], [-4.22, -6.84], [-7.3, -10.4]] as const) {
       if (hi - lo < 0.5) continue;
       const x = -w / 2 + (c + 0.5) * step, a = step / 2 - 0.02, odd = hash(i, c, lo) < 0.3;
-      q.add(odd ? 'charcoal' : 'ink', plate(rounded([[-a, lo], [a, lo], [a, hi], [-a, hi]], 0.06, 4), 0.03, { c: 0.012 }).translate(x, 0, 0.02), { slide: true });
-      if (!odd) for (const dx of [-0.3, 0, 0.3]) q.add('ink', box(0.07, hi - lo - 0.3, 0.04, 0.012, { open: ['-z'] }).translate(x + dx, (hi + lo) / 2, 0.035), { shade: 1.2 });
+      q.add(odd ? 'ink' : 'charcoal', plate(rounded([[-a, lo], [a, lo], [a, hi], [-a, hi]], 0.06, 4), 0.03, { c: 0.012 }).translate(x, 0, 0.02), { slide: true });
+      if (!odd) for (const dx of [-0.3, 0, 0.3]) q.add('charcoal', box(0.07, hi - lo - 0.3, 0.04, 0.012, { open: ['-z'] }).translate(x + dx, (hi + lo) / 2, 0.035), { shade: 1.2 });
     }
     p.mergeAt(q, m);
   };

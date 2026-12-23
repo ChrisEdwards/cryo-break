@@ -25,23 +25,23 @@ const thawBounce = () => field ??= bounceVolume({
       // The walk: standby light down from the cornices, and what the pilot throws about.
       const walk = ease(NEAR - 1.4, NEAR + 0.8, z);
       if (walk) {
-        take(0, 1, 0.1, walk * 0.52 * (0.72 + 0.28 * ease(0, 3, y)) * ease(-25, -28, z) + walk * 0.12);
-        const [px, py, pz] = PILOT, d2 = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2; take(px - x, py - y, pz - z, walk * 0.95 / (0.6 + d2 * 0.32));
+        take(0, 1, 0.1, walk * 0.95 * (0.72 + 0.28 * ease(0, 3, y)) * ease(-25, -28, z) + walk * 0.12);
+        const [px, py, pz] = PILOT, d2 = (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2; take(px - x, py - y, pz - z, walk * 1.15 / (0.6 + d2 * 0.32));
       }
       // Up out of the pit: strongest over its middle, and gone where the deck shades the walls low down.
       const wide = half(z) + lean(z), span = Math.max(0, 4 - Math.abs(z + 40)), over = ease(-31.5, -36.5, z) * ease(-49.5, -43.5, z);
-      take(-x * 0.35, -2.4 - y, (-40 - z) * 0.7, over * 2.0 * (0.5 + 0.12 * span) / (1 + (y / 4.6) ** 2) * (0.72 + 0.28 * Math.min(1, Math.abs(x) / wide)));
+      take(-x * 0.35, -2.4 - y, (-40 - z) * 0.7, over * 2.5 * (0.5 + 0.12 * span) / (1 + (y / 4.6) ** 2) * (0.72 + 0.28 * Math.min(1, Math.abs(x) / wide)));
       // Down off the crown again, or it would be black.
-      take(0, 1, 0, over * 0.2);
+      take(0, 1, 0, over * 0.3);
       // The bar over the shutter.
-      const [, by, bz] = BAR, front = ease(SHUTTER - 0.25, SHUTTER + 0.05, z), db = (Math.max(0, Math.abs(x) - 1.8)) ** 2 + (by - y) ** 2 + (bz - z) ** 2; take(-x * 0.2, by - y, bz - z, front * 3.4 / (0.8 + db * 0.42) * ease(3.95, 3.3, y));
+      const [, by, bz] = BAR, front = ease(SHUTTER - 0.25, SHUTTER + 0.05, z), db = (Math.max(0, Math.abs(x) - 1.8)) ** 2 + (by - y) ** 2 + (bz - z) ** 2; take(-x * 0.2, by - y, bz - z, front * 3.4 / (0.8 + db * 0.42) * (0.12 + 0.88 * ease(3.95, 3.3, y)));
       // The dock: dim, even, cold from its canisters low down on both sides, with a little off the atrium's door.
       const dock = 1 - ease(SHUTTER - 0.6, SHUTTER + 0.2, z);
-      take(0, 1, 0, dock * 0.3 * (0.6 + 0.4 * ease(0, 3, y)) + (1 - dock) * ease(-45.5, -48, z) * 0.22);
-      take(0, 3.4 - y, -59.4 - z, dock * 0.7 / (1 + (z + 59.4) ** 2 * 0.22));
+      take(0, 1, 0, dock * 1.5 * (0.6 + 0.4 * ease(0, 3, y)) + (1 - dock) * ease(-45.5, -48, z) * 0.45);
+      take(0, 3.4 - y, -59.4 - z, dock * 1.1 / (1 + (z + 59.4) ** 2 * 0.22));
     } else {
       // Under the deck, each strip lights the wall opposite, and more comes up from below than down from above.
-      for (const [sy, k] of STRIPS) for (const s of [-1, 1]) { const dx = s * 3.9 - x, dy = sy - y; take(dx, dy, 0, k * 0.62 / (0.35 + (dx * dx * 0.5 + dy * dy) * 0.55)); }
+      for (const [sy, k] of STRIPS) for (const s of [-1, 1]) { const dx = s * 3.9 - x, dy = sy - y; take(dx, dy, 0, k * 0.5 / (0.35 + (dx * dx * 0.5 + dy * dy) * 0.55)); }
       take(0, -1, 0, 0.6 * ease(-3, -8.5, y));
     }
     const l = Math.hypot(fx, fy, fz) || 1, one = Math.min(0.94, l / light);
@@ -90,18 +90,25 @@ function vapour<M extends THREE.Material>(m: M): M {
           float n = texture(cloudMap, p * vec3(0.15, 0.23, 0.15) + vec3(cloudTime * 0.012, cloudTime * -0.016, cloudTime * 0.007)).r * 0.65
                   + texture(cloudMap, p * vec3(0.41, 0.52, 0.41) + vec3(-cloudTime * 0.02, cloudTime * -0.03, 0.0)).r * 0.35;
           float k = smoothstep(0.1, 1.3, h + (n - 0.5) * 3.0) * smoothstep(3.9, 1.9, h) * smoothstep(0.42, 0.7, n) * 0.6, o = 1.0 - exp(-k * dt * len);
-          L += T * o * pitGlow(p) * 0.27; T *= 1.0 - o;
+          L += T * o * pitGlow(p) * 0.17; T *= 1.0 - o;
         }
         // Under it the air thickens steadily all the way down. That has an exact answer, with no steps to see.
         float h1 = max(0.0, DEEP - b.y), tau = 0.5 * 0.11 * h1 * h1 * len / -d.y;
         if (tau > 0.001) {
           float D = exp(-tau), reach = min(1.0, 1.1 / tau); vec3 near = a + d * mix(clamp((DEEP - a.y) / d.y, 0.0, 1.0), 1.0, sqrt(reach) * 0.8);
-          L += T * (1.0 - D) * (pitGlow(near) + pitGlow(mix(near, b, 0.4))) * 0.5 * 0.12; T *= D;
+          L += T * (1.0 - D) * (pitGlow(near) + pitGlow(mix(near, b, 0.4))) * 0.5 * 0.07; T *= D;
         }
         return vec4(L, T);
       }
       void main() {`)
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      .replace('#include <opaque_fragment>', /* glsl */`{
+          // Satin metal mirrors the way the light comes from as a broad streak. Lamps are too few and too small to do that.
+          vec3 w = (-vViewPosition) * mat3(viewMatrix) + cameraPosition, at = (w - bounceMin) / bounceSize; vec4 q = texture(bounceMap, clamp(at, 0.0, 1.0)); vec3 from = q.gba * 2.0 - 1.0; float one = length(from);
+          vec3 r = reflect(normalize(w - cameraPosition), inverseTransformDirection(normal, viewMatrix));
+          float lobe = pow(max(0.0, dot(r, from / max(one, 0.01))), mix(26.0, 3.0, roughnessFactor)) * one;
+          outgoingLight += diffuseColor.rgb * bounceColor * (q.r * q.r * bounceStrength * lobe * metalnessFactor * 1.7);
+        }
+        #include <opaque_fragment>
         { vec4 v = pitCloud(cameraPosition, (-vViewPosition) * mat3(viewMatrix) + cameraPosition); gl_FragColor.rgb = gl_FragColor.rgb * v.a + v.rgb; }`);
   };
   m.customProgramCacheKey = () => key() + 'pit-cloud';
@@ -131,5 +138,5 @@ export function thawLamps(b: LevelBuilder) {
   b.lamp([0, 2.6, -46.2], WHITE, 9, 2.8);
   // Between the kerbs, for the shine on the bellows' folds.
   b.lamp([0, -0.5, -40], COLD, 17, 7);
-  b.lamp([0, 4.2, -56], WHITE, 5, 5.5, { flicker: 'hum', seed: 9 });
+  b.lamp([0, 4.2, -56], WHITE, 9, 5.5, { flicker: 'hum', seed: 9 });
 }

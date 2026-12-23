@@ -5,7 +5,6 @@ import { at, torus } from '../../render/models';
 import * as F from '../../game/furniture';
 import { G_RAIL } from '../../game/physics';
 import { type LevelBuilder, type SpawnDef } from '../../game/level';
-import { backing, shadowShell } from '../kit/casting';
 import { deck, floorPlan } from '../kit/floor';
 import { collidersOnly, Part } from '../kit/paint';
 import { box } from '../kit/shape';
@@ -61,14 +60,14 @@ function solids(b: LevelBuilder) {
 function floors(b: LevelBuilder) {
   floorPlan(b, {
     name: FLOOR, outline: HULL, levels: [0], base: 'tread',
-    colors: { tread: 0x2c2f3b, epoxy: 0x343a4a, rubber: 0x3b3742 },
+    colors: { tread: 0x3a3e4d, epoxy: 0x3a3f4d, rubber: 0x373842 },
     zones: [
       { finish: 'rubber', shape: { rect: [-HALF, NEAR, HALF, ARCH - 0.6] }, why: 'The one soft thing on the deck, for people who came out of the ice barefoot' },
       { finish: 'epoxy', shape: { rect: [-1.15, NEAR, 1.15, -25] }, why: 'Where the pod sledge runs' }, { finish: 'epoxy', shape: { rect: [-1.15, -60, 1.15, FAR] }, why: 'Where the pod sledge runs' },
       { finish: 'epoxy', shape: { rect: [-1.15, -35.6, 1.15, NEAR] }, why: 'Where the pod sledge runs' }, { finish: 'epoxy', shape: { rect: [-1.15, FAR, 1.15, -44.4] }, why: 'Where the pod sledge runs' },
     ],
     traffic: [{ path: [[0, -25], [0.3, -30], [0, -35.6]], width: 1.4 }, { path: [[0, -44.4], [0, -60]], width: 1.4 }],
-    finish: (m) => { thawBounce().apply(m, '0.8'); }, wet: { film: 0.42, rough: 0.25, sky: 0x7c88b4 },
+    finish: (m) => { thawBounce().apply(m, '1.7'); }, wet: { film: 0.42, rough: 0.25, sky: 0x7c88b4 },
   });
   const near = HULL.filter(([, z]) => z > PIT.z0), far = HULL.filter(([, z]) => z < PIT.z1);
   deck(b, FLOOR, [...near.slice(0, 3), [WIDE, PIT.z0 + 0.02], [-WIDE, PIT.z0 + 0.02], ...near.slice(3)], 0);
@@ -80,7 +79,7 @@ function floors(b: LevelBuilder) {
 export function buildThaw(b: LevelBuilder) {
   const D = b.data;
   // ---------------- B. THAW CORRIDOR ----------------
-  D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-2.5, -4, -60], max: [2.5, 4.5, -25], reverb: 'corridor', fog: 0x1b2036, fogDensity: 0.012, checkpoint: [0, 0, -27], yaw: 0, sees: ['A@dA', 'C@dB'], exposure: 1.16, rich: 0.4, sky: 0xc9cfe6, ground: 0x3a3f58, amb: 0.3 });
+  D.zones.push({ id: 'B', name: 'THAW CORRIDOR', min: [-4.1, -4, -60], max: [4.1, 7, -25], reverb: 'corridor', fog: 0x1b2036, fogDensity: 0.012, checkpoint: [0, 0, -27], yaw: 0, sees: ['A@dA', 'C@dB'], exposure: 1.16, rich: 0.4, sky: 0xc9cfe6, ground: 0x3a3f58, amb: 0.3 });
   collidersOnly(b, () => solids(b));
   floors(b);
   inThaw(b, () => { buildWalk(b); buildBreak(b); buildDock(b); shells(b); });
@@ -100,7 +99,7 @@ export function buildThaw(b: LevelBuilder) {
     b.floorInset([canisterX - 0.48, canisterZ - 0.48], [canisterX + 0.48, canisterZ + 0.48], 0.012, 'hazard', null);
     b.geo('steel', at(torus(0.36, 0.025, 6, 24), canisterX, 0.025, canisterZ, Math.PI / 2));
     inThaw(b, () => cradle([dockX, 2.83, dockZ]).place(b, [dockX, 2.83, dockZ]), true);
-    b.lamp([canisterX, 2.9, canisterZ], 0x5fe3f0, 4, 3.6);
+    b.lamp([canisterX, 2.9, canisterZ], 0x5fe3f0, 1.5, 3);
     return { type: 'wasp', pos: [dockX, 2.27, dockZ], hang: true, yaw: Math.PI };
   });
   D.triggers.push({ id: 'corridor_fight', min: [-4, -0.2, -60], max: [4, 5, -44.05], once: true });
@@ -113,8 +112,6 @@ export function buildThaw(b: LevelBuilder) {
 
 /** Dark behind every joint, and the only part of the walls the lamps see. */
 function shells(b: LevelBuilder) {
-  const openings = [{ edge: 11, along: 2.5, width: 3, bottom: 0, top: 3.5 }, { edge: 5, along: 2.5, width: 3, bottom: 0, top: 3.5 }];
-  void openings; void backing; void shadowShell;
   const p = new Part(), slab = { batch: 'shadow-shell', shadow: true } as const, sheet = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => p.add('black', box(x1 - x0, y1 - y0, Math.abs(z1 - z0), 0.002).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), slab);
   for (const s of [-1, 1]) {
     // (the alcove and the cache keep their own light in with their own walls)

@@ -64,7 +64,7 @@ function shutterFrame(b: LevelBuilder) {
   p.add('stainless', box(OPEN[0] + 0.1, 0.05, 2 * D + 0.1, 0.006, { open: ['-y'] }).translate(0, -0.021, 0), { slide: true });
   // The bar.
   const [, by, bz] = BAR, z = bz - SHUTTER;
-  p.add('pearlCool', box(2.5, 0.13, 0.22, 0.03).translate(0, by + 0.045, z - 0.09), {}); p.lens(evenly(box(2.3, 0.012, 0.1, 0.004).translate(0, by - 0.022, z - 0.11)), WHITE, 3);
+  p.add('pearlCool', box(2.5, 0.13, 0.22, 0.03).translate(0, by + 0.045, z - 0.09), {}); p.lens(evenly(box(2.3, 0.012, 0.1, 0.004).translate(0, by - 0.022, z - 0.11)), WHITE, 1.5);
   p.wash(WHITE, 0.25, 5.2, 3.6, 0, 0.012, z + 0.5, 0, -Math.PI / 2);
   p.place(b, [0, 0, SHUTTER]);
   glint(new Part(), [-1.1, by, bz], [1.1, by, bz], WHITE, 16).place(b, [0, 0, 0]);
@@ -160,7 +160,7 @@ function cache(b: LevelBuilder) {
   // A shelf of spares against the end wall.
   for (const y of [0.5, 1.15, 1.8]) p.add('steelDark', box(1.7, 0.03, 0.4, 0.006).translate(5.2, y, Z0 + 0.24), {}); for (const x of [4.36, 6.04]) p.add('steelDark', box(0.04, 1.9, 0.4, 0.006).translate(x, 0.95, Z0 + 0.24), {});
   for (const [x, y, w, k] of [[4.65, 1.165, 0.4, 'plum'], [5.2, 1.165, 0.5, 'pearlCool'], [5.75, 0.515, 0.36, 'plum'], [4.8, 1.815, 0.5, 'chalk'], [5.6, 1.815, 0.42, 'plum']] as const) p.add(k, box(w, 0.26, 0.3, 0.03).translate(x, y + 0.13, Z0 + 0.25), {}).add('stainless', box(0.1, 0.03, 0.014, 0.004).translate(x, y + 0.17, Z0 + 0.405), {});
-  p.add('steelDark', box(0.06, 0.12, 0.5, 0.02).translate(6.44, 2.36, CACHE), {}); p.lens(box(0.02, 0.06, 0.42, 0.006).translate(6.4, 2.36, CACHE), WHITE, 1.6);
+  p.add('steelDark', box(0.14, 0.06, 0.7, 0.02).translate(4.9, h - 0.05, CACHE), {}); p.lens(box(0.08, 0.02, 0.6, 0.006).translate(4.9, h - 0.085, CACHE), WHITE, 1.6);
   p.place(b, [0, 0, 0]);
-  b.lamp([6.0, 2.1, CACHE], WHITE, 6, 4.4, { flicker: 'dying', seed: 4 });
+  b.lamp([4.9, 2.2, CACHE], WHITE, 5, 4.4, { flicker: 'dying', seed: 4 });
 }
