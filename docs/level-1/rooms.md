@@ -258,7 +258,9 @@ Nothing breaks open: no holes, fire or wreckage.
 
 - **One light level for the room.** What is built inside `inHall(b, …)` follows `hall.level`, set per phase in `atrium-lockdown.ts`: 1 before, 0.24 from the hit to the verdict, 0.72 in the purge, 0.85 after.
 - **The board's red** is `boardGlow`: its alarm times its power, as its own shader has it. It drives the walk's edge, the wall below, the floor's streaks and one red lamp at (0, 5.2, −95), low enough that its reflection stays out of the glass.
-- **Cost** (draws, triangles with shadows apart): `at1` 274, 427k; `at2` 200, 252k; `at3` 230, 472k; `at4` 231, 428k; `at5` 227, 327k; `at6` 265, 418k; `at7` 185, 145k. HALCYON's hologram is 38 of the draws. Three views through the door windows into B and D are still over 300 (322 to 339): those rooms' share.
+- **Machinery under the walk** (`atrium-plant.ts`): the four cut corners are plant bays behind the old colliders, pumps in the south pair and surge vessels in the north; switchgear stands in a bay of each side wall; the two skids by the entrance carry mains 30 cm across.
+- **Screens keep their own materials.** The board, its racks, the vault maps and the heat monitors are built outside `inHall`, which would repaint them.
+- **Cost** (draws, triangles with shadows apart): `at1` 227, 470k; `at2` 185, 270k; `at3` 181, 545k; `at4` 192, 474k; `at5` 199, 374k; `at6` 221, 474k; `at7` 159, 166k. The heaviest look back through door windows: 285 from the spire door. The fight peaks at 291, median 206. HALCYON's hologram is 38 of the draws.
 - `tests/atrium.test.ts` checks that a floor is drawn wherever you can stand.
 
 ## D. Med-Deck
