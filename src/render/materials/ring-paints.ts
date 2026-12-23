@@ -153,8 +153,8 @@ export const RING_PAINTS = p({
   // Braided sleeving over a coolant hose.
   hoseBraid: { layer: 'plastic', tint: 0x35557e, metal: 0.08, rough: -0.05, relief: 0.2, wear: 'braid', clean: true },
   // The Heart's dome: insulation quilt, tan where the warm lamps find it.
-  quiltTan: { layer: 'plastic', tint: 0x7b6759, metal: 0, rough: 0.12, wear: 'chalk' },
-  quiltTanDark: { layer: 'plastic', tint: 0x67554a, metal: 0, rough: 0.12, wear: 'chalk' },
+  quiltTan: { layer: 'plastic', tint: 0x746858, metal: 0, rough: 0.12, wear: 'chalk' },
+  quiltTanDark: { layer: 'plastic', tint: 0x5c5246, metal: 0, rough: 0.12, wear: 'chalk' },
   // The Thaw Corridor: vinyl for hands and backs, and the aluminised cloth of its bellows.
   creamPad: { layer: 'rubber', tint: 0xc4ae93, metal: 0, rough: -0.16, relief: 0.35, wear: 'chalk', clean: true },
   pleat: { layer: 'brushed', tint: 0xc2c0c4, metal: 0.55, rough: -0.08, relief: 0.35, tile: 1.3, wear: 'polish', clean: true },

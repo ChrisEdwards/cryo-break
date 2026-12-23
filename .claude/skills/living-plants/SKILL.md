@@ -53,7 +53,7 @@ Past about 15 m every plant but a tree is a **card**: two triangles that turn to
 
 ## Bounced light on leaves
 
-Give walls and kerbs the whole of a room's [bounce volume](../../../docs/building-blocks.md#bounced-light), and leaves about 0.3 of it, times open sky squared. All of it washed the far terraces out to pale lime. Bright walls behind dark-hearted plants are what makes a garden glow.
+Give walls and kerbs the whole of a room's [bounce volume](../../../docs/building-blocks.md#bounced-light), and leaves about 0.3 of it, times open sky squared. All of it washed the far terraces out to pale lime. **Shade inside the plant is what makes the lit leaves stand out.** Raise the baked open sky to a power (`DEEP` in `living.ts`, 2.8 in the Heart): leaf pixels at 5 % fell from 49 to 29 (picture 34) and the median from 88 to 74 (73), while the brightest leaves stayed at 139 (143). Turning down fog, ambient or environment hardly moved any of them. Trim the bounce as well: walls at 9.5 lit everything alike, 4.2 left dusk between the lamps.
 
 ## Pale leaves: how to find the cause
 

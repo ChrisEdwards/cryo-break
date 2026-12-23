@@ -100,6 +100,8 @@ What went wrong while making it, so you needn't repeat it:
 - **Galvanised spangle at 1 m is camouflage.** Use painted or brushed steel on a wall you walk past.
 - **A perforated deck needs dark holes, not a dimpled texture.** Under a lamp the dimples in a normal map catch the light and read as raised studs. The paint wear `slots` cuts square holes 5 cm apart in the shader, matt and nearly black, sharp at your feet and averaged out where they are finer than a pixel.
 - **A lit panel in a warm room clips to white.** Tone mapping bleaches it, so aim low and saturated: the Heart's grow panels went from white to a pale rose gold at strength 1.25 to 2.1 with `(1, 0.46, 0.2)`, down from 2.4 to 3.8.
+- **Lamps on a dome want pools, and a bounce volume gives them free.** Add light round each panel in its `sample` and drop the base (the Heart: 5.2 → 0.9, with 44/d² round each bank). An even dome is a sheet of leather, whatever its paint. Judge hue by red over green: the picture's was 1.32, the leathery one's 1.45.
+- **A painted wash bigger than its surface is a film in the air.** Planter lamps drew 1.8 m of glow on 0.5 m fronts, and a cream haze lay over the beds behind. Cap it at the surface's edge. To find such a film, hide each mesh in turn and read one patch of pixels.
 - **A strong lamp within about 4 m of a wall or dome burns a white patch on it,** and vines only hide it from some views. Move it toward the middle of the room: the four Heart views also got 6 to 16 % brighter.
 - **Mirroring with `scale(-1)` turns a shape inside out,** and it vanishes. Rotate it, or build the other hand.
 - **Thin beams wear down to bare metal all over.** Turn wear off on painted rails, or yellow goes brown.

@@ -162,7 +162,7 @@ const ALBEDO = /* glsl */ `
     if (leafTexel.g > leafTexel.r * 0.72 && vLeafTint.g > vLeafTint.r * 0.6) diffuseColor.r = min(diffuseColor.r, diffuseColor.g * 0.92);
     // No two leaves alike: most are old and deep, a few young and yellow. It is what lets you tell them apart from afar.
     float young = vLeafOwn * vLeafOwn * vLeafOwn;
-    diffuseColor.rgb *= mix(vec3(0.25, 0.29, 0.17), vec3(1.6, 1.28, 0.42), young);
+    diffuseColor.rgb *= mix(vec3(0.24, 0.3, 0.11), vec3(1.6, 1.3, 0.34), young);
     // The leaf above shades where this one starts.
     diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, vLeafTint.w));
     // Undersides are paler and duller.
@@ -194,6 +194,8 @@ const RIME = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.62, 0.74, 0.76), vec3(0.66, 0.92, 1.0), climbed) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
   }`;
 
+/** Under the outer leaves it is nearly black: that is what the lit ones stand out against. */
+const DEEP = 'if (isBloom < 0.5) openSky = pow(openSky, 2.8);';
 /** Direct light on a leaf bends over above this, and stops at twice as much. */
 const KNEE = '0.13';
 /** How much of the garden's own sky the leaves take up. */
@@ -230,6 +232,7 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
           ${ALBEDO}
           if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
+        ${DEEP}
         // Far off, one leaf stands for many, and the lit ones win.
         diffuseColor.rgb *= isBloom > 0.5 ? (isCard ? 0.9 : 1.0) * mix(1.0, 2.0, smoothstep(8.0, 30.0, length(vViewPosition))) : isLeaf > 0.5 ? mix(1.0, 1.15, smoothstep(12.0, 34.0, length(vViewPosition))) : 1.0;`)
       .replace('#include <roughnessmap_fragment>', `
@@ -284,6 +287,7 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
       put('vec2 dx = dFdx(vLeafUv.xy)', 'cardAt = at; vec2 dx = dFdx(vLeafUv.xy)');
       // No sun in here: far leaves aren't lifted, and the light is jade, so young ones are green and not yellow.
       put('mix(1.0, 1.15, smoothstep(12.0, 34.0, length(vViewPosition)))', 'mix(1.0, 1.25, smoothstep(12.0, 34.0, length(vViewPosition)))');
+      put(DEEP, ''); // the drums light a tower's crops from inside
       put('float roughnessFactor = ', `if (isLeaf > 0.5 && isBloom < 0.5) diffuseColor.rgb = vec3(min(diffuseColor.r, diffuseColor.g * 0.34), diffuseColor.g, clamp(diffuseColor.b, diffuseColor.g * 0.24, diffuseColor.g * 0.42));
         ${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
       // A lit drum stands behind every leaf in here, and ice carries its light: more comes through than in the garden.
