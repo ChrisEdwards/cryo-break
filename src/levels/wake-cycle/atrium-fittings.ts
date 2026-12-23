@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { coolantMain, goldLine } from '../kit/coolant';
-import { boltRing, controlBox, lyingTank, motor, skid } from '../kit/machines';
+import { boltRing, cabinet, controlBox, lyingTank, motor, skid } from '../kit/machines';
 import { hash, Part, type Paint } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { flange, gauge, valve } from '../kit/pipes';
@@ -38,13 +38,21 @@ function coolantSkid(hand: number): Part {
     const cx = at(x) - 0.12;
     p.add('pearlCool', turn([[0, -0.14], [0.2, -0.14], [0.25, -0.1], [0.27, 0], [0.25, 0.1], [0.2, 0.14], [0, 0.14]], 32, { soft: true }).rotateZ(Math.PI / 2).translate(cx, T + 0.3, 0.04), {});
     p.add('pearlCool', box(0.2, 0.16, 0.34, 0.02).translate(cx, T + 0.08, 0.04), {});
-    const line = coolantMain(p, [[cx, T + 0.5, 0.04], [cx, 1.34, 0.04], [cx, 1.34, -0.72], [cx, 3.0, -0.72]], 0.075, { brackets: [2.55], wall });
-    valve(p, line.station(0.32), 0.075, { up: [0, 0, 1], paint: 'pearlCool', wheel: 'steelDark', size: 0.13, frost: 0 });
-    flange(p, line.station(0.04), 0.075, { paint: 'pearlCool', frost: 0 });
-    gauge(p, [cx + 0.02, 1.4, 0.04], [0, 0, 1], { value: 0 });
+    const line = coolantMain(p, [[cx, T + 0.5, 0.04], [cx, 1.62, 0.04], [cx, 1.62, -0.68], [cx, 2.5, -0.68]], 0.12, { wall, every: 1.4 });
+    valve(p, line.station(0.42), 0.12, { up: [0, 0, 1], paint: 'pearlCool', wheel: 'steelDark', size: 0.2, frost: 0 });
+    flange(p, line.station(0.05), 0.12, { paint: 'pearlCool', frost: 0 });
+    gauge(p, [cx, 1.73, -0.32], [0, 0, 1], { value: 0, r: 0.07 });
   }
-  // The manifold that joins them, along the wall, and its gold lines.
-  coolantMain(p, [[-3.4, 3.0, -1.04], [-3.4, 3.0, -0.72], [3.4, 3.0, -0.72], [3.4, 3.0, -1.04]], 0.1, { bellows: [1.2, 5.6], brackets: [0.4, 2.3, 4.4, 6.6], wall, every: 1.6 });
+  // The header they feed: as thick as a leg, down to the floor at the tank's end and away up the wall past the cabinets.
+  const head = coolantMain(p, [[at(-3.38), 0.12, -0.7], [at(-3.38), 2.5, -0.7], [at(2.02), 2.5, -0.7], [at(2.02), 5.0, -0.7]], 0.15, { bellows: [3.55], brackets: [1.3, 9], wall, every: 1.5 });
+  flange(p, head.station(0.16), 0.15, { paint: 'pearlCool', frost: 0 });
+  valve(p, head.station(1.35), 0.15, { up: [0, 0, 1], paint: 'pearlCool', wheel: 'steelDark', size: 0.23, frost: 0 });
+  // What runs it: three cabinets shoulder to shoulder, and light to work by.
+  for (const [i, h] of [2.05, 2.05, 1.6].entries()) p.merge(cabinet(0.5, h, 0.46, { paint: i === 1 ? 'pearl' : 'pearlCool', frost: 0, doors: 1, seed: i + hand * 3, lamps: i === 1 ? [0x9fe8c8, 0xffc070] : [0x9fe8c8] }), at(2.5) + i * 0.52 * hand, 0.02, -0.84);
+  for (const x of [-1.9, 0.6]) {
+    p.add('pearlCool', box(1.5, 0.08, 0.22, 0.02, { open: ['-z'] }).translate(at(x), 3.02, -0.96), {});
+    p.lens(box(1.4, 0.02, 0.14, 0.004).rotateX(0.3).translate(at(x), 2.965, -0.93), 0xe8efff, 2.6);
+  }
   for (const [y, r] of [[2.72, 0.024], [2.64, 0.018]] as const) goldLine(p, [[at(-3.3), y, -1.04], [at(-3.3), y, -0.82], [at(-2.65), y, -0.82], [at(-2.65), 0.95, -0.82], [at(-2.65), 0.95, -0.1], [at(-2.65), 0.76, -0.1]], r, { wall: { toward: [0, 0, -1], reach: 0.1 } });
   // Between the pumps: a filter bank, its three bowls on one header, and the frame that carries them all.
   for (let i = 0; i < 3; i++) {

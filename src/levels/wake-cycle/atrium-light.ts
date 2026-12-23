@@ -32,6 +32,9 @@ const bounce = () => bounceVolume({
     // The plant bays' own lamps, under their lintels.
     const px = Math.abs(x) - 18.6, pz = Math.abs(dz) - 18.6, plant = 1.5 * Math.exp(-(px * px + pz * pz) / 2.2) * ease(6, 4, y);
     if (plant > 0.15) return { light: light * 0.5 + plant, from: [-Math.sign(x) * 0.42, 0.7, -Math.sign(dz) * 0.42] };
+    // And the work lamps over the coolant skids.
+    const sx = Math.max(0, Math.abs(Math.abs(x) - 10) - 2.6), sz = dz - 19.2, skids = 1.1 * Math.exp(-(sx * sx + sz * sz) / 1.6) * ease(3.6, 2.6, y);
+    if (skids > 0.15) return { light: light * 0.5 + skids, from: [0, 0.75, -0.66] };
     const l = Math.max(1, Math.hypot(r, 9 - y)); // it comes from the middle of the column
     return { light, from: [-x / l * 0.95, (9 - y) / l * 0.95, -dz / l * 0.95] };
   },
