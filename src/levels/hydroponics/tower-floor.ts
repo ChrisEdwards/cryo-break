@@ -29,6 +29,7 @@ export function towerFloorMaterial(mats: Mat[], vault: (x: number, z: number) =>
     put('diffuseColor.rgb = albedo;', `diffuseColor.rgb = albedo * (layer > ${(DECK_LAYER.plank - 0.5).toFixed(1)} && layer < ${(DECK_LAYER.plank + 0.5).toFixed(1)} ? 0.4 + 0.22 * wear : layer > 1.5 && layer < 2.5 ? 0.42 : layer < 0.5 ? 0.5 : 0.66);
     float wetness = (1.0 - crust) * (1.0 - 0.5 * coat) * step(0.9, Ng.y);
     rough = mix(rough, min(rough, 0.17 + 0.2 * deckNoise(P * 1.3) * deckNoise(P * 0.37 + 5.0) + 0.1 * grain), wetness * 0.9); metal *= 1.0 - 0.6 * wetness;
+    if (layer > ${(DECK_LAYER.plank - 0.5).toFixed(1)} && layer < ${(DECK_LAYER.plank + 0.5).toFixed(1)}) rough += 0.2; // ribbed: it drains, and mirrors less
     // Frost sits on the crowns of the tread in loose drifts: speckled, never a solid patch.
     float shore = deckNoise(P * 0.55 + 3.1) * 0.5 + deckNoise(P * 1.9) * 0.28 + deckNoise(P * 6.7) * 0.22;
     float lace = smoothstep(0.6, 0.95, shore) * smoothstep(0.3, 0.95, deckNoise(P * 31.0) * 0.55 + deckNoise(P * 83.0) * 0.45) * wetness * (1.0 - 0.8 * wear);
@@ -44,7 +45,9 @@ export function towerFloorMaterial(mats: Mat[], vault: (x: number, z: number) =>
         vec3 soak = vec3(0.0);
         float inHall = smoothstep(${(HALL_WEST - 1.5).toFixed(1)}, ${(HALL_WEST + 1).toFixed(1)}, vDeckW.x); // the passage sees no towers but at its mouth
         for (int i = 0; i < ${TOWERS.length}; i++) { vec2 to = uTowers[i].xy - vDeckW.xz; float d2 = dot(to, to); if (uTowers[i].w > vDeckW.y) soak += vec3(0.07, 0.18, 0.13) / (1.0 + max(0.0, d2 - 3.0) * 0.12); }
-        totalEmissiveRadiance += (towerMirror(vDeckW, R, deckRough) * vec3(0.42, 0.92, 0.62) * (0.10 + 0.30 * grazing) * (1.0 - smoothstep(0.3, 0.75, deckRough)) * (0.62 + 0.38 * deckNoise(vDeckW.xz * 2.3)) * inHall + vec3(0.05, 0.15, 0.09) * channelBars(vDeckW) + soak * diffuseColor.rgb) * uTowerGlow * deckAO * step(0.5, vDeckN.y);
+        // Only the heart of each reflection: its skirts, added up over twelve towers, painted the whole floor green.
+        vec3 seen = towerMirror(vDeckW, R, deckRough); seen *= smoothstep(0.12, 0.75, seen.g);
+        totalEmissiveRadiance += (seen * vec3(0.42, 0.92, 0.62) * (0.08 + 0.22 * grazing) * (1.0 - smoothstep(0.3, 0.75, deckRough)) * (0.62 + 0.38 * deckNoise(vDeckW.xz * 2.3)) * inHall + vec3(0.10, 0.31, 0.18) * channelBars(vDeckW) + soak * diffuseColor.rgb) * uTowerGlow * deckAO * step(0.5, vDeckN.y);
       }`);
   };
   material.customProgramCacheKey = () => `${key} tower hall`;

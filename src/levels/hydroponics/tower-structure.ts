@@ -80,13 +80,13 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
       [THREE.MathUtils.lerp(end[0], d[0], t), y - 0.022, THREE.MathUtils.lerp(end[2], d[2], t)], 0.016, deep * 0.6, DARK);
   }
   for (const [start, finish] of [[a, end], [c, d]]) {
-    beam(b, [start[0], y - 0.075, start[2]], [finish[0], y - 0.075, finish[2]], 0.16, 0.15, SILVER);
+    beam(b, [start[0], y - 0.075, start[2]], [finish[0], y - 0.075, finish[2]], 0.16, 0.15, truss ? SILVER : DARK);
     if (truss) beam(b, [start[0], y - 0.60, start[2]], [finish[0], y - 0.60, finish[2]], 0.14, 0.23, STEEL);
   }
   const bays = Math.ceil(length / 2.55);
   for (let i = 0; i <= bays; i++) {
     const t = i / bays, l = left(t), r = right(t);
-    beam(b, [l[0], y - 0.092, l[2]], [r[0], y - 0.092, r[2]], 0.104, 0.18, SILVER);
+    beam(b, [l[0], y - 0.092, l[2]], [r[0], y - 0.092, r[2]], 0.104, 0.18, truss ? SILVER : DARK);
     if (!truss || i === bays) continue;
     const nextL = left((i + 1) / bays), nextR = right((i + 1) / bays);
     for (const [start, end] of [[l, nextL], [r, nextR]]) {

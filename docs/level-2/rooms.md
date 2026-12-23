@@ -324,7 +324,7 @@ The architecture review covered the reveal (TH1), bridge (TH2), return channel (
 
 #### Cost and checks
 
-**Cost:** about 190,000 to 880,000 triangles and 97 to 187 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler or Pollinator trailing a player who never stops.
+**Cost:** about 190,000 to 880,000 triangles and 84 to 195 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler or Pollinator trailing a player who never stops.
 
 - `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`: both visits from the dev shortcut. `tower-return.js` and `tower-keycard.js` play their fights through, and `tower-hall-photos.js` takes both visits' pictures.
 - The dev shortcut to the return is `__cryo.emit('tower-hall-return')` from the deck. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built.

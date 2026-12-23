@@ -97,13 +97,13 @@ export function finishChannel(b: LevelBuilder) {
 
   for (const [start, end] of GRATES) {
     for (const x of [start + 0.12, end - 0.12]) {
-      beam(b, [x, HALL_FLOOR - 0.23, -122.88], [x, HALL_FLOOR - 0.23, -119.12], 0.20, 0.27, STEEL);
+      beam(b, [x, HALL_FLOOR - 0.23, -122.88], [x, HALL_FLOOR - 0.23, -119.12], 0.20, 0.27, DARK);
     }
     hallIceCluster(b, [start + 0.25, HALL_FLOOR - 0.16, -122.8], [end - 0.25, HALL_FLOOR - 0.16, -122.8], start + 595, 0.45);
     // A strip light under each grate, hung from the bearing bars clear of the icicles on the grate's edge.
     const mid = (start + end) / 2;
     lightFixture(b, { at: [mid, HALL_FLOOR - 0.09, -122.48], face: [0, -1, 0], along: [1, 0, 0], size: [1.62, 0.13],
-      emit: (g) => hallGrowStrip(b, g, mid, 0.62), lamp: mid > 110 ? [0xbad5c6, 7.2, 7.5] : undefined });
+      emit: (g) => hallGrowStrip(b, g, mid, 0.62), lamp: mid > 110 ? [0xa4dcc0, 3.4, 7.5] : undefined });
   }
   for (const [x, z] of [[81.2, -121.05], [91.8, -121.35], [104, -121.08], [113.5, -121.63], [119.2, -121.11], [124.2, -121.34], [130.4, -121.24]]) {
     glazePatch(b, x, y + 0.031, z, 3.5, 0.82, x * 19);
@@ -111,7 +111,7 @@ export function finishChannel(b: LevelBuilder) {
   // Amber service lights on the bare wall at each end, clear of the access panels.
   for (const x of [74.5, 132.45]) {
     lightFixture(b, { at: [x, y + 2.34, -123], face: [0, 0, 1], along: [1, 0, 0], size: [0.41, 0.17],
-      emit: (g) => b.glow(g, AMBER, 2.8), lamp: [AMBER, 34, 12] });
+      emit: (g) => b.glow(g, AMBER, 2.8), lamp: [AMBER, 26, 22] });
   }
 }
 
