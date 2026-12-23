@@ -1,18 +1,23 @@
 // Where a level's loading time goes, on the built game as players get it:
-//   npm run load-time -- [level] [--runs 5] [--profile] [--timeline] [--continue [seconds]]
+//   npm run load-time -- [level] [--runs 5] [--profile] [--timeline] [--against <commit>] [--continue [seconds]]
 // `--timeline`: each run on one clock, page and workers side by side.
+// `--against main`: this tree and that commit by turns, in pairs: the only fair comparison on a machine others are using.
 // `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
 // the level's first frame. It also says how long the click took to be answered on screen.
 // Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
+import { execFileSync } from 'node:child_process';
+import { rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), profile = args.includes('--profile'), timeline = args.includes('--timeline');
-const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && !/^\d/.test(a)) ?? 'hydroponics';
+const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && !/^\d/.test(a) && args[i - 1] !== '--against') ?? 'hydroponics';
+const against = args.includes('--against') ? args[args.indexOf('--against') + 1]! : null;
 const resume = args.includes('--continue'), think = Number(args[args.indexOf('--continue') + 1]) || 0;
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
+if (against) await compare(against);
 await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: profile ? false : undefined } });
 const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5400 } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
@@ -45,6 +50,29 @@ for (let i = 0; i <= runs; i++) {
 times.sort((a, b) => a - b);
 console.log(`${level}: median ${(times[times.length >> 1]! / 1000).toFixed(2)}s, best ${(times[0]! / 1000).toFixed(2)}s of ${times.length}`);
 await browser.close(); server.httpServer.close(); process.exit(0);
+
+async function compare(commit: string): Promise<never> {
+  const there = `${outDir}-src`, git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, stdio: 'pipe' });
+  git('worktree', 'add', '--detach', there, commit); symlinkSync(join(ROOT, 'node_modules'), join(there, 'node_modules'));
+  const urls: string[] = [], names = ['here', commit], took: number[][] = [[], []];
+  try {
+    // (its own build, by its own config: the bake is made by the code it is for)
+    for (const [i, root] of [ROOT, there].entries()) {
+      execFileSync(join(ROOT, 'node_modules/.bin/vite'), ['build', '--outDir', `${outDir}-${i}`, '--emptyOutDir', '--logLevel', 'error'], { cwd: root, stdio: 'inherit' });
+      urls.push((await preview({ root, logLevel: 'silent', build: { outDir: `${outDir}-${i}` }, preview: { port: 5400 + i } })).resolvedUrls!.local[0]!);
+    }
+    const chrome = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] }), context = await chrome.newContext({ viewport: { width: 1280, height: 720 } });
+    for (let n = 0; n <= runs; n++) for (const i of n % 2 ? [0, 1] : [1, 0]) {
+      const page = await context.newPage(); await page.goto(`${urls[i]}?level=${level}&playtest`);
+      await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
+      const ms = await page.evaluate(() => performance.now()); if (n) took[i]!.push(ms / 1000); await page.close();
+    }
+    await chrome.close();
+  } finally { rmSync(join(there, 'node_modules')); git('worktree', 'remove', '--force', there); for (const i of [0, 1]) rmSync(`${outDir}-${i}`, { recursive: true, force: true }); }
+  took.forEach((t, i) => { const s = [...t].sort((a, b) => a - b); console.log(`${names[i]!.padEnd(10)} best ${s[0]!.toFixed(2)}s, median ${s[s.length >> 1]!.toFixed(2)}s`); });
+  const gained = took[0]!.map((t, n) => t - took[1]![n]!); console.log(`${level}, pair by pair: ${gained.map((d) => d.toFixed(2)).join(' ')} (faster in ${gained.filter((d) => d < 0).length} of ${gained.length})`);
+  process.exit(0);
+}
 
 interface Slice { name: string; ph: string; ts: number; dur?: number; pid: number; tid: number; id?: string; id2?: { local?: string }; cat: string; args?: { name?: string } }
 function lanes({ traceEvents }: { traceEvents: Slice[] }) {

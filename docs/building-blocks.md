@@ -209,19 +209,21 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 `src/render/painters.ts` paints the procedural textures (material recipes, skin weathering, ice patterns, leaf blades) in workers while a level loads. The texture object exists at once; its pixels arrive before the first frame. The pixels are the same as when they were painted on the page.
 
 - **A new one:** write a function with no DOM and no three, add it to `paint-jobs.ts`, and call `commission(job, textures, done)`. Recipes and skins already go this way.
-- **Pixels that hang on functions** (floor plans) can't go to a worker. Wrap the work in `chore(() => …)`: it runs once everything else is under way.
+- **Pixels that hang on functions** (floor plans, bounced light) can't go to a worker. Wrap the work in `chore(() => …)`: it runs once everything else is under way, in time the page would spend waiting for the crew.
+- **Order the longest first.** Ice patterns take 0.5 s and used to be asked for by the last shaders. A level with ice calls `orderIce()` in its `preload`.
+- **Pixels off a canvas:** send the canvas as an `ImageBitmap` and let the painter read it (`bakeSkin`). `getImageData` cost the page 25 ms a skin. Draw stripes and anything else with a `clip` on a document canvas and copy it over: an `OffscreenCanvas` doesn't smooth a clip's edge.
 - **Pixels from elsewhere** (a download, a worker of your own): `owe(promise)`. The first frame waits for it, the build doesn't.
 - **Reading a texture's size or pixels in a level's build** goes in `whenPainted(texture, () => …)`: until its painter is done the size is 1 × 1 (Cold Storage's orange tank came out grey). The texture you make from it can exist at once and be filled in there.
 - **Call `materials()` on a `ModelSkin` early in the build**, not on first sight: after loading, it is painted on the page and hitches.
 
 ## Loading a level
 
-Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the same picture (medians of 5, built game, 16-core Mac under load). Measure with `npm run load-time -- [level] [--runs 5] [--profile]`, or `--continue [seconds]` for the title's Continue. It prints how long the page waited for the workers; `--profile` names the functions that cost most.
+Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the same picture (medians of 5, built game, 16-core Mac under load). Measure with `npm run load-time -- [level] [--runs 5] [--profile]`, or `--continue [seconds]` for the title's Continue. It prints how long the page waited for the workers; `--profile` names the functions that cost most, `--timeline` lays page, crew and painters on one clock, and `--against <commit>` loads this tree and that one by turns: with others on the machine, single numbers mean nothing (2.0 to 3.5 s for one build within an hour).
 
 **How it works**
 - **The bake** (`src/game/level-bake.ts`, `scripts/level-bake.ts`). `vite build` builds each level once and ships what took longest to find out: which coplanar faces move, and which piece goes into which mesh. Nothing is committed, so nothing goes stale. While developing, the first load after a level changes searches (about 10 s slower) and keeps the answer in `node_modules/.cache/cryo-bake`. A bake that doesn't match, in its shapes or in how they are batched, is refused and the level is built the slow way.
 - **Later shapes** (`src/render/later.ts`). Kit parts are recipes, made when somebody looks at one. The page seldom looks, so it makes few of them.
-- **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts` (Hydroponics and Wake Cycle), workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
+- **The crew** (`src/game/level-crew.ts`). For levels in `src/levels/crewed.ts` (Hydroponics and Wake Cycle), workers run the same `build` and make the meshes between them. The page meanwhile makes colliders, lights, robots and materials, compiles the shaders, then fills the meshes. A lot too big for one hand is made in parts and put together on the page (`tasksOf`, `whole`). The whole level is there before play starts. Work starts at page open, or behind the title and the report screen for the level that Continue leads to.
 
 **What a crewed level's `build` must do**
 - Come out the same every time: no `Math.random`, no clock. `tests/level-crew.test.ts` checks it.
@@ -231,7 +233,10 @@ Hydroponics takes 5.2 s from page open to playable, down from 17.2 s, with the s
 - Touch a kit part's attributes only if you must. Reading one makes it, on the page and in every worker.
 
 **Working on load time**
-- **A message to a worker that is still starting waits until the page is idle.** Painters hired mid-build sat for 4.5 s. Hire early and wait for "ready" (`staffed`), or put the orders in the worker's `name`. Deal jobs out at once: a busy page can't hear that a worker is free.
+- **A message to a worker that is still starting waits until the page is idle.** Painters hired mid-build sat for 4.5 s. Hire early and wait for "ready" (`staffed`), or put the orders in the worker's `name`. Deal jobs out at once: a busy page can't hear that a worker is free. Say "ready" from a `setTimeout`, not from the script's top level: until the script has ended the page still sets messages aside, and two painters in six sat idle for 1.4 s. A worker's first canvas waits for the page too, so the painters open one before they say it.
+- **Six downloads at a time.** 130 voice clips asked for at page open held the crew's bake up for as much as 0.8 s. What the level can start without is fetched with `priority: 'low'`.
+- **Look at who finishes last.** Four hands waited half a second for the one with the atrium. Seven hands instead of five gained nothing: each builds the level before it starts.
+- **To prove a change alters no picture**, hash every pixel buffer that goes into `texSubImage2D/3D` before and after, in every zone. Screenshots differ in dust and screens.
 - **Give a new lazy shape a tight `reach`.** `Part.add` asks every shape whether it is a bolt, and one that can't say is made on the page to find out. Loose bounds made 5,400 shapes there; exact ones took Level 1 from 3.05 s to 2.2 s, measured in turns. `tests/tiers.test.ts` holds the bounds to the truth: add your shape to its list.
 - **Compile shaders with a render target bound.** `renderer.compile` for the screen makes different programs from the ones the post chain draws with: 260 programs instead of 159, and a second of linking in the first frame.
 
