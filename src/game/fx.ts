@@ -129,6 +129,8 @@ class SparkSystem {
 // ---------- Physical debris ----------
 interface Wreck {
   root: THREE.Group; remaining: number; skins: THREE.SkinnedMesh[];
+  /** Round everything left of it, so that a wreck behind you isn't drawn. */
+  around: THREE.Sphere; box: THREE.Box3;
 }
 interface DebrisRender {
   wreck?: Wreck; shardMaterial?: THREE.Material;
@@ -276,6 +278,9 @@ export class FX {
     // painted armour is never a lamp, even mid hit-flash
     const glowing = !sm.map && (sm.emissiveIntensity ?? 0) > 0.05 && sm.emissive && sm.emissive.getHex() !== 0 || (m0 as THREE.MeshBasicMaterial).isMeshBasicMaterial;
     if (glowing) base.setRGB(0.05, 0.05, 0.055); // burnt-out lights and cells go dark
+    // What has no picture on it is lamps, cells and dark joints: one scrap for all of a wreck's, one draw less for each wreck.
+    const plain = !cold && !sm.map && !sm.normalMap && !sm.roughnessMap ? [...cache.values()].find((m) => m.userData.plain) : undefined;
+    if (plain) { cache.set(m0, plain); return plain; }
     const mat = new THREE.MeshStandardMaterial({
       color: cold && !glowing ? base.multiplyScalar(0.8).lerp(RIME, 0.45) : base.multiplyScalar(0.55), map: sm.map ?? null, normalMap: sm.normalMap ?? null, roughnessMap: sm.roughnessMap ?? null,
       roughness: Math.min(1, (sm.roughness ?? 0.6) + 0.25), metalness: sm.metalness ?? 0.6,
@@ -283,6 +288,7 @@ export class FX {
       emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0, emissiveMap: sm.map ?? null,
     });
     if (!cold) this.cooling.push({ mat, t: 0, max: rnd(1.6, 2.8), k: glowing ? 1.2 : 1.1 });
+    mat.userData.plain = !mat.map && !mat.normalMap && !mat.roughnessMap;
     cache.set(m0, mat); out = mat;
     return out;
   }
@@ -304,7 +310,7 @@ export class FX {
     }
     if (only && pieces.length === 0) return;
     const wreck: Wreck | undefined = pieces.length > 1
-      ? { root: new THREE.Group(), remaining: pieces.length, skins: [] } : undefined;
+      ? { root: new THREE.Group(), remaining: pieces.length, skins: [], around: new THREE.Sphere(), box: new THREE.Box3() } : undefined;
     const materials = new Set<THREE.Material>(), casting = new Set<THREE.Material>();
     const fragments = pieces.map((m) => {
       const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache, extraMat === this.iceMat));
@@ -329,12 +335,13 @@ export class FX {
       // Each physics body moves one rigid bone; wrecks retain their actual shell pieces and textures.
       wreck.root.name = 'Robot wreck';
       wreck.skins = skinify(wreck.root, materials);
-      for (const skin of wreck.skins) { skin.frustumCulled = false; skin.castShadow = casting.has(skin.material as THREE.Material); skin.receiveShadow = skin.userData.shadowSet = true; }
+      for (const skin of wreck.skins) { skin.boundingSphere = wreck.around; skin.castShadow = casting.has(skin.material as THREE.Material); skin.receiveShadow = skin.userData.shadowSet = true; }
       for (const m of pieces) if (m.owned) m.geo.dispose();
       this.scene.add(wreck.root);
       this.wrecks.add(wreck);
     }
     for (const { pose, size, velocity, life } of fragments) this.addDebris(pose, size, velocity, life, undefined, { wreck });
+    if (wreck) this.boundWrecks();
     if (!only) root.removeFromParent();
   }
 
@@ -438,6 +445,13 @@ export class FX {
     }
   }
 
+  private boundWrecks() {
+    for (const w of this.wrecks) w.box.makeEmpty();
+    for (const d of this.debris) d.wreck?.box.expandByPoint(d.mesh.position);
+    // (a piece's own reach, past its middle)
+    for (const w of this.wrecks) w.box.expandByScalar(1).getBoundingSphere(w.around);
+  }
+
   update(dt: number, camera: THREE.Camera) {
     this.glow.update(dt); this.smoke.update(dt); this.sparks.update(dt);
     for (const l of this.lights) {
@@ -478,6 +492,7 @@ export class FX {
         if (k <= 0) { this.discardDebris(d); this.debris.splice(i, 1); }
       }
     }
+    if (this.wrecks.size) this.boundWrecks();
     if (this.shardBatches.size) this.syncShards();
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
     this.fovPunch *= Math.max(0, 1 - dt * 8);

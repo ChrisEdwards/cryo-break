@@ -3,6 +3,7 @@
 // panel (src/render/hullscreen.ts), 'pod' / 'podVitals' the cryo pods' displays (src/render/podscreen.ts), 'holo' the
 // planning table's hologram.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ScreenDef } from '../game/level';
 import type { StationHeat } from '../game/heat';
 import { hullScreen } from './hullscreen';
@@ -49,17 +50,20 @@ function hologram(w: number, d: number): Screen {
   const map = (x: number, z: number) => new THREE.Vector3((x - cx) * k, 0, (z - cz) * k);
   const lineMat = new THREE.LineBasicMaterial({ color: hdr(0x8fd0ff, 1.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const fillMat = new THREE.MeshBasicMaterial({ color: hdr(0x2a6aa0, 0.6), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  // (all the rooms in one mesh, all their outlines in another: two tables stand in the heaviest fight of the level)
+  const lines: THREE.Vector3[] = [], fills: THREE.BufferGeometry[] = [];
   for (const [i, r] of PLAN.entries()) {
     const y = 0.02 * (i % 3);
     const pts = r.pts.map(([x, z]) => map(x, z).setY(y));
-    root.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    pts.forEach((p, n) => lines.push(p, pts[(n + 1) % pts.length]!));
     const sh = new THREE.Shape(r.pts.map(([x, z]) => { const v = map(x, z); return new THREE.Vector2(v.x, -v.z); }));
-    const fg = new THREE.ShapeGeometry(sh); fg.rotateX(-Math.PI / 2); fg.translate(0, y - 0.005, 0);
-    root.add(new THREE.Mesh(fg, fillMat));
+    fills.push(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).translate(0, y - 0.005, 0));
   }
+  root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lines), lineMat), new THREE.Mesh(mergeGeometries(fills)!, fillMat));
   // the reactor well and core, as rings
   const ringMat = new THREE.MeshBasicMaterial({ color: hdr(0xa9c7ff, 1.4), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-  for (const r of [11, 6, 3]) { const c = map(0, -81); const ring = new THREE.Mesh(new THREE.RingGeometry(r * k - 0.004, r * k, 48), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.copy(c).setY(0.01); root.add(ring); }
+  const well = map(0, -81);
+  root.add(new THREE.Mesh(mergeGeometries([11, 6, 3].map((r) => new THREE.RingGeometry(r * k - 0.004, r * k, 48).rotateX(-Math.PI / 2).translate(well.x, 0.01, well.z)))!, ringMat));
   // grid floor of the projection
   const grid = new THREE.GridHelper(Math.max(w, d), 24, 0x4f88c0, 0x2a4a70); (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.18; grid.position.y = -0.03; root.add(grid);
   // scan line sweeping across

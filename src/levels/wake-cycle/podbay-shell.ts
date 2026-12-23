@@ -305,7 +305,10 @@ export function hatchPanels(): FractDef['chunks'] {
 
 /** The end wall: rounded pearl panels under one great arch, a deep round-headed reveal for the door, and three mains that loop over it all. */
 function portal(b: LevelBuilder, run: Run) {
-  vaultBay(run.length - 0.3, CORNICE - 0.2, { ...PAD, seed: 31 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2, 0, -0.16)));
+  // (round the doorway, not across it: one sheet from corner to corner hung in the open door)
+  const L = run.length - 0.3, way = 1.7, over0 = 3.7, padAt = (x: number, y: number) => run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2 + x, y, -0.16));
+  for (const s of [-1, 1]) vaultBay(L / 2 - way, CORNICE - 0.2, { ...PAD, seed: 31 }).place(b, padAt(s * (L / 2 + way) / 2, 0));
+  vaultBay(2 * way, CORNICE - 0.2 - over0, { ...PAD, base0: 0.02, seed: 31 }).place(b, padAt(0, over0));
   // (behind the padding, where this wall meets the slanting ones)
   for (const s of [-1, 1]) new Part().add('ink', box(0.6, CORNICE, 0.2, 0.004).translate(s * 5, CORNICE / 2, -24.16), {}).place(b, [0, 0, 0]);
   new Part().add('ink', box(10.2, 1.4, 0.06, 0).translate(0, CORNICE - 0.6, -24.2), {}).place(b, [0, 0, 0]);

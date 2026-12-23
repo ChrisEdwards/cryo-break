@@ -78,13 +78,30 @@ describe('coplanar resolution (unit)', () => {
 
 const still = new THREE.MeshBasicMaterial();
 for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
-  let visible: ZFight[] = [], moved = 0, lost = 0;
+  let visible: ZFight[] = [], moved = 0, lost = 0, hung: string[] = [];
   beforeAll(async () => {
     const physics = new Physics(); await physics.init();
     const b = new LevelBuilder(physics); def.build(b);
     b.build(new Proxy({}, { get: () => new THREE.MeshBasicMaterial() }) as Record<string, THREE.Material>); physics.world.step();
     moved = b.coplanar.moved; lost = labelsLost(b);
     const pieces: Piece[] = []; for (const [mat, list] of b.geometry()) for (const g of list) pieces.push({ mat: g.userData.skin ?? mat, g });
+    // A wall drawn across a doorway has no collider to give it away: you walk through it, and nobody sees the next room.
+    const cast = new THREE.Raycaster(), both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    for (const { id, pos, size, axis, hatch } of b.data.doors) if (!hatch) {
+      const at = new THREE.Vector3(...pos), way = axis === 'x' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), side = axis === 'x' ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), w = axis === 'x' ? size[0] : size[2], reach = 1.2;
+      const box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(...size)).expandByVector(way.clone().multiplyScalar(reach));
+      for (const { mat, g } of pieces) {
+        if (!g.boundingBox) g.computeBoundingBox();
+        if (!g.boundingBox!.intersectsBox(box)) continue;
+        const mesh = new THREE.Mesh(g, both);
+        let hits = 0;
+        for (const u of [-0.3, 0, 0.3]) for (const v of [-0.25, 0, 0.25]) {
+          cast.set(at.clone().addScaledVector(side, u * w).addScaledVector(way, -reach).setY(at.y + v * size[1]), way); cast.far = 2 * reach;
+          if (cast.intersectObject(mesh, false).length) hits++;
+        }
+        if (hits > 4) hung.push(`${id}: ${mat} (${hits} of 9)`);
+      }
+    }
     // What the merged geometry never holds: ice, water and machines with their own meshes, and every door leaf, shut and open.
     const own = (root: THREE.Object3D, name: string) => {
       root.updateWorldMatrix(true, true);
@@ -101,6 +118,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): no z-fighti
     visible = visibleZFights(physics, left).sort((x, y) => y.area - x.area);
   }, 120000);
   it('every printed label has its own place on the sheet', () => expect(lost).toBe(0));
+  it('nothing is drawn across an open doorway', () => expect(hung).toEqual([]));
   it('the build separated its coplanar surfaces', () => expect(moved).toBeGreaterThan(0));
   it('what the player can see shares no plane (under 0.1 m2 in all, no patch over 0.05 m2)', () => {
     const list = visible.slice(0, 5).map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(1))} ${(f.area * 1e4).toFixed(0)} cm2`).join('; ');
