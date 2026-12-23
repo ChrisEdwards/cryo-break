@@ -28,6 +28,12 @@ The game decides layout and every screen; the pictures decide architecture, mate
 - **AT3:** the walkway's edge is a solid white parapet. Keep today's edge and its collider, and take only the enamel and the dark cap.
 - **CS2:** the floor went dark and dry. It's the pale ice sheet of CS1 and CS3.
 - **CS4:** the thaw ends in a hard circle. Its edge is ragged and slushy, and only as wide as the thaw built today. The tanks keep their stencils.
+- **MD2:** the draped trolley in the pool of light is new. It may stand there only if it's scenery with no collider in the fight's way.
+- **MD1, MD4, TC1:** small amber lamps along the floor. Amber is the way on and nothing else, so leave them out or make them white.
+- **MD3:** the far canister glows amber. Canisters are pale cyan everywhere.
+- **MD1, MD4:** the glowing ceiling is nearly white-hot. Keep it even but dimmer, so the theatre's pool of light is brighter than the ward.
+- **TC1:** the padded benches stand out from the wall. Keep them within today's colliders.
+- **TC4:** the big bellows pipes in the pit are new. The pit's floor, the ways out of it and the jump stay as they are.
 - **WM3:** the crane's cab has a new sloped shape. Today's cab stays; take the ice, the trolley's detail, and the tanks' steel bands and frost line.
 - **AT6:** the purge pours from big columns at the picture's edges. The four manifolds stay where they are, and the mist keeps the shape the fight was tuned for.
 
