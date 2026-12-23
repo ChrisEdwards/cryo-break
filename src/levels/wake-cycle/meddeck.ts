@@ -79,13 +79,6 @@ function equipment(b: LevelBuilder) {
   inMed(b, () => booms(CROWN - 0.12).place(b, [TABLE[0], 0, TABLE[1]]));
 }
 
-/** A sign's plate, in clean plum in place of the farm's scratched steel. What it says is untouched. */
-function plates(b: LevelBuilder, build: () => void) {
-  const geo = b.geo;
-  b.geo = (mat, g, o) => mat === 'steel' ? put(b, 'plum', toRing(g), { shadow: false }) : geo.call(b, mat, g, o);
-  try { build(); } finally { b.geo = geo; }
-}
-
 /** Screens and signs, in their own housings and their own materials. */
 function screens(b: LevelBuilder) {
   BEDS.forEach(({ x, z, east }, i) => wallScreen(b, x + (east ? -0.35 : 0.35), 1.85, z + (east ? 0.85 : -0.85), east ? WEST : EAST, OCCUPIED.includes(i) ? 'vitals' : 'off', 0.46));
@@ -93,14 +86,12 @@ function screens(b: LevelBuilder) {
   for (const [z, monitor] of DESKS) terminal(b, EDGE - 0.49, DECK_Y, z, EAST, [monitor], { chair: false, desk: false });
   wallScreen(b, -42.73, 1.77, -81.8, EAST, 'vitals', 0.58);
   hullMonitor(b, -21.04, 2.85, -83.47, WEST, 0.88, DECK, { conduit: 0.65 });
-  plates(b, () => {
   for (const [z, type] of [[TRANSFER, 'theatre'], [SCRUB, 'scrub']] as const) { sign(b, WALL + 0.62, 4.24, z, EAST, type, 1.50); sign(b, WALL - 0.62, 4.24, z, WEST, 'medDeck', 1.32); }
   sign(b, -27.4, 2.55, -69.08, 0, 'triage', 1.88);
   sign(b, -32.62, 2.17, -84.94, EAST, 'oxygen', 0.71);
   sign(b, -35.15, 2.33, -92.84, Math.PI, 'scrub', 1.10);
   sign(b, EDGE + 0.16, 5.25, -81.15, EAST, 'observation', 1.03);
   sign(b, -45.95, 2.36, -73.35, EAST, 'observation', 1.24);
-  });
 }
 
 export function buildMedDeck(b: LevelBuilder) {
@@ -122,7 +113,6 @@ export function buildMedDeck(b: LevelBuilder) {
     p.place(b, [0, 0, 0]);
   });
   equipment(b); screens(b); medLamps(b);
-  b.beacon(-21.92, 4.72, -81, { intensity: 5, dist: 6, under: true });
   D.sounds.push({ kind: 'fan', pos: [TABLE[0], 6.04, TABLE[1]] }, { kind: 'fan', pos: [-27.4, 4.90, -71.2] });
   for (const [x, z] of [[-27, -76], [-27, -87.3], [-38, -87], [-41.6, -77]] as const) D.sounds.push({ kind: 'buzz', pos: [x, 4.4, z] });
   D.pickups.push({ kind: 'health', pos: [-30.14, 2.02, -69.44], amount: 25 }, { kind: 'cells', pos: [-24.0, 0.93, -92.45], amount: 40 });

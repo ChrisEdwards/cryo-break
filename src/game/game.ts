@@ -752,9 +752,20 @@ export class Game {
       // the leaf itself is no obstacle: aim at the face on this side
       if (glazed) { if (axis === 'x') _sightTo.z += Math.sign(eye.z - z) * (size[2] / 2 + 0.1); else _sightTo.x += Math.sign(eye.x - x) * (size[0] / 2 + 0.1); }
       _sightFrom.copy(eye); if (k % 2) _sightFrom.addScaledVector(this.player.vel, 0.25);
-      if (this.physics.los(_sightFrom, _sightTo)) { seen.at = now; return true; }
+      if (this.seesTo(_sightFrom, _sightTo)) { seen.at = now; return true; }
     }
     return now - seen.at < 1.2;
+  }
+  /** A clear line, or one with nothing but whole panes of glass across it. */
+  private seesTo(from: THREE.Vector3, to: THREE.Vector3) {
+    const dir = to.clone().sub(from), at = from.clone(); let left = dir.length() - 0.05; dir.normalize();
+    for (let panes = 0; panes < 4 && left > 0; panes++) {
+      const hit = this.physics.ray(at, dir, left, Q_WORLD);
+      if (!hit) return true;
+      if (!this.fracts.some((f) => f.collider === hit.collider && f.def.kind === 'glass')) return false;
+      at.copy(hit.point).addScaledVector(dir, 0.1); left -= hit.dist + 0.1;
+    }
+    return left <= 0;
   }
   /** draw only the zone you're in and the ones it can see (and those behind open doors); null: everything */
   showZones(z: Zone | null) {

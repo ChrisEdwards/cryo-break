@@ -23,7 +23,7 @@ export function buildTheatre(b: LevelBuilder) {
   vaultWalls(b, {
     outline: THEATRE, floor: 0, roof: FLAT - 0.03, face: 0, openings: THEATRE_DOORS, jamb: 0.04, seed: 5,
     style: { pulse: false, rise: 0.09, base0: 0.5, stand: 0.14, post0: 0.26, pitch: 2.6, cornice: 'plum' },
-    screens: [{ at: [-35.15, 2.33, -92.96], w: 1.1, h: 0.55, back: 0.02 }, { at: [-45.99, 2.36, -73.35], w: 1.24, h: 0.62, back: 0.01 }],
+    screens: [{ at: [-35.15, 2.33, -92.96], w: 0.86, h: 0.34, back: 0.02 }, { at: [-45.99, 2.36, -73.35], w: 1, h: 0.4, back: 0.01 }],
     // Pearl on the partition: it faces the gallery's glass, and it is the only wall in here that gives light back.
     bay: ({ edge, index }) => edge === 2 ? { fill: 'panels', plain: 'pearlCool', inlay: null } : (edge * 5 + index) % 4 === 1 ? 'riser' : undefined,
   });

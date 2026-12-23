@@ -44,7 +44,7 @@ export const medBounce = () => field ??= bounceVolume({
     // The sterilising strips over the scrub trough.
     if (z < -90) take(-35.2 - x, 2.9 - y, -92.8 - z, 0.10 / (0.5 + (x + 35.2) ** 2 * 0.4 + (z + 92.8) ** 2));
     // The gallery's own small lamps.
-    if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.5);
+    if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.8);
     // Under it, what its lamps throw back off the floor: overhead stays readable.
     if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.42 * ease(-45.5, -43, x) * ease(0.4, 2, y));
     const l = Math.hypot(fx, fy, fz) || 1, one = Math.min(0.92, l / light);
@@ -74,12 +74,15 @@ export function putGlow(b: LevelBuilder, points: Parameters<typeof glowSheet>[0]
 
 /** The lamps that light what moves. The walls have the bounce. */
 export function medLamps(b: LevelBuilder) {
-  const soft = (x: number, z: number, k: number) => b.lamp([x, 3.7, z], DAY, k, 8.5, { flicker: 'hum', seed: x * 3.1 + z });
-  // None opposite the heat-loss screen (z -83.5): its glass would show the lamp as a white star over the graph.
-  for (const z of [-71.8, -76.4, -81, -86.6]) soft(-26.6, z, 9);
+  // Each lamp's reach (1.4 times the range given) stops short of the heat-loss screen (-20.9, 2.85, -83.5): its glass
+  // mirrors whatever lamp reaches it, and the player would see a white star on the graph.
+  for (const [x, z, k, range] of [[-25, -72.8, 10, 7.4], [-30.2, -78.6, 13, 6.8], [-30.2, -84.4, 13, 6.5], [-25.2, -91, 11, 5.8]] as const) b.lamp([x, 3.7, z], DAY, k, range, { flicker: 'hum', seed: x * 3.1 + z });
+  // Over the door, for its leaf and the screen's case. So high and so near the wall, the glass can only mirror it to
+  // somebody standing under it.
+  b.lamp([-21.55, 4.2, -81.4], DAY, 1.2, 3);
   // The pool: straight down from the window.
   b.lamp([TABLE[0], CROWN - 0.35, TABLE[1]], POOL, 620, 12, { spot: { dir: [0, -1, 0], angle: 0.325, len: 8, beam: 0.035 } });
   b.lamp([-35.2, 2.5, -91.6], VIOLET, 2.2, 4.5);
-  b.lamp([-43, 5.1, -88.6], DAY, 2.6, 6); b.lamp([-43, 5.1, -74.4], DAY, 2.6, 6);
+  b.lamp([-42.7, 5, -84.9], DAY, 9, 6); b.lamp([-42.7, 5, -76.6], DAY, 9, 6);
   b.lamp([-42.6, 1.8, SCRUB + 5.4], DAY, 1.4, 4.5);
 }
