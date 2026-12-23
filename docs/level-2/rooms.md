@@ -497,7 +497,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - **The harvest shows from the door:** tomatoes in a trough at your left hand, trusses on the vines over the balcony, squash flowers and lavender in bands across the terraces, oranges over the dock. Wheat stands in two fields stepped up the wall, west and east (`WALL_STEPS`), and in smaller arcs. Lavender and marigold line both sides of the walk. Vines hang from the gallery, and from rails either side of the main.
 - The vines stay clear of the rungs, and of the line from the door to the main and the dock lamp.
 
-**Cost of the room:** 597,000 triangles and 111 draws at GH1, 381,000 and 141 at GH2, plants included. In a frame that redraws the shadows, the dearest views reach 1.21 M and 176 draws (the way in) and 1.09 M and 230 (the west terrace). No textures of its own.
+**Cost of the room:** 597,000 triangles and 111 draws at GH1, 381,000 and 141 at GH2, plants included. In a frame that redraws the shadows, the dearest views reach 1.21 M and 176 draws (the way in) and 1.20 M and 230 (the west terrace). No textures of its own.
 
 **From the blockout:** pursuit and robot fire end at the hatch, and nothing outside has a line to the garden. Measurements are in [the handoff](blockout.md#unit-6).
 
