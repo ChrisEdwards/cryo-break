@@ -76,10 +76,10 @@ function bench(): Part {
   p.add('stainless', tube([[-0.05, 2.38, 0.26], [-0.05, 2.62, 0.1], [0.02, 2.5, -0.18]], 0.011, 10, { swap: true }), {});
   for (const q of [[-0.05, 2.62, 0.1], [0.02, 2.5, -0.18]] as const) p.add('plum', turn([[0.025, -0.02], [0.03, 0], [0.025, 0.02], [0, 0.02]], 14).rotateZ(Math.PI / 2).translate(q[0] + 0.01, q[1], q[2]), {});
   p.add('pearl', turn([[0.11, -0.03], [0.115, -0.01], [0.09, 0.05], [0.04, 0.08], [0, 0.085]], 28).translate(0.02, 2.42, -0.18), {});
-  p.lens(turn([[0, -0.022], [0.1, -0.022]], 24).translate(0.02, 2.42, -0.18), 0xeef2ff, 3.2);
+  p.lens(turn([[0, -0.022], [0.1, -0.022]], 24).translate(0.02, 2.42, -0.18), 0xeef2ff, 1.5);
   return p;
 }
-export const benchLamp: V3 = [3.55 - 0.18, 2.32, -13.02];
+export const benchLamp: V3 = [2.95, 2.2, -13.3];
 
 /** Two trays on casters, a handle, a toolbox. */
 function cart(): Part {

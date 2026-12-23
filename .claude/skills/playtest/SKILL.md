@@ -57,7 +57,7 @@ In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.
 
 `p.camera(from, at)` watches from anywhere (the hands disappear) until `p.camera()`. `--sheet` puts every `shot` of the script into one labelled picture: use it to read motion.
 
-`p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise), `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
+`p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise). `fire` holds the trigger; a fresh click, which a punch needs, is `{buttons: ['r2']}`, `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
 
 For simulated controller input use `p.step(seconds, {buttons: ["r2"], axes: [0, -1, 0, 0]})` (names in `src/game/controller.ts`, left then right stick). Read charge as a number before release. In Wake Cycle, `c.give(); p.step(.5,{buttons:["r3"]}); p.step(1.7,{buttons:["r2"]})` gave `g.weapons.wind.charge` 1, then `p.step()` gave 0 and swing 0.05. Menu polling needs a normal boot.
 

@@ -182,7 +182,9 @@ describe('Level 1 specifics', () => {
 
   it('knows what you are standing on (footstep sounds)', () => {
     const at = (x: number, y: number, z: number) => LevelBuilder.surfaceAt(level, x, y, z);
-    expect(at(2.5, 0.05, -10)).toBe('rubberTile'); // pod bay walkway
+    expect(at(2.5, 0, -10)).toBe('slate');       // pod bay: tiles down the nave
+    expect(at(3, 0, -13)).toBe('rubberTile');    // the mat at the bench
+    expect(at(1.2, 0, -10)).toBe('checker');     // plate beside the grating
     expect(at(0, 0.02, -10)).toBe('grate');      // the coolant trench's grating down the middle of the bay
     expect(at(0, 0, -74)).toBe('grate');         // atrium bridge
     expect(at(-27, 0, -81)).toBe('lino');        // med-deck

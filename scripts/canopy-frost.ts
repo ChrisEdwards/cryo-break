@@ -87,9 +87,43 @@ const plant = (count: number, lo: number, hi: number, w: number, h: number, lean
   const k = 1 + Math.floor(rnd() * fan), size = lo * (hi / lo) ** (rnd() ** 1.25) * (0.95 + 0.25 * low), way = a + pick(-lean, lean);
   for (let j = 0; j < k; j++) { const off = j ? (j % 2 ? 1 : -1) * Math.ceil(j / 2) * pick(0.42, 0.62) : 0; grow({ x, y, a: way + off, len: size * (1 - 0.28 * Math.abs(off)), w: w * pick(0.8, 1.2), h: h * pick(0.8, 1), level: 0, id: id++, curl: 1 }); }
 } };
-plant(44, 70, 360, 2.9, 0.9, 1.15, 4);
-plant(120, 40, 200, 2.2, 0.8, 1.25, 3);
-plant(420, 14, 80, 1.7, 0.72, 1.3, 3);
+// Behind, fine ferns: what you see with your nose at the glass. From a few metres their barbs run together into one pale shape,
+// so they are short and faint, and in front of them stand sprigs of stout needles with dark glass between.
+plant(70, 40, 150, 2.0, 0.5, 1.2, 3);
+plant(420, 14, 70, 1.5, 0.5, 1.3, 3);
+
+const sprigs = new Float32Array(W * H);
+/** One needle, thickest a third of the way along, bright down its spine. */
+function spike(x0: number, y0: number, a: number, len: number, w: number, h: number) {
+  const c = Math.cos(a), s = Math.sin(a), x1 = x0 + c * len, y1 = y0 + s * len, m = w + 2;
+  for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - m)); y <= Math.min(H - 1, Math.max(y0, y1) + m); y++) for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - m)); x <= Math.min(W - 1, Math.max(x0, x1) + m); x++) {
+    const t = ((x - x0) * c + (y - y0) * s) / len, d = Math.abs((y - y0) * c - (x - x0) * s); if (t < 0 || t > 1) continue;
+    const r = w * (t < 0.3 ? 0.55 + 1.5 * t : (1 - t) / 0.7) ; if (d > r + 0.7) continue;
+    const v = h * (0.62 + 0.38 * (1 - d / (r + 0.7))) * clamp((r + 0.7 - d) / 1.2), i = y * W + x;
+    if (v > sprigs[i]) sprigs[i] = v;
+  }
+}
+function sprig(x: number, y: number, a: number, len: number, w: number, h: number) {
+  const bend = pick(-0.95, 0.95) / len, gap = 15 + w * 1.5; let side = rnd() < 0.5 ? 1 : -1, px = x, py = y, at = a;
+  for (let d = 0; d < len; d += gap) {
+    const t = d / len, reach = len * 0.46 * (1 - t) ** 0.75 * Math.min(1, 0.55 + t * 2) * pick(0.6, 1.25);
+    spike(px, py, at, gap * 1.35, w * (1 - t * 0.6), h);
+    for (const f of [side, -side]) {
+      const lean = at + f * pick(0.42, 0.95), l = f === side ? reach : reach * pick(0.6, 0.95); if (l < 9) continue;
+      spike(px, py, lean, l, w * (0.95 - 0.45 * t), h * pick(0.82, 1));
+      if (l > 44) for (const [q, k] of [[0.34, 1], [0.55, -1]] as const) spike(px + Math.cos(lean) * l * q, py + Math.sin(lean) * l * q, lean + k * f * 0.65, l * 0.36, w * 0.6, h * 0.8);
+    }
+    side = -side; px += Math.cos(at) * gap; py += Math.sin(at) * gap; at += bend * gap;
+  }
+  spike(px, py, at, gap * 1.6, w * 0.45, h);
+}
+const N = 128; for (let i = 0; i < N; i++) {
+  const [x, y, a] = edge((i + pick(0.1, 0.9)) / N), low = smooth(0.3, 1, y / H), drift = noise(i * 0.33, 3.1, 12);
+  // (in drifts: some stretches of the frame long, some short, the sill longest)
+  const len = (62 + 150 * drift * drift + 62 * low) * pick(0.75, 1.2), way = a + pick(-1, 1);
+  sprig(x, y, way, len, pick(4.2, 6), pick(0.86, 1));
+  if (rnd() < 0.55) sprig(x, y, way + pick(0.55, 0.9) * (rnd() < 0.5 ? 1 : -1), len * 0.62, 4, 0.85);
+}
 // A few that took hold on the open glass, small and starry.
 for (let i = 0; i < 26; i++) { const x = pick(0.08, 0.92) * W, y = pick(0.06, 0.95) * H; if (rim(x, y) > 230) continue; const a = pick(0, 6.28), len = pick(10, 34); for (let k = 0; k < 6; k++) grow({ x, y, a: a + k * Math.PI / 3, len: len * pick(0.7, 1), w: 1.3, h: 0.6, level: 1, id, curl: k % 2 ? 1 : -1 }); id++; }
 
@@ -106,7 +140,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const i = y * W + x, d = Math.max(0, rim(x, y)), low = smooth(0.35, 1, y / H);
   // Rime fills in between the feathers and runs out past them in clouds. Without it, feathers standing in a row are teeth.
   const cloud = fbm(x / 170, y / 170, 40), reach = (30 + 60 * low + 330 * Math.max(0, cloud - 0.34)) , veil = smooth(1, 0, d / reach) * (0.55 + 0.75 * fbm(x / 34, y / 34, 50)), grain = 0.8 + 0.4 * noise(x / 1.9, y / 1.9, 60);
-  px[i * 3] = clamp(Math.min(1, frost[i]) * 0.8 + web[i] * grain * (0.7 + 0.5 * noise(x / 9, y / 9, 70)) + veil * 0.62 * grain) * 255;
+  px[i * 3] = clamp(Math.max(sprigs[i], Math.min(1, frost[i]) * 0.5) + web[i] * grain * (0.7 + 0.5 * noise(x / 9, y / 9, 70)) + veil * 0.34 * grain) * 255;
   px[i * 3 + 1] = clamp(Math.min(1, loose[i]) * 0.85 + veil * 0.4 * grain) * 255;
 }
 mkdirSync(OUT, { recursive: true });

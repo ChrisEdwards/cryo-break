@@ -7,11 +7,12 @@
 //   - ground fog: LN2 boil-off pooling on the daises, in the trench and through the stacks' well.
 import * as THREE from 'three';
 import type { Game } from '../../game/game';
-import { Prop } from '../../game/furniture';
-import { ensureMaterials } from '../../render/materials';
-import { at, cbox, cyl, sphere, rod } from '../../render/models';
+import { sphere } from '../../render/models';
 import { Pod, podIndex } from '../../game/sleepers';
 import { CANOPY_MAINS } from '../../render/materials/canopy';
+import { Part } from '../kit/paint';
+import { box, rod, tube, turn } from '../kit/shape';
+import { BAY_RING } from './podbay-light';
 import { POD } from './cryopod';
 import { PodBank, type BankSlot } from './pod-bank';
 import { STACKS, stackSlots, deckSlots, DAIS } from './podbay';
@@ -22,6 +23,38 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vect
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Crane { root: THREE.Group; trolley: THREE.Group; beacon: THREE.MeshStandardMaterial; side: 1 | -1; phase: number }
+
+/** The bridge of a gantry crane: twin pearl box girders with stiffeners, a walkway with a gold rail along one, wheeled trucks. */
+function craneBridge(span: number): Part {
+  const p = new Part(), L = span / 2;
+  for (const k of [-0.55, 0.55]) {
+    p.add('pearl', box(span, 0.6, 0.26, 0.02).translate(0, -0.35, k), {}).add('pearlCool', box(span, 0.05, 0.36, 0.01).translate(0, -0.03, k), {}).add('pearlCool', box(span, 0.05, 0.36, 0.01).translate(0, -0.67, k), {});
+    p.add('stainless', box(span - 0.4, 0.035, 0.05, 0.004).translate(0, 0.012, k), { slide: true });
+    for (let x = -L + 0.9; x < L - 0.4; x += 1.15) for (const f of [-1, 1]) p.add('pearlCool', box(0.03, 0.56, 0.05, 0.004).translate(x, -0.35, k + f * 0.145), {});
+  }
+  for (const e of [-1, 1]) {
+    p.add('plum', box(0.42, 0.42, 2.3, 0.05).translate(e * L, 0.02, 0), {});
+    for (const z of [-0.8, 0.8]) p.add('steelDark', turn([[0, -0.1], [0.19, -0.1], [0.2, -0.07], [0.17, -0.06], [0.17, 0.06], [0.2, 0.07], [0.19, 0.1], [0, 0.1]], 20).rotateX(Math.PI / 2).translate(e * L, -0.22, z), {});
+  }
+  p.add('aluminiumDark', box(span - 0.6, 0.03, 0.5, 0.004).translate(0, -0.04, 0.98), { slide: true }).add('yellow', box(span - 0.6, 0.08, 0.015, 0.003).translate(0, 0.02, 1.23), {});
+  for (const h of [0.48, 0.95]) p.add('goldDull', rod(0.02, span - 0.6, 10).rotateZ(Math.PI / 2).translate(L - 0.3, h, 1.21), {});
+  for (let x = -L + 0.3; x <= L - 0.29; x += (span - 0.6) / 6) p.add('goldDull', rod(0.018, 0.98, 10).translate(x, -0.03, 1.21), {});
+  // The cable that follows the hoist, looped along the far side.
+  for (let x = -L + 0.5; x < L - 1; x += 0.8) p.add('rubber', tube(Array.from({ length: 7 }, (_, i): [number, number, number] => [x + i * 0.133, -0.72 - 0.5 * Math.sin(i / 6 * Math.PI), -0.74]), 0.018, 6, { swap: true }), {});
+  return p;
+}
+/** What runs along it: a hoist, four ropes, and the frame that lifts a pod by its crown. */
+function craneTrolley(): Part {
+  const p = new Part();
+  p.add('pearl', box(1.5, 0.1, 1.45, 0.03).translate(0, -0.05, 0), {}).add('plum', box(0.5, 0.42, 0.7, 0.05).translate(-0.48, -0.32, 0), {});
+  p.add('stainless', turn([[0, -0.6], [0.29, -0.6], [0.3, -0.56], [0.2, -0.54], [0.2, 0.54], [0.3, 0.56], [0.29, 0.6], [0, 0.6]], 24).rotateX(Math.PI / 2).translate(0.2, -0.78, 0), {});
+  for (let i = -9; i <= 9; i++) p.add('steelDark', turn([[0.2, -0.018], [0.222, 0], [0.2, 0.018]], 18).rotateX(Math.PI / 2).translate(0.2, -0.78, i * 0.048), {});
+  for (const x of [-0.6, 0.6]) for (const z of [-0.5, 0.5]) p.add('stainless', tube([[0.2, -0.95, z * 0.6], [x, -3.38, z]], 0.014, 6, { swap: true }), {});
+  p.add('pearl', box(1.5, 0.14, 1.2, 0.04).translate(0, -3.45, 0), {}).add('yellow', box(1.52, 0.05, 1.22, 0.01).translate(0, -3.45, 0), {}).add('plum', box(0.5, 0.2, 0.5, 0.04).translate(0, -3.32, 0), {});
+  for (const x of [-0.72, 0.72]) p.add('pearlCool', box(0.08, 0.5, 1.1, 0.02).translate(x, -3.76, 0), {}).add('rubberGrey', box(0.1, 0.09, 0.9, 0.02).translate(x * 0.95, -3.98, 0), {});
+  p.lens(turn([[0, 0], [0.05, 0]], 14).rotateX(Math.PI).translate(-0.6, -3.53, 0.45), 0xe2e9ff, 1.6);
+  return p;
+}
 
 export class Stacks {
   private bank: PodBank;
@@ -76,28 +109,15 @@ export class Stacks {
 
   // ------------------------------------------------------------------ the gantry cranes
   private buildCranes(mats: Record<string, THREE.Material>) {
-    const S = STACKS, span = S.back - 0.6 - (S.glass + 0.4), y = S.ceil - 1.1;
+    const S = STACKS, span = S.back - 0.6 - (S.glass + 0.4), y = S.ceil - 1.1, paint = mats[BAY_RING]!;
+    const bridge = craneBridge(span).bake(), hoist = craneTrolley().bake(), lamp = turn([[0, 0.17], [0.05, 0.16], [0.075, 0.12], [0.08, 0]], 18);
     for (const side of [-1, 1] as const) {
-      const bridge = new Prop(), mid = side * ((S.glass + 0.4 + S.back - 0.6) / 2);
-      // twin box girders, a walkway between them, the end trucks riding the runways
-      for (const k of [-0.55, 0.55]) bridge.add('paintYellow2', at(cbox(span, 0.7, 0.32, 0.02), 0, -0.35, k));
-      for (let i = 0; i < 14; i++) bridge.add('gunmetal', at(cbox(0.06, 0.5, 1.0, 0.01), -span / 2 + 0.8 + i * ((span - 1.6) / 13), -0.35, 0));
-      for (const e of [-1, 1]) bridge.add('paintYellow2', at(cbox(0.6, 0.5, 2.2, 0.03), e * (span / 2), 0.05, 0), at(cyl(0.18, 0.2, 14), e * (span / 2), -0.2, 0.7, Math.PI / 2), at(cyl(0.18, 0.2, 14), e * (span / 2), -0.2, -0.7, Math.PI / 2));
-      bridge.add('hazard', at(cbox(span - 1.2, 0.04, 0.35, 0.01), 0, -0.72, 0.55));
-      const root = bridge.object(mats); root.position.set(mid, y, -12);
-      // the trolley, its hoist drum, and a pod grab hanging on four ropes
-      const tp = new Prop();
-      tp.add('gunmetal', at(cbox(1.6, 0.5, 1.5, 0.04), 0, -0.85, 0), at(cyl(0.28, 1.2, 18), 0, -0.85, 0, 0, 0, Math.PI / 2));
-      tp.add('podWhite2', at(cbox(1.7, 0.12, 1.6, 0.03), 0, -0.55, 0));
-      for (const [ax, az] of [[-0.6, -0.5], [0.6, -0.5], [-0.6, 0.5], [0.6, 0.5]]) tp.add('chain', rod([ax * 0.5, -1.1, az * 0.5], [ax, -3.4, az], 0.015, 4));
-      tp.add('gunmetal', at(cbox(1.5, 0.16, 1.3, 0.03), 0, -3.45, 0), at(cbox(0.1, 0.5, 1.3, 0.02), -0.75, -3.75, 0), at(cbox(0.1, 0.5, 1.3, 0.02), 0.75, -3.75, 0));
-      tp.add('emi_ffa030_5', at(cyl(0.07, 0.1, 10), 0.55, -0.55, 0.6), at(cyl(0.05, 0.05, 8), -0.75, -3.3, 0.66));
-      ensureMaterials(mats, ['chain', 'paintYellow2']);
-      const trolley = tp.object(mats);
+      const root = new THREE.Group(), trolley = new THREE.Group();
+      root.position.set(side * ((S.glass + 0.4 + S.back - 0.6) / 2), y, -12);
       // its own beacon material (the shared emissive would flash every amber light in the level)
-      let beacon = new THREE.MeshStandardMaterial();
-      for (const c of trolley.children) if (c.name === 'emi_ffa030_5') { beacon = ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).clone(); (c as THREE.Mesh).material = beacon; }
-      root.add(trolley);
+      const beacon = new THREE.MeshStandardMaterial({ color: 0x2a1604, emissive: 0xffa030, emissiveIntensity: 0, roughness: 0.4 });
+      const light = new THREE.Mesh(lamp, beacon); light.position.set(0.55, -0.02, 0.45);
+      trolley.add(new THREE.Mesh(hoist, paint), light); root.add(new THREE.Mesh(bridge, paint), trolley);
       this.g.scene.add(root);
       this.cranes.push({ root, trolley, beacon, side, phase: side > 0 ? 1.9 : 0 });
     }
@@ -121,7 +141,7 @@ export class Stacks {
    *  slow, sinking volume (point sprites read as cotton balls at this scale). One shared material, a handful of draws. */
   private buildFog() {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uMains: { value: 1 }, uColor: { value: new THREE.Color(0.62, 0.76, 0.9) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } },
+      uniforms: { uTime: { value: 0 }, uMains: { value: 1 }, uColor: { value: new THREE.Color(0.6, 0.7, 0.96) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } },
       vertexShader: /* glsl */ `
         attribute float layer; varying vec3 vW; varying vec2 vUv; varying float vLayer; varying float vDepth;
         void main(){ vUv = uv; vLayer = layer; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz;

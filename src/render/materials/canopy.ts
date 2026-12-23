@@ -80,12 +80,13 @@ const SURFACE = /* glsl */`
     // Frost: feathers and rime at the frame, a thin breath over the middle, loose crystals all over.
     vec2 grown = texture2D(uFrost, at).rg;
     // (on the coldest panes a second growth has crept in behind the first)
-    if (heavy > 0.5) grown = max(grown, texture2D(uFrost, 0.5 + (vec2(1.0 - at.x, at.y) - 0.5) * vec2(1.42, 1.24)).rg * vec2(0.85, 0.7));
+    vec2 again = 0.5 + (vec2(1.0 - at.x, at.y) - 0.5) * vec2(1.24, 1.13), within = step(abs(again - 0.5), vec2(0.5));
+    if (heavy > 0.5) grown = max(grown, texture2D(uFrost, again).rg * vec2(0.8, 0.7) * within.x * within.y);
     vec2 in2 = max(abs(m - vec2(0.0, size.y * 0.5)) - (size * 0.5 - ${PANE.corner.toFixed(2)}), 0.0), in1 = abs(m - vec2(0.0, size.y * 0.5)) - (size * 0.5 - ${PANE.corner.toFixed(2)});
     float rim = ${PANE.corner.toFixed(2)} - length(in2) - min(max(in1.x, in1.y), 0.0);
-    float low = 1.0 - pane.y, veil = exp(-rim * mix(mix(13.0, 8.0, low * low), 6.0, heavy)) * (1.0 + own * 0.9);
+    float low = 1.0 - pane.y, veil = exp(-rim * mix(mix(13.0, 8.0, low * low), 9.0, heavy)) * (1.0 + own * 0.9);
     float film = mix(0.12, 0.27, heavy) + own * mix(0.12, 0.3, heavy) + 0.1 * low;
-    float ice = clamp(max(grown.r * mix(1.0, 1.25, heavy), veil * 0.85) + film + grown.g * mix(0.5, 0.8, heavy) * (1.0 - grown.r), 0.0, 1.0);
+    float ice = clamp(max(grown.r * mix(1.0, 1.25, heavy), veil * 0.6) + film + grown.g * mix(0.5, 0.8, heavy) * (1.0 - grown.r), 0.0, 1.0);
     paneIce = ice;
     // (its slope, from the picture's own: two more looks at it)
     vec2 texel = max(vec2(0.0015, 0.0008), fwidth(at) * 0.75); float here = grown.r + 0.5 * grown.g;
@@ -101,19 +102,20 @@ const SURFACE = /* glsl */`
     vec2 suit = mix(figure.rg, figure.ba, child), hill = vec2(suit.r - mix(fx.r, fx.b, child), suit.r - mix(fy.r, fy.b, child));
     vec2 off = deep - bar; float tube = length(vec2(max(abs(off.x) - 0.16, 0.0), off.y)), far = length(off * vec2(1.0, 0.8));
     float glow = exp(-far * 2.3), hush = exp(-tube * 34.0);
-    vec3 air = vec3(0.012, 0.042, 0.075) + vec3(0.11, 0.34, 0.52) * glow;
+    vec3 air = vec3(0.02, 0.036, 0.075) + vec3(0.17, 0.3, 0.52) * glow;
     // Padding catches the lamp along its upper edges.
     vec2 up = normalize(bar - (m + slide * 0.36)); float lit = clamp(dot(hill, up) * 7.0, 0.0, 1.0);
     vec3 man = vec3(0.004, 0.012, 0.022) + vec3(0.13, 0.32, 0.46) * lit * (0.12 + glow);
-    vec3 inside = mix(air, man, suit.g) + vec3(0.55, 0.95, 1.0) * (hush * 1.5 + exp(-tube * 9.0) * 0.34) * (1.0 - suit.g * 0.85);
+    vec3 inside = mix(air, man, suit.g) + vec3(0.72, 0.88, 1.0) * (hush * 1.5 + exp(-tube * 9.0) * 0.34) * (1.0 - suit.g * 0.85);
     // The frost is what carries the lamp to the eye from across the hall. The sleeper's shadow falls on it from behind, and
     // is lost toward their feet, where the frost is thick.
     float shadow = suit.g * (1.0 - 0.75 * smoothstep(0.35, 0.95, ice)) * mix(0.35, 1.0, smoothstep(0.1, 0.62, pane.y));
-    vec3 snow = vec3(0.5, 0.72, 1.0) * (0.2 + 0.85 * exp(-length((m - bar) * vec2(1.0, 0.72)) * 1.35)) * (1.0 - 0.72 * shadow);
-    paneLight = mix(inside * (1.0 - 0.6 * ice), snow, ice) * (1.0 + (1.2 * grown.r - 0.38) * mix(0.15, 1.0, fine));
+    vec3 snow = vec3(0.6, 0.74, 1.0) * (0.2 + 0.85 * exp(-length((m - bar) * vec2(1.0, 0.72)) * 1.35)) * (1.0 - 0.72 * shadow);
+    paneLight = mix(inside * (1.0 - 0.6 * ice), snow, ice) * (1.0 + (1.5 * grown.r - 0.4) * mix(0.3, 1.0, fine));
+    paneLight *= mix(1.0, 0.72, heavy); // (all that white under the bay's own lamps)
     paneLight = mix(paneLight, vec3(0.8, 0.95, 1.05) * 1.9, lamp);
     paneIce *= 1.0 - lamp;
-    diffuseColor.rgb = vec3(0.62, 0.69, 0.76) * (0.03 + 0.97 * ice * ice);
+    diffuseColor.rgb = vec3(0.62, 0.69, 0.76) * (0.03 + mix(0.97, 0.6, heavy) * ice * ice);
   }
 `;
 let pane: THREE.MeshStandardMaterial | null = null;

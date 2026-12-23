@@ -32,6 +32,8 @@ export function liveGroup(part: Part, mats: Record<string, THREE.Material>): THR
   }
   return group;
 }
+/** A Part's painted shapes as one plain geometry, for something that has to fall to pieces (FractDef.chunks). */
+export const loose = (part: Part) => plain(norm(cook(part.bake()), 1));
 /** its attributes and nothing else: no tiers, so that lots of it merge */
 function plain(from: THREE.BufferGeometry) {
   const g = new THREE.BufferGeometry(), s = from.index ? from.toNonIndexed() : from;

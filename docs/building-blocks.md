@@ -238,6 +238,8 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | A pearl door | `const leaf = deckDoor(b, pos, axis, 3, 3.5, { color, window })`, then give `leaf` to the door. `dark: true` for a leaf that mustn't compete with a screen |
 | Any section along any line: arches, seals, trim | `molding(points, facing, section)`; `archLine` and `rounded` make the points |
 | Dark clinic floors | `floorPlan`'s `colors: CRYO_FLOOR`: any finish in your own colour, kept clean |
+| A sheet bent both ways (a dome, a vault, a drum's bulge) | `bentSheet(rows, toward, shade, scale)` in `surface.ts` |
+| Something of kit parts that breaks into pieces | `FractDef.chunks`, each from `loose(part)` in `live.ts` (`hatchPanels` in `podbay-shell.ts`) |
 | The silver drum, bulging or not | `quilt(part, drumWall(line, floor, height, { lean }))` in `surface.ts`. The room is on the left as you walk `line`; `lean(up)` is how far the wall comes in at that height |
 | Curved ring frames and bent panels | `clad(part, vaultWall(section, length, inside))`, or `clad` on a `drumWall` |
 | A curve of your own: a wall that turns into a roof | `surface(length, height, at, inside)`, then `quilt`, `bentPanel`, `strip` and `upright` on it. `crop` takes one bay; `patch` is a plain bent sheet |
@@ -246,7 +248,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | Ceilings | `ceiling(b, { outline, y, beams, coffer })`, `duct`, `ringRib`. One that slopes or twists: `sheetRoof(b, box, roof, { px, pz, lots })` |
 | A doorway in a deep wall, with a housing for the raised leaf | `portal(b, pos, axis, w, h, { leaf, casing, lamp })`. In a room taller than the raised leaf, give the door `lampStays: true` or its status lamps rise into the air |
 | Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
-| Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge` |
+| Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge`. `finish(m)` is your own last word on its material: the room's bounced light, a tile pattern |
 | Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
 | Kit parts on something that moves | `liveGroup(part, mats)` in `live.ts`: a `THREE.Group` with its lenses but no kit labels, to hang on a pivot (your pod in `yourpod.ts`). Rebuilding one with two hoses takes 1.5 ms |
 | A braided hose | `tube` in paint `hoseBraid`, 42 mm radius |

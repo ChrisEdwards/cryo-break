@@ -1040,7 +1040,7 @@ export class Game {
     if (this.player.onIce) return 'step_ice';
     const m = LevelBuilder.surfaceAt(this.level, p.x, p.y, p.z);
     if (m === 'rubberTile' || m === 'rubber' || m === 'padded' || m === 'medGrip') return 'step_rubber';
-    if (m === 'lino' || m === 'tileWhite' || m === 'medEpoxy') return 'step_tile';
+    if (m === 'lino' || m === 'tileWhite' || m === 'medEpoxy' || m === 'slate') return 'step_tile';
     return m === 'grate' ? 'step_grate' : m === 'concrete' ? 'step_concrete' : m === 'ice' ? 'step_ice' : 'step_plate';
   }
 

@@ -17,7 +17,7 @@ import { collidersOnly } from '../kit/paint';
 import { benchLamp, buildGear } from './podbay-gear';
 import { buildFloor, DECKS } from './podbay-floor';
 import { bayGlass, inBay } from './podbay-light';
-import { buildShell, DAIS, EXIT_LAMP, FLOODS, NAVE, PANES, vault } from './podbay-shell';
+import { buildShell, DAIS, EXIT_LAMP, FLOODS, hatchPanels, NAVE, PANES, vault } from './podbay-shell';
 import { POD, GLASS_P, STAND_P, placePod, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
 import { BAY_LAMPS, STACKS, stacksHall, walkGrate, walkRail } from './stacks-hall';
 export { STACKS };
@@ -78,7 +78,8 @@ export function buildPodBay(b: LevelBuilder) {
   for (const s of [-1, 1]) for (const { z, w, h, y0 } of PANES(s)) b.box([s * 8 - 0.02, y0, z - w / 2], [s * 8 + 0.02, y0 + h, z + w / 2], glass, true);
   inBay(b, () => buildShell(b));
   inBay(b, () => buildFloor(b));
-  b.physics_box([0, -0.05, -13.5], [0.9, 0.05, 8.5]); b.surface([-0.9, -0.1, -22], [0.9, 0, -5], 'grate'); // footsteps ring on it
+  b.physics_box([0, -0.05, -13.5], [0.9, 0.05, 8.5]); b.surface([-4, -0.1, -22.6], [4, 0, -3.5], 'slate'); b.surface([2.3, -0.1, -14.6], [4.0, 0, -11.4], 'rubberTile'); // what you hear underfoot: tiles, rubber at the bench, plate beside the grating, and the grating rings
+  b.surface([-1.5, -0.1, -22.6], [1.5, 0, -4.4], 'checker'); b.surface([-0.9, -0.1, -22], [0.9, 0, -5], 'grate');
   b.lamp([0, -3.6, -13.5], 0xa8ccff, 16, 13, { flicker: 'breathe', seed: 4 }); // cold light up through the grating
 
   // ---------------- the head dais: your pod between your family's; the manifold header on the front wall
@@ -107,7 +108,7 @@ export function buildPodBay(b: LevelBuilder) {
   // ---------------- the maintenance bench (the Arc-Wrench), the night-watch desk, lockers, cables, signs
   inBay(b, () => buildGear(b, DAIS), true);
   D.pickups.push({ kind: 'wrench', pos: [3.4, 1.25, -13] });
-  b.lamp(benchLamp, 0xe6edff, 9, 6, { seed: 2 });
+  b.lamp(benchLamp, 0xe6edff, 2.2, 5, { seed: 2 }); // (out over the mat: any nearer the board and it whitens the log)
   F.wallScreen(b, 3.99, 1.85, -12.6, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
   // the deck's hull monitor beside the exit, facing the pods: the first thing it shows you is the standing order
   F.hullMonitor(b, 3.45, 1.95, -24, Math.PI, 1.0, DECK);
@@ -119,6 +120,7 @@ export function buildPodBay(b: LevelBuilder) {
   // Four floods on the ribs, looking across at the deck: they round the pods and leave the roof dark.
   for (const { at, dir } of FLOODS) b.lamp(at, 0xdfe5f6, 420, 17, { flicker: 'hum', seed: at[0] + at[2], spot: { dir, angle: 0.62, len: 12, beam: 0 } });
   b.lamp([EXIT_LAMP[0], EXIT_LAMP[1] - 0.25, EXIT_LAMP[2] + 0.5], 0xffb673, 10, 17, { seed: 5 }); // the way out
+  b.lamp([-1.6, 6.6, -2.1], 0xdfe5f6, 8, 9.5, { seed: 6 }); // the hoods' light on the lettering behind your pod: as easy to read as it always was
   // your pod's interior light (the script carries it with the capsule while it swings upright)
   b.lamp([YOUR_POD.x, YOUR_POD.y + 2.3, YOUR_POD.z - 0.3], 0x9fd8ff, 2.6, 2.6, { flicker: 'breathe', seed: 9 });
   b.beacon(1.62, 3.75, -24.0, { intensity: 10, dist: 10 });
@@ -133,7 +135,7 @@ export function buildPodBay(b: LevelBuilder) {
 
   // ---------------- the secret (S1): a service hatch, a bridge over the stacks, a hideout on rank 2's walkway
   const bz = STACKS.bridgeZ, wx = -(STACKS.rankX[2]! - STACKS.walk), wy = DAIS;
-  D.fracts.push({ id: 'pod13', min: [-8.14, DAIS, bz - 0.7], max: [-7.86, DAIS + 2.2, bz + 0.7], kind: 'panel', hp: 2, secret: 'S1' });
+  D.fracts.push({ id: 'pod13', min: [-8.14, DAIS, bz - 0.7], max: [-7.86, DAIS + 2.2, bz + 0.7], kind: 'panel', hp: 2, secret: 'S1', chunks: hatchPanels() });
   wallDecal(b, 'stacks', [-7.84, DAIS + 2.55, bz], 1.5, 0.27, '+x');
   inBay(b, () => {
     grate(b, wx, bz - 0.6, -8.0, bz + 0.6, wy, 'x');

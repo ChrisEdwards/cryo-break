@@ -23,7 +23,7 @@ export const bounce = () => field ??= bounceVolume({
   sample(x, y, z) {
     if (y < -0.6 && Math.abs(x) < 8.2) return { light: 0, from: [0, 1, 0] };
     if (Math.abs(x) > 8.2) { // a bay: each rank lights the air over it, and it dies away into the roof
-      const up = y - terrace(x), l = 1.1 * Math.exp(-Math.max(0, up - 1.5) / 3.2) + 0.12;
+      const up = y - terrace(x), l = 1.1 * Math.exp(-Math.max(0, up - 1.5) / 3.6) + 0.55;
       return { light: l, from: [-Math.sign(x) * 0.35, -0.6, 0] };
     }
     // Through the glass from both sides, strongest at the height of the pods; the ends of the bay get less.
@@ -46,11 +46,18 @@ const raking = () => bounceVolume({
     return { light, from: [fx / l, fy / l, fz / l] };
   },
 });
+/** Aubergine, not violet: under this much white light the kit's plum goes lilac. */
+function aubergine<M extends THREE.Material>(m: M): M {
+  const before = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (s, r) => { before(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `{ vec3 c = diffuseColor.rgb; float plum = smoothstep(1.25, 1.6, c.r / max(c.g, 1e-3)) * smoothstep(0.9, 1.3, c.b / max(c.r, 1e-3)); diffuseColor.rgb = mix(c, c * vec3(0.62, 0.6, 0.5), plum); }\n#include <lights_physical_fragment>`); };
+  m.customProgramCacheKey = () => `${key()}|aubergine`;
+  return m;
+}
 const PALE = 'smoothstep(0.05, 0.22, dot(diffuseColor.rgb, vec3(0.3333)))';
 
 /** Draw what `build` makes in the bay's own material. Only `casts` throws shadows. */
 export function inBay(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(BAY_RING, 'steel', () => { const m = raking().apply(bounce().apply(ringMaterial(), `mix(0.26, 1.0, ${PALE})`), `mix(4.6, 0.8, ${PALE})`); m.name = BAY_RING; return m; });
+  b.derive(BAY_RING, 'steel', () => { const m = raking().apply(bounce().apply(aubergine(ringMaterial()), `mix(0.2, 1.4, ${PALE})`), `mix(4.0, 1.1, ${PALE})`); m.name = BAY_RING; return m; });
   const geo = b.geo;
   b.geo = (mat, g, o) => {
     if (mat !== RING) return geo.call(b, mat, g, o);

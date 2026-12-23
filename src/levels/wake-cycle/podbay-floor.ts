@@ -26,7 +26,7 @@ export function buildFloor(b: LevelBuilder) {
   lights.place(b, [0, 0, 0]);
   floorPlan(b, {
     name: FLOOR, outline: NAVE, levels: [0, DAIS], base: 'slate', upper: 3, under: 'tread',
-    colors: { slate: 0x3a3e4a, epoxy: 0x323640, tread: 0x3b3f49, rubber: 0x292c33 },
+    colors: { slate: 0x22252d, epoxy: 0x22252d, tread: 0x32353e, rubber: 0x24262c },
     zones: [
       ...[-1, 1].map((s) => ({ finish: 'epoxy' as const, shape: { rect: (s < 0 ? [-8, -21, -EDGE, 1] : [EDGE, -21, 8, 1]) as [number, number, number, number] }, why: 'The daises: sealed resin, so that spilt coolant can be swept off it' })),
       { finish: 'epoxy', shape: { rect: [-8, HEAD, 8, 1] }, why: 'The head dais' },
@@ -35,7 +35,7 @@ export function buildFloor(b: LevelBuilder) {
       { finish: 'tread', shape: { rect: [-1.8, -24.6, 1.8, -22.6] }, why: 'The way out' },
     ],
     traffic: [{ path: [[2.4, -5], [2.4, -21], [0, -23.6]], width: 1.5 }, { path: [[-2.4, -5], [-2.4, -21], [0, -23.6]], width: 1.5 }, { path: [[0, -4.6], [2.4, -6.4]], width: 1.4 }, { path: [[0, -4.6], [-2.4, -6.4]], width: 1.4 }],
-    wet: { film: 0.45, rough: 0.27, sky: 0x8d99c0 }, finish: (m) => { tiled(bounce().apply(m, '1.1')); },
+    wet: { film: 0.45, rough: 0.21, sky: 0x8d99c0 }, finish: (m) => { tiled(bounce().apply(m, '0.7')); },
   });
   const slab = (o: Outline, y: number, depth: number, holes: Outline[] = []) => b.geo(FLOOR, slabGeometry(o, y, depth, holes), { castShadow: false });
   slab([[-EDGE + STEP, HEAD - 0.5], [EDGE - STEP, HEAD - 0.5], [EDGE - STEP, -21], [8, -21], [5, -24.2], [-5, -24.2], [-8, -21], [-EDGE + STEP, -21]], 0, 0.3, [rect(-SLOT.x, SLOT.z0, SLOT.x, SLOT.z1)]);
@@ -54,7 +54,7 @@ function edges(b: LevelBuilder) {
     const x = EDGE - in0, line: V3[] = [[-x, y, -21], [-x, y, z0], [x, y, z0], [x, y, -21]];
     // (its face looks into the nave; "up" on the section is up)
     p.add('stainless', molding(line, [[1, 0, 0], [0.7, 0, -0.7], [-0.7, 0, -0.7], [-1, 0, 0]], nose), {});
-    const tape = (a: V3, along: 'x' | 'z', n: number, side: number) => { for (let i = 0; i < n; i++) if (hash(i, y, side) > 0.12) p.decal({ kind: 'hazard', w: 1, h: 0.08, color: 0xd9a020 }, a[0] + (along === 'x' ? i + 0.5 : 0), y + 0.004, a[2] - (along === 'z' ? i + 0.5 : 0), along === 'z' ? side * Math.PI / 2 : 0, -Math.PI / 2); };
+    const tape = (a: V3, along: 'x' | 'z', n: number, side: number) => { for (let i = 0; i < n; i++) p.decal({ kind: 'hazard', w: 1, h: 0.1, color: 0xe0a81f }, a[0] + (along === 'x' ? i + 0.5 : 0), y + 0.004, a[2] - (along === 'z' ? i + 0.5 : 0), along === 'z' ? side * Math.PI / 2 : 0, -Math.PI / 2); };
     tape([-x + 0.2, y, z0 + 0.09], 'x', Math.floor(2 * x - 0.4), 0);
     for (const s of [-1, 1]) tape([s * (x + 0.09), y, z0 - 0.3], 'z', Math.floor(20.6 + z0), s);
   }
@@ -77,6 +77,7 @@ function slot(b: LevelBuilder) {
   }
   // Bearing bars run the way you walk, so that you see down between them; every metre a deeper one carries them.
   const pitch = 0.06, n = Math.floor((2 * x - 0.06) / pitch);
+  for (const z of [z0 - 0.02, z1 + 0.02]) p.add('ink', box(2 * x + 0.1, 0.6, 0.05, 0.004).translate(0, -0.35, z), {});
   for (let i = 0; i <= n; i++) p.add('aluminiumDark', box(0.011, 0.035, L, 0, { open: ['-y', '+z', '-z'] }).translate(-x + 0.035 + i * pitch, -0.0175, m), { shadow: false });
   for (let z = z0 + 0.05; z < z1; z += 0.15) p.add('aluminiumDark', box(2 * x, 0.01, 0.012, 0, { open: ['-y', '+x', '-x'] }).translate(0, -0.006, z), { shadow: false });
   for (let z = z0 + 1; z < z1 - 0.5; z += 2) { p.add('steelDark', box(2 * x, 0.09, 0.05, 0.004).translate(0, -0.075, z), {}); for (const s of [-1, 1]) p.add('stainless', hexBolt(0.014).rotateX(-Math.PI / 2).translate(s * (x + 0.05), 0.003, z), {}); }

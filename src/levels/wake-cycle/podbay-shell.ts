@@ -2,18 +2,20 @@
 // at a keel 15 m up, ink padding between them; a shallow half-dome over each end; the pearl portal round the way out; and
 // HALCYON's one line of light, let into the cornice that runs round the whole bay. Draws only: podbay.ts has the colliders.
 import * as THREE from 'three';
-import type { LevelBuilder, V3 } from '../../game/level';
+import type { FractDef, LevelBuilder, V3 } from '../../game/level';
 import { shadowShell } from '../kit/casting';
 import { coolantMain, goldLine } from '../kit/coolant';
+import { loose } from '../kit/live';
 import { molding, rounded } from '../kit/molding';
 import { hash, Part } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { pulseLine } from '../kit/pulse';
 import { runs, type Run } from '../kit/run';
-import { box, plate, turn, unit, type V2 } from '../kit/shape';
+import { box, plate, tube, turn, unit, type V2 } from '../kit/shape';
 import { bentSheet } from '../kit/surface';
 import { VAULT_WALL, vaultBay, vaultRib } from '../kit/vault';
 import type { Outline } from '../shared/blockout';
+import { BAY_RING } from './podbay-light';
 
 export const DAIS = 0.35;
 /** The bay in plan. Edges: 0 and 2 the corners beside your pod, 1 the wall behind it, 3 and 7 the glazing, 5 the way out. */
@@ -164,6 +166,7 @@ function pads(b: LevelBuilder, run: Run, posts: number[], y0: number, y1: number
 function southWall(b: LevelBuilder, walls: Run[]) {
   const top = CORNICE - 0.2;
   pads(b, walls[1]!, [0.13, 1.7, 3.9, 8.1, 10.3, 11.87], DAIS, top);
+  for (const run of walls.slice(0, 3)) backing(b, run);
   // The corners: slim ribs already stand at both ends.
   for (const i of [0, 2]) { const run = walls[i]!; vaultBay(run.length - 0.62, top - DAIS, { ...PAD, seed: i }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2 + (i ? 0.06 : -0.06), DAIS, 0))); }
   const p = new Part(), z = 0.6, wall = { toward: [0, 0, 1] as V3, reach: 0.38 };
@@ -195,7 +198,11 @@ function hood(p: Part, x: number, y: number, z: number, yaw: number) {
 }
 
 /** The corners beside the way out: padding, and the valve station that serves this end of the bay. */
+/** Dark sheet behind a solid wall, from corner to corner: its padding stops short of both. */
+const backing = (b: LevelBuilder, run: Run) => new Part().add('ink', box(run.length + 0.24, CORNICE, 0.06, 0, { open: ['-z', '+y', '-y'] }).translate(run.length / 2, CORNICE / 2, -0.13), {}).place(b, run.matrix);
+
 function corner(b: LevelBuilder, run: Run) {
+  backing(b, run);
   const L = run.length, top = CORNICE - 0.2, p = new Part(), m = L / 2;
   vaultBay(L - 0.66, top, { ...PAD, seed: run.edge }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(m, 0, 0)));
   const z = 0.24, wall = { toward: [0, 0, -1] as V3, reach: 0.22 };
@@ -256,9 +263,32 @@ function hatchWall(b: LevelBuilder) {
   p.place(b, new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-8, 0, 0));
 }
 
+/** What closes that opening until it is broken: six loose panels on their fasteners, one of them sprung at a corner. In the box's own
+ * frame, facing the bay along +x; each falls by itself. */
+export function hatchPanels(): FractDef['chunks'] {
+  const { w, h } = HATCH, W = w / 2, H = h / 3, all: NonNullable<FractDef['chunks']> = [];
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
+    const p = new Part(), sprung = i === 1 && j === 1, a = W / 2 - 0.012, c = H / 2 - 0.012;
+    p.add('steelDark', box(W - 0.004, H - 0.004, 0.06, 0.004).translate(0, 0, -0.06), {});
+    const q = new Part().add(j === 1 ? 'pearlWarm' : 'pearl', plate(rounded([[-a, -c], [a, -c], [a, c], [-a, c]], 0.04, 3), 0.03, { c: 0.008 }), { shade: 0.95 + 0.07 * hash(i, j) });
+    for (const x of [-1, 1]) for (const y of [-1, 1]) if (!sprung || x < 0 || y > 0) q.add('stainless', hexBolt(0.017, 0.01).rotateX(Math.PI / 2).translate(x * (a - 0.05), y * (c - 0.05), 0.03), {});
+    if (j === 0) for (let k = 0; k < 6; k++) q.add('steelDark', box(W * 0.6, 0.022, 0.012, 0.004).translate(0, -0.12 + k * 0.045, 0.03), {});
+    if (j === 1) for (let k = 0; k < 7; k++) q.add(k % 2 ? 'steelDark' : 'yellow', plate([[-0.02, -0.03], [0.03, -0.03], [0.055, 0.03], [0.005, 0.03]], 0.003, { c: 0.0005 }).translate((k - 3) * 0.05 - 0.017, c - 0.1, 0.031), {});
+    if (j === 2) q.add('stainless', tube([[-0.09, 0, 0.03], [-0.09, 0, 0.075], [0.09, 0, 0.075], [0.09, 0, 0.03]], 0.011, 10, { swap: true }), {});
+    // (its loose corner stands off the wall, and the dark behind it shows)
+    p.mergeAt(q, sprung ? new THREE.Matrix4().makeTranslation(0.004, 0.012, 0.012).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.045, -0.085, -0.02))) : new THREE.Matrix4());
+    const g = loose(p); g.rotateY(Math.PI / 2); g.translate(0.075, -h / 2 + H * (j + 0.5), (0.5 - i) * W);
+    all.push([{ mat: BAY_RING, g }]);
+  }
+  return all;
+}
+
 /** The end wall: rounded pearl panels under one great arch, a deep round-headed reveal for the door, and three mains that loop over it all. */
 function portal(b: LevelBuilder, run: Run) {
   vaultBay(run.length - 0.3, CORNICE - 0.2, { ...PAD, seed: 31 }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2, 0, -0.16)));
+  // (behind the padding, where this wall meets the slanting ones)
+  for (const s of [-1, 1]) new Part().add('ink', box(0.6, CORNICE, 0.2, 0.004).translate(s * 5, CORNICE / 2, -24.16), {}).place(b, [0, 0, 0]);
+  new Part().add('ink', box(10.2, 1.4, 0.06, 0).translate(0, CORNICE - 0.6, -24.2), {}).place(b, [0, 0, 0]);
   const p = new Part(), F: V3 = [0, 0, 1], half = 4.14, spring = 3.9, rise = 3.75, inner = 2.24, foot = 3.2, head = 1.72;
   const over = (w: number, y: number, r: number) => (x: number) => Math.abs(x) >= w ? 0 : y + r * Math.sqrt(1 - (x / w) ** 2), hi = over(half, spring, rise), lo = over(inner, foot, head);
   const loop = (w: number, y: number, r: number, from = 0): V3[] => { const n = 26; return [[-w, from, 0], ...Array.from({ length: n + 1 }, (_, i): V3 => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * w, y + Math.sin(a) * r, 0]; }), [w, from, 0]]; };

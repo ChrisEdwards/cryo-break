@@ -184,15 +184,23 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 
 **Feeling:** waking in a cathedral at night. **Remember:** the avenue of pods. **Keep:** the pods, the glass, the boil-off, the frosted canopy. **What looks bad today:** black rusty plate, a black roof, flat blue fog behind the glass, canopies like blank white cards.
 
-- **Shape.** The nave keeps its 16 × 25 m floor and gains height: pearl ribs every 2.5 m spring from floor sockets, curve in over the glazing and meet at a spine 15 m up (12 today). Ink quilting between them. The lavender line runs in the spine, right over your face as you lie there. The end walls are apses: a shallow half-dome behind your three pods, a deep pearl reveal round the exit.
+- **Shape.** The nave keeps its 16 × 25 m floor and gains height: pearl ribs every 2.5 m spring from floor sockets, curve in over the glazing and meet at a keel 15 m up. Ink quilting between them. HALCYON's lavender line runs in the cornice, all the way round the bay, never down the roof. The end walls are apses: a shallow half-dome behind your three pods, a deep pearl reveal round the exit.
 - **Heights:** dais +0.35, floor 0, trench grating 0. **Below the grating the bay goes on down:** five lit decks of the same pods to −13.3 (a pod is 2.5 m tall, so five need it), under the 1.8 m slot. **Built:** staggered on open rails, so the first deck doesn't hide the four below (`DECKS` in `podbay.ts`).
 - **The pods: built.** Today's shape, screens and arms, in a better finish: pearl shell, plum seals, a gold coupling and a braided hose at the coolant port. Canopies have frost thick at the edges and thin at the middle, lit from inside behind the head, so the suited sleeper shows as a soft dark outline with no face. 2-08 and 2-09 carry the heaviest frost, and rime over their number plates. The frost on your own canopy is as it was.
 - **Bays 1 and 3:** clear dark air instead of fog, and a strip of light along each rank, so the rows read 30 m deep.
-- **Light:** key = the lit canopies, from both sides. Lavender spine. A small amber lamp over the exit. A clean white task lamp on the wrench.
+- **Light:** key = the lit canopies, from both sides. The lavender cornice. A small amber lamp over the exit. A clean white task lamp on the wrench.
 - **Life:** boil-off sliding off the daises, the gantry cranes' slow trips, status beads out of step.
 - **Dressing:** today's bench, tool cart, desk and lockers, remade from the kit and stood where they are. The exit's deep reveal stops short of the HULL ΔT beside it, and *BAY 2* stays on the half-dome's wall.
 
 **Cameras:** `ac1` opening, `ac2` the avenue, `ac3` back to the three pods, `ac4` Bay 1 through glass.
+
+### As built (Cryo-Bay 2)
+`podbay.ts` keeps the colliders, screens and signs and calls the rest: `podbay-shell.ts` (vault, ribs, cornice, portal, hatch), `podbay-floor.ts` (deck, daises, grating, decks below), `podbay-gear.ts` (bench, cart, desk, lockers), `stacks-hall.ts` (bays 1 and 3), `podbay-light.ts`.
+
+- **Everything of the bay's is built inside `inBay(b, …)`**, which draws it in the bay's own light. Live things (your pod, the ranks, the cranes) take it from `inBayLight(mats)`.
+- **Real lamps:** four floods on the ribs, the amber one over the exit, the bench's, two in each bay, and one that keeps *BAY 2*, *LN2 SUPPLY* and *QUIET PLEASE* as bright as they were.
+- **The hatch to S1** is six loose panels that fall one by one (`hatchPanels`).
+- **Cost** (draws, triangles with shadows apart): `ac1` 167, 410k; `ac2` 161, 371k; `ac3` 127, 290k; `ac4` 119, 271k; most found 184, 395k, from the exit looking back.
 
 ## B. Thaw Corridor
 
