@@ -1108,10 +1108,6 @@ export class Game {
     this.recoverFallen();
     this.cullEnemies(dtReal);
     this.projectiles.update(dt);
-    this.foliage?.update(dt, this.camera.position, [
-      { pos: this.player.pos, centerY: PLAYER_CENTER, halfH: T.player.halfHeight, radius: T.player.radius },
-      ...this.enemies,
-    ], this.camera.getWorldDirection(this.foliageView));
     for (const x of this.systems.values()) x.update(dt);
     this.updateWorld(dt);
     this.waterEffects?.update(dt, this.player.pos);
@@ -1124,6 +1120,11 @@ export class Game {
     this.script.update?.(dt, dtReal);
     this.updateNarrative(dtReal);
     this.render_only(dtReal);
+    // Once the camera is placed: a restart or a cutaway jumps it, and plants pick their leaves by its distance.
+    this.foliage?.update(dt, this.camera.position, [
+      { pos: this.player.pos, centerY: PLAYER_CENTER, halfH: T.player.halfHeight, radius: T.player.radius },
+      ...this.enemies,
+    ], this.camera.getWorldDirection(this.foliageView));
     this.input.endFrame();
   }
   /** who points the camera this frame: a guided moment (the mouse only nudges it on a leash) or you */
