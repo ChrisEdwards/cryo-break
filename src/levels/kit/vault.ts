@@ -82,7 +82,7 @@ export interface BayStyle {
   post: Paint; base: Paint; cornice: Paint;
   /** The breathing line in the cornice. */
   pulse: boolean;
-  /** A chalk-blue inlay round the panels, and how bright: 0 is paint alone. */
+  /** A chalk-blue inlay round the panels, and how bright. Leave it at 0, paint alone: a room's one line of light is HALCYON's. */
   inlay: number | null;
   /** Metres between ribs, before fitting. */
   pitch: number;
@@ -100,7 +100,7 @@ export const VAULT_WALL: BayStyle = {
   pulse: true, inlay: null, pitch: 2.5, base0: 0.56, rise: 0.11, post0: 0.3, stand: 0.15, downlight: 0,
 };
 /** Rounded pearl panels with a chalk line round them: where the doctors worked. */
-export const CLINIC_WALL: BayStyle = { ...VAULT_WALL, fill: 'panels', plain: 'pearlCool', pulse: false, inlay: 0.5 };
+export const CLINIC_WALL: BayStyle = { ...VAULT_WALL, fill: 'panels', plain: 'pearlCool', pulse: false, inlay: 0 };
 
 export interface Mount { x: number; y: number; w: number; h: number; z: number; paint?: Paint }
 export interface BayOptions extends Partial<BayStyle> {

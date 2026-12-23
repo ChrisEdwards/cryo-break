@@ -190,20 +190,22 @@ const SURFACE = /* glsl */`
       albedo *= 1.0 - 0.9 * hole; rough = mix(rough, 0.95, hole); metal *= 1.0 - hole; ringOpen = hole;
     }
     if (stitch > 0.5) {
-      // Two families of seams, a unit apart, and a pillow between them: flat on top, falling away steeply at the thread.
+      // Two families of seams, a unit apart, and thin wadding between them: flat, with a narrow dip at the thread.
       vec2 seams = vRingUv / vec2(${DIAMOND[0].toFixed(3)}, ${DIAMOND[1].toFixed(3)}); seams = vec2(seams.x + seams.y, seams.x - seams.y);
       vec2 at = fract(seams) - 0.5, off = abs(at) * 2.0, foot = fwidth(seams);
       float px = max(foot.x, foot.y), seen = 1.0 - smoothstep(0.12, 0.5, px), close = 1.0 - smoothstep(0.004, 0.03, px);
-      vec2 fall = sign(at) * (0.2 * off + 0.9 * pow(off, vec2(6.0)));
+      vec2 fall = sign(at) * (0.1 * off + 0.5 * pow(off, vec2(9.0)));
       // The cloth gathers at each stitch: short folds across the seam that die out within a few centimetres.
       vec2 gap = (1.0 - off) * ${(BETWEEN / 2).toFixed(4)}, alongSeam = seams.yx * ${BETWEEN.toFixed(4)};
-      vec2 gather = sin(alongSeam * 210.0 + sin(alongSeam * 47.0 + floor(seams + 0.5) * 9.0) * 2.4) * exp(-gap * 42.0) * close * 0.3;
+      vec2 gather = sin(alongSeam * 210.0 + sin(alongSeam * 47.0 + floor(seams + 0.5) * 9.0) * 2.4) * exp(-gap * 42.0) * close * 0.12;
       vec2 lean = fall + gather.yx;
-      n.xy = n.xy * 0.6 + vec2(lean.x + lean.y, lean.x - lean.y) * 0.62 * seen;
-      float d = min(gap.x, gap.y), crease = 1.0 - smoothstep(0.0, 0.02, d), run = gap.x < gap.y ? alongSeam.x : alongSeam.y;
+      n.xy = n.xy * 0.6 + vec2(lean.x + lean.y, lean.x - lean.y) * 0.4 * seen;
+      float d = min(gap.x, gap.y), crease = 1.0 - smoothstep(0.0, 0.011, d), run = gap.x < gap.y ? alongSeam.x : alongSeam.y;
       float thread = (1.0 - smoothstep(0.0012, 0.0026, d)) * smoothstep(0.25, 0.4, abs(fract(run / 0.0085) - 0.5) * 2.0) * close;
-      float dark = mix(0.86, (1.0 - 0.62 * crease * crease) * (1.0 - 0.12 * dot(off, off) * 0.5), seen);
-      albedo *= dark * (1.0 + thread * 2.2); rough = clamp(rough + crease * 0.2 * seen, 0.05, 1.0); ringOpen = crease * 0.7 * seen;
+      // A plain weave of 2.4 mm yarn, close up only: matt cloth, where a smooth skin would read as leather.
+      vec2 yarn = vRingUv / 0.0024; float knit = sin(yarn.x * 3.1416) * sin(yarn.y * 3.1416) * (1.0 - smoothstep(0.25, 0.7, max(fwidth(yarn.x), fwidth(yarn.y))));
+      float dark = mix(0.93, 1.0 - 0.4 * crease * crease, seen) * (1.0 + 0.14 * knit);
+      albedo *= dark * (1.0 + thread * 2.2); rough = max(rough, 0.92); ringOpen = crease * 0.35 * seen;
     }
     #ifdef RING_LOTS
       albedo *= mix(vec3(0.9, 1.0, 1.03), vec3(1.12, 1.0, 0.86), vRingHue);

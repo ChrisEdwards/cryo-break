@@ -94,7 +94,8 @@ What went wrong while making it, so you needn't repeat it:
 - **A coloured lamp comes out white.** The film curve pales anything bright: lavender given off at its own colour and strength 2 read as a white tube. Give off a deeper colour (`0xa88eff` to look like `0xc3b5ff`) at 1.3 or less, and let a faint halo carry the hue.
 - **A lamp let into a groove vanishes from below.** At 4 cm deep the lip hid it from anybody standing near; at 14 mm it reads from everywhere.
 - **Grooves fill in with distance.** A shape's coarse version drops whatever is finer than its tolerance: a 14 mm channel closed over its lamp eight metres off. Pass a `coarse` smaller than the groove.
-- **Patterns that repeat by the hand's breadth belong in the shader,** not in a texture or in triangles: holes (`slots`) and quilting (`stitch`) stay crisp at 50 cm, average out from afar, and cost no memory.
+- **Patterns that repeat by the hand's breadth belong in the shader,** not in a texture or in triangles: holes (`slots`) and quilting (`stitch`) stay crisp at 50 cm, average out from afar, and cost no memory. Quilting reads as cloth when it is matt (roughness 0.92), shallow, and its seam is a hairline; round pillows with dark, wide creases read as a leather sofa.
+- **Tune a white paint under neutral light, then fix the room's light.** The same pearl went tan under a zone's orange `sky`, and right once `sky` was near neutral (0xd6dcec). Don't cool the paint to fight the zone.
 - **"Clean" takes three things off,** not one: the photograph's own drips, the damp runs, and the zone's water film (`RING_COLD`). A paint's `clean` does all three.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 

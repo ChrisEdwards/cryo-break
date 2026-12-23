@@ -50,7 +50,7 @@ It's the vault of a sleep-research hospital: pearl-white enamel ribs and panels 
 
 | Part | Colour (sRGB) | Where |
 |---|---|---|
-| **Pearl** | `0xc6c8cf`, satin enamel | ribs, door frames, pods, clinic panels |
+| **Pearl** | `0xd6d3d0`, satin enamel, a little warm | ribs, door frames, pods, clinic panels |
 | **Ink** | `0x232a45` | the wall behind the ribs, acoustic quilting, ceilings between ribs |
 | **Plum-grey** | `0x4a4560` | wainscots, consoles, upholstery |
 | **Chalk blue** | `0x8fa3ba` | Med-Deck curtains, bands, floors' inlays |
