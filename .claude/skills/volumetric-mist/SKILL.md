@@ -19,6 +19,10 @@ Stacked transparent planes and big soft sprites never read as fog: seen edge-on 
 6. **Disturbance.** Run a small CPU wake field (72²): movers stamp a cleared disc plus a push vector, it refills over about 1.5 s, and the shader also bends the noise by the push. Feed it the player, robots, projectiles, hitscan shots (`carve`) and landing canisters.
 7. **A clear bubble round the eye** (`nearClear`, 1.6 m). Walking down into a bank should never blind the player outright.
 
+## Ankle-deep mist without the pass
+
+For a skin of vapour on a dais, march a shallow box in its own surface, from where you look in down to the deck (`src/levels/wake-cycle/bay-mist.ts`: nine steps, one draw for five beds). It replaced three patterned sheets a bed, which read as grey stains. It doesn't know what stands in it, so keep it under 10 cm thick, and thickest round the feet of whatever is cold. At twice that depth it buried the pods' bases.
+
 ## Gameplay rules it must keep
 
 - **Readability.** A knee-high blanket goes opaque at grazing angles a dozen metres out, so keep it thin: σ about 0.15 to 0.4 at the floor, and in a hall 80 m across only 0.005 to 0.012 in the open, with the banks (0.09 to 0.18) against walls and pit sides. At 0.02 the open floor and its reflections were gone. Robots on the deck must stay visible. Keep dense volumes to places the design says hide things.

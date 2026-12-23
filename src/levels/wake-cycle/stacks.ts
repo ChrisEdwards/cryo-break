@@ -15,6 +15,7 @@ import { box, rod, tube, turn } from '../kit/shape';
 import { BAY_RING } from './podbay-light';
 import { POD } from './cryopod';
 import { PodBank, type BankSlot } from './pod-bank';
+import { bayMist } from './bay-mist';
 import { STACKS, stackSlots, deckSlots, DAIS } from './podbay';
 
 const LOST_RED = new THREE.Color(0.7, 0.06, 0.04), DARK = new THREE.Color(0.05, 0.06, 0.07);
@@ -28,9 +29,9 @@ interface Crane { root: THREE.Group; trolley: THREE.Group; beacon: THREE.MeshSta
 function craneBridge(span: number): Part {
   const p = new Part(), L = span / 2;
   for (const k of [-0.55, 0.55]) {
-    p.add('pearl', box(span, 0.6, 0.26, 0.02).translate(0, -0.35, k), {}).add('pearlCool', box(span, 0.05, 0.36, 0.01).translate(0, -0.03, k), {}).add('pearlCool', box(span, 0.05, 0.36, 0.01).translate(0, -0.67, k), {});
+    p.add('steelDark', box(span, 0.6, 0.26, 0.02).translate(0, -0.35, k), {}).add('steelDark', box(span, 0.05, 0.36, 0.01).translate(0, -0.03, k), {}).add('yellow', box(span, 0.06, 0.36, 0.01).translate(0, -0.67, k), { shade: 0.7 });
     p.add('stainless', box(span - 0.4, 0.035, 0.05, 0.004).translate(0, 0.012, k), { slide: true });
-    for (let x = -L + 0.9; x < L - 0.4; x += 1.15) for (const f of [-1, 1]) p.add('pearlCool', box(0.03, 0.56, 0.05, 0.004).translate(x, -0.35, k + f * 0.145), {});
+    for (let x = -L + 0.9; x < L - 0.4; x += 1.15) for (const f of [-1, 1]) p.add('steelDark', box(0.03, 0.56, 0.05, 0.004).translate(x, -0.35, k + f * 0.145), {});
   }
   for (const e of [-1, 1]) {
     p.add('plum', box(0.42, 0.42, 2.3, 0.05).translate(e * L, 0.02, 0), {});
@@ -39,8 +40,6 @@ function craneBridge(span: number): Part {
   p.add('aluminiumDark', box(span - 0.6, 0.03, 0.5, 0.004).translate(0, -0.04, 0.98), { slide: true }).add('yellow', box(span - 0.6, 0.08, 0.015, 0.003).translate(0, 0.02, 1.23), {});
   for (const h of [0.48, 0.95]) p.add('goldDull', rod(0.02, span - 0.6, 10).rotateZ(Math.PI / 2).translate(L - 0.3, h, 1.21), {});
   for (let x = -L + 0.3; x <= L - 0.29; x += (span - 0.6) / 6) p.add('goldDull', rod(0.018, 0.98, 10).translate(x, -0.03, 1.21), {});
-  // The cable that follows the hoist, looped along the far side.
-  for (let x = -L + 0.5; x < L - 1; x += 0.8) p.add('rubber', tube(Array.from({ length: 7 }, (_, i): [number, number, number] => [x + i * 0.133, -0.72 - 0.5 * Math.sin(i / 6 * Math.PI), -0.74]), 0.018, 6, { swap: true }), {});
   return p;
 }
 /** What runs along it: a hoist, four ropes, and the frame that lifts a pod by its crown. */
@@ -70,8 +69,8 @@ export class Stacks {
     const mats = g.mats as Record<string, THREE.Material>;
     // --- which sleeper each one is: west bay 1, east bay 3, in rank-and-column order; below, bay 2's, after those with numbers
     let w = 0, e = 0;
-    const slots: BankSlot[] = stackSlots().map((s) => ({ ...s, yaw: s.side * Math.PI / 2, sleeper: s.side < 0 ? podIndex(1, ++w) : podIndex(3, ++e) })); // every canopy looks up and in, toward the nave
-    deckSlots().forEach((s, i) => slots.push({ ...s, yaw: s.side * Math.PI / 2, sleeper: podIndex(2, 17 + i), lamp: 2.6 })); // (seen only through the bars of the grating)
+    const slots: BankSlot[] = stackSlots().map((s) => ({ ...s, yaw: s.side * Math.PI / 2, sleeper: s.side < 0 ? podIndex(1, ++w) : podIndex(3, ++e), lamp: 1.7 + 0.05 * s.col })); // every canopy looks up and in, toward the nave
+    deckSlots().forEach((s, i) => slots.push({ ...s, yaw: s.side * Math.PI / 2, sleeper: podIndex(2, 17 + i), lamp: 3.8 })); // (seen only through the bars of the grating)
     slots.forEach((s, i) => { s.child = i % 7 === 3; });
     const n = slots.length, matrices = slots.map((s) => _m.compose(_p.set(s.x, s.y, s.z), _q.setFromAxisAngle(UP, s.yaw), _s).clone());
     this.bank = new PodBank(g, slots);
@@ -136,49 +135,11 @@ export class Stacks {
   }
 
   // ------------------------------------------------------------------ cold vapour
-  /** ground fog: the LN2 boil-off pooling where it is coldest. Stacked horizontal sheets running two octaves of
-   *  scrolling value noise in world space, feathered at every edge and thinned with height, so a few quads read as a
-   *  slow, sinking volume (point sprites read as cotton balls at this scale). One shared material, a handful of draws. */
+  /** where the boil-off lies: the head dais, the side daises, and the floor of each bay */
   private buildFog() {
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uMains: { value: 1 }, uColor: { value: new THREE.Color(0.6, 0.7, 0.96) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } },
-      vertexShader: /* glsl */ `
-        attribute float layer; varying vec3 vW; varying vec2 vUv; varying float vLayer; varying float vDepth;
-        void main(){ vUv = uv; vLayer = layer; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz;
-          vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: /* glsl */ `
-        uniform float uTime, uMains, fogDensity; uniform vec3 uColor, fogColor;
-        varying vec3 vW; varying vec2 vUv; varying float vLayer; varying float vDepth;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-          return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-        float fbm(vec2 p){ float a = .5, s = 0.; for (int k = 0; k < 4; k++){ s += a * n(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
-        void main(){
-          vec2 p = vW.xz * .62 + vLayer * 7.3;
-          float t = uTime * (.035 + vLayer * .012);
-          float d = fbm(p + vec2(t, t * .6)) * .65 + fbm(p * 1.9 - vec2(t * 1.4, -t)) * .35;
-          d = smoothstep(.34 + vLayer * .05, .7, d); d *= d; // fbm here sits around .45: keep the clear lanes, thicken the banks
-          vec2 e = min(vUv, 1. - vUv);
-          float edge = smoothstep(0., .22, e.x) * smoothstep(0., .22, e.y);
-          float a = d * edge * (.5 - vLayer * .12) * (.35 + .65 * uMains);
-          a *= smoothstep(.4, 2.5, vDepth); // never a wall of fog right in the lens
-          vec3 c = mix(uColor, fogColor, 1. - exp(-fogDensity * fogDensity * vDepth * vDepth));
-          gl_FragColor = vec4(c, a);
-        }`,
-      transparent: true, depthWrite: false, fog: false,
-    });
-    this.fogMat = mat;
-    // [centre x, z, half w, half d, floor y]: the nave's daises, then each stacks' well
-    const S = STACKS;
-    const beds: [number, number, number, number, number][] = [
-      [0, -1.5, 4.2, 1.6, DAIS], [-6.1, -11, 1.9, 7.5, DAIS], [6.1, -11, 1.9, 7.5, DAIS],
-      [-(S.glass + S.back) / 2, -12, (S.back - S.glass) / 2, 11, S.rankY[0]!], [(S.glass + S.back) / 2, -12, (S.back - S.glass) / 2, 11, S.rankY[0]!],
-    ];
-    for (const [x, z, hw, hd, y] of beds) for (let l = 0; l < 3; l++) {
-      const g = new THREE.PlaneGeometry(hw * 2, hd * 2); g.rotateX(-Math.PI / 2);
-      g.setAttribute('layer', new THREE.Float32BufferAttribute(new Array(4).fill(l), 1));
-      const m = new THREE.Mesh(g, mat); m.position.set(x, y + 0.06 + l * 0.14, z); m.renderOrder = 9; m.frustumCulled = true;
-      this.g.scene.add(m);
-    }
+    const S = STACKS, mid = (S.glass + S.back) / 2, half = (S.back - S.glass) / 2;
+    const mist = bayMist([[0, -1.3, 5.6, 2.1, DAIS, 5], [-6.15, -11.5, 1.85, 8.8, DAIS, 5], [6.15, -11.5, 1.85, 8.8, DAIS, 5], [-mid, -20, half, 19, S.rankY[0]!, 3], [mid, -20, half, 19, S.rankY[0]!, 3]]);
+    this.fogMat = mist.material as THREE.ShaderMaterial;
+    this.g.scene.add(mist); this.g.tagZone(mist, _p.set(0, 1, -10));
   }
 }

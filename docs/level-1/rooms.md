@@ -195,12 +195,15 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 **Cameras:** `ac1` opening, `ac2` the avenue, `ac3` back to the three pods, `ac4` Bay 1 through glass.
 
 ### As built (Cryo-Bay 2)
-`podbay.ts` keeps the colliders, screens and signs and calls the rest: `podbay-shell.ts` (vault, ribs, cornice, portal, hatch), `podbay-floor.ts` (deck, daises, grating, decks below), `podbay-gear.ts` (bench, cart, desk, lockers), `stacks-hall.ts` (bays 1 and 3), `podbay-light.ts`.
+`podbay.ts` keeps the colliders, screens and signs and calls the rest: `podbay-shell.ts` (vault, ribs, cornice, portal, hatch), `podbay-floor.ts` (deck, daises, grating, decks below), `podbay-gear.ts` (bench, cart, desk, lockers), `stacks-hall.ts` (bays 1 and 3), `podbay-light.ts`, `bay-mist.ts`. The pane of your own pod is `src/render/podwindow.ts`, the frame round it `inside` in `cryopod.ts`.
 
 - **Everything of the bay's is built inside `inBay(b, …)`**, which draws it in the bay's own light. Live things (your pod, the ranks, the cranes) take it from `inBayLight(mats)`.
 - **Real lamps:** four floods on the ribs, the amber one over the exit, the bench's, two in each bay, and one that keeps *BAY 2*, *LN2 SUPPLY* and *QUIET PLEASE* as bright as they were.
+- **The first frame:** `coldopen.ts` fills the bay with cold haze while you lie there, so that the ribs go away into it, and clears it as the capsule lifts.
+- **Bays 1 and 3 run on to z = -48**, past the end of the nave, behind the corridor. Only the first 11 columns can be reached or fallen among.
+- **The wall behind your pod leans in** to the cornice from 8.1 m up (`COVE`), clear above *BAY 2*.
 - **The hatch to S1** is six loose panels that fall one by one (`hatchPanels`).
-- **Cost** (draws, triangles with shadows apart): the four cameras 107 to 153, 270k to 409k; the most found, from the exit looking back, 160, 394k.
+- **Cost** (draws, triangles with shadows apart): the four cameras 89 to 114, 266k to 393k. The room's own textures: 25 MB, of which 11 are the pods' labels and 6 your pane's frost, given back when it breaks.
 
 ## B. Thaw Corridor
 

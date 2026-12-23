@@ -53,26 +53,27 @@ export const GLASS_P = {
 // ------------------------------------------------------------------ shared materials (made once per session)
 
 /** the vault's decal sheet: labels, hazard bars, pod numbers, maker plates */
-const SHEET = 2048;
+const SHEET = 2048, SHEET_H = 1024;
 type Cell = [number, number, number, number];
 const CELLS: Record<string, Cell> = {
-  caution: [0, 0, 600, 200], emergency: [600, 0, 560, 170], hazard: [1160, 0, 600, 80], warn: [1760, 0, 180, 160],
-  unit: [0, 220, 900, 110], maker: [900, 220, 640, 120], lidLock: [1540, 220, 500, 120], vent: [1160, 90, 600, 100],
-  bay1: [0, 900, 640, 300], bay3: [640, 900, 640, 300], bay2: [1280, 900, 640, 300], ln2: [0, 1220, 700, 180], stacks: [700, 1220, 1000, 180],
-  noStep: [1700, 1220, 340, 110], rime: [0, 1420, 512, 256],
+  caution: [0, 0, 600, 200], emergency: [600, 0, 560, 170], hazard: [1160, 0, 600, 80], warn: [1760, 0, 180, 160], rime: [1536, 164, 512, 256],
+  unit: [0, 202, 900, 110], maker: [896, 202, 640, 120],
+  bay1: [0, 526, 640, 300], bay3: [640, 526, 640, 300], bay2: [1280, 526, 640, 300], ln2: [0, 828, 700, 180], stacks: [700, 828, 1000, 180],
 };
-/** pod numbers 2-01 … 2-16 and the stacks' rack labels */
-for (let i = 1; i <= 16; i++) CELLS[`n2-${String(i).padStart(2, '0')}`] = [((i - 1) % 8) * 256, 360 + Math.floor((i - 1) / 8) * 110, 256, 100];
-for (let i = 0; i < 12; i++) CELLS[`rack${i}`] = [(i % 6) * 340, 600 + Math.floor(i / 6) * 140, 340, 130];
-export const RACK_LABELS = ['1-A', '1-B', '1-C', '1-D', '1-E', '1-F', '3-A', '3-B', '3-C', '3-D', '3-E', '3-F'];
+/** Pod numbers 2-01 to 2-09, six to a row. */
+const NUMBERS = 9;
+for (let i = 0; i < NUMBERS; i++) CELLS[`n2-0${i + 1}`] = [(i % 6) * 256, 324 + Math.floor(i / 6) * 100, 256, 100];
+/** Each label's scuffs grow from where it lay on the first, larger sheet, so that repacking it changed no label. */
+const SEEDS = new Map<Cell, number>([['unit', 0, 220], ['maker', 900, 220], ['bay1', 0, 900], ['bay3', 640, 900], ['bay2', 1280, 900], ['ln2', 0, 1220], ['stacks', 700, 1220]].map(([k, x, y]) => [CELLS[k as string]!, (x as number) * 7 + (y as number) * 3 + 11]));
+for (let i = 0; i < NUMBERS; i++) SEEDS.set(CELLS[`n2-0${i + 1}`]!, (i % 8) * 256 * 7 + (360 + Math.floor(i / 8) * 110) * 3 + 11);
 
 function drawSheet(): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = c.height = SHEET;
+  const c = document.createElement('canvas'); c.width = SHEET; c.height = SHEET_H;
   const x = c.getContext('2d')!;
   const F = '"DIN Condensed", "DIN Alternate", "Arial Narrow", "Helvetica Neue", sans-serif';
   const wear = (r: Cell, k = 0.35) => { // scuffs and lost ink, so no label reads as freshly printed
     x.save(); x.globalCompositeOperation = 'destination-out';
-    let s = r[0] * 7 + r[1] * 3 + 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    let s = SEEDS.get(r) ?? r[0] * 7 + r[1] * 3 + 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 90 * k; i++) { x.fillStyle = `rgba(0,0,0,${0.2 + rnd() * 0.6})`; const w = 1 + rnd() * 5; x.fillRect(r[0] + rnd() * r[2], r[1] + rnd() * r[3], w, w * (0.3 + rnd())); }
     for (let i = 0; i < 6 * k; i++) { x.strokeStyle = `rgba(0,0,0,${0.3 + rnd() * 0.5})`; x.lineWidth = 1 + rnd() * 2; x.beginPath(); const sx = r[0] + rnd() * r[2], sy = r[1] + rnd() * r[3]; x.moveTo(sx, sy); x.lineTo(sx + (rnd() - 0.5) * 120, sy + (rnd() - 0.5) * 30); x.stroke(); }
     x.restore();
@@ -105,15 +106,10 @@ function drawSheet(): HTMLCanvasElement {
   { const r = CELLS.maker; const g = x.createLinearGradient(r[0], r[1], r[0] + r[2], r[1] + r[3]); g.addColorStop(0, '#9aa0a6'); g.addColorStop(0.5, '#c6cbd0'); g.addColorStop(1, '#8c9298'); x.fillStyle = g; x.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
     text('NORTHGATE CRYOSYSTEMS', r[0] + 22, r[1] + 36, 40, '#20252a'); text('MODEL CS-7 · AEGIS-9 VAULT · SER 7A-2210', r[0] + 22, r[1] + 82, 24, '#20252a', 'left', '600');
     for (let k = 0; k < 46; k++) { const w = (k * 7 % 3) + 1; x.fillStyle = '#20252a'; x.fillRect(r[0] + 470 + k * 3.4, r[1] + 22, w, 70); } wear(r, 0.3); }
-  // LID RELEASE: CRYO CONTROL ONLY (no AI's name on station hardware)
-  { const r = CELLS.lidLock; label(r, '#f1efe8', '#c8202a'); text('LID RELEASE', r[0] + 26, r[1] + 42, 46, '#c8202a'); text('CRYO CONTROL ONLY · DO NOT FORCE', r[0] + 26, r[1] + 86, 26, '#1a1a1a', 'left', '600'); wear(r, 0.4); }
-  { const r = CELLS.vent; label(r, '#2a2f35', '#e9c21c'); text('VENT · DO NOT OBSTRUCT', r[0] + 300, r[1] + 52, 44, '#e9c21c', 'center'); wear(r, 0.4); }
-  { const r = CELLS.noStep; label(r, '#e9c21c', '#161410'); text('NO STEP', r[0] + 170, r[1] + 56, 56, '#161410', 'center'); wear(r, 0.6); }
   { const r = CELLS.ln2; text('LN2 SUPPLY ▶ ▶', r[0] + 10, r[1] + 90, 120, 'rgba(225,232,238,0.9)', 'left', '600'); wear(r, 0.5); }
   { const r = CELLS.stacks; text('STASIS STACKS · AUTHORISED', r[0] + 10, r[1] + 90, 92, 'rgba(225,232,238,0.9)', 'left', '600'); wear(r, 0.5); }
   for (const [k, t] of [['bay1', 'BAY 1'], ['bay3', 'BAY 3'], ['bay2', 'BAY 2']] as const) { const r = CELLS[k]; text(t, r[0] + r[2] / 2, r[1] + r[3] / 2, 230, 'rgba(232,238,242,0.95)', 'center', '600'); wear(r, 0.9); }
-  for (let i = 1; i <= 16; i++) { const k = `n2-${String(i).padStart(2, '0')}`, r = CELLS[k]; text(`2-${String(i).padStart(2, '0')}`, r[0] + r[2] / 2, r[1] + 54, 92, 'rgba(30,34,40,0.95)', 'center', '600'); wear(r, 0.5); }
-  RACK_LABELS.forEach((t, i) => { const r = CELLS[`rack${i}`]; x.fillStyle = '#e9c21c'; x.fillRect(r[0] + 10, r[1] + 10, 22, r[3] - 20); text(t, r[0] + 50, r[1] + 66, 120, 'rgba(232,238,242,0.95)', 'left', '600'); wear(r, 0.6); });
+  for (let i = 1; i <= NUMBERS; i++) { const k = `n2-${String(i).padStart(2, '0')}`, r = CELLS[k]; text(`2-${String(i).padStart(2, '0')}`, r[0] + r[2] / 2, r[1] + 54, 92, 'rgba(30,34,40,0.95)', 'center', '600'); wear(r, 0.5); }
   // Rime thick enough to bury a number: piled from soft clumps, ragged at its edge, a few crystals standing out.
   { const [ox, oy, w, h] = CELLS.rime; let s = 77; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 2600; i++) {
@@ -176,7 +172,7 @@ function decal(p: Part, cell: string, c: V3, w: number, h: number, face: Face, r
   const r = CELLS[cell]; if (!r) return;
   const g = new THREE.PlaneGeometry(w, h).toNonIndexed();
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / SHEET, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / SHEET);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / SHEET, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / SHEET_H);
   if (roll) g.rotateZ(roll);
   if (face === '-z') g.rotateY(Math.PI); else if (face === '+x') g.rotateY(TURN); else if (face === '-x') g.rotateY(-TURN); else if (face === '+y') g.rotateX(-TURN); else if (face === '-y') g.rotateX(TURN);
   g.translate(c[0], c[1], c[2]);
@@ -370,6 +366,16 @@ function inside(p: Part) {
     p.add('castGrey', at(box(0.05, head - foot - 0.1, 0.42, 0.01), k * (W - 0.12), (head + foot) / 2, 0.02)); // inner side rails
     p.add('black', at(box(0.02, 0.18, 0.22, 0.004), k * (W - 0.15), 0.32, -0.1)); // mist vents low on the sides
   }
+  // The canopy's frame as you see it from your back: pearl panels with sunk screws, and the ridged seal the frost grows out of.
+  const lining = -D + 0.062, ridge = (grow: number, z: number, d: number) => plate(window_(grow + 0.03, 0.2), d, { holes: [window_(grow)], c: 0.007 }).translate(0, 0, z);
+  p.add('plum', ridge(-0.012, -D + 0.044, 0.05)).add('plum', ridge(0.017, -D + 0.05, 0.062)).add('plum', ridge(0.046, -D + 0.05, 0.044));
+  const seams = [foot + 0.02, 0.62, 1.2, 1.78, head - 0.02], outer = W - 0.03, clear = hw + 0.074;
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const a = seams[i]! + 0.003, b = seams[i + 1]! - 0.003;
+    p.add('pearl', at(box(outer - clear, b - a, 0.03, 0.005), s * (outer + clear) / 2, (a + b) / 2, lining), { slide: true });
+    for (const y of [a + 0.05, b - 0.05]) p.add('stainless', turn([[0.0125, 0], [0.0125, 0.004], [0.0085, 0.004], [0.007, 0.001], [0, 0.001]], 18).rotateX(TURN).translate(s * (clear + 0.045), y, lining + 0.0135)).add('black', at(cyl(0.0045, 0.002, 6), s * (clear + 0.045), y, lining + 0.0165, TURN));
+  }
+  for (const [y0, y1] of [[foot, SILL - 0.07], [LINTEL + 0.07, head]] as const) p.add('pearl', at(box(clear * 2 - 0.006, y1 - y0, 0.03, 0.005), 0, (y0 + y1) / 2, lining));
   p.lens(at(box(win.hw * 2 - 0.1, 0.025, 0.02, 0.006), 0, win.y1 - 0.04, -D + 0.12), 0xbfe6ff, 2.2); // light bar over the window, inside
   p.lens(at(box(0.5, 0.02, 0.3, 0.006), 0, head - 0.02, 0.05), 0xbfe6ff, 1.4); // ceiling panel
   dark(p, at(box(win.hw * 2, 0.05, 0.12, 0.01), 0, POD.floor - 0.01, -0.35)); // floor plate

@@ -29,6 +29,10 @@ const RISE = CROWN - SPRING, CORNICE = 9.6;
 export const vault = (x: number) => SPRING + RISE * Math.sqrt(Math.max(0, 1 - (x / 8) ** 2));
 /** The panes in each long wall: middle, width, sill and height. West has the hatch to the stacks at its far end. */
 export const PANES = (s: number) => [-3.5, -8.5, -13.5, ...(s > 0 ? [-18.5] : [])].map((z) => ({ z, w: 4.6 })).concat(s < 0 ? [{ z: -17.1, w: 2.2 }] : []).map((p) => ({ ...p, h: 8.1, y0: 1.2 }));
+/** Over your pod the wall leans in to the cornice: from this height, this far into the bay. */
+const COVE = { from: 8.1, deep: 1 };
+/** The line the cornice follows: the plan, but for the cove, whose lip runs from one corner wall to the other. */
+const LEDGE: Outline = NAVE.map(([x, z]): [number, number] => z > 0 ? [Math.sign(x) * (6 + COVE.deep), 1 - COVE.deep] : [x, z]);
 export const HATCH = { z: -20, w: 1.4, h: 2.2 };
 
 /** A point on the vault: `t` from 0 at the west springing to PI at the east one, `lift` metres off the padding. */
@@ -73,7 +77,7 @@ function roof(b: LevelBuilder) {
     for (const z0 of [-3.5, -8.5, -16]) {
       const climb = (z: number, from: number, to: number, r: number, lift: number) => { const pts = Array.from({ length: 11 }, (_, k): V3 => onVault(s < 0 ? from + (to - from) * k / 10 : Math.PI - from - (to - from) * k / 10, z, lift)); return pts; };
       const top = 1.5;
-      for (const [dz, r, bell] of [[-0.62, 0.095, 2.1], [-0.92, 0.095, 3.4], [-1.22, 0.075, 1.4]] as const) coolantMain(p, [[x, y + 0.1, z0 + dz], ...climb(z0 + dz, 0.2, top, r, 0.19)], r, { bellows: [bell], brackets: [1.1, 4.2, 6.6], wall: { toward: unit([s * 0.8, 0.6, 0]), reach: 0.18 }, every: 1.9 });
+      for (const [dz, r, bell] of [[-0.68, 0.135, 2.1], [-1.1, 0.135, 3.4]] as const) coolantMain(p, [[x, y + 0.1, z0 + dz], ...climb(z0 + dz, 0.2, top, r, 0.23)], r, { bellows: [bell], brackets: [1.1, 4.2, 6.6], wall: { toward: unit([s * 0.8, 0.6, 0]), reach: 0.18 }, every: 1.9 });
       goldLine(p, [[x, y + 0.3, z0 - 1.42], ...climb(z0 - 1.42, 0.2, top, 0.03, 0.1)], 0.03, { every: 1.8 });
       p.add('plum', box(0.24, 0.2, 1.3, 0.03).translate(s * 0.44, CROWN - 0.16, z0 - 0.98), {}).add('stainless', box(0.03, 0.08, 1.1, 0.006).translate(s * 0.57, CROWN - 0.2, z0 - 0.98), {});
       // The manifold they come out of: a valve body on the main.
@@ -148,7 +152,7 @@ function halfDome(b: LevelBuilder, end: 1 | -1) {
 /** A pearl cornice right round the bay, with the deck's lavender line let in under its shelf. */
 function cornice(b: LevelBuilder) {
   // (walked so that the room is in front and "up" on the section is up)
-  const p = new Part(), [cx, cz] = [0, -11.5], line0 = [...NAVE].reverse(), n = NAVE.length;
+  const p = new Part(), [cx, cz] = [0, -11.5], line0 = [...LEDGE].reverse(), n = NAVE.length;
   const inward = line0.map((_, i): V3 => { const of = (k: number) => { const [ax, az] = line0[(k + n) % n]!, [bx, bz] = line0[(k + 1 + n) % n]!; let q: V2 = [-(bz - az), bx - ax]; if (q[0] * (cx - ax) + q[1] * (cz - az) < 0) q = [-q[0], -q[1]]; return unit([q[0], 0, q[1]]); }; const a = of(i - 1), c = of(i); return unit([a[0] + c[0], 0, a[2] + c[2]]); });
   // [up, out]: a lower lip, a sloping soffit with the light let into it, and the shelf the mains lie over.
   const sec: V2[] = [[-0.26, 0], [-0.26, 0.05], [-0.22, 0.08], [-0.16, 0.08], [-0.13, 0.05], [0.02, 0.2], [0.02, 0.27], [0.05, 0.3], [0.15, 0.3], [0.19, 0.26], [0.19, 0]];
@@ -172,18 +176,27 @@ function pads(b: LevelBuilder, run: Run, posts: number[], y0: number, y1: number
 }
 /** Behind your pod: BAY 2 on the padding, the three mains that feed the pods, and small lamps under the cornice. */
 function southWall(b: LevelBuilder, walls: Run[]) {
-  const top = CORNICE - 0.2;
-  pads(b, walls[1]!, [0.13, 1.7, 3.9, 8.1, 10.3, 11.87], DAIS, top);
+  const top = CORNICE - 0.2, posts = [0.13, 1.5, 4.15, 7.85, 10.5, 11.87], { from, deep } = COVE, W = walls[1]!, high = top - from + 0.12;
+  const lean = (t: number): V2 => [deep * (1 - Math.cos(t * Math.PI / 2)), from + high * Math.sin(t * Math.PI / 2)];
+  for (const x of posts) vaultRib([[0, DAIS], [0, 4.4], ...Array.from({ length: 11 }, (_, k) => lean(k / 10))], { width: 0.4, depth: 0.34, cast: true, socket: null, splices: [1.5, 5.3, 7.4] }).merge(foot(), 0, DAIS, 0).place(b, W.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0, 0)));
+  posts.slice(1).forEach((x1, i) => { const x0 = posts[i]!; vaultBay(x1 - x0 - 0.36, from - DAIS + 0.3, { ...PAD, seed: i + 5 }).place(b, W.matrix.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, DAIS, 0))); });
+  // The cove: padding from rib to rib that leans in overhead, mitred into the corner walls.
+  const cove = new Part(), ends = [null, ...posts, null];
+  for (let i = 1; i < ends.length; i++) {
+    const side = (e: number | null | undefined, d: number, s: number) => e == null ? s * (6 + d) : e - 6;
+    cove.add('inkPad', bentSheet(Array.from({ length: 11 }, (_, j) => { const [d, y] = lean(j / 10), x0 = side(ends[i - 1], d, -1), x1 = side(ends[i], d, 1); return ACROSS.map((u): V3 => [x0 + (x1 - x0) * u, y, 1 - 0.1 - d * 0.98]); }), [0, 6, -6], (j, k) => tuck(ACROSS[k]!) * (1 - 0.35 * j / 10)), { slide: [0, i * 1.3] });
+  }
+  cove.place(b, [0, 0, 0]);
   for (const run of walls.slice(0, 3)) backing(b, run);
   // The corners: slim ribs already stand at both ends.
   for (const i of [0, 2]) { const run = walls[i]!; vaultBay(run.length - 0.62, top - DAIS, { ...PAD, seed: i }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(run.length / 2 + (i ? 0.06 : -0.06), DAIS, 0))); }
-  const p = new Part(), z = 0.6, wall = { toward: [0, 0, 1] as V3, reach: 0.38 };
+  const p = new Part(), z = 0.46, wall = { toward: [0, 0, 1] as V3, reach: 0.5 };
   for (const [y, r, x] of [[3.28, 0.17, 6.05], [3.75, 0.125, 5.9], [4.09, 0.095, 5.75]] as const) {
     coolantMain(p, [[-x, y, 1], [-x, y, z], [x, y, z], [x, y, 1]], r, { brackets: [1.6, 4.05, 8.6, 11], bellows: y < 3.5 ? [2.9, 9.7] : [6.9], wall, every: 1.4 });
     for (const s of [-1, 1]) p.add('gold', turn([[r + 0.012, -0.05], [r + 0.04, -0.04], [r + 0.04, 0.04], [r + 0.012, 0.05]], 28).rotateZ(Math.PI / 2).translate(s * (x - 0.75), y, z), {});
   }
-  goldLine(p, [[-5.6, 3.53, 1], [-5.6, 3.53, 0.5], [5.6, 3.53, 0.5], [5.6, 3.53, 1]], 0.026, { every: 1.9 });
-  goldLine(p, [[-5.45, 3.92, 1], [-5.45, 3.92, 0.52], [5.45, 3.92, 0.52], [5.45, 3.92, 1]], 0.02, { every: 2.4 });
+  goldLine(p, [[-5.6, 3.53, 1], [-5.6, 3.53, 0.36], [5.6, 3.53, 0.36], [5.6, 3.53, 1]], 0.026, { every: 1.9 });
+  goldLine(p, [[-5.45, 3.92, 1], [-5.45, 3.92, 0.38], [5.45, 3.92, 0.38], [5.45, 3.92, 1]], 0.02, { every: 2.4 });
   // A drop to each pod: a tee off the fat main, an isolating valve, and a braided hose to the deck.
   for (const x of [-2.15, 0.4, 2.95]) {
     p.add('pearlCool', turn([[0.12, 0], [0.12, 0.2], [0.1, 0.24], [0, 0.24]], 24).rotateX(Math.PI).translate(x, 3.16, z), {});
@@ -192,11 +205,11 @@ function southWall(b: LevelBuilder, walls: Run[]) {
     p.add('hoseBraid', turn([[0.084, 0], [0.084, 0.62]], 20, { soft: true }).translate(x, 0.56, z), {}); p.add('steelDark', turn([[0.16, 0], [0.16, 0.05], [0.11, 0.09], [0.11, 0.24], [0, 0.24]], 28).translate(x, DAIS, z), {});
     p.add('steelDark', turn([[0.1, 0], [0.1, 0.08], [0, 0.08]], 20).translate(x, 1.16, z), {});
   }
-  for (const x of [-3, 0, 3]) hood(p, x, top - 0.35, 0.96, Math.PI);
+  for (const x of [-3, 0, 3]) hood(p, x, 9.24, 0.42, Math.PI);
   p.place(b, [0, 0, 0]);
 }
 /** Lamps over the padding behind your pod. */
-export const HOODS: V3[] = [-3, 0, 3].map((x) => [x, CORNICE - 0.6, 0.72]);
+export const HOODS: V3[] = [-3, 0, 3].map((x) => [x, 9.1, 0.1]);
 /** A small hooded lamp on a wall whose face is at z, shining down it. */
 function hood(p: Part, x: number, y: number, z: number, yaw: number) {
   const q = new Part();
@@ -213,8 +226,8 @@ function corner(b: LevelBuilder, run: Run) {
   backing(b, run);
   const L = run.length, top = CORNICE - 0.2, p = new Part(), m = L / 2;
   vaultBay(L - 0.66, top, { ...PAD, seed: run.edge }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(m, 0, 0)));
-  const z = 0.24, wall = { toward: [0, 0, -1] as V3, reach: 0.22 };
-  for (const [x, r, y0] of [[m - 0.62, 0.11, 1.5], [m - 0.26, 0.11, 1.5], [m + 0.08, 0.085, 1.2]] as const) coolantMain(p, [[x, y0, z], [x, top, z]], r, { bellows: [3.1 + x * 0.3], brackets: [0.9, 2.4, 4.8, 6.9], wall, every: 2 });
+  const z = 0.27, wall = { toward: [0, 0, -1] as V3, reach: 0.25 };
+  for (const [x, r, y0] of [[m - 0.52, 0.155, 1.5], [m - 0.08, 0.155, 1.5]] as const) coolantMain(p, [[x, y0, z], [x, top, z]], r, { bellows: [3.1 + x * 0.3], brackets: [0.9, 2.4, 4.8, 6.9], wall, every: 2 });
   goldLine(p, [[m + 0.34, 0.9, z - 0.08], [m + 0.34, top, z - 0.08]], 0.028, { every: 2.2, wall: { toward: [0, 0, -1], reach: 0.14 } });
   p.add('pearlCool', box(1.5, 0.62, 0.3, 0.05).translate(m - 0.1, 1.2, z - 0.02), {}).add('plum', box(1.6, 0.1, 0.34, 0.02).translate(m - 0.1, 0.88, z - 0.02), {}).add('plum', plate(rounded([[-0.3, -0.2], [0.3, -0.2], [0.3, 0.2], [-0.3, 0.2]], 0.05, 3), 0.02).translate(m + 0.2, 1.24, z + 0.145), {});
   for (const dx of [-0.52, -0.16]) p.add('gold', turn([[0.02, 0], [0.09, 0.01], [0.1, 0.03], [0.09, 0.05], [0.02, 0.05]], 24).rotateX(Math.PI / 2).translate(m + dx, 1.24, z + 0.13), {}).add('steelDark', turn([[0.03, 0], [0.03, 0.05], [0, 0.05]], 14).rotateX(Math.PI / 2).translate(m + dx, 1.24, z + 0.17), {});
@@ -229,9 +242,8 @@ function glazing(b: LevelBuilder, s: 1 | -1) {
   for (const { z, w, y0 } of panes) {
     const m = X(z), a = m - w / 2, c = m + w / 2, F: V3 = [0, 0, 1], y1 = 9.3;
     p.add('pearl', molding([[a, y0, 0], [a, y1, 0], [c, y1, 0], [c, y0, 0]], F, frame, { shade: [0.5, 0.9, 1, 0.8, 0.5, 1], coarse: 0.02 }), {});
-    // The transom, and a slim mullion above it that carries the light rib down.
-    p.add('pearl', box(w, 0.15, 0.16, 0.025).translate(m, 4.82, 0.05), {});
-    if (w > 3) p.add('pearlCool', box(0.13, y1 - 4.9, 0.12, 0.025).translate(m, (y1 + 4.9) / 2, 0.04), {}).add('pearlCool', box(0.3, 0.26, 0.2, 0.04).translate(m, 9.16, 0.08), {}).add('plum', box(0.24, 0.24, 0.17, 0.02).translate(m, 4.82, 0.06), {});
+    // One deep transom, and nothing else across the view.
+    p.add('pearl', box(w, 0.24, 0.24, 0.035).translate(m, 5.1, 0.06), {}).add('plum', box(w, 0.05, 0.2, 0.01).translate(m, 4.965, 0.05), {});
     // Under the sill: shallow lockers with turn latches, and a deep plum ledge.
     p.add('plum', box(w + 0.06, 0.07, 0.24, 0.018).translate(m, y0 - 0.035, 0.09), {}).add('charcoal', box(w, y0 - DAIS - 0.07, 0.1, 0.004, { open: ['-z', '-y'] }).translate(m, (y0 + DAIS - 0.07) / 2, 0.03), { shade: 0.6 });
     const n = Math.max(1, Math.round(w / 0.92)), step = w / n;
@@ -241,7 +253,7 @@ function glazing(b: LevelBuilder, s: 1 | -1) {
       p.add('stainless', turn([[0.03, 0], [0.03, 0.006], [0.02, 0.012], [0, 0.012]], 16).rotateX(Math.PI / 2).translate(x + step * 0.36, DAIS + 0.1 + H * 0.62, 0.1), {}).add('stainless', box(0.014, 0.05, 0.014, 0.003).translate(x + step * 0.36, DAIS + 0.1 + H * 0.62, 0.115), {});
     }
     // The bays' side of the same window.
-    const out = new Part(); out.add('pearlCool', molding([[-w / 2, y0, 0], [-w / 2, y1, 0], [w / 2, y1, 0], [w / 2, y0, 0]], F, frame, { coarse: 0.02 }), {}).add('pearlCool', box(w, 0.15, 0.1, 0.02).translate(0, 4.82, 0.02), {});
+    const out = new Part(); out.add('pearlCool', molding([[-w / 2, y0, 0], [-w / 2, y1, 0], [w / 2, y1, 0], [w / 2, y0, 0]], F, frame, { coarse: 0.02 }), {}).add('pearlCool', box(w, 0.2, 0.1, 0.02).translate(0, 5.1, 0.02), {});
     p.merge(out, m, 0, -0.18, Math.PI);
   }
   // What stands between the panes, on both sides; above them the wall runs up behind the cornice.
@@ -297,6 +309,7 @@ function portal(b: LevelBuilder, run: Run) {
   // (behind the padding, where this wall meets the slanting ones)
   for (const s of [-1, 1]) new Part().add('ink', box(0.6, CORNICE, 0.2, 0.004).translate(s * 5, CORNICE / 2, -24.16), {}).place(b, [0, 0, 0]);
   new Part().add('ink', box(10.2, 1.4, 0.06, 0).translate(0, CORNICE - 0.6, -24.2), {}).place(b, [0, 0, 0]);
+  new Part().add('ink', box(10.2, 0.08, 0.5, 0).translate(0, CORNICE - 0.02, -24.2), {}).place(b, [0, 0, 0]); // (and a lid: from below, close in, you see over the padding)
   const p = new Part(), F: V3 = [0, 0, 1], half = 4.14, spring = 3.9, rise = 3.75, inner = 2.24, foot = 3.2, head = 1.72;
   const over = (w: number, y: number, r: number) => (x: number) => Math.abs(x) >= w ? 0 : y + r * Math.sqrt(1 - (x / w) ** 2), hi = over(half, spring, rise), lo = over(inner, foot, head);
   const loop = (w: number, y: number, r: number, from = 0): V3[] => { const n = 26; return [[-w, from, 0], ...Array.from({ length: n + 1 }, (_, i): V3 => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * w, y + Math.sin(a) * r, 0]; }), [w, from, 0]]; };

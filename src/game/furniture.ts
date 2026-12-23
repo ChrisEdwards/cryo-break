@@ -339,11 +339,12 @@ export function cable(b: LevelBuilder, pts: V3[], r = 0.03) {
 }
 
 /** someone's hideout: bedroll, ration tins, a lamp, a hand-written log on a dead tablet */
-export function bedroll(b: LevelBuilder, x: number, y: number, z: number, yaw: number) {
+/** `padding` false: the caller lays its own mattress and pillow (three maps of 'padded' are a lot for one bedroll). */
+export function bedroll(b: LevelBuilder, x: number, y: number, z: number, yaw: number, padding = true) {
   const p = new Prop();
-  p.add('padded', at(cbox(0.75, 0.08, 1.9, 0.04), 0, 0.04, 0));
+  if (padding) p.add('padded', at(cbox(0.75, 0.08, 1.9, 0.04), 0, 0.04, 0));
   p.add('rubber', at(cbox(0.7, 0.12, 0.6, 0.05), 0, 0.12, -0.55, 0.15)); // rumpled blanket
-  p.add('padded', at(cbox(0.45, 0.12, 0.28, 0.05), 0, 0.14, 0.75));
+  if (padding) p.add('padded', at(cbox(0.45, 0.12, 0.28, 0.05), 0, 0.14, 0.75));
   for (let i = 0; i < 5; i++) p.add('steel', at(cyl(0.04, 0.09, 10), 0.6 + (i % 2) * 0.1, i === 4 ? 0.04 : 0.045, -0.4 + i * 0.14, i === 4 ? Math.PI / 2 : 0));
   p.add('robotDark', at(cbox(0.2, 0.012, 0.28, 0.005), 0.55, 0.006, 0.5, 0, 0.2));
   p.quad('screenAtlas', sUV('note'), [0.55, 0.0135, 0.5], 0.17, 0.16, Math.PI / 2, 0.2);

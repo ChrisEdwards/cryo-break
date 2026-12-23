@@ -1,7 +1,7 @@
 // Cryo-Bay 2's light, and its own copy of the kit's material: cold light off the canopies on both sides that draws every
 // rib, lamps lying in the cornice that rake the padding overhead, and the glow each terrace of bays 1 and 3 gives off.
 import type * as THREE from 'three';
-import type { LevelBuilder } from '../../game/level';
+import type { LevelBuilder, V3 } from '../../game/level';
 import { BOUNCE_WORLD, bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
 import { fineRing, RING, RING_FINE, ringMaterial } from '../../render/materials/ring';
 import { eachTier } from '../../render/tiers';
@@ -19,28 +19,35 @@ const terrace = (x: number) => -3.85 + 2.1 * Math.max(0, Math.min(5, (Math.abs(x
 const CANOPIES = [[-2.5, -2.3], [2.5, -2.3], ...[-1, 1].flatMap((s) => [-6, -11, -16].map((z) => [s * 4.7, z]))] as [number, number][];
 let field: BounceField | null = null;
 export const bounce = () => field ??= bounceVolume({
-  min: [-31, -5, -25], max: [31, 16, 2], cell: 1.5, color: 0xc6cfee, strength: FULL,
+  min: [-31, -5, -50], max: [31, 16, 2], cell: 1.5, color: 0xc6cfee, strength: FULL,
   sample(x, y, z) {
-    if (y < -0.6 && Math.abs(x) < 8.2) return { light: 0, from: [0, 1, 0] };
+    if ((y < -0.6 || z < -25) && Math.abs(x) < 8.2) return { light: 0, from: [0, 1, 0] };
     if (Math.abs(x) > 8.2) { // a bay: each rank lights the air over it, and it dies away into the roof
-      const up = y - terrace(x), l = 1.1 * Math.exp(-Math.max(0, up - 1.5) / 3.6) + 0.55;
+      const up = y - terrace(x), l = 0.5 * Math.exp(-Math.max(0, up - 1.5) / 3.6) + 0.2; // (dim, so that the canopies make the rows and not the casings)
       return { light: l, from: [-Math.sign(x) * 0.35, -0.6, 0] };
     }
     // Through the glass from both sides, strongest at the height of the pods; the ends of the bay get less.
     const side = (s: number) => { const d = 8.6 - s * x; return 2.5 / (1 + d * d / 40); }, a = side(-1), c = side(1), k = (1 - 0.5 * ease(4, 15, y)) * (0.7 + 0.3 * ease(2, -3, z) * ease(-26, -20, z)), l0 = (a + c) * k + 0.08; let l = l0;
     // (toward an end wall it comes from the middle of the bay)
     for (const [px, pz] of CANOPIES) l += 0.9 / (1 + 2.4 * ((x - px) ** 2 + (y - 1.9) ** 2 + (z - pz) ** 2)); // and each canopy near it
-    const deep = ease(-17, -23, z) - ease(-6, 0, z); return { light: l, from: [(c - a) / (a + c) * 0.95 * (1 - Math.abs(deep) * 0.7), y > 3 ? -0.4 : 0, deep * 0.75] };
+    const deep = ease(-17, -23, z) - ease(-6, 0, z), from: V3 = [(c - a) / (a + c) * 0.95 * (1 - Math.abs(deep) * 0.7), y > 3 ? -0.4 : 0, deep * 0.75];
+    // A pool from overhead on your three pods, and a smaller one on each of the others.
+    let pool = 1.5 * Math.exp(-((x / 3.9) ** 4) - ((z + 1.5) / 1.5) ** 2); for (const pz of [-6, -11, -16]) pool += 0.55 * Math.exp(-(((Math.abs(x) - 5.7) / 1.4) ** 2) - ((z - pz) / 1.3) ** 2);
+    pool *= 1 - ease(3.6, 6.5, y); const t = pool / (pool + l);
+    return { light: l + pool, from: [from[0] * (1 - t), from[1] * (1 - t) + t, from[2] * (1 - t)] };
   },
 });
 /** Lamps close to the padding, each from its own place, so that the stitches stand out and the ink between pools is black. */
 const raking = () => bounceVolume({
-  min: [-9, 0, -25], max: [9, 16, 2], cell: 0.75, color: 0xe9e1d2, strength: FULL, as: 'raking',
+  min: [-31, -5, -50], max: [31, 16, 2], cell: 0.9, color: 0xe9e1d2, strength: FULL, as: 'raking',
   sample(x, y, z) {
+    // In the bays: what the canopies throw on the dark walls and the roof behind them.
+    if (Math.abs(x) > 8.4) return { light: 0.11 + 0.16 * Math.exp(-Math.max(0, y - terrace(x) - 1) / 4), from: [-Math.sign(x) * 0.3, -0.5, 0] };
+    if (z < -25 || y < -0.5) return { light: 0, from: [0, 1, 0] };
     let light = 0, fx = 0, fy = 0, fz = 0;
     const take = ([a, h, c]: readonly number[], k: number, fall: number) => { const dx = a! - x, dy = h! - y, dz = c! - z, d = dx * dx + dy * dy + dz * dz, l = Math.sqrt(d) || 1, e = k / (1.3 + d) ** fall; light += e; fx += dx / l * e; fy += dy / l * e; fz += dz / l * e; };
-    if (y > SPRING - 0.8) COVES.forEach((q, i) => take(q, 1.5 * [1, 0.75, 1, 0.55, 0.9, 1, 0.5, 0.9][i % 8]!, 1.35));
-    if (z > -3) for (const q of HOODS) take(q, 2.2, 1.35);
+    if (y > SPRING - 0.8) COVES.forEach((q, i) => take(q, 6 * [1, 0.85, 1, 0.7, 0.95, 1, 0.7, 0.95][i % 8]!, 1.05));
+    if (z > -3) for (const q of HOODS) take(q, 3.4, 1.2);
     if (z < -21) take(EXIT_LAMP, 0.6, 1.3);
     const l = light || 1;
     return { light, from: [fx / l, fy / l, fz / l] };

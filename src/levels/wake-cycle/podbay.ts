@@ -18,6 +18,8 @@ import { benchLamp, buildGear } from './podbay-gear';
 import { buildFloor, DECKS } from './podbay-floor';
 import { bayGlass, inBay } from './podbay-light';
 import { buildShell, DAIS, EXIT_LAMP, FLOODS, hatchPanels, NAVE, PANES, vault } from './podbay-shell';
+import { Part } from '../kit/paint';
+import { box } from '../kit/shape';
 import { POD, GLASS_P, STAND_P, placePod, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
 import { BAY_LAMPS, STACKS, stacksHall, walkGrate, walkRail } from './stacks-hall';
 export { STACKS };
@@ -35,6 +37,8 @@ export function stackSlots(): { side: 1 | -1; rank: number; col: number; x: numb
     if (side < 0 && rank === 1 && Math.abs(z - STACKS.bridgeZ) < 1) return; // the bridge passes over here
     out.push({ side, rank, col, x: side * x, y: STACKS.rankY[rank]!, z });
   }));
+  // (after all the others, so that each of those keeps its own sleeper)
+  for (const side of [-1, 1] as const) STACKS.rankX.forEach((x, rank) => STACKS.more.forEach((z, i) => out.push({ side, rank, col: STACKS.cols.length + i, x: side * x, y: STACKS.rankY[rank]!, z })));
   return out;
 }
 export function deckSlots() {
@@ -147,7 +151,8 @@ export function buildPodBay(b: LevelBuilder) {
   // rank 2's sleepers along the walkway, close enough to read their numbers' absence: bay 1 has its own (never mind)
   inBay(b, () => STACKS.cols.forEach((z, i) => sleeperPod(b, { occupant: i % 4 === 3 ? 'child' : 'adult', lot: i % 3 ? 1 : 2, seed: i }, -STACKS.rankX[2]!, wy, z, -Math.PI / 2)), true); // facing the walkway and the nave
   // the hideout at the walkway's north end: a bedroll, a lamp spliced into the walkway's conduit, a stash
-  F.bedroll(b, wx - 0.5, wy, -2.0, Math.PI / 2);
+  F.bedroll(b, wx - 0.5, wy, -2.0, Math.PI / 2, false);
+  inBay(b, () => new Part().add('pad', box(0.75, 0.08, 1.9, 0.035).translate(0, 0.04, 0), {}).add('pad', box(0.45, 0.12, 0.28, 0.05).translate(0, 0.14, 0.75), { shade: 1.4 }).place(b, [wx - 0.5, wy, -2.0], Math.PI / 2));
   b.bulb(wx - 0.05, wy + 2.1, -1.6, -Math.PI / 2, { flicker: 'faulty', intensity: 4 });
   F.cable(b, [[wx - 0.05, wy + 2.05, -1.6], [wx + 0.02, wy + 1.4, -1.4], [wx + 0.02, wy + 0.05, -1.2], [wx - 0.3, wy + 0.04, -0.95]], 0.02);
   D.pickups.push({ kind: 'overcharge', pos: [wx - 0.5, wy + 0.8, -1.4], flag: 'S1' });

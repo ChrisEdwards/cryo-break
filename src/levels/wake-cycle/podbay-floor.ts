@@ -81,8 +81,6 @@ function slot(b: LevelBuilder) {
   for (let i = 0; i <= n; i++) p.add('aluminiumDark', box(0.011, 0.035, L, 0, { open: ['-y', '+z', '-z'] }).translate(-x + 0.035 + i * pitch, -0.0175, m), { shadow: false });
   for (let z = z0 + 0.05; z < z1; z += 0.15) p.add('aluminiumDark', box(2 * x, 0.01, 0.012, 0, { open: ['-y', '+x', '-x'] }).translate(0, -0.006, z), { shadow: false });
   for (let z = z0 + 1; z < z1 - 0.5; z += 2) { p.add('steelDark', box(2 * x, 0.09, 0.05, 0.004).translate(0, -0.075, z), {}); for (const s of [-1, 1]) p.add('stainless', hexBolt(0.014).rotateX(-Math.PI / 2).translate(s * (x + 0.05), 0.003, z), {}); }
-  coolantMain(p, [[-0.72, -0.5, z0 + 0.1], [-0.72, -0.5, z1 - 0.1]], 0.11, { bellows: [5, 12], brackets: [], every: 1.75 });
-  coolantMain(p, [[0.74, -0.5, z0 + 0.1], [0.74, -0.5, z1 - 0.1]], 0.085, { bellows: [8.4], every: 1.75 });
   goldLine(p, [[0.52, -0.52, z0 + 0.1], [0.52, -0.52, z1 - 0.1]], 0.03, { every: 2.4 });
   for (let z = z0 + 1.5; z < z1; z += 3.5) p.add('steelDark', box(2 * x, 0.08, 0.1, 0.008).translate(0, -0.66, z), {});
   p.place(b, [0, 0, 0], 0, { shadow: false });

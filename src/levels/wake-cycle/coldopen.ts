@@ -51,6 +51,12 @@ export class ColdOpen {
     s.log = [[c - 41, 'COOLANT LOOP B · PRESSURE LOSS'], [c - 40, 'CORE TEMP RISING · OUT OF BAND'], [c - 38, 'EMERGENCY THAW · INITIATED'], [c - 6, 'VASCULAR REWARM · STAGE 1']];
   }
 
+  /** The failed loop has filled the bay with cold: while you lie there the ribs go away into it. It clears as the capsule lifts. */
+  private haze(on: boolean) {
+    const g = this.g, bay = g.level.zones.find((z) => z.id === 'A'); if (!bay || (g.zone && g.zone !== bay)) return;
+    g.zoneAtmosphere(on ? { ...bay, fog: 0x515f84, fogDensity: 0.04 } : bay);
+  }
+
   /** every frame (real seconds: the thaw doesn't care about slow-mo) */
   update(dt: number) {
     const g = this.g, s = this.pod.feed.s;
@@ -58,6 +64,7 @@ export class ColdOpen {
     this.t += dt;
     this.pod.update(dt);
     if (this.phase === 'held') {
+      this.haze(true);
       // the heartbeat in the dark, slow at first and quickening as you warm
       const bpm = 34 + s.thaw * 40;
       if (this.t >= this.beatAt) { this.beatAt = this.t + 60 / bpm; audio.play('heartbeat', { volume: 0.85 * (1 - s.thaw * 0.55), bypass: true }); }
@@ -113,6 +120,7 @@ export class ColdOpen {
   private rise(dt: number) {
     const g = this.g, R = T.coldOpen, prev = this.riseT, t = (this.riseT += dt), at = (x: number) => prev < x && t >= x;
     if (at(R.riseDelay)) {
+      this.haze(false);
       audio.play('pod_hydraulic', { pos: this.pod.point(this.v.set(0, 0.3, 0.8)) });
       g.fx.addTrauma(0.18);
       // the capsule's vents dump the last of the cold as it moves
@@ -141,7 +149,7 @@ export class ColdOpen {
   /** control is yours: move, swing, break the glass */
   private free() {
     const g = this.g;
-    this.phase = 'free'; this.pod.tilt = 0;
+    this.phase = 'free'; this.pod.tilt = 0; this.haze(false);
     g.restraint.release('thaw'); g.flags.add('thawed');
     this.pod.feed.s.restraintsReleased = true;
     g.hud.setFrost(0.18);
@@ -151,6 +159,7 @@ export class ColdOpen {
   /** the glass went: SEAL BREACH on the unit */
   broken() {
     const s = this.pod.feed.s;
+    this.g.podWindow?.dispose();
     s.phase = 'breach'; s.glitch = 1; s.log.push([this.g.stationHeat.t, 'CANOPY BREACH · SEAL LOST']);
   }
 
