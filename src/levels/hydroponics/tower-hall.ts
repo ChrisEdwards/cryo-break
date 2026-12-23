@@ -36,7 +36,7 @@ const CROP_CAP = 300_000;
 /** Under jade light: the garden's green with the yellow taken out. */
 const CROP_TINT = [0.66, 0.9, 0.98] as const;
 /** The airlock breathes the hall's air. */
-export const HALL_AIR = { fog: 0x2f4640, fogDensity: 0.0082, sky: 0xcfe8e0, ground: 0x4a5f58, exposure: 1.55, amb: 0.76, cold: 1 };
+export const HALL_AIR = { fog: 0x2f4640, fogDensity: 0.0082, sky: 0xcfe8e0, ground: 0x4a5f58, exposure: 1.72, amb: 0.78, cold: 1, rich: 0.4 };
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -354,7 +354,7 @@ function build(b: LevelBuilder) {
   b.data.zones.push({
     id: TOWER_TRANSFER, name: 'TOWER TRANSFER', quiet: true, min: [52.71, HALL_FLOOR - 0.08, -101.5], max: [60, HALL_FLOOR + 3.3, -85],
     checkpoint: [56.6, HALL_FLOOR, -87.2], yaw: -Math.PI / 2, sees: [`${NURSERY}@${TOWER_SHUTTER}`, TOWER_HALL],
-    reverb: 'corridor', fog: 0x142427, fogDensity: 0.024, exposure: 1.07, amb: 0.43, cold: 1,
+    reverb: 'corridor', fog: 0x2a3a3c, fogDensity: 0.024, exposure: 1.5, amb: 0.8, cold: 1,
   }, {
     id: TOWER_HALL, name: 'TOWER HALL', min: [60, BASIN_FLOOR - 1, -153], max: [144.7, towerRoof(100, -111) + 0.2, -82],
     checkpoint: [62.2, HALL_FLOOR, -99.4], yaw: -Math.PI / 2, sees: [TOWER_TRANSFER, `${GARDEN_AIRLOCK.zone}@${GARDEN_DOOR}`, `${HEADER}@${HEADER_DOOR}`, `${JACKET_LANE}@${JACKET_HALL_DOOR}`],
