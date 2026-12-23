@@ -96,11 +96,19 @@ function ribs(b: LevelBuilder) {
   }
 }
 /** Where the four floods hang, under the cornice on the bay's ribs, and the way each looks: across the bay at the deck. */
-export const FLOODS = ([[-1, -6], [1, -6], [-1, -16], [1, -16]] as const).map(([s, z]) => ({ at: [s * 7.06, 8.7, z - 0.02] as V3, dir: [-s * 0.72, -1, z > -10 ? 0.12 : -0.05] as V3 }));
+// Each stands where nobody in the bay sees it mirrored in a sleeper's tablet, whose glass is off limits: moved by 20 cm, or
+// opened wider, one whites out a line of a screen. (Found by mirroring each lamp in each tablet, for an eye every 25 cm.)
+export const FLOODS: { at: V3; dir: V3; angle: number }[] = [
+  { at: [-6.8, 9.3, -6.02], dir: [0.72, -1, 0.12], angle: 0.62 }, { at: [6.9, 9.1, -6.02], dir: [-0.72, -1, -0.2], angle: 0.48 },
+  { at: [-6.9, 9.1, -15.72], dir: [0.72, -1, -0.05], angle: 0.62 }, { at: [6.8, 9.3, -16.02], dir: [-0.72, -1, -0.05], angle: 0.62 },
+];
 function floods(b: LevelBuilder) {
   for (const { at: [x, y, z], dir } of FLOODS) {
     const p = new Part(), q = new Part(), s = Math.sign(x);
     p.add('pearlCool', box(0.34, 0.12, 0.16, 0.03).translate(-s * -0.3, 0.12, 0), {}).add('stainless', turn([[0.045, -0.16], [0.045, 0.16], [0, 0.16]], 14).rotateX(Math.PI / 2).translate(0, 0.1, 0), {});
+    // The arm: back from the head to the rib it is bolted to, which may stand a little to one side.
+    const reach = 7.6 - Math.abs(x), rib = Math.round((z - 0.02 + 1) / 5) * 5 - 1 - z;
+    p.add('pearlCool', tube([[s * 0.12, 0.12, 0], [s * reach * 0.6, 0.12, rib * 0.5], [s * reach, 0.12, rib]], 0.05, 12), {}).add('plum', box(0.06, 0.3, 0.3, 0.02).translate(s * reach, 0.12, rib), {});
     q.add('pearl', turn([[0.15, 0.02], [0.2, 0], [0.21, 0.04], [0.21, 0.2], [0.17, 0.3], [0.09, 0.36], [0, 0.37]], 28), {}).add('plum', turn([[0.212, 0.06], [0.222, 0.07], [0.222, 0.1], [0.212, 0.11]], 28), {});
     for (let i = 0; i < 6; i++) q.add('pearlCool', box(0.012, 0.1, 0.44, 0.003).rotateY(i * Math.PI / 6).translate(0, 0.24, 0), {});
     q.lens(turn([[0, 0.03], [0.16, 0.03]], 24), 0xe2e9ff, 2.4);
