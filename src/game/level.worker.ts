@@ -1,7 +1,7 @@
 // One of a level's crew (level-crew.ts): builds the level, then makes its share of the meshes.
 import { shutStudio } from '../render/painters';
 import { shareOut, type Bake } from './level-bake';
-import type { Orders } from './level-crew';
+import type { Orders } from './crew-staff';
 import { makeShare, shapesOf, type Report } from './level-share';
 import { cargo } from './static-lots';
 

@@ -276,7 +276,7 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
     const width = tile * 2;
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
-    const c = canvas.getContext('2d')!;
+    const c = canvas.getContext('2d', { willReadFrequently: true })!;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const fonts = '"Arial Narrow", Arial, sans-serif';
     const px = height / h;

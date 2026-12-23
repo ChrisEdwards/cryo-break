@@ -9,8 +9,14 @@ import { Physics } from '../src/game/physics';
 import type { Piece } from '../src/game/coplanar';
 import { cellsOf, whole, type Load } from '../src/game/static-lots';
 import { CREWED } from '../src/levels/crewed';
+import { CREW_LEVELS, FIRST_LEVEL } from '../src/game/crew-staff';
+import { LEVELS } from '../src/levels';
 import { box, join, tube } from '../src/levels/kit/shape';
 import { makeAtOnce, unmade } from '../src/render/later';
+
+it('is hired by name before the levels are read: the names are right', () => {
+  expect([...CREW_LEVELS].sort()).toEqual(Object.keys(CREWED).sort()); expect(FIRST_LEVEL).toBe(LEVELS[0]!.id);
+});
 
 describe('a shape made later', () => {
   it('is made by the first look at it, with all that was done to it', () => {

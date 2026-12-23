@@ -22,6 +22,7 @@ import { buildScreen } from './render/screens';
 import { YOUR_POD } from './game/sleepers';
 import type { Bake } from './game/level-bake';
 import { LevelCrew, Refused } from './game/level-crew';
+import { bakedAt } from './game/crew-staff';
 import { CREWED } from './levels/crewed';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
@@ -39,8 +40,6 @@ const playtest = params.has('playtest');
 const unfinished = (l: LevelDef) => l.status === 'blockout';
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
-/** What the build worked out about the level (scripts/level-bake.ts). Without it the level loads all the same, slower. */
-const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked/${id}.json`, location.href).href;
 const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 /** One step of a load, for `npm run load-time` to print. */
@@ -62,7 +61,7 @@ async function boot() {
 
   /** the crew's work can start before anyone asks for the level: at page open, behind the title, on the report screen */
   let early: { id: string; crew: LevelCrew | null } | null = null;
-  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = def.id in CREWED ? { id: def.id, crew: LevelCrew.hire(def.id, bakedAt(def.id)) } : null; }
+  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = def.id in CREWED ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
   openStudio(); startAhead(first);
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -125,9 +124,10 @@ async function boot() {
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
     clock = took('shaders', clock);
-    await Promise.all([paintsDry(), ringDry(), g.standing, hud.ready, g.podWindow?.ready]); // the drivers have been linking those shaders meanwhile
-    g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
+    const began = clock, each = (what: string, p?: Promise<unknown>) => p?.then(() => took(`· ${what}`, began));
+    await Promise.all([paintsDry(), each('ring', ringDry()), g.standing, each('visor', hud.ready), each('pod', g.podWindow?.ready)]); // the drivers have been linking those shaders meanwhile
     clock = took('last of it', clock);
+    if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool); clock = took('foliage', clock); }
     loading = false;
   }
 

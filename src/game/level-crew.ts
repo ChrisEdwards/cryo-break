@@ -5,9 +5,9 @@
 import type * as THREE from 'three';
 import { tasksOf, type Bake, type BakedLot } from './level-bake';
 import type { Report } from './level-share';
+import { crew } from './crew-staff';
+import { attend, type Hired } from '../staff';
 import { fillMesh, whole, type Load } from './static-lots';
-
-export interface Orders { id: string; bake: string; hand: number; hands: number }
 
 /** The level isn't the one the bake was made for (or a worker broke): it has to be built on the page. */
 export class Refused extends Error {}
@@ -20,24 +20,21 @@ export class LevelCrew {
   private ready: number[] = [];
   private failed: Error | null = null;
   private tell: () => void = () => {};
-  /** They start on the level at once. `bake`: where to read it. Null where there are no workers. */
-  static hire(id: string, bake: string): LevelCrew | null {
-    // The painters are at work too, and so is the page.
-    const n = Math.max(2, Math.min(5, (navigator.hardwareConcurrency || 4) - 3));
-    try { return new LevelCrew(id, bake, n); } catch { return null; }
-  }
+  /** They start on the level at once. Null where there are no workers. */
+  static hire(id: string): LevelCrew | null { try { return new LevelCrew(crew(id)); } catch { return null; } }
   /** The lots as they will come from this crew: one made in parts can have more cells, those the parts share. */
   lots(bake: Bake): BakedLot[] {
     const parts = new Map(tasksOf(bake, this.workers.length).map((t) => [t.lot, t.parts]));
     return bake.lots!.map((l, i) => ({ ...l, frame: { ...l.frame, cells: l.frame.cells * parts.get(i)! } }));
   }
-  private constructor(id: string, bake: string, n: number) {
-    for (let i = 0; i < n; i++) {
-      const w = new Worker(new URL('./level.worker.ts', import.meta.url), { type: 'module', name: JSON.stringify({ id, bake, hand: i, hands: n } satisfies Orders) });
-      w.onmessage = ({ data }: MessageEvent<Report>) => { if ('refused' in data) this.fail(data.refused); else { const { lot, part, parts } = data.task, came = this.loads.get(lot) ?? []; came[part] = data.load; this.loads.set(lot, came); if (Object.keys(came).length === parts) this.ready.push(lot); this.tell(); } };
-      w.onerror = (e) => { e.preventDefault(); this.fail(e.message); };
-      this.workers.push(w);
-    }
+  private constructor(hands: Hired[]) {
+    this.workers = hands.map((h) => h.worker);
+    for (const h of hands) attend<Report>(h, ({ data }) => {
+      if ('refused' in data) { this.fail(data.refused); return; }
+      const { lot, part, parts } = data.task, came = this.loads.get(lot) ?? []; came[part] = data.load; this.loads.set(lot, came);
+      if (Object.keys(came).length === parts) this.ready.push(lot);
+      this.tell();
+    }, (e) => { e.preventDefault(); this.fail(e.message); });
   }
   private fail(why: string) { this.failed = new Refused(why); this.tell(); }
   /** Fill the meshes put up for them. Rejects with Refused if the bake turns out to be of another build of the level. */
