@@ -410,6 +410,11 @@ export class CraneIce {
         g.fx.smoke.spawn(p, this.w.set(rnd(-0.25, 0.25), rnd(0.5, 1.3), rnd(-0.25, 0.25)), STEAM, rnd(0.3, 0.7), rnd(1.4, 2.6), -0.35, 0.8, 0.9, 0.3);
       }
     }
+    // And a thin breath of it for a while after, off the rail and the wet ice below.
+    if (t > 3 && t < 34 && Math.random() < dt * 5) {
+      const low = Math.random() < 0.4, p = this.v.set(CRANE.home + rnd(-4.5, 4.5), low ? 0.25 : CRANE.railY + rnd(-0.6, 0.2), CRANE.z + rnd(low ? -4 : -1.4, low ? 4 : 1.4));
+      g.fx.smoke.spawn(p, this.w.set(rnd(-0.12, 0.12), rnd(0.15, 0.4), rnd(-0.12, 0.12)), STEAM, rnd(0.4, 0.7), rnd(3, 5), -0.06, 0.4, 0.7, 0.045 * (1 - THREE.MathUtils.smoothstep(t, 20, 34)));
+    }
     if (t > 40 && !hanging && !this.slabs.length && !this.falling.length) this.thawT = -1;
   }
 

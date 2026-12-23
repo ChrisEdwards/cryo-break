@@ -10,7 +10,7 @@ export const HOAR = 'hoar-feather';
 const TALLEST = 0.25;
 
 export function hoarMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xdfeaf4, roughness: 0.75, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ color: 0xdfeaf4, roughness: 0.75, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   m.name = HOAR;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying vec4 vHoarAt; varying vec3 vHoarOut;')

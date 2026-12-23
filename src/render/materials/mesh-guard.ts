@@ -7,7 +7,7 @@ export const GUARD = 'mesh-guard';
 const PITCH = 0.1, WIRE = 0.0042;
 
 export function guardMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x76828f, roughness: 0.5, metalness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.6 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x76828f, roughness: 0.5, metalness: 0.25, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, envMapIntensity: 0.6 });
   m.name = GUARD;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWire;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWire = uv;');

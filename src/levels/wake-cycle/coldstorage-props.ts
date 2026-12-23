@@ -1,5 +1,6 @@
 // Cold Storage's freight hardware. X is the direction of carriage travel, +X is the docking side.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { needPixels } from '../../render/painters';
 import { Prop } from '../../game/furniture';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -107,10 +108,15 @@ export function trolleyModel(mats: Record<string, THREE.Material>) {
   for (const x of [-0.35, 0.60]) {
     p.add('steel', at(prof([[-1.86, 0.015], [-1.86, -0.18], [-1.59, -0.30], [-1.04, -0.47], [-1.04, 0.005]], 0.115, 0.025), x, 0));
   }
-  const trolley = p.object(mats);
-  const { hoist, suspended } = cargoHoist(mats);
+  // The drum never moves on the trolley: it is drawn as part of it. Only the block below swings.
+  const { upper, suspended } = cargoHoist(mats), hoist = new THREE.Group();
+  hoist.name = 'Cargo hoist';
   hoist.position.set(0.10, -0.22, hoistZ);
   hoist.rotation.y = -Math.PI / 2;
+  hoist.updateMatrix();
+  for (const part of upper.parts) p.parts.push({ ...part, g: part.g.applyMatrix4(hoist.matrix) });
+  const trolley = p.object(mats);
+  hoist.add(suspended);
   trolley.add(hoist);
   return { trolley, suspended };
 }
@@ -161,11 +167,9 @@ function cargoHoist(mats: Record<string, THREE.Material>) {
     rod([0.073, heel - 0.24, 0], [0.238, heel - 0.415, 0], 0.032, 10));
   lower.add('steel', disc(0.045, 0.025, 0.082, heel - 0.23, 0.104), disc(0.045, 0.025, 0.082, heel - 0.23, -0.104));
 
-  const hoist = upper.object(mats), suspended = lower.object(mats);
-  hoist.name = 'Cargo hoist drum';
+  const suspended = lower.object(mats);
   suspended.name = 'Cargo hook and lower block';
-  hoist.add(suspended);
-  return { hoist, suspended };
+  return { upper, suspended };
 }
 
 export function cabModel(mats: Record<string, THREE.Material>) {
@@ -208,12 +212,13 @@ export function cabModel(mats: Record<string, THREE.Material>) {
   p.add('hazard', at(cbox(0.16, 0.045, 1.63, 0.01), 1.40, 0.028, 0));
   const cab = p.object(mats);
   cab.getObjectByName('glass')!.castShadow = false;
-  for (const side of [-1, 1]) {
-    const id = plate(1.55, 0.45, [['CRANE 2', 72, IVORY], ['D2  /  COLD FREIGHT', 22, '#9fd6dd']]);
-    id.position.set(-0.1, 0.49, side * 1.249); id.rotation.y = side > 0 ? 0 : Math.PI; cab.add(id);
-  }
-  const nose = plate(1.49, 0.40, [['CRANE 2', 78, IVORY], ['D2  /  COLD FREIGHT', 21, '#9fd6dd']]);
-  nose.position.set(-1.553, 0.36, 0); nose.rotation.y = -Math.PI / 2; cab.add(nose);
+  // One plate on each side and one on the nose, in one draw.
+  const id = plate(1.55, 0.45, [['CRANE 2', 72, IVORY], ['D2  /  COLD FREIGHT', 22, '#9fd6dd']]), face = id.geometry;
+  (id as THREE.Mesh).geometry = mergeGeometries([
+    ...[-1, 1].map((side) => face.clone().rotateY(side > 0 ? 0 : Math.PI).translate(-0.1, 0.49, side * 1.249)),
+    face.clone().scale(1.49 / 1.55, 0.4 / 0.45, 1).rotateY(-Math.PI / 2).translate(-1.553, 0.36, 0),
+  ]);
+  cab.add(id);
   return cab;
 }
 

@@ -106,7 +106,7 @@ export const FLOODS = ([[28, -74], [40, -74], [28, -88], [40, -88]] as const).ma
 /** Four hard cold floods over the ice, hung on rods from the roof, with a cone of light in clear air. */
 export function floods(b: LevelBuilder, roof: (x: number) => number) {
   for (const { x, z } of FLOODS) {
-    b.highbay(x, roof(x), z, roof(x) - 8.6, { color: FLOOD, intensity: 820, angle: 0.5, beam: 0.15, fill: 8 });
+    b.highbay(x, roof(x), z, roof(x) - 8.6, { color: FLOOD, intensity: 820, angle: 0.5, beam: 0.1, fill: 15 });
     // A white enamel shade, as the pictures have it.
     for (const part of b.pendants.at(-1)!.parts) if (part[0] === 'hullDark') part[0] = 'podWhite';
   }

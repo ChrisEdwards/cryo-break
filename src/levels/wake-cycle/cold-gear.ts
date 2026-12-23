@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import * as F from '../../game/furniture';
-import { goldLine } from '../kit/coolant';
+import { coolantMain } from '../kit/coolant';
+import { drift } from '../kit/drift';
 import { fringe, glaze, rime, skirt } from '../kit/ice';
 import { collidersOnly, hash, Part, pick } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { box, plate, tube, turn, type V3 } from '../kit/shape';
+import { runs } from '../kit/run';
+import { VAULT_WALL, vaultBay } from '../kit/vault';
 import { STEEL } from './cold-shell';
 import { CRANE, DEWARS, VALVE } from './coldstorage-props';
 
@@ -49,7 +52,7 @@ function drums(b: LevelBuilder) {
     p.add('frost', turn([[0.2, h - 0.02], [0.3, h - 0.02], [0.3, h + 0.08], [0.24, h + 0.12], [0.24, h + 0.2], [0, h + 0.2]], 28), { frost: 0.25 });
     for (const [at, k] of [[h - 0.3, 0.12], [0.36, 0.08]] as const) crust(p, r * (at > 1 ? 0.96 : 0.98), at, k, i * 3 + at, 0.02);
     p.lens(box(0.05, 0.42, 0.02, 0.004).translate(0, h / 2, -(r + 0.012)), COOL, 2.2); p.lens(box(0.05, 0.42, 0.02, 0.004).translate(0, h / 2, r + 0.012), COOL, 2.2);
-    for (let k = 0; k < 9; k++) { const a = hash(i, k) * Math.PI * 2; fringe(p, [Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4], [Math.cos(a + 0.5) * 0.4, 0.05, Math.sin(a + 0.5) * 0.4], { max: 0.3, seed: i * 9 + k, cover: 0.7, far: true }); }
+    for (let k = 0; k < 9; k++) { const a = hash(i, k) * Math.PI * 2; fringe(p, [Math.cos(a) * 0.52, 0.12, Math.sin(a) * 0.52], [Math.cos(a + 0.5) * 0.52, 0.12, Math.sin(a + 0.5) * 0.52], { max: 0.3, seed: i * 9 + k, cover: 0.7, far: true }); }
     // The hoar the rod wears, all the way up.
     rime(p, [0.05, h + 0.5, 0], [0.05, 6.05, 0], { r: 0.035, seed: i, cover: 0.7, step: 0.2, needles: 4 });
     p.place(b, [x, y, z]);
@@ -100,6 +103,8 @@ function runway(b: LevelBuilder) {
 
 // ---------------------------------------------------------------- tanks
 
+/** How high the liquid stands: clear of the stencils above it. */
+export const liquid = (h: number) => h - 1.36;
 /** Feet, bands, neck, feed line and the valve's guard. The jacket between them is coldstorage-props.ts's. */
 function tankSteel(b: LevelBuilder) {
   for (const { base, r, h, vent } of DEWARS) {
@@ -123,7 +128,7 @@ function tankSteel(b: LevelBuilder) {
     p.add('rubber', tube(feed, 0.036, 12, { caps: true }), {});
     for (const y of [0.78, h - 0.74]) p.add('steelDark', box(0.2, 0.08, 0.16, 0.014).translate(0.49, y, -r * 0.92), {});
     // White where the liquid stops: the cold comes through the wall there and nowhere above.
-    crust(p, r + 0.004, h * 0.6, 0.13, base[0], 0.03); crust(p, r * 0.36, h + 0.02, 0.07, base[2], 0.02);
+    crust(p, r + 0.004, liquid(h), 0.13, base[0], 0.03); crust(p, r * 0.36, h + 0.02, 0.07, base[2], 0.02);
     skirt(p, -r, r, 0.004, r * 0.7, { height: 0.05, reach: 0.3, seed: base[0] });
     if (vent) {
       const y = VALVE[1];
@@ -183,11 +188,33 @@ function leftovers(b: LevelBuilder) {
   cart.place(b, [45.2, 0, -90.5], 1.4);
 }
 
-/** The wall the coolant burst through and froze: a cracked main above, and the fall of ice that came out of it. */
+/** The doorway the burst main filled: a plain frame, frozen shut. */
 function s3(b: LevelBuilder) {
   const p = new Part(), z = -68.02, x = 44;
   for (const s of [-1, 1]) p.add('pearlCool', box(0.18, 2.7, 0.2, 0.016).translate(s * 1.17, 1.35, 0), { frost: 0.3 }); p.add('pearlCool', box(2.52, 0.18, 0.2, 0.016).translate(0, 2.7, 0), { frost: 0.3 });
-  goldLine(p, [[-1.9, 3.35, 0.16], [1.9, 3.35, 0.16]], 0.05, { joints: [1.2, 2.7], frost: 1 });
-  glaze(p, 3.1, 1.5, 0, 3.36, 0.1, 5, { thick: 0.9, far: true }); glaze(p, 0.7, 2.6, -1.5, 3.3, 0.06, 9, { thick: 0.7, far: true }); glaze(p, 0.7, 2.7, 1.5, 3.3, 0.06, 12, { thick: 0.7, far: true });
+  // What seeped round the frame since: a beard under the lintel and rime down both sides, as every cold edge here has.
+  fringe(p, [-1.24, 2.62, 0.1], [1.24, 2.62, 0.1], { max: 0.42, seed: 5, cover: 0.7 }); fringe(p, [-1.2, 2.8, 0.1], [1.2, 2.8, 0.1], { max: 0.2, seed: 9, cover: 0.45 });
+  for (const s of [-1, 1]) rime(p, [s * 1.08, 0.2, 0.09], [s * 1.08, 2.6, 0.09], { r: 0.035, seed: 3 + s, cover: 0.85, needles: 12 });
   p.place(b, [x, 0, z], Math.PI);
+}
+/** The closet behind the ice: a service bay round the main that burst. What came out of it filled the doorway and froze. */
+export function buildNook(b: LevelBuilder) {
+  const x0 = 41.5, x1 = 46.5, z0 = -67, z1 = -63, H = 2.8, p = new Part();
+  for (const run of runs([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], { face: 0, openings: [{ edge: 2, along: x1 - 44, width: 2.2, bottom: 0, top: 2.6 }] })) {
+    const gap = run.gaps[0], spans = gap ? [[0, gap.from], [gap.to, run.length]] : [[0, run.length / 2], [run.length / 2, run.length]];
+    for (const [i, [a, c]] of (spans as [number, number][]).entries()) vaultBay(c - a - 0.04, H, { ...VAULT_WALL, fill: run.edge === 0 && i ? 'riser' : 'quilt', pulse: false, cornice: 'plum', base: 'plum', seed: 70 + run.edge * 3 + i }).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation((a + c) / 2, 0, 0)));
+  }
+  p.add('rubberGrey', box(x1 - x0, 0.03, z1 - z0 + 1.1, 0.002, { open: ['-y'] }).translate(44, -0.008, (z0 + z1) / 2 - 0.55), { slide: true, frost: 0.2 });
+  p.add('ink', box(x1 - x0, 0.03, z1 - z0, 0.002, { open: ['+y'] }).translate(44, H - 0.015, (z0 + z1) / 2), {});
+  for (const x of [42.6, 44, 45.4]) p.add('pearlCool', box(0.12, 0.12, z1 - z0, 0.014, { open: ['+y'] }).translate(x, H - 0.09, (z0 + z1) / 2), { slide: true });
+  // The way through the wall.
+  for (const s of [-1, 1]) p.add('pearlCool', box(0.05, 2.6, 1.0, 0.004).translate(44 + s * 1.125, 1.3, -67.5), { frost: 0.4 }); p.add('pearlCool', box(2.3, 0.05, 1.0, 0.004).translate(44, 2.625, -67.5), { frost: 0.4 });
+  // The main, split at its bellows, and the fall of ice under the split.
+  coolantMain(p, [[x0 + 0.02, 2.28, z1 - 0.34], [x1 - 0.02, 2.28, z1 - 0.34]], 0.12, { bellows: [1.6], every: 1.7 });
+  p.place(b, [0, 0, 0]);
+  const q = new Part();
+  glaze(q, 1.9, 2.1, 0, 2.2, 0.0, 31, { thick: 1 }); glaze(q, 1.1, 1.5, 0.5, 2.24, 0.12, 33, { thick: 0.8 }); q.place(b, [43.1, 0, z1 - 0.2], Math.PI);
+  const d = new Part(), foot = (n: number, at: (t: number) => V3) => Array.from({ length: n + 1 }, (_, i) => at(i / n));
+  drift(d, foot(16, (t) => [x0 + 5 * t, 0.01, z1 - 0.05]), () => [0, 0, -1], { reach: 1.3, height: 0.16, seed: 41 }); drift(d, foot(12, (t) => [x0 + 0.05, 0.01, z0 + 4 * t]), () => [1, 0, 0], { reach: 0.6, height: 0.07, seed: 43 });
+  d.place(b, [0, 0, 0]);
 }

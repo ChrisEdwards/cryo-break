@@ -3,6 +3,7 @@
 import type { LevelBuilder } from '../../game/level';
 import { feather, HOAR, type FeatherOptions } from '../../render/materials/hoar-feather';
 import type { V3 } from '../kit/shape';
+import { liquid } from './cold-gear';
 import { EAVES, FRAME_EDGE, FRAMES, HALL, MONITOR_Z, portal, STEEL, STOREY } from './cold-shell';
 import { CRANE, DEWARS } from './coldstorage-props';
 import { DECK, EDGE, POSTS, RAILS, RAMP, rampY } from './cold-walk';
@@ -78,7 +79,7 @@ function freight(fur: Fur) {
 
 function tanks(fur: Fur) {
   for (const { base: [x, , z], r, h } of DEWARS) {
-    for (const s of [-1, 1]) fur(ring(x, h * 0.6 + s * 0.045, z, r + 0.02, 32), ([px, , pz]) => [px - x, s * r * 0.7, pz - z], { h: 0.08, seed: x + s, splay: 0.45 });
+    for (const s of [-1, 1]) fur(ring(x, liquid(h) + s * 0.045, z, r + 0.02, 32), ([px, , pz]) => [px - x, s * r * 0.7, pz - z], { h: 0.08, seed: x + s, splay: 0.45 });
     fur(ring(x, h + 0.03, z, r * 0.4, 20), ([px, , pz]) => [px - x, r * 0.3, pz - z], { h: 0.06, seed: x + 7, splay: 0.5 });
   }
 }

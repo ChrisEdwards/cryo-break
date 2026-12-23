@@ -130,7 +130,7 @@ export function scrapedIce({ sheet, tracks, melt, lamps = [] }: ScrapedIceOption
             smear *= (0.3 + 0.7 * smoothstep(0.25, 0.75, scratch + rimeH * 0.6 + tyre.y * 0.5)) * mix(0.42, 0.6, wet) * gloss;
             float facing = clamp(dot(iceV, iceN), 0.0, 1.0), fresnel = mix(0.04, 0.07, wet) + 0.93 * pow(1.0 - facing, 5.0);
             vec4 mirror = snapReflect(vIceW + vec3(0.0, 0.02, 0.0), reflect(-iceV, iceN), 30.0, iceDither(gl_FragCoord.xy), 1.0 + roughnessFactor * 11.0);
-            reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular * 0.5, mirror.rgb * fresnel * mix(1.0, 1.5, wet), mirror.w * gloss);
+            reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular * 0.5, mirror.rgb * fresnel * mix(1.0, 2.3, wet), mirror.w * gloss);
             reflectedLight.indirectSpecular += smear * (0.35 + 0.65 * pow(1.0 - facing, 2.0));
           }
         #endif`);

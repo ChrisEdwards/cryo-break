@@ -7,7 +7,7 @@ import { collidersOnly } from '../kit/paint';
 import { buildCanyon } from './cold-canyon';
 import { buildColdFloor, ICE } from './cold-floor';
 import { floods, inCold } from './cold-light';
-import { buildColdCasters, buildColdGear } from './cold-gear';
+import { buildColdCasters, buildColdGear, buildNook } from './cold-gear';
 import { buildColdHoar } from './cold-hoar';
 import { buildColdShell, HALL, saw, STEEL } from './cold-shell';
 import { buildColdWalk, DECK as GANTRY, EDGE, POSTS, RAILS, RAMP } from './cold-walk';
@@ -54,7 +54,8 @@ export function buildColdRoom(b: LevelBuilder) {
   ] });
   // secret S3 behind frozen coolant
   D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });
-  b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, stains: 3, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] });
+  collidersOnly(b, () => b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] }));
+  inCold(b, () => buildNook(b));
   D.pickups.push({ kind: 'health', pos: [43, 0.5, -64], amount: 25 }, { kind: 'cells', pos: [45, 0.5, -64], amount: 60, flag: 'S3' });
   D.triggers.push({ id: 'secret_S3', min: [41.5, 0, -67], max: [46.5, 2.8, -63], once: true });
   b.bulb(44, 2.4, -63.02, 0, { intensity: 7, dist: 5, flicker: 'faulty' });
