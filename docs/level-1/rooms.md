@@ -283,7 +283,7 @@ Nothing breaks open: no holes, fire or wreckage.
 - **Light:** white and shadowless in the ward, one hard pool in the theatre, violet sterilising strip over the scrub trough, the gallery dark. The ward's ceiling stays dimmer than the pool.
 - **Dressing:** cabinets, a draped trolley against the north wall (no collider), instruments under sealed film.
 - **As built** (`med-*.ts` and `meddeck.ts`): what a room lamp should light goes through `inMed` (`med-light.ts`); screens and signs are built outside it. Beds 0, 3 and 4 are made up and monitored, with nobody in them. The theatre's flat roof is level at 5.98 m, so that the dome's rim is.
-- **Costs** (1600×900, neighbours in): `md1` 97 draws and 198k triangles, `md2` 82 and 180k, `md3` 186 and 371k, `md4` 177 and 303k. The fight's dearest view, the ward looking back at the door, is 245 and 367k.
+- **Costs** (1600×900, neighbours in): `md1` 81 draws and 196k triangles, `md2` 63 and 179k, `md3` 166 and 369k, `md4` 141 and 319k. The fight's dearest view, the ward looking back at the door, is 192 and 340k.
 
 **Cameras:** `md1` ward, `md2` theatre, `md3` from the gallery, `md4` ward, looking back.
 
