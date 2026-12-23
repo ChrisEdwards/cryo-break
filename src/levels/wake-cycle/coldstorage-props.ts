@@ -257,6 +257,15 @@ export function consoleModel(mats: Record<string, THREE.Material>) {
   return root;
 }
 
+const enamelled = (sum: number, k: number) => CLEAN[k]! * THREE.MathUtils.lerp(1, Math.min(1.2, sum / 330), 0.16);
+let lately: { of: THREE.DataTexture; px: Uint8ClampedArray } | null = null;
+/** The enamel wiped clean: the same tile under every jacket's markings. */
+function cleaned(enamel: THREE.DataTexture) {
+  if (lately?.of === enamel) return lately.px;
+  const paint = enamel.image.data!, px = new Uint8ClampedArray(paint.length), tone = Float64Array.from({ length: 766 * 3 }, (_, i) => enamelled(Math.floor(i / 3), i % 3));
+  for (let i = 0; i < px.length; i += 4) { const c = (paint[i]! + paint[i + 1]! + paint[i + 2]!) * 3; px[i] = tone[c]!; px[i + 1] = tone[c + 1]!; px[i + 2] = tone[c + 2]!; px[i + 3] = 255; }
+  lately = { of: enamel, px }; return px;
+}
 /** Spray the markings into the jacket's albedo. The enamel is the one bright, clean thing in here: only its grain and the
  *  ghost of its old chips are left. */
 function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }: typeof DEWARS[number]) {
@@ -284,16 +293,15 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
     }
     const ink = c.getImageData(0, 0, width, height).data;
     const paint = enamel.image.data!, orm = packed.image.data!;
-    const albedo = new Uint8ClampedArray(width * height * 4);
-    // Two million of these before the level can start: what hangs on a byte or on the sum of three is worked out once for each.
-    const enamelled = Float64Array.from({ length: 766 * 3 }, (_, i) => CLEAN[i % 3]! * THREE.MathUtils.lerp(1, Math.min(1.2, Math.floor(i / 3) / 330), 0.16));
-    const takes = Float64Array.from({ length: 256 }, (_, v) => 0.95 - 0.5 * THREE.MathUtils.smoothstep(v / 255, 0.14, 0.84));
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const src = (y * tile + x % tile) * 4, dst = (y * width + x) * 4;
-      const mask = ((height - 1 - y) * width + x) * 4, a = ink[mask + 3]!, c = (paint[src]! + paint[src + 1]! + paint[src + 2]!) * 3; // canvas starts at the top of the jacket
-      const covers = a ? a / 255 * takes[orm[src + 2]!]! : 0;
-      for (let k = 0; k < 3; k++) albedo[dst + k] = covers ? (1 - covers) * enamelled[c + k]! + covers * ink[mask + k]! : enamelled[c + k]!;
-      albedo[dst + 3] = 255;
+    const albedo = new Uint8ClampedArray(width * height * 4), clean = cleaned(enamel);
+    for (let y = 0; y < height; y++) { const row = clean.subarray(y * tile * 4, (y + 1) * tile * 4); albedo.set(row, y * width * 4); albedo.set(row, (y * width + tile) * 4); }
+    // Only where there is ink: two million texels a jacket, and most of them have none.
+    const inked = new Uint32Array(ink.buffer);
+    for (let i = 0; i < inked.length; i++) {
+      if (!(inked[i]! >>> 24)) continue;
+      const x = i % width, y = height - 1 - Math.floor(i / width), dst = (y * width + x) * 4, src = (y * tile + x % tile) * 4; // canvas starts at the top of the jacket
+      const covers = ink[i * 4 + 3]! / 255 * (0.95 - 0.5 * THREE.MathUtils.smoothstep(orm[src + 2]! / 255, 0.14, 0.84)), sum = paint[src]! + paint[src + 1]! + paint[src + 2]!;
+      for (let k = 0; k < 3; k++) albedo[dst + k] = THREE.MathUtils.lerp(enamelled(sum, k), ink[i * 4 + k]!, covers);
     }
     Object.assign(map.image, { data: albedo, width, height }); map.needsUpdate = true;
   });

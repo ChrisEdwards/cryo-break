@@ -2,7 +2,7 @@
 // in the room (lenses, pools of light on the walls, bounced light) reads `hall.level`; atrium-lockdown.ts drives it.
 import type * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { BOUNCE_WORLD, bounceVolume } from '../../render/materials/bounce-volume';
+import { BOUNCE_WORLD, bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
 import { fineRing, RING, RING_FINE, ringMaterial } from '../../render/materials/ring';
 import { LENS, lensMaterial, WASH, washMaterial } from '../../render/materials/ring-extras';
 import { eachTier, Tiered } from '../../render/tiers';
@@ -23,7 +23,8 @@ const CZ = -81;
 const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BOX = { min: [-25, -3, CZ - 24], max: [25, 27, CZ + 24], strength: hall.level } as const;
 /** Light from her column once it has been round the room: it draws the ribs, and dies away up the dome. */
-const bounce = () => bounceVolume({
+let field: BounceField | null = null, rakes: BounceField | null = null;
+const bounce = () => field ??= bounceVolume({
   ...BOX, cell: 2, color: 0xc3cdee,
   sample(x, y, z) {
     const dz = z - CZ, r = Math.hypot(x, dz);
@@ -42,8 +43,9 @@ const bounce = () => bounceVolume({
 /** Light on the padding: each arch's own lamp falling down it, and what the window spills over the crown. It comes from its
  * lamp, nearly along the wall, so that the quilting stands out; and it ends, so that the ink between is black. */
 const raking = () => {
+  if (rakes) return rakes;
   const lamps = archLamps();
-  return bounceVolume({
+  return rakes = bounceVolume({
     ...BOX, cell: 1, color: 0xc4dcee, as: 'raking',
     sample(x, y, z) {
       let light = 0, fx = 0, fy = 0, fz = 0;

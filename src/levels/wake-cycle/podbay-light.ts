@@ -38,7 +38,8 @@ export const bounce = () => field ??= bounceVolume({
   },
 });
 /** Lamps close to the padding, each from its own place, so that the stitches stand out and the ink between pools is black. */
-const raking = () => bounceVolume({
+let rakes: BounceField | null = null;
+const raking = () => rakes ??= bounceVolume({
   min: [-31, -5, -50], max: [31, 16, 2], cell: 0.9, color: 0xe9e1d2, strength: FULL, as: 'raking',
   sample(x, y, z) {
     // In the bays: what the canopies throw on the dark walls and the roof behind them.
