@@ -18,12 +18,14 @@ const breath = { value: 1 };
 export const breathing = () => breath.value;
 /** The room's mains as light: 1 with the power up. For anything else that shines by itself and has to fail with the lamps. */
 export const power = { value: 1 };
+/** The clock everything that breathes or drifts keeps: seconds. */
+export const seconds = { value: 0 };
 const PERIOD = 5, SWELL = 0.15;
 /** Called once a frame by the game with the room's mains, 0..1. */
-export function breathe(seconds: number, mains: number) {
-  const t = seconds / PERIOD * Math.PI * 2;
+export function breathe(now: number, mains: number) {
+  const t = now / PERIOD * Math.PI * 2;
   // In quicker than out, as breath is.
-  power.value = mains * mains;
+  power.value = mains * mains; seconds.value = now;
   breath.value = (1 + SWELL * Math.sin(t - 0.35 * Math.cos(t))) * mains * mains;
 }
 
