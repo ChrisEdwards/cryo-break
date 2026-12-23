@@ -84,6 +84,12 @@ What went wrong while making it, so you needn't repeat it:
 - **Panel joints and corners are see-through.** They look like dark seams until a lamp next door shines in them. Call `backing(b, { outline, floor, roof, openings })` for every room and prove it with `scripts/playtests/leaks.js`. It cut the Seed Archive from 102,919 leaking pixels to 2,126, with `sa1` at 114 draws before and after.
 - **An open `sweep` with a corner in it faces the wrong way,** and draws nothing you can see. Sweep each flat separately, listed floor to roof.
 - **A room is built again in workers.** Its `build` can't use the DOM, the clock or `Math.random`, and a kit part may be made after the call returns: see [Loading a level](../../../docs/building-blocks.md#loading-a-level).
+- **Metal should mirror the room's own lights.** Silver under a small lamp pool is grey. Put the room's big lights in the material as shapes the reflection can hit (`towerMirror` in `hall-ring.ts`): foil and ice then carry long jade streaks for no draws.
+- **A floor map's zones know what lies under them, not what they touch.** Two zones laid edge to edge get a staircase for a seam: run the lower one under the upper. And a zone's distance must be true on both sides: a constant outside it drew a seam over a whole corridor.
+- **Two sheets less than 5 mm apart are a z-fight waiting for a neighbour.** The pass that parts them depends on everything else in that plane, so the test fails in someone else's room. Leave 2 cm.
+- **Frost on dark steel embosses it like leather.** Keep `frost` at 0.05 on frames and posts, and put `rime` along their edges.
+- **`shell` runs each wall half a metre past an outside corner,** in the collision too. Dress it as a pier; a black slab there is the blockout showing.
+- **Tall labels fill the shared sheet,** and then signs in other rooms go wrong. Stack one-metre hazard tape; the tests print `decal atlas is full`.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed.
 
 ## Rules

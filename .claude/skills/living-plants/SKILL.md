@@ -44,9 +44,11 @@ Past about 15 m every plant but a tree is a **card**: two triangles that turn to
 
 `b.foliage({ pos, garden, frozen: 0.42, cap: 240_000 })`: nothing moves, leaves are rimed and glassy, and a shot breaks off a fistful as pale ice. `climb(height, more)` thickens the frost from below. Set `garden.snap` for the sound.
 
-- **It borrows the first garden's far cards** when that garden grows the same kinds, so a second garden costs no texture. One kind the first doesn't grow costs a whole second atlas (15.7 MB): check `LIVING_KINDS` against the first garden's plan.
+- **It borrows the first garden's far cards** when that garden grows the same kinds, so a second garden costs no texture. One kind the first doesn't grow costs a whole second atlas (15.7 MB), so give it a stand-in card in `LIKE` (`living.ts`): romaine borrows lettuce's from about 12 m and nobody can tell.
 - **Frost is drawn in the shader.** White along the leaf's edge is what says frozen from 5 m; frost only on what faces up read as pale leaves.
 - **Find the edge by feeling for it on four sides.** The mipmaps keep their coverage, so a blurred look-up is never thin at an edge and gave no rim at all.
+- **Fade the rim with distance** (0.6 to 0.12 between 10 and 30 m) or far leaves go pale yellow-lime while near ones are jade. Clamp the hue as well: red at most a third of green.
+- **Two rows make a crammed tray:** low plants at the rim, tall upright ones behind. One row leaves the back wall showing.
 - **Tint for the light it stands in.** The Heart's yellow-green looked lime under jade lamps; `[0.66, 0.9, 0.98]` put it right.
 
 ## Bounced light on leaves

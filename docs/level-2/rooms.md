@@ -282,7 +282,7 @@ The isolation shutter lifts on a raised gallery. Straight across the room you se
 
 #### Architecture and surfaces
 
-The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum's foil is laid on one grid of welded hems, 36 cells round the curve and 16 up, so both ends and the top finish on a hem. Each cell is a raised silver face with small puckers at its hems. Every strap, belt and plate lands on a hem, and the foil stops wherever something has to pass through it (decision 168):
+The [quilted foil](../../reference-images/hydroponics/MT1.jpeg), [sage enamel](../../reference-images/hydroponics/MT2.jpeg), [ribbed diffuser](../../reference-images/hydroponics/MT3.jpeg) and [studded floor](../../reference-images/hydroponics/MT4.jpeg) each share one material across several production lots and wear patterns. The drum's quilt is the kit's (`quilt`), laid on one grid of welded hems, 36 cells round the curve and 16 up, so both ends and the top finish on a hem. Between the straps the pads change size, and frost lies in the seams and hangs under the belts. Every strap, belt and plate lands on a hem, and the quilt stops wherever something has to pass through it (decision 168):
 
 - **Steel plates** take over from the foil. The deck landing meets the drum on a kick band. The airlock and its service port sit in a collar. Each rib that comes down on the drum stands on a pilaster two cells wide.
 - **The supply pipe** rides a strut on seam 12, held by three clevis clamps. At the top it bends back and enters the drum through a flanged sleeve on its own plate.
@@ -293,18 +293,21 @@ The hull is sage: pressed sheets from three production lots on the walls and acr
 
 **The floor** (`tower-floor-plan.ts`) is one material with six finishes, laid where the work calls for them:
 
-- **Composite tile** (MT4) is the open deck, kept under 60% of it by a test.
-- **Ribbed plank** runs along the cart aisles, round the basin and through the passage.
-- **Trowelled epoxy** covers what got wet: the wall apron, the first rank of towers, the crate-wash bay by the east aisle, the channel and the basin.
+- **Tread plate** is the open deck, the passage from the nursery, and the edge of every drop, stair landing and tower foot. A film of ice lies on it in patches and carries the towers' light.
+- **Ribbed plank** runs along the cart aisles and round the basin.
+- **Trowelled epoxy** covers what got wet: the wall apron, the first rank of towers, the channel and the basin. **Composite tile** (MT4) is the crate-wash bay by the east aisle.
 - **Rubber** lies where people stood: at each station, and in the potting lanes by the entry.
-- **Tread plate** edges every drop, stair landing and tower foot.
 - **Slotted drain** takes the runoff along the walls, down the channel and round each tower.
 
 Steel trim closes every joint between finishes. Wear follows the cart routes, and stencils name the towers, the deck and the keep-clear edge.
 
-**The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, a dished white tray every 2.2 m with a black seal round it and a ring of light under it, eight dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
+**What the last crew left** (`tower-dress.ts`): harvest carts with their crop still in the trays, lidded bins, crates and a hose reel, all against the drum and clear of the fighting lanes. Frost banks along the foot of the hull all the way round.
 
-**The crops** are one [frozen garden](../building-blocks.md#foliage) of about 3,950 plants, the distant bay included. Vines hang outside the cage in bunches, with the drum glowing between them. They stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
+**The passage from the nursery** (`tower-passage.ts`, HW1–HW3): sage panels over a rubber cart rail over cream pads, under a low ribbed ceiling. Two lagged mains, a copper line and a cable tray lead round both corners, and a cart track runs between slot drains out into the hall. Everything takes its frost from one `cold(x, z)`: bare metal at the shutter, rime and icicles at the hall. The lamp in the middle is dead, so jade light round the last corner is what you walk towards. `b.shell` leaves half a metre of wall sticking out at each outside corner, and players bump into it, so both are dressed as bolted piers.
+
+**The towers** (`grow-tower.ts`): a lit drum of frosted jade panels, brightest under a thin strip of light at the top of each tier, a dished white tray every 2.2 m with a black band round it, eight slim dark uprights clamped to the rims, icicles where each tray overflowed, and a dark crown with rose lamps. Each tower has its own crops, light and frost (`STOCK`).
+
+**The crops** are one [frozen garden](../building-blocks.md#foliage) of about 5,350 plants, the distant bay included. Vines hang outside the cage in bunches, with the drum glowing between them. Each tray has a low row at its rim and a tall row of romaine and kale behind it. The vines stop short of the Harvester's grips and above head height, over the ice in the basin; a test holds both.
 
 **The steel** is all in the hall's own ring material (`hall-ring.ts`), which adds the light the towers throw and the frost that climbs on the second visit. `hallSkin` also repaints whatever still asks for one of the hall's first materials.
 

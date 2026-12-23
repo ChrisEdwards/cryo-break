@@ -32,9 +32,9 @@ export function buildPassage(b: LevelBuilder, x0: number, zMid: number, zMouth: 
   // Ring frames, their shoulders rounded into a low ceiling of ribbed plate.
   const ringsZ = [-89.95, -92.2, -94.35, -96.4], ringsX = [x0 + 0.95, 55.35];
   const frame = (part: Part, c: number) => { for (const s of [-1, 1]) fringe(part, [-0.13, TOP - 0.23, s * 0.9 - 0.5], [-0.13, TOP - 0.23, s * 0.9 + 0.5], { max: 0.05 + c * 0.24, density: 9, seed: c * 90 + s, cover: 0.2 + c * 0.5 }); };
-  for (const z of ringsZ) { const c = cold(EAST, z), r = ringRib(-2, 2, 0, TOP, 0.42, { frame: 'steelDark', metal: 'steelDark', frost: 0.05, depth: 0.17, width: 0.3 }); frame(r, c);
+  for (const z of ringsZ) { const c = cold(EAST, z), r = ringRib(-1.96, 1.96, 0, TOP - 0.03, 0.42, { frame: 'steelDark', metal: 'steelDark', frost: 0.05, depth: 0.17, width: 0.3 }); frame(r, c);
     if (c > 0.4) for (const s of [-1, 1]) for (const e of [-0.09, 0.09]) rime(r, [e, 0.1, s * 1.825], [e, 0.4 + c * 2.1, s * 1.825], { r: 0.006 + c * 0.008, seed: z + s * 3 + e, cover: 0.95 }); p.merge(r, (WEST + EAST) / 2, Y, z, Math.PI / 2); }
-  for (const x of ringsX) { const r = ringRib(-2, 2, 0, TOP, 0.42, { frame: 'steelDark', metal: 'steelDark', frost: 0.03, depth: 0.17, width: 0.3 }); p.merge(r, x, Y, zMid); }
+  for (const x of ringsX) { const r = ringRib(-1.96, 1.96, 0, TOP - 0.03, 0.42, { frame: 'steelDark', metal: 'steelDark', frost: 0.03, depth: 0.17, width: 0.3 }); p.merge(r, x, Y, zMid); }
   const plates = (x1: number, z1: number, x2: number, z2: number, alongZ: boolean) => {
     const long = alongZ ? z2 - z1 : x2 - x1, n = Math.max(1, Math.round(long / 1.2));
     for (let i = 0; i < n; i++) for (const s of [0, 1]) {
@@ -89,7 +89,7 @@ export function buildPassage(b: LevelBuilder, x0: number, zMid: number, zMouth: 
   pier(p, [59, 59.5], [mouth, mouth + 0.5], 0.85, true);
   pier(p, [WEST - 0.5, WEST], [inner, inner + 0.5], 0.2); pier(p, [WEST, WEST + 0.5], [inner - 0.5, inner], 0.3);
   // Light from round the corner, on the end wall and the deck before it.
-  p.wash(0x6fe8b0, 0.7, 2.7, 3.1, 58.65, Y + 1.56, far + 0.075); p.wash(0x6fe8b0, 0.2, 3.6, 3.2, 58.6, Y + 0.014, zMouth, 0, -Math.PI / 2);
+  p.wash(0x6fe8b0, 0.42, 3.8, 3.1, 58.1, Y + 1.56, far + 0.075); p.wash(0x6fe8b0, 0.2, 3.6, 3.2, 58.6, Y + 0.014, zMouth, 0, -Math.PI / 2);
   labels(p, near, inner, mouth);
 
   // Frost: none by the shutter, a bank along both walls by the end.
@@ -212,10 +212,13 @@ function track(p: Part, x0: number, zMid: number, zMouth: number, cold: (x: numb
   }
 }
 
+/** Hazard tape up a post, in the metre lengths everything else shares: a print this tall of its own would fill the label sheet. */
+const tape = (p: Part, w: number, x: number, z: number, ry: number) => { for (let i = 0; i < 3; i++) p.decal({ kind: 'hazard', w: 0.75, h: w }, x, 0.75 + i * 0.75, z, ry, 0, Math.PI / 2); };
+
 /** Boxes in one of those piers: folded steel with a flange and bolts down each face, rubber at the corners carts catch. */
 function pier(p: Part, [xa, xb]: [number, number], [za, zb]: [number, number], cold: number, marked = false) {
   const w = xb - xa, d = zb - za, q = new Part();
-  q.add('steelDark', box(w + 0.036, TOP - 0.01, d + 0.036, 0.02).translate(0, TOP / 2, 0), { slide: true, frost: 0.05 });
+  q.add('steelDark', box(w + 0.036, TOP - 0.05, d + 0.036, 0.02).translate(0, TOP / 2 - 0.02, 0), { slide: true, frost: 0.05 });
   for (let k = 0; k < 4; k++) {
     const side = new Part(), L = k % 2 ? d : w, out = (k % 2 ? w : d) / 2 + 0.018;
     for (const s of [-1, 1]) {
@@ -224,7 +227,7 @@ function pier(p: Part, [xa, xb]: [number, number], [za, zb]: [number, number], c
     }
     for (let y = 0.55; y < TOP - 0.2; y += 0.52) side.add('stainless', screw(0.02).translate(0, y, 0), { frost: cold * 0.5 });
     side.add('rubber', box(L + 0.05, 0.3, 0.02, 0.006).translate(0, 0.16, 0.008), { frost: cold * 0.2 });
-    if (marked && k === 3) side.decal({ kind: 'hazard', w: 0.1, h: 2.2 }, L / 2 - 0.045, 1.55, 0.002);
+    if (marked && k === 3) tape(side, 0.1, L / 2 - 0.045, 0.002, 0);
     q.merge(side, k === 1 ? out : k === 3 ? -out : 0, 0, k === 0 ? out : k === 2 ? -out : 0, k * Math.PI / 2);
   }
   p.merge(q, (xa + xb) / 2, Y, (za + zb) / 2);
@@ -243,7 +246,7 @@ function portal(p: Part, zMouth: number) {
     q.add('rubber', box(0.03, h - 0.04, 0.05, 0.012).translate(-deep / 2 - 0.05, h / 2, -s * 0.012), { frost: 0.3 });
     for (const zz of [0.135, 0.3]) q.add('galvDark', box(0.035, h - 0.03, 0.018, 0.005).translate(-deep / 2 - 0.055, h / 2, s * zz), { slide: true, frost: 0.4 });
     for (let y = 0.3; y < h - 0.2; y += 0.46) q.add('stainless', screw(0.019).rotateY(-Math.PI / 2).translate(-deep / 2 - 0.046, y, s * 0.218), { frost: 0.45 });
-    q.decal({ kind: 'hazard', w: 0.085, h: 2.4 }, -deep / 2 - 0.0475, 1.4, s * 0.072, -Math.PI / 2);
+    tape(q, 0.1, -deep / 2 - 0.0475, s * 0.072, -Math.PI / 2);
     for (const zz of [-s * 0.03, s * 0.135, s * 0.3]) rime(q, [-deep / 2 - 0.066, 0.1, zz], [-deep / 2 - 0.066, h - 0.1, zz], { r: 0.017, seed: 80 + s + zz * 10, cover: 0.85 });
     rime(q, [deep / 2, 0.1, -s * 0.05], [deep / 2, h - 0.1, -s * 0.05], { r: 0.026, seed: 90 + s, cover: 0.9 });
     p.merge(q, x, Y, z);
