@@ -121,8 +121,8 @@ function gallery(garden: GardenPlanter) {
     garden.bed(plan, GALLERY_SOIL, 'gallery', { back: galleryBack, clear: wheat });
     garden.bed(plan, GALLERY_SOIL, [{ ...FIELD[0]!, scale: [1.25, 1.6] }], { back: galleryBack, clear: (x, z) => !wheat(x, z) || galleryBack(x, z) < 0.12 });
   }
-  garden.drape(GALLERY_LINE.map(at(GALLERY.y + 0.36)), [0.6, 4.4], { every: 0.44, bare: 0.3, block: 1.4, strands: true });
-  for (const [degrees, height] of [[352, 3.3], [24, 2.6], [64, 2.1], [128, 2.2], [186, 3], [214, 3.4]] as const) { const [x, z] = drumAt(GALLERY.r * 1.035, degrees); garden.tree('citrus', [x, GALLERY_SOIL, z], height); }
+  garden.drape(GALLERY_LINE.map(at(GALLERY.y + 0.36)), [0.9, 5], { every: 0.3, bare: 0.3, block: 1.4, strands: true, crops: [['bean-vine', 3], ['heart-vine', 2.4], ['cucumber-vine', 2], ['tomato-vine', 1.6]] });
+  for (const [degrees, height] of [[352, 3.3], [8, 3], [24, 2.6], [64, 2.1], [112, 2], [128, 2.2], [142, 2.4], [186, 3], [214, 3.4]] as const) { const [x, z] = drumAt(GALLERY.r * 1.035, degrees); garden.tree('citrus', [x, GALLERY_SOIL, z], height); }
 }
 
 /** The ground level from the pond's coping to the wall. */

@@ -78,8 +78,8 @@ export const MIXES = {
   ],
   /** A trough high overhead: seen from below and from far off, so only outline and colour count. */
   gallery: [
-    { from: 0, to: 0.4, crops: [['basil', 3], ['lettuce', 2], ['mint', 2], ['fern', 2], ['marigold', 1.6], ['squash', 2]], spacing: 0.46, scale: [1.3, 1.8], block: 1.8 },
-    { from: 0.4, to: 1, crops: [['tomato', 3], ['chard', 2], ['taro', 2], ['pole', 1.6], ['kale', 1]], spacing: 0.62, scale: [0.95, 1.4], block: 2.6 },
+    { from: 0, to: 0.4, crops: [['basil', 3], ['lettuce', 2], ['mint', 2], ['fern', 2], ['marigold', 1.6], ['squash', 3], ['chard', 2]], spacing: 0.46, scale: [1.7, 2.3], block: 1.8 },
+    { from: 0.4, to: 1, crops: [['tomato', 3], ['chard', 2], ['taro', 2], ['pole', 1.6], ['kale', 1]], spacing: 0.62, scale: [1.2, 1.65], block: 2.6 },
   ],
   /** Ground cover only. */
   carpet: [
