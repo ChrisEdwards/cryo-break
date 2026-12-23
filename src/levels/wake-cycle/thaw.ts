@@ -36,8 +36,8 @@ function solids(b: LevelBuilder) {
   }
   const lid = (x0: number, x1: number) => { const a = new THREE.Vector3(x0, gable(x0), -40), c = new THREE.Vector3(x1, gable(x1), -40), d = c.clone().sub(a); b.physics.addStaticBox(a.add(c).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(d.length() / 2, 0.2, (SWELL[0] - SWELL[1]) / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(d.y, d.x))).setCollisionGroups(G_RAIL); };
   lid(-4.6, 0); lid(0, 4.6);
-  // The bellows, for shots, sparks and whatever is thrown.
-  const pos: number[] = [], N = 14, M = 14, at = (i: number, j: number) => lung(j / M, SWELL[0] + (SWELL[1] - SWELL[0]) * i / N, 0.18).p, foot = (i: number, s: number) => { const [x, , z] = at(i, s < 0 ? 0 : M); return [x, 0, z]; };
+  // The bellows, for shots, sparks and whatever is thrown. (Its foot keeps behind the guards, or bodies snag on its facets.)
+  const pos: number[] = [], N = 14, M = 14, at = (i: number, j: number) => { const side = Math.abs(j / M - 0.5) * 2; return lung(j / M, SWELL[0] + (SWELL[1] - SWELL[0]) * i / N, 0.18 - 0.36 * Math.max(0, side - 0.7) / 0.3).p; }, foot = (i: number, s: number) => { const [x, , z] = at(i, s < 0 ? 0 : M); return [x, 0, z]; };
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < M; j++) pos.push(...at(i, j), ...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j), ...at(i + 1, j + 1), ...at(i, j + 1));
     for (const s of [-1, 1]) { const j = s < 0 ? 0 : M; pos.push(...foot(i, s), ...foot(i + 1, s), ...at(i + 1, j), ...foot(i, s), ...at(i + 1, j), ...at(i, j)); }
@@ -120,6 +120,12 @@ function shells(b: LevelBuilder) {
   }
   sheet(-5, 5, 4.86, 4.9, -24.8, NEAR); sheet(-5.5, 5.5, 7.5, 7.54, NEAR, FAR); sheet(-6.7, 6.7, 5.5, 5.54, FAR, -60.3);
   p.place(b, [0, 0, 0]);
+  // Black behind the walls and under the thresholds, so that a joint shows dark and not the level outside.
+  const dark = new Part(), back = (side: number, z0: number, z1: number, y0 = -0.03, y1 = 4.2, x = 2.74) => dark.add('black', box(0.02, y1 - y0, z0 - z1, 0).translate(side * x, (y0 + y1) / 2, (z0 + z1) / 2), {});
+  back(-1, -25, NEAR - 0.2, -0.03, 4.2, 3.06); back(1, -25, -29.02); back(1, -30.98, NEAR - 0.2); back(1, -29.02, -30.98, 2.62);
+  back(-1, FAR + 0.2, -60); back(1, FAR + 0.2, CACHE + 1.04); back(1, CACHE - 1.04, -60); back(1, CACHE + 1.04, CACHE - 1.04, 2.4);
+  for (const [z0, z1] of [[-25, NEAR], [FAR, -60]] as const) for (const s of [-1, 1]) dark.add('black', box(0.9, 0.02, z0 - z1, 0, { open: ['-y'] }).translate(s * 2.75, -0.03, (z0 + z1) / 2), {});
+  dark.place(b, [0, 0, 0]);
 }
 
 /** Screens, signs and the cable that still sparks, in their own housings and materials. */

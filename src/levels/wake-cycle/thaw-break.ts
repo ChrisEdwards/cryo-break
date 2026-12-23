@@ -67,6 +67,8 @@ function bellows(b: LevelBuilder) {
       }
       rows.push(row); tone.push(shades);
     }
+    // Black behind it: where one fold leans over the next you would see out between them.
+    p.add('black', bentSheet(Array.from({ length: folds + 1 }, (_, i) => Array.from({ length: 25 }, (_, j): V3 => { const z = z0 - i * step, q = lung(j / 24, z, -0.07).p; return [q[0], q[1], z]; })), [0, 2.6, (z0 + z1) / 2]), {});
     p.add('pleat', bentSheet(rows, [0, 2.6, (z0 + z1) / 2], (i, j) => tone[i]![j]!), {});
   });
   p.place(b, [0, 0, 0]);

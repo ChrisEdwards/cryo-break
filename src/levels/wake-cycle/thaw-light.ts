@@ -32,7 +32,7 @@ const thawBounce = () => field ??= bounceVolume({
       const wide = half(z) + lean(z), span = Math.max(0, 4 - Math.abs(z + 40)), over = ease(-31.5, -36.5, z) * ease(-49.5, -43.5, z);
       take(-x * 0.35, -2.4 - y, (-40 - z) * 0.7, over * 2.5 * (0.5 + 0.12 * span) / (1 + (y / 4.6) ** 2) * (0.72 + 0.28 * Math.min(1, Math.abs(x) / wide)));
       // Down off the crown again, or it would be black.
-      take(0, 1, 0, over * 0.3);
+      take(0, 1, 0, over * (0.3 + 0.5 * ease(1.4, 0.2, y)));
       // The bar over the shutter.
       const [, by, bz] = BAR, front = ease(SHUTTER - 0.25, SHUTTER + 0.05, z), db = (Math.max(0, Math.abs(x) - 1.8)) ** 2 + (by - y) ** 2 + (bz - z) ** 2; take(-x * 0.2, by - y, bz - z, front * 3.4 / (0.8 + db * 0.42) * (0.12 + 0.88 * ease(3.95, 3.3, y)));
       // The dock: dim, even, cold from its canisters low down on both sides, with a little off the atrium's door.
@@ -93,10 +93,10 @@ function vapour<M extends THREE.Material>(m: M): M {
           L += T * o * pitGlow(p) * 0.17; T *= 1.0 - o;
         }
         // Under it the air thickens steadily all the way down. That has an exact answer, with no steps to see.
-        float h1 = max(0.0, DEEP - b.y), tau = 0.5 * 0.11 * h1 * h1 * len / -d.y;
+        float h1 = max(0.0, DEEP - b.y), tau = 0.5 * 0.2 * h1 * h1 * len / -d.y;
         if (tau > 0.001) {
           float D = exp(-tau), reach = min(1.0, 1.1 / tau); vec3 near = a + d * mix(clamp((DEEP - a.y) / d.y, 0.0, 1.0), 1.0, sqrt(reach) * 0.8);
-          L += T * (1.0 - D) * (pitGlow(near) + pitGlow(mix(near, b, 0.4))) * 0.5 * 0.07; T *= D;
+          L += T * (1.0 - D) * (pitGlow(near) + pitGlow(mix(near, b, 0.4))) * 0.5 * 0.035; T *= D;
         }
         return vec4(L, T);
       }
