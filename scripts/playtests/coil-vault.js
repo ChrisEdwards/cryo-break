@@ -32,9 +32,11 @@ for (const fromHigh of [false, true]) {
   let peakDraws = 0, peakTriangles = 0;
   function sampleRender() {
     p.render();
-    const { calls, triangles } = c.render();
+    // The budget is for the picture. Lamp shadows refresh in turn and are counted apart.
+    const frame = c.render(), calls = frame.calls - frame.shadowCalls, triangles = frame.triangles - frame.shadowTriangles;
     peakDraws = Math.max(peakDraws, calls);
     peakTriangles = Math.max(peakTriangles, triangles);
+    check(calls <= 300 && triangles <= 1_500_000, `Over the render budget: ${calls} calls, ${triangles} triangles`);
   }
   const positions = () => JSON.stringify(live().map((unit) => ({
     pos: unit.pos.toArray().map((n) => +n.toFixed(2)), to: unit.chasePoint(unit.pos)?.toArray().map((n) => +n.toFixed(2)),

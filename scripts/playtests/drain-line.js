@@ -54,7 +54,7 @@ for (const first of [DRAIN_OPEN, SUPPLY_SHUT]) {
   const lane = () => game.level.sounds.filter(({ kind }) => kind === 'pipe_run');
   const hall = () => game.level.sounds.filter(({ kind, pos }) => ['pipe_water', 'trickle'].includes(kind) && pos[2] < -100 && pos[0] < 140).length;
   const vault = () => game.level.sounds.find(({ kind, pos }) => kind === 'pipe_water' && Math.abs(pos[0] - C.DRAIN_WHEEL[0]) < 0.1);
-  const look = async (name) => { p.pose(...views[name]); p.step(0.3); await shot(`${order.replace(' ', '-')}-${name}`); return c.render(); };
+  const look = async (name) => { p.pose(...views[name]); p.step(0.3); await shot(`${order.replace(' ', '-')}-${name}`); const f = c.render(); return { calls: f.calls - f.shadowCalls }; };
   async function inLane(label, seconds = 8) {
     cues = []; p.pose(mid, J.LANE_ROUTE[6]); p.step(seconds);
     const ear = game.player.eye();

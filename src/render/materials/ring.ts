@@ -73,6 +73,7 @@ function arrayOf(depth: number, srgb: boolean) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.anisotropy = 8;
+  t.source.dataReady = false; // room for the pictures and nothing to send yet: they are poured in one by one
   t.needsUpdate = true;
   return t;
 }

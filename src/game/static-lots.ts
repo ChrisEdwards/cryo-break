@@ -6,7 +6,7 @@ import { cook } from '../render/later';
 import { CellMesh, Tiered, packCells, type Cell } from '../render/tiers';
 import { weld } from '../render/weld';
 
-type Numbers = Float32Array | Uint8Array | Uint16Array | Uint32Array;
+type Numbers = Float32Array | Int16Array | Uint8Array | Uint16Array | Uint32Array;
 interface Column { name: string; size: number; normalized: boolean; array: Numbers }
 export interface Load {
   columns: Column[]; index: Numbers | null;
@@ -55,7 +55,7 @@ export function emptyMesh(frame: Frame, material: THREE.Material): THREE.Mesh {
 }
 function columnsInto(g: THREE.BufferGeometry, { like }: Frame) {
   for (const name of Object.keys(g.attributes)) g.deleteAttribute(name);
-  for (const [name, size, normalized, bytes] of like) g.setAttribute(name, new THREE.BufferAttribute(new (bytes === 1 ? Uint8Array : Float32Array)(size * 3), size, normalized));
+  for (const [name, size, normalized, bytes] of like) g.setAttribute(name, new THREE.BufferAttribute(new (bytes === 1 ? Uint8Array : bytes === 2 ? Int16Array : Float32Array)(size * 3), size, normalized));
 }
 export function fillMesh(mesh: THREE.Mesh, load: Load) {
   const g = new THREE.BufferGeometry();

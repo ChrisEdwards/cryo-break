@@ -65,6 +65,8 @@ export class CellMesh extends THREE.BatchedMesh {
     this.boundingBox = new THREE.Box3(); for (const c of cells) this.boundingBox.union(c.box);
     this.boundingSphere = this.boundingBox.getBoundingSphere(new THREE.Sphere());
     geometry.boundingBox = this.boundingBox.clone(); geometry.boundingSphere = this.boundingSphere.clone();
+    // Once it is on the card nothing here reads it again, and a level's worth is hundreds of megabytes. (Its type and length still tell.)
+    for (const a of [...Object.values(geometry.attributes), geometry.index!] as THREE.BufferAttribute[]) a.onUpload(() => { a.array = new (a.array.constructor as new (n: number) => THREE.TypedArray)(0); });
     return this;
   }
   /** Seen only through a doorway: the planes of the wedge that opens from the eye through it. Shadows ignore it. */
@@ -150,11 +152,19 @@ export function packCells(parts: THREE.BufferGeometry[]): { cells: Cell[]; geome
   }
   const first = parts[0]!, out = new THREE.BufferGeometry();
   const kept = NAMES.filter((k) => first.getAttribute(k)).map((k) => {
+    // A direction needs no more than 16 bits. (Four of them: a vertex's columns start on whole words.)
+    if (k === 'normal') return { k, size: 4, array: new Int16Array(total * 4), normalized: true };
     const s = first.getAttribute(k) as THREE.BufferAttribute, Type = s.array.constructor as new (n: number) => THREE.TypedArray;
     return { k, size: s.itemSize, array: new Type(total * s.itemSize), normalized: s.normalized };
   });
   let v = 0;
-  const write = ({ g, from, n }: Bit) => { for (const { k, size: w, array } of kept) array.set((g.getAttribute(k).array as Float32Array).subarray(from * w, (from + n) * w), v * w); v += n; };
+  const write = ({ g, from, n }: Bit) => { for (const { k, size: w, array } of kept) if (k === 'normal') {
+    const from3 = g.getAttribute(k).array as Float32Array;
+    for (let i = 0; i < n; i++) {
+      const at = (from + i) * 3, x = from3[at]!, y = from3[at + 1]!, z = from3[at + 2]!, k16 = 32767 / Math.max(1, Math.hypot(x, y, z)), to = (v + i) * 4;
+      array[to] = Math.round(x * k16); array[to + 1] = Math.round(y * k16); array[to + 2] = Math.round(z * k16);
+    }
+  } else array.set((g.getAttribute(k).array as Float32Array).subarray(from * w, (from + n) * w), v * w); v += n; };
   const soonest = (p: Bit, q: Bit) => p.until - q.until, cells: Cell[] = [];
   for (const { box, near, always, far } of bins.values()) {
     near.sort(soonest); far.sort(soonest);
