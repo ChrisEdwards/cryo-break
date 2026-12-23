@@ -96,7 +96,7 @@ export function walkRail(a: V2, c: V2, y: number): Part {
 /** Bar grating on edge beams from corner to corner, bars running along x or z. */
 export function walkGrate(x0: number, z0: number, x1: number, z1: number, y: number, along: 'x' | 'z'): Part {
   const p = new Part(), lx = x1 - x0, lz = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, alongX = along === 'x', across = alongX ? lz : lx, length = alongX ? lx : lz;
-  const bar = (w: number, h: number, d: number, off: number, on: number, dy: number, paint: 'aluminiumDark' | 'steelDark', crossing: boolean) => { const g = box(crossing === alongX ? d : w, h, crossing === alongX ? w : d, 0, { open: ['-y'] }); p.add(paint, g.translate(alongX ? mx + on : mx + off, y + dy, alongX ? mz + off : mz + on), { shadow: false }); };
+  const bar = (w: number, h: number, d: number, off: number, on: number, dy: number, paint: 'aluminiumDark' | 'steelDark', crossing: boolean) => { const g = box(crossing === alongX ? w : d, h, crossing === alongX ? d : w, 0, { open: ['-y'] }); p.add(paint, g.translate(alongX ? mx + on : mx + off, y + dy, alongX ? mz + off : mz + on), { shadow: false }); };
   for (let i = 0; i <= Math.floor(across / 0.05); i++) bar(0.006, 0.035, length, -across / 2 + i * 0.05, 0, -0.0175, 'aluminiumDark', false);
   for (let i = 0; i <= Math.floor(length / 0.12); i++) bar(0.008, 0.008, across, 0, -length / 2 + i * 0.12, -0.006, 'aluminiumDark', true);
   for (const s of [-1, 1]) bar(0.07, 0.16, length, s * (across / 2 + 0.03), 0, -0.07, 'steelDark', false);
