@@ -115,7 +115,7 @@ async function boot() {
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
-    await Promise.all([paintsDry(), ringDry(), g.standing]); // the drivers have been linking those shaders meanwhile
+    await Promise.all([paintsDry(), ringDry(), g.standing, hud.ready, g.podWindow?.ready]); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
     loading = false;
   }

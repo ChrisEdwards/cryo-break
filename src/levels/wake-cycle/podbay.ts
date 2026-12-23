@@ -123,7 +123,7 @@ export function buildPodBay(b: LevelBuilder) {
   // ---------------- light: high pendants on long drops, each pod's own cold glow, the red wake beacon by the exit
   // Four floods on the ribs, looking across at the deck: they round the pods and leave the roof dark.
   for (const { at, dir, angle } of FLOODS) b.lamp(at, 0xdfe5f6, 420, 17, { flicker: 'hum', seed: at[0] + at[2], spot: { dir, angle, len: 12, beam: 0 } });
-  b.lamp([EXIT_LAMP[0], EXIT_LAMP[1] - 0.25, EXIT_LAMP[2] + 0.5], 0xffb673, 10, 17, { seed: 5 }); // the way out
+  b.lamp([EXIT_LAMP[0], EXIT_LAMP[1] - 0.25, EXIT_LAMP[2] + 0.5], 0xffb673, 16, 5.2, { seed: 5 }); // the way out
   b.lamp([-1.6, 6.6, -2.1], 0xdfe5f6, 8, 9.5, { seed: 6 }); // the hoods' light on the lettering behind your pod: as easy to read as it always was
   // your pod's interior light (the script carries it with the capsule while it swings upright)
   b.lamp([YOUR_POD.x, YOUR_POD.y + 2.3, YOUR_POD.z - 0.3], 0x9fd8ff, 2.6, 2.6, { flicker: 'breathe', seed: 9 });

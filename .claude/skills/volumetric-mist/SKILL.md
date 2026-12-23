@@ -21,7 +21,7 @@ Stacked transparent planes and big soft sprites never read as fog: seen edge-on 
 
 ## Ankle-deep mist without the pass
 
-For a skin of vapour on a dais, march a shallow box in its own surface, from where you look in down to the deck (`src/levels/wake-cycle/bay-mist.ts`: nine steps, one draw for five beds). It replaced three patterned sheets a bed, which read as grey stains. It doesn't know what stands in it, so keep it under 10 cm thick, and thickest round the feet of whatever is cold. At twice that depth it buried the pods' bases.
+For a skin of vapour on a dais, march a shallow box in its own surface, from where you look in down to the deck (`src/levels/wake-cycle/bay-mist.ts`: nine steps, one draw for five beds). Make the steps shorter towards the deck: evenly spaced, only the last one met the vapour, and its dither showed as white dots. It replaced three patterned sheets a bed, which read as grey stains. It doesn't know what stands in it, so keep it under 10 cm thick, and thickest round the feet of whatever is cold. At twice that depth it buried the pods' bases.
 
 ## Gameplay rules it must keep
 

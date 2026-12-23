@@ -63,9 +63,14 @@ export class Hud {
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'), breath: $('breath'),
     play: $('play'), barTop: document.querySelector('#cine .top') as HTMLElement, barBot: document.querySelector('#cine .bot') as HTMLElement, skip: $('skip'),
   };
+  private visor = new Image(); // (held, so that the browser keeps it)
+  /** the visor's frost is here: a level waits for it, since a blow in the first second may show it */
+  ready: Promise<void>;
   constructor() {
     // frost creeping in from the visor's edges (scripts/pod-frost.ts)
-    this.el.frost.style.background = `url(${import.meta.env.BASE_URL}textures/ice/visor.avif) center / 100% 100% no-repeat`;
+    const visor = this.visor; visor.src = `${import.meta.env.BASE_URL}textures/ice/visor.avif`;
+    this.el.frost.style.background = `url(${visor.src}) center / 100% 100% no-repeat`;
+    this.ready = visor.decode().catch(() => {}); // (without it you play on, with no ice on the visor)
     this.el.breath.style.background = `url(${breathTexture()}) center / 100% 100% no-repeat`;
   }
   /** condensation on the inside of the visor from your own breath while you talk (0..1) */

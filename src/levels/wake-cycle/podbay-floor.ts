@@ -26,7 +26,7 @@ export function buildFloor(b: LevelBuilder) {
   lights.place(b, [0, 0, 0]);
   floorPlan(b, {
     name: FLOOR, outline: NAVE, levels: [0, DAIS], base: 'slate', upper: 3, under: 'tread',
-    colors: { slate: 0x22252d, epoxy: 0x22252d, tread: 0x32353e, rubber: 0x24262c },
+    colors: { slate: 0x22252d, epoxy: 0x22252d, tread: 0x32353e, rubber: 0x24262c }, flecks: 0.12,
     zones: [
       ...[-1, 1].map((s) => ({ finish: 'epoxy' as const, shape: { rect: (s < 0 ? [-8, -21, -EDGE, 1] : [EDGE, -21, 8, 1]) as [number, number, number, number] }, why: 'The daises: sealed resin, so that spilt coolant can be swept off it' })),
       { finish: 'epoxy', shape: { rect: [-8, HEAD, 8, 1] }, why: 'The head dais' },

@@ -203,7 +203,7 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 - **Bays 1 and 3 run on to z = -48**, past the end of the nave, behind the corridor. Only the first 11 columns can be reached or fallen among.
 - **The wall behind your pod leans in** to the cornice from 8.1 m up (`COVE`), clear above *BAY 2*.
 - **The hatch to S1** is six loose panels that fall one by one (`hatchPanels`).
-- **Cost** (draws, triangles with shadows apart): the four cameras 89 to 114, 266k to 393k. The room's own textures: 25 MB, of which 11 are the pods' labels and 6 your pane's frost, given back when it breaks.
+- **Cost** (draws, triangles with shadows apart): the four cameras 90 to 116, 266k to 393k. The room's own textures: 16 MB, of which 3 are your pane's frost, given back when it breaks.
 
 ## B. Thaw Corridor
 

@@ -19,9 +19,9 @@ const noise = (x: number, y: number, k = 0) => {
 const fbm = (x: number, y: number, k = 0) => noise(x, y, k) * 0.5 + noise(x * 2.1, y * 2.1, k + 1) * 0.28 + noise(x * 4.3, y * 4.3, k + 2) * 0.15 + noise(x * 8.7, y * 8.7, k + 3) * 0.07;
 
 /** `reach`: how far in a plume may grow from a spot on the rim (pixels), given the way round (0..1) and how low it is. */
-interface Sheet { W: number; H: number; /** Rounded corners, pixels. */ corner: number; /** Pixels to a metre at the eye. */ scale: number; name: string; q: number; roots: number; reach: (round: number, low: number) => number; veil: number }
+interface Sheet { /** percent of the size it is grown at */ keep?: number; W: number; H: number; /** Rounded corners, pixels. */ corner: number; /** Pixels to a metre at the eye. */ scale: number; name: string; q: number; roots: number; reach: (round: number, low: number) => number; veil: number }
 
-function sheet({ W, H, corner, scale, name, q, roots, reach, veil }: Sheet) {
+function sheet({ keep, W, H, corner, scale, name, q, roots, reach, veil }: Sheet) {
   let ice: Float32Array = new Float32Array(W * H);
   const s = scale / 1536;
   /** A hair of ice from a to b, `r0` to `r1` pixels thick. */
@@ -69,14 +69,16 @@ function sheet({ W, H, corner, scale, name, q, roots, reach, veil }: Sheet) {
     const lies = (Math.exp(-d / (70 + 170 * cloud)) * 0.34 + Math.exp(-d / 14) * 0.3) * grain * (0.7 + 0.6 * fbm(x / s / 26, y / s / 26, 50)) * veil;
     px[i] = clamp(ice[i]! + lies * (1 - 0.45 * ice[i]!)) * 255;
   }
-  const png = join(OUT, `${name}.png`), avif = join(OUT, `${name}.avif`), run = (cmd: string, args: string[], input?: Buffer) => execFileSync(cmd, args, { input, maxBuffer: 1 << 28 });
+  // The visor lies over the whole game: nothing at all in the middle, and thick at the rim, since it says you are slowed.
+  if (name === 'visor') for (let i = 0; i < px.length; i++) px[i] = Math.min(255, Math.max(0, px[i]! - 9) * 1.5);
+  const small = keep ? ['-filter', 'Mitchell', '-resize', `${keep}%`] : [], png = join(OUT, `${name}.png`), avif = join(OUT, `${name}.avif`), run = (cmd: string, args: string[], input?: Buffer) => execFileSync(cmd, args, { input, maxBuffer: 1 << 28 });
   if (name === 'visor') run('magick', ['-size', `${W}x${H}`, 'xc:rgb(214,228,250)', '(', '-size', `${W}x${H}`, '-depth', '8', 'gray:-', ')', '-alpha', 'off', '-compose', 'CopyOpacity', '-composite', png], px);
-  else run('magick', ['-size', `${W}x${H}`, '-depth', '8', 'gray:-', png], px);
+  else run('magick', ['-size', `${W}x${H}`, '-depth', '8', 'gray:-', ...small, png], px);
   if (process.argv.includes('--preview')) run('magick', ['-size', `${W}x${H}`, '-depth', '8', 'gray:-', `/tmp/${name}.png`], px);
   run('avifenc', ['-q', `${q}`, '-s', '4', ...(name === 'visor' ? ['--qalpha', `${q}`] : ['-y', '400']), png, avif]); rmSync(png);
   console.log(`${avif} ${(statSync(avif).size / 1024).toFixed(0)} KB`);
 }
 
 // The pane: 1 m by 1.92 m with 18 cm corners. Longest from the sill, where the cold air lies, and in drifts along the sides.
-sheet({ name: 'pod', W: 1536, H: 2944, corner: 276, scale: 1536, q: 52, roots: 74, veil: 1, reach: (_, low) => 430 + 170 * smooth(0.6, 1, low) });
+sheet({ name: 'pod', keep: 75, W: 1536, H: 2944, corner: 276, scale: 1536, q: 52, roots: 74, veil: 1, reach: (_, low) => 430 + 170 * smooth(0.6, 1, low) });
 sheet({ name: 'visor', W: 1280, H: 720, corner: 70, scale: 900, q: 46, roots: 60, veil: 0.8, reach: () => 120 });

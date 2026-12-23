@@ -145,7 +145,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 }
 mkdirSync(OUT, { recursive: true });
 const png = join(OUT, 'canopy.png'), avif = join(OUT, 'canopy.avif'), run = (cmd: string, args: string[], input?: Buffer) => execFileSync(cmd, args, { input, maxBuffer: 1 << 28 });
-run('magick', ['-size', `${W}x${H}`, '-depth', '8', 'rgb:-', png], px);
+run('magick', ['-size', `${W}x${H}`, '-depth', '8', 'rgb:-', '-filter', 'Mitchell', '-resize', '75%', png], px); // (grown finer than it is kept: three quarters holds all you can see from a metre)
 if (process.argv.includes('--preview')) run('magick', [png, '-separate', '+channel', '-delete', '2', '-resize', '1000x1920!', '+append', '/tmp/canopy.png']);
 run('avifenc', ['-q', '58', '-y', '444', '--cicp', '1/8/0', '-s', '4', png, avif]); // no colour transform: the channels are strangers
 rmSync(png);

@@ -53,13 +53,15 @@ export const GLASS_P = {
 // ------------------------------------------------------------------ shared materials (made once per session)
 
 /** the vault's decal sheet: labels, hazard bars, pod numbers, maker plates */
-const SHEET = 2048, SHEET_H = 1024;
+const SHEET = 2048, SHEET_H = 528;
 type Cell = [number, number, number, number];
 const CELLS: Record<string, Cell> = {
   caution: [0, 0, 600, 200], emergency: [600, 0, 560, 170], hazard: [1160, 0, 600, 80], warn: [1760, 0, 180, 160], rime: [1536, 164, 512, 256],
   unit: [0, 202, 900, 110], maker: [896, 202, 640, 120],
-  bay1: [0, 526, 640, 300], bay3: [640, 526, 640, 300], bay2: [1280, 526, 640, 300], ln2: [0, 828, 700, 180], stacks: [700, 828, 1000, 180],
+  // on the walls' own sheet: white letters only, so it holds one number a texel instead of four
+  bay1: [0, 0, 640, 300], bay3: [640, 0, 640, 300], bay2: [1280, 0, 640, 300], ln2: [0, 300, 700, 180], stacks: [700, 300, 1000, 180],
 };
+const WALLS = new Set(['bay1', 'bay2', 'bay3', 'ln2', 'stacks']), WALLS_H = 480;
 /** Pod numbers 2-01 to 2-09, six to a row. */
 const NUMBERS = 9;
 for (let i = 0; i < NUMBERS; i++) CELLS[`n2-0${i + 1}`] = [(i % 6) * 256, 324 + Math.floor(i / 6) * 100, 256, 100];
@@ -67,8 +69,8 @@ for (let i = 0; i < NUMBERS; i++) CELLS[`n2-0${i + 1}`] = [(i % 6) * 256, 324 + 
 const SEEDS = new Map<Cell, number>([['unit', 0, 220], ['maker', 900, 220], ['bay1', 0, 900], ['bay3', 640, 900], ['bay2', 1280, 900], ['ln2', 0, 1220], ['stacks', 700, 1220]].map(([k, x, y]) => [CELLS[k as string]!, (x as number) * 7 + (y as number) * 3 + 11]));
 for (let i = 0; i < NUMBERS; i++) SEEDS.set(CELLS[`n2-0${i + 1}`]!, (i % 8) * 256 * 7 + (360 + Math.floor(i / 8) * 110) * 3 + 11);
 
-function drawSheet(): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = SHEET; c.height = SHEET_H;
+function drawSheet(walls = false): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = SHEET; c.height = walls ? WALLS_H : SHEET_H;
   const x = c.getContext('2d')!;
   const F = '"DIN Condensed", "DIN Alternate", "Arial Narrow", "Helvetica Neue", sans-serif';
   const wear = (r: Cell, k = 0.35) => { // scuffs and lost ink, so no label reads as freshly printed
@@ -90,6 +92,13 @@ function drawSheet(): HTMLCanvasElement {
     for (let k = -r[3]; k < r[2] + r[3]; k += w * 2) { x.beginPath(); x.moveTo(r[0] + k, r[1] + r[3]); x.lineTo(r[0] + k + w, r[1] + r[3]); x.lineTo(r[0] + k + w + r[3], r[1]); x.lineTo(r[0] + k + r[3], r[1]); x.closePath(); x.fill(); }
     x.restore();
   };
+  if (walls) {
+    { const r = CELLS.ln2; text('LN2 SUPPLY ▶ ▶', r[0] + 10, r[1] + 90, 120, 'rgba(255,255,255,0.9)', 'left', '600'); wear(r, 0.5); }
+    { const r = CELLS.stacks; text('STASIS STACKS · AUTHORISED', r[0] + 10, r[1] + 90, 92, 'rgba(255,255,255,0.9)', 'left', '600'); wear(r, 0.5); }
+    for (const [k, t] of [['bay1', 'BAY 1'], ['bay3', 'BAY 3'], ['bay2', 'BAY 2']] as const) { const r = CELLS[k]; text(t, r[0] + r[2] / 2, r[1] + r[3] / 2, 230, 'rgba(255,255,255,0.95)', 'center', '600'); wear(r, 0.9); }
+    x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
   // CAUTION · LIQUID NITROGEN
   { const r = CELLS.caution; label(r, '#e9c21c', '#161410'); tri(r[0] + 95, r[1] + 100, 120, '#e9c21c', '#161410');
     text('CAUTION', r[0] + 175, r[1] + 58, 64, '#161410'); text('LIQUID NITROGEN · HIGH PRESSURE', r[0] + 175, r[1] + 115, 34, '#161410');
@@ -106,9 +115,6 @@ function drawSheet(): HTMLCanvasElement {
   { const r = CELLS.maker; const g = x.createLinearGradient(r[0], r[1], r[0] + r[2], r[1] + r[3]); g.addColorStop(0, '#9aa0a6'); g.addColorStop(0.5, '#c6cbd0'); g.addColorStop(1, '#8c9298'); x.fillStyle = g; x.fillRect(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8);
     text('NORTHGATE CRYOSYSTEMS', r[0] + 22, r[1] + 36, 40, '#20252a'); text('MODEL CS-7 · AEGIS-9 VAULT · SER 7A-2210', r[0] + 22, r[1] + 82, 24, '#20252a', 'left', '600');
     for (let k = 0; k < 46; k++) { const w = (k * 7 % 3) + 1; x.fillStyle = '#20252a'; x.fillRect(r[0] + 470 + k * 3.4, r[1] + 22, w, 70); } wear(r, 0.3); }
-  { const r = CELLS.ln2; text('LN2 SUPPLY ▶ ▶', r[0] + 10, r[1] + 90, 120, 'rgba(225,232,238,0.9)', 'left', '600'); wear(r, 0.5); }
-  { const r = CELLS.stacks; text('STASIS STACKS · AUTHORISED', r[0] + 10, r[1] + 90, 92, 'rgba(225,232,238,0.9)', 'left', '600'); wear(r, 0.5); }
-  for (const [k, t] of [['bay1', 'BAY 1'], ['bay3', 'BAY 3'], ['bay2', 'BAY 2']] as const) { const r = CELLS[k]; text(t, r[0] + r[2] / 2, r[1] + r[3] / 2, 230, 'rgba(232,238,242,0.95)', 'center', '600'); wear(r, 0.9); }
   for (let i = 1; i <= NUMBERS; i++) { const k = `n2-${String(i).padStart(2, '0')}`, r = CELLS[k]; text(`2-${String(i).padStart(2, '0')}`, r[0] + r[2] / 2, r[1] + 54, 92, 'rgba(30,34,40,0.95)', 'center', '600'); wear(r, 0.5); }
   // Rime thick enough to bury a number: piled from soft clumps, ragged at its edge, a few crystals standing out.
   { const [ox, oy, w, h] = CELLS.rime; let s = 77; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -130,12 +136,17 @@ export function podMaterials(): Record<string, THREE.Material> {
   const sheet = new THREE.CanvasTexture(drawSheet()); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8;
   const decal = new THREE.MeshStandardMaterial({ map: sheet, transparent: true, roughness: 0.55, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   decal.name = 'podDecal';
+  const white = new THREE.CanvasTexture(drawSheet(true)); white.format = THREE.RedFormat; white.anisotropy = 8;
+  const wall = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(229 / 255, 235 / 255, 240 / 255, THREE.SRGBColorSpace), map: white, transparent: true, roughness: 0.55, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  wall.name = 'wallDecal';
+  wall.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vMapUv).r;'); };
+  wall.customProgramCacheKey = () => 'wallDecal';
   const figure = (child: boolean) => silhouette(sleeper(child).map((g) => g.translate(0, -POD.win.y0, 0)));
-  return shared = { podDecal: decal, podCanopy: canopyMaterial(() => [figure(false), figure(true)]) };
+  return shared = { podDecal: decal, wallDecal: wall, podCanopy: canopyMaterial(() => [figure(false), figure(true)]) };
 }
 /** register the pods' materials with a level (static pods) and the game's set (your pod's live capsule) */
 export function registerPodMaterials(b: LevelBuilder) {
-  for (const name of ['podDecal', 'podCanopy']) b.derive(name, 'steel', () => podMaterials()[name]!); // made when the level is built (not in headless tests)
+  for (const name of ['podDecal', 'wallDecal', 'podCanopy']) b.derive(name, 'steel', () => podMaterials()[name]!); // made when the level is built (not in headless tests)
 }
 export function ensurePodMaterials(mats: Record<string, THREE.Material>) { for (const [n, m] of Object.entries(podMaterials())) mats[n] ??= m; }
 
@@ -169,14 +180,14 @@ function edgeSlab(a: V2, b: V2, y0: number, y1: number, t: number, inset = 0): G
 type Face = '-z' | '+z' | '+x' | '-x' | '+y' | '-y';
 /** a decal quad from the sheet, centred at c, facing `face`, rotated `roll` in its own plane */
 function decal(p: Part, cell: string, c: V3, w: number, h: number, face: Face, roll = 0) {
-  const r = CELLS[cell]; if (!r) return;
+  const r = CELLS[cell]; if (!r) return; const walls = WALLS.has(cell);
   const g = new THREE.PlaneGeometry(w, h).toNonIndexed();
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / SHEET, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / SHEET_H);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / SHEET, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / (walls ? WALLS_H : SHEET_H));
   if (roll) g.rotateZ(roll);
   if (face === '-z') g.rotateY(Math.PI); else if (face === '+x') g.rotateY(TURN); else if (face === '-x') g.rotateY(-TURN); else if (face === '+y') g.rotateX(-TURN); else if (face === '-y') g.rotateX(TURN);
   g.translate(c[0], c[1], c[2]);
-  raw(p, 'podDecal', g);
+  raw(p, walls ? 'wallDecal' : 'podDecal', g);
 }
 /** a shape in one of the pods' own materials */
 function raw(p: Part, mat: string, g: G) { p.then((b, m) => b.geo(mat, g.clone().applyMatrix4(m), { nativeUV: true, castShadow: false, batch: 'pod' })); }

@@ -23,7 +23,7 @@ export const bounce = () => field ??= bounceVolume({
   sample(x, y, z) {
     if ((y < -0.6 || z < -25) && Math.abs(x) < 8.2) return { light: 0, from: [0, 1, 0] };
     if (Math.abs(x) > 8.2) { // a bay: each rank lights the air over it, and it dies away into the roof
-      const up = y - terrace(x), l = 0.5 * Math.exp(-Math.max(0, up - 1.5) / 3.6) + 0.2; // (dim, so that the canopies make the rows and not the casings)
+      const up = y - terrace(x), l = 0.5 * Math.exp(-Math.max(0, up - 1.5) / 3.6) + 0.2 + 0.75 * ease(8.6, 11, y); // (dim, so that the canopies make the rows and not the casings; over the top rank the roof and its ribs take some light, or the hall has no end)
       return { light: l, from: [-Math.sign(x) * 0.35, -0.6, 0] };
     }
     // Through the glass from both sides, strongest at the height of the pods; the ends of the bay get less.

@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 
 /** The cracks are drawn on a canvas this size, times `TEX_SCALE`. Red: the bright face of a crack. Green: its dark edge. Blue: where the frost is knocked off. */
-const W = 512, H = 784, TEX_SCALE = 2;
+const W = 512, H = 784, TEX_SCALE = 1.5;
 type Point = [number, number];
 
 /** The hoar on the pane: one grey picture, plumes grown in from the frame (scripts/pod-frost.ts). */
-function hoar() {
-  const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/ice/pod.avif`);
+function hoar(ready: () => void) {
+  const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}textures/ice/pod.avif`, ready, undefined, ready);
   t.format = THREE.RedFormat; // a quarter of the memory
   t.anisotropy = 4; t.name = 'Pod frost';
   return t;
@@ -143,6 +143,8 @@ const LIGHT = 0.62;
 
 export class PodWindow {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** the frost's picture is here (or never will be): it is the first thing you see, so the level waits for it */
+  ready: Promise<void>;
   private cracks: { x: CanvasRenderingContext2D; tex: THREE.CanvasTexture } | null = null;
   private breath = 0;
   private t = 0;
@@ -150,8 +152,9 @@ export class PodWindow {
   /** `radius`: round the pane's corners to fit a moulded frame (0: a plain rectangle) */
   constructor(center: THREE.Vector3, w: number, h: number, radius = 0) {
     this.w = w; this.h = h;
+    let here = () => {}; this.ready = new Promise((r) => { here = r; });
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uHoar: { value: hoar() }, uCracks: { value: null }, uThaw: { value: 0 }, uBreath: { value: 0 }, uTime: { value: 0 }, uCracked: { value: 0 }, uLight: { value: LIGHT } },
+      uniforms: { uHoar: { value: hoar(() => here()) }, uCracks: { value: null }, uThaw: { value: 0 }, uBreath: { value: 0 }, uTime: { value: 0 }, uCracked: { value: 0 }, uLight: { value: LIGHT } },
       vertexShader: /* glsl */`varying vec2 vUv; varying vec3 vSight; varying vec2 vSize;
         void main() { vUv = uv; vSize = vec2(${w.toFixed(4)}, ${h.toFixed(4)}); vSight = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: FRAG.replaceAll('CORNER', Math.max(radius, 0.001).toFixed(4)),
@@ -183,7 +186,7 @@ export class PodWindow {
   private crackSheet() {
     const c = document.createElement('canvas'); c.width = W * TEX_SCALE; c.height = H * TEX_SCALE;
     const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); x.scale(TEX_SCALE, TEX_SCALE);
-    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; tex.name = 'Pod cracks';
+    const tex = new THREE.CanvasTexture(c); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.name = 'Pod cracks';
     const u = this.mesh.material.uniforms; u.uCracks!.value = tex; u.uCracked!.value = 1;
     return { x, tex };
   }

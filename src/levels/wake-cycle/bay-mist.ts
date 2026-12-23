@@ -37,9 +37,10 @@ export function bayMist(beds: readonly Bed[]) {
         // Out through the deck or a side, whichever comes first.
         vec2 wall = abs(vBed.xy + sign(ray.xz) * vBed.zw - vW.xz) / (abs(ray.xz) + 1e-5);
         float far = min(min(wall.x, wall.y), ray.y < 0.0 ? (vW.y - vDeck.x) / -ray.y : 6.0); far = min(far, 9.0);
-        float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), dt = far / 9.0, through = 1.0, lit = 0.0;
+        float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), through = 1.0, lit = 0.0;
         for (int i = 0; i < 9; i++) {
-          vec3 p = vW + ray * dt * (float(i) + jitter); float h = max(0.0, p.y - vDeck.x);
+          // Steps grow short towards the deck, where the vapour lies: evenly spaced, only the last one met it, and that showed as dots.
+          float s = 1.0 - (float(i) + jitter) / 9.0, dt = far * 2.0 * s / 9.0; vec3 p = vW + ray * far * (1.0 - s * s); float h = max(0.0, p.y - vDeck.x);
           vec2 q = vBed.zw - abs(p.xz - vBed.xy); float in1 = smoothstep(0.0, 0.9, q.x) * smoothstep(0.0, 0.9, q.y);
           vec2 drift = vec2(uTime * 0.05, uTime * 0.034);
           // Long soft rolls that slide past each other; their tops lift and fall.

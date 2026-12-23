@@ -231,7 +231,7 @@ const GLSL_SURFACE = /* glsl */`
         vec2 f = P * 46.0, at = fract(f) - 0.5 - 0.3 * (vec2(deckHash(floor(f)), deckHash(floor(f) + 7.7)) - 0.5);
         float kind = deckHash(floor(f) + 3.3), dot1 = 1.0 - smoothstep(0.12, 0.3, length(at * vec2(1.0, 1.0 + kind)));
         float fleck = mix(dot1 * step(0.8, kind), 0.03, smoothstep(0.006, 0.02, px));
-        albedo = mix(albedo, kind > 0.93 ? vec3(0.2, 0.15, 0.24) : vec3(0.4, 0.43, 0.5), fleck * 0.55); rough = 0.34 + (rough - 0.4) * 0.35;
+        albedo = mix(albedo, kind > 0.93 ? vec3(0.2, 0.15, 0.24) : vec3(0.4, 0.43, 0.5), fleck * 0.55 * (own.a - 1.0)); rough = 0.34 + (rough - 0.4) * 0.35;
       }
     }
     #endif
@@ -340,6 +340,8 @@ export interface DeckOptions {
   rime?: number;
   /** Finishes in a colour of your own, kept clean: no bloom, no crust, and pale flecks in the resin. */
   colors?: Partial<Record<DeckLayer, number>>;
+  /** How much those flecks show, 0..1 (1): under a low lamp on a dark floor they read as white specks. */
+  flecks?: number;
   /** Drain rings round posts and columns: x, z, floor height, outer radius. */
   rings?: [number, number, number, number][];
 }
@@ -352,7 +354,7 @@ export function deckMaterial(o: DeckOptions) {
   if (grating) material.defines.DECK_GRATING = '';
   if (o.colors) material.defines.DECK_COLORS = '';
   const uniforms: Record<string, THREE.IUniform> = {
-    uDeckColors: { value: DECK_LAYERS.map((name) => { const c = o.colors?.[name]; if (c === undefined) return new THREE.Vector4(); const { r, g, b } = new THREE.Color(c); return new THREE.Vector4(r, g, b, 1); }) },
+    uDeckColors: { value: DECK_LAYERS.map((name) => { const c = o.colors?.[name]; if (c === undefined) return new THREE.Vector4(); const { r, g, b } = new THREE.Color(c); return new THREE.Vector4(r, g, b, 1 + (o.flecks ?? 1)); }) },
     uDeckAlbedo: { value: albedo }, uDeckNormal: { value: normal }, uDeckOrm: { value: orm },
     uDeckIndex: { value: planTexture(plan.index, plan, false) }, uDeckField: { value: planTexture(plan.fields, plan, true) },
     uDeckStencil: { value: atlas }, uDeckStencilData: { value: table },

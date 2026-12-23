@@ -55,6 +55,8 @@ export interface FloorOptions {
   wet?: { film?: number; rough?: number; split?: number; sky?: number; level?: { value: number }; even?: number; wall?: number };
   /** Finishes in your own colours, kept clean (`CRYO_FLOOR`). */
   colors?: Partial<Record<DeckLayer, number>>;
+  /** how much the pale flecks in coloured resin show, 0..1 (1) */
+  flecks?: number;
   /** Your own last word on the material: the room's bounced light, a pattern laid over a finish. */
   finish?: (m: THREE.MeshStandardMaterial) => void;
   /** Rime on ramps and landings off the plan, 0..1, where `stain` can't reach. */
@@ -92,7 +94,7 @@ export function floorPlan(b: LevelBuilder, o: FloorOptions) {
         return Math.max(-1, Math.min(1, dirt + (o.stain?.(x, z, n) ?? 0)));
       },
     });
-    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, under: o.under, rime: o.rime, rings: o.rings, film: o.film, colors: o.colors });
+    const mat = deckMaterial({ name: o.name, plan, levels: o.levels, upper: o.upper, under: o.under, rime: o.rime, rings: o.rings, film: o.film, colors: o.colors, flecks: o.flecks });
     o.finish?.(mat);
     if (!o.wet) return mat;
     const lamps = glintsOver(b, [origin[0] + pad, origin[1] + pad, Math.max(...xs), Math.max(...zs)], [Math.min(...o.levels), Math.max(...o.levels)]);
