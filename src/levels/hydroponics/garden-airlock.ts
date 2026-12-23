@@ -77,12 +77,12 @@ function tools(p: Part, x: number, y: number, south: number) {
 }
 
 const PASSAGE_LEN = CORRIDOR.x1 - PASSAGE_FROM;
-/** Sheet behind the panels, up to the plating overhead: no daylight between the two. */
+/** Sheet behind the panels, up to the plating overhead: no daylight between the two. It stands 22 mm behind the walls' own black backing. */
 function backing(p: Part, plan: Outline, y: number, top: number, skip: number[]) {
   plan.forEach(([ax, az], i) => {
     if (skip.includes(i)) return;
-    const [cx, cz] = plan[(i + 1) % plan.length]!, l = Math.hypot(cx - ax, cz - az);
-    p.add('steelDark', box(l, top - y, 0.024, 0.001).rotateY(-Math.atan2(cz - az, cx - ax)).translate((ax + cx) / 2, (y + top) / 2, (az + cz) / 2), { slide: true });
+    const [cx, cz] = plan[(i + 1) % plan.length]!, l = Math.hypot(cx - ax, cz - az), out = 0.022 / l;
+    p.add('steelDark', box(l + 0.044, top - y, 0.024, 0.001).rotateY(-Math.atan2(cz - az, cx - ax)).translate((ax + cx) / 2 + (cz - az) * out, (y + top) / 2, (az + cz) / 2 - (cx - ax) * out), { slide: true });
   });
 }
 
