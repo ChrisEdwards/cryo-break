@@ -2,8 +2,6 @@
 // its painter is done; `paintsDry` is the moment to draw the first frame. Outside a load (or without workers: tests,
 // node) a job is painted in place, so nothing ever shows up blank.
 import type * as THREE from 'three';
-import { attend } from '../staff';
-import { painter as hired, paintersWanted } from './paint-staff';
 import { paint, washBrushes, type Painted, type PaintJob } from './paint-jobs';
 
 interface Task { id: number; job: PaintJob; again?: () => PaintJob; done: (p: Painted) => void; by: Painter }
@@ -17,8 +15,10 @@ const tasks = new Map<number, Task>(), owed = new Map<THREE.Texture, Task>();
  */
 export function openStudio() {
   if (open || typeof Worker === 'undefined') return;
-  for (let i = paintersWanted(); i > 0; i--) take();
-  open = painters.length > 0;
+  open = true;
+  // One core stays with the page, one with the GPU's process.
+  const most = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
+  while (painters.length < most) hire();
 }
 /** The painters are at their easels (or it's taking so long that waiting costs more than it saves). */
 export const staffed = () => Promise.race([new Promise<void>((r) => { arrived.push(r); if (painters.every((p) => p.ready)) r(); }), new Promise<void>((r) => setTimeout(r, 400))]);
@@ -69,19 +69,20 @@ export async function paintsDry() {
   washBrushes();
 }
 
-function take() {
-  const h = hired(), painter: Painter = { worker: h.worker, ready: false, load: 0 };
-  painters.push(painter);
-  attend<{ id: number; made: Painted } | 'ready'>(h, ({ data }) => {
+function hire() {
+  const painter: Painter = { worker: new Worker(new URL('./paint.worker.ts', import.meta.url), { type: 'module' }), ready: false, load: 0 };
+  painter.worker.onmessage = ({ data }: MessageEvent<{ id: number; made: Painted } | 'ready'>) => {
     if (data !== 'ready') { const task = tasks.get(data.id); if (task) finish(task, data.made); return; }
     painter.ready = true; if (painters.every((p) => p.ready)) for (const r of arrived.splice(0)) r();
-  }, (e) => {
-    // A worker that can't start or throws: do its work here, and don't send it more.
+  };
+  // A worker that can't start or throws: do its work here, and don't send it more.
+  painter.worker.onerror = (e) => {
     e.preventDefault(); console.warn('painters: a worker failed, painting on the page instead:', e.message);
     painters = painters.filter((p) => p !== painter); painter.worker.terminate();
     if (!painters.length) open = false;
     for (const task of [...tasks.values()]) if (task.by === painter) finish(task, paint(task.again?.() ?? task.job));
-  });
+  };
+  painters.push(painter);
 }
 function finish(task: Task, made: Painted) {
   if (!tasks.delete(task.id)) return;
