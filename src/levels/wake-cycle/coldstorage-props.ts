@@ -25,6 +25,8 @@ const MASTER = { x: 0.98, z: -0.22, grip: 1.08 };
  */
 export const CRANE_FROST = {
   rail: { value: 0 }, crane: { value: 0 },
+  /** the cab's lit window, for the streak it leaves in the wet ice */
+  cab: { value: new THREE.Vector3(0, -500, 0) },
   melt: { centre: { value: new THREE.Vector3(0, -500, 0) }, radius: { value: 0 } },
 };
 export const DEWARS = [
@@ -314,7 +316,7 @@ function stencilledEnamel(base: THREE.MeshStandardMaterial, { h, name, id, gas }
         vec2 fernAt = vec2(vMapUv.x * ${(Math.PI * 2 * 0.75).toFixed(2)}, vJacket.y);
         vec4 fernA = texture2D(uFern, fernAt / 0.9), fernB = texture2D(uFern, fernAt / 0.33 + 0.4);
         float under = ${(h - 1.36).toFixed(3)} - vJacket.y + (fernA.b - 0.5) * 0.1, thick = under < 0.0 ? smoothstep(-0.07, 0.0, under) * 0.8 : 0.1 + 0.34 * exp(-under * 2.4) + 0.36 * exp(-under * 14.0);
-        float melted = uMeltRadius < 0.01 ? 0.0 : 1.0 - smoothstep(-0.3, 0.6, distance(vJacket, uMeltCentre) - uMeltRadius);
+        float melted = uMeltRadius < 0.01 ? 0.0 : 1.0 - smoothstep(-0.12, 0.12, distance(vJacket, uMeltCentre) - uMeltRadius);
         float fern = smoothstep(1.0 - thick, 1.32 - thick, fernB.b * 0.5 + fernA.b * 0.25 + texture2D(uFernPhoto, fernAt / 0.7).g * 0.4) * (1.0 - melted);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.86, 0.92), fern * 0.85); roughnessFactor = mix(roughnessFactor, 0.85, fern);`);
   };

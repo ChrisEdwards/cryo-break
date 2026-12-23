@@ -13,18 +13,20 @@ export interface ScrapedIceOptions {
   tracks: Track[];
   /** Lamps it mirrors as long smears, up to four: where they hang. */
   lamps?: THREE.Vector3[];
+  /** One warm lamp that may move. It shows only as a long streak in the melt. */
+  warm?: { value: THREE.Vector3 };
   /** The melt on the floor: middle and radius, metres. */
   melt?: { centre: { value: THREE.Vector3 }; radius: { value: number } };
 }
 const MAX = 10;
 
-export function scrapedIce({ sheet, tracks, melt, lamps = [] }: ScrapedIceOptions) {
+export function scrapedIce({ sheet, tracks, melt, lamps = [], warm }: ScrapedIceOptions) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, transparent: true, depthWrite: true, envMapIntensity: 0.5 }), n = Math.min(MAX, tracks.length);
   m.name = 'scraped-ice';
   m.defines = { ...m.defines, REFLECT_STEPS: reflectionSteps(), TRACKS: Math.max(1, n) };
   const hung = Array.from({ length: 4 }, (_, i) => lamps[i] ?? new THREE.Vector3(0, -500, 0));
   const own = {
-    uHung: { value: hung },
+    uHung: { value: hung }, uWarm: warm ?? { value: new THREE.Vector3(0, -500, 0) },
     uSheet: { value: new THREE.Vector4(...sheet) },
     uTrack: { value: tracks.slice(0, MAX).map((t) => new THREE.Vector4(t.x, t.z, t.r, t.gauge ?? 0.5)) },
     uTrackArc: { value: tracks.slice(0, MAX).map((t) => new THREE.Vector2((t.from + t.to) / 2, Math.abs(t.to - t.from) / 2)) },
@@ -39,7 +41,7 @@ export function scrapedIce({ sheet, tracks, melt, lamps = [] }: ScrapedIceOption
         varying vec3 vIceW;
         uniform sampler2D uIce, uPhoto, uRime, uRipple;
         uniform vec4 uSheet, uTrack[TRACKS]; uniform vec2 uTrackArc[TRACKS];
-        uniform vec3 uMeltAt, uHung[4]; uniform float uMeltR;
+        uniform vec3 uMeltAt, uHung[4], uWarm; uniform float uMeltR;
         ${snapshotGLSL}
         float iceDither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
         /** x: pressed clear by a tyre; y: the ridge it threw up beside itself; z: how far along the tyre, for its tread. */
@@ -127,11 +129,17 @@ export function scrapedIce({ sheet, tracks, melt, lamps = [] }: ScrapedIceOption
               side *= 3.0 * smoothstep(0.0, 6.0, length(to.xz));
               smear += exp(-side * side * mix(9.0, 60.0, wet)) * exp(-rise * rise * mix(9.0, 5.0, wet)) * step(0.0, ahead) * vec3(0.80, 0.90, 1.0);
             }
+            vec3 amber = vec3(0.0);
+            if (wet > 0.01) {
+              vec3 to = uWarm - vIceW; vec2 way = normalize(to.xz + 1e-4), at = normalize(bent.xz + 1e-4);
+              float side = (way.x * at.y - way.y * at.x) * length(to.xz), rise = atan(to.y, length(to.xz)) - atan(bent.y, length(bent.xz));
+              amber = vec3(1.0, 0.50, 0.16) * 2.8 * exp(-side * side * 4.0) * exp(-rise * rise * 9.0) * step(0.0, dot(way, at)) * wet * gloss * (0.45 + 0.55 * smoothstep(0.35, 0.65, texture2D(uRipple, iceP * vec2(0.6, 1.7)).a));
+            }
             smear *= (0.3 + 0.7 * smoothstep(0.25, 0.75, scratch + rimeH * 0.6 + tyre.y * 0.5)) * mix(0.42, 0.6, wet) * gloss;
             float facing = clamp(dot(iceV, iceN), 0.0, 1.0), fresnel = mix(0.04, 0.07, wet) + 0.93 * pow(1.0 - facing, 5.0);
             vec4 mirror = snapReflect(vIceW + vec3(0.0, 0.02, 0.0), reflect(-iceV, iceN), 30.0, iceDither(gl_FragCoord.xy), 1.0 + roughnessFactor * 11.0);
             reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular * 0.5, mirror.rgb * fresnel * mix(1.0, 2.3, wet), mirror.w * gloss);
-            reflectedLight.indirectSpecular += smear * (0.35 + 0.65 * pow(1.0 - facing, 2.0));
+            reflectedLight.indirectSpecular += smear * (0.35 + 0.65 * pow(1.0 - facing, 2.0)) + amber * (0.25 + 0.9 * pow(1.0 - facing, 2.0));
           }
         #endif`);
   };

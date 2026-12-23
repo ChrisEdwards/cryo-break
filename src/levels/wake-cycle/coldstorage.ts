@@ -7,7 +7,7 @@ import { KEYS } from '../../game/keys';
 import { G_WORLD, RAPIER, type Physics } from '../../game/physics';
 import { cardPickup, CARD_SHADOW } from '../../game/pickups';
 import { cyl } from '../../render/models';
-import { cabDoors, cabModel, CONSOLE, CONSOLE_YAW, consoleModel, CRANE, CRANE_DRIVE, dewarModel, DEWARS, MASTER_LABEL, MASTER_MARKER, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
+import { CRANE_FROST, cabDoors, cabModel, CONSOLE, CONSOLE_YAW, consoleModel, CRANE, CRANE_DRIVE, dewarModel, DEWARS, MASTER_LABEL, MASTER_MARKER, plate, trolleyModel, VALVE, ventWheel } from './coldstorage-props';
 import { ColdStorageFX } from './coldstorage-fx';
 import { CraneIce } from './coldstorage-ice';
 
@@ -289,7 +289,7 @@ export class ColdStorage {
   /** x: the trolley on the rail; cab: how far the hanging cab trails it; roll: the cab's tilt; hook: the hook's swing */
   private place(x: number, y: number, cab = 0, roll = 0, hook = 0) {
     this.trolley.position.set(x, TROLLEY_Y, CRANE.z);
-    this.cab.position.set(x + cab, y, CRANE.z);
+    this.cab.position.set(x + cab, y, CRANE.z); CRANE_FROST.cab.value.set(x + cab, y + 1.2, CRANE.z);
     this.cab.rotation.z = roll;
     this.hook.rotation.x = hook;
     this.body.setNextKinematicTranslation(this.cab.position);
