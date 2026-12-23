@@ -66,18 +66,18 @@ function shoot(range = 40) {
 function run(points, { fight = true, stop = () => false } = {}) {
   for (const [x, y, z] of points) {
     const arrived = () => Math.hypot(player.pos.x - x, player.pos.z - z) < 0.6 && Math.abs(player.pos.y - y) < 0.8;
-    let still = 0, side;
+    let still = 0, tries = 0, best = Infinity;
     for (let i = 0, walked = 0; walked < 500 && !arrived(); i++) {
       if (stop()) return;
       if (game.guide.frame.owns) { p.step(0.1); check(i < 3000, 'A guided moment never ended'); continue; }
       if (fight && i % 3 === 0 && shoot(14)) continue;
       aim([x, player.eye().y, z]);
-      const was = player.pos.clone();
       p.step(1 / 60, { keys: ['KeyW'] });
       walked++;
-      // A fight can end anywhere, the far side of a machine included: step round it, right and then left.
-      still = was.distanceTo(player.pos) < 0.01 ? still + 1 : 0;
-      if (still > 20) { p.step(0.35, { keys: [side = side === 'KeyD' ? 'KeyA' : 'KeyD'] }); still = 0; }
+      // A fight can end anywhere, the far side of a machine included: step round it, right and left by turns, further each time.
+      const left = Math.hypot(player.pos.x - x, player.pos.z - z);
+      if (left < best - 0.05) { best = left; still = 0; } else still++;
+      if (still > 20) { p.step(0.15 * ++tries, { keys: [tries % 2 ? 'KeyD' : 'KeyA'] }); still = 0; best = Infinity; }
     }
     check(arrived(), `Could not run to ${[x, y, z]} from ${here()} in ${game.zone?.id}`);
   }
