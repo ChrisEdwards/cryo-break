@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { QUILT_PITCH } from '../../render/materials/recipes-farm';
 import { DRUM, GARDEN_PORTAL, HALL_FLOOR, RIBS } from './tower-layout';
-import { SILVER, STEEL, beam } from './tower-structure';
+import { FRAME, PALE, SILVER, STEEL, beam } from './tower-structure';
+import { fringe } from './kit/ice';
+import { Part, hash, pick } from './kit/paint';
+import { crop, quilt, surface } from './kit/surface';
 
 // The garden drum's quilted foil is laid out on one grid of welded hems. Every edge of the foil,
 // every strap, belt, plate and bracket lands on a hem, so no member crosses a puffed face.
@@ -96,46 +99,11 @@ const PILASTERS: Cells[] = drumRibs.map(({ s, wall }) => {
 });
 const PLATES: Cells[] = [LANDING, COLLAR, PIPE_PLATE, ...PILASTERS];
 
-function grid(start: number, end: number, step: number) {
-  const points = [start];
-  for (let i = Math.floor(start / step) + 1; i * step < end - 0.00001; i++) {
-    if (i * step > start + 0.00001) points.push(i * step);
-  }
-  points.push(end);
-  return points;
-}
-
-/** Welds sit on the hull curve. The foil rises between them, with the UVs registered
- * to each cell so the hem and the raised face share the same boundary. */
-function quiltSpan(i: number, start: number, end: number) {
-  const [x, z] = DRUM[i - 1]!, [x2, z2] = DRUM[i]!;
-  const [nx, nz] = drumNormal(i - 1), [nx2, nz2] = drumNormal(i);
-  const height = QUILT_ROWS * QUILT_PITCH;
-  const columns = grid(start, end, COLUMN / 6), rows = grid(0, height, QUILT_PITCH / 6);
-  const position: number[] = [], uv: number[] = [], indices: number[] = [];
-  const bulge = (distance: number, pitch: number) => Math.abs(Math.sin(Math.PI * distance / pitch));
-  for (const y of rows) for (const s of columns) {
-    const t = (s - start) / (end - start);
-    const lift = HEM + PUFF * (bulge(s, COLUMN) * bulge(y, QUILT_PITCH)) ** 0.62;
-    position.push(THREE.MathUtils.lerp(x, x2, t) + lift * THREE.MathUtils.lerp(nx, nx2, t), QUILT_BASE + y,
-      THREE.MathUtils.lerp(z, z2, t) + lift * THREE.MathUtils.lerp(nz, nz2, t));
-    // The foil texture is drawn on 1.36 m cells. Stretch it round the drum with the cells.
-    uv.push(s * QUILT_PITCH / COLUMN / 2, y / 2);
-  }
-  for (let row = 1; row < rows.length; row++) for (let col = 1; col < columns.length; col++) {
-    const cell = Math.floor((columns[col - 1]! + columns[col]!) / 2 / COLUMN);
-    const level = Math.floor((rows[row - 1]! + rows[row]!) / 2 / QUILT_PITCH);
-    if (PLATES.some((plate) => inside(plate, cell, level))) continue;
-    const a = (row - 1) * columns.length + col - 1, b = a + columns.length;
-    indices.push(a, a + 1, b, a + 1, b + 1, b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  return g;
-}
+/** Rows with a belt round the drum. */
+const BELTS = [3, 7, 11];
+/** The foil's surface: along the curve, up from its lowest hem, on the same frames as everything fixed to it. */
+const FOIL = surface(DRUM_LENGTH, QUILT_ROWS * QUILT_PITCH,
+  (s, t) => drumPoint(s, HEM - 0.02, QUILT_BASE + t).toArray(), (s) => drumFrame(s).n.toArray());
 
 /** A solid that follows the drum from s0 to s1, between two lifts off the hull. The back stays open against it. */
 export function drumBand(s0: number, s1: number, y0: number, y1: number, lift0: number, lift1: number) {
@@ -191,10 +159,26 @@ function plateBand(s0: number, s1: number, y0: number, y1: number, lift0: number
 }
 
 export function buildSilverWall(b: LevelBuilder) {
-  for (let i = 1; i < DRUM.length; i++) {
-    b.geo('farmQuilt', quiltSpan(i, ARC[i - 1]!, ARC[i]!), { batch: 'drum insulation', nativeUV: true, castShadow: false });
+  const foil = new Part();
+  // One bay at a time, between the straps and the belts. Where nothing is let into a bay its pads may be larger, so the
+  // wall was quilted by hand and not stamped.
+  const rows = [0, ...BELTS, QUILT_ROWS];
+  for (let c = 0; c < QUILT_COLUMNS; c += 3) for (let k = 1; k < rows.length; k++) {
+    const r0 = rows[k - 1]!, r1 = rows[k]!, whole = !PLATES.some(([p0, p1, q0, q1]) => p0 < c + 3 && p1 > c && q0 < r1 && q1 > r0), lot = hash(c, k, 9);
+    const bay = crop(FOIL, c * COLUMN, (c + 3) * COLUMN, r0 * QUILT_PITCH, r1 * QUILT_PITCH);
+    quilt(foil, bay, {
+      cell: whole && lot < 0.42 ? COLUMN * 1.5 : (COLUMN + QUILT_PITCH) / 2, paint: 'quiltBelly', puff: PUFF * pick(0.85, 1.15, c, k), crease: 0.66, seed: c * 5 + k, frost: k === 1 ? 0.16 : 0.08, strap: 1, rib: 0, frame: 'whiteCool',
+      skip: whole ? undefined : (s0, s1, t0, t1) => PLATES.some((plate) => inside(plate, c + Math.floor((s0 + s1) / 2 / COLUMN), r0 + Math.floor((t0 + t1) / 2 / QUILT_PITCH))),
+    });
   }
-  const steel = (g: THREE.BufferGeometry) => b.geo(STEEL, g);
+  // Cold drains down the wall and settles: hoarfrost thickens on the low belts, and what melted once hangs from them.
+  for (let i = 0; i < QUILT_COLUMNS; i++) for (const r of [1, 3, 7, 11]) {
+    if (hash(i, r, 3) > (r < 4 ? 0.6 : 0.35) || PLATES.some((plate) => inside(plate, i, r - 1))) continue;
+    const y = seamY(r) - (r === 1 ? 0.04 : 0.07), at = (k: number) => drumPoint(seamS(i + k), r === 1 ? HEM + 0.05 : FRONT - 0.01, y).toArray();
+    fringe(foil, at(pick(0.05, 0.3, i, r)), at(pick(0.6, 0.95, i, r, 1)), { max: pick(0.16, 0.5, i, r, 2), density: 7, seed: i * 17 + r, cover: 0.7, far: r > 4 });
+  }
+  foil.place(b, [0, 0, 0]);
+  const steel = (g: THREE.BufferGeometry) => b.geo(PALE, g), plate = (g: THREE.BufferGeometry) => b.geo(FRAME, g);
 
   // Plinth at the deck and a cove where the foil meets the vault. Both stand proud of the straps they receive.
   steel(drumBand(0, DRUM_LENGTH, HALL_FLOOR + 0.002, seamY(0) + 0.07, 0.10, FRONT + 0.03));
@@ -202,13 +186,12 @@ export function buildSilverWall(b: LevelBuilder) {
 
   // Hard plates where the foil stops, edged with flat bar on their hems.
   for (const [c0, c1, r0, r1] of PLATES) {
-    plateBand(seamS(c0), seamS(c1), seamY(r0), seamY(r1), BACK, PLATE).forEach(steel);
+    plateBand(seamS(c0), seamS(c1), seamY(r0), seamY(r1), BACK, PLATE).forEach(plate);
     for (const c of [c0, c1]) steel(drumBand(seamS(c) - 0.035, seamS(c) + 0.035, seamY(r0), seamY(r1), BACK, PLATE + 0.03));
     for (const r of [r0, r1]) plateBand(seamS(c0), seamS(c1), seamY(r) - 0.035, seamY(r) + 0.035, BACK, PLATE + 0.03).forEach(steel);
   }
 
   // Vertical straps every third hem, belts on three rows. A member stops where a plate takes over.
-  const belts = [3, 7, 11];
   const straps = Array.from({ length: QUILT_COLUMNS / 3 + 1 }, (_, i) => i * 3);
   const strapRows = (k: number) => spans(QUILT_ROWS, PLATES.filter(([c0, c1]) => c0 < k && k < c1).map(([, , r0, r1]) => [r0, r1]));
   for (const k of straps) {
@@ -216,7 +199,7 @@ export function buildSilverWall(b: LevelBuilder) {
     const s0 = k === 0 ? 0 : k === QUILT_COLUMNS ? DRUM_LENGTH - w : seamS(k) - w / 2;
     for (const [r0, r1] of strapRows(k)) steel(drumBand(s0, s0 + w, seamY(r0), seamY(r1), BACK, FRONT));
   }
-  for (const r of belts) {
+  for (const r of BELTS) {
     const open = spans(QUILT_COLUMNS, PLATES.filter(([, , r0, r1]) => r0 < r && r < r1).map(([c0, c1]) => [c0, c1]));
     for (const [c0, c1] of open) steel(drumBand(seamS(c0), seamS(c1), seamY(r) - 0.07, seamY(r) + 0.07, BACK, FRONT));
     // Clamp plates where a strap crosses a belt.

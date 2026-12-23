@@ -25,16 +25,16 @@ const CORE = 'grow-diffuser';
 /** What each tower was growing when the power went, how bright it still is, and how rimed. */
 const STOCK: { crops: LivingKind[]; vines: LivingKind[]; light: number; rose: number; frost: number }[] = [
   { crops: ['lettuce', 'basil'], vines: ['bean-vine', 'heart-vine'], light: 0.8, rose: 0.5, frost: 1.2 },
-  { crops: ['lettuce', 'kale'], vines: ['heart-vine', 'bean-vine'], light: 0.88, rose: 0.9, frost: 0.9 },
+  { crops: ['lettuce', 'romaine'], vines: ['heart-vine', 'bean-vine'], light: 0.88, rose: 0.9, frost: 0.9 },
   { crops: ['lettuce', 'lettuce', 'mint'], vines: ['bean-vine', 'pea-vine'], light: 1.04, rose: 1, frost: 0.8 },
   { crops: ['basil', 'lettuce'], vines: ['bean-vine', 'heart-vine'], light: 0.84, rose: 0.75, frost: 1.05 },
-  { crops: ['kale', 'lettuce'], vines: ['heart-vine', 'bean-vine'], light: 0.97, rose: 1.1, frost: 0.9 },
+  { crops: ['romaine', 'lettuce'], vines: ['heart-vine', 'bean-vine'], light: 0.97, rose: 1.1, frost: 0.9 },
   { crops: ['parsley', 'lettuce'], vines: ['pea-vine', 'bean-vine'], light: 0.68, rose: 0.4, frost: 1.25 },
-  { crops: ['lettuce', 'lettuce', 'kale'], vines: ['bean-vine', 'heart-vine'], light: 0.92, rose: 0.7, frost: 0.95 },
+  { crops: ['lettuce', 'lettuce', 'romaine'], vines: ['bean-vine', 'heart-vine'], light: 0.92, rose: 0.7, frost: 0.95 },
   { crops: ['lettuce', 'mint'], vines: ['bean-vine', 'heart-vine'], light: 1.04, rose: 1, frost: 1.05 },
-  { crops: ['lettuce', 'basil', 'kale'], vines: ['bean-vine', 'pea-vine'], light: 0.98, rose: 1.1, frost: 0.95 },
+  { crops: ['lettuce', 'basil', 'romaine'], vines: ['bean-vine', 'pea-vine'], light: 0.98, rose: 1.1, frost: 0.95 },
   { crops: ['basil', 'lettuce'], vines: ['heart-vine', 'bean-vine'], light: 0.84, rose: 0.65, frost: 1.15 },
-  { crops: ['lettuce', 'kale'], vines: ['bean-vine', 'heart-vine'], light: 1.08, rose: 0.95, frost: 1.2 },
+  { crops: ['lettuce', 'romaine'], vines: ['bean-vine', 'heart-vine'], light: 1.08, rose: 0.95, frost: 1.2 },
   { crops: ['lettuce', 'parsley'], vines: ['heart-vine', 'pea-vine'], light: 0.9, rose: 0.6, frost: 0.85 },
 ];
 
@@ -42,7 +42,7 @@ const STOCK: { crops: LivingKind[]; vines: LivingKind[]; light: number; rose: nu
  * condensation ran and froze. uv is metres round and metres up; colour is height of the panel (r) and its light (g). */
 export function growTowerMaterials(b: LevelBuilder) {
   b.derive(CORE, 'steel', () => {
-    const m = new THREE.MeshStandardMaterial({ color: 0x86a892, roughness: 0.42, metalness: 0, vertexColors: true, envMapIntensity: 0.6 });
+    const m = new THREE.MeshStandardMaterial({ color: 0x6d9a80, roughness: 0.42, metalness: 0, vertexColors: true, envMapIntensity: 0.6 });
     m.name = CORE;
     m.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPanel; varying vec3 vPanelAt;')
@@ -61,9 +61,9 @@ export function growTowerMaterials(b: LevelBuilder) {
           float body = (0.84 + 0.2 * panelHash(seat)) * mix(1.0, 0.78 + 0.44 * runs, fine * 0.8) * (0.86 + 0.3 * clouds);
           diffuseColor.rgb *= body * mix(0.22, 1.0, seam);
           // The ring of light is just above: it falls off down the panel, and the crop shades the foot of it.
-          panelLight = vColor.g * 2.0 * body * mix(0.12, 1.0, seam) * (0.34 + 0.66 * pow(up, 1.7)) * smoothstep(-0.04, 0.2, up);`)
+          panelLight = vColor.g * 2.0 * body * mix(0.12, 1.0, seam) * (0.2 + 0.36 * up + 0.62 * pow(up, 7.0)) * smoothstep(-0.04, 0.2, up);`)
         .replace('#include <emissivemap_fragment>', `
-          totalEmissiveRadiance = mix(vec3(0.16, 0.42, 0.23), vec3(0.44, 0.78, 0.55), panelLight * panelLight) * panelLight;`);
+          totalEmissiveRadiance = mix(vec3(0.12, 0.46, 0.25), vec3(0.42, 0.88, 0.60), panelLight * panelLight) * panelLight;`);
     };
     m.customProgramCacheKey = () => CORE;
     return m;
@@ -112,15 +112,15 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
   p.add('charcoal', turn([[CORE_R - 0.06, 0.8], [CORE_R - 0.06, FIRST_TRAY - 0.14], [CORE_R + 0.2, FIRST_TRAY - 0.14]], far ? 8 : 16), {});
 
   for (let tier = 0; tier < count; tier++) {
-    const y = FIRST_TRAY + tier * TRAY_PITCH, light = stock.light * pick(0.88, 1.08, seed, tier), shade = pick(0.93, 1.05, seed, tier, 1);
+    const y = FIRST_TRAY + tier * TRAY_PITCH, light = stock.light * pick(0.88, 1.08, seed, tier), shade = pick(0.98, 1.1, seed, tier, 1);
     const top = tier === count - 1 ? crown - 0.12 : y + TRAY_PITCH - 0.2;
     // The tray: a dished white casting in two halves, with a black seal pinched between them.
-    p.add('castPale', hoop([[CORE_R, -0.2], [1.36, -0.2], [1.55, -0.17], [1.66, -0.1], [1.7, -0.02], [1.7, 0.03]], [[CORE_R, -0.2], [1.55, -0.17], [1.7, -0.02], [1.7, 0.03]], seg).translate(0, y, 0), { shade, frost: frost * 0.6 });
-    p.add('black', hoop([[1.684, 0.025], [1.684, 0.08]], [[1.684, 0.025], [1.684, 0.08]], seg).translate(0, y, 0), {});
-    p.add('castPale', hoop([[1.7, 0.075], [1.75, 0.085], [1.76, 0.1], [1.76, 0.19], [1.74, 0.215], [1.66, 0.225], [1.62, 0.2], [CORE_R, 0.185]], [[1.7, 0.075], [1.76, 0.09], [1.76, 0.21], [CORE_R, 0.19]], seg).translate(0, y, 0), { shade: shade * 1.04, frost: frost * 1.3 });
+    p.add('white', hoop([[CORE_R, -0.2], [1.36, -0.2], [1.55, -0.17], [1.66, -0.1], [1.7, -0.02], [1.7, 0.03]], [[CORE_R, -0.2], [1.55, -0.17], [1.7, -0.02], [1.7, 0.03]], seg).translate(0, y, 0), { shade, frost });
+    p.add('black', hoop([[1.715, 0.01], [1.715, 0.085]], [[1.715, 0.01], [1.715, 0.085]], seg).translate(0, y, 0), {});
+    p.add('white', hoop([[1.7, 0.075], [1.75, 0.085], [1.76, 0.1], [1.76, 0.19], [1.74, 0.215], [1.66, 0.225], [1.62, 0.2], [CORE_R, 0.185]], [[1.7, 0.075], [1.76, 0.09], [1.76, 0.21], [CORE_R, 0.19]], seg).translate(0, y, 0), { shade: shade * 1.04, frost: frost * 1.3 });
     // The ring of light under it, proud enough to be seen from below and from the side.
-    const ring = turn([[1.24, -0.215], [1.3, -0.245], [1.335, -0.238], [1.35, -0.2]], far ? 14 : 28).translate(0, y, 0);
-    if (tier) p.lens(ring, JADE, 1.7 * light);
+    const ring = turn([[1.05, -0.2], [1.056, -0.226], [1.092, -0.232], [1.1, -0.2]], far ? 14 : 28).translate(0, y, 0);
+    if (tier) p.lens(ring, JADE, 1.5 * light);
     else p.add('steelDark', ring, {});
     const panel = whenMade(turn([[CORE_R, 0], [CORE_R, top - y - 0.18]], far ? 10 : 24).translate(0, y + 0.18, 0), (g) => eachTier(g, (part) => {
       const c = part.getAttribute('color').array as Uint8Array;
@@ -136,40 +136,40 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
     // Uprights in lengths of one tray, so each is culled with its own tier, clamped to the rim.
     for (let j = 0; j < legs; j++) {
       const a = legAt(j), low = tier ? y - 0.2 : 0.14, high = tier === count - 1 ? crown : y + TRAY_PITCH - 0.2;
-      p.add('steelDark', out(box(0.105, high - low, 0.09, 0.012, { open: ['+y', '-y'] }), CAGE_R, a, (high + low) / 2), { frost: frost * 0.5, slide: true });
+      p.add('steelDark', out(box(0.08, high - low, 0.08, 0.01, { open: ['+y', '-y'] }), CAGE_R, a, (high + low) / 2), { frost: frost * 0.5, slide: true });
       if (far) continue;
-      p.add('castPale', out(box(0.27, 0.12, 0.17, 0.014), CAGE_R + 0.005, a, y + 0.13), { shade: 0.92, frost });
-      for (const s of [-1, 1]) p.add('stainless', out(turn([[0.014, 0], [0.012, 0.01], [0, 0.012]], 6).rotateX(Math.PI / 2), CAGE_R + 0.09, a + s * 0.052, y + 0.13), {});
+      p.add('castPale', out(box(0.21, 0.1, 0.15, 0.014), CAGE_R + 0.005, a, y + 0.13), { shade: 0.92, frost });
+      for (const s of [-1, 1]) p.add('stainless', out(turn([[0.014, 0], [0.012, 0.01], [0, 0.012]], 6).rotateX(Math.PI / 2), CAGE_R + 0.09, a + s * 0.04, y + 0.13), {});
     }
 
     // Runoff froze where each tray overflowed: one side of the tower took most of it.
     const wet = seed * 2.4;
     // Nobody gets near the trays high over the decks: less of it there, and plainer.
     const high = foot + y > TENDING_DECK + 4.4;
-    if (!far) for (let k = 0; k < (high ? 2 : 4); k++) {
-      const a = wet + (k ? k * 1.55 : 0) + pick(-0.4, 0.4, seed, tier, k), arc = pick(0.16, 0.42, seed, tier, k, 1) * stock.frost;
+    if (!far) for (let k = 0; k < (high ? 3 : 6); k++) {
+      const a = wet + k * TAU / (high ? 3 : 6) + pick(-0.4, 0.4, seed, tier, k), arc = pick(0.16, 0.42, seed, tier, k, 1) * stock.frost;
       const at = (q: number): V3 => [1.765 * Math.cos(q), y + 0.09, 1.765 * Math.sin(q)];
-      const max = (k ? 0.34 : 0.75) * stock.frost * pick(0.6, 1.1, seed, tier, k, 2), look = { density: high ? 7 : 10, far: high };
+      const max = (k % 3 ? 0.36 : k ? 0.6 : 0.95) * stock.frost * pick(0.6, 1.1, seed, tier, k, 2), look = { density: high ? 7 : 10, far: high };
       fringe(p, at(a - arc), at(a), { max, seed: seed * 31 + tier * 7 + k, cover: 0.85, ...look });
       fringe(p, at(a), at(a + arc), { max: max * 0.7, seed: seed * 37 + tier * 5 + k, cover: 0.8, ...look });
     }
 
-    // Leaf crops, one kind to a few pots, spilling over the rim.
-    const pots = far ? 9 : POTS;
+    // Leaf crops, crammed: a low row spilling over the rim, and a taller one standing up behind it against the light.
+    const pots = far ? 9 : POTS, plant = (kind: LivingKind, r: number, a: number, tall: number, tilt: number) =>
+      garden.add(kind, [x + r * Math.cos(a), foot + y + 0.185, z + r * Math.sin(a)], { scale: tall / kindOf(kind).height, tilt });
     for (let j = 0; j < pots; j++) {
-      if (!far && hash(seed, tier, j, 9) < 0.05) continue;
       const a = (j + tier % 2 / 2) / pots * TAU, kind = stock.crops[Math.floor(j / 4 + tier * 1.7) % stock.crops.length]!;
-      const tall = pick(0.52, 0.72, seed, tier, j) * (far ? 1.2 : 1);
-      garden.add(kind, [x + 1.36 * Math.cos(a), foot + y + 0.185, z + 1.36 * Math.sin(a)], { scale: tall / kindOf(kind).height * (kind === 'lettuce' ? 0.82 : 1), tilt: 0.05 });
+      if (far || hash(seed, tier, j, 9) > 0.04) plant(kind, far ? 1.36 : 1.5, a, pick(0.42, 0.58, seed, tier, j) * (far ? 1.3 : 1) * (kind === 'lettuce' ? 0.9 : 1.1), 0.05);
+      if (!far && hash(seed, tier, j, 10) > 0.05) plant(hash(seed, tier, j, 12) < 0.8 ? 'romaine' : 'kale', 1.27, a + Math.PI / pots, pick(0.66, 0.86, seed, tier, j, 11), 0.08);
     }
     // Vines, in bunches that keep to their own side of the tower from tray to tray, with the light showing between.
     const clear = y + 0.2 - clearance(foot);
     if (clear > 0.7) for (let k = 0; k < 5; k++) {
       const middle = seed * 0.9 + k * TAU / 5 + 0.3 * Math.sin(tier * 0.9 + k * 2.1), strands = far ? 2 : 2 + Math.floor(pick(0, 2.99, seed, tier, k, 4));
       for (let j = 0; j < strands; j++) {
-        const a = middle + (j - (strands - 1) / 2) * 0.17 + pick(-0.05, 0.05, seed, tier, k, j), kind = stock.vines[hash(seed, k, 5) < 0.68 ? 0 : 1]!;
-        const long = Math.min(clear, pick(1.5, 2.9, seed, tier, k, j, 6)), r = 1.69 + (j % 2) * 0.03;
-        garden.add(kind, [x + r * Math.cos(a), foot + y + 0.21, z + r * Math.sin(a)], { scale: Math.min(1.12, long / kindOf(kind).height), yaw: -a + pick(-0.2, 0.2, seed, tier, k, j, 7) });
+        const a = middle + (j - (strands - 1) / 2) * 0.155 + pick(-0.05, 0.05, seed, tier, k, j), kind = stock.vines[hash(seed, k, 5) < 0.68 ? 0 : 1]!;
+        const long = Math.min(clear, pick(0.9, 2.5, seed, tier, k, j, 6)), r = 1.69 + (j % 2) * 0.03;
+        garden.add(kind, [x + r * Math.cos(a), foot + y + 0.21, z + r * Math.sin(a)], { scale: Math.min(1.2, long / kindOf(kind).height), yaw: -a + pick(-0.2, 0.2, seed, tier, k, j, 7) });
       }
     }
   }
@@ -187,7 +187,8 @@ export function growTower(b: LevelBuilder, garden: GardenPlanter, t: GrowTower) 
   const face = seed * 2.4;
   const lamp = (r: number, a: number, y: number, color: number, power: number, reach: number) => b.lamp([x + r * Math.cos(a), foot + y, z + r * Math.sin(a)], color, power, reach);
   lamp(1.75, face, crown - 0.2, ROSE, 22 * stock.rose, 11);
-  for (const y of [3.6, 10.2, 16.8, 23.4]) if (y < crown - 1.5) lamp(1.7, face + y * 0.23, y, JADE, 21 * stock.light, 9.5);
+  // Out past the cage and between two trays, or the nearest clamp blows out.
+  for (const y of [2.4, 9, 15.6, 22.2]) if (y < crown - 1.5) lamp(2.5, face + y * 0.23, y, JADE, 11 * stock.light, 10.5);
 }
 /** How far above a tower's foot its vines stop, so that nobody walks through one: over the ice, in the basin. */
 export const clearance = (foot: number) => 2.05 + (foot === BASIN_FLOOR ? BASIN_ICE - BASIN_FLOOR : 0);

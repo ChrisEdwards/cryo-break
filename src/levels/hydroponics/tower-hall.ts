@@ -18,6 +18,8 @@ import { buildGardenApproach, finishVault } from './tower-architecture';
 import { buildSilverWall } from './tower-drum';
 import { finishBasin, finishChannel } from './tower-drainage';
 import { towerFloorMaterial } from './tower-floor';
+import { dressTowerHall } from './tower-dress';
+import { lantern } from './kit/fixtures';
 import { buildPassageWalls, buildWalls, stationMats } from './tower-walls';
 import { HULL_OPENING, JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY, LANE_HALL_PORTAL } from './jacket-layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL, HEADER_Z } from './pump-layout';
@@ -28,11 +30,11 @@ export const towerRoof = (_x: number, z: number) =>
   HALL_FLOOR + 22 + 12 * Math.sin(Math.PI * THREE.MathUtils.clamp((z + 139) / 56, 0, 1)) ** 0.86;
 
 /** Triangles of crops in view. The twelve towers' plants are cards past 15 m, so this is what stands close. */
-const CROP_CAP = 170_000;
+const CROP_CAP = 300_000;
 /** Under jade light: the garden's green with the yellow taken out. */
 const CROP_TINT = [0.66, 0.9, 0.98] as const;
 /** The airlock breathes the hall's air. */
-export const HALL_AIR = { fog: 0x3c534d, fogDensity: 0.0105, sky: 0xcfe8e0, ground: 0x576b65, exposure: 1.29, amb: 1.08, cold: 1 };
+export const HALL_AIR = { fog: 0x2f4640, fogDensity: 0.0082, sky: 0xcfe8e0, ground: 0x4a5f58, exposure: 1.32, amb: 0.94, cold: 1 };
 
 function passage(b: LevelBuilder) {
   const hallMouth = -99.4;
@@ -218,10 +220,10 @@ function deck(b: LevelBuilder) {
     guardrail(b, [x, y, -132.54], [x, y, -91.08], true);
     const side = x < BRIDGE_X ? 1 : -1;
     for (const z of BRIDGE_MARKERS) {
-      box(b, STEEL, [0.14, 0.22, 0.49], [x + side * 0.018, y + 0.36, z], 0.043);
-      lightFixture(b, { at: [x + side * 0.088, y + 0.36, z], face: [side, 0, 0], along: [0, 0, 1], size: [0.33, 0.1],
-        housing: STEEL, emit: (g) => b.glow(g, AMBER, 1.55),
-        lamp: x === left || z === BRIDGE_MARKERS[3] ? [AMBER, 13, 7] : undefined });
+      // Amber is for the way on: a caged lantern on a bracket off the rail.
+      box(b, DARK, [0.26, 0.03, 0.2], [x - side * 0.12, y + 0.9, z], 0.01);
+      box(b, DARK, [0.05, 0.16, 0.05], [x - side * 0.03, y + 0.82, z], 0.01);
+      lantern({ color: AMBER, strength: 5, frost: 0.3, lamp: x === left || z === BRIDGE_MARKERS[3] ? [13, 7] : undefined }, 0.32).place(b, [x - side * 0.15, y + 0.915, z]);
     }
     const outer = x < BRIDGE_X ? 94.8 : 105.2;
     guardrail(b, [x, y, -91.08], [outer, y, -87.75], true);
@@ -350,7 +352,7 @@ function build(b: LevelBuilder) {
   ] as const) {
     b.derive(name, 'steel', () => new THREE.MeshStandardMaterial({ color, metalness, roughness }));
   }
-  b.derive(FLOOR, 'steel', () => towerFloorMaterial(stationMats()));
+  b.derive(FLOOR, 'steel', () => towerFloorMaterial(stationMats(), towerRoof));
   b.data.zones.push({
     id: TOWER_TRANSFER, name: 'TOWER TRANSFER', quiet: true, min: [52.71, HALL_FLOOR - 0.08, -101.5], max: [60, HALL_FLOOR + 3.3, -85],
     checkpoint: [56.6, HALL_FLOOR, -87.2], yaw: -Math.PI / 2, sees: [`${NURSERY}@${TOWER_SHUTTER}`, TOWER_HALL],
@@ -386,6 +388,7 @@ function build(b: LevelBuilder) {
     towerHull(b, x, towerFoot(i), z, h);
     b.claim(TOWER_HALL, () => growTower(b, garden, hallTower(i)));
   });
+  b.claim(TOWER_HALL, () => dressTowerHall(b, garden));
   b.foliage({ pos: [100, HALL_FLOOR, -116], garden: garden.plants, frozen: 0.42, cap: CROP_CAP });
   for (const [a, end] of towerGrips.links) {
     const from = towerGrips.grips[a], to = towerGrips.grips[end];

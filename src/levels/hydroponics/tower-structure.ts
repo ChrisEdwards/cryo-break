@@ -63,17 +63,17 @@ export function grateSpan(b: LevelBuilder, a: V3, end: V3, c: V3, d: V3, truss =
   const right = (t: number): V3 => [THREE.MathUtils.lerp(c[0], d[0], t), c[1], THREE.MathUtils.lerp(c[2], d[2], t)];
   const length = Math.hypot(end[0] - a[0], end[2] - a[2]);
   const y = a[1];
-  const members = Math.ceil(length / 0.145);
+  const members = Math.ceil(length / 0.11);
   const width = Math.hypot(a[0] - c[0], a[2] - c[2]);
   for (let i = 0; i < members; i++) {
     const t = (i + 0.5) / members, l = left(t), r = right(t);
-    beam(b, [l[0], y - 0.034, l[2]], [r[0], y - 0.034, r[2]], 0.034, 0.068, STEEL);
+    beam(b, [l[0], y - 0.034, l[2]], [r[0], y - 0.034, r[2]], 0.022, 0.068, STEEL);
   }
-  const cross = Math.ceil(width / 0.18);
+  const cross = Math.ceil(width / 0.11);
   for (let i = 1; i < cross; i++) {
     const t = i / cross;
-    beam(b, [THREE.MathUtils.lerp(a[0], c[0], t), y - 0.062, THREE.MathUtils.lerp(a[2], c[2], t)],
-      [THREE.MathUtils.lerp(end[0], d[0], t), y - 0.062, THREE.MathUtils.lerp(end[2], d[2], t)], 0.026, 0.04, SILVER);
+    beam(b, [THREE.MathUtils.lerp(a[0], c[0], t), y - 0.022, THREE.MathUtils.lerp(a[2], c[2], t)],
+      [THREE.MathUtils.lerp(end[0], d[0], t), y - 0.022, THREE.MathUtils.lerp(end[2], d[2], t)], 0.018, 0.034, STEEL);
   }
   for (const [start, finish] of [[a, end], [c, d]]) {
     beam(b, [start[0], y - 0.075, start[2]], [finish[0], y - 0.075, finish[2]], 0.16, 0.15, SILVER);

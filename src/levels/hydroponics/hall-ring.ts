@@ -11,11 +11,36 @@ import { DARK, FRAME, HULL, PALE, SAGE, SILVER, STEEL } from './tower-structure'
 
 export const HALL_RING = 'ring-hall';
 /** Frost everywhere, frost on what faces up, damp. */
-const WEATHER = { value: new THREE.Vector3(0, 0.1, 0.22) };
+const WEATHER = { value: new THREE.Vector3(0, 0.24, 0.22) };
 /** The height the frost has climbed to, and how thick it is below that. */
 export const HALL_FROST = { value: new THREE.Vector2(-1e4, 0) };
 /** What the towers' light is worth on the walls and steel. */
-export const TOWER_GLOW = { value: 1 };
+export const TOWER_GLOW = { value: 1.4 };
+
+/** What any surface in the hall needs to know of its light. `vault` is the height of the hull overhead. */
+export const hallLight = (vaultPanels: THREE.Vector3[]) => ({
+  uHallFrost: HALL_FROST, uTowerGlow: TOWER_GLOW, uVaultPanels: { value: vaultPanels },
+  uTowers: { value: TOWERS.map(([x, z, h], i) => new THREE.Vector4(x, z, towerFoot(i) + 0.8, towerFoot(i) + h - 0.8)) },
+});
+export const vaultPanels = (vault: (x: number, z: number) => number) => VAULT_PANELS.map(([x, z]) => new THREE.Vector3(x, vault(x, z) - 1.11, z));
+/** Its uniforms, and `towerMirror`: the towers and high bays as seen along `R` from `P` in a surface this rough. Each
+ * lit drum is an upright streak: in the foil's creases, along the rails, and lying in the ice on the floor. */
+export const HALL_LIGHT = /* glsl */`
+  uniform vec2 uHallFrost; uniform float uTowerGlow; uniform vec4 uTowers[${TOWERS.length}]; uniform vec3 uVaultPanels[${VAULT_PANELS.length}];
+  vec3 towerMirror(vec3 P, vec3 R, float rough) {
+    float wide = 0.012 + 0.30 * rough * rough, streak = 0.0;
+    for (int i = 0; i < ${TOWERS.length}; i++) {
+      vec4 t = uTowers[i];
+      vec2 to = t.xy - P.xz; float d = max(0.1, length(to)), run = dot(R.xz, to) / d;
+      if (run < 0.05) continue;
+      float off = abs(R.x * to.y - R.z * to.x) / d, at = P.y + R.y / run * d, slim = 1.4 / max(d, 2.0), low = max(t.z, P.y);
+      streak += (1.0 - smoothstep(slim, slim + wide * 2.2, off / run)) * smoothstep(low - 0.6 - d * wide, low + d * wide, at) * (1.0 - smoothstep(t.w - d * wide, t.w + 2.0 + d * wide, at))
+        * (0.55 + 0.45 * smoothstep(0.3, 0.8, fract((at - t.z) / 2.2))) * slim / (slim + wide);
+    }
+    for (int i = 0; i < ${VAULT_PANELS.length}; i++) streak += 0.8 * pow(max(0.0, dot(R, normalize(uVaultPanels[i] - P))), mix(220.0, 14.0, rough));
+    return vec3(0.62, 0.86, 0.74) * streak;
+  }
+`;
 
 function hallRing(vaultPanels: THREE.Vector3[]) {
   const m = ringMaterial(undefined, WEATHER), ring = m.onBeforeCompile;
@@ -24,28 +49,32 @@ function hallRing(vaultPanels: THREE.Vector3[]) {
   m.onBeforeCompile = (shader, renderer) => {
     ring(shader, renderer);
     Object.assign(shader.uniforms, {
-      uHallFrost: HALL_FROST, uTowerGlow: TOWER_GLOW, uVaultPanels: { value: vaultPanels }, uBridgeMarkers: { value: BRIDGE_MARKERS },
-      uTowers: { value: TOWERS.map(([x, z, h], i) => new THREE.Vector4(x, z, towerFoot(i) + 0.8, towerFoot(i) + h - 0.8)) },
+      ...hallLight(vaultPanels), uBridgeMarkers: { value: BRIDGE_MARKERS },
     });
     const swap = (from: string, to: string) => {
       if (!shader.fragmentShader.includes(from)) throw new Error(`Hall ring: ${from} is gone`);
       shader.fragmentShader = shader.fragmentShader.replace(from, to);
     };
-    swap('uniform vec3 uRingCold;', `uniform vec3 uRingCold; uniform vec2 uHallFrost; uniform float uTowerGlow;
-      uniform vec4 uTowers[${TOWERS.length}]; uniform vec3 uVaultPanels[${VAULT_PANELS.length}]; uniform float uBridgeMarkers[${BRIDGE_MARKERS.length}];`);
+    swap('uniform vec3 uRingCold;', `uniform vec3 uRingCold; uniform float uBridgeMarkers[${BRIDGE_MARKERS.length}];${HALL_LIGHT}`);
     swap('float want = max(cold, 0.0)', 'float want = uHallFrost.y * (1.0 - smoothstep(uHallFrost.x - 3.5, uHallFrost.x + 0.4, W.y + M1.g * 3.0)) + max(cold, 0.0)');
     // The farm's sage, seen under jade light: the yellow goes out of it.
     swap('diffuseColor.rgb = albedo;', `float green = smoothstep(0.01, 0.05, albedo.g - max(albedo.r, albedo.b)) * (1.0 - ringIce);
-    diffuseColor.rgb = albedo * mix(vec3(1.0), vec3(0.74, 0.98, 0.95), green);`);
+    diffuseColor.rgb = albedo * mix(vec3(1.0), vec3(0.84, 0.99, 0.94), green);`);
     swap('if (ringIce > 0.3) {', `{
       vec3 P = vRingW, N = normalize(vRingN), jade = vec3(0.0);
       for (int i = 0; i < ${TOWERS.length}; i++) {
         vec4 t = uTowers[i];
         vec3 to = vec3(t.x - P.x, clamp(P.y, t.z, t.w) - P.y, t.y - P.z);
         float d = max(1.1, length(to));
-        jade += vec3(0.25, 0.50, 0.40) * (0.3 + 0.7 * max(0.0, dot(N, to / d))) / (1.0 + d * d * 0.16);
+        jade += vec3(0.25, 0.50, 0.40) * (0.3 + 0.7 * max(0.0, dot(N, to / d))) / (1.0 + d * d * 0.105);
       }
       vec3 bounce = jade * uTowerGlow;
+      // Bare metal mirrors the towers: each lit drum is an upright streak in the foil's creases and along the rails.
+      float mirror = ringMetal * (1.0 - ringIce) * step(0.25, ringMetal);
+      if (mirror > 0.0) {
+        vec3 R = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+        totalEmissiveRadiance += diffuseColor.rgb * mirror * towerMirror(P, R, ringRough) * uTowerGlow * mix(0.3, 1.0, ringShade);
+      }
       if (P.y > 34.0) for (int i = 0; i < ${VAULT_PANELS.length}; i++) { vec3 d = (P - uVaultPanels[i]) / vec3(9.5, 3.1, 8.1); bounce += vec3(0.30, 0.40, 0.42) * exp(-dot(d, d) * 0.52); }
       float across = abs(P.x - 100.0), onBridge = (1.0 - smoothstep(2.05, 2.35, across)) * (1.0 - smoothstep(0.35, 0.55, abs(P.y - ${TENDING_DECK.toFixed(2)})))
         * smoothstep(-134.0, -131.0, P.z) * (1.0 - smoothstep(-91.5, -90.8, P.z));
@@ -70,7 +99,7 @@ const REPAINTED: Record<string, [Paint, Coat]> = {
 /** Everything the kit draws inside `build` wears the hall's version, and so does whatever asks for a first material. One
  * draw per zone, culled by its cells. */
 export function hallSkin(b: LevelBuilder, vaultHeight: (x: number, z: number) => number, build: () => void) {
-  b.derive(HALL_RING, 'steel', () => hallRing(VAULT_PANELS.map(([x, z]) => new THREE.Vector3(x, vaultHeight(x, z) - 1.11, z))));
+  b.derive(HALL_RING, 'steel', () => hallRing(vaultPanels(vaultHeight)));
   useRing(b);
   const sink = b as unknown as { push: (mat: string, g: THREE.BufferGeometry) => void }, own = Object.hasOwn(sink, 'push');
   const { geo } = b, push = sink.push;

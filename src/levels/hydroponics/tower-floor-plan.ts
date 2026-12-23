@@ -20,13 +20,14 @@ export const PLAN_LEVELS = [BASIN_FLOOR, CHANNEL_FLOOR, HALL_FLOOR - 2, HALL_FLO
 /** A band `from`–`to` metres from an outline, split into mitred runs along x and along z.
  * Outside (+1) is away from the polygon's interior, inside (-1) toward it. */
 function band(poly: Plan, from: number, to: number, layer: number, side: 1 | -1, why: string,
-  opts: { hatch?: boolean; skip?: (i: number) => boolean } = {}): Zone[] {
+  opts: { hatch?: boolean; whole?: boolean; skip?: (i: number) => boolean } = {}): Zone[] {
   const groups = edgeGroups(poly, opts.skip);
   const edge = poly === HALL ? hallEdge : poly === BASIN ? basinEdge : outline(poly);
   const depth: SDF = (x, z) => {
     const d = -side * edge(x, z);
     return d <= 0 ? -from - 0.01 : Math.min(d - from, to - d);
   };
+  if (opts.whole) return [{ id: zoneId(layer, false, opts.hatch), sdf: depth, why }];
   // The mitre between the runs lies where the nearest x-edge and z-edge are equally far: (dz - dx) / 2 is the
   // distance to it across a right-angled corner and a close estimate across the basin's chamfers.
   const mitre = (x: number, z: number) => (groups.z(x, z) - groups.x(x, z)) * 0.62;
@@ -59,13 +60,15 @@ export function towerZones(mats: Mat[]): Zone[] {
   // Built once here: the zones below are asked about every texel.
   const channel = polySdf(CHANNEL), secretBay = polySdf(SECRET_BAY), centreDrain = polySdf(rect(76, -121.26, 131, -120.74));
   return [
-    // Lowest first. The hall's open floor is MT4 composite: the default.
+    // Lowest first. The hall's open floor is tread plate: the default.
     { id: zoneId(Z.epoxy), sdf: polySdf(rect(72.4, -129.7, 131.2, -123.5)), why: 'Wet row: the first rank of towers dripped here all day, so it is coated to the aisle' },
-    { id: zoneId(Z.epoxy), sdf: polySdf(rect(125.2, -117.2, 138.6, -95.2)), why: 'Crate-wash bay off the east aisle: harvest crates were hosed down and stacked' },
+    { id: zoneId(Z.composite), sdf: polySdf(rect(125.2, -117.2, 138.6, -95.2)), why: 'Crate-wash bay off the east aisle: harvest crates were hosed down and stacked' },
     { id: zoneId(Z.drain, true), sdf: polySdf(rect(133.6, -115.6, 133.96, -96.8)), why: 'The wash bay falls to its own drain' },
     ...[63.8, 67.8, 71.8].map((x) => ({ id: zoneId(Z.rubber), sdf: polySdf(rect(x, -96.2, x + 2.6, -90.4)), why: 'Potting floor by the entry: a rubber lane along each row of benches' })),
-    ...band(HALL, 0, 2.3, Z.epoxy, -1, 'Washdown apron under the deck: seamless, so hoses can clean it into the trench'),
-    ...band(HALL, 2.3, 2.62, Z.drain, -1, 'Trench drain the apron falls to, its plates laid along the wall'),
+    // The drain runs under the whole apron: a zone's map knows what it lies on, not what it touches, and two that only
+    // touch get a staircase for an edge.
+    ...band(HALL, 0, 2.86, Z.drain, -1, 'Trench drain the apron falls to', { whole: true }),
+    ...band(HALL, 0, 2.3, Z.epoxy, -1, 'Washdown apron under the deck: seamless, so hoses can clean it into the trench', { whole: true }),
     ...mats.map((m) => ({ id: zoneId(Z.rubber), sdf: polySdf(matPlan(m)), why: 'Anti-fatigue mat where someone stood at a wall station' })),
     { id: zoneId(Z.plank), sdf: polySdf(rect(60, -101.1, 86.4, -97.7)), why: 'Entry aisle: the route in, planked for carts' },
     { id: zoneId(Z.plank), sdf: polySdf(rect(70.5, -132.4, 132.5, -129.7)), why: 'North harvest aisle behind the first row' },
@@ -151,6 +154,6 @@ export function towerStencils(): Stencil[] {
 
 /** The hall's whole map. */
 export const towerFloorPlan = (mats: Mat[]): FloorPlan => paintPlan({
-  origin: PLAN_ORIGIN, size: PLAN_SIZE, res: PLAN_RES, base: zoneId(Z.composite), zones: towerZones(mats), stencils: towerStencils(),
+  origin: PLAN_ORIGIN, size: PLAN_SIZE, res: PLAN_RES, base: zoneId(Z.tread), zones: towerZones(mats), stencils: towerStencils(),
   routes: TRAFFIC, paint: paintDistance, stain: stainAt,
 });

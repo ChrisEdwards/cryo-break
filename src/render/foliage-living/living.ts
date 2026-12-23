@@ -181,14 +181,15 @@ const RIME = /* glsl */ `
       vec2 way = vec2(i < 2 ? float(i) * 2.0 - 1.0 : 0.0, i > 1 ? float(i) * 2.0 - 5.0 : 0.0);
       soft += 0.25 * (isCard ? textureLod(cardColor, (cardAt + way * 3.0) / cardSize, 0.0).a : textureLod(leafColor, vec3(vLeafUv.xy + way * 0.045, floor(vLeafUv.z + 0.5)), 1.0).a);
     }
-    float rim = isLeaf > 0.5 ? 1.0 - smoothstep(0.55, 1.0, soft) : 0.35;
+    // A card's leaves are a few pixels wide: all edge, so all white. From across the hall the green has to win.
+    float rim = isLeaf > 0.5 ? (1.0 - smoothstep(0.55, 1.0, soft)) * (isCard ? mix(0.6, 0.12, smoothstep(10.0, 30.0, length(vViewPosition))) : 1.0) : 0.35;
     vec3 face = isCard ? cardFace : normalize(vLeafMass);
     float top = smoothstep(-0.1, 0.9, dot(face, up)) * openSky;
     vec3 q = vFrostAt * 61.0;
     float crystals = sin(q.x + 1.7 * sin(q.y * 0.73)) * sin(q.y + 1.9 * sin(q.z * 0.61)) * sin(q.z + 2.1 * sin(q.x * 0.57));
     float climbed = livingFrost.z * (1.0 - smoothstep(livingFrost.y - 3.0, livingFrost.y + 0.6, vFrostAt.y + crystals * 0.7));
     float amount = livingFrost.x + climbed;
-    rime = clamp(amount * (rim * 1.15 + top * (0.3 + 0.35 * crystals) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.35), 0.0, 0.92);
+    rime = clamp(amount * (rim * 1.25 + top * (0.14 + 0.3 * crystals) + (vLeafOwn > 0.86 ? 0.3 : 0.0) + climbed * 0.35), 0.0, 0.92);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.74, 0.76) * (0.72 + 0.28 * crystals), rime * rime * (3.0 - 2.0 * rime));
   }`;
 
@@ -280,7 +281,10 @@ function material(uniforms: Uniforms, bounce?: BounceField, frozen = false) {
         .replace('vLeafLit = vec4(plantA.y', 'vFrostAt = (batchingMatrix * vec4(transformed, 1.0)).xyz;\n  vLeafLit = vec4(plantA.y');
       put('#include <common>', '#include <common>\nvarying vec3 vFrostAt; uniform vec3 livingFrost; vec2 cardAt;');
       put('vec2 dx = dFdx(vLeafUv.xy)', 'cardAt = at; vec2 dx = dFdx(vLeafUv.xy)');
-      put('float roughnessFactor = ', `${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
+      // No sun in here: far leaves aren't lifted, and the light is jade, so young ones are green and not yellow.
+      put('mix(1.0, 2.1, smoothstep(12.0, 34.0, length(vViewPosition)))', 'mix(1.0, 1.25, smoothstep(12.0, 34.0, length(vViewPosition)))');
+      put('float roughnessFactor = ', `if (isLeaf > 0.5 && isBloom < 0.5) diffuseColor.rgb = vec3(min(diffuseColor.r, diffuseColor.g * 0.34), diffuseColor.g, clamp(diffuseColor.b, diffuseColor.g * 0.24, diffuseColor.g * 0.42));
+        ${RIME}\n        float roughnessFactor = rime > 0.45 ? 0.74 : isLeaf > 0.5 ? 0.26 : `);
       put('vec3 leafGlow = isLeaf * ', 'vec3 leafGlow = (1.0 - 0.8 * rime) * vec3(0.8, 1.0, 1.75) * isLeaf * ');
     };
   }
@@ -318,7 +322,9 @@ interface Plant {
 }
 
 /** The far plants of a level's first garden: a frozen one draws the same kinds from them. Two atlases would be 32 MB. */
-let lent: { cards: PlantCards; quads: Map<PlantModel, THREE.BufferGeometry>; warm: THREE.Color } | null = null;
+let lent: { cards: PlantCards; quads: Map<PlantModel, THREE.BufferGeometry>; kinds: Map<LivingKind, THREE.BufferGeometry>; warm: THREE.Color } | null = null;
+/** Whose card a frozen plant may wear from afar when the first garden doesn't grow it. */
+const LIKE: Partial<Record<LivingKind, LivingKind>> = { romaine: 'lettuce' };
 
 export class LivingPlants {
   readonly root = new THREE.Group();
@@ -360,14 +366,14 @@ export class LivingPlants {
     const chosen = plantings.map(pick), entries = [...used.values()];
     const total = (list: (THREE.BufferGeometry | null)[]) => list.reduce(([v, i], g) => [v + (g?.getAttribute('position').count ?? 0), i + (g?.index!.count ?? 0)], [0, 0]) as [number, number];
     const carded = entries.filter((e) => e.model.levels.length < LEVELS);
-    const borrowed = def.frozen && lent && carded.every((e) => lent!.quads.has(e.model)) ? lent : null;
+    const borrowed = def.frozen && lent && carded.every((e) => lent!.quads.has(e.model) || lent!.kinds.has(LIKE[e.kind]!)) ? lent : null;
     this.borrows = !!borrowed;
     const cards = this.cards = borrowed?.cards ?? new PlantCards(carded.map((e) => ({ model: e.model, hangs: !!kindOf(e.kind).hangs })));
-    const quads = borrowed?.quads ?? new Map(carded.map((e, i) => [e.model, cards.quads[i]!]));
+    const quads = new Map(carded.map((e, i) => [e.model, borrowed ? borrowed.quads.get(e.model) ?? borrowed.kinds.get(LIKE[e.kind]!)! : cards.quads[i]!]));
     const meshes = new Map(entries.map((e) => [e, [...e.model.levels, ...(quads.has(e.model) ? [quads.get(e.model)!] : [])]]));
     // Cards are baked in the garden's usual tint, and each plant's own is laid over it.
     const warm = borrowed?.warm ?? plantings.reduce((sum, { tint: [r, g, b] = [1, 1, 1] }) => sum.add(new THREE.Color(r, g, b)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / Math.max(1, plantings.length));
-    if (!borrowed) lent = { cards, quads, warm };
+    if (!borrowed) lent = { cards, quads, kinds: new Map(carded.map((e) => [e.kind, quads.get(e.model)!])), warm };
     const state = this.state = texture(2, plantings.length + GHOSTS), wounds = this.wounds = texture(1, WOUNDS * WOUND_ROWS, WOUNDS);
     const sheet = leafSheet();
     this.uniforms = {
