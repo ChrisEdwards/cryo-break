@@ -26,6 +26,8 @@ export interface HandGearDef {
   /** The level's own look for it, in place of the stock plate and handle. The grip stays where the stock one is, so hands
    * still land: a valve's rim is T.valve.rimRadius from the pivot, 0.055 in front of it. */
   art?: HandGearArt;
+  /** Draw it only while its room is in view. */
+  inRoom?: boolean;
   /** Play at the start of movement and again at this fraction of the stroke. */
   strokeSound?: { cue: SfxName; accentAt: number };
 }
@@ -218,6 +220,7 @@ export class HandGear {
     });
     g.scene.add(root);
     root.updateMatrixWorld(true);
+    if (def.inRoom) g.tagZone(root, root.localToWorld(new THREE.Vector3(0, 0, 0.5)));
     // The fixed guard is solid and keeps the actuator within its working envelope.
     const collider = g.physics.addStaticBox(root.localToWorld(new THREE.Vector3(0, 0, 0.01)), new THREE.Vector3(halfWidth, halfHeight, 0.08), root.quaternion);
     const volume = def.volume && {

@@ -363,7 +363,7 @@ export class Game {
     if (def.card) {
       const k = KEYS[def.card];
       const paint = new THREE.MeshStandardMaterial({ color: k.color, roughness: 0.45, metalness: 0.3, emissive: k.color, emissiveIntensity: 0.35 });
-      for (const y of [-1.0, 1.25]) { const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.55, t + 0.03), paint); band.position.y = y; leaf.add(band); }
+      leaf.add(new THREE.Mesh(mergeGeometries([-1.0, 1.25].map((y) => new THREE.BoxGeometry(w * 0.92, 0.55, t + 0.03).translate(0, y, 0))), paint));
     }
     // status lamps above the door on both faces: green = opens for you, red = locked (pulses when you're refused)
     const lamp = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0x30ff70, emissiveIntensity: 2.2, toneMapped: false });

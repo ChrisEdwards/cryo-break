@@ -20,7 +20,7 @@ function radial() {
 }
 export function halo(color: number, size: number, k = 2, opacity = 0.55) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), color: hdr(color, k), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity, toneMapped: false }));
-  s.scale.setScalar(size); return s;
+  s.scale.setScalar(size); s.userData.treatAsOpaque = true; return s; // light in air covers nothing: no second draw for ambient occlusion
 }
 function icon(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, color: number, k = 3) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
@@ -32,6 +32,7 @@ function icon(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void,
 function bothFaces(g: THREE.Group, mk: () => THREE.Mesh, z: number) {
   const a = mk(), back = a.geometry.clone().rotateY(Math.PI).translate(0, 0, -z);
   a.geometry = mergeGeometries([a.geometry.translate(0, 0, z), back]); g.add(a);
+  a.userData.treatAsOpaque = true; // it lies on the case and is shaded with it
 }
 
 const healthBody = [0.42, 0.3, 0.26] as const;
@@ -114,9 +115,13 @@ export class DropModels {
         const { color, map, opacity, blending, depthWrite, toneMapped } = part.material;
         const material = new THREE.MeshBasicMaterial({ color, map, opacity, blending, depthWrite, toneMapped, transparent: true });
         parts.push({ mesh: this.instance(new THREE.PlaneGeometry(1, 1), material, capacity), billboardSize: part.scale.x });
+        parts.at(-1)!.mesh.userData.treatAsOpaque = true;
       } else if (part instanceof THREE.Mesh) kit.add(part.material, part.geometry.clone().applyMatrix4(part.matrixWorld));
     }
-    for (const piece of kit.into()) parts.push({ mesh: this.instance(piece.geometry, piece.material, capacity) });
+    for (const piece of kit.into()) {
+      const mesh = this.instance(piece.geometry, piece.material, capacity); parts.push({ mesh });
+      mesh.userData.treatAsOpaque = (piece.material as THREE.Material).transparent;
+    }
     const batch = { parts, capacity, count: 0 };
     this.batches.set(kind, batch);
     return batch;

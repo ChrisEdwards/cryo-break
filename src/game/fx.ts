@@ -182,7 +182,7 @@ export class FX {
       roughness: 0.9, metalness: 0,
     });
     this.decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.32, 0.32), decalMat, DECAL_CAPACITY);
-    this.decals.name = 'Impact scorch decals';
+    this.decals.name = 'Impact scorch decals'; this.decals.userData.treatAsOpaque = true;
     this.decals.renderOrder = 2;
     this.decals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.decals.count = 0;
