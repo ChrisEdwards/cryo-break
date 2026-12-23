@@ -64,8 +64,8 @@ class VoiceBox {
       const m = (await r.json()) as { lines: Record<string, { file: string }> };
       for (const [k, e] of Object.entries(m.lines)) {
         this.files.set(k, e.file);
-        // prefetch every clip now (they're small); decoding waits for the AudioContext
-        this.raw.set(k, fetch(BASE + e.file).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null));
+        // prefetch every clip now (they're small), after whatever the level is waiting for; decoding waits for the AudioContext
+        this.raw.set(k, fetch(BASE + e.file, { priority: 'low' }).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null));
       }
     } catch { /* no recordings: speech engine only */ }
   }
