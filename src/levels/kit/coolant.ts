@@ -25,7 +25,7 @@ export interface GoldLineOptions {
 /** A thin satin-gold line. Keep it under 7 cm across: gold is plumbing here, never ornament. */
 export function goldLine(p: Part, corners: V3[], r = 0.024, o: GoldLineOptions = {}): Pipe {
   const line = new Pipe(corners, r, 4), seg = o.far ? 6 : 12, frost = o.frost ?? 0.35, every = o.every ?? 2.6;
-  p.add('gold', tube(line.points, r, seg, { swap: true, caps: true }), { slide: [hash(...corners[0]!) * 3, 0] });
+  p.add('gold', tube(line.points, r, seg, { swap: true, caps: true }), { slide: [hash(...corners[0]!) * 3, 0], fine: r });
   const joints = o.joints ?? line.straights(0.9).flatMap(([a, c]) => { const n = Math.max(1, Math.floor((c - a) / every)); return Array.from({ length: n }, (_, i) => a + (c - a) * (i + 0.5) / n); });
   for (const s of joints) bayonet(p, line.station(s), r, frost, o.far);
   for (const [a, c] of line.straights(0.4)) {

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { bounceVolume, type BounceField } from '../../render/materials/bounce-volume';
-import { RING, ringLots, ringMaterial } from '../../render/materials/ring';
+import { fineRing, RING_FINE, RING, ringLots, ringMaterial } from '../../render/materials/ring';
 import { clearIceMaterial, ICE } from '../../render/materials/ring-extras';
 import { HOAR, hoarMaterial } from '../../render/materials/hoar-feather';
 import { paintIndex } from '../../render/materials/ring-paints';
@@ -12,6 +12,7 @@ import { eachTier } from '../../render/tiers';
 import { CRANE_FROST } from './coldstorage-props';
 
 export const COLD_RING = 'ring-cold';
+const COLD_FINE = 'ring-cold-fine';
 /** Room, and the canyon behind the guard. */
 export const NORTH = -94, CANYON_END = -130.5;
 /** Extra frost everywhere, frost on what faces up, damp. */
@@ -84,18 +85,18 @@ export const coldLots = () => chilled(ringLots(), `${COLD_RING}-lots`);
 
 /** Draw what `build` makes in the room's own material. Only `casts` throws shadows. */
 export function inCold(b: LevelBuilder, build: () => void, casts = false) {
-  b.derive(COLD_RING, 'steel', () => chilled(ringMaterial(undefined, WEATHER), COLD_RING));
+  b.derive(COLD_RING, 'steel', () => chilled(ringMaterial(undefined, WEATHER), COLD_RING)); b.derive(COLD_FINE, 'steel', () => fineRing(chilled(ringMaterial(undefined, WEATHER), COLD_RING)));
   b.derive('cold-ice', 'ice', (m) => thaws(clearIceMaterial(m), 'cold-ice')); b.derive('decal-cold-drift', 'steel', () => thaws(softFrostMaterial(), 'decal-cold-drift'));
   b.derive('cold-hoar', 'steel', () => bounce().apply(thaws(hoarMaterial(), 'cold-hoar')));
   const geo = b.geo;
   b.geo = (mat, g, o) => {
     if (SWAPS[mat]) return geo.call(b, SWAPS[mat]!, g, { ...o, batch: SWAPS[mat] });
-    if (mat !== RING) return geo.call(b, mat, g, o);
+    if (mat !== RING && mat !== RING_FINE) return geo.call(b, mat, g, o);
     const skin = String(g.userData.skin ?? '');
     if (skin.startsWith(`${RING}:inkPad`)) eachTier(g, (t) => { const uv = t.getAttribute('uv').array as Float32Array; for (let i = 0; i < uv.length; i++) uv[i] = uv[i]! / BIG; });
     g.userData.skin = skin.replace(RING, COLD_RING);
     const shade = casts && o?.castShadow !== false, shell = o?.batch === 'shadow-shell';
-    geo.call(b, COLD_RING, g, { nativeUV: true, batch: shell ? 'shadow-shell' : shade ? 'cold-casts' : 'cold', castShadow: shade || shell });
+    geo.call(b, mat === RING ? COLD_RING : COLD_FINE, g, { nativeUV: true, batch: shell ? 'shadow-shell' : shade ? 'cold-casts' : 'cold', castShadow: shade || shell });
   };
   try { build(); } finally { b.geo = geo; }
 }

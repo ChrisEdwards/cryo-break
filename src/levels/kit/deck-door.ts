@@ -47,8 +47,8 @@ export function deckDoorFrame(w: number, h: number, o: DeckDoorOptions = {}): Pa
     }
     // The line of light, standing in a raised pearl channel.
     const lit = round(w, h, CORNER, 0.135).map(([x, y]): V3 => [x, y, D]);
-    q.add('pearlCool', molding(lit, F, [[-0.036, -0.004], [-0.036, 0.014], [-0.028, 0.022], [-0.015, 0.022], [-0.012, 0.006], [0.012, 0.006], [0.015, 0.022], [0.028, 0.022], [0.036, 0.014], [0.036, -0.004]], { caps: false, coarse: 0.004, shade: [1, 1, 1, 0.6, 0.5, 0.6, 1, 1, 1, 1] }), {});
-    q.lens(evenly(molding(lit.map(([x, y, z]): V3 => [x, y, z + 0.013]), F, [[-0.012, -0.004], [0.012, -0.004], [0.012, 0.004], [-0.012, 0.004]], { coarse: 0.003 })), o.color ?? 0xdce6f6, o.strength ?? 1.1);
+    q.add('pearlCool', molding(lit, F, [[-0.048, -0.004], [-0.048, 0.014], [-0.04, 0.022], [-0.027, 0.022], [-0.024, 0.006], [0.024, 0.006], [0.027, 0.022], [0.04, 0.022], [0.048, 0.014], [0.048, -0.004]], { caps: false, coarse: 0.004, shade: [1, 1, 1, 0.6, 0.5, 0.6, 1, 1, 1, 1] }), {});
+    q.lens(evenly(molding(lit.map(([x, y, z]): V3 => [x, y, z + 0.013]), F, [[-0.024, -0.004], [0.024, -0.004], [0.024, 0.004], [-0.024, 0.004]], { coarse: 0.003 })), o.color ?? 0xdce6f6, o.strength ?? 1.1);
     for (const s of [-1, 1]) for (let y = 0.3; y < h - 0.4; y += 0.72) q.add('stainless', screwHead(0.012).translate(s * (w / 2 + 0.215), y, D), {});
     for (let x = -w / 2 + 0.5; x <= w / 2 - 0.4; x += (w - 1) / 3) q.add('stainless', screwHead(0.012).translate(x, h + 0.215, D), {});
     // Feet.

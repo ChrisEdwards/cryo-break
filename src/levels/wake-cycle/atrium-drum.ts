@@ -5,12 +5,13 @@ import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { shadowShell } from '../kit/casting';
 import { coolantMain, goldLine } from '../kit/coolant';
-import { molding } from '../kit/molding';
+import { archLine, molding } from '../kit/molding';
 import { hash, Part } from '../kit/paint';
 import { runs, type Opening } from '../kit/run';
 import { box, Faces, plate, tube, turn, unit, type V2, type Vert } from '../kit/shape';
 import { VAULT_WALL, vaultBay, vaultRib, vaultWalls } from '../kit/vault';
 import type { Outline } from '../shared/blockout';
+import { plantBays, switchBay } from './atrium-plant';
 
 /** The hall's centre. */
 export const AC = -81;
@@ -23,6 +24,8 @@ const RIBS: V2[] = [[22, 0], [17.8, 12.95], [7.2, 20], [-7.2, 20], [-17.8, 12.95
 const DRUM: Outline = RIBS.map(([x, z]) => [x, z + AC]);
 /** The octagon, with a point wherever a rib comes down, so that no bay runs behind one. */
 const HALL: Outline = [[-16, -61], [-7.2, -61], [7.2, -61], [16, -61], [20, -65], [20, -68.05], [20, -93.95], [20, -97], [16, -101], [7.2, -101], [-7.2, -101], [-16, -101], [-20, -97], [-20, -93.95], [-20, -68.05], [-20, -65]];
+/** Its cut corners, where the plant bays are. */
+const CORNERS = [3, 7, 11, 15];
 const SOUTH = 1, EAST = 5, NORTH_EAST = 8, NORTH = 9, NORTH_WEST = 10, WEST = 13;
 const DOORS: Opening[] = [
   { edge: SOUTH, along: 7.2, width: 3, bottom: 0, top: 3.5 }, { edge: EAST, along: 12.95, width: 3, bottom: 0, top: 3.5 },
@@ -89,18 +92,23 @@ export function buildDrum(b: LevelBuilder) {
   ribs(b);
   ring(b);
   // Nothing next door shows through a joint, and no lamp shines through one.
-  shadowShell(b, { outline: HALL, floor: 0, roof: CORNICE, openings: DOORS, back: 0.56 });
+  // Round the plant bays it goes out to the square of the room.
+  const square = HALL.flatMap((q, i): Outline => (CORNERS.includes(i) ? [q, [Math.sign(q[0]) * 20, q[1] < AC ? -101 : -61]] : [q]));
+  shadowShell(b, { outline: square, floor: 0, roof: CORNICE, openings: DOORS.map((d) => ({ ...d, edge: d.edge + CORNERS.filter((c) => c < d.edge).length })), back: 0.56 });
 }
 
 /** Under the walk: quilted bays between slim pearl posts, with the plumbing climbing past. */
 function lowerWalls(b: LevelBuilder) {
   const style = { ...VAULT_WALL, pulse: false, pitch: 2.9, post0: 0.24, post: 'plum' as const }, open = { outline: HALL, openings: DOORS, face: 0 }, north = [NORTH_EAST, NORTH, NORTH_WEST];
   const fills = ['quilt', 'riser', 'quilt', 'quilt', 'hatch', 'quilt', 'riser'] as const;
-  vaultWalls(b, { ...open, floor: 0, roof: 5.7, style, skip: north, seed: 3, bay: ({ edge, index, x0, x1, run }) => {
+  vaultWalls(b, { ...open, floor: 0, roof: 5.7, style, skip: [...north, ...CORNERS], seed: 3, bay: ({ edge, index, x0, x1, run }) => {
     const [x, , z] = run.at((x0 + x1) / 2, 0, 0), half = (x1 - x0) / 2;
+    // One bay beyond each side door holds switchgear.
+    if (Math.abs(x) > 19 && Math.abs(z + 86.2) < half) { switchBay(2 * half, edge).place(b, run.matrix.clone().multiply(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, 0, 0))); return { fill: 'bare', recess: 0.45 }; }
     if (z > -62 && Math.abs(Math.abs(x) - 6) < half + 0.5) return 'quilt'; // the entrance's two signs hang here
     return fills[(edge * 3 + index) % fills.length];
   } });
+  plantBays(b, runs(HALL, { face: 0 }).filter(({ edge }) => CORNERS.includes(edge)));
   // The dais side stands a step higher, and is plain where the watch's screens hang.
   vaultWalls(b, { ...open, floor: 1.2, roof: 5.7, style, skip: HALL.map((_, i) => i).filter((i) => !north.includes(i)), seed: 9,
     bay: ({ edge, x0, x1, run }) => { const x = Math.abs(run.at((x0 + x1) / 2, 0, 0)[0]); return edge === NORTH || x < 9.6 ? 'plain' : x > 12 ? 'riser' : 'quilt'; } });
@@ -132,6 +140,8 @@ function arcade(b: LevelBuilder) {
 /** The arch's trim, carried down either side to the walk (`vaultBay` trims only the curve). */
 function jambs(p: Part, x: number, h: number, half: number) {
   const spring = h - 0.286 - Math.min(half, (h - 0.286 - 0.38) * 0.4), W = 0.266, sec: V2[] = [[0, 0], [0, 0.082], [0.045, 0.082], [0.062, 0.096], [0.2, 0.096], [0.214, 0.122], [W - 0.012, 0.128], [W, 0.118], [W, 0]];
+  // A gold line rides on the trim, up one side and down the other.
+  goldLine(p, [[x - half - 0.13, 0, 0.17], ...archLine(2 * (half + 0.13), spring, Math.min(half, (h - 0.286 - 0.38) * 0.4) + 0.13, 20).map(([a, y]): V3 => [x + a, y, 0.17]), [x + half + 0.13, 0, 0.17]], 0.026, { joints: [1.7], clips: 1.4 });
   for (const s of [-1, 1]) p.add('pearl', molding(s > 0 ? [[x + half, spring + 0.01, 0], [x + half, 0, 0]] : [[x - half, 0, 0], [x - half, spring + 0.01, 0]], [0, 0, 1], sec, { caps: false }), {});
 }
 /** Where the arches' lamps hang: atrium-light.ts lets their light fall down the padding. */
@@ -247,7 +257,7 @@ function ring(b: LevelBuilder) {
   p.add('pearl', turn([[1.9, y], [2.56, y], [2.62, y + 0.05], [2.62, y + 0.26], [2.5, y + 0.36], [2.02, y + 0.36], [1.9, y + 0.26], [1.9, y]], 64).translate(0, 0, AC), {});
   for (const [x, z] of [1, 4, 6, 9].map((i) => RIBS[i]!)) {
     const r = Math.hypot(x, z), at = (d: number, h: number): V3 => [x / r * d, h, AC + z / r * d];
-    p.add('steelDark', tube([at(2.6, y + 0.18), at(r - 1.0, STAY)], 0.035, 8, { swap: true }), {});
+    p.add('steelDark', tube([at(2.6, y + 0.18), at(r - 1.0, STAY)], 0.035, 8, { swap: true }), { fine: 0.035 });
     for (const [a, c] of [[at(2.45, y + 0.12), at(3.1, y + 0.36)], [at(r - 1.7, STAY - 0.2), at(r - 0.9, STAY + 0.03)]] as const) p.add('pearlCool', tube([a, c], 0.085, 10, { swap: true, caps: true }), {});
   }
   p.place(b, [0, 0, 0]);

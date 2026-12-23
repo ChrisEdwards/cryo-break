@@ -11,6 +11,8 @@ export { Tiered, eachTier, type TierPiece } from './later';
 
 /** Pixels a metre covers one metre off, at 1080 lines and the game's own lens: what the distances below are reckoned in. */
 const LENS = 806;
+/** The same for the view being drawn: how many pixels a metre covers one metre off. */
+export const lensNow = { value: LENS };
 /** Detail this deep is let go once it covers about half a pixel: rubbed edges are bright, and show thinner than they are. */
 export const goneBy = (depth: number) => depth * LENS / 0.55;
 /** A whole small thing is let go at under two pixels across. */
@@ -80,6 +82,7 @@ export class CellMesh extends THREE.BatchedMesh {
     at.setFromMatrixPosition(eye.matrixWorld);
     // More lines or a longer lens show detail from farther off.
     const lens = eye.projectionMatrix.elements[5]! * renderer.domElement.height / 2, scale = Math.min(1.6, Math.max(0.6, LENS / lens));
+    if (!shadow) lensNow.value = lens;
     let k = 0;
     for (const c of this.cells) {
       if (!frustum.intersectsSphere(c.sphere) || !frustum.intersectsBox(c.box) || (!shadow && this.within && !reaches(c.box, this.within))) continue;
@@ -97,7 +100,7 @@ export const reaches = (box: THREE.Box3, planes: THREE.Plane[]) => planes.every(
 /** How many of the sorted distances are at most d. */
 function past(sorted: Float32Array, d: number) { let a = 0, b = sorted.length; while (a < b) { const m = (a + b) >> 1; if (sorted[m]! <= d) a = m + 1; else b = m; } return a; }
 
-const NAMES = ['position', 'normal', 'uv', 'color'] as const;
+const NAMES = ['position', 'normal', 'uv', 'color', 'fine'] as const;
 /** Merge soups, tiered or not, into one CellMesh. */
 export function cellMesh(parts: THREE.BufferGeometry[], material: THREE.Material): CellMesh {
   const { cells, geometry } = packCells(parts); return new CellMesh(cells.length, material).fill(cells, geometry);

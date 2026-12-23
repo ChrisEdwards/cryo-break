@@ -1,6 +1,6 @@
 // Put a painted shape into the level. Everything in the ring material goes through here.
 import * as THREE from 'three';
-import { DRY, RING, SHADE, paintByte, ringMaterial } from '../../render/materials/ring';
+import { DRY, RING, RING_FINE, SHADE, fineRing, paintByte, ringMaterial } from '../../render/materials/ring';
 import type { RingPaintName } from '../../render/materials/ring-paints';
 import type { LevelBuilder } from '../../game/level';
 import { DECAL, ICE, LENS, LENS_GAIN, WASH, clearIceMaterial, lensMaterial, washMaterial } from '../../render/materials/ring-extras';
@@ -22,6 +22,8 @@ export interface Coat {
   /** Metres to slide the texture, so that neighbours don't match. `true` picks a spot from the piece's own place. */
   slide?: [number, number] | true;
   shadow?: boolean;
+  /** A thin tube's radius in metres: it is never drawn finer than a pixel (`fineRing`). One draw a room for them all. */
+  fine?: number;
   /** Own draw call: something a script moves or hides. */
   batch?: string;
 }
@@ -56,7 +58,12 @@ export function put(b: LevelBuilder, paint: Paint, g: G, coat: Coat = {}) {
   // Rounded: the last digits of a sine differ from one browser to the next, and with the name the whole level's bake.
   const short = (v: number) => +v.toFixed(4), { slide } = coat;
   g.userData.skin = `${RING}:${paint}:${Array.isArray(slide) ? slide.map(short) : slide ?? ''}:${short(coat.shade ?? 1)}`;
-  b.geo(RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
+  if (coat.fine) {
+    const r = coat.fine;
+    whenMade(g, (t) => eachTier(t, (one) => one.setAttribute('fine', new THREE.BufferAttribute(new Float32Array(one.getAttribute('position').count).fill(r), 1))));
+    b.derive(RING_FINE, 'steel', () => fineRing(ringMaterial()));
+  }
+  b.geo(coat.fine ? RING_FINE : RING, g, { nativeUV: true, ...(coat.batch || coat.shadow === false ? { batch: coat.batch ?? 'ring-quiet', castShadow: coat.shadow !== false } : {}) });
 }
 /** Write a paint and its coat into a shape's colours. */
 function paintOn(paint: Paint, g: G, coat: Coat) {

@@ -7,12 +7,15 @@
 // The surfaces are baked files (scripts/textures.ts), decoded off the main thread and copied to the GPU a layer at a
 // time. A level loads only those its own paints are made of.
 import * as THREE from 'three';
+import { lensNow } from '../tiers';
 import { macroNoise } from './macro';
 import { RING_LAYERS, RING_LAYER_SIZE, type RingLayer } from './ring-layers';
 import { RING_MEANS } from './ring-means';
 import { RING_PAINTS, RING_PAINT_NAMES, paintIndex, paintTile, type RingPaintName } from './ring-paints';
 
 export const RING = 'ring';
+/** The same for thin tubes seen from far off (`fineRing`). */
+export const RING_FINE = 'ring-fine';
 /** The same material in the Heart: no frost, damp, and lit by the garden instead of the frozen farm. */
 export const GARDEN_RING = 'ring-garden';
 /** Neutral shade byte, and the cold byte of a dry surface. */
@@ -123,6 +126,10 @@ const VERTEX_PARS = /* glsl */`
     attribute vec4 ringLot; // per instance: tone, rubbing, extra frost, and 0..1 which production lot
     uniform vec4 uRingNear; // instances this close are drawn by the detailed pool instead (w = metres)
     varying float vRingHue;
+  #endif
+  #ifdef RING_FINE
+    attribute float fine; // a tube's radius, metres
+    uniform float uRingLens;
   #endif
 `;
 const PARS = /* glsl */`
@@ -282,6 +289,10 @@ export function ringLots(near?: { value: THREE.Vector4 }) {
   return m;
 }
 
+/** Make a ring material draw tubes that carry `fine` (a coat's `fine`) never thinner than 1.3 pixels, and darker by as much as
+ * they are widened. Finer than a pixel, a pale line breaks up into dashes that crawl as you move. */
+export function fineRing<M extends THREE.MeshStandardMaterial>(m: M): M { m.defines = { ...m.defines, RING_FINE: '' }; m.name += '-fine'; return m; }
+
 /** `weather` is RING_COLD, or your own for something whose frost comes and goes. */
 export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: THREE.Vector3 } = RING_COLD, lots?: { value: THREE.Vector4 }) {
   if (!lots && weather === RING_COLD) ringMaps(renderer);
@@ -292,7 +303,7 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
     ringMaps(renderer);
     Object.assign(shader.uniforms, {
       uRingColor: U.color, uRingData: U.data, uRingFrost: U.frost, uRingMacro: { value: macroNoise() },
-      uRingPaint: U.paint, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}),
+      uRingPaint: U.paint, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}), ...(m.defines?.RING_FINE !== undefined ? { uRingLens: lensNow } : {}),
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
@@ -307,6 +318,10 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
         #endif
         vRingW = (ringM * vec4(transformed, 1.0)).xyz;
         vRingN = normalize(mat3(ringM) * objectNormal);
+        #ifdef RING_FINE
+          float least = 0.65 * distance(vRingW, cameraPosition) / uRingLens;
+          if (fine < least) { transformed += objectNormal * (least - fine); vRing.g *= max(0.3, fine / least); }
+        #endif
         #ifdef RING_LOTS
           vRing.g = min(1.0, vRing.g * ringLot.x); vRing.b = min(1.0, vRing.b * ringLot.y); vRing.a = clamp(vRing.a + ringLot.z * 0.5, 0.0, 1.0);
           vRingUv += fract(ringLot.w * vec2(17.3, 41.7)) * 5.0;
