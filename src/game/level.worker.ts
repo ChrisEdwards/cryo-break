@@ -5,11 +5,16 @@ import type { Orders } from './level-crew';
 import { makeShare, shapesOf, type Report } from './level-share';
 import { cargo } from './static-lots';
 
-shutStudio();
+performance.measure('crew: started', { start: 0 }); shutStudio();
+let clock = performance.now(); const took = (what: string) => { performance.measure(`crew: ${what}`, { start: clock }); clock = performance.now(); };
 // Everything it needs to know is in its name: a message to a worker that is starting up waits for the page to have a moment.
 const { id, bake: at, hand, hands } = JSON.parse(self.name) as Orders;
 const known = fetch(at).then((r) => (r.ok ? r.json() as Promise<Bake | null> : null)).catch(() => null);
-const pieces = shapesOf(id);
+const pieces = shapesOf(id); took('build');
 void known.then((bake) => {
-  for (const r of makeShare(pieces, bake, bake?.lots ? shareOut(bake, hands)[hand]! : [])) (postMessage as (m: Report, t: Transferable[]) => void)(r, 'load' in r ? cargo(r.load) : []);
+  took('bake');
+  for (const r of makeShare(pieces, bake, bake?.lots ? shareOut(bake, hands)[hand]! : [])) {
+    if ('lot' in r) { const { mat, zone } = bake!.lots![r.lot]!; took(`${mat} in ${zone}`); }
+    (postMessage as (m: Report, t: Transferable[]) => void)(r, 'load' in r ? cargo(r.load) : []);
+  }
 });

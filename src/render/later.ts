@@ -20,7 +20,9 @@ export class Tiered extends THREE.BufferGeometry {
 }
 
 type Step = THREE.Matrix4 | ((g: THREE.BufferGeometry) => void);
-interface Recipe { make: () => THREE.BufferGeometry; steps: Step[]; reach?: () => readonly [number, number] }
+/** `closely`: the first answer didn't settle it, so take some more trouble. */
+type Reach = (closely?: boolean) => readonly [number, number];
+interface Recipe { make: () => THREE.BufferGeometry; steps: Step[]; reach?: Reach }
 
 class Later extends Tiered {
   declare recipe: Recipe;
@@ -83,7 +85,7 @@ export function cook(g: THREE.BufferGeometry): THREE.BufferGeometry {
 /** The shape as it is now, whatever is done to it afterwards. */
 export const still = (g: THREE.BufferGeometry) => g instanceof Later ? g.clone() : g;
 /** How far its farthest corner lies from its first, at least and at most, where that is known without making it. */
-export function reachOf(g: THREE.BufferGeometry): readonly [number, number] | null {
+export function reachOf(g: THREE.BufferGeometry, closely = false): readonly [number, number] | null {
   if (!(g instanceof Later) || !g.recipe.reach) return null;
   // Turned and moved, nothing changes. Stretched, no length changes by more than the matrix's own least and most.
   let least = 1, most = 1;
@@ -92,6 +94,6 @@ export function reachOf(g: THREE.BufferGeometry): readonly [number, number] | nu
     const off = Math.sqrt((x / mean - 1) ** 2 + (y / mean - 1) ** 2 + (z / mean - 1) ** 2 + 2 * (dot(0, 4) ** 2 + dot(0, 8) ** 2 + dot(4, 8) ** 2) / mean ** 2);
     least *= Math.sqrt(mean * Math.max(0, 1 - off)); most *= Math.sqrt(mean * (1 + off));
   }
-  const [lo, hi] = g.recipe.reach();
+  const [lo, hi] = g.recipe.reach(closely);
   return [lo > 0 ? lo * least : lo, hi * most];
 }

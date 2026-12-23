@@ -98,7 +98,7 @@ export function toRing(g: THREE.BufferGeometry): THREE.BufferGeometry {
 
 /** Nothing in it reaches 13 cm from its first point. */
 function tiny(g: G) {
-  const reach = reachOf(g); if (reach && reach[0] > 0.13) return false; if (reach && reach[1] < 0.13) return true;
+  for (const closely of [false, true]) { const reach = reachOf(g, closely); if (reach && reach[0] > 0.13) return false; if (reach && reach[1] < 0.13) return true; }
   const p = cook(g).getAttribute('position').array; if (!p.length) return false;
   for (let i = 3; i < p.length; i += 3) if (Math.hypot(p[i]! - p[0]!, p[i + 1]! - p[1]!, p[i + 2]! - p[2]!) > 0.13) return false;
   return true;

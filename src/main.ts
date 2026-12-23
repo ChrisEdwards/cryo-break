@@ -43,7 +43,11 @@ const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString
 const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked/${id}.json`, location.href).href;
 const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
+/** One step of a load, for `npm run load-time` to print. */
+const took = (what: string, start: number) => { performance.measure(`load:${what}`, { start }); return performance.now(); };
+
 async function boot() {
+  let clock = took('code', 0);
   // the level shown behind the title (and started by its first button)
   const requested = params.get('level') ?? '';
   const shaft = requested === 'climb-course' ? await import('./dev/climb-course') : null;
@@ -77,6 +81,7 @@ async function boot() {
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
   const keepTex = new Set<THREE.Texture>([env]);
+  clock = took('page', clock);
 
   // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
   let game!: Game, post!: Post, loading = false;
@@ -97,13 +102,17 @@ async function boot() {
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset();
+    clock = performance.now();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
     const [from] = await Promise.all([baked(def.id), g.physics.init(), def.preload?.(renderer, keepTex), staffed()]);
     g.bake = { from: afresh ? null : from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
     if (from?.lots) g.crew = crew; else crew?.dismiss();
+    clock = took('waited to begin', clock);
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam, def.samples);
+    clock = took('post', clock);
     await g.init(renderer, mats, env, p);
+    clock = took('game', clock);
     g.applyLoadout(loadout);
     g.onFinish = onFinish;
     game = g; post = p;
@@ -115,8 +124,10 @@ async function boot() {
     renderer.compile(g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
+    clock = took('shaders', clock);
     await Promise.all([paintsDry(), ringDry(), g.standing, hud.ready, g.podWindow?.ready]); // the drivers have been linking those shaders meanwhile
     g.foliage?.prewarm(renderer, g.scene, g.camera, g.spotPool);
+    clock = took('last of it', clock);
     loading = false;
   }
 

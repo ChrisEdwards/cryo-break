@@ -219,20 +219,21 @@ export class Game {
     this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
     const b = new LevelBuilder(this.physics); b.level = this.def.id; b.bake = this.bake; b.crewed = this.def.id in CREWED;
-    this.def.build(b);
+    let clock = performance.now(); const took = (what: string) => { performance.measure(`load: · ${what}`, { start: clock }); clock = performance.now(); };
+    this.def.build(b); took('build');
     const names = b.materialNames(), ring = names.some((n) => n.startsWith(RING)) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);
     // every robot this level fields wears a unique skin baked once a session: bake them now, not at a wave's first spawn
     const fielded = new Set<string>([...b.data.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...b.data.dormant.map((d) => d.type), ...(b.data.reinforce?.squads.flatMap((q) => q.units) ?? [])]);
     for (const t of fielded) (ROBOT_SKINS as Record<string, { materials(): unknown } | undefined>)[t]?.materials();
-    this.level = b.data;
+    took('materials'); this.level = b.data;
     let built: THREE.Group;
     if (this.crew && fits(this.bake!.from, b.staticPieces())) {
       built = b.frame(mats, this.bake!.from.lots!);
       this.standing = Promise.all([this.crew.fill([...built.children]), ring?.ready]).then(() => {});
       this.standing.catch(() => {}); // (whoever waits for it hears of it)
     } else { this.crew?.dismiss(); built = b.build(mats); await ring?.ready; }
-    this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
+    took('frame'); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
     if (b.coplanar.ms) performance.measure(b.coplanar.baked ? 'load:planes known' : 'load:planes searched for', { start: performance.now() - b.coplanar.ms, duration: b.coplanar.ms });
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     const water = this.level.water;
@@ -282,7 +283,7 @@ export class Game {
       if (kind === 'steam') for (let i = 0; i < 16; i++) this.fx.smoke.spawn(pos, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)).multiplyScalar(2.5), new THREE.Color(0.75, 0.8, 0.85), rnd(0.25, 0.5), rnd(1.2, 2.2), 0.1, 1.5, 1.2, 0.18);
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
-    this.script.init?.();
+    took('things'); this.script.init?.(); took('script');
     this.buildSpark();
     this.player = new Player(this);
     this.player.init(v3(this.level.start), this.level.startYaw);

@@ -1,5 +1,6 @@
 // Where a level's loading time goes, on the built game as players get it:
-//   npm run load-time -- [level] [--runs 5] [--profile] [--continue [seconds]]
+//   npm run load-time -- [level] [--runs 5] [--profile] [--timeline] [--continue [seconds]]
+// `--timeline`: each run on one clock, page and workers side by side.
 // `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
 // the level's first frame. It also says how long the click took to be answered on screen.
 // Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
@@ -8,7 +9,7 @@ import { build, preview } from 'vite';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), profile = args.includes('--profile');
+const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), profile = args.includes('--profile'), timeline = args.includes('--timeline');
 const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && !/^\d/.test(a)) ?? 'hydroponics';
 const resume = args.includes('--continue'), think = Number(args[args.indexOf('--continue') + 1]) || 0;
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
@@ -20,6 +21,7 @@ if (resume) await context.addInitScript((id) => localStorage.setItem('cryo-break
 for (let i = 0; i <= runs; i++) {
   const page = await context.newPage(), cdp = await context.newCDPSession(page), last = profile && i === runs;
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+  if (timeline && i) await browser.startTracing(page, { categories: ['blink.user_timing', '__metadata', 'devtools.timeline', 'disabled-by-default-v8.gc'] });
   if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}&playtest`}`);
   await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
@@ -36,12 +38,30 @@ for (let i = 0; i <= runs; i++) {
   ms.total -= from; if (resume) ms.marks.push(`answered in ${Math.round(answered)} ms`);
   if (i) times.push(ms.total); // the first fills the caches
   console.log(`${i ? `run ${i}` : 'cold '}  ${(ms.total / 1000).toFixed(2)}s  ${ms.marks.join(' · ')}`);
+  if (timeline && i) lanes(JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: Slice[] });
   if (last) report((await cdp.send('Profiler.stop')).profile);
   await page.close();
 }
 times.sort((a, b) => a - b);
 console.log(`${level}: median ${(times[times.length >> 1]! / 1000).toFixed(2)}s, best ${(times[0]! / 1000).toFixed(2)}s of ${times.length}`);
 await browser.close(); server.httpServer.close(); process.exit(0);
+
+interface Slice { name: string; ph: string; ts: number; dur?: number; pid: number; tid: number; id?: string; id2?: { local?: string }; cat: string; args?: { name?: string } }
+function lanes({ traceEvents }: { traceEvents: Slice[] }) {
+  const open = new Map<string, Slice>(), marks: { t: number; d: number; tid: string; name: string }[] = [], names = new Map<string, string>();
+  for (const e of traceEvents) if (e.name === 'thread_name') names.set(`${e.pid}/${e.tid}`, e.args!.name!);
+  for (const e of traceEvents.sort((a, b) => a.ts - b.ts)) {
+    if (!e.cat.includes('user_timing') || !/^(load|crew|paint):/.test(e.name)) continue;
+    const k = `${e.pid} ${e.tid} ${e.name} ${e.id ?? e.id2?.local}`;
+    if (e.ph === 'b') open.set(k, e); else if (e.ph === 'e') { const b = open.get(k); if (b) marks.push({ t: b.ts, d: (e.ts - b.ts) / 1000, tid: `${e.pid}/${e.tid}`, name: e.name }); }
+  }
+  const zero = marks.find((m) => m.name === 'load:code')?.t ?? Math.min(...marks.map((m) => m.t));
+  for (const tid of new Set(marks.map((m) => m.tid))) {
+    const own = marks.filter((m) => m.tid === tid).sort((a, b) => a.t - b.t || b.d - a.d);
+    console.log(`\n${names.get(tid)} ${tid}`);
+    for (const m of own) console.log(`  ${((m.t - zero) / 1000).toFixed(0).padStart(5)} +${m.d.toFixed(0).padStart(4)}  ${m.name}`);
+  }
+}
 
 interface Node { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }
 function report(p: { nodes: Node[]; samples?: number[]; timeDeltas?: number[] }) {

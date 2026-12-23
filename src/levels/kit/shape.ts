@@ -59,12 +59,26 @@ export function box(w: number, h: number, d: number, c = 0.01, o: BoxOptions = {
   c = Math.min(c, w * 0.4, h * 0.4, d * 0.4);
   // The farthest corner from one on the face across `a`, whose corners lie `c` in from its edges.
   const from = (a: number, b: number, e: number) => Math.max(Math.hypot(a, b - 2 * c, e - 2 * c), Math.hypot(a - c, b - c, e - 2 * c), Math.hypot(a - c, b - 2 * c, e - c));
-  return later(() => tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o)), () => {
+  return later(() => tiered(cut(w, h, d, c, o), Math.max(c, COARSE), () => cut(w, h, d, 0, o)), (closely) => {
+    if (closely) { const far = cornersReach(w, h, d, c, o); return [far - 1e-5, far + 1e-5]; }
     const all = [from(w, h, d), from(h, w, d), from(d, w, h)], out = o.open?.length ?? 0;
     // (beside a face left out, its neighbours run right to the edge; with three gone, all that's sure is one face, corner to corner)
     if (out) return [(out > 2 ? Math.min(Math.hypot(w, h), Math.hypot(h, d), Math.hypot(w, d)) - 3 * c : Math.hypot(w, h, d) - 4 * c) - 1e-5, Math.hypot(w, h, d) + 1e-5];
     return [Math.min(...all) - 1e-5, Math.max(...all) + 1e-5];
   });
+}
+/** How far a box's farthest corner lies from the first one `cut` makes, from its corners alone. */
+function cornersReach(w: number, h: number, d: number, c: number, o: BoxOptions) {
+  const half = [w / 2, h / 2, d / 2], open = [0, 1, 2].map((a) => [-1, 1].map((s) => !!o.open?.includes(`${s > 0 ? '+' : '-'}${'xyz'[a]}` as Side)));
+  let first: number[] | null = null, far = 0;
+  for (let axis = 0; axis < 3; axis++) for (const s of [0, 1]) {
+    if (open[axis]![s]) continue;
+    const u = (axis + 1) % 3, v = (axis + 2) % 3, bare = axis === 2 && s && o.border;
+    const at = (su: number, sv: number) => { const p = [0, 0, 0]; p[axis] = (s * 2 - 1) * half[axis]!; for (const [e, t] of [[u, su], [v, sv]] as const) p[e] = (t * 2 - 1) * (half[e]! - (open[e]![t] && !bare ? 0 : c)); return p; };
+    first ??= s ? at(0, 0) : at(0, 1);
+    for (const su of [0, 1]) for (const sv of [0, 1]) { const p = at(su, sv); far = Math.max(far, Math.hypot(p[0]! - first[0]!, p[1]! - first[1]!, p[2]! - first[2]!)); }
+  }
+  return far;
 }
 interface BoxOptions { open?: Side[]; border?: number; wear?: number }
 function cut(w: number, h: number, d: number, c: number, o: BoxOptions): G {
@@ -275,13 +289,27 @@ export function frames(points: P[]) {
 /** A round tube through points already dense enough to be smooth. uv: along (v), round (u) in metres.
  * `shade` as a function of angle's downness makes undersides darker. */
 export function tube(points: P[], r: number | ((t: number) => number), seg = 12, o: TubeOptions = {}): G {
-  return later(() => tubeOf(points, r, seg, o), () => { const [lo, hi] = span(points); if (typeof r === 'number') return [lo - r * 2, hi + r * 2];
+  return later(() => tubeOf(points, r, seg, o), (closely) => {
+    if (closely) { const far = ringsReach(points, r, seg); return [far - 1e-5, far + 1e-5]; }
+    const [lo, hi] = span(points); if (typeof r === 'number') return [lo - r * 2, hi + r * 2];
     let l = 0, w = 0; const at = points.map((p, i) => l += i ? Math.hypot(...sub(p, points[i - 1]!)) : 0); for (const a of at) w = Math.max(w, r(a / (l || 1)));
     return [lo - w - r(0), hi + w + r(0)]; });
 }
+/** How far a tube's farthest corner lies from the first one `hoseOf` makes, without its faces. */
+function ringsReach(points: P[], r: number | ((t: number) => number), seg: number) {
+  points = distinct(points); seg = enough(seg, typeof r === 'number' ? r : r(0.5));
+  const F = frames(points), at = [0]; for (let i = 1; i < points.length; i++) at.push(at[i - 1]! + Math.hypot(...sub(points[i]!, points[i - 1]!)));
+  const total = at.at(-1)! || 1, first = F[0]!, r0 = typeof r === 'number' ? r : r(0), x0 = first.p[0]! + first.n[0] * r0, y0 = first.p[1]! + first.n[1] * r0, z0 = first.p[2]! + first.n[2] * r0; let far = 0;
+  F.forEach(({ p, n, b }, i) => {
+    const rr = typeof r === 'number' ? r : r(at[i]! / total);
+    for (let k = 0; k < seg; k++) { const a = k / seg * Math.PI * 2, c = Math.cos(a) * rr, s = Math.sin(a) * rr; far = Math.max(far, (p[0]! + n[0] * c + b[0] * s - x0) ** 2 + (p[1]! + n[1] * c + b[1] * s - y0) ** 2 + (p[2]! + n[2] * c + b[2] * s - z0) ** 2); }
+  });
+  return Math.sqrt(far);
+}
+/** Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame. */
+const distinct = (points: P[]) => points.filter((q, i) => !i || Math.hypot(...sub(q, points[i - 1]!)) > 1e-5);
 function tubeOf(points: P[], r: number | ((t: number) => number), seg: number, o: TubeOptions): G {
-  // Two points in one place have no direction: their normals come out as nothing, and one such pixel blackens the frame.
-  points = points.filter((q, i) => !i || Math.hypot(...sub(q, points[i - 1]!)) > 1e-5);
+  points = distinct(points);
   const big = typeof r === 'number' ? r : r(0.5);
   seg = enough(seg, big);
   return tiered(hoseOf(points, r, seg, o), COARSE, () => {

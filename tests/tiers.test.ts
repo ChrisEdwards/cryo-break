@@ -61,12 +61,12 @@ describe('how big a shape is, without making it', () => {
   // the page build a shape that only the workers need (300 ms of Level 1's load).
   it('holds the true size between its bounds', () => {
     const skew = new THREE.Matrix4().makeScale(1.3, 0.8, 1).multiply(new THREE.Matrix4().makeRotationZ(0.7)), arc = Array.from({ length: 9 }, (_, i): [number, number, number] => [i * 0.03, Math.sin(i), 0]);
-    const all = [box(0.1, 0.07, 0.05), box(0.4, 0.02, 0.3, 0.01, { open: ['+x', '-x', '+y'] }), box(0.1, 0.07, 0.05).applyMatrix4(skew), turn([[0.04, 0], [0.06, 0.05], [0.02, 0.09]], 14), turn([[0.05, 0], [0.05, 0.1]], 12, { from: 0.4, arc: 1.2 }),
+    const all = [box(0.1, 0.07, 0.05), box(0.1, 0.07, 0.05, 0.01, { open: ['-x', '-y'] }), box(0.3, 0.2, 0.05, 0.01, { open: ['-x', '+x', '-y', '+y', '-z'], border: 0.3 }), tube(arc, 0.02, 12, { caps: true }), tube(arc.slice(0, 2), 0.05), box(0.4, 0.02, 0.3, 0.01, { open: ['+x', '-x', '+y'] }), box(0.1, 0.07, 0.05).applyMatrix4(skew), turn([[0.04, 0], [0.06, 0.05], [0.02, 0.09]], 14), turn([[0.05, 0], [0.05, 0.1]], 12, { from: 0.4, arc: 1.2 }),
       turn([[0.05, 0], [0.05, 0.1]], 24, { flute: (a) => 1 + 0.2 * Math.cos(6 * a) }), rod(0.01, 0.12), tube(arc, 0.02), tube(arc, (t) => 0.01 + 0.02 * t), bentSheet([arc, arc.map(([x, y, z]) => [x, y, z + 0.2])], [0, 5, 0])];
     all.forEach((g, i) => {
-      const [lo, hi] = reachOf(g)!, p = cook(g).getAttribute('position').array; let far = 0;
+      const p = cook(g).getAttribute('position').array; let far = 0;
       for (let k = 3; k < p.length; k += 3) far = Math.max(far, Math.hypot(p[k]! - p[0]!, p[k + 1]! - p[1]!, p[k + 2]! - p[2]!));
-      expect(far, `shape ${i} at least`).toBeGreaterThanOrEqual(lo - 1e-6); expect(far, `shape ${i} at most`).toBeLessThanOrEqual(hi + 1e-6);
+      for (const closely of [false, true]) { const [lo, hi] = reachOf(g, closely)!; expect(far, `shape ${i} at least`).toBeGreaterThanOrEqual(lo - 1e-6); expect(far, `shape ${i} at most`).toBeLessThanOrEqual(hi + 1e-6); }
     });
   });
 });
