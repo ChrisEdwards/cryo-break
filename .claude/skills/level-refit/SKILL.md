@@ -14,14 +14,14 @@ Every rule here was paid for on Level 2 (twelve rooms, December 2026). Add what 
 3. **Fix the cameras.** Two to four poses a room in `playtest.json`: the first sight of it, the hero object, the view back, the fight. Every later comparison uses these, so choose them once.
 4. **Make the pictures, master first.** Shoot plates, paint one master, approve it, then paint the rest with the master attached and a written list of what must look the same in all of them (materials, doors, lamps, pipes). The Tower Hall's first pictures were made separately from text: they disagreed with each other and with the room, and had to be redone.
 5. **Make an expensive room cheap before making it beautiful,** and land that alone. The Tower Hall fell from 1.49M to 0.80M triangles in its worst fight, and that paid for its crops. Dressing a room that is already at its limit stalls.
-6. **Shared parts before rooms.** One agent builds what several rooms need. Rooms that each made their own pipes and panels had to be merged later.
+6. **Shared parts before rooms.** One agent builds what several rooms need. On Level 2 that was the ring kit, and cutting its triangles once made every room cheaper on the same day (the Pump Hall's entrance view: 2.56M to 0.57M).
 7. **Then rooms, one agent each,** with its neighbours' doorways named in the brief. Load time last, when the geometry has stopped changing.
 
 ## Agents
 
 - **Two or three at a time** (AGENTS.md). Eight ran out the usage limit three times in a day, and every stop costs each agent its place.
 - **One owner per shared file.** Name the owner when you allow a change outside a room (`railing`, `living.ts`), and tell the others.
-- **Decisions reach every agent at once.** "Shots pass through rails" touched five; the one told late had to redo a robot's hiding place.
+- **Decisions reach every agent at once.** "Shots pass through rails" touched three agents' rooms and two shared functions, and two of them had already edited the same one. It also exposed robots that had hidden behind rails: ask what a rule change does to the fights.
 - **Brief with pictures and numbers:** the plate, the reference, today's cost, the limit, and the worst faults in order. Three root causes work better than a list of twelve.
 - **After a stop,** look at each worktree, read what was not yet reviewed, and resume the agents nearest to done.
 
