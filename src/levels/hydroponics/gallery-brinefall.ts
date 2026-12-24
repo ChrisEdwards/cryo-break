@@ -1,6 +1,7 @@
 // The main emptying itself into the trench. Three curved sheets of brine run out along the pipe from the break, the
 // front of the fall reaching the floor in a quarter of a second, and it is freezing as it comes: ice is thrown down with
-// it, bounces, and stays. Frost then grows out over the trench floor. All of it is drawn from one clock, `age`.
+// it, bounces, and stays. The spill runs out over the trench floor as a dark film, whitens into frost behind its front,
+// and is done: nothing on the floor moves again. All of it is drawn from one clock, `age`; the floor's stops at `SET`.
 import * as THREE from 'three';
 import { TRENCH_FLOOR, GALLERY_FLOOR, type TRENCH } from './gallery-layout';
 import { hash, pick } from '../kit/paint';
@@ -9,6 +10,8 @@ import type { V3 } from '../kit/shape';
 type Bounds = typeof TRENCH;
 /** Seconds for the front to reach the floor, for the main to run dry, and for the last of it to land. */
 const DROP = 0.24, RUN = 1.35, TAIL = 2.3;
+/** Seconds for the whole spill to spread, freeze and stand still for good. */
+export const SET = 9;
 
 const NOISE = /* glsl */`
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -58,8 +61,19 @@ const SHEET_F = /* glsl */`
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`;
+// The floor has a vertex shader of its own. It once shared the falling sheets', and their billow stretched the frost
+// to and fro across the trench for ever.
+const FLOOR_V = /* glsl */`
+  varying vec2 vAt;
+  #include <fog_pars_vertex>
+  void main() {
+    vAt = uv;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
 const FLOOR_F = /* glsl */`
-  varying vec2 vAt; varying float vLayer; varying vec3 vView; varying float vTurn;
+  varying vec2 vAt;
   uniform float age;
   #include <fog_pars_fragment>
   ${NOISE}
@@ -71,9 +85,11 @@ const FLOOR_F = /* glsl */`
     float blade = smoothstep(0.35, 0.9, vn(vec2(q.x * 46.0, q.y * 7.0)) * 0.7 + vn(q * 22.0) * 0.4);
     float grown = smoothstep(0.0, 1.0, (age - 0.22) * 1.9 - r * 1.15 - n * 0.9 + 0.25);
     float edge = smoothstep(2.62, 2.2, abs(p.y) + n * 0.25) * smoothstep(8.6, 7.4, abs(p.x) + n);
-    float a = grown * edge * (0.24 + 0.5 * blade) * (0.55 + 0.45 * n);
+    // It arrives wet and dark, then the blades whiten outward from the break. Every term only ever rises.
+    float white = smoothstep(0.0, 1.0, (age - 1.1 - r * 0.9 - n * 1.6) * 0.42);
+    float a = grown * edge * mix(0.34 + 0.1 * blade, 0.24 + 0.5 * blade, white) * (0.55 + 0.45 * n);
     if (a < 0.01) discard;
-    gl_FragColor = vec4(mix(vec3(0.16, 0.27, 0.29), vec3(0.50, 0.61, 0.64), blade), a);
+    gl_FragColor = vec4(mix(mix(vec3(0.045, 0.085, 0.095), vec3(0.16, 0.27, 0.29), white), vec3(0.50, 0.61, 0.64), blade * (0.18 + 0.82 * white)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -104,19 +120,19 @@ interface Shard { from: V3; born: number; vx: number; vy: number; vz: number; la
 
 export class BrineFall {
   readonly object = new THREE.Group();
-  private readonly age = { value: -1 };
+  private readonly age = { value: -1 }; private readonly set = { value: -1 };
   private readonly sheets: THREE.Mesh; private readonly frost: THREE.Mesh; private readonly ice: THREE.InstancedMesh; private readonly drip: THREE.Mesh;
   private readonly dripAge = { value: 0 }; private readonly dripForce = { value: 0.4 };
   private shards: Shard[] = [];
   private settled = false;
 
   constructor(private joint: V3, private trench: Bounds) {
-    const [x, y, z] = joint, make = (g: THREE.BufferGeometry, f: string, order: number, uniforms: Record<string, THREE.IUniform> = {}) => {
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: SHEET_V, fragmentShader: f, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), age: this.age, ...uniforms }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true }));
+    const [x, y, z] = joint, make = (g: THREE.BufferGeometry, f: string, order: number, uniforms: Record<string, THREE.IUniform> = {}, vertexShader = SHEET_V) => {
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader, fragmentShader: f, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), age: this.age, ...uniforms }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true }));
       m.position.set(x, 0, z); m.renderOrder = order; m.visible = false; m.frustumCulled = false; this.object.add(m); return m;
     };
     this.object.name = 'Brine fall';
-    this.sheets = make(this.sheetGeometry(y), SHEET_F, 6); this.frost = make(this.floorGeometry(), FLOOR_F, 2);
+    this.sheets = make(this.sheetGeometry(y), SHEET_F, 6); this.frost = make(this.floorGeometry(), FLOOR_F, 2, { age: this.set }, FLOOR_V);
     this.drip = make(dripGeometry(), DRIP_F, 5, { force: this.dripForce }); (this.drip.material as THREE.ShaderMaterial).uniforms.age = this.dripAge;
     this.drip.position.y = y - 0.42; this.drip.visible = true;
 
@@ -169,11 +185,11 @@ export class BrineFall {
   weep(dt: number, force: number) { this.dripAge.value += dt; this.dripForce.value += (force - this.dripForce.value) * Math.min(1, dt * 9); }
   burst() {
     if (this.age.value >= 0) return;
-    this.age.value = 0; this.sheets.visible = this.frost.visible = this.ice.visible = true; this.drip.visible = false; this.pose();
+    this.age.value = this.set.value = 0; this.sheets.visible = this.frost.visible = this.ice.visible = true; this.drip.visible = false; this.pose();
   }
   update(dt: number) {
     if (this.age.value < 0) return;
-    this.age.value += dt;
+    this.age.value += dt; this.set.value = Math.min(SET, this.age.value);
     this.sheets.visible = this.age.value < TAIL + 0.4;
     if (!this.settled) this.pose();
   }
