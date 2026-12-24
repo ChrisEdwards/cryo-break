@@ -5,7 +5,7 @@
 // `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
 // the level's first frame. It also says how long the click took to be answered on screen.
 // `--windows`: shaders take as long, and hold the page in the same places, as in Chrome on Windows on a first visit (windows-shim.js).
-// Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
+// Each run is a fresh page with a warm HTTP cache, timed until the title has been drawn and the page answers. Compare runs on a machine doing nothing else.
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
 import { execFileSync } from 'node:child_process';
@@ -19,6 +19,8 @@ const against = args.includes('--against') ? args[args.indexOf('--against') + 1]
 const resume = args.includes('--continue'), think = Number(args[args.indexOf('--continue') + 1]) || 0;
 /** The title, or the level, is up. (Before 2026-12-24 the loading line vanished; now the loading screen fades.) */
 const up = () => { const e = document.getElementById('loading')!; return e.classList.contains('off') || getComputedStyle(e).display === 'none'; };
+/** ms since the page was asked for, once the title has been drawn and the page answers. */
+const answers = () => new Promise<number>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(performance.now()))));
 const windows = args.includes('--windows'), shim = windows ? readFileSync(join(ROOT, 'scripts/windows-shim.js'), 'utf8') : '';
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
 if (against) await compare(against);
@@ -33,7 +35,7 @@ for (let i = 0; i <= runs; i++) {
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   if (timeline && i) await browser.startTracing(page, { categories: ['blink.user_timing', '__metadata', 'devtools.timeline', 'disabled-by-default-v8.gc'] });
   if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-  await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}&playtest`}`);
+  await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}`}`);
   await page.waitForFunction(up, undefined, { timeout: 300000 });
   let from = 0, answered = 0;
   if (resume) {
@@ -44,7 +46,7 @@ for (let i = 0; i <= runs; i++) {
     }));
     await page.waitForFunction(() => document.getElementById('loading')!.classList.contains('off'), undefined, { timeout: 300000 });
   }
-  const ms = await page.evaluate(() => ({ total: performance.now(), marks: performance.getEntriesByType('measure').filter((m) => m.name.startsWith('load:')).map((m) => `${m.name.slice(5)} ${Math.round(m.duration)}`) }));
+  const now = await page.evaluate(answers), ms = await page.evaluate((total) => ({ total, marks: performance.getEntriesByType('measure').filter((m) => m.name.startsWith('load:')).map((m) => `${m.name.slice(5)} ${Math.round(m.duration)}`) }), now);
   ms.total -= from; if (resume) ms.marks.push(`answered in ${Math.round(answered)} ms`);
   if (windows) ms.marks.push(`\n       ${JSON.stringify(await page.evaluate(() => (window as unknown as { __shim: { sum(): unknown } }).__shim.sum()))}`);
   if (i) times.push(ms.total); // the first fills the caches
@@ -69,9 +71,9 @@ async function compare(commit: string): Promise<never> {
     }
     const chrome = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] }), context = await chrome.newContext({ viewport: { width: 1280, height: 720 } });
     for (let n = 0; n <= runs; n++) for (const i of n % 2 ? [0, 1] : [1, 0]) {
-      const page = await context.newPage(); await page.goto(`${urls[i]}?level=${level}&playtest`);
+      const page = await context.newPage(); await page.goto(`${urls[i]}?level=${level}`);
       await page.waitForFunction(up, undefined, { timeout: 300000 });
-      const ms = await page.evaluate(() => performance.now()); if (n) took[i]!.push(ms / 1000); await page.close();
+      const ms = await page.evaluate(answers); if (n) took[i]!.push(ms / 1000); await page.close();
     }
     await chrome.close();
   } finally { rmSync(join(there, 'node_modules')); git('worktree', 'remove', '--force', there); for (const i of [0, 1]) rmSync(`${outDir}-${i}`, { recursive: true, force: true }); }
