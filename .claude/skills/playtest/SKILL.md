@@ -19,6 +19,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Does a route flow? | `walk=name` | a line per route |
 | Can you fall, snag or hang in a doorway? | `--run scripts/playtests/doors.js` | every door 40 ways (off-centre, strafe, dash, jump, under a falling leaf); lists the bad ones. `-e 'globalThis.DOORS=["dCD"]'` picks doors |
 | Do the player's hands hold things properly? | `--run scripts/playtests/hands.js` (`hydroponics`, `wake-cycle`, `climb-course`) | every ladder, wheel, lever, crank and ledge at several moments, and each wrist's range in degrees. `-e 'globalThis.CLOSE=true'` adds the view along the bar, which shows gaps and fingers sunk in |
+| Can anything hold the player for good? | `npx vitest run tests/stuck.test.ts` (a sample; all of it in shards: the command is in the file), then `--run scripts/playtests/stuck.js` | every place a body meets something, sunk into it and blundered at. The live one adds what scripts build (consoles, gates); after changing a room, `-e 'globalThis.ZONE="E"'` sweeps all of it in 30 s |
 | Can you jump off this rail? | `vault=name` | a line per rail |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |

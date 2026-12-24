@@ -66,7 +66,8 @@ export class Physics {
    * and gravity can carry it down through the floor into the hollow under it. Something that moves by teleport (a
    * dropped canister, a closing door) can put a capsule there. `embedded` says whether a capsule (feet at `feet`) sinks
    * more than `slop` into anything in `filter`; `freeSpot` finds the nearest place it fits standing on a floor: above
-   * first, then rings outward.
+   * first, then rings outward. It is judged where you would stand, not only in the air over it: beside a low box the
+   * air is clear and the floor is not, and a rescue that puts you back inside the box every frame never lets you go.
    */
   embedded(feet: THREE.Vector3, halfH: number, radius: number, filter: number, exclude?: RAPIER.Collider, slop = 0.05) {
     const shape = new RAPIER.Capsule(halfH, Math.max(0.05, radius - slop));
@@ -75,7 +76,8 @@ export class Physics {
   }
   freeSpot(feet: THREE.Vector3, halfH: number, radius: number, filter: number, exclude?: RAPIER.Collider, reach = 2.2) {
     const shape = new RAPIER.Capsule(halfH, radius + 0.02), down = new THREE.Vector3(0, -1, 0), f = new THREE.Vector3();
-    for (let r = 0; r <= reach + 1e-6; r += 0.35) {
+    // a short first ring, so a body a few centimetres into a corner is eased out of it, not thrown
+    for (let r = 0; r <= reach + 1e-6; r = r === 0 ? 0.12 : r < 0.35 ? 0.35 : r + 0.35) {
       const n = r === 0 ? 1 : Math.max(8, Math.round(r * 10));
       for (const dy of [0.05, 0.45, 0.95]) for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2;
@@ -83,7 +85,10 @@ export class Physics {
         if (this.world.intersectionWithShape({ x: f.x, y: f.y + halfH + radius, z: f.z }, UPRIGHT, shape,
           RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, filter, exclude)) continue;
         const floor = this.ray(f.clone().setY(f.y + 0.3), down, 0.3 + dy + 0.6, Q_WORLD, exclude);
-        if (floor && floor.normal.y > 0.55) return floor.point;
+        if (!floor || floor.normal.y <= 0.55) continue;
+        const stand = floor.point;
+        stand.y += radius * (1 / floor.normal.y - 1); // a round foot rests a little above a slope's surface
+        if (!this.embedded(stand.clone().setY(stand.y + 0.03), halfH, radius, filter, exclude, 0)) return stand;
       }
     }
     return null;

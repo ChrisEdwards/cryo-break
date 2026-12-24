@@ -6,7 +6,8 @@
 - [x] The ladder climb  shouldn't need an overlay of the keys to press showing you how to climb. Remove it. its too distracting. Its intuitive and unnecessary. Remove it.
 - [x] Make the loading screen be a progress bar so you know how much needs downloaded and what percentage you are done towards being ready to play. If it tracks a download..show how many mb downloded vs total. Otherwise show percentage complete. I want the user to know what is happening.
 - [x] The overcharge shield is useless because it always ticks down once you get it. Have it only go down when you get hit.
-- [ ] I could not get the game to load on my son's windows machine. I tried opera, and it loaded, but you couldn;'t click the start button or anythig...browser completely froze. Chrome never got fully loaded and the browser froze. I am hoping the loading screen progress bar tells me why. But if there is anything obvious we need to do for windows compatibility, lets do it. His machine has 32GB RAM, and a RTX 3060 w/ 12GB VRAM.
+- [x] I could not get the game to load on my son's windows machine. I tried opera, and it loaded, but you couldn;'t click the start button or anythig...browser completely froze. Chrome never got fully loaded and the browser froze. I am hoping the loading screen progress bar tells me why. But if there is anything obvious we need to do for windows compatibility, lets do it. His machine has 32GB RAM, and a RTX 3060 w/ 12GB VRAM.
+- [ ] When swinging the wrench, it should swing the moment you let off the attack button. It doesnt do that right now due to the hold mechanic. If you let off early, it should swing it.
 
 # Level: 1
 ## Room: Wake Room
@@ -22,6 +23,8 @@
 
 ## Room: Cold Storage
 - [x] The walkers (three legged things?) used to shoot a lazer at you. Now they don't I thought the lazer effect was cool. I never see it anymore.
+- [x] When near the crane control station, it lets you press E when you are all the way behind it on the left or right, and the E key doesn't work. It should either not let you press it when behind the face (plane) of the panel, or move you in front of it if it lets you press E there.
+- [x] When my son passed the panel  and was to the left of the crane control panel and slightly behind it, his character got totally stuck and could not move. Jumping, using boost, nothing worked. We had to restart. Please fix.
 
 # Level 2: Hydroponics
 - [x] The background graphic for level 2 when you start loading is horrible...pixellated. (Same for level 3) It only shows for a moment when you choose to continue to that level.

@@ -124,6 +124,36 @@ describe('player movement feel', () => {
     expect(free.length).toBe(4);
   });
 
+  it.each(['box', 'rail'] as const)('is let go by a low %s it has sunk a few centimetres into', (kind) => {
+    // the tipped chair by the crane console: clear air above it, so the rescue took the floor inside it for free
+    if (kind === 'box') physics.addStaticBox(new THREE.Vector3(0.45 + 0.34, 0.25, 0), new THREE.Vector3(0.45, 0.25, 0.35));
+    else physics.addRail(new THREE.Vector3(0.05 + 0.34, 0, -1), new THREE.Vector3(0.05 + 0.34, 0, 1), 1, 0.05);
+    physics.world.step();
+    for (const key of ['KeyW', 'KeyS', 'KeyA']) {
+      p.teleport(new THREE.Vector3(0, 0.03, 0), 0);
+      step(fakeInput([key]), 12);
+      expect(Math.hypot(p.pos.x, p.pos.z), key).toBeGreaterThan(0.7);
+    }
+    p.teleport(new THREE.Vector3(0, 0.03, 0), 0);
+    step(fakeInput(), 2);
+    expect(Math.hypot(p.pos.x, p.pos.z)).toBeLessThan(0.2); // eased out, not thrown
+  });
+
+  it('climbs back out of a slot too narrow to fall through', () => {
+    // a guard 0.7 m in front of a wall, and nothing to stand on between them
+    physics.addStaticBox(new THREE.Vector3(20, 2, -3.4), new THREE.Vector3(3, 2, 0.25));
+    physics.addStaticBox(new THREE.Vector3(20, 1.2, -2.15), new THREE.Vector3(3, 0.6, 0.2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.12));
+    physics.world.step();
+    p.teleport(new THREE.Vector3(20, 0.03, 1), 0);
+    step(fakeInput(['KeyS']), 6);
+    const walked = p.pos.clone();
+    p.pos.set(20, 1.9, -2.72); p.vel.set(0, 0, 0); p.grounded = false;
+    step(fakeInput(['KeyW']), 60);
+    expect(p.grounded).toBe(true);
+    step(fakeInput(['KeyS']), 20);
+    expect(p.pos.z).toBeGreaterThan(walked.z);
+  });
+
   it('grav-lift launch lands on the target', () => {
     const to = new THREE.Vector3(0, 0, -20);
     p.launch(to);

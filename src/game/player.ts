@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from '../tuning';
-import { RAPIER, G_PLAYER, Q_MOVE_PLAYER, Q_WORLD, PLAYER_CENTER } from './physics';
+import { RAPIER, G_PLAYER, Q_FOOTING, Q_MOVE_PLAYER, Q_WORLD, PLAYER_CENTER } from './physics';
 import { advanceMantle, Climb, findMantle } from './climb';
 import type { Game } from './game';
 import { audio } from '../audio';
@@ -110,8 +110,9 @@ export class Player {
     this.teleport(start, yaw);
   }
 
-  teleport(p: THREE.Vector3, yaw: number) {
-    this.pos.copy(p); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0;
+  teleport(p: THREE.Vector3, yaw: number, pitch = 0) {
+    this.pos.copy(p); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = pitch;
+    this.footing.copy(p); this.hung = 0;
     this.body.setTranslation({ x: p.x, y: p.y + PLAYER_CENTER, z: p.z }, true);
     this.body.setNextKinematicTranslation({ x: p.x, y: p.y + PLAYER_CENTER, z: p.z });
     this.climb.reset(); this.mantle = null; this.launched = false; this.dashTime = 0;
@@ -326,6 +327,7 @@ export class Player {
     }
     const wasGrounded = this.grounded;
     const fallSpeed = -this.vel.y;
+    this.unhang(dt, canMove && !dashing && (wish.lengthSq() > 0 || input.down('Space')));
     // freed from inside something this frame: the controller still sees the old place until the physics steps
     let m = this.unembed() ? { x: 0, y: 0, z: 0 } : this.move(desired);
     // Rapier's controller can pin a capsule resting on a flat cuboid floor at exactly its skin offset: every sideways
@@ -336,6 +338,7 @@ export class Player {
     this.grounded = this.cc.computedGrounded() && this.groundBelow(m);
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     this.syncBody();
+    if (this.grounded && m.x * m.x + m.z * m.z > (2 * dt) ** 2) this.footing.copy(this.pos);
     if (this.dashTime <= 0) { this.vel.x = m.x / dt; this.vel.z = m.z / dt; }
     if (desired.y > 0 && m.y < desired.y * 0.3) this.vel.y = Math.min(this.vel.y, 0);
     if (this.grounded) {
@@ -395,18 +398,32 @@ export class Player {
   }
 
   /** Something moved into you by teleport (a door, a dropped canister): the controller can't leave a collider it starts
-   *  inside, and would sink you through the floor. Stand in the nearest place you fit instead (world geometry only:
+   *  inside, and would sink you through the floor. Stand in the nearest place you fit instead (the world and its rails:
    *  robots shove, they don't trap). */
   private unembed() {
     const P = T.player, ph = this.g.physics;
-    if (!ph.embedded(this.pos, P.halfHeight, P.radius, Q_WORLD, this.collider)) return false;
-    const to = ph.freeSpot(this.pos, P.halfHeight, P.radius, Q_WORLD, this.collider);
+    if (!ph.embedded(this.pos, P.halfHeight, P.radius, Q_FOOTING, this.collider)) return false;
+    const to = ph.freeSpot(this.pos, P.halfHeight, P.radius, Q_FOOTING, this.collider);
     if (!to) return false;
     this.pos.copy(to).y += 0.03;
     this.body.setTranslation({ x: this.pos.x, y: this.pos.y + PLAYER_CENTER, z: this.pos.z }, true);
     this.syncBody();
     this.grounded = false; this.vel.y = Math.min(this.vel.y, 0);
     return true;
+  }
+
+  /** the last floor you walked on */
+  private footing = new THREE.Vector3();
+  private hung = 0; private hungAt = new THREE.Vector3();
+  /** Dropped into a slot too narrow to fall through (between a guard and the wall behind it) you hang there, with no floor
+   *  to jump from. In the air, pushing, and going nowhere: go back to the last floor you walked on. */
+  private unhang(dt: number, pushing: boolean) {
+    if (this.grounded || !pushing || this.pos.distanceTo(this.hungAt) > T.player.hangSlack) { this.hung = 0; this.hungAt.copy(this.pos); return; }
+    if ((this.hung += dt) < T.player.hangTime) return;
+    this.hung = 0;
+    const P = T.player, ph = this.g.physics, fits = (at: THREE.Vector3) => !ph.embedded(at, P.halfHeight, P.radius, Q_FOOTING, this.collider);
+    const to = this.footing.distanceTo(this.pos) > P.radius && fits(this.footing) ? this.footing : ph.freeSpot(this.pos, P.halfHeight, P.radius, Q_FOOTING, this.collider);
+    if (to) this.teleport(to.clone().setY(to.y + 0.03), this.yaw, this.pitch);
   }
 
   private move(d: THREE.Vector3) {

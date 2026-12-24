@@ -43,6 +43,7 @@ export const T = {
     radius: 0.4,
     halfHeight: 0.5, // capsule cylinder half height -> total height 1.8
     eye: 1.62,
+    hangTime: 0.35, hangSlack: 0.05, // s in the air, pushing and within this many metres of one spot, before you count as caught in a slot
     vaultClear: 0.4, // m of ceiling kept above a full jump's head over any railed deck, so you can always jump the rail
     maxHealth: 100,
     maxShield: 100, // the Overcharge Shield. Only damage takes it: it never runs down, and goes with you into the next level
@@ -121,6 +122,7 @@ export const T = {
     nearFacing: 0.45, // horizontal facing dot inside nearRange (about 63 degrees either side)
     stickyRange: 1.18, // a focused control keeps focus out to this multiple of its range...
     stickyDot: 0.12, // ...and this much below its aim and facing dots, so the prompt never flickers at an edge
+    stickyBehind: 0.05, // ...and this far behind the control's face, where otherwise it can't be focused at all
     acquireGap: 0.4, // s without focus before acquiring the same control again plays the acquire blip
     glowIn: 12, glowOut: 6, // per second: the handle's rim light easing in and out
   },

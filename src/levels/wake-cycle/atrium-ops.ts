@@ -20,7 +20,7 @@ export function buildVaultBoard(b: LevelBuilder) {
     [xh - c, yh], [-xh + c, yh], [-xh, yh - c], [-xh, -yh + c],
   ];
   b.geo(metal, at(front(caseOutline, 0.46, 0.04), 0, y, z - 0.27));
-  b.physics_box([0, y, z - 0.27], [xh, yh, 0.23]);
+  b.physics_box([0, y + 0.04, z - 0.27], [xh, yh - 0.04, 0.23]); // 8 cm short at the foot: at its full height a body on the walkway under it jams
   b.data.screens.push({ kind: 'halcyon', pos: VAULT_BOARD, w, h, yaw: 0, brightness: 0.73 });
 
   // Recessed glass, steel mullions, curved-edge glare hood and a load-bearing rail tied into the hull.

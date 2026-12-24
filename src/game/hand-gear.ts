@@ -262,9 +262,12 @@ export class HandGear {
    * - the near bubble: within reach, facing it in plan is enough, so standing over it and looking at the
    *   machine (not down at the handle) still works;
    * - the volume: the aim ray meets the console or panel the control belongs to.
+   * None of them from behind the control's own face: no hand gets round to it from there, so E would do nothing.
    * The focused control is judged on looser limits, so focus holds steady at every edge. */
   private reach(gear: Gear, eye: THREE.Vector3, aim: THREE.Vector3) {
     const { def } = gear, I = T.interact, sticky = gear === this.focused ? 1 : 0;
+    const front = (eye.x - def.pos[0]) * Math.sin(def.yaw) + (eye.z - def.pos[2]) * Math.cos(def.yaw);
+    if (front < -I.stickyBehind * sticky) return -Infinity;
     const maxRange = (def.interaction?.range ?? T.climb.workRange) * (1 + (I.stickyRange - 1) * sticky);
     const delta = gear.grip.clone().sub(eye), range = delta.length();
     if (range < 0.001) return 1;

@@ -395,6 +395,22 @@ describe('hand-operated gear', () => {
     expect(control.focused).toBeNull();
   });
 
+  it('is never focused from behind its own face, where E could not reach it', () => {
+    const volume = { center: [1, 1, -0.3] as [number, number, number], half: [0.6, 1, 0.5] as [number, number, number], yaw: 0 };
+    builder.handGear({ kind: 'lever', pos: [0, 1.2, 0], yaw: 0, signal: 'drive', label: 'DRIVE', volume });
+    const mat = new THREE.MeshStandardMaterial();
+    const control = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
+    spawn(0, 0, 2);
+    for (const [x, z, seen] of [[-1, 0.4, true], [-1, -0.2, false], [2.2, 0.4, true], [2.2, -0.2, false], [1, -1.4, false]] as const) {
+      control.reset(); player.teleport(vec(x, 0, z), 0);
+      for (const aim of [vec(0, 1.28, 0.24), vec(1, 1.2, -0.3)]) {
+        control.reset(); look(aim); control.update(dt, keys());
+        if (!seen) expect(control.focused, `${x}, ${z}`).toBeNull();
+      }
+      if (seen) { look(vec(0, 1.28, 0.24)); control.update(dt, keys()); expect(control.focused, `${x}, ${z}`).not.toBeNull(); }
+    }
+  });
+
   it('holds focus past the edge it was acquired at, so the prompt never flickers', () => {
     const control = gear('lever');
     player.teleport(vec(0, 0, 2.15), 0);
