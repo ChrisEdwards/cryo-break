@@ -26,12 +26,6 @@
 # Level 2: Hydroponics
 - [x] The background graphic for level 2 when you start loading is horrible...pixellated. (Same for level 3) It only shows for a moment when you choose to continue to that level.
 
-## Room: Tower Hall
-- [x] When leaving the tower hall and going to the pump room, the brinne suppy and feed pipes go int a corner in that hall and just end where there should be an elbow joint joining them.
-- [x] The stairwell with the entrance under it has rails that cross into the walkway. (This may already be fixed)
-- [x] The channel has pipes in it that terminate mid-air. Not realistic.
-- [x] When spark says the pipe's empty and tells you to go through the door, its not clear which door. Maybe it needs another letterbox showing the door open so you know. And maybe tag it on the hud like when spark calls you to his desk.
-
 ## Room: Spire Shaft
 - [x] Spark should be inside the lift with the player, not outside the hatch. He starts talking from outside the hatch. Not sure why.
 - [x] When spark adds the heat meter to your hud, it needs to glow or flash so it draws attention to it. Its easy to miss otherwise.
@@ -42,17 +36,25 @@
 ## Room: Nursery
 - [x] DISCUSS: When entering, spark tells you to shoot the cannister to freeze the crawler. But you just got the scatter blaster and that shot both freezes and kills (cryo break) the crawler. The line "freeze them, don't burn them" is kindof strange. I think he should tell you that shooting those lowers the temperature, and freezing a robot and killing it with cryo-break is even lower temp... Thats the goal...make it plain.
 
+## Room: Tower Hall
+- [x] When leaving the tower hall and going to the pump room, the brinne suppy and feed pipes go int a corner in that hall and just end where there should be an elbow joint joining them.
+- [x] The stairwell with the entrance under it has rails that cross into the walkway. (This may already be fixed)
+- [x] The channel has pipes in it that terminate mid-air. Not realistic.
+- [x] When spark says the pipe's empty and tells you to go through the door, its not clear which door. Maybe it needs another letterbox showing the door open so you know. And maybe tag it on the hud like when spark calls you to his desk.
+
 ## Room: Pump Hall
-- [ ] 
-
-## Room: Coil Vault
-- [ ] 
-
-## Room: Jacket Lane
-- [ ] 
+- [ ] The left hand stairs (wehn entering from the tower hall) are not connected right to the platform, and the railing overlaps.
+- [ ] DISCUSS: The ice breaking through to the bottom floor does not work as planned. It was supposed to break when the player or enemy crossed it. It just falls on its own whenyou turn the valve now, and you can't even see it happen. Let's discuss how to make this useful adn visible.
 
 ## Room: Brine Gallery
 - [x] After hitting the brine pipe, the residue on the ground expands and contracts...over and over again. odd. Probably shouldn't do that.
+- [ ] DISCUSS: The lines "My last idea was fire" and "this one's water" are not very good. We need to consider changing them.
+
+## Room: Coil Vault
+- [ ] There is no reason to go into the bottom of the coil vault. The area is wasted. We should discuss how to requires something down there.
+
+## Room: Jacket Lane
+- [ ] 
 
 ## Room: The Heart
 - [x] DISCUSS: After the line "I don't" I think spark needs to tell the player somehing like "We'll the pipe is empty. Let's get moving and maybe it will come to you." 
