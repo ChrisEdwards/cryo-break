@@ -70,7 +70,7 @@ export function nurseryBeats(g: Game) {
       // As the shutter lifts, so it is said before the crawler at the foot of the ramp is in reach.
       if (!prompted && g.flags.has(NURSERY_RELEASE) && validLesson()) {
         prompted = true;
-        g.say('spark', 'Break the blue coolant canister. Freeze the crawler.', { maxWait: 14, valid: validLesson, finish: true });
+        g.say('spark', 'Break the blue canister. It freezes the crawler and cools us down.', { maxWait: 14, valid: validLesson, finish: true });
       }
       if (g.zone?.id !== NURSERY || g.player.dead) return;
 
@@ -83,9 +83,13 @@ export function nurseryBeats(g: Game) {
           e.alert();
         }
       }
+      // The goal, in terms of what you just did to the meter.
       if (!taught && robots.some((e) => e.dead)) {
         taught = true;
-        g.say('spark', "Freeze them. Don't burn them.", { maxWait: 12, valid: () => !g.player.dead && g.zone?.id === NURSERY, finish: true });
+        const cold = robots.some((e) => e.dead && e.frozen > 0);
+        g.say('spark', cold
+          ? 'Frozen, then shattered. That cools us down the most. Kill them all that way.'
+          : 'That one went down hot. Freeze them, then shatter them. That cools us down.', { maxWait: 12, valid: () => !g.player.dead && g.zone?.id === NURSERY, finish: true });
       }
       if (wakeAt === Infinity && robots.every((e) => e.dead)) wakeAt = g.time.now + T.nursery.swarmDelay;
       if (swarm.roosting && g.time.now >= wakeAt) swarm.wake();

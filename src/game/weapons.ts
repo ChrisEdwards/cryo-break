@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { buildViewmodels } from '../render/viewmodels';
 import { ClimbHands } from '../render/climb-hands';
 import type { Game } from './game';
+import type { Shot } from './enemies';
+import { canisterOf } from './coolant';
 import type { Input } from './player';
 import { audio } from '../audio';
 import { Q_SHOT_PLAYER, Q_WORLD } from './physics';
@@ -131,7 +133,8 @@ export class Weapons {
           this.ejectCasing();
         } else if (id === 'scatter' && this.cells >= 4) {
           this.cells -= 4; this.cooldown = 1 / (oc ? 1.9 : 1.4); g.stationHeat.add(T.heat.fire.scatter, 'scatter');
-          for (let i = 0; i < 9; i++) this.fireBolt(10, 120, 0, 'pellet', oc ? 0xffffff : 0x8fefff, (i / 8 - 0.5) * 0.3 + rnd(-0.02, 0.02), rnd(-0.04, 0.04));
+          const shot: Shot = { coolant: [] };
+          for (let i = 0; i < 9; i++) this.fireBolt(10, 120, 0, 'pellet', oc ? 0xffffff : 0x8fefff, (i / 8 - 0.5) * 0.3 + rnd(-0.02, 0.02), rnd(-0.04, 0.04), shot);
           this.muzzleFlash(0x8fefff, 2.2);
           audio.play('scatter_fire');
           this.kick(0.09, 0.16); g.fx.addTrauma(0.2); g.fx.fovPunch = 3;
@@ -422,7 +425,7 @@ export class Weapons {
     return p.applyMatrix4(this.g.camera.matrixWorld);
   }
 
-  private fireBolt(dmg: number, speed: number, spread: number, kind: 'bolt' | 'pellet', color: number, yawOff = 0, pitchOff = 0) {
+  private fireBolt(dmg: number, speed: number, spread: number, kind: 'bolt' | 'pellet', color: number, yawOff = 0, pitchOff = 0, shot?: Shot) {
     const g = this.g;
     const eye = g.player.eye();
     // aim from the eye so shots go where the crosshair is, spawn visually at muzzle
@@ -432,11 +435,13 @@ export class Weapons {
     const target = aimHit ? aimHit.point : eye.clone().addScaledVector(dir, 200);
     const loose = g.aimLoose(eye, target);
     if (loose !== null) target.copy(eye.clone().lerp(target, loose)); // converge on the drone in the sights, not the wall behind it
+    const can = shot && loose === null && canisterOf(g, aimHit?.collider);
+    if (can && !shot.coolant.includes(can)) shot.coolant.push(can);
     let from = this.muzzleWorld();
     // if the muzzle is inside a wall, fire from the eye
     if (!g.physics.los(eye, from)) from = eye.clone().addScaledVector(dir, 0.2);
     const v = target.sub(from).normalize().multiplyScalar(speed);
-    g.projectiles.playerShot(from, v, dmg * (g.overclock > 0 ? 1.15 : 1), kind, color);
+    g.projectiles.playerShot(from, v, dmg * (g.overclock > 0 ? 1.15 : 1), kind, color, shot);
     if (kind === 'bolt') this.muzzleFlash(color, 1);
     void Q_WORLD;
   }

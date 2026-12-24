@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
 import { STRIKE_LOSSES } from '../../game/sleepers';
+import { T } from '../../tuning';
 import type { LevelScript } from '../types';
 import { HATCH_X, HATCH_Z, type LiftCar, ROOF_Y } from '../shared/liftcar';
 import { hangingSpireRopes, makeSpireCar, SERVICE_SILL, SPIRE } from '../shared/spire-shaft';
@@ -50,6 +51,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   return {
     init() {
       g.sleepers.lose(STRIKE_LOSSES, { duration: 0 });
+      g.stationHeat.set(T.strandedLift.hull, true);
       car = makeSpireCar(g, STRANDED_Y, false);
       car.button.emissive.setHex(0xd14328);
       const ropes = hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);

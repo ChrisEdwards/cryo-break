@@ -1,4 +1,5 @@
-// The nursery's lesson with real shots: a canister for the first crawler, one for the pair, a death between them.
+// The nursery's lesson with real shots: a canister for the first crawler, one for the pair, a death between them. Then
+// again from the start, once per way the first crawler can go down, for SPARK's answer to it and what the meter does.
 // npm run playtest -- hydroponics --hud --run scripts/playtests/nursery.js
 const L = '/src/levels/hydroponics/';
 const Y = await import(L + 'layout.ts'), N = await import(L + 'nursery.ts'), NL = await import(L + 'nursery-layout.ts');
@@ -25,12 +26,13 @@ check(until(() => gate.open > 0.9, 5), 'The isolation shutter stayed shut.');
 check(lines.some((l) => l.text.startsWith('Break the blue')), 'The lesson should start as the shutter opens.');
 
 // One canister from the landing.
+const entered = +g.stationHeat.level.toFixed(3);
 p.pose(NL.nurseryPoint(1.45, NL.GALLERY, 0), cans[0].pos.toArray());
 check(robots.every((e) => e.stowed), 'A crawler woke before the player left the landing.');
 check(shoot(() => cans[0].pos, () => cans[0].dead), 'The first canister cannot be shot from the landing.');
 check(until(() => robots[0].frozen > 0, 1), 'The first canister did not freeze its crawler.');
 check(shoot(() => robots[0].chest, () => robots[0].dead) && g.stats.cryo === 1, 'The frozen crawler did not shatter.');
-p.step(8);
+check(until(() => lines.at(-1).text.startsWith('Frozen') && lines.at(-1).cut !== null, 15), 'SPARK never finished his answer.');
 
 // Dying keeps the kill and leaves the pair in its berths.
 player.shield = 0; g.playerDied();
@@ -47,6 +49,8 @@ check(until(() => robots[1].frozen > 0 && robots[2].frozen > 0, 0.5), 'One canis
 p.pose(NL.nurseryPoint(20.6, 0, -18), robots[2].chest.toArray());
 for (const e of [robots[2], robots[1]]) check(shoot(() => e.chest, () => e.dead), 'A frozen crawler did not shatter.');
 check(g.stats.cryo === 3, 'Expected three Cryo-Breaks.');
+const cleared = +g.stationHeat.level.toFixed(3);
+check(cleared < entered - 0.15, `Three cold kills should bring the meter well down: ${entered} to ${cleared}.`);
 // The last crawler wakes the seed trays, and the room stays shut until the swarm is down.
 const swarm = g.enemies.find((e) => e.type === 'pollinator' && !e.dead && e.home.distanceTo(new V(...NL.NURSERY_ROOST[4])) < 2);
 check(swarm?.roosting && !g.flags.has(N.NURSERY_CLEAR), 'The pollinators should still be asleep.');
@@ -60,8 +64,46 @@ const shutter = g.doors.find((d) => d.def.id === TOWER_SHUTTER);
 check(until(() => shutter.open > 0.9, 5), 'The tower bay shutter stayed shut.');
 p.step(6);
 
-const taught = lines.filter((l) => /canister|Don't burn/.test(l.text));
-check(!lines.some((l) => /shatters/.test(l.text)), 'Cryo-Breaks are explained in Level 1.');
-check(taught.some((l) => l.text.startsWith('Freeze them')), 'The second line never played.');
+const COLD = 'Frozen, then shattered.', HOT = 'That one went down hot.';
+const taught = lines.filter((l) => /canister|shatter/.test(l.text));
+check(taught.some((l) => l.text.startsWith(COLD)) && !taught.some((l) => l.text.startsWith(HOT)), 'The wrong answer to a Cryo-Break.');
 check(taught.every((l) => l.cut === false), 'A lesson line was cut off.');
-return { cryo: g.stats.cryo, lines };
+
+/** The first crawler, from a fresh level: `act` puts it down. */
+async function first(name, act) {
+  check(await c.load('hydroponics'), 'Could not load Hydroponics');
+  const game = c.game, said = [], heat = () => +game.stationHeat.level.toFixed(3);
+  game.dialogue.sink.start = (line) => { said.push(line.text); return false; };
+  const steps = (test, seconds, opts) => { for (let t = 0; t < seconds && !test(); t += 1 / 60) p.step(1 / 60, opts); return test(); };
+  const near = (list, at, where) => list.find((o) => where(o).distanceTo(new V(...at)) < 0.5);
+  const crawler = near(game.enemies, NL.NURSERY_CRAWLERS[0], (e) => e.home), can = near(game.canisters, NL.NURSERY_COOLANT[0], (k) => k.mesh.position);
+  p.pose([31.1, Y.NURSERY_SILL, Y.NURSERY_Z], [40, Y.NURSERY_SILL + 1, Y.NURSERY_Z]);
+  game.dialogue.clear();
+  c.give();
+  c.emit(Y.BYPASS);
+  p.step(6);
+  const before = heat();
+  act({ game, crawler, can, steps });
+  check(crawler.dead, `${name}: the crawler is still up.`);
+  const after = heat();
+  check(steps(() => said.some((t) => t.startsWith(COLD) || t.startsWith(HOT)), 14), `${name}: SPARK never answered.`);
+  return { name, cryo: game.stats.cryo, before, after, band: game.stationHeat.band, answer: said.find((t) => t.startsWith(COLD) || t.startsWith(HOT)) };
+}
+// One blast at the canister, from the ramp, catches the crawler behind it: a Cryo-Break, whichever a pellet reaches first.
+const scatterCold = await first('One scatter blast at the canister', ({ game, crawler, can, steps }) => {
+  game.weapons.select('scatter'); p.step(0.5);
+  p.pose(NL.nurseryPoint(7.8, -0.35, 0), can.pos.toArray());
+  const cells = game.weapons.cells;
+  p.step(1 / 60, { fire: true });
+  steps(() => crawler.dead, 0.6);
+  check(cells - game.weapons.cells === 4, 'That was meant to be a single shot.');
+});
+const scatterHot = await first('The scatter blaster, no coolant', ({ game, crawler, can, steps }) => {
+  can.dead = true; // out of the way: this is the player who ignores it
+  game.weapons.select('scatter'); p.step(0.5);
+  p.pose(NL.nurseryPoint(9.2, -0.95, 0), crawler.chest.toArray());
+  steps(() => crawler.dead, 3, { fire: true });
+});
+check(scatterCold.cryo === 1 && scatterCold.answer.startsWith(COLD) && scatterCold.after < scatterCold.before, 'One blast that catches both should be a cold kill, and cool the hull. ' + JSON.stringify(scatterCold));
+check(scatterHot.cryo === 0 && scatterHot.answer.startsWith(HOT) && scatterHot.after > scatterHot.before, 'A scatter kill should be hot, and warm the hull. ' + JSON.stringify(scatterHot));
+return { cryo: 3, heat: { entered, cleared }, scatterCold, scatterHot, lines };

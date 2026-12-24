@@ -30,17 +30,18 @@ export interface BlastOpts {
 /** a blast: damage and part-stripping on robots, bursts canisters and breakables, knocks the player about */
 export function blast(g: Game, p: THREE.Vector3, o: BlastOpts) {
   const R = o.radius, fall = (d: number) => Math.max(0, 1 - Math.max(0, d) / R);
+  const coolant = g.canisters.filter((c) => !c.dead && c.pos.distanceTo(p) < R * 0.8), shot = o.byPlayer ? { coolant } : undefined;
   for (const e of g.enemies) {
     if (e.dead || e.suspended) continue;
     const { c, r } = e.nearestPart(p), d = c.distanceTo(p) - r;
     if (d > R || !g.physics.los(p, c)) continue;
     const k = 0.25 + 0.75 * fall(d) ** 1.2;
-    const info: DamageInfo = { amount: o.damage * k, point: c.clone().lerp(p, 0.35), dir: _d.copy(c).sub(p).normalize().clone(), kind: 'blast' };
+    const info: DamageInfo = { amount: o.damage * k, point: c.clone().lerp(p, 0.35), dir: _d.copy(c).sub(p).normalize().clone(), kind: 'blast', shot };
     e.onBlast(p, k);
     e.damage(info);
     if (!e.dead) e.stagger = Math.max(e.stagger, 0.3 + k * 0.5);
   }
-  for (const c of g.canisters) if (!c.dead && c.pos.distanceTo(p) < R * 0.8) g.after(0.06 + c.pos.distanceTo(p) * 0.02, () => g.burstCanister(c));
+  for (const c of coolant) g.after(0.06 + c.pos.distanceTo(p) * 0.02, () => g.burstCanister(c));
   for (const f of g.fracts) {
     if (f.broken) continue;
     _v.set((f.def.min[0] + f.def.max[0]) / 2, (f.def.min[1] + f.def.max[1]) / 2, (f.def.min[2] + f.def.max[2]) / 2);

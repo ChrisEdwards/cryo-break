@@ -31,7 +31,7 @@ The elevator scene is recorded. Elsewhere, recorded lines are marked *recorded*.
 - SPARK: *"Seven hundred and twelve people."*
 - *Silence, three or four seconds.*
 - Player: *"So if we run hot again, it could come back."*
-- SPARK, steadying himself by being useful (no joke here): *"…Then we stay cold. Check your HUD. That's how hot we look from out there."* The heat meter appears: heat only, nothing about HALCYON.
+- SPARK, steadying himself by being useful (no joke here): *"…Then we stay cold. Check your HUD. That's how hot we look from out there."* The heat meter appears: heat only, nothing about HALCYON. It already reads ELEVATED, from the fireball and the strike (`T.strandedLift.hull`).
 - SPARK: *"Roof hatch. I'll light the way."*
 
 **Staging**
@@ -50,8 +50,10 @@ In play order. **Each line's trigger is in bold.**
 - **Climbing out of the car** *(recorded, live)*. SPARK: *"The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off."* It starts as you leave the car, so it's over before the gun rack. From then until the nursery, the pause screen's objective starts with the goal: *Get up to the Foundry's freight lift.*
 - **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat."* One line, so you know which gun he means (decision 178).
 - **Stuck at the trolley gate,** about 4 seconds with it still shut and nobody talking *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."* Most players never need it.
-- **The nursery's shutter lifts** *(recorded, live)*. SPARK: *"Break the blue coolant canister. Freeze the crawler."* If another line is playing, it waits. Skipped once the room is clear.
-- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK: *"Freeze them. Don't burn them."* SPARK doesn't explain that frozen robots shatter: he taught that in Level 1.
+- **The nursery's shutter lifts** *(recorded, live)*. SPARK: *"Break the blue canister. It freezes the crawler and cools us down."* If another line is playing, it waits. Skipped once the room is clear.
+- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK answers what you did (decision 210):
+  - Shattered while frozen: *"Frozen, then shattered. That cools us down the most. Kill them all that way."*
+  - Any other way: *"That one went down hot. Freeze them, then shatter them. That cools us down."*
 - **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
 - **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).

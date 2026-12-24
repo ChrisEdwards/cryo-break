@@ -289,6 +289,7 @@ export const T = {
   },
   // The stranded lift (Level 2's opening, src/levels/hydroponics/lift-script.ts): seconds unless marked
   strandedLift: {
+    hull: 0.32, // station heat left by the fireball and the strike: ELEVATED when the meter boots, and still so in the nursery, where cold kills bring it down
     glide: 1.9, brakeAt: 1.15, biteFor: 0.2, // m/s the car is still climbing at, when the brake bites, and how fast it wins
     bob: 0.042, bobRate: 2.3, bobDecay: 1.5, // m the car sinks on its ropes, swings a second, 1/s
     darkAfter: 0.16, darkFor: 2.5, strikeFor: 1.1, // the lamp dies, the dark, and the battery lamp stuttering on

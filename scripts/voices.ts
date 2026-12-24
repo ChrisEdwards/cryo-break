@@ -146,6 +146,9 @@ const DIRECTION: Record<string, string> = {
   'Prototype hardware. Somebody hid this on purpose.': '[curious]',
   'Structural gap. Something back there.': '[curious]',
   'Up we go. Get you to the transmitter, call Earth — and everybody goes home.': '[relieved, hopeful, putting on a brave voice]',
+  'Break the blue canister. It freezes the crawler and cools us down.': '[quick, clear, helpful]',
+  'Frozen, then shattered. That cools us down the most. Kill them all that way.': '[pleased, clear]',
+  'That one went down hot. Freeze them, then shatter them. That cools us down.': '[concerned, clear]',
   'Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat.': '[mischievously]',
   'A Volt-Lance prototype. It goes through things. Several things.': '[impressed, dry]',
 };

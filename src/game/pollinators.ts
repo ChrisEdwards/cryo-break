@@ -129,7 +129,7 @@ export class Pollinators extends Enemy {
     this.g.hud.hitmarker('hit');
     const left = this.live - gone.length;
     this.hp = left * K.droneHp;
-    if (left <= K.least) { this.hp = 0; this.g.killEnemy(this, d); return; }
+    if (left <= K.least) { this.hp = 0; this.finish(d); return; }
     for (const b of gone) this.pop(b, d);
     // the hole it leaves: its neighbours scatter from it
     for (const b of this.drones) if (b.alive && b.mode !== 'fall') { _v.copy(b.p).sub(d.point); const k = 1 - _v.length() / 1.6; if (k > 0) b.v.addScaledVector(_v.normalize(), 7 * k).addScaledVector(d.dir, 3 * k); }

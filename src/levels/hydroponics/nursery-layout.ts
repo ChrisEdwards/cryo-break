@@ -44,9 +44,10 @@ export const RAMPS: Record<'entry' | 'east' | 'west' | 'gallery' | 'lane', Nurse
   lane: { low: nurseryPoint(17.25, 0, -13.4), high: nurseryPoint(17.25, LANE, -9.5), width: 4.1 },
 };
 
-/** One canister at the foot of the entry ramp, and one between the pair on the north deck. */
-export const NURSERY_COOLANT = [nurseryPoint(13.3, BAY + 0.14, -1.5), nurseryPoint(20.9, 0.14, -20.9)];
-export const NURSERY_CRAWLERS = [nurseryPoint(13.2, BAY + 0.03, 0.75), nurseryPoint(22.3, 0.03, -22.5), nurseryPoint(20.3, 0.03, -22.9)];
+/** One canister at the foot of the entry ramp, its crawler close behind so one scatter blast catches both, and one
+ *  canister between the pair on the north deck. */
+export const NURSERY_COOLANT = [nurseryPoint(13.3, BAY + 0.14, -1.0), nurseryPoint(20.9, 0.14, -20.9)];
+export const NURSERY_CRAWLERS = [nurseryPoint(14.2, BAY + 0.03, 0.1), nurseryPoint(22.3, 0.03, -22.5), nurseryPoint(20.3, 0.03, -22.9)];
 /** Pollinators asleep on the seed trays of the north deck's near bench, in two uneven rows. */
 export const NURSERY_ROOST: V3[] = Array.from({ length: 10 }, (_, i) =>
   nurseryPoint(9.55 + (i % 5) * 0.72 + (i > 4 ? 0.31 : 0), 0.95, -19.6 + (i > 4 ? 0.36 : -0.3) + Math.sin(i * 7.3) * 0.12));

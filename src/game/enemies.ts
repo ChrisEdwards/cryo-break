@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY, Q_WORLD } from './physics';
 import { BipedMotion, type BipedAction } from './biped-motion';
 import { T } from '../tuning';
-import type { Game } from './game';
+import type { Canister, Game } from './game';
+import { coolantFirst } from './coolant';
 import { audio } from '../audio';
 import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
@@ -22,7 +23,9 @@ const SPAWN_LIFT = 0.06;
 /** fallen this far below its spawn point, a robot has gone through the floor: put it back (Game.recoverFallen). Well past any real drop (hook to floor is ~12 m) */
 export const FALL_LIMIT = 30;
 
-export interface DamageInfo { amount: number; point: THREE.Vector3; dir: THREE.Vector3; kind: 'bolt' | 'pellet' | 'lance' | 'melee' | 'charged' | 'blast' | 'shard' }
+/** One trigger pull: every pellet of a blast shares it. `coolant`: the canisters it also strikes. */
+export interface Shot { coolant: Canister[] }
+export interface DamageInfo { amount: number; point: THREE.Vector3; dir: THREE.Vector3; kind: 'bolt' | 'pellet' | 'lance' | 'melee' | 'charged' | 'blast' | 'shard'; shot?: Shot }
 
 /** Shared kit of geometries/materials for robot construction */
 export class RobotKit {
@@ -215,8 +218,10 @@ export abstract class Enemy {
     this.hitFlash = 1;
     this.g.hud.hitmarker(amt > d.amount ? 'weak' : 'hit');
     audio.play('enemy_hit', { pos: d.point, volume: 0.6 });
-    if (this.hp <= 0) this.g.killEnemy(this, d);
+    if (this.hp <= 0) this.finish(d);
   }
+  /** out of health: down the hot way, unless the same shot let coolant loose on it */
+  protected finish(d: DamageInfo) { if (coolantFirst(this.g, this, d)) this.g.cryoBreak(this, d); else this.g.killEnemy(this, d); }
   /** returns damage actually applied (shields, weak points) */
   modifyDamage(d: DamageInfo) { return d.amount; }
 

@@ -330,18 +330,6 @@
    "file": "spark-79ace0e4.mp3",
    "sig": "7ee76e53"
   },
-  "adb5d4bb": {
-   "who": "spark",
-   "text": "Break the blue coolant canister. Freeze the crawler.",
-   "file": "spark-adb5d4bb.mp3",
-   "sig": "7f054740"
-  },
-  "10ea9f54": {
-   "who": "spark",
-   "text": "Freeze them. Don't burn them.",
-   "file": "spark-10ea9f54.mp3",
-   "sig": "6b1d2501"
-  },
   "005167b8": {
    "who": "spark",
    "text": "There's the supply valve. Middle of the ice.",
@@ -695,6 +683,24 @@
    "text": "Seen by who?",
    "file": "spark-e36cfd2b.mp3",
    "sig": "d654b75f"
+  },
+  "03e7f12e": {
+   "who": "spark",
+   "text": "Break the blue canister. It freezes the crawler and cools us down.",
+   "file": "spark-03e7f12e.mp3",
+   "sig": "78bde5b1"
+  },
+  "7ea44c8f": {
+   "who": "spark",
+   "text": "Frozen, then shattered. That cools us down the most. Kill them all that way.",
+   "file": "spark-7ea44c8f.mp3",
+   "sig": "7a27afe9"
+  },
+  "7b285ff6": {
+   "who": "spark",
+   "text": "That one went down hot. Freeze them, then shatter them. That cools us down.",
+   "file": "spark-7b285ff6.mp3",
+   "sig": "a3f0ac6b"
   }
  }
 }

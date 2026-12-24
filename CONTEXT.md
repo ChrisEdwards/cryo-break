@@ -3,7 +3,7 @@
 Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite). Full design: `docs/DESIGN.md`.
 
 ## Ubiquitous language
-- **Cryo-Break** — shattering a FROZEN robot (double drops, Chain ×2, frost cascade).
+- **Cryo-Break** — shattering a FROZEN robot (double drops, Chain ×2, frost cascade). One shot that bursts a canister and kills the robot beside it counts too (`src/game/coolant.ts`).
 - **Frost gauge / FROZEN** — per-robot brittleness meter; full = any ≥10 dmg hit shatters it.
 - **Chain** — kill combo ×1–×8, resets 3 s after last kill. **Overclock** — 6 s buff at Chain ×5.
 - **Charge ring** — the Arc-Wrench's held swing, shown round the crosshair: two arcs close, and once they lock, letting go freezes. The ring, the sounds and the strike all read `weapons.wind` (`src/game/wrench-charge.ts`, `src/ui/charge-ring.ts`).

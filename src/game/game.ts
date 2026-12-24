@@ -42,6 +42,7 @@ import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
 import { Restraint } from './control';
 import { StationHeat } from './heat';
+import { COOLANT } from './coolant';
 import { HeatDirector } from './heat-director';
 import { gradeLetter, gradeScore } from './reinforce';
 import { HullTicks, type HullTick } from './hullticks';
@@ -587,7 +588,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.dead) continue;
       const d = e.nearestPart(c.pos).c.distanceTo(c.pos);
-      if (d < 6) e.applyFrost(d < 3.2 ? 200 : 200 * (1 - (d - 3.2) / 2.8)); // full freeze inside 3.2 m
+      if (d < COOLANT.reach) e.applyFrost(d < COOLANT.solid ? 200 : 200 * (1 - (d - COOLANT.solid) / (COOLANT.reach - COOLANT.solid)));
     }
     const pd = this.player.eye().distanceTo(c.pos);
     if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); } // the HUD frost overlay follows frostSlow, so it clears on its own
