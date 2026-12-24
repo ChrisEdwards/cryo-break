@@ -105,7 +105,7 @@ export interface BedOptions {
 }
 
 /** Somewhere people walk: its outline, and its floor's height at a point. */
-export interface Way { plan: Outline; floor: (x: number, z: number) => number }
+export interface Way { plan: Outline; floor: (x: number, z: number) => number; /** How far above its floor stays clear, if not `HEADROOM`. */ high?: number }
 /** Leaves are kept out of a way from its floor to over a tall man's head. */
 const HEADROOM = 2.2;
 
@@ -141,7 +141,7 @@ export function inTheWay(planting: LivingPlanting, points: ArrayLike<number>, wa
   for (let i = 0; i < points.length; i += 3) {
     const lx = (points[i]! * tc + points[i + 1]! * ts) * scale, y = py + (points[i + 1]! * tc - points[i]! * ts) * scale, lz = points[i + 2]! * scale;
     const x = px + lx * c + lz * s, z = pz - lx * s + lz * c;
-    for (const way of near) { const [x0, x1, z0, z1] = boxOf(way); if (x > x0 && x < x1 && z > z0 && z < z1 && insidePoly(way.plan, x, z)) { const up = y - way.floor(x, z); if (up > 0.03 && up < HEADROOM) return true; } }
+    for (const way of near) { const [x0, x1, z0, z1] = boxOf(way); if (x > x0 && x < x1 && z > z0 && z < z1 && insidePoly(way.plan, x, z)) { const up = y - way.floor(x, z); if (up > 0.03 && up < (way.high ?? HEADROOM)) return true; } }
   }
   return false;
 }

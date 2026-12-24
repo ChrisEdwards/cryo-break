@@ -117,6 +117,10 @@ export const HEART_WAYS: Way[] = [
   }),
   { plan: [dockAt(-3, -0.8), dockAt(3.3, -0.8), ...DOCK_DECK.slice(2)], floor: () => GROUND },
 ];
+/** The end and the back of the planted steps that stand against the undercroft, which is walled in there. */
+export const SHELF_END = 93.2, SHELF_BACK = -70.62;
+/** Behind that wall, up to the soffit: the steps' plants must not come through it. */
+export const UNDERCROFT_END: Way = { plan: [[UNDERCROFT.x0, SHELF_BACK], [SHELF_END, SHELF_BACK], [SHELF_END, UNDERCROFT.back], [UNDERCROFT.x0, UNDERCROFT.back]], floor: () => GROUND + 1.1, high: 3.4 };
 /** Under the balcony, where nobody plants. */
 export const UNDER_BALCONY: Outline = [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]];
 /** The promenade: grating from the pond's coping out to the walk, the dock or a bed. Its nodes, by angle. */
@@ -236,6 +240,8 @@ function arrival(b: LevelBuilder) {
   for (const { r, from, to, floor } of WALL_BEDS.filter((w) => w.floor === y)) { const plan = arcBed(r, WALL, from, to); sides(p, plan, floor, floor + KERB, { lamps: 3, shows: off(0.97) }); soil(p, plan, floor + KERB); }
   shelves(p, [0, 1]); rampDeck(p, NORTHWEST_RAMP);
   front(p, [[93.2, -70.45], [88, -70.2], rampEnd(NORTHWEST_RAMP, 'high')[0]].map(([x, z]): Point => [x!, z!]), SHELVES[0]!.top - 0.05, y, { foot: false, lamps: 2 });
+  // The upper step's end wall goes down to the ground: there is nothing under it but the backs of the beds.
+  front(p, [[SHELF_END, SHELF_BACK], [SHELF_END, -68.42]], GROUND, SHELVES[0]!.foot, { cap: null, lamps: 0 });
   p.place(b, [0, 0, 0]);
 }
 /** The steps a wall bed climbs in. */
