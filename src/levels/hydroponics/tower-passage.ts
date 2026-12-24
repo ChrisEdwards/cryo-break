@@ -9,7 +9,7 @@ import { cableTray, gauge, pipe, valve } from '../kit/pipes';
 import { ringRib } from '../kit/ceiling';
 import { Part, hash, pick, type Paint } from '../kit/paint';
 import { barX, box, plate, tube, turn, type V2 } from '../kit/shape';
-import { screw } from '../kit/panels';
+import { hexBolt, screw } from '../kit/panels';
 import { HALL_FLOOR } from './tower-layout';
 
 const WEST = 55.5, EAST = 59.5, Y = HALL_FLOOR, TOP = 3.18;
@@ -58,9 +58,14 @@ export function buildPassage(b: LevelBuilder, x0: number, zMid: number, zMouth: 
   lagged(2.72, 0.3, 3); lagged(2.44, 0.27, 4);
   const copper = pipe(p, line(2.21, 0.19), 0.028, { paint: 'copper', flange: 0, sweep: 5, frost: 0.2 });
   for (let s = 0.8; s < copper.length; s += 1.35) { const { at, dir } = copper.station(s), along = Math.abs(dir[2]) > 0.5; p.add('galvDark', box(along ? 0.2 : 0.035, 0.05, along ? 0.035 : 0.2, 0.006).translate(at[0] + (along ? 0.09 : 0), at[1], at[2] + (along ? 0 : 0.09)), { frost: 0.3 }); }
-  const drop = pipe(p, [[WEST + 1.2, Y + 2.08, near - 0.2], [EAST - 0.42, Y + 2.08, near - 0.2], [EAST - 0.42, Y + 1.5, near - 0.2]], 0.055, { paint: 'teal', flange: 1.9, frost: 0.2, sweep: 2 });
-  valve(p, drop.station(0.9), 0.055, { up: [0, 0, -1], wheel: 'red', frost: 0.25 });
+  const drop = pipe(p, [[WEST + 1.2, Y + 2.08, near + 0.1], [WEST + 1.2, Y + 2.08, near - 0.2], [EAST - 0.42, Y + 2.08, near - 0.2], [EAST - 0.42, Y + 1.5, near - 0.2], [EAST - 0.42, Y + 1.5, near + 0.1]], 0.055, { paint: 'teal', flange: 1.9, frost: 0.2, sweep: 2 });
+  valve(p, drop.station(1.15), 0.055, { up: [0, 0, -1], wheel: 'red', frost: 0.25 });
   gauge(p, [EAST - 0.42, Y + 1.72, near - 0.265], [0, 0, -1], { r: 0.06, unit: 'BAR', max: 6, value: 0.02, frost: 0.4 });
+  // It comes out of the wall and goes back into it through bolted glands.
+  for (const [x, y] of [[WEST + 1.2, 2.08], [EAST - 0.42, 1.5]] as const) {
+    p.add('castGrey', turn([[0.13, 0], [0.13, 0.016], [0.126, 0.02], [0.085, 0.022], [0.08, 0.05], [0.056, 0.056]], 24).rotateX(-Math.PI / 2).translate(x, Y + y, near - 0.045), { frost: 0.25 });
+    for (let k = 0; k < 6; k++) p.add('stainless', hexBolt(0.009).rotateY(Math.PI).translate(x + Math.cos(k * Math.PI / 3) * 0.108, Y + y + Math.sin(k * Math.PI / 3) * 0.108, near - 0.066), { frost: 0.2 });
+  }
   // Collars where they come in and where they leave.
   for (const [y, off, r] of [[2.72, 0.3, 0.19], [2.44, 0.27, 0.19], [2.21, 0.19, 0.075]] as const) {
     const ring = () => turn([[r * 0.62, 0.05], [r * 0.7, 0.06], [r * 0.86, 0.034], [r, 0.03], [r, 0]], 24);

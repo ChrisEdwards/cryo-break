@@ -2,16 +2,24 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockBox, blockMesh, type Outline } from '../shared/blockout';
+import { SHELF_BACK, SHELF_END } from './heart-ground';
 import { crate, mister, pot } from './heart-dock';
 import { dress, stud } from './heart-kit';
 import { ARRIVAL, ARRIVAL_HANG, GROUND, HEART_SECRET, inset, NOOK, NOOK_PRIZE, THROAT, UNDERCROFT } from './heart-layout';
 import { ceiling } from '../kit/ceiling';
 import { bulkhead } from '../kit/fixtures';
 import { cabinet, controlBox } from '../kit/machines';
-import { collidersOnly, Part, pick } from '../kit/paint';
+import { collidersOnly, Part, pick, type Paint } from '../kit/paint';
+import { flange, gauge, pipe, support, valve } from '../kit/pipes';
 import { box, rod, tube, turn } from '../kit/shape';
 import { walls, type WallStyle } from '../kit/walls';
 
+/** How far the irrigation set's pipework stands off the west wall. */
+const SET = 0.36;
+/** The soffit's mains: what they are, where they run, and where each comes down the west wall. */
+const MAINS: { paint: Paint; r: number; z: number; drop: number; down: number }[] = [
+  { paint: 'pipeBlue', r: 0.11, z: -71.6, drop: 0.55, down: -71.55 }, { paint: 'pvcWhite', r: 0.085, z: -71.9, drop: 0.52, down: -72.0 }, { paint: 'copper', r: 0.05, z: -72.14, drop: 0.49, down: -72.38 },
+];
 const AMBER = 0xffc27a, COLUMNS = [[96.5, -71], [103, -69.9], [109.5, -69.4]] as const;
 const WARM: Partial<WallStyle> = {
   panel: 'warmGrey', lower: 'warmGreyDark', frame: 'aluminiumDark', metal: 'aluminium', plinth: 'rubber', band: null, frost: 0, pitch: 2.5, row: 1.6,
@@ -22,6 +30,9 @@ export function undercroft(b: LevelBuilder) {
   const { x0, x1, back, roof } = UNDERCROFT, y = GROUND, { front, door: [d0, d1] } = NOOK, iw = x1 + 0.28, ie = NOOK.x1 - 0.28;
   collidersOnly(b, () => {
     blockBox(b, 'lining', [x0, y, back - 0.3], [NOOK.x1, roof, back]);
+    // The west end is walled in behind the planted steps, up to the soffit, and the irrigation set stands against it.
+    blockBox(b, 'lining', [x0 - 0.2, y, SHELF_BACK], [SHELF_END, roof, SHELF_BACK + 0.3]);
+    blockBox(b, 'cover', [x0, y, -75.05], [x0 + 0.72, y + 1.9, -71.25]);
     blockBox(b, 'cover', [THROAT.x0 - 0.32, roof, back - 0.22], [THROAT.x1 + 0.32, ARRIVAL - 0.32, THROAT.z]);
     for (const [x, z] of COLUMNS) blockMesh(b, 'cover', new THREE.CylinderGeometry(0.32, 0.4, roof - y, 10).translate(x, (roof + y) / 2, z));
     blockBox(b, 'lining', [x1, y, back], [iw, roof, front]); blockBox(b, 'lining', [ie, y, back - 0.9], [NOOK.x1, roof, front]);
@@ -35,7 +46,7 @@ export function undercroft(b: LevelBuilder) {
 
   dress(b, 'undercroft', () => {
     const open = { floor: y, roof, face: 0, style: WARM, services: 'none' as const };
-    walls(b, { ...open, outline: [[x0, back], [x1, back], [x1, front + 0.26]], open: true, seed: 21 });
+    walls(b, { ...open, outline: [[SHELF_END, SHELF_BACK], [x0, SHELF_BACK], [x0, back], [x1, back], [x1, front + 0.26]], open: true, seed: 21 });
     walls(b, { ...open, outline: [[x1, front + 0.26], [NOOK.x1, front + 0.26], [NOOK.x1, front - 0.6]], open: true, outside: false, openings: [{ edge: 0, along: (d0 + d1) / 2 - x1, width: d1 - d0, bottom: y, top: y + 2.9 }], seed: 22 });
     ceiling(b, { outline: inset(ARRIVAL_HANG, 0.05), y: roof, beams: 'z', seed: 5, style: { beam: 'aluminiumDark', panel: 'warmGreyDark', metal: 'galvDark', frost: 0, coffers: ['panel', 'perf', 'panel', 'panel', 'open'], pitch: 2.6, bay: 1.7, far: true } });
     const p = new Part();
@@ -43,12 +54,66 @@ export function undercroft(b: LevelBuilder) {
     COLUMNS.forEach(([x, z], i) => p.merge(column(i), x, y, z));
     // Lights on the back wall, one to a pair of frames: what draws you in under the balcony.
     for (const x of [92.6, 97.6, 102.6, 107.6, 112.6]) p.merge(bulkhead({ color: AMBER, strength: 2.2, wash: [2.6, 0.32], housing: 'castGrey' }, 0.14), x, y + 2.7, back + 0.1);
-    // Mains along the soffit, on their hangers.
-    ([['pipeBlue', 0.11, -71.6, 0.55], ['pvcWhite', 0.085, -71.9, 0.52], ['copper', 0.05, -72.14, 0.49]] as const).forEach(([paint, r, z, drop]) => p.add(paint, tube([[x0 + 0.1, roof - drop, z - 0.3], [97, roof - drop, z + 0.3], [109, roof - drop, z + 0.6], [x1 - 0.1, roof - drop, z - 0.2]], r, 10, { swap: true }), { slide: true }));
+    // Mains along the soffit, on their hangers: out of the store's wall at one end, down to the irrigation set at the other.
+    MAINS.forEach(({ paint, r, z, drop, down }) => {
+      const h = roof - drop, line = pipe(p, [[x1 + 0.05, h, z - 0.2], [109, h, z + 0.6], [97, h, z + 0.3], [x0 + 1.6, h, z - 0.3], [x0 + SET, h, down], [x0 + SET, y + 1.1, down]], r, { paint, frost: 0, flange: 0, seg: 12, sweep: 2.6 });
+      const foot = line.elbows.at(-1)![1];
+      for (const s of [line.elbows.at(-1)![0] - 0.06, foot + 0.06]) flange(p, line.station(s), r, { lite: true, frost: 0 });
+      support(p, line.station(foot + 0.8), r, { kind: 'wall', reach: SET, toward: [-1, 0, 0], paint: 'galvDark', frost: 0 });
+      p.add('castGrey', turn([[r * 1.9, 0], [r * 1.9, 0.02], [r * 1.35, 0.03], [r * 1.02, 0.07]], 18).rotateZ(Math.PI / 2).translate(x1, h, z - 0.2), { slide: true });
+    });
     for (let x = x0 + 1.5; x < x1; x += 2.6) p.add('galvDark', box(0.05, 0.04, 1.1, 0.006).translate(x, roof - 0.68, -71.7), {}).add('galvDark', rod(0.012, 0.66, 5).translate(x, roof - 0.68, -71.25), {}).add('galvDark', rod(0.012, 0.66, 5).translate(x, roof - 0.68, -72.15), {});
+    irrigation(p);
     p.place(b, [0, 0, 0]);
   });
   dress(b, 'store', () => store(b, [[iw, back], [ie, back], [ie, front], [iw, front]]));
+}
+
+/** Where the mains come down: a header on cast stands, a valve and a riser for each terrace above, the feed dosing beside it. */
+function irrigation(p: Part) {
+  const { x0 } = UNDERCROFT, y = GROUND, x = x0 + SET, h = y + 0.62, out: V3 = [1, 0, 0];
+  const header = (z0: number, z1: number, r: number, paint: Paint) => {
+    const line = pipe(p, [[x, h, z0], [x, h, z1]], r, { paint, frost: 0, flange: 0, seg: 18 });
+    for (const [z, way] of [[z0, 1], [z1, -1]] as const) {
+      flange(p, { at: [x, h, z - way * 0.03], dir: [0, 0, 1] }, r, { frost: 0 });
+      // A blank bolted over the end.
+      p.add('castGrey', turn([[r * 1.42, 0], [r * 1.42, 0.022], [r * 1.36, 0.03], [r * 0.5, 0.034], [0, 0.036]], 20).rotateX(way * Math.PI / 2).translate(x, h, z), { slide: true });
+    }
+    return line;
+  };
+  const water = header(-71.3, -74.05, 0.15, 'pipeBlue');
+  for (const s of [0.42, 2.3]) support(p, water.station(s), 0.15, { kind: 'stand', reach: 0.62, frost: 0 });
+  // The mains drop into it through a valve each. The feeds join by saddles, so both run in the one header.
+  for (const { paint, r, down } of MAINS) {
+    pipe(p, [[x, y + 1.12, down], [x, h, down]], r, { paint, frost: 0, flange: 0, seg: 12 });
+    valve(p, { at: [x, y + 1.12, down], dir: [0, 1, 0] }, r, { up: out, wheel: paint === 'pipeBlue' ? 'red' : 'castTeal', frost: 0 });
+    p.add('castGrey', turn([[r * 1.9, 0.1], [r * 1.9, 0.165], [r * 1.5, 0.185], [r * 1.02, 0.2]], 18).translate(x, h, down), { slide: true });
+  }
+  // One riser for each terrace, back into the wall under the beds it waters.
+  ['TERRACE 1', 'TERRACE 2', 'WALL BEDS'].forEach((name, i) => {
+    const z = -72.85 - i * 0.44, top = y + 2.1 - i * 0.26, r = 0.055;
+    const line = pipe(p, [[x, h, z], [x, top, z], [x0 - 0.05, top, z]], r, { paint: 'pipeBlue', frost: 0, flange: 0, seg: 12, sweep: 2.4 });
+    valve(p, { at: [x, y + 1.18, z], dir: [0, 1, 0] }, r, { up: out, wheel: 'castTeal', frost: 0 });
+    p.add('castGrey', turn([[r * 1.9, 0.1], [r * 1.9, 0.165], [r * 1.5, 0.185], [r * 1.02, 0.2]], 16).translate(x, h, z), { slide: true });
+    flange(p, line.station(line.elbows[0]![0] - 0.05), r, { lite: true, frost: 0 });
+    p.add('castGrey', turn([[0.125, 0], [0.125, 0.016], [0.08, 0.022], [0.075, 0.05], [0.056, 0.056]], 18).rotateZ(-Math.PI / 2).translate(x0 + 0.055, top, z), { slide: true });
+    p.decal({ kind: 'plate', title: name, w: 0.3, h: 0.1 }, x0 + 0.075, top + 0.24, z, Math.PI / 2);
+  });
+  gauge(p, [x, h + 0.16, -72.62], out, { r: 0.075, unit: 'BAR', max: 6, value: 0.55, stem: 0.1, frost: 0 });
+  // Dosing: a controller on the wall over a drum of feed, its line looped up to the header.
+  p.merge(controlBox(0.42, 0.56, 0.2, { paint: 'warmGreyDark', frost: 0, lamp: 0x7dff9a, glands: 3, lead: 0.35, text: 'IRRIGATION' }), x0 + 0.075, y + 1.75, -74.6, Math.PI / 2);
+  p.add('hoseGreen', turn([[0, 0], [0.24, 0], [0.265, 0.02], [0.265, 0.25], [0.275, 0.262], [0.265, 0.274], [0.265, 0.5], [0.275, 0.512], [0.265, 0.524], [0.265, 0.76], [0.245, 0.79], [0.22, 0.79], [0.215, 0.775], [0, 0.775]], 28).translate(x0 + 0.42, y + 0.06, -74.62), { slide: true });
+  p.add('galvDark', box(0.66, 0.06, 0.66, 0.01).translate(x0 + 0.42, y + 0.03, -74.62), { slide: true });
+  p.add('castGrey', turn([[0.05, 0], [0.05, 0.05], [0.03, 0.06], [0, 0.06]], 12).translate(x0 + 0.42, y + 0.83, -74.62), {});
+  p.add('rubber', tube([[x0 + 0.42, y + 0.88, -74.62], [x0 + 0.42, y + 1.05, -74.6], [x0 + 0.4, y + 1.1, -74.44], [x, y + 0.98, -74.2], [x, y + 0.8, -73.96], [x, h + 0.1, -73.92]], 0.017, 8, { swap: true }), {});
+  // Posts close the wall's corner, and its end against the planted steps.
+  const tall = UNDERCROFT.roof - y;
+  p.add('aluminiumDark', box(0.14, tall, 0.14, 0.012).translate(x0 + 0.06, y + tall / 2, SHELF_BACK - 0.05), { slide: true });
+  p.add('aluminiumDark', box(0.13, tall, 0.27, 0.012).translate(SHELF_END - 0.03, y + tall / 2, SHELF_BACK + 0.04), { slide: true });
+  p.merge(bulkhead({ color: AMBER, strength: 2.4, wash: [2.6, 0.34], housing: 'castGrey' }, 0.14), 91.9, y + 2.75, SHELF_BACK - 0.1, Math.PI);
+  p.merge(bulkhead({ color: AMBER, strength: 2.6, wash: [2.6, 0.34], housing: 'castGrey' }, 0.14), x0 + 0.1, y + 2.75, -73.2, Math.PI / 2);
+  p.wash(AMBER, 0.34, 3, 2, x0 + 1.4, y + 0.045, -73.1, 0, -Math.PI / 2);
+  p.decal({ kind: 'drip', w: 0.5, h: 0.9, seed: 4, strength: 0.5 }, x0 + 0.075, y + 1.2, -73.3, Math.PI / 2);
 }
 
 function column(i: number): Part {

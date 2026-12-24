@@ -8,7 +8,7 @@ import type { SkinSpec } from '../../render/skin/paint';
 import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_Z, HALL, HALL_FLOOR, RIBS, TENDING_DECK, VAULT_PANELS } from './tower-layout';
 import { PIPE_BEND, PIPE_REACH, PIPE_TOP, PIPE_TURN, PIPE_X, PIPE_Z, RIB_COLUMN, drumRibs, pipeSleeve } from './tower-drum';
-import { AMBER, COLD, DARK, FRAME, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
+import { AMBER, COLD, DARK, FRAME, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod, service } from './tower-structure';
 
 type VaultHeight = (x: number, z: number) => number;
 export const AIRLOCK = 'tower-airlock-skin';
@@ -250,8 +250,14 @@ export function finishVault(b: LevelBuilder, roof: VaultHeight) {
     const count = mainDuct ? 2 : 3;
     for (let j = 0; j < count; j++) {
       const offset = j * (mainDuct ? 0.58 : 0.14);
-      b.geo(mainDuct ? SAGE : DARK, rod([left, y - 1.08, z + offset], [right, y - 1.08, z + offset],
-        mainDuct ? 0.26 : 0.047, mainDuct ? 12 : 6));
+      // The small lines run on into the hull at both ends, the ducts into a flashed box.
+      const more = mainDuct ? -0.05 : 0.25;
+      service(b, mainDuct ? SAGE : DARK, [[left - more, y - 1.08, z + offset], [right + more, y - 1.08, z + offset]],
+        mainDuct ? 0.26 : 0.047, mainDuct ? 12 : 6);
+    }
+    if (mainDuct) for (const [x, way] of [[left, 1], [right, -1]] as const) {
+      box(b, STEEL, [0.9, 0.98, 1.56], [x + way * 0.1, y - 1.07, z + 0.29], 0.05);
+      box(b, DARK, [0.1, 0.8, 1.38], [x + way * 0.58, y - 1.07, z + 0.29], 0.03);
     }
     for (const x of RIBS.filter((x) => x > left && x < right)) {
       box(b, STEEL, [0.15, 0.86, mainDuct ? 1.25 : 0.54], [x, y - 0.81, z + (mainDuct ? 0.29 : 0.13)], 0.03);

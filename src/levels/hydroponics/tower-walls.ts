@@ -17,7 +17,7 @@ import { plate } from '../kit/shape';
 import { HULL_OPENING } from './jacket-layout';
 import { HALL, HALL_FLOOR, RIBS } from './tower-layout';
 import type { Mat } from './tower-floor-plan';
-import { COLD, DARK, FRAME, PALE as FACE, SAGE, SILVER, STEEL, box, lightFixture, rod } from './tower-structure';
+import { COLD, DARK, FRAME, PALE as FACE, SAGE, SILVER, STEEL, box, coupling, gland, lightFixture, rod, service } from './tower-structure';
 
 export const WALL_SKIN = 'tower-wall-skin';
 type Roof = (x: number, z: number) => number;
@@ -266,7 +266,8 @@ const wallSkin = new ModelSkin('Tower Hall walls', 2048, (root, m) => {
         const x = (i - 1.5) * 0.3;
         put(cbox(0.12, 0.15, 0.13, 0.02), shared(FIN.zinc, 'dose-valve'), at, [x, 0.98, -0.27]);
         put(cyl(0.075, 0.025, 16), shared(FIN.rubber, 'dose-wheel'), at, [x, 0.98, -0.37], [Math.PI / 2, 0, 0]);
-        put(cyl(0.032, 2.3, 10), shared(PIPE_WHITE, 'dose-drop', { map: 'wrap' }), at, [x, 2.2, -0.16]);
+        // Up into the feed main of the service band.
+        put(cyl(0.032, 2.5, 10), shared(PIPE_WHITE, 'dose-drop', { map: 'wrap' }), at, [x, 2.3, -0.16]);
       }
       for (const x of [-0.36, 0.36]) {
         put(cyl(0.095, 0.12, 20), spec(FIN.steel, (p) => { if (p.axis === '+y') p.gauge(p.w / 2, p.h / 2, 0.08, 0.04, 'L/MIN'); }, { share: 'dose-meter' }),
@@ -278,7 +279,8 @@ const wallSkin = new ModelSkin('Tower Hall walls', 2048, (root, m) => {
     } else if (st.kind === 'power') {
       put(cbox(1.05, 1.95, 0.34, 0.02), powerArt(st.id), at, [0, 1.25, -0.17]);
       put(cbox(1.0, 0.14, 0.3, 0.015), shared(FIN.frame, 'power-plinth'), at, [0, 0.07, -0.16]);
-      for (const x of [-0.3, 0, 0.3]) put(cyl(0.032, 1.22, 10), shared(FIN.zinc, 'power-conduit', { map: 'wrap' }), at, [x, 2.83, -0.18]);
+      // Up behind the mains to the cable tray.
+      for (const x of [-0.3, 0, 0.3]) put(cyl(0.03, 2.1, 10), shared(FIN.zinc, 'power-conduit', { map: 'wrap' }), at, [x, 3.25, -0.048]);
     } else if (st.kind === 'hose') {
       put(cbox(1.3, 1.4, 0.04, 0.012), hoseArt(st.id), at, [0, 1.35, -0.02]);
       put(cyl(0.3, 0.3, 24), shared(FIN.zinc, 'hose-drum', { map: 'wrap' }), at, [0, 1.25, -0.3], [Math.PI / 2, 0, 0]);
@@ -293,7 +295,7 @@ const wallSkin = new ModelSkin('Tower Hall walls', 2048, (root, m) => {
       for (let i = 0; i < 4; i++) put(new THREE.TorusGeometry(0.33, 0.028, 8, 28), shared(FIN.rubber, 'hose-coil', { map: 'native', native: [2.1, 0.18] }),
         at, [0, 1.25, -0.19 - i * 0.07]);
       put(cbox(0.1, 0.5, 0.3, 0.02), shared(FIN.frame, 'hose-arm'), at, [0, 0.86, -0.17]);
-      put(cyl(0.04, 1.85, 10), shared(PIPE_WHITE, 'hose-supply', { map: 'wrap' }), at, [0.5, 2.45, -0.12]);
+      put(cyl(0.04, 2.05, 10), shared(PIPE_WHITE, 'hose-supply', { map: 'wrap' }), at, [0.5, 2.55, -0.12]);
       put(cbox(0.14, 0.16, 0.14, 0.02), shared(FIN.zinc, 'hose-valve'), at, [0.5, 1.42, -0.14]);
     } else {
       put(cbox(1.7, 1.15, 0.12, 0.02), airArt(st.id), at, [0, 0.82, -0.06]);
@@ -392,14 +394,29 @@ function cornerColumn(b: LevelBuilder, x: number, z: number, roof: Roof) {
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw + Math.PI / 4));
 }
 
+/** Where the lines `off` the faces of two walls cross, at the corner where `w` starts. */
+function openCorner(before: Wall, w: Wall, off: number, y: number): V3 {
+  const out = v2(before.inward.x + w.inward.x, before.inward.y + w.inward.y), k = off / out.dot(w.inward);
+  return [w.a.x + out.x * k, HALL_FLOOR + y, w.a.y + out.y * k];
+}
+
 /** The service band: a white nutrient feed, a grey return, and cable tray, bracketed at each frame. */
 function serviceBand(b: LevelBuilder, w: Wall) {
-  const ends = [0.45, w.length - 0.45];
+  const ends = [0.15, w.length - 0.15], open = { NE: 0, ER: 1 }[w.code];
   for (const [y, r, off, mat] of [[3.58, 0.085, 0.3, SILVER], [3.9, 0.11, 0.33, STEEL]] as const) {
-    for (const [s0, s1] of around(w, ends[0]!, ends[1]!, y - 0.2, y + 0.2).map(([a, c]) => [a, c])) {
-      b.geo(mat, rod(local(w, s0!, off, y), local(w, s1!, off, y), r, 10));
-      for (const s of [s0!, s1!]) b.geo(DARK, rod(local(w, s, off - 0.06, y), local(w, s, off + 0.06, y), r + 0.035, 10));
+    // Both ends run into a corner column, but for the one corner without: there an elbow takes the pipe round.
+    const s0 = w.code === 'NE' ? 1 : ends[0]!, s1 = w.code === 'ER' ? w.length - 1 : ends[1]!, along: V3 = [w.along.x, 0, w.along.y];
+    service(b, mat, [local(w, s0, off, y), local(w, s1, off, y)], r, 10);
+    for (const s of [...(open === undefined ? [] : [[s0, s1][open]!]), ...w.frames.map((f) => f + 0.95)]) if (s < s1 - 0.6 || s === s1) coupling(b, local(w, s, off, y), along, r);
+    if (w.code === 'NE') {
+      const next = WALLS.find((o) => o.code === 'ER')!;
+      service(b, mat, [local(next, next.length - 1, off, y), openCorner(next, w, off, y), local(w, 1, off, y)], r, 10, 3);
     }
+  }
+  if (w.code === 'NE') {
+    // The cable tray's corner plate, over the ends of the two straights.
+    const next = WALLS.find((o) => o.code === 'ER')!, mid = v2(w.along.x + next.along.x, w.along.y + next.along.y).normalize();
+    box(b, DARK, [1.0, 0.085, 0.38], openCorner(next, w, 0.26, 4.32), 0.01, Math.atan2(mid.x, mid.y) - Math.PI / 2);
   }
   for (const [s0, s1] of around(w, ends[0]!, ends[1]!, 4.2, 4.5)) {
     box(b, DARK, [s1 - s0, 0.07, 0.36], local(w, (s0 + s1) / 2, 0.26, 4.32), 0, yawOf(w));
@@ -496,16 +513,17 @@ function airHandlers(b: LevelBuilder) {
         along: [w.along.x, 0, w.along.y], size: [0.7, 0.24], housing: STEEL, emit: (g) => b.glow(g, COLD, 1.5),
         lamp: [COLD, 95, 16] });
     }
-    // Two supply ducts run along the gable from the unit's flanks to the vault's main ducts.
+    // Two supply ducts run along the gable from each of the unit's flanks, then turn into the hull short of the corner.
     for (const dir of [-1, 1]) {
       const zEnd = dir < 0 ? -131.8 : -90.8, sEnd = w.along.dot(v2(0, zEnd - w.a.y));
-      const s1 = THREE.MathUtils.clamp(sEnd, 0.6, w.length - 0.6), s0 = s + dir * (AHU_R + 0.25);
+      const s1 = THREE.MathUtils.clamp(sEnd, 0.6, w.length - 0.6) - dir * 1.3, s0 = s + dir * (AHU_R + 0.25);
       if ((s1 - s0) * dir < 0.5) continue;
       for (const lift of [0, 0.58]) {
         const yd = h + 0.35 + lift * 0.5;
-        b.geo(SAGE, rod(local(w, s0, 0.85, yd), local(w, s1, 0.85, yd), 0.26, 12));
-        b.geo(SAGE, rod(local(w, s1, 0.85, yd), local(w, s1, 0.85 + 0.6 + lift, yd + 0.6), 0.26, 12));
-        for (const sf of [s0 + dir * 0.1, s1 - dir * 0.3]) b.geo(DARK, rod(local(w, sf - 0.05, 0.85, yd), local(w, sf + 0.05, 0.85, yd), 0.31, 12));
+        const se = s1 - dir * lift;
+        service(b, SAGE, [local(w, s0, 0.85, yd), local(w, se, 0.85, yd), local(w, se, -0.2, yd)], 0.26, 12, 1.5);
+        gland(b, local(w, se, OFF.clad + 0.03, yd), [w.inward.x, 0, w.inward.y], 0.26, 0.4);
+        for (const sf of [s0 + dir * 0.1, se - dir * 0.45]) b.geo(DARK, rod(local(w, sf - 0.05, 0.85, yd), local(w, sf + 0.05, 0.85, yd), 0.31, 12));
       }
       for (let sb = s0 + dir * 1.5; (s1 - sb) * dir > 0.8; sb += dir * 3) box(b, STEEL, [0.1, 1.2, 1.3], local(w, sb, 0.6, h + 0.6), 0.01, yawOf(w));
     }

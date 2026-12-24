@@ -7,7 +7,7 @@ import {
 } from './heart-layout';
 import { heartBounce } from './heart-bounce';
 import { GALLERY_LINE, GALLERY_SOIL, galleryBack } from './heart-gallery';
-import { GROUND_WALKS, SHORE_DECK, UNDER_BALCONY, WALKS, WEST_WALKS } from './heart-ground';
+import { GROUND_WALKS, HEART_WAYS, SHORE_DECK, UNDER_BALCONY, UNDERCROFT_END, WALKS, WEST_WALKS } from './heart-ground';
 import { around, DECK_ARCS, DECK_EDGE, DECKS } from './riser-layout';
 
 const at = (y: number) => ([x, z]: [number, number]): V3 => [x, y, z];
@@ -108,6 +108,7 @@ export function plantHeart(b: LevelBuilder) {
     const [x, z] = dockAt(right + (i ? n % 3 - 1 + Math.floor(n / 3) * 0.5 : n % 3 - 1) * 0.25, -0.1 + (n < 3 ? -0.12 : 0.12));
     garden.add(i ? 'chard' : 'basil', [x, GROUND + 0.62, z], { scale: i ? garden.between(0.7, 0.9) : garden.between(0.66, 0.8) });
   }
+  garden.keepClear([...HEART_WAYS, UNDERCROFT_END]);
   garden.build(b, [HEART_CENTER[0], GROUND + 6, HEART_CENTER[1]], { bounce: heartBounce });
 }
 
