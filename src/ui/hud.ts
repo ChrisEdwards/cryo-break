@@ -205,7 +205,7 @@ export class Hud {
   /** A scripted prompt under the crosshair. With a key it is an action (big lit key cap); without, a status line. */
   prompt(text: string, key?: string) {
     this.el.prompt.classList.toggle('status', !!text && !key);
-    this.scripted.set(text ? [{ key: key ?? '', text }] : null);
+    this.scripted.set(text ? { key: key ?? '', text } : null);
   }
   setFrost(v: number) { this.frostTarget = v; }
   zone(name: string) { this.el.zone.textContent = name; this.zoneT = 3.5; }
@@ -412,9 +412,7 @@ export class Hud {
     if (p.dead) this.action.set(null);
     else if (gear) {
       const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : 'HOLD';
-      this.action.set([{ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }], gear.progress, state);
-    } else if (p.climb.active) {
-      this.action.set([{ key: pad ? 'LS↑' : 'W', verb: 'HOLD', text: 'CLIMB' }, { key: pad ? 'LS↓' : 'S', verb: pad ? 'OR LOOK DOWN + LS↑' : 'OR LOOK DOWN + W', text: 'DESCEND' }, { key: pad ? '✕' : 'SPACE', verb: 'TAP', text: 'KICK OFF' }]);
+      this.action.set({ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }, gear.progress, state);
     } else this.action.set(null);
     this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);
   }
@@ -428,9 +426,9 @@ export class Hud {
     const vit = this.el.hudRoot.querySelector('#vitals') as HTMLElement;
     const [c1, c2, gl] = hp > 60 ? ['#f2fbff', '#9fe8ff', 'rgba(170,230,255,.5)'] : hp > 30 ? ['#ffd27a', '#ff9a30', 'rgba(255,160,48,.55)'] : ['#ff5a5a', '#ff2b3a', 'rgba(255,43,58,.7)'];
     vit.style.setProperty('--hpc', c1); vit.style.setProperty('--hpc2', c2); vit.style.setProperty('--hpg', gl);
-    (this.el.sh.closest('.vrow') as HTMLElement).classList.toggle('off', p.shield <= 0.5);
+    (this.el.sh.closest('.vrow') as HTMLElement).classList.toggle('off', p.shield <= 0);
     this.hpLagV = Math.max(hp, this.hpLagV - dt * 40); this.el.hpLag.style.width = `${this.hpLagV}%`;
-    this.el.sh.style.width = `${Math.min(100, p.shield)}%`; this.el.shNum.textContent = String(Math.ceil(p.shield));
+    this.el.sh.style.width = `${100 * p.shield / T.player.maxShield}%`; this.el.shNum.textContent = String(Math.ceil(p.shield));
     this.el.hp.classList.toggle('low', hp < 30);
     this.el.ammo.textContent = w.current === 'wrench' ? '∞' : w.ammoText();
     const arm = $('armament'); if (arm.dataset.w !== (w.current ?? '')) arm.dataset.w = w.current ?? '';
