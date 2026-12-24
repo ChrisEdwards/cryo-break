@@ -124,6 +124,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, thorough: boolean, afresh = false) {
     const progress = screen.progress;
     loading = true; openStudio(); warming?.dispose(); warming = null;
+    await shaders.settle(); // what the driver is still at (behind the title) would hold up the first shader that is asked for here
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset(); shaders.begin();
