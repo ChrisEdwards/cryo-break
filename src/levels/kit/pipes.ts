@@ -6,6 +6,7 @@ import { hash, pick, Part, type Paint } from './paint';
 import { hexBolt } from './panels';
 import { fringe } from './ice';
 import type { Decal } from './labels';
+import type { LevelBuilder } from '../../game/level';
 
 const sub = (a: V3, c: V3): V3 => [a[0] - c[0], a[1] - c[1], a[2] - c[2]], len = (a: V3) => Math.hypot(...a);
 const mix = (a: V3, c: V3, t: number): V3 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
@@ -57,6 +58,17 @@ export class Pipe {
   }
 }
 
+/** Every run a level has laid, end to end, for `tests/pipe-ends.test.ts`: an end has to be joined to something. */
+export interface Run { a: THREE.Vector3; c: THREE.Vector3; /** Which way each end faces, out of the pipe. */ outA: THREE.Vector3; outC: THREE.Vector3; r: number }
+const laid = new WeakMap<LevelBuilder, Run[]>();
+export const runsOf = (b: LevelBuilder): readonly Run[] => laid.get(b) ?? [];
+/** Note a run of your own that `pipe` didn't draw. `points` are in the world, or in `m`'s space. */
+export function noteRun(b: LevelBuilder, points: readonly V3[], r: number, m = new THREE.Matrix4()) {
+  const at = (i: number) => new THREE.Vector3(...points.at(i)!).applyMatrix4(m), a = at(0), c = at(-1);
+  if (!laid.has(b)) laid.set(b, []);
+  laid.get(b)!.push({ a, c, outA: a.clone().sub(at(1)).normalize(), outC: c.clone().sub(at(-2)).normalize(), r });
+}
+
 export interface PipeOptions {
   paint?: Paint;
   /** Bend radius to the centre line, in pipe radii. */
@@ -97,6 +109,7 @@ export function pipe(p: Part, corners: V3[], r: number, o: PipeOptions = {}): Pi
     joints.sort((x, y) => x - y);
   }
   // One tone per length between joints: pipe comes in lengths.
+  p.then((b, m) => noteRun(b, line.points, r + (o.jacket ?? 0), m));
   const cuts = [0, ...joints, line.length], last = cuts.length - 1, outer = r + (o.jacket ?? 0);
   for (let i = 1; i <= last; i++) {
     const a = cuts[i - 1]!, c = cuts[i]!;

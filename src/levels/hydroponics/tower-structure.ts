@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { at } from '../../render/models';
-import { along, box as kitBox, rod as kitRod } from '../kit/shape';
+import { at, cyl } from '../../render/models';
+import { along, box as kitBox, rod as kitRod, tube } from '../kit/shape';
+import { noteRun, Pipe } from '../kit/pipes';
 import { hallIceCluster } from './grow-tower';
 import { railToFreeze } from './tower-late-ice';
 
@@ -19,6 +20,33 @@ export function box(b: LevelBuilder, mat: string, size: V3, pos: V3, bevel = 0, 
 /** A round bar between two points. */
 export const rod = (a: V3, end: V3, r: number, seg = 8) =>
   along(kitRod(r, Math.hypot(end[0] - a[0], end[1] - a[1], end[2] - a[2]), seg), a, end);
+
+/** A service pipe: a round bar whose ends `tests/pipe-ends.test.ts` checks. */
+export function service(b: LevelBuilder, mat: string, line: V3[], r: number, seg = 12, sweep = 2.2) {
+  const points = line.length > 2 ? new Pipe(line, r, sweep).points : line;
+  b.geo(mat, points.length > 2 ? tube(points, r, seg, { swap: true }) : rod(points[0]!, points[1]!, r, seg));
+  noteRun(b, points, r);
+}
+
+/** Where a service pipe goes into a wall: a bolted plate on the wall and a packed gland round the pipe. `out` points along
+ * the pipe into the room, and `at` is on the wall's face. */
+export function gland(b: LevelBuilder, at: V3, out: V3, r: number, plate = r * 1.5 + 0.06) {
+  const v = new THREE.Vector3(...out).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v);
+  const set = (g: THREE.BufferGeometry) => g.applyQuaternion(q).translate(...at);
+  b.geo(STEEL, set(cyl(plate, 0.036, 20).translate(0, 0.012, 0)));
+  b.geo(DARK, set(cyl(r * 1.18 + 0.022, 0.075, 16).translate(0, 0.045, 0)));
+  for (let i = 0; i < 6; i++) {
+    const a = (i + 0.5) * Math.PI / 3, R = (plate + r * 1.18 + 0.022) / 2;
+    b.geo(SILVER, set(cyl(0.013, 0.02, 6).translate(Math.cos(a) * R, 0.036, Math.sin(a) * R)));
+  }
+}
+/** A bolted pair of flanges round a service pipe. */
+export function coupling(b: LevelBuilder, at: V3, along: V3, r: number) {
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...along).normalize());
+  for (const [R, h, y, mat] of [[r * 1.36 + 0.016, 0.024, -0.016, DARK], [r * 1.36 + 0.016, 0.024, 0.016, DARK], [r * 1.16 + 0.008, 0.1, 0, STEEL]] as const) {
+    b.geo(mat, cyl(R, h, 16).translate(0, y, 0).applyQuaternion(q).translate(...at));
+  }
+}
 
 export function beam(b: LevelBuilder, a: V3, end: V3, width: number, depth: number, material: string, solid = false) {
   const start = new THREE.Vector3(...a), finish = new THREE.Vector3(...end);
