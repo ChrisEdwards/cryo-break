@@ -127,6 +127,9 @@ export class DropModels {
     return batch;
   }
 
+  /** Make both before the first one drops: their shaders are then ready with the level's. */
+  rehearse() { for (const kind of ['health', 'cells'] as const) if (!this.batches.has(kind)) this.create(kind); }
+
   update(pickups: DropPose[], camera: THREE.Camera) {
     for (const batch of this.batches.values()) batch.count = 0;
     for (const { kind, drop, mesh: pose } of pickups) {

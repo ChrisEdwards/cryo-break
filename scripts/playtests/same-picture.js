@@ -1,5 +1,6 @@
 // Does a view look the same with the moving shadows' own draws (src/render/moving-shadow-draws.ts) as with the whole
-// shader on every surface? Every spot, robots in and then cleared, a few moments each, film grain off.
+// shader on every surface? Every spot, two moments each, film grain off. Robots are in, with one more put
+// in front of the camera; run it again with CLEARED for the empty rooms (once cleared, they don't come back).
 //   npm run playtest -- hydroponics --size 1920x1080 -e "globalThis.PART=[0,4]" --run scripts/playtests/same-picture.js
 // PART: [which, of how many], to keep a run near a minute. ONLY: names. SHOTS: keep both pictures of what differs.
 // A line per spot that differs: moment, largest step in any channel (of 255), pixels off by more than 2, pixels off at all.
@@ -16,16 +17,18 @@ const compare = () => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { any++; const j = i * 4, d = Math.max(Math.abs(x[j] - y[j]), Math.abs(x[j + 1] - y[j + 1]), Math.abs(x[j + 2] - y[j + 2])); if (d > top) top = d; if (d > 2) over++; }
   return { top, over, any };
 };
-g.player.god = true; const out = []; let looks = 0, shadowed = 0;
+g.player.god = true; const out = []; let looks = 0, shadowed = 0, near = 0;
 for (const name of names) {
   const s = spots[name]; p.pose(s.from, s.at, s.yaw); g.post.noise.blendMode.opacity.value = 0;
-  for (const moment of ['robots', 'robots+', 'cleared', 'cleared+']) {
-    if (moment === 'cleared') p.clearRobots();
+  const { x, y, z } = g.player.pos, way = g.player.yaw; let extra = null;
+  if (globalThis.CLEARED) p.clearRobots(); else extra = c.spawn('wasp', x - Math.sin(way) * 4, y + 1, z - Math.cos(way) * 4);
+  for (const moment of globalThis.CLEARED ? ['cleared', 'cleared+'] : ['robots', 'robots+']) {
     p.step(moment.endsWith('+') ? 0.35 : 1); p.render(); // (the first picture of a moment also redraws a lamp's shadow map)
-    grab(0, true); grab(1, false); looks++; if (now.movers.length) shadowed++;
+    grab(0, true); grab(1, false); looks++; if (now.movers.length) shadowed++; if (g.enemies.some((e) => !e.dead && e.pos.distanceTo(g.player.pos) < 12)) near++;
     const d = compare(); if (!d.any) continue;
     out.push(`${name} ${moment}: ${d.top} · ${d.over} · ${d.any}`);
     if (globalThis.SHOTS && d.top > 2) { whole = true; await shot(`${name}-${moment}-before`); whole = false; await shot(`${name}-${moment}-after`); }
   }
+  if (extra && g.enemies.includes(extra)) g.removeEnemy(extra);
 }
-return `${names.length} spots, ${looks} pictures, ${shadowed} with something that casts · ${out.length} differ\n${out.join('\n')}`;
+return `${names.length} spots, ${looks} pictures, ${shadowed} with something that casts, ${near} with a robot within 12 m · ${out.length} differ\n${out.join('\n')}`;

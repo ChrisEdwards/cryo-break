@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { PATCH, PLAIN, ShadowCones, gather, mayFall, screenRect, shadowSpace, showsIn, twinOf, type Mover, type Rect } from '../src/render/moving-shadow-draws';
+import { PATCH, PLAIN, ShadowCones, eachPiece, gather, mayFall, onlyPieces, screenRect, shadowSpace, twinOf, type Mover, type Rect } from '../src/render/moving-shadow-draws';
 
 let seed = 1; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const between = (a: number, b: number) => a + rand() * (b - a), within = (s: number) => new THREE.Vector3(between(-s, s), between(-s, s), between(-s, s));
@@ -36,15 +36,12 @@ describe('which draws get the moving shadows', () => {
         dark++; expect(pairs).toHaveLength(1); const ball = box.getBoundingSphere(new THREE.Sphere()); expect(mayFall(ball, pairs[0]!)).toBe(true);
         const seen = p.clone().applyMatrix4(camera.matrixWorldInverse); if (seen.z > -0.05) continue;
         const { x, y } = p.clone().project(camera); if (Math.abs(x) > 1 || Math.abs(y) > 1) continue;
-        expect(showsIn(ball, [x, y, x, y], camera)).toBe(true);
         const rect = screenRect(shadowSpace(box, pairs[0]!), camera);
         expect(rect).not.toBeNull(); const [l0, b0, r0, t0] = rect!;
         expect(x).toBeGreaterThanOrEqual(l0 - 1e-6); expect(x).toBeLessThanOrEqual(r0 + 1e-6); expect(y).toBeGreaterThanOrEqual(b0 - 1e-6); expect(y).toBeLessThanOrEqual(t0 + 1e-6);
       }
     }
     expect(dark).toBeGreaterThan(2000); expect(kept / tried).toBeLessThan(0.75);
-    // Nor is the quick look a rubber stamp.
-    const off = new THREE.Sphere(new THREE.Vector3(), 0.5), wide = Array.from({ length: 200 }, () => { off.center.copy(within(8)); return showsIn(off, [-0.1, -0.1, 0.1, 0.1], camera); }); expect(wide.filter(Boolean).length).toBeLessThan(60);
     // A room away, to the side of the shadow.
     const l = new THREE.PointLight(0xffffff, 1, 20); l.position.set(0, 3, 0); l.updateMatrixWorld(); cones.set([{ at: new THREE.Vector3(0, 1.5, 0), reach: 6, body: 0.4 }], [l]);
     const at = (x: number) => new THREE.Box3(new THREE.Vector3(x, -0.1, -1), new THREE.Vector3(x + 2, 0, 1));
@@ -86,4 +83,20 @@ describe('a lit material\'s twins', () => {
     twinOf(m, PLAIN).addEventListener('dispose', freed); twinOf(m, PATCH).addEventListener('dispose', freed);
     m.dispose(); expect(freed).toHaveBeenCalledTimes(2); expect(own).toHaveBeenCalledTimes(1);
   });
+});
+
+it('draws only the pieces of a batch it is asked for, each in its own place in the list', () => {
+  const b = new THREE.BatchedMesh(4, 100, 200, new THREE.MeshStandardMaterial()), small = b.addGeometry(new THREE.BoxGeometry()), large = b.addGeometry(new THREE.BoxGeometry(4, 4, 4));
+  const ids = [-20, -5, 5, 20].map((x, i) => { const id = b.addInstance(i % 2 ? large : small); b.setMatrixAt(id, new THREE.Matrix4().makeTranslation(x, 0, -30)); return id; });
+  const camera = new THREE.PerspectiveCamera(90, 1, 0.1, 100); camera.updateMatrixWorld(); b.setVisibleAt(ids[1]!, false);
+  b.onBeforeRender({} as THREE.WebGLRenderer, new THREE.Scene(), camera, b.geometry, b.material as THREE.Material, null as unknown as THREE.Group);
+  const at = new Map<number, number>(); eachPiece(b, ({ center }, k) => at.set(Math.round(center.x), k));
+  expect([...at.keys()].sort((p, q) => p - q)).toEqual([-20, 5, 20]);
+  const o = b as unknown as { _multiDrawCounts: Int32Array; _multiDrawCount: number }, all = o._multiDrawCounts, before = [...all];
+  onlyPieces(b, new Set([at.get(5)!]), () => { expect([...o._multiDrawCounts.slice(0, 3)].map((n, k) => n > 0 ? k : -1).filter((k) => k >= 0)).toEqual([at.get(5)]); expect(o._multiDrawCount).toBe(3); });
+  expect(o._multiDrawCounts).toBe(all); expect([...all]).toEqual(before);
+  // Moved, or another shape in its place: its ball follows.
+  b.setMatrixAt(ids[2]!, new THREE.Matrix4().makeTranslation(7, 0, -30)); const xs: number[] = []; eachPiece(b, ({ center }) => xs.push(Math.round(center.x))); expect(xs).toContain(7);
+  b.position.y = 50; b.updateMatrixWorld(); eachPiece(b, ({ center }) => expect(center.y).toBeCloseTo(50));
+  b.setGeometryIdAt(ids[2]!, large); eachPiece(b, ({ center, radius }) => { if (Math.round(center.x) === 7) expect(radius).toBeGreaterThan(3.4); });
 });

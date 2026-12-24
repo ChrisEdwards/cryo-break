@@ -3,28 +3,42 @@
 // it, and every draw gets the twin unless a shadow can land there. A shadow lies in the cone from a lamp past the thing
 // that casts it: anything clear of every cone looks the same with either.
 import * as THREE from 'three';
+import { T } from '../tuning';
 import { CellMesh } from './tiers';
 
 /** Defines for the two twins of a lit material (moving-shadows.ts and lampshadows.ts read them). `PLAIN` leaves the
  *  moving shadows out. `PATCH` draws nothing but the pixels one could fall on, over the plain surface. */
 export const PLAIN = 'NO_MOVING_SHADOWS', PATCH = 'MOVING_SHADOW_PATCH';
 
-/** The pairs of lamp and thing that a patch's shader tests, at most: past this the whole shader is as good. */
-export const MOST = 64;
-const pairData = new Float32Array(MOST * 8), pairCount = new Float32Array(4); // (arrays: every material shares them)
-export const patchUniforms = { movingShadowPairs: { value: pairCount }, movingShadowPair: { value: pairData } };
+/** The pairs of lamp and thing that a patch's shader tests at a time, and the things. (Of more, each lot draws its own pixels.) */
+export const MOST = 64, MOST_THINGS = T.shadows.moving.maxCasters;
+const things = new Float32Array(MOST_THINGS * 8), lamps = new Float32Array(MOST * 8); // (arrays, so every material shares them)
+export const patchUniforms = { movingShadowThing: { value: things }, movingShadowLamp: { value: lamps } };
+/** Tell the patch shader its pairs. */
+export function sendPairs(pairs: readonly Pair[], toView: THREE.Matrix4) {
+  const sorted = new Map<Mover, Beam[]>(); for (const { mover, lamp } of pairs) { const l = sorted.get(mover); if (l) l.push(lamp); else sorted.set(mover, [lamp]); }
+  let i = 0, k = 0;
+  for (const [mover, its] of sorted) {
+    tip.copy(mover.at).applyMatrix4(toView).toArray(things, i); things[i + 3] = (mover.reach + SLACK) ** 2; things[i + 4] = k;
+    for (const { at, range, axis, tan } of its) {
+      tip.copy(at).applyMatrix4(toView).toArray(lamps, k * 8); lamps[k * 8 + 3] = Math.min(range * range, 1e9);
+      tip.copy(axis).transformDirection(toView).toArray(lamps, k * 8 + 4); lamps[k * 8 + 7] = tan < Infinity ? 1 / Math.sqrt(1 + tan * tan) - 1e-4 : -2;
+      k++;
+    }
+    things[i + 5] = k; things[i + 6] = (mover.body + SLACK) ** 2; i += 8;
+  }
+  if (i < things.length) things[i + 5] = 0;
+}
 
 /** World space: where it is, how far from it its shadow has faded out, and a ball that holds its silhouette. */
 export interface Mover { at: THREE.Vector3; reach: number; body: number }
 interface Beam { at: THREE.Vector3; range: number; axis: THREE.Vector3; tan: number }
 interface Pair { lamp: Beam; mover: Mover; axis: THREE.Vector3; tan: number; from: number; /** where on the screen its shadow can show at all */ rect?: Rect | null; square?: ReturnType<typeof squareOf> }
 
-// Areas are of a screen of 4 (-1 to 1 each way). At 4K a draw takes three.js about 0.03 ms, a screenful of patch the card
-// about 0.6 ms, and a screenful of the whole shader about 18 ms.
+// Areas are of a screen of 4 (-1 to 1 each way). At 4K a draw takes three.js about 0.03 ms, and a screenful of patch the card
+// about 0.6 ms.
 const DRAW = 0.1; // patches come together where that wastes less than this
-const SMALL = 0.01; // a mesh under this is drawn once, with the whole shader
 const BIG = 0.4; // over this, patches are cut to the shape of the shadow inside the mesh
-const EDGE = 0.02; // of the screen: more than the pixels a patch has to spare
 const SLACK = 0.03; // metres: a shadow's edge may round either way
 const u = new THREE.Vector3(), n = new THREE.Vector3(), centre = new THREE.Vector3();
 
@@ -147,14 +161,6 @@ export function screenRect(points: readonly THREE.Vector3[], camera: THREE.Camer
   x0 = Math.max(-1, x0); y0 = Math.max(-1, y0); x1 = Math.min(1, x1); y1 = Math.min(1, y1);
   return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
 }
-/** Whether a ball could show in a patch of the screen. */
-export function showsIn({ center, radius: r }: THREE.Sphere, rect: Rect, camera: THREE.Camera) {
-  const { x, y, z } = cutAt.copy(center).applyMatrix4(camera.matrixWorldInverse), d = -z, e = camera.projectionMatrix.elements;
-  if (d + r < NEAR) return false;
-  if (d - r <= NEAR) return true;
-  const low = (v: number, f: number, o: number) => f * (v - r) / (v > r ? d + r : d - r) - o, high = (v: number, f: number, o: number) => f * (v + r) / (v > -r ? d - r : d + r) - o;
-  return low(x, e[0]!, e[8]!) < rect[2] + EDGE && high(x, e[0]!, e[8]!) > rect[0] - EDGE && low(y, e[5]!, e[9]!) < rect[3] + EDGE && high(y, e[5]!, e[9]!) > rect[1] - EDGE;
-}
 /** Bring patches of screen together where that costs less than another draw. */
 export function gather(patches: Rect[], most = 3): Rect[] {
   for (;;) {
@@ -199,10 +205,10 @@ const cones = new ShadowCones();
 
 type Draw = (camera: THREE.Camera, scene: THREE.Scene | null, geometry: THREE.BufferGeometry, material: THREE.Material, object: THREE.Object3D, group: unknown) => void;
 
-const tip = new THREE.Vector3(), box = new THREE.Box3(), parts: THREE.Box3[] = [];
-const boxes = new WeakMap<THREE.Object3D, { box: THREE.Box3; version: number; count: number }>();
+const tip = new THREE.Vector3(), box = new THREE.Box3(), around = new THREE.Box3(), parts: THREE.Box3[] = [];
+const boxes = new WeakMap<THREE.Object3D, { box: THREE.Box3; version: number; count: number; geometry: THREE.BufferGeometry }>();
 /** The object's bounds in the world, or null where they can't be trusted: its shader moves its vertices
- *  (`userData.reshapes` says so where the kind of mesh doesn't), and it is looked for wherever a shadow could be. */
+ *  (`userData.reshapes` says so where the kind of mesh doesn't), and a shadow could be anywhere on it. */
 function boundsOf(object: THREE.Object3D, geometry: THREE.BufferGeometry): THREE.Box3 | null {
   const o = object as THREE.InstancedMesh & THREE.SkinnedMesh & THREE.BatchedMesh;
   if (o.userData.reshapes || o.isSkinnedMesh || o.isBatchedMesh || o.morphTargetInfluences || (geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) return null;
@@ -210,93 +216,199 @@ function boundsOf(object: THREE.Object3D, geometry: THREE.BufferGeometry): THREE
   box.copy(geometry.boundingBox!);
   if (o.isInstancedMesh) {
     const had = boxes.get(o), { version } = o.instanceMatrix;
-    if (had && had.version === version && had.count === o.count) box.copy(had.box);
-    else { o.computeBoundingBox(); box.copy(o.boundingBox!); boxes.set(o, { box: box.clone(), version, count: o.count }); }
+    if (had && had.version === version && had.count === o.count && had.geometry === geometry) box.copy(had.box);
+    else { o.computeBoundingBox(); box.copy(o.boundingBox!); boxes.set(o, { box: box.clone(), version, count: o.count, geometry }); }
   }
   if (box.isEmpty()) return null;
   return box.applyMatrix4(o.matrixWorld);
 }
 
+let roomy = true; // a patch's shader takes over 350 uniforms before any lights: a card near WebGL2's least (224) keeps the whole one
 /** Drawn again over itself, the same surface comes out the same: solid, and nearest wins. */
-const redraws = (m: THREE.Material) => !m.transparent && m.depthWrite && m.depthTest && m.colorWrite && m.blending === THREE.NormalBlending && m.depthFunc === THREE.LessEqualDepth;
+const redraws = (m: THREE.Material) => roomy && !m.transparent && m.depthWrite && m.depthTest && m.colorWrite && m.blending === THREE.NormalBlending && m.depthFunc === THREE.LessEqualDepth;
+
+type Batch = { _multiDrawCounts: Int32Array; _multiDrawCount: number; _indirectTexture: THREE.DataTexture; _matricesTexture: THREE.DataTexture; _instanceInfo: { geometryIndex: number }[] };
+const BENDS = 1; // metres a batched thing's shader may move it: a branch pushed aside
+const balls = new WeakMap<THREE.BatchedMesh, { version: number; world: THREE.Matrix4; of: Int32Array; at: THREE.Sphere[] }>();
+const place = new THREE.Matrix4();
+/** The pieces a batch is about to draw, and the ball each lies in. */
+export function eachPiece(o: THREE.BatchedMesh, see: (ball: THREE.Sphere, k: number, box?: THREE.Box3) => void) {
+  if (o instanceof CellMesh) { o.eachDrawn(({ sphere, box }, k) => see(sphere, k, box)); return; }
+  const b = o as unknown as Batch, ids = b._indirectTexture.image.data as Uint32Array, { version } = b._matricesTexture;
+  let had = balls.get(o); if (had?.version !== version || !had.world.equals(o.matrixWorld)) balls.set(o, had = { version, world: o.matrixWorld.clone(), of: new Int32Array(o.maxInstanceCount).fill(-1), at: [] });
+  for (let k = 0; k < b._multiDrawCount; k++) {
+    const id = ids[k]!, shape = b._instanceInfo[id]!.geometryIndex;
+    if (had!.of[id] !== shape) { had!.of[id] = shape; const ball = o.getBoundingSphereAt(shape, had!.at[id] ??= new THREE.Sphere())!.applyMatrix4(o.getMatrixAt(id, place)).applyMatrix4(o.matrixWorld); ball.radius += BENDS; }
+    see(had!.at[id]!, k);
+  }
+}
+let some = new Int32Array(0);
+/** Draw only the pieces asked for. The others keep their place in the list, with nothing in it. */
+export function onlyPieces(o: THREE.BatchedMesh, wanted: ReadonlySet<number>, draw: () => void) {
+  const b = o as unknown as Batch, all = b._multiDrawCounts;
+  if (some.length < all.length) some = new Int32Array(all.length);
+  for (let k = 0; k < b._multiDrawCount; k++) some[k] = wanted.has(k) ? all[k]! : 0;
+  b._multiDrawCounts = some;
+  try { draw(); } finally { b._multiDrawCounts = all; }
+}
+
+const SOLIDS_DONE = 'solids done';
+/** Put one in the scene: it is drawn first of the see-through things, which is how the patches know that all the solid ones are done. */
+export function solidsDone() {
+  const mark = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  mark.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+  mark.name = SOLIDS_DONE; mark.renderOrder = -Infinity; mark.frustumCulled = false; mark.userData = { noShadow: true, treatAsOpaque: true }; mark.raycast = () => {};
+  return mark;
+}
 
 /** Have the renderer pick a twin for every draw: the whole surface plain, then once more with its moving shadows, only
- *  in the patches of screen where one can fall. */
+ *  in the patches of screen where one can fall. The patches wait until everything solid is drawn: a patch leaves pixels
+ *  out, and one among the solid draws makes an Apple card shade all that came before it, seen in the end or not. */
 export function installShadowDraws(renderer: THREE.WebGLRenderer) {
   const target = renderer as unknown as { renderBufferDirect: Draw }, draw = target.renderBufferDirect;
+  roomy = renderer.capabilities.maxFragmentUniforms >= 1024;
   let lit = -1, from: THREE.Camera | null = null; const seenFrom = new THREE.Matrix4();
   const view = new THREE.Vector4(), cut = new THREE.Vector4(), uncut = new THREE.Vector4();
-  /** Draw inside one patch, a pixel or two to spare. */
+  /** Draw inside one patch, with two pixels to spare. */
   const inPatch = ([x0, y0, x1, y1]: Rect, then: () => void) => {
-    renderer.getCurrentViewport(view);
-    const at = (f: number, from: number, size: number) => from + (f * 0.5 + 0.5) * size;
-    const l = Math.max(view.x, Math.floor(at(x0, view.x, view.z)) - 2), b = Math.max(view.y, Math.floor(at(y0, view.y, view.w)) - 2);
-    const r = Math.min(view.x + view.z, Math.ceil(at(x1, view.x, view.z)) + 2), t = Math.min(view.y + view.w, Math.ceil(at(y1, view.y, view.w)) + 2);
+    const { x, y, z: w, w: h } = renderer.getCurrentViewport(view), at = (f: number, from: number, size: number) => from + (f * 0.5 + 0.5) * size;
+    const l = Math.max(x, Math.floor(at(x0, x, w)) - 2), b = Math.max(y, Math.floor(at(y0, y, h)) - 2), r = Math.min(x + w, Math.ceil(at(x1, x, w)) + 2), t = Math.min(y + h, Math.ceil(at(y1, y, h)) + 2);
     renderer.state.setScissorTest(true); renderer.state.scissor(cut.set(l, b, r - l, t - b));
     try { then(); } finally { renderer.state.setScissorTest(false); renderer.state.scissor(uncut.copy(renderer.getRenderTarget()?.scissor ?? view)); }
   };
+  const waiting: (() => void)[] = []; let canWait = false, last: THREE.Material | null = null;
+  const drawPatches = () => { for (const one of waiting.splice(0)) one(); last = null; };
+  /** three.js sends a material's uniforms only when the material changes. Two meshes of one material, one after the other, still need their own pairs. */
+  const send = (near: readonly Pair[], camera: THREE.Camera, material: THREE.Material) => {
+    sendPairs(near, camera.matrixWorldInverse);
+    const program = material === last ? (renderer.properties.get(material) as { currentProgram?: { getUniforms(): { setValue(gl: unknown, name: string, value: unknown): void } } }).currentProgram : undefined;
+    if (program) for (const name of ['movingShadowThing', 'movingShadowLamp'] as const) program.getUniforms().setValue(renderer.getContext(), name, patchUniforms[name].value);
+    last = material;
+  };
   target.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
+    // What goes over the solid things without a depth of its own must find them finished.
+    if (canWait && scene === now.scene && (material.transparent || !material.depthWrite || !material.depthTest)) { drawPatches(); canWait = !material.transparent; }
+    if (object.name === SOLIDS_DONE) return;
     if (scene !== now.scene || !isLit(material)) { draw(camera, scene, geometry, material, object, group); return; }
     const plain = () => draw(camera, scene, geometry, twinOf(material, PLAIN), object, group), patch = () => draw(camera, scene, geometry, twinOf(material, PATCH), object, group), full = () => draw(camera, scene, geometry, material, object, group);
     if (!object.receiveShadow || !cones.pairs.length) { plain(); return; }
-    const cells = object instanceof CellMesh ? object : null, bounds = cells ? cells.boundingBox! : boundsOf(object, geometry) ?? EVERYWHERE;
+    const batch = (object as THREE.BatchedMesh).isBatchedMesh ? object as THREE.BatchedMesh : null, bounds = object instanceof CellMesh ? object.boundingBox! : boundsOf(object, geometry) ?? EVERYWHERE;
     let near = cones.reaching(bounds);
     if (!near.length) { plain(); return; }
     if (!redraws(material) || renderer.getRenderTarget()?.scissorTest) { full(); return; }
     const patches: Rect[] = [], all = bounds === EVERYWHERE ? WHOLE : screenRect(cornersOf(bounds), camera);
-    if (!cells && all && area(all) < SMALL) { full(); return; }
     const look = (box: THREE.Box3, p: Pair) => { const rect = screenRect(shadowSpace(box, p), camera); if (rect) patches.push(rect); };
-    if (cells) {
+    const wanted = new Set<number>();
+    if (batch) {
       while (parts.length < near.length) parts.push(new THREE.Box3());
       near.forEach((_, i) => parts[i]!.makeEmpty());
-      cells.eachDrawn(({ box, sphere }) => near.forEach((p, i) => { if (mayFall(sphere, p) && falls(box, p)) parts[i]!.union(box); }));
+      eachPiece(batch, (ball, k, box) => near.forEach((p, i) => { if (mayFall(ball, p) && (!box || falls(box, p))) { parts[i]!.union(box ?? ball.getBoundingBox(around)); wanted.add(k); } }));
       near = near.filter((p, i) => { if (parts[i]!.isEmpty()) return false; look(parts[i]!, p); return true; });
     } else for (const p of near) {
       // Cutting the cone to the box is exact and dear: a big thing's patches are worth it.
       if (bounds !== EVERYWHERE && (!all || area(all) > BIG)) look(bounds, p);
       else { const r = overlap(all!, p.rect ?? WHOLE); if (r) patches.push(r); }
     }
-    if (patches.length && near.length > MOST) { full(); return; }
     plain();
     if (!patches.length) return;
     gather(patches);
-    // three.js sends these when the material changes, as it does from plain to patch: the same for all of a mesh's patches.
-    near.forEach(({ lamp, mover }, i) => {
-      tip.copy(lamp.at).applyMatrix4(camera.matrixWorldInverse).toArray(pairData, i * 8); pairData[i * 8 + 3] = (mover.body + SLACK) ** 2;
-      tip.copy(mover.at).applyMatrix4(camera.matrixWorldInverse).toArray(pairData, i * 8 + 4); pairData[i * 8 + 7] = (mover.reach + SLACK) ** 2;
-    });
-    pairCount[0] = near.length;
-    for (const rect of patches) {
-      if (!cells) { inPatch(rect, patch); continue; }
-      // Every cell that shows in the patch, in the same order: where two meet at the same depth, the same one stays on top.
-      const some: number[] = []; cells.eachDrawn(({ sphere }, k) => { if (showsIn(sphere, rect, camera)) some.push(k); });
-      if (some.length) inPatch(rect, () => cells.only(some, patch));
-    }
+    const drawThem = () => {
+      for (let i = 0; i < near.length; i += MOST) {
+        send(near.slice(i, i + MOST), camera, twinOf(material, PATCH));
+        for (const rect of patches) inPatch(rect, batch ? () => onlyPieces(batch, wanted, patch) : patch);
+      }
+    };
+    if (canWait) waiting.push(drawThem); else { last = null; drawThem(); }
   };
   return {
     /** the lamps that cast shadows in the frame about to be drawn, as the shader will count them */
     lamps(scene: THREE.Scene, lights: readonly THREE.Light[], camera: THREE.Camera) {
-      // The contact shadows draw the scene twice more, from the same place.
-      if (scene !== now.scene || (!now.fresh && lights.length === lit && camera === from && seenFrom.equals(camera.matrixWorldInverse))) return;
-      cones.set(now.movers, lights, camera); now.fresh = false; lit = lights.length; from = camera; seenFrom.copy(camera.matrixWorldInverse);
+      if (scene !== now.scene) return; // a leaf card baked in the middle of a frame leaves that frame's patches waiting
+      waiting.length = 0; canWait = false;
+      // The contact shadows draw the scene twice more, from the same place, and without the mark.
+      if (!now.fresh && lights.length === lit && camera === from && seenFrom.equals(camera.matrixWorldInverse)) return;
+      cones.set(now.movers, lights, camera); now.fresh = false; canWait = true; lit = lights.length; from = camera; seenFrom.copy(camera.matrixWorldInverse);
     },
   };
 }
 
-/** Compile a scene's shaders as they will be used, so no surface waits for one when a shadow comes to it. */
+/** Three points with the same attributes as a geometry: all that the card's own compiler looks at. */
+function standIn(g: THREE.BufferGeometry, made: Map<string, THREE.BufferGeometry>): THREE.BufferGeometry {
+  const kinds = Object.entries(g.attributes).map(([name, a]) => { const b = a as THREE.BufferAttribute & THREE.InstancedBufferAttribute; return { name, size: b.itemSize, normalized: b.normalized, each: b.isInstancedBufferAttribute ? b.meshPerAttribute : 0, Of: b.array.constructor as new (n: number) => THREE.TypedArray, integer: b.gpuType }; });
+  const key = `${kinds.map((k) => `${k.name}${k.size}${k.normalized}${k.each}${k.Of.name}${k.integer}`).join()}|${!!g.index}|${Object.keys(g.morphAttributes)}`, had = made.get(key);
+  if (had) return had;
+  const to = (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? Object.assign(new THREE.InstancedBufferGeometry(), { instanceCount: 1 }) : new THREE.BufferGeometry();
+  for (const { name, size, normalized, each, Of, integer } of kinds) {
+    const a = each ? new THREE.InstancedBufferAttribute(new Of(3 * size), size, normalized, each) : new THREE.BufferAttribute(new Of(3 * size), size, normalized);
+    a.gpuType = integer; to.setAttribute(name, a);
+  }
+  if (g.index) to.setIndex([0, 1, 2]);
+  made.set(key, to); return to;
+}
+
+/** Use these materials in place of a scene's own while `then` runs. */
+function dressed(meshes: readonly THREE.Mesh[], as: (m: THREE.Material, of: THREE.Mesh) => THREE.Material, then: () => void) {
+  const had = meshes.map((m) => m.material);
+  try { for (const m of meshes) m.material = Array.isArray(m.material) ? m.material.map((q) => as(q, m)) : as(m.material, m); then(); }
+  finally { meshes.forEach((m, i) => { m.material = had[i]!; }); }
+}
+const drawable = (scene: THREE.Scene) => { const all: THREE.Mesh[] = []; scene.traverse((o) => { if ((o as THREE.Mesh).material) all.push(o as THREE.Mesh); }); return all; };
+/** The shader that can darken a surface: its patch, or for see-through things the whole one. */
+const darkened = (m: THREE.Material, of: THREE.Mesh) => !of.receiveShadow ? twinOf(m, PLAIN) : redraws(m) ? twinOf(m, PATCH) : m;
+
+/** Compile a scene's shaders as the game will use them, but for the patches: those are for `Warming`. */
 export function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
   if (!renderer.shadowMap.enabled) { renderer.compile(scene, camera); return; }
-  const had: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
-  scene.traverse((o) => {
-    const mesh = o as THREE.Mesh; if (!mesh.material) return;
-    had.push([mesh, mesh.material]);
-  });
-  const as = (swap: (m: THREE.Material, of: THREE.Mesh) => THREE.Material) => {
-    for (const [mesh, material] of had) mesh.material = Array.isArray(material) ? material.map((m) => swap(m, mesh)) : swap(material, mesh);
-    renderer.compile(scene, camera);
-  };
-  try {
-    as((m) => isLit(m) ? twinOf(m, PLAIN) : m);
-    as((m, mesh) => !isLit(m) ? m : !mesh.receiveShadow ? twinOf(m, PLAIN) : redraws(m) ? twinOf(m, PATCH) : m);
-  } finally { for (const [mesh, material] of had) mesh.material = material; }
+  dressed(drawable(scene), (m) => isLit(m) ? twinOf(m, PLAIN) : m, () => renderer.compile(scene, camera));
+}
+
+/** Gets every lit shader ready, so that no surface waits for one when it, or the first shadow on it, comes into view. Linking
+ *  isn't enough: the card's driver finishes a shader for the buffer and the attributes at its first draw. So each is drawn once,
+ *  as three points, into a scrap of the buffer the game draws to (`like`). That is long on a first visit, so take a `step` a
+ *  frame behind the title, and `finish` before play. */
+export class Warming {
+  private queue: THREE.Object3D[] | null = null;
+  private made = new Map<string, THREE.BufferGeometry>();
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, private like: THREE.WebGLRenderTarget) { if (!renderer.shadowMap.enabled) this.queue = []; }
+  get done() { return this.queue?.length === 0; }
+  step() { if (this.queue) this.draw(this.queue.splice(0, 1)); else this.begin(); }
+  finish() { if (!this.queue) this.begin(); this.draw(this.queue!.splice(0)); this.dispose(); }
+  dispose() { for (const g of this.made.values()) g.dispose(); this.made.clear(); this.queue = []; }
+  private into(then: () => void) {
+    const { renderer } = this, target = this.like.clone(), was = renderer.getRenderTarget(); target.setSize(4, 4); renderer.setRenderTarget(target);
+    try { then(); } finally { renderer.setRenderTarget(was); target.dispose(); }
+  }
+  private begin() {
+    const { renderer, scene, camera } = this, meshes = drawable(scene), seen = new Set<string>(), queue: THREE.Object3D[] = [];
+    this.into(() => dressed(meshes, (m, of) => isLit(m) ? darkened(m, of) : m, () => renderer.compile(scene, camera)));
+    for (const mesh of meshes) for (const own of [mesh.material].flat()) {
+      if (!isLit(own) || !own.visible) continue;
+      const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }; if (o.morphTargetInfluences?.length) continue;
+      const geometry = standIn(mesh.geometry, this.made);
+      for (const material of new Set([twinOf(own, PLAIN), darkened(own, mesh)])) {
+        const programs = [...(renderer.properties.get(material) as { programs?: Map<string, { id: number }> }).programs?.values() ?? []].map((q) => q.id).join('+');
+        const key = `${programs || material.id} ${geometry.id} ${material.blending} ${material.transparent} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh}`;
+        if (seen.has(key)) continue; seen.add(key);
+        const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
+        Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
+        if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
+        if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
+        queue.push(one);
+      }
+    }
+    this.queue = queue;
+  }
+  private draw(some: THREE.Object3D[]) {
+    if (!some.length) return;
+    const { renderer, scene, camera } = this, meshes = drawable(scene), masks = meshes.map((m) => m.layers.mask), { autoUpdate } = renderer.shadowMap, was = now.scene;
+    this.into(() => {
+      try {
+        for (const m of meshes) m.layers.mask = 0;
+        scene.children.push(...some); now.scene = null; renderer.shadowMap.autoUpdate = false;
+        renderer.render(scene, camera);
+      } finally {
+        scene.children.length -= some.length; now.scene = was; renderer.shadowMap.autoUpdate = autoUpdate; meshes.forEach((m, i) => { m.layers.mask = masks[i]!; });
+      }
+    });
+  }
 }

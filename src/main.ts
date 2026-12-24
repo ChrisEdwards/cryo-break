@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { displayRatio, setOutputSize } from './render/output-size';
-import { compileScene } from './render/moving-shadow-draws';
+import { Warming, compileScene } from './render/moving-shadow-draws';
 import { openStudio, paintsDry, staffed } from './render/painters';
 import { ringDry } from './render/materials/ring';
 import { Game } from './game/game';
@@ -68,6 +68,8 @@ async function boot() {
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
   const fitOutput = () => { const ratio = displayRatio(quality, devicePixelRatio); setOutputSize(innerWidth, innerHeight, ratio); return ratio; };
+  let drawnShare = 1; // of the screen's pixels: the player's render resolution
+  const fitPixels = () => { const ratio = fitOutput() * drawnShare; if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) renderer.setPixelRatio(ratio); };
   renderer.setPixelRatio(fitOutput());
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NoToneMapping;
@@ -86,7 +88,7 @@ async function boot() {
   clock = took('page', clock);
 
   // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
-  let game!: Game, post!: Post, loading = false;
+  let game!: Game, post!: Post, loading = false, warming: Warming | null = null;
   let difficulty: Difficulty = 'veteran';
   let run: RunState | null = null;
   let settings: SettingsScreen | null = null;
@@ -100,7 +102,7 @@ async function boot() {
     catch (e) { if (!(e instanceof Refused)) throw e; console.warn(`${def.id}: ${e.message} since its bake; building it on the page`); await tryLevel(def, loadout, null, true); }
   }
   async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, afresh = false) {
-    loading = true; openStudio();
+    loading = true; openStudio(); warming?.dispose(); warming = null;
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
     hud.reset();
@@ -123,6 +125,7 @@ async function boot() {
     // precompile shaders so the first fight doesn't hitch. As they will be used: a shader for a render target isn't the one for the screen
     const target = new THREE.WebGLRenderTarget(1, 1);
     renderer.setRenderTarget(target);
+    g.rehearse();
     compileScene(renderer, g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
@@ -131,14 +134,15 @@ async function boot() {
     await Promise.all([paintsDry(), each('ring', ringDry()), g.standing, each('visor', hud.ready), each('pod', g.podWindow?.ready)]); // the drivers have been linking those shaders meanwhile
     clock = took('last of it', clock);
     g.movingShadows.update(g.camera, renderer.shadowMap.enabled); // so that this draws with the same shaders as the game will
-    if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool); clock = took('foliage', clock); }
+    if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool, p.composer.inputBuffer); clock = took('foliage', clock); }
+    warming = new Warming(renderer, g.scene, g.camera, p.composer.inputBuffer);
     loading = false;
   }
 
   await loadLevel(first, first.coldLoadout);
 
   addEventListener('resize', () => {
-    fitOutput(); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
+    fitPixels(); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
     game.camera.aspect = innerWidth / innerHeight; game.camera.updateProjectionMatrix(); game.vmCam.aspect = game.camera.aspect; game.vmCam.updateProjectionMatrix();
   });
 
@@ -169,8 +173,7 @@ async function boot() {
     if (!voice.enabled) voice.stop();
     audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
     post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
-    const ratio = fitOutput() * (v.scale as number);
-    if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) renderer.setPixelRatio(ratio);
+    drawnShare = v.scale as number; fitPixels();
     post.setSize(innerWidth, innerHeight);
     showFps = v.fps as boolean; fpsEl.style.display = showFps ? 'block' : 'none';
     document.body.dataset.subs = v.subs as string;
@@ -235,6 +238,7 @@ async function boot() {
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
   function begin() {
     if (!run) return;
+    const from = performance.now(); warming?.finish(); warming = null; took('card', from);
     const g = game;
     const heatReadout = heatReadoutOnEntry(run, g.def.heatReadout);
     run = { ...run, heatReadout };
@@ -263,16 +267,17 @@ async function boot() {
   async function play(def: LevelDef, r: RunState) {
     if (loading) return;
     run = r; pickDifficulty(r.difficulty);
-    if (game.started || game.def !== def) {
+    const built = !game.started && game.def === def;
+    if (!built || (!playtest && warming && !warming.done)) {
       loading = true;
       // take the mouse while the click still counts: a browser forgets it after a few seconds
       if (!playtest && !usingPad) void lock().catch(() => {});
       audio.setPaused(true); voice.stop();
       await loadingScreen(def);
-      try { await loadLevel(def, r.loadout); }
+      try { if (!built) await loadLevel(def, r.loadout); }
       catch (e) { console.error(e); document.exitPointerLock(); $('swap').classList.add('failed'); swapLine('This deck would not load. Reload the page to try again.'); return; }
       input.endFrame();
-      begin();
+      begin(); loading = false;
       requestAnimationFrame(() => requestAnimationFrame(() => $('swap').classList.remove('on')));
       return;
     }
@@ -543,6 +548,7 @@ async function boot() {
       else if (!game.finished) game.update(dt);
     }
     renderFrame(dt);
+    if (!game.started && warming && !warming.done) warming.step(); // behind the title
     requestAnimationFrame(frame);
   };
   if (!playtest) { requestAnimationFrame(frame); return; }

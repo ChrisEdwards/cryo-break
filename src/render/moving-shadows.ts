@@ -2,7 +2,7 @@
 // the exact transform being drawn, over the static shadow maps, without another shadow-map render.
 import * as THREE from 'three';
 import { T } from '../tuning';
-import { MOST, PATCH, PLAIN, now, patchUniforms, type Mover } from './moving-shadow-draws';
+import { MOST, MOST_THINGS, PATCH, PLAIN, now, patchUniforms, solidsDone, type Mover } from './moving-shadow-draws';
 
 type XYZ = readonly [number, number, number];
 export type ShadowShape = { halfSize: XYZ; center?: XYZ; box?: boolean };
@@ -74,15 +74,26 @@ export const movingShadowGLSL = /* glsl */ `
   }
 
   #ifdef ${PATCH}
-  uniform vec4 movingShadowPairs; // how many
-  uniform vec4 movingShadowPair[ ${2 * MOST} ]; // lamp and squared body, then the thing and squared reach, in view space
-  // Whether one of the things that can darken this surface stands between a lamp and this point.
+  uniform vec4 movingShadowThing[ ${2 * MOST_THINGS} ]; // each: where and squared reach; first lamp, the one past its last, squared body
+  uniform vec4 movingShadowLamp[ ${2 * MOST} ]; // one thing's after another's: where and squared range; which way and the cosine of its cone
+  // Whether one of the things that can darken this surface stands between a lamp and this point. Never yes where
+  // moving-shadow-draws.ts says no to the piece the point is on: that piece isn't drawn again, and another at the same
+  // depth would come out on top of it.
   bool movingShadowMayFall( vec3 receiver ) {
-    for ( int i = 0; i < int( movingShadowPairs.x ); i ++ ) {
-      vec4 lamp = movingShadowPair[ i * 2 ], thing = movingShadowPair[ i * 2 + 1 ];
-      vec3 offset = thing.xyz - receiver, ray = lamp.xyz - receiver;
-      float distance2 = dot( offset, offset ), along = dot( offset, ray );
-      if ( distance2 < thing.w && along > 0.0 && ( distance2 - lamp.w ) * dot( ray, ray ) <= along * along ) return true;
+    for ( int i = 0; i < ${MOST_THINGS}; i ++ ) {
+      vec4 thing = movingShadowThing[ i * 2 ], its = movingShadowThing[ i * 2 + 1 ];
+      if ( its.y == 0.0 ) break;
+      vec3 offset = thing.xyz - receiver;
+      float distance2 = dot( offset, offset );
+      if ( distance2 >= thing.w ) continue; // far from most things, and so from all their lamps' shadows
+      for ( int k = int( its.x ); k < int( its.y ); k ++ ) {
+        vec4 lamp = movingShadowLamp[ k * 2 ], cone = movingShadowLamp[ k * 2 + 1 ];
+        vec3 ray = lamp.xyz - receiver, past = offset - ray;
+        float along = dot( offset, ray ), far2 = dot( ray, ray );
+        if ( along <= 0.0 || far2 > lamp.w || ( distance2 - its.z ) * far2 > along * along ) continue;
+        if ( along > far2 && dot( past, past ) > its.z ) continue; // the thing is behind the lamp
+        if ( - dot( cone.xyz, ray ) >= cone.w * sqrt( far2 ) ) return true;
+      }
     }
     return false;
   }
@@ -139,7 +150,7 @@ export class MovingShadows {
   private sphere = new THREE.Sphere();
   private frustum = new THREE.Frustum();
 
-  constructor(private scene: THREE.Scene) {}
+  constructor(private scene: THREE.Scene) { scene.add(solidsDone()); }
 
   add(root: THREE.Object3D, profile?: ShadowProfile) {
     const bounds = new THREE.Box3();

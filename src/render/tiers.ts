@@ -82,12 +82,6 @@ export class CellMesh extends THREE.BatchedMesh {
   override onBeforeShadow = (renderer: THREE.WebGLRenderer, _object: THREE.Object3D, camera: THREE.Camera, shadow: THREE.Camera) => { this.choose(renderer, camera, shadow, true); };
   /** The cells about to be drawn, with their places in the draw. */
   eachDrawn(see: (cell: Cell, k: number) => void) { for (let k = 0; k < (this as unknown as Internals)._multiDrawCount; k++) see(this.drawn[k]!, k); }
-  /** Draw some of them and no others. */
-  only(some: readonly number[], draw: () => void) {
-    const o = this as unknown as Internals, { _multiDrawStarts: starts, _multiDrawCounts: counts, _multiDrawCount: all } = o;
-    o._multiDrawStarts = Int32Array.from(some, (k) => starts[k]!); o._multiDrawCounts = Int32Array.from(some, (k) => counts[k]!); o._multiDrawCount = some.length;
-    try { draw(); } finally { o._multiDrawStarts = starts; o._multiDrawCounts = counts; o._multiDrawCount = all; }
-  }
   private choose(renderer: THREE.WebGLRenderer, eye: THREE.Camera, view: THREE.Camera, shadow: boolean) {
     const o = this as unknown as Internals, bytes = this.geometry.index!.array.BYTES_PER_ELEMENT;
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
