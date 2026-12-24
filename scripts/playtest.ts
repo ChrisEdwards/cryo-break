@@ -124,9 +124,9 @@ try {
     Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   });
   await page.goto(`${server.resolvedUrls!.local[0]}?level=${encodeURIComponent(level)}&playtest&q=${opt.quality}`);
-  await page.waitForFunction(() => (window as any).__cryo?.playtest || document.getElementById('loading')?.textContent?.includes('BOOT FAILURE'), null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window as any).__cryo?.playtest || document.getElementById('loading')?.classList.contains('failed'), null, { timeout: 120_000 });
   const booted = await page.evaluate(() => (window as any).__cryo?.game.def.id as string | undefined);
-  if (booted !== level) throw new Error(booted ? `no level "${level}" (the game opened ${booted})` : 'the game failed to boot');
+  if (booted !== level) throw new Error(booted ? `no level "${level}" (the game opened ${booted})` : `the game failed to boot: ${await page.evaluate(() => document.getElementById('l-warn')?.textContent)}`);
   await page.evaluate(() => (window as any).__cryo.start());
   await page.waitForFunction(() => (window as any).__cryo.game.started, null, { timeout: 120_000 });
   const gpu = await page.evaluate(() => {
