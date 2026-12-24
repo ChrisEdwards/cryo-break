@@ -1,0 +1,105 @@
+# Performance: what a frame costs, and the plan
+
+**Status, 2026-12-24: step 1 (moving shadows, the lamp filter) and the 1440p rule are built. The rest of the plan is a [proposal] for Chris.** By Claude, reviewed by Codex. How to measure: skill `gpu-cost`.
+
+Measured on an M4 Max (40-core GPU), headless Chrome, High quality, 3840×2160, robots cleared. Frames are timed back to back with the GPU drained. Not measured: fights, a real window, any other GPU.
+
+## Where it stands
+
+| | Median view | Worst view |
+|---|---|---|
+| Level 1 | 19.3 ms (52 fps) | 26.4 ms (38 fps) |
+| Level 2 (176 views) | 23.0 ms (43 fps) | 50.7 ms (20 fps) |
+
+These four were taken on battery. On mains power the worst views ran about 25% faster (`hw3` 39 ms, not 51).
+The page's own work (game update and three.js) is 2 to 5 ms. The rest is the GPU, and it follows the pixel count.
+
+## Built: moving shadows only where they can fall
+
+The code for a moving thing's shadow was in every lit shader, once a lamp, and cost its full time even with nothing near (`hw3`: 39.5 ms with it, 14.7 without). Skipping the call saved nothing; the code has to be out of the shader.
+
+Now each lit material has two versions (`src/render/moving-shadow-draws.ts`):
+- **Plain**, without that code, draws the whole surface.
+- **Patch** draws it again, only where a cone from a lamp past a moving thing meets the surface, inside scissor rectangles, after everything solid is down. Merged surfaces redraw only the pieces reached.
+
+See-through surfaces a shadow may reach keep one draw with the whole shader. So does a card with room for fewer than 1024 fragment uniforms (untested).
+
+3840x2160, High, mains, alternating in one boot, robots cleared. Both columns have the new lamp filter:
+
+| View | Before | After | Draws |
+|---|---|---|---|
+| `hw3` | 36.1 ms | 16.3 ms | 238, 287 |
+| `hw1` | 29.1 | 14.0 | 184, 272 |
+| `gh1` | 25.8 | 19.1 | 169, 166 |
+| `heart-look-back` | 26.5 | 19.6 | 169, 191 |
+| `water-tank-across` | 29.6 | 24.5 | 227, 267 |
+| `cs4` (Level 1) | 23.9 | 19.3 | 347, 373 |
+| The atrium purge, all 11 robots at once | 21.9 | 18.0 | |
+| The same fight at 1920x1080 | 8.8 | **10.2** | |
+
+At 1080p that fight is slower: choosing and sending the patches is processor work.
+
+**What is left in the four views over 16.7 ms** is mostly the scene itself. With no moving shadows at all, measured before the filter change: `water-tank-across` 22.2 ms, `heart-look-back` 19.9, `gh1` 17.8, `cs4` 16.3.
+
+**The lamp filter** turns its five taps once a pixel, not once a lamp: 0.3 to 1.2 ms on top, at most 1/255 different.
+
+**Every shader is ready before play.** The driver finishes a shader at its first draw, so each is drawn once, small, behind the title or behind the loading screen (`Warming`), and what a kill leaves behind is made with the level (`Fx.rehearse`). Frames over 50 ms on the same walk and fight, 1920x1080:
+
+| | Main | Now | Start pressed at once: load, main | Now |
+|---|---|---|---|---|
+| Level 2, normal visit | 1 (worst 85 ms) | 0 | 5.1 to 6.1 s | 5.5 to 6.5 s |
+| Level 2, first ever visit | 8 (worst 1.42 s) | 3 (worst 0.14 s) | 18.5 s | 27 s |
+| Level 1, normal visit | 2 (worst 75 ms) | 0 | 2.5 s | 3.0 to 3.2 s |
+| Level 1, first ever visit | 3 (worst 1.12 s) | 2 (worst 0.29 s) | 3.8 s | 17 s |
+
+"First ever visit" is imitated by changing every lit shader's source. Time spent at the title counts towards the wait. Memory is unchanged (`memory.js`): textures 772 MB in Level 2 before and after, 656 and 657 in Level 1; geometry within 1 MB.
+
+**The picture:** all 215 photo spots, a live robot near in each, two moments, against the whole shader on the same frame. 191 are identical. 24 have stray pixels, 10 of them over 2/255: 2 to 9 pixels each, worst 41/255 (`jacket-lane-south`, once, not seen again). In empty rooms the worst are `ip1` and `last-climb-up`: about 150 scattered pixels over 2/255, up to 46. No missing shadow was found in the crops looked at. At least the `ip1` ones come with the patch shader's early discard; why is not known. Without it they go, and so does much of the gain.
+
+## Built: the 1440p rule
+
+Contact shadows and the copy of the frame that glass and water bend go to half size by the size of the screen, not the size drawn (`src/render/output-size.ts`). Before, lowering RENDER RESOLUTION on a 4K screen could switch them to full size and cost more. On a 4K screen at reduced resolution they are now coarser than they were. At 1440p and below, 100%, nothing changes.
+
+## Other results
+
+- **One loop for the point lamps, coordinates worked out per pixel:** about 3 ms more, but with the spots' moving shadows off it changed 16% of `gh1`. Not safe until that is explained. The test changed several things at once, so the loop itself may be fine.
+- **Resolution, `hw3`:** 100% 39.1, 77% 24.3, 67% 19.1, 50% 12.4 ms.
+- **Small in `hw3`:** two edge samples 1.3 ms, AO 0.4, redrawing see-through things for AO 2.4, bloom 0.5, redrawing shadow maps 0.7.
+- **Lamps:** 5.8 of the pooled lamps light an average pixel in `hw3`, and unlit ones are already skipped, so clustered lighting is not the first fix.
+
+## Quality settings today
+
+| `hw3` at 4K | ms |
+|---|---|
+| High | 38.6 |
+| Medium | 9.7 |
+| Low | 7.8 |
+
+- Medium and Low turn every lamp shadow off. There is nothing between them and High, and Low saves little over Medium.
+- Quality can only be chosen with `?q=` in the address. The menu has RENDER RESOLUTION (50 to 100%) and an AO switch.
+- `docs/DESIGN.md` §9.4 promises quality that steps down by itself. It isn't built.
+
+## Plan [proposal]
+
+1. **Free speed, same picture:** built, above.
+2. **Upscaling and automatic resolution.** Draw the 3D world at 50 to 100%, upscale to the screen with FSR 1, keep HUD and film grain at full sharpness. FSR 1 wants an anti-aliased, tone-mapped picture without grain, so `post.ts` must be split there. Browser timing shows missed frames, not spare capacity: drop quickly, rise slowly, remember a step that failed. **Fix the 1440p step first:** AO and the refraction copy switch from half to full size at or below 2560×1440 (`post.ts`, `scene-snapshot.ts`), so scaling down past it makes them 4 times the pixels. Going from 68% to 66.5% gained nothing in `hw3` and cost about 0.6 ms in `water-tank-across`.
+3. **Real quality levels in the menu,** picked by a short test on first run: Ultra, High, Medium, Low. Medium keeps lamp shadows, with smaller maps or fewer samples, before it drops any lamp's: a lamp without shadows shines through walls. Low is for integrated graphics.
+4. **Ultra, for the best cards:** never scales down unless asked. Spend what step 1 frees on full-size AO at 4K, four edge samples, sharper shadow maps, more reflection steps and full 2x pixel density (today's cap is 1.5).
+5. **A frame-time gate:** the dearest views in both levels, plus a fight, run before a release.
+
+**Not now: WebGPU.** It would bring temporal upscaling (`TAAUNode` ships with our three.js) and clustered lights. But `onBeforeCompile`, `ShaderMaterial` and `EffectComposer` don't run on it, and 70 of our source files patch or write shaders. One benchmark also had the WebGL renderer ahead on many separate meshes (7 against 29 ms).
+
+## Smaller things to try
+
+- Still water counts as reachable everywhere, so any shadow in the room puts all of it on the whole shader. Give it real bounds.
+- `gather` compares every pair of rectangles over and over; that and the piece search are the processor cost above.
+- `cs4`: compact the ranges of batched meshes, so empty slots aren't sent. Matters most on Windows without multi-draw.
+- Shorten the first ever visit: get ready only the shaders near the start, the rest while you play.
+- AO draws see-through things twice more, in two full-size passes, even when one has nothing in it. Skip the empty ones: up to 2.4 ms in `hw3`.
+- Redraw lamp shadow maps only when a lamp or a caster moved. Little to gain in a still view (0.7 ms), perhaps more at doorways.
+
+## Sources
+
+- FSR 1: [scale factors and cost](https://gpuopen.com/fidelityfx-superresolution/), [where it goes in the frame](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/super-resolution-spatial/), [an MIT WebGL port](https://github.com/Hajime-san/web-fsr)
+- [Adaptive resolution without a GPU timer](https://discourse.threejs.org/t/adaptive-pixel-ratio-on-phones-step-up-only-what-the-device-sustains/96534)
+- WebGPU: [what breaks](https://www.utsubo.com/blog/webgpu-threejs-migration-guide), [benchmarks](https://github.com/uno-build/webgpu-webgl-benchmarks), [`TAAUNode`](https://github.com/mrdoob/three.js/blob/dev/docs/pages/TAAUNode.html.md)

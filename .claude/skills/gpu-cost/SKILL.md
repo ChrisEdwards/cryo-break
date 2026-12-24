@@ -1,0 +1,32 @@
+---
+name: gpu-cost
+description: Find and cut what a frame costs the graphics card, and prove that the picture and the smoothness survived. Use when a view is slow, a frame stumbles, or before changing a shader, a render pass or how things are drawn for speed.
+---
+
+# GPU cost
+
+Measurements and what is built: `docs/performance.md`. This is how to get them right. All of it was learnt on an Apple M4 Max; other cards are untested.
+
+## Find it
+- **Shader code costs time even when its branch never runs.** `hw3`: 24.8 ms with every lamp's shadow call skipped, 12.0 with the code compiled out. Test by compiling it out (a define), not with an `if`.
+- **Shrink the scissor to one pixel** to tell vertex cost from pixel cost.
+- **One `discard` draw among the solid ones is dear:** the card then shades everything drawn before it, hidden or not. Draw such things after the last solid (`hw1` 18.6 to 15.4 ms).
+- **A long frame with little script time is often a shader's first draw.** The driver finishes it for that buffer's format, sample count and vertex attributes, whatever `renderer.compile` did. To find which: call `gl.getError()` before and after each draw, a round trip that returns once the driver has taken the draw. New lit shaders need nothing special if their mesh is in the scene when the level loads (`Warming` in `moving-shadow-draws.ts`). Things first made in play (wrecks, loot) need a hidden stand-in: `Fx.rehearse`.
+
+## Time it
+- **Alternate before and after in one boot.** The same view read 39 and 52 ms in different runs.
+- **Ask for a quiet Mac first,** and throw out any run whose "before" is off. Someone else's playtest shows up as your regression.
+- **Try it small too.** At 640x360 only the script counts, and a change that saves pixels can lose there.
+- **`p.pose()` is not a frame of a walk:** it runs 1.5 s of game and draws twice. Count long frames with `scripts/playtests/stumbles.js`.
+- A driver keeps finished shaders between runs. Give each run a new line of shader source to see a first visit.
+
+## Prove the picture
+- `scripts/playtests/same-picture.js` compares both ways on the same held frame, grain off. `clearRobots()` is for good: check the empty rooms in a run of their own.
+- **Check that the test edit applied and compiled.** A broken shader is fast.
+- Two meshes at the same depth: a second draw must keep to exactly the same pixels as the first, or the loser shows.
+
+## three.js, when one material is drawn in two versions
+- three.js writes `side` and `version` on see-through double-sided materials as it draws. A copy made with `Object.create` must pass those two on.
+- Uniforms are resent only when the material changes: two draws of one material in a row need theirs sent by hand.
+- `movingShadows.update()` turns `active[i].world` into view space.
+- Never take a derivative of a derivative in GLSL: it is undefined. To drop a pixel early but keep its 2x2 neighbours, make one looser test, widened by the pixel's size. Testing all four places cost 3 ms at 4K (`hw1` 14.0 to 16.6).
