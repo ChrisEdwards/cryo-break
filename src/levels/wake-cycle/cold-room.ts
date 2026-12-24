@@ -55,6 +55,7 @@ export function buildColdRoom(b: LevelBuilder) {
   // secret S3 behind frozen coolant
   D.fracts.push({ id: 'S3ice', min: [42.9, 0, -68.1], max: [45.1, 2.6, -67.4], kind: 'ice', hp: 40, secret: 'S3' });
   collidersOnly(b, () => b.room([41.5, 0, -67], [46.5, 2.8, -63], { wall: 'hull', floor: 'floor', ceil: 'hullDark', ribs: 0, open: [{ wall: 'n', c: 44, w: 2.2, h: 2.6 }] }));
+  b.physics_box([44, -0.15, -67.75], [1.1, 0.15, 0.35]); // the sill between the hall's floor and the nook's
   inCold(b, () => buildNook(b));
   D.pickups.push({ kind: 'health', pos: [43, 0.5, -64], amount: 25 }, { kind: 'cells', pos: [45, 0.5, -64], amount: 60, flag: 'S3' });
   D.triggers.push({ id: 'secret_S3', min: [41.5, 0, -67], max: [46.5, 2.8, -63], once: true });

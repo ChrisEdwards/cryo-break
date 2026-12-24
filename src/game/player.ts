@@ -324,6 +324,8 @@ export class Player {
     // Rapier's controller can pin a capsule resting on a flat cuboid floor at exactly its skin offset: every sideways
     // move comes back zero against a floor-facing normal. A 2 mm lift frees it (snap-to-ground puts it back down).
     if (this.grounded && desired.x * desired.x + desired.z * desired.z > 1e-8 && m.x * m.x + m.z * m.z < 1e-10 && this.floorOnly()) m = this.move(desired.setY(desired.y + 0.002));
+    // The same pin in the air, against a wall's face: neither falling nor steering moves you. So fall along it, a millimetre off.
+    else if (desired.y < 0 && m.x === 0 && m.y === 0 && m.z === 0 && this.wallFacing(this._off) && !this.groundBelow(m)) m = this.move(desired.addScaledVector(this._off, 0.001 - desired.dot(this._off)));
     this.grounded = this.cc.computedGrounded() && this.groundBelow(m);
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     this.syncBody();
@@ -420,6 +422,16 @@ export class Player {
   private floorOnly() {
     const n = this.cc.numComputedCollisions();
     for (let i = 0; i < n; i++) if ((this.cc.computedCollision(i)?.normal1.y ?? 1) < 0.7) return false;
+    return true;
+  }
+
+  private _off = new THREE.Vector3();
+  /** the way out from the wall the last move touched, level; false if it touched none */
+  private wallFacing(out: THREE.Vector3) {
+    out.setScalar(0);
+    for (let i = this.cc.numComputedCollisions(); i-- > 0;) { const n = this.cc.computedCollision(i)?.normal1; if (n) out.set(out.x + n.x, 0, out.z + n.z); }
+    if (out.lengthSq() < 1e-6) return false;
+    out.normalize();
     return true;
   }
 

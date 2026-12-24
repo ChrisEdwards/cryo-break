@@ -13,12 +13,15 @@ import { AC } from './atrium-drum';
 /** Where the purge manifolds stand along each side wall. */
 export const PORTS = [-72.7, -89.3];
 
+/** Where you wait for the Med-Deck: beside its door, clear of the 3 m you walk through. */
+export const WEST_BENCH: V3 = [-19.3, 0, -77.4];
+
 export function buildFittings(b: LevelBuilder) {
   for (const s of [-1, 1]) coolantSkid(s).place(b, [s * 10, 0, -62.1], Math.PI);
   for (const s of [-1, 1]) for (const z of PORTS) manifold().place(b, [s * 20, 0, z], -s * Math.PI / 2);
   mains(b);
   for (const s of [-1, 1]) serviceUnit(s).place(b, [s * 10.85, 1.2, -100.97]);
-  bench().place(b, [-19.3, 0, -80], Math.PI / 2); bench().place(b, [19.3, 0, -71], -Math.PI / 2);
+  bench().place(b, WEST_BENCH, Math.PI / 2); bench().place(b, [19.3, 0, -71], -Math.PI / 2);
   // A junction box by each side door, where the old key panels were.
   for (const s of [-1, 1]) for (const dz of [-4.6, 4.9]) controlBox(0.5, 0.72, 0.16, { paint: 'pearlCool', lamp: dz < 0 ? 0xffc070 : 0x9fd8ff, glands: 3, lead: 0.5 }).place(b, [s * 19.93, 1.75, AC + dz], -s * Math.PI / 2);
 }
