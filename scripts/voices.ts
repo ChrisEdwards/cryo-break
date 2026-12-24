@@ -169,7 +169,7 @@ const AUDITION_TEXT: Partial<Record<Who, string>> = {
 const IN_GAME: Record<Who, string> = {
   spark: 'highpass=f=150,equalizer=f=3000:t=q:w=0.8:g=3.5,lowpass=f=11000,aecho=0.8:0.85:23:0.12',
   halcyon: 'highpass=f=320,equalizer=f=1700:t=q:w=0.7:g=4,lowpass=f=6500,aecho=0.8:0.8:75|190|420:0.3|0.16|0.07',
-  player: 'highpass=f=60,lowshelf=f=200:g=4.5,equalizer=f=3500:t=q:w=0.8:g=-1.5',
+  player: 'highpass=f=75,volume=7dB,lowshelf=f=180:g=1,equalizer=f=330:t=q:w=0.9:g=-3,equalizer=f=3000:t=q:w=0.7:g=8,highshelf=f=6500:g=5,acompressor=threshold=-26dB:ratio=3:attack=6:release=140:makeup=2',
 };
 /** subtitle text -> what the voice should actually say */
 const SPOKEN: [RegExp, string][] = [

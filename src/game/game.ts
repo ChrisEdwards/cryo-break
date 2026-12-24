@@ -1190,6 +1190,7 @@ export class Game {
     this.post.setFocus(this.guide.frame.focus);
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
+    audio.placeSpark(this.spark.position);
     audio.updateEmitters(dt);
     this.hud.update(this, dt);
   }

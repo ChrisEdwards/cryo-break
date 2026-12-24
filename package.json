@@ -12,6 +12,7 @@
     "bad-pixels": "node scripts/bad-pixels.ts",
     "showroom": "node scripts/showroom.ts",
     "listen": "node scripts/listen.ts",
+    "voice-levels": "node scripts/voice-levels.ts",
     "load-time": "node scripts/load-time.ts"
   },
   "dependencies": {

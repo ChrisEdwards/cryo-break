@@ -22,3 +22,9 @@ Use Node from the game setup plus `uv` and FFmpeg for verification. `uv` manages
 The comparison ignores case and punctuation and strips synthesis tags from the expected text. If recognition writes the same speech as digits or an abbreviation, listen first. Run `retake` with `--reuse /path/to/rejected-take.mp3 --expect 'alternate written transcript'` to check and publish the saved take without synthesizing it again. Reuse requires the same script, direction and cast. Keep `--expect` limited to alternate spellings of the same utterance.
 
 For a cue or model audition, `node scripts/voices.ts try <speaker> '<line>'` saves a preview and an approximation of its in-game processing in `voice-previews/`. Use `retake` for the verified game recording. For scripted batch generation, `record` is still available.
+
+## Hard to hear in the game
+
+- **Measure before you touch a recording:** `npm run voice-levels` (100 s) plays every line through the game's own chain, alone and in a fight, and fails if the Engineer falls behind SPARK. `--save <name>` writes samples to `sound-previews/voice-mix/`, which `npm run listen` shows.
+- **His recordings are quiet and all chest:** 8.5 LU below SPARK's and 11 dB less at 2-5 kHz, where words are. `src/audio/voice-chain.ts` fixes every line at playback: each clip levelled by its own loudness, low mids cut, presence added, and effects dipped while he talks (`PLAYER`, `PLAYER_POCKET`). A retake needs no loudness work.
+- **Judge a mix by the voice over the rest at 1-5 kHz, not by overall loudness.** In a fight he went from 5 dB under it to 7 dB over, with the whole mix no louder.
