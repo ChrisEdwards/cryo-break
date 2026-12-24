@@ -4,7 +4,8 @@ import type { Game } from '../src/game/game';
 import type { GuideLine } from '../src/game/guided';
 import { insidePoly, LevelBuilder, zoneFor, type V3 } from '../src/game/level';
 import { Physics, Q_MOVE_ENEMY, Q_MOVE_PLAYER, Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WORLD } from '../src/game/physics';
-import { HANDRAILS } from '../src/levels/hydroponics/heart-ground';
+import { HANDRAILS, HEART_WAYS } from '../src/levels/hydroponics/heart-ground';
+import { inTheWay, specimen } from '../src/levels/shared/garden-planter';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_INVITED, GARDEN_LINE_HEARD,
@@ -26,6 +27,14 @@ describe('the Heart', () => {
     const hit = physics.ray(from, way.normalize(), far, Q_WORLD);
     return !hit || hit.point.distanceTo(from) > far - 0.05;
   };
+  /** The ways again, 4 cm narrower all round. */
+  const HEART_WAYS_INSIDE = HEART_WAYS.map((way) => {
+    const signed = way.plan.reduce((s, [x, z], i) => { const [u, w] = way.plan[(i + 1) % way.plan.length]!; return s + x * w - u * z; }, 0);
+    return { floor: way.floor, plan: way.plan.map(([x, z], i): [number, number] => {
+      const [ax, az] = way.plan.at(i - 1)!, [cx, cz] = way.plan[(i + 1) % way.plan.length]!, dx = cx - ax, dz = cz - az, run = Math.hypot(dx, dz) || 1, k = 0.04 * Math.sign(signed);
+      return [x - dz / run * k, z + dx / run * k];
+    }) };
+  });
   beforeAll(async () => {
     physics = new Physics();
     await physics.init();
@@ -124,6 +133,17 @@ describe('the Heart', () => {
     expect(looked).toBeGreaterThan(4000);
     expect(holes).toEqual([]);
   });
+
+  it('grows nothing in the way down to the dock, from its floor to over your head', () => {
+    const garden = b.data.foliage.map((f) => 'garden' in f ? f.garden : []).find((g) => g.some((p) => p.kind === 'lotus'))!;
+    expect(garden.length).toBeGreaterThan(2000);
+    // A leaf's tip may brush the edge.
+    const deep = garden.filter((p) => inTheWay(p, specimen(p).levels[0]!.getAttribute('position').array, HEART_WAYS_INSIDE));
+    expect(deep.map((p) => `${p.kind} at ${p.pos.map((n) => n.toFixed(1)).join(', ')}`)).toEqual([]);
+    // And it still grows right up beside it.
+    const beside = garden.filter((p) => !HEART_WAYS.some(({ plan }) => insidePoly(plan, p.pos[0], p.pos[2])) && HEART_WAYS.some(({ plan }) => plan.some(([x, z]) => Math.hypot(x - p.pos[0], z - p.pos[2]) < 0.9)));
+    expect(beside.length).toBeGreaterThan(150);
+  }, 60_000);
 
   it('hides a store under the lookout that can be walked into', () => {
     const secret = b.data.triggers.find(({ id }) => id === HEART_SECRET)!;

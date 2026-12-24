@@ -210,7 +210,7 @@ export const TREES: { kind: 'fig' | 'citrus' | 'banana'; at: V3; height: number 
   { kind: 'banana', at: tree(0.92, 351, GROUND + 0.4), height: 3.9 }, { kind: 'citrus', at: tree(0.92, 0, GROUND + 0.4), height: 4.4 },
   { kind: 'citrus', at: tree(0.932, 28, GROUND + 1.1), height: 3.8 }, { kind: 'banana', at: tree(0.94, 60, GROUND + 0.4), height: 3.5 },
   // Dwarfs on the cascades, rooted a step below the terrace behind them.
-  { kind: 'citrus', at: [87.6, GROUND + 3.2, -69.2], height: 3.1 }, { kind: 'citrus', at: [80, GROUND + 2.1, -61.8], height: 2.9 }, { kind: 'fig', at: [88.4, GROUND + 0.8, -41], height: 3 },
+  { kind: 'citrus', at: [87.6, GROUND + 3.2, -69.2], height: 3.1 }, { kind: 'citrus', at: [80, GROUND + 2.1, -61.8], height: 2.9 }, { kind: 'fig', at: [88.4, GROUND + 0.8, -42.9], height: 3 },
 ];
 /** Rails that vines hang from. */
 export const RAILS: { line: [V3, V3]; drop: [number, number] }[] = [

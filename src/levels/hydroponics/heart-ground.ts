@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
 import { quads } from '../shared/blockout-round';
+import type { Way } from '../shared/garden-planter';
 import { BANK, bar, beam, clip, deckPanel, dress, front, round, type FrontOptions } from './heart-kit';
 import {
-  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
+  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, dockAt, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
   MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS,
   WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WALL_STEPS, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
@@ -103,6 +104,19 @@ export const WALKS: Walk[] = PATHS.map(({ line, y, width }) => {
 });
 const walkAt = (y: number): Outline[] => WALKS.filter((w) => w.y === y).map((w) => [...w.left, ...[...w.right].reverse()]);
 export const GROUND_WALKS = walkAt(GROUND), WEST_WALKS = walkAt(WEST_TERRACE);
+/** The whole way down that has to stay clear of leaves, and how high its floor is at a point: every paved walk, the ramps between
+ * them at their full width, the turn at each ramp's end, and the dock's deck up to the bench. */
+export const HEART_WAYS: Way[] = [
+  ...WALKS.map((w) => ({ plan: [...w.left, ...[...w.right].reverse()], floor: () => w.y })),
+  ...RAMPS.flatMap((ramp): Way[] => {
+    const { high, low } = ramp, dx = low[0] - high[0], dz = low[2] - high[2], run = dx * dx + dz * dz;
+    return [
+      { plan: [...rampEnd(ramp, 'high'), ...[...rampEnd(ramp, 'low')].reverse()], floor: (x, z) => high[1] + (low[1] - high[1]) * ((x - high[0]) * dx + (z - high[2]) * dz) / run },
+      ...[high, low].map(([x, y, z]): Way => ({ plan: Array.from({ length: 16 }, (_, i): Point => [x + Math.cos(i * Math.PI / 8) * 1.75, z + Math.sin(i * Math.PI / 8) * 1.75]), floor: () => y })),
+    ];
+  }),
+  { plan: [dockAt(-3, -0.8), dockAt(3.3, -0.8), ...DOCK_DECK.slice(2)], floor: () => GROUND },
+];
 /** Under the balcony, where nobody plants. */
 export const UNDER_BALCONY: Outline = [[90.3, -76.1], [121.2, -76.1], [121.2, -70.9], [114, -69.2], [104, -69.4], [96, -70.9], [90.3, -71.2]];
 /** The promenade: grating from the pond's coping out to the walk, the dock or a bed. Its nodes, by angle. */

@@ -9,6 +9,7 @@ import { insidePoly, type LevelBuilder, type V3 } from '../../game/level';
 import type { LivingDef, LivingPlanting } from '../../render/foliage-living/living';
 import { kindOf, type LivingKind } from '../../render/foliage-living/species';
 import { seeded } from '../../render/foliage-living/grower';
+import { plantModel, type PlantModel } from '../../render/foliage-living/mesh';
 import { studioShut } from '../../render/painters';
 
 export type Outline = [number, number][];
@@ -103,8 +104,51 @@ export interface BedOptions {
   inset?: number;
 }
 
+/** Somewhere people walk: its outline, and its floor's height at a point. */
+export interface Way { plan: Outline; floor: (x: number, z: number) => number }
+/** Leaves are kept out of a way from its floor to over a tall man's head. */
+const HEADROOM = 2.2;
+
+const boxes = new WeakMap<Way, readonly [number, number, number, number]>();
+const boxOf = (way: Way) => {
+  let box = boxes.get(way);
+  if (!box) { const xs = way.plan.map(([x]) => x), zs = way.plan.map(([, z]) => z); boxes.set(way, box = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]); }
+  return box;
+};
+const thinned = new WeakMap<PlantModel, Float32Array>();
+/** A plant's leaves as few points as will do: one for each 3 cm of space they pass through. */
+function pointsOf(model: PlantModel, height: number) {
+  let out = thinned.get(model);
+  if (!out) {
+    const p = model.levels[0]!.getAttribute('position'), seen = new Set<string>(), list: number[] = [], cell = Math.max(0.02, height * 0.03);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), key = `${Math.round(x / cell)} ${Math.round(y / cell)} ${Math.round(z / cell)}`;
+      if (!seen.has(key)) { seen.add(key); list.push(x, y, z); }
+    }
+    thinned.set(model, out = new Float32Array(list));
+  }
+  return out;
+}
+/** Which of its grown specimens a planting is (living.ts draws the same one). */
+export const specimen = ({ kind, seed }: LivingPlanting) => plantModel(kind, Math.floor(seeded(seed)() * (kindOf(kind).variants ?? 3)));
+/** Whether any of these points of a plant, stood where it is planted, is inside a way. */
+export function inTheWay(planting: LivingPlanting, points: ArrayLike<number>, ways: readonly Way[]): boolean {
+  const { pos: [px, py, pz], yaw, tilt = 0, scale } = planting;
+  const { sphere } = specimen(planting), r = (sphere.center.length() + sphere.radius) * scale;
+  const near = ways.filter((way) => { const [x0, x1, z0, z1] = boxOf(way); return px > x0 - r && px < x1 + r && pz > z0 - r && pz < z1 + r; });
+  if (!near.length) return false;
+  const c = Math.cos(yaw), s = Math.sin(yaw), tc = Math.cos(tilt), ts = Math.sin(tilt);
+  for (let i = 0; i < points.length; i += 3) {
+    const lx = (points[i]! * tc + points[i + 1]! * ts) * scale, y = py + (points[i + 1]! * tc - points[i]! * ts) * scale, lz = points[i + 2]! * scale;
+    const x = px + lx * c + lz * s, z = pz - lx * s + lz * c;
+    for (const way of near) { const [x0, x1, z0, z1] = boxOf(way); if (x > x0 && x < x1 && z > z0 && z < z1 && insidePoly(way.plan, x, z)) { const up = y - way.floor(x, z); if (up > 0.03 && up < HEADROOM) return true; } }
+  }
+  return false;
+}
+
 export class GardenPlanter {
   readonly plants: LivingPlanting[] = [];
+  private trees = new Set<LivingPlanting>();
   private random: () => number;
   /** `warm` tints every leaf: above 1 in red and below 1 in blue is foliage under golden light. */
   constructor(seed: number, private warm: readonly [number, number, number] = [1, 1, 1]) { this.random = seeded(seed); }
@@ -182,7 +226,20 @@ export class GardenPlanter {
   }
 
   /** `height` in metres, to the top of the crown. */
-  tree(kind: 'fig' | 'citrus' | 'banana', pos: V3, height: number) { this.add(kind, pos, { scale: height / kindOf(kind).height, tilt: 0 }); }
+  tree(kind: 'fig' | 'citrus' | 'banana', pos: V3, height: number) { this.add(kind, pos, { scale: height / kindOf(kind).height, tilt: 0 }); this.trees.add(this.plants.at(-1)!); }
+
+  /** Keep leaves out of these ways. What reaches into one is grown smaller, so that planting still comes right up to the edge,
+   * or left out. Trees stay as they are: place those by hand. */
+  keepClear(ways: readonly Way[]) {
+    if (studioShut()) return;
+    const kept = this.plants.filter((p) => {
+      if (this.trees.has(p)) return true;
+      const model = specimen(p), points = pointsOf(model, model.height), full = p.scale;
+      for (const k of [1, 0.78, 0.6]) { p.scale = full * k; if (!inTheWay(p, points, ways)) return true; }
+      return false;
+    });
+    this.plants.splice(0, this.plants.length, ...kept);
+  }
 
   build(b: LevelBuilder, anchor: V3, { wind, bounce }: Pick<LivingDef, 'wind' | 'bounce'> = {}) { b.foliage({ pos: anchor, garden: this.plants, wind, bounce }); }
 }
