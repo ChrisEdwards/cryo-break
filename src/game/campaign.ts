@@ -38,7 +38,7 @@ export function advance(run: RunState, finished: string, result: LevelResult, ne
 }
 
 export function cloneLoadout(l: Loadout): Loadout {
-  return { weapons: [...l.weapons], current: l.current, cells: l.cells, lanceAmmo: l.lanceAmmo, novaAmmo: l.novaAmmo };
+  return { weapons: [...l.weapons], current: l.current, cells: l.cells, lanceAmmo: l.lanceAmmo, novaAmmo: l.novaAmmo, shield: l.shield };
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

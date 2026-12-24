@@ -16,6 +16,8 @@ export interface Loadout {
   lanceAmmo: number;
   /** Nova Mortar shells (from the Foundry on; absent in older saves) */
   novaAmmo?: number;
+  /** What is left of the Overcharge Shield (absent in older saves) */
+  shield?: number;
 }
 
 /** playable: part of the campaign. blockout: work in progress, reachable only in dev mode (?dev or ?level=<id>) */

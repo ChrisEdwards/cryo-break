@@ -173,8 +173,8 @@ Every enemy runs one shared state machine:
 
 - Destroyed robots drop **Nano-Cells** (+10 health) and **Capacitor Packs** (+20 Energy Cells). Drops eject physically from the wreck and roll.
 - **Magnetic pickup:** within 4 m, pickups pull toward you along a tight curve. This keeps the loop fast and pulls you forward.
-- Health regenerates at 5/s after 4 s without damage. Placed pickups: Med-Kit (+25), Cell Crate (+60), **Overcharge Shield** (+50 shield, decays above 100).
-- Health 100 (max 200 with Overcharge). Shield absorbs 2/3 of damage.
+- Health regenerates at 5/s after 4 s without damage. Placed pickups: Med-Kit (+25), Cell Crate (+60), **Overcharge Shield** (+50 shield, up to 100). The shield never runs down: only damage takes it, and what is left goes with you into the next level. A pickup you have no room for stays where it is.
+- Health 100, plus up to 100 of shield. Shield absorbs 2/3 of damage.
 
 ### 3.6 Keycards & Doors
 

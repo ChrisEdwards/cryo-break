@@ -142,6 +142,13 @@ export class Player {
     if (v.y > 0.5) { this.grounded = false; this.lastGrounded = -1; this.vel.y = Math.max(this.vel.y, v.y); }
     this.fovKick = Math.max(this.fovKick, Math.min(10, v.length() * 0.5));
   }
+  /** Take an Overcharge Shield, which stays until damage takes it. False if there is no room for any of it. */
+  overcharge() {
+    if (this.shield >= T.player.maxShield) return false;
+    this.shield = Math.min(T.player.maxShield, this.shield + T.player.overcharge);
+    return true;
+  }
+
   damage(amount: number, from?: THREE.Vector3) {
     if (this.dead || this.god) return;
     amount *= this.g.diff.dmg;

@@ -45,7 +45,8 @@ export const T = {
     eye: 1.62,
     vaultClear: 0.4, // m of ceiling kept above a full jump's head over any railed deck, so you can always jump the rail
     maxHealth: 100,
-    maxOvercharge: 200,
+    maxShield: 100, // the Overcharge Shield. Only damage takes it: it never runs down, and goes with you into the next level
+    overcharge: 50, // what one pickup adds
     shieldAbsorb: 2 / 3,
     regenDelay: 4, // seconds without taking damage before health starts regenerating
     regenRate: 5, // health per second once regenerating

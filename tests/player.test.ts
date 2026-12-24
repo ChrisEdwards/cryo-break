@@ -313,3 +313,30 @@ it('runs both ways on the atrium well and dais stairs with just directional inpu
     room.world.free();
   }
 });
+
+describe('Overcharge Shield', () => {
+  it('stays whole until damage takes it, however long you wait', () => {
+    expect(p.overcharge()).toBe(true);
+    step(fakeInput(['KeyW']), 60 * 30);
+    expect(p.shield).toBe(T.player.overcharge);
+    p.damage(30);
+    const hit = 30 * g.diff.dmg;
+    expect(p.shield).toBeCloseTo(T.player.overcharge - hit * T.player.shieldAbsorb);
+    expect(p.health).toBeCloseTo(T.player.maxHealth - hit * (1 - T.player.shieldAbsorb));
+    const left = p.shield;
+    step(fakeInput(), 60 * 30); // health comes back; the shield neither grows nor runs down
+    expect(p.health).toBe(T.player.maxHealth);
+    expect(p.shield).toBe(left);
+  });
+
+  it('stacks to full whatever your health, then leaves the pickup alone', () => {
+    p.health = 20;
+    p.overcharge();
+    expect(p.overcharge()).toBe(true);
+    expect(p.shield).toBe(T.player.maxShield);
+    expect(p.overcharge()).toBe(false);
+    p.shield -= 5;
+    expect(p.overcharge()).toBe(true);
+    expect(p.shield).toBe(T.player.maxShield);
+  });
+});
