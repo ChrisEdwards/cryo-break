@@ -55,25 +55,28 @@ export const T = {
     doorAssist: 5, // m/s of sideways nudge that funnels you through a doorway you're running at slightly off-centre
   },
   suit: {
-    reachRate: 22,
+    reachRate: 30,
     withdraw: 0.48, // seconds from releasing a grip to hands below frame
     drawStart: 0.39,
     drawDuration: 0.24,
-    nearDepth: 0.39,
-    farDepth: 0.50,
-    shoulderWidth: 0.215,
-    upperLength: 0.37,
-    foreLength: 0.315,
-    wristLimit: 0.39, // radians
-    gloveScale: 1.12,
-    sleeveScale: 1.25,
+    shoulder: [0.205, -0.25, 0.03], // from the eye, on the right; the sleeve's open end stays behind the camera
+    upperLength: 0.36,
+    foreLength: 0.31,
+    elbowOut: 0.5, // radians the elbow hangs out from straight down
+    wristBack: 0.34, // radians the wrist is bent back in a working grip
+    slant: 0.42, // radians the hand may turn across a bar before the wrist has to bend sideways
+    slantIn: 0.2, // the same, toward the thumb
+    gloveScale: 1.1,
+    sleeveScale: 1.2,
+    viewScale: 0.84, // the arms and what they hold are drawn this much nearer than they are, so the hands fill more of the view
+    nearest: 0.34, // metres from the eye that a held thing is drawn at the least
     contactRange: 0.80, // eye to control, separate from prompt distance
     stepSpeed: 4.6,
     stepEase: 26,
     leftReach: -0.28, // metres left of centre at the start of a lever pull
-    wheelDepth: 0.56, // leave space between the gloves at the top handover
-    wheelLift: 0.057, // clear the rim on the return stroke
-    wheelRetreat: 0.065,
+    wheelLift: 0.07, // clear the rim on the return stroke
+    wheelRetreat: 0.05,
+    rungClear: 0.12, // metres the reaching hand stands off the rungs it passes
     maxStepDown: 0.23,
   },
   valve: {
@@ -88,6 +91,8 @@ export const T = {
     speed: 5.6,
     rungSpacing: 0.38,
     rungStart: 0.24,
+    rungRadius: 0.03, // thin enough for a glove to close round
+    rungGrip: 0.036, // the rubber where the hands go
     standOff: 0.58, // feet in front of the rung plane, clear of the deck lip
     grabWidth: 0.58,
     grabDepth: 0.95,

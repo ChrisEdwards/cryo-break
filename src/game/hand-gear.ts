@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { audio, type SfxName } from '../audio';
 import { T } from '../tuning';
-import { at, cbox, cyl, Kit, rod, torus } from '../render/models';
+import { at, cbox, cyl, Kit, rod, sphere, torus } from '../render/models';
 import type { Game } from './game';
 import type { V3 } from './level';
 import type { Input } from './player';
@@ -41,6 +41,8 @@ export interface HandGearArt {
   /** The status lamp's lens, in the mount's frame. Amber until the work is done, then green. */
   lamp?: THREE.BufferGeometry;
 }
+/** The bar of a stock lever or crank: long enough for a glove, and slim enough for its fingers to meet. */
+export const LEVER = { radius: 0.024, half: 0.072 };
 /** The turning axis stands this far in front of the mount's centre. */
 export const PIVOT_OUT = 0.135;
 
@@ -139,7 +141,11 @@ export class HandGear {
     const center = gear.pivot.localToWorld(new THREE.Vector3(0, wheel ? 0 : 0.248, wheel ? 0.055 : 0.105));
     // The wheel turns beneath alternating hands. Its stationary frame sets the pull arc.
     if (wheel || gear.spinner) gear.pivot.parent!.getWorldQuaternion(rotation);
-    return { center, rotation, kind: gear.def.kind, progress: wheel ? valveTurn(gear.progress) : gear.progress };
+    return {
+      center, rotation, kind: gear.def.kind, progress: wheel ? valveTurn(gear.progress) : gear.progress,
+      /** What the hands close on, for hiding the fingers that are behind it. */
+      solid: gear.rims as readonly THREE.Mesh[],
+    };
   }
 
   constructor(private game: Game, defs: readonly HandGearDef[], mats: Record<string, THREE.Material>) {
@@ -199,20 +205,32 @@ export class HandGear {
         }
       } else {
         const crank = def.kind === 'crank';
-        handle.add(mats.steel, rod([0, 0, 0.028], [0, 0.248, 0.07], 0.025));
         if (crank) {
+          handle.add(mats.steel, rod([0, 0, 0.028], [0, 0.248, 0.032], 0.021, 12), at(cyl(0.026, 0.02, 20), 0, 0.248, 0.032, Math.PI / 2));
           // Vertical grip on a free bearing. The throw rotates, the fist stays upright.
           spinner = new THREE.Group();
           spinner.position.set(0, 0.248, 0.105);
           pivot.add(spinner);
           const grip = new Kit();
-          grip.add(mats.rubber, cyl(0.034, 0.11, 20));
-          for (const y of [-0.055, 0.055]) grip.add(mats.steel, at(cyl(0.036, 0.007, 20), 0, y, 0));
+          grip.add(mats.rubber, cyl(LEVER.radius, 2 * LEVER.half, 24));
+          for (const y of [-1, 1]) {
+            grip.add(mats.steel, at(cyl(LEVER.radius + 0.004, 0.008, 24), 0, y * (LEVER.half + 0.004), 0));
+            grip.add(mats.steel, rod([0, y * (LEVER.half + 0.012), 0.012], [0, y * (LEVER.half + 0.012), -0.073], 0.009, 10));
+          }
+          grip.add(mats.steel, rod([0, -LEVER.half - 0.012, -0.073], [0, LEVER.half + 0.012, -0.073], 0.011, 12));
           handleMeshes.push(...grip.into(spinner));
         } else {
-          handle.add(mats.rubber, at(cyl(0.034, 0.11, 20), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
+          // A forked arm holds the bar by its ends, so a glove can close all the way round it.
+          const { half, radius } = LEVER, end = half + 0.013, crotch = 0.125;
+          handle.add(mats.steel, rod([0, 0, 0.028], [0, crotch, 0.066], 0.023, 14), at(sphere(0.0265, 16, 12), 0, crotch, 0.066));
+          for (const x of [-end, end]) {
+            handle.add(mats.steel, rod([0, crotch, 0.066], [x, crotch + 0.052, 0.088], 0.0155, 12), at(sphere(0.0165, 14, 10), x, crotch + 0.052, 0.088),
+              rod([x, crotch + 0.052, 0.088], [x, 0.248, 0.105], 0.0135, 12), at(cyl(0.027, 0.016, 20), x, 0.248, 0.105, 0, 0, Math.PI / 2),
+              at(cyl(0.015, 0.012, 6), x + Math.sign(x) * 0.013, 0.248, 0.105, 0, 0, Math.PI / 2));
+          }
+          handle.add(mats.rubber, at(cyl(radius, 2 * half, 24), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
+          for (const x of [-0.75, -0.25, 0.25, 0.75]) handle.add(mats.rubber, at(torus(radius, 0.0022, 8, 28), x * half, 0.248, 0.105, 0, Math.PI / 2));
         }
-        handle.add(mats.steel, at(cyl(0.026, 0.024, 8), 0, 0.248, 0.152, Math.PI / 2));
       }
     }
     handleMeshes.push(...handle.into(pivot));
