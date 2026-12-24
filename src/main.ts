@@ -588,6 +588,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
   const frame = (now: number) => {
     const dt = (now - last) / 1000; last = now;
+    if (screen.failed) { document.exitPointerLock(); audio.setPaused(true); voice.stop(); return; } // the graphics card is gone
     if (!loading) controllerFrame(now, dt);
     if (loading) { requestAnimationFrame(frame); return; }
     if (showFps) { fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} FPS`; fpsAcc = 0; fpsN = 0; } }
@@ -600,12 +601,13 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     requestAnimationFrame(frame);
   };
   const prep = $('prep');
+  screen.after = () => { const more = shaders.done < shaders.total; return { what: `${game.started ? 'in play' : 'at the title'}${more ? `, compiling shaders ${shaders.done} of ${shaders.total} (${shaders.on})` : ''}`, busy: more }; };
   /** A frame's share of what is left of the shaders: behind the title, and in play if the driver was slow. */
   function warmMore() {
     const w = warming; if (!w) return;
     if (w.done) { warming = null; prep.textContent = ''; return; }
     shaders.look(); w.step();
-    if (!game.started) { const text = shaders.done < shaders.total ? `Compiling shaders in the background: ${shaders.done} of ${shaders.total}` : ''; if (prep.textContent !== text) prep.textContent = text; }
+    if (!game.started) { const text = shaders.done < shaders.total ? `Compiling shaders in the background: ${shaders.done} of ${shaders.total}${w.listed ? '' : ' so far'}` : ''; if (prep.textContent !== text) prep.textContent = text; }
   }
   $('reportBtn').addEventListener('click', (e) => void copyReport(e.currentTarget as HTMLElement));
   const safeBtn = $('safeBtn'); if (safe) { safeBtn.hidden = false; safeBtn.textContent = 'Safe start is on: go back to full lighting'; safeBtn.addEventListener('click', () => goSafe(false)); }

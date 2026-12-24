@@ -446,7 +446,7 @@
   .link { font: max(13px, .85em) system-ui, 'Segoe UI', sans-serif; color: #9fb8c6; background: none; border: 0; padding: 3px 0; border-bottom: 1px solid rgba(159,184,198,.35); cursor: pointer; }
   .link:hover, .link:focus-visible { color: #eaf6ff; border-color: var(--cyan); outline: none; }
   #loading.failed #l-now { color: var(--red); } #loading.failed #l-fill { background: var(--red); } #loading.failed .sheen { display: none; }
-  #menu .lacts { margin-top: 18px; align-items: baseline; } #prep { font: 13px system-ui, 'Segoe UI', sans-serif; color: #9fb8c6; font-variant-numeric: tabular-nums; }
+  #menu .lacts { margin-top: 18px; align-items: baseline; } #prep:empty { display: none; } #prep { font: 13px system-ui, 'Segoe UI', sans-serif; color: #9fb8c6; font-variant-numeric: tabular-nums; }
   #loading [hidden], #menu [hidden] { display: none; }
   @media (max-height: 760px) { #loading .logo { font-size: 58px; } #loading .lede { margin-bottom: 14px; } }
   .pgrid { display: flex; align-items: center; gap: 40px; width: 100%; }

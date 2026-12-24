@@ -84,6 +84,12 @@ describe('the load report', () => {
     expect(unfinished(loadsBefore(s).slice(1))).toMatchObject({ doing: last.doing });
     expect(report(loadsBefore(s))).toMatch(/NEVER[\s\S]*NVIDIA/);
   });
+  it('tells of a freeze behind the title too, but not of a page that was closed', () => {
+    let t = 0; const s = store(), r = new Recorder('one', new Progress(['level'], () => t), facts, s, () => t);
+    t = 5000; r.end('ready'); r.follow('at the title, compiling shaders 9 of 40'); expect(unfinished(loadsBefore(s))?.after).toMatch(/title/); expect(report(loadsBefore(s))).toMatch(/froze[\s\S]*9 of 40/);
+    r.follow(''); expect(unfinished(loadsBefore(s))).toBeNull();
+    r.end('failed: graphics context lost'); expect(loadsBefore(s)[0]!.ended).toBe('ready, then failed: graphics context lost');
+  });
   it('is quiet about a load that ended, and keeps only a few', () => {
     const s = store();
     for (let i = 0; i < 9; i++) { let t = 0; const r = new Recorder(`l${i}`, new Progress(['level'], () => t), facts, s, () => t); t = 5000; r.end('ready'); }

@@ -6,8 +6,9 @@
   const THREADS = window.__shimThreads ?? 8, SPEED = window.__shimSpeed ?? 1;
   /** ms for one program, by what is in it */
   const cost = (vs, fs) => {
-    if (/#define MOVING_SHADOW_PATCH/.test(fs)) return /movingShadowCount\.y/.test(fs) ? 2000 : 5000;
-    if (!/#define (STANDARD|LAMBERT|PHONG|TOON)\b/.test(fs) || !/#define USE_SHADOWMAP\b/.test(fs)) return 15 + fs.length / 1000;
+    if (/#define MOVING_SHADOW_PATCH/.test(fs)) return /movingShadowCount\.y/.test(fs) ? 2300 : 5000;
+    if (!/#define (STANDARD|LAMBERT|PHONG|TOON)\b/.test(fs)) return 15 + fs.length / 1000;
+    if (!/#define USE_SHADOWMAP\b/.test(fs)) return 600;
     return /#define NO_MOVING_SHADOWS/.test(fs) ? 1150 : 4700;
   };
   const S = window.__shim = { programs: 0, blocks: [], seconds: 0 }, P = WebGL2RenderingContext.prototype, now = () => performance.now();

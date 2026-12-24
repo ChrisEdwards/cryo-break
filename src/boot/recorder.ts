@@ -6,6 +6,8 @@ export interface LoadRecord {
   at: string; level: string; address: string; browser: string; machine: string; gpu: string; screen: string; settings: string;
   /** How it ended: 'ready', 'failed: ...', 'graphics lost', 'left' (the page was closed). Empty: it never did. */
   ended: string;
+  /** Once loaded, while shaders are still being got ready behind the title or the game: what it is doing. Empty again when that is over, or the page is closed. */
+  after?: string;
   /** Seconds in, when this was last written. */
   seconds: number;
   /** What it was doing then. */
@@ -22,9 +24,9 @@ const KEY = 'cryo-break.loads', KEEP = 4, EVERY = 500;
 export const loadsBefore = (store: Pick<Storage, 'getItem'> = localStorage): LoadRecord[] => {
   try { const all = JSON.parse(store.getItem(KEY) ?? '[]') as LoadRecord[]; return Array.isArray(all) ? all : []; } catch { return []; }
 };
-/** The last load, if it never got anywhere: the page froze or crashed in it. */
+/** The last load, if the page froze or crashed in it or soon after. */
 export function unfinished(records: readonly LoadRecord[]): LoadRecord | null {
-  const last = records[0]; return last && !last.ended && last.seconds > 2 ? last : null;
+  const last = records[0]; return last && (!last.ended && last.seconds > 2 || last.after) ? last : null;
 }
 
 export class Recorder {
@@ -46,14 +48,16 @@ export class Recorder {
     r.stages = p.stages.map((s) => `${s.name}: ${s.state === 'waiting' ? 'not started' : `${counted(s) || s.state}, from ${secs(s.began - p.began)} s, ${s.state === 'done' ? `took ${secs(s.ended - s.began)} s` : `last moved at ${secs(s.moved - p.began)} s`}`}`);
     try { this.store.setItem(KEY, JSON.stringify([r, ...this.before])); } catch { /* storage full or off: the load matters more */ }
   }
-  end(how: string) { if (this.record.ended) return; this.record.ended = how; this.write(true); }
+  end(how: string) { const r = this.record; if (r.ended && r.ended !== 'ready') return; r.ended = r.ended ? `${r.ended}, then ${how}` : how; r.after = ''; this.write(true); }
+  /** What goes on after the load, or '' when nothing does that could freeze the page. */
+  follow(text: string) { this.record.after = text; this.write(true); }
 }
 
 /** The records as text to paste into a message. */
 export function report(records: readonly LoadRecord[]): string {
   return ['CRYO-BREAK load report', ...records.map((r, i) => [
     `\n--- ${i === 0 ? 'this load' : `${i} before`} · ${r.at} · level ${r.level}`,
-    `ended: ${r.ended || 'NEVER (page froze, crashed or is still loading)'} · ${r.seconds} s in · doing: ${r.doing}`,
+    `ended: ${r.ended ? `${r.ended}${r.after ? ' (froze, crashed or still open after it)' : ''}` : 'NEVER (page froze, crashed or is still loading)'} · ${r.seconds} s in · doing: ${r.after || r.doing}`,
     `graphics: ${r.gpu}`, `browser: ${r.browser}`, `machine: ${r.machine} · screen ${r.screen}`, `settings: ${r.settings} · ${r.address}`,
     ...r.stages.map((s) => `  ${s}`),
     `longest the page couldn't answer: ${r.longestHold} ms`,

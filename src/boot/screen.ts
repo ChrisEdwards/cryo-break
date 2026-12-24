@@ -59,17 +59,19 @@ export class LoadingScreen {
     $('l-copy').onclick = (e) => void copyReport(e.currentTarget as HTMLElement);
     $('l-safe').onclick = () => goSafe(true); $('l-reload').onclick = () => location.reload();
     // A page that is closed is not a page that froze.
-    addEventListener('pagehide', () => { if (!this.el.classList.contains('off')) this.recorder?.end('left'); });
+    addEventListener('pagehide', () => { if (this.up) this.recorder?.end('left'); else if (this.recorder?.record.after) this.recorder.follow(''); });
     addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   }
   get up() { return !this.el.classList.contains('off'); }
+  /** It has said that the game can't go on. */
+  get failed() { return this.el.classList.contains('failed'); }
 
   /** A load begins. */
   begin(card: Card, stages: readonly StageId[]): Progress {
     const p = this.progress = new Progress(stages), put = (id: string, text: string) => { $(id).textContent = text; };
     put('l-kicker', card.kicker); put('l-name', card.name); put('l-blurb', card.blurb);
     this.el.classList.remove('off', 'failed'); this.el.style.display = '';
-    this.percent = -1; this.warned = ''; this.tell(''); $('l-past').hidden = true; $('l-safe').hidden = true; $('l-reload').hidden = true;
+    this.percent = -1; this.warned = ''; this.tell(''); $('l-past').hidden = true; $('l-safe').hidden = safe || this.graphics.health !== 'software'; $('l-reload').hidden = true;
     this.rows.clear();
     $('l-stages').replaceChildren(...p.stages.map((s) => {
       const row = document.createElement('li'), name = document.createElement('span'), count = document.createElement('em');
@@ -114,13 +116,13 @@ export class LoadingScreen {
     $('l-note').textContent = c ? [counted(c), c.note].filter(Boolean).join(' · ') : '';
   }
   /** What stays on the screen while nothing is slow. */
-  private get standing() { return this.graphics.health === 'software' ? `This browser is drawing without the graphics card (${this.graphics.name}): the game will be very slow. ${HOW_TO_ACCELERATE}` : ''; }
+  private get standing() { return this.graphics.health === 'software' ? `This browser is drawing without the graphics card: the game will be very slow. ${HOW_TO_ACCELERATE}` : ''; }
   private tell(text: string) { text ||= this.standing; if (this.warned === text) return; this.warned = text; $('l-warn').textContent = text; $('l-warn').hidden = !text; }
   /** Four times a second: did the page miss its turn, is a stage stuck? */
   private watch() {
     const now = performance.now(), late = now - this.beat - 250, r = this.recorder!.record; this.beat = now;
     if (late > r.longestHold && !document.hidden) r.longestHold = Math.round(late);
-    if (this.el.classList.contains('failed')) return;
+    if (this.failed) return;
     const p = this.progress, c = p.current, secs = (now - p.began) / 1000;
     this.recorder!.write();
     if (!c || document.hidden) return;
@@ -135,23 +137,37 @@ export class LoadingScreen {
   recall() {
     const last = unfinished(loadsBefore().slice(1)); if (!last) return;
     $('l-past').hidden = false; $('l-safe').hidden = safe;
-    $('l-past').textContent = `The last load stopped after ${Math.round(last.seconds)} s at: ${last.doing}. ${safe ? 'This is the safe start: simpler lighting, fewer shaders.' : 'If it stops again, try the safe start, and send the load report.'}`;
+    $('l-past').textContent = `The game stopped last time after ${Math.round(last.seconds)} s (${last.after || last.doing}). ${safe ? 'This is the safe start: simpler lighting, fewer shaders.' : 'If it stops again, try the safe start, and send the load report.'}`;
   }
   /** Something for the load report. */
   note(text: string) { this.recorder?.note(text); }
 
   /** Down with it: the level is on the screen behind. */
   end() {
-    clearInterval(this.timer); this.recorder?.end('ready');
+    if (this.failed) return;
+    clearInterval(this.timer); this.recorder?.end('ready'); this.follow();
     this.el.classList.add('off');
     window.setTimeout(() => { if (!this.up) this.el.style.display = 'none'; }, 600);
+  }
+  /** What the game is at once loaded, and whether shaders are still being got ready. */
+  after: (() => { what: string; busy: boolean }) | null = null;
+  /** Keep the report going until some time after the last shader: a freeze can come behind the title too. */
+  private follow() {
+    let quiet = 0; const r = this.recorder; if (!r || !this.after) return;
+    this.beat = performance.now();
+    this.timer = window.setInterval(() => {
+      const now = performance.now(), late = now - this.beat - 1000, { what, busy } = this.after!(); this.beat = now;
+      if (late > r.record.longestHold && !document.hidden) r.record.longestHold = Math.round(late);
+      quiet = busy ? 0 : quiet + 1; if (quiet > 15) clearInterval(this.timer);
+      r.follow(quiet > 15 ? '' : what);
+    }, 1000);
   }
   /** It can't go on. `why` is for the player, `what` for the report. */
   fail(why: string, what: string) {
     clearInterval(this.timer);
     this.el.classList.remove('off'); this.el.classList.add('failed'); this.el.style.display = '';
     this.recorder?.end(`failed: ${what}`);
-    $('l-now').textContent = 'Stopped'; $('l-note').textContent = ''; this.tell(why); $('l-reload').hidden = false; $('l-safe').hidden = safe;
+    $('l-now').textContent = 'Stopped'; $('l-note').textContent = ''; this.tell(why); $('l-reload').hidden = false; $('l-safe').hidden = safe || !this.graphics.gl;
   }
 }
 

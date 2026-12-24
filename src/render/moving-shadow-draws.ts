@@ -394,7 +394,8 @@ export class Warming {
   private seen = new Map<string, Warm>();
   private gone = false;
   /** Everything has been asked for: what isn't in the queue is done. */
-  private listed = false;
+  /** All those with moving shadows have been asked for. */
+  listed = false;
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, private like: THREE.WebGLRenderTarget) { unasked = renderer.shadowMap.enabled; this.listed = !unasked; }
   get done() { return this.gone || (this.listed && !this.queue.length); }
   get left() { return this.queue.length; }
