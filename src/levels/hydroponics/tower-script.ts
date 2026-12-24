@@ -145,7 +145,7 @@ export function towerHallBeats(g: Game) {
         for (let i = 0; i < 34; i++) {
           g.fx.smoke.spawn(HATCH.clone().add(new THREE.Vector3((i / 33 - 0.5) * 4.1, (i * 0.37) % 1 * 3.2 - 1.3, 0)),
             new THREE.Vector3((i % 5 - 2) * 0.35, 0.25 + (i % 3) * 0.3, -1.6 - (i % 4) * 0.7),
-            new THREE.Color(0.86, 0.83, 0.76), 0.4 + (i % 4) * 0.12, 1.3 + (i % 5) * 0.25, 0.12, 2.1, 1.3, 0.3);
+            new THREE.Color(0.82, 0.68, 0.5), 0.9 + (i % 4) * 0.25, 1.3 + (i % 5) * 0.25, 0.12, 2.1, 1.5, 0.11); // big and thin: the camera is close
         }
       }
       if (id !== TOWER_RETURN) return;
@@ -162,9 +162,9 @@ export function towerHallBeats(g: Game) {
       fight.begin();
     },
     onRespawn() { fight.onRespawn(); keycard.onRespawn(); },
-    dispose() { sceneAir.dispose(); },
+    dispose() { sceneAir.dispose(); fight.dispose(); },
     onCard() { keycard.onCard(); },
-    placeSpark(dt: number) { return keycard.placeSpark(dt); },
+    placeSpark(dt: number) { return fight.placeSpark(dt) || keycard.placeSpark(dt); },
     isReturn() { return fight.phase !== 'away'; },
     fighting() { return fight.phase === 'fight'; },
     roster() {

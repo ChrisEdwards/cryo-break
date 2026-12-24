@@ -260,18 +260,23 @@ export class Hud {
     el.querySelector('.il')!.textContent = `INBOUND  ${Math.round(this.inb.pos.distanceTo(g.player.pos))} M`;
   }
   private obj: { pos: THREE.Vector3; label: string } | null = null;
-  /** world-space objective marker (diamond + label + distance); null clears it */
+  /** world-space objective marker (diamond + label + distance; an arrow at the edge while it is out of view); null clears it */
   objective(pos: THREE.Vector3 | null, css = '#fff', label = '') {
     this.obj = pos ? { pos, label } : null;
     const o = $('objective'); o.style.display = pos ? 'block' : 'none'; o.style.color = css;
   }
   private updateObjective(g: Game) {
     if (!this.obj) return;
-    const o = $('objective'), W = innerWidth, H = innerHeight;
+    const o = $('objective'), W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
+    const v = this._p.copy(this.obj.pos).applyMatrix4(g.camera.matrixWorldInverse), behind = v.z > 0, side = v.x < 0 ? -1 : 1, rise = v.y / Math.max(1, Math.hypot(v.x, v.z));
     const p = this._p.copy(this.obj.pos).project(g.camera);
     let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
-    if (p.z > 1) { x = W - x; y = H - 40; }
-    x = Math.min(W - 60, Math.max(60, x)); y = Math.min(H - 80, Math.max(60, y));
+    // out of view it is an arrow at the edge, on the side to turn to, clear of the plates in the lower corners
+    const mx = cx - 100, off = behind || Math.abs(x - cx) > mx || y < 60 || y > H - 80;
+    if (behind) { x = cx + side * mx; y = cy - THREE.MathUtils.clamp(rise, -1, 1) * H * 0.2; }
+    else if (off) { const k = Math.min(1, mx / Math.max(1, Math.abs(x - cx)), (cy - 60) / Math.max(1, Math.abs(y - cy))); x = cx + (x - cx) * k; y = cy + (y - cy) * k; }
+    if (off) { y = Math.min(y, H - 280); o.style.setProperty('--ob-a', `${Math.atan2(y - cy, x - cx) + Math.PI / 2}rad`); }
+    o.classList.toggle('off', off);
     o.style.transform = `translate(${x}px, ${y}px)`;
     o.querySelector('.ol')!.textContent = `${this.obj.label}  ${Math.round(this.obj.pos.distanceTo(g.player.pos))} M`;
   }

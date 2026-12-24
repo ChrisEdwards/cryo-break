@@ -1,7 +1,8 @@
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '../src/audio';
 import type { Game } from '../src/game/game';
+import { Guide, type GuideLine } from '../src/game/guided';
 import { LevelBuilder } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { hydroponics } from '../src/levels/hydroponics';
@@ -31,9 +32,16 @@ function session() {
   const flags = new Set<string>(), sealed = new Set<string>(), robots: Robot[] = [];
   let timers: { at: number; run: () => void }[] = [];
   const said: string[] = [];
-  const player = { pos: new Vector3(172, 14.8, -65), yaw: 0, dead: false, eye: () => player.pos.clone().setY(player.pos.y + 1.62),
+  const player = { pos: new Vector3(172, 14.8, -65), yaw: 0, dead: false, grounded: true, eye: () => player.pos.clone().setY(player.pos.y + 1.62),
     teleport: vi.fn((p: Vector3) => { player.pos.copy(p); g.zone.id = TOWER_HALL; }) };
+  // SPARK's lines take four seconds here, and `hold` is the skip key
+  let talking = 0;
+  const input = { hold: false }, objective = vi.fn();
+  const guide = new Guide({ eye: () => player.eye(), view: () => ({ yaw: 0, pitch: 0 }), alive: () => !player.dead, pending: () => (talking > g.time.now ? 1 : 0), cut: () => { talking = 0; },
+    say: (_group: string, lines: readonly GuideLine[]) => { for (const l of lines) { said.push(l.text); l.onStart?.(); talking = g.time.now + 4; } } });
   const g = {
+    guide, hud: { objective }, spark: new Group(), get enemies() { return robots; },
+    guided: (target: Vector3, lines: GuideLine[], opts: object) => guide.start({ ...opts, target, lines }),
     flags, sealed, player, time: { now: 0 }, zone: { id: 'pump-hall' }, checkpoint: { pos: new Vector3(), yaw: 0 },
     physics: { los: () => false, ray: () => null },
     seal: (ids: string[]) => ids.forEach((id) => sealed.add(id)), unseal: (ids: string[]) => ids.forEach((id) => sealed.delete(id)),
@@ -53,13 +61,15 @@ function session() {
     for (let t = 0; t < seconds; t += 0.1) {
       g.time.now += 0.1;
       fight.update();
+      guide.update(0.1, { dYaw: 0, dPitch: 0, skip: input.hold });
+      fight.placeSpark(0.1);
       const due = timers.filter(({ at }) => at <= g.time.now);
       timers = timers.filter(({ at }) => at > g.time.now);
       for (const { run } of due) run();
     }
   };
   const enter = ([x, y, z]: readonly number[], zone = TOWER_HALL) => { player.pos.set(x, y, z); g.zone.id = zone; run(0.1); };
-  return { g, fight, robots, said, onDry, run, enter };
+  return { g, fight, robots, said, onDry, run, enter, input, objective };
 }
 
 describe('Tower Hall return', () => {
@@ -151,18 +161,95 @@ describe('Tower Hall return', () => {
     run(0.2);
     expect(g.flags.has(TOWER_RETURN_CLEAR)).toBe(true);
     expect(g.flags.has(GARDEN_OPEN)).toBe(false);
-    g.player.dead = true;
     run(K.settle + 0.2);
     expect(onDry).toHaveBeenCalledTimes(1);
     expect(g.sealed.size).toBe(0);
-    expect(said[said.length - 1]).toBe("Pipe's empty. Door's open. Inside, quick, before the heat gets out.");
-    run(K.hatchDelay + 0.2);
+    run(8);
     expect(g.flags.has(GARDEN_OPEN)).toBe(true);
-    g.player.dead = false;
     fight.onRespawn();
     run(K.hatchLimit);
     expect(said).toHaveLength(2);
     expect(g.sealed.size).toBe(0);
+  });
+
+  /** the return won with the player at `at` */
+  function won(at: readonly number[] = [120, TENDING_DECK, -135]) {
+    const s = session();
+    s.fight.stage();
+    s.enter([120, TENDING_DECK, -135]);
+    s.run(1);
+    s.g.player.pos.set(at[0]!, at[1]!, at[2]!);
+    for (const robot of s.robots) robot.dead = true;
+    const marker = () => s.objective.mock.lastCall?.[0] as Vector3 | null | undefined;
+    return { ...s, marker };
+  }
+  const DOOR_LINE = "Pipe's empty. Door's open. Inside, quick, before the heat gets out.";
+
+  it('cuts to the garden door as SPARK opens it, wherever you stand, and marks it until you go through', () => {
+    for (const at of [[100, BASIN_ICE, -110], [76, TENDING_DECK - 5, -113], [120, TENDING_DECK, -135]]) {
+      const { g, said, run, marker, enter, fight } = won(at);
+      run(K.settle - 0.3);
+      expect(g.guide.busy).toBe(false);
+      run(0.6 + T.guided.cutAfter + 1.4);
+      expect(said.at(-1)).toBe(DOOR_LINE);
+      const { shot } = g.guide.frame;
+      expect(shot!.eye.z).toBeLessThan(-85);
+      expect(shot!.at.z).toBeCloseTo(-84, 0);
+      expect(g.flags.has(GARDEN_OPEN)).toBe(true);
+      expect(g.spark.position.distanceTo(new Vector3(GARDEN_PORTAL.x, TENDING_DECK + 2, -86))).toBeLessThan(2); // he is in the shot, at the door
+      expect(marker()).toBeUndefined();
+      run(6);
+      expect(g.guide.busy).toBe(false);
+      expect(marker()!.x).toBe(GARDEN_PORTAL.x);
+      expect(fight.placeSpark(0.1)).toBe(true); // waiting for you there
+      enter([100, TENDING_DECK, -88]);
+      expect(fight.placeSpark(0.1)).toBe(false);
+      enter([100, TENDING_DECK, -81], 'garden-airlock');
+      expect(marker()).toBeNull();
+      enter([100, TENDING_DECK, -90]);
+      run(1);
+      expect(marker()).toBeNull();
+      expect(said.filter((l) => l === DOOR_LINE)).toHaveLength(1);
+    }
+  });
+
+  it('skips to an open, marked door', () => {
+    const { g, run, input, marker, said } = won();
+    run(K.settle + 0.3);
+    input.hold = true; run(T.guided.skipHold + 0.3); input.hold = false;
+    run(0.2);
+    expect(g.guide.busy).toBe(false);
+    expect(g.flags.has(GARDEN_OPEN)).toBe(true);
+    expect(marker()).toBeInstanceOf(Vector3);
+    run(12);
+    expect(said.filter((l) => l === DOOR_LINE)).toHaveLength(1);
+  });
+
+  it('waits for a player who went down with the last robot, or while anything still hunts them', () => {
+    const { g, run, robots, marker, fight } = won();
+    g.player.dead = true;
+    run(K.settle + 1);
+    expect(g.guide.busy).toBe(false);
+    g.player.dead = false;
+    fight.onRespawn();
+    const stray = g.spawnEnemy('crawler', g.player.pos);
+    stray.alerted = true;
+    run(1);
+    expect(g.guide.busy).toBe(false);
+    stray.dead = true;
+    run(0.2);
+    expect(g.guide.busy).toBe(true);
+    run(2);
+    fight.onRespawn(); // Restart Checkpoint in the middle of it
+    run(0.2);
+    expect(marker()).toBeUndefined();
+    run(8);
+    expect(marker()).toBeInstanceOf(Vector3);
+    expect(robots.every(({ dead }) => dead)).toBe(true);
+    fight.onRespawn();
+    run(1);
+    expect(marker()).toBeInstanceOf(Vector3);
+    expect(g.guide.busy).toBe(false);
   });
 
   it('clears the checkpoint on a restart and leaves the dead down', () => {

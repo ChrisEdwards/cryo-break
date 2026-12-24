@@ -1,16 +1,18 @@
 // The hardest fight in the level, in the room the player already knows (docs/level-2/rooms.md, 04 Tower Hall).
 //   away → both valves turned, out of sight → set → the player is well inside → fight → last robot down → won
+// Winning shows you the way on: a short cut to the garden door as SPARK opens it, then he waits there with a marker over it.
 import { type BufferGeometry, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Enemy } from '../../game/enemies';
 import type { Game } from '../../game/game';
 import { Harvester } from '../../game/harvester';
+import { crane, type GuideHandle, type Shot } from '../../game/guided';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY } from './jacket-layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL } from './pump-layout';
 import {
-  BASIN_ICE, CHANNEL_RAMP, EAST_RAMP, GARDEN_OPEN, HALL_FLOOR, RETURN_CHECKPOINT, RETURN_POSTS, TENDING_DECK, TOWER_HALL, TOWER_RETURN_CLEAR, TOWER_SHUTTER,
+  BASIN_ICE, CHANNEL_RAMP, EAST_RAMP, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, RETURN_CHECKPOINT, RETURN_POSTS, TENDING_DECK, TOWER_HALL, TOWER_RETURN_CLEAR, TOWER_SHUTTER,
   WEST_RAMP,
 } from './tower-layout';
 import { returnPatrols } from './tower-rails';
@@ -34,6 +36,17 @@ export function freezeBasin(physics: Game['physics'], slab: BufferGeometry) {
   for (const [ramp, width] of [[WEST_RAMP, 3.5], [EAST_RAMP, 3.5], [CHANNEL_RAMP, 4]] as const) physics.fillUnderRamp(...ramp, width, BASIN_ICE);
 }
 
+/** Down the bridge to the garden door: the empty pipe beside it first, then in on the hatch as it lifts. */
+const DOOR_SHOT: [Shot, Shot] = [
+  { eye: new Vector3(102.8, TENDING_DECK + 2.9, -101.5), at: new Vector3(103.4, TENDING_DECK + 2.9, -84) },
+  { eye: new Vector3(99.2, TENDING_DECK + 2, -92.6), at: new Vector3(100.2, TENDING_DECK + 2.1, -84) },
+];
+const DOOR_MARK = new Vector3(GARDEN_PORTAL.x, TENDING_DECK + 2.6, -84.4);
+/** SPARK at the hatch, off the line you run. */
+const DOOR_POST = new Vector3(GARDEN_PORTAL.x + 1.55, TENDING_DECK + 2.15, -86.3);
+/** SPARK's green, as on the marker that leads to his dock. */
+const SPARK_GREEN = '#3dffb0';
+
 interface Unit { robot: Enemy; post: Vector3; group: number; out?: Vector3[]; anchor: Vector3; idle: number }
 
 export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => void, onDry: () => void) {
@@ -41,6 +54,7 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
   let units: Unit[] = [];
   const patrols: number[][] = [[], []];
   let wokenUp = false, startedAt = 0, released = 0, nextCheck = 0;
+  const place = new Vector3(), look = new Vector3(), facing = new Vector3();
   const left = () => units.filter(({ robot }) => !robot.dead);
   /** At least `gap` metres clear of both deck doors, anywhere in the hall. */
   const inside = (gap: number) => g.zone?.id === TOWER_HALL
@@ -89,6 +103,8 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
     returnPatrols.forEach((grips, i) => patrols[i].push(...grips));
   }
 
+  let clearedAt = Infinity, scene: GuideHandle | undefined, shownAt = 0, shown = false, marked = false, through = false, waiting = false;
+
   function win() {
     phase = 'won';
     g.emit(TOWER_RETURN_CLEAR);
@@ -96,12 +112,42 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
       onDry();
       g.unseal(HALL_EXITS);
       audio.setMusicCue('cold');
-      g.say('spark', "Pipe's empty. Door's open. Inside, quick, before the heat gets out.", {
-        priority: 'story', onStart: () => g.after(K.hatchDelay, () => g.emit(GARDEN_OPEN)),
-      });
+      clearedAt = g.time.now;
     });
-    // The way on never waits for a line that could not play.
+    // The way on never waits for a scene that could not play.
     g.after(K.hatchLimit, () => g.emit(GARDEN_OPEN));
+  }
+
+  /** Only once nothing is left to fight, with your feet on something. */
+  const calm = () => !g.player.dead && g.zone?.id === TOWER_HALL && (g.player.grounded || g.time.now - clearedAt > 2)
+    && !g.enemies.some((e) => !e.dead && e.alerted && !e.hold && e.pos.distanceTo(g.player.pos) < K.calmWithin);
+
+  /** Which door, and that it's open: a cut, because the fight can end anywhere from the rink to the far stairs. */
+  function showDoor() {
+    scene = g.guided(DOOR_MARK, [{ who: 'spark', text: "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
+      onStart: () => g.after(K.hatchDelay, () => g.emit(GARDEN_OPEN)) }], {
+      id: 'garden-door', linger: K.doorLinger, maxHold: 14,
+      camera: () => crane(...DOOR_SHOT, g.time.now - shownAt, K.doorCrane),
+      valid: calm,
+      onStart: () => { shownAt = g.time.now + T.guided.cutAfter; },
+      onEnd: (reason) => {
+        scene = undefined;
+        // Died in, or never started: it plays again when you're back on your feet.
+        shown = reason !== 'died' && reason !== 'cancelled';
+        if (shown) g.emit(GARDEN_OPEN);
+      },
+    });
+  }
+
+  /** The door keeps a marker until you have gone through it. */
+  function lead() {
+    if (phase !== 'won') return;
+    if (g.player.pos.z > DOOR_MARK.z && g.zone?.id !== TOWER_HALL && g.flags.has(GARDEN_OPEN)) through = true;
+    if (!shown && !scene && !through && calm() && g.time.now >= clearedAt) showDoor();
+    const on = shown && !scene && !through && g.zone?.id === TOWER_HALL;
+    if (on === marked) return;
+    marked = on;
+    g.hud.objective(on ? DOOR_MARK : null, SPARK_GREEN, 'GARDEN DOOR');
   }
 
   /** A robot that isn't moving and can't reach the player comes back by a way of its own. */
@@ -137,6 +183,7 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
         if (inside(K.lockGap) || units.some(({ robot }) => robot.dead || robot.alerted || robot.frost > 0 || robot.frozen > 0)) begin();
         return;
       }
+      lead();
       if (phase !== 'fight') return;
       if (left().length === 0) { win(); return; }
       // A dash can beat a falling bulkhead. The player ends up on this side of it regardless.
@@ -161,7 +208,24 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
         } else if ((unit.idle += 0.5) >= (robot.flying ? K.flyingLimit : K.idleLimit)) recover(unit);
       }
     },
+    /** From the cut until you come up to the door, SPARK is at it. */
+    placeSpark(dt: number) {
+      if (scene && g.guide.frame.shot && !waiting) { waiting = true; g.spark.position.copy(DOOR_POST); }
+      if (!scene && (through || g.zone?.id !== TOWER_HALL || g.player.pos.distanceTo(DOOR_POST) < K.rejoin)) waiting = false;
+      if (!waiting) return false;
+      const { shot } = g.guide.frame, since = g.time.now - shownAt;
+      place.copy(DOOR_POST).y += Math.sin(g.time.now * 2.4) * 0.06;
+      g.spark.position.lerp(place, 1 - Math.exp(-dt * 5));
+      // at the hatch until it moves, then back over his shoulder for you
+      look.copy(shot && since < K.hatchDelay + 0.5 ? DOOR_MARK : shot ? place.set(shot.eye.x, shot.eye.y, shot.eye.z) : g.player.eye());
+      facing.lerp(look, facing.lengthSq() ? 1 - Math.exp(-dt * 6) : 1);
+      g.spark.lookAt(facing);
+      g.spark.rotateY(Math.PI); // the model's eye is on its -Z side
+      return true;
+    },
+    dispose() { if (marked) g.hud.objective(null); },
     onRespawn() {
+      scene?.cancel();
       if (phase !== 'fight') return;
       for (const [i, { robot }] of left().entries()) {
         if (robot.hold || robot.pos.distanceTo(g.player.pos) > K.respawnGap) continue;

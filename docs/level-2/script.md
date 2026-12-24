@@ -78,7 +78,7 @@ In play order. **Each line's trigger is in bold.**
 - **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it, and hear the water start to drain.
 - **After your second valve.** SPARK: *"That's both. Back to the tower hall."*
 - **The Jacket Lane and the Seed Archive:** no lines. A breather.
-- **Back in the Tower Hall,** as the doors shut behind you and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."*
+- **Back in the Tower Hall,** as the doors shut behind you and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."* It is a short skippable cut (`garden-door`): down the bridge past the empty pipe to the garden door, which lifts on *"Door's open."* It waits until nothing near you is still hunting. Then SPARK waits at the door under a green **GARDEN DOOR** marker until you go through. `scripts/playtests/garden-door.js` plays every case.
 
 ### Lines that can come at any time
 
