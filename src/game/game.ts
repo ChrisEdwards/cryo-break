@@ -1117,7 +1117,7 @@ export class Game {
     this.time.real += dtReal;
     // who may move, look and act is the restraints' business (game.restraint: the thaw, a guided moment, a lift)
     if (this.started) this.steer(dtReal);
-    if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
+    if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal, true); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);
     const dt = dtReal * this.time.scale;
@@ -1170,8 +1170,9 @@ export class Game {
       if (this.restraint.allows('look')) this.player.look(inp, f.lookScale);
     }
   }
-  private render_only(dt: number) {
-    this.fx.update(dt * this.time.scale, this.camera);
+  /** `held`: a hitstop, when the world (and its physics) stands still */
+  private render_only(dt: number, held = false) {
+    this.fx.update(dt * this.time.scale, this.camera, held);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
     const { shot } = this.guide.frame;

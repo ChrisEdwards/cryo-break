@@ -472,15 +472,18 @@ export class FX {
     for (const w of this.wrecks) w.box.expandByScalar(1).getBoundingSphere(w.around);
   }
 
-  update(dt: number, camera: THREE.Camera) {
+  /** `held`: a hitstop, when the physics isn't stepping. Debris waits with it, still hot: a wreck that hangs in the air
+   *  because the world does hasn't settled, and must not be frozen where it broke. */
+  update(dt: number, camera: THREE.Camera, held = false) {
     this.glow.update(dt); this.smoke.update(dt); this.sparks.update(dt);
     for (const l of this.lights) {
       if (l.life > 0) { l.life -= dt; const t = Math.max(0, l.life / l.max); l.light.intensity = l.peak * t * t; }
       else l.light.intensity = 0;
     }
+    const moved = held ? 0 : dt;
     // wrecks cool from ember-orange to black
     for (let i = this.cooling.length - 1; i >= 0; i--) {
-      const c = this.cooling[i]; c.t += dt;
+      const c = this.cooling[i]; c.t += moved;
       const k = Math.max(0, 1 - c.t / c.max);
       c.mat.emissiveIntensity = k * k * c.k;
       c.mat.emissive.setRGB(1, 0.18 + 0.25 * k, 0.03 * k);
@@ -488,12 +491,12 @@ export class FX {
     }
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
-      d.age += dt;
+      d.age += moved;
       if (d.body) {
         const t = d.body.translation(), r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
         if (t.y < -60) { this.discardDebris(d); this.debris.splice(i, 1); continue; }
-        else if (d.body.isSleeping() || d.age > 10 || this.settled(d, dt)) this.freezeDebris(d);
+        else if (d.body.isSleeping() || d.age > 10 || this.settled(d, moved)) this.freezeDebris(d);
       }
       // end of life: crumble — shrink and sink with a last ember and a wisp of smoke, then go
       if (d.die < 0 && d.age > d.life) {
@@ -506,9 +509,9 @@ export class FX {
         }
       }
       if (d.die >= 0) {
-        d.die += dt;
+        d.die += moved;
         const k = Math.max(0, 1 - d.die / 1.1);
-        d.mesh.scale.copy(d.scale0).multiplyScalar(k); d.mesh.position.y -= dt * 0.06;
+        d.mesh.scale.copy(d.scale0).multiplyScalar(k); d.mesh.position.y -= moved * 0.06;
         if (k <= 0) { this.discardDebris(d); this.debris.splice(i, 1); }
       }
     }
