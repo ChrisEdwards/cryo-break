@@ -386,20 +386,22 @@ interface Warm { mesh: THREE.Mesh; /** the materials that wait for it, if they d
 /** Gets every lit shader ready, so that no surface waits for one when it, or the first shadow on it, comes into view. Linking
  *  isn't enough: the card's driver finishes a shader for the buffer and the attributes at its first draw. So each is drawn once,
  *  as three points, into a scrap of the buffer the game draws to (`like`), and only once its program is linked: a draw before
- *  that holds the page. First the plain ones, behind the loading screen, then those with moving shadows (`extra`), behind the
+ *  that holds the page. The card's process works through its draws in order, so one counts only when a fence behind it has passed,
+ *  and few are under way at once: a queue of them held one frame for 10 s. First the plain ones, behind the loading screen, then those with moving shadows (`extra`), behind the
  *  title, behind the loading screen or, if the driver takes too long over them, while you play. */
 export class Warming {
   private queue: Warm[] = [];
   private made = new Map<string, THREE.BufferGeometry>();
   private seen = new Map<string, Warm>();
+  private flying: { sync: WebGLSync; owns: Warm['owns'] }[] = [];
   private gone = false;
-  /** Everything has been asked for: what isn't in the queue is done. */
   /** All those with moving shadows have been asked for. */
   listed = false;
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, private like: THREE.WebGLRenderTarget) { unasked = renderer.shadowMap.enabled; this.listed = !unasked; }
-  get done() { return this.gone || (this.listed && !this.queue.length); }
-  get left() { return this.queue.length; }
-  dispose() { this.gone = true; for (const g of this.made.values()) g.dispose(); this.made.clear(); this.queue = []; unready.clear(); unasked = false; }
+  private get gl() { return this.renderer.getContext() as WebGL2RenderingContext; }
+  get done() { return this.gone || (this.listed && !this.left); }
+  get left() { return this.queue.length + this.flying.length; }
+  dispose() { this.gone = true; for (const g of this.made.values()) g.dispose(); this.made.clear(); this.queue = []; for (const f of this.flying) this.gl.deleteSync(f.sync); this.flying = []; unready.clear(); unasked = false; }
   private into(then: () => void) {
     const { renderer } = this, target = this.like.clone(), was = renderer.getRenderTarget(); target.setSize(4, 4); renderer.setRenderTarget(target);
     try { then(); } finally { renderer.setRenderTarget(was); target.dispose(); }
@@ -421,7 +423,7 @@ export class Warming {
       const geometry = standIn(mesh.geometry, this.made), material = extra ? darkened(own, mesh) : twinOf(own, PLAIN);
       const programs = this.programs(material).map((q) => q.id).join('+');
       const key = `${programs || material.id} ${geometry.id} ${material.blending} ${material.transparent} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh}`;
-      const same = this.seen.get(key); if (same) { if (same.owns && !same.owns.has(own) && this.queue.includes(same)) { same.owns.add(own); unready.set(own, (unready.get(own) ?? 0) + 1); } continue; }
+      const same = this.seen.get(key); if (same) { if (same.owns && !same.owns.has(own) && (this.queue.includes(same) || this.flying.some((f) => f.owns === same.owns))) { same.owns.add(own); unready.set(own, (unready.get(own) ?? 0) + 1); } continue; }
       const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
       Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
       // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
@@ -433,13 +435,20 @@ export class Warming {
     }
   }
   private programs(m: THREE.Material) { return [...(this.renderer.properties.get(m) as { programs?: Map<string, { id: number; isReady(): boolean }> }).programs?.values() ?? []]; }
-  /** Draw up to so many whose shaders are linked. How many that was. */
-  step(most = 1): number {
-    const some: Warm[] = [];
-    for (let i = 0; i < this.queue.length && some.length < most;) if (this.programs(this.queue[i]!.mesh.material as THREE.Material).every((q) => q.isReady())) some.push(...this.queue.splice(i, 1)); else i++;
-    this.draw(some.map((w) => w.mesh));
-    for (const { owns } of some) for (const own of owns ?? []) { const left = unready.get(own)! - 1; if (left > 0) unready.set(own, left); else unready.delete(own); }
-    return some.length;
+  /** Take in the draws the card has finished, and send the next whose shaders are linked: so many under way at once. Whether anything moved. */
+  step(atOnce = 1): boolean {
+    const { gl, flying, queue } = this; let moved = false;
+    while (flying.length && gl.getSyncParameter(flying[0]!.sync, gl.SYNC_STATUS) === gl.SIGNALED) {
+      const { sync, owns } = flying.shift()!; gl.deleteSync(sync); moved = true;
+      for (const own of owns ?? []) { const left = unready.get(own)! - 1; if (left > 0) unready.set(own, left); else unready.delete(own); }
+    }
+    for (let i = 0; i < queue.length && flying.length < atOnce;) {
+      if (!this.programs(queue[i]!.mesh.material as THREE.Material).every((q) => q.isReady())) { i++; continue; }
+      const [{ mesh, owns }] = queue.splice(i, 1) as [Warm]; this.draw([mesh]); moved = true;
+      flying.push({ sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!, owns });
+    }
+    if (moved) gl.flush();
+    return moved;
   }
   private draw(some: THREE.Object3D[]) {
     if (!some.length) return;

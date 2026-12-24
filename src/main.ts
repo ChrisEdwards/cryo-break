@@ -162,7 +162,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     clock = took('last of it', clock);
     // Every shader's first draw, a few at a time, then the level's first picture.
     warm.plain(); const draws = warm.left + 2; progress.count('frame', 0, draws);
-    while (warm.step(1)) { progress.count('frame', Math.max(0, draws - 2 - warm.left), draws); await breathe(); }
+    while (warm.left) { const moved = warm.step(4); progress.count('frame', Math.max(0, draws - 2 - warm.left), draws); await (moved ? breathe() : wait(1)); }
     clock = took('first draws', clock);
     g.movingShadows.update(g.camera, renderer.shadowMap.enabled); // so that this draws with the same shaders as the game will
     if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool, p.composer.inputBuffer); clock = took('foliage', clock); }
@@ -335,7 +335,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     const { progress } = screen, from = performance.now(), before = shaders.done;
     const tell = (left = 0) => { shaders.look(); progress.count('shadows', shaders.done - before, shaders.total - before + left, shaders.on, left > 0); };
     await w.extra(async (left) => { tell(left); await breathe(); });
-    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); if (w.step(1)) await breathe(); else await wait(6); }
+    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); await (w.step(4) ? breathe() : wait(4)); }
     if (!w.done) screen.note(`${w.left} of the shaders with moving shadows weren't ready, and finish during play`);
   }
   /** The loading screen has been drawn. (A hidden tab draws no frames: don't wait for one there.) */
