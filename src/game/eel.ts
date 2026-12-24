@@ -37,7 +37,7 @@ function beamMaterial() {
     vertexShader: /* glsl */ `varying vec3 vN, vV; varying float vL;
       void main(){ vL = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `varying vec3 vN, vV; varying float vL; uniform vec3 color; uniform float strength, time;
-      void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.2), fall = pow(1. - vL, 2.4) * smoothstep(0., .04, vL);
+      void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.2), fall = pow(1. - clamp(vL, 0., 1.), 2.4) * smoothstep(0., .04, vL); // edge samples can read vL past 1
         float dust = .82 + .18 * sin(vL * 31. - time * 5.); gl_FragColor = vec4(color * edge * fall * dust * strength, 1.); }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
   });

@@ -5,6 +5,7 @@ import {
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { T } from '../tuning';
+import { guardBloom } from './bloom-guard';
 
 /** display gamma after tone mapping: the BRIGHTNESS setting (lifts shadows without washing out highlights) */
 class GammaEffect extends Effect {
@@ -76,7 +77,7 @@ export class Post {
       const vp = new RenderPass(vmScene, vmCam); vp.clearPass.enabled = false; vp.ignoreBackground = true;
       this.composer.addPass(vp);
     }
-    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, intensity: 1.1, radius: 0.72, kernelSize: KernelSize.LARGE });
+    this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.9, luminanceSmoothing: 0.2, intensity: 1.1, radius: 0.72, kernelSize: KernelSize.LARGE }); guardBloom(this.bloom);
     this.ca = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.25 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ offset: 0.3, darkness: 0.62 }); this.vig = vig;

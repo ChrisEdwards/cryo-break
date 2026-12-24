@@ -256,7 +256,7 @@ function material(uniforms: Uniforms, far: boolean, bounce?: BounceField, frozen
           diffuseColor.rgb = leafTexel.rgb * vLeafTint.rgb;
         } else {
           leafMore = texture(leafData, vec3(vLeafUv.xy, floor(vLeafUv.z + 0.5)));
-          isLeaf = step(0.5, vLeafLit.y); openSky = vLeafLit.y < -0.5 ? max(vLeafLit.x, 0.6) : vLeafLit.x; // fruit is picked out, never lost in the shade
+          isLeaf = step(0.5, vLeafLit.y); openSky = max(vLeafLit.x, vLeafLit.y < -0.5 ? 0.6 : 0.0); // not below 0, where an edge sample can land: it goes through pow. Fruit is picked out, never lost in the shade
           ${ALBEDO}
           if (vLeafLit.y < -0.5) isBloom = 1.0;
         }
