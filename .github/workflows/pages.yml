@@ -11,10 +11,10 @@ permissions:
   pages: write
   id-token: write
 
-# one deploy at a time; a newer push supersedes a queued one, but never cancels a deploy in progress
+# one deploy at a time; a newer push cancels the run in progress and starts its own
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
