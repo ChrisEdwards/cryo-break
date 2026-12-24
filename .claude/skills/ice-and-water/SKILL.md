@@ -37,7 +37,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 
 ## Pitfalls that cost time
 
-- **A black frame** is one NaN or overflowing pixel spread by bloom. Causes so far: zero normals from `ExtrudeGeometry` bevel slivers (`whole()` in `crop-raft.ts` drops them), and highlights past half-float range (`capGloss`). Put both guards in any glossy shader.
+- **A black frame** is one NaN or overflowing pixel spread by bloom. Causes so far: zero normals from `ExtrudeGeometry` bevel slivers (`whole()` in `crop-raft.ts` drops them), highlights past half-float range (`capGloss`), and `pow()` of a varying: edge samples read it a little outside its triangle, so `pow(1. - v, 2.4)` meets a negative number at the end where `v` is 1. Clamp it first, and put `capGloss` and the normals guard in any glossy shader. One such pixel in the plants, in 1 view of 20, blacked out the whole Tower Hall. `bloom-guard.ts` now keeps a bad pixel to one dot, and the refraction copy only makes a small bright glint of it (282 pixels at 960×540). Still find the cause with `scripts/playtests/bad-pixels.js`.
 - **Smears at the screen edge:** refraction reads outside the picture. Nudge with `snapNudge`.
 - **Coloured patches in reflections:** a lost ray must fall back to the blurred picture, not the environment map. At `low` there is no copy: dim `indirectSpecular` or the water turns sky-coloured.
 - **Facets on round walls:** patterns and normals follow each flat face. Pass `round`. With `r: 0` patterns still wrap the axis but shapes keep their own shading: use it for a round room full of fittings, or every rail is lit as if it were the wall.

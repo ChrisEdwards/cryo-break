@@ -32,6 +32,7 @@ Work in this order. Each step can be judged before the next one starts.
 - **Shards:** `fx.shards` copies any material with `emissiveIntensity` above 0.05, one new draw call per burst, and three.js defaults to 1. Pass a shared material with it set to 0.
 - **`frustumCulled = false`** draws it from anywhere in the level. Hide it by distance.
 - **First use:** compile shaders and bake skins while the level loads.
+- **A glow or beam that blacks out the screen:** clamp every varying before `pow`. The Eel's lens beam left out one `clamp`, and 32 of 70 frames had bad pixels, some of them black from edge to edge. Fight it under `scripts/playtests/bad-pixels.js` before it ships; `ice-and-water` lists the other causes.
 - Measure with `profile=<spot>` and inside a real fight, then compare with the last commit. A room can be at its limit before you add anything.
 
 ## Tests
