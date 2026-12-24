@@ -131,7 +131,8 @@
   #banner .bs { margin-top: 10px; font-size: 16px; letter-spacing: 8px; color: #e6eef5; opacity: .85; }
   #banner.go { animation: banner 3.4s cubic-bezier(.2,.9,.3,1) forwards; }
   @keyframes banner { 0% { opacity: 0; transform: scale(1.6); filter: blur(6px) } 7% { opacity: 1; transform: scale(1); filter: none } 82% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.96) } }
-  #objective { position: fixed; left: 0; top: 0; display: none; }
+  /* the dark edge keeps a marker readable over anything: a green one over leaves got lost without it */
+  #objective { position: fixed; left: 0; top: 0; display: none; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px rgba(0,0,0,.75)); }
   #objective i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border: 3px solid currentColor; transform: rotate(45deg); box-shadow: 0 0 12px currentColor; animation: blink .5s infinite alternate; }
   #objective .ol { position: absolute; left: 0; top: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-shadow: 0 0 6px #000, 0 0 10px currentColor; }
   .card.fresh { animation: cardin .9s cubic-bezier(.2,1.4,.4,1); }

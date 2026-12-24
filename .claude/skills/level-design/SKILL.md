@@ -98,6 +98,7 @@ Then position it that way: within reach, with room to stand and work, access for
 - **Light for navigation first, mood second.** Main exits are brighter than side spaces.
 - **Layer the cues.** Players look where they move, notice contrast and rarely look up. Back subtle hints with stronger ones (light, pickups, enemies).
 - **Show the goal early**: a view of where you are headed, before the way there.
+- **Judge the goal from where players land, not from the path.** Any rail can be jumped, so screenshot the goal from each landing spot. SPARK's lamplit dock was invisible from all seven in the garden. Tie story lines to time, not to a place on the walk. For a goal that can't stand out, say it aloud and put `hud.objective` on a character who goes there.
 
 ## Before calling it done
 
