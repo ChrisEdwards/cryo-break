@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { displayRatio, setOutputSize } from './render/output-size';
 import { openStudio, paintsDry, staffed } from './render/painters';
 import { ringDry } from './render/materials/ring';
 import { Game } from './game/game';
@@ -65,7 +66,8 @@ async function boot() {
   openStudio(); startAhead(first);
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1));
+  const fitOutput = () => { const ratio = displayRatio(quality, devicePixelRatio); setOutputSize(innerWidth, innerHeight, ratio); return ratio; };
+  renderer.setPixelRatio(fitOutput());
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = quality === "high"; renderer.shadowMap.type = THREE.PCFShadowMap; // the pooled lamps and spots cast shadows
@@ -134,7 +136,7 @@ async function boot() {
   await loadLevel(first, first.coldLoadout);
 
   addEventListener('resize', () => {
-    renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
+    fitOutput(); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
     game.camera.aspect = innerWidth / innerHeight; game.camera.updateProjectionMatrix(); game.vmCam.aspect = game.camera.aspect; game.vmCam.updateProjectionMatrix();
   });
 
@@ -165,7 +167,7 @@ async function boot() {
     if (!voice.enabled) voice.stop();
     audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
     post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
-    const ratio = Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1) * (v.scale as number);
+    const ratio = fitOutput() * (v.scale as number);
     if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) renderer.setPixelRatio(ratio);
     post.setSize(innerWidth, innerHeight);
     showFps = v.fps as boolean; fpsEl.style.display = showFps ? 'block' : 'none';

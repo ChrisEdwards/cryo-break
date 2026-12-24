@@ -6,6 +6,7 @@ import {
 import { N8AOPostPass } from 'n8ao';
 import { T } from '../tuning';
 import { guardBloom } from './bloom-guard';
+import { outputLargerThan } from './output-size';
 
 /** display gamma after tone mapping: the BRIGHTNESS setting (lifts shadows without washing out highlights) */
 class GammaEffect extends Effect {
@@ -135,8 +136,7 @@ export class Post {
   }
   setExposure(e: number, rich = 0) { this.exposureFx.uniforms.get('exposure')!.value = e; this.exposureFx.uniforms.get('rich')!.value = rich; }
   private halfResAo() {
-    const canvas = this.renderer.domElement;
-    return this.quality !== 'high' || canvas.width * canvas.height > T.render.fullResAoPixels;
+    return this.quality !== 'high' || outputLargerThan(T.render.fullResAoPixels);
   }
   setSize(w: number, h: number) {
     if (this.ao) this.ao.configuration.halfRes = this.halfResAo();

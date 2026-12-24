@@ -3,6 +3,7 @@
 // two buffer copies and a mip chain. No second render of the scene, which is what three.js's own `transmission` costs.
 import * as THREE from 'three';
 import { T } from '../tuning';
+import { outputLargerThan } from './output-size';
 
 export type SurfaceQuality = 'high' | 'medium' | 'low';
 
@@ -33,7 +34,7 @@ let target: THREE.WebGLRenderTarget | null = null, taken = -1;
 type Buffers = { __webglFramebuffer?: WebGLFramebuffer; __webglMultisampledFramebuffer?: WebGLFramebuffer };
 
 function ensure(renderer: THREE.WebGLRenderer, from: THREE.WebGLRenderTarget) {
-  const k = from.width * from.height > T.surfaces.fullCopyPixels ? 0.5 : 1;
+  const k = outputLargerThan(T.surfaces.fullCopyPixels) ? 0.5 : 1;
   const w = Math.max(1, Math.floor(from.width * k)), h = Math.max(1, Math.floor(from.height * k)), like = from.depthTexture;
   if (target && target.width === w && target.height === h && target.depthTexture!.type === (like?.type ?? THREE.UnsignedIntType)) return target;
   target?.depthTexture?.dispose();
