@@ -176,12 +176,6 @@
   .ap-text strong { font: 700 36px/1 'Rajdhani', 'DIN Condensed', 'Arial Narrow', sans-serif; letter-spacing: .07em; color: #f4fbff; text-shadow: 0 0 16px color-mix(in srgb, var(--acc) 45%, transparent), 0 2px 3px #000; white-space: nowrap; }
   .ap-bar { flex-basis: 100%; height: 6px; margin-top: -14px; background: #0b1216e0; box-shadow: inset 0 0 0 1px #ffffff14; }
   .ap-bar i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--deep), var(--acc), var(--acc2)); box-shadow: 0 0 12px var(--acc); }
-  /* several keys (a ladder): one row of smaller plates, the first still leads */
-  .ap:has(.ap-seg + .ap-seg) .ap-seg:not(.lead) .ap-text strong { font-size: 27px; }
-  .ap:has(.ap-seg + .ap-seg) .ap-seg:not(.lead) .ap-key b { min-width: 46px; height: 46px; font-size: 32px; }
-  .ap:has(.ap-seg + .ap-seg) .ap-seg:not(.lead) .ap-key.wide b { font-size: 21px; }
-  .ap:has(.ap-seg + .ap-seg) .ap-seg:not(.lead) .ap-key { min-width: 54px; height: 54px; }
-  .ap:has(.ap-seg + .ap-seg) .ap-seg:not(.lead) .ap-key::after { animation: none; }
   .ap[data-state=working] .ap-key b { translate: 0 3px; box-shadow: 0 1px 0 var(--deep), 0 2px 5px #000a, 0 0 34px var(--acc), inset 0 1px 0 #fffc; }
   .ap[data-state=working] .ap-key::after, .ap[data-state=done] .ap-key::after { animation: none; }
   .ap[data-state=refused] .ap-seg.lead { animation: ap-shake .38s cubic-bezier(.36,.07,.19,.97); }
