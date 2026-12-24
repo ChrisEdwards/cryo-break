@@ -116,12 +116,7 @@ THREE.ShaderChunk.shadowmap_pars_fragment += movingShadowGLSL + /* glsl */ `
 THREE.ShaderChunk.clipping_planes_fragment += /* glsl */ `
 #ifdef ${PATCH}
   #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
-    bool movingShadowHere = movingShadowMayFall( - vViewPosition );
-    if ( ! movingShadowHere ) {
-      ivec2 odd = ivec2( gl_FragCoord.xy ) & 1;
-      vec3 across = dFdx( vViewPosition ) * float( 1 - 2 * odd.x ), up = dFdy( vViewPosition ) * float( 1 - 2 * odd.y );
-      if ( ! movingShadowMayFall( - vViewPosition - across ) && ! movingShadowMayFall( - vViewPosition - up ) && ! movingShadowMayFall( - vViewPosition - across - up ) ) discard;
-    }
+    if ( ! movingShadowNear( - vViewPosition, length( dFdx( vViewPosition ) ) + length( dFdy( vViewPosition ) ) ) ) discard;
   #else
     discard;
   #endif
@@ -129,7 +124,7 @@ THREE.ShaderChunk.clipping_planes_fragment += /* glsl */ `
 `;
 THREE.ShaderChunk.opaque_fragment += /* glsl */ `
 #if defined( ${PATCH} ) && defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
-  if ( ! movingShadowHere ) discard;
+  if ( ! movingShadowMayFall( - vViewPosition ) ) discard;
 #endif
 `;
 

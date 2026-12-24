@@ -97,6 +97,26 @@ export const movingShadowGLSL = /* glsl */ `
     }
     return false;
   }
+  // The same for any point this near: never false where one of them would pass.
+  bool movingShadowNear( vec3 receiver, float near ) {
+    for ( int i = 0; i < ${MOST_THINGS}; i ++ ) {
+      vec4 thing = movingShadowThing[ i * 2 ], its = movingShadowThing[ i * 2 + 1 ];
+      if ( its.y == 0.0 ) break;
+      vec3 offset = thing.xyz - receiver;
+      float distance2 = dot( offset, offset ), reach = sqrt( thing.w ) + near;
+      if ( distance2 >= reach * reach ) continue;
+      float body2 = sqrt( its.z ) + near; body2 *= body2;
+      for ( int k = int( its.x ); k < int( its.y ); k ++ ) {
+        vec4 lamp = movingShadowLamp[ k * 2 ], cone = movingShadowLamp[ k * 2 + 1 ];
+        vec3 ray = lamp.xyz - receiver, past = offset - ray;
+        float along = dot( offset, ray ), far2 = dot( ray, ray ), range = sqrt( lamp.w ) + near;
+        if ( far2 > range * range || ( distance2 > body2 && ( along <= 0.0 || ( distance2 - body2 ) * far2 > along * along ) ) ) continue;
+        if ( along > far2 && dot( past, past ) > body2 ) continue;
+        if ( 2.0 * near - dot( cone.xyz, ray ) >= cone.w * sqrt( far2 ) ) return true;
+      }
+    }
+    return false;
+  }
   #endif
 
   float getMovingShadow( vec3 viewLight, vec3 lightDirection, vec3 viewReceiver, uint candidates, float intensity ) {

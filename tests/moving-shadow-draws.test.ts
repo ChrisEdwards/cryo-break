@@ -62,6 +62,30 @@ describe('which draws get the moving shadows', () => {
   });
 });
 
+/** The two tests in the patch's shader (moving-shadows.ts), for one thing and one lamp, in the world. */
+const may = (p: THREE.Vector3, m: Mover, l: { at: THREE.Vector3; range: number; axis: THREE.Vector3; cos: number }) => {
+  const offset = m.at.clone().sub(p), ray = l.at.clone().sub(p), along = offset.dot(ray), far2 = ray.lengthSq(), d2 = offset.lengthSq(), b2 = m.body ** 2;
+  if (d2 >= m.reach ** 2 || along <= 0 || far2 > l.range ** 2 || (d2 - b2) * far2 > along * along) return false;
+  if (along > far2 && offset.sub(ray).lengthSq() > b2) return false;
+  return -l.axis.dot(ray) >= l.cos * Math.sqrt(far2);
+};
+const mayNear = (p: THREE.Vector3, near: number, m: Mover, l: Parameters<typeof may>[2]) => {
+  const offset = m.at.clone().sub(p), ray = l.at.clone().sub(p), along = offset.dot(ray), far2 = ray.lengthSq(), d2 = offset.lengthSq(), b2 = (m.body + near) ** 2;
+  if (d2 >= (m.reach + near) ** 2 || far2 > (l.range + near) ** 2 || (d2 > b2 && (along <= 0 || (d2 - b2) * far2 > along * along))) return false;
+  if (along > far2 && offset.sub(ray).lengthSq() > b2) return false;
+  return 2 * near - l.axis.dot(ray) >= l.cos * Math.sqrt(far2);
+};
+it('a pixel is only dropped early where no pixel beside it can be in a shadow', () => {
+  let hit = 0, dropped = 0;
+  for (let i = 0; i < 200_000; i++) {
+    const m = { at: within(3), reach: between(1, 6), body: between(0.1, 1.5) }, l = { at: within(4), range: between(2, 12), axis: within(1).normalize(), cos: rand() < 0.5 ? -2 : between(0.05, 0.99) };
+    const p = within(4), near = rand() < 0.5 ? between(0, 0.05) : between(0, 1), beside = p.clone().addScaledVector(within(1).normalize(), near * 0.999);
+    const loose = mayNear(p, near, m, l); if (!loose) dropped++;
+    if (may(beside, m, l)) { hit++; if (!loose) expect.fail(`dropped ${p.toArray()} beside ${beside.toArray()}`); }
+  }
+  expect(hit).toBeGreaterThan(1500); expect(dropped).toBeGreaterThan(50_000);
+});
+
 describe('a lit material\'s twins', () => {
   it('follow the original in everything but their one define', () => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.3 }); m.defines = { STANDARD: '', OWN: 1 };
