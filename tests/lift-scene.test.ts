@@ -4,7 +4,7 @@ import { Restraint } from '../src/game/control';
 import { Dialogue } from '../src/game/dialogue';
 import { Guide } from '../src/game/guided';
 import type { Game, Lamp } from '../src/game/game';
-import type { LiftCar } from '../src/levels/shared/liftcar';
+import { HATCH_X, HATCH_Z, type LiftCar, ROOF_Y } from '../src/levels/shared/liftcar';
 import { STRANDED_Y } from '../src/levels/hydroponics/layout';
 import { strandedLift, strandedRide } from '../src/levels/hydroponics/lift-script';
 import { SPIRE } from '../src/levels/shared/spire-shaft';
@@ -57,7 +57,9 @@ function rig(pace = 1, clip = 0) {
     expect(said.filter(({ text }) => text.startsWith('Roof hatch'))).toHaveLength(1);
     expect(scene.quiet).toBe(true);
   };
-  return { said, scene, guide, restraint, state, unlock, run, until, settled };
+  /** SPARK's place in the car's own space */
+  const spark = () => g.spark.position.clone().sub(new THREE.Vector3(0, STRANDED_Y, SPIRE.z));
+  return { said, scene, guide, restraint, state, unlock, run, until, settled, spark, step };
 }
 
 describe('the stranded lift car', () => {
@@ -82,6 +84,34 @@ describe('the stranded lift car', () => {
       expect(quiet(9)).toBeLessThan(5);
       r.settled();
     });
+
+  it('keeps SPARK in the car with you from the first frame until the lid is over, then sends him out through the hatch', () => {
+    for (const skipAt of [Infinity, 1]) {
+      const r = rig(1, 2.5);
+      const inside = () => { const { x, y, z } = r.spark(); return Math.abs(x) < 2.2 && y > -1.6 && y < ROOF_Y - 0.3 && Math.abs(z) < 2.2; };
+      expect(inside()).toBe(true);
+      expect(r.spark().distanceTo(new THREE.Vector3(-1.66, r.spark().y, 0))).toBeLessThan(2.2); // close, and the view opens on him
+      for (let t = 0; t < 200 && !r.scene.open; t += DT) {
+        r.step(r.said.length >= skipAt);
+        r.scene.placeSpark(DT);
+        if (r.scene.staging && r.spark().y > ROOF_Y - 0.3) break;
+        expect(inside()).toBe(true);
+      }
+      let out = false;
+      for (let t = 0; t < 4 && !out; t += DT) {
+        r.step(); r.scene.placeSpark(DT);
+        const { x, y, z } = r.spark();
+        if (Math.abs(y - (ROOF_Y - 0.09)) < 0.25) { // passing the roof: only through the opening
+          expect(Math.abs(x - HATCH_X)).toBeLessThan(0.7 - 0.15);
+          expect(z).toBeGreaterThan(HATCH_Z + 0.15);
+          expect(z).toBeLessThan(HATCH_Z + 1.36 - 0.15);
+        }
+        out = !r.scene.staging;
+      }
+      expect(out).toBe(true);
+      expect(r.spark().y).toBeGreaterThan(ROOF_Y + 0.5);
+    }
+  });
 
   it('settles once if you skip at the first line, or at the last', () => {
     for (const lines of [0, 1, 11]) {

@@ -988,11 +988,11 @@ export class Game {
 
   // ------------------------------------------------------------------ narrative
   say(who: Speaker, text: string, opts?: LineOpts) { return this.dialogue.say(who, text, opts); }
-  /** SPARK installs the readout once. Restoring an unlocked run brings it up without the first-time scan. */
+  /** SPARK installs the readout once. Restoring an unlocked run brings it up without its arrival. */
   unlockHeatReadout(scanIn = true) {
     if (this.disposed || this.def.heatReadout === 'off' || this.flags.has('heat_readout')) return;
     this.flags.add('heat_readout');
-    this.hud.stationHeat.show(this.stationHeat, scanIn);
+    this.hud.stationHeat.show(this.stationHeat, scanIn, !!this.guide.active);
     this.onHeatReadoutUnlocked?.();
   }
   /**

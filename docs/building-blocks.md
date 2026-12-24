@@ -48,7 +48,7 @@ All of these open outside the campaign save.
 
 ## Heat meter
 
-The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."* (`CHECK_YOUR_HUD` says when that falls in the recording.)
+The station heat readout on the HUD. It arrives on SPARK's *"Check your HUD."* (`CHECK_YOUR_HUD` says when that falls in the recording.)
 
 **Using it**
 - The level's `heatReadout` entry policy: `'briefing'` if a scene switches it on. Put `heatReadoutBeat(g).line` into that scene's dialogue, and call the same beat's `settle()` from the scene's `onEnd`.
@@ -58,7 +58,8 @@ The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."* 
 - **It reads** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens. The bar uses raw heat. The number and trend use the lagged hull sensor.
 - **It shows heat only** (decision 145): no HALCYON mark, label or squad countdown. Her squads are announced by her voice and their doors. The status turning HIGH is the same point.
 - **Readable at a glance in a fight:** a colour for each band, a pulse when it crosses a band, a soft tick on spikes, and a flourish when a Cryo-Break sheds heat.
-- **It shows during guided moments.** It appears inside the letterbox on its first beat, because a guided moment hides the normal HUD.
+- **It arrives once, where nobody can miss it:** big and glowing in the middle of the view, then it flies to its place (`meterArrival`, `T.meterArrival`).
+- **It shows during guided moments,** inside the letterbox, because a guided moment hides the normal HUD.
 - `stationHeat.reinforcementBandReached` covers skipped bands and cooling hysteresis.
 
 The preview uses speech synthesis and doesn't change the campaign save.

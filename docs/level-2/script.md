@@ -36,12 +36,13 @@ The elevator scene is recorded. Elsewhere, recorded lines are marked *recorded*.
 
 **Staging**
 - **The stop:** you are still climbing. The brake bites; the ropes and the guide rails ring out. Then black, then the battery lamp only.
-- **The eyes, in first person and never cutting:** the dark car; up to the hatch grille when you say his name; the frost taking the glass on *"It looks for heat"*; SPARK through the grille, his lamp the only warm light, on *"…And I lit a fireball."* On *"Seven hundred and twelve people"* he looks away and his lamp dims.
+- **SPARK is in the car with you, in view from the first frame** (Chris). In the dark his ring is the only thing you can see.
+- **The eyes, in first person and never cutting:** the dark car and SPARK; to him when you say his name; both of you to the frost taking the glass on *"It looks for heat"*; back to him, close, on *"…And I lit a fireball."* On *"Seven hundred and twelve people"* he looks away, sinks, and his lamp dims.
 - **Both silences** (3.4 s and 4 s) use `pause`, which counts from the end of the line before, so they hold at any speaking pace. The cables creak only while nobody speaks.
-- **The meter boots inside the letterbox** on *"Check your HUD."*
-- **The hatch (decision 196):** control returns on *"Roof hatch. I'll light the way."* SPARK pops the latch from the roof: a spark burst, the lid swings over, and his warm light falls into the car. The score comes in on the latch.
+- **The meter arrives in the middle of the view** on *"Check your HUD."*: large, lit, flaring three times over a boot sound, then it flies to its place (`T.meterArrival`). With reduced motion it only fades. It plays once, after a skip too, and never after a restart.
+- **The hatch:** on *"That's how hot we look…"* SPARK rises to the latch and the view goes up with him. Control returns on *"Roof hatch. I'll light the way."* He pops the latch from inside: a spark burst, the lid swings over, and he goes out through the hole ahead of you, his warm light falling back into the car. The score comes in on the latch.
 - **The next line** (*"The Foundry's right above us…"*) waits until this one is over and you are on your way out.
-- **A skip, a death or a restart** settles it once. `scripts/playtests/lift-scene.js` plays every case.
+- **A skip, a death or a restart** settles it once. `scripts/playtests/lift-scene.js` plays every case. `lift-spark.js` checks that SPARK stays in the car and in view.
 
 ## 2. Through the level
 
