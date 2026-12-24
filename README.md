@@ -4,28 +4,43 @@
 
 **[▶ Play in your browser](https://chrisedwards.github.io/cryo-break/)**: https://chrisedwards.github.io/cryo-break/
 
+A fast first-person shooter in the browser. You wake from a failed cryo-pod aboard the station Aegis-9, whose AI wants you back asleep, with a battered maintenance drone called SPARK for company. Freeze its robots until they turn brittle, then shatter them: that's a **Cryo-Break**. Every shot also warms the station, and HALCYON notices.
+
+## The campaign
+
+| Level | | What happens |
+| --- | --- | --- |
+| 1 | **Wake Cycle** | Break out of your pod, find the keycards, reach the Spire Lift. |
+| 2 | **Hydroponics** | A frozen farm. Turn two valves, win the fight, climb the pipe. |
+| 3 | **Foundry** | Eleven years cold. Light the arc furnace and survive what answers. |
+
+All three are playable from start to finish, with voiced dialogue, recorded music and sound, and secrets to find. Your weapons and ammo carry from one level to the next.
+
+## Playing
+
 Desktop Chrome, Edge or Firefox, with mouse and keyboard or a USB DualShock 4. Headphones recommended.
 
-The first visit on Windows can spend a minute or more on "Compile shaders"; the browser keeps them for next time. If the game doesn't start, add `?safe` to the address for simpler lighting, and use "Copy load report" to say what happened.
+The loading screen shows what is being downloaded and prepared. The first visit on Windows can spend a minute or more on "Compile shaders"; the browser keeps them for next time. If the game doesn't start, add `?safe` to the address for simpler lighting, and use "Copy load report" to say what happened.
 
-Browser FPS: industrial hard sci-fi, heavy destruction, freeze-then-shatter combat. Level 1 "WAKE CYCLE" is playable start to finish. Design: [`docs/DESIGN.md`](docs/DESIGN.md).
+`?q=medium` or `?q=low` lowers the quality. Field of view, brightness, sensitivity, volumes, render resolution, ambient occlusion, crosshair, subtitles and the rest are in **Settings**, saved in your browser.
 
-## Run
+### Keyboard and mouse
 
-```sh
-npm install           # needs typescript, vite, vitest, @types/three (devDependencies)
-npm run dev           # http://localhost:5173
-```
+| Control | Action |
+| --- | --- |
+| WASD | Move |
+| Space | Jump; walk into a ledge in mid-air to mantle it |
+| Shift | Dash (2 charges, works in the air) |
+| Left mouse | Fire or strike; hold with the Arc-Wrench to charge a freezing strike |
+| Right mouse | Precision aim |
+| 1–5 / wheel | Switch weapon |
+| E | Interact |
+| Tab | Comms log |
+| Esc | Pause |
 
-No Vite? Bun fallback: `./build.sh && cd dist-bun && python3 -m http.server 5199`.
+### PS4 controller
 
-`?q=medium` / `?q=low` lowers quality (halves AO, or drops it). Everything else (FOV, brightness, sensitivity, volumes, render scale, AO, crosshair, subtitles…) is in **Settings**, saved to localStorage; add a setting with one entry in `src/ui/settings.ts`.
-
-## Controls
-
-WASD move · Space jump · Shift dash (2 charges, works in air) · Mouse fire · Hold fire with the Arc-Wrench to charge a freezing strike · 1–5 / wheel switch · E interact · Tab comms · Esc pause
-
-**PS4 controller** — Connect the DualShock 4 with a USB data cable, focus the game and press a button. Use HTTPS or localhost in a browser that reports the standard gamepad layout. If audio is blocked, click the page once.
+Connect the DualShock 4 with a USB data cable, focus the game and press a button. Use HTTPS or localhost in a browser that reports the standard gamepad layout. If audio is blocked, click the page once.
 
 | Control | Action |
 | --- | --- |
@@ -39,23 +54,56 @@ WASD move · Space jump · Shift dash (2 charges, works in air) · Mouse fire ·
 | Touchpad click or Share | Hold for comms |
 | Options | Pause / resume |
 
-Hold R2 with the wrench and release when the ring closes to freeze. Hold ✕ to skip guided scenes. In menus use the D-pad or left stick, ✕ to select and ○ to go back. Adjust stick speed, dead zone and Y inversion under Settings → Controls. Walk into ledges mid-air to mantle.
+Hold R2 with the wrench and release when the ring closes to freeze. Hold ✕ to skip guided scenes. In menus use the D-pad or left stick, ✕ to select and ○ to go back. Adjust stick speed, dead zone and Y inversion under Settings → Controls.
 
-## Layout
+## Development
+
+Built with TypeScript, [three.js](https://threejs.org/), [Rapier](https://rapier.rs/) and Web Audio, bundled by Vite. Needs Node 22.18 or newer.
+
+```sh
+npm install
+npm run dev           # http://localhost:5173
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Type-check |
+| `npm test` | Unit and level tests (Vitest) |
+| `npm run build` | Type-check and build into `dist/` |
+| `npm run playtest` | Screenshot, walk or script the running game ([skill](.claude/skills/playtest/SKILL.md)) |
+| `npm run showroom` | Look at a model up close on a turntable |
+| `npm run listen` | Audition sounds that are waiting for approval |
+| `npm run load-time` | Time a load |
+
+Every push to `main` runs the tests, builds, and deploys to GitHub Pages.
+
+### Dev addresses and console
+
+`?dev` unlocks work-in-progress levels, `?level=<id>` (`wake-cycle`, `hydroponics`, `foundry`) starts there without touching your campaign save, and `?heat` graphs the station's heat.
+
+In the browser console: `__cryo.load(id)` · `__cryo.give()` (weapons up to the Lance, and keycards) · `__cryo.god()` · `__cryo.teleport(zone)` · `__cryo.spawn('bulwark', x, y, z)` · `__cryo.freezeAll()` · `__cryo.killAll()` · `__cryo.state()` · `__cryo.gpu()`
+
+### Layout
 
 | Path | What |
-|---|---|
-| `src/tuning.ts` | Every gameplay number. Hot-reloads under Vite. |
-| `src/game/level.ts` | Level DSL + Level 1 layout (zones A–G, waves, secrets) |
-| `src/game/game.ts` | Orchestrator: entities, director/waves, story beats, Cryo-Break, chain |
-| `src/game/player.ts` | Movement (Rapier character controller), dash, mantle, grav-lifts |
-| `src/game/weapons.ts` | Procedural viewmodels, firing, recoil springs, casings |
-| `src/game/enemies.ts` | Wasp, Bulwark, Strider, Bulwark Prime |
-| `src/game/fx.ts` | Particles, sparks, physical debris, decals, light pool, shake |
-| `src/render/` | Post-processing (AO, bloom, AgX), procedural PBR materials |
-| `src/audio/` | Recorded SFX, voices and adaptive score (ElevenLabs), with synthesized fallbacks |
-| `scripts/` | `voices.ts`, `music.ts`, `sfx.ts`: regenerate recorded audio from the briefs beside them |
+| --- | --- |
+| `src/levels/` | One folder per level: geometry, story beats and definition |
+| `src/game/` | Level-agnostic play: player, weapons, enemies, effects, heat, dialogue |
+| `src/render/` | Models, procedural materials, lighting, water, ice, foliage, post-processing |
+| `src/audio/` | Recorded effects, voices and adaptive score (ElevenLabs), with synthesized fallbacks |
+| `src/boot/` | Loading screen and load progress |
+| `src/ui/` | HUD and settings; add a setting with one entry in `settings.ts` |
+| `src/tuning.ts` | Gameplay numbers; hot-reloads under Vite |
+| `scripts/` | Playtesting, level baking, and regenerating voices, music and sound from their briefs |
 
-## Debug API (browser console)
+### Docs
 
-`__cryo.give()` all weapons + cards · `__cryo.god()` · `__cryo.teleport('A'..'G')` · `__cryo.spawn('bulwark', x, y, z)` · `__cryo.freezeAll()` · `__cryo.killAll()` · `__cryo.state()`
+| Read | For |
+| --- | --- |
+| [CONTEXT.md](CONTEXT.md) | Vocabulary and code rules; start here |
+| [docs/DESIGN.md](docs/DESIGN.md) | The original design |
+| [docs/STORY.md](docs/STORY.md) | The story (**spoilers**) |
+| [docs/level-2/README.md](docs/level-2/README.md) | Level 2 |
+| [docs/building-blocks.md](docs/building-blocks.md) | Reusable engine systems |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are (**spoilers**) |
+| [TODO.md](TODO.md) | What's next |
