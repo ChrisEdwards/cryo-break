@@ -452,7 +452,7 @@ export class Foliage {
     geo.setAttribute('plantWind', wind); geo.setAttribute('plantBend', bend); geo.setAttribute('plantHealth', health);
     const mesh = new THREE.InstancedMesh(geo, material, n);
     mesh.name = `${kind}${detail ? ' detail' : ''}`;
-    mesh.receiveShadow = true;
+    mesh.receiveShadow = mesh.userData.reshapes = true;
     const batch = { mesh, bend, health, detail };
     const pool = hasHero(bed.def) && kind !== 'fruit' ? this.hero : null;
     for (let i = 0; i < n; i++) {
@@ -485,8 +485,8 @@ export class Foliage {
   }
 
   /** Upload and draw every batch once while the level is loading, including alpha-clipped shadow casters. */
-  prewarm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, spots: THREE.SpotLight[]) {
-    const target = new THREE.WebGLRenderTarget(16, 16);
+  prewarm(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, spots: THREE.SpotLight[], like: THREE.WebGLRenderTarget) {
+    const target = like.clone(); target.setSize(16, 16); // the game's own kind of buffer: a shader is finished for one kind at a time
     const previous = renderer.getRenderTarget();
     const meshes: THREE.Mesh[] = [...this.beds.flatMap((bed) => bed.batches.map((batch) => batch.mesh)), ...this.hero?.meshes ?? []];
     const heroState = this.hero?.meshes.map((m) => [m.visible, m.count] as const) ?? [];

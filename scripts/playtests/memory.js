@@ -11,9 +11,11 @@ const add = (t, who) => {
 const mats = new Set(); let geo = 0, page = 0; const geos = new Set();
 g.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) mats.add(m);
   if (o.geometry && !geos.has(o.geometry)) { geos.add(o.geometry); for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) { const q = a?.array ?? a?.data?.array; if (!q) continue; geo += (a.data ? a.data.count * a.data.stride : a.count * a.itemSize) * q.BYTES_PER_ELEMENT; page += q.byteLength; } } });
+// a lit material is drawn as its two versions (src/render/moving-shadow-draws.ts), and they hold its textures
+const { twinOf, PLAIN, PATCH } = await import('/src/render/moving-shadow-draws.ts'), twins = [PLAIN, PATCH];
 for (const m of mats) {
   for (const v of Object.values(m)) add(v, m.name || m.type);
-  for (const u of Object.values(r.properties.get(m).uniforms ?? {})) for (const v of [u?.value].flat()) add(v, m.name || m.type);
+  for (const as of [m, ...twins.map((kind) => twinOf(m, kind))]) for (const u of Object.values(r.properties.get(as).uniforms ?? {})) for (const v of [u?.value].flat()) add(v, m.name || m.type);
 }
 const by = {}; for (const { who, mb, size } of seen.values()) { const k = by[who] ??= { mb: 0, n: 0, sizes: new Set() }; k.mb += mb; k.n++; k.sizes.add(size); }
 const list = Object.entries(by).sort((a, b) => b[1].mb - a[1].mb);

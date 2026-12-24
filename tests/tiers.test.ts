@@ -70,3 +70,8 @@ describe('how big a shape is, without making it', () => {
     });
   });
 });
+
+it('tells which cells it is drawing', () => {
+  const mesh = cellMesh([-9, 0, 9].map((x) => box(1, 1, 1).translate(x, 0, 0)), new THREE.MeshStandardMaterial()), at: number[] = [];
+  expect(drawn(mesh, 30).ranges).toBe(3); mesh.eachDrawn((cell) => at.push(cell.box.min.x)); expect(at.sort((p, q) => p - q)).toEqual([-9.5, -0.5, 8.5]);
+});

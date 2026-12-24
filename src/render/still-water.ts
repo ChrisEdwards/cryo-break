@@ -57,7 +57,7 @@ export class StillWater {
     const middle = (geometry.boundingSphere as THREE.Sphere).center;
     geometry.boundingSphere!.set(new THREE.Vector3(middle.x, level, middle.z), geometry.boundingSphere!.radius + 2);
     this.mesh = refracts(new THREE.Mesh(geometry, this.material()));
-    this.mesh.name = def.name;
+    this.mesh.name = def.name; this.mesh.userData.reshapes = true;
   }
 
   get level() { return this.uniforms.uLevel.value; }

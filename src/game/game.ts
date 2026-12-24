@@ -861,6 +861,9 @@ export class Game {
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
+  /** what a first kill leaves behind, made while the level loads */
+  rehearse() { this.fx.rehearse(this.enemies.map((e) => e.root)); this.dropModels.rehearse(); }
+
   spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun, arrival = true) {
     const make = ENEMY_TYPES[type];
     if (!make) throw new Error('unknown enemy type ' + type);

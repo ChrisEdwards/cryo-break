@@ -2,11 +2,12 @@
 // the exact transform being drawn, over the static shadow maps, without another shadow-map render.
 import * as THREE from 'three';
 import { T } from '../tuning';
+import { MOST, MOST_THINGS, PATCH, PLAIN, now, patchUniforms, solidsDone, type Mover } from './moving-shadow-draws';
 
 type XYZ = readonly [number, number, number];
 export type ShadowShape = { halfSize: XYZ; center?: XYZ; box?: boolean };
 type ShadowProfile = { shapes: readonly ShadowShape[]; bounds?: number; selfFade?: number; lightNear?: number; lightFade?: number };
-type Caster = { root: THREE.Object3D; profile: Required<ShadowProfile>; world: THREE.Vector3; scale: number; distance: number };
+type Caster = { root: THREE.Object3D; profile: Required<ShadowProfile>; world: THREE.Vector3; scale: number; distance: number; /** the silhouette's own radius, in model space */ body: number; mover: Mover };
 
 const S = T.shadows.moving;
 const MAX = S.maxCasters;
@@ -26,10 +27,11 @@ export const movingShadowUniforms = {
   viewToMovingShadow: { value: transforms },
   movingShadowShapeCenter: { value: shapeCenters },
   movingShadowShapeSize: { value: shapeSizes },
+  ...patchUniforms,
 };
 
 export const movingShadowGLSL = /* glsl */ `
-#if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+#if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 ) && ! defined( ${PLAIN} )
   uniform vec4 movingShadowCount;
   uniform vec4 movingShadowCenter[ ${MAX} ]; // view position and inverse squared scale
   uniform vec4 movingShadowFade[ ${MAX} ]; // squared bounds, self fade, near light and light fade
@@ -70,6 +72,52 @@ export const movingShadowGLSL = /* glsl */ `
     }
     return candidates;
   }
+
+  #ifdef ${PATCH}
+  uniform vec4 movingShadowThing[ ${2 * MOST_THINGS} ]; // each: where and squared reach; first lamp, the one past its last, squared body
+  uniform vec4 movingShadowLamp[ ${2 * MOST} ]; // one thing's after another's: where and squared range; which way and the cosine of its cone
+  // Whether one of the things that can darken this surface stands between a lamp and this point. Never yes where
+  // moving-shadow-draws.ts says no to the piece the point is on: that piece isn't drawn again, and another at the same
+  // depth would come out on top of it.
+  bool movingShadowMayFall( vec3 receiver ) {
+    for ( int i = 0; i < ${MOST_THINGS}; i ++ ) {
+      vec4 thing = movingShadowThing[ i * 2 ], its = movingShadowThing[ i * 2 + 1 ];
+      if ( its.y == 0.0 ) break;
+      vec3 offset = thing.xyz - receiver;
+      float distance2 = dot( offset, offset );
+      if ( distance2 >= thing.w ) continue; // far from most things, and so from all their lamps' shadows
+      for ( int k = int( its.x ); k < int( its.y ); k ++ ) {
+        vec4 lamp = movingShadowLamp[ k * 2 ], cone = movingShadowLamp[ k * 2 + 1 ];
+        vec3 ray = lamp.xyz - receiver, past = offset - ray;
+        float along = dot( offset, ray ), far2 = dot( ray, ray );
+        if ( along <= 0.0 || far2 > lamp.w || ( distance2 - its.z ) * far2 > along * along ) continue;
+        if ( along > far2 && dot( past, past ) > its.z ) continue; // the thing is behind the lamp
+        if ( - dot( cone.xyz, ray ) >= cone.w * sqrt( far2 ) ) return true;
+      }
+    }
+    return false;
+  }
+  // The same for any point this near: never false where one of them would pass.
+  bool movingShadowNear( vec3 receiver, float near ) {
+    for ( int i = 0; i < ${MOST_THINGS}; i ++ ) {
+      vec4 thing = movingShadowThing[ i * 2 ], its = movingShadowThing[ i * 2 + 1 ];
+      if ( its.y == 0.0 ) break;
+      vec3 offset = thing.xyz - receiver;
+      float distance2 = dot( offset, offset ), reach = sqrt( thing.w ) + near;
+      if ( distance2 >= reach * reach ) continue;
+      float body2 = sqrt( its.z ) + near; body2 *= body2;
+      for ( int k = int( its.x ); k < int( its.y ); k ++ ) {
+        vec4 lamp = movingShadowLamp[ k * 2 ], cone = movingShadowLamp[ k * 2 + 1 ];
+        vec3 ray = lamp.xyz - receiver, past = offset - ray;
+        float along = dot( offset, ray ), far2 = dot( ray, ray ), range = sqrt( lamp.w ) + near;
+        if ( far2 > range * range || ( distance2 > body2 && ( along <= 0.0 || ( distance2 - body2 ) * far2 > along * along ) ) ) continue;
+        if ( along > far2 && dot( past, past ) > body2 ) continue;
+        if ( 2.0 * near - dot( cone.xyz, ray ) >= cone.w * sqrt( far2 ) ) return true;
+      }
+    }
+    return false;
+  }
+  #endif
 
   float getMovingShadow( vec3 viewLight, vec3 lightDirection, vec3 viewReceiver, uint candidates, float intensity ) {
     float visibility = 1.0;
@@ -122,7 +170,7 @@ export class MovingShadows {
   private sphere = new THREE.Sphere();
   private frustum = new THREE.Frustum();
 
-  constructor(private scene: THREE.Scene) {}
+  constructor(private scene: THREE.Scene) { scene.add(solidsDone()); }
 
   add(root: THREE.Object3D, profile?: ShadowProfile) {
     const bounds = new THREE.Box3();
@@ -148,16 +196,17 @@ export class MovingShadows {
       profile = { shapes: [{ center: bounds.getCenter(new THREE.Vector3()).toArray(), halfSize: halfSize.toArray(), box: true }] };
     }
     if (profile.shapes.length === 0 || profile.shapes.length > PARTS) throw new Error(`A moving shadow needs 1 to ${PARTS} shapes`);
-    const radius = profile.bounds ?? Math.max(...profile.shapes.map(({ halfSize, center, box }) =>
+    const body = Math.max(...profile.shapes.map(({ halfSize, center, box }) =>
       Math.hypot(...(center ?? [0, 0, 0])) + (box ? Math.hypot(...halfSize) * 1.12 : Math.max(...halfSize) * Math.sqrt(S.edgeOuter))));
+    const radius = profile.bounds ?? body;
     this.casters.set(root, { root, profile: {
       shapes: profile.shapes, bounds: radius, selfFade: profile.selfFade ?? radius + S.selfFade,
       lightNear: profile.lightNear ?? radius, lightFade: profile.lightFade ?? radius + S.lightFade,
-    }, world: new THREE.Vector3(), scale: 1, distance: 0 });
+    }, world: new THREE.Vector3(), scale: 1, distance: 0, body, mover: { at: new THREE.Vector3(), reach: 0, body: 0 } });
   }
 
   update(camera: THREE.Camera, enabled: boolean) {
-    count[0] = 0;
+    count[0] = 0; now.scene = enabled ? this.scene : null; now.movers.length = 0; now.fresh = true;
     if (!enabled) return;
     camera.updateWorldMatrix(true, false);
     this.eye.setFromMatrixPosition(camera.matrixWorld);
@@ -180,7 +229,8 @@ export class MovingShadows {
     this.active.sort((a, b) => a.distance - b.distance);
     const n = Math.min(this.active.length, MAX);
     for (let i = 0; i < n; i++) {
-      const { root, world, scale, profile } = this.active[i]!;
+      const { root, world, scale, profile, body, mover } = this.active[i]!;
+      mover.at.copy(world); mover.reach = S.fadeTo * scale; mover.body = body * scale; now.movers.push(mover);
       world.applyMatrix4(camera.matrixWorldInverse);
       centers.set([world.x, world.y, world.z, 1 / scale ** 2], i * 4);
       fades.set([profile.bounds ** 2, profile.selfFade ** 2, profile.lightNear ** 2, profile.lightFade ** 2], i * 4);

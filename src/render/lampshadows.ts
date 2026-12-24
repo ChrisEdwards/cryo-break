@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning';
 import { movingShadowGLSL, movingShadowUniforms, shadowMaterialIsSolid } from './moving-shadows';
+import { PATCH, PLAIN, installShadowDraws } from './moving-shadow-draws';
 
 /** atlas tiles across and down: 6 faces per lamp, so room for 10 lamps */
 const TILES = 8;
@@ -39,19 +40,55 @@ patch('lights_fragment_begin', /(get(?:Point|Spot)LightInfo\( [^;]+;)([\s\S]*?RE
   #endif
     $2
   }`);
+// A surface no moving shadow can reach is drawn without the code for them (moving-shadow-draws.ts).
+const moving = (at: string, strength: string, slot: string) => `
+    #ifdef ${PLAIN}
+      1.0
+    #elif defined( ${PATCH} )
+      movingLit[ ${slot} ]
+    #else
+      getMovingShadow( ${at}, directLight.direction, geometryPosition, movingCandidates, ${strength} )
+    #endif
+    `;
 // Combine visibility per lamp so the silhouette does not darken already shadowed surfaces a second time.
 patch('lights_fragment_begin', /getPointShadow\( pointShadowMap\[ i \][^?]*?pointLightShadow\.shadowCameraFar \)/,
   /* glsl */ `min( getLampShadow( UNROLLED_LOOP_INDEX, pointLightShadow, vPointShadowCoord[ i ] ),
-    getMovingShadow( pointLight.position, directLight.direction, geometryPosition, movingCandidates, pointLightShadow.shadowIntensity ) )`);
+    ${moving('pointLight.position', 'pointLightShadow.shadowIntensity', 'UNROLLED_LOOP_INDEX')} )`);
 patch('lights_fragment_begin', /getShadow\( spotShadowMap\[ i \][^?]*?vSpotLightCoord\[ i \] \)/,
   /* glsl */ `min( $&,
-    getMovingShadow( spotLight.position, directLight.direction, geometryPosition, movingCandidates, spotLightShadow.shadowIntensity ) )`);
+    ${moving('spotLight.position', 'spotLightShadow.shadowIntensity', 'NUM_POINT_LIGHT_SHADOWS + UNROLLED_LOOP_INDEX')} )`);
 patch('lights_fragment_begin', /vec3 geometryPosition = - vViewPosition;/, /* glsl */ `$&
-  #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+  #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+    { float turn = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; lampSpin = vec2( cos( turn ), sin( turn ) ); }
+  #endif
+  #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 ) && ! defined( ${PLAIN} )
     uint movingCandidates = receiveShadow ? movingShadowCandidates( geometryPosition ) : 0u;
+    #ifdef ${PATCH}
+      // Every lamp in one loop: a copy of the code for each makes the patch's shader slower to compile.
+      float movingLit[ NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS ];
+      for ( int k = 0; k < NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS; k ++ ) {
+        vec3 at = vec3( 0.0 ); float strength = 0.0, range = 0.0;
+        #if NUM_POINT_LIGHT_SHADOWS > 0
+          if ( k < NUM_POINT_LIGHT_SHADOWS ) { at = pointLights[ k ].position; strength = pointLightShadows[ k ].shadowIntensity; range = pointLights[ k ].distance; }
+        #endif
+        #if NUM_SPOT_LIGHT_SHADOWS > 0
+          if ( k >= NUM_POINT_LIGHT_SHADOWS ) { at = spotLights[ k - NUM_POINT_LIGHT_SHADOWS ].position; strength = spotLightShadows[ k - NUM_POINT_LIGHT_SHADOWS ].shadowIntensity; range = spotLights[ k - NUM_POINT_LIGHT_SHADOWS ].distance; }
+        #endif
+        vec3 ray = at - geometryPosition;
+        movingLit[ k ] = range > 0.0 && dot( ray, ray ) > range * range ? 1.0 : getMovingShadow( at, normalize( ray ), geometryPosition, movingCandidates, strength );
+      }
+    #endif
   #endif`);
+// Five places on a disk, evenly spread (three.js's own vogelDiskSample): worked out here, not 50 times a pixel.
+const DISK = [0, 1, 2, 3, 4].map((k) => { const r = Math.sqrt((k + 0.5) / 5), a = k * 2.399963229728653; return [(r * Math.cos(a)).toFixed(7), (r * Math.sin(a)).toFixed(7)] as const; });
 THREE.ShaderChunk.shadowmap_pars_fragment += movingShadowGLSL + /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+  vec2 lampSpin; // this pixel's turn of the disk, the same for every lamp
+  float lampTap( const in vec2 v, const in vec2 st, const in vec2 origin, const in float ref ) {
+    vec2 q = vec2( v.x * lampSpin.x - v.y * lampSpin.y, v.x * lampSpin.y + v.y * lampSpin.x );
+    vec2 p = clamp( st + q * ${(T.shadows.softness / FACE).toFixed(6)}, ${(0.5 / FACE).toFixed(6)}, ${(1 - 0.5 / FACE).toFixed(6)} );
+    return textureLod( lampShadowAtlas, vec3( ( origin + p ) / ${TILES}.0, ref ), 0.0 );
+  }
   float getLampShadow( const in int lamp, const in PointLightShadow s, const in vec4 coord ) {
     vec3 d = coord.xyz, a = abs( d ); // light to fragment, world axes
     float z = max( a.x, max( a.y, a.z ) );
@@ -67,13 +104,27 @@ THREE.ShaderChunk.shadowmap_pars_fragment += movingShadowGLSL + /* glsl */ `
     float ref = s.shadowCameraFar / ( s.shadowCameraFar - s.shadowCameraNear ) * ( 1.0 - s.shadowCameraNear / zb );
     int tile = lamp * 6 + face;
     vec2 origin = vec2( float( tile % ${TILES} ), float( tile / ${TILES} ) );
-    float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, lit = 0.0;
-    for ( int k = 0; k < 5; k ++ ) {
-      vec2 p = clamp( st + vogelDiskSample( k, 5, phi ) * ${(T.shadows.softness / FACE).toFixed(6)}, ${(0.5 / FACE).toFixed(6)}, ${(1 - 0.5 / FACE).toFixed(6)} );
-      lit += texture( lampShadowAtlas, vec3( ( origin + p ) / ${TILES}.0, ref ) );
-    }
+    float lit = ${DISK.map(([x, y]) => `lampTap( vec2( ${x}, ${y} ), st, origin, ref )`).join(' + ')};
     return mix( 1.0, lit * 0.2, s.shadowIntensity );
   }
+#endif
+`;
+
+// First thing in a patch's shader: leave the plain surface as it is where no moving shadow can fall. Four neighbouring
+// pixels go together, because the ones that stay need the others' texture coordinates. Those others are dropped last,
+// not kept: where two faces lie at one depth, they could put the wrong one on top.
+THREE.ShaderChunk.clipping_planes_fragment += /* glsl */ `
+#ifdef ${PATCH}
+  #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+    if ( ! movingShadowNear( - vViewPosition, length( dFdx( vViewPosition ) ) + length( dFdy( vViewPosition ) ) ) ) discard;
+  #else
+    discard;
+  #endif
+#endif
+`;
+THREE.ShaderChunk.opaque_fragment += /* glsl */ `
+#if defined( ${PATCH} ) && defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+  if ( ! movingShadowMayFall( - vViewPosition ) ) discard;
 #endif
 `;
 
@@ -113,7 +164,9 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     renderer.setRenderTarget(target, face, mip);
   };
+  const draws = renderer.shadowMap.enabled ? installShadowDraws(renderer) : null;
   map.render = (lights, scene, camera) => {
+    draws?.lamps(scene, lights, camera);
     if (!renderer.shadowMap.enabled || !lights.length) return;
     const start = renderer.info.render.calls, startTriangles = renderer.info.render.triangles;
     // in the order three.js hands them over, which is the order the shader counts them in

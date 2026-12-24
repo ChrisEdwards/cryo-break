@@ -345,20 +345,40 @@ export class FX {
     if (!only) root.removeFromParent();
   }
 
+  private shardBatch(use: THREE.Material) {
+    if (this.shardBatches.has(use)) return;
+    const batch = new THREE.InstancedMesh(this.shardGeometry, use, DEBRIS_CAPACITY);
+    batch.name = 'Impact shards';
+    batch.count = 0;
+    batch.frustumCulled = false;
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.shardBatches.set(use, batch);
+    this.scene.add(batch);
+  }
+
+  /** While the level loads: have what these leave when they break in the scene, unseen, so that its shaders are ready
+   *  before the first one does. It stays there: three.js drops a shader with the last material that uses it. */
+  rehearse(roots: readonly THREE.Object3D[]) {
+    this.shardBatch(this.iceMat); this.shardBatch(this.glassMat);
+    const cache = new Map<THREE.Material, THREE.Material>(), kinds = new Map<string, THREE.Material>(), set = new THREE.Group();
+    for (const root of roots) root.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh || m.userData.noDebris) return;
+      const scrap = this.scrapify(m.material, cache, true) as THREE.MeshStandardMaterial;
+      if (scrap !== this.iceMat && scrap !== this.glassMat) kinds.set(`${!!scrap.map} ${!!scrap.normalMap} ${!!scrap.roughnessMap}`, scrap);
+    });
+    const kept = new Set(kinds.values()).add(this.iceMat); // (frozen ones break into ice)
+    for (const scrap of kept) for (let i = 0; i < 2; i++) set.add(new THREE.Object3D().add(new THREE.Mesh(this.shardGeometry, scrap))); // (one piece alone isn't made into a skin)
+    for (const skin of skinify(set, kept)) skin.receiveShadow = true;
+    for (const scrap of cache.values()) if (!kept.has(scrap) && scrap !== this.iceMat && scrap !== this.glassMat) scrap.dispose();
+    set.name = 'Wreck rehearsal'; set.visible = false; this.scene.add(set);
+  }
+
   shards(p: THREE.Vector3, count: number, mat: THREE.Material, scale: number, force: number, spread = 1) {
     const cache = new Map<THREE.Material, THREE.Material>();
     const sm = mat as THREE.MeshStandardMaterial, hot = sm.emissiveIntensity > 0.05 && mat !== this.iceMat && mat !== this.glassMat;
     const use = hot ? this.scrapify(mat, cache) : mat; // glowing fragments (e.g. boss shield segments) cool too
     const life = mat === this.iceMat || mat === this.glassMat ? [6, 10] : [10, 16];
-    if (!this.shardBatches.has(use)) {
-      const batch = new THREE.InstancedMesh(this.shardGeometry, use, DEBRIS_CAPACITY);
-      batch.name = 'Impact shards';
-      batch.count = 0;
-      batch.frustumCulled = false;
-      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.shardBatches.set(use, batch);
-      this.scene.add(batch);
-    }
+    this.shardBatch(use);
     for (let i = 0; i < count; i++) {
       const m = new THREE.Object3D();
       const s = scale * rnd(0.35, 1.1);

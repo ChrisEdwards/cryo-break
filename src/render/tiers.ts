@@ -49,6 +49,8 @@ type Internals = { _multiDrawStarts: Int32Array; _multiDrawCounts: Int32Array; _
  */
 export class CellMesh extends THREE.BatchedMesh {
   private cells: Cell[] = [];
+  /** The cells of the draw's ranges, in their order. */
+  private drawn: Cell[] = [];
   /** About `count` cells, to be filled before the first frame. (A few over: a shape on the line between two may fall on
    * the other side in another browser.) */
   constructor(count: number, material: THREE.Material) {
@@ -78,6 +80,8 @@ export class CellMesh extends THREE.BatchedMesh {
 
   override onBeforeRender = (renderer: THREE.WebGLRenderer, _scene: THREE.Scene, camera: THREE.Camera) => { this.choose(renderer, camera, camera, false); };
   override onBeforeShadow = (renderer: THREE.WebGLRenderer, _object: THREE.Object3D, camera: THREE.Camera, shadow: THREE.Camera) => { this.choose(renderer, camera, shadow, true); };
+  /** The cells about to be drawn, with their places in the draw. */
+  eachDrawn(see: (cell: Cell, k: number) => void) { for (let k = 0; k < (this as unknown as Internals)._multiDrawCount; k++) see(this.drawn[k]!, k); }
   private choose(renderer: THREE.WebGLRenderer, eye: THREE.Camera, view: THREE.Camera, shadow: boolean) {
     const o = this as unknown as Internals, bytes = this.geometry.index!.array.BYTES_PER_ELEMENT;
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
@@ -91,7 +95,7 @@ export class CellMesh extends THREE.BatchedMesh {
       // Shadows are drawn from the coarse version: they come out the same wherever you stand.
       const d = shadow ? Infinity : c.box.distanceToPoint(at) * scale, from = c.nearAt[past(c.near, d)]!, to = c.farAt[past(c.far, d)]!;
       if (to <= from) continue;
-      o._multiDrawStarts[k] = from * bytes; o._multiDrawCounts[k++] = to - from;
+      this.drawn[k] = c; o._multiDrawStarts[k] = from * bytes; o._multiDrawCounts[k++] = to - from;
     }
     o._multiDrawCount = k;
   }

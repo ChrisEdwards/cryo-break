@@ -25,6 +25,8 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | What does an active frame cost? | `profile=name` | median draws and triangles (including shadow costs), mean ms/frame over 24 frames with GPU readback at batch boundaries. Compare at the same `--size` |
 | Where does the frame time go, and which view is dearest? | `--run scripts/playtests/frame-time.js` | ms per view, the page's share, what each part costs, median and worst. Needs a quiet machine |
 | Does any room flash black? | `npm run bad-pixels -- <level> [zone ...]` | stands, walks its routes and fights in every zone, a minute at a time; lists each zone, names the mesh and shader to blame, and fails on a zone it missed. For a scripted scene, `watch` in `scripts/playtests/bad-pixels.js` |
+| Does a walk stumble? | `--run scripts/playtests/stumbles.js` | counts frames over 50 ms on the level's routes and in a fight; compare with a copy of main, on a quiet Mac |
+| Do moving shadows change the picture? | `--run scripts/playtests/same-picture.js` | every photo spot, both ways of drawing, robots in (`CLEARED` for empty rooms) |
 | Is the level-select card out of date? | `--run scripts/playtests/level-card.js` | the card, gun in hand, no prompts. Reshoot after a refit; show an early room, never a surprise |
 
 For atrium lockdown, add `--purge` to `wake-cycle` shots or profiles. It verifies full mist density and keeps combat running. Use `--size 3840x2160 profile=atrium-mist-deck,atrium-mist-well,atrium-mist-under` for 4K. Each profile also times the same held frame with and without mist. See the `volumetric-mist` skill for interpretation.
