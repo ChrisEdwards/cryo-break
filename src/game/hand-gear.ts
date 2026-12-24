@@ -58,6 +58,8 @@ interface Gear {
   collider: RAPIER.Collider;
   grip: THREE.Vector3;
   progress: number;
+  /** Rides on a moving part (see `carry`). */
+  carried?: boolean;
   /** The volume's inverse rotation, ready to bring the aim ray into its frame. */
   volume?: { center: THREE.Vector3; half: THREE.Vector3; inverse: THREE.Quaternion };
 }
@@ -108,15 +110,22 @@ export class HandGear {
   private gears: Gear[] = [];
   private rejected: Gear | null = null;
   private last: Gear | null = null;
-  private limits = new Map<string, number>();
+  private locks = new Set<string>();
   focused: Gear | null = null;
   engaged = false;
   /** The control just refused (a locked drive): true while E is still held on it. */
   get refused() { return this.rejected !== null && this.rejected === this.focused; }
   private unfocused = Infinity;
   private acquired: Gear | null = null;
-  /** Stiff past this point (0..1): the work stops there until the level script frees it. 1 is free. */
-  limit(signal: string, to: number) { this.limits.set(signal, to); }
+  /** An interlock: while it is on, the control refuses the hand with a buzz and doesn't move. */
+  lock(signal: string, on: boolean) { if (on) this.locks.add(signal); else this.locks.delete(signal); }
+  /** Draw a control on something that moves once its work is done: the wheel on the door it frees. Its collider goes
+   * when the signal does, so the doorway behind it clears. */
+  carry(signal: string, by: THREE.Object3D) {
+    const gear = this.gears.find(({ def }) => def.signal === signal)!;
+    by.attach(gear.pivot.parent!);
+    gear.carried = true;
+  }
   /** Make a completed control usable again (a drive master that can be tried more than once). Its signal is
    * cleared so it can fire again, and the handle runs back on its own. */
   rearm(signal: string) { this.game.flags.delete(signal); this.game.flags.delete('ev:' + signal); }
@@ -306,7 +315,12 @@ export class HandGear {
     this.unfocused = focus ? 0 : this.unfocused + dt;
     this.focused = focus;
     const requested = held && this.focused !== this.rejected ? this.focused : null;
-    const active = requested && p.eye().distanceTo(requested.grip) <= T.suit.contactRange ? requested : null;
+    let active = requested && p.eye().distanceTo(requested.grip) <= T.suit.contactRange ? requested : null;
+    if (active && this.locks.has(active.def.signal)) {
+      this.rejected = active;
+      audio.play('door_locked', { pos: active.grip, volume: 0.55 });
+      active = null;
+    }
     this.engaged = active !== null;
     const grabbed = active !== this.last;
     if (active && grabbed && !active.def.strokeSound) {
@@ -320,15 +334,17 @@ export class HandGear {
       if (committed) gear.progress = 1;
       else if (gear === active) {
         const before = gear.progress;
-        gear.progress = Math.max(before, Math.min(1, this.limits.get(def.signal) ?? 1, before + dt / (def.seconds ?? seconds[def.kind])));
+        gear.progress = Math.max(before, Math.min(1, before + dt / (def.seconds ?? seconds[def.kind])));
         const stroke = def.strokeSound;
         if (stroke && gear.progress > before && (grabbed || (before < stroke.accentAt && gear.progress >= stroke.accentAt))) {
           audio.play(stroke.cue, { pos: gear.grip });
         }
         if (gear.progress === 1) {
           g.emit(def.signal);
-          if (g.flags.has(def.signal)) audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });
-          else {
+          if (g.flags.has(def.signal)) {
+            audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });
+            if (gear.carried) g.physics.world.removeCollider(gear.collider, false);
+          } else {
             this.rejected = gear;
             gear.progress = 0;
             audio.play('door_locked', { pos: gear.grip, volume: 0.55 });

@@ -1,25 +1,28 @@
 // The end of the level (docs/level-2/script.md, section 5; docs/level-2/rooms.md, 11 and 12).
 //   the main unlocks → the climb, in silence → out into the tank → the door shuts → a rattle → the pipes burst → the water
-//   goes down as the robots do → quiet → the plan, on the way up → the crank → the last climb → the report
+//   goes down as the robots do → quiet → the plan, on the way up → the hatch's wheel → the last climb → the report
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { audio } from '../../audio';
 import type { Eel } from '../../game/eel';
 import type { Game, Lamp } from '../../game/game';
+import { minJerk, type GuideHandle } from '../../game/guided';
+import { valveTurn } from '../../game/hand-gear';
 import type { V3 } from '../../game/level';
 import { flowWet } from '../../render/materials/wet-steel';
 import { wetStreaks } from '../../render/materials/wet-streaks';
 import { StillWater, waterLight, waterPlan } from '../../render/still-water';
 import { T } from '../../tuning';
 import { tube } from '../shared/blockout-round';
+import { lineCues } from '../shared/line-cues';
 import { groundNavigation } from './ground-navigation';
 import { PipePort } from './pipe-port';
 import type { Part } from '../kit/round';
-import { guardLeaf, hatchLeaf, movingMesh, shutterLeaf } from './tank-core';
+import { guardLeaf, hatchBolts, hatchLeaf, movingMesh, shutterLeaf } from './tank-core';
 import { CONFESSION_DONE, HEART, MAIN, MAIN_DECK, MAIN_FOOT } from './heart-layout';
 import { HEART_CONFESSED } from './heart-script';
 import {
-  around, DECKS, dishHeight, facing, HIGH_SHELF, INSPECTION, LADDERS, LAST_CLIMB, LOW_LAMPS, LAST_TOP, MOUTHS, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
+  around, DECKS, dishHeight, facing, HATCH_POST, HIGH_SHELF, INSPECTION, LADDERS, LAST_CLIMB, LOW_LAMPS, LAST_TOP, MOUTHS, onGangway, outward, PLAN_TOLD, RECOVERY, RISER, SIDE_HATCH,
   TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FIGHT_CLEAR, TANK_FLOOR, TANK_R, TANK_ROUTES, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT, WAY_UP, mouthEnds,
 } from './riser-layout';
 
@@ -46,6 +49,7 @@ function shutter(g: Game, { angle, floor, height }: typeof TANK_DOOR, part: Part
   const barrier = { center: vec(around(2.02, angle, floor + height / 2)), half: new THREE.Vector3(0.1, height / 2, 0.98), turn: new THREE.Quaternion().setFromAxisAngle(UP, -angle * Math.PI / 180) };
   let collider: ReturnType<Game['physics']['addStaticBox']> | undefined;
   return {
+    root,
     set(open: number) { root.rotation.y = -open * K.shutterTurn; },
     block(on: boolean) {
       if (on && !collider) collider = g.physics.addStaticBox(barrier.center, barrier.half, barrier.turn);
@@ -105,7 +109,7 @@ export function endingBeats(g: Game) {
   let phase: 'below' | 'out' | 'shut' | 'fight' | 'won' = 'below';
   let here: string | undefined, outSince = 0;
   let guardAt = Infinity, guardDown = 0, doorOpen = 1, doorShutting = false;
-  let clearedAt = Infinity, told = 0, deciding = Infinity, fade = -1, churn = 0.15, waded = 0, nextCheck = 0, drained = false;
+  let fade = -1, churn = 0.15, waded = 0, nextCheck = 0, drained = false;
   const gushes: { mouth: THREE.Vector3; into: THREE.Vector3; until: number }[] = [];
   const lastFeet = new THREE.Vector3();
 
@@ -121,6 +125,15 @@ export function endingBeats(g: Game) {
   door.set(1);
   hatch.set(0);
   hatch.block(true);
+  // The bolts its wheel draws ride on it too.
+  const bolts = (['head', 'sill'] as const).map((end) => {
+    const mesh = movingMesh(hatchBolts(end), g.mats);
+    mesh.rotation.y = -TOP_HATCH.angle * Math.PI / 180;
+    hatch.root.add(mesh);
+    return { mesh, toHub: end === 'head' ? -1 : 1 };
+  });
+  g.handGear.carry(TOP_HATCH_OPEN, hatch.root);
+  let unlockedAt = Infinity, slid = 0;
   const water = standingWater(g);
   const ports = MOUTHS.map((degrees) => new PipePort(g, mouthEnds(degrees), TANK_CHECKPOINT));
 
@@ -218,45 +231,133 @@ export function endingBeats(g: Game) {
 
   function win() {
     phase = 'won';
-    clearedAt = g.time.now;
     g.emit(TANK_FIGHT_CLEAR);
     g.after(K.settle, () => audio.setMusicCue('aftermath'));
-    lamps.forEach(({ lamp, glass }, i) => g.after(K.settle + 0.5 + i * K.lampGap, () => {
+    planAt = g.time.now + K.planAfter;
+  }
+
+  // ---- The plan. Its first three lines are letterboxed, so nobody runs for the hatch over them: SPARK comes to the player,
+  // then flies up toward the hatch as he says where the reactor is, with the lamps waking behind him and the view following.
+  const cues = lineCues(g);
+  let planAt = Infinity, restAt = Infinity, telling: GuideHandle | undefined, heard = false, asked = false, decided = false, sent = false, lampsUp = false, rising = false;
+  const flight = { from: new THREE.Vector3(), to: new THREE.Vector3(), at: new THREE.Vector3(), since: 0, time: 1 };
+  function fly(to: THREE.Vector3, time: number) {
+    flight.from.copy(g.spark.position);
+    flight.to.copy(to);
+    flight.at.copy(flight.from);
+    flight.since = g.time.now;
+    flight.time = time;
+  }
+  /** In front of the player, as near to where they already look as the walls allow. */
+  function beside() {
+    const eye = g.player.eye(), clear = K.talkAt * 1.3;
+    for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      const yaw = g.player.yaw + turn, out = new THREE.Vector3(-Math.sin(yaw), 0.1, -Math.cos(yaw));
+      if (g.physics.los(eye, eye.clone().addScaledVector(out, clear))) return eye.addScaledVector(out, K.talkAt);
+    }
+    return eye.add(new THREE.Vector3(0, 0.8, 0));
+  }
+  /** Toward the point nearest the hatch that can be seen from here, but no further off than he still reads. */
+  function lookout() {
+    const eye = g.player.eye(), side = new THREE.Vector3();
+    const seen = (p: THREE.Vector3) => {
+      side.subVectors(p, eye).cross(UP).setLength(0.55);
+      return p.distanceTo(eye) > 1.2 && [-1, 0, 1].every((k) => g.physics.los(eye, p.clone().addScaledVector(side, k)));
+    };
+    const to = [...line].reverse().find(seen) ?? eye.clone().add(new THREE.Vector3(0, 3, 0)).lerp(g.spark.position, 0.5);
+    return to.clone().sub(eye).clampLength(0, K.flyFar).add(eye);
+  }
+  function wakeLamps() {
+    if (lampsUp) return;
+    lampsUp = true;
+    lamps.forEach(({ lamp, glass }, i) => g.after(i * K.lampGap, () => {
       lamp.gain = 1;
       glass.emissiveIntensity = LENS;
       water.lamp(i, 1);
       audio.play('lift_clack', { pos: lamp.pos, volume: 0.4, pitch: 1.2 + i * 0.05 });
     }));
-    // Queued together, so the pauses count from one line to the next.
-    g.after(K.planAfter, () => {
-      const count = { priority: 'story' as const, group: PLAN, onStart: () => { told++; } };
-      g.say('spark', "The transmitter has no power. Only the reactor can charge it. And that's at the top of the station.", count);
-      g.say('player', "The reactor. Aren't we trying to avoid heat?", { ...count, pause: 0.3 });
-      g.say('spark', "I know. But it's as far from the sleepers as you can get.", { ...count, pause: 0.25 });
-      g.say('player', 'And if we do nothing?', { ...count, pause: 0.8 });
-      g.say('spark', 'Then they never wake up.', { ...count, pause: 0.45 });
-    });
   }
-
-  /** How far the crank will turn. It creeps as the plan is told, so a player who ran is working and never stuck, and the
-   *  Engineer's answer frees the rest. */
-  function crankLimit() {
-    if (phase !== 'won') return 0.06;
-    const { current } = g.dialogue, spoken = current ? Math.min(1, current.t / (g.dialogue.readTime(current.text) * 0.8)) : 0;
-    if (deciding < Infinity) return g.dialogue.pending(DECIDE) === 0 || g.time.now - deciding > K.decideLimit ? 1 : 0.76 + (current?.opts.group === DECIDE ? 0.16 * spoken : 0);
-    if (g.flags.has(PLAN_TOLD)) return 0.76;
-    const lines = Math.max(0, told - 1) + (told && current?.opts.group === PLAN ? spoken : told ? 1 : 0);
-    return 0.12 + 0.12 * lines;
+  function tell() {
+    planAt = Infinity;
+    rising = false;
+    fly(beside(), K.talkIn);
+    // The view goes to where he will stop, then stays on him as he climbs.
+    telling = g.guided(() => rising ? flight.at : flight.to, [
+      { who: 'spark', text: "The transmitter has no power. Only the reactor can charge it. And that's at the top of the station.", onStart: () => cues.during("The transmitter has no power. Only the reactor can charge it. And that's at the top of the station.", K.cues.top, K.cues.topLength, () => {
+        const to = lookout();
+        rising = true;
+        fly(to, Math.min(K.flyMost, Math.max(K.flyLeast, to.distanceTo(g.spark.position) / K.flySpeed)));
+        audio.play('spark_chirp', { pos: g.spark.position });
+        wakeLamps();
+      }) },
+      { who: 'player', text: "The reactor. Aren't we trying to avoid heat?", pause: 0.3 },
+      { who: 'spark', text: "I know. But it's as far from the sleepers as you can get." },
+    ], {
+      id: 'tank-plan', linger: K.letGo, breakOnDamage: false,
+      onEnd: (reason) => {
+        telling = undefined;
+        cues.clear();
+        wakeLamps();
+        // A death or a restart in the middle: he starts again once the player is back.
+        if (reason === 'died' || reason === 'cancelled') { planAt = g.time.now + K.planAfter; return; }
+        heard = true;
+        flight.at.copy(g.spark.position);
+        ahead = along(flight.at);
+        restAt = g.time.now + K.restAfter;
+      },
+    });
   }
 
   function plan() {
     if (phase !== 'won') return;
-    if (!g.flags.has(PLAN_TOLD) && told > 0 && g.dialogue.pending(PLAN) === 0) g.emit(PLAN_TOLD);
-    if (g.flags.has(PLAN_TOLD) && deciding === Infinity && g.handGear.engaged && g.handGear.turned(TOP_HATCH_OPEN) > 0.1) {
-      deciding = g.time.now;
+    cues.update();
+    if (!heard && !telling && !g.player.dead && g.time.now >= planAt) tell();
+    // Queued together when they are due: a line still on its `after` is passed over, and the answer would come first.
+    if (g.time.now >= restAt) {
+      restAt = Infinity;
+      asked = true;
+      g.say('player', 'And if we do nothing?', { priority: 'story', group: PLAN, pause: 0.8 });
+      g.say('spark', 'Then they never wake up.', { priority: 'story', group: PLAN, pause: 0.45 });
+    }
+    if (asked && !g.flags.has(PLAN_TOLD) && g.dialogue.pending(PLAN) === 0) g.emit(PLAN_TOLD);
+    const open = g.flags.has(TOP_HATCH_OPEN);
+    // Said with both hands on the wheel, and just as long as it takes to turn.
+    if (g.flags.has(PLAN_TOLD) && !decided && (open || (g.handGear.engaged && g.handGear.turned(TOP_HATCH_OPEN) > 0.1))) {
+      decided = true;
       g.say('player', '…Get us there. We decide when we see it.', { priority: 'story', group: DECIDE, pause: K.decidePause });
     }
+    if (open && decided && !sent) {
+      sent = true;
+      g.say('spark', 'Up the pipe, then. Climb.', { priority: 'story', group: CLIMB, pause: 0.45 });
+    }
   }
+
+  /** The wheel draws the bolts; then the leaf rolls aside round the main, and the wheel with it. */
+  function openHatch(dt: number) {
+    g.handGear.lock(TOP_HATCH_OPEN, phase !== 'won');
+    if (slid === 1) return;
+    const drawn = valveTurn(g.handGear.turned(TOP_HATCH_OPEN)) * K.boltThrow;
+    for (const { mesh, toHub } of bolts) mesh.position.y = toHub * drawn;
+    if (g.time.now < unlockedAt + K.hatchAfter) return;
+    if (slid === 0) {
+      audio.play('port_open', { pos: hatchAt, volume: 0.8, pitch: 1 });
+      g.fx.addTrauma(0.1);
+      // The pressure behind it lets go round the edge.
+      for (let i = 0; i < 46; i++) {
+        const side = rnd(-1, 1) < 0 ? -1 : 1, at = vec(onGangway(2.1, side * rnd(0.85, 0.98), HIGH_SHELF + rnd(0.1, 2.2)));
+        const out = vec(onGangway(3.1, side * 1.5, 0)).sub(vec(onGangway(2.1, side * 0.9, 0)));
+        g.fx.smoke.spawn(at, out.multiplyScalar(rnd(0.5, 2)), new THREE.Color(0.72, 0.8, 0.78), rnd(0.12, 0.3), rnd(0.5, 1), 5, 0.3, 0.3, 0.5);
+      }
+    }
+    slid = Math.min(1, slid + dt / K.hatchTime);
+    hatch.set(smooth(slid));
+    if (smooth(slid) > K.hatchClear) hatch.block(false);
+    if (slid === 1) {
+      audio.play('bulkhead_slam', { pos: hatchAt, volume: 0.5, pitch: 1.25 });
+      g.fx.addTrauma(0.08);
+    }
+  }
+  const hatchAt = vec(around(2.2, TOP_HATCH.angle, HIGH_SHELF + 1.2));
 
   /** Nothing moves a robot that is stuck out of reach but this. */
   function recover() {
@@ -300,7 +401,7 @@ export function endingBeats(g: Game) {
   }
 
   // ---- SPARK goes ahead once the way is clear, and his lamp with him.
-  const line = WAY_UP.map(([x, y, z]) => new THREE.Vector3(x, y + 1.95, z)), marks = [0];
+  const line = [...WAY_UP.slice(0, -2).map(([x, y, z]) => new THREE.Vector3(x, y + 1.95, z)), vec(HATCH_POST)], marks = [0];
   for (let i = 1; i < line.length; i++) marks.push(marks[i - 1] + line[i].distanceTo(line[i - 1]));
   const end = marks[marks.length - 1];
   let ahead = 0, leading = false;
@@ -309,32 +410,38 @@ export function endingBeats(g: Game) {
     const i = Math.max(1, marks.findIndex((m) => m >= s));
     return into.copy(line[i - 1]).lerp(line[i], (s - marks[i - 1]) / (marks[i] - marks[i - 1] || 1));
   }
-  function progress() {
-    const eye = g.player.eye();
+  /** How far along the way the nearest point of it is. */
+  function along(p: THREE.Vector3) {
     let best = Infinity, at = 0;
-    line.forEach((p, i) => { const d = p.distanceTo(eye); if (d < best) [best, at] = [d, marks[i]]; });
+    line.forEach((q, i) => { const d = q.distanceTo(p); if (d < best) [best, at] = [d, marks[i]]; });
     return at;
   }
   function placeSpark(dt: number) {
     const { player, spark } = g, t = g.time.now;
-    const lead = here === TANK && phase === 'won' && g.time.now - clearedAt > K.leadAfter;
+    const talking = telling?.state === 'active', lead = here === TANK && heard;
     const inPipe = here === LAST_CLIMB || (here === RISER && player.climb.active);
     sparkLamp.on = here === TANK || here === RISER || here === LAST_CLIMB;
     sparkLamp.pos.copy(spark.position).y += 0.2;
-    if (!lead && !inPipe) { leading = false; return false; }
+    if (!talking && !lead && !inPipe) { leading = false; return false; }
     if (!leading) { leading = true; faced.copy(player.eye()); }
-    if (inPipe) {
+    if (talking) {
+      flight.at.lerpVectors(flight.from, flight.to, minJerk((t - flight.since) / flight.time));
+      spot.copy(flight.at);
+      look.copy(player.eye());
+    } else if (inPipe) {
       const [roof, up] = here === RISER ? [TANK_FLOOR + 1.4, 2.6] : [LAST_TOP - 1.3, 4.4];
       spot.set(...around(0.5, here === RISER ? 20 : TOP_HATCH.angle + 20, Math.min(roof, player.pos.y + T.player.eye + up)));
       look.copy(player.eye());
     } else {
-      const want = Math.min(end, Math.max(ahead, progress() + K.leadBy));
-      const move = Math.min(want - ahead, K.leadSpeed * dt);
+      // Across to the way first, then up it.
+      const step = K.leadSpeed * dt, gap = alongWay(ahead, spot).sub(flight.at), joined = gap.length() <= step;
+      const move = joined ? Math.min(end - ahead, step) : 0;
       ahead += move;
-      alongWay(ahead, spot);
+      if (joined) flight.at.copy(alongWay(ahead, spot));
+      else spot.copy(flight.at.add(gap.setLength(step)));
       if (move > 0.01) alongWay(Math.min(end, ahead + 3), look);
       else look.copy(player.eye());
-      if (g.flags.has(TOP_HATCH_OPEN)) { spot.set(...around(0.5, TOP_HATCH.angle, HIGH_SHELF + 2.1)); look.copy(player.eye()); }
+      if (slid === 1) { spot.set(...around(0.5, TOP_HATCH.angle, HIGH_SHELF + 2.1)); look.copy(player.eye()); }
     }
     spot.y += Math.sin(t * 2.4) * 0.05;
     spark.position.lerp(spot, 1 - Math.exp(-dt * 6));
@@ -401,11 +508,9 @@ export function endingBeats(g: Game) {
         spray(dt);
       }
       plan();
-      g.handGear.limit(TOP_HATCH_OPEN, crankLimit());
-      // The hatch turns with the crank, so every bit of slack the plan gives it lets more light out.
-      hatch.set(smooth(g.handGear.turned(TOP_HATCH_OPEN) ** 1.5));
+      openHatch(dt);
 
-      if (fade < 0 && here === LAST_CLIMB && p.y > K.fadeAbove + TANK_FLOOR && g.flags.has(TOP_HATCH_OPEN) && g.dialogue.pending(CLIMB) === 0) {
+      if (fade < 0 && here === LAST_CLIMB && p.y > K.fadeAbove + TANK_FLOOR && sent && g.dialogue.pending(CLIMB) === 0) {
         fade = 0;
         g.stats.end = g.time.now;
         audio.stopMusic();
@@ -423,10 +528,9 @@ export function endingBeats(g: Game) {
         g.after(K.guardAfter, () => audio.play('gear_latch', { pos: guardHome, volume: 0.8, pitch: 0.8 }));
       }
       if (id === TOP_HATCH_OPEN) {
-        if (crankLimit() < 1) return false;
-        hatch.block(false);
-        audio.play('port_open', { pos: vec(around(2.2, TOP_HATCH.angle, HIGH_SHELF + 1.2)), volume: 0.7, pitch: 1.1 });
-        g.say('spark', 'Up the pipe, then. Climb.', { priority: 'story', group: CLIMB, pause: 0.45 });
+        if (phase !== 'won') return false;
+        unlockedAt = g.time.now;
+        audio.play('gear_latch', { pos: hatchAt, volume: 0.9, pitch: 0.7 });
       }
       if (id !== RISER_VISIT && id !== TANK_VISIT && id !== TANK_WON) return;
       g.emit(HEART_CONFESSED);
@@ -444,6 +548,8 @@ export function endingBeats(g: Game) {
     },
     roster() { return phase === 'fight' ? left().map(({ robot }) => robot) : null; },
     onRespawn() {
+      telling?.cancel();
+      if (planAt < Infinity) planAt = g.time.now + K.planAfter;
       for (const unit of left()) {
         const { robot } = unit;
         if (robot.hold || robot.pos.distanceTo(g.player.pos) > K.recoveryGap) continue;
@@ -458,7 +564,7 @@ export function endingBeats(g: Game) {
       if (phase === 'below' || phase === 'out' || phase === 'shut') return 'Find the way back into the main, under the amber lamp.';
       if (phase === 'fight') return 'Destroy the Eels in the water tank.';
       if (g.flags.has(TOP_HATCH_OPEN)) return 'Climb the main to the Foundry.';
-      return g.player.pos.y > HIGH_SHELF - 0.5 ? 'Hold E at the crank to open the top hatch.' : 'Follow the shelves round the wall, up to the amber lamp.';
+      return g.player.pos.y > HIGH_SHELF - 0.5 ? 'Hold E at the wheel to open the top hatch.' : 'Follow the shelves round the wall, up to the amber lamp.';
     },
   };
 }

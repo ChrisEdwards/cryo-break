@@ -203,7 +203,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ### Guided moments **[locked]**
 Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
 - **Level 1:** the crane console failing; the sleeper board dropping to 1,472.
-- **Level 2:** the revelation in the stranded lift car; the pipe and the keycard in the Tower Hall, from a camera of its own; the confession at SPARK's dock.
+- **Level 2:** the revelation in the stranded lift car; the pipe and the keycard in the Tower Hall, from a camera of its own; the confession at SPARK's dock; the start of the plan in the water tank.
 - **Level 3:** the satellite on the repair line; the Titan's cameo.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
 - **Level 5:** the decision at the reactor; the Titan's entrance (HALCYON's line as she sends it); climbing out through the roof.

@@ -533,13 +533,13 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     trial('Tank clear');
     const clear = now();
     if (restarts) { wait(5); trial('During the plan'); }
-    tour(Z.HELIX_LINE); go(Z.onGangway(4.1, 0.75, Z.HIGH_SHELF), { flat: 0.5 });
-    const cranked = now();
-    if (restarts) { for (let i = 0; i < 90; i++) { face([Z.CRANK[0], Z.CRANK[1] + 0.05, Z.CRANK[2]]); step({ keys: ['KeyE'] }); } trial('Crank half turned'); tour(Z.HELIX_LINE); go(Z.onGangway(4.1, 0.75, Z.HIGH_SHELF), { flat: 0.5 }); }
-    for (let i = 0; i < 60 * 60 && !flags.has(Z.TOP_HATCH_OPEN); i++) { face([Z.CRANK[0], Z.CRANK[1] + 0.05, Z.CRANK[2]]); step({ keys: ['KeyE'] }); }
+    tour(Z.WAY_UP);
+    const atWheel = now();
+    if (restarts) { for (let i = 0; i < 90; i++) { face(Z.HATCH_WHEEL); step({ keys: ['KeyE'] }); } trial('Wheel half turned'); tour(Z.WAY_UP); }
+    for (let i = 0; i < 60 * 60 && !flags.has(Z.TOP_HATCH_OPEN); i++) { face(Z.HATCH_WHEEL); step({ keys: ['KeyE'] }); }
     check(flags.has(Z.TOP_HATCH_OPEN), `The top hatch never opened: ${game.handGear.turned(Z.TOP_HATCH_OPEN)}`);
     stage('Top hatch open');
-    const crank = { fromClear: round(now() - clear), cranking: round(now() - cranked) };
+    const wheel = { fromClear: round(now() - clear), turning: round(now() - atWheel) };
     if (restarts) { trial('Top hatch open'); tour(Z.HELIX_LINE); go(Z.onGangway(4.1, 0, Z.HIGH_SHELF), { flat: 0.5 }); }
     straight([Z.onGangway(3.4, 0, Z.HIGH_SHELF), Z.around(0.2, Z.GANGWAY.angle, Z.HIGH_SHELF)]);
     const last = game.level.ladders.find((l) => Math.abs(l.top.y - Z.LAST_RUNGS_TOP) < 0.1);
@@ -551,7 +551,7 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     const next = document.getElementById('nextBtn').textContent;
     check(next.includes('FOUNDRY'), `The report leads to "${next}"`);
     for (const { text } of lines) if (said(text) > 1 && text !== 'There. Rest.' && !restarts) problems.push(`Said twice: ${text}`);
-    return { ...result(), hatch, crank, dockWait };
+    return { ...result(), hatch, wheel, dockWait };
   } catch (error) {
     if (error === STOP) return result();
     return { error: error.message, at: here(), ...result() };

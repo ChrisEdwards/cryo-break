@@ -309,22 +309,45 @@ describe('hand-operated gear', () => {
     expect(game.flags.has('bypass')).toBe(false);
   });
 
-  it('holds a ratchet where it was let go, and stops at its limit until the script frees it', () => {
+  it('holds a ratchet where it was let go', () => {
     const control = gear('crank', true), work = keys('KeyE');
-    control.limit('bypass', 0.5);
     control.update(0.1, work);
     control.update(0.5, keys());
     expect(control.turned('bypass')).toBeCloseTo(0.25);
-    control.update(2, work);
-    expect(control.turned('bypass')).toBeCloseTo(0.5);
-    expect(game.flags.has('bypass')).toBe(false);
-    // A limit that drops never turns the gear back.
-    control.limit('bypass', 0.1);
-    control.update(0.1, work);
-    expect(control.turned('bypass')).toBeCloseTo(0.5);
-    control.limit('bypass', 1);
-    control.update(0.3, work);
+    control.update(0.32, work);
     expect(game.flags.has('bypass')).toBe(true);
+  });
+
+  it('refuses a locked control without moving it, and works on a fresh press once it is unlocked', () => {
+    const control = gear('valve', true), work = keys('KeyE');
+    control.lock('bypass', true);
+    control.update(0.3, work);
+    expect(control.refused).toBe(true);
+    expect(control.engaged).toBe(false);
+    expect(control.turned('bypass')).toBe(0);
+    control.lock('bypass', false);
+    control.update(0.3, work);
+    expect(control.turned('bypass')).toBe(0);
+    control.update(dt, keys());
+    control.update(0.42, work);
+    expect(game.flags.has('bypass')).toBe(true);
+  });
+
+  it('carries a control on the door it frees: the wheel moves with the door, and leaves nothing to bump into', () => {
+    const control = gear('valve'), door = new THREE.Group();
+    door.position.set(0.4, 0, -0.3);
+    door.rotation.y = 0.6;
+    const hub = () => { control.update(0.05, keys('KeyE')); return control.workingGrip()!.center.clone(); };
+    const before = hub();
+    control.carry('bypass', door);
+    expect(hub().distanceTo(before)).toBeLessThan(0.001);
+    door.position.x += 1;
+    expect(hub().x).toBeCloseTo(before.x + 1);
+    const inTheWay = () => physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_WORLD);
+    expect(inTheWay()).not.toBeNull();
+    control.update(0.4, keys('KeyE'));
+    physics.step();
+    expect(inTheWay()).toBeNull();
   });
 
   /** Aim from the eye at a point, then swing the view `yaw` radians off it. */

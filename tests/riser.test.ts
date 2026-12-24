@@ -5,7 +5,7 @@ import { Physics, Q_WORLD } from '../src/game/physics';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import { HEART, MAIN, MAIN_FOOT } from '../src/levels/hydroponics/heart-layout';
 import {
-  around, CRANK, DECK_ARCS, DECKS, domeHeight, FINS, FIN_TIP, GANGWAY, HIGH_SHELF, LADDERS, ladderFoot, LAST_CHECKPOINT, LAST_CLIMB, LAST_RUNGS_TOP,
+  around, DECK_ARCS, DECKS, domeHeight, FINS, FIN_TIP, GANGWAY, HATCH_POST, HATCH_WHEEL, HIGH_SHELF, LADDERS, ladderFoot, LAST_CHECKPOINT, LAST_CLIMB, LAST_RUNGS_TOP,
   LAST_TOP, MOUTHS, onGangway, RISER, RISER_CHECKPOINT, RUNGS_AT, SIDE_HATCH, TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_FLOOR, TANK_R, TOP_HATCH_OPEN, WAY_UP,
 } from '../src/levels/hydroponics/riser-layout';
 import { T } from '../src/tuning';
@@ -88,7 +88,7 @@ describe('the riser and the water tank', () => {
     expect(sees(door, at(around(TANK_R - 0.8, MOUTHS[1], TANK_FLOOR), 1.2))).toBe(false);
   });
 
-  it('has floor, headroom and no step all the way up to the hatch, and the crank beside the lane', () => {
+  it('has floor, headroom and no step all the way up to the hatch, and its wheel in reach at the end of the lane', () => {
     const line = WAY_UP.map((p) => at(p));
     let length = 0;
     for (let i = 1; i < line.length; i++) for (let t = 0; t < 1; t += 0.25) {
@@ -102,9 +102,13 @@ describe('the riser and the water tank', () => {
     expect(domeHeight(TANK_R - 1.4) - HIGH_SHELF).toBeGreaterThan(2);
     const gear = b.data.handGear.find(({ signal }) => signal === TOP_HATCH_OPEN)!;
     expect(gear.ratchet).toBe(true);
-    const stand = at(onGangway(4.1, 0.7, HIGH_SHELF), T.player.eye);
-    expect(stand.distanceTo(at(CRANK))).toBeLessThan(T.climb.workRange);
-    expect(physics.traversalClear(at(onGangway(6, 0, HIGH_SHELF), 0.05), at(onGangway(2.5, 0, HIGH_SHELF), 0.05)), 'the lane past the crank').toBe(true);
+    // Whoever runs the lane to its end has the wheel in front of them, and nothing beside it to catch on.
+    const stand = at(WAY_UP[WAY_UP.length - 1], T.player.eye);
+    expect(stand.distanceTo(at(HATCH_WHEEL))).toBeLessThan(T.climb.workRange);
+    for (const side of [-0.5, 0, 0.5]) expect(physics.traversalClear(at(onGangway(6, side, HIGH_SHELF), 0.05), at(onGangway(2.8, side, HIGH_SHELF), 0.05)), `the lane at ${side}`).toBe(true);
+    // SPARK waits in sight, out of the way of the hands.
+    expect(sees(stand, at(HATCH_POST))).toBe(true);
+    expect(at(HATCH_POST).distanceTo(at(HATCH_WHEEL))).toBeGreaterThan(1.2);
     expect(GANGWAY.width).toBeGreaterThanOrEqual(1.8);
   });
 });

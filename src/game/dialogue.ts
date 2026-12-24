@@ -25,7 +25,7 @@ export interface LineOpts {
   finish?: boolean;
   /** default: SPARK lines are hints, HALCYON lines are story */
   priority?: Priority;
-  /** seconds (dialogue clock) before the line may start */
+  /** seconds (dialogue clock) before the line may start. Lines queued behind it don't wait: in a conversation, queue the lot when the first is due */
   after?: number;
   /** seconds of quiet after the line before it ends, however long that line runs (a silence that means something) */
   pause?: number;

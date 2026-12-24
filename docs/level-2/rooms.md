@@ -538,7 +538,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 - Aim for about 30 seconds. It's a release after a minute of being held, not another peak.
 - **Why not fight from the door:** there isn't one. You start in the middle of the floor.
 
-**Then the plan.** Health and cells on the floor and the lower shelf draw you round and up while the two of them talk. Crank the top hatch by hand, with the same **E** hold as the two valves.
+**Then the plan.** Health and cells on the floor and the lower shelf draw you round and up once the letterboxed part is over. Turn the wheel on the top hatch, with the same **E** hold as the two valves: it draws six bolts out of the frame, and the hatch rolls aside round the main.
 
 **Rules**
 - A checkpoint on entering.
@@ -546,7 +546,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 **Prove in the blockout**
 - [ ] Can an Eel corner you on a shelf or the gangway? The real Eel uses the crawlers' routes, which reach every shelf, the gangway and the landing, and it spits at anyone it can't climb to. Nobody has tried to hide from it there yet.
-- [x] How long does a player who runs straight for the hatch have to wait? About 23 s, working the crank while the plan plays. See [the handoff](blockout.md#unit-7).
+- [x] How long does a player who runs straight for the hatch have to wait? Not at all. The first three lines are letterboxed, and the wheel turns freely. See [the handoff](blockout.md#unit-7).
 
 **What was built** (`tank-shell.ts`, `tank-core.ts`, `tank-ways.ts`)
 - **The hero** is the filter column: eight bands of wedge-wire screen between steel hoops, lit from inside. The slots are a shader (`wedge-screen.ts`).

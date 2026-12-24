@@ -139,16 +139,16 @@ In play order. **Each line's trigger is in bold.**
 
 The end of the level. Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The decision itself is made in Level 5, at the reactor.
 
-**It plays in the water tank, not at the dock** (decision 158). After *"The pipe's empty"* nobody speaks: you walk to the pipe and climb out through the leaves in silence, so the confession can sink in. Then the Eels. **The plan starts in the quiet after that fight,** while you gather pickups and work your way up to the top hatch. You're never held.
+**It plays in the water tank, not at the dock** (decision 158). After *"The pipe's empty"* nobody speaks: you walk to the pipe and climb out through the leaves in silence, so the confession can sink in. Then the Eels. **The plan starts in the quiet after that fight.** Its first three lines are a guided moment (decision 215); the rest is told while you work your way up to the top hatch.
 
-- **The last Eel is down, and a beat has passed.**
+- **The last Eel is down, and a beat has passed. Letterboxed:** SPARK comes to you, and on *"at the top of the station"* he flies up toward the hatch, the lamps waking behind him and the view following.
   - SPARK: *"The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
   - Player: *"The reactor. Aren't we trying to avoid heat?"*
   - SPARK: *"I know. But it's as far from the sleepers as you can get."*
-- **On the way up to the hatch.**
+- **On the way up to the hatch,** where he waits.
   - Player: *"And if we do nothing?"*
   - SPARK: *"Then they never wake up."*
-- **As you crank the hatch open.**
+- **With both hands on the hatch's wheel.**
   - Player: *"…Get us there. We decide when we see it."*
 - **The hatch is open.**
   - SPARK: *"Up the pipe, then. Climb."* The last climb is silent.
@@ -156,7 +156,7 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 
 **Staging**
 - [x] **No lines during the Eel fight.**
-- [x] **The lines follow on from each other.** If you dawdle, they don't wait for you to reach the next spot. If you rush, the hatch does the waiting: it won't open fully until *"We decide when we see it"* has finished.
+- [x] **The lines follow on from each other.** If you dawdle, they don't wait for you to reach the next spot. If you rush, nothing waits for them: the letterbox has taken the long lines, so the rest fit the run up and the turn of the wheel.
 - [x] **A checkpoint on entering the tank,** so dying to the Eels never replays the confession.
 - [x] **The last latch that ends the level** waits for SPARK's final line. Then a fade and the level report.
 
@@ -170,6 +170,6 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 | Welcome, invitation and HALCYON's garden line | about 16 s | about 14 s | about 10 s: 107 m from the garden door to the dock, at a full run |
 | Confession | about 61 s | about 50 s | nothing: you are held |
 | Silence | – | – | about 13 s: 46 m to the pipe, then a 26 m climb |
-| Plan, in the tank | about 31 s | about 24 s | pickups, about 66 m up round the tank, and the hatch crank |
+| Plan, in the tank | about 31 s | about 24 s | you are held for the first three lines (about 15 s); then about 66 m up round the tank, and the hatch wheel |
 
-**Check in the first playthrough:** does a player who runs straight for the hatch wait too long there? At a full run the way up covers only about 7 s; the crank creeps along with the lines for the rest. If it drags, start the plan sooner after the fight or trim it. Don't add a second room: it would drag out the ending.
+**A player who runs straight for the hatch** gets there 7 s after control returns, with *"Then they never wake up"* already said. One who skips the letterbox standing at the hatch hears the last lines on the climb instead; the ending waits for them.

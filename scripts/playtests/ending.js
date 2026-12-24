@@ -1,5 +1,8 @@
-// The way out: from the dock up the main, through the tank and its fight, the plan, the crank, and the last climb to the report.
-// npm run playtest -- hydroponics --hud --timeout 900 --run scripts/playtests/ending.js
+// The way out: from the dock up the main, through the tank and its fight, the plan, the hatch's wheel, and the last climb to the report.
+// Three parts that don't need each other: PART is 'straight', 'deaths' or 'skip', and all of them without one. Side by side:
+//   for part in straight deaths skip; do npm run -s playtest -- hydroponics --hud --timeout 120 --out playtest-out/ending-$part \
+//     -e "globalThis.PART = '$part'" --run scripts/playtests/ending.js & done; wait
+const part = (name) => !globalThis.PART || globalThis.PART === name;
 const L = '/src/levels/hydroponics/';
 const R = await import(L + 'riser-layout.ts'), S = await import(L + 'riser-script.ts'), H = await import(L + 'heart-layout.ts');
 const { HEART_CONFESSED } = await import(L + 'heart-script.ts'), { groundNavigation } = await import(L + 'ground-navigation.ts');
@@ -68,7 +71,9 @@ function intoTank() {
   check(zone() === R.RISER, `Not in the riser: ${here()}`);
   climb(180, F);
 }
-function turn(seconds) { aim([R.CRANK[0], R.CRANK[1] + 0.05, R.CRANK[2]]); step(seconds, { keys: ['KeyE'] }); }
+function turn(seconds) { aim(R.HATCH_WHEEL); step(seconds, { keys: ['KeyE'] }); }
+const held = () => game.guide.frame.owns;
+const planned = () => log.map((l) => l.text).filter((t) => PLAN.includes(t)).join('|');
 const robots = () => game.enemies.filter((e) => !e.dead && e.pos.y > F - 1 && e.type === 'eel');
 /** Fights the way a person does: a fifth of a second to notice a target, a hand that turns at a limited speed and is a
  *  little off, bursts that let the gun cool. A perfect aim ends this fight in seconds and says nothing about it. */
@@ -110,9 +115,10 @@ function fight(limit = 150) {
   return { seconds: +(now() - began).toFixed(1), most: seen, damage: Math.round(game.stats.damageTaken - hurt), low: Math.round(low), cells: used, calls, triangles, shadows };
 }
 
+attach();
+if (part('straight')) {
 // ---- From the dock to the report, without stopping.
 const saved = JSON.stringify({ ...localStorage });
-attach();
 game.emit(HEART_CONFESSED); step(0.3);
 check(game.objectiveText().includes('main'), game.objectiveText());
 const left = now();
@@ -131,8 +137,17 @@ until('The pipes never burst', () => robots().some((e) => !e.hold), 10);
 p.render(); await shot('ending-burst');
 results.fight = fight();
 check(!log.length, `Something was said in the fight: ${log.map((l) => l.text)}`);
-// Straight for the hatch.
+// The first three lines are letterboxed. Then straight for the hatch.
 const won = now();
+until('The plan never took the view', held, 5, { keys: ['KeyW'] });
+const heldAt = now();
+await shot('ending-plan');
+until('SPARK never sent the view up', () => log.length === 1 && now() - log[0].at > 6, 12);
+p.render(); await shot('ending-plan-up');
+until('The plan never let go', () => !held(), 25, { keys: ['KeyW'] });
+results.held = +(now() - heldAt).toFixed(1);
+check(log.map((l) => l.text).join('|') === PLAN.slice(0, 3).join('|'), `Held for the wrong lines: ${log.map((l) => l.text)}`);
+const free = now();
 const foot = R.HELIX_LINE[0], bearing = Math.atan2(player.pos.z - H.MAIN.z, player.pos.x - H.MAIN.x) * 180 / Math.PI;
 if (player.pos.y < F + 1) {
   let d = ((158 - bearing + 540) % 360) - 180;
@@ -144,12 +159,19 @@ run([foot, ...R.WAY_UP.slice(1)]);
 results.wayUp = +(now() - began).toFixed(1);
 results.linesByHatch = log.length;
 p.render(); await shot('ending-hatch');
-run([R.onGangway(4.1, 0.75, TOP)]);
 const at = now();
-for (let i = 0; i < 60 && !game.flags.has(R.TOP_HATCH_OPEN); i++) turn(1);
+for (let i = 0; i < 80 && !game.flags.has(R.TOP_HATCH_OPEN); i++) { turn(0.1); if (i === 14) { p.render(); await shot('ending-wheel'); } }
 check(game.flags.has(R.TOP_HATCH_OPEN), `The hatch never opened: ${game.handGear.turned(R.TOP_HATCH_OPEN)}`);
-results.cranking = +(now() - at).toFixed(1);
+results.turning = +(now() - at).toFixed(1);
+check(results.turning < T.valve.seconds + 1, `The wheel took ${results.turning} s: something held it back`);
+results.freeToHatch = +(now() - free).toFixed(1);
 results.wonToHatch = +(now() - won).toFixed(1);
+results.linesByOpen = log.length;
+step(0.45); p.render(); await shot('ending-opening');
+const through = new V(...R.onGangway(2.5, 0, TOP + 1)), inward = new V(...R.onGangway(0, 0, TOP + 1)).sub(through).normalize();
+until('The doorway never cleared', () => !game.physics.ray(through, inward, 1.5, undefined), 3);
+results.openToClear = +(now() - at - results.turning).toFixed(1);
+until('The last word never came', () => said(DECIDE).length === 1, 12);
 for (const text of [...PLAN, DECIDE]) check(said(text).length === 1, `"${text}" played ${said(text).length} times`);
 check(log.slice(0, 6).map((l) => l.text).join('|') === [...PLAN, DECIDE].join('|'), `Out of order: ${log.map((l) => l.text)}`);
 p.render(); await shot('ending-open');
@@ -162,6 +184,7 @@ check(document.getElementById('nextBtn').textContent.includes('FOUNDRY'), `The r
 check(JSON.stringify({ ...localStorage }) === saved, 'A preview run touched the campaign save');
 results.lastClimb = +(now() - up).toFixed(1);
 results.leaving = +(now() - left).toFixed(1);
+}
 
 // ---- Deaths and restarts at every stage, and a player who takes their time.
 function die(point, label) {
@@ -172,7 +195,8 @@ function restart(point, label) { game.restartCheckpoint(); step(0.1); check(play
 function kill(n) { for (const e of robots().slice(0, n)) game.killEnemy(e, { amount: 999, kind: 'blast', point: e.chest.clone(), dir: new V(0, 1, 0) }); }
 const shutNow = () => game.physics.ray(new V(...around(3.2, 180, F + 1)), new V(1, 0, 0), 2, undefined) !== null;
 
-await fresh();
+if (part('deaths')) {
+if (finished) await fresh();
 game.emit(S.RISER_VISIT); step(0.3);
 check(zone() === H.HEART, `The riser shortcut stands at ${here()}`);
 run([around(0.3, 0, R.SIDE_HATCH.floor)]); die(R.RISER_CHECKPOINT, 'In the riser');
@@ -185,9 +209,9 @@ game.emit(S.TANK_VISIT); step(0.2);
 die(R.TANK_CHECKPOINT, 'Before the fight');
 step(1.5); run([around(5.6, 180, R.dishHeight(5.6))]);
 until('The pipes never burst', () => robots().length > 0, 12);
-// The crank gives nothing until the tank is clear.
-player.teleport(new V(...R.onGangway(4.1, 0.75, TOP)), 0); turn(2);
-check(!game.flags.has(R.TOP_HATCH_OPEN) && game.handGear.turned(R.TOP_HATCH_OPEN) < 0.07, 'The hatch could be cranked during the fight');
+// The wheel gives nothing until the tank is clear.
+player.teleport(new V(...R.onGangway(3, 0, TOP)), 0); turn(2);
+check(!game.flags.has(R.TOP_HATCH_OPEN) && game.handGear.turned(R.TOP_HATCH_OPEN) === 0, 'The hatch could be worked during the fight');
 const before = robots().length;
 die(R.TANK_CHECKPOINT, 'In the fight');
 check(shutNow(), 'The door opened again');
@@ -196,18 +220,20 @@ check(robots().every((e) => e.pos.distanceTo(player.pos) > 6), `A robot stood on
 check(robots().length >= before, 'Robots went missing');
 for (let t = 0; t < 60 && !game.flags.has(R.TANK_FIGHT_CLEAR); t += 0.5) { kill(1); step(0.5); }
 check(game.flags.has(R.TANK_FIGHT_CLEAR) && game.stats.deaths === 4, `The fight did not end after a death (${game.stats.deaths} deaths)`);
-// Killed in the middle of the plan, then in no hurry at all.
-until('The plan never started', () => log.length >= 2, 20);
-die(R.TANK_CHECKPOINT, 'During the plan'); restart(R.TANK_CHECKPOINT, 'During the plan');
+// Killed in the middle of the plan: SPARK starts it again. Then in no hurry at all.
+until('The plan never started', () => log.length >= 2 && held(), 20);
+die(R.TANK_CHECKPOINT, 'During the plan'); log.length = 0;
+until('The plan never came back', () => log.length >= 1 && held(), 20);
+restart(R.TANK_CHECKPOINT, 'During the plan'); log.length = 0;
 until('The plan never finished', () => game.flags.has(R.PLAN_TOLD), 40);
-check(log.map((l) => l.text).filter((t) => PLAN.includes(t)).join('|') === PLAN.join('|'), `The plan broke: ${log.map((l) => l.text)}`);
+check(planned() === PLAN.join('|'), `The plan broke: ${log.map((l) => l.text)}`);
 step(15);
 check(game.objectiveText().includes('amber lamp'), game.objectiveText());
-player.teleport(new V(...R.onGangway(4.1, 0.75, TOP)), 0); step(0.2);
+player.teleport(new V(...R.onGangway(3, 0, TOP)), 0); step(0.2);
 const slow = now();
 for (let i = 0; i < 20 && !game.flags.has(R.TOP_HATCH_OPEN); i++) turn(0.5);
 check(game.flags.has(R.TOP_HATCH_OPEN), 'A dawdler could not open the hatch');
-results.dawdlerCranks = +(now() - slow).toFixed(1);
+results.dawdlerTurns = +(now() - slow).toFixed(1);
 die(R.TANK_CHECKPOINT, 'With the hatch open');
 player.teleport(new V(...R.onGangway(4.1, 0, TOP)), R.facing(R.GANGWAY.angle + 180)); step(0.1);
 run([around(0.2, R.GANGWAY.angle, TOP)]);
@@ -215,5 +241,25 @@ die(R.LAST_CHECKPOINT, 'At the foot of the last climb');
 for (let i = 0; i < 60 * 20 && !finished; i++) { player.yaw = R.facing(R.GANGWAY.angle + 180); player.pitch = 0.9; step(1 / 60, { keys: ['KeyW'] }); }
 check(finished === 1, `The level did not end after the deaths: ${here()}`);
 check(said(CLIMB).length === 1 && said(DECIDE).length === 1, 'A line repeated after a death');
+}
+
+// ---- Skipped, by a player who is already at the hatch: control comes straight back, and the last words still come in order.
+if (part('skip')) {
+if (finished) await fresh();
+game.emit(S.TANK_WON); player.teleport(new V(...R.onGangway(3, 0, TOP)), 0);
+until('The plan never took the view', held, 5);
+until('The first line never started', () => log.length === 1, 5);
+step(1.2, { keys: ['Space'] });
+check(!held(), 'Holding Space did not skip the plan');
+const skipped = now();
+for (let i = 0; i < 80 && !game.flags.has(R.TOP_HATCH_OPEN); i++) turn(0.1);
+check(game.flags.has(R.TOP_HATCH_OPEN), 'The hatch would not open after a skip');
+results.skipToOpen = +(now() - skipped).toFixed(1);
+step(1.5);
+run([around(0.2, R.GANGWAY.angle, TOP)]);
+for (let i = 0; i < 60 * 25 && !finished; i++) { player.yaw = R.facing(R.GANGWAY.angle + 180); player.pitch = 0.9; step(1 / 60, { keys: ['KeyW'] }); }
+check(finished === 1, `The level did not end after a skip: ${here()}`);
+check(log.map((l) => l.text).join('|') === [PLAN[0], PLAN[3], PLAN[4], DECIDE, CLIMB].join('|'), `Out of order after a skip: ${log.map((l) => l.text)}`);
+}
 detach();
 return results;

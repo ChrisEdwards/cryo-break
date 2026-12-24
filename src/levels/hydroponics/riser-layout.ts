@@ -75,7 +75,10 @@ const g = GANGWAY.angle * Math.PI / 180;
 /** A point on the gangway: metres out from the main, and to the right of a player walking in. */
 export const onGangway = (out: number, right: number, y: number): V3 =>
   [MAIN.x + Math.cos(g) * out + Math.sin(g) * right, y, MAIN.z + Math.sin(g) * out - Math.cos(g) * right];
-export const CRANK: V3 = onGangway(2.75, 1.32, HIGH_SHELF + 1.28);
+/** The mount of the wheel on the top hatch. The wheel itself turns 14 cm in front of it. */
+export const HATCH_WHEEL: V3 = onGangway(2.16, 0, HIGH_SHELF + 1.19);
+/** Where SPARK waits for the player: beside the hatch, on the side its leaf doesn't slide to. */
+export const HATCH_POST: V3 = onGangway(2.8, 1.25, HIGH_SHELF + 1.95);
 
 /** Fins that stopped the water slopping. Each stands out from the wall and sweeps round with the climb. */
 export const FINS = [

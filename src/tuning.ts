@@ -343,10 +343,16 @@ export const T = {
     nextAt: 0, nextAfter: 5, warnKnocks: 9, // robots left, or seconds, before the next one starts round the wall
     gush: 0.9, // seconds of water ahead of each one: any longer and it hides the Eel
     water: { arrive: 0.13, flood: 0.34, rise: 0.7, fall: 1.5 }, // metres deep at the drain, and seconds to come up and go down
-    lampsLow: 0.42, lampGap: 0.5, // the inspection lamps in the fight, and how fast they wake along the way up after it
+    lampsLow: 0.42, lampGap: 0.32, // the inspection lamps in the fight, and how fast they wake along the way up, as SPARK flies there
     navRefresh: 0.15, idleLimit: 5, recoveryGap: 9,
-    settle: 0.9, planAfter: 0.9, decidePause: 0.2, decideLimit: 14, // the last robot down to the music easing, then to the plan
-    leadAfter: 2.2, leadBy: 7, leadSpeed: 12.5, // SPARK goes ahead up the way out
+    settle: 0.9, planAfter: 0.9, // the last robot down to the music easing, and to the plan
+    // The plan is letterboxed as far as the reactor (three lines), then told on the walk up, which a runner makes in 7 s
+    talkAt: 2.3, talkIn: 0.8, // metres ahead of the player that SPARK speaks from, and seconds to get there
+    cues: { top: 4.15, topLength: 5.96 }, // "And that's at the top": seconds into the recording, and its length
+    flySpeed: 5, flyLeast: 1, flyMost: 1.8, flyFar: 6, // m/s up toward the hatch on that cue with the view on him, seconds at least and most, and metres from the player at most
+    letGo: 0.35, restAfter: 0.9, decidePause: 0.2, // seconds: last line to control, control to "And if we do nothing?"
+    leadSpeed: 12.5, // m/s, SPARK along the way to the hatch if he couldn't be seen there
+    boltThrow: 0.17, hatchAfter: 0.3, hatchTime: 0.75, hatchClear: 0.86, // metres the wheel draws the bolts; then seconds to the slide, for the slide, and how far over (0..1) you can pass
     fadeAbove: 13.4, fade: 1.15, black: 0.5, // metres over the tank's floor where the last climb goes to black
   },
   // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)

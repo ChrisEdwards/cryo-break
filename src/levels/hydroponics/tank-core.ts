@@ -7,7 +7,6 @@ import { wedgeScreen } from '../../render/materials/wedge-screen';
 import { AMBER } from '../kit/fixtures';
 import { pick } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
-import { handwheel } from '../kit/pipes';
 import { box, Faces, plate as cutPlate, rod, turn, type V2, type V3 } from '../kit/shape';
 import { MAIN } from './heart-layout';
 import { joint, junction, mainInTank } from './main-pipe';
@@ -108,7 +107,7 @@ export function shutterLeaf(): Part {
   for (const s of [-1, 1]) p.mergeAt(grab, facing(2.06, s * 14, floor + 1.12));
   return p;
 }
-/** The top hatch: pale leaf, amber rim, a dished ring and the wheel that dogs it. */
+/** The top hatch: dark leaf, amber rim, and a dished pressure plate in a heavy ring. Its wheel is hand gear, its bolts `hatchBolts`. */
 export function hatchLeaf(): Part {
   const p = new Part(), { height, floor } = TOP_HATCH, y0 = floor + 0.02, y1 = floor + height + 0.06, mid = (y0 + y1) / 2 + 0.05, coat = { slide: true as const };
   // The curved leaf, framed in amber: dark plate, so the round door on it stands out.
@@ -116,25 +115,42 @@ export function hatchLeaf(): Part {
   for (const [a, c] of [[y0, y0 + 0.07], [y1 - 0.07, y1]] as const) p.add('amber', curved(2.05, 2.085, a, c, LEAF), coat);
   for (const s of [-1, 1]) p.mergeAt(new Part().add('amber', box(0.07, y1 - y0, 0.035, 0.008).translate(0, (y0 + y1) / 2, 0.016), coat), facing(2.05, s * (LEAF - 1), 0));
   for (const s of [-1, 1]) for (let h = 0.2; h < height; h += 0.3) p.mergeAt(new Part().add('stainless', hexBolt(0.013), {}), facing(2.087, s * (LEAF - 1), y0 + h));
-  // A tank door: a heavy ring, a dished lid clamped into it by ten dogs, and the wheel that throws them.
+  // A pressure door: a heavy ring with a dished plate bolted into it, and the drum the wheel's shaft turns.
   const q = new Part(), ring = (r0: number, r1: number, z0: number, z1: number): V2[] => [[r1, z0], [r1, z1 - 0.012], [r1 - 0.012, z1], [r0 + 0.012, z1], [r0, z1 - 0.012], [r0, z0]];
   q.add('stainless', turn(ring(0.62, 0.78, -0.09, 0.05), 56).rotateX(Math.PI / 2), coat);
   q.add('castGrey', turn([[0.61, -0.02], [0.61, 0.05], [0.595, 0.064], [0.52, 0.064], [0.5, 0.05], [0.46, 0.05], [0.4, 0.066], [0.28, 0.092], [0.14, 0.104], [0, 0.106]], 56).rotateX(Math.PI / 2), { ...coat, shade: 0.82 });
-  q.add('castDark', turn([[0.13, 0.09], [0.13, 0.15], [0.115, 0.165], [0.05, 0.165], [0.05, 0.21], [0, 0.21]], 28).rotateX(Math.PI / 2), {});
-  for (let i = 0; i < 20; i++) { const a = (i + 0.5) * Math.PI / 10; q.add('stainless', hexBolt(0.015).translate(Math.cos(a) * 0.735, Math.sin(a) * 0.735, 0.05), {}); }
-  for (let i = 0; i < 10; i++) {
-    const a = i * Math.PI / 5, dog = new Part();
-    dog.add('steelDark', cutPlate([[0.44, -0.028], [0.6, -0.04], [0.69, -0.04], [0.7, -0.03], [0.7, 0.03], [0.69, 0.04], [0.6, 0.04], [0.44, 0.028]], 0.034, { back: true, c: 0.006 }).translate(0, 0, 0.098), { slide: true, wear: 1 });
-    dog.add('stainless', turn([[0.024, 0], [0.024, 0.05], [0.018, 0.056], [0, 0.056]], 14).rotateX(Math.PI / 2).translate(0.585, 0, 0.095), {});
-    dog.add('stainless', lineOf([[0.12, 0, 0.13], [0.3, 0, 0.128], [0.47, 0, 0.112]], 0.013, 8), { wear: 1 });
-    q.mergeAt(dog, new THREE.Matrix4().makeRotationZ(a));
-  }
-  q.mergeAt(handwheel(0.3, 'red', 0), new THREE.Matrix4().makeTranslation(0, 0, 0.24));
-  // Its hinge, one side: two leaves on a pin.
-  for (const y of [-0.3, 0.3]) q.add('castDark', box(0.2, 0.12, 0.06, 0.012).translate(0.83, y, 0.02), { slide: true });
-  q.add('stainless', turn([[0, -0.42], [0.03, -0.42], [0.03, 0.42], [0, 0.42]], 16).translate(0.86, 0, 0.055), { wear: 1 });
+  q.add('castDark', turn([[0.17, 0.08], [0.17, 0.17], [0.155, 0.185], [0.05, 0.185], [0.05, 0.25], [0, 0.25]], 28).rotateX(Math.PI / 2), {});
+  for (let i = 0; i < 6; i++) { const t = (i + 0.5) * Math.PI / 3; q.add('stainless', hexBolt(0.012).translate(Math.cos(t) * 0.125, Math.sin(t) * 0.125, 0.185), {}); }
+  for (let i = 0; i < 20; i++) { const t = (i + 0.5) * Math.PI / 10; q.add('stainless', hexBolt(0.015).translate(Math.cos(t) * 0.735, Math.sin(t) * 0.735, 0.05), {}); }
   p.mergeAt(q, facing(2.055, 0, mid));
-  p.mergeAt(new Part().decal({ kind: 'stencil', text: 'TOP HATCH', size: 0.12, worn: 0.25, color: 0xd9ddd2 }, 0, 0, 0.004), facing(2.057, 0, y0 + 0.17));
+  // Guides the locking bolts run in, head and sill.
+  for (const [deg] of BOLTS) for (const s of [-1, 1]) {
+    const guide = new Part(), y = s > 0 ? y1 - 0.15 : y0 + 0.15;
+    guide.add('castDark', box(0.17, 0.075, 0.03, 0.007).translate(0, 0, 0.1), coat);
+    for (const x of [-1, 1]) { guide.add('castDark', box(0.04, 0.075, 0.09, 0.006).translate(x * 0.065, 0, 0.045), coat); guide.add('stainless', hexBolt(0.0105).translate(x * 0.065, 0, 0.115), {}); }
+    p.mergeAt(guide, facing(2.055, deg, y));
+  }
+  p.mergeAt(new Part().decal({ kind: 'stencil', text: 'TOP HATCH', size: 0.12, worn: 0.25, color: 0xd9ddd2 }, 0, 0, 0.004), facing(2.057, -21, y0 + 0.42));
+  return p;
+}
+/** The three bolts at the head and the three at the sill: the angle each stands at, and how far out from the hub its rod starts. */
+const BOLTS = [[-15.5, -0.07], [0, 0], [15.5, 0.07]] as const;
+/** One set of bolts, thrown. The wheel draws them in by `T.headerTank.boltThrow`, toward the hub: the script slides them.
+ *  Thrown, they stand in the frame's track at the head and its slot at the sill. */
+export function hatchBolts(end: 'head' | 'sill'): Part {
+  const p = new Part(), { height, floor } = TOP_HATCH, s = end === 'head' ? 1 : -1;
+  const hub = floor + 0.04 + height / 2 + 0.05, tip = end === 'head' ? floor + height + 0.15 : floor - 0.05, tail = end === 'head' ? floor + height - 0.21 : floor + 0.34;
+  const V = (m: THREE.Matrix4, x: number, y: number, z: number): V3 => { const v = new THREE.Vector3(x, y, z).applyMatrix4(m); return [v.x, v.y, v.z]; };
+  for (const [deg, start] of BOLTS) {
+    const at = facing(2.055, deg, 0), centre = facing(2.055, 0, 0), q = new Part(), painted = tip - s * 0.13;
+    const bar = (a: number, c: number, paint: 'stainless' | 'red', w: number) => q.add(paint, box(w, Math.abs(c - a), 0.03, 0.006).translate(0, (a + c) / 2, 0.066), { slide: true, wear: 1 });
+    // The end that shows once it is clear of the frame is polished; the shank is red, as the wheel is.
+    bar(tail, painted, 'red', 0.076);
+    bar(painted, tip, 'stainless', 0.07);
+    q.add('stainless', turn([[0.03, 0], [0.03, 0.036], [0.022, 0.044], [0, 0.044]], 14).rotateX(Math.PI / 2).translate(0, tail + s * 0.045, 0.079), {});
+    p.mergeAt(q, at);
+    p.add('stainless', lineOf([V(centre, start, hub + s * 0.1, 0.15), V(at, 0, tail + s * 0.045, 0.112)], 0.016, 10), { wear: 1 });
+  }
   return p;
 }
 /** The guard across the first ladder: a red cage panel that drops into the deck. Centred where the script moves it. */
@@ -215,22 +231,9 @@ export function gangway(p: Part) {
   }
 }
 
-/** The crank's gearbox on its pedestal, shaft and chain guard across to the hatch's top rail, and the lamp over both. */
-export function hatchGear(p: Part) {
-  const g = new Part(), coat = { slide: true as const }, x = 1.32, z = 2.66;
-  g.add('tealGrey', box(0.5, 0.86, 0.15, 0.02, { open: ['-y'] }).translate(x, 0.43, z - 0.03), coat);
-  g.add('tealGrey', box(0.62, 0.72, 0.22, 0.035).translate(x, 1.25, z - 0.01), coat);
-  g.add('tealGrey', turn([[0.24, 0], [0.24, 0.05], [0.2, 0.075], [0, 0.075]], 32).rotateX(Math.PI / 2).translate(x, 1.28, z + 0.07), coat);
-  g.add('castDark', box(0.66, 0.03, 0.3, 0.006).translate(x, 0.015, z - 0.02), coat);
-  for (const sx of [-1, 1]) { for (const sz of [-1, 1]) g.add('stainless', hexBolt(0.016).rotateX(-Math.PI / 2).translate(x + sx * 0.28, 0.03, z - 0.02 + sz * 0.11), {}); for (const y of [0.98, 1.52]) g.add('stainless', hexBolt(0.0135).translate(x + sx * 0.26, y, z + 0.1), {}); }
-  // Drive: up out of the box, over in a guard, and down to the leaf's rack.
-  g.add('stainless', rod(0.032, 0.86, 14).translate(x, 1.6, z - 0.02), {});
-  g.add('tealGrey', box(0.2, 0.18, 0.2, 0.02).translate(x, 2.5, z - 0.02), coat);
-  g.add('stainless', lineOf([[x, 2.5, z - 0.1], [x - 0.03, 2.5, z - 0.6], [x - 0.06, 2.5, 1.78]], 0.026, 12), {});
-  g.add('tealGrey', box(0.24, 0.2, 0.22, 0.02).translate(x - 0.06, 2.5, 1.84), coat);
-  g.decal({ kind: 'plate', title: 'TOP HATCH', lines: ['14 TURNS TO OPEN', 'TANK MUST BE DRY'], w: 0.3, h: 0.14 }, x, 0.72, z + 0.048);
-  p.mergeAt(g, facing(0, GANGWAY.angle, HIGH_SHELF));
-
+/** The amber lamp over the hatch. */
+export function hatchLamp(p: Part) {
+  const coat = { slide: true as const };
   const y = TOP_HATCH.floor + TOP_HATCH.height + 0.62, q = new Part();
   q.add('castDark', box(0.98, 0.1, 0.06, 0.012).translate(0, 0.17, 0.03), coat);
   for (const s of [-1, 1]) q.add('castDark', cutPlate([[0, 0.12], [0, 0.22], [0.12, 0.22], [0.34, 0.12], [0.34, 0.06]], 0.02, { back: true, c: 0.004 }).rotateY(-Math.PI / 2).translate(s * 0.42 + 0.01, 0, 0), {});

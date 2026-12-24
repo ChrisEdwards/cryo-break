@@ -10,14 +10,15 @@ import { buildPipeMouth } from './pump-hall';
 import { lowerBore, upperBore } from './riser-bore';
 import { climbDecks } from './riser-decks';
 import { collidersOnly } from '../kit/paint';
+import { valveWheel } from '../kit/hand-valve';
 import { AXIS } from './main-pipe';
 import { buildPipePort } from './pipe-port';
 import { Part, soaked } from '../kit/round';
-import { gangway, hatchGear, tankColumn, TANK_WET } from './tank-core';
+import { gangway, hatchLamp, tankColumn, TANK_WET } from './tank-core';
 import { inspectionLamps, roofCollar, tankDome, tankFloor, tankServices, tankWall, TIDES } from './tank-shell';
 import { baffles, portHousing, tankWays } from './tank-ways';
 import {
-  around, COLUMN_TOP, CRANK, DISH, dishHeight, DOME, domeHeight, facing, FACET, FACETS, FILTERS, FIN_TIP, FINS, GANGWAY, HELIX, HIGH_SHELF, LADDERS,
+  around, COLUMN_TOP, DISH, dishHeight, DOME, domeHeight, facing, FACET, FACETS, FILTERS, FIN_TIP, FINS, GANGWAY, HATCH_WHEEL, HELIX, HIGH_SHELF, LADDERS,
   ladderYaw, LAST_CHECKPOINT, LAST_CLIMB, LAST_TOP, LOW_SHELF, mouthEnds, MOUTHS, onGangway, outward, RISER, RISER_CHECKPOINT, RUNGS_AT, SHELF,
   SIDE_HATCH, SKIN, TANK, TANK_CHECKPOINT, TANK_DOOR, TANK_DRIPS, TANK_FLOOR, TANK_R, TOP_HATCH, TOP_HATCH_OPEN, WALL_FOOT,
 } from './riser-layout';
@@ -70,13 +71,15 @@ function tank(b: LevelBuilder) {
     tankWall(shell); tankServices(shell); inspectionLamps(shell); tankDome(shell); roofCollar(shell); tankFloor(shell);
     for (const degrees of MOUTHS) portHousing(shell, degrees);
     shell.place(b, AXIS, 0, { shadow: false });
-    tankWays(p); baffles(p); gangway(p); hatchGear(p); tankColumn(b, p);
+    tankWays(p); baffles(p); gangway(p); hatchLamp(p); tankColumn(b, p);
     p.place(b, AXIS);
   });
   for (const degrees of MOUTHS) buildPipePort(b, mouthEnds(degrees));
-  // The crank stands clear of the lane, on the right of a player walking in.
-  const [cx, cy, cz] = CRANK, yaw = outward(GANGWAY.angle);
-  b.handGear({ kind: 'crank', pos: [cx + Math.sin(yaw) * 0.14, cy, cz + Math.cos(yaw) * 0.14], yaw, label: 'CRANK THE TOP HATCH', seconds: 3.4, ratchet: true, signal: TOP_HATCH_OPEN });
+  // The wheel on the hatch. The script hangs it on the leaf, so it leaves with it.
+  b.handGear({
+    kind: 'valve', pos: HATCH_WHEEL, yaw: outward(GANGWAY.angle), label: 'TURN THE HATCH WHEEL', ratchet: true, signal: TOP_HATCH_OPEN,
+    art: { turning: [{ mat: TANK_WET, geometry: valveWheel(0) }] },
+  });
   tankExtras(b);
 }
 

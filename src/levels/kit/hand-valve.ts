@@ -33,8 +33,8 @@ function rub(g: G, f: (x: number, y: number, z: number) => number) {
   return g;
 }
 
-/** The wheel alone, turning about z: five spokes with a clear run at ten and two, where the hands land. */
-function wheel(frost: number): G {
+/** The wheel alone, turning about z: five spokes with a clear run at ten and two, where the hands land. For `HandGearArt.turning`. */
+export function valveWheel(frost: number): G {
   const p = new Part(), red: Paint = 'red', on = (a: number, r: number, z: number): V3 => [Math.sin(a) * r, Math.cos(a) * r, z];
   const ring = Array.from({ length: 73 }, (_, i) => on(i / 72 * Math.PI * 2, R, RIM_Z));
   // Cast knuckles all round, and eleven years of other people's gloves.
@@ -67,7 +67,7 @@ export function handValve(b: LevelBuilder, o: HandValve) {
   b.handGear({
     kind: 'valve', pos: o.pos, yaw: o.yaw, label: o.label, signal: o.signal, interaction: o.interaction, strokeSound: o.strokeSound,
     art: {
-      turning: [{ mat: RING, geometry: wheel(frost) }],
+      turning: [{ mat: RING, geometry: valveWheel(frost) }],
       pointer: { parts: [{ mat: RING, geometry: hand() }], at: [dial[0], dial[1] - 0.045, dial[2] + 0.03], from, to },
       lamp: box(0.13, 0.028, 0.02, 0.006).translate(0, 0.198, zc + 0.166),
     },
