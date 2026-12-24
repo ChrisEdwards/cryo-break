@@ -1,14 +1,15 @@
 // Where a level's loading time goes, on the built game as players get it:
-//   npm run load-time -- [level] [--runs 5] [--profile] [--timeline] [--against <commit>] [--continue [seconds]]
+//   npm run load-time -- [level] [--runs 5] [--profile] [--timeline] [--against <commit>] [--continue [seconds]] [--windows]
 // `--timeline`: each run on one clock, page and workers side by side.
 // `--against main`: this tree and that commit by turns, in pairs: the only fair comparison on a machine others are using.
 // `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
 // the level's first frame. It also says how long the click took to be answered on screen.
+// `--windows`: shaders take as long, and hold the page in the same places, as in Chrome on Windows on a first visit (windows-shim.js).
 // Each run is a fresh page with a warm HTTP cache. Compare runs on a machine doing nothing else.
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
 import { execFileSync } from 'node:child_process';
-import { rmSync, symlinkSync } from 'node:fs';
+import { readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -16,12 +17,16 @@ const ROOT = resolve(import.meta.dirname, '..'), args = process.argv.slice(2), p
 const runs = Number(args[args.indexOf('--runs') + 1]) || 5, level = args.find((a, i) => !a.startsWith('--') && !/^\d/.test(a) && args[i - 1] !== '--against') ?? 'hydroponics';
 const against = args.includes('--against') ? args[args.indexOf('--against') + 1]! : null;
 const resume = args.includes('--continue'), think = Number(args[args.indexOf('--continue') + 1]) || 0;
+/** The title, or the level, is up. (Before 2026-12-24 the loading line vanished; now the loading screen fades.) */
+const up = () => { const e = document.getElementById('loading')!; return e.classList.contains('off') || getComputedStyle(e).display === 'none'; };
+const windows = args.includes('--windows'), shim = windows ? readFileSync(join(ROOT, 'scripts/windows-shim.js'), 'utf8') : '';
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
 if (against) await compare(against);
 await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: profile ? false : undefined } });
 const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5400 } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), times: number[] = [];
+if (windows) await context.addInitScript({ content: shim });
 if (resume) await context.addInitScript((id) => localStorage.setItem('cryo-break.save', JSON.stringify({ v: 1, difficulty: 'veteran', level: id, loadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 }, results: {} })), level);
 for (let i = 0; i <= runs; i++) {
   const page = await context.newPage(), cdp = await context.newCDPSession(page), last = profile && i === runs;
@@ -29,18 +34,19 @@ for (let i = 0; i <= runs; i++) {
   if (timeline && i) await browser.startTracing(page, { categories: ['blink.user_timing', '__metadata', 'devtools.timeline', 'disabled-by-default-v8.gc'] });
   if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}&playtest`}`);
-  await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
+  await page.waitForFunction(up, undefined, { timeout: 300000 });
   let from = 0, answered = 0;
   if (resume) {
     await page.waitForTimeout(think * 1000);
     [from, answered] = await page.evaluate(() => new Promise<[number, number]>((done) => {
       const t = performance.now(); performance.clearMeasures(); document.getElementById('contBtn')!.click();
-      requestAnimationFrame(() => requestAnimationFrame(() => done([t, document.getElementById('swap')!.classList.contains('on') ? performance.now() - t : NaN])));
+      requestAnimationFrame(() => requestAnimationFrame(() => done([t, document.getElementById('loading')!.classList.contains('off') ? NaN : performance.now() - t])));
     }));
-    await page.waitForFunction(() => !document.getElementById('swap')!.classList.contains('on'), undefined, { timeout: 120000 });
+    await page.waitForFunction(() => document.getElementById('loading')!.classList.contains('off'), undefined, { timeout: 300000 });
   }
   const ms = await page.evaluate(() => ({ total: performance.now(), marks: performance.getEntriesByType('measure').filter((m) => m.name.startsWith('load:')).map((m) => `${m.name.slice(5)} ${Math.round(m.duration)}`) }));
   ms.total -= from; if (resume) ms.marks.push(`answered in ${Math.round(answered)} ms`);
+  if (windows) ms.marks.push(`\n       ${JSON.stringify(await page.evaluate(() => (window as unknown as { __shim: { sum(): unknown } }).__shim.sum()))}`);
   if (i) times.push(ms.total); // the first fills the caches
   console.log(`${i ? `run ${i}` : 'cold '}  ${(ms.total / 1000).toFixed(2)}s  ${ms.marks.join(' · ')}`);
   if (timeline && i) lanes(JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: Slice[] });
@@ -64,7 +70,7 @@ async function compare(commit: string): Promise<never> {
     const chrome = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist'] }), context = await chrome.newContext({ viewport: { width: 1280, height: 720 } });
     for (let n = 0; n <= runs; n++) for (const i of n % 2 ? [0, 1] : [1, 0]) {
       const page = await context.newPage(); await page.goto(`${urls[i]}?level=${level}&playtest`);
-      await page.waitForFunction(() => getComputedStyle(document.getElementById('loading')!).display === 'none', undefined, { timeout: 120000 });
+      await page.waitForFunction(up, undefined, { timeout: 300000 });
       const ms = await page.evaluate(() => performance.now()); if (n) took[i]!.push(ms / 1000); await page.close();
     }
     await chrome.close();

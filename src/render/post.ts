@@ -143,6 +143,30 @@ export class Post {
     this.composer.setSize(w, h);
     const { width, height } = this.composer.inputBuffer; this.plain?.setSize(width, height);
   }
+  /** Start on the shaders of every pass, so that the first picture doesn't wait for them one after another. */
+  async compile(pause: (left: number) => Promise<unknown>) {
+    const { renderer } = this, found = new Set<THREE.ShaderMaterial>(), seen = new Set<unknown>(), last = this.composer.passes.at(-1);
+    // Passes keep their materials (and passes of their own) in fields that differ from one to the next.
+    const search = (o: unknown, deep: number) => {
+      if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o);
+      const m = o as { isShaderMaterial?: boolean; isObject3D?: boolean; isTexture?: boolean }; if (m.isShaderMaterial) { found.add(o as THREE.ShaderMaterial); return; }
+      if (m.isObject3D) { search((o as THREE.Mesh).material, 1); return; }
+      if (!deep || m.isTexture || ArrayBuffer.isView(o)) return;
+      for (const v of o instanceof Map || Array.isArray(o) ? o.values() : Object.values(o)) search(v, deep - 1);
+    };
+    const triangle = new THREE.BufferGeometry(); triangle.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); triangle.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+    const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), target = new THREE.WebGLRenderTarget(1, 1), was = renderer.getRenderTarget();
+    for (const pass of this.composer.passes) search(pass, 4);
+    const onScreen = (last as unknown as { fullscreenMaterial?: THREE.ShaderMaterial } | undefined)?.fullscreenMaterial;
+    let left = found.size;
+    for (const m of found) {
+      const quad = new THREE.Mesh(triangle, m);
+      renderer.setRenderTarget(m === onScreen ? null : target);
+      try { renderer.compile(quad, camera, scene); } finally { renderer.setRenderTarget(was); }
+      await pause(--left);
+    }
+    target.dispose(); triangle.dispose();
+  }
   /** free the render targets and passes (a new level brings a new scene, and a new Post to draw it) */
   dispose() {
     this.composer.dispose(); this.plain?.dispose();

@@ -12,7 +12,7 @@ type Caster = { root: THREE.Object3D; profile: Required<ShadowProfile>; world: T
 const S = T.shadows.moving;
 const MAX = S.maxCasters;
 const PARTS = S.maxShapes;
-const count = new Float32Array(4);
+const count = new Float32Array([0, 1024, 0, 0]);
 const centers = new Float32Array(MAX * 4);
 const fades = new Float32Array(MAX * 4);
 const transforms = new Float32Array(MAX * 16);
@@ -32,7 +32,7 @@ export const movingShadowUniforms = {
 
 export const movingShadowGLSL = /* glsl */ `
 #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 ) && ! defined( ${PLAIN} )
-  uniform vec4 movingShadowCount;
+  uniform vec4 movingShadowCount; // things, and lamps (more than there are: see lampshadows.ts)
   uniform vec4 movingShadowCenter[ ${MAX} ]; // view position and inverse squared scale
   uniform vec4 movingShadowFade[ ${MAX} ]; // squared bounds, self fade, near light and light fade
   uniform mat4 viewToMovingShadow[ ${MAX} ];

@@ -6,6 +6,7 @@ import type * as THREE from 'three';
 import { tasksOf, type Bake, type BakedLot } from './level-bake';
 import type { Report } from './level-share';
 import { crew } from './crew-staff';
+import { breathe } from '../boot/breathe';
 import { attend, type Hired } from '../staff';
 import { fillMesh, whole, type Load } from './static-lots';
 
@@ -38,12 +39,12 @@ export class LevelCrew {
   }
   private fail(why: string) { this.failed = new Refused(why); this.tell(); }
   /** Fill the meshes put up for them. Rejects with Refused if the bake turns out to be of another build of the level. */
-  async fill(meshes: readonly THREE.Object3D[]) {
+  async fill(meshes: readonly THREE.Object3D[], each: () => void = () => {}) {
     const from = performance.now(); let left = meshes.length;
     // As they come in, while there is still something to wait for.
     while (left && !this.failed) {
       if (!this.ready.length) { await new Promise<void>((r) => { this.tell = r; }); continue; }
-      for (const i of this.ready.splice(0)) { fillMesh(meshes[i] as THREE.Mesh, whole(this.loads.get(i)!)); this.loads.delete(i); left--; }
+      while (this.ready.length) { const i = this.ready.shift()!; fillMesh(meshes[i] as THREE.Mesh, whole(this.loads.get(i)!)); this.loads.delete(i); left--; each(); await breathe(); }
     }
     this.dismiss();
     performance.measure('load:waited for crew', { start: from });

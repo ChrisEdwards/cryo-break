@@ -4,7 +4,7 @@ import { GARDEN_SKY } from './heart-layout';
 import { orderIce } from '../../render/materials/ice-detail';
 import { owe } from '../../render/painters';
 import type { LevelDef } from '../types';
-import { buildHydroponics } from './build';
+import { SECTIONS, buildHydroponics, hydroponicsSections } from './build';
 import { COIL_OPEN } from './gallery-layout';
 import { JACKET_OPEN } from './coil-layout';
 import { BYPASS } from './layout';
@@ -21,6 +21,6 @@ export const hydroponics: LevelDef = {
   status: 'playable', par: 8 * 60, secrets: 4,
   coldLoadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 },
   preload: (renderer, keep) => { orderIce(); owe(loadLeafSheet()); return bakeGardenEnvironment(GARDEN_SKY, renderer, keep); },
-  build: buildHydroponics,
+  build: buildHydroponics, buildBySections: { sections: SECTIONS, run: hydroponicsSections },
   script: hydroponicsScript,
 };

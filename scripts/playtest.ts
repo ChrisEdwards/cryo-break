@@ -30,6 +30,7 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   --hud            keep the HUD in shots  --intro              keep the level's opening
   --fight          keep robots and locks on walks   --headed             show the window
   --purge          wake-cycle only, start the atrium fight with fully developed coolant mist
+  --png            shots without compression, for pictures the game will ship
   --quality low    high (the default), medium or low graphics
   --timeout 300    give up after this many seconds`;
 
@@ -38,7 +39,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     eval: { type: 'string', short: 'e' }, run: { type: 'string' }, size: { type: 'string' }, out: { type: 'string', default: 'playtest-out' },
     hud: { type: 'boolean' }, intro: { type: 'boolean' }, fight: { type: 'boolean' }, headed: { type: 'boolean' }, sheet: { type: 'boolean' },
-    purge: { type: 'boolean' }, quality: { type: 'string', default: 'high' }, timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
+    purge: { type: 'boolean' }, png: { type: 'boolean' }, quality: { type: 'string', default: 'high' }, timeout: { type: 'string', default: '300' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [level, ...words] = positionals;
@@ -82,11 +83,11 @@ const fail = (line: string) => { failed = true; console.log(`FAIL ${line}`); };
 /** save the view; returns the path relative to the repo */
 async function save(page: Page, name: string, jpeg: Buffer) {
   mkdirSync(out, { recursive: true });
-  const file = join(out, `${level}-${name.replace(/[^\w.-]+/g, '_')}.jpg`);
+  const file = join(out, `${level}-${name.replace(/[^\w.-]+/g, '_')}.${opt.png ? 'png' : 'jpg'}`);
   writeFileSync(file, jpeg);
   return relative(ROOT, file);
 }
-const grab = (page: Page) => page.screenshot({ type: 'jpeg', quality: 72 });
+const grab = (page: Page) => page.screenshot(opt.png ? { type: 'png' } : { type: 'jpeg', quality: 72 });
 
 /** labelled tiles in one image: one read instead of many */
 async function sheet(tiles: { name: string; jpeg: Buffer }[]) {

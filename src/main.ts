@@ -1,9 +1,15 @@
 import * as THREE from 'three';
 import { displayRatio, setOutputSize } from './render/output-size';
 import { Warming, compileScene } from './render/moving-shadow-draws';
-import { openStudio, paintsDry, staffed } from './render/painters';
+import { ShaderWatch } from './render/shader-watch';
+import { easels, openStudio, paintsDry, staffed } from './render/painters';
+import { breathe, wait } from './boot/breathe';
+import { fetchAll, fileList, missing } from './boot/downloads';
+import type { Graphics } from './boot/graphics';
+import type { Progress, StageId } from './boot/progress';
+import { copyReport, goSafe, params, preparePicture, safe, type LoadingScreen } from './boot/screen';
 import { ringDry } from './render/materials/ring';
-import { Game } from './game/game';
+import { Game, INIT_STEPS } from './game/game';
 import { Controller, B } from './game/controller';
 import { ControllerMenu } from './ui/controller-menu';
 import { Input } from './game/player';
@@ -31,8 +37,7 @@ import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
 
 const $ = (id: string) => document.getElementById(id)!;
-const params = new URLSearchParams(location.search);
-const quality = (params.get('q') as 'high' | 'medium' | 'low') ?? 'high';
+const quality = safe ? 'low' : (params.get('q') as 'high' | 'medium' | 'low') ?? 'high';
 setSurfaceQuality(quality);
 /** dev mode: work-in-progress (blockout) levels are reachable. ?dev, or jump straight in with ?level=<id> */
 const dev = params.has('dev') || params.has('level');
@@ -47,7 +52,13 @@ const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) 
 /** One step of a load, for `npm run load-time` to print. */
 const took = (what: string, start: number) => { performance.measure(`load:${what}`, { start }); return performance.now(); };
 
-async function boot() {
+/** What a level's load goes through on the loading screen. */
+const LEVEL_STAGES: StageId[] = ['download', 'level', 'surfaces', 'shaders', 'frame', 'shadows'];
+/** How long a load waits, once all else is ready, for the shaders that only darken surfaces under moving things. What isn't there
+ *  by then comes in while you play. */
+const PATIENCE = 12_000;
+
+export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles: Promise<void>) {
   let clock = took('code', 0);
   // the level shown behind the title (and started by its first button)
   const requested = params.get('level') ?? '';
@@ -66,9 +77,13 @@ async function boot() {
   function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = def.id in CREWED ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
   openStudio(); startAhead(first);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
+  graphics.canvas.style.display = 'block';
+  const renderer = new THREE.WebGLRenderer({ canvas: graphics.canvas, context: graphics.gl!, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // (ShaderWatch checks each once, when asking no longer costs a wait)
+  const shaders = new ShaderWatch(renderer, (what) => { console.error('shader', what); screen.note(`shader ${what}`); });
+  if (graphics.health === 'software') screen.note('software drawing');
   const fitOutput = () => { const ratio = displayRatio(quality, devicePixelRatio); setOutputSize(innerWidth, innerHeight, ratio); return ratio; };
-  let drawnShare = 1; // of the screen's pixels: the player's render resolution
+  let drawnShare = safe ? 0.75 : 1; // of the screen's pixels: the player's render resolution
   const fitPixels = () => { const ratio = fitOutput() * drawnShare; if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) renderer.setPixelRatio(ratio); };
   renderer.setPixelRatio(fitOutput());
   renderer.setSize(innerWidth, innerHeight);
@@ -82,10 +97,11 @@ async function boot() {
   const pad = new Controller();
   const padMenu = new ControllerMenu();
   const hud = new Hud();
+  screen.progress.count('engine', 2, 3); await breathe();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
   const keepTex = new Set<THREE.Texture>([env]);
-  clock = took('page', clock);
+  clock = took('page', clock); screen.progress.finish('engine'); await breathe();
 
   // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
   let game!: Game, post!: Post, loading = false, warming: Warming | null = null;
@@ -93,19 +109,24 @@ async function boot() {
   let run: RunState | null = null;
   let settings: SettingsScreen | null = null;
 
-  /** tear down the current level (if any) and build `def`, carrying `loadout` */
-  async function loadLevel(def: LevelDef, loadout: Loadout) {
+  const list = fileList();
+  /** Have a level's files and picture here before it is asked for. */
+  const fetchAhead = (def: LevelDef) => { const { here } = preparePicture(def.id); if (list) void fetchAll(list, missing(list, def.id), () => {}, here); };
+
+  /** tear down the current level (if any) and build `def`, carrying `loadout`. `thorough`: play starts right after, so the shaders with moving shadows are waited for as well */
+  async function loadLevel(def: LevelDef, loadout: Loadout, thorough: boolean) {
     if (early?.id !== def.id) startAhead(def);
     const crew = early?.crew ?? null; early = null;
-    try { await tryLevel(def, loadout, crew); }
+    try { await tryLevel(def, loadout, crew, thorough); }
     // Only while developing: the level has changed since it was last worked out. Build it here, which works it out again.
-    catch (e) { if (!(e instanceof Refused)) throw e; console.warn(`${def.id}: ${e.message} since its bake; building it on the page`); await tryLevel(def, loadout, null, true); }
+    catch (e) { if (!(e instanceof Refused)) throw e; console.warn(`${def.id}: ${e.message} since its bake; building it on the page`); await tryLevel(def, loadout, null, thorough, true); }
   }
-  async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, afresh = false) {
+  async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, thorough: boolean, afresh = false) {
+    const progress = screen.progress;
     loading = true; openStudio(); warming?.dispose(); warming = null;
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
-    hud.reset();
+    hud.reset(); shaders.begin();
     clock = performance.now();
     const g = new Game(input, hud, def);
     g.difficulty = difficulty;
@@ -113,6 +134,9 @@ async function boot() {
     g.bake = { from: afresh ? null : from, keep: import.meta.env.DEV ? (made) => { void fetch(`/baked/${def.id}.json`, { method: 'POST', body: JSON.stringify({ ...made, exact: true }) }); } : undefined };
     if (from?.lots) g.crew = crew; else crew?.dismiss();
     clock = took('waited to begin', clock);
+    let built = 0; const parts = INIT_STEPS + (def.buildBySections?.sections ?? 0) + (g.crew ? from!.lots!.length : 0) + 1;
+    const step = () => { progress.count('level', ++built, parts); progress.count('surfaces', easels.done, easels.asked, '', true); };
+    g.pace = () => { step(); return breathe(); }; g.filled = step;
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam, def.samples);
     clock = took('post', clock);
     await g.init(renderer, mats, env, p);
@@ -122,24 +146,40 @@ async function boot() {
     game = g; post = p;
     if (settings) applySettings(settings.values);
     g.camera.aspect = g.vmCam.aspect = innerWidth / innerHeight; g.camera.updateProjectionMatrix(); g.vmCam.updateProjectionMatrix();
-    // precompile shaders so the first fight doesn't hitch. As they will be used: a shader for a render target isn't the one for the screen
-    const target = new THREE.WebGLRenderTarget(1, 1);
-    renderer.setRenderTarget(target);
-    g.rehearse();
-    compileScene(renderer, g.scene, g.camera);
-    renderer.compile(g.vmScene, g.vmCam);
-    renderer.setRenderTarget(null); target.dispose();
+    // Get the shaders ready, so that the first fight doesn't hitch. The driver works on them beside the page: nothing is drawn, or
+    // asked of one, before it is done (render/shader-watch.ts).
+    g.rehearse(); await breathe();
+    const asking = (left: number) => { shaders.look(); progress.count('shaders', shaders.done, shaders.total + left, '', true); return breathe(); };
+    await compileScene(renderer, g.scene, g.camera, asking);
+    await compileScene(renderer, g.vmScene, g.vmCam, asking);
+    await p.compile(asking);
+    const warm = warming = new Warming(renderer, g.scene, g.camera, p.composer.inputBuffer);
     clock = took('shaders', clock);
     const began = clock, each = (what: string, p?: Promise<unknown>) => p?.then(() => took(`· ${what}`, began));
-    await Promise.all([paintsDry(), each('ring', ringDry()), g.standing, each('visor', hud.ready), each('pod', g.podWindow?.ready)]); // the drivers have been linking those shaders meanwhile
+    const counting = () => { progress.count('shaders', shaders.done, shaders.total, shaders.on); progress.count('surfaces', easels.done, easels.asked); };
+    await Promise.all([paintsDry().then(() => { counting(); progress.finish('surfaces'); }), each('ring', ringDry()), g.standing.then(() => progress.finish('level')), each('visor', hud.ready), each('pod', g.podWindow?.ready), each('compiled', shaders.settle(counting))]);
+    progress.finish('shaders'); screen.recorder!.record.shaders = shaders.slowest;
     clock = took('last of it', clock);
+    // Every shader's first draw, a few at a time, then the level's first picture.
+    warm.plain(); const draws = warm.left + 2; progress.count('frame', 0, draws);
+    while (warm.step(1)) { progress.count('frame', Math.max(0, draws - 2 - warm.left), draws); await breathe(); }
+    clock = took('first draws', clock);
     g.movingShadows.update(g.camera, renderer.shadowMap.enabled); // so that this draws with the same shaders as the game will
     if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool, p.composer.inputBuffer); clock = took('foliage', clock); }
-    warming = new Warming(renderer, g.scene, g.camera, p.composer.inputBuffer);
+    progress.count('frame', draws - 1, draws); await breathe();
+    // The first whole picture, behind the loading screen: the lamps' shadow maps and the passes after the world get ready in it.
+    if (!playtest) { g.idle(1 / 60); renderFrame(1 / 60); clock = took('first picture', clock); }
+    progress.finish('frame'); await breathe();
+    // Only now those with moving shadows: the driver takes its work in order, and all the rest is needed first.
+    if (thorough) { await finishWarming(warm); took('moving shadows', clock); }
     loading = false;
   }
+  /** Behind the title: the shaders with moving shadows, asked for a few at a time and drawn as they are done. The driver does them in
+   *  order, so a long queue would hold up whatever a level picked from the title needs first (11 s, as on Windows). */
+  function warmOn() { const w = warming; if (w && !w.done) void w.extra(async () => { do await wait(6); while (warming === w && !loading && !!shaders.waiting && (shaders.look(), shaders.waiting > 6)); }, 4).catch((e) => console.error(e)); }
 
-  await loadLevel(first, first.coldLoadout);
+  void firstFiles.then(() => screen.progress.finish('download'));
+  await loadLevel(first, first.coldLoadout, playtest);
 
   addEventListener('resize', () => {
     fitPixels(); renderer.setSize(innerWidth, innerHeight); post.setSize(innerWidth, innerHeight);
@@ -147,7 +187,6 @@ async function boot() {
   });
 
   // ---- menus
-  $('loading').style.display = 'none'; $('menu').style.display = 'block';
   const startBtn = $('startBtn');
   startBtn.querySelector('small')!.textContent = course ? `Enter the ${course.name.toLowerCase()}`
     : `Begin level ${first.number} · ${first.name[0]}${first.name.slice(1).toLowerCase()}${unfinished(first) ? ' (blockout)' : ''}`;
@@ -238,7 +277,6 @@ async function boot() {
   /** the loaded level begins: you're in control. Saves the run so Continue brings you back to this level's start. */
   function begin() {
     if (!run) return;
-    const from = performance.now(); warming?.finish(); warming = null; took('card', from);
     const g = game;
     const heatReadout = heatReadoutOnEntry(run, g.def.heatReadout);
     run = { ...run, heatReadout };
@@ -268,30 +306,46 @@ async function boot() {
     if (loading) return;
     run = r; pickDifficulty(r.difficulty);
     const built = !game.started && game.def === def;
-    if (!built || (!playtest && warming && !warming.done)) {
-      loading = true;
-      // take the mouse while the click still counts: a browser forgets it after a few seconds
-      if (!playtest && !usingPad) void lock().catch(() => {});
-      audio.setPaused(true); voice.stop();
-      await loadingScreen(def);
-      try { if (!built) await loadLevel(def, r.loadout); }
-      catch (e) { console.error(e); document.exitPointerLock(); $('swap').classList.add('failed'); swapLine('This deck would not load. Reload the page to try again.'); return; }
-      input.endFrame();
-      begin(); loading = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => $('swap').classList.remove('on')));
-      return;
-    }
-    begin();
+    if (built && (!warming || warming.done)) { begin(); return; }
+    loading = true;
+    // take the mouse while the click still counts: a browser forgets it after a few seconds
+    if (!playtest && !usingPad) void lock().catch(() => {});
+    audio.setPaused(true); voice.stop();
+    const files = missing(list, def.id), picture = preparePicture(def.id).here, progress = screen.begin({ id: def.id, kicker: `LEVEL ${def.number}`, name: def.name, blurb: def.blurb }, built ? ['shadows'] : files.length ? LEVEL_STAGES : LEVEL_STAGES.slice(1));
+    await shown();
+    try {
+      if (built) await finishWarming(warming!);
+      else {
+        if (files.length) void fetchAll(list!, files, screen.received, picture).all.then(() => progress.finish('download'));
+        await loadLevel(def, r.loadout, true);
+      }
+    } catch (e) { console.error(e); document.exitPointerLock(); screen.fail('This deck would not load. Reload the page to try again.', e instanceof Error ? e.message : String(e)); return; }
+    input.endFrame();
+    begin(); loading = false; screen.recorder!.record.shaders = shaders.slowest;
+    if (playtest) arrived(); // (nothing is drawn until the script asks)
   }
-  const swapLine = (text: string) => { $('swap').querySelector('.loadbar span')!.textContent = text; };
-  /** Say at once that the click was heard. Resolves when it is on screen: loading then holds the page for seconds. */
-  async function loadingScreen(def: LevelDef) {
-    const el = $('swap'), put = (what: string, text: string) => { el.querySelector(what)!.textContent = text; };
-    put('.kicker', `LEVEL ${def.number}`); put('.logo', def.name); put('.lede', def.blurb); swapLine('Initialising station systems…');
-    el.querySelector<HTMLElement>('.shot')!.style.backgroundImage = `url('${import.meta.env.BASE_URL}levels/${def.id}.jpg')`;
-    el.classList.remove('failed'); el.classList.add('on');
-    // a hidden tab draws no frames: don't wait for one there
-    await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), new Promise<void>((r) => setTimeout(r, 200))]);
+  function renderFrame(dt: number) {
+    renderer.info.reset(); // counted across scene, shadows and post, read by __cryo.render()
+    game.movingShadows.update(game.camera, renderer.shadowMap.enabled);
+    lampShadows.beginFrame(game.scene, game.time.real, game.shadowVisibilityVersion);
+    post.render(dt);
+  }
+  /** The shaders with moving shadows, before play. Without them things only miss those shadows, so not for longer than PATIENCE. */
+  async function finishWarming(w: Warming) {
+    const { progress } = screen, from = performance.now(), before = shaders.done;
+    const tell = (left = 0) => { shaders.look(); progress.count('shadows', shaders.done - before, shaders.total - before + left, shaders.on, left > 0); };
+    await w.extra(async (left) => { tell(left); await breathe(); });
+    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); if (w.step(1)) await breathe(); else await wait(6); }
+    if (!w.done) screen.note(`${w.left} of the shaders with moving shadows weren't ready, and finish during play`);
+  }
+  /** The loading screen has been drawn. (A hidden tab draws no frames: don't wait for one there.) */
+  const shown = () => Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), wait(200)]);
+  /** The level's first picture is up: the loading screen can go. */
+  function arrived() {
+    if (!screen.up) return;
+    for (const s of screen.progress.stages) screen.progress.finish(s.id);
+    screen.recorder!.record.shaders = shaders.slowest; screen.end();
+    if (warming && !warming.done) warmOn();
   }
 
   // Continue: the saved run, at the start of the level you'd reached (only offered beyond level 1)
@@ -302,7 +356,7 @@ async function boot() {
     c.querySelector('small')!.textContent = `Level ${d.number} · ${d.name[0]}${d.name.slice(1).toLowerCase()}`;
     startBtn.classList.remove('primary'); startBtn.querySelector('b')!.textContent = 'New game';
     pickDifficulty(saved.difficulty);
-    startAhead(d);
+    startAhead(d); void firstFiles.then(() => fetchAhead(d));
     c.addEventListener('click', () => void play(d, saved));
   }
   startBtn.addEventListener('click', () => void play(first, newRun(first.id, difficulty, first.coldLoadout)));
@@ -384,7 +438,7 @@ async function boot() {
       if (!asked) saveRun(run);
       nextBtn.style.display = ''; nextBtn.textContent = `CONTINUE — LEVEL ${next.number} · ${next.name}`;
       $('r-next').textContent = unfinished(next) ? 'WORK IN PROGRESS: PLAYABLE START TO FINISH, ROOMS STILL IN BLOCKOUT' : '';
-      startAhead(next);
+      startAhead(next); fetchAhead(next);
       nextBtn.onclick = () => void play(next, run!);
     } else {
       if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; if (!asked) saveRun(run); }
@@ -529,12 +583,6 @@ async function boot() {
     render() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, fps: fpsEl.textContent, shadowCalls: lampShadows.calls, shadowTriangles: lampShadows.triangles }; },
     renderer,
   };
-  const renderFrame = (dt: number) => {
-    renderer.info.reset(); // counted across scene, shadows and post, read by __cryo.render()
-    game.movingShadows.update(game.camera, renderer.shadowMap.enabled);
-    lampShadows.beginFrame(game.scene, game.time.real, game.shadowVisibilityVersion);
-    post.render(dt);
-  };
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
@@ -548,14 +596,24 @@ async function boot() {
       else if (!game.finished) game.update(dt);
     }
     renderFrame(dt);
-    if (!game.started && warming && !warming.done) warming.step(); // behind the title
+    if (screen.up) requestAnimationFrame(arrived); else warmMore();
     requestAnimationFrame(frame);
   };
+  const prep = $('prep');
+  /** A frame's share of what is left of the shaders: behind the title, and in play if the driver was slow. */
+  function warmMore() {
+    const w = warming; if (!w) return;
+    if (w.done) { warming = null; prep.textContent = ''; return; }
+    shaders.look(); w.step();
+    if (!game.started) { const text = shaders.done < shaders.total ? `Compiling shaders in the background: ${shaders.done} of ${shaders.total}` : ''; if (prep.textContent !== text) prep.textContent = text; }
+  }
+  $('reportBtn').addEventListener('click', (e) => void copyReport(e.currentTarget as HTMLElement));
+  const safeBtn = $('safeBtn'); if (safe) { safeBtn.hidden = false; safeBtn.textContent = 'Safe start is on: go back to full lighting'; safeBtn.addEventListener('click', () => goSafe(false)); }
   if (!playtest) { requestAnimationFrame(frame); return; }
+  arrived();
   const { installPlaytest } = await import('./dev/playtest');
   Object.assign((window as unknown as { __cryo: object }).__cryo, {
     playtest: installPlaytest({ game: () => game, input, render: () => renderFrame(1 / 60) }),
   });
 }
 
-boot().catch((e) => { console.error(e); $('loading').textContent = 'BOOT FAILURE: ' + (e?.message ?? e); });

@@ -90,6 +90,8 @@ interface WaveRun { def: LevelData['waves'][0]; idx: number; alive: Set<Enemy>; 
 
 export type { Speaker };
 
+/** How often `Game.init` waits for `pace`, besides once a section. */
+export const INIT_STEPS = 14;
 export class Game {
   handGear!: HandGear;
   foliage?: Foliage;
@@ -129,6 +131,10 @@ export class Game {
   buildStats = { coplanar: { moved: 0, ms: 0, baked: false } };
   /** what the build worked out about this level's geometry (level-bake.ts), and the workers making it; set before init */
   bake: LevelBuilder['bake']; crew: LevelCrew | null = null;
+  /** `init` waits for this between its steps, INIT_STEPS of them and one for each of the level's sections, so that a loading page can draw. */
+  pace: () => Promise<void> = async () => {};
+  /** another of the crew's meshes is in the level */
+  filled: () => void = () => {};
   /** the static geometry is all there */
   standing: Promise<void> = Promise.resolve();
   doors: Door[] = []; fracts: Fract[] = []; canisters: Canister[] = []; pickups: Pickup[] = []; lamps: Lamp[] = []; waves: WaveRun[] = [];
@@ -221,21 +227,24 @@ export class Game {
     // level
     const b = new LevelBuilder(this.physics); b.level = this.def.id; b.bake = this.bake; b.crewed = this.def.id in CREWED;
     let clock = performance.now(); const took = (what: string) => { performance.measure(`load: · ${what}`, { start: clock }); clock = performance.now(); };
-    this.def.build(b); took('build');
+    const bySections = this.def.buildBySections;
+    if (bySections) for (const _ of bySections.run(b)) await this.pace(); else this.def.build(b);
+    took('build'); await this.pace();
     const names = b.materialNames(), ring = names.some((n) => n.startsWith(RING)) ? ringMaps(renderer) : null; // decodes while the level builds
     ensureMaterials(mats, names);
     // every robot this level fields wears a unique skin baked once a session: bake them now, not at a wave's first spawn
     const fielded = new Set<string>([...b.data.waves.flatMap((w) => w.waves.flat().map((sp) => sp.type)), ...b.data.dormant.map((d) => d.type), ...(b.data.reinforce?.squads.flatMap((q) => q.units) ?? [])]);
     for (const t of fielded) (ROBOT_SKINS as Record<string, { materials(): unknown } | undefined>)[t]?.materials();
-    took('materials'); this.level = b.data;
+    took('materials'); await this.pace(); this.level = b.data;
     let built: THREE.Group;
     if (this.crew && fits(this.bake!.from, b.staticPieces())) {
       built = b.frame(mats, this.crew.lots(this.bake!.from));
-      this.standing = Promise.all([this.crew.fill([...built.children]), ring?.ready]).then(() => {});
+      this.standing = Promise.all([this.crew.fill([...built.children], () => this.filled()), ring?.ready]).then(() => {});
       this.standing.catch(() => {}); // (whoever waits for it hears of it)
     } else { this.crew?.dismiss(); built = b.build(mats); await ring?.ready; }
     took('frame'); this.scene.add(built); this.buildStats = { coplanar: b.coplanar };
     if (b.coplanar.ms) performance.measure(b.coplanar.baked ? 'load:planes known' : 'load:planes searched for', { start: performance.now() - b.coplanar.ms, duration: b.coplanar.ms });
+    await this.pace();
     this.zoneMeshes = built.children.filter((o) => o.userData.zone !== undefined);
     const water = this.level.water;
     if (water.tanks.length || water.flows.length || water.panes.length) {
@@ -247,12 +256,13 @@ export class Game {
       object.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.mat) o.material = this.mats[o.userData.mat]; });
       this.scene.add(object); this.tagZone(object, v3(at), true);
     }
+    await this.pace();
     if (this.level.foliage.length) {
       this.foliage = new Foliage(this.scene, this.level.foliage, (root, at) => this.tagZone(root, at),
         (point) => this.physics.ray(point, DOWN, 12, Q_WORLD)?.point.y ?? point.y - 12,
         (point, thickness) => audio.play('foliage_snap', { pos: point, volume: Math.min(0.85, 0.38 + thickness * 4), pitch: 1.16 - Math.min(0.43, thickness * 3) }));
     }
-    this.builder = b;
+    this.builder = b; await this.pace();
     for (let i = 0; i < 10; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); if (renderer.shadowMap.enabled) castFrom(l); this.scene.add(l); this.lightPool.push(l); }
     for (let i = 0; i < 4; i++) {
       const l = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.55, 2);
@@ -268,13 +278,18 @@ export class Game {
       // It belongs to the room it faces, whichever side of a wall it hangs on.
       this.tagZone(sc.root, sc.root.getWorldPosition(new THREE.Vector3()).addScaledVector(sc.root.getWorldDirection(new THREE.Vector3()), 0.8), true);
     }
+    await this.pace();
     for (const d of this.level.doors) this.addDoor(d);
+    await this.pace();
     this.handGear = new HandGear(this, this.level.handGear, mats);
     this.director = new HeatDirector(this, this.level.squadPorts, this.level.reinforce, mats);
+    await this.pace();
     for (const f of this.level.fracts) this.addFract(f);
+    await this.pace();
     for (const c of this.level.canisters) this.addCanister(v3(c));
     this.projectiles = new Projectiles(this);
     this.weapons = new Weapons(this, mats);
+    await this.pace();
     this.dropModels = new DropModels(this.scene, mats.steel);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw);
     // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
@@ -284,11 +299,12 @@ export class Game {
       if (kind === 'steam') for (let i = 0; i < 16; i++) this.fx.smoke.spawn(pos, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.8), rnd(-0.6, 0.6)).multiplyScalar(2.5), new THREE.Color(0.75, 0.8, 0.85), rnd(0.25, 0.5), rnd(1.2, 2.2), 0.1, 1.5, 1.2, 0.18);
     });
     for (const w of this.level.waves) this.waves.push({ def: w, idx: -1, alive: new Set(), delay: 0, done: false, stages: [], stall: 0 });
-    took('things'); this.script.init?.(); took('script');
+    took('things'); await this.pace(); this.script.init?.(); took('script'); await this.pace();
     this.buildSpark();
     this.player = new Player(this);
     this.player.init(v3(this.level.start), this.level.startYaw);
     this.checkpoint.pos.copy(v3(this.level.zones[0].checkpoint)); this.checkpoint.yaw = this.level.zones[0].yaw;
+    await this.pace();
     // robots are already standing in their rooms: nothing appears out of thin air when you walk in
     for (const w of this.waves) if (!w.def.arrive) {
       w.stages = w.def.waves.map((stage, i) => stage.map((sp) => {
@@ -299,7 +315,7 @@ export class Game {
         return e;
       }));
     }
-    castShadows(this.scene);
+    await this.pace(); castShadows(this.scene);
     void renderer;
   }
 
@@ -862,7 +878,7 @@ export class Game {
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
   /** what a first kill leaves behind, made while the level loads */
-  rehearse() { this.fx.rehearse(this.enemies.map((e) => e.root)); this.dropModels.rehearse(); }
+  rehearse() { this.fx.rehearse(this.enemies.map((e) => e.root)); this.dropModels.rehearse(); castShadows(this.scene); }
 
   spawnEnemy(type: EnemyType, pos: THREE.Vector3, alerted = false, wave?: WaveRun, arrival = true) {
     const make = ENEMY_TYPES[type];

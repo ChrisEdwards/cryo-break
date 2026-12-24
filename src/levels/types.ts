@@ -49,6 +49,8 @@ export interface LevelDef {
   /** Fetch what the level can't be built without (the garden's leaf sheet). */
   preload?(renderer?: THREE.WebGLRenderer, keep?: Set<THREE.Texture>): Promise<unknown>;
   build(b: LevelBuilder): void;
+  /** The same build, a section at a time, so that a loading page can draw in between. `sections`: how many. */
+  buildBySections?: { sections: number; run(b: LevelBuilder): Iterable<void> };
   script(g: Game): LevelScript;
 }
 

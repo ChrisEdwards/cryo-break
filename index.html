@@ -384,7 +384,6 @@
   .small { font-size: 12px; letter-spacing: 3px; opacity: .55; margin-top: 26px; line-height: 2; }
   .opt { margin: 18px auto; font-size: 13px; letter-spacing: 3px; display: flex; gap: 12px; align-items: center; justify-content: center; }
   input[type=range] { width: 200px; accent-color: var(--cyan); }
-  #loading { font-size: 14px; letter-spacing: 6px; opacity: .7; }
   #report table { margin: 20px auto; border-collapse: collapse; font-size: 20px; letter-spacing: 3px; }
   #report td { padding: 6px 28px; text-align: left; } #report td + td { text-align: right; font-variant-numeric: tabular-nums; color: var(--cyan); }
   #grade { font-size: 130px; font-weight: 800; color: var(--amber); text-shadow: 0 0 40px var(--amber); line-height: 1; }
@@ -417,18 +416,39 @@
   .keys { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px; font-family: system-ui, sans-serif; font-size: 13px; color: #9fb4c0; }
   .keys kbd, .help kbd { font-family: inherit; font-weight: 700; font-size: 12px; color: var(--cyan); border: 1px solid rgba(95,227,240,.45); border-bottom-width: 2px; padding: 1px 7px; margin-right: 5px; background: rgba(95,227,240,.08); border-radius: 3px; }
   .keys .hp { opacity: .6; }
-  .loadbar { position: relative; height: 3px; background: rgba(255,255,255,.08); margin: 10px 0 30px; max-width: 420px; overflow: visible; }
-  .loadbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transform-origin: 0 50%; will-change: transform; animation: load 1.4s ease-in-out infinite; }
-  .loadbar span { position: absolute; top: 10px; font-size: 13px; letter-spacing: 3px; opacity: .7; }
-  /* transforms only: they keep moving while the page is too busy loading to draw */
-  @keyframes load { 0% { transform: scaleX(.25) } 50% { transform: translateX(75%) } 100% { transform: translateX(250%) scaleX(0) } }
-  /* ---- between levels: up the moment you click, down with the level's first frame */
-  #swap { z-index: 40; background: #02060a; }
-  #swap .shot { position: absolute; inset: 0; background: center/cover no-repeat; opacity: .5; }
-  #swap::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(1,4,8,.95) 0%, rgba(1,4,8,.8) 36%, rgba(1,4,8,.25) 75%, rgba(0,0,0,.45) 100%); }
-  #swap .mcol { position: relative; z-index: 1; }
-  #swap .loadbar { margin-top: 34px; }
-  #swap.failed .loadbar i { animation: none; width: 100%; background: var(--red); box-shadow: 0 0 10px var(--red); }
+  /* ---- the loading screen (src/boot/screen.ts). What moves by itself moves by transforms: they go on while the page is busy */
+  #loading { display: grid; z-index: 40; background: #02060a; transition: opacity .45s ease-out; }
+  #loading.off { opacity: 0; pointer-events: none; }
+  #l-shot { position: absolute; inset: 0; background: center/cover no-repeat; opacity: 0; transition: opacity .5s; }
+  #l-shot.on { opacity: 1; }
+  #loading::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(1,4,8,.94) 0%, rgba(1,4,8,.82) 30%, rgba(1,4,8,.18) 66%, rgba(1,4,8,.12) 100%), linear-gradient(0deg, rgba(1,4,8,.6), transparent 30%); }
+  #loading .mcol { position: relative; z-index: 1; width: auto; } #loading .lede { min-height: 1.55em; }
+  .lpanel { font-size: clamp(14px, .84vw, 26px); width: min(36em, 88vw); margin-top: 6px; } /* sizes below are shares of it */
+  .lhead { display: flex; align-items: flex-end; gap: 1.1em; min-height: 4.1em; }
+  .lhead .pct { font-size: 4.5em; font-weight: 800; line-height: .82; color: #eaf6ff; font-variant-numeric: tabular-nums; min-width: 2.1em; letter-spacing: -1px; }
+  .lhead .pct i { font-style: normal; font-size: .36em; font-weight: 600; color: var(--cyan); margin-left: 5px; letter-spacing: 0; }
+  .lhead .what { flex: 1; min-width: 0; padding-bottom: 2px; }
+  #l-now { font-size: 1.2em; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--cyan); }
+  #l-note { font: .88em/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; color: #9fb8c6; height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lbar { position: relative; height: .9em; margin: .9em 0 1em; background: rgba(130,175,205,.13); overflow: hidden; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+  #l-fill { position: absolute; inset: 0; background: linear-gradient(90deg, #2b9fb4, var(--cyan)); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s ease-out; will-change: transform; overflow: hidden; }
+  .lbar .sheen { position: absolute; top: 0; bottom: 0; left: 0; width: 22%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); animation: sheen 1.9s linear infinite; will-change: transform; }
+  .lbar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(2,6,10,.95) 12px 14px); }
+  @keyframes sheen { from { transform: translateX(-100%) } to { transform: translateX(560%) } }
+  #l-stages { list-style: none; display: grid; gap: .38em; margin: 0; padding: 0; font-size: 1em; letter-spacing: .1em; }
+  #l-stages li { display: grid; grid-template-columns: 1.1em 1fr auto; align-items: center; color: #6f8797; transition: color .25s; }
+  #l-stages li i { width: .45em; height: .45em; border: 1px solid currentColor; transform: rotate(45deg); }
+  #l-stages li em { font: .88em ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  #l-stages li.running { color: #eaf6ff; } #l-stages li.running i { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+  #l-stages li.done { color: #8fb0c4; } #l-stages li.done i { background: currentColor; }
+  #l-warn, #l-past { font-family: system-ui, 'Segoe UI', sans-serif; font-size: .9em; line-height: 1.5; margin-top: 1em; padding: .6em .9em; border-left: 3px solid var(--amber); background: rgba(40,24,4,.6); color: #ffdca6; }
+  .lacts { display: flex; gap: 20px; margin-top: 1em; }
+  .link { font: max(13px, .85em) system-ui, 'Segoe UI', sans-serif; color: #9fb8c6; background: none; border: 0; padding: 3px 0; border-bottom: 1px solid rgba(159,184,198,.35); cursor: pointer; }
+  .link:hover, .link:focus-visible { color: #eaf6ff; border-color: var(--cyan); outline: none; }
+  #loading.failed #l-now { color: var(--red); } #loading.failed #l-fill { background: var(--red); } #loading.failed .sheen { display: none; }
+  #menu .lacts { margin-top: 18px; align-items: baseline; } #prep { font: 13px system-ui, 'Segoe UI', sans-serif; color: #9fb8c6; font-variant-numeric: tabular-nums; }
+  #loading [hidden], #menu [hidden] { display: none; }
+  @media (max-height: 760px) { #loading .logo { font-size: 58px; } #loading .lede { margin-bottom: 14px; } }
   .pgrid { display: flex; align-items: center; gap: 40px; width: 100%; }
   .pmenu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 14px; max-width: 380px; }
   .pmenu .btn { min-width: 0; width: 100%; }
@@ -552,8 +572,7 @@
   <div class="kicker">AEGIS-9 DEEP STORAGE STATION · DECK 2</div>
   <h1 class="logo">CRYO<span>-</span>BREAK</h1>
   <div class="lede">You are the one sleeper the station's AI failed to keep asleep. Break out of your pod, find the keycards, reach the Spire Lift.</div>
-  <div id="loading" class="loadbar"><i></i><span>Initialising station systems…</span></div>
-  <div id="menu" style="display:none">
+  <div id="menu">
     <div class="sect">Difficulty</div>
     <div class="diff">
       <button class="btn dcard" data-d="operator"><b>Operator</b><small>Story first. Robots hit softer and fire slower, more health and cells drop.</small><em>EASY</em></button>
@@ -564,6 +583,7 @@
     <div id="lvlsel"><div class="sect">Level select <span>· starts fresh with that level's standard loadout</span></div><div id="lvlgrid"></div></div>
     <div class="keys pad-only"><span><kbd>✕</kbd> select / jump</span><span><kbd>○</kbd> back / dash</span><span><kbd>□</kbd> interact</span><span><kbd>R2</kbd> fire</span><span><kbd>L2</kbd> precision</span><span><kbd>Options</kbd> pause · controls</span></div>
     <div class="keys keyboard-only"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">USB controller · press any button</span></div>
+    <div class="lacts"><span id="prep"></span><button class="link" id="safeBtn" hidden></button><button class="link" id="reportBtn">Copy load report</button></div>
   </div>
 </div></div>
 
@@ -620,12 +640,24 @@
   <button class="btn primary" id="nextBtn" style="display:none">CONTINUE</button> <button class="btn" id="againBtn">PLAY AGAIN</button> <button class="btn" id="titleBtn">TITLE SCREEN</button>
   <div class="small" id="r-next">LEVEL 2 — HYDROPONICS — COMING SOON</div>
 </div></div>
-<div id="swap" class="screen menu-screen"><div class="shot"></div><div class="mcol">
-  <div class="kicker"></div>
-  <h1 class="logo"></h1>
-  <div class="lede"></div>
-  <div class="loadbar"><i></i><span></span></div>
+<div id="loading" class="screen menu-screen"><div id="l-shot"></div><div class="mcol">
+  <div class="kicker" id="l-kicker">AEGIS-9 DEEP STORAGE STATION · DECK 2</div>
+  <h1 class="logo" id="l-name">CRYO-BREAK</h1>
+  <div class="lede" id="l-blurb"></div>
+  <div class="lpanel">
+    <div class="lhead"><div class="pct"><span id="l-percent">0</span><i>%</i></div><div class="what"><div id="l-now">Starting</div><div id="l-note"></div></div></div>
+    <div class="lbar" id="l-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="l-fill"><div class="sheen"></div></div></div>
+    <ol id="l-stages"></ol>
+    <div id="l-past" hidden></div><div id="l-warn" role="status" hidden></div>
+    <div class="lacts"><button class="link" id="l-safe" hidden>Safe start: simpler lighting</button><button class="link" id="l-reload" hidden>Reload the page</button><button class="link" id="l-copy">Copy load report</button></div>
+  </div>
 </div></div>
+<script>
+  // The game's first script is only a few kilobytes: if it isn't running by now, it never came.
+  addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) lost('did not arrive'); }, true);
+  setTimeout(() => { if (document.getElementById('l-now').textContent === 'Starting') lost('has not arrived after 20 seconds'); }, 20000);
+  function lost(how) { const w = document.getElementById('l-warn'); w.hidden = false; w.textContent = `The game’s first file ${how}. Check the connection and reload the page. If you came here just after an update, wait a minute first.`; document.getElementById('l-reload').hidden = false; document.getElementById('l-reload').onclick = () => location.reload(); }
+</script>
 <script type="module" src="/src/start.ts"></script>
 </body>
 </html>

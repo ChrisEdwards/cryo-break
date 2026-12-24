@@ -21,7 +21,9 @@ import { shaftStencil } from './shaft-stencil';
 const ICE_LIGHT = 0x9ce8ff;
 const AMBER = 0xffae65;
 
-export function buildHydroponics(b: LevelBuilder) {
+export function buildHydroponics(b: LevelBuilder) { for (const _ of hydroponicsSections(b)); }
+export const SECTIONS = 13;
+export function* hydroponicsSections(b: LevelBuilder): Iterable<void> {
   b.localDoorFrames = true;
   const { data: d } = b;
   d.start = [SPIRE.x + HATCH_X, STRANDED_Y, SPIRE.z + HATCH_Z + 1.36];
@@ -37,21 +39,21 @@ export function buildHydroponics(b: LevelBuilder) {
     reverb: 'corridor', fog: 0x18252a, fogDensity: 0.021, sky: 0x97cdd2, ground: 0x293432, exposure: 1.11, amb: 0.40, cold: 0.80,
   });
 
-  b.claim('spire-shaft', () => { collidersOnly(b, () => { buildSpireShaft(b, CAR_ROOF); shaftStructure(b); }); buildShaft(b); });
-  b.claim('spire-access', () => { collidersOnly(b, () => accessStructure(b)); dressAccess(b, ACCESS, accessRoof); });
-  buildQuarantine(b);
-  buildNursery(b);
+  b.claim('spire-shaft', () => { collidersOnly(b, () => { buildSpireShaft(b, CAR_ROOF); shaftStructure(b); }); buildShaft(b); }); yield;
+  b.claim('spire-access', () => { collidersOnly(b, () => accessStructure(b)); dressAccess(b, ACCESS, accessRoof); }); yield;
+  buildQuarantine(b); yield;
+  buildNursery(b); yield;
   // These boxes overlap the hall's, and the garden's first two overlap the garden, so their zones come first.
-  buildGardenAirlock(b, HALL_AIR);
+  buildGardenAirlock(b, HALL_AIR); yield;
   // The way out runs up the middle of the garden, inside its box.
-  buildRiser(b);
-  buildHeart(b);
-  buildJacketLane(b);
-  buildSeedArchive(b);
-  buildTowerHall(b);
-  buildPumpHall(b);
-  buildBrineGallery(b);
-  buildCoilVault(b);
+  buildRiser(b); yield;
+  buildHeart(b); yield;
+  buildJacketLane(b); yield;
+  buildSeedArchive(b); yield;
+  buildTowerHall(b); yield;
+  buildPumpHall(b); yield;
+  buildBrineGallery(b); yield;
+  buildCoilVault(b); yield;
 }
 
 /** The shaft's colliders beyond the shared well: the way from the car's roof to the lobby. access-dress.ts draws over them. */

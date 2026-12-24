@@ -64,9 +64,10 @@ patch('lights_fragment_begin', /vec3 geometryPosition = - vViewPosition;/, /* gl
   #if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 ) && ! defined( ${PLAIN} )
     uint movingCandidates = receiveShadow ? movingShadowCandidates( geometryPosition ) : 0u;
     #ifdef ${PATCH}
-      // Every lamp in one loop: a copy of the code for each makes the patch's shader slower to compile.
+      // Every lamp in one loop: a copy of the code for each makes the patch's shader slower to compile. The count comes from a
+      // uniform as well, or Direct3D's compiler writes the loop out lamp by lamp: 4.7 s a shader, and 2.0 with it.
       float movingLit[ NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS ];
-      for ( int k = 0; k < NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS; k ++ ) {
+      for ( int k = 0; k < NUM_POINT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS && k < int( movingShadowCount.y ); k ++ ) {
         vec3 at = vec3( 0.0 ); float strength = 0.0, range = 0.0;
         #if NUM_POINT_LIGHT_SHADOWS > 0
           if ( k < NUM_POINT_LIGHT_SHADOWS ) { at = pointLights[ k ].position; strength = pointLightShadows[ k ].shadowIntensity; range = pointLights[ k ].distance; }

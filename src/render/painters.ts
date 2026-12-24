@@ -2,9 +2,12 @@
 // its painter is done; `paintsDry` is the moment to draw the first frame. Outside a load (or without workers: tests,
 // node) a job is painted in place, so nothing ever shows up blank.
 import type * as THREE from 'three';
+import { breathe } from '../boot/breathe';
 import { paint, washBrushes, type Painted, type PaintJob } from './paint-jobs';
 
 interface Task { id: number; job: PaintJob; again?: () => PaintJob; done: (p: Painted) => void; by: Painter }
+/** Jobs painted since the studio opened, and jobs ordered. */
+export const easels = { done: 0, asked: 0 };
 interface Painter { worker: Worker; ready: boolean; load: number }
 let open = false, shut = false, painters: Painter[] = [], next = 0, settled: (() => void)[] = [], arrived: (() => void)[] = [];
 const tasks = new Map<number, Task>(), owed = new Map<THREE.Texture, Task>();
@@ -15,7 +18,7 @@ const tasks = new Map<number, Task>(), owed = new Map<THREE.Texture, Task>();
  */
 export function openStudio() {
   if (open || typeof Worker === 'undefined') return;
-  open = true;
+  open = true; easels.done = easels.asked = 0;
   // One core stays with the page, one with the GPU's process.
   const most = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
   while (painters.length < most) hire();
@@ -37,7 +40,7 @@ export function commission(job: PaintJob, fills: THREE.Texture[], done: (p: Pain
   const by = painters.reduce((x, y) => (y.load < x.load ? y : x)), task: Task = { id: next++, job, again: give?.again, done, by };
   for (const t of fills) owed.set(t, task);
   // Dealt out at once, not as they fall idle: the page is too busy to hear that one has.
-  tasks.set(task.id, task); by.load += cost(job); by.worker.postMessage({ id: task.id, job }, give?.away ?? []);
+  easels.asked++; tasks.set(task.id, task); by.load += cost(job); by.worker.postMessage({ id: task.id, job }, give?.away ?? []);
 }
 /** About how many ms a job takes. */
 const cost = (job: PaintJob) => (job.kind === 'weather' || job.kind === 'skin' ? (job.kind === 'skin' ? job.size : job.args[0]) ** 2 / 7000 : job.kind === 'pattern' ? { ice: 500, rime: 370, ripple: 120 }[job.name] : job.kind === 'deck' ? 25 : 110);
@@ -60,7 +63,7 @@ export function whenPainted(t: THREE.Texture, work: () => void) {
 }
 /** Every job is done. Lets the workers go, and their scratch memory with them. */
 export async function paintsDry() {
-  for (const work of chores.splice(0)) work();
+  while (chores.length) { chores.shift()!(); await breathe(); }
   const from = performance.now();
   if (tasks.size) await new Promise<void>((r) => settled.push(r));
   await Promise.all(promised.splice(0));
@@ -86,6 +89,7 @@ function hire() {
 }
 function finish(task: Task, made: Painted) {
   if (!tasks.delete(task.id)) return;
+  easels.done++;
   for (const [t, k] of owed) if (k === task) owed.delete(t);
   task.done(made);
   if (!tasks.size) for (const r of settled.splice(0)) r();

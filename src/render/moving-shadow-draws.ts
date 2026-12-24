@@ -175,6 +175,11 @@ export function gather(patches: Rect[], most = 3): Rect[] {
 }
 
 const twins = { [PLAIN]: new WeakMap<THREE.Material, THREE.Material>(), [PATCH]: new WeakMap<THREE.Material, THREE.Material>() };
+/** Materials whose shader with the moving shadows isn't there yet (`Warming`), and how many draws it still needs. Until then
+ *  a surface goes without them: waiting would hold the page. */
+const unready = new Map<THREE.Material, number>();
+/** Nobody has asked for any of those shaders yet. */
+let unasked = false;
 const isLit = (m: THREE.Material) => { const k = m as THREE.MeshStandardMaterial & THREE.MeshLambertMaterial & THREE.MeshPhongMaterial & THREE.MeshToonMaterial; return k.isMeshStandardMaterial || k.isMeshLambertMaterial || k.isMeshPhongMaterial || k.isMeshToonMaterial; };
 /** A material's twin: the original seen through one extra define. Whatever is set on the original, now or later, holds
  *  for both, shader hooks and cache key included. */
@@ -294,7 +299,7 @@ export function installShadowDraws(renderer: THREE.WebGLRenderer) {
     if (!object.receiveShadow || !cones.pairs.length) { plain(); return; }
     const batch = (object as THREE.BatchedMesh).isBatchedMesh ? object as THREE.BatchedMesh : null, bounds = object instanceof CellMesh ? object.boundingBox! : boundsOf(object, geometry) ?? EVERYWHERE;
     let near = cones.reaching(bounds);
-    if (!near.length) { plain(); return; }
+    if (!near.length || unasked || unready.has(material)) { plain(); return; }
     if (!redraws(material) || renderer.getRenderTarget()?.scissorTest) { full(); return; }
     const patches: Rect[] = [], all = bounds === EVERYWHERE ? WHOLE : screenRect(cornersOf(bounds), camera);
     const look = (box: THREE.Box3, p: Pair) => { const rect = screenRect(shadowSpace(box, p), camera); if (rect) patches.push(rect); };
@@ -356,49 +361,84 @@ const drawable = (scene: THREE.Scene) => { const all: THREE.Mesh[] = []; scene.t
 /** The shader that can darken a surface: its patch, or for see-through things the whole one. */
 const darkened = (m: THREE.Material, of: THREE.Mesh) => !of.receiveShadow ? twinOf(m, PLAIN) : redraws(m) ? twinOf(m, PATCH) : m;
 
-/** Compile a scene's shaders as the game will use them, but for the patches: those are for `Warming`. */
-export function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
-  if (!renderer.shadowMap.enabled) { renderer.compile(scene, camera); return; }
-  dressed(drawable(scene), (m) => isLit(m) ? twinOf(m, PLAIN) : m, () => renderer.compile(scene, camera));
+const STOP = Symbol();
+/** Start on the shaders of some meshes, lit as they are in their scene. A few meshes at a time: `pause` comes between, and hears
+ *  how many are left. */
+async function compile(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, meshes: readonly THREE.Mesh[], as: (m: THREE.Material, of: THREE.Mesh) => THREE.Material, into: (then: () => void) => void, pause: (left: number) => Promise<unknown>, atOnce = 16) {
+  for (let i = 0; i < meshes.length; i += atOnce) {
+    const some = meshes.slice(i, i + atOnce);
+    // As much of an Object3D as `compile` looks at: these meshes, and no lights of its own.
+    const few = { traverse: (f: (o: THREE.Object3D) => void) => some.forEach(f), traverseVisible() {} } as unknown as THREE.Object3D;
+    into(() => dressed(some, as, () => renderer.compile(few, camera, scene)));
+    if (await pause(Math.max(0, meshes.length - i - atOnce)) === STOP) return;
+  }
+}
+/** Start on a scene's shaders as the game will use them, but for those with the moving shadows: they are for `Warming`. */
+export async function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, pause: (left: number) => Promise<void> = async () => {}) {
+  // As they will be used: a shader for a render target isn't the one for the screen.
+  const target = new THREE.WebGLRenderTarget(1, 1), into = (then: () => void) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); try { then(); } finally { renderer.setRenderTarget(was); } };
+  try { await compile(renderer, scene, camera, drawable(scene), (m) => renderer.shadowMap.enabled && isLit(m) ? twinOf(m, PLAIN) : m, into, pause); }
+  finally { target.dispose(); }
 }
 
+/** One small draw that finishes a shader. `extra`: the picture is whole without it but for moving shadows. */
+interface Warm { mesh: THREE.Mesh; /** the materials that wait for it, if they do */ owns: Set<THREE.Material> | null }
 /** Gets every lit shader ready, so that no surface waits for one when it, or the first shadow on it, comes into view. Linking
  *  isn't enough: the card's driver finishes a shader for the buffer and the attributes at its first draw. So each is drawn once,
- *  as three points, into a scrap of the buffer the game draws to (`like`). That is long on a first visit, so take a `step` a
- *  frame behind the title, and `finish` before play. */
+ *  as three points, into a scrap of the buffer the game draws to (`like`), and only once its program is linked: a draw before
+ *  that holds the page. First the plain ones, behind the loading screen, then those with moving shadows (`extra`), behind the
+ *  title, behind the loading screen or, if the driver takes too long over them, while you play. */
 export class Warming {
-  private queue: THREE.Object3D[] | null = null;
+  private queue: Warm[] = [];
   private made = new Map<string, THREE.BufferGeometry>();
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, private like: THREE.WebGLRenderTarget) { if (!renderer.shadowMap.enabled) this.queue = []; }
-  get done() { return this.queue?.length === 0; }
-  step() { if (this.queue) this.draw(this.queue.splice(0, 1)); else this.begin(); }
-  finish() { if (!this.queue) this.begin(); this.draw(this.queue!.splice(0)); this.dispose(); }
-  dispose() { for (const g of this.made.values()) g.dispose(); this.made.clear(); this.queue = []; }
+  private seen = new Map<string, Warm>();
+  private gone = false;
+  /** Everything has been asked for: what isn't in the queue is done. */
+  private listed = false;
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.Camera, private like: THREE.WebGLRenderTarget) { unasked = renderer.shadowMap.enabled; this.listed = !unasked; }
+  get done() { return this.gone || (this.listed && !this.queue.length); }
+  get left() { return this.queue.length; }
+  dispose() { this.gone = true; for (const g of this.made.values()) g.dispose(); this.made.clear(); this.queue = []; unready.clear(); unasked = false; }
   private into(then: () => void) {
     const { renderer } = this, target = this.like.clone(), was = renderer.getRenderTarget(); target.setSize(4, 4); renderer.setRenderTarget(target);
     try { then(); } finally { renderer.setRenderTarget(was); target.dispose(); }
   }
-  private begin() {
-    const { renderer, scene, camera } = this, meshes = drawable(scene), seen = new Set<string>(), queue: THREE.Object3D[] = [];
-    this.into(() => dressed(meshes, (m, of) => isLit(m) ? darkened(m, of) : m, () => renderer.compile(scene, camera)));
+  /** List the draws that finish the plain shaders. They must have been asked for (`compileScene`). */
+  plain() { if (!this.listed) this.list(drawable(this.scene), false); }
+  /** Ask for the shaders with moving shadows, so many meshes' at a time, and list theirs. */
+  async extra(pause: (left: number) => Promise<void>, atOnce = 16) {
+    if (this.listed) return;
+    const { renderer, scene, camera } = this, meshes = drawable(scene).filter((m) => m.receiveShadow && [m.material].flat().some(isLit));
+    await compile(renderer, scene, camera, meshes, (m, of) => isLit(m) ? darkened(m, of) : m, (then) => this.into(then), async (left) => { if (!this.gone) await pause(left); return this.gone ? STOP : null; }, atOnce);
+    if (this.gone) return;
+    this.list(meshes, true); this.listed = true; unasked = false;
+  }
+  private list(meshes: readonly THREE.Mesh[], extra: boolean) {
     for (const mesh of meshes) for (const own of [mesh.material].flat()) {
       if (!isLit(own) || !own.visible) continue;
       const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }, batch = mesh as unknown as { _indirectTexture?: THREE.Texture; _matricesTexture?: THREE.Texture; _colorsTexture?: THREE.Texture | null }; if (o.morphTargetInfluences?.length) continue;
-      const geometry = standIn(mesh.geometry, this.made);
-      for (const material of new Set([twinOf(own, PLAIN), darkened(own, mesh)])) {
-        const programs = [...(renderer.properties.get(material) as { programs?: Map<string, { id: number }> }).programs?.values() ?? []].map((q) => q.id).join('+');
-        const key = `${programs || material.id} ${geometry.id} ${material.blending} ${material.transparent} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh}`;
-        if (seen.has(key)) continue; seen.add(key);
-        const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
-        Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
-        // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
-        if (o.isBatchedMesh) for (const t of [batch._indirectTexture, batch._matricesTexture, batch._colorsTexture]) if (t && !t.version) t.needsUpdate = true;
-        if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
-        if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
-        queue.push(one);
-      }
+      const geometry = standIn(mesh.geometry, this.made), material = extra ? darkened(own, mesh) : twinOf(own, PLAIN);
+      const programs = this.programs(material).map((q) => q.id).join('+');
+      const key = `${programs || material.id} ${geometry.id} ${material.blending} ${material.transparent} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh}`;
+      const same = this.seen.get(key); if (same) { if (same.owns && !same.owns.has(own) && this.queue.includes(same)) { same.owns.add(own); unready.set(own, (unready.get(own) ?? 0) + 1); } continue; }
+      const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
+      Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
+      // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
+      if (o.isBatchedMesh) for (const t of [batch._indirectTexture, batch._matricesTexture, batch._colorsTexture]) if (t && !t.version) t.needsUpdate = true;
+      if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
+      if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
+      const warm: Warm = { mesh: one, owns: extra ? new Set([own]) : null }; this.seen.set(key, warm); this.queue.push(warm);
+      if (extra) unready.set(own, (unready.get(own) ?? 0) + 1);
     }
-    this.queue = queue;
+  }
+  private programs(m: THREE.Material) { return [...(this.renderer.properties.get(m) as { programs?: Map<string, { id: number; isReady(): boolean }> }).programs?.values() ?? []]; }
+  /** Draw up to so many whose shaders are linked. How many that was. */
+  step(most = 1): number {
+    const some: Warm[] = [];
+    for (let i = 0; i < this.queue.length && some.length < most;) if (this.programs(this.queue[i]!.mesh.material as THREE.Material).every((q) => q.isReady())) some.push(...this.queue.splice(i, 1)); else i++;
+    this.draw(some.map((w) => w.mesh));
+    for (const { owns } of some) for (const own of owns ?? []) { const left = unready.get(own)! - 1; if (left > 0) unready.set(own, left); else unready.delete(own); }
+    return some.length;
   }
   private draw(some: THREE.Object3D[]) {
     if (!some.length) return;
