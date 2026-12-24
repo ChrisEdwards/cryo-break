@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "playtest": "node scripts/playtest.ts",
+    "bad-pixels": "node scripts/bad-pixels.ts",
     "showroom": "node scripts/showroom.ts",
     "listen": "node scripts/listen.ts",
     "load-time": "node scripts/load-time.ts"
