@@ -4,7 +4,7 @@
 // Answers how many pixels leak in all, and the worst places: how many, where on the wall, and an eye and direction to look
 // along. Without ZONE it lists the zones. HOLES=1 draws every room and counts only what has nothing at all behind it: the holes a player can see. SHOT=[[name, eye, at], ...] takes pictures with the magenta in place.
 const level = new URLSearchParams(location.search).get('level') ?? 'hydroponics', SIZE = 384;
-const three = await import('/node_modules/.vite/deps/three.js'), { zoneFor } = await import('/src/game/level.ts'), { Q_WORLD } = await import('/src/game/physics.ts');
+const three = await import('/node_modules/.vite-playtest/deps/three.js'), { zoneFor } = await import('/src/game/level.ts'), { Q_WORLD } = await import('/src/game/physics.ts');
 const holes = globalThis.HOLES, zone = globalThis.ZONE, zones = g.level.zones.map((z) => z.id);
 if (!zones.includes(zone)) return { zones };
 const { routes } = await (await fetch(`/src/levels/${level}/playtest.json`)).json(), eyes = new Map();
