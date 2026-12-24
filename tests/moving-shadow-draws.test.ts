@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { PATCH, PLAIN, ShadowCones, gather, mayFall, screenRect, shadowSpace, showsIn, twinOf, type Mover, type Rect } from '../src/render/moving-shadow-draws';
+
+let seed = 1; const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const between = (a: number, b: number) => a + rand() * (b - a), within = (s: number) => new THREE.Vector3(between(-s, s), between(-s, s), between(-s, s));
+
+/** What getMovingShadow and three.js ask before a lamp's light is darkened at a point, for a ball of a thing. */
+function darkens(p: THREE.Vector3, m: Mover, l: THREE.PointLight | THREE.SpotLight) {
+  const from = l.getWorldPosition(new THREE.Vector3()), ray = from.clone().sub(p), far = ray.length();
+  if (l.intensity <= 0 || (l.distance > 0 && far > l.distance) || p.distanceTo(m.at) >= m.reach) return false;
+  if ((l as THREE.SpotLight).isSpotLight) { const s = l as THREE.SpotLight; if (s.target.getWorldPosition(new THREE.Vector3()).sub(from).normalize().dot(ray.clone().negate().normalize()) < Math.cos(s.angle)) return false; }
+  const offset = m.at.clone().sub(p), along = offset.dot(ray) / far;
+  if (along <= 0) return false;
+  return p.clone().addScaledVector(ray, Math.min(1, along / far)).distanceTo(m.at) <= m.body;
+}
+
+describe('which draws get the moving shadows', () => {
+  it('never leaves out a place the shader would darken, in the box or on the screen, and leaves out most others', () => {
+    let dark = 0, kept = 0, tried = 0; const cones = new ShadowCones(), camera = new THREE.PerspectiveCamera(90, 16 / 9, 0.05, 200);
+    for (let round = 0; round < 400; round++) {
+      const spot = rand() < 0.4, l = spot ? new THREE.SpotLight(0xffffff, 1, between(3, 20), between(0.15, 1.56)) : new THREE.PointLight(0xffffff, 1, rand() < 0.2 ? 0 : between(3, 20));
+      l.position.copy(within(5)); l.updateMatrixWorld();
+      if (spot) { const t = (l as THREE.SpotLight).target; t.position.copy(within(5)); t.updateMatrixWorld(); }
+      const scale = between(0.2, 3), mover: Mover = { at: rand() < 0.1 ? l.position.clone().add(within(0.3)) : within(5), reach: 8 * scale, body: between(0.1, 1) * scale };
+      camera.position.copy(within(6)); camera.lookAt(within(6)); camera.updateMatrixWorld();
+      cones.set([mover], [l]);
+      for (let i = 0; i < 60; i++) {
+        // Half of them where the shadow's edge is: along a line from the lamp that only just meets the thing.
+        const away = mover.at.clone().sub(l.position), side = within(1).cross(away).normalize(), d = away.length();
+        const edge = away.clone().normalize().multiplyScalar(Math.sqrt(Math.max(0, d * d - mover.body ** 2))).addScaledVector(side, mover.body * between(0.95, 0.999)).normalize();
+        const p = i % 2 ? within(10) : l.position.clone().addScaledVector(edge, d + between(-0.2, 1) * mover.reach);
+        const size = i % 4 < 2 ? 0.02 : 4, low = p.clone().sub(new THREE.Vector3(rand(), rand(), rand()).multiplyScalar(size)), box = new THREE.Box3(low, p.clone().add(new THREE.Vector3(rand(), rand(), rand()).multiplyScalar(size)));
+        const pairs = cones.reaching(box), hit = darkens(p, mover, l); tried++; if (pairs.length) kept++;
+        if (!hit) continue;
+        dark++; expect(pairs).toHaveLength(1); const ball = box.getBoundingSphere(new THREE.Sphere()); expect(mayFall(ball, pairs[0]!)).toBe(true);
+        const seen = p.clone().applyMatrix4(camera.matrixWorldInverse); if (seen.z > -0.05) continue;
+        const { x, y } = p.clone().project(camera); if (Math.abs(x) > 1 || Math.abs(y) > 1) continue;
+        expect(showsIn(ball, [x, y, x, y], camera)).toBe(true);
+        const rect = screenRect(shadowSpace(box, pairs[0]!), camera);
+        expect(rect).not.toBeNull(); const [l0, b0, r0, t0] = rect!;
+        expect(x).toBeGreaterThanOrEqual(l0 - 1e-6); expect(x).toBeLessThanOrEqual(r0 + 1e-6); expect(y).toBeGreaterThanOrEqual(b0 - 1e-6); expect(y).toBeLessThanOrEqual(t0 + 1e-6);
+      }
+    }
+    expect(dark).toBeGreaterThan(2000); expect(kept / tried).toBeLessThan(0.75);
+    // Nor is the quick look a rubber stamp.
+    const off = new THREE.Sphere(new THREE.Vector3(), 0.5), wide = Array.from({ length: 200 }, () => { off.center.copy(within(8)); return showsIn(off, [-0.1, -0.1, 0.1, 0.1], camera); }); expect(wide.filter(Boolean).length).toBeLessThan(60);
+    // A room away, to the side of the shadow.
+    const l = new THREE.PointLight(0xffffff, 1, 20); l.position.set(0, 3, 0); l.updateMatrixWorld(); cones.set([{ at: new THREE.Vector3(0, 1.5, 0), reach: 6, body: 0.4 }], [l]);
+    const at = (x: number) => new THREE.Box3(new THREE.Vector3(x, -0.1, -1), new THREE.Vector3(x + 2, 0, 1));
+    expect(mayFall(at(-1).getBoundingSphere(new THREE.Sphere()), cones.pairs[0]!)).toBe(true); expect(mayFall(new THREE.Sphere(new THREE.Vector3(4, 0, 0), 1), cones.pairs[0]!)).toBe(false);
+    expect(cones.reaching(at(-1))).toHaveLength(1); expect(cones.reaching(at(3))).toHaveLength(0);
+  });
+
+  it('asks nothing of lamps that are out', () => {
+    const l = new THREE.PointLight(0xffffff, 0, 20), cones = new ShadowCones(); cones.set([{ at: new THREE.Vector3(0, 1, 0), reach: 6, body: 0.4 }], [l]);
+    expect(cones.pairs).toHaveLength(0);
+  });
+
+  it('brings patches together without losing any of them', () => {
+    const all: Rect[] = Array.from({ length: 12 }, () => { const x = between(-1, 0.8), y = between(-1, 0.8); return [x, y, x + between(0.01, 0.2), y + between(0.01, 0.2)]; });
+    const some = gather(all.map((r) => [...r] as Rect));
+    expect(some.length).toBeLessThanOrEqual(4);
+    for (const r of all) expect(some.some((s) => s[0] <= r[0] && s[1] <= r[1] && s[2] >= r[2] && s[3] >= r[3])).toBe(true);
+  });
+});
+
+describe('a lit material\'s twins', () => {
+  it('follow the original in everything but their one define', () => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.3 }); m.defines = { STANDARD: '', OWN: 1 };
+    const plain = twinOf(m, PLAIN) as THREE.MeshStandardMaterial, patch = twinOf(m, PATCH) as THREE.MeshStandardMaterial;
+    expect(twinOf(m, PLAIN)).toBe(plain); expect(new Set([m.id, plain.id, patch.id]).size).toBe(3);
+    expect(plain.defines).toEqual({ STANDARD: '', OWN: 1, [PLAIN]: '' }); expect(patch.defines).toEqual({ STANDARD: '', OWN: 1, [PATCH]: '' }); expect(m.defines).toEqual({ STANDARD: '', OWN: 1 });
+    m.roughness = 0.8; m.onBeforeCompile = () => {}; m.defines.LATER = 2;
+    expect(plain.roughness).toBe(0.8); expect(plain.onBeforeCompile).toBe(m.onBeforeCompile); expect(plain.defines!.LATER).toBe(2);
+  });
+
+  it('leave the original in charge when three.js draws the back, then the front', () => {
+    const m = new THREE.MeshStandardMaterial({ transparent: true, side: THREE.DoubleSide }), plain = twinOf(m, PLAIN), version = m.version;
+    plain.side = THREE.BackSide; plain.needsUpdate = true; expect(m.side).toBe(THREE.BackSide); expect(m.version).toBe(version + 1);
+    m.side = THREE.FrontSide; m.needsUpdate = true; expect(plain.side).toBe(THREE.FrontSide); expect(plain.version).toBe(m.version);
+  });
+
+  it('are let go with the original', () => {
+    const m = new THREE.MeshStandardMaterial(), freed = vi.fn(), own = vi.fn(); m.addEventListener('dispose', own);
+    twinOf(m, PLAIN).addEventListener('dispose', freed); twinOf(m, PATCH).addEventListener('dispose', freed);
+    m.dispose(); expect(freed).toHaveBeenCalledTimes(2); expect(own).toHaveBeenCalledTimes(1);
+  });
+});

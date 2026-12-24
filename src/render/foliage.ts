@@ -452,7 +452,7 @@ export class Foliage {
     geo.setAttribute('plantWind', wind); geo.setAttribute('plantBend', bend); geo.setAttribute('plantHealth', health);
     const mesh = new THREE.InstancedMesh(geo, material, n);
     mesh.name = `${kind}${detail ? ' detail' : ''}`;
-    mesh.receiveShadow = true;
+    mesh.receiveShadow = mesh.userData.reshapes = true;
     const batch = { mesh, bend, health, detail };
     const pool = hasHero(bed.def) && kind !== 'fruit' ? this.hero : null;
     for (let i = 0; i < n; i++) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { displayRatio, setOutputSize } from './render/output-size';
+import { compileScene } from './render/moving-shadow-draws';
 import { openStudio, paintsDry, staffed } from './render/painters';
 import { ringDry } from './render/materials/ring';
 import { Game } from './game/game';
@@ -122,13 +123,14 @@ async function boot() {
     // precompile shaders so the first fight doesn't hitch. As they will be used: a shader for a render target isn't the one for the screen
     const target = new THREE.WebGLRenderTarget(1, 1);
     renderer.setRenderTarget(target);
-    renderer.compile(g.scene, g.camera);
+    compileScene(renderer, g.scene, g.camera);
     renderer.compile(g.vmScene, g.vmCam);
     renderer.setRenderTarget(null); target.dispose();
     clock = took('shaders', clock);
     const began = clock, each = (what: string, p?: Promise<unknown>) => p?.then(() => took(`· ${what}`, began));
     await Promise.all([paintsDry(), each('ring', ringDry()), g.standing, each('visor', hud.ready), each('pod', g.podWindow?.ready)]); // the drivers have been linking those shaders meanwhile
     clock = took('last of it', clock);
+    g.movingShadows.update(g.camera, renderer.shadowMap.enabled); // so that this draws with the same shaders as the game will
     if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool); clock = took('foliage', clock); }
     loading = false;
   }

@@ -70,3 +70,11 @@ describe('how big a shape is, without making it', () => {
     });
   });
 });
+
+it('draws some of its cells and then is as it was', () => {
+  const mesh = cellMesh([-9, 0, 9].map((x) => box(1, 1, 1).translate(x, 0, 0)), new THREE.MeshStandardMaterial()), all = drawn(mesh, 30), at: number[] = [];
+  expect(all.ranges).toBe(3); mesh.eachDrawn((b, k) => { if (b.box.min.x > 5) at.push(k); }); expect(at).toHaveLength(1);
+  const o = mesh as unknown as { _multiDrawCount: number; _multiDrawStarts: Int32Array }, starts = o._multiDrawStarts, own = starts[at[0]!];
+  mesh.only(at, () => { expect(o._multiDrawCount).toBe(1); expect([...o._multiDrawStarts]).toEqual([own]); });
+  expect(o._multiDrawCount).toBe(3); expect(o._multiDrawStarts).toBe(starts);
+});

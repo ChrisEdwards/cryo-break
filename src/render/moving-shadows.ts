@@ -2,11 +2,12 @@
 // the exact transform being drawn, over the static shadow maps, without another shadow-map render.
 import * as THREE from 'three';
 import { T } from '../tuning';
+import { MOST, PATCH, PLAIN, now, patchUniforms, type Mover } from './moving-shadow-draws';
 
 type XYZ = readonly [number, number, number];
 export type ShadowShape = { halfSize: XYZ; center?: XYZ; box?: boolean };
 type ShadowProfile = { shapes: readonly ShadowShape[]; bounds?: number; selfFade?: number; lightNear?: number; lightFade?: number };
-type Caster = { root: THREE.Object3D; profile: Required<ShadowProfile>; world: THREE.Vector3; scale: number; distance: number };
+type Caster = { root: THREE.Object3D; profile: Required<ShadowProfile>; world: THREE.Vector3; scale: number; distance: number; /** the silhouette's own radius, in model space */ body: number; mover: Mover };
 
 const S = T.shadows.moving;
 const MAX = S.maxCasters;
@@ -26,10 +27,11 @@ export const movingShadowUniforms = {
   viewToMovingShadow: { value: transforms },
   movingShadowShapeCenter: { value: shapeCenters },
   movingShadowShapeSize: { value: shapeSizes },
+  ...patchUniforms,
 };
 
 export const movingShadowGLSL = /* glsl */ `
-#if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 )
+#if defined( USE_SHADOWMAP ) && ( NUM_POINT_LIGHT_SHADOWS > 0 || NUM_SPOT_LIGHT_SHADOWS > 0 ) && ! defined( ${PLAIN} )
   uniform vec4 movingShadowCount;
   uniform vec4 movingShadowCenter[ ${MAX} ]; // view position and inverse squared scale
   uniform vec4 movingShadowFade[ ${MAX} ]; // squared bounds, self fade, near light and light fade
@@ -70,6 +72,21 @@ export const movingShadowGLSL = /* glsl */ `
     }
     return candidates;
   }
+
+  #ifdef ${PATCH}
+  uniform vec4 movingShadowPairs; // how many
+  uniform vec4 movingShadowPair[ ${2 * MOST} ]; // lamp and squared body, then the thing and squared reach, in view space
+  // Whether one of the things that can darken this surface stands between a lamp and this point.
+  bool movingShadowMayFall( vec3 receiver ) {
+    for ( int i = 0; i < int( movingShadowPairs.x ); i ++ ) {
+      vec4 lamp = movingShadowPair[ i * 2 ], thing = movingShadowPair[ i * 2 + 1 ];
+      vec3 offset = thing.xyz - receiver, ray = lamp.xyz - receiver;
+      float distance2 = dot( offset, offset ), along = dot( offset, ray );
+      if ( distance2 < thing.w && along > 0.0 && ( distance2 - lamp.w ) * dot( ray, ray ) <= along * along ) return true;
+    }
+    return false;
+  }
+  #endif
 
   float getMovingShadow( vec3 viewLight, vec3 lightDirection, vec3 viewReceiver, uint candidates, float intensity ) {
     float visibility = 1.0;
@@ -148,16 +165,17 @@ export class MovingShadows {
       profile = { shapes: [{ center: bounds.getCenter(new THREE.Vector3()).toArray(), halfSize: halfSize.toArray(), box: true }] };
     }
     if (profile.shapes.length === 0 || profile.shapes.length > PARTS) throw new Error(`A moving shadow needs 1 to ${PARTS} shapes`);
-    const radius = profile.bounds ?? Math.max(...profile.shapes.map(({ halfSize, center, box }) =>
+    const body = Math.max(...profile.shapes.map(({ halfSize, center, box }) =>
       Math.hypot(...(center ?? [0, 0, 0])) + (box ? Math.hypot(...halfSize) * 1.12 : Math.max(...halfSize) * Math.sqrt(S.edgeOuter))));
+    const radius = profile.bounds ?? body;
     this.casters.set(root, { root, profile: {
       shapes: profile.shapes, bounds: radius, selfFade: profile.selfFade ?? radius + S.selfFade,
       lightNear: profile.lightNear ?? radius, lightFade: profile.lightFade ?? radius + S.lightFade,
-    }, world: new THREE.Vector3(), scale: 1, distance: 0 });
+    }, world: new THREE.Vector3(), scale: 1, distance: 0, body, mover: { at: new THREE.Vector3(), reach: 0, body: 0 } });
   }
 
   update(camera: THREE.Camera, enabled: boolean) {
-    count[0] = 0;
+    count[0] = 0; now.scene = enabled ? this.scene : null; now.movers.length = 0; now.fresh = true;
     if (!enabled) return;
     camera.updateWorldMatrix(true, false);
     this.eye.setFromMatrixPosition(camera.matrixWorld);
@@ -180,7 +198,8 @@ export class MovingShadows {
     this.active.sort((a, b) => a.distance - b.distance);
     const n = Math.min(this.active.length, MAX);
     for (let i = 0; i < n; i++) {
-      const { root, world, scale, profile } = this.active[i]!;
+      const { root, world, scale, profile, body, mover } = this.active[i]!;
+      mover.at.copy(world); mover.reach = S.fadeTo * scale; mover.body = body * scale; now.movers.push(mover);
       world.applyMatrix4(camera.matrixWorldInverse);
       centers.set([world.x, world.y, world.z, 1 / scale ** 2], i * 4);
       fades.set([profile.bounds ** 2, profile.selfFade ** 2, profile.lightNear ** 2, profile.lightFade ** 2], i * 4);
