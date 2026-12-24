@@ -88,6 +88,7 @@ const DIRECTION: Record<string, string> = {
   'And if we do nothing?': '[low, gravelly, quiet]',
   'Then they never wake up.': '[quiet, sad]',
   '…Get us there. We decide when we see it.': '[low, gravelly, weighing it, then resolved]',
+  "Maybe it'll come to you. …Come on. The pipe's empty.": '[gently, unsure, then quietly encouraging]',
   'Up the pipe, then. Climb.': '[soft, steady, resolved]',
   'See that pipe? It goes straight up to the Foundry.': '[quiet discovery, certain]',
   'And the freight lift.': '[low, gravelly, catching on]',

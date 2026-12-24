@@ -114,11 +114,11 @@ airlock → dim passage east → arrival terrace (+5) → west terrace (+3.4) �
 
 - **The Heart, quiet (0).** Layout, heights and routes are in `heart-layout.ts`, the room in `heart.ts`, the scene in `heart-script.ts`, its timing in `T.heart`. Its plants are finished, in `garden.ts`. `scripts/playtests/heart.js` plays it at a run, at a stroll and straight over the balcony, with skips, deaths and restarts.
 - **Start there:** `__cryo.emit('heart-confessed')` stands on the dock with the confession over. `__cryo.emit('heart')` stands on the arrival terrace with it still to come.
-- **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. Nobody speaks after it.
+- **Progress.** `CONFESSION_DONE` is set when the confession finishes or is skipped, and moves the checkpoint to the dock, facing the main. It is set early, on SPARK's "Come on", so the main's light and guard move while the view swings to it. Nobody speaks after that line.
 - **Pursuit ends at the hatch.** Robots stop and hold fire once the player is in the airlock, and any that got in are put back outside. Don't bar the doorway with a keep-out: a robot caught against it plugs the door. `sheltered()` covers the riser too, and ends at the tank.
 - **Light.** `ownLight` on a zone stops its lamps and its neighbours' shining through the walls.
 - **Budget.** The worst view, from behind the dock, is 136 draw calls and 225,000 triangles; the arrival terrace is 113. Opening the garden door adds nothing to the Tower Hall.
-- **Choices for Chris:** the grow lights sink while SPARK confesses, and a shaft of light comes up on the main after it. SPARK flies ahead to his dock once he has welcomed you. HALCYON speaks at the empty beds, or after 26 s if you stay above. A player who jumps straight down waits about 15 s at the dock for both lines.
+- **Choices for Chris:** the grow lights sink while SPARK confesses, and a shaft of light comes up on the main as SPARK sends you on. SPARK flies ahead to his dock once he has welcomed you. HALCYON speaks at the empty beds, or after 26 s if you stay above. A player who jumps straight down waits about 15 s at the dock for both lines.
 - **Left for dressing:** the labelled seed drawers, the harvest bin and the planting plan. The WAKE + 0 beds and sign are in.
 
 ### Unit 7

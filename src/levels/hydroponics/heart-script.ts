@@ -4,7 +4,7 @@
 import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
-import type { GuideHandle, GuideLine } from '../../game/guided';
+import { minJerk, type GuideHandle, type GuideLine } from '../../game/guided';
 import { insidePoly, type V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { plateTexture } from '../shared/liftcar';
@@ -35,6 +35,8 @@ const HATCH_LINE = -83.1;
 const MARK = new Vector3(...DOCK_MARK);
 /** Where he looks when he can't look at the player: out over the water. */
 const AWAY = new Vector3(108, GROUND + 0.4, -41);
+/** Where the scene leaves the view: the main's guard and the first ladder behind it, in the light. */
+const WAY_OUT = new Vector3(MAIN.x + 0.3, GROUND + K.wayOut, MAIN.z - 3.2);
 
 export function heartBeats(g: Game) {
   const landing: Lamp = g.addLamp({ pos: [MAIN.x, GROUND + 4.4, MAIN_FOOT[2] - 0.6], color: 0xffd79c, intensity: 150, dist: 17 });
@@ -59,6 +61,9 @@ export function heartBeats(g: Game) {
   const marker = new Vector3();
   let marked = false, nearest = Infinity, strayed = 0, atMain = 0, called = false, turnedBack = false, flare = 0;
   let confession: GuideHandle | undefined;
+  /** 0 on SPARK to 1 on the main, once he has sent the player on. */
+  let onward = -1;
+  const regard = new Vector3();
   const cues = lineCues(g);
 
   const inGarden = () => g.zone?.id === HEART || g.zone?.id === HEART_PASSAGE;
@@ -163,6 +168,7 @@ export function heartBeats(g: Game) {
       position.copy(LOOKOUT).multiplyScalar(u * u).addScaledVector(LOWERED, 2 * u * w).addScaledVector(HOVER, w * w);
       position.lerp(PERCH, k).y += Math.sin(t * 2.1) * 0.05 * (1 - k);
       if (turned) look.copy(AWAY);
+      else if (onward >= 0 && confession) look.copy(WAY_OUT);
       else look.copy(eye.copy(g.player.pos).setY(g.player.pos.y + T.player.eye));
     }
     facing.lerp(look, 1 - Math.exp(-dt * (turned ? 3.2 : 5)));
@@ -185,11 +191,15 @@ export function heartBeats(g: Game) {
       cues.during("Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", K.cues.coffee, K.cues.coffeeLength, () => audio.duck(K.memoryDuck, K.memoryFor)) },
     { who: 'player', text: 'Why me?', pause: 1.2 },
     { who: 'spark', text: "He never said. Just that you'd know what to do.", pause: 0.6 },
-    { who: 'player', text: '…I don\'t.', pause: 1.1 },
+    { who: 'player', text: "…I don't.", pause: 1.5 },
+    // The one answer he has, and the way out: he looks to the main, and the view follows him round.
+    { who: 'spark', text: "Maybe it'll come to you. …Come on. The pipe's empty.", onStart: () =>
+      cues.during("Maybe it'll come to you. …Come on. The pipe's empty.", K.cues.onward, K.cues.onwardLength, () => { onward = 0; finish(); }) },
   ];
 
   function settleSpark() {
     cues.clear();
+    onward = -1;
     opticTo = 1;
     turned = false;
   }
@@ -200,7 +210,7 @@ export function heartBeats(g: Game) {
   }
 
   function confess() {
-    confession = g.guided(() => g.spark.position, confessionLines(), {
+    confession = g.guided(() => regard.lerpVectors(g.spark.position, WAY_OUT, minJerk(onward)), confessionLines(), {
       id: 'spark-confession', maxHold: K.maxHold, linger: K.linger, zoom: 0.12, turn: 1.35, breakOnDamage: false,
       valid: () => onDock() && !g.flags.has(CONFESSION_DONE),
       onStart: () => {
@@ -213,13 +223,14 @@ export function heartBeats(g: Game) {
         confession = undefined;
         settleSpark();
         if (reason === 'done' || reason === 'skipped') finish();
-        else if (home === 'docked') home = 'hover';
+        else if (home === 'docked' && !g.flags.has(CONFESSION_DONE)) home = 'hover';
       },
     });
   }
 
-  /** However it ended: it is said, it won't be said again, and the light moves to the main. */
+  /** On his last words, or on a skip: it is said, it won't be said again, and the light moves to the main as its guard drops. */
   function finish() {
+    if (g.flags.has(CONFESSION_DONE)) return;
     g.emit(CONFESSION_DONE);
     checkpoint(DOCK_MARK, Math.atan2(DOCK_MARK[0] - MAIN.x, DOCK_MARK[2] - MAIN.z));
     home = 'docked';
@@ -283,6 +294,7 @@ export function heartBeats(g: Game) {
       thaw(dt);
       arrivedFor = g.zone?.id === HEART ? arrivedFor + dt : 0;
       cues.update();
+      if (onward >= 0) onward = Math.min(1, onward + dt / K.turnAway);
       speak();
       if (heardAt !== Infinity && !g.player.dead) guide(dt);
       mark();

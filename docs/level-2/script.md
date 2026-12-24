@@ -126,18 +126,20 @@ In play order. **Each line's trigger is in bold.**
 - SPARK: *"Eleven years I tried everything else. …I'm sorry."*
 - Player: *"Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time."* (the first memory; echoes SPARK's *"It comes back, a piece at a time,"* Level 1)
 - Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
+- SPARK, after a breath: *"Maybe it'll come to you. …Come on. The pipe's empty."* On *"Come on"* he looks round at the main and the view follows him (decision 213).
 
 **Staging**
 - [x] **Quiet first:** no squads, projectiles cleared, and a safe garden checkpoint saved explicitly.
 - [x] **SPARK's optic** dims and turns away on *"I broke it"*, and comes back on *"I'm sorry."*
 - [x] **On *"Terrible coffee"*** the sound thins for a beat, the way memories surface (STORY.md Part 4).
-- [x] **Length:** about 69 s at normal subtitle pace with its pauses, and about 61 s by the recordings. Its own `maxHold` is in `T.heart`.
+- [x] **The scene ends on the way out:** the view lands on the main, its light comes up and its guard drops clear of the first ladder, then you have control. From *"Come on"* the confession counts as told, so dying in the last seconds doesn't replay it.
+- [x] **Length:** about 73 s at normal subtitle pace with its pauses, and about 63 s by the recordings. Its own `maxHold` is in `T.heart`.
 
 ## 5. The plan, and its cost
 
 The end of the level. Why the route goes *up* when the transmitter is at the bottom, and the moral choice laid out but not yet made: a real person weighs it and puts off deciding until they must. The decision itself is made in Level 5, at the reactor.
 
-**It plays in the water tank, not at the dock** (decision 158). After *"…I don't"* nobody speaks: you walk to the pipe and climb out through the leaves in silence, so the confession can sink in. Then the Eels. **The plan starts in the quiet after that fight,** while you gather pickups and work your way up to the top hatch. You're never held.
+**It plays in the water tank, not at the dock** (decision 158). After *"The pipe's empty"* nobody speaks: you walk to the pipe and climb out through the leaves in silence, so the confession can sink in. Then the Eels. **The plan starts in the quiet after that fight,** while you gather pickups and work your way up to the top hatch. You're never held.
 
 - **The last Eel is down, and a beat has passed.**
   - SPARK: *"The transmitter has no power. Only the reactor can charge it. And that's at the top of the station."*
@@ -166,7 +168,7 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 |---|---|---|---|
 | Elevator | 66 s, with its silences | 57 s, with its silences (measured from the recordings) | nothing: you are held |
 | Welcome, invitation and HALCYON's garden line | about 16 s | about 14 s | about 10 s: 107 m from the garden door to the dock, at a full run |
-| Confession | about 60 s | about 49 s | nothing: you are held |
+| Confession | about 61 s | about 50 s | nothing: you are held |
 | Silence | – | – | about 13 s: 46 m to the pipe, then a 26 m climb |
 | Plan, in the tank | about 31 s | about 24 s | pickups, about 66 m up round the tank, and the hatch crank |
 

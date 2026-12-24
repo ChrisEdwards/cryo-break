@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Game } from '../src/game/game';
+import type { GuideLine } from '../src/game/guided';
 import { insidePoly, LevelBuilder, zoneFor, type V3 } from '../src/game/level';
 import { Physics, Q_MOVE_ENEMY, Q_MOVE_PLAYER, Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WORLD } from '../src/game/physics';
 import { HANDRAILS } from '../src/levels/hydroponics/heart-ground';
@@ -138,7 +139,7 @@ describe('the scene in the Heart', () => {
   function scene() {
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: vi.fn(), strokeRect: vi.fn(), fillText: vi.fn() }) }) });
     const flags = new Set<string>(), lines: { text: string; opts: { group: string; onStart?: () => void } }[] = [];
-    let moment: { opts: { valid(): boolean; onStart(): void; onEnd(reason: string): void }; handle: { state: string; cancel: () => void } } | undefined;
+    let moment: { target: () => Vector3; lines: GuideLine[]; opts: { valid(): boolean; onStart(): void; onEnd(reason: string): void }; handle: { state: string; cancel: () => void } } | undefined;
     let talking: string | undefined;
     const told = vi.fn();
     const g = {
@@ -156,10 +157,10 @@ describe('the scene in the Heart', () => {
         opts.onStart?.();
       },
       dialogue: { current: null, queue: [] as unknown[], pending: (group: string) => Number(talking === group), readTime: () => 4 },
-      guided: (_aim: unknown, script: unknown[], opts: NonNullable<typeof moment>['opts']) => {
+      guided: (target: () => Vector3, script: GuideLine[], opts: NonNullable<typeof moment>['opts']) => {
         told(script.length);
         const handle = { state: 'active', cancel: () => end('cancelled') };
-        moment = { opts, handle };
+        moment = { target, lines: script, opts, handle };
         opts.onStart();
         return handle;
       },
@@ -168,7 +169,7 @@ describe('the scene in the Heart', () => {
     const beats = heartBeats(g as unknown as Game);
     const wait = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { g.time.now += 0.05; beats.update(0.05); beats.placeSpark(0.05); } };
     const stand = ([x, y, z]: V3) => g.player.pos.set(x, y, z);
-    return { g, beats, lines, told, wait, stand, end, hush: () => { talking = undefined; }, confessing: () => moment !== undefined };
+    return { g, beats, lines, told, wait, stand, end, hush: () => { talking = undefined; }, moment: () => moment, confessing: () => moment !== undefined };
   }
 
   it('waits for every line and a beat, even for a player who is already on the dock', () => {
@@ -192,7 +193,7 @@ describe('the scene in the Heart', () => {
     expect(s.told).not.toHaveBeenCalled();
     s.wait(0.6);
     expect(s.confessing()).toBe(true);
-    expect(s.told).toHaveBeenCalledWith(11);
+    expect(s.told).toHaveBeenCalledWith(12);
   });
 
   /** Everything said, SPARK waiting at his dock, and the player wherever they were. */
@@ -292,6 +293,26 @@ describe('the scene in the Heart', () => {
       expect(s.g.sparkEye.emissiveIntensity).toBeGreaterThan(2.9);
     });
   }
+
+  it('sends the player on with his last words: told from there, even if they die before control comes back', () => {
+    const s = scene();
+    for (const flag of [GARDEN_WELCOMED, GARDEN_INVITED, GARDEN_LINE_HEARD]) s.g.flags.add(flag);
+    s.wait(T.heart.flight + 3);
+    s.stand(DOCK_MARK); s.wait(T.heart.confessAfter + 0.3);
+    const { target, lines } = s.moment()!, last = lines.at(-1)!;
+    expect(last.text).toContain("The pipe's empty.");
+    const offMain = () => target().distanceTo(new Vector3(MAIN.x, GROUND, MAIN.z));
+    last.onStart!(); s.wait(0.5);
+    expect(s.g.flags.has(CONFESSION_DONE)).toBe(false);
+    expect(target().distanceTo(s.g.spark.position)).toBeLessThan(0.01);
+    s.wait(4 + T.heart.turnAway);
+    expect(s.g.flags.has(CONFESSION_DONE)).toBe(true);
+    expect(offMain()).toBeLessThan(5);
+    s.end('died'); s.stand(DOCK_MARK); s.wait(8);
+    expect(s.told).toHaveBeenCalledTimes(1);
+    s.stand(MAIN_FOOT); s.wait(4); // and he still leaves his dock to follow
+    expect(s.beats.placeSpark(0.05)).toBe(false);
+  });
 
   it('puts a robot that rode in on the player back outside, and makes it let go', () => {
     const s = scene();

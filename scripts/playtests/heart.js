@@ -14,7 +14,7 @@ const CONFESSION = [
   "Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under.",
   'You could have killed me.', "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.",
   "Eleven years I tried everything else. …I'm sorry.", "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.",
-  'Why me?', "He never said. Just that you'd know what to do.", "…I don't.",
+  'Why me?', "He never said. Just that you'd know what to do.", "…I don't.", "Maybe it'll come to you. …Come on. The pipe's empty.",
 ];
 const results = {};
 let game, player, log, speaking, pace, detach = () => {};
@@ -148,6 +148,8 @@ results.run.confession = +(now() - began).toFixed(1);
 check(results.run.confession < T.heart.maxHold - 10, 'The confession ran into its limit');
 results.run.gaps = spacing('At a run'); playedOut('At a run');
 check(heard(WELCOME).at - started < 14, 'The welcome came late');
+const toMain = Math.atan2(player.pos.x - H.MAIN.x, player.pos.z - H.MAIN.z);
+check(Math.abs(player.yaw - toMain) < 0.2, `The scene left the view ${(player.yaw - toMain).toFixed(2)} rad off the main`);
 p.render(); await shot('heart-silence');
 settled('Played out');
 check(game.objectiveText() === 'Go to the irrigation main, in the middle of the pond.', game.objectiveText());

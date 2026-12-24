@@ -498,7 +498,7 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     until('The confession never began', confessing, 40);
     const dockWait = round(now() - docked);
     if (restarts) { wait(12); trial('During the confession'); tour([H.DOCK_MARK], { stop: confessing }); until('The confession never began again', confessing, 40); }
-    until('The confession never ended', () => flags.has(H.CONFESSION_DONE), 100);
+    until('The confession never ended', () => flags.has(H.CONFESSION_DONE) && !confessing(), 100);
     stage('Confession over');
     trial('Confession over');
     wait(0.5);

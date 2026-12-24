@@ -323,17 +323,18 @@ export const T = {
     confessAfter: 1.7, // quiet between HALCYON's line and the confession
     hush: 0.3, // how far the garden's light sinks while he confesses
     glide: 2.6, // m/s, easing the player onto the mark
-    linger: 2.6, // seconds held after "…I don't."
+    turnAway: 1.7, wayOut: 2.4, // seconds for the view to swing from SPARK to the main on his last words, and how high up it to look
+    linger: 1.6, // seconds held on the main after them
     maxHold: 125, // the scene at RELAXED pace with no voices, pauses and all
     opticDim: 0.12,
     // seconds into each recording where the words fall, and the recording's length
-    cues: { broke: 4.99, brokeLength: 5.84, sorry: 3.51, sorryLength: 4.32, coffee: 2.87, coffeeLength: 7.68 },
+    cues: { broke: 4.99, brokeLength: 5.84, sorry: 3.51, sorryLength: 4.32, coffee: 2.87, coffeeLength: 7.68, onward: 1.95, onwardLength: 3.92 },
     memoryDuck: 26, memoryFor: 2.2, // dB off the room, and for how long, as the first memory surfaces
     mainBefore: 0.25, mainRise: 1.8, mainBeam: 0.85, // the light at the main's foot before the confession, and how slowly it comes up after
     followAfter: 5.5, // metres from the dock before SPARK follows
   },
   headerTank: {
-    guardAfter: 3.2, guardTime: 1.1, // the main's guard drops a breath after "…I don't."
+    guardAfter: 1.7, guardTime: 1.1, // the main's guard drops once the view has landed on it (T.heart.turnAway), after SPARK's "The pipe's empty."
     doorGap: 3, doorClear: 5.2, linger: 2.4, doorTime: 0.5, // metres out of the main, or seconds in the tank, before the door shuts behind you
     shutterTurn: 1, // radians a shutter turns round the main to stand clear
     hush: 1.25, groan: 0.5, knocks: 9, knockGap: 0.17, // quiet after the door, then the rattle runs down round the wall
