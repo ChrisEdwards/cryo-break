@@ -24,6 +24,8 @@ Work in this order. Each step can be judged before the next one starts.
   - Seeing you and reaching you are different questions. Sight passes through guard rails and bodies don't, so plan ways with `physics.ballClear(…, Q_ROBOT_WAY)`, not `los`. A lone Pollinator hung against a rail for over a minute, looking straight at the player.
   - Judge being stuck by ground gained over most of a second. Against a rail a body shudders on the spot, and each step looks like movement.
   - The player's trail is a way in: anywhere they walked, it can go (`Pollinators.follow`). Soak it: spawn one alone, move the player out of sight, a hundred times, and look at the worst.
+- **Where it shoots from:** a bone (`Object3D`) and an offset, never one of its meshes. `Enemy.spawn` merges the meshes into a skin and detaches them, so `lens.getWorldPosition()` gave a point at the world's origin: the Strider fired there for weeks, unseen, hitting nothing. Test that the shot starts at the robot and reaches the player (`tests/strider.test.ts`).
+- **A perch over a room:** its guard is a `physics.addRail`, which shots and sight pass. Behind a `physics_box` drawn as bars, the Strider got off no shot in 3 of 4 fights; with a rail it fired in all 4.
 - **Entrances:** spawn it hidden and `stowed`, warn, then emerge. No pop-in.
 
 ## Costs that hide

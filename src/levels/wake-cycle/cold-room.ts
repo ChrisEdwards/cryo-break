@@ -30,7 +30,8 @@ export function buildColdRoom(b: LevelBuilder) {
   buildColdFloor(b);
   collidersOnly(b, () => {
     b.box([EDGE, 4.7, -94], [47, GANTRY, -68], 'grate');
-    for (const [from, to] of RAILS) b.physics_box([EDGE, 5.54, (from + to) / 2], [0.075, 0.54, (to - from) / 2]);
+    // rails, not boxes: the Strider up there shoots out between the bars, and you shoot back
+    for (const [from, to] of RAILS) b.physics.addRail(new THREE.Vector3(EDGE, GANTRY, from), new THREE.Vector3(EDGE, GANTRY, to), 1.08, 0.075);
     for (const z of POSTS) b.box([42.9, 0, z - 0.2], [43.3, 4.7, z + 0.2], 'steel');
     const { width, z, foot, top, rise } = RAMP, run = top - foot, slope = Math.atan2(rise, run), len = Math.hypot(run, rise);
     b.ramp([foot, 0, z], [top, rise, z], width, 'grate', 0.3, false, 'hullDark');
