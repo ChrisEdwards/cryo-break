@@ -106,6 +106,16 @@ Worked example: [flock.ts](../../../src/game/flock.ts).
 - For cover, choose the side by which half of the clump the drone is in, and finish each step with a swept check so none ends inside a wall. Losing sight of the player needs its own rule: look for a nearby point that sees both.
 - Small bodies vanish in a dark hall. The tell has to be light: halos that grow with the charge read at 10 m when the ring of bodies did not.
 
+### A hand that holds something
+
+The player's hands work this way (`src/render/grip.ts`).
+
+- Solve backwards from the bar: the hand goes on it first and may only roll round it, then the arm follows. Turning the hand to meet the forearm is what twisted the fingers.
+- Fold each finger bone by bone until it touches, and let the next joint carry on. One curl amount for every joint never fits a bar. Round grips under about 7 cm close properly; the old 8 to 10 cm rungs could not be held.
+- Search the elbow's swing for the pose that asks least of wrist and forearm. A fixed elbow bent the wrist 40 degrees sideways; the search keeps it under 20 on every control in the game.
+- When the hands are drawn over the world, draw a depth-only copy of the bar first, or the far fingers show through it.
+- Look along the bar as well as from the eye: gaps and sunk fingers only show there.
+
 ## 5. Add life with restraint
 
 - Let one system lead and another lag. Fast eyes, heavier head, slower chassis. A stabilizer can deliberately counteract the motion underneath it. Keep some parts quiet so the player can read the others.

@@ -654,6 +654,7 @@ export class Game {
     if (p.kind === 'health') return this.player.health < T.player.maxHealth;
     if (p.kind === 'cells') return this.weapons.cells < this.weapons.maxCells;
     if (p.kind === 'shells') return this.weapons.novaAmmo < this.weapons.maxNova;
+    if (p.kind === 'overcharge') return this.player.shield < T.player.maxShield;
     return true;
   }
   collectPickup(p: Pickup) {
@@ -663,7 +664,7 @@ export class Game {
     if (k === 'health') { if (pl.health >= T.player.maxHealth) return false; pl.health = Math.min(T.player.maxHealth, pl.health + (p.amount || 10)); audio.play('pickup_health'); msg = `+${p.amount || 10} HEALTH`; }
     else if (k === 'cells') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + (p.amount || 20)); audio.play('pickup_ammo'); msg = `+${p.amount || 20} CELLS`; }
     else if (k === 'shells') { if (w.novaAmmo >= w.maxNova) return false; const n = p.amount || 2; w.novaAmmo = Math.min(w.maxNova, w.novaAmmo + n); audio.play('pickup_ammo', { pitch: 0.8 }); audio.play('nova_cycle', { volume: 0.6 }); msg = `+${n} NOVA SHELL${n > 1 ? 'S' : ''}`; }
-    else if (k === 'overcharge') { pl.shield = Math.min(T.player.maxOvercharge - pl.health, pl.shield + 50); pl.shield = Math.max(pl.shield, 50); audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
+    else if (k === 'overcharge') { if (!pl.overcharge()) return false; audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';
       this.cards.add(card); audio.play('pickup_key'); audio.play('access_granted'); audio.duck(-8, 1.6); this.time.slowmo = 0.35; this.hud.cards(this.cards, card);
@@ -1003,11 +1004,11 @@ export class Game {
 
   // ------------------------------------------------------------------ narrative
   say(who: Speaker, text: string, opts?: LineOpts) { return this.dialogue.say(who, text, opts); }
-  /** SPARK installs the readout once. Restoring an unlocked run brings it up without the first-time scan. */
+  /** SPARK installs the readout once. Restoring an unlocked run brings it up without its arrival. */
   unlockHeatReadout(scanIn = true) {
     if (this.disposed || this.def.heatReadout === 'off' || this.flags.has('heat_readout')) return;
     this.flags.add('heat_readout');
-    this.hud.stationHeat.show(this.stationHeat, scanIn);
+    this.hud.stationHeat.show(this.stationHeat, scanIn, !!this.guide.active);
     this.onHeatReadoutUnlocked?.();
   }
   /**
@@ -1133,7 +1134,7 @@ export class Game {
     this.time.real += dtReal;
     // who may move, look and act is the restraints' business (game.restraint: the thaw, a guided moment, a lift)
     if (this.started) this.steer(dtReal);
-    if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal); return; }
+    if (this.time.hitstop > 0) { this.time.hitstop -= dtReal; this.render_only(dtReal, true); return; }
     if (this.time.slowmo > 0) { this.time.slowmo -= dtReal; this.time.scale = T.combat.cryoSlowmo; } else this.time.scale += (1 - this.time.scale) * Math.min(1, dtReal * 10);
     audio.setTimeScale(this.time.scale);
     const dt = dtReal * this.time.scale;
@@ -1186,8 +1187,9 @@ export class Game {
       if (this.restraint.allows('look')) this.player.look(inp, f.lookScale);
     }
   }
-  private render_only(dt: number) {
-    this.fx.update(dt * this.time.scale, this.camera);
+  /** `held`: a hitstop, when the world (and its physics) stands still */
+  private render_only(dt: number, held = false) {
+    this.fx.update(dt * this.time.scale, this.camera, held);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
     const { shot } = this.guide.frame;
@@ -1204,6 +1206,7 @@ export class Game {
     this.post.setFocus(this.guide.frame.focus);
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
+    audio.placeSpark(this.spark.position);
     audio.updateEmitters(dt);
     this.hud.update(this, dt);
   }
@@ -1248,8 +1251,6 @@ export class Game {
     // chain / overclock
     this.chainT -= dt; if (this.chainT <= 0) this.chain = 0;
     this.overclock = Math.max(0, this.overclock - dt);
-    // shield decay above 100
-    if (p.shield > 0 && p.health + p.shield > 100) p.shield = Math.max(0, p.shield - dt * 2);
     // doors
     for (const d of this.doors) {
       const near = eye.distanceTo(d.base) < 4.6;
@@ -1638,11 +1639,12 @@ export class Game {
   /** what you're carrying right now (saved as you leave a level) */
   loadout(): Loadout {
     const w = this.weapons;
-    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo, novaAmmo: w.novaAmmo };
+    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo, novaAmmo: w.novaAmmo, shield: this.player.shield };
   }
   /** arrive carrying this: quietly, with no pickup fanfare or SPARK's first-time lines */
   applyLoadout(l: Loadout) {
     const w = this.weapons;
+    this.player.shield = Math.min(T.player.maxShield, l.shield ?? 0);
     for (const id of l.weapons) w.owned.add(id);
     w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo); w.novaAmmo = Math.min(w.maxNova, l.novaAmmo ?? 0);
     const cur = l.current && w.owned.has(l.current) ? l.current : l.weapons[l.weapons.length - 1];

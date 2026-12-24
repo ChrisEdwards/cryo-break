@@ -1,11 +1,12 @@
-import { Vector3 } from 'three';
+import { type InstancedMesh, type Mesh, type ShaderMaterial, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Game } from '../src/game/game';
 import type { GuideOpts } from '../src/game/guided';
 import {
   BAY_CRAWLERS, BRINE_JOINT, COIL_GALLERY_CHECKPOINT, GALLERY, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
-  GALLERY_SCREENS, PUMP_GALLERY_CHECKPOINT,
+  GALLERY_SCREENS, JOINT, PUMP_GALLERY_CHECKPOINT, TRENCH,
 } from '../src/levels/hydroponics/gallery-layout';
+import { BrineFall, SET } from '../src/levels/hydroponics/gallery-brinefall';
 import { galleryBeats } from '../src/levels/hydroponics/gallery-script';
 import { GALLERY_OPEN } from '../src/levels/hydroponics/pump-layout';
 import { T } from '../src/tuning';
@@ -115,5 +116,29 @@ describe('Brine Gallery progression', () => {
     expect(g.guided).toHaveBeenCalledTimes(2);
     expect(timers).toHaveLength(1);
     expect(robots.every((unit) => unit.dead)).toBe(true);
+  });
+});
+
+describe('the brine on the floor', () => {
+  /** Everything still drawn after the fall, and every number that can move or recolour it. */
+  const drawn = (fall: BrineFall) => fall.object.children.filter((m) => m.visible).map((o) => {
+    const m = o as Mesh, material = m.material as ShaderMaterial;
+    const clocks = Object.entries(material.uniforms).filter(([name]) => name === 'age' && `${material.vertexShader}${material.fragmentShader}`.includes('age')).map(([, u]) => u.value as number);
+    return { clocks, moves: material.vertexShader.includes('age'), pieces: 'instanceMatrix' in m ? [...(m as InstancedMesh).instanceMatrix.array] : [] };
+  });
+  it('spreads once, freezes and never moves again', () => {
+    const fall = new BrineFall(JOINT, TRENCH);
+    fall.burst();
+    let last = 0;
+    for (let t = 0; t < SET + 0.5; t += 1 / 30) {
+      fall.update(1 / 30);
+      const now = Math.max(...drawn(fall).flatMap((m) => m.clocks));
+      expect(now).toBeGreaterThanOrEqual(Math.min(last, SET)); last = now;
+    }
+    const settled = drawn(fall);
+    expect(settled.length).toBe(2); // the frost and the ice in it
+    expect(settled.some((m) => m.moves), 'frost must not billow').toBe(false);
+    for (let i = 0; i < 40; i++) fall.update(0.37);
+    expect(drawn(fall)).toEqual(settled);
   });
 });

@@ -28,8 +28,9 @@ describe('run state', () => {
 describe('save slot', () => {
   it('round-trips a run', () => {
     const s = memory();
-    saveRun(newRun('foundry', 'operator', { ...gear, weapons: [...gear.weapons] }), s);
+    saveRun(newRun('foundry', 'operator', { ...gear, weapons: [...gear.weapons], shield: 62.5 }), s);
     const r = loadRun(known, s)!;
+    expect(r.loadout.shield).toBe(62.5);
     expect(r.level).toBe('foundry'); expect(r.difficulty).toBe('operator'); expect(r.loadout.cells).toBe(80);
   });
   it('ignores missing, corrupt, outdated or unknown-level saves', () => {

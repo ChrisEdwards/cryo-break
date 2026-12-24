@@ -17,11 +17,14 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 |---|---|---|
 | Is a value or state right? | `-e` | a line of text |
 | Does a route flow? | `walk=name` | a line per route |
+| Can you fall, snag or hang in a doorway? | `--run scripts/playtests/doors.js` | every door 40 ways (off-centre, strafe, dash, jump, under a falling leaf); lists the bad ones. `-e 'globalThis.DOORS=["dCD"]'` picks doors |
+| Do the player's hands hold things properly? | `--run scripts/playtests/hands.js` (`hydroponics`, `wake-cycle`, `climb-course`) | every ladder, wheel, lever, crank and ledge at several moments, and each wrist's range in degrees. `-e 'globalThis.CLOSE=true'` adds the view along the bar, which shows gaps and fingers sunk in |
 | Can you jump off this rail? | `vault=name` | a line per rail |
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
 | How close is a room to its reference picture? | `compare=ph1,ph2` | one 2568×720 image per camera: picture left, frame right |
 | Does the whole level still play, line by line? | `node scripts/level-1-run.ts` (Level 1, title to Level 2, 50 s), `full-run.js` (Level 2) | a line of totals; the events in `events.txt`, to `diff` with another checkout's |
+| Do the guided moments hold up played, skipped, died in and restarted? | `--intro --hud --run scripts/playtests/lift-scene.js`; `--hud --sheet --run scripts/playtests/garden-door.js` | a line per case; a labelled strip. `lift-spark.js` checks where SPARK is in every frame of the lift |
 | What does an active frame cost? | `profile=name` | median draws and triangles (including shadow costs), mean ms/frame over 24 frames with GPU readback at batch boundaries. Compare at the same `--size` |
 | Where does the frame time go, and which view is dearest? | `--run scripts/playtests/frame-time.js` | ms per view, the page's share, what each part costs, median and worst. Needs a quiet machine |
 | Does any room flash black? | `npm run bad-pixels -- <level> [zone ...]` | stands, walks its routes and fights in every zone, a minute at a time; lists each zone, names the mesh and shader to blame, and fails on a zone it missed. For a scripted scene, `watch` in `scripts/playtests/bad-pixels.js` |

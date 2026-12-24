@@ -9,7 +9,7 @@ import { collidersOnly, Part } from '../kit/paint';
 import { turn } from '../kit/shape';
 import { buildDrum, CORNICE, CROWN, drumCollider, stayAt } from './atrium-drum';
 import { buildDeck, liftPlate, OCT } from './atrium-deck';
-import { buildFittings, transitCase } from './atrium-fittings';
+import { buildFittings, transitCase, WEST_BENCH } from './atrium-fittings';
 import { HALL_RING, inHall } from './atrium-light';
 import { buildAtriumOperations, buildVaultBoard } from './atrium-ops';
 import { door } from './doors';
@@ -155,7 +155,7 @@ function buildFootings(b: LevelBuilder) {
 }
 
 export function dressAtrium(b: LevelBuilder) {
-  collidersOnly(b, () => { F.bench(b, -19.3, 0, -80, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2); });
+  collidersOnly(b, () => { F.bench(b, ...WEST_BENCH, -Math.PI / 2); F.bench(b, 19.3, 0, -71, Math.PI / 2); });
   // the coolant skids along the south wall: waist-high cover, where the crew's planters used to be
   for (const x of [-10, 10]) b.physics_box([x, 0.4, -62.1], [3.8, 0.4, 0.45]);
   // the dais watch's hull monitors, either side of the amber door: in view the whole time you fight toward the dais. No screen

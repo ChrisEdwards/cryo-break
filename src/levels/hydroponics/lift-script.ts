@@ -1,6 +1,7 @@
 // The revelation, in the stranded lift car (docs/level-2/script.md, section 1): one skippable guided moment.
-//   climbing → the brake bites → black, the ropes ringing → a battery lamp → HALCYON → silence → the glass → SPARK,
-//   through the hatch grille → silence → the readout → he pops the hatch, and his light falls in
+//   climbing → the brake bites → dark, the ropes ringing → a battery lamp → HALCYON → silence → the glass → SPARK →
+//   silence → the readout → he pops the hatch, goes up through it, and his light falls back in
+// SPARK is in the car with you from the first frame, close enough to touch.
 //
 // It is first person throughout, and the view never cuts: it drifts, the way eyes do when nobody can look at anybody.
 // `release` settles the whole scene, once, however it ends. The hatch then opens by itself, whatever the player does.
@@ -31,10 +32,14 @@ export function strandedRide(t: number) {
   return -K.bob * Math.sin(held * K.bobRate * Math.PI * 2) * Math.exp(-held * K.bobDecay);
 }
 
-/** What you look at, in the car's own space: the dark car, the grille when you ask for SPARK, the glass, the way out. */
-const OPENING: [number, number, number] = [2.2, 1.68, -1.75], GRILLE: [number, number, number] = [HATCH_X + 0.12, ROOF_Y - 0.1, HATCH_Z + 0.34], GLASS: [number, number, number] = [-2.476, 1.5, -0.92];
+/** What you look at, in the car's own space: the dark car past SPARK, the glass, the way out. */
+const OPENING: [number, number, number] = [2.2, 1.68, -1.75], GLASS: [number, number, number] = [-2.476, 1.5, -0.92];
 const HATCH_VIEW: [number, number, number] = [HATCH_X + 0.1, ROOF_Y - 0.35, HATCH_Z - 0.1];
-const LATCH: [number, number, number] = [HATCH_X + 0.53, ROOF_Y + 0.03, HATCH_Z + 0.64];
+const LATCH: [number, number, number] = [HATCH_X + 0.55, ROOF_Y - 0.21, HATCH_Z + 0.64];
+/** Where SPARK is, in the car's space: riding with you, closer once you say his name, under the latch, and out over the hatch. */
+const SEAT = new THREE.Vector3(0.02, 1.70, -0.86), CLOSE = new THREE.Vector3(-0.4, 1.63, -0.72), AT_LATCH = new THREE.Vector3(HATCH_X + 0.6, ROOF_Y - 0.54, HATCH_Z + 0.77);
+/** The middle of the open half of the hatch: his way out bends through here, clear of the coaming and the raised lid. */
+const THROUGH = new THREE.Vector3(HATCH_X + 0.22, ROOF_Y - 0.1, HATCH_Z + 0.7), OUTSIDE = new THREE.Vector3(HATCH_X + 0.38, ROOF_Y + 0.8, HATCH_Z + 0.45);
 /** The pane you end up looking at: the near one on the ladder's side. */
 const NEAR_PANE = 0;
 
@@ -46,6 +51,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
   let waited = 0, t = 0, since = 0, handle: GuideHandle | undefined;
   let dip = 0; // s left of the blink of black that turns you to the hatch when you skip
   let hatch: 'shut' | 'swinging' | 'open' = 'shut', popAt = Infinity, directed = false;
+  let post: THREE.Vector3 = SEAT, watchingGlass = false, exit = 0; // SPARK's place, and how far out through the hatch he is, 0..1
 
   // ---- the ice
   const ice = frostTexture(growFrost(CAR_PANE_SIZE, 1280, 9));
@@ -79,7 +85,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
   const shaft = g.lamps.filter((lamp) => inShaft(lamp.pos) && lamp !== car.lamp && lamp !== workLight && !car.beacons.includes(lamp));
   const fill = g.scene.environmentIntensity;
   const battery = { on: 0, colour: new THREE.Color(EMERGENCY) };
-  /** SPARK's headlamp: a real beam, so the grille's bars throw their shadows down into the car. */
+  /** SPARK's headlamp: a real beam, so once he is out on the roof the hatch throws its shadow down into the car. */
   const beam = g.addLamp({ pos: car.local(...LATCH).toArray(), color: SPARK_LAMP, intensity: 42, dist: 9, spot: { dir: [0, -1, 0], angle: 0.52, len: 4.6, beam: 0.34 } });
   beam.gain = workLight.gain = 0;
   let lamp = 0, lampTo: number = K.lamp.idle, power = 1;
@@ -125,18 +131,20 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
   // ---- the words
   const lines: GuideLine[] = [
     { who: 'halcyon', text: 'I have stopped the lift. It is cold where you are, Engineer. Rest there.' },
-    { who: 'player', text: 'SPARK… HALCYON said our fire was seen.', pause: Q.spark, onStart: () => drifting(() => at(car.local(...GRILLE)), K.toGrille) },
+    { who: 'player', text: 'SPARK… HALCYON said our fire was seen.', pause: Q.spark, onStart: () => { post = CLOSE; drifting(() => at(g.spark.position), K.toSpark); } },
     { who: 'spark', text: 'Seen by who?', pause: Q.seenBy, onStart: () => { lampTo = K.lamp.low; } },
     { who: 'player', text: 'Not who. What. It looks for heat.', pause: Q.what, onStart: () =>
       cues.during('Not who. What. It looks for heat.', K.cues.heat, K.cues.heatLength, () => {
         const pane = car.local(...GLASS);
         drifting(() => at(pane), K.toGlass, pane.clone().sub(eye()).setY(-0.02).setLength(K.lean));
         glassAt = t + K.toGlass * 0.7;
+        watchingGlass = true; // he turns to see what you see, and his lamp with him
       }) },
     { who: 'spark', text: 'How do you know?', pause: Q.how },
     { who: 'player', text: '…I just do.', pause: Q.justDo },
     { who: 'spark', text: '…And I lit a fireball.', pause: Q.fireball, onStart: () => {
       drifting(() => at(g.spark.position), K.toSpark);
+      watchingGlass = false;
       glassAt = Infinity;
       lampTo = K.lamp.on;
     } },
@@ -146,7 +154,10 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     { ...readout.line, pause: Q.cold, onStart: () => {
       lampTo = K.lamp.on;
       cues.during(readout.line.text, CHECK_YOUR_HUD.clip, CHECK_YOUR_HUD.length, () => {
-        readout.settle();
+        readout.settle(); // the view stays put while it arrives
+      });
+      cues.during(readout.line.text, K.cues.wayUp, CHECK_YOUR_HUD.length, () => {
+        post = AT_LATCH;
         drifting(() => at(car.local(...HATCH_VIEW)), K.toHatch);
       });
     } },
@@ -174,6 +185,9 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     dip = reason === 'skipped' ? K.skipDip : 0;
     g.hud.fade(dip ? 1 : 0);
     lampTo = K.lamp.way;
+    post = AT_LATCH;
+    watchingGlass = false;
+    if (reason !== 'done') seated.copy(AT_LATCH); // behind the skip's blink, or your own death
     battery.on = 1;
     struck = true;
     popAt = reason === 'skipped' ? K.skipDip : K.popAt;
@@ -235,8 +249,8 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
       audio.play('gear_latch', { pos: car.lamp.pos, volume: 0.32, pitch: 1.5 });
     }
     battery.on = THREE.MathUtils.smoothstep(t, lit, lit + K.strikeFor) * (t < lit + K.strikeFor ? 0.35 + 0.65 * Number(Math.sin(t * 47) + Math.sin(t * 31) > -0.4) : 1);
-    // in out of Level 1's black, then the real thing
-    g.hud.fade(t < dark ? 1 - THREE.MathUtils.smoothstep(t, 0, 0.45) : 1 - THREE.MathUtils.smoothstep(t, lit, lit + 0.5));
+    // in out of Level 1's black, then the real thing: nothing left but SPARK's own glow
+    g.hud.fade(t < dark ? 1 - THREE.MathUtils.smoothstep(t, 0, 0.45) : K.black * (1 - THREE.MathUtils.smoothstep(t, lit, lit + 0.5)));
   }
 
   function screen(state: string, speed: number) {
@@ -263,11 +277,13 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     lamp += (lampTo - lamp) * (1 - Math.exp(-dt * K.lampEase));
     // Past the roof his lamp is only a work light again.
     const inside = THREE.MathUtils.clamp((STRANDED_Y + ROOF_Y - 0.4 - g.player.pos.y) / 0.8, 0, 1);
-    workLight.gain = phase === 'released' ? Math.min(1, lamp) : lamp * 0.45;
-    beam.gain = lamp * (phase === 'released' ? inside : 1);
+    // In the car he is an arm's length from the steel he lights, and from you.
+    const near = THREE.MathUtils.lerp(0.45, 1, exit);
+    workLight.gain = phase === 'released' ? Math.min(1, lamp) * near : lamp * 0.45;
+    beam.gain = lamp * (phase === 'released' ? inside * near : 1);
     beam.moving = beam.gain > 0.02;
     if (beam.beam) beam.beam.userData.base = hatch === 'shut' ? 0.10 : 0.13;
-    const k = Math.min(1.2, lamp);
+    const k = Math.min(1.2, lamp) * THREE.MathUtils.lerp(0.5, 1, exit);
     lens.color.setHex(SPARK_LAMP).multiplyScalar(k * 5);
     flare.color.setHex(SPARK_LAMP).multiplyScalar(k * 0.55);
   }
@@ -317,8 +333,10 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
       iceDust(30, () => car.local(HATCH_X + (Math.random() - 0.5) * 1.3, ROOF_Y - 0.06, HATCH_Z + (Math.random() - 0.5) * 1.3));
       audio.startMusic();
     }
-    if (hatch !== 'swinging') return;
+    if (hatch === 'shut') return;
     const swung = (since - popAt) / K.swing;
+    exit = Math.min(1, Math.max(0, (since - popAt - K.exitAt) / K.exitFor));
+    if (hatch === 'open') return;
     car.setHatch(swung < 1 ? minJerk(Math.max(0, swung)) : 1);
     if (swung < 1) return;
     hatch = 'open';
@@ -327,30 +345,44 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     g.fx.addTrauma(0.06);
   }
 
-  // ---- SPARK, on the roof
-  const facing = new THREE.Vector3(), face = new THREE.Vector3(), down = new THREE.Vector3(), beamAim = new THREE.Vector3();
-  const perch = new THREE.Vector3(HATCH_X + 0.34, ROOF_Y + 0.42, HATCH_Z + 0.6);
+  // ---- SPARK, in the car with you
+  const facing = new THREE.Vector3(), face = new THREE.Vector3(), place = new THREE.Vector3(), beamAim = new THREE.Vector3(), lit = new THREE.Vector3();
+  /** where he is in the car's space, without the bobbing */
+  const seated = SEAT.clone();
 
-  /** Beside the latch, looking in at you; at the worst of it he can't. */
+  /** Beside you; at the worst of it he can't look. Then up under the latch, and out ahead of you once the lid is over. */
   function placeSpark(dt: number, drop: number) {
-    const grieving = lampTo === K.lamp.grief, working = phase === 'released' && since < popAt;
-    down.copy(perch).y += (grieving ? -0.07 : working ? -0.16 : 0) + Math.sin(g.time.now * 2.1) * (grieving ? 0.015 : 0.03);
-    down.copy(car.local(down.x, down.y, down.z)).y += drop;
-    if (phase === 'waiting' || t < 0.1) { g.spark.position.copy(down); facing.copy(eye()); }
-    g.spark.position.lerp(down, 1 - Math.exp(-dt * (t < K.brakeAt + 1 ? 30 : 3)));
+    const grieving = lampTo === K.lamp.grief, working = phase === 'released' && exit === 0, held = t - K.brakeAt;
+    seated.lerp(post, 1 - Math.exp(-dt * (post === AT_LATCH ? 4.2 : 1.7)));
+    place.copy(seated);
+    if (exit > 0) {
+      const k = exit * exit * (3 - 2 * exit), l = 1 - k;
+      place.multiplyScalar(l * l).addScaledVector(THROUGH, 2 * l * k).addScaledVector(OUTSIDE, k * k);
+    }
+    place.y += (grieving ? -0.16 : 0) + Math.sin(g.time.now * 2.1) * (grieving ? 0.012 : 0.028);
+    // the car stops and he doesn't, quite
+    if (held > 0) place.y += K.jolt * Math.sin(Math.min(Math.PI * 2, held * 6)) * Math.exp(-held * 1.6);
+    g.spark.position.copy(car.local(place.x, place.y, place.z)).y += drop;
     face.copy(eye());
-    if (grieving) face.copy(car.local(1.6, ROOF_Y - 0.9, 0.9));
-    if (working) face.copy(car.local(...LATCH));
-    facing.lerp(face, 1 - Math.exp(-dt * (grieving ? 1.3 : 3.2)));
+    if (grieving) face.copy(car.local(1.6, 0.7, 0.9));
+    else if (watchingGlass) face.copy(car.local(...GLASS));
+    else if (working || (phase === 'held' && post === AT_LATCH)) face.copy(car.local(...LATCH));
+    if (facing.lengthSq() === 0) facing.copy(face);
+    facing.lerp(face, 1 - Math.exp(-dt * (grieving ? 1.3 : working ? 6 : 3.2)));
     faceSpark(g.spark, facing);
+    // His lamp stays off your face: it lights the deck between you, or what he is looking at.
+    if (exit > 0 || phase === 'waiting') face.copy(eye()).y -= 0.5;
+    else if (!watchingGlass && !working && post !== AT_LATCH) face.lerp(g.spark.position, 0.42).setY(STRANDED_Y + drop);
+    if (lit.lengthSq() === 0) lit.copy(face);
+    lit.lerp(face, 1 - Math.exp(-dt * 4));
   }
 
   function carryLamp() {
-    const { position } = g.spark;
-    down.set(0, 0, -1).applyQuaternion(g.spark.quaternion);
-    beam.pos.copy(position).addScaledVector(down, 0.2);
-    if (hatch !== 'open') workLight.pos.copy(position);
-    beamAim.copy(eye()).setY(eye().y - 0.5).sub(beam.pos).normalize();
+    const { position } = g.spark, staged = exit < 1;
+    if (!staged) lit.copy(eye()).y -= 0.5;
+    beamAim.copy(lit).sub(position).normalize();
+    beam.pos.copy(position).addScaledVector(beamAim, 0.2);
+    if (staged) workLight.pos.copy(position);
     beam.def.spot!.dir = beamAim.toArray();
     if (beam.beam) {
       beam.beam.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, beamAim.clone().negate());
@@ -371,6 +403,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
       const pane = panes[NEAR_PANE]!.breath.value, [, py, pz] = CAR_PANES[NEAR_PANE]!.pos;
       pane.set(-(GLASS[2] - pz) * 1, GLASS[1] - py, 0.23, 0);
       gaze(0);
+      placeSpark(0, drop);
     },
     /** dt: game time. real: seconds, which is what the words and the view run on */
     update(dt: number, real: number) {
@@ -402,10 +435,10 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     camera(cam: THREE.PerspectiveCamera) {
       cam.position.add(lean).y += drop;
     },
-    /** SPARK's place is the scene's until he has the hatch open. */
-    get staging() { return hatch !== 'open'; },
-    /** Between control coming back and the lid going over, he is still at the latch. */
-    placeSpark(dt: number) { if (phase === 'released') placeSpark(dt, drop); },
+    /** SPARK's place is the scene's until he is out on the roof. */
+    get staging() { return exit < 1; },
+    /** From control coming back until he is out. Before the level starts, his place beside you. */
+    placeSpark(dt: number) { if (phase !== 'held') placeSpark(dt, drop); },
     get open() { return hatch === 'open'; },
     /** He has nothing left to say in here. */
     get quiet() { return phase === 'released' && g.dialogue.pending('roof-hatch') === 0; },

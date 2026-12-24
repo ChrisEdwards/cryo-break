@@ -851,6 +851,8 @@ export class LevelBuilder {
    * door frame dressing: steel jambs + glowing access strip colour-coded by card. The wall opening is cut exactly w x h,
    * so the frame stands LIP proud of the cut on every inner face: it wraps the wall's end instead of sharing its plane
    * (coplanar faces z-fight: the old doorway shimmer).
+   * It also lays the sill you walk on. Rooms are cut to their own plans, and what is left between two of them is a slot
+   * you fall through: the atrium's side doors had 0.9 m of nothing under them. Collider only: draw your own threshold.
    */
   doorFrame(pos: V3, axis: 'x' | 'z', w: number, h: number, color: number, k = 6) {
     const [x, y, z] = pos;
@@ -868,6 +870,8 @@ export class LevelBuilder {
     box(-hw - jt, -hw + LIP, y, y + h + jt, -d, d);
     box(hw - LIP, hw + jt, y, y + h + jt, -d, d);
     box(-hw - jt, hw + jt, y + h - LIP, y + h + jt, -d, d);
+    const across: V3 = axis === 'x' ? [hw + jt, 0.15, d] : [d, 0.15, hw + jt];
+    this.physics_box([x, y - 0.15, z], across);
     for (const s of [-1, 1]) {
       const v0 = s < 0 ? -d - 0.02 : d, v1 = v0 + 0.02;
       strip(-hw - 0.05, hw + 0.05, y + h + 0.05, y + h + 0.12, v0, v1, k);

@@ -11,6 +11,7 @@ import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
 import { Ambience } from './ambience';
 import { RecordedScore } from './recorded';
 import { samples } from './samples';
+import { levelOf, PLAYER_POCKET, voiceChain, voicePan } from './voice-chain';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
 
@@ -58,6 +59,7 @@ class AudioEngine {
 
   private vol = { master: 1, music: 0.8, sfx: 1 };
   private listenerPos: Vec3 = { x: 0, y: 0, z: 0 };
+  private listenerForward: Vec3 = { x: 0, y: 0, z: -1 };
   private timePitch = 1;
   private wantMusic = false;
   private wantAmbience = false;
@@ -140,7 +142,9 @@ class AudioEngine {
     this.ambBus.connect(this.duckBus);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.vol.sfx;
-    this.sfxBus.connect(this.masterIn);
+    this.pocketEq = ctx.createBiquadFilter(); this.pocketEq.type = 'peaking'; this.pocketEq.frequency.value = PLAYER_POCKET.hz; this.pocketEq.Q.value = PLAYER_POCKET.q; this.pocketEq.gain.value = 0;
+    this.pocketGain = ctx.createGain();
+    this.sfxBus.connect(this.pocketEq); this.pocketEq.connect(this.pocketGain); this.pocketGain.connect(this.masterIn);
 
     // ---- reverb (shared send; return goes to master)
     this.reverb = new Reverb(ctx, this.pendingReverb);
@@ -307,7 +311,7 @@ class AudioEngine {
   }
 
   setListener(pos: Vec3, forward: Vec3, up: Vec3): void {
-    this.listenerPos = pos;
+    this.listenerPos = pos; this.listenerForward = forward;
     const ctx = this.ctx;
     if (!this.isReady || !ctx) return;
     const l = ctx.listener;
@@ -324,10 +328,14 @@ class AudioEngine {
 
   // ------------------------------------------------------------------ recorded dialogue
 
-  /** decode a recorded clip once the context exists (null before the first click) */
-  async decode(data: ArrayBuffer): Promise<AudioBuffer | null> {
+  /** decode a recorded clip once the context exists (null before the first click), and measure it if it's the player's */
+  async decode(data: ArrayBuffer, who?: Who): Promise<AudioBuffer | null> {
     if (!this.ctx) return null;
-    try { return await this.ctx.decodeAudioData(data.slice(0)); } catch { return null; }
+    try {
+      const buf = await this.ctx.decodeAudioData(data.slice(0));
+      if (who === 'player') levelOf(buf);
+      return buf;
+    } catch { return null; }
   }
   get audioReady() { return this.isReady; }
   /** the engine is starting (the click that began the game): settles when it is up, or has failed */
@@ -344,13 +352,7 @@ class AudioEngine {
   }
 
   /**
-   * Play a recorded voice line through its character's chain and duck the music/ambience under it.
-   * SPARK is a drone hovering at your right shoulder: close, dry, a touch of comms-speaker presence, panned right.
-   * HALCYON is the station itself, on the PA: band-limited, multi-speaker slapback, a big wet send into the room.
-   * The PLAYER is you: direct speech, not a radio and not a speaker, so nothing band-limits or colours it. Full range,
-   * dead centre, the chest and warmth of a voice right next to the ear (a generous low shelf, the proximity effect of
-   * a close mic), the upper mids smoothed so it never turns edgy or thin, and almost no room. The other two voices come
-   * to you through hardware; this one is yours.
+   * Play a recorded voice line through its character's chain (voice-chain.ts), and make room in the mix under it.
    * Pausing suspends the context, so the line pauses mid-word and resumes with the game.
    */
   playLine(buf: AudioBuffer, who: Who, volume = 1): { stop(): void; ended: Promise<void> } | null {
@@ -359,49 +361,44 @@ class AudioEngine {
     if (ctx.state === 'suspended' && !this.paused) void ctx.resume();
     const t = ctx.currentTime;
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const hp = ctx.createBiquadFilter(); hp.type = 'highpass';
-    const tone = ctx.createBiquadFilter(); tone.type = 'peaking';
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-    const out = ctx.createGain();
-    const send = ctx.createGain();
-    src.connect(hp); hp.connect(tone); tone.connect(lp); lp.connect(out);
+    const { out, send, pan, meter: tap } = voiceChain(ctx, src, who, volume, this.masterIn);
+    send.connect(this.reverb.input);
+    if (pan) { pan.pan.value = this.sparkPan(); this.sparkVoice = pan; }
     let meter: AnalyserNode | null = null;
-    const unmeter = () => { if (meter && this.voiceMeter === meter) this.voiceMeter = null; };
-    if (who === 'spark') {
-      hp.frequency.value = 150; tone.frequency.value = 3000; tone.gain.value = 3.5; tone.Q.value = 0.8; lp.frequency.value = 11000;
-      const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
-      out.gain.value = 1.15 * volume; out.connect(pan); pan.connect(this.masterIn);
-      send.gain.value = 0.1;
-    } else if (who === 'player') {
-      hp.frequency.value = 60; tone.frequency.value = 3500; tone.gain.value = -1.5; tone.Q.value = 0.8; lp.frequency.value = 16000;
-      // proximity: chest and warmth, a voice right beside your ear
-      const shelf = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 200; shelf.gain.value = 4.5;
-      hp.disconnect(); hp.connect(shelf); shelf.connect(tone);
-      out.gain.value = 1.1 * volume; out.connect(this.masterIn);
-      send.gain.value = 0.03;
-      meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = 0; out.connect(meter);
+    if (tap) {
+      meter = ctx.createAnalyser(); meter.fftSize = 512; meter.smoothingTimeConstant = 0; tap.connect(meter);
       this.voiceMeter = meter;
-    } else {
-      hp.frequency.value = 320; tone.frequency.value = 1700; tone.gain.value = 4; tone.Q.value = 0.7; lp.frequency.value = 6500;
-      out.gain.value = 1.0 * volume; out.connect(this.masterIn);
-      // the other PA horns down the station's halls, each a beat later and duller, left/right alternating
-      for (const [dt, g, pan] of [[0.075, 0.3, -0.4], [0.19, 0.16, 0.5], [0.42, 0.07, -0.6]] as const) {
-        const d = ctx.createDelay(1); d.delayTime.value = dt;
-        const dl = ctx.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 5000 - dt * 3000;
-        const dg = ctx.createGain(); dg.gain.value = g;
-        const p = ctx.createStereoPanner(); p.pan.value = pan;
-        out.connect(d); d.connect(dl); dl.connect(dg); dg.connect(p); p.connect(this.masterIn);
-      }
-      send.gain.value = 0.6;
     }
-    out.connect(send); send.connect(this.reverb.input);
+    const unmeter = () => { if (meter && this.voiceMeter === meter) this.voiceMeter = null; if (pan && this.sparkVoice === pan) this.sparkVoice = null; };
     src.start(t + 0.02);
     this.duck(who === 'player' ? 9 : 7, buf.duration + 0.2);
+    if (who === 'player') this.pocket(buf.duration + 0.1);
     let resolve!: () => void;
     const ended = new Promise<void>((r) => (resolve = r));
     src.onended = () => { resolve(); unmeter(); setTimeout(() => { out.disconnect(); send.disconnect(); }, 3000); };
-    return { stop: () => { const n = ctx.currentTime; unmeter(); out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
+    return { stop: () => { const n = ctx.currentTime; unmeter(); if (who === 'player') this.pocket(0); out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
   }
+
+  /** SPARK's voice comes from SPARK: call with his position every frame, after setListener */
+  placeSpark(pos: Vec3): void {
+    this.sparkPos = pos;
+    if (this.sparkVoice && this.ctx) this.sparkVoice.pan.setTargetAtTime(this.sparkPan(), this.ctx.currentTime, 0.08);
+  }
+  private sparkPos: Vec3 | null = null;
+  private sparkVoice: StereoPannerNode | null = null;
+  private sparkPan() { return this.sparkPos ? voicePan(this.listenerPos, this.listenerForward, this.sparkPos) : 0.3; }
+
+  /** the effects step back, and out of the way of the words, for as long as the player speaks */
+  private pocket(seconds: number): void {
+    const now = this.ctx!.currentTime;
+    for (const [param, down, rest] of [[this.pocketGain.gain, dbToGain(PLAYER_POCKET.effects), 1], [this.pocketEq.gain, PLAYER_POCKET.words, 0]] as const) {
+      param.cancelScheduledValues(now);
+      if (seconds > 0) param.setTargetAtTime(down, now, 0.04);
+      param.setTargetAtTime(rest, now + seconds, 0.2);
+    }
+  }
+  private pocketGain!: GainNode;
+  private pocketEq!: BiquadFilterNode;
 
   // ------------------------------------------------------------------ music / ambience
 

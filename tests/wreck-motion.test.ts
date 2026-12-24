@@ -3,14 +3,40 @@ import { BoxGeometry, Camera, Group, Mesh, MeshStandardMaterial, Scene, Vector3 
 import { FX } from '../src/game/fx';
 import { Physics } from '../src/game/physics';
 
+const stubCanvas = () => {
+  const noop = () => {};
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({
+    createRadialGradient: () => ({ addColorStop: noop }), fillRect: noop, beginPath: noop, arc: noop, fill: noop,
+  }) }) });
+};
+
+// Bulwark Prime's death holds the world for 0.8 s: its pieces were taken for settled scrap and stayed standing where it died.
+it('a wreck held by a hitstop still flies apart when time moves again', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    stubCanvas();
+    const fx = new FX(new Scene(), physics), camera = new Camera();
+    const root = new Group(), mat = new MeshStandardMaterial();
+    for (const x of [-1, 0, 1]) root.add(new Mesh(new BoxGeometry(0.4, 0.4, 0.4).translate(x, 2, 0), mat));
+    fx.breakApart(root, new Vector3(0, 1.5, 0.6), 8);
+    const start = fx.debris.map((d) => d.mesh.position.clone());
+    for (let i = 0; i < 60; i++) fx.update(1 / 60, camera, true);
+    expect(fx.debris.map((d) => d.body)).not.toContain(null);
+    for (let i = 0; i < 20; i++) { physics.step(); fx.update(1 / 60, camera); }
+    for (const [i, d] of fx.debris.entries()) expect(d.mesh.position.distanceTo(start[i]!)).toBeGreaterThan(1);
+    fx.dispose();
+  } finally {
+    vi.unstubAllGlobals();
+    physics.world.free();
+  }
+});
+
 it('centres scrap on the fragment and retires contact chatter without stopping a slide or tumble', async () => {
   const physics = new Physics();
   await physics.init();
   try {
-    const noop = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({
-      createRadialGradient: () => ({ addColorStop: noop }), fillRect: noop, beginPath: noop, arc: noop, fill: noop,
-    }) }) });
+    stubCanvas();
     const fx = new FX(new Scene(), physics), camera = new Camera();
     const root = new Group(), mat = new MeshStandardMaterial();
     root.scale.setScalar(2);

@@ -25,7 +25,7 @@ class VoiceBox {
   private current: SpeechSynthesisUtterance | null = null; // keep a reference: Chrome GCs utterances mid-sentence otherwise
   private speaking = false;
   /** recorded clips: key -> file, raw bytes (fetched at load), decoded buffer (once audio is up) */
-  private files = new Map<string, string>();
+  private files = new Map<string, { file: string; who: VoiceWho }>();
   private raw = new Map<string, Promise<ArrayBuffer | null>>();
   private decoded = new Map<string, AudioBuffer>();
   private clip: { stop(): void } | null = null;
@@ -61,9 +61,9 @@ class VoiceBox {
     try {
       const r = await fetch(BASE + 'manifest.json');
       if (!r.ok) return;
-      const m = (await r.json()) as { lines: Record<string, { file: string }> };
+      const m = (await r.json()) as { lines: Record<string, { file: string; who: VoiceWho }> };
       for (const [k, e] of Object.entries(m.lines)) {
-        this.files.set(k, e.file);
+        this.files.set(k, e);
         // prefetch every clip now (they're small), after whatever the level is waiting for; decoding waits for the AudioContext
         this.raw.set(k, fetch(BASE + e.file, { priority: 'low' }).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null));
       }
@@ -75,7 +75,7 @@ class VoiceBox {
     if (hit) return hit;
     const data = await this.raw.get(k);
     if (!data) return null;
-    const b = await audio.decode(data);
+    const b = await audio.decode(data, this.files.get(k)?.who);
     if (b) this.decoded.set(k, b);
     return b;
   }

@@ -837,6 +837,18 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: 0.022, g: 0.036, filter: bp(2750, 2) });
     },
   },
+  heat_meter_boot: {
+    // SPARK patches the meter into your visor: a relay, a charge running up through four segments, and two clear notes as it
+    // locks on. Close and dry like the visor's other sounds, and over before he says what it is for.
+    gain: 0.8, precise: true, minGap: 1,
+    run: (v) => {
+      click(v, 0, 0.26, 2600); thump(v, 0, 150, 70, 0.14, 0.2, 0.05);
+      v.tone({ t: 0.02, f: [240, 920], sweep: 0.75, dur: 0.85, g: 0.05, a: 0.06, fixed: true, type: 'triangle', filter: lp(3200) });
+      for (let i = 0; i < 4; i++) v.tone({ t: 0.16 + i * 0.17, f: 988 * 2 ** (i * 2 / 12), dur: 0.05, g: 0.07, a: 0.002, rel: 0.03, fixed: true });
+      v.tone({ t: 0.86, f: 1318.5, dur: 0.16, g: 0.12, a: 0.003, wet: 0.1, fixed: true, fm: { ratio: 2, index: 0.3, decay: 0.08 } });
+      v.tone({ t: 0.99, f: 1975.5, dur: 0.55, g: 0.11, a: 0.003, wet: 0.15, fixed: true, fm: { ratio: 2, index: 0.3, decay: 0.12 } });
+    },
+  },
   cine_in: {
     // a guided moment takes the camera: a soft low push of air with a sub under it, felt more than heard (no UI beep:
     // the station isn't speaking, your attention is being turned)

@@ -13,6 +13,7 @@ import { PRIME_SCALE, type RobotMats, type BipedRig } from '../render/robots';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
+import { Laser } from '../render/laser';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester' | 'eel' | 'pollinator';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -705,23 +706,29 @@ export class Bulwark extends Enemy {
 }
 
 // ======================================================= STRIDER
+/** where its laser leaves the hull, just clear of the glass */
+const LENS = new THREE.Vector3(0, 0.25, -0.86), LASER_RED = new THREE.Color(1, 0.12, 0.14);
 export class Strider extends Enemy {
   type = 'strider' as const; radius = 0.55; halfH = 0.5; centerY = 1.8;
   legs: { hip: THREE.Object3D; upper: THREE.Object3D; lower: THREE.Object3D; knee: THREE.Mesh; foot: THREE.Vector3; angle: number }[] = [];
-  hull: THREE.Group; lens: THREE.Mesh; laser: THREE.Mesh; aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
-  laserMat = new THREE.MeshBasicMaterial({ color: 0xff2b3a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  hull: THREE.Group; laser = new Laser(); aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
   constructor(g: Game) {
     super(g, 90, ROBOT_SKINS.strider.materials().paint, ROBOT_SKINS.strider.materials().frame);
     const rig = ROBOT_SKINS.strider.build(this.root, this.rm);
     this.hull = rig.hull;
-    this.lens = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), this.eyeMat); this.lens.position.set(0, 0.25, -0.76); this.hull.add(this.lens);
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), this.eyeMat); lens.position.set(0, 0.25, -0.76); this.hull.add(lens);
     for (const l of rig.legs) this.legs.push({ ...l, foot: new THREE.Vector3() });
-    this.laser = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6, 1, true), this.laserMat);
-    this.laser.userData.noDebris = true; this.laser.visible = false;
-    g.scene.add(this.laser);
+    g.scene.add(this.laser.root);
   }
   spawn(p: THREE.Vector3) { super.spawn(p); this.onWarp(); }
+  /** The lens in the world. Never ask the lens's own mesh: spawn() melts it into the robot's skin, and what is left of it
+   *  sits at the world's origin. For weeks every shot was fired there, seen by nobody and hitting nothing. */
+  private muzzle() { return this.hull.localToWorld(LENS.clone()); }
+  /** drop the attack: nothing of the beam may stay hanging in the air */
+  private lower(phase: 'roam' | 'cool') { this.laser.off(); this.phase = phase; this.pt = 0; this.releaseToken(); }
+  standDown() { super.standDown(); this.lower('roam'); }
   onWarp() {
+    this.lower('roam');
     this.lastPos.copy(this.pos); this.lastYaw = this.yaw; this.stepping = null;
     for (const l of this.legs) {
       const a = l.angle + this.yaw;
@@ -735,13 +742,14 @@ export class Strider extends Enemy {
     const hit = this.g.physics.ray(this.footHome.copy(point).setY(deck + 0.46), _down, 1.36, Q_WORLD, this.collider);
     point.y = hit?.point.y ?? deck;
   }
-  destroy() { super.destroy(); this.laser.removeFromParent(); }
-  onFreeze() { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; }
+  destroy() { super.destroy(); this.laser.root.removeFromParent(); }
+  onFreeze() { this.lower('cool'); }
   idle(dt: number) { this.ik(dt); }
   stride(dt: number) { this.ik(dt); }
   think(dt: number) {
     const pl = this.g.player.eye();
     this.pt += dt;
+    this.laser.update(dt);
     let delta = new THREE.Vector3(0, -9 * dt, 0);
     const toP = new THREE.Vector3(pl.x - this.pos.x, 0, pl.z - this.pos.z);
     const dist = toP.length();
@@ -764,15 +772,19 @@ export class Strider extends Enemy {
         // the telegraph: a visible laser that lags behind the player, then locks for 0.15 s
         if (this.pt < 0.85) this.aim.lerp(pl.clone().add(new THREE.Vector3(0, -0.2, 0)), Math.min(1, dt * 3.2));
         this.move(delta); this.ik(dt);
-        const lensW = this.lens.getWorldPosition(new THREE.Vector3());
-        const dir = this.aim.clone().sub(lensW).normalize();
-        const hit = this.g.physics.ray(lensW, dir, 80, Q_SHOT_ENEMY, this.collider);
-        const end = hit ? hit.point : lensW.clone().addScaledVector(dir, 80);
-        this.setBeam(lensW, end, this.pt > 0.85 ? 0.03 : 0.008 + this.pt * 0.012, this.pt > 0.85 ? 0xffffff : 0xff2b3a, this.pt > 0.85 ? 1 : 0.55 + Math.sin(this.pt * 50) * 0.2);
-        if (this.pt >= 1.0) { this.phase = 'fire'; this.pt = 0; this.fire(lensW, dir); }
+        const from = this.muzzle(), dir = this.aim.clone().sub(from).normalize(), locked = this.pt > 0.85, charge = Math.min(1, this.pt / 0.85);
+        const hit = this.g.physics.ray(from, dir, 80, Q_SHOT_ENEMY, this.collider);
+        const end = hit ? hit.point : from.clone().addScaledVector(dir, 80);
+        this.laser.paint(from, end, charge, locked, dt);
+        if (!locked && Math.random() < dt * (20 + charge * 50)) { // light drawn in out of the air
+          const off = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).setLength(rnd(0.4, 0.8));
+          this.g.fx.glow.spawn(off.clone().add(from), off.multiplyScalar(-3.2), LASER_RED, rnd(0.012, 0.035), 0.3);
+        }
+        if (hit && Math.random() < dt * 22 && this.g.physics.owners.get(hit.collider.handle) !== this.g.player) this.g.fx.sparkBurst(hit.point, hit.normal, 2, 0xff5040, 3); // it scorches what it rests on
+        if (this.pt >= 1.0) { this.phase = 'fire'; this.pt = 0; this.fire(from, dir); }
         return;
       }
-      case 'fire': { this.laserMat.opacity = Math.max(0, 1 - this.pt / 0.15); if (this.pt > 0.15) { this.laser.visible = false; this.phase = 'cool'; this.pt = 0; this.releaseToken(); } break; }
+      case 'fire': if (this.pt > 0.15) { this.phase = 'cool'; this.pt = 0; this.releaseToken(); } break;
       case 'cool': if (this.pt > 2.0) { this.phase = 'roam'; this.pt = 0; } break;
     }
     this.move(delta);
@@ -781,25 +793,26 @@ export class Strider extends Enemy {
   fire(from: THREE.Vector3, dir: THREE.Vector3) {
     const hit = this.g.physics.ray(from, dir, 80, Q_SHOT_ENEMY, this.collider);
     const end = hit ? hit.point : from.clone().addScaledVector(dir, 80);
-    this.setBeam(from, end, 0.09, 0xffd0d0, 1);
+    this.laser.fire(from, end);
     audio.play('strider_fire', { pos: from });
     this.g.fx.flash(from, 0xff4050, 60, 10, 0.15);
+    // embers shaken off all along it, more of them than you can count and none in your face
+    const run = from.distanceTo(end), eye = this.g.player.eye(), at = new THREE.Vector3();
+    for (let i = Math.min(70, Math.round(run * 3)); i-- > 0;) {
+      at.copy(from).addScaledVector(dir, Math.random() * run);
+      if (at.distanceToSquared(eye) > 2) this.g.fx.glow.spawn(at, new THREE.Vector3(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).addScaledVector(dir, rnd(0, 3)), LASER_RED, rnd(0.008, 0.026), rnd(0.35, 1), 0.6, 2.5);
+    }
     if (hit) {
       const owner = this.g.physics.owners.get(hit.collider.handle);
       if (owner === this.g.player) this.g.player.damage(22, from);
       else this.g.fx.impact(hit.point, hit.normal, 0xff4050, true);
     }
-    // the beam also passes close to the player? graze check
-    const toP = this.g.player.eye().sub(from); const along = toP.dot(dir);
-    if (along > 0 && along < (hit ? hit.dist : 80) && toP.clone().sub(dir.clone().multiplyScalar(along)).length() < 0.55 && !(hit && this.g.physics.owners.get(hit.collider.handle) === this.g.player)) this.g.player.damage(22, from);
-  }
-  setBeam(a: THREE.Vector3, b: THREE.Vector3, r: number, color: number, op: number) {
-    const L = a.distanceTo(b);
-    this.laser.visible = true;
-    this.laser.position.copy(a).add(b).multiplyScalar(0.5);
-    this.laser.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    this.laser.scale.set(r / 0.012, L, r / 0.012);
-    this.laserMat.color.set(color); this.laserMat.opacity = op;
+    // the beam also passes close to the player? A graze burns, a near miss rattles you
+    const toP = eye.sub(from), along = toP.dot(dir);
+    if (along <= 0 || along >= (hit ? hit.dist : 80) || (hit && this.g.physics.owners.get(hit.collider.handle) === this.g.player)) return;
+    const miss = toP.addScaledVector(dir, -along).length();
+    if (miss < 0.55) this.g.player.damage(22, from);
+    else if (miss < 3.5) this.g.fx.addTrauma(0.28 * (1 - miss / 3.5));
   }
   /**
    * Legs step, they don't slide: a foot stays planted until its body has moved it too far from home, then it lifts in

@@ -10,8 +10,8 @@ import { conduit } from '../kit/access';
 import { deck, floorPlan } from '../kit/floor';
 import { fringe, glaze, rime, skirt } from '../kit/ice';
 import { controlBox, nameplate } from '../kit/machines';
-import { hash, Part, pick } from '../kit/paint';
-import { cableTray, flange, gauge, handwheel, pipe, sightGlass, type Station } from '../kit/pipes';
+import { hash, Part, pick, type Paint } from '../kit/paint';
+import { cableTray, flange, gauge, handwheel, pipe, Pipe, sightGlass, type Station } from '../kit/pipes';
 import { hexBolt } from '../kit/panels';
 import { bend, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
 import { clad, onSurface, vaultWall } from '../kit/surface';
@@ -33,7 +33,7 @@ const arch = (s: 1 | -1): V2[] => {
   return ([[BACK, 0], [BACK, up], ...bend(CROWN, up, r, 0, Math.PI / 2, 10).slice(1)] as V2[]).map(([z, y]): V2 => [z * s, y]);
 };
 
-interface Bank { side: 1 | -1; x0: number; x1: number; seed: number; label: string; /** Leave the bank out here: something stands in it. */ gap?: [number, number]; /** The wall runs on behind a corner the pipes stop at. */ wall?: [number, number] }
+interface Bank { side: 1 | -1; x0: number; x1: number; seed: number; label: string; /** Leave the bank out here: something stands in it. */ gap?: [number, number]; /** The wall runs on past the pipes' ends. */ wall?: [number, number]; /** So do the small lines, */ lines?: [number, number]; /** and the gutter. */ gutter?: [number, number] }
 /** One side of the passage: the wall, its ribs, two mains on cast stands and everything that branches off them. */
 function bankWall(p: Part, { side: s, seed, ...k }: Bank) {
   const [x0, x1] = k.wall ?? [k.x0, k.x1], L = x1 - x0, wall = vaultWall(arch(s), L, [0, 1.6]), q = new Part();
@@ -47,10 +47,29 @@ function bankWall(p: Part, { side: s, seed, ...k }: Bank) {
   }
   p.merge(q, x0, 0, 0);
 }
-function bankPipes(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
+/** The big main and the teal one: radius, height, and how far off the centre line. */
+const BIG = { r: 0.4, y: 1.16, z: CLEAR + 0.45 }, LOW = { r: 0.29, y: 0.42, z: CLEAR + 0.39 };
+/** The three small lines on the wall over them. */
+const SMALL = { r: 0.026, y: 1.96, pitch: 0.064, z: BACK - 0.055, paints: ['pvcTeal', 'galv', 'copper'] as Paint[] };
+/** Cast stand shaped to both pipes, its saddle round the big one. `along` turns it to run with them. */
+function castStand(p: Part, x: number, z: number, s: 1 | -1, turned = 0, saddle = true) {
+  const { r: R, y: yR } = BIG, foot: V2[] = [[-0.34, 0], [0.34, 0], [0.34, 0.07], [0.2, 0.1], [0.15, 0.6], [0.2, yR - R + 0.02], [-0.2, yR - R + 0.02], [-0.15, 0.6], [-0.2, 0.1], [-0.34, 0.07]], st = new Part();
+  st.add('castSteel', plate(foot, 0.34, { back: true, c: 0.014 }).translate(0, 0, 0.17 - s * 0.25), { slide: true, frost: 0.4 });
+  if (saddle) st.add('castSteel', turn([[R + 0.004, -0.13], [R + 0.035, -0.125], [R + 0.035, 0.125], [R + 0.004, 0.13]], 28).rotateZ(Math.PI / 2).translate(0, yR, 0), { slide: true, frost: 0.4 });
+  p.merge(st, x, 0, z, turned);
+}
+/** Where both mains go through a wall: a bolted plate with a gland for each. `faces` is the way it looks along x. */
+function wallPlate(p: Part, x: number, s: 1 | -1, faces: 1 | -1, deep = 0.12) {
+  const z0 = CLEAR + 0.02, z1 = BACK - 0.03, w = z1 - z0, h = 1.78, q = new Part();
+  q.add('castGrey', box(deep, h, w, 0.016).translate(-deep / 2, h / 2, 0), { slide: true, frost: 0.34 });
+  for (const { r, y, z } of [BIG, LOW]) q.add('castSteel', turn([[r + 0.085, -0.01], [r + 0.08, 0.035], [r + 0.045, 0.05], [r + 0.03, 0.125], [r * 1.002, 0.13]], 28).rotateZ(-Math.PI / 2).translate(0, y, (z - (z0 + z1) / 2) * s * faces), { slide: true, frost: 0.4 });
+  for (const u of [-1, 1]) for (const v of [0.09, 0.5, 0.92, 1.34, h - 0.08]) q.add('stainless', hexBolt(0.017).rotateY(Math.PI / 2).translate(0.002, v, u * (w / 2 - 0.045)), { frost: 0.3 });
+  p.merge(q, x, 0, s * (z0 + z1) / 2, faces > 0 ? 0 : Math.PI);
+}
+function bankPipes(p: Part, { side: s, x0, x1, seed, label, gap, lines = [x0, x1], gutter: [g0, g1] = lines }: Bank) {
   const L = x1 - x0, out: V3 = [0, 0, -s];
   // The mains. The big one is at elbow height, the teal one at your shin; both stop a hand short of the clear way.
-  const R = 0.4, r = 0.29, zR = s * (CLEAR + R + 0.05), zr = s * (CLEAR + r + 0.1), yR = 1.16, yr = 0.42;
+  const { r: R, y: yR } = BIG, { r, y: yr } = LOW, zR = s * BIG.z, zr = s * LOW.z;
   const joints = Array.from({ length: Math.floor((L - 0.3) / BAY) }, (_, k) => (k + 1) * BAY), gated = (k: number) => k % 3 === 1 && !(gap && x0 + (k + 1) * BAY > gap[0] - 0.8 && x0 + (k + 1) * BAY < gap[1] + 0.8);
   const big = pipe(p, [[x0 + 0.02, yR, zR], [x1 - 0.02, yR, zR]], R, { paint: 'pvcWhite', joint: 'castGrey', at: joints.filter((_, k) => !gated(k)), seg: 28, frost: 0.34, caps: true, seed, label: { text: label, every: BAY * 2, out } });
   const low = pipe(p, [[x0 + 0.02, yr, zr], [x1 - 0.02, yr, zr]], r, { paint: 'pvcTeal', joint: 'castTeal', flange: BAY, seg: 24, frost: 0.3, caps: true, seed: seed + 1, label: { text: 'FEED', every: BAY * 2, out } });
@@ -61,13 +80,10 @@ function bankPipes(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
   rime(p, [x0 + 0.2, yR + R - 0.01, zR], [x1 - 0.2, yR + R - 0.01, zR], { r: 0.06, seed, cover: 0.6 });
   for (let i = 0; (i + 0.5) * BAY < L; i++) {
     const x = (i + 0.5) * BAY, at = x0 + x, off = gap && at > gap[0] - 0.3 && at < gap[1] + 0.3;
-    // Cast stand shaped to both pipes.
-    const stand: V2[] = [[-0.34, 0], [0.34, 0], [0.34, 0.07], [0.2, 0.1], [0.15, 0.6], [0.2, yR - R + 0.02], [-0.2, yR - R + 0.02], [-0.15, 0.6], [-0.2, 0.1], [-0.34, 0.07]];
-    const st = new Part();
-    st.add('castSteel', plate(stand, 0.34, { back: true, c: 0.014 }).translate(0, 0, 0.17), { slide: true, frost: 0.4 });
-    st.add('castSteel', turn([[R + 0.004, -0.13], [R + 0.035, -0.125], [R + 0.035, 0.125], [R + 0.004, 0.13]], 28).rotateZ(Math.PI / 2).translate(0, yR, 0), { slide: true, frost: 0.4 });
-    p.merge(st, at, 0, s * (CLEAR + 0.2));
+    // The last pipe length is held by what it runs into.
+    if (x < L - 0.5) castStand(p, at, zR, s);
     if (off) continue;
+    if (x + 0.75 > L - 0.35) continue;
     const a = big.station(x + 0.75);
     // A riser on a saddle, up and back into the wall through a collar, broken by two pairs of flanges.
     const riser = pipe(p, [[a.at[0], yR + R * 0.7, zR], [a.at[0], 2.5, zR], [a.at[0], 2.5, s * (BACK + 0.1)]], 0.13, { paint: 'pvcWhite', joint: 'castGrey', flange: 0, sweep: 1.7, seg: 18, frost: 0.36, caps: false });
@@ -78,12 +94,34 @@ function bankPipes(p: Part, { side: s, x0, x1, seed, label, gap }: Bank) {
     if (i % 3 !== 0) levelGlass(p, at - 0.36, s, seed + i);
   }
   // Small lines on the wall over them: water sampling, trace heat, power.
-  const zw = s * (BACK - 0.055);
-  conduit(p, [[x0 + 0.1, 1.96, zw], [x1 - 0.1, 1.96, zw]], { n: 3, r: 0.026, out, paints: ['pvcTeal', 'galv', 'copper'], clip: BAY / 2, frost: 0.2 });
+  conduit(p, [[lines[0], SMALL.y, s * SMALL.z], [lines[1], SMALL.y, s * SMALL.z]], { n: 3, r: SMALL.r, out, paints: SMALL.paints, clip: BAY / 2, frost: 0.2 });
   // Gutter: a frosted kerb and what froze in it.
-  p.add('stainless', box(L, 0.07, 0.05, 0.006).translate((x0 + x1) / 2, 0.035, s * (CLEAR + 0.035)), { slide: true, frost: 0.5 });
-  const g = new Part(); skirt(g, 0, L, 0, 0, { height: 0.16, reach: 0.5, seed }); p.merge(g, s > 0 ? x1 : x0, 0.002, s * (CLEAR + 0.42), s > 0 ? Math.PI : 0);
+  p.add('stainless', box(g1 - g0, 0.07, 0.05, 0.006).translate((g0 + g1) / 2, 0.035, s * (CLEAR + 0.035)), { slide: true, frost: 0.5 });
+  const g = new Part(); skirt(g, 0, g1 - g0, 0, 0, { height: 0.16, reach: 0.5, seed }); p.merge(g, s > 0 ? g1 : g0, 0.002, s * (CLEAR + 0.42), s > 0 ? Math.PI : 0);
 }
+
+/** The outside of the turn: both mains and the three small lines swing round it on long elbows. World axes, deck at 0. */
+function cornerElbows(p: Part, x: number, z: number) {
+  const at = (off: number, y: number): [V3, V3, V3] => [[x + off - REACH, y, z - off], [x + off, y, z - off], [x + off, y, z - off + REACH]];
+  const coat = { frost: 0.34, seg: 28, caps: false, flange: 0, seed: 41 };
+  // `at` is measured to each main's own corner, so the legs stop at the same two places.
+  const round = (k: typeof BIG, joint: Paint, paint: Paint, sweep: number) => {
+    const mid = at(k.z, k.y), start: V3 = [x + BIG.z - REACH, k.y, z - k.z], end: V3 = [x + k.z, k.y, z - BIG.z + REACH], line = pipe(p, [start, mid[1], end], k.r, { ...coat, paint, sweep });
+    for (const s of [0, line.length]) flange(p, line.station(s), k.r, { paint: joint, frost: 0.4 });
+    return line;
+  };
+  const big = round(BIG, 'castGrey', 'pvcWhite', 2.4), low = round(LOW, 'castTeal', 'pvcTeal', 3.2);
+  for (const [line, r, c] of [[big, BIG.r, 0.5], [low, LOW.r, 0.26]] as const) for (let k = 0; k < 4; k++) {
+    const a = line.station(line.length * (k + 0.1) / 4).at, e = line.station(line.length * (k + 0.9) / 4).at;
+    fringe(p, [a[0], a[1] - r + 0.03, a[2]], [e[0], e[1] - r + 0.03, e[2]], { max: c, cover: 0.75, density: 11, seed: 60 + k + r });
+  }
+  for (let k = 0; k < 4; k++) { const a = big.station(big.length * (k + 0.05) / 4).at, e = big.station(big.length * (k + 0.95) / 4).at; rime(p, [a[0], a[1] + BIG.r - 0.01, a[2]], [e[0], e[1] + BIG.r - 0.01, e[2]], { r: 0.06, seed: 70 + k, cover: 0.6 }); }
+  const mid = big.station(big.length / 2).at;
+  castStand(p, mid[0], mid[2], -1, -Math.PI / 4, false);
+  SMALL.paints.forEach((paint, k) => p.add(paint, tube(new Pipe(at(SMALL.z, SMALL.y - k * SMALL.pitch), SMALL.r, 4).points, SMALL.r, 8, { swap: true }), { frost: 0.2, slide: true }));
+}
+/** How far from its corner a main's elbow begins, flange to centre line. */
+const REACH = 1.2;
 
 /** A gate valve between two of the big main's flanges. Its wheel lies flat at eye height, clear of the wall. */
 function gate(p: Part, at: Station, R: number, seed: number) {
@@ -163,13 +201,24 @@ export function headerStair(b: LevelBuilder) {
   };
   const shell = { outline: <Outline>[[144, HEADER_Z - BACK], [ex + BACK, HEADER_Z - BACK], [ex + BACK, ez], [ex - BACK, ez], [ex - BACK, HEADER_Z + BACK], [144, HEADER_Z + BACK]], floor: Y - 0.2, roof: HEADER_ROOF, back: 0.24, openings: [{ edge: 5, along: BACK, width: 3.5, bottom: Y, top: Y + 3.05 }, { edge: 2, along: BACK, width: HEADER_WIDTH, bottom: Y, top: HEADER_ROOF }] };
   shadowShell(b, shell); backing(b, { ...shell, back: 0.27, roof: HEADER_ROOF + 0.3 });
-  lay([{ side: -1, x0: 0, x1: east - x0 + 0.1, seed: 3, label: 'BRINE SUPPLY', gap: [154.7 - x0, 156.7 - x0], wall: [0, ex + BACK - x0] }, { side: 1, x0: 0, x1: corner - x0 - 0.75, seed: 8, label: 'BRINE RETURN' }],
+  // Outside the turn the mains meet at an elbow. Inside it they go into the post, and at both doors into the wall.
+  const turnAt = ex + BIG.z - REACH - x0, post = corner - 0.86 - x0, smallTurn = REACH - SMALL.z;
+  lay([{ side: -1, x0: 0, x1: turnAt + 0.02, seed: 3, label: 'BRINE SUPPLY', gap: [154.7 - x0, 156.7 - x0], wall: [0, ex + BACK - x0], lines: [-0.1, ex - smallTurn - x0], gutter: [-0.1, ex + CLEAR + 0.06 - x0] },
+    { side: 1, x0: 0, x1: post - 0.02, seed: 8, label: 'BRINE RETURN', wall: [0, post + 0.11], lines: [-0.1, post + 0.05] }],
     [x0, Y, HEADER_Z], 0, [0, corner - x0 + 0.2, 5, 3]);
 
   // The second leg, toward the pumps: local x runs along +z.
-  const leg = ez - south;
-  lay([{ side: 1, x0: 0.75, x1: leg - 0.24, seed: 14, label: 'BRINE RETURN' }, { side: -1, x0: -HEADER_WIDTH + 1.0, x1: leg - 0.24, wall: [-HEADER_WIDTH / 2 - BACK, leg - 0.24], seed: 19, label: 'BRINE SUPPLY' }],
+  const leg = ez - south, jamb = leg - 0.45, back = HEADER_Z - south;
+  lay([{ side: 1, x0: 0.88, x1: jamb - 0.02, seed: 14, label: 'BRINE RETURN', wall: [0.75, leg - 0.24], lines: [0.8, jamb + 0.05] },
+    { side: -1, x0: back - BIG.z + REACH - 0.02, x1: jamb - 0.02, wall: [-HEADER_WIDTH / 2 - BACK, leg - 0.24], seed: 19, label: 'BRINE SUPPLY', lines: [back + smallTurn, jamb + 0.05], gutter: [back - CLEAR - 0.01, jamb + 0.05] }],
     [ex, Y, south], -Math.PI / 2, [0.6, leg - 0.1, 7, 1]);
+  casting(b, true, () => {
+    const turned = new Part(); cornerElbows(turned, ex, HEADER_Z); turned.place(b, [0, Y, 0]);
+    const plates = new Part(); for (const s of [-1, 1] as const) wallPlate(plates, 0.26, s, 1, 0.34);
+    wallPlate(plates, post - 0.1, 1, -1); plates.place(b, [x0, Y, HEADER_Z]);
+    const far = new Part(); for (const s of [-1, 1] as const) wallPlate(far, jamb - 0.1, s, -1);
+    wallPlate(far, 0.96, 1, 1); far.place(b, [ex, Y, south], -Math.PI / 2);
+  });
 
   // The corner: a flat coffered roof between the two vaults, and a post on the inside for the mains to go into.
   ceiling(b, { outline: [[corner - 0.2, HEADER_Z - BACK], [east + BACK - 2.5, HEADER_Z - BACK], [east + BACK - 2.5, south + 0.7], [corner - 0.2, south + 0.7]], y: HEADER_ROOF, beams: 'x', seed: 6, style: { pitch: 2.1, bay: 1.7, frost: 0.3, coffers: ['panel', 'quilt', 'open', 'panel'] } });

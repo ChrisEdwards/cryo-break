@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { Physics, Q_WORLD } from '../src/game/physics';
+import { Physics, Q_WORLD, RAPIER } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
 import { Player, type Input } from '../src/game/player';
 import { buildLevel1 } from '../src/levels/wake-cycle/build';
@@ -82,6 +82,21 @@ describe('player movement feel', () => {
     let airZ = z0;
     for (let i = 0; i < 60 && !p.grounded; i++) { step(fakeInput(['KeyW'])); airZ = p.pos.z; }
     expect(z0 - airZ).toBeGreaterThan(8);
+  });
+
+  // 1 jump in 900 through the Spire Lift's door hung on its raised gate for good. The pin needs the lift's exact numbers, so
+  // it is played back here: against a face, the controller refuses every move that doesn't lead off it.
+  it('falls away from a wall the controller has pinned it to', () => {
+    p.teleport(new THREE.Vector3(0, 3, -31), 0);
+    const cc = p.cc, compute = cc.computeColliderMovement.bind(cc);
+    let pinned = false;
+    cc.computeColliderMovement = (c, d, ...rest) => { pinned = d.z < 0.0005; compute(c, d, ...rest); };
+    const moved = cc.computedMovement.bind(cc);
+    cc.computedMovement = () => (pinned ? new RAPIER.Vector3(0, 0, 0) : moved());
+    cc.numComputedCollisions = () => (pinned ? 1 : 0);
+    cc.computedCollision = () => ({ normal1: { x: 0, y: 5.7e-7, z: 1 } }) as never;
+    step(fakeInput(['KeyW']), 30);
+    expect(p.pos.y).toBeLessThan(1);
   });
 
   it('mantles onto a ledge too high to jump onto', () => {
@@ -297,4 +312,31 @@ it('runs both ways on the atrium well and dais stairs with just directional inpu
   } finally {
     room.world.free();
   }
+});
+
+describe('Overcharge Shield', () => {
+  it('stays whole until damage takes it, however long you wait', () => {
+    expect(p.overcharge()).toBe(true);
+    step(fakeInput(['KeyW']), 60 * 30);
+    expect(p.shield).toBe(T.player.overcharge);
+    p.damage(30);
+    const hit = 30 * g.diff.dmg;
+    expect(p.shield).toBeCloseTo(T.player.overcharge - hit * T.player.shieldAbsorb);
+    expect(p.health).toBeCloseTo(T.player.maxHealth - hit * (1 - T.player.shieldAbsorb));
+    const left = p.shield;
+    step(fakeInput(), 60 * 30); // health comes back; the shield neither grows nor runs down
+    expect(p.health).toBe(T.player.maxHealth);
+    expect(p.shield).toBe(left);
+  });
+
+  it('stacks to full whatever your health, then leaves the pickup alone', () => {
+    p.health = 20;
+    p.overcharge();
+    expect(p.overcharge()).toBe(true);
+    expect(p.shield).toBe(T.player.maxShield);
+    expect(p.overcharge()).toBe(false);
+    p.shield -= 5;
+    expect(p.overcharge()).toBe(true);
+    expect(p.shield).toBe(T.player.maxShield);
+  });
 });

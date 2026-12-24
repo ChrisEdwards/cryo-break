@@ -47,3 +47,4 @@ A model gets ONE atlas in which every piece owns a region, painted in code for t
 - `wrap` pieces need at least 11 segments, or the triangles at the seam run off the atlas.
 - `share` compares shapes before placement: two sizes of the same tooth need two keys.
 - Frost that spreads from a point is `localFrost` (`src/render/materials/frost-front.ts`).
+- **Black and red on something lit at arm's length** (the suit's gloves): the tone mapper lifts 6% reflectance to mid grey and turns orange-red `#ff5214` pink. Black needs about 1% albedo *and* less sheen, because an ordinary matt surface returns 4% of sheen alone: `MeshPhysicalMaterial` with `specularIntensity` 0.13 to 0.4. Let glossier rubber pads carry the shape in the dark. Red ink is `#650000` with a little emissive of its own. A blue tint in the sheen cancels a warm lamp but goes navy under a cold one: keep it faint, and check white, amber, cold and dark rooms.

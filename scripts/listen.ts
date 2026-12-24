@@ -49,16 +49,22 @@ const sources = (dir: string): string[] => readdirSync(join(ROOT, dir), { withFi
 const unrecorded = uniqueLines([...sources('src/game'), ...sources('src/levels')].flatMap((f) => extractLines(readFileSync(join(ROOT, f), 'utf8'))))
   .filter((l) => !manifest[lineKey(l.who, l.text)]);
 
+/** renders of the game's mix, before and after a change (scripts/voice-levels.ts --save) */
+const MIX = 'sound-previews/voice-mix';
+const mixes = existsSync(join(ROOT, MIX)) ? readdirSync(join(ROOT, MIX)).filter((f) => f.endsWith('.mp3')).sort() : [];
+
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 mkdirSync(join(ROOT, dirname(PAGE)), { recursive: true });
 writeFileSync(join(ROOT, PAGE), `<!doctype html><meta charset="utf-8"><title>Cryo-Break: to listen to</title>
 <style>body{font:14px system-ui;margin:24px;background:#10141a;color:#dde}td{padding:3px 12px 3px 0;vertical-align:middle}audio{height:28px}</style>
 <h1>${unheard.length} unheard recordings</h1><p>Newest first. When you've listened: <code>npm run listen -- --heard</code></p>
 <table>${unheard.map((f) => `<tr><td>${when(f)}</td><td>${escape(label(f))}</td><td><audio controls preload="none" src="../${encodeURI(f)}"></audio></td></tr>`).join('\n')}</table>
+${mixes.length ? `<h2>The Engineer in the mix</h2><table>${mixes.map((f) => `<tr><td>${escape(f.replace('.mp3', ''))}</td><td><audio controls preload="none" src="voice-mix/${encodeURI(f)}"></audio></td></tr>`).join('')}</table>` : ''}
 ${unrecorded.length ? `<h2>${unrecorded.length} lines with no recording</h2><ul>${unrecorded.map((l) => `<li>${l.who}: ${escape(l.text)}</li>`).join('')}</ul>` : ''}
 `);
 
 console.log(`${unheard.length} of ${sounds.length} recordings unheard -> open ${PAGE}`);
 for (const f of unheard.slice(0, 10)) console.log(`  ${when(f)}  ${label(f).slice(0, 90)}`);
 if (unheard.length > 10) console.log(`  …${unheard.length - 10} more on the page`);
+if (mixes.length) console.log(`${mixes.length} renders of the Engineer in the mix (on the page): ${MIX}`);
 if (unrecorded.length) console.log(`${unrecorded.length} lines have no recording (on the page)`);

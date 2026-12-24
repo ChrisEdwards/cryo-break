@@ -99,6 +99,7 @@ Then position it that way: within reach, with room to stand and work, access for
 - **Layer the cues.** Players look where they move, notice contrast and rarely look up. Back subtle hints with stronger ones (light, pickups, enemies).
 - **Show the goal early**: a view of where you are headed, before the way there.
 - **Judge the goal from where players land, not from the path.** Any rail can be jumped, so screenshot the goal from each landing spot. SPARK's lamplit dock was invisible from all seven in the garden. Tie story lines to time, not to a place on the walk. For a goal that can't stand out, say it aloud and put `hud.objective` on a character who goes there.
+- **"The door" needs showing when a fight can end anywhere.** The Tower Hall's last robot can fall 50 m from the garden door with no sight of it, and playtesters didn't know which one SPARK meant. A 5 s cut to it opening, then a marker until they go through (`garden-door` in `tower-return.ts`). `hud.objective` turns into an arrow at the edge when the goal is out of view.
 
 ## Before calling it done
 

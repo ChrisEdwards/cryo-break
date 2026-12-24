@@ -39,6 +39,7 @@ All of these open outside the campaign save.
 - **Getting off:** jump kicks you off backwards, with a short lockout so you can't grab it again by accident. At the top you carry straight onto the floor above without stopping.
 - **Mantles** keep the original ~0.2 s timing and sweep the player capsule from takeoff through the landing: clearance along the whole path, a safe landing at the top and bottom, and one fixed order of precedence between jump, dash, restraint and teleport.
 - **Feel:** the view bobs hand over hand, gloved hands reach on the viewmodel, and the weapon lowers. The Engineer uses both hands. Rungs clang, or crunch where they're iced, and you hear breathing.
+- **Hands on things** (`src/render/climb-hands.ts`, `grip.ts`, tuning `suit`): each grip is worked out from the bar, so a new control needs no pose: give it a clear round bar at least 14 cm long and 4.5 to 7 cm thick (`LEVER`, `T.climb.rungGrip`, `T.valve.tubeRadius`), with nothing within a finger's thickness behind it. `workingGrip()` says where the bar is and which meshes hide the fingers behind it. See every use with `scripts/playtests/hands.js`; `tests/pressure-suit.test.ts` holds the joints to human limits and the fingers to the bar.
 - **Robots:** crawlers already hang, drop and leap. Stage them above and below a climb, or budget real climbing for them. Walkers get real ramps or stay on their own tier.
 - **Hand-worked gear** (cranks, valve wheels, levers) has one contract: how you interact with it, its progress, its collider and its signal to doors.
 - **Tests to keep passing:** grabbing, climbing, topping out, climbing down, kick-off and re-grab, mantling off centre, mantling while dashing, never snagging.
@@ -47,7 +48,7 @@ All of these open outside the campaign save.
 
 ## Heat meter
 
-The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."* (`CHECK_YOUR_HUD` says when that falls in the recording.)
+The station heat readout on the HUD. It arrives on SPARK's *"Check your HUD."* (`CHECK_YOUR_HUD` says when that falls in the recording.)
 
 **Using it**
 - The level's `heatReadout` entry policy: `'briefing'` if a scene switches it on. Put `heatReadoutBeat(g).line` into that scene's dialogue, and call the same beat's `settle()` from the scene's `onEnd`.
@@ -57,7 +58,8 @@ The station heat readout on the HUD. It scans in on SPARK's *"Check your HUD."* 
 - **It reads** `game.stationHeat` (its band, `trendK()`, `blame()`), in the same station terms as the HULL ΔT screens. The bar uses raw heat. The number and trend use the lagged hull sensor.
 - **It shows heat only** (decision 145): no HALCYON mark, label or squad countdown. Her squads are announced by her voice and their doors. The status turning HIGH is the same point.
 - **Readable at a glance in a fight:** a colour for each band, a pulse when it crosses a band, a soft tick on spikes, and a flourish when a Cryo-Break sheds heat.
-- **It shows during guided moments.** It appears inside the letterbox on its first beat, because a guided moment hides the normal HUD.
+- **It arrives once, where nobody can miss it:** big and glowing in the middle of the view, then it flies to its place (`meterArrival`, `T.meterArrival`).
+- **It shows during guided moments,** inside the letterbox, because a guided moment hides the normal HUD.
 - `stationHeat.reinforcementBandReached` covers skipped bands and cooling hysteresis.
 
 The preview uses speech synthesis and doesn't change the campaign save.

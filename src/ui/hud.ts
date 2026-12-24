@@ -205,7 +205,7 @@ export class Hud {
   /** A scripted prompt under the crosshair. With a key it is an action (big lit key cap); without, a status line. */
   prompt(text: string, key?: string) {
     this.el.prompt.classList.toggle('status', !!text && !key);
-    this.scripted.set(text ? [{ key: key ?? '', text }] : null);
+    this.scripted.set(text ? { key: key ?? '', text } : null);
   }
   setFrost(v: number) { this.frostTarget = v; }
   zone(name: string) { this.el.zone.textContent = name; this.zoneT = 3.5; }
@@ -260,18 +260,23 @@ export class Hud {
     el.querySelector('.il')!.textContent = `INBOUND  ${Math.round(this.inb.pos.distanceTo(g.player.pos))} M`;
   }
   private obj: { pos: THREE.Vector3; label: string } | null = null;
-  /** world-space objective marker (diamond + label + distance); null clears it */
+  /** world-space objective marker (diamond + label + distance; an arrow at the edge while it is out of view); null clears it */
   objective(pos: THREE.Vector3 | null, css = '#fff', label = '') {
     this.obj = pos ? { pos, label } : null;
     const o = $('objective'); o.style.display = pos ? 'block' : 'none'; o.style.color = css;
   }
   private updateObjective(g: Game) {
     if (!this.obj) return;
-    const o = $('objective'), W = innerWidth, H = innerHeight;
+    const o = $('objective'), W = innerWidth, H = innerHeight, cx = W / 2, cy = H / 2;
+    const v = this._p.copy(this.obj.pos).applyMatrix4(g.camera.matrixWorldInverse), behind = v.z > 0, side = v.x < 0 ? -1 : 1, rise = v.y / Math.max(1, Math.hypot(v.x, v.z));
     const p = this._p.copy(this.obj.pos).project(g.camera);
     let x = (p.x * 0.5 + 0.5) * W, y = (-p.y * 0.5 + 0.5) * H;
-    if (p.z > 1) { x = W - x; y = H - 40; }
-    x = Math.min(W - 60, Math.max(60, x)); y = Math.min(H - 80, Math.max(60, y));
+    // out of view it is an arrow at the edge, on the side to turn to, clear of the plates in the lower corners
+    const mx = cx - 100, off = behind || Math.abs(x - cx) > mx || y < 60 || y > H - 80;
+    if (behind) { x = cx + side * mx; y = cy - THREE.MathUtils.clamp(rise, -1, 1) * H * 0.2; }
+    else if (off) { const k = Math.min(1, mx / Math.max(1, Math.abs(x - cx)), (cy - 60) / Math.max(1, Math.abs(y - cy))); x = cx + (x - cx) * k; y = cy + (y - cy) * k; }
+    if (off) { y = Math.min(y, H - 280); o.style.setProperty('--ob-a', `${Math.atan2(y - cy, x - cx) + Math.PI / 2}rad`); }
+    o.classList.toggle('off', off);
     o.style.transform = `translate(${x}px, ${y}px)`;
     o.querySelector('.ol')!.textContent = `${this.obj.label}  ${Math.round(this.obj.pos.distanceTo(g.player.pos))} M`;
   }
@@ -412,9 +417,7 @@ export class Hud {
     if (p.dead) this.action.set(null);
     else if (gear) {
       const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : 'HOLD';
-      this.action.set([{ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }], gear.progress, state);
-    } else if (p.climb.active) {
-      this.action.set([{ key: pad ? 'LS↑' : 'W', verb: 'HOLD', text: 'CLIMB' }, { key: pad ? 'LS↓' : 'S', verb: pad ? 'OR LOOK DOWN + LS↑' : 'OR LOOK DOWN + W', text: 'DESCEND' }, { key: pad ? '✕' : 'SPACE', verb: 'TAP', text: 'KICK OFF' }]);
+      this.action.set({ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }, gear.progress, state);
     } else this.action.set(null);
     this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);
   }
@@ -428,9 +431,9 @@ export class Hud {
     const vit = this.el.hudRoot.querySelector('#vitals') as HTMLElement;
     const [c1, c2, gl] = hp > 60 ? ['#f2fbff', '#9fe8ff', 'rgba(170,230,255,.5)'] : hp > 30 ? ['#ffd27a', '#ff9a30', 'rgba(255,160,48,.55)'] : ['#ff5a5a', '#ff2b3a', 'rgba(255,43,58,.7)'];
     vit.style.setProperty('--hpc', c1); vit.style.setProperty('--hpc2', c2); vit.style.setProperty('--hpg', gl);
-    (this.el.sh.closest('.vrow') as HTMLElement).classList.toggle('off', p.shield <= 0.5);
+    (this.el.sh.closest('.vrow') as HTMLElement).classList.toggle('off', p.shield <= 0);
     this.hpLagV = Math.max(hp, this.hpLagV - dt * 40); this.el.hpLag.style.width = `${this.hpLagV}%`;
-    this.el.sh.style.width = `${Math.min(100, p.shield)}%`; this.el.shNum.textContent = String(Math.ceil(p.shield));
+    this.el.sh.style.width = `${100 * p.shield / T.player.maxShield}%`; this.el.shNum.textContent = String(Math.ceil(p.shield));
     this.el.hp.classList.toggle('low', hp < 30);
     this.el.ammo.textContent = w.current === 'wrench' ? '∞' : w.ammoText();
     const arm = $('armament'); if (arm.dataset.w !== (w.current ?? '')) arm.dataset.w = w.current ?? '';

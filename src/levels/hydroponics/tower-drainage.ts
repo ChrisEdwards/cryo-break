@@ -6,7 +6,7 @@ import { hallGrowStrip, hallIceCluster } from './grow-tower';
 import { fringe, rime } from '../kit/ice';
 import { Part, hash } from '../kit/paint';
 import { BASIN, BASIN_FLOOR, CHANNEL_FLOOR, CHANNEL_RAMP, CHANNEL_X, CHANNEL_Z, HALL_FLOOR, GRATES } from './tower-layout';
-import { AMBER, COLD, DARK, PALE, SAGE, SILVER, STEEL, beam, box, lightFixture, rod } from './tower-structure';
+import { AMBER, COLD, DARK, PALE, SAGE, SILVER, STEEL, beam, box, coupling, gland, lightFixture, service } from './tower-structure';
 
 export const GLAZE = 'farm-drainage-glaze';
 const TIDE = 'farm-watermark';
@@ -71,8 +71,13 @@ export function finishChannel(b: LevelBuilder) {
 
     if (end - start < 1.6) continue;
     for (const [h, r, offset, mat] of [[0.94, 0.14, 0.205, PALE], [1.32, 0.105, 0.235, PALE], [2.48, 0.095, 0.18, PALE]] as const) {
-      const pz = z + inward * offset, x0 = start + 0.12, x1 = end - 0.12;
-      b.geo(mat, rod([x0, y + h, pz], [x1, y + h, pz], r, 12));
+      // At each end the pipe turns on an elbow and goes into the wall through a gland, the big one furthest out.
+      const pz = z + inward * offset, first = start + 0.3 + r, last = end - 0.3 - r, turn = r * 1.35, x0 = first + turn, x1 = last - turn;
+      service(b, mat, [[first, y + h, z - inward * 0.1], [first, y + h, pz], [last, y + h, pz], [last, y + h, z - inward * 0.1]], r, 14, 1.35);
+      for (const [x, way] of [[first, 1], [last, -1]] as const) {
+        gland(b, [x, y + h, z + inward * 0.078], [0, 0, inward], r, r + 0.075);
+        coupling(b, [x + way * (turn + 0.2), y + h, pz], [1, 0, 0], r);
+      }
       for (let x = x0; x < x1 - 1; x += 1.6) {
         const cold = new Part(), k = x * 3 + h * 7, to = Math.min(x1, x + 1.5);
         rime(cold, [x, y + h + r - 0.004, pz], [to, y + h + r - 0.004, pz], { r: 0.026, seed: k, cover: 0.8, step: 0.12, needles: 6 });

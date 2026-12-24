@@ -1,5 +1,5 @@
-// The visor's action prompt: big lit key caps with what they do, under the crosshair. One look tells you which key,
-// whether to tap or hold, and how far a hold has got. Used for hand controls, ladders and scripted prompts.
+// The visor's action prompt: a big lit key cap with what it does, under the crosshair. One look tells you which key,
+// whether to tap or hold, and how far a hold has got. Used for hand controls and scripted prompts.
 import * as THREE from 'three';
 
 export interface PromptKey {
@@ -31,18 +31,17 @@ export class ActionPrompt {
   private shown = false;
   constructor(private root: HTMLElement) { root.classList.add('ap'); }
 
-  /** Show these keys (null hides). The first key gets the hold ring; `progress` (0..1) fills it and the bar. */
-  set(keys: readonly PromptKey[] | null, progress = 0, state: PromptState = 'idle') {
-    if (!keys?.length) {
+  /** Show this key (null hides). A HOLD gets a ring and a bar, which `progress` (0..1) fills. */
+  set(show: PromptKey | null, progress = 0, state: PromptState = 'idle') {
+    if (!show) {
       if (this.shown) { this.root.classList.remove('on'); this.shown = false; }
       return;
     }
-    const held = keys[0]!.verb === 'HOLD';
-    const sig = keys.map((k) => k.key + '|' + (k.verb ?? '') + '|' + k.text).join('/');
+    const { key, verb = '', text } = show, held = verb === 'HOLD', sig = [key, verb, text].join('|');
     if (sig !== this.sig) {
       this.sig = sig;
-      this.root.innerHTML = keys.map((k, i) => `<div class="ap-seg${i === 0 ? ' lead' : ''}">${keyCap(k.key, i === 0 && held)}`
-        + `<span class="ap-text">${k.verb ? `<small>${k.verb}</small>` : ''}<strong>${k.text}</strong></span></div>`).join('')
+      this.root.innerHTML = `<div class="ap-seg lead">${keyCap(key, held)}`
+        + `<span class="ap-text">${verb ? `<small>${verb}</small>` : ''}<strong>${text}</strong></span></div>`
         + (held ? '<div class="ap-bar"><i></i></div>' : '');
       this.fill = this.root.querySelector('.ap-ring .fill');
       this.bar = this.root.querySelector('.ap-bar i');

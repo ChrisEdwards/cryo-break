@@ -47,7 +47,6 @@ export function hydroponicsScript(g: Game): LevelScript {
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
   let goalGiven = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
-  const atLatch = () => car.local(HATCH_X + 0.38, ROOF_Y + 0.43, HATCH_Z + 0.68);
   return {
     init() {
       g.sleepers.lose(STRIKE_LOSSES, { duration: 0 });
@@ -55,7 +54,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       car = makeSpireCar(g, STRANDED_Y, false);
       car.button.emissive.setHex(0xd14328);
       const ropes = hangingSpireRopes(g.scene, g.mats.pipe, STRANDED_Y);
-      workLight = g.addLamp({ pos: atLatch().toArray(), color: SPARK_LAMP, intensity: 10, dist: 5.5 });
+      workLight = g.addLamp({ pos: car.local(0, 1.7, -0.9).toArray(), color: SPARK_LAMP, intensity: 10, dist: 5.5 });
       lift = strandedLift(g, car, ropes, workLight);
       for (const item of [car.car, ...ropes]) g.tagZone(item, item.position);
       quarantine = quarantineBeats(g);
@@ -145,10 +144,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       if (id === 'scatter') quarantine.onScatter();
     },
     placeSpark(dt) {
-      if (!g.started) {
-        g.spark.position.copy(atLatch());
-        faceSpark(g.spark, g.player.eye());
-      }
+      if (!g.started) lift.placeSpark(dt);
       return inShaft(g.player.pos) || tower.placeSpark(dt) || gallery.stagingSpark() || heart.placeSpark(dt) || ending.placeSpark(dt);
     },
     objective() {

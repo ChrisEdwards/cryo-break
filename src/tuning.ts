@@ -45,7 +45,8 @@ export const T = {
     eye: 1.62,
     vaultClear: 0.4, // m of ceiling kept above a full jump's head over any railed deck, so you can always jump the rail
     maxHealth: 100,
-    maxOvercharge: 200,
+    maxShield: 100, // the Overcharge Shield. Only damage takes it: it never runs down, and goes with you into the next level
+    overcharge: 50, // what one pickup adds
     shieldAbsorb: 2 / 3,
     regenDelay: 4, // seconds without taking damage before health starts regenerating
     regenRate: 5, // health per second once regenerating
@@ -54,25 +55,28 @@ export const T = {
     doorAssist: 5, // m/s of sideways nudge that funnels you through a doorway you're running at slightly off-centre
   },
   suit: {
-    reachRate: 22,
+    reachRate: 30,
     withdraw: 0.48, // seconds from releasing a grip to hands below frame
     drawStart: 0.39,
     drawDuration: 0.24,
-    nearDepth: 0.39,
-    farDepth: 0.50,
-    shoulderWidth: 0.215,
-    upperLength: 0.37,
-    foreLength: 0.315,
-    wristLimit: 0.39, // radians
-    gloveScale: 1.12,
-    sleeveScale: 1.25,
+    shoulder: [0.205, -0.25, 0.03], // from the eye, on the right; the sleeve's open end stays behind the camera
+    upperLength: 0.36,
+    foreLength: 0.31,
+    elbowOut: 0.5, // radians the elbow hangs out from straight down
+    wristBack: 0.34, // radians the wrist is bent back in a working grip
+    slant: 0.42, // radians the hand may turn across a bar before the wrist has to bend sideways
+    slantIn: 0.2, // the same, toward the thumb
+    gloveScale: 1.1,
+    sleeveScale: 1.2,
+    viewScale: 0.84, // the arms and what they hold are drawn this much nearer than they are, so the hands fill more of the view
+    nearest: 0.34, // metres from the eye that a held thing is drawn at the least
     contactRange: 0.80, // eye to control, separate from prompt distance
     stepSpeed: 4.6,
     stepEase: 26,
     leftReach: -0.28, // metres left of centre at the start of a lever pull
-    wheelDepth: 0.56, // leave space between the gloves at the top handover
-    wheelLift: 0.057, // clear the rim on the return stroke
-    wheelRetreat: 0.065,
+    wheelLift: 0.07, // clear the rim on the return stroke
+    wheelRetreat: 0.05,
+    rungClear: 0.12, // metres the reaching hand stands off the rungs it passes
     maxStepDown: 0.23,
   },
   valve: {
@@ -87,6 +91,8 @@ export const T = {
     speed: 5.6,
     rungSpacing: 0.38,
     rungStart: 0.24,
+    rungRadius: 0.03, // thin enough for a glove to close round
+    rungGrip: 0.036, // the rubber where the hands go
     standOff: 0.58, // feet in front of the rung plane, clear of the deck lip
     grabWidth: 0.58,
     grabDepth: 0.95,
@@ -285,7 +291,17 @@ export const T = {
     idleLimit: 5, flyingLimit: 14, engaged: 14, recoveryGap: 12,
     respawnGap: 16, respawnGrace: 1.8,
     settle: 1.1, // last robot down to the water stopping and the doors opening
-    hatchDelay: 1.3, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."
+    hatchDelay: 1.1, hatchLimit: 10, // the garden hatch opens on SPARK's "Door's open."
+    doorCrane: 1.5, doorLinger: 0.9, // the cut to that door: the camera's pace, and how long it holds on the open hatch
+    calmWithin: 40, rejoin: 9, // metres: no robot hunting you this near before it plays; how near the door before SPARK leaves it
+  },
+  // The heat meter's first appearance (src/ui/station-heat.ts): seconds unless marked
+  meterArrival: {
+    hold: 2.9, holdFree: 2.4, // big in the middle of the view: while SPARK explains it, or with you already in control after a skip
+    boot: 0.85, // the bar and the number run up from nothing
+    glide: 0.75, settle: 1.7, // to its place on the visor, and pulsing there
+    size: 2.1, widest: 0.46, at: 0.3, // times its usual size, but no wider than this much of the view; how far down the view, 0..1
+    pulses: [0, 1.15, 2.1], glow: 0.45, // when it flares while it is big, and how much it glows between, 0..1
   },
   // The stranded lift (Level 2's opening, src/levels/hydroponics/lift-script.ts): seconds unless marked
   strandedLift: {
@@ -298,7 +314,7 @@ export const T = {
     quiet: { spark: 3.4, seenBy: 0.7, what: 0.9, how: 0.9, justDo: 1.5, fireball: 1.9, both: 1.0, people: 1.4, again: 4.0, cold: 1.2 },
     linger: 1.5, // the readout is up and he has said all he can: a beat, then the hatch
     maxHold: 135, // the scene at RELAXED pace with no voices, silences and all
-    toGrille: 3.8, toGlass: 3.4, toSpark: 3.0, toHatch: 2.2, // the drift from one thing to the next
+    toGlass: 3.4, toSpark: 3.0, toHatch: 2.2, // the drift from one thing to the next
     lean: 0.42, leanFor: 0.9, // m toward the glass, and the ease back out of a scene cut short
     frost: { from: 0.2, to: 0.84, over: 66, closeUp: 0.012, after: 0.9, afterFor: 9 }, // growth 0..1 across the scene; extra a second while you watch; where it ends up
     rime: 0.34, // how white the steel gets, 0..1
@@ -306,9 +322,11 @@ export const T = {
     emergency: 4, outside: 0.03, fill: 0.2, // the battery lamp; what is left of the shaft's lamps and of the ambient light
     inCar: 0.22, // how much of it is back once you're free, until you climb out
     lamp: { idle: 0, low: 0.22, on: 1, grief: 0.4, way: 1.35 }, lampEase: 1.6, // SPARK's lamp through the scene
-    cues: { heat: 3.0, heatLength: 4.4 }, // seconds into the recording where the words fall, and its length
+    cues: { heat: 3.0, heatLength: 4.4, wayUp: 4.35 }, // seconds into the recording where the words fall, and its length; the end of the readout line, when SPARK goes up to the latch
     creakEvery: [3.4, 6.2], creakAfter: 1.0, // the cables, only while nobody speaks
     skipDip: 0.75, popAt: 0.75, swing: 0.8, // SPARK works the latch, then the lid goes over
+    exitAt: 0.55, exitFor: 0.9, // from the latch letting go: he goes up through the hatch, ahead of you
+    black: 0.78, jolt: 0.11, // how dark the stop is (his glow still shows), and m SPARK overshoots as the car stops under him
   },
   heart: {
     fog: 0.8, fogClears: 0.9, fogReturns: 20, // the visor on the way in: how thick, seconds to clear, seconds for the glass to chill again

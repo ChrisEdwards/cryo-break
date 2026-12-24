@@ -112,6 +112,7 @@ for (let i = 0; i < 80 && !game.flags.has(W.TOWER_RETURN_CLEAR); i++) {
 check(game.flags.has(W.TOWER_RETURN_CLEAR), 'The return fight did not end');
 player.teleport(new V(100, W.TENDING_DECK, -100), Math.PI);
 until('The garden door never opened', () => game.doors.find(({ def }) => def.id === W.GARDEN_DOOR).open > 0.99, 20);
+until('The cut to the door never ended', () => !game.guide.busy, 10); // SPARK shows you which door
 step(0.5);
 // A robot on the player's heels, and a shot already in the air.
 const chaser = game.spawnEnemy('crawler', new V(100, W.TENDING_DECK, -106), true) ?? game.enemies.at(-1);
