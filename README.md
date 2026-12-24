@@ -18,7 +18,7 @@ All three are playable from start to finish, with voiced dialogue, recorded musi
 
 ## Playing
 
-Desktop Chrome, Edge or Firefox, with mouse and keyboard or a USB DualShock 4. Headphones recommended.
+Desktop Chrome, Edge or Firefox, with mouse and keyboard or a PS4 controller (DualShock 4). Headphones recommended.
 
 The loading screen shows what is being downloaded and prepared. The first visit on Windows can spend a minute or more on "Compile shaders"; the browser keeps them for next time. If the game doesn't start, add `?safe` to the address for simpler lighting, and use "Copy load report" to say what happened.
 
@@ -40,7 +40,7 @@ The loading screen shows what is being downloaded and prepared. The first visit 
 
 ### PS4 controller
 
-Connect the DualShock 4 with a USB data cable, focus the game and press a button. Use HTTPS or localhost in a browser that reports the standard gamepad layout. If audio is blocked, click the page once.
+Connect the DualShock 4 by USB or Bluetooth, focus the game and press a button. Use HTTPS or localhost in a browser that reports the standard gamepad layout. If audio is blocked, click the page once.
 
 | Control | Action |
 | --- | --- |
@@ -52,9 +52,9 @@ Connect the DualShock 4 with a USB data cable, focus the game and press a button
 | R3 | Equip wrench |
 | D-pad ↑ → ← ↓ | Pulse, Scatter, Lance, Nova |
 | Touchpad click or Share | Hold for comms |
-| Options | Pause / resume |
+| Options | Pause / resume, from Settings too |
 
-Hold R2 with the wrench and release when the ring closes to freeze. Hold ✕ to skip guided scenes. In menus use the D-pad or left stick, ✕ to select and ○ to go back. Adjust stick speed, dead zone and Y inversion under Settings → Controls.
+Hold R2 with the wrench and release when the ring closes to freeze. Hold ✕ to skip guided scenes. In menus the D-pad or left stick moves and changes a setting's value (hold for faster), ✕ selects, ○ goes back one step, L1 / R1 turn the Settings tabs and the right stick scrolls. The buttons are shown at the foot of the screen. Adjust stick speed, dead zone and Y inversion under Settings → Controls.
 
 ## Development
 

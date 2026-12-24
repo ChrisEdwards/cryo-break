@@ -14,6 +14,9 @@ function stick(x: number, y: number, dead: number, curve: number) {
   return [x * scale, y * scale];
 }
 
+type Pad = Pick<Gamepad, 'connected' | 'mapping' | 'index' | 'axes' | 'buttons'>;
+const touched = (p: Pad) => p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(a => Math.abs(a) > T.pad.menuThreshold);
+
 export class Controller {
   private index = -1;
   private buttons = 0;
@@ -31,9 +34,12 @@ export class Controller {
   // A held menu confirmation must never jump or skip the opening.
   suppressHeld() { this.blocked = this.buttons; this.edges = 0; }
 
-  poll(pads: readonly (Pick<Gamepad, 'connected' | 'mapping' | 'index' | 'axes' | 'buttons'> | null)[]) {
-    this.lost = this.index >= 0 && !pads[this.index]?.connected;
-    const pad = this.lost ? null : pads.find(p => p?.connected && p.mapping === 'standard');
+  poll(pads: readonly (Pad | null)[]) {
+    const ready = pads.filter(p => p?.connected && p.mapping === 'standard');
+    this.lost = this.index >= 0 && !ready.some(p => p!.index === this.index);
+    // Follow the one in the player's hands: a second pad, or a device that only calls itself one, may come first in the list.
+    const held = ready.find(p => p!.index === this.index);
+    const pad = this.lost ? null : held && touched(held) ? held : ready.find(p => touched(p!)) ?? held ?? ready[0];
     this.index = pad?.index ?? -1;
     const axes = pad?.axes ?? [];
     [this.x, this.y] = stick(axes[0] ?? 0, axes[1] ?? 0, this.dead, 1);

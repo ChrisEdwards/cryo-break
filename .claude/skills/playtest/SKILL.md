@@ -70,7 +70,7 @@ In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.
 
 `p.step(seconds, {keys, fire})` advances the game (nothing moves otherwise) but draws nothing: call `p.render()` before you read `c.render()`, which gives the last frame's costs. `fire` holds the trigger (`c.give()` first, or there is no gun); a fresh click, which a punch needs, is `{buttons: ['r2']}`. `p.unlock()` opens story locks, `p.clearRobots()` empties the room.
 
-For simulated controller input use `p.step(seconds, {buttons: ["r2"], axes: [0, -1, 0, 0]})` (names in `src/game/controller.ts`, left then right stick). Read charge as a number before release. In Wake Cycle, `c.give(); p.step(.5,{buttons:["r3"]}); p.step(1.7,{buttons:["r2"]})` gave `g.weapons.wind.charge` 1, then `p.step()` gave 0 and swing 0.05. Menu polling needs a normal boot.
+For simulated controller input use `p.step(seconds, {buttons: ["r2"], axes: [0, -1, 0, 0]})` (names in `src/game/controller.ts`, left then right stick). Read charge as a number before release. In Wake Cycle, `c.give(); p.step(.5,{buttons:["r3"]}); p.step(1.7,{buttons:["r2"]})` gave `g.weapons.wind.charge` 1, then `p.step()` gave 0 and swing 0.05. Menus need a normal boot: `node scripts/controller-menus.ts` checks title, pause, settings and unplugging in 15 s (add a line there for any new menu).
 
 Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--quality medium|low`, `--sheet`, `--headed`, `--fight`, `--timeout s`.
 

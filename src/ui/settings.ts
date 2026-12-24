@@ -81,26 +81,33 @@ export class SettingsScreen {
       const s = SCHEMA.find((x) => x.id === o.dataset.out) as Range; o.textContent = s.fmt(this.values[s.id] as number, this.values);
     });
   }
+  /** The next tab, or the one before, round the ends. */
+  turn(by: number) {
+    const at = TABS.findIndex(([id]) => id === this.tab);
+    this.tab = TABS[(at + by + TABS.length) % TABS.length]![0]; this.render();
+  }
   render() {
     const r = this.root;
     r.innerHTML = '';
     const panel = el('div', 'set-panel');
     panel.append(el('div', 'set-title', 'SETTINGS'));
     const tabs = el('div', 'set-tabs');
+    tabs.append(el('kbd', 'pad-only', 'L1'));
     for (const [id, name] of TABS) {
       const b = el('button', 'set-tab' + (id === this.tab ? ' on' : ''), name) as HTMLButtonElement;
       b.onclick = () => { this.tab = id; this.render(); };
       tabs.append(b);
     }
+    tabs.append(el('kbd', 'pad-only', 'R1'));
     panel.append(tabs);
     const list = el('div', 'set-list');
     for (const s of SCHEMA.filter((x) => x.tab === this.tab)) list.append(this.row(s));
     if (this.tab === 'video') list.append(calibration());
     panel.append(list);
     const foot = el('div', 'set-foot');
-    const reset = el('button', 'btn', 'RESET TAB') as HTMLButtonElement;
+    const reset = el('button', 'btn', 'RESET TAB') as HTMLButtonElement; reset.dataset.nav = 'reset';
     reset.onclick = () => { for (const s of SCHEMA) if (s.tab === this.tab) this.values[s.id] = s.def; save(this.values); this.apply(this.values); this.render(); };
-    const back = el('button', 'btn primary', 'BACK') as HTMLButtonElement;
+    const back = el('button', 'btn primary', 'BACK') as HTMLButtonElement; back.dataset.nav = 'back';
     back.onclick = () => this.onBack();
     foot.append(reset, back);
     panel.append(foot);
@@ -113,7 +120,7 @@ export class SettingsScreen {
     this.root.querySelectorAll<HTMLElement>('.cal i').forEach((i) => { const lv = Math.round(255 * Math.pow(Number(i.dataset.lv) / 255, 1 / g)); i.style.background = `rgb(${lv},${lv},${lv})`; });
   }
   private row(s: Setting) {
-    const row = el('div', 'set-row');
+    const row = el('div', 'set-row'); row.dataset.nav = s.id;
     const lab = el('div', 'set-label', s.label);
     if (s.hint) lab.append(el('div', 'set-hint', s.hint));
     row.append(lab);

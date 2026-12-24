@@ -1,6 +1,6 @@
 // Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
 export const T = {
-  pad: { dead: 0.15, outer: 0.95, curve: 1.85, yaw: 5, pitch: 3.5, precision: 0.38, trigger: 0.25, menuThreshold: 0.5, repeatDelay: 360, repeat: 110 },
+  pad: { dead: 0.15, outer: 0.95, curve: 1.85, yaw: 5, pitch: 3.5, precision: 0.38, trigger: 0.25, menuThreshold: 0.5, repeatDelay: 360, repeat: 110, scroll: 1100, reportGuard: 700, mouseWake: 24 },
   motion: {
     biped: {
       advance: 0.57, sideAdvance: 0.23, maxSwing: 0.32, lift: 0.175, shift: 0.052, rest: 0.105,

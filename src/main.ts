@@ -95,7 +95,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   // ---- shared across every level: input, HUD, the station's material set and environment map, audio
   const input = new Input(renderer.domElement);
   const pad = new Controller();
-  const padMenu = new ControllerMenu();
+  const padMenu = new ControllerMenu({ turnTab: (by) => settings?.turn(by), disarm: () => disarm(), sound: (name) => audio.play(name, { volume: name === 'ui_click' ? 0.25 : 0.5 }) });
   const hud = new Hud();
   screen.progress.count('engine', 2, 3); await breathe();
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
@@ -241,7 +241,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     if (usingPad === controller) return;
     usingPad = input.usingPad = controller;
     document.body.classList.toggle('controller', controller);
-    if (!controller) padMenu.clear();
+    if (!controller) padMenu.hide();
     for (const el of document.querySelectorAll<HTMLElement>('[data-pad]')) {
       el.dataset.keyboard ??= el.textContent!;
       el.textContent = controller ? el.dataset.pad! : el.dataset.keyboard;
@@ -252,7 +252,14 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     device(false);
   });
   addEventListener('pointerdown', e => { if (e.target !== enableSound) device(false); });
-  addEventListener('mousemove', e => { if (e.movementX || e.movementY) device(false); });
+  // a knock on the desk doesn't take the menu out of the player's hands: the mouse has to be moved on purpose
+  let nudged = 0, nudgedAt = 0;
+  addEventListener('mousemove', e => {
+    if (!usingPad) return;
+    if (e.timeStamp - nudgedAt > 250) nudged = 0;
+    nudgedAt = e.timeStamp; nudged += Math.abs(e.movementX) + Math.abs(e.movementY);
+    if (nudged > T.pad.mouseWake) { nudged = 0; device(false); }
+  });
   addEventListener('blur', () => { if (!paused) setPaused(true); });
   function controllerFrame(now: number, dt: number) {
     let pads: (Gamepad | null)[] = [];
@@ -261,9 +268,10 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     if (pad.lost && usingPad) {
       device(false);
       if (!paused) setPaused(true);
+      $('padlost').hidden = false;
     }
     if (!document.hasFocus() || document.hidden) { pad.suppressHeld(); return; }
-    if (pad.active) device(true);
+    if (pad.active) { device(true); $('padlost').hidden = true; }
     const blocked = game.started && !game.finished && !paused && audio.needsGesture;
     if (enableSound.hidden === blocked) enableSound.hidden = !blocked;
     if (game.started && !game.finished && !paused) {
@@ -271,7 +279,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
       else pad.apply(input, dt, game.settings.sensitivity);
     } else if (usingPad) {
       if (paused && pad.hit(B.options)) setPaused(false);
-      else padMenu.update(pad, now);
+      else padMenu.update(pad, now, dt);
     }
   }
 
@@ -399,7 +407,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     input.reset(); pad.suppressHeld(); padMenu.clear();
     if (p && document.pointerLockElement) document.exitPointerLock();
     if (!paused) $('settings').classList.remove('on');
-    if (paused) { disarm(); $('relock').style.opacity = '0'; }
+    if (paused) { disarm(); $('relock').style.opacity = '0'; $('padlost').hidden = true; }
     if (paused) game.weapons.letDown(); // the button is released unseen: never swing on resume, or come back to a charge nobody is holding
     hud.show(!paused);
     audio.setPaused(paused); voice.pause(paused);

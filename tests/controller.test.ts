@@ -50,6 +50,18 @@ describe('DualShock via standard gamepad mapping', () => {
     expect(pad.lost).toBe(true);
     expect(frame(pad).padFire).toBe(false);
   });
+  it('follows the pad being used, whichever comes first in the list', () => {
+    const pad = new Controller();
+    const second = (held: number[]) => ({ ...sample(held), index: 1 });
+    pad.poll([sample(), second([])]);
+    pad.poll([sample(), second([B.options])]);
+    expect(pad.hit(B.options)).toBe(true);
+    pad.poll([sample(), second([])]);
+    pad.poll([sample(), null]);
+    expect(pad.lost).toBe(true);
+    pad.poll([sample(), null]);
+    expect(pad.lost).toBe(false);
+  });
   it('requires release after confirming a menu', () => {
     const pad = new Controller();
     const p = sample([0, 7]);
