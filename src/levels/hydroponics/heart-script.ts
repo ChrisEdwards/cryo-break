@@ -1,5 +1,6 @@
 // The one warm room: the welcome, HALCYON's line, and what SPARK has to say (docs/level-2/script.md, sections 3 and 4).
-//   through the hatch → fogged and muffled → the garden → SPARK's welcome → he flies home → HALCYON → the dock → silence
+//   through the hatch → fogged and muffled → the garden → SPARK's welcome → he invites you and flies home → HALCYON → the dock → silence
+// Players jump off the balcony as often as they walk down, so nothing here depends on the way they take: a marker rides on SPARK.
 import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
@@ -9,8 +10,8 @@ import { T } from '../../tuning';
 import { plateTexture } from '../shared/liftcar';
 import { lineCues } from '../shared/line-cues';
 import {
-  AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
-  HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, WAKE_SIGN, WAKE_TERRACE,
+  AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, dockAt, GARDEN_INVITED, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
+  HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, toDock, WAKE_SIGN,
 } from './heart-layout';
 import { day as daylit } from './heart-bounce';
 import { LAST_CLIMB, RISER, TANK } from './riser-layout';
@@ -23,6 +24,10 @@ export const HEART_CONFESSED = 'heart-confessed';
 
 const K = T.heart;
 const PERCH = new Vector3(...CRADLE), HOVER = PERCH.clone().add(new Vector3(0, 0.62, 0));
+/** Where he waits for the player: over the plants, on their side of the lamp. He comes down past its shade, not through it. */
+const LOOKOUT = new Vector3(dockAt(-0.9, -0.9)[0], GROUND + K.lookout, dockAt(-0.9, -0.9)[1]), LOWERED = LOOKOUT.clone().setY(HOVER.y);
+/** SPARK's own green, on the HUD only: the garden keeps its gold. */
+const SPARK_GREEN = '#3dffb0', CALL = 'heart-call';
 /** He swings out round the main on his way home, so the player sees where he goes. */
 const FLIGHT_BEND = new Vector3(109.2, GROUND + 9.5, -59);
 /** Past here is the garden's side of the sill. */
@@ -46,11 +51,13 @@ export function heartBeats(g: Game) {
   let day = daylit.value = 1;
 
   let home: 'away' | 'flying' | 'hover' | 'docked' | 'rising' = 'away';
-  let flight = 0, flightTime: number = K.flight, settle = 0;
+  let flight = 0, flightTime: number = K.flight, settle = 0, lowered = 0;
   const from = new Vector3(), bend = new Vector3(), facing = new Vector3(), look = new Vector3(), eye = new Vector3();
   let optic = 1, opticTo = 1, turned = false;
   let glass = 1, muffled = 0, arrivedFor = 0, sheltering = false;
-  let welcomedAt = Infinity, heardAt = Infinity;
+  let welcomedAt = Infinity, invitedAt = Infinity, heardAt = Infinity;
+  const marker = new Vector3();
+  let marked = false, nearest = Infinity, strayed = 0, atMain = 0, called = false, turnedBack = false, flare = 0;
   let confession: GuideHandle | undefined;
   const cues = lineCues(g);
 
@@ -94,14 +101,42 @@ export function heartBeats(g: Game) {
     }
   }
 
+  /** Rides on SPARK from the moment he leaves until the player is standing with him. */
+  function mark() {
+    marker.copy(g.spark.position).y += K.marker;
+    const on = (home === 'flying' || home === 'hover') && g.zone?.id === HEART && !confession && !g.flags.has(CONFESSION_DONE) && !onDock();
+    if (on === marked) return;
+    marked = on;
+    g.hud.objective(on ? marker : null, SPARK_GREEN, 'SPARK');
+  }
+
+  /** For a player who is lost: at the main, which is still shut, or getting no nearer. Once each, then the marker has to do. */
+  function guide(dt: number) {
+    if (home !== 'hover' || confession || onDock() || g.flags.has(CONFESSION_DONE) || g.zone?.id !== HEART) { strayed = atMain = 0; return; }
+    const { x, y, z } = g.player.pos, left = toDock([x, y, z]);
+    if (left < nearest - 1.5) { nearest = left; strayed = 0; } else strayed += dt;
+    atMain = y < GROUND + 2 && Math.hypot(x - MAIN_FOOT[0], z - MAIN_FOOT[2]) < K.atMain ? atMain + dt : 0;
+    const shut = !turnedBack && atMain > K.atMainFor;
+    if (!shut && (called || strayed < K.callAfter)) return;
+    g.say('spark', shut ? 'Not yet. Come see me first.' : 'Over here, Engineer. Across the pond.', {
+      group: CALL, maxWait: 3, finish: true, cue: false, valid: () => !onDock(), onStart: () => {
+        if (shut) turnedBack = true;
+        else called = true;
+        strayed = 0;
+        flare = 1;
+        audio.play('spark_chirp', { pos: g.spark.position });
+      },
+    });
+  }
+
   function flyHome() {
     home = 'flying';
-    flight = 0;
+    flight = lowered = 0;
     from.copy(g.spark.position);
-    const run = from.distanceTo(HOVER);
+    const run = from.distanceTo(LOOKOUT);
     flightTime = Math.max(1.2, Math.min(K.flight, run / 7));
     if (run > 18) bend.copy(FLIGHT_BEND);
-    else bend.copy(from).lerp(HOVER, 0.5).setY(Math.max(from.y, HOVER.y) + 1.4);
+    else bend.copy(from).lerp(LOOKOUT, 0.5).setY(Math.max(from.y, LOOKOUT.y) + 1.4);
   }
 
   function moveSpark(dt: number) {
@@ -111,9 +146,9 @@ export function heartBeats(g: Game) {
       const k = flight * flight * (3 - 2 * flight), l = 1 - k;
       look.copy(position);
       position.set(
-        l * l * from.x + 2 * l * k * bend.x + k * k * HOVER.x,
-        l * l * from.y + 2 * l * k * bend.y + k * k * HOVER.y + Math.sin(t * 2.6) * 0.05,
-        l * l * from.z + 2 * l * k * bend.z + k * k * HOVER.z,
+        l * l * from.x + 2 * l * k * bend.x + k * k * LOOKOUT.x,
+        l * l * from.y + 2 * l * k * bend.y + k * k * LOOKOUT.y + Math.sin(t * 2.6) * 0.05,
+        l * l * from.z + 2 * l * k * bend.z + k * k * LOOKOUT.z,
       );
       look.subVectors(position, look);
       if (look.lengthSq() > 1e-6) look.setLength(4).add(position);
@@ -122,7 +157,11 @@ export function heartBeats(g: Game) {
     } else {
       settle = Math.max(0, Math.min(1, settle + (home === 'docked' ? dt : -dt) / K.docking));
       const k = settle * settle * (3 - 2 * settle);
-      position.lerpVectors(HOVER, PERCH, k).y += Math.sin(t * 2.1) * 0.05 * (1 - k);
+      const down = home !== 'hover' || (g.player.pos.y < GROUND + 1.5 && Math.hypot(g.player.pos.x - PERCH.x, g.player.pos.z - PERCH.z) < K.near);
+      lowered = Math.max(0, Math.min(1, lowered + (down ? dt : -dt) / K.lower));
+      const w = lowered * lowered * (3 - 2 * lowered), u = 1 - w;
+      position.copy(LOOKOUT).multiplyScalar(u * u).addScaledVector(LOWERED, 2 * u * w).addScaledVector(HOVER, w * w);
+      position.lerp(PERCH, k).y += Math.sin(t * 2.1) * 0.05 * (1 - k);
       if (turned) look.copy(AWAY);
       else look.copy(eye.copy(g.player.pos).setY(g.player.pos.y + T.player.eye));
     }
@@ -198,12 +237,20 @@ export function heartBeats(g: Game) {
       if (!over('heart-welcome')) return;
       welcomedAt = g.time.now;
     }
-    // Straight after the welcome, and again for a player who went out and came back before hearing him out.
+    if (!g.flags.has(GARDEN_INVITED)) {
+      if (g.time.now - welcomedAt > K.inviteAfter) g.say('spark', "My dock's across the pond. Come on over.", {
+        priority: 'story', group: 'heart-invite', valid: () => inGarden() || g.flags.has(GARDEN_INVITED), onStart: () => { g.emit(GARDEN_INVITED); flyHome(); },
+      });
+      return;
+    }
+    // Again for a player who went out and came back before hearing him out.
     if (home === 'away' && !g.flags.has(CONFESSION_DONE)) flyHome();
+    if (invitedAt === Infinity) {
+      if (!over('heart-invite')) return;
+      invitedAt = g.time.now;
+    }
     if (!g.flags.has(GARDEN_LINE_HEARD)) {
-      const since = g.time.now - welcomedAt, { y } = g.player.pos;
-      // By the empty beds she is talking about, or wherever a player who took another way has got to.
-      if (since > K.lineGap && (y < WAKE_TERRACE + 0.9 || since > K.lineBy)) g.say('halcyon', 'Please be careful in here, Engineer. It is for the day they wake.', {
+      if (g.time.now - invitedAt > K.lineGap) g.say('halcyon', 'Please be careful in here, Engineer. It is for the day they wake.', {
         priority: 'story', group: 'heart-line', onStart: () => g.emit(GARDEN_LINE_HEARD),
       });
       return;
@@ -212,6 +259,8 @@ export function heartBeats(g: Game) {
       if (over('heart-line')) heardAt = g.time.now;
       return;
     }
+    // A player he has just called gets the same beat before he begins.
+    if (!over(CALL)) heardAt = g.time.now;
     if (!confession && !g.flags.has(CONFESSION_DONE) && g.time.now - heardAt > K.confessAfter && home === 'hover' && onDock() && g.player.grounded
       && !g.guide.busy && !g.dialogue.current && !g.dialogue.queue.length) confess();
   }
@@ -219,10 +268,10 @@ export function heartBeats(g: Game) {
   function visit(confessed: boolean) {
     g.emit(GARDEN_OPEN);
     if (confessed) {
-      for (const flag of [GARDEN_WELCOMED, GARDEN_LINE_HEARD]) g.emit(flag);
-      welcomedAt = heardAt = g.time.now;
+      for (const flag of [GARDEN_WELCOMED, GARDEN_INVITED, GARDEN_LINE_HEARD]) g.emit(flag);
+      welcomedAt = invitedAt = heardAt = g.time.now;
       finish();
-      settle = 1;
+      settle = lowered = 1;
     }
     g.player.teleport(new Vector3(...(confessed ? DOCK_MARK : HEART_ARRIVAL)), confessed ? g.checkpoint.yaw : HEART_ARRIVAL_YAW);
   }
@@ -235,6 +284,8 @@ export function heartBeats(g: Game) {
       arrivedFor = g.zone?.id === HEART ? arrivedFor + dt : 0;
       cues.update();
       speak();
+      if (heardAt !== Infinity && !g.player.dead) guide(dt);
+      mark();
 
       if (confession?.state === 'active') {
         // A player who stops anywhere on the dock is eased over to the mark.
@@ -250,7 +301,8 @@ export function heartBeats(g: Game) {
       for (const lamp of daylight) lamp.gain = day;
       daylit.value = day;
       optic += (opticTo - optic) * (1 - Math.exp(-dt * 4));
-      g.sparkEye.emissiveIntensity *= optic;
+      flare = Math.max(0, flare - dt / 1.4);
+      g.sparkEye.emissiveIntensity *= optic * (1 + 3 * flare);
       // Afterwards he stays on his cradle until the player moves off, then follows without a word.
       if (done && home === 'docked' && !confession && g.player.pos.distanceTo(MARK) > K.followAfter) home = 'rising';
     },
@@ -270,12 +322,19 @@ export function heartBeats(g: Game) {
       visit(id === HEART_CONFESSED);
       return false;
     },
-    onRespawn() { confession?.cancel(); },
-    dispose() { if (muffled) audio.setVacuum(0); },
+    onRespawn() {
+      confession?.cancel();
+      nearest = Infinity;
+      strayed = 0;
+    },
+    dispose() {
+      if (muffled) audio.setVacuum(0);
+      if (marked) g.hud.objective(null);
+    },
     objective() {
       const { pos } = g.player;
       if (g.zone?.id === AIRLOCK_ZONE || g.zone?.id === HEART_PASSAGE) return 'Go through into the garden.';
-      if (!g.flags.has(CONFESSION_DONE)) return pos.y > ARRIVAL - 0.5 ? 'Follow the terraces down to SPARK’s dock, across the pond.' : 'Meet SPARK at his dock, under the small lamp.';
+      if (!g.flags.has(CONFESSION_DONE)) return pos.y > ARRIVAL - 0.5 ? 'Follow the terraces down to SPARK’s dock, across the pond.' : 'Meet SPARK at his dock, across the pond.';
       if (Math.hypot(pos.x - MAIN.x, pos.z - MAIN.z) < 8) return 'Climb the main.';
       return 'Go to the irrigation main, in the middle of the pond.';
     },

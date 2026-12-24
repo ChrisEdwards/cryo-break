@@ -6,6 +6,7 @@ const { TOWER_RETURN } = await import(L + 'tower-script.ts'), { T } = await impo
 
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 const WELCOME = "Welcome to my place. I've watered these plants for years. Terrible listeners.";
+const INVITE = "My dock's across the pond. Come on over.";
 const HERS = 'Please be careful in here, Engineer. It is for the day they wake.';
 const CONFESSION = [
   "Engineer. I have to tell you something. Your pod didn't fail. I broke it.", '…You what?',
@@ -75,9 +76,10 @@ async function fresh() {
 }
 /** The order and spacing every player must get, whatever way they came down. */
 function spacing(label) {
-  const [welcome, hers, first] = [WELCOME, HERS, CONFESSION[0]].map((text) => { check(said(text).length === 1, `${label}: "${text}" played ${said(text).length} times`); return heard(text); });
-  const gaps = [hers.at - welcome.end, first.at - hers.end];
-  check(gaps[0] >= 1.9, `${label}: HALCYON spoke ${gaps[0]} s after the welcome`);
+  const [welcome, invite, hers, first] = [WELCOME, INVITE, HERS, CONFESSION[0]].map((text) => { check(said(text).length === 1, `${label}: "${text}" played ${said(text).length} times`); return heard(text); });
+  check(invite.at >= welcome.end, `${label}: the invitation ran over the welcome`);
+  const gaps = [hers.at - invite.end, first.at - hers.end];
+  check(gaps[0] >= T.heart.lineGap - 0.1, `${label}: HALCYON spoke ${gaps[0]} s after the invitation`);
   check(gaps[1] >= 1.6, `${label}: the confession began ${gaps[1]} s after HALCYON's line`);
   return gaps.map((n) => +n.toFixed(1));
 }
@@ -221,6 +223,29 @@ for (let i = 0; i < 40 && confessing(); i++) step(0.1, { keys: ['Space'] });
 check(!confessing(), 'It was not skipped on the last line');
 settled('Skipped at the end');
 function playedOut2() { for (const text of CONFESSION) check(said(text).length === 1, `After a restart "${text}" played ${said(text).length} times`); }
+
+// ---- Over the edge, to the main, then nowhere: turned back, called once, and the marker stays on him throughout.
+const marked = () => document.getElementById('objective').style.display === 'block';
+await fresh();
+run([...H.WAY_IN.slice(1)]);
+run([[111.9, H.ARRIVAL, -69.8]]);
+check(!marked(), 'A marker before the invitation');
+aim([112.6, player.eye().y, -64]);
+for (let i = 0; i < 160 && !(player.pos.y < H.GROUND + 0.1 && player.grounded); i++) step(1 / 60, { keys: i < 8 ? ['KeyW', 'Space'] : ['KeyW'] });
+until('No marker after the invitation', marked, 15);
+aim(game.spark.position.toArray()); step(0.1); p.render(); await shot('heart-marker-flying');
+run([[110, H.GROUND, -65], H.MAIN_FOOT]);
+until('HALCYON never spoke to a player at the main', () => heard(HERS)?.end, 20);
+until('SPARK did not turn a player back from the main', () => heard('Not yet. Come see me first.')?.end, 6);
+aim(game.spark.position.toArray()); step(0.1); p.render(); await shot('heart-marker-main');
+until('SPARK never called a lost player', () => heard('Over here, Engineer. Across the pond.')?.end, 24);
+step(40);
+check(said('Not yet. Come see me first.').length === 1 && said('Over here, Engineer. Across the pond.').length === 1, 'He nagged');
+run([[108.5, H.GROUND, -67.6], [115.6, H.GROUND, -62.8], [116.8, H.GROUND, -53.8]]);
+aim(game.spark.position.toArray()); step(0.1); p.render(); await shot('heart-marker-near');
+run([[121.6, H.GROUND, -50.4], [122.8, H.GROUND, -46.6], H.DOCK_MARK], confessing); step(0.1);
+check(!marked(), 'The marker stayed on the dock');
+until('The confession never began for a lost player', confessing, 12);
 
 // ---- Death before any of it, and before the dock.
 await fresh();

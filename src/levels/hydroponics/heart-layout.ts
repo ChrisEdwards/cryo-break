@@ -7,6 +7,7 @@ export const HEART_PASSAGE = 'heart-passage';
 export const HEART_SECRET = 'secret_heart-undercroft';
 /** Story events, each emitted once. The level keeps them through every checkpoint. */
 export const GARDEN_WELCOMED = 'hydroponics:garden-welcomed';
+export const GARDEN_INVITED = 'hydroponics:garden-invited';
 export const GARDEN_LINE_HEARD = 'hydroponics:garden-line-heard';
 export const CONFESSION_DONE = 'hydroponics:confession-done';
 
@@ -290,6 +291,19 @@ export const WALK_DOWN: V3[] = [
   at(75.7, WEST_TERRACE, -61.5), at(75.6, WEST_TERRACE, -56.5), at(74.6, WEST_TERRACE, -53), SOUTHWEST_RAMP.high, SOUTHWEST_RAMP.low,
   at(84.4, WAKE_TERRACE, -39.5), at(91, WAKE_TERRACE, -38.6), SOUTH_RAMP.high, SOUTH_RAMP.low, at(113.6, GROUND, -38.4), DOCK_MARK,
 ];
+/** How far the player still has to go to the dock: along the terraces while on their walk, straight across once down on the ground.
+ *  Anywhere else it is Infinity, which counts as no nearer. */
+export function toDock([x, y, z]: V3): number {
+  let best = y < GROUND + 0.6 ? Math.hypot(x - DOCK_MARK[0], z - DOCK_MARK[2]) : Infinity, after = 0;
+  for (let i = WALK_DOWN.length - 1; i > 0; i--) {
+    const [ax, ay, az] = WALK_DOWN[i - 1]!, [bx, by, bz] = WALK_DOWN[i]!, dx = bx - ax, dz = bz - az, run = Math.hypot(dx, dz);
+    const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (run * run)));
+    const off = Math.hypot(x - ax - dx * k, z - az - dz * k);
+    if (off < 4 && Math.abs(y - ay - (by - ay) * k) < 1.6) best = Math.min(best, off + after + run * (1 - k));
+    after += run;
+  }
+  return best;
+}
 export const DOCK_TO_MAIN: V3[] = [
   DOCK_MARK, at(123.4, GROUND, -46.4), at(126, GROUND, -53.5), at(124, GROUND, -61), at(118.4, GROUND, -66.2), at(114.4, GROUND, -66), at(104.6, MAIN_DECK, -62),
   MAIN_FOOT,

@@ -105,9 +105,12 @@ In play order. **Each line's trigger is in bold.**
 
 **On the upper terrace, as the garden opens in front of you.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own)
 
-**On the walk down the terraces to the dock,** over the PA. HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
+**A breath later, as he takes off for his dock.** SPARK: *"My dock's across the pond. Come on over."* A green HUD marker labelled SPARK rides on him until you join him.
 
-- [x] HALCYON's line comes after SPARK's welcome and must land before the confession, with room around it. At a full run you reach the dock in about 10 s and the two lines take 11, so the confession waits until hers has finished and a beat has passed.
+**Right after that, wherever you are,** over the PA. HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
+
+- [x] HALCYON's line comes after SPARK's invitation and must land before the confession, with room around it. The confession waits until hers has finished and a beat has passed, however soon you reach the dock.
+- [x] **For a lost player, once each** (decision 212): at the foot of the main, still shut, SPARK says *"Not yet. Come see me first."* After 15 s without getting nearer to him: *"Over here, Engineer. Across the pond."*
 - [x] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
 
 ## 4. The confession, at SPARK's dock
@@ -162,7 +165,7 @@ The end of the level. Why the route goes *up* when the transmitter is at the bot
 | Scene | Subtitle | Voiced | What covers it |
 |---|---|---|---|
 | Elevator | 66 s, with its silences | 57 s, with its silences (measured from the recordings) | nothing: you are held |
-| Welcome and HALCYON's garden line | about 13 s | about 11 s | about 10 s: 107 m from the garden door to the dock, at a full run |
+| Welcome, invitation and HALCYON's garden line | about 16 s | about 14 s | about 10 s: 107 m from the garden door to the dock, at a full run |
 | Confession | about 60 s | about 49 s | nothing: you are held |
 | Silence | – | – | about 13 s: 46 m to the pipe, then a 26 m climb |
 | Plan, in the tank | about 31 s | about 24 s | pickups, about 66 m up round the tank, and the hatch crank |

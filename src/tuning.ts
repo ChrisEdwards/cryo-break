@@ -314,8 +314,12 @@ export const T = {
     fog: 0.8, fogClears: 0.9, fogReturns: 20, // the visor on the way in: how thick, seconds to clear, seconds for the glass to chill again
     muffle: 0.3, // how far off the world sounds behind it, 0..1
     welcomeAfter: 1.5, // seconds on the terrace to take in the view before SPARK speaks
+    inviteAfter: 0.5, // a breath after the joke, then SPARK says where he's going and goes
     flight: 4.6, docking: 1.5, // seconds home across the pond, and down onto the cradle
-    lineGap: 2.4, lineBy: 26, // quiet before HALCYON's line, and the longest it waits for a player who stays up top
+    lookout: 3.4, near: 9, lower: 1.1, // he waits this high over the dock, in sight across the garden, and comes down (seconds) when the player is this near
+    marker: 1.2, // metres over him that his marker floats
+    lineGap: 1.5, // quiet between SPARK's invitation and HALCYON's line
+    callAfter: 15, atMain: 3.2, atMainFor: 0.6, // seconds without getting nearer before he calls; metres from the main's guard, and how long there, before "Not yet"
     confessAfter: 1.7, // quiet between HALCYON's line and the confession
     hush: 0.3, // how far the garden's light sinks while he confesses
     glide: 2.6, // m/s, easing the player onto the mark

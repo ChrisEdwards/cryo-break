@@ -701,6 +701,24 @@
    "text": "That one went down hot. Freeze them, then shatter them. That cools us down.",
    "file": "spark-7b285ff6.mp3",
    "sig": "a3f0ac6b"
+  },
+  "fc5ad753": {
+   "who": "spark",
+   "text": "My dock's across the pond. Come on over.",
+   "file": "spark-fc5ad753.mp3",
+   "sig": "95c7c077"
+  },
+  "64ca0b02": {
+   "who": "spark",
+   "text": "Not yet. Come see me first.",
+   "file": "spark-64ca0b02.mp3",
+   "sig": "9f4cf344"
+  },
+  "e45c1f30": {
+   "who": "spark",
+   "text": "Over here, Engineer. Across the pond.",
+   "file": "spark-e45c1f30.mp3",
+   "sig": "124a1fe4"
   }
  }
 }

@@ -6,9 +6,9 @@ import { Physics, Q_MOVE_ENEMY, Q_MOVE_PLAYER, Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WO
 import { HANDRAILS } from '../src/levels/hydroponics/heart-ground';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import {
-  AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_LINE_HEARD,
+  AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_INVITED, GARDEN_LINE_HEARD,
   GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, heartRoof, HEART_SECRET, MAIN, MAIN_FOOT, NOOK,
-  PASSAGE_FROM, WALK_DOWN, WAY_IN,
+  PASSAGE_FROM, toDock, WALK_DOWN, WAY_IN,
 } from '../src/levels/hydroponics/heart-layout';
 import { heartBeats } from '../src/levels/hydroponics/heart-script';
 import { JACKET_LANE, LANE_ROUTE } from '../src/levels/hydroponics/jacket-layout';
@@ -146,7 +146,7 @@ describe('the scene in the Heart', () => {
       projectiles: { clearEnemy: vi.fn() },
       player: { pos: new Vector3(...HEART_ARRIVAL), dead: false, grounded: true, shove: new Vector3(), teleport: vi.fn() },
       spark: { position: new Vector3(...HEART_ARRIVAL), lookAt: vi.fn(), rotateY: vi.fn() }, sparkEye: { emissiveIntensity: 3 },
-      hud: { visorFog: vi.fn() }, guide: { busy: false }, checkpoint: { pos: new Vector3(), yaw: 0 },
+      hud: { visorFog: vi.fn(), objective: vi.fn() }, guide: { busy: false }, checkpoint: { pos: new Vector3(), yaw: 0 },
       scene: { add: vi.fn() }, tagZone: vi.fn(), lamps: [], addLamp: () => ({ gain: 1 }),
       emit: (id: string) => flags.add(id),
       say: (_who: string, text: string, opts: { group: string; onStart?: () => void }) => {
@@ -171,17 +171,21 @@ describe('the scene in the Heart', () => {
     return { g, beats, lines, told, wait, stand, end, hush: () => { talking = undefined; }, confessing: () => moment !== undefined };
   }
 
-  it('waits for both lines and a beat, even for a player who is already on the dock', () => {
+  it('waits for every line and a beat, even for a player who is already on the dock', () => {
     const s = scene();
     s.stand(DOCK_MARK);
     s.wait(T.heart.welcomeAfter + 0.2);
     expect(s.lines).toHaveLength(1);
     s.wait(10); // SPARK is still talking
     expect(s.lines).toHaveLength(1);
-    s.hush(); s.wait(T.heart.lineGap - 0.3);
-    expect(s.lines).toHaveLength(1);
-    s.wait(0.6);
+    s.hush(); s.wait(T.heart.inviteAfter + 0.3);
     expect(s.lines).toHaveLength(2);
+    s.wait(10); // and inviting
+    expect(s.lines).toHaveLength(2);
+    s.hush(); s.wait(T.heart.lineGap - 0.3);
+    expect(s.lines).toHaveLength(2);
+    s.wait(0.6);
+    expect(s.lines).toHaveLength(3);
     s.wait(10); // and now HALCYON
     expect(s.told).not.toHaveBeenCalled();
     s.hush(); s.wait(T.heart.confessAfter - 0.3);
@@ -191,19 +195,80 @@ describe('the scene in the Heart', () => {
     expect(s.told).toHaveBeenCalledWith(11);
   });
 
-  it('holds HALCYON’s line for the beds, but not for ever', () => {
+  /** Everything said, SPARK waiting at his dock, and the player wherever they were. */
+  const invited = () => {
     const s = scene();
-    s.wait(2); s.hush();
-    s.wait(T.heart.lineBy - 1);
-    expect(s.lines).toHaveLength(1);
-    s.wait(1.5);
-    expect(s.lines).toHaveLength(2);
+    s.wait(2); s.hush(); s.wait(T.heart.inviteAfter + 0.1); s.hush();
+    s.wait(T.heart.flight + 1); s.hush(); s.wait(0.2);
+    expect(s.lines).toHaveLength(3);
+    return s;
+  };
+  const marker = (s: ReturnType<typeof scene>) => s.g.hud.objective.mock.lastCall?.[0] as Vector3 | null | undefined;
+
+  it('says HALCYON’s line to a player who never leaves the top terrace', () => {
+    expect(invited().lines[2]!.text).toContain('the day they wake');
+  });
+
+  it('marks SPARK from the moment he leaves until the player joins him', () => {
+    const s = scene();
+    s.wait(2);
+    expect(marker(s)).toBeUndefined();
+    s.hush(); s.wait(T.heart.inviteAfter + 1);
+    const flying = marker(s)!, height = flying.y - s.g.spark.position.y;
+    expect(Math.hypot(flying.x - s.g.spark.position.x, flying.z - s.g.spark.position.z)).toBeLessThan(0.6);
+    expect(height).toBeGreaterThan(0.5);
+    s.wait(T.heart.flight);
+    expect(marker(s)!.distanceTo(new Vector3(...CRADLE))).toBeLessThan(5);
+    s.stand(DOCK_MARK); s.wait(0.1);
+    expect(marker(s)).toBeNull();
+  });
+
+  it('waits up in sight, and comes down to a player who is near', () => {
+    const s = invited();
+    expect(s.g.spark.position.y).toBeGreaterThan(GROUND + 3);
+    s.stand(DOCK_APPROACH); s.wait(0.2);
+    s.stand([DOCK_MARK[0], GROUND, DOCK_MARK[2] + 3]); s.wait(T.heart.lower + 0.2);
+    expect(s.g.spark.position.y).toBeLessThan(CRADLE[1] + 0.8);
+  });
+
+  it('calls a player who gets no nearer, once, and never one who strolls down the walk', () => {
+    const lost = invited(), before = lost.lines.length;
+    lost.wait(T.heart.callAfter - 1);
+    expect(lost.lines).toHaveLength(before);
+    lost.wait(2);
+    expect(lost.lines.at(-1)!.text).toBe('Over here, Engineer. Across the pond.');
+    lost.hush(); lost.wait(60);
+    expect(lost.lines).toHaveLength(before + 1);
+
+    const stroller = invited();
+    for (let i = 1; i < WALK_DOWN.length; i++) {
+      const a = WALK_DOWN[i - 1]!, c = WALK_DOWN[i]!, n = Math.ceil(length([a, c]) / 0.75);
+      for (let k = 0; k < n; k++) { stroller.stand(a.map((v, axis) => v + (c[axis]! - v) * k / n) as unknown as V3); stroller.wait(0.25); }
+    }
+    expect(stroller.lines).toHaveLength(3);
+  });
+
+  it('turns back a player who tries the main first', () => {
+    const s = invited();
+    s.stand(MAIN_FOOT); s.wait(T.heart.atMainFor + 0.2);
+    expect(s.lines.at(-1)!.text).toBe('Not yet. Come see me first.');
+    s.hush(); s.wait(5);
+    expect(s.lines).toHaveLength(4);
+  });
+
+  it('counts the way left along the terraces, and straight across the ground', () => {
+    const left = WALK_DOWN.map(toDock);
+    left.slice(1).forEach((far, i) => expect(far, `point ${i + 1}`).toBeLessThan(left[i]!));
+    expect(left.at(-1)).toBeCloseTo(0);
+    expect(toDock([100, GROUND, -42])).toBeLessThan(21);
+    expect(toDock([100, ARRIVAL + 6, -50])).toBe(Infinity);
   });
 
   it('is still told to a player who steps out after the welcome and comes back', () => {
     const s = scene();
-    s.wait(2); s.hush(); s.wait(1);
+    s.wait(2); s.hush(); s.wait(1); s.hush();
     s.g.zone = { id: AIRLOCK_ZONE }; s.wait(1);
+    expect(marker(s)).toBeNull();
     s.g.zone = { id: HEART }; s.stand(DOCK_MARK); s.wait(T.heart.flight + 3);
     s.hush(); s.wait(T.heart.confessAfter + 0.5);
     expect(s.confessing()).toBe(true);
@@ -212,7 +277,7 @@ describe('the scene in the Heart', () => {
   for (const [reason, told] of [['done', true], ['skipped', true], ['died', false], ['cancelled', false]] as const) {
     it(`${told ? 'is over once' : 'can be told again after being'} ${reason}`, () => {
       const s = scene();
-      for (const flag of [GARDEN_WELCOMED, GARDEN_LINE_HEARD]) s.g.flags.add(flag);
+      for (const flag of [GARDEN_WELCOMED, GARDEN_INVITED, GARDEN_LINE_HEARD]) s.g.flags.add(flag);
       s.wait(T.heart.flight + 3); // SPARK flies home
       s.stand(DOCK_MARK); s.wait(T.heart.confessAfter + 0.3);
       expect(s.confessing()).toBe(true);
