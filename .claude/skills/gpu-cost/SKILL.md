@@ -27,6 +27,7 @@ Measurements and what is built: `docs/performance.md`. This is how to get them r
 
 ## three.js, when one material is drawn in two versions
 - three.js writes `side` and `version` on see-through double-sided materials as it draws. A copy made with `Object.create` must pass those two on.
+- A `BatchedMesh` fills its index texture in its own `onBeforeRender`. Drawn without that, it fails with GL error 1282, which surfaces calls later: check `gl.getError()` after the multi-draw extension's calls too.
 - Uniforms are resent only when the material changes: two draws of one material in a row need theirs sent by hand.
 - `movingShadows.update()` turns `active[i].world` into view space.
 - Never take a derivative of a derivative in GLSL: it is undefined. To drop a pixel early but keep its 2x2 neighbours, make one looser test, widened by the pixel's size. Testing all four places cost 3 ms at 4K (`hw1` 14.0 to 16.6).

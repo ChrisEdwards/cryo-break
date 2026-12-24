@@ -383,7 +383,7 @@ export class Warming {
     this.into(() => dressed(meshes, (m, of) => isLit(m) ? darkened(m, of) : m, () => renderer.compile(scene, camera)));
     for (const mesh of meshes) for (const own of [mesh.material].flat()) {
       if (!isLit(own) || !own.visible) continue;
-      const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }; if (o.morphTargetInfluences?.length) continue;
+      const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }, batch = mesh as unknown as { _indirectTexture?: THREE.Texture; _matricesTexture?: THREE.Texture; _colorsTexture?: THREE.Texture | null }; if (o.morphTargetInfluences?.length) continue;
       const geometry = standIn(mesh.geometry, this.made);
       for (const material of new Set([twinOf(own, PLAIN), darkened(own, mesh)])) {
         const programs = [...(renderer.properties.get(material) as { programs?: Map<string, { id: number }> }).programs?.values() ?? []].map((q) => q.id).join('+');
@@ -391,6 +391,8 @@ export class Warming {
         if (seen.has(key)) continue; seen.add(key);
         const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
         Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
+        // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
+        if (o.isBatchedMesh) for (const t of [batch._indirectTexture, batch._matricesTexture, batch._colorsTexture]) if (t && !t.version) t.needsUpdate = true;
         if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
         if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
         queue.push(one);
