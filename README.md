@@ -6,6 +6,8 @@
 
 Desktop Chrome, Edge or Firefox, with mouse and keyboard or a USB DualShock 4. Headphones recommended.
 
+The first visit on Windows can spend a minute or more on "Compile shaders"; the browser keeps them for next time. If the game doesn't start, add `?safe` to the address for simpler lighting, and use "Copy load report" to say what happened.
+
 Browser FPS: industrial hard sci-fi, heavy destruction, freeze-then-shatter combat. Level 1 "WAKE CYCLE" is playable start to finish. Design: [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Run

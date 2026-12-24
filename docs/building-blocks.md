@@ -218,7 +218,14 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 
 ## Loading a level
 
-From page open to playable, built game, 16-core Mac (medians by turns, 2026-12-23): Wake Cycle 2.0 s, Hydroponics 4.7 s (17.2 s before the bake and the crew), with the same picture. Measure with `npm run load-time -- [level] [--runs 5] [--profile]`, or `--continue [seconds]` for the title's Continue. It prints how long the page waited for the workers; `--profile` names the functions that cost most, `--timeline` lays page, crew and painters on one clock, and `--against <commit>` loads this tree and that one by turns: with others on the machine, single numbers mean nothing (2.0 to 3.5 s for one build within an hour).
+From page open to playable, built game, 16-core Mac (medians by turns, 2026-12-23): Wake Cycle 2.0 s, Hydroponics 4.7 s (17.2 s before the bake and the crew), with the same picture. Since 2026-12-24 the measurement ends when the title has been drawn: 2.6 and 5.2 s, on a busier Mac. Measure with `npm run load-time -- [level] [--runs 5] [--profile]`, or `--continue [seconds]` for the title's Continue, or `--windows` for a first visit on Windows, imitated. It prints how long the page waited for the workers; `--profile` names the functions that cost most, `--timeline` lays page, crew and painters on one clock, and `--against <commit>` loads this tree and that one by turns: with others on the machine, single numbers mean nothing (2.0 to 3.5 s for one build within an hour).
+
+**What the player sees** (`src/boot/`, `src/start.ts`). The loading screen is up before the game is downloaded. `Progress` adds up stages that each count something real: bytes, sections, textures, shaders. It never goes back, and is 100% only at the end. The build writes the list of files and sizes into the page (`scripts/load-files.ts`).
+- **A level that loads a new picture** lists it in `src/levels/files.ts`, or its megabytes aren't counted.
+- **A new level** needs `public/loading/<id>.avif`, 2560x1440: `scripts/playtests/loading-art.js` with `--png`. No surprises in it.
+- **No step over about 0.1 s** without `await breathe()`, or the bar stands still. `game.init` does it between steps; a big level gives `buildBySections`.
+- **The load report** (`recorder.ts`) stays in the browser's storage until the player copies it. Tell it what went wrong with `screen.note(…)`.
+- **`?safe`** is Low quality at 75% resolution: no lamp shadows, a quarter of the compiling. It is offered after a load that froze, failed or took over a minute.
 
 **How it works**
 - **The bake** (`src/game/level-bake.ts`, `scripts/level-bake.ts`). `vite build` builds each level once and ships what took longest to find out: which coplanar faces move, and which piece goes into which mesh. Nothing is committed, so nothing goes stale. While developing, the first load after a level changes searches (about 10 s slower) and keeps the answer in `node_modules/.cache/cryo-bake`. A bake that doesn't match, in its shapes or in how they are batched, is refused and the level is built the slow way.
