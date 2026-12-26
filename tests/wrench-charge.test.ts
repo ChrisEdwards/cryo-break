@@ -30,19 +30,24 @@ describe('the Arc-Wrench charge', () => {
   it('says ready exactly when letting go would freeze, at every release time and frame rate', () => {
     for (const dt of [1 / 144, 1 / 60, 1 / 30, 1 / 20]) for (let hold = dt; hold < FULL + 1; hold += dt) {
       const { events, ready, look } = swing(hold, undefined, dt);
-      const froze = events.at(-1) === 'freeze';
-      expect(ready).toBe(froze);
-      expect(look.ready).toBe(froze);
-      expect(look.fill >= 1).toBe(froze);
-      expect(events.filter((e) => e === 'ready')).toHaveLength(froze ? 1 : 0);
+      expect(events.at(-1)).toBe(ready ? 'freeze' : 'swing');
+      expect(look.ready).toBe(ready);
+      expect(look.fill >= 1).toBe(ready);
+      expect(events.filter((e) => e === 'ready')).toHaveLength(ready ? 1 : 0);
     }
   });
 
-  it('lets an early release down with nothing struck, then charges from empty', () => {
+  it('swings once even when a click fits between frames', () => {
+    const c = new WrenchCharge();
+    expect(c.step(DT, { fire: false, firePressed: true }, false)).toBe('swing');
+    expect(c.step(DT, { fire: false, firePressed: false }, false)).toBeNull();
+  });
+
+  it('swings on early release, then charges from empty', () => {
     const { events, c } = swing(FULL - 0.1);
-    expect(events).toEqual(['start', 'drop']);
+    expect(events).toEqual(['start', 'swing']);
     expect(c.charge).toBe(0);
-    expect(swing(FULL - 0.1, c).events.at(-1)).toBe('drop');
+    expect(swing(FULL - 0.1, c).events.at(-1)).toBe('swing');
   });
 
   it('keeps reading as ready for as long as it is held, pulsing on the beat the hold sound plays on', () => {

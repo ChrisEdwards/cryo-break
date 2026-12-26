@@ -40,7 +40,8 @@ export class Weapons {
   swing = -1;
   /** the Arc-Wrench's held swing; let go at full and `struck` carries the freeze into the swing */
   readonly wind = new WrenchCharge();
-  private struck = false;
+  private swingCharge = 0;
+  private get struck() { return this.swingCharge >= 1; }
   /** cuts the charging sound, whose tail must never outlive the charge */
   private hushCharge: (() => void) | undefined;
   flash: THREE.Mesh; flashT = 0;
@@ -179,7 +180,7 @@ export class Weapons {
     if (this.swing >= 0) {
       this.swing += dt / (this.struck ? 0.32 : 0.26);
       const s = Math.min(1, this.swing);
-      Weapons.swingPose(s, this.struck ? 1 : 0, wv.group);
+      Weapons.swingPose(s, this.swingCharge, wv.group);
       this.updateTrail(s, wv);
       if (s >= 1) this.swing = -1;
     } else {
@@ -347,14 +348,15 @@ export class Weapons {
         this.kick(0.012, 0.03); this.muzzleFlash(0x9fe8ff, 1.5);
         break;
       case 'beat': this.chargeSound('wrench_hold'); break;
-      case 'freeze': this.swingWrench(true); break;
-      case 'swing': this.swingWrench(false); break;
-      case 'drop': this.letDown(); if (before > 0.15) audio.play('wrench_fizzle', { volume: 0.4 + before * 0.6 }); break;
+      case 'freeze':
+      case 'swing': this.swingWrench(before); break;
     }
   }
-  private swingWrench(charged: boolean) {
+  private swingWrench(charge: number) {
     this.letDown();
-    this.struck = charged; this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;
+    this.swingCharge = charge;
+    const charged = this.struck;
+    this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;
     audio.play(charged ? 'wrench_release' : 'wrench_swing');
     this.g.after(0.07, () => this.meleeHit(charged));
   }

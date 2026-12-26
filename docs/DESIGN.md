@@ -108,7 +108,7 @@ Super-cooling makes robot alloys brittle. Each robot has a **frost gauge**. When
 **Frost sources in Level 1:**
 - **Cryo Canisters.** Pressurized liquid-coolant cylinders. Shoot one and it ruptures into a 4 m cloud of flash-freezing vapour. A canister that takes a glancing hit *vents* first: it spins, sprays and becomes a moving hazard for about 1 s, then bursts. Clever players can use the delay.
 - **Coolant lines.** Shoot an exposed pipe and it ruptures into a persistent frost jet (8 s), which freezes anything that walks through it, you included.
-- **Arc-Wrench charged strike.** Hold for 1.2 s, then release a thermal-shock discharge that freezes one target. This is the close-range skill shot.
+- **Arc-Wrench charged strike.** Release early for a normal swing. Hold for 1.25 s, then release a thermal-shock discharge that freezes one target. This is the close-range skill shot.
 
 **The payoff:**
 - The robot fractures into **40–80 physically simulated pieces** (fracture pattern pre-computed per robot, see 7.4), with ice crystals, a white flash, a supersonic crack and a reverb tail.

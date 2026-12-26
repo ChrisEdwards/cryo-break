@@ -4,8 +4,8 @@
 import { T } from '../tuning';
 
 /** what happened this step: the wind-up began, it locked in at full, a beat passed while held there, or the trigger
- *  was let go: a plain swing (a tap), the freezing strike, or nothing (let go part-charged) */
-export type ChargeEvent = 'start' | 'ready' | 'beat' | 'swing' | 'freeze' | 'drop';
+ *  was let go: a plain swing until full charge, then a freezing strike */
+export type ChargeEvent = 'start' | 'ready' | 'beat' | 'swing' | 'freeze';
 
 /** the fraction at which a wind-up is worth a sound, so a swing held a hair too long stays quiet */
 const AUDIBLE = 0.05;
@@ -27,7 +27,11 @@ export class WrenchCharge {
 
   /** advance one step. `cooling`: the last swing hasn't recovered, so a release waits for it */
   step(dt: number, input: { fire: boolean; firePressed: boolean }, cooling: boolean): ChargeEvent | null {
-    if (input.firePressed) this.clear();
+    if (input.firePressed) {
+      this.clear();
+      // A quick click can begin and end between simulation steps.
+      if (!input.fire) this.held = dt;
+    }
     if (input.fire) {
       const was = this.charge, wasReady = this.ready, beats = Math.floor(this.full / T.wrench.readyBeat);
       this.held += dt;
@@ -39,7 +43,7 @@ export class WrenchCharge {
       return was < AUDIBLE && this.charge >= AUDIBLE ? 'start' : null;
     }
     if (this.held <= 0 || cooling) return null;
-    const outcome = this.ready ? 'freeze' : this.charge > 0 ? 'drop' : 'swing';
+    const outcome = this.ready ? 'freeze' : 'swing';
     this.clear();
     return outcome;
   }

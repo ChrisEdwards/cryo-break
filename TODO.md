@@ -7,7 +7,7 @@
 - [x] Make the loading screen be a progress bar so you know how much needs downloaded and what percentage you are done towards being ready to play. If it tracks a download..show how many mb downloded vs total. Otherwise show percentage complete. I want the user to know what is happening.
 - [x] The overcharge shield is useless because it always ticks down once you get it. Have it only go down when you get hit.
 - [x] I could not get the game to load on my son's windows machine. I tried opera, and it loaded, but you couldn;'t click the start button or anythig...browser completely froze. Chrome never got fully loaded and the browser froze. I am hoping the loading screen progress bar tells me why. But if there is anything obvious we need to do for windows compatibility, lets do it. His machine has 32GB RAM, and a RTX 3060 w/ 12GB VRAM.
-- [ ] When swinging the wrench, it should swing the moment you let off the attack button. It doesnt do that right now due to the hold mechanic. If you let off early, it should swing it.
+- [x] When swinging the wrench, it should swing the moment you let off the attack button. It doesnt do that right now due to the hold mechanic. If you let off early, it should swing it.
 
 # Level: 1
 ## Room: Wake Room
