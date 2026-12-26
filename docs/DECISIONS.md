@@ -326,3 +326,4 @@ The full set of grilling rounds, with Chris's reasoning.
 221. **A hand control can't be focused from behind its own face,** so E never shows where it would do nothing. Chris: "the E key doesn't work."
 222. **Menus follow PlayStation habits on a controller:** Options pauses and resumes, ✕ selects, ○ goes back one step (a "SURE?" first), L1 / R1 turn the settings' tabs, left and right change a value. The game reads the pad being used, not the first in the browser's list, and a knocked mouse doesn't take over.
 223. **Releasing a partly charged wrench swings it.** Losing the attack on an early release made the wrench feel unresponsive. Only a full charge freezes.
+224. **Press to draw back the wrench, release to strike.** The hand responds before the charge ring appears so even a tap has a visible wind-up.

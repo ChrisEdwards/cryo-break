@@ -40,8 +40,8 @@ export class Weapons {
   swing = -1;
   /** the Arc-Wrench's held swing; let go at full and `struck` carries the freeze into the swing */
   readonly wind = new WrenchCharge();
-  private swingCharge = 0;
-  private get struck() { return this.swingCharge >= 1; }
+  private swingPull = 0;
+  private struck = false;
   /** cuts the charging sound, whose tail must never outlive the charge */
   private hushCharge: (() => void) | undefined;
   flash: THREE.Mesh; flashT = 0;
@@ -180,11 +180,11 @@ export class Weapons {
     if (this.swing >= 0) {
       this.swing += dt / (this.struck ? 0.32 : 0.26);
       const s = Math.min(1, this.swing);
-      Weapons.swingPose(s, this.swingCharge, wv.group);
+      Weapons.swingPose(s, this.swingPull, wv.group);
       this.updateTrail(s, wv);
       if (s >= 1) this.swing = -1;
     } else {
-      Weapons.swingPose(0, this.wind.charge, wv.group);
+      Weapons.swingPose(0, this.wind.pull, wv.group);
       this.updateTrail(-1, wv);
     }
     this.updateArc(dt, wv);
@@ -294,17 +294,16 @@ export class Weapons {
    */
   private static SWING: number[][] = [
     [0.00, 0.03, -0.02, 0.06, 0, 0, -0.25],          // rest (or the charged pose: see swingPose)
-    [0.13, 0.09, 0.05, 0.09, 0.55, -0.3, -0.5],      // wind-up: drawn back over the right shoulder
-    [0.32, -0.02, 0.03, -0.1, -0.12, 0.45, 0.3],      // strike: across the middle, reaching forward
+    [0.28, -0.02, 0.03, -0.1, -0.12, 0.45, 0.3],      // strike: across the middle, reaching forward
     [0.52, -0.13, -0.1, -0.02, -0.65, 0.8, 0.55],    // follow-through, low left
     [1.00, 0.03, -0.02, 0.06, 0, 0, -0.25],          // recover
   ];
-  private static swingPose(s: number, charge: number, o: THREE.Object3D) {
-    const K = Weapons.SWING, start = [0, 0.03 + charge * 0.03, -0.02 - charge * 0.03, 0.06 + charge * 0.08, charge * 0.6, -charge * 0.3, -0.25 + charge * 0.3];
+  private static swingPose(s: number, pull: number, o: THREE.Object3D) {
+    const K = Weapons.SWING, start = [0, 0.03 + pull * 0.03, -0.02 - pull * 0.03, 0.06 + pull * 0.08, pull * 0.6, -pull * 0.3, -0.25 + pull * 0.3];
     let i = 0; while (i < K.length - 2 && s > K[i + 1][0]) i++;
     const a = i === 0 ? start : K[i], b = K[i + 1], u = THREE.MathUtils.clamp((s - K[i][0]) / (b[0] - K[i][0]), 0, 1);
     // the strike accelerates into the hit; everything else eases in and out
-    const e = i === 1 ? u * u : u * u * (3 - 2 * u);
+    const e = i === 0 ? u * (0.5 + 0.5 * u) : u * u * (3 - 2 * u);
     const L = (k: number) => a[k] + (b[k] - a[k]) * e;
     o.position.set(L(1), L(2), L(3)); o.rotation.set(L(4), L(5), L(6));
   }
@@ -340,8 +339,9 @@ export class Weapons {
 
   private updateWrench(dt: number, input: Input) {
     if (this.swing >= 0) return;
-    const before = this.wind.charge;
-    switch (this.wind.step(dt, input, this.cooldown > 0)) {
+    const pull = this.wind.pull;
+    const event = this.wind.step(dt, input, this.cooldown > 0);
+    switch (event) {
       case 'start': this.chargeSound('wrench_charge'); break;
       case 'ready':
         this.chargeSound('wrench_ready');
@@ -349,13 +349,13 @@ export class Weapons {
         break;
       case 'beat': this.chargeSound('wrench_hold'); break;
       case 'freeze':
-      case 'swing': this.swingWrench(before); break;
+      case 'swing': this.swingWrench(pull, event === 'freeze'); break;
     }
   }
-  private swingWrench(charge: number) {
+  private swingWrench(pull: number, charged: boolean) {
     this.letDown();
-    this.swingCharge = charge;
-    const charged = this.struck;
+    this.swingPull = pull;
+    this.struck = charged;
     this.swing = 0; this.cooldown = charged ? 0.6 : 1 / 2.2;
     audio.play(charged ? 'wrench_release' : 'wrench_swing');
     this.g.after(0.07, () => this.meleeHit(charged));

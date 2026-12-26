@@ -377,7 +377,8 @@ export const T = {
   },
   // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)
   wrench: {
-    tap: 0.25, // s: let go sooner than this and it's a plain swing
+    pullback: 0.12, // s from press to the raised striking pose
+    tap: 0.25, // s before the freeze gauge begins filling
     chargeTime: 1, // s from there to full charge: let go at full and the strike freezes
     ringIn: 0.08, ringOut: 0.12, // s for the ring to appear and fade, so a swing held a hair too long doesn't flicker
     readyFlash: 0.36, // s the burst at full charge takes

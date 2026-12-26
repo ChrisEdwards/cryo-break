@@ -21,6 +21,19 @@ describe('the Arc-Wrench charge', () => {
     expect(T.wrench.chargeTime).toBe(1);
   });
 
+  it('draws back on the first press frame, before the ring fills, and resets on release', () => {
+    const c = new WrenchCharge();
+    c.step(DT, { fire: true, firePressed: true }, false);
+    expect(c.pull).toBeGreaterThan(0);
+    expect(c.charge).toBe(0);
+    const first = c.pull;
+    c.step(T.wrench.pullback, { fire: true, firePressed: false }, false);
+    expect(c.pull).toBeGreaterThan(first);
+    expect(c.charge).toBe(0);
+    expect(c.step(DT, { fire: false, firePressed: false }, false)).toBe('swing');
+    expect(c.pull).toBe(0);
+  });
+
   it('swings on a tap and never shows the ring or makes a charging sound', () => {
     const c = new WrenchCharge();
     for (let t = 0; t < 0.2; t += DT) { expect(c.step(DT, { fire: true, firePressed: t === 0 }, false)).toBeNull(); expect(ringLook(c).alpha).toBe(0); }

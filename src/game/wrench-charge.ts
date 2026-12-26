@@ -16,6 +16,11 @@ export class WrenchCharge {
   /** seconds since it locked in at full charge */
   private full = 0;
 
+  /** The hand moves immediately. The last fifth of the draw follows the charge ring. */
+  get pull() {
+    const t = Math.min(1, this.held / T.wrench.pullback);
+    return 0.8 * t * (2 - t) + 0.2 * this.charge;
+  }
   /** 0 until a press is clearly a hold and not a tap, then up to 1 */
   get charge() { return Math.min(1, Math.max(0, (this.held - T.wrench.tap) / T.wrench.chargeTime)); }
   /** let go now and the strike freezes */
