@@ -204,7 +204,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
 - **Level 1:** the crane console failing; the sleeper board dropping to 1,472.
 - **Level 2:** the revelation in the stranded lift car; the pipe and the keycard in the Tower Hall, from a camera of its own; the confession at SPARK's dock; the start of the plan in the water tank.
-- **Level 3:** the satellite on the repair line; the Titan's cameo.
+- **Level 3:** the control room window (the freight lift's gate, then the Titan walking past); the satellite on the repair line.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
 - **Level 5:** the decision at the reactor; the Titan's entrance (HALCYON's line as she sends it); climbing out through the roof.
 - **Level 6:** Earth, as you crest the rim; the flare.
@@ -269,9 +269,9 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 
 ### Lines in reserve
 Liked, not yet placed. Consider them elsewhere.
-- **AI joke (Chris: "I love that! Perfect"):** SPARK: *"You're absolutely right!"* — Player: *"I didn't say anything."* — SPARK: *"…Habit."* Placed early in Level 3: SPARK finding his feet again.
+- **AI joke (Chris: "I love that! Perfect"):** SPARK: *"You're absolutely right!"* — Player: *"I didn't say anything."* — SPARK: *"Sorry… old habit."* Placed early in Level 3: SPARK finding his feet again.
 - **Chris's idea, placed at the Foundry's freight lift (Level 3):** the player tells SPARK to release the counterweight brake: *"Make no mistakes."* SPARK: *"…Did you just prompt me?"*
-- HALCYON: *"That unit was built to keep people safe. So was I."* (proposed: when the Titan falls, Level 5)
+- HALCYON: *"That unit was built to keep people safe. So was I."* (placed: when the Titan falls, Level 3)
 - HALCYON: *"I will log that as self-defence. For now."*
 
 ### Levels 2–6 at a glance **[locked unless marked]**
@@ -298,37 +298,16 @@ What later levels build on:
 - HALCYON keeps a garden alive for the day everyone wakes.
 
 ### Level 3 — Foundry: "That's one of mine" **[locked]**
-- **Built as Level 2, story-agnostic** (deck labels and lift directions to refit). Staying: the hoist house, casting floor, repair line, Tool Crib with its empty cradle, quench channel, freight lift, and the **Titan's cameo through the hoist-house window**, a glimpse of what comes in Level 5. Moving out: the furnace hall (to Level 5, as the reactor room) and the **Foundry Titan** (with it). **[implemented — refit needed]**
-- **The furnace hall leaves the Foundry [locked; Chris, restated 2026-12-12]:** the round furnace hall at the end of today's Foundry build (zone G: `src/levels/foundry/hall.ts`, `furnace.ts`, and the breakers, ignition, Titan and strike in `script.ts`) is pulled out of the Foundry and rebuilt as the **reactor room in the Reactor level (Level 5)**. The Foundry is then rerouted so it no longer passes through the hall: today the quench channel and freight lift are reached only through the hall's north door, after the Titan.
-- **The reveal:** on the repair line sits an **AEGIS satellite**. Under the civilian cover, the Foundry serviced them (like the real spy satellites flown under a civilian science programme, Part 3). The player recognises it, and memory comes back: *the satellites are AEGIS; I built them; the transmitter commands them.*
-- From here the goal is both: call Earth, and stand them down.
-- **A cold weapon in the Tool Crib's empty cradle [locked]:** something that freezes, a tool for staying cold (hot vs. cold weapons, Part 6). Which weapon: a gameplay call.
+**The script is in [`level-3/script.md`](level-3/script.md),** the source of truth for this level's story and every line in it. The rooms, the map and the build order are beside it: start at [`level-3/README.md`](level-3/README.md). The game still has the old Foundry. **[refit needed]**
 
-#### Level 3 script **[locked unless marked]**
-The loud, industrial level, where SPARK's humour comes back.
-1. **Arrival:** out of the water riser into the quench channel.
-2. **The AI joke,** after the first fight, when you did what SPARK suggested and it worked. SPARK: *"You're absolutely right!"* — Player: *"I didn't say anything."* — SPARK: *"…Habit."*
-3. **The Titan's cameo** (it walks past the hoist-house window, unarmed, optics pale). SPARK, whispering: *"Foundry loader. Eight metres of 'please don't notice us.'"*
-4. **Heat lines** (Part 6), rotated as HALCYON sends more:
-   - HALCYON: *"You are running hot, Engineer. I am sending help."* (first used in Level 2)
-   - HALCYON: *"Please cool down, Engineer. I would rather send units than lose sleepers."* (Chris's wording)
-   - HALCYON: *"Every degree you add is a risk to fourteen hundred people. More units are coming."*
-   - SPARK: *"Hot gun, more company. Cold gun, less company. I'm just saying."*
-   - SPARK: *"We bring the heat, HALCYON brings friends."*
-5. **The reveal: "That's one of mine."** On the repair line, a satellite in a cradle, half taken apart: a small rocket motor, a glassy heat-seeker eye on its nose. A screen: *WEATHER SAT · UNIT 0412 · RETURNED FOR SERVICE* (the civilian cover; it supports, the dialogue carries). The room's sound thins as you get close.
-   - Player: *"…That's one of mine."*
-   - SPARK: *"One of your what?"*
-   - Player: *"AEGIS. Interceptors. They see heat, and they ram it. I built them. All of them."*
-   - SPARK: *"The things out there are… yours?"*
-   - Player: *"They killed those people, SPARK. My satellites."* (the 712. That it was also his *order* waits for Level 4) **[new wording, 2026-12-16]**
-   - Player: *"They were Earth's shield. They stopped missiles."*
-   - Player: *"…Why is it still running? It's been eleven years."* (No one answers; the expired keys stay implicit.)
-   - Player: *"The transmitter talks to them. If we get it running, we can stand them down."*
-   - SPARK: *"So we call Earth — and switch off the sky."*
-6. **The freight lift.**
-   - Player: *"Release the brake. Make no mistakes."* — SPARK: *"…Did you just prompt me?"*
-   - The counterweight drops; the platform rises.
-   - HALCYON: ***"There is only one thing up there warm enough to matter. I will not let you near it."*** She has worked out the plan; from here she escalates. Chris: "Ominous."
+What later levels build on:
+- **The satellites are his.** They are AEGIS, he built them to stop missiles, and they killed the 712. That it was also his *order* waits for Level 4.
+- **The transmitter commands them,** which is why Chief Briggs wanted him there. From here the goal is both: call Earth, and stand them down.
+- **The Foundry serviced the satellites** under the civilian cover, like the real spy satellites flown under a civilian science programme (Part 3).
+- **You fight and beat the Titan here** (decision 225), not in Level 5.
+- **You carry a cold weapon,** the quench gun, from the Tool Crib.
+- **HALCYON has worked out the plan** from your route, and says so as the freight lift rises. From here she escalates.
+- **The furnace hall leaves the Foundry** to become the reactor room in Level 5 (decision 142), without the Titan.
 
 ### Level 4 — Habitation: your own voice **[locked]**
 The player's level: the emotional peak, and the one place they say more than a line or two (Part 4).
@@ -392,6 +371,8 @@ The player's level: the emotional peak, and the one place they say more than a l
 - HALCYON: ***"I cannot stop the tram, Engineer. I can stop you."***
 
 ### Level 5 — Reactor: the race **[locked]**
+**[open] The Titan is no longer in this level** (decision 225): you beat it in Level 3. Everything below that leans on it (HALCYON sending it, the charge timed by its health, the strike as it dies, its guided entrance) is from before, and waits for Chris's review of Level 5. Don't build from those parts.
+
 - **The accepted risk.** You know heat draws strikes. You bring the reactor up anyway, to charge the transmitter's batteries: to call Earth, and to stand the satellites down. HALCYON begs you not to.
 - **HALCYON fights you the whole level.** It worked out where you were going (Part 4). The **Foundry Titan** is its answer, sent with her arithmetic on your plan (Part 7, The count).
 - **The race:** the charge climbs while you know a strike is on its way. **The roof is torn off mid-race.**
@@ -704,7 +685,7 @@ Both are in [`DECISIONS.md`](DECISIONS.md). Read it before proposing a change.
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
 2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–151). Where it stands and what's next: [`level-2/README.md`](level-2/README.md).
-3. **Foundry and beyond:** refit the Foundry as Level 3, including the loader cameo at the hoist house. Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and reroute the Foundry around it. Build the station's exterior reference model before Level 6.
+3. **Foundry and beyond:** build Level 3 from its design ([`level-3/README.md`](level-3/README.md)). Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and review Level 5 without the Titan. Build the station's exterior reference model before Level 6.
 
 ### To fix later
 Found in the story review of 2026-12-16. Chris: "We'll fix these later." None of the suggestions is approved.

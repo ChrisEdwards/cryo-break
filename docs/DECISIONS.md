@@ -1,6 +1,6 @@
 # CRYO-BREAK: decisions and rejected ideas
 
-**History, not instructions.** This says why things are the way they are, in Chris's own words where possible. What is true now is in [`STORY.md`](STORY.md) and, for Level 2, [`level-2/`](level-2/README.md). Those win if this disagrees.
+**History, not instructions.** This says why things are the way they are, in Chris's own words where possible. What is true now is in [`STORY.md`](STORY.md) and, for Levels 2 and 3, [`level-2/`](level-2/README.md) and [`level-3/`](level-3/README.md). Those win if this disagrees.
 
 **Read this** before proposing a story or design change, so a rejected idea doesn't come back. Otherwise skip it.
 
@@ -327,3 +327,11 @@ The full set of grilling rounds, with Chris's reasoning.
 222. **Menus follow PlayStation habits on a controller:** Options pauses and resumes, ✕ selects, ○ goes back one step (a "SURE?" first), L1 / R1 turn the settings' tabs, left and right change a value. The game reads the pad being used, not the first in the browser's list, and a knocked mouse doesn't take over.
 223. **Releasing a partly charged wrench swings it.** Losing the attack on an early release made the wrench feel unresponsive. Only a full charge freezes.
 224. **Press to draw back the wrench, release to strike.** The hand responds before the charge ring appears so even a tap has a visible wind-up.
+
+### Session of 2026-12-26: Level 3 design
+225. **You fight the Titan in Level 3, not Level 5** (reverses 38). Chris: the reactor is "all the way on the other side of the ship." It stands between you and the freight lift. Level 5 is reviewed when we get to it.
+226. **Level 3 is: get the amber card, beat the Titan, ride the lift.** Turned down as too complicated or forced (Chris): a missing counterweight you replace with a ladle, a crane ride, the Titan's wreck as the counterweight ("why would it need a new counterweight?"), dropping a ladle on the Titan from the crane ("Feels forced and fake. Just let the fight happen"), and dead jump pads you wake at a breaker.
+227. **You arrive on the Foundry's own level and don't climb again.** The hoist house goes, since the Spire Lift no longer comes here; its window becomes a control room on the same floor. Chris: "no more climbing."
+228. **The satellite scene says first that they were built to stop missiles,** then *"But we're not a missile." / "No. We're just warm."* Chris: "That makes it make sense." SPARK then ties the transmitter to Chief Briggs's order, answering Level 2's *"Why me?"*; before, *"The transmitter talks to them"* came from nowhere. Chris: "I like that."
+229. **SPARK says *"Sorry… old habit"* and names the Titan,** *"They call it Titan"* (both Chris). HALCYON's reserve line *"That unit was built to keep people safe. So was I."* is placed at its fall.
+230. **The jump pads give the casting floor its height,** in both fights. Chris asked for them to be used; the one there now throws you into the roof. The Nova Mortar leaves the level (Chris) and the quench gun is its one new weapon.
