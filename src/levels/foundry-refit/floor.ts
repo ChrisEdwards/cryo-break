@@ -13,7 +13,7 @@ export function floor(b: LevelBuilder) {
         { type: 'crawler', pos: [-56, -3, -19] },
       ], [
         deck(350),
-        { type: 'bulwark', pos: [-26, 0, -31] },
+        { type: 'bulwark', pos: [-20, 0, -34] },
         { type: 'wasp', pos: [-32, 5, -43] },
         { type: 'wasp', pos: [-29, 5, -21] },
         { type: 'crawler', pos: [-35, 0, -22] },

@@ -45,7 +45,7 @@ await shot('shadow');
 p.step(1, { keys: ['KeyW'] });
 check(g.script.titan, 'entry');
 p.step(3);
-g.script.onEnemyDeath(g.script.titan);
+g.script.titan.damage({ amount: 1e6, point: g.script.titan.chest, dir: new V(0, 0, 1), kind: 'lance' });
 p.step(8);
 move(-32, 0, -69);
 await scene('freight', 40);

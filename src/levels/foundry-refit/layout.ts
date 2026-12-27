@@ -32,6 +32,10 @@ export const shell = [
     ];
   }),
 ];
+/** The passive loader passes the glass before turning away towards its bay. */
+export const loaderRoute: V3[] = [
+  [-40, 0, -22], [-29, 0, -18], [-25, 0, -25], [-31, 0, -39], [-41, 0, -51], [-54, 0, -55], [-57, 0, -68],
+];
 export const walks = [
   [64, 104],
   [314, 325],

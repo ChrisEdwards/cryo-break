@@ -191,12 +191,18 @@ export abstract class Enemy {
   }
   /** Minimum recovery after giving up a firing slot. Zero leaves the robot’s own timing in charge. */
   attackInterval = 0;
+  /** Shared spacing between telegraph starts. Longer attacks can still overlap. */
+  cadence?: { next: number };
+  tellGap = 0;
   private nextAttack = 0;
   wantToken() {
     if (this.token) return true;
     if (this.attackInterval && this.g.time.now < this.nextAttack) return false;
-    if (this.g.tokensInUse() < this.g.maxTokens()) { this.token = true; return true; }
-    return false;
+    if (this.cadence && this.g.time.now < this.cadence.next) return false;
+    if (this.g.tokensInUse() >= this.g.maxTokens()) return false;
+    if (this.cadence) this.cadence.next = this.g.time.now + this.tellGap;
+    this.token = true;
+    return true;
   }
   releaseToken() {
     if (this.token && this.attackInterval) this.nextAttack = this.g.time.now + this.attackInterval;

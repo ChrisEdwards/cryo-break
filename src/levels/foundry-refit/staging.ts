@@ -1,4 +1,4 @@
-import { tunnel } from './layout';
+import { loaderRoute, tunnel } from './layout';
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
@@ -40,15 +40,7 @@ export function crossing(g: Game) {
   root.traverse((o) => {
     if (o instanceof THREE.Mesh) setLevelMeshShadows(o, false);
   });
-  const path = new THREE.CatmullRomCurve3([
-    new V(-40, 0, -22),
-    new V(-29, 0, -18),
-    new V(-25, 0, -25),
-    new V(-31, 0, -39),
-    new V(-41, 0, -51),
-    new V(-54, 0, -55),
-    new V(-57, 0, -68),
-  ]);
+  const path = new THREE.CatmullRomCurve3(loaderRoute.map(p => new V(...p)));
   const motor = new TitanMotor(root, rig);
   motor.ground = () => 0;
   motor.onStep = (pos) => {

@@ -1,146 +1,343 @@
-// foundry-refit -e 'globalThis.high=true' --run scripts/playtests/foundry-run.js
-const { routes:r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
-const pl=g.player,w=g.weapons, report=[], high=globalThis.high;
-pl.god=false;
-let elapsed=0, delay=0, seed=globalThis.trial??1;
-const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32;
-let error=new V();
-const storeRack=g.pickups.find(item=>item.pos.x < -110 && item.pos.y>3 && item.kind==='coolant');
-const check=(ok,why)=>{if(!ok)throw Error(why+' '+JSON.stringify([report,pl.pos.toArray(),pl.health,[...g.flags]]))};
-function step(keys=[],fire=false,dt=.1){
-  p.step(dt,{keys,fire}); elapsed+=dt;check(!pl.dead,'dead '+[elapsed,w.current,w.cells,g.stats.kills]);
+// foundry-refit -e 'globalThis.high=true;globalThis.full=true' --run scripts/playtests/foundry-run.js
+// high picks the racks, store overrides the second split. full uses recorded durations and
+// fights on to the report without a refill. traceHits stops after casting and lists each
+// hit as [time, attack, health lost, player x, player z, active enemies].
+const { routes: r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
+const pl = g.player,
+  w = g.weapons,
+  report = [],
+  high = globalThis.high;
+pl.god = false;
+const spoken = [];
+if (globalThis.full) {
+  const { lines } = await import('/src/levels/foundry-refit/lines.ts');
+  const wanted = Object.values(lines)
+    .flat()
+    .map((l) => l.text);
+  const clips = Object.values((await (await fetch('/voice/manifest.json')).json()).lines);
+  const audio = new OfflineAudioContext(1, 1, 44100),
+    durations = new Map();
+  await Promise.all(
+    clips
+      .filter((l) => wanted.includes(l.text))
+      .map(async (l) => {
+        const bytes = await (await fetch('/voice/' + l.file)).arrayBuffer();
+        durations.set(l.text, (await audio.decodeAudioData(bytes)).duration);
+      }),
+  );
+  if (durations.size !== wanted.length) throw Error('incomplete voice bank');
+  let until = 0;
+  g.dialogue.sink.start = (line) => {
+    const duration = durations.get(line.text);
+    if (!duration) return false;
+    spoken.push(line.text);
+    until = g.time.now + duration;
+    return true;
+  };
+  g.dialogue.sink.voiceBusy = () => g.time.now < until;
 }
-function aim(at){
-  const d=at.clone().sub(pl.eye()).add(error);
-  const turn=a=>Math.max(-.31,Math.min(.31,Math.atan2(Math.sin(a),Math.cos(a))));
-  pl.yaw+=turn(Math.atan2(-d.x,-d.z)-pl.yaw);
-  pl.pitch+=turn(Math.atan2(d.y,Math.hypot(d.x,d.z))-pl.pitch);
+
+// Attribute damage actually paid after the shield. Projectiles carry the two distinct
+// orb values. Direct contacts retain the robot and its state during the call.
+let acting,
+  damage = {},
+  hits = [];
+for (const e of g.enemies) {
+  const think = e.think.bind(e);
+  e.think = (dt) => {
+    acting = e;
+    try {
+      return think(dt);
+    } finally {
+      acting = null;
+    }
+  };
+}
+const hurt = pl.damage.bind(pl);
+pl.damage = (amount, from) => {
+  const before = g.stats.damageTaken;
+  hurt(amount, from);
+  const paid = g.stats.damageTaken - before;
+  if (!paid) return;
+  const id = g.script.titan
+    ? 'titan.' + ({ 8: 'stomp', 9: 'grab', 11: 'ram', 15: 'charge' }[amount] ?? g.script.titan.mode)
+    : amount === 9
+      ? 'wasp.orb'
+      : amount === 4
+        ? 'crawler.burst'
+        : amount === 3.2
+          ? 'crawler.rivet'
+          : amount === 6
+            ? 'crawler.latch'
+            : amount === 8
+              ? 'crawler.magazine'
+              : amount === 22
+                ? 'strider.beam'
+                : amount === 26
+                  ? 'torch.sweep'
+                  : amount === 16
+                    ? 'torch.shove'
+                    : amount === 25
+                      ? 'bulwark.charge'
+                      : amount === 18 && acting?.type === 'torch'
+                        ? 'torch.tank'
+                        : amount === 18
+                          ? 'bulwark.slam'
+                          : 'other.' + amount;
+  if (globalThis.traceHits)
+    hits.push([
+      Math.round(g.time.now),
+      id,
+      Math.round(paid),
+      Math.round(pl.pos.x),
+      Math.round(pl.pos.z),
+      g.enemies.filter((e) => e.alerted && !e.stowed && !e.dead && !e.suspended).length,
+    ]);
+  damage[id] = Math.round(((damage[id] ?? 0) + paid) * 100) / 100;
+};
+let elapsed = 0,
+  delay = 0,
+  seed = globalThis.trial ?? 1;
+const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+let error = new V();
+const storeRack = g.pickups.find((item) => item.pos.x < -110 && item.pos.y > 3 && item.kind === 'coolant');
+const check = (ok, why) => {
+  if (!ok) throw Error(why + ' ' + JSON.stringify([pl.pos.toArray(), pl.health, damage, report, [...g.flags]]));
+};
+function step(keys = [], fire = false, dt = 0.1) {
+  p.step(dt, { keys, fire });
+  elapsed += dt;
+  check(!pl.dead, 'dead ' + [elapsed, w.current, w.cells, g.stats.kills]);
+}
+function aim(at) {
+  const d = at.clone().sub(pl.eye()).add(error);
+  const turn = (a) => Math.max(-0.31, Math.min(0.31, Math.atan2(Math.sin(a), Math.cos(a))));
+  pl.yaw += turn(Math.atan2(-d.x, -d.z) - pl.yaw);
+  pl.pitch += turn(Math.atan2(d.y, Math.hypot(d.x, d.z)) - pl.pitch);
   return pl.forward().dot(d.normalize());
 }
-function moveToward(at){
-  const d=new V(...at).sub(pl.pos).setY(0);
-  if(d.length()<.8)return [];
+function moveToward(at) {
+  const d = new V(...at).sub(pl.pos).setY(0);
+  if (d.length() < 0.8) return [];
   d.normalize();
-  const f=-Math.sin(pl.yaw)*d.x-Math.cos(pl.yaw)*d.z,r=Math.cos(pl.yaw)*d.x-Math.sin(pl.yaw)*d.z;
-  return [...(Math.abs(f)>.42?[f>0?'KeyW':'KeyS']:[]),...(Math.abs(r)>.42?[r>0?'KeyD':'KeyA']:[])];
+  const f = -Math.sin(pl.yaw) * d.x - Math.cos(pl.yaw) * d.z,
+    r = Math.cos(pl.yaw) * d.x - Math.sin(pl.yaw) * d.z;
+  return [
+    ...(Math.abs(f) > 0.42 ? [f > 0 ? 'KeyW' : 'KeyS'] : []),
+    ...(Math.abs(r) > 0.42 ? [r > 0 ? 'KeyD' : 'KeyA'] : []),
+  ];
 }
-function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
-  const start=elapsed;
-  let last, target=0, dir=1;
-  for(let i=0;i<1600 && !wave.done;i++){
-    if(id==='gallery'&&path===r.racks&&pl.pos.y<1){
-      path=r.trench;target=path.findIndex(([x])=>x<pl.pos.x);
-      target=Math.max(0,target);dir=1;
+function fight(id, path, wave = g.waves.find((x) => x.def.id === id)) {
+  const start = elapsed;
+  let last,
+    target = 0,
+    dir = 1;
+  for (let i = 0; i < 1600 && !wave.done; i++) {
+    if (id === 'gallery' && path === r.racks && pl.pos.y < 1) {
+      path = r.trench;
+      target = path.findIndex(([x]) => x < pl.pos.x);
+      target = Math.max(0, target);
+      dir = 1;
     }
-    if(id==='channel'&&i===300){path=r['channel-control'].slice(6,14);target=nearest(path);dir=1}
-    if(id==='lesson'&&i===150){path=r.ring.slice(0,3);target=0;dir=1}
-    if(id==='lesson'&&i>150&&path!==r.pour&&wave.stages.flat().some(e=>!e.dead&&e.pos.y< -1)){
-      path=r.pour;target=nearest(path);dir=target<path.length/2?1:-1;
+    if (id === 'channel' && i === 300) {
+      path = r['channel-control'].slice(6, 14);
+      target = nearest(path);
+      dir = 1;
     }
-    const [x,,z]=path[target];
-    if(Math.hypot(x-pl.pos.x,z-pl.pos.z)<1.35){
-      if(target===path.length-1||target===0)dir=target===0?1:-1;
-      target+=dir;
+    if (id === 'lesson' && i === 150) {
+      path = r.ring.slice(0, 3);
+      target = 0;
+      dir = 1;
     }
-    const keys=i%12<8?moveToward(path[target]):[];
-    const foes=wave.stages.flat().filter(e=>!e.dead&&!e.suspended&&!e.stowed).sort((a,b)=>a.pos.distanceTo(pl.pos)-b.pos.distanceTo(pl.pos));
-    const e=foes.find(x=>x.mode==="latched")??foes.find(x=>x===last&&g.physics.los(pl.eye(),x.chest))??foes.find(x=>g.physics.los(pl.eye(),x.chest));
-    if(!e){
-      if(i%18===0)keys.push('Space');
+    if (id === 'lesson' && i > 150 && path !== r.pour && wave.stages.flat().some((e) => !e.dead && e.pos.y < -1)) {
+      path = r.pour;
+      target = nearest(path);
+      dir = target < path.length / 2 ? 1 : -1;
+    }
+    const [x, , z] = path[target];
+    if (Math.hypot(x - pl.pos.x, z - pl.pos.z) < 1.35) {
+      if (target === path.length - 1 || target === 0) dir = target === 0 ? 1 : -1;
+      target += dir;
+    }
+    const keys = i % 12 < 8 ? moveToward(path[target]) : [];
+    const foes = wave.stages
+      .flat()
+      .filter((e) => !e.dead && !e.suspended && !e.stowed)
+      .sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos));
+    const e =
+      foes.find((x) => x.mode === 'latched') ??
+      foes.find((x) => x === last && g.physics.los(pl.eye(), x.chest)) ??
+      foes.find((x) => g.physics.los(pl.eye(), x.chest));
+    if (!e) {
+      if (i % 18 === 0) keys.push('Space');
       step(keys);
       continue;
     }
-    if(last!==e){
-      if(!last||last.dead)delay=elapsed+.6+random()*.45;
-      last=e;
+    if (last !== e) {
+      if (!last || last.dead) delay = elapsed + 0.6 + random() * 0.45;
+      last = e;
     }
-    const range=e.pos.distanceTo(pl.pos);
-    if(i%5===0)error.set(random()-.5,random()-.5,random()-.5).multiplyScalar(Math.min(2.5,range*.12));
-    if(i%22===16&&!id.startsWith('hooks'))keys.push('Space');
-    const gun=w.coolant&&!e.frozen&&range<16&&range>3&&e.mode!=='latched'?'quench':w.lanceAmmo&&['bulwark','strider','torch'].includes(e.type)&&!e.frozen?'lance':range<10&&w.cells>=4?'scatter':'pulse';
-    if(w.current!==gun)w.select(gun);
-    const dot=e.mode==="latched"?1:aim(e.chest);
+    const range = e.pos.distanceTo(pl.pos);
+    if (i % 5 === 0)
+      error.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(Math.min(2.5, range * 0.12));
+    if (i % 22 === 16 && !id.startsWith('hooks')) keys.push('Space');
+    const gun =
+      w.coolant && !e.frozen && range < 16 && range > 3 && e.mode !== 'latched'
+        ? 'quench'
+        : w.lanceAmmo && ['bulwark', 'strider', 'torch'].includes(e.type) && !e.frozen
+          ? 'lance'
+          : range < 10 && w.cells >= 4
+            ? 'scatter'
+            : 'pulse';
+    if (w.current !== gun) w.select(gun);
+    const dot = e.mode === 'latched' ? 1 : aim(e.chest);
 
-    step(keys,(e.mode==='latched'&&e.mt>.35)||elapsed>delay&&dot>(range<4?.75:.97)&&(gun==='quench'?i%12<8:i%22<7)&&w.heat<.9);
+    step(
+      keys,
+      (e.mode === 'latched' && e.mt > 0.35) ||
+        (elapsed > delay &&
+          dot > (range < 4 ? 0.75 : 0.97) &&
+          (gun === 'quench' ? i % 12 < 8 : i % 22 < 7) &&
+          w.heat < 0.9),
+    );
   }
 
-  check(wave.done,id+JSON.stringify([wave.idx,wave.delay,wave.alive?.size,elapsed])+' still alive '+wave.stages.flat().filter(e=>!e.dead).map(e=>e.pos.toArray()));
-  report.push([id,Math.round(elapsed),Math.round(elapsed-start),Math.round(pl.health),Math.round(g.stats.damageTaken)]);
+  check(
+    wave.done,
+    id +
+      JSON.stringify([wave.idx, wave.delay, wave.alive?.size, elapsed]) +
+      ' still alive ' +
+      wave.stages
+        .flat()
+        .filter((e) => !e.dead)
+        .map((e) => e.pos.toArray()),
+  );
+  report.push([
+    id,
+    Math.round(elapsed),
+    Math.round(elapsed - start),
+    Math.round(pl.health),
+    Math.round(g.stats.damageTaken),
+    damage,
+  ]);
+  damage = {};
 }
-function go(points){
-  for(const [x,y,z] of points){
-    for(let i=0;i<90;i++){
-      for(let wait=0;wait<160 && g.guide.active;wait++)step(globalThis.skipFoundry?['Space']:[],false,1);
-      const d=new V(x-pl.pos.x,0,z-pl.pos.z);
+function go(points) {
+  for (const [x, y, z] of points) {
+    for (let i = 0; i < 90; i++) {
+      if (g.guide.active?.id === 'freight' || g.finished) return;
+      for (let wait = 0; wait < 160 && g.guide.active; wait++) step(globalThis.skipFoundry ? ['Space'] : [], false, 1);
+      const d = new V(x - pl.pos.x, 0, z - pl.pos.z);
       // A live crawler can occupy the waypoint as the next bank releases.
-      if(d.length()<.75 || (g.zone?.id==='repair' && d.length()<1.2 && g.flags.has('drop1')))break;
-      check(i<89,'blocked '+[x,y,z]);
-      pl.yaw=Math.atan2(-d.x,-d.z);pl.pitch=0;step(['KeyW'],false,.05);
+      if (d.length() < 0.75 || (g.zone?.id === 'repair' && d.length() < 1.2 && g.flags.has('drop1'))) break;
+      check(i < 89, 'blocked ' + [x, y, z]);
+      pl.yaw = Math.atan2(-d.x, -d.z);
+      pl.pitch = 0;
+      step(['KeyW'], false, 0.05);
     }
   }
 }
-if(globalThis.floor){
-  g.cards.add('cyan');pl.teleport(new V(-68.5,2.06,14),0);
-  for(const e of g.waves.filter(w=>['gallery','channel'].includes(w.def.id)).flatMap(w=>w.stages.flat()))g.removeEnemy(e);
-}else{
-go(r['channel-control'].slice(0,5));
-if(globalThis.film){
-  pl.yaw=2.97;pl.pitch=.8;
-  for(let i=0;i<4;i++){await shot('feet-'+i);step(['KeyW'],false,.15)}
+if (globalThis.floor) {
+  g.cards.add('cyan');
+  pl.teleport(new V(-68.5, 2.06, 14), 0);
+  for (const e of g.waves.filter((w) => ['gallery', 'channel'].includes(w.def.id)).flatMap((w) => w.stages.flat()))
+    g.removeEnemy(e);
+} else {
+  go(r['channel-control'].slice(0, 5));
+  if (globalThis.film) {
+    pl.yaw = 2.97;
+    pl.pitch = 0.8;
+    for (let i = 0; i < 4; i++) {
+      await shot('feet-' + i);
+      step(['KeyW'], false, 0.15);
+    }
+  }
+  go(r['channel-control'].slice(5, 6));
+  const flange = new V(1.5, 2.5, -42);
+  for (let i = 0; i < 15 && !g.flags.has('pipe_burst'); i++) step([], aim(flange) > 0.999);
+  check(g.flags.has('pipe_burst'), 'flange');
+  step([], false, 0.7);
+  report.push(['frozen', g.enemies.filter((e) => e.frozen > 0).length]);
+  fight('channel', r['channel-control'].slice(5, 11));
+  go(r['channel-control'].slice(10));
+  go(r['control-stock']);
+  const path = high ? r.racks : r.trench;
+  fight('gallery', path);
+  const exit = pl.pos.y < 1.8 ? r.trench : path;
+  go(exit.filter(([x]) => x < pl.pos.x - 1));
+  go([[-68.5, 2, 14]]);
+  check(g.cards.has('cyan'), 'blue card');
+  report.push(['blue', Math.round(elapsed), pl.health]);
 }
-go(r['channel-control'].slice(5,6));
-const flange=new V(1.5,2.5,-42);
-for(let i=0;i<15&&!g.flags.has('pipe_burst');i++)step([],aim(flange)>.999);
-check(g.flags.has('pipe_burst'),'flange');
-step([],false,.7);
-report.push(['frozen',g.enemies.filter(e=>e.frozen>0).length]);
-fight('channel',r['channel-control'].slice(5,11));
-go(r['channel-control'].slice(10));
-go(r['control-stock']);
-const path=high?r.racks:r.trench;
-fight('gallery',path);
-const exit=pl.pos.y<1.8?r.trench:path;
-go(exit.filter(([x])=>x<pl.pos.x-1));
-go([[-68.5,2,14]]);
-check(g.cards.has('cyan'),'blue card');
-report.push(['blue',Math.round(elapsed),pl.health]);
-}
-if(globalThis.entry)return report;
+if (globalThis.entry) return report;
 error.setScalar(0);
-go(r.crib.slice(1,4));
-const crew=g.script.crawlers;
-check(crew.length>0,'crawler lesson');
+go(r.crib.slice(1, 4));
+const crew = g.script.crawlers;
+check(crew.length > 0, 'crawler lesson');
 w.select('quench');
-for(let i=0;i<25&&!crew[0].frozen;i++)step([],aim(crew[0].chest)>.96);
-check(crew[0].frozen,'first freeze');
-fight('lesson',[r.crib[3],r.crib[4]],{stages:[crew],get done(){return crew.length===3&&crew.every(e=>e.dead)}});
-fight('casting',r.ring);
-function nearest(path){return path.reduce((j,a,i)=>new V(...a).distanceTo(pl.pos)<new V(...path[j]).distanceTo(pl.pos)?i:j,0)}
+for (let i = 0; i < 25 && !crew[0].frozen; i++) step([], aim(crew[0].chest) > 0.96);
+check(crew[0].frozen, 'first freeze');
+fight('lesson', [r.crib[3], r.crib[4]], {
+  stages: [crew],
+  get done() {
+    return crew.length === 3 && crew.every((e) => e.dead);
+  },
+});
+fight('casting', r.ring);
+if (globalThis.traceHits) return { report, hits };
+function nearest(path) {
+  return path.reduce((j, a, i) => (new V(...a).distanceTo(pl.pos) < new V(...path[j]).distanceTo(pl.pos) ? i : j), 0);
+}
 // Follow the sloping pour trench out if a hit knocked us off the ring.
-if(pl.pos.y < -.4){
-  const exit=r.pour.slice(0,nearest(r.pour)+1).reverse();
+if (pl.pos.y < -0.4) {
+  const exit = r.pour.slice(0, nearest(r.pour) + 1).reverse();
   go(exit);
-  go([[-76,0,-35]]);
+  go([[-76, 0, -35]]);
 }
-const ring=r.ring.slice(0,-1), n=nearest(ring);
-go([...ring.slice(n,n<=6?7:undefined),...r['blue-link'],...r.blue]);
-let line=high?r.store.slice(2):r.low.slice(1);
-go(line.slice(0,2));
-fight('hooks0',line.slice(0,4));
-if(high && (pl.pos.y<1 || pl.pos.x>-110)){
+const ring = r.ring.slice(0, -1),
+  n = nearest(ring);
+go([...ring.slice(n, n <= 6 ? 7 : undefined), ...r['blue-link'], ...r.blue]);
+
+let line = (globalThis.store ?? high) ? r.store.slice(2) : r.low.slice(1);
+go(line.slice(0, 2));
+fight('hooks0', line.slice(0, 4));
+if ((globalThis.store ?? high) && (pl.pos.y < 1 || pl.pos.x > -110)) {
   // If a shove put us down in the low lane, regain the store via its ramp.
-  if(pl.pos.z<-40)go([[-102,-1,-43],[-102,0,-36]]);
-  go(r.store.slice(1,5));
+  if (pl.pos.z < -40)
+    go([
+      [-102, -1, -43],
+      [-102, 0, -36],
+    ]);
+  go(r.store.slice(1, 5));
 }
-go(line.slice(nearest(line),5));
-fight('hooks1',line.slice(4,10));
-if(pl.pos.y<0&&pl.pos.z>-96)line=r.low.slice(1);
-go(line.slice(nearest(line)));go(r.bay.slice(0,2));
-for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step(globalThis.skipFoundry?['Space']:[],false,1);
-check(g.flags.has('bay_clear'),'satellite');
-go(r.tunnel.slice(0,2));
-check(g.cards.has('amber'),'amber');
-report.push(['amber',Math.round(elapsed),pl.health,storeRack?.taken]);
+go(line.slice(nearest(line), 5));
+fight('hooks1', line.slice(4, 10));
+if (pl.pos.y < 0 && pl.pos.z > -96) line = r.low.slice(1);
+go(line.slice(nearest(line)));
+go(r.bay.slice(0, 2));
+for (let i = 0; i < 150 && !g.flags.has('bay_clear'); i++) step(globalThis.skipFoundry ? ['Space'] : [], false, 1);
+check(g.flags.has('bay_clear'), 'satellite');
+go(r.tunnel.slice(0, 2));
+check(g.cards.has('amber'), 'amber');
+report.push(['amber', Math.round(elapsed), pl.health, storeRack?.taken]);
 go(r.tunnel.slice(2));
-check(g.script.titan,'boss');
+check(g.script.titan, 'boss');
+if (globalThis.full) {
+  globalThis.human = true;
+  const { fightTitan } = await import('/scripts/playtests/titan-player.js');
+  const fight = await fightTitan({ g, p, V, shot });
+  check(fight.win, 'boss ' + JSON.stringify([fight.time, fight.left, fight.health]));
+  report.push(['Titan', fight.time, fight.health, fight.remaining, Math.round(fight.damage), fight.peak, damage]);
+  // Regain the ring and follow it to the north gate.
+  if (pl.pos.y < -0.5) {
+    const i = nearest(r.pour);
+    go(i < r.pour.length / 2 ? r.pour.slice(0, i + 1).reverse() : r.pour.slice(i));
+  }
+  const start = nearest(ring);
+  go(start < 4 ? ring.slice(start, 5) : ring.slice(4, start + 1).reverse());
+  go(r.lift.slice(2));
+  for (let i = 0; i < 50 && !g.finished; i++) step([], false, 1);
+  check(g.finished, 'report');
+  report.push(['report', Math.round(elapsed + fight.time), spoken.length, storeRack?.taken, spoken.at(-1)]);
+}
 return report;

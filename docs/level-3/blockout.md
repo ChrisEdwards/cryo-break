@@ -26,7 +26,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 - [x] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
 - [x] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
 - [x] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
-- [ ] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
+- [x] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
 
 ## Every unit is done when
 
@@ -76,9 +76,26 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 - All 30 lines recorded. The three heat lines wait for squads. The two shared HALCYON warnings also complete their entries in the global pool.
 - `story.ts` owns the scenes and `staging.ts` the moving blockout pieces. `loader_seen` settles the window. `bay_clear` releases amber and saves the bay checkpoint only on finishing or skipping inspection. On the lift the counterweight descends past the car before the fade to the report.
-- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skipFoundry=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow is a blockout silhouette. Judge the warning and the whispered line by ear in play.
+- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skipFoundry=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow follows the last three ramp panels. The Bulwark waits 7.2 m from the nearest point on the loader path. Judge the warning and the whispered line by ear in play.
+
+### Unit 7
+
+Six continuous Veteran runs reached the report. All 27 active lines started in each run. The replay decodes the recordings for timing, and uses the supplies it actually picked up, including at the Titan. The [Hydroponics runs](../level-2/blockout.md) took 318–381 s. Foundry took 366–431 s. The longest difference is the second visit to the floor, with 76–90 s fighting the Titan.
+
+| Gallery and repair | Whole run (s) | First casting fight (s) | Both banks (s) | Titan (s) | Health and canisters left |
+|---|---:|---:|---:|---:|---|
+| Racks, store | 431 | 63 | 43 | 86 | 100, 9 |
+| Racks, low | 371 | 45 | 26 | 90 | 100, 5 |
+| Racks, store | 366 | 64 | 32 | 76 | 85, 6 |
+| Trench, low | 369 | 56 | 25 | 84 | 100, 6 |
+| Trench, store | 406 | 65 | 45 | 82 | 91, 3 |
+| Trench, low | 403 | 86 | 19 | 88 | 100, 10 |
+
+- Set `globalThis.full=true` for the whole run in `scripts/playtests/foundry-run.js`. Set `high` for racks and `store` for the upper line independently. Trials 1–3 used the matching lanes except trial 2, which crossed over. `foundry-restarts.js` checks both death and manual restart at 14 stages.
+- With `globalThis.floor=true` and `globalThis.traceHits=true` the replay stops after casting and lists time, attack, damage, location and active robots for every hit. The big spikes were overlaps. In one 149-damage run Wasps cost 81 and the Torch 40. Another had two orbs hit while a crawler riveted the visor with nine robots active. The gallery and floor now stagger attack starts by 1.05 s, or 2.15 s after a crawler or Torch starts. Both attack slots remain. Across the six full runs the lesson and floor cost 5–44 damage together. Five additional booth starts cost 4–81.
+- **Watch in person.** The trench approach still had one high run. Of 141 through blue, 38 came in the channel and 103 in the gallery (44 beam, 32 crawler, 27 orbs). Check visibility of the booth Strider from below before dressing the gallery. Check the length of the line against its six extra canisters, and whether the reveal holds attention. Titan heat peaked at 0.17–0.64 including carried heat. Two runs crossed HIGH, so check heat again before enabling reinforcements.
 
 ### Now
 
-- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Review 5 restored the booth Strider and ring Bulwark. Review 6 complete. Next unit 7 with attack attribution. The push of 16b72b7 started at 07:09:43.
-- Before pushing check lines.test.ts and `gh run list --limit 1`. Do not cancel a running publish.
+- All seven units implemented on main. Dev-only `?level=foundry-refit`. The campaign still uses the old Foundry. Review 6 committed at cbf232f. Check the latest Pages run before pushing.
+- The six final full runs and five isolated casting checks are in /tmp/z7h, /tmp/z7l, /tmp/retry7 and /tmp/retry7b. The restart and walk logs are /tmp/rr7 and /tmp/w7. Await Chris’s playthrough before any campaign swap.

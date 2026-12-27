@@ -1,6 +1,6 @@
 # Level 3: Foundry
 
-**Start here.** Designed with Chris on 2026-12-26. **Playable shell** at `?level=foundry-refit`. The campaign still has the old Foundry (*What exists today*, below).
+**Start here.** Designed with Chris on 2026-12-26. **Playable blockout from the riser to the report** at `?level=foundry-refit`. The campaign still has the old Foundry (*What exists today*, below).
 
 **Get the amber card, beat the Titan, ride the lift.** If a detail doesn't serve that, cut it. Chris cut a missing counterweight, a crane ride, the Titan's wreck as the counterweight, dropping a ladle on it, and a climb after arriving, all for being too complicated or forced.
 
@@ -18,7 +18,7 @@ Items marked **[proposal]** are Claude's and need Chris's word before they are b
 
 ## The rooms
 
-**No boxes, and no room on one flat floor.** Chris found the first plan "too square and blocky" and asked for "varying levels of floor so it feels immersive". This plan combines Claude's and Codex's (decisions 235–237). About 9,500 m² of floor (Level 2 has about 16,000, Level 1 about 4,400). The play time is an estimate, 8 to 9 minutes, until the blockout is played.
+**No boxes, and no room on one flat floor.** Chris found the first plan "too square and blocky" and asked for "varying levels of floor so it feels immersive". This plan combines Claude's and Codex's (decisions 235–237). About 9,500 m² of floor (Level 2 has about 16,000, Level 1 about 4,400). For measured times on both routes, see the [full runs](blockout.md#unit-7).
 
 Heights are metres above the casting floor; x east, z south.
 

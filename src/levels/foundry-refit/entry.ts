@@ -25,7 +25,7 @@ export function entry(b: LevelBuilder) {
       { type: 'crawler', pos: [-38, 2, 23] },
     ], [
       { type: 'strider', pos: [-62.5, 2, 18.5] },
-      { type: 'torch', pos: [-57, 2, 21.7] },
+      { type: 'torch', pos: [-64.5, 2, 16.8] },
       { type: 'crawler', pos: [-60, 2, 20] },
       { type: 'wasp', pos: [-59, 5, 20] },
       { type: 'wasp', pos: [-54, 5, 20] },
@@ -66,23 +66,31 @@ export function fitPipe(g: Game) {
 
 export function readyCrews(g: Game) {
   const gallery = groundNavigation(g.physics, galleryPaths);
-  for (const wave of g.waves) for (const e of wave.stages.flat()) {
-    e.hold = true;
-    e.attackInterval = T.foundry.attackInterval;
-    e.cooldown += (e.id % 3) * 0.65;
-    // The deck guns enter from opposite sides. Give the player time to turn between beams.
-    if (e.type === 'strider') e.attackInterval = T.foundry.beamInterval;
-    if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
-    // Quench splashes alert everything within 20 m, including the pit below the lesson.
-    if (wave.def.id === 'casting' || !wave.stages[0].includes(e)) e.stowed = true;
-    if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;
-    let next = -1, goal: Vector3 | null = null;
-    (e as Crawler).chasePoint = from => {
-      if (g.time.now >= next) {
-        goal = gallery(from, g.player.pos, true);
-        next = g.time.now + 0.25;
-      }
-      return goal;
-    };
+  for (const wave of g.waves) {
+    // A lap can wake all three shifts. Stagger their tells even when they wake together.
+    const cadence = wave.def.id === 'casting' || wave.def.id === 'gallery'
+      ? { next: 0 } : undefined;
+    for (const e of wave.stages.flat()) {
+      e.cadence = cadence;
+      // The visor latch and the full cutting arc outlast a normal telegraph.
+      e.tellGap = e.type === 'crawler' || e.type === 'torch' ? T.foundry.closeGap : T.foundry.crewGap;
+      e.hold = true;
+      e.attackInterval = T.foundry.attackInterval;
+      e.cooldown += (e.id % 3) * 0.65;
+      // The deck guns enter from opposite sides. Give the player time to turn between beams.
+      if (e.type === 'strider') e.attackInterval = T.foundry.beamInterval;
+      if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
+      // Quench splashes alert everything within 20 m, including the pit below the lesson.
+      if (wave.def.id === 'casting' || !wave.stages[0].includes(e)) e.stowed = true;
+      if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;
+      let next = -1, goal: Vector3 | null = null;
+      (e as Crawler).chasePoint = from => {
+        if (g.time.now >= next) {
+          goal = gallery(from, g.player.pos, true);
+          next = g.time.now + 0.25;
+        }
+        return goal;
+      };
+    }
   }
 }

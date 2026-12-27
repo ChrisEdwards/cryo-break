@@ -1,6 +1,6 @@
 import { ring } from '../src/levels/foundry-refit/pursuit';
 import { it, expect } from 'vitest';
-import { Vector3 } from 'three';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { walk, type Point } from '../src/dev/playtest';
 import { LevelBuilder, insidePoly, JUMP_HEADROOM } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
@@ -207,7 +207,11 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     const { waves, pickups } = b.data;
     const arena = waves.find(w=>w.id==='casting')!;
     expect(arena.waves.map(w=>w.length)).toEqual([4,5,5]);
-    expect(arena.waves.flat().filter(e=>e.type==='bulwark')).toHaveLength(1);
+    // Allow for the outstretched grab, the shield and another metre of open floor.
+    const guard = arena.waves.flat().find(e => e.type === 'bulwark')!;
+    const route = new CatmullRomCurve3(L.loaderRoute.map(p => new Vector3(...p)));
+    const clearance = Math.min(...route.getPoints(500).map(p => p.distanceTo(new Vector3(...guard.pos))));
+    expect(clearance).toBeGreaterThan(5);
     expect(arena.waves.flat().filter(e=>e.type==='strider'&&e.pos[1]===6)).toHaveLength(2);
     const hooks = waves.filter(w => w.id.startsWith('hooks'));
     expect(hooks).toHaveLength(2);

@@ -1,3 +1,5 @@
+import { Enemy } from '../src/game/enemies';
+import { T } from '../src/tuning';
 import { it, expect, vi } from 'vitest';
 import { Vector3, Group, Scene } from 'three';
 import { Physics } from '../src/game/physics';
@@ -221,4 +223,23 @@ it('requires both the blue card and the last kill, then amber for dispatch and a
   check(false,false,false);
   Object.assign(script,{inside:true});
   check(true,false,true);
+});
+
+it('spaces the first tells of overlapping shifts while retaining both attack slots', () => {
+  const time = { now: 1 };
+  const cadence = { next: 0, gap: T.foundry.crewGap };
+  const g = { time, tokensInUse: () => crew.filter(e => e.token).length, maxTokens: () => 2 };
+  const crew: Enemy[] = Array.from({ length: 3 }, () =>
+    Object.assign(Object.create(Enemy.prototype), { g, cadence, tellGap: cadence.gap, token: false, attackInterval: T.foundry.attackInterval }));
+  const [first, second, third] = crew;
+  expect(first.wantToken()).toBe(true);
+  expect(second.wantToken()).toBe(false);
+  time.now += cadence.gap;
+  expect(second.wantToken()).toBe(true);
+  expect(first.token).toBe(true);
+  time.now += cadence.gap;
+  expect(third.wantToken()).toBe(false);
+  first.releaseToken();
+  expect(first.wantToken()).toBe(false);
+  expect(third.wantToken()).toBe(true);
 });
