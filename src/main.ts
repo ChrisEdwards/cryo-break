@@ -596,7 +596,17 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
 
   // ---- loop
   let last = performance.now(), fpsAcc = 0, fpsN = 0;
+  const broke = new Set<string>();
+  /** One bad frame must not stop the picture for good: say what broke, once, and draw the next. */
   const frame = (now: number) => {
+    try { draw(now); }
+    catch (e) {
+      const err = e as Error, what = `${err?.message ?? e} · ${(err?.stack ?? '').split('\n').filter((l) => /:\d+:\d+/.test(l)).slice(0, 3).map((l) => l.trim().replace(/https?:\/\/[^/]+/, '')).join(' < ')}`;
+      if (!broke.has(what) && broke.size < 8) { broke.add(what); console.error(e); screen.note(`error in play (${game.weapons.current ?? 'no gun'}, ${game.zone?.id ?? 'no zone'}): ${what}`); }
+      requestAnimationFrame(frame);
+    }
+  };
+  const draw = (now: number) => {
     const dt = (now - last) / 1000; last = now;
     if (screen.failed) { document.exitPointerLock(); audio.setPaused(true); voice.stop(); return; } // the graphics card is gone
     if (!loading) controllerFrame(now, dt);
