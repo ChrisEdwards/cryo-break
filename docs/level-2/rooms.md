@@ -71,7 +71,7 @@ A player who stays cold sees fewer squads. The Scatter-Blaster against the Pulse
 |---|---|
 | 1 Wake Cycle | Clinical white, lavender and blue. A hospital. |
 | **2 Hydroponics** | **Frozen green leaves, clear ice and frosted light panels. Then one warm, golden garden.** |
-| 3 Foundry | Iron, soot and orange. Heavy industry. |
+| 3 Foundry | Iron, soot and orange. Heavy industry, [frozen mid-shift](../level-3/README.md#the-look). |
 
 - **Plants froze while healthy.** They are upright and still green, sealed in clear ice. The cold came so fast that nothing had time to die back.
 - **Two greens, never mixed up.** Frozen green is dark, bluish and glassy. The garden's green is warm, yellowish and moving. That keeps the garden a surprise.

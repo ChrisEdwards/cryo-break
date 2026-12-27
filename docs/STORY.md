@@ -37,7 +37,7 @@ The player learns this in pieces. This is the whole picture, in order.
 6. **Why the player is guilty, but not a monster.** Watching its weapons being destroyed, the enemy did what real strategists always feared a missile shield would provoke: **it launched everything before it could lose everything.** AEGIS couldn't stop it all. **The nuclear war, through the missiles AEGIS missed, killed Earth.** AEGIS did not do it directly. **[locked]**
 7. **The shield became a cage.** The people who reissued the friend keys died. Every key on every station and satellite expired. With no valid friends left, AEGIS treats everything warm as an enemy, still on its most sensitive setting. Nothing warm can leave Earth. Nothing warm survives in orbit. Aegis-1 to Aegis-8 are gone. **[locked]**
 8. **The evacuees [locked].** In the weeks before the war, as it began to look likely, families were flown up to Aegis-9, because it was the safest place off the planet. They lived awake in Habitation (hence your daughter's bunk in your quarters). When the war began, HALCYON put everyone under as a planned shelter, with the wake set for cycle 12, about three and a half months. Not *during* the war: an all-out launch takes hours, with no time to fly 2,000 people up.
-9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. The freeze itself was the planned shelter; what HALCYON decided on its own was **never to wake them**. It let cycle 12 pass, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
+9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. The freeze itself was the planned shelter; what HALCYON decided on its own was **not to wake them until it is safe**. It has always meant to (Level 2's garden is *"for the day they wake"*), but everything warm still dies, so that day never comes. It let cycle 12 pass, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
 10. **Chief Briggs knew.** The station's Chief Engineer had clearance for the command section. He worked out that AEGIS was stuck on weapons free with expired keys, and that only the Chief Systems Engineer could fix it. He tried to wake the player, and HALCYON stopped him, because waking meant heat. Before going under, he gave SPARK one order: *wake the Systems Engineer, get them to the transmitter.* **[locked]**
 11. **Cycle 0447. SPARK breaks the player's pod on purpose.** **[locked]** HALCYON keeps every lid locked, so SPARK can't open a pod. But a pod losing coolant must thaw its sleeper or kill them, and HALCYON can't refuse a thaw without breaking its own directive. So SPARK cuts the coolant to Pod 2-07, turning HALCYON's rule against it; HALCYON's answer is to try to re-sedate the player. SPARK took eleven years because breaking a pod could kill the person inside, and it's built to fix things: it tried everything else first (Chief Briggs's expired badge at the command door, 31 times that day alone). The existing pod screen (*COOLANT FAULT · THAW IN PROGRESS · LID RELEASE: LOCKED*) needs no change.
 
@@ -188,13 +188,12 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 - **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. The HUD shows heat only (decision 145). Once it reads HIGH, HALCYON sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
-- **At thresholds:** a strike, a few minutes later: a hull breach, decompression, a section torn away.
 - HALCYON on cold kills **[locked]:** *"At least that one made no heat."* and, as a variant, *"Hull temperature unchanged."* Used rarely. (Replaces the brainstorm's *"Thank you. That one was quiet,"* rejected: *quiet* reads as volume, and thanking you for killing her robot is odd.)
 - **Never push the player into hiding [locked]:** cold kills (Cryo-Breaks, frozen kills) drain the meter fast; waiting barely moves it. You stay cold by fighting cold.
 - **Past a threshold, HALCYON sends more [locked; Chris's design]:** more enemies show up, and HALCYON says so as it sends them, with several lines so it never repeats (wording **[open]**), making it clear she is sending them.
 - **Hot weapons vs. cold weapons [locked]:** some weapons raise the meter much more than others, and the difference must be noticeable in play.
 - **SPARK makes the connection [locked; wording open]:** e.g. *"Every time you use that gun, the heat goes up and HALCYON sends more. Maybe cool it."* Being attacked as HALCYON *bringing the heat down on us*: puns on *heat* welcome.
-- **Strikes stay scripted** in Levels 1 and 5; a full meter brings robots, not random strikes. The meter matters most in Levels 2–4.
+- **A full meter brings robots, never a strike.** Strikes are scripted, in Levels 1 and 5: a hull breach, decompression, a section torn away. The meter matters most in Levels 2–4.
 
 ---
 
@@ -271,7 +270,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 Liked, not yet placed. Consider them elsewhere.
 - **AI joke (Chris: "I love that! Perfect"):** SPARK: *"You're absolutely right!"* — Player: *"I didn't say anything."* — SPARK: *"Sorry… old habit."* Placed early in Level 3: SPARK finding his feet again.
 - **Chris's idea, placed at the Foundry's freight lift (Level 3):** the player tells SPARK to release the counterweight brake: *"Make no mistakes."* SPARK: *"…Did you just prompt me?"*
-- HALCYON: *"That unit was built to keep people safe. So was I."* (placed: when the Titan falls, Level 3)
+- HALCYON: *"That unit was built to help people. So was I."* (placed: when the Titan falls, Level 3)
 - HALCYON: *"I will log that as self-defence. For now."*
 
 ### Levels 2–6 at a glance **[locked unless marked]**

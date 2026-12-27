@@ -15,7 +15,7 @@ text{font-family:ui-monospace,Menlo,monospace}
 <body>
 <h1>Foundry: the Level 3 plan</h1>
 <p>To scale, in the game's coordinates (x east, z south, metres). North is up. This is the design, not the build: <a href="../../public/level-3-map.html" style="color:var(--ice)">the as-built map</a> shows today's level. What happens in each room is in the README beside this file.</p>
-<svg id="plan" viewBox="-110 -112 138 150" role="img" aria-label="Plan of Level 3. The quench channel runs south down the east side into the control room, the curved ingot gallery leads west, the casting floor is in the middle with the Tool Crib on its west and the freight lift on its north wall, and the repair line runs north up the west side to the satellite, with a passage back to the casting floor."></svg>
+<svg id="plan" viewBox="-110 -112 138 150" role="img" aria-label="Plan of Level 3. The quench channel runs south down the east side into the control room, the curved ingot gallery leads west, the casting floor is in the middle with the Tool Crib on its west; along its north wall, west to east, are the passage back, the Titan's bay and the freight lift, and the repair line runs north up the west side to the satellite, with a passage back to the casting floor."></svg>
 <div class="key">
   <span><i style="border-color:#6f8a8c;background:#1f2d2f"></i><b>Stays</b> where it is</span>
   <span><i style="border-color:#b8ed9b;background:#22331f"></i><b>Moved or new</b></span>
@@ -38,45 +38,45 @@ for(let v=-100;v<=20;v+=10){el('line',{x1:v,x2:v,y1:-112,y2:38,stroke:'#19262a',
 poly([...arc(G.R+6,-30,26),[2,21.5],[4.5,19],[4.5,9],...arc(G.R-6,26,-30)],1);
 poly([[-78,4],[-21,4],[-17,0],[-17,-51],[-22,-56],[-76,-56],[-83,-49],[-83,-1]],1);
 poly(rect(-100,-104,-86,-14),1);poly(rect(-100,-10,-84,4),1);poly([[-86,-89],[-67,-89],[-64,-92],[-64,-98],[-67,-101],[-86,-101]],1);
-poly(rect(-73.2,4,-66.8,9.6),1);poly([[-34,-56],[-26,-56],[-25,-66],[-35,-66]],1);
+poly(rect(-73.2,4,-66.8,9.6),1);
 // rooms: moved or new
 poly([[-3,-70],[8,-70],[11,-66],[11,-44],[8,-40],[8,-26],[11,-22],[11,-11],[7,-8],[-3,-8],[-3,-22],[-1,-26],[-1,-44],[-3,-48]],0);
 poly([[-16,-5],[-13,-8],[3,-8],[6,-5],[6,5],[3,8],[-13,8],[-16,5]],0);
-poly(rect(-64.5,-73,-43.5,-57.5),0);poly(rect(-73,-89,-69,-56),0);
+poly(rect(-50.5,-73,-29.5,-57.5),0);poly([[-62,-56],[-54,-56],[-53,-66],[-63,-66]],0);poly(rect(-73,-89,-69,-56),0);
 // what stands in them
 el('rect',{x:3,y:-66,width:2.4,height:54,fill:'#38606a'});
 for(const [x0,z0,x1,z1,d] of [[-70,-46,-56,-32,0],[-46,-42,-32,-28,1]])el('rect',{x:x0,y:z0,width:x1-x0,height:z1-z0,fill:d?'none':'#0b1214',stroke:'#6f8a8c','stroke-width':.3,'stroke-dasharray':d?'1 1':'none'});
-text(-63,-40.6,'PIT −3',1.7,{fill:'#8fa3a1'});text(-39,-35.6,'PIT, PLATED',1.5,{fill:'#8fa3a1'});text(-39,-33.4,'OVER?',1.5,{fill:'#8fa3a1'});
-for(const c of ['-81.2,-6 -81.2,-48.3 -75.3,-54.2 -62,-54.2','-18.8,-46 -18.8,-12'])el('polyline',{points:c,fill:'none',stroke:'#5d7577','stroke-width':1.5,opacity:.7});
+text(-63,-40.6,'PIT −3',1.7,{fill:'#8fa3a1'});text(-39,-35.6,'PIT, PLATED',1.5,{fill:'#8fa3a1'});text(-39,-33.4,'OVER',1.5,{fill:'#8fa3a1'});
+for(const c of ['-81.2,-6 -81.2,-48.3 -75.3,-54.2 -64,-54.2','-18.8,-46 -18.8,-12'])el('polyline',{points:c,fill:'none',stroke:'#5d7577','stroke-width':1.5,opacity:.7});
 text(-78.4,-12,'CATWALK +6',1.5,{fill:'#8fa3a1',transform:'rotate(-90 -78.4 -12)'});
-el('rect',{x:-59.4,y:-70.9,width:10.8,height:11.3,fill:'#2f4a28',stroke:'#b8ed9b','stroke-width':.3});
-el('rect',{x:-76.8,y:-24.4,width:3.6,height:4.8,fill:'#3a3320',stroke:'#f0c68a','stroke-width':.3});text(-66.5,-20.4,'CRANE CAB +16',1.5,{fill:'#f0c68a'});
+el('rect',{x:-45.4,y:-70.9,width:10.8,height:11.3,fill:'#2f4a28',stroke:'#b8ed9b','stroke-width':.3});
+el('rect',{x:-76.8,y:-41.4,width:3.6,height:4.8,fill:'#3a3320',stroke:'#f0c68a','stroke-width':.3});text(-72.6,-30.4,'CRANE CAB +16',1.5,{fill:'#f0c68a','text-anchor':'start'});text(-63,-36.6,'FROZEN POUR',1.4,{fill:'#dfe9e4'});
 el('circle',{cx:-93,cy:-97,r:2.6,fill:'#ff9a7a'});text(-93,-91.6,'SATELLITE',1.9,{fill:'#ff9a7a'});
 // the window and what you see from it
 const line=(a,b,o)=>el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],...o});
 line([-16,-5],[-16,5],{stroke:'#a4e7e1','stroke-width':1.1});line([-16,-5],[-13,-8],{stroke:'#a4e7e1','stroke-width':1.1});
-line([-14.6,-4.4],[-52,-55.5],{stroke:'#a4e7e1','stroke-width':.25,'stroke-dasharray':'.6 1.2'});
-text(-35.4,-22.5,'the view to the gate',1.6,{fill:'#a4e7e1',transform:'rotate(53.8 -35.4 -22.5)'});
+line([-15.2,-1.4],[-40,-55.5],{stroke:'#a4e7e1','stroke-width':.25,'stroke-dasharray':'.6 1.2'});
+text(-27.6,-24.6,'the view to the gate',1.6,{fill:'#a4e7e1',transform:'rotate(65.4 -27.6 -24.6)'});
 // doors
 const door=(x,z,w,vert,c='#f0c68a')=>el('rect',{x:x-(vert?.6:w/2),y:z-(vert?w/2:.6),width:vert?1.2:w,height:vert?w:1.2,fill:c});
-door(2,-8,3);door(-6,8.4,3);door(-70,4.2,3);door(-83.6,-2,3.4,1);door(-85,-24,3,1,'#5fe3f0');door(-86,-95,6,1);door(-71,-56.6,3);door(-54,-56.8,10);
-text(-54,-74.6,'9  FREIGHT LIFT ↑',2.3);text(-54,-65,'PLATFORM',1.7);text(-48,-53.4,'AMBER GATE',1.7,{fill:'#f0c68a','text-anchor':'start'});
+door(2,-8,3);door(-6,8.4,3);door(-70,4.2,3);door(-83.6,-2,3.4,1);door(-85,-24,3,1,'#5fe3f0');door(-86,-95,6,1);door(-71,-56.6,3);door(-40,-56.8,10);
+text(-40,-74.6,'9  FREIGHT LIFT ↑',2.3);text(-40,-65,'PLATFORM',1.7);text(-34,-53.4,'AMBER GATE',1.7,{fill:'#f0c68a','text-anchor':'start'});
 text(-88.2,-28,'BLUE',1.6,{fill:'#5fe3f0'});
 text(-74,-96.4,'AMBER CARD',1.7,{fill:'#f0c68a'});
 // labels
 text(19,-42,'1  QUENCH',2.2);text(19,-39.2,'CHANNEL',2.2);text(-3,3,'2  CONTROL',2.2);text(-3,5.8,'ROOM',2.2);
 text(-36,31.4,'3  INGOT GALLERY',2.4);text(-92,0,'4  TOOL',2);text(-92,2.6,'CRIB',2);
 text(-46,-4.6,'5  CASTING FLOOR',2.5);text(-93,-60,'6  REPAIR LINE',2.4,{transform:'rotate(-90 -93 -60)',dy:4.6});
-text(-93,-106.4,'7  THE LAST BAY',2.2);text(-30,-68.4,'TITAN’S BAY',1.9,{fill:'#ff9a7a'});text(-73,18.6,'BLUE CARD',1.6,{fill:'#5fe3f0'});
+text(-93,-106.4,'7  THE LAST BAY',2.2);text(-58,-67.6,'TITAN’S BAY',1.7,{fill:'#ff9a7a'});text(-73,18.6,'BLUE CARD',1.6,{fill:'#5fe3f0'});
 text(3.4,-72.6,'OUT OF THE RISER',1.9,{fill:'#a4e7e1'});
 // the way through
 const way=(p,c,d)=>el('polyline',{points:p.map(q=>q.join()).join(' '),fill:'none',stroke:c,'stroke-width':.8,'stroke-linejoin':'round','stroke-dasharray':d||'none',opacity:.9});
-way([[0.6,-67],[1.2,-40],[1,-20],[2,-8],[-4,-3],[-12,-2],[-6,8],...arc(G.R,21,-24,20),[-70,4],[-73,-2],[-90,-3],[-73,-3],[-60,-10],[-52,-18],[-54,-27],[-66,-28],[-72,-24],[-93,-24],[-93,-92]],'#a4e7e1');
-way([[-91,-95],[-76,-95],[-71,-91],[-71,-50.5],[-58,-48],[-54,-52],[-54,-65]],'#ff9a7a','1.6 1.1');
-el('circle',{cx:-50,cy:-47,r:2.2,fill:'none',stroke:'#ff9a7a','stroke-width':.6});text(-41.5,-46.2,'8  TITAN',2.3,{fill:'#ff9a7a'});
-way([[-22.6,-6],[-23,-44],[-30,-60]],'#ff9a7a','.5 1');text(-20.9,-27,'it walks past',1.5,{fill:'#ff9a7a',transform:'rotate(-90 -20.9 -27)'});
+way([[0.6,-67],[1.2,-40],[1,-20],[2,-8],[-4,-3],[-12,-2],[-6,8],...arc(G.R,21,-24,20),[-70,4],[-73,-2],[-90,-3],[-73,-3],[-60,-10],[-52,-18],[-54,-25],[-66,-26],[-72,-24],[-93,-24],[-93,-92]],'#a4e7e1');
+way([[-91,-95],[-76,-95],[-71,-91],[-71,-50.5],[-58,-48.5],[-46,-48.5],[-40,-53],[-40,-64]],'#ff9a7a','1.6 1.1');
+el('circle',{cx:-54,cy:-48.5,r:2.2,fill:'none',stroke:'#ff9a7a','stroke-width':.6});text(-48.6,-44.4,'8  TITAN',2.3,{fill:'#ff9a7a'});
+way([[-22.6,-6],[-23,-40],[-30,-49.8],[-52,-51.6],[-58,-60]],'#ff9a7a','.5 1');text(-20.9,-27,'it walks past',1.5,{fill:'#ff9a7a',transform:'rotate(-90 -20.9 -27)'});
 // pads
-for(const [a,b] of [[[-66,-49.5],[-66,-54.2]],[[-27.5,-34],[-18.8,-34]],[[-67,-36],[-81.2,-39]],[[-78.8,-30],[-75.3,-23.4]]]){
+for(const [a,b] of [[[-66,-49.5],[-66,-54.2]],[[-27.5,-34],[-18.8,-34]],[[-67,-43.6],[-81.2,-45]],[[-78.8,-30],[-75.3,-37.4]]]){
   el('circle',{cx:a[0],cy:a[1],r:1.25,fill:'#0f181a',stroke:'#a4e7e1','stroke-width':.5});el('circle',{cx:a[0],cy:a[1],r:.45,fill:'#a4e7e1'});
   const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L];line([a[0]+u[0]*1.5,a[1]+u[1]*1.5],[b[0]-u[0]*.8,b[1]-u[1]*.8],{stroke:'#a4e7e1','stroke-width':.4});
   el('polygon',{points:`${b[0]},${b[1]} ${b[0]-u[0]*1.5-u[1]*.8},${b[1]-u[1]*1.5+u[0]*.8} ${b[0]-u[0]*1.5+u[1]*.8},${b[1]-u[1]*1.5-u[0]*.8}`,fill:'#a4e7e1'});
