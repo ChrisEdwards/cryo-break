@@ -194,7 +194,7 @@ export abstract class Enemy {
   private nextAttack = 0;
   wantToken() {
     if (this.token) return true;
-    if (this.g.time.now < this.nextAttack) return false;
+    if (this.attackInterval && this.g.time.now < this.nextAttack) return false;
     if (this.g.tokensInUse() < this.g.maxTokens()) { this.token = true; return true; }
     return false;
   }
