@@ -107,6 +107,9 @@ The blockout wins on every position and size.
 - **FM2:** twelve moulds, not eleven.
 - **FM4:** the forged double hook is what carries a chassis, so it belongs above it. An empty carrier is the trolley and hook alone, with no walkway on the rail.
 - **FM6:** the floodlight is about 60 cm wide and the amber lamp 25 cm, smaller beside the wall than drawn.
+- **FM7:** the freight gate is 8 m wide and 12 m high, taller than it is wide.
+- **FM9:** the booth is 12 m wide with an open front, as in the blockout.
+- **FM10:** no walkway on the basket rail.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
