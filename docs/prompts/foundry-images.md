@@ -110,6 +110,9 @@ The blockout wins on every position and size.
 - **FM7:** the freight gate is 8 m wide and 12 m high, taller than it is wide.
 - **FM9:** the booth is 12 m wide with an open front, as in the blockout.
 - **FM10:** no walkway on the basket rail.
+- **FM13:** the counterweight hangs behind the platform between two rails on the shaft wall, 7 m wide, and is cast iron, not stone. The platform has no frame of its own.
+- **FM8:** the cab is the blockout's: 6 m square with its far side open.
+- **FM12:** the window has no posts and its glass is straight up, as in the blockout.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
