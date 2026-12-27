@@ -34,20 +34,21 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     <a href="level-2-redesign.html"><span>02</span> Hydroponics</a>
     <a href="level-3-map.html" aria-current="page"><span>03</span> Foundry</a>
   </nav>
-  <p class="eyebrow">Level 3 · map to scale · as built</p>
+  <p class="eyebrow">Level 3 · map to scale · the redesign, not built yet</p>
   <h1>Foundry</h1>
-  <p class="lede">Deck 6 as it is in the code: shapes, coordinates, heights, doors and the route. x east, z south, metres. The furnace hall is <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">planned to move to Level 5</a>. Click an area for what happens in it.</p>
+  <p class="lede">A foundry that froze mid-shift. Get the amber card, beat the Titan, ride the lift. x east, z south, metres; heights are from the casting floor. The game still has the old Foundry until this is built. The design is in <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-3/README.md">the Level 3 notes</a>. Click a room for what happens in it.</p>
 </header>
 <main>
   <div class="controls">
-    <label class="tick"><input type="checkbox" id="foes" checked> Enemy spawns</label>
-    <label class="tick"><input type="checkbox" id="finds" checked> Secrets</label>
+    <label class="tick"><input type="checkbox" id="routes" checked> Your route</label>
+    <label class="tick"><input type="checkbox" id="titan" checked> The Titan</label>
+    <label class="tick"><input type="checkbox" id="pads" checked> Jump pads</label>
   </div>
   <div class="work">
     <figure class="panel">
       <div class="head"><h2>Deck plan, to scale</h2><p id="route-note"></p></div>
-      <div class="scroll"><svg id="plan" viewBox="-108 -176 146 212" style="max-height:1300px" role="img" aria-label="Deck plan. The hoist house and curved ingot gallery at the south, the casting floor above them with the tool crib to its west, the repair line running north up the west side, the arc furnace hall at the north, and the quench channel leading east to the freight lift."></svg></div>
-      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>Route to the furnace</span><span><b style="color:var(--amber)">┅</b>After the Titan</span><span><b>W</b>Wasp</span><span><b>B</b>Bulwark</span><span><b>S</b>Strider</span><span><b>T</b>Torch</span><span><b>C</b>Crawler</span><span><b style="color:var(--red)">TITAN</b></span><span><b>◆</b>Clamp breaker</span><span><b>★</b>Secret</span></figcaption>
+      <div class="scroll"><svg id="plan" viewBox="-122 -130 158 168" style="max-height:1300px" role="img" aria-label="Plan of Level 3. An S-shaped quench channel runs south into the control room, whose long window follows the curve of the casting floor. The fan-shaped ingot gallery leads west to the tool crib, the only way on to the oval casting floor with a casting wheel in its middle. The curved repair line runs north to a round last bay. A tunnel returns under the Titan's bay, and the round freight lift is on the casting floor's north side."></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>To the satellite</span><span><b style="color:var(--red)">┅</b>Back with the amber card</span><span><b style="color:var(--red)">┈</b>The Titan walks past</span><span><b style="color:var(--ice)">◎→</b>Jump pad and where it lands</span><span><b style="color:var(--amber)">▬</b>Door or gate</span><span><b style="color:#d8ff9e">+2</b>Floor height</span></figcaption>
     </figure>
     <aside class="panel card" aria-live="polite">
       <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
@@ -57,153 +58,161 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     </aside>
   </div>
   <figure class="panel wide">
-    <div class="head"><h2>Height along the route</h2><p>Metres above the casting floor. The freight platform then sinks down its shaft.</p></div>
-    <div class="scroll"><svg id="profile" viewBox="0 0 1000 250" role="img" aria-label="Elevation along the route"></svg></div>
+    <div class="head"><h2>Height along the route</h2><p>Metres above the casting floor, taking the low way each time. The freight lift then goes up.</p></div>
+    <div class="scroll"><svg id="profile" viewBox="0 0 1000 250" role="img" aria-label="Floor height along the route, between six metres below the casting floor and two above"></svg></div>
   </figure>
   <section><h2>Progression</h2>
     <ol class="steps">
-      <li>Down from the hoist house, clear the ingot gallery, then the casting floor. The blue keycard is in the gallery’s crane booth.</li>
-      <li>Blue door to the repair line. Clear it to open the test bay: Nova Mortar and amber keycard.</li>
-      <li>Amber door to the furnace hall. Release three clamp breakers, light the furnace, survive the Titan and the strike.</li>
-      <li>Through the quench channel to the heavy freight lift.</li>
+      <li>Out of the riser and through the quench channel. From the control room window you see the lift’s gate, then the Titan.</li>
+      <li>Take the blue card in the gallery’s booth and the quench gun in the Tool Crib. Clear the casting floor to unlock the blue door.</li>
+      <li>Fight down the repair line to the satellite. The amber card is beside it.</li>
+      <li>Return through the tunnel, under the Titan’s feet. Beat it, and the amber gate unlocks. Ride the lift up.</li>
     </ol>
   </section>
+  <section class="two">
+    <div class="panel note"><h2>The quench gun can’t be missed</h2><ul>
+      <li>The Tool Crib is the only way from the gallery to the casting floor.</li>
+      <li>An arch just inside the door puts the loaded gun in your hands as you pass. Nothing locks.</li>
+      <li>One slow crawler, then two more, are waiting outside to try it on: freeze them up close, switch guns, shatter them.</li></ul></div>
+    <div class="panel note"><h2>To prove first, in the checkerboard build</h2><ul>
+      <li>The Titan fight, from every height. No walk, deck or trench may be a safe place to stand.</li>
+      <li>Both branches of the gallery and the repair line, at a full run, both ways.</li>
+      <li>The two long views: window to lift gate, gallery door to blue card.</li></ul></div>
+  </section>
 </main>
-<footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">Story: Level 3 script (Part 7)</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/src/levels/foundry/build.ts">Geometry code</a></footer>
+<footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-3/README.md">Design notes</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-3/script.md">Script</a></footer>
 <script>
 'use strict';
 const rad = a => a * Math.PI / 180;
-const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-// ingot gallery arc and furnace hall ellipse, as in layout.ts
-const arcPt = (r, a) => [-43 + r * Math.sin(rad(a)), -50.6 + r * Math.cos(rad(a))];
-const RI = 66.6, RO = 78.6, R = 72.6;
-const arc = (r, a0, a1, n = 28) => Array.from({ length: n + 1 }, (_, i) => arcPt(r, a0 + (a1 - a0) * i / n));
-const hallPt = (deg, inset = 0) => [-64 + (32 - inset) * Math.cos(rad(deg)), -132 - (28 - inset) * Math.sin(rad(deg))];
-const hallArc = (d0, d1, inset = 0, n = 40) => Array.from({ length: n + 1 }, (_, i) => hallPt(d0 + (d1 - d0) * i / n, inset));
-// furnace control: a wedge outside the hall between 38° and 62°
-const ca = hallPt(38), cb = hallPt(62), cm = [(ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2], cl = Math.hypot(cm[0] + 64, cm[1] + 132), cn = [(cm[0] + 64) / cl, (cm[1] + 132) / cl];
-const push = (p, k) => [p[0] + cn[0] * k, p[1] + cn[1] * k];
-const console_ = push(cm, 3.2);
-const cdir = [(cb[0] - ca[0]) / Math.hypot(cb[0] - ca[0], cb[1] - ca[1]), (cb[1] - ca[1]) / Math.hypot(cb[0] - ca[0], cb[1] - ca[1])];
-const duct = push([ca[0] + cdir[0] * 2.4, ca[1] + cdir[1] * 2.4], 5.5);
+// The ingot gallery's outer curve, the casting floor's ellipse and the repair line's curve
+const G = { x: -43, z: -50.6, R: 72.6 }, H = { x: -52, z: -30, a: 37, b: 33 }, L = { x: -50, z: -58, r0: 51, r1: 65 };
+const span = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(a + (b - a) * i / n));
+const arcPt = (r, a) => [G.x + r * Math.sin(rad(a)), G.z + r * Math.cos(rad(a))];
+const arc = (r, a, b, n = 28) => span(a, b, n, t => arcPt(r, t));
+const hallPt = (t, inset = 0) => [H.x + (H.a - inset) * Math.cos(rad(t)), H.z + (H.b - inset) * Math.sin(rad(t))];
+const hallArc = (a, b, inset = 0, n = 30) => span(a, b, n, t => hallPt(t, inset));
+const ring = (x, z, r, a = 0, b = 360, n = 48) => span(a, b, n, t => [x + r * Math.cos(rad(t)), z + r * Math.sin(rad(t))]);
+// widest halfway along, where it splits round the hung chassis
+const belly = (r, s, a, b) => span(a, b, 60, t => { const k = r + s * (t < 152 || t > 234 ? 0 : Math.sin((t - 152) / 82 * Math.PI)); return [L.x + k * Math.cos(rad(t)), L.z + k * Math.sin(rad(t))]; });
+// a smooth line through points (heights change evenly), and a band of a given width along it
+const smooth = (p, n = 8) => p.slice(0, -1).flatMap((b, i) => { const a = p[i - 1] ?? b, c = p[i + 1], e = p[i + 2] ?? c; return Array.from({ length: n }, (_, k) => { const t = k / n; return b.map((_, j) => j > 1 ? b[j] + (c[j] - b[j]) * t : .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * t * t * t)); }); }).concat([p.at(-1)]);
+const band = (p, width) => { const l = [], r = []; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]), h = width(i / (p.length - 1)) / 2, nx = (a[1] - b[1]) / m * h, nz = (b[0] - a[0]) / m * h; l.push([q[0] + nx, q[1] + nz]); r.unshift([q[0] - nx, q[1] - nz]); }); return [...l, ...r]; };
+const channel = smooth([[3, -74], [7, -60], [1, -46], [6, -30], [3, -18], [1, -9]], 10);
+const tunnel = smooth([[-60, -108], [-49, -100], [-45, -88], [-48, -76], [-57, -70], [-68, -67], [-74, -56]], 10);
 
 const rooms = [
-  { id: 'hoist', n: 'A', name: 'Hoist House', at: [20, -3], poly: [[-16, -5], [-13, -8], [3, -8], [6, -5], [6, 5], [3, 8], [-13, 8], [-16, 5]], size: '22 × 16 m · mezzanine at +8 · ridge 12.6 m above its floor', type: 'Quiet arrival', facts: [['What happens', 'The Spire Lift car parks here. A winding drum and sheave, and an angled window down onto the casting floor. A gantry and stairs outside the south door drop to the gallery.'], ['Enemies', 'None.']] },
-  { id: 'gallery', n: 'B', name: 'Ingot Gallery', at: [-40, 36], poly: [...arc(RO, -30, 26), [2, 21.5], [4.5, 19], [4.5, 9], ...arc(RI, 26, -30)], size: 'About 80 m along a curve · 12 m wide · floor 0 in the west, +1.5 in the east', type: 'First fight', facts: [['What happens', 'Racks of ingots, a parked bridge crane, a frozen coolant sheet. The blue keycard sits in the crane operator’s booth at the west end.'], ['Enemies', '4 Crawlers and 2 Wasps, then 7 Crawlers and a Wasp dropping from the ceiling vents.'], ['Secret S1', 'An ingot stack bricks up a recess in the south wall. Shoot it down.']] },
-  { id: 'cast', n: 'C', name: 'Casting Floor', at: [-48, -63], poly: [[-78, 4], [-21, 4], [-17, 0], [-17, -51], [-22, -56], [-76, -56], [-83, -49], [-83, -1]], size: '66 × 60 m · sawtooth roof 17.5–22 m · pits −3, catwalk +6, crane cab +16', type: 'Large arena', facts: [['What happens', 'Two sunken casting pits, a mould line, a 40 m crane with two ladles, and HALCYON’s glowing crucible. Stairs climb to the catwalk; a grav-lift reaches the crane cab.'], ['Enemies', 'Three waves: Torches, a Bulwark, Crawlers and a Wasp; a Strider, a Torch, a Bulwark and 3 Crawlers; then 2 Wasps, a Torch, a Strider and 2 Crawlers.'], ['Secret S2', 'The crane cab holds a Volt-Lance.']] },
-  { id: 'crib', n: 'E', name: 'Tool Crib', at: [-93, 10], poly: [[-100, -10], [-91, -10], [-91, -5], [-84, -5], [-84, 4], [-100, 4]], size: '16 × 14 m, L-shaped · 3.8 m ceiling · optional', type: 'Supplies', facts: [['What happens', 'Tool cages, a counter and an empty fabrication cradle, kept for the cold weapon the story calls for.'], ['Enemies', 'None.']] },
-  { id: 'repair', n: 'D', name: 'Repair Line', at: [-72, -66], poly: [[-98, -14], [-88, -14], [-86, -16], [-86, -102], [-88, -104], [-98, -104], [-100, -102], [-100, -16]], size: '14 × 90 m nave · pointed arch to 26 m · test bay 22 × 12 m', type: 'Gauntlet', facts: [['What happens', 'Welding robots line the aisle under a conveyor of hanging chassis, some of them dormant units that drop. Clearing it opens the QA test bay: Nova Mortar, a short range and the amber keycard.'], ['Enemies', 'Three waves: a hung Bulwark and Torch with 3 Crawlers; 2 Bulwarks, a Torch, a Wasp and a Strider; then a Bulwark with 2 Torches and 2 Crawlers.'], ['Secret S3', 'A loader’s open chest casing hangs on a hook over the south aisle.']] },
-  { id: 'hall', n: 'G', name: 'Arc Furnace Hall', at: [-76, -167], poly: [...hallArc(0, 360, 0, 72).slice(0, -1)], size: '64 × 56 m · dome to 34 m · ring catwalks at +7 and +14', type: 'Boss arena · moves to Level 5', facts: [['What happens', 'Break the three electrode clamps (floor, +7, +14), light the furnace from control. The Titan comes through the charging-bay doors. Mid-fight a strike blows out the dome’s east side and exposes its core.'], ['Enemies', 'Foundry Titan, with Crawlers coming alongside. Coolant mains round the walls freeze what they spray.']] },
-  { id: 'control', n: 'F', name: 'Furnace Control', at: [-17, -144], poly: [push(ca, .6), push(cb, .6), push(cb, 7), push(ca, 7)], size: 'A wedge at +14, glass wall onto the hall', type: 'Trigger room · moves with the hall', facts: [['What happens', 'Walk up to the ignition console and the furnace lights.'], ['Secret S4', 'Climb the cabinet and break the vent grille for shells and an overcharge.']] },
-  { id: 'quench', n: 'H', name: 'Quench Channel', at: [-8, -170.5], poly: [[-60, -161.2], [-52, -161.2], [-44, -156], [-36, -153.6], [-20, -153.6], [-15, -156.4], [2, -156.4], [7, -153.6], [18, -153.6], [18, -166], [6, -166], [1, -163.6], [-16, -163.6], [-21, -166], [-38, -166], [-48, -167.5], [-60, -167.5]], size: 'About 78 m long · roughly 10–14 m wide · 5.4 m high', type: 'Escape run', facts: [['What happens', 'A service tunnel with a frozen water channel down the middle. The ice cracks and smokes once the furnace is lit.'], ['Enemies', '2 Crawlers, then a Torch and a Crawler.']] },
-  { id: 'freight', n: 'I', name: 'Freight Lift', at: [26, -144], poly: box(18, -168.5, 33.5, -147.5), size: '15.5 × 21 m shaft room · 11 × 11 m platform', type: 'Ending', facts: [['What happens', 'The platform’s brake lets go and it sinks down the shaft with you on it. In the story it should go up; not refitted yet.']] }
+  { id: 'channel', n: 1, name: 'Quench Channel', at: [23.5, -40], poly: band(channel, t => 11 + 3 * Math.sin(t * 9)), size: 'About 67 m along an S-bend · 8–14 m wide · 0, −2, then +2', type: 'Passage fight', facts: [['What happens', 'You climb out of the riser. The way dips through the frozen trench, under a grating where you see crawlers’ feet first.'], ['Learn', 'A coolant pipe over the first robots: shoot it.'], ['Remember', 'A splash of coolant frozen in the air under a tipped basket.']] },
+  { id: 'control', n: 2, name: 'Control Room', at: [-5, -2.6], poly: [...hallArc(14, 56, -.6, 16), [-29, 2], [-22, 7], [-3, 8], [4, 5], [6, -3], [4, -9], [-2, -10], [-7, -14], [-13, -20]], size: 'One long curved window · +2 · low 3.6 m ceiling', type: 'Quiet overlook', facts: [['What happens', 'Across the hall, the freight lift’s lit gate. Then the Titan walks past, its chest at your eye level.'], ['Learn', 'Where you are going, and what is in the way.']] },
+  { id: 'gallery', n: 3, name: 'Ingot Gallery', at: [-36, 33], poly: [...arc(G.R + 6, -27, 24), [-3, 16], [-3, 8.8], [-24, 8.6], [-56, 8.6], [-62.6, 10.6], [-76, 10.6], [-79, 13]], size: 'A fan about 75 m wide · +2, with a trench at −3', type: 'Gallery fight', facts: [['What happens', 'Take the trench for cover, or the rack aisle to see over it. Both reach the lit booth with the blue card, and you leave through it.'], ['Remember', 'Hundreds of bright sawn ingot ends, fanned along the curve.']] },
+  { id: 'crib', n: 4, name: 'Tool Crib', at: [-91, 4.5], poly: [[-71.4, -1.6], ...ring(-69, -.7, 10.6, 164, 58, 20), [-66.4, .2]], size: 'A fan-shaped vault about 10 m deep · +2, then a ramp down to 0', type: 'The new weapon', facts: [['What happens', 'The only way on. The quench gun fills the entrance and goes into your hands as you walk through.'], ['Then', 'The ramp opens onto the whole casting floor.']] },
+  { id: 'cast', n: 5, name: 'Casting Floor', at: [-46, -1], poly: hallArc(0, 360, 0, 90).slice(0, -1), size: '74 × 66 m oval · 0, with −3, +2, +6 and +16', type: 'Arena, then the Titan', facts: [['The room', 'A casting wheel 18 m across, with a ladle above it stopped mid-pour, the metal frozen as it fell. A level ring runs round it.'], ['Heights', 'An open trench beside the wheel at −3, two walks along the wall at +2, three short decks at +6, and a crane cab with a secret at +16.'], ['First visit', 'The first big fight. The blue door unlocks when the room is clear.'], ['Second visit', 'The Titan, 8 m tall, comes out between you and the lift. The amber gate unlocks when it falls. It can reach every height.']] },
+  { id: 'repair', n: 6, name: 'Repair Line', at: [-107, -103], poly: [...belly(L.r0, -5, 146, 247), ...belly(L.r1, 5, 247, 146)], size: 'About 97 m along a curve · 14–24 m wide · 0, then −3 or +3', type: 'Gauntlet', facts: [['What happens', 'Robots drop off the overhead hooks into the low lane, coming into view round the bend.'], ['The high lane', 'The pattern store: giant forms for the Titan’s own grabs, and supplies.']] },
+  { id: 'bay', n: 7, name: 'The Last Bay', at: [-88, -121], poly: ring(-65, -115, 10.5).slice(0, -1), size: '21 m across, round · −3', type: 'Quiet, story', facts: [['What happens', 'A satellite on the bench, half taken apart. Its glass eye turns and follows you.'], ['Take', 'The amber card, by the way out.']] },
+  { id: 'tunnel', n: '', name: 'Tunnel', at: [-29, -91], poly: band(tunnel, t => 4.6 + Math.max(0, t - .86) * 38), size: 'About 75 m · −3, −6 under the Titan’s bay, up to 0', type: 'Quiet, dread', facts: [['What happens', 'Heavy steps overhead. Then a long shadow across the mouth.']] },
+  { id: 'lift', n: 9, name: 'Freight Lift ↑', at: [-28, -83], poly: ring(-31.5, -70.5, 10).slice(0, -1), size: '20 m across, round · from 0, up', type: 'Ending', facts: [['What happens', 'The brake lets go. The counterweight drops past you and the platform rises, looking back down on the frozen pour.']] },
 ];
 // [x, z, height]
-const at = (r, a, y) => [...arcPt(r, a), y];
-const inner = [['hoist', [[0, 0, 8], [-6, 5, 8], [-6, 8.25, 8]]], ['gallery', [[2.5, 10, 8], [2.5, 11.2, 8], [2.5, 16.8, 4.75], [-1.2, 18, 4.75], [-7, 18, 1.5], at(R, 18, 1.5), at(R, 10, 1.5), at(R, 2.3, 1.5), at(R, -2.4, 0), at(R, -12, 0), at(R, -23, 0), at(RO - 3.4, -27.2, 1.6), at(R, -23.9, 0), [-70, 8, 0]]], ['cast', [[-70, 1.5, 0], [-64, -10, 0], [-72, -20, 0], [-83.5, -24, 0]]], ['repair', [[-93, -25, 0], [-93, -92, 0], [-86, -95, 0], [-84.6, -99, 0], [-91, -100, 0], [-93, -105, 0]]], ['hall', [[-93, -119, 0], [...hallPt(238, 2), 0], [...hallPt(262, 13.2), 0], [...hallPt(262, 2.55), 7], ...hallArc(-98, -188, 1.7, 14).map(p => [...p, 7]), [...hallPt(156, 4.6), 7], [...hallPt(156, 1.7), 14], ...hallArc(156, 70, 1.7, 12).map(p => [...p, 14]), [...hallPt(59, 1.5), 14]]], ['control', [[...console_, 14]]]];
-const after = [['hall', [[...hallPt(59, 1.5), 14], [-56, -148, 0], [-56, -160, 0]]], ['quench', [[-56, -163, 0], [-44, -163, 0], [-30, -156.5, 0], [-18, -158, 0], [16, -158, 0]]], ['freight', [[26.6, -158, 0]]]];
-const spawns = {
-  C: [at(RO - 1.8, 6), at(RI + 1.8, 9), at(R + 1, 7), at(R - 2, 4), at(R - 1, -4), at(R - 2.2, -5.2), at(R + .2, -2.8), at(R - 1, -17), at(R + .2, -18), at(RO - 1.8, -13), at(RI + 1.8, -16), [-64, -40], [-60, -38], [-40, -34], [-66, -44], [-36, -40], [-44, -30], [-76, -46], [-36, -50], [-95, -50], [-91, -52], [-93, -56], [-95, -86], [-91, -88], [-18, -155], [-27, -164.6], [9, -165]],
-  W: [at(R, -2), at(R, -9), at(R, -20), [-50, -30], [-60, -40], [-40, -40], [-93, -60]],
-  T: [[-60, -20], [-40, -18], [-28, -46], [-74, -40], [-93, -35], [-93, -55], [-93, -73], [-93, -83], [12, -155.2]],
-  B: [[-50, -26], [-68, -50], [-93, -26], [-93, -44], [-93, -64], [-93, -96]],
-  S: [[-60, -54.2], [-18.8, -40], [-99, -70]]
-};
-const secrets = [['S1', ...arcPt(RO + 2.4, 12)], ['S2', -75, -22], ['S3', -89.6, -40], ['S4', ...duct]];
+const go = [
+  ['channel', [[3, -72, 0], [6.6, -63, 0], [5.8, -57, -2], [1, -46, -2], [5.8, -31, -2], [4.7, -24, -2], [1.6, -12, 2], [1, -9, 2]]],
+  ['control', [[-6, -3, 2], [-19, -6, 2], [-14, 2, 2], [-9.5, 8, 2]]],
+  ['gallery', [[-15, 13, 2], [-23, 16.4, 2], [-37, 18.6, -3], [-49, 17.4, -3], [-62, 14.4, 2], [-66, 14, 2]]],
+  ['crib', [[-69, 9, 2], [-69.6, 5, 2], [-69, -.7, 0]]],
+  ['cast', [[-61, -10, 0], [-46, -10.6, 0], [-32, -22, 0], [-33, -34, 0], [-42, -46, 0], [-62, -46, 0], [-76, -34, 0], [-88, -30, 0]]],
+  ['repair', [[-97, -31, 0], [-100.6, -38, 0], [-101.6, -47, -3], [-101.5, -66, -3], [-98, -82, -3], [-90, -94, -3], [-80, -104, -3]]],
+  ['bay', [[-73, -111.5, -3], [-67, -112, -3]]]];
+const back = [
+  ['tunnel', [[-60, -108, -3], [-52, -102.6, -6], [-45, -88, -6], [-48, -76, -6], [-57, -70, -6], [-66, -67.4, -6], [-74, -56, 0]]],
+  ['cast', [[-64, -50, 0], [-52, -51, 0], [-40, -52, 0]]],
+  ['lift', [[-36, -60, 0], [-32, -69, 0]]]];
+const smoothLegs = legs => { const all = smooth(legs.flatMap(l => l[1])); let k = 0; return legs.map(([id, p]) => { const l = { id, pts: all.slice(k, k + p.length * 8) }; k += p.length * 8; return l; }); };
+const goLegs = smoothLegs(go), backLegs = smoothLegs(back);
 
 const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
 function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
 const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
-let sel = 'cast';
+const ICE = '#a4e7e1', AMBER = '#f0c68a', RED = '#ff9a7a', BLUE = '#5fe3f0', EDGE = '#6e9795', ORANGE = '#e08a4a', FLOOR = '#d8ff9e';
 const quiet = { 'pointer-events': 'none' };
+let sel = 'cast';
 
 function drawPlan() {
   const s = $('plan'); s.replaceChildren();
   const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...quiet, ...extra });
   const shape = (pts, fill, stroke = 'none', extra = {}) => el(s, 'path', { d: d(pts, true), fill, stroke, 'stroke-width': .35, ...quiet, ...extra });
-  const dot = (x, z, r, fill, stroke = 'none') => el(s, 'circle', { cx: x, cy: z, r, fill, stroke, 'stroke-width': .35, ...quiet });
-  const text = (v, x, z, size = 2, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...quiet, ...extra }, v);
-  const small = { 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': .6, 'text-anchor': 'middle' };
-  const steps = (a, b, w) => path([a, b], '#557375', w, { 'stroke-dasharray': '.6 .6', 'stroke-linecap': 'butt' });
-  for (let x = -100; x <= 30; x += 10) path([[x, -176], [x, 36]], '#182527', .12);
-  for (let z = -170; z <= 30; z += 10) path([[-108, z], [38, z]], '#182527', .12);
-  // links: gallery gantry, vestibule, doorways, the corridor to the hall
-  shape(box(-9, 8, 3.6, 11.2), '#3d5658'); shape(box(-73.2, 4, -66.8, 11), '#22302f', '#5d7f7d'); shape(box(-86, -25.5, -83, -22.5), '#22302f', '#5d7f7d'); shape(box(-84, -3.7, -83, -.3), '#22302f', '#5d7f7d'); shape(box(-94.8, -119, -91.2, -104), '#22302f', '#5d7f7d');
-  for (const r of [...rooms].sort((p, q) => (p.id === 'control') - (q.id === 'control'))) {
-    const g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
-    const moves = r.id === 'hall' || r.id === 'control';
-    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: moves ? '#2a2f3a' : '#203b3c', stroke: r.id === sel ? '#a4e7e1' : '#6e9795', 'stroke-width': r.id === sel ? 1 : .4 });
-    g.onclick = () => pick(r.id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id); } };
+  const dot = (x, z, r, fill, stroke = 'none', w = .35) => el(s, 'circle', { cx: x, cy: z, r, fill, stroke, 'stroke-width': w, ...quiet });
+  const halo = { 'paint-order': 'stroke', stroke: '#0f181a', 'stroke-width': .6, 'text-anchor': 'middle' };
+  const text = (v, x, z, size = 1.6, fill = '#c9d8d4', extra = {}) => el(s, 'text', { x, y: z, 'font-size': size, style: `fill:${fill}`, ...halo, ...quiet, ...extra }, v);
+  const h = (v, x, z, size = 2) => text(v, x, z, size, FLOOR, { 'font-weight': 800 });
+  const butt = { 'stroke-linecap': 'butt' }, steps = { ...butt, 'stroke-dasharray': '.5 .5' };
+  for (let x = -120; x <= 36; x += 10) path([[x, -130], [x, 38]], '#182527', .12);
+  for (let z = -130; z <= 30; z += 10) path([[-122, z], [36, z]], '#182527', .12);
+  const room = id => {
+    const r = rooms.find(q => q.id === id), on = id === sel, g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
+    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: '#203b3c', stroke: on ? ICE : EDGE, 'stroke-width': on ? 1 : .4, ...(id === 'tunnel' ? { 'stroke-dasharray': '1.6 1' } : {}) });
+    g.onclick = () => pick(id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(id); } };
+  };
+  room('gallery');
+  shape([...arc(G.R + 1, -18, 16), ...arc(G.R - 6, 14, -16)], '#101b1e', EDGE, { 'stroke-dasharray': '1 1' });
+  for (let a = -16; a <= 16; a += 4) path([arcPt(G.R + 2.4, a), arcPt(G.R + 5.4, a - 1.5)], '#9fb0b2', .9, butt);
+  shape([[-75, 10.9], [-63.5, 10.9], [-63.5, 16.4], [-73, 16.4]], '#16343a', BLUE);
+  room('channel'); path(channel.slice(9, 40), '#38606a', 4.2);
+  room('tunnel');
+  shape([[-62, -60], [-52, -60], [-50, -77], [-64, -77]], '#2a2f3acc', EDGE);
+  room('lift'); shape(ring(-31.5, -70.5, 5.6), '#34504f', AMBER);
+  shape([[-96, -34], [-88, -32.5], [-88, -27.5], [-94, -27]], '#22302f', EDGE);
+  room('repair');
+  shape([...belly(56, 0, 170, 216), ...belly(61, 0, 216, 170)], '#101b1e', ORANGE);
+  room('bay'); room('control'); room('crib'); room('cast');
+  // casting floor: walks at +2 with a ramp at each end, decks at +6, the open trench, the wheel
+  for (const [a, b] of [[64, 104], [314, 325]]) { path(hallArc(a, b, 2.2), '#5a7d74', 3.6, butt); path(hallArc(a - 9, a, 2.2), '#5a7d74', 3.6, steps); path(hallArc(b, b + 9, 2.2), '#5a7d74', 3.6, steps); }
+  for (const [a, b] of [[146, 166], [196, 220], [340, 360]]) path(hallArc(a, b, 2.6), '#93aeb0', 1.8, butt);
+  path(ring(H.x, H.z, 11.4, 20, 160), '#0b1214', 4.2, butt); path(ring(H.x, H.z, 11.4, -26, 20, 20), '#0b1214', 4.2, steps); path(ring(H.x, H.z, 11.4, 160, 206, 20), '#0b1214', 4.2, steps);
+  dot(H.x, H.z, 9, '#3a2a1c', ORANGE); for (const [x, z] of ring(H.x, H.z, 6.6, 0, 330, 11)) dot(x, z, 1.2, '#0b1214', ORANGE, .25);
+  shape([[-73.4, -38.6], [-69, -38.6], [-69, -35], [-73.4, -35]], '#3a3320', AMBER);
+  // window, tool wall, satellite
+  path(hallArc(14, 56, -.6), ICE, 1.1); path(ring(-69, -.7, 9.6, 160, 100, 16), '#9fb0b2', .9, steps); dot(-64, -117, 2.4, RED);
+  const doors = [[[-.6, -9.8], [2.6, -9.6]], [[-11, 8.7], [-8, 8.7]], [[-70.6, 10.3], [-67.4, 10.3]], [[-71, -1.2], [-67, -.4]], [hallPt(229), hallPt(237)], [hallPt(289), hallPt(301)], [[-62, -107.2], [-59.6, -109.8]]];
+  for (const p of doors) path(p, AMBER, 1.3, butt); path([[-88.6, -32], [-88.6, -28]], BLUE, 1.3, butt);
+  path([[-19, -9.5], [-35, -59]], ICE, .25, { 'stroke-dasharray': '.6 1.2' }); path([[-9.5, 8.8], [-63.5, 13.4]], ICE, .25, { 'stroke-dasharray': '.6 1.2' });
+  if ($('titan').checked) { path(smooth([[-27, -9], [-31, -22], [-32, -38], [-40, -50], [-52, -54], [-57, -68]]), RED, .7, { 'stroke-dasharray': '.1 1.5' }); dot(-55, -51, 2.2, 'none', RED, .6); text('8 TITAN', -62, -52.6, 2.1, RED, { 'font-weight': 800 }); text('TITAN’S BAY', -57, -79, 1.7, RED); }
+  if ($('routes').checked) { const a = goLegs.flatMap(l => l.pts), b = backLegs.flatMap(l => l.pts); path(a, '#0f181a', 1.7); path(a, ICE, .7); path([[-65, -113], ...b], RED, .7, { 'stroke-dasharray': '2 1.4' }); }
+  if ($('pads').checked) for (const [p, q] of [[[-72, -48], hallPt(208, 2.6)], [[-28, -38], hallPt(350, 2.6)], [[-67, -20], hallPt(156, 2.6)], [hallPt(199, 2.6), [-73.6, -37]]]) {
+    const m = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (q[0] - p[0]) / m, z = (q[1] - p[1]) / m;
+    dot(...p, 1.25, '#0f181a', ICE, .5); dot(...p, .45, ICE); path([[p[0] + x * 1.5, p[1] + z * 1.5], [q[0] - x, q[1] - z]], ICE, .4);
+    shape([q, [q[0] - x * 1.5 - z * .8, q[1] - z * 1.5 + x * .8], [q[0] - x * 1.5 + z * .8, q[1] - z * 1.5 - x * .8]], ICE);
   }
-  // hoist house: parked car, window
-  shape(box(-2.6, -2.6, 2.6, 2.6), '#34504f', '#7fa5a0'); path([[-16, -4], [-16, 0]], '#a4e7e1', .8);
-  // gallery: stairs, step, booth, vestibule
-  steps([2.5, 11.2], [2.5, 16.8], 1.8); shape(box(-1.2, 16.8, 3.6, 19.3), '#3d5658'); steps([-1.2, 18], [-7, 18], 1.8);
-  path(arc(RI + 3, -28, 24), '#48666a', .5, { 'stroke-dasharray': '2 1' }); path(arc(RO - 3, -20, 24), '#48666a', .5, { 'stroke-dasharray': '2 1' });
-  path([arcPt(RI, 0), arcPt(RO, 0)], '#a6bebb', .6);
-  dot(...arcPt(RO - 3.4, -27.2), 2.2, '#2f4b4c', '#4aa3ff');
-  // casting floor
-  for (const p of [box(-70, -46, -56, -32), box(-46, -42, -32, -28)]) shape(p, '#101b1e', '#f0c68a');
-  path([[-81.2, -6], [-81.2, -48.3], [-75.3, -54.2], [-22.7, -54.2], [-18.8, -50.3], [-18.8, -12]], '#ffffff2a', 1.6);
-  steps([-78.6, -6.5], [-78.6, -20.5], 1.6); steps([-21.4, -8], [-21.4, -22], 1.6);
-  path([[-77, -51], [-22, -51]], '#48666a', .5); path([[-50, -51], [-50, -6]], '#48666a', .5);
-  shape(box(-76, -24, -36, -20), '#f0c68a14', '#f0c68a', { 'stroke-dasharray': '1.5 1' });
-  dot(-75, -22, 1.6, '#34504f', '#f0c68a'); dot(-78.8, -30, 1.2, '#0f181a', '#5fe3f0'); path([[-78.8, -30], [-75, -22.4]], '#5fe3f0', .25, { 'stroke-dasharray': '.8 .6' });
-  shape(box(-34, -66, -26, -56), '#172426', '#4d6a69'); dot(-68, -9, 1.8, '#ff8a3a');
-  // repair line: conveyor, side ramp, test bay, crib cradle
-  path([[-93, -16], [-93, -101]], '#48666a', .6, { 'stroke-dasharray': '2 1' }); steps([-99.1, -97], [-99.1, -86], 1.6);
-  shape([[-86, -89], [-67, -89], [-64, -92], [-64, -98], [-67, -101], [-86, -101]], '#22393b', '#6e9795'); shape(box(-83, -95.7, -81, -94.3), '#5fe3f0');
-  dot(-96.5, -3.2, 1.1, '#5fe3f055');
-  // furnace hall: rings, furnace, masts, pit, stairs, mains, charging bay, breakers
-  path(hallArc(-32, 292, 1.7, 64), '#ffffff24', 1.6); path(hallArc(-32, 172, 2.6, 40), '#f0c68a44', .5);
-  dot(-64, -132, 10, '#ffffff0a', '#4d6a69'); dot(-64, -132, 6, '#5a3a2a', '#ff8a3a'); shape(box(-77, -136, -75, -128), '#34504f', '#7fa5a0');
-  shape(box(-71, -153, -57, -146), '#101b1e', '#79aab0');
-  for (const a of [262, 128]) steps(hallPt(a, 13.2), hallPt(a, 2.55), 1.6);
-  for (const [a, b] of [[92, 150], [152, 194], [214, 286], [336, 392]]) path(hallArc(a, b, .9, 14), '#b5763a', .8);
-  path([...hallArc(-52, 48, 0, 1)].slice(0, 0).concat([[-52, -146], [-40, -148], [-35, -138], [-35, -126], [-40, -116], [-52, -118], [-56, -132], [-52, -146]]), '#ff9a7a', .45, { 'stroke-dasharray': '1.4 1' });
-  shape(box(-50, -104, -38, -90), '#1a2527', '#8a6a4a');
-  // quench channel water and the freight platform
-  shape(box(-40, -161.2, 16, -158.8), '#294a50', '#79aab0'); shape(box(20.95, -163.4, 32.25, -152.6), '#34504f', '#f0c68a');
-
-  const pts = legs => legs.flatMap(l => l[1]);
-  const a = pts(inner), b = pts(after);
-  path(a, '#0f181a', 1.7); path(a, '#a4e7e1', .7); path(b, '#f0c68a', .7, { 'stroke-dasharray': '2 1.4' });
-  let acc = 0;
-  for (let i = 1; i < a.length; i++) { const [p, q] = [a[i - 1], a[i]], L = Math.hypot(q[0] - p[0], q[1] - p[1]); acc += L; if (acc > 22 && L > 4) { acc = 0; el(s, 'path', { d: 'M1.6 0L-1.1 -1.2L-1.1 1.2Z', fill: '#a4e7e1', transform: `translate(${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2}) rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI})`, ...quiet }); } }
-  for (const [x, z, w, axis, c] of [[-6, 8.25, 3, 'x', '#c9d8d4'], [-70, 4.25, 3, 'x', '#c9d8d4'], [-83.5, -2, 3.4, 'z', '#c9d8d4'], [-84.5, -24, 3, 'z', '#4aa3ff'], [-85.4, -95, 6, 'z', '#c9d8d4'], [-93, -104.25, 3, 'x', '#ffa030'], [-56, -160.9, 3.4, 'x', '#c9d8d4']]) path(axis === 'x' ? [[x - w / 2, z], [x + w / 2, z]] : [[x, z - w / 2], [x, z + w / 2]], c, 1.3, { 'stroke-linecap': 'butt' });
-  for (const [deg, y] of [[238, 'ON FLOOR'], [172, '+7'], [70, '+14']]) { const [x, z] = hallPt(deg, .8); text('◆', x, z + 1.2, 3.6, '#f0c68a', small); const [tx, tz] = hallPt(deg, 6); text(`BREAKER ${y}`, tx, tz, 1.7, '#f0c68a', small); }
-  if ($('foes').checked) { for (const [k, list] of Object.entries(spawns)) for (const [x, z] of list) text(k, x, z + .8, 2.6, '#ff9a7a', { ...small, 'font-weight': 800 }); text('TITAN', -44, -96, 3, '#ff9a7a', { ...small, 'font-weight': 800 }); }
-  if ($('finds').checked) for (const [v, x, z] of secrets) { text('★', x, z + 1, 3.2, '#f0c68a', small); text(v, x + 3.2, z + .8, 1.9, '#f0c68a', small); }
-  for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], 2.7, '#eef6f2', { ...small, 'font-weight': 750 });
-  for (const [v, x, z, c] of [['START', 0, -4], ['BOOTH · BLUE CARD', -91, 20, '#4aa3ff'], ['STEP +1.5', -41, 14.5], ['PIT −3', -63, -34], ['PIT −3', -36, -37], ['CRANE +16', -56, -17.5, '#f0c68a'], ['CATWALK +6', -66, -57.6], ['CRUCIBLE', -68, -5.5, '#ff8a3a'], ['BLUE DOOR', -75, -25, '#4aa3ff'], ['TEST BAY · NOVA', -73, -86], ['AMBER CARD', -77, -98.5, '#ffa030'], ['AMBER DOOR', -103, -108, '#ffa030'], ['FURNACE', -64, -124], ['CHARGING BAY', -44, -87], ['DOME BREACH', -44, -141, '#ff9a7a'], ['SLAG PIT', -64, -149], ['CONSOLE +14', -20, -149], ['PLATFORM', 26.6, -149]]) text(v, x, z, 1.8, c ?? '#c9d8d4', small);
-  path([[6, 30], [28, 30]], '#edf2e9', .5); path([[6, 29], [6, 31]], '#edf2e9', .5); path([[28, 29], [28, 31]], '#edf2e9', .5);
-  text('22 m = 2 seconds at full run', 17, 27.5, 2.2, '#c9d8d4', { 'text-anchor': 'middle' });
+  dot(-69, 7, 1.5, '#0f181a', ICE, .6); dot(-69, 7, .6, ICE); path([[-71, 7.4], [-81, 8.6]], ICE, .25);
+  for (const [v, x, z] of [['0', 0, -70], ['−2', 10.4, -55], ['+2', -10, 1.8], ['+2', -19, 14.8], ['−3', -45, 22.4], ['+2', -76, 24.6], ['+2', -75, 3.4], ['0', -66, -27], ['−3', -52, -17.8], ['+2', -54, .9], ['+2', -28.6, -50.2], ['+6', -78.6, -43], ['+6', -78, -12.6], ['+6', -21, -30.4], ['+16', -71.2, -36.1], ['0', -103, -32], ['−3', -97.6, -51], ['+3', -113.6, -51], ['−3', -71.4, -118], ['−6', -41, -97], ['0', -31.5, -73.4]]) h(v, x, z, v === '+16' ? 1.5 : 2);
+  for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`.trim(), r.at[0], r.at[1], 2.3, '#eef6f2', { 'font-weight': 750 });
+  const turn = (a, x, z) => ({ transform: `rotate(${a} ${x} ${z})` });
+  for (const [v, x, z, c, e] of [['OUT OF THE RISER', 5, -79, ICE], ['BLUE CARD', -69, 14.3, BLUE], ['TRENCH', -45, 19.8], ['RACK AISLE', -83, 24.4], ['QUENCH GUN', -89, 9.4, ICE], ['CASTING', H.x, H.z + .2, '#ffcfa0'], ['WHEEL', H.x, H.z + 2.2, '#ffcfa0'], ['FROZEN POUR ABOVE', H.x, -41.2], ['CRANE CAB', -71.2, -32.8, AMBER], ['BLUE DOOR', -81, -26.4, BLUE], ['AMBER GATE', -24.4, -57.6, AMBER], ['HUNG CHASSIS', -108.4, -62, '#ffcfa0', turn(-90, -108.4, -62)], ['PATTERN STORE', -116, -67, undefined, turn(-82, -116, -67)], ['LOW LANE', -98.4, -67, undefined, turn(-84, -98.4, -67)], ['UNDER THE TITAN’S BAY', -29, -88.4], ['SATELLITE · AMBER CARD', -65, -127, RED]]) text(v, x, z, 1.6, c, e);
+  path([[4, 30], [26, 30]], '#edf2e9', .5); path([[4, 29], [4, 31]], '#edf2e9', .5); path([[26, 29], [26, 31]], '#edf2e9', .5);
+  text('22 m = 2 s at full run', 13, 27.4, 1.9);
 }
 
 function drawProfile() {
   const s = $('profile'); s.replaceChildren();
   let at = 0, prev = null;
-  const legs = [...inner, ...after].map(([id, pts]) => { const l = { id, from: at, pts: [] }; for (const p of pts) { if (prev) at += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([at, p[2]]); prev = p; } return l; });
-  const X = m => 46 + m / at * 940, Y = h => 180 - h * 11;
-  for (const h of [0, 7, 8, 14]) { el(s, 'path', { d: `M46 ${Y(h)}H986`, stroke: h ? '#26373a' : '#57787a', 'stroke-width': 1 }); if (h !== 7) el(s, 'text', { x: 40, y: Y(h) + 4, 'font-size': 10, 'text-anchor': 'end' }, h ? `+${h}` : '0'); }
+  const legs = [...goLegs, ...backLegs].map(({ id, pts }) => { const l = { id, from: at, pts: [] }; for (const p of pts) { if (prev) at += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([at, p[2]]); prev = p; } return l; });
+  const X = m => 46 + m / at * 940, Y = v => 75 - v * 15;
+  for (const v of [2, 0, -3, -6]) { el(s, 'path', { d: `M46 ${Y(v)}H986`, stroke: v ? '#26373a' : '#57787a', 'stroke-width': 1 }); el(s, 'text', { x: 40, y: Y(v) + 4, 'font-size': 10, 'text-anchor': 'end' }, v > 0 ? `+${v}` : `${v}`.replace('-', '−')); }
   legs.forEach((l, i) => {
-    const a = X(l.from), b = legs[i + 1] ? X(legs[i + 1].from) : X(at);
-    el(s, 'rect', { x: a + .5, y: 200, width: Math.max(b - a - 1, 3), height: 14, fill: l.id === sel ? '#a4e7e1' : '#b58f58' });
-    if (b - a > 25) el(s, 'text', { x: a, y: i % 2 ? 228 : 240, 'font-size': 10 }, rooms.find(r => r.id === l.id).name);
+    const a = X(l.from), b = legs[i + 1] ? X(legs[i + 1].from) : X(at), r = rooms.find(q => q.id === l.id);
+    el(s, 'rect', { x: a + .5, y: 200, width: Math.max(b - a - 1, 3), height: 14, fill: l.id === sel ? ICE : '#b58f58' });
+    el(s, 'text', { x: Math.min(a, 910), y: i % 2 ? 228 : 242, 'font-size': 10 }, r.name);
   });
-  el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: '#a4e7e1', 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
+  el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: ICE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
   $('route-note').textContent = `About ${Math.round(at / 10) * 10} m of running on the main route`;
 }
 
 function card() {
   const i = rooms.findIndex(r => r.id === sel), r = rooms[i];
-  $('c-name').textContent = `${r.n} ${r.name}`; $('c-size').textContent = r.size; $('c-type').textContent = r.type;
+  $('c-name').textContent = `${r.n} ${r.name}`.trim(); $('c-size').textContent = r.size; $('c-type').textContent = r.type;
   $('c-facts').replaceChildren(...r.facts.map(([k, v]) => { const w = document.createElement('div'), t = document.createElement('dt'), x = document.createElement('dd'); t.textContent = k; x.textContent = v; w.append(t, x); return w; }));
   for (const [id, step] of [['prev', -1], ['next', 1]]) { const to = rooms[i + step]; $(id).disabled = !to; $(id).onclick = () => to && pick(to.id); }
 }
 function render() { drawPlan(); drawProfile(); card(); }
 function pick(id) { sel = id; history.replaceState(null, '', `#${id}`); render(); }
-$('foes').onchange = $('finds').onchange = drawPlan;
+for (const id of ['routes', 'titan', 'pads']) $(id).onchange = drawPlan;
 if (rooms.some(r => r.id === location.hash.slice(1))) sel = location.hash.slice(1);
 render();
 </script>

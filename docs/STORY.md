@@ -98,7 +98,7 @@ About **1,200 km up**, where an orbit lasts centuries without engine burns. (At 
 ### AEGIS strikes in play **[locked]**
 A satellite rams the station at orbital speed: a huge impact, the structure lurches, a section is torn away. No beams. Satellites take a few minutes to arrive after spotting heat, so a strike lands minutes after its cause.
 
-**[implemented — the Foundry build, today's Level 2 slot]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the Foundry build it lands 2–3 minutes after the furnace is lit; it moves with the furnace hall to the Reactor (Level 5).
+**[implemented — the Foundry build, today's Level 3; it moves to Level 5 with the furnace hall]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the Foundry build it lands 2–3 minutes after the furnace is lit; it moves with the furnace hall to the Reactor (Level 5).
 
 ### Time
 Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven years** (435 cycles past the scheduled wake at cycle 12).
@@ -203,7 +203,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 Where the game takes the camera, letterboxed and skippable (Part 5), because the line only makes sense if you're looking at the right thing, or the player might walk away mid-scene. **All kept for now (Chris, 2026-12-10); he'll name which to cut when he plays through.** Each a few seconds.
 - **Level 1:** the crane console failing; the sleeper board dropping to 1,472.
 - **Level 2:** the revelation in the stranded lift car; the pipe and the keycard in the Tower Hall, from a camera of its own; the confession at SPARK's dock; the start of the plan in the water tank.
-- **Level 3:** the control room window (the freight lift's gate, then the Titan walking past); the satellite on the repair line.
+- **Level 3:** the control room window (the freight lift's gate, then the Titan walking past); the satellite in the last bay, at the end of the repair line.
 - **Level 4:** the child's bunk; Briggs's message and the war-room memory.
 - **Level 5:** the decision at the reactor; the Titan's entrance (HALCYON's line as she sends it); climbing out through the roof.
 - **Level 6:** Earth, as you crest the rim; the flare.
@@ -297,14 +297,14 @@ What later levels build on:
 - HALCYON keeps a garden alive for the day everyone wakes.
 
 ### Level 3 — Foundry: "That's one of mine" **[locked]**
-**The script is in [`level-3/script.md`](level-3/script.md),** the source of truth for this level's story and every line in it. The rooms, the map and the build order are beside it: start at [`level-3/README.md`](level-3/README.md). The game still has the old Foundry. **[refit needed]**
+**The script is in [`level-3/script.md`](level-3/script.md),** the source of truth for this level's story and every line in it. The rooms and the build order are beside it: start at [`level-3/README.md`](level-3/README.md). [The map](../public/level-3-map.html) is published with the game. Designed on 2026-12-26, not built: the game still has the old Foundry. **[refit needed]**
 
 What later levels build on:
 - **The satellites are his.** They are AEGIS, he built them to stop missiles, and they killed the 712. That it was also his *order* waits for Level 4.
 - **The transmitter commands them,** which is why Chief Briggs wanted him there. From here the goal is both: call Earth, and stand them down.
 - **The Foundry serviced the satellites** under the civilian cover, like the real spy satellites flown under a civilian science programme (Part 3).
 - **You fight and beat the Titan here** (decision 225), not in Level 5.
-- **You carry a cold weapon,** the quench gun, from the Tool Crib.
+- **You carry a cold weapon,** the quench gun. Every player has it: the Tool Crib is on the only way through.
 - **HALCYON has worked out the plan** from your route, and says so as the freight lift rises. From here she escalates.
 - **The furnace hall leaves the Foundry** to become the reactor room in Level 5 (decision 142), without the Titan.
 
@@ -679,7 +679,8 @@ Both are in [`DECISIONS.md`](DECISIONS.md). Read it before proposing a change.
 
 ### Where we are (2026-12-16)
 - **The story is complete and written:** every level's dialogue (Part 7; Level 2's is in [`level-2/script.md`](level-2/script.md)) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
-- **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into the playable Foundry build until the next campaign levels are ready.
+- **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into Hydroponics, and Hydroponics' into the old Foundry.
+- **Level 3 is redesigned with Chris, not built** (decisions 225–237).
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.

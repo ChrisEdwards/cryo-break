@@ -9,8 +9,8 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 | Your job | Read |
 |---|---|
 | Lines, triggers, a story scene | [script.md](script.md) |
-| Shapes and coordinates | [map.html](map.html), to scale. Once a room is built, its code wins |
-| What the game has now | [the as-built map](../../public/level-3-map.html), `src/levels/foundry/` |
+| Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
+| What the game has now | [the as-built map](as-built-map.html), `src/levels/foundry/`. Both go when the redesign replaces them |
 | Method | skills `level-design`, `room-blockout`, `level-refit`, `new-enemy` |
 
 Items marked **[proposal]** are Claude's and need Chris's word before they are built.

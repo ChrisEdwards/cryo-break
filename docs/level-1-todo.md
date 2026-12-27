@@ -123,7 +123,7 @@ The pressure release, ignition crack, gas blast, rail fracture and crane drive h
 
 `spirelift.ts`, `build.ts` (`SPIRE` and the zone G geometry).
 
-- [x] **8.a** Removed the Foundry landing, silhouette and callout. The loader cameo is reserved for the Level 3 hoist-house window.
+- [x] **8.a** Removed the Foundry landing, silhouette and callout. The loader cameo is reserved for Level 3's control room window.
 - [x] **8.b** The shaft has a single landing 13.6 m above the Deck 2 sill. Green service lights frame the sealed pressure shutter, and the cage readout tracks progress to *DECK 3 · HYDROPONICS* while the counterweight passes.
 - [x] **8.c** SPARK *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*
 - [x] **8.d** HALCYON *"There is no one to call, Engineer."*
