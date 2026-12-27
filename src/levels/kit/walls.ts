@@ -14,6 +14,8 @@ export const PANEL_FACE = 0.085;
 const BACK = 0.045;
 
 export interface WallStyle {
+  /** Replace the construction along a run while retaining outline and opening handling. */
+  buildRun?: typeof wallRun;
   panel: Paint; lower: Paint; frame: Paint; metal: Paint; plinth: Paint;
   /** Kinds to deal out, repeated for weight. */
   kinds: PanelKind[]; lowerKinds: PanelKind[];
@@ -78,7 +80,7 @@ export interface WallOptions extends RunOptions {
 export function walls(b: LevelBuilder, o: WallOptions) {
   const style: WallStyle = { ...SAGE_WALL, ...o.style };
   const all = runs(o.outline, o);
-  for (const run of all) wallRun(b, run, style, o);
+  for (const run of all) (style.buildRun ?? wallRun)(b, run, style, o);
   return all;
 }
 

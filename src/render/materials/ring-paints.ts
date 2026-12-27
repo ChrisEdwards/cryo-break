@@ -160,7 +160,7 @@ export const RING_PAINTS = p({
   pleat: { layer: 'brushed', tint: 0xc2c0c4, metal: 0.55, rough: -0.08, relief: 0.35, tile: 1.3, wear: 'polish', clean: true },
   // Foundry. Scorch and traffic are local to the work, never in the repeating tile.
   boneCeramic: { layer: 'ceramic', tint: 0xdbcdbb, metal: 0, wear: 'chalk' },
-  scorchedCeramic: { layer: 'ceramic', tint: 0xb49375, metal: 0, rough: 0.09, wear: 'chalk' },
+  scorchedCeramic: { layer: 'ceramic', tint: 0xd3bfa9, metal: 0, rough: 0.09, wear: 'chalk' },
   hullBlack: { layer: 'steel', tint: 0x344052, metal: 0.48 },
   foundryOrange: { layer: 'kilnEnamel', tint: 0xc3561b, metal: 0.14 },
   foundryBlue: { layer: 'steel', tint: 0x284c82, metal: 0.23 },

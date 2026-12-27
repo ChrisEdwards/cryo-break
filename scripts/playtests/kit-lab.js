@@ -13,6 +13,17 @@ const VIEWS = {
   clinic: [[79.5, 0, -8.6], [79, 2, -3]], 'clinic-near': [[77.6, 0, -4.8], [76.4, 1.7, -3]], 'deck-door': [[81, 0, -8.5], [86, 1.7, -8.5]], 'door-near': [[84.2, 0, -7.4], [86, 1.7, -9.2]], cryo: [[72.9, 0, -4.4], [84, 2, -12]],
   wm4a: [[79.05, 0, -10.6], [78.2, 2.05, -14]], wm4b: [[78, 0, -5.6], [77.6, 2.05, -3]], arch: [[99, 0, -4.2], [99, 3.1, -13.6]], 'arch-side': [[93.4, 0, -8.8], [97, 2.6, -13.6]], pipes2: [[95.6, 0, -11.6], [95.2, 1.6, -13.5]], socket: [[97.5, 0, -11.3], [96, 0.4, -13.4]], splice: [[97, 0, -11.9], [96, 2, -13.3]],
 };
+// FM6 and FM7. Distances are measured to the detail, including for views looking up or down.
+const samples = {
+  ceramic: [118, 2.1, -11.92], smoke: [122, 1.9, -11.92], repair: [125.7, 2.1, -11.92],
+  web: [120, 3.25, -11.66, -0.78, 0.12], vaultKit: [122, 4.3, -9, 0.3, -0.74],
+};
+for (const [part, [x,y,z,s = -0.24,t = 0]] of Object.entries(samples)) {
+  for (const d of [1,4,15]) {
+    const k = Math.min(1, (y + 0.25) / (Math.abs(t) * d || 1));
+    VIEWS[part + d] = [[x + s*d, y - 1.62 + t*d*k, z + Math.sqrt(1-s*s-t*t*k*k)*d], [x,y,z]];
+  }
+}
 const out = {};
 g.player.god = true;
 for (const [name, [from, at]] of Object.entries(VIEWS)) {

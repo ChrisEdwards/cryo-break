@@ -1,5 +1,6 @@
 // Every part of the frozen ring's kit in one place, for judging up close: ?level=kit-lab. Add a part to the kit, add
 // it here, and add a view of it to scripts/playtests/kit-lab.js.
+import { foundryLab } from './foundry-lab';
 import { blockIncline, blockMesh, blockWalls, slabGeometry, type Outline } from '../levels/shared/blockout';
 import { ceiling } from '../levels/kit/ceiling';
 import { AMBER, bulkhead, growStrip, lantern, lowLamp, mount, panelLight } from '../levels/kit/fixtures';
@@ -186,6 +187,7 @@ export const kitLab: LevelDef = {
     b.data.zones.push({ id: 'cryo', name: 'CRYO DECK', min: [71, -1, -15.5], max: [109, 12, 1], checkpoint: [74, 0, -8.5], yaw: 0, reverb: 'hall',
       fog: 0x10131f, fogDensity: 0.012, cold: 0.6, exposure: 1.15, sky: 0xc4c6d8, ground: 0x2c2a38, amb: 0.6 });
     cryo(b);
+    foundryLab(b);
   },
   script: () => ({ objective: () => 'Walk the kit.' }),
 };
