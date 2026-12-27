@@ -1,0 +1,26 @@
+.level-maps {
+  display: flex;
+  gap: clamp(12px, 3vw, 40px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.level-maps a {
+  display: flex;
+  align-items: baseline;
+  gap: .6em;
+  min-height: 44px;
+  padding: 6px 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: .95rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.level-maps span { font: 600 .78rem var(--mono); color: var(--ice); }
+.level-maps a:hover { color: var(--ice); border-color: currentColor; }
+.level-maps [aria-current] { color: var(--ink); border-color: var(--amber); }
+.level-maps [aria-current] span { color: var(--amber); }
+@media (max-width: 480px) {
+  .level-maps { justify-content: space-between; }
+  .level-maps a { flex-direction: column; gap: 4px; font-size: .84rem; }
+}

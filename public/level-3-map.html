@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Foundry map</title>
+<link rel="stylesheet" href="level-maps.css">
 <style>
 :root{--page:#111718;--panel:#172022;--map:#0f181a;--line:#334447;--ink:#edf2e9;--muted:#aebfbd;--ice:#a4e7e1;--green:#b8ed9b;--amber:#f0c68a;--red:#ff9a7a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page)}
 *{box-sizing:border-box}body{margin:0}h1,h2,h3,p,figure,dl,dd{margin:0}a{color:var(--ice);text-underline-offset:.2em}
@@ -28,9 +29,14 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
 </head>
 <body>
 <header>
+  <nav class="level-maps" aria-label="Level maps">
+    <a href="level-1-map.html"><span>01</span> Wake Cycle</a>
+    <a href="level-2-redesign.html"><span>02</span> Hydroponics</a>
+    <a href="level-3-map.html" aria-current="page"><span>03</span> Foundry</a>
+  </nav>
   <p class="eyebrow">Level 3 · map to scale · as built</p>
   <h1>Foundry</h1>
-  <p class="lede">Deck 6 as it is in the code: shapes, coordinates, heights, doors and the route. x east, z south, metres. The furnace hall is <a href="../STORY.md">planned to move to Level 5</a>. Click an area for what happens in it.</p>
+  <p class="lede">Deck 6 as it is in the code: shapes, coordinates, heights, doors and the route. x east, z south, metres. The furnace hall is <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">planned to move to Level 5</a>. Click an area for what happens in it.</p>
 </header>
 <main>
   <div class="controls">
@@ -63,7 +69,7 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     </ol>
   </section>
 </main>
-<footer><a href="../STORY.md">Story: Level 3 script (Part 7)</a><a href="../../src/levels/foundry/build.ts">Geometry code</a></footer>
+<footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">Story: Level 3 script (Part 7)</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/src/levels/foundry/build.ts">Geometry code</a></footer>
 <script>
 'use strict';
 const rad = a => a * Math.PI / 180;

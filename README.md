@@ -8,11 +8,11 @@ A fast first-person shooter in the browser. You wake from a failed cryo-pod aboa
 
 ## The campaign
 
-| Level | | What happens |
+| Level | Interactive map | What happens |
 | --- | --- | --- |
-| 1 | **Wake Cycle** | Break out of your pod, find the keycards, reach the Spire Lift. |
-| 2 | **Hydroponics** | A frozen farm. Turn two valves, win the fight, climb the pipe. |
-| 3 | **Foundry** | Eleven years cold. Light the arc furnace and survive what answers. |
+| 1 | **[Wake Cycle](https://chrisedwards.github.io/cryo-break/level-1-map.html)** | Break out of your pod, find the keycards, reach the Spire Lift. |
+| 2 | **[Hydroponics](https://chrisedwards.github.io/cryo-break/level-2-redesign.html)** | A frozen farm. Turn two valves, win the fight, climb the pipe. |
+| 3 | **[Foundry](https://chrisedwards.github.io/cryo-break/level-3-map.html)** | Eleven years cold. Light the arc furnace and survive what answers. |
 
 All three are playable from start to finish, with voiced dialogue, recorded music and sound, and secrets to find. Your weapons and ammo carry from one level to the next.
 
