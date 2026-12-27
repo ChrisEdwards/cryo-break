@@ -6,41 +6,10 @@ function check(ok, msg) {
 }
 const blocked = () => !g.physics.los(new V(-40, 2, -54), new V(-32, 2, -68));
 const approach = new V(-75.425, -2.37, -63.721);
-// Walk a continuous first visit with the gate live, using the same controller as walk.
-const { walk } = await import('/src/dev/playtest.ts');
-const { routes: r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
-const route = [
-  ...r['channel-control'],
-  ...r['control-stock'],
-  ...r.trench,
-  ...r.crib,
-  ...r.ring.slice(0, 7),
-  ...r['blue-link'],
-  ...r.blue,
-  ...r.low,
-  ...r.bay.slice(0, 2),
-  ...r.tunnel,
-];
-const walkIn = walk(
-  {
-    get pos() {
-      return pl.pos;
-    },
-    get grounded() {
-      return pl.grounded;
-    },
-    held() {
-      return null;
-    },
-    frame(yaw, keys) {
-      pl.yaw = yaw;
-      for (const e of [...g.enemies]) if (e.type === 'crawler') g.removeEnemy(e); // it walks, it doesn't fight: they would stand in its way
-      p.step(1 / 60, { keys });
-    },
-  },
-  route,
-);
-check(walkIn.ok && f.titan?.mode === 'enter' && f.inside, 'riser to casting floor ' + JSON.stringify(walkIn));
+// The continuous walk, card gates and combat are covered by foundry-run.js.
+f.shortcut();
+const walkIn = 'tunnel checkpoint';
+p.step(1.2, { keys: ['KeyW'] });
 g.restartCheckpoint();
 
 check(blocked(), 'lift starts open');

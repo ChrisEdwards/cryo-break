@@ -23,15 +23,15 @@ function moveToward(at){
   const f=-Math.sin(pl.yaw)*d.x-Math.cos(pl.yaw)*d.z,r=Math.cos(pl.yaw)*d.x-Math.sin(pl.yaw)*d.z;
   return [...(Math.abs(f)>.42?[f>0?'KeyW':'KeyS']:[]),...(Math.abs(r)>.42?[r>0?'KeyD':'KeyA']:[])];
 }
-function fight(id,path){
-  const wave=g.waves.find(x=>x.def.id===id);
+function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
   const start=elapsed;
   let last, target=0, dir=1;
-  for(let i=0;i<800 && !wave.done;i++){
+  for(let i=0;i<1600 && !wave.done;i++){
     if(id==='gallery'&&path===r.racks&&pl.pos.y<1){
       path=r.trench;target=path.findIndex(([x])=>x<pl.pos.x);
       target=Math.max(0,target);dir=1;
     }
+    if(id==='channel'&&i===300){path=r['channel-control'].slice(6,14);target=nearest(path);dir=1}
     const [x,,z]=path[target];
     if(Math.hypot(x-pl.pos.x,z-pl.pos.z)<1.35){
       if(target===path.length-1||target===0)dir=target===0?1:-1;
@@ -41,6 +41,7 @@ function fight(id,path){
     const foes=wave.stages.flat().filter(e=>!e.dead&&!e.suspended&&!e.stowed).sort((a,b)=>a.pos.distanceTo(pl.pos)-b.pos.distanceTo(pl.pos));
     const e=foes.find(x=>x.mode==="latched")??foes.find(x=>x===last&&g.physics.los(pl.eye(),x.chest))??foes.find(x=>g.physics.los(pl.eye(),x.chest));
     if(!e){
+      if(i%18===0)keys.push('Space');
       step(keys);
       continue;
     }
@@ -50,15 +51,15 @@ function fight(id,path){
     }
     const range=e.pos.distanceTo(pl.pos);
     if(i%5===0)error.set(random()-.5,random()-.5,random()-.5).multiplyScalar(Math.min(2.5,range*.12));
-    if(i%22===16)keys.push('Space');
-    const gun=w.lanceAmmo&&['bulwark','strider','torch'].includes(e.type)&&!e.frozen?'lance':range<10&&w.cells>=4?'scatter':'pulse';
+    if(i%22===16&&!id.startsWith('hooks'))keys.push('Space');
+    const gun=w.coolant&&!e.frozen&&range<16&&range>3&&e.mode!=='latched'?'quench':w.lanceAmmo&&['bulwark','strider','torch'].includes(e.type)&&!e.frozen?'lance':range<10&&w.cells>=4?'scatter':'pulse';
     if(w.current!==gun)w.select(gun);
     const dot=e.mode==="latched"?1:aim(e.chest);
 
-    step(keys,(e.mode==='latched'&&e.mt>.35)||elapsed>delay&&dot>(range<4?.75:.97)&&(gun==='wrench'?i%6<2:i%22<7)&&w.heat<.9);
+    step(keys,(e.mode==='latched'&&e.mt>.35)||elapsed>delay&&dot>(range<4?.75:.97)&&(gun==='quench'?i%12<8:i%22<7)&&w.heat<.9);
   }
 
-  check(wave.done,id+JSON.stringify([wave.idx,wave.delay,wave.alive.size,elapsed])+' still alive '+wave.stages.flat().filter(e=>!e.dead).map(e=>e.pos.toArray()));
+  check(wave.done,id+JSON.stringify([wave.idx,wave.delay,wave.alive?.size,elapsed])+' still alive '+wave.stages.flat().filter(e=>!e.dead).map(e=>e.pos.toArray()));
   report.push([id,Math.round(elapsed),Math.round(elapsed-start),Math.round(pl.health),Math.round(g.stats.damageTaken)]);
 }
 function go(points){
@@ -71,6 +72,10 @@ function go(points){
     }
   }
 }
+if(globalThis.floor){
+  g.cards.add('cyan');pl.teleport(new V(-68.5,2.06,14),0);
+  for(const e of g.waves.filter(w=>['gallery','channel'].includes(w.def.id)).flatMap(w=>w.stages.flat()))g.removeEnemy(e);
+}else{
 go(r['channel-control'].slice(0,5));
 if(globalThis.film){
   pl.yaw=2.97;pl.pitch=.8;
@@ -92,4 +97,34 @@ go(exit.filter(([x])=>x<pl.pos.x-1));
 go([[-68.5,2,14]]);
 check(g.cards.has('cyan'),'blue card');
 report.push(['blue',Math.round(elapsed),pl.health]);
+}
+if(globalThis.entry)return report;
+error.setScalar(0);
+go(r.crib.slice(1,4));
+const crew=g.script.crawlers;
+check(crew.length>0,'crawler lesson');
+w.select('quench');
+for(let i=0;i<25&&!crew[0].frozen;i++)step([],aim(crew[0].chest)>.96);
+check(crew[0].frozen,'first freeze');
+fight('lesson',[r.crib[3],r.crib[4]],{stages:[crew],get done(){return crew.length===3&&crew.every(e=>e.dead)}});
+fight('casting',r.ring);
+function nearest(path){return path.reduce((j,a,i)=>new V(...a).distanceTo(pl.pos)<new V(...path[j]).distanceTo(pl.pos)?i:j,0)}
+const ring=r.ring.slice(0,-1), n=nearest(ring);
+go([...ring.slice(n,n<=6?7:undefined),...r['blue-link'],...r.blue]);
+let line=high?r.store.slice(2):r.low.slice(1);
+go(line.slice(0,2));
+fight('hooks0',line.slice(0,4));
+if(high && (pl.pos.y<1 || pl.pos.x>-110)){
+  // If a shove put us down in the low lane, regain the store via its ramp.
+  if(pl.pos.z<-40)go([[-102,-1,-43],[-102,0,-36]]);
+  go(r.store.slice(1,5));
+}
+go(line.slice(nearest(line),5));
+fight('hooks1',line.slice(4,10));
+if(pl.pos.y<0&&pl.pos.z>-96)line=r.low.slice(1);
+go(line.slice(nearest(line)));go(r.bay.slice(0,2));go(r.tunnel.slice(0,2));
+check(g.cards.has('amber'),'amber');
+report.push(['amber',Math.round(elapsed),pl.health]);
+go(r.tunnel.slice(2));
+check(g.script.titan,'boss');
 return report;

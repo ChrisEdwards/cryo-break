@@ -1,4 +1,4 @@
-import { galleryPaths } from './layout';
+import { galleryPaths, repairPaths } from './layout';
 import type { Crawler } from '../../game/crawler';
 import { groundNavigation } from '../hydroponics/ground-navigation';
 import { Vector3 } from 'three';
@@ -43,16 +43,11 @@ export function entry(b: LevelBuilder) {
   );
   b.data.pickups.push(
     { kind: 'overcharge', pos: [6.6, 0.8, -63] },
-    { kind: 'overcharge', pos: [-10, 2.8, 10] },
-    { kind: 'overcharge', pos: [-43, 2.8, 23.4] },
-    { kind: 'overcharge', pos: [-31, -0.2, 17.2] },
-    { kind: 'overcharge', pos: [-41, -2.2, 18] },
     { kind: 'card_cyan', pos: [-68.5, 2.85, 14] },
     { kind: 'health', pos: [4, -1.2, -28], amount: 25 },
     { kind: 'cells', pos: [1, 2.8, -11], amount: 60 },
     { kind: 'health', pos: [-18, 2.8, 16], amount: 30 },
     { kind: 'cells', pos: [-37, 2.8, 23], amount: 45 },
-    { kind: 'health', pos: [-43, -2.2, 18], amount: 25 },
   );
 }
 
@@ -76,12 +71,14 @@ export function fitPipe(g: Game) {
 }
 
 export function readyCrews(g: Game) {
-  const navigate = groundNavigation(g.physics, galleryPaths);
+  const gallery = groundNavigation(g.physics, galleryPaths);
+  const hooks = groundNavigation(g.physics, repairPaths);
   for (const wave of g.waves) for (const e of wave.stages.flat()) {
     e.hold = true;
     if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
-    if (wave.stages[1]?.includes(e)) e.stowed = true;
-    if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;
+    if (!wave.stages[0].includes(e)) e.stowed = true;
+    const navigate = wave.def.id === 'gallery' ? gallery : wave.def.id.startsWith('hooks') ? hooks : null;
+    if (!navigate || e.type !== 'crawler') continue;
     let next = -1, goal: Vector3 | null = null;
     (e as Crawler).chasePoint = from => {
       if (g.time.now >= next) {

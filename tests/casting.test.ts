@@ -60,10 +60,11 @@ it.each([
   const pos = new Vector3(arch[0], 2, 14),
     zone = { id: 'gallery' },
     owned = new Set<string>(),
-    crawlers: { dead: boolean }[] = [];
+    crawlers = Array.from({length: 3}, () => ({dead: false, stowed: true, readiness: 0, release: vi.fn(), alert: vi.fn()}));
   const collectPickup = vi.fn(() => owned.add('quench'));
   const script = new Casting({
     player: { pos },
+    cards: new Set(),
     zone,
     flags: new Set(),
     weapons: { owned },
@@ -72,19 +73,21 @@ it.each([
       this.pickups.push({ mesh: new Group() });
     },
     collectPickup,
-    spawnEnemy: () => crawlers[crawlers.push({ dead: false }) - 1],
     hud: { toast: vi.fn() },
   } as unknown as Game);
+  Object.assign(script, { crawlers, blue: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
   script.update();
   expect(collectPickup).not.toHaveBeenCalled();
   zone.id = id;
   pos.z = z;
   for (let i = 0; i < 3; i++) script.update();
   expect(collectPickup).toHaveBeenCalledTimes(1);
-  expect(crawlers).toHaveLength(1);
+  script.update(2);
+  expect(crawlers[0].readiness).toBe(0.5);
+  expect(crawlers[1].stowed).toBe(true);
   crawlers[0].dead = true;
   for (let i = 0; i < 3; i++) script.update();
-  expect(crawlers).toHaveLength(3);
+  expect(crawlers.slice(1).every(e => !e.stowed)).toBe(true);
 });
 
 it('keeps the lift shut on the first visit and on restart, then remembers the kill', async () => {
@@ -102,6 +105,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       scene: new Scene(),
       mats: {},
       player: { pos },
+      cards: new Set(['amber']),
       flags,
       zone,
       checkpoint,
@@ -164,4 +168,53 @@ it('recoils along a clear lane away from the player, including when backed again
       expect(step.length()).toBeLessThanOrEqual(ring.lane(pos, step.clone().normalize(), 9).length + 1e-6);
     }
   }
+});
+
+it.each(['damage','close','frozen','kill'])('wakes the whole waiting crew on %s', cue => {
+  const player = { pos: new Vector3(0,0,0) };
+  const script = new Casting({player} as unknown as Game);
+  const crew = [1,2,3].map(i => ({
+    hp: 110, maxHp: 110, frozen: 0, dead: false, pos: new Vector3(12+i,0,0), canSee: () => true,
+    stowed: true, hold: true, alert: vi.fn(), release: vi.fn(),
+  }));
+  Object.assign(script, { waiting: [crew] });
+  script['checkCrews']();
+  expect(crew.every(e => e.stowed)).toBe(true);
+  if (cue === 'damage') crew[0].hp -= 30;
+  if (cue === 'close') player.pos.x = 6;
+  if (cue === 'frozen') crew[0].frozen = 3;
+  if (cue === 'kill') crew[0].dead = true;
+  script['checkCrews']();
+  script['checkCrews']();
+  for (const e of crew.filter(e=>!e.dead)) {
+    expect(e.stowed).toBe(false);
+    expect(e.alert).toHaveBeenCalledOnce();
+  }
+});
+
+it('requires both the blue card and the last kill, then amber for dispatch and a return trip for the mouth', () => {
+  const cards = new Set<string>(), flags = new Set<string>();
+  const blue = vi.fn(), mouth = vi.fn(), dispatch = vi.fn();
+  const script = new Casting({cards,flags} as unknown as Game);
+  Object.assign(script,{blue,mouth,dispatch});
+  function check(b:boolean,d:boolean,m:boolean) {
+    script['gates']();
+    expect(blue).toHaveBeenLastCalledWith(b);
+    expect(dispatch).toHaveBeenLastCalledWith(d);
+    expect(mouth).toHaveBeenLastCalledWith(m);
+  }
+  check(true,true,true);
+  cards.add('cyan');
+  check(true,true,true);
+  flags.add('casting_clear');
+  check(false,true,true);
+  cards.delete('cyan');
+  check(true,true,true);
+  cards.add('cyan');
+  cards.add('amber');
+  check(false,false,true);
+  Object.assign(script,{inbound:true});
+  check(false,false,false);
+  Object.assign(script,{inside:true});
+  check(true,false,true);
 });

@@ -152,7 +152,7 @@ export class Player {
 
   damage(amount: number, from?: THREE.Vector3) {
     if (this.dead || this.god) return;
-    amount *= this.g.diff.dmg;
+    amount *= this.g.diff.dmg * (this.g.script?.incomingDamage?.() ?? 1);
     this.sinceHurt = 0;
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, amount * T.player.shieldAbsorb);

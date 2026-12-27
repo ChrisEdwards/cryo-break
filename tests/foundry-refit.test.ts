@@ -197,3 +197,20 @@ it('stages the channel ambush, covers both branches and puts blue within reach o
     }
   } finally { physics.world.free(); }
 });
+
+it('keeps supplies finite and sends the loader crews around the ring and off the line', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    const b = new LevelBuilder(physics);
+    foundryRefit.build(b);
+    const { waves, pickups } = b.data;
+    const arena = waves.find(w=>w.id==='casting')!;
+    expect(arena.waves.map(w=>w.length)).toEqual([6,6,6]);
+    expect(arena.waves.flat().filter(e=>e.type==='strider'&&e.pos[1]===6)).toHaveLength(2);
+    expect(waves.filter(w=>w.id.startsWith('hooks')).flatMap(w=>w.waves.flat()).filter(e=>e.hang)).toHaveLength(6);
+    expect(pickups.find(p=>p.kind==='card_amber')?.lockedUntil).toBe('bay_clear');
+    expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(2);
+    expect(pickups.filter(p=>p.kind==='health')).toHaveLength(4);
+  } finally { physics.world.free(); }
+});

@@ -1,0 +1,17 @@
+const pl=g.player, f=g.script;
+pl.god=true;
+for (const [id,pos,at] of [
+ ['blue-locked',[-79,0,-30],[-89,2,-30]],
+ ['training',[-69,0,-4],[-70,.5,-10]],
+ ['east-floor',[-47,0,-11],[-24,4,-30]],
+ ['hooks',[-101,0,-35],[-103,2,-54]],
+ ['drop',[-103,-3,-49],[-106,2,-54]],
+ ['amber-locked',[-65,-3,-111],[-58,-1,-107]],
+]){
+  pl.teleport(new V(...pos),0);
+  const d=new V(...at).sub(pl.eye());
+  pl.yaw=Math.atan2(-d.x,-d.z);pl.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));
+  p.step(.25);
+  await shot(id);
+}
+return g.waves.map(w=>[w.def.id,w.idx]);

@@ -1,3 +1,5 @@
+import { T } from '../../tuning';
+import type { Crawler } from '../../game/crawler';
 import { ring } from './pursuit';
 import { BoxGeometry, CylinderGeometry, Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
@@ -9,12 +11,12 @@ import { fitPipe, readyCrews } from './entry';
 import * as L from './layout';
 
 // A shutter spans the actual chord, including the diagonal tunnel and freight sills.
-function shutter(g: Game, [a, b]: L.Point[], height: number) {
+function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, role: 'interactive' | 'blueCard' = 'interactive') {
   const dx = b[0] - a[0],
     dz = b[1] - a[1],
     width = Math.hypot(dx, dz);
-  const mesh = new Mesh(checkerUV(new BoxGeometry(width, height, 0.24)), g.mats[blockoutMaterial('interactive')]);
-  mesh.position.set(a[0] + dx / 2, height / 2, a[1] + dz / 2);
+  const mesh = new Mesh(checkerUV(new BoxGeometry(width, height, 0.24)), g.mats[blockoutMaterial(role)]);
+  mesh.position.set(a[0] + dx / 2, base + height / 2, a[1] + dz / 2);
   mesh.rotation.y = -Math.atan2(dz, dx);
   g.scene.add(mesh);
   const body = g.physics.addStaticBox(mesh.position, new Vector3(width / 2, height / 2, 0.12), mesh.quaternion);
@@ -40,12 +42,22 @@ export class Casting {
   private readonly supplies: Game['pickups'][number][] = [];
   private gun?: Game['pickups'][number];
   private crawlers: Enemy[] = [];
+  private waiting: Enemy[][] = [];
   private tried = 0;
+  private unfolding = 0;
+  private firstIce = false;
+  private marked = false;
+  private dispatch!: ReturnType<typeof shutter>;
+  private blue!: ReturnType<typeof shutter>;
+  private mouth!: ReturnType<typeof shutter>;
   constructor(private g: Game) {}
   init() {
     const g = this.g;
     this.gate = shutter(g, L.gate, 12);
-    this.seals = [shutter(g, L.returning, 4), shutter(g, L.blue, 5), shutter(g, L.issue, 4)];
+    this.dispatch = shutter(g, L.exit, 4, -3);
+    this.blue = shutter(g, L.blue, 5, 0, 'blueCard');
+    this.mouth = shutter(g, L.returning, 4);
+    this.seals = [shutter(g, L.issue, 4)];
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
     this.cap.position.set(...L.cabPad[0]).y += 0.1;
     g.scene.add(this.cap);
@@ -54,17 +66,32 @@ export class Casting {
   start() {
     fitPipe(this.g);
     readyCrews(this.g);
+    this.waiting = this.g.waves.flatMap(w => w.stages.slice(1));
+    this.crawlers = L.firstFreeze.map(at => {
+      const crawler = this.g.spawnEnemy('crawler', new Vector3(...at), false, undefined, false);
+      crawler.stowed = true;
+      return crawler;
+    });
+    (this.crawlers[0] as Crawler).unfolding = true;
+    this.waiting.push(this.crawlers.slice(1));
     if (new URLSearchParams(location.search).has('titan')) {
-      this.g.player.teleport(approach, yaw);
-      // what you would be carrying by now
-      this.g.weapons.owned.add('quench');
-      this.g.weapons.coolant = this.g.weapons.maxCoolant;
-      this.inbound = true;
-      this.checkpoint();
+      this.shortcut();
     }
   }
+  shortcut() {
+    this.g.player.teleport(approach, yaw);
+    for (const e of [...this.g.enemies]) this.g.removeEnemy(e);
+    this.g.cards.add('cyan'); this.g.cards.add('amber');
+    this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear');
+    this.mouth(false); this.dispatch(false);
+    // what you would be carrying by now
+    this.g.weapons.owned.add('quench');
+    this.g.weapons.coolant = this.g.weapons.maxCoolant;
+    this.inbound = true;
+    this.checkpoint();
+  }
   /** The gun is put in your hands as you go under the arch, and again on the casting floor if you got there without it. */
-  private issue() {
+  private issue(dt: number) {
     const g = this.g,
       w = g.weapons,
       p = g.player.pos;
@@ -84,13 +111,53 @@ export class Casting {
       this.gun = undefined;
       g.hud.toast('FIRE TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
       if (this.inbound || this.titan) return; // the Titan is lesson enough
-      this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...L.firstFreeze[0]), false, undefined, false));
+
       this.tried = 1;
       g.addPickup('coolant', new Vector3(...L.refill), 5, false);
     }
-    if (this.tried === 1 && this.crawlers[0].dead) {
+    const first = this.crawlers[0];
+    if (this.tried === 1 && first?.stowed && !first.dead) {
+      this.unfolding += dt;
+      first.readiness = Math.min(1, this.unfolding / 4);
+      if (first.readiness >= 1 || first.frozen > 0) {
+        first.stowed = false;
+        (first as Crawler).unfolding = false;
+        first.alert();
+      }
+    }
+    if (!this.firstIce && this.crawlers.some(e => e.frozen > 0)) {
+      g.hud.toast('FROZEN  ·  2 PULSE OR 3 SCATTER TO SHATTER', 3);
+      this.firstIce = true;
+    }
+    if (this.tried === 1 && (first.dead || this.unfolding >= 4 || !first.stowed)) {
       this.tried = 2;
-      for (const at of L.firstFreeze.slice(1)) this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...at), true, undefined, false));
+      this.wake(this.crawlers.slice(1));
+    }
+  }
+  incomingDamage() {
+    if (this.titan || this.inbound) return 1;
+    if (this.g.zone?.id === 'repair' || this.g.zone?.id === 'last') return T.foundry.lineDamage;
+    return this.g.weapons.owned.has('quench') ? T.foundry.floorDamage : T.foundry.approachDamage;
+  }
+  attackLimit() {
+    return this.g.difficulty === 'ironclad' ? 3 : this.titan ? T.combat.attackTokens : T.foundry.simultaneous;
+  }
+  private wake(crew: Enemy[]) {
+    for (const e of crew) if (!e.dead) {
+      e.stowed = e.hold = false;
+      e.release();
+      e.alert();
+    }
+  }
+  private checkCrews() {
+    const g = this.g;
+    for (let i = this.waiting.length - 1; i >= 0; i--) {
+      const crew = this.waiting[i];
+      if (crew.some(e => e.dead || !e.stowed || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0 ||
+        (e.pos.distanceTo(g.player.pos) < 8 && e.canSee()))) {
+        this.wake(crew);
+        this.waiting.splice(i, 1);
+      }
     }
   }
   onWaveStage(id: string, stage: number) {
@@ -107,9 +174,17 @@ export class Casting {
   private lock(closed: boolean) {
     this.inside = closed;
     for (const seal of this.seals) seal(closed);
+    this.gates();
     if (this.cap) this.cap.visible = closed;
     const [from] = L.cabPad, { level } = this.g;
     level.lifts = [...level.lifts.filter((l) => l.from !== from), ...(closed ? [] : [{ from, to: L.cabPad[1] }])];
+  }
+  private gates() {
+    const g = this.g;
+    const returned = this.inbound || g.flags.has('titan_dead');
+    this.blue(!this.unlocked && (this.inside || !g.cards.has('cyan') || !g.flags.has('casting_clear')));
+    this.dispatch(!this.unlocked && !g.cards.has('amber'));
+    this.mouth(!this.unlocked && (this.inside || !returned));
   }
   unlockTraversal() {
     this.unlocked = true;
@@ -117,12 +192,12 @@ export class Casting {
     this.lock(false);
     return () => {
       this.unlocked = false;
+      this.gates();
       this.gate(!this.g.flags.has('titan_dead'));
     };
   }
   private deploy() {
     const g = this.g;
-    for (const c of this.crawlers) if (!c.dead) g.removeEnemy(c); // until unit 5 clears the hall before you leave it
     this.crawlers.length = 0;
     this.tried = 3;
     const t = (this.titan = g.spawnEnemy('titan', new Vector3(-57, 0.06, -67), true, undefined, false) as Titan);
@@ -153,12 +228,28 @@ export class Casting {
       this.supplies.push(g.pickups.at(-1)!);
     }
   }
-  update() {
+  update(dt = 0) {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.flags.has('titan_dead') || g.player.dead) return;
-    this.issue();
-    if (!this.inbound && g.zone?.id === 'tunnel' && p.z < -62 && p.x < -69) {
+    this.checkCrews();
+    this.issue(dt);
+    if (this.tried === 2 && this.crawlers.every(e => e.dead)) {
+      this.tried = 3;
+      g.emit('casting_live');
+    }
+    if (g.zone?.id === 'repair') {
+      if (p.z < -37) g.emit('drop0');
+      if (p.z < -62) g.emit('drop1');
+    }
+    if (g.flags.has('clear_hooks0') && g.flags.has('clear_hooks1') && !g.flags.has('bay_clear')) g.emit('bay_clear');
+    this.gates();
+    const mark = !this.inbound && g.zone?.id === 'cast' && g.flags.has('casting_clear');
+    if (mark !== this.marked) {
+      this.marked = mark;
+      g.hud.objective(mark ? new Vector3(-88, 2, -30) : null, '#43caff', 'REPAIR LINE');
+    }
+    if (!this.inbound && g.cards.has('amber') && g.zone?.id === 'tunnel' && p.z < -62 && p.x < -69) {
       this.inbound = true;
       this.checkpoint();
     }
@@ -220,6 +311,9 @@ export class Casting {
         ? 'Destroy the Titan to open the lift.'
         : !this.g.cards.has('cyan')
           ? 'Take the blue card from the crane booth in the ingot gallery.'
-          : 'Follow the repair line to the dispatch tunnel.';
+          : !this.g.flags.has('casting_clear') ? 'Clear the casting floor to open the blue door.'
+          : !this.g.flags.has('bay_clear') ? 'Clear the repair line beyond the blue door.'
+          : !this.g.cards.has('amber') ? 'Take the amber card in the last bay.'
+          : 'Return through the dispatch tunnel.';
   }
 }

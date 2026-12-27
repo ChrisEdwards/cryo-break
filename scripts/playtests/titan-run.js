@@ -8,6 +8,7 @@ let seed = id * 271;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 pl.god = false;
 w.owned.add('quench'); w.coolant = 10;
+g.script.shortcut();
 pl.teleport(new V(-75.425, -2.37, -63.721), -2.89);
 p.step(1, { keys: ['KeyW'] });
 const boss = g.script.titan;

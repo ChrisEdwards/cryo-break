@@ -24,7 +24,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 - [x] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
 - [x] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
 - [x] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
-- [ ] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
+- [x] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
 - [ ] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
 - [ ] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
 
@@ -48,7 +48,7 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 3
 
 - The gun is `quench` in `weapons.ts`; its canisters and ice are `quench.ts`, its numbers `T.quench`. `coolant` counts canisters and is saved with the loadout. The model and its sounds are stand-ins: do them when the level is dressed. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
-- The first crawler rushes you; the plan says it unfolds slowly. Unit 5 owns that staging, and clearing the crawlers before the blue door opens (`deploy()` removes any left).
+- The first crawler unfolds at the ramp, then its pair comes in. A real freeze brings up the switch hint.
 - On bbd4cc2, 12 charged hits 2.1 s apart at 2.2 m gave 3 freezes, 3 breaks and 6 refusals. Now 24/24 freeze at 1.5–3.5 m across four states and 24/24 canisters chill, freeze or extend at 4–25 m. The arc is unchanged. Each break sends it back along a clear lane, with a counterattack as soon as it has a target.
 - Veteran with `globalThis.human=true` (600 ms lag, aim wide every third throw, wrench up close) won 5/5 in 94–114 s, 17–76 damage, 3–8 canisters left and heat at most 0.29. Strikes between 60 of 61 consecutive breaks. Add `globalThis.film=true` and `--sheet` for a frame every 3 s.
 - On the casting floor the Titan has no body the player bumps into. `Titan.limbs` takes the shots and `shoulderAside` keeps you off its feet: `titan-close.js` checks both, with the wrench and the gun.
@@ -56,7 +56,7 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 2
 
 - [Play the Titan](https://chrisedwards.github.io/cryo-break/?level=foundry-refit&titan) or start at the riser with `?level=foundry-refit`. Take the repair line and return through the dispatch tunnel. Both routes give wrench, pulse, scatter, lance, 120 cells and six lance shots. The lift stays put until unit 6.
-- `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. Unit 5 should require the amber card here and keep the shortcut. Unit 6 owns the earlier cameo, footsteps, long shadow and lines.
+- `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. The shortcut starts with both cards. Unit 6 owns the earlier cameo, footsteps, long shadow and lines.
 - Same hall. The old 2,400 HP lasted 45 s. It has 7,680 now; how long that lasts is under Unit 3. Someone who only runs laps and shoots takes 208 damage and hasn't won in 190 s.
 - `ring.lane` (`pursuit.ts`) says how far a charge can run and what ends it, from `layout.ts`. Move a walk, deck or trench there and the charge follows. Anything new standing on the ring has to be added to it.
 - Run `foundry-refit --run scripts/playtests/titan-check.js` for the live route, resets, obstacles and impacts. Use `casting.js` with `--hud --sheet --size 1600x900` for tells and `-e 'globalThis.trial=1' --run scripts/playtests/titan-run.js` for combat (seeds 1–5). `titan-lazy.js` tries to win without playing.
@@ -64,8 +64,14 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 4
 
 - The flange vents once (`pipe_burst`). Shoot from under the grate to freeze the Torch and two crawlers. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
-- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. Five Veteran trials each lane all survived. Channel 13–29 s, gallery 37–51 s, 26–136 cumulative damage with drops. The trench costs more. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. With one attack token and softer hits, five trials each lane reached blue with 13–62 cumulative damage. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+
+### Unit 5
+
+- Blue opens with cyan and `casting_clear` after the lesson and three crews of six. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
+- `drop0` and `drop1` release the two banks of three hooks. Both shifts cleared emits `bay_clear` and releases amber. For unit 6, defer that release until the satellite scene ends. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
+- The high lane replay spent 167 s hunting both shifts from above, against 32 s below. Review that pacing during full runs. If shoved off, return via the first ramp.
 
 ### Now
 
-Unit 4 and its grating and fight review complete. Next is unit 5. Keep the Titan shortcut independent of earlier encounters, and adapt the old walk-in regression to the new locks.
+Unit 5 and waiting crew review complete. Next is unit 6, then full runs. Check `gh run list --limit 1` before pushing. A push cancels the running publish.

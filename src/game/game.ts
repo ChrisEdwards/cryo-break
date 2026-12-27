@@ -878,7 +878,7 @@ export class Game {
   }
   tokensInUse() { let n = 0; for (const e of this.enemies) if (e.token && !e.dead) n++; return n; }
   /** attack tokens on offer: none while a guided moment holds the camera (grace: robots hold fire) */
-  maxTokens() { return this.guide.frame.grace ? 0 : this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens; }
+  maxTokens() { return this.guide.frame.grace ? 0 : this.script?.attackLimit?.() ?? (this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens); }
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
   alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }

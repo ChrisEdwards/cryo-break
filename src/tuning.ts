@@ -189,6 +189,7 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
+  foundry: { approachDamage: 0.38, floorDamage: 0.52, lineDamage: 0.26, simultaneous: 1 },
   combat: {
     hitstopKill: 0.035,
     hitstopCryo: 0.07,

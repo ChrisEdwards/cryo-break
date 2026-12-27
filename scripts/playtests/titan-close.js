@@ -4,6 +4,7 @@
 const pl = g.player, f = g.script, w = g.weapons, out = {};
 const check = (ok, msg) => { if (!ok) throw Error(msg + ' ' + JSON.stringify(out)); };
 w.owned.add('quench');
+g.script.shortcut();
 pl.teleport(new V(-75.425, -2.37, -63.721), -2.89);
 p.step(1.2, { keys: ['KeyW'] });
 const t = f.titan, X = -46, Z = -9;

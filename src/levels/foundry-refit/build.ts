@@ -2,6 +2,7 @@ import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockBox, blockMesh, registerBlockout, type Outline } from '../shared/blockout';
 import { between, railing, sweep } from '../shared/blockout-round';
+import { floor } from './floor';
 import { entry } from './entry';
 import * as L from './layout';
 import { ceiling, passage, slab, strip, walls, zone } from './shell';
@@ -197,6 +198,7 @@ function casting(b: LevelBuilder) {
       blockMesh(b, 'interactive', between(L.feet(L.gate[0], 5), L.feet(L.gate[1], 5), 0.45));
       for (const p of L.gate) blockMesh(b, 'interactive', between(L.feet(p, 0), L.feet(p, 5), 0.32));
       b.lamp([-36, 5, -57], warm, 320, 21);
+      blockMesh(b, 'blueCard', between(L.feet(L.blue[0], 5.4), L.feet(L.blue[1], 5.4), 0.32));
       b.lamp([-87, 4, -30], cold, 95, 14);
     },
   );
@@ -315,5 +317,6 @@ export function build(b: LevelBuilder) {
   approach(b);
   entry(b);
   casting(b);
+  floor(b);
   repair(b);
 }
