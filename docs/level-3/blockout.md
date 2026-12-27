@@ -64,17 +64,17 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 4
 
 - The flange vents once (`pipe_burst`). Shoot from under the grate to freeze the Torch and two crawlers. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
-- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. With one attack token and softer hits, five trials each lane reached blue with 13–62 cumulative damage. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. Review 4 restored standard damage and attack slots. Each crew member recovers for six seconds between attacks. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
 
 ### Unit 5
 
-- Blue opens with cyan and `casting_clear` after the lesson and three crews of six. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
+- Blue opens with cyan and `casting_clear` after the lesson and three crews of 3, 4 and 3. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
 - `drop0` and `drop1` release the two banks of three hooks. Both shifts cleared emits `bay_clear` and releases amber. For unit 6, defer that release until the satellite scene ends. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
-- The high lane replay spent 167 s hunting both shifts from above, against 32 s below. Review that pacing during full runs. If shoved off, return via the first ramp.
+- Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. If shoved off, return via the first ramp.
 
 ### Now
 
-- **First:** `/tmp/level-3-build/review-4.md` (the high lane strands the player hunting robots; take out the hidden damage multipliers).
+- Review 4 changes in. Five trials per lane logging to /tmp/h4 and /tmp/lo4. No pushes until lines pass.
 - **Unit 6, started, nothing wired yet.** All lines are in `lines.ts` and their directions in `scripts/voices.ts`. 13 of 30 are recorded and checked. *Tests fail* (`lines.test.ts`) until every line in `lines.ts` is recorded, so don't push before then.
 - "Foundry loader…" failed its check only on "Eight metres" heard as "eight meters": the take may be fine. The later lines hadn't been tried yet.
 - Then the staging in unit 6, then unit 7. Check `gh run list --limit 1` before pushing: a push cancels the running publish.

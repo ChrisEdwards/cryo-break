@@ -67,9 +67,11 @@ export class Casting {
     fitPipe(this.g);
     readyCrews(this.g);
     this.waiting = this.g.waves.flatMap(w => w.stages.slice(1));
-    this.crawlers = L.firstFreeze.map(at => {
+    this.crawlers = L.firstFreeze.map((at, i) => {
       const crawler = this.g.spawnEnemy('crawler', new Vector3(...at), false, undefined, false);
       crawler.stowed = true;
+      crawler.attackInterval = T.foundry.attackInterval;
+      crawler.cooldown = 2 + i * 2;
       return crawler;
     });
     (this.crawlers[0] as Crawler).unfolding = true;
@@ -134,14 +136,6 @@ export class Casting {
       this.wake(this.crawlers.slice(1));
     }
   }
-  incomingDamage() {
-    if (this.titan || this.inbound) return 1;
-    if (this.g.zone?.id === 'repair' || this.g.zone?.id === 'last') return T.foundry.lineDamage;
-    return this.g.weapons.owned.has('quench') ? T.foundry.floorDamage : T.foundry.approachDamage;
-  }
-  attackLimit() {
-    return this.g.difficulty === 'ironclad' ? 3 : this.titan ? T.combat.attackTokens : T.foundry.simultaneous;
-  }
   private wake(crew: Enemy[]) {
     for (const e of crew) if (!e.dead) {
       e.stowed = e.hold = false;
@@ -162,7 +156,13 @@ export class Casting {
   }
   onWaveStage(id: string, stage: number) {
     const units = this.g.waves.find(w => w.def.id === id)?.stages[stage - 1] ?? [];
-    for (const e of units) e.stowed = false;
+    for (const e of units) {
+      e.stowed = false;
+      // Lower lane: kick the carrier inward so the drop clears the rim.
+      if (id.startsWith('hooks') && e.type === 'crawler' && !e.dead && (e as Crawler).air && this.g.player.pos.y < 0) {
+        e.vel.set(-50 - e.pos.x, 0, -58 - e.pos.z).setLength(T.foundry.hookDrift);
+      }
+    }
   }
   private checkpoint() {
     this.g.checkpoint.pos.copy(approach);

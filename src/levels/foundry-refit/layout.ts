@@ -243,10 +243,3 @@ export const galleryPaths: V3[][] = [
   [eastAisle, ...trench.map(({ left, right, y }): V3 => [(left[0]+right[0])/2, y, (left[1]+right[1])/2]), westAisle],
   [eastAisle, ...span(16,-16,10).map(a => feet(ingot(a,74),2)), westAisle],
 ];
-
-const split = feet(repair(161,59)), join = feet(repair(230,59),-3);
-export const repairPaths: V3[][] = [
-  [split, ...lineAngles.flatMap((a,i) => a>=161 && a<=230 ? [feet(repair(a,54),line[i].y)] : []),join],
-  [split, ...store.map(({left,right,y}): V3 => [(left[0]+right[0])/2,y,(left[1]+right[1])/2]),join],
-  [join,[-86,-3,-96],[-80,-3,-101],[-74,-3,-106],[-69,-3,-111]],
-];

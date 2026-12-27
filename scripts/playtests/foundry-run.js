@@ -32,6 +32,7 @@ function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
       target=Math.max(0,target);dir=1;
     }
     if(id==='channel'&&i===300){path=r['channel-control'].slice(6,14);target=nearest(path);dir=1}
+    if(id==='lesson'&&i===150){path=r.ring.slice(0,3);target=0;dir=1}
     const [x,,z]=path[target];
     if(Math.hypot(x-pl.pos.x,z-pl.pos.z)<1.35){
       if(target===path.length-1||target===0)dir=target===0?1:-1;
@@ -109,6 +110,12 @@ check(crew[0].frozen,'first freeze');
 fight('lesson',[r.crib[3],r.crib[4]],{stages:[crew],get done(){return crew.length===3&&crew.every(e=>e.dead)}});
 fight('casting',r.ring);
 function nearest(path){return path.reduce((j,a,i)=>new V(...a).distanceTo(pl.pos)<new V(...path[j]).distanceTo(pl.pos)?i:j,0)}
+// Follow the sloping pour trench out if a hit knocked us off the ring.
+if(pl.pos.y < -.4){
+  const exit=r.pour.slice(0,nearest(r.pour)+1).reverse();
+  go(exit);
+  go([[-76,0,-35]]);
+}
 const ring=r.ring.slice(0,-1), n=nearest(ring);
 go([...ring.slice(n,n<=6?7:undefined),...r['blue-link'],...r.blue]);
 let line=high?r.store.slice(2):r.low.slice(1);

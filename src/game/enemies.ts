@@ -189,12 +189,19 @@ export abstract class Enemy {
     this.alerted = true; this.alertT = 0;
     audio.play(this.type === 'wasp' ? 'drone_alert' : 'enemy_alert', { pos: this.chest, volume: 0.7 });
   }
+  /** Minimum recovery after giving up a firing slot. Zero leaves the robot’s own timing in charge. */
+  attackInterval = 0;
+  private nextAttack = 0;
   wantToken() {
     if (this.token) return true;
+    if (this.g.time.now < this.nextAttack) return false;
     if (this.g.tokensInUse() < this.g.maxTokens()) { this.token = true; return true; }
     return false;
   }
-  releaseToken() { this.token = false; }
+  releaseToken() {
+    if (this.token && this.attackInterval) this.nextAttack = this.g.time.now + this.attackInterval;
+    this.token = false;
+  }
   /** a quiet beat is starting, and it won't move again until that ends: give up the attack, and let go of the player */
   standDown() { this.releaseToken(); }
 

@@ -1,4 +1,5 @@
 import type { LevelBuilder, SpawnDef } from '../../game/level';
+import { T } from '../../tuning';
 import * as L from './layout';
 
 export function floor(b: LevelBuilder) {
@@ -6,36 +7,26 @@ export function floor(b: LevelBuilder) {
   b.data.waves.push(
     { id: 'casting', trigger: 'casting_live', onDone: 'casting_clear', waves: [
       [
-        { type: 'torch', pos: [-55, 0, -8] },
         { type: 'torch', pos: [-45, 0, -8] },
         { type: 'wasp', pos: [-47, 4, -8] },
         { type: 'crawler', pos: [-56, -3, -19] },
-        { type: 'crawler', pos: [-50, -3, -19] },
-        { type: 'strider', pos: L.feet(L.hall(82,2),2) },
       ], [
         deck(350),
-        { type: 'wasp', pos: [-29, 5, -21] },
         { type: 'wasp', pos: [-32, 5, -43] },
-        { type: 'bulwark', pos: [-26, 0, -31] },
+        { type: 'wasp', pos: [-29, 5, -21] },
         { type: 'crawler', pos: [-35, 0, -22] },
-        { type: 'torch', pos: [-27, 0, -39] },
       ], [
         deck(210),
         { type: 'wasp', pos: [-58, 6, -50] },
-        { type: 'torch', pos: [-54, 0, -51] },
-        { type: 'bulwark', pos: [-73, 0, -44] },
         { type: 'crawler', pos: [-75, 0, -39] },
-        { type: 'crawler', pos: [-72, 0, -50] },
       ],
     ] },
     ...[174, 198].map((angle,i) => ({
       id: 'hooks'+i, trigger: 'drop'+i, onDone: 'clear_hooks'+i,
-      waves: [[
-        ...[angle, angle+8, angle+16].map(a => ({ type: 'crawler' as const, pos: L.feet(L.repair(a, 56), 2.25), hang: true })),
+      // Drop onto the lip. The same crew can rush the store or jump down into the channel.
+      waves: [[angle, angle+8].map(a => ({ type: 'crawler' as const, pos: L.feet(L.repair(a, T.foundry.hookRadius), 6.25), hang: true })), [
+        { type: 'crawler' as const, pos: L.feet(L.repair(angle+16, T.foundry.hookRadius), 6.25), hang: true },
         { type: 'wasp' as const, pos: L.feet(L.repair(angle+12, 53), 4.5) },
-      ], [
-        { type: 'torch' as const, pos: L.feet(L.repair(angle+14, 54), -3) },
-        { type: 'wasp' as const, pos: L.feet(L.repair(angle+17, 55), 2.5) },
       ]],
     })),
   );

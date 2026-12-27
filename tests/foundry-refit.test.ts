@@ -206,9 +206,19 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     foundryRefit.build(b);
     const { waves, pickups } = b.data;
     const arena = waves.find(w=>w.id==='casting')!;
-    expect(arena.waves.map(w=>w.length)).toEqual([6,6,6]);
+    expect(arena.waves.map(w=>w.length)).toEqual([3,4,3]);
     expect(arena.waves.flat().filter(e=>e.type==='strider'&&e.pos[1]===6)).toHaveLength(2);
-    expect(waves.filter(w=>w.id.startsWith('hooks')).flatMap(w=>w.waves.flat()).filter(e=>e.hang)).toHaveLength(6);
+    const hooks = waves.filter(w => w.id.startsWith('hooks'));
+    expect(hooks).toHaveLength(2);
+    for (const bank of hooks) {
+      const drops = bank.waves.flat().filter(e => e.hang);
+      expect(drops).toHaveLength(3);
+      for (const { pos: [x, y, z] } of drops) {
+        expect(Math.hypot(x + 50, z + 58)).toBeGreaterThan(59);
+        expect(y).toBeGreaterThan(3);
+      }
+      expect(bank.waves.flat().every(e => e.hang || e.type === 'wasp')).toBe(true);
+    }
     expect(pickups.find(p=>p.kind==='card_amber')?.lockedUntil).toBe('bay_clear');
     expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(2);
     expect(pickups.filter(p=>p.kind==='health')).toHaveLength(4);

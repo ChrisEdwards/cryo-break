@@ -1,4 +1,5 @@
-import { galleryPaths, repairPaths } from './layout';
+import { T } from '../../tuning';
+import { galleryPaths } from './layout';
 import type { Crawler } from '../../game/crawler';
 import { groundNavigation } from '../hydroponics/ground-navigation';
 import { Vector3 } from 'three';
@@ -16,25 +17,17 @@ export function entry(b: LevelBuilder) {
     ], [
       { type: 'torch', pos: [4, -2, -33] },
       { type: 'wasp', pos: [6, 1, -30] },
-      { type: 'wasp', pos: [3, 2, -24] },
       { type: 'crawler', pos: [6, -2, -31] },
     ]] },
     { id: 'gallery', trigger: 'in_gallery', onDone: 'gallery_clear', waves: [[
       { type: 'wasp', pos: [-30, 4, 17] },
       { type: 'crawler', pos: [-40, -3, 18] },
-      { type: 'crawler', pos: [-47, -3, 18] },
       { type: 'crawler', pos: [-38, 2, 23] },
-      { type: 'strider', pos: [-34, 2, 22.5] },
-      { type: 'bulwark', pos: [-43, -3, 18] },
     ], [
       { type: 'torch', pos: [-57, 2, 21.7] },
-      { type: 'torch', pos: [-62, 2, 18] },
-      { type: 'strider', pos: [-64, 2, 13] },
       { type: 'crawler', pos: [-60, 2, 20] },
-      { type: 'crawler', pos: [-66, 2, 17] },
-      { type: 'wasp', pos: [-54, 5, 20] },
       { type: 'wasp', pos: [-59, 5, 20] },
-      { type: 'crawler', pos: [-57, 2, 20.8] },
+      { type: 'wasp', pos: [-54, 5, 20] },
     ]] },
   );
   b.data.triggers.push(
@@ -72,17 +65,17 @@ export function fitPipe(g: Game) {
 
 export function readyCrews(g: Game) {
   const gallery = groundNavigation(g.physics, galleryPaths);
-  const hooks = groundNavigation(g.physics, repairPaths);
   for (const wave of g.waves) for (const e of wave.stages.flat()) {
     e.hold = true;
+    e.attackInterval = T.foundry.attackInterval;
+    e.cooldown += (e.id % 3) * 0.65;
     if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
     if (!wave.stages[0].includes(e)) e.stowed = true;
-    const navigate = wave.def.id === 'gallery' ? gallery : wave.def.id.startsWith('hooks') ? hooks : null;
-    if (!navigate || e.type !== 'crawler') continue;
+    if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;
     let next = -1, goal: Vector3 | null = null;
     (e as Crawler).chasePoint = from => {
       if (g.time.now >= next) {
-        goal = navigate(from, g.player.pos, true);
+        goal = gallery(from, g.player.pos, true);
         next = g.time.now + 0.25;
       }
       return goal;
