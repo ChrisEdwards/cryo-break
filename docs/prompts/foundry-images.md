@@ -101,6 +101,10 @@ The blockout wins on every position and size.
 - **TN1:** the dents are the Titan's own steel feet: take their outline from its model, rougher and overlapping, not neat soles.
 - **TN2:** the tunnel's lights go out one by one towards the mouth, so the ribs there are black against the hall.
 - **CF3:** the shadows on the far wall are the moulds' clean outlines.
+- **FL2:** no ring galleries in the shaft, and the gate is one tall clear opening: no beam crosses the view.
+- **CB1:** the far side is open to the hall, with the wall several metres off.
+- **FM1:** the pour is 9 m from lip to mould, about five people tall, so stretch it. The splash is lower and rounder than here.
+- **FM2:** twelve moulds, not eleven.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
