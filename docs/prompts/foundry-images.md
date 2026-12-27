@@ -98,7 +98,7 @@ The blockout wins on every position and size.
 - **RL2, RL5:** the slot through the inside of the bend is open, with no glass, and shows the line on the other side. The bend turns left as on the plate, and there is no rail on the gallery. The amber door shows at the end of the slot.
 - **RL4:** a small empty card holder stands in the middle of the bench. No white floodlight: the amber lamp is the only strong light.
 - **LB2 wins over LB1** for the satellite itself.
-- **TN1:** the dents are the Titan's own two-toed steel feet (take their outline from its model), rougher and overlapping, not neat soles.
+- **TN1:** the dents are the Titan's own steel feet: take their outline from its model, rougher and overlapping, not neat soles.
 - **TN2:** the tunnel's lights go out one by one towards the mouth, so the ribs there are black against the hall.
 - **CF3:** the shadows on the far wall are the moulds' clean outlines.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
