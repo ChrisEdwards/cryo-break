@@ -243,7 +243,7 @@ export class Casting {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.player.dead) return;
-    this.scenes.tick(dt);
+    this.scenes.tick(dt, !!this.titan);
     if (g.flags.has('titan_dead')) return;
     this.checkCrews();
     this.issue(dt);

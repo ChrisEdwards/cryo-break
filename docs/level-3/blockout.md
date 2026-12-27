@@ -76,9 +76,9 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 - All 30 lines recorded. The three heat lines wait for squads. The two shared HALCYON warnings also complete their entries in the global pool.
 - `story.ts` owns the scenes and `staging.ts` the moving blockout pieces. `loader_seen` settles the window. `bay_clear` releases amber and saves the bay checkpoint only on finishing or skipping inspection. On the lift the counterweight descends past the car before the fade to the report.
-- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skip=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow is a blockout silhouette. Judge the warning and the whispered line by ear in play.
+- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skipFoundry=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow is a blockout silhouette. Judge the warning and the whispered line by ear in play.
 
 ### Now
 
-- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Review 5 restored the booth Strider and ring Bulwark. Next /tmp/level-3-build/review-6.md then unit 7.
+- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Review 5 restored the booth Strider and ring Bulwark. Review 6 complete. Next unit 7 with attack attribution. The push of 16b72b7 started at 07:09:43.
 - Before pushing check lines.test.ts and `gh run list --limit 1`. Do not cancel a running publish.

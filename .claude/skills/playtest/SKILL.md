@@ -63,7 +63,7 @@ Open an image only when the question is visual.
 
 ## `-e` and `--run file.js`
 
-In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
+In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). Use distinct option names. The element id `skip` made `globalThis.skip` truthy and cut three Foundry scenes to 1 s each. Use `globalThis.skipFoundry`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
 
 ```sh
 -e 'c.state()'

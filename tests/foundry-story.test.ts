@@ -20,23 +20,23 @@ it.each(['done', 'skipped'] as const)('requires both banks and resolves amber on
   const scene = story({
     flags,
     zone: { id: 'last' },
-    player: { pos: new Vector3(-67, -3, -111) },
+    player: { eye: () => new Vector3(-67, -1, -111), pos: new Vector3(-67, -3, -111) },
     checkpoint,
     guided,
     emit: (id: string) => flags.add(id),
   } as unknown as Game);
-  scene.tick(0.1);
+  scene.tick(0.1, false);
   expect(guided).not.toHaveBeenCalled();
   flags.add('clear_hooks0');
-  scene.tick(0.1);
-  expect(guided.mock.calls[0][1]).toEqual(lines.satellite);
+  scene.tick(0.1, false);
+  expect(guided.mock.calls[0][1]).toMatchObject(lines.satellite);
   expect(flags.has('bay_clear')).toBe(false);
   guided.mock.calls[0][2].onEnd!('died');
   expect(flags.has('bay_clear')).toBe(false);
-  scene.tick(0.1);
+  scene.tick(0.1, false);
   guided.mock.calls[1][2].onEnd!(reason);
   expect(flags.has('bay_clear')).toBe(true);
   expect(checkpoint.pos.z).toBe(-112);
-  scene.tick(0.1);
+  scene.tick(0.1, false);
   expect(guided).toHaveBeenCalledTimes(2);
 });

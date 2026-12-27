@@ -17,6 +17,8 @@ export function story(g: Game) {
     hushed = false;
   let ride = -1,
     fade = -1;
+  let inspectionDistance = 0,
+    framing = 0;
   let boarding: Vector3 | undefined;
   const talk = (group: string, script: GuideLine[], valid?: () => boolean) => {
     for (const line of script) g.say(line.who, line.text, { priority: 'story', group, valid });
@@ -45,9 +47,10 @@ export function story(g: Game) {
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
     notice() {
+      shadow(false);
       talk('notice', lines.notice);
     },
-    tick(dt: number) {
+    tick(dt: number, deployed: boolean) {
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';
@@ -72,7 +75,19 @@ export function story(g: Game) {
         audio.setVacuum(near ? 0.36 : 0);
       }
       if (near && idle && p.x > -71) {
-        guide = g.guided(lens, lines.satellite, {
+        inspectionDistance = framing = 0;
+        const from = g.player.eye();
+        const close = lens.clone().add(from.clone().sub(lens).setLength(3.3));
+        const script = lines.satellite.map((line, i) => ({
+          ...line,
+          onStart() {
+            if (i === 2) framing = 0.64;
+            if (i === 5) framing = 1;
+            if (i === 8) framing = 0;
+          },
+        }));
+        guide = g.guided(lens, script, {
+          camera: () => ({ eye: from.clone().lerp(close, inspectionDistance), at: lens }),
           id: 'satellite',
           maxHold: T.foundry.inspection,
           breakOnDamage: false,
@@ -84,7 +99,9 @@ export function story(g: Game) {
           },
         });
       }
-      const below = zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
+      const speed = framing === 1 ? 0.85 : 0.21;
+      inspectionDistance += (framing - inspectionDistance) * (1 - Math.exp(-speed * dt));
+      const below = !deployed && zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
       shadow(below);
       if (below && g.time.now >= nextStep) {
         nextStep = g.time.now + 0.85;

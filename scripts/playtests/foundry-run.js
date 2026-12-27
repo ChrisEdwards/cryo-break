@@ -70,7 +70,7 @@ function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
 function go(points){
   for(const [x,y,z] of points){
     for(let i=0;i<90;i++){
-      for(let wait=0;wait<160 && g.guide.active;wait++)step(globalThis.skip?['Space']:[],false,1);
+      for(let wait=0;wait<160 && g.guide.active;wait++)step(globalThis.skipFoundry?['Space']:[],false,1);
       const d=new V(x-pl.pos.x,0,z-pl.pos.z);
       // A live crawler can occupy the waypoint as the next bank releases.
       if(d.length()<.75 || (g.zone?.id==='repair' && d.length()<1.2 && g.flags.has('drop1')))break;
@@ -136,7 +136,7 @@ go(line.slice(nearest(line),5));
 fight('hooks1',line.slice(4,10));
 if(pl.pos.y<0&&pl.pos.z>-96)line=r.low.slice(1);
 go(line.slice(nearest(line)));go(r.bay.slice(0,2));
-for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step(globalThis.skip?['Space']:[],false,1);
+for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step(globalThis.skipFoundry?['Space']:[],false,1);
 check(g.flags.has('bay_clear'),'satellite');
 go(r.tunnel.slice(0,2));
 check(g.cards.has('amber'),'amber');

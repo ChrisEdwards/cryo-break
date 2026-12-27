@@ -15,12 +15,12 @@ const scene = async (id, limit) => {
   let t = 0;
   const active = g.guide.active;
   while (g.guide.active && t < limit) {
-    if (!globalThis.skip && [1, 8, 10, 13, 19].includes(t)) await shot(id + t);
-    p.step(1, { keys: globalThis.skip ? ['Space'] : [] });
+    if (!globalThis.skipFoundry && [1, 8, 10, 11, 12, 13, 19, 28, 31, 48].includes(t)) await shot(id + t);
+    p.step(1, { keys: globalThis.skipFoundry ? ['Space'] : [] });
     t++;
   }
   out.push([id, t, active.reason]);
-  check(active.reason === (globalThis.skip ? 'skipped' : 'done'), id + ' end');
+  check(active.reason === (globalThis.skipFoundry ? 'skipped' : 'done'), id + ' end');
   p.step(0.6);
 };
 move(-18, 2, -8);
