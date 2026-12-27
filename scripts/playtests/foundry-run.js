@@ -33,6 +33,9 @@ function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
     }
     if(id==='channel'&&i===300){path=r['channel-control'].slice(6,14);target=nearest(path);dir=1}
     if(id==='lesson'&&i===150){path=r.ring.slice(0,3);target=0;dir=1}
+    if(id==='lesson'&&i>150&&path!==r.pour&&wave.stages.flat().some(e=>!e.dead&&e.pos.y< -1)){
+      path=r.pour;target=nearest(path);dir=target<path.length/2?1:-1;
+    }
     const [x,,z]=path[target];
     if(Math.hypot(x-pl.pos.x,z-pl.pos.z)<1.35){
       if(target===path.length-1||target===0)dir=target===0?1:-1;

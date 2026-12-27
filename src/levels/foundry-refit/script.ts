@@ -136,6 +136,9 @@ export class Casting {
       this.wake(this.crawlers.slice(1));
     }
   }
+  roster() {
+    return this.tried === 2 ? this.crawlers.filter(e => !e.dead) : null;
+  }
   private wake(crew: Enemy[]) {
     for (const e of crew) if (!e.dead) {
       e.stowed = e.hold = false;
