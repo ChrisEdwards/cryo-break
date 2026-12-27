@@ -113,6 +113,7 @@ The blockout wins on every position and size.
 - **FM13:** the counterweight hangs behind the platform between two rails on the shaft wall, 7 m wide, and is cast iron, not stone. The platform has no frame of its own.
 - **FM8:** the cab is the blockout's: 6 m square with its far side open.
 - **FM12:** the window has no posts and its glass is straight up, as in the blockout.
+- **Surfaces:** flatten the large pale patches of FS2, FS4 and FS7 when baking, and put scorch and worn paths back by vertex colour where they belong, or they repeat every tile. Leave out FS8's welds (an existing paint surface will do) and FS11's strip of tape. FS10 is too brown: take its grain, not its colour.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
