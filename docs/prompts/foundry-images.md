@@ -89,6 +89,10 @@ The blockout wins on every position and size.
 - **LB1:** the satellite lost its rocket motor: the bell nozzle belongs at its left end (FM3). The way out is as wide and high as the plate's opening, not a small hatch. Wear: a clean room, not a showroom, so add a few scuffs and tyre marks.
 - **FL1:** no ring galleries in the shaft, and the gate opens to the plate's full height.
 - **CF5:** the pour and more of the wheel show at the right, as on the plate.
+- **CR1:** the window is one sweep of glass with no posts, as in CR2. The way to the gallery shows its tall racks, not store shelves. No icicles inside, and a little more light on the floor.
+- **CF2:** no cab over the ladle. The trench is a curved cut round the near side with a ramp at each end, not a full pit.
+- **CF6:** the pour leaves the ladle's lip, as in CF1 and CF4, not its underside. One deck on each side.
+- **RL3:** no handrail on the gallery's edge. The amber light leaks from a gap behind the third stand, not from a doorway.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
