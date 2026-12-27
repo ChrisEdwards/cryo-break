@@ -1,13 +1,19 @@
 ---
 name: room-blockout
-description: Build a playable checkerboard room in Cryo-Break. Use for Hydroponics blockout units or similar work that connects traversal, combat, room progression, checkpoints, and dialogue, including a second fight in a finished room.
+description: Build a playable checkerboard room in Cryo-Break. Use for the blockout units of any level (Hydroponics, Foundry) or similar work that connects traversal, combat, room progression, checkpoints, and dialogue, including a second fight in a finished room.
 ---
 
 # Playable room blockouts
 
+## Planning a whole level
+
+- **Write the level's `blockout.md` first:** what is decided, units small enough to finish and check in one sitting, when a unit is done, and a *Handoff* the next unit reads. Examples: [Level 2](../../../docs/level-2/blockout.md), finished, and [Level 3](../../../docs/level-3/blockout.md).
+- **Put the riskiest thing early,** and stop there for Chris to play it. The rest of the level is sized around it.
+- **Replacing a level that is already playable:** build beside it as a dev-only level (`src/main.ts` shows how) and swap when Chris says so.
+
 ## Start from the connections
 
-1. Read [CONTEXT.md](../../../CONTEXT.md) and the level's reading index. For Hydroponics, follow the blockout row in [the Level 2 README](../../../docs/level-2/README.md). Open the active unit, its handoff, the room's section, its approved lines, and its part of the map. Use the `level-design` skill for layout, `playtest` for browser checks, and `voice-dialogue` when the room has lines.
+1. Read [CONTEXT.md](../../../CONTEXT.md) and the *Build the blockout* row in the level's README ([Level 2](../../../docs/level-2/README.md), [Level 3](../../../docs/level-3/README.md)). Open the active unit, its handoff, the room's section, its approved lines, and its part of the map. Use the `level-design` skill for layout, `playtest` for browser checks, and `voice-dialogue` when the room has lines.
 2. Find the existing sill, its floor height and opening, the owning door and its event. Sketch the line from entrance to exit with heights, turns, landmark, fight reveal, and the route out of a fall. Sketch the reverse too.
 3. Search the docs, scripts, tests and replays for the door id and for "sealed". Objectives, replays and status lines that expect a dead end all change when it opens.
 4. Keep the unit's scope: envelope, slopes, cover, sightlines, simple lighting, encounters and pacing. In a finished room, leave the look alone and spend the effort on staging, flow and timing.

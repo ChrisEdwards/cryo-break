@@ -9,7 +9,7 @@ description: Screenshot, walk or script the running game. Use to check any level
 npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [-e 'js']
 ```
 
-It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: it is due for a rework.
+It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: `foundry-refit` is being built to replace it ([plan](../../../docs/level-3/blockout.md)).
 
 ## Use the cheapest check that answers the question
 

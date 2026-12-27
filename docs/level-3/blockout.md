@@ -1,0 +1,41 @@
+# Level 3 blockout
+
+**The plan for building the new Foundry as a playable checkerboard,** the way Level 2 was built ([its plan](../level-2/blockout.md) is the worked example). One unit at a time. Anything the next unit needs goes in *Handoff* below.
+
+**What Chris will judge by playing it:** whether the route flows, the rooms are the right size and feel high and low, the Titan is fun at every height, and the story lands.
+
+## Decided
+
+- **Its own level until it is good:** `src/levels/foundry-refit/`, id `foundry-refit`, opened with `?level=foundry-refit` and loaded only on request, like `kit-lab` in `src/main.ts`. The campaign keeps the old Foundry. Swapping them is Chris's call, after he has played it.
+- **Leave `src/levels/foundry/` alone.** Its furnace hall and strike go to Level 5. Copy or share what is useful; don't break it. The Titan is shared: the old fight, its strike and its tests must still work, so new behaviour is switched on by the level.
+- **Shape:** the coordinates are in the script of [the map](../../public/level-3-map.html), the heights, ramp lengths and clear views in the [README](README.md#the-rooms). Put them in one `layout.ts` that geometry, script and tests share. Where play proves a number wrong, change it, change the map too, and say so in *Handoff*.
+- **No dressing.** Real outlines, floors, ceilings, ramps, large cover and landmarks (the wheel, the ladle and its frozen pour, the hung chassis, the racks, the counterweight) as plain shapes. Simple readable light. No props, finished materials, new music or new sound effects. This overrides the AAA art standard in `AGENTS.md` for this level only. Put the ambition into flow, shape, sightlines, fights, staging and timing.
+- **Checkerboard:** the shared kit (`src/levels/shared/blockout.ts`, `blockout-round.ts`), 1 m squares, its colour roles. Add a role only if nothing fits.
+- **Progression is real:** blue card, quench gun, cleared rooms, amber card, Titan, lift. Checkpoints and restarts work throughout.
+- **Dialogue** is word for word from [script.md](script.md), wired in unit 6 and recorded with the `voice-dialogue` skill.
+- **Heat squads stay off,** as in Level 2's blockout.
+- **Arrival:** out of the riser, as Hydroponics ends. **The end:** the lift rises, then the level report.
+
+Where the docs leave a detail open, choose what plays best and note it in *Handoff*. A change to the story, the route or what a room is for goes to Chris.
+
+## Units
+
+- [ ] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
+- [ ] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
+- [ ] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
+- [ ] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
+- [ ] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
+- [ ] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
+- [ ] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
+
+## Every unit is done when
+
+- You can play to it and through it at `?level=foundry-refit`, from the riser.
+- Its routes are in `playtest.json` and pass `walk` both ways, and you have looked at screenshots of every room it touched.
+- Typecheck, tests and the build pass, and its new progression has tests.
+- **It left the next unit better equipped** (*Continuous Learning* in `AGENTS.md`). Before building, look for a better way than last time: how the best current games do this kind of room or fight, and what slowed the last unit down. After, put what you proved into the skill that covers it, with the number or picture that showed it, replacing older advice. A check you ran twice by hand becomes a script or a test. Say in the report what you improved, or that nothing earned it.
+- Its box above is ticked, *Handoff* is updated, and the work is committed and pushed.
+
+## Handoff
+
+Facts the next unit needs and can't quickly find in the code. Keep it short, and delete what stops being useful.

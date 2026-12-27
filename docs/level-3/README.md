@@ -8,6 +8,7 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 
 | Your job | Read |
 |---|---|
+| **Build the blockout** | [blockout.md](blockout.md): decisions, units, handoffs. Then the room below, its lines and its shape on the map. Skill `room-blockout` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
 | What the game has now | [the as-built map](as-built-map.html), `src/levels/foundry/`. Both go when the redesign replaces them |
@@ -132,11 +133,9 @@ None of our levels has heat squads configured, so the *Whenever you run hot* lin
 
 ## Build order
 
-1. **Blockout of the whole route:** every shape, height and ramp on the map. Sprint both branches both ways, and check the two views at eye height. **Waiting for Chris's word to start.**
-2. **The Titan on the casting floor,** in blockout, because it decides that room. Prove it first from every height, with its grabs broken and with exits blocked. Chris plays it.
-3. **The story:** the window moment, the satellite, the lift. Lines recorded.
-4. **The quench gun,** then heat squads and the balance of hot against cold.
-5. **Refit every room** to the standard of Levels 1 and 2 (skill `level-refit`). See *The look*.
-6. **Music** (`TODO.md`, Level 3).
+1. **Blockout,** in the units of [blockout.md](blockout.md): the shell, the Titan, the quench gun, the fights, the story, full runs. Chris plays the Titan as soon as it works.
+2. **Heat squads,** and the balance of hot against cold.
+3. **Refit every room** to the standard of Levels 1 and 2 (skill `level-refit`). See *The look*.
+4. **Music** (`TODO.md`, Level 3).
 
 Until this is built, Hydroponics leads into the old Foundry, arriving on its lift.
