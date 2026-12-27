@@ -67,7 +67,8 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
   const garden = requested === 'garden-lab' ? await import('./dev/garden-lab') : null;
   const kit = requested === 'kit-lab' ? await import('./dev/kit-lab') : null;
-  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
+  const refit = requested === 'foundry-refit' ? await import('./levels/foundry-refit') : null;
+  const course = refit?.foundryRefit ?? shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
   const asked = course ?? levelById(requested);
   // ?level=<id> is a preview: it never writes the campaign save (`asked` is checked before every saveRun)
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;

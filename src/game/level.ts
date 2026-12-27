@@ -560,7 +560,8 @@ export class LevelBuilder {
     if (Math.hypot(dx, dz) > 0.5) {
       const ry = Math.atan2(dx, dz);
       for (const off of [-0.1, 0.12]) for (const s of [-1, 1]) {
-        const g = cbox(0.05, 0.012, 0.24, 0.004); g.rotateY(-s * 0.7); g.translate(s * 0.08, 0, off); // arms meet at the front: a '^' pointing along +z g.rotateY(ry); g.translate(x, y + 0.06, z);
+        const g = cbox(0.05, 0.012, 0.24, 0.004); g.rotateY(-s * 0.7); g.translate(s * 0.08, 0, off); // arms meet at the front: a '^' pointing along +z
+        g.rotateY(ry); g.translate(x, y + 0.06, z);
         this.geo(emi(k * 1.3), g);
       }
     }

@@ -20,7 +20,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 
 ## Build and walk the shell
 
-- Reuse [the checkerboard kit](../../../src/levels/shared/blockout.ts), its color roles and its metre scale. Keep heights, portals and route points in the room's layout module, and derive walls, kerbs and routes along a curve from one function.
+- Reuse [the checkerboard kit](../../../src/levels/shared/blockout.ts), its color roles and its metre scale. Derive floors and walls from the same cross sections in the layout module. Check all four turns of each tread in plan before walking it ([test](../../../tests/foundry-refit.test.ts)). The first tunnel folded at its flared sill and caught 4 of 6 passes. Turn before the sill and share both jambs.
 - Use world-space `[x, y, z]`, feet height for routes and checkpoints, and eye height for sightlines. Match sill, opening and headroom on both sides. One side owns the shared door and jambs. Link the zones' `sees` entries both ways, gated by the door.
 - Zones are boxes, and the first match wins for the player and for drawing. Where a room's box covers a neighbour's walls, push its zone first, give it a `plan` outline, and wrap each side's geometry in `b.claim(zone, …)`. Otherwise walls vanish when a door shuts. `ownLight` stops lamps shining through walls.
 - When joining a finished room, cut every layer: the shell's `open`, the wall dressing's `openings`, and the collider behind a fake door. Look at the join from that room's floor. A raised door leaf stands 3.45 m above its frame and needs a wall behind it.

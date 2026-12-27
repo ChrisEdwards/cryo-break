@@ -41,8 +41,8 @@ export function buildAtrium(b: LevelBuilder) {
   b.glow(at(lathe([[3.365, -0.55], [3.365, -0.42]], 64), 0, 0, AC), LB, dim(4));
   b.glowRing([0, 0, AC], 2.55, 2.85, LB, dim(3)); b.glowRing([0, 0, AC], 1.15, 1.3, LB, dim(4));
   D.screens.push({ kind: 'holo', pos: [0, 2.45, -97.8], w: 2.3, h: 1.4, yaw: 0 });
-  // grav lifts (deck -> side catwalks, dais -> north catwalk)
-  for (const [from, to] of [[[-13, 0, -88], [-18.5, 6, -88]], [[13, 0, -88], [18.5, 6, -88]], [[-6, 1.2, -96.6], [-6, 6, -99.5]], [[6, 1.2, -96.6], [6, 6, -99.5]]] as [V3, V3][]) {
+  // The shorter dais throws clear the north rail on the way up. Aiming at -99.5 lands on the rail.
+  for (const [from, to] of [[[-13, 0, -88], [-18.5, 6, -88]], [[13, 0, -88], [18.5, 6, -88]], [[-6, 1.2, -96.6], [-6, 6, -99.05]], [[6, 1.2, -96.6], [6, 6, -99.05]]] as [V3, V3][]) {
     collidersOnly(b, () => b.gravLift(from, to, { color: CY, k: dim(5) }));
     inHall(b, () => liftPlate(from, to).place(b, from));
   }

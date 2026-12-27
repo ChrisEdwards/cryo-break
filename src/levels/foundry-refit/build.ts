@@ -1,0 +1,317 @@
+import { BoxGeometry, CylinderGeometry } from 'three';
+import type { LevelBuilder, V3 } from '../../game/level';
+import { blockBox, blockMesh, registerBlockout, type Outline } from '../shared/blockout';
+import { between, railing, sweep } from '../shared/blockout-round';
+import * as L from './layout';
+import { ceiling, passage, slab, strip, walls, zone } from './shell';
+
+const warm = 0xffcf91,
+  cold = 0x96dfff;
+function lights(b: LevelBuilder, places: V3[], power = 80) {
+  places.forEach((p, i) => b.lamp(p, i % 2 ? warm : cold, power, power > 100 ? 32 : 17));
+}
+
+function approach(b: LevelBuilder) {
+  zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast'], () => {
+    passage(b, L.channel, 8, -2.3, true);
+    blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
+    lights(b, [
+      [5, 5, -66],
+      [4, 3, -55],
+      [1, 3, -45],
+      [6, 3, -31],
+      [3, 4, -20],
+      [1, 6, -12],
+    ]);
+    for (let z = -51; z < -48; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.14, z + 0.13]);
+    blockMesh(b, 'main', between([-4, 2.5, -42], [9, 2.5, -42], 0.5));
+    blockMesh(b, 'interactive', between([1, 2.5, -42], [2, 2.5, -42], 0.75));
+  });
+  zone(
+    b,
+    'control',
+    'CONTROL ROOM',
+    L.control,
+    2,
+    5.6,
+    [-2, 2, -6],
+    1.5,
+    ['cast', 'channel', 'gallery', 'lift', 'loader', 'crib'],
+    () => {
+      slab(b, L.control, 2);
+      ceiling(b, L.control, 5.6);
+      walls(
+        b,
+        L.control,
+        2,
+        5.6,
+        [
+          [L.stock, 2, 5.6],
+          [L.intake, 2, 5.6],
+        ],
+        'control',
+      );
+      lights(
+        b,
+        [
+          [-2, 5, -4],
+          [-12, 5, 3],
+          [-18, 5, -7],
+        ],
+        32,
+      );
+      blockBox(b, 'cover', [-13, 2, -5], [-10, 3, -2]);
+    },
+  );
+  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast'], () => {
+    slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
+    strip(b, L.trench, -3.3);
+    ceiling(b, L.gallery, 14);
+    walls(b, L.gallery, 2, 14, [
+      [L.stock, 2, 5.6],
+      [L.booth, 2, 5.8],
+    ]);
+    for (let a = -19; a <= 19; a += 4) {
+      const [x, z] = L.ingot(a, 77);
+      blockMesh(b, 'cover', new BoxGeometry(1.6, 7, 2.4).rotateY((a * Math.PI) / 180).translate(x, 5.5, z));
+    }
+    // The booth frames the only exit.
+    blockBox(b, 'main', [-75, 2, 16.4], [-72, 5, 16.8]);
+    blockBox(b, 'main', [-75, 5, 10.7], [-63, 5.35, 16.8]);
+    blockBox(b, 'interactive', [-63.8, 4.35, 10.8], [-63.3, 4.98, 16.4]);
+    lights(b, [
+      [-12, 8, 15],
+      [-25, 6, 16],
+      [-44, 6, 19],
+      [-56, 6, 17],
+      [-64, 4, 13],
+      [-69, 4, 14],
+    ]);
+  });
+  zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader'], () => {
+    // Cross sections span the full width to the fan wall.
+    slab(b, L.cribRim, 2, 'floor', 2.3);
+    walls(b, L.crib, 0, 6, [
+      [L.booth, 2, 5.8],
+      [L.issue, 0, 4],
+    ]);
+    ceiling(b, L.crib, 6);
+    strip(b, L.cribSlope, -0.3);
+    lights(
+      b,
+      [
+        [-69, 5, 7],
+        [-71, 4, 2],
+      ],
+      32,
+    );
+    for (const x of [-71, -67]) blockBox(b, 'interactive', [x - 0.15, 2, 8.3], [x + 0.15, 5.5, 8.6]);
+  });
+}
+
+function casting(b: LevelBuilder) {
+  zone(
+    b,
+    'cast',
+    'CASTING FLOOR',
+    L.shell,
+    -3,
+    28,
+    [-69, 0, -3],
+    -0.6,
+    ['control', 'crib', 'repair', 'lift', 'loader', 'tunnel', 'gallery', 'channel'],
+    () => {
+      slab(b, L.shell, 0, 'floor', 3.3, [L.plan(L.pit)]);
+      strip(b, L.pit, -3.35);
+      ceiling(b, L.shell, 28);
+      walls(
+        b,
+        L.shell,
+        0,
+        28,
+        [
+          [L.issue, 0, 4],
+          [L.blue, 0, 5],
+          [L.returning, 0, 4],
+          [L.loader, 0, 10],
+          [L.gate, 0, 12],
+        ],
+        'hall',
+      );
+      for (const [a, c] of L.walks) {
+        const edge = [...L.angles(a - 9, a), ...L.angles(a, c).slice(1), ...L.angles(c, c + 9).slice(1)];
+        strip(
+          b,
+          edge.map((t) => ({ left: L.hall(t, 4), right: L.hall(t, 0.1), y: 2 * Math.min(1, (t - a + 9) / 9, (c + 9 - t) / 9) })),
+          -0.1,
+        );
+        railing(
+          b,
+          L.angles(a, c).map((t) => L.feet(L.hall(t, 3.94), 2)),
+          { parapet: 0 },
+        );
+      }
+      for (const [a, c] of L.decks) {
+        const edge = L.angles(a, c);
+        strip(
+          b,
+          edge.map((t) => ({ left: L.hall(t, 5), right: L.hall(t, 0.1), y: 6 })),
+          5.64,
+          'stair',
+          true,
+        );
+        railing(
+          b,
+          edge.map((t) => L.feet(L.hall(t, 4.95), 6)),
+          { parapet: 0 },
+        );
+      }
+      for (const [from, to] of L.pads) b.gravLift(from, to);
+      blockBox(b, 'cover', [-75, 15.5, -39.5], [-69, 16, -34.5]);
+      blockBox(b, 'main', [-69.3, 16, -39.5], [-69, 20, -34.5]);
+      blockBox(b, 'main', [-75, 16, -39.5], [-69.3, 20, -39.2]);
+      blockBox(b, 'main', [-75, 16, -34.8], [-69, 20, -34.5]);
+      blockBox(b, 'cover', [-87, 21, -39], [-18, 23, -35]);
+      blockMesh(b, 'main', new CylinderGeometry(9, 9, 2.6, 48).translate(-52, 1.3, -30));
+      for (let a = 0; a < 360; a += 30)
+        blockMesh(b, 'cover', new CylinderGeometry(1.3, 1.5, 1.3, 12).translate(...L.feet(L.wheel(a, 6.6), 3.25)));
+      blockMesh(b, 'cover', new CylinderGeometry(3.8, 2.6, 6, 16).rotateX(0.76).translate(-52, 13, -39));
+      blockMesh(b, 'drum', between([-52, 3.8, -36.6], [-52, 13, -36.6], 0.53));
+      for (const x of [-55, -49]) blockMesh(b, 'main', between([x, 13, -38], [x, 21, -38], 0.21));
+      lights(
+        b,
+        [
+          [-52, 12, -22],
+          [-36, 9, -14],
+          [-28, 10, -33],
+          [-36, 8, -55],
+          [-56, 10, -50],
+          [-72, 10, -44],
+          [-79, 9, -27],
+          [-68, 9, -11],
+        ],
+        330,
+      );
+      // Mark the lift in the long view even before its door leaf is fitted.
+      blockMesh(b, 'interactive', between(L.feet(L.gate[0], 5), L.feet(L.gate[1], 5), 0.45));
+      for (const p of L.gate) blockMesh(b, 'interactive', between(L.feet(p, 0), L.feet(p, 5), 0.32));
+      b.lamp([-36, 5, -57], warm, 320, 21);
+      b.lamp([-87, 4, -30], cold, 95, 14);
+    },
+  );
+  zone(b, 'loader', 'LOADER BAY', L.bay, 0, 10, [-57, 0, -71], Math.PI, ['cast', 'control', 'lift', 'tunnel'], () => {
+    slab(b, L.bay, 0);
+    ceiling(b, L.bay, 10);
+    walls(b, L.bay, 0, 10, [[L.loader, 0, 10]]);
+    lights(b, [[-57, 7, -72]]);
+  });
+  zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib'], () => {
+    slab(b, L.lift, 0);
+    ceiling(b, L.lift, 26);
+    walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
+    slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
+    blockBox(b, 'cover', [-36, 0, -79], [-27, 15, -77]);
+    blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
+    lights(b, [[-32, 7, -70]], 180);
+  });
+}
+
+function repair(b: LevelBuilder) {
+  const first = L.line[0],
+    last = L.line.at(-1)!;
+  const entry: Outline = [...L.blue, first.left, first.right];
+  const end: Outline = [last.left, ...L.bayEntry, last.right];
+  const outline = L.repairOutline;
+  zone(b, 'repair', 'REPAIR LINE', outline, -3, 13, [-97, 0, -32], 0.4, ['cast', 'last', 'tunnel', 'crib', 'control', 'lift'], () => {
+    walls(
+      b,
+      outline,
+      -3,
+      13,
+      [
+        [L.blue, 0, 5],
+        [L.bayEntry, -3, 4],
+      ],
+      'line',
+    );
+    slab(b, L.recess, -2.2, 'tank');
+    ceiling(b, L.recess, 1.6);
+    const blind = L.recess.slice(-3).concat([L.slot[0]]);
+    for (let i = 1; i < blind.length; i++) {
+      const [x, z] = blind[i - 1],
+        [u, v] = blind[i];
+      blockMesh(
+        b,
+        'tank',
+        new BoxGeometry(Math.hypot(u - x, v - z) + 0.05, 3.8, 0.12)
+          .rotateY(-Math.atan2(v - z, u - x))
+          .translate((u + x) / 2, -0.3, (v + z) / 2),
+      );
+    }
+    slab(b, entry, 0);
+    slab(b, end, -3);
+    ceiling(b, outline, 13);
+    strip(b, L.line, -3.3);
+    strip(b, L.store, -3.08, 'stair');
+    for (let a = 174; a < 215; a += 8) {
+      blockMesh(b, 'main', sweep({ x: -50, z: -58 }, { inner: 54, outer: 58, from: a - 3, to: a + 3, y0: 8, y1: 8, thick: 4.6 }));
+      blockMesh(b, 'cover', between(L.feet(L.repair(a, 56), 8), L.feet(L.repair(a, 56), 13), 0.18));
+      blockMesh(b, 'cover', between(L.feet(L.repair(a, 51), 2), L.feet(L.repair(a, 51), 13), 0.25));
+      // Paired fingers on a pattern base, kept against the outside wall.
+      const r = 58 + L.widthAt(a) - 1.6;
+      blockMesh(b, 'drum', new BoxGeometry(2, 1, 3).rotateY((-a * Math.PI) / 180).translate(...L.feet(L.repair(a, r), 3.5)));
+      for (const delta of [-0.8, 0.8])
+        blockMesh(b, 'cover', between(L.feet(L.repair(a + delta, r), 4), L.feet(L.repair(a + delta, r - 0.65), 6.2), 0.38));
+    }
+    lights(b, [[-94, 4, -31], ...L.span(160, 236, 6).map((a) => L.feet(L.repair(a, 54), 6)), L.feet(L.repair(193, 64), 9)], 135);
+  });
+  zone(b, 'last', 'LAST BAY', L.last, -3, 7, [-72, -3, -111], -2, ['repair', 'tunnel'], () => {
+    slab(b, L.last, -3);
+    ceiling(b, L.last, 7);
+    walls(b, L.last, -3, 7, [
+      [L.bayEntry, -3, 4],
+      [L.exit, -3, 1],
+    ]);
+    blockMesh(b, 'cover', new CylinderGeometry(2.4, 2.2, 1.35, 16).translate(-64, -2.325, -117));
+    blockMesh(b, 'main', new CylinderGeometry(3.6, 3.6, 1, 16).translate(-64, 4, -117));
+    b.lamp([-71, 0, -112], warm, 60, 12);
+    lights(b, [
+      [-64, 3, -117],
+      [-60, 0.5, -110],
+    ]);
+  });
+  zone(
+    b,
+    'tunnel',
+    'DISPATCH TUNNEL',
+    L.plan(L.tunnel),
+    -6,
+    4,
+    [-55, -4.5, -104],
+    -2,
+    ['last', 'cast', 'loader', 'lift', 'repair'],
+    () => {
+      passage(b, L.tunnel, 4, -6.25);
+      lights(
+        b,
+        [
+          [-54, -1, -104],
+          [-46, -3, -94],
+          [-46, -3, -82],
+          [-54, -3, -71],
+          [-66, -3, -68],
+          [-71, 0, -61],
+        ],
+        26,
+      );
+    },
+  );
+}
+export function build(b: LevelBuilder) {
+  registerBlockout(b);
+  b.data.start = L.start;
+  b.data.startYaw = Math.PI + 0.25;
+  approach(b);
+  casting(b);
+  repair(b);
+}

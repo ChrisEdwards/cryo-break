@@ -28,6 +28,7 @@ From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the
 - Steps up to 0.45 m are walked over; slopes up to 50° are climbable.
 - Routes need at least 1.8 m clear, or the off-centre passes of `walk` snag.
 - For a diagonal ramp, fit the landing to both top corners and bend each guard around its corner. In Pump Hall, aligning only the centre left one edge of a 4.5 m ramp 0.94 m short. Check both sides with separate walks near the rails.
+- Check Grav-Lifts with `npx vitest run tests/grav-lift.test.ts`. A clear apex alone misses the rising arc. Aiming the dais pads 45 cm nearer cleared the rail and reduced the miss from 2.07 m to 5 cm.
 - Low cover is 1.2 m or less (jumpable). Full cover is 1.75 m or more.
 - Arenas: start about 20 m across, then tune by playing.
 

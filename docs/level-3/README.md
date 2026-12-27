@@ -1,6 +1,6 @@
 # Level 3: Foundry
 
-**Start here.** Designed with Chris on 2026-12-26. **Not built:** the game still has the old Foundry (*What exists today*, below).
+**Start here.** Designed with Chris on 2026-12-26. **Playable shell** at `?level=foundry-refit`. The campaign still has the old Foundry (*What exists today*, below).
 
 **Get the amber card, beat the Titan, ride the lift.** If a detail doesn't serve that, cut it. Chris cut a missing counterweight, a crane ride, the Titan's wreck as the counterweight, dropping a ladle on it, and a climb after arriving, all for being too complicated or forced.
 
@@ -36,7 +36,7 @@ Heights are metres above the casting floor; x east, z south.
 | 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
 
 **Allowances for the blockout** (Codex worked these out from the map, for 11 m/s and well under the 50° climb limit):
-- **Quench:** 6 m of ramp down 2, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** 9 m down 3; level under the bay; 6 m up in 17 (19°), its mouth flared.
+- **Quench:** 6 m of ramp down 2, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** down 3, level under the bay, then up 6 around a bend over about 19 m. The mouth flares after the turn.
 - **The two views must stay clear:** window to lift gate (gate lamp at +4 or higher, no walkway rail in the way), and control room door to blue booth (first jamb splayed 2 m, booth lit above +4).
 - **Overhead:** a ramp never rises under a ceiling that a jump would hit. Hooks stay above +0.55 over the low lane.
 
@@ -58,8 +58,8 @@ Chris: "There are some jump pads that go nowhere... maybe they can be incorporat
 
 - **Why today's pad fails** (ridden in the game, 2026-12-26): it aims at the crane cab at +16.3, and your head hits the roof's low point (17.5 m) on the way up.
 - **Clear height:** a launch peaks 2.5 m above its landing (`Player.launch`). Allow 10.3 m for a pad to +6 and 20.3 m for the cab.
-- **The arrow** that shows where a pad throws you is never on the pad: in `LevelBuilder.gravLift` a comment swallows the code that puts it there.
-- **A test for every level:** each pad must land you within 1 m of where it points, and not carry you off the far edge.
+- **The arrow** points from the centre of each pad to its landing.
+- **[Landing test](../../tests/grav-lift.test.ts)** checks each pad within 1 m of its target and half a second later. The old Foundry roof strike is the one known failure.
 
 ## The quench gun
 

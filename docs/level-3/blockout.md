@@ -20,7 +20,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 
 ## Units
 
-- [ ] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
+- [x] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
 - [ ] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
 - [ ] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
 - [ ] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
@@ -39,3 +39,10 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 ## Handoff
 
 Facts the next unit needs and can't quickly find in the code. Keep it short, and delete what stops being useful.
+
+### Unit 1
+
+- `?level=foundry-refit` loads only the shell. Both returns are open, including the tunnel from the hall. Unit 2 owns the fight and gate. The lift is stationary until unit 6.
+- `layout.ts` owns the sills, wheel, pit, walks, pads and views. The +6 decks are 4.9 m deep to land and turn. The +16 cab landing moved 1.6 m east to centre it inside the screen. The hall roof is at +28. The tunnel runs at −6 below the loader, turns at (−75, −65) and rises 6 m over about 19 m. The old direct approach folded against the mouth. Both gallery lanes now enter the booth through its open corner.
+- For the Titan, start with `titan-path` in `playtest.json`. It passes on foot only. The ring, both ends of the trench, walks, three decks and cab still need testing with the actual grabs and charge.
+- `tests/foundry-refit.test.ts` checks both continuous runs, tread corners, headroom and three views. `tests/grav-lift.test.ts` rides every pad. Only the old Foundry roof strike is expected.
