@@ -24,7 +24,7 @@ describe("the Strider's laser", () => {
     expect(from().distanceTo(e.chest)).toBeLessThan(1.5);
     expect(e.laser.length).toBeGreaterThan(10);
   });
-  it('releases a deck shot if the lens leaves the view, then requires a fresh tell', async () => {
+  it.each(['early', 'late', 'cover'])('commits after half a second in view, respecting cover (%s)', async mode => {
     const { g, e, until, run, damage } = await duel();
     Object.assign(g, { camera: { fov: 60, aspect: 16 / 9 } });
     Object.assign(g.player, { yaw: 0, pitch: 0 });
@@ -33,8 +33,15 @@ describe("the Strider's laser", () => {
     g.physics.owners.set(body.handle, g.player);
     e.visibleLock = T.foundry.beamFire;
     expect(until('paint')).toBe(true);
-    run(0.9);
+    run(mode === 'early' ? 0.25 : 0.52);
     g.player.yaw = Math.PI;
+    if (mode === 'cover') g.physics.addStaticBox(v(0, 2, -5), v(3, 2, 0.2));
+    if (mode !== 'early') {
+      expect(until('fire')).toBe(true);
+      expect(damage).toHaveBeenCalledTimes(mode === 'late' ? 1 : 0);
+      if (mode === 'cover') expect(e.laser.length).toBeLessThan(12);
+      return;
+    }
     run(2);
     expect(e.laser.visible).toBe(false);
     expect(e.token).toBe(false);

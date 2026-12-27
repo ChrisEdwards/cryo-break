@@ -80,7 +80,7 @@ export function readyCrews(g: Game) {
       // The visor latch and the full cutting arc outlast a normal telegraph.
       e.tellGap = e.type === 'crawler' || e.type === 'torch' ? close : gap;
       e.hold = true;
-      e.attackInterval = floor ? T.foundry.floorRecovery : recovery;
+      e.attackInterval = floor && e.type !== 'wasp' ? T.foundry.floorRecovery : recovery;
       if (!floor && e.type === 'torch') e.attackInterval = T.foundry.torchRecovery;
       e.cooldown += (e.id % 3) * 0.65;
       // The deck guns enter from opposite sides. Give the player time to turn between beams.

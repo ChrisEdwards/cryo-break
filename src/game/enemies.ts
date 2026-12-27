@@ -733,7 +733,7 @@ export class Bulwark extends Enemy {
 /** where its laser leaves the hull, just clear of the glass */
 const LENS = new THREE.Vector3(0, 0.25, -0.86), LASER_RED = new THREE.Color(1, 0.12, 0.14);
 export class Strider extends Enemy {
-  /** In open arenas the deck guns must show their lens through the whole tell. */
+  /** In open arenas the deck guns must show their lens until the player has had fair warning. */
   visibleLock = 0;
   private exposed(from: THREE.Vector3, eye: THREE.Vector3) {
     const { camera, player, physics } = this.g;
@@ -799,13 +799,15 @@ export class Strider extends Enemy {
         if (this.pt > 1.2 && this.canSee() && (!this.visibleLock || this.exposed(this.muzzle(), pl)) && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
       }
-      case 'anchor': if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: this.chest }); } break;
+      case 'anchor':
+        if (this.visibleLock && !this.exposed(this.muzzle(), pl)) { this.lower('roam'); break; }
+        if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: this.chest }); } break;
       case 'paint': {
-        // the telegraph: a visible laser that lags behind the player, then locks for 0.15 s
+        // the telegraph: a visible laser that lags behind the player, then holds its aim until discharge
         if (this.pt < 0.85) this.aim.lerp(pl.clone().add(new THREE.Vector3(0, -0.2, 0)), Math.min(1, dt * 3.2));
         this.move(delta); this.ik(dt);
         const from = this.muzzle(), dir = this.aim.clone().sub(from).normalize(), locked = this.pt > 0.85, charge = Math.min(1, this.pt / 0.85);
-        if (this.visibleLock && !this.exposed(from, pl)) { this.lower('roam'); return; }
+        if (this.visibleLock && this.pt - dt < T.combat.beamWarning && !this.exposed(from, pl)) { this.lower('roam'); return; }
         const hit = this.g.physics.ray(from, dir, 80, Q_SHOT_ENEMY, this.collider);
         const end = hit ? hit.point : from.clone().addScaledVector(dir, 80);
         this.laser.paint(from, end, charge, locked, dt);

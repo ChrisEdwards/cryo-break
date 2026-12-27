@@ -9,7 +9,9 @@ for (const e of bots) {
   const booth = e.pos.z > 0, east = e.pos.x > -52;
   const name = booth ? 'trench' : east ? 'east' : 'west';
   const at = booth ? [-45,-3,18] : east ? [-31,0,-32] : [-73,0,-39];
-  for (const away of [true,false]) {
+  for (const view of ['away','turn','stay']) {
+    const away = view === 'away';
+    pl.health = 100;
     pl.teleport(new V(...at), 0);
     const d = e.chest.sub(pl.eye());
     pl.yaw = Math.atan2(-d.x,-d.z) + (away ? 2.1 : 0.22);
@@ -21,11 +23,15 @@ for (const e of bots) {
     e.aim.copy(pl.eye());
     const before = g.stats.damageTaken;
     for (const [dt, stage] of [[0.32,'paint'],[0.64,'lock'],[0.34,'fire']]) {
-      p.step(dt);
-      if (!away || stage === 'fire') await shot(name + (away ? '-away' : '-' + stage));
+      if (view === 'turn' && stage === 'lock') {
+        p.step(0.22);
+        pl.yaw += 2;
+        p.step(dt - 0.22);
+      } else p.step(dt);
+      if (!away || stage === 'fire') await shot(name + '-' + view + '-' + stage);
     }
     const paid = g.stats.damageTaken - before;
-    results.push([name,away,paid]);
+    results.push([name,view,paid]);
     if (paid !== (away ? 0 : 22)) throw Error(JSON.stringify(results));
     e.standDown();
     e.stowed = true;

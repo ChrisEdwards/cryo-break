@@ -191,6 +191,7 @@ export const T = {
   },
   foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, crossing: 14, inspection: 140, ride: 5 },
   combat: {
+    beamWarning: 0.5, // s of visible paint before a deck gun commits
     hitstopKill: 0.035,
     hitstopCryo: 0.07,
     cryoSlowmo: 0.4,
