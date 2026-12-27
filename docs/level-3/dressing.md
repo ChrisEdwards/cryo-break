@@ -1,0 +1,38 @@
+# Foundry dressing [proposal]
+
+**For Chris after the walk-through.** Keep the agreed [palette and frozen pour](README.md#the-look). Let a single piece of work lead the eye through the plant. You see the bright cut on a billet, the mould that gave it shape, a wooden pattern the size of a car, then the same profile closing on you as the loader's grab. Use that match in silhouette, even with every label covered.
+
+## What the rooms must tell us
+
+[Station layout](../STORY.md#station-layout-locked), [the Foundry reveal](../STORY.md#7-the-campaign-level-by-level) and the [locked sequence](script.md) govern the pictures. This civilian shop serviced the satellites. Keep the cover intact until the Engineer recognises the one on the bench. The audience learns what he built it for before hearing who it killed. Leave the order, keys and authentication for Habitation. The loader works here. Its turn against you should hurt. The lift goes up. Leave the furnace and strike for Level 5.
+
+## Light and scale
+
+Cold white side light catches worn edges. Try blue-black robot frames with pale service plates against the burnt orange. Keep the loader’s existing livery. Give each machine one long lit flank and let its dark flank silhouette the next. Keep orange enamel dull enough that a small amber route lamp wins from across the hall. Reserve luminous cyan for coolant, blue for access and red for threats. Break up repeated bays by the work in progress, with empty saddles, rough skins and bright finished cuts. Keep ceiling services grouped over the machinery they feed. Down where a player strafes, put detail into seams, fasteners and wear.
+
+| Place and work | The view to remember | Light and material | Keep from the blockout |
+|---|---|---|---|
+| Quench channel · cool and drain a basket of castings | A tipped basket has pulled a sheet of frozen spray out of the trench. Through a break in it two sets of feet cross the grate. | A narrow white strip behind the basket picks out the ice edge against black slats. Bare steel flats on the pipe collar catch a separate cyan reflection. | The S, both climbs, the first glimpse of feet and the clear shot at the flange. Anchor the spray to the basket side, outside the running line. |
+| Control room · watch the pour and dispatch loads | The lit gate disappears behind the loader's chest, then comes back. | Recess instrument light under a dark rubber brow. Keep the curved pane clean in the crossing, with gasket frost only at its ends. A hard gate lamp rims the loader. Its optics stay pale. | Low ceiling, full glass span and both ends of the guided pan. Keep the sill below the gate lamp from standing height. |
+| Ingot gallery · sort stock for the crane | Each rack presents one more fan of bright sawn ends as you run the curve. | Rake a strip along each saw cut. Vary bundles and missing lengths. Leave the booth backdrop matte and dark so the card and the sniper's red lens separate. | The splayed entrance, booth view, both ramp lips and the drop between rack aisle and trench. Keep the sightline from the low lane up to the gun. |
+| Tool Crib · issue shrink-fitting tools | The cold gun hangs alone in the opening. The curved tool wall behind it has one empty outline the same shape. | Light the brass and frosted sleeve from behind. A dark perforated backboard holds paired steel dies in shallow pockets. | Automatic handoff at speed, view down the ramp, room to switch weapons and a clear background for the first crawler. |
+| Casting floor · index moulds under the ladle | From the Crib, the stopped pour bridges a hanging orange ladle and one black mould. From the pit its folded underside fills the sky. | One crane work bank grazes a silver tear in the dark oxide skin. Cold reflected light under the wheel separates the pit exits. Leave quiet wall behind each deck gun. | Wheel footprint, pit loop, pads and landings, supply lap, window-to-gate view and blue door. Check both sides of the pour for uninterrupted beam warnings. |
+| Repair line · strip machines and store patterns | Feet appear before bodies around the bend. The high lane passes the wooden pattern of the grab hanging across the gap. | White rails of light across blackened hook throats. Tangent light on laminated wood shows tool passes and dowels. Let the inspection hood shine through the slot. | Hung chassis split, hook drops above the low lane, upper supplies, rejoin and view through the bend. Keep the carriers clear of jumps. |
+| Last bay · inspect a returned satellite | A circle of inspection lamps moves over the black seeker as it follows you past SPARK. | Brushed cradle, chalk-white task hood, exposed motor and one dark glass lens. A single bench lead shows what powers it. Keep the civilian service screen legible and still. | The round pause, every inspection camera, the tracking direction, quiet interval, amber card and exit. Keep the exact [screen copy](script.md#7-the-satellite). |
+| Return tunnel · service the loader from below | Heavy footsteps pass over thin service plates. At the flare a shadow crosses the light before the machine appears. | Short white lights inside the ribs go dark at the lip. A low source behind the loader throws its shadow into the tunnel. Use stamped steel and dark flexible expansion joints. | Descent under the bay, blind bend, flared climb, checkpoint and clear silhouette at the mouth. |
+| Casting floor again · the loader blocks dispatch | The service grab that passed the window closes under amber eyes. The gate is framed between its legs. | Keep the work lights fixed so the change in the optics carries the turn. Scuffed vice faces and interrupted blue service bands show where the grabs and plate come off. | Walk-in, high and low attack clearances, all escape lines and the quiet beat after the kill. Keep the gate readable through the debris. |
+| Freight lift · raise loaded pallets | Counterweight slabs drop past at arm's length as the pour falls away below. | Grazing shaft lights catch battered slab corners in sequence. Open steel cage sides and dark guide shoes leave a clear view down. | Flat gate, brake, opposing travel, upward sightline and look back to the pour through the final line. |
+
+## What the blockout pictures show
+
+Reproduce with `npm run -s playtest -- foundry-refit shots`. The [camera file](../../src/levels/foundry-refit/playtest.json) owns the positions. The current sheet covers 30 views.
+
+- In `flange` the red target competes with the grate. Leave dark space immediately behind the collar, even where ice would naturally collect.
+- In `booth` the blue light survives the long sightline. Keep the sawn ends out of its value range. In `gallery-low`, check that the rack undersides never eclipse the lens.
+- In `cast-entry` the wheel is readable but the pour nearly disappears against the back wall. Put the brightest cut edge on the metal, then lower the wall behind it. In `east` check the reverse. The current high view already draws 297 calls and 136,344 triangles. Merge repeating moulds before adding fine detail.
+- In `repair-split` the chassis silhouette gets lost in the supports. Give it one empty carrier on either side. In `slot` preserve the narrow patch of white that promises the bay.
+- The static `lift-entry` faces a shut door. Review the actual guided climb for counterweight clearance and the view back.
+
+## First picture after approval
+
+Start with `cast-entry`. At thumbnail size the ladle, pour and wheel must join into one readable machine. Check it again from `pit`, `east` and `window` before carrying that light into adjacent rooms. Hold the same camera for every comparison. Confirm the protected props and views with Chris after his run, before changing the shell or painting references.

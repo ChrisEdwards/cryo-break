@@ -103,19 +103,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 - **Nothing is hot.** No glowing metal, no lit furnace: HALCYON keeps the station cold (decision 194). The heat is all in the shapes it left.
 - **The robots need their own colours** (decision 144) that stand out against orange machines. **[open]**
 
-**One thing to remember in each room.** Chris agreed the casting floor's; the rest are **[proposal]**.
-
-| Room | Star |
-|---|---|
-| 1 Quench channel | A splash of coolant frozen in the air over the trench, under a tipped quench basket |
-| 2 Control room | The window: the Titan passes and blots out the lit gate |
-| 3 Ingot gallery | Racks fanned along the curve, hundreds of bright sawn ingot ends |
-| 4 Tool Crib | One frosted gun in the entrance arch, a curved tool wall behind it |
-| 5 Casting floor | **A ladle stopped mid-pour, the metal frozen solid as it fell.** It hangs over the casting wheel, where you see it from every side |
-| 6 Repair line | Rows of hanging robot feet, coming into view round the bend |
-| 7 The last bay | A black glass eye with a ring of inspection lamps reflected in it, following you |
-| Tunnel, then 8 the Titan | Footsteps overhead, then its long shadow before it |
-| 9 Freight lift | A wall of scarred counterweight slabs falling past the cage |
+**[proposal]** [Room-by-room dressing direction](dressing.md) carries the agreed frozen pour and the proposed landmarks, materials, light and protected views for the rest of the plant. Chris plays the blockout first.
 
 ## What exists today, and what happens to it
 
