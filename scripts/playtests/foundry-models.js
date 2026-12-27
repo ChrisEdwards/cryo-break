@@ -23,11 +23,19 @@ const model = castingLadle(),
     bigPump({ w: 5, l: 5, h: 11, seed: 2, tag: 'P-02', riser: 1.57, reach: 12, ladder: 0 }).bake(),
     ringMaterial(),
   );
+const { serviceSatellite } = await import('/src/levels/foundry-refit/satellite.ts');
+const { podBody } = await import('/src/levels/wake-cycle/cryopod.ts');
+const sat = serviceSatellite();
+const pod = new T.Mesh(podBody({ tilt: 0 }).bake(), ringMaterial());
+pod.rotation.y = Math.PI;
 const results = {};
 for (const [name, obj, y, z] of [
   ['ladle', model, 8, -4],
   ['pump', ref, 5.5, 0],
+  ['satellite', sat.root, 0, 0],
+  ['pod', pod, 1.4, 0],
 ]) {
+  const small = obj === pod || obj === sat.root;
   obj.position.set(0, -y, -z);
   rig.add(obj);
   let draws = 0,
@@ -39,13 +47,22 @@ for (const [name, obj, y, z] of [
     }
   });
   results[name] = { draws, tris };
-  for (const [view, x, h, d] of [
-    ['pit', 0, -9.4, 15.4],
-    ['window', 24, -8.18, 27],
-    ['east', 21, -10, 4],
-    ['west', -21, -10, 4],
-  ]) {
-    p.camera([x, 700 + h, d], [0, 700, 0]);
+  for (const [view, x, h, d] of small
+    ? [
+        ['approach', 1, -0.4, 7],
+        ['inspection', 0, 0, 3.3],
+        ['track', 2, 0, 3],
+      ]
+    : [
+        ['pit', 0, -9.4, 15.4],
+        ['window', 24, -8.18, 27],
+        ['east', 21, -10, 4],
+        ['west', -21, -10, 4],
+      ]) {
+    const target = obj === sat.root && view !== 'approach' ? sat.eye.position : new V();
+    const from = target.clone().add(new V(x, h, d));
+    if (obj === sat.root) sat.eye.lookAt(from.clone().add(rig.position));
+    p.camera(from.add(rig.position).toArray(), target.clone().add(rig.position).toArray());
     p.render();
     await shot(name + '-' + view);
   }

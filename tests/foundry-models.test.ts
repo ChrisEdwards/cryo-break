@@ -18,3 +18,14 @@ it('keeps the cold ladle between mould and crane with finite surfaces', () => {
   });
   expect(draws).toBeLessThanOrEqual(6);
 });
+
+it('turns the seeker independently of its bench at the inspection pivot', async () => {
+  const { serviceSatellite } = await import('../src/levels/foundry-refit/satellite');
+  const { root, eye } = serviceSatellite();
+  expect(eye.position.toArray()).toEqual([0.45, 0.1, 1.55]);
+  const pivot = eye.position.clone();
+  eye.lookAt(3, 1, 4);
+  expect(eye.rotation.y).toBeGreaterThan(0.5);
+  expect(eye.position).toEqual(pivot);
+  expect(root.rotation.y).toBe(0);
+});
