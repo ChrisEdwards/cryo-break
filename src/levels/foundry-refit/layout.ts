@@ -47,6 +47,16 @@ export const pads: [V3, V3][] = [
   [[-67, 0, -20], feet(hall(156, 2.6), 6)],
   [feet(hall(199, 2.6), 6), [-72, 16, -37]],
 ];
+/** the Tool Crib's issue arch: the quench gun hangs in it, and you can't get to the casting floor without going under */
+export const arch: V3 = [-69, 3.1, 8.45];
+/** what you try it on: one crawler past the exit ramp, then a pair from behind the moulds */
+export const firstFreeze: V3[] = [
+  [-70, 0, -10],
+  [-62, 0, -14],
+  [-74, 0, -17],
+];
+/** coolant, beside the first jump pad */
+export const refill: V3 = [-69.4, 0.8, -19];
 /** from the north-west deck up to the crane cab: shut while the Titan is up */
 export const cabPad = pads[3];
 export const views: [V3, V3][] = [

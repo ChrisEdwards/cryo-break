@@ -5,6 +5,7 @@ import type { Game } from '../src/game/game';
 import { Casting, approach } from '../src/levels/foundry-refit/script';
 import { Titan } from '../src/game/titan';
 import { ring } from '../src/levels/foundry-refit/pursuit';
+import { arch } from '../src/levels/foundry-refit/layout';
 
 vi.mock('../src/audio', () => ({ audio: { play: vi.fn(), setMusicCue: vi.fn() } }));
 
@@ -30,6 +31,46 @@ it('breaks the plate exactly once on the crossing hit, even when the hit skips p
   expect(flash).toHaveBeenCalledTimes(1);
 });
 
+it('keeps frost off for as long as its heaters are on', () => {
+  const loader = Object.assign(Object.create(Titan.prototype), { casting: ring, mode: 'walk', purge: 3, frost: 0, frozen: 0 }) as Titan;
+  loader.applyFrost(1000);
+  expect([loader.frost, loader.frozen]).toEqual([0, 0]);
+});
+
+it.each([
+  ['under the arch', 'crib', arch[2]],
+  ['on the casting floor, if you got there without it', 'cast', -5],
+])('hands you the quench gun once, %s', (_, id, z) => {
+  const pos = new Vector3(arch[0], 2, 14),
+    zone = { id: 'gallery' },
+    owned = new Set<string>(),
+    crawlers: { dead: boolean }[] = [];
+  const collectPickup = vi.fn(() => owned.add('quench'));
+  const script = new Casting({
+    player: { pos },
+    zone,
+    flags: new Set(),
+    weapons: { owned },
+    pickups: [],
+    addPickup(this: { pickups: unknown[] }) {
+      this.pickups.push({ mesh: new Group() });
+    },
+    collectPickup,
+    spawnEnemy: () => crawlers[crawlers.push({ dead: false }) - 1],
+    hud: { toast: vi.fn() },
+  } as unknown as Game);
+  script.update(0.1);
+  expect(collectPickup).not.toHaveBeenCalled();
+  zone.id = id;
+  pos.z = z;
+  for (let i = 0; i < 3; i++) script.update(0.1);
+  expect(collectPickup).toHaveBeenCalledTimes(1);
+  expect(crawlers).toHaveLength(1);
+  crawlers[0].dead = true;
+  for (let i = 0; i < 3; i++) script.update(0.1);
+  expect(crawlers).toHaveLength(3);
+});
+
 it('keeps the lift shut on the first visit and on restart, then remembers the kill', async () => {
   const physics = new Physics();
   await physics.init();
@@ -50,7 +91,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       checkpoint,
       spawnEnemy,
       removeEnemy: vi.fn(),
-      weapons: {},
+      weapons: { owned: new Set(['quench']) },
       pickups,
       addPickup(this: { pickups: unknown[] }) {
         this.pickups.push({ mesh: new Group() });

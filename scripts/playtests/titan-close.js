@@ -1,0 +1,66 @@
+// foundry-refit --run scripts/playtests/titan-close.js
+// Up close to the Titan: run between its legs and into its feet, freeze it with the wrench from every side, with the
+// quench gun from every distance, and check that neither can hold it frozen for good.
+const pl = g.player, f = g.script, w = g.weapons, out = {};
+const check = (ok, msg) => { if (!ok) throw Error(msg + ' ' + JSON.stringify(out)); };
+w.owned.add('quench');
+pl.teleport(new V(-75.425, -2.37, -63.721), -2.89);
+p.step(1.2, { keys: ['KeyW'] });
+const t = f.titan, X = -46, Z = -9;
+pl.god = true;
+function put() {
+  t.warp(new V(X, 0.06, Z));
+  t.yaw = t.root.rotation.y = 0;
+  Object.assign(t, { mode: 'idle', mt: 0, cooldown: 99, frozen: 0, purge: 0, frost: 0 });
+  t.motor.settle();
+  p.step(0.3);
+}
+const face = (at, pitch) => { pl.yaw = Math.atan2(-(t.pos.x - at.x), -(t.pos.z - at.z)); pl.pitch = pitch; };
+// straight at it on every line across its stance: never slowed, never thrown
+let slowest = 0, aside = 0;
+for (let k = 0; k < 46; k++) {
+  const dir = k % 2 ? 1 : -1, dx = -2.2 + (k % 23) * 0.2;
+  put();
+  pl.teleport(new V(X + dx, 0.05, Z - 5.5 * dir), dir > 0 ? Math.PI : 0);
+  let s = 0;
+  while ((pl.pos.z - Z) * dir < 5 && s < 3) { p.step(1 / 60, { keys: ['KeyW'] }); s += 1 / 60; }
+  slowest = Math.max(slowest, s); aside = Math.max(aside, Math.abs(pl.pos.x - X - dx));
+}
+out.through = [+slowest.toFixed(2), +aside.toFixed(2)];
+check(slowest < 1.2 && aside < 1.2, 'its legs stop you');
+out.wrench = {};
+for (const gap of [1.5, 2.5, 3.5, 4.5]) {
+  let froze = 0;
+  for (let k = 0; k < 8; k++) {
+    put();
+    const a = k * Math.PI / 4, at = new V(X + Math.cos(a) * gap, 0.05, Z + Math.sin(a) * gap);
+    pl.teleport(at, 0); face(at, 0.15); p.step(0.05);
+    w.select('wrench'); w.meleeHit(true);
+    if (t.frozen > 0) froze++;
+  }
+  out.wrench[gap] = froze;
+  check(gap > 4 || froze === 8, 'the wrench misses at ' + gap);
+}
+// the next hard hit breaks a piece off, takes heat out, and leaves its heaters on
+put();
+pl.teleport(new V(X, 0.05, Z - 2.2), Math.PI); p.step(0.05);
+g.stationHeat.add(0.8, 'pulse'); p.step(0.02);
+w.meleeHit(true);
+const hp = t.hp, heat = g.stationHeat.level;
+w.meleeHit(true);
+out.shatter = [Math.round(hp - t.hp), +(g.stationHeat.level - heat).toFixed(2)];
+check(t.frozen === 0 && t.purge > 4 && hp - t.hp > t.maxHp * 0.06 && g.stationHeat.level < heat, 'shatter');
+w.meleeHit(true); t.applyFrost(1000);
+check(t.frozen === 0, 'it can be frozen again at once');
+out.gun = {};
+for (const gap of [3, 6, 9, 12]) {
+  put();
+  w.select('quench'); w.coolant = 100;
+  pl.teleport(new V(X, 0.05, Z - gap), Math.PI); pl.pitch = 0.2; p.step(0.3);
+  const before = g.stationHeat.level;
+  let s = 0;
+  while (t.frozen <= 0 && s < 4) { p.step(0.05, { fire: true }); s += 0.05; }
+  out.gun[gap] = [+s.toFixed(2), Math.round(w.coolant)];
+  check(gap > 9 ? t.frozen <= 0 : t.frozen > 0 && s < 3 && g.stationHeat.level <= before, 'quench gun at ' + gap);
+}
+return out;

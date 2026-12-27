@@ -16,6 +16,8 @@ export interface Loadout {
   lanceAmmo: number;
   /** Nova Mortar shells (from the Foundry on; absent in older saves) */
   novaAmmo?: number;
+  /** Quench gun coolant (absent in older saves) */
+  coolant?: number;
   /** What is left of the Overcharge Shield (absent in older saves) */
   shield?: number;
 }

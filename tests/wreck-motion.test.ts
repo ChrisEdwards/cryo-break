@@ -24,7 +24,7 @@ it('a wreck held by a hitstop still flies apart when time moves again', async ()
     for (let i = 0; i < 60; i++) fx.update(1 / 60, camera, true);
     expect(fx.debris.map((d) => d.body)).not.toContain(null);
     for (let i = 0; i < 20; i++) { physics.step(); fx.update(1 / 60, camera); }
-    for (const [i, d] of fx.debris.entries()) expect(d.mesh.position.distanceTo(start[i]!)).toBeGreaterThan(1);
+    for (const [i, d] of fx.debris.entries()) expect(d.mesh.position.distanceTo(start[i]!)).toBeGreaterThan(0.4); // the throw is random: 0.9 m at its weakest, and 0 when the pieces are stuck
     fx.dispose();
   } finally {
     vi.unstubAllGlobals();

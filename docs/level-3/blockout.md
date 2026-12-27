@@ -22,7 +22,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 
 - [x] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
 - [x] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
-- [ ] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
+- [x] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
 - [ ] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
 - [ ] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
 - [ ] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
@@ -44,6 +44,13 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 - `layout.ts` owns the sills, wheel, pit, walks, pads and views. The +6 decks are 4.9 m deep to land and turn. The +16 cab landing moved 1.6 m east to centre it inside the screen. The hall roof is at +28. The tunnel runs at −6 below the loader, turns at (−75, −65) and rises 6 m over about 19 m. The old direct approach folded against the mouth. Both gallery lanes now enter the booth through its open corner.
 - `tests/foundry-refit.test.ts` checks both continuous runs, tread corners, headroom and three views. `tests/grav-lift.test.ts` rides every pad. Only the old Foundry roof strike is expected.
+
+### Unit 3
+
+- The gun is `quench` in `weapons.ts` (numbers in `T.quench`), its flask is `coolant`, saved with the loadout. The model is a stand-in and it borrows `propellant_hiss`; both want doing when the level is dressed. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
+- The first crawler rushes you; the plan says it unfolds slowly. Unit 5 owns that staging, and clearing the crawlers before the blue door opens (`deploy()` removes any left).
+- Five Veteran fights: frozen and shattered, 98–106 s and never above 0.40 heat. Hot guns only, 105–125 s, HIGH after 13 s and then off the scale. `titan-run.js` plays both (`globalThis.cold`).
+- On the casting floor the Titan has no body the player bumps into. `Titan.limbs` takes the shots and `shoulderAside` keeps you off its feet: `titan-close.js` checks both, with the wrench and the gun.
 
 ### Unit 2
 

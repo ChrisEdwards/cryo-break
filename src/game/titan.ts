@@ -11,8 +11,8 @@
 // Every attack has a long, readable wind-up: a hydraulic groan, the shoulder work-lights swinging onto where it will
 // land, dust off the floor. Movement is procedural: planted feet (two-bone IK), servo springs on every joint.
 import * as THREE from 'three';
-import { Enemy, type DamageInfo, type BossBar } from './enemies';
-import { Q_WORLD } from './physics';
+import { Enemy, type DamageInfo, type BossBar, type HitPart } from './enemies';
+import { G_ENEMY_PART, Q_ROBOT_WAY, Q_WORLD, RAPIER } from './physics';
 import type { Game } from './game';
 import { audio } from '../audio';
 import { T } from '../tuning';
@@ -291,6 +291,10 @@ type Mode = 'idle' | 'enter' | 'walk' | 'sweepWind' | 'sweep' | 'stompWind' | 's
 
 /** metres along a walk or deck that a ram shakes */
 const RAM_REACH = 6.5;
+/** metres from the middle of its foot that you are kept: half the foot, and you */
+const LEG_ROOM = 0.92;
+/** seconds after a freeze before the next can start */
+const PURGE = 5;
 
 export class Titan extends Enemy {
   type = 'titan' as const; radius = 2.0; halfH = 1.9; centerY = 4.1;
@@ -326,7 +330,68 @@ export class Titan extends Enemy {
     // skin like chain-link, so it keeps only a faint rim and the flare on a hit
     (this.armorMat.userData.uEAmt as { value: number }).value = 0.06; (this.darkMat.userData.uEAmt as { value: number }).value = 0.03;
   }
-  // Aimed shots must also reach the hoses outside the body capsule.
+  // ------------------------------------------------------------------ its body on the casting floor
+  /** what shots and the wrench meet: legs, arms and hull apart, so you can run between its legs */
+  private readonly limbs: { on: THREE.Object3D; at: THREE.Vector3; r: number; arm?: number; collider: RAPIER.Collider }[] = [];
+  /** seconds its heaters keep frost off after a freeze, so it can't be held frozen for good */
+  private purge = 0;
+  private embody() {
+    const { rig, g } = this, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const add = (on: THREE.Object3D, at: THREE.Vector3, r: number, arm?: number) => {
+      const collider = g.physics.world.createCollider(RAPIER.ColliderDesc.ball(r).setCollisionGroups(G_ENEMY_PART));
+      g.physics.owners.set(collider.handle, this);
+      this.limbs.push({ on, at, r, arm, collider });
+    };
+    for (const { thigh, shin, foot } of rig.legs) {
+      add(foot, V(0, -0.15, -0.5), 0.72); add(shin, V(0, -1.2, 0), 0.55); add(shin, V(0, -0.1, 0), 0.6); add(thigh, V(0, -0.8, 0), 0.65);
+    }
+    rig.arms.forEach((a, i) => { add(a.elbow, V(0, 0, 0), 0.6, i); add(a.elbow, V(0, -1.1, 0), 0.6, i); add(a.hand, V(0, -0.5, 0), 0.6, i); });
+    add(rig.pelvis, V(0, 0.1, 0), 1.15); add(rig.torso, V(0, 1, 0), 1.6); add(rig.torso, V(0, 2.3, 0), 1.5);
+    // its walking body is felt by nothing else now: the capsule filled the gap between its legs
+    this.collider.setSensor(true); this.collider.setCollisionGroups(0); g.physics.owners.delete(this.collider.handle);
+    this.walksInto = Q_ROBOT_WAY; this.wrenchReach = 1;
+  }
+  update(dt: number, ceasefire = false) {
+    const iced = this.frozen > 0;
+    super.update(dt, ceasefire);
+    if (!this.casting || this.dead) return;
+    if (!this.limbs.length) this.embody();
+    if (iced && this.frozen <= 0) this.purge = PURGE;
+    else if (!iced) this.purge = Math.max(0, this.purge - dt);
+    if (this.frost > 0) this.frost += dt * 8; // so much steel holds the cold: it sheds 4 a second, not 12
+    for (const l of this.limbs) l.collider.setTranslation(l.on.localToWorld(_v.copy(l.at)));
+    this.shoulderAside(dt);
+  }
+  /** its legs move you out of their way. They never trap you, and the gap between them is open */
+  private shoulderAside(dt: number) {
+    const pl = this.g.player, out = new THREE.Vector3();
+    if (pl.dead || Math.abs(pl.pos.y - this.pos.y) > 2.2) return;
+    for (const { foot } of this.rig.legs) {
+      const toe = foot.localToWorld(new THREE.Vector3(0, 0, -1.1)), heel = foot.localToWorld(new THREE.Vector3(0, 0, 0.6));
+      if (Math.min(toe.y, heel.y) > pl.pos.y + 1.9) continue;
+      // always off to the side, and into the gap from dead ahead: pushed straight back you would stick on a foot
+      const length = toe.sub(heel).setY(0).length(), ahead = toe.divideScalar(Math.max(0.01, length)), to = pl.pos.clone().sub(heel).setY(0);
+      const past = to.dot(ahead) - THREE.MathUtils.clamp(to.dot(ahead), 0, length);
+      const aside = new THREE.Vector3(-ahead.z, 0, ahead.x), over = to.dot(aside);
+      if (Math.abs(past) >= LEG_ROOM) continue;
+      const deep = Math.sqrt(LEG_ROOM ** 2 - past ** 2) - Math.abs(over);
+      if (deep > 0) out.addScaledVector(aside, deep * (Math.abs(over) > 0.05 ? Math.sign(over) : Math.sign(this.pos.clone().sub(heel).dot(aside)) || 1));
+    }
+    if (out.lengthSq() > 1e-6) pl.nudge(out.clampLength(0, 14 * dt));
+  }
+  /** a wrench or a cloud of coolant meets the nearest piece of it, which up close is a leg */
+  nearestPart(from: THREE.Vector3, facing?: THREE.Vector3): HitPart {
+    if (!this.limbs.length) return super.nearestPart(from, facing);
+    let best: HitPart | null = null, least = Infinity;
+    for (const { collider, r, arm } of this.limbs) {
+      if (arm !== undefined && this.armBroken[arm]) continue;
+      const c = new THREE.Vector3().copy(collider.translation() as THREE.Vector3), d = c.distanceTo(from) - r;
+      if (d >= least || (facing && d > 0.3 && c.clone().sub(from).normalize().dot(facing) < 0.55)) continue;
+      best = { c, r }; least = d;
+    }
+    return best ?? super.nearestPart(from);
+  }
+  // Aimed shots must also reach the hoses, which hang clear of the rest of it.
   get parts() {
     if (!this.casting) return null;
     return [ ...this.rig.arms, ...this.rig.legs ].flatMap(({ line }, i) =>
@@ -337,12 +402,13 @@ export class Titan extends Enemy {
     const cue = this.casting && (this.mode === 'chargeWind' || this.mode === 'charge' ? (this.above ? 'RAM  ·  JUMP WHEN IT HITS' : 'CHARGE  ·  STEP ASIDE')
       : this.mode === 'sweepWind' ? (this.aimPt.y > 1 ? 'HIGH SWING' : this.aimPt.y < -1 ? 'LOW GRAB' : 'GRAB') + '  ·  DODGE'
       : this.mode === 'stompWind' ? 'STOMP  ·  JUMP THE RING' : '');
-    const status = cue || (this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
+    const ice = this.casting && (this.frozen > 0 ? 'FROZEN  ·  HIT IT HARD' : this.purge > 0 ? 'HEATERS ON  ·  FROST WON\'T HOLD' : this.frost > 8 ? `FREEZING  ${Math.min(99, Math.round(this.frost))}%` : '');
+    const status = (this.frozen > 0 && ice) || cue || ice || (this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
       : this.phase === 2 ? 'BRACED · HOLD ON' : 'CORE EXPOSED · AIM FOR THE CORE');
     return {
       phase: this.casting && this.plateGone ? 2 : this.phase, phases: this.casting ? 2 : 3, notches: [TITAN_PHASE.armourFloor], floor: this.strikeDone ? 0 : TITAN_PHASE.armourFloor,
       parts: this.lines.map((v, i) => ({ label: lab[i]!, v: this.armBroken[i] && i < 2 ? 0 : Math.max(0, v / max[i]!), kind: 'line' as const })),
-      status, alert: !!cue || this.phase >= 2,
+      status, alert: !!cue || !!ice || this.phase >= 2,
     };
   }
   spawn(p: THREE.Vector3) {
@@ -370,6 +436,7 @@ export class Titan extends Enemy {
     const toP = pl.pos.clone().sub(this.pos).setY(0), dist = toP.length();
     const fast = this.phase === 3 ? 1.35 : 1;
     M.legSpeed = (this.lines[2]! > 0 && this.lines[3]! > 0 ? 1 : 0.65) * fast;
+    if (this.casting) M.legSpeed *= 1 - 0.45 * Math.min(1, this.frost / 100); // the cold stiffens it before it stops it
     M.limbSpeed = [this.lines[0]! > 0 ? 1 : 0.55, this.lines[1]! > 0 ? 1 : 0.55].map((x) => x * fast);
     const A = M.arm, L = M.lightAim;
     // A leading grab and a trailing guard.
@@ -585,6 +652,7 @@ export class Titan extends Enemy {
   /** the casting floor: what it can really do to someone at that height and distance, and not what it did last */
   private choose(dist: number): Mode | null {
     const last = this.lastAttack, grab = dist <= 11.8 && this.armBroken.some((broken) => !broken);
+    if (dist < 3) return 'stompWind'; // you are under it
     if (this.below) return grab ? 'sweepWind' : dist < 9 ? 'stompWind' : null; // at the lip: reach in, or shake it
     const at = this.lead(T.titan.charge.wind), to = at.clone().sub(this.pos).setY(0), d = to.length();
     const lane = this.casting!.lane(this.pos, to.normalize(), 32);
@@ -764,6 +832,7 @@ export class Titan extends Enemy {
       if (d.amount >= T.combat.shatterMinDamage * 4) {
         this.frozen = 0;
         this.cryoChunk(d);
+        if (this.casting) { this.purge = PURGE; g.coldBlow(this); }
         return this.plateDamage(d.amount * k + this.maxHp * 0.06);
       }
     }
@@ -793,12 +862,19 @@ export class Titan extends Enemy {
     g.onBossPhase(this, this.phase);
   }
   freeze() {
-    this.frozen = 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
+    if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
+    this.frozen = this.casting ? 4 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
     audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
-  applyFrost(amount: number) { super.applyFrost(amount * 0.4); }
+  sprayParts() {
+    return this.limbs.filter((l) => l.arm === undefined || !this.armBroken[l.arm]).map(({ collider, r }) => ({ c: new THREE.Vector3().copy(collider.translation() as THREE.Vector3), r }));
+  }
+  applyFrost(amount: number) {
+    if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
+    super.applyFrost(amount * (this.casting ? 0.5 : 0.4));
+  }
 
   // ------------------------------------------------------------------ the strike (called by the level)
   /** the impact: brace against the decompression */
@@ -816,7 +892,9 @@ export class Titan extends Enemy {
   /** decompression over: phase 3 */
   expose() { this.strikeDone = true; this.phase = 3; this.mode = 'walk'; this.mt = 0; this.cooldown = 1.2; this.g.onBossPhase(this, 3); }
   destroy() {
-    super.destroy(); this.ring?.removeFromParent();
+    super.destroy();
+    for (const { collider } of this.limbs) { this.g.physics.owners.delete(collider.handle); this.g.physics.world.removeCollider(collider, false); }
+    this.limbs.length = 0; this.ring?.removeFromParent();
   }
 }
 function tgt(s: { target?: number }, v: number) { s.target = v; }

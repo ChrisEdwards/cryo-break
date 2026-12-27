@@ -37,6 +37,9 @@ export class Casting {
   private unlocked = false;
   private inbound = false;
   private readonly supplies: { pickup: Game['pickups'][number]; at: Vector3; wait: number }[] = [];
+  private gun?: Game['pickups'][number];
+  private crawlers: Enemy[] = [];
+  private tried = 0;
   constructor(private g: Game) {}
   init() {
     const g = this.g;
@@ -50,8 +53,41 @@ export class Casting {
   start() {
     if (new URLSearchParams(location.search).has('titan')) {
       this.g.player.teleport(approach, yaw);
+      // what you would be carrying by now
+      this.g.weapons.owned.add('quench');
+      this.g.weapons.coolant = this.g.weapons.maxCoolant;
       this.inbound = true;
       this.checkpoint();
+    }
+  }
+  /** The gun is put in your hands as you go under the arch, and again on the casting floor if you got there without it. */
+  private issue() {
+    const g = this.g,
+      w = g.weapons,
+      p = g.player.pos;
+    if (!w.owned.has('quench')) {
+      if (!this.gun) {
+        g.addPickup('quench', new Vector3(...L.arch), 0, false);
+        this.gun = g.pickups.at(-1)!;
+      }
+      const past = (g.zone?.id === 'crib' && p.z < L.arch[2] + 0.8) || g.zone?.id === 'cast';
+      if (!past) return;
+      g.collectPickup(this.gun);
+    }
+    if (this.gun) {
+      this.gun.taken = true;
+      this.gun.mesh.removeFromParent();
+      g.pickups = g.pickups.filter((x) => x !== this.gun);
+      this.gun = undefined;
+      g.hud.toast('SPRAY TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
+      if (this.inbound || this.titan) return; // the Titan is lesson enough
+      this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...L.firstFreeze[0]), false, undefined, false));
+      this.tried = 1;
+      g.addPickup('coolant', new Vector3(...L.refill), 50, false);
+    }
+    if (this.tried === 1 && this.crawlers[0].dead) {
+      this.tried = 2;
+      for (const at of L.firstFreeze.slice(1)) this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...at), true, undefined, false));
     }
   }
   private checkpoint() {
@@ -79,6 +115,9 @@ export class Casting {
   }
   private deploy() {
     const g = this.g;
+    for (const c of this.crawlers) if (!c.dead) g.removeEnemy(c); // until unit 5 clears the hall before you leave it
+    this.crawlers.length = 0;
+    this.tried = 3;
     const t = (this.titan = g.spawnEnemy('titan', new Vector3(-57, 0.06, -67), true, undefined, false) as Titan);
     t.casting = ring;
     t.hp = t.maxHp = Math.round(t.maxHp * 2.4);
@@ -105,8 +144,8 @@ export class Casting {
     for (const [i, feet] of L.stores.entries()) {
       const at = new Vector3(...feet);
       at.y += 0.8;
-      const health = i % 3 === 2;
-      g.addPickup(health ? 'health' : 'cells', at, health ? 25 : 70, false);
+      const [kind, amount] = ([['cells', 70], ['coolant', 50], ['health', 25]] as const)[i % 3];
+      g.addPickup(kind, at, amount, false);
       this.supplies.push({ pickup: g.pickups.at(-1)!, at, wait: 0 });
     }
   }
@@ -114,6 +153,7 @@ export class Casting {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.flags.has('titan_dead') || g.player.dead) return;
+    this.issue();
     if (!this.inbound && g.zone?.id === 'tunnel' && p.z < -62 && p.x < -69) {
       this.inbound = true;
       this.checkpoint();
@@ -157,6 +197,7 @@ export class Casting {
     this.supplies.length = 0;
     g.weapons.cells = 120;
     g.weapons.lanceAmmo = 6;
+    g.weapons.coolant = g.weapons.maxCoolant;
     g.weapons.heat = g.weapons.overheated = 0;
   }
   onEnemyDeath(e: Enemy) {

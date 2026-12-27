@@ -12,9 +12,9 @@ import { slag } from './hauler';
 import { WrenchCharge } from './wrench-charge';
 import { T } from '../tuning';
 
-export type WeaponId = 'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova';
-export const WEAPON_NAMES: Record<WeaponId, string> = { wrench: 'ARC-WRENCH', pulse: 'PULSE REPEATER', scatter: 'SCATTER-BLASTER', lance: 'VOLT-LANCE', nova: 'NOVA MORTAR' };
-const ORDER: WeaponId[] = ['wrench', 'pulse', 'scatter', 'lance', 'nova'];
+export type WeaponId = 'wrench' | 'pulse' | 'scatter' | 'lance' | 'quench' | 'nova';
+export const WEAPON_NAMES: Record<WeaponId, string> = { wrench: 'ARC-WRENCH', pulse: 'PULSE REPEATER', scatter: 'SCATTER-BLASTER', lance: 'VOLT-LANCE', quench: 'QUENCH GUN', nova: 'NOVA MORTAR' };
+const ORDER: WeaponId[] = ['wrench', 'pulse', 'scatter', 'lance', 'quench', 'nova'];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 class Spring {
@@ -29,6 +29,9 @@ export class Weapons {
   owned = new Set<WeaponId>();
   current: WeaponId | null = null;
   cells = 60; lanceAmmo = 0; maxCells = 200; maxLance = 20; novaAmmo = 0; maxNova = 12;
+  /** the quench gun's flask: it empties as you spray */
+  coolant = 0; maxCoolant = 100;
+  private hush: (() => void) | undefined;
   /** Nova Mortar shells in flight, and the launcher's moving parts (drum index, barrel recoil) */
   shells: NovaShells; private drumA = 0; private drumTo = 0; private barrelKick = 0;
   heat = 0; overheated = 0; cooldown = 0; burst = 0;
@@ -75,6 +78,7 @@ export class Weapons {
     this.owned.add(id);
     if (id === 'lance') this.lanceAmmo = Math.min(this.maxLance, this.lanceAmmo + 6);
     if (id === 'nova') this.novaAmmo = Math.min(this.maxNova, this.novaAmmo + 6);
+    if (id === 'quench') this.coolant = this.maxCoolant;
     if (fresh || !this.current) this.select(id);
     return fresh;
   }
@@ -91,6 +95,7 @@ export class Weapons {
     if (this.current === 'wrench') return '∞';
     if (this.current === 'lance') return String(this.lanceAmmo);
     if (this.current === 'nova') return String(this.novaAmmo);
+    if (this.current === 'quench') return String(Math.ceil(this.coolant));
     return String(this.cells);
   }
 
@@ -121,8 +126,12 @@ export class Weapons {
     const oc = g.overclock > 0;
     const id = this.current;
     if (!id && input.firePressed && ready && this.cooldown <= 0) this.punch();
+    const spraying = id === 'quench' && this.switchT <= 0 && ready && input.fire && this.coolant > 0;
+    if (spraying) this.spray(dt);
+    else if (this.hush) { this.hush(); this.hush = undefined; }
     if (id && this.switchT <= 0 && ready) {
       if (id === 'wrench') this.updateWrench(dt, input);
+      else if (id === 'quench') { if (input.firePressed && this.coolant <= 0) this.dryFire(id); }
       else if (input.fire && this.cooldown <= 0) {
         if (id === 'pulse' && this.overheated <= 0 && this.cells > 0) {
           this.cells--; this.cooldown = 1 / (oc ? 12 : 9); this.burst++; g.stationHeat.add(T.heat.fire.pulse, 'pulse');
@@ -193,8 +202,36 @@ export class Weapons {
     this.g.vmLight.intensity *= Math.max(0, 1 - dt * 25);
     this.updateCasings(dt);
     this.updateNova(dt);
+    const flask = this.coolant / this.maxCoolant; // it dims and frosts over as it empties
+    this.vms.get('quench')!.coils!.emissiveIntensity = 0.1 + flask * 1.1 + (spraying ? Math.random() * 0.5 : 0);
   }
 
+  /** the quench gun: a short cone of liquid nitrogen. No harm by itself and no heat in the hull: it freezes, then something
+   *  else has to do the breaking */
+  private spray(dt: number) {
+    const g = this.g, K = T.quench, eye = g.player.eye(), f = g.player.forward();
+    if (!this.hush) this.hush = audio.play('propellant_hiss', { interruptible: true, volume: 0.7 }) ?? (() => {});
+    this.coolant = Math.max(0, this.coolant - K.use * dt);
+    this.pos.v.z += dt * 0.5; g.fx.addTrauma(dt * 0.25);
+    for (const e of g.enemies) {
+      if (e.dead || e.frozen > 0) continue;
+      let near = Infinity;
+      for (const { c, r } of e.sprayParts()) {
+        const to = c.clone().sub(eye), along = to.dot(f), d = to.length() - r;
+        if (d < near && along > 0 && d < K.reach && to.addScaledVector(f, -along).length() < r + K.width + along * K.spread && g.physics.los(eye, c)) near = d;
+      }
+      if (near < K.reach) e.applyFrost(K.frost * dt * (1 - 0.35 * Math.max(0, near) / K.reach));
+    }
+    const from = this.muzzleWorld(), cold = this._c.setRGB(0.78, 0.92, 1);
+    const wall = g.physics.ray(eye, f, K.reach, Q_SHOT_PLAYER), life = 0.12 + 0.36 * (wall ? wall.dist / K.reach : 1);
+    for (let n = dt * 190 + Math.random(); n >= 1; n--) {
+      const v = f.clone().multiplyScalar(rnd(17, 22)).add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(2.4)).addScaledVector(g.player.vel, 0.6);
+      g.fx.smoke.spawn(from, v, cold, 0.09, life, 1.2, 0.6, 3.2, 0.42);
+      if (Math.random() < 0.35) g.fx.glow.spawn(from, v, cold, 0.03, life * 1.3, 3, 0.4);
+    }
+    if (wall && Math.random() < dt * 16) g.fx.smoke.spawn(wall.point.clone().addScaledVector(f, -0.15), new THREE.Vector3(rnd(-1, 1), rnd(0, 0.8), rnd(-1, 1)), cold, 0.5, 1.1, -0.1, 1.4, 1.4, 0.3);
+    if (this.coolant <= 0) { audio.play('dry_fire'); this.dryT = 0; }
+  }
   /** lob a Nova shell: aimed from the eye (so it goes where you look), launched from the muzzle, the whole launcher bucks */
   private fireNova() {
     const g = this.g, eye = g.player.eye(), dir = g.player.forward();
@@ -268,21 +305,21 @@ export class Weapons {
     if (low && !this.lowWarned && this.cells > 0 && (this.current === 'pulse' || this.current === 'scatter')) { this.lowWarned = true; audio.play('low_ammo'); }
     if (this.cells > this.maxCells * 0.3) this.lowWarned = false;
     this.checkT = Math.max(0, this.checkT - dt); this.dryT -= dt; if (this.dryT <= 0) this.dryN = 0;
-    g.hud.ammoState(this.current === 'wrench' || !this.current ? 'ok' : this.ammoCount() <= 0 ? 'empty' : this.current !== 'lance' && this.current !== 'nova' && low ? 'low' : 'ok');
+    g.hud.ammoState(this.current === 'wrench' || !this.current ? 'ok' : this.ammoCount() <= 0 ? 'empty' : (this.current === 'quench' ? this.coolant < 25 : this.current !== 'lance' && this.current !== 'nova' && low) ? 'low' : 'ok');
     g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
   }
-  ammoCount() { return this.current === 'lance' ? this.lanceAmmo : this.current === 'nova' ? this.novaAmmo : this.current === 'scatter' ? Math.floor(this.cells / 4) : this.cells; }
+  ammoCount() { return this.current === 'lance' ? this.lanceAmmo : this.current === 'nova' ? this.novaAmmo : this.current === 'quench' ? this.coolant : this.current === 'scatter' ? Math.floor(this.cells / 4) : this.cells; }
   /** can this weapon fire right now (ignoring heat)? */
-  hasAmmo(w: WeaponId) { return w === 'wrench' || (w === 'lance' ? this.lanceAmmo > 0 : w === 'nova' ? this.novaAmmo > 0 : this.cells >= (w === 'scatter' ? 4 : 1)); }
+  hasAmmo(w: WeaponId) { return w === 'wrench' || (w === 'lance' ? this.lanceAmmo > 0 : w === 'nova' ? this.novaAmmo > 0 : w === 'quench' ? this.coolant > 0 : this.cells >= (w === 'scatter' ? 4 : 1)); }
   /** trigger pulled with nothing to fire: click, fizzle, look at the cell, tell the player what to do */
   private dryFire(id: WeaponId) {
     if (id === 'pulse' && this.overheated > 0) { audio.play('heat_warn', { pitch: 0.7 }); return; }
     audio.play('dry_fire'); this.checkT = 0.45; this.kick(0.01, -0.02);
     this.dryN++; this.dryT = 1.2;
-    const alt = ORDER.find((w) => w !== id && this.owned.has(w) && w !== 'wrench' && this.hasAmmo(w));
+    const alt = ORDER.find((w) => w !== id && this.owned.has(w) && w !== 'wrench' && w !== 'quench' && this.hasAmmo(w));
     const slot = ORDER.indexOf(alt ?? 'wrench');
-    const key = this.g.input.usingPad ? ['R3', '↑', '→', '←', '↓'][slot] : slot + 1;
-    this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : id === 'nova' ? 'NOVA SHELLS' : 'CELLS'} — PRESS ${key}` : `NO CELLS — PRESS ${key} FOR THE WRENCH`, 1.4);
+    const key = this.g.input.usingPad ? ['R3', '↑', '→', '←', '↓', 'R1'][slot] : slot + 1;
+    this.g.hud.toast(alt ? `NO ${id === 'lance' ? 'LANCE ROUNDS' : id === 'nova' ? 'NOVA SHELLS' : id === 'quench' ? 'COOLANT' : 'CELLS'} — PRESS ${key}` : `NO CELLS — PRESS ${key} FOR THE WRENCH`, 1.4);
     if (this.dryN >= 3) { this.select(alt ?? 'wrench'); this.dryN = 0; } // keep squeezing and we swap for you
   }
 
@@ -398,8 +435,8 @@ export class Weapons {
     for (const e of g.enemies) {
       if (e.dead) continue;
       const { c, r } = e.nearestPart(eye, f); const to = c.clone().sub(eye); const d = to.length() - r;
-      if (d > 2.4 || to.normalize().dot(f) < 0.55 || !g.physics.los(eye, c)) continue;
-      const point = eye.clone().addScaledVector(to, Math.max(0.5, d));
+      if (d > 2.4 + e.wrenchReach || (d > 0.3 && to.normalize().dot(f) < 0.55) || !g.physics.los(eye, c)) continue;
+      const point = eye.clone().addScaledVector(to.normalize(), Math.max(0.5, d));
       e.damage({ amount: charged ? 80 : 40, point, dir: f.clone(), kind: charged ? 'charged' : 'melee' });
       if (charged && !e.dead) e.freeze();
       g.fx.sparkBurst(point, f.clone().negate(), charged ? 50 : 18, charged ? 0x9fe8ff : 0xffc080, charged ? 12 : 7);

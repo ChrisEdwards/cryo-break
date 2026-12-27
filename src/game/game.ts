@@ -27,7 +27,7 @@ import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
 import { doorFunnel, segSegClosest } from './assist';
 import { KEYS, keyLabel } from './keys';
-import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, restingWeapon, shellsPickup, halo } from './pickups';
+import { healthPickup, ammoPickup, batchableDrop, cardPickup, CARD_SHADOW, LOOT_SHADOWS, DropModels, restingWeapon, shellsPickup, coolantPickup, halo } from './pickups';
 import { Enemy, Wasp, Bulwark, Strider, Prime, RobotKit, FALL_LIMIT, type DamageInfo, type EnemyType } from './enemies';
 import { Harvester } from './harvester';
 import { Eel } from './eel';
@@ -635,6 +635,7 @@ export class Game {
     if (kind === 'cells') return ammoPickup(this.mats.steel);
     if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(KEYS[kind === 'card_cyan' ? 'cyan' : 'amber']);
     if (kind === 'shells') return shellsPickup(this.mats.steel, this.mats.hazard);
+    if (kind === 'coolant') return coolantPickup(this.mats.steel);
     if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }
     else {
       // weapon pickups: show the viewmodel on a holo ring
@@ -654,6 +655,7 @@ export class Game {
     if (p.kind === 'health') return this.player.health < T.player.maxHealth;
     if (p.kind === 'cells') return this.weapons.cells < this.weapons.maxCells;
     if (p.kind === 'shells') return this.weapons.novaAmmo < this.weapons.maxNova;
+    if (p.kind === 'coolant') return this.weapons.owned.has('quench') && this.weapons.coolant < this.weapons.maxCoolant - 1;
     if (p.kind === 'overcharge') return this.player.shield < T.player.maxShield;
     return true;
   }
@@ -664,6 +666,7 @@ export class Game {
     if (k === 'health') { if (pl.health >= T.player.maxHealth) return false; pl.health = Math.min(T.player.maxHealth, pl.health + (p.amount || 10)); audio.play('pickup_health'); msg = `+${p.amount || 10} HEALTH`; }
     else if (k === 'cells') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + (p.amount || 20)); audio.play('pickup_ammo'); msg = `+${p.amount || 20} CELLS`; }
     else if (k === 'shells') { if (w.novaAmmo >= w.maxNova) return false; const n = p.amount || 2; w.novaAmmo = Math.min(w.maxNova, w.novaAmmo + n); audio.play('pickup_ammo', { pitch: 0.8 }); audio.play('nova_cycle', { volume: 0.6 }); msg = `+${n} NOVA SHELL${n > 1 ? 'S' : ''}`; }
+    else if (k === 'coolant') { if (!this.canCollect(p)) return false; w.coolant = Math.min(w.maxCoolant, w.coolant + (p.amount || 50)); audio.play('pickup_ammo', { pitch: 0.65 }); msg = `+${p.amount || 50} COOLANT`; }
     else if (k === 'overcharge') { if (!pl.overcharge()) return false; audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';
@@ -936,13 +939,17 @@ export class Game {
     this.hud.hitmarker('kill');
     this.afterDeath(e);
   }
+  /** something frozen was shattered: the cold way takes heat out of the hull */
+  coldBlow(e: Enemy) {
+    const shed = this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo');
+    if (shed > 0) this.hud.stationHeat.cryo(this.stationHeat.level, shed);
+  }
   cryoBreak(e: Enemy, d: DamageInfo) {
     if (e.dead) return;
     e.destroy();
     const c = e.chest.clone();
     this.stats.kills++; this.stats.cryo++; if (this.director.owns(e)) this.stats.squadKills++;
-    const shed = this.stationHeat.cool(T.heat.cryo * this.heatMass(e), 'cryo'); // ...the cold way takes heat out of the hull
-    if (shed > 0) this.hud.stationHeat.cryo(this.stationHeat.level, shed);
+    this.coldBlow(e);
     if (!e.shatter(d, true)) {
       this.fx.breakApart(e.root, c.clone().addScaledVector(d.dir, -0.5), 11, this.fx.iceMat);
       this.fx.shards(c, e.type === 'wasp' ? 40 : 70, this.fx.iceMat, e.type === 'wasp' ? 0.09 : 0.13, 12, e.type === 'wasp' ? 0.4 : 0.9);
@@ -1640,14 +1647,14 @@ export class Game {
   /** what you're carrying right now (saved as you leave a level) */
   loadout(): Loadout {
     const w = this.weapons;
-    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo, novaAmmo: w.novaAmmo, shield: this.player.shield };
+    return { weapons: [...w.owned], current: w.current, cells: Math.round(w.cells), lanceAmmo: w.lanceAmmo, novaAmmo: w.novaAmmo, coolant: w.coolant, shield: this.player.shield };
   }
   /** arrive carrying this: quietly, with no pickup fanfare or SPARK's first-time lines */
   applyLoadout(l: Loadout) {
     const w = this.weapons;
     this.player.shield = Math.min(T.player.maxShield, l.shield ?? 0);
     for (const id of l.weapons) w.owned.add(id);
-    w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo); w.novaAmmo = Math.min(w.maxNova, l.novaAmmo ?? 0);
+    w.cells = Math.min(w.maxCells, l.cells); w.lanceAmmo = Math.min(w.maxLance, l.lanceAmmo); w.novaAmmo = Math.min(w.maxNova, l.novaAmmo ?? 0); w.coolant = Math.min(w.maxCoolant, l.coolant ?? 0);
     const cur = l.current && w.owned.has(l.current) ? l.current : l.weapons[l.weapons.length - 1];
     if (cur) { w.current = cur; w.vms.get(cur)!.group.visible = true; this.hud.weapon(WEAPON_NAMES[cur]); }
   }

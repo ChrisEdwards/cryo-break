@@ -68,7 +68,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 - **Nobody can miss it** (Chris: "it can't be hidden off to the side"). The Crib is the only way from the gallery to the casting floor, and an issue arch just inside its entrance puts the loaded gun in your hands as you pass, even at a dash. Nothing locks. Check for it again at the exit and on a checkpoint restart.
 - **You use it at once.** SPARK's line starts at the arch. One crawler unfolds slowly 6 m beyond the exit ramp; as the line ends, two more come round a mould. Show the weapon-switch control on the first freeze. A refill stands by the first jump pad.
 - **What it must do:** freeze robots at a distance, make no station heat, and need another weapon to shatter what it froze.
-- **How it handles** (Chris agreed): a short continuous spray, about 9 m, that fills the frost gauge. It refills from coolant canisters. On the Titan it slows a limb.
+- **How it handles** (Chris agreed): a short continuous spray, about 9 m, that fills the frost gauge. It refills from coolant canisters. Slot 5; the Nova Mortar moves to 6. It takes about a second to freeze a robot, and two to two and a half for the Titan.
 - **The Nova Mortar leaves this level** (Chris). Where it goes is settled with Level 5.
 
 ## The Titan
@@ -81,7 +81,8 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
   - to come within reach of someone up high, instead of circling;
   - an answer when both grabs are broken: it runs at the walk or deck you are on and rams it, and the crash shakes you off. In the trench, a stomp on the lip sends its ring along the bottom.
 - **Only what you see touch you may hurt you** (Chris, 2026-12-26: "it never runs to me. I just get hit with it across the room"). A charge hurts by its body, or by crashing into what you stand on. It leads you as you run and commits 0.2 s before it launches, so a change of direction beats it; a miss ends in a crash and 2 s of open shots. From too far away it closes in first.
-- **The stomp needs a fix:** its shock ring checks only that you are low enough, so it would hit you in the trench, or in the tunnel, through the floor (`ringTick`).
+- **Freeze it to stay cold.** Spray it (it stiffens as it frosts over), then hit it hard with the wrench or the lance: 6% of its health breaks off, or an arm, and the hull cools. Its heaters then keep frost off for 5 s, so it can't be held frozen. Hot guns alone also win, with the heat meter full.
+- **You can run between its legs** (Chris). They move you aside and never trap you. Under it, expect a stomp. Its legs, arms and hull are hit separately, so a wrench meets the nearest leg.
 - **It is seen before it is fought:** in room 2 it walks past the window, inside the east deck, and into its bay.
 - **You can't run past it:** its bay is between you and the gate.
 

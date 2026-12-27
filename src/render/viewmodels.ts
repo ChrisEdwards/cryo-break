@@ -8,7 +8,7 @@ export interface VMMats { steel: THREE.Material; dark: THREE.Material; rubber: T
 /** ridged rubber grip along y, centred */
 const gripLathe = (r: number, h: number) => lathe(Array.from({ length: 9 }, (_, i) => [r * (i % 2 ? 1.12 : 1), -h / 2 + (i / 8) * h] as [number, number]), 10);
 
-export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova', VMParts> {
+export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova' | 'quench', VMParts> {
   // ---- Arc-Wrench: insulated haft, open jaw with arc emitters on the tips
   const wrench = (() => {
     const gr = new THREE.Group(), muzzle = new THREE.Object3D(), k = new Kit();
@@ -169,5 +169,24 @@ export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter
     return { group: gr, muzzle, coils: glow, drum, barrel, counter };
   })();
 
-  return { wrench, pulse, scatter, lance, nova };
+  // ---- Quench gun: a stand-in until the Foundry is dressed. A coolant flask slung under a lagged pipe, a flared nozzle
+  const quench = (() => {
+    const gr = new THREE.Group(), muzzle = new THREE.Object3D(), flask = m.cyan.clone(), k = new Kit();
+    flask.emissive.set(0xbfeeff);
+    k.add(m.hull, prof([[-0.12, -0.03], [0.14, -0.03], [0.17, 0.0], [0.15, 0.05], [-0.1, 0.05]], 0.08, 0.01));
+    k.add(m.rubber, prof([[-0.04, -0.03], [0.035, -0.03], [0.01, -0.15], [-0.045, -0.16], [-0.06, -0.13]], 0.046, 0.009));
+    k.add(m.steel, at(cyl(0.024, 0.3, 14), 0, 0.015, -0.3, Math.PI / 2));
+    for (let i = 0; i < 5; i++) k.add(m.dark, at(torus(0.027, 0.007, 6, 16), 0, 0.015, -0.2 - i * 0.045));
+    k.add(m.steel, at(lathe([[0.024, 0], [0.03, 0.02], [0.055, 0.09], [0.05, 0.09], [0.02, 0.02]], 20), 0, 0.015, -0.43, -Math.PI / 2));
+    k.add(m.dark, rod([0, -0.03, -0.1], [0, -0.065, -0.14], 0.012, 8));
+    for (const z of [-0.12, -0.27]) k.add(m.steel, at(torus(0.05, 0.008, 6, 20), 0, -0.06, z));
+    k.into(gr);
+    const tank = new THREE.Group(); tank.position.set(0, -0.06, -0.195); gr.add(tank);
+    const t = new Kit(); t.add(flask, at(cyl(0.045, 0.2, 18), 0, 0, 0, Math.PI / 2)); t.into(tank);
+    muzzle.position.set(0, 0.015, -0.53); gr.add(muzzle);
+    gr.position.set(0.015, -0.02, 0.03); gr.scale.setScalar(0.82);
+    return { group: gr, muzzle, coils: flask };
+  })();
+
+  return { wrench, pulse, scatter, lance, nova, quench };
 }

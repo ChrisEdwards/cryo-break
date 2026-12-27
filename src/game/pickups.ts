@@ -176,6 +176,16 @@ export function shellsPickup(steel: THREE.Material, hazard: THREE.Material): THR
   return g;
 }
 
+/** COOLANT: a frosted flask in a steel frame, for the quench gun */
+export function coolantPickup(steel: THREE.Material): THREE.Object3D {
+  const g = new THREE.Group(), ICE = 0xbfeeff;
+  const flask = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.2, 6, 16), emi(ICE, 1.6)); g.add(flask);
+  for (const y of [-0.14, 0.14]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.04, 16), steel); band.position.y = y; g.add(band); }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.1, 12), steel); neck.position.y = 0.24; g.add(neck);
+  g.add(halo(ICE, 1.05, 2, 0.5));
+  return g;
+}
+
 let beamTex: THREE.CanvasTexture | null = null;
 function beamTexture() {
   if (beamTex) return beamTex;

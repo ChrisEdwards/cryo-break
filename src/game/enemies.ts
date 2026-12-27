@@ -150,17 +150,24 @@ export abstract class Enemy {
     }
     return best ? { c: best.c.clone(), r: best.r } : { c: this.chest, r: this.radius };
   }
+  /** everything a spray could be playing over */
+  sprayParts(): readonly HitPart[] { return this.parts ?? [{ c: this.chest, r: Math.max(this.radius, this.halfH) }]; }
   /** points to test for being in view (Game.cullEnemies). Null: its top, middle and feet */
   sightPoints(): THREE.Vector3[] | null { return null; }
   /** break up its own way when it dies (`cryo`: shattered frozen). False: the game's usual wreck */
   shatter(_d: DamageInfo, _cryo: boolean): boolean { return false; }
+
+  /** what stops it walking (a physics filter); by default the world, the player and what only robots feel */
+  protected walksInto: number | undefined;
+  /** extra metres a wrench reaches to it: for something so big that its nearest leg is hard to judge */
+  wrenchReach = 0;
 
   move(delta: THREE.Vector3) {
     // killed earlier this frame: its body is out of the world, and touching it panics Rapier and stops the game loop
     if (this.dead) return { moved: new THREE.Vector3(), grounded: true };
     const { moved, grounded } = this.flightCollider
       ? this.g.physics.stride(this.g.flightCC, this.flightCollider, delta)
-      : this.g.physics.stride(this.g.enemyCC, this.collider, delta);
+      : this.g.physics.stride(this.g.enemyCC, this.collider, delta, this.walksInto);
     this.pos.add(moved);
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z });
     return { moved, grounded };

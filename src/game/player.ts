@@ -426,6 +426,14 @@ export class Player {
     if (to) this.teleport(to.clone().setY(to.y + 0.03), this.yaw, this.pitch);
   }
 
+  /** pushed aside by something big, no further than there is room for */
+  nudge(d: THREE.Vector3) {
+    const m = this.move(d);
+    this.pos.x += m.x; this.pos.z += m.z;
+    this.body.setTranslation({ x: this.pos.x, y: this.pos.y + PLAYER_CENTER, z: this.pos.z }, true);
+    this.syncBody();
+  }
+
   private move(d: THREE.Vector3) {
     this.cc.computeColliderMovement(this.collider, d, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_PLAYER);
     const m = this.cc.computedMovement();

@@ -107,9 +107,9 @@ export class Physics {
 
   /** One step of a robot's character controller. On open floor Rapier sometimes loses the whole stride of a step that
    *  also presses down, and a body that keeps its heading then stands there for good. Ask again without the downward part. */
-  stride(cc: RAPIER.KinematicCharacterController, collider: RAPIER.Collider, delta: THREE.Vector3) {
+  stride(cc: RAPIER.KinematicCharacterController, collider: RAPIER.Collider, delta: THREE.Vector3, meets = Q_MOVE_ENEMY) {
     const solve = (by: { x: number; y: number; z: number }) => {
-      cc.computeColliderMovement(collider, by, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, Q_MOVE_ENEMY);
+      cc.computeColliderMovement(collider, by, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, meets);
       const m = cc.computedMovement();
       return { moved: new THREE.Vector3(m.x, m.y, m.z), grounded: cc.computedGrounded(), run: Math.hypot(m.x, m.z) };
     };
