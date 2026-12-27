@@ -72,12 +72,12 @@ export class Casting {
   start() {
     fitPipe(this.g);
     readyCrews(this.g);
-    this.waiting = this.g.waves.flatMap(w => w.stages.slice(1));
+    this.waiting = this.g.waves.flatMap(w => w.def.id === 'casting' ? w.stages : w.stages.slice(1));
     this.crawlers = L.firstFreeze.map((at, i) => {
       const crawler = this.g.spawnEnemy('crawler', new Vector3(...at), false, undefined, false);
       crawler.stowed = true;
       crawler.attackInterval = T.foundry.attackInterval;
-      crawler.cooldown = 2 + i * 2;
+      crawler.cooldown = 3 + i * 3;
       return crawler;
     });
     (this.crawlers[0] as Crawler).unfolding = true;

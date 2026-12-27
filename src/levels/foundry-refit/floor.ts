@@ -9,14 +9,18 @@ export function floor(b: LevelBuilder) {
       [
         { type: 'torch', pos: [-45, 0, -8] },
         { type: 'wasp', pos: [-47, 4, -8] },
+        { type: 'crawler', pos: [-50, -3, -19] },
         { type: 'crawler', pos: [-56, -3, -19] },
       ], [
         deck(350),
+        { type: 'bulwark', pos: [-26, 0, -31] },
         { type: 'wasp', pos: [-32, 5, -43] },
         { type: 'wasp', pos: [-29, 5, -21] },
         { type: 'crawler', pos: [-35, 0, -22] },
       ], [
         deck(210),
+        { type: 'wasp', pos: [-51, 4, -47] },
+        { type: 'crawler', pos: [-72, 0, -50] },
         { type: 'wasp', pos: [-58, 6, -50] },
         { type: 'crawler', pos: [-75, 0, -39] },
       ],

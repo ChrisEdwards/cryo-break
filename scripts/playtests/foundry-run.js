@@ -5,6 +5,7 @@ pl.god=false;
 let elapsed=0, delay=0, seed=globalThis.trial??1;
 const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32;
 let error=new V();
+const storeRack=g.pickups.find(item=>item.pos.x < -110 && item.pos.y>3 && item.kind==='coolant');
 const check=(ok,why)=>{if(!ok)throw Error(why+' '+JSON.stringify([report,pl.pos.toArray(),pl.health,[...g.flags]]))};
 function step(keys=[],fire=false,dt=.1){
   p.step(dt,{keys,fire}); elapsed+=dt;check(!pl.dead,'dead '+[elapsed,w.current,w.cells,g.stats.kills]);
@@ -69,9 +70,10 @@ function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
 function go(points){
   for(const [x,y,z] of points){
     for(let i=0;i<90;i++){
-      for(let wait=0;wait<160 && g.guide.active;wait++)step([],false,1);
+      for(let wait=0;wait<160 && g.guide.active;wait++)step(globalThis.skip?['Space']:[],false,1);
       const d=new V(x-pl.pos.x,0,z-pl.pos.z);
-      if(d.length()<.75)break;
+      // A live crawler can occupy the waypoint as the next bank releases.
+      if(d.length()<.75 || (g.zone?.id==='repair' && d.length()<1.2 && g.flags.has('drop1')))break;
       check(i<89,'blocked '+[x,y,z]);
       pl.yaw=Math.atan2(-d.x,-d.z);pl.pitch=0;step(['KeyW'],false,.05);
     }
@@ -134,11 +136,11 @@ go(line.slice(nearest(line),5));
 fight('hooks1',line.slice(4,10));
 if(pl.pos.y<0&&pl.pos.z>-96)line=r.low.slice(1);
 go(line.slice(nearest(line)));go(r.bay.slice(0,2));
-for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step([],false,1);
+for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step(globalThis.skip?['Space']:[],false,1);
 check(g.flags.has('bay_clear'),'satellite');
 go(r.tunnel.slice(0,2));
 check(g.cards.has('amber'),'amber');
-report.push(['amber',Math.round(elapsed),pl.health]);
+report.push(['amber',Math.round(elapsed),pl.health,storeRack?.taken]);
 go(r.tunnel.slice(2));
 check(g.script.titan,'boss');
 return report;

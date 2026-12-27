@@ -64,13 +64,13 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 4
 
 - The flange vents once (`pipe_burst`). Shoot from under the grate to freeze the Torch and two crawlers. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
-- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. Review 4 restored standard damage and attack slots. Each crew member recovers for six seconds between attacks. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. Review 4 restored standard damage and attack slots. The Striders recover for nine seconds between beams, the others six between token attacks. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle.
 
 ### Unit 5
 
-- Blue opens with cyan and `casting_clear` after the lesson and three crews of 3, 4 and 3. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
+- Blue opens with cyan and `casting_clear` after the lesson and three crews of 4, 5 and 5. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
 - `drop0` and `drop1` release the two banks of three hooks. Clearing both banks enables inspection in the last bay. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
-- Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. Five runs each gave 37–45 s firing above and 24–27 s below. Damage through blue 17–64, Crib and ring 9–43, repair 2–58. If shoved off, return via the first ramp.
+- Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. Review 5 left these banks alone. The store has six canisters at 182°, radius 63, collected in 5/5 high runs. If shoved off, return via the first ramp.
 
 ### Unit 6
 
@@ -80,5 +80,5 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Now
 
-- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Next apply /tmp/level-3-build/review-5.md then unit 7.
+- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Review 5 restored the booth Strider and ring Bulwark. Next /tmp/level-3-build/review-6.md then unit 7.
 - Before pushing check lines.test.ts and `gh run list --limit 1`. Do not cancel a running publish.

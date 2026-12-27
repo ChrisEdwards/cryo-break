@@ -206,7 +206,8 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     foundryRefit.build(b);
     const { waves, pickups } = b.data;
     const arena = waves.find(w=>w.id==='casting')!;
-    expect(arena.waves.map(w=>w.length)).toEqual([3,4,3]);
+    expect(arena.waves.map(w=>w.length)).toEqual([4,5,5]);
+    expect(arena.waves.flat().filter(e=>e.type==='bulwark')).toHaveLength(1);
     expect(arena.waves.flat().filter(e=>e.type==='strider'&&e.pos[1]===6)).toHaveLength(2);
     const hooks = waves.filter(w => w.id.startsWith('hooks'));
     expect(hooks).toHaveLength(2);
