@@ -44,9 +44,10 @@ function rampArea(time: number, duration: number) {
   return duration * u * u * u * (1 - 0.5 * u);
 }
 
+const CHARGE_SPEED = T.titan.charge.distance / (T.titan.charge.duration - (T.titan.charge.launch + T.titan.charge.brake) / 2);
 export function chargeDistance(time: number) {
   const { distance, duration, launch, brake } = T.titan.charge;
-  const peak = distance / (duration - (launch + brake) / 2);
+  const peak = CHARGE_SPEED;
   if (time < launch) return peak * rampArea(time, launch);
   if (time > duration - brake) return distance - peak * rampArea(duration - time, brake);
   return peak * (time - launch / 2);
@@ -288,6 +289,9 @@ export function titanArmour(hp: number, maxHp: number, dmg: number, strikeDone: 
 
 type Mode = 'idle' | 'enter' | 'walk' | 'sweepWind' | 'sweep' | 'stompWind' | 'stomp' | 'chargeWind' | 'charge' | 'staggered' | 'anchored';
 
+/** metres along a walk or deck that a ram shakes */
+const RAM_REACH = 6.5;
+
 export class Titan extends Enemy {
   type = 'titan' as const; radius = 2.0; halfH = 1.9; centerY = 4.1;
   rig: TitanRig; motor!: TitanMotor;
@@ -299,11 +303,15 @@ export class Titan extends Enemy {
   obstacles: { x: number; z: number; r: number }[] = [];
   casting?: {
     centre: THREE.Vector3;
-    pursuit(pos: THREE.Vector3, goal: THREE.Vector3): THREE.Vector3;
+    pursuit(pos: THREE.Vector3, goal: THREE.Vector3, stand?: number): THREE.Vector3;
     limit(pos: THREE.Vector3, step: THREE.Vector3): void;
+    ahead(pos: THREE.Vector3, vel: THREE.Vector3, time: number): THREE.Vector3;
+    lane(pos: THREE.Vector3, dir: THREE.Vector3, max: number): { length: number; stop: 'wall' | 'lip' | 'open' };
   };
-  private shockPending = false;
-  private warning?: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  /** the straight run it is on: how far, and what ends it */
+  private lane: { length: number; stop: 'wall' | 'lip' | 'open' } = { length: 0, stop: 'open' };
+  /** the height of the floor the player last stood on, so that a jump doesn't read as being up on a walk */
+  private footing = 0;
   private lastAttack: Mode = 'idle';
   private torsoYaw = 0; private aimPt = new THREE.Vector3();
   private sweepDir = 1; private hitOnce = false;
@@ -326,7 +334,7 @@ export class Titan extends Enemy {
   }
   bossBar(): BossBar {
     const max = [90, 90, 110, 110], lab = ['ARM L', 'ARM R', 'LEG L', 'LEG R'];
-    const cue = this.casting && (this.mode === 'chargeWind' ? 'CHARGE  ·  STEP ASIDE OR JUMP THE IMPACT'
+    const cue = this.casting && (this.mode === 'chargeWind' || this.mode === 'charge' ? (this.above ? 'RAM  ·  JUMP WHEN IT HITS' : 'CHARGE  ·  STEP ASIDE')
       : this.mode === 'sweepWind' ? (this.aimPt.y > 1 ? 'HIGH SWING' : this.aimPt.y < -1 ? 'LOW GRAB' : 'GRAB') + '  ·  DODGE'
       : this.mode === 'stompWind' ? 'STOMP  ·  JUMP THE RING' : '');
     const status = cue || (this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
@@ -372,7 +380,8 @@ export class Titan extends Enemy {
     };
     let wantSpeed = 0, crouch = 0, strafe = 0;
     M.stompSide = 0; M.stompLift = 0;
-    M.chargeTime = this.mode === 'chargeWind' ? this.mt - T.titan.charge.wind : this.mode === 'charge' ? this.mt : null;
+    if (pl.grounded) this.footing = pl.pos.y;
+    M.chargeTime = this.mode === 'chargeWind' ? this.mt - T.titan.charge.wind : this.mode === 'charge' ? this.casting ? this.strideTime() : this.mt : null;
     M.staggered = this.mode === 'staggered';
     M.sweeping = this.mode === 'sweepWind' || this.mode === 'sweep';
     M.gripping = this.mode !== 'walk' && this.mode !== 'enter' && this.mode !== 'idle';
@@ -396,12 +405,8 @@ export class Titan extends Enemy {
           this.face(pl.pos, dt, 2.7 * fast);
           wantSpeed = (dist > 14 ? 8 : 5.4);
           if (this.cooldown <= 0 && (dist < 0.5 || this.forward().dot(toP) > dist * 0.84) && this.wantToken()) {
-            const high = Math.abs(pl.pos.y - this.pos.y) > 0.85;
-            const rush = this.phase === 3 && this.lastAttack === 'stompWind' && dist > 8 && !high;
-            if (this.armBroken.every(Boolean) || rush || dist > 17 || pl.pos.y > 9 || (dist > 11.8 && this.mt > 3)) this.begin('chargeWind');
-            else if (dist <= 11.8 && (high || this.lastAttack !== 'sweepWind')) this.begin('sweepWind');
-            else if (!high && dist < 15) this.begin('stompWind');
-            else this.releaseToken();
+            const next = this.choose(dist);
+            if (next) this.begin(next); else this.releaseToken();
           }
           break;
         }
@@ -471,36 +476,27 @@ export class Titan extends Enemy {
         if (this.mt > 0.9) { M.bob.v -= 4; this.mode = 'stomp'; this.mt = 0; this.slam(f.plant); }
         break;
       }
-      case 'stomp': crouch = 0.55 * (1 - THREE.MathUtils.smoothstep(this.mt, 0, 0.48)); if (this.mt > 0.6) this.endAttack(rnd(2.5, 3.5)); break;
+      case 'stomp': crouch = 0.55 * (1 - THREE.MathUtils.smoothstep(this.mt, 0, 0.48)); if (this.mt > 0.6) this.endAttack(this.casting ? rnd(1.4, 2) : rnd(2.5, 3.5)); break;
       case 'chargeWind': {
-        this.face(this.casting ? this.aimPt : pl.pos, dt, 2.2);
+        // it tracks where you are heading, then commits: a change of direction after that beats it
+        if (this.casting && this.mt < T.titan.charge.wind - 0.2) this.aimPt.copy(this.lead(T.titan.charge.wind - this.mt));
+        this.face(this.casting ? this.aimPt : pl.pos, dt, this.casting ? 4.5 : 2.2);
         this.aimLights(this.casting ? this.aimPt : pl.pos, 2); rig.lensMat.emissive.setHex(Math.sin(this.mt * 30) > 0 ? 0xff5a20 : 0xdff2ff);
         if (this.mt < dt * 1.5) { audio.play('titan_horn', { pos: this.chest }); this.dust(); }
-        if (this.mt >= T.titan.charge.wind) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); this.hitOnce = false; rig.lensMat.emissive.setHex(0xdff2ff); }
+        if (this.mt >= T.titan.charge.wind) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); this.hitOnce = false; rig.lensMat.emissive.setHex(0xdff2ff); if (this.casting) this.launch(); }
         break;
       }
       case 'charge': {
+        if (this.casting) { this.rush(dt, beforeMove); break; }
         const distance = chargeDistance(this.mt) - chargeDistance(this.mt - dt);
         this.vel.copy(this.chargeDir).multiplyScalar(distance / Math.max(dt, 1e-6));
         const step = _v.copy(this.chargeDir).multiplyScalar(distance).setY(-8 * dt);
-        this.casting?.limit(this.pos, step);
         this.move(step);
-        if (!this.hitOnce && this.pos.distanceTo(pl.pos) < 3.6 && (!this.casting || Math.abs(this.pos.y - pl.pos.y) < 0.85)) { this.hitOnce = true; pl.damage(this.casting ? 21 : 30, this.chest); pl.impulse(this.chargeDir.clone().multiplyScalar(14).setY(6)); g.fx.addTrauma(0.6); audio.play('boss_slam', { pos: pl.pos }); }
+        if (!this.hitOnce && this.pos.distanceTo(pl.pos) < 3.6) { this.hitOnce = true; pl.damage(30, this.chest); pl.impulse(this.chargeDir.clone().multiplyScalar(14).setY(6)); g.fx.addTrauma(0.6); audio.play('boss_slam', { pos: pl.pos }); }
         const moved = _v.subVectors(this.pos, beforeMove).dot(this.chargeDir);
-        if (this.casting && this.shockPending && (this.mt >= 0.48 || moved < distance * 0.3 && this.mt > T.titan.charge.launch)) {
-          this.shockPending = false;
-          this.quake();
-        }
         // Ignore sub-centimetre motion rejected by the controller as the motors brake.
         if (distance > T.titan.charge.impactSpeed * dt && moved < distance * 0.3 && this.mt > T.titan.charge.launch) {
-          this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0);
-          M.bob.v -= 3.2;
-          M.pitch.v += 1.5;
-          audio.play('boss_slam', { pos: this.chest });
-          audio.play('titan_groan', { pos: this.chest, pitch: 0.6 });
-          g.fx.addTrauma(0.5);
-          g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, 2), this.chargeDir.clone().negate(), 60, 0xffc070, 12);
-          this.releaseToken();
+          this.crash();
         } else if (this.mt >= T.titan.charge.duration) {
           this.vel.setScalar(0); this.endAttack(2);
         }
@@ -515,7 +511,7 @@ export class Titan extends Enemy {
           tgt(arm.sz, (i ? 1 : -1) * (0.62 - recover * 0.4));
           tgt(arm.ex, 0.25 + recover * 0.35);
         }
-        if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = 1.5; }
+        if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = this.casting ? 0.6 : 1.5; }
         break;
       }
       case 'anchored': {
@@ -528,7 +524,7 @@ export class Titan extends Enemy {
     }
     // walking: toward the target speed along the heading, round obstacles
     if (startingMode === this.mode && (this.mode === 'walk' || this.mode === 'enter')) {
-      const approach = this.casting && this.mode === 'walk' ? this.casting.pursuit(this.pos, pl.pos) : null;
+      const approach = this.casting && this.mode === 'walk' ? this.casting.pursuit(this.pos, this.above ? pl.pos : this.casting.ahead(pl.pos, pl.vel, 1.2), this.above && (this.lastAttack === 'sweepWind' || this.armBroken.every(Boolean)) ? 17.5 : undefined) : null;
       if (approach) wantSpeed = Math.min(wantSpeed, approach.length() * 2);
       const dir = approach ? approach.normalize() : this.mode === 'enter' ? this.forward() : this.steer(strafe ? this.right().multiplyScalar(this.orbit) : toP.clone().normalize().multiplyScalar(Math.sign(wantSpeed) || 1));
       const want = dir.multiplyScalar(Math.abs(wantSpeed || strafe) * M.legSpeed);
@@ -548,10 +544,6 @@ export class Titan extends Enemy {
     M.update(dt, travel, this.torsoYaw);
     if (this.casting) {
       const warning = this.mode.endsWith('Wind');
-      if (this.warning) {
-        this.warning.visible = this.shockPending && (this.mode === 'chargeWind' || this.mode === 'charge');
-        this.warning.material.opacity = .7 + .28 * Math.sin(this.mt * 18);
-      }
       this.eyeMat.emissive.setHex(this.mode === 'enter' ? 0xdff2ff : 0xff8a10);
       rig.lensMat.emissive.setHex(warning ? 0xff3000 : this.mode === 'enter' ? 0xdff2ff : 0xffaa20);
       for (const arm of rig.arms) arm.fore.scale.y = arm.hand.scale.y = 1;
@@ -588,18 +580,86 @@ export class Titan extends Enemy {
     this.g.fx.addTrauma(0.5);
     audio.play('bulwark_slam', {pos:tip});
   }
-  /** The charge jars the marked section of floor, even above the loader's head. */
-  private quake() {
-    const g = this.g, pl = g.player;
-    audio.play('boss_slam', {pos:this.aimPt});
-    g.fx.explosion(this.aimPt, 0xff9030, 4);
-    g.fx.addTrauma(0.32);
-    if (this.hitOnce || !pl.grounded || pl.pos.distanceTo(this.aimPt) > 5) return;
-    this.hitOnce = true;
-    pl.damage(16, this.chest);
-    const kick = this.casting!.centre.clone().sub(pl.pos).setY(0);
-    if (pl.pos.y < -0.5 || pl.pos.y > 12) kick.negate();
-    pl.impulse(kick.setLength(18).setY(pl.pos.y < -0.5 ? 16 : 11));
+  private get above() { return this.footing > 0.85; }
+  private get below() { return this.footing < -0.85; }
+  /** the casting floor: what it can really do to someone at that height and distance, and not what it did last */
+  private choose(dist: number): Mode | null {
+    const last = this.lastAttack, grab = dist <= 11.8 && this.armBroken.some((broken) => !broken);
+    if (this.below) return grab ? 'sweepWind' : dist < 9 ? 'stompWind' : null; // at the lip: reach in, or shake it
+    const at = this.lead(T.titan.charge.wind), to = at.clone().sub(this.pos).setY(0), d = to.length();
+    const lane = this.casting!.lane(this.pos, to.normalize(), 32);
+    if (this.above) {
+      if (grab && last !== 'sweepWind') return 'sweepWind';
+      // ram what they are standing on: it needs a run-up, and has to end up against it
+      return lane.stop === 'wall' && lane.length > 4.5 && d - lane.length < 2 + RAM_REACH - 0.5 ? 'chargeWind' : null;
+    }
+    const run = d > 6 && d < 18 && lane.length > d - 1.5;
+    if (run && last !== 'chargeWind' && (last === 'stompWind' || !grab)) return 'chargeWind';
+    if (grab && last !== 'sweepWind') return 'sweepWind';
+    if (dist < 15) return 'stompWind';
+    return run && this.mt > 0.4 ? 'chargeWind' : null; // out of reach: keep walking
+  }
+  /** where to run at: where they will be when it gets there. Up high they can't be led, only what holds them up hit */
+  private lead(delay: number) {
+    const pl = this.g.player;
+    if (this.above) return pl.pos.clone();
+    let at = this.casting!.ahead(pl.pos, pl.vel, delay);
+    for (let i = 0; i < 2; i++) at = this.casting!.ahead(pl.pos, pl.vel, delay + T.titan.charge.launch / 2 + Math.max(0, at.distanceTo(this.pos) - 2) / CHARGE_SPEED);
+    return at;
+  }
+  private launch() {
+    const to = this.aimPt.clone().sub(this.pos).setY(0), d = to.length(); to.normalize();
+    if (to.dot(this.chargeDir) > 0.85) this.chargeDir.copy(to);
+    this.lane = this.casting!.lane(this.pos, this.chargeDir, this.above ? 32 : d + 15);
+  }
+  /** seconds a run of this length takes: at full speed into a wall, or braked */
+  private get runTime() { const { launch, brake } = T.titan.charge; return this.lane.length / CHARGE_SPEED + (launch + (this.lane.stop === 'wall' ? 0 : brake)) / 2; }
+  /** the body's drive, cruise and brake poses are timed for one fixed distance: hold the cruise for as long as this run lasts */
+  private strideTime() {
+    const { duration, brake } = T.titan.charge, left = this.runTime - this.mt;
+    return this.lane.stop !== 'wall' && left < brake ? duration - left : Math.min(this.mt, duration - brake);
+  }
+  /** the charge on the casting floor. Only its body hurts, and it ends in a crash if there is anything to hit */
+  private rush(dt: number, before: THREE.Vector3) {
+    const g = this.g, pl = g.player, { launch, brake } = T.titan.charge, wall = this.lane.stop === 'wall', end = this.runTime;
+    const run = (t: number) => t <= 0 ? 0 : t < launch ? CHARGE_SPEED * rampArea(t, launch)
+      : !wall && t > end - brake ? this.lane.length - CHARGE_SPEED * rampArea(Math.max(0, end - t), brake) : CHARGE_SPEED * (t - launch / 2);
+    const step = Math.max(0, Math.min(this.lane.length, run(this.mt)) - Math.min(this.lane.length, run(this.mt - dt)));
+    this.vel.copy(this.chargeDir).multiplyScalar(step / Math.max(dt, 1e-6));
+    this.face(this.pos.clone().add(this.chargeDir), dt, 6);
+    this.move(this.chargeDir.clone().multiplyScalar(step).setY(-8 * dt));
+    const off = pl.pos.clone().sub(this.pos), y = off.y; off.y = 0;
+    if (!this.hitOnce && off.length() < 2.9 && y > -0.85 && y < 1.6) {
+      this.hitOnce = true;
+      pl.damage(26, this.chest);
+      const side = off.addScaledVector(this.chargeDir, -off.dot(this.chargeDir));
+      pl.impulse(this.chargeDir.clone().multiplyScalar(9).addScaledVector(side.lengthSq() > 0.01 ? side.normalize() : this.right(), 9).setY(7));
+      g.fx.addTrauma(0.6); audio.play('boss_slam', { pos: pl.pos });
+    }
+    const moved = this.pos.clone().sub(before).dot(this.chargeDir);
+    const blocked = step > T.titan.charge.impactSpeed * dt && moved < step * 0.3 && this.mt > launch;
+    if (blocked || (wall && this.mt >= end)) this.crash();
+    else if (this.mt >= end) { this.vel.setScalar(0); this.endAttack(1); }
+  }
+  /** a charge that ran into something: it reels, and whatever it hit shakes */
+  private crash() {
+    const g = this.g, M = this.motor;
+    this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0);
+    M.bob.v -= 3.2;
+    M.pitch.v += 1.5;
+    audio.play('boss_slam', { pos: this.chest });
+    audio.play('titan_groan', { pos: this.chest, pitch: 0.6 });
+    g.fx.addTrauma(0.5);
+    g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, 2), this.chargeDir.clone().negate(), 60, 0xffc070, 12);
+    this.releaseToken();
+    if (!this.casting) return;
+    const at = this.pos.clone().addScaledVector(this.chargeDir, 2), pl = g.player;
+    g.fx.explosion(at.clone().setY(this.pos.y + 2.5), 0xff9030, 4);
+    // it jars the walk or deck it rammed, out to a few metres along: jump as it hits
+    if (!pl.grounded || pl.pos.y < 0.85 || pl.pos.y > 9 || Math.hypot(pl.pos.x - at.x, pl.pos.z - at.z) > RAM_REACH) return;
+    for (let i = -2; i <= 2; i++) g.fx.sparkBurst(at.clone().addScaledVector(this.right(), i * 1.4).setY(pl.pos.y), new THREE.Vector3(0, 1, 0), 14, 0xffc070, 7);
+    pl.damage(18, this.chest);
+    pl.impulse(this.casting.centre.clone().sub(pl.pos).setY(0).setLength(18).setY(11));
   }
   /** choose the next attack by range and phase */
   private pick(dist: number) {
@@ -620,21 +680,7 @@ export class Titan extends Enemy {
     if (this.casting) {
       this.lastAttack = m;
       this.hitOnce = false;
-      this.shockPending = m === 'chargeWind';
-      this.aimPt.copy(this.g.player.pos);
-      if (this.shockPending) {
-        const floor = this.g.physics.ray(this.aimPt.clone().add(_v.set(0, .2, 0)), _w.set(0,-1,0), 24, Q_WORLD);
-        if (floor) this.aimPt.y = floor.point.y;
-        if (!this.warning) {
-          this.warning = new THREE.Mesh(new THREE.RingGeometry(.91,1,64),new THREE.MeshBasicMaterial({
-            color:0xff4c10, transparent:true, side:THREE.DoubleSide, depthWrite:false, toneMapped:false
-          }));
-          this.warning.rotation.x = -Math.PI / 2;
-          this.warning.scale.setScalar(5);
-          this.g.scene.add(this.warning);
-        }
-        this.warning.position.copy(this.aimPt).y += .11;
-      }
+      this.aimPt.copy(this.g.player.pos).setY(this.footing);
     }
     this.torsoYaw = 0;
     if (m === 'stompWind') this.stompIndex = 1 - this.stompIndex;
@@ -649,6 +695,8 @@ export class Titan extends Enemy {
     g.fx.explosion(p.clone().add(_v.set(0, 0.3, 0)), 0xffb060, 3);
     if (!this.ring) { this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffa060, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); this.ring.rotation.x = -Math.PI / 2; g.scene.add(this.ring); }
     this.ring.visible = true; this.ring.position.copy(p).add(_v.set(0, 0.15, 0)); this.ringR = 1; this.ring.userData.hit = false;
+    // stomped on the lip, it runs along the bottom of the trench
+    if (this.casting && this.below) this.ring.position.y = this.footing + 0.15;
   }
   private ringTick(dt: number) {
     if (!this.ring?.visible) return;
@@ -769,8 +817,6 @@ export class Titan extends Enemy {
   expose() { this.strikeDone = true; this.phase = 3; this.mode = 'walk'; this.mt = 0; this.cooldown = 1.2; this.g.onBossPhase(this, 3); }
   destroy() {
     super.destroy(); this.ring?.removeFromParent();
-    this.warning?.removeFromParent();
-    this.warning?.geometry.dispose(); this.warning?.material.dispose();
   }
 }
 function tgt(s: { target?: number }, v: number) { s.target = v; }

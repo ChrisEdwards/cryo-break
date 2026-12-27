@@ -49,12 +49,14 @@ let target = 0,
   lap = 0;
 const height = { pit: 0, ring: 0, walk: 0, deck: 0, air: 0 },
   attacks = {},
+  reach = {}, // how far off the Titan was when each attack hurt: a hit from across the room reads as a bug
   history = [],
   trace = [];
 const orig = pl.damage.bind(pl);
 pl.damage = (a, from) => {
   orig(a, from);
   if (attack) attacks[attack][1]++;
+  reach[attack] = Math.max(reach[attack] ?? 0, round(Math.hypot(boss.pos.x - pl.pos.x, boss.pos.z - pl.pos.z)));
 };
 const dt = 0.1;
 for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
@@ -67,7 +69,7 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   if (old !== boss.mode) {
     old = boss.mode;
     if (old.endsWith('Wind')) {
-      attack = old === 'sweepWind' ? (pos.y > 1 ? 'high' : pos.y < -1 ? 'low' : 'grab') : old.slice(0, -4);
+      attack = old === 'sweepWind' ? (pos.y > 1 ? 'high' : pos.y < -1 ? 'low' : 'grab') : old === 'chargeWind' && boss.above ? 'ram' : old.slice(0, -4);
       (attacks[attack] ??= [0, 0])[0]++;
       delay = elapsed + 0.25 + random() * 0.16;
       dodge = random() < 0.72;
@@ -112,7 +114,7 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
     if (
       ((boss.mode === 'stomp' || boss.mode === 'stompWind') &&
         boss.mt - (boss.mode === 'stompWind' ? 0.9 : 0) > Math.hypot(aim.x, aim.z) / 14 - 0.4) ||
-      (boss.mode === 'chargeWind' && boss.mt > 0.85)
+      (attack === 'ram' && boss.mode === 'charge' && boss.runTime - boss.mt < 0.3)
     ) {
       keys.push('Space');
       dodge = false;
@@ -124,4 +126,4 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   p.step(dt, { keys, fire });
 }
 for (const k in height) height[k] = round(height[k]);
-return { id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, lap, trace };
+return { id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, reach, lap, trace };

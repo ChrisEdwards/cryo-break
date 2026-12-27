@@ -56,6 +56,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
         this.pickups.push({ mesh: new Group() });
       },
       refreshLights: vi.fn(),
+      level: { lifts: [] },
       emit: (id: string) => flags.add(id),
       fx: { addTrauma: vi.fn(), explosion: vi.fn() },
       hud: { boss: vi.fn(), toast: vi.fn() },

@@ -22,7 +22,8 @@ for (const [name, at, body, arms] of [
   ['pit', [-52, -2.95, -18], [-52, 0, -13]],
   ['ring', [-58, 0.05, -51], [-48, 0, -51]],
   ['stomp', [-68, 0.05, -47], [-55, 0, -51]],
-  ['charge', [-18, 6.05, -35], [-27, 0, -34], true],
+  ['ram', [-18, 6.05, -35], [-34.5, 0, -33], true],
+  ['charge', [-66, 0.05, -14], [-74, 0, -24], true],
 ]) {
   pl.teleport(new V(...at), 0);
   t.warp(new V(...body).setY(0.06));
@@ -48,7 +49,7 @@ for (const [name, at, body, arms] of [
       last = t.mode;
       hits.push([j, last]);
     }
-    if ([11, 20, 27, 29, 35, 44].includes(j)) {
+    if ([11, 20, 27, 29, 32, 35, 38, 44].includes(j)) {
       await shot(name + '-' + j);
     }
     if (pl.health < 100) {

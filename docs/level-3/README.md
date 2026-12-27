@@ -48,7 +48,7 @@ Heights are metres above the casting floor; x east, z south.
 - **−3, the pouring trench:** an open cut along the wheel's south side, a 9 m ramp at each end. You run through while the Titan comes round. It is open to the sky so that the Titan can reach in: a pit *under* the wheel would have been a place to hide.
 - **+2, two walks along the wall,** each with a ramp at both ends.
 - **+6, three short decks,** each reached by a jump pad, each with a second way off. Not above a +2 walk, and nothing at +6 over the Titan's path: it is 8 m tall.
-- **+16, the crane cab:** the secret, screened so you can't shoot the Titan from it.
+- **+16, the crane cab:** the secret, screened so you can't shoot the Titan from it. The Titan can't reach it either, so its pad is capped during that fight.
 
 **North wall, west to east:** the tunnel's mouth (x = −74), the Titan's bay (−57), the lift's gate (−36). You come out about 18 m from the bay and 38 m from the gate, which stays locked until the Titan falls.
 
@@ -79,7 +79,8 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 - **No height may be a safe spot.** Today it only sweeps within 6.7 m, its stomp misses anyone at +2 or higher, and its charge misses +6. It needs:
   - a high swing that reaches +2 and +6, and a low one that reaches into the trench;
   - to come within reach of someone up high, instead of circling;
-  - an answer when both grabs are broken: a charge that shakes you off, with a clear warning.
+  - an answer when both grabs are broken: it runs at the walk or deck you are on and rams it, and the crash shakes you off. In the trench, a stomp on the lip sends its ring along the bottom.
+- **Only what you see touch you may hurt you** (Chris, 2026-12-26: "it never runs to me. I just get hit with it across the room"). A charge hurts by its body, or by crashing into what you stand on. It leads you as you run and commits 0.2 s before it launches, so a change of direction beats it; a miss ends in a crash and 2 s of open shots. From too far away it closes in first.
 - **The stomp needs a fix:** its shock ring checks only that you are low enough, so it would hit you in the trench, or in the tunnel, through the floor (`ringTick`).
 - **It is seen before it is fought:** in room 2 it walks past the window, inside the east deck, and into its bay.
 - **You can't run past it:** its bay is between you and the gate.

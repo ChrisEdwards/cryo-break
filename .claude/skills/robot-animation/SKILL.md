@@ -135,6 +135,7 @@ The player's hands work this way (`src/render/grip.ts`).
 | Lean looks backward | Draw the chassis up vector and project it onto travel direction. Check the parent rotation and sign from the side. |
 | Knee pops or feet cross | Check the bend plane at full extension, steering near touchdown, stance width and which foot leads. |
 | Floaty impact | Find the exact contact frame. Align compression, damage, sound and dust. Check for easing to a stop above the floor. |
+| Hurts from across the room | Log how far away the attacker is whenever a hit lands (`reach` in `scripts/playtests/titan-run.js`), and film the approach as well as the hit. The Titan's first charge hurt on a timer inside a ground circle while it was still 12 m off. Every damage test passed, and Chris asked what had hit him. Tie damage to the body or to a crash you can see. |
 | Looks good in isolation, unfair in combat | Film the windup and hit at every playable height. The −3 m lip hid the Titan’s shoulder draw until we raised the grab and aimed its work lights (`scripts/playtests/casting.js`). |
 | Jitters after a hitch | Check frame-dependent damping, unstable springs, alternating state thresholds, stale transforms and multiple joint writers. |
 | Flier rocks against a jamb | Log commanded velocity and actual travel separately. Differentiating collision corrections amplifies noise. Drive thrust from the filtered motor command and drag from travel. Check the whole rotor envelope from off-centre approaches and try a group. |

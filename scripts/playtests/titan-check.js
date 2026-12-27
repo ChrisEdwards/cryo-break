@@ -71,7 +71,7 @@ for (const death of [false, true])
       for (const a of t.rig.arms) hit(t, 110, a.line.localToWorld(a.line.userData.anchor.clone()));
       check(t.armBroken.every(Boolean), 'arms');
       p.step(1.5);
-      check(t.mode === 'chargeWind', 'disarmed ' + t.mode);
+      check(!t.mode.startsWith('sweep'), 'swung a broken arm');
     }
     if (death) {
       g.playerDied();
@@ -112,6 +112,7 @@ t.warp(new V(-52, 0.05, -13));
 t.motor.settle();
 for (const [name, at, jump] of [
   ['trench', [-52, -2.95, -18]],
+  ['trench jump', [-52, -2.95, -18], true],
   ['walk', [-52, 2.05, 1]],
   ['jump', [-46, 0.05, -13], true],
   ['floor', [-46, 0.05, -13]],
@@ -121,17 +122,17 @@ for (const [name, at, jump] of [
   pl.health = 100;
   t.slam(t.pos.clone());
   p.step(0.65, { keys: jump ? ['Space'] : [] });
-  check(pl.health < 100 === (name === 'floor'), name + ' ring ' + pl.health);
+  check(pl.health < 100 === (name === 'floor' || name === 'trench'), name + ' ring ' + pl.health);
   p.step(0.8);
 }
-// Draw the attack at a stationary player on each tier. A timed jump clears the
-// local impact even at the back of the deck, where a sidestep is constrained.
+// With both grabs gone, what is left has to reach every height, and be beaten by moving in time.
 const shocks = [];
-for (const [name, at, body] of [
-  ['trench', [-52, -2.95, -18], [-52, 0, -13]],
-  ['walk', [-52, 2.05, 1], [-52, 0, -5]],
-  ['deck', [-18, 6.05, -35], [-27, 0, -34]],
-  ['cab', [-72, 16.05, -37], [-73, 0, -44]],
+const flat = () => Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z);
+for (const [name, at, body, attack, reach] of [
+  ['trench', [-52, -2.95, -18], [-52, 0, -13], 'stompWind', 8],
+  ['walk', [-52, 2.05, 1], [-52, 0, -12.5], 'chargeWind', 8],
+  ['deck', [-18, 6.05, -35], [-34.5, 0, -33], 'chargeWind', 9],
+  ['floor', [-66, 0.05, -14], [-74, 0, -24], 'chargeWind', 3],
 ])
   for (const dodge of [false, true]) {
     t.warp(new V(...body).setY(0.06));
@@ -143,19 +144,32 @@ for (const [name, at, body] of [
     const d = pl.pos.clone().sub(t.pos);
     t.yaw = Math.atan2(-d.x, -d.z);
     t.armBroken = [true, true];
+    t.lastAttack = 'idle';
     t.mode = 'walk';
     t.cooldown = 0;
     const before = g.stats.damageTaken;
-    p.step(1.03);
-    check(t.mode === 'charge', name + ' failed to charge ' + t.mode);
-    p.step(0.55, { keys: dodge ? ['Space'] : [] });
+    let from = 0;
+    p.step(0.05);
+    check(t.mode === attack, name + ' chose ' + t.mode);
+    for (let i = 0; i < 120 && t.mode !== 'walk' && t.mode !== 'staggered'; i++) {
+      const jump = attack === 'stompWind' ? t.mode === 'stomp' : t.mode === 'charge' && t.runTime - t.mt < 0.25;
+      const keys = !dodge ? [] : name === 'floor' ? (t.mode === 'charge' || t.mt > 0.8 ? ['KeyD'] : []) : jump ? ['Space'] : [];
+      if (name === 'floor') pl.yaw = Math.atan2(-(t.pos.x - pl.pos.x), -(t.pos.z - pl.pos.z));
+      p.step(0.05, { keys });
+      if (!from && g.stats.damageTaken > before) from = +flat().toFixed(1);
+    }
     const damage = g.stats.damageTaken - before;
-    shocks.push([name, dodge, damage]);
-    check(dodge ? damage === 0 : damage === 16, JSON.stringify(shocks));
+    shocks.push([name, dodge ? 'dodged' : 'stood', damage, from]);
+    check(dodge ? damage === 0 : damage > 0 && from <= reach, JSON.stringify(shocks));
+    p.step(0.8);
   }
+// The crane cab is out of its reach, so the pad up to it is shut for the fight.
+pl.teleport(new V(-85, 6.2, -41), 0);
+const pad = g.level.lifts.length;
+check(pad === 3, 'cab pad open in the fight: ' + pad);
 hit(t, 1e6);
 p.step(0.1);
-check(g.flags.has('titan_dead') && !blocked(), 'lift after kill');
+check(g.flags.has('titan_dead') && !blocked() && g.level.lifts.length === 4, 'lift after kill');
 for (const death of [true, false]) {
   if (death) {
     g.playerDied();
@@ -164,4 +178,4 @@ for (const death of [true, false]) {
   p.step(0.2);
   check(!pl.dead && !f.titan && !g.enemies.length && !blocked(), 'revived boss');
 }
-return { shocks, parked, restarts: 9, walkIn, stomp: 'floor only', gate: 'open' };
+return { shocks, parked, restarts: 9, walkIn, stomp: 'the floor you stand on', gate: 'open' };

@@ -1,5 +1,5 @@
 import { ring } from './pursuit';
-import { BoxGeometry, Mesh, Vector3 } from 'three';
+import { BoxGeometry, CylinderGeometry, Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
@@ -32,6 +32,8 @@ export class Casting {
   private seals: ReturnType<typeof shutter>[] = [];
   private lamps: ReturnType<Game['addLamp']>[] = [];
   private inside = false;
+  /** over the pad up to the crane cab, which the Titan can't reach: no hiding there */
+  private cap?: Mesh;
   private unlocked = false;
   private inbound = false;
   private readonly supplies: { pickup: Game['pickups'][number]; at: Vector3; wait: number }[] = [];
@@ -40,6 +42,9 @@ export class Casting {
     const g = this.g;
     this.gate = shutter(g, L.gate, 12);
     this.seals = [shutter(g, L.returning, 4), shutter(g, L.blue, 5), shutter(g, L.issue, 4)];
+    this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
+    this.cap.position.set(...L.cabPad[0]).y += 0.1;
+    g.scene.add(this.cap);
     this.lock(false);
   }
   start() {
@@ -59,6 +64,9 @@ export class Casting {
   private lock(closed: boolean) {
     this.inside = closed;
     for (const seal of this.seals) seal(closed);
+    if (this.cap) this.cap.visible = closed;
+    const [from] = L.cabPad, { level } = this.g;
+    level.lifts = [...level.lifts.filter((l) => l.from !== from), ...(closed ? [] : [{ from, to: L.cabPad[1] }])];
   }
   unlockTraversal() {
     this.unlocked = true;

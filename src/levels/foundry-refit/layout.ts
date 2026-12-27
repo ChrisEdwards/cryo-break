@@ -47,6 +47,8 @@ export const pads: [V3, V3][] = [
   [[-67, 0, -20], feet(hall(156, 2.6), 6)],
   [feet(hall(199, 2.6), 6), [-72, 16, -37]],
 ];
+/** from the north-west deck up to the crane cab: shut while the Titan is up */
+export const cabPad = pads[3];
 export const views: [V3, V3][] = [
   [
     [-19, 2, -9.5],
