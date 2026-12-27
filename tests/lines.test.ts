@@ -66,8 +66,6 @@ describe('voice line extraction', () => {
     // known gaps, waiting on a recording session: take each out as it is recorded, never add one to get CI green
     const awaiting = [
       'You are running hot, Engineer. I am sending help.',
-      'Please cool down, Engineer. I would rather send units than lose sleepers.',
-      'Every degree you add is a risk to fourteen hundred people. More units are coming.',
       'That heat is a signal. I am sending units before something else answers it.',
       'Your temperature is rising, Engineer. So is my response.',
       'You leave me no gentler treatment. More units are coming.',

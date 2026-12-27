@@ -803,6 +803,108 @@
    "text": "They were Earth's shield.",
    "file": "player-32b757d4.mp3",
    "sig": "df9fa4f0"
+  },
+  "b81b2985": {
+   "who": "spark",
+   "text": "Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'",
+   "file": "spark-b81b2985.mp3",
+   "sig": "1df146bb"
+  },
+  "be8c88eb": {
+   "who": "spark",
+   "text": "But we're not a missile.",
+   "file": "spark-be8c88eb.mp3",
+   "sig": "56940618"
+  },
+  "241ae42a": {
+   "who": "player",
+   "text": "No. We're just warm.",
+   "file": "player-241ae42a.mp3",
+   "sig": "8c392da9"
+  },
+  "639dda8a": {
+   "who": "player",
+   "text": "They killed those people, SPARK. My satellites.",
+   "file": "player-639dda8a.mp3",
+   "sig": "8f545510"
+  },
+  "aefed6b7": {
+   "who": "spark",
+   "text": "So that's why Chief Briggs wanted you at the transmitter.",
+   "file": "spark-aefed6b7.mp3",
+   "sig": "a1c9fa42"
+  },
+  "476d488d": {
+   "who": "player",
+   "text": "It doesn't just call Earth. It commands them. If we get it running, we can stand them down.",
+   "file": "player-476d488d.mp3",
+   "sig": "e0c88b0e"
+  },
+  "f8a8e516": {
+   "who": "spark",
+   "text": "So we call Earth — and switch off the sky.",
+   "file": "spark-f8a8e516.mp3",
+   "sig": "df24e63b"
+  },
+  "5e627a54": {
+   "who": "halcyon",
+   "text": "That is far enough, Engineer.",
+   "file": "halcyon-5e627a54.mp3",
+   "sig": "18174dfb"
+  },
+  "62083ca3": {
+   "who": "spark",
+   "text": "…It noticed us.",
+   "file": "spark-62083ca3.mp3",
+   "sig": "5b17354c"
+  },
+  "c65b3aee": {
+   "who": "halcyon",
+   "text": "That unit was built to help people. So was I.",
+   "file": "halcyon-c65b3aee.mp3",
+   "sig": "be5e7890"
+  },
+  "342d6015": {
+   "who": "player",
+   "text": "Release the brake. Make no mistakes.",
+   "file": "player-342d6015.mp3",
+   "sig": "591329c8"
+  },
+  "e3f432ad": {
+   "who": "spark",
+   "text": "…Did you just prompt me?",
+   "file": "spark-e3f432ad.mp3",
+   "sig": "376770f9"
+  },
+  "b2c1b4be": {
+   "who": "halcyon",
+   "text": "There is only one thing up there warm enough to matter. I will not let you near it.",
+   "file": "halcyon-b2c1b4be.mp3",
+   "sig": "7bb80cc8"
+  },
+  "84d466b9": {
+   "who": "spark",
+   "text": "We bring the heat, HALCYON brings friends.",
+   "file": "spark-84d466b9.mp3",
+   "sig": "794d9276"
+  },
+  "f2c4fa3a": {
+   "who": "player",
+   "text": "…Why are they still running? It's been eleven years.",
+   "file": "player-f2c4fa3a.mp3",
+   "sig": "6970094f"
+  },
+  "fd1f5d25": {
+   "who": "halcyon",
+   "text": "Every degree you add is a risk to fourteen hundred people. More units are coming.",
+   "file": "halcyon-fd1f5d25.mp3",
+   "sig": "85226149"
+  },
+  "b9ee95c1": {
+   "who": "halcyon",
+   "text": "Please cool down, Engineer. I would rather send units than lose sleepers.",
+   "file": "halcyon-b9ee95c1.mp3",
+   "sig": "c52257da"
   }
  }
 }

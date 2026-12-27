@@ -69,6 +69,7 @@ const DIRECTION: Record<string, string> = {
   "That unit was built to help people. So was I.": '[soft, regretful]',
   "Release the brake. Make no mistakes.": '[low, gravelly, deadpan]',
   "…Did you just prompt me?": '[incredulous]',
+  "Please cool down, Engineer. I would rather send units than lose sleepers.": '[quiet, deliberate, emphasis on lose]',
   "There is only one thing up there warm enough to matter. I will not let you near it.": '[ominous, measured]',
 
   // the stranded lift car: grief, spoken low in a small dark room. Nobody performs it

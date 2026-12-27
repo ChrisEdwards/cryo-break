@@ -2,7 +2,7 @@
 
 **The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
 
-Nothing here is recorded yet.
+All 30 lines are recorded. The three squad lines are reserved while heat squads are off.
 
 ## What the story does here
 

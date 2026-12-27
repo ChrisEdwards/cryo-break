@@ -70,11 +70,9 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 - Blue opens with cyan and `casting_clear` after the lesson and three crews of 3, 4 and 3. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
 - `drop0` and `drop1` release the two banks of three hooks. Both shifts cleared emits `bay_clear` and releases amber. For unit 6, defer that release until the satellite scene ends. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
-- Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. If shoved off, return via the first ramp.
+- Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. Five runs each gave 37–45 s firing above and 24–27 s below. Damage through blue 17–64, Crib and ring 9–43, repair 2–58. If shoved off, return via the first ramp.
 
 ### Now
 
-- Review 4 changes in. Five trials per lane logging to /tmp/h4 and /tmp/lo4. No pushes until lines pass.
-- **Unit 6, started, nothing wired yet.** All lines are in `lines.ts` and their directions in `scripts/voices.ts`. 13 of 30 are recorded and checked. *Tests fail* (`lines.test.ts`) until every line in `lines.ts` is recorded, so don't push before then.
-- "Foundry loader…" failed its check only on "Eight metres" heard as "eight meters": the take may be fine. The later lines hadn't been tried yet.
-- Then the staging in unit 6, then unit 7. Check `gh run list --limit 1` before pushing: a push cancels the running publish.
+- Review 4 committed. All 30 lines recorded. Next stage unit 6, then unit 7. Recheck the faster low lane and the occasional long gallery run.
+- Before pushing check lines.test.ts and `gh run list --limit 1`. Do not cancel a running publish.
