@@ -4,7 +4,7 @@
 
 **Get the amber card, beat the Titan, ride the lift.** If a detail doesn't serve that, cut it. Chris cut a missing counterweight, a crane ride, the Titan's wreck as the counterweight, dropping a ladle on it, and a climb after arriving, all for being too complicated or forced.
 
-Quench channel → control room → ingot gallery → casting floor (Tool Crib) → repair line → the satellite → casting floor again (the Titan) → freight lift.
+Quench channel → control room → ingot gallery → Tool Crib → casting floor → repair line → the satellite → tunnel → casting floor again (the Titan) → freight lift.
 
 | Your job | Read |
 |---|---|
@@ -17,35 +17,55 @@ Items marked **[proposal]** are Claude's and need Chris's word before they are b
 
 ## The rooms
 
-Everything is on one level, apart from pits, catwalks and the lift. Metres; x east, z south, the casting floor at 0.
+**No boxes, and no room on one flat floor.** Chris found the first plan "too square and blocky" and asked for "varying levels of floor so it feels immersive". This plan combines Claude's and Codex's (decisions 235–237). About 9,500 m² of floor (Level 2 has about 16,000, Level 1 about 4,400). The play time is an estimate, 8 to 9 minutes, until the blockout is played.
 
-| | Room | Type | Intensity | What happens | New |
+Heights are metres above the casting floor; x east, z south.
+
+| | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
-| 1 | **Quench channel** | passage fight | 2 | Out of the riser. A long tunnel beside a frozen trench. First robots, under a coolant pipe you can shoot | coolant pipes |
-| 2 | **Control room** | quiet, overlook | 1 | The window onto the casting floor: the lift's gate, then the Titan at ground level | the goal, the threat |
-| 3 | **Ingot gallery** | gallery fight | 3 | The curved stock hall as built. The blue card is in the crane booth at its far end, lit from the start | |
-| 4 | **Tool Crib** | quiet | 0 | The first door off the casting floor. The quench gun in the cradle | cold weapon |
-| 5 | **Casting floor, first visit** | arena | 4 | The big fight, on the floor, the catwalks and the pads. The blue door stays locked until the room is clear, so nobody can slip past from the Crib. The lift's gate is across the hall and wants amber | jump pads |
-| 6 | **Repair line** | gauntlet | 4 | Blue card. 88 m of assembly hall, robots dropping off the overhead hooks. One lit bay at the far end, seen from the door | |
-| 7 | **The last bay** | quiet, story | 0 | The satellite. The amber card is in the side room, and a passage leads straight back | the reveal |
-| 8 | **Casting floor, second visit** | boss | 5 | You come back in at the west end of the north wall. The Titan's bay is next, the lift beyond it. The gate stays locked until the Titan falls | the Titan |
-| 9 | **Freight lift** | ride | 1 | Amber card. Up | |
+| 1 | **Quench channel** | passage fight | 2 | An S-bend. In at 0, down 2 into the frozen trench, up to +2 | Out of the riser. First robots, under a coolant pipe you can shoot; you see crawlers' feet through a grating overhead first |
+| 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The lift's gate across the hall, then the Titan walks past, chest at your eye level |
+| 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
+| 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
+| 5 | **Casting floor, first visit** | arena | 4 | An oval, 74 × 66 m, very high. *The casting floor*, below | The first big fight. The blue door stays locked until the room is clear. A second threat and a refill on the east side draw you all the way round |
+| 6 | **Repair line** | gauntlet | 4 | A 90 m curve that splits round a hung chassis. In at 0; low lane −3, high lane +3; they rejoin at −3 | Blue card. Robots drop off the overhead hooks into the low lane. The high lane is the **pattern store**: giant wooden forms for the Titan's own grabs, supplies, no extra fight. A window across the bend shows the last bay's light |
+| 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | The satellite in the middle, the amber card by the way out |
+| | **Tunnel** | quiet | 1 | −3 down to −6 under the Titan's bay, up to 0 over the last 17 m | Its footsteps overhead. Its shadow falls across the mouth before you come out |
+| 8 | **Casting floor, second visit** | boss | 5 | As room 5 | The Titan, between you and the gate |
+| 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
 
-## The jump pads
+**Allowances for the blockout** (Codex worked these out from the map, for 11 m/s and well under the 50° climb limit):
+- **Quench:** 6 m of ramp down 2, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** 9 m down 3; level under the bay; 6 m up in 17 (19°), its mouth flared.
+- **The two views must stay clear:** window to lift gate (gate lamp at +4 or higher, no walkway rail in the way), and control room door to blue booth (first jamb splayed 2 m, booth lit above +4).
+- **Overhead:** a ramp never rises under a ceiling that a jump would hit. Hooks stay above +0.55 over the low lane.
 
-Chris: "There are some jump pads that go nowhere... maybe they can be incorporated." They are how you use the casting floor's height in both fights, and how you get clear of the Titan. All work from the start.
+## The casting floor
 
-- **Why today's pad fails** (ridden in the game, 2026-12-26): the pad on the west catwalk aims at the crane cab at +16.3. Your head hits the roof's low point at z = −26 (17.5 m) on the way up, and you land on the floor.
-- **The crane parks over the open pit,** 17 m north of today's place, because the frozen pour hangs from it (*The look*). Its cab and that pad move with it.
-- **The fix is the roof.** A launch peaks 2.5 m above its landing (`Player.launch`), so the arc needs about 21 m clear. Raise the roof, which the hall wants anyway.
+**A casting wheel in the middle:** a giant turntable of moulds, 18 m across, a real foundry machine. The ladle hangs over it, its pour frozen solid as it fell.
+
+- **0, the main floor:** a level ring round the wheel, for the Titan to walk and charge in.
+- **−3, the pouring trench:** an open cut along the wheel's south side, a 9 m ramp at each end. You run through while the Titan comes round. It is open to the sky so that the Titan can reach in: a pit *under* the wheel would have been a place to hide.
+- **+2, two walks along the wall,** each with a ramp at both ends.
+- **+6, three short decks,** each reached by a jump pad, each with a second way off. Not above a +2 walk, and nothing at +6 over the Titan's path: it is 8 m tall.
+- **+16, the crane cab:** the secret, screened so you can't shoot the Titan from it.
+
+**North wall, west to east:** the tunnel's mouth (x = −74), the Titan's bay (−57), the lift's gate (−36). You come out about 18 m from the bay and 38 m from the gate, which stays locked until the Titan falls.
+
+### The jump pads
+
+Chris: "There are some jump pads that go nowhere... maybe they can be incorporated." One to each +6 deck, and one from the north-west deck to the crane cab. All work from the start.
+
+- **Why today's pad fails** (ridden in the game, 2026-12-26): it aims at the crane cab at +16.3, and your head hits the roof's low point (17.5 m) on the way up.
+- **Clear height:** a launch peaks 2.5 m above its landing (`Player.launch`). Allow 10.3 m for a pad to +6 and 20.3 m for the cab.
 - **The arrow** that shows where a pad throws you is never on the pad: in `LevelBuilder.gravLift` a comment swallows the code that puts it there.
-- **A test for every level:** each pad must land you within 1 m of where it points.
-- **Pads [proposal]:** floor to north catwalk, floor to east catwalk, pit floor to west catwalk, and west catwalk to the crane cab, which holds the secret as today. On the [map](map.html).
+- **A test for every level:** each pad must land you within 1 m of where it points, and not carry you off the far edge.
 
 ## The quench gun
 
-The cold weapon in the cradle (decision 100). Foundries really use liquid nitrogen, to shrink steel parts before fitting them.
+The level's one new weapon (decision 100). Foundries really use liquid nitrogen, to shrink steel parts before fitting them.
 
+- **Nobody can miss it** (Chris: "it can't be hidden off to the side"). The Crib is the only way from the gallery to the casting floor, and an issue arch just inside its entrance puts the loaded gun in your hands as you pass, even at a dash. Nothing locks. Check for it again at the exit and on a checkpoint restart.
+- **You use it at once.** SPARK's line starts at the arch. One crawler unfolds slowly 6 m beyond the exit ramp; as the line ends, two more come round a mould. Show the weapon-switch control on the first freeze. A refill stands by the first jump pad.
 - **What it must do:** freeze robots at a distance, make no station heat, and need another weapon to shatter what it froze.
 - **How it handles** (Chris agreed): a short continuous spray, about 9 m, that fills the frost gauge. It refills from coolant canisters. On the Titan it slows a limb.
 - **The Nova Mortar leaves this level** (Chris). Where it goes is settled with Level 5.
@@ -54,10 +74,14 @@ The cold weapon in the cradle (decision 100). Foundries really use liquid nitrog
 
 - **A straight fight.** Nothing has to be dropped on it and it doesn't have to die anywhere in particular (Chris: "Just let the fight happen").
 - **Its armour must change.** Today it holds at half health until the satellite strike tears the chest plate off (`titanArmour`, `Titan.expose()`). There is no strike here: at half health the plate breaks off from damage, and the core is open.
-- **It walks round the pits.** Its old arena had one furnace in the middle (`Titan.obstacles`); this one has two pits 14 m across. The east pit is plated over, to give it room to charge (Chris agreed).
-- **It is seen before it is fought:** in room 2 it walks into its bay, and that is where it comes from.
-- **You can't run past it** (Codex found this in the first plan, where the passage opened 17 m from the lift). Along the north wall, west to east: the passage at x = −71, the Titan's bay at −58, the lift's gate at −40. You come out 13 m from the bay and 31 m from the gate.
-- **It needs an 8 m high lane** from the window to its bay. The mould line (x = −26) stands across that lane and across the view to the gate, so it moves. The north catwalk, at +6, ends west of the bay.
+- **It walks round the wheel,** as its old arena had one furnace in the middle (`Titan.obstacles`), and round the trench. It steps up at most 0.65 m, so its ring stays level.
+- **No height may be a safe spot.** Today it only sweeps within 6.7 m, its stomp misses anyone at +2 or higher, and its charge misses +6. It needs:
+  - a high swing that reaches +2 and +6, and a low one that reaches into the trench;
+  - to come within reach of someone up high, instead of circling;
+  - an answer when both grabs are broken: a charge that shakes you off, with a clear warning.
+- **The stomp needs a fix:** its shock ring checks only that you are low enough, so it would hit you in the trench, or in the tunnel, through the floor (`ringTick`).
+- **It is seen before it is fought:** in room 2 it walks past the window, inside the east deck, and into its bay.
+- **You can't run past it:** its bay is between you and the gate.
 
 ## The look
 
@@ -81,26 +105,26 @@ The cold weapon in the cradle (decision 100). Foundries really use liquid nitrog
 |---|---|
 | 1 Quench channel | A splash of coolant frozen in the air over the trench, under a tipped quench basket |
 | 2 Control room | The window: the Titan passes and blots out the lit gate |
-| 3 Ingot gallery | Racks fanned round the bend, hundreds of bright sawn ingot ends |
-| 4 Tool Crib | One frosted gun in the last full slot of a fitted tool wall |
-| 5 Casting floor | **A ladle stopped mid-pour, the metal frozen solid as it fell.** It hangs over the open west pit, out of the Titan's way |
-| 6 Repair line | Rows of hanging robot feet, running away to one bright workbench |
+| 3 Ingot gallery | Racks fanned along the curve, hundreds of bright sawn ingot ends |
+| 4 Tool Crib | One frosted gun in the entrance arch, a curved tool wall behind it |
+| 5 Casting floor | **A ladle stopped mid-pour, the metal frozen solid as it fell.** It hangs over the casting wheel, where you see it from every side |
+| 6 Repair line | Rows of hanging robot feet, coming into view round the bend |
 | 7 The last bay | A black glass eye with a ring of inspection lamps reflected in it, following you |
-| 8 The Titan | Its long shadow reaches you before it does |
+| Tunnel, then 8 the Titan | Footsteps overhead, then its long shadow before it |
 | 9 Freight lift | A wall of scarred counterweight slabs falling past the cage |
 
 ## What exists today, and what happens to it
 
 | Part of the build | Plan |
 |---|---|
-| Hoist house (A), at +8 | Goes: it was the Spire Lift's landing. Its window onto the casting floor moves down into the control room, on the same footprint |
-| Ingot gallery (B) | Stays. The stair down from the hoist house becomes a level door |
-| Casting floor (C) | Stays, with a higher roof, more pads, a shorter north catwalk, a new bay for the Titan (the old one at x = −30 is walled up), the lift's gate in the north wall and the Titan's arena |
-| Repair line (D) | Stays. Ordinary factory trusses replace the pointed roof (Chris: a cathedral "sounds odd in a foundry"). The satellite goes in the last bay. Its north door, to the furnace hall, is walled up |
-| Test bay (Q) | The Nova Mortar leaves. It holds the amber card and the passage back |
-| Tool Crib (E) | Stays. The cradle gets its gun |
-| Quench channel (H) | Moves to the east side, ending at the control room |
-| Freight lift (I) | Moves to the casting floor's north wall, and goes **up**. Today it sinks, and its sign says LOWER DECKS. It gets a counterweight you can see |
+| Hoist house (A), at +8 | Goes: it was the Spire Lift's landing. Its window idea moves to the control room |
+| Ingot gallery (B) | Opened out into a fan on the same curve, with the trench and rack aisle |
+| Casting floor (C) | Rebuilt as the oval hall. The two pits, the mould line and the perimeter catwalk go |
+| Repair line (D) | Rebuilt as the curve, with ordinary factory trusses (Chris: a cathedral "sounds odd in a foundry"). Its conveyor and hanging robots stay. No door to the furnace hall |
+| Test bay (Q) | Goes, and the Nova Mortar with it. The round last bay holds the amber card |
+| Tool Crib (E) | Moves between the gallery and the casting floor |
+| Quench channel (H) | New, on the east side, ending at the control room |
+| Freight lift (I) | Moves to the casting floor's north wall, in a round shaft, and goes **up**. Today it sinks, and its sign says LOWER DECKS. It gets a counterweight you can see |
 | Furnace hall (G), furnace control (F), the strike | Leave for Level 5, without the Titan |
 | HALCYON's glowing crucible, on the casting floor | Goes cold. It isn't in the story, and she keeps the station cold |
 
@@ -108,8 +132,8 @@ None of our levels has heat squads configured, so the *Whenever you run hot* lin
 
 ## Build order
 
-1. **Blockout of the whole route:** the moved channel, control room, gate, lift and passage. Walk it.
-2. **The Titan on the casting floor,** in blockout, because it decides that room's size, roof, pits and pads. Chris plays it.
+1. **Blockout of the whole route:** every shape, height and ramp on the map. Sprint both branches both ways, and check the two views at eye height. **Waiting for Chris's word to start.**
+2. **The Titan on the casting floor,** in blockout, because it decides that room. Prove it first from every height, with its grabs broken and with exits blocked. Chris plays it.
 3. **The story:** the window moment, the satellite, the lift. Lines recorded.
 4. **The quench gun,** then heat squads and the balance of hot against cold.
 5. **Refit every room** to the standard of Levels 1 and 2 (skill `level-refit`). See *The look*.

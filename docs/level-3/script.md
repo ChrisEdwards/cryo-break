@@ -1,6 +1,6 @@
 # Level 3 script
 
-**The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–234 in [DECISIONS.md](../DECISIONS.md).
+**The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
 
 Nothing here is recorded yet.
 
@@ -27,18 +27,18 @@ Nothing here is recorded yet.
 
 ## 2. Control room
 
-**One skippable guided moment, at the window.** The view goes across the casting floor to the freight lift's lit gate; then heavy steps, and the Titan walks past the glass on the same floor, unarmed, optics pale, into its bay in the same wall. On the way it blots out the gate's light.
+**One skippable guided moment, at the window.** The view goes across the casting floor to the freight lift's lit gate; then heavy steps, and the Titan walks past the glass on the casting floor, 2 m below you, its chest at your eye level, unarmed, optics pale, into its bay in the same wall. On the way it blots out the gate's light.
 - SPARK: *"See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line."*
 - SPARK, whispering, as the Titan passes: *"Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'"*
 
 ## 3. Ingot gallery
 
-**As you come in,** with the crane booth lit at the far end. Skipped if you already have the card.
+**As you come in,** with the crane booth lit in plain sight. Skipped if you already have the card.
 - SPARK: *"Blue card, in the crane booth. That opens the repair line."*
 
 ## 4. Tool Crib
 
-**Picking up the quench gun.**
+**As the quench gun comes into your hands,** walking in. It plays on as you go down the ramp.
 - SPARK: *"Quench gun. Liquid nitrogen. Freeze them up close, then switch guns and shatter them."*
 - SPARK: *"Hot gun, more company. Cold gun, less company. I'm just saying."*
 
@@ -67,7 +67,7 @@ No squad and no wave may start during it. Save a checkpoint when it ends, so dyi
 
 ## 8. The Titan
 
-**As you come back onto the casting floor with the amber card.** It steps out of its bay, between you and the gate, which stays locked until it falls.
+**As you come out of the tunnel with the amber card.** Its footsteps have been overhead, and its shadow is across the mouth. It steps out of its bay, between you and the gate, which stays locked until it falls.
 - HALCYON: *"That is far enough, Engineer."* Its pale optics turn amber.
 - SPARK: *"…It noticed us."*
 

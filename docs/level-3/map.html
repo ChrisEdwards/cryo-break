@@ -14,14 +14,12 @@ text{font-family:ui-monospace,Menlo,monospace}
 </head>
 <body>
 <h1>Foundry: the Level 3 plan</h1>
-<p>To scale, in the game's coordinates (x east, z south, metres). North is up. This is the design, not the build: <a href="../../public/level-3-map.html" style="color:var(--ice)">the as-built map</a> shows today's level. What happens in each room is in the README beside this file.</p>
-<svg id="plan" viewBox="-110 -112 138 150" role="img" aria-label="Plan of Level 3. The quench channel runs south down the east side into the control room, the curved ingot gallery leads west, the casting floor is in the middle with the Tool Crib on its west; along its north wall, west to east, are the passage back, the Titan's bay and the freight lift, and the repair line runs north up the west side to the satellite, with a passage back to the casting floor."></svg>
+<p>To scale, in the game's coordinates (x east, z south, metres). North is up. Numbers in green are floor heights, from the casting floor. This is the design, not the build: <a href="../../public/level-3-map.html" style="color:var(--ice)">the as-built map</a> shows today's level. What happens in each room is in the README beside this file.</p>
+<svg id="plan" viewBox="-122 -132 152 172" role="img" aria-label="Plan of Level 3: an S-shaped quench channel, a control room with a curved window, the fan-shaped ingot gallery, a fan-shaped tool vault you walk through, an oval casting hall round a casting wheel, a curved repair line, a round last bay, a tunnel back under the Titan bay, and a round lift shaft."></svg>
 <div class="key">
-  <span><i style="border-color:#6f8a8c;background:#1f2d2f"></i><b>Stays</b> where it is</span>
-  <span><i style="border-color:#b8ed9b;background:#22331f"></i><b>Moved or new</b></span>
   <span><b style="color:var(--ice)">━ 1–7</b> to the satellite</span>
   <span><b style="color:var(--red)">┅ 8–9</b> back with the amber card</span>
-  <span><b style="color:var(--ice)">◎→</b> jump pad and where it lands (proposal)</span>
+  <span><b style="color:var(--ice)">◎→</b> jump pad and where it lands</span>
   <span><b style="color:var(--amber)">▬</b> door or gate</span>
 </div>
 <script>
@@ -33,53 +31,85 @@ const text=(x,z,t,s=2.3,o={})=>el('text',{x,y:z,'font-size':s,'text-anchor':'mid
 // the ingot gallery's arc, as in src/levels/foundry/layout.ts
 const G={cx:-43,cz:-50.6,R:72.6,W:12},pt=(r,d)=>{const a=d*Math.PI/180;return[G.cx+r*Math.sin(a),G.cz+r*Math.cos(a)]};
 const arc=(r,a,b,n=26)=>Array.from({length:n+1},(_,i)=>pt(r,a+(b-a)*i/n));
-for(let v=-100;v<=20;v+=10){el('line',{x1:v,x2:v,y1:-112,y2:38,stroke:'#19262a','stroke-width':.12});el('line',{y1:v,y2:v,x1:-110,x2:28,stroke:'#19262a','stroke-width':.12})}
-// rooms: what stays
-poly([...arc(G.R+6,-30,26),[2,21.5],[4.5,19],[4.5,9],...arc(G.R-6,26,-30)],1);
-poly([[-78,4],[-21,4],[-17,0],[-17,-51],[-22,-56],[-76,-56],[-83,-49],[-83,-1]],1);
-poly(rect(-100,-104,-86,-14),1);poly(rect(-100,-10,-84,4),1);poly([[-86,-89],[-67,-89],[-64,-92],[-64,-98],[-67,-101],[-86,-101]],1);
-poly(rect(-73.2,4,-66.8,9.6),1);
-// rooms: moved or new
-poly([[-3,-70],[8,-70],[11,-66],[11,-44],[8,-40],[8,-26],[11,-22],[11,-11],[7,-8],[-3,-8],[-3,-22],[-1,-26],[-1,-44],[-3,-48]],0);
-poly([[-16,-5],[-13,-8],[3,-8],[6,-5],[6,5],[3,8],[-13,8],[-16,5]],0);
-poly(rect(-50.5,-73,-29.5,-57.5),0);poly([[-62,-56],[-54,-56],[-53,-66],[-63,-66]],0);poly(rect(-73,-89,-69,-56),0);
-// what stands in them
-el('rect',{x:3,y:-66,width:2.4,height:54,fill:'#38606a'});
-for(const [x0,z0,x1,z1,d] of [[-70,-46,-56,-32,0],[-46,-42,-32,-28,1]])el('rect',{x:x0,y:z0,width:x1-x0,height:z1-z0,fill:d?'none':'#0b1214',stroke:'#6f8a8c','stroke-width':.3,'stroke-dasharray':d?'1 1':'none'});
-text(-63,-40.6,'PIT −3',1.7,{fill:'#8fa3a1'});text(-39,-35.6,'PIT, PLATED',1.5,{fill:'#8fa3a1'});text(-39,-33.4,'OVER',1.5,{fill:'#8fa3a1'});
-for(const c of ['-81.2,-6 -81.2,-48.3 -75.3,-54.2 -64,-54.2','-18.8,-46 -18.8,-12'])el('polyline',{points:c,fill:'none',stroke:'#5d7577','stroke-width':1.5,opacity:.7});
-text(-78.4,-12,'CATWALK +6',1.5,{fill:'#8fa3a1',transform:'rotate(-90 -78.4 -12)'});
-el('rect',{x:-45.4,y:-70.9,width:10.8,height:11.3,fill:'#2f4a28',stroke:'#b8ed9b','stroke-width':.3});
-el('rect',{x:-76.8,y:-41.4,width:3.6,height:4.8,fill:'#3a3320',stroke:'#f0c68a','stroke-width':.3});text(-72.6,-30.4,'CRANE CAB +16',1.5,{fill:'#f0c68a','text-anchor':'start'});text(-63,-36.6,'FROZEN POUR',1.4,{fill:'#dfe9e4'});
-el('circle',{cx:-93,cy:-97,r:2.6,fill:'#ff9a7a'});text(-93,-91.6,'SATELLITE',1.9,{fill:'#ff9a7a'});
-// the window and what you see from it
+for(let v=-130;v<=30;v+=10){el('line',{x1:v,x2:v,y1:-132,y2:40,stroke:'#19262a','stroke-width':.12});el('line',{y1:v,y2:v,x1:-122,x2:30,stroke:'#19262a','stroke-width':.12})}
+
+const H={x:-52,z:-30,a:37,b:33},E=(t,i=0)=>{const a=t*Math.PI/180;return[H.x+(H.a-i)*Math.cos(a),H.z+(H.b-i)*Math.sin(a)]};
+const ell=(i,a=0,b=360,n=60)=>Array.from({length:n+1},(_,k)=>E(a+(b-a)*k/n,i));
+const oval=(x,z,a,b,n=60)=>Array.from({length:n},(_,k)=>[x+a*Math.cos(k/n*2*Math.PI),z+b*Math.sin(k/n*2*Math.PI)]);
+const ring=(x,z,r,a,b,n=40)=>Array.from({length:n+1},(_,k)=>{const t=(a+(b-a)*k/n)*Math.PI/180;return[x+r*Math.cos(t),z+r*Math.sin(t)]});
+// smooth a line through points, and give it a width
+const smooth=(p,n=10)=>{const o=[];for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;for(let k=0;k<n;k++){const t=k/n,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);o.push([f(0),f(1)])}}o.push(p[p.length-1]);return o};
+const band=(p,w)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),h=(typeof w=='function'?w(i/(p.length-1)):w)/2,n=[-(b[1]-a[1])/l*h,(b[0]-a[0])/l*h];L.push([q[0]+n[0],q[1]+n[1]]);R.unshift([q[0]-n[0],q[1]-n[1]])});return[...L,...R]};
 const line=(a,b,o)=>el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],...o});
-line([-16,-5],[-16,5],{stroke:'#a4e7e1','stroke-width':1.1});line([-16,-5],[-13,-8],{stroke:'#a4e7e1','stroke-width':1.1});
-line([-15.2,-1.4],[-40,-55.5],{stroke:'#a4e7e1','stroke-width':.25,'stroke-dasharray':'.6 1.2'});
-text(-27.6,-24.6,'the view to the gate',1.6,{fill:'#a4e7e1',transform:'rotate(65.4 -27.6 -24.6)'});
+const run=(p,c,w,o={})=>el('polyline',{points:p.map(q=>q.join()).join(' '),fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round',...o});
+const tag=(x,z,t,s=1.5,c='#8fa3a1',o={})=>text(x,z,t,s,{fill:c,...o});
+const hgt=(x,z,t,s=1.9)=>text(x,z,t,s,{fill:'#d8ff9e','font-weight':700});
+const ICE='#a4e7e1',AMB='#f0c68a',RED='#ff9a7a',BLU='#5fe3f0';
+// 3 gallery (as built)
+poly([...arc(G.R+6,-27,24),[-3,16],[-3,8.8],[-24,8.6],[-56,8.6],[-62.6,10.6],[-76,10.6],[-79,13]],0);
+poly([...arc(G.R+1,-18,16),...arc(G.R-6,14,-16)],0,{fill:'#0f1a14','stroke-width':.25,'stroke-dasharray':'1 1'});
+for(let d=-16;d<=16;d+=4)run([pt(G.R+2.4,d),pt(G.R+5.4,d-1.5)],'#9fb0b2',.9);
+tag(-45,19.6,'TRENCH',1.4);hgt(-45,22,'−3');tag(-76,28,'RACK AISLE',1.3);hgt(-67,28.1,'+2',1.7);
+poly([[-75,10.9],[-63.5,10.9],[-63.5,16.4],[-73,16.4]],0,{fill:'#16343a',stroke:'#5fe3f0','stroke-width':.4});tag(-69,14.2,'BLUE CARD',1.4,BLU);line([-9.5,8.8],[-63.5,13.4],{stroke:ICE,'stroke-width':.25,'stroke-dasharray':'.6 1.2'});
+// 1 channel
+const ch=smooth([[3,-74],[7,-60],[1,-46],[6,-30],[3,-18],[1,-9]]);poly(band(ch,t=>11+3*Math.sin(t*9)),0);
+run(ch.slice(9,40),'#38606a',4.2,{'stroke-linecap':'round'});
+// 7 tunnel, under the bay
+const tun=smooth([[-60,-108],[-49,-100],[-45,-88],[-48,-76],[-57,-70],[-68,-67],[-74,-56]]);
+// 5 hall
+const bay=[[-62,-60],[-52,-60],[-50,-77],[-64,-77]];
+poly(band(tun,t=>t>.86?4.6+(t-.86)*38:4.6),0,{'stroke-dasharray':'1.6 1'});poly(bay,0,{'fill-opacity':.55});
+poly(oval(-31.5,-70.5,10,10),0);poly(ell(0),0);
+poly(oval(H.x,H.z,9,9),0,{fill:'#3a2a1c',stroke:'#e08a4a'});for(let k=0;k<12;k++){const t=k*30*Math.PI/180;el('circle',{cx:H.x+6.6*Math.cos(t),cy:H.z+6.6*Math.sin(t),r:1.2,fill:'#0b1214',stroke:'#e08a4a','stroke-width':.25})}
+tag(H.x,H.z+.2,'CASTING',1.5,'#ffcfa0');tag(H.x,H.z+2.2,'WHEEL',1.5,'#ffcfa0');
+for(const[a,b]of[[146,166],[196,220],[340,360]])run(ell(2.6,a,b),'#5d7577',1.8,{opacity:.8});
+// +2 walks along the wall, a ramp at each end
+for(const[a,b]of[[64,104],[314,325]]){run(ell(2.2,a,b),'#54703f',3.6);run(ell(2.2,a-9,a),'#54703f',3.6,{'stroke-dasharray':'.5 .5'});run(ell(2.2,b,b+9),'#54703f',3.6,{'stroke-dasharray':'.5 .5'})}
+hgt(-54,.9,'+2',1.7);hgt(-28.4,-50.4,'+2',1.5);hgt(-79.6,-42.4,'+6',1.7);hgt(-78,-12.4,'+6',1.7);hgt(-21.4,-30.4,'+6',1.7);hgt(-66,-27.4,'0',2.4);el('rect',{x:-73.4,y:-38.6,width:4.4,height:3.6,fill:'#3a3320',stroke:AMB,'stroke-width':.3});tag(-71.2,-32.6,'CRANE CAB',1.3,AMB);hgt(-71.2,-36,'+16',1.5);
+// the open pouring trench beside the wheel, a ramp at each end
+run(ring(H.x,H.z,11.4,20,160),'#0b1214',4.2);run(ring(H.x,H.z,11.4,-26,20,20),'#0b1214',4.2,{'stroke-dasharray':'.7 .5'});run(ring(H.x,H.z,11.4,160,206,20),'#0b1214',4.2,{'stroke-dasharray':'.7 .5'});
+hgt(H.x,H.z+12.1,'−3',1.7);tag(-52,-41.4,'FROZEN POUR ABOVE',1.3,'#dfe9e4');
+// 9 lift
+poly(oval(-31.5,-70.5,5.6,5.6),0,{fill:'#2f4a28','stroke-width':.3});
+// 2 control room, on the hall's curve
+const win=ell(-.6,14,56,16);poly([...win,[-29,2],[-22,7],[-3,8],[4,5],[6,-3],[4,-9],[-2,-10],[-7,-14],[-13,-20]],0);run(win,ICE,1.1);
+// 4 crib: a fan, its narrow end the hall gate
+const P=[-69,-.7];poly([[-71.4,-1.6],...ring(P[0],P[1],10.6,164,58,20),[-66.4,.2]],0);
+run(ring(P[0],P[1],9.6,160,100,16),'#7f9a9c',.9,{'stroke-dasharray':'.5 .5'});
+// 6 repair line and 7 last bay
+const C2=[-50,-58];const belly=(r,s,a,b)=>Array.from({length:61},(_,k)=>{const d=a+(b-a)*k/60,h=Math.max(0,Math.sin((d-152)/82*Math.PI)),q=d<152||d>234?0:h,t=d*Math.PI/180;return[C2[0]+(r+s*q)*Math.cos(t),C2[1]+(r+s*q)*Math.sin(t)]});
+poly([...belly(51,-5,146,247),...belly(65,5,247,146)],0);
+poly([...belly(56,0,170,216),...belly(61,0,216,170)],0,{fill:'#0b1214',stroke:'#e08a4a','stroke-width':.4});tag(-108.4,-62,'HUNG CHASSIS',1.3,'#ffcfa0',{transform:'rotate(-90 -108.4 -62)'});
+hgt(-113.5,-52,'+3');hgt(-98.6,-51,'−3');hgt(-103,-32,'0');hgt(-72,-118,'−3');tag(-116.2,-66,'PATTERN STORE',1.4,'#dfe9e4',{transform:'rotate(-82 -116.2 -66)'});tag(-98.6,-66,'LOW LANE',1.4,'#8fa3a1',{transform:'rotate(-84 -98.6 -66)'});
+poly(oval(-65,-115,10.5,10.5),0);el('circle',{cx:-64,cy:-117,r:2.4,fill:RED});
+poly([[-96,-34],[-88,-32.5],[-88,-27.5],[-94,-27]],0);
+hgt(-41.2,-93,'−6');
 // doors
-const door=(x,z,w,vert,c='#f0c68a')=>el('rect',{x:x-(vert?.6:w/2),y:z-(vert?w/2:.6),width:vert?1.2:w,height:vert?w:1.2,fill:c});
-door(2,-8,3);door(-6,8.4,3);door(-70,4.2,3);door(-83.6,-2,3.4,1);door(-85,-24,3,1,'#5fe3f0');door(-86,-95,6,1);door(-71,-56.6,3);door(-40,-56.8,10);
-text(-40,-74.6,'9  FREIGHT LIFT ↑',2.3);text(-40,-65,'PLATFORM',1.7);text(-34,-53.4,'AMBER GATE',1.7,{fill:'#f0c68a','text-anchor':'start'});
-text(-88.2,-28,'BLUE',1.6,{fill:'#5fe3f0'});
-text(-74,-96.4,'AMBER CARD',1.7,{fill:'#f0c68a'});
-// labels
-text(19,-42,'1  QUENCH',2.2);text(19,-39.2,'CHANNEL',2.2);text(-3,3,'2  CONTROL',2.2);text(-3,5.8,'ROOM',2.2);
-text(-36,31.4,'3  INGOT GALLERY',2.4);text(-92,0,'4  TOOL',2);text(-92,2.6,'CRIB',2);
-text(-46,-4.6,'5  CASTING FLOOR',2.5);text(-93,-60,'6  REPAIR LINE',2.4,{transform:'rotate(-90 -93 -60)',dy:4.6});
-text(-93,-106.4,'7  THE LAST BAY',2.2);text(-58,-67.6,'TITAN’S BAY',1.7,{fill:'#ff9a7a'});text(-73,18.6,'BLUE CARD',1.6,{fill:'#5fe3f0'});
-text(3.4,-72.6,'OUT OF THE RISER',1.9,{fill:'#a4e7e1'});
+const gate=(a,b,c=AMB)=>line(a,b,{stroke:c,'stroke-width':1.3});
+gate([-.6,-9.8],[2.6,-9.6]);gate([-11,8.4],[-8,8.4]);gate([-70.6,10.2],[-67.4,10.2]);gate([-71,-1.2],[-67,-.4]);gate([-88.6,-32],[-88.6,-28],BLU);gate(E(229),E(237));gate(E(289),E(301));gate([-62,-107.2],[-59.6,-109.8]);
 // the way through
-const way=(p,c,d)=>el('polyline',{points:p.map(q=>q.join()).join(' '),fill:'none',stroke:c,'stroke-width':.8,'stroke-linejoin':'round','stroke-dasharray':d||'none',opacity:.9});
-way([[0.6,-67],[1.2,-40],[1,-20],[2,-8],[-4,-3],[-12,-2],[-6,8],...arc(G.R,21,-24,20),[-70,4],[-73,-2],[-90,-3],[-73,-3],[-60,-10],[-52,-18],[-54,-25],[-66,-26],[-72,-24],[-93,-24],[-93,-92]],'#a4e7e1');
-way([[-91,-95],[-76,-95],[-71,-91],[-71,-50.5],[-58,-48.5],[-46,-48.5],[-40,-53],[-40,-64]],'#ff9a7a','1.6 1.1');
-el('circle',{cx:-54,cy:-48.5,r:2.2,fill:'none',stroke:'#ff9a7a','stroke-width':.6});text(-48.6,-44.4,'8  TITAN',2.3,{fill:'#ff9a7a'});
-way([[-22.6,-6],[-23,-40],[-30,-49.8],[-52,-51.6],[-58,-60]],'#ff9a7a','.5 1');text(-20.9,-27,'it walks past',1.5,{fill:'#ff9a7a',transform:'rotate(-90 -20.9 -27)'});
+const way0=(p,c,d)=>run(p,c,.8,{'stroke-dasharray':d||'none',opacity:.9});
+way0(smooth([[3,-72],[7,-60],[1,-46],[6,-30],[3,-18],[1,-9],[-6,-3],[-19,-6],[-14,2],[-9.5,8],[-16,13],[-30,18],[-46,17.6],[-58,15.4],[-66,14],[-69,9],[-69.6,4],[-69,-1],[-61,-10],[-46,-10.6],[-32,-22],[-42,-46],[-62,-46],[-76,-34],[-88,-30],[-97,-31],[-101,-38],[-101.5,-50],[-101.5,-66],[-98,-82],[-90,-94],[-80,-104],[-72,-112]],8),ICE);
+way0(smooth([[-65,-113],[-60,-108],[-49,-100],[-45,-88],[-48,-76],[-57,-70],[-68,-67],[-74,-56],[-64,-50],[-52,-51],[-40,-52],[-36,-60],[-32,-69]],8),RED,'1.6 1.1');
+way0(smooth([[-27,-9],[-31,-22],[-32,-38],[-40,-50],[-52,-54],[-57,-68]],8),RED,'.5 1');
+line([-19,-9.5],[-35,-59],{stroke:ICE,'stroke-width':.25,'stroke-dasharray':'.6 1.2'});
+el('circle',{cx:-55,cy:-51,r:2.2,fill:'none',stroke:RED,'stroke-width':.6});
+// quench gun, cards
+el('circle',{cx:-69,cy:7,r:1.5,fill:'#0f181a',stroke:ICE,'stroke-width':.6});el('circle',{cx:-69,cy:7,r:.6,fill:ICE});
+line([-71,7],[-86,8],{stroke:ICE,'stroke-width':.25});
+tag(-96,8,'QUENCH GUN',1.8,ICE);tag(-96,10.4,'fills the entrance',1.4,ICE);
+tag(-67,-127,'SATELLITE, AMBER CARD',1.7,RED);
+// labels
+text(18.5,-42,'1  QUENCH',2.2);text(18.5,-39.2,'CHANNEL',2.2);text(-8,-6.2,'2 CONTROL',1.9);text(-6,3.6,'ROOM',1.9);
+text(-36,32.4,'3  INGOT GALLERY',2.4);text(-90.5,2.2,'4  TOOL CRIB',2.1);text(-45,-3.4,'5  CASTING FLOOR',2.3);
+text(-107,-104,'6  REPAIR',2.3);text(-107,-101,'LINE',2.3);text(-87,-121,'7  LAST BAY',2.1);text(-27,-90,'TUNNEL, UNDER',1.8);text(-27,-87.6,'THE TITAN’S BAY',1.8);
+tag(-57,-79,'TITAN’S BAY',1.6,RED);text(-31.5,-82.4,'9  FREIGHT LIFT ↑',2.1);hgt(-31.5,-73,'0');hgt(-8,-1.4,'+2');hgt(-75,3,'+2',1.7);hgt(-19,14.6,'+2');hgt(10.6,-55,'−2',1.8);hgt(2.6,-73.4,'0');tag(-61.8,-52.4,'8 TITAN',1.9,RED);tag(-29,-55.4,'AMBER GATE',1.5,AMB,{'text-anchor':'start'});
+tag(5,-79,'OUT OF THE RISER',1.8,ICE);
 // pads
-for(const [a,b] of [[[-66,-49.5],[-66,-54.2]],[[-27.5,-34],[-18.8,-34]],[[-67,-43.6],[-81.2,-45]],[[-78.8,-30],[-75.3,-37.4]]]){
-  el('circle',{cx:a[0],cy:a[1],r:1.25,fill:'#0f181a',stroke:'#a4e7e1','stroke-width':.5});el('circle',{cx:a[0],cy:a[1],r:.45,fill:'#a4e7e1'});
-  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L];line([a[0]+u[0]*1.5,a[1]+u[1]*1.5],[b[0]-u[0]*.8,b[1]-u[1]*.8],{stroke:'#a4e7e1','stroke-width':.4});
-  el('polygon',{points:`${b[0]},${b[1]} ${b[0]-u[0]*1.5-u[1]*.8},${b[1]-u[1]*1.5+u[0]*.8} ${b[0]-u[0]*1.5+u[1]*.8},${b[1]-u[1]*1.5-u[0]*.8}`,fill:'#a4e7e1'});
+for(const[a,b]of[[[-72,-48],E(208,2.6)],[[-28,-38],E(350,2.6)],[[-67,-20],E(156,2.6)],[E(199,2.6),[-73.6,-37]]]){
+  el('circle',{cx:a[0],cy:a[1],r:1.25,fill:'#0f181a',stroke:ICE,'stroke-width':.5});el('circle',{cx:a[0],cy:a[1],r:.45,fill:ICE});
+  const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L];line([a[0]+u[0]*1.5,a[1]+u[1]*1.5],[b[0]-u[0]*.8,b[1]-u[1]*.8],{stroke:ICE,'stroke-width':.4});
+  el('polygon',{points:`${b[0]},${b[1]} ${b[0]-u[0]*1.5-u[1]*.8},${b[1]-u[1]*1.5+u[0]*.8} ${b[0]-u[0]*1.5+u[1]*.8},${b[1]-u[1]*1.5-u[0]*.8}`,fill:ICE});
 }
 line([-106,34],[-86,34],{stroke:'#aebfbd','stroke-width':.4});text(-96,32.6,'20 m',1.9);
 </script>
