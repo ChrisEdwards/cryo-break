@@ -95,6 +95,9 @@ The blockout wins on every position and size.
 - **RL3:** no handrail on the gallery's edge. The amber light leaks from a gap behind the third stand, not from a doorway.
 - **QC3:** the shadow on the left wall is the ladle's, copied from the master. It should be a basket's.
 - **IG2, IG3:** no rail along the rack aisle's edge and no amber lamp on the side wall: amber is only on the way out.
+- **RL2, RL5:** the slot through the inside of the bend is open, with no glass, and shows the line on the other side. The bend turns left as on the plate, and there is no rail on the gallery. The amber door shows at the end of the slot.
+- **RL4:** a small empty card holder stands in the middle of the bench. No white floodlight: the amber lamp is the only strong light.
+- **LB2 wins over LB1** for the satellite itself.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
