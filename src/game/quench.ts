@@ -7,6 +7,7 @@ import type { Game } from './game';
 import type { Enemy } from './enemies';
 import { audio } from '../audio';
 import { T } from '../tuning';
+import { halo } from './pickups';
 import { bottle } from '../render/quench-gun';
 import { iceDetail, icePhoto } from '../render/materials/ice-detail';
 
@@ -143,9 +144,7 @@ export class Quench {
   private flying: Canister[] = [];
   private casing = new THREE.MeshStandardMaterial({ color: 0x485165, metalness: 0.65, roughness: 0.4 });
   private fuse = new THREE.MeshStandardMaterial({ color: 0xc48940, metalness: 0.7, roughness: 0.37 });
-  private halo = new THREE.SphereGeometry(0.24, 14, 10);
   private core = new THREE.MeshBasicMaterial({ color: COLD.clone().multiplyScalar(4), toneMapped: false });
-  private glow = new THREE.MeshBasicMaterial({ color: COLD.clone().multiplyScalar(0.7), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   readonly sheets: IceSheet[];
   private next = 0;
   constructor(private g: Game) {
@@ -157,9 +156,7 @@ export class Quench {
     if (!c) {
       const mesh = bottle(this.casing, this.core, this.fuse);
       mesh.scale.setScalar(2);
-      const aura = new THREE.Mesh(this.halo, this.glow);
-      aura.scale.setScalar(0.5);
-      mesh.add(aura);
+      mesh.add(halo(0xbfeeff, 0.28, 1.2, 0.48));
       mesh.userData.noShadow = true;
       c = { mesh, pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, live: false, trail: 0 };
       this.flying.push(c); this.g.scene.add(mesh);

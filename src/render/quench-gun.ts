@@ -98,7 +98,7 @@ export const quenchSkin = new ModelSkin(
           cbox(0.102, 0.034, 0.152, 0.009),
           spec(blue, (p) => {
             if (p.axis === '+y') {
-              p.text('Q-10', p.w / 2, 0.092, 0.033, '#f1f3e9', { align: 'center' });
+              p.text('Q-10', p.w * 0.62, 0.094, 0.026, '#f1f3e9', { align: 'center' });
               p.band(0.121, 0.128, '#e6a339');
               p.bolts(0.014, 0.024, 0.088, 0.024, 2, 0.004);
             }
@@ -130,7 +130,6 @@ export const quenchSkin = new ModelSkin(
             spec(enamel, (p) => {
               if (!p.axis.endsWith('x')) return;
               p.band(0.046, 0.059, '#175076');
-              p.text('QUENCH', 0.09, 0.03, 0.022, '#112533', { align: 'center' });
               p.bolts(0.026, 0.065, 0.19, 0.065, 4, 0.004);
             }),
           ),
@@ -254,7 +253,7 @@ export function quenchGun(m: VMMats) {
   k.add(cap, rod([-0.05, -0.068, -0.112], [-0.05, -0.068, -0.316], 0.004, 10));
   for (const z of [-0.415, -0.471, -0.482]) k.add(cold, at(torus(0.046, 0.004, 8, 28), 0, 0.015, z));
   // Ten sight holes along the near shoulder, each backed by a light pipe.
-  k.add(m.dark, at(cbox(0.018, 0.006, 0.132, 0.002), -0.037, 0.076, -0.005));
+  k.add(m.steel, at(cbox(0.021, 0.006, 0.132, 0.002), -0.037, 0.076, -0.005));
   // The bail wraps the rear of the breech. Keep it below the level of the sights.
   k.add(m.dark, at(cbox(0.11, 0.018, 0.019, 0.005), 0, 0.063, 0.078));
   for (const side of [-1, 1]) {
@@ -264,7 +263,12 @@ export function quenchGun(m: VMMats) {
   }
   for (let i = 0; i < 4; i++) k.add(m.dark, at(cbox(0.062, 0.004, 0.009, 0.001), 0, 0.074, -0.063 + i * 0.012));
   const gauge = new Kit();
-  for (let i = 0; i < 10; i++) gauge.add(coils, at(cbox(0.009, 0.004, 0.008, 0.001), -0.037, 0.08, 0.049 - i * 0.012));
+  const slot = new THREE.MeshBasicMaterial({ color: 0x060e13 });
+  for (let i = 0; i < 10; i++) {
+    const z = 0.05 - i * 0.012 - (i >= 5 ? 0.004 : 0);
+    k.add(slot, at(new THREE.BoxGeometry(0.016, 0.001, 0.007), -0.037, 0.0793, z));
+    gauge.add(coils, at(new THREE.BoxGeometry(0.013, 0.0006, 0.005), -0.037, 0.0801, z));
+  }
   const bars = gauge.into(group)[0].geometry;
   const perBar = (bars.index?.count ?? bars.getAttribute('position').count) / 10;
   k.add(coils, at(torus(0.046, 0.003, 8, 32), 0, 0.015, -0.421), at(cyl(0.035, 0.006, 24), 0, 0.015, -0.51, half));

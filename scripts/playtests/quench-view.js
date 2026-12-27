@@ -7,6 +7,21 @@ for (const id of ['pulse', 'scatter', 'lance', 'nova', 'quench']) {
   p.step(0.65);
   await shot(id);
 }
+if (globalThis.fills) {
+  for (const count of [10, 3, 0]) {
+    w.coolant = count;
+    p.step(0.8);
+    await shot('fill' + count);
+  }
+  w.coolant = 10;
+  for (const name of ['t07', 'pooled07']) {
+    p.step(1.1);
+    p.step(1 / 60, { fire: true });
+    p.step(0.07 - 1 / 60);
+    await shot(name);
+  }
+  return w.coolant;
+}
 const start = w.muzzleWorld().toArray();
 p.step(1 / 60, { fire: true });
 await shot('launch');

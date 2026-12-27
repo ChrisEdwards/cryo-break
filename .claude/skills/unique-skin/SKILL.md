@@ -32,7 +32,7 @@ A model gets ONE atlas in which every piece owns a region, painted in code for t
 - `tests/skin.test.ts`: no overlaps, stable UVs, density floor, weathering behaviour.
 
 ## Lessons (learned the hard way)
-- Check a weapon in hand beside the others (`foundry-refit --sheet --run scripts/playtests/quench-view.js`). The Q-10's ten cyan bars merged into a stripe on blue enamel. A dark recessed backing and a 6 mm rise separated them.
+- Check a weapon in hand beside the others (`foundry-refit --sheet --run scripts/playtests/quench-view.js`). Chamfered Q-10 bars still merged at 1600×900. Flat 5 mm bars at 12 mm pitch over black slots read as 10, 3 and 0 (add `-e 'globalThis.fills=true'` without `--sheet`).
 - Edge wear must be PATCHY (blotch noise × edge), or every panel gets a rust outline.
 - Strokes thinner than a texel alias to dashes (the painter floors them at 1.2 texels).
 - Scratches: few, fine, bright, clustered by direction. Dense dark ones read as pencil scribbles.
