@@ -62,16 +62,18 @@ pl.damage = (a, from) => {
 const cold = globalThis.cold ?? true, clumsy = globalThis.clumsy ?? false; // clumsy: twice the aim error, dodges 4 in 10, slower on the trigger
 const human = !!globalThis.human;
 let contacts = 0, sawIce = false, badAim = 0;
-const chill = w.quench.chill.bind(w.quench);
-w.quench.chill = (e, amount) => {
-  if (e === boss && amount === 110) contacts++;
-  chill(e, amount);
+const chill = boss.quenchHit.bind(boss);
+boss.quenchHit = (amount) => {
+  contacts++;
+  chill(amount);
 };
+const strikes = [];
 let shots = 0, held = w.coolant, heals = 0, health0 = pl.health;
 let peak = 0, high = null, cryo0 = g.stats.cryo, dry = 0;
 const dt = 0.1;
 for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   elapsed += dt;
+  if (globalThis.film && frame % 30 === 0) await shot('fight-' + String(frame/10).padStart(3,'0'));
   peak = Math.max(peak, g.stationHeat.level);
   if (high === null && g.stationHeat.reinforcementBandReached) high = round(elapsed);
   if (cold && !w.coolant) dry += dt;
@@ -82,6 +84,7 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   if (frame % 100 === 0) trace.push([frame / 10, target, ...pos.toArray().map(Math.round), Math.round(boss.hp), pl.health, w.cells]);
   if (old !== boss.mode) {
     old = boss.mode;
+    if (['charge','sweep','stomp'].includes(old)) strikes.push([g.stats.cryo-cryo0,old,round(elapsed)]);
     if (old.endsWith('Wind')) {
       attack = old === 'sweepWind' ? (pos.y > 1 ? 'high' : pos.y < -1 ? 'low' : 'grab') : old === 'chargeWind' && boss.above ? 'ram' : old.slice(0, -4);
       (attacks[attack] ??= [0, 0])[0]++;
@@ -142,7 +145,7 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   // Freeze it whenever it is in reach, then hit it with something hard. Otherwise plink.
   const near = Math.hypot(boss.pos.x - pos.x, boss.pos.z - pos.z);
   const ice = cold && (human ? sawIce : boss.frozen > 0), spray = cold && !ice && w.coolant > 0 && near < 17;
-  const melee = human && (near < 4 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice));
+  const melee = human && (near < 5 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice && near < 8));
   const gun = melee ? 'wrench' : ice ? (w.lanceAmmo ? 'lance' : near < 3.6 ? 'wrench' : 'pulse') : spray ? 'quench'
     : !cold && elapsed < 8 && w.lanceAmmo ? 'lance' : !cold && aim.length() < 13 && w.cells >= 4 ? 'scatter' : 'pulse';
   if (w.current !== gun) w.select(gun);
@@ -167,4 +170,4 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
   if (pl.health > health0 + 2) heals++;
 }
 for (const k in height) height[k] = round(height[k]);
-return { human, contacts, remaining: w.coolant, cold, shots, heals, health: Math.round(pl.health), heat: round(g.stationHeat.level * 10) / 10, peak: Math.round(peak * 100) / 100, high, shattered: g.stats.cryo - cryo0, dry: round(dry), lance: w.lanceAmmo, dead: pl.dead, left: Math.round(boss.hp), id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, reach, lap, trace };
+return { human, strikes, contacts, remaining: w.coolant, cold, shots, heals, health: Math.round(pl.health), heat: round(g.stationHeat.level * 10) / 10, peak: Math.round(peak * 100) / 100, high, shattered: g.stats.cryo - cryo0, dry: round(dry), lance: w.lanceAmmo, dead: pl.dead, left: Math.round(boss.hp), id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, reach, lap, trace };

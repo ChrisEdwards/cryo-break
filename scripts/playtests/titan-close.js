@@ -51,7 +51,7 @@ w.meleeHit(true);
 const hp = t.hp, heat = g.stationHeat.level;
 w.meleeHit(true);
 out.shatter = [Math.round(hp - t.hp), +(g.stationHeat.level - heat).toFixed(2)];
-check(t.frozen === 0 && hp - t.hp > t.maxHp * 0.06 && g.stationHeat.level < heat, 'shatter');
+check(t.frozen === 0 && hp - t.hp > t.maxHp * 0.045 && g.stationHeat.level < heat, 'shatter');
 w.meleeHit(true);
 check(t.frozen > 0, 'next swing refused');
 out.gun = {};

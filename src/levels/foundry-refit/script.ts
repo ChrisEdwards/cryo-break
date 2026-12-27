@@ -120,7 +120,7 @@ export class Casting {
     this.tried = 3;
     const t = (this.titan = g.spawnEnemy('titan', new Vector3(-57, 0.06, -67), true, undefined, false) as Titan);
     t.casting = ring;
-    t.hp = t.maxHp = Math.round(t.maxHp * 2.4);
+    t.hp = t.maxHp = Math.round(t.maxHp * 3.2);
     g.hud.boss('FOUNDRY TITAN', 'HX-8 HEAVY LOADER');
     if (!this.lamps.length) {
       this.lamps = t.rig.lights.map(() =>

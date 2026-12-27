@@ -30,6 +30,19 @@ export type Lane = { length: number; stop: 'wall' | 'lip' | 'open' };
 
 export const ring = {
   centre: new Vector3(cx, 0, cz),
+  /** Slide away from the blow, turning along the ring when backed against a wall. */
+  retreat(pos: Vector3, player: Vector3) {
+    const away = pos.clone().sub(player).setY(0).normalize();
+    const best = new Vector3();
+    let score = 0;
+    for (const angle of [0, 30, -30, 60, -60, 89, -89]) {
+      const dir = away.clone().applyAxisAngle(new Vector3(0, 1, 0), MathUtils.degToRad(angle));
+      const distance = this.lane(pos, dir, 9).length;
+      const value = distance * (1 + dir.dot(away) * 0.5);
+      if (value > score) { best.copy(dir).multiplyScalar(distance); score = value; }
+    }
+    return best;
+  },
   /** which way to walk; `stand` holds it at that distance from the wheel, for a run-up */
   pursuit(pos: Vector3, goal: Vector3, stand?: number) {
     const x = pos.x - cx,

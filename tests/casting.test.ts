@@ -36,15 +36,15 @@ it('accepts cold immediately after a break, and another canister prolongs the fr
     casting: ring, mode: 'enter', pos: new Vector3(), centerY: 4, frost: 0, frozen: 0,
     g: { onFrozen: vi.fn(), fx: { frostCloud: vi.fn() } },
   }) as Titan;
-  loader.applyFrost(110);
+  loader.quenchHit(110);
   expect(loader.frost).toBe(0);
   for (let i = 0; i < 20; i++) {
     loader.mode = 'staggered';
-    loader.applyFrost(110);
+    loader.quenchHit(110);
     expect(loader.frost).toBe(66);
-    loader.applyFrost(110);
+    loader.quenchHit(110);
     expect(loader.frozen).toBe(4.5);
-    loader.applyFrost(110);
+    loader.quenchHit(110);
     expect(loader.frozen).toBeGreaterThan(4.5);
     loader.frozen = 0;
     loader.freeze();
@@ -150,5 +150,18 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     expect(spawnEnemy).toHaveBeenCalledTimes(2);
   } finally {
     physics.world.free();
+  }
+});
+
+it('recoils along a clear lane away from the player, including when backed against the pit or decks', () => {
+  for (const radius of [16.2, 21, 25.5]) for (let i = 0; i < 36; i++) {
+    const a = i * Math.PI / 18;
+    const pos = ring.centre.clone().add(new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(radius));
+    for (let j = 0; j < 8; j++) {
+      const player = pos.clone().add(new Vector3(Math.cos(j * Math.PI / 4), 0, Math.sin(j * Math.PI / 4)).multiplyScalar(2));
+      const step = ring.retreat(pos, player);
+      expect(step.dot(pos.clone().sub(player))).toBeGreaterThanOrEqual(0);
+      expect(step.length()).toBeLessThanOrEqual(ring.lane(pos, step.clone().normalize(), 9).length + 1e-6);
+    }
   }
 });

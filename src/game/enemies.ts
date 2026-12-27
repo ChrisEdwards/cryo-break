@@ -199,6 +199,7 @@ export abstract class Enemy {
   standDown() { this.releaseToken(); }
 
   /** A full burst anywhere in range, even through existing ice. */
+  quenchHit(amount: number) { this.applyFrost(amount); }
   get holdsQuench() { return false; }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;

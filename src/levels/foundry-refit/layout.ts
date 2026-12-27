@@ -232,7 +232,8 @@ export const repairOutline = [...blue, ...line.map((p) => p.left), ...bayEntry, 
 
 /** What the fight gives you, once each: cells and canisters round the ring, health where you have to go and get it. */
 export const stores: { kind: 'cells' | 'coolant' | 'health'; amount: number; at: V3 }[] = [
-  ...span(0, 360 * 6 / 7, 6).map((t, i) => ({ ...(i % 2 ? { kind: 'coolant' as const, amount: 5 } : { kind: 'cells' as const, amount: 70 }), at: feet(wheel(t, 21)) })),
+  ...span(0, 360 * 6 / 7, 6).map((t, i) => ({ ...(i % 2 ? { kind: 'coolant' as const, amount: 10 } : { kind: 'cells' as const, amount: 70 }), at: feet(wheel(t, 21)) })),
+  ...[[-73, 0.8, -38], [-67, 0.8, -12], [-52, 0.8, -9], [-31, 0.8, -28], [-47, 0.8, -51]].map(at => ({ kind: 'coolant' as const, amount: 10, at: at as V3 })),
   { kind: 'health', amount: 25, at: feet(wheel(90, 11.5), -3) },
   { kind: 'health', amount: 25, at: feet(hall(350, 2), 6) },
 ];

@@ -211,7 +211,8 @@ export class Quench {
       if (e.dead || e.suspended) continue;
       const { c, r } = e.nearestPart(p), d = Math.max(0, c.distanceTo(p) - r);
       if (e !== struck && (d > K.radius || !g.physics.los(p, c))) continue;
-      this.chill(e, K.frost * (e === struck || e.holdsQuench ? 1 : 1 - 0.5 * d / K.radius));
+      e.quenchHit(K.frost * (e === struck || e.holdsQuench ? 1 : 1 - 0.5 * d / K.radius));
+      e.frostHold = K.cling;
       g.hud.hitmarker('hit');
     }
     // on a robot, or beside one, the ice falls to the floor below

@@ -294,7 +294,7 @@ const RAM_REACH = 6.5;
 /** metres from the middle of its foot that you are kept: half the foot, and you */
 const LEG_ROOM = 0.92;
 /** the share of its health that breaks off with the ice */
-const CHUNK = 0.1;
+const CHUNK = 0.045;
 
 export class Titan extends Enemy {
   type = 'titan' as const; radius = 2.0; halfH = 1.9; centerY = 4.1;
@@ -307,6 +307,7 @@ export class Titan extends Enemy {
   obstacles: { x: number; z: number; r: number }[] = [];
   casting?: {
     centre: THREE.Vector3;
+    retreat(pos: THREE.Vector3, player: THREE.Vector3): THREE.Vector3;
     pursuit(pos: THREE.Vector3, goal: THREE.Vector3, stand?: number): THREE.Vector3;
     limit(pos: THREE.Vector3, step: THREE.Vector3): void;
     ahead(pos: THREE.Vector3, vel: THREE.Vector3, time: number): THREE.Vector3;
@@ -316,6 +317,7 @@ export class Titan extends Enemy {
   private lane: { length: number; stop: 'wall' | 'lip' | 'open' } = { length: 0, stop: 'open' };
   /** the height of the floor the player last stood on, so that a jump doesn't read as being up on a walk */
   private footing = 0;
+  private recoil?: THREE.Vector3;
   private lastAttack: Mode = 'idle';
   private torsoYaw = 0; private aimPt = new THREE.Vector3();
   private sweepDir = 1; private hitOnce = false;
@@ -573,6 +575,21 @@ export class Titan extends Enemy {
           tgt(arm.sz, (i ? 1 : -1) * (0.62 - recover * 0.4));
           tgt(arm.ex, 0.25 + recover * 0.35);
         }
+        if (this.recoil && this.casting) {
+          this.face(pl.pos, dt, 5);
+          const ease = (t: number) => 1 - (1 - THREE.MathUtils.clamp(t / 0.6, 0, 1)) ** 2;
+          const step = this.recoil.clone().multiplyScalar(ease(this.mt) - ease(this.mt - dt));
+          const offset = this.pos.clone().sub(pl.pos).setY(0);
+          if (offset.dot(step) >= 0 && this.casting.lane(this.pos, step.clone().normalize(), 0.25).length > 0)
+            this.move(step.setY(-8 * dt));
+          if (this.mt >= 0.6) {
+            this.recoil = undefined;
+            this.mode = 'walk'; this.cooldown = 0; this.mt = 0;
+            const answer = this.choose(dist);
+            if (answer && this.wantToken()) this.begin(answer);
+          }
+          break;
+        }
         if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = this.casting ? 1 : 1.5; }
         break;
       }
@@ -637,7 +654,7 @@ export class Titan extends Enemy {
     for (const p of arm.pistons) aimPiston(p);
     if (this.hitOnce || k < 0.8 || Math.hypot(tip.x-pl.pos.x,tip.z-pl.pos.z) > 1.65 || Math.abs(tip.y-pl.pos.y-1) > 1.45) return;
     this.hitOnce = true;
-    pl.damage(15, tip);
+    pl.damage(9, tip);
     pl.impulse(this.chest.sub(pl.pos).setY(0).setLength(14).setY(pl.pos.y < -1 ? 15 : 9));
     this.g.fx.addTrauma(0.5);
     audio.play('bulwark_slam', {pos:tip});
@@ -694,7 +711,7 @@ export class Titan extends Enemy {
     const off = pl.pos.clone().sub(this.pos), y = off.y; off.y = 0;
     if (!this.hitOnce && off.length() < 2.9 && y > -0.85 && y < 1.6) {
       this.hitOnce = true;
-      pl.damage(26, this.chest);
+      pl.damage(15, this.chest);
       const side = off.addScaledVector(this.chargeDir, -off.dot(this.chargeDir));
       pl.impulse(this.chargeDir.clone().multiplyScalar(9).addScaledVector(side.lengthSq() > 0.01 ? side.normalize() : this.right(), 9).setY(7));
       g.fx.addTrauma(0.6); audio.play('boss_slam', { pos: pl.pos });
@@ -721,7 +738,7 @@ export class Titan extends Enemy {
     // it jars the walk or deck it rammed, out to a few metres along: jump as it hits
     if (!pl.grounded || pl.pos.y < 0.85 || pl.pos.y > 9 || Math.hypot(pl.pos.x - at.x, pl.pos.z - at.z) > RAM_REACH) return;
     for (let i = -2; i <= 2; i++) g.fx.sparkBurst(at.clone().addScaledVector(this.right(), i * 1.4).setY(pl.pos.y), new THREE.Vector3(0, 1, 0), 14, 0xffc070, 7);
-    pl.damage(18, this.chest);
+    pl.damage(11, this.chest);
     pl.impulse(this.casting.centre.clone().sub(pl.pos).setY(0).setLength(18).setY(11));
   }
   /** choose the next attack by range and phase */
@@ -766,7 +783,7 @@ export class Titan extends Enemy {
     const pl = this.g.player; this.ringR += dt * 14;
     this.ring.scale.set(this.ringR, this.ringR, 1); (this.ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - this.ringR / 18);
     const d = Math.hypot(pl.pos.x - this.ring.position.x, pl.pos.z - this.ring.position.z);
-    if (!this.ring.userData.hit && Math.abs(d - this.ringR) < 0.8 && pl.pos.y < this.ring.position.y + 0.6 && (!this.casting || pl.pos.y >= this.ring.position.y - 0.6)) { this.ring.userData.hit = true; pl.damage(this.casting ? 13 : 24, this.ring.position); pl.impulse(_v.set(0, 7, 0)); }
+    if (!this.ring.userData.hit && Math.abs(d - this.ringR) < 0.8 && pl.pos.y < this.ring.position.y + 0.6 && (!this.casting || pl.pos.y >= this.ring.position.y - 0.6)) { this.ring.userData.hit = true; pl.damage(this.casting ? 8 : 24, this.ring.position); pl.impulse(_v.set(0, 7, 0)); }
     if (this.ringR > 18) this.ring.visible = false;
   }
   private dust() { const g = this.g; for (let i = 0; i < 16; i++) g.fx.smoke.spawn(this.chest.add(_v.set(rnd(-2, 2), rnd(0, 3), rnd(-1.5, 1.5))), _v.set(rnd(-0.4, 0.4), rnd(-1.5, -0.5), rnd(-0.4, 0.4)), new THREE.Color(0.55, 0.55, 0.56), rnd(0.2, 0.5), rnd(1, 2), 0.4, 1, 0.6, 0.3); }
@@ -831,6 +848,7 @@ export class Titan extends Enemy {
         g.coldBlow(this);
         const lost = this.plateDamage(d.amount * k + this.maxHp * CHUNK);
         this.releaseToken(); this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0); // it reels: your time to get clear, or to hit it again
+        this.recoil = this.casting.retreat(this.pos, g.player.pos);
         g.addPickup('health', d.point, 15, true);
         return lost;
       }
@@ -862,15 +880,19 @@ export class Titan extends Enemy {
   }
   freeze() {
     if (this.dead || (this.casting && this.mode === 'enter')) return;
+    this.recoil = undefined;
     this.frozen = this.casting ? 4.5 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
     audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
+  quenchHit(amount: number) {
+    if (this.casting && !this.dead && this.mode !== 'enter' && this.frozen > 0) this.frozen += T.quench.extend;
+    else super.quenchHit(amount);
+  }
   get holdsQuench() { return !!this.casting; }
   applyFrost(amount: number) {
     if (this.dead || (this.casting && this.mode === 'enter')) return;
-    if (this.casting && this.frozen > 0 && amount === T.quench.frost) { this.frozen += T.quench.extend; return; }
     super.applyFrost(amount * (this.casting ? 0.6 : 0.4));
   }
 
