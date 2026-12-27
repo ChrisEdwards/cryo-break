@@ -5,6 +5,7 @@ import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
 import { blockoutMaterial, checkerUV } from '../shared/blockout';
+import { fitPipe, readyCrews } from './entry';
 import * as L from './layout';
 
 // A shutter spans the actual chord, including the diagonal tunnel and freight sills.
@@ -51,6 +52,8 @@ export class Casting {
     this.lock(false);
   }
   start() {
+    fitPipe(this.g);
+    readyCrews(this.g);
     if (new URLSearchParams(location.search).has('titan')) {
       this.g.player.teleport(approach, yaw);
       // what you would be carrying by now
@@ -211,6 +214,8 @@ export class Casting {
       ? 'Enter the freight lift.'
       : this.titan
         ? 'Destroy the Titan to open the lift.'
-        : 'Follow the repair line to the dispatch tunnel.';
+        : !this.g.cards.has('cyan')
+          ? 'Take the blue card from the crane booth in the ingot gallery.'
+          : 'Follow the repair line to the dispatch tunnel.';
   }
 }

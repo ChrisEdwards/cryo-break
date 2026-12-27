@@ -2,6 +2,7 @@ import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockBox, blockMesh, registerBlockout, type Outline } from '../shared/blockout';
 import { between, railing, sweep } from '../shared/blockout-round';
+import { entry } from './entry';
 import * as L from './layout';
 import { ceiling, passage, slab, strip, walls, zone } from './shell';
 
@@ -23,9 +24,9 @@ function approach(b: LevelBuilder) {
       [3, 4, -20],
       [1, 6, -12],
     ]);
-    for (let z = -51; z < -48; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.14, z + 0.13]);
+    for (let z = -51; z < -50.4; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.14, z + 0.13]);
     blockMesh(b, 'main', between([-4, 2.5, -42], [9, 2.5, -42], 0.5));
-    blockMesh(b, 'interactive', between([1, 2.5, -42], [2, 2.5, -42], 0.75));
+    blockMesh(b, 'interactive', between([1, 2.5, -42], [2, 2.5, -42], 0.75), false);
   });
   zone(
     b,
@@ -312,6 +313,7 @@ export function build(b: LevelBuilder) {
   b.data.start = L.start;
   b.data.startYaw = Math.PI + 0.25;
   approach(b);
+  entry(b);
   casting(b);
   repair(b);
 }

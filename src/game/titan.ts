@@ -849,7 +849,9 @@ export class Titan extends Enemy {
         const lost = this.plateDamage(d.amount * k + this.maxHp * CHUNK);
         this.releaseToken(); this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0); // it reels: your time to get clear, or to hit it again
         this.recoil = this.casting.retreat(this.pos, g.player.pos);
-        g.addPickup('health', d.point, 15, true);
+        // Leave the orb at its feet, below the sightline to the returning grab.
+        g.addPickup('health', this.pos.clone().setY(this.pos.y + 0.45), 15, true);
+        g.pickups.at(-1)!.vel?.set(0, 1.5, 0);
         return lost;
       }
     }
@@ -865,7 +867,7 @@ export class Titan extends Enemy {
   }
   private cryoChunk(d: DamageInfo) {
     const g = this.g, p = d.point.clone();
-    g.fx.shards(p, 50, g.fx.iceMat, 0.2, 10, 1.2); g.fx.frostCloud(p, 3); g.fx.flash(p, 0xdff6ff, 160, 16, 0.3);
+    g.fx.shards(p, 50, g.fx.iceMat, 0.2, 10, 1.2); g.fx.frostCloud(p, this.casting ? 1.2 : 3); g.fx.flash(p, 0xdff6ff, this.casting ? 55 : 160, 16, this.casting ? 0.12 : 0.3);
     g.fx.addTrauma(0.5); audio.play('cryo_break', { pos: p }); g.hitstop(T.combat.hitstopCryo); g.stats.cryo++;
   }
   private breakArm(i: number) {
@@ -883,7 +885,7 @@ export class Titan extends Enemy {
     this.recoil = undefined;
     this.frozen = this.casting ? 4.5 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
-    audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
+    audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, this.casting ? 2.5 : 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
   quenchHit(amount: number) {

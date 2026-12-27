@@ -237,3 +237,9 @@ export const stores: { kind: 'cells' | 'coolant' | 'health'; amount: number; at:
   { kind: 'health', amount: 25, at: feet(wheel(90, 11.5), -3) },
   { kind: 'health', amount: 25, at: feet(hall(350, 2), 6) },
 ];
+
+const eastAisle: V3 = [-20, 2, 16], westAisle: V3 = [-66, 2, 14];
+export const galleryPaths: V3[][] = [
+  [eastAisle, ...trench.map(({ left, right, y }): V3 => [(left[0]+right[0])/2, y, (left[1]+right[1])/2]), westAisle],
+  [eastAisle, ...span(16,-16,10).map(a => feet(ingot(a,74),2)), westAisle],
+];

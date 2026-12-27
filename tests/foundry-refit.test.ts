@@ -177,3 +177,23 @@ it('puts an aid or ammo stop within two seconds of any point on the fighting rin
       expect(Math.min(...supplies.map((s) => pos.distanceTo(s)))).toBeLessThan(T.player.speed * 2);
     }
 });
+
+it('stages the channel ambush, covers both branches and puts blue within reach on either approach', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    const b = new LevelBuilder(physics);
+    foundryRefit.build(b);
+    const wave = (id: string) => b.data.waves.find(w => w.id === id)!.waves.flat();
+    expect(wave('channel').filter(s => s.hang)).toHaveLength(2);
+    const gallery = wave('gallery');
+    expect(gallery.some(s => s.pos[1] < 0)).toBe(true);
+    expect(gallery.some(s => s.pos[2] > 22)).toBe(true);
+    const cards = b.data.pickups.filter(p => p.kind === 'card_cyan');
+    expect(cards).toHaveLength(1);
+    for (const path of [config.routes.trench, config.routes.racks]) {
+      const [x,y,z] = path.at(-1)!;
+      expect(new Vector3(x,y+1,z).distanceTo(new Vector3(...cards[0].pos))).toBeLessThan(1.2);
+    }
+  } finally { physics.world.free(); }
+});

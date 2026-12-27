@@ -23,7 +23,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 - [x] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
 - [x] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
 - [x] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
-- [ ] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
+- [x] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
 - [ ] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
 - [ ] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
 - [ ] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
@@ -61,6 +61,11 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 - `ring.lane` (`pursuit.ts`) says how far a charge can run and what ends it, from `layout.ts`. Move a walk, deck or trench there and the charge follows. Anything new standing on the ring has to be added to it.
 - Run `foundry-refit --run scripts/playtests/titan-check.js` for the live route, resets, obstacles and impacts. Use `casting.js` with `--hud --sheet --size 1600x900` for tells and `-e 'globalThis.trial=1' --run scripts/playtests/titan-run.js` for combat (seeds 1–5). `titan-lazy.js` tries to win without playing.
 
+### Unit 4
+
+- The flange vents once (`pipe_burst`). Shoot from under the grate to freeze two. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. Both fought through in 28–30 s. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+
 ### Now
 
-Cold fix and counterattack review complete. Next is unit 4, from the riser to the blue booth. Keep the Titan shortcut independent of earlier encounters.
+Unit 4 complete. Next is unit 5. Keep the Titan shortcut independent of earlier encounters, and adapt the old walk-in regression to the new locks.
