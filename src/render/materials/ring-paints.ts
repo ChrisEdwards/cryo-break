@@ -14,7 +14,8 @@ export interface RingPaint {
   /** `slots` is polished plate with rows of square holes 5 cm apart, cut in the shader so they stay crisp at your feet. */
   /** `stitch` is padding quilted in diamonds 26 cm across, also worked out in the shader. The shape's uv decides where they fall.
    * `braid` is woven sleeving in 12 mm strands, for hoses: make the tube 42 mm in radius, or a multiple, and the weave meets itself. */
-  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid';
+  /** `chipped` is a working machine's paint: knocked through to rust-red primer and then steel, along every edge and in nicks across the flats. */
+  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid' | 'chipped';
   /** Kept dry and wiped down for eleven years: no damp has run down it, and its tone hardly drifts. */
   clean?: boolean;
   /** Metres per repeat, if not the layer's own. */
@@ -159,18 +160,18 @@ export const RING_PAINTS = p({
   creamPad: { layer: 'rubber', tint: 0xc4ae93, metal: 0, rough: -0.16, relief: 0.35, wear: 'chalk', clean: true },
   pleat: { layer: 'brushed', tint: 0xc2c0c4, metal: 0.55, rough: -0.08, relief: 0.35, tile: 1.3, wear: 'polish', clean: true },
   // Foundry. Scorch and traffic are local to the work, never in the repeating tile.
-  boneCeramic: { layer: 'ceramic', tint: 0xdbcdbb, metal: 0, wear: 'chalk' },
-  scorchedCeramic: { layer: 'ceramic', tint: 0xd3bfa9, metal: 0, rough: 0.09, wear: 'chalk' },
-  hullBlack: { layer: 'steel', tint: 0x344052, metal: 0.48 },
-  foundryOrange: { layer: 'kilnEnamel', tint: 0xc3561b, metal: 0.14 },
-  foundryBlue: { layer: 'steel', tint: 0x284c82, metal: 0.23 },
-  foundryAmber: { layer: 'kilnEnamel', tint: 0xe68c17, metal: 0.16 },
+  boneCeramic: { layer: 'ceramic', tint: 0xcdc5b9, metal: 0, wear: 'chalk' },
+  scorchedCeramic: { layer: 'ceramic', tint: 0xc4b4a1, metal: 0, rough: 0.09, wear: 'chalk' },
+  hullBlack: { layer: 'steel', tint: 0x2b3039, metal: 0.22, rough: 0.06, relief: 0.22, wear: 'chipped' },
+  foundryOrange: { layer: 'kilnEnamel', tint: 0xb4501c, metal: 0.08, rough: 0.1, relief: 0.6, wear: 'chipped' },
+  foundryBlue: { layer: 'steel', tint: 0x1f3458, metal: 0.1, rough: 0.12, relief: 0.25, wear: 'chipped' },
+  foundryAmber: { layer: 'kilnEnamel', tint: 0xc9811a, metal: 0.08, rough: 0.12, relief: 0.6, wear: 'chipped' },
   sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },
   cutSteel: { layer: 'brushed', tint: 0xd3d4d2, metal: 0.69, rough: -0.08, wear: 'polish' },
   foundryDeck: { layer: 'treadSteel', tint: 0x535863, metal: 0.48, wear: 'polish' },
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
-  frozenMetal: { layer: 'oxide', tint: 0x737884, metal: 0.6, wear: 'polish' },
-  patternTimber: { layer: 'patternWood', tint: 0xce8b4a, metal: 0, wear: 'chalk' },
+  frozenMetal: { layer: 'oxide', tint: 0x7b7f88, metal: 0.42, rough: 0.16, relief: 0.55, wear: 'polish' },
+  patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

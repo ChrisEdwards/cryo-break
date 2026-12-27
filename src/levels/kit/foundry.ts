@@ -15,8 +15,8 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
   const arc = (d: number): V2[] => r ? bend(r, spring, r - d, PI, PI / 2, 10) : [];
   const path = (d: number): V2[] => [[d, 0], ...arc(d), ...(!r || reach > r ? [[r ? reach : d, h - (r ? d : 0)] as V2] : [])];
   const holes: V2[][] = [];
-  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, 14).slice(0, -1));
-  const count = Math.floor((spring - 0.62) / 0.52);
+  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, h > 8 ? 10 : 14).slice(0, -1));
+  const count = Math.floor((spring - 0.62) / (h > 8 ? 0.73 : 0.52));
   for (let i = 0; i < count; i++) punch(0.25, 0.35 + (i + 0.5) * (spring - 0.62) / count);
   const n = Math.floor((r - 0.25) * PI / 1.16);
   for (let i = 0; i < n; i++) {
@@ -24,7 +24,7 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
     punch(r - (r - 0.25) * Math.cos(a), spring + (r - 0.25) * Math.sin(a));
   }
   for (let z = r + 0.33; r && z < reach - 0.22; z += 0.55) punch(z, h - 0.25);
-  p.add('hullBlack', plate([...path(0.02), ...path(0.48).reverse()], 0.08, { holes, back: true, c: 0.005 }).rotateY(-PI / 2).translate(-0.04, 0, 0));
+  p.add('hullBlack', plate([...path(0.02), ...path(0.48).reverse()], 0.08, { holes, back: true, c: h > 8 ? 0 : 0.005 }).rotateY(-PI / 2).translate(-0.04, 0, 0));
   for (const d of [0, 0.45]) p.add('hullBlack', rib(path(0).reverse(), [
     [-0.15, d], [0.15, d], [0.15, d + 0.04], [0.14, d + 0.05], [-0.14, d + 0.05], [-0.15, d + 0.04],
   ]));
@@ -63,13 +63,14 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
     const edge = 1.68 + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
     return heat === 'clean' ? 0 : Math.min(1, Math.max(0, (edge - v) * 0.64));
   };
+  const highStuds = new Faces();
   for (let i = 0; i < cols; i++) {
     const x = left + (i + 0.5) * w;
     if (i) p.add('steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
     for (let j = 0; j < rows; j++) {
       const y = lo + (j + 0.5) * h, a = w / 2 - 0.01, b = h / 2 - 0.009;
       const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
-      const lot = fresh ? 1.27 : 0.94 + 0.12 * hash(seed, x, y);
+      const lot = fresh ? 1.27 : 0.88 + 0.2 * hash(seed, x, y);
       const shade = (dx: number, dy: number) => lot * (fresh ? 1 : 1 - 0.82 * smoke(x + dx, y + dy));
       const f = new Faces();
       // Recess the perimeter into the retaining channel.
@@ -83,9 +84,20 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
       f.flat([x-a,y-b,0.08], [x+a,y-b,0.08], [x+a,y+b,0.08], [x-a,y+b,0.08],
         [[0,0],[w,0],[w,h],[0,h]], [shade(-a,-b),shade(a,-b),shade(a,b),shade(-a,b)]);
       p.add(!fresh && smoke(x, y) > 0.32 ? 'scorchedCeramic' : 'boneCeramic', f.build(), { slide: [x * 1.17, y + seed] });
-      if (Math.min(w,h) > 0.16) p.add('cutSteel', turn([[0.038,0],[0.034,0.008],[0.021,0.008],[0.018,0.019],[0.009,0.019],[0.008,0.012],[0,0.012]], 8).rotateX(PI/2).translate(x,y,0.079));
+      if (Math.min(w,h) <= 0.16) continue;
+      if (y - floor < 3) {
+        p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
+      } else {
+        // A six-sided cap high up, with the shade of the washer along its lower edge.
+        const v = (k: number) => {
+          const u = Math.cos(k*PI/3), t = Math.sin(k*PI/3);
+          return { p: [x+u*0.026,y+t*0.026,0.086], n: [0,0,1], uv: [u*0.04,t*0.04], shade: 0.76+t*0.52 };
+        };
+        for (let k=1;k<5;k++) highStuds.tri(v(0),v(k),v(k+1));
+      }
     }
   }
+  if (!highStuds.empty) p.add('aluminiumDark', highStuds.build(), { shadow: false });
 }
 
 export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat)): Partial<WallStyle> {

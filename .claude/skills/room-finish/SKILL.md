@@ -42,6 +42,8 @@ What went wrong while making it, so you needn't repeat it:
 
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
 - **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
+- **Clean paint reads as plastic, whatever its colour.** The Foundry's doors and frames looked like toys until they wore `wear: 'chipped'`: rust primer round bare steel, along edges and in patches. Pair it with low relief (0.2 to 0.6) and little metal (0.1 to 0.2), and pick a tint darker than the picture seems.
+- **Two paints that blend by `shade` need nearly the same tint.** With the scorched ceramic 20 % darker than the clean one, soft soot turned into a chequerboard of tiles.
 - **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.
 - **A brushed bar under a warm lamp is a broom handle.** Rails, struts and thin tube take a steel paint without grain (`railSteel`), and an amber key light stays pale (`0xffb673`, not `0xffa247`).
 - **A lamp 90 cm off a wall burns a white disc over its own lens.** Stand the pooled lamp 1.5 m or more off, and make the lens brighter than the wall behind it. Then you see the fitting.

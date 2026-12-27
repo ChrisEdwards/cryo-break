@@ -100,7 +100,7 @@ async function pour(t: THREE.DataArrayTexture, list: RingLayer[], kind: 'color' 
 }
 
 /** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
-const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500 }, CLEAN = 1000;
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500, chipped: 600 }, CLEAN = 1000;
 /** Quilting: a diamond's width and height, and how far across it is between two seams. Metres. */
 const DIAMOND = [0.26, 0.3] as const, BETWEEN = 1 / Math.hypot(1 / DIAMOND[0], 1 / DIAMOND[1]);
 const N = RING_PAINT_NAMES.length;
@@ -164,7 +164,7 @@ const SURFACE = /* glsl */`
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
     float clean = step(${CLEAN.toFixed(1)}, B.w); B.w -= clean * ${CLEAN.toFixed(1)};
-    float kind = floor(B.w / 100.0), braid = step(4.5, kind), stitch = step(3.5, kind) - braid, slots = step(2.5, kind) - stitch - braid, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots);
+    float kind = floor(B.w / 100.0), chip = step(5.5, kind), braid = step(4.5, kind) - chip, stitch = step(3.5, kind) - braid - chip, slots = step(2.5, kind) - stitch - braid - chip, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots) * (1.0 - chip);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
     ringDx = dFdx(uv); ringDy = dFdy(uv);
     vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
@@ -193,6 +193,15 @@ const SURFACE = /* glsl */`
     albedo = mix(albedo, bare, worn * 0.85);
     if (chalk < 0.5) { rough = mix(rough, 0.34, worn); metal = mix(metal, 0.6, worn); }
     n.xy *= 1.0 - worn * 0.6;
+    if (chip > 0.5) {
+      // Nicks gather in patches and along edges. Each has a rim of primer round its steel.
+      float knocks = texture2D(uRingMacro, pl * 1.7 + 0.21).r * 0.55 + texture2D(uRingMacro, pl.yx * 5.3 + 0.63).g * 0.45;
+      float gone = knocks + (M2.r - 0.5) * 0.28 + (M1.g - 0.5) * 0.16 + vRing.b * 0.3 + corner * 0.05;
+      float primer = smoothstep(0.735, 0.765, gone), steel = smoothstep(0.785, 0.83, gone);
+      albedo = mix(albedo, vec3(0.2, 0.075, 0.035) * shade, primer * 0.9);
+      albedo = mix(albedo, vec3(0.3, 0.29, 0.28) * shade, steel);
+      rough = mix(mix(rough, 0.82, primer), 0.42, steel); metal = mix(metal * (1.0 - primer), 0.55, steel);
+    }
 
     // Water that is still there, or froze clear: darker and glassy.
     float cold = vRing.a * 255.0 / 128.0 - 1.0, wet = clamp(max(-cold, uRingCold.z * step(-0.01, cold) * (1.0 - clean) * 0.5), 0.0, 1.0);
