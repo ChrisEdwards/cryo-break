@@ -60,7 +60,7 @@ Style: photorealistic environment concept art for a AAA first-person game, the f
 ### PLATE
 
 ```text
-Paint over the attached plate. Its checkerboard is unpainted: replace every square with real construction, down to the last one. The plate's colours are only a builder's code and mean nothing: never carry its teal, blue, white or orange into the painting. Every colour comes from this text and the master picture. Wherever they appear, the casting wheel's rim, the crane, its cab and the ladle are the same dull burnt orange, the moulds are the same round black flasks with bolted lids, and the freight gate is two dark ribbed steel leaves in a pale frame with a worn orange lintel, all exactly as in the master. Keep exactly: the camera, lens, horizon and framing, the outline and height of every floor, ramp, trench, ledge, rail, opening, door and window, and the place and size of every object the text names. Openings and doors stay exactly as large in the picture as on the plate: don't shrink them, move them or leave one out, and never fill a dark opening with wall. Ignore the plate's floating glowing items; leave them out. The attached master picture shows the level's materials, colours, light and realism: match those, not its layout.
+Paint over the attached plate. Its checkerboard is unpainted: replace every square with real construction, down to the last one. The plate's colours are only a builder's code and mean nothing: never carry its teal, blue, white or orange into the painting. Every colour comes from this text and the master picture. Wherever they appear, the casting wheel's rim, the crane, its cab and the ladle are the same dull burnt orange, the moulds are the same round black flasks with bolted lids, and the freight gate is two dark ribbed steel leaves in a pale frame with a worn orange lintel, all exactly as in the master. Keep exactly: the camera, lens, horizon and framing, the outline and height of every floor, ramp, trench, ledge, rail, opening, door and window, and the place and size of every object the text names. Openings and doors stay exactly as large in the picture as on the plate: don't shrink them, move them or leave one out, and never fill a dark opening with wall. Ignore the plate's floating glowing items; leave them out. The attached master picture shows the level's materials, colours, light and realism: match those, not its layout, and don't copy its objects into other rooms. The bridge crane with its cab, the ladle, the wheel and the big extraction hood exist only in the casting hall, and appear only if this text or the plate shows that hall.
 ```
 
 ### SHEET
@@ -83,6 +83,10 @@ The blockout wins on every position and size.
 
 - **Colours:** the first CF4 painted the blockout's colour codes: a green wheel, a grey crane, a bright orange gate. The plate text now rules that out.
 - **CF1:** the freight gate is too far right and too wide, and the wheel sits a little low. There is one deck on the left wall, not two.
+- **IG1:** the gallery has a small monorail hoist and no crane or cab. The space through the right-hand doorway is the low control room, not a hall.
+- **RL1:** no handrail along the upper gallery's edge, and the machines hang as high as on the plate. The wooden patterns are finer than this: see FM5.
+- **QC1:** the ramp drops 2 m, steeper than it looks here.
+- **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
 
 ## Rooms
 
