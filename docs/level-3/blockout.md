@@ -97,5 +97,6 @@ Six continuous Veteran runs reached the report. All 27 active lines started in e
 
 ### Now
 
-- All seven units implemented on main. Dev-only `?level=foundry-refit`. The campaign still uses the old Foundry. Review 6 committed at cbf232f. Check the latest Pages run before pushing.
-- The six final full runs and five isolated casting checks are in /tmp/z7h, /tmp/z7l, /tmp/retry7 and /tmp/retry7b. The restart and walk logs are /tmp/rr7 and /tmp/w7. Await Chris’s playthrough before any campaign swap.
+- Unit 7 (20f92df) completed six continuous Veteran runs across all four lane combinations in 366–431 s, with all 27 active lines starting. Death and manual restart passed at 14 stages, all 25 walks passed, and 756 tests passed. The loader clears the waiting Bulwark by 7.2 m centre to centre. Review 6 is cbf232f.
+- **Open for review.** The worst approach took 141 damage through blue (38 channel, 103 gallery, including 44 from Strider beams). The worst separate casting retest still took 81 including the lesson. Inspect these overlaps before changing the roster. The runs and damage by attack are in /tmp/z7h, /tmp/z7l, /tmp/retry7 and /tmp/retry7b. Restart and walk logs are /tmp/rr7 and /tmp/w7.
+- No human check of feel, voice delivery, mix or real frame rate. Final Pages deployment and remote play still need checking. Dev-only `?level=foundry-refit`. The campaign keeps the old Foundry until Chris decides.
