@@ -42,7 +42,7 @@ Setting: the foundry of a real, working orbital space station with gravity from 
 ### LOOK
 
 ```text
-Look: heavy, handsome and frozen in the middle of a job. Four materials in strong contrast. Bone-pale ceramic heat-shield blocks, 60 cm square, line the walls between blue-black steel hull frames, clean high up and scorched smoky brown near the casting work, so the room is pale where light falls. They are smooth, matte and crisp-edged like the skin of a spacecraft, never concrete or masonry. Big machines wear dull burnt-orange enamel, chipped to dark primer on the edges, with oil in the seams. Moulds and castings are soot-black graphite and grey sand-cast iron. Bright cut steel shines only where a tool, a chain or a wheel has touched it. Dark steel deck plates, worn bright along the routes, always darker than the walls. Light: hard white work floodlights on visible brackets, from the side, one of them clearly the strongest, raking across every surface so that edges shine and big shapes throw long, sharp shadows over the floor and up the walls. Separate pools of light with real blue-black shade between them, never even grey light, yet with enough detail in the shade to see the way. Faint cold haze shows in the beams. Small caged amber lamps mark the way on and nothing else. Hoarfrost and short icicles only where it is truly coldest: coolant joints, the frozen metal, the undersides of steel. Nothing is hot.
+Look: heavy, handsome and frozen in the middle of a job. Four materials in strong contrast. Bone-pale ceramic heat-shield blocks, 60 cm square, line the walls between blue-black steel hull frames, clean high up and scorched smoky brown near the casting work, so the room is pale where light falls. They are smooth, matte and crisp-edged like the skin of a spacecraft, never concrete or masonry. Big machines wear dull burnt-orange enamel, chipped to dark primer on the edges, with oil in the seams. Moulds and castings are soot-black graphite and grey sand-cast iron. Bright cut steel shines only where a tool, a chain or a wheel has touched it. Dark steel deck plates, worn bright along the routes, always darker than the walls. Light: hard white work floodlights on visible brackets, from the side, one of them clearly the strongest, raking across every surface so that edges shine and big shapes throw long, sharp shadows over the floor and up the walls. Separate pools of light with real blue-black shade between them, never even grey light, yet with enough detail in the shade to see the way. Faint cold haze shows in the beams. Amber marks the way on and nothing else, one or two lamps in a view: small, flat, modern industrial bulkhead lamps behind a wire guard, never lanterns. Hoarfrost and short icicles only where it is truly coldest: coolant joints, the frozen metal, the undersides of steel. Nothing is hot.
 ```
 
 ### TRUE
@@ -164,6 +164,21 @@ The light comes from beyond the machine, so the ladle and the moulds are dark sh
 The first room of an orbital foundry, just up from a maintenance shaft: a tall, winding channel where fresh castings were once lowered into water to cool. The deck runs ahead and slopes down round a bend to the left of a tall curved wall. The lower half of the walls is stained by old water: a pale mineral tide line, then dark. Frozen spray clings to the outer wall in a thick white fan, stopped as it splashed, beside a tipped wire basket as big as a car, hanging on chains from a rail in the roof, still holding a few grey castings. Through the gap at the bend you see the next stretch: a steel grating crossing overhead, lit from above so its slats are black against white, and beyond it a fat coolant pipe with frost on its joints.
 
 A single hard white strip of light behind the basket picks out the edge of the ice. The rest is deep blue-black shade and pale tile. The running line down the middle is wide and clear. Overrule: the flat ceiling becomes curved hull frames with the basket's overhead rail; the basket and ice stand only against the left-hand wall, never on the floor ahead.
+```
+
+### QC1, corrected
+
+Attach the first QC1, then its plate.
+
+```text
+Edit the first attached picture, keeping its walls, tide marks, curved hull frames, orange overhead rail, frozen spray, steel floor, light and photorealistic finish. The second attached picture is the plate: a plain checkerboard model of the same channel from the correct camera. Its colours are only a code. Correct these things and nothing else.
+
+1. The hanging basket is welded from straight, thick steel rod in a square open grid inside a heavy rolled steel rim, like an industrial heat-treatment basket, scorched dark and worn bright on the edges. Not woven, not wicker, no rope-like binding. Same place, size and tilt, still holding a few rough grey castings.
+2. The crossing overhead is a thin open steel grating with no handrails, lit from above, so that its slats show as black lines against white light and a person's feet on it would be seen from below. Its height and width are the plate's. Beyond it, level across the passage, runs the frosted silver coolant pipe with one worn orange bolted collar in its middle, as on the plate.
+3. The floor slopes down where the plate's does: a ribbed steel ramp starts just before the bend and drops two metres to the next stretch.
+4. Only one amber lamp, far down the passage: a small, modern, flat industrial bulkhead lamp behind a wire guard. Remove the others. No lanterns.
+
+Photorealistic, the finished quality of a shipped AAA game. 16:9, highest resolution, crisp near to far. No people, robots, lettering or checkerboard.
 ```
 
 ### QC2. Under the coolant pipe
