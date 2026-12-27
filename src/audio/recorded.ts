@@ -12,8 +12,9 @@ import type { CueId } from './score';
 const XF = 3.5;            // loop crossfade, seconds
 const ZONE_FADE = 2.5;     // zone change crossfade time constant-ish, seconds
 const COMBAT_IN = 0.28, COMBAT_OUT = 0.12, COMBAT_HOLD = 6; // intensity thresholds + seconds held after it drops
-/** which combat track each zone's fights use (null: this cue is the whole story, e.g. the purge itself) */
-const COMBAT_FOR: Record<CueId, string | null> = { cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null,
+/** which combat track each zone's fights use (null: this cue is the whole story, e.g. the purge itself). With several, each new
+ *  fight takes the next one, and a fight that outlasts its track moves on to the next instead of looping. */
+const COMBAT_FOR: Record<CueId, string | string[] | null> = { forge: ['forge_fight', 'forge_fight_2'], forge_fight: null, forge_fight_2: null, cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null,
   foundry_cold: 'foundry_combat', foundry_combat: null, furnace: 'foundry_combat', titan: null, breach: null };
 
 interface Manifest { tracks: Record<string, { file: string; bpm: number; seconds: number; body?: number }> }
@@ -25,6 +26,8 @@ class Deck {
   private gains: GainNode[] = [];
   private cur = 0;
   private target = 0;
+  /** it has come round to its end since it was last asked */
+  ended = false;
   private quietSince = -1e12;
   playing = false;
   constructor(private ctx: AudioContext, out: AudioNode, url: string, private body = 0) {
@@ -62,6 +65,7 @@ class Deck {
       b.currentTime = this.body; void b.play().catch(() => {});
       this.gains[n].gain.cancelScheduledValues(t); this.gains[n].gain.setValueAtTime(0, t); this.gains[n].gain.linearRampToValueAtTime(1, t + XF);
       this.gains[this.cur].gain.cancelScheduledValues(t); this.gains[this.cur].gain.setValueAtTime(1, t); this.gains[this.cur].gain.linearRampToValueAtTime(0, t + XF);
+      this.ended = true;
       const old = a; setTimeout(() => old.pause(), XF * 1000 + 200);
       this.cur = n;
     }
@@ -77,6 +81,7 @@ export class RecordedScore {
   private intensity = 0;
   private combat = false;
   private combatLow = 0;
+  private turn = -1;
   private timer: ReturnType<typeof setInterval> | null = null;
   private last = 0;
   constructor(private ctx: AudioContext, private out: AudioNode, private base: string) {}
@@ -115,9 +120,10 @@ export class RecordedScore {
 
   private tick() {
     const now = performance.now(), dt = (now - this.last) / 1000; this.last = now;
-    const fight = COMBAT_FOR[this.cue];
+    const fight = this.fightTrack();
     if (fight && this.has(fight as CueId)) {
-      if (!this.combat && this.intensity > COMBAT_IN) { this.combat = true; this.combatLow = 0; this.apply(false); }
+      if (this.combat && Array.isArray(COMBAT_FOR[this.cue]) && this.deck(fight)?.ended) { this.next(); this.apply(false); }
+      if (!this.combat && this.intensity > COMBAT_IN) { this.next(); this.combat = true; this.combatLow = 0; this.apply(false); }
       else if (this.combat) {
         this.combatLow = this.intensity < COMBAT_OUT ? this.combatLow + dt : 0;
         if (this.combatLow > COMBAT_HOLD) { this.combat = false; this.apply(false); }
@@ -126,10 +132,18 @@ export class RecordedScore {
     for (const d of this.decks.values()) d.tick();
   }
 
+  private fightTrack() {
+    const f = COMBAT_FOR[this.cue];
+    return Array.isArray(f) ? f[Math.max(0, this.turn) % f.length] : f;
+  }
+  private next() {
+    this.turn++;
+    const d = this.deck(this.fightTrack()); if (d) d.ended = false;
+  }
+
   /** set every deck's level for the current cue + combat state */
   private apply(first: boolean) {
-    const fightId = COMBAT_FOR[this.cue];
-    const explore = this.deck(this.cue), fight = this.combat ? this.deck(fightId) : null;
+    const explore = this.deck(this.cue), fight = this.combat ? this.deck(this.fightTrack()) : null;
     const want = new Map<Deck, number>();
     if (explore) want.set(explore, fight ? 0.12 : 1); // a whisper of the zone stays under the fight
     if (fight) want.set(fight, 1);

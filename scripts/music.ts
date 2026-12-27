@@ -21,7 +21,10 @@ const MANIFEST = join(OUT, 'manifest.json');
 const RAW = join(ROOT, 'music-raw'); // untouched takes from the API (gitignored), so re-mastering costs nothing
 const LUFS = -18; // default; each track may set its own (calm zones sit lower than combat)
 
-interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number }
+/** One stretch of a track with its own key, riff and drums. A long prompt alone gives four minutes of one idea. */
+interface Section { name: string; seconds: number; styles: string[]; hold?: 'low' | 'medium' | 'high' }
+/** `sections` replaces the prompt when composing: `base` is said at the start and end of every section, `avoid` is ruled out in all of them */
+interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number; /** s cut off a take that fades out, so the loop meets it at full level */ cutEnd?: number; base?: string[]; avoid?: string[]; sections?: Section[] }
 interface Score { model: string; global: string; global2: string; tracks: Record<string, Track> }
 interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number; body?: number }> }
 
@@ -36,7 +39,12 @@ function apiKey(): string {
 const score = (): Score => JSON.parse(readFileSync(SCORE, 'utf8'));
 const manifest = (): Manifest => (existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { tracks: {} });
 const prompt = (s: Score, t: Track) => `${t.prompt}\n\n${s[t.style ?? 'global']}`;
-const sig = (s: Score, t: Track) => lineKey('spark', [s.model, t.seconds, prompt(s, t)].join('|'));
+const plan = (t: Track) => t.sections && { chunks: t.sections.map((c, i) => ({
+  text: `[${c.name}]\n{instrumental, no vocals}`, duration_ms: c.seconds * 1000,
+  positive_styles: [...c.styles, ...(t.base ?? [])], negative_styles: ['vocals', 'singing', 'choir words', 'lyrics', ...(t.avoid ?? [])],
+  context_adherence: i ? c.hold ?? 'low' : 'high',
+})) };
+const sig = (s: Score, t: Track) => lineKey('spark', [s.model, t.seconds, t.sections ? JSON.stringify(plan(t)) : prompt(s, t)].join('|'));
 
 function list() {
   const s = score(), m = manifest();
@@ -57,7 +65,7 @@ async function compose(ids: string[], force: boolean) {
   const work = async () => {
     for (let job; (job = todo[next++]);) {
       const [id, t] = job;
-      const body = { prompt: prompt(s, t), music_length_ms: t.seconds * 1000, model_id: s.model, force_instrumental: true };
+      const body = t.sections ? { composition_plan: plan(t), model_id: s.model } : { prompt: prompt(s, t), music_length_ms: t.seconds * 1000, model_id: s.model, force_instrumental: true };
       for (let attempt = 0; ; attempt++) {
         const res = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192', { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (res.ok) {
@@ -86,10 +94,12 @@ function master(id: string): number {
   const raw = join(RAW, `${id}.mp3`), out = join(OUT, `${id}.mp3`);
   if (!existsSync(raw)) { if (!existsSync(out)) return 0; mkdirSync(RAW, { recursive: true }); copyFileSync(out, raw); }
   const trim = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse';
-  const probe = spawnSync('ffmpeg', ['-hide_banner', '-i', raw, '-af', `${trim},loudnorm=I=${LUFS}:TP=-1.5:LRA=18:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
+  const cut = score().tracks[id]?.cutEnd;
+  const src = cut ? `areverse,atrim=start=${cut},asetpts=PTS-STARTPTS,areverse` : 'anull';
+  const probe = spawnSync('ffmpeg', ['-hide_banner', '-i', raw, '-af', `${trim},${src},loudnorm=I=${LUFS}:TP=-1.5:LRA=18:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
   const j = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(probe.stderr)![0]);
   const ln = `loudnorm=I=${LUFS}:TP=-1.5:LRA=18:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', `${trim},${ln}`, '-ar', '44100', '-b:a', '192k', out], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', `${trim},${src},${ln}`, '-ar', '44100', '-b:a', '192k', out], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`ffmpeg failed for ${id}: ${r.stderr}`);
   const body = score().tracks[id]?.startAt ?? findBody(out);
   console.log(`    mastered ${id}: ${(+j.input_i).toFixed(1)} -> ${LUFS} LUFS, plays from ${body.toFixed(1)}s`);

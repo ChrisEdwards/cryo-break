@@ -1,0 +1,37 @@
+---
+name: music
+description: Compose, retake or place music for Cryo-Break with ElevenLabs. Use when a level needs a track, when a track is called repetitive, monotonous, slow or sleepy, or when changing which music plays where.
+---
+
+# Music
+
+The brief for every track is `scripts/music-score.json`. `scripts/music.ts` composes and masters. `src/audio/score.ts` lists the cues and `src/audio/recorded.ts` decides which fight track plays over which level track.
+
+```sh
+node scripts/music.ts list
+node scripts/music.ts compose forge_fight      # costs credits; the raw take stays in music-raw/
+node scripts/music.ts master forge_fight       # trim and level again, free
+node scripts/music.ts audition                 # music-previews/index.html, for Chris's ears
+```
+
+Behind the proxy, set `NODE_EXTRA_CA_CERTS` (skill `corporate-tls-proxy`).
+
+## What Chris likes
+
+- **Full energy from the first beat.** No slow intro, no fade to silence, nothing sleepy where there is action.
+- **It keeps changing.** "The music during attacking is too monotonous… just repeats forever." He wants a longer track with more variation. Key changes are welcome, and so are guitars.
+- **Few tracks, long stays.** One for the level, one or two for its fights, one for its big event. A new track for each room "changed too frequently". His model is Level 1: an intro, then the atrium's track for the rest of the level, broken only by fights and the purge.
+
+## Write it in sections
+
+One long prompt gives four minutes of one idea: two tracks composed that way measured *less* varied than the one he had called monotonous. Give the track `sections` instead, each 30–45 s with a name and its own **key, lead instrument, riff and drum pattern**. Put what never changes in `base` and what to rule out in `avoid`.
+
+- Make neighbours contrast: guitars, then none; double-time, then half-time; low riff, then a high melody. Keep one tempo family so it still feels like one piece.
+- A half-time section is a heavy breakdown, never a rest.
+- Give a level's fights two tracks. `COMBAT_FOR` takes a list: each new fight gets the next one, and a fight that outlasts its track moves on to the other.
+- Takes fade over their last 2–4 s whatever the prompt says. `cutEnd` trims it so the loop meets at full level.
+- Don't name a real recording, break or band. "Amen-style breakbeat" was refused as copyrighted; "fast chopped breakbeat drums" passed.
+
+## Check, then hand over
+
+Measure what can be measured: level at the start and end, dips of a second or more, and how different the sections are from each other compared with a track he likes. That finds faults. It can't say whether the music is good, so tell Chris which tracks nobody has listened to.

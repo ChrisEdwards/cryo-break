@@ -97,6 +97,27 @@
    "bpm": 92,
    "seconds": 45,
    "body": 0
+  },
+  "forge_fight": {
+   "file": "forge_fight.mp3",
+   "sig": "911b7079",
+   "bpm": 150,
+   "seconds": 215,
+   "body": 0
+  },
+  "forge": {
+   "file": "forge.mp3",
+   "sig": "508fa855",
+   "bpm": 122,
+   "seconds": 240,
+   "body": 0
+  },
+  "forge_fight_2": {
+   "file": "forge_fight_2.mp3",
+   "sig": "6875530a",
+   "bpm": 172,
+   "seconds": 215,
+   "body": 0
   }
  }
 }
