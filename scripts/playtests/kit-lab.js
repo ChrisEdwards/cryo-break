@@ -15,12 +15,15 @@ const VIEWS = {
 };
 // FM6 and FM7. Distances are measured to the detail, including for views looking up or down.
 const samples = {
+  plateKit: [125,0,-9.95,0.12,0.45], pathKit: [121,0,-10.6,0.25,0.45], rampKit: [132,0.65,-10,-0.52,0.43],
+  lip: [118,-0.15,-9.58], grip: [117.38,1.04,-9.83,-0.5,0.21],
+  flood: [120,3.61,-10.9,0.42,-0.18], cage: [124,1.6,-11.23], whiteKit: [120,1.6,-11.23],
   ceramic: [118, 2.1, -11.92], smoke: [122, 1.9, -11.92], repair: [125.7, 2.1, -11.92],
   web: [120, 3.25, -11.66, -0.78, 0.12], vaultKit: [122, 4.3, -9, 0.3, -0.74],
 };
 for (const [part, [x,y,z,s = -0.24,t = 0]] of Object.entries(samples)) {
   for (const d of [1,4,15]) {
-    const k = Math.min(1, (y + 0.25) / (Math.abs(t) * d || 1));
+    const k = t >= 0 ? 1 : Math.min(1, (y + 0.25) / (Math.abs(t) * d || 1));
     VIEWS[part + d] = [[x + s*d, y - 1.62 + t*d*k, z + Math.sqrt(1-s*s-t*t*k*k)*d], [x,y,z]];
   }
 }
