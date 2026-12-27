@@ -499,16 +499,18 @@ Twelve pieces of foundry equipment, each separate: a steel cart of black mould h
 
 ## Surfaces
 
-### FS1. Ceramic wall block
+Joints, studs, plate edges and bolts are built by the kit, never painted into a surface: the first FS1 and FS7 had them, and a 3 x 3 pattern of tinted tiles would have shown across the whole hall.
+
+### FS1. Ceramic heat shield, plain
 
 ```text
-A wall of bone-pale ceramic fibre heat-shield blocks, each 60 cm square, a three by three grid exactly filling the frame, with narrow dark steel channels between and one flush steel stud in the middle of each. Matte, slightly fibrous, edges softened, hairline cracks, faint warm and cool differences from block to block, one or two newer and whiter.
+One continuous sheet of bone-white ceramic heat-shield material, like the skin of a spacecraft seen from 30 cm: smooth, matte and flat, with an extremely fine even grain, a few hairline cracks thinner than a hair, tiny pinholes, and very faint warm and cool clouding. No joints, no tiles, no blocks, no seams, no studs, no channels, no rough stone or plaster relief.
 ```
 
-### FS2. Scorched wall block
+### FS2. Ceramic heat shield, scorched
 
 ```text
-The same wall of 60 cm ceramic heat-shield blocks, three by three, in slim steel channels with one stud each, after years beside hot metal: smoky brown and grey scorching in soft clouds across the blocks, glassy specks where droplets hit, small silver splashes frozen on, pale where a block was changed.
+One continuous sheet of the same smooth, flat, matte bone-white ceramic heat-shield material after years beside hot metal: soft clouds of smoky brown and grey scorching with pale areas between, a few tiny glassy specks and pinhead silver splashes frozen on. No joints, no tiles, no blocks, no seams, no studs, no rough stone or plaster relief.
 ```
 
 ### FS3. Burnt-orange enamel
@@ -535,10 +537,10 @@ Freshly cut steel: bright, cold silver with fine curved milling marks in overlap
 The surface of molten metal that froze as it moved: a dull, dark pewter skin in soft folds and drawn-out ripples like stretched cloth, split here and there by narrow bright silver cracks, dusted with fine white frost in the hollows. Cold, no colour, no glow.
 ```
 
-### FS7. Foundry deck
+### FS7. Foundry deck steel, plain
 
 ```text
-Dark blue-grey steel deck plates with a shallow raised grip pattern worn almost smooth, flush countersunk bolts along straight seams, fine scratches from wheels, thin scale and black oil in the seams, dull polished areas.
+One continuous sheet of dark blue-grey steel deck with a small, shallow raised lozenge grip pattern, worn almost smooth in broad soft patches where boots and wheels have passed, fine scratches in all directions, thin black oil in the hollows, dull polished high points. No plate edges, no seams, no bolts, no rust.
 ```
 
 ### FS8. Hull frame steel
