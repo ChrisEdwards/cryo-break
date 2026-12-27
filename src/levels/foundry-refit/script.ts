@@ -1,3 +1,4 @@
+import { story } from './story';
 import { T } from '../../tuning';
 import type { Crawler } from '../../game/crawler';
 import { ring } from './pursuit';
@@ -31,6 +32,10 @@ export const approach = new Vector3(-75.425, -2.37, -63.721);
 const yaw = -2.89;
 export class Casting {
   titan?: Titan;
+  private scenes!: ReturnType<typeof story>;
+  onEmit(id: string) { this.scenes?.event(id); }
+  dispose() { this.scenes?.dispose(); }
+  hostilitiesHeld() { return this.g.guide.active?.id === 'satellite'; }
   private gate!: ReturnType<typeof shutter>;
   private seals: ReturnType<typeof shutter>[] = [];
   private lamps: ReturnType<Game['addLamp']>[] = [];
@@ -53,6 +58,7 @@ export class Casting {
   constructor(private g: Game) {}
   init() {
     const g = this.g;
+    this.scenes = story(g);
     this.gate = shutter(g, L.gate, 12);
     this.dispatch = shutter(g, L.exit, 4, -3);
     this.blue = shutter(g, L.blue, 5, 0, 'blueCard');
@@ -114,6 +120,7 @@ export class Casting {
       g.hud.toast('FIRE TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
       if (this.inbound || this.titan) return; // the Titan is lesson enough
 
+      g.emit('quench_issued');
       this.tried = 1;
       g.addPickup('coolant', new Vector3(...L.refill), 5, false);
     }
@@ -219,6 +226,7 @@ export class Casting {
       );
       g.refreshLights();
     }
+    this.scenes.notice();
     t.mode = 'enter';
     t.yaw = Math.PI;
     t.root.rotation.y = t.yaw;
@@ -234,7 +242,9 @@ export class Casting {
   update(dt = 0) {
     const g = this.g,
       p = g.player.pos;
-    if (this.unlocked || g.flags.has('titan_dead') || g.player.dead) return;
+    if (this.unlocked || g.player.dead) return;
+    this.scenes.tick(dt);
+    if (g.flags.has('titan_dead')) return;
     this.checkCrews();
     this.issue(dt);
     if (this.tried === 2 && this.crawlers.every(e => e.dead)) {
@@ -245,7 +255,6 @@ export class Casting {
       if (p.z < -37) g.emit('drop0');
       if (p.z < -62) g.emit('drop1');
     }
-    if (g.flags.has('clear_hooks0') && g.flags.has('clear_hooks1') && !g.flags.has('bay_clear')) g.emit('bay_clear');
     this.gates();
     const mark = !this.inbound && g.zone?.id === 'cast' && g.flags.has('casting_clear');
     if (mark !== this.marked) {
@@ -271,6 +280,7 @@ export class Casting {
     if (!this.inside && g.zone?.id === 'cast' && (p.x + 74.21) * 0.56 + (p.z + 56.3) * 0.83 > 0.72) this.lock(true);
   }
   onRespawn() {
+    this.scenes.reset();
     if (!this.titan) return;
     const g = this.g;
     g.hud.boss('', '', true);
@@ -315,6 +325,7 @@ export class Casting {
         : !this.g.cards.has('cyan')
           ? 'Take the blue card from the crane booth in the ingot gallery.'
           : !this.g.flags.has('casting_clear') ? 'Clear the casting floor to open the blue door.'
+          : this.g.flags.has('clear_hooks1') && this.g.flags.has('clear_hooks0') && !this.g.flags.has('bay_clear') ? 'Inspect the satellite in the last bay.'
           : !this.g.flags.has('bay_clear') ? 'Clear the repair line beyond the blue door.'
           : !this.g.cards.has('amber') ? 'Take the amber card in the last bay.'
           : 'Return through the dispatch tunnel.';

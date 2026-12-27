@@ -25,7 +25,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 - [x] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
 - [x] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
 - [x] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
-- [ ] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
+- [x] **6. The story.** The window moment, the satellite, the Titan's lines, the lift ride and the report. Lines recorded.
 - [ ] **7. The whole level.** Full runs both ways through each split, restarts at every stage, pacing against Level 2's, and a list of what to change.
 
 ## Every unit is done when
@@ -55,8 +55,8 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Unit 2
 
-- [Play the Titan](https://chrisedwards.github.io/cryo-break/?level=foundry-refit&titan) or start at the riser with `?level=foundry-refit`. Take the repair line and return through the dispatch tunnel. Both routes give wrench, pulse, scatter, lance, 120 cells and six lance shots. The lift stays put until unit 6.
-- `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. The shortcut starts with both cards. Unit 6 owns the earlier cameo, footsteps, long shadow and lines.
+- [Play the Titan](https://chrisedwards.github.io/cryo-break/?level=foundry-refit&titan) or start at the riser with `?level=foundry-refit`. Take the repair line and return through the dispatch tunnel. Both routes give wrench, pulse, scatter, lance, 120 cells and six lance shots.
+- `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. The shortcut starts with both cards.
 - Same hall. The old 2,400 HP lasted 45 s. It has 7,680 now; how long that lasts is under Unit 3. Someone who only runs laps and shoots takes 208 damage and hasn't won in 190 s.
 - `ring.lane` (`pursuit.ts`) says how far a charge can run and what ends it, from `layout.ts`. Move a walk, deck or trench there and the charge follows. Anything new standing on the ring has to be added to it.
 - Run `foundry-refit --run scripts/playtests/titan-check.js` for the live route, resets, obstacles and impacts. Use `casting.js` with `--hud --sheet --size 1600x900` for tells and `-e 'globalThis.trial=1' --run scripts/playtests/titan-run.js` for combat (seeds 1–5). `titan-lazy.js` tries to win without playing.
@@ -64,15 +64,21 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 ### Unit 4
 
 - The flange vents once (`pipe_burst`). Shoot from under the grate to freeze the Torch and two crawlers. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
-- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. Review 4 restored standard damage and attack slots. Each crew member recovers for six seconds between attacks. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. One shield and two health packs before blue. Review 4 restored standard damage and attack slots. Each crew member recovers for six seconds between attacks. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle.
 
 ### Unit 5
 
 - Blue opens with cyan and `casting_clear` after the lesson and three crews of 3, 4 and 3. The second and third crews wake early on cold, damage, death or sight within 8 m. `foundry-crew.js` tests early clearance. The shutter at the tunnel mouth prevents entering backwards.
-- `drop0` and `drop1` release the two banks of three hooks. Both shifts cleared emits `bay_clear` and releases amber. For unit 6, defer that release until the satellite scene ends. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
+- `drop0` and `drop1` release the two banks of three hooks. Clearing both banks enables inspection in the last bay. Amber opens dispatch. `foundry-run.js` now runs to the Titan. Set `globalThis.floor=true` to stage at the booth and `globalThis.entry=true` to stop at blue.
 - Hooks hang above the store lip. A drop toward the trench carries inward at 7 m/s. Two pairs per bank keep survivors marked by the wave HUD. Five runs each gave 37–45 s firing above and 24–27 s below. Damage through blue 17–64, Crib and ring 9–43, repair 2–58. If shoved off, return via the first ramp.
+
+### Unit 6
+
+- All 30 lines recorded. The three heat lines wait for squads. The two shared HALCYON warnings also complete their entries in the global pool.
+- `story.ts` owns the scenes and `staging.ts` the moving blockout pieces. `loader_seen` settles the window. `bay_clear` releases amber and saves the bay checkpoint only on finishing or skipping inspection. On the lift the counterweight descends past the car before the fade to the report.
+- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skip=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow is a blockout silhouette. Judge the warning and the whispered line by ear in play.
 
 ### Now
 
-- Review 4 committed. All 30 lines recorded. Next stage unit 6, then unit 7. Recheck the faster low lane and the occasional long gallery run.
+- Review 4 pushed at 7fb033f. Unit 6 staged and recorded. Next apply /tmp/level-3-build/review-5.md then unit 7.
 - Before pushing check lines.test.ts and `gh run list --limit 1`. Do not cancel a running publish.

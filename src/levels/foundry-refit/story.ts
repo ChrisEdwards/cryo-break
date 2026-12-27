@@ -1,0 +1,145 @@
+import { Vector3 } from 'three';
+import { audio } from '../../audio';
+import type { Game } from '../../game/game';
+import type { GuideHandle, GuideLine } from '../../game/guided';
+import { T } from '../../tuning';
+import { lines } from './lines';
+import { crossing, freight, inspection, warning } from './staging';
+
+export function story(g: Game) {
+  const loader = crossing(g),
+    follow = inspection(g),
+    hoist = freight(g),
+    shadow = warning(g);
+  const lens = new Vector3(-63.55, -0.54, -115.45);
+  let guide: GuideHandle | undefined,
+    nextStep = 0,
+    hushed = false;
+  let ride = -1,
+    fade = -1;
+  let boarding: Vector3 | undefined;
+  const talk = (group: string, script: GuideLine[], valid?: () => boolean) => {
+    for (const line of script) g.say(line.who, line.text, { priority: 'story', group, valid });
+  };
+  function reset() {
+    guide?.cancel();
+    g.dialogue.cut('notice');
+    if (hushed) audio.setVacuum(0);
+    hushed = false;
+    ride = fade = -1;
+    hoist(0);
+    g.restraint.release('exit');
+    g.hud.fade(0);
+  }
+  return {
+    reset,
+    dispose() {
+      if (hushed) audio.setVacuum(0);
+    },
+    event(id: string) {
+      if (id === 'under_grate')
+        talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
+      if (id === 'channel_clear') talk('quiet', lines.quiet);
+      if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
+      if (id === 'quench_issued') talk('issue', lines.issue);
+      if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
+    },
+    notice() {
+      talk('notice', lines.notice);
+    },
+    tick(dt: number) {
+      const p = g.player.pos,
+        zone = g.zone?.id;
+      const idle = !guide || guide.state === 'ended';
+      if (zone === 'control' && (p.x < -6 || p.z > 0) && idle && !g.flags.has('loader_seen')) {
+        guide = g.guided([-36, 4, -59], [lines.window[0], { ...lines.window[1], onStart: loader.begin }], {
+          camera: loader.shot,
+          id: 'loader',
+          linger: T.foundry.crossing - 4,
+          breakOnDamage: false,
+          onEnd(reason) {
+            loader.end();
+            if (reason === 'done' || reason === 'skipped') g.emit('loader_seen');
+          },
+        });
+      }
+      loader.tick(dt);
+      const clear = g.flags.has('clear_hooks0') && g.flags.has('clear_hooks1');
+      if (zone === 'last') follow();
+      const near = clear && zone === 'last' && !g.flags.has('bay_clear');
+      if (near !== hushed) {
+        hushed = near;
+        audio.setVacuum(near ? 0.36 : 0);
+      }
+      if (near && idle && p.x > -71) {
+        guide = g.guided(lens, lines.satellite, {
+          id: 'satellite',
+          maxHold: T.foundry.inspection,
+          breakOnDamage: false,
+          onEnd(reason) {
+            if (reason !== 'done' && reason !== 'skipped') return;
+            g.checkpoint.pos.set(-65, -2.92, -112);
+            g.checkpoint.yaw = -1.95;
+            g.emit('bay_clear');
+          },
+        });
+      }
+      const below = zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
+      shadow(below);
+      if (below && g.time.now >= nextStep) {
+        nextStep = g.time.now + 0.85;
+        audio.play('titan_step', { pos: new Vector3(p.x, 0, p.z + 2) });
+        g.fx.addTrauma(0.14);
+      }
+      if (
+        zone === 'lift' &&
+        g.flags.has('titan_dead') &&
+        idle &&
+        fade < 0 &&
+        Math.hypot(p.x + 31.5, p.z + 70.5) < 4.5 &&
+        !g.dialogue.pending('fallen')
+      ) {
+        const origin = p.clone();
+        guide = g.guided(
+          [-31, 7, -78],
+          [
+            lines.lift[0],
+            lines.lift[1],
+            {
+              ...lines.lift[2],
+              onStart() {
+                ride = 0;
+                audio.play('land_heavy');
+                g.fx.addTrauma(0.25);
+              },
+            },
+          ],
+          {
+            id: 'freight',
+            breakOnDamage: false,
+            camera: () => ({ eye: new Vector3(-34, 2.1 + origin.y, -68), at: new Vector3(-31, 5 + origin.y, -78) }),
+            onEnd(reason) {
+              if (reason !== 'done' && reason !== 'skipped') return;
+              fade = 0;
+              g.restraint.hold('exit');
+              g.stats.end = g.time.now;
+            },
+          },
+        );
+        boarding = origin;
+      }
+      if (ride >= 0 && boarding) {
+        ride += dt;
+        const h = 18 * Math.min(1, Math.max(0, (ride - 0.35) / T.foundry.ride));
+        hoist(h);
+        boarding.y = h + 0.1;
+        g.player.teleport(boarding, g.player.yaw, g.player.pitch);
+      }
+      if (fade >= 0 && !g.finished) {
+        fade += dt;
+        g.hud.fade(Math.min(1, fade / 0.7));
+        if (fade > 1) g.finishLevel();
+      }
+    },
+  };
+}

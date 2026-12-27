@@ -44,7 +44,7 @@ For a room with no fight, give it a reveal, a reason to look around, and light t
 
 - Use the room's normal entry, door events and hand gear, and [the shared valve contract](../../../src/levels/hydroponics/ring-valves.ts) in Hydroponics. Keep a committed interaction and a cleared fight as separate facts. Count the whole roster, including robots still waiting.
 - Select the checkpoint for the side the player entered. For Hydroponics, add each side to [the arrivals table](../../../src/levels/hydroponics/ring-checkpoints.ts). Exercise death and Restart Checkpoint after an interaction, during the fight, and after clearance. Finished actions and dead robots stay that way, and an unfinished scene is neither consumed nor doubled. Use `game.after()` for timing.
-- Wire approved lines as exact speaker and subtitle text so `node scripts/voices.ts list` finds them. Give hints a relevance check and a `maxWait` that outlasts lines from the last room. Never make a door wait only on a line: add a timed fallback.
+- Wire approved lines as exact speaker and subtitle text so `node scripts/voices.ts list` finds them. Give hints a relevance check and a `maxWait` that outlasts lines from the last room. For motion cued by a later line, time the tail with `linger` from the last words. A fixed hold counted earlier chatter against the loader’s 14 s walk. Never make a door wait only on a line: add a timed fallback.
 - Start verified retakes as soon as the lines are wired, one after another because they share a manifest. Read a failed take's transcript before retrying. Commit each MP3 with its manifest entry.
 
 ## Verify and hand off

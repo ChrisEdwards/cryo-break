@@ -214,7 +214,7 @@ function casting(b: LevelBuilder) {
     ceiling(b, L.lift, 26);
     walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
     slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
-    blockBox(b, 'cover', [-36, 0, -79], [-27, 15, -77]);
+    for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,26,-77.5]);
     blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
     lights(b, [[-32, 7, -70]], 180);
   });

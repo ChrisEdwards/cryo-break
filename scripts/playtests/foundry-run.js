@@ -69,6 +69,7 @@ function fight(id,path,wave=g.waves.find(x=>x.def.id===id)){
 function go(points){
   for(const [x,y,z] of points){
     for(let i=0;i<90;i++){
+      for(let wait=0;wait<160 && g.guide.active;wait++)step([],false,1);
       const d=new V(x-pl.pos.x,0,z-pl.pos.z);
       if(d.length()<.75)break;
       check(i<89,'blocked '+[x,y,z]);
@@ -132,7 +133,10 @@ if(high && (pl.pos.y<1 || pl.pos.x>-110)){
 go(line.slice(nearest(line),5));
 fight('hooks1',line.slice(4,10));
 if(pl.pos.y<0&&pl.pos.z>-96)line=r.low.slice(1);
-go(line.slice(nearest(line)));go(r.bay.slice(0,2));go(r.tunnel.slice(0,2));
+go(line.slice(nearest(line)));go(r.bay.slice(0,2));
+for(let i=0;i<150&&!g.flags.has('bay_clear');i++)step([],false,1);
+check(g.flags.has('bay_clear'),'satellite');
+go(r.tunnel.slice(0,2));
 check(g.cards.has('amber'),'amber');
 report.push(['amber',Math.round(elapsed),pl.health]);
 go(r.tunnel.slice(2));

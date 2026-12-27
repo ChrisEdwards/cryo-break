@@ -7,6 +7,9 @@ import { Titan } from '../src/game/titan';
 import { ring } from '../src/levels/foundry-refit/pursuit';
 import { arch } from '../src/levels/foundry-refit/layout';
 
+vi.mock('../src/levels/foundry-refit/story', () => ({
+  story: () => ({ tick: vi.fn(), notice: vi.fn(), reset: vi.fn() }),
+}));
 vi.mock('../src/audio', () => ({ audio: { play: vi.fn(), setMusicCue: vi.fn() } }));
 
 it('breaks the plate exactly once on the crossing hit, even when the hit skips past half', () => {
@@ -73,9 +76,10 @@ it.each([
       this.pickups.push({ mesh: new Group() });
     },
     collectPickup,
+    emit: vi.fn(),
     hud: { toast: vi.fn() },
   } as unknown as Game);
-  Object.assign(script, { crawlers, blue: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
+  Object.assign(script, { scenes: { tick: vi.fn() }, crawlers, blue: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
   script.update();
   expect(collectPickup).not.toHaveBeenCalled();
   zone.id = id;
