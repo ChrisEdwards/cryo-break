@@ -93,6 +93,8 @@ The blockout wins on every position and size.
 - **CF2:** no cab over the ladle. The trench is a curved cut round the near side with a ramp at each end, not a full pit.
 - **CF6:** the pour leaves the ladle's lip, as in CF1 and CF4, not its underside. One deck on each side.
 - **RL3:** no handrail on the gallery's edge. The amber light leaks from a gap behind the third stand, not from a doorway.
+- **QC3:** the shadow on the left wall is the ladle's, copied from the master. It should be a basket's.
+- **IG2, IG3:** no rail along the rack aisle's edge and no amber lamp on the side wall: amber is only on the way out.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
