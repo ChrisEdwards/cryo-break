@@ -2,6 +2,7 @@ import type { LevelBuilder } from '../game/level';
 import { foundryVault, foundryWall } from '../levels/kit/foundry';
 import { foundryPlate, foundryRamp, foundryLip, foundryRail, foundryFlood, foundryLamp } from '../levels/kit/foundry-fittings';
 import { COLD } from '../levels/kit/fixtures';
+import { foundryDoorFrame, foundryLeaves } from '../levels/kit/foundry-door';
 import { walls } from '../levels/kit/walls';
 import { blockMesh, slabGeometry } from '../levels/shared/blockout';
 import { box } from '../levels/kit/shape';
@@ -29,7 +30,21 @@ export function foundryLab(b: LevelBuilder) {
   foundryFlood(0.23).place(b,[120,3.61,-11.1]);
   foundryLamp().place(b,[124,1.6,-11.42]);
   foundryLamp(COLD).place(b,[120,1.6,-11.42]);
+  for (const [i,paint] of (['sootBlack','frozenMetal','patternTimber'] as const).entries())
+    new Part().add(paint,box(1.16,1.6,0.17,0.04)).place(b,[130+i*1.2,2.48,-11.8]);
   b.lamp([132,3,-8],0xfff6ed,42,12);
+  for (const [x,w,h,kind] of [[140,5,5,'blue'],[147,5,7,'amber'],[156,8,12,'freight'],[165,4.4,4,'service'],[172,4,4,'open']] as const) {
+    foundryDoorFrame(w,h,kind).place(b,[x,0,-11]);
+    for (const l of foundryLeaves(w,h,kind)) l.part.place(b,[x+l.x,l.y,-11]);
+    if (kind !== 'open') {
+      const mid = {blue: 135, amber: 144, freight: 155, service: 166}[kind];
+      foundryDoorFrame(w,h,kind).place(b,[mid,0,12],Math.PI);
+      for (const l of foundryLeaves(w,h,kind,0.5)) l.part.place(b,[mid-l.x,l.y,12],Math.PI);
+      b.lamp([mid+1.5,h*0.6,7],0xfff6ef,52,14);
+    }
+    b.lamp([x-1.5,3,-7],0xfff6ef,44,12);
+    if (h>5) b.lamp([x+1.5,h-1,-6],0xe1efff,62,14);
+  }
   b.lamp([118,2.8,-8], 0xfff6ed, 42, 12);
   b.lamp([126,3,-9], 0xf4f6ff, 26, 9);
 }
