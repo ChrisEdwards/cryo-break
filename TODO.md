@@ -46,7 +46,7 @@
 - [x] When spark says the pipe's empty and tells you to go through the door, its not clear which door. Maybe it needs another letterbox showing the door open so you know. And maybe tag it on the hud like when spark calls you to his desk.
 
 ## Room: Pump Hall
-- [ ] The left hand stairs (wehn entering from the tower hall) are not connected right to the platform, and the railing overlaps.
+- [x] Fix the gap and overlapping railing where the left-hand ramp from Tower Hall meets the Pump Hall platform.
 - [ ] DISCUSS: The ice breaking through to the bottom floor does not work as planned. It was supposed to break when the player or enemy crossed it. It just falls on its own whenyou turn the valve now, and you can't even see it happen. Let's discuss how to make this useful adn visible.
 
 ## Room: Brine Gallery
@@ -54,7 +54,7 @@
 - [ ] DISCUSS: The lines "My last idea was fire" and "this one's water" are not very good. We need to consider changing them.
 
 ## Room: Coil Vault
-- [ ] There is no reason to go into the bottom of the coil vault. The area is wasted. We should discuss how to requires something down there.
+- [ ] DISCUSS: There is no reason to go into the bottom of the coil vault. The area is wasted. We should discuss how to requires something down there.
 
 ## Room: Jacket Lane
 - [ ] 

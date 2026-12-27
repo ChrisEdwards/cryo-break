@@ -14,7 +14,7 @@ import {
   type Outline,
 } from '../shared/blockout';
 import {
-  EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_DOOR, GALLERY_ENTRY, GALLERY_OPEN, HEADER, HEADER_DOOR, HEADER_WIDTH, HEADER_Z,
+  EAST_PUMP_RAMP, RAMP_WIDTH, EAST_SHELF_RAMP, GALLERY_DOOR, GALLERY_ENTRY, GALLERY_OPEN, HEADER, HEADER_DOOR, HEADER_WIDTH, HEADER_Z,
   NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
   PUMP_PLAN, SHELF, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
@@ -147,7 +147,7 @@ export function buildPumpHall(b: LevelBuilder) {
     ]));
     blockMesh(b, 'floor', slabGeometry(DECK, TENDING_DECK, 0.55));
     blockIncline(b, ...NORTH_STAIR, 4.8, true);
-    blockIncline(b, ...EAST_PUMP_RAMP, 4.5);
+    blockIncline(b, ...EAST_PUMP_RAMP, RAMP_WIDTH);
     blockBox(b, 'cover', [172.1, TENDING_DECK, -94.0], [177.7, TENDING_DECK + 0.95, -93.51]);
     casing(b, SURGE.x, SURGE.z, 4.9, 7, 13);
     casing(b, PRIMING.x, PRIMING.z, 3.2, 3.3, 3.5);
@@ -163,7 +163,7 @@ export function buildPumpHall(b: LevelBuilder) {
     casting(b, false, () => { pumpHallShell(b, door); pumpStrips(b); });
     shadowShell(b, { outline: PUMP_PLAN, floor: PUMP_FLOOR - 0.3, roof: ROOF, openings: [door], back: 0.3 });
     b.physics.fillUnderRamp(...NORTH_STAIR, 4.8);
-    b.physics.fillUnderRamp(...EAST_PUMP_RAMP, 4.5);
+    b.physics.fillUnderRamp(...EAST_PUMP_RAMP, RAMP_WIDTH);
     casting(b, true, () => {
       pumpFloors(b, SHELF);
       pumpStairs(b);

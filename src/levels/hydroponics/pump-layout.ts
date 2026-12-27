@@ -36,7 +36,17 @@ export const ICE_BOUNDS = { x0: 162, x1: 170, z0: -59, z1: -52 };
 export const WEST_SHELF_RAMP: [V3, V3] = [[156, SHELF_FLOOR, -52], [156, PUMP_FLOOR, -61]];
 export const EAST_SHELF_RAMP: [V3, V3] = [[168, SHELF_FLOOR, -45.5], [178, PUMP_FLOOR, -45.5]];
 export const NORTH_STAIR: [V3, V3] = [[169.5, PUMP_FLOOR, -80], [169.5, TENDING_DECK, -93.5]];
-export const EAST_PUMP_RAMP: [V3, V3] = [[185.7, PUMP_FLOOR, -81.5], [180.2, TENDING_DECK, -93.5]];
+// Aim the ramp at the straight deck edge, then pull its head back along that
+// line until the whole width clears the deck. The landing fills the wedge.
+export const RAMP_WIDTH = 4.5;
+const foot: V3 = [185.7, PUMP_FLOOR, -81.5];
+const lipZ = NORTH_STAIR[1][2], aimX = 180.2;
+const dx = foot[0] - aimX, dz = foot[2] - lipZ, run = Math.hypot(dx, dz);
+export const RAMP_SIDE: [number, number] = [dz / run, -dx / run];
+const inset = -RAMP_SIDE[1] * RAMP_WIDTH / 2;
+export const EAST_PUMP_RAMP: [V3, V3] = [
+  foot, [aimX + inset * dx / dz, TENDING_DECK, lipZ + inset],
+];
 
 // Crawler lanes run through the marked mouths. Points face into the arena.
 export const PIPE_MOUTHS: { tail: V3; lip: V3 }[] = [

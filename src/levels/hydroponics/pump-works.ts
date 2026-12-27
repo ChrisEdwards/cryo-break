@@ -17,7 +17,7 @@ import { barX, box, Faces, plate, rod, tube, turn, type V2 } from '../kit/shape'
 import { edge, rail, ramp, stairs, type RailOptions } from '../kit/stairs';
 import { LAKE } from './pump-ice';
 import {
-  EAST_PUMP_RAMP, EAST_SHELF_RAMP, NORTH_STAIR, PUMP_FLOOR, PUMP_ISLAND, PUMP_PLAN, SHELF_FLOOR, VALVE, WEST_SHELF_RAMP,
+  EAST_PUMP_RAMP, RAMP_SIDE, RAMP_WIDTH, EAST_SHELF_RAMP, NORTH_STAIR, PUMP_FLOOR, PUMP_ISLAND, PUMP_PLAN, SHELF_FLOOR, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import { TENDING_DECK } from './tower-layout';
 import { RING } from '../../render/materials/ring';
@@ -58,7 +58,14 @@ function curb(p: Part, loop: Outline, width: number, y: number, o: { up?: number
 }
 
 const HOLES: Outline[] = [[[153.9, -61], [158.1, -61], [158.1, -52], [153.9, -52]], [[168, -47.6], [178, -47.6], [178, -43.4], [168, -43.4]]];
-export const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], [162.5, -93.5]];
+// Continue the grating out to the full width of the ramp. The slab, fascia and guards share this seam.
+function rampHead(offset: number): Outline[number] {
+  const [x, , z] = EAST_PUMP_RAMP[1];
+  return [x + RAMP_SIDE[0] * offset, z + RAMP_SIDE[1] * offset];
+}
+const east = rampHead(RAMP_WIDTH / 2), west = rampHead(-RAMP_WIDTH / 2);
+const cabinetEnd: Outline[number] = [177.7, east[1]];
+export const DECK: Outline = [[162.5, -100], [181, -100], [186.3, -93.5], east, west, cabinetEnd, [162.5, -93.5]];
 
 export function pumpFloors(b: LevelBuilder, shelf: Outline) {
   const dist = (x: number, z: number, line: Outline) => { let d = 1e9; line.forEach((a, i) => { const c = line[(i + 1) % line.length]!, dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }); return d; };
@@ -95,7 +102,12 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
   q.mergeAt(bulkhead({ color: AMBER, strength: 3, frost: 0.2 }, 0.16), mount([172.4, yd - 0.55, -96.8], [0, -1, 0], [1, 0, 0]));
   for (const z of [-94, -96.8, -99.6]) q.add('steel', box(z < -99 ? 18.4 : z < -96 ? 20.5 : 23, 0.12, 0.16, 0.008).translate(z < -99 ? 171.8 : z < -96 ? 172.8 : 174, yd - 0.49, z), { slide: true, frost: 0.25 });
   q.place(b, [0, 0, 0]);
-  edge(b, [186.2, yd, -93.5], [162.5, yd, -93.5], { fascia: 0.52, icicles: 0.55, frost: 0.4 });
+  const lip = ([x, z]: V2): V3 => [x, yd, z];
+  const trim = { fascia: 0.52, icicles: 0.55, frost: 0.4 };
+  edge(b, [186.2, yd, -93.5], lip(east), trim);
+  edge(b, lip(east), lip(west), { fascia: 0.52, frost: 0.4 });
+  edge(b, lip(west), lip(cabinetEnd), trim);
+  edge(b, lip(cabinetEnd), [162.5, yd, -93.5], trim);
   edge(b, [162.5, yd, -93.5], [162.5, yd, -99.8], { fascia: 0.52, icicles: 0.4, frost: 0.4 });
 }
 
@@ -103,7 +115,7 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
 export function pumpStairs(b: LevelBuilder) {
   const ice = { frost: 0.62 }, lit = { lanterns: { every: 3, glow: { strength: 2.8, wash: [0.9, 0.5] as [number, number] } } };
   stairs(b, ...NORTH_STAIR, 4.8, { icicles: true, frost: 0.4, tread: 'galv' });
-  ramp(b, ...EAST_PUMP_RAMP, 4.5, { deck: PUMP_DECK, frost: 0.3 });
+  ramp(b, ...EAST_PUMP_RAMP, RAMP_WIDTH, { deck: PUMP_DECK, frost: 0.3 });
   const [[sx, sy, sz], [, hy, hz]] = NORTH_STAIR, half = 2.4;
   for (const s of [-1, 1] as const) {
     const x = sx + s * (half - 0.05);
@@ -121,15 +133,19 @@ export function pumpStairs(b: LevelBuilder) {
   back.merge(controlBox(0.4, 0.5, 0.18, { lamp: JADE, text: 'STAIR LTG' }), 1.2, 1.1, -0.02, Math.PI);
   back.place(b, [sx, sy, sz + (hz - sz) * at]);
 
-  const [[ex, ey, ez], [fx, fy, fz]] = EAST_PUMP_RAMP, L = Math.hypot(fx - ex, fz - ez), nx = -(fz - ez) / L, nz = (fx - ex) / L;
-  for (const s of [-1, 1]) {
-    const o = s * 2.2;
-    guarded(b, [[ex + nx * o + (fx - ex) * 0.03, ey + 0.16, ez + nz * o + (fz - ez) * 0.03], [fx + nx * o, fy, fz + nz * o]], { ...ice, ...lit, lanterns: { ...lit.lanterns, side: s as 1 | -1 } });
+  const [[ex, ey, ez], [fx, fy, fz]] = EAST_PUMP_RAMP;
+  for (const s of [-1, 1] as const) {
+    const offset = s * (RAMP_WIDTH / 2 - 0.08);
+    const [x, z] = rampHead(offset);
+    const foot: V3 = [x + (ex - fx) * 0.97, ey + (fy - ey) * 0.03, z + (ez - fz) * 0.97];
+    // Keep the outside post's base plate on the grating as the rail turns.
+    const corner: V3 = s > 0 ? [x, fy, east[1] - 0.08] : [x, fy, z];
+    const end: V3 = s > 0 ? [185.9, fy, corner[2]] : [cabinetEnd[0] + 0.08, fy, cabinetEnd[1]];
+    guarded(b, [foot, corner, end], { ...ice, ...lit, lanterns: { ...lit.lanterns, side: s } });
   }
   // The landing's open edges. The lockers guard the stretch between the stair and the ramp.
   const d = TENDING_DECK;
   guarded(b, [[162.56, d, -99.6], [162.56, d, -93.7]], { ...ice, ice: 0.18, toe: true, lanterns: { every: 3, side: -1, glow: { strength: 2.8 } } });
-  guarded(b, [[182.45, d, -93.56], [185.9, d, -93.56]], { ...ice, toe: true });
   const row = new Part();
   for (let i = 0; i < 4; i++) row.merge(cabinet(1.38, 0.92, 0.46, { title: ['VALVE DRIVE', 'PUMP P-1', 'PUMP P-2', 'PUMP P-3'][i], doors: 2, seed: i + 2, frost: 0.35, lamps: i % 2 ? [0x9fe8b8] : [0xffc070, 0x9fe8b8], paint: i === 0 ? 'white' : 'sageLight' }), -2.1 + i * 1.4, 0, 0);
   rime(row, [-2.8, 0.95, 0.2], [2.8, 0.95, 0.2], { r: 0.05, seed: 6 });

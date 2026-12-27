@@ -27,6 +27,7 @@ From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the
 - You run at 11 m/s, dash 6 m (two charges) and jump 1.35 m. You are 1.8 m tall and 0.8 m wide, eyes at 1.62 m.
 - Steps up to 0.45 m are walked over; slopes up to 50° are climbable.
 - Routes need at least 1.8 m clear, or the off-centre passes of `walk` snag.
+- For a diagonal ramp, fit the landing to both top corners and bend each guard around its corner. In Pump Hall, aligning only the centre left one edge of a 4.5 m ramp 0.94 m short. Check both sides with separate walks near the rails.
 - Low cover is 1.2 m or less (jumpable). Full cover is 1.75 m or more.
 - Arenas: start about 20 m across, then tune by playing.
 
