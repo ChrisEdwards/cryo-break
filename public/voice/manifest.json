@@ -756,12 +756,6 @@
    "file": "spark-78a63c32.mp3",
    "sig": "55d3e4d2"
   },
-  "9f4a5a4e": {
-   "who": "spark",
-   "text": "See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line.",
-   "file": "spark-9f4a5a4e.mp3",
-   "sig": "3f6df4db"
-  },
   "f89c8d85": {
    "who": "spark",
    "text": "Blue card, in the crane booth. That opens the repair line.",
@@ -773,12 +767,6 @@
    "text": "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them.",
    "file": "spark-5d56561b.mp3",
    "sig": "8c106f6c"
-  },
-  "38cf16ed": {
-   "who": "spark",
-   "text": "Hot gun, more company. Cold gun, less company. I'm just saying.",
-   "file": "spark-38cf16ed.mp3",
-   "sig": "5ba114e8"
   },
   "6c758889": {
    "who": "spark",
@@ -905,6 +893,24 @@
    "text": "Please cool down, Engineer. I would rather send units than lose sleepers.",
    "file": "halcyon-b9ee95c1.mp3",
    "sig": "c52257da"
+  },
+  "a60459ab": {
+   "who": "spark",
+   "text": "There's a control room ahead. We can spot the freight lift from there.",
+   "file": "spark-a60459ab.mp3",
+   "sig": "4833f0d7"
+  },
+  "c31ccb58": {
+   "who": "spark",
+   "text": "See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line.",
+   "file": "spark-c31ccb58.mp3",
+   "sig": "cc6acbe1"
+  },
+  "992e89a9": {
+   "who": "spark",
+   "text": "And it runs cold. Finally, a gun HALCYON won't complain about.",
+   "file": "spark-992e89a9.mp3",
+   "sig": "4687a99d"
   }
  }
 }

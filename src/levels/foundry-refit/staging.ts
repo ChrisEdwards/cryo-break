@@ -73,7 +73,8 @@ export function crossing(g: Game) {
       motor.lookYaw = -1.03 * glance;
       motor.lookPitch = -0.22 * glance;
       motor.update(dt, velocity, -0.62 * glance);
-      at.copy(gate).lerp(pos.clone().setY(4.4 + glance * 2.45), THREE.MathUtils.smoothstep(t, 0, 1.1));
+      // It leads the eye across to the gate, then walks on into its bay while the view stays there.
+      at.copy(gate).lerp(pos.clone().setY(4.4 + glance * 2.45), THREE.MathUtils.smoothstep(t, 0, 1.1) * (1 - THREE.MathUtils.smoothstep(t, 8.2, 10)));
     },
     end() {
       root.removeFromParent();
@@ -87,35 +88,21 @@ export function inspection(g: Game) {
   const mount = new THREE.Group();
   mount.position.set(-64, -0.54, -117);
   g.scene.add(mount);
-  // Open service cradle, booster bell on the left, seeker on a gimbal on the right.
+  // Open service cradle. The satellite lies along it: engine bell left, sensor nose right, one panel folded and one off.
   for (const x of [-1.35, 0.65]) {
     part(g, mount, new THREE.BoxGeometry(0.3, 1.25, 1.1), 'interactive', x, -0.55, 0);
     part(g, mount, new THREE.CylinderGeometry(0.86, 0.86, 0.23, 12), 'cover', x, 0, 0).rotation.z = Math.PI / 2;
   }
-  part(g, mount, new THREE.CylinderGeometry(0.72, 0.72, 2.55, 12), 'main', -0.4, 0, 0).rotation.z = Math.PI / 2;
-  part(g, mount, new THREE.CylinderGeometry(0.63, 0.25, 0.86, 12), 'drum', -2.06, 0, 0).rotation.z = Math.PI / 2;
-  const eye = new THREE.Group();
-  eye.position.set(0.45, 0.1, 1.55);
-  part(g, mount, new THREE.BoxGeometry(0.52, 0.52, 1.4), 'drum', 0.45, 0, 0.88);
-  mount.add(eye);
-  part(g, eye, new THREE.SphereGeometry(0.69, 24, 16), 'cover', 0, 0, 0);
-  const lens = new THREE.Mesh(
-    new THREE.SphereGeometry(0.52, 24, 16),
-    new THREE.MeshStandardMaterial({
-      color: 0x061425,
-      metalness: 0.65,
-      roughness: 0.12,
-      emissive: 0x082c46,
-    }),
-  );
-  lens.position.z = 0.41;
-  eye.add(lens);
-  const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.13, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffab44 }),
-  );
-  pupil.position.z = 0.87;
-  eye.add(pupil);
+  part(g, mount, new THREE.BoxGeometry(2.5, 1.25, 1.25), 'cover', -0.4, 0.05, 0); // the foil-wrapped body
+  part(g, mount, new THREE.CylinderGeometry(0.63, 0.25, 0.86, 12), 'drum', -2.06, 0.05, 0).rotation.z = Math.PI / 2;
+  part(g, mount, new THREE.CylinderGeometry(0.4, 0.55, 0.5, 16), 'cover', 1.1, 0.05, 0).rotation.z = -Math.PI / 2;
+  part(g, mount, new THREE.CylinderGeometry(0.3, 0.3, 0.06, 20), 'tank', 1.37, 0.05, 0).rotation.z = Math.PI / 2; // a flat sensor window
+  for (let i = 0; i < 3; i++) part(g, mount, new THREE.BoxGeometry(1.5, 0.05, 1), 'blueCard', -0.4, 0.86 + i * 0.09, 0); // folded wing
+  const wing = part(g, mount, new THREE.BoxGeometry(3.4, 1.15, 0.05), 'blueCard', -0.4, 0.55, -1.75); // the other, on its stand
+  wing.rotation.x = -0.2;
+  const dish = part(g, mount, new THREE.SphereGeometry(0.62, 20, 8, 0, Math.PI * 2, 0, 0.95), 'cover', 0.35, 1.72, 0.1);
+  dish.rotation.x = Math.PI + 0.5;
+  part(g, mount, new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), 'drum', 0.35, 1.25, 0);
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(3.5, 1.1),
     new THREE.MeshBasicMaterial({
@@ -127,12 +114,74 @@ export function inspection(g: Game) {
   );
   screen.position.set(-0.45, -1.48, 2.44);
   mount.add(screen);
-  return () => {
-    const p = g.player.eye();
-    const d = p.sub(eye.getWorldPosition(new V()));
-    eye.rotation.order = 'YXZ';
-    eye.rotation.y = Math.atan2(d.x, d.z);
-    eye.rotation.x = -Math.atan2(d.y, Math.hypot(d.x, d.z));
+  return heatScreen(g, mount);
+}
+
+/** What its sensor sees: a cold grey room, and the one warm thing in it. SPARK never shows. */
+function heatScreen(g: Game, mount: THREE.Object3D) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!,
+    map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bench = new THREE.Group();
+  part(g, bench, new THREE.BoxGeometry(1.32, 0.92, 0.08), 'drum', 0, 0, -0.06);
+  part(g, bench, new THREE.BoxGeometry(0.08, 1.7, 0.08), 'drum', 0, -1.2, -0.08);
+  bench.add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ map, toneMapped: false })));
+  bench.position.set(1.15, 0.45, 2.35);
+  bench.rotation.y = Math.atan2(-7.2, 4.2);
+  mount.add(bench);
+  // The Engineer in a suit, seen as heat: hottest at the visor, the chest and the hands.
+  const person = new Path2D('M-9 -92 Q0 -104 9 -92 Q15 -78 8 -68 L24 -60 Q34 -34 38 -4 L29 0 L18 -32 L17 0 L20 66 L6 66 L0 14 L-6 66 L-20 66 L-17 0 L-18 -32 L-29 0 L-38 -4 Q-34 -34 -24 -60 L-8 -68 Q-15 -78 -9 -92 Z');
+  const at = new V(),
+    p = new V();
+  let due = 0,
+    time = 0;
+  const draw = () => {
+    const room = ctx.createLinearGradient(0, 0, 0, 256);
+    room.addColorStop(0, '#0b0f14');
+    room.addColorStop(0.62, '#1a2129');
+    room.addColorStop(1, '#0e1319');
+    ctx.fillStyle = room;
+    ctx.fillRect(0, 0, 384, 256);
+    ctx.strokeStyle = '#2a343e';
+    ctx.lineWidth = 7;
+    for (const x of [-20, 62, 322, 404]) ctx.strokeRect(x, 26, 1, 142); // the bay's frames, all one cold grey
+    ctx.strokeRect(-9, 168, 402, 1);
+    bench.getWorldPosition(at);
+    p.copy(g.player.pos).sub(at);
+    const away = Math.max(1.6, Math.hypot(p.x, p.z));
+    const side = Math.atan2(p.x, p.z) - bench.rotation.y;
+    const x = 192 + 190 * Math.sin(side),
+      size = Math.min(2.1, 5.6 / away);
+    ctx.save();
+    ctx.translate(x, 150);
+    ctx.scale(size, size);
+    ctx.shadowColor = '#ff5a1e';
+    ctx.shadowBlur = 26 + 4 * Math.sin(time * 2.4); // breathing
+    const heat = ctx.createRadialGradient(0, -44, 4, 0, -30, 96);
+    heat.addColorStop(0, '#fffbe0');
+    heat.addColorStop(0.3, '#ffd05a');
+    heat.addColorStop(0.62, '#ff6a24');
+    heat.addColorStop(1, '#8a1e3c');
+    ctx.fillStyle = heat;
+    ctx.fill(person);
+    ctx.restore();
+    ctx.strokeStyle = '#f4f7f8';
+    ctx.lineWidth = 1.5;
+    const w = 46 * size,
+      h = 92 * size;
+    ctx.strokeRect(x - w, 150 - 1.1 * h, 2 * w, 1.85 * h);
+    ctx.fillStyle = 'rgba(0,0,0,.16)';
+    for (let y = (time * 30) % 4; y < 256; y += 4) ctx.fillRect(0, y, 384, 1.4);
+    map.needsUpdate = true;
+  };
+  return (dt: number) => {
+    time += dt;
+    if ((due -= dt) > 0) return;
+    due = 0.08;
+    draw();
   };
 }
 

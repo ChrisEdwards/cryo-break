@@ -9,14 +9,14 @@ it('carries the coolant into the next level, and reads an older save without any
   expect(cloneLoadout({ ...kit, coolant: 42 }).coolant).toBe(42);
   expect(cloneLoadout(kit).coolant).toBeUndefined();
 });
-it('freezes a robot with one canister on it, and the Titan with two', () => {
+it('freezes a robot with one canister on it, and the Titan with three', () => {
   expect(T.quench.frost).toBeGreaterThanOrEqual(T.combat.frostThreshold);
-  expect(T.quench.frost * 0.6).toBeLessThan(T.combat.frostThreshold);
-  expect(T.quench.frost * 0.6 * 2).toBeGreaterThanOrEqual(T.combat.frostThreshold);
+  expect(T.quench.loader * 2).toBeLessThan(T.combat.frostThreshold);
+  expect(T.quench.loader * 3).toBeGreaterThanOrEqual(T.combat.frostThreshold);
 });
 it('gives the Titan fight more canisters than it takes, and nothing twice', () => {
   const found = L.stores.filter((s) => s.kind === 'coolant').reduce((n, s) => n + s.amount, 0);
-  expect(found + 10).toBeGreaterThanOrEqual(5 * 2 * 2); // five freezes, missing every other shot
+  expect(found + 10).toBeGreaterThanOrEqual(5 * 3 * 2); // five freezes, missing every other shot
   expect(L.stores.filter((s) => s.kind === 'health')).toHaveLength(2);
 });
 it('hangs the gun across the only way out of the Tool Crib', () => {

@@ -34,6 +34,11 @@ export function floor(b: LevelBuilder) {
       ]],
     })),
   );
+  // Taking the amber card drops one more crew between you and its door.
+  b.data.waves.push({ id: 'cache', trigger: 'cache_open', onDone: 'clear_cache', waves: [[
+    ...[186, 194, 212].map(a => ({ type: 'crawler' as const, pos: L.feet(L.repair(a, 64.5), 9.4), hang: true })),
+    { type: 'wasp' as const, pos: L.feet(L.repair(218, 60), 5) },
+  ]] });
   b.data.pickups.push(
     { kind: 'overcharge', pos: [-49, 0.8, -9] },
     { kind: 'cells', amount: 80, pos: [-54, -2.2, -19] },
@@ -45,7 +50,7 @@ export function floor(b: LevelBuilder) {
     { kind: 'coolant', amount: 6, pos: L.feet(L.repair(182,63),3.8) },
     { kind: 'cells', amount: 75, pos: L.feet(L.repair(190,54),-2.2) },
     { kind: 'health', amount: 30, pos: L.feet(L.repair(196,53),-2.2) },
-    { kind: 'card_amber', pos: [-60,-2.2,-109], lockedUntil: 'bay_clear' },
+    { kind: 'card_amber', pos: L.amberCard },
     { kind: 'coolant', amount: 10, pos: [-63,-2.2,-110] },
   );
 }

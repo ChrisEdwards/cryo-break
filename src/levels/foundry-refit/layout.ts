@@ -232,7 +232,16 @@ export const store = lineAngles
 // A recessed observation slot across the inside of the bend, high enough to see the inspection light.
 export const slot = line.filter((_, i) => lineAngles[i] >= 178).map((p) => p.left);
 export const recess = [...slot, repair(241, 39), repair(178, 39)];
-export const repairOutline = [...blue, ...line.map((p) => p.left), ...bayEntry, ...line.map((p) => p.right).reverse()];
+/** The pattern loft: a dog-leg behind the biggest pattern on the high lane. The amber card is round the corner, so neither lane shows it. */
+const outside = (a: number, d: number) => repair(a, 58 + widthAt(a) + d);
+export const loft: Outline = [outside(202, 0), outside(202, 1.2), outside(206, 1.2), outside(210, 1.2), outside(210, 5.4), outside(206, 5.4), outside(202, 5.4), outside(198, 5.4), outside(198, 0)];
+export const amberCard = feet(outside(208, 3.3), 3.8);
+export const repairOutline = [
+  ...blue,
+  ...line.map((p) => p.left),
+  ...bayEntry,
+  ...lineAngles.map((a, i) => (a === 202 ? loft : a === 198 ? [] : [line[i].right])).reverse().flat(),
+];
 
 /** What the fight gives you, once each: cells and canisters round the ring, health where you have to go and get it. */
 export const stores: { kind: 'cells' | 'coolant' | 'health'; amount: number; at: V3 }[] = [

@@ -46,7 +46,9 @@ it('accepts cold immediately after a break, and another canister prolongs the fr
   for (let i = 0; i < 20; i++) {
     loader.mode = 'staggered';
     loader.quenchHit(110);
-    expect(loader.frost).toBe(66);
+    loader.quenchHit(55); // at the edge of the burst it counts the same
+    expect(loader.frozen).toBe(0);
+    expect(loader.frost).toBe(2 * T.quench.loader);
     loader.quenchHit(110);
     expect(loader.frozen).toBe(4.5);
     loader.quenchHit(110);
@@ -81,7 +83,7 @@ it.each([
     emit: vi.fn(),
     hud: { toast: vi.fn() },
   } as unknown as Game);
-  Object.assign(script, { scenes: { tick: vi.fn() }, crawlers, blue: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
+  Object.assign(script, { scenes: { tick: vi.fn() }, crawlers, blue: vi.fn(), amber: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
   script.update();
   expect(collectPickup).not.toHaveBeenCalled();
   zone.id = id;
@@ -200,11 +202,11 @@ it.each(['damage','close','frozen','kill'])('wakes the whole waiting crew on %s'
   }
 });
 
-it('requires both the blue card and the last kill, then amber for dispatch and a return trip for the mouth', () => {
+it('requires both the blue card and the last kill, then amber and a clear line for the bay, the satellite for dispatch and a return trip for the mouth', () => {
   const cards = new Set<string>(), flags = new Set<string>();
-  const blue = vi.fn(), mouth = vi.fn(), dispatch = vi.fn();
+  const blue = vi.fn(), amber = vi.fn(), mouth = vi.fn(), dispatch = vi.fn();
   const script = new Casting({cards,flags} as unknown as Game);
-  Object.assign(script,{blue,mouth,dispatch});
+  Object.assign(script,{blue,amber,mouth,dispatch});
   function check(b:boolean,d:boolean,m:boolean) {
     script['gates']();
     expect(blue).toHaveBeenLastCalledWith(b);
@@ -220,6 +222,12 @@ it('requires both the blue card and the last kill, then amber for dispatch and a
   check(true,true,true);
   cards.add('cyan');
   cards.add('amber');
+  check(false,true,true);
+  expect(amber).toHaveBeenLastCalledWith(true);
+  for (const f of ['clear_hooks0','clear_hooks1','clear_cache']) flags.add(f);
+  check(false,true,true);
+  expect(amber).toHaveBeenLastCalledWith(false);
+  flags.add('bay_clear');
   check(false,false,true);
   Object.assign(script,{inbound:true});
   check(false,false,false);

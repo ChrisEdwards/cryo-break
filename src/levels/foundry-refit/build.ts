@@ -254,6 +254,10 @@ function repair(b: LevelBuilder) {
     }
     slab(b, entry, 0);
     slab(b, end, -3);
+    slab(b, L.loft, 3, 'stair');
+    blockMesh(b, 'amberCard', between(L.feet(L.bayEntry[0], 4.2), L.feet(L.bayEntry[1], 4.2), 0.3));
+    b.lamp([-77.5, 3, -107], 0xffb23a, 70, 11);
+    b.lamp([L.amberCard[0], 6, L.amberCard[2]], 0xffb23a, 60, 13);
     ceiling(b, outline, 13);
     strip(b, L.line, -3.3);
     strip(b, L.store, -3.08, 'stair');

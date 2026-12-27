@@ -1,7 +1,14 @@
+import type { Game } from '../../game/game';
 import type { GuideLine } from '../../game/guided';
+
+/** Both banks of hooks, and the crew that drops when you take the amber card. */
+export const lineClear = (g: Game) => ['clear_hooks0', 'clear_hooks1', 'clear_cache'].every((f) => g.flags.has(f));
 
 // The locked script is in docs/level-3/script.md. Heat lines are reserved for the squad pass.
 export const lines = {
+  open: [
+    { who: 'spark', text: "There's a control room ahead. We can spot the freight lift from there." },
+  ],
   pipe: [
     { who: 'spark', text: "That pipe's full of coolant. Shoot it." },
   ],
@@ -11,15 +18,15 @@ export const lines = {
     { who: 'spark', text: "Sorry… old habit." },
   ],
   window: [
-    { who: 'spark', text: "See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line." },
     { who: 'spark', text: "Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'" },
+    { who: 'spark', text: "See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line." },
   ],
   blue: [
     { who: 'spark', text: "Blue card, in the crane booth. That opens the repair line." },
   ],
   issue: [
     { who: 'spark', text: "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them." },
-    { who: 'spark', text: "Hot gun, more company. Cold gun, less company. I'm just saying." },
+    { who: 'spark', text: "And it runs cold. Finally, a gun HALCYON won't complain about." },
   ],
   satellite: [
     { who: 'player', text: "…That's one of mine." },

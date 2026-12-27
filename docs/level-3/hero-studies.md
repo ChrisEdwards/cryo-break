@@ -21,12 +21,6 @@ Run `npm run -s playtest -- hydroponics --size 1600x900 --out /tmp/ladle --run s
 
 Single colour pass, counting meshes and geometry before shadows. The pump body is 44,392 triangles in one draw. The ladle went from 26,492 in five to 34,150 in six. No emissive metal. This is a prop count, not a frame-rate measurement.
 
-## Satellite · reference before modelling
+## Satellite
 
-[Story sequence](script.md#7-the-satellite) puts a serviced civilian weather instrument in a cradle. Keep the cover intact. [NASA's TIRS engineering account](https://science.nasa.gov/missions/landsat/engineering-the-future-by-building-on-the-landsat-legacy/) describes a black baffle ahead of the telescope to reject stray light. Recess the glass inside stepped dark rings. Use the stand-in's pivot (0.45, 0.1, 1.55) and the script's 3.3 m inspection distance.
-
-### Satellite comparison
-
-The same command photographs the Level 1 CS-7 pod body and the satellite at 7.1 m, 3.3 m and 3.6 m. The pod reference uses its painted kit geometry without glass or screen overlays. At the approach, the first satellite lacked the service connections visible on the pod. Three looped lines now expose the open side of the bus. At inspection the first plate looked down because the viewer aimed at a local point from a world-space rig. The revised rig targets the camera in world space. The second plate shows the full black aperture and twelve reflected lamps. From the side, the new bearing caps outline the turn and the reflection shifts across the glass. The hood reflection is procedural, not a live capture of room lighting.
-
-The pod body draws 18,830 triangles in one mesh. The satellite went from 17,720 in five to 20,656 in six. The returned eye pivots independently. Leave the existing service screen and its script with the room.
+Dropped. The study was built round an eye that followed you, and Chris found it creepy. Model it from `reference-images/foundry-refit/LB1`, `LB2` and `FM3` instead.

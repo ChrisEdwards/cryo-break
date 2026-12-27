@@ -1,8 +1,8 @@
 # Level 3 script
 
-**The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
+**The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26, and again after playing it on 2026-12-27 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
 
-All 30 lines are recorded. The three squad lines are reserved while heat squads are off.
+All 31 lines are recorded. The three squad lines are reserved while heat squads are off.
 
 ## What the story does here
 
@@ -17,7 +17,10 @@ All 30 lines are recorded. The three squad lines are reserved while heat squads 
 
 ## 1. Quench channel
 
-**As the first robots come into view,** below a coolant pipe with a flange you can shoot. Skipped if you already have.
+**Over the fade-in,** so you know where you are going.
+- SPARK: *"There's a control room ahead. We can spot the freight lift from there."*
+
+**As the coolant pipe comes into view,** before its robots move. They wait under it until you come close, shoot, or have had time to act on the line. Skipped if you already shot it.
 - SPARK: *"That pipe's full of coolant. Shoot it."*
 
 **After the fight,** in the first quiet. It works whether or not you shot the pipe.
@@ -27,9 +30,9 @@ All 30 lines are recorded. The three squad lines are reserved while heat squads 
 
 ## 2. Control room
 
-**One skippable guided moment, at the window.** The view goes across the casting floor to the freight lift's lit gate; then heavy steps, and the Titan walks past the glass on the casting floor, 2 m below you, its chest at your eye level, unarmed, optics pale, into its bay in the same wall. On the way it blots out the gate's light.
-- SPARK: *"See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line."*
+**One skippable guided moment, at the window.** Heavy steps, and the Titan walks past the glass on the casting floor, 2 m below you, its chest at your eye level, unarmed, optics pale, into its bay across the hall. It blots out the freight gate's light on the way, and the view stays on the gate when it has gone. The moment ends with the second line.
 - SPARK, whispering, as the Titan passes: *"Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'"*
+- SPARK: *"See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line."*
 
 ## 3. Ingot gallery
 
@@ -40,15 +43,15 @@ All 30 lines are recorded. The three squad lines are reserved while heat squads 
 
 **As the quench gun comes into your hands,** walking in. It plays on as you go down the ramp.
 - SPARK: *"Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them."*
-- SPARK: *"Hot gun, more company. Cold gun, less company. I'm just saying."*
+- SPARK: *"And it runs cold. Finally, a gun HALCYON won't complain about."*
 
 ## 5. Casting floor, and 6. Repair line
 
-No lines.
+No lines. The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
 
 ## 7. The satellite
 
-**One skippable guided moment,** at the last work bay, once the repair line is clear. A satellite in a cradle, half taken apart: a small rocket motor, a glassy heat-seeker eye on its nose. A screen: *WEATHER SAT · UNIT 0412 · RETURNED FOR SERVICE* (the civilian cover; the dialogue carries the reveal, not the screen). The room's sound thins as you get close. **Its eye turns and follows you,** the warmest thing in the room, and ignores SPARK.
+**One skippable guided moment,** in the last bay, behind the amber door. A satellite in a cradle, half taken apart: foil, folded solar panels, a dish, a small rocket motor, and a flat square sensor window under a cloth. No eye (Chris: "creepy"). A screen: *WEATHER SAT · UNIT 0412 · RETURNED FOR SERVICE* (the civilian cover; the dialogue carries the reveal, not the screen). The room's sound thins as you get close. **A bench screen shows what its sensor sees:** a cold grey room and one warm shape, you.
 
 - Player: *"…That's one of mine."*
 - SPARK: *"One of your what?"*
@@ -67,7 +70,7 @@ No squad and no wave may start during it. Save a checkpoint when it ends, so dyi
 
 ## 8. The Titan
 
-**As you come out of the tunnel with the amber card.** Its footsteps have been overhead, and its shadow is across the mouth. It steps out of its bay, between you and the gate, which stays locked until it falls.
+**As you come out of the tunnel.** Its footsteps have been overhead, and its shadow is across the mouth. It steps out of its bay, between you and the gate, which stays locked until it falls.
 - HALCYON: *"That is far enough, Engineer."* Its pale optics turn amber.
 - SPARK: *"…It noticed us."*
 

@@ -9,9 +9,11 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 | Your job | Read |
 |---|---|
 | **Build the blockout** | [blockout.md](blockout.md): decisions, units, handoffs. Then the room below, its lines and its shape on the map. Skill `room-blockout` |
+| **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), then [dressing.md](dressing.md). Skill `room-finish` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
 | What the game has now | [the as-built map](as-built-map.html), `src/levels/foundry/`. Both go when the redesign replaces them |
+| Music | skill `music` |
 | Method | skills `level-design`, `room-blockout`, `level-refit`, `new-enemy` |
 
 Items marked **[proposal]** are Claude's and need Chris's word before they are built.
@@ -25,12 +27,12 @@ Heights are metres above the casting floor; x east, z south.
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
 | 1 | **Quench channel** | passage fight | 2 | An S-bend. In at 0, down 2 into the frozen trench, up to +2 | Out of the riser. First robots, under a coolant pipe you can shoot; you see crawlers' feet through a grating overhead first |
-| 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The lift's gate across the hall, then the Titan walks past, chest at your eye level |
+| 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The Titan walks past, chest at your eye level, then the lift's gate behind it |
 | 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
 | 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
 | 5 | **Casting floor, first visit** | arena | 4 | An oval, 74 × 66 m, very high. *The casting floor*, below | The first big fight. The blue door stays locked until the room is clear. A second threat and a refill on the east side draw you all the way round |
 | 6 | **Repair line** | gauntlet | 4 | A 90 m curve that splits round a hung chassis. In at 0; low lane −3, high lane +3; they rejoin at −3 | Blue card. Robots drop off the overhead hooks into the low lane. The high lane is the **pattern store**: giant wooden forms for the Titan's own grabs, supplies, no extra fight. A window across the bend shows the last bay's light |
-| 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | The satellite in the middle, the amber card by the way out |
+| 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | Behind the amber door. The satellite in the middle, half taken apart |
 | | **Tunnel** | quiet | 1 | −3 down to −6 under the Titan's bay, up to 0 over the last 17 m | Its footsteps overhead. Its shadow falls across the mouth before you come out |
 | 8 | **Casting floor, second visit** | boss | 5 | As room 5 | The Titan, between you and the gate |
 | 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
@@ -113,7 +115,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 | Ingot gallery (B) | Opened out into a fan on the same curve, with the trench and rack aisle |
 | Casting floor (C) | Rebuilt as the oval hall. The two pits, the mould line and the perimeter catwalk go |
 | Repair line (D) | Rebuilt as the curve, with ordinary factory trusses (Chris: a cathedral "sounds odd in a foundry"). Its conveyor and hanging robots stay. No door to the furnace hall |
-| Test bay (Q) | Goes, and the Nova Mortar with it. The round last bay holds the amber card |
+| Test bay (Q) | Goes, and the Nova Mortar with it. The amber card is in the pattern loft, off the repair line's high lane |
 | Tool Crib (E) | Moves between the gallery and the casting floor |
 | Quench channel (H) | New, on the east side, ending at the control room |
 | Freight lift (I) | Moves to the casting floor's north wall, in a round shaft, and goes **up**. Today it sinks, and its sign says LOWER DECKS. It gets a counterweight you can see |

@@ -15,6 +15,7 @@ const palette = {
   drum: [0x79878c, 0x8e9ca0],
   main: [0x3d6a73, 0x4b7c86],
   blueCard: [0x1268b3, 0x279de8],
+  amberCard: [0xb87a10, 0xffc13a],
   seal: [0x692f36, 0x803e47],
   // The inside of a drained tank: its lining, the stain below the old waterline, and the dish it drains to.
   tank: [0x74867f, 0x82948c],

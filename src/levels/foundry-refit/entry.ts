@@ -33,7 +33,7 @@ export function entry(b: LevelBuilder) {
     ]] },
   );
   b.data.triggers.push(
-    { id: 'under_grate', min: [-6, -3, -54], max: [11, 5, -46], once: true },
+    { id: 'pipe_seen', min: [-6, -3, -68], max: [11, 5, -46], once: true },
     { id: 'in_gallery', min: [-65, -4, 9], max: [-5, 8, 26], once: true },
   );
   b.data.pickups.push(

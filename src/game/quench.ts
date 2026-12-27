@@ -187,7 +187,10 @@ export class Quench {
     for (const s of this.sheets) {
       s.update(dt);
       if (!s.cold) continue;
-      for (const e of g.enemies) if (this.treads(e, s.centre)) this.chill(e, K.tread * dt);
+      for (const e of g.enemies) if (this.treads(e, s.centre)) {
+        if (e.holdsQuench) e.frostHold = K.cling; // too big for a sheet of ice to finish the job: it only keeps the cold in
+        else this.chill(e, K.tread * dt);
+      }
     }
   }
   /** where in this stretch of its flight it comes closest to a robot, if that is close enough to set it off */

@@ -314,14 +314,24 @@ if ((globalThis.store ?? high) && (pl.pos.y < 1 || pl.pos.x > -110)) {
 }
 go(line.slice(nearest(line), 5));
 fight('hooks1', line.slice(4, 10));
-if (pl.pos.y < 0 && pl.pos.z > -96) line = r.low.slice(1);
+// The amber card is in the loft off the high lane: from the low lane that means going back up from the end.
+// Stop short of the amber door: it is shut until the card and the last crew are done.
+if (pl.pos.y < 0) go(r.low.slice(nearest(r.low), -2));
+{
+  const up = [...r.store.slice(9)].reverse();
+  if (pl.pos.y < 1) go(up.slice(nearest(up)));
+  go(r.loft.slice(Math.min(1, nearest(r.loft)), 7));
+  check(g.cards.has('amber'), 'amber');
+  go(r.loft.slice(7));
+}
+fight('cache', [r.loft[1], r.loft[0], ...r.store.slice(9, 12)]);
+line = pl.pos.y < 0 ? r.low : r.store;
 go(line.slice(nearest(line)));
 go(r.bay.slice(0, 2));
 for (let i = 0; i < 150 && !g.flags.has('bay_clear'); i++) step(globalThis.skipFoundry ? ['Space'] : [], false, 1);
 check(g.flags.has('bay_clear'), 'satellite');
 go(r.tunnel.slice(0, 2));
-check(g.cards.has('amber'), 'amber');
-report.push(['amber', Math.round(elapsed), pl.health, storeRack?.taken]);
+report.push(['bay', Math.round(elapsed), pl.health, storeRack?.taken]);
 go(r.tunnel.slice(2));
 check(g.script.titan, 'boss');
 if (globalThis.full) {

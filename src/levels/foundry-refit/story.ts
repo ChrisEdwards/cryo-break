@@ -3,12 +3,12 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { GuideHandle, GuideLine } from '../../game/guided';
 import { T } from '../../tuning';
-import { lines } from './lines';
+import { lineClear, lines } from './lines';
 import { crossing, freight, inspection, warning } from './staging';
 
 export function story(g: Game) {
   const loader = crossing(g),
-    follow = inspection(g),
+    watch = inspection(g),
     hoist = freight(g),
     shadow = warning(g);
   const lens = new Vector3(-63.55, -0.54, -115.45);
@@ -35,11 +35,13 @@ export function story(g: Game) {
   }
   return {
     reset,
+    /** has this group been said, or skipped? */
+    told: (group: string) => !g.dialogue.pending(group),
     dispose() {
       if (hushed) audio.setVacuum(0);
     },
     event(id: string) {
-      if (id === 'under_grate')
+      if (id === 'pipe_seen')
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
       if (id === 'channel_clear') talk('quiet', lines.quiet);
       if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
@@ -54,11 +56,14 @@ export function story(g: Game) {
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';
+      if (!g.flags.has('opened')) {
+        g.flags.add('opened');
+        talk('open', lines.open);
+      }
       if (zone === 'control' && (p.x < -6 || p.z > 0) && idle && !g.flags.has('loader_seen')) {
-        guide = g.guided([-36, 4, -59], [lines.window[0], { ...lines.window[1], onStart: loader.begin }], {
+        guide = g.guided([-36, 4, -59], [{ ...lines.window[0], onStart: loader.begin }, { ...lines.window[1], after: T.foundry.gateLine }], {
           camera: loader.shot,
           id: 'loader',
-          linger: T.foundry.crossing - 4,
           breakOnDamage: false,
           onEnd(reason) {
             loader.end();
@@ -67,8 +72,8 @@ export function story(g: Game) {
         });
       }
       loader.tick(dt);
-      const clear = g.flags.has('clear_hooks0') && g.flags.has('clear_hooks1');
-      if (zone === 'last') follow();
+      const clear = lineClear(g);
+      if (zone === 'last') watch(dt);
       const near = clear && zone === 'last' && !g.flags.has('bay_clear');
       if (near !== hushed) {
         hushed = near;

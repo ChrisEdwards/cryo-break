@@ -347,3 +347,8 @@ The full set of grilling rounds, with Chris's reasoning.
 240. **You can run between the Titan's legs,** and the wrench meets its nearest leg. One 4 m wide cylinder had stood for its whole body.
 241. **The quench gun lobs canisters instead of spraying.** Chris couldn't tell how far the spray reached, and it ate ammunition. You watch a canister fly, and the ice shows what it did.
 242. **The Titan fight's supplies don't refill.** Chris: it was "not realistic", and he only survived on heals that kept coming back. So the Titan had to get fairer: freezing stops its attack, a shatter makes it reel and drops one health.
+243. **A card is something you find.** Chris, after playing: "It looked like the amber keycard was right in front of the amber door. That makes no sense." It moved to the pattern loft off the repair line's high lane, and the amber door to the last bay's entrance.
+244. **The satellite has no eye.** Chris: "creepy", and not part of the story. A bench screen with a heat picture of you says the same thing: *we're just warm.*
+245. **The Titan needs three canisters to freeze.** Chris: "too easy to freeze". The charged wrench stays as it was.
+246. **In the control room the Titan comes first and the gate second,** because each line then leads to the next, and the scene ends on where to go. The old order left the letterbox up with nobody talking.
+247. **Codex paints the pictures; Claude writes the prompts.** Chris wasn't happy with pictures Codex had prompted for itself. One master is approved first and attached to all the rest.

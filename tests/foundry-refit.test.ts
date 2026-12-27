@@ -224,7 +224,11 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
       }
       expect(bank.waves.flat().every(e => e.hang || e.type === 'wasp')).toBe(true);
     }
-    expect(pickups.find(p=>p.kind==='card_amber')?.lockedUntil).toBe('bay_clear');
+    // The amber card is off the high lane, round a corner: neither lane passes it, and it is nowhere near the door it opens.
+    const amber = new Vector3(...pickups.find(p=>p.kind==='card_amber')!.pos);
+    for (const path of [config.routes.low, config.routes.store]) for (const [x, y, z] of path) expect(amber.distanceTo(new Vector3(x, y + 1, z))).toBeGreaterThan(7);
+    expect(amber.distanceTo(new Vector3(...L.feet(L.bayEntry[0], -2)))).toBeGreaterThan(25);
+    expect(waves.find(w => w.id === 'cache')!.trigger).toBe('cache_open');
     expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(2);
     expect(pickups.filter(p=>p.kind==='health')).toHaveLength(4);
   } finally { physics.world.free(); }

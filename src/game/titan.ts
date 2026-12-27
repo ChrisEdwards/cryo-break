@@ -889,8 +889,10 @@ export class Titan extends Enemy {
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
   quenchHit(amount: number) {
-    if (this.casting && !this.dead && this.mode !== 'enter' && this.frozen > 0) this.frozen += T.quench.extend;
-    else super.quenchHit(amount);
+    if (!this.casting) return super.quenchHit(amount);
+    if (this.dead || this.mode === 'enter') return;
+    if (this.frozen > 0) this.frozen += T.quench.extend;
+    else super.applyFrost(T.quench.loader); // the same for every canister, wherever it bursts
   }
   get holdsQuench() { return !!this.casting; }
   applyFrost(amount: number) {

@@ -59,6 +59,11 @@ const after = {
     sl2: async () => { game.script.lift.place(7.4); }, // on the way up
     sl3: async () => { game.script.lift.place(11.9); }, // the Deck 3 landing coming down to meet you
   },
+  'foundry-refit': {
+    rl5: async () => { await c.load(level); game = c.game; p.ready(() => c.thaw()); }, // every door shut again
+    lb1: async () => { for (const f of ['clear_hooks0', 'clear_hooks1', 'clear_cache']) game.flags.add(f); game.cards.add('amber'); game.flags.add('bay_clear'); },
+    tn2: async () => { game.flags.add('titan_dead').add('opened').add('loader_seen'); game.script.mouth(false); game.script.gate(false); }, // the way out is open
+  },
 };
 for (const code of codes) {
   game.player.god = true;

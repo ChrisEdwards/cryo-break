@@ -4,15 +4,17 @@ import type { Crawler } from '../../game/crawler';
 import { ring } from './pursuit';
 import { BoxGeometry, CylinderGeometry, Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
+import type { CueId } from '../../audio/score';
 import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
 import { blockoutMaterial, checkerUV } from '../shared/blockout';
 import { fitPipe, readyCrews } from './entry';
+import { lineClear } from './lines';
 import * as L from './layout';
 
 // A shutter spans the actual chord, including the diagonal tunnel and freight sills.
-function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, role: 'interactive' | 'blueCard' = 'interactive') {
+function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, role: 'interactive' | 'blueCard' | 'amberCard' = 'interactive') {
   const dx = b[0] - a[0],
     dz = b[1] - a[1],
     width = Math.hypot(dx, dz);
@@ -34,6 +36,8 @@ export class Casting {
   titan?: Titan;
   private scenes!: ReturnType<typeof story>;
   onEmit(id: string) { this.scenes?.event(id); }
+  onCard(card: string) { if (card === 'amber') this.g.emit('cache_open'); }
+  musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : 'forge'; }
   dispose() { this.scenes?.dispose(); }
   hostilitiesHeld() { return this.g.guide.active?.id === 'satellite'; }
   private gate!: ReturnType<typeof shutter>;
@@ -55,6 +59,7 @@ export class Casting {
   private marked = false;
   private dispatch!: ReturnType<typeof shutter>;
   private blue!: ReturnType<typeof shutter>;
+  private amber!: ReturnType<typeof shutter>;
   private mouth!: ReturnType<typeof shutter>;
   constructor(private g: Game) {}
   init() {
@@ -63,6 +68,7 @@ export class Casting {
     this.gate = shutter(g, L.gate, 12);
     this.dispatch = shutter(g, L.exit, 4, -3);
     this.blue = shutter(g, L.blue, 5, 0, 'blueCard');
+    this.amber = shutter(g, L.bayEntry, 7, -3, 'amberCard');
     this.mouth = shutter(g, L.returning, 4);
     this.seals = [shutter(g, L.issue, 4)];
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
@@ -101,7 +107,7 @@ export class Casting {
     this.g.player.teleport(approach, yaw);
     for (const e of [...this.g.enemies]) this.g.removeEnemy(e);
     this.g.cards.add('cyan'); this.g.cards.add('amber');
-    this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear');
+    this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear'); this.g.flags.add('opened');
     this.mouth(false); this.dispatch(false);
     // what you would be carrying by now
     this.g.weapons.owned.add('quench');
@@ -164,6 +170,16 @@ export class Casting {
       e.alert();
     }
   }
+  /** The first crew works on under the pipe until SPARK has had time to point at it, or you start something. */
+  private pipeCrew(dt: number) {
+    const g = this.g;
+    if (!g.flags.has('pipe_seen') || g.flags.has('under_grate')) return;
+    if (this.scenes.told('pipe')) this.pipeTold += dt;
+    const crew = g.waves.find(w => w.def.id === 'channel')!.stages[0];
+    const near = crew.some(e => !e.dead && !e.suspended && e.pos.distanceTo(g.player.pos) < T.foundry.pipeNear);
+    if (near || this.pipeTold > T.foundry.pipeGrace || g.flags.has('pipe_burst') || crew.some(e => e.dead || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0)) g.emit('under_grate');
+  }
+  private pipeTold = 0;
   private checkCrews() {
     const g = this.g;
     for (let i = this.waiting.length - 1; i >= 0; i--) {
@@ -204,7 +220,8 @@ export class Casting {
     const g = this.g;
     const returned = this.inbound || g.flags.has('titan_dead');
     this.blue(!this.unlocked && (this.inside || !g.cards.has('cyan') || !g.flags.has('casting_clear')));
-    this.dispatch(!this.unlocked && !g.cards.has('amber'));
+    this.amber(!this.unlocked && !(g.cards.has('amber') && lineClear(g)));
+    this.dispatch(!this.unlocked && !g.flags.has('bay_clear'));
     this.mouth(!this.unlocked && (this.inside || !returned));
   }
   unlockTraversal() {
@@ -256,6 +273,7 @@ export class Casting {
     if (this.unlocked || g.player.dead) return;
     this.scenes.tick(dt, !!this.titan);
     if (g.flags.has('titan_dead')) return;
+    this.pipeCrew(dt);
     this.checkCrews();
     this.issue(dt);
     if (this.tried === 2 && this.crawlers.every(e => e.dead)) {
@@ -336,9 +354,9 @@ export class Casting {
         : !this.g.cards.has('cyan')
           ? 'Take the blue card from the crane booth in the ingot gallery.'
           : !this.g.flags.has('casting_clear') ? 'Clear the casting floor to open the blue door.'
-          : this.g.flags.has('clear_hooks1') && this.g.flags.has('clear_hooks0') && !this.g.flags.has('bay_clear') ? 'Inspect the satellite in the last bay.'
-          : !this.g.flags.has('bay_clear') ? 'Clear the repair line beyond the blue door.'
-          : !this.g.cards.has('amber') ? 'Take the amber card in the last bay.'
+          : !this.g.cards.has('amber') ? 'Find the amber card on the repair line, beyond the blue door.'
+          : !lineClear(this.g) ? 'Clear the repair line to open the amber door.'
+          : !this.g.flags.has('bay_clear') ? 'Go through the amber door at the end of the repair line.'
           : 'Return through the dispatch tunnel.';
   }
 }

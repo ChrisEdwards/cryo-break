@@ -52,6 +52,9 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  "There's a control room ahead. We can spot the freight lift from there.": '[brisk, quietly hopeful]',
+  "See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line.": '[hushed, relieved, practical]',
+  "And it runs cold. Finally, a gun HALCYON won't complain about.": '[dry, pleased]',
   "You're absolutely right!": '[bright, emphatic]',
   "I didn't say anything.": '[low, gravelly, dry]',
   "Sorry… old habit.": '[sheepish]',
