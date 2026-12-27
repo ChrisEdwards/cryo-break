@@ -86,6 +86,9 @@ The blockout wins on every position and size.
 - **IG1:** the gallery has a small monorail hoist and no crane or cab. The space through the right-hand doorway is the low control room, not a hall.
 - **RL1:** no handrail along the upper gallery's edge, and the machines hang as high as on the plate. The wooden patterns are finer than this: see FM5.
 - **QC1:** the ramp drops 2 m, steeper than it looks here.
+- **LB1:** the satellite lost its rocket motor: the bell nozzle belongs at its left end (FM3). The way out is as wide and high as the plate's opening, not a small hatch. Wear: a clean room, not a showroom, so add a few scuffs and tyre marks.
+- **FL1:** no ring galleries in the shaft, and the gate opens to the plate's full height.
+- **CF5:** the pour and more of the wheel show at the right, as on the plate.
 - **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
 - **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
