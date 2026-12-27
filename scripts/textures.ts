@@ -4,7 +4,7 @@
 //
 //   node scripts/textures.ts [layer ...] [--preview]
 //
-// Photographs come from reference-images/hydroponics/. --preview writes a 2×2 tiled sheet to playtest-out/textures/, to
+// Photographs come from reference-images/hydroponics/ and reference-images/foundry-refit/. --preview writes a 2×2 tiled sheet to playtest-out/textures/, to
 // check for seams and repeats. Needs ImageMagick (`magick`) and `avifenc`. The game only reads the baked files.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const run = (cmd: string, a: string[], input?: Buffer) => execFileSync(cmd, a, {
 /** A photograph as [0..1] sRGB floats, resized to n × n. The pictures sit in the main checkout, or here once committed. */
 export function photo(code: string, n: number) {
   const dirs = [ROOT, process.env.CRYO_REFS ?? '', join(ROOT, '../../cryo-break')].filter(Boolean);
-  const file = dirs.map((d) => join(d, 'reference-images/hydroponics', `${code}.jpeg`)).find(existsSync);
+  const file = dirs.map((d) => join(d, 'reference-images', code.startsWith('FS') ? 'foundry-refit' : 'hydroponics', `${code}.jpeg`)).find(existsSync);
   if (!file) return null;
   const raw = run('magick', [file, '-resize', `${n}x${n}!`, '-colorspace', 'sRGB', '-depth', '8', 'rgb:-']);
   return Float32Array.from(raw, (v) => v / 255);

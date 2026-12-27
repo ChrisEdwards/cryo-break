@@ -21,5 +21,11 @@ export const RING_LAYERS = [
   { name: 'lining', tile: 2 },     // coated pipe lining with tide lines (MT7)
   { name: 'soil', tile: 1.8 },     // potting mix with bark, perlite and moss (MT12)
   { name: 'paver', tile: 2.4 },    // ribbed pavers with moss in the joints (MT8)
+  { name: 'ceramic', tile: 1.74 },
+  { name: 'kilnEnamel', tile: 1.37 },
+  { name: 'graphite', tile: 1.14 },
+  { name: 'oxide', tile: 2.6 },
+  { name: 'treadSteel', tile: 1.48 },
+  { name: 'patternWood', tile: 1.8 },
 ] as const;
 export type RingLayer = typeof RING_LAYERS[number]['name'];

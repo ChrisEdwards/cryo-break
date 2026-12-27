@@ -45,7 +45,32 @@ const wanted = (photo: Photo, code: string) => {
   return p;
 };
 
+// Keep the photographed pits and scratches. Broad stains and wear belong to the placement.
+function foundry(code: string, relief: number, rough: number, radius: number, keep: number): Recipe {
+  return (photo) => {
+    const src = photo(code, N);
+    if (!src) throw new Error('Missing Foundry photograph ' + code);
+    return fromPhoto(src, {
+      flat: { radius, keep }, relief, scales: [[2, 1], [8, 0.65], [24, 0.35]],
+      rough: (_, h) => clamp(rough - 0.48 * h, 0.18, 0.94),
+    });
+  };
+}
+
 export const RECIPES: Record<RingLayer, Recipe> = {
+  ceramic(photo) {
+    const bone = photo('FS1', N), smoke = photo('FS2', N);
+    if (!bone || !smoke) throw new Error('Missing ceramic photographs');
+    const grain = flatten(split(smoke, N), N, 12, 0);
+    return fromPhoto(bone.map((v, i) => v * 0.65 + grain[i % 3]![Math.floor(i / 3)]! * 0.35), {
+      flat: { radius: 50, keep: 0.18 }, relief: 1.2, scales: [[2, 1.5], [8, 0.65]], rough: (l) => 0.87 - l * 0.22,
+    });
+  },
+  kilnEnamel: foundry('FS3', 0.65, 0.5, 60, 0.25),
+  graphite: foundry('FS4', 0.55, 0.76, 22, 0.06),
+  oxide: foundry('FS6', 1.65, 0.49, 96, 0.45),
+  treadSteel: foundry('FS7', 1.1, 0.56, 26, 0.04),
+  patternWood: foundry('FS9', 0.64, 0.62, 85, 0.32),
   enamel(photo) {
     // The panel faces of MT2, without their joints and screws: four clean windows, laid as one field and crossed over.
     const src = photo('MT2', 2048);
