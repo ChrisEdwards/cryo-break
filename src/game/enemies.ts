@@ -198,6 +198,8 @@ export abstract class Enemy {
   /** a quiet beat is starting, and it won't move again until that ends: give up the attack, and let go of the player */
   standDown() { this.releaseToken(); }
 
+  /** A full burst anywhere in range, even through existing ice. */
+  get holdsQuench() { return false; }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;
     this.frost += amount;

@@ -382,6 +382,7 @@ export const T = {
     fuse: 1, // m: passing this close to a robot sets one off
     radius: 3.5, frost: 110, // m the cold reaches, and the frost at the middle: half that at the edge
     hold: 6, tread: 45, // s the ice lasts, and the frost a second it gives a robot standing on it
+    extend: 2, // extra frozen seconds per canister on an iced loader
     cling: 4, // s before a chilled robot starts to shed its frost
   },
   wrench: {

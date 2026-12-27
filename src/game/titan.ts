@@ -293,8 +293,6 @@ type Mode = 'idle' | 'enter' | 'walk' | 'sweepWind' | 'sweep' | 'stompWind' | 's
 const RAM_REACH = 6.5;
 /** metres from the middle of its foot that you are kept: half the foot, and you */
 const LEG_ROOM = 0.92;
-/** seconds after a freeze before the next can start */
-const PURGE = 8;
 /** the share of its health that breaks off with the ice */
 const CHUNK = 0.1;
 
@@ -335,8 +333,6 @@ export class Titan extends Enemy {
   // ------------------------------------------------------------------ its body on the casting floor
   /** what shots and the wrench meet: legs, arms and hull apart, so you can run between its legs */
   private readonly limbs: { on: THREE.Object3D; at: THREE.Vector3; r: number; arm?: number; collider: RAPIER.Collider }[] = [];
-  /** seconds its heaters keep frost off after a freeze, so it can't be held frozen for good */
-  private purge = 0;
   private embody() {
     const { rig, g } = this, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     const add = (on: THREE.Object3D, at: THREE.Vector3, r: number, arm?: number) => {
@@ -355,12 +351,9 @@ export class Titan extends Enemy {
     this.frostShed = 4; // so much steel holds the cold
   }
   update(dt: number, ceasefire = false) {
-    const iced = this.frozen > 0;
     super.update(dt, ceasefire);
     if (!this.casting || this.dead) return;
     if (!this.limbs.length) this.embody();
-    if (iced && this.frozen <= 0) this.purge = PURGE;
-    else if (!iced) this.purge = Math.max(0, this.purge - dt);
     for (const l of this.limbs) l.collider.setTranslation(l.on.localToWorld(_v.copy(l.at)));
     this.shoulderAside(dt);
   }
@@ -404,8 +397,8 @@ export class Titan extends Enemy {
     const cue = this.casting && (this.mode === 'chargeWind' || this.mode === 'charge' ? (this.above ? 'RAM  ·  JUMP WHEN IT HITS' : 'CHARGE  ·  STEP ASIDE')
       : this.mode === 'sweepWind' ? (this.aimPt.y > 1 ? 'HIGH SWING' : this.aimPt.y < -1 ? 'LOW GRAB' : 'GRAB') + '  ·  DODGE'
       : this.mode === 'stompWind' ? 'STOMP  ·  JUMP THE RING' : '');
-    const ice = this.casting && (this.frozen > 0 ? 'FROZEN  ·  HIT IT HARD' : this.purge > 0 ? 'HEATERS ON  ·  FROST WON\'T HOLD' : this.frost > 8 ? `FREEZING  ${Math.min(99, Math.round(this.frost))}%` : '');
-    const status = (this.frozen > 0 && ice) || cue || ice || (this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
+    const ice = this.casting && (this.frozen > 0 ? `FROZEN  ${this.frozen.toFixed(1)}s  ·  HIT IT HARD` : this.frost > 0 ? `FREEZING  ${Math.min(99, Math.round(this.frost))}%` : '');
+    const status = [cue, ice].filter(Boolean).join("  ·  ") || (this.phase === 1 ? (this.strikeDone ? 'ARMOUR BREACHED' : 'CHEST PLATE INTACT')
       : this.phase === 2 ? 'BRACED · HOLD ON' : 'CORE EXPOSED · AIM FOR THE CORE');
     return {
       phase: this.casting && this.plateGone ? 2 : this.phase, phases: this.casting ? 2 : 3, notches: [TITAN_PHASE.armourFloor], floor: this.strikeDone ? 0 : TITAN_PHASE.armourFloor,
@@ -835,7 +828,7 @@ export class Titan extends Enemy {
         this.frozen = 0;
         this.cryoChunk(d);
         if (!this.casting) return d.amount * k + this.maxHp * 0.06;
-        this.purge = PURGE; g.coldBlow(this);
+        g.coldBlow(this);
         const lost = this.plateDamage(d.amount * k + this.maxHp * CHUNK);
         this.releaseToken(); this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0); // it reels: your time to get clear, or to hit it again
         g.addPickup('health', d.point, 15, true);
@@ -868,14 +861,16 @@ export class Titan extends Enemy {
     g.onBossPhase(this, this.phase);
   }
   freeze() {
-    if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
+    if (this.dead || (this.casting && this.mode === 'enter')) return;
     this.frozen = this.casting ? 4.5 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
     audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
+  get holdsQuench() { return !!this.casting; }
   applyFrost(amount: number) {
-    if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
+    if (this.dead || (this.casting && this.mode === 'enter')) return;
+    if (this.casting && this.frozen > 0 && amount === T.quench.frost) { this.frozen += T.quench.extend; return; }
     super.applyFrost(amount * (this.casting ? 0.6 : 0.4));
   }
 

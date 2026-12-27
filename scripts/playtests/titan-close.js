@@ -1,6 +1,6 @@
 // foundry-refit --run scripts/playtests/titan-close.js
 // Up close to the Titan: run between its legs and into its feet, freeze it with the wrench from every side, with the
-// quench gun from every distance, and check that neither can hold it frozen for good.
+// quench gun from every distance, and check successive hits without resetting its cold response.
 const pl = g.player, f = g.script, w = g.weapons, out = {};
 const check = (ok, msg) => { if (!ok) throw Error(msg + ' ' + JSON.stringify(out)); };
 w.owned.add('quench');
@@ -11,7 +11,7 @@ pl.god = true;
 function put() {
   t.warp(new V(X, 0.06, Z));
   t.yaw = t.root.rotation.y = 0;
-  Object.assign(t, { mode: 'idle', mt: 0, cooldown: 99, frozen: 0, purge: 0, frost: 0, frostHold: 0 });
+  Object.assign(t, { mode: 'idle', mt: 0, cooldown: 99, frozen: 0, frost: 0, frostHold: 0 });
   w.quench.clear();
   t.motor.settle();
   p.step(0.3);
@@ -36,13 +36,14 @@ for (const gap of [1.5, 2.5, 3.5, 4.5]) {
     put();
     const a = k * Math.PI / 4, at = new V(X + Math.cos(a) * gap, 0.05, Z + Math.sin(a) * gap);
     pl.teleport(at, 0); face(at, 0.15); p.step(0.05);
+    t.mode = ['walk', 'stompWind', 'staggered', 'sweepWind'][k % 4];
     w.select('wrench'); w.meleeHit(true);
     if (t.frozen > 0) froze++;
   }
   out.wrench[gap] = froze;
   check(gap > 4 || froze === 8, 'the wrench misses at ' + gap);
 }
-// the next hard hit breaks a piece off, takes heat out, and leaves its heaters on
+// the next hard hit breaks a piece off, takes heat out, and spends that swing
 put();
 pl.teleport(new V(X, 0.05, Z - 2.2), Math.PI); p.step(0.05);
 g.stationHeat.add(0.8, 'pulse'); p.step(0.02);
@@ -50,9 +51,9 @@ w.meleeHit(true);
 const hp = t.hp, heat = g.stationHeat.level;
 w.meleeHit(true);
 out.shatter = [Math.round(hp - t.hp), +(g.stationHeat.level - heat).toFixed(2)];
-check(t.frozen === 0 && t.purge > 4 && hp - t.hp > t.maxHp * 0.06 && g.stationHeat.level < heat, 'shatter');
-w.meleeHit(true); t.applyFrost(1000);
-check(t.frozen === 0, 'it can be frozen again at once');
+check(t.frozen === 0 && hp - t.hp > t.maxHp * 0.06 && g.stationHeat.level < heat, 'shatter');
+w.meleeHit(true);
+check(t.frozen > 0, 'next swing refused');
 out.gun = {};
 for (const gap of [4, 6, 9, 12]) { // 12 is down in the trench
   put();
@@ -64,5 +65,25 @@ for (const gap of [4, 6, 9, 12]) { // 12 is down in the trench
   while (t.frozen <= 0 && s < 4) { p.step(0.05, { fire: true }); s += 0.05; }
   out.gun[gap] = [+s.toFixed(2), 10 - w.coolant];
   check(t.frozen > 0 && w.coolant >= 6 && g.stationHeat.level <= before, 'quench gun at ' + gap);
+}
+// Across the north straight, leading the arc. Each volley must chill, freeze, then extend.
+out.contacts = [];
+for (const gap of [4, 7, 10, 13, 16, 19, 22, 25]) {
+  put();
+  t.warp(new V(-65, 0.06, -48));
+  pl.teleport(new V(-65 + gap, 0.06, -48), Math.PI / 2);
+  p.step(0.15);
+  t.mode = gap % 2 ? 'walk' : 'stompWind';
+  const volley = [];
+  for (let i = 0; i < 3; i++) {
+    const from = pl.eye(), aim = t.chest.sub(from);
+    aim.y += 7 * (gap / 28) ** 2;
+    w.quench.fire(from, aim.normalize().multiplyScalar(28));
+    const before = t.frozen;
+    for (let j = 0; j < 90 && w.quench.flying.some(c => c.live); j++) p.step(1/60);
+    volley.push([t.frost, t.frozen]);
+    check(i === 0 ? t.frost > 0 : t.frozen > before, 'refused at ' + gap + JSON.stringify(volley));
+  }
+  out.contacts.push([gap, volley.length]);
 }
 return out;

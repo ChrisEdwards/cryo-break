@@ -1,4 +1,4 @@
-// foundry-refit -e 'globalThis.trial=1;globalThis.cold=true' --run scripts/playtests/titan-run.js   (cold: freeze and shatter; false: hot guns only; clumsy=true: a poor player)
+// foundry-refit -e 'globalThis.trial=1;globalThis.cold=true' --run scripts/playtests/titan-run.js   (cold: freeze and shatter; false: hot guns only; clumsy=true: a poor player; human=true: 600 ms behind, wrench up close, aim wide every third throw)
 // Follow a circuit with movement keys. Track a delayed chest position with bounded
 // turn speed and correlated aim error. Stop to shoot, occasionally miss a dodge.
 const id = globalThis.trial ?? 1,
@@ -60,6 +60,13 @@ pl.damage = (a, from) => {
   reach[attack] = Math.max(reach[attack] ?? 0, round(Math.hypot(boss.pos.x - pl.pos.x, boss.pos.z - pl.pos.z)));
 };
 const cold = globalThis.cold ?? true, clumsy = globalThis.clumsy ?? false; // clumsy: twice the aim error, dodges 4 in 10, slower on the trigger
+const human = !!globalThis.human;
+let contacts = 0, sawIce = false, badAim = 0;
+const chill = w.quench.chill.bind(w.quench);
+w.quench.chill = (e, amount) => {
+  if (e === boss && amount === 110) contacts++;
+  chill(e, amount);
+};
 let shots = 0, held = w.coolant, heals = 0, health0 = pl.health;
 let peak = 0, high = null, cryo0 = g.stats.cryo, dry = 0;
 const dt = 0.1;
@@ -78,8 +85,8 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
     if (old.endsWith('Wind')) {
       attack = old === 'sweepWind' ? (pos.y > 1 ? 'high' : pos.y < -1 ? 'low' : 'grab') : old === 'chargeWind' && boss.above ? 'ram' : old.slice(0, -4);
       (attacks[attack] ??= [0, 0])[0]++;
-      delay = elapsed + 0.25 + random() * 0.16;
-      dodge = random() < (clumsy ? 0.4 : 0.72);
+      delay = elapsed + (human ? 0.65 : 0.25) + random() * 0.16;
+      dodge = random() < (human ? 0.25 : clumsy ? 0.4 : 0.72);
     }
   }
   const [x, z, action] = route[target],
@@ -98,14 +105,15 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
     hold = attempt = 0;
   }
   history.push(boss.chest.add(new V(0, 1.35, 0)));
-  const aim = history[Math.max(0, frame - 3)].clone().sub(pl.eye());
+  const aim = history[Math.max(0, frame - (human ? 6 : 3))].clone().sub(pl.eye());
   if (frame % 5 === 0) {
+    if (human) sawIce = boss.frozen > 0;
     ex = (random() - 0.5) * (clumsy ? 0.36 : 0.16);
     ey = (random() - 0.5) * (clumsy ? 0.24 : 0.11);
   }
   const turn = (a) => Math.max(-0.36, Math.min(0.36, a * 0.66));
   const miss = angle(Math.atan2(-aim.x, -aim.z) - pl.yaw);
-  pl.yaw += turn(miss + ex);
+  pl.yaw += turn(miss + ex + badAim);
   pl.pitch += turn(Math.atan2(aim.y, Math.hypot(aim.x, aim.z)) - pl.pitch + ey);
   const f = (-Math.sin(pl.yaw) * dx - Math.cos(pl.yaw) * dz) / dist,
     r = (Math.cos(pl.yaw) * dx - Math.sin(pl.yaw) * dz) / dist;
@@ -114,7 +122,11 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
     if (Math.abs(r) > 0.39) keys.push(r > 0 ? 'KeyD' : 'KeyA');
   }
   if (attempt > 1.9 && !hold && frame % 10 === 0) keys.push('Space');
-  if (dodge && elapsed > delay) {
+  if (human && dodge && elapsed > delay) {
+    keys.push(random() < 0.5 ? 'Space' : 'KeyD');
+    dodge = false;
+  }
+  if (!human && dodge && elapsed > delay) {
     if (boss.mode === 'sweepWind' || boss.mode === 'chargeWind') {
       keys.splice(0, keys.length, 'KeyD');
     }
@@ -127,26 +139,32 @@ for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
       dodge = false;
     }
   }
-  // Freeze it whenever it is in reach and its heaters are off, then hit it with something hard. Otherwise plink.
+  // Freeze it whenever it is in reach, then hit it with something hard. Otherwise plink.
   const near = Math.hypot(boss.pos.x - pos.x, boss.pos.z - pos.z);
-  const ice = cold && boss.frozen > 0, spray = cold && !ice && boss.purge <= 0 && w.coolant > 0 && near < 17;
-  const gun = ice ? (w.lanceAmmo ? 'lance' : near < 3.6 ? 'wrench' : 'pulse') : spray ? 'quench'
+  const ice = cold && (human ? sawIce : boss.frozen > 0), spray = cold && !ice && w.coolant > 0 && near < 17;
+  const melee = human && (near < 4 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice));
+  const gun = melee ? 'wrench' : ice ? (w.lanceAmmo ? 'lance' : near < 3.6 ? 'wrench' : 'pulse') : spray ? 'quench'
     : !cold && elapsed < 8 && w.lanceAmmo ? 'lance' : !cold && aim.length() < 13 && w.cells >= 4 ? 'scatter' : 'pulse';
   if (w.current !== gun) w.select(gun);
   const close = cold && !boss.mode.startsWith('charge') && !boss.mode.startsWith('stomp') && (ice ? !w.lanceAmmo : spray && near > 13);
-  if (close) { keys.length = 0; keys.push('KeyW'); }
+  if (human && melee) { keys.length = 0; if (near > 2.8) keys.push("KeyW"); }
+  else if (close) { keys.length = 0; keys.push('KeyW'); }
   // out of coolant: go and get some
-  const flask = cold && w.coolant < 3 && !ice ? g.pickups.filter((q) => q.kind === 'coolant' && !q.taken && q.pos.y < 2 && q.pos.y > 0).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))[0] : null;
+  const flask = !melee && cold && w.coolant < 3 && !ice ? g.pickups.filter((q) => q.kind === 'coolant' && !q.taken && q.pos.y < 2 && q.pos.y > 0).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))[0] : null;
   if (flask && !keys.includes('Space')) {
     const fx = flask.pos.x - pos.x, fz = flask.pos.z - pos.z, fd = Math.hypot(fx, fz);
     const ff = (-Math.sin(pl.yaw) * fx - Math.cos(pl.yaw) * fz) / fd, fr = (Math.cos(pl.yaw) * fx - Math.sin(pl.yaw) * fz) / fd;
     keys.length = 0; if (Math.abs(ff) > 0.39) keys.push(ff > 0 ? 'KeyW' : 'KeyS'); if (Math.abs(fr) > 0.39) keys.push(fr > 0 ? 'KeyD' : 'KeyA');
   }
-  const fire = elapsed > 0.65 && (gun === 'quench' ? Math.abs(miss) < (clumsy ? 0.35 : 0.2) && (!clumsy || frame % 20 < 8) : gun === 'wrench' ? frame % 6 < 2 : Math.abs(miss) < 0.23 && frame % 20 < 12 && w.heat < 0.9) && g.physics.los(pl.eye(), boss.chest);
+  const fire = human && melee ? !w.wind.ready || near > 3.8 : human && spray ? elapsed > 1.8 && frame % 13 < 4 : elapsed > 0.65 && (gun === 'quench' ? Math.abs(miss) < (clumsy ? 0.35 : 0.2) && (!clumsy || frame % 20 < 8) : gun === 'wrench' ? frame % 6 < 2 : Math.abs(miss) < 0.23 && frame % 20 < 12 && w.heat < 0.9) && g.physics.los(pl.eye(), boss.chest);
   health0 = pl.health; held = w.coolant;
   p.step(dt, { keys, fire });
-  if (w.coolant < held) shots++;
+  if (w.coolant < held) {
+    shots++;
+    if (human) badAim = (shots + id) % 3 === 0 ? 0.85 : 0;
+  }
+  if (gun !== 'quench') badAim = 0;
   if (pl.health > health0 + 2) heals++;
 }
 for (const k in height) height[k] = round(height[k]);
-return { cold, shots, heals, health: Math.round(pl.health), heat: round(g.stationHeat.level * 10) / 10, peak: Math.round(peak * 100) / 100, high, shattered: g.stats.cryo - cryo0, dry: round(dry), lance: w.lanceAmmo, dead: pl.dead, left: Math.round(boss.hp), id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, reach, lap, trace };
+return { human, contacts, remaining: w.coolant, cold, shots, heals, health: Math.round(pl.health), heat: round(g.stationHeat.level * 10) / 10, peak: Math.round(peak * 100) / 100, high, shattered: g.stats.cryo - cryo0, dry: round(dry), lance: w.lanceAmmo, dead: pl.dead, left: Math.round(boss.hp), id, win: boss.dead, time: round(elapsed), half, damage: g.stats.damageTaken, height, attacks, reach, lap, trace };

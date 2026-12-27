@@ -12,7 +12,7 @@ const boss = g.script.titan;
 if (!boss || g.difficulty !== 'veteran') throw Error('Expected Veteran and a live Titan');
 const PLANS={still:[[-73,-50]],deck:[[-19,-37]],trench:[[-52,-18]],circle:Array.from({length:12},(_,i)=>{const a=2.2+i*Math.PI/6;return [-52+21*Math.cos(a),-30+21*Math.sin(a)]}),far:[[-75,-41]]};
 const HIGH={deck:6.1,trench:-2.9};
-const name=globalThis.plan, route=PLANS[name];
+const name=globalThis.plan ?? 'circle', route=PLANS[name];
 const angle = (x) => Math.atan2(Math.sin(x), Math.cos(x));
 const round = (x) => Math.round(x * 10) / 10;
 if(name!=='circle'&&name!=='still') pl.teleport(new V(route[0][0],HIGH[name]??0.1,route[0][1]),0);

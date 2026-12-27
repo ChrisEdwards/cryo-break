@@ -189,7 +189,7 @@ export class Quench {
   /** where in this stretch of its flight it comes closest to a robot, if that is close enough to set it off */
   private passing(from: THREE.Vector3, dir: THREE.Vector3, step: number) {
     for (const e of this.g.enemies) {
-      if (e.dead || e.suspended || e.frozen > 0) continue;
+      if (e.dead || e.suspended || (e.frozen > 0 && !e.holdsQuench)) continue;
       const { c, r } = e.nearestPart(from), along = c.clone().sub(from).dot(dir);
       if (along < 0 || along > step) continue; // still closing in: it may yet hit
       const at = from.clone().addScaledVector(dir, along);
@@ -211,7 +211,7 @@ export class Quench {
       if (e.dead || e.suspended) continue;
       const { c, r } = e.nearestPart(p), d = Math.max(0, c.distanceTo(p) - r);
       if (e !== struck && (d > K.radius || !g.physics.los(p, c))) continue;
-      this.chill(e, K.frost * (e === struck ? 1 : 1 - 0.5 * d / K.radius));
+      this.chill(e, K.frost * (e === struck || e.holdsQuench ? 1 : 1 - 0.5 * d / K.radius));
       g.hud.hitmarker('hit');
     }
     // on a robot, or beside one, the ice falls to the floor below

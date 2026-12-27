@@ -31,10 +31,26 @@ it('breaks the plate exactly once on the crossing hit, even when the hit skips p
   expect(flash).toHaveBeenCalledTimes(1);
 });
 
-it('keeps frost off for as long as its heaters are on', () => {
-  const loader = Object.assign(Object.create(Titan.prototype), { casting: ring, mode: 'walk', purge: 3, frost: 0, frozen: 0 }) as Titan;
-  loader.applyFrost(1000);
-  expect([loader.frost, loader.frozen]).toEqual([0, 0]);
+it('accepts cold immediately after a break, and another canister prolongs the freeze', () => {
+  const loader = Object.assign(Object.create(Titan.prototype), {
+    casting: ring, mode: 'enter', pos: new Vector3(), centerY: 4, frost: 0, frozen: 0,
+    g: { onFrozen: vi.fn(), fx: { frostCloud: vi.fn() } },
+  }) as Titan;
+  loader.applyFrost(110);
+  expect(loader.frost).toBe(0);
+  for (let i = 0; i < 20; i++) {
+    loader.mode = 'staggered';
+    loader.applyFrost(110);
+    expect(loader.frost).toBe(66);
+    loader.applyFrost(110);
+    expect(loader.frozen).toBe(4.5);
+    loader.applyFrost(110);
+    expect(loader.frozen).toBeGreaterThan(4.5);
+    loader.frozen = 0;
+    loader.freeze();
+    expect(loader.frozen).toBe(4.5);
+    loader.frozen = 0;
+  }
 });
 
 it.each([
