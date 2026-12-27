@@ -376,8 +376,14 @@ export const T = {
     fadeAbove: 13.4, fade: 1.15, black: 0.5, // metres over the tank's floor where the last climb goes to black
   },
   // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)
-  // the Quench gun (the Foundry's): a robot freezes in about a second of spray, the Titan in about two and a half
-  quench: { reach: 9, width: 0.7, spread: 0.07, frost: 125, use: 20 }, // m; how wide a miss still catches, and metres wider per metre out; frost and coolant a second
+  // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, two the Titan
+  quench: {
+    speed: 28, lift: 2, gravity: 14, every: 0.65, // m/s, m/s up, m/s², s between shots
+    fuse: 1, // m: passing this close to a robot sets one off
+    radius: 3.5, frost: 110, // m the cold reaches, and the frost at the middle: half that at the edge
+    hold: 6, tread: 45, // s the ice lasts, and the frost a second it gives a robot standing on it
+    cling: 4, // s before a chilled robot starts to shed its frost
+  },
   wrench: {
     pullback: 0.12, // s from press to the raised striking pose
     tap: 0.25, // s before the freeze gauge begins filling

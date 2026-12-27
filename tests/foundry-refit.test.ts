@@ -170,7 +170,7 @@ it('keeps the full width of the loader clear on every approach and stops a charg
 });
 
 it('puts an aid or ammo stop within two seconds of any point on the fighting ring', () => {
-  const supplies = L.stores.filter(([, y]) => y === 0).map((p) => new Vector3(...p));
+  const supplies = L.stores.map(({ at }) => new Vector3(...at)).filter(({ y }) => y === 0);
   for (let a = 0; a < 360; a += 2)
     for (const r of [16, 21, 26]) {
       const pos = new Vector3(...L.feet(L.wheel(a, r)));

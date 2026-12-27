@@ -39,7 +39,7 @@ Nothing here is recorded yet.
 ## 4. Tool Crib
 
 **As the quench gun comes into your hands,** walking in. It plays on as you go down the ramp.
-- SPARK: *"Quench gun. Liquid nitrogen. Freeze them up close, then switch guns and shatter them."*
+- SPARK: *"Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them."*
 - SPARK: *"Hot gun, more company. Cold gun, less company. I'm just saying."*
 
 ## 5. Casting floor, and 6. Repair line

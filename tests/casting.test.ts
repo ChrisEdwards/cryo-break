@@ -59,15 +59,15 @@ it.each([
     spawnEnemy: () => crawlers[crawlers.push({ dead: false }) - 1],
     hud: { toast: vi.fn() },
   } as unknown as Game);
-  script.update(0.1);
+  script.update();
   expect(collectPickup).not.toHaveBeenCalled();
   zone.id = id;
   pos.z = z;
-  for (let i = 0; i < 3; i++) script.update(0.1);
+  for (let i = 0; i < 3; i++) script.update();
   expect(collectPickup).toHaveBeenCalledTimes(1);
   expect(crawlers).toHaveLength(1);
   crawlers[0].dead = true;
-  for (let i = 0; i < 3; i++) script.update(0.1);
+  for (let i = 0; i < 3; i++) script.update();
   expect(crawlers).toHaveLength(3);
 });
 
@@ -91,7 +91,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       checkpoint,
       spawnEnemy,
       removeEnemy: vi.fn(),
-      weapons: { owned: new Set(['quench']) },
+      weapons: { owned: new Set(['quench']), quench: { clear: vi.fn() } },
       pickups,
       addPickup(this: { pickups: unknown[] }) {
         this.pickups.push({ mesh: new Group() });
@@ -107,17 +107,17 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       physics.step();
       return physics.los(new Vector3(-40, 2, -54), new Vector3(-32, 2, -68));
     };
-    script.update(0.1);
+    script.update();
     expect(spawnEnemy).not.toHaveBeenCalled();
     expect(open()).toBe(false);
     zone.id = 'tunnel';
     pos.copy(approach);
-    script.update(0.1);
+    script.update();
     expect(checkpoint.pos).toEqual(approach);
     const arrive = () => {
       zone.id = 'cast';
       pos.set(-73, 0, -54);
-      script.update(0.1);
+      script.update();
       expect(script.titan).toBeDefined();
       expect(open()).toBe(false);
     };
@@ -128,7 +128,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     arrive();
     script.onEnemyDeath(script.titan!);
     script.onRespawn();
-    script.update(0.1);
+    script.update();
     expect(open()).toBe(true);
     expect(flags.has('titan_dead')).toBe(true);
     expect(spawnEnemy).toHaveBeenCalledTimes(2);

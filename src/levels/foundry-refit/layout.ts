@@ -230,13 +230,9 @@ export const slot = line.filter((_, i) => lineAngles[i] >= 178).map((p) => p.lef
 export const recess = [...slot, repair(241, 39), repair(178, 39)];
 export const repairOutline = [...blue, ...line.map((p) => p.left), ...bayEntry, ...line.map((p) => p.right).reverse()];
 
-// Resupply on each circuit, with short detours to the trench, walks and pad landings.
-export const stores: V3[] = [
-  ...span(0, 320, 8).map((t) => feet(wheel(t, 21))),
-  feet(hall(155, 2), 6),
-  feet(hall(350, 2), 6),
-  feet(hall(205, 2), 6),
-  feet(wheel(90, 11.5), -3),
-  feet(hall(320, 2), 2),
-  feet(hall(85, 2), 2),
+/** What the fight gives you, once each: cells and canisters round the ring, health where you have to go and get it. */
+export const stores: { kind: 'cells' | 'coolant' | 'health'; amount: number; at: V3 }[] = [
+  ...span(0, 360 * 6 / 7, 6).map((t, i) => ({ ...(i % 2 ? { kind: 'coolant' as const, amount: 5 } : { kind: 'cells' as const, amount: 70 }), at: feet(wheel(t, 21)) })),
+  { kind: 'health', amount: 25, at: feet(wheel(90, 11.5), -3) },
+  { kind: 'health', amount: 25, at: feet(hall(350, 2), 6) },
 ];

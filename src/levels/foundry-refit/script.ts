@@ -36,7 +36,7 @@ export class Casting {
   private cap?: Mesh;
   private unlocked = false;
   private inbound = false;
-  private readonly supplies: { pickup: Game['pickups'][number]; at: Vector3; wait: number }[] = [];
+  private readonly supplies: Game['pickups'][number][] = [];
   private gun?: Game['pickups'][number];
   private crawlers: Enemy[] = [];
   private tried = 0;
@@ -79,11 +79,11 @@ export class Casting {
       this.gun.mesh.removeFromParent();
       g.pickups = g.pickups.filter((x) => x !== this.gun);
       this.gun = undefined;
-      g.hud.toast('SPRAY TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
+      g.hud.toast('FIRE TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
       if (this.inbound || this.titan) return; // the Titan is lesson enough
       this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...L.firstFreeze[0]), false, undefined, false));
       this.tried = 1;
-      g.addPickup('coolant', new Vector3(...L.refill), 50, false);
+      g.addPickup('coolant', new Vector3(...L.refill), 5, false);
     }
     if (this.tried === 1 && this.crawlers[0].dead) {
       this.tried = 2;
@@ -141,15 +141,12 @@ export class Casting {
     audio.play('titan_horn', { pos: t.chest });
     audio.setMusicCue('titan');
     g.fx.addTrauma(0.42);
-    for (const [i, feet] of L.stores.entries()) {
-      const at = new Vector3(...feet);
-      at.y += 0.8;
-      const [kind, amount] = ([['cells', 70], ['coolant', 50], ['health', 25]] as const)[i % 3];
-      g.addPickup(kind, at, amount, false);
-      this.supplies.push({ pickup: g.pickups.at(-1)!, at, wait: 0 });
+    for (const { kind, amount, at } of L.stores) {
+      g.addPickup(kind, new Vector3(...at).setY(at[1] + 0.8), amount, false);
+      this.supplies.push(g.pickups.at(-1)!);
     }
   }
-  update(dt: number) {
+  update() {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.flags.has('titan_dead') || g.player.dead) return;
@@ -171,15 +168,6 @@ export class Casting {
       lamp.on = t.frozen <= 0;
     });
     if (!this.inside && g.zone?.id === 'cast' && (p.x + 74.21) * 0.56 + (p.z + 56.3) * 0.83 > 0.72) this.lock(true);
-    for (const s of this.supplies) {
-      if (!s.pickup.taken || (s.wait += dt) < 24) continue;
-      s.wait = 0;
-      s.pickup.taken = false;
-      s.pickup.pos.copy(s.at);
-      s.pickup.mesh.position.copy(s.at);
-      g.scene.add(s.pickup.mesh);
-      g.pickups.push(s.pickup);
-    }
   }
   onRespawn() {
     if (!this.titan) return;
@@ -190,14 +178,15 @@ export class Casting {
     this.titan = undefined;
     this.lock(false);
     for (const s of this.supplies) {
-      s.pickup.taken = true;
-      s.pickup.mesh.removeFromParent();
+      s.taken = true;
+      s.mesh.removeFromParent();
     }
-    g.pickups = g.pickups.filter((p) => !this.supplies.some((s) => s.pickup === p));
+    g.pickups = g.pickups.filter((p) => !this.supplies.includes(p));
     this.supplies.length = 0;
     g.weapons.cells = 120;
     g.weapons.lanceAmmo = 6;
     g.weapons.coolant = g.weapons.maxCoolant;
+    g.weapons.quench.clear();
     g.weapons.heat = g.weapons.overheated = 0;
   }
   onEnemyDeath(e: Enemy) {

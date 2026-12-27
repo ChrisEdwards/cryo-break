@@ -18,7 +18,8 @@ Work in this order. Each step can be judged before the next one starts.
 
 - **More than one body:** return `parts` (centre and radius). `nearestPart()` then serves blasts, frost and the wrench. Give the parts colliders in `G_ENEMY_PART`, or set `looseParts` and let shots find them.
 - **Big enough to run under:** one collider round the whole body stops the player at thin air and puts the wrench out of reach. `Titan.limbs` gives each leg, arm and the hull a ball in `G_ENEMY_PART`, which players pass through, and pushes the player *sideways* off a foot: a push straight back held them on the toe. Test every line across its stance, both ways (`titan-close.js`: 46 runs, 1.02 s at worst, as fast as open floor).
-- **Anything that freezes must be able to refuse the next freeze,** or a charged wrench refreezes it on every swing and it never moves again. The Titan's heaters hold frost off for 5 s.
+- **Anything that freezes must be able to refuse the next freeze,** or a charged wrench refreezes it on every swing and it never moves again. The Titan's heaters hold frost off for 8 s.
+- **If a fight needs refilling supplies, the enemy is wrong.** With them the test player took 126–193 damage against 100 health and it looked fine; Chris felt it at once. Tune until a good player wins on one health bar and a clumsy one on a few heals, with nothing refilling (`titan-run.js`, `clumsy`).
 - **Breaking up:** return true from `shatter(d, cryo)` to do it yourself. `fx.breakApart(..., only)` takes one bone at a time.
 - **Frost:** override `freezeCloud()` if the stock cloud hides the effect. On thaw, drop stale speed, timers and tokens.
 - **Interruption:** `standDown`, `onWarp`, death halfway through an attack, and freezing halfway through an entrance. Release the attack token in every one.

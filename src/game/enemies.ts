@@ -150,8 +150,8 @@ export abstract class Enemy {
     }
     return best ? { c: best.c.clone(), r: best.r } : { c: this.chest, r: this.radius };
   }
-  /** everything a spray could be playing over */
-  sprayParts(): readonly HitPart[] { return this.parts ?? [{ c: this.chest, r: Math.max(this.radius, this.halfH) }]; }
+  /** frost it sheds a second, and how long what it has clings before it starts to */
+  protected frostShed = 12; frostHold = 0;
   /** points to test for being in view (Game.cullEnemies). Null: its top, middle and feet */
   sightPoints(): THREE.Vector3[] | null { return null; }
   /** break up its own way when it dies (`cryo`: shattered frozen). False: the game's usual wreck */
@@ -243,7 +243,8 @@ export abstract class Enemy {
     const f = this.armorMat.userData.uFrost as { value: number } | undefined;
     const target = this.frozen > 0 ? 1 : this.frost / 140;
     if (f) { f.value += (target - f.value) * Math.min(1, dt * 6); (this.darkMat.userData.uFrost as { value: number }).value = f.value; }
-    this.frost = Math.max(0, this.frost - dt * 12);
+    this.frostHold = Math.max(0, this.frostHold - dt);
+    if (this.frostHold <= 0) this.frost = Math.max(0, this.frost - dt * this.frostShed);
     const col = this.frozen > 0 ? PASSIVE : this.alerted ? ENGAGED : PASSIVE;
     this.eyeMat.emissive.lerp(col, Math.min(1, dt * 10));
     if (!this.alerted) {

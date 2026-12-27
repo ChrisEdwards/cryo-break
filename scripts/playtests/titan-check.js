@@ -34,6 +34,7 @@ const walkIn = walk(
     },
     frame(yaw, keys) {
       pl.yaw = yaw;
+      for (const e of [...g.enemies]) if (e.type === 'crawler') g.removeEnemy(e); // it walks, it doesn't fight: they would stand in its way
       p.step(1 / 60, { keys });
     },
   },
@@ -117,6 +118,8 @@ for (const [name, at, jump] of [
   ['jump', [-46, 0.05, -13], true],
   ['floor', [-46, 0.05, -13]],
 ]) {
+  const heal = g.pickups.filter((q) => q.kind === 'health');
+  g.pickups = g.pickups.filter((q) => !heal.includes(q)); // one stands in the trench, and would mend the hit before it is read
   pl.teleport(new V(...at), 0);
   p.step(0.2);
   pl.health = 100;

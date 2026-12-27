@@ -18,6 +18,7 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 | dripping cold | `icicleRow` / `icicleLoop` in clumps: use `skip`, never an even comb |
 | frosted glass with something behind it, many times over | One opaque pane that works out frost, light and contents in its shader (`src/render/materials/canopy.ts`). Nothing to sort or blend, and 160 pods are one draw |
 | standing water, or a level that moves | `StillWater`. One mesh runs from lake to puddles as `level` drops below the bed |
+| ice that appears in play, on whatever is there | `IceSheet` in `src/game/quench.ts`. 36 arms creep outwards by short rays, over kerbs and up walls, so it never floats past an edge or cuts a corner: 0.06 ms a sheet. Thick and blue-black in the middle, white fingers at the rim, crystals for the outline |
 | damp walls and floors | `wetten(mat)` over any lit material, `wetSteel` for ready-made ones; `round` on any curved wall |
 
 ## What makes it convincing

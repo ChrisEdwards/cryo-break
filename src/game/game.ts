@@ -655,7 +655,7 @@ export class Game {
     if (p.kind === 'health') return this.player.health < T.player.maxHealth;
     if (p.kind === 'cells') return this.weapons.cells < this.weapons.maxCells;
     if (p.kind === 'shells') return this.weapons.novaAmmo < this.weapons.maxNova;
-    if (p.kind === 'coolant') return this.weapons.owned.has('quench') && this.weapons.coolant < this.weapons.maxCoolant - 1;
+    if (p.kind === 'coolant') return this.weapons.owned.has('quench') && this.weapons.coolant < this.weapons.maxCoolant;
     if (p.kind === 'overcharge') return this.player.shield < T.player.maxShield;
     return true;
   }
@@ -666,7 +666,7 @@ export class Game {
     if (k === 'health') { if (pl.health >= T.player.maxHealth) return false; pl.health = Math.min(T.player.maxHealth, pl.health + (p.amount || 10)); audio.play('pickup_health'); msg = `+${p.amount || 10} HEALTH`; }
     else if (k === 'cells') { if (w.cells >= w.maxCells) return false; w.cells = Math.min(w.maxCells, w.cells + (p.amount || 20)); audio.play('pickup_ammo'); msg = `+${p.amount || 20} CELLS`; }
     else if (k === 'shells') { if (w.novaAmmo >= w.maxNova) return false; const n = p.amount || 2; w.novaAmmo = Math.min(w.maxNova, w.novaAmmo + n); audio.play('pickup_ammo', { pitch: 0.8 }); audio.play('nova_cycle', { volume: 0.6 }); msg = `+${n} NOVA SHELL${n > 1 ? 'S' : ''}`; }
-    else if (k === 'coolant') { if (!this.canCollect(p)) return false; w.coolant = Math.min(w.maxCoolant, w.coolant + (p.amount || 50)); audio.play('pickup_ammo', { pitch: 0.65 }); msg = `+${p.amount || 50} COOLANT`; }
+    else if (k === 'coolant') { if (!this.canCollect(p)) return false; const n = Math.min(p.amount || 5, w.maxCoolant - w.coolant); w.coolant += n; audio.play('pickup_ammo', { pitch: 0.65 }); msg = `+${n} CANISTER${n > 1 ? 'S' : ''}`; }
     else if (k === 'overcharge') { if (!pl.overcharge()) return false; audio.play('pickup_health', { pitch: 0.7 }); msg = 'OVERCHARGE SHIELD'; }
     else if (k === 'card_cyan' || k === 'card_amber') {
       const card = k === 'card_cyan' ? 'cyan' : 'amber';

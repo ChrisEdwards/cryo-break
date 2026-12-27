@@ -47,15 +47,15 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Unit 3
 
-- The gun is `quench` in `weapons.ts` (numbers in `T.quench`), its flask is `coolant`, saved with the loadout. The model is a stand-in and it borrows `propellant_hiss`; both want doing when the level is dressed. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
+- The gun is `quench` in `weapons.ts`; its canisters and ice are `quench.ts`, its numbers `T.quench`. `coolant` counts canisters and is saved with the loadout. The model and its sounds are stand-ins: do them when the level is dressed. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
 - The first crawler rushes you; the plan says it unfolds slowly. Unit 5 owns that staging, and clearing the crawlers before the blue door opens (`deploy()` removes any left).
-- Five Veteran fights: frozen and shattered, 98–106 s and never above 0.40 heat. Hot guns only, 105–125 s, HIGH after 13 s and then off the scale. `titan-run.js` plays both (`globalThis.cold`).
+- On Veteran, `titan-run.js` wins by freezing in 54–71 s (five fights), with 28–85 damage, 11–13 canisters and 0.29 heat at most. A clumsy player (`globalThis.clumsy`: dodges 4 in 10) wins in 63–73 s with 26–119 damage (four fights). Hot guns only: 100 s, 152 damage, HIGH after 13 s. A person is slower than either.
 - On the casting floor the Titan has no body the player bumps into. `Titan.limbs` takes the shots and `shoulderAside` keeps you off its feet: `titan-close.js` checks both, with the wrench and the gun.
 
 ### Unit 2
 
 - [Play the Titan](https://chrisedwards.github.io/cryo-break/?level=foundry-refit&titan) or start at the riser with `?level=foundry-refit`. Take the repair line and return through the dispatch tunnel. Both routes give wrench, pulse, scatter, lance, 120 cells and six lance shots. The lift stays put until unit 6.
 - `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. Unit 5 should require the amber card here and keep the shortcut. Unit 6 owns the earlier cameo, footsteps, long shadow and lines.
-- Same hall. Nine supply stops round the ring, six above or below, refill in 24 s. The old 2,400 HP lasted 45 s. At 5,760 HP five Veteran wins take 92–104 s with a mean 152 damage taken. Someone who only runs laps is hit by 14 of 22 charges and hasn't won in 190 s; someone who stands still, on any level, dies in 30–50 s. Recheck with the quench gun before tuning again.
+- Same hall. The old 2,400 HP lasted 45 s. It has 5,760 now; how long that lasts is under Unit 3. Someone who only runs laps and shoots takes 208 damage and hasn't won in 190 s.
 - `ring.lane` (`pursuit.ts`) says how far a charge can run and what ends it, from `layout.ts`. Move a walk, deck or trench there and the charge follows. Anything new standing on the ring has to be added to it.
 - Run `foundry-refit --run scripts/playtests/titan-check.js` for the live route, resets, obstacles and impacts. Use `casting.js` with `--hud --sheet --size 1600x900` for tells and `-e 'globalThis.trial=1' --run scripts/playtests/titan-run.js` for combat (seeds 1–5). `titan-lazy.js` tries to win without playing.

@@ -294,7 +294,9 @@ const RAM_REACH = 6.5;
 /** metres from the middle of its foot that you are kept: half the foot, and you */
 const LEG_ROOM = 0.92;
 /** seconds after a freeze before the next can start */
-const PURGE = 5;
+const PURGE = 8;
+/** the share of its health that breaks off with the ice */
+const CHUNK = 0.1;
 
 export class Titan extends Enemy {
   type = 'titan' as const; radius = 2.0; halfH = 1.9; centerY = 4.1;
@@ -350,6 +352,7 @@ export class Titan extends Enemy {
     // its walking body is felt by nothing else now: the capsule filled the gap between its legs
     this.collider.setSensor(true); this.collider.setCollisionGroups(0); g.physics.owners.delete(this.collider.handle);
     this.walksInto = Q_ROBOT_WAY; this.wrenchReach = 1;
+    this.frostShed = 4; // so much steel holds the cold
   }
   update(dt: number, ceasefire = false) {
     const iced = this.frozen > 0;
@@ -358,7 +361,6 @@ export class Titan extends Enemy {
     if (!this.limbs.length) this.embody();
     if (iced && this.frozen <= 0) this.purge = PURGE;
     else if (!iced) this.purge = Math.max(0, this.purge - dt);
-    if (this.frost > 0) this.frost += dt * 8; // so much steel holds the cold: it sheds 4 a second, not 12
     for (const l of this.limbs) l.collider.setTranslation(l.on.localToWorld(_v.copy(l.at)));
     this.shoulderAside(dt);
   }
@@ -494,7 +496,7 @@ export class Titan extends Enemy {
           this.torsoYaw = -0.36 * this.sweepDir;
           this.aimLights(this.aimPt, 2);
           if (this.mt < dt * 1.5) { audio.play('titan_groan', { pos: this.chest, pitch: high ? 1.3 : 0.75 }); this.dust(); }
-          if (this.mt >= 0.86) { this.mode = 'sweep'; this.mt = 0; audio.play('torch_sweep', { pos: this.chest, pitch: 0.4 }); }
+          if (this.mt >= 1.02) { this.mode = 'sweep'; this.mt = 0; audio.play('torch_sweep', { pos: this.chest, pitch: 0.4 }); }
           break;
         }
         // draw the claw back across the body, crouch, lights flick to the far side of the sweep
@@ -512,7 +514,7 @@ export class Titan extends Enemy {
         if (this.casting) {
           crouch = this.aimPt.y > 1 ? 0.12 : 1.45;
           this.torsoYaw = this.sweepDir * (-0.36 + 0.93 * THREE.MathUtils.smootherstep(this.mt, 0, 0.5));
-          if (this.mt >= 0.86) this.endAttack(1.55);
+          if (this.mt >= 0.86) this.endAttack(1.8);
           break;
         }
         crouch = T.titan.sweepCrouch; const k = Math.min(1, this.mt / 0.72);
@@ -543,7 +545,7 @@ export class Titan extends Enemy {
         if (this.mt > 0.9) { M.bob.v -= 4; this.mode = 'stomp'; this.mt = 0; this.slam(f.plant); }
         break;
       }
-      case 'stomp': crouch = 0.55 * (1 - THREE.MathUtils.smoothstep(this.mt, 0, 0.48)); if (this.mt > 0.6) this.endAttack(this.casting ? rnd(1.4, 2) : rnd(2.5, 3.5)); break;
+      case 'stomp': crouch = 0.55 * (1 - THREE.MathUtils.smoothstep(this.mt, 0, 0.48)); if (this.mt > 0.6) this.endAttack(this.casting ? rnd(1.7, 2.3) : rnd(2.5, 3.5)); break;
       case 'chargeWind': {
         // it tracks where you are heading, then commits: a change of direction after that beats it
         if (this.casting && this.mt < T.titan.charge.wind - 0.2) this.aimPt.copy(this.lead(T.titan.charge.wind - this.mt));
@@ -578,7 +580,7 @@ export class Titan extends Enemy {
           tgt(arm.sz, (i ? 1 : -1) * (0.62 - recover * 0.4));
           tgt(arm.ex, 0.25 + recover * 0.35);
         }
-        if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = this.casting ? 0.6 : 1.5; }
+        if (this.mt > 2.2) { this.mode = 'walk'; this.mt = 0; this.cooldown = this.casting ? 1 : 1.5; }
         break;
       }
       case 'anchored': {
@@ -707,7 +709,7 @@ export class Titan extends Enemy {
     const moved = this.pos.clone().sub(before).dot(this.chargeDir);
     const blocked = step > T.titan.charge.impactSpeed * dt && moved < step * 0.3 && this.mt > launch;
     if (blocked || (wall && this.mt >= end)) this.crash();
-    else if (this.mt >= end) { this.vel.setScalar(0); this.endAttack(1); }
+    else if (this.mt >= end) { this.vel.setScalar(0); this.endAttack(1.3); }
   }
   /** a charge that ran into something: it reels, and whatever it hit shakes */
   private crash() {
@@ -755,7 +757,7 @@ export class Titan extends Enemy {
     if (m === 'sweepWind') this.sweepDir = this.armBroken[0] ? 1 : this.armBroken[1] ? -1 : -this.sweepDir;
     this.orbit *= -1;
   }
-  private endAttack(cd: number) { this.mode = 'walk'; this.mt = 0; this.cooldown = cd * (this.phase === 3 ? 0.6 : 1) * (this.g.difficulty === 'operator' ? 1.3 : this.g.difficulty === 'ironclad' ? 0.8 : 1); this.releaseToken(); }
+  private endAttack(cd: number) { this.mode = 'walk'; this.mt = 0; this.cooldown = cd * (this.phase === 3 ? this.casting ? 0.8 : 0.6 : 1) * (this.g.difficulty === 'operator' ? 1.3 : this.g.difficulty === 'ironclad' ? 0.8 : 1); this.releaseToken(); }
   /** the stomp: a shock ring along the floor (jump it) */
   private slam(p: THREE.Vector3) {
     const g = this.g;
@@ -832,8 +834,12 @@ export class Titan extends Enemy {
       if (d.amount >= T.combat.shatterMinDamage * 4) {
         this.frozen = 0;
         this.cryoChunk(d);
-        if (this.casting) { this.purge = PURGE; g.coldBlow(this); }
-        return this.plateDamage(d.amount * k + this.maxHp * 0.06);
+        if (!this.casting) return d.amount * k + this.maxHp * 0.06;
+        this.purge = PURGE; g.coldBlow(this);
+        const lost = this.plateDamage(d.amount * k + this.maxHp * CHUNK);
+        this.releaseToken(); this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0); // it reels: your time to get clear, or to hit it again
+        g.addPickup('health', d.point, 15, true);
+        return lost;
       }
     }
     return this.casting ? this.plateDamage(d.amount * k) : titanArmour(this.hp, this.maxHp, d.amount * k, this.strikeDone);
@@ -863,17 +869,14 @@ export class Titan extends Enemy {
   }
   freeze() {
     if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
-    this.frozen = this.casting ? 4 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
+    this.frozen = this.casting ? 4.5 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
     audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
-  sprayParts() {
-    return this.limbs.filter((l) => l.arm === undefined || !this.armBroken[l.arm]).map(({ collider, r }) => ({ c: new THREE.Vector3().copy(collider.translation() as THREE.Vector3), r }));
-  }
   applyFrost(amount: number) {
     if (this.casting && (this.purge > 0 || this.mode === 'enter')) return;
-    super.applyFrost(amount * (this.casting ? 0.5 : 0.4));
+    super.applyFrost(amount * (this.casting ? 0.6 : 0.4));
   }
 
   // ------------------------------------------------------------------ the strike (called by the level)

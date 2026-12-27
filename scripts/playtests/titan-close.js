@@ -11,7 +11,8 @@ pl.god = true;
 function put() {
   t.warp(new V(X, 0.06, Z));
   t.yaw = t.root.rotation.y = 0;
-  Object.assign(t, { mode: 'idle', mt: 0, cooldown: 99, frozen: 0, purge: 0, frost: 0 });
+  Object.assign(t, { mode: 'idle', mt: 0, cooldown: 99, frozen: 0, purge: 0, frost: 0, frostHold: 0 });
+  w.quench.clear();
   t.motor.settle();
   p.step(0.3);
 }
@@ -53,14 +54,15 @@ check(t.frozen === 0 && t.purge > 4 && hp - t.hp > t.maxHp * 0.06 && g.stationHe
 w.meleeHit(true); t.applyFrost(1000);
 check(t.frozen === 0, 'it can be frozen again at once');
 out.gun = {};
-for (const gap of [3, 6, 9, 12]) {
+for (const gap of [4, 6, 9, 12]) { // 12 is down in the trench
   put();
-  w.select('quench'); w.coolant = 100;
-  pl.teleport(new V(X, 0.05, Z - gap), Math.PI); pl.pitch = 0.2; p.step(0.3);
-  const before = g.stationHeat.level;
+  w.select('quench'); w.coolant = 10;
+  pl.teleport(new V(X + 1, 0.05, Z - gap), Math.PI); p.step(0.3);
+  const before = g.stationHeat.level, d = t.chest.sub(pl.eye());
+  pl.yaw = Math.atan2(-d.x, -d.z); pl.pitch = Math.atan2(d.y - 1, Math.hypot(d.x, d.z));
   let s = 0;
   while (t.frozen <= 0 && s < 4) { p.step(0.05, { fire: true }); s += 0.05; }
-  out.gun[gap] = [+s.toFixed(2), Math.round(w.coolant)];
-  check(gap > 9 ? t.frozen <= 0 : t.frozen > 0 && s < 3 && g.stationHeat.level <= before, 'quench gun at ' + gap);
+  out.gun[gap] = [+s.toFixed(2), 10 - w.coolant];
+  check(t.frozen > 0 && w.coolant >= 6 && g.stationHeat.level <= before, 'quench gun at ' + gap);
 }
 return out;
