@@ -89,6 +89,8 @@ export interface LevelScript {
   musicHeld?(): boolean;
   /** HALCYON pauses robot attacks while a story beat plays out. */
   hostilitiesHeld?(): boolean;
+  /** Temporarily open scripted barriers for geometry-only route checks. */
+  unlockTraversal?(): () => void;
   /** may entering this zone move your checkpoint? (default: not during a lockdown) */
   checkpointAllowed?(zone: Zone): boolean;
   onCard?(card: Card): void;

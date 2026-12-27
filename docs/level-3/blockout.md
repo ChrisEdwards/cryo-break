@@ -21,7 +21,7 @@ Where the docs leave a detail open, choose what plays best and note it in *Hando
 ## Units
 
 - [x] **1. The whole shell.** Every room, ramp, trench, walk, deck, door opening and ceiling on the map, joined up and walkable from the riser to the lift. Jump pads, with their arrow fixed and the landing test for every level. No robots, no locks, no story. Both long views proven at eye height.
-- [ ] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
+- [x] **2. The Titan on the casting floor.** The level ring, trench, walks and decks with the real Titan: its plate breaking from damage, the high swing, the low grab, coming in on a player up high, the charge that shakes you off when both grabs are gone, and the stomp that no longer hits through floors. Its entrance from the bay, the locked gate, death and restart. **Stop here for Chris to play it.**
 - [ ] **3. The quench gun, and the Tool Crib that hands it over.** A plain stand-in model with the real behaviour. The arch, the exit check, the crawler and the pair.
 - [ ] **4. The way in:** quench channel fight, control room, ingot gallery fight on both branches, blue card.
 - [ ] **5. Casting floor first visit, and the repair line.** The arena that pulls you all the way round, the blue door, the hook drops, the pattern store lane, the last bay, amber card, tunnel.
@@ -42,7 +42,12 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Unit 1
 
-- `?level=foundry-refit` loads only the shell. Both returns are open, including the tunnel from the hall. Unit 2 owns the fight and gate. The lift is stationary until unit 6.
 - `layout.ts` owns the sills, wheel, pit, walks, pads and views. The +6 decks are 4.9 m deep to land and turn. The +16 cab landing moved 1.6 m east to centre it inside the screen. The hall roof is at +28. The tunnel runs at −6 below the loader, turns at (−75, −65) and rises 6 m over about 19 m. The old direct approach folded against the mouth. Both gallery lanes now enter the booth through its open corner.
-- For the Titan, start with `titan-path` in `playtest.json`. It passes on foot only. The ring, both ends of the trench, walks, three decks and cab still need testing with the actual grabs and charge.
 - `tests/foundry-refit.test.ts` checks both continuous runs, tread corners, headroom and three views. `tests/grav-lift.test.ts` rides every pad. Only the old Foundry roof strike is expected.
+
+### Unit 2
+
+- [Play the Titan](https://chrisedwards.github.io/cryo-break/?level=foundry-refit&titan) or start at the riser with `?level=foundry-refit`. Take the repair line and return through the dispatch tunnel. Both routes give wrench, pulse, scatter, lance, 120 cells and six lance shots. The lift stays put until unit 6.
+- `Casting` arms the encounter at the tunnel bend, resets there until `titan_dead` and seals the three exits once clear of the sill. Unit 5 should require the amber card here and keep the shortcut. Unit 6 owns the earlier cameo, footsteps, long shadow and lines.
+- Same hall. Nine supply stops round the ring, six above or below, refill in 24 s. The old 2,400 HP lasted 45 s. At 5,760 HP five Veteran wins took 90–104 s with a mean 102 damage taken. Stomps landed 22/48, charges 0/8. Recheck with the quench gun before tuning again.
+- Run `foundry-refit --run scripts/playtests/titan-check.js` for the live route, resets, obstacles and impacts. Use `casting.js` with `--hud --sheet --size 1600x900` for tells and `-e 'globalThis.trial=1' --run scripts/playtests/titan-run.js` for combat (seeds 1–5).

@@ -135,7 +135,7 @@ The player's hands work this way (`src/render/grip.ts`).
 | Lean looks backward | Draw the chassis up vector and project it onto travel direction. Check the parent rotation and sign from the side. |
 | Knee pops or feet cross | Check the bend plane at full extension, steering near touchdown, stance width and which foot leads. |
 | Floaty impact | Find the exact contact frame. Align compression, damage, sound and dust. Check for easing to a stop above the floor. |
-| Looks good in isolation, unfair in combat | Compare the attack silhouette, target tracking cutoff, weapon path and damage frame from player height. |
+| Looks good in isolation, unfair in combat | Film the windup and hit at every playable height. The −3 m lip hid the Titan’s shoulder draw until we raised the grab and aimed its work lights (`scripts/playtests/casting.js`). |
 | Jitters after a hitch | Check frame-dependent damping, unstable springs, alternating state thresholds, stale transforms and multiple joint writers. |
 | Flier rocks against a jamb | Log commanded velocity and actual travel separately. Differentiating collision corrections amplifies noise. Drive thrust from the filtered motor command and drag from travel. Check the whole rotor envelope from off-centre approaches and try a group. |
 | The best moment is hard to see | Look at the effects first. Steam, frost clouds and water jets hid the Eel's entrance three times. Shorten or shrink them. |

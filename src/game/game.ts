@@ -709,8 +709,9 @@ export class Game {
     const base = this.diff.hitPad; let best: { e: Enemy; s: number; point: THREE.Vector3 } | null = null;
     const len = a.distanceTo(b);
     for (const e of this.enemies) {
-      if (e.dead || e.type === 'titan' || e.type === 'prime' || skip?.has(e)) continue;
+      if (e.dead || e.type === 'prime' || skip?.has(e)) continue;
       const parts = e.parts;
+      if (e.type === 'titan' && !parts) continue;
       if (parts) {
         const small = parts.length > 0 && parts[0].r < 0.5 ? 1.35 : 1;
         for (const { c, r } of parts) {

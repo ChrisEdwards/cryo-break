@@ -237,9 +237,10 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
    *  Returns the undo */
   function unlock() {
     const g = game(), held = g.doors.filter((d) => d.def.openOn && !g.doorHolds.has(d.def.id)).map((d) => d.def.id);
+    const restore = g.script.unlockTraversal?.();
     g.doorAllowed = () => true;
     for (const id of held) g.doorHolds.add(id);
-    return () => { delete (g as { doorAllowed?: unknown }).doorAllowed; for (const id of held) g.doorHolds.delete(id); };
+    return () => { restore?.(); delete (g as { doorAllowed?: unknown }).doorAllowed; for (const id of held) g.doorHolds.delete(id); };
   }
 
   /** every pass of a route. Unless `fight`, robots are removed and doors unlocked, so a snag is the geometry's fault */

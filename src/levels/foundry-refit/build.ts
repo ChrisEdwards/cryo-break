@@ -12,7 +12,7 @@ function lights(b: LevelBuilder, places: V3[], power = 80) {
 }
 
 function approach(b: LevelBuilder) {
-  zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast'], () => {
+  zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast', 'gallery', 'tunnel'], () => {
     passage(b, L.channel, 8, -2.3, true);
     blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
     lights(b, [
@@ -36,7 +36,7 @@ function approach(b: LevelBuilder) {
     5.6,
     [-2, 2, -6],
     1.5,
-    ['cast', 'channel', 'gallery', 'lift', 'loader', 'crib'],
+    ['cast', 'channel', 'gallery', 'lift', 'loader', 'crib', 'repair', 'tunnel'],
     () => {
       slab(b, L.control, 2);
       ceiling(b, L.control, 5.6);
@@ -63,7 +63,7 @@ function approach(b: LevelBuilder) {
       blockBox(b, 'cover', [-13, 2, -5], [-10, 3, -2]);
     },
   );
-  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast'], () => {
+  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {
     slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
     strip(b, L.trench, -3.3);
     ceiling(b, L.gallery, 14);
@@ -88,7 +88,7 @@ function approach(b: LevelBuilder) {
       [-69, 4, 14],
     ]);
   });
-  zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader'], () => {
+  zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
     // Cross sections span the full width to the fan wall.
     slab(b, L.cribRim, 2, 'floor', 2.3);
     walls(b, L.crib, 0, 6, [
@@ -199,13 +199,13 @@ function casting(b: LevelBuilder) {
       b.lamp([-87, 4, -30], cold, 95, 14);
     },
   );
-  zone(b, 'loader', 'LOADER BAY', L.bay, 0, 10, [-57, 0, -71], Math.PI, ['cast', 'control', 'lift', 'tunnel'], () => {
+  zone(b, 'loader', 'LOADER BAY', L.bay, 0, 10, [-57, 0, -71], Math.PI, ['cast', 'control', 'lift', 'tunnel', 'crib', 'repair', 'gallery'], () => {
     slab(b, L.bay, 0);
     ceiling(b, L.bay, 10);
     walls(b, L.bay, 0, 10, [[L.loader, 0, 10]]);
     lights(b, [[-57, 7, -72]]);
   });
-  zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib'], () => {
+  zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
     slab(b, L.lift, 0);
     ceiling(b, L.lift, 26);
     walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
@@ -222,7 +222,7 @@ function repair(b: LevelBuilder) {
   const entry: Outline = [...L.blue, first.left, first.right];
   const end: Outline = [last.left, ...L.bayEntry, last.right];
   const outline = L.repairOutline;
-  zone(b, 'repair', 'REPAIR LINE', outline, -3, 13, [-97, 0, -32], 0.4, ['cast', 'last', 'tunnel', 'crib', 'control', 'lift'], () => {
+  zone(b, 'repair', 'REPAIR LINE', outline, -3, 13, [-97, 0, -32], 0.4, ['cast', 'last', 'tunnel', 'crib', 'control', 'lift', 'loader'], () => {
     walls(
       b,
       outline,
@@ -289,7 +289,7 @@ function repair(b: LevelBuilder) {
     4,
     [-55, -4.5, -104],
     -2,
-    ['last', 'cast', 'loader', 'lift', 'repair'],
+    ['last', 'cast', 'loader', 'lift', 'repair', 'crib', 'gallery', 'channel', 'control'],
     () => {
       passage(b, L.tunnel, 4, -6.25);
       lights(

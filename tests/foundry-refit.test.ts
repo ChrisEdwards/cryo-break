@@ -1,7 +1,8 @@
+import { ring } from '../src/levels/foundry-refit/pursuit';
 import { it, expect } from 'vitest';
 import { Vector3 } from 'three';
 import { walk, type Point } from '../src/dev/playtest';
-import { LevelBuilder, JUMP_HEADROOM } from '../src/game/level';
+import { LevelBuilder, insidePoly, JUMP_HEADROOM } from '../src/game/level';
 import { Physics, Q_WORLD } from '../src/game/physics';
 import { foundryRefit } from '../src/levels/foundry-refit';
 import * as L from '../src/levels/foundry-refit/layout';
@@ -75,4 +76,104 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
   } finally {
     physics.world.free();
   }
+});
+
+it('draws the rooms visible from routes and across the floors, including oblique window views', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    const b = new LevelBuilder(physics);
+    foundryRefit.build(b);
+    physics.step();
+    const zones = b.data.zones;
+    const at = ({ x, y, z }: Vector3) =>
+      zones.find(
+        (r) =>
+          x >= r.min[0] &&
+          x <= r.max[0] &&
+          y >= r.min[1] &&
+          y <= r.max[1] &&
+          z >= r.min[2] &&
+          z <= r.max[2] &&
+          (!r.plan || insidePoly(r.plan, x, z)),
+      );
+    const missing = new Set<string>();
+    const dirs = Array.from({ length: 1500 }, (_, i) => {
+      const y = 0.5 - (i + 0.5) / 1500,
+        r = Math.sqrt(1 - y * y),
+        a = i * 2.39996;
+      return new Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+    });
+    function sample(eye: Vector3) {
+      eye.y += T.player.eye;
+      const home = at(eye);
+      if (!home) return;
+      for (const d of dirs) {
+        const h = physics.ray(eye, d, 160, Q_WORLD);
+        if (!h) continue;
+        const t = at(h.point.addScaledVector(d, -0.4));
+        if (t && t !== home && !home.sees?.includes(t.id)) missing.add(home.id + '>' + t.id);
+      }
+    }
+    for (const pts of Object.values(config.routes))
+      for (let i = 1; i < pts.length; i++)
+        for (let k = 0; k < 1; k += 0.34) sample(new Vector3().fromArray(pts[i - 1]).lerp(new Vector3().fromArray(pts[i]), k));
+    for (const room of zones)
+      for (let x = room.min[0] + 1; x < room.max[0]; x += 3)
+        for (let z = room.min[2] + 1; z < room.max[2]; z += 3) {
+          const floor = physics.ray(new Vector3(x, Math.min(room.max[1] - 0.1, 9), z), new Vector3(0, -1, 0), 16, Q_WORLD);
+          if (floor && at(floor.point.clone().addScalar(0.01)) === room) sample(floor.point);
+        }
+    expect([...missing].sort()).toEqual([]);
+  } finally {
+    physics.world.free();
+  }
+});
+
+it('keeps the full width of the loader clear on every approach and stops a charge at either edge', () => {
+  const centre = ring.centre;
+  let nearest = Infinity,
+    furthest = 0,
+    worst = 0;
+  for (let a = 0; a < 360; a += 10) {
+    const start = new Vector3(...L.feet(L.wheel(a, 21)));
+    for (let b = 0; b < 360; b += 10) {
+      const dir = new Vector3(...L.feet(L.wheel(b, 1))).sub(centre).multiplyScalar(0.2);
+      const pos = start.clone();
+      for (let i = 0; i < 99; i++) {
+        ring.limit(pos, dir);
+        pos.add(dir);
+      }
+      nearest = Math.min(nearest, pos.distanceTo(centre));
+      furthest = Math.max(furthest, pos.distanceTo(centre));
+    }
+    for (const goal of [
+      ...L.pads.slice(0, 3).map((pair) => pair[1]),
+      ...L.walks.map(([a, b]) => L.feet(L.hall((a + b) / 2, 1), 2)),
+      L.feet(L.wheel(90, 10), -3),
+    ]) {
+      const pos = start.clone(),
+        target = new Vector3(...goal).setY(0);
+      for (let i = 0; i < 450; i++) {
+        const step = ring.pursuit(pos, target).clampLength(0, 0.2);
+        ring.limit(pos, step);
+        pos.add(step);
+        nearest = Math.min(nearest, pos.distanceTo(centre));
+        furthest = Math.max(furthest, pos.distanceTo(centre));
+      }
+      worst = Math.max(worst, pos.distanceTo(target));
+    }
+  }
+  expect(nearest).toBeGreaterThan(13.5 + 2);
+  expect(furthest).toBeLessThan(33 - 4 - 2);
+  expect(worst).toBeLessThan(11.8);
+});
+
+it('puts an aid or ammo stop within two seconds of any point on the fighting ring', () => {
+  const supplies = L.stores.filter(([, y]) => y === 0).map((p) => new Vector3(...p));
+  for (let a = 0; a < 360; a += 2)
+    for (const r of [16, 21, 26]) {
+      const pos = new Vector3(...L.feet(L.wheel(a, r)));
+      expect(Math.min(...supplies.map((s) => pos.distanceTo(s)))).toBeLessThan(T.player.speed * 2);
+    }
 });

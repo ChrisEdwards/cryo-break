@@ -1,0 +1,96 @@
+import { it, expect, vi } from 'vitest';
+import { Vector3, Group, Scene } from 'three';
+import { Physics } from '../src/game/physics';
+import type { Game } from '../src/game/game';
+import { Casting, approach } from '../src/levels/foundry-refit/script';
+import { Titan } from '../src/game/titan';
+import { ring } from '../src/levels/foundry-refit/pursuit';
+
+vi.mock('../src/audio', () => ({ audio: { play: vi.fn(), setMusicCue: vi.fn() } }));
+
+it('breaks the plate exactly once on the crossing hit, even when the hit skips past half', () => {
+  const flash = vi.fn();
+  const loader = Object.assign(Object.create(Titan.prototype), {
+    casting: ring,
+    hp: 510,
+    maxHp: 1000,
+    pos: new Vector3(),
+    yaw: 0,
+    lines: [0, 0, 0, 0],
+    rig: { core: new Group() },
+    flash,
+    plateGone: false,
+    g: { onBossPhase: vi.fn() },
+  }) as Titan;
+  flash.mockImplementation(() => (loader.plateGone = true));
+  const shot = { amount: 100, point: new Vector3(3, 0, 0), dir: new Vector3(0, 0, -1), kind: 'bolt' as const };
+  expect(loader.modifyDamage(shot)).toBeCloseTo(70);
+  expect(loader.phase).toBe(3);
+  expect(loader.modifyDamage({ ...shot, point: new Vector3() })).toBe(250);
+  expect(flash).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the lift shut on the first visit and on restart, then remembers the kill', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    const pos = new Vector3(-70, 0, -51),
+      flags = new Set<string>(),
+      zone = { id: 'cast' };
+    const spawnEnemy = vi.fn(() => ({ maxHp: 2400, rig: { lights: [] }, root: new Group(), motor: { settle: vi.fn() } }));
+    const checkpoint = { pos: new Vector3() };
+    const pickups: unknown[] = [];
+    const script = new Casting({
+      physics,
+      scene: new Scene(),
+      mats: {},
+      player: { pos },
+      flags,
+      zone,
+      checkpoint,
+      spawnEnemy,
+      removeEnemy: vi.fn(),
+      weapons: {},
+      pickups,
+      addPickup(this: { pickups: unknown[] }) {
+        this.pickups.push({ mesh: new Group() });
+      },
+      refreshLights: vi.fn(),
+      emit: (id: string) => flags.add(id),
+      fx: { addTrauma: vi.fn(), explosion: vi.fn() },
+      hud: { boss: vi.fn(), toast: vi.fn() },
+    } as unknown as Game);
+    script.init();
+    const open = () => {
+      physics.step();
+      return physics.los(new Vector3(-40, 2, -54), new Vector3(-32, 2, -68));
+    };
+    script.update(0.1);
+    expect(spawnEnemy).not.toHaveBeenCalled();
+    expect(open()).toBe(false);
+    zone.id = 'tunnel';
+    pos.copy(approach);
+    script.update(0.1);
+    expect(checkpoint.pos).toEqual(approach);
+    const arrive = () => {
+      zone.id = 'cast';
+      pos.set(-73, 0, -54);
+      script.update(0.1);
+      expect(script.titan).toBeDefined();
+      expect(open()).toBe(false);
+    };
+    arrive();
+    script.onRespawn();
+    expect(script.titan).toBeUndefined();
+    expect(script.checkpointAllowed()).toBe(false);
+    arrive();
+    script.onEnemyDeath(script.titan!);
+    script.onRespawn();
+    script.update(0.1);
+    expect(open()).toBe(true);
+    expect(flags.has('titan_dead')).toBe(true);
+    expect(spawnEnemy).toHaveBeenCalledTimes(2);
+  } finally {
+    physics.world.free();
+  }
+});

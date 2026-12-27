@@ -25,6 +25,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
 | How close is a room to its reference picture? | `compare=ph1,ph2` | one 2568×720 image per camera: picture left, frame right |
 | Does the whole level still play, line by line? | `node scripts/level-1-run.ts` (Level 1, title to Level 2, 50 s), `full-run.js` (Level 2) | a line of totals; the events in `events.txt`, to `diff` with another checkout's |
+| Does a boss reset cleanly? | `foundry-refit --run scripts/playtests/titan-check.js` | Check again after the zone changes. Death returned us to the right place but the tunnel replaced the next checkpoint one frame later. |
 | Do the guided moments hold up played, skipped, died in and restarted? | `--intro --hud --run scripts/playtests/lift-scene.js`; `--hud --sheet --run scripts/playtests/garden-door.js` | a line per case; a labelled strip. `lift-spark.js` checks where SPARK is in every frame of the lift |
 | What does an active frame cost? | `profile=name` | median draws and triangles (including shadow costs), mean ms/frame over 24 frames with GPU readback at batch boundaries. Compare at the same `--size` |
 | Where does the frame time go, and which view is dearest? | `--run scripts/playtests/frame-time.js` | ms per view, the page's share, what each part costs, median and worst. Needs a quiet machine |
