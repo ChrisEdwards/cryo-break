@@ -1,0 +1,504 @@
+# Foundry: image prompts
+
+Reference pictures for finishing Level 3: 28 room views painted over the blockout, 14 model sheets, 12 surfaces. The rooms follow [the design](../level-3/README.md) and [the dressing notes](../level-3/dressing.md).
+
+**Each picture's text is here once.** The four shared blocks below are added by the script, so a change to the look reaches every prompt:
+
+```sh
+node scripts/image-prompt.mjs foundry CF1        # the whole prompt, ready to paste
+node scripts/image-prompt.mjs foundry --all playtest-out/l3-prompts   # one file each
+```
+
+## How to run them
+
+1. **Plates:** `npm run playtest -- foundry-refit --run scripts/playtests/reference.js --size 1600x900 --out playtest-out/plates-l3`, one for each room view, from that code's pose in `playtest.json`.
+2. **CF1 is the master.** Nothing else is painted until it is approved. It gets the Level 1 and 2 masters as a bar for realism, not for style.
+   **Approved 2026-12-27**, on the second try. The first came back with concrete-looking walls, a gate at half its size, the loader's bay missing and even grey light. *CF1, corrected* below fixed it by editing that picture with the plate beside it. The shared blocks now say those things for every room.
+3. **Attach to every other room view:** its plate, the approved `CF1.jpeg`, and any picture its entry names. The plate decides the camera and everything you stand on, walk through or hide behind. The prompt decides architecture, materials and light. The master decides colour and realism.
+4. **Sheets** get the master. **Surfaces** get nothing.
+5. **Save** as `reference-images/foundry-refit/<CODE>.jpeg`.
+
+## The same in every picture
+
+- **Hull ring frames:** blue-black steel, 50 cm deep, about 4 m apart, with round lightening holes and bolted splice plates.
+- **Wall:** bone-pale ceramic heat-shield blocks, 60 cm square, a steel stud in each, held in slim steel channels. Clean high up, scorched smoky brown near the casting work. A 1.2 m dark steel kick plate at the foot.
+- **Floor:** dark steel deck plates about 2 m across with flush bolts, worn bright along the routes.
+- **Machines:** dull burnt-orange enamel, chipped to dark primer on the edges, oil in the seams. The paint never glows.
+- **Moulds:** soot-black graphite, two bolted halves, bright steel locating pins.
+- **Work lamps:** square white floodlights with a wire guard on a yoke bracket, always visible, always from the side.
+- **Rails:** pale galvanised tube, dark rubber top grip, orange kick strip.
+- **Amber** is a small caged lamp on the way on, or the amber door. **Blue** is the repair line's door and card. **Cyan** is coolant. Nothing else uses them.
+
+**Make it again if you see:** glowing or molten metal, fire, embers, brick, concrete, stone, a peaked factory roof, daylight, a window onto space or Earth, a teal-and-orange film look, warm fog, rows of identical cone lamps, rust everywhere, a wrecked or abandoned ruin, people, robots, guns, an eyeball or camera-like lens on the satellite, leftover checkerboard, or a moved floor, ramp, door or window.
+
+## Shared text
+
+### SETTING
+
+```text
+Setting: the foundry of a real, working orbital space station with gravity from rotation. It cast and machined parts for the station and serviced its satellites, and everything in it was launched in pieces and bolted together: deep curved hull ring frames at a regular pitch, replaceable wall blocks held in steel channels, cable trays, pipe runs on brackets, bolted machine beds, handrails, pressure doors with thick seals. The shift walked out eleven years ago and left the work where it was: a half-loaded cart, tongs on a hook, one mould still under the ladle. Robots have kept it swept since. It has been kept dark and bitterly cold.
+```
+
+### LOOK
+
+```text
+Look: heavy, handsome and frozen in the middle of a job. Four materials in strong contrast. Bone-pale ceramic heat-shield blocks, 60 cm square, line the walls between blue-black steel hull frames, clean high up and scorched smoky brown near the casting work, so the room is pale where light falls. They are smooth, matte and crisp-edged like the skin of a spacecraft, never concrete or masonry. Big machines wear dull burnt-orange enamel, chipped to dark primer on the edges, with oil in the seams. Moulds and castings are soot-black graphite and grey sand-cast iron. Bright cut steel shines only where a tool, a chain or a wheel has touched it. Dark steel deck plates, worn bright along the routes, always darker than the walls. Light: hard white work floodlights on visible brackets, from the side, one of them clearly the strongest, raking across every surface so that edges shine and big shapes throw long, sharp shadows over the floor and up the walls. Separate pools of light with real blue-black shade between them, never even grey light, yet with enough detail in the shade to see the way. Faint cold haze shows in the beams. Small caged amber lamps mark the way on and nothing else. Hoarfrost and short icicles only where it is truly coldest: coolant joints, the frozen metal, the undersides of steel. Nothing is hot.
+```
+
+### TRUE
+
+```text
+Must be true: every piece of metal is cold and solid. No glow, no molten metal, no fire, no embers, no sparks. Not a ruin: no rubble, collapse or heavy rust, only honest wear. No brick, concrete, stone or wood construction, no factory roof, no daylight, no window onto space, no planet. A civilian workshop: no weapons, soldiers or military markings.
+```
+
+### STYLE
+
+```text
+Style: photorealistic environment concept art for a AAA first-person game, the finished quality of a shipped blockbuster: physically believable materials and light, rich layered detail from large shapes down to bolts and tool marks, crisp from near to far, natural contrast with readable shadows, no blown highlights. Format: 16:9, highest resolution. Level horizon, no tilt, no fisheye, no shallow focus. Leave out: people, robots, floating items, glowing pickups, hands, weapons, game interface, watermark, and any lettering that is not on the plate.
+```
+
+### PLATE
+
+```text
+Paint over the attached plate. Its checkerboard is unpainted: replace every square with real construction, down to the last one. Keep exactly: the camera, lens, horizon and framing, the outline and height of every floor, ramp, trench, ledge, rail, opening, door and window, and the place and size of every object the text names. Openings and doors stay exactly as large in the picture as on the plate: don't shrink them, move them or leave one out, and never fill a dark opening with wall. Ignore the plate's floating glowing items; leave them out. The attached master picture shows the level's materials, colours, light and realism: match those, not its layout.
+```
+
+### SHEET
+
+```text
+Style: a photorealistic model sheet for a AAA game artist, in the materials, colours and wear of the attached master picture. Plain mid-grey background, soft even studio light with one harder light from the side, no floor clutter, no text, no labels, no people. Show the complete object large in three-quarter view, then the front, side and back, all the same object to the same scale, then three close-ups of the parts a player will stand beside. True proportions, buildable, every joint, bracket and fastener with a purpose. 16:9, highest resolution. Nothing glows or is hot.
+```
+
+### SURFACE
+
+```text
+Style: a seamless, tileable texture photograph. Flat, straight-on view of the surface filling the whole square frame, evenly lit with no shadows from outside the frame, no vignette, no perspective, no objects, no lettering. The left edge continues into the right edge and the top into the bottom. Fine, believable detail at every size, with no single mark so strong that it would show as a repeat. Square, highest resolution.
+```
+
+---
+
+## Where the pictures are wrong
+
+The blockout wins on every position and size.
+
+- **CF1:** the freight gate is too far right and too wide, and the wheel sits a little low. There is one deck on the left wall, not two.
+
+## Rooms
+
+### CF1. The casting floor, first sight **(the master)**
+
+Attach: `../hydroponics/TH2.jpeg` and `../wake-cycle/CS1.jpeg`, as a bar for realism and density only.
+
+```text
+The first step onto the casting floor of an orbital foundry: a huge oval hall, 74 metres long and 28 metres high, under a dark vault of curved hull frames. One machine fills the middle and it stopped in mid-pour. A casting wheel, a slow steel turntable 18 metres across and waist-high above a man's reach, carries a ring of twelve soot-black moulds like giant bolted flasks. Over it, hung on two thick hanger links from an orange travelling crane that spans the whole hall, a burnt-orange ladle the size of a truck is tipped on its side. From its lip a sheet of silver metal, wide and thin at the top, folded like heavy cloth as it narrows, hangs all the way down into one black mould, frozen solid at the instant it fell. Where it struck, a low ragged crown of splash stands up and a tongue of metal has run over the mould's edge. The silver is dull and dark-skinned with bright torn creases where it cracked as it cooled, and white frost along its folds. It is the brightest, strangest thing in the room: a hard white floodlight on the crane rakes across it from the side. Everything else leads to it.
+
+Behind, the pale tiled walls curve away between blue-black frames, scorched brown nearest the wheel, dim at the top. A boxy orange crane cab hangs from the beam at the upper left. High steel decks with rails cling to the walls. Behind the ladle, across the hall, stands a tall freight gate marked by two small amber lamps. At the left a low hatch leads off. A trench opens in the deck round the wheel's right side. Circular rails and worn tracks in the deck plates ring the wheel. At the edges of the floor stand a few things from the last shift, small against the scale: a cart of black mould halves, a rack of long-handled tongs, a coiled hose.
+
+Overrule only these parts of the plate: the flat dark ceiling becomes a ribbed vault with cable trays and extraction ducts gathered over the wheel; the plain cylinder pour becomes the folded sheet of metal; the crane becomes a real box-girder bridge crane with end trucks and wire ropes.
+```
+
+### CF1, corrected
+
+Attach the first CF1, then its plate.
+
+```text
+Edit the first attached picture, keeping its orange bridge crane, cab, ladle, folded frozen pour, black moulds, ribbed vault and photorealistic finish. The second attached picture is the plate: a plain checkerboard model of the same hall from the correct camera. Correct these things and nothing else.
+
+1. Framing: match the plate's camera exactly. It is low, near the floor, with a very wide lens. The wheel is smaller and further away, its deck level with the plate's, its left and right edges where the plate has them. The ladle hangs higher above the moulds, as in the plate, so the frozen pour is taller and thinner: a long ragged ribbon of folded metal, falling clear through empty air before it meets the mould.
+2. The freight gate behind the pour is huge: 8 metres wide and 12 metres high, reaching as high as the plate's orange panel, two heavy ribbed dark steel leaves in a thick pale frame with a worn orange lintel and one small amber lamp on each side.
+3. Between the low hatch on the left and that gate, the wall opens into a black machine bay 10 metres high, exactly where the plate has its dark recess. Deep, unlit and empty, with only the edges of two padded steel arms catching light. It should be a little frightening.
+4. The walls are not concrete or masonry. They are clean, bone-white ceramic heat-shield blocks, 60 cm square, smooth and matte like the skin of a spacecraft, crisp-edged, each with one small steel stud, set in slim dark steel channels. Pale and bright where the lamps strike, smoky brown scorching only in soft clouds low down behind the wheel.
+5. Light: far more contrast. One hard white floodlight from the right rakes across the ladle and pour, so the metal has brilliant edges and black hollows and throws a long, sharp shadow across the floor and up the left wall. The far wall behind the pour falls into deep blue-black shade, so the silver stands out against darkness. The other lamps make separate pools with real darkness between them. Faint cold haze shows only in the main beam.
+6. The splash where the pour meets the mould is a low, smooth, uneven crown with rounded bead ends, not spikes. Handrails are pale galvanised tube, not yellow.
+7. The steel floor is worn in broad, bright curved tracks round the wheel, with fine scratches and dull oil-dark patches between, not evenly shiny.
+
+Photorealistic, the finished quality of a shipped AAA game. 16:9, highest resolution, crisp near to far. No people, robots, glowing or molten metal, fire, lettering or checkerboard.
+```
+
+### CF2. The wheel from the east deck
+
+```text
+Standing on a railed steel deck 6 metres up the wall of the foundry's oval casting hall, looking down across it. From here the machine makes sense: the great turntable with its ring of twelve soot-black moulds, gear teeth round its rim, a drive motor and gearbox in orange at its foot, one mould in the pouring position under the tipped ladle. The frozen pour hangs between them, seen edge-on as a thin twisted sheet of silver. The crane bridge runs away overhead to the far wall. A curved trench cuts round the near side of the wheel with a ramp at each end. Worn bright rings in the deck show where a heavy walking machine has circled the wheel for years. On the far wall, a blue-lit door. To the right, a low hatch, then a black opening 10 metres high, deep and unlit.
+
+The rail across the foreground is pale galvanised tube with a dark rubber grip, frosted underneath, close enough to touch. Floodlights on the far wall silhouette the moulds and rake across the deck plates.
+
+Overrule: the flat ceiling becomes the ribbed vault of the master.
+```
+
+### CF3. In the pouring trench
+
+```text
+Down in the pouring trench, 3 metres below the foundry floor, close against the casting wheel. On the left the turntable's edge curves overhead like the hull of a ship: a thick steel rim with gear teeth, the bottoms of the black moulds showing over it, and beneath it a drum of dark riveted plate with an inspection hatch and grease lines. The trench floor is grating over a catch pan, splashed with old spilled metal in flat silver puddles, cold and frosted. The right wall is scorched ceramic block, with a drain pipe along its foot. Ahead the trench climbs to the main floor, and high on the pale wall beyond hangs a railed steel deck. The crane's girder crosses above.
+
+Light falls in from above in hard white slabs between the moulds, leaving their shadows down the right-hand wall. It is tight but clearly wide enough to run through, with nothing on the floor to trip on.
+```
+
+### CF4. From the blue door
+
+```text
+The casting hall from its west side. The wheel and its ring of soot-black moulds stand square in the middle of the picture, with the tipped burnt-orange ladle above and the frozen silver pour falling between them, lit hard from the right so that every fold has a bright edge and a black hollow. On the left, across a wide empty floor of worn deck plates, the tall freight gate: two heavy leaves in dark steel with a pale frame, two small amber lamps, and beside it a warning strip of worn orange. On the right a trench runs under the wheel, and further right a low round jump platform is set flush in the deck, a steel ring with cyan coolant light in a thin gap round its edge.
+
+The hall's pale tiled walls curve right round behind, broken by blue-black frames, pipe risers and a long low window with a dark room behind it. Overrule: the flat ceiling becomes the ribbed vault of the master.
+```
+
+### CF5. Back again, out of the tunnel
+
+```text
+The same casting hall seen again from its darkest corner, just outside a low service hatch. It should feel as if something has changed. On the left, close by, the wall opens into a machine bay 10 metres high, black inside: a parking bay for a giant walking loader, empty, its padded steel shoulders and charging arms still swung open, scuffed bright at the height of huge feet and hands. A few metres further on stands the tall freight gate with its two small amber lamps, the way out. On the right the tipped ladle looms overhead, much closer than before, its scorched orange belly and frozen silver lip catching a hard white light, with the wheel of black moulds beneath.
+
+Between here and the gate there is only open floor, deck plates polished by enormous footfalls, and one long shadow lying across them from the bay. Lower the light in the near corner; keep the gate clear and inviting beyond it. Overrule: the flat ceiling becomes the ribbed vault of the master.
+```
+
+### CF6. From the lift gate
+
+```text
+The casting hall from its north wall, with the freight gate behind you. The ladle is almost overhead, seen from below and behind: a huge scorched orange bucket in a forged steel yoke with its tilting gearbox on one side, soot running down from the lip, slag frozen in drips under its rim. Beyond it the frozen pour drops to the wheel. To the right the orange crane cab hangs from the girder, dark behind its windows. On the far right a railed deck clings to the wall over a door with a blue-lit frame. On the left another high deck throws a hard shadow down the pale tiles.
+
+The light comes from beyond the machine, so the ladle and the moulds are dark shapes with bright rims, and the floor between shines in long wet-looking reflections on worn steel. Overrule: the flat ceiling becomes the ribbed vault of the master.
+```
+
+### QC1. The quench channel, first view
+
+```text
+The first room of an orbital foundry, just up from a maintenance shaft: a tall, winding channel where fresh castings were once lowered into water to cool. The deck runs ahead and slopes down round a bend to the left of a tall curved wall. The lower half of the walls is stained by old water: a pale mineral tide line, then dark. Frozen spray clings to the outer wall in a thick white fan, stopped as it splashed, beside a tipped wire basket as big as a car, hanging on chains from a rail in the roof, still holding a few grey castings. Through the gap at the bend you see the next stretch: a steel grating crossing overhead, lit from above so its slats are black against white, and beyond it a fat coolant pipe with frost on its joints.
+
+A single hard white strip of light behind the basket picks out the edge of the ice. The rest is deep blue-black shade and pale tile. The running line down the middle is wide and clear. Overrule: the flat ceiling becomes curved hull frames with the basket's overhead rail; the basket and ice stand only against the left-hand wall, never on the floor ahead.
+```
+
+### QC2. Under the coolant pipe
+
+```text
+Down in the foundry's frozen quench trench. Right across the passage at head height and above runs a coolant pipe a metre thick, wrapped in dented silver lagging, heavy with frost, dripping short icicles. In its middle is the thing to look at: a bolted collar joint in worn orange with a ring of bright steel nuts and a frosted pressure gauge, a thin crack of cyan light round its seal and white cold vapour rolling off it. The dark space behind the collar is left empty, so it stands out like a target. Beyond it the channel narrows between tall tiled walls and climbs a ramp towards a small amber-lit doorway.
+
+The floor is steel grating over a shallow sheet of clear ice, with drain slots. Work rails, chain hoists and a hanging hook line the left wall above head height. Hard white light from the far right, cyan only at the collar. Overrule: the flat ceiling becomes curved hull frames and pipe runs.
+```
+
+### QC3. The climb out
+
+```text
+Looking up a long steel ramp out of the quench channel. Tall pale tiled walls lean in on both sides between blue-black hull frames, tide-marked and frosted at the foot, clean and dry at the top. The ramp is ribbed steel with a worn bright path up its middle and a row of drain slots. At the top, small and welcoming, an open doorway with a thick rubber seal and one amber lamp above it, and past it the dim low light of a control room. Overhead a rail carries empty quench baskets, one behind another, up and out of the picture.
+
+The light falls in bars from floodlights high on the right wall, so the ramp is striped bright and dark all the way up. Overrule: the flat ceiling becomes hull frames and the basket rail.
+```
+
+### CR1. The control room
+
+```text
+A low, wide, quiet control room overlooking a foundry hall, only 3.6 metres high, curved like a ship's bridge. After the bare steel outside this is where people sat: rubber floor, padded dark ceiling panels with small round downlights mostly off, a curved bank of consoles in pale enamel and worn orange with real switches, levers and dead gauges, high-backed chairs pushed away in a hurry, a flask and a glove left on a ledge. The low block in the middle of the plate is a planning table: a waist-high steel model of the casting wheel under a scratched glass top. A long window follows the curve of the right-hand wall, floor of the hall beyond, the ring of black moulds just showing above its sill. On the left an opening leads through to a store.
+
+Instrument light only: a few dim white console lamps still on standby, one small amber lamp by the opening, and cold white light spilling in through the window from the hall, laying the window frame's shadow over the floor. The room is dark so that the window wins. Overrule: the flat ceiling becomes the padded panels.
+```
+
+### CR2. The window
+
+Attach CF1 and CF4.
+
+```text
+The view through a control room's long curved window, down across the foundry's casting hall. It must show three things clearly. First, the frozen pour: the burnt-orange ladle tipped under its crane at upper left, silver metal hanging from its lip into the ring of black moulds. Second, straight across the hall, the tall freight gate with its two small amber lamps, lit by one hard white floodlight so that its frame and heavy leaves are the clearest shape on the far wall. Third, the wide empty floor between, deck plates polished in a broad curved track by something very heavy. A high railed deck stands off the wall on the right.
+
+The window is one clean sweep of thick glass with no posts, so nothing blocks the view, set in a deep dark rubber-edged frame that follows the curve; frost only in its far corners. The sill is pale worn enamel with a line of old switches. The room itself is almost black. Overrule: the hall's flat ceiling becomes the ribbed vault of the master.
+```
+
+### IG1. The ingot gallery
+
+```text
+Standing in the doorway between a control room and a long, tall, curving gallery where a foundry sorted its metal. Down the left side, following the curve, stand ten tall steel racks, each one packed with sawn metal bars stacked end-on: hundreds of round, square and hexagonal ends, each cut face polished bright with fine saw rings, in steel, copper-grey and dark iron. Every rack differs: some full, some half empty with bars slipped sideways, one holding a single huge billet. A light on each rack rakes across the cut ends, so they glitter one after another round the bend. A sunken trench with a loading track runs down the middle. At the far end, small but unmistakable, a crane operator's booth on the platform glows cool blue inside, against a matte dark wall.
+
+On the right, past a thick door post, the curved window of the control room looks into a much larger dim hall. Overrule: the flat ceiling becomes hull frames with a monorail hoist hanging over the trench, its hook at rest; the plate's plain blocks become the racks, same places and size.
+```
+
+### IG2. The loading trench
+
+```text
+Down in a sunken loading trench, 3 metres deep, between the racks of an ingot gallery. The walls are dark steel plate with rubber bumpers scarred by years of carts, a cable tray and a hose along the left. Two narrow rails run in the floor, worn to mirrors. Above the left edge the racks tower up, their sawn bar ends glittering in the raking light, some reaching out over the edge. Ahead a ribbed ramp climbs up and out to the crane booth, its window glowing cool blue under a worn orange beam: the brightest thing in view, exactly where the plate shows it.
+
+A low steel cart loaded with three grey billets stands tight against the left wall well before the ramp, leaving the way clear. Light comes in from the left between the racks, in stripes across the right-hand wall. Overrule: the flat ceiling becomes hull frames and the monorail hoist.
+```
+
+### IG3. The rack aisle
+
+```text
+Walking the upper aisle of a curved ingot gallery, right beside the racks. On the left, close enough to touch, the nearest rack: heavy blue-black uprights, orange arms with rubber pads, and bars of metal as thick as a leg, their sawn ends polished with fine curved saw marks, a dab of old paint on each. The next racks repeat away round the bend, no two filled alike. On the right the floor drops into the loading trench, its edge marked by a worn orange lip. Beyond the trench rises a tall wall of pale heat-shield tile between blue-black frames, with a long pipe run and a crane rail along it. At the end the operator's booth glows cool blue behind glass, with a dark matte wall behind it.
+
+Hard light rakes along the cut faces from the far end, so each rack is a bank of bright coins against black. Overrule: the flat ceiling becomes hull frames and the monorail hoist.
+```
+
+### TL1. The tool crib's issue arch
+
+```text
+The entrance to a foundry's tool crib, a low fan-shaped vault where tools were handed out. You look straight in through a thick door frame. A few steps inside, two worn orange posts and a curved steel head form an issue arch across the way: a tool cradle hangs from the middle of it, padded clamps open and empty, brass fittings and a coiled frosted hose, with cold white light and a little cyan vapour falling round it from a nozzle ring above. Behind, both side walls curve away covered in a tool board: dark perforated steel with hundreds of tools in shallow fitted pockets, wrenches, calipers, tongs, steel dies in matched pairs, each outlined in white paint, everything in its place but a few empty outlines. Straight ahead, a low opening leads down to the vast dim casting hall.
+
+Warm-white strip lights are tucked under the shelves, so brass and steel shine out of the dark; the arch is the brightest thing. The way through the arch is wide open. Overrule: the flat ceiling becomes a low ribbed steel vault; the plate's floating gun and its ring are left out: the cradle is empty.
+```
+
+### TL2. Looking back up the crib
+
+```text
+Looking back up a broad ramp into a foundry's tool crib from its lower end. The ramp is ribbed dark steel, worn bright up the middle. Both side walls lean away, lined with tool boards behind steel mesh, deep drawers with brass label holders, racks of long-handled ladles and tongs, and a workbench folded flat against the wall on the right. At the top the orange issue arch stands in the doorway with its empty cradle, and past it a glimpse of tall racks of sawn metal bars in cold light.
+
+The light comes from the top of the ramp and slides down it, catching brass and the edges of the drawers. Nothing stands on the ramp. Overrule: the flat ceiling becomes a low ribbed steel vault.
+```
+
+### RL1. The repair line splits
+
+```text
+The start of a foundry's repair line: a tall curved hall, 13 metres high, where walking machines were hung up and stripped. Overhead a heavy conveyor rail curves away into the distance, and from it hang the bodies being repaired: first a bare loader chassis as big as a van, headless and armless, burnt orange, its panels off and wiring looms hanging, then another beyond, and another. Empty hook carriers with blackened forged hooks hang either side. Under them the floor divides. On the left a ramp climbs to an upper gallery, where huge pale wooden shapes stand against the wall. In the middle the deck slopes down into a low lane that runs under the hanging machines round the bend. On the right a smooth pale tiled wall curves away.
+
+White strips of light run along the conveyor and shine down through the chassis, throwing their shadows on the lane. Overrule: the flat ceiling becomes steel trusses carrying the conveyor; the plate's plain blocks are the chassis, its thin posts the hook carriers.
+```
+
+### RL2. Under the hanging machines
+
+```text
+In the low lane of a foundry's repair line, looking up and along it as it curves. Stripped loader bodies the size of vans hang nose to tail just overhead from the conveyor, seen from beneath: burnt-orange frames, open bellies with bundled hoses and bright hydraulic rods, one with a new steel plate clamped on and half its bolts in. Chains and forged hooks hang between them, higher than a player's jump. The left wall is dark plate under the edge of an upper gallery. On the right a long low window cut into the inside of the bend looks across an unlit gap at another stretch of the line, and at its far end a sliver of clean white light shows from a room not yet reached.
+
+The lane's floor is oil-dark steel with drip trays set flush and a worn bright path. White strip lights above the machines break into bars between them. Nothing stands in the lane. Overrule: the flat ceiling becomes trusses and conveyor.
+```
+
+### RL3. The pattern store
+
+```text
+The upper gallery of a foundry's repair line, used as its pattern store. Along the left wall stand giant wooden patterns, the master shapes from which moulds were made: laminated honey-pale timber, beautifully jointed, sealed with worn amber-brown varnish and black at the edges. The nearest is a pair of curved fingers taller than a person, on a wooden base: one half of an enormous machine's grab. Beyond it a gear wheel two metres across, a segmented pipe elbow, another pair of fingers, smaller and further away round the bend, each on its own steel stand, strapped to the wall. Tool marks, dowels and glue lines show in the raking light. Behind the third stand, a gap in the wall where a thread of warm amber light leaks out.
+
+On the right the gallery's edge drops to the low lane, and level with your eyes hang the stripped orange loader bodies, a finished steel copy of the same grab bolted to one of them. The way ahead is wide and clear. The wood is the one warm material in the whole foundry. Overrule: the flat ceiling becomes trusses and conveyor; the tall right-hand block is a hanging chassis.
+```
+
+### RL4. The pattern loft
+
+```text
+A narrow storage loft hidden behind a foundry's pattern store. Shelves on both sides from floor to roof, crammed with small wooden patterns: cogs, handles, valve bodies, pipe bends, hundreds of them, pale laminated timber with brown varnish, each on its peg, dust and frost on the upper shelves. At the far end a pattern maker's bench fills the end wall: a vice, chisels in a rack, a half-carved shape under a clamp, curled shavings, and a single caged amber lamp left burning over it. Its light runs down the aisle and picks out every rounded edge. In the middle of the bench, right under the lamp, is a small empty steel card holder.
+
+It should feel like finding someone's private place. The aisle floor is clear steel plate and leads straight to the bench. Overrule: bring the roof down to about 4 metres above the floor, in dark ribbed steel with a rail and a small hoist.
+```
+
+### RL5. The amber door
+
+```text
+The end of a foundry's repair line. A tall curved hall narrows to a heavy pressure door in the end wall: two steel leaves in worn amber-yellow enamel in a thick pale frame with a black rubber seal, amber lamps either side and a small card reader at hand height on the right. Shut. Amber light lies on the floor in front. The walls are pale heat-shield tile between blue-black frames; the end of the overhead conveyor turns back on itself above, with one empty hook hanging still. On the right a long low window is cut through the inside of the bend, deep dark beyond it.
+
+A cart with a stripped machine joint under a sheet stands against the left wall. The floor is worn bright up to the door and stops there. Overrule: the flat ceiling becomes trusses and the conveyor's return loop; the plain orange panel is the door.
+```
+
+### LB1. The last bay
+
+```text
+A round, quiet inspection room, 21 metres across and 10 high, unlike anything else in the foundry: clean, white and still. In the middle on a low round turntable, in a padded service cradle, lies a satellite the size of a small van, half taken apart. A boxy body wrapped in crinkled silver-gold foil with two panels off, showing neat trays of electronics; at its left end a small rocket motor with a bell nozzle; one dark-blue solar wing folded in a stack on top, the other taken off and standing on a trestle behind; a shallow white dish antenna; at its right end a plain flat square sensor window under a dust cover. Over it hangs an inspection hood, a wide shallow white dome with a ring of soft white lights, the brightest thing in the level. Beside the cradle a bench screen on an arm and, in front, the plate's sign, copied exactly: its place, its size and its two lines of lettering, WEATHER SAT · UNIT 0412 and RETURNED FOR SERVICE.
+
+Around the walls: smooth pale panels between slim frames, tool trolleys squared away, folded clean covers, coiled test leads, one lead running across to the cradle. On the right a shut hatch in worn orange. Pale resin floor with a faint ring of tyre marks. It should feel like an operating theatre for one patient. No eye, no camera lens, no face: it must read at once as an ordinary weather satellite.
+```
+
+### LB2. The satellite, close
+
+Attach LB1.
+
+```text
+Close to a satellite on its service cradle, under a wide white inspection hood. Every part is real: foil blankets of crinkled silver-gold film taped at the seams, one corner peeled back; an open bay with circuit trays, white cable looms tied every few centimetres, a red-tagged connector hanging loose; a small rocket motor with a scorched bell nozzle at the left; blue-black solar cells folded in a neat stack on top; a white dish on a short mast; at the right end a plain flat square sensor window, dark glass in a machined ring with a cloth cover half drawn off. The cradle holds it on two padded orange saddles over a pale round turntable.
+
+Copy two screens exactly from the plate, same place and size: the sign in front with its two lines, WEATHER SAT · UNIT 0412 and RETURNED FOR SERVICE, and the bench screen on its arm at the right, which shows a heat picture: a cold grey room with one bright warm standing human figure in it. Soft white light from the hood, deep shade on the walls beyond. No eye, no round camera lens, no weapon.
+```
+
+### TN1. The tunnel under the loader's bay
+
+```text
+A low service tunnel under a foundry hall, 4 metres high, curving away to the right. It runs beneath the parking bay of a giant walking machine, and you can tell: the roof is thick steel plate on deep ribs, dented downwards in the pattern of huge feet, with rubber dampers and coil springs between plate and wall, and dust and frost shaken loose along the seams. Pipes, cable trays and a drain run along the left wall; on the right, pale panels with a handrail. Short white tube lights are set inside every second rib; the nearest is out. Ahead the floor starts to rise into brighter light.
+
+Narrow, cold and close, but wide enough to run. Blue-black, bone-white and one small amber lamp at the bend. Overrule: the flat ceiling becomes the ribbed plate.
+```
+
+### TN2. The way back up
+
+```text
+Looking up a steep steel ramp to the open mouth of a service tunnel where it comes out into the foundry's great casting hall. The ribs of the tunnel frame the view like a throat, their white lights dying one by one towards the top. Beyond the mouth, hard white light and cold haze, a slice of pale curved wall and the dark underside of a high steel deck. The floor of the ramp is ribbed steel, scuffed and dented, with frost in the corners. The light comes from outside and above, so everything inside is a black outline with a bright edge.
+
+Leave the bright opening completely empty: this is where something will step into the light. Overrule: the flat ceiling becomes ribbed plate.
+```
+
+### FL1. The freight lift
+
+```text
+The open gate of a foundry's freight lift, seen from the hall. The gateway is a massive pale steel frame with a worn orange lintel and thick guide shoes, two small amber lamps, the two heavy leaves slid back into the walls. Inside is a round shaft, 20 metres across, rising out of sight. A round steel platform fills its floor, ribbed deck and orange rim, inside an open cage of slim uprights. Behind the platform, between two tall guide rails, hangs a counterweight: a stack of battered cast-iron slabs, each as big as a car and dented at the corners, on eight wire ropes that go straight up into the dark. On the left of the platform stands a tall brake lever in a worn orange housing.
+
+Lamps climb the shaft wall in a rising line, each lighting a ring of pale tile and a hull frame, getting smaller and smaller. It should look slow, simple and enormously strong, and it goes up. Overrule: the orange tubes of the plate are the frame and lintel; the thin posts are the counterweight's guide rails.
+```
+
+### FL2. From the platform, looking back
+
+Attach CF1.
+
+```text
+Standing on a foundry's round freight lift platform and looking back out through its tall open gate. The gate frames one last view like a picture in a dark room: the tipped burnt-orange ladle, the frozen fall of silver metal, the ring of black moulds, in hard white light and cold haze. Inside, the shaft wall curves away on both sides in pale scorched tile between blue-black frames, in deep shade, with cable runs, a ladder and one white lamp low on the left. The platform's ribbed steel deck fills the foreground with its worn orange rim.
+
+Overrule: nothing else; keep the gate's opening and the view through it exactly as in the plate.
+```
+
+### CB1. The crane cab
+
+```text
+Inside the cab of a foundry's overhead crane, 16 metres above the hall: a secret place, small, square and open at the far side. A worn seat with a folded blanket, two banks of brass-tipped levers, a row of enamel mugs on hooks, a pencil sketch of the crane taped to the panel with no writing on it, frost on the inside of the side windows. Walls of dented orange plate with rivet lines and padded corners. Ahead, past the open edge, the hall's pale tiled wall curves by, and overhead passes the crane's great box girder.
+
+One small white lamp over the levers and cold light from the hall outside. Overrule: the plate's plain side walls become the cab's steel walls with narrow frosted windows that you can't see down through; the floor stays clear.
+```
+
+---
+
+## Model sheets
+
+### FM1. The ladle and the frozen pour
+
+```text
+A foundry ladle, stopped in the middle of a pour and frozen solid. The ladle: a riveted steel bucket 3.8 metres across and 6 metres tall in dull burnt-orange enamel, scorched black round the lip, lined with pale ceramic block 20 cm thick, tipped forward in a forged steel yoke with trunnion bearings and a big enclosed tilting gearbox with a handwheel on one side, two thick hanger links up to a crane hook block. Slag hangs in frozen drips under the lip, soot runs down the side. The pour: a sheet of metal 2 metres wide and a few centimetres thin at the lip, folding and narrowing like a bolt of heavy cloth as it falls 9 metres, twisted once, with a torn hole, ragged edges, and bright silver cracks in a dull dark skin. At the bottom a low uneven crown of splash and a tongue of metal that ran over a black mould's edge. White frost lies along the folds. Close-ups: the lip and the start of the sheet; the middle of the sheet with its folds and tear; the splash and overrun. A plain human figure in grey beside it for scale.
+```
+
+### FM2. The casting wheel and its moulds
+
+```text
+A foundry casting wheel: a slow steel turntable 18 metres across and 2.6 metres high, on a riveted drum with bearing pads, coarse gear teeth round the rim, driven by an orange motor and gearbox. On its deck twelve moulds in a ring, each a soot-black graphite flask 2.6 metres across and 1.3 metres high in two halves, clamped by hinged steel bolts with bright locating pins, a pouring cup on top, and a number stamped as notches. One mould open, showing a grey casting inside; one with metal run down its side. Cooling pipes and spray bars on pale brackets beneath. Close-ups: gear teeth and drive pinion; a mould's clamp and pouring cup; the drum's inspection hatch and grease lines. A plain grey human figure for scale.
+```
+
+### FM3. The satellite on its cradle
+
+```text
+A weather satellite in for service, 4 metres long. A boxy body wrapped in crinkled silver-gold insulating foil, taped at the seams; one side panel off, showing circuit trays and tied white cable looms; a small rocket motor with a bell nozzle at one end and four tiny thrusters; at the other end a plain flat square sensor window of dark glass in a machined ring, half under a cloth cover; one blue-black solar wing folded in a stack on top, the other removed and standing on a trestle; a shallow white dish on a short mast; two whip antennas folded down. It lies on two padded, worn orange saddles on a low round pale turntable. No eye, no spherical lens, no weapon. Close-ups: the open electronics bay; the foil seam and motor mount; the sensor window with its cover.
+```
+
+### FM4. Hanging loader chassis and hook carrier
+
+```text
+Parts of a foundry's repair conveyor. First: the stripped body of a heavy walking loader, 4.6 metres long, hanging from an overhead rail: a burnt-orange welded frame with rounded armour mounts, open belly with bundled hoses, bright hydraulic rods, empty shoulder sockets with rag stuffed in, one new bare-steel plate clamped on. Second: the hook carrier that holds it: a four-wheeled trolley on a curved I-beam rail with a chain drive, a swivel, and a blackened forged double hook. Third: an empty carrier. Close-ups: trolley wheels on the rail; the empty shoulder socket; the forged hook, its throat polished by use.
+```
+
+### FM5. The wooden patterns
+
+```text
+Five giant wooden foundry patterns, the master shapes for making moulds, on steel stands: a pair of curved machine fingers 2.6 metres tall on a wooden base; a gear wheel 2 metres across; a segmented pipe elbow; a loader's shoulder housing in two halves with dowel pins; a tall turbine blade. Laminated honey-pale timber in clearly visible layers, worn amber-brown varnish, blackened edges, dowels, glue lines, plane and chisel marks, hand-carved fillets, a lifting eye on each. Also a shelf unit crammed with thirty small wooden patterns, and a pattern maker's bench with a vice, chisels and a small empty steel card holder under a caged amber lamp. Close-ups: laminations and dowels; the fingertip; the bench.
+```
+
+### FM6. The building kit
+
+```text
+The repeating construction parts of an orbital foundry, laid out as separate modules: a curved hull ring frame in blue-black steel, 50 cm deep, with round lightening holes and bolted splice plates; a wall bay 4 metres wide and 4 high of bone-pale 60 cm ceramic heat-shield blocks in slim steel channels, a stud in each, with a 1.2 metre dark steel kick plate; the same bay scorched smoky brown; a corner piece; a dark steel deck plate section with flush bolts and a drain slot; a ribbed ramp section; a deck edge with worn orange lip; a length of rail in pale galvanised tube with a dark rubber grip; a guarded square white floodlight on a yoke bracket; a small caged amber lamp; a cable tray with pipes on brackets; a ceiling truss bay with a duct. All the same family and scale. Close-ups: ceramic block, stud and channel; frame splice; rail joint.
+```
+
+### FM7. The doors
+
+```text
+Five doors of one family from an orbital foundry, each in a thick pale steel frame with a black rubber seal and rounded corners, shown shut and half open. One: a 5 metre wide sliding pressure door in worn deep-blue enamel with two blue lamps. Two: the same in worn amber-yellow enamel with two amber lamps and a small card reader. Three: a freight gate 8 metres wide and 12 high, two dark steel leaves with heavy ribs, guide shoes, a worn orange lintel. Four: a low armoured service hatch 4 metres high in worn orange, lifting upwards. Five: an open doorway with seal and amber lamp. Close-ups: seal and corner; card reader; guide shoe and roller.
+```
+
+### FM8. The crane and its cab
+
+```text
+A foundry's overhead travelling crane: a riveted box girder in dull burnt orange, 4 metres wide, with end trucks on rails, a crab trolley with two rope drums, wire ropes, a hook block as big as a person. Under it hangs the driver's cab, 6 metres square, dented orange plate with rounded corners, small frosted windows, a back wall open to the air, a ladder hatch; inside, a worn seat, two banks of brass-tipped levers, mugs on hooks. Guarded white floodlights under the girder. Close-ups: rope drum and sheaves; the levers and seat; the end truck wheel on its rail.
+```
+
+### FM9. The ingot rack and the crane booth
+
+```text
+Two pieces. First, a storage rack 7 metres tall, 2.4 wide and 1.6 deep: blue-black uprights with orange cantilever arms and rubber pads, packed with sawn metal bars stacked end-on, round, square and hexagonal, each cut face bright with fine curved saw rings and a dab of old paint; shown full, half empty with slipped bars, and holding a single huge billet. Second, a crane operator's booth, 12 metres wide and 3 high, open at the front, with a worn orange beam across it, a curved console, a stool, cool blue light inside and an empty card reader cradle on the console. Close-ups: the cut ends; an arm and pad; the console and cradle.
+```
+
+### FM10. The quench line
+
+```text
+Parts of a foundry's quench channel. One: a wire basket 3 metres long on chains, tipped, holding five rough grey castings, with a sheet of frozen spray hanging from it to the ground, like a waterfall stopped in one instant, clear ice over white. Two: a coolant pipe 1 metre thick in dented silver lagging with a bolted orange collar joint, a ring of bright nuts, a frosted gauge, a thin line of cyan light at the seal and short icicles. Three: a section of heavy steel floor grating on beams, frosted beneath. Four: the overhead rail and trolley that carry the baskets. Close-ups: the collar; the edge of the frozen spray; a chain and hook with frost.
+```
+
+### FM11. The tool crib
+
+```text
+Furniture of a foundry's tool crib. One: an issue arch, two worn orange posts 3.5 metres tall and a curved steel head, with an empty padded tool cradle hanging from its middle, brass fittings, a coiled frosted hose and a ring of small nozzles. Two: a curved tool board of dark perforated steel with tools in fitted pockets, each with a white painted outline: wrenches, calipers, tongs, reamers, steel dies in matched pairs, some outlines empty. Three: a bank of deep drawers with brass handles and blank label holders. Four: a rack of long-handled hand ladles and tongs. Five: a folding workbench. Close-ups: the cradle; dies in their pockets; drawer handles.
+```
+
+### FM12. The control room
+
+```text
+Furniture of a foundry control room. One: a curved console 5 metres long in pale chipped enamel with an orange edge: rows of real toggle switches, two big levers, round analogue gauges at rest, small dark screens, a worn wrist rest. Two: a high-backed chair on a rail. Three: a planning table with a waist-high steel scale model of a casting wheel, its twelve moulds and a tiny ladle, under scratched glass. Four: a section of deep window frame with thick curved glass, dark rubber edge and an enamel sill. Five: a padded ceiling panel with a small round downlight. Close-ups: switches and gauges; the model; the window's edge.
+```
+
+### FM13. The freight lift
+
+```text
+A foundry's freight lift, shown whole and in parts: a round platform 11 metres across with a ribbed steel deck and a worn orange rim on guide shoes; an open cage of slim uprights; a tall brake lever in an orange housing with a toothed quadrant and a brass grip; a counterweight 7 metres wide made of six battered cast-iron slabs stacked in a steel yoke; two guide rails; eight wire ropes on a sheave. Simple, slow and enormously strong. Close-ups: the brake lever; the corner of the slabs, chipped and dented; a guide shoe on its rail.
+```
+
+### FM14. What the last shift left behind
+
+```text
+Twelve pieces of foundry equipment, each separate: a steel cart of black mould halves; a cart with three grey billets; a rack of long-handled tongs and hand ladles; a hose reel with coiled hose; a slag bin with frozen silver spill down its side; a guarded floodlight on a wheeled stand; a tool trolley; a stack of ceramic wall blocks on a pallet; a chain hoist with its hook; a heavy apron, gloves and face shield on a peg; a bench grinder on a post; a tray of finished bright steel gears in cloth. The same worn burnt orange, dark steel and bone-pale ceramic throughout. Close-ups: the spill on the slag bin; the gears; the apron and gloves.
+```
+
+---
+
+## Surfaces
+
+### FS1. Ceramic wall block
+
+```text
+A wall of bone-pale ceramic fibre heat-shield blocks, each 60 cm square, a three by three grid exactly filling the frame, with narrow dark steel channels between and one flush steel stud in the middle of each. Matte, slightly fibrous, edges softened, hairline cracks, faint warm and cool differences from block to block, one or two newer and whiter.
+```
+
+### FS2. Scorched wall block
+
+```text
+The same wall of 60 cm ceramic heat-shield blocks, three by three, in slim steel channels with one stud each, after years beside hot metal: smoky brown and grey scorching in soft clouds across the blocks, glassy specks where droplets hit, small silver splashes frozen on, pale where a block was changed.
+```
+
+### FS3. Burnt-orange enamel
+
+```text
+Old burnt-orange machine enamel on steel plate, dull and slightly uneven like thick brushed paint, with fine scratches, a few chips down to dark red primer and grey steel, thin oil film gathered in shallow dents, a faint greasy sheen.
+```
+
+### FS4. Soot-black graphite
+
+```text
+Machined graphite used for casting moulds: soft soot-black with a faint grey metallic sheen, fine parallel tool marks, rubbed shiny patches, tiny pits, powdery smears of white release coating.
+```
+
+### FS5. Bright machined steel
+
+```text
+Freshly cut steel: bright, cold silver with fine curved milling marks in overlapping arcs, slight variation in brightness between passes, a few fine scratches and a trace of old oil.
+```
+
+### FS6. Skin of the frozen metal
+
+```text
+The surface of molten metal that froze as it moved: a dull, dark pewter skin in soft folds and drawn-out ripples like stretched cloth, split here and there by narrow bright silver cracks, dusted with fine white frost in the hollows. Cold, no colour, no glow.
+```
+
+### FS7. Foundry deck
+
+```text
+Dark blue-grey steel deck plates with a shallow raised grip pattern worn almost smooth, flush countersunk bolts along straight seams, fine scratches from wheels, thin scale and black oil in the seams, dull polished areas.
+```
+
+### FS8. Hull frame steel
+
+```text
+Structural steel in thick blue-black satin paint: slight orange-peel texture, rows of soft weld lines painted over, a few scratches to grey primer, faint dust.
+```
+
+### FS9. Pattern-maker's timber
+
+```text
+Laminated pattern timber: honey-pale wood in layers 3 cm thick with thin dark glue lines, straight fine grain, worn amber-brown varnish, plane marks, small filled dowel heads, soft dents and grey hand-worn areas.
+```
+
+### FS10. Sand-cast iron
+
+```text
+Rough sand-cast iron as it leaves the mould: mid-grey, fine sandy grain, soft low bumps, small pits, a faint parting line rubbed smooth, light brown bloom in places, no heavy rust.
+```
+
+### FS11. Satellite foil
+
+```text
+Satellite insulating film: thin silver-gold metallic foil, crinkled into many small soft facets, tiny regular stitch holes in a grid, a strip of matching tape along one seam, gentle sheen, no reflections of a room.
+```
+
+### FS12. Hoarfrost on steel
+
+```text
+Dark steel under eleven years of hoarfrost: feathery white crystals growing in patches from seams and scratches, thin enough to show the metal between, denser along lines, tiny clear ice beads.
+```
