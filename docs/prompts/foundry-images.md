@@ -86,6 +86,8 @@ The blockout wins on every position and size.
 - **IG1:** the gallery has a small monorail hoist and no crane or cab. The space through the right-hand doorway is the low control room, not a hall.
 - **RL1:** no handrail along the upper gallery's edge, and the machines hang as high as on the plate. The wooden patterns are finer than this: see FM5.
 - **QC1:** the ramp drops 2 m, steeper than it looks here.
+- **CR2:** the gate is narrower and further right, and one deck stands off the right-hand wall. The cab hangs from the west end of the girder, not over the ladle.
+- **TL1:** no handrails beside the ramp.
 - **CF4:** no crane cab in this view (it hangs further west, by the west deck), and the jump platform is drawn twice its size.
 
 ## Rooms
@@ -307,6 +309,25 @@ A round, quiet inspection room, 21 metres across and 10 high, unlike anything el
 Around the walls: smooth pale panels between slim frames, tool trolleys squared away, folded clean covers, coiled test leads, one lead running across to the cradle. On the right a shut hatch in worn orange. Pale resin floor with a faint ring of tyre marks. It should feel like an operating theatre for one patient. No eye, no camera lens, no face: it must read at once as an ordinary weather satellite.
 ```
 
+### LB1, corrected
+
+Attach the first LB1, then its plate.
+
+```text
+Edit the first attached picture, keeping the satellite, its cradle, the round white inspection hood, the camera, the shape of the room and the photorealistic finish. The second attached picture is the plate: a plain checkerboard model of the same room. Its colours are only a code. The room looks like the rest of the foundry, and it must not: after dark, dirty halls this is a clean, white, silent room, like an operating theatre for one patient. Correct these things and nothing else.
+
+1. Walls: tall, smooth, softly satin white panels two metres wide with rounded edges and thin dark rubber joints, between slim pale grey frames. No small tiles, no studs, no scorching, no dirt.
+2. Floor: seamless pale grey-white resin, clean, softly reflecting the ring of light, with one thin dark guide circle round the turntable and faint tyre marks. No steel plates.
+3. Roof: a shallow white dome of smooth panels rising to the hood, with the ducts and cables hidden behind it. The hood hangs from one clean white column.
+4. Light: the hood is the only strong light, soft and white, pooling on the satellite and the floor round it and fading to a quiet pale grey-blue at the walls. Remove both wall floodlights and their beams.
+5. The satellite is the only thing with rich colour and detail: gold and silver foil, blue solar cells. The dish sits low, and at its right end is a plain flat square sensor window half under a white cloth cover. No round lens.
+6. The bench screen on its arm shows the plate's heat picture: a cold dark grey room with one small bright warm standing human figure.
+7. The sign stands where the plate has it, with exactly two lines, spelled correctly: WEATHER SAT · UNIT 0412 and below it RETURNED FOR SERVICE.
+8. Keep only two tool trolleys, squared away against the wall, and the solar wing on its trestle. The opening on the right is a shut, low hatch in worn orange.
+
+Photorealistic, the finished quality of a shipped AAA game. 16:9, highest resolution, crisp near to far. No people, robots or checkerboard.
+```
+
 ### LB2. The satellite, close
 
 Attach LB1.
@@ -314,7 +335,7 @@ Attach LB1.
 ```text
 Close to a satellite on its service cradle, under a wide white inspection hood. Every part is real: foil blankets of crinkled silver-gold film taped at the seams, one corner peeled back; an open bay with circuit trays, white cable looms tied every few centimetres, a red-tagged connector hanging loose; a small rocket motor with a scorched bell nozzle at the left; blue-black solar cells folded in a neat stack on top; a white dish on a short mast; at the right end a plain flat square sensor window, dark glass in a machined ring with a cloth cover half drawn off. The cradle holds it on two padded orange saddles over a pale round turntable.
 
-Copy two screens exactly from the plate, same place and size: the sign in front with its two lines, WEATHER SAT · UNIT 0412 and RETURNED FOR SERVICE, and the bench screen on its arm at the right, which shows a heat picture: a cold grey room with one bright warm standing human figure in it. Soft white light from the hood, deep shade on the walls beyond. No eye, no round camera lens, no weapon.
+Copy two screens exactly from the plate, same place and size: the sign in front with its two lines, WEATHER SAT · UNIT 0412 and RETURNED FOR SERVICE, and the bench screen on its arm at the right, which shows a heat picture: a cold grey room with one bright warm standing human figure in it. The room round it is smooth white panels and pale resin floor, exactly as in the attached picture of the room, with none of the foundry's tiles, dark steel plates or dirt. Soft white light from the hood, quiet pale shade on the walls beyond. No eye, no round camera lens, no weapon.
 ```
 
 ### TN1. The tunnel under the loader's bay
