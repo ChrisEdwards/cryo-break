@@ -158,6 +158,19 @@ export const RING_PAINTS = p({
   // The Thaw Corridor: vinyl for hands and backs, and the aluminised cloth of its bellows.
   creamPad: { layer: 'rubber', tint: 0xc4ae93, metal: 0, rough: -0.16, relief: 0.35, wear: 'chalk', clean: true },
   pleat: { layer: 'brushed', tint: 0xc2c0c4, metal: 0.55, rough: -0.08, relief: 0.35, tile: 1.3, wear: 'polish', clean: true },
+  // Foundry. Scorch and traffic are local to the work, never in the repeating tile.
+  boneCeramic: { layer: 'ceramic', tint: 0xdbcdbb, metal: 0, wear: 'chalk' },
+  scorchedCeramic: { layer: 'ceramic', tint: 0xb49375, metal: 0, rough: 0.09, wear: 'chalk' },
+  hullBlack: { layer: 'steel', tint: 0x344052, metal: 0.48 },
+  foundryOrange: { layer: 'kilnEnamel', tint: 0xc3561b, metal: 0.14 },
+  foundryBlue: { layer: 'steel', tint: 0x284c82, metal: 0.23 },
+  foundryAmber: { layer: 'kilnEnamel', tint: 0xe68c17, metal: 0.16 },
+  sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },
+  cutSteel: { layer: 'brushed', tint: 0xd3d4d2, metal: 0.69, rough: -0.08, wear: 'polish' },
+  foundryDeck: { layer: 'treadSteel', tint: 0x535863, metal: 0.48, wear: 'polish' },
+  wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
+  frozenMetal: { layer: 'oxide', tint: 0x737884, metal: 0.6, wear: 'polish' },
+  patternTimber: { layer: 'patternWood', tint: 0xce8b4a, metal: 0, wear: 'chalk' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];
