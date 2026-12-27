@@ -7,6 +7,7 @@ import type { Game } from './game';
 import type { Enemy } from './enemies';
 import { audio } from '../audio';
 import { T } from '../tuning';
+import { bottle } from '../render/quench-gun';
 import { iceDetail, icePhoto } from '../render/materials/ice-detail';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -140,10 +141,11 @@ interface Canister { mesh: THREE.Object3D; pos: THREE.Vector3; vel: THREE.Vector
 
 export class Quench {
   private flying: Canister[] = [];
-  private shell = new THREE.CapsuleGeometry(0.085, 0.13, 6, 14);
+  private casing = new THREE.MeshStandardMaterial({ color: 0x485165, metalness: 0.65, roughness: 0.4 });
+  private fuse = new THREE.MeshStandardMaterial({ color: 0xc48940, metalness: 0.7, roughness: 0.37 });
   private halo = new THREE.SphereGeometry(0.24, 14, 10);
   private core = new THREE.MeshBasicMaterial({ color: COLD.clone().multiplyScalar(4), toneMapped: false });
-  private glow = new THREE.MeshBasicMaterial({ color: COLD.clone().multiplyScalar(0.7), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  private glow = new THREE.MeshBasicMaterial({ color: COLD.clone().multiplyScalar(0.7), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   readonly sheets: IceSheet[];
   private next = 0;
   constructor(private g: Game) {
@@ -153,12 +155,17 @@ export class Quench {
   fire(from: THREE.Vector3, vel: THREE.Vector3) {
     let c = this.flying.find((x) => !x.live);
     if (!c) {
-      const mesh = new THREE.Mesh(this.shell, this.core); mesh.add(new THREE.Mesh(this.halo, this.glow));
+      const mesh = bottle(this.casing, this.core, this.fuse);
+      mesh.scale.setScalar(2);
+      const aura = new THREE.Mesh(this.halo, this.glow);
+      aura.scale.setScalar(0.5);
+      mesh.add(aura);
       mesh.userData.noShadow = true;
       c = { mesh, pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, live: false, trail: 0 };
       this.flying.push(c); this.g.scene.add(mesh);
     }
     c.pos.copy(from); c.vel.copy(vel); c.age = c.trail = 0; c.live = c.mesh.visible = true; c.mesh.position.copy(from);
+    c.mesh.quaternion.setFromUnitVectors(UP, _d.copy(vel).normalize());
   }
   update(dt: number) {
     const g = this.g, K = T.quench;
@@ -223,10 +230,17 @@ export class Quench {
     for (let i = 0; i < 40; i++) g.fx.glow.spawn(p, _v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(3, 9)), COLD, rnd(0.04, 0.11), rnd(0.4, 1), 3, 1.4);
     g.fx.flash(p, 0x7fe8ff, 55, 11, 0.3); g.fx.addTrauma(0.14);
     g.fx.shards(p, 10, g.fx.iceMat, 0.1, 6, 0.4);
-    const n = ground?.normal ?? UP, a = new THREE.Vector3(n.y, n.z, n.x).cross(n).normalize(), b = new THREE.Vector3().crossVectors(n, a);
-    // a ring of cold along the surface, out to where it reaches
-    for (let i = 0; i < 40; i++) { const t = (i / 40) * Math.PI * 2; g.fx.smoke.spawn(p, _v.set(0, 0, 0).addScaledVector(a, Math.cos(t)).addScaledVector(b, Math.sin(t)).multiplyScalar(rnd(8, 11)), COLD, 0.25, rnd(0.3, 0.55), 0, 2.6, 1.1, 0.16); }
-    audio.play('canister_burst', { pos: p, volume: 0.7, pitch: 1.15 });
+    // The fuse vents in the air. The freezing front runs along the surface below it.
+    const n = ground?.normal ?? UP, a = new THREE.Vector3(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize();
+    const b = new THREE.Vector3().crossVectors(n, a);
+    const centre = ground ? ground.point.clone().addScaledVector(n, 0.09) : p;
+    for (let i = 0; i < 40; i++) {
+      const t = (i / 40) * Math.PI * 2;
+      const jet = _v.copy(a).multiplyScalar(Math.cos(t)).addScaledVector(b, Math.sin(t)).multiplyScalar(rnd(8, 11));
+      jet.addScaledVector(n, i % 5 ? 0.25 : 3.8);
+      g.fx.smoke.spawn(centre, jet, COLD, 0.25, rnd(0.3, 0.55), 0, 2.6, 1.1, 0.16);
+    }
+    audio.play('quench_rupture', { pos: p });
     g.alertNear(p, 20);
   }
   clear() { for (const c of this.flying) c.live = c.mesh.visible = false; for (const s of this.sheets) s.clear(); }

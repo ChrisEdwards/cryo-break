@@ -1721,6 +1721,36 @@ export const SFX: Record<SfxName, SfxDef> = {
     },
   },
   // ---------------- Level 3: the Foundry
+  quench_fire: {
+    slap: 0.8, gain: 1, minGap: 0.15,
+    run: (v) => {
+      // A short piston stroke followed by the pressure seal blowing clear.
+      click(v, 0, 0.48, 2750);
+      thump(v, 0.006, 175, 41, 0.34, 1.12, 0.16);
+      v.noise({ t: 0.009, dur: 0.14, g: 0.77, kind: 'pink', filter: lp([4100, 420]), wet: 0.32 });
+      ring(v, 0.02, 490, 0.28, 0.13, 0.35);
+      vent(v, 0.045, 0.27, 0.32, 0.28, 0.006);
+    },
+  },
+  quench_seat: {
+    gain: 0.85, minGap: 0.1,
+    run: (v) => {
+      click(v, 0, 0.48, 2100);
+      thump(v, 0.016, 265, 105, 0.12, 0.5);
+      click(v, 0.037, 0.33, 3200);
+      ring(v, 0.04, 980, 0.16, 0.075, 0.24);
+    },
+  },
+  quench_rupture: {
+    slap: 0.65, gain: 0.74, minGap: 0.08,
+    run: (v) => {
+      thump(v, 0, 230, 58, 0.24, 0.88);
+      v.noise({ dur: 0.08, g: 0.75, filter: hp(2300), wet: 0.45 });
+      ring(v, 0.012, 980, 0.24, 0.17, 0.55);
+      vent(v, 0.02, 0.62, 0.44, 0.6, 0.008);
+      for (let i = 0; i < 8; i++) ring(v, rand(0.04, 0.28), rand(1700, 4300), 0.18, 0.043, 0.6);
+    },
+  },
   nova_fire: {
     slap: 1, gain: 1.05, minGap: 0.2,
     run: (v) => {

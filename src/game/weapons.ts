@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildViewmodels } from '../render/viewmodels';
+import { buildViewmodels, type VMParts } from '../render/viewmodels';
 import { ClimbHands } from '../render/climb-hands';
 import type { Game } from './game';
 import type { Shot } from './enemies';
@@ -24,7 +24,7 @@ class Spring {
   step(dt: number) { this.v.addScaledVector(this.x, -this.k * dt).multiplyScalar(Math.max(0, 1 - this.d * dt)); this.x.addScaledVector(this.v, dt); }
 }
 
-interface VM { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D; glow?: THREE.MeshBasicMaterial; vents?: THREE.Object3D[]; drum?: THREE.Object3D; barrel?: THREE.Object3D; counter?: (n: number, max: number) => void }
+interface VM extends VMParts { glow?: THREE.MeshBasicMaterial; vents?: THREE.Object3D[] }
 
 export class Weapons {
   owned = new Set<WeaponId>();
@@ -33,6 +33,7 @@ export class Weapons {
   /** the quench gun's canisters, and what they do once they have left it */
   coolant = 0; maxCoolant = 10;
   readonly quench: Quench;
+  private feed = 1;
   /** Nova Mortar shells in flight, and the launcher's moving parts (drum index, barrel recoil) */
   shells: NovaShells; private drumA = 0; private drumTo = 0; private barrelKick = 0;
   heat = 0; overheated = 0; cooldown = 0; burst = 0;
@@ -204,7 +205,11 @@ export class Weapons {
     this.updateCasings(dt);
     this.updateNova(dt);
     this.quench.update(dt);
-    this.vms.get('quench')!.coils!.emissiveIntensity = 0.1 + 1.1 * this.coolant / this.maxCoolant; // it dims as it empties
+    const gun = this.vms.get('quench')!, previous = this.feed;
+    this.feed = Math.min(1, previous + dt / T.quench.every);
+    if (this.feed >= 0.82 && previous < 0.82 && this.current === 'quench' && this.coolant) audio.play('quench_seat');
+    gun.cycle!(this.feed, this.coolant);
+    gun.coils!.emissiveIntensity = 0.12 + 1.15 * this.coolant / this.maxCoolant;
   }
 
   /** lob a canister of liquid nitrogen: it goes a little above where you look, and drops */
@@ -213,10 +218,17 @@ export class Weapons {
     let from = this.muzzleWorld();
     if (!g.physics.los(eye, from)) from = eye.clone().addScaledVector(dir, 0.3);
     this.quench.fire(from, dir.clone().multiplyScalar(K.speed).add(new THREE.Vector3(0, K.lift, 0)).addScaledVector(g.player.vel, 0.25));
-    audio.play('nova_fire', { pitch: 1.5, volume: 0.65 });
-    this.muzzleFlash(0xbfeeff, 1.6);
+    this.feed = 0;
+    audio.play('quench_fire');
+    this.muzzleFlash(0x9ceaff, 1.12);
     this.kick(0.1, 0.16); g.fx.addTrauma(0.14);
-    for (let i = 0; i < 5; i++) g.fx.smoke.spawn(from, dir.clone().multiplyScalar(rnd(2, 5)).add(new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.6, 0.6), rnd(-0.6, 0.6))), new THREE.Color(0.75, 0.88, 0.95), 0.12, rnd(0.3, 0.6), -0.2, 3, 0.8, 0.3);
+    // The relief ports vent across the barrel, leaving the flight path clear.
+    const across = new THREE.Vector3(1, 0, 0).applyQuaternion(g.camera.quaternion);
+    for (let i = 0; i < 5; i++) {
+      const jet = dir.clone().multiplyScalar(rnd(1, 3)).addScaledVector(across, (i % 2 ? 1 : -1) * rnd(1.6, 3.6));
+      jet.y += rnd(-0.5, 0.5);
+      g.fx.smoke.spawn(from, jet, new THREE.Color(0.65, 0.91, 1), rnd(0.06, 0.12), rnd(0.18, 0.36), -0.2, 3, 0.8, 0.34);
+    }
   }
   /** lob a Nova shell: aimed from the eye (so it goes where you look), launched from the muzzle, the whole launcher bucks */
   private fireNova() {
