@@ -28,7 +28,20 @@ export class Crawler extends Enemy {
     this.cooldown = rnd(0.5, 2);
   }
   /** dormant on the ceiling, upside down under a vent, legs folded: a dim blue eye you might notice */
-  hang(dt: number) { this.root.rotation.z = Math.PI; this.root.position.y += 0.72; this.gait(dt, 0, -0.4); }
+  /** Cross a grate on planted feet before running off its open end. */
+  grate?: { end: number; start: number; speed: number };
+  hang(dt: number) {
+    if (this.grate) {
+      const speed = this.g.player.pos.z > this.grate.start ? this.grate.speed : 0;
+      this.yaw = this.root.rotation.y = Math.PI;
+      const travel = Math.min(speed * dt, this.grate.end - this.pos.z);
+      this.pos.z += travel;
+      this.body.setNextKinematicTranslation(this.chest);
+      this.root.position.copy(this.pos);
+      this.gait(dt, travel / Math.max(dt, 1e-6), 0);
+      return;
+    }
+    this.root.rotation.z = Math.PI; this.root.position.y += 0.72; this.gait(dt, 0, -0.4); }
   /** in a port's berth: legs flex and the magazine glows as the warning runs */
   idle(dt: number) { this.gait(dt, this.readiness * 2.5, 0.35 * this.readiness); this.rig.magMat.emissiveIntensity = this.readiness * 2.5; }
   stride(dt: number, speed: number) { this.gait(dt, speed * 1.6, 0); if (Math.random() < dt * 3) audio.play('crawler_skitter', { pos: this.pos, volume: 0.5 }); }

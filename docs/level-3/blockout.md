@@ -63,9 +63,9 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Unit 4
 
-- The flange vents once (`pipe_burst`). Shoot from under the grate to freeze two. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
-- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. Both fought through in 28–30 s. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
+- The flange vents once (`pipe_burst`). Shoot from under the grate to freeze the Torch and two crawlers. `channel_clear` and `gallery_clear` are wave completions. The game calls blue `cyan`. Both approaches take the same card.
+- Run `scripts/playtests/foundry-run.js` with `globalThis.high=true` for racks, false for trench. After the review each room has two waves. Five Veteran trials each lane all survived. Channel 13–29 s, gallery 37–51 s, 26–136 cumulative damage with drops. The trench costs more. Add `globalThis.film=true` and `--sheet` for the two moving crawlers on the grate. The gallery crawlers use both ramps to reach the aisle. The first quiet and window belong to unit 6.
 
 ### Now
 
-Unit 4 complete. Next is unit 5. Keep the Titan shortcut independent of earlier encounters, and adapt the old walk-in regression to the new locks.
+Unit 4 and its grating and fight review complete. Next is unit 5. Keep the Titan shortcut independent of earlier encounters, and adapt the old walk-in regression to the new locks.

@@ -93,6 +93,10 @@ export class Casting {
       for (const at of L.firstFreeze.slice(1)) this.crawlers.push(g.spawnEnemy('crawler', new Vector3(...at), true, undefined, false));
     }
   }
+  onWaveStage(id: string, stage: number) {
+    const units = this.g.waves.find(w => w.def.id === id)?.stages[stage - 1] ?? [];
+    for (const e of units) e.stowed = false;
+  }
   private checkpoint() {
     this.g.checkpoint.pos.copy(approach);
     this.g.checkpoint.yaw = yaw;

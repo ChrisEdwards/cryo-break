@@ -24,7 +24,7 @@ function approach(b: LevelBuilder) {
       [3, 4, -20],
       [1, 6, -12],
     ]);
-    for (let z = -51; z < -50.4; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.14, z + 0.13]);
+    for (let z = -56; z < -51.6; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.08, z + 0.1]);
     blockMesh(b, 'main', between([-4, 2.5, -42], [9, 2.5, -42], 0.5));
     blockMesh(b, 'interactive', between([1, 2.5, -42], [2, 2.5, -42], 0.75), false);
   });

@@ -2,35 +2,64 @@
 const { routes:r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
 const pl=g.player,w=g.weapons, report=[], high=globalThis.high;
 pl.god=false;
-let elapsed=0, delay=0;
+let elapsed=0, delay=0, seed=globalThis.trial??1;
+const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32;
+let error=new V();
 const check=(ok,why)=>{if(!ok)throw Error(why+' '+JSON.stringify([report,pl.pos.toArray(),pl.health,[...g.flags]]))};
 function step(keys=[],fire=false,dt=.1){
-  p.step(dt,{keys,fire}); elapsed+=dt;check(!pl.dead,'dead');
+  p.step(dt,{keys,fire}); elapsed+=dt;check(!pl.dead,'dead '+[elapsed,w.current,w.cells,g.stats.kills]);
 }
 function aim(at){
-  const d=at.clone().sub(pl.eye());
+  const d=at.clone().sub(pl.eye()).add(error);
   const turn=a=>Math.max(-.31,Math.min(.31,Math.atan2(Math.sin(a),Math.cos(a))));
   pl.yaw+=turn(Math.atan2(-d.x,-d.z)-pl.yaw);
   pl.pitch+=turn(Math.atan2(d.y,Math.hypot(d.x,d.z))-pl.pitch);
   return pl.forward().dot(d.normalize());
 }
-function fight(id){
+function moveToward(at){
+  const d=new V(...at).sub(pl.pos).setY(0);
+  if(d.length()<.8)return [];
+  d.normalize();
+  const f=-Math.sin(pl.yaw)*d.x-Math.cos(pl.yaw)*d.z,r=Math.cos(pl.yaw)*d.x-Math.sin(pl.yaw)*d.z;
+  return [...(Math.abs(f)>.42?[f>0?'KeyW':'KeyS']:[]),...(Math.abs(r)>.42?[r>0?'KeyD':'KeyA']:[])];
+}
+function fight(id,path){
   const wave=g.waves.find(x=>x.def.id===id);
-  let last;
-  for(let i=0;i<300 && !wave.done;i++){
-    const foes=wave.stages.flat().filter(e=>!e.dead&&!e.suspended).sort((a,b)=>a.pos.distanceTo(pl.pos)-b.pos.distanceTo(pl.pos));
+  const start=elapsed;
+  let last, target=0, dir=1;
+  for(let i=0;i<800 && !wave.done;i++){
+    if(id==='gallery'&&path===r.racks&&pl.pos.y<1){
+      path=r.trench;target=path.findIndex(([x])=>x<pl.pos.x);
+      target=Math.max(0,target);dir=1;
+    }
+    const [x,,z]=path[target];
+    if(Math.hypot(x-pl.pos.x,z-pl.pos.z)<1.35){
+      if(target===path.length-1||target===0)dir=target===0?1:-1;
+      target+=dir;
+    }
+    const keys=i%12<8?moveToward(path[target]):[];
+    const foes=wave.stages.flat().filter(e=>!e.dead&&!e.suspended&&!e.stowed).sort((a,b)=>a.pos.distanceTo(pl.pos)-b.pos.distanceTo(pl.pos));
     const e=foes.find(x=>x.mode==="latched")??foes.find(x=>x===last&&g.physics.los(pl.eye(),x.chest))??foes.find(x=>g.physics.los(pl.eye(),x.chest));
-    if(!e){step();continue}
-    if(last!==e){delay=elapsed+.55;last=e}
+    if(!e){
+      step(keys);
+      continue;
+    }
+    if(last!==e){
+      if(!last||last.dead)delay=elapsed+.6+random()*.45;
+      last=e;
+    }
     const range=e.pos.distanceTo(pl.pos);
-    const gun=range<10&&w.cells>=4?'scatter':'pulse';
+    if(i%5===0)error.set(random()-.5,random()-.5,random()-.5).multiplyScalar(Math.min(2.5,range*.12));
+    if(i%22===16)keys.push('Space');
+    const gun=w.lanceAmmo&&['bulwark','strider','torch'].includes(e.type)&&!e.frozen?'lance':range<10&&w.cells>=4?'scatter':'pulse';
     if(w.current!==gun)w.select(gun);
     const dot=e.mode==="latched"?1:aim(e.chest);
-    step([],elapsed>delay&&dot>(range<4?.75:.97)&&(gun==='wrench'?i%6<2:i%15<10)&&w.heat<.9);
+
+    step(keys,(e.mode==='latched'&&e.mt>.35)||elapsed>delay&&dot>(range<4?.75:.97)&&(gun==='wrench'?i%6<2:i%22<7)&&w.heat<.9);
   }
 
   check(wave.done,id+JSON.stringify([wave.idx,wave.delay,wave.alive.size,elapsed])+' still alive '+wave.stages.flat().filter(e=>!e.dead).map(e=>e.pos.toArray()));
-  report.push([id,Math.round(elapsed),pl.health,w.cells]);
+  report.push([id,Math.round(elapsed),Math.round(elapsed-start),Math.round(pl.health),Math.round(g.stats.damageTaken)]);
 }
 function go(points){
   for(const [x,y,z] of points){
@@ -42,19 +71,25 @@ function go(points){
     }
   }
 }
-go(r['channel-control'].slice(0,6));
+go(r['channel-control'].slice(0,5));
+if(globalThis.film){
+  pl.yaw=2.97;pl.pitch=.8;
+  for(let i=0;i<4;i++){await shot('feet-'+i);step(['KeyW'],false,.15)}
+}
+go(r['channel-control'].slice(5,6));
 const flange=new V(1.5,2.5,-42);
 for(let i=0;i<15&&!g.flags.has('pipe_burst');i++)step([],aim(flange)>.999);
 check(g.flags.has('pipe_burst'),'flange');
 step([],false,.7);
 report.push(['frozen',g.enemies.filter(e=>e.frozen>0).length]);
-fight('channel');
-go(r['channel-control'].slice(6));
+fight('channel',r['channel-control'].slice(5,11));
+go(r['channel-control'].slice(10));
 go(r['control-stock']);
 const path=high?r.racks:r.trench;
-go(path.slice(0,6));
-fight('gallery');
-go(path.slice(6));
+fight('gallery',path);
+const exit=pl.pos.y<1.8?r.trench:path;
+go(exit.filter(([x])=>x<pl.pos.x-1));
+go([[-68.5,2,14]]);
 check(g.cards.has('cyan'),'blue card');
 report.push(['blue',Math.round(elapsed),pl.health]);
 return report;
