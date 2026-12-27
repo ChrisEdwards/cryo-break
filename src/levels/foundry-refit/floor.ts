@@ -7,14 +7,14 @@ export function floor(b: LevelBuilder) {
   b.data.waves.push(
     { id: 'casting', trigger: 'casting_live', onDone: 'casting_clear', waves: [
       [
-        { type: 'torch', pos: [-45, 0, -8] },
-        { type: 'wasp', pos: [-47, 4, -8] },
-        { type: 'crawler', pos: [-50, -3, -19] },
+        { type: 'torch', pos: [-53, 0, -9] },
+        { type: 'wasp', pos: [-43, 4, -11] },
+        { type: 'bulwark', pos: [-35, 0, -13] },
         { type: 'crawler', pos: [-56, -3, -19] },
       ], [
         deck(350),
-        { type: 'bulwark', pos: [-20, 0, -34] },
-        { type: 'wasp', pos: [-32, 5, -43] },
+        { type: 'crawler', pos: [-20, 0, -34] },
+        { type: 'wasp', pos: [-37, 4, -38] },
         { type: 'wasp', pos: [-29, 5, -21] },
         { type: 'crawler', pos: [-35, 0, -22] },
       ], [
@@ -35,7 +35,7 @@ export function floor(b: LevelBuilder) {
     })),
   );
   b.data.pickups.push(
-    { kind: 'overcharge', pos: [-69, 2.8, 10] },
+    { kind: 'overcharge', pos: [-49, 0.8, -9] },
     { kind: 'cells', amount: 80, pos: [-54, -2.2, -19] },
     { kind: 'coolant', amount: 8, pos: [-40, 0.8, -12] },
     { kind: 'health', amount: 35, pos: [-28, 0.8, -35] },

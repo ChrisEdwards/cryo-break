@@ -733,6 +733,14 @@ export class Bulwark extends Enemy {
 /** where its laser leaves the hull, just clear of the glass */
 const LENS = new THREE.Vector3(0, 0.25, -0.86), LASER_RED = new THREE.Color(1, 0.12, 0.14);
 export class Strider extends Enemy {
+  /** In open arenas the deck guns must show their lens through the whole tell. */
+  visibleLock = 0;
+  private exposed(from: THREE.Vector3, eye: THREE.Vector3) {
+    const { camera, player, physics } = this.g;
+    const local = from.clone().sub(eye).applyAxisAngle(new THREE.Vector3(0, 1, 0), -player.yaw).applyAxisAngle(new THREE.Vector3(1, 0, 0), -player.pitch);
+    const height = -local.z * Math.tan(camera.fov * Math.PI / 360) * 0.85;
+    return Math.abs(local.y) < height && Math.abs(local.x) < height * camera.aspect && physics.los(eye, from);
+  }
   type = 'strider' as const; radius = 0.55; halfH = 0.5; centerY = 1.8;
   legs: { hip: THREE.Object3D; upper: THREE.Object3D; lower: THREE.Object3D; knee: THREE.Mesh; foot: THREE.Vector3; angle: number }[] = [];
   hull: THREE.Group; laser = new Laser(); aim = new THREE.Vector3(); phase: 'roam' | 'anchor' | 'paint' | 'fire' | 'cool' = 'roam'; pt = 0;
@@ -788,7 +796,7 @@ export class Strider extends Enemy {
         const want = press ? (dist > 7 ? 1 : 0) : dist < 10 ? -1 : dist > 22 ? 1 : 0, sp = press ? 3.4 : 2.4;
         delta.addScaledVector(this.steerRound(toP.normalize().multiplyScalar(want), Math.abs(want) * sp, dt, want > 0), Math.abs(want) * sp * dt);
         delta.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x), Math.sin(this.g.time.now * 0.4 + this.id) * (press ? 0.6 : 1.6) * dt);
-        if (this.pt > 1.2 && this.canSee() && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
+        if (this.pt > 1.2 && this.canSee() && (!this.visibleLock || this.exposed(this.muzzle(), pl)) && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
       }
       case 'anchor': if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: this.chest }); } break;
@@ -797,6 +805,7 @@ export class Strider extends Enemy {
         if (this.pt < 0.85) this.aim.lerp(pl.clone().add(new THREE.Vector3(0, -0.2, 0)), Math.min(1, dt * 3.2));
         this.move(delta); this.ik(dt);
         const from = this.muzzle(), dir = this.aim.clone().sub(from).normalize(), locked = this.pt > 0.85, charge = Math.min(1, this.pt / 0.85);
+        if (this.visibleLock && !this.exposed(from, pl)) { this.lower('roam'); return; }
         const hit = this.g.physics.ray(from, dir, 80, Q_SHOT_ENEMY, this.collider);
         const end = hit ? hit.point : from.clone().addScaledVector(dir, 80);
         this.laser.paint(from, end, charge, locked, dt);
@@ -805,7 +814,7 @@ export class Strider extends Enemy {
           this.g.fx.glow.spawn(off.clone().add(from), off.multiplyScalar(-3.2), LASER_RED, rnd(0.012, 0.035), 0.3);
         }
         if (hit && Math.random() < dt * 22 && this.g.physics.owners.get(hit.collider.handle) !== this.g.player) this.g.fx.sparkBurst(hit.point, hit.normal, 2, 0xff5040, 3); // it scorches what it rests on
-        if (this.pt >= 1.0) { this.phase = 'fire'; this.pt = 0; this.fire(from, dir); }
+        if (this.pt >= (this.visibleLock || 1)) { this.phase = 'fire'; this.pt = 0; this.fire(from, dir); }
         return;
       }
       case 'fire': if (this.pt > 0.15) { this.phase = 'cool'; this.pt = 0; this.releaseToken(); } break;
@@ -835,7 +844,7 @@ export class Strider extends Enemy {
     const toP = eye.sub(from), along = toP.dot(dir);
     if (along <= 0 || along >= (hit ? hit.dist : 80) || (hit && this.g.physics.owners.get(hit.collider.handle) === this.g.player)) return;
     const miss = toP.addScaledVector(dir, -along).length();
-    if (miss < 0.55) this.g.player.damage(22, from);
+    if (!this.visibleLock && miss < 0.55) this.g.player.damage(22, from);
     else if (miss < 3.5) this.g.fx.addTrauma(0.28 * (1 - miss / 3.5));
   }
   /**

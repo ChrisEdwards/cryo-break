@@ -263,6 +263,8 @@ if (globalThis.floor) {
   go(r['control-stock']);
   const path = high ? r.racks : r.trench;
   fight('gallery', path);
+  // A killing shot mid-jump says nothing about which lane we will land in.
+  for (let i = 0; i < 15 && !pl.grounded; i++) step();
   const exit = pl.pos.y < 1.8 ? r.trench : path;
   go(exit.filter(([x]) => x < pl.pos.x - 1));
   go([[-68.5, 2, 14]]);

@@ -183,11 +183,13 @@ it.each(['damage','close','frozen','kill'])('wakes the whole waiting crew on %s'
     hp: 110, maxHp: 110, frozen: 0, dead: false, pos: new Vector3(12+i,0,0), canSee: () => true,
     stowed: true, hold: true, alert: vi.fn(), release: vi.fn(),
   }));
-  Object.assign(script, { waiting: [crew] });
+  const opening = [{ dead: false }];
+  Object.assign(script, { waiting: [crew], guards: new Map([[crew, opening]]) });
+  player.pos.x = 6;
   script['checkCrews']();
   expect(crew.every(e => e.stowed)).toBe(true);
   if (cue === 'damage') crew[0].hp -= 30;
-  if (cue === 'close') player.pos.x = 6;
+  if (cue === 'close') opening[0].dead = true;
   if (cue === 'frozen') crew[0].frozen = 3;
   if (cue === 'kill') crew[0].dead = true;
   script['checkCrews']();

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Strider } from '../src/game/enemies';
 import { LevelBuilder } from '../src/game/level';
-import { Physics, Q_FOOTING, Q_SHOT_ENEMY } from '../src/game/physics';
+import { G_PLAYER, PLAYER_CENTER, RAPIER, Physics, Q_FOOTING, Q_SHOT_ENEMY } from '../src/game/physics';
 import { buildLevel1 } from '../src/levels/wake-cycle/build';
 import { T } from '../src/tuning';
 import { arena, v } from './hydro-arena';
@@ -23,6 +23,28 @@ describe("the Strider's laser", () => {
     expect(e.laser.visible).toBe(true);
     expect(from().distanceTo(e.chest)).toBeLessThan(1.5);
     expect(e.laser.length).toBeGreaterThan(10);
+  });
+  it('releases a deck shot if the lens leaves the view, then requires a fresh tell', async () => {
+    const { g, e, until, run, damage } = await duel();
+    Object.assign(g, { camera: { fov: 60, aspect: 16 / 9 } });
+    Object.assign(g.player, { yaw: 0, pitch: 0 });
+    const body = g.physics.world.createCollider(RAPIER.ColliderDesc.capsule(T.player.halfHeight, T.player.radius)
+      .setTranslation(0, PLAYER_CENTER, 0).setCollisionGroups(G_PLAYER));
+    g.physics.owners.set(body.handle, g.player);
+    e.visibleLock = T.foundry.beamFire;
+    expect(until('paint')).toBe(true);
+    run(0.9);
+    g.player.yaw = Math.PI;
+    run(2);
+    expect(e.laser.visible).toBe(false);
+    expect(e.token).toBe(false);
+    expect(damage).not.toHaveBeenCalled();
+    g.player.yaw = 0;
+    expect(until('paint')).toBe(true);
+    run(1.1);
+    expect(damage).not.toHaveBeenCalled();
+    expect(until('fire')).toBe(true);
+    expect(damage).toHaveBeenCalledOnce();
   });
   it('hits you if you stand there, and misses you if you circle it', async () => {
     const still = await duel();

@@ -47,6 +47,7 @@ export class Casting {
   private readonly supplies: Game['pickups'][number][] = [];
   private gun?: Game['pickups'][number];
   private crawlers: Enemy[] = [];
+  private guards = new Map<Enemy[], Enemy[]>();
   private waiting: Enemy[][] = [];
   private tried = 0;
   private unfolding = 0;
@@ -72,6 +73,12 @@ export class Casting {
   start() {
     fitPipe(this.g);
     readyCrews(this.g);
+    // A lap can pass both reserves. Keep the far deck and booth back while the opening crew fights.
+    this.guards.clear();
+    for (const { def, stages } of this.g.waves) {
+      if (def.id === 'casting') this.guards.set(stages[2], stages[0]);
+      if (def.id === 'gallery' || def.id === 'channel') this.guards.set(stages[1], stages[0]);
+    }
     this.waiting = this.g.waves.flatMap(w => w.def.id === 'casting' ? w.stages : w.stages.slice(1));
     this.crawlers = L.firstFreeze.map((at, i) => {
       const crawler = this.g.spawnEnemy('crawler', new Vector3(...at), false, undefined, false);
@@ -82,6 +89,10 @@ export class Casting {
     });
     (this.crawlers[0] as Crawler).unfolding = true;
     this.waiting.push(this.crawlers.slice(1));
+    // The teaching pair can chase you onto the ring. Keep the demonstration playable there too.
+    const floor = this.g.waves.find(w => w.def.id === 'casting')!;
+    this.guards.set(floor.stages[0], this.crawlers);
+    this.guards.set(floor.stages[1], this.crawlers);
     if (new URLSearchParams(location.search).has('titan')) {
       this.shortcut();
     }
@@ -158,7 +169,7 @@ export class Casting {
     for (let i = this.waiting.length - 1; i >= 0; i--) {
       const crew = this.waiting[i];
       if (crew.some(e => e.dead || !e.stowed || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0 ||
-        (e.pos.distanceTo(g.player.pos) < 8 && e.canSee()))) {
+        (!this.guards.get(crew)?.some(member => !member.dead) && e.pos.distanceTo(g.player.pos) < 8 && e.canSee()))) {
         this.wake(crew);
         this.waiting.splice(i, 1);
       }

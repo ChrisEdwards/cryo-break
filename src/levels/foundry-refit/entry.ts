@@ -1,3 +1,4 @@
+import { Strider } from '../../game/enemies';
 import { T } from '../../tuning';
 import { galleryPaths } from './layout';
 import type { Crawler } from '../../game/crawler';
@@ -67,18 +68,27 @@ export function fitPipe(g: Game) {
 export function readyCrews(g: Game) {
   const gallery = groundNavigation(g.physics, galleryPaths);
   for (const wave of g.waves) {
-    // A lap can wake all three shifts. Stagger their tells even when they wake together.
-    const cadence = wave.def.id === 'casting' || wave.def.id === 'gallery'
+    const floor = wave.def.id === 'casting';
+    // A stray shot can wake all three shifts. Stagger their tells even when they wake together.
+    const recovery = wave.def.id === 'gallery' ? T.foundry.galleryRecovery : T.foundry.attackInterval;
+    const gap = floor ? T.foundry.floorGap : T.foundry.crewGap;
+    const close = floor ? T.foundry.floorClose : T.foundry.closeGap;
+    const cadence = floor || wave.def.id === 'gallery' || wave.def.id === 'channel'
       ? { next: 0 } : undefined;
     for (const e of wave.stages.flat()) {
       e.cadence = cadence;
       // The visor latch and the full cutting arc outlast a normal telegraph.
-      e.tellGap = e.type === 'crawler' || e.type === 'torch' ? T.foundry.closeGap : T.foundry.crewGap;
+      e.tellGap = e.type === 'crawler' || e.type === 'torch' ? close : gap;
       e.hold = true;
-      e.attackInterval = T.foundry.attackInterval;
+      e.attackInterval = floor ? T.foundry.floorRecovery : recovery;
+      if (!floor && e.type === 'torch') e.attackInterval = T.foundry.torchRecovery;
       e.cooldown += (e.id % 3) * 0.65;
       // The deck guns enter from opposite sides. Give the player time to turn between beams.
-      if (e.type === 'strider') e.attackInterval = T.foundry.beamInterval;
+      if (e instanceof Strider) {
+        e.attackInterval = T.foundry.beamInterval;
+        e.visibleLock = T.foundry.beamFire;
+        e.tellGap = T.foundry.closeGap; // includes the anchor before the lens lights up
+      }
       if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
       // Quench splashes alert everything within 20 m, including the pit below the lesson.
       if (wave.def.id === 'casting' || !wave.stages[0].includes(e)) e.stowed = true;
