@@ -64,5 +64,5 @@ describe('pipe ends', () => {
     vi.unstubAllGlobals();
     expect(runsOf(b).length).toBeGreaterThan(150);
     expect(openEnds(b)).toEqual([]);
-  }, 60_000);
+  });
 });
