@@ -3,6 +3,7 @@ import { Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WORLD, RAPIER } from './physics';
 import type { Game } from './game';
 import type { DamageInfo, Enemy, Shot } from './enemies';
 import { canisterOf } from './coolant';
+import { VoltHits } from './volt-hit';
 
 const _end = new THREE.Vector3();
 const _foliageEnd = new THREE.Vector3();
@@ -26,7 +27,9 @@ export class Projectiles {
   private target = new THREE.Vector3();
   private color = new THREE.Color();
   beams: { mesh: THREE.Mesh; life: number }[] = [];
+  private volt: VoltHits;
   constructor(private g: Game) {
+    this.volt = new VoltHits(g);
     this.boltGeo.rotateX(Math.PI / 2); this.pelletGeo.rotateX(Math.PI / 2);
   }
   private get(shape: ProjectileShape) {
@@ -96,6 +99,12 @@ export class Projectiles {
     }
   }
 
+  /** the lance lands: on a robot, or on whatever stopped it */
+  private strike(at: THREE.Vector3, n: THREE.Vector3, on: Enemy | null) {
+    this.volt.hit(at, n, on);
+    audio.play(on ? 'lance_hit' : 'lance_wall', { pos: at });
+  }
+
   /** Volt-Lance: instant piercing rail */
   lance(from: THREE.Vector3, dir: THREE.Vector3, dmg: number, pierce: number) {
     let origin = from.clone(); const hitColliders: RAPIER.Collider[] = []; let end = from.clone().addScaledVector(dir, 120);
@@ -113,7 +122,7 @@ export class Projectiles {
       if (ph && ph.e !== owner) {
         this.g.foliage?.shred(origin, _foliageEnd.copy(origin).lerp(stop, ph.s), 0.05);
         this.g.script.onPlayerShot?.(origin, ph.point);
-        this.hitOwner(ph.e, { amount: dmg, point: ph.point, dir, kind: 'lance', shot }, dir.clone().negate()); pierced.add(ph.e);
+        this.hitOwner(ph.e, { amount: dmg, point: ph.point, dir, kind: 'lance', shot }, dir.clone().negate()); this.strike(ph.point, dir.clone().negate(), ph.e); pierced.add(ph.e);
         origin = origin.clone().lerp(stop, ph.s).addScaledVector(dir, 0.05); continue;
       }
       this.g.foliage?.shred(origin, stop, 0.05);
@@ -124,13 +133,14 @@ export class Projectiles {
         pierced.add(owner);
       }
       if (this.hitOwner(owner, { amount: dmg, point: hit.point, dir, kind: 'lance', shot }, hit.normal)) {
+        this.strike(hit.point, hit.normal, this.g.isEnemy(owner) ? owner : null);
         hitColliders.push(hit.collider); origin = hit.point.clone().addScaledVector(dir, 0.05); continue;
       }
-      end = hit.point; this.g.fx.impact(hit.point, hit.normal, 0x9fe8ff, true); break;
+      end = hit.point; this.strike(hit.point, hit.normal, null); break;
     }
     // ionized trail
     const L = from.distanceTo(end);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fe8ff).multiplyScalar(6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, L, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9fe8ff).multiplyScalar(6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     m.position.copy(from).add(end).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     this.g.scene.add(m); this.beams.push({ mesh: m, life: 0.6 });
     for (let t = 0; t < L; t += 0.6) this.g.fx.glow.spawn(from.clone().addScaledVector(dir, t), new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4), new THREE.Color(0.5, 0.85, 1), 0.08, 0.5 + Math.random() * 0.5, -0.2, 1);
@@ -188,10 +198,11 @@ export class Projectiles {
     }
     for (let i = this.beams.length - 1; i >= 0; i--) {
       const b = this.beams[i]; b.life -= dt;
-      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, b.life / 0.6) ** 2;
-      b.mesh.scale.x = b.mesh.scale.z = 1 + (0.6 - b.life) * 3;
+      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, b.life / 0.6) ** 5; // gone before it can hide the hit
+      b.mesh.scale.x = b.mesh.scale.z = 1 - (0.6 - b.life) * 1.2;
       if (b.life <= 0) { b.mesh.removeFromParent(); b.mesh.geometry.dispose(); this.beams.splice(i, 1); }
     }
+    this.volt.update(dt);
     this.syncProjectiles();
   }
   kill(p: Proj) { p.active = false; p.whooshed = false; }

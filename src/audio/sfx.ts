@@ -109,6 +109,27 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ t: 0.05, dur: 1.1, g: 0.15, kind: 'pink', filter: bp([5000, 1500], 0.8), wet: 1 });
     },
   },
+  // the lance goes in: a whip-crack, a body blow, then current spitting through the frame
+  lance_hit: {
+    slap: 1, gain: 1.1, minGap: 0.06,
+    run: (v) => {
+      v.noise({ dur: 0.022, g: 1, filter: hp(3000) });
+      v.tone({ f: [5200, 700], dur: 0.07, g: 0.36, type: 'sawtooth', filter: lp([9000, 1200]) });
+      thump(v, 0, 150, 40, 0.32, 1.15, 0.2);
+      ring(v, 0.006, 640, 0.5, 0.2, 0.5);
+      for (let i = 0; i < 12; i++) { const t = 0.03 + 0.62 * (i / 12) ** 1.4 + rand(0, 0.03); v.noise({ t, dur: rand(0.012, 0.04), g: 0.55 * (1 - t), filter: bp([rand(3200, 7000), 2400], 1.6), wet: 0.3 }); }
+      v.tone({ t: 0.02, f: [118, 92], dur: 0.6, g: 0.22, type: 'sawtooth', filter: bp([1800, 500], 1.2) });
+    },
+  },
+  lance_wall: {
+    slap: 0.8, gain: 0.85, minGap: 0.06,
+    run: (v) => {
+      v.noise({ dur: 0.03, g: 0.95, filter: hp(2200), wet: 0.4 });
+      thump(v, 0, 105, 38, 0.26, 0.9, 0.2);
+      for (let i = 0; i < 7; i++) { const t = 0.03 + 0.4 * (i / 7) ** 1.3; v.noise({ t, dur: 0.02, g: 0.35 * (1 - t), filter: bp([rand(3000, 6500), 2200], 1.4), wet: 0.5 }); }
+      v.noise({ t: 0.03, dur: 0.7, g: 0.16, kind: 'pink', filter: bp([4200, 900], 0.8), wet: 0.6 });
+    },
+  },
   wrench_swing: {
     gain: 0.8, minGap: 0.08,
     run: (v) => {

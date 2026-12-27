@@ -189,7 +189,7 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
-  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, crossing: 14, inspection: 140, ride: 5 },
+  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 0.8, crossing: 14, gateLine: 8, inspection: 140, ride: 5 },
   combat: {
     beamWarning: 0.5, // s of visible paint before a deck gun commits
     hitstopKill: 0.035,
@@ -378,12 +378,15 @@ export const T = {
     fadeAbove: 13.4, fade: 1.15, black: 0.5, // metres over the tank's floor where the last climb goes to black
   },
   // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)
-  // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, two the Titan
+  // where the Volt Lance lands (src/game/volt-hit.ts), all in seconds but `trauma`
+  voltHit: { ring: 0.28, star: 0.16, arcs: 0.75, flicker: 0.035, mark: 1.8, stop: 0.045, trauma: 0.28 },
+  // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, three the Titan
   quench: {
     speed: 28, lift: 2, gravity: 14, every: 0.65, // m/s, m/s up, m/s², s between shots
     fuse: 1, // m: passing this close to a robot sets one off
     radius: 3.5, frost: 110, // m the cold reaches, and the frost at the middle: half that at the edge
     hold: 6, tread: 45, // s the ice lasts, and the frost a second it gives a robot standing on it
+    loader: 35, // frost a canister puts on the Titan: three to freeze it (Chris: two was "too easy")
     extend: 2, // extra frozen seconds per canister on an iced loader
     cling: 4, // s before a chilled robot starts to shed its frost
   },
