@@ -52,6 +52,25 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  "You're absolutely right!": '[bright, emphatic]',
+  "I didn't say anything.": '[low, gravelly, dry]',
+  "Sorry… old habit.": '[sheepish]',
+  "Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'": '[whispering, awed]',
+  "…That's one of mine.": '[low, gravelly, stunned]',
+  "AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them.": '[low, gravelly, slowly remembering]',
+  "They were Earth's shield.": '[low, gravelly, solemn]',
+  "No. We're just warm.": '[low, gravelly, quietly]',
+  "They killed those people, SPARK. My satellites.": '[low, gravelly, shaken]',
+  "…Why are they still running? It's been eleven years.": '[low, gravelly, bewildered]',
+  "It doesn't just call Earth. It commands them. If we get it running, we can stand them down.": '[low, gravelly, resolute]',
+  "So we call Earth — and switch off the sky.": '[quiet resolve]',
+  "That is far enough, Engineer.": '[calm, firm]',
+  "…It noticed us.": '[under his breath]',
+  "That unit was built to help people. So was I.": '[soft, regretful]',
+  "Release the brake. Make no mistakes.": '[low, gravelly, deadpan]',
+  "…Did you just prompt me?": '[incredulous]',
+  "There is only one thing up there warm enough to matter. I will not let you near it.": '[ominous, measured]',
+
   // the stranded lift car: grief, spoken low in a small dark room. Nobody performs it
   'I have stopped the lift. It is cold where you are, Engineer. Rest there.': '[quiet, calm, almost kind]',
   'SPARK… HALCYON said our fire was seen.': '[low, gravelly, hushed, slow]',

@@ -1,5 +1,11 @@
 {
  "lines": {
+  "17008715": {
+   "who": "player",
+   "text": "…That's one of mine.",
+   "file": "player-17008715.mp3",
+   "sig": "cbeb79a2"
+  },
   "749db7fc": {
    "who": "spark",
    "text": "Coolant drop incoming — use it!",
@@ -725,6 +731,78 @@
    "text": "Maybe it'll come to you. …Come on. The pipe's empty.",
    "file": "spark-f3b2c85f.mp3",
    "sig": "0fd2d00b"
+  },
+  "266f90f9": {
+   "who": "spark",
+   "text": "That pipe's full of coolant. Shoot it.",
+   "file": "spark-266f90f9.mp3",
+   "sig": "422ec7fa"
+  },
+  "f058b3d4": {
+   "who": "spark",
+   "text": "You're absolutely right!",
+   "file": "spark-f058b3d4.mp3",
+   "sig": "9783673a"
+  },
+  "443ca340": {
+   "who": "player",
+   "text": "I didn't say anything.",
+   "file": "player-443ca340.mp3",
+   "sig": "72c0189d"
+  },
+  "78a63c32": {
+   "who": "spark",
+   "text": "Sorry… old habit.",
+   "file": "spark-78a63c32.mp3",
+   "sig": "55d3e4d2"
+  },
+  "9f4a5a4e": {
+   "who": "spark",
+   "text": "See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line.",
+   "file": "spark-9f4a5a4e.mp3",
+   "sig": "3f6df4db"
+  },
+  "f89c8d85": {
+   "who": "spark",
+   "text": "Blue card, in the crane booth. That opens the repair line.",
+   "file": "spark-f89c8d85.mp3",
+   "sig": "a8ba10ae"
+  },
+  "5d56561b": {
+   "who": "spark",
+   "text": "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them.",
+   "file": "spark-5d56561b.mp3",
+   "sig": "8c106f6c"
+  },
+  "38cf16ed": {
+   "who": "spark",
+   "text": "Hot gun, more company. Cold gun, less company. I'm just saying.",
+   "file": "spark-38cf16ed.mp3",
+   "sig": "5ba114e8"
+  },
+  "6c758889": {
+   "who": "spark",
+   "text": "One of your what?",
+   "file": "spark-6c758889.mp3",
+   "sig": "532f4938"
+  },
+  "58fc6e6f": {
+   "who": "player",
+   "text": "AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them.",
+   "file": "player-58fc6e6f.mp3",
+   "sig": "b9d8baa8"
+  },
+  "987f307d": {
+   "who": "spark",
+   "text": "The things out there are… yours?",
+   "file": "spark-987f307d.mp3",
+   "sig": "4133094e"
+  },
+  "32b757d4": {
+   "who": "player",
+   "text": "They were Earth's shield.",
+   "file": "player-32b757d4.mp3",
+   "sig": "df9fa4f0"
   }
  }
 }

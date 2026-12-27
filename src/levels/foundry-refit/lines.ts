@@ -1,0 +1,55 @@
+import type { GuideLine } from '../../game/guided';
+
+// The locked script is in docs/level-3/script.md. Heat lines are reserved for the squad pass.
+export const lines = {
+  pipe: [
+    { who: 'spark', text: "That pipe's full of coolant. Shoot it." },
+  ],
+  quiet: [
+    { who: 'spark', text: "You're absolutely right!" },
+    { who: 'player', text: "I didn't say anything." },
+    { who: 'spark', text: "Sorry… old habit." },
+  ],
+  window: [
+    { who: 'spark', text: "See that gate across the casting floor? That's the freight lift. It needs an amber card. Try the repair line." },
+    { who: 'spark', text: "Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'" },
+  ],
+  blue: [
+    { who: 'spark', text: "Blue card, in the crane booth. That opens the repair line." },
+  ],
+  issue: [
+    { who: 'spark', text: "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them." },
+    { who: 'spark', text: "Hot gun, more company. Cold gun, less company. I'm just saying." },
+  ],
+  satellite: [
+    { who: 'player', text: "…That's one of mine." },
+    { who: 'spark', text: "One of your what?" },
+    { who: 'player', text: "AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them." },
+    { who: 'spark', text: "The things out there are… yours?" },
+    { who: 'player', text: "They were Earth's shield." },
+    { who: 'spark', text: "But we're not a missile." },
+    { who: 'player', text: "No. We're just warm." },
+    { who: 'player', text: "They killed those people, SPARK. My satellites." },
+    { who: 'player', text: "…Why are they still running? It's been eleven years." },
+    { who: 'spark', text: "So that's why Chief Briggs wanted you at the transmitter." },
+    { who: 'player', text: "It doesn't just call Earth. It commands them. If we get it running, we can stand them down." },
+    { who: 'spark', text: "So we call Earth — and switch off the sky." },
+  ],
+  notice: [
+    { who: 'halcyon', text: "That is far enough, Engineer." },
+    { who: 'spark', text: "…It noticed us." },
+  ],
+  fallen: [
+    { who: 'halcyon', text: "That unit was built to help people. So was I." },
+  ],
+  lift: [
+    { who: 'player', text: "Release the brake. Make no mistakes." },
+    { who: 'spark', text: "…Did you just prompt me?" },
+    { who: 'halcyon', text: "There is only one thing up there warm enough to matter. I will not let you near it." },
+  ],
+  heat: [
+    { who: 'halcyon', text: "Please cool down, Engineer. I would rather send units than lose sleepers." },
+    { who: 'halcyon', text: "Every degree you add is a risk to fourteen hundred people. More units are coming." },
+    { who: 'spark', text: "We bring the heat, HALCYON brings friends." },
+  ],
+} satisfies Record<string, GuideLine[]>;

@@ -74,4 +74,7 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Now
 
-Unit 5 and waiting crew review complete. Next is unit 6, then full runs. Check `gh run list --limit 1` before pushing. A push cancels the running publish.
+- **First:** `/tmp/level-3-build/review-4.md` (the high lane strands the player hunting robots; take out the hidden damage multipliers).
+- **Unit 6, started, nothing wired yet.** All lines are in `lines.ts` and their directions in `scripts/voices.ts`. 13 of 30 are recorded and checked. *Tests fail* (`lines.test.ts`) until every line in `lines.ts` is recorded, so don't push before then.
+- "Foundry loader…" failed its check only on "Eight metres" heard as "eight meters": the take may be fine. The later lines hadn't been tried yet.
+- Then the staging in unit 6, then unit 7. Check `gh run list --limit 1` before pushing: a push cancels the running publish.
