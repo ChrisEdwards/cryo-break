@@ -33,8 +33,8 @@ function titanium() {
 
 // Flat fields of film with a pinched lip on one side of each crease.
 // Keep the outer edge down against the frame, including the hatch's six sides.
-function folded(w: number, h: number, seed: number, bevel = 0) {
-  const nx = Math.max(2, Math.round(w / 0.16)),
+function folded(w: number, h: number, seed: number, bevel = 0, back = false) {
+  const nx = Math.max(back ? 6 : 2, Math.round(w / 0.16)),
     ny = Math.max(2, 2 * Math.round(h / 0.31));
   const xyz: number[] = [];
   const tri = (a: V3, b: V3, c: V3) => xyz.push(...a, ...b, ...c);
@@ -92,27 +92,58 @@ function folded(w: number, h: number, seed: number, bevel = 0) {
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  // The second UV tile selects the exposed aluminium backing. Offset each
+  // piece inside the scan so a seam never runs down the middle of a sheet.
+  const uv = [];
+  const sx = 0.5 + (0.49 - w / 4) * sin(seed * 91),
+    sy = 0.5 + (0.49 - h / 4) * cos(seed * 17);
+  for (let i = 0; i < xyz.length; i += 3) uv.push((back ? 2 : 0) + sx + xyz[i] * 0.5, sy + xyz[i + 1] * 0.5);
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
 }
 
+function tape(seed: number) {
+  return folded(0.15, 0.049, seed, 0.009, true).scale(1, 1, 0.16);
+}
+
 function film() {
   const m = metal(0x8a5a12, 0.97, 0.18);
+  if (typeof document !== 'undefined') {
+    const scan = new T.TextureLoader().load(`${import.meta.env.BASE_URL}textures/inspection-film.avif`);
+    scan.wrapS = scan.wrapT = T.MirroredRepeatWrapping;
+    scan.anisotropy = 4;
+    m.normalMap = scan;
+  }
   m.side = T.DoubleSide;
   m.customProgramCacheKey = () => 'inspection-film';
   m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      float ring = 1. - smoothstep(.023,.093,abs(ray.y-.86));
-      float wall = smoothstep(-.32,.38,ray.y);
-      float skirt = 1.-smoothstep(.025,.13,abs(ray.y+.16));
-      vec3 amber = vec3(1.,.35,.029);
-      outgoingLight = min(outgoingLight,.65)*.15 + amber*(.063+.101*wall-.041*skirt + .33*smoothstep(.46,.73,ray.y))
-                    + vec3(1.,.62,.19)*ring*3.;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <normal_fragment_maps>',
+        `
+      float backing = step(1.5,vNormalMapUv.x);
+      vec3 crinkle=texture2D(normalMap,vNormalMapUv).rgb;
+      vec3 fine=texture2D(normalMap,vNormalMapUv*3.73+vec2(.13,.31)).rgb;
+      vec2 slope=(crinkle.rg-.5)*.39+(fine.rg-.5)*.22;
+      normal=normalize(tbn*vec3(slope,1.));
+    `,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+      vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float ring=1.-smoothstep(.013,.088,abs(ray.y-.86));
+      float wall=smoothstep(-.32,.38,ray.y);
+      float skirt=1.-smoothstep(.025,.13,abs(ray.y+.16));
+      float h=clamp(crinkle.b*.8+fine.b*.45-.09,0.,1.);
+      vec3 amber=mix(vec3(.27,.047,.002),vec3(1.87,.711,.048),h);
+      vec3 base=mix(amber,vec3(.67+1.59*h),backing);
+      vec3 glint=mix(vec3(1.,.69,.25),vec3(.92,.94,1.),backing);
+      outgoingLight=min(outgoingLight,.65)*.11+base*(.091+.116*wall-.041*skirt+.22*smoothstep(.49,.73,ray.y))
+        + glint*ring*2.4+vec3(1.,.91,.74)*smoothstep(.58,.94,h)*1.65;
       #include <opaque_fragment>`,
-    );
+      );
   };
   return m;
 }
@@ -301,7 +332,7 @@ export function orbital() {
       line([s * 0.519, y, 0.557], [s * 0.57, y + 0.035, 0.582], 0.004, white);
       bolt(s * 0.563, y + 0.035, 0.58, 0.006);
     }
-    for (const y of [1.38, 1.97]) add(steel, at(cbox(0.138, 0.051, 0.008, 0.002), s * 0.705, y, 0.574, 0, 0, s * y * 0.22));
+    for (const y of [1.38, 1.97]) add(gold, at(tape(Math.round(s * y * 40)), s * 0.705, y, 0.574, 0, 0, s * y * 0.22));
   }
   // The foil turns over the hexagonal service rim. Keep the exposed dark
   // reveal between the gasket and the brackets even on the short diagonals.
@@ -341,7 +372,7 @@ export function orbital() {
     for (let j = 0; j < 4; j++) add(steel, at(torus(0.039, 0.008), s * 0.925, 2.059, 0.3 - j * 0.2, 0, PI / 2));
   }
   // The loose silver backing rolls across the lower sill.
-  add(steel, at(folded(0.35, 0.123, 5), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
+  add(gold, at(folded(0.35, 0.123, 5, 0.037, true), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
   add(steel, at(cbox(0.314, 0.337, 0.047), -0.705, 1.687, 0.591));
   add(
     red,
@@ -670,7 +701,8 @@ export function orbital() {
     [-0.204, -0.32, 1.45],
     [0.335, 0.14, 1.86],
   ])
-    panel(steel, at(cbox(0.153, 0.046, 0.003, 0.001), x, y, 0.047, 0, 0, a));
+    panel(gold, at(tape(Math.round(x * 100)), x, y, 0.047, 0, 0, a));
+  panel(gold, at(folded(0.212, 0.103, 43, 0.042, true), -0.339, -0.063, 0.049, 0.11, 0, -0.79));
   panel(steel, at(cbox(0.123, 0.067, 0.009, 0.002), -0.108, -0.043, 0.05));
   for (const s of [-1, 1])
     for (const t of [-1, 1]) panel(dark, at(cyl(0.005, 0.005, 6), -0.108 + s * 0.052, -0.043 + t * 0.024, 0.056, PI / 2));
