@@ -23,10 +23,12 @@ export interface GlintOptions {
   wall?: number;
   /** At most this many lamps, the strongest first. */
   max?: number;
+  /** Fade out at this distance from a fixture, in metres. */
+  reach?: number;
 }
-const NEAR = 24;
 
-export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky, level: lit, even = 0, wall }: GlintOptions = {}) {
+
+export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[], { wet = 0.6, rough = 0.2, split = -1e4, mask = '1.0', max = 40, sky, level: lit, even = 0, wall, reach = 24 }: GlintOptions = {}) {
   const list = [...lamps].sort((p, q) => q.power - p.power).slice(0, max), n = list.length;
   // Three rows a lamp: one end, the way to the other, its colour. A lamp with a `level` is read again for every frame.
   const data = list.flatMap(({ a, b, color, power, level = lit }) => {
@@ -79,20 +81,20 @@ export function reflectLamps(material: THREE.MeshStandardMaterial, lamps: Glint[
             if ((A.y < uGlintWet.z) != low || A.y < vGlintW.y - 0.05) continue;${wall === undefined ? '' : `\n            if ((A.x < ${wall.toFixed(2)}) != (vGlintW.x < ${wall.toFixed(2)})) continue;`}
             vec3 L = A - vGlintW;
             float far = dot(L, L);
-            if (far > ${(NEAR * NEAR).toFixed(1)}) continue;
+            if (far > ${(reach * reach).toFixed(1)}) continue;
             float rd = dot(R, D), dd = dot(D, D);
             L += D * clamp((dot(R, L) * rd - dot(L, D)) / max(1e-4, dd - rd * rd), 0.0, 1.0);
             float d2 = dot(L, L), nl = dot(N, L) * inversesqrt(d2);
             if (nl <= 0.0) continue;
             vec3 H = normalize(V + L * inversesqrt(d2));
             float nh = dot(N, H), q = nh * nh * (a2 - 1.0) + 1.0;
-            float fade = 1.0 - far / ${(NEAR * NEAR).toFixed(1)};
+            float fade = 1.0 - far / ${(reach * reach).toFixed(1)};
             sum += uGlint[i * 3 + 2].rgb * (a2 / (3.14159 * q * q)) * nl / (4.0 * mix(nv, 1.0, 0.3) * max(nl, 0.1)) * fade * fade / (0.4 + d2);
           }
           reflectedLight.directSpecular += 2.6 * sum * sheen * glintFilm;
         }
         #endif`);
   };
-  material.customProgramCacheKey = () => `${key} glints ${n} ${mask} ${sky !== undefined} ${even} ${wall}`;
+  material.customProgramCacheKey = () => `${key} glints ${reach} ${n} ${mask} ${sky !== undefined} ${even} ${wall}`;
   return material;
 }

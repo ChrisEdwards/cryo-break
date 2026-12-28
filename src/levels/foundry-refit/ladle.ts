@@ -89,7 +89,7 @@ const shell = new ModelSkin(
       [2.55, 3.71, 0.09],
       [2.98, 3.78, 0.15],
     ]) {
-      k.add(m.steel, at(torus(r, t, 8, 64), 0, y, 0, half));
+      k.add(m.steel, at(torus(r, t, 6, 48), 0, y, 0, half));
     }
     k.add(m.dark, P(cyl(3.39, 0.76, 56), steel));
     k.add(m.dark, at(P(cyl(1.97, 0.18, 40), steel), 0, -3.07, 0));
@@ -205,9 +205,9 @@ function pouring() {
   const points: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
-  const n = 56;
-  for (let j = 0; j <= 112; j++) {
-    const t = j / 112,
+  const n = 42;
+  for (let j = 0; j <= 84; j++) {
+    const t = j / 84,
       y = 9.16 * t;
     const fold = Math.sin(y * 10) * Math.exp(-y * 1.4);
     for (let i = 0; i < n; i++) {
@@ -269,8 +269,8 @@ export function castingLadle() {
     const end = path.getPoint(1);
     splash.add(
       skin,
-      new THREE.TubeGeometry(path, 8, 0.045 + 0.046 * h, 8),
-      at(new THREE.SphereGeometry(0.09, 9, 6), end.x, end.y, end.z, 0, 0, 0, [1, 1.5, 1]),
+      new THREE.TubeGeometry(path, 6, 0.045 + 0.046 * h, 6),
+      at(new THREE.SphereGeometry(0.09, 7, 4), end.x, end.y, end.z, 0, 0, 0, [1, 1.5, 1]),
     );
   }
   splash.into(root);

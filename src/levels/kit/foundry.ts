@@ -73,7 +73,7 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
       const y = lo + (j + 0.5) * h, a = w / 2 - 0.01, b = h / 2 - 0.009;
       const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
       const lot = fresh ? 1.27 : 0.98 + (block > 1 ? 0.1 : 0.2) * (hash(seed,x,y)-0.5);
-      const shade = (dx: number, dy: number) => lot * (fresh ? 1 : 1 - (block > 1 ? 0.38 : 0.82) * smoke(x + dx, y + dy));
+      const shade = (dx: number, dy: number) => lot * (block > 1 ? 0.69 : 1) * (fresh ? 1 : 1 - (block > 1 ? 0.38 : 0.82) * smoke(x + dx, y + dy));
       const f = new Faces();
       // Recess the perimeter into the retaining channel.
       const corners: V2[] = [[-a,-b],[a,-b],[a,b],[-a,b]];
