@@ -1,3 +1,4 @@
+import { bounceVolume } from '../../render/materials/bounce-volume';
 import { steelDeck } from './deck-steel';
 import { MeshStandardMaterial } from 'three';
 import type { LevelBuilder } from '../../game/level';
@@ -175,12 +176,28 @@ function planningTable(b: LevelBuilder) {
   b.geo(glass, box(2.88, 0.016, 2.88, 0.006).translate(-11.5, 2.982, -3.5), { castShadow: false });
 }
 export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
-  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.4);
+  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.56);
+
   paddedRoof(b, control, 5.6);
   deck(
     b,
     steelDeck(b, {
       name: 'dispatch-floor',
+      wet: { film: 0.48, rough: 0.45 },
+      finish(m) {
+        // Cool return from the sill, strongest beside the desks.
+        bounceVolume({
+          min: [-32, 1, -24],
+          max: [7, 4, 9],
+          cell: 1.2,
+          color: 0xc7dafa,
+          strength: { value: 1 },
+          sample(x, _y, z) {
+            const distance = Math.hypot(x + 52, ((z + 30) * 37) / 33) - 37;
+            return { light: 10 * Math.exp(-Math.max(0, distance) / 14), from: [-0.56, 0.66, -0.47] };
+          },
+        }).apply(m);
+      },
       outline: control,
       levels: [2],
       zones: [{ shape: { band: [0, 0.55] }, finish: 'drain', why: 'Cable access under the instrument bank' }],
@@ -228,7 +245,7 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
           0.226,
         );
       p.merge(foundryLamp(), 0.56, 4.49, 0.2);
-      p.lamp(0.72, 4.19, 1.54, 0xffba71, 32, 9);
+      p.lamp(0.72, 4.19, 1.54, 0xffc28a, 18, 8);
     } else if (!r.gaps.length) {
       if (r.edge === 15) {
         p.add('railSteel', box(3.2, 0.086, 0.08).translate(w / 2, 3.88, 0.14));
@@ -294,6 +311,6 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
     p.add('steel', rod(0.26, 0.083, 24).translate(0, -0.085, 0));
     p.lens(rod(0.194, 0.017, 20).translate(0, -0.098, 0), 0xffedcf, 1.5);
     p.place(b, [x, 5.36, z]);
-    b.lamp([x, 4.68, z], 0xffe3c5, 10, 9);
+    b.lamp([x, 4.68, z], 0xffe8d1, 11, 10);
   }
 }

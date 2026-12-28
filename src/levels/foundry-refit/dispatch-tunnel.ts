@@ -97,11 +97,7 @@ export function dispatchTunnel(b: LevelBuilder) {
       q.add(
         'railSteel',
         tube(
-          Array.from({ length: 48 }, (_, j): V3 => [
-            s * (d - 0.237) + 0.186 * Math.cos(j * 0.58),
-            2.85 + j * 0.012,
-            0.186 * Math.sin(j * 0.58),
-          ]),
+          Array.from({ length: 48 }, (_, j): V3 => [s * (d - 0.237) + 0.186 * Math.cos(j * 0.58), 2.85 + j * 0.012, 0.186 * Math.sin(j * 0.58)]),
           0.023,
           6,
         ),
@@ -111,7 +107,7 @@ export function dispatchTunnel(b: LevelBuilder) {
       q.add('charcoal', box(1.12, 0.11, 0.26, 0.025).translate(0.53, 3.71, 0));
       const at = point(r, 0.5 + 0.53 / w, 3.64);
       const id = b.data.lamps.length;
-      b.lamp(point(r, 0.5, 2.83), i === 25 ? 0xffbd73 : 0xe7efff, 23, 9);
+      b.lamp(point(r, 0.5, 2.83), i === 25 ? 0xffbd73 : 0xe7efff, 12, 8);
       if (i >= 22) {
         const lens = new TripLight((i - 22) * 0.235, id);
         lens.position.set(...at);
@@ -155,7 +151,8 @@ export function dispatchTunnel(b: LevelBuilder) {
     0xe3eaff,
     1.9,
   );
-  b.lamp(point(mouth, 0.5, 2.56), 0xe3eaff, 113, 14);
+  b.lamp(point(mouth, 0.5, 3.18), 0xe3eaff, 1100, 20, { spot: { dir: [0.27, -0.12, 0.96], angle: 0.52, len: 18, beam: 0 } });
+
   b.geo(floor, quads(top));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

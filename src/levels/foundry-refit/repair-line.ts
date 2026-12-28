@@ -1,3 +1,4 @@
+import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { Kit } from '../../render/models';
 import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
@@ -126,6 +127,14 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   deck(b, floor, end, -3);
   deck(b, floor, L.loft, 3);
   const p = new Part();
+  for (const a of [181, 197, 213, 229]) {
+    const [x, z] = L.repair(a, 58 - L.widthAt(a) + 0.28);
+    const rail = new Part();
+    rail.add('hullBlack', box(1.6, 0.23, 0.36).translate(0, 0, -0.11));
+    rail.lens(box(1.43, 0.059, 0.18).translate(0, -0.121, 0), 0xe4f1ff, 1.65);
+    rail.lamp(0, -0.85, 1.9, 0xe0edff, 66, 12);
+    p.merge(rail, x, 1.89, z, PI / 2 - (a * PI) / 180);
+  }
   // Open observation slot, closed on the three blind sides only.
   for (const y of [-2.23, 1.63])
     p.add(
@@ -193,12 +202,17 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .translate(u, 7.68, v),
     );
   }
+  // Cross the loader line from the slot side, leaving a dark bay between work pools.
+  for (const a of [163, 174, 190, 206, 222, 237]) {
+    const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
+    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 1, 55), -2.8), 3350, 0.54, 23);
+  }
   for (const a of L.span(153, 238, 11)) {
     const yaw = (-a * PI) / 180;
     const [u, v] = L.repair(a, 59);
     p.add('charcoal', box(0.83, 0.17, 2.7).rotateY(yaw).translate(u, 11.96, v));
-    p.lens(box(0.55, 0.079, 2.53).rotateY(yaw).translate(u, 11.84, v), 0xe7edff, 2.3);
-    p.lamp(u, 10.67, v, 0xeeeaff, 214, 21);
+    p.lens(box(0.55, 0.079, 2.53).rotateY(yaw).translate(u, 11.84, v), 0xe7edff, 1.3);
+    p.lamp(u, 10.67, v, 0xfff6ea, 211, 21);
   }
   for (const r of runs(L.loft).slice(3, 8)) {
     const q = new Part();

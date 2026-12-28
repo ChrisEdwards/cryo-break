@@ -126,7 +126,7 @@ export function freightShaft(b: LevelBuilder, openings: Opening[]) {
     q.lens(box(0.73, 0.33, 0.046).translate(0, 0, 0.216), 0xfff4e6, 2.34);
     for (let j = -2; j <= 2; j++) q.add('hullBlack', box(0.026, 0.42, 0.038).translate(j * 0.131, 0, 0.256));
     fringe(q, [-0.46, -0.262, 0.09], [0.46, -0.262, 0.09], { seed: k, max: 0.29, density: 11, cover: 0.64 });
-    q.lamp(0, -0.65, 2.45, 0xfff6ee, 43, 11);
+    q.lamp(0, -0.65, 2.45, 0xfff6ee, 29, 10);
     p.merge(q, x, y, z, -PI / 2 - a);
   }
   for (let i = -1; i <= 1; i++) p.add('steel', rod(0.084, 26, 9).translate(-36 + i * 0.26, 0, -77.54), { frost: 0.17 });

@@ -63,7 +63,7 @@ What went wrong while making it, so you needn't repeat it:
 - **A black backing pokes through a twisted roof.** Two flat pieces bent to the same slope split along different diagonals. Set the backing well behind.
 - **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
 - **Coloured lamps tint everything grey.** Jade lamps over sage paint turned a steel lane green. Keep the lens coloured and the lamp near white; use neutral paint for structure, and colour only for the things that own it.
-- **Small lamps steal places.** Ten lamps are lit at once. Two dim rose ones put out the amber that made the picture: recount after adding any.
+- **Small lamps steal places.** The pools hold ten points and four spots independently. An off-screen spot still competes by distance. Two dim rose ones put out the amber that made the picture: recount after adding any.
 - **Puffed foil reaches further than its wall.** It bellied into a pipe 40 cm away. Look through glass and behind pipes.
 - **A plain sheet behind a curved wall cuts through it.** Give it facets as fine as the wall's and stand it 10 cm back, then look at every bay: the hole shows only where the bend is tightest.
 - **Seen through glass, a thing needs light behind it.** Water in a sight glass was grey milk until a lit panel stood at its back.
@@ -81,6 +81,7 @@ What went wrong while making it, so you needn't repeat it:
 - **Look for the neighbour before cutting your own room.** List the visible draws and triangles by zone, and look for meshes with no zone at all: 25 untagged screens were 75 draws in every view of Level 1 (`at3` 300 to 231). A door that stays open draws the whole room behind it from anywhere unless it has `sight: true`; that took 1.2 M off the Brine Gallery's bay. In the atrium, 40 to 50 draws of every heavy view went without touching a picture: small lights in one material (`gatherGlows`), a robot shield's twelve fixed nodes merged to two, a gun on show merged by paint, and no grid cut through a level that already culls by room (`b.cell = 0`).
 - **Two rich clusters beat an even spread, and they can stand behind the collider.** The atrium's cut corners became bays 1.65 m deep, with the rail on the old wall line: real pumps and vessels, and no change to the fight. Pipes read as machinery from across a hall at 24 to 30 cm across; at 15 cm they were wire.
 - **Ribs and trays near a ceiling lamp stripe every wall.** In a low room, let only what stands on the floor cast (`casting(b, false, …)` for the shell).
+- A flood behind a raised lane shadows the lane below. Moving the bank across the slot and aiming back under the loaders brought RL2’s median from 12 to 36.
 - **A far lamp goes out when nearer ones fill the pool.** The ten are picked by distance less half their range. Give the light at the end of a long view a long range and low power, or it is dark from the door.
 - **Make the hero a different colour from its wall, then light its head.** Sage pumps on sage panels vanished. Teal bodies, pale heads and one spot from behind the entrance fixed it. Move pipes out of the entrance view.
 - **Blockout ambient (1.3) flattens finished art.** Use 0.45–0.9, and lower it before adding lamps.

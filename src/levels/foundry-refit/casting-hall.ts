@@ -152,13 +152,19 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     },
   });
   b.derive(RING, 'steel', () => field.apply(ringMaterial()));
-  const floor = steelDeck(b, {
-    name: 'casting-deck',
-    outline: L.shell,
-    levels: [0, 2, 6, -3],
-    traffic: [{ path: L.angles(0, 360).map((t) => L.wheel(t, 18)), width: 3.6, weight: 1 }],
-    finish(m) { field.apply(m); },
-  }, true);
+  const floor = steelDeck(
+    b,
+    {
+      name: 'casting-deck',
+      outline: L.shell,
+      levels: [0, 2, 6, -3],
+      traffic: [{ path: L.angles(0, 360).map((t) => L.wheel(t, 18)), width: 3.6, weight: 1 }],
+      finish(m) {
+        field.apply(m);
+      },
+    },
+    true,
+  );
   deck(b, floor, L.shell, 0, 3.3, [L.plan(L.pit)]);
   const bank = new Part();
   bank.add('hullBlack', box(1.65, 0.3, 2.6).translate(-21.4, 14.5, -12));
@@ -196,6 +202,15 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     bank.merge(foundryFlood(0.85), -52, 20.6, z, z === -34.7 ? Math.PI : 0);
     glint(bank, [-52.3, 20.6, z], [-51.7, 20.6, z], 0xfff6ec, 165);
   }
+  // A louvred work light on the hall side casts bars through the unbroken glass.
+  const dispatch = foundryFlood(0.28);
+  dispatch.add('railSteel', box(0.16, 18.2, 0.16).translate(0, 8.95, -0.36));
+  dispatch.add('steel', box(0.54, 0.14, 0.7).translate(0, -0.54, -0.18));
+  for (let i = -2; i <= 2; i++) dispatch.add('hullBlack', box(0.065, 1.4, 0.28, 0).translate(i * 0.14, -0.5, 2));
+  for (const y of [-1.22, 0.22]) dispatch.add('steel', box(1.92, 0.08, 0.31).translate(0, y, 2));
+  for (const x of [-0.24, 0.24]) dispatch.add('steel', box(0.054, 0.06, 2.3).translate(x, 0.22, 0.84));
+  dispatch.place(b, [-36, 9.8, -25], 0.91);
+  b.lamp([-35.61, 9.66, -24.7], 0xdceaff, 7500, 38, { spot: { dir: [0.76, -0.24, 0.59], angle: 0.43, len: 36, beam: 0 } });
   bank.place(b, [0, 0, 0]);
   // Light still reaches the far wall. Only the first 20 metres catch dust.
   const beam = buildBeam(new Vector3(-22.7, 15, -12.5), new Vector3(-0.75, -0.18, -0.63), 0.25, 20, 0xc8e1ff, 0.16);

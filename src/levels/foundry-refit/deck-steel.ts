@@ -2,13 +2,13 @@ import { floorPlan, type FloorOptions } from '../kit/floor';
 import type { LevelBuilder } from '../../game/level';
 
 // One plate finish across the plant. Only the casting wheel wears concentric paths.
-export function steelDeck(b: LevelBuilder, options: Omit<FloorOptions, 'base' | 'colors' | 'wet'>, wheel = false) {
+export function steelDeck(b: LevelBuilder, options: Omit<FloorOptions, 'base' | 'colors'>, wheel = false) {
   return floorPlan(b, {
     ...options,
     base: 'slate',
     under: wheel ? undefined : 'slate',
     colors: { slate: 0x413932 },
-    wet: { reach: wheel ? 80 : 42, film: 0.72, rough: 0.235, sky: 0x716966, even: 0.19 },
+    wet: { reach: wheel ? 80 : 42, film: 0.72, rough: 0.235, sky: 0x716966, even: 0.19, ...options.wet },
     finish(m) {
       options.finish?.(m);
       // Stretch the slate's 2 by 4/3 metre plates to three metres, including their derivatives.

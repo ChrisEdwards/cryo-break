@@ -1,3 +1,4 @@
+import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Color } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -120,9 +121,14 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     }
     rack.add('hullBlack', box(1.86, 0.24, 0.68).translate(0, 7, -1.42));
     rack.lens(box(1.52, 0.046, 0.23).translate(0, 6.857, -1.54), 0xfff4dd, 2.2);
-    rack.lamp(1.97, 4.87, -1.24, 0xfff4e5, 44, 10);
+    rack.lamp(0, 5.38, -2.98, 0xfff4e5, 22, 10);
     rack.decal({ kind: 'plate', title: 'STOCK   ' + (20 + a), lines: ['SWL  8 T'], w: 0.48, h: 0.095 }, 0, 2.44, -1.17, PI);
     p.merge(rack, x, 2, z, yaw);
+  }
+  for (const a of [-19, -5, 10, 21]) {
+    const [x, z] = ingot(a, 75.6),
+      [u, v] = ingot(a - 1, 68);
+    shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21);
   }
   rootStock(b, bars.root);
   for (const radius of [67.9, 70.1, 66, 72, 69]) {
@@ -228,7 +234,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   p.lens(box(3.3, 0.17, 0.28).translate(-68.7, 4.92, 14), 0x6bb9ff, 2.5);
   p.add('foundryOrange', box(0.47, 0.51, 6.1).translate(-63.2, 5.22, 13.68));
   p.lens(box(0.14, 0.16, 4.93).translate(-63.03, 4.88, 13.68), 0x69aaff, 3);
-  p.lamp(-63.1, 4.06, 14, 0x659fff, 94, 23);
+  p.lamp(-63.1, 4.06, 14, 0x95bfff, 39, 14);
   for (const j of [6, 15, 24, 30]) {
     const {
       left: [x, z],
@@ -237,11 +243,11 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     p.lens(box(1.4, 0.045, 0.13).translate(x, 1.47, z + 0.14), 0xfff4e1, 2.4);
     p.lamp(x, 0.68, z + 2.05, 0xfff0e0, 24, 9);
   }
-  p.lamp(-68.7, 4.28, 14, 0x538cff, 62, 11);
+  p.lamp(-68.7, 4.28, 14, 0x8cbfff, 26, 8);
   for (const x of [-15, -32, -47, -60]) {
     p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));
     p.lens(box(2.14, 0.1, 0.31).translate(x, 8.845, 8.38), 0xf0f6ff, 2.1);
-    p.lamp(x, 7.15, 11.2, 0xfffaff, 106, 17);
+    p.lamp(x, 7.15, 11.2, 0xfffaff, 105, 17);
   }
   p.place(b, [0, 0, 0]);
 }

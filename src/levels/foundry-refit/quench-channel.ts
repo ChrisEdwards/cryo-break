@@ -1,3 +1,4 @@
+import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
@@ -164,7 +165,7 @@ export function quenchChannel(b: LevelBuilder) {
     const head = new Part();
     if (i === 32) {
       head.merge(foundryFlood(0.25));
-      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.66);
+      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.19);
       head.add('steel', box(0.33, 0.12, 0.68).translate(0, -0.52, -0.23));
       b.lamp([x + 0.38, y, z], 0xe9f3ff, power, 16, { spot: { dir: [1, -0.25, 0], angle: 0.48, len: 15, beam: 0 } });
       beam.userData.noShadow = true;
@@ -182,7 +183,8 @@ export function quenchChannel(b: LevelBuilder) {
   shell.add('hullBlack', box(1.28, 0.59, 0.16, 0.06).translate(1, 6.17, -9.72));
   for (const dx of [-0.37, 0, 0.37]) shell.merge(foundryLamp(), 1 + dx, 6.17, -9.81, PI);
   shell.lens(box(0.94, 0.13, 0.04).translate(1, 6.17, -10.018), 0xff9717, 4.8);
-  b.lamp([1, 5.62, -12.3], 0xffba71, 35, 7);
+  b.lamp([1, 5.62, -12.3], 0xffba71, 14, 5);
+  shopFlood(b, [6, 4.3, -19], [1, 1, -15], 255, 0.49, 11);
   shell.place(b, [0, 0, 0], 0, { shadow: false });
   rail.place(b, [0, 0, 0]);
   coldMain(b);
