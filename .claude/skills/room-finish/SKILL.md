@@ -45,6 +45,7 @@ What went wrong while making it, so you needn't repeat it:
 - A 24 m reflection cutoff left the 70 m casting floor blank even with brighter lamps. Setting wet.reach to 80 gave CF1 long highlights. Leave the default in small rooms.
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
 - **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
+- **Never build a thin line that will be seen from far off.** The Foundry hall's 34 mm wall joints, built as gaps between blocks, broke into black dashes past 15 m. Drawn in the shader (`wear: 'blocks'`, never thinner than a pixel, fading instead) they hold together at 60 m, for fewer triangles. The same goes for slots, seams and stitches.
 - **Clean paint reads as plastic, whatever its colour.** The Foundry's doors and frames looked like toys until they wore `wear: 'chipped'`: rust primer round bare steel, along edges and in patches. Pair it with low relief (0.2 to 0.6) and little metal (0.1 to 0.2), and pick a tint darker than the picture seems.
 - **Two paints that blend by `shade` need nearly the same tint.** With the scorched ceramic 20 % darker than the clean one, soft soot turned into a chequerboard of tiles.
 - **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.

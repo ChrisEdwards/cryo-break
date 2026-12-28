@@ -45,6 +45,8 @@ export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) 
   return p;
 }
 
+/** The hall's block, as the `blocks` paint draws it. */
+const BLOCK = 1.2;
 export type Heat = 'clean' | 'scorched' | 'repair';
 /** One field of blocks, cropped to the opening. Joint shadows share vertices' shade with the smoke. */
 function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number, block: number) {
@@ -66,15 +68,33 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
     const edge = (block>1?3.05:1.68) + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
     return heat === 'clean' ? 0 : Math.min(1, Math.max(0, (edge - v) * 0.64));
   };
+  if (block > 1) {
+    // A hall's blocks are one flush skin. Its joints are in the paint, and each block takes a different part of the ceramic.
+    const skins = { hallCeramic: new Faces(), hallScorched: new Faces() };
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const x0 = left + i * w, y0 = lo + j * h, x = x0 + w / 2, y = y0 + h / 2;
+      const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
+      const lot = 0.69 * (fresh ? 1.27 : 0.98 + 0.1 * (hash(seed, x, y) - 0.5));
+      const shade = (px: number, py: number) => lot * (fresh ? 1 : 1 - 0.38 * smoke(px, py));
+      const u = BLOCK * Math.floor(97 * hash(seed + 3, x, y)), v = BLOCK * Math.floor(89 * hash(seed + 7, y, x));
+      skins[!fresh && smoke(x, y) > 0.32 ? 'hallScorched' : 'hallCeramic'].flat(
+        [x0, y0, 0.08], [x0 + w, y0, 0.08], [x0 + w, y0 + h, 0.08], [x0, y0 + h, 0.08],
+        [[u, v], [u + BLOCK, v], [u + BLOCK, v + BLOCK], [u, v + BLOCK]],
+        [shade(x0, y0), shade(x0 + w, y0), shade(x0 + w, y0 + h), shade(x0, y0 + h)]);
+      if (y - floor < 4) p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
+    }
+    for (const [name, skin] of Object.entries(skins)) if (!skin.empty) p.add(name as keyof typeof skins, skin.build());
+    return;
+  }
   const highStuds = new Faces();
   for (let i = 0; i < cols; i++) {
     const x = left + (i + 0.5) * w;
-    if (i) p.add(block>1?'hullBlack':'steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
+    if (i) p.add('steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
     for (let j = 0; j < rows; j++) {
-      const y = lo + (j + 0.5) * h, a = w / 2 - (block>1?0.017:0.01), b = h / 2 - (block>1?0.016:0.009);
+      const y = lo + (j + 0.5) * h, a = w / 2 - 0.01, b = h / 2 - 0.009;
       const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
-      const lot = fresh ? 1.27 : 0.98 + (block > 1 ? 0.1 : 0.2) * (hash(seed,x,y)-0.5);
-      const shade = (dx: number, dy: number) => lot * (block > 1 ? 0.69 : 1) * (fresh ? 1 : 1 - (block > 1 ? 0.38 : 0.82) * smoke(x + dx, y + dy));
+      const lot = fresh ? 1.27 : 0.98 + 0.2 * (hash(seed,x,y)-0.5);
+      const shade = (dx: number, dy: number) => lot * (fresh ? 1 : 1 - 0.82 * smoke(x + dx, y + dy));
       const f = new Faces();
       // Recess the perimeter into the retaining channel.
       const corners: V2[] = [[-a,-b],[a,-b],[a,b],[-a,b]];
@@ -88,7 +108,6 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
         [[0,0],[w,0],[w,h],[0,h]], [shade(-a,-b),shade(a,-b),shade(a,b),shade(-a,b)]);
       p.add(!fresh && smoke(x, y) > 0.32 ? 'scorchedCeramic' : 'boneCeramic', f.build(), { slide: [x * 1.17, y + seed] });
       if (Math.min(w,h) <= 0.16) continue;
-      if (block > 1 && y - floor > 4) continue;
       if (y - floor < 3) {
         p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
       } else {

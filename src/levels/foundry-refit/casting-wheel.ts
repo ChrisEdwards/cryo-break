@@ -134,8 +134,12 @@ export function castingWheel(b: LevelBuilder) {
         .rotateY((tau * i) / 192),
       { shade: 0.58 },
     );
+  const rivet = () => turn([[0.03, 0], [0.018, 0.015], [0, 0.015]], 6).rotateX(Math.PI / 2);
   for (let i = 0; i < 24; i++) {
     const panel = new Part();
+    // Two rows of rivets beside every seam, and one round the foot: the drum is plate, rolled and riveted.
+    for (const s of [-1, 1]) for (let k = 0; k < 7; k++) panel.add('steel', rivet().rotateY(s * 0.018).translate(s * 0.17, 0.36 + k * 0.19, 8.765), { shade: 0.8 });
+    for (let k = 1; k < 6; k++) panel.add('steel', rivet().translate(0, 0, 8.77).rotateY(((tau / 24) * k) / 6).translate(0, 0.34, 0), { shade: 0.8 });
     panel.add('steel', box(0.081, 0.29, 0.04, 0).translate(0, 2.36, 9.04));
     panel.add('steel', box(0.18, 1.58, 0.17, 0.012).translate(0, 0.81, 8.8));
     if (i % 3 === 0) {

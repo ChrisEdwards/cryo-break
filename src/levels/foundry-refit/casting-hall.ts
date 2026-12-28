@@ -120,7 +120,7 @@ function vault(b: LevelBuilder) {
 export function castingHall(b: LevelBuilder, openings: Opening[]) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'cast')!,
-    { amb: 0.23, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
+    { amb: 0.4, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
   walls(b, {
     outline: L.shell,

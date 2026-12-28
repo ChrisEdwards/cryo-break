@@ -86,6 +86,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
 
   for (const side of ['left', 'right'] as const) {
     const lining = new Faces();
+    let run = 0;
     const r = side === 'left' ? 9.33 : 13.47;
     const at = (i: number, y: number): V3 => {
       const [x, z] = L.pit[i][side],
@@ -97,15 +98,17 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         c = side === 'left' ? i - 1 : i;
       const l = L.pit[a].y - 0.04,
         h = L.pit[c].y - 0.04;
+      const [x0, , z0] = at(a, 0), [x1, , z1] = at(c, 0), step = Math.hypot(x1 - x0, z1 - z0);
       lining.flat(at(a, l), at(c, h), at(c, -0.02), at(a, -0.02), [
-        [i, l],
-        [i + 0.8, h],
-        [i + 0.8, 0],
-        [i, 0],
+        [run, l],
+        [run + step, h],
+        [run + step, 0],
+        [run, 0],
       ]);
+      run += step;
       if (i % 3 === 0 && l < -0.5) p.add('steel', tube([at(a, l), at(a, -0.04)], 0.052, 8));
     }
-    p.add(side === 'left' ? 'hullBlack' : 'scorchedCeramic', lining.build(), { shade: side === 'left' ? 1.25 : 0.38 });
+    p.add(side === 'left' ? 'hullBlack' : 'hallScorched', lining.build(), { shade: side === 'left' ? 0.86 : 0.38 });
     if (side === 'left') {
       // The lower bearing race is visible only from inside the trench.
       p.add(
@@ -133,6 +136,13 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         const seam = new Part();
         seam.add('steel', box(0.14, 2.95, 0.04, 0).translate(0, -1.5, 0));
         for (let j = 0; j < 7; j++) seam.add('railSteel', hexBolt(0.024).translate(0, -0.23 - 0.4 * j, 0.019));
+        // Rivets in two rows beside each seam and one row round the middle, big enough to read as you run past.
+        const rivet = (x: number, y: number) => seam.add('railSteel', turn([[0.038, 0], [0.026, 0.02], [0, 0.024]], 6).rotateX(Math.PI / 2).translate(x, y, 0.004 - x * x / 18.7), { shade: 0.62 });
+        for (const s of [-1, 1]) for (let j = 0; j < 12; j++) rivet(s * 0.15, -0.5 - 0.21 * j);
+        if (a < 162) {
+          seam.add('steel', box(0.09, 0.09, 0.02, 0).translate(0, -1.32, 0.02));
+          for (let k = 1; k < 9; k++) rivet(k * 0.216, -1.32);
+        }
         seam.place(b, L.feet(L.wheel(a, 9.35)), Math.PI / 2 - (a * Math.PI) / 180);
       }
       for (const y of [-2.38, -2.22]) {
@@ -152,7 +162,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
       for (const a of [36, 78, 120, 149]) {
         const panel = new Part();
         panel.add('hullBlack', box(1.23, 1.26, 0.16, 0.075));
-        panel.add('steel', box(1.07, 1.09, 0.12, 0.056).translate(0, 0, 0.09));
+        panel.add('steel', box(1.07, 1.09, 0.12, 0.056).translate(0, 0, 0.09), { shade: 0.42 });
         for (const x of [-0.49, 0.49])
           for (const y of [-0.4, 0, 0.4]) panel.add('railSteel', box(0.13, 0.19, 0.12).translate(x, y, 0.13), { frost: 0.22 });
         for (const x of [-0.43, 0, 0.43]) for (const y of [-0.47, 0.47]) panel.add('cutSteel', hexBolt(0.043).translate(x, y, 0.15));
