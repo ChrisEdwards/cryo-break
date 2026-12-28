@@ -355,6 +355,7 @@ if (globalThis.full) {
   const start = nearest(ring);
   go(start < 4 ? ring.slice(start, 5) : ring.slice(4, start + 1).reverse());
   go(r.lift.slice(2));
+  go([[-30.2, 0, -72.2]]); // up to the desk: the button is offered within a few steps
   check(p.work('freight_go'), 'the lift button');
   for (let i = 0; i < 50 && !g.finished; i++) step([], false, 1);
   check(g.finished, 'report');
