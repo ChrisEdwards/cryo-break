@@ -38,7 +38,7 @@ High quality, 1280 × 720, December 28. Same convention as the casting floor. Th
 
 ## Control room · first pass
 
-The planning table follows the cover box. Ten instrument stations follow the glazing, leaving a clear bay at the pan. The crossing was photographed at 0.7 s intervals from the live scene. The floor still needs more light from the window.
+The planning table follows the cover box. Ten instrument stations follow the glazing, leaving a clear bay at the pan. The crossing was photographed at 0.7 s intervals from the live scene. A louvred flood in the casting hall throws light through the glass. The deck gets cool bounce from the sill.
 
 | View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -66,7 +66,7 @@ The padded jaws pivot from their trunnions when the player owns the quench gun. 
 
 ## Repair line and pattern loft · first pass
 
-The six hanging loaders instance the Titan’s pelvis, legs and open torso. Alternate stations lose a shin or their side armour. The amber shutter is still the scripted placeholder. The high lane needs a wood finish and less fill.
+The six hanging loaders instance the Titan’s pelvis, legs and open torso. Alternate stations lose a shin or their side armour. The script now opens a pair of amber leaves in a fixed frame with a card reader. Riveted steel follows both ramps of the high lane.
 
 | View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -119,7 +119,7 @@ The first pass used room-finish, level-design and playtest throughout, with leve
 | Control | 8 / 6 / 7 / 6 / 7 / 7 | unique-skin, ice-and-water. Open pan, dead gauges, seats and gasket frost. | Window light falls short on the floor. The consoles share a decal atlas. |
 | Gallery | 8 / 6 / 7 / 6 / 7 / 6 | gpu-cost, unique-skin, ice-and-water. Instanced bars, saw arcs, frosted supports, clear warning beam. | Low ramp, roof and cable runs are sparse. Hoist and cart use shared paints. |
 | Crib | 8 / 6 / 6 / 6 / 7 / 6 | unique-skin, ice-and-water, volumetric-mist, robot-animation. Weapon ownership drives the jaws. Frost and vapour stay at the arch. | Repeated spanners need variety. The gun silhouette is missing from the board. Pickup glow competes with the shared-paint sleeve. |
-| Repair | 8 / 5 / 5 / 6 / 7 / 6 | unique-skin, gpu-cost. The six chassis share the Titan’s skin and preserve the drop columns. | The patterns still read as metal. Loft lighting, the dark lower wall and the scripted shutter need attention. |
+| Repair | 8 / 5 / 5 / 6 / 7 / 6 | unique-skin, gpu-cost. The six chassis share the Titan’s skin and preserve the drop columns. | The patterns still read as metal. Loft lighting and the scale of the suspended machines need attention. |
 | Last bay | 8 / 6 / 6 / 7 / 7 / 6 | unique-skin. Guided approach, blank square sensor, boards and paperwork. | The new kit shell surrounds the scripted stand-in. The foil needs finer creases and tape. A dedicated skin is pending. |
 | Tunnel | 8 / 6 / 6 / 7 / 6 / 6 | unique-skin. Damper springs, segmented lining, six tripping lamps. | The sole shapes are on the roof per TN1. The later brief also calls for pressed floor plates. The ramp needs more visible cleats. |
 | Lift | 8 / 6 / 7 / 7 / 7 / 6 | unique-skin, ice-and-water, robot-animation. Full ride, button sightline, frost and casting edges. | The shaft is bright. Slabs share cast paint. The dressing attaches by scene position pending direct mount references. |
@@ -145,4 +145,45 @@ Full-frame Rec. 709 luma at the 10th, 50th and 90th percentiles on the 1280 × 7
 | TL1 | 17/39/94 | 18/65/132 | 13/49/111 | 235 | 552,617 |
 | TL2 | 10/42/109 | 8/33/116 | 8/30/88 | 67 | 149,061 |
 
-FL2 and RL5 recovered highlight detail. IG3 still runs bright along the stock. RL2 and CR1 need local light on the machines and desks. The upper lane is still black in RL1. The room scores above predate this pass.
+## Part 1 review · 28 December
+
+The casting deck finish now carries across the industrial floors and inclines. Only the casting hall has the wheel tracks. The last bay retains its resin. Four shop roofs carry girders, purlins, a duct and cables. The crib's structural bays are 4 m apart. The new side floods use the four shadowed spots, shared with the hall. The repair line lights cross from the slot side so the raised deck cannot shield the whole lower lane.
+
+Each pair of luma triples uses the same camera and the same percentiles as above. Draws and triangles exclude the shadow passes. The last column counts active pooled lights in the staged views.
+
+| Camera | Reference | Part 1 | Draws | Triangles | Points / spots |
+|---|---|---|---:|---:|---:|
+| CR1 | 12/30/89 | 1/29/82 | 188 | 446,650 | 10 / 4 |
+| CR2 | 4/27/98 | 3/30/92 | 285 | 561,727 | 10 / 4 |
+| FL1 | 16/59/149 | 22/72/146 | 105 | 153,834 | 10 / 4 |
+| FL2 | 15/61/127 | 12/45/123 | 192 | 433,806 | 10 / 4 |
+| IG1 | 9/40/111 | 3/36/86 | 146 | 319,337 | 10 / 4 |
+| IG2 | 12/41/107 | 8/41/96 | 115 | 178,424 | 10 / 4 |
+| IG3 | 8/38/109 | 7/40/112 | 132 | 245,595 | 10 / 4 |
+| LB1 | 117/168/199 | 96/147/191 | 80 | 43,929 | 10 / 4 |
+| LB2 | 72/187/206 | 99/147/193 | 65 | 36,684 | 10 / 4 |
+| QC1 | 11/51/138 | 7/36/120 | 141 | 340,315 | 10 / 4 |
+| QC2 | 13/60/156 | 9/55/145 | 161 | 379,395 | 10 / 4 |
+| QC3 | 9/49/145 | 2/26/111 | 102 | 226,049 | 10 / 4 |
+| RL1 | 17/59/151 | 22/66/129 | 126 | 229,639 | 10 / 4 |
+| RL2 | 16/46/136 | 5/51/121 | 117 | 192,984 | 10 / 4 |
+| RL3 | 17/56/133 | 18/63/144 | 126 | 208,184 | 10 / 4 |
+| RL4 | 14/42/117 | 3/36/97 | 99 | 186,175 | 10 / 4 |
+| RL5 | 6/42/120 | 4/59/136 | 81 | 62,846 | 10 / 4 |
+| TL1 | 17/39/94 | 10/38/112 | 232 | 502,465 | 10 / 4 |
+| TL2 | 10/42/109 | 12/51/104 | 53 | 124,951 | 10 / 4 |
+| TN1 | 13/46/137 | 14/65/142 | 118 | 285,179 | 10 / 4 |
+| TN2 | 14/46/133 | 11/42/107 | 173 | 389,776 | 10 / 4 |
+
+All 26 walks passed. The high and low runs reached the report at 504 s and 440 s respectively with 27 lines each. Culling found no differences in 6,560 views. The scores below judge the final sheets against the pictures, including the work still pending in each room. Close-up scores are provisional where there is no close camera.
+
+| Room | Shape | Light | Materials | Density | Hero | Close-up | Largest gap |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Repair | 7 | 5 | 5 | 4 | 3 | 4 | The hanging machines read as small pale boxes on poles. The loft lacks the bench and opposing shelves. |
+| Last bay | 6 | 3 | 4 | 4 | 4 | 4 | The light ring blooms into the ceiling. The satellite loses its foil, wiring and support structure in the haze. |
+| Tunnel | 6 | 4 | 5 | 4 | 3 | 4 | The exit is dark beyond the last rib. The roof impressions resemble lights. |
+| Lift | 6 | 5 | 5 | 4 | 4 | 5 | The orange gate header falls outside FL1. The shaft and counterweight lack depth. |
+| Crib | 7 | 5 | 5 | 4 | 5 | 5 | The issue light hides the gun and the uphill wall has empty bays. |
+| Gallery | 7 | 6 | 5 | 5 | 5 | 5 | The trench walls lack services. The stock ends and aisle remain too uniform. |
+| Control | 7 | 6 | 6 | 6 | 6 | 6 | The window bars reach only the right part of the floor. Dark areas still lose the desk silhouettes. |
+| Channel | 8 | 6 | 7 | 7 | 7 | 6 | The climb remains dark. The basket needs more exposed metal under the white frost. |
