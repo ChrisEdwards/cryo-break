@@ -1,3 +1,6 @@
+import { collidersOnly } from '../kit/paint';
+import { castingHall } from './casting-hall';
+import type { Opening } from '../kit/run';
 import { T } from '../../tuning';
 import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -124,83 +127,67 @@ function casting(b: LevelBuilder) {
     -0.6,
     ['control', 'crib', 'repair', 'lift', 'loader', 'tunnel', 'gallery', 'channel'],
     () => {
-      slab(b, L.shell, 0, 'floor', 3.3, [L.plan(L.pit)]);
-      strip(b, L.pit, -3.35);
-      ceiling(b, L.shell, 28);
-      walls(
-        b,
-        L.shell,
-        0,
-        28,
-        [
-          [L.issue, 0, 4],
-          [L.blue, 0, 5],
-          [L.returning, 0, 4],
-          [L.loader, 0, 10],
-          [L.gate, 0, 12],
-        ],
-        'hall',
-      );
-      for (const [a, c] of L.walks) {
-        const edge = [...L.angles(a - 9, a), ...L.angles(a, c).slice(1), ...L.angles(c, c + 9).slice(1)];
-        strip(
+      let openings: Opening[] = [];
+      collidersOnly(b, () => {
+        slab(b, L.shell, 0, 'floor', 3.3, [L.plan(L.pit)]);
+        strip(b, L.pit, -3.35);
+        ceiling(b, L.shell, 28);
+        openings = walls(
           b,
-          edge.map((t) => ({ left: L.hall(t, 4), right: L.hall(t, 0.1), y: 2 * Math.min(1, (t - a + 9) / 9, (c + 9 - t) / 9) })),
-          -0.1,
+          L.shell,
+          0,
+          28,
+          [
+            [L.issue, 0, 4],
+            [L.blue, 0, 5],
+            [L.returning, 0, 4],
+            [L.loader, 0, 10],
+            [L.gate, 0, 12],
+          ],
+          'hall',
         );
-        railing(
-          b,
-          L.angles(a, c).map((t) => L.feet(L.hall(t, 3.94), 2)),
-          { parapet: 0 },
-        );
-      }
-      for (const [a, c] of L.decks) {
-        const edge = L.angles(a, c);
-        strip(
-          b,
-          edge.map((t) => ({ left: L.hall(t, 5), right: L.hall(t, 0.1), y: 6 })),
-          5.64,
-          'stair',
-          true,
-        );
-        railing(
-          b,
-          edge.map((t) => L.feet(L.hall(t, 4.95), 6)),
-          { parapet: 0 },
-        );
-      }
+        for (const [a, c] of L.walks) {
+          const edge = [...L.angles(a - 9, a), ...L.angles(a, c).slice(1), ...L.angles(c, c + 9).slice(1)];
+          strip(
+            b,
+            edge.map((t) => ({ left: L.hall(t, 4), right: L.hall(t, 0.1), y: 2 * Math.min(1, (t - a + 9) / 9, (c + 9 - t) / 9) })),
+            -0.1,
+          );
+          railing(
+            b,
+            L.angles(a, c).map((t) => L.feet(L.hall(t, 3.94), 2)),
+            { parapet: 0 },
+          );
+        }
+        for (const [a, c] of L.decks) {
+          const edge = L.angles(a, c);
+          strip(
+            b,
+            edge.map((t) => ({ left: L.hall(t, 5), right: L.hall(t, 0.1), y: 6 })),
+            5.64,
+            'stair',
+            true,
+          );
+          railing(
+            b,
+            edge.map((t) => L.feet(L.hall(t, 4.95), 6)),
+            { parapet: 0 },
+          );
+        }
+        blockBox(b, 'cover', [-75, 15.5, -39.5], [-69, 16, -34.5]);
+        blockBox(b, 'main', [-69.3, 16, -39.5], [-69, 20, -34.5]);
+        blockBox(b, 'main', [-75, 16, -39.5], [-69.3, 20, -39.2]);
+        blockBox(b, 'main', [-75, 16, -34.8], [-69, 20, -34.5]);
+        blockBox(b, 'cover', [-87, 21, -39], [-18, 23, -35]);
+        blockMesh(b, 'main', new CylinderGeometry(9, 9, 2.6, 48).translate(-52, 1.3, -30));
+        for (let a = 0; a < 360; a += 30)
+          blockMesh(b, 'cover', new CylinderGeometry(1.3, 1.5, 1.3, 12).translate(...L.feet(L.wheel(a, 6.6), 3.25)));
+        blockMesh(b, 'cover', new CylinderGeometry(3.8, 2.6, 6, 16).rotateX(0.76).translate(-52, 13, -39));
+        blockMesh(b, 'drum', between([-52, 3.8, -36.6], [-52, 13, -36.6], 0.53));
+        for (const x of [-55, -49]) blockMesh(b, 'main', between([x, 13, -38], [x, 21, -38], 0.21));
+      });
       for (const [from, to] of L.pads) b.gravLift(from, to);
-      blockBox(b, 'cover', [-75, 15.5, -39.5], [-69, 16, -34.5]);
-      blockBox(b, 'main', [-69.3, 16, -39.5], [-69, 20, -34.5]);
-      blockBox(b, 'main', [-75, 16, -39.5], [-69.3, 20, -39.2]);
-      blockBox(b, 'main', [-75, 16, -34.8], [-69, 20, -34.5]);
-      blockBox(b, 'cover', [-87, 21, -39], [-18, 23, -35]);
-      blockMesh(b, 'main', new CylinderGeometry(9, 9, 2.6, 48).translate(-52, 1.3, -30));
-      for (let a = 0; a < 360; a += 30)
-        blockMesh(b, 'cover', new CylinderGeometry(1.3, 1.5, 1.3, 12).translate(...L.feet(L.wheel(a, 6.6), 3.25)));
-      blockMesh(b, 'cover', new CylinderGeometry(3.8, 2.6, 6, 16).rotateX(0.76).translate(-52, 13, -39));
-      blockMesh(b, 'drum', between([-52, 3.8, -36.6], [-52, 13, -36.6], 0.53));
-      for (const x of [-55, -49]) blockMesh(b, 'main', between([x, 13, -38], [x, 21, -38], 0.21));
-      lights(
-        b,
-        [
-          [-52, 12, -22],
-          [-36, 9, -14],
-          [-28, 10, -33],
-          [-36, 8, -55],
-          [-56, 10, -50],
-          [-72, 10, -44],
-          [-79, 9, -27],
-          [-68, 9, -11],
-        ],
-        330,
-      );
-      // Mark the lift in the long view even before its door leaf is fitted.
-      blockMesh(b, 'interactive', between(L.feet(L.gate[0], 5), L.feet(L.gate[1], 5), 0.45));
-      for (const p of L.gate) blockMesh(b, 'interactive', between(L.feet(p, 0), L.feet(p, 5), 0.32));
-      b.lamp([-36, 5, -57], warm, 320, 21);
-      blockMesh(b, 'blueCard', between(L.feet(L.blue[0], 5.4), L.feet(L.blue[1], 5.4), 0.32));
-      b.lamp([-87, 4, -30], cold, 95, 14);
+      castingHall(b, openings);
     },
   );
   zone(b, 'loader', 'LOADER BAY', L.bay, 0, 10, [-57, 0, -71], Math.PI, ['cast', 'control', 'lift', 'tunnel', 'crib', 'repair', 'gallery'], () => {

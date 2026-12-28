@@ -76,6 +76,7 @@ export function walls(b: LevelBuilder, o: Outline, lo: number, hi: number, doors
     }
   }
   blockWalls(b, o, lo, hi, gaps);
+  return gaps;
 }
 
 // A ruled surface with a closed foot. Keeping the same corner samples on both
