@@ -662,8 +662,18 @@
 </div></div>
 <script>
   // The game's first script is only a few kilobytes: if it isn't running by now, it never came.
-  addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) lost('did not arrive'); }, true);
+  addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) void renew().then((going) => { if (!going) lost('did not arrive'); }); }, true);
   setTimeout(() => { if (document.getElementById('l-now').textContent === 'Starting') lost('has not arrived after 20 seconds'); }, 20000);
+  // A browser that brings back an old tab takes this page from its cache, however old, and a later deploy has removed the
+  // scripts it names. So when a start fails: is there a newer build? Then load that, once. True when the page is going.
+  async function renew() {
+    const first = /assets\/index-[\w-]+\.js/, mine = [...document.scripts].map((s) => s.src.match(first)?.[0]).find(Boolean);
+    try {
+      const r = await fetch(location.href, { cache: 'reload', signal: AbortSignal.timeout(8000) }), newest = r.ok && (await r.text()).match(first)?.[0];
+      if (!mine || !newest || newest === mine || sessionStorage.getItem('cryo-break.renewed') === newest) return false;
+      sessionStorage.setItem('cryo-break.renewed', newest); location.reload(); return true;
+    } catch { return false; }
+  }
   function lost(how) { const w = document.getElementById('l-warn'); w.hidden = false; w.textContent = `The game’s first file ${how}. Check the connection and reload the page. If you came here just after an update, wait a minute first.`; document.getElementById('l-reload').hidden = false; document.getElementById('l-reload').onclick = () => location.reload(); }
 </script>
 <script type="module" src="/src/start.ts"></script>

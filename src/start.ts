@@ -6,6 +6,9 @@ import { openGraphics } from './boot/graphics';
 import { HOW_TO_ACCELERATE, LoadingScreen, params, preparePicture, safe } from './boot/screen';
 import { FIRST_LEVEL, hireCrewAhead } from './game/crew-staff';
 
+/** In index.html, for it must work when this file never came: on to a newer build, if there is one. */
+declare function renew(): Promise<boolean>;
+
 const graphics = openGraphics(), asked = params.get('level'), level = asked ?? FIRST_LEVEL;
 const screen = new LoadingScreen(graphics, safe ? 'safe start' : `quality ${params.get('q') ?? 'high'}`);
 const progress = screen.begin({
@@ -40,6 +43,7 @@ async function load() {
     await boot(screen, graphics, fetching?.all ?? Promise.resolve());
   } catch (e) {
     console.error(e); const what = e instanceof Error ? e.message : String(e);
+    if (await renew()) return;
     screen.fail(`The game could not start: ${what}. Reload the page to try again.`, what);
   }
 }
