@@ -361,112 +361,59 @@ export function orbital() {
       line([x, y, 0.641], [x + s * 0.038, y + t * 0.034, 0.609], 0.005, dark);
       bolt(x, y, 0.64);
     }
-  // Removable cards and tied looms. Lacing follows the bundle centreline.
-  function loom(points: V3[], size: number) {
-    const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
-    const length = path.getLength(),
-      n = Math.ceil(length / 0.051);
-    // Carry the strands around bends in the same frame as the ties.
-    const { normals, binormals } = path.computeFrenetFrames(n * 2, false);
-    const spine = path.getSpacedPoints(n * 2);
-    for (let strand = 0; strand < 6; strand++) {
-      const a = (strand * tau) / 6;
-      const route = spine.map((v, i) =>
-        v
-          .clone()
-          .addScaledVector(normals[i], size * 0.81 * cos(a))
-          .addScaledVector(binormals[i], size * 0.81 * sin(a))
-          .toArray(),
-      );
-      add(strand === 4 ? steel : white, tube(route, size * 0.414, 5));
-    }
-    for (let i = 0; i < n; i++) {
-      const u = i / n;
-      const ring = torus(size * 1.25, 0.0025, 4, 10);
-      ring.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), path.getTangentAt(u)));
-      add(i % 3 ? dark : steel, ring.translate(...path.getPointAt(u).toArray()));
-    }
+  // One drop follows the right side of the trays. Carry the strands together
+  // until the last tie, then fan out in order into three backshells.
+  const path = new T.CatmullRomCurve3([
+    new T.Vector3(0.171, 2.015, 0.409),
+    new T.Vector3(0.22, 1.913, 0.49),
+    new T.Vector3(0.259, 1.659, 0.499),
+    new T.Vector3(0.232, 1.551, 0.49),
+    new T.Vector3(0.173, 1.48, 0.483),
+    new T.Vector3(0.107, 1.445, 0.478),
+  ]);
+  const n = 18,
+    spine = path.getSpacedPoints(n * 2);
+  for (let j = 0; j < 7; j++) {
+    const route: V3[] = spine.map((v, i) => {
+      const tangent = path.getTangentAt(i / (n * 2));
+      const side = new T.Vector3(tangent.y, -tangent.x, 0).normalize();
+      return v
+        .clone()
+        .addScaledVector(side, (j - 3) * 0.009)
+        .toArray();
+    });
+    const y = 1.45 + (j < 2 ? -0.056 : j < 5 ? 0 : 0.056) + 0.009 * (j < 2 ? j - 0.5 : j < 5 ? j - 3 : j - 5.5);
+    route.push([0.055, y, 0.468], [0.014, y, 0.44], [0.014, y, 0.406]);
+    add(white, tube(route, 0.0046, 6));
   }
-  for (let j = 0; j < 3; j++) {
-    const y = 1.47 + j * 0.205;
-    for (const x of [-0.411, -0.024, 0.356]) {
-      add(steel, at(cyl(0.032, 0.081, 12), x, y, 0.377, PI / 2), at(torus(0.029, 0.005), x, y, 0.42));
-      add(dark, at(cyl(0.022, 0.023), x, y, 0.421, PI / 2));
+  for (let j = 0; j <= n; j++) {
+    const v = spine[2 * j],
+      t = path.getTangentAt(j / n);
+    // The model torus starts in XY. Put its short axis along the depth.
+    const band = torus(0.032, 0.002, 4, 16)
+      .scale(1, 0.26, 1)
+      .rotateX(PI / 2)
+      .rotateZ(Math.atan2(-t.x, t.y));
+    if (j === 4 || j === 12) {
+      const clip = cbox(0.082, 0.025, 0.032, 0.004).rotateZ(Math.atan2(-t.x, t.y));
+      add(cast, clip.translate(v.x, v.y, v.z + 0.004));
+      line([v.x, v.y, 0.325], [v.x, v.y, v.z], 0.012, steel);
     }
-    for (let i = 0; i < 5; i++) add(dark, at(cbox(0.006, 0.117, 0.018, 0.002), 0.093 + i * 0.041, y, 0.384));
-    loom(
-      [
-        [-0.411, y, 0.416],
-        [-0.437, y + 0.075, 0.47],
-        [-0.43, 1.947, 0.452],
-        [-0.32 + j * 0.055, 2.01, 0.409],
-      ],
-      0.012,
-    );
+    add(j % 4 ? dark : steel, band.translate(v.x, v.y, v.z));
   }
-  loom(
-    [
-      [-0.024, 1.881, 0.419],
-      [0.02, 1.861, 0.485],
-      [0.126, 1.494, 0.49],
-      [0.305, 1.47, 0.482],
-      [0.356, 1.47, 0.42],
-    ],
-    0.019,
-  );
-  loom(
-    [
-      [-0.411, 1.471, 0.423],
-      [-0.36, 1.383, 0.479],
-      [0.29, 1.375, 0.493],
-      [0.424, 1.476, 0.447],
-      [0.426, 1.936, 0.347],
-    ],
-    0.023,
-  );
-  loom(
-    [
-      [-0.024, 1.47, 0.42],
-      [-0.09, 1.454, 0.51],
-      [-0.197, 1.556, 0.519],
-      [-0.231, 1.877, 0.506],
-      [-0.116, 1.945, 0.501],
-      [0.25, 1.925, 0.508],
-      [0.356, 1.88, 0.422],
-    ],
-    0.016,
-  );
-  loom(
-    [
-      [-0.024, 1.675, 0.42],
-      [0.045, 1.719, 0.547],
-      [0.275, 1.73, 0.543],
-      [0.356, 1.675, 0.42],
-    ],
-    0.016,
-  );
-  for (let i = 0; i < 3; i++)
-    wire(
-      [
-        [-0.38, 2, 0.38 + i * 0.034],
-        [0.18, 2, 0.38 + i * 0.034],
-        [0.311, 1.947, 0.39 + i * 0.034],
-        [0.356, 1.88, 0.42],
-      ],
-      0.008,
-    );
-  for (const x of [-0.193, 0.098, 0.28]) {
-    const y = x < 0 ? 1.361 : 1.956;
-    wire(
-      [
-        [x - 0.066, y, 0.417],
-        [x - 0.066, y, 0.503],
-        [x + 0.066, y, 0.503],
-        [x + 0.066, y, 0.421],
-      ],
-      0.009,
-    );
-    for (const t of [-1, 1]) add(brass, at(cyl(0.016, 0.024, 6), x + t * 0.055, y, 0.503, 0, 0, PI / 2));
+  for (const y of [1.394, 1.45, 1.506]) {
+    add(cast, at(cyl(0.026, 0.062, 12), 0.014, y, 0.363, PI / 2));
+    add(brass, at(cyl(0.021, 0.02, 8), 0.014, y, 0.397, PI / 2));
+    add(dark, at(torus(0.015, 0.004, 5, 16), 0.014, y, 0.408));
+  }
+  add(cast, at(cbox(0.083, 0.048, 0.092, 0.005), 0.171, 1.999, 0.41));
+  for (const [x, y0, y1] of [
+    [-0.377, 1.435, 1.906],
+    [-0.087, 1.613, 1.97],
+    [0.158, 1.602, 1.972],
+  ]) {
+    for (const dx of [-0.009, 0, 0.009]) line([x + dx, y0, 0.411], [x + dx, y1, 0.411], 0.004, steel);
+    for (let y = y0; y < y1; y += 0.083) add(cast, at(cbox(0.037, 0.009, 0.234, 0.002), x, y, 0.303));
   }
   // Welded vessels and the plumbing between the saddles.
   for (const s of [-1, 1]) {
