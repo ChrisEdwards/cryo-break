@@ -89,8 +89,8 @@ describe('Brine Gallery progression', () => {
     robots.forEach((unit) => { unit.dead = true; });
     approach(side);
     const scene = g.guided.mock.calls[0];
-    const lines = [{ who: 'spark', text: 'Fourteen seventy-two.' }, { who: 'spark', text: 'My last idea was fire.' },
-      { who: 'player', text: "This one's water." }];
+    const lines = [{ who: 'spark', text: 'Fourteen seventy-two.', pause: T.brineGallery.countBeat },
+      { who: 'player', text: "Then that's how many we save." }];
     expect(scene[0].toArray()).toEqual(GALLERY_SCREENS[side].pos);
     expect(scene[1]).toEqual(lines);
     expect(scene[2].valid?.()).toBe(true);

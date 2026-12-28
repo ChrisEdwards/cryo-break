@@ -14,9 +14,8 @@ import { GALLERY_OPEN } from './pump-layout';
 import { ringValves } from './ring-valves';
 
 const countLines = [
-  { who: 'spark', text: 'Fourteen seventy-two.' },
-  { who: 'spark', text: 'My last idea was fire.' },
-  { who: 'player', text: "This one's water." },
+  { who: 'spark', text: 'Fourteen seventy-two.', pause: T.brineGallery.countBeat },
+  { who: 'player', text: "Then that's how many we save." },
 ] as const;
 
 function underBrine({ x, z }: { x: number; z: number }) {

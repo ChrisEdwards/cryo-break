@@ -51,11 +51,12 @@ In play order. **Each line's trigger is in bold.**
 - **Climbing out of the car** *(recorded, live)*. SPARK: *"The Foundry's right above us. Its freight lift has no motor, so HALCYON can't switch it off."* It starts as you leave the car, so it's over before the gun rack. From then until the nursery, the pause screen's objective starts with the goal: *Get up to the Foundry's freight lift.*
 - **Picking up the Scatter-Blaster** *(recorded, live)*. SPARK: *"Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat."* One line, so you know which gun he means (decision 178).
 - **Stuck at the trolley gate,** about 4 seconds with it still shut and nobody talking *(recorded, live)*. SPARK: *"Pull the yellow lever. It releases the trolley gate."* Most players never need it.
-- **The nursery's shutter lifts** *(recorded, live)*. SPARK: *"Break the blue canister. It freezes the crawler and cools us down."* If another line is playing, it waits. Skipped once the room is clear.
-- **The nursery,** after the first crawler goes down *(recorded, live)*. SPARK answers what you did (decision 210):
-  - Shattered while frozen: *"Frozen, then shattered. That cools us down the most. Kill them all that way."*
-  - Any other way: *"That one went down hot. Freeze them, then shatter them. That cools us down."*
-- **The Tower Hall, the Harvester's first swing.** SPARK: *"Harvester. It climbs the towers. Look up."*
+- **The nursery's shutter lifts** *(recorded, live)*. SPARK: *"Shoot the blue canister. Freezing them keeps the heat down."* If another line is playing, it waits. Skipped once the room is clear.
+- **The nursery,** as crawlers go down *(recorded, live)*. SPARK answers what you did, once for each way (decisions 210, 252):
+  - Shattered while frozen: *"Frozen, then shattered. Do them all like that."*
+  - Any other way: *"That one ran us hot. Freeze them first, then shatter them."*
+- **The last crawler is down and the seed trays stir** *(recorded, live)*. SPARK: *"Pollinators. They swarm. Keep moving."* They lift off about a second into it, and wait for him if he is still talking.
+- **The Tower Hall, the Harvester's first swing** *(recorded, live)*. As you walk out from under the deck it swings along the front row of towers toward you. SPARK: *"Harvester. It climbs the towers. Look up."* It notices you about 2.6 s after he starts, or at once if you shoot or run in.
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
 - **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).
   - SPARK: *"See that pipe? It goes straight up to the Foundry."*
@@ -73,16 +74,16 @@ In play order. **Each line's trigger is in bold.**
 - **The Pump Hall.** As you enter, SPARK: *"There's the supply valve. Middle of the ice."* You shut it: the wheel clanks home, a beat of silence, then a rattle in the walls. SPARK: *"That's not water. Something's in the pipes."* The Eels.
 - **After your first valve and its fight,** whichever valve it is. SPARK: *"One down. Coil vault next."* (or *"Pump hall next."*)
 - **The Brine Gallery,** between the two valves. Seeing the crawlers in the bay, SPARK: *"Brine pipe, right above them. Hit the joint."* (skipped if you already have) After the fight he stops at a screen reading RESIDENTS 1,472, his lamp on the number:
-  - SPARK: *"Fourteen seventy-two."* *(a beat)* *"My last idea was fire."*
-  - Player: *"This one's water."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
-- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Up on the landing."* You fight a few crawlers on the way and turn it, and hear the water start to drain.
+  - SPARK: *"Fourteen seventy-two."* *(a beat)*
+  - Player: *"Then that's how many we save."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
+- **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Bottom of the pit."* You fight a few crawlers on the way and turn it, and hear the water start to drain.
 - **After your second valve.** SPARK: *"That's both. Back to the tower hall."*
 - **The Jacket Lane and the Seed Archive:** no lines. A breather.
 - **Back in the Tower Hall,** as the doors shut behind you and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."* It is a short skippable cut (`garden-door`): down the bridge past the empty pipe to the garden door, which lifts on *"Door's open."* It waits until nothing near you is still hunting. Then SPARK waits at the door under a green **GARDEN DOOR** marker until you go through. `scripts/playtests/garden-door.js` plays every case.
 
 ### Lines that can come at any time
 
-**HALCYON's squad lines** *(built in `src/game/reinforce.ts`; still to record)*. The first squad always gets the locked line; then a rotation, never the same twice in a row. The *rising* and *climbing* lines play only when the heat really is rising (`trendK()`).
+**HALCYON's squad lines** *(recorded, live: `src/game/reinforce.ts`)*. The first squad always gets the locked line; then a rotation, never the same twice in a row. The *rising* and *climbing* lines play only when the heat really is rising (`trendK()`).
 - First (locked): *"You are running hot, Engineer. I am sending help."*
 - From Level 3 (locked): *"Please cool down, Engineer. I would rather send units than lose sleepers."* / *"Every degree you add is a risk to fourteen hundred people. More units are coming."*
 - Approved for Level 2 (decision 144):

@@ -15,8 +15,8 @@
 - [x] In the pod, there is a yellow bar in the lower left of the field of view that should not be there. 
 
 ## Room: Thaw Corridor
-- [ ] SPARK's "frozen" lines run together and never finish (each is cut off once its advice goes stale). **Agreed:** two short lines that always finish.
-  - Shutter opens: *"Coolant canister. Shoot it."* [to record]. After the first shatter: *"Frozen alloy shatters. Remember that."* (recorded).
+- [x] SPARK's "frozen" lines run together and never finish (each is cut off once its advice goes stale). **Agreed:** two short lines that always finish.
+  - Shutter opens: *"Coolant canister. Shoot it."* After the first shatter: *"Frozen alloy shatters. Remember that."* (recorded).
   - *"It's frozen — one hard hit and it shatters!"* plays only if a frozen robot is left alone for about 2 s.
 
 ## Room: Atrium
@@ -31,7 +31,7 @@
 - [x] The walkers (three legged things?) used to shoot a lazer at you. Now they don't I thought the lazer effect was cool. I never see it anymore.
 - [x] When near the crane control station, it lets you press E when you are all the way behind it on the left or right, and the E key doesn't work. It should either not let you press it when behind the face (plane) of the panel, or move you in front of it if it lets you press E there.
 - [x] When my son passed the panel  and was to the left of the crane control panel and slightly behind it, his character got totally stuck and could not move. Jumping, using boost, nothing worked. We had to restart. Please fix.
-- [ ] **Agreed:** cut *"No. You're way better than that."* The exchange ends on *"Come on, I'm not a dog!"* The Level 4 reply becomes *"The best."* (`docs/STORY.md`).
+- [x] **Agreed:** cut *"No. You're way better than that."* The exchange ends on *"Come on, I'm not a dog!"* The Level 4 reply becomes *"The best."* (`docs/STORY.md`).
 
 ## Room: Atrium (after Cold Storage)
 - [x] Need a little bit more of a pause between halcyons line that they will not wake, and then the line "you have been given every opportunity to rest... " give it 2.5 - 3 seconds to make it look like she was thinking, and decided the engineer is a threat. Don't change the line, just give it a pause so it looks like she is thinking and reaching a conclusion.
@@ -61,7 +61,7 @@
 ## Room: Nursery
 - [x] DISCUSS: When entering, spark tells you to shoot the cannister to freeze the crawler. But you just got the scatter blaster and that shot both freezes and kills (cryo break) the crawler. The line "freeze them, don't burn them" is kindof strange. I think he should tell you that shooting those lowers the temperature, and freezing a robot and killing it with cryo-break is even lower temp... Thats the goal...make it plain.
 - [x] In the nursery, there are plants growing where the lights should be... Overhead. Wierd.
-- [ ] New Nursery lines [to record]. **Agreed direction** (Chris: say "keeps the heat down"):
+- [x] New Nursery lines. **Agreed direction** (Chris: say "keeps the heat down"):
   - Shutter lifts: *"Shoot the blue canister. Freezing them keeps the heat down."*
   - First crawler shattered: *"Frozen, then shattered. Do them all like that."*
   - First crawler killed hot: *"That one ran us hot. Freeze them first, then shatter them."*
@@ -72,8 +72,8 @@
 - [x] The channel has pipes in it that terminate mid-air. Not realistic.
 - [x] When spark says the pipe's empty and tells you to go through the door, its not clear which door. Maybe it needs another letterbox showing the door open so you know. And maybe tag it on the hud like when spark calls you to his desk.
 - [ ] Need to finish skinning the monkey creature in the . It's not done and needs improvement.
-- [ ] **Agreed: SPARK introduces new creatures; no name cards or pop-ups.** One short line, the first time only: its name and the one thing to know, before it attacks, while you can see it. Only for a robot that fights in a new way. [to record]
-  - Harvester, seen swinging across the Tower Hall before it notices you: *"Harvester. It climbs the towers. Look up."* It was in the script but never built.
+- [x] **Agreed: SPARK introduces new creatures; no name cards or pop-ups.** One short line, the first time only: its name and the one thing to know, before it attacks, while you can see it. Only for a robot that fights in a new way.
+  - Harvester, seen swinging across the Tower Hall before it notices you: *"Harvester. It climbs the towers. Look up."* 
   - Pollinators, as the swarm stirs in the Nursery: *"Pollinators. They swarm. Keep moving."*
   - The Eel and the Titan stay as they are.
 
@@ -88,7 +88,7 @@
 
 ## Room: Brine Gallery
 - [x] After hitting the brine pipe, the residue on the ground expands and contracts...over and over again. odd. Probably shouldn't do that.
-- [ ] **Agreed:** the Brine Gallery exchange becomes SPARK, his lamp on the number: *"Fourteen seventy-two."* (a beat) Player: *"Then that's how many we save."* [to record]. Cut *"My last idea was fire"* and *"This one's water"*.
+- [x] **Agreed:** the Brine Gallery exchange becomes SPARK, his lamp on the number: *"Fourteen seventy-two."* (a beat) Player: *"Then that's how many we save."* Cut *"My last idea was fire"* and *"This one's water"*.
 
 ## Room: Coil Vault
 - [ ] The bottom of the vault is wasted. **Agreed design: the drain valve moves to the bottom of the pit,** straight down the pipe it is already on. Still just two valves to turn.

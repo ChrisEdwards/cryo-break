@@ -149,7 +149,9 @@ export const T = {
     navRefresh: 0.15, // s between route queries for each crawler
     wakeFirst: 4.6, // m: room to line up the first canister from the ramp
     wakePair: 6, // their canister can be shot from the mouth of their bay before they stir
-    swarmDelay: 1.1, // s of quiet after the last crawler before the seed trays stir
+    swarmDelay: 1.1, // s of quiet after the last crawler before SPARK names what is stirring on the seed trays
+    swarmNamed: 1.3, // s from the start of that line to the first of them lifting off
+    swarmPatience: 6, // s the swarm waits for him to get a word in
   },
   pumpHall: {
     supplyFlow: 0.53,
@@ -166,7 +168,8 @@ export const T = {
     fallTime: 0.24,
     spraySlow: 1.25,
     recoveryRadius: 9,
-    countLinger: 0.55,
+    countBeat: 1.1, // s of quiet between his number and the Engineer's answer
+    countLinger: 0.9,
   },
   coilVault: {
     navRefresh: 0.15,
@@ -216,6 +219,7 @@ export const T = {
     frostThreshold: 100,
     chilledLook: 0.35, // how white a robot gets short of frozen: only a frozen one turns white, so white means it has stopped
     frozenTime: 4,
+    frozenTip: 2, // s a frozen robot is left standing before SPARK says to hit it
     shatterMinDamage: 10,
     magnetRadius: 4,
   },
@@ -286,6 +290,11 @@ export const T = {
   towerHall: {
     frostCount: 268, frostRiseSeconds: 11,
     iceTickMin: 4.2, iceTickSpread: 5.6, railRest: 3.4,
+    introCue: 61, introFrom: 65, // the player's x as it starts its swing, and as the deck overhead stops hiding it
+    introTo: 82, // run this far in and the hall wakes, whatever SPARK is saying
+    introEdge: 0.82, // how far out on the screen the Harvester can be when SPARK names it (1 is the edge)
+    introWait: 0.9, // s in the open before he names it anyway
+    introHold: 2.6, // s from his first word before the hall notices you walking in
   },
   // The fight after both valves (tower-return.ts). Distances are metres from the nearest deck door.
   towerKeycard: {

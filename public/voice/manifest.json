@@ -72,12 +72,6 @@
    "file": "spark-bd13e28d.mp3",
    "sig": "8a1b4f96"
   },
-  "16b9dec0": {
-   "who": "spark",
-   "text": "Pressurized coolant canister ahead. Rupture it near them.",
-   "file": "spark-16b9dec0.mp3",
-   "sig": "f3620de7"
-  },
   "eedc536f": {
    "who": "spark",
    "text": "The scanner cradle released a blue keycard.",
@@ -252,12 +246,6 @@
    "file": "spark-a7cb1cb9.mp3",
    "sig": "21fccaf4"
   },
-  "751f75cf": {
-   "who": "player",
-   "text": "No. You're way better than that.",
-   "file": "player-751f75cf.mp3",
-   "sig": "3c960cba"
-  },
   "ae0a530c": {
    "who": "spark",
    "text": "Amber door, command dais. Back to the atrium.",
@@ -384,18 +372,6 @@
    "file": "spark-dd07f4f7.mp3",
    "sig": "f5dfd0d4"
   },
-  "54e328dc": {
-   "who": "spark",
-   "text": "My last idea was fire.",
-   "file": "spark-54e328dc.mp3",
-   "sig": "7674e612"
-  },
-  "a5a7be11": {
-   "who": "player",
-   "text": "This one's water.",
-   "file": "player-a5a7be11.mp3",
-   "sig": "9f3b4013"
-  },
   "32a88399": {
    "who": "spark",
    "text": "Brine pipe, right above them. Hit the joint.",
@@ -407,12 +383,6 @@
    "text": "Fourteen seventy-two.",
    "file": "spark-d556ea87.mp3",
    "sig": "74e3187c"
-  },
-  "eeb24ebf": {
-   "who": "spark",
-   "text": "There's the drain valve. Up on the landing.",
-   "file": "spark-eeb24ebf.mp3",
-   "sig": "8c531a6f"
   },
   "372f3064": {
    "who": "spark",
@@ -690,24 +660,6 @@
    "file": "spark-e36cfd2b.mp3",
    "sig": "d654b75f"
   },
-  "03e7f12e": {
-   "who": "spark",
-   "text": "Break the blue canister. It freezes the crawler and cools us down.",
-   "file": "spark-03e7f12e.mp3",
-   "sig": "78bde5b1"
-  },
-  "7ea44c8f": {
-   "who": "spark",
-   "text": "Frozen, then shattered. That cools us down the most. Kill them all that way.",
-   "file": "spark-7ea44c8f.mp3",
-   "sig": "7a27afe9"
-  },
-  "7b285ff6": {
-   "who": "spark",
-   "text": "That one went down hot. Freeze them, then shatter them. That cools us down.",
-   "file": "spark-7b285ff6.mp3",
-   "sig": "a3f0ac6b"
-  },
   "fc5ad753": {
    "who": "spark",
    "text": "My dock's across the pond. Come on over.",
@@ -911,6 +863,84 @@
    "text": "You're absolutely right.",
    "file": "spark-e758a5a9.mp3",
    "sig": "cb079241"
+  },
+  "4f4983cb": {
+   "who": "spark",
+   "text": "There's the drain valve. Bottom of the pit.",
+   "file": "spark-4f4983cb.mp3",
+   "sig": "4f6a50e8"
+  },
+  "bb93ff48": {
+   "who": "player",
+   "text": "Then that's how many we save.",
+   "file": "player-bb93ff48.mp3",
+   "sig": "e58a555e"
+  },
+  "1ef26860": {
+   "who": "spark",
+   "text": "Shoot the blue canister. Freezing them keeps the heat down.",
+   "file": "spark-1ef26860.mp3",
+   "sig": "13ed73f1"
+  },
+  "e475696d": {
+   "who": "spark",
+   "text": "Frozen, then shattered. Do them all like that.",
+   "file": "spark-e475696d.mp3",
+   "sig": "0f3582eb"
+  },
+  "ebd89c7a": {
+   "who": "spark",
+   "text": "That one ran us hot. Freeze them first, then shatter them.",
+   "file": "spark-ebd89c7a.mp3",
+   "sig": "2e218421"
+  },
+  "b049c3fa": {
+   "who": "spark",
+   "text": "Pollinators. They swarm. Keep moving.",
+   "file": "spark-b049c3fa.mp3",
+   "sig": "a7b59b17"
+  },
+  "bb6f2116": {
+   "who": "spark",
+   "text": "Harvester. It climbs the towers. Look up.",
+   "file": "spark-bb6f2116.mp3",
+   "sig": "12422b32"
+  },
+  "1c877e8b": {
+   "who": "halcyon",
+   "text": "You are running hot, Engineer. I am sending help.",
+   "file": "halcyon-1c877e8b.mp3",
+   "sig": "9634836f"
+  },
+  "2e2d747d": {
+   "who": "halcyon",
+   "text": "That heat is a signal. I am sending units before something else answers it.",
+   "file": "halcyon-2e2d747d.mp3",
+   "sig": "f27be731"
+  },
+  "dc67e8da": {
+   "who": "halcyon",
+   "text": "Your temperature is rising, Engineer. So is my response.",
+   "file": "halcyon-dc67e8da.mp3",
+   "sig": "e4ac2d2e"
+  },
+  "fda1af02": {
+   "who": "halcyon",
+   "text": "You leave me no gentler treatment. More units are coming.",
+   "file": "halcyon-fda1af02.mp3",
+   "sig": "5233867e"
+  },
+  "a34a28af": {
+   "who": "spark",
+   "text": "Coolant canister. Shoot it.",
+   "file": "spark-a34a28af.mp3",
+   "sig": "2dcd44da"
+  },
+  "588bce7f": {
+   "who": "halcyon",
+   "text": "Hull temperature climbing. Units dispatched.",
+   "file": "halcyon-588bce7f.mp3",
+   "sig": "98977e41"
   }
  }
 }

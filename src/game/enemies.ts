@@ -223,8 +223,11 @@ export abstract class Enemy {
     this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this);
     audio.play('freeze', { pos: this.chest });
     this.freezeCloud();
-    // teach the core mechanic at the moment it matters, until the player has shattered a couple themselves
-    if (this.g.def.teachesCryo && this.g.stats.cryo < 2) this.g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.4 && !this.dead });
+    // Only for a player who leaves it standing there: anyone who shatters it at once has understood.
+    const g = this.g, waiting = () => this.frozen > 0.4 && !this.dead && g.stats.cryo < 2;
+    if (g.def.teachesCryo && g.stats.cryo < 2) g.after(T.combat.frozenTip, () => {
+      if (waiting()) g.say('spark', "It's frozen — one hard hit and it shatters!", { key: 'frozen_tip', limit: 2, cooldown: 30, priority: 'urgent', maxWait: 1, finish: true, valid: waiting });
+    });
   }
   onFreeze() {}
   /** the burst of cold as it locks */

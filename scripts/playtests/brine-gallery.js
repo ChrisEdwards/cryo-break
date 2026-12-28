@@ -23,7 +23,7 @@ for (const [fromCoil, doubleBack] of [[false, false], [true, false], [false, tru
   const tutorialLines = [];
   const logLine = game.hud.logLine;
   game.hud.logLine = function (who, text) {
-    if (['Fourteen seventy-two.', 'My last idea was fire.', "This one's water."].includes(text)) residentLines.push(who);
+    if (['Fourteen seventy-two.', "Then that's how many we save."].includes(text)) residentLines.push(who);
     if (text.startsWith("It's frozen") || text.startsWith('Frozen alloy shatters')) tutorialLines.push(text);
     logLine.call(this, who, text);
   };
@@ -108,7 +108,7 @@ for (const [fromCoil, doubleBack] of [[false, false], [true, false], [false, tru
     await shot('gallery-resident-count');
   }
   p.step(13);
-  check(game.flags.has(GALLERY_COUNT_SEEN) && residentLines.join(',') === 'spark,spark,player',
+  check(game.flags.has(GALLERY_COUNT_SEEN) && residentLines.join(',') === 'spark,player',
     'The whole count scene did not play, exactly once and in order');
   player.god = false;
   game.playerDied();
@@ -118,7 +118,7 @@ for (const [fromCoil, doubleBack] of [[false, false], [true, false], [false, tru
   p.step(0.25);
   check(clear() && joint.broken && game.flags.has(GALLERY_COUNT_SEEN), 'Death or Restart Checkpoint lost gallery progress');
   walk(entry.map(([x, z]) => galleryFeet(x, z)));
-  check(!game.guide.frame.owns && residentLines.length === 3, 'The count played again on a later pass');
+  check(!game.guide.frame.owns && residentLines.length === 2, 'The count played again on a later pass');
   check(tutorialLines.length === 0, 'Generic freeze tips broke the gallery dialogue timing');
   game.hud.logLine = logLine;
   played.push({ from: fromCoil ? 'Coil' : 'Pump', doubleBack, countedAt: side ? 'Coil' : 'Pump' });

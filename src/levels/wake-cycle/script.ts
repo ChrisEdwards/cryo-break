@@ -160,7 +160,6 @@ export class WakeCycle implements LevelScript {
       const opts = { priority: 'story' as const, valid: () => g.zone?.id === 'E' && !g.player.dead };
       g.say('player', 'Yeah, it worked! Good boy, Spark!', { ...opts, priority: 'urgent', maxWait: Infinity });
       g.say('spark', "Come on, I'm not a dog!", opts);
-      g.say('player', "No. You're way better than that.", opts);
     }
     if (id === 'cold_return' || id === 'lockdown') {
       if (!g.cards.has('amber') || g.player.dead) return false;
@@ -182,8 +181,8 @@ export class WakeCycle implements LevelScript {
     this.coolantBayOpened = true;
     const wasps = g.waves.find((w) => w.def.id === 'corridorReserve')!.stages[0];
     const coolant = g.canisters.filter((c) => c.pos.z < shutter.base.z && c.pos.z > -60);
-    g.say('spark', 'Pressurized coolant canister ahead. Rupture it near them.', {
-      priority: 'urgent', maxWait: 2,
+    g.say('spark', 'Coolant canister. Shoot it.', {
+      priority: 'urgent', maxWait: 2, finish: true,
       valid: () => {
         const player = g.player;
         return !player.dead && player.pos.z < -44 && coolant.some((c) =>

@@ -80,7 +80,7 @@ export function coilBeats(g: Game) {
         g.checkpoint.pos.copy(upper ? high : low);
         g.checkpoint.yaw = upper ? Math.PI : Math.PI / 2;
         if (!ringValves(g.flags).drainOpen && releasedAt === undefined) {
-          g.say('spark', "There's the drain valve. Up on the landing.", {
+          g.say('spark', "There's the drain valve. Bottom of the pit.", {
             // A player straight from the Tower Hall can still be hearing the goal as they arrive.
             key: ENTRY_LINE, group: ENTRY_LINE, limit: 1, maxWait: T.coilVault.entryWait,
             valid: () => !g.player.dead && inside && !fighting() && !ringValves(g.flags).drainOpen,

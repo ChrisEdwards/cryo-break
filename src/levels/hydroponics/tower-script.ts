@@ -72,8 +72,23 @@ export function towerHallBeats(g: Game) {
 
   const field = towerRobots(g, false, sceneAir.onGrip);
   const openingHarvester = field.harvester(towerPatrol[0], towerPatrol);
+  openingHarvester.waiting = true;
   const roster: Enemy[] = [openingHarvester, field.robot('crawler', [120, HALL_FLOOR, -106]), field.robot('crawler', [98, CHANNEL_FLOOR, -122])];
   const keycard = towerKeycard(g, field);
+  // A new kind of robot gets one line, the first time you see it swing, before it has seen you.
+  // Not looking its way, you are told a moment after you walk into the open.
+  let introduced = Infinity, inOpen = 0;
+  const introduce = (open: boolean, dt: number) => {
+    if (introduced < Infinity || openingHarvester.dead) return;
+    if (g.player.pos.x > T.towerHall.introCue) openingHarvester.waiting = false;
+    if (g.player.pos.x < T.towerHall.introFrom) return; // the deck overhead still hides it
+    if (open) inOpen += dt;
+    const at = openingHarvester.chest.project(g.camera), edge = T.towerHall.introEdge;
+    const seen = at.z < 1 && Math.abs(at.x) < edge && Math.abs(at.y) < edge && g.physics.los(g.player.eye(), openingHarvester.chest);
+    if (!seen && inOpen < T.towerHall.introWait) return;
+    introduced = g.time.now;
+    g.say('spark', 'Harvester. It climbs the towers. Look up.', { priority: 'story', maxWait: 3, finish: true, valid: () => !openingHarvester.dead && !g.player.dead });
+  };
   let opened = false, musicQuiet = false;
   let well = 1, frostFrom: number | null = null;
   const fight = towerReturn(g, sceneAir.onGrip, () => {
@@ -116,7 +131,9 @@ export function towerHallBeats(g: Game) {
         && g.zone && !HALL_VIEWS.includes(g.zone.id)) setReturn(-Infinity);
       const p = g.player.pos;
       const inHall = g.zone?.id === TOWER_HALL || g.zone?.id === TOWER_TRANSFER;
-      if (!opened && inHall && (openingHarvester.alerted || (p.x >= 70 && p.z < -88))) {
+      const open = p.x >= 70 && p.z < -88;
+      if (inHall && !opened) introduce(open, dt);
+      if (!opened && inHall && (openingHarvester.alerted || p.x > T.towerHall.introTo && p.z < -88 || (open && g.time.now - introduced > T.towerHall.introHold))) {
         opened = true;
         for (const e of roster) { e.hold = false; e.alert(); }
       }

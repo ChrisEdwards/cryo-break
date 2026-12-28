@@ -64,7 +64,8 @@ rail(ground[3][0], node([107, low, -135]));
 rail(ground[10][3], node([97.5, low, -89.4]));
 rail(ground[11][2], node([103.6, low, -89.4]));
 
-export const towerPatrol = [roof.get(4)![0], roof.get(3)![0], roof.get(2)![0], roof.get(7)![1], roof.get(8)![0]];
+/** Its entrance: it hangs at the far end of the front row, then swings along it toward the way in, low enough to see whole. */
+export const towerPatrol = [ground[8][0], ground[6][1], roof.get(7)![0], roof.get(4)![0], roof.get(3)![0], roof.get(2)![0], roof.get(7)![1], roof.get(8)![0]];
 /** The return's two Harvesters hang on the far side of a tower, then work their way into the open. */
 export const returnPatrols = [
   [roof.get(4)![0], roof.get(8)![1], roof.get(3)![0]],

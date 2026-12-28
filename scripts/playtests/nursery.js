@@ -23,7 +23,7 @@ g.dialogue.clear(); // the level's opening talk
 c.emit(Y.BYPASS);
 const gate = g.doors.find((d) => d.def.id === Y.NURSERY_HATCH);
 check(until(() => gate.open > 0.9, 5), 'The isolation shutter stayed shut.');
-check(lines.some((l) => l.text.startsWith('Break the blue')), 'The lesson should start as the shutter opens.');
+check(lines.some((l) => l.text.startsWith('Shoot the blue')), 'The lesson should start as the shutter opens.');
 
 // One canister from the landing.
 const entered = +g.stationHeat.level.toFixed(3);
@@ -54,7 +54,8 @@ check(cleared < entered - 0.15, `Three cold kills should bring the meter well do
 // The last crawler wakes the seed trays, and the room stays shut until the swarm is down.
 const swarm = g.enemies.find((e) => e.type === 'pollinator' && !e.dead && e.home.distanceTo(new V(...NL.NURSERY_ROOST[4])) < 2);
 check(swarm?.roosting && !g.flags.has(N.NURSERY_CLEAR), 'The pollinators should still be asleep.');
-check(until(() => !swarm.roosting, 4), 'The pollinators never woke.');
+check(until(() => !swarm.roosting, 9), 'The pollinators never woke.');
+check(lines.at(-1).text.startsWith('Pollinators.'), 'SPARK should name the pollinators before they lift off.');
 p.step(1.5);
 check(g.objectiveText() === 'Destroy the pollinators.', g.objectiveText());
 check(shoot(() => swarm.chest, () => swarm.dead, 25), 'The pollinators cannot be shot down.');
@@ -64,8 +65,8 @@ const shutter = g.doors.find((d) => d.def.id === TOWER_SHUTTER);
 check(until(() => shutter.open > 0.9, 5), 'The tower bay shutter stayed shut.');
 p.step(6);
 
-const COLD = 'Frozen, then shattered.', HOT = 'That one went down hot.';
-const taught = lines.filter((l) => /canister|shatter/.test(l.text));
+const COLD = 'Frozen, then shattered.', HOT = 'That one ran us hot.';
+const taught = lines.filter((l) => /canister|shatter|Pollinators/.test(l.text));
 check(taught.some((l) => l.text.startsWith(COLD)) && !taught.some((l) => l.text.startsWith(HOT)), 'The wrong answer to a Cryo-Break.');
 check(taught.every((l) => l.cut === false), 'A lesson line was cut off.');
 

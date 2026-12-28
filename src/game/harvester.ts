@@ -39,6 +39,8 @@ export class Harvester extends Enemy {
   radius = K.radius;
   halfH = K.halfHeight;
   centerY = K.center;
+  /** Hangs where it is, until the script lets it start its round. */
+  waiting = false;
   mode: Mode = 'ground';
 
   private course?: Course;
@@ -196,6 +198,7 @@ export class Harvester extends Enemy {
   private swing(dt: number, target: V) {
     if (!this.course) return;
     const { graph, patrol } = this.course;
+    if (this.waiting && !this.alerted) return;
     if (this.next === -1) {
       if (this.alerted && this.cooldown <= 0 && this.warnDrop(target)) return;
       const distance = (i: number) => {

@@ -34,7 +34,9 @@ export function nurseryBeats(g: Game) {
   const roost = NURSERY_ROOST.map((p) => new Vector3(...p));
   const swarm = g.spawnEnemy('pollinator', roost[4], false, undefined, false) as Pollinators;
   swarm.roost(roost);
+  const told = new Set<Crawler>();
   let wakeAt = Infinity;
+  const answered = { cold: false, hot: false };
   const hostile = () => [...robots, swarm].filter((e) => !e.dead);
 
   const plate = (pos: [number, number, number], yaw: number, w: number, h: number, lines: [string, number, string][]) =>
@@ -54,7 +56,7 @@ export function nurseryBeats(g: Game) {
     ['TOWER BAYS', 93, INK], ['FREIGHT LANE', 46, TEAL],
   ]);
 
-  let cycle = -1, prompted = false, taught = false, reachedTransfer = false;
+  let cycle = -1, prompted = false, named = false, reachedTransfer = false;
   const validLesson = () => !g.player.dead && g.player.pos.x > NURSERY_X - 5 && !g.flags.has(NURSERY_CLEAR)
     && robots.some((e) => !e.dead && e.frozen <= 0) && coolant.some((c) => !c.dead && c.vent < 0);
   return {
@@ -70,7 +72,7 @@ export function nurseryBeats(g: Game) {
       // As the shutter lifts, so it is said before the crawler at the foot of the ramp is in reach.
       if (!prompted && g.flags.has(NURSERY_RELEASE) && validLesson()) {
         prompted = true;
-        g.say('spark', 'Break the blue canister. It freezes the crawler and cools us down.', { maxWait: 14, valid: validLesson, finish: true });
+        g.say('spark', 'Shoot the blue canister. Freezing them keeps the heat down.', { maxWait: 14, valid: validLesson, finish: true });
       }
       if (g.zone?.id !== NURSERY || g.player.dead) return;
 
@@ -83,15 +85,28 @@ export function nurseryBeats(g: Game) {
           e.alert();
         }
       }
-      // The goal, in terms of what you just did to the meter.
-      if (!taught && robots.some((e) => e.dead)) {
-        taught = true;
-        const cold = robots.some((e) => e.dead && e.frozen > 0);
-        g.say('spark', cold
-          ? 'Frozen, then shattered. That cools us down the most. Kill them all that way.'
-          : 'That one went down hot. Freeze them, then shatter them. That cools us down.', { maxWait: 12, valid: () => !g.player.dead && g.zone?.id === NURSERY, finish: true });
+      // The goal, in terms of what you just did to the meter: once for each way of doing it.
+      const here = () => !g.player.dead && g.zone?.id === NURSERY;
+      for (const e of robots) {
+        const way = e.frozen > 0 ? 'cold' : 'hot';
+        if (!e.dead || told.has(e)) continue;
+        told.add(e);
+        if (answered[way]) continue;
+        answered[way] = true;
+        if (way === 'cold') g.say('spark', 'Frozen, then shattered. Do them all like that.', { maxWait: 12, valid: here, finish: true });
+        // no use once there is nothing left to freeze
+        else g.say('spark', 'That one ran us hot. Freeze them first, then shatter them.', { maxWait: 12, valid: () => here() && hostile().length > 0, finish: true });
       }
-      if (wakeAt === Infinity && robots.every((e) => e.dead)) wakeAt = g.time.now + T.nursery.swarmDelay;
+      if (wakeAt === Infinity && robots.every((e) => e.dead)) {
+        wakeAt = g.time.now + T.nursery.swarmDelay;
+        if (!named) {
+          wakeAt += T.nursery.swarmPatience;
+          g.say('spark', 'Pollinators. They swarm. Keep moving.', {
+            priority: 'story', after: T.nursery.swarmDelay, finish: true, valid: () => here() && !swarm.dead,
+            onStart: () => { named = true; if (swarm.roosting) wakeAt = Math.min(wakeAt, g.time.now + T.nursery.swarmNamed); },
+          });
+        }
+      }
       if (swarm.roosting && g.time.now >= wakeAt) swarm.wake();
       if (hostile().length === 0) {
         g.emit(NURSERY_CLEAR);

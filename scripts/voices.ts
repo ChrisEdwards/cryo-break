@@ -128,12 +128,15 @@ const DIRECTION: Record<string, string> = {
   "That's not water. Something's in the pipes.": '[listens, then a low warning]',
   'One down. Coil vault next.': '[brisk, quietly relieved]',
   'One down. Pump hall next.': '[brisk, quietly relieved]',
-  "There's the drain valve. Up on the landing.": '[quick, matter-of-fact]',
+  "There's the drain valve. Bottom of the pit.": '[quick, matter-of-fact, a little wry]',
+  'Harvester. It climbs the towers. Look up.': '[hushed, quick, wary]',
+  'Pollinators. They swarm. Keep moving.': '[quick warning, tense]',
+  'Hull temperature climbing. Units dispatched.': '[calm, clinical, crisply enunciated]',
+  'Coolant canister. Shoot it.': '[urgent, crisp, clearly enunciated]',
   "That's both. Back to the tower hall.": '[brief relief, then purposeful]',
   'Brine pipe, right above them. Hit the joint.': '[quick, precise warning]',
   'Fourteen seventy-two.': '[quiet, reading the count]',
-  'My last idea was fire.': '[low, subdued regret]',
-  "This one's water.": '[low, gravelly, steady reassurance]',
+  "Then that's how many we save.": '[low, gravelly, quiet, steady resolve]',
   // the Engineer's first words in eleven years: hoarse in the cold open only, then his own voice (STORY.md Part 4)
   // keep a short line's direction short: a long one makes the model pad the line with repeats ("Yeah, yeah, I hear you")
   '…Yeah. I hear you.': '[hoarse, rasping, weak]',
@@ -154,7 +157,6 @@ const DIRECTION: Record<string, string> = {
   'Please do not do that. It will be seen.': '[quiet, measured plea]',
   'Yeah, it worked! Good boy, Spark!': '[low, gravelly, relieved, with a grin]',
   "Come on, I'm not a dog!": '[mock offended, a little pleased despite himself]',
-  "No. You're way better than that.": '[warm, sincere, gently wry]',
   'Amber door, command dais. Back to the atrium.': '[back to business, quietly warmed by the compliment]',
   'It has been seen.': '[very quietly, grave]',
   // the station's collision warning in her own PA voice: procedure, not panic; the calm is what makes it frightening
@@ -173,9 +175,9 @@ const DIRECTION: Record<string, string> = {
   'Prototype hardware. Somebody hid this on purpose.': '[curious]',
   'Structural gap. Something back there.': '[curious]',
   'Up we go. Get you to the transmitter, call Earth — and everybody goes home.': '[relieved, hopeful, putting on a brave voice]',
-  'Break the blue canister. It freezes the crawler and cools us down.': '[quick, clear, helpful]',
-  'Frozen, then shattered. That cools us down the most. Kill them all that way.': '[pleased, clear]',
-  'That one went down hot. Freeze them, then shatter them. That cools us down.': '[concerned, clear]',
+  'Shoot the blue canister. Freezing them keeps the heat down.': '[quick, clear, helpful]',
+  'Frozen, then shattered. Do them all like that.': '[pleased, clear]',
+  'That one ran us hot. Freeze them first, then shatter them.': '[concerned, clear]',
   'Scatter-Blaster. Get very close. And it runs hot. Big bang, big heat.': '[mischievously]',
   'A Volt-Lance prototype. It goes through things. Several things.': '[impressed, dry]',
 };
@@ -186,7 +188,7 @@ const AUDITION_TEXT: Partial<Record<Who, string>> = {
   player: "[quietly stunned] …That's one of mine. [exhales] AEGIS. Interceptors. They see heat, and they ram it. I built them. All of them. "
     + "[urgent, commanding, alarms all around] Lower the target temperature threshold. That's an order! There won't be anything left to target if those missiles connect. "
     + "[softly, with a sad little laugh] She never stayed in her own bunk. Every night she'd climb in with us. Ice-cold feet. "
-    + "[sighs] [warm, wry] No. You're way better than that, SPARK.",
+    + "[sighs] [warm] The best, SPARK.",
 };
 /** ffmpeg approximation of the in-game processing, for auditions */
 const IN_GAME: Record<Who, string> = {
@@ -200,6 +202,7 @@ const SPOKEN: [RegExp, string][] = [
   [/^The one HALCYON/, 'The one Halcyon'], // in capitals he leans on it and says "hell-seon"
   [/^SPARK… HALCYON said/, 'Spark... Halcyon said'],
   [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
+  [/^Hull temperature climbing/, 'HULL temperature... climbing'], // run together it came out as "whole temperature"
   [/\bWASD\b/g, 'W-A-S-D'],
   [/\bSHIFT\b/g, 'Shift'],
   [/Med-Deck/g, 'Med Deck'],

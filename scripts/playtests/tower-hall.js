@@ -35,6 +35,8 @@ function look(target) {
 }
 
 g.player.god = true;
+const said = [], speak = g.dialogue.sink.start;
+g.dialogue.sink.start = (line) => { if (line.text.startsWith('Harvester.')) said.push(line.text); return speak.call(g.dialogue.sink, line); };
 p.pose(routes['nursery-tower-hall'][0]);
 const shutter = g.doors.find((d) => d.def.id === 'tower-hall-shutter');
 const gauge = g.scene.getObjectByName('Irrigation sight gauge liquid');
@@ -59,7 +61,8 @@ for (const point of routes['nursery-tower-hall'].slice(1)) {
   }
   requireThat(distance() < 0.24, 'Could not enter Tower Hall at ' + point);
 }
-requireThat(firstHarvester.alerted, 'First Harvester should notice the reveal');
+requireThat(!firstHarvester.alerted && until(() => said.length > 0, 90), 'SPARK should name the Harvester while it is still swinging');
+requireThat(until(() => firstHarvester.alerted, 240), 'First Harvester should notice the reveal');
 
 const attackSpots = [
   [112, 14.83, -129], [122, 14.83, -127], [93, 14.83, -130], [84, 14.83, -130],

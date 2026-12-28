@@ -64,13 +64,7 @@ describe('voice line extraction', () => {
 
   it('has a clip for every line in a shipped level', () => {
     // known gaps, waiting on a recording session: take each out as it is recorded, never add one to get CI green
-    const awaiting = [
-      'You are running hot, Engineer. I am sending help.',
-      'That heat is a signal. I am sending units before something else answers it.',
-      'Your temperature is rising, Engineer. So is my response.',
-      'You leave me no gentler treatment. More units are coming.',
-      'Hull temperature climbing. Units dispatched.',
-    ];
+    const awaiting: string[] = [];
     const shipped = LEVELS.filter((l) => l.status === 'playable').map((l) => `../src/levels/${l.id}/`);
     for (const dir of shipped) expect(Object.keys(files).some((f) => f.startsWith(dir)), dir).toBe(true);
     const played = Object.entries(files).filter(([f]) => ['../src/game/', '../src/levels/shared/', ...shipped].some((dir) => f.startsWith(dir)));
