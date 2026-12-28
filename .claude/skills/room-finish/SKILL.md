@@ -40,6 +40,7 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 
 What went wrong while making it, so you needn't repeat it:
 
+- Lamps close above painted steel can make it look red-hot. Switch off each lamp separately. One overhead flood accounted for 4,331 of 4,411 near-white pixels in the 800 × 450 chassis view. Moving it up and out, reducing power and reach, and rolling off the sharpest highlights kept the rivets readable.
 - A kit `plate` has an open back unless you set `back: true`. Check both sides of free-standing pieces. The first RL3 ribs showed bare dowels through the missing face.
 - A black underside can swallow working lamps. With the sill closed, two dim washes per bay on the slot ceiling and sill cut RL2's black pixels from 9,314 to 1,552.
 - At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above in the hall. Against bright ceramic use a dark insert inside the web and stop punching at 3 m. RL1 lost the white dots and 51k triangles. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.

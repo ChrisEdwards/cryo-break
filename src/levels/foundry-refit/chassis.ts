@@ -7,8 +7,8 @@ import { repair, feet, span } from './layout';
 
 const { PI, cos, sin } = Math;
 const enamel: Finish = {
-  color: '#c05b1b',
-  rough: 0.63,
+  color: '#9e5120',
+  rough: 0.76,
   metal: 0.12,
   paint: true,
   wear: 0.76,
@@ -20,14 +20,18 @@ const enamel: Finish = {
   bare: [0.63, 0.62, 0.59],
 };
 const iron: Finish = { ...enamel, color: '#4d5051', paint: false, metal: 0.59, rough: 0.56 };
-const chrome: Finish = { ...iron, color: '#c4c7c7', metal: 0.81, rough: 0.48, dirt: 0.25 };
+const chrome: Finish = { ...iron, color: '#c4c7c7', metal: 0.81, rough: 0.61, dirt: 0.25 };
 const hose: Finish = { ...iron, color: '#202125', metal: 0.06, rough: 0.66 };
 function casting(share: string, finish = enamel): SkinSpec {
   return {
     share,
-    finish,
+    finish: share === 'sill' || share === 'bed' ? { ...finish, color: '#81401c', dirt: 0.97, wear: 0.87 } : finish,
     decal(p) {
       if (Math.min(p.w, p.h) < 0.08) return;
+      if ((share === 'sill' || share === 'bed') && p.side) {
+        for (let i = 0; i < 11; i++)
+          p.oil(p.w * (0.12 + (0.75 * (i % 4)) / 4) + 0.014 * sin(i), p.h * (0.86 - 0.06 * (i % 3)), 0.018 + 0.012 * cos(i), 0.56);
+      }
       p.scratches(9, 0, 0, p.w, p.h, 0.085, 0.12, 0.65);
       if (p.w > 0.55) {
         p.weld(0.072, 0.01, 0.072, p.h - 0.01, 0.009);
@@ -44,7 +48,7 @@ function casting(share: string, finish = enamel): SkinSpec {
 function round(share: string, finish = iron): SkinSpec {
   return {
     share,
-    finish,
+    finish: share === 'sill' || share === 'bed' ? { ...finish, color: '#81401c', dirt: 0.97, wear: 0.87 } : finish,
     map: 'wrap',
     decal(p) {
       if (p.axis === 'wrap') p.brushed(0, 0, p.w, p.h, true);
@@ -204,6 +208,19 @@ export class StrippedLoaders extends Group {
     }
   }
   dress() {
-    for (const batch of this.children) if (batch instanceof InstancedMesh) batch.material = chassisSkin.materials().paint;
+    const { paint } = chassisSkin.materials();
+    // Bare chips and fasteners share the atlas. Roll off their specular
+    // peaks together without flattening the shadows inside the frame.
+    paint.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+      float excess=max(0.,peak-.32);
+      outgoingLight*=(peak-excess+excess/(1.+excess*2.35))/max(peak,.00001);
+      #include <opaque_fragment>`,
+      );
+    };
+    for (const batch of this.children) if (batch instanceof InstancedMesh) batch.material = paint;
   }
 }

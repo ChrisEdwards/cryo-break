@@ -107,15 +107,15 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   repairTrack(b);
   patterns(b);
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
-  for (const a of [164, 200, 235]) {
+  for (const a of [164, 186, 206, 235]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
-    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 1, 55), -2.8), 1250, 0.48, 23);
+    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 2, 56), 2.9), 580, 0.54, 17);
   }
   // One high key through the open cage, with a subdued bank for the dark side.
   for (const a of [166, 174, 182, 190, 198, 206, 214, 230]) {
-    const at = L.repair(a + 2.3, 57.5);
-    shopFlood(b, L.feet(at, 10.46), L.feet(L.repair(a - 3, 54), -3), 3350, 0.36, 26);
-    p.add('steel', box(0.23, 2.99, 0.23).translate(at[0], 11.47, at[1]));
+    const at = L.repair(a + 2.3, 58.45);
+    shopFlood(b, L.feet(at, 11.2), L.feet(L.repair(a - 3, 53.5), -3), 2850, 0.36, 23);
+    p.add('steel', box(0.23, 2.25, 0.23).translate(at[0], 11.84, at[1]));
     const [x, z] = L.repair(a, 61.3);
     p.add('railSteel', box(0.14, 2.46, 0.14).translate(x, 9.94, z));
     p.add(
