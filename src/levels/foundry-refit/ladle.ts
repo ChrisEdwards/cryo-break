@@ -214,13 +214,13 @@ function pouring() {
       const a = (tau * i) / n,
         u = a + 0.44 * Math.sin(y * 1.21) + 0.36 * y;
       const ridge = Math.sin(6 * u + 0.38 * Math.sin(4 * y)) + 0.52 * Math.cos(11 * u + y);
-      const r = 0.46 + 0.35 * t ** 4 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + 0.066 * ridge + 0.06 * Math.cos(3 * a - y);
+      const r = 0.46 + 0.64 * t ** 5 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + (0.063 + 0.13*t**6) * ridge + 0.06 * Math.cos(3 * a - y);
       points.push(
         Math.cos(a) * r + 0.055 * Math.sin(y * 2),
         y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y),
         r * Math.sin(a) + 2.56 * t ** 6,
       );
-      const v = 0.16 + 0.05 * ridge + 0.75 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
+      const v = 0.26 + 0.08 * ridge + 0.9 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
       colors.push(v, v * 1.04, v * 1.12);
       if (j) {
         const k = (j - 1) * n + i,
@@ -242,7 +242,10 @@ function pouring() {
 
 export function castingLadle() {
   const root = new THREE.Group(),
-    { paint, frame } = shell.materials();
+    // Headless physics builds may provide a text-only canvas.
+    { paint, frame } = typeof window === 'undefined'
+      ? {paint:new THREE.MeshStandardMaterial(),frame:new THREE.MeshStandardMaterial()}
+      : shell.materials();
   shell.build(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
   const stream = pouring();
   root.add(stream);

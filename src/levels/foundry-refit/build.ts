@@ -1,3 +1,5 @@
+import { loaderBay } from './casting-ports';
+import { castingSurfaces } from './casting-surfaces';
 import { collidersOnly } from '../kit/paint';
 import { castingHall } from './casting-hall';
 import type { Opening } from '../kit/run';
@@ -129,9 +131,11 @@ function casting(b: LevelBuilder) {
     ['control', 'crib', 'repair', 'lift', 'loader', 'tunnel', 'gallery', 'channel'],
     () => {
       let openings: Opening[] = [];
+      const surfaces: ReturnType<typeof strip>[] = [];
+      const rails: V3[][] = [];
       collidersOnly(b, () => {
         slab(b, L.shell, 0, 'floor', 3.3, [L.plan(L.pit)]);
-        strip(b, L.pit, -3.35);
+        surfaces.push(strip(b, L.pit, -3.35));
         ceiling(b, L.shell, 28);
         openings = walls(
           b,
@@ -149,31 +153,29 @@ function casting(b: LevelBuilder) {
         );
         for (const [a, c] of L.walks) {
           const edge = [...L.angles(a - 9, a), ...L.angles(a, c).slice(1), ...L.angles(c, c + 9).slice(1)];
-          strip(
+          surfaces.push(strip(
             b,
             edge.map((t) => ({ left: L.hall(t, 4), right: L.hall(t, 0.1), y: 2 * Math.min(1, (t - a + 9) / 9, (c + 9 - t) / 9) })),
             -0.1,
-          );
-          railing(
-            b,
+          ));
+          rails.push(
             L.angles(a, c).map((t) => L.feet(L.hall(t, 3.94), 2)),
-            { parapet: 0 },
           );
+          railing(b, rails[rails.length-1], {parapet:0});
         }
         for (const [a, c] of L.decks) {
           const edge = L.angles(a, c);
-          strip(
+          surfaces.push(strip(
             b,
             edge.map((t) => ({ left: L.hall(t, 5), right: L.hall(t, 0.1), y: 6 })),
             5.64,
             'stair',
             true,
-          );
-          railing(
-            b,
+          ));
+          rails.push(
             edge.map((t) => L.feet(L.hall(t, 4.95), 6)),
-            { parapet: 0 },
           );
+          railing(b, rails[rails.length-1], {parapet:0});
         }
         blockBox(b, 'cover', [-75, 15.5, -39.5], [-69, 16, -34.5]);
         blockBox(b, 'main', [-69.3, 16, -39.5], [-69, 20, -34.5]);
@@ -191,13 +193,16 @@ function casting(b: LevelBuilder) {
       for (const [from, to] of L.pads) b.gravLift(from, to);
       for (const lamp of b.data.lamps.slice(firstPad)) lamp.dist = 2.2;
       castingHall(b, openings);
+      castingSurfaces(b,surfaces,rails);
     },
   );
   zone(b, 'loader', 'LOADER BAY', L.bay, 0, 10, [-57, 0, -71], Math.PI, ['cast', 'control', 'lift', 'tunnel', 'crib', 'repair', 'gallery'], () => {
+    collidersOnly(b,()=>{
     slab(b, L.bay, 0);
     ceiling(b, L.bay, 10);
     walls(b, L.bay, 0, 10, [[L.loader, 0, 10]]);
-    lights(b, [[-57, 7, -72]]);
+    });
+    loaderBay(b);
   });
   zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
     slab(b, L.lift, 0);

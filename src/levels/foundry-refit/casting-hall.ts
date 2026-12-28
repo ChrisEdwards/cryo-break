@@ -1,3 +1,7 @@
+import { bounceVolume } from '../../render/materials/bounce-volume';
+import { RING, ringMaterial } from '../../render/materials/ring';
+import { castingCrane } from './casting-crane';
+import { castingPorts } from './casting-ports';
 import { deck, floorPlan } from '../kit/floor';
 import { glint } from '../kit/glints';
 import { castingWheel } from './casting-wheel';
@@ -47,15 +51,30 @@ function vault(b: LevelBuilder) {
 }
 
 export function castingHall(b: LevelBuilder, openings: Opening[]) {
-  Object.assign(b.data.zones.find(z=>z.id==='cast')!,{amb:0.54,sky:0xdbe6ff,ground:0x79849b,fog:0x192230,fogDensity:0.005});
-  walls(b,{outline:L.shell,openings,floor:0,roof:28,style:foundryWall('scorched',{frames:false,block:1.2})});
+  Object.assign(b.data.zones.find(z=>z.id==='cast')!,{amb:0.24,sky:0xd9e0ef,ground:0x79849b,fog:0x192230,fogDensity:0.0035});
+  walls(b,{outline:L.shell,openings,floor:0,roof:28,style:foundryWall(edge=>L.shell[edge][1]<-48?'scorched':'clean',{frames:false,block:1.2})});
   vault(b);
   castingWheel(b);
+  castingCrane(b);
+  castingPorts(b);
+  // Cold spill under the lip, and light returned by the work bridge onto the vault.
+  const field=bounceVolume({
+    min:[-90,-4,-65],max:[-14,29,4],cell:1.5,color:0xf5f6ff,strength:{value:1},
+    sample(x,y,z) {
+      const r=Math.hypot(x+52,z+30);
+      const pit=5*Math.exp(-(((r-11)/5)**2+((y+1)/4)**2));
+      const crown=4*Math.exp(-(((y-26)/5)**2+((z+31)/21)**2));
+      const work=3.6*Math.exp(-((r/16)**2));
+      return {light:pit+crown+work,from:[0.35,y>23?-0.8:0.55,0.28]};
+    }
+  });
+  b.derive(RING,'steel',()=>field.apply(ringMaterial()));
   const floor = floorPlan(b,{
-    name:'casting-deck',outline:L.shell,levels:[0,2,6,-3],base:'slate',colors:{slate:0x565554},
+    name:'casting-deck',outline:L.shell,levels:[0,2,6,-3],base:'slate',colors:{slate:0x696767},
     traffic:[{path:L.angles(0,360).map(t=>L.wheel(t,18)),width:3.6,weight:1}],
-    wet:{film:0.58,rough:0.25,sky:0x8a8a91,even:0.42},
+    wet:{film:0.67,rough:0.29,sky:0x8a8a91,even:0.62},
     finish(m) {
+      field.apply(m);
       // Stretch the slate's 2 by 4/3 metre plates to three metres, including their derivatives.
       const prepare=m.onBeforeCompile, key=m.customProgramCacheKey();
       m.onBeforeCompile=function(shader, renderer) {
@@ -70,9 +89,22 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   });
   deck(b,floor,L.shell,0,3.3,[L.plan(L.pit)]);
   const bank=new Part();
-  bank.add('hullBlack',box(0.65,0.3,2.6).translate(-16.2,15.5,-31));
-  for(const dz of [-0.7,0,0.7]) bank.merge(foundryFlood(0.25),-16.4,16.1,-31+dz,-1.72);
-  glint(bank,[-16.6,16,-31.8],[-16.6,16,-30.2],0xfff7ed,95);
+  bank.add('hullBlack',box(1.65,0.3,2.6).translate(-19.4,16.5,-15));
+  for(const dz of [-0.7,0,0.7]) bank.merge(foundryFlood(0.24),-20,17.1,-15+dz,-2.19);
+  glint(bank,[-20,17,-15.8],[-20,17,-14.2],0xfff7ed,95);
+  for(const a of [134,198,335,254,294]) {
+    const [x,z]=L.hall(a,1.45), yaw=Math.atan2(-52-x,-30-z);
+    const fixture=new Part();
+    fixture.add('hullBlack',box(0.78,0.18,1.55).translate(0,-0.56,-0.44));
+    fixture.merge(foundryFlood(0.58));
+    fixture.lamp(0,-1,1.8,0xfff6ec,340,23);
+    glint(fixture,[-0.3,0,0.25],[0.3,0,0.25],0xfff6ec,280);
+    fixture.place(b,[x,11,z],yaw);
+  }
+  for(const x of [-71,-52,-32]) {
+    bank.merge(foundryFlood(-0.64),x,23.4,-35.4);
+    bank.lamp(x,24.5,-33.4,0xe2edff,136,18);
+  }
   bank.place(b,[0,0,0]);
-  b.lamp([-17,16,-31],0xfff7ed,5600,90,{spot:{dir:[-0.954,-0.25,-0.16],angle:0.54,len:76,beam:0.09,motes:true}});
+  b.lamp([-20.7,17,-15.3],0xf6f8ff,10400,92,{spot:{dir:[-0.8,-0.22,-0.56],angle:0.395,len:76,beam:0.046,motes:true}});
 }
