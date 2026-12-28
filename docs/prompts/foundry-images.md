@@ -356,6 +356,19 @@ Edit the first attached picture, keeping the satellite, its cradle, the round wh
 Photorealistic, the finished quality of a shipped AAA game. 16:9, highest resolution, crisp near to far. No people, robots or checkerboard.
 ```
 
+### LB1 and LB2, corrected again
+
+Chris after playing: "The sign about the satellite is unrealistic. And I have no idea what the little person picture is for." Attach the approved LB1, then the same for LB2.
+
+```text
+Edit the attached picture, keeping everything about it: the room, the satellite, cradle, hood, trolleys, light, camera and photorealistic finish. Change only these two things.
+
+1. Remove the big black and yellow sign in front of the satellite completely. Nothing stands on the turntable but the cradle. In its place, a real workshop's paperwork: an ordinary clipboard with a creased white work order hangs by its clip from the near side of the cradle, and a small red cloth service tag is tied to the open panel. The paper's print is too small to read.
+2. The monitor on the arm no longer shows a person. It is an ordinary, slightly scuffed service terminal, showing a plain work order: a pale grey page with a heading bar, a small line drawing of the satellite, and a short column of tick boxes, most of them ticked. Muted, dim, nothing glowing or dramatic, and no picture of a person or heat.
+
+Photorealistic, the finished quality of a shipped AAA game. 16:9, highest resolution, crisp near to far. No people, robots, signs, or large lettering.
+```
+
 ### LB2. The satellite, close
 
 Attach LB1.

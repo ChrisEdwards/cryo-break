@@ -69,6 +69,8 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **The ice is only the palest thing if you let it be.** Pearl beams and white mains over the gantry hid the frozen crane in a white tangle. Dark steel and ink-lagged pipe, white only on top, gave it the view back.
 - **Frost made of value noise shows its cells at 2 m.** `frostify(…, crystal: true)` uses real needles. Use it on anything the player stands beside.
 
+- Keep the angle of a stationary tilted vessel in the geometry, then hang icicles straight down from the transformed rim. Merging the bowl into the hanger by paint kept the frozen Foundry ladle at six draws with both icicle sizes.
+
 ## Cost
 
 Measure by hiding the meshes in a held frame, several times, and keep the fastest: other work on the machine doubled some readings. Numbers are in `docs/building-blocks.md`; correct them when you change a shader. What fills the screen decides it, so check the closest pose and 3840×2160. Skip the reflected-ray march where there is little to mirror. `--quality low` must still look right.

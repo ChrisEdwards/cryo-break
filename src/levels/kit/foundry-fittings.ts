@@ -68,10 +68,10 @@ export function foundryRail(length: number) {
 /** Lens faces +z. The yoke pivots through its centre, keeping its feet on the mount. */
 export function foundryFlood(tilt = 0, lamp?: [number,number]) {
   const p = new Part(), head = new Part();
-  p.add('steel',box(0.29,0.045,0.22,0.012).translate(0,-0.45,0));
+  p.add('railSteel',box(0.29,0.045,0.22,0.012).translate(0,-0.45,0));
   p.add('hullBlack',box(0.66,0.05,0.116,0.01).translate(0,-0.41,0));
   for (const s of [-1,1]) {
-    p.add('steel',box(0.042,0.48,0.114,0.015).translate(s*0.326,-0.17,0));
+    p.add('railSteel',box(0.042,0.48,0.114,0.015).translate(s*0.326,-0.17,0));
     p.add('cutSteel',hexBolt(0.049).rotateY(s*Q).translate(s*0.347,0,0));
   }
   head.add('hullBlack',box(0.61,0.575,0.24,0.047));

@@ -186,6 +186,10 @@ it('stages the channel ambush, covers both branches and puts blue within reach o
     foundryRefit.build(b);
     const wave = (id: string) => b.data.waves.find(w => w.id === id)!.waves.flat();
     expect(wave('channel').filter(s => s.hang)).toHaveLength(2);
+    // The robots under the coolant pipe are the first you meet: nothing may stand between you and them.
+    const [crew, ...later] = b.data.waves.find(w => w.id === 'channel')!.waves;
+    for (const e of crew) expect(Math.hypot(e.pos[0] - L.pipeCollar[0], e.pos[2] - L.pipeCollar[2])).toBeLessThan(2);
+    for (const e of later.flat()) expect(e.pos[2]).toBeGreaterThan(L.pipeCollar[2] + 10);
     const gallery = wave('gallery');
     expect(gallery.some(s => s.pos[1] < 0)).toBe(true);
     expect(gallery.some(s => s.pos[2] > 22)).toBe(true);

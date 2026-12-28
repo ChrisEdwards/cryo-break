@@ -100,7 +100,9 @@ async function pour(t: THREE.DataArrayTexture, list: RingLayer[], kind: 'color' 
 }
 
 /** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
-const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500, chipped: 600 }, CLEAN = 1000;
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500, chipped: 600, blocks: 700 }, CLEAN = 1000;
+/** Wall blocks: the side of one, and half the width of the joint round it. Metres. */
+const BLOCK = 1.2, JOINT = 0.015;
 /** Quilting: a diamond's width and height, and how far across it is between two seams. Metres. */
 const DIAMOND = [0.26, 0.3] as const, BETWEEN = 1 / Math.hypot(1 / DIAMOND[0], 1 / DIAMOND[1]);
 const N = RING_PAINT_NAMES.length;
@@ -164,7 +166,7 @@ const SURFACE = /* glsl */`
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
     float clean = step(${CLEAN.toFixed(1)}, B.w); B.w -= clean * ${CLEAN.toFixed(1)};
-    float kind = floor(B.w / 100.0), chip = step(5.5, kind), braid = step(4.5, kind) - chip, stitch = step(3.5, kind) - braid - chip, slots = step(2.5, kind) - stitch - braid - chip, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots) * (1.0 - chip);
+    float kind = floor(B.w / 100.0), blocks = step(6.5, kind), chip = step(5.5, kind) - blocks, braid = step(4.5, kind) - chip - blocks, stitch = step(3.5, kind) - braid - chip - blocks, slots = step(2.5, kind) - stitch - braid - chip - blocks, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots) * (1.0 - chip);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
     ringDx = dFdx(uv); ringDy = dFdy(uv);
     vec3 tex = texture(uRingColor, vec3(uv, A.w)).rgb;
@@ -234,6 +236,17 @@ const SURFACE = /* glsl */`
       n.xy *= 1.0 - ringIce * 0.85;
       vec2 fn = (iced.rg * 2.0 - 1.0) * ringIce;
       ringFrostN = (an.y > an.x && an.y > an.z ? vec3(fn.x, 0.0, fn.y) : an.x > an.z ? vec3(0.0, fn.y, fn.x) : vec3(fn, 0.0)) * 1.2;
+    }
+    if (blocks > 0.5) {
+      // The joint is worked out here, not built: lines of geometry finer than a pixel break up into dashes across a hall.
+      vec2 at = abs(fract(vRingUv / ${BLOCK.toFixed(2)}) - 0.5) * ${BLOCK.toFixed(2)}, gap = ${(BLOCK / 2).toFixed(2)} - at;
+      vec2 px = max(fwidth(vRingUv), vec2(1e-4)), wide = max(vec2(${JOINT}), px * 0.5);
+      // Never drawn thinner than a pixel, and fainter by as much as it is widened, but always there.
+      vec2 line = (1.0 - smoothstep(wide - px * 0.5, wide + px * 0.5, gap)) * pow(${JOINT} / wide, vec2(0.6));
+      float joint = max(line.x, line.y);
+      vec2 lip = (1.0 - smoothstep(vec2(${JOINT}), vec2(${(JOINT + 0.012).toFixed(3)}), gap)) * (1.0 - line) * (1.0 - smoothstep(0.004, 0.012, px));
+      n.xy += sign(fract(vRingUv / ${BLOCK.toFixed(2)}) - 0.5) * lip * 0.7;
+      albedo *= 1.0 - 0.86 * joint; rough = mix(rough, 0.95, joint); ringOpen = joint * 0.7;
     }
     if (slots > 0.5) {
       // Rounded square holes, 34 mm on a 52 mm pitch, averaged out where they are finer than a pixel.

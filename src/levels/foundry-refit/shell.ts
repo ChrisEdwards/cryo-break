@@ -76,6 +76,7 @@ export function walls(b: LevelBuilder, o: Outline, lo: number, hi: number, doors
     }
   }
   blockWalls(b, o, lo, hi, gaps);
+  return gaps;
 }
 
 // A ruled surface with a closed foot. Keeping the same corner samples on both
@@ -109,6 +110,7 @@ export function strip(b: LevelBuilder, r: Rib[], base: number, role: BlockoutSur
   if (top.length) blockMesh(b, role, quads(top));
   if (ramps.length) blockMesh(b, 'ramp', quads(ramps));
   blockMesh(b, 'wall', quads(sides));
+  return { top, ramps, sides };
 }
 
 export function passage(b: LevelBuilder, r: Rib[], height: number, base: number, closeStart = false) {

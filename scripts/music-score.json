@@ -207,127 +207,24 @@
       ],
       "cutEnd": 3.2
     },
-    "forge_fight": {
-      "seconds": 215,
-      "bpm": 150,
+    "forge_battle": {
+      "seconds": 230,
+      "bpm": 122,
       "lufs": -15,
-      "prompt": "FOUNDRY COMBAT ONE: HAMMER. Ferocious industrial metal and darksynth in a steel works. Every section has its own riff and drum pattern.",
-      "base": [
-        "cinematic AAA action game soundtrack",
-        "punchy modern drums",
-        "huge polished loud production, wide stereo",
-        "constant forward momentum, never sleepy"
-      ],
-      "avoid": [
-        "ambient",
-        "slow",
-        "sleepy",
-        "fade in",
-        "fade out",
-        "silence",
-        "quiet intro",
-        "lo-fi",
-        "cheesy",
-        "retro chiptune"
-      ],
-      "sections": [
-        {
-          "name": "Hammer",
-          "seconds": 35,
-          "styles": [
-            "150 BPM",
-            "D minor",
-            "ferocious industrial metal",
-            "full intensity from the very first beat",
-            "down-tuned palm-muted electric guitars chugging a tight riff",
-            "pounding double-kick drums",
-            "anvil hits as part of the drum kit",
-            "aggressive distorted synth bass"
-          ]
-        },
-        {
-          "name": "Circuit",
-          "seconds": 35,
-          "styles": [
-            "150 BPM",
-            "E minor",
-            "pure electronic darksynth, no guitar at all",
-            "frantic high sequenced synth arpeggio leads",
-            "rolling acid synth bass",
-            "fast four-on-the-floor electronic drums",
-            "neon and dangerous"
-          ]
-        },
-        {
-          "name": "Anvil",
-          "seconds": 30,
-          "styles": [
-            "75 BPM half-time breakdown",
-            "C sharp phrygian",
-            "brutally heavy slow riff",
-            "giant anvil and steel plate impacts",
-            "sub bass drops",
-            "guitar pinch squeals",
-            "space between the hits"
-          ]
-        },
-        {
-          "name": "Gallop",
-          "seconds": 40,
-          "styles": [
-            "150 BPM",
-            "key change up to G minor",
-            "galloping orchestral drums",
-            "soaring heroic string and brass melody",
-            "screaming analog synth lead",
-            "harmonised guitars far behind",
-            "fast tom fills"
-          ]
-        },
-        {
-          "name": "Blows",
-          "seconds": 30,
-          "styles": [
-            "150 BPM",
-            "B-flat minor",
-            "syncopated stop-start groove",
-            "slap-like synth bass line",
-            "orchestral brass stabs",
-            "tight dry drums and struck steel",
-            "no guitars",
-            "tension"
-          ]
-        },
-        {
-          "name": "Furnace",
-          "seconds": 45,
-          "styles": [
-            "150 BPM",
-            "key change up to F sharp minor",
-            "the fastest and biggest section",
-            "blast-speed double-kick",
-            "lead guitar, synth lead and arpeggio all together",
-            "full orchestra hits",
-            "ends on a drum fill straight into the opening riff"
-          ],
-          "hold": "medium"
-        }
-      ],
-      "cutEnd": 2.4
-    },
-    "forge_fight_2": {
-      "seconds": 215,
-      "bpm": 172,
-      "lufs": -15,
-      "prompt": "FOUNDRY COMBAT TWO: CHAIN DRIVE. High-speed cinematic drum and bass with an industrial edge, nothing like a chugging metal track.",
+      "cutEnd": 7,
+      "like": "forge",
+      "prompt": "THE FOUNDRY'S OWN THEME, ANGRY. A battle version of `forge` for the Casting Floor: the same tune and tempo with heavy guitars and double the drums. Built section by section on the track itself.",
       "base": [
         "cinematic AAA action game soundtrack",
         "punchy modern drums",
         "huge polished loud production, wide stereo",
         "constant forward momentum, never sleepy",
-        "industrial electronic"
+        "industrial steel foundry atmosphere"
       ],
       "avoid": [
+        "drum and bass",
+        "breakbeat",
+        "jungle",
         "ambient",
         "slow",
         "sleepy",
@@ -341,86 +238,256 @@
       ],
       "sections": [
         {
-          "name": "Chain",
-          "seconds": 35,
-          "styles": [
-            "172 BPM",
-            "B minor",
-            "high-energy cinematic drum and bass",
-            "full speed from the very first beat",
-            "rolling breakbeats with struck steel percussion",
-            "snarling twisting reese bass riff",
-            "chains whipping",
-            "pneumatic hiss accents"
-          ]
-        },
-        {
-          "name": "Pursuit",
-          "seconds": 35,
-          "styles": [
-            "172 BPM",
-            "B minor",
-            "urgent low string ostinato leads",
-            "pumping straight kick",
-            "bass answers in short bites",
-            "ticking metal hi-hats",
-            "spy-thriller tension"
-          ]
-        },
-        {
-          "name": "Open",
+          "name": "Strike",
           "seconds": 40,
           "styles": [
-            "172 BPM",
-            "key change up to D minor",
-            "bold soaring synth melody",
-            "double-time breaks",
-            "wide supersaw chords",
-            "euphoric but dark",
-            "melodic drum and bass"
-          ]
+            "122 BPM",
+            "D minor",
+            "full intensity from the very first beat",
+            "the same four-note falling motif, now on huge down-tuned electric guitars",
+            "pounding live rock drums with double-kick",
+            "forge hammer and anvil hits locked to the beat",
+            "distorted synth bass riff"
+          ],
+          "from": {
+            "start": 2,
+            "end": 32,
+            "strength": "high"
+          }
         },
         {
-          "name": "Drop",
-          "seconds": 35,
-          "styles": [
-            "86 BPM half-time",
-            "E phrygian",
-            "huge half-time neurofunk drop",
-            "enormous metal impacts",
-            "grinding growling bass line that changes shape every bar",
-            "sparse drums"
-          ]
-        },
-        {
-          "name": "Tribal",
-          "seconds": 25,
-          "styles": [
-            "172 BPM",
-            "G minor",
-            "tribal toms and forge hammers alone",
-            "polyrhythmic percussion ensemble",
-            "rising arpeggio",
-            "building fast"
-          ]
-        },
-        {
-          "name": "Overdrive",
+          "name": "Banner",
           "seconds": 45,
           "styles": [
-            "172 BPM",
-            "key change up to E minor",
-            "everything at once at maximum speed",
-            "new blazing synth lead",
-            "distorted guitar accents",
-            "frantic chopped live-drum breakbeat",
-            "reese bass at full power",
-            "ends on a fill straight into the opening"
+            "122 BPM",
+            "F minor",
+            "the same soaring lead melody, now a battle anthem",
+            "full brass and string section",
+            "driving tom-heavy drums with crashing cymbals",
+            "electric guitar power chords underneath",
+            "heroic and furious"
           ],
+          "from": {
+            "start": 76,
+            "end": 106,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Press",
+          "seconds": 30,
+          "styles": [
+            "122 BPM half-time feel",
+            "B-flat phrygian",
+            "crushing half-time breakdown",
+            "giant steel impacts on every downbeat",
+            "brutal down-tuned guitar riff",
+            "sub bass drops",
+            "heavier and angrier"
+          ],
+          "from": {
+            "start": 121,
+            "end": 150,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Sparks",
+          "seconds": 35,
+          "styles": [
+            "122 BPM",
+            "D minor",
+            "no electric guitar at all",
+            "fast glittering sixteenth-note arpeggio leads",
+            "relentless war toms and stomping kick",
+            "growling synth bass",
+            "short stabbing strings"
+          ],
+          "from": {
+            "start": 41,
+            "end": 71,
+            "strength": "medium"
+          }
+        },
+        {
+          "name": "Hunt",
+          "seconds": 35,
+          "styles": [
+            "122 BPM",
+            "G minor",
+            "urgent staccato cello ostinato",
+            "four-on-the-floor kick with anvils on the off-beat",
+            "palm-muted guitar gallop",
+            "rising brass stabs",
+            "danger closing in"
+          ],
+          "from": {
+            "start": 156,
+            "end": 186,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Onslaught",
+          "seconds": 45,
+          "styles": [
+            "122 BPM",
+            "key change to E minor then D minor",
+            "everything together at maximum power",
+            "soaring lead melody with a screaming guitar counter-melody",
+            "double-kick and orchestral drums",
+            "anvils on every beat",
+            "full brass",
+            "ends on a drum fill straight into the opening riff"
+          ],
+          "from": {
+            "start": 196,
+            "end": 226,
+            "strength": "high"
+          },
           "hold": "medium"
         }
+      ]
+    },
+    "forge_battle_2": {
+      "seconds": 230,
+      "bpm": 122,
+      "lufs": -15,
+      "cutEnd": 4.2,
+      "like": "forge",
+      "prompt": "THE FOUNDRY'S OWN THEME AT WAR. The second battle version of `forge`: the same tune and tempo carried by a huge orchestra, war drums and struck steel, with guitars only at the peaks.",
+      "base": [
+        "cinematic AAA action game soundtrack",
+        "punchy modern drums",
+        "huge polished loud production, wide stereo",
+        "constant forward momentum, never sleepy",
+        "industrial steel foundry atmosphere"
       ],
-      "cutEnd": 3.8
+      "avoid": [
+        "drum and bass",
+        "breakbeat",
+        "jungle",
+        "ambient",
+        "slow",
+        "sleepy",
+        "fade in",
+        "fade out",
+        "silence",
+        "quiet intro",
+        "lo-fi",
+        "cheesy",
+        "retro chiptune"
+      ],
+      "sections": [
+        {
+          "name": "Anthem",
+          "seconds": 45,
+          "styles": [
+            "122 BPM",
+            "F minor",
+            "starts at full power on the soaring main melody",
+            "massive low brass and full string section carry the tune",
+            "thundering taiko and tom ensemble",
+            "driving kick",
+            "distorted synth bass underneath",
+            "epic and defiant"
+          ],
+          "from": {
+            "start": 76,
+            "end": 106,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Hammers",
+          "seconds": 35,
+          "styles": [
+            "122 BPM",
+            "D minor",
+            "the same four-note falling motif on snarling low brass",
+            "an ensemble of forge hammers and struck steel plates playing the groove",
+            "tight heavy kick and snare",
+            "rolling distorted analog bass"
+          ],
+          "from": {
+            "start": 2,
+            "end": 32,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Teeth",
+          "seconds": 35,
+          "styles": [
+            "122 BPM",
+            "G minor",
+            "racing staccato strings",
+            "pulsing sidechained bass",
+            "chains and shakers in fast sixteenths",
+            "brass answering in short savage bites",
+            "no guitar"
+          ],
+          "from": {
+            "start": 156,
+            "end": 186,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Collapse",
+          "seconds": 30,
+          "styles": [
+            "122 BPM half-time feel",
+            "B-flat phrygian",
+            "colossal half-time stomp",
+            "down-tuned electric guitar and tuba on the same slow riff",
+            "enormous metal impacts",
+            "space between the hits"
+          ],
+          "from": {
+            "start": 121,
+            "end": 150,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Frost",
+          "seconds": 35,
+          "styles": [
+            "122 BPM",
+            "D minor",
+            "icy fast arpeggio leads over pounding war drums",
+            "high strings in short notes",
+            "bass in long low growls",
+            "building tension with no rest"
+          ],
+          "from": {
+            "start": 41,
+            "end": 71,
+            "strength": "medium"
+          }
+        },
+        {
+          "name": "Last Stand",
+          "seconds": 50,
+          "styles": [
+            "122 BPM",
+            "key change to E minor then D minor",
+            "everything together at full power",
+            "the main melody in brass, strings and electric guitar at once",
+            "new counter-melody on top",
+            "double-kick, taikos and anvils",
+            "the biggest section of the piece",
+            "flows straight back into the opening melody"
+          ],
+          "from": {
+            "start": 196,
+            "end": 226,
+            "strength": "high"
+          },
+          "hold": "medium"
+        }
+      ]
     }
   },
   "global2": "Original high-energy score for a fast, intense science-fiction action shooter set aboard a frozen deep-space cryogenic station run by a cold, controlling AI. Instrumental only. Starts IMMEDIATELY at full groove and full tempo from the very first second: no slow intro, no ambient build-up, no fade-in, no sparse opening. Constant rhythmic drive and forward momentum throughout, punchy modern drums, pumping sidechained synth bass, aggressive analog synthesizers and arpeggios, cinematic hits. Evolves every 20 to 30 seconds with new sections and at least one key change, never static. Big, polished, loud modern game-soundtrack production, wide stereo. Seamless loop: ends at full energy and flows back into the opening, no fade-out, no final hit. Avoid: slow tempo, sleepy, ambient drone, meditative, lo-fi, vocals, lyrics, cheesy chiptune, comedic."

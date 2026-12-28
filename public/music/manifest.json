@@ -98,26 +98,50 @@
    "seconds": 45,
    "body": 0
   },
-  "forge_fight": {
-   "file": "forge_fight.mp3",
-   "sig": "911b7079",
-   "bpm": 150,
-   "seconds": 215,
-   "body": 0
-  },
   "forge": {
    "file": "forge.mp3",
    "sig": "508fa855",
    "bpm": 122,
    "seconds": 240,
-   "body": 0
+   "body": 0,
+   "marks": [
+    0,
+    40,
+    75,
+    120,
+    155,
+    195
+   ]
   },
-  "forge_fight_2": {
-   "file": "forge_fight_2.mp3",
-   "sig": "6875530a",
-   "bpm": 172,
-   "seconds": 215,
-   "body": 0
+  "forge_battle_2": {
+   "file": "forge_battle_2.mp3",
+   "sig": "ded44297",
+   "bpm": 122,
+   "seconds": 230,
+   "body": 0,
+   "marks": [
+    0,
+    45,
+    80,
+    115,
+    145,
+    180
+   ]
+  },
+  "forge_battle": {
+   "file": "forge_battle.mp3",
+   "sig": "4a40dc4e",
+   "bpm": 122,
+   "seconds": 230,
+   "body": 0,
+   "marks": [
+    0,
+    40,
+    85,
+    115,
+    150,
+    185
+   ]
   }
  }
 }

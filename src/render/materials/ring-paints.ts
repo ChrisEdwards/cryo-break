@@ -14,8 +14,9 @@ export interface RingPaint {
   /** `slots` is polished plate with rows of square holes 5 cm apart, cut in the shader so they stay crisp at your feet. */
   /** `stitch` is padding quilted in diamonds 26 cm across, also worked out in the shader. The shape's uv decides where they fall.
    * `braid` is woven sleeving in 12 mm strands, for hoses: make the tube 42 mm in radius, or a multiple, and the weave meets itself. */
+  /** `blocks` is ceramic in 1.2 m blocks, their joints drawn in the shader so they hold together across a hall. Lay the uv so a block ends on a multiple of 1.2. */
   /** `chipped` is a working machine's paint: knocked through to rust-red primer and then steel, along every edge and in nicks across the flats. */
-  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid' | 'chipped';
+  wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid' | 'chipped' | 'blocks';
   /** Kept dry and wiped down for eleven years: no damp has run down it, and its tone hardly drifts. */
   clean?: boolean;
   /** Metres per repeat, if not the layer's own. */
@@ -162,8 +163,10 @@ export const RING_PAINTS = p({
   // Foundry. Scorch and traffic are local to the work, never in the repeating tile.
   boneCeramic: { layer: 'ceramic', tint: 0xcdc5b9, metal: 0, wear: 'chalk' },
   scorchedCeramic: { layer: 'ceramic', tint: 0xc4b4a1, metal: 0, rough: 0.09, wear: 'chalk' },
-  hullBlack: { layer: 'steel', tint: 0x2b3039, metal: 0.22, rough: 0.06, relief: 0.22, wear: 'chipped' },
-  foundryOrange: { layer: 'kilnEnamel', tint: 0xb4501c, metal: 0.08, rough: 0.1, relief: 0.6, wear: 'chipped' },
+  hallCeramic: { layer: 'ceramic', tint: 0xcdc5b9, metal: 0, wear: 'blocks' },
+  hallScorched: { layer: 'ceramic', tint: 0xc4b4a1, metal: 0, rough: 0.09, wear: 'blocks' },
+  hullBlack: { layer: 'steel', tint: 0x2c2d30, metal: 0.22, rough: 0.06, relief: 0.22, wear: 'chipped' },
+  foundryOrange: { layer: 'kilnEnamel', tint: 0xb0651f, metal: 0.08, rough: 0.1, relief: 0.6, wear: 'chipped' },
   foundryBlue: { layer: 'steel', tint: 0x1f3458, metal: 0.1, rough: 0.12, relief: 0.25, wear: 'chipped' },
   foundryAmber: { layer: 'kilnEnamel', tint: 0xc9811a, metal: 0.08, rough: 0.12, relief: 0.6, wear: 'chipped' },
   sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },

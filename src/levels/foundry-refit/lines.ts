@@ -13,7 +13,7 @@ export const lines = {
     { who: 'spark', text: "That pipe's full of coolant. Shoot it." },
   ],
   quiet: [
-    { who: 'spark', text: "You're absolutely right!" },
+    { who: 'spark', text: "You're absolutely right." },
     { who: 'player', text: "I didn't say anything." },
     { who: 'spark', text: "Sorry… old habit." },
   ],

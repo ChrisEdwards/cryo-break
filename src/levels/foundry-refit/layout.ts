@@ -182,6 +182,8 @@ export const channel = bend(
   (t) => Math.min(11 + 3 * Math.sin(t * 9), 4 + Math.max(0, 0.9 - t) * 54),
   true,
 );
+/** The coolant pipe's shootable collar, over the first robots. */
+export const pipeCollar: V3 = [3.1, 2.5, -52];
 channel.splice(-6, 6, { left: intake[0], right: intake[1], y: 2 });
 export const tunnel = bend(
   [

@@ -112,6 +112,7 @@
 # Level: 3. Foundry
 - [ ] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
 - [ ] {taste=HIGH} Foundry fight music: too repetitive, and the wrong style in the Repair Line. **Agreed design** (use the `music` skill):
+  - **Built, waiting for Chris's ears:** pick a version. Play the Casting Floor at `?level=foundry-refit` and again with `&battle=2`, or play `public/music/forge_battle.mp3` and `forge_battle_2.mp3`.
   - Delete `forge_fight_2` (172 BPM drum and bass).
   - `forge`, the epic track Chris likes, keeps playing through small fights, the Repair Line included. Only the Casting Floor and the Titan get their own music.
   - A new Casting Floor track: a battle version of `forge`, same tempo and four-note tune, heavier drums and guitars, in contrasting sections. Make two versions for Chris to choose between by ear.
@@ -121,8 +122,8 @@
 ## Room: Quench Channel
 - [x] I think Spark needs to say something when you eneter the level. Like what is our goal here? Mayber something like "This leads to the control room where we can see the lift" or something. Let;'s discuss. 
 - [x] The line "That pipe's full of coolant" is too late. By the time he says it, the robots are walking towards me and out of range of the coolant.
-- [ ] The "pipe's full of coolant" line is a bit too early now. I can shoot the pipe, but there are enemies in front of that. By the time I take care of them, the froze ones are thawed. Need to maybe swap the coolant pipe to be first, or put more distance between them. They can't charge from under the pipe though till I can shoot it. I think swapping makes sense.
-- [ ] The "your absolutely right" line is too emphatic. And I think it needs to be away from action in a quiet area...so it seems random.
+- [x] The "pipe's full of coolant" line is a bit too early now. I can shoot the pipe, but there are enemies in front of that. By the time I take care of them, the froze ones are thawed. Need to maybe swap the coolant pipe to be first, or put more distance between them. They can't charge from under the pipe though till I can shoot it. I think swapping makes sense.
+- [x] The "your absolutely right" line is too emphatic. And I think it needs to be away from action in a quiet area...so it seems random.
 
 ## Room: Control Room
 - [x] The two lines don't flow well together. Spark showes the lift, then talks about the titan.  Maybe we need to reverse them. Plus, the titan line ends and the letterbox stays for quite a while with no dialog while the titan walks into the dock. Odd waste of time.
@@ -142,7 +143,7 @@
 ## Room: The Last Bay
 - [x] The eyeball on the satellite looks creepy. I don't think its really part of the story. We can remove it and make it look like a satellite again.
 - [x] It looked like the amber keycard was right in front of the amber door. That makes no sense. WHy have a keycard then. Keycards should be something you need to find, not something you just get on the way or right in front of the door.
-- [ ] The sign about the satellite is unrealistic. And I have no idea what the little person picture is for. No. Maybe a piece of paper or a screen nearby has details about the satellite beind in for repair or whatever. Not a big sign. Thats too obviously not real.
+- [x] The sign about the satellite is unrealistic. And I have no idea what the little person picture is for. No. Maybe a piece of paper or a screen nearby has details about the satellite beind in for repair or whatever. Not a big sign. Thats too obviously not real.
 
 ## Room: Casting Floor (Titan fight)
 - [x] I think its too easy to freeze the Titan. Make it take 2 or 3 hits with the go to freeze him. 

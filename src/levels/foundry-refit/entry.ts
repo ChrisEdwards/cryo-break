@@ -1,6 +1,6 @@
 import { Strider } from '../../game/enemies';
 import { T } from '../../tuning';
-import { galleryPaths } from './layout';
+import { galleryPaths, pipeCollar } from './layout';
 import type { Crawler } from '../../game/crawler';
 import { groundNavigation } from '../hydroponics/ground-navigation';
 import { Vector3 } from 'three';
@@ -9,16 +9,18 @@ import type { LevelBuilder } from '../../game/level';
 
 export function entry(b: LevelBuilder) {
   b.data.waves.push(
-    { id: 'channel', trigger: 'under_grate', onDone: 'channel_clear', waves: [[
-      { type: 'crawler', pos: [4.6, 2.1, -55.8], hang: true },
-      { type: 'crawler', pos: [6.3, 2.1, -55.5], hang: true },
-      { type: 'crawler', pos: [1, -2, -42] },
-      { type: 'crawler', pos: [3, -2, -41] },
-      { type: 'torch', pos: [2, -2, -43] },
+    // The pipe's crew comes first, so nothing stands between you and the robots you froze.
+    { id: 'channel', trigger: 'channel_live', onDone: 'channel_clear', waves: [[
+      { type: 'crawler', pos: [2, -2, -52] },
+      { type: 'crawler', pos: [4.4, -2, -51] },
+      { type: 'torch', pos: [3.2, -2, -53] },
     ], [
-      { type: 'torch', pos: [4, -2, -33] },
-      { type: 'wasp', pos: [6, 1, -30] },
-      { type: 'crawler', pos: [6, -2, -31] },
+      { type: 'crawler', pos: [2.8, 2.1, -37.8], hang: true },
+      { type: 'crawler', pos: [4.5, 2.1, -37.5], hang: true },
+    ], [
+      { type: 'torch', pos: [4.5, -2, -27] },
+      { type: 'wasp', pos: [6, 1, -25] },
+      { type: 'crawler', pos: [6, -2, -25.5] },
     ]] },
     { id: 'gallery', trigger: 'in_gallery', onDone: 'gallery_clear', waves: [[
       { type: 'wasp', pos: [-30, 4, 17] },
@@ -48,7 +50,7 @@ export function entry(b: LevelBuilder) {
 
 // A shot at the collar vents the pipe down into the channel, beneath the grating.
 export function fitPipe(g: Game) {
-  const at = new Vector3(1.5, 2.5, -42);
+  const at = new Vector3(...pipeCollar);
   const flange = g.physics.addStaticBox(at, new Vector3(0.51, 0.76, 0.76), undefined, {
     onHit() {
       if (g.flags.has('pipe_burst')) return;
@@ -57,7 +59,10 @@ export function fitPipe(g: Game) {
         const jet = at.clone().setY(1.8 - i * 0.65);
         g.fx.frostCloud(jet, 1 + i * 0.45);
         for (const e of g.enemies) {
-          if (!e.dead && e.frozen <= 0 && e.chest.distanceTo(jet) < 1.5 + i * 0.55) e.freeze();
+          if (!e.dead && e.frozen <= 0 && e.chest.distanceTo(jet) < 1.5 + i * 0.55) {
+            e.freeze();
+            e.frozen = T.foundry.pipeFrozen;
+          }
         }
       });
       g.physics.owners.delete(flange.handle);
@@ -89,7 +94,7 @@ export function readyCrews(g: Game) {
         e.visibleLock = T.foundry.beamFire;
         e.tellGap = T.foundry.closeGap; // includes the anchor before the lens lights up
       }
-      if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -51, start: -60, speed: 6.8 };
+      if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -33, start: -44, speed: 6.8 };
       // Quench splashes alert everything within 20 m, including the pit below the lesson.
       if (wave.def.id === 'casting' || !wave.stages[0].includes(e)) e.stowed = true;
       if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;

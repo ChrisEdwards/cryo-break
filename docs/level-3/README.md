@@ -26,7 +26,7 @@ Heights are metres above the casting floor; x east, z south.
 
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
-| 1 | **Quench channel** | passage fight | 2 | An S-bend. In at 0, down 2 into the frozen trench, up to +2 | Out of the riser. First robots, under a coolant pipe you can shoot; you see crawlers' feet through a grating overhead first |
+| 1 | **Quench channel** | passage fight | 2 | An S-bend. In at 0, down 2 into the frozen trench, up to +2 | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a grating overhead |
 | 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The Titan walks past, chest at your eye level, then the lift's gate behind it |
 | 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
 | 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
