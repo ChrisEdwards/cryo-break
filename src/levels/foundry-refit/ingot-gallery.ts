@@ -54,7 +54,7 @@ function stock() {
 }
 
 export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
-  lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.47);
+  lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4);
   const floor = floorPlan(b, {
     name: 'stock-floor',
     outline: gallery,

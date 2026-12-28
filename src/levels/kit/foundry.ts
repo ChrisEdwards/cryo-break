@@ -49,7 +49,7 @@ export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) 
 const BLOCK = 1.2;
 export type Heat = 'clean' | 'scorched' | 'repair';
 /** One field of blocks, cropped to the opening. Joint shadows share vertices' shade with the smoke. */
-function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number, block: number) {
+function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, roof: number, heat: Heat, seed: number, block: number) {
   const width = right - left, mid = (left + right) / 2, kick = Math.min(top, floor + 1.2);
   p.add('black', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
   if (bottom < kick) {
@@ -68,13 +68,22 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
     const edge = (block > 1 ? 3.05 : 1.68) + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
     return heat === 'clean' ? 0 : Math.min(1, Math.max(0, (edge - v) * 0.64));
   };
+  // Measure from the room limits so lintels and sills do not start new bands of soot.
+  const wallShade = (y: number) => {
+    if (block > 1) return 0.69;
+    const height = roof - floor;
+    const crown = Math.min(1, (roof - y) / Math.min(6, height * 0.36));
+    const foot = Math.min(1, (y - floor - 1.2) / Math.min(3, height * 0.24));
+    const ceramic = height < 5 ? 0.8 : 0.44;
+    return ceramic * (0.09 + 0.91 * crown) * (0.48 + 0.52 * foot);
+  };
   // All blocks are one flush skin. Its joints are in the paint, and each block takes a different part of the ceramic.
   const skins = { hallCeramic: new Faces(), hallScorched: new Faces() };
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x0 = left + i * w, y0 = lo + j * h, x = x0 + w / 2, y = y0 + h / 2;
     const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
-    const lot = 0.69 * (fresh ? 1.27 : 0.98 + 0.1 * (hash(seed, x, y) - 0.5));
-    const shade = (px: number, py: number) => lot * (fresh ? 1 : 1 - 0.38 * smoke(px, py));
+    const lot = (fresh ? 1.27 : 0.98 + 0.1 * (hash(seed, x, y) - 0.5));
+    const shade = (px: number, py: number) => wallShade(py) * lot * (fresh ? 1 : 1 - 0.38 * smoke(px, py));
     const u = BLOCK * Math.floor(97 * hash(seed + 3, x, y)), v = BLOCK * Math.floor(89 * hash(seed + 7, y, x));
     skins[!fresh && smoke(x, y) > 0.32 ? 'hallScorched' : 'hallCeramic'].flat(
       [x0, y0, 0.08], [x0 + w, y0, 0.08], [x0 + w, y0 + h, 0.08], [x0, y0 + h, 0.08],
@@ -97,7 +106,7 @@ export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), 
       if (i < n && o.bay?.({ edge: run.edge, index: i, x0: x, x1: x + step, run }) !== null) {
         const gaps = run.gaps.filter(g => g.to > x && g.from < x + step).map(g => ({ ...g, from: g.from - x, to: g.to - x }));
         const roof = Math.min(height(x),height(x + step),height(x + step / 2));
-        for (const s of spans(step, o.floor, roof, gaps)) lining(p, x + s.x0, x + s.x1, s.y0, s.y1, o.floor,
+        for (const s of spans(step, o.floor, roof, gaps)) lining(p, x + s.x0, x + s.x1, s.y0, s.y1, o.floor, roof,
           typeof heat === 'function' ? heat(run.edge, i) : heat, (o.seed ?? 0) + run.edge * 11, options.block ?? 0.6);
       }
       if (options.frames !== false && (i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23))

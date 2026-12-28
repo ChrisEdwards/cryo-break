@@ -140,7 +140,7 @@ function board(w: number, h: number) {
   return p;
 }
 export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
-  lining(b, 'crib', crib, 0, 6, gaps, 'clean', 0.43);
+  lining(b, 'crib', crib, 0, 6, gaps, 'clean', 0.4);
   const floor = floorPlan(b, {
     name: 'tool-floor',
     outline: crib,

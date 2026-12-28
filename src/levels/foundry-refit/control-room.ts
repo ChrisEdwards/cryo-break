@@ -174,7 +174,7 @@ function planningTable(b: LevelBuilder) {
   b.geo(glass, box(2.88, 0.016, 2.88, 0.006).translate(-11.5, 2.982, -3.5), { castShadow: false });
 }
 export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
-  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.34);
+  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.4);
   paddedRoof(b, control, 5.6);
   deck(
     b,

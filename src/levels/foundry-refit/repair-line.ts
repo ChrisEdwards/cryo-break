@@ -114,7 +114,7 @@ function pattern(i: number) {
 }
 
 export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnType<typeof strip>[], entry: L.Point[], end: L.Point[]) {
-  lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.32);
+  lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.4);
   const floor = floorPlan(b, {
     name: 'service-deck',
     outline: L.repairOutline,
