@@ -8,7 +8,7 @@ const metal = (color: number, metalness = 0.55, roughness = 0.48) => new T.MeshS
 // The bright annulus, padded skirting, door and panel joints in the reflection.
 // Use the reflected world ray for the moving highlights, even on the tiny folds.
 function polished(gold: boolean) {
-  const m = metal(gold ? 0xda8b21 : 0xadb1b6, 0.92, 0.38);
+  const m = metal(gold ? 0xda8b21 : 0xadb1b6, 0.92, 0.35);
   m.side = T.DoubleSide;
   m.customProgramCacheKey = () => (gold ? 'orbital-blanket' : 'orbital-tank');
   m.onBeforeCompile = (s) => {
@@ -20,9 +20,9 @@ function polished(gold: boolean) {
  float pad=smoothstep(.10,.17,abs(ray.y+.28));
  float joints=smoothstep(.012,.08,abs(sin(a*16.)));
  float ring=1.-smoothstep(.043,.069,abs(ray.y-.862));
- float room=(.09+.38*pad)*(.44+.56*joints)*smoothstep(.12,.37,abs(ray.x+.68)+abs(ray.y));
- vec3 tint=${gold ? 'vec3(1.,.405,.057)' : 'vec3(.92,.9,.88)'};
- outgoingLight=outgoingLight*.38+tint*(room+ring*1.45)+vec3(ring*.22);
+ float room=(.021+.298*pad)*(.16+.84*joints)*(.76+.24*sin(a*5.+ray.y*8.))*smoothstep(.12,.37,abs(ray.x+.68)+abs(ray.y));
+ vec3 tint=${gold ? 'vec3(1.,.334,.027)' : 'vec3(.92,.9,.88)'};
+ outgoingLight=outgoingLight*.28+tint*(room+ring*1.45+.31*pow(max(0.,ray.y),6.))+vec3(ring*.22);
  #include <opaque_fragment>`,
     );
   };
@@ -36,7 +36,7 @@ function blanket(w: number, h: number, seed: number) {
       q = v.y * 39 - seed;
     const fade = Math.min(1, Math.max(0, Math.min(w / 2 - Math.abs(v.x), h / 2 - Math.abs(v.y)) * 32));
     const ridge = Math.abs(sin(u * 0.44 + sin(q * 0.53) + q * 0.46));
-    v.z = fade * (0.009 + 0.02 * ridge + 0.006 * sin(u * 1.47 + q * 2.7) + 0.004 * cos(q * 3.25 - u));
+    v.z = fade * (0.009 + 0.029 * ridge + 0.006 * sin(u * 1.47 + q * 2.7) + 0.004 * cos(q * 3.25 - u));
     v.x += fade * 0.004 * sin(q * 5 + u);
     v.y += fade * 0.004 * cos(q + u * 6);
   }).toNonIndexed();
@@ -54,7 +54,7 @@ export function orbital() {
     rubber = metal(0x19181c, 0.03, 0.84),
     red = metal(0xb0111c, 0.03, 0.83),
     white = metal(0xe6e3db, 0.14, 0.61),
-    blue = metal(0x102457, 0.47, 0.34),
+    blue = metal(0x193d84, 0.47, 0.34),
     gold = polished(true),
     silver = polished(false);
   const add = (m: T.Material, ...gs: T.BufferGeometry[]) => k.add(m, ...gs.map((g) => g.deleteAttribute('color')));
@@ -135,8 +135,6 @@ export function orbital() {
       add(dark, at(torus(r, 0.014, 6, 40), s * x, 1.68, 0, 0, PI / 2));
       add(steel, at(boltRing(r, 22, 0.011, 0.023), s * (x + 0.008), 1.68, 0, 0, PI / 2));
     }
-    add(steel, at(cbox(0.078, 0.042, 0.444), s * 0.941, 1.039, 0));
-    for (let i = 0; i < 4; i++) line([s * 0.723, 1.188, 0.21 - i * 0.13], [s * 0.94, 1.047, 0.21 - i * 0.13], 0.017);
     for (const y of [1.342, 2.018]) {
       add(steel, at(cbox(0.771, 0.025, 0.024), s * 0.914, y, 0, 0, PI / 2));
     }
@@ -180,6 +178,37 @@ export function orbital() {
       bolt(s * 0.563, y + 0.035, 0.58, 0.006);
     }
     for (const y of [1.38, 1.97]) add(steel, at(cbox(0.138, 0.051, 0.008, 0.002), s * 0.705, y, 0.581, 0, 0, s * y * 0.22));
+  }
+  // The foil turns over the hexagonal service rim. Keep the exposed dark
+  // reveal between the gasket and the brackets even on the short diagonals.
+  const rim: V3[] = [
+    [-0.364, 2.049, 0.581],
+    [0.364, 2.049, 0.581],
+    [0.515, 1.771, 0.581],
+    [0.515, 1.581, 0.581],
+    [0.364, 1.311, 0.581],
+    [-0.364, 1.311, 0.581],
+    [-0.515, 1.581, 0.581],
+    [-0.515, 1.771, 0.581],
+  ];
+  for (let i = 0; i < rim.length; i++) {
+    const a = rim[i],
+      b = rim[(i + 1) % rim.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const angle = Math.atan2(dy, dx),
+      x = (a[0] + b[0]) / 2,
+      y = (a[1] + b[1]) / 2;
+    line(a, b, 0.023, steel);
+    line([a[0] * 0.956, 1.68 + (a[1] - 1.68) * 0.95, 0.544], [b[0] * 0.956, 1.68 + (b[1] - 1.68) * 0.95, 0.544], 0.014, dark);
+    if (i % 2 === 1) add(gold, at(blanket(0.351, 0.154, i), x - 0.079 * sin(angle), y + 0.079 * cos(angle), 0.568, 0, 0, angle));
+    for (let j = 0; j < 5; j++) bolt(a[0] + (dx * j) / 5, a[1] + (dy * j) / 5, 0.603, 0.007);
+  }
+  for (const s of [-1, 1]) {
+    add(gold, at(blanket(1.71, 0.117, s * 4), 0, 2.069, 0.503 * s, -0.77 * s, s < 0 ? PI : 0));
+    for (let j = 0; j < 8; j++) add(steel, at(cbox(0.027, 0.066, 0.035, 0.003), (j - 3.5) * 0.214, 2.053, 0.562 * s));
+    line([s * 0.907, 2.078, -0.474], [s * 0.907, 2.078, 0.474], 0.021);
+    for (let j = 0; j < 4; j++) add(steel, at(torus(0.039, 0.008), s * 0.925, 2.059, 0.3 - j * 0.2, 0, PI / 2));
   }
   // The loose silver backing rolls across the lower sill.
   add(silver, at(blanket(0.35, 0.123, 5), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
@@ -262,36 +291,87 @@ export function orbital() {
       ],
       0.008,
     );
+  for (const x of [-0.193, 0.098, 0.28]) {
+    const y = x < 0 ? 1.361 : 1.956;
+    wire(
+      [
+        [x - 0.066, y, 0.417],
+        [x - 0.066, y, 0.503],
+        [x + 0.066, y, 0.503],
+        [x + 0.066, y, 0.421],
+      ],
+      0.009,
+    );
+    for (const t of [-1, 1]) add(steel, at(cyl(0.016, 0.024, 6), x + t * 0.055, y, 0.503, 0, 0, PI / 2));
+  }
   // Welded vessels and the plumbing between the saddles.
-  for (const s of [-1, 1])
+  for (const s of [-1, 1]) {
+    const x = 0.545 * s,
+      z = 0.487;
+    add(silver, at(new T.SphereGeometry(0.176, 32, 20), x, 1.052, z));
+    add(
+      steel,
+      at(torus(0.176, 0.006, 6, 36), x, 1.052, z, PI / 2),
+      at(cyl(0.047, 0.06, 12), x, 1.24, z),
+      at(cyl(0.069, 0.056, 12), x, 0.869, z),
+    );
+    for (const y of [0.85, 1.264]) add(steel, at(cbox(0.415, 0.04, 0.384, 0.01), x, y, z));
+    for (const e of [-1, 1]) {
+      line([x + e * 0.19, 0.85, z], [x + e * 0.19, 1.29, z], 0.015);
+      add(dark, at(cyl(0.025, 0.043, 6), x + e * 0.19, 0.886, z));
+    }
+    wire(
+      [
+        [x, 1.22, z],
+        [x, 1.24, 0.688],
+        [s * 0.282, 1.24, 0.688],
+        [s * 0.246, 1.194, 0.61],
+        [s * 0.246, 1.04, 0.61],
+        [s * 0.246, 1.04, 0.363],
+      ],
+      0.011,
+    );
+    add(steel, at(cyl(0.028, 0.074, 6), s * 0.246, 1.04, 0.446, PI / 2), at(cbox(0.2, 0.104, 0.192), x, 0.799, z));
+  }
+  // Two recessed end bottles leave the harness outlet clear.
+  for (const end of [-1, 1]) {
+    const x = end * 0.888;
+    add(silver, at(new T.SphereGeometry(0.165, 32, 20), x, 1.053, 0));
+    add(
+      steel,
+      at(torus(0.165, 0.005, 6, 36), x, 1.053, 0, PI / 2),
+      at(cyl(0.046, 0.071, 12), x, 1.23, 0),
+      at(cyl(0.052, 0.087, 12), x, 0.861, 0),
+    );
+    for (const y of [0.832, 1.274]) add(steel, at(cbox(0.52, 0.036, 0.433), x - end * 0.05, y, 0));
     for (const t of [-1, 1]) {
-      const x = 0.545 * s,
-        z = 0.487 * t;
-      add(silver, at(new T.SphereGeometry(0.176, 32, 20), x, 1.052, z));
-      add(
-        steel,
-        at(torus(0.176, 0.006, 6, 36), x, 1.052, z, PI / 2),
-        at(cyl(0.047, 0.06, 12), x, 1.24, z),
-        at(cyl(0.069, 0.056, 12), x, 0.869, z),
-      );
-      for (const y of [0.85, 1.264]) add(steel, at(cbox(0.415, 0.04, 0.384, 0.01), x, y, z));
-      for (const e of [-1, 1]) {
-        line([x + e * 0.19, 0.85, z], [x + e * 0.19, 1.29, z], 0.015);
-        add(dark, at(cyl(0.025, 0.043, 6), x + e * 0.19, 0.886, z));
-      }
+      line([x, 0.833, t * 0.19], [x, 1.286, t * 0.19], 0.014);
       wire(
         [
-          [x, 1.22, z],
-          [x, 1.24, 0.688 * t],
-          [s * 0.282, 1.24, 0.688 * t],
-          [s * 0.246, 1.194, 0.61 * t],
-          [s * 0.246, 1.04, 0.61 * t],
-          [s * 0.246, 1.04, 0.363 * t],
+          [x, 1.24, 0],
+          [end * 1.071, 1.24, 0],
+          [end * 1.071, 0.975, t * 0.145],
+          [x, 0.861, t * 0.19],
         ],
-        0.011,
+        0.009,
       );
-      add(steel, at(cyl(0.028, 0.074, 6), s * 0.246, 1.04, 0.446 * t, PI / 2), at(cbox(0.2, 0.104, 0.192), x, 0.799, z));
     }
+  }
+  // Wear pads on the two rear mounts and twin return lines under the keel.
+  for (const x of [-0.55, 0.55]) {
+    add(steel, at(cbox(0.23, 0.078, 0.327), x, 0.79, -0.337));
+    add(dark, at(cbox(0.183, 0.098, 0.32), x, 0.862, -0.337));
+    for (const y of [0.966, 1.16])
+      wire(
+        [
+          [x, y, -0.348],
+          [x, y, -0.461],
+          [x * 0.36, y, -0.461],
+          [x * 0.36, y, -0.371],
+        ],
+        0.016,
+      );
+  }
   // Bell, liner and gimbal.
   add(
     dark,
@@ -342,20 +422,20 @@ export function orbital() {
   }
   for (const s of [-1, 1]) {
     // Hinged, folded arrays.
-    const tilt = s * 0.23;
+    const tilt = s * 0.35;
     for (const t of [-1, 1]) {
       add(steel, at(cbox(1.67, 0.038, 0.525, 0.005), 0, 2.165 + t * 0.028, s * 0.302, tilt));
     }
     for (let j = 0; j < 12; j++)
       for (let i = -1; i <= 1; i++) {
         const x = (j - 5.5) * 0.132,
-          z = s * 0.302 + i * 0.154;
-        add(blue, at(new T.BoxGeometry(0.128, 0.009, 0.149), x, 2.222 - i * s * 0.036, z, tilt));
+          z = s * 0.302 + i * 0.145;
+        add(blue, at(new T.BoxGeometry(0.128, 0.009, 0.149), x, 2.222 - i * s * 0.053, z, tilt));
         for (let a = -1; a <= 1; a++)
-          add(steel, at(new T.BoxGeometry(0.0013, 0.001, 0.147), x + a * 0.035, 2.227 - i * s * 0.036, z, tilt));
+          add(steel, at(new T.BoxGeometry(0.0013, 0.001, 0.147), x + a * 0.035, 2.227 - i * s * 0.053, z, tilt));
       }
     for (const x of [-0.811, 0, 0.811])
-      add(steel, at(cbox(0.025, 0.104, 0.548, 0.004), x, 2.172, s * 0.302, tilt), at(cyl(0.044, 0.099), x, 2.227, 0, 0, 0, PI / 2));
+      add(steel, at(cbox(0.025, 0.104, 0.548, 0.004), x, 2.172, s * 0.302, tilt), at(cyl(0.044, 0.099), x, 2.254, 0, 0, 0, PI / 2));
   }
   // Folded safety flags.
   for (const [x, y, z] of [
@@ -394,6 +474,16 @@ export function orbital() {
       add(steel, at(cbox(0.113, 0.019, 0.087, 0.005), x + 0.105, 0.226, z));
     }
   add(steel, at(torus(0.038, 0.007), -0.476, 0.666, 0.856));
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) {
+      const x = s * 1.125,
+        z = t * 0.788;
+      for (const y of [0.315, 0.544]) add(steel, at(cbox(0.151, 0.018, 0.155, 0.004), x, y, z));
+      for (const e of [-1, 1]) bolt(x + e * 0.035, 0.602, z + 0.053);
+      line([x - s * 0.145, 0.614, z + t * 0.045], [x - s * 0.145, 0.614, z + t * 0.129], 0.013);
+      line([x - s * 0.331, 0.614, z + t * 0.045], [x - s * 0.331, 0.614, z + t * 0.129], 0.013);
+      line([x - s * 0.145, 0.614, z + t * 0.129], [x - s * 0.331, 0.614, z + t * 0.129], 0.013);
+    }
   // Removed access hatch against the outer rail.
   const panel = (m: T.Material, g: T.BufferGeometry) => add(m, at(g, 0.801, 0.437, 1.024, -0.39, -0.17));
   panel(steel, cbox(0.902, 0.872, 0.043, 0.014));

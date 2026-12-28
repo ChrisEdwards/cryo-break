@@ -11,7 +11,8 @@ export function clearance(b: LevelBuilder) {
     b.physics.addStaticBox(new Vector3(...centre).applyQuaternion(q).add(new Vector3(...base)), new Vector3(...half), q);
   }
   block(station, heading, [0, 0.354, 0], [1.187, 0.354, 0.853]);
-  block(station, heading, [0, 1.47, 0], [0.934, 0.78, 0.669]);
+  block(station, heading, [0, 1.47, 0], [0.934, 0.814, 0.669]);
+  block(station, heading, [0, 1.053, 0], [1.091, 0.232, 0.217]);
   block(station, heading, [-1.267, 1.68, 0], [0.36, 0.252, 0.252]);
   block(station, heading, [1.235, 1.68, 0], [0.33, 0.258, 0.258]);
   block(station, heading, [0.8, 0.439, 1.038], [0.456, 0.439, 0.187]);
