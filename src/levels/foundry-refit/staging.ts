@@ -1,3 +1,5 @@
+import { orbital } from './orbital';
+import { station, heading, terminal, screenYaw } from './inspection-layout';
 import { FREIGHT, loaderRoute, tunnel } from './layout';
 import * as THREE from 'three';
 import { audio } from '../../audio';
@@ -84,28 +86,15 @@ export function crossing(g: Game) {
 }
 
 export function inspection(g: Game) {
-  const mount = new THREE.Group();
-  mount.position.set(-64, -0.54, -117);
+  const mount = orbital();
+  mount.position.set(...station);
+  mount.rotation.y = heading;
   g.scene.add(mount);
-  // Open service cradle. The satellite lies along it: engine bell left, sensor nose right, one panel folded and one off.
-  for (const x of [-1.35, 0.65]) {
-    part(g, mount, new THREE.BoxGeometry(0.3, 1.25, 1.1), 'interactive', x, -0.55, 0);
-    part(g, mount, new THREE.CylinderGeometry(0.86, 0.86, 0.23, 12), 'cover', x, 0, 0).rotation.z = Math.PI / 2;
-  }
-  part(g, mount, new THREE.BoxGeometry(2.5, 1.25, 1.25), 'cover', -0.4, 0.05, 0); // the foil-wrapped body
-  part(g, mount, new THREE.CylinderGeometry(0.63, 0.25, 0.86, 12), 'drum', -2.06, 0.05, 0).rotation.z = Math.PI / 2;
-  part(g, mount, new THREE.CylinderGeometry(0.4, 0.55, 0.5, 16), 'cover', 1.1, 0.05, 0).rotation.z = -Math.PI / 2;
-  part(g, mount, new THREE.CylinderGeometry(0.3, 0.3, 0.06, 20), 'tank', 1.37, 0.05, 0).rotation.z = Math.PI / 2; // a flat sensor window
-  for (let i = 0; i < 3; i++) part(g, mount, new THREE.BoxGeometry(1.5, 0.05, 1), 'blueCard', -0.4, 0.86 + i * 0.09, 0); // folded wing
-  const wing = part(g, mount, new THREE.BoxGeometry(3.4, 1.15, 0.05), 'blueCard', -0.4, 0.55, -1.75); // the other, on its stand
-  wing.rotation.x = -0.2;
-  const dish = part(g, mount, new THREE.SphereGeometry(0.62, 20, 8, 0, Math.PI * 2, 0, 0.95), 'cover', 0.35, 1.72, 0.1);
-  dish.rotation.x = Math.PI + 0.5;
-  part(g, mount, new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), 'drum', 0.35, 1.25, 0);
   workOrder(g, mount);
+  g.tagZone(mount, mount.position, true);
 }
 
-/** The repair's own paperwork: a clipboard on the cradle, a red tag on the open panel, and the same order on a scuffed terminal. */
+/** The repair's own paperwork: a clipboard on the cradle, the same order on a terminal. */
 function workOrder(g: Game, mount: THREE.Object3D) {
   const sheet = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
     const canvas = document.createElement('canvas');
@@ -158,37 +147,25 @@ function workOrder(g: Game, mount: THREE.Object3D) {
   };
   // Clipboard, hung by its clip from the near side of the cradle.
   const board = new THREE.Group();
-  part(g, board, new THREE.BoxGeometry(0.34, 0.46, 0.012), 'drum', 0, 0, 0);
-  part(g, board, new THREE.BoxGeometry(0.13, 0.04, 0.03), 'cover', 0, 0.22, 0.012);
+  const frame = new THREE.MeshStandardMaterial({ color: 0x4a4340, roughness: 0.55 });
+  board.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.012), frame));
+  board.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.03).translate(0, 0.22, 0.012), frame));
   const paper = new THREE.PlaneGeometry(0.3, 0.41, 6, 8), at = paper.attributes.position;
   for (let i = 0; i < at.count; i++) at.setZ(i, 0.011 + 0.014 * Math.max(0, -at.getY(i) - 0.08) / 0.12 + 0.002 * Math.sin(at.getX(i) * 24));
   paper.computeVertexNormals();
   board.add(new THREE.Mesh(paper, new THREE.MeshStandardMaterial({ map: sheet(384, 512, (c) => form(c, 384, 512, '#d9d6cc', '#2b2f36')), roughness: 0.95, side: THREE.DoubleSide })));
-  board.position.set(0.65, -0.36, 0.89);
+  board.position.set(-0.476, 0.41, 0.876);
   board.rotation.set(-0.06, 0, 0.05);
   mount.add(board);
-  // A cloth tag tied to the panel that's off.
-  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.24, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8f1f1a, roughness: 1, side: THREE.DoubleSide }));
-  tag.position.set(1.1, 0.5, -1.42);
-  tag.rotation.set(0.12, 0.2, 0.08);
-  mount.add(tag);
-  // A scuffed terminal on a tool trolley, dim, tilted back for someone standing at it.
-  const bench = new THREE.Group();
-  part(g, bench, new THREE.BoxGeometry(0.78, 0.8, 0.46), 'main', 0, 0.5, 0);
-  part(g, bench, new THREE.BoxGeometry(0.84, 0.04, 0.52), 'drum', 0, 0.92, 0);
-  for (const x of [-0.3, 0.3]) for (const z of [-0.15, 0.15])
-    part(g, bench, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), 'drum', x, 0.05, z).rotation.z = Math.PI / 2;
   const monitor = new THREE.Group();
-  part(g, monitor, new THREE.BoxGeometry(0.56, 0.42, 0.05), 'drum', 0, 0, -0.03);
-  monitor.add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshBasicMaterial({ map: sheet(704, 512, (c) => form(c, 704, 512, '#8f989c', '#1d262c')), color: 0x9a9a9a })));
-  monitor.position.set(0, 1.2, -0.06);
-  monitor.rotation.x = -0.22;
-  bench.add(monitor);
-  bench.position.set(1.95, -2.46, 2.35);
-  bench.rotation.y = Math.atan2(-7.2, 4.2);
-  mount.add(bench);
-  bench.updateWorldMatrix(true, false);
-  g.physics.addStaticBox(bench.localToWorld(new V(0, 0.48, 0)), new V(0.42, 0.48, 0.26), bench.quaternion);
+  monitor.add(new THREE.Mesh(new THREE.PlaneGeometry(0.887, 0.592), new THREE.MeshBasicMaterial({
+    map: sheet(768, 512, (c) => form(c, 768, 512, '#bbc5cb', '#101419')), color: 0xd5d7dc,
+  })));
+  monitor.position.set(...terminal);
+  monitor.rotation.y = screenYaw;
+  monitor.translateX(-0.82).translateY(1.87).translateZ(0.082);
+  g.scene.add(monitor);
+  g.tagZone(monitor, monitor.position, true);
 }
 
 export function freight(g: Game) {

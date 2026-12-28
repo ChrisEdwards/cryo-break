@@ -19,13 +19,16 @@ it('keeps the cold ladle between mould and crane with finite surfaces', () => {
   expect(draws).toBeLessThanOrEqual(6);
 });
 
-it('turns the seeker independently of its bench at the inspection pivot', async () => {
-  const { serviceSatellite } = await import('../src/levels/foundry-refit/satellite');
-  const { root, eye } = serviceSatellite();
-  expect(eye.position.toArray()).toEqual([0.45, 0.1, 1.55]);
-  const pivot = eye.position.clone();
-  eye.lookAt(3, 1, 4);
-  expect(eye.rotation.y).toBeGreaterThan(0.5);
-  expect(eye.position).toEqual(pivot);
-  expect(root.rotation.y).toBe(0);
+it('keeps the inspection model on its castors, fully surfaced and within the dolly clearance', async () => {
+  const { orbital } = await import('../src/levels/foundry-refit/orbital');
+  const { orbitalSkin } = await import('../src/levels/foundry-refit/orbital-skin');
+  const root = orbital(), bounds = new Box3().setFromObject(root);
+  expect(bounds.min.y).toBeCloseTo(0, 2);
+  expect(bounds.max.y).toBeCloseTo(2.27, 1);
+  expect(bounds.max.x - bounds.min.x).toBeCloseTo(3.2, 1);
+  expect(root.children.length).toBeLessThanOrEqual(10);
+  expect(orbitalSkin.layout().density).toBeGreaterThan(200);
+  for (const mesh of root.children as Mesh[]) {
+    for (const a of Object.values(mesh.geometry.attributes)) expect(a.array.every(Number.isFinite)).toBe(true);
+  }
 });

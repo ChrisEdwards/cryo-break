@@ -262,7 +262,6 @@ function repair(b: LevelBuilder) {
         [L.bayEntry, -3, 4],
         [L.exit, -3, 1],
       ]);
-      blockMesh(b, 'cover', new CylinderGeometry(2.4, 2.2, 1.35, 16).translate(-64, -2.325, -117));
       blockMesh(b, 'main', new CylinderGeometry(3.6, 3.6, 1, 16).translate(-64, 4, -117));
     });
     lastBay(b, gaps);

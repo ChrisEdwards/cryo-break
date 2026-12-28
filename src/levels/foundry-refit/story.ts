@@ -13,7 +13,7 @@ export function story(g: Game) {
   const loader = crossing(g),
     hoist = freight(g),
     shadow = warning(g);
-  const lens = new Vector3(-63.55, -0.54, -115.45);
+  const lens = new Vector3(-64.23, -1.32, -116.56);
   let guide: GuideHandle | undefined,
     nextStep = 0,
     hushed = false;

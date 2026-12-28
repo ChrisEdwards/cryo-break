@@ -1,0 +1,427 @@
+import * as T from 'three';
+import { Kit, at, cbox, cyl, torus, rod, lathe, warp, front, boltRing } from '../../render/models';
+import { tube, type V3 } from '../kit/shape';
+import { orbitalSkin } from './orbital-skin';
+const { PI, sin, cos } = Math;
+const tau = 2 * PI;
+const metal = (color: number, metalness = 0.55, roughness = 0.48) => new T.MeshStandardMaterial({ color, metalness, roughness });
+// The bright annulus, padded skirting, door and panel joints in the reflection.
+// Use the reflected world ray for the moving highlights, even on the tiny folds.
+function polished(gold: boolean) {
+  const m = metal(gold ? 0xda8b21 : 0xadb1b6, 0.92, 0.38);
+  m.side = T.DoubleSide;
+  m.customProgramCacheKey = () => (gold ? 'orbital-blanket' : 'orbital-tank');
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+ vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+ float a=atan(ray.x,ray.z);
+ float pad=smoothstep(.10,.17,abs(ray.y+.28));
+ float joints=smoothstep(.012,.08,abs(sin(a*16.)));
+ float ring=1.-smoothstep(.043,.069,abs(ray.y-.862));
+ float room=(.09+.38*pad)*(.44+.56*joints)*smoothstep(.12,.37,abs(ray.x+.68)+abs(ray.y));
+ vec3 tint=${gold ? 'vec3(1.,.405,.057)' : 'vec3(.92,.9,.88)'};
+ outgoingLight=outgoingLight*.38+tint*(room+ring*1.45)+vec3(ring*.22);
+ #include <opaque_fragment>`,
+    );
+  };
+  return m;
+}
+// A folded sheet with alternating taut ridges, local pinches and a flat taped hem.
+function blanket(w: number, h: number, seed: number) {
+  const g = new T.PlaneGeometry(w, h, Math.ceil(w * 52), Math.ceil(h * 52));
+  const f = warp(g, (v) => {
+    const u = v.x * 43 + seed,
+      q = v.y * 39 - seed;
+    const fade = Math.min(1, Math.max(0, Math.min(w / 2 - Math.abs(v.x), h / 2 - Math.abs(v.y)) * 32));
+    const ridge = Math.abs(sin(u * 0.44 + sin(q * 0.53) + q * 0.46));
+    v.z = fade * (0.009 + 0.02 * ridge + 0.006 * sin(u * 1.47 + q * 2.7) + 0.004 * cos(q * 3.25 - u));
+    v.x += fade * 0.004 * sin(q * 5 + u);
+    v.y += fade * 0.004 * cos(q + u * 6);
+  }).toNonIndexed();
+  f.computeVertexNormals();
+  return f;
+}
+export function orbital() {
+  const root = new T.Group(),
+    k = new Kit();
+  root.name = 'Orbital 0412';
+  const { paint } = orbitalSkin.materials();
+  orbitalSkin.build(root, { armor: paint, dark: paint, steel: paint, rubber: paint, eye: paint });
+  const steel = metal(0xb8b3aa),
+    dark = metal(0x343338, 0.35),
+    rubber = metal(0x19181c, 0.03, 0.84),
+    red = metal(0xb0111c, 0.03, 0.83),
+    white = metal(0xe6e3db, 0.14, 0.61),
+    blue = metal(0x102457, 0.47, 0.34),
+    gold = polished(true),
+    silver = polished(false);
+  const add = (m: T.Material, ...gs: T.BufferGeometry[]) => k.add(m, ...gs.map((g) => g.deleteAttribute('color')));
+  const line = (a: V3, b: V3, r = 0.013, m = steel) => add(m, rod(a, b, r, 8));
+  const bolt = (x: number, y: number, z: number, r = 0.009) => add(steel, at(cyl(r, 0.011, 6), x, y, z, PI / 2));
+  const wire = (pts: V3[], r = 0.01, m = steel) => add(m, tube(pts, r, 7));
+  // Folded nose. Each rib lands in a separate clevis at the compression band.
+  const nose = (x: number, r: number, a: number): V3 => [x, 1.68 + r * cos(a), r * sin(a)];
+  add(
+    white,
+    at(
+      warp(
+        lathe(
+          [
+            [0.242, 0.92],
+            [0.239, 1.075],
+            [0.19, 1.325],
+            [0.103, 1.539],
+            [0.072, 1.556],
+          ],
+          96,
+        ),
+        (v) => {
+          const a = Math.atan2(v.z, v.x),
+            f = 1 + 0.044 * sin(24 * a) + 0.016 * cos(11 * a + 33 * v.y);
+          v.x *= f;
+          v.z *= f;
+        },
+      ),
+      0,
+      1.68,
+      0,
+      0,
+      0,
+      PI / 2,
+    ),
+  );
+  for (let j = 0; j < 24; j++) {
+    const a = (j * tau) / 24;
+    const path = [nose(-0.92, 0.258, a), nose(-1.086, 0.255, a), nose(-1.34, 0.201, a), nose(-1.538, 0.113, a), nose(-1.581, 0.08, a)];
+    wire(path, j % 3 ? 0.007 : 0.012);
+    add(dark, at(cbox(0.053, 0.025, 0.029, 0.003), ...path[4], a));
+    if (j % 3 === 0)
+      add(steel, at(cbox(0.072, 0.032, 0.056, 0.004), ...path[0], a), at(cbox(0.04, 0.027, 0.023, 0.003), ...path[2], a));
+  }
+  for (const [x, r, w] of [
+    [-0.948, 0.248, 0.066],
+    [-1.258, 0.226, 0.064],
+    [-1.53, 0.115, 0.028],
+    [-1.592, 0.068, 0.041],
+  ]) {
+    add(x === -1.258 ? dark : steel, at(cyl(r, w, 48), x, 1.68, 0, 0, 0, PI / 2));
+    for (const e of [-1, 1]) add(steel, at(torus(r, 0.005, 5, 48), x + e * w * 0.48, 1.68, 0, 0, PI / 2));
+  }
+  add(steel, at(boltRing(0.051, 8, 0.008), -1.615, 1.68, 0, 0, -PI / 2), at(cyl(0.032, 0.045), -1.62, 1.68, 0, 0, 0, PI / 2));
+  // Edge returns close the blankets over the end bulkheads.
+  for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) {
+      add(gold, at(blanket(0.165, 0.71, 4 + s * t), s * 0.916, 1.68, t * 0.405, 0, (s * PI) / 2));
+      for (const y of [1.39, 1.68, 1.974]) add(steel, at(cbox(0.012, 0.036, 0.139, 0.003), s * 0.953, y, t * 0.414));
+      for (let i = 0; i < 7; i++) add(dark, at(cyl(0.01, 0.016, 6), s * 0.955, 1.394 + i * 0.097, t * 0.474, 0, 0, PI / 2));
+      wire(
+        [
+          [s * 0.923, 1.367, 0.378 * t],
+          [s * 1.03, 1.38, 0.307 * t],
+          [s * 1.064, 1.34, 0.292 * t],
+          [s * 1.02, 1.15, 0.244 * t],
+          [s * 0.625, 1.122, 0.246 * t],
+        ],
+        0.014,
+      );
+      add(steel, at(cyl(0.03, 0.104, 6), s * 0.89, 1.122, 0.246 * t, 0, 0, PI / 2));
+    }
+    for (const [r, x] of [
+      [0.29, 0.963],
+      [0.336, 0.938],
+    ]) {
+      add(dark, at(torus(r, 0.014, 6, 40), s * x, 1.68, 0, 0, PI / 2));
+      add(steel, at(boltRing(r, 22, 0.011, 0.023), s * (x + 0.008), 1.68, 0, 0, PI / 2));
+    }
+    add(steel, at(cbox(0.078, 0.042, 0.444), s * 0.941, 1.039, 0));
+    for (let i = 0; i < 4; i++) line([s * 0.723, 1.188, 0.21 - i * 0.13], [s * 0.94, 1.047, 0.21 - i * 0.13], 0.017);
+    for (const y of [1.342, 2.018]) {
+      add(steel, at(cbox(0.771, 0.025, 0.024), s * 0.914, y, 0, 0, PI / 2));
+    }
+  }
+  // Service bay, its stepped rails and torn insulation.
+  add(rubber, at(cbox(1.7, 0.767, 0.61), 0, 1.68, -0.124));
+  for (const s of [-1, 1]) {
+    add(steel, at(cbox(1.76, 0.056, 1.02), 0, 1.68 + s * 0.351, 0));
+    add(gold, at(blanket(1.73, 0.29, s), 0, 1.084, 0.397 * s, 0, s < 0 ? PI : 0));
+    for (const t of [-1, 1]) {
+      const a = -s * t * 0.5;
+      add(steel, at(cbox(0.07, 0.194, 0.068, 0.007), t * 0.492, 1.68 + s * 0.294, 0.533, 0, 0, a));
+      add(gold, at(blanket(0.338, 0.79, t + 3 * s), t * 0.708, 1.68, 0.543 * s, 0, s < 0 ? PI : 0));
+      for (let j = 0; j < 6; j++) bolt(t * (0.59 + j * 0.041), 1.68 + s * 0.373, 0.562);
+      add(
+        steel,
+        at(
+          front(
+            [
+              [0, 0],
+              [t * 0.154, 0],
+              [0, -s * 0.187],
+            ],
+            0.011,
+            0.002,
+          ),
+          t * 0.54,
+          1.68 + s * 0.37,
+          0.572,
+        ),
+      );
+    }
+    for (let i = 0; i < 13; i++) bolt((i - 6) * 0.079, 1.68 + s * 0.39, 0.547);
+  }
+  add(gold, at(blanket(1.02, 0.754, 7), 0, 1.68, -0.535, 0, PI));
+  for (const x of [-0.48, -0.18, 0.19, 0.51]) add(steel, at(cbox(0.022, 0.744, 0.012, 0.002), x, 1.68, -0.577));
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const y = 1.36 + 0.056 * j;
+      line([s * 0.519, y, 0.557], [s * 0.57, y + 0.035, 0.582], 0.004, white);
+      bolt(s * 0.563, y + 0.035, 0.58, 0.006);
+    }
+    for (const y of [1.38, 1.97]) add(steel, at(cbox(0.138, 0.051, 0.008, 0.002), s * 0.705, y, 0.581, 0, 0, s * y * 0.22));
+  }
+  // The loose silver backing rolls across the lower sill.
+  add(silver, at(blanket(0.35, 0.123, 5), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
+  add(steel, at(cbox(0.314, 0.337, 0.047), -0.705, 1.687, 0.591));
+  add(
+    red,
+    at(
+      warp(new T.BoxGeometry(0.262, 0.29, 0.026, 16, 16, 1), (v) => {
+        v.z += 0.007 * cos(52 * v.x + 19 * v.y) * sin(37 * v.y) + 0.004 * sin(210 * v.y * v.x);
+      }),
+      -0.705,
+      1.687,
+      0.622,
+    ),
+  );
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) {
+      const x = -0.705 + s * 0.117,
+        y = 1.687 + t * 0.13;
+      line([x, y, 0.641], [x + s * 0.038, y + t * 0.034, 0.609], 0.005, dark);
+      bolt(x, y, 0.64);
+    }
+  // Removable cards and tied looms. Lacing follows the bundle centreline.
+  function loom(points: V3[], size: number) {
+    const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
+    const length = path.getLength(),
+      n = Math.ceil(length / 0.051);
+    for (let j = -1; j <= 1; j++) add(white, new T.TubeGeometry(path, n * 2, size * 0.44, 6, false).translate(j * size * 0.76, 0, 0));
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const ring = torus(size * 1.25, 0.0035, 4, 10);
+      ring.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), path.getTangentAt(u)));
+      add(i % 3 ? dark : steel, ring.translate(...path.getPointAt(u).toArray()));
+    }
+  }
+  for (let j = 0; j < 3; j++) {
+    const y = 1.47 + j * 0.205;
+    for (const x of [-0.411, -0.024, 0.356]) {
+      add(steel, at(cyl(0.032, 0.081, 12), x, y, 0.377, PI / 2), at(torus(0.029, 0.005), x, y, 0.42));
+      add(dark, at(cyl(0.022, 0.023), x, y, 0.421, PI / 2));
+    }
+    for (let i = 0; i < 5; i++) add(dark, at(cbox(0.006, 0.117, 0.018, 0.002), 0.093 + i * 0.041, y, 0.384));
+    loom(
+      [
+        [-0.411, y, 0.416],
+        [-0.437, y + 0.075, 0.47],
+        [-0.43, 1.947, 0.452],
+        [-0.32 + j * 0.055, 2.01, 0.409],
+      ],
+      0.012,
+    );
+  }
+  loom(
+    [
+      [-0.024, 1.881, 0.419],
+      [0.02, 1.861, 0.485],
+      [0.126, 1.494, 0.49],
+      [0.305, 1.47, 0.482],
+      [0.356, 1.47, 0.42],
+    ],
+    0.021,
+  );
+  loom(
+    [
+      [-0.411, 1.471, 0.423],
+      [-0.36, 1.383, 0.479],
+      [0.29, 1.375, 0.493],
+      [0.424, 1.476, 0.447],
+      [0.426, 1.936, 0.347],
+    ],
+    0.018,
+  );
+  for (let i = 0; i < 3; i++)
+    wire(
+      [
+        [-0.38, 2, 0.38 + i * 0.034],
+        [0.18, 2, 0.38 + i * 0.034],
+        [0.311, 1.947, 0.39 + i * 0.034],
+        [0.356, 1.88, 0.42],
+      ],
+      0.008,
+    );
+  // Welded vessels and the plumbing between the saddles.
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) {
+      const x = 0.545 * s,
+        z = 0.487 * t;
+      add(silver, at(new T.SphereGeometry(0.176, 32, 20), x, 1.052, z));
+      add(
+        steel,
+        at(torus(0.176, 0.006, 6, 36), x, 1.052, z, PI / 2),
+        at(cyl(0.047, 0.06, 12), x, 1.24, z),
+        at(cyl(0.069, 0.056, 12), x, 0.869, z),
+      );
+      for (const y of [0.85, 1.264]) add(steel, at(cbox(0.415, 0.04, 0.384, 0.01), x, y, z));
+      for (const e of [-1, 1]) {
+        line([x + e * 0.19, 0.85, z], [x + e * 0.19, 1.29, z], 0.015);
+        add(dark, at(cyl(0.025, 0.043, 6), x + e * 0.19, 0.886, z));
+      }
+      wire(
+        [
+          [x, 1.22, z],
+          [x, 1.24, 0.688 * t],
+          [s * 0.282, 1.24, 0.688 * t],
+          [s * 0.246, 1.194, 0.61 * t],
+          [s * 0.246, 1.04, 0.61 * t],
+          [s * 0.246, 1.04, 0.363 * t],
+        ],
+        0.011,
+      );
+      add(steel, at(cyl(0.028, 0.074, 6), s * 0.246, 1.04, 0.446 * t, PI / 2), at(cbox(0.2, 0.104, 0.192), x, 0.799, z));
+    }
+  // Bell, liner and gimbal.
+  add(
+    dark,
+    at(
+      lathe(
+        [
+          [0.113, 1.087],
+          [0.084, 1.231],
+          [0.101, 1.282],
+          [0.147, 1.362],
+          [0.223, 1.48],
+          [0.259, 1.565],
+          [0.247, 1.565],
+          [0.21, 1.48],
+          [0.092, 1.282],
+          [0.069, 1.228],
+          [0, 1.18],
+        ],
+        48,
+      ),
+      0,
+      1.68,
+      0,
+      0,
+      0,
+      -PI / 2,
+    ),
+  );
+  for (const [x, r] of [
+    [0.939, 0.329],
+    [1.032, 0.277],
+    [1.127, 0.217],
+    [1.16, 0.156],
+    [1.565, 0.255],
+  ]) {
+    add(steel, at(torus(r, x > 1.5 ? 0.006 : 0.019, 8, 48), x, 1.68, 0, 0, PI / 2));
+    if (x < 1.5)
+      add(
+        x === 1.032 ? dark : steel,
+        at(cyl(r, 0.085, 36), x, 1.68, 0, 0, 0, -PI / 2),
+        at(boltRing(r - 0.03, 16, 0.012, 0.015), x + 0.044, 1.68, 0, 0, PI / 2),
+      );
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4;
+    wire([nose(1.102, 0.201, a), nose(1.173, 0.245, a), nose(1.11, 0.306, a), nose(0.915, 0.367, a)], 0.012);
+    add(steel, at(cyl(0.024, 0.065, 6), ...nose(0.956, 0.351, a), 0, 0, PI / 2));
+  }
+  for (const s of [-1, 1]) {
+    // Hinged, folded arrays.
+    const tilt = s * 0.23;
+    for (const t of [-1, 1]) {
+      add(steel, at(cbox(1.67, 0.038, 0.525, 0.005), 0, 2.165 + t * 0.028, s * 0.302, tilt));
+    }
+    for (let j = 0; j < 12; j++)
+      for (let i = -1; i <= 1; i++) {
+        const x = (j - 5.5) * 0.132,
+          z = s * 0.302 + i * 0.154;
+        add(blue, at(new T.BoxGeometry(0.128, 0.009, 0.149), x, 2.222 - i * s * 0.036, z, tilt));
+        for (let a = -1; a <= 1; a++)
+          add(steel, at(new T.BoxGeometry(0.0013, 0.001, 0.147), x + a * 0.035, 2.227 - i * s * 0.036, z, tilt));
+      }
+    for (const x of [-0.811, 0, 0.811])
+      add(steel, at(cbox(0.025, 0.104, 0.548, 0.004), x, 2.172, s * 0.302, tilt), at(cyl(0.044, 0.099), x, 2.227, 0, 0, 0, PI / 2));
+  }
+  // Folded safety flags.
+  for (const [x, y, z] of [
+    [-1.574, 1.58, 0.02],
+    [-0.292, 1.302, 0.552],
+    [1.08, 1.974, 0.205],
+    [0.686, 0.944, 0.651],
+  ]) {
+    add(steel, at(torus(0.034, 0.005), x, y - 0.031, z));
+    const flag = warp(new T.BoxGeometry(0.056, 0.316, 0.006, 3, 15, 1), (v) => {
+      v.z += 0.014 * sin(v.y * 23) + v.x * sin(v.y * 13) * 0.46;
+      v.x += 0.09 * (0.157 - v.y);
+    });
+    add(red, at(flag, x, y - 0.214, z));
+    bolt(x, y - 0.068, z, 0.011);
+  }
+  // Swivel castors, locking levers, tie eyes and gussets.
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) {
+      const x = s * 1.125,
+        z = t * 0.788;
+      add(rubber, at(cyl(0.112, 0.084, 32), x, 0.114, z, PI / 2));
+      add(
+        steel,
+        at(cbox(0.198, 0.034, 0.188), x, 0.292, z),
+        at(cyl(0.076, 0.043, 24), x, 0.256, z),
+        at(cyl(0.061, 0.118, 20), x, 0.114, z, PI / 2),
+        at(torus(0.054, 0.013), x, 0.707, z),
+      );
+      for (const e of [-1, 1]) {
+        line([x, 0.114, z + e * 0.065], [x - 0.042, 0.246, z + e * 0.065], 0.028);
+        add(dark, at(cyl(0.021, 0.027, 6), x, 0.114, z + e * 0.095, PI / 2));
+      }
+      line([x, 0.331, z], [x - s * 0.288, 0.591, z], 0.027);
+      line([x, 0.331, z], [x, 0.591, z - t * 0.276], 0.027);
+      add(steel, at(cbox(0.113, 0.019, 0.087, 0.005), x + 0.105, 0.226, z));
+    }
+  add(steel, at(torus(0.038, 0.007), -0.476, 0.666, 0.856));
+  // Removed access hatch against the outer rail.
+  const panel = (m: T.Material, g: T.BufferGeometry) => add(m, at(g, 0.801, 0.437, 1.024, -0.39, -0.17));
+  panel(steel, cbox(0.902, 0.872, 0.043, 0.014));
+  panel(gold, blanket(0.816, 0.79, 3).translate(0, 0, 0.022));
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 8; j++) {
+      panel(dark, at(cyl(0.009, 0.006, 6), s * 0.433, (j - 3.5) * 0.107, 0.023, PI / 2));
+      panel(dark, at(cyl(0.009, 0.006, 6), (j - 3.5) * 0.107, s * 0.416, 0.023, PI / 2));
+    }
+    panel(silver, at(blanket(0.178, 0.062, s), s * 0.34, s * 0.274, 0.05, 0, 0, 0.46));
+  }
+  add(steel, at(cyl(0.052, 0.201, 12), 0.084, 1.08, 0.481, PI / 2));
+  const cable: V3[] = [
+    [0.084, 1.08, 0.56],
+    [0.085, 1.066, 0.79],
+    [0.084, 0.981, 0.926],
+    [0.08, 0.577, 1.068],
+    [0.018, 0.097, 1.261],
+    [0.055, 0.022, 1.389],
+  ];
+  for (let j = 0; j <= 140; j++) {
+    const a = j * 0.108 + PI,
+      r = 0.318 - j * 0.00053;
+    cable.push([0.377 + r * cos(a), 0.019 + j * 0.0003, 1.39 + r * sin(a)]);
+  }
+  wire(cable, 0.016, rubber);
+  add(steel, at(cyl(0.031, 0.108, 12), ...cable.at(-1)!, PI / 2));
+  k.into(root);
+  for (const m of root.children) m.castShadow = m.receiveShadow = true;
+  return root;
+}

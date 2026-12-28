@@ -23,19 +23,19 @@ const model = castingLadle(),
     bigPump({ w: 5, l: 5, h: 11, seed: 2, tag: 'P-02', riser: 1.57, reach: 12, ladder: 0 }).bake(),
     ringMaterial(),
   );
-const { serviceSatellite } = await import('/src/levels/foundry-refit/satellite.ts');
+const { orbital } = await import('/src/levels/foundry-refit/orbital.ts');
 const { podBody } = await import('/src/levels/wake-cycle/cryopod.ts');
-const sat = serviceSatellite();
+const sat = orbital();
 const pod = new T.Mesh(podBody({ tilt: 0 }).bake(), ringMaterial());
 pod.rotation.y = Math.PI;
 const results = {};
 for (const [name, obj, y, z] of [
   ['ladle', model, 8, -4],
   ['pump', ref, 5.5, 0],
-  ['satellite', sat.root, 0, 0],
+  ['satellite', sat, 1.15, 0],
   ['pod', pod, 1.4, 0],
 ]) {
-  const small = obj === pod || obj === sat.root;
+  const small = obj === pod || obj === sat;
   obj.position.set(0, -y, -z);
   rig.add(obj);
   let draws = 0,
@@ -59,9 +59,8 @@ for (const [name, obj, y, z] of [
         ['east', 21, -10, 4],
         ['west', -21, -10, 4],
       ]) {
-    const target = obj === sat.root && view !== 'approach' ? sat.eye.position : new V();
+    const target = obj === sat && view !== 'approach' ? new V(0, 0.53, 0.5) : new V();
     const from = target.clone().add(new V(x, h, d));
-    if (obj === sat.root) sat.eye.lookAt(from.clone().add(rig.position));
     p.camera(from.add(rig.position).toArray(), target.clone().add(rig.position).toArray());
     p.render();
     await shot(name + '-' + view);
