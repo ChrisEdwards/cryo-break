@@ -235,8 +235,8 @@ export class Casting {
   }
   unlockTraversal() {
     this.unlocked = true;
-    this.gate.set(false, true);
     this.lock(false);
+    for (const door of this.shutters) door.set(false, true); // nothing ticks them while the walks run
     return () => {
       this.unlocked = false;
       this.gates();
