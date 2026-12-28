@@ -1,7 +1,10 @@
 import { Quaternion, Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 export const inspectionScale = 1.116;
-export const station: V3 = [-64, -3, -117],
+// Extend the four caster posts by 15 cm. The local origin follows the
+// raised frame (and its clipboard), so the cable and hatch stay on the deck.
+export const rise = 0.15 / inspectionScale;
+export const station: V3 = [-64, -3 + rise * inspectionScale, -117],
   heading = -0.48;
 export const terminal: V3 = [-60.1, -3, -115.95],
   screenYaw = -1.06;
@@ -19,12 +22,12 @@ export function clearance(b: LevelBuilder) {
       q,
     );
   }
-  block(station, heading, [0, 0.354, 0], [1.187, 0.354, 0.853]);
+  block(station, heading, [0, 0.354 - rise / 2, 0], [1.187, 0.354 + rise / 2, 0.853]);
   block(station, heading, [0, 1.47, 0], [0.934, 0.814, 0.669]);
   block(station, heading, [0, 1.053, 0], [1.091, 0.232, 0.217]);
   block(station, heading, [-1.267, 1.68, 0], [0.36, 0.252, 0.252]);
   block(station, heading, [1.235, 1.68, 0], [0.33, 0.258, 0.258]);
-  block(station, heading, [0.8, 0.439, 1.038], [0.505, 0.439, 0.205]);
+  block(station, heading, [0.8, 0.439 - rise, 1.038], [0.505, 0.439, 0.205]);
   for (const [where, a] of [
     [terminal, screenYaw],
     [[-68.22, -3, -122.5], 0.13],

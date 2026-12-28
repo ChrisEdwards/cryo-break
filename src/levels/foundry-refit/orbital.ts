@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Kit, at, cbox, cyl, torus, rod, lathe, warp, front, boltRing } from '../../render/models';
 import { tube, type V3 } from '../kit/shape';
-import { inspectionScale } from './inspection-layout';
+import { inspectionScale, rise } from './inspection-layout';
 import { orbitalSkin } from './orbital-skin';
 const { PI, sin, cos } = Math;
 const tau = 2 * PI;
@@ -772,35 +772,35 @@ export function orbital() {
     for (const t of [-1, 1]) {
       const x = s * 1.125,
         z = t * 0.788;
-      add(rubber, at(cyl(0.112, 0.084, 32), x, 0.114, z, PI / 2));
+      add(rubber, at(cyl(0.112, 0.084, 32), x, 0.114 - rise, z, PI / 2));
       add(
         steel,
-        at(cbox(0.198, 0.034, 0.188), x, 0.292, z),
-        at(cyl(0.076, 0.043, 24), x, 0.256, z),
-        at(cyl(0.061, 0.118, 20), x, 0.114, z, PI / 2),
+        at(cbox(0.198, 0.034, 0.188), x, 0.292 - rise, z),
+        at(cyl(0.076, 0.043, 24), x, 0.256 - rise, z),
+        at(cyl(0.061, 0.118, 20), x, 0.114 - rise, z, PI / 2),
         at(torus(0.054, 0.013), x, 0.707, z),
       );
       for (const e of [-1, 1]) {
-        line([x, 0.114, z + e * 0.065], [x - 0.042, 0.246, z + e * 0.065], 0.028);
-        add(dark, at(cyl(0.021, 0.027, 6), x, 0.114, z + e * 0.095, PI / 2));
+        line([x, 0.114 - rise, z + e * 0.065], [x - 0.042, 0.246 - rise, z + e * 0.065], 0.028);
+        add(dark, at(cyl(0.021, 0.027, 6), x, 0.114 - rise, z + e * 0.095, PI / 2));
       }
-      line([x, 0.331, z], [x - s * 0.288, 0.591, z], 0.027);
-      line([x, 0.331, z], [x, 0.591, z - t * 0.276], 0.027);
-      add(steel, at(cbox(0.113, 0.019, 0.087, 0.005), x + 0.105, 0.226, z));
+      line([x, 0.331 - rise, z], [x - s * 0.288, 0.591, z], 0.027);
+      line([x, 0.331 - rise, z], [x, 0.591, z - t * 0.276], 0.027);
+      add(steel, at(cbox(0.113, 0.019, 0.087, 0.005), x + 0.105, 0.226 - rise, z));
     }
   add(steel, at(torus(0.038, 0.007), -0.476, 0.666, 0.856));
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
       const x = s * 1.125,
         z = t * 0.788;
-      for (const y of [0.315, 0.544]) add(steel, at(cbox(0.151, 0.018, 0.155, 0.004), x, y, z));
+      for (const y of [0.315 - rise, 0.544]) add(steel, at(cbox(0.151, 0.018, 0.155, 0.004), x, y, z));
       for (const e of [-1, 1]) bolt(x + e * 0.035, 0.602, z + 0.053);
       line([x - s * 0.145, 0.614, z + t * 0.045], [x - s * 0.145, 0.614, z + t * 0.129], 0.013);
       line([x - s * 0.331, 0.614, z + t * 0.045], [x - s * 0.331, 0.614, z + t * 0.129], 0.013);
       line([x - s * 0.145, 0.614, z + t * 0.129], [x - s * 0.331, 0.614, z + t * 0.129], 0.013);
     }
   // Removed access hatch against the outer rail.
-  const panel = (m: Finish, g: T.BufferGeometry) => add(m, at(g, 0.801, 0.437, 1.024, -0.39, -0.17));
+  const panel = (m: Finish, g: T.BufferGeometry) => add(m, at(g, 0.801, 0.437 - rise, 1.024, -0.39, -0.17));
   const outline = (r: number, h: number, cut: number): [number, number][] => [
     [-r, 0],
     [-r + cut, -h],
@@ -848,13 +848,13 @@ export function orbital() {
     [0.085, 1.066, 0.79],
     [0.084, 0.981, 0.926],
     [0.08, 0.577, 1.068],
-    [0.018, 0.097, 1.261],
-    [0.055, 0.022, 1.389],
+    [0.018, 0.097 - rise, 1.261],
+    [0.055, 0.022 - rise, 1.389],
   ];
   for (let j = 0; j <= 140; j++) {
     const a = j * 0.108 + PI,
       r = 0.318 - j * 0.00053;
-    cable.push([0.377 + r * cos(a), 0.019 + j * 0.0003, 1.39 + r * sin(a)]);
+    cable.push([0.377 + r * cos(a), 0.019 - rise + j * 0.0003, 1.39 + r * sin(a)]);
   }
   wire(cable, 0.016, rubber);
   add(steel, at(cyl(0.031, 0.108, 12), ...cable.at(-1)!, PI / 2));

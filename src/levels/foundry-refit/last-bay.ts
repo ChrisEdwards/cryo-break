@@ -1,3 +1,4 @@
+import { MeshStandardMaterial } from 'three';
 import { glint } from '../kit/glints';
 import { inspectionScale, terminal, screenYaw, wingRack, clearance } from './inspection-layout';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -25,7 +26,7 @@ function solar(w: number, d: number) {
 export function lastBay(b: LevelBuilder, openings: Opening[]) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'last')!,
-    { amb: 1.53, sky: 0xe3ecff, ground: 0xcad1df, exposure: 1.32, fogDensity: 0 },
+    { amb: 1.79, sky: 0xe3ecff, ground: 0xdce4f6, exposure: 1.32, fogDensity: 0 },
   );
   const room = { outline: last, floor: -3, roof: 7, openings };
   backing(b, room);
@@ -37,7 +38,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       outline: last,
       levels: [-3],
       base: 'epoxy',
-      colors: { epoxy: 0xd4d5df },
+      colors: { epoxy: 0xe0e1ea },
       // Use the physical grate below. A deck drain also paints dark tread inside it.
       stain: (x, z) => -0.55 * Math.max(0, Math.min(1, (1.73 - Math.abs(x + 64)) * 3, (1.31 - Math.abs(z + 117)) * 4)),
       flecks: 0.24,
@@ -54,18 +55,18 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
             `
             vec3 eye=normalize(cameraPosition-vDeckW);
             vec2 offset=vDeckW.xz+vec2(64.,117.);
-            vec2 hit=offset-eye.xz*6.46/max(.035,eye.y);
+            vec2 hit=offset-eye.xz*5.76/max(.035,eye.y);
             vec2 longitudinal=normalize(eye.xz+vec2(.00001));
             float along=dot(hit,longitudinal);
             float across=length(hit-longitudinal*along);
-            float chord=sqrt(max(0.,9.-across*across));
+            float chord=sqrt(max(0.,20.43-across*across));
             float blur=.62+1.2*(1.-eye.y);
-            float band=1.-smoothstep(2.7,3.+blur,across);
+            float band=1.-smoothstep(4.2,4.52+blur,across);
             float arc=1.-smoothstep(.08,blur*3.,abs(abs(along)-chord));
             float tail=1.-smoothstep(0.,24.,abs(along));
-            float seam=.21+.79*smoothstep(.05,.7,abs(cos(12.*atan(across,max(.01,chord)))));
+            float seam=.04+.96*smoothstep(.05,.7,abs(cos(12.*atan(across,max(.01,chord)))));
             float farArc=1.-smoothstep(1.,20.,abs(along+chord));
-            outgoingLight+=vec3(.54,.57,.63)*band*(arc*.54+tail*tail*.31+farArc*.57)*seam;
+            outgoingLight+=vec3(.55,.56,.62)*band*(arc*.69+tail*tail*.24+farArc*.45)*seam;
             vec2 footprint=abs(mat2(.887,-.462,.462,.887)*offset)/${inspectionScale};
             float shade=1.-smoothstep(.1,.88,length(max(footprint-vec2(.88,.61),vec2(0.))));
             float contact=1.-smoothstep(.04,.24,length(footprint-vec2(1.125,.788)));
@@ -83,7 +84,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
   // Space the cladding independently of the collision facets. Both arc
   // endpoints are the original jambs, so the door widths stay exact.
   const panels = (a: number, b: number) => {
-    const n = Math.round(((((b - a) * PI) / 180) * 10.5) / 1.2);
+    const n = Math.round(((((b - a) * PI) / 180) * 10.5) / 2.4);
     return Array.from({ length: n + 1 }, (_, i) => bench(a + ((b - a) * i) / n));
   };
   const short = panels(62, 135),
@@ -94,7 +95,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       w = r.length,
       low = r.gaps[0]?.top ?? -3;
     q.add('chalk', box(w + 0.035, 7 - low, 0.064).translate(w / 2, (low + 7) / 2, -0.116));
-    const n = Math.round(w / 1.2),
+    const n = Math.max(1, Math.round(w / 2.4)),
       width = w / n;
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * width;
@@ -106,8 +107,12 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
         if (y1 <= y0) continue;
         q.add(
           (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
-          box(width - 0.04, y1 - y0 - 0.019, 0.127, 0.005, { border: 0.48 }).translate(x, (y0 + y1) / 2, -0.015),
-          { slide: true },
+          box(width - (r.gaps.length ? 0.018 : 0.066), y1 - y0 - 0.019, 0.127, 0.005, { border: 0.27 }).translate(
+            x,
+            (y0 + y1) / 2,
+            -0.015,
+          ),
+          { slide: true, shade: 1.25 },
         );
         for (const sign of [-1, 1])
           for (const y of [y0 + 0.096, y1 - 0.096])
@@ -121,6 +126,22 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       if (!r.gaps.length) {
         q.add('rubber', box(width - 0.027, 0.315, 0.113, 0.029).translate(x, -2.683, 0.098));
         q.add('aluminiumDark', box(width - 0.018, 0.106, 0.114).translate(x, -2.941, 0.074));
+      }
+    }
+    // Flanged vertical supports stand at every other joint. Keep the
+    // doorway returns clear of the adjacent jambs.
+    if (!r.gaps.length && r.edge % 2 === 0 && r.edge !== short.length && r.edge !== 0) {
+      q.add('aluminiumDark', box(0.124, 9.96, 0.103, 0.008).translate(0.012, 2, 0.084));
+      q.add('chalk', box(0.092, 9.92, 0.038, 0.007).translate(0.012, 2, 0.151));
+      for (const y of [-2.38, -1.94, 2.48, 6.69]) {
+        q.add('railSteel', box(0.158, 0.196, 0.053, 0.011).translate(0.012, y, 0.156));
+        for (const e of [-1, 1])
+          q.add(
+            'steelDark',
+            rod(0.016, 0.013, 8)
+              .rotateX(PI / 2)
+              .translate(0.012, y + 0.061 * e, 0.18),
+          );
       }
     }
     q.place(b, r.matrix, 0, { shadow: false });
@@ -148,28 +169,40 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
   clearance(b);
   // Suspended diffuser with a continuous black baffle between each pair of lenses.
   for (const [r, y, h] of [
-    [3.57, 3.56, 0.81],
-    [3.45, 4.37, 0.124],
-    [0.694, 4.48, 2.51],
+    [5.32, 2.87, 0.83],
+    [5.15, 3.7, 0.134],
+    [0.708, 3.81, 3.16],
   ]) {
-    p.add('aluminiumDark', rod(r, h, 80, 0.024).translate(-64, y, -117));
-    for (const dy of [0.06, h - 0.06]) p.add('steelDark', rod(r + 0.011, 0.029, 80).translate(-64, y + dy, -117));
+    p.add('pearlCool', rod(r, h, 112, 0.027).translate(-64, y, -117));
+    for (const dy of [0.045, h - 0.045]) p.add('aluminiumDark', rod(r + 0.015, 0.025, 112).translate(-64, y + dy, -117));
   }
-  p.add('pearlCool', rod(2.54, 0.067, 80, 0.014).translate(-64, 3.502, -117), { shade: 0.065 });
-  for (const r of [2.48, 2.69, 3.32])
+  // A powder-coated baffle has no clear coat. Give it its own matt
+  // underside so the inspection floods cannot put stars in it.
+  const baffle = b.derive(
+    'inspection-baffle',
+    'steel',
+    () =>
+      new MeshStandardMaterial({
+        color: 0x9b9da3,
+        roughness: 1,
+        metalness: 0,
+      }),
+  );
+  b.geo(baffle, rod(4.13, 0.096, 112, 0.016).translate(-64, 2.795, -117), { castShadow: false });
+  for (const r of [4.075, 4.228, 4.842, 5.22]) {
     p.add(
-      'railSteel',
+      'aluminiumDark',
       turn(
         [
-          [r, 3.49],
-          [r + 0.034, 3.49],
-          [r + 0.034, 3.56],
-          [r, 3.56],
+          [r, 2.79],
+          [r + 0.039, 2.79],
+          [r + 0.039, 2.876],
+          [r, 2.876],
         ],
-        96,
+        128,
       ).translate(-64, 0, -117),
-      { shade: 0.42 },
     );
+  }
   const arc = PI / 12;
   for (let j = 0; j < 24; j++) {
     const a = j * arc;
@@ -185,16 +218,16 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
         6,
         { from: a + gap, arc: arc - gap * 2 },
       ).translate(-64, 0, -117);
-    p.add('pearlCool', segment(3.56, 3.605, 3.697, 0.55, 0.004));
-    p.add('rubber', segment(2.55, 3.44, 3.49, 0.082, 0.0001));
-    p.lens(segment(2.782, 3.221, 3.458, 0.044, 0.009), 0xf5f6ff, 0.38);
+    p.add('pearlCool', segment(5.315, 5.357, 3.006, 0.55, 0.004));
+    p.add('chalk', segment(4.135, 5.287, 2.804, 0.083, 0.0001));
+    p.lens(segment(4.266, 4.784, 2.764, 0.062, 0.006), 0xf7f8ff, 0.81);
     const point = (a: number, r: number, y: number): V3 => [-64 + Math.cos(a) * r, y, -117 - Math.sin(a) * r];
-    glint(p, point(a + 0.01, 3, 3.45), point(a + arc - 0.01, 3, 3.45), 0xf7f6ff, 28);
-    if (j % 4 === 1) p.lamp(...point(a, 3.04, 3.13), 0xfffcf8, 8, 13);
+    glint(p, point(a + 0.01, 4.52, 2.76), point(a + arc - 0.01, 4.52, 2.76), 0xf7f6ff, 38);
+    if (j % 4 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 12, 13);
     if (j === 15 || j === 22) {
-      const [x, y, z] = point(a + arc / 2, 3, 3.25);
-      b.lamp([x, y, z], 0xfffaf3, j === 15 ? 86 : 47, 9, {
-        spot: { dir: [(-64 - x) / 5, -0.8, (-117 - z) / 5], angle: 0.55, len: 9, beam: 0 },
+      const [x, y, z] = point(a + arc / 2, 4.52, 2.23);
+      b.lamp([x, y, z], 0xfffaf3, j === 15 ? 154 : 97, 9, {
+        spot: { dir: [(-64 - x) / 6, -0.62, (-117 - z) / 6], angle: 0.425, len: 9, beam: 0 },
       });
     }
     p.add('steelDark', segment(4.55, 4.676, -2.996, 0.005, 0.002));

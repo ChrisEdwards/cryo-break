@@ -1,4 +1,5 @@
 import { Kit, at, cbox, front } from '../../render/models';
+import { rise } from './inspection-layout';
 import { ModelSkin, P } from '../../render/skin/model';
 import type { Finish, SkinSpec } from '../../render/skin';
 import type { RobotMats } from '../../render/robots';
@@ -63,7 +64,7 @@ function build(root: Object3D, m: RobotMats) {
     bar('end', 0.11, 0.107, 1.484, s * 1.125, 0.614, 0);
     bar('shoe', 0.14, 0.096, 1.51, s * 0.55, 0.713, 0, '#696a6e');
     for (const t of [-1, 1]) {
-      bar('leg' + s + t, 0.114, 0.295, 0.114, s * 1.125, 0.435, t * 0.788);
+      bar('leg' + s + t, 0.114, 0.295 + rise, 0.114, s * 1.125, 0.435 - rise / 2, t * 0.788);
       bar('rail', 1.77, 0.053, 0.056, 0, 1.68 + 0.39 * t, 0.518 * s);
       bar('bracket', 0.057, 0.75, 0.069, 0.54 * t, 1.68, 0.505 * s);
     }
