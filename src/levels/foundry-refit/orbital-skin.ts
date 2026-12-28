@@ -5,7 +5,7 @@ import type { RobotMats } from '../../render/robots';
 import type { Object3D } from 'three';
 
 const alloy: Finish = {
-  color: '#aea9a4',
+  color: '#98989b',
   metal: 0.57,
   rough: 0.51,
   paint: false,
@@ -26,6 +26,17 @@ function finish(share: string, color = alloy.color): SkinSpec {
       if (Math.min(w, h) < 0.035) return;
       p.brushed(0, 0, w, h, w > h, 50);
       p.scratches(7, 0, 0, w, h, 0.065, 0.04, 0.25);
+      if (share.startsWith('leg') && h > 0.25) {
+        p.scuff(0.05, 0.17, 0.08, 0.062, 0.54);
+        p.scratches(12, 0.01, 0.1, w - 0.02, 0.14, 0.048, 0.3, 0.18);
+        // Frost grains collect against the lower socket.
+        for (let i = 0; i < 1400; i++) {
+          const x = p.r(0, w),
+            y = h - p.r() ** 2 * (0.072 + 0.014 * Math.sin(80 * x));
+          p.fill('col', 'rgba(225,236,250,.72)', x, y, 0.003, 0.003);
+          p.fill('mat', '#dc1000', x, y, 0.003, 0.003);
+        }
+      }
       if (w > 0.14 && h > 0.09) {
         p.panel(0.009, 0.009, w - 0.018, h - 0.018, { wd: 0.003, bolts: true });
         if (share.startsWith('card') && p.axis === '+z') {
@@ -46,7 +57,7 @@ function build(root: Object3D, m: RobotMats) {
     bar('end', 0.11, 0.107, 1.484, s * 1.125, 0.614, 0);
     bar('shoe', 0.14, 0.096, 1.51, s * 0.55, 0.713, 0, '#696a6e');
     for (const t of [-1, 1]) {
-      bar('leg', 0.114, 0.295, 0.114, s * 1.125, 0.435, t * 0.788);
+      bar('leg' + s + t, 0.114, 0.295, 0.114, s * 1.125, 0.435, t * 0.788);
       bar('rail', 1.77, 0.053, 0.056, 0, 1.68 + 0.39 * t, 0.518 * s);
       bar('bracket', 0.057, 0.75, 0.069, 0.54 * t, 1.68, 0.505 * s);
     }
@@ -73,7 +84,7 @@ function build(root: Object3D, m: RobotMats) {
   bar('crown', 1.76, 0.069, 0.95, 0, 2.047, 0);
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 2; i++) {
-      bar('card-' + i + j, i ? 0.293 : 0.344, 0.166, 0.242, i ? 0.18 : -0.22, 1.469 + j * 0.205, 0.257, i ? '#787471' : '#b8b3a9');
+      bar('card-' + i + j, i ? 0.293 : 0.344, 0.166, 0.242, i ? 0.18 : -0.22, 1.469 + j * 0.205, 0.257, i ? '#494649' : '#938d83');
     }
   bar('cap', 0.347, 0.383, 0.065, -0.712, 1.68, 0.54);
   k.into(root);

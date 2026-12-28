@@ -1,66 +1,156 @@
 import * as T from 'three';
 import { Kit, at, cbox, cyl, torus, rod, lathe, warp, front, boltRing } from '../../render/models';
 import { tube, type V3 } from '../kit/shape';
+import { inspectionScale } from './inspection-layout';
 import { orbitalSkin } from './orbital-skin';
 const { PI, sin, cos } = Math;
 const tau = 2 * PI;
 const metal = (color: number, metalness = 0.55, roughness = 0.48) => new T.MeshStandardMaterial({ color, metalness, roughness });
-// The bright annulus, padded skirting, door and panel joints in the reflection.
-// Use the reflected world ray for the moving highlights, even on the tiny folds.
-function polished(gold: boolean) {
-  const m = metal(gold ? 0xda8b21 : 0xadb1b6, 0.92, 0.35);
-  m.side = T.DoubleSide;
-  m.customProgramCacheKey = () => (gold ? 'orbital-blanket' : 'orbital-tank');
+// Soft room reflection on brushed titanium. Blur the skirt and annulus
+// separately so the equator stays readable below the ring.
+function titanium() {
+  const m = metal(0x949294, 0.79, 0.48);
+  m.customProgramCacheKey = () => 'inspection-titanium';
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
- vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
- float a=atan(ray.x,ray.z);
- float pad=smoothstep(.10,.17,abs(ray.y+.28));
- float joints=smoothstep(.012,.08,abs(sin(a*16.)));
- float ring=1.-smoothstep(.043,.069,abs(ray.y-.862));
- float room=(.021+.298*pad)*(.16+.84*joints)*(.76+.24*sin(a*5.+ray.y*8.))*smoothstep(.12,.37,abs(ray.x+.68)+abs(ray.y));
- vec3 tint=${gold ? 'vec3(1.,.334,.027)' : 'vec3(.92,.9,.88)'};
- outgoingLight=outgoingLight*.28+tint*(room+ring*1.45+.31*pow(max(0.,ray.y),6.))+vec3(ring*.22);
- #include <opaque_fragment>`,
+      vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float ring = 1.-smoothstep(.01,.12,abs(ray.y-.874));
+      float horizon = smoothstep(.025,.185,abs(ray.y+.14));
+      float room = .057 + horizon*(.084+.093*smoothstep(-.8,.2,ray.y));
+      float side = smoothstep(.1,.76,abs(ray.x+.32));
+      float workLamp = 1.-smoothstep(.02,.27,length(vec2(ray.x-.57,ray.y-.43)));
+      room += workLamp*.32;
+      float contact = 1.-.48*smoothstep(.62,1.,abs(inverseTransformDirection(normal,viewMatrix).y));
+      outgoingLight = (vec3(.98,.948,.925)*(room*(.43+.57*side)+ring*.64)
+                       + min(outgoingLight,.45)*.14)*contact;
+      #include <opaque_fragment>`,
     );
   };
   return m;
 }
-// A folded sheet with alternating taut ridges, local pinches and a flat taped hem.
-function blanket(w: number, h: number, seed: number) {
-  const g = new T.PlaneGeometry(w, h, Math.ceil(w * 52), Math.ceil(h * 52));
-  const f = warp(g, (v) => {
-    const u = v.x * 43 + seed,
-      q = v.y * 39 - seed;
-    const fade = Math.min(1, Math.max(0, Math.min(w / 2 - Math.abs(v.x), h / 2 - Math.abs(v.y)) * 32));
-    const ridge = Math.abs(sin(u * 0.44 + sin(q * 0.53) + q * 0.46));
-    v.z = fade * (0.009 + 0.029 * ridge + 0.006 * sin(u * 1.47 + q * 2.7) + 0.004 * cos(q * 3.25 - u));
-    v.x += fade * 0.004 * sin(q * 5 + u);
-    v.y += fade * 0.004 * cos(q + u * 6);
-  }).toNonIndexed();
-  f.computeVertexNormals();
-  return f;
+
+// Flat fields of film with a pinched lip on one side of each crease.
+// Keep the outer edge down against the frame, including the hatch's six sides.
+function folded(w: number, h: number, seed: number, bevel = 0) {
+  const nx = Math.max(2, Math.round(w / 0.16)),
+    ny = Math.max(2, 2 * Math.round(h / 0.31));
+  const xyz: number[] = [];
+  const tri = (a: V3, b: V3, c: V3) => xyz.push(...a, ...b, ...c);
+  const jitter = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  function facet(a: V3, b: V3, c: V3) {
+    const t = 0.18 + jitter() * 0.64;
+    const lip = (inset: number, lift: number): V3 =>
+      a.map((x, i) => (x + (b[i] - x) * t) * (1 - inset) + c[i] * inset + (i === 2 ? lift : 0)) as V3;
+    const peak = lip(0.034, 0.003 + jitter() * 0.008),
+      foot = lip(0.089, 0.0005);
+    const crease = lip(0.014, 0.0005);
+    tri(a, b, crease);
+    tri(a, crease, peak);
+    tri(crease, b, peak);
+    tri(a, peak, foot);
+    tri(peak, b, foot);
+    if (jitter() < 0.57) {
+      const pinch = lip(0.64, 0.004);
+      tri(a, foot, pinch);
+      tri(foot, b, pinch);
+      tri(a, pinch, c);
+      tri(pinch, b, c);
+    } else {
+      tri(a, foot, c);
+      tri(foot, b, c);
+    }
+  }
+  let previous: V3[] = [];
+  for (let j = 0; j <= ny; j++) {
+    const row: V3[] = [];
+    for (let i = 0; i <= nx; i++) {
+      const end = !i || i === nx,
+        edge = !j || j === ny;
+      const v = (j + (edge || (end && j === ny / 2) ? 0 : 0.45 * (jitter() - 0.5))) / ny - 0.5;
+      const u = (i + (end ? 0 : 0.62 * (jitter() - 0.5))) / nx - 0.5;
+      row.push([u * (w - 4 * bevel * Math.abs(v)), v * h, edge || end ? 0 : 0.004 + 0.026 * jitter()]);
+      if (!i || !j) continue;
+      const a = previous[i - 1],
+        b = previous[i],
+        c = row[i],
+        d = row[i - 1];
+      if (jitter() < 0.5) {
+        facet(a, c, d);
+        facet(b, c, a);
+      } else {
+        facet(b, d, a);
+        facet(d, c, b);
+      }
+    }
+    previous = row;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  g.computeVertexNormals();
+  return g;
 }
+
+function film() {
+  const m = metal(0x8a5a12, 0.97, 0.18);
+  m.side = T.DoubleSide;
+  m.customProgramCacheKey = () => 'inspection-film';
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float ring = 1. - smoothstep(.023,.079,abs(ray.y-.86));
+      float wall = smoothstep(-.32,.38,ray.y);
+      float skirt = 1.-smoothstep(.025,.13,abs(ray.y+.16));
+      vec3 amber = vec3(1.,.35,.029);
+      outgoingLight = min(outgoingLight,.65)*.15 + amber*(.063+.101*wall-.041*skirt + .33*smoothstep(.46,.73,ray.y))
+                    + vec3(1.,.62,.19)*ring*3.;
+      #include <opaque_fragment>`,
+    );
+  };
+  return m;
+}
+
 export function orbital() {
   const root = new T.Group(),
     k = new Kit();
+  root.scale.setScalar(inspectionScale);
   root.name = 'Orbital 0412';
   const { paint } = orbitalSkin.materials();
   orbitalSkin.build(root, { armor: paint, dark: paint, steel: paint, rubber: paint, eye: paint });
-  const steel = metal(0xb8b3aa),
-    dark = metal(0x343338, 0.35),
-    rubber = metal(0x19181c, 0.03, 0.84),
+  const brass = metal(0xc68f47, 0.65, 0.34);
+  const cast = metal(0x514f50, 0.34, 0.6);
+  const pipe = metal(0xb69273, 0.62, 0.4);
+  const steel = metal(0xc0bfc1),
+    dark = metal(0x1b1a20, 0.42),
+    rubber = metal(0x0d0b0c, 0.03, 0.84),
     red = metal(0xb0111c, 0.03, 0.83),
     white = metal(0xe6e3db, 0.14, 0.61),
     blue = metal(0x193d84, 0.47, 0.34),
-    gold = polished(true),
-    silver = polished(false);
+    gold = film(),
+    silver = titanium();
+  // Filter the silver fingers to their average coverage below pixel size.
+  blue.defines = { USE_UV: '' };
+  blue.customProgramCacheKey = () => 'orbital-cells';
+  blue.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec2 grid=vUv*vec2(16.,3.);
+      vec2 width=max(fwidth(grid),vec2(.0001));
+      vec2 d=abs(fract(grid)-.5);
+      vec2 bars = clamp((vec2(.055,.024)-d)/width+.5,0.,1.);
+      bars=mix(bars,vec2(.11,.048),smoothstep(.42,1.,width));
+      outgoingLight=mix(outgoingLight,vec3(.53,.53,.57),max(bars.x,bars.y));
+      #include <opaque_fragment>`,
+    );
+  };
   const add = (m: T.Material, ...gs: T.BufferGeometry[]) => k.add(m, ...gs.map((g) => g.deleteAttribute('color')));
   const line = (a: V3, b: V3, r = 0.013, m = steel) => add(m, rod(a, b, r, 8));
   const bolt = (x: number, y: number, z: number, r = 0.009) => add(steel, at(cyl(r, 0.011, 6), x, y, z, PI / 2));
-  const wire = (pts: V3[], r = 0.01, m = steel) => add(m, tube(pts, r, 7));
+  const wire = (pts: V3[], r = 0.01, m = pipe) => add(m, tube(pts, r, 7));
   // Folded nose. Each rib lands in a separate clevis at the compression band.
   const nose = (x: number, r: number, a: number): V3 => [x, 1.68 + r * cos(a), r * sin(a)];
   add(
@@ -95,7 +185,7 @@ export function orbital() {
   for (let j = 0; j < 24; j++) {
     const a = (j * tau) / 24;
     const path = [nose(-0.92, 0.258, a), nose(-1.086, 0.255, a), nose(-1.34, 0.201, a), nose(-1.538, 0.113, a), nose(-1.581, 0.08, a)];
-    wire(path, j % 3 ? 0.007 : 0.012);
+    wire(path, j % 3 ? 0.007 : 0.012, steel);
     add(dark, at(cbox(0.053, 0.025, 0.029, 0.003), ...path[4], a));
     if (j % 3 === 0)
       add(steel, at(cbox(0.072, 0.032, 0.056, 0.004), ...path[0], a), at(cbox(0.04, 0.027, 0.023, 0.003), ...path[2], a));
@@ -106,14 +196,14 @@ export function orbital() {
     [-1.53, 0.115, 0.028],
     [-1.592, 0.068, 0.041],
   ]) {
-    add(x === -1.258 ? dark : steel, at(cyl(r, w, 48), x, 1.68, 0, 0, 0, PI / 2));
+    add(x === -1.258 ? rubber : steel, at(cyl(r, w, 48), x, 1.68, 0, 0, 0, PI / 2));
     for (const e of [-1, 1]) add(steel, at(torus(r, 0.005, 5, 48), x + e * w * 0.48, 1.68, 0, 0, PI / 2));
   }
   add(steel, at(boltRing(0.051, 8, 0.008), -1.615, 1.68, 0, 0, -PI / 2), at(cyl(0.032, 0.045), -1.62, 1.68, 0, 0, 0, PI / 2));
   // Edge returns close the blankets over the end bulkheads.
   for (const s of [-1, 1]) {
     for (const t of [-1, 1]) {
-      add(gold, at(blanket(0.165, 0.71, 4 + s * t), s * 0.916, 1.68, t * 0.405, 0, (s * PI) / 2));
+      add(gold, at(folded(0.165, 0.71, 4 + s * t), s * 0.916, 1.68, t * 0.405, 0, (s * PI) / 2));
       for (const y of [1.39, 1.68, 1.974]) add(steel, at(cbox(0.012, 0.036, 0.139, 0.003), s * 0.953, y, t * 0.414));
       for (let i = 0; i < 7; i++) add(dark, at(cyl(0.01, 0.016, 6), s * 0.955, 1.394 + i * 0.097, t * 0.474, 0, 0, PI / 2));
       wire(
@@ -143,14 +233,14 @@ export function orbital() {
   add(rubber, at(cbox(1.7, 0.767, 0.61), 0, 1.68, -0.124));
   for (const s of [-1, 1]) {
     add(steel, at(cbox(1.76, 0.056, 1.02), 0, 1.68 + s * 0.351, 0));
-    add(gold, at(blanket(1.73, 0.29, s), 0, 1.084, 0.397 * s, 0, s < 0 ? PI : 0));
+    add(gold, at(folded(1.73, 0.29, s), 0, 1.084, 0.397 * s, 0, s < 0 ? PI : 0));
     for (const t of [-1, 1]) {
       const a = -s * t * 0.5;
-      add(steel, at(cbox(0.07, 0.194, 0.068, 0.007), t * 0.492, 1.68 + s * 0.294, 0.533, 0, 0, a));
-      add(gold, at(blanket(0.338, 0.79, t + 3 * s), t * 0.708, 1.68, 0.543 * s, 0, s < 0 ? PI : 0));
+      add(cast, at(cbox(0.07, 0.194, 0.068, 0.007), t * 0.492, 1.68 + s * 0.294, 0.533, 0, 0, a));
+      add(gold, at(folded(0.338, 0.79, t + 3 * s), t * 0.708, 1.68, 0.543 * s, 0, s < 0 ? PI : 0));
       for (let j = 0; j < 6; j++) bolt(t * (0.59 + j * 0.041), 1.68 + s * 0.373, 0.562);
       add(
-        steel,
+        cast,
         at(
           front(
             [
@@ -167,9 +257,14 @@ export function orbital() {
         ),
       );
     }
-    for (let i = 0; i < 13; i++) bolt((i - 6) * 0.079, 1.68 + s * 0.39, 0.547);
+    for (let i = -17; i <= 17; i++) {
+      const x = i * 0.05,
+        y = 1.68 + s * 0.39;
+      add(dark, at(cyl(0.011, 0.006, 8), x, y, 0.551, PI / 2));
+      bolt(x, y, 0.557, 0.007);
+    }
   }
-  add(gold, at(blanket(1.02, 0.754, 7), 0, 1.68, -0.535, 0, PI));
+  add(gold, at(folded(1.02, 0.754, 7), 0, 1.68, -0.535, 0, PI));
   for (const x of [-0.48, -0.18, 0.19, 0.51]) add(steel, at(cbox(0.022, 0.744, 0.012, 0.002), x, 1.68, -0.577));
   for (const s of [-1, 1]) {
     for (let j = 0; j < 12; j++) {
@@ -177,7 +272,7 @@ export function orbital() {
       line([s * 0.519, y, 0.557], [s * 0.57, y + 0.035, 0.582], 0.004, white);
       bolt(s * 0.563, y + 0.035, 0.58, 0.006);
     }
-    for (const y of [1.38, 1.97]) add(steel, at(cbox(0.138, 0.051, 0.008, 0.002), s * 0.705, y, 0.581, 0, 0, s * y * 0.22));
+    for (const y of [1.38, 1.97]) add(steel, at(cbox(0.138, 0.051, 0.008, 0.002), s * 0.705, y, 0.574, 0, 0, s * y * 0.22));
   }
   // The foil turns over the hexagonal service rim. Keep the exposed dark
   // reveal between the gasket and the brackets even on the short diagonals.
@@ -199,19 +294,25 @@ export function orbital() {
     const angle = Math.atan2(dy, dx),
       x = (a[0] + b[0]) / 2,
       y = (a[1] + b[1]) / 2;
-    line(a, b, 0.023, steel);
+    add(steel, at(cbox(Math.hypot(dx, dy) + 0.017, 0.047, 0.038, 0.005), x, y, 0.582, 0, 0, angle));
     line([a[0] * 0.956, 1.68 + (a[1] - 1.68) * 0.95, 0.544], [b[0] * 0.956, 1.68 + (b[1] - 1.68) * 0.95, 0.544], 0.014, dark);
-    if (i % 2 === 1) add(gold, at(blanket(0.351, 0.154, i), x - 0.079 * sin(angle), y + 0.079 * cos(angle), 0.568, 0, 0, angle));
-    for (let j = 0; j < 5; j++) bolt(a[0] + (dx * j) / 5, a[1] + (dy * j) / 5, 0.603, 0.007);
+    if (i % 2 === 1) add(gold, at(folded(0.351, 0.154, i), x - 0.079 * sin(angle), y + 0.079 * cos(angle), 0.568, 0, 0, angle));
+    const count = Math.ceil(Math.hypot(dx, dy) / 0.05);
+    for (let j = 0; j < count; j++) {
+      const px = a[0] + (dx * j) / count,
+        py = a[1] + (dy * j) / count;
+      add(dark, at(cyl(0.01, 0.005, 8), px, py, 0.602, PI / 2));
+      bolt(px, py, 0.606, 0.006);
+    }
   }
   for (const s of [-1, 1]) {
-    add(gold, at(blanket(1.71, 0.117, s * 4), 0, 2.069, 0.503 * s, -0.77 * s, s < 0 ? PI : 0));
+    add(gold, at(folded(1.71, 0.117, s * 4), 0, 2.069, 0.503 * s, -0.77 * s, s < 0 ? PI : 0));
     for (let j = 0; j < 8; j++) add(steel, at(cbox(0.027, 0.066, 0.035, 0.003), (j - 3.5) * 0.214, 2.053, 0.562 * s));
     line([s * 0.907, 2.078, -0.474], [s * 0.907, 2.078, 0.474], 0.021);
     for (let j = 0; j < 4; j++) add(steel, at(torus(0.039, 0.008), s * 0.925, 2.059, 0.3 - j * 0.2, 0, PI / 2));
   }
   // The loose silver backing rolls across the lower sill.
-  add(silver, at(blanket(0.35, 0.123, 5), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
+  add(steel, at(folded(0.35, 0.123, 5), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
   add(steel, at(cbox(0.314, 0.337, 0.047), -0.705, 1.687, 0.591));
   add(
     red,
@@ -236,7 +337,20 @@ export function orbital() {
     const path = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
     const length = path.getLength(),
       n = Math.ceil(length / 0.051);
-    for (let j = -1; j <= 1; j++) add(white, new T.TubeGeometry(path, n * 2, size * 0.44, 6, false).translate(j * size * 0.76, 0, 0));
+    // Carry the strands around bends in the same frame as the ties.
+    const { normals, binormals } = path.computeFrenetFrames(n * 2, false);
+    const spine = path.getSpacedPoints(n * 2);
+    for (let strand = 0; strand < 6; strand++) {
+      const a = (strand * tau) / 6;
+      const route = spine.map((v, i) =>
+        v
+          .clone()
+          .addScaledVector(normals[i], size * 0.81 * cos(a))
+          .addScaledVector(binormals[i], size * 0.81 * sin(a))
+          .toArray(),
+      );
+      add(strand === 4 ? steel : white, tube(route, size * 0.414, 5));
+    }
     for (let i = 0; i < n; i++) {
       const u = i / n;
       const ring = torus(size * 1.25, 0.0035, 4, 10);
@@ -269,7 +383,7 @@ export function orbital() {
       [0.305, 1.47, 0.482],
       [0.356, 1.47, 0.42],
     ],
-    0.021,
+    0.026,
   );
   loom(
     [
@@ -279,7 +393,28 @@ export function orbital() {
       [0.424, 1.476, 0.447],
       [0.426, 1.936, 0.347],
     ],
-    0.018,
+    0.023,
+  );
+  loom(
+    [
+      [-0.024, 1.47, 0.42],
+      [-0.09, 1.454, 0.51],
+      [-0.197, 1.556, 0.519],
+      [-0.231, 1.877, 0.506],
+      [-0.116, 1.945, 0.501],
+      [0.25, 1.925, 0.508],
+      [0.356, 1.88, 0.422],
+    ],
+    0.022,
+  );
+  loom(
+    [
+      [-0.024, 1.675, 0.42],
+      [0.045, 1.719, 0.547],
+      [0.275, 1.73, 0.543],
+      [0.356, 1.675, 0.42],
+    ],
+    0.016,
   );
   for (let i = 0; i < 3; i++)
     wire(
@@ -302,13 +437,24 @@ export function orbital() {
       ],
       0.009,
     );
-    for (const t of [-1, 1]) add(steel, at(cyl(0.016, 0.024, 6), x + t * 0.055, y, 0.503, 0, 0, PI / 2));
+    for (const t of [-1, 1]) add(brass, at(cyl(0.016, 0.024, 6), x + t * 0.055, y, 0.503, 0, 0, PI / 2));
   }
   // Welded vessels and the plumbing between the saddles.
   for (const s of [-1, 1]) {
     const x = 0.545 * s,
       z = 0.487;
-    add(silver, at(new T.SphereGeometry(0.176, 32, 20), x, 1.052, z));
+    for (const e of [-1, 1]) {
+      // Angled takeoffs above and below the welded equator.
+      const port = (r: number): V3 => [x + s * 0.51 * r, 1.052 + e * 0.65 * r, z + 0.56 * r];
+      line(port(0.163), port(0.187), 0.029, cast);
+      line(port(0.184), port(0.212), 0.02, brass);
+      wire([port(0.21), port(0.232), [x + s * 0.148, 1.052 + e * 0.18, z + 0.13], [x + s * 0.148, 1.052 + e * 0.21, z + 0.13]], 0.007);
+    }
+    add(silver, at(new T.SphereGeometry(0.176, 48, 32), x, 1.052, z));
+    for (const e of [-1, 1]) {
+      add(cast, at(torus(0.175, 0.002, 5, 48), x, 1.052 + e * 0.009, z, PI / 2));
+      add(brass, at(cyl(0.058, 0.014, 16), x, 1.052 + e * 0.18, z));
+    }
     add(
       steel,
       at(torus(0.176, 0.006, 6, 36), x, 1.052, z, PI / 2),
@@ -331,12 +477,13 @@ export function orbital() {
       ],
       0.011,
     );
-    add(steel, at(cyl(0.028, 0.074, 6), s * 0.246, 1.04, 0.446, PI / 2), at(cbox(0.2, 0.104, 0.192), x, 0.799, z));
+    add(brass, at(cyl(0.028, 0.074, 6), s * 0.246, 1.04, 0.446, PI / 2));
+    add(cast, at(cbox(0.2, 0.104, 0.192), x, 0.799, z));
   }
   // Two recessed end bottles leave the harness outlet clear.
   for (const end of [-1, 1]) {
     const x = end * 0.888;
-    add(silver, at(new T.SphereGeometry(0.165, 32, 20), x, 1.053, 0));
+    add(silver, at(new T.SphereGeometry(0.165, 48, 32), x, 1.053, 0));
     add(
       steel,
       at(torus(0.165, 0.005, 6, 36), x, 1.053, 0, PI / 2),
@@ -418,7 +565,7 @@ export function orbital() {
   for (let i = 0; i < 8; i++) {
     const a = (i * PI) / 4;
     wire([nose(1.102, 0.201, a), nose(1.173, 0.245, a), nose(1.11, 0.306, a), nose(0.915, 0.367, a)], 0.012);
-    add(steel, at(cyl(0.024, 0.065, 6), ...nose(0.956, 0.351, a), 0, 0, PI / 2));
+    add(brass, at(cyl(0.024, 0.065, 6), ...nose(0.956, 0.351, a), 0, 0, PI / 2));
   }
   for (const s of [-1, 1]) {
     // Hinged, folded arrays.
@@ -431,8 +578,6 @@ export function orbital() {
         const x = (j - 5.5) * 0.132,
           z = s * 0.302 + i * 0.145;
         add(blue, at(new T.BoxGeometry(0.128, 0.009, 0.149), x, 2.222 - i * s * 0.053, z, tilt));
-        for (let a = -1; a <= 1; a++)
-          add(steel, at(new T.BoxGeometry(0.0013, 0.001, 0.147), x + a * 0.035, 2.227 - i * s * 0.053, z, tilt));
       }
     for (const x of [-0.811, 0, 0.811])
       add(steel, at(cbox(0.025, 0.104, 0.548, 0.004), x, 2.172, s * 0.302, tilt), at(cyl(0.044, 0.099), x, 2.254, 0, 0, 0, PI / 2));
@@ -486,15 +631,44 @@ export function orbital() {
     }
   // Removed access hatch against the outer rail.
   const panel = (m: T.Material, g: T.BufferGeometry) => add(m, at(g, 0.801, 0.437, 1.024, -0.39, -0.17));
-  panel(steel, cbox(0.902, 0.872, 0.043, 0.014));
-  panel(gold, blanket(0.816, 0.79, 3).translate(0, 0, 0.022));
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 8; j++) {
-      panel(dark, at(cyl(0.009, 0.006, 6), s * 0.433, (j - 3.5) * 0.107, 0.023, PI / 2));
-      panel(dark, at(cyl(0.009, 0.006, 6), (j - 3.5) * 0.107, s * 0.416, 0.023, PI / 2));
+  const outline = (r: number, h: number, cut: number): [number, number][] => [
+    [-r, 0],
+    [-r + cut, -h],
+    [r - cut, -h],
+    [r, 0],
+    [r - cut, h],
+    [-r + cut, h],
+  ];
+  const rimPoints = outline(0.484, 0.42, 0.177);
+  panel(steel, front(outline(0.508, 0.443, 0.184), 0.043, 0.006));
+  panel(dark, front(outline(0.456, 0.394, 0.167), 0.005, 0.001).translate(0, 0, 0.023));
+  panel(gold, folded(0.892, 0.768, 3, 0.163).translate(0, 0, 0.027));
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = rimPoints[i],
+      [u, v] = rimPoints[(i + 1) % 6];
+    const n = Math.ceil(Math.hypot(x - u, y - v) / 0.078);
+    for (let j = 0; j < n; j++) {
+      const a = x + ((u - x) * j) / n,
+        b = y + ((v - y) * j) / n;
+      panel(dark, at(cyl(0.011, 0.005, 8), a, b, 0.024, PI / 2));
+      panel(steel, at(cyl(0.007, 0.009, 6), a, b, 0.027, PI / 2));
+      if (j === 2 || j === 5) {
+        panel(white, rod([a, b, 0.032], [a * 0.86, b * 0.86, 0.046], 0.004, 6));
+        panel(dark, at(torus(0.009, 0.003, 4, 10), a * 0.86, b * 0.86, 0.046));
+      }
     }
-    panel(silver, at(blanket(0.178, 0.062, s), s * 0.34, s * 0.274, 0.05, 0, 0, 0.46));
   }
+  for (const [x, y, a] of [
+    [-0.268, 0.32, -0.88],
+    [-0.325, 0.163, 0.34],
+    [0.257, -0.32, 1.76],
+    [-0.204, -0.32, 1.45],
+    [0.335, 0.14, 1.86],
+  ])
+    panel(steel, at(cbox(0.153, 0.046, 0.003, 0.001), x, y, 0.047, 0, 0, a));
+  panel(steel, at(cbox(0.123, 0.067, 0.009, 0.002), -0.108, -0.043, 0.05));
+  for (const s of [-1, 1])
+    for (const t of [-1, 1]) panel(dark, at(cyl(0.005, 0.005, 6), -0.108 + s * 0.052, -0.043 + t * 0.024, 0.056, PI / 2));
   add(steel, at(cyl(0.052, 0.201, 12), 0.084, 1.08, 0.481, PI / 2));
   const cable: V3[] = [
     [0.084, 1.08, 0.56],
