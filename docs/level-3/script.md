@@ -34,7 +34,7 @@ All 31 lines are recorded. The three squad lines are reserved while heat squads 
 **As you come in,** with the crane booth lit in plain sight. Skipped if you already have the card.
 - SPARK: *"Blue card, in the crane booth. That opens the repair line."*
 
-**Out of nowhere, in the first five seconds of real quiet after the gallery's fight:** no robot after you, nobody talking. Usually on the walk to the crane booth. Said offhand, as if answering someone (Chris: away from the action, "so it seems random").
+**Out of nowhere, in the first few seconds of real quiet after the gallery's fight:** no robot after you, nobody talking. Usually on the walk to the crane booth. Said offhand, as if answering someone (Chris: away from the action, "so it seems random").
 - SPARK: *"You're absolutely right."*
 - Player: *"I didn't say anything."*
 - SPARK: *"Sorry… old habit."*

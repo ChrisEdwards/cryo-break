@@ -189,7 +189,7 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
-  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, pipeFrozen: 7, quiet: 5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5 },
+  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5 },
   combat: {
     beamWarning: 0.5, // s of visible paint before a deck gun commits
     hitstopKill: 0.035,

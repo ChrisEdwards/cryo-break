@@ -240,7 +240,8 @@ function go(points) {
       check(i < 89, 'blocked ' + [x, y, z]);
       pl.yaw = Math.atan2(-d.x, -d.z);
       pl.pitch = 0;
-      step(['KeyW'], false, 0.05);
+      // Thrown onto a deck, the way back is over its rail.
+      step(i > 25 && i % 8 < 2 ? ['KeyW', 'Space'] : ['KeyW'], false, 0.05);
     }
   }
 }
