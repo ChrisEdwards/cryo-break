@@ -237,13 +237,13 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     } = trench[j];
     p.add('hullBlack', box(1.57, 0.21, 0.19).translate(x, 1.59, z + 0.12));
     p.lens(box(1.4, 0.045, 0.13).translate(x, 1.47, z + 0.14), 0xfff4e1, 2.4);
-    p.lamp(x, 0.97, z + 1.42, 0xfff0e0, 30, 10);
+    p.lamp(x, 0.68, z + 2.05, 0xfff0e0, 24, 9);
   }
   p.lamp(-68.7, 4.28, 14, 0x538cff, 62, 11);
   for (const x of [-15, -32, -47, -60]) {
     p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));
     p.lens(box(2.14, 0.1, 0.31).translate(x, 8.845, 8.38), 0xf0f6ff, 2.1);
-    p.lamp(x, 7.42, 10, 0xfffaff, 131, 20);
+    p.lamp(x, 7.15, 11.2, 0xfffaff, 106, 17);
   }
   p.place(b, [0, 0, 0]);
 }
