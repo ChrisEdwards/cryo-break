@@ -155,6 +155,7 @@ export class Player {
   damage(amount: number, from?: THREE.Vector3) {
     if (this.dead || this.god) return;
     amount *= this.g.diff.dmg;
+    const struck = amount;
     this.sinceHurt = 0;
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, amount * T.player.shieldAbsorb);
@@ -165,11 +166,28 @@ export class Player {
     this.hurtFlash = Math.min(1, this.hurtFlash + amount / 30);
     this.g.fx.addTrauma(Math.min(0.5, amount / 40));
     this.g.post.aberration(0.6);
-    audio.play('player_hurt', { volume: Math.min(1, 0.4 + amount / 30) });
-    if (from) this.g.hud.damageFrom(from, this);
+    this.recoilFrom(Math.max(amount, struck * T.hurt.shielded), from);
+    if (from) this.g.hud.damageFrom(from, this, struck);
     this.g.stats.damageTaken += amount;
     if (this.health <= 0) { this.health = 0; this.g.playerDied(); } // a guided moment sees the death and ends ('died')
     else this.g.guide?.hurt(amount); // a real hit (that you survive) breaks a guided moment
+  }
+
+  /** What a hit does to you: a blow you hear from its own side, your head thrown away from it, and on a heavy one the music
+   *  drops out for a moment. The weight of the hit sets the size of all three. */
+  private recoilFrom(amount: number, from?: THREE.Vector3) {
+    const H = T.hurt, k = Math.min(1, amount / H.full), heavy = amount >= H.heavy;
+    const to = from?.clone().sub(this.pos).setY(0);
+    const aimed = to && to.lengthSq() > 0.01;
+    if (aimed) to.normalize();
+    const pos = aimed ? this.eye().addScaledVector(to, H.earshot) : undefined;
+    audio.play(heavy ? 'player_hurt_heavy' : 'player_hurt', { pos, volume: H.volume[0] + (H.volume[1] - H.volume[0]) * k });
+    if (heavy) audio.recoil(H.duck, H.duckFor);
+    if (!aimed) return;
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const side = to.x * cos - to.z * sin, ahead = -to.x * sin - to.z * cos; // 1: from your right, from straight ahead
+    this.rollKick = THREE.MathUtils.clamp(this.rollKick + side * H.roll * k, -H.roll, H.roll);
+    this.nodVel -= ahead * H.nod * k;
   }
 
   /** Mouse look runs every rendered frame, independent of game time: hitstop/slow-mo never freeze or batch up your aim.

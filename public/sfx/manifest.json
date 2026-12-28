@@ -330,8 +330,8 @@
     "shield_hit-3.mp3",
     "shield_hit-4.mp3"
    ],
-   "gain": 0.55,
-   "sig": "19ad4f09"
+   "gain": 0.65,
+   "sig": "950d861e"
   },
   "shield_break": {
    "files": [
@@ -349,8 +349,8 @@
     "player_hurt-4.mp3",
     "player_hurt-5.mp3"
    ],
-   "gain": 0.6,
-   "sig": "0c280134"
+   "gain": 0.85,
+   "sig": "c754e154"
   },
   "wasp_charge": {
    "files": [
@@ -756,10 +756,11 @@
     "crawler_rivet-1.mp3",
     "crawler_rivet-2.mp3",
     "crawler_rivet-3.mp3",
-    "crawler_rivet-4.mp3"
+    "crawler_rivet-4.mp3",
+    "crawler_rivet-5.mp3"
    ],
-   "gain": 0.6,
-   "sig": "cd89262a"
+   "gain": 0.7,
+   "sig": "b8b702d3"
   },
   "hauler_track": {
    "files": [
@@ -997,6 +998,25 @@
    ],
    "gain": 1,
    "sig": "cac43bd6"
+  },
+  "player_hurt_heavy": {
+   "files": [
+    "player_hurt_heavy-1.mp3",
+    "player_hurt_heavy-2.mp3",
+    "player_hurt_heavy-3.mp3",
+    "player_hurt_heavy-4.mp3"
+   ],
+   "gain": 1,
+   "sig": "04985e56"
+  },
+  "button_slap": {
+   "files": [
+    "button_slap-1.mp3",
+    "button_slap-2.mp3",
+    "button_slap-3.mp3"
+   ],
+   "gain": 0.95,
+   "sig": "3c5bc9c9"
   }
  },
  "loops": {

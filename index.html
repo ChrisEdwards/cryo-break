@@ -268,9 +268,9 @@
   #hud.bossfight #hostiles { top: 104px; }
   #frost { opacity: 0; mix-blend-mode: screen; }
   #breath { opacity: 0; mix-blend-mode: screen; transform-origin: 50% 100%; filter: blur(.6px); will-change: opacity, transform; }
-  #hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(255,20,40,.55) 100%); opacity: 0; }
+  #hurt { --hx: 50%; --hy: 50%; background: radial-gradient(ellipse 85% 85% at var(--hx) var(--hy), transparent 42%, rgba(255,16,34,.62) 100%); opacity: 0; }
   #dmgdir { position: fixed; left: 50%; top: 50%; }
-  .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: 5px solid rgba(255,50,60,.85); filter: blur(1px); }
+  .arc { position: absolute; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border-top: var(--w, 6px) solid rgba(255,42,52,.92); filter: blur(.6px) drop-shadow(0 0 7px rgba(255,20,40,.75)); }
   #fade { background: #000; opacity: 0; }
   /* ---- guided moments: letterbox bars, the gameplay HUD fading out under them, subtitles in the lower bar ---- */
   #cut { position: absolute; inset: 0; background: #000; opacity: 0; }

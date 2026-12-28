@@ -126,6 +126,14 @@ export const T = {
   },
   /** Focusing a hand control (lever, valve, crank). The aim cone above (workRange/workAimDot or a control's own
    * `interaction`) is the long-range test; these keep it easy up close and steady at the edges. */
+  hurt: { // being hit (Player.recoilFrom, Hud.damageFrom)
+    full: 24, heavy: 11, // damage at which the feedback is at its strongest, and from which it is the heavy blow
+    shielded: 0.6, // how much of a hit you still feel when the shield takes it
+    volume: [0.55, 1], earshot: 1.4, // m to the side it came from
+    duck: 8, duckFor: 0.14, // dB and s the music falls for a heavy hit
+    roll: 0.05, nod: 3.2, // rad, and the head's spring
+    edge: 0.85, // s the red stays at the side you were hit from
+  },
   doorIntent: { // a shut door only says why when you try to walk through it (src/game/door-intent.ts)
     gap: 0.35, // m between you and the leaf
     push: 0.5, facing: 0.5, // how squarely you steer at it and look at it: 0.5 is within 60 degrees
@@ -218,7 +226,9 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
-  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5 },
+  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5,
+    doorNear: 6, doorBehind: 2.6, doorOpen: 0.7, gateOpen: 3.6, // m at which a card door opens to you, and lets go of you in the last bay; s to open
+    freezeHint: 5, freezeAgain: 32 }, // s into the Titan's fight before SPARK says how to stop it, and says it again
   combat: {
     beamWarning: 0.5, // s of visible paint before a deck gun commits
     hitstopKill: 0.035,

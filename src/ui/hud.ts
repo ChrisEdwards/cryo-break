@@ -403,12 +403,17 @@ export class Hud {
     }
     setTimeout(() => { if (live()) c.classList.remove('on'); }, (delay + 2.6) * 1000);
   }
-  damageFrom(from: THREE.Vector3, p: Player) {
+  damageFrom(from: THREE.Vector3, p: Player, amount = 0) {
     const d = from.clone().sub(p.pos);
-    const ang = Math.atan2(d.x, -d.z) + p.yaw; // relative to view
+    const ang = Math.atan2(d.x, -d.z) + p.yaw; // clockwise from straight ahead, as CSS turns
     const el = document.createElement('div'); el.className = 'arc';
-    el.style.transform = `translate(-50%,-50%) rotate(${-ang}rad)`;
-    this.el.dmg.appendChild(el); this.dmgArcs.push({ el, t: 0.9 });
+    el.style.transform = `translate(-50%,-50%) rotate(${ang}rad)`;
+    const k = Math.min(1, amount / T.hurt.full);
+    el.style.setProperty('--w', `${(6 + 12 * k).toFixed(1)}px`);
+    this.el.dmg.appendChild(el); this.dmgArcs.push({ el, t: T.hurt.edge });
+    // the edge of the visor reddens on that side: ahead at the top, behind at the bottom
+    this.el.vignette.style.setProperty('--hx', `${50 - 34 * Math.sin(ang)}%`);
+    this.el.vignette.style.setProperty('--hy', `${50 + 34 * Math.cos(ang)}%`);
   }
 
   private interaction(g: Game, dt: number) {

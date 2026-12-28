@@ -208,10 +208,10 @@
    0.8
   ],
   "player_hurt": [
-   "Armored suit taking a hit: dull impact on armor plating, electric crackle, suit alarm blip",
-   0.6,
+   "Hard punch into a padded armoured suit from inside it: deep dull body thud, armour plate crunch, a short rattle of buckles. Heavy, painful, close. No beep, no ringing, no musical tone, no electricity",
+   0.5,
    5,
-   0.6
+   0.85
   ],
   "player_die": [
    "Suit systems failing: heavy body collapse on metal floor, electrical fizzle, power-down whine",
@@ -220,10 +220,22 @@
    0.8
   ],
   "shield_hit": [
-   "Energy bolt hitting a force-field shield: resonant electric hum ripple and crackle",
-   0.7,
+   "Heavy blow stopped by an energy shield: thick low thump, harsh burst of electric arcing and frying static, quick crunch. No ringing, no chime, no musical tone, no pitch sweep",
+   0.6,
    4,
-   0.55
+   0.65
+  ],
+  "button_slap": [
+   "Gloved open palm slapping down hard on a big steel industrial push button: loud flat leather smack, heavy spring plunger slamming to its stop, solid metal clunk. No beep, no ringing, no musical tone",
+   0.6,
+   3,
+   0.95
+  ],
+  "player_hurt_heavy": [
+   "Massive blow to an armoured chest from inside the suit: huge deep body slam, steel plate buckling and cracking, gear rattling loose. Brutal and bassy. No beep, no ringing, no musical tone, no electricity",
+   0.9,
+   4,
+   1.0
   ],
   "shield_zap": [
    "Force-field shield zapping: sharp electric discharge snap",
@@ -496,10 +508,10 @@
    0.45
   ],
   "crawler_rivet": [
-   "Pneumatic rivet gun firing a hot rivet: sharp pneumatic bang and metallic ping",
-   0.4,
-   4,
-   0.6
+   "Pneumatic rivet gun hammering one rivet into an armoured helmet, heard from inside it: violent dull crack and crunch of thick glass and steel, short air burst. No ping, no ringing, no musical tone",
+   0.5,
+   5,
+   0.7
   ],
   "hauler_track": [
    "Heavy tracked industrial vehicle moving on concrete: clanking steel treads and diesel-electric whine",

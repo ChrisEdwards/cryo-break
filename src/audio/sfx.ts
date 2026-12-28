@@ -539,7 +539,16 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.noise({ dur: 0.11, g: 0.4, filter: bp(1500, 0.8) });
       v.noise({ dur: 0.2, g: 0.3, kind: 'pink', filter: lp([2200, 300]), shape: 'soft' });
       grunt(v, 0.02, 150, 0.22, 0.14);
-      v.tone({ t: 0.03, f: 3300, dur: 0.9, a: 0.03, g: 0.035, wet: 0.3, fixed: true });
+    },
+  },
+  player_hurt_heavy: {
+    gain: 1.15, minGap: 0.15,
+    run: (v) => {
+      thump(v, 0, 130, 32, 0.42, 1);
+      v.noise({ dur: 0.16, g: 0.55, filter: bp(1100, 0.7), shape: 'hard' });
+      v.noise({ t: 0.02, dur: 0.4, g: 0.35, kind: 'brown', filter: lp([1400, 120]) });
+      grunt(v, 0.02, 120, 0.34, 0.16);
+      debris(v, 0.08, 5, 0.25, 0.08, 0.1);
     },
   },
   player_die: {
@@ -555,12 +564,9 @@ export const SFX: Record<SfxName, SfxDef> = {
   shield_hit: {
     gain: 0.9, minGap: 0.04,
     run: (v) => {
-      v.tone({ f: [1300, 520], dur: 0.3, g: 0.22, wet: 0.4, fm: { ratio: 1.5, index: 4, decay: 0.2 } });
-      v.noise({ dur: 0.22, g: 0.3, filter: bp([7000, 3500], 1.2), shape: 'hard', wet: 0.2 });
-      v.tone({ f: 150, dur: 0.3, g: 0.3, type: 'sawtooth', filter: lp(700), shape: 'soft' });
-      v.tone({ f: [3800, 400], dur: 0.1, g: 0.14, type: 'sawtooth', filter: lp(5000) });
-      thump(v, 0, 190, 80, 0.12, 0.35);
-      for (let i = 0; i < 5; i++) click(v, rand(0, 0.2), 0.12, rand(5000, 9000));
+      thump(v, 0, 140, 60, 0.18, 0.7);
+      v.noise({ dur: 0.05, g: 0.45, filter: hp(3200), shape: 'hard' });
+      v.noise({ t: 0.015, dur: 0.22, g: 0.3, filter: bp([5200, 1500], 0.8), shape: 'hard', wet: 0.1 });
     },
   },
   shield_zap: {
@@ -1272,7 +1278,6 @@ export const SFX: Record<SfxName, SfxDef> = {
       thump(v, 0, 175, 66, 0.12, 0.72, 0.12);
       v.noise({ dur: 0.045, a: 0.001, g: 0.5, kind: 'pink', filter: [bp(720, 0.8), lp(2600)] });
       click(v, 0.012, 0.62, 1900);
-      ring(v, 0.014, 410, 0.12, 0.13, 0.25);
       click(v, 0.15, 0.24, 2700);
     },
   },
@@ -2257,7 +2262,7 @@ export const SFX: Record<SfxName, SfxDef> = {
       // a pneumatic rivet gun on your visor
       click(v, 0, 0.6, 1800);
       thump(v, 0, 300, 120, 0.05, 0.4);
-      ring(v, 0.002, 1500, 0.12, 0.12, 0.2);
+      v.noise({ dur: 0.07, g: 0.3, filter: bp(900, 0.8) });
     },
   },
   hauler_track: {

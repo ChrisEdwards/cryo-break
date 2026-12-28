@@ -372,6 +372,7 @@ class AudioEngine {
     const unmeter = () => { if (meter && this.voiceMeter === meter) this.voiceMeter = null; if (pan && this.sparkVoice === pan) this.sparkVoice = null; };
     src.start(t + 0.02);
     this.duck(who === 'player' ? 9 : 7, buf.duration + 0.2);
+    this.speechUntil = t + buf.duration + 0.2;
     if (who === 'player') this.pocket(buf.duration + 0.1);
     let resolve!: () => void;
     const ended = new Promise<void>((r) => (resolve = r));
@@ -468,6 +469,13 @@ class AudioEngine {
     g.cancelScheduledValues(now);
     g.setTargetAtTime(dbToGain(-Math.abs(amountDb)), now, 0.025);
     g.setTargetAtTime(1, now + Math.max(0.05, seconds), 0.25);
+  }
+
+  private speechUntil = 0;
+  /** A blow knocks the music back for a moment. Never over a voice, which holds the music down for as long as it talks. */
+  recoil(amountDb: number, seconds: number): void {
+    if (this.speechUntil > (this.ctx?.currentTime ?? 0)) return;
+    this.duck(amountDb, seconds);
   }
 
   setVolumes(v: { master?: number; music?: number; sfx?: number }): void {
