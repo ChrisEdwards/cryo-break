@@ -24,8 +24,8 @@ it('keeps the inspection model on its castors, fully surfaced and within the dol
   const { orbitalSkin } = await import('../src/levels/foundry-refit/orbital-skin');
   const root = orbital(), bounds = new Box3().setFromObject(root);
   expect(bounds.min.y).toBeCloseTo(0, 2);
-  expect(bounds.max.y).toBeCloseTo(2.27, 1);
-  expect(bounds.max.x - bounds.min.x).toBeCloseTo(3.2, 1);
+  expect(bounds.max.y).toBeCloseTo(2.58, 2);
+  expect(bounds.max.x - bounds.min.x).toBeCloseTo(3.6, 1);
   expect(root.children.length).toBeLessThanOrEqual(10);
   expect(orbitalSkin.layout().density).toBeGreaterThan(200);
   for (const mesh of root.children as Mesh[]) {

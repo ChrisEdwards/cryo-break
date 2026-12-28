@@ -1,12 +1,12 @@
 import { glint } from '../kit/glints';
-import { terminal, screenYaw, wingRack, clearance } from './inspection-layout';
+import { inspectionScale, terminal, screenYaw, wingRack, clearance } from './inspection-layout';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn, plate } from '../kit/shape';
 import { deck, floorPlan } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { backing, shadowShell } from '../kit/casting';
-import { last } from './layout';
+import { bench, last } from './layout';
 const { PI } = Math;
 
 function solar(w: number, d: number) {
@@ -25,7 +25,7 @@ function solar(w: number, d: number) {
 export function lastBay(b: LevelBuilder, openings: Opening[]) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'last')!,
-    { amb: 1.93, sky: 0xe3ecff, ground: 0xd0c6be, exposure: 1.32, fogDensity: 0 },
+    { amb: 1.53, sky: 0xe3ecff, ground: 0xcad1df, exposure: 1.32, fogDensity: 0 },
   );
   const room = { outline: last, floor: -3, roof: 7, openings };
   backing(b, room);
@@ -37,7 +37,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       outline: last,
       levels: [-3],
       base: 'epoxy',
-      colors: { epoxy: 0xf1eff2 },
+      colors: { epoxy: 0xd4d5df },
       // Use the physical grate below. A deck drain also paints dark tread inside it.
       stain: (x, z) => -0.55 * Math.max(0, Math.min(1, (1.73 - Math.abs(x + 64)) * 3, (1.31 - Math.abs(z + 117)) * 4)),
       flecks: 0.24,
@@ -57,13 +57,16 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
             vec2 hit=offset-eye.xz*6.46/max(.035,eye.y);
             vec2 longitudinal=normalize(eye.xz+vec2(.00001));
             float along=dot(hit,longitudinal);
-            // A brushed clear coat spreads the ring towards the horizon.
-            hit-=longitudinal*min(along,0.)*.56;
-            float gap=abs(length(hit)-3.);
-            float arc=1.-smoothstep(.1,1.4+1.55/max(.16,eye.y),gap);
-            float seam=.7+.3*smoothstep(.04,.3,abs(sin(12.*atan(hit.y,hit.x))));
-            outgoingLight+=vec3(.49,.5,.55)*arc*arc*seam*(.75+.25*deckN.z);
-            vec2 footprint=abs(mat2(.887,-.462,.462,.887)*offset);
+            float across=length(hit-longitudinal*along);
+            float chord=sqrt(max(0.,9.-across*across));
+            float blur=.62+1.2*(1.-eye.y);
+            float band=1.-smoothstep(2.7,3.+blur,across);
+            float arc=1.-smoothstep(.08,blur*3.,abs(abs(along)-chord));
+            float tail=1.-smoothstep(0.,24.,abs(along));
+            float seam=.21+.79*smoothstep(.05,.7,abs(cos(12.*atan(across,max(.01,chord)))));
+            float farArc=1.-smoothstep(1.,20.,abs(along+chord));
+            outgoingLight+=vec3(.54,.57,.63)*band*(arc*.54+tail*tail*.31+farArc*.57)*seam;
+            vec2 footprint=abs(mat2(.887,-.462,.462,.887)*offset)/${inspectionScale};
             float shade=1.-smoothstep(.1,.88,length(max(footprint-vec2(.88,.61),vec2(0.))));
             float contact=1.-smoothstep(.04,.24,length(footprint-vec2(1.125,.788)));
             outgoingLight*=1.-.42*shade-.38*contact;
@@ -71,35 +74,46 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
           );
         };
       },
-      wet: { film: 0.47, even: 1, rough: 0.235, sky: 0xdde1ee },
+      wet: { reach: 40, film: 0.75, even: 1, rough: 0.21, sky: 0xdde1ee },
     }),
     last,
     -3,
   );
   const p = new Part();
-  for (const r of runs(last, { openings })) {
+  // Space the cladding independently of the collision facets. Both arc
+  // endpoints are the original jambs, so the door widths stay exact.
+  const panels = (a: number, b: number) => {
+    const n = Math.round(((((b - a) * PI) / 180) * 10.5) / 1.2);
+    return Array.from({ length: n + 1 }, (_, i) => bench(a + ((b - a) * i) / n));
+  };
+  const short = panels(62, 135),
+    outline = [...short, ...panels(165, 398)];
+  const gaps = openings.map((o) => ({ ...o, edge: o.edge === last.length - 1 ? outline.length - 1 : short.length - 1 }));
+  for (const r of runs(outline, { openings: gaps })) {
     const q = new Part(),
       w = r.length,
       low = r.gaps[0]?.top ?? -3;
-    q.add('rubber', box(w + 0.035, 7 - low, 0.064).translate(w / 2, (low + 7) / 2, -0.116));
-    const n = Math.ceil(w / 2.42),
+    q.add('chalk', box(w + 0.035, 7 - low, 0.064).translate(w / 2, (low + 7) / 2, -0.116));
+    const n = Math.round(w / 1.2),
       width = w / n;
     for (let i = 0; i < n; i++) {
       const x = (i + 0.5) * width;
       for (const [y0, y1] of [
-        [low, 3.85],
-        [Math.max(low, 3.85), 7],
+        [low, -1.94],
+        [Math.max(low, -1.94), 2.48],
+        [Math.max(low, 2.48), 7],
       ]) {
         if (y1 <= y0) continue;
         q.add(
           (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
-          box(width - 0.035, y1 - y0 - 0.037, 0.127, 0.013).translate(x, (y0 + y1) / 2, -0.015),
+          box(width - 0.04, y1 - y0 - 0.019, 0.127, 0.005, { border: 0.48 }).translate(x, (y0 + y1) / 2, -0.015),
+          { slide: true },
         );
         for (const sign of [-1, 1])
           for (const y of [y0 + 0.096, y1 - 0.096])
             q.add(
               'steelDark',
-              rod(0.018, 0.012, 8)
+              rod(0.021, 0.012, 8)
                 .rotateX(PI / 2)
                 .translate(x + sign * (width / 2 - 0.103), y, 0.049),
             );
@@ -112,11 +126,25 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     q.place(b, r.matrix, 0, { shadow: false });
   }
   p.add(
-    'pearl',
+    'pearlCool',
     plate(last, 0.06)
       .rotateX(PI / 2)
       .translate(0, 6.97, 0),
   );
+  // The casing occludes the direct lamps above the ring. Return some of
+  // the floor's cool fill to the ceiling between the radial ribs.
+  p.wash(0xdceaff, 0.52, 20.2, 20.2, -65, 6.892, -115, 0, PI / 2);
+  for (let j = 0; j < 20; j++) {
+    const a = (j * PI) / 10;
+    p.add(
+      'pearlCool',
+      box(9.85, 0.155, 0.105, 0.009)
+        .rotateY(a)
+        .translate(-65 + 5.36 * Math.cos(a), 6.844, -115 - 5.36 * Math.sin(a)),
+      { shade: 0.72 },
+    );
+  }
+  p.add('pearlCool', rod(0.56, 0.24, 36).translate(-65, 6.69, -115));
   clearance(b);
   // Suspended diffuser with a continuous black baffle between each pair of lenses.
   for (const [r, y, h] of [
@@ -127,7 +155,21 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     p.add('aluminiumDark', rod(r, h, 80, 0.024).translate(-64, y, -117));
     for (const dy of [0.06, h - 0.06]) p.add('steelDark', rod(r + 0.011, 0.029, 80).translate(-64, y + dy, -117));
   }
-  p.add('rubberGrey', rod(2.54, 0.067, 80, 0.014).translate(-64, 3.502, -117));
+  p.add('pearlCool', rod(2.54, 0.067, 80, 0.014).translate(-64, 3.502, -117), { shade: 0.065 });
+  for (const r of [2.48, 2.69, 3.32])
+    p.add(
+      'railSteel',
+      turn(
+        [
+          [r, 3.49],
+          [r + 0.034, 3.49],
+          [r + 0.034, 3.56],
+          [r, 3.56],
+        ],
+        96,
+      ).translate(-64, 0, -117),
+      { shade: 0.42 },
+    );
   const arc = PI / 12;
   for (let j = 0; j < 24; j++) {
     const a = j * arc;
@@ -147,8 +189,14 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     p.add('rubber', segment(2.55, 3.44, 3.49, 0.082, 0.0001));
     p.lens(segment(2.782, 3.221, 3.458, 0.044, 0.009), 0xf5f6ff, 0.38);
     const point = (a: number, r: number, y: number): V3 => [-64 + Math.cos(a) * r, y, -117 - Math.sin(a) * r];
-    glint(p, point(a + 0.01, 3, 3.45), point(a + arc - 0.01, 3, 3.45), 0xf7f6ff, 5);
-    if (j % 4 === 1) p.lamp(...point(a, 3.04, 3.13), 0xfffcf8, 13, 13);
+    glint(p, point(a + 0.01, 3, 3.45), point(a + arc - 0.01, 3, 3.45), 0xf7f6ff, 28);
+    if (j % 4 === 1) p.lamp(...point(a, 3.04, 3.13), 0xfffcf8, 8, 13);
+    if (j === 15 || j === 22) {
+      const [x, y, z] = point(a + arc / 2, 3, 3.25);
+      b.lamp([x, y, z], 0xfffaf3, j === 15 ? 86 : 47, 9, {
+        spot: { dir: [(-64 - x) / 5, -0.8, (-117 - z) / 5], angle: 0.55, len: 9, beam: 0 },
+      });
+    }
     p.add('steelDark', segment(4.55, 4.676, -2.996, 0.005, 0.002));
     for (let i = 0; i < 11; i++)
       p.add(
@@ -250,9 +298,9 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     [-68.22, -122.5, 1],
   ]) {
     p.add('steelDark', rod(0.034, 0.84).translate(x, -1.86, z));
-    p.add('aluminium', box(0.53, 0.175, 0.162, 0.026).translate(x, -1.037, z));
+    p.add('aluminium', box(0.53, 0.175, 0.162, 0.026).translate(x, -1.037, z), { shadow: false });
     p.lens(box(0.465, 0.109, 0.014).translate(x, -1.041, z + 0.085), 0xfffbf4, 0.48);
-    p.lamp(x + target * 0.22, -1.055, z + 0.19, 0xfff3dd, 6, 6);
+    p.lamp(x + target * 0.22, -1.055, z + 0.19, 0xfff3dd, 4, 4.2);
   }
   p.place(b, [0, 0, 0]);
 }

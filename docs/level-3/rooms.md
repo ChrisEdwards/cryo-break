@@ -94,14 +94,25 @@ The floor pass before dressing brought the red/blue ratio of the twelve sampled 
 
 All seven settled views used ten points and four spots. The 32 walk routes passed. The repair ladder script checked nine climbs and drops and same-deck pursuit at all six landings. The high and low runs reached the report at 467 s and 459 s, with 31 lines each. Culling changed none of 1,464 views along the repair routes and ladder approaches.
 
-## Last bay · first pass
+## Last bay · round 3
 
-The hood lights the open trays, stacked arrays, square covered sensor and bell. The scripted mount retains its work order and the trolley collision. The turntable keeps the blockout’s 1.35 m rise. The inspection sequence reached a camera distance of 3.3 m.
+The 3.6 m interceptor and wheeled dolly share a scale with their six collision boxes. The folded insulation, laced hatch, tied wiring and titanium bottles are in `orbital.ts`. The 1536² hero skin covers 114 faces at 381 px per model metre (about 36 MiB with mipmaps). The satellite and dolly use ten meshes before the paperwork. The ring lights the open side over a polished resin deck. The two door jambs still follow the collision outline.
 
-| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| LB2 · bench | 64 | 36,286 | 117 | 94,292 | 10 / 0 |
-| LB1 · doorway | 79 | 46,397 | 133 | 106,803 | 10 / 0 |
+High quality, 1280 × 720, regular field of view, shadow passes excluded. Each view used ten points and four spots. For the LB3 and LB4 picture comparisons only, use 1080 × 720 and camera zoom 2.1 from the same positions.
+
+| View | Draws | Triangles |
+| --- | ---: | ---: |
+| Last entry | 70 | 155,992 |
+| LB1 · doorway | 70 | 152,474 |
+| LB2 · bench | 53 | 146,602 |
+| LB3 · rib side | 52 | 154,042 |
+| LB4 · nozzle side | 53 | 141,582 |
+| Nose | 69 | 188,816 |
+| Cards | 44 | 136,700 |
+| Nozzle | 54 | 142,957 |
+| Rear blanket | 126 | 480,225 |
+
+From LB1, luma p10 / p50 / p90 was 93 / 146 / 180 against 117 / 168 / 199. The room remains dimmer than the picture. The dolly loop and bay crossing passed all six walk directions. Both full runs reached the report (433 s high, 442 s low). The twelve inspection cues kept the open side in frame. No visible holes from 15 sampled positions.
 
 ## Return tunnel · first pass
 
