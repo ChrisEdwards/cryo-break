@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Screenshot, walk or script the running game. Use to check any level, movement or visual change.
+description: Screenshot, walk, profile or script the running game. Load before running `npm run playtest` or `npm run check`, before writing or changing a script in scripts/playtests, and to check any level, movement or visual change.
 ---
 
 # Playtest
@@ -45,7 +45,7 @@ How long does a level take to load, and why? `npm run load-time -- hydroponics -
 
 Open an image only when the question is visual.
 
-`compare` and `reference.js` work for any level: every spot named with two letters and a digit (`ph1`) is a reference camera. A view that needs the room in some state (drained, struck, purging) gets an entry in `after` in `scripts/playtests/reference.js`. Don't clear robots while stepping a fight's state: with its wave dead the purge ended itself, and the plate showed 0.24 of the mist. Play it out, then clear them on the last frame (`held: true`).
+`compare=a,b` saves each pair, one sheet of them all, and prints brightness percentiles and red over blue for picture and game. Don't write your own sheet or histogram script. `compare` and `reference.js` work for any level: every spot named with two letters and a digit (`ph1`) is a reference camera. A view that needs the room in some state (drained, struck, purging) gets an entry in `after` in `scripts/playtests/reference.js`. Don't clear robots while stepping a fight's state: with its wave dead the purge ended itself, and the plate showed 0.24 of the mist. Play it out, then clear them on the last frame (`held: true`).
 
 ## Spots and routes: `src/levels/<id>/playtest.json`
 
@@ -65,7 +65,7 @@ Open an image only when the question is visual.
 
 ## `-e` and `--run file.js`
 
-In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). Use distinct option names. The element id `skip` made `globalThis.skip` truthy and cut three Foundry scenes to 1 s each. Use `globalThis.skipFoundry`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
+`-e` runs first in its own scope: pass values to a `--run` script through `globalThis`, never `const`. In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). Use distinct option names. The element id `skip` made `globalThis.skip` truthy and cut three Foundry scenes to 1 s each. Use `globalThis.skipFoundry`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
 
 ```sh
 -e 'c.state()'
@@ -95,6 +95,13 @@ This skill and `scripts/playtest.ts` should get leaner with use. Improve them in
 - you needed two boots where one would do: let one call do both.
 
 This file is read every time it triggers, so every line has to earn its place. Cut what goes stale.
+
+## Before you say it works: `npm run check`
+
+`npm run check -- foundry-refit` waits for typecheck, tests, build, every walk and the level's full runs, two browsers at a time, and prints a line for each with its log. It exits 1 if anything fails. `--walk=a,b` limits the routes, `--cull=a,b` compares the culling along routes, `--run 'file.js::setup js'` adds a script, `--only types,tests` picks steps.
+
+- Run it once in the foreground with a long wait, and read what it prints. Don't start it in the background and reread its logs: three sessions spent 294 calls on that.
+- A pass is kept for the commit, for every worktree, and reused only for the same commit with nothing uncommitted (Chris's `TODO.md` aside). So commit, check, report the commit; the lead's own `check` then answers at once. `--fresh` runs everything again.
 
 ## Running several at once
 

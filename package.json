@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "playtest": "node scripts/playtest.ts",
+    "check": "node scripts/check.ts",
+    "worktree": "node scripts/worktree.ts",
     "bad-pixels": "node scripts/bad-pixels.ts",
     "showroom": "node scripts/showroom.ts",
     "listen": "node scripts/listen.ts",
