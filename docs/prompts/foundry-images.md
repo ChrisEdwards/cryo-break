@@ -586,3 +586,7 @@ Satellite insulating film: thin silver-gold metallic foil, crinkled into many sm
 ```text
 Dark steel under eleven years of hoarfrost: feathery white crystals growing in patches from seams and scratches, thin enough to show the metal between, denser along lines, tiny clear ice beads.
 ```
+
+### LB3 and LB4 · inspection dolly
+
+The [Homing Overlay array](https://upload.wikimedia.org/wikipedia/commons/5/5d/SO4_Hoe_open_Web.jpg), [LEAP](https://www.flickr.com/photos/rocbolt/49331904816/), [EKV](https://www.flickr.com/photos/rocbolt/albums/72157631456203958/) and [Brilliant Pebbles illustrations](https://sdiguy.blog/tag/brilliant-pebbles/) give the hardware a compact centre surrounded by exposed, repeating parts. Their small scale comes through in the brackets and fasteners. Use the seams and creases of [NASA’s Aquarius blanket](https://science.nasa.gov/photojournal/gold-foil-on-aquarius-reflector/) and keep the harnesses tied to the structure. LB3 governs the open side and red cover. LB4 is a rear silhouette study and incorrectly repeats the opening. FG1 gives the steelwork only. Keep the built gate width.
