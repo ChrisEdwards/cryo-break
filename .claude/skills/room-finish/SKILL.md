@@ -40,7 +40,7 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 
 What went wrong while making it, so you needn't repeat it:
 
-- At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
+- At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above in the hall. Against bright ceramic use a dark insert inside the web and stop punching at 3 m. RL1 lost the white dots and 51k triangles. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
 - Scale to the long view. At CF1 (40 m across), 1.2 m blocks with no studs above 4 m and 8.5 m between 55 cm frames cleared the pinstripes. The same camera fell from 348k to 185k triangles.
 - A 24 m reflection cutoff left the 70 m casting floor blank even with brighter lamps. Setting wet.reach to 80 gave CF1 long highlights. Leave the default in small rooms.
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.

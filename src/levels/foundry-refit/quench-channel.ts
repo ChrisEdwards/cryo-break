@@ -57,7 +57,7 @@ export function quenchChannel(b: LevelBuilder) {
       last = z;
       for (const s of [-1, 1]) {
         shell.add('hullBlack', box(0.21, 6.94, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + 3.47, z), { shade: 0.62 });
-        shell.merge(hullFrame(8, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
+        shell.merge(hullFrame(8, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76, true), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
       }
       shell.add('steel', box(0.19, 1.23, 0.24).translate(railX(r), y + 7.35, z));
     }

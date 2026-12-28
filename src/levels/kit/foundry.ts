@@ -9,7 +9,7 @@ import { cableTray } from './pipes';
 const PI = Math.PI;
 
 /** Floor to crown. The end of the return is at z = reach. */
-export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) {
+export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1, closedWeb = false) {
   h /= section; radius /= section; reach /= section;
   const p = new Part(), r = Math.min(radius, h * 0.43), spring = h - r;
   const add = (paint: Parameters<Part['add']>[0], g: Parameters<Part['add']>[1]) =>
@@ -17,7 +17,15 @@ export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) 
   const arc = (d: number): V2[] => r ? bend(r, spring, r - d, PI, PI / 2, 10) : [];
   const path = (d: number): V2[] => [[d, 0], ...arc(d), ...(!r || reach > r ? [[r ? reach : d, h - (r ? d : 0)] as V2] : [])];
   const holes: V2[][] = [];
-  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, y * section < 4 ? 14 : 10).slice(0, -1));
+  const punch = (z: number, y: number) => {
+    if (closedWeb && y * section > 3) return;
+    holes.push(bend(z, y, 0.115, 0, 2 * PI, y * section < 4 ? 14 : 10).slice(0, -1));
+  };
+  // The low bores keep their steel rims on both faces. A dark insert stops the lit wall showing through.
+  if (closedWeb) {
+    const height = Math.min(spring, 3 / section + 0.15);
+    add('black', box(0.012, height - 0.1, 0.32, 0).translate(0, (height + 0.1) / 2, 0.25));
+  }
   const count = Math.floor((spring - 0.62) / (h > 8 ? 0.73 : 0.52));
   for (let i = 0; i < count; i++) punch(0.25, 0.35 + (i + 0.5) * (spring - 0.62) / count);
   const n = Math.floor((r - 0.25) * PI / 1.16);
@@ -110,7 +118,7 @@ export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), 
           typeof heat === 'function' ? heat(run.edge, i) : heat, (o.seed ?? 0) + run.edge * 11, options.block ?? 0.6);
       }
       if (options.frames !== false && (i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23))
-        p.merge(hullFrame(height(x) - o.floor, style.haunch), x, o.floor, 0.08);
+        p.merge(hullFrame(height(x) - o.floor, style.haunch, style.haunch, 1, true), x, o.floor, 0.08);
       p.place(b, run.matrix);
     }
   } };
