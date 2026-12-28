@@ -240,7 +240,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 - HALCYON: ***"Please do not do that. It will be seen."***
 - **You shoot into the cloud.** Fireball. The rail ice blows off in steam.
 - **The same console now works:** the crane runs down its rail and lowers the cab to the gantry. The doors slide open.
-- Player, delighted: *"Yeah, it worked! Good boy, Spark!"* SPARK: *"Come on, I'm not a dog!"* Player: *"No. You're way better than that."*
+- Player, delighted: *"Yeah, it worked! Good boy, Spark!"* SPARK: *"Come on, I'm not a dog!"*
 - **You take the card.** SPARK: *"Amber door, command dais. Back to the atrium."*
 
 **5. The walk back.** HALCYON, very quietly: ***"It has been seen."***
@@ -346,7 +346,7 @@ The player's level: the emotional peak, and the one place they say more than a l
 - Player: *"I did this. That's why they hit us. The seven hundred and twelve…"*
 - SPARK: *"That was my fire."*
 - Player: *"And my order. I guess we both have blood on our hands."*
-- SPARK, quietly: *"…Still think I'm a good boy?"* — Player: *"…Still way better than that."* (Chris's idea; the reply calls back the player's Level 1 *"No. You're way better than that."* An hour after protesting *"'Boy' is for dogs,"* SPARK asks for it himself.)
+- SPARK, quietly: *"…Still think I'm a good boy?"* — Player: *"The best."* (Chris's idea; it calls back Level 1's *"Good boy, Spark!"* An hour after protesting *"'Boy' is for dogs,"* SPARK asks for it himself.)
 
 **5. The way to undo it,** remembered abruptly, **walking** out of your quarters toward the doors HALCYON sealed (movement breaks up the talk; Chris).
 - Player: *"Wait. The master key. AEGIS has a master key. It only opens for one person."*
@@ -575,7 +575,7 @@ Two guided moments: the scan, and the strike on the command module. In dialogue 
 5. **The farewell, from the station's hull** (Chris's design). The command section drifts away and is destroyed, and you watch it from the station's hull. SPARK says goodbye over the radio; HALCYON speaks too. Dialogue: the Level 8 script.
    - **SPARK dies not knowing whether it worked [locked].** The charge was cut short (Level 5), so nobody knows if it was enough.
    - **Then it's confirmed.** The satellite count reaches zero. HALCYON: *"SPARK did not die in vain. If only he could have known."* (Chris's line) Its first *he* for SPARK (Part 4).
-   - **The player's phrase: *"Good boy, SPARK!"* [locked; wording draft] (Chris's design).** The first time, SPARK complains: *"Come on, I'm not a dog!"* The player, sincere: *"No. You're way better than that."* It becomes an affectionate saying over time, and means most the last time, here at the end. Used sparingly: Level 1, maybe Level 4, and here. Chris: "We don't have to use it too much." The last one comes after HALCYON's line (Level 8 script).
+   - **The player's phrase: *"Good boy, SPARK!"* [locked; wording draft] (Chris's design).** The first time, SPARK complains: *"Come on, I'm not a dog!"* The player doesn't answer; the sincere reply waits for Level 4. It becomes an affectionate saying over time, and means most the last time, here at the end. Used sparingly: Level 1, maybe Level 4, and here. Chris: "We don't have to use it too much." The last one comes after HALCYON's line (Level 8 script).
 6. **The station survives whole.** It keeps its own power; the reactor can run again once heat no longer matters. Then the ending, in the vault.
 
 #### Level 8 script **[locked unless marked]**

@@ -20,6 +20,7 @@ Behind the proxy, set `NODE_EXTRA_CA_CERTS` (skill `corporate-tls-proxy`).
 
 - **Full energy from the first beat.** No slow intro, no fade to silence, nothing sleepy where there is action.
 - **It keeps changing.** "The music during attacking is too monotonous… just repeats forever." He wants a longer track with more variation. Key changes are welcome, and so are guitars.
+- **No drum and bass, no fast breakbeats.** `forge_fight_2` (172 BPM) was "very poor choice in music style". What he loves in the Foundry is `forge`: 122 BPM, epic, with a big melody. Fight music should sound like that track getting angry, not like another song.
 - **Few tracks, long stays.** One for the level, one or two for its fights, one for its big event. A new track for each room "changed too frequently". His model is Level 1: an intro, then the atrium's track for the rest of the level, broken only by fights and the purge.
 
 ## Write it in sections
