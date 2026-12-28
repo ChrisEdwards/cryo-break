@@ -1,6 +1,7 @@
 import type { V3 } from '../../game/level';
 import { Part, hash } from '../kit/paint';
 import { box, tube, Faces } from '../kit/shape';
+import { drift } from '../kit/drift';
 import { rime } from '../kit/ice';
 import { channel, type Rib } from './layout';
 
@@ -85,14 +86,14 @@ export function crown(p: Part, rail: Part) {
 export function tide(p: Part, a: Rib, r: Rib, side: 'left' | 'right') {
   const sign = side === 'left' ? 1 : -1;
   const [u, v] = sign === 1 ? [a, r] : [r, a];
-  const n = Math.ceil(Math.hypot(u[side][0] - v[side][0], u.left[1] - v.left[1]) / 0.16);
+  const n = Math.ceil(Math.hypot(u[side][0] - v[side][0], u.left[1] - v.left[1]) / 0.058);
   const point = (i: number, h: number, d = 0): V3 => {
     const t = i / n;
     return [u[side][0] * (1 - t) + v[side][0] * t + sign * d, u.y * (1 - t) + v.y * t + h, u.left[1] * (1 - t) + v.left[1] * t];
   };
   const level = (i: number) => {
     const z = point(i, 0)[2];
-    return 1.49 + 0.13 * Math.sin(z * 2.1) + 0.095 * Math.sin(z * 6.2) + 0.33 * hash(Math.round(z * 100), sign) ** 3;
+    return 1.49 + 0.13 * Math.sin(z * 2.1) + 0.04 * Math.sin(z * 6.2) + 0.057 * hash(Math.round(z * 100), sign);
   };
   const base = new Faces(),
     upper = new Faces(),
@@ -117,12 +118,23 @@ export function tide(p: Part, a: Rib, r: Rib, side: 'left' | 'right') {
         shade,
       );
     };
-    strip(base, 0.36, l, h, 0.36, [0.14, 0.49, 0.49, 0.14]);
+    const run = (k: number) => hash(Math.round(point(k, 0)[2] * 100), sign + 9);
+    const a0 = run(i), a1 = run(i + 1);
+    strip(base, 0.36, l, h, 0.36, [0.09, 0.26 + a0 * 0.4, 0.26 + a1 * 0.4, 0.09]);
     strip(upper, l, 3.36, 3.36, h, [0.58, 0.81, 0.81, 0.58]);
-    if (hash(i, u.left[1]) > 0.37) strip(frost, l - 0.054, l, h, h - 0.014, [0.54, 0.92, 0.84, 0.4], 0.014);
+    if (hash(i, u.left[1]) > 0.37) strip(frost, l - 0.018 - 0.21 * a0 ** 5, l, h, h - 0.022 - 0.22 * a1 ** 6, [0.54, 0.92, 0.84, 0.4], 0.014);
   }
   p.add('hallScorched', base.build());
   p.add('hallCeramic', upper.build());
   if (!frost.empty) p.add('frost', frost.build());
+  if (side === 'right' && u.left[1] >= -67 && u.left[1] <= -63) {
+    drift(p, Array.from({ length: n + 1 }, (_, k) => point(k, 0.008, 0.023)), () => [-1, 0, 0], { reach: 2.9, height: 0.23 });
+    const wall = new Part();
+    drift(wall, Array.from({ length: n + 1 }, (_, k) => {
+      const [x, , z] = point(k, 0, 0.029);
+      return [0, -x, z] as V3;
+    }), () => [1, 0, 0], { reach: 1.45, height: 0.085 });
+    p.merge(wall, 0, 0, 0, 0, 0, Math.PI / 2);
+  }
   rime(p, point(0, 0.052, 0.086), point(n, 0.052, 0.086), { cover: 0.92, r: 0.072, step: 0.136, needles: 0, seed: Math.round(u.left[1]) });
 }

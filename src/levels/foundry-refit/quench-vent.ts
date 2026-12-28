@@ -1,5 +1,6 @@
-import { SHEET } from '../../render/materials/sheet-ice';
+import { sheetIceMaterial } from '../../render/materials/sheet-ice';
 import {
+  ShaderMaterial,
   PlaneGeometry,
   Float32BufferAttribute,
   Group,
@@ -21,7 +22,35 @@ export class Vent extends Group {
   private patch: Mesh;
   private scar = new Group();
   private jets = new Group();
-  private mist = new Group();
+  private mist = new Mesh(new SphereGeometry(1, 16, 12), new ShaderMaterial({
+    uniforms: { age: { value: 0 } },
+    transparent: true, blending: AdditiveBlending, depthWrite: false,
+    vertexShader: `
+      varying vec3 local, eye;
+      void main() {
+        local = position;
+        eye = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform float age;
+      varying vec3 local, eye;
+      void main() {
+        vec3 ray = normalize(local-eye);
+        float stepSize = max(0., -2.*dot(local,ray))/12.;
+        float fog = 0.;
+        for(int i=0;i<12;i++) {
+          vec3 q = local + ray * ((float(i)+.5)*stepSize);
+          float t = (q.y+1.)*.5;
+          float phase = t*11. - age*3.;
+          vec2 offset = q.xz - vec2(.16*sin(phase)+.36*t, .2*cos(phase*1.4))*t;
+          float eddy = sin(phase+q.z*7.)*cos(q.x*9.-age);
+          float r = .09+t*(.46+.23*eddy);
+          fog += exp(-dot(offset,offset)/(r*r)) * max(0.,1.-dot(q,q))*(1.-t);
+        }
+        gl_FragColor = vec4(.48,.82,1.,min(.68,fog*stepSize*2.4));
+      }`,
+  }));
   constructor() {
     super();
     const dark = new MeshStandardMaterial({ color: 0x17191c, roughness: 0.9 });
@@ -52,13 +81,13 @@ export class Vent extends Group {
       colors.push(Math.min(1, 2.6 * (1 - r)), 0.86 - 0.51 * r, 0.29 + 0.38 * hash(i));
     }
     fan.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    this.patch = new Mesh(fan);
-    this.patch.userData.mat = SHEET;
+    this.patch = new Mesh(fan, sheetIceMaterial());
     this.patch.position.y = -4.5;
     this.scar.add(this.patch);
-    const mist = new MeshBasicMaterial({ color: 0xb5eaff, transparent: true, opacity: 0.054, depthWrite: false, blending: AdditiveBlending });
+    this.mist.position.set(0.56, 1.03, -0.51);
+    this.mist.scale.set(0.77, 0.76, 0.62);
+    this.mist.userData.treatAsOpaque = true;
     const drop = new SphereGeometry(1, 8, 6);
-    for (let i = 0; i < 8; i++) this.mist.add(new Mesh(drop, mist));
     for (let i = 0; i < 13; i++) {
       const jet = new Mesh(
         drop,
@@ -88,12 +117,7 @@ export class Vent extends Group {
     this.patch.scale.setScalar(Math.min(1, Math.max(0.001, (this.elapsed - 0.14) * 1.92)));
     this.jets.visible = this.broken && this.elapsed < 0.72;
     this.mist.visible = !this.broken;
-    if (this.mist.visible)
-      this.mist.children.forEach((m, i) => {
-        const t = (this.elapsed * 0.83 + i / 8) % 1;
-        m.position.set(0.52 + t * 0.79, 0.36 + 0.74 * t, -0.51 - 0.13 * Math.sin(t * 7));
-        m.scale.setScalar(0.158 * Math.sin(t * Math.PI));
-      });
+    this.mist.material.uniforms.age.value = this.elapsed;
     if (this.jets.visible)
       this.jets.children.forEach((m, i) => {
         const t = (this.elapsed * 1.55 + i / 13) % 1;

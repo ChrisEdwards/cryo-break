@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, hash } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { fringe, glaze, puddle, rime } from '../kit/ice';
+import { fringe, rime } from '../kit/ice';
 import { gauge } from '../kit/pipes';
 import { pipeCollar } from './layout';
 import { Vent } from './quench-vent';
@@ -79,9 +79,17 @@ export function coldMain(b: LevelBuilder) {
     { wear: 0.78, shade: 1.22 },
   );
   p.add('steel', rod(0.086, 0.23, 8).translate(0, 0.62, -0.19));
-  gauge(p, [0, 0.69, -0.19], [0.17, 0, -1], { r: 0.256, stem: 0.134, value: 0.91, unit: 'MPa', max: 12 });
+  gauge(p, [0, 0.69, -0.19], [0.17, 0, -1], { r: 0.32, stem: 0.134, value: 0.91, unit: 'MPa', max: 12 });
+  // A deep bezel and a raised hand keep the pressure legible as the printed scale shrinks.
+  const dial = new Part();
+  dial.add('rubber', turn([[0.272, 0.01], [0.326, 0.01], [0.326, 0.048], [0.272, 0.048], [0.272, 0.01]], 32).rotateX(PI / 2));
+  for (let i = 0; i <= 10; i++)
+    dial.add('rubber', box(0.017, i % 2 ? 0.04 : 0.068, 0.008, 0).translate(0, 0.221, 0.023).rotateZ((5 - i) * 0.15 * PI));
+  dial.add('rubber', box(0.26, 0.026, 0.012, 0).translate(0.076, 0, 0.036).rotateZ(-0.36));
+  dial.add('rubber', rod(0.033, 0.02, 12).rotateX(PI / 2).translate(0, 0, 0.04));
+  p.merge(dial, 0, 1.112, -0.19, Math.atan2(0.17, -1));
   p.place(b, pipeCollar);
-  b.lamp([4.9, 2.88, -54.3], 0xfff6ea, 24, 10);
+  b.lamp([4.9, 1.72, -54.3], 0xfff6ea, 16, 10);
   const vent = new Vent();
   vent.position.set(...pipeCollar);
   b.live(vent, pipeCollar, (dt) => vent.tick(dt));
@@ -107,7 +115,7 @@ function sling(p: Part, end: Vector3, detail: boolean) {
         .addScaledVector(j % 2 ? u : v, 0.057 * sin((k * PI) / 6))
         .toArray(),
     );
-    p.add('railSteel', tube(loop, 0.022, 6));
+    p.add('railSteel', tube(loop, 0.026, 6), { frost: 0.32 + 0.12 * hash(j), shade: 0.65 });
   }
 }
 
@@ -128,7 +136,7 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
   }
   for (const y of [-0.62, -0.12, 0.54]) {
     basket.add(
-      'railSteel',
+      tipped ? 'rustChip' : 'railSteel',
       turn(
         [
           [rad - 0.07, y],
@@ -140,7 +148,7 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
         ],
         tipped ? 36 : 20,
       ),
-      { frost: 0.08, wear: 0.83, shade: 0.48 },
+      { frost: tipped ? 0.26 : 0.08, wear: 0.83, shade: tipped ? 0.32 : 0.48 },
     );
   }
   const count = tipped ? 26 : 16;
@@ -151,7 +159,7 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
       box(0.074, 1.24, 0.074, 0.006)
         .translate(0, 0, rad - 0.05)
         .rotateY(a),
-      { frost: 0.05, shade: 0.48 },
+      { frost: tipped ? 0.24 : 0.05, shade: 0.48 },
     );
     if (i % 2 === 0)
       basket.add(
@@ -192,41 +200,27 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
           ],
           24,
         ).translate(x, y, z),
-        { frost: 0.1, shade: 0.48 },
+        { frost: 0.22, shade: 0.31 },
       );
     }
-    glaze(p, 4.2, 3.26, 2.13, -3.06, -0.73, 73, { ry: -1.24, thick: 0.68, far: true });
+    // Rime follows the tilted rims. Icicles hang vertically from the downhill arc.
+    for (const y of [0.63, -0.025, -0.52]) {
+      for (let j = 0; j < 24; j++) {
+        rime(basket, circle(j, 24, rad, y), circle(j + 1, 24, rad, y), {
+          seed: j + Math.round(y * 100), r: y > 0 ? 0.053 : 0.028, cover: 0.78, needles: 2,
+        });
+      }
+    }
     for (let j = 0; j < 9; j++) {
-      const a = PI * 0.15 + j * 0.28;
+      const a = PI + 0.05 + j * 0.24;
       const edge = (t: number): V3 =>
         new Vector3(...circle(t, 2 * PI, rad, -0.59))
           .applyAxisAngle(new Vector3(0, 0, 1), roll)
           .applyAxisAngle(new Vector3(1, 0, 0), angle)
           .add(new Vector3(0, lift, 0))
           .toArray();
-      fringe(p, edge(a), edge(a + 0.28), { seed: j, max: 0.84, density: 19, cover: 0.93 });
+      fringe(p, edge(a), edge(a + 0.24), { seed: j, max: 0.36, density: 16, cover: 0.78 });
     }
-    // The hanging load flung water back towards the entry. It separates into narrow strands along the low edge.
-    for (let i = 0; i < 62; i++) {
-      const z = (hash(i, 1) - 0.5) * 1.9,
-        x = 0.46 + 0.55 * hash(i),
-        h = -3.72 - 0.64 * hash(i, 2);
-      const reach = 1.25 + hash(i, 4) * 1.86;
-      const path = Array.from({ length: 10 }, (_, j): V3 => {
-        const t = j / 9;
-        return [
-          x + 0.48 * Math.sin(t * 2.36) + 0.046 * hash(j, i),
-          h + (-6.31 - h) * t * t,
-          z * (1 + 0.64 * t) - reach * t + 0.042 * hash(i, j),
-        ];
-      });
-      p.ice(
-        tube(path, (t) => (0.011 + 0.044 * hash(i, 5)) * (0.64 + sin(t * PI)), 5),
-        0.57,
-      );
-      if (i % 3 === 0) fringe(p, path[4], path[6], { seed: i, max: 0.59, cover: 0.86, density: 13 });
-    }
-    puddle(p, 1.14, 1.69, 0.7, -6.31, -1.71, 5);
   }
   p.merge(basket, 0, lift, 0, 0, angle, roll);
   p.place(b, at);

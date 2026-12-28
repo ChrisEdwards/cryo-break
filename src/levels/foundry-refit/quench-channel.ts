@@ -150,23 +150,25 @@ export function quenchChannel(b: LevelBuilder) {
   for (let x = -2.4; x < 9.5; x += 0.43) shell.add('steel', box(0.036, 0.074, 4.1, 0).translate(x, 2.033, -35.95));
   for (const z of [-38.05, -33.85]) shell.add('hullBlack', box(12, 0.16, 0.09).translate(3.5, 1.96, z));
   for (const [i, sign, power] of [
-    [5, 1, 44],
+    [5, 1, 27],
     [9, -1, 67],
 
     [16, 1, 44],
     [18, -1, 68],
     [22, 0, 132],
     [26, 1, 75],
-    [33, -1, 161],
+    [32, -1, 550],
   ]) {
     const r = channel[i],
       x = centre(r) + sign * (width(r) / 2 - 0.52),
-      y = r.y + (sign ? 4.97 : 7.32),
+      y = r.y + (i === 32 ? 6.1 : sign ? 4.97 : 7.32),
       z = r.left[1];
     const head = new Part();
-    if (i === 33) {
-      head.merge(foundryFlood(0.62));
-      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(0.81, -0.58, 0), 0.189, 5.9, 0xd2e5ff, 0.21);
+    if (i === 32) {
+      head.merge(foundryFlood(0.25));
+      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.66);
+      head.add('steel', box(0.33, 0.12, 0.68).translate(0, -0.52, -0.23));
+      b.lamp([x + 0.38, y, z], 0xe9f3ff, power, 16, { spot: { dir: [1, -0.25, 0], angle: 0.48, len: 15, beam: 0 } });
       beam.userData.noShadow = true;
       b.live(beam, [x, y, z], (dt) => {
         beam.material.uniforms.time.value += dt;
@@ -176,11 +178,13 @@ export function quenchChannel(b: LevelBuilder) {
       head.lens(box(2.26, 0.106, 0.037).translate(0, -0.01, 0.109), 0xe2efff, 1.85);
       for (const d of [-1, 1]) head.add('steel', box(0.086, 0.19, 0.64).translate(d, 0.02, -0.27));
     }
-    shell.merge(head, x, y, z, (-sign * PI) / 2, i === 33 ? 0 : sign ? 0.45 : PI / 2);
-    b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.63, 13);
+    shell.merge(head, x, y, z, (-sign * PI) / 2, i === 32 ? 0 : sign ? 0.45 : PI / 2);
+    if (i !== 32) b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.63, 13);
   }
-  shell.merge(foundryLamp(), 1, 6.1, -9.68, PI);
-  b.lamp([1, 5.35, -11.3], 0xffb464, 31, 10);
+  shell.add('hullBlack', box(1.28, 0.59, 0.16, 0.06).translate(1, 6.17, -9.72));
+  for (const dx of [-0.37, 0, 0.37]) shell.merge(foundryLamp(), 1 + dx, 6.17, -9.81, PI);
+  shell.lens(box(0.94, 0.13, 0.04).translate(1, 6.17, -10.018), 0xff9717, 4.8);
+  b.lamp([1, 6.06, -11.42], 0xffa047, 78, 10);
   shell.place(b, [0, 0, 0], 0, { shadow: false });
   rail.place(b, [0, 0, 0]);
   coldMain(b);

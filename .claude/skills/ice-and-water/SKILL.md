@@ -76,3 +76,4 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 ## Cost
 
 Measure by hiding the meshes in a held frame, several times, and keep the fastest: other work on the machine doubled some readings. Numbers are in `docs/building-blocks.md`; correct them when you change a shader. What fills the screen decides it, so check the closest pose and 3840×2160. Skip the reflected-ray march where there is little to mirror. `--quality low` must still look right.
+- A live patch must own its material. Removing the last static puddle in the channel left the burst patch without its SHEET registration and stopped the level loading. Constructing it with sheetIceMaterial() restored all three QC views.

@@ -22,3 +22,15 @@ High quality, 1280 × 720, cold start, December 27. The cast zone held 297,274 t
 Reference columns come from `npm run -s playtest -- foundry-refit compare=cf1,cf2,cf3,cf4,cf5,cf6`. Settled columns use the same cameras with 15 additional step/render pairs and the player's equipment visible. Both exclude lamp shadow passes. The room alone peaked at 50 draws in `cost.js`. These are quiet views. Enemy attacks, drops and debris add work.
 
 CF1's grayscale 10th, 50th and 90th percentiles were 5, 36 and 98 against the picture's 9, 39 and 117. The darkest side of the crane and the far wall still hold less light than in the picture. Review the trench from below as well as the long views when changing the wheel.
+
+## Quench channel
+
+The tipped load hangs dry. Frost follows the slings and rims, icicles hang vertically from the low arc, and the wall and floor share a drift at the foot of the basket. The collar has a raised needle and a local 12-step vapour volume. Its burst owns the ice it leaves on the deck. The ramp flood aims through the middle carrier to project its silhouette on the opposite wall.
+
+High quality, 1280 × 720, December 28. Same convention as the casting floor. The channel route through the control threshold had 0 differing views out of 432 in culling.js.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| QC1 · hanging load | 127 | 309,838 | 154 | 366,054 | 10 / 2 |
+| QC2 · collar | 147 | 315,334 | 173 | 390,198 | 10 / 2 |
+| QC3 · climb | 90 | 119,592 | 114 | 131,352 | 10 / 2 |
