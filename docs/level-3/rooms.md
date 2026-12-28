@@ -92,3 +92,12 @@ The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spu
 | --- | ---: | ---: | ---: | ---: | ---: |
 | TN1 · bend | 129 | 332,265 | 156 | 368,187 | 10 / 2 |
 | TN2 · mouth | 192 | 543,154 | 224 | 574,414 | 10 / 2 |
+
+## Freight lift · first pass
+
+The ribbed platform and six frosted weights follow the scene’s original transforms. In the ride check the player rose from 0.1 to 18.1 m while the counterweight descended from 19 to 1 m. The button stays on the existing pedestal. Both cameras now open the gate independently.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FL1 · gate | 106 | 183,582 | 131 | 189,324 | 10 / 2 |
+| FL2 · platform | 214 | 571,096 | 242 | 584,948 | 10 / 1 |

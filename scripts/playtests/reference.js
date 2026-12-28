@@ -62,6 +62,8 @@ const after = {
   'foundry-refit': {
     rl5: async () => { await c.load(level); game = c.game; p.ready(() => c.thaw()); }, // every door shut again
     lb1: async () => { for (const f of ['clear_hooks0', 'clear_hooks1', 'clear_cache']) game.flags.add(f); game.cards.add('amber'); game.flags.add('bay_clear'); },
+    fl1: async () => { game.flags.add('titan_dead'); game.script.gate(false); },
+    fl2: async () => { game.flags.add('titan_dead'); game.script.gate(false); },
     tn2: async () => { game.flags.add('titan_dead').add('opened').add('loader_seen'); game.script.mouth(false); game.script.gate(false); }, // the way out is open
   },
 };

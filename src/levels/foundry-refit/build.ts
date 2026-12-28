@@ -1,3 +1,4 @@
+import { freightShaft } from './freight-shaft';
 import { dispatchTunnel } from './dispatch-tunnel';
 import { lastBay } from './last-bay';
 import { repairLine } from './repair-line';
@@ -20,12 +21,6 @@ import { floor } from './floor';
 import { entry } from './entry';
 import * as L from './layout';
 import { ceiling, passage, slab, strip, walls, zone } from './shell';
-
-const warm = 0xffcf91,
-  cold = 0x96dfff;
-function lights(b: LevelBuilder, places: V3[], power = 80) {
-  places.forEach((p, i) => b.lamp(p, i % 2 ? warm : cold, power, power > 100 ? 32 : 17));
-}
 
 function approach(b: LevelBuilder) {
   zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast', 'gallery', 'tunnel'], () => {
@@ -185,15 +180,18 @@ function casting(b: LevelBuilder) {
     loaderBay(b);
   });
   zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
-    slab(b, L.lift, 0);
-    ceiling(b, L.lift, 26);
-    walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
-    slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
-    for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,26,-77.5]);
-    blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
+    let gaps: Opening[] = [];
+    collidersOnly(b, () => {
+      slab(b, L.lift, 0);
+      ceiling(b, L.lift, 26);
+      gaps = walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
+      slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
+      for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,26,-77.5]);
+      blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
+    });
+    freightShaft(b, gaps);
     const [x, y, z] = L.FREIGHT.pedestal;
     b.handGear(startButton(L.FREIGHT.signal, { x, y, z, yaw: 0 }, { at: [0, 1.1, 0.06], tilt: Math.PI / 2 }));
-    lights(b, [[-32, 7, -70]], 180);
   });
 }
 

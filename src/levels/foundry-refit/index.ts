@@ -1,3 +1,4 @@
+import { fitFreight } from './freight-shaft';
 import { TripLight } from './dispatch-tunnel';
 import { StrippedLoaders } from './repair-line';
 import { Cradle } from './tool-crib';
@@ -23,6 +24,7 @@ export const foundryRefit: LevelDef = {
   script: (g) => new class extends Casting {
     override start() {
       super.start();
+      fitFreight(g);
       for (const { object } of g.level.live) {
         if (object instanceof StrippedLoaders) object.dress();
         if (object instanceof TripLight) object.lamp = g.lamps.find(l => l.def === g.level.lamps[object.source]);
