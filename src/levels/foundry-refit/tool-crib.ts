@@ -1,3 +1,4 @@
+import { Quaternion, Vector3 } from 'three';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { Group, Mesh } from 'three';
@@ -158,6 +159,11 @@ export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<t
     for (let i = 0; i < n; i++) {
       const [x, , z] = r.at((i + 0.5) * w, 0, 0.12);
       const y = Math.max(0, Math.min(2, (z - 1.2) / 2.86));
+      b.physics.addStaticBox(
+        new Vector3(...r.at((i + 0.5) * w, y + 0.39, 0.42)),
+        new Vector3(w / 2, 0.47, 0.31),
+        new Quaternion().setFromRotationMatrix(r.matrix),
+      );
       p.merge(board(w - 0.06, 3.16), x, y, z, r.yaw);
       if (i === 1) p.lamp(...r.at((i + 0.5) * w, y + 2.62, 1.36), 0xffd4a0, 19, 8);
     }

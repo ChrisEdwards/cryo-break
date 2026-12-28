@@ -1,3 +1,4 @@
+import { Quaternion, Vector3 } from 'three';
 import { foundryFlood } from '../kit/foundry-fittings';
 import { glint } from '../kit/glints';
 import { laneLadders } from './lane-ladders';
@@ -208,6 +209,9 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     }
     p.lamp(x, 7.53, z, 0xfff6ea, 21, 15);
   }
+  const cartRotation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (-235 * PI) / 180);
+  b.physics.addStaticBox(new Vector3(...L.feet(L.repair(235, 63.62), -2.55)), new Vector3(0.85, 0.45, 1.3), cartRotation);
+  b.physics.addStaticBox(new Vector3(...L.feet(L.repair(235, 63.62), -1.82)), new Vector3(0.51, 0.28, 0.98), cartRotation);
   p.merge(castingCart(), ...L.feet(L.repair(235, 63.62), -3), (-235 * PI) / 180);
   shopFlood(b, L.feet(L.repair(234, 63.43), 5.65), L.feet(L.repair(235, 62.12), -3), 760, 0.49, 15, 13);
   shopFlood(b, L.feet(L.repair(232, 57), 6.3), [-74.3, -1.4, -109], 330, 0.38, 14, 13, 0.003);
@@ -256,7 +260,9 @@ function fascia(b: LevelBuilder) {
             .translate(0, y, 0.072),
         );
       for (const side of [-1, 1])
-        post.add('cutSteel', box(0.026, h - 0.2, 0.044, 0.007).translate(side * 0.102, (a.y + bottom) / 2, 0.077), { wear: 0.95 });
+        post.add('cutSteel', box(0.026, h - 0.2, 0.044, 0.007).translate(side * 0.102, (a.y + bottom) / 2, 0.077), {
+          wear: 0.95,
+        });
       p.merge(post, x, 0, z, yaw);
     }
     const fall = c.y - a.y;

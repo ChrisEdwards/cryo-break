@@ -1,3 +1,4 @@
+import { Vector3, Quaternion } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, tube, turn } from '../kit/shape';
@@ -55,6 +56,12 @@ export function lastShift(b: LevelBuilder) {
         8,
       ),
     );
+  const up = new Vector3(0, 1, 0);
+  b.physics.addStaticBox(
+    new Vector3(...L.feet(L.hall(37, 1.3), 1.3)),
+    new Vector3(1.45, 1.3, 0.43),
+    new Quaternion().setFromAxisAngle(up, -2.22),
+  );
   rack.place(b, L.feet(L.hall(37, 1.3)), -2.22);
   const cart = new Part();
   for (const y of [0.32, 1.15]) cart.add('foundryOrange', box(2.36, 0.15, 1.21, 0.036).translate(0, y, 0));
@@ -96,5 +103,9 @@ export function lastShift(b: LevelBuilder) {
       ).translate(i * 0.63, 1.23, 0),
     );
   }
+  const centre = new Vector3(...L.feet(L.hall(143, 1.12), 0.61));
+  const rotation = new Quaternion().setFromAxisAngle(up, 2.49);
+  b.physics.addStaticBox(centre, new Vector3(1.18, 0.61, 0.605), rotation);
+  b.physics.addStaticBox(centre.clone().setY(1.49), new Vector3(0.9, 0.27, 0.27), rotation);
   cart.place(b, L.feet(L.hall(143, 1.12)), 2.49);
 }

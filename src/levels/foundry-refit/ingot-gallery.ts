@@ -32,10 +32,7 @@ function stock() {
   };
   const root = new Group(),
     pose = new Object3D();
-  const lots = [
-    new CylinderGeometry(0.5, 0.5, 1, 24).rotateX(PI / 2),
-    new BoxGeometry(),
-  ].map((g) => {
+  const lots = [new CylinderGeometry(0.5, 0.5, 1, 24).rotateX(PI / 2), new BoxGeometry()].map((g) => {
     const mesh = new InstancedMesh(g, m, 840);
     mesh.count = 0;
     root.add(mesh);
@@ -99,8 +96,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       const base = 2 + y + 0.1045;
       if (section === 0) {
         for (const dx of [-0.44, 0.44])
-          for (const side of [-1, 1])
-            rack.add('railSteel', box(0.083, 0.36, 0.068).translate(dx, y + 0.24, side * 0.994));
+          for (const side of [-1, 1]) rack.add('railSteel', box(0.083, 0.36, 0.068).translate(dx, y + 0.24, side * 0.994));
       }
       for (const piece of stack(section, hash(a, j, 2))) {
         const { x: dx, z: dz, width, height, length, across, kind } = piece;
@@ -109,7 +105,10 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
           x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
           base + piece.y,
           z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
-          width, height, length, kind === 'round' ? 0 : 1,
+          width,
+          height,
+          length,
+          kind === 'round' ? 0 : 1,
           kind === 'bearer' ? 0x64472f : [0xcac2b7, 0x97816a, 0x9a9ea1][j % 3],
         );
       }
@@ -179,6 +178,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
         .rotateZ(-PI / 2)
         .translate(-1.36, 0.63, z),
     );
+  b.physics_box([-43, -2.6, 20.6], [1.425, 0.4, 0.595]);
   p.merge(cart, -43, -3, 20.6);
   const hoist = new Part();
   hoist.add('foundryOrange', box(1.67, 0.82, 1.13, 0.11));
