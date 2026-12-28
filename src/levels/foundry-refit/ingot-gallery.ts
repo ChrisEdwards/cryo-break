@@ -1,3 +1,4 @@
+import { stack } from './stock-stack';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Color } from 'three';
@@ -32,9 +33,8 @@ function stock() {
   const root = new Group(),
     pose = new Object3D();
   const lots = [
-    new CylinderGeometry(0.5, 0.5, 1, 14).rotateX(PI / 2),
+    new CylinderGeometry(0.5, 0.5, 1, 24).rotateX(PI / 2),
     new BoxGeometry(),
-    new CylinderGeometry(0.5, 0.5, 1, 6).rotateX(PI / 2),
   ].map((g) => {
     const mesh = new InstancedMesh(g, m, 840);
     mesh.count = 0;
@@ -95,29 +95,24 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       const y = 0.2 + j * 1.12;
       rack.add('foundryOrange', box(1.46, 0.118, 2.33, 0.018).translate(0, y, 0), { wear: 0.86, frost: 0.11 });
       rack.add('rubber', box(1.34, 0.049, 2.21).translate(0, y + 0.08, 0));
-      const k = Math.floor(hash(a, j) * 4),
-        n = a === 1 && j === 1 ? 1 : k === 3 ? 2 : 4 + Math.floor(hash(a, j, 2) * 2);
-      const w = n === 1 ? 0.89 : 1.92 / n,
-        h = k === 3 ? 0.16 : w;
-      for (let row = 0; row < Math.floor(0.95 / h); row++)
-        for (let col = 0; col < n; col++) {
-          const seed = hash(a, j, row, col);
-          if (seed < 0.13 || hash(a, j, row) < 0.12) continue;
-          const dz = (col - (n - 1) * 0.5) * w,
-            d = 1.16 + 0.42 * seed,
-            dx = 0.025 * (seed - 0.5);
-          bars.add(
-            yaw + PI / 2,
-            x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
-            2 + y + 0.11 + h * (row + 0.5),
-            z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
-            w * 0.97,
-            h * 0.97,
-            d,
-            k === 3 ? 1 : k,
-            [0xcac2b7, 0x97816a, 0x9a9ea1][j % 3],
-          );
-        }
+      const section = Math.floor(hash(a, j) * 4);
+      const base = 2 + y + 0.1045;
+      if (section === 0) {
+        for (const dx of [-0.44, 0.44])
+          for (const side of [-1, 1])
+            rack.add('railSteel', box(0.083, 0.36, 0.068).translate(dx, y + 0.24, side * 0.994));
+      }
+      for (const piece of stack(section, hash(a, j, 2))) {
+        const { x: dx, z: dz, width, height, length, across, kind } = piece;
+        bars.add(
+          yaw + (across ? 0 : PI / 2),
+          x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
+          base + piece.y,
+          z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
+          width, height, length, kind === 'round' ? 0 : 1,
+          kind === 'bearer' ? 0x64472f : [0xcac2b7, 0x97816a, 0x9a9ea1][j % 3],
+        );
+      }
     }
     rack.add('hullBlack', box(1.86, 0.24, 0.68).translate(0, 7, -1.42));
     rack.lens(box(1.52, 0.046, 0.23).translate(0, 6.857, -1.54), 0xfff4dd, 2.2);
