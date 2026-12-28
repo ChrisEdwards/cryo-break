@@ -16,14 +16,19 @@ function titanium() {
       '#include <opaque_fragment>',
       `
       vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      float ring = 1.-smoothstep(.01,.12,abs(ray.y-.874));
-      float horizon = smoothstep(.025,.185,abs(ray.y+.14));
+      // Break up the reflected annulus at the baffles and soften its
+      // centre into the pale hood so it never reads as a countersink.
+      float ring = 1.-smoothstep(.016,.133,abs(ray.y-.813));
+      ring *= .17+.83*smoothstep(-.38,.44,ray.z-ray.x*.48);
+      ring += .43*smoothstep(.69,.991,ray.y);
+      float horizon = smoothstep(.036,.19,abs(ray.y+.195));
       float room = .057 + horizon*(.084+.093*smoothstep(-.8,.2,ray.y));
       float side = smoothstep(.1,.76,abs(ray.x+.32));
       float workLamp = 1.-smoothstep(.02,.27,length(vec2(ray.x-.57,ray.y-.43)));
-      room += workLamp*.32;
+      room += workLamp*.38;
+      room *= .86+.14*smoothstep(.04,.23,abs(ray.x+.46));
       float contact = 1.-.48*smoothstep(.62,1.,abs(inverseTransformDirection(normal,viewMatrix).y));
-      outgoingLight = (vec3(.98,.948,.925)*(room*(.43+.57*side)+ring*.64)
+      outgoingLight = (vec3(.98,.948,.925)*(room*(.43+.57*side)+ring*.54)
                        + min(outgoingLight,.45)*.14)*contact;
       #include <opaque_fragment>`,
     );
@@ -148,6 +153,30 @@ function film() {
   return m;
 }
 
+// A turned highlight over longitudinal brush marks on machined stock.
+function machined() {
+  const m = metal(0x88898a, 0.76, 0.41);
+  m.customProgramCacheKey = () => 'orbital-machined';
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 stock;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstock=position;');
+    shader.fragmentShader =
+      'varying vec3 stock;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float line=stock.y*425.+stock.z*167.+stock.x*3.;
+      float grain=fract(sin(floor(line)*13.741)*6321.7)-.5;
+      float reflection=.18*(1.-smoothstep(.01,.16,abs(ray.y-.807)));
+      outgoingLight=min(outgoingLight,vec3(.74))*.54+vec3(.021+reflection);
+      outgoingLight*=1.+grain*.24*(1.-smoothstep(.4,1.5,fwidth(line)));
+      #include <opaque_fragment>`,
+      );
+  };
+  return m;
+}
+
 export function orbital() {
   const root = new T.Group(),
     k = new Kit();
@@ -164,7 +193,7 @@ export function orbital() {
     cast = { batch: matte, color: new T.Color(0x514f50) },
     dark = { batch: matte, color: new T.Color(0x1b1a20) };
   type Finish = T.MeshStandardMaterial | typeof brass;
-  const steel = metal(0xc0bfc1),
+  const steel = machined(),
     rubber = metal(0x0d0b0c, 0.03, 0.84),
     red = new T.MeshPhysicalMaterial({ color: 0x850612, roughness: 0.89, specularIntensity: 0.23 }),
     white = metal(0xe6e3db, 0.14, 0.61),
@@ -201,6 +230,28 @@ export function orbital() {
   const line = (a: V3, b: V3, r = 0.013, m: Finish = steel) => add(m, rod(a, b, r, 8));
   const bolt = (x: number, y: number, z: number, r = 0.009) => add(steel, at(cyl(r, 0.011, 6), x, y, z, PI / 2));
   const wire = (pts: V3[], r = 0.01, m: Finish = pipe) => add(m, tube(pts, r, 7));
+  // The silver fabric and white cable sheaths share a draw. Only the
+  // nose carries the basket weave, filtered as the threads disappear.
+  white.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 fabric;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfabric=position;');
+    shader.fragmentShader =
+      'varying vec3 fabric;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      if(fabric.x<-.9){
+        vec2 threads=vec2(fabric.x*380.,atan(fabric.y-1.68,fabric.z)*66.);
+        vec2 coverage=1.-smoothstep(vec2(.17),vec2(.56),fwidth(threads));
+        vec2 yarn=sin(threads*6.283)*coverage;
+        vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float sheen=.17*smoothstep(.08,.96,ray.y);
+        outgoingLight=outgoingLight*(.48+.12*yarn.x*yarn.y)+vec3(.022+sheen);
+      }
+      #include <opaque_fragment>`,
+      );
+  };
+  white.customProgramCacheKey = () => 'orbital-weave';
   // Folded nose. Each rib lands in a separate clevis at the compression band.
   const nose = (x: number, r: number, a: number): V3 => [x, 1.68 + r * cos(a), r * sin(a)];
   add(
@@ -215,11 +266,11 @@ export function orbital() {
             [0.103, 1.539],
             [0.072, 1.556],
           ],
-          96,
+          192,
         ),
         (v) => {
           const a = Math.atan2(v.z, v.x),
-            f = 1 + 0.044 * sin(24 * a) + 0.016 * cos(11 * a + 33 * v.y);
+            f = 1 - 0.092 * Math.abs(sin(12 * a)) + 0.014 * cos(11 * a + 33 * v.y);
           v.x *= f;
           v.z *= f;
         },
@@ -235,25 +286,33 @@ export function orbital() {
   for (let j = 0; j < 24; j++) {
     const a = (j * tau) / 24;
     const path = [nose(-0.92, 0.258, a), nose(-1.086, 0.255, a), nose(-1.34, 0.201, a), nose(-1.538, 0.113, a), nose(-1.581, 0.08, a)];
-    wire(path, j % 3 ? 0.007 : 0.012, steel);
+    wire(path, j % 3 ? 0.005 : 0.008, cast);
     add(dark, at(cbox(0.053, 0.025, 0.029, 0.003), ...path[4], a));
     if (j % 3 === 0)
       add(steel, at(cbox(0.072, 0.032, 0.056, 0.004), ...path[0], a), at(cbox(0.04, 0.027, 0.023, 0.003), ...path[2], a));
   }
   for (const [x, r, w] of [
     [-0.948, 0.248, 0.066],
-    [-1.258, 0.226, 0.064],
+    [-1.258, 0.232, 0.054],
+    [-1.076, 0.269, 0.048],
     [-1.53, 0.115, 0.028],
     [-1.592, 0.068, 0.041],
   ]) {
-    add(x === -1.258 ? rubber : steel, at(cyl(r, w, 48), x, 1.68, 0, 0, 0, PI / 2));
+    add(x === -1.258 || x === -1.076 ? rubber : steel, at(cyl(r, w, 48), x, 1.68, 0, 0, 0, PI / 2));
     for (const e of [-1, 1]) add(steel, at(torus(r, 0.005, 5, 48), x + e * w * 0.48, 1.68, 0, 0, PI / 2));
   }
   add(steel, at(boltRing(0.051, 8, 0.008), -1.615, 1.68, 0, 0, -PI / 2), at(cyl(0.032, 0.045), -1.62, 1.68, 0, 0, 0, PI / 2));
   // Spring strap buckle and pinned ends.
-  add(cast, at(cbox(0.082, 0.092, 0.024, 0.005), -1.258, 1.68, 0.228));
-  for (const e of [-1, 1]) {
-    add(brass, at(cyl(0.011, 0.085, 8), -1.258, 1.68 + e * 0.031, 0.245, 0, 0, PI / 2));
+  for (const [x, z] of [
+    [-1.258, 0.235],
+    [-1.076, 0.272],
+  ]) {
+    add(cast, at(cbox(0.078, 0.077, 0.014, 0.004), x, 1.68, z));
+    for (const e of [-1, 1]) {
+      add(brass, at(cyl(0.007, 0.076, 8), x, 1.68 + e * 0.029, z + 0.012, 0, 0, PI / 2));
+      add(steel, at(cbox(0.009, 0.075, 0.013, 0.002), x + e * 0.033, 1.68, z + 0.014));
+    }
+    add(dark, at(cbox(0.047, 0.033, 0.012, 0.003), x, 1.68, z + 0.016));
   }
   for (let j = 0; j < 8; j++) {
     const a = (j * PI) / 4;
@@ -374,23 +433,49 @@ export function orbital() {
   // The loose silver backing rolls across the lower sill.
   add(gold, at(folded(0.35, 0.123, 5, 0.037, true), 0.473, 1.331, 0.615, 0.43, 0.13, 0.51));
   add(steel, at(cbox(0.314, 0.337, 0.047), -0.705, 1.687, 0.591));
-  add(
-    red,
-    at(
-      warp(new T.BoxGeometry(0.262, 0.29, 0.026, 16, 16, 1), (v) => {
-        v.z += 0.01 * cos(52 * v.x + 19 * v.y) * sin(37 * v.y) + 0.007 * sin(210 * v.y * v.x);
-      }),
-      -0.705,
-      1.687,
-      0.622,
-    ),
-  );
+  // The padded sensor cover gathers only at its four eyelets. A shallow
+  // stitched diamond field is compressed near the rolled perimeter.
+  const cover = warp(new T.BoxGeometry(0.262, 0.29, 0.03, 52, 58, 1), (v) => {
+    const u = v.x / 0.131,
+      q = v.y / 0.145;
+    const billow = (1 - u * u) * (1 - q * q);
+    const quilt = Math.abs(sin((v.x + v.y) * 42) * sin((v.x - v.y) * 42));
+    const gather = Math.abs(u * q) ** 3 * sin(125 * v.x + 90 * v.y);
+    v.z += 0.009 * billow + 0.0025 * Math.sqrt(quilt) * billow + 0.006 * gather;
+    v.x *= 1 - 0.029 * q * q;
+    v.y *= 1 - 0.025 * u * u;
+  });
+  add(red, at(cover, -0.705, 1.687, 0.627));
+  for (const e of [-1, 1]) {
+    const side: V3[] = [],
+      edge: V3[] = [];
+    for (let i = -10; i <= 10; i++) {
+      const t = i / 10;
+      side.push([-0.705 + e * (0.128 - 0.004 * t * t), 1.687 + 0.139 * t, 0.642 + 0.003 * sin(t * 13)]);
+      edge.push([-0.705 + 0.125 * t, 1.687 + e * (0.142 - 0.004 * t * t), 0.642 + 0.002 * cos(t * 15)]);
+    }
+    wire(side, 0.006, red);
+    wire(edge, 0.006, red);
+  }
   for (const s of [-1, 1])
     for (const t of [-1, 1]) {
-      const x = -0.705 + s * 0.117,
-        y = 1.687 + t * 0.13;
-      line([x, y, 0.641], [x + s * 0.038, y + t * 0.034, 0.609], 0.005, dark);
-      bolt(x, y, 0.64);
+      const x = -0.705 + s * 0.115,
+        y = 1.687 + t * 0.127;
+      add(brass, at(torus(0.009, 0.003, 5, 16), x, y, 0.65));
+      add(dark, at(cyl(0.007, 0.01, 12), x, y, 0.645, PI / 2));
+      const anchor: V3 = [x + s * 0.034, y + t * 0.032, 0.613];
+      for (const e of [-1, 1])
+        wire(
+          [
+            [x + e * 0.003, y, 0.65],
+            [x + s * 0.013 + e * 0.004, y + t * 0.016, 0.659],
+            [x + s * 0.03 + e * 0.004, y + t * 0.031, 0.636],
+            anchor,
+          ],
+          0.0024,
+          white,
+        );
+      bolt(...anchor);
     }
   // One drop follows the right side of the trays. Carry the strands together
   // until the last tie, then fan out in order into three backshells.
@@ -446,6 +531,48 @@ export function orbital() {
     for (const dx of [-0.009, 0, 0.009]) line([x + dx, y0, 0.411], [x + dx, y1, 0.411], 0.004, steel);
     for (let y = y0; y < y1; y += 0.083) add(cast, at(cbox(0.037, 0.009, 0.234, 0.002), x, y, 0.303));
   }
+  // Each bottle drops into two welded U webs. A split strap picks up the
+  // two studs through lugs at the equator. Keep the pole fittings exposed.
+  function cradle(x: number, y: number, z: number, r: number, end = false) {
+    const yaw = end ? PI / 2 : 0;
+    const point = (u: number, v: number, w: number): V3 => [x + u * cos(yaw) + w * sin(yaw), y + v, z + w * cos(yaw) - u * sin(yaw)];
+    const arc = (radius: number, reverse = false): [number, number][] =>
+      Array.from({ length: 21 }, (_, j) => {
+        const a = (PI * (reverse ? 20 - j : j)) / 20;
+        return [radius * cos(a), -radius * sin(a)];
+      });
+    const inner = Math.sqrt(r * r - 0.056 * 0.056);
+    for (const e of [-1, 1]) {
+      add(cast, at(front([...arc(inner + 0.024), ...arc(inner + 0.002, true)], 0.022, 0.002), ...point(0, 0, 0.056 * e), 0, yaw));
+      add(steel, at(torus(inner + 0.002, 0.004, 5, 32, PI), ...point(0, 0, 0.056 * e), 0, yaw, PI));
+      add(cast, at(cbox(0.059, 0.032, 0.16, 0.004), ...point(0.179 * e, -0.018, 0), 0, yaw));
+      line(point(0.19 * e, 0, 0), point(0.19 * e, 0.24, 0), 0.012, steel);
+      add(dark, at(cyl(0.02, 0.035, 6), ...point(0.19 * e, 0.211, 0)));
+      add(steel, at(cyl(0.033, 0.018, 16), x, y + e * r, z), at(cyl(0.022, 0.033, 12), x, y + e * (r + 0.014), z));
+      add(brass, at(cyl(0.017, 0.022, 6), x, y + e * (r + 0.037), z));
+      add(dark, at(torus(r + 0.003, 0.0024, 5, 48), x, y + 0.015 * e, z, PI / 2));
+    }
+    add(
+      steel,
+      at(
+        lathe(
+          [
+            [r, -0.015],
+            [r + 0.004, -0.014],
+            [r + 0.004, 0.014],
+            [r, 0.015],
+          ],
+          56,
+        ),
+        x,
+        y,
+        z,
+      ),
+    );
+    add(cast, at(cbox(0.219, 0.046, 0.166, 0.008), ...point(0, -0.206, 0), 0, yaw));
+    add(dark, at(cbox(0.187, 0.021, 0.151, 0.003), ...point(0, -0.232, 0), 0, yaw));
+    add(cast, at(cyl(0.041, 0.036, 12), x, y + 0.222, z));
+  }
   // Welded vessels and the plumbing between the saddles.
   for (const s of [-1, 1]) {
     const x = 0.545 * s,
@@ -455,24 +582,19 @@ export function orbital() {
       const port = (r: number): V3 => [x + s * 0.51 * r, 1.052 + e * 0.65 * r, z + 0.56 * r];
       line(port(0.163), port(0.187), 0.029, cast);
       line(port(0.184), port(0.212), 0.02, brass);
-      wire([port(0.21), port(0.232), [x + s * 0.148, 1.052 + e * 0.18, z + 0.13], [x + s * 0.148, 1.052 + e * 0.21, z + 0.13]], 0.007);
+      wire(
+        [
+          port(0.21),
+          port(0.232),
+          [x + s * 0.148, 1.052 + e * 0.18, z + 0.13],
+          [x + s * 0.148, 1.052 + e * 0.186, z + 0.07],
+          [x, 1.052 + e * 0.211, z],
+        ],
+        0.007,
+      );
     }
     add(silver, at(new T.SphereGeometry(0.176, 48, 32), x, 1.052, z));
-    for (const e of [-1, 1]) {
-      add(cast, at(torus(0.175, 0.002, 5, 48), x, 1.052 + e * 0.009, z, PI / 2));
-      add(brass, at(cyl(0.058, 0.014, 16), x, 1.052 + e * 0.18, z));
-    }
-    add(
-      steel,
-      at(torus(0.176, 0.006, 6, 36), x, 1.052, z, PI / 2),
-      at(cyl(0.047, 0.06, 12), x, 1.24, z),
-      at(cyl(0.069, 0.056, 12), x, 0.869, z),
-    );
-    for (const y of [0.85, 1.264]) add(steel, at(cbox(0.415, 0.04, 0.384, 0.01), x, y, z));
-    for (const e of [-1, 1]) {
-      line([x + e * 0.19, 0.85, z], [x + e * 0.19, 1.29, z], 0.015);
-      add(dark, at(cyl(0.025, 0.043, 6), x + e * 0.19, 0.886, z));
-    }
+    cradle(x, 1.052, z, 0.176);
     wire(
       [
         [x, 1.22, z],
@@ -507,32 +629,28 @@ export function orbital() {
       for (const e of [-1, 1]) add(steel, at(cyl(0.017, 0.018, 6), x + e * 0.09, 0.718, 0.755 * t));
     }
     // Diagonal drop stays connect the end mounts back to the cradle.
-    line([s * 0.97, 0.82, 0], [s * 1.115, 0.652, 0], 0.036, cast);
+    line([s * 0.955, 0.839, 0], [s * 1.115, 0.652, 0], 0.036, cast);
     add(cast, at(cbox(0.17, 0.043, 0.205, 0.006), s * 1.106, 0.677, 0));
     for (const t of [-1, 1]) {
       add(brass, at(cyl(0.02, 0.018, 6), s * 1.13, 0.706, t * 0.075));
-      line([s * 0.979, 0.815, 0.15 * t], [s * 0.587, 0.745, 0.463 * t], 0.021, steel);
+      line([s * 0.947, 0.834, 0.085 * t], [s * 0.565, 0.745, 0.463 * t], 0.021, steel);
     }
   }
   // Two recessed end bottles leave the harness outlet clear.
   for (const end of [-1, 1]) {
     const x = end * 0.888;
     add(silver, at(new T.SphereGeometry(0.165, 48, 32), x, 1.053, 0));
-    add(
-      steel,
-      at(torus(0.165, 0.005, 6, 36), x, 1.053, 0, PI / 2),
-      at(cyl(0.046, 0.071, 12), x, 1.23, 0),
-      at(cyl(0.052, 0.087, 12), x, 0.861, 0),
-    );
-    for (const y of [0.832, 1.274]) add(steel, at(cbox(0.52, 0.036, 0.433), x - end * 0.05, y, 0));
+    cradle(x, 1.053, 0, 0.165, true);
     for (const t of [-1, 1]) {
-      line([x, 0.833, t * 0.19], [x, 1.286, t * 0.19], 0.014);
+      add(brass, at(cyl(0.016, 0.039, 6), x + end * 0.097, 1.104, t * 0.167));
       wire(
         [
           [x, 1.24, 0],
-          [end * 1.071, 1.24, 0],
-          [end * 1.071, 0.975, t * 0.145],
-          [x, 0.861, t * 0.19],
+          [x + end * 0.064, 1.244, t * 0.128],
+          [x + end * 0.092, 1.207, t * 0.164],
+          [x + end * 0.102, 0.957, t * 0.171],
+          [x + end * 0.067, 0.875, t * 0.139],
+          [x, 0.86, t * 0.083],
         ],
         0.009,
       );
@@ -569,7 +687,7 @@ export function orbital() {
           [0.21, 1.48],
           [0.092, 1.282],
           [0.069, 1.228],
-          [0, 1.18],
+          [0.061, 1.206],
         ],
         48,
       ),
@@ -581,6 +699,22 @@ export function orbital() {
       -PI / 2,
     ),
   );
+  // The last gimbal ends at x=1.2025. Recess the drilled injector
+  // against that face and return the throat liner over its edge.
+  add(rubber, at(cyl(0.068, 0.006, 48), 1.207, 1.68, 0, 0, 0, PI / 2));
+  for (const [r, n] of [
+    [0.048, 12],
+    [0.023, 6],
+  ]) {
+    add(cast, at(torus(r, 0.003, 5, 36), 1.211, 1.68, 0, 0, PI / 2));
+    for (let j = 0; j < n; j++) add(dark, at(cyl(0.006, 0.007, 8), ...nose(1.213, r, (j * tau) / n), 0, 0, PI / 2));
+  }
+  for (const [x, r] of [
+    [1.224, 0.068],
+    [1.246, 0.074],
+    [1.28, 0.091],
+  ])
+    add(cast, at(torus(r, 0.0025, 5, 40), x, 1.68, 0, 0, PI / 2));
   for (const [x, r] of [
     [0.939, 0.329],
     [1.032, 0.277],

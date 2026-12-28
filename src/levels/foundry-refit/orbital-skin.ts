@@ -5,9 +5,9 @@ import type { RobotMats } from '../../render/robots';
 import type { Object3D } from 'three';
 
 const alloy: Finish = {
-  color: '#98989b',
-  metal: 0.57,
-  rough: 0.51,
+  color: '#737578',
+  metal: 0.69,
+  rough: 0.44,
   paint: false,
   dirt: 0.19,
   wear: 0.2,
@@ -24,7 +24,13 @@ function finish(share: string, color = alloy.color): SkinSpec {
     decal(p) {
       const { w, h } = p;
       if (Math.min(w, h) < 0.035) return;
-      p.brushed(0, 0, w, h, w > h, 50);
+      p.brushed(0, 0, w, h, w > h, 83);
+      if (share === 'sill' || share === 'end' || share === 'rail' || share === 'bracket') {
+        const edge = 0.006;
+        p.fill('col', 'rgba(19,21,26,.72)', 0, 0, w, edge);
+        p.fill('col', 'rgba(19,21,26,.54)', 0, h - edge, w, edge);
+        for (const x of [0, w]) p.scuff(x, h / 2, 0.048, h, 0.73);
+      }
       p.scratches(7, 0, 0, w, h, 0.065, 0.04, 0.25);
       if (share.startsWith('leg') && h > 0.25) {
         p.scuff(0.05, 0.17, 0.08, 0.062, 0.54);
