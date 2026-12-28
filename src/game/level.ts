@@ -75,6 +75,7 @@ export interface PickupDef {
   kind: string; pos: V3; amount?: number; lockedUntil?: string; flag?: string;
   /** Weapon secured to a rack, with a fixed pose and no holographic pickup ring. */
   rackYaw?: number;
+  cardBeacon?: boolean;
 }
 /** hang: held up where it was placed (on a hook, in a vent) until its stage is released, then it drops */
 export interface SpawnDef { type: EnemyType; pos: V3; hang?: boolean; yaw?: number }

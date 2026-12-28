@@ -50,7 +50,7 @@ export function floor(b: LevelBuilder) {
     { kind: 'coolant', amount: 6, pos: L.feet(L.repair(182,63),3.8) },
     { kind: 'cells', amount: 75, pos: L.feet(L.repair(190,54),-2.2) },
     { kind: 'health', amount: 30, pos: L.feet(L.repair(196,53),-2.2) },
-    { kind: 'card_amber', pos: L.amberCard },
+    { kind: 'card_amber', pos: L.amberCard, cardBeacon: false },
     { kind: 'coolant', amount: 10, pos: [-63,-2.2,-110] },
   );
 }

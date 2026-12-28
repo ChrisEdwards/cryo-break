@@ -293,7 +293,7 @@ export class Game {
     this.weapons = new Weapons(this, mats);
     await this.pace();
     this.dropModels = new DropModels(this.scene, mats.steel);
-    for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw);
+    for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw, p.cardBeacon);
     // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
     audio.setEmitters(this.level.sounds, (i) => this.lamps[i]?.level ?? 1, (kind, p) => {
       const pos = new THREE.Vector3(p.x, p.y, p.z);
@@ -611,10 +611,10 @@ export class Game {
     if (pd < 3) { this.player.frostSlow = 1.5; this.player.damage(5); } // the HUD frost overlay follows frostSlow, so it clears on its own
     for (const o of this.canisters) if (!o.dead && o.pos.distanceTo(c.pos) < 3.5) this.after(0.15, () => this.burstCanister(o));
   }
-  addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string, rackYaw?: number) {
+  addPickup(kind: string, pos: THREE.Vector3, amount: number, drop: boolean, lockedUntil?: string, flag?: string, rackYaw?: number, cardBeacon = true) {
     const racked = rackYaw !== undefined;
     const batch = drop && batchableDrop(kind);
-    const mesh = batch ? new THREE.Object3D() : this.pickupMesh(kind, racked);
+    const mesh = batch ? new THREE.Object3D() : this.pickupMesh(kind, racked, cardBeacon);
     if (rackYaw !== undefined) mesh.rotation.y = rackYaw;
     if (drop) mesh.scale.setScalar(0.75); // dropped loot is smaller than placed loot
     mesh.position.copy(pos);
@@ -629,12 +629,12 @@ export class Game {
     if (drop) p.vel = new THREE.Vector3(rnd(-3, 3), rnd(3, 6), rnd(-3, 3));
     this.pickups.push(p);
   }
-  pickupMesh(kind: string, racked = false): THREE.Object3D {
+  pickupMesh(kind: string, racked = false, cardBeacon = true): THREE.Object3D {
     const g = new THREE.Group();
     const emi = (c: number, k = 3) => new THREE.MeshStandardMaterial({ color: 0x050505, emissive: c, emissiveIntensity: k, toneMapped: false });
     if (kind === 'health') return healthPickup(this.mats.steel);
     if (kind === 'cells') return ammoPickup(this.mats.steel);
-    if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(KEYS[kind === 'card_cyan' ? 'cyan' : 'amber']);
+    if (kind === 'card_cyan' || kind === 'card_amber') return cardPickup(KEYS[kind === 'card_cyan' ? 'cyan' : 'amber'], cardBeacon);
     if (kind === 'shells') return shellsPickup(this.mats.steel, this.mats.hazard);
     if (kind === 'coolant') return coolantPickup(this.mats.steel);
     if (kind === 'overcharge') { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), emi(0x5fa8ff, 2)); g.add(m); m.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), new THREE.MeshBasicMaterial({ color: 0x3f88ff, wireframe: true, transparent: true, opacity: 0.5 }))); }

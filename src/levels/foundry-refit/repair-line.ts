@@ -1,12 +1,13 @@
 import { foundryDoorFrame } from '../kit/foundry-door';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
-import { StrippedLoaders, stations } from './chassis';
+import { StrippedLoaders } from './chassis';
 export { StrippedLoaders } from './chassis';
 import type { LevelBuilder } from '../../game/level';
+import { patterns } from './patterns';
 import { repairTrack } from './repair-track';
 import { Part } from '../kit/paint';
-import { box, Faces, rod, tube, turn, plate } from '../kit/shape';
+import { box, Faces, rod, tube, plate } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
@@ -15,58 +16,6 @@ import { lining } from './lining';
 import * as L from './layout';
 import type { strip } from './shell';
 const { PI } = Math;
-function pattern(i: number) {
-  const p = new Part();
-  p.add('hullBlack', box(2, 0.87, 3, 0.074).translate(0, 0.46, 0));
-  for (let k = 0; k < 5; k++) p.add(k % 2 ? 'leather' : 'brass', box(1.99, 0.13, 0.57).translate(0, 0.957, (k - 2) * 0.59));
-  if (i % 3 === 1) {
-    p.add(
-      'brass',
-      turn(
-        [
-          [0.32, 0],
-          [1.1, 0],
-          [1.1, 0.38],
-          [0.32, 0.38],
-          [0.32, 0],
-        ],
-        36,
-      )
-        .rotateZ(PI / 2)
-        .translate(0, 2.17, 0),
-    );
-    for (let k = 0; k < 22; k++)
-      p.add(
-        'leather',
-        box(0.47, 0.19, 0.18)
-          .translate(0, 1.14, 0)
-          .rotateX((k * PI) / 11)
-          .translate(-0.2, 2.17, 0),
-      );
-  } else
-    for (const z of [-0.77, 0.77]) {
-      const path = Array.from({ length: 12 }, (_, k): L.Point => [0.82 * Math.cos(k * 0.15) - 0.31, 1 + 2.26 * Math.sin(k * 0.15)]);
-      for (let j = 0; j < 5; j++)
-        p.add(
-          j % 2 ? 'brass' : 'leather',
-          tube(
-            path.map(([x, y]) => [x, y, z + (j - 2) * 0.132]),
-            0.194,
-            8,
-          ),
-          { shade: 0.95 + j * 0.06 },
-        );
-      for (const k of [1, 6, 9])
-        p.add(
-          'hullBlack',
-          box(0.46, 0.078, 1)
-            .rotateZ(k * 0.087)
-            .translate(path[k][0], path[k][1], z),
-        );
-    }
-  return p;
-}
-
 export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnType<typeof strip>[], entry: L.Point[], end: L.Point[]) {
   lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.4);
   const floor = steelDeck(b, {
@@ -136,7 +85,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     if (i % 3 === 1) {
       beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-r + 1, 1.34, 0));
       beam.lens(box(0.98, 0.04, 0.28).translate(-r + 1, 1.25, 0), 0xc7dafa, 1.36);
-      beam.lamp(-r + 1.5, 0.72, 0, 0xc9dbff, 21, 15);
+      beam.lamp(-r + 1.5, 0.72, 0, 0xc9dbff, 37, 19);
     }
     p.merge(beam, v[0], 0, v[1], -t);
   }
@@ -155,10 +104,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
       );
     }
   repairTrack(b);
-  for (const [i, a] of stations.entries()) {
-    const [x, z] = L.repair(a, 58 + L.widthAt(a) - 1.6);
-    p.merge(pattern(i), x, 3, z, (-a * PI) / 180);
-  }
+  patterns(b);
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
   for (const a of [164, 200, 235]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
@@ -167,7 +113,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   // One high key through the open cage, with a subdued bank for the dark side.
   for (const a of [166, 174, 182, 190, 198, 206, 214, 230]) {
     const at = L.repair(a + 2.3, 57.5);
-    shopFlood(b, L.feet(at, 10.46), L.feet(L.repair(a - 3, 54), -3), 5800, 0.36, 26);
+    shopFlood(b, L.feet(at, 10.46), L.feet(L.repair(a - 3, 54), -3), 3350, 0.36, 26);
     p.add('steel', box(0.23, 2.99, 0.23).translate(at[0], 11.47, at[1]));
     const [x, z] = L.repair(a, 61.3);
     p.add('railSteel', box(0.14, 2.46, 0.14).translate(x, 9.94, z));
@@ -184,36 +130,8 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
       0xe7edff,
       1.24,
     );
-    p.lamp(x, 7.53, z, 0xfff6ea, 146, 17);
+    p.lamp(x, 7.53, z, 0xfff6ea, 76, 17);
   }
-  for (const r of runs(L.loft).slice(3, 8)) {
-    const q = new Part();
-    for (let j = 0; j < 5; j++) {
-      q.add('steel', box(r.length - 0.18, 0.081, 0.46).translate(r.length / 2, 3.38 + j * 0.61, 0.31));
-      for (let k = 0.48; k < r.length - 0.24; k += 0.54) {
-        const y = 3.43 + j * 0.61;
-        q.add(
-          (k + j) % 2 > 1 ? 'leather' : 'brass',
-          turn(
-            [
-              [0.058, 0],
-              [0.19, 0],
-              [0.19, 0.09],
-              [0.116, 0.1],
-              [0.116, 0.29],
-              [0.058, 0.29],
-              [0.058, 0],
-            ],
-            12,
-          ).translate(k, y, 0.31),
-        );
-      }
-    }
-    q.place(b, r.matrix);
-  }
-  const [x, , z] = L.amberCard;
-  p.merge(foundryLamp(), x, 5.91, z - 1);
-  p.lamp(x, 5.5, z, 0xffa64e, 65, 12);
   p.merge(foundryLamp(), -77.5, 3, -107);
   p.place(b, [0, 0, 0]);
   b.live(new StrippedLoaders(), L.feet(L.repair(190, 56), 6));
@@ -243,7 +161,7 @@ function fascia(b: LevelBuilder) {
         [w, c.y - bottom],
         [0, a.y - bottom],
       ],
-      [0.12, 0.12, 0.3, 0.3],
+      [0.16, 0.16, 0.42, 0.42],
     );
     const h = a.y - bottom;
     if (h > 0.42) {
@@ -267,6 +185,6 @@ function fascia(b: LevelBuilder) {
         .translate((x + u) / 2, (a.y + c.y) / 2 - 0.09, (z + v) / 2),
     );
   }
-  p.add('galvDark', panels.build(), { wear: 0.81 });
+  p.add('castGrey', panels.build(), { wear: 0.81 });
   p.place(b, [0, 0, 0]);
 }
