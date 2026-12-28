@@ -190,9 +190,13 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     fixture.merge(foundryFlood(0.58));
     fixture.lamp(0, -1, 1.8, 0xfff6ec, 340, 23);
     glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, 232);
-    fixture.place(b, [x, 11, z], yaw);
+    const height = a === 294 ? 14 : 11;
+    fixture.add('railSteel', box(0.55, 0.84, 0.48).translate(0, -0.45, -1.54));
+    fixture.place(b, [x, height, z], yaw);
   }
   for (const x of [-71, -52, -32]) {
+    bank.add('steel', box(0.66, 0.14, 0.82).translate(x, 22.87, -35.57));
+    bank.add('railSteel', box(0.12, 5.21, 0.16).translate(x, 25.44, -35.85));
     bank.merge(foundryFlood(-0.64), x, 23.4, -35.4);
     bank.lamp(x, 24.5, -33.4, 0xe2edff, 136, 18);
   }
