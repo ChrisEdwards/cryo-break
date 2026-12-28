@@ -47,7 +47,7 @@ The planning table follows the cover box. Ten instrument stations follow the gla
 
 ## Ingot gallery · first pass
 
-Three instanced sections fill the ten racks. The ends face down the aisle, with open sides and local saw arcs. The low beam test dealt 0 / 22 / 22 damage for away / turn / stay. The ramp is darker than the reference.
+The ten racks hold pyramids of round bar between stakes, crossed billets on dunnage and flat plates. The stock test checks every support to 5 mm. The ends face down the aisle, with open sides and local saw arcs. The low beam test dealt 0 / 22 / 22 damage for away / turn / stay. The ramp is darker than the reference.
 
 | View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -64,11 +64,11 @@ The padded jaws pivot from their trunnions when the player owns the quench gun. 
 | TL1 · issue arch | 237 | 622,025 | 261 | 627,643 | 10 / 2 |
 | TL2 · ramp | 53 | 194,457 | 111 | 265,771 | 10 / 1 |
 
-## Repair line and pattern loft · round 4
+## Repair line and pattern loft · round 6
 
-Eight stationary orange chassis hang from wheeled carriers on the curved I-beams. Three instanced assemblies share the HX skin at 269 px/m. The bare frames gain hydraulic rams and cable looms, then a pair of jaws. The white combat loaders keep their original timing. Hard floods cast the openings onto the low lane. The upper lane stays open for drops and shots.
+Eight stationary chassis hang from wheeled carriers. A ninth sits clamped behind the LOAD TEST window with the weights raised, one shoulder open and a burst hose frozen beside the gauges. The next bay stores spare arms. All share the HX skin at 269 px/m. The low carrier leaves 2.67 m under the hook. A second bank of floods below the upper deck lights the lower lane.
 
-The pattern shop has two banks of frosted shelving, nine small patterns, laminated ribs, gears and elbows in steel cradles, and a lamp above the vice. The amber pickup keeps its glyph without the pillar. The shutter has dark bindings and folding grips within its 24 cm slide pocket. The empty hook turns back above the approach opposite a casting under a tied cover.
+Three ladders at 176°, 192° and 208° cross the full 6 m between the two floors at −3 m and +3 m. Rail openings allow a straight drop. The loft has packed steel shelves, laminated ribs in low cradles, a lit workbench and a clear path to the amber pickup. The sheeted trolley stands opposite the empty hook at the shutter.
 
 The floor pass before dressing brought the red/blue ratio of the twelve sampled deck views into 0.99–1.06, including CF1 at 1.06. Scores against RL1–5 follow the room-finish order.
 
@@ -79,15 +79,20 @@ The floor pass before dressing brought the red/blue ratio of the twelve sampled 
 | 3 | 7 | 5 | 6 | 7 | 6 | 6 | Peach door, missing cart, open backs on ribs |
 | 4 | 8 | 6 | 7 | 7 | 7 | 7 | Low contrast inside the slot, frame highlights, bench and door smaller in the fixed views |
 
-| View | Draws | Triangles |
-| --- | ---: | ---: |
-| RL1 · split | 115 | 281,412 |
-| RL2 · slot | 111 | 236,226 |
-| RL3 · patterns | 120 | 293,463 |
-| RL4 · loft | 91 | 215,743 |
-| RL5 · shutter | 82 | 72,780 |
+| 5 | 8 | 6 | 7 | 7 | 8 | 7 | Dark floor, light reflections in the window, sparse shelves |
+| 6 | 8 | 7 | 8 | 8 | 8 | 7 | Softer pools, lower RL3 frame, smaller bench and distant shutter |
 
-The table counts the colour pass. All five cameras used ten points and four spots. All 26 walks passed. The high and low scripted runs reached the report after 418 s and 414 s with 27 lines each. Culling changed none of 1,304 views on the two lanes, in the loft and at the five cameras. The slot still clips to black in places, with 1,552 pure black pixels in RL2.
+| View | Colour draws | Triangles | Reference median / P90 | Game median / P90 |
+| --- | ---: | ---: | ---: | ---: |
+| RL1 · split | 138 | 340,910 | 59 / 151 | 65 / 130 |
+| RL2 · slot | 120 | 276,300 | 46 / 136 | 45 / 115 |
+| RL3 · patterns | 139 | 376,046 | 56 / 133 | 66 / 128 |
+| RL4 · loft | 107 | 253,896 | 42 / 117 | 45 / 102 |
+| RL5 · shutter | 92 | 77,564 | 42 / 120 | 49 / 104 |
+| Load test · glass | 148 | 383,446 | — | — |
+| Spare arms | 155 | 397,702 | — | — |
+
+All seven settled views used ten points and four spots. The 32 walk routes passed. The repair ladder script checked nine climbs and drops and same-deck pursuit at all six landings. The high and low runs reached the report at 467 s and 459 s, with 31 lines each. Culling changed none of 1,464 views along the repair routes and ladder approaches.
 
 ## Last bay · first pass
 
