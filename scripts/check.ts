@@ -89,7 +89,7 @@ if (level) {
 let failed = 0;
 async function run(check: Check) {
   const was = kept[check.name];
-  if (commit && was) { console.log(`ok   ${check.name} · ${was.note} · kept from ${was.at}`); return; }
+  if (commit && was) { console.log(`ok   ${check.name} ${was.note ? `· ${was.note} ` : ''}· kept from ${was.at}`); return; }
   const slug = check.name.replace(/[^\w.-]+/g, '_').slice(0, 80), dir = join(logs, slug), log = join(logs, `${slug}.log`), t0 = Date.now();
   rmSync(dir, { recursive: true, force: true });
   const args = check.cmd.includes('scripts/playtest.ts') ? [...check.cmd, '--out', dir] : check.cmd;
@@ -116,8 +116,7 @@ async function run(check: Check) {
 
 mkdirSync(logs, { recursive: true });
 console.log(commit ? `checking ${commit.slice(0, 7)}` : 'checking uncommitted files: nothing is reused or kept');
-await Promise.all(first.map(run));
-for (const b of build) await run(b);
+await Promise.all([...first, ...build].map(run));
 // two browsers at most, and none beside the tests: three made thirty tests time out
 const queue = [...browsers];
 await Promise.all([0, 1].map(async () => { for (let c; (c = queue.shift());) await run(c); }));
