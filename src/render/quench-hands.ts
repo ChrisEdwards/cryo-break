@@ -125,11 +125,18 @@ export class QuenchHands {
 
   /** The right hand never leaves the grip. */
   private grip(gun: THREE.Object3D, gone: number) {
+    // Palm to the side of the grip, fingers round the front, thumb over the top. The forearm trails it from below, and the rest is behind
+    // the eye: the solver for bars finds two ways round so near the shoulder, and hops between them.
     const socket = gun.localToWorld(new V(0, -0.082, 0.008)), axis = new V(0, -1, 0.13).transformDirection(gun.matrixWorld);
     socket.y -= 0.2 * gone;
-    const radius = 0.026 * GUN.scale;
-    this.rightSolved = solveArm(1, { socket, axis, radius });
-    this.right.shapeTo(fingersFor(1, 1, radius / S, this.rightSolved.slant));
+    const radius = 0.026 * GUN.scale, back = new V(1, 0, 0.3).transformDirection(gun.matrixWorld);
+    back.addScaledVector(axis, -back.dot(axis)).normalize();
+    const along = new V().crossVectors(back, axis), orientation = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(axis, along, back));
+    const wrist = socket.clone().addScaledVector(along, -(HAND.seat - HAND.wrist) * S).addScaledVector(back, HAND.palm * S + radius);
+    const elbow = new V(0.1, -0.42, 0.25).addScaledVector(along, -0.8).normalize().multiplyScalar(T.suit.foreLength).add(wrist);
+    const shoulder = new V(0.05, 0.3, 0.6).normalize().multiplyScalar(T.suit.upperLength).add(elbow);
+    this.rightSolved = { shoulder, elbow, wrist, orientation, slant: 0, joints: { back: 0, side: 0, roll: 0 } };
+    this.right.shapeTo(fingersFor(1, 1, radius / S));
     drawArm(this.right, this.rightSolved);
     this.right.root.visible = true;
   }
