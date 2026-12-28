@@ -47,10 +47,10 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 ### Unit 3
 
-- The gun is `quench` in `weapons.ts`; its canisters and ice are `quench.ts`, its numbers `T.quench`. `coolant` counts canisters and is saved with the loadout. The Q-10 model and pressure flask share a builder in `src/render/quench-gun.ts`. Fire, seat and rupture are synth recipes in `src/audio/sfx.ts`. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
+- The gun is `quench` in `weapons.ts`; its canisters and ice are `quench.ts`, its numbers `T.quench`. `coolant` counts canisters and is saved with the loadout. The Q-10 model and pressure flask share a builder in `src/render/quench-gun.ts`. The reload is one clock (`src/game/quench-reload.ts`) that the pose (`src/render/quench-pose.ts`), the hands (`quench-hands.ts`), the empties (`src/game/spent-canisters.ts`), the sounds and the HUD all read. `Casting.issue()` hands it over at the arch, or on the casting floor if you got there without it.
 - The first crawler unfolds at the ramp, then its pair comes in. A real freeze brings up the switch hint.
-- On bbd4cc2, 12 charged hits 2.1 s apart at 2.2 m gave 3 freezes, 3 breaks and 6 refusals. Now 24/24 freeze at 1.5–3.5 m across four states and 24/24 canisters chill, freeze or extend at 4–25 m. The arc is unchanged. Each break sends it back along a clear lane, with a counterattack as soon as it has a target.
-- Veteran with `globalThis.human=true` (600 ms lag, aim wide every third throw, wrench up close) won 5/5 in 94–114 s, 17–76 damage, 3–8 canisters left and heat at most 0.29. Strikes between 60 of 61 consecutive breaks. Add `globalThis.film=true` and `--sheet` for a frame every 3 s.
+- Three charged hits freeze it 24/24 times at 1.5–3.5 m across four states, and 24/24 canisters chill, freeze or extend at 4–25 m. The arc is unchanged. Each break sends it back along a clear lane, with a counterattack as soon as it has a target.
+- Veteran with `globalThis.human=true` (600 ms lag, aim wide every third throw, wrench up close) won 3/3 in 122–153 s with the reload, 51–147 damage and 0–8 canisters left. With the wrench alone (`globalThis.wrenchOnly=true`) it takes 103–139 s and 119–232 damage: no shortcut. Add `globalThis.film=true` and `--sheet` for a frame every 3 s.
 - On the casting floor the Titan has no body the player bumps into. `Titan.limbs` takes the shots and `shoulderAside` keeps you off its feet: `titan-close.js` checks both, with the wrench and the gun.
 
 ### Unit 2

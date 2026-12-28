@@ -189,7 +189,7 @@ function fight(id, path, wave = g.waves.find((x) => x.def.id === id)) {
       error.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(Math.min(2.5, range * 0.12));
     if (i % 22 === 16 && !id.startsWith('hooks')) keys.push('Space');
     const gun =
-      w.coolant && !e.frozen && range < 16 && range > 3 && e.mode !== 'latched'
+      w.coolant && w.reload.ready && !e.frozen && range < 16 && range > 3 && e.mode !== 'latched'
         ? 'quench'
         : w.lanceAmmo && ['bulwark', 'strider', 'torch'].includes(e.type) && !e.frozen
           ? 'lance'

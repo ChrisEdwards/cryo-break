@@ -119,7 +119,7 @@ Super-cooling makes robot alloys brittle. Each robot has a **frost gauge**. When
 
 ### 3.2 Weapons
 
-There is no reload; weapons manage **heat** instead of magazines where it matters. Weapons share ammo pools so the economy stays easy to read. Switching takes 0.15 s, and each weapon has a full inspect animation (F).
+There is no reload, except the quench gun's (decision 249); weapons manage **heat** instead of magazines where it matters. Weapons share ammo pools so the economy stays easy to read. Switching takes 0.15 s, and each weapon has a full inspect animation (F).
 
 | Slot | Weapon | Ammo | Damage / Rate | Behaviour & feel | Where you get it in L1 |
 |---|---|---|---|---|---|

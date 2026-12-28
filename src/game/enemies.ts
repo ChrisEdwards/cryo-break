@@ -212,6 +212,8 @@ export abstract class Enemy {
   standDown() { this.releaseToken(); }
 
   quenchHit(amount: number) { this.applyFrost(amount); }
+  /** a charged wrench */
+  thermalShock() { this.freeze(); }
   /** A full burst anywhere in range, even through existing ice. */
   get holdsQuench() { return false; }
   applyFrost(amount: number) {

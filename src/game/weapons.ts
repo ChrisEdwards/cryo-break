@@ -496,7 +496,7 @@ export class Weapons {
       const point = eye.clone().addScaledVector(to.normalize(), Math.max(0.5, d));
       const shattering = e.holdsQuench && e.frozen > 0;
       e.damage({ amount: charged ? 80 : 40, point, dir: f.clone(), kind: charged ? 'charged' : 'melee' });
-      if (charged && !shattering && !e.dead) e.freeze();
+      if (charged && !shattering && !e.dead) e.thermalShock();
       g.fx.sparkBurst(point, f.clone().negate(), charged ? 50 : 18, charged ? 0x9fe8ff : 0xffc080, charged ? 12 : 7);
       g.fx.flash(point, charged ? 0x9fe8ff : 0xffc080, charged ? 60 : 20, 6, 0.12);
       hitAny = true;

@@ -894,6 +894,8 @@ export class Titan extends Enemy {
     if (this.frozen > 0) this.frozen += T.quench.extend;
     else super.applyFrost(T.quench.loader); // the same for every canister, wherever it bursts
   }
+  /** Worth one canister. When one blow froze it, the wrench alone beat it in half the gun's time. */
+  thermalShock() { if (this.casting) this.quenchHit(0); else this.freeze(); }
   get holdsQuench() { return !!this.casting; }
   applyFrost(amount: number) {
     if (this.dead || (this.casting && this.mode === 'enter')) return;

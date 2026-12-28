@@ -56,7 +56,8 @@ export async function fightTitan({ g, p, V, shot }) {
   };
   const cold = globalThis.cold ?? true,
     clumsy = globalThis.clumsy ?? false; // clumsy: twice the aim error, dodges 4 in 10, slower on the trigger
-  const human = !!globalThis.human;
+  const human = !!globalThis.human,
+    wrenchOnly = !!globalThis.wrenchOnly; // freeze it with the charged wrench and nothing else: is that the quick way round the gun?
   let contacts = 0,
     sawIce = false,
     badAim = 0;
@@ -160,8 +161,8 @@ export async function fightTitan({ g, p, V, shot }) {
     // Freeze it whenever it is in reach, then hit it with something hard. Otherwise plink.
     const near = Math.hypot(boss.pos.x - pos.x, boss.pos.z - pos.z);
     const ice = cold && (human ? sawIce : boss.frozen > 0),
-      spray = cold && !ice && w.coolant > 0 && near < 17;
-    const melee = human && (near < 5 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice && near < 8));
+      spray = cold && !ice && !wrenchOnly && w.coolant > 0 && near < 17;
+    const melee = wrenchOnly ? near < 9 : human && (near < 5 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice && near < 8));
     const gun = melee
       ? 'wrench'
       : ice
@@ -170,7 +171,7 @@ export async function fightTitan({ g, p, V, shot }) {
           : near < 3.6
             ? 'wrench'
             : 'pulse'
-        : spray
+        : spray && w.reload.ready // while it loads, another gun
           ? 'quench'
           : !cold && elapsed < 8 && w.lanceAmmo
             ? 'lance'
@@ -183,7 +184,7 @@ export async function fightTitan({ g, p, V, shot }) {
       !boss.mode.startsWith('charge') &&
       !boss.mode.startsWith('stomp') &&
       (ice ? !w.lanceAmmo : spray && near > 13);
-    if (human && melee) {
+    if (melee) {
       keys.length = 0;
       if (near > 2.8) keys.push('KeyW');
     } else if (close) {
@@ -208,7 +209,7 @@ export async function fightTitan({ g, p, V, shot }) {
       if (Math.abs(fr) > 0.39) keys.push(fr > 0 ? 'KeyD' : 'KeyA');
     }
     const fire =
-      human && melee
+      melee
         ? !w.wind.ready || near > 3.8
         : human && spray
           ? elapsed > 1.8 && frame % 13 < 4
