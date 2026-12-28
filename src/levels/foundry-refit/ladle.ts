@@ -1,3 +1,6 @@
+import { icicles, icicleRow } from '../../render/icicles';
+import { makeRng } from '../../render/materials/noise';
+import { hoarfrost } from '../../render/materials/hoarfrost';
 // Local origin is the mould mouth, +Z points out of the spout. No level dependencies.
 import * as THREE from 'three';
 import { Kit, at, cbox, cyl, lathe, prof, torus } from '../../render/models';
@@ -6,9 +9,9 @@ import { ModelSkin, P } from '../../render/skin/model';
 
 const tau = 2 * Math.PI,
   half = Math.PI / 2;
-const oxide = paintFin('#b0651f', { wear: 0.72, dirt: 0.63, rust: 0.32 });
+const oxide = paintFin('#b0651f', { wear: 0.72, dirt: 0.63, rust: 0.59 });
 const iron = { ...FIN.steel, color: '#54504c', rough: 0.56 };
-const soot = paintFin('#241f1e', { rough: 0.88, grain: 0.024, wear: 0.1 });
+const soot = paintFin('#100f0f', { rough: 0.88, grain: 0.024, wear: 0.1 });
 const shell = new ModelSkin(
   'Casting ladle',
   1024,
@@ -18,7 +21,7 @@ const shell = new ModelSkin(
       frame = new Kit();
     bowl.position.set(0, 9.1, -2.4);
     bowl.rotation.x = 0.76;
-    root.add(bowl);
+
     const steel = spec(iron, undefined, { map: 'wrap' });
     const orange = spec(oxide, undefined, { map: 'wrap' });
     k.add(
@@ -36,8 +39,7 @@ const shell = new ModelSkin(
           oxide,
           (p) => {
             if (p.axis === '-y') {
-              for (let i = 0; i < 20; i++)
-                p.bolt(p.w / 2 + 2.26 * Math.cos((tau * i) / 20), p.h / 2 + 2.26 * Math.sin((tau * i) / 20), 0.074);
+              for (let i = 0; i < 20; i++) p.bolt(p.w / 2 + 2.26 * Math.cos((tau * i) / 20), p.h / 2 + 2.26 * Math.sin((tau * i) / 20), 0.074);
             }
             if (p.axis !== 'wrap') return;
             for (let i = 0; i < 16; i++) {
@@ -49,6 +51,10 @@ const shell = new ModelSkin(
             for (const x of [0.24, 0.5, 0.76]) {
               p.text('07', p.w * x, 1.54, 0.97, '#f1dfbd', { align: 'center' });
               p.text('AEGIS-9    /    CASTING', p.w * x, 2.16, 0.19, '#271e18', { align: 'center' });
+            }
+            for (const v of [0.44, 2.52, 3.48, 5.48]) {
+              p.band(v - 0.055, v + 0.055, '#643316');
+              for (let i = 0; i < 14; i++) p.soot(p.r(0, p.w), v, 0.21, p.r(0.14, 0.59), 0.52);
             }
             p.band(4.64, 4.79, '#dfaf65');
           },
@@ -115,10 +121,7 @@ const shell = new ModelSkin(
     frame.add(m.steel, at(P(cyl(0.39, 1.65, 24), steel), 4.53, 2.56, 0));
     for (let i = 0; i < 9; i++) frame.add(m.dark, at(cyl(0.475, 0.062, 24), 4.53, 1.98 + i * 0.145, 0));
     for (let i = 0; i < 10; i++)
-      frame.add(
-        m.steel,
-        at(cyl(0.06, 0.12, 6), 5.05, 1.17 + 0.55 * Math.sin((tau * i) / 10), 0.55 * Math.cos((tau * i) / 10), 0, 0, half),
-      );
+      frame.add(m.steel, at(cyl(0.06, 0.12, 6), 5.05, 1.17 + 0.55 * Math.sin((tau * i) / 10), 0.55 * Math.cos((tau * i) / 10), 0, 0, half));
     frame.add(m.armor, at(P(cyl(0.44, 0.24, 24), orange), 4.53, 3.47, 0));
     for (const s of [-1, 1]) {
       const path = new THREE.CatmullRomCurve3(
@@ -178,24 +181,17 @@ const shell = new ModelSkin(
         for (let j = 0; j < 12; j++)
           frame.add(
             m.steel,
-            at(
-              cyl(0.069, 0.13, 6),
-              x + s * 0.54,
-              y + r * 0.65 * Math.cos((j * tau) / 12),
-              r * 0.65 * Math.sin((j * tau) / 12),
-              0,
-              0,
-              half,
-            ),
+            at(cyl(0.069, 0.13, 6), x + s * 0.54, y + r * 0.65 * Math.cos((j * tau) / 12), r * 0.65 * Math.sin((j * tau) / 12), 0, 0, half),
           );
       }
     }
     frame.add(m.dark, at(P(cyl(0.35, 9.2, 32), steel), 0, 7.54, 0, 0, 0, half));
-    const mount = new THREE.Group();
-    mount.position.copy(bowl.position);
-    root.add(mount);
-    k.into(bowl);
-    frame.into(mount);
+    // The stopped bowl is rigid with its hanger. Bake its tilt before batching
+    // so the two icicle sizes fit in the same six draws as the dry study.
+    for (const mesh of k.into()) frame.add(mesh.material as THREE.Material,mesh.geometry.rotateX(bowl.rotation.x));
+    bowl.rotation.x=0;
+    root.add(bowl);
+    frame.into(bowl);
   },
   { edge: 0.88 },
 );
@@ -214,12 +210,8 @@ function pouring() {
       const a = (tau * i) / n,
         u = a + 0.44 * Math.sin(y * 1.21) + 0.36 * y;
       const ridge = Math.sin(6 * u + 0.38 * Math.sin(4 * y)) + 0.52 * Math.cos(11 * u + y);
-      const r = 0.46 + 0.64 * t ** 5 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + (0.063 + 0.13*t**6) * ridge + 0.06 * Math.cos(3 * a - y);
-      points.push(
-        Math.cos(a) * r + 0.055 * Math.sin(y * 2),
-        y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y),
-        r * Math.sin(a) + 2.56 * t ** 6,
-      );
+      const r = 0.46 + 0.64 * t ** 5 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + (0.063 + 0.13 * t ** 6) * ridge + 0.06 * Math.cos(3 * a - y);
+      points.push(Math.cos(a) * r + 0.055 * Math.sin(y * 2), y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y), r * Math.sin(a) + 2.56 * t ** 6);
       const v = 0.26 + 0.08 * ridge + 0.9 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
       colors.push(v, v * 1.04, v * 1.12);
       if (j) {
@@ -234,18 +226,15 @@ function pouring() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   g.setIndex(indices);
   g.computeVertexNormals();
-  return new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }),
-  );
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }));
 }
 
 export function castingLadle() {
   const root = new THREE.Group(),
     // Headless physics builds may provide a text-only canvas.
-    { paint, frame } = typeof window === 'undefined'
-      ? {paint:new THREE.MeshStandardMaterial(),frame:new THREE.MeshStandardMaterial()}
-      : shell.materials();
+    { paint, frame } =
+      typeof window === 'undefined' ? { paint: new THREE.MeshStandardMaterial(), frame: new THREE.MeshStandardMaterial() } : shell.materials();
+  for (const m of [paint, frame]) if (!m.userData.hoar) hoarfrost(m, { cover: 0.04, up: 0.38, scale: 1.2 });
   shell.build(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
   const stream = pouring();
   root.add(stream);
@@ -273,6 +262,23 @@ export function castingLadle() {
       at(new THREE.SphereGeometry(0.09, 7, 4), end.x, end.y, end.z, 0, 0, 0, [1, 1.5, 1]),
     );
   }
+  // Attach to the tilted rims in bowl space, then grow downwards in gravity space.
+  const rand = makeRng(1827);
+  const rim = (a: number, r: number, y: number): [number, number, number] => {
+    const v = new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.76);
+    return [v.x, v.y + 9.1, v.z - 2.4];
+  };
+  const fringe = [];
+  for (const [r, y] of [
+    [3.78, 2.92],
+    [2.65, -2.95],
+  ])
+    for (const a of [0.24, 0.96, 2.04, 2.86, 3.75]) {
+      fringe.push(
+        ...icicleRow(rim(a, r, y), rim(a + 0.19, r, y), rand, { gap: [0.09, 0.21], length: [0.09, 0.33], big: 0.08, bigLength: [0.36, 0.64] }),
+      );
+    }
+  root.add(icicles(fringe));
   splash.into(root);
   return root;
 }

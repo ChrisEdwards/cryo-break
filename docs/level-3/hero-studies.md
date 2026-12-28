@@ -1,6 +1,6 @@
 # Foundry model studies [proposal]
 
-Standalone studies only. The checkerboard, lights, routes and collision stay as built.
+These are the original standalone studies. See the [casting floor](rooms.md#casting-floor) for the installed ladle and its measured cost.
 
 ## Casting ladle · references before modelling
 
@@ -10,7 +10,7 @@ Standalone studies only. The checkerboard, lights, routes and collision stay as 
 
 ### Comparison
 
-Run `npm run -s playtest -- hydroponics --size 1600x900 --out /tmp/ladle --run scripts/playtests/foundry-models.js`. The study uses the loaded game's material bank on a separate photography rig above the map. Neither model is placed by the level. Each pair shares lens, target, lighting and camera offset. The reference is the finished Level 2 pump's painted geometry without its level labels and lights.
+Run `npm run -s playtest -- hydroponics --size 1600x900 --out /tmp/ladle --run scripts/playtests/foundry-models.js`. The study uses the loaded game's material bank on a separate photography rig above the map. The study rig is independent of the level placement. Each pair shares lens, target, lighting and camera offset. The reference is the finished Level 2 pump's painted geometry without its level labels and lights.
 
 | View | Camera distance | Gap in the first plate | Second plate |
 |---|---:|---|---|

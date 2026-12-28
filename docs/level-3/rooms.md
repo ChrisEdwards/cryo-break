@@ -1,0 +1,24 @@
+# Foundry room checks
+
+## Casting floor
+
+The refit is still a blockout level. Start with `?level=foundry-refit`. The Crib entrance looks across the pouring trench toward the twelve moulds. The load hangs on the north side of the wheel. A single flood throws its silhouette onto the western lining. The old collision shell, including the crane cab and all four launches, still owns movement and shots.
+
+The floor and raised decks share a plate material. The ramps use the collider triangles, including the diagonal at each bend. The control room owns the view behind the glazing. The hall owns the continuous sill, glass and head. The gate in CF1 sits partly behind the wheel because the built opening is farther west than in the concept.
+
+### Measurements
+
+High quality, 1280 × 720, cold start, December 27. The cast zone held 297,274 triangles including the ladle and ice. The ladle uses one 1024 skin (16 MB). The level's deck arrays and plan accounted for 33 MB together. The measurement before the last fittings was 459 MB of textures. The limit for the whole level is 1 GB.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CF1 · Crib | 207 | 210,106 | 219 | 218,760 | 10 / 1 |
+| CF2 · east deck | 228 | 232,512 | 241 | 240,614 | 10 / 1 |
+| CF3 · trench | 141 | 146,652 | 154 | 155,098 | 10 / 1 |
+| CF4 · blue door | 166 | 195,518 | 171 | 189,212 | 10 / 1 |
+| CF5 · tunnel | 138 | 157,236 | 156 | 169,040 | 10 / 1 |
+| CF6 · lift | 153 | 189,910 | 167 | 205,232 | 10 / 1 |
+
+Reference columns come from `npm run -s playtest -- foundry-refit compare=cf1,cf2,cf3,cf4,cf5,cf6`. Settled columns use the same cameras with 15 additional step/render pairs and the player's equipment visible. Both exclude lamp shadow passes. The room alone peaked at 50 draws in `cost.js`. These are quiet views. Enemy attacks, drops and debris add work.
+
+CF1's grayscale 10th, 50th and 90th percentiles were 5, 36 and 98 against the picture's 9, 39 and 117. The darkest side of the crane and the far wall still hold less light than in the picture. Review the trench from below as well as the long views when changing the wheel.

@@ -1,7 +1,7 @@
 // FM6. The outside of the web follows the wall and rolls into the crown. Local +z faces the room.
 import { Part, hash } from './paint';
 import { bend, box, Faces, plate, rib, turn, type V2 } from './shape';
-import { hexBolt } from './panels';
+import { hexBolt, stud } from './panels';
 import { spans } from './run';
 import type { WallStyle } from './walls';
 import { cableTray } from './pipes';
@@ -32,12 +32,13 @@ export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) 
   ]));
   add('railSteel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
   for (const y of [0.21, spring - 0.12]) {
+    const bolt = y*section > 10 ? stud : hexBolt;
     add('railSteel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));
     for (const s of [-1, 1]) {
       add('railSteel', box(0.04, 0.26, 0.398, 0.008).translate(s * 0.058, y, 0.25));
       for (const dy of [-0.068, 0.068]) {
-        add('cutSteel', hexBolt(0.027).translate(s * 0.095, y + dy, 0.535));
-        for (const z of [0.13, 0.37]) add('cutSteel', hexBolt(0.024).rotateY(s * PI / 2).translate(s * 0.078, y + dy, z));
+        add('cutSteel', bolt(0.027).translate(s * 0.095, y + dy, 0.535));
+        for (const z of [0.13, 0.37]) add('cutSteel', bolt(0.024).rotateY(s * PI / 2).translate(s * 0.078, y + dy, z));
       }
     }
   }

@@ -33,11 +33,11 @@ export function castingPorts(b: LevelBuilder) {
     'glass',
     () =>
       new MeshStandardMaterial({
-        color: 0x33404a,
+        color: 0x152231,
         roughness: 0.23,
         metalness: 0.28,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.59,
         side: DoubleSide,
         depthWrite: false,
       }),

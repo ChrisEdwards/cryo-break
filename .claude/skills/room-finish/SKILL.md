@@ -40,6 +40,9 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 
 What went wrong while making it, so you needn't repeat it:
 
+- At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
+- Scale to the long view. At CF1 (40 m across), 1.2 m blocks with no studs above 4 m and 8.5 m between 55 cm frames cleared the pinstripes. The same camera fell from 348k to 185k triangles.
+- A 24 m reflection cutoff left the 70 m casting floor blank even with brighter lamps. Setting wet.reach to 80 gave CF1 long highlights. Leave the default in small rooms.
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
 - **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
 - **Clean paint reads as plastic, whatever its colour.** The Foundry's doors and frames looked like toys until they wore `wear: 'chipped'`: rust primer round bare steel, along edges and in patches. Pair it with low relief (0.2 to 0.6) and little metal (0.1 to 0.2), and pick a tint darker than the picture seems.
@@ -179,6 +182,3 @@ Two or three at most (`AGENTS.md`). Finish shared parts before starting the room
 - Typecheck, tests and build pass. `walk` passes on the room's routes, and the room's script in `scripts/playtests/` still plays.
 - `rooms.md` says what was built and what it costs per view; delete the stale blockout notes.
 - **Teach the next agent.** Put what you proved in the skill it belongs to, replacing older advice. Cut what didn't help.
-- At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
-- Scale to the long view. At CF1 (40 m across), 1.2 m blocks with no studs above 4 m and 8.5 m between 55 cm frames cleared the pinstripes. The same camera fell from 348k to 185k triangles.
-- A 24 m reflection cutoff left the 70 m casting floor blank even with brighter lamps. Setting wet.reach to 80 gave CF1 long highlights. Leave the default in small rooms.

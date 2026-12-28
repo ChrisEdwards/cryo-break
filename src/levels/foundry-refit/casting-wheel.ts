@@ -42,7 +42,7 @@ function mould(index: number) {
         ],
         32,
       ),
-      { shade: 0.62 },
+      { shade: 0.62, frost: y > 1 ? 0.17 : 0.04 },
     );
   }
   p.add(
@@ -61,7 +61,7 @@ function mould(index: number) {
     const clamp = new Part();
     clamp.add('steel', box(0.19, 0.91, 0.12, 0).rotateX(-0.11).translate(0, 0.68, 1.416));
     for (const y of [0.26, 1.15]) {
-      clamp.add('railSteel', box(0.28, 0.17, 0.24, 0).translate(0, y, 1.49 - y * 0.1));
+      clamp.add('railSteel', box(0.28, 0.17, 0.24, 0).translate(0, y, 1.49 - y * 0.1), { frost: 0.28 });
       clamp.add('cutSteel', hexBolt(0.055).translate(0, y, 1.605 - y * 0.1));
     }
     clamp.add(
@@ -105,8 +105,8 @@ export function castingWheel(b: LevelBuilder) {
     'foundryOrange',
     turn(
       [
-        [9.01, 2.29],
-        [9.01, 2.49],
+        [9.035, 2.22],
+        [9.035, 2.51],
       ],
       96,
     ),
@@ -129,13 +129,14 @@ export function castingWheel(b: LevelBuilder) {
   for (let i = 0; i < 192; i++)
     p.add(
       'steel',
-      box(0.145, 0.39, 0.45, 0)
-        .translate(0, 1.99, 8.7)
+      box(0.162, 0.4, 0.57, 0)
+        .translate(0, 1.99, 8.81)
         .rotateY((tau * i) / 192),
       { shade: 0.58 },
     );
   for (let i = 0; i < 24; i++) {
     const panel = new Part();
+    panel.add('steel', box(0.081, 0.29, 0.04, 0).translate(0, 2.36, 9.04));
     panel.add('steel', box(0.18, 1.58, 0.17, 0.012).translate(0, 0.81, 8.8));
     if (i % 3 === 0) {
       panel.add('steel', box(1.18, 1.02, 0.21, 0.09).translate(0, 0.97, 8.79));
@@ -143,7 +144,7 @@ export function castingWheel(b: LevelBuilder) {
       for (const x of [-0.49, 0.49]) for (const y of [0.59, 1.34]) panel.add('cutSteel', hexBolt(0.052).translate(x, y, 8.9));
       panel.add('railSteel', box(0.06, 0.36, 0.11).translate(0.34, 0.95, 8.97));
     }
-    for (const y of [0.18, 1.39, 2.4]) panel.add('cutSteel', hexBolt(0.046).translate(0, y, y > 2 ? 9.01 : 8.88));
+    for (const y of [0.18, 1.39, 2.4]) panel.add('cutSteel', hexBolt(0.046).translate(0, y, y > 2 ? 9.03 : 8.88));
     p.merge(panel, 0, 0, 0, (tau * i) / 24);
   }
   p.add(

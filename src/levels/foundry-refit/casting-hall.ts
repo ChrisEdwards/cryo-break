@@ -1,3 +1,4 @@
+import { services } from './casting-services';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
 import { lastShift } from './casting-shift';
@@ -126,13 +127,14 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     openings,
     floor: 0,
     roof: 28,
-    style: foundryWall((edge) => (edge%19===3?'repair':L.shell[edge][1] < -42 ? 'scorched' : 'clean'), { frames: false, block: 1.2 }),
+    style: foundryWall((edge) => (edge % 19 === 3 ? 'repair' : L.shell[edge][1] < -42 ? 'scorched' : 'clean'), { frames: false, block: 1.2 }),
   });
   vault(b);
   castingWheel(b);
   castingCrane(b);
   castingPorts(b);
   lastShift(b);
+  services(b);
   // Cold spill under the lip, and light returned by the work bridge onto the vault.
   const field = bounceVolume({
     min: [-90, -4, -65],
@@ -171,7 +173,9 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
           deckUV *= scalePlate; deckUVdx *= scalePlate; deckUVdy *= scalePlate;
           vec3 cell = vec3(deckUV, layer);`,
         );
-        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <lights_physical_fragment>',
+          `
           {
             vec2 pos = vGlintW.xz;
             vec2 q = deckUV * vec2(2.0,3.0);
@@ -196,7 +200,8 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
             diffuseColor.rgb += vec3(0.13*head);
             roughnessFactor = clamp(roughnessFactor+0.23*scuff+0.11*spill-0.065*polished+0.24*seam,0.11,0.82);
           }
-          #include <lights_physical_fragment>`);
+          #include <lights_physical_fragment>`,
+        );
       };
       m.customProgramCacheKey = () => key + ' casting plates';
     },
@@ -240,8 +245,10 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   }
   bank.place(b, [0, 0, 0]);
   // Light still reaches the far wall. Only the first 20 metres catch dust.
-  const beam=buildBeam(new Vector3(-22.7,15,-12.5),new Vector3(-0.75,-0.18,-0.63),0.25,20,0xc8e1ff,0.16);
-  beam.userData.noShadow=true;
-  b.live(beam,[-23,15,-13],dt=>{beam.material.uniforms.time.value+=dt});
+  const beam = buildBeam(new Vector3(-22.7, 15, -12.5), new Vector3(-0.75, -0.18, -0.63), 0.25, 20, 0xc8e1ff, 0.16);
+  beam.userData.noShadow = true;
+  b.live(beam, [-23, 15, -13], (dt) => {
+    beam.material.uniforms.time.value += dt;
+  });
   b.lamp([-22.7, 15, -12.5], 0xf6f8ff, 10400, 92, { spot: { dir: [-0.75, -0.18, -0.63], angle: 0.35, len: 76, beam: 0 } });
 }
