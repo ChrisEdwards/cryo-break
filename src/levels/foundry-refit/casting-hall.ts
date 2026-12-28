@@ -1,3 +1,4 @@
+import { castingWheel } from './casting-wheel';
 import type { LevelBuilder } from '../../game/level';
 import { Part, put } from '../kit/paint';
 import { box, plate, tube, turn, type V2 } from '../kit/shape';
@@ -45,6 +46,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     }
   }
   vault(b);
+  castingWheel(b);
   put(b,'foundryDeck',plate(plan(L.shell),3.3,{c:0,holes:[plan(L.plan(L.pit))]}).rotateX(-Math.PI/2));
   const bank=new Part();
   bank.add('hullBlack',box(0.65,0.3,2.6).translate(-16.2,15.5,-31));

@@ -11,12 +11,12 @@ const iron = { ...FIN.steel, color: '#54504c', rough: 0.56 };
 const soot = paintFin('#241f1e', { rough: 0.88, grain: 0.024, wear: 0.1 });
 const shell = new ModelSkin(
   'Casting ladle',
-  2048,
+  1024,
   (root, m) => {
     const bowl = new THREE.Group(),
       k = new Kit(),
       frame = new Kit();
-    bowl.position.set(0, 9.2, -5.43);
+    bowl.position.set(0, 9.1, -2.4);
     bowl.rotation.x = 0.76;
     root.add(bowl);
     const steel = spec(iron, undefined, { map: 'wrap' });
@@ -47,7 +47,7 @@ const shell = new ModelSkin(
               p.soot(x, 0.24, 0.85, p.r(0.32, 1.25), 0.82);
             }
             for (const x of [0.24, 0.5, 0.76]) {
-              p.text('L 07', p.w * x, 1.54, 0.97, '#f1dfbd', { align: 'center' });
+              p.text('07', p.w * x, 1.54, 0.97, '#f1dfbd', { align: 'center' });
               p.text('AEGIS-9    /    CASTING', p.w * x, 2.16, 0.19, '#271e18', { align: 'center' });
             }
             p.band(4.64, 4.79, '#dfaf65');
@@ -208,19 +208,19 @@ function pouring() {
   const n = 56;
   for (let j = 0; j <= 112; j++) {
     const t = j / 112,
-      y = 9.64 * t;
+      y = 9.16 * t;
     const fold = Math.sin(y * 10) * Math.exp(-y * 1.4);
     for (let i = 0; i < n; i++) {
       const a = (tau * i) / n,
         u = a + 0.44 * Math.sin(y * 1.21) + 0.36 * y;
       const ridge = Math.sin(6 * u + 0.38 * Math.sin(4 * y)) + 0.52 * Math.cos(11 * u + y);
-      const r = 0.39 + 0.35 * t ** 4 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + 0.066 * ridge + 0.06 * Math.cos(3 * a - y);
+      const r = 0.46 + 0.35 * t ** 4 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + 0.066 * ridge + 0.06 * Math.cos(3 * a - y);
       points.push(
         Math.cos(a) * r + 0.055 * Math.sin(y * 2),
         y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y),
-        r * Math.sin(a) - 0.58 * t ** 18,
+        r * Math.sin(a) + 2.56 * t ** 6,
       );
-      const v = 0.058 + 0.025 * ridge + 0.55 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
+      const v = 0.16 + 0.05 * ridge + 0.75 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
       colors.push(v, v * 1.04, v * 1.12);
       if (j) {
         const k = (j - 1) * n + i,
@@ -236,7 +236,7 @@ function pouring() {
   g.computeVertexNormals();
   return new THREE.Mesh(
     g,
-    new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.74, roughness: 0.32, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }),
   );
 }
 
@@ -249,12 +249,12 @@ export function castingLadle() {
   const skin = new THREE.MeshStandardMaterial({ color: 0x67656a, metalness: 0.76, roughness: 0.38 });
   // A level surface behind the lip and a meniscus curling over the refractory.
   const splash = new Kit();
-  splash.add(skin, at(new THREE.SphereGeometry(1, 40, 16), 0, 9.17, -4.91, 0, 0, 0, [2.7, 0.19, 3.74]));
-  splash.add(skin, at(new THREE.SphereGeometry(1, 24, 12), 0, 9.31, -0.84, 0, 0, 0, [0.77, 0.48, 1.28]));
+  splash.add(skin, at(new THREE.SphereGeometry(1, 40, 16), 0, 9.07, -1.88, 0, 0, 0, [2.7, 0.19, 3.74]));
+  splash.add(skin, at(new THREE.SphereGeometry(1, 24, 12), 0, 9.21, 2.19, 0, 0, 0, [0.77, 0.48, 1.28]));
   splash.add(skin, at(new THREE.SphereGeometry(1, 32, 12), 0, -0.02, 0, 0, 0, 0, [1.26, 0.2, 1.21]));
   for (let i = 0; i < 13; i++) {
     const a = (tau * i) / 13,
-      h = 0.37 + 0.56 * Math.sin(i * 7.39) ** 2;
+      h = 0.21 + 0.34 * Math.sin(i * 7.39) ** 2;
     const path = new THREE.CatmullRomCurve3(
       [
         [0.53, 0.22],
