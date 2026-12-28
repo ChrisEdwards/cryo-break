@@ -123,3 +123,26 @@ The first pass used room-finish, level-design and playtest throughout, with leve
 | Last bay | 8 / 6 / 6 / 7 / 7 / 6 | unique-skin. Guided approach, blank square sensor, boards and paperwork. | The new kit shell surrounds the scripted stand-in. The foil needs finer creases and tape. A dedicated skin is pending. |
 | Tunnel | 8 / 6 / 6 / 7 / 6 / 6 | unique-skin. Damper springs, segmented lining, six tripping lamps. | The sole shapes are on the roof per TN1. The later brief also calls for pressed floor plates. The ramp needs more visible cleats. |
 | Lift | 8 / 6 / 7 / 7 / 7 / 6 | unique-skin, ice-and-water, robot-animation. Full ride, button sightline, frost and casting edges. | The shaft is bright. Slabs share cast paint. The dressing attaches by scene position pending direct mount references. |
+
+## Shared walls and lighting, 28 December
+
+Full-frame Rec. 709 luma at the 10th, 50th and 90th percentiles on the 1280 × 720 comparison sheets. Costs are for the staged reference cameras. The five side rooms now share flush joints, shading measured from the room floor and roof, and recessed frame inserts where the webs are punched. The quench channel also uses the inserts.
+
+| Camera | Reference | b4c351f | 5b5624d | Draws | Triangles |
+|---|---|---|---|---:|---:|
+| CR1 | 12/30/89 | 1/26/72 | 1/26/62 | 189 | 451,500 |
+| CR2 | 4/27/98 | 1/18/71 | 1/18/69 | 287 | 539,363 |
+| FL1 | 16/59/149 | 27/90/153 | 23/78/147 | 106 | 148,854 |
+| FL2 | 15/61/127 | 34/108/174 | 17/53/133 | 197 | 440,694 |
+| IG1 | 9/40/111 | 8/56/111 | 3/46/92 | 135 | 306,837 |
+| IG2 | 12/41/107 | 5/40/96 | 4/37/87 | 118 | 187,597 |
+| IG3 | 8/38/109 | 26/68/159 | 13/57/129 | 131 | 250,635 |
+| RL1 | 17/59/151 | 4/54/157 | 4/50/118 | 127 | 209,263 |
+| RL2 | 16/46/136 | 1/23/128 | 1/23/90 | 118 | 167,198 |
+| RL3 | 17/56/133 | 19/75/167 | 18/68/142 | 130 | 203,000 |
+| RL4 | 14/42/117 | 3/49/125 | 2/35/98 | 105 | 172,665 |
+| RL5 | 6/42/120 | 2/48/182 | 2/47/133 | 83 | 55,462 |
+| TL1 | 17/39/94 | 18/65/132 | 13/49/111 | 235 | 552,617 |
+| TL2 | 10/42/109 | 8/33/116 | 8/30/88 | 67 | 149,061 |
+
+FL2 and RL5 recovered highlight detail. IG3 still runs bright along the stock. RL2 and CR1 need local light on the machines and desks. The upper lane is still black in RL1. The room scores above predate this pass.
