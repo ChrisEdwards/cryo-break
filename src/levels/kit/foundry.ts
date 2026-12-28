@@ -48,7 +48,7 @@ export type Heat = 'clean' | 'scorched' | 'repair';
 /** One field of blocks, cropped to the opening. Joint shadows share vertices' shade with the smoke. */
 function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number, block: number) {
   const width = right - left, mid = (left + right) / 2, kick = Math.min(top, floor + 1.2);
-  p.add('steel', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
+  p.add(block>1?'black':'steel', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
   if (bottom < kick) {
     const h = kick - bottom;
     p.add('hullBlack', box(width - 0.01, h, 0.064, 0.009).translate(mid, bottom + h / 2, 0.066), { slide: [left, seed] });
@@ -62,15 +62,15 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
   const w = width / cols, h = (top - lo) / rows;
   const smoke = (x: number, y: number) => {
     const u = x + seed, v = y - floor - 1.2;
-    const edge = 1.68 + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
+    const edge = (block>1?3.05:1.68) + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
     return heat === 'clean' ? 0 : Math.min(1, Math.max(0, (edge - v) * 0.64));
   };
   const highStuds = new Faces();
   for (let i = 0; i < cols; i++) {
     const x = left + (i + 0.5) * w;
-    if (i) p.add('steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
+    if (i) p.add(block>1?'hullBlack':'steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
     for (let j = 0; j < rows; j++) {
-      const y = lo + (j + 0.5) * h, a = w / 2 - 0.01, b = h / 2 - 0.009;
+      const y = lo + (j + 0.5) * h, a = w / 2 - (block>1?0.017:0.01), b = h / 2 - (block>1?0.016:0.009);
       const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
       const lot = fresh ? 1.27 : 0.98 + (block > 1 ? 0.1 : 0.2) * (hash(seed,x,y)-0.5);
       const shade = (dx: number, dy: number) => lot * (block > 1 ? 0.69 : 1) * (fresh ? 1 : 1 - (block > 1 ? 0.38 : 0.82) * smoke(x + dx, y + dy));

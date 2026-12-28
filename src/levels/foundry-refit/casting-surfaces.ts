@@ -63,7 +63,8 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         dz = path[i][2] - z,
         len = Math.hypot(dx, dz);
       const part = new Part();
-      part.add('foundryOrange', box(len, 0.12, 0.09, 0).translate(len / 2 - 0.1, 0.07, 0));
+      part.add('foundryOrange',box(len,0.023,0.094,0).translate(len/2-0.1,0.131,0),{wear:0.9});
+      part.add('hullBlack', box(len, 0.12, 0.09, 0).translate(len / 2 - 0.1, 0.07, 0));
       part.add('hullBlack', box(len, 0.35, 0.2).translate(len / 2 - 0.1, -0.18, 0));
       if (y === 6) {
         part.add('steel', box(0.18, 0.42, 4.84).translate(0, -0.42, -2.38));
@@ -152,7 +153,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         panel.place(b, L.feet(L.wheel(a, 9.36), -1.4), Math.PI / 2 - (a * Math.PI) / 180);
       }
     const line = L.pit.map((r) => L.feet(r[side], -0.055));
-    p.add('foundryOrange', tube(line, 0.067, 8));
+    p.add('hullBlack', tube(line, 0.067, 8));
     const channel = L.pit.map((r) => L.feet(r[side], r.y + 0.15));
     p.add('steel', tube(channel, 0.085, 8));
   }

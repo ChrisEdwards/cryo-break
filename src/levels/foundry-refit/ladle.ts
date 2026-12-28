@@ -6,7 +6,7 @@ import { ModelSkin, P } from '../../render/skin/model';
 
 const tau = 2 * Math.PI,
   half = Math.PI / 2;
-const oxide = paintFin('#aa4118', { wear: 0.72, dirt: 0.63, rust: 0.32 });
+const oxide = paintFin('#b0651f', { wear: 0.72, dirt: 0.63, rust: 0.32 });
 const iron = { ...FIN.steel, color: '#54504c', rough: 0.56 };
 const soot = paintFin('#241f1e', { rough: 0.88, grain: 0.024, wear: 0.1 });
 const shell = new ModelSkin(

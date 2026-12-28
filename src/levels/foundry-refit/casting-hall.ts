@@ -1,3 +1,5 @@
+import { Vector3 } from 'three';
+import { buildBeam } from '../../render/lighting';
 import { lastShift } from './casting-shift';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
@@ -117,14 +119,14 @@ function vault(b: LevelBuilder) {
 export function castingHall(b: LevelBuilder, openings: Opening[]) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'cast')!,
-    { amb: 0.16, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0035 },
+    { amb: 0.23, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
   walls(b, {
     outline: L.shell,
     openings,
     floor: 0,
     roof: 28,
-    style: foundryWall((edge) => (L.shell[edge][1] < -48 ? 'scorched' : 'clean'), { frames: false, block: 1.2 }),
+    style: foundryWall((edge) => (edge%19===3?'repair':L.shell[edge][1] < -42 ? 'scorched' : 'clean'), { frames: false, block: 1.2 }),
   });
   vault(b);
   castingWheel(b);
@@ -152,9 +154,9 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     outline: L.shell,
     levels: [0, 2, 6, -3],
     base: 'slate',
-    colors: { slate: 0x555557 },
+    colors: { slate: 0x413932 },
     traffic: [{ path: L.angles(0, 360).map((t) => L.wheel(t, 18)), width: 3.6, weight: 1 }],
-    wet: { reach: 80, film: 0.72, rough: 0.235, sky: 0x8a8a91, even: 0.62 },
+    wet: { reach: 80, film: 0.72, rough: 0.235, sky: 0x716966, even: 0.19 },
     finish(m) {
       field.apply(m);
       // Stretch the slate's 2 by 4/3 metre plates to three metres, including their derivatives.
@@ -169,6 +171,32 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
           deckUV *= scalePlate; deckUVdx *= scalePlate; deckUVdy *= scalePlate;
           vec3 cell = vec3(deckUV, layer);`,
         );
+        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+          {
+            vec2 pos = vGlintW.xz;
+            vec2 q = deckUV * vec2(2.0,3.0);
+            vec2 edge = min(fract(q),1.0-fract(q))*3.0;
+            vec2 aa = max(fwidth(q)*1.5,vec2(0.001));
+            vec2 joint = 1.0-smoothstep(vec2(0.012)-aa,vec2(0.012)+aa,edge);
+            float seam = max(joint.x*min(1.0,0.023/aa.x),joint.y*min(1.0,0.023/aa.y));
+            float d = length(edge-0.115);
+            float da = clamp(fwidth(d)*0.5,0.002,0.09);
+            float recess = 1.0-smoothstep(0.052-da,0.052+da,d);
+            float head = 1.0-smoothstep(0.031-da,0.031+da,d);
+            float lot = glintHash(floor(q));
+            vec2 axis = lot>0.5 ? pos.yx : pos;
+            float brush = glintNoise(axis*vec2(1.2,84.0)+lot*29.0);
+            float fleck = glintNoise(pos*17.0);
+            float spill = smoothstep(0.49,0.68,glintNoise(pos*0.83)+0.14*(fleck-0.5));
+            float r = length(pos+vec2(52.0,30.0));
+            float track = min(abs(r-16.8),min(abs(r-18.25),abs(r-21.9)));
+            float polished = 1.0-smoothstep(0.055,0.23,track);
+            float scuff = (brush-0.5)*(1.0-smoothstep(0.02,0.11,length(fwidth(pos))))+(fleck-0.5)*0.65;
+            diffuseColor.rgb *= (0.72+lot*0.15+scuff*0.2+0.22*polished)*(1.0-seam*0.9)*(1.0-0.86*recess);
+            diffuseColor.rgb += vec3(0.13*head);
+            roughnessFactor = clamp(roughnessFactor+0.23*scuff+0.11*spill-0.065*polished+0.24*seam,0.11,0.82);
+          }
+          #include <lights_physical_fragment>`);
       };
       m.customProgramCacheKey = () => key + ' casting plates';
     },
@@ -197,7 +225,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     fixture.add('hullBlack', box(0.78, 0.18, 1.92).translate(0, -0.56, -0.69));
     fixture.merge(foundryFlood(0.58));
     fixture.lamp(0, -1, 1.8, 0xfff6ec, 340, 23);
-    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, 195);
+    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, 232);
     fixture.place(b, [x, 11, z], yaw);
   }
   for (const x of [-71, -52, -32]) {
@@ -211,5 +239,9 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     glint(bank, [-52.3, 20.6, z], [-51.7, 20.6, z], 0xfff6ec, 165);
   }
   bank.place(b, [0, 0, 0]);
-  b.lamp([-22.7, 15, -12.5], 0xf6f8ff, 10400, 92, { spot: { dir: [-0.75, -0.18, -0.63], angle: 0.35, len: 76, beam: 0.076, motes: true } });
+  // Light still reaches the far wall. Only the first 20 metres catch dust.
+  const beam=buildBeam(new Vector3(-22.7,15,-12.5),new Vector3(-0.75,-0.18,-0.63),0.25,20,0xc8e1ff,0.16);
+  beam.userData.noShadow=true;
+  b.live(beam,[-23,15,-13],dt=>{beam.material.uniforms.time.value+=dt});
+  b.lamp([-22.7, 15, -12.5], 0xf6f8ff, 10400, 92, { spot: { dir: [-0.75, -0.18, -0.63], angle: 0.35, len: 76, beam: 0 } });
 }
