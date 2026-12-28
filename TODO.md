@@ -124,16 +124,18 @@
 - [x] The line "That pipe's full of coolant" is too late. By the time he says it, the robots are walking towards me and out of range of the coolant.
 - [x] The "pipe's full of coolant" line is a bit too early now. I can shoot the pipe, but there are enemies in front of that. By the time I take care of them, the froze ones are thawed. Need to maybe swap the coolant pipe to be first, or put more distance between them. They can't charge from under the pipe though till I can shoot it. I think swapping makes sense.
 - [x] The "your absolutely right" line is too emphatic. And I think it needs to be away from action in a quiet area...so it seems random.
+- [ ] THe basket you start off next to looks like water is spraying off it. I don't know why. Remove the water. Just make it frosted over.
 
 ## Room: Control Room
 - [x] The two lines don't flow well together. Spark showes the lift, then talks about the titan.  Maybe we need to reverse them. Plus, the titan line ends and the letterbox stays for quite a while with no dialog while the titan walks into the dock. Odd waste of time.
 
 ## Room: Repair Line
-- [ ] The fast drumbeat fight music goes: see the Foundry fight music item at the top of this level.
+- [x] The fast drumbeat fight music goes: see the Foundry fight music item at the top of this level.
+- [ ] When picking up the amber keycard, spark should say something like. THat's it, the key to the lift....or something like that.
 
 ## Room: Tool Crib
 - [x] The hot gun cold gun line doesn't work because we haven't seen that hot breings more company yet. If that happens in the room before, then this line would make sense. otherwise we need another line.
-- [ ] 
+- [ ] The sound the quench gun makes is lame. Make it sound awesome, not like "boop".
 
 ## Room: Casting Floor (first entry)
 - [x] The music during attacking is too monotonous...just repeats forever. Need a longer track with more variation.
