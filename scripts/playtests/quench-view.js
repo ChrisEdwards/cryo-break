@@ -38,7 +38,7 @@ const { NoiseBank, Voice } = await import('/src/audio/synth.ts');
 const { SFX } = await import('/src/audio/sfx.ts');
 const db = (v) => Math.round(20 * Math.log10(v));
 const rows = [];
-for (const name of ['nova_fire', 'nova_cycle', 'canister_burst', 'quench_fire', 'quench_seat', 'quench_rupture']) {
+for (const name of ['nova_fire', 'nova_cycle', 'canister_burst', 'quench_fire', 'quench_open', 'quench_eject', 'quench_spent', 'quench_draw', 'quench_shove', 'quench_shut', 'quench_charge', 'quench_rupture']) {
   const ctx = new OfflineAudioContext(1, 48000, 48000),
     bank = new NoiseBank(ctx),
     dry = ctx.createGain();

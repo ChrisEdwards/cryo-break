@@ -148,10 +148,11 @@
 ## Room: Casting Floor (Titan fight)
 - [x] I think its too easy to freeze the Titan. Make it take 2 or 3 hits with the go to freeze him. 
 - [x] The Volt Lance needs to show an impact when it hits something. Right now, it always looks like you miss. There is no impact so I often think its not even working. Fix this. Make it amazing...Juice it up!
-- [ ] {taste=HIGH} The Titan is still a little easy: the quench gun can freeze him before he reaches you. **Agreed design: a one-shot quench gun with a reload.**
+- [x] {taste=HIGH} The Titan is still a little easy: the quench gun can freeze him before he reaches you. **Agreed design: a one-shot quench gun with a reload.**
   - One canister at a time, about 1.5 s to reload (it fires every 0.65 s now). Still three canisters to freeze the Titan, one for a robot.
   - It reloads by itself and never slows the player: run, jump and dash at full speed. Switching guns is always allowed; the reload time keeps counting while it is away, and switching never shortens it.
   - Motion: the gun kicks and the breech drops open with cold vapour; the spent canister pops out frosted white and clatters on the floor; the left hand brings up a fresh one trailing mist and shoves it in; a flick of the wrist snaps it shut and the coils light up.
   - Quality bar: top notch, with great sound for every beat (kick, vapour, clatter, shove, heavy clunk, coils). Study BioShock's grenade launcher for overall weight and roughness only. The mechanism, poses, timing, model and sounds must be our own: copy nothing.
   - Time the Casting Floor fight before and after, so ordinary fights don't drag. Check that the charged wrench (still freezes the Titan in one hit) doesn't become the shortcut.
+- [ ] **[proposal]** On the Titan, count a charged wrench blow as one canister of the three. It is a shortcut today: the wrench alone wins in 49–70 s, the quench gun in 92–133 s. Counted as a canister, it took 96–139 s with more damage taken. The code is in commit `99ea286` (`thermalShock`).
 

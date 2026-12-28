@@ -186,6 +186,7 @@ export class Quench {
       }
       c.pos.addScaledVector(c.vel, dt); c.mesh.position.copy(c.pos);
       c.mesh.quaternion.setFromUnitVectors(UP, _d).multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), c.age * 9));
+      if (c.age < 0.07) continue; // no trail in your face: this close one puff is the size of the gun
       for (c.trail += dt; c.trail > 0.012; c.trail -= 0.012) {
         g.fx.glow.spawn(c.pos, _v.set(rnd(-0.3, 0.3), rnd(-0.2, 0.3), rnd(-0.3, 0.3)), COLD, rnd(0.08, 0.16), rnd(0.25, 0.45), 0, 0.5, -0.2, 0.8);
         if (Math.random() < 0.5) g.fx.smoke.spawn(c.pos, _v.set(rnd(-0.2, 0.2), rnd(-0.4, 0), rnd(-0.2, 0.2)), COLD, 0.12, rnd(0.5, 0.9), 0.4, 1.4, 0.7, 0.3);

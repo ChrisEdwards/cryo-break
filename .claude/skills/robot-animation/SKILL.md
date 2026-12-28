@@ -115,6 +115,7 @@ The player's hands work this way (`src/render/grip.ts`).
 - Search the elbow's swing for the pose that asks least of wrist and forearm. A fixed elbow bent the wrist 40 degrees sideways; the search keeps it under 20 on every control in the game.
 - When the hands are drawn over the world, draw a depth-only copy of the bar first, or the far fingers show through it.
 - Look along the bar as well as from the eye: gaps and sunk fingers only show there.
+- For a reload, pose the held thing by where it must go and the hand by the held thing. Step the whole act at 1/240 s in a unit test and fail on any wrist jump over 3 cm: that found a 16 cm hop of the grip hand that no contact sheet showed, from the solver changing its mind so near the shoulder.
 
 ## 5. Add life with restraint
 

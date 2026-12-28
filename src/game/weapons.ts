@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { buildViewmodels, type VMParts } from '../render/viewmodels';
 import { ClimbHands } from '../render/climb-hands';
+import { suitMaterials } from '../render/pressure-suit';
+import { flaskMaterials, GUN, SEAT, type QuenchParts } from '../render/quench-gun';
+import { QuenchHands } from '../render/quench-hands';
+import { reloadPose, type ReloadPose } from '../render/quench-pose';
 import type { Game } from './game';
 import type { Shot } from './enemies';
 import { canisterOf } from './coolant';
@@ -9,6 +13,8 @@ import { audio } from '../audio';
 import { Q_SHOT_PLAYER, Q_WORLD } from './physics';
 import { NovaShells, NOVA } from './nova';
 import { Quench } from './quench';
+import { QuenchReload, type Beat } from './quench-reload';
+import { SpentCanisters } from './spent-canisters';
 import { slag } from './hauler';
 import { WrenchCharge } from './wrench-charge';
 import { T } from '../tuning';
@@ -33,7 +39,15 @@ export class Weapons {
   /** the quench gun's canisters, and what they do once they have left it */
   coolant = 0; maxCoolant = 10;
   readonly quench: Quench;
-  private feed = 1;
+  /** one canister at a time: its clock, the hands that work it, and the empties on the floor */
+  readonly reload = new QuenchReload();
+  readonly loader: QuenchHands;
+  readonly spent: SpentCanisters;
+  /** s since the reload ended; how far the gun has sagged for want of a canister; how far the hands have left it; s a hasty trigger still counts */
+  private sinceReady = Infinity; private slack = 0; private handsGone = 1; private hasty = 0;
+  private reloadPose: ReloadPose = reloadPose(Infinity);
+  /** the reload's sounds still playing: they stop with the gun */
+  private hushReload: (() => void)[] = [];
   /** Nova Mortar shells in flight, and the launcher's moving parts (drum index, barrel recoil) */
   shells: NovaShells; private drumA = 0; private drumTo = 0; private barrelKick = 0;
   heat = 0; overheated = 0; cooldown = 0; burst = 0;
@@ -55,11 +69,14 @@ export class Weapons {
 
   constructor(private g: Game, mats: Record<string, THREE.Material>) {
     g.vmCam.add(this.holder);
-    this.hands = new ClimbHands(g.vmCam);
+    const suit = suitMaterials(), flasks = flaskMaterials();
+    this.hands = new ClimbHands(g.vmCam, suit);
+    this.loader = new QuenchHands(g.vmCam, suit, flasks);
     this.holder.position.set(0.15, -0.135, -0.33);
     const steel = mats.steel, dark = mats.robotDark, rubber = mats.rubber, hull = mats.hullDark;
     const cyan = new THREE.MeshStandardMaterial({ color: 0x021014, emissive: 0x5fe3f0, emissiveIntensity: 1.4, toneMapped: false });
-    const built = buildViewmodels({ steel, dark, rubber, hull, hazard: mats.hazard, cyan });
+    const built = buildViewmodels({ steel, dark, rubber, hull, hazard: mats.hazard, cyan }, flasks);
+    this.work = built.quench.work; this.barrel = built.quench.barrel;
     for (const id of ORDER) this.vms.set(id, built[id]);
     for (const vm of this.vms.values()) { vm.group.visible = false; this.holder.add(vm.group); vm.group.traverse((o) => { o.frustumCulled = false; }); }
     // muzzle flash sprite
@@ -74,7 +91,10 @@ export class Weapons {
     g.scene.add(this.casings);
     this.shells = new NovaShells(g);
     this.quench = new Quench(g);
+    this.spent = new SpentCanisters(g, flasks);
   }
+  private work: (parts: QuenchParts, count: number) => void;
+  private barrel: THREE.Object3D;
 
   give(id: WeaponId) {
     const fresh = !this.owned.has(id);
@@ -89,7 +109,7 @@ export class Weapons {
     if (!this.owned.has(id) || this.current === id) return;
     if (this.current) this.vms.get(this.current)!.group.visible = false;
     this.current = id; this.vms.get(id)!.group.visible = true;
-    this.switchT = 0.18; this.swing = -1; this.letDown();
+    this.switchT = 0.18; this.swing = -1; this.letDown(); this.quietReload();
     audio.play('weapon_switch', { volume: 0.6 });
     this.g.hud.weapon(WEAPON_NAMES[id]);
   }
@@ -104,6 +124,8 @@ export class Weapons {
 
   renderHands(dt: number) {
     this.hands.update(this.g.player, this.g.camera, this.g.handGear.workingGrip(), dt);
+    this.spent.draw();
+    this.loader.update(dt, this.vms.get('quench')!.group, this.barrel, this.reloadPose, this.handsGone, this.g.viewLight.level);
   }
 
   update(dt: number, input: Input) {
@@ -122,7 +144,7 @@ export class Weapons {
       const idx = owned.indexOf(this.current);
       this.select(owned[(idx + (input.wheel > 0 ? 1 : -1) + owned.length) % owned.length]);
     }
-    this.cooldown -= dt; this.switchT = Math.max(0, this.switchT - dt);
+    this.cooldown -= dt; this.hasty -= dt; this.switchT = Math.max(0, this.switchT - dt);
     this.overheated = Math.max(0, this.overheated - dt);
     this.heat = Math.max(0, this.heat - dt * (this.overheated > 0 ? 0.9 : 0.55));
     if (!input.fire) this.burst = Math.max(0, this.burst - dt * 12);
@@ -161,10 +183,10 @@ export class Weapons {
           this.novaAmmo--; this.cooldown = 0.95; g.stationHeat.add(T.heat.fire.nova, 'nova');
           this.fireNova();
         } else if (id === 'quench' && this.coolant > 0) {
-          this.coolant--; this.cooldown = T.quench.every;
-          this.fireQuench();
+          if (this.reload.ready) this.fireQuench();
+          else if (input.firePressed) this.hasty = T.quench.reload.early;
         } else if (input.firePressed) this.dryFire(id);
-      }
+      } else if (id === 'quench' && this.hasty > 0 && this.reload.ready && this.coolant > 0) this.fireQuench();
     }
     this.updateHeat(dt);
     const sv = this.vms.get('scatter')!; sv.pump!.position.z *= Math.max(0, 1 - dt * 8);
@@ -205,30 +227,66 @@ export class Weapons {
     this.updateCasings(dt);
     this.updateNova(dt);
     this.quench.update(dt);
-    const gun = this.vms.get('quench')!, previous = this.feed;
-    this.feed = Math.min(1, previous + dt / T.quench.every);
-    if (this.feed >= 0.82 && previous < 0.82 && this.current === 'quench' && this.coolant) audio.play('quench_seat');
-    gun.cycle!(this.feed, this.coolant);
-    gun.coils!.emissiveIntensity = 0.12 + 1.15 * this.coolant / this.maxCoolant;
+    this.spent.update(dt);
+    this.updateReload(dt, low);
+  }
+
+  /** The gun is shut and loaded again: a restart, a new level. The empties go too. */
+  resetReload() { this.reload.reset(); this.hasty = 0; this.slack = 0; this.quietReload(); this.spent.clear(); }
+  private quietReload() { for (const hush of this.hushReload) hush(); this.hushReload.length = 0; }
+  /** `low`: how far the gun is out of sight because the hands are busy, or a guided moment has the camera */
+  private updateReload(dt: number, low: number) {
+    const g = this.g, out = this.current === 'quench';
+    // Hands on a ladder or a lever can't load a gun: it waits for them. Put away, or behind a guided moment, it takes as long as ever.
+    const elsewhere = g.player.handsBusy || g.handGear.engaged || this.hands.weaponLower > 0.4, hidden = low > 0.4 || g.player.dead;
+    const beats = this.reload.step(dt, this.owned.has('quench') ? this.coolant : 0, out && elsewhere);
+    this.sinceReady = this.reload.ready ? this.sinceReady + dt : 0;
+    this.slack += ((this.reload.empty ? 1 : 0) - this.slack) * Math.min(1, dt * (this.reload.empty ? 5 : 11));
+    const pose = this.reloadPose = reloadPose(this.reload.t, this.sinceReady, this.slack), h = pose.held;
+    const gun = this.vms.get('quench')!.group;
+    gun.position.set(GUN.rest.x + h.x, GUN.rest.y + h.y, GUN.rest.z + h.z);
+    gun.rotation.set(h.pitch, h.yaw, h.roll);
+    this.work(pose.parts, this.coolant);
+    // The hands sink out of the picture when the gun goes, and come up with it.
+    const away = !out || hidden ? 1 : 0;
+    this.handsGone = THREE.MathUtils.clamp(this.handsGone + (away ? dt : -dt) / (away ? 0.13 : 0.16), 0, 1);
+    if (hidden || !out) this.quietReload(); else for (const b of beats) this.beat(b);
+  }
+  private beat(b: Beat) {
+    const g = this.g, say = (name: Parameters<typeof audio.play>[0]) => { const hush = audio.play(name, { interruptible: true }); if (hush) this.hushReload.push(hush); };
+    switch (b) {
+      case 'drop': this.hushReload.length = 0; say('quench_open'); this.loader.burst(this.barrel, g.viewLight.level); break;
+      case 'eject': say('quench_eject'); this.throwSpent(); this.kick(0.008, 0.02); break;
+      case 'reach': say('quench_draw'); break;
+      case 'shove': say('quench_shove'); break;
+      case 'seat': this.kick(-0.022, -0.03); g.fx.addTrauma(0.1); break;
+      case 'shut': say('quench_shut'); say('quench_charge'); this.kick(0.02, 0.045); g.fx.addTrauma(0.17); break;
+      case 'ready': this.pos.v.z += 0.25; break;
+    }
+  }
+  /** the empty jumps clear of the breech, up and to the left across the view, and is the world's from there */
+  private throwSpent() {
+    const g = this.g;
+    g.vmCam.updateMatrixWorld(true);
+    const at = this.barrel.localToWorld(SEAT.clone().setZ(SEAT.z + 0.012)), turn = this.barrel.getWorldQuaternion(new THREE.Quaternion());
+    const out = new THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+    turn.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2));
+    const v = out.multiplyScalar(1.5).add(new THREE.Vector3(rnd(-1.35, -1), rnd(1.5, 1.9), rnd(-2.5, -2)));
+    this.spent.throw(at, turn, v, new THREE.Vector3(rnd(-13, -9), rnd(-3, 3), rnd(7, 11)), g.player.vel.clone().multiplyScalar(0.8));
   }
 
   /** lob a canister of liquid nitrogen: it goes a little above where you look, and drops */
   private fireQuench() {
     const g = this.g, K = T.quench, eye = g.player.eye(), dir = g.player.forward();
+    this.coolant--; this.cooldown = K.recover; this.hasty = 0;
     let from = this.muzzleWorld();
     if (!g.physics.los(eye, from)) from = eye.clone().addScaledVector(dir, 0.3);
     this.quench.fire(from, dir.clone().multiplyScalar(K.speed).add(new THREE.Vector3(0, K.lift, 0)).addScaledVector(g.player.vel, 0.25));
-    this.feed = 0;
+    this.reload.fire();
     audio.play('quench_fire');
     this.muzzleFlash(0x9ceaff, 1.12);
     this.kick(0.1, 0.16); g.fx.addTrauma(0.14);
-    // The relief ports vent across the barrel, leaving the flight path clear.
-    const across = new THREE.Vector3(1, 0, 0).applyQuaternion(g.camera.quaternion);
-    for (let i = 0; i < 5; i++) {
-      const jet = dir.clone().multiplyScalar(rnd(1, 3)).addScaledVector(across, (i % 2 ? 1 : -1) * rnd(1.6, 3.6));
-      jet.y += rnd(-0.5, 0.5);
-      g.fx.smoke.spawn(from, jet, new THREE.Color(0.65, 0.91, 1), rnd(0.06, 0.12), rnd(0.18, 0.36), -0.2, 3, 0.8, 0.34);
-    }
+    this.loader.jets(this.vms.get('quench')!.muzzle, g.viewLight.level);
   }
   /** lob a Nova shell: aimed from the eye (so it goes where you look), launched from the muzzle, the whole launcher bucks */
   private fireNova() {
@@ -304,7 +362,8 @@ export class Weapons {
     if (this.cells > this.maxCells * 0.3) this.lowWarned = false;
     this.checkT = Math.max(0, this.checkT - dt); this.dryT -= dt; if (this.dryT <= 0) this.dryN = 0;
     g.hud.ammoState(this.current === 'wrench' || !this.current ? 'ok' : this.ammoCount() <= 0 ? 'empty' : (this.current === 'quench' ? this.coolant < 3 : this.current !== 'lance' && this.current !== 'nova' && low) ? 'low' : 'ok');
-    g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
+    if (this.current === 'quench') g.hud.breech(this.reload.empty ? null : this.reload.progress);
+    else g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
   }
   ammoCount() { return this.current === 'lance' ? this.lanceAmmo : this.current === 'nova' ? this.novaAmmo : this.current === 'quench' ? this.coolant : this.current === 'scatter' ? Math.floor(this.cells / 4) : this.cells; }
   /** can this weapon fire right now (ignoring heat)? */
