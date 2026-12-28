@@ -51,7 +51,7 @@ export type Heat = 'clean' | 'scorched' | 'repair';
 /** One field of blocks, cropped to the opening. Joint shadows share vertices' shade with the smoke. */
 function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number, block: number) {
   const width = right - left, mid = (left + right) / 2, kick = Math.min(top, floor + 1.2);
-  p.add(block>1?'black':'steel', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
+  p.add('black', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
   if (bottom < kick) {
     const h = kick - bottom;
     p.add('hullBlack', box(width - 0.01, h, 0.064, 0.009).translate(mid, bottom + h / 2, 0.066), { slide: [left, seed] });
@@ -65,62 +65,24 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
   const w = width / cols, h = (top - lo) / rows;
   const smoke = (x: number, y: number) => {
     const u = x + seed, v = y - floor - 1.2;
-    const edge = (block>1?3.05:1.68) + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
+    const edge = (block > 1 ? 3.05 : 1.68) + 0.55 * Math.sin(u * 1.5 + v) + 0.27 * Math.sin(3.7 * u - 2 * v);
     return heat === 'clean' ? 0 : Math.min(1, Math.max(0, (edge - v) * 0.64));
   };
-  if (block > 1) {
-    // A hall's blocks are one flush skin. Its joints are in the paint, and each block takes a different part of the ceramic.
-    const skins = { hallCeramic: new Faces(), hallScorched: new Faces() };
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const x0 = left + i * w, y0 = lo + j * h, x = x0 + w / 2, y = y0 + h / 2;
-      const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
-      const lot = 0.69 * (fresh ? 1.27 : 0.98 + 0.1 * (hash(seed, x, y) - 0.5));
-      const shade = (px: number, py: number) => lot * (fresh ? 1 : 1 - 0.38 * smoke(px, py));
-      const u = BLOCK * Math.floor(97 * hash(seed + 3, x, y)), v = BLOCK * Math.floor(89 * hash(seed + 7, y, x));
-      skins[!fresh && smoke(x, y) > 0.32 ? 'hallScorched' : 'hallCeramic'].flat(
-        [x0, y0, 0.08], [x0 + w, y0, 0.08], [x0 + w, y0 + h, 0.08], [x0, y0 + h, 0.08],
-        [[u, v], [u + BLOCK, v], [u + BLOCK, v + BLOCK], [u, v + BLOCK]],
-        [shade(x0, y0), shade(x0 + w, y0), shade(x0 + w, y0 + h), shade(x0, y0 + h)]);
-      if (y - floor < 4) p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
-    }
-    for (const [name, skin] of Object.entries(skins)) if (!skin.empty) p.add(name as keyof typeof skins, skin.build());
-    return;
+  // All blocks are one flush skin. Its joints are in the paint, and each block takes a different part of the ceramic.
+  const skins = { hallCeramic: new Faces(), hallScorched: new Faces() };
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const x0 = left + i * w, y0 = lo + j * h, x = x0 + w / 2, y = y0 + h / 2;
+    const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
+    const lot = 0.69 * (fresh ? 1.27 : 0.98 + 0.1 * (hash(seed, x, y) - 0.5));
+    const shade = (px: number, py: number) => lot * (fresh ? 1 : 1 - 0.38 * smoke(px, py));
+    const u = BLOCK * Math.floor(97 * hash(seed + 3, x, y)), v = BLOCK * Math.floor(89 * hash(seed + 7, y, x));
+    skins[!fresh && smoke(x, y) > 0.32 ? 'hallScorched' : 'hallCeramic'].flat(
+      [x0, y0, 0.08], [x0 + w, y0, 0.08], [x0 + w, y0 + h, 0.08], [x0, y0 + h, 0.08],
+      [[u, v], [u + BLOCK, v], [u + BLOCK, v + BLOCK], [u, v + BLOCK]],
+      [shade(x0, y0), shade(x0 + w, y0), shade(x0 + w, y0 + h), shade(x0, y0 + h)]);
+    if (Math.min(w, h) > 0.16 && y - floor < (block > 1 ? 4 : 3)) p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
   }
-  const highStuds = new Faces();
-  for (let i = 0; i < cols; i++) {
-    const x = left + (i + 0.5) * w;
-    if (i) p.add('steel', box(0.016, top - lo, 0.05, 0.002).translate(x - w / 2, (lo + top) / 2, 0.061));
-    for (let j = 0; j < rows; j++) {
-      const y = lo + (j + 0.5) * h, a = w / 2 - 0.01, b = h / 2 - 0.009;
-      const fresh = heat === 'repair' && i === Math.floor(cols / 2) && j === Math.min(1, rows - 1);
-      const lot = fresh ? 1.27 : 0.98 + 0.2 * (hash(seed,x,y)-0.5);
-      const shade = (dx: number, dy: number) => lot * (fresh ? 1 : 1 - 0.82 * smoke(x + dx, y + dy));
-      const f = new Faces();
-      // Recess the perimeter into the retaining channel.
-      const corners: V2[] = [[-a,-b],[a,-b],[a,b],[-a,b]];
-      if (y - floor < 4.2) corners.forEach(([dx,dy], k) => {
-        const [ex,ey] = corners[(k+1)%4]!;
-        const rim = (u: number, v: number) => [x+u+Math.sign(u)*0.007, y+v+Math.sign(v)*0.007, 0.066];
-        f.flat(rim(dx,dy),rim(ex,ey),[x+ex,y+ey,0.08],[x+dx,y+dy,0.08],
-          [[0,0],[w,0],[w,0.02],[0,0.02]], [0.22,0.22,shade(ex,ey),shade(dx,dy)]);
-      });
-      f.flat([x-a,y-b,0.08], [x+a,y-b,0.08], [x+a,y+b,0.08], [x-a,y+b,0.08],
-        [[0,0],[w,0],[w,h],[0,h]], [shade(-a,-b),shade(a,-b),shade(a,b),shade(-a,b)]);
-      p.add(!fresh && smoke(x, y) > 0.32 ? 'scorchedCeramic' : 'boneCeramic', f.build(), { slide: [x * 1.17, y + seed] });
-      if (Math.min(w,h) <= 0.16) continue;
-      if (y - floor < 3) {
-        p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
-      } else {
-        // A six-sided cap high up, with the shade of the washer along its lower edge.
-        const v = (k: number) => {
-          const u = Math.cos(k*PI/3), t = Math.sin(k*PI/3);
-          return { p: [x+u*0.026,y+t*0.026,0.086], n: [0,0,1], uv: [u*0.04,t*0.04], shade: 0.76+t*0.52 };
-        };
-        for (let k=1;k<5;k++) highStuds.tri(v(0),v(k),v(k+1));
-      }
-    }
-  }
-  if (!highStuds.empty) p.add('aluminiumDark', highStuds.build(), { shadow: false });
+  for (const [name, skin] of Object.entries(skins)) if (!skin.empty) p.add(name as keyof typeof skins, skin.build());
 }
 
 export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), options: { frames?: boolean; block?: number } = {}): Partial<WallStyle> {
