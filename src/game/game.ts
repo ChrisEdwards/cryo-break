@@ -1062,7 +1062,7 @@ export class Game {
     const p = this.player;
     p.dead = false; p.health = T.player.maxHealth; p.shield = 0; p.frostSlow = 0;
     p.teleport(this.checkpoint.pos, this.checkpoint.yaw);
-    this.handGear.reset(); this.weapons.letDown();
+    this.handGear.reset(); this.weapons.letDown(); this.weapons.resetReload();
     this.weapons.cells = Math.max(this.weapons.cells, 60);
     this.projectiles.clearEnemy();
     for (const x of this.systems.values()) x.clear?.();

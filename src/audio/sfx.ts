@@ -1761,16 +1761,98 @@ export const SFX: Record<SfxName, SfxDef> = {
       thump(v, 0.006, 175, 41, 0.34, 1.12, 0.16);
       v.noise({ t: 0.009, dur: 0.14, g: 0.77, kind: 'pink', filter: lp([4100, 420]), wet: 0.32 });
       ring(v, 0.02, 490, 0.28, 0.13, 0.35);
-      vent(v, 0.045, 0.27, 0.32, 0.28, 0.006);
+      vent(v, 0.045, 0.2, 0.26, 0.28, 0.006);
     },
   },
-  quench_seat: {
-    gain: 0.85, minGap: 0.1,
+  // The reload, one sound to a beat (game/quench-reload.ts). Low steel under all of it: this is a pipe the length of your arm.
+  quench_open: {
+    slap: 0.35, gain: 0.95, minGap: 0.2,
     run: (v) => {
-      click(v, 0, 0.48, 2100);
-      thump(v, 0.016, 265, 105, 0.12, 0.5);
-      click(v, 0.037, 0.33, 3200);
-      ring(v, 0.04, 980, 0.16, 0.075, 0.24);
+      // the latch gives, the seal lets go of its pressure, and 0.12 s on the barrel lands on its stop and bounces once
+      click(v, 0, 0.6, 2300);
+      v.tone({ f: [420, 210], dur: 0.05, g: 0.3, type: 'square', filter: lp(1500) });
+      v.noise({ t: 0.004, dur: 0.46, g: 0.55, a: 0.004, filter: [hp(1500), bp([6400, 2300], 0.6)], wet: 0.3 });
+      v.noise({ t: 0.01, dur: 0.3, g: 0.4, a: 0.01, kind: 'pink', filter: bp([1500, 420], 0.9) });
+      thump(v, 0.12, 168, 62, 0.17, 0.95, 0.12);
+      v.noise({ t: 0.12, dur: 0.035, g: 0.6, filter: bp(1250, 1.2) });
+      ring(v, 0.122, 392, 0.24, 0.12, 0.3);
+      thump(v, 0.25, 205, 95, 0.08, 0.32);
+      click(v, 0.25, 0.3, 1700);
+    },
+  },
+  quench_eject: {
+    gain: 0.8, minGap: 0.1,
+    run: (v) => {
+      // the extractor's spring, and a cork leaving a cold bottle
+      v.tone({ f: [240, 620], dur: 0.05, g: 0.42, shape: 'soft' });
+      v.noise({ dur: 0.03, g: 0.55, filter: bp(1900, 1.4) });
+      ring(v, 0.008, 1240, 0.2, 0.13, 0.35);
+      v.tone({ t: 0.012, f: 2310, dur: 0.1, g: 0.05, vib: { rate: 38, depth: 0.03 }, wet: 0.3 });
+      whoosh(v, 0.01, 0.2, 0.2, 700, 2600, 0.2);
+    },
+  },
+  quench_spent: {
+    slap: 0.5, gain: 0.8, minGap: 0.04,
+    run: (v) => {
+      // an empty steel bottle on a deck: a hollow knock, three partials of the shell, a crackle of rime off it
+      click(v, 0, 0.55, 3100);
+      thump(v, 0, 330, 170, 0.06, 0.5);
+      const f = rand(840, 930);
+      for (const [k, g, d] of [[1, 0.24, 0.26], [1.83, 0.17, 0.19], [2.76, 0.11, 0.14], [4.2, 0.05, 0.09]] as const) v.tone({ f: f * k, dur: d, g, a: 0.0008, wet: 0.45 });
+      v.noise({ dur: 0.05, g: 0.35, filter: bp(rand(2100, 2700), 2.5), wet: 0.3 });
+      v.grains(4, 0.004, 0.07, 4200, 9000, 0.13, 0.3, 9);
+    },
+  },
+  quench_draw: {
+    gain: 0.75, minGap: 0.2,
+    run: (v) => {
+      // sleeve and glove, the fresh bottle ticking as it leaves its clip, liquid slapping inside it, and cold air falling off
+      v.noise({ dur: 0.3, g: 0.3, a: 0.09, kind: 'pink', filter: bp([520, 1050], 0.9) });
+      click(v, 0.03, 0.3, 2600);
+      v.tone({ t: 0.035, f: 1560, dur: 0.09, g: 0.07, a: 0.001, wet: 0.2 });
+      for (const [t, f] of [[0.11, 310], [0.19, 262], [0.29, 340]] as const) v.tone({ t, f: [f, f * 1.7], dur: 0.06, g: 0.11, a: 0.012, shape: 'soft' });
+      v.noise({ t: 0.06, dur: 0.42, g: 0.17, a: 0.14, filter: [hp(3200), bp([7200, 4600], 0.5)], wet: 0.2 });
+    },
+  },
+  quench_shove: {
+    slap: 0.25, gain: 1, minGap: 0.2,
+    run: (v) => {
+      // steel slides on steel for the 0.1 s it takes, then the bottom of the bore: palm, bottle and gun all stop together
+      v.noise({ dur: 0.1, g: 0.42, a: 0.05, filter: bp([1300, 2900], 1.6), rel: 0.02 });
+      v.noise({ dur: 0.1, g: 0.3, a: 0.04, kind: 'pink', filter: bp([420, 760], 1.2), rel: 0.02 });
+      thump(v, 0.098, 142, 54, 0.2, 1.1, 0.1);
+      v.noise({ t: 0.098, dur: 0.05, g: 0.62, kind: 'pink', filter: lp([2600, 500]) });
+      click(v, 0.1, 0.5, 1700);
+      ring(v, 0.1, 560, 0.18, 0.11, 0.2);
+      vent(v, 0.115, 0.2, 0.16, 0.2, 0.01);
+    },
+  },
+  quench_shut: {
+    slap: 0.6, gain: 1.05, minGap: 0.2,
+    run: (v) => {
+      // half a kilo of barrel meets the breech: the heaviest sound of the lot, and the latch snapping over a moment behind it
+      click(v, 0, 0.8, 1900);
+      thump(v, 0, 126, 38, 0.32, 1.25, 0.18);
+      v.noise({ dur: 0.07, g: 0.85, kind: 'pink', filter: lp([3400, 420]), wet: 0.15 });
+      v.tone({ f: [310, 118], dur: 0.09, g: 0.36, type: 'square', filter: lp(1200), shape: 'soft' });
+      ring(v, 0.004, 338, 0.34, 0.17, 0.4);
+      click(v, 0.058, 0.6, 2700);
+      v.tone({ t: 0.058, f: [720, 380], dur: 0.035, g: 0.22, type: 'square', filter: lp(2600) });
+    },
+  },
+  quench_charge: {
+    gain: 0.85, minGap: 0.2, precise: true,
+    run: (v) => {
+      // three windings catch one after another, a fourth apart, and close on the chord as it is ready (0.32 s in)
+      for (let i = 0; i < 3; i++) {
+        const t = 0.03 + i * 0.075, f = 293.7 * 2 ** (i * 5 / 12);
+        v.noise({ t, dur: 0.018, g: 0.2, filter: bp(3600 + i * 900, 3) });
+        v.tone({ t, f: [f * 0.82, f], sweep: 0.06, dur: 0.42 - i * 0.05, g: 0.1, a: 0.012, type: 'sawtooth', filter: lp([700, 3200]), wet: 0.25 });
+        v.tone({ t, f: f * 2, dur: 0.34, g: 0.07, a: 0.02, wet: 0.4 });
+      }
+      v.tone({ f: [58, 116], dur: 0.36, g: 0.2, a: 0.05, type: 'sawtooth', filter: lp(420), shape: 'soft' });
+      click(v, 0.32, 0.34, 4200);
+      for (const f of [1046.5, 1568]) v.tone({ t: 0.32, f, dur: 0.24, g: 0.09, a: 0.002, wet: 0.5 });
     },
   },
   quench_rupture: {

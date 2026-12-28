@@ -135,8 +135,7 @@ export class ClimbHands {
   private lastMechanism: Grip = null;
   private workSide = 1;
 
-  constructor(private camera: THREE.PerspectiveCamera) {
-    const mats = suitMaterials();
+  constructor(private camera: THREE.PerspectiveCamera, mats = suitMaterials()) {
     camera.add(this.stage);
     this.stage.add(this.stand.group);
     this.hands = [-1, 1].map(side => {
@@ -294,15 +293,19 @@ export class ClimbHands {
   }
 
   private place(arm: ClimbHands['hands'][number], flat: THREE.Vector3 | null) {
-    const { side, hand, forearm, upper, pose, shapeTo } = arm;
-    const { shoulder, elbow, wrist, orientation, slant, joints } = solveArm(side, { socket: pose.socket, axis: pose.axis, radius: pose.radius, flat: flat ?? undefined });
-    arm.joints = joints; pose.slant = slant;
-    shapeTo(arm.fingers = fingersFor(side, pose.close, pose.radius / suit.gloveScale, slant, pose.flat));
-    hand.scale.setScalar(suit.gloveScale);
-    hand.quaternion.copy(orientation);
-    hand.position.copy(wrist).add(new V(0, -HAND.wrist * suit.gloveScale, 0).applyQuaternion(orientation));
-    fit(forearm, wrist, elbow, suit.sleeveScale, Z.clone().applyQuaternion(orientation));
-    fit(upper, elbow, shoulder, suit.sleeveScale, Z);
+    const { side, pose, shapeTo } = arm;
+    const solved = solveArm(side, { socket: pose.socket, axis: pose.axis, radius: pose.radius, flat: flat ?? undefined });
+    arm.joints = solved.joints; pose.slant = solved.slant;
+    shapeTo(arm.fingers = fingersFor(side, pose.close, pose.radius / suit.gloveScale, solved.slant, pose.flat));
+    drawArm(arm, solved);
   }
+}
+/** Put a hand and both lengths of sleeve where the solver has them. */
+export function drawArm({ hand, forearm, upper }: Pick<ReturnType<typeof pressureArm>, 'hand' | 'forearm' | 'upper'>, { shoulder, elbow, wrist, orientation }: Solved) {
+  hand.scale.setScalar(suit.gloveScale);
+  hand.quaternion.copy(orientation);
+  hand.position.copy(wrist).add(new V(0, -HAND.wrist * suit.gloveScale, 0).applyQuaternion(orientation));
+  fit(forearm, wrist, elbow, suit.sleeveScale, Z.clone().applyQuaternion(orientation));
+  fit(upper, elbow, shoulder, suit.sleeveScale, Z);
 }
 const ONE = new V(1, 1, 1);

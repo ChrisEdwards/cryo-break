@@ -396,7 +396,20 @@ export const T = {
   voltHit: { ring: 0.28, star: 0.16, arcs: 0.75, flicker: 0.035, mark: 1.8, stop: 0.045, trauma: 0.28 },
   // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, three the Titan
   quench: {
-    speed: 28, lift: 2, gravity: 14, every: 0.65, // m/s, m/s up, m/s², s between shots
+    speed: 28, lift: 2, gravity: 14, // m/s, m/s up, m/s²
+    recover: 0.4, // s after a shot before another gun may fire
+    // One canister at a time. The moment of each beat, in s from the shot: the hand, the gun and the sounds all follow these
+    reload: {
+      seconds: 1.5, // until it fires again, whatever else you do meanwhile
+      drop: 0.11, // the latch gives and the barrel falls open
+      eject: 0.21, // the spent canister jumps out
+      reach: 0.44, // the hand brings up the next. With none left it waits here, open
+      shove: 0.84, // the heel of the hand goes in behind it
+      seat: 0.94, // and it is home
+      shut: 1.18, // the wrist flicks it closed, and the coils start to charge
+      early: 0.2, // s a trigger pulled too soon is remembered
+      spent: 6, spentLife: 14, // empty canisters lying about at once, and the s each lasts
+    },
     fuse: 1, // m: passing this close to a robot sets one off, and a burst this close is a direct hit
     radius: 3.5, frost: 110, // m the cold reaches, and the frost of a direct hit: half that at the edge
     hold: 6, tread: 45, // s the ice lasts, and the frost a second it gives a robot standing on it

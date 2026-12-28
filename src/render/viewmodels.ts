@@ -1,15 +1,15 @@
 // First-person weapon models. Units are metres in the viewmodel camera; forward = -z.
-import { quenchGun } from './quench-gun';
+import { quenchGun, type FlaskMaterials } from './quench-gun';
 import * as THREE from 'three';
 import { Kit, at, cbox, prof, lathe, cyl, torus, fins, rod } from './models';
 
-export interface VMParts { cycle?: (t: number, count: number) => void; group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D; drum?: THREE.Object3D; barrel?: THREE.Object3D; counter?: (n: number, max: number) => void }
+export interface VMParts { group: THREE.Group; muzzle: THREE.Object3D; heat?: THREE.Mesh; coils?: THREE.MeshStandardMaterial; pump?: THREE.Object3D; drum?: THREE.Object3D; barrel?: THREE.Object3D; counter?: (n: number, max: number) => void }
 export interface VMMats { steel: THREE.Material; dark: THREE.Material; rubber: THREE.Material; hull: THREE.Material; hazard: THREE.Material; cyan: THREE.MeshStandardMaterial }
 
 /** ridged rubber grip along y, centred */
 const gripLathe = (r: number, h: number) => lathe(Array.from({ length: 9 }, (_, i) => [r * (i % 2 ? 1.12 : 1), -h / 2 + (i / 8) * h] as [number, number]), 10);
 
-export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova' | 'quench', VMParts> {
+export function buildViewmodels(m: VMMats, flasks?: FlaskMaterials): Record<'wrench' | 'pulse' | 'scatter' | 'lance' | 'nova', VMParts> & { quench: ReturnType<typeof quenchGun> } {
   // ---- Arc-Wrench: insulated haft, open jaw with arc emitters on the tips
   const wrench = (() => {
     const gr = new THREE.Group(), muzzle = new THREE.Object3D(), k = new Kit();
@@ -170,5 +170,5 @@ export function buildViewmodels(m: VMMats): Record<'wrench' | 'pulse' | 'scatter
     return { group: gr, muzzle, coils: glow, drum, barrel, counter };
   })();
 
-  return { wrench, pulse, scatter, lance, nova, quench: quenchGun(m) };
+  return { wrench, pulse, scatter, lance, nova, quench: quenchGun(m, flasks) };
 }

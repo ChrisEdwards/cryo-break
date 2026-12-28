@@ -9,7 +9,7 @@ const DECAL_CAPACITY = 220;
 const DEBRIS_CAPACITY = 700;
 
 // ---------- Point particles (glow / smoke / frost) ----------
-class PointSystem {
+export class PointSystem {
   max: number;
   count = 0;
   pos: Float32Array; vel: Float32Array; col: Float32Array; size: Float32Array; alpha: Float32Array;
