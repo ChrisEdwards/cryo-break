@@ -10,7 +10,7 @@ import { Part } from '../kit/paint';
 import { box, Faces, rod, tube, plate } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
-import { foundryLamp } from '../kit/foundry-fittings';
+import { castingCart } from './casting-cart';
 import { quads } from '../shared/blockout-round';
 import { lining } from './lining';
 import * as L from './layout';
@@ -48,7 +48,6 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   const [a, c] = L.bayEntry,
     dx = c[0] - a[0],
     dz = c[1] - a[1];
-  foundryDoorFrame(Math.hypot(dx, dz), 7, 'amber').place(b, [(a[0] + c[0]) / 2, -3, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
   // Open observation slot, closed on the three blind sides only.
   for (const y of [-2.23, 1.63])
     p.add(
@@ -68,8 +67,8 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     );
   for (const y of [-2.26, 1.66])
     p.add(
-      'charcoal',
-      plate(L.recess, 0.06)
+      'castGrey',
+      plate(L.recess, 0.06, { back: true })
         .rotateX(PI / 2)
         .translate(0, y, 0),
     );
@@ -82,11 +81,13 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     beam.add('railSteel', box(r, 0.052, 0.27).translate(-r / 2, 1.4, 0));
     beam.add('castGrey', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
     beam.add('steel', box(r, 0.12, 0.19).translate(-r / 2, -2.18, 0));
-    if (i % 3 === 1) {
-      beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-r + 1, 1.34, 0));
-      beam.lens(box(0.98, 0.04, 0.28).translate(-r + 1, 1.25, 0), 0xc7dafa, 1.36);
-      beam.lamp(-r + 1.5, 0.72, 0, 0xc9dbff, 37, 19);
+    if (i % 3 === 1 || i === L.slot.length - 1) {
+      beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-1.35, 1.34, 0));
+      beam.lens(box(0.98, 0.04, 0.28).translate(-1.35, 1.25, 0), 0xc7dafa, 1.36);
+      beam.lamp(-1.37, 0.72, 0, 0xc9dbff, 49, 22);
     }
+    beam.wash(0xb8d4ff, 0.09, 5.8, 6.4, -3.1, 1.649, 0, 0, PI / 2);
+    beam.wash(0xc1d5ef, 0.062, 5.8, 6.4, -3.1, -2.192, 0, 0, -PI / 2);
     p.merge(beam, v[0], 0, v[1], -t);
   }
   for (const h of [1.32, -2.14])
@@ -130,9 +131,21 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
       0xe7edff,
       1.24,
     );
-    p.lamp(x, 7.53, z, 0xfff6ea, 76, 17);
+    if (a >= 174 && a <= 214) {
+      const radius = 58 + L.widthAt(a) - 1.36;
+      const work = new Part();
+      work.add('hullBlack', box(2, 0.32, 0.83, 0.048).translate(0.6, 0, 0));
+      work.lens(box(0.68, 0.066, 0.72).translate(0, -0.176, 0), 0xe2edff, 1.7);
+      work.lamp(-1.46, -1.2, 0, 0xe8efff, 86, 12);
+      p.merge(work, ...L.feet(L.repair(a, radius), 8.41), (-a * PI) / 180);
+    }
+    p.lamp(x, 7.53, z, 0xfff6ea, 43, 15);
   }
-  p.merge(foundryLamp(), -77.5, 3, -107);
+  p.merge(castingCart(), ...L.feet(L.repair(235, 63.62), -3), (-235 * PI) / 180);
+  shopFlood(b, L.feet(L.repair(234, 63.43), 5.65), L.feet(L.repair(235, 62.12), -3), 760, 0.49, 15);
+  const frame = foundryDoorFrame(Math.hypot(dx, dz), 7, 'amber');
+  for (const s of [-1, 1]) frame.lamp(s * (Math.hypot(dx, dz) / 2 - 0.38), 7.17, -1.34, 0xffb758, 19, 10);
+  frame.place(b, [(a[0] + c[0]) / 2, -3, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
   p.place(b, [0, 0, 0]);
   b.live(new StrippedLoaders(), L.feet(L.repair(190, 56), 6));
 }
@@ -161,7 +174,7 @@ function fascia(b: LevelBuilder) {
         [w, c.y - bottom],
         [0, a.y - bottom],
       ],
-      [0.16, 0.16, 0.42, 0.42],
+      [0.32, 0.32, 0.63, 0.63],
     );
     const h = a.y - bottom;
     if (h > 0.42) {

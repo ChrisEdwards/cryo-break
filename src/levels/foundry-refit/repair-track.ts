@@ -82,8 +82,8 @@ function hook(p: Part, y: number) {
         [-0.073, -0.19],
       ],
       0.14,
-      { c: 0.018 },
-    ).translate(0, y, -0.07),
+      { c: 0.018, back: true },
+    ).translate(0, y, 0.07),
   );
   p.add(
     'steel',
@@ -107,12 +107,14 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
     [-0.056, -0.16],
     [-0.24, -0.19],
   ];
+  // Lower the return over the clear floor beyond the last loaded stop.
+  const rise = (t: number) => (r === 51 || r === 56 ? -4.46 * Math.max(0, (t - 215) / (end - 215)) : r < 5 ? -4.46 : 0);
   const bar = (s: V2[]) =>
     ringBar(
       s.map(([u, v]) => [r + u, v]),
       a,
       end,
-      { step: r < 5 ? 6 : 1.5, bevel: 0 },
+      { step: r < 5 ? 6 : 1.5, bevel: 0, rise },
     ).translate(x, railY, z);
   p.add('foundryOrange', bar(section), { wear: 0.93 });
   p.add(
@@ -140,18 +142,18 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
     const q = new Part();
     q.add('castGrey', box(0.415, 0.36, 0.053, 0).translate(0, 0, 0));
     if (i % 3 === 1) {
-      q.add('steel', box(0.21, 3.71, 0.21).translate(0, 2.14, 0));
-      for (const h of [0.38, 3.93]) q.add('hullBlack', box(0.48, 0.19, 0.52, 0.017).translate(0, h, 0));
+      q.add('steel', box(0.21, 3.71 - rise(t), 0.21).translate(0, 2.14 - rise(t) / 2, 0));
+      for (const h of [0.38, 3.93 - rise(t)]) q.add('hullBlack', box(0.48, 0.19, 0.52, 0.017).translate(0, h, 0));
     }
-    p.merge(q, x + r * cos(angle(t)), railY, z + r * sin(angle(t)), -angle(t));
+    p.merge(q, x + r * cos(angle(t)), railY + rise(t), z + r * sin(angle(t)), -angle(t));
   }
 }
 export function repairTrack(b: LevelBuilder) {
   const p = new Part();
   // The inner return meets the working line tangentially at the half-circle.
-  for (const r of [51, 56]) track(p, r, 161, 232);
-  const [x, z] = repair(232, 53.5);
-  track(p, 2.5, 232, 412, x, z);
+  for (const r of [51, 56]) track(p, r, 161, 236);
+  const [x, z] = repair(236, 53.5);
+  track(p, 2.5, 236, 416, x, z);
   track(p, T.foundry.hookRadius, 164, 223);
   for (const [i, { a, r, y }] of loads.entries()) {
     const q = new Part();
@@ -177,6 +179,6 @@ export function repairTrack(b: LevelBuilder) {
   trolley(empty, false);
   chain(empty, 0, -0.52, -2.24);
   hook(empty, -2.24);
-  p.merge(empty, x + 2.5 * cos(angle(322)), railY, z + 2.5 * sin(angle(322)), -angle(322));
+  p.merge(empty, x + 2.5 * cos(angle(326)), railY - 4.46, z + 2.5 * sin(angle(326)), -angle(326));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

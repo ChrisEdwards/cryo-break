@@ -122,7 +122,7 @@ function large(p: Part, wood: Wood, i: number) {
       const point = (k: number, w: number): V2 => [0.55 - 1.24 * (1 - cos(k * 0.115)) + w * cos(k * 0.115), 0.99 + (2.1 + w) * sin(k * 0.115)];
       const steps = Array.from({ length: 14 }, (_, k) => k);
       wood(
-        plate([...steps.map((k) => point(k, 0.24)), ...steps.reverse().map((k) => point(k, -0.24))], 0.72, { c: 0.03 }).translate(
+        plate([...steps.map((k) => point(k, 0.24)), ...steps.reverse().map((k) => point(k, -0.24))], 0.72, { c: 0.03, back: true }).translate(
           0,
           0,
           z + 0.36,
@@ -187,7 +187,7 @@ function small(wood: Wood, n: number) {
             [-0.21, 0.12],
           ],
           0.23,
-          { holes: [Array.from({ length: 12 }, (_, k) => [0.09 * cos((k * PI) / 6), 0.17 + 0.09 * sin((k * PI) / 6)])] },
+          { back: true, holes: [Array.from({ length: 12 }, (_, k) => [0.09 * cos((k * PI) / 6), 0.17 + 0.09 * sin((k * PI) / 6)])] },
         ).translate(0, 0, 0.115),
       );
       break;
@@ -346,7 +346,7 @@ function bench(p: Part, wood: Wood) {
     ).translate(0, 5.09, 0.71),
   );
   p.lens(rod(0.144, 0.047).translate(0, 5.055, 0.71), 0xffbf73, 2.1);
-  p.lamp(0, 4.92, 0.98, 0xffb66a, 8, 4.2);
+  p.lamp(0, 4.92, 0.98, 0xffac58, 13, 4.7);
 }
 
 export function patterns(b: LevelBuilder) {
@@ -359,7 +359,7 @@ export function patterns(b: LevelBuilder) {
     const pos = L.feet(L.repair(a, 58 + L.widthAt(a) - 1.6), 3);
     const matrix = new Matrix4().makeRotationY((-a * PI) / 180).setPosition(...pos);
     const p = new Part();
-    large(p, blank(matrix), i);
+    large(p, blank(matrix), (i + 2) % 3);
     p.place(b, matrix);
   }
   for (const r of runs(L.loft).slice(1, 7)) {
@@ -380,7 +380,7 @@ export function patterns(b: LevelBuilder) {
     }
     for (let j = 0; j <= 6; j++) {
       const y = 3.32 + j * 0.58;
-      p.add('castGrey', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
+      p.add('steel', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
       p.add('railSteel', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
       if (j === 6) {
         fringe(p, [start, y, 0.54], [w - start, y, 0.54], { density: 10, cover: 0.66, max: 0.155, seed: r.edge });
@@ -396,7 +396,7 @@ export function patterns(b: LevelBuilder) {
       for (const x of [0.55, w / 2, w - 0.55]) p.add('steel', box(0.14, 0.27, 3.99).translate(x, 7.08, 1.95));
       p.add('hullBlack', box(1.51, 0.135, 0.26).translate(w / 2, 6.9, 1.94));
       p.lens(box(1.36, 0.026, 0.22).translate(w / 2, 6.82, 1.94), 0xe2edff, 1.1);
-      p.lamp(w / 2, 5.86, 1.94, 0xd8e6ff, 17, 9);
+      p.lamp(w / 2, 5.86, 1.94, 0xd8e6ff, r.edge === 1 ? 14 : 6, 7);
     }
     p.place(b, r.matrix, 0, { shadow: false });
   }

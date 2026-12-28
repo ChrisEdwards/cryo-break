@@ -40,6 +40,8 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 
 What went wrong while making it, so you needn't repeat it:
 
+- A kit `plate` has an open back unless you set `back: true`. Check both sides of free-standing pieces. The first RL3 ribs showed bare dowels through the missing face.
+- A black underside can swallow working lamps. With the sill closed, two dim washes per bay on the slot ceiling and sill cut RL2's black pixels from 9,314 to 1,552.
 - At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above in the hall. Against bright ceramic use a dark insert inside the web and stop punching at 3 m. RL1 lost the white dots and 51k triangles. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
 - Scale to the long view. At CF1 (40 m across), 1.2 m blocks with no studs above 4 m and 8.5 m between 55 cm frames cleared the pinstripes. The same camera fell from 348k to 185k triangles.
 - Sample foreground colour under several lights. Neutral slate alone left QC1 at 0.75 red/blue. Keeping 18% of the hue in dim reflections and full colour in bright ones brought twelve deck views to 0.99–1.06.

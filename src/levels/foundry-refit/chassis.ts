@@ -8,19 +8,19 @@ import { repair, feet, span } from './layout';
 const { PI, cos, sin } = Math;
 const enamel: Finish = {
   color: '#c05b1b',
-  rough: 0.49,
+  rough: 0.63,
   metal: 0.12,
   paint: true,
   wear: 0.76,
   dirt: 0.6,
   rust: 0.46,
   grain: 0.015,
-  roughVar: 0.18,
+  roughVar: 0.1,
   primer: [0.28, 0.12, 0.06],
   bare: [0.63, 0.62, 0.59],
 };
 const iron: Finish = { ...enamel, color: '#4d5051', paint: false, metal: 0.59, rough: 0.56 };
-const chrome: Finish = { ...iron, color: '#c4c7c7', metal: 0.81, rough: 0.31, dirt: 0.25 };
+const chrome: Finish = { ...iron, color: '#c4c7c7', metal: 0.81, rough: 0.48, dirt: 0.25 };
 const hose: Finish = { ...iron, color: '#202125', metal: 0.06, rough: 0.66 };
 function casting(share: string, finish = enamel): SkinSpec {
   return {
@@ -57,8 +57,8 @@ export const stations = span(174, 214, 5);
 export const loads = [
   ...stations.map((a, i) => ({ a, r: 56, y: 4.28, stage: [2, 2, 1, 0, 2, 0][i] })),
   // Two waiting loads over clear deck. Even the lowest hook clears a full jump.
-  { a: 166, r: 56, y: 3.7, stage: 1 },
-  { a: 186, r: 51, y: 2.85, stage: 1 },
+  { a: 166, r: 56, y: 4.19, stage: 1 },
+  { a: 188.2, r: 51, y: 2.85, stage: 1 },
 ];
 // Local X across the line, Y up, Z along the track. The pins stay in the
 // same sockets whether a frame is stripped, plumbed or carrying its jaws.
@@ -195,7 +195,7 @@ export class StrippedLoaders extends Group {
         if (load.stage < stage) continue;
         const { a, r, y } = load;
         pose.position.set(...feet(repair(a, r), y));
-        pose.rotation.y = (-a * PI) / 180;
+        pose.rotation.y = (-a * PI) / 180 + (load.stage === 2 ? PI : 0);
         pose.updateMatrix();
         batch.setMatrixAt(batch.count++, pose.matrix);
       }
