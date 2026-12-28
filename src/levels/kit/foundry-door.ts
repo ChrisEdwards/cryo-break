@@ -89,19 +89,19 @@ export function foundryLeaves(w: number, h: number, kind: FoundryDoor, open = 0)
         const rows = Math.max(2,Math.round(h/1.8)), step = (h-0.64)/rows;
         for (let i=0;i<rows;i++) {
           const y = -H+0.32+(i+0.5)*step;
-          q.add(paint,box(span-0.26,step-0.026,0.033,0.011).translate(0,y,0.096),{slide:true});
+          q.add(paint,box(span-0.26,step-0.026,0.019,0.008).translate(0,y,0.088),{slide:true});
           for (const dx of [-1,1]) for (const dy of [-1,1])
-            q.add('railSteel',hexBolt(0.022,0.01).translate(dx*(W-0.19),y+dy*(step/2-0.075),0.112));
+            q.add('railSteel',hexBolt(0.022,0.01).translate(dx*(W-0.19),y+dy*(step/2-0.075),0.097));
         }
       }
       // The bottom binding catches carts. Darker than the surrounding enamel.
       if (!freight) for (const y of [-H+0.29,H-0.29])
         q.add('steel',box(span-0.24,0.029,0.024,0.005).translate(0,y,0.098),{shade:0.48});
-      if (lift) for (const y of [-0.85,0.85]) q.add('hullBlack',box(span-0.23,0.085,0.028,0.009).translate(0,y,0.122));
+      if (lift) for (const y of [-0.85,0.85]) q.add('hullBlack',box(span-0.23,0.085,0.018,0.007).translate(0,y,0.104));
       if (!lift && !freight) {
         const x = -side*(yaw ? -1 : 1)*(W-0.23);
-        q.add('hullBlack',box(0.18,0.47,0.022,0.009).translate(x,1.38-H,0.122));
-        q.add('steel',box(0.043,0.32,0.021,0.007).translate(x,1.38-H,0.14));
+        q.add('hullBlack',box(0.18,0.47,0.012,0.005).translate(x,1.38-H,0.101));
+        q.add('steel',box(0.043,0.32,0.014,0.005).translate(x,1.38-H,0.113));
       }
       part.merge(q,0,0,0,yaw);
     }
