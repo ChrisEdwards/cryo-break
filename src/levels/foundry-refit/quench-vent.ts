@@ -1,4 +1,16 @@
-import { Group, Mesh, ConeGeometry, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, DoubleSide, AdditiveBlending } from 'three';
+import { SHEET } from '../../render/materials/sheet-ice';
+import {
+  PlaneGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  ConeGeometry,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  SphereGeometry,
+  DoubleSide,
+  AdditiveBlending,
+} from 'three';
 import { hash } from '../kit/paint';
 
 // The effect follows the six 120 ms pulses in fitPipe. Restore the scar without replaying the blast.
@@ -6,6 +18,7 @@ export class Vent extends Group {
   flags?: Set<string>;
   private elapsed = 0;
   private broken = false;
+  private patch: Mesh;
   private scar = new Group();
   private jets = new Group();
   private mist = new Group();
@@ -21,15 +34,28 @@ export class Vent extends Group {
     for (let i = 0; i < 11; i++) {
       const a = (i * Math.PI * 2) / 11;
       const tooth = new Mesh(new ConeGeometry(0.095, 0.13 + 0.23 * hash(i), 4, 1, true), edge);
-      tooth.position.set(0.24 * Math.cos(a), -0.62 + 0.1 * Math.sin(a), -0.33 + 0.21 * Math.sin(a));
+      tooth.position.set(0.24 * Math.cos(a), -0.62 + 0.1 * Math.sin(a), -0.33 + 0.158 * Math.sin(a));
       tooth.rotation.set(2.58, 0, Math.cos(a) * 0.85);
       this.scar.add(tooth);
     }
-    const frost = new MeshBasicMaterial({ color: 0xc6f7ff, transparent: true, opacity: 0.39, depthWrite: false });
-    const patch = new Mesh(new SphereGeometry(1, 30, 8), frost);
-    patch.scale.set(2.7, 0.026, 2.2);
-    patch.position.y = -4.5;
-    this.scar.add(patch);
+    // The same refracting ice as the drips. Feed its shader distance to the splashed edge, depth and milkiness.
+    const fan = new PlaneGeometry(6, 6, 36, 36).rotateX(-Math.PI / 2);
+    const { position, uv } = fan.attributes,
+      colors = [];
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i),
+        z = position.getZ(i),
+        a = Math.atan2(z, x);
+      const r = Math.min(1, Math.hypot(x, z) / (2.43 + 0.21 * Math.sin(7 * a) + 0.18 * Math.cos(17 * a)));
+      position.setY(i, 0.012 + 0.035 * (1 - r));
+      uv.setXY(i, x, -z);
+      colors.push(Math.min(1, 2.6 * (1 - r)), 0.86 - 0.51 * r, 0.29 + 0.38 * hash(i));
+    }
+    fan.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    this.patch = new Mesh(fan);
+    this.patch.userData.mat = SHEET;
+    this.patch.position.y = -4.5;
+    this.scar.add(this.patch);
     const mist = new MeshBasicMaterial({ color: 0xb5eaff, transparent: true, opacity: 0.054, depthWrite: false, blending: AdditiveBlending });
     const drop = new SphereGeometry(1, 8, 6);
     for (let i = 0; i < 8; i++) this.mist.add(new Mesh(drop, mist));
@@ -59,13 +85,14 @@ export class Vent extends Group {
       this.elapsed = 0;
     }
     this.scar.visible = this.broken;
+    this.patch.scale.setScalar(Math.min(1, Math.max(0.001, (this.elapsed - 0.14) * 1.92)));
     this.jets.visible = this.broken && this.elapsed < 0.72;
     this.mist.visible = !this.broken;
     if (this.mist.visible)
       this.mist.children.forEach((m, i) => {
         const t = (this.elapsed * 0.83 + i / 8) % 1;
-        m.position.set(0.34 + t * 0.61, 0.36 + 0.74 * t, -0.51 - 0.13 * Math.sin(t * 7));
-        m.scale.setScalar(0.21 * Math.sin(t * Math.PI));
+        m.position.set(0.52 + t * 0.79, 0.36 + 0.74 * t, -0.51 - 0.13 * Math.sin(t * 7));
+        m.scale.setScalar(0.158 * Math.sin(t * Math.PI));
       });
     if (this.jets.visible)
       this.jets.children.forEach((m, i) => {

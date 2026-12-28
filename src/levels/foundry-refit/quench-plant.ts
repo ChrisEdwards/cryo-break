@@ -15,11 +15,15 @@ export function coldMain(b: LevelBuilder) {
   for (const s of [-1, 1]) {
     const along = (x: number) => -s * x;
     p.add(
-      'stainless',
-      rod(0.5, 6.65, 32)
+      'quiltBelly',
+      tube(
+        Array.from({ length: 85 }, (_, i): V3 => [0.012 * sin(i * 2.2), (i * 6.65) / 84, 0.012 * cos(i * 1.3)]),
+        (t) => 0.49 + 0.022 * sin(118 * t) + 0.012 * sin(255 * t),
+        24,
+      )
         .rotateZ(along(PI / 2))
         .translate(s * 0.4, 0, 0),
-      { frost: 0.58 },
+      { frost: 0.19 },
     );
     for (let i = 1; i <= 5; i++) {
       const x = s * i * 1.11;
@@ -28,11 +32,11 @@ export function coldMain(b: LevelBuilder) {
         rod(0.529, 0.069, 24)
           .rotateZ(PI / 2)
           .translate(x, 0, 0),
-        { frost: 0.42 },
+        { frost: 0.13 },
       );
       rime(p, [x, -0.04, -0.51], [x + s * 0.98, -0.04, -0.51], { r: 0.027, seed: i });
     }
-    fringe(p, [s * 0.58, -0.47, -0.16], [s * 5.45, -0.47, -0.16], { max: 0.42, seed: s, cover: 0.81 });
+    fringe(p, [s * 0.58, -0.47, -0.16], [s * 5.45, -0.47, -0.16], { max: 0.61, seed: s, cover: 0.95, density: 14 });
     p.add(
       'cutSteel',
       rod(0.76, 0.128, 32)
@@ -77,7 +81,7 @@ export function coldMain(b: LevelBuilder) {
   p.add('steel', rod(0.086, 0.23, 8).translate(0, 0.62, -0.19));
   gauge(p, [0, 0.69, -0.19], [0.17, 0, -1], { r: 0.256, stem: 0.134, value: 0.91, unit: 'MPa', max: 12 });
   p.place(b, pipeCollar);
-  b.lamp([3.6, 3.8, -54.3], 0xf5faff, 47, 11);
+  b.lamp([4.9, 2.88, -54.3], 0xfff6ea, 24, 10);
   const vent = new Vent();
   vent.position.set(...pipeCollar);
   b.live(vent, pipeCollar, (dt) => vent.tick(dt));
@@ -136,18 +140,18 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
         ],
         tipped ? 36 : 20,
       ),
-      { frost: 0.27, wear: 0.83 },
+      { frost: 0.08, wear: 0.83, shade: 0.48 },
     );
   }
   const count = tipped ? 26 : 16;
   for (let i = 0; i < count; i++) {
     const a = (2 * PI * i) / count;
     basket.add(
-      'steel',
+      i % 4 === 0 ? 'rustChip' : 'hullBlack',
       box(0.074, 1.24, 0.074, 0.006)
         .translate(0, 0, rad - 0.05)
         .rotateY(a),
-      { frost: 0.19 },
+      { frost: 0.05, shade: 0.48 },
     );
     if (i % 2 === 0)
       basket.add(
@@ -159,13 +163,13 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
   }
   const lift = tipped ? -3.79 : -2.17 - seed * 0.32,
     angle = tipped ? -0.78 : 0,
-    roll = tipped ? 0.37 : 0;
+    roll = tipped ? 0.51 : 0;
   for (const s of [-1, 1])
     sling(
       p,
       new Vector3(s * rad, 0.58, 0)
-        .applyAxisAngle(new Vector3(1, 0, 0), angle)
         .applyAxisAngle(new Vector3(0, 0, 1), roll)
+        .applyAxisAngle(new Vector3(1, 0, 0), angle)
         .add(new Vector3(0, lift, 0)),
       tipped,
     );
@@ -188,30 +192,41 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
           ],
           24,
         ).translate(x, y, z),
-        { frost: 0.31 },
+        { frost: 0.1, shade: 0.48 },
       );
     }
-    glaze(p, 3.46, 3.78, 1.87, -2.55, 0, 73, { ry: -PI / 2, thick: 0.91 });
-    for (let i = 0; i < 23; i++) {
-      const z = (i - 11) * 0.107,
-        x = 0.62 + 0.56 * hash(i),
-        h = -3.48 - 0.61 * hash(i, 2);
+    glaze(p, 4.2, 3.26, 2.13, -3.06, -0.73, 73, { ry: -1.24, thick: 0.68, far: true });
+    for (let j = 0; j < 9; j++) {
+      const a = PI * 0.15 + j * 0.28;
+      const edge = (t: number): V3 =>
+        new Vector3(...circle(t, 2 * PI, rad, -0.59))
+          .applyAxisAngle(new Vector3(0, 0, 1), roll)
+          .applyAxisAngle(new Vector3(1, 0, 0), angle)
+          .add(new Vector3(0, lift, 0))
+          .toArray();
+      fringe(p, edge(a), edge(a + 0.28), { seed: j, max: 0.84, density: 19, cover: 0.93 });
+    }
+    // The hanging load flung water back towards the entry. It separates into narrow strands along the low edge.
+    for (let i = 0; i < 62; i++) {
+      const z = (hash(i, 1) - 0.5) * 1.9,
+        x = 0.46 + 0.55 * hash(i),
+        h = -3.72 - 0.64 * hash(i, 2);
+      const reach = 1.25 + hash(i, 4) * 1.86;
+      const path = Array.from({ length: 10 }, (_, j): V3 => {
+        const t = j / 9;
+        return [
+          x + 0.48 * Math.sin(t * 2.36) + 0.046 * hash(j, i),
+          h + (-6.31 - h) * t * t,
+          z * (1 + 0.64 * t) - reach * t + 0.042 * hash(i, j),
+        ];
+      });
       p.ice(
-        tube(
-          [
-            [x, h, z],
-            [x + 0.41, h - 0.54, z * 1.11],
-            [x + 0.66, -5.35, z * 1.2],
-            [x + 0.71, -6.31, z * 1.37],
-          ],
-          (t) => 0.034 + (0.064 + 0.044 * hash(i)) * t,
-          7,
-        ),
-        0.79,
+        tube(path, (t) => (0.011 + 0.044 * hash(i, 5)) * (0.64 + sin(t * PI)), 5),
+        0.57,
       );
+      if (i % 3 === 0) fringe(p, path[4], path[6], { seed: i, max: 0.59, cover: 0.86, density: 13 });
     }
-    fringe(p, [-1.05, -4.09, -0.74], [1.06, -3.31, -0.74], { max: 1.1, cover: 1, density: 22 });
-    puddle(p, 1.34, 1.89, 0.7, -6.31, 0, 5);
+    puddle(p, 1.14, 1.69, 0.7, -6.31, -1.71, 5);
   }
   p.merge(basket, 0, lift, 0, 0, angle, roll);
   p.place(b, at);
