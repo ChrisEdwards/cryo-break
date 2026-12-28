@@ -1,10 +1,11 @@
+import { steelDeck } from './deck-steel';
 import { Group, Mesh } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { loose } from '../kit/live';
 import { RING } from '../../render/materials/ring';
 import { box, rod, tube, turn } from '../kit/shape';
-import { deck, floorPlan } from '../kit/floor';
+import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { quads } from '../shared/blockout-round';
 import { lining } from './lining';
@@ -141,13 +142,10 @@ function board(w: number, h: number) {
 }
 export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
   lining(b, 'crib', crib, 0, 6, gaps, 'clean', 0.4);
-  const floor = floorPlan(b, {
+  const floor = steelDeck(b, {
     name: 'tool-floor',
     outline: crib,
     levels: [0, 2],
-    base: 'tread',
-    colors: { tread: 0x423b35 },
-    wet: { film: 0.27, rough: 0.36, sky: 0x898783 },
   });
   deck(b, floor, cribRim, 2, 2.3);
   b.geo(floor, quads([...surface.top, ...surface.ramps, ...surface.sides]));

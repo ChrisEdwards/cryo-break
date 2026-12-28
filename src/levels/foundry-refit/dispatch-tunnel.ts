@@ -1,9 +1,10 @@
+import { steelDeck } from './deck-steel';
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import type { Lamp } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, Faces } from '../kit/shape';
-import { floorPlan } from '../kit/floor';
+
 import { quads, type Quad } from '../shared/blockout-round';
 import { rime } from '../kit/ice';
 import { tunnel, feet, plan, type Rib } from './layout';
@@ -39,13 +40,10 @@ export function dispatchTunnel(b: LevelBuilder) {
     b.data.zones.find((z) => z.id === 'tunnel')!,
     { amb: 0.33, sky: 0xd5dfff, ground: 0x797a81, fogDensity: 0.003 },
   );
-  const floor = floorPlan(b, {
+  const floor = steelDeck(b, {
     name: 'dispatch-ramp',
     outline: plan(tunnel),
     levels: [-6, -3, 0],
-    base: 'tread',
-    colors: { tread: 0x353437 },
-    wet: { film: 0.43, rough: 0.34, sky: 0x757681 },
   });
   const top: Quad[] = [],
     p = new Part();

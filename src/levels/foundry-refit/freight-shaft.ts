@@ -1,9 +1,10 @@
+import { steelDeck } from './deck-steel';
 import { Mesh } from 'three';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { deck, floorPlan } from '../kit/floor';
+import { deck } from '../kit/floor';
 import { liveGroup } from '../kit/live';
 import { rime, fringe } from '../kit/ice';
 import type { Opening } from '../kit/run';
@@ -100,7 +101,7 @@ export function fitFreight(g: Game) {
 
 export function freightShaft(b: LevelBuilder, openings: Opening[]) {
   lining(b, 'lift', lift, 0, 26, openings, 'clean', 0.38);
-  deck(b, floorPlan(b, { name: 'lift-apron', outline: lift, levels: [0], base: 'slate', colors: { slate: 0x373639 } }), lift, 0);
+  deck(b, steelDeck(b, { name: 'lift-apron', outline: lift, levels: [0] }), lift, 0);
   const p = new Part();
   for (const x of [-35.5, -27.5]) {
     p.add('hullBlack', box(0.31, 26, 1.033).translate(x, 13, -78));

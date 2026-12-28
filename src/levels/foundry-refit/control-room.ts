@@ -1,8 +1,9 @@
+import { steelDeck } from './deck-steel';
 import { MeshStandardMaterial } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { deck, floorPlan } from '../kit/floor';
+import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
 import { mug } from '../hydroponics/archive-props';
@@ -178,12 +179,10 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
   paddedRoof(b, control, 5.6);
   deck(
     b,
-    floorPlan(b, {
+    steelDeck(b, {
       name: 'dispatch-floor',
       outline: control,
       levels: [2],
-      base: 'rubber',
-      colors: { rubber: 0x393436 },
       zones: [{ shape: { band: [0, 0.55] }, finish: 'drain', why: 'Cable access under the instrument bank' }],
       traffic: [
         {

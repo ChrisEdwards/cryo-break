@@ -1,8 +1,9 @@
+import { steelDeck } from './deck-steel';
 import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Color } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, hash } from '../kit/paint';
 import { box, rod, tube } from '../kit/shape';
-import { deck, floorPlan } from '../kit/floor';
+import { deck } from '../kit/floor';
 import { quads } from '../shared/blockout-round';
 import type { Opening } from '../kit/run';
 import { lining } from './lining';
@@ -55,13 +56,10 @@ function stock() {
 
 export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
   lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4);
-  const floor = floorPlan(b, {
+  const floor = steelDeck(b, {
     name: 'stock-floor',
     outline: gallery,
     levels: [-3, 2],
-    base: 'slate',
-    colors: { slate: 0x403d3a },
-    wet: { film: 0.4, rough: 0.32, sky: 0x777780 },
     finish(m) {
       const prepare = m.onBeforeCompile,
         key = m.customProgramCacheKey();

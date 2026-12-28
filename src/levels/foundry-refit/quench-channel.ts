@@ -1,8 +1,9 @@
+import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
 import { width, centre, railX, crown, tide } from './quench-vault';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { floorPlan } from '../kit/floor';
+
 import { Part, hash } from '../kit/paint';
 import { box, Faces, tube } from '../kit/shape';
 import { hullFrame } from '../kit/foundry';
@@ -18,12 +19,10 @@ export function quenchChannel(b: LevelBuilder) {
     b.data.zones.find((z) => z.id === 'channel')!,
     { amb: 0.42, exposure: 1.09, sky: 0xdde8ff, ground: 0x8993a1, fog: 0x202c39, fogDensity: 0.0016 },
   );
-  const floor = floorPlan(b, {
+  const floor = steelDeck(b, {
     name: 'quench-deck',
     outline: plan(channel),
     levels: [0, -2, 2],
-    base: 'slate',
-    colors: { slate: 0x433b36 },
     traffic: [{ path: channel.map((r) => [centre(r), r.left[1]]), width: 3, weight: 1 }],
     finish(m) {
       const prepare = m.onBeforeCompile,
@@ -43,7 +42,6 @@ export function quenchChannel(b: LevelBuilder) {
       };
       m.customProgramCacheKey = () => key + '-cleat';
     },
-    wet: { reach: 42, film: 0.61, rough: 0.265, sky: 0x676975, even: 0.16 },
   });
   const top: Quad[] = [],
     shell = new Part(),

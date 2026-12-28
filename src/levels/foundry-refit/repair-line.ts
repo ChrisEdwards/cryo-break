@@ -1,3 +1,4 @@
+import { steelDeck } from './deck-steel';
 import { Kit } from '../../render/models';
 import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
 import type { LevelBuilder } from '../../game/level';
@@ -5,7 +6,7 @@ import { buildTitan, titanSkin } from '../../render/titan';
 import { T } from '../../tuning';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn, plate } from '../kit/shape';
-import { deck, floorPlan } from '../kit/floor';
+import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
 import { quads } from '../shared/blockout-round';
@@ -115,13 +116,10 @@ function pattern(i: number) {
 
 export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnType<typeof strip>[], entry: L.Point[], end: L.Point[]) {
   lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.4);
-  const floor = floorPlan(b, {
+  const floor = steelDeck(b, {
     name: 'service-deck',
     outline: L.repairOutline,
     levels: [-3, 0, 3],
-    base: 'slate',
-    colors: { slate: 0x393537 },
-    wet: { film: 0.36, rough: 0.3, sky: 0x787481 },
   });
   for (const s of surfaces) b.geo(floor, quads([...s.top, ...s.ramps, ...s.sides]));
   deck(b, floor, entry, 0);
