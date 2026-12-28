@@ -1,3 +1,4 @@
+import { TripLight } from './dispatch-tunnel';
 import { StrippedLoaders } from './repair-line';
 import { Cradle } from './tool-crib';
 import { Vent } from './quench-vent';
@@ -24,6 +25,7 @@ export const foundryRefit: LevelDef = {
       super.start();
       for (const { object } of g.level.live) {
         if (object instanceof StrippedLoaders) object.dress();
+        if (object instanceof TripLight) object.lamp = g.lamps.find(l => l.def === g.level.lamps[object.source]);
         if (object instanceof Vent) object.restore(g.flags);
         if (object instanceof Cradle) object.issued = () => g.weapons.owned.has('quench');
       }

@@ -1,3 +1,4 @@
+import { dispatchTunnel } from './dispatch-tunnel';
 import { lastBay } from './last-bay';
 import { repairLine } from './repair-line';
 import { toolCrib } from './tool-crib';
@@ -278,19 +279,8 @@ function repair(b: LevelBuilder) {
     -2,
     ['last', 'cast', 'loader', 'lift', 'repair', 'crib', 'gallery', 'channel', 'control'],
     () => {
-      passage(b, L.tunnel, 4, -6.25);
-      lights(
-        b,
-        [
-          [-54, -1, -104],
-          [-46, -3, -94],
-          [-46, -3, -82],
-          [-54, -3, -71],
-          [-66, -3, -68],
-          [-71, 0, -61],
-        ],
-        26,
-      );
+      collidersOnly(b, () => passage(b, L.tunnel, 4, -6.25));
+      dispatchTunnel(b);
     },
   );
 }

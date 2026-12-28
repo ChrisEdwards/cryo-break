@@ -83,3 +83,12 @@ The hood lights the open trays, stacked arrays, square covered sensor and bell. 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | LB2 · bench | 66 | 33,766 | 93 | 39,144 | 10 / 0 |
 | LB1 · doorway | 81 | 31,347 | 114 | 45,422 | 10 / 0 |
+
+## Return tunnel · first pass
+
+The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spur. Six rib lights trip in sequence when the player rounds the bend. The warning silhouette and the route through the mouth remain the script’s.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TN1 · bend | 129 | 332,265 | 156 | 368,187 | 10 / 2 |
+| TN2 · mouth | 192 | 543,154 | 224 | 574,414 | 10 / 2 |
