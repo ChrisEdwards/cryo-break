@@ -1,3 +1,4 @@
+import { freightDrive, travel } from './freight-drive';
 import { Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
@@ -17,6 +18,7 @@ export class Shutter {
   private want = 1;
   private readonly through: Vector3;
   private readonly half: number;
+  private readonly drive?: ReturnType<typeof freightDrive>;
   private refused = -9;
 
   constructor(private g: Game, [a, b]: readonly Point[], readonly height: number, readonly base: number, kind: FoundryDoor, private seconds: number = T.foundry.doorOpen) {
@@ -36,6 +38,10 @@ export class Shutter {
       g.scene.add(mesh);
       return { mesh, shut, open: place(gone[i].x, gone[i].y) };
     });
+    if (kind === 'freight') {
+      this.drive = freightDrive(g, this.leaves.map(l => l.mesh), this.middle, yaw, this.half, height);
+      this.drive(0, 0);
+    }
     this.body = g.physics.addStaticBox(this.middle.clone().setY(base + height / 2), new Vector3(width / 2, height / 2, 0.12), this.leaves[0].mesh.quaternion);
   }
 
@@ -55,7 +61,8 @@ export class Shutter {
     this.lay();
   }
   private lay() {
-    const k = this.at * this.at * (3 - 2 * this.at);
+    const k = this.drive ? 1 - travel(1 - this.at) : this.at * this.at * (3 - 2 * this.at);
+    this.drive?.(1 - this.at, this.half * (1 - k));
     for (const { mesh, shut, open } of this.leaves) {
       mesh.position.lerpVectors(open, shut, k);
       mesh.visible = this.at > 0.01;

@@ -82,7 +82,8 @@ function vault(b: LevelBuilder) {
     ).translate(-52, 0, -30),
     { shade: 0.56 },
   );
-  for (let i = -5; i <= 5; i++) roof.add('hullBlack', box(0.14, 0.3, 2 * Math.sqrt(12 - i * i * 0.36), 0).translate(-52 + i * 0.6, 24.6, -30));
+  for (let i = -5; i <= 5; i++)
+    roof.add('hullBlack', box(0.14, 0.3, 2 * Math.sqrt(12 - i * i * 0.36), 0).translate(-52 + i * 0.6, 24.6, -30));
   for (const s of [-1, 1]) {
     roof.add(
       'steel',
@@ -128,7 +129,10 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     openings,
     floor: 0,
     roof: 28,
-    style: foundryWall((edge) => (L.shell[edge][1] < -42 ? 'scorched' : edge % 19 === 3 ? 'repair' : 'clean'), { frames: false, block: 1.2 }),
+    style: foundryWall((edge) => (L.shell[edge][1] < -42 ? 'scorched' : edge % 19 === 3 ? 'repair' : 'clean'), {
+      frames: false,
+      block: 1.2,
+    }),
   });
   vault(b);
   castingWheel(b);
@@ -182,15 +186,15 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     );
   for (const dz of [-0.7, 0, 0.7]) bank.merge(foundryFlood(0.24), -22, 15.1, -12 + dz, -2.29);
   glint(bank, [-22, 15, -12.8], [-22, 15, -11.2], 0xfff7ed, 280);
-  for (const a of [134, 198, 335, 254, 294]) {
+  for (const a of [134, 198, 335, 254, 297]) {
     const [x, z] = L.hall(a, 1.45),
       yaw = Math.atan2(-52 - x, -30 - z);
     const fixture = new Part();
     fixture.add('hullBlack', box(0.78, 0.18, 1.92).translate(0, -0.56, -0.69));
     fixture.merge(foundryFlood(0.58));
-    fixture.lamp(0, -1, 1.8, 0xfff6ec, 340, 23);
-    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, 232);
-    const height = a === 294 ? 14 : 11;
+    fixture.lamp(0, -1, 1.8, 0xfff6ec, a === 297 ? 87 : 340, 23);
+    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, a === 297 ? 43 : 232);
+    const height = a === 297 ? 14 : 11;
     fixture.add('railSteel', box(0.55, 0.84, 0.48).translate(0, -0.45, -1.54));
     fixture.place(b, [x, height, z], yaw);
   }
