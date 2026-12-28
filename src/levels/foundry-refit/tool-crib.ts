@@ -177,10 +177,10 @@ export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<t
       ),
     );
   }
-  for (const z of [2, 3.65, 5.3, 6.95, 8.45]) {
-    const w = z === 8.45 ? 2 : 5;
+  {
+    const z = 8.45, w = 2;
     p.add(
-      z === 8.45 ? 'foundryOrange' : 'steel',
+      'foundryOrange',
       tube(
         [
           [-69 - w, 5.15, z],

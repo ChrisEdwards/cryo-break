@@ -1,3 +1,4 @@
+import { shopRoof } from './shop-roof';
 import type { LevelBuilder } from '../../game/level';
 import { backing, casting, shadowShell } from '../kit/casting';
 import { walls } from '../kit/walls';
@@ -27,9 +28,10 @@ export function lining(
   shadowShell(b, shell);
   casting(b, false, () => {
     backing(b, shell);
+    if (id !== 'control') shopRoof(b, id, outline, roof);
     walls(b, {
       ...shell,
-      style: { ...foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' }), haunch: Math.min(1.3, (roof - floor) * 0.18) },
+      style: { ...foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' && id !== 'crib' }), haunch: Math.min(1.3, (roof - floor) * 0.18) },
     });
   });
 }

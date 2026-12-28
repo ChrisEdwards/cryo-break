@@ -194,14 +194,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     );
   }
   for (const a of L.span(153, 238, 11)) {
-    const yaw = (-a * PI) / 180,
-      [x, z] = L.repair(a, 58);
-    p.add(
-      'hullBlack',
-      box(L.widthAt(a) * 2, 0.54, 0.47)
-        .rotateY(yaw)
-        .translate(x, 12.63, z),
-    );
+    const yaw = (-a * PI) / 180;
     const [u, v] = L.repair(a, 59);
     p.add('charcoal', box(0.83, 0.17, 2.7).rotateY(yaw).translate(u, 11.96, v));
     p.lens(box(0.55, 0.079, 2.53).rotateY(yaw).translate(u, 11.84, v), 0xe7edff, 2.3);
