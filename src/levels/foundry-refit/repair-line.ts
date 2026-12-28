@@ -1,0 +1,233 @@
+import { plate } from '../kit/shape';
+import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D, Matrix4 } from 'three';
+import type { LevelBuilder } from '../../game/level';
+import { buildTitan, titanSkin } from '../../render/titan';
+import { T } from '../../tuning';
+import { Part } from '../kit/paint';
+import { box, rod, tube, turn } from '../kit/shape';
+import { deck, floorPlan } from '../kit/floor';
+import { runs, type Opening } from '../kit/run';
+import { foundryLamp } from '../kit/foundry-fittings';
+import { quads } from '../shared/blockout-round';
+import { lining } from './lining';
+import * as L from './layout';
+import type { strip } from './shell';
+const { PI } = Math;
+const stations = L.span(174, 214, 5);
+
+// Salvage the load-bearing subassemblies, without the core, head, arms or chest plate.
+// Their existing Titan UVs take the same two materials after preload.
+export class StrippedLoaders extends Group {
+  constructor() {
+    super();
+    const root = new Group(),
+      paint = new MeshStandardMaterial(),
+      frame = new MeshStandardMaterial();
+    const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
+    root.updateMatrixWorld(true);
+    const pose = new Object3D();
+    for (const joint of [rig.pelvis, rig.torso, ...rig.legs.flatMap((leg) => [leg.thigh, leg.shin, leg.foot])]) {
+      for (const mesh of joint.children) {
+        if (!(mesh instanceof Mesh) || (mesh.material !== paint && mesh.material !== frame)) continue;
+        const batch = new InstancedMesh(mesh.geometry, mesh.material, stations.length);
+        batch.name = mesh.material === paint ? 'paint' : 'frame';
+        batch.count = 0;
+        for (const [i, a] of stations.entries()) {
+          if (i % 3 === 1 && rig.legs.some((leg) => leg.side === 1 && (joint === leg.shin || joint === leg.foot))) continue;
+          if (i % 2 === 0 && joint === rig.torso && mesh.material === paint) continue;
+          pose.position.set(...L.feet(L.repair(a, 56), 3.48));
+          pose.rotation.y = (-a * PI) / 180;
+          pose.scale.setScalar(0.49);
+          pose.updateMatrix();
+          batch.setMatrixAt(batch.count++, new Matrix4().multiplyMatrices(pose.matrix, mesh.matrixWorld));
+        }
+        this.add(batch);
+      }
+    }
+  }
+  dress() {
+    const { paint, frame } = titanSkin();
+    for (const batch of this.children) if (batch instanceof InstancedMesh) batch.material = batch.name === 'paint' ? paint : frame;
+  }
+}
+
+function pattern(i: number) {
+  const p = new Part();
+  p.add('hullBlack', box(2, 0.87, 3, 0.074).translate(0, 0.46, 0));
+  for (let k = 0; k < 5; k++) p.add(k % 2 ? 'leather' : 'brass', box(1.99, 0.13, 0.57).translate(0, 0.957, (k - 2) * 0.59));
+  if (i % 3 === 1) {
+    p.add(
+      'brass',
+      turn(
+        [
+          [0.32, 0],
+          [1.1, 0],
+          [1.1, 0.38],
+          [0.32, 0.38],
+          [0.32, 0],
+        ],
+        36,
+      )
+        .rotateZ(PI / 2)
+        .translate(0, 2.17, 0),
+    );
+    for (let k = 0; k < 22; k++)
+      p.add(
+        'leather',
+        box(0.47, 0.19, 0.18)
+          .translate(0, 1.14, 0)
+          .rotateX((k * PI) / 11)
+          .translate(-0.2, 2.17, 0),
+      );
+  } else
+    for (const z of [-0.77, 0.77]) {
+      const path = Array.from({ length: 12 }, (_, k): L.Point => [0.82 * Math.cos(k * 0.15) - 0.31, 1 + 2.26 * Math.sin(k * 0.15)]);
+      for (let j = 0; j < 5; j++)
+        p.add(
+          j % 2 ? 'brass' : 'leather',
+          tube(
+            path.map(([x, y]) => [x, y, z + (j - 2) * 0.132]),
+            0.194,
+            8,
+          ),
+          { shade: 0.95 + j * 0.06 },
+        );
+      for (const k of [1, 6, 9])
+        p.add(
+          'hullBlack',
+          box(0.46, 0.078, 1)
+            .rotateZ(k * 0.087)
+            .translate(path[k][0], path[k][1], z),
+        );
+    }
+  return p;
+}
+
+export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnType<typeof strip>[], entry: L.Point[], end: L.Point[]) {
+  lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.32);
+  const floor = floorPlan(b, {
+    name: 'service-deck',
+    outline: L.repairOutline,
+    levels: [-3, 0, 3],
+    base: 'slate',
+    colors: { slate: 0x393537 },
+    wet: { film: 0.36, rough: 0.3, sky: 0x787481 },
+  });
+  for (const s of surfaces) b.geo(floor, quads([...s.top, ...s.ramps, ...s.sides]));
+  deck(b, floor, entry, 0);
+  deck(b, floor, end, -3);
+  deck(b, floor, L.loft, 3);
+  const p = new Part();
+  // Open observation slot, closed on the three blind sides only.
+  for (const y of [-2.23, 1.63])
+    p.add(
+      'hullBlack',
+      tube(
+        L.slot.map((v) => L.feet(v, y)),
+        0.105,
+        8,
+      ),
+    );
+  for (const r of runs(L.recess).slice(-3))
+    p.add(
+      'hullBlack',
+      box(r.length + 0.45, 4, 0.12)
+        .translate(r.length / 2, -0.3, 0)
+        .applyMatrix4(r.matrix),
+    );
+  for (const y of [-2.26, 1.66])
+    p.add(
+      'charcoal',
+      plate(L.recess, 0.06)
+        .rotateX(PI / 2)
+        .translate(0, y, 0),
+    );
+  for (const radius of [51, 56, T.foundry.hookRadius])
+    p.add(
+      radius === 56 ? 'foundryOrange' : 'steel',
+      tube(
+        L.lineAngles.map((a) => L.feet(L.repair(a, radius), 12.31)),
+        0.243,
+        8,
+      ),
+    );
+  for (const [i, a] of stations.entries()) {
+    for (const [r, h] of [
+      [51, 2],
+      [56, 7.73],
+      [T.foundry.hookRadius, 7],
+    ]) {
+      const [x, z] = L.repair(a, r);
+      p.add('steel', rod(r === 56 ? 0.19 : 0.114, 13 - h).translate(x, h, z));
+      p.add('foundryOrange', box(0.71, 0.57, 0.86, 0.062).translate(x, 12.21, z));
+      p.add('railSteel', rod(0.235, 0.35, 12).translate(x, h, z));
+      p.add(
+        'cutSteel',
+        tube(
+          [
+            [x, h + 0.09, z],
+            [x, h - 0.26, z],
+            [x + 0.22, h - 0.37, z],
+            [x + 0.32, h - 0.17, z],
+          ],
+          0.071,
+          10,
+        ),
+      );
+    }
+    const [x, z] = L.repair(a, 58 + L.widthAt(a) - 1.6);
+    p.merge(pattern(i), x, 3, z, (-a * PI) / 180);
+    const [u, v] = L.repair(a, 56);
+    p.add(
+      'foundryOrange',
+      box(2.81, 0.26, 0.48)
+        .rotateY((-a * PI) / 180)
+        .translate(u, 7.68, v),
+    );
+  }
+  for (const a of L.span(153, 238, 11)) {
+    const yaw = (-a * PI) / 180,
+      [x, z] = L.repair(a, 58);
+    p.add(
+      'hullBlack',
+      box(L.widthAt(a) * 2, 0.54, 0.47)
+        .rotateY(yaw)
+        .translate(x, 12.63, z),
+    );
+    const [u, v] = L.repair(a, 59);
+    p.add('charcoal', box(0.83, 0.17, 2.7).rotateY(yaw).translate(u, 11.96, v));
+    p.lens(box(0.55, 0.079, 2.53).rotateY(yaw).translate(u, 11.84, v), 0xe7edff, 2.3);
+    p.lamp(u, 10.67, v, 0xeeeaff, 214, 21);
+  }
+  for (const r of runs(L.loft).slice(3, 8)) {
+    const q = new Part();
+    for (let j = 0; j < 5; j++) {
+      q.add('steel', box(r.length - 0.18, 0.081, 0.46).translate(r.length / 2, 3.38 + j * 0.61, 0.31));
+      for (let k = 0.48; k < r.length - 0.24; k += 0.54) {
+        const y = 3.43 + j * 0.61;
+        q.add(
+          (k + j) % 2 > 1 ? 'leather' : 'brass',
+          turn(
+            [
+              [0.058, 0],
+              [0.19, 0],
+              [0.19, 0.09],
+              [0.116, 0.1],
+              [0.116, 0.29],
+              [0.058, 0.29],
+              [0.058, 0],
+            ],
+            12,
+          ).translate(k, y, 0.31),
+        );
+      }
+    }
+    q.place(b, r.matrix);
+  }
+  const [x, , z] = L.amberCard;
+  p.merge(foundryLamp(), x, 5.91, z - 1);
+  p.lamp(x, 5.5, z, 0xffa64e, 65, 12);
+  p.merge(foundryLamp(), -77.5, 3, -107);
+  p.place(b, [0, 0, 0]);
+  b.live(new StrippedLoaders(), L.feet(L.repair(190, 56), 6));
+}

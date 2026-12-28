@@ -1,3 +1,4 @@
+import { repairLine } from './repair-line';
 import { toolCrib } from './tool-crib';
 import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
@@ -201,52 +202,55 @@ function repair(b: LevelBuilder) {
   const end: Outline = [last.left, ...L.bayEntry, last.right];
   const outline = L.repairOutline;
   zone(b, 'repair', 'REPAIR LINE', outline, -3, 13, [-97, 0, -32], 0.4, ['cast', 'last', 'tunnel', 'crib', 'control', 'lift', 'loader'], () => {
-    walls(
-      b,
-      outline,
-      -3,
-      13,
-      [
-        [L.blue, 0, 5],
-        [L.bayEntry, -3, 4],
-      ],
-      'line',
-    );
-    slab(b, L.recess, -2.2, 'tank');
-    ceiling(b, L.recess, 1.6);
-    const blind = L.recess.slice(-3).concat([L.slot[0]]);
-    for (let i = 1; i < blind.length; i++) {
-      const [x, z] = blind[i - 1],
-        [u, v] = blind[i];
-      blockMesh(
+    let gaps: Opening[] = [];
+    const surfaces: ReturnType<typeof strip>[] = [];
+    collidersOnly(b, () => {
+      gaps = walls(
         b,
-        'tank',
-        new BoxGeometry(Math.hypot(u - x, v - z) + 0.05, 3.8, 0.12)
-          .rotateY(-Math.atan2(v - z, u - x))
-          .translate((u + x) / 2, -0.3, (v + z) / 2),
+        outline,
+        -3,
+        13,
+        [
+          [L.blue, 0, 5],
+          [L.bayEntry, -3, 4],
+        ],
+        'line',
       );
-    }
-    slab(b, entry, 0);
-    slab(b, end, -3);
-    slab(b, L.loft, 3, 'stair');
-    blockMesh(b, 'amberCard', between(L.feet(L.bayEntry[0], 4.2), L.feet(L.bayEntry[1], 4.2), 0.3));
-    b.lamp([-77.5, 3, -107], 0xffb23a, 70, 11);
-    b.lamp([L.amberCard[0], 6, L.amberCard[2]], 0xffb23a, 60, 13);
-    ceiling(b, outline, 13);
-    strip(b, L.line, -3.3);
-    strip(b, L.store, -3.08, 'stair');
-    for (let a = 174; a < 215; a += 8) {
-      blockMesh(b, 'main', sweep({ x: -50, z: -58 }, { inner: 54, outer: 58, from: a - 3, to: a + 3, y0: 8, y1: 8, thick: 4.6 }));
-      blockMesh(b, 'cover', between(L.feet(L.repair(a, 56), 8), L.feet(L.repair(a, 56), 13), 0.18));
-      blockMesh(b, 'cover', between(L.feet(L.repair(a, 51), 2), L.feet(L.repair(a, 51), 13), 0.25));
-      blockMesh(b, 'cover', between(L.feet(L.repair(a, T.foundry.hookRadius), 7), L.feet(L.repair(a, T.foundry.hookRadius), 13), 0.12));
-      // Paired fingers on a pattern base, kept against the outside wall.
-      const r = 58 + L.widthAt(a) - 1.6;
-      blockMesh(b, 'drum', new BoxGeometry(2, 1, 3).rotateY((-a * Math.PI) / 180).translate(...L.feet(L.repair(a, r), 3.5)));
-      for (const delta of [-0.8, 0.8])
-        blockMesh(b, 'cover', between(L.feet(L.repair(a + delta, r), 4), L.feet(L.repair(a + delta, r - 0.65), 6.2), 0.38));
-    }
-    lights(b, [[-94, 4, -31], ...L.span(160, 236, 6).map((a) => L.feet(L.repair(a, 54), 6)), L.feet(L.repair(193, 64), 9)], 135);
+      slab(b, L.recess, -2.2, 'tank');
+      ceiling(b, L.recess, 1.6);
+      const blind = L.recess.slice(-3).concat([L.slot[0]]);
+      for (let i = 1; i < blind.length; i++) {
+        const [x, z] = blind[i - 1],
+          [u, v] = blind[i];
+        blockMesh(
+          b,
+          'tank',
+          new BoxGeometry(Math.hypot(u - x, v - z) + 0.05, 3.8, 0.12)
+            .rotateY(-Math.atan2(v - z, u - x))
+            .translate((u + x) / 2, -0.3, (v + z) / 2),
+        );
+      }
+      slab(b, entry, 0);
+      slab(b, end, -3);
+      slab(b, L.loft, 3, 'stair');
+      blockMesh(b, 'amberCard', between(L.feet(L.bayEntry[0], 4.2), L.feet(L.bayEntry[1], 4.2), 0.3));
+      b.lamp([-77.5, 3, -107], 0xffb23a, 70, 11);
+      ceiling(b, outline, 13);
+      surfaces.push(strip(b, L.line, -3.3));
+      surfaces.push(strip(b, L.store, -3.08, 'stair'));
+      for (let a = 174; a < 215; a += 8) {
+        blockMesh(b, 'main', sweep({ x: -50, z: -58 }, { inner: 54, outer: 58, from: a - 3, to: a + 3, y0: 8, y1: 8, thick: 4.6 }));
+        blockMesh(b, 'cover', between(L.feet(L.repair(a, 56), 8), L.feet(L.repair(a, 56), 13), 0.18));
+        blockMesh(b, 'cover', between(L.feet(L.repair(a, 51), 2), L.feet(L.repair(a, 51), 13), 0.25));
+        blockMesh(b, 'cover', between(L.feet(L.repair(a, T.foundry.hookRadius), 7), L.feet(L.repair(a, T.foundry.hookRadius), 13), 0.12));
+        // Paired fingers on a pattern base, kept against the outside wall.
+        const r = 58 + L.widthAt(a) - 1.6;
+        blockMesh(b, 'drum', new BoxGeometry(2, 1, 3).rotateY((-a * Math.PI) / 180).translate(...L.feet(L.repair(a, r), 3.5)));
+        for (const delta of [-0.8, 0.8])
+          blockMesh(b, 'cover', between(L.feet(L.repair(a + delta, r), 4), L.feet(L.repair(a + delta, r - 0.65), 6.2), 0.38));
+      }
+    });
+    repairLine(b, gaps, surfaces, entry, end);
   });
   zone(b, 'last', 'LAST BAY', L.last, -3, 7, [-72, -3, -111], -2, ['repair', 'tunnel'], () => {
     slab(b, L.last, -3);

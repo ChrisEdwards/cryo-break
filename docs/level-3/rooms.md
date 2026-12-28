@@ -62,3 +62,15 @@ The padded jaws pivot from their trunnions when the player owns the quench gun. 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | TL1 · issue arch | 226 | 492,310 | 250 | 496,952 | 10 / 2 |
 | TL2 · ramp | 67 | 209,181 | 125 | 280,495 | 10 / 1 |
+
+## Repair line and pattern loft · first pass
+
+The six hanging loaders instance the Titan’s pelvis, legs and open torso. Alternate stations lose a shin or their side armour. The amber shutter is still the scripted placeholder. The high lane needs a wood finish and less fill.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RL1 · split | 140 | 283,596 | 163 | 283,722 | 10 / 1 |
+| RL2 · slot | 131 | 194,981 | 153 | 192,318 | 10 / 1 |
+| RL3 · patterns | 143 | 263,557 | 167 | 277,636 | 10 / 1 |
+| RL4 · loft | 118 | 198,336 | 142 | 226,914 | 10 / 1 |
+| RL5 · shutter | 85 | 33,145 | 116 | 45,161 | 10 / 1 |

@@ -1,3 +1,4 @@
+import { StrippedLoaders } from './repair-line';
 import { Cradle } from './tool-crib';
 import { Vent } from './quench-vent';
 import { titanSkin } from '../../render/titan';
@@ -22,6 +23,7 @@ export const foundryRefit: LevelDef = {
     override start() {
       super.start();
       for (const { object } of g.level.live) {
+        if (object instanceof StrippedLoaders) object.dress();
         if (object instanceof Vent) object.restore(g.flags);
         if (object instanceof Cradle) object.issued = () => g.weapons.owned.has('quench');
       }
