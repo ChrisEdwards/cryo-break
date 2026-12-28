@@ -177,7 +177,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .rotateY((-a * PI) / 180)
         .translate(x, 8.59, z),
       0xe7edff,
-      1.24,
+      0.62,
     );
     if (a >= 174 && a <= 214) {
       const radius = 58 + L.widthAt(a) - 1.36;

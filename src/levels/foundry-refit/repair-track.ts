@@ -109,11 +109,11 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
   ];
   // Lower the return over the clear floor beyond the last loaded stop.
   const rise = (t: number) => (r === 51 || r === 56 ? -4.46 * Math.max(0, (t - 215) / (end - 215)) : r < 5 ? -4.46 : 0);
-  const bar = (s: V2[]) =>
+  const bar = (s: V2[], from = a, to = end) =>
     ringBar(
       s.map(([u, v]) => [r + u, v]),
-      a,
-      end,
+      from,
+      to,
       { step: r < 5 ? 6 : 1.5, bevel: 0, rise },
     ).translate(x, railY, z);
   p.add('foundryOrange', bar(section), { wear: 0.93 });
@@ -126,19 +126,25 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
       [-0.145, 0.294],
     ]),
   );
-  if (r === 56)
-    p.lens(
-      bar([
-        [-0.239, -0.285],
-        [-0.143, -0.285],
-        [-0.143, -0.253],
-        [-0.239, -0.253],
-      ]),
-      0xfff4df,
-      1.56,
-    );
   const n = Math.ceil(((end - a) * angle(r)) / 1.44);
+  const pitch = (end - a) / n;
   for (const [i, t] of span(a, end, n).entries()) {
+    if (r === 56 && i % 3 === 1 && i + 1 < n) {
+      p.lens(
+        bar(
+          [
+            [-0.227, -0.28],
+            [-0.174, -0.28],
+            [-0.174, -0.253],
+            [-0.227, -0.253],
+          ],
+          t + 0.28,
+          Math.min(end - 0.12, t + 3 * pitch - 0.28),
+        ),
+        0xfff4df,
+        0.78,
+      );
+    }
     const q = new Part();
     q.add('castGrey', box(0.415, 0.36, 0.053, 0).translate(0, 0, 0));
     if (i % 3 === 1) {
