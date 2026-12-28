@@ -47,21 +47,21 @@ export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: numbe
       yaw = -Math.atan2(v - z, u - x);
     const q = new Part();
     q.add('hullBlack', box(w, depth, 0.15, 0).translate(w / 2, -depth / 2, 0));
-    q.add('railSteel', box(w, 0.074, 0.37, 0.012).translate(w / 2, -depth, 0), { shade: 0.68 });
+    q.add('railSteel', box(w, 0.074, 0.37, 0.012).translate(w / 2, -depth, 0), { shade: id === 'repair' ? 0.26 : 0.68 });
     if (id === 'repair') {
       const bays = Math.ceil(w / 3.5),
         span = w / bays;
-      q.add('steel', box(w, 0.34, 0.14, 0).translate(w / 2, -1.68, 0), { shade: 0.58 });
-      for (const h of [-1.5, -1.86]) q.add('railSteel', box(w, 0.065, 0.37, 0).translate(w / 2, h, 0), { shade: 0.56 });
+      q.add('hullBlack', box(w, 0.45, 0.22, 0).translate(w / 2, -1.68, 0), { shade: 0.58 });
+      for (const h of [-1.5, -1.86]) q.add('railSteel', box(w, 0.095, 0.46, 0).translate(w / 2, h, 0), { shade: 0.27 });
       for (let j = 0; j < bays; j++) {
         const a = (j + 0.5) * span;
         q.add(
-          'steel',
-          box(Math.hypot(span, 1.14), 0.19, 0.14, 0.014)
+          'hullBlack',
+          box(Math.hypot(span, 1.14), 0.26, 0.22, 0.014)
             .rotateZ((j % 2 ? 1 : -1) * Math.atan2(1.14, span))
             .translate(a, -1.05, 0),
         );
-        q.add('castGrey', box(0.57, 0.41, 0.21, 0.023).translate(j * span, -1.63, 0));
+        q.add('charcoal', box(0.57, 0.41, 0.21, 0.023).translate(j * span, -1.63, 0));
       }
     }
     if (low) {

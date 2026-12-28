@@ -61,7 +61,9 @@ export function castingCart() {
     [0.89, 1.36, 0.52],
   ];
   const corner = (i: number, j: number): V3 => {
-    const [w, d, y] = rows[j], a = i * PI / 64, t = j / 8;
+    const [w, d, y] = rows[j],
+      a = (i * PI) / 64,
+      t = j / 8;
     const flat = (v: number) => sign(v) * pow(abs(v), 0.52 - 0.37 * t);
     const fold = sin(14 * a + t) + 0.47 * sin(23 * a - t * 2) + 0.26 * sin(31 * a);
     const drape = 0.044 * t * fold;
@@ -71,11 +73,30 @@ export function castingCart() {
   };
   for (let i = 0; i < 128; i++)
     for (let j = 0; j < rows.length - 1; j++) {
-      const u = i / 16, v = j * 0.23;
-      cloth.flat(corner(i+1,j+1), corner(i,j+1), corner(i,j), corner(i+1,j),
-        [[u+0.0625,v+0.23], [u,v+0.23], [u,v], [u+0.0625,v]], 0.51 + 0.08 * cos(i * 0.69 + j * 0.24));
+      const u = i / 16,
+        v = j * 0.23;
+      cloth.flat(
+        corner(i + 1, j + 1),
+        corner(i, j + 1),
+        corner(i, j),
+        corner(i + 1, j),
+        [
+          [u + 0.0625, v + 0.23],
+          [u, v + 0.23],
+          [u, v],
+          [u + 0.0625, v],
+        ],
+        0.51 + 0.08 * cos(i * 0.69 + j * 0.24),
+      );
     }
   p.add('jacketGrey', cloth.build(), { frost: 0.035, shade: 0.58 });
-  p.add('rubberGrey', tube(Array.from({length: 129}, (_, i) => corner(i, 8)), 0.014, 6));
+  p.add(
+    'rubberGrey',
+    tube(
+      Array.from({ length: 129 }, (_, i) => corner(i, 8)),
+      0.014,
+      6,
+    ),
+  );
   return p;
 }

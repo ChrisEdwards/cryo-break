@@ -1,3 +1,5 @@
+import { foundryFlood } from '../kit/foundry-fittings';
+import { glint } from '../kit/glints';
 import { laneLadders } from './lane-ladders';
 import { loadTest } from './load-test';
 import { DoubleSide, MeshBasicMaterial, PlaneGeometry } from 'three';
@@ -25,6 +27,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     name: 'service-deck',
     outline: L.repairOutline,
     levels: [-3, 0, 3],
+    wet: { film: 0.75, rough: 0.24 },
   });
   for (const s of surfaces) {
     b.geo(floor, quads([...s.top, ...s.ramps]));
@@ -41,12 +44,12 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   deck(b, floor, end, -3);
   deck(b, floor, L.loft, 3);
   const p = new Part();
-  for (const a of [181, 191, 197, 213, 229]) {
+  for (const a of [181, 187, 197, 213, 229]) {
     const [x, z] = L.repair(a, 58 - L.widthAt(a) + 0.28);
     const rail = new Part();
     rail.add('hullBlack', box(1.6, 0.23, 0.36).translate(0, 0, -0.11));
     rail.lens(box(1.43, 0.059, 0.18).translate(0, -0.121, 0), 0xe4f1ff, 1.65);
-    rail.lamp(0, -0.85, 1.9, 0xe0edff, a === 191 ? 54 : 31, 14);
+    rail.lamp(0, -0.85, 1.9, 0xe0edff, a === 187 ? 32 : 21, 14);
     p.merge(rail, x, 1.89, z, PI / 2 - (a * PI) / 180);
   }
   const [a, c] = L.bayEntry,
@@ -57,10 +60,10 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     'glass',
     () =>
       new MeshBasicMaterial({
-        color: 0x172432,
+        color: 0x101419,
 
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.31,
         side: DoubleSide,
         depthWrite: false,
       }),
@@ -87,10 +90,11 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .translate(x, 0, z),
       { castShadow: false },
     );
-    for (const side of [-1, 1]) q.decal({ kind: 'frost', w: 0.54, h: 0.42, seed: 3 }, w / 2 + side * (w / 2 - 0.37), -1.8, 0.014);
+    for (const side of [-1, 1])
+      q.decal({ kind: 'frost', w: 0.63, h: 0.25, seed: 3, strength: 0.46 }, w / 2 + side * (w / 2 - 0.37), -1.94, 0.014);
     if (i === 3) {
       q.add('hullBlack', box(2.8, 0.58, 0.23).translate(w / 2, 1.85, 0.18));
-      q.lens(box(2.61, 0.43, 0.025).translate(w / 2, 1.85, 0.31), 0xffda8e, 0.94);
+      q.lens(box(2.61, 0.43, 0.025).translate(w / 2, 1.85, 0.31), 0xffb13a, 0.35);
       q.decal({ kind: 'stencil', text: 'LOAD TEST', size: 0.285, color: 0x121213, worn: 0 }, w / 2, 1.85, 0.34);
       q.decal({ kind: 'warning', title: 'STAND CLEAR', w: 1.32, h: 0.19 }, w / 2, -2.12, 0.32);
     }
@@ -145,15 +149,40 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   loadTest(b);
   repairTrack(b);
   patterns(b);
+  for (const a of [163, 178, 196, 212, 229]) {
+    const r = 58 + L.widthAt(a) - 1.35;
+    shopFlood(b, L.feet(L.repair(a, r), 8.3), L.feet(L.repair(a - 2, 52), -3), a === 163 ? 3100 : 4700, 0.32, 24, 13, 0.002);
+    const bank = new Part();
+    bank.add('steel', box(1.73, 0.17, 1.69).translate(0, -0.56, -0.69));
+    bank.add('hullBlack', box(1.84, 1.61, 0.48).translate(0, -0.36, -1.26));
+    bank.lamp(0, -0.61, 0.37, 0xe3efff, a === 163 ? 53 : 82, 10);
+    p.merge(bank, ...L.feet(L.repair(a, r), 8.3), -PI / 2 - (a * PI) / 180);
+  }
+  // The upper deck masks the high floods from below. Aim a second bank
+  // off the fascia to cut across the traffic lane beneath the chains.
+  for (const a of [172, 184, 200, 212, 224]) {
+    const y = a === 224 ? -1.32 : 2.29;
+    const seat = new Part();
+    seat.add('hullBlack', box(0.78, 1.12, 0.28).translate(0, -0.21, -0.53));
+    seat.add('steel', box(0.73, 0.14, 0.81).translate(0, -0.54, -0.26));
+    seat.merge(foundryFlood(0.64));
+    glint(seat, [-0.22, 0, 0.16], [0.22, 0, 0.16], 0xe2edff, 63);
+    p.merge(seat, ...L.feet(L.repair(a, 58.48), y), -PI / 2 - (a * PI) / 180);
+    const t = (a * PI) / 180;
+    b.lamp(L.feet(L.repair(a, 58.13), y - 0.26), 0xe8f2ff, a === 224 ? 210 : 1350, 15, {
+      spot: { dir: [-Math.cos(t) * 0.802, -0.597, -Math.sin(t) * 0.802], angle: 0.35, len: 12, beam: 0.011 },
+    });
+  }
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
-  for (const a of [164, 194, 206, 235]) {
+  for (const a of [164, 235]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
     shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 2, 56), 2.9), 580, 0.54, 17, 13);
   }
   // One high key through the open cage, with a subdued bank for the dark side.
   for (const a of [166, 174, 182, 190, 198, 206, 214, 230]) {
     const at = L.repair(a + 2.3, 58.45);
-    shopFlood(b, L.feet(at, a === 182 ? 10.8 : 11.2), L.feet(L.repair(a - 3, 53.5), -3), a === 182 ? 3240 : 2850, 0.36, 23, 13);
+    if ([166, 182, 198, 214].includes(a))
+      shopFlood(b, L.feet(at, a === 182 ? 10.8 : 11.2), L.feet(L.repair(a - 3, 53.5), -3), a === 182 ? 3240 : 2850, 0.36, 23, 13);
     const [x, z] = L.repair(a, 61.3);
     p.add('railSteel', box(0.14, 4.27, 0.14).translate(x, 10.88, z));
     p.add(
@@ -174,15 +203,16 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
       const work = new Part();
       work.add('hullBlack', box(2, 0.32, 0.83, 0.048).translate(0.6, 0, 0));
       work.lens(box(0.68, 0.066, 0.72).translate(0, -0.176, 0), 0xe2edff, 1.7);
-      work.lamp(-1.46, -1.2, 0, 0xe8efff, 86, 12);
+      work.lamp(-1.46, -1.2, 0, 0xe8efff, 62, 12);
       p.merge(work, ...L.feet(L.repair(a, radius), 8.41), (-a * PI) / 180);
     }
-    p.lamp(x, 7.53, z, 0xfff6ea, 43, 15);
+    p.lamp(x, 7.53, z, 0xfff6ea, 21, 15);
   }
   p.merge(castingCart(), ...L.feet(L.repair(235, 63.62), -3), (-235 * PI) / 180);
   shopFlood(b, L.feet(L.repair(234, 63.43), 5.65), L.feet(L.repair(235, 62.12), -3), 760, 0.49, 15, 13);
+  shopFlood(b, L.feet(L.repair(232, 57), 6.3), [-74.3, -1.4, -109], 330, 0.38, 14, 13, 0.003);
   const frame = foundryDoorFrame(Math.hypot(dx, dz), 7, 'amber');
-  for (const s of [-1, 1]) frame.lamp(s * (Math.hypot(dx, dz) / 2 - 0.38), 7.17, -1.34, 0xffb758, 19, 10);
+  for (const s of [-1, 1]) frame.lamp(s * (Math.hypot(dx, dz) / 2 - 0.38), 6.2, -2.15, 0xffce79, 16, 10);
   frame.place(b, [(a[0] + c[0]) / 2, -3, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
   p.place(b, [0, 0, 0]);
   b.live(new StrippedLoaders(), L.feet(L.repair(190, 56), 6));

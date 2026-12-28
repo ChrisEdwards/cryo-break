@@ -13,9 +13,10 @@ type Wood = (g: G) => void;
 // Cut the whole pattern from a laminated blank. The same growth rings
 // continue round corners, including across the end of each strip.
 function maple() {
-  const m = new MeshStandardMaterial({ color: 0xb57235, roughness: 0.81 });
+  const m = new MeshStandardMaterial({ color: 0xb77d40, roughness: 0.81 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = 'varying vec3 blank;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nblank=position;');
+    s.vertexShader =
+      'varying vec3 blank;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nblank=position;');
     s.fragmentShader =
       'varying vec3 blank;\n' +
       s.fragmentShader.replace(
@@ -30,32 +31,47 @@ function maple() {
  float drift=.004*sin(blank.x*9.+blank.z*2.)+.001*sin(34.*blank.x+blank.y);
  float ring=length(vec2(blank.z*.75+drift,blank.y+.06*sin(blank.x*.9)))*690.;
  float grain=sin(ring+1.8*sin(ring*.21))*(1.-smoothstep(.8,3.,fwidth(ring)));
- diffuseColor.rgb*=1.+fade*((lot-.5)*.36-.48*seam)+.112*grain;
+ diffuseColor.rgb*=1.+fade*((lot-.5)*.61-.48*seam)+.112*grain;
  `,
       );
   };
   return m;
 }
 function large(p: Part, wood: Wood, i: number) {
-  for (const y of [0.12, 0.91]) p.add('steel', box(1.96, 0.16, 2.97, 0.028).translate(0, y, 0));
-  for (const x of [-0.89, 0.89]) {
-    for (const z of [-1.36, 0, 1.36]) {
-      p.add('hullBlack', box(0.18, 0.87, 0.2).translate(x, 0.46, z));
-      for (const y of [0.23, 0.77])
+  if (i === 0) {
+    for (const z of [-0.8, 0.8]) {
+      p.add('hullBlack', box(1.94, 0.22, 0.95, 0.045).translate(0, 0.12, z));
+      for (const x of [-0.45, 0.45]) {
+        p.add('charcoal', box(0.12, 0.48, 0.91).translate(0.45 + x, 0.27, z));
         p.add(
-          'cutSteel',
-          rod(0.048, 0.042, 6)
-            .rotateZ((-Math.sign(x) * PI) / 2)
-            .translate(x * 1.09, y, z),
+          'railSteel',
+          rod(0.054, 0.12, 6)
+            .rotateZ(Math.PI / 2)
+            .translate(0.47 + x, 0.32, z),
+        );
+      }
+    }
+  } else {
+    for (const y of [0.12, 0.91]) p.add('hullBlack', box(1.96, 0.16, 2.97, 0.028).translate(0, y, 0));
+    for (const x of [-0.89, 0.89]) {
+      for (const z of [-1.36, 0, 1.36]) {
+        p.add('hullBlack', box(0.18, 0.87, 0.2).translate(x, 0.46, z));
+        for (const y of [0.23, 0.77])
+          p.add(
+            'cutSteel',
+            rod(0.048, 0.042, 6)
+              .rotateZ((-Math.sign(x) * PI) / 2)
+              .translate(x * 1.09, y, z),
+          );
+      }
+      for (const z of [-0.68, 0.68])
+        p.add(
+          'railSteel',
+          box(0.08, 0.1, 1.42)
+            .rotateX(Math.sign(z) * 0.45)
+            .translate(x, 0.52, z),
         );
     }
-    for (const z of [-0.68, 0.68])
-      p.add(
-        'railSteel',
-        box(0.08, 0.1, 1.42)
-          .rotateX(Math.sign(z) * 0.45)
-          .translate(x, 0.52, z),
-      );
   }
   if (i % 3 === 1) {
     const wheel = (g: G) => wood(g.rotateZ(PI / 2).translate(0.2, 2.21, 0));
@@ -119,25 +135,27 @@ function large(p: Part, wood: Wood, i: number) {
     p.add('steel', box(0.28, 1.01, 0.19).translate(0.32, 1.49, 0.37));
   } else
     for (const z of [-0.8, 0.8]) {
-      const point = (k: number, w: number): V2 => [0.55 - 1.24 * (1 - cos(k * 0.115)) + w * cos(k * 0.115), 0.99 + (2.1 + w) * sin(k * 0.115)];
-      const steps = Array.from({ length: 14 }, (_, k) => k);
+      const point = (k: number, w: number): V2 => [
+        0.45 - 1.54 * (1 - cos(k * 0.044)) + w * cos(k * 0.044),
+        0.22 + (3.35 + w) * sin(k * 0.044),
+      ];
+      const steps = Array.from({ length: 27 }, (_, k) => k);
       wood(
-        plate([...steps.map((k) => point(k, 0.24)), ...steps.reverse().map((k) => point(k, -0.24))], 0.72, { c: 0.03, back: true }).translate(
-          0,
-          0,
-          z + 0.36,
-        ),
+        plate([...steps.map((k) => point(k, 0.24)), ...steps.reverse().map((k) => point(k, -0.24))], 0.72, {
+          c: 0.03,
+          back: true,
+        }).translate(0, 0, z + 0.36),
       );
-      for (const k of [1, 6, 11]) {
+      for (const k of [2, 12, 23]) {
         const [x, y] = point(k, 0);
         p.add(
           'hullBlack',
-          box(0.52, 0.092, 0.76)
-            .rotateZ(k * 0.115)
+          box(0.54, 0.109, 0.78)
+            .rotateZ(k * 0.044)
             .translate(x, y, z),
         );
       }
-      for (const k of [2, 4, 8, 10, 12])
+      for (const k of [3, 7, 10, 15, 18, 21, 25])
         p.add(
           'leather',
           rod(0.043, 0.74, 9)
@@ -346,7 +364,7 @@ function bench(p: Part, wood: Wood) {
     ).translate(0, 5.09, 0.71),
   );
   p.lens(rod(0.144, 0.047).translate(0, 5.055, 0.71), 0xffbf73, 2.1);
-  p.lamp(0, 4.92, 0.98, 0xffac58, 13, 4.7);
+  p.lamp(0, 4.92, 0.98, 0xff9c32, 14, 3.9);
 }
 
 export function patterns(b: LevelBuilder) {
@@ -367,38 +385,55 @@ export function patterns(b: LevelBuilder) {
       wood = blank(r.matrix),
       w = r.length;
     if (r.edge === 3) {
-      const m = new Matrix4().makeTranslation(w / 2, 0, 0);
+      const m = new Matrix4().makeScale(1.29, 1.18, 1.13).setPosition(w / 2, -0.54, 0);
+      b.physics.addStaticBox(
+        new Vector3(...r.at(w / 2, 3.59, 0.54)),
+        new Vector3(1.7, 0.59, 0.46),
+        new Quaternion().setFromRotationMatrix(r.matrix),
+      );
       bench(p, blank(r.matrix.clone().multiply(m)));
       p.place(b, r.matrix.clone().multiply(m));
       continue;
     }
     const start = 0.14 + (r.edge === 2 || r.edge === 4 ? 0.38 : 0);
-    b.physics.addStaticBox(new Vector3(...r.at(w / 2, 4.98, 0.29)),
-      new Vector3(w / 2 - start + 0.06, 1.98, 0.29), new Quaternion().setFromRotationMatrix(r.matrix));
+    b.physics.addStaticBox(
+      new Vector3(...r.at(w / 2, 4.98, 0.29)),
+      new Vector3(w / 2 - start + 0.06, 1.98, 0.29),
+      new Quaternion().setFromRotationMatrix(r.matrix),
+    );
     for (let k = 0; k <= 3; k++) {
       const x = start + ((w - 2 * start) * k) / 3;
-      p.add('steel', box(0.085, 3.96, 0.095).translate(x, 4.98, 0.525));
+      p.add('hullBlack', box(0.085, 3.96, 0.095).translate(x, 4.98, 0.525));
       p.add('castGrey', box(0.16, 0.17, 0.21).translate(x, 3.085, 0.51));
     }
     for (let j = 0; j <= 6; j++) {
       const y = 3.32 + j * 0.58;
-      p.add('steel', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
-      p.add('railSteel', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
+      p.add('hullBlack', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
+      p.add('charcoal', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
       if (j === 6) {
         fringe(p, [start, y, 0.54], [w - start, y, 0.54], { density: 10, cover: 0.66, max: 0.155, seed: r.edge });
         continue;
       }
-      for (let k = 0, x = start + 0.32; x < w - start - 0.18; k++, x += 0.54) {
+      for (let k = 0, x = start + 0.18; x < w - start - 0.14; k++, x += 0.336) {
         const seed = j * 47 + r.edge * 97 + k * 31;
-        if (seed % 13 === 0) continue;
-        small((g) => wood(g.rotateY(0.39 * sin(seed)).translate(x, y + 0.038, 0.28)), seed % 9);
+
+        small(
+          (g) =>
+            wood(
+              g
+                .scale(0.68, 0.95, 0.84)
+                .rotateY(0.21 * sin(seed))
+                .translate(x, y + 0.038, 0.28),
+            ),
+          seed % 9,
+        );
       }
     }
     if (r.edge <= 2) {
       for (const x of [0.55, w / 2, w - 0.55]) p.add('steel', box(0.14, 0.27, 3.99).translate(x, 7.08, 1.95));
       p.add('hullBlack', box(1.51, 0.135, 0.26).translate(w / 2, 6.9, 1.94));
       p.lens(box(1.36, 0.026, 0.22).translate(w / 2, 6.82, 1.94), 0xe2edff, 1.1);
-      p.lamp(w / 2, 5.86, 1.94, 0xd8e6ff, r.edge === 1 ? 14 : 6, 7);
+      p.lamp(w / 2, 5.86, 1.94, 0xd8e6ff, r.edge === 1 ? 11 : 4, 7);
     }
     p.place(b, r.matrix, 0, { shadow: false });
   }

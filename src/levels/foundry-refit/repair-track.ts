@@ -51,12 +51,12 @@ function chain(p: Part, x: number, top: number, base: number) {
   );
   for (let i = 0; i < n; i++)
     p.add(
-      'railSteel',
+      'hullBlack',
       link
         .clone()
         .rotateY((i * PI) / 2 + 0.2)
         .translate(x, top - (i + 0.5) * step, 0),
-      { shade: 0.73 },
+      { shade: 0.36 },
     );
 }
 function hook(p: Part, y: number) {
@@ -163,17 +163,44 @@ export function repairTrack(b: LevelBuilder) {
   track(p, T.foundry.hookRadius, 164, 223);
   for (const [i, { a, r, y }] of loads.entries()) {
     const q = new Part();
-    trolley(q, true);
+    if (r === 53.5) {
+      // The transfer carriage spans both rails at the low inspection point.
+      for (const x of [-2.5, 2.5]) {
+        const end = new Part();
+        trolley(end, false);
+        q.merge(end, x, 0, 0);
+      }
+      q.add('foundryOrange', box(5.58, 0.28, 0.36).translate(0, -0.56, 0));
+    } else trolley(q, true);
     const centre = y - railY;
-    for (const s of [-1, 1]) chain(q, 0.78, -0.56, centre + 0.92);
+    for (const s of [-1, 1]) chain(q, s * 0.78, -0.56, centre + 0.92);
     q.add('steel', box(0.35, 0.23, 0.41, 0.04).translate(0, centre - 0.85, 0));
     chain(q, 0, centre - 0.89, centre - 1.83);
     hook(q, centre - 1.83);
+    if (i % 2) {
+      const sign = i === 3 ? -1 : 1;
+      q.add('foundryAmber', box(0.13, 0.68, 0.83, 0.045).translate(sign * 1.04, centre, 0), { shade: 0.56, wear: 0.95 });
+      for (const z of [-0.24, 0, 0.24])
+        q.add(
+          'rubber',
+          tube(
+            [
+              [sign * 1.1, centre + 0.27, z],
+              [sign * 1.28, centre + 0.39, z],
+              [sign * 1.35, centre - 0.49, z],
+              [sign * 1.12, centre - 0.64, z],
+            ],
+            0.044,
+            7,
+          ),
+        );
+    }
     fringe(q, [1.05, centre - 0.77, -0.89], [1.05, centre - 0.77, 0.89], { max: 0.39, density: 10, cover: 0.52, seed: 15 + i });
     p.merge(q, ...feet(repair(a, r), railY), -angle(a));
   }
   for (const a of stations)
     for (const radius of [51, T.foundry.hookRadius]) {
+      if (a === 190 && radius === 51) continue;
       const q = new Part();
       trolley(q, false);
       const h = (radius === 51 ? 2.57 : 7.45) - railY;
@@ -185,6 +212,6 @@ export function repairTrack(b: LevelBuilder) {
   trolley(empty, false);
   chain(empty, 0, -0.52, -2.24);
   hook(empty, -2.24);
-  p.merge(empty, x + 2.5 * cos(angle(326)), railY - 4.46, z + 2.5 * sin(angle(326)), -angle(326));
+  p.merge(empty, ...feet(repair(234, 56), railY - (4.46 * 19) / 21), -angle(234));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

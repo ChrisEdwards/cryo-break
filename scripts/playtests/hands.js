@@ -75,7 +75,7 @@ const mantle = (from, at, yaw) => ({ name: 'mantle', run: async (snap) => {
 const valve = [0.18, 0.5, 0.9, 1.2, 1.5, 1.8, 2.2, 2.5], lever = [0.08, 0.16, 0.3, 0.42];
 const uses = {
   'wake-cycle': () => [work('crane_drive', 'crane-lever', lever), press('exit', 'lift-button')],
-  'foundry-refit': () => [press('freight_go', 'lift-button')],
+  'foundry-refit': () => [...ladders.map((_, i) => climb(i, 'repair-' + (i + 1))), press('freight_go', 'lift-button')],
   foundry: () => [press('exit', 'lift-button')],
   'climb-course': () => {
     // nothing in the game has a crank yet: hang one beside the lever

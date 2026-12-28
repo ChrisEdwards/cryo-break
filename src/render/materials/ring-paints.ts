@@ -168,7 +168,7 @@ export const RING_PAINTS = p({
   hullBlack: { layer: 'steel', tint: 0x2c2d30, metal: 0.22, rough: 0.06, relief: 0.22, wear: 'chipped' },
   foundryOrange: { layer: 'kilnEnamel', tint: 0xb0651f, metal: 0.08, rough: 0.1, relief: 0.6, wear: 'chipped' },
   foundryBlue: { layer: 'steel', tint: 0x1f3458, metal: 0.1, rough: 0.12, relief: 0.25, wear: 'chipped' },
-  foundryAmber: { layer: 'kilnEnamel', tint: 0xc9811a, metal: 0.08, rough: 0.12, relief: 0.6, wear: 'chipped' },
+  foundryAmber: { layer: 'kilnEnamel', tint: 0xc59527, metal: 0.08, rough: 0.12, relief: 0.6, wear: 'chipped' },
   sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },
   cutSteel: { layer: 'brushed', tint: 0xd3d4d2, metal: 0.69, rough: -0.08, wear: 'polish' },
   foundryDeck: { layer: 'treadSteel', tint: 0x535863, metal: 0.48, wear: 'polish' },

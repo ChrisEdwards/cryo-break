@@ -86,7 +86,7 @@ export function foundryLeaves(w: number, h: number, kind: FoundryDoor, open = 0)
         for (let x=-W+0.16;x<W;x+=0.36) q.add('steel',hexBolt(0.018,0.006).translate(x,s*(H-0.14),0.114));
       }
       if (!freight) {
-        const rows = Math.max(2,Math.round(h/1.8)), step = (h-0.64)/rows;
+        const rows = amber ? 3 : Math.max(2,Math.round(h/1.8)), step = (h-0.64)/rows;
         for (let i=0;i<rows;i++) {
           const y = -H+0.32+(i+0.5)*step;
           q.add(paint,box(span-0.26,step-(amber ? 0.068 : 0.026),0.019,0.008).translate(0,y,0.088),amber ? { shade: 0.46+i*0.025, wear: 0.96 } : {slide:true});

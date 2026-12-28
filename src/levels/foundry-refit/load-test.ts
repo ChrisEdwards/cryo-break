@@ -116,8 +116,8 @@ export function loadTest(b: LevelBuilder) {
   p.add('steel', rod(0.095, 0.34, 12).translate(2.03, -0.95, 0.8));
   p.add('cutSteel', rod(0.19, 0.06, 16).translate(2.03, -0.67, 0.8));
   for (let i = 0; i < 5; i++) {
-    p.add(i === 2 ? 'foundryAmber' : 'castGrey', rod(0.42, 0.139, 24).translate(2.03, -1.54 + i * 0.142, 0.8));
-    p.add('railSteel', rod(0.39, 0.014, 24).translate(2.03, -1.55 + i * 0.142, 0.8));
+    p.add(i === 2 ? 'foundryAmber' : 'castGrey', rod(0.42, 0.142, 24).translate(2.03, -1.54 + i * 0.142, 0.8));
+    p.add('railSteel', rod(0.39, 0.018, 24).translate(2.03, -1.55 + i * 0.142, 0.8));
   }
   p.add('charcoal', box(0.24, 2.88, 0.14).translate(2.58, -0.39, 0.63));
   for (let i = 0; i < 26; i++) p.add('cream', box(i % 5 ? 0.083 : 0.2, 0.025, 0.019, 0).translate(2.55, -1.68 + i * 0.1, 0.71));
@@ -203,6 +203,10 @@ export function loadTest(b: LevelBuilder) {
     new Vector3(...origin).add(new Vector3(Math.sin(turn) * 0.45, 0.71, Math.cos(turn) * 0.45)),
     new Vector3(0.71, 0.71, 0.39),
     new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn),
+  );
+  b.physics.addStaticBox(
+    new Vector3(...origin).add(new Vector3(Math.sin(turn) * 1.36, 0.36, Math.cos(turn) * 1.36)),
+    new Vector3(0.21, 0.36, 0.21),
   );
   desk.place(b, origin, turn);
 }
