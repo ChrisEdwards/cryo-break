@@ -66,7 +66,7 @@ describe('downloads', () => {
     for (const { id } of LEVELS) { expect(LEVEL_FILES[id], id).toBeDefined(); for (const f of [...LEVEL_FILES[id]!, `loading/${id}.avif`]) expect(PUBLIC).toContain(`../public/${f}`); }
   });
   it('lists the surfaces Hydroponics asks for, and the level comes in as many sections as it says', async () => {
-    const method = () => {}; vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    const method = () => {}; vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     const p = new Physics(); await p.init();
     expect([...hydroponicsSections(new LevelBuilder(p))]).toHaveLength(SECTIONS);
     for (const layer of ringSurfaces()) expect(LEVEL_FILES.hydroponics).toContain(`textures/ring/${layer}.color.avif`);

@@ -35,7 +35,10 @@ const yaw = -2.89;
 export class Casting {
   titan?: Titan;
   private scenes!: ReturnType<typeof story>;
-  onEmit(id: string) { this.scenes?.event(id); }
+  onEmit(id: string) {
+    if (id === L.FREIGHT.signal && !this.g.flags.has('titan_dead')) return false;
+    this.scenes?.event(id);
+  }
   onCard(card: string) { if (card === 'amber') this.g.emit('cache_open'); }
   musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : 'forge'; }
   dispose() { this.scenes?.dispose(); }
@@ -348,7 +351,7 @@ export class Casting {
   }
   objective() {
     return this.g.flags.has('titan_dead')
-      ? 'Enter the freight lift.'
+      ? 'Board the freight lift and pull the lever.'
       : this.titan
         ? 'Destroy the Titan to open the lift.'
         : !this.g.cards.has('cyan')

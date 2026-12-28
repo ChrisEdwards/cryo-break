@@ -3,6 +3,7 @@ import { displayRatio, setOutputSize } from './render/output-size';
 import { Warming, compileScene } from './render/moving-shadow-draws';
 import { ShaderWatch } from './render/shader-watch';
 import { easels, openStudio, paintsDry, staffed } from './render/painters';
+import { signFont } from './render/sign-font';
 import { breathe, wait } from './boot/breathe';
 import { fetchAll, fileList, missing } from './boot/downloads';
 import type { Graphics } from './boot/graphics';
@@ -99,6 +100,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   const padMenu = new ControllerMenu({ turnTab: (by) => settings?.turn(by), disarm: () => disarm(), sound: (name) => audio.play(name, { volume: name === 'ui_click' ? 0.25 : 0.5 }) });
   const hud = new Hud();
   screen.progress.count('engine', 2, 3); await breathe();
+  await signFont(); // before anything is lettered
   const mats = createMaterials(renderer) as unknown as Record<string, THREE.Material>;
   const env = createEnvironment(renderer);
   const keepTex = new Set<THREE.Texture>([env]);

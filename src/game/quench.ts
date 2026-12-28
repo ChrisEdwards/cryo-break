@@ -22,6 +22,13 @@ const MELT = 1.4;
 
 interface Spike { at: THREE.Vector3; turn: THREE.Quaternion; r: number; long: number; wide: number }
 
+/** How much of its frost a burst gives a robot `d` metres away. A canister sets itself off beside a robot it passes, and that has
+ *  to freeze it like a hit: at 1 m a drone used to get 94 of the 100 it takes, and flew on, white. */
+export function burstShare(d: number) {
+  const { fuse, radius } = T.quench;
+  return d <= fuse ? 1 : 1 - 0.5 * (d - fuse) / (radius - fuse);
+}
+
 /** one sheet of ice: a fan of arms, each laid over the ground step by step, and up a wall if it meets one */
 class IceSheet {
   readonly centre = new THREE.Vector3();
@@ -218,7 +225,7 @@ export class Quench {
       if (e.dead || e.suspended) continue;
       const { c, r } = e.nearestPart(p), d = Math.max(0, c.distanceTo(p) - r);
       if (e !== struck && (d > K.radius || !g.physics.los(p, c))) continue;
-      e.quenchHit(K.frost * (e === struck || e.holdsQuench ? 1 : 1 - 0.5 * d / K.radius));
+      e.quenchHit(K.frost * burstShare(e === struck || e.holdsQuench ? 0 : d));
       e.frostHold = K.cling;
       g.hud.hitmarker('hit');
     }

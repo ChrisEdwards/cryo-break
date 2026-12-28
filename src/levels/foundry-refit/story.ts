@@ -3,6 +3,7 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { GuideHandle, GuideLine } from '../../game/guided';
 import { T } from '../../tuning';
+import { FREIGHT } from './layout';
 import { lineClear, lines } from './lines';
 import { crossing, freight, inspection, warning } from './staging';
 
@@ -30,6 +31,7 @@ export function story(g: Game) {
     hushed = false;
     ride = fade = -1;
     hoist(0);
+    if (g.flags.has(FREIGHT.signal)) g.handGear.rearm(FREIGHT.signal); // back at the checkpoint, the lift waits for its lever again
     g.restraint.release('exit');
     g.hud.fade(0);
   }
@@ -115,7 +117,7 @@ export function story(g: Game) {
       }
       if (
         zone === 'lift' &&
-        g.flags.has('titan_dead') &&
+        g.flags.has(FREIGHT.signal) &&
         idle &&
         fade < 0 &&
         Math.hypot(p.x + 31.5, p.z + 70.5) < 4.5 &&

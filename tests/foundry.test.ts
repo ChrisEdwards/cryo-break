@@ -55,7 +55,7 @@ it('keeps the freight ropes out of shadow maps when the scene is rescanned', asy
   const scene = new THREE.Scene(), steel = new THREE.MeshStandardMaterial();
   const lift = new FreightLift({
     scene, physics, mats: new Proxy({}, { get: () => steel }), tagZone() {},
-    addLamp: () => ({ pos: new THREE.Vector3() }),
+    addLamp: () => ({ pos: new THREE.Vector3() }), handGear: { carry() {} },
   } as unknown as Game);
   castShadows(scene);
   const ropes = scene.children.filter((o) => o !== lift.root);
@@ -151,8 +151,10 @@ describe('Level 3 (foundry): the set pieces', () => {
     expect(level.lifts.some((l) => inHall(l.from[0], l.from[2]) && l.to[1] >= HALL.ring2 - 0.5)).toBe(true);
   });
 
-  it('the walk-in triggers exist: the ignition console and the exit', () => {
-    for (const id of ['ignite', 'exit']) expect(level.triggers.some((t) => t.id === id), id).toBe(true);
+  it('has a trigger for the ignition console, and a lever that starts the freight lift', () => {
+    expect(level.triggers.some((t) => t.id === 'ignite')).toBe(true);
+    expect(level.triggers.some((t) => t.id === 'exit')).toBe(false);
+    expect(level.handGear.some((h) => h.signal === 'exit')).toBe(true);
     expect(level.doors.find((d) => d.id === 'dGH')?.lockedUntil).toBe('titan_dead');
   });
 });

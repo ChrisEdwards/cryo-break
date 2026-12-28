@@ -2,6 +2,7 @@ import { T } from '../../tuning';
 import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockBox, blockMesh, registerBlockout, type Outline } from '../shared/blockout';
+import { startLever } from '../shared/start-lever';
 import { between, railing, sweep } from '../shared/blockout-round';
 import { floor } from './floor';
 import { entry } from './entry';
@@ -216,6 +217,8 @@ function casting(b: LevelBuilder) {
     slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
     for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,26,-77.5]);
     blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
+    const [x, y, z] = L.FREIGHT.pedestal;
+    b.handGear(startLever(L.FREIGHT.signal, { x, y, z, yaw: 0, front: 0.19 }));
     lights(b, [[-32, 7, -70]], 180);
   });
 }

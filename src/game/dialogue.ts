@@ -27,7 +27,7 @@ export interface LineOpts {
   priority?: Priority;
   /** seconds (dialogue clock) before the line may start. Lines queued behind it don't wait: in a conversation, queue the lot when the first is due */
   after?: number;
-  /** seconds of quiet after the line before it ends, however long that line runs (a silence that means something) */
+  /** seconds of quiet before this line, from the end of the one before it, however long that one ran (a silence that means something) */
   pause?: number;
   /** seconds the line may wait once eligible; then it is dropped as stale */
   maxWait?: number;

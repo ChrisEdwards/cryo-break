@@ -41,6 +41,7 @@ import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
 import { Restraint } from './control';
+import { walkingInto } from './door-intent';
 import { StationHeat } from './heat';
 import { COOLANT } from './coolant';
 import { HeatDirector } from './heat-director';
@@ -1269,7 +1270,8 @@ export class Game {
       if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);
       else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * (d.def.hatch ? 1 / d.def.hatch.seconds : 2.6));
       if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
-      if (near && !allowed && this.time.now - d.warned > 2.5) {
+      if (near && !allowed && this.time.now - d.warned > 2.5 && !p.dead
+        && walkingInto({ pos: d.base, size: d.def.size, axis: d.def.axis }, { feet: p.pos, eye, wish: p.wish, facing: p.forward() })) {
         const why = this.doorRefusal(d);
         if (why !== null) {
           d.warned = this.time.now; d.denied = 1.2; audio.play('door_locked', { pos: d.base });

@@ -92,6 +92,8 @@ export class Player {
   /** 0..1 how close to death (drives heartbeat, muffle, colour drain); smoothed */
   critical = 0; private beatT = 0; beatPulse = 0;
   private _wish = new THREE.Vector3();
+  /** the way you are steering, level and of unit length; zero when you aren't */
+  get wish(): Readonly<THREE.Vector3> { return this._wish; }
 
   constructor(private g: Game) {}
 

@@ -4,7 +4,9 @@ import { LIGHT } from '../../render/lighting';
 import { frostify } from '../../render/materials';
 import { WALL_T, type LevelBuilder } from '../../game/level';
 import type { Game } from '../../game/game';
-import { LiftCar, plateTexture, ROPE_HITCH, ROPE_OFFSETS } from './liftcar';
+import type { HandGearDef } from '../../game/hand-gear';
+import { startLever } from './start-lever';
+import { LiftCar, PEDESTAL, plateTexture, ROPE_HITCH, ROPE_OFFSETS } from './liftcar';
 
 /** The Deck 2 loading sill and the single landing above it. */
 export const SPIRE = {
@@ -19,6 +21,11 @@ export const SERVICE_RECESS = [-104.46, -102] as const;
 /** Wake Cycle and Hydroponics see the same car at different points along the same well. */
 export function makeSpireCar(g: Game, y: number, gateUp: boolean) {
   return new LiftCar(g, SPIRE.x, y, SPIRE.z, 0, { serviceRoof: true, gateUp });
+}
+
+/** The start lever on the front of the car's pedestal, at the bottom landing. */
+export function spireLever(signal: string): HandGearDef {
+  return startLever(signal, { x: SPIRE.x + PEDESTAL.x, y: SPIRE.y0, z: SPIRE.z + PEDESTAL.z, yaw: PEDESTAL.yaw, front: PEDESTAL.front });
 }
 
 /** Original lift well dimensions, guides and Deck 3 shutter, shared across the campaign handoff. */

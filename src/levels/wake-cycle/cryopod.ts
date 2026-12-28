@@ -400,7 +400,9 @@ export function lapBar(): Part {
   for (const k of [-1, 1]) { p.add('castGrey', at(box(0.04, 0.06, arm, 0.012), k * 0.56, 0, -arm / 2)); p.add('castGrey', at(cyl(0.05, 0.06, 16), k * 0.56, 0, 0, 0, 0, TURN)); }
   p.add('castGrey', at(box(1.1, 0.05, 0.05, 0.012), 0, 0, -arm));
   p.add('pad', at(box(0.7, 0.1, 0.1, 0.04), 0, 0.01, -arm + 0.02), { shade: 1.3 });
-  p.lens(at(box(0.08, 0.02, 0.012, 0.004), 0.22, 0.05, -arm - 0.055), 0xffb040, 2); // lock lamp on the bar
+  // The latch at its end, with the lock lamp let into it. (It was a strip hung 3 cm off the bar, and read as a stray yellow line.)
+  p.add('castDark', at(box(0.1, 0.075, 0.075, 0.012), 0.45, 0, -arm)).add('black', at(cyl(0.013, 0.004, 16), 0.45, 0.0385, -arm));
+  p.lens(at(cyl(0.008, 0.005, 16), 0.45, 0.04, -arm), 0xffb040, 1.2);
   return p;
 }
 

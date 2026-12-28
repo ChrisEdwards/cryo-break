@@ -17,7 +17,7 @@ describe('nothing holds the player for good', () => {
   for (const def of LEVELS) it(`Level ${def.number} (${def.id})`, async () => {
     const physics = new Physics(); await physics.init();
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     const b = new LevelBuilder(physics); def.build(b); physics.step();
     vi.unstubAllGlobals();
     const routes = CONFIGS[`../src/levels/${def.id}/playtest.json`]?.routes;

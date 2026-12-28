@@ -36,7 +36,7 @@ export function dressNursery(b: LevelBuilder) {
   const tiles: SeedlingTile[] = [], crops: FoliagePlanting[] = [];
   for (const bench of BENCHES) growBench(b, tiles, crops, bench);
   nurseryRack(b, tiles);
-  trayLine(b, tiles, crops);
+  trayLine(b);
   const north = (z: number) => z < NURSERY_Z - 13;
   for (const [anchor, mine] of [[at(9, 1, -4), (z: number) => !north(z)], [at(6, 1, -21), north]] as const) {
     b.foliage({ pos: anchor, plantings: crops.filter((c) => mine(c.pos[2])), frozen: true, wind: [0, 0] });
@@ -309,8 +309,9 @@ function sow(crops: FoliagePlanting[], [x, y, z]: V3, [w, d]: [number, number], 
   });
 }
 
-/** The overhead tray line carried seedlings from the intake to the tower bays. Its stopped carriers point the way. */
-function trayLine(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlanting[]) {
+/** The overhead tray line carried seedlings from the intake to the tower bays. Its stopped carriers point the way.
+ *  They hang empty: with seedlings in them, up among the lights, they read as plants growing out of the lamps. */
+function trayLine(b: LevelBuilder) {
   const Y = 4.05, p = new Part(), frost = 0.25, path = [[2.3, -2.2], [2.3, -13.6], [5.2, -16.6], [14.2, -16.6], [17.3, -13.4], [17.3, 1.0]] as const;
   for (let i = 1; i < path.length; i++) {
     const [ax, az] = path[i - 1]!, [bx, bz] = path[i]!, run = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax), q = new Part();
@@ -335,9 +336,6 @@ function trayLine(b: LevelBuilder, tiles: SeedlingTile[], crops: FoliagePlanting
     q.wash(JADE, 0.14, 1.1, 0.54, 0, -0.988, 0, 0, Math.PI / 2); // off the floor: nothing else lights it from below
     for (const s of [-1, 1]) { q.add('rubber', box(0.5, 0.07, 0.5, 0.01).translate(s * 0.27, -0.9, 0), { frost: 0.1 }); fringe(q, [-0.55, -0.985, s * 0.28], [0.55, -0.985, s * 0.28], { max: 0.2, seed: seed + s, cover: 0.6 }); }
     p.merge(q, x, Y, z, yaw, 0, tilt);
-    const dir: V2 = turned ? [1, 0] : [0, -1];
-    for (const s of [-1, 1]) tiles.push({ pos: at(x + dir[0] * s * 0.27, Y - 0.862, z + dir[1] * s * 0.27), yaw: s, scale: 1.25, height: 1.2, light: 0.75, rose: 0, shape: seed + s });
-    sow(crops, at(x, Y - 0.87, z), turned ? [0.86, 0.34] : [0.34, 0.86], turned ? [4, 2] : [2, 4], 0.2, seed);
   }
   p.place(b, at(0, 0, 0));
 }

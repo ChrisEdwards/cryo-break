@@ -479,7 +479,7 @@ export class Foundry implements LevelScript {
 
   objective() {
     const f = this.g.flags;
-    if (f.has('titan_dead')) return 'Through the quench channel to the heavy freight lift.';
+    if (f.has('titan_dead')) return 'Through the quench channel to the heavy freight lift. Pull the lever on its pedestal.';
     if (this.titan) return this.strike ? 'Its core is exposed: finish it.' : 'Survive the Titan. The coolant mains freeze what they spray.';
     if (this.ignT >= 0) return 'The furnace is lit.';
     if (f.has('clamps_released')) return 'Climb to furnace control on the upper ring and start the furnace.';

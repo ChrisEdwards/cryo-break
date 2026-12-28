@@ -58,7 +58,7 @@ describe('pipe ends', () => {
   it('leaves none in the open round the Tower Hall', async () => {
     const physics = new Physics(); await physics.init();
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     const b = new LevelBuilder(physics);
     buildHydroponics(b);
     vi.unstubAllGlobals();

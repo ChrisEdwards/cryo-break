@@ -60,10 +60,10 @@ function platform(): Prop {
   };
   const ix = hx - 0.06, iz = hz - 0.06;
   rail([-ix, -iz], [ix, -iz]); rail([ix, -iz], [ix, iz]); rail([ix, iz], [-ix, iz]);
-  // the control pedestal: a cabinet with a sloped panel, a lit readout, the run lever and a mushroom stop
+  // the control pedestal: a cabinet with a sloped panel, a lit readout and a mushroom stop (the run lever on its front is the level's hand gear)
   p.add('hullDark', at(cbox(0.7, 1.05, 0.55, 0.04), 4.6, 0.525, -4.4)); p.add('castIron3', at(cbox(0.76, 0.06, 0.62, 0.02), 4.6, 1.1, -4.42, -0.35));
   p.add('emi_ffa030_1.6', at(cbox(0.36, 0.005, 0.18, 0.002), 4.52, 1.14, -4.42, -0.35));
-  p.add('steel', rod([4.82, 1.1, -4.38], [4.82, 1.42, -4.5], 0.02, 6)); p.add('emi_ff2b1a_2', at(cyl(0.05, 0.04, 12), 4.38, 1.16, -4.3));
+  p.add('steel', at(cyl(0.045, 0.03, 12), 4.82, 1.16, -4.3)); p.add('emi_ff2b1a_2', at(cyl(0.05, 0.04, 12), 4.38, 1.16, -4.3));
   // the work light under the crosshead
   p.add('hullDark', at(cbox(0.9, 0.12, 0.4, 0.02), 0, CROSS_Y - 0.5, 0)); p.add('emi_ffe0b0_4', at(cbox(0.8, 0.02, 0.3, 0.005), 0, CROSS_Y - 0.57, 0));
   return p;
@@ -105,7 +105,7 @@ export class FreightLift {
     const w = g.physics.world, G = (1 << 16) | 0xffff;
     this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(FR.cx, FR.y, FR.cz));
     const box = (c: [number, number, number], h: [number, number, number]) => w.createCollider(RAPIER.ColliderDesc.cuboid(...h).setTranslation(...c).setCollisionGroups(G), this.body);
-    box([0, -0.15, 0], [FR.hx, 0.15, FR.hz]);
+    box([0, -0.15, 0], [FR.hx, 0.15, FR.hz]); box([4.6, 0.55, -4.4], [0.38, 0.55, 0.3]);
     box([0, 0.6, -FR.hz + 0.06], [FR.hx, 0.6, 0.05]); box([0, 0.6, FR.hz - 0.06], [FR.hx, 0.6, 0.05]); box([FR.hx - 0.06, 0.6, 0], [0.05, 0.6, FR.hz]);
     this.lamps.push({ l: g.addLamp({ pos: [FR.cx, FR.y + CROSS_Y - 0.7, FR.cz], color: LIGHT.halogen, intensity: 10, dist: 10, flicker: 'hum', seed: 4 }), y: CROSS_Y - 0.7 });
     for (const s of [-1, 1]) {
@@ -113,6 +113,7 @@ export class FreightLift {
       b.on = false; this.lamps.push({ l: b, y: CROSS_Y + 0.5 });
     }
     this.place();
+    g.handGear.carry('exit', this.root);
   }
 
   /** start the run: the gate drops, the brake releases, down it goes */

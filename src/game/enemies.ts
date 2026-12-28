@@ -257,7 +257,7 @@ export abstract class Enemy {
     en.uEPower.value += ((this.frozen > 0 ? 0 : 1) - en.uEPower.value) * Math.min(1, dt * 5);
     en.uEColor.value.copy(this.eyeMat.emissive).multiplyScalar(0.55);
     const f = this.armorMat.userData.uFrost as { value: number } | undefined;
-    const target = this.frozen > 0 ? 1 : this.frost / 140;
+    const target = this.frozen > 0 ? 1 : T.combat.chilledLook * this.frost / T.combat.frostThreshold;
     if (f) { f.value += (target - f.value) * Math.min(1, dt * 6); (this.darkMat.userData.uFrost as { value: number }).value = f.value; }
     this.frostHold = Math.max(0, this.frostHold - dt);
     if (this.frostHold <= 0) this.frost = Math.max(0, this.frost - dt * this.frostShed);

@@ -1,4 +1,4 @@
-import { loaderRoute, tunnel } from './layout';
+import { FREIGHT, loaderRoute, tunnel } from './layout';
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
@@ -187,6 +187,11 @@ function heatScreen(g: Game, mount: THREE.Object3D) {
 
 export function freight(g: Game) {
   const deck = part(g, g.scene, new THREE.CylinderGeometry(5.6, 5.6, 0.5, 32), 'stair', -31.5, -0.16, -70.5);
+  // The control pedestal and its lever ride with the deck. The script holds you still through the ride, so the pedestal's body stays below.
+  const [x, y, z] = FREIGHT.pedestal, at = new THREE.Vector3(x, y + 0.55, z);
+  part(g, deck, new THREE.BoxGeometry(0.56, 1.1, 0.38), 'interactive', x + 31.5, at.y + 0.16, z + 70.5);
+  g.physics.addStaticBox(at, new THREE.Vector3(0.28, 0.55, 0.19), new THREE.Quaternion());
+  g.handGear.carry(FREIGHT.signal, deck);
   const weight = new THREE.Group();
   g.scene.add(weight);
   for (let i = 0; i < 6; i++)

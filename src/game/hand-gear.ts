@@ -32,17 +32,34 @@ export interface HandGearDef {
   strokeSound?: { cue: SfxName; accentAt: number };
 }
 
-type Drawn = { mat: string; geometry: THREE.BufferGeometry }[];
+export type Drawn = { mat: string; geometry: THREE.BufferGeometry }[];
 export interface HandGearArt {
   /** Turns with the work. Built round the pivot, which stands PIVOT_OUT in front of `pos`. */
   turning: Drawn;
   /** Swings from one angle to the other as the work runs: a pointer. Built round its own pin, `at` in the mount's frame. */
   pointer?: { parts: Drawn; at: V3; from: number; to: number };
+  /** What stands still: the housing, in the mount's frame. */
+  fixed?: Drawn;
   /** The status lamp's lens, in the mount's frame. Amber until the work is done, then green. */
   lamp?: THREE.BufferGeometry;
 }
 /** The bar of a stock lever or crank: long enough for a glove, and slim enough for its fingers to meet. */
 export const LEVER = { radius: 0.024, half: 0.072 };
+/** The stock lever's moving part, built round its pivot: a forked arm holds the bar by its ends, so a glove can close all the way round it. */
+export function leverArm(): Drawn {
+  const { half, radius } = LEVER, end = half + 0.013, crotch = 0.125;
+  const steel = [rod([0, 0, 0.028], [0, crotch, 0.066], 0.023, 14), at(sphere(0.0265, 16, 12), 0, crotch, 0.066)];
+  for (const x of [-end, end]) {
+    steel.push(rod([0, crotch, 0.066], [x, crotch + 0.052, 0.088], 0.0155, 12), at(sphere(0.0165, 14, 10), x, crotch + 0.052, 0.088),
+      rod([x, crotch + 0.052, 0.088], [x, 0.248, 0.105], 0.0135, 12), at(cyl(0.027, 0.016, 20), x, 0.248, 0.105, 0, 0, Math.PI / 2),
+      at(cyl(0.015, 0.012, 6), x + Math.sign(x) * 0.013, 0.248, 0.105, 0, 0, Math.PI / 2));
+  }
+  const rubber = [at(cyl(radius, 2 * half, 24), 0, 0.248, 0.105, 0, 0, Math.PI / 2)];
+  for (const x of [-0.75, -0.25, 0.25, 0.75]) rubber.push(at(torus(radius, 0.0022, 8, 28), x * half, 0.248, 0.105, 0, Math.PI / 2));
+  return [...steel.map((geometry) => ({ mat: 'steel', geometry })), ...rubber.map((geometry) => ({ mat: 'rubber', geometry }))];
+}
+/** A lever's angle about its pivot, at rest and thrown. */
+export const LEVER_REST = 0.72, LEVER_THROW = -1.55;
 /** The turning axis stands this far in front of the mount's centre. */
 export const PIVOT_OUT = 0.135;
 
@@ -89,7 +106,7 @@ const GREEN = new THREE.Color(0x78ffc1);
 const RIM = new THREE.Color(0xffc35a);
 const UP = new THREE.Vector3(0, 1, 0);
 const seconds = { lever: 0.46, valve: T.valve.seconds, crank: 1.05 };
-const travel = { lever: -1.55, valve: -(1 + 2 * T.valve.pulls) * Math.PI / 6, crank: -Math.PI * 3 };
+const travel = { lever: LEVER_THROW, valve: -(1 + 2 * T.valve.pulls) * Math.PI / 6, crank: -Math.PI * 3 };
 
 // The first pull breaks the wheel free. Give each following pull its own
 // acceleration and catch, with the same boundaries for the metal clicks.
@@ -157,11 +174,17 @@ export class HandGear {
     root.position.set(...def.pos); root.rotation.y = def.yaw;
     const lamp = new THREE.MeshStandardMaterial({ color: 0x242009, emissive: AMBER, emissiveIntensity: 1.7, toneMapped: false });
     const guard = new Kit(), { art } = def;
+    const drawn = (parts: Drawn, to: THREE.Group) => parts.map(({ mat, geometry }) => {
+      const mesh = new THREE.Mesh(geometry, mats[mat]);
+      mesh.castShadow = mesh.receiveShadow = true;
+      to.add(mesh);
+      return mesh;
+    });
     const wheel = def.kind === 'valve';
     const halfWidth = wheel ? T.valve.rimRadius + 0.085 : 0.265;
     const halfHeight = wheel ? T.valve.rimRadius + 0.105 : 0.31;
     const rail = halfWidth - 0.04;
-    if (art) { if (art.lamp) root.add(new THREE.Mesh(art.lamp, lamp)); }
+    if (art) { if (art.lamp) root.add(new THREE.Mesh(art.lamp, lamp)); if (art.fixed) drawn(art.fixed, root); }
     else {
       guard.add(mats.hullDark, at(cbox(2 * halfWidth, 2 * halfHeight, 0.14, 0.045), 0, 0, -0.045));
       guard.add(mats.steel, at(cyl(0.115, 0.085, 16), 0, 0, 0.065, Math.PI / 2));
@@ -173,17 +196,11 @@ export class HandGear {
     }
     guard.into(root);
     const pivot = new THREE.Group();
-    pivot.position.z = PIVOT_OUT; pivot.rotation.z = def.kind === 'lever' ? 0.72 : 0;
+    pivot.position.z = PIVOT_OUT; pivot.rotation.z = def.kind === 'lever' ? LEVER_REST : 0;
     root.add(pivot);
     const handle = new Kit();
     let spinner: THREE.Group | undefined;
     const handleMeshes: THREE.Mesh[] = [];
-    const drawn = (parts: Drawn, to: THREE.Group) => parts.map(({ mat, geometry }) => {
-      const mesh = new THREE.Mesh(geometry, mats[mat]);
-      mesh.castShadow = mesh.receiveShadow = true;
-      to.add(mesh);
-      return mesh;
-    });
     let pointer: Gear['pointer'];
     if (art) {
       handleMeshes.push(...drawn(art.turning, pivot));
@@ -220,16 +237,7 @@ export class HandGear {
           grip.add(mats.steel, rod([0, -LEVER.half - 0.012, -0.073], [0, LEVER.half + 0.012, -0.073], 0.011, 12));
           handleMeshes.push(...grip.into(spinner));
         } else {
-          // A forked arm holds the bar by its ends, so a glove can close all the way round it.
-          const { half, radius } = LEVER, end = half + 0.013, crotch = 0.125;
-          handle.add(mats.steel, rod([0, 0, 0.028], [0, crotch, 0.066], 0.023, 14), at(sphere(0.0265, 16, 12), 0, crotch, 0.066));
-          for (const x of [-end, end]) {
-            handle.add(mats.steel, rod([0, crotch, 0.066], [x, crotch + 0.052, 0.088], 0.0155, 12), at(sphere(0.0165, 14, 10), x, crotch + 0.052, 0.088),
-              rod([x, crotch + 0.052, 0.088], [x, 0.248, 0.105], 0.0135, 12), at(cyl(0.027, 0.016, 20), x, 0.248, 0.105, 0, 0, Math.PI / 2),
-              at(cyl(0.015, 0.012, 6), x + Math.sign(x) * 0.013, 0.248, 0.105, 0, 0, Math.PI / 2));
-          }
-          handle.add(mats.rubber, at(cyl(radius, 2 * half, 24), 0, 0.248, 0.105, 0, 0, Math.PI / 2));
-          for (const x of [-0.75, -0.25, 0.25, 0.75]) handle.add(mats.rubber, at(torus(radius, 0.0022, 8, 28), x * half, 0.248, 0.105, 0, Math.PI / 2));
+          for (const { mat, geometry } of leverArm()) handle.add(mats[mat], geometry);
         }
       }
     }
@@ -364,7 +372,7 @@ export class HandGear {
           g.emit(def.signal);
           if (g.flags.has(def.signal)) {
             audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });
-            if (gear.carried) g.physics.world.removeCollider(gear.collider, false);
+            if (gear.carried && gear.collider.isValid()) g.physics.world.removeCollider(gear.collider, false);
           } else {
             this.rejected = gear;
             gear.progress = 0;
@@ -389,7 +397,7 @@ export class HandGear {
 
   private pose(gear: Gear) {
     const { def, progress } = gear;
-    gear.pivot.rotation.z = (def.kind === 'lever' ? 0.72 : 0) + travel[def.kind] * (def.kind === 'valve' ? valveTurn(progress) : progress);
+    gear.pivot.rotation.z = (def.kind === 'lever' ? LEVER_REST : 0) + travel[def.kind] * (def.kind === 'valve' ? valveTurn(progress) : progress);
     if (gear.spinner) gear.spinner.rotation.z = -gear.pivot.rotation.z;
     if (gear.pointer) gear.pointer.group.rotation.z = THREE.MathUtils.lerp(gear.pointer.from, gear.pointer.to, def.kind === 'valve' ? valveTurn(progress) : progress);
     gear.lamp.emissive.copy(AMBER).lerp(GREEN, this.game.flags.has(def.signal) ? 1 : progress * 0.35);

@@ -10,7 +10,7 @@ import { RING_LAYERS } from '../src/render/materials/ring-layers';
 import { RING_PAINTS, RING_PAINT_NAMES } from '../src/render/materials/ring-paints';
 
 it('Level 1 asks for the surfaces it wears, and not for all of them', async () => {
-  const method = () => {}; vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+  const method = () => {}; vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
   const p = new Physics(); await p.init(); const b = new LevelBuilder(p); buildLevel1(b);
   const asked = ringSurfaces(), worn = new Set<string>();
   for (const [mat, list] of b.geometry()) if (/ring/i.test(mat) && !/^decal|lens|ice$/.test(mat)) for (const g of list) {

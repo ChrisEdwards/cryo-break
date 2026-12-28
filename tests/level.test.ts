@@ -4,6 +4,7 @@ import { Physics, Q_WORLD, RAPIER } from '../src/game/physics';
 import { Wasp } from '../src/game/enemies';
 import { LevelBuilder, type LevelData, type V3 } from '../src/game/level';
 import { LEVELS } from '../src/levels';
+import { T } from '../src/tuning';
 import { SPIRE } from '../src/levels/wake-cycle/build';
 import { createCraneCabBody } from '../src/levels/wake-cycle/coldstorage';
 import { makeSpireCar } from '../src/levels/shared/spire-shaft';
@@ -27,7 +28,7 @@ async function build(id: string) {
   // Hydroponics starts inside the stranded lift car, which its script builds
   if (id === 'hydroponics') {
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     makeSpireCar({
       physics, mats, scene: new THREE.Scene(), addLamp: (d: { pos: V3 }) => ({ def: d, pos: v(d.pos) }),
     } as unknown as Game, STRANDED_Y, false);
@@ -98,13 +99,13 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
   });
   it('wave and unlock references resolve', () => {
     // a wave starts from a trigger volume, a scripted event, or another wave finishing
-    const ids = new Set([...(def.events ?? []), ...level.triggers.map((t) => t.id), ...level.waves.filter((w) => w.arrive).map((w) => w.trigger), ...level.waves.map((w) => w.onDone).filter((x): x is string => !!x)]);
+    const ids = new Set([...(def.events ?? []), ...level.triggers.map((t) => t.id), ...level.waves.filter((w) => w.arrive).map((w) => w.trigger), ...level.handGear.map((h) => h.signal), ...level.waves.map((w) => w.onDone).filter((x): x is string => !!x)]);
     for (const w of level.waves) expect(ids.has(w.trigger), `trigger ${w.trigger}`).toBe(true);
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
     for (const d of level.doors) if (d.openOn) expect(ids.has(d.openOn), `open ${d.id} on ${d.openOn}`).toBe(true);
   });
-  // Hydroponics ends by script at the top of the last climb; the others end at an exit trigger
-  it('has an exit', () => expect(level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
+  // Hydroponics ends by script at the top of the last climb; the others end at the lever that starts their lift, or an exit trigger
+  it('has an exit', () => expect(level.handGear.some((h) => h.signal === 'exit') || level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
   it('sound emitters that follow a lamp point at a real lamp', () => {
     for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
   });
@@ -195,15 +196,15 @@ describe('Level 1 specifics', () => {
   });
 });
 
-describe('spire lift start trigger', () => {
-  it('covers the whole car floor inside the gate, so stepping just aboard starts the lift', async () => {
-    const t = level.triggers.find((x) => x.id === 'exit')!;
-    const exact = (p: THREE.Vector3) => p.x >= t.min[0] && p.x <= t.max[0] && p.y >= t.min[1] && p.y <= t.max[1] && p.z >= t.min[2] && p.z <= t.max[2];
-    // a player (0.4 m radius) standing anywhere on the 5 x 5 m deck, feet a hair below or above the deck surface
-    for (const x of [-2.1, 0, 2.1]) for (const z of [-107.1, -105, -103.0]) for (const dy of [-0.05, 0.02]) {
-      expect(exact(new THREE.Vector3(x, SPIRE.y0 + dy, z))).toBe(true);
-    }
-    // ...but not out on the dais before the gate
-    expect(exact(new THREE.Vector3(0, SPIRE.y0, -102.2))).toBe(false);
+describe('spire lift start lever', () => {
+  it('waits for the lever: walking aboard starts nothing', () => {
+    expect(level.triggers.some((t) => t.id === 'exit')).toBe(false);
+    const { pos: [x, y, z], yaw } = level.handGear.find((h) => h.signal === 'exit')!;
+    // It stands inside the car, and its face looks back toward the gate, so you see it as you board.
+    expect(Math.abs(x - SPIRE.x)).toBeLessThan(2.4);
+    expect(z).toBeGreaterThan(-107.4); expect(z).toBeLessThan(-104.5);
+    expect(Math.cos(yaw)).toBeGreaterThan(0.7);
+    // A glove reaches it: the hand counts as on it within contactRange of the eye.
+    expect(T.player.eye - (y - SPIRE.y0 + 0.08)).toBeLessThan(T.suit.contactRange - 0.05);
   });
 });

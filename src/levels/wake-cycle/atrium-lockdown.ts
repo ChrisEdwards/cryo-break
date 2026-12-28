@@ -213,7 +213,7 @@ export class AtriumLockdown {
     this.phase = 'verdict';
     const g = this.g;
     g.say('halcyon', 'Your fire was seen. They will not wake.', { group: STORY, volume: 0.83, cue: false });
-    g.say('halcyon', 'You have been given every opportunity to rest. I am withdrawing that option.', { group: STORY, cue: false });
+    g.say('halcyon', 'You have been given every opportunity to rest. I am withdrawing that option.', { group: STORY, cue: false, pause: T.verdictPause });
   }
 
   private beginPurge() {

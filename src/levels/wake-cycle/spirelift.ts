@@ -31,6 +31,21 @@ export function liftTravel(t: number): number {
   return APPROACH_START - APPROACH_ROOM * Math.expm1(-CRUISE_SPEED * (t - CRUISE_END) / APPROACH_ROOM);
 }
 
+const SPARK_ROOM = 1.95, SPARK_CLEAR = 1.05;
+/** Where SPARK floats in the car, for a rider at x, z looking along `yaw` (metres from the car's middle). */
+export function sparkSpot(x: number, z: number, yaw: number) {
+  const { clamp } = THREE.MathUtils;
+  let best = { x: 0, z: 0 }, score = -Infinity;
+  for (let i = 0; i < 24; i++) {
+    const turn = i * Math.PI / 12, a = yaw + turn; // to your left of where you look
+    const sx = clamp(x - Math.sin(a) * 1.9, -SPARK_ROOM, SPARK_ROOM), sz = clamp(z - Math.cos(a) * 1.9, -SPARK_ROOM, SPARK_ROOM);
+    const off = Math.hypot(sx - x, sz - z), ahead = (-(sx - x) * Math.sin(yaw) - (sz - z) * Math.cos(yaw)) / Math.max(off, 1e-3);
+    const s = 1 - Math.abs(ahead - 0.77) - 20 * Math.max(0, SPARK_CLEAR - off) + (Math.sin(turn) < 0 ? 0.05 : 0); // 40 degrees off, to the right for choice
+    if (s > score) { score = s; best = { x: sx, z: sz }; }
+  }
+  return best;
+}
+
 export class SpireLift {
   active = false;
   carY = SPIRE.y0;
@@ -46,6 +61,7 @@ export class SpireLift {
   private nextClack = 0;
   private cwPassed = false;
   private done = false;
+  private sparkAt: THREE.Vector3 | null = null;
 
   get climbing() { return this.climbT >= 0; }
 
@@ -78,6 +94,7 @@ export class SpireLift {
     scene.add(spireLandingLabel());
 
     this.place(SPIRE.y0);
+    g.handGear.carry('exit', this.lc.car);
     this.drawScreen(true, 0, 0);
   }
 
@@ -159,6 +176,19 @@ export class SpireLift {
     this.fadeT += dt;
     g.hud.fade(THREE.MathUtils.smootherstep(this.fadeT, 0, FADE_TIME));
     if (this.fadeT >= FADE_TIME + BLACK_TIME) { this.done = true; g.finishLevel(); }
+  }
+
+  /** SPARK rides in the car's own frame, as near to where you look as leaves you room. (Following your eye, it lagged the climb
+   *  and ended up inside your helmet when you stood at the lever.) False: you aren't aboard, so it follows you as usual. */
+  placeSpark(dt: number) {
+    const g = this.g, eye = g.player.eye(), x = eye.x - SPIRE.x, z = eye.z - SPIRE.z, spark = g.spark.position;
+    if (Math.max(Math.abs(x), Math.abs(z)) > CAR_HALF || Math.abs(g.player.pos.y - this.carY) > 2) { this.sparkAt = null; return false; }
+    this.sparkAt ??= spark.clone().setY(spark.y - this.carY);
+    const spot = sparkSpot(x, z, g.player.yaw), to = new THREE.Vector3(SPIRE.x + spot.x, eye.y - this.carY + 0.4 + Math.sin(g.time.now * 2) * 0.06, SPIRE.z + spot.z);
+    this.sparkAt.lerp(to, 1 - Math.exp(-dt * 4));
+    spark.copy(this.sparkAt).setY(this.sparkAt.y + this.carY);
+    g.spark.lookAt(eye.multiplyScalar(-1).addScaledVector(spark, 2));
+    return true;
   }
 
   private carryRider(y: number, dy: number) {

@@ -128,6 +128,8 @@ export const cribSlope: Rib[] = [
 ];
 export const crib: Outline = [...issue, cribSlope[1].left, ...cribRim, cribSlope[1].right];
 export const bay: Outline = [...loader, [-50, -77], [-64, -77]];
+/** the freight deck's start lever: its pedestal's place, on the side away from the gate and facing it */
+export const FREIGHT = { signal: 'freight_go', centre: [-31.5, -70.5], pedestal: [-29.9, 0.09, -73.9] } as const;
 export const lift: Outline = [...gate, ...angles(94, -217).map((t) => polar(-31.5, -70.5, 10, t))];
 export const bench = (a: number) => polar(-65, -115, 10.5, a);
 export const bayEntry = [bench(135), bench(165)],

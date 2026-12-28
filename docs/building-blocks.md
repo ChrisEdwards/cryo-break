@@ -33,6 +33,9 @@ All of these open outside the campaign save.
 - A hand control's `signal` can be a door's `openOn`, or be handled in the level script for moving scenery. The script's `onEmit` can return `false` to refuse a pull (the handle runs back with a locked buzz).
 - `art` gives it the level's own look: what turns, a pointer that swings with the work, a status lens. The red wheel on a gate valve that Hydroponics uses twice is `handValve(b, …)` (`src/levels/kit/hand-valve.ts`): it draws only, so keep a pedestal collider.
 - A control that can be worked more than once (Level 1's crane drive master): call `g.handGear.rearm(signal)` when it's ready again. The handle runs back and the prompt returns.
+- A lift's start lever: `b.handGear(startLever(signal, pedestal))` (`src/levels/shared/start-lever.ts`), then `g.handGear.carry(signal, car)` so it rides along. `thrownLever` draws one already pulled. A grip must be within `T.suit.contactRange` (0.8 m) of the eye in height too: a lever 0.68 m off the floor took focus but the hand never reached it.
+- Lettering on a canvas: ask for `"DIN Condensed"`. Off a Mac, `src/render/sign-font.ts` loads our own cut of the same proportions. `fitText` shrinks a line that would run off its plate.
+- A shut door gives its reason only to a player walking into it (`src/game/door-intent.ts`).
 
 **How it behaves**
 - **Ladders and rung runs are volumes.** Walk into one to grab it, with no key to press. You climb at combat pace (≈ 5–6 m/s): look plus forward, and a clear way to climb down.

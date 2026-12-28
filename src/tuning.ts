@@ -117,6 +117,10 @@ export const T = {
   },
   /** Focusing a hand control (lever, valve, crank). The aim cone above (workRange/workAimDot or a control's own
    * `interaction`) is the long-range test; these keep it easy up close and steady at the edges. */
+  doorIntent: { // a shut door only says why when you try to walk through it (src/game/door-intent.ts)
+    gap: 0.35, // m between you and the leaf
+    push: 0.5, facing: 0.5, // how squarely you steer at it and look at it: 0.5 is within 60 degrees
+  },
   interact: {
     nearRange: 1.45, // eye to grip: inside this, facing the control in plan is enough, however far down you look
     nearFacing: 0.45, // horizontal facing dot inside nearRange (about 63 degrees either side)
@@ -201,6 +205,7 @@ export const T = {
     overclockTime: 6,
     attackTokens: 2,
     frostThreshold: 100,
+    chilledLook: 0.35, // how white a robot gets short of frozen: only a frozen one turns white, so white means it has stopped
     frozenTime: 4,
     shatterMinDamage: 10,
     magnetRadius: 4,
@@ -383,8 +388,8 @@ export const T = {
   // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, three the Titan
   quench: {
     speed: 28, lift: 2, gravity: 14, every: 0.65, // m/s, m/s up, m/s², s between shots
-    fuse: 1, // m: passing this close to a robot sets one off
-    radius: 3.5, frost: 110, // m the cold reaches, and the frost at the middle: half that at the edge
+    fuse: 1, // m: passing this close to a robot sets one off, and a burst this close is a direct hit
+    radius: 3.5, frost: 110, // m the cold reaches, and the frost of a direct hit: half that at the edge
     hold: 6, tread: 45, // s the ice lasts, and the frost a second it gives a robot standing on it
     loader: 35, // frost a canister puts on the Titan: three to freeze it (Chris: two was "too easy")
     extend: 2, // extra frozen seconds per canister on an iced loader
@@ -553,6 +558,7 @@ export const T = {
     ripple: 0.35, // s for the turn to sweep the array
     volume: 0.95,
   },
+  verdictPause: 2.75, // s HALCYON is silent between "They will not wake." and her verdict: she is deciding (Chris: 2.5 to 3)
   // Level 1's strike, before it lands (atrium-lockdown.ts): the collision alarm, HALCYON's "Brace", then the hit
   strikeWarning: {
     min: 2.4, // s from the alarm to the hit at the least (the array has turned, the doors are down)...

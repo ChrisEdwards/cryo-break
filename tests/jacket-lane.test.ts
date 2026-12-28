@@ -178,7 +178,7 @@ describe('Jacket Lane and Seed Archive build', () => {
     await physics.init();
     const method = () => {};
     vi.stubGlobal('document', {
-      createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }),
+      createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }),
     });
     b = new LevelBuilder(physics);
     hydroponics.build(b);

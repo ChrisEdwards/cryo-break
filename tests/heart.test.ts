@@ -39,7 +39,7 @@ describe('the Heart', () => {
     physics = new Physics();
     await physics.init();
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     b = new LevelBuilder(physics);
     buildHydroponics(b);
     physics.step();
@@ -157,7 +157,7 @@ describe('the Heart', () => {
 describe('the scene in the Heart', () => {
   /** The beats with the world faked: where the player is, what has been said, and the guided moment. */
   function scene() {
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: vi.fn(), strokeRect: vi.fn(), fillText: vi.fn() }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: vi.fn(), strokeRect: vi.fn(), fillText: vi.fn(), measureText: () => ({ width: 0 }) }) }) });
     const flags = new Set<string>(), lines: { text: string; opts: { group: string; onStart?: () => void } }[] = [];
     let moment: { target: () => Vector3; lines: GuideLine[]; opts: { valid(): boolean; onStart(): void; onEnd(reason: string): void }; handle: { state: string; cancel: () => void } } | undefined;
     let talking: string | undefined;

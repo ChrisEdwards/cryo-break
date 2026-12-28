@@ -1,6 +1,8 @@
 // The Spire Lift car. Its deck, glazing, grille and service roof ride on the same kinematic body.
 import * as THREE from 'three';
 import { Kit, cbox, cyl, at, rod, sphere, lathe } from '../../render/models';
+import { fitText } from '../../render/sign-font';
+import { thrownLever } from './start-lever';
 import { ladderGeometry } from '../../render/ladder';
 import { makeLadder } from '../../game/climb';
 import { LIGHT } from '../../render/lighting';
@@ -47,11 +49,13 @@ export function plateTexture(lines: [string, number, string][], w = 512, h = 160
   x.fillStyle = bg; x.fillRect(0, 0, w, h);
   x.strokeStyle = edge; x.lineWidth = 6; x.strokeRect(5, 5, w - 10, h - 10);
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  for (const [, size, col] of lines) { x.font = `bold ${size}px "DIN Condensed", "Arial Narrow", sans-serif`; x.fillStyle = col; }
   let y = 0; const total = lines.reduce((a, l) => a + l[1] * 1.1, 0); y = (h - total) / 2;
-  for (const [text, size, col] of lines) { x.font = `bold ${size}px "DIN Condensed", "Arial Narrow", sans-serif`; x.fillStyle = col; x.fillText(text, w / 2, y + size * 0.55); y += size * 1.1; }
+  for (const [text, size, col] of lines) { fitText(x, text, 'bold SIZE "DIN Condensed", "Arial Narrow", sans-serif', size, w - 36); x.fillStyle = col; x.fillText(text, w / 2, y + size * 0.55); y += size * 1.1; }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+
+/** The control pedestal in the car's frame, and how far its front stands from its middle. */
+export const PEDESTAL = { x: 1.75, z: -1.85, yaw: -0.55, front: 0.18 };
 
 /** what the pedestal screen shows */
 export interface CarReadout {
@@ -131,7 +135,7 @@ export class LiftCar {
       k.add(beaconMat, boxUV(at(lathe([[0.08, 0], [0.08, 0.08], [0.055, 0.14], [0, 0.16]], 14), sx * 2.1, 5.01, 0)));
     }
     // control pedestal by the back corner, angled toward the gate: a status screen, a green RUN button and a red STOP
-    const ped = new THREE.Group(); ped.position.set(1.75, 0, -1.85); ped.rotation.y = -0.55;
+    const ped = new THREE.Group(); ped.position.set(PEDESTAL.x, 0, PEDESTAL.z); ped.rotation.y = PEDESTAL.yaw;
     const pk = new Kit();
     pk.add(M.hullDark, blk(-0.24, 0, -0.18, 0.24, 1.0, 0.18, 0.02));
     pk.add(M.steel, boxUV(at(cbox(0.56, 0.06, 0.44, 0.015), 0, 1.06, 0.04, 0.5)));
@@ -143,7 +147,7 @@ export class LiftCar {
     const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160;
     const stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.21), new THREE.MeshBasicMaterial({ map: stex, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8) }));
-    scr.position.set(0, 1.15, -0.06); scr.rotation.set(-1.07, 0, 0); // flush on the sloped desk, tipped toward the rider
+    scr.position.set(0, 1.13, -0.024); scr.rotation.set(-1.07, 0, 0); // flush on the sloped desk, tipped toward the rider
     ped.add(scr);
     this.screen = { ctx: sc.getContext('2d')!, tex: stex, last: '' };
     // capacity plate on the back wall
@@ -154,6 +158,7 @@ export class LiftCar {
       cap.position.set(1.19, 1.75, -2.409);
     } else cap.position.set(-0.9, 1.75, -HALF + 0.04);
     this.car.add(ped, cap);
+    if (o.gateUp === false) this.car.add(thrownLever(M, { x: PEDESTAL.x, y: 0, z: PEDESTAL.z, yaw: PEDESTAL.yaw, front: PEDESTAL.front }));
     k.into(this.car);
     for (const m of this.car.children) if (m instanceof THREE.Mesh) { m.castShadow = true; m.receiveShadow = true; }
 

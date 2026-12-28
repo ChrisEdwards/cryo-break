@@ -64,10 +64,10 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
   /** Through each point in turn. */
   function go(points, { armed = true, near = 0.7, limit = 40, stop = () => false } = {}) {
     for (const to of points) {
-      let best = Infinity, better = clock; const from = clock;
+      let best = Infinity, better = clock, tries = 0; const from = clock;
       while (!stop() && !(Math.hypot(player.pos.x - to[0], player.pos.z - to[2]) < near && Math.abs(player.pos.y - to[1]) < 1.4)) {
         const d = Math.hypot(player.pos.x - to[0], player.pos.z - to[2]); if (d < best - 0.2) { best = d; better = clock; }
-        if (clock - better > 1.5) { problems.push(`stuck at ${where()} going to ${to}`); for (let i = 0; i < 24; i++) step({ keys: ['KeyW', i < 3 ? 'Space' : i % 2 ? 'KeyD' : 'KeyA'] }); better = clock; best = Infinity; }
+        if (clock - better > 1.5) { problems.push(`stuck at ${where()} going to ${to}`); const side = tries++ % 2 ? 'KeyA' : 'KeyD', long = 24 + 12 * tries; for (let i = 0; i < long; i++) { look([to[0], to[1] + 1, to[2]]); step({ keys: i < 3 ? ['KeyW', 'Space'] : i < long * 0.7 ? [side] : ['KeyW', side] }); } better = clock; best = Infinity; }
         if (clock - from > limit) throw new Error(`could not get to ${to}: ${where()}`);
         act(to, armed);
       }
@@ -128,7 +128,8 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     until('the lockdown', () => g.flags.has('coolant_purge'), 90, () => ({ keys: g.guide.frame.owns ? [] : [] })); await stage('the purge');
     fight(hall, () => g.enemies.some((e) => e.type === 'prime' && !e.dead), 300); await stage('prime');
     fight(hall, () => g.flags.has('purge_done'), 300); await stage('prime down'); wait(3); quiet(20);
-    go([[-12, 0, -88], [-8, 0, -90.5], [-2.4, 0, -91.5], [-2.4, 1.2, -97], [0, 1.2, -99.6], [0, 1.2, -102.2], [0, 1.2, -104.6]], { near: 0.6, stop: () => g.script.lift.active }); await stage('aboard'); wait(4); await stage('the climb');
+    go([[-12, 0, -88], [-8, 0, -90.5], [-2.4, 0, -91.5], [-2.4, 1.2, -97], [0, 1.2, -99.6], [0, 1.2, -102.2], [0.6, 1.2, -104.8]], { near: 0.6 }); await stage('aboard');
+    if (!p.work('exit')) throw new Error('the lift lever'); wait(4); await stage('the climb');
     until('the report', () => finished, 120); await stage('report');
   } catch (e) { problems.push(`${stageName}: ${e.message}`); note('stopped', e.message); try { p.render(); await shot('stopped'); } catch {} }
   return { log, problems, peak, health: player.health };

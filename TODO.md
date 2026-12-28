@@ -12,7 +12,7 @@
 
 # Level: 1
 ## Room: Wake Room
-- [ ] In the pod, there is a yellow bar in the lower left of the field of view that should not be there. 
+- [x] In the pod, there is a yellow bar in the lower left of the field of view that should not be there. 
 
 ## Room: Thaw Corridor
 - [ ] SPARK's "frozen" lines run together and never finish (each is cut off once its advice goes stale). **Agreed:** two short lines that always finish.
@@ -34,8 +34,8 @@
 - [ ] **Agreed:** cut *"No. You're way better than that."* The exchange ends on *"Come on, I'm not a dog!"* The Level 4 reply becomes *"The best."* (`docs/STORY.md`).
 
 ## Room: Atrium (after Cold Storage)
-- [ ] Need a little bit more of a pause between halcyons line that they will not wake, and then the line "you have been given every opportunity to rest... " give it 2.5 - 3 seconds to make it look like she was thinking, and decided the engineer is a threat. Don't change the line, just give it a pause so it looks like she is thinking and reaching a conclusion.
-- [ ] Doors should not show the feedback that they are sealed unless you walk forward into them as if you are trying to go through then. I have the message in the atrium in the middle of a fight when I back up to a door. It's distracting. Fix it everywhere. The user must show intent to walk thru it before showing the message
+- [x] Need a little bit more of a pause between halcyons line that they will not wake, and then the line "you have been given every opportunity to rest... " give it 2.5 - 3 seconds to make it look like she was thinking, and decided the engineer is a threat. Don't change the line, just give it a pause so it looks like she is thinking and reaching a conclusion.
+- [x] Doors should not show the feedback that they are sealed unless you walk forward into them as if you are trying to go through then. I have the message in the atrium in the middle of a fight when I back up to a door. It's distracting. Fix it everywhere. The user must show intent to walk thru it before showing the message
 - [ ] Too easy to kill Bulwark Prime by freezing him with the wrench (charged hits re-freeze him forever, through his shields, and skip phases 2 and 3). **Agreed design:**
   - Shields up: a charged wrench hit smashes one segment and doesn't freeze him. Guns still break segments too. A broken segment never comes back.
   - Shields down: a charged hit freezes him. The next heavy hit explodes the ice: about a third of his health, a big piece of armour gone, and the blast throws the player back several metres (no damage, full air control).
@@ -44,9 +44,9 @@
   - Every phase must happen, however he is fought. Tune the throw by playtest: exciting, not annoying.
 
 ## Room: Spire Lift
-- [ ] Should use the "E" key to interact with and start the lift...just like other interactions in the game. Rather than starting on its own. True for all lifts.\
-- [ ] Text runs off the sign in the spire lift. I think this only occurs in the Chrome browser on Windows and Steam OS
-- [ ] The readout on the lift controls is too high on the controller. I think this only occurs in the Chrome browser on Windows and Steam OS.
+- [x] Should use the "E" key to interact with and start the lift...just like other interactions in the game. Rather than starting on its own. True for all lifts.\
+- [x] Text runs off the sign in the spire lift. I think this only occurs in the Chrome browser on Windows and Steam OS
+- [x] The readout on the lift controls is too high on the controller. I think this only occurs in the Chrome browser on Windows and Steam OS.
 
 # Level 2: Hydroponics
 - [x] The background graphic for level 2 when you start loading is horrible...pixellated. (Same for level 3) It only shows for a moment when you choose to continue to that level.
@@ -60,7 +60,7 @@
   
 ## Room: Nursery
 - [x] DISCUSS: When entering, spark tells you to shoot the cannister to freeze the crawler. But you just got the scatter blaster and that shot both freezes and kills (cryo break) the crawler. The line "freeze them, don't burn them" is kindof strange. I think he should tell you that shooting those lowers the temperature, and freezing a robot and killing it with cryo-break is even lower temp... Thats the goal...make it plain.
-- [ ] In the nursery, there are plants growing where the lights should be... Overhead. Wierd.
+- [x] In the nursery, there are plants growing where the lights should be... Overhead. Wierd.
 - [ ] New Nursery lines [to record]. **Agreed direction** (Chris: say "keeps the heat down"):
   - Shutter lifts: *"Shoot the blue canister. Freezing them keeps the heat down."*
   - First crawler shattered: *"Frozen, then shattered. Do them all like that."*
@@ -136,7 +136,7 @@
 
 ## Room: Casting Floor (first entry)
 - [x] The music during attacking is too monotonous...just repeats forever. Need a longer track with more variation.
-- [ ] I shot a drone with the quench gun and it turned white but kept flying around shooting. Is that supposed to happen? Seemed wrong.
+- [x] I shot a drone with the quench gun and it turned white but kept flying around shooting. Is that supposed to happen? Seemed wrong.
 - [ ] The fight music is still far too repetitive over a long fight: see the Foundry fight music item at the top of this level. The epic music between fights is great: keep it.
 
 ## Room: The Last Bay

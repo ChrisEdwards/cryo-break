@@ -15,7 +15,7 @@ describe('Grav-Lift destinations', () => {
         await physics.init();
         const noop = () => {};
         vi.stubGlobal('document', {
-          createElement: () => ({ getContext: () => ({ fillRect: noop, strokeRect: noop, fillText: noop }) }),
+          createElement: () => ({ getContext: () => ({ fillRect: noop, strokeRect: noop, fillText: noop, measureText: () => ({ width: 0 }) }) }),
         });
         try {
           const b = new LevelBuilder(physics);

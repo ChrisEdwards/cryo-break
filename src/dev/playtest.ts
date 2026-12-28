@@ -9,7 +9,7 @@ import { T } from '../tuning';
 
 export const STEP = 1 / 60;
 export type Point = [number, number, number];
-export type Key = 'KeyW' | 'KeyA' | 'KeyS' | 'KeyD' | 'Space';
+export type Key = 'KeyW' | 'KeyA' | 'KeyS' | 'KeyD' | 'KeyE' | 'Space';
 
 /** what a walk needs from a body; the game's player in the browser, a fake one in the tests */
 export interface Walker {
@@ -212,6 +212,19 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
     render(); render();
   }
 
+  /** hold E on the wheel, lever or crank for `signal`, from up to its `interaction` range away; false if it never gave. Moves you only
+   *  as the game does: the last steps up to it */
+  function work(signal: string, seconds = 8) {
+    const g = game(), p = g.player, gear = g.level.handGear.find((d) => d.signal === signal);
+    if (!gear) throw new Error(`no control for ${signal}`);
+    for (let t = 0; t < seconds && !g.flags.has(signal); t += 0.05) {
+      const eye = p.eye(), dx = gear.pos[0] - eye.x, dz = gear.pos[2] - eye.z;
+      p.yaw = yawFor('KeyW', dx, dz); p.pitch = Math.atan2(gear.pos[1] + 0.2 - eye.y, Math.hypot(dx, dz));
+      step(0.05, { keys: ['KeyE'] });
+    }
+    return g.flags.has(signal);
+  }
+
   const walker: Walker = {
     get pos() { return game().player.pos; },
     get grounded() { return game().player.grounded; },
@@ -294,7 +307,7 @@ export function installPlaytest(deps: { game: () => Game; input: Input; render: 
     };
   }
 
-  return { step, ready, release, pose, route, vaultFrom, snagView, unlock, info, render, camera, clearRobots };
+  return { step, ready, release, pose, work, route, vaultFrom, snagView, unlock, info, render, camera, clearRobots };
 }
 
 export type Playtest = ReturnType<typeof installPlaytest>;

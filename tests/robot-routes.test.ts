@@ -23,7 +23,7 @@ describe('robot routes', () => {
     physics = new Physics();
     await physics.init();
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     hydroponics.build(new LevelBuilder(physics));
     vi.unstubAllGlobals();
     physics.addStaticBox(new Vector3(500, -0.5, 0), new Vector3(20, 0.5, 20)); // a plain floor, away from the level

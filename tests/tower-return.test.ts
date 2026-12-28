@@ -282,7 +282,7 @@ describe('Tower Hall return build', () => {
     physics = new Physics();
     await physics.init();
     const method = () => {};
-    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method }) }) });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     b = new LevelBuilder(physics);
     hydroponics.build(b);
     freezeBasin(physics, hallSlab(BASIN, BASIN_ICE, 0.6));
