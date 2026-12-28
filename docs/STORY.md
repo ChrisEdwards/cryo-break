@@ -268,7 +268,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 
 ### Lines in reserve
 Liked, not yet placed. Consider them elsewhere.
-- **AI joke (Chris: "I love that! Perfect"):** SPARK: *"You're absolutely right!"* — Player: *"I didn't say anything."* — SPARK: *"Sorry… old habit."* Placed early in Level 3: SPARK finding his feet again.
+- **AI joke (Chris: "I love that! Perfect"):** SPARK: *"You're absolutely right."* — Player: *"I didn't say anything."* — SPARK: *"Sorry… old habit."* Placed early in Level 3: SPARK finding his feet again.
 - **Chris's idea, placed at the Foundry's freight lift (Level 3):** the player tells SPARK to release the counterweight brake: *"Make no mistakes."* SPARK: *"…Did you just prompt me?"*
 - HALCYON: *"That unit was built to help people. So was I."* (placed: when the Titan falls, Level 3)
 - HALCYON: *"I will log that as self-defence. For now."*

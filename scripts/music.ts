@@ -9,6 +9,7 @@
 // Key: ELEVENLABS_API_KEY from the environment, .env.local or .env (never printed). Behind a TLS-inspecting proxy,
 // run with NODE_EXTRA_CA_CERTS pointing at your keychain roots.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +23,13 @@ const RAW = join(ROOT, 'music-raw'); // untouched takes from the API (gitignored
 const LUFS = -18; // default; each track may set its own (calm zones sit lower than combat)
 
 /** One stretch of a track with its own key, riff and drums. A long prompt alone gives four minutes of one idea. */
-interface Section { name: string; seconds: number; styles: string[]; hold?: 'low' | 'medium' | 'high' }
+interface Section { name: string; seconds: number; styles: string[]; hold?: 'low' | 'medium' | 'high';
+  /** Build this section on a stretch of another of our tracks (`like`), in seconds of its raw take: same tune, new arrangement. */
+  from?: { start: number; end: number; strength?: 'low' | 'medium' | 'high' | 'xhigh' } }
 /** `sections` replaces the prompt when composing: `base` is said at the start and end of every section, `avoid` is ruled out in all of them */
-interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number; /** s cut off a take that fades out, so the loop meets it at full level */ cutEnd?: number; base?: string[]; avoid?: string[]; sections?: Section[] }
+interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number; /** s cut off a take that fades out, so the loop meets it at full level */ cutEnd?: number; base?: string[]; avoid?: string[]; sections?: Section[]; /** the track its sections' `from` points into */ like?: string }
 interface Score { model: string; global: string; global2: string; tracks: Record<string, Track> }
-interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number; body?: number }> }
+interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number; body?: number; /** where each section starts, seconds */ marks?: number[] }> }
 
 function apiKey(): string {
   if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY.trim();
@@ -39,10 +42,11 @@ function apiKey(): string {
 const score = (): Score => JSON.parse(readFileSync(SCORE, 'utf8'));
 const manifest = (): Manifest => (existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { tracks: {} });
 const prompt = (s: Score, t: Track) => `${t.prompt}\n\n${s[t.style ?? 'global']}`;
-const plan = (t: Track) => t.sections && { chunks: t.sections.map((c, i) => ({
+const plan = (t: Track, song = t.like) => t.sections && { chunks: t.sections.map((c, i) => ({
   text: `[${c.name}]\n{instrumental, no vocals}`, duration_ms: c.seconds * 1000,
   positive_styles: [...c.styles, ...(t.base ?? [])], negative_styles: ['vocals', 'singing', 'choir words', 'lyrics', ...(t.avoid ?? [])],
   context_adherence: i ? c.hold ?? 'low' : 'high',
+  ...(c.from ? { conditioning_ref: { song_id: song, range: { start_ms: c.from.start * 1000, end_ms: c.from.end * 1000 } }, condition_strength: c.from.strength ?? 'high' } : {}),
 })) };
 const sig = (s: Score, t: Track) => lineKey('spark', [s.model, t.seconds, t.sections ? JSON.stringify(plan(t)) : prompt(s, t)].join('|'));
 
@@ -56,6 +60,21 @@ function list() {
   console.log(`total ${(total / 60).toFixed(1)} min`);
 }
 
+/** The id ElevenLabs knows one of our raw takes by. Uploaded once, then remembered beside the takes. */
+async function songId(id: string, key: string): Promise<string> {
+  const known = join(RAW, 'songs.json'), take = readFileSync(join(RAW, `${id}.mp3`));
+  const ids: Record<string, string> = existsSync(known) ? JSON.parse(readFileSync(known, 'utf8')) : {};
+  const at = `${id}-${createHash('sha1').update(take).digest('hex').slice(0, 10)}`;
+  if (ids[at]) return ids[at];
+  const form = new FormData(); form.append('file', new Blob([take], { type: 'audio/mpeg' }), 'track.mp3');
+  const res = await fetch('https://api.elevenlabs.io/v1/music/upload', { method: 'POST', headers: { 'xi-api-key': key }, body: form });
+  if (!res.ok) throw new Error(`upload of ${id}: HTTP ${res.status} ${(await res.text()).slice(0, 400)}`);
+  ids[at] = ((await res.json()) as { song_id: string }).song_id;
+  writeFileSync(known, JSON.stringify(ids, null, 1) + '\n');
+  return ids[at];
+}
+const marks = (t: Track) => t.sections?.map((_, i, all) => all.slice(0, i).reduce((n, c) => n + c.seconds, 0));
+
 async function compose(ids: string[], force: boolean) {
   const key = apiKey(), s = score(), m = manifest();
   mkdirSync(OUT, { recursive: true });
@@ -65,14 +84,14 @@ async function compose(ids: string[], force: boolean) {
   const work = async () => {
     for (let job; (job = todo[next++]);) {
       const [id, t] = job;
-      const body = t.sections ? { composition_plan: plan(t), model_id: s.model } : { prompt: prompt(s, t), music_length_ms: t.seconds * 1000, model_id: s.model, force_instrumental: true };
+      const body = t.sections ? { composition_plan: plan(t, t.like && await songId(t.like, key)), model_id: s.model } : { prompt: prompt(s, t), music_length_ms: t.seconds * 1000, model_id: s.model, force_instrumental: true };
       for (let attempt = 0; ; attempt++) {
         const res = await fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_192', { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (res.ok) {
           const file = `${id}.mp3`;
           mkdirSync(RAW, { recursive: true });
           writeFileSync(join(RAW, file), Buffer.from(await res.arrayBuffer()));
-          m.tracks[id] = { file, sig: sig(s, t), bpm: t.bpm, seconds: t.seconds, body: master(id) };
+          m.tracks[id] = { file, sig: sig(s, t), bpm: t.bpm, seconds: t.seconds, body: master(id), marks: marks(t) };
           writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n');
           console.log(`  ✓ ${id}`);
           break;
@@ -130,7 +149,7 @@ const main = async () => {
   if (cmd === 'audition') return audition();
   if (cmd === 'master') {
     const m = manifest();
-    for (const id of rest.length ? rest : Object.keys(score().tracks)) { const b = master(id); if (m.tracks[id]) m.tracks[id].body = b; }
+    for (const id of rest.length ? rest : Object.keys(score().tracks)) { const b = master(id); if (m.tracks[id]) { m.tracks[id].body = b; m.tracks[id].marks = marks(score().tracks[id]); } }
     writeFileSync(MANIFEST, JSON.stringify(m, null, 1) + '\n'); return;
   }
   console.log('usage: node scripts/music.ts list | compose [ids…] [--force] | audition');

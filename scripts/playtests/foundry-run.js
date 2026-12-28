@@ -1,6 +1,6 @@
 // foundry-refit -e 'globalThis.high=true;globalThis.full=true' --run scripts/playtests/foundry-run.js
 // high picks the racks, store overrides the second split. full uses recorded durations and
-// fights on to the report without a refill. traceHits stops after casting and lists each
+// fights on to the report without a refill, and lists each change of music as [time, track, robots after you]. traceHits stops after casting and lists each
 // hit as [time, attack, health lost, player x, player z, active enemies].
 const { routes: r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
 const pl = g.player,
@@ -31,6 +31,7 @@ if (globalThis.full) {
     const duration = durations.get(line.text);
     if (!duration) return false;
     spoken.push(line.text);
+    if (line.text.includes('absolutely')) report.push(['slip', Math.round(elapsed), g.zone?.id, g.enemies.filter((e) => e.alerted && !e.dead).length]);
     until = g.time.now + duration;
     return true;
   };
@@ -39,6 +40,12 @@ if (globalThis.full) {
 
 // Attribute damage actually paid after the shield. Projectiles carry the two distinct
 // orb values. Direct contacts retain the robot and its state during the call.
+const { audio } = await import('/src/audio/index.ts');
+const cues = [], cue = audio.setMusicCue.bind(audio);
+audio.setMusicCue = (id) => {
+  if (cues.at(-1)?.[1] !== id) cues.push([Math.round(elapsed), id, g.enemies.filter((e) => e.alerted && !e.dead).length]);
+  cue(id);
+};
 let acting,
   damage = {},
   hits = [];
@@ -243,7 +250,7 @@ if (globalThis.floor) {
   for (const e of g.waves.filter((w) => ['gallery', 'channel'].includes(w.def.id)).flatMap((w) => w.stages.flat()))
     g.removeEnemy(e);
 } else {
-  go(r['channel-control'].slice(0, 5));
+  go(r['channel-control'].slice(0, 3));
   if (globalThis.film) {
     pl.yaw = 2.97;
     pl.pitch = 0.8;
@@ -252,13 +259,12 @@ if (globalThis.floor) {
       step(['KeyW'], false, 0.15);
     }
   }
-  go(r['channel-control'].slice(5, 6));
-  const flange = new V(1.5, 2.5, -42);
+  const flange = new V(3.1, 2.5, -52);
   for (let i = 0; i < 15 && !g.flags.has('pipe_burst'); i++) step([], aim(flange) > 0.999);
   check(g.flags.has('pipe_burst'), 'flange');
   step([], false, 0.7);
   report.push(['frozen', g.enemies.filter((e) => e.frozen > 0).length]);
-  fight('channel', r['channel-control'].slice(5, 11));
+  fight('channel', r['channel-control'].slice(2, 11));
   go(r['channel-control'].slice(10));
   go(r['control-stock']);
   const path = high ? r.racks : r.trench;
@@ -350,6 +356,6 @@ if (globalThis.full) {
   go(r.lift.slice(2));
   for (let i = 0; i < 50 && !g.finished; i++) step([], false, 1);
   check(g.finished, 'report');
-  report.push(['report', Math.round(elapsed + fight.time), spoken.length, storeRack?.taken, spoken.at(-1)]);
+  report.push(['report', Math.round(elapsed + fight.time), spoken.length, storeRack?.taken, spoken.at(-1)], ['music', ...cues]);
 }
 return report;

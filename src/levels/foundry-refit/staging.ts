@@ -6,7 +6,6 @@ import { TitanMotor } from '../../game/titan';
 import { setLevelMeshShadows } from '../../render/lampshadows';
 import { buildTitan, titanSkin } from '../../render/titan';
 import { blockoutMaterial, checkerUV, type BlockoutSurface } from '../shared/blockout';
-import { plateTexture } from '../shared/liftcar';
 import { T } from '../../tuning';
 
 const V = THREE.Vector3;
@@ -103,86 +102,93 @@ export function inspection(g: Game) {
   const dish = part(g, mount, new THREE.SphereGeometry(0.62, 20, 8, 0, Math.PI * 2, 0, 0.95), 'cover', 0.35, 1.72, 0.1);
   dish.rotation.x = Math.PI + 0.5;
   part(g, mount, new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), 'drum', 0.35, 1.25, 0);
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.5, 1.1),
-    new THREE.MeshBasicMaterial({
-      map: plateTexture([
-        ['WEATHER SAT · UNIT 0412', 35, '#eefaff'],
-        ['RETURNED FOR SERVICE', 29, '#ffbe45'],
-      ]),
-    }),
-  );
-  screen.position.set(-0.45, -1.48, 2.44);
-  mount.add(screen);
-  return heatScreen(g, mount);
+  workOrder(g, mount);
 }
 
-/** What its sensor sees: a cold grey room, and the one warm thing in it. SPARK never shows. */
-function heatScreen(g: Game, mount: THREE.Object3D) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!,
-    map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
+/** The repair's own paperwork: a clipboard on the cradle, a red tag on the open panel, and the same order on a scuffed terminal. */
+function workOrder(g: Game, mount: THREE.Object3D) {
+  const sheet = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    draw(canvas.getContext('2d')!);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  };
+  const form = (c: CanvasRenderingContext2D, w: number, h: number, paper: string, ink: string) => {
+    c.fillStyle = paper;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = c.strokeStyle = ink;
+    c.fillRect(w * 0.06, h * 0.05, w * 0.88, h * 0.1);
+    c.fillStyle = paper;
+    c.font = `600 ${h * 0.055}px Arial, sans-serif`;
+    c.fillText('WORK ORDER 0412', w * 0.09, h * 0.12);
+    c.fillStyle = ink;
+    c.font = `${h * 0.042}px Arial, sans-serif`;
+    c.fillText('Weather satellite. Returned for service.', w * 0.06, h * 0.21);
+    // The satellite in outline: body, dish, one wing fitted and one off.
+    c.lineWidth = h * 0.005;
+    c.save();
+    c.translate(w * 0.5, h * 0.35);
+    c.scale(h / 256, h / 256);
+    c.strokeRect(-22, -12, 44, 24);
+    c.strokeRect(-80, -8, 50, 16);
+    for (let x = -70; x < -30; x += 10) c.strokeRect(x, -8, 0.1, 16);
+    c.setLineDash([4, 4]);
+    c.strokeRect(30, -8, 50, 16);
+    c.setLineDash([]);
+    c.beginPath();
+    c.arc(0, -24, 13, 0.25, Math.PI - 0.25);
+    c.stroke();
+    c.restore();
+    c.lineWidth = h * 0.006;
+    ['Drain propellant', 'Remove wing B', 'Replace sensor window', 'Test sensor', 'Refit wing B', 'Return to orbit'].forEach((job, i) => {
+      const y = h * (0.52 + i * 0.075), s = h * 0.034;
+      c.strokeRect(w * 0.07, y - s, s, s);
+      c.fillText(job, w * 0.14, y);
+      if (i > 3) return;
+      c.beginPath();
+      c.moveTo(w * 0.072, y - s * 0.55);
+      c.lineTo(w * 0.07 + s * 0.42, y - s * 0.12);
+      c.lineTo(w * 0.07 + s * 1.15, y - s * 1.2);
+      c.stroke();
+    });
+  };
+  // Clipboard, hung by its clip from the near side of the cradle.
+  const board = new THREE.Group();
+  part(g, board, new THREE.BoxGeometry(0.34, 0.46, 0.012), 'drum', 0, 0, 0);
+  part(g, board, new THREE.BoxGeometry(0.13, 0.04, 0.03), 'cover', 0, 0.22, 0.012);
+  const paper = new THREE.PlaneGeometry(0.3, 0.41, 6, 8), at = paper.attributes.position;
+  for (let i = 0; i < at.count; i++) at.setZ(i, 0.011 + 0.014 * Math.max(0, -at.getY(i) - 0.08) / 0.12 + 0.002 * Math.sin(at.getX(i) * 24));
+  paper.computeVertexNormals();
+  board.add(new THREE.Mesh(paper, new THREE.MeshStandardMaterial({ map: sheet(384, 512, (c) => form(c, 384, 512, '#d9d6cc', '#2b2f36')), roughness: 0.95, side: THREE.DoubleSide })));
+  board.position.set(0.65, -0.36, 0.89);
+  board.rotation.set(-0.06, 0, 0.05);
+  mount.add(board);
+  // A cloth tag tied to the panel that's off.
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.24, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8f1f1a, roughness: 1, side: THREE.DoubleSide }));
+  tag.position.set(1.1, 0.5, -1.42);
+  tag.rotation.set(0.12, 0.2, 0.08);
+  mount.add(tag);
+  // A scuffed terminal on a tool trolley, dim, tilted back for someone standing at it.
   const bench = new THREE.Group();
-  part(g, bench, new THREE.BoxGeometry(1.32, 0.92, 0.08), 'drum', 0, 0, -0.06);
-  part(g, bench, new THREE.BoxGeometry(0.08, 1.7, 0.08), 'drum', 0, -1.2, -0.08);
-  bench.add(new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ map, toneMapped: false })));
-  bench.position.set(1.15, 0.45, 2.35);
+  part(g, bench, new THREE.BoxGeometry(0.78, 0.8, 0.46), 'main', 0, 0.5, 0);
+  part(g, bench, new THREE.BoxGeometry(0.84, 0.04, 0.52), 'drum', 0, 0.92, 0);
+  for (const x of [-0.3, 0.3]) for (const z of [-0.15, 0.15])
+    part(g, bench, new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), 'drum', x, 0.05, z).rotation.z = Math.PI / 2;
+  const monitor = new THREE.Group();
+  part(g, monitor, new THREE.BoxGeometry(0.56, 0.42, 0.05), 'drum', 0, 0, -0.03);
+  monitor.add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), new THREE.MeshBasicMaterial({ map: sheet(704, 512, (c) => form(c, 704, 512, '#8f989c', '#1d262c')), color: 0x9a9a9a })));
+  monitor.position.set(0, 1.2, -0.06);
+  monitor.rotation.x = -0.22;
+  bench.add(monitor);
+  bench.position.set(1.95, -2.46, 2.35);
   bench.rotation.y = Math.atan2(-7.2, 4.2);
   mount.add(bench);
-  // The Engineer in a suit, seen as heat: hottest at the visor, the chest and the hands.
-  const person = new Path2D('M-9 -92 Q0 -104 9 -92 Q15 -78 8 -68 L24 -60 Q34 -34 38 -4 L29 0 L18 -32 L17 0 L20 66 L6 66 L0 14 L-6 66 L-20 66 L-17 0 L-18 -32 L-29 0 L-38 -4 Q-34 -34 -24 -60 L-8 -68 Q-15 -78 -9 -92 Z');
-  const at = new V(),
-    p = new V();
-  let due = 0,
-    time = 0;
-  const draw = () => {
-    const room = ctx.createLinearGradient(0, 0, 0, 256);
-    room.addColorStop(0, '#0b0f14');
-    room.addColorStop(0.62, '#1a2129');
-    room.addColorStop(1, '#0e1319');
-    ctx.fillStyle = room;
-    ctx.fillRect(0, 0, 384, 256);
-    ctx.strokeStyle = '#2a343e';
-    ctx.lineWidth = 7;
-    for (const x of [-20, 62, 322, 404]) ctx.strokeRect(x, 26, 1, 142); // the bay's frames, all one cold grey
-    ctx.strokeRect(-9, 168, 402, 1);
-    bench.getWorldPosition(at);
-    p.copy(g.player.pos).sub(at);
-    const away = Math.max(1.6, Math.hypot(p.x, p.z));
-    const side = Math.atan2(p.x, p.z) - bench.rotation.y;
-    const x = 192 + 190 * Math.sin(side),
-      size = Math.min(2.1, 5.6 / away);
-    ctx.save();
-    ctx.translate(x, 150);
-    ctx.scale(size, size);
-    ctx.shadowColor = '#ff5a1e';
-    ctx.shadowBlur = 26 + 4 * Math.sin(time * 2.4); // breathing
-    const heat = ctx.createRadialGradient(0, -44, 4, 0, -30, 96);
-    heat.addColorStop(0, '#fffbe0');
-    heat.addColorStop(0.3, '#ffd05a');
-    heat.addColorStop(0.62, '#ff6a24');
-    heat.addColorStop(1, '#8a1e3c');
-    ctx.fillStyle = heat;
-    ctx.fill(person);
-    ctx.restore();
-    ctx.strokeStyle = '#f4f7f8';
-    ctx.lineWidth = 1.5;
-    const w = 46 * size,
-      h = 92 * size;
-    ctx.strokeRect(x - w, 150 - 1.1 * h, 2 * w, 1.85 * h);
-    ctx.fillStyle = 'rgba(0,0,0,.16)';
-    for (let y = (time * 30) % 4; y < 256; y += 4) ctx.fillRect(0, y, 384, 1.4);
-    map.needsUpdate = true;
-  };
-  return (dt: number) => {
-    time += dt;
-    if ((due -= dt) > 0) return;
-    due = 0.08;
-    draw();
-  };
+  bench.updateWorldMatrix(true, false);
+  g.physics.addStaticBox(bench.localToWorld(new V(0, 0.48, 0)), new V(0.42, 0.48, 0.26), bench.quaternion);
 }
 
 export function freight(g: Game) {

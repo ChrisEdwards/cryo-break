@@ -9,16 +9,20 @@ import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
 import { blockoutMaterial, checkerUV } from '../shared/blockout';
+import type { FoundryDoor } from '../kit/foundry-door';
+import { shutterArt } from './shutter-art';
 import { fitPipe, readyCrews } from './entry';
 import { lineClear } from './lines';
 import * as L from './layout';
 
 // A shutter spans the actual chord, including the diagonal tunnel and freight sills.
-function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, role: 'interactive' | 'blueCard' | 'amberCard' = 'interactive') {
+function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, skin: 'interactive' | 'amberCard' | FoundryDoor = 'interactive') {
   const dx = b[0] - a[0],
     dz = b[1] - a[1],
     width = Math.hypot(dx, dz);
-  const mesh = new Mesh(checkerUV(new BoxGeometry(width, height, 0.24)), g.mats[blockoutMaterial(role)]);
+  const mesh = skin === 'interactive' || skin === 'amberCard'
+    ? new Mesh(checkerUV(new BoxGeometry(width, height, 0.24)), g.mats[blockoutMaterial(skin)])
+    : shutterArt(g, width, height, skin);
   mesh.position.set(a[0] + dx / 2, base + height / 2, a[1] + dz / 2);
   mesh.rotation.y = -Math.atan2(dz, dx);
   g.scene.add(mesh);
@@ -37,7 +41,18 @@ export class Casting {
   private scenes!: ReturnType<typeof story>;
   onEmit(id: string) { this.scenes?.event(id); }
   onCard(card: string) { if (card === 'amber') this.g.emit('cache_open'); }
-  musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : 'forge'; }
+  musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : this.battle ? this.battleCue : 'forge'; }
+  /** The casting floor's own music, until its last couple of robots. Every other fight keeps the level's track. */
+  private battle = false;
+  private battleCue: CueId = 'forge_battle';
+  private score() {
+    const { flags } = this.g;
+    const battle = !this.titan && flags.has('casting_live') && !flags.has('casting_clear')
+      && this.g.waves.find(w => w.def.id === 'casting')!.stages.flat().filter(e => !e.dead).length > T.foundry.battleEnds;
+    if (battle === this.battle) return;
+    this.battle = battle;
+    audio.setMusicCue(this.musicCue());
+  }
   dispose() { this.scenes?.dispose(); }
   hostilitiesHeld() { return this.g.guide.active?.id === 'satellite'; }
   private gate!: ReturnType<typeof shutter>;
@@ -65,18 +80,20 @@ export class Casting {
   init() {
     const g = this.g;
     this.scenes = story(g);
-    this.gate = shutter(g, L.gate, 12);
+    this.gate = shutter(g, L.gate, 12, 0, 'freight');
     this.dispatch = shutter(g, L.exit, 4, -3);
-    this.blue = shutter(g, L.blue, 5, 0, 'blueCard');
+    this.blue = shutter(g, L.blue, 5, 0, 'blue');
     this.amber = shutter(g, L.bayEntry, 7, -3, 'amberCard');
-    this.mouth = shutter(g, L.returning, 4);
-    this.seals = [shutter(g, L.issue, 4)];
+    this.mouth = shutter(g, L.returning, 4, 0, 'service');
+    this.seals = [shutter(g, L.issue, 4, 0, 'service')];
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
     this.cap.position.set(...L.cabPad[0]).y += 0.1;
     g.scene.add(this.cap);
     this.lock(false);
   }
   start() {
+    // Two takes, for Chris to choose between by ear: `?battle=2` plays the second.
+    if (new URLSearchParams(location.search).get('battle') === '2') this.battleCue = 'forge_battle_2';
     fitPipe(this.g);
     readyCrews(this.g);
     // A lap can pass both reserves. Keep the far deck and booth back while the opening crew fights.
@@ -84,6 +101,7 @@ export class Casting {
     for (const { def, stages } of this.g.waves) {
       if (def.id === 'casting') this.guards.set(stages[2], stages[0]);
       if (def.id === 'gallery' || def.id === 'channel') this.guards.set(stages[1], stages[0]);
+      if (def.id === 'channel') this.guards.set(stages[2], stages[1]);
     }
     this.waiting = this.g.waves.flatMap(w => w.def.id === 'casting' ? w.stages : w.stages.slice(1));
     this.crawlers = L.firstFreeze.map((at, i) => {
@@ -173,11 +191,11 @@ export class Casting {
   /** The first crew works on under the pipe until SPARK has had time to point at it, or you start something. */
   private pipeCrew(dt: number) {
     const g = this.g;
-    if (!g.flags.has('pipe_seen') || g.flags.has('under_grate')) return;
+    if (!g.flags.has('pipe_seen') || g.flags.has('channel_live')) return;
     if (this.scenes.told('pipe')) this.pipeTold += dt;
     const crew = g.waves.find(w => w.def.id === 'channel')!.stages[0];
-    const near = crew.some(e => !e.dead && !e.suspended && e.pos.distanceTo(g.player.pos) < T.foundry.pipeNear);
-    if (near || this.pipeTold > T.foundry.pipeGrace || g.flags.has('pipe_burst') || crew.some(e => e.dead || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0)) g.emit('under_grate');
+    const near = crew.some(e => !e.dead && e.pos.distanceTo(g.player.pos) < T.foundry.pipeNear);
+    if (near || this.pipeTold > T.foundry.pipeGrace || g.flags.has('pipe_burst') || crew.some(e => e.dead || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0)) g.emit('channel_live');
   }
   private pipeTold = 0;
   private checkCrews() {
@@ -273,6 +291,7 @@ export class Casting {
     if (this.unlocked || g.player.dead) return;
     this.scenes.tick(dt, !!this.titan);
     if (g.flags.has('titan_dead')) return;
+    this.score();
     this.pipeCrew(dt);
     this.checkCrews();
     this.issue(dt);

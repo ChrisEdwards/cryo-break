@@ -20,13 +20,8 @@ All 31 lines are recorded. The three squad lines are reserved while heat squads 
 **Over the fade-in,** so you know where you are going.
 - SPARK: *"There's a control room ahead. We can spot the freight lift from there."*
 
-**As the coolant pipe comes into view,** before its robots move. They wait under it until you come close, shoot, or have had time to act on the line. Skipped if you already shot it.
+**As the coolant pipe comes into view,** over the first robots of the level, with nothing in front of them. They wait under it until you come close, shoot, or have had time to act on the line. Skipped if you already shot it.
 - SPARK: *"That pipe's full of coolant. Shoot it."*
-
-**After the fight,** in the first quiet. It works whether or not you shot the pipe.
-- SPARK: *"You're absolutely right!"*
-- Player: *"I didn't say anything."*
-- SPARK: *"Sorry… old habit."*
 
 ## 2. Control room
 
@@ -38,6 +33,11 @@ All 31 lines are recorded. The three squad lines are reserved while heat squads 
 
 **As you come in,** with the crane booth lit in plain sight. Skipped if you already have the card.
 - SPARK: *"Blue card, in the crane booth. That opens the repair line."*
+
+**Out of nowhere, in the first five seconds of real quiet after the gallery's fight:** no robot after you, nobody talking. Usually on the walk to the crane booth. Said offhand, as if answering someone (Chris: away from the action, "so it seems random").
+- SPARK: *"You're absolutely right."*
+- Player: *"I didn't say anything."*
+- SPARK: *"Sorry… old habit."*
 
 ## 4. Tool Crib
 
@@ -51,7 +51,7 @@ No lines. The amber card is in the pattern loft, off the repair line's high lane
 
 ## 7. The satellite
 
-**One skippable guided moment,** in the last bay, behind the amber door. A satellite in a cradle, half taken apart: foil, folded solar panels, a dish, a small rocket motor, and a flat square sensor window under a cloth. No eye (Chris: "creepy"). A screen: *WEATHER SAT · UNIT 0412 · RETURNED FOR SERVICE* (the civilian cover; the dialogue carries the reveal, not the screen). The room's sound thins as you get close. **A bench screen shows what its sensor sees:** a cold grey room and one warm shape, you.
+**One skippable guided moment,** in the last bay, behind the amber door. A satellite in a cradle, half taken apart: foil, folded solar panels, a dish, a small rocket motor, and a flat square sensor window under a cloth. No eye (Chris: "creepy"). A clipboard on the cradle and a terminal on a trolley show the same plain work order, 0412: *Weather satellite. Returned for service* (the civilian cover; the dialogue carries the reveal, not the paper). No big sign (Chris: "unrealistic"). The room's sound thins as you get close.
 
 - Player: *"…That's one of mine."*
 - SPARK: *"One of your what?"*

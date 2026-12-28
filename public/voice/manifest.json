@@ -738,12 +738,6 @@
    "file": "spark-266f90f9.mp3",
    "sig": "422ec7fa"
   },
-  "f058b3d4": {
-   "who": "spark",
-   "text": "You're absolutely right!",
-   "file": "spark-f058b3d4.mp3",
-   "sig": "9783673a"
-  },
   "443ca340": {
    "who": "player",
    "text": "I didn't say anything.",
@@ -911,6 +905,12 @@
    "text": "And it runs cold. Finally, a gun HALCYON won't complain about.",
    "file": "spark-992e89a9.mp3",
    "sig": "4687a99d"
+  },
+  "e758a5a9": {
+   "who": "spark",
+   "text": "You're absolutely right.",
+   "file": "spark-e758a5a9.mp3",
+   "sig": "cb079241"
   }
  }
 }

@@ -7,8 +7,8 @@ import { lineClear, lines } from './lines';
 import { crossing, freight, inspection, warning } from './staging';
 
 export function story(g: Game) {
+  inspection(g);
   const loader = crossing(g),
-    watch = inspection(g),
     hoist = freight(g),
     shadow = warning(g);
   const lens = new Vector3(-63.55, -0.54, -115.45);
@@ -20,6 +20,7 @@ export function story(g: Game) {
   let inspectionDistance = 0,
     framing = 0;
   let boarding: Vector3 | undefined;
+  let calm = 0;
   const talk = (group: string, script: GuideLine[], valid?: () => boolean) => {
     for (const line of script) g.say(line.who, line.text, { priority: 'story', group, valid });
   };
@@ -43,7 +44,6 @@ export function story(g: Game) {
     event(id: string) {
       if (id === 'pipe_seen')
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
-      if (id === 'channel_clear') talk('quiet', lines.quiet);
       if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
       if (id === 'quench_issued') talk('issue', lines.issue);
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
@@ -72,8 +72,16 @@ export function story(g: Game) {
         });
       }
       loader.tick(dt);
+      // SPARK's slip comes out of nowhere: once the gallery is clear, in the first few seconds with no robot after you and nobody talking.
+      if (g.flags.has('gallery_clear') && !g.flags.has('quiet_said') && !g.cards.has('amber')) {
+        const busy = !idle || (g.flags.has('casting_live') && !g.flags.has('casting_clear')) || g.dialogue.speaking || g.enemies.some(e => e.alerted && !e.dead);
+        calm = busy ? 0 : calm + dt;
+        if (calm > T.foundry.quiet) {
+          g.flags.add('quiet_said');
+          talk('quiet', lines.quiet);
+        }
+      }
       const clear = lineClear(g);
-      if (zone === 'last') watch(dt);
       const near = clear && zone === 'last' && !g.flags.has('bay_clear');
       if (near !== hushed) {
         hushed = near;

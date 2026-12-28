@@ -9,8 +9,8 @@ The brief for every track is `scripts/music-score.json`. `scripts/music.ts` comp
 
 ```sh
 node scripts/music.ts list
-node scripts/music.ts compose forge_fight      # costs credits; the raw take stays in music-raw/
-node scripts/music.ts master forge_fight       # trim and level again, free
+node scripts/music.ts compose forge_battle     # costs credits; the raw take stays in music-raw/
+node scripts/music.ts master forge_battle      # trim and level again, free
 node scripts/music.ts audition                 # music-previews/index.html, for Chris's ears
 ```
 
@@ -29,7 +29,9 @@ One long prompt gives four minutes of one idea: two tracks composed that way mea
 
 - Make neighbours contrast: guitars, then none; double-time, then half-time; low riff, then a high melody. Keep one tempo family so it still feels like one piece.
 - A half-time section is a heavy breakdown, never a rest.
-- Give a level's fights two tracks. `COMBAT_FOR` takes a list: each new fight gets the next one, and a fight that outlasts its track moves on to the other.
+- **To make a variation of a track he likes, build on the recording, not on a description of it.** Set `like` to the track and give each section `from: { start, end, strength }`, 30 s at most, in seconds of its raw take. The styles then say only what changes. Two battle versions of `forge` made this way kept its 122 BPM, and 10 of 12 sections matched the notes of their own source section better than any other.
+- A fight that deserves its own music has its own cue, set by the level's script. Every other fight plays on under the level's track.
+- The manifest's `marks` say where sections start. A track that was parked comes back at the next section, never at its opening.
 - Takes fade over their last 2–4 s whatever the prompt says. `cutEnd` trims it so the loop meets at full level.
 - Don't name a real recording, break or band. "Amen-style breakbeat" was refused as copyrighted; "fast chopped breakbeat drums" passed.
 
