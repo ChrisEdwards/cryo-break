@@ -1,3 +1,4 @@
+import { line } from './layout';
 import { shopRoof } from './shop-roof';
 import type { LevelBuilder } from '../../game/level';
 import { backing, casting, shadowShell } from '../kit/casting';
@@ -29,9 +30,18 @@ export function lining(
   casting(b, false, () => {
     backing(b, shell);
     if (id !== 'control') shopRoof(b, id, outline, roof);
+    const style = foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' && id !== 'crib' });
+    if (id === 'repair') {
+      const regular = style.buildRun!,
+        drum = foundryWall(heat, { frames: false, block: 1.2 }).buildRun!;
+      style.buildRun = (builder, run, paint, options) => {
+        const inner = run.edge >= 2 && run.edge < line.length + 1;
+        (inner ? drum : regular)(builder, run, paint, options);
+      };
+    }
     walls(b, {
       ...shell,
-      style: { ...foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' && id !== 'crib' }), haunch: Math.min(1.3, (roof - floor) * 0.18) },
+      style: { ...style, haunch: Math.min(1.3, (roof - floor) * 0.18) },
     });
   });
 }

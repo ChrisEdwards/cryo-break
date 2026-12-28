@@ -4,7 +4,7 @@ import { Part } from '../kit/paint';
 import { box, rod, plate, tube, type V2, type V3 } from '../kit/shape';
 import { ringBar } from '../kit/round';
 import { fringe } from '../kit/ice';
-import { stations } from './chassis';
+import { loads, stations } from './chassis';
 import { feet, repair, span } from './layout';
 
 const { PI, cos, sin } = Math;
@@ -153,25 +153,26 @@ export function repairTrack(b: LevelBuilder) {
   const [x, z] = repair(232, 53.5);
   track(p, 2.5, 232, 412, x, z);
   track(p, T.foundry.hookRadius, 164, 223);
-  for (const [i, a] of stations.entries()) {
-    for (const radius of [51, 56, T.foundry.hookRadius]) {
-      const q = new Part(),
-        loaded = radius === 56;
-      trolley(q, loaded);
-      if (loaded) {
-        for (const s of [-1, 1]) chain(q, 0.78, -0.56, 5.2 - railY);
-        q.add('steel', box(0.35, 0.23, 0.41, 0.04).translate(0, 3.43 - railY, 0));
-        chain(q, 0, 3.39 - railY, 2.45 - railY);
-        hook(q, 2.45 - railY);
-        fringe(q, [1.05, 3.51 - railY, -0.89], [1.05, 3.51 - railY, 0.89], { max: 0.29, density: 7, cover: 0.52, seed: 15 + i });
-      } else {
-        const h = (radius === 51 ? 2.57 : 7.45) - railY;
-        chain(q, 0, -0.5, h);
-        hook(q, h);
-      }
+  for (const [i, { a, r, y }] of loads.entries()) {
+    const q = new Part();
+    trolley(q, true);
+    const centre = y - railY;
+    for (const s of [-1, 1]) chain(q, 0.78, -0.56, centre + 0.92);
+    q.add('steel', box(0.35, 0.23, 0.41, 0.04).translate(0, centre - 0.85, 0));
+    chain(q, 0, centre - 0.89, centre - 1.83);
+    hook(q, centre - 1.83);
+    fringe(q, [1.05, centre - 0.77, -0.89], [1.05, centre - 0.77, 0.89], { max: 0.29, density: 7, cover: 0.52, seed: 15 + i });
+    p.merge(q, ...feet(repair(a, r), railY), -angle(a));
+  }
+  for (const a of stations)
+    for (const radius of [51, T.foundry.hookRadius]) {
+      const q = new Part();
+      trolley(q, false);
+      const h = (radius === 51 ? 2.57 : 7.45) - railY;
+      chain(q, 0, -0.5, h);
+      hook(q, h);
       p.merge(q, ...feet(repair(a, radius), railY), -angle(a));
     }
-  }
   const empty = new Part();
   trolley(empty, false);
   chain(empty, 0, -0.52, -2.24);

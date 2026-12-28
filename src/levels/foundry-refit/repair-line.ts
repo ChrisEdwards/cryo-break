@@ -93,7 +93,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     const rail = new Part();
     rail.add('hullBlack', box(1.6, 0.23, 0.36).translate(0, 0, -0.11));
     rail.lens(box(1.43, 0.059, 0.18).translate(0, -0.121, 0), 0xe4f1ff, 1.65);
-    rail.lamp(0, -0.85, 1.9, 0xe0edff, 66, 12);
+    rail.lamp(0, -0.85, 1.9, 0xe0edff, 38, 13);
     p.merge(rail, x, 1.89, z, PI / 2 - (a * PI) / 180);
   }
   const [a, c] = L.bayEntry,
@@ -124,21 +124,53 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .rotateX(PI / 2)
         .translate(0, y, 0),
     );
+  // The sight line stays open all the way through the curved slot.
+  for (const [i, v] of L.slot.entries()) {
+    const t = Math.atan2(v[1] + 58, v[0] + 50),
+      r = Math.hypot(v[0] + 50, v[1] + 58) - 39;
+    const beam = new Part();
+    beam.add('steel', box(r, 0.16, 0.19).translate(-r / 2, 1.5, 0));
+    beam.add('railSteel', box(r, 0.052, 0.27).translate(-r / 2, 1.4, 0));
+    beam.add('castGrey', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
+    beam.add('steel', box(r, 0.12, 0.19).translate(-r / 2, -2.18, 0));
+    if (i % 3 === 1) {
+      beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-r + 1, 1.34, 0));
+      beam.lens(box(0.98, 0.04, 0.28).translate(-r + 1, 1.25, 0), 0xc7dafa, 1.36);
+      beam.lamp(-r + 1.5, 0.72, 0, 0xc9dbff, 21, 15);
+    }
+    p.merge(beam, v[0], 0, v[1], -t);
+  }
+  for (const h of [1.32, -2.14])
+    for (const inset of [1, 2, 3]) {
+      p.add(
+        'steel',
+        tube(
+          L.slot.map(([x, z]) => {
+            const t = Math.atan2(z + 58, x + 50);
+            return [x - inset * Math.cos(t), h, z - inset * Math.sin(t)];
+          }),
+          0.067,
+          8,
+        ),
+      );
+    }
   repairTrack(b);
   for (const [i, a] of stations.entries()) {
     const [x, z] = L.repair(a, 58 + L.widthAt(a) - 1.6);
     p.merge(pattern(i), x, 3, z, (-a * PI) / 180);
   }
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
-  for (const a of [163, 174, 190, 206, 222, 237]) {
+  for (const a of [164, 200, 235]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
     shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 1, 55), -2.8), 1250, 0.48, 23);
   }
   // One high key through the open cage, with a subdued bank for the dark side.
-  for (const a of [174, 190, 206, 222]) {
-    const at = L.repair(a + 1.9, 56);
-    shopFlood(b, L.feet(at, 10.88), L.feet(L.repair(a - 3, 54), -3), 2900, 0.43, 19);
-    const [x, z] = L.repair(a, 58.6);
+  for (const a of [166, 174, 182, 190, 198, 206, 214, 230]) {
+    const at = L.repair(a + 2.3, 57.5);
+    shopFlood(b, L.feet(at, 10.46), L.feet(L.repair(a - 3, 54), -3), 5800, 0.36, 26);
+    p.add('steel', box(0.23, 2.99, 0.23).translate(at[0], 11.47, at[1]));
+    const [x, z] = L.repair(a, 61.3);
+    p.add('railSteel', box(0.14, 2.46, 0.14).translate(x, 9.94, z));
     p.add(
       'steel',
       box(0.61, 0.23, 1.74)
@@ -152,7 +184,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
       0xe7edff,
       1.24,
     );
-    p.lamp(x, 7.53, z, 0xfff6ea, 165, 19);
+    p.lamp(x, 7.53, z, 0xfff6ea, 146, 17);
   }
   for (const r of runs(L.loft).slice(3, 8)) {
     const q = new Part();
@@ -211,7 +243,7 @@ function fascia(b: LevelBuilder) {
         [w, c.y - bottom],
         [0, a.y - bottom],
       ],
-      [0.19, 0.19, 0.48, 0.48],
+      [0.12, 0.12, 0.3, 0.3],
     );
     const h = a.y - bottom;
     if (h > 0.42) {
@@ -235,6 +267,6 @@ function fascia(b: LevelBuilder) {
         .translate((x + u) / 2, (a.y + c.y) / 2 - 0.09, (z + v) / 2),
     );
   }
-  p.add('castGrey', panels.build(), { wear: 0.81 });
+  p.add('galvDark', panels.build(), { wear: 0.81 });
   p.place(b, [0, 0, 0]);
 }

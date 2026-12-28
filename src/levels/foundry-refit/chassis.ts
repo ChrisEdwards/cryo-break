@@ -54,6 +54,12 @@ function round(share: string, finish = iron): SkinSpec {
   };
 }
 export const stations = span(174, 214, 5);
+export const loads = [
+  ...stations.map((a, i) => ({ a, r: 56, y: 4.28, stage: [2, 2, 1, 0, 2, 0][i] })),
+  // Two waiting loads over clear deck. Even the lowest hook clears a full jump.
+  { a: 166, r: 56, y: 3.7, stage: 1 },
+  { a: 186, r: 51, y: 2.85, stage: 1 },
+];
 // Local X across the line, Y up, Z along the track. The pins stay in the
 // same sockets whether a frame is stripped, plumbed or carrying its jaws.
 function assemble(_root: Object3D, m: RobotMats) {
@@ -183,11 +189,12 @@ export class StrippedLoaders extends Group {
     const kits = chassisSkin.build(this, { armor: d, dark: d, steel: d, rubber: d, eye: d });
     for (const [stage, kit] of kits.entries()) {
       const mesh = kit.into()[0],
-        batch = new InstancedMesh(mesh.geometry, d, stations.length);
+        batch = new InstancedMesh(mesh.geometry, d, loads.length);
       batch.count = 0;
-      for (const [i, a] of stations.entries()) {
-        if ([1, 2, 1, 0, 2, 0][i] < stage) continue;
-        pose.position.set(...feet(repair(a, 56), 4.28));
+      for (const load of loads) {
+        if (load.stage < stage) continue;
+        const { a, r, y } = load;
+        pose.position.set(...feet(repair(a, r), y));
         pose.rotation.y = (-a * PI) / 180;
         pose.updateMatrix();
         batch.setMatrixAt(batch.count++, pose.matrix);

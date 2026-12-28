@@ -40,12 +40,12 @@ it('trips the tunnel from the bend towards the exit, never from the deck above',
   expect(last.material.color.b).toBeLessThan(0.05);
 });
 
-it('shares six open frames, four hydraulic sets and two pairs of grab jaws', () => {
+it('shares eight open frames, six hydraulic sets and three pairs of grab jaws', () => {
   const loads = new StrippedLoaders();
   const counts = loads.children.map(batch => {
     if (!(batch instanceof InstancedMesh)) throw new Error('Expected instanced assembly');
     expect(batch.instanceMatrix.array.every(Number.isFinite)).toBe(true);
     return batch.count;
   });
-  expect(counts.sort()).toEqual([2, 4, 6]);
+  expect(counts.sort()).toEqual([3, 6, 8]);
 });
