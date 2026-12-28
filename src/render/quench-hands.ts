@@ -69,6 +69,8 @@ export class QuenchHands {
   private held: THREE.Group;
   readonly mist = new PointSystem(160, THREE.NormalBlending, 2);
   private puff = 0; private trail = 0;
+  /** where the chamber last was with the gun in hand */
+  private anchor = new THREE.Object3D();
   /** the last pose, for a hand that has to leave in the middle of something */
   private last: ReloadPose['hand'] = null;
   private was = new V();
@@ -95,6 +97,7 @@ export class QuenchHands {
       (points.material as THREE.ShaderMaterial).uniforms.uScale!.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(31)));
     };
     camera.add(points);
+    this.anchor.matrixAutoUpdate = false;
   }
 
   /** For tests and playtest scripts. */
@@ -109,11 +112,15 @@ export class QuenchHands {
     this.mist.update(dt);
     if (gone >= 1) { this.hide(); return; }
     gun.updateWorldMatrix(true, true);
-    this.grip(gun, gone);
+    // The gun is swapped at once. The arm that was loading it drops from where it was, not from where the next gun comes up.
+    this.right.root.visible = gun.visible;
+    if (gun.visible) { this.anchor.matrix.copy(barrel.matrixWorld); this.anchor.updateMatrixWorld(true); }
+    else if (gone > 0) barrel = this.anchor;
+    if (gun.visible) this.grip(gun, gone);
     const hand = pose.hand ?? (gone > 0 ? this.last : null);
     this.last = hand;
     this.feed(dt, barrel, hand, gone, light);
-    this.vapour(dt, barrel, pose.mist * (1 - gone), light);
+    if (gun.visible) this.vapour(dt, barrel, pose.mist * (1 - gone), light);
   }
 
   /** The right hand never leaves the grip. */
@@ -148,7 +155,7 @@ export class QuenchHands {
       base.lerp(BACK, smoothstep(hand.leave, 0.12, 1));
       turn.slerp(LEAVING, smoothstep(hand.leave, 0.1, 0.9));
     }
-    base.y -= 0.34 * gone * gone; base.x -= 0.06 * gone;
+    base.y -= 0.42 * gone ** 1.5; base.x -= 0.08 * gone;
     if (this.trail === 0) this.was.copy(base);
 
     // The hand from the canister: its back is square to the base, and the base stands CUP_AT up the palm.

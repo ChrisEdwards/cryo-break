@@ -287,7 +287,14 @@ export class Hud {
     const r = $('heatring');
     r.style.opacity = h > 0.05 || over ? '1' : '0';
     r.style.setProperty('--h', String(over ? cool : h));
-    r.classList.toggle('over', over); r.classList.toggle('hot', !over && h > 0.7);
+    r.classList.toggle('over', over); r.classList.toggle('hot', !over && h > 0.7); r.classList.remove('cold', 'set');
+  }
+  /** the quench gun's canister going in: the same arc, cold, filling to the moment it will fire. null: nothing to load */
+  breech(loaded: number | null) {
+    const r = $('heatring'), ready = loaded !== null && loaded >= 1;
+    r.className = ready ? 'cold set' : 'cold';
+    r.style.setProperty('--h', String(loaded ?? 0));
+    r.style.opacity = loaded !== null && !ready ? '1' : '0';
   }
   /**
    * Boss bar. On arrival the plate drops in and the bar charges from empty (you see how much there is to take off);
@@ -440,12 +447,16 @@ export class Hud {
     const arm = $('armament'); if (arm.dataset.w !== (w.current ?? '')) arm.dataset.w = w.current ?? '';
     $('ammo-unit').textContent = w.current === 'wrench' ? 'MELEE · HOLD TO CHARGE' : w.current === 'scatter' ? 'SHELLS' : w.current === 'lance' ? 'LANCE ROUNDS' : w.current === 'nova' ? 'NOVA SHELLS' : w.current === 'quench' ? 'CANISTERS · NO HEAT' : w.current ? 'CELLS' : '';
     this.slotT -= dt; $('slots').classList.toggle('flash', this.slotT > 0);
+    const quench = w.current === 'quench', load = w.reload.empty ? 0 : w.reload.progress;
     for (const el of $('slots').children as HTMLCollectionOf<HTMLElement>) {
       const id = el.dataset.w as typeof w.current, own = w.owned.has(id!);
       const dry = own && !w.hasAmmo(id!);
       el.className = 'slot' + (own ? '' : ' none') + (id === w.current ? ' cur' : '') + (dry ? ' dry' : '');
+      if (id === 'quench') el.style.setProperty('--load', !own || quench || load >= 1 ? '0' : String(load)); // still loading, out of your hands
     }
-    this.el.heat.style.width = `${w.current === 'pulse' ? w.heat * 100 : 0}%`;
+    this.el.heat.style.width = `${w.current === 'pulse' ? w.heat * 100 : quench ? load * 100 : 0}%`;
+    $('heat-label').textContent = !quench ? 'HEAT' : w.reload.ready ? 'READY' : w.reload.empty ? '' : 'LOADING';
+    arm.classList.toggle('loading', quench && !w.reload.ready);
     this.el.heat.classList.toggle('over', w.overheated > 0);
     // dash pips: full charges lit, the recharging one fills up
     const pips = this.el.dash.children;

@@ -362,7 +362,8 @@ export class Weapons {
     if (this.cells > this.maxCells * 0.3) this.lowWarned = false;
     this.checkT = Math.max(0, this.checkT - dt); this.dryT -= dt; if (this.dryT <= 0) this.dryN = 0;
     g.hud.ammoState(this.current === 'wrench' || !this.current ? 'ok' : this.ammoCount() <= 0 ? 'empty' : (this.current === 'quench' ? this.coolant < 3 : this.current !== 'lance' && this.current !== 'nova' && low) ? 'low' : 'ok');
-    g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
+    if (this.current === 'quench') g.hud.breech(this.reload.empty ? null : this.reload.progress);
+    else g.hud.heatRing(this.current === 'pulse' ? h : 0, over, this.overheated / 1.2);
   }
   ammoCount() { return this.current === 'lance' ? this.lanceAmmo : this.current === 'nova' ? this.novaAmmo : this.current === 'quench' ? this.coolant : this.current === 'scatter' ? Math.floor(this.cells / 4) : this.cells; }
   /** can this weapon fire right now (ignoring heat)? */

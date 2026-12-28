@@ -85,6 +85,13 @@
   #armament[data-w=pulse] #heatwrap { display: block; }
   #heatwrap span { position: absolute; right: 0; top: -15px; font-size: 10px; letter-spacing: 3px; opacity: .5; }
   #heat { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), #ff5020); box-shadow: 0 0 10px rgba(255,120,40,.6); } #heat.over { background: var(--red); animation: blink .1s infinite; }
+  /* the quench gun: the same bar tells you whether there is a canister in it */
+  #armament[data-w=quench] #heatwrap { display: block; }
+  #armament[data-w=quench] #heat { background: linear-gradient(90deg, #2f9fc0, var(--cyan)); box-shadow: 0 0 10px rgba(95,227,240,.7); }
+  #armament[data-w=quench] #heatwrap span { opacity: .85; font-weight: 700; color: var(--cyan); }
+  #armament.loading #heat { background: rgba(150,200,215,.55) !important; box-shadow: none !important; }
+  #armament.loading #heatwrap span { color: inherit !important; opacity: .55 !important; }
+  .slot[data-w=quench]::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--load, 0) * 100%); background: var(--cyan); }
   #armament[data-st=low] #ammo { color: var(--amber); text-shadow: 0 0 14px rgba(255,160,48,.7); }
   #armament[data-st=low] #ammo-unit::after { content: ' · LOW'; color: var(--amber); opacity: 1; }
   #armament[data-st=empty] #ammo { color: var(--red); text-shadow: 0 0 14px rgba(255,43,58,.8); animation: blink .25s infinite alternate; }
@@ -94,6 +101,8 @@
     -webkit-mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); mask: radial-gradient(circle, transparent 27px, #000 28px, #000 31px, transparent 32px); }
   #heatring.hot { background: conic-gradient(from 200deg, #ff6a20 0 calc(var(--h) * 140deg), rgba(255,255,255,.12) calc(var(--h) * 140deg) 140deg, transparent 140deg); animation: blink .12s infinite alternate; }
   #heatring.over { background: conic-gradient(from 200deg, var(--red) 0 calc(var(--h) * 140deg), rgba(255,255,255,.1) calc(var(--h) * 140deg) 140deg, transparent 140deg); }
+  #heatring.cold { background: conic-gradient(from 200deg, var(--cyan) 0 calc(var(--h) * 140deg), rgba(255,255,255,.14) calc(var(--h) * 140deg) 140deg, transparent 140deg); }
+  #heatring.set { background: conic-gradient(from 200deg, #eafcff 0 140deg, transparent 140deg); transition: opacity .3s; }
   /* the Arc-Wrench's charge, round the crosshair (src/ui/charge-ring.ts drives every value from the charge itself).
      Its size follows the window's height, so it always stays clear of the prompt below it */
   #chargering { position: fixed; left: 50%; top: 50%; width: min(120px * var(--hud), 15vh); aspect-ratio: 1; transform: translate(-50%,-50%); --fill: 0; --flash: 0; --shock: 1; --pulse: 0; }
@@ -543,7 +552,7 @@
       <div class="vrow sh off"><div class="ic" style="color:#8fb8ff;font-size:17px">⬢</div><div class="mid" id="sh-num">0</div><div class="segbar thin"><div id="sh-fill"></div><div class="ticks"></div></div></div>
       <div class="vrow dashrow"><label>DASH</label><div id="dash"><i><b></b></i><i><b></b></i></div><label class="hint" data-pad="○">SHIFT</label></div>
     </div>
-    <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div><div class="slot none" data-w="quench"><span class="k">5</span><svg viewBox="0 0 64 24"><path d="M4 7h26l3 2h18l8-4v12l-8-4H33l-2 1h10v6H17v-6h-4l-3 7H4l3-9H4z"/></svg></div><div class="slot none" data-w="nova"><span class="k">6</span><svg viewBox="0 0 64 24"><path d="M2 14l4-6h8V5h4v3h10a6 6 0 0 1 12 0h18v8H40a6 6 0 0 1-12 0h-6l-2 6h-7l1-6H6z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span>HEAT</span><div id="heat"></div></div></div>
+    <div id="armament" class="plate"><div id="slots"><div class="slot none" data-w="wrench"><span class="k">1</span><svg viewBox="0 0 64 24"><path d="M4 9h30l4-5h8l-3 4 3 4h6l-3-4 3-4h6l4 6-4 6H44l-4-4H34v4H4z"/></svg></div><div class="slot none" data-w="pulse"><span class="k">2</span><svg viewBox="0 0 64 24"><path d="M2 10h10l2-3h24l2 2h18v5H40l-2 3h-7l-2 5h-7l2-5h-7l-3 3H2z"/></svg></div><div class="slot none" data-w="scatter"><span class="k">3</span><svg viewBox="0 0 64 24"><path d="M2 8h8l3-3h20l2 2h16v4h6v6h-6v3H35l-3-3h-6l-2 6h-8l2-6H2z"/></svg></div><div class="slot none" data-w="lance"><span class="k">4</span><svg viewBox="0 0 64 24"><path d="M1 11h6l2-3h44l3-2h7v4h-7v5h-8l-2 3H30l-2 4h-6l1-4H9l-2-4H1z"/></svg></div><div class="slot none" data-w="quench"><span class="k">5</span><svg viewBox="0 0 64 24"><path d="M4 7h26l3 2h18l8-4v12l-8-4H33l-2 1h10v6H17v-6h-4l-3 7H4l3-9H4z"/></svg></div><div class="slot none" data-w="nova"><span class="k">6</span><svg viewBox="0 0 64 24"><path d="M2 14l4-6h8V5h4v3h10a6 6 0 0 1 12 0h18v8H40a6 6 0 0 1-12 0h-6l-2 6h-7l1-6H6z"/></svg></div></div><div class="arow"><div id="ammo">—</div><div class="ammocol"><div id="ammo-unit">CELLS</div><div id="weapon"></div></div></div><div id="heatwrap"><span id="heat-label">HEAT</span><div id="heat"></div></div></div>
   </div>
   <div id="station-heat" hidden aria-label="Hull temperature">
     <div class="plate hull-card">
